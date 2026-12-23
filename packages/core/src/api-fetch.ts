@@ -92,9 +92,14 @@ export function apiFetch(o: { fetchFn?: typeof fetch; readTimeoutMs?: number }):
   }) as typeof fetch;
 }
 
-/** For a client that makes its own requests (the phone's auth library): the limit on the token refresh, and nothing else is touched. */
+/** For a client that makes its own requests (the phone's auth library): the limits on the token refresh and on logout, and nothing else is touched. A logout that answered late could sign out
+ *  somebody who has signed in again since (security SO-1). */
 export function limitRefresh(fetchFn?: typeof fetch): typeof fetch {
   const inner = fetchFn ?? ((...a: Parameters<typeof fetch>) => fetch(...a));
   const limited = apiFetch({ fetchFn: inner });
-  return ((input: Parameters<typeof fetch>[0], init?: RequestInit) => (isRefresh(String(input), init?.method) ? limited(input, init) : inner(input, init))) as typeof fetch;
+  return ((input: Parameters<typeof fetch>[0], init?: RequestInit) => {
+    const url = String(input);
+    const ours = isRefresh(url, init?.method) || (init?.method?.toUpperCase() === 'POST' && /\/auth\/v1\/logout(?:[?#]|$)/.test(url));
+    return ours ? limited(input, init) : inner(input, init);
+  }) as typeof fetch;
 }

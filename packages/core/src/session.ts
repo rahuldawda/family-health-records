@@ -12,6 +12,8 @@ export interface SessionManagerOptions {
   store: SessionStore;
   refresh(refreshToken: string): Promise<RefreshResult>;
   revoke(refreshToken: string): Promise<void>;
+  /** Ends a session that a refresh delivered only after this device had signed out: nothing else holds it (security SO-2). */
+  revokeLate?(s: Session): Promise<void>;
   /** milliseconds */
   now(): number;
   wipeCache(): Promise<void>;
@@ -41,7 +43,10 @@ export function createSessionManager(o: SessionManagerOptions) {
     try { r = await o.refresh(s.refreshToken); } catch { r = { ok: false, reason: 'network' }; }
     // The answer may come late, after sign-out stopped waiting for it, or after another tab signed out or in. It then stores and wipes nothing.
     const held = await o.store.load().catch(() => null);
-    if (signOuts !== began) return null;
+    if (signOuts !== began) {
+      if (r.ok) void o.revokeLate?.(r.session).catch(() => log('session.revoke_failed'));
+      return null;
+    }
     // another tab got the same answer first
     if (held && r.ok && held.refreshToken === r.session.refreshToken) return held.accessToken;
     if (held?.refreshToken !== s.refreshToken) return null;
