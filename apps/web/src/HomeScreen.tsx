@@ -44,7 +44,6 @@ export function HomeScreen({ onOpenEmergency, upload, uploadAnswered, choice, on
           </>
         )}
       </HomeResults>
-      <p className="home-pages" data-testid="home-pages">{t('common.pages', { count: 2 })}</p>
       {/* STORY-090 AC3, NAVIGATION 11.3: the footer ends the page; the spacer takes free height so a short page keeps it at the bottom of the window. */}
       {footer ? <><div className="calm-grow" aria-hidden="true" />{footer}</> : null}
     </main>

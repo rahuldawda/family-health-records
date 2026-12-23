@@ -36,15 +36,11 @@ body {
   margin: 0 0 var(--space-5);
   color: var(--color-on-surface-variant);
 }
+/* STORY-120, large text on a narrow screen: the tagline would take four lines above the emergency card. Em in a media query follows the browser's text size. */
+@media (max-width: 14em) { .home-tagline { display: none; } }
 
 /* STORY-120: the wrapper of Home's results takes no box of its own, so the page's layout is that of its children; hidden until they are drawn together. */
 .home-results:not([hidden]) { display: contents; }
-.home-pages {
-  margin: 0;
-  padding: var(--space-4);
-  border-radius: var(--radius-md);
-  background: var(--color-surface-container);
-}
 
 :focus-visible {
   outline: var(--focus-width) solid var(--color-primary);
