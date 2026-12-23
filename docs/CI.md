@@ -847,21 +847,24 @@ Not affected: the build and the parts are skipped (no runner is taken) and `andr
 ### Parts, and how to add a flow
 `scripts/ci/android-parts.sh` is the list. A **group** is a function `group_<name>` in `scripts/ci/run-maestro.sh`; a **part** is a list of groups. To add a flow, put it in a group; to add a group, write the function and name it in one part (and in the matrix of `ci.yml` if the part is new). `scripts/ci/android-parts.test.mjs` (job `lint-types`) fails when a flow or driver in `e2e/mobile` is run by no part, when a group is in no part or in two, when the matrix differs from the list, or when `android` could pass without all of them. Six flows were run by no job before the split and still are not; they are listed as `NOT_RUN` in that test: STORY-068-leave-group, STORY-072-calm-mode-setup, STORY-073-calm-shell, STORY-090-disclaimer-offline, STORY-090-disclaimer-onboarding, STORY-101-withdraw-consent.
 
-| Part | Groups | Flows step, minutes (PR) |
+| Part | Groups | Job, minutes (PR), estimated |
 |---|---|---|
-| `core` | sign_in, about_you, error_boundary, emergency, trends, whose_reports, (nightly_lock5), (design) | 14, from the log of job 158245020727 |
-| `upload` | a7_upload (driver, kill, stages, canary, lock across the picker) | 15, from the same log |
-| `suggestions` | a8_suggestions | 20, estimated from the 4 flows of job 158314513194 |
-| `duplicates` | a9_duplicates, (nightly_slice3) | 12, estimated |
-| `device` | a7_instrumented, pseudo-locale boot (quarantined), engine self-test | 8 to 12, estimated (the instrumented build ran after the release build until now) |
+| `core` | sign_in, about_you, error_boundary, whose_reports, (nightly_lock5), (design) | 17 |
+| `records` | emergency (cards, sign-out wipe, locked link), trends | 17 |
+| `upload` | a7_upload (driver, kill, stages, canary, lock across the picker) | 25 |
+| `suggestions` | a8_suggestions | 29 |
+| `duplicates` | a9_duplicates, (nightly_slice3) | 22 |
+| `device` | a7_instrumented, pseudo-locale boot (quarantined), engine self-test | 25, the least certain: the instrumented build ran after the release build until now |
+
+A part's job is about 6.5 min of setup, 2 min of emulator boot and its flows. The estimates come from the flow timestamps of jobs 158379287114, 158314513194, 158349382406 and 158307968336 (23 Dec 2026); no run of the parts has been measured yet. The aim is 30 min or less per part. Planned for the two parts with room: STORY-087/088 and the values-to-check flows in `core` (about 26 min then), the health summary and the reports flows in `records` (about 28 min then).
 
 Groups in brackets do nothing on an ordinary pull request. Each group seeds what it needs. `a8_suggestions` and `a9_duplicates` call `a7_prepare` first (fixtures pushed, one pick from Downloads), because they relied on the upload flows having done that on the same emulator. A failure now stops only its own part; the other parts still report.
 
 ### Time and runner minutes (estimates until a run measures them)
-- **Wall clock per pull request, without queueing:** about 1 min (`changes`, images) + 11 (build) + 6.5 (a part's own setup) + the longest flows step (20) = about 38 min for `suggestions`, 33 min or less for the other parts. One job would need about 91 min (11 + 80).
-- **Runner minutes per pull request** (all jobs; the other jobs take about 66, run 51229658364): one job about 157; in parts about 180 (build 11, five times 6.5 of setup, about 70 of flows and boots). The split costs about 23 runner minutes and saves about 50 min of waiting for the result.
-- **Concurrency:** GitHub Free allows 20 standard hosted runners at once ([Actions limits](https://docs.github.com/en/actions/reference/limits), read 23 Dec 2026 from the page's source, `github/docs` `content/actions/reference/limits.md`). A pull request run now needs up to about 11 jobs at once before the parts and 5 parts after, so two busy pull requests fill the limit. A sixth part would add 6.5 runner minutes and one more slot.
-- If `suggestions` stays over 35 min, the STORY-011 driver (protected) needs a switch for running half of its flows; that is an amendment for the qa-lead.
+- **Wall clock per pull request, without queueing:** about 1 min (`changes`, images) + 11 (build) + the longest part (about 29) = about 41 min. In one job the flows step alone passed its 40 min limit with no failing test (job 158379287114).
+- **Runner minutes per pull request:** each part repeats about 6.5 min of setup and 2 min of boot; six parts and the build are about 195 runner minutes, estimated.
+- **Concurrency:** GitHub Free allows 20 standard hosted runners at once ([Actions limits](https://docs.github.com/en/actions/reference/limits), read 23 Dec 2026 from the page's source, `github/docs` `content/actions/reference/limits.md`). A pull request run now needs up to about 11 jobs at once before the parts and 6 parts after, so two busy pull requests fill the limit and further runs queue.
+- If `suggestions` is over 30 min when measured, the STORY-011 driver (protected) needs a switch for running half of its flows; that is an amendment for the qa-lead.
 
 ### Failure output
 Each part keeps what the one job had: the redacted diagnostics of a failed flow, the functions log report, the `fhr-flake` and device annotations (the flake ledger reads every job), a timings table, and its own artifact `maestro-output-and-screens-<part>`.
