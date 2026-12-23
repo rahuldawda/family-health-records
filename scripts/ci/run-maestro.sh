@@ -305,10 +305,12 @@ seed_invites() { # exports INVITE_LINK and USED_INVITE_LINK; the script prints n
 seed_s3() { node e2e/support/seed-slice3.ts "$1"; } # prints nothing for the seeds below except seed-handover
 seed_person_choice() { node e2e/support/seed-person-choice.ts "$1"; } # S5-B4: seed-family-people = seed-owner-family plus the managed adult "Xavier Xtra" (prints nothing)
 seed_handover() { # exports HANDOVER_LINK; the seed prints nothing else on stdout
-  local k v
+  local k v out
+  # captured first: a failed seed inside <(...) is silent, and the link of an earlier seed would still be set
+  out="$(node e2e/support/seed-slice3.ts seed-handover)" || { echo "::error title=Seed failed::seed-slice3.ts seed-handover exited non-zero"; exit 1; }
   while IFS='=' read -r k v; do
     case "$k" in HANDOVER_LINK) export "$k=$v" ;; esac
-  done < <(node e2e/support/seed-slice3.ts seed-handover)
+  done <<< "${out}"
   [ -n "${HANDOVER_LINK:-}" ]
 }
 
@@ -424,10 +426,12 @@ logcat_proof() {
 # S5-B3 (STORY-051, STORY-080): the emergency card flows, and the two device scripts (e2e/mobile/STORY-051-device-checks.sh, STORY-080-signout-wipe.sh).
 # Seeds: e2e/support/seed-s5b.ts. Each seed prints NAME=value lines (ids and synthetic names the flows need); seed_b exports them, so no name is written here.
 seed_b() {
-  local k v
+  local k v out
+  # captured first: a failed seed inside <(...) is silent, and the flow then runs against a database nobody seeded (run 51338399973)
+  out="$(node e2e/support/seed-s5b.ts "$1")" || { echo "::error title=Seed failed::seed-s5b.ts $1 exited non-zero"; exit 1; }
   while IFS='=' read -r k v; do
     case "$k" in MANAGED_ID | OTHER_ID | OTHER_NAME | PERSON_ID | WHO_A | NAME_A | WHO_B) export "$k=$v" ;; esac
-  done < <(node e2e/support/seed-s5b.ts "$1")
+  done <<< "${out}"
 }
 # S5-B7 (STORY-026, STORY-027): the Trends flows. Seed `seed-trends` (Standard look) for the first two, `seed-trends-calm` (the owner chose Calm) for the Calm flow. Each flow signs in itself.
 s5b7_checks() {
@@ -463,8 +467,8 @@ s089_checks() {
   mock=$!
   curl -fsS --retry 10 --retry-connrefused --retry-delay 1 -o /dev/null http://127.0.0.1:54992/__log
   for look in standard calm; do
-    seed=seed-summary
-    [ "${look}" = calm ] && seed=seed-summary-calm
+    seed=seed-trends
+    [ "${look}" = calm ] && seed=seed-trends-calm
     for size in default small; do
       seed_b "${seed}"
       curl -fsS -X POST -o /dev/null 'http://127.0.0.1:54992/__control?mode=release&v=99.0.0'
@@ -473,7 +477,7 @@ s089_checks() {
       s089_screen default
     done
   done
-  seed_b seed-summary
+  seed_b seed-trends
   version="$(adb shell dumpsys package "${APP_ID}" | tr -d '\r' | sed -n 's/^ *versionName=//p' | head -n 1)"
   curl -fsS -X POST -o /dev/null "http://127.0.0.1:54992/__control?mode=release&v=${version}"
   run_flow "STORY-089-same-version" || failed="${failed} same-version"
