@@ -20,17 +20,28 @@ export function tabStatus(online: boolean | undefined, state: HostState): 'empty
   return state.k === 'error' && online === false ? 'offline' : state.k;
 }
 
+/** The role last read for each sign-in (its person choice), so that Back from a report draws the tab's content at once. Nothing is kept on the phone. */
+const roles = new WeakMap<object, RoleWord>();
+
 /** The Calm shell with its three tabs for a signed-in person. It reads only the person's role (a Viewer is told to ask the family); the tabs hold their empty states until slice 5. */
 export function CalmHost(p: { api: FamilyApi; token: () => Promise<string>; tab: CalmTabName; onTab: (t: CalmTabName) => void; /** Opens a report (S5-B9); `returnReport` is the one that was open, so focus goes back to its row. */ onOpenReport?: (documentId: string) => void; returnReport?: string | null; onReturned?: () => void; onSettings: () => void; online?: boolean; onOpenEmergency?: () => void; /** "Whose reports?" (S5-B4): the session's person choice. Without it the tabs draw no person button. */ choice?: PersonChoiceController; addReport?: { canAdd: boolean; unavailable?: boolean; onOpen: () => void; focusKey?: number } }) {
   const { api, token: getToken } = p;
-  const [state, setState] = useState<HostState>({ k: 'loading' });
+  // Back from a report starts from the role already read, so the list and its scroll area are mounted together. React Native sends `onLayout` and runs `scrollTo` before new views are
+  // mounted, and Android clamps a scroll to the content a ScrollView already has: a list added later to a scroll area that only held "Loading" lost the return to its row (STORY-025 AC-5).
+  const [state, setState] = useState<HostState>(() => {
+    const role = p.returnReport && p.choice ? roles.get(p.choice) : undefined;
+    return role ? { k: 'ok', role } : { k: 'loading' };
+  });
+  const { choice } = p;
   const load = useCallback(async () => {
     const token = await getToken();
     const me = token ? accountIdFromToken(token) : null;
     const r = token && me ? await api.loadFamilyRows(token) : null;
     const fam = r && r.ok && me ? buildFamily(r, me, todayInIndia(new Date())) : null;
-    setState(fam ? { k: 'ok', role: fam.role } : { k: 'error' });
-  }, [api, getToken]);
+    if (fam && choice) roles.set(choice, fam.role);
+    // a read that fails after a Back keeps what is shown: the list says for itself when it cannot be read
+    setState((prev) => (fam ? { k: 'ok', role: fam.role } : prev.k === 'ok' ? prev : { k: 'error' }));
+  }, [api, getToken, choice]);
   // Loads once when the shell opens; the first state is "loading".
   useEffect(() => { void load(); }, [load]); // eslint-disable-line react-hooks/set-state-in-effect
   // Back online after a failed load: load again by itself, so the person does not have to find Try again.
