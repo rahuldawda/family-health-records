@@ -124,7 +124,7 @@ export function createPictures(api: ReviewApi, getToken: () => Promise<string | 
         return await drawPdfPage(documentId, f.bytes, pageNo, REVIEW_CONFIG.pageRenderWidth);
       } catch { opened.delete(documentId); throw new PictureError('failed'); }
     })();
-    p = within(p, DRAW_MS).catch((e: unknown) => { if (e instanceof PictureError) stopRasteriser(); throw e; }); // a hung step ends the worker, so a hung report cannot stay in memory
+    p = within(p, DRAW_MS).catch((e: unknown) => { if (!disposed && e instanceof PictureError) stopRasteriser(); throw e; }); // a hung step ends the worker, so a hung report cannot stay in memory; a review that was left has ended its own, and the worker may be the next review's by now
     pages.set(key, p);
     p.catch(() => { if (pages.get(key) === p) pages.delete(key); });
     // only a few page canvases are kept at a time

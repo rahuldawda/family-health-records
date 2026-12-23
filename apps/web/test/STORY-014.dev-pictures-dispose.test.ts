@@ -61,6 +61,29 @@ describe('STORY-014 AC-4 nothing is handled after the review is left', () => {
     await tick();
     expect(r.fetched).not.toHaveBeenCalled();
   });
+  it('STORY-014 AC-4 a late answer of a review that was left does not end the worker the next review is drawing with', async () => {
+    const workers: Array<{ terminate: ReturnType<typeof vi.fn>; postMessage: ReturnType<typeof vi.fn> }> = [];
+    class FakeWorker { terminate = vi.fn(); postMessage = vi.fn(); addEventListener = vi.fn(); constructor() { workers.push(this); } }
+    vi.stubGlobal('Worker', FakeWorker);
+    vi.stubGlobal('fetch', vi.fn(async () => response));
+    const link = { ok: true as const, url: 'https://x.invalid/f' };
+    const late = later<typeof link>();
+    const signA = vi.fn(() => late.promise);
+    const a = createPictures({ sign: signA } as never, async () => 'tok');
+    const first = a.crop('d1', 1, BBOX).catch(() => 'failed');
+    await vi.waitFor(() => expect(signA).toHaveBeenCalledTimes(1));
+    a.dispose();
+    const b = createPictures({ sign: vi.fn(async () => link) } as never, async () => 'tok');
+    let second: string | null = null;
+    void b.crop('d2', 1, BBOX).catch(() => { second = 'failed'; });
+    await vi.waitFor(() => expect(workers[0]?.postMessage).toHaveBeenCalledTimes(1));
+    late.done(link);
+    expect(await first).toBe('failed');
+    await tick();
+    expect(workers[0]!.terminate).not.toHaveBeenCalled();
+    expect(second).toBeNull(); // still being drawn
+    b.dispose();
+  });
   it('STORY-014 AC-4 a download that times out is aborted', async () => {
     vi.useFakeTimers();
     const r = rig();
