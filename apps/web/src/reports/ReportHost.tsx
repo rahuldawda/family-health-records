@@ -33,6 +33,6 @@ export function ReportHost(p: { documentId: string; api: FamilyApi; token: () =>
     // A sign-out in another tab, or a refused session, is only seen by asking for the token again.
     void ctl.saveFile(p.online, (url) => saveReportFile(url, stop.signal, async () => (await p.token()) !== null)).finally(() => endDownload(stop));
   };
-  const status = st.status !== 'ready' ? st.status : st.open === 'opening' ? 'opening' : st.open === 'started' ? 'openStarted' : st.open === 'failed' ? 'openError' : st.open === 'limit' ? 'openLimit' : 'idle';
+  const status = st.status !== 'ready' ? st.status : st.open === 'opening' ? 'opening' : st.open === 'started' ? 'openStarted' : st.open === 'failed' || (st.open === 'offline' && p.online) ? 'openError' : st.open === 'limit' ? 'openLimit' : 'idle';
   return <ReportScreen report={st.view ? reportScreenData(st.view) : NONE} status={status} online={p.online} look={p.look} onBack={goBack} onOpen={download} onRetry={() => void load(p.documentId)} />;
 }

@@ -79,8 +79,8 @@ export function ReportScreen(p: ReportScreenProps) {
           </button>
           {!online ? <p className="note" id="report-open-offline" data-testid="report-open-offline">{t('family.needsConnection')}</p> : null}
           {status === 'openStarted' ? <p role="status" data-testid="report-open-started">{t('export.doneWhere')}</p> : null}
-          {status === 'openError' ? <p role="alert" className="error-text" data-testid="report-open-error">{t('reports.report.getFailedWeb')}</p> : null}
-          {status === 'openLimit' ? <p role="alert" className="error-text" data-testid="report-open-limit">{t('reports.report.openLimit')}</p> : null}
+          {online && status === 'openError' ? <p role="alert" className="error-text" data-testid="report-open-error">{t('reports.report.getFailedWeb')}</p> : null}
+          {online && status === 'openLimit' ? <p role="alert" className="error-text" data-testid="report-open-limit">{t('reports.report.openLimit')}</p> : null}
           <p className="note report-open-line" id="report-open-copy" data-testid="report-open-copy">{t('reports.report.copyNote')}</p>
           <p className="note report-open-line" data-testid="report-open-note">{t('reports.report.openNoteWeb')}</p>
         </>

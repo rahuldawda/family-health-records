@@ -22,8 +22,8 @@ export function stopDownloads(): void {
 }
 
 /**
- * Throws when the file cannot be fetched, has gone quiet, or `stop` is already aborted (then nothing is asked for). `stillWanted` is asked after the last byte and
- * before saving: false saves nothing.
+ * Returns only when the file was handed to the browser. Throws when it cannot be fetched, has gone quiet, or is no longer wanted (`stop` aborted, or `stillWanted`, asked
+ * after the last byte, says no): then nothing is saved, and a screen that is still drawn says so.
  */
 export async function saveReportFile(url: string, stop: AbortSignal, stillWanted: () => Promise<boolean> = async () => true): Promise<void> {
   if (stop.aborted) throw new Error('download_stopped');
@@ -46,7 +46,7 @@ export async function saveReportFile(url: string, stop: AbortSignal, stillWanted
     clearTimeout(timer);
     stop.removeEventListener('abort', stopNow);
   }
-  if (!(await stillWanted()) || stop.aborted) return;
+  if (!(await stillWanted()) || stop.aborted) throw new Error('download_stopped');
   const href = URL.createObjectURL(file);
   const a = document.createElement('a');
   // The same generic name the server gives the link: no person, lab or date in the file name.

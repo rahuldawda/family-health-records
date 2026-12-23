@@ -94,4 +94,10 @@ describe('STORY-057 AC-6 save the report file', () => {
     expect(made[0]!.size).toBe(10);
     expect(anchors[0]!.download).toBe('document.pdf');
   });
+  it('STORY-057 AC-6 no longer wanted when the last byte is in (the sign-in could not be read): it fails, nothing saved', async () => {
+    vi.stubGlobal('fetch', answer(true));
+    await expect(saveReportFile(LINK, new AbortController().signal, async () => false)).rejects.toThrow();
+    expect(made).toEqual([]);
+    expect(clicked).toEqual([]);
+  });
 });
