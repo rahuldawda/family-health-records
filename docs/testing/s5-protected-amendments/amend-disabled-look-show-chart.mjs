@@ -15,21 +15,27 @@ const pressed = [
   "expect(WEB ? t.attrs['aria-pressed'] : t.attrs['aria-selected'] ?? t.attrs['aria-checked'] ?? 'true').toBe('true');\n    expect(text(t)).toMatch(/^Show as (a )?(list|table)$/);",
   "expect(WEB ? t.attrs['aria-pressed'] : t.attrs['aria-selected'] ?? t.attrs['aria-checked']).toBeUndefined();\n    expect(text(t).trim()).toBe('Show chart');",
 ];
+const title = [
+  "it('STORY-026 AC-8 the toggle is pressed in the table view and not pressed in the chart view, with one of the two words', () => {",
+  "it('STORY-026 AC-8 the toggle says \"Show chart\" with no pressed state in the table view, and is not pressed in the chart view', () => {",
+];
 const edits = [
   ['apps/mobile/test/STORY-006.upload-screens.test.tsx', opacity('s')],
   ['apps/mobile/test/STORY-051.emergency-card-screen.test.tsx', opacity('r')],
   ['apps/mobile/test/STORY-051.emergency-cold-start.test.tsx', opacity('o')],
   ['apps/web/test/STORY-026.trend-chart.test.tsx', pressed],
+  ['apps/web/test/STORY-026.trend-chart.test.tsx', title],
   ['apps/mobile/test/STORY-026.trend-chart.test.tsx', pressed],
+  ['apps/mobile/test/STORY-026.trend-chart.test.tsx', title],
   ['e2e/web/STORY-026-trend-chart.spec.ts', ["await expect(toggle).toHaveAttribute('aria-pressed', 'true');", "await expect(toggle).not.toHaveAttribute('aria-pressed');\n  await expect(toggle).toHaveText('Show chart');"]],
 ];
-const next = [];
+const next = new Map(); // one text per file, so two edits of the same file both stay
 for (const [file, [from, to]] of edits) {
-  const text = readFileSync(resolve(root, file), 'utf8');
+  const text = next.get(file) ?? readFileSync(resolve(root, file), 'utf8');
   const n = text.split(from).length - 1;
   if (n !== 1) { process.stderr.write(`${file}: expected the old text exactly once, found ${n} (already amended?). Nothing was changed.\n`); process.exit(1); }
-  next.push([file, text.replace(from, () => to)]);
+  next.set(file, text.replace(from, () => to));
 }
-if (process.argv.includes('--check')) { process.stdout.write(`ok: the old text is found exactly once in each of ${next.length} files\n`); process.exit(0); }
+if (process.argv.includes('--check')) { process.stdout.write(`ok: the old text is found exactly once in each of ${next.size} files\n`); process.exit(0); }
 for (const [file, text] of next) writeFileSync(resolve(root, file), text);
-process.stdout.write(`amended ${next.length} files\n`);
+process.stdout.write(`amended ${next.size} files\n`);
