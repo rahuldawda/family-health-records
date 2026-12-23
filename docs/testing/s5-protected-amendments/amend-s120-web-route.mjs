@@ -41,6 +41,10 @@ const edits = [
 
   ['e2e/web/STORY-085-google-signin.spec.ts', "from './support/app.ts';\n", "from './support/app.ts';\nimport { openSettingsByMore } from './support/settings.ts';\n", 1],
   ['e2e/web/STORY-085-google-signin.spec.ts', "    await page.getByTestId('signout-button').click();\n", "    await openSettingsByMore(page);\n    await page.getByTestId('signout-button').click();\n", 2],
+  // AC5: Back now lands on /more, where "no Home title" is true even for a signed-in app; the navigation must be absent too.
+  ['e2e/web/STORY-085-google-signin.spec.ts',
+    "    await page.goBack();\n    await expect(page.getByTestId('signin-google')).toBeVisible();\n    await expect(page.getByTestId('home-title')).toHaveCount(0);\n    await page.reload();\n    await expect(page.getByTestId('signin-google')).toBeVisible();\n",
+    "    await page.goBack();\n    await expect(page.getByTestId('signin-google')).toBeVisible();\n    await expect(page.getByTestId('home-title')).toHaveCount(0);\n    await expect(page.getByTestId('nav-more')).toHaveCount(0);\n    await page.reload();\n    await expect(page.getByTestId('signin-google')).toBeVisible();\n    await expect(page.getByTestId('nav-more')).toHaveCount(0);\n", 1],
 
   ['e2e/web/STORY-087-owner-export.spec.ts', APP_IMPORT, `${APP_IMPORT}import { tabToSettingsByMore } from './support/settings.ts';\n`, 1],
   ['e2e/web/STORY-087-owner-export.spec.ts', TAB_SETTINGS, '    await tabToSettingsByMore(page);\n', 1],
