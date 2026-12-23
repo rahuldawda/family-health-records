@@ -6,6 +6,8 @@ export interface EditState {
   /** The form is on screen. Leaving it closes it; what was typed stays until Cancel, a save, or sign-out. */
   on: boolean;
   draft?: EmergencyCardInput;
+  /** The card this opening of the form started from (null: there was none). The form shows it, not a later read that may have failed. */
+  from?: EmergencyCardInput | null;
   /** Text in a list box that has not been added yet. */
   typing?: Typed;
   status: 'idle' | 'saving' | 'failed' | 'unsure';
@@ -16,6 +18,7 @@ export interface EditState {
 
 const entries = new Map<string, EditState>();
 const saves = new Map<string, number>();
+const pending = new Map<string, number>();
 const listeners = new Set<() => void>();
 let seq = 0;
 let changes = 0;
@@ -26,12 +29,23 @@ export const drafts = {
   /** Changes with every write, for `useSyncExternalStore`. */
   version: (): number => changes,
   get: (key: string): EditState | undefined => entries.get(key),
-  /** How many saves of this card have succeeded: the card is read again when it moves. */
+  /** How many saves of this card have been answered, or given up on: the card is read again when it moves. */
   saved: (key: string): number => saves.get(key) ?? 0,
-  /** "Edit": the form opens, with what was typed before if there is anything. */
-  open(key: string): void {
+  /** A save of this card is under way: what is on the server is not known yet, so no form is opened on it. */
+  pending: (key: string): boolean => (pending.get(key) ?? 0) > 0,
+  /** A save was sent; `answered` must follow, whatever the answer. */
+  sent(key: string): void { pending.set(key, (pending.get(key) ?? 0) + 1); changed(); },
+  answered(key: string): void {
+    const n = pending.get(key);
+    if (n === undefined) return; // signed out in the meantime
+    if (n > 1) pending.set(key, n - 1); else pending.delete(key);
+    saves.set(key, (saves.get(key) ?? 0) + 1);
+    changed();
+  },
+  /** "Edit": the form opens on the card `from`, with what was typed before if there is anything. */
+  open(key: string, from: EmergencyCardInput | null = null): void {
     const e = entries.get(key);
-    entries.set(key, e ? { ...e, on: true } : { on: true, status: 'idle', opened: ++seq });
+    entries.set(key, e ? { ...e, on: true, from } : { on: true, status: 'idle', opened: ++seq, from });
     changed();
   },
   /** Only an entry that is still there is written: nothing comes back after Cancel or sign-out. `opened` limits it to that opening. */
@@ -42,11 +56,9 @@ export const drafts = {
     changed();
   },
   drop(key: string): void { if (entries.delete(key)) changed(); },
-  /** The card was saved: that opening's draft goes, and the card is read again. */
+  /** The card was saved: that opening's draft goes. */
   done(key: string, opened: number): void {
-    if (entries.get(key)?.opened === opened) entries.delete(key);
-    saves.set(key, (saves.get(key) ?? 0) + 1);
-    changed();
+    if (entries.get(key)?.opened === opened && entries.delete(key)) changed();
   },
 };
 
@@ -54,5 +66,6 @@ export const drafts = {
 export function clearEmergencyDrafts(): void {
   entries.clear();
   saves.clear();
+  pending.clear();
   changed();
 }
