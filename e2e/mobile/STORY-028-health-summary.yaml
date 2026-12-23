@@ -103,15 +103,22 @@ tags:
 - assertNotVisible: ".*(…|\\.\\.\\.)"
 # no interpretation words anywhere on the page
 - assertNotVisible: ".*(better|worse|improving|normal for you).*"
-# the values still waiting are said, not shown
+# the values still waiting are said on the Values to check card (S5-A11), not shown; the summary does not say it a second time
 - scrollUntilVisible:
     element:
-      id: summary-waiting-more
+      id: review-card-count
     direction: DOWN
     timeout: 30000
 - assertVisible:
+    id: review-card-count
+    text: "1 value to check"
+- assertNotVisible:
     id: summary-waiting-more
-    text: "1 value is still waiting to be checked."
+- scrollUntilVisible:
+    element:
+      id: review-card-check
+    direction: DOWN
+    timeout: 30000
 # SC-11: pick the person with seven out-of-range and eight latest cards (the caps are crossed)
 - scrollUntilVisible:
     element:

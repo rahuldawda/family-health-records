@@ -136,14 +136,18 @@ test('STORY-028 AC-7 a person whose values are all waiting shows the waiting pan
   await page.reload();
   await expectSummaryState(page, 'content');
   await expect(T(page, 'summary-card-LDL_C')).toBeVisible();
+  await expect(T(page, 'summary-out-none')).toBeVisible();
+  await expect(T(page, 'review-card-count')).toHaveText('2 values to check');
   await expect(T(page, 'summary-waiting-more')).toHaveText('2 values are still waiting to be checked.');
 });
 
-test('STORY-028 AC-7 the owner\'s own pending value (TG) is never drawn as a card and is counted in "1 value is still waiting"', async ({ page }) => {
+test('STORY-028 AC-7 the owner\'s own pending value (TG) is never drawn as a card and is counted on the Values to check card', async ({ page }) => {
   w = await seedSummaryWorld(db());
   await open(page, 'owner');
   await expect(T(page, 'summary-card-TG')).toHaveCount(0);
-  await expect(T(page, 'summary-waiting-more')).toHaveText('1 value is still waiting to be checked.');
+  await expect(T(page, 'review-card-count')).toHaveText('1 value to check');
+  await expect(T(page, 'review-card-check')).toHaveText('Check them');
+  await expect(T(page, 'summary-waiting-more')).toHaveCount(0);
   expect(await textOf(T(page, 'summary'))).not.toContain('168');
 });
 
@@ -260,8 +264,23 @@ for (const role of ['owner', 'caregiver', 'member', 'viewer'] as const) {
     expect(await cardIds(page, 'summary-out')).toEqual(s.out.map((c) => c.code));
     expect(await cardIds(page, 'summary-latest')).toEqual(s.latest.map((c) => c.code));
     await expect(T(page, 'summary-waiting-check')).toHaveCount(0);
+    if (role === 'owner' || role === 'caregiver') {
+      await expect(T(page, 'review-card-count')).toHaveText('1 value to check');
+      await expect(T(page, 'summary-waiting-more')).toHaveCount(0);
+    } else {
+      await expect(T(page, 'summary-waiting-more')).toHaveText('1 value is still waiting to be checked.');
+      await expect(T(page, 'review-card')).toHaveCount(0);
+    }
   });
 }
+
+test('STORY-028 AC-7 when the Values to check card cannot be read, the summary still says that a value waits (web)', async ({ page }) => {
+  w = await seedSummaryWorld(db());
+  await page.route('**/rest/v1/rpc/trends_counts', (route) => (route.request().method() === 'POST' ? route.fulfill({ status: 500, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{}' }) : route.fallback()));
+  await open(page, 'owner');
+  await expect(T(page, 'review-card-error')).toBeVisible();
+  await expect(T(page, 'summary-waiting-more')).toHaveText('1 value is still waiting to be checked.');
+});
 
 // ------------------------------------------------------------------------------------------------------------------------------------------------ caps and Show all
 test('STORY-028 over the caps: five out-of-range and six latest cards show with "Show all 7 out of range" and "Show all 8"; pressing Show all adds the rest in place, removes the button, moves focus to the first added card, and changes no address', async ({ page }) => {
