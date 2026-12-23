@@ -9,6 +9,7 @@ Options: any name; package id in reverse-domain form, e.g. `in.<yourname>.family
 Recommendation: pick it before slice 10; a neutral working id is used for development builds until then.
 Cost of waiting: none until the first release.
 Meanwhile: development builds use a placeholder id that is never published.
+Owner, 23 Dec 2026: "When you reach 90% completion for the MVP phase and are less than 24 hrs from finishing everything, remind me again for the app name and package id. Will share it then." The team lead reminds the owner at that point and does not ask before it.
 Answer:
 
 ## Decided (19 Dec 2026)
@@ -128,7 +129,6 @@ change and that be logged so it can retrieved and reviewing in the future if req
 | --- | --- | --- |
 | OD-036 | Auto-accept in v1 | On from the first release: values at or above the floors (OD-027) go into charts without a person confirming them. This is the owner's decision in docs/architecture/auto-accept-floors.md section 6, point 2, and it replaces point 3 (a check on real reports first). Point 1 stays: the switch goes on only after the security findings listed there are fixed. Team lead: it also goes on no earlier than correcting (OD-037) works, because the owner's decision rests on it |
 | OD-037 | Correcting and deleting | In v1, on web and Android: correct a value that is already in the charts, also an auto-accepted one; delete one reading; delete a report; at any time. Each change needs a reason, and the change and its reason are logged so that they can be looked up and reviewed later. Who may do it follows the role matrix in docs/PRD.md, unchanged. This moves work from v1.1 to v1 (S5-B10's edit controls, STORY-081) and replaces "no confirmation is asked" in STORY-081 AC1: the reason is asked |
+| OD-038 | Two details of OD-037 | Owner, 23 Dec 2026: "When source is deleted, values should remain in chart, yes. No need to change my earlier stance here." and "No need for reason in this case" (correcting a doubtful value in "Values to check", before it is in any chart). So: the readings of a deleted report stay, labelled "source deleted" (REQ-032 unchanged); a change made in "Values to check" is logged with the old and new value but asks for no reason |
 
-Still open with the owner (asked 23 Dec 2026, nothing assumed): whether the readings of a deleted report stay in the charts
-("Deleted documents" above says they stay, labelled "source deleted"); and whether a correction made in "Values to check", before
-the value is in any chart, needs a reason too.
+Still open with the owner (asked 23 Dec 2026): whether restoring a deleted report needs a reason. Recommended: no.
