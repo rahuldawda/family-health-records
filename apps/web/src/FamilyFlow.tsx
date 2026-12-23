@@ -87,7 +87,8 @@ export function FamilyFlow(p: FamilyFlowProps) {
   const [removing, setRemoving] = useState<{ id: string; status: 'idle' | 'working' | 'failed' } | null>(null);
   const [deciding, setDeciding] = useState<{ confirmId: string | null; busy: 'idle' | 'working' | 'failed'; declined: boolean; id?: string; action?: 'approve' | 'decline' }>({ confirmId: null, busy: 'idle', declined: false });
   const [appr, dispatch] = useReducer(approvalReducer, approvalInitial);
-  const [invites, setInvites] = useState<OpenInviteRow[] | null>(null);
+  // The rows only once the server has answered: "No open invites" is said about an empty answer and nothing else.
+  const [invites, setInvites] = useState<OpenInviteRow[] | 'loading' | 'failed' | 'offline'>('loading');
   const [activity, setActivity] = useState<{ entries: ActivityEntryView[]; hasMore: boolean; status: 'idle' | 'loading' | 'error' | 'offline'; last?: string }>({ entries: [], hasMore: false, status: 'loading' });
 
   const load = useCallback(async () => {
@@ -132,8 +133,8 @@ export function FamilyFlow(p: FamilyFlowProps) {
     void (async () => {
       const token = await getToken();
       const r = token ? await api.listInvites(token, { groupId: fam.groupId }) : null;
-      if (live) setInvites(r && r.ok ? r.invites : []);
-    })();
+      if (live) setInvites(r && r.ok ? r.invites : r && r.code === 'offline' ? 'offline' : 'failed');
+    })().catch(() => { if (live) setInvites('failed'); });
     return () => { live = false; };
   }, [route, fam, api, getToken]);
 
@@ -402,7 +403,7 @@ export function FamilyFlow(p: FamilyFlowProps) {
     );
   }
   if (route === 'familyInvites') {
-    return <OpenInvitesScreen invites={(invites ?? []).map((i) => ({ id: i.id, role: i.role, forName: i.forName, expiresOn: i.expiresOn, status: i.status }))} onAddPerson={() => navigate(pathOf('familyAdd'))} onBack={toList} />;
+    return <OpenInvitesScreen status={Array.isArray(invites) ? undefined : !online && invites === 'failed' ? 'offline' : invites} invites={(Array.isArray(invites) ? invites : []).map((i) => ({ id: i.id, role: i.role, forName: i.forName, expiresOn: i.expiresOn, status: i.status }))} onAddPerson={() => navigate(pathOf('familyAdd'))} onBack={toList} />;
   }
   if (route === 'activity') {
     return <ActivityScreen entries={activity.entries} status={activity.status} hasMore={activity.hasMore} onLoadMore={() => void loadActivity(f, true)} onRetry={() => void loadActivity(f, false)} onBack={toMore} />;

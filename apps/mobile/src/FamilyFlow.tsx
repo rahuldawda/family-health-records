@@ -85,7 +85,8 @@ export function FamilyFlow(p: FamilyFlowProps) {
   const [loadOffline, setLoadOffline] = useState(false);
   const [rolesFailed, setRolesFailed] = useState(false);
   const [appr, dispatch] = useReducer(approvalReducer, approvalInitial);
-  const [invites, setInvites] = useState<OpenInviteRow[] | null>(null);
+  // The rows only once the server has answered: "No open invites" is said about an empty answer and nothing else.
+  const [invites, setInvites] = useState<OpenInviteRow[] | 'loading' | 'failed' | 'offline'>('loading');
   const [activity, setActivity] = useState<{ entries: ActivityEntryView[]; hasMore: boolean; status: 'idle' | 'loading' | 'error' | 'offline'; last?: string }>({ entries: [], hasMore: false, status: 'loading' });
   const online = p.online ?? true;
 
@@ -124,12 +125,12 @@ export function FamilyFlow(p: FamilyFlowProps) {
     void (async () => {
       if (fam === 'loading' || fam === 'failed' || fam === null) return;
       const r = await api.listInvites(await getToken(), { groupId: fam.groupId });
-      if (live) setInvites(r.ok ? r.invites : []);
-    })();
+      if (live) setInvites(r.ok ? r.invites : r.code === 'offline' ? 'offline' : 'failed');
+    })().catch(() => { if (live) setInvites('failed'); });
     return () => { live = false; };
   }, [step.k, fam, api, getToken]);
 
-  const reset = () => { setWd(null); setRemoving(null); setAsking('idle'); setDeciding({ confirmId: null, busy: 'idle', declined: false }); setUndoNotice(null); dispatch({ t: 'dismiss' }); setDoneName(null); setRolesFailed(false); setBusy('idle'); setLeftWithout(null); setNotParent(false); setTicks({ capacity: false, agreed: false, parent: false, agree: false }); setMethod(null); setReading(false); setConfirming(false); setPicked(null); };
+  const reset = () => { setInvites('loading'); setWd(null); setRemoving(null); setAsking('idle'); setDeciding({ confirmId: null, busy: 'idle', declined: false }); setUndoNotice(null); dispatch({ t: 'dismiss' }); setDoneName(null); setRolesFailed(false); setBusy('idle'); setLeftWithout(null); setNotParent(false); setTicks({ capacity: false, agreed: false, parent: false, agree: false }); setMethod(null); setReading(false); setConfirming(false); setPicked(null); };
   const go = (s: Step) => { reset(); setStep(s); };
   // Opened from Calm Settings (start 'leave'): Back and Cancel return there, not to the Family list.
   const toList = () => { if (p.start === 'leave') { p.onExit(); return; } go({ k: 'list' }); void load(); };
@@ -381,8 +382,8 @@ export function FamilyFlow(p: FamilyFlowProps) {
     );
   }
   if (step.k === 'invites') {
-    const rows = (invites ?? []).map((i) => ({ id: i.id, role: i.role, forName: i.forName, expiresOn: i.expiresOn, status: i.status }));
-    return <OpenInvitesScreen invites={rows} onAddPerson={() => go({ k: 'add' })} onBack={() => go({ k: 'list' })} />;
+    const rows = (Array.isArray(invites) ? invites : []).map((i) => ({ id: i.id, role: i.role, forName: i.forName, expiresOn: i.expiresOn, status: i.status }));
+    return <OpenInvitesScreen status={Array.isArray(invites) ? undefined : !online && invites === 'failed' ? 'offline' : invites} invites={rows} onAddPerson={() => go({ k: 'add' })} onBack={() => go({ k: 'list' })} />;
   }
   if (step.k === 'activity') {
     return <ActivityScreen entries={activity.entries} status={activity.status} hasMore={activity.hasMore} onLoadMore={() => void loadActivity(f, true)} onRetry={() => void loadActivity(f, false)} onBack={p.onExit} onOpenReport={p.onOpenReport} returnEntry={p.returnEntry} />;
