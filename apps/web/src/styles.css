@@ -125,7 +125,7 @@ dd { margin-inline-start: 0; }
    item shrink below its longest word, which split words that had room on the next line. Buttons and tabs never break a word; their rows wrap. */
 body { overflow-wrap: break-word; }
 .btn, .appnav-item { overflow-wrap: normal; word-break: keep-all; hyphens: none; }
-.page > *, .home > *, .check-row > span, .banner, .row, .field { min-width: 0; max-width: 100%; }
+.page > *, .home > *, .home-results > *, .check-row > span, .banner, .row, .field { min-width: 0; max-width: 100%; }
 .btn { white-space: normal; }
 /* A link that looks like a button (STORY-109): its words stay centred when they wrap. */
 a.btn-link { display: flex; align-items: center; justify-content: center; text-decoration: none; }
@@ -236,7 +236,7 @@ html[data-ui-mode='calm'] [data-ui-scale='standard'] .btn { min-height: 56px; fo
 /* The bar is 72 px or the icon, the gap and one line of the word, whichever is taller; main clears it by that height and 16 px. */
 .calm { --calm-bar-h: max(72px, 2 * 8px + 32px + 4px + 1.75rem); }
 .calm-main { flex: 1; box-sizing: border-box; max-width: var(--max-line-length); width: 100%; margin: 0 auto; padding: var(--space-5) var(--space-4) calc(var(--calm-bar-h) + 16px); }
-.calm-content > * { max-width: 100%; }
+.calm-content > *, .home-results > * { max-width: 100%; }
 .calm-main, .calm-content { display: flex; flex-direction: column; }
 .calm-content { flex: 1; }
 .calm-grow { flex: 1; }
@@ -309,6 +309,8 @@ h2.ec-label { font-size: inherit; line-height: inherit; }
 .licences { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; margin: 0; }
 .ec-home, .ec-call { gap: var(--space-2); display: flex; flex-wrap: wrap; align-items: center; justify-content: center; box-sizing: border-box; width: 100%; min-height: var(--size-target-main); padding: var(--space-3) var(--space-5); text-align: center; text-decoration: none; }
 .ec-home--calm, .ec-call--calm { min-height: var(--size-target-calm); }
+/* STORY-120: the results start under the emergency card now; the same room as on Android */
+.home > .ec-home, .calm-content > .ec-home { margin-bottom: var(--space-4); }
 .ec-person { display: block; min-height: 72px; box-sizing: border-box; padding: var(--space-3); margin-bottom: var(--space-2); border: 2px solid var(--color-outline); border-radius: var(--radius-md); color: inherit; text-decoration: none; overflow-wrap: break-word; }
 .ec-person-name { display: block; font-size: var(--type-title-size, 1.375rem); font-weight: 500; }
 .ec-value { font-size: 2.25rem; line-height: 1.2; font-weight: 700; margin: 0 0 var(--space-2); }
@@ -493,20 +495,17 @@ a.summary-card { cursor: pointer; }
 }
 @media (forced-colors: active) { .summary-card, .summary-state, .summary-waiting { border: 1px solid CanvasText; } }
 /* S5-B8 Home widths (contract section 2): from 768 the summary needs room for two columns of cards; from 1280 Home is two columns, regions 1 to 4 on the left and the rest beside them. DOM order is unchanged. */
-@media (min-width: 48rem) { .home:has(> .summary), .calm-main:has(.summary), .home-bar:has(+ .home > .summary) { max-width: 64rem; } }
+/* STORY-120: the results sit in `.home-results`, which takes no box (so they are items of the page's own layout), but selectors still see it. The wider layout hangs on that wrapper,
+   which is there from the first drawing, so nothing moves when the people or the summary arrive. */
+@media (min-width: 48rem) { .home:has(> .home-results), .calm-main:has(.home-results), .home-bar:has(+ .home > .home-results) { max-width: 64rem; } }
 @media (min-width: 80rem) {
-  .home:has(> .summary) { max-width: 80rem; display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); column-gap: var(--space-6); align-content: start; }
-  /* regions 1 to 4 on the left; only the emergency card (region 6) goes right; everything else (Show Doctor, Settings, Sign out, the footer) stays in the main flow, full width, after them */
-  .home:has(> .summary) > * { grid-column: 1 / -1; }
-  .home-bar:has(+ .home > .summary) { max-width: 80rem; }
-  .home:has(> .summary) > .home-title, .home:has(> .summary) > .home-tagline, .home:has(> .summary) > .summary { grid-column: 1; }
-  .home:has(> .summary) > .ec-home { grid-column: 2; }
-  /* regions 5 and 6 on the right, one under the other from the summary's top (S5-A11 card, then the emergency card): the last row takes the height the summary needs beyond them */
-  .home:has(> .summary) { grid-template-rows: repeat(4, auto) 1fr; }
-  .home:has(> .summary) > .review-card, .home:has(> .summary) > .ec-home { grid-column: 2; grid-row: 3; align-self: start; }
-  .home:has(> .summary) > .review-card { margin-top: 0; }
-  .home:has(> .summary) > .review-card ~ .ec-home { grid-row: 4; }
-  .home:has(> .summary) > .summary { grid-row: 3 / span 3; }
+  .home:has(> .home-results) { max-width: 80rem; display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); column-gap: var(--space-6); align-content: start; }
+  .home-bar:has(+ .home > .home-results) { max-width: 80rem; }
+  /* the left column holds the way to the results: title, emergency card (before the summary, AC1), summary; "Values to check" beside the summary; the rest spans both */
+  .home:has(> .home-results) > *, .home > .home-results > * { grid-column: 1 / -1; }
+  .home:has(> .home-results) > .home-title, .home:has(> .home-results) > .home-tagline, .home > .home-results > .summary { grid-column: 1; }
+  .home:has(> .home-results) > .ec-home { grid-column: 1; justify-self: start; width: auto; }
+  .home > .home-results > .review-card { grid-column: 2; margin-top: 0; align-self: start; }
 }
 .summary-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } /* screen-reader text of a card (no nowrap: a long label must wrap, not overflow) */
 
