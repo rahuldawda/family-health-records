@@ -172,7 +172,7 @@ assumes each job takes as long as it did, and that a run's verdict is unchanged.
 | Total | 10,039 | about 8,660 (14 percent less) |
 
 Affected-only alone saves little because most merges that day changed shared code, CI files or the lockfile. The measured day
-used five web shards; there are seven now.
+used five web shards; there are nine now.
 
 When any job fails on `main` or nightly, the `report-failure` job opens an issue titled "CI is failing on main or nightly" with the label
 `ci-failure`, or comments on the one already open. The text is the commit, the failed job names and the run link only, never test output.
@@ -188,11 +188,14 @@ ran "849 tests using 1 worker" and got through 300 of them in 17.3 min of test t
 job limit at 08:18:14). Chromium alone, 283 tests, took 16.4 min (08:00:40 to 08:17:03), so about 17 tests per minute, 3.5 s a test, with 58 failing tests
 that wait out 6 s timeouts. The whole suite would take about 49 min. Setup before the first test was 2.6 min.
 
-**Layout.** `ci.yml` job `web-e2e-shard` is a matrix `shard: [1, 2, 3, 4, 5, 6, 7]`, `fail-fast: false`, named `web-e2e (shard i/7)`. Each shard has its own runner, its own
+**Layout.** `ci.yml` job `web-e2e-shard` is a matrix `shard: [1, 2, 3, 4, 5, 6, 7, 8, 9]`, `fail-fast: false`, named `web-e2e (shard i/9)`. Each shard has its own runner, its own
 local Supabase stack, stand-in, shim and functions (the same steps as before; workers stay at 1 per database) and runs
-`pnpm --filter @fhr/web exec playwright test --shard=i/7`. A final job named exactly **`web-e2e`** needs all seven and fails unless their combined result is
+`pnpm --filter @fhr/web exec playwright test --shard=i/9`. A final job named exactly **`web-e2e`** needs all nine and fails unless their combined result is
 `success`; it is the required status check, so the ruleset does not change (only the owner could change it). The shard names are different strings, so they
 are not required checks and a renamed shard never blocks a merge.
+
+**Nine shards, later on 23 Dec 2026.** In run 51354265870 (S5-A11) the seven Playwright steps took 6.9, 8.7, 9.0, 12.4, 12.6, 14.8 min and, for the shard that is WebKit only, more than 16: it was cut off
+after 310 passing tests with none failing. WebKit needs about 3 s a test here, Chromium about 1.3 s, and shards are split by file, not by time. The limit stays 16 min.
 
 **Seven shards, 23 Dec 2026.** The suite grew with S5-A9, S5-B7, S5-B8 and S5-B9. The Playwright step of 15 shards in three runs with five shards (51293822813, 51291892552, 51297504560) took 460 to 904 s, and shard 4 of #149 (run 51290445234, job 158442742266) was cut off at the 16-minute limit with no failing test. Seven shards bring the expected time to about five sevenths of that (not measured yet: read it from the first runs). The limits stay at 16 and 25 min. This replaces the choice of five shards below.
 

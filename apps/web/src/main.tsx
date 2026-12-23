@@ -10,6 +10,7 @@ import { ErrorBoundary } from './ErrorBoundary.tsx';
 import { createGoogleFactory } from './google-port.ts';
 import { takeGoogleReturn } from './google-redirect.ts';
 import { createAckQueueStore } from './disclaimer-store.ts';
+import { keepPlaceOnBack } from './router.ts';
 import { createSessionStore } from './session-store.ts';
 import { applyTokens } from './tokens-css.ts';
 import './styles.css';
@@ -19,6 +20,7 @@ const dark = window.matchMedia('(prefers-color-scheme: dark)');
 const apply = () => applyTokens(document.documentElement, dark.matches ? 'dark' : 'light');
 apply();
 dark.addEventListener('change', apply);
+keepPlaceOnBack();
 
 // The invite token and any Google return value are read from the address, then removed from it BEFORE anything else runs (before
 // the first render and before any request), so they cannot reach history, a screenshot or a Referer.
