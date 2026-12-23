@@ -416,6 +416,11 @@ html[data-ui-mode='calm'] .whose-button { min-height: 56px; }
 .home-bar, .calm-bar { container-type: inline-size; }
 @container (max-width: 25rem) { .calm-person { flex-basis: 100%; } }
 @container (max-width: 12.5rem) { .whose-space::before { content: '\00a0\A\00a0' / ''; white-space: pre; } }
+/* STORY-120: on a narrow bar a name may take two lines. The room and the button are both two lines high, whatever the name and the font, so the emergency card below does not move when the name arrives. */
+@container (max-width: 25rem) {
+  .whose-button { min-height: calc(2 * var(--type-label-line) + 2 * var(--space-3) + 4px); }
+  html[data-ui-mode='calm'] .whose-button { min-height: calc(2 * var(--type-calm-label-line) + 2 * var(--space-3) + 4px); }
+}
 .whose-gone { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); background: var(--color-primary-container); color: var(--color-on-primary-container); }
 .whose-gone-dismiss { width: auto; margin: 0; min-height: var(--size-target); color: inherit; }
 html[data-ui-mode='calm'] .whose-gone-dismiss { min-height: 64px; }

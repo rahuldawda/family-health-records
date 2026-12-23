@@ -95,6 +95,11 @@ tags:
       id: whose-button
       text: "Showing: ${MANY_NAME}"
     timeout: 30000
+# STORY-120: the summary is seen only once the results of this person are drawn
+- extendedWaitUntil:
+    visible:
+      id: summary
+    timeout: 30000
 - extendedWaitUntil:
     notVisible:
       id: summary-loading
