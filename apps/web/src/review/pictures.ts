@@ -2,7 +2,7 @@
 // drawn with PDF.js with the ADR-010 settings (no annotation or link layer), and the row is cut from the page canvas into a second canvas. The crop is handed on as a `data:image/` string:
 // no Blob URL, nothing in browser storage. Everything here lives in memory and is dropped by `dispose()` when the person leaves the review, at sign-out and at the idle sign-out.
 import { REVIEW_CONFIG, boxFromStored, cropView, type ReviewApi } from '@fhr/core';
-import { PDFJS_DOCUMENT_OPTIONS, PDFJS_RENDER_OPTIONS } from '../engines/pdfjs-config.ts';
+import type { RasteriseReply, RasteriseRequest } from './rasterise.worker.ts';
 
 export type PictureFailure = 'not_found' | 'rate_limited' | 'offline' | 'failed';
 export class PictureError extends Error {
@@ -18,35 +18,37 @@ interface Loaded { bytes: Uint8Array }
 
 const isPdf = (b: Uint8Array): boolean => b.length > 4 && b[0] === 0x25 && b[1] === 0x50 && b[2] === 0x44 && b[3] === 0x46;
 
-type PdfJs = typeof import('pdfjs-dist/build/pdf.mjs');
-let pdfjs: Promise<PdfJs> | null = null;
-function engine(): Promise<PdfJs> {
-  pdfjs ??= (async () => {
-    const [lib, worker] = await Promise.all([import('pdfjs-dist/build/pdf.mjs'), import('pdfjs-dist/build/pdf.worker.min.mjs')]);
-    // PDF.js parses in "fake worker" mode on this page, as in the inspector worker: no second worker, nothing fetched from another origin
-    (globalThis as { pdfjsWorker?: unknown }).pdfjsWorker = { WorkerMessageHandler: worker.WorkerMessageHandler };
-    return lib;
-  })();
-  return pdfjs;
+// PDF.js runs in a module worker of ours (rasterise.worker.ts), as the upload's inspector does; the page comes back as an ImageBitmap and is drawn into a canvas here.
+let worker: Worker | null = null;
+let nextId = 0;
+const waiting = new Map<number, { resolve: (v: { bitmap: ImageBitmap; pageCount: number }) => void; reject: (e: unknown) => void }>();
+function engine(): Worker {
+  if (worker) return worker;
+  const w = new Worker(new URL('./rasterise.worker.ts', import.meta.url), { type: 'module' });
+  w.addEventListener('message', (e: MessageEvent<RasteriseReply>) => {
+    const m = e.data;
+    if (!m || m.type !== 'rendered') return;
+    const q = waiting.get(m.id); waiting.delete(m.id);
+    if (m.ok) q?.resolve({ bitmap: m.bitmap, pageCount: m.pageCount }); else q?.reject(new PictureError('failed'));
+  });
+  w.addEventListener('error', () => { for (const q of waiting.values()) q.reject(new PictureError('failed')); waiting.clear(); w.terminate(); if (worker === w) worker = null; });
+  worker = w;
+  return w;
 }
-
-type Pdf = Awaited<ReturnType<PdfJs['getDocument']>['promise']>;
-interface Doc { pdf: Pdf; destroy: () => Promise<void> }
-async function openPdf(bytes: Uint8Array): Promise<Doc> {
-  const lib = await engine();
-  const task = lib.getDocument({ data: bytes.slice(), ...PDFJS_DOCUMENT_OPTIONS });
-  return { pdf: await task.promise, destroy: () => task.destroy() };
-}
-async function drawPdfPage(doc: Pdf, pageNo: number, width: number): Promise<Page> {
-  const n = Math.min(Math.max(1, pageNo), doc.numPages);
-  const page = await doc.getPage(n);
-  const base = page.getViewport({ scale: 1 });
-  const viewport = page.getViewport({ scale: width / base.width });
+const opened = new Set<string>();
+async function drawPdfPage(key: string, bytes: Uint8Array, pageNo: number, width: number): Promise<Page> {
+  const w = engine();
+  const id = ++nextId;
+  const first = !opened.has(key);
+  const answer = new Promise<{ bitmap: ImageBitmap; pageCount: number }>((resolve, reject) => { waiting.set(id, { resolve, reject }); });
+  if (first) { const copy = bytes.slice().buffer as ArrayBuffer; w.postMessage({ type: 'render', id, key, bytes: copy, pageNo, width } satisfies RasteriseRequest, { transfer: [copy] }); opened.add(key); }
+  else w.postMessage({ type: 'render', id, key, pageNo, width } satisfies RasteriseRequest);
+  const r = await answer;
   const canvas = document.createElement('canvas');
-  canvas.width = Math.ceil(viewport.width); canvas.height = Math.ceil(viewport.height);
-  await page.render({ canvas, viewport, ...PDFJS_RENDER_OPTIONS }).promise;
-  page.cleanup();
-  return { canvas, pageCount: doc.numPages };
+  canvas.width = r.bitmap.width; canvas.height = r.bitmap.height;
+  canvas.getContext('2d')?.drawImage(r.bitmap, 0, 0);
+  r.bitmap.close();
+  return { canvas, pageCount: r.pageCount };
 }
 
 async function drawImage(bytes: Uint8Array, width: number): Promise<Page> {
@@ -71,7 +73,6 @@ const FILE_MS = 20_000; const DRAW_MS = 25_000;
 export function createPictures(api: ReviewApi, getToken: () => Promise<string | null>) {
   const files = new Map<string, Promise<Loaded>>();
   const pages = new Map<string, Promise<Page>>();
-  const docs = new Map<string, Promise<Doc>>(); // a report is parsed once per visit, not once per page
   let disposed = false;
 
   function file(documentId: string): Promise<Loaded> {
@@ -100,10 +101,8 @@ export function createPictures(api: ReviewApi, getToken: () => Promise<string | 
       const f = await file(documentId);
       try {
         if (!isPdf(f.bytes)) return await drawImage(f.bytes, REVIEW_CONFIG.pageRenderWidth);
-        let d = docs.get(documentId);
-        if (!d) { d = openPdf(f.bytes); docs.set(documentId, d); }
-        return await drawPdfPage((await d).pdf, pageNo, REVIEW_CONFIG.pageRenderWidth);
-      } catch { docs.delete(documentId); throw new PictureError('failed'); }
+        return await drawPdfPage(documentId, f.bytes, pageNo, REVIEW_CONFIG.pageRenderWidth);
+      } catch { opened.delete(documentId); throw new PictureError('failed'); }
     })();
     p = within(p, DRAW_MS);
     pages.set(key, p);
@@ -144,8 +143,8 @@ export function createPictures(api: ReviewApi, getToken: () => Promise<string | 
       disposed = true;
       for (const p of pages.values()) void p.then((x) => { x.canvas.width = 0; }, () => undefined);
       pages.clear(); files.clear();
-      for (const d of docs.values()) void d.then((x) => x.destroy(), () => undefined);
-      docs.clear();
+      for (const k of opened) worker?.postMessage({ type: 'close', key: k } satisfies RasteriseRequest);
+      opened.clear();
     },
   };
 }
