@@ -38,7 +38,7 @@ const knownNames = new Map<string, string>();
 /** Forgets the names when the person signs out, so the next person on this device never sees them. */
 export const clearKnownNames = (): void => knownNames.clear();
 type Draft = { full_name: string; date_of_birth: string; relationship: Relationship };
-type Sub = { k: 'form' } | { k: 'agree'; draft: Draft } | { k: 'child'; draft: Draft } | { k: 'undo'; kind: 'adult' | 'child'; id: string; name: string } | { k: 'withdraw'; preview: WithdrawalPreview | null; status: 'idle' | 'working' | 'failed' | 'done' | 'not_allowed' } | { k: 'ready'; link: string; expiresOn: string } | { k: 'sheet'; id: string };
+type Sub = { k: 'form' } | { k: 'agree'; draft: Draft } | { k: 'child'; draft: Draft } | { k: 'undo'; kind: 'adult' | 'child'; id: string; name: string } | { k: 'withdraw'; of: string; preview: WithdrawalPreview | null; status: 'idle' | 'working' | 'failed' | 'done' | 'not_allowed' } | { k: 'ready'; link: string; expiresOn: string } | { k: 'sheet'; id: string };
 const PAGE = 50;
 
 export interface FamilyFlowProps {
@@ -180,11 +180,13 @@ export function FamilyFlow(p: FamilyFlowProps) {
   };
   // Shows the dialog at once ("Loading...") and fills in the server's dates; a failure shows "Try again" in the dialog, a refusal the not-allowed notice.
   const loadPreview = (id: string) => {
-    setSub({ k: 'withdraw', preview: null, status: 'idle' });
+    setSub({ k: 'withdraw', of: id, preview: null, status: 'idle' });
     void (async () => {
       const token = await getToken();
       const r = token ? await api.previewWithdrawal(token, id) : null;
-      setSub(r && r.ok ? { k: 'withdraw', preview: r.preview, status: 'idle' } : { k: 'withdraw', preview: null, status: r && isDenied(r) ? 'not_allowed' : 'failed' });
+      const next: Sub = r && r.ok ? { k: 'withdraw', of: id, preview: r.preview, status: 'idle' } : { k: 'withdraw', of: id, preview: null, status: r && isDenied(r) ? 'not_allowed' : 'failed' };
+      // A late answer fills only the dialog that asked for it: same person, still open and still waiting for the dates.
+      setSub((s) => (s.k === 'withdraw' && s.of === id && s.preview === null ? next : s));
     })();
   };
   const run = async (fn: (token: string) => Promise<{ ok: boolean }>): Promise<boolean> => {
@@ -258,8 +260,8 @@ export function FamilyFlow(p: FamilyFlowProps) {
               void (async () => {
                 const token = await getToken();
                 const r = token ? await api.withdrawConsent(token, person.id) : null;
-                if (r && r.ok) { setSub({ k: 'withdraw', preview: { ...r.dates, hasOpenInvite: withdraw.preview?.hasOpenInvite ?? false }, status: 'done' }); void load(); }
-                else setSub({ k: 'withdraw', preview: withdraw.preview, status: r && isDenied(r) ? 'not_allowed' : 'failed' });
+                if (r && r.ok) { setSub({ k: 'withdraw', of: person.id, preview: { ...r.dates, hasOpenInvite: withdraw.preview?.hasOpenInvite ?? false }, status: 'done' }); void load(); }
+                else setSub({ k: 'withdraw', of: person.id, preview: withdraw.preview, status: r && isDenied(r) ? 'not_allowed' : 'failed' });
               })();
             }}
           />
