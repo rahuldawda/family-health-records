@@ -42,7 +42,7 @@ The repository is public, so open findings are described only as far as the fix 
 | #136 start without an answering network | `98a7ff03` | Approved after one fix (first look at `e784c0d8`) |
 | #144 unitless markers | `b94d69f9` | Approved |
 | #145 Android flows checkout | `f1fec152` | Approved |
-| S5-A12 saving read values | `edd70b2e`, `437fbfc6`, `f1834807`, then `09d5b255` | Approved with automatic acceptance **off on the server**; the device switch is on since `f1834807`. Merge STORY-110 first, see V1. Conditions before the server switch goes on, see the decision note |
+| S5-A12 saving read values | `edd70b2e`, `437fbfc6`, `f1834807`, `09d5b255`, then `bf56bbe7` | Approved with automatic acceptance **off on the server**; the device switch is on since `f1834807`. Merge STORY-110 first, see V1. Conditions before the server switch goes on, see the decision note |
 | STORY-051 emergency card with an expired session | `47ed548d` | Approved. The owner decides how long saved cards stay readable offline |
 | STORY-058 people after an offline start | `d3f4a1df`, `1f49c7c1`, then `9d025904` | Approved, no open point |
 | STORY-058 "Everyone" leaves out unconfirmed people, on #113 | `52275813` | Approved, two Low points below |
@@ -347,6 +347,14 @@ The **server switch stays off** until all of this is done:
   colon after the label or without a label, a page headed as a trend, and two different dates printed without a colon. Let the labels in `metadata.ts` match without a colon and add the heading in `parse.ts`, or let the page wait as a whole.
 - **CV1, Medium,** applies here too: `packages/core/src/review/answer.ts` keeps 12 significant digits, the database takes six decimals. Some converted values can't be changed by a person. Use one shared rounding to six decimals.
 - Not run: integration tests, browser and Android flows, a phone, the hosted project. No CI run was found for this commit.
+
+### Read again at `bf56bbe7`: the difference only
+
+- The forms listed above now wait, with tests; an ordinary report with one name and one date is still accepted. The new patterns stay fast on very long lines (at most 14 ms in my trial).
+- "Check them" on the Saved screen shows only when values wait and the signed-in person may check for that person; until the role is known there is no button, and the server still decides. The note after Cancel names nobody.
+- **Still accepted on the device, only of importance once the server switch goes on:** a second person with an age but no sex, with an age in months, or with the sex before the age; "Patient" without a colon; two dates under "Drawn"; the headings "Trends" and "Comparative report". Single words will not end this list: let a file wait as a
+  whole unless its one name and one date are certain. Point 1 above stays open.
+- CV1 is still open in this branch; the fix is in STORY-114 (`97d00771`).
 
 ## Decision note: consent records go with the person
 
