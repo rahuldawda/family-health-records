@@ -87,9 +87,9 @@ function readme(scope: ExportScope, date: string, missing: number): string {
   return lines.join('\n') + '\n';
 }
 
-// STORY-112 AC7: a value removed on request (docs/ops/REMOVAL.md, public.erase_reading) is left as an empty `rejected` row, and is in no download. A person's own
-// "Not a test result" keeps the text that was read (no client can write raw_text), so it stays.
-const removedOnRequest = (v: Value) => v['verification_status'] === 'rejected' && v['raw_text'] === '';
+// STORY-112 AC7: a value removed on request (docs/ops/REMOVAL.md) is left as an empty `rejected` row, and is in no download. A signed-in writer can insert
+// a row with empty text, so the value, marker and date must be empty too. A person's own "Not a test result" keeps what was read and stays.
+const removedOnRequest = (v: Value) => v['verification_status'] === 'rejected' && v['raw_text'] === '' && [v['value_original'], v['marker_code'], v['taken_on']].every((x) => x == null);
 
 const isOffline = (e: unknown) => e instanceof TypeError;
 

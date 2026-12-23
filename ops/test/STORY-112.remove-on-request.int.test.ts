@@ -243,6 +243,9 @@ describe('STORY-112 AC7 following the removal page', { timeout: 120_000 }, () =>
       await db.exec(`update public.documents set deleted_at = now() - interval '2 days', deleted_by = '${w.M.userId}' where id = '${r.id}'`);
       const fill = { 'REPORT ID': r.id, 'PROFILE ID': r.profile, CODE: 'data_request', 'NUMBER OF VALUES IN STEP 2': '1' };
       expect((await run(block(`### ${which}.`, fill))).error, which).toBe('');
+      // security RQ1: re-dating a trashed report is no restore
+      expect(await count(`select count(*) from public.activity_log where document_id = '${r.id}' and action = 'restore'`), which).toBe(0);
+      if (which === 'A') expect(await count(`select count(*) from public.lab_values where id in (${list(r.values)}) and source_deleted`), which).toBe(1);
       purge();
       expect(await count(`select count(*) from public.documents where id = '${r.id}'`), which).toBe(0);
       expect(await fileStatus(w.M, r), which).toBe(404);
