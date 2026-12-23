@@ -2,11 +2,11 @@
 // Unit tests of the checks it runs first, against throwaway folders, plus the real repository's state and the CLI's dry run (no database).
 import { createHash } from 'node:crypto';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { checkAll, checkText, connectionFrom, parseKinds, parseVersions } from '../../backend/supabase/scripts/consent-texts-lib.ts';
+import { checkAll, checkText, connectionFrom, missingSignoffs, parseKinds, parseVersions, SIGNOFF_FILE } from '../../backend/supabase/scripts/consent-texts-lib.ts';
 
 const repo = resolve(import.meta.dirname, '../..');
 const script = join(repo, 'backend/supabase/scripts/publish-consent-texts.ts');
@@ -143,5 +143,68 @@ describe('STORY-091 publish-consent-texts: this repository', () => {
     expect(tls.status).toBe(2);
     expect(tls.stdout + tls.stderr).not.toMatch(/pw1234|example\.supabase/);
     expect(tls.stderr).toMatch(/verified TLS/);
+  });
+});
+
+describe('STORY-091 publish-consent-texts: compliance sign-off (no sign-off, no publication)', () => {
+  const checks = [{ kind: 'privacy_notice' as const, version: 'privacy-0123abcd', problems: [] }];
+  const line = 'signed-off privacy-0123abcd compliance-reviewer 2026-12-23';
+
+  it('STORY-091 only a whole line naming the exact version counts as a sign-off', () => {
+    expect(missingSignoffs(checks, `# comment\n${line}\n`)).toEqual([]);
+    expect(missingSignoffs(checks, `${line}\r\n`)).toEqual([]);
+    for (const text of [
+      null,
+      '',
+      `# ${line}\n`,
+      `not ${line}\n`,
+      `${line} but not yet\n`,
+      'signed-off privacy-0123abc compliance-reviewer 2026-12-23\n',
+      'signed-off privacy-0123abcde compliance-reviewer 2026-12-23\n',
+      'signed-off family-0123abcd compliance-reviewer 2026-12-23\n',
+      'signed-off privacy-0123abcd team-lead 2026-12-23\n',
+      'signed-off privacy-0123abcd compliance-reviewer\n',
+    ]) expect(missingSignoffs(checks, text), String(text)).toEqual([{ kind: 'privacy_notice', version: 'privacy-0123abcd' }]);
+  });
+
+  /** A git repository holding a copy of the real script and one clean privacy text, all committed. */
+  function scriptRepo() {
+    const { root, versions } = fixture({ privacy_notice: GOOD }, CAT);
+    mkdirSync(join(root, 'backend/supabase/scripts'), { recursive: true });
+    for (const f of ['publish-consent-texts.ts', 'consent-texts-lib.ts']) copyFileSync(join(repo, 'backend/supabase/scripts', f), join(root, 'backend/supabase/scripts', f));
+    writeFileSync(join(root, 'package.json'), '{ "type": "module" }\n');
+    const git = (...args: string[]) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.invalid', '-c', 'commit.gpgsign=false', ...args], { cwd: root, stdio: 'pipe' });
+    const commit = () => { git('add', '.'); git('commit', '-q', '-m', 'x'); };
+    git('init', '-q');
+    commit();
+    const run = (...args: string[]) => spawnSync('node', [join(root, 'backend/supabase/scripts/publish-consent-texts.ts'), '--kinds', 'privacy_notice', ...args], { cwd: root, encoding: 'utf8', env: { PATH: process.env.PATH ?? '' } });
+    const sign = () => {
+      mkdirSync(join(root, 'docs/compliance'), { recursive: true });
+      writeFileSync(join(root, SIGNOFF_FILE), `signed-off ${versions.privacy_notice} compliance-reviewer 2026-12-23\n`);
+    };
+    return { version: versions.privacy_notice!, run, sign, commit };
+  }
+
+  it('STORY-091 CLI: the dry run names the missing sign-off and --apply refuses, until the sign-off line is committed', () => {
+    const r = scriptRepo();
+    const missing = new RegExp(`NO SIGN-OFF\\s+privacy_notice ${r.version}`);
+    const dry = r.run();
+    expect(dry.status).toBe(0);
+    expect(dry.stdout).toMatch(missing);
+    expect(dry.stdout).toContain(`signed-off ${r.version} compliance-reviewer`);
+    const refused = r.run('--apply');
+    expect(refused.status).toBe(1);
+    expect(refused.stdout).toMatch(missing);
+    expect(refused.stderr).toMatch(/no committed compliance sign-off.*Nothing was written\./);
+
+    r.sign(); // written but not committed: still refused
+    expect(r.run('--apply').status).toBe(1);
+
+    r.commit();
+    const signedDry = r.run();
+    expect(signedDry.stdout).not.toMatch(/NO SIGN-OFF/);
+    const past = r.run('--apply'); // past the guard: it now stops only because there is no database
+    expect(past.status).toBe(2);
+    expect(past.stderr).toMatch(/SUPABASE_DB_URL is not set/);
   });
 });

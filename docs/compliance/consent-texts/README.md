@@ -42,32 +42,45 @@ CI check (already written, `ops/test/STORY-091.release-texts.test.ts`): for ever
         h=$(sha256sum "$f" | cut -c1-8)
         git mv "$f" docs/compliance/consent-texts/privacy-$h.md
 
-3. Put the new string in `packages/core/src/consent-versions.ts` (`CONSENT_VERSIONS`) and publish it: on a hosted database the owner runs `node backend/supabase/scripts/publish-consent-texts.ts` (dry run) and then `--apply` (it checks hash, format, placeholders, catalogue equality and that the file is committed, then inserts idempotently); a migration is used only for a text that must exist on every database (the disclaimer did). Local and CI databases get versions from `backend/supabase/seed.sql`. Never remove an old row.
+3. Put the new string in `packages/core/src/consent-versions.ts` (`CONSENT_VERSIONS`) and publish it: on a hosted database the owner runs `node backend/supabase/scripts/publish-consent-texts.ts` (dry run) and then `--apply` (it checks hash, format, placeholders, catalogue equality and that the file is committed, then inserts idempotently). `--apply` also refuses a version that has no committed compliance sign-off line in `docs/compliance/consent-signoffs.txt`; a migration is used only for a text that must exist on every database (the disclaimer did). Local and CI databases get versions from `backend/supabase/seed.sql`. Never remove an old row.
 4. Make the catalogue equal to the file.
 5. Once any person has agreed to a version, that file is never edited and never deleted. A change is a new file. While a version has no placeholder in it, an older one may stay in this folder.
 6. A version that still contains a placeholder (a bracketed OPEN marker) must never be published to `consent_text_versions` for real use. The release gate test fails on any such file in this folder, on purpose. Replace the draft file instead of keeping both.
 
-Whether people must agree again after a new version is not decided (SLICE2_ACCEPTANCE.md, "Re-consent after a new policy version"). Until it is, the app must not tell people it will ask again (see the placeholder about changes in the privacy file).
+People are asked to agree again before a change that affects what we keep or who can see it (OD-032). The privacy text says so. Building it is STORY-110, and it must be built before the text is published. Such a change always needs a new text version, and the change must not apply to a person's data until that person has agreed.
 
 ## When each promise becomes true
 
-The texts describe the finished product on purpose, so one version can serve from the first real consent (a re-worded text is a new version and every earlier consent would point at the older words). Until the features exist, some sentences are not yet true. The team lead's release gate must stop any real person agreeing until they are built.
+The texts describe the finished product, and several of their sentences are not true yet. No real person may agree until every row below is closed: the promise is built, or the sentence is reworded and published as a new version. `publish-consent-texts.ts --apply` refuses a version without a compliance sign-off (`docs/compliance/consent-signoffs.txt`), and the compliance-reviewer signs only then. The release test checks two of these promises (download and deletion); it is not enough on its own.
 
-| Text key | Promise | Built by |
-| --- | --- | --- |
-| `consent.family.withdraw`, `policy.choices.c3` | Delete or withdraw in the app, one tap | STORY-088 |
-| `policy.choices.c1` | See or download everything we keep about you | STORY-087 |
-| `deleteAccount.body`, `deleteAccount.told`, `policy.keep.p1` | 7 days to change your mind; the app shows the completion date | STORY-088 |
-| `consent.where.backup.body`, `policy.keep.p4` | Nightly backup kept 7 days; Trash 30 days | backup and trash jobs |
-| `policy.keep.p3` | Sign-ins that never join removed after 24 hours | `remove-orphan-auth-users` |
-| `policy.keep.p5` | Activity record kept 12 months | activity-log purge |
-| `policy.who.body`, `policy.complain`, `privacy.complainBody`, `deleteAccount.ask` | The app administrator's name and email are shown on the Privacy page and in Settings, Your privacy (OD-029; public build values, not in git) | not built: follow-up story |
-| `policy.changes.body` | The app tells people and asks them to agree again before a change that affects what we keep or who can see it (OD-032) | not built: follow-up story |
-| `policy.keep.p6` | Deletion record removed 12 months after it completes (OD-031) | migration `20261222090000` |
-| `consent.managed.withdraw`, `consent.parental.withdraw` | Profile hidden and information deleted when consent is withdrawn | owner removes by hand until STORY-088 (team lead decision, 20 Dec 2026); the release gate must cover the gap |
+State read on main on 23 Dec 2026.
 
-If the gate is dropped, or a feature slips, replace the sentence with wording that is true today and publish a new version before anyone agrees.
+| Text key | Promise | State | Story |
+| --- | --- | --- | --- |
+| `policy.changes.body` | Agree again before a change (OD-032) | Not built | STORY-110 |
+| `privacy.complainBody`, `policy.who.body`, `policy.choices.complain`, `deleteAccount.ask` | The administrator's name and email are shown in the app (OD-029) | Not built | STORY-109 |
+| `policy.what.p3` | Blank, graph and summary pages are removed | Not true: removal thresholds are not set | STORY-007 |
+| `consent.what.b3`, `policy.what.p4` | Test results are read from reports | Not on main | STORY-108 |
+| `consent.where.noAi.body` | Gemini Nano helps on some phones | Not built (v1.1) | STORY-019 |
+| `consent.where.backup.body`, `policy.keep.p2` | Trash for 30 days | No delete or Trash in the app | STORY-081 |
+| `consent.where.phone.body` | A locked copy of your own records | Only emergency cards | STORY-079 |
+| `consent.what.b2`, `policy.what.p5`, `policy.family.body`, `consent.family.body` | Medicines and insurance | Not built, apart from emergency-card medicines | STORY-052 to 055 |
+| `consent.what.why`, `policy.what.why` | Show results to a doctor | No Doctor Mode or visit summary | STORY-029 to 032 |
+| `policy.choices.c1` | See or download everything | Download lacks consent records, page text, picture link | STORY-087 |
+| `policy.choices.c2`, `consent.role.member.meaning` | Correct anything; members change their own | Emergency card only; values in PR 125 | STORY-059, 014 |
+| `consent.where.backup.body`, `policy.keep.p4` | Nightly backup kept 7 days | Job skipped: settings missing | STORY-098 |
+| `policy.keep.p3` | Unfinished sign-ins removed after 24 hours | Daily job: can take about 48 hours | STORY-091 |
+| `policy.keep.p5` | Activity record kept 12 months | Built | STORY-070 |
+| `policy.keep.p6`, `deleteAccount.kept` | Deletion record holds only dates and a number, 12 months | Also holds the channel; marker with account id (DATA_INVENTORY row 30); purge in migration `20261222090000` | STORY-088 |
+| `deleteAccount.body`, `deleteAccount.told`, `policy.keep.p1`, `consent.family.withdraw`, `policy.choices.c3` | Delete in the app, 7 days to change your mind, gone in 30 days | Built; needs the marker secrets and lifecycle rule on the hosted project | STORY-088 |
+| `deleteAccount.b4` | Your family will see that you have left | The person disappears; no notice | STORY-088 |
+| `policy.children.adult` | A managed adult has heard these texts | The caregiver reads the managed script | STORY-064 |
+| `consent.family.leave` | The Activity list shows who looked | Screen built; story finishes in PR 113 | STORY-071 |
+| `consent.where.regions` | Files kept in Europe | Owner set-up | OD-030 |
+| `consent.managed.withdraw`, `consent.parental.withdraw` | Profile hidden and information deleted on withdrawal | Built; these two texts still hold placeholders | STORY-101 |
 
-## Status of the drafts in this commit
+If a feature slips, replace the sentence with wording that is true and publish a new version before anyone agrees.
 
-Both files are drafts with placeholders (privacy only; the family text has none). The version strings in this commit are therefore temporary: they change when the privacy file is edited. The lead's list of open items is in the commit report, not in this folder.
+## Status of the drafts
+
+The privacy and family texts have no placeholder but are not signed off (table above). `managed-985a8bdb.md` and `parental-2ce4c48d.md` still hold placeholders, so they cannot be published.

@@ -7,14 +7,15 @@
 // Options: --apply (without it nothing is written, the default is a dry run), --kinds <list|all> (default: privacy_notice,
 // family_visibility,disclaimer; the others are managed_adult and parental).
 // Safe by construction: every chosen text is checked first (hash, file format, no placeholder, catalogue equals file, committed;
-// see consent-texts-lib.ts) and if any fails, nothing is written. The insert is idempotent (`on conflict do nothing`), runs in one
+// see consent-texts-lib.ts) and if any fails, nothing is written. --apply also refuses, writing nothing, unless every chosen
+// version has a committed compliance sign-off line (docs/compliance/consent-signoffs.txt); the dry run says which are missing. The insert is idempotent (`on conflict do nothing`), runs in one
 // transaction, never updates or deletes a row, and a row once published is never changed. Never prints the database URL.
 // With no SUPABASE_DB_URL the dry run checks the files only.
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
-import { checkAll, connectionFrom, parseKinds } from './consent-texts-lib.ts';
+import { checkAll, connectionFrom, missingSignoffs, parseKinds, SIGNOFF_FILE } from './consent-texts-lib.ts';
 
 const USAGE = 'usage: [SUPABASE_DB_URL=...] node publish-consent-texts.ts [--apply] [--kinds <privacy_notice,family_visibility,...|all>]';
 const die = (message: string, code = 1): never => {
@@ -53,6 +54,17 @@ for (const c of checks) {
   }
 }
 if (bad > 0) die(`${bad} text(s) cannot be published. Nothing was written.`);
+
+const committedSignoffs = ((): string | null => {
+  try {
+    return execFileSync('git', ['show', `HEAD:${SIGNOFF_FILE}`], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+  } catch {
+    return null; // not committed, or cannot tell: no sign-off
+  }
+})();
+const unsigned = missingSignoffs(checks, committedSignoffs);
+for (const u of unsigned) console.log(`NO SIGN-OFF  ${u.kind} ${u.version}\n           - ${SIGNOFF_FILE} needs the committed line "signed-off ${u.version} compliance-reviewer <yyyy-mm-dd>"`);
+if (apply && unsigned.length > 0) die(`${unsigned.length} text(s) have no committed compliance sign-off. Nothing was written.`);
 
 if (!process.env.SUPABASE_DB_URL) {
   if (apply) die('SUPABASE_DB_URL is not set', 2);
