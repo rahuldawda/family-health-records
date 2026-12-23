@@ -23,15 +23,30 @@ tags:
 - assertVisible:
     id: leave-title
     text: "Leave the family"
+- scrollUntilVisible:
+    element:
+      id: leave-goes
+    direction: DOWN
+    timeout: 20000
 - assertVisible:
     id: leave-goes
     text: ".*2 reports.*"
+- scrollUntilVisible:
+    element:
+      id: leave-stays
+    direction: DOWN
+    timeout: 20000
 - assertVisible:
     id: leave-stays
     text: ".*Reports you added for other people stay with them.*"
 # Cancel asks nothing
 - tapOn:
     id: leave-cancel
+- scrollUntilVisible:
+    element:
+      id: family-leave
+    direction: DOWN
+    timeout: 20000
 - assertVisible:
     id: family-leave
 - tapOn:
