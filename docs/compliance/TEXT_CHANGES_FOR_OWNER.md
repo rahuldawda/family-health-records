@@ -12,12 +12,20 @@ This replaces parts of Part 1. In v1 nobody can delete one report or one result 
 | --- | --- | --- |
 | 30 | `consent.what.b4` | "A record of who added, opened, changed or deleted what. When a test result is corrected or turned down, we also keep what it was before, who did it, when and any reason typed." |
 | 31 | `policy.what.p7` | "A record of who added, opened, changed, deleted or removed what, and when, and of who joined, left or was given a new role. It holds no test results and no file names. When a test result is corrected or turned down, we also keep a separate history: what it was before, who changed it, when, and any reason they typed." |
-| 32 | Who can see it (add) | "They can also see the history of corrections." |
+| 32 | Who can see it (add) | "The app does not show a list of corrections. What a result was before, and any reason typed, are in the file you get with Download my data. The family owner's copy of the whole family has them for everyone." |
 | 33 | `policy.keep.p5` (add) | "The history of corrections is kept as long as that person's details are kept. It goes when their account or profile is deleted, or earlier for a result that we remove because you asked. If you corrected another person's results, that entry stays with them, without your name." |
-| 34 | `policy.keep.p2` (replaces the old sentence) | "You cannot delete one report or one test result in the app yet. Write to the app administrator, who removes it for you. We reply in 7 days and remove it, or explain why not, within 30 days." |
+| 34 | `policy.keep.p2` (replaces the old sentence) | "You cannot delete one report or one test result in the app yet. This is also so when another person's report or result has landed in the wrong chart. Write to the app administrator, who removes it. We reply in 7 days and remove it, or explain why not, within 30 days." |
 | 35 | `policy.choices.c2` | "Correct anything wrong: you can correct a test result or your emergency card in the app. For anything else, or to have a report or a result removed, write to the app administrator." |
-| 36 | `policy.choices.c1` | As below, with "history of corrections" in place of "history of corrections and deletions". |
+| 36 | `policy.choices.c1` | "Download your reports, test results, details, emergency card and the history of corrections in Settings, Your privacy. For anything else we keep about you, ask the app administrator." |
 | 15b | `consent.where.backup.body` | Remove "Deleted files stay in the Trash for 30 days." |
+
+| 40 | Your privacy screen (`privacy.correct`) | "Correct anything wrong: you can correct a test result or your emergency card in the app. To have a report or a result removed, also one of another person in the wrong chart, write to the app administrator." |
+| 41 | Text read to an adult without a phone, what we keep (`consent.managed.keep`) | "This app keeps {{name}}'s name, date of birth, how they are related to the family, medical reports (photos and PDFs), test results and emergency card, and a record of who added, opened, changed or removed what. When a test result is corrected or turned down, we also keep what it was before, who did it, when and any reason typed. It is kept so that the family can see the reports and the test results over the years, and show them to a doctor when {{name}} chooses." |
+| 42 | Same text, where it is kept (`consent.managed.where`) | "The report files are kept in private storage at Cloudflare (and, later, Backblaze), outside India, in Europe. The test results and details are kept in a database at Supabase, in India (Mumbai). Every night the database is copied, locked with a secret key, and kept for 7 days at Backblaze. The app cannot yet delete one report or result. To have one removed, ask the person who looks after this profile to write to the app administrator." |
+| 43 | Same text, complaints (`consent.managed.grievance`) | "Questions or complaints: write to the app administrator, the person who runs this app. The person reading this can tell you their name and email. We reply in 7 days and fix or explain within 30 days. You can also complain to the Data Protection Board of India." |
+| 44 | Child's profile text, complaints (`consent.parental.grievance`) | "Questions or complaints: write to the app administrator (the person who runs this app; their name and email are on the Privacy page). We reply in 7 days and fix or explain within 30 days. You can also complain to the Data Protection Board of India." |
+
+Rows 41 to 44 also fill the blanks in the two texts for managed profiles, so each becomes a new version. Row 32 and row 36 are true only once the file of corrections is in "Download my data" (STORY-116, criterion 9): build that before publishing.
 
 Row 37 is unchanged. Backup copies of something you removed are gone 7 days later.
 
@@ -25,7 +33,7 @@ Row 37 is unchanged. Backup copies of something you removed are gone 7 days late
 
 1. A written step-by-step for removing one report or one result, tried once on a test database: the results, the file, the history entries that hold them.
 2. A private note of each request: date asked, date done, which record. No health values. Use it again if a backup from before the removal is ever restored.
-3. Only the person themselves may ask (for a child, the parent; for a managed adult, that adult or whoever recorded their consent).
+3. Who may ask: the person the report or result is about (for a child, the parent; for a managed adult, that adult or whoever recorded their consent), and, when it is in the wrong chart, also the person whose chart it is.
 
 ## Part 1: what OD-036 and OD-037 change
 
