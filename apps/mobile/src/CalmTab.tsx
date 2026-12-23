@@ -1,14 +1,14 @@
-import { useContext } from 'react';
-import type { ReactNode } from 'react';
+import { useContext, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { FamilyApi, PersonChoiceController, RoleWord } from '@fhr/core';
 import { space, typeCalm } from '@fhr/ui';
-import { InShellScroll, type CalmTabName } from './CalmShell.tsx';
+import { InShellScroll, ShellScrollRef, type CalmTabName } from './CalmShell.tsx';
 import { DisclaimerFooter } from './DisclaimerFooter.tsx';
 import { EmergencySlot } from './home/EmergencySlot.tsx';
 import { AddReportFab } from './home/AddReportFab.tsx';
 import { useColors } from './kit.tsx';
+import { HostScrollContext } from './reports/hostScroll.ts';
 import { ReportsContent } from './reports/ReportsTab.tsx';
 
 /** One Calm tab's content until slice 5 fills it: its title and the design's empty, loading, offline or load-failure state, in Calm type. */
@@ -16,6 +16,11 @@ export function CalmTab(p: { /** The Reports tab's list (S5-B9). Without it Repo
   const { t } = useTranslation();
   const c = useColors();
   const inShell = useContext(InShellScroll);
+  // where the Reports list lives: this tab's own scroll area, or (large text) the shell's, in which this content starts below the tab rows
+  const shellScroll = useContext(ShellScrollRef);
+  const ownScroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const [contentTop, setContentTop] = useState<number | null>(null);
+  const hostScroll = inShell && shellScroll ? { ref: shellScroll, top: contentTop } : { ref: ownScroll, top: 0 };
   const title = { home: t('calm.tab.home'), reports: t('calm.tab.reports'), trends: t('calm.tab.trends') }[p.tab];
   const body = { color: c.onSurface, fontSize: typeCalm.body.size, lineHeight: typeCalm.body.lineHeight, marginBottom: space[4] } as const;
   const otherOffline = p.online === false && p.viewing === 'other';
@@ -39,7 +44,7 @@ export function CalmTab(p: { /** The Reports tab's list (S5-B9). Without it Repo
         </>
       ) : null}
       {p.status === 'offline' ? <Text accessibilityLiveRegion="polite" style={body}>{t('calm.tab.nothingSavedPhone')}</Text> : null}
-      {p.tab === 'reports' && p.reports && p.status === 'empty' && !p.personState ? <ReportsContent {...p.reports} frame="inline" role={p.role} addReport={<AddReportFab canAdd={p.addReport?.canAdd} unavailable={p.addReport?.unavailable} onOpen={p.addReport?.onOpen} focusKey={p.addReport?.focusKey} look="calm" />} /> : null}
+      {p.tab === 'reports' && p.reports && p.status === 'empty' && !p.personState ? <HostScrollContext.Provider value={hostScroll}><ReportsContent {...p.reports} frame="inline" role={p.role} addReport={<AddReportFab canAdd={p.addReport?.canAdd} unavailable={p.addReport?.unavailable} onOpen={p.addReport?.onOpen} focusKey={p.addReport?.focusKey} look="calm" />} /></HostScrollContext.Provider> : null}
       {p.status === 'empty' && !p.personState && otherOffline && !(p.tab === 'reports' && p.reports) ? <Text style={body}>{t('calm.tab.otherOffline')}</Text> : null}
       {p.status === 'empty' && !p.personState && !otherOffline && !(p.tab === 'reports' && p.reports) ? (
         <>
@@ -51,5 +56,7 @@ export function CalmTab(p: { /** The Reports tab's list (S5-B9). Without it Repo
       {p.tab === 'home' ? <><AddReportFab canAdd={p.addReport?.canAdd} unavailable={p.addReport?.unavailable} onOpen={p.addReport?.onOpen} focusKey={p.addReport?.focusKey} look="calm" /><View style={{ flex: 1 }} /><DisclaimerFooter mode="calm" /></> : null}
     </>
   );
-  return inShell ? <View style={{ padding: space[4], flexGrow: 1 }}>{content}</View> : <ScrollView contentContainerStyle={{ padding: space[4], flexGrow: 1 }}>{content}</ScrollView>;
+  return inShell
+    ? <View onLayout={(e) => setContentTop(e.nativeEvent.layout.y)} style={{ padding: space[4], flexGrow: 1 }}>{content}</View>
+    : <ScrollView ref={ownScroll} contentContainerStyle={{ padding: space[4], flexGrow: 1 }}>{content}</ScrollView>;
 }

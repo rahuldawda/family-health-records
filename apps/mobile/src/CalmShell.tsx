@@ -1,4 +1,4 @@
-import { createContext, type ReactNode } from 'react';
+import { createContext, useRef, type ComponentRef, type ReactNode, type RefObject } from 'react';
 import { Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
@@ -8,6 +8,8 @@ import { Banner, useColors } from './kit.tsx';
 
 /** True inside the shell's own scroll area (large text): a tab's content then does not scroll on its own. */
 export const InShellScroll = createContext(false);
+/** That scroll area itself, so a tab's content can scroll to a place in it (the Reports year jump and Back). */
+export const ShellScrollRef = createContext<RefObject<ComponentRef<typeof ScrollView> | null> | null>(null);
 
 export type CalmTabName = 'home' | 'reports' | 'trends';
 const TAB_MIN_HEIGHT = 72;
@@ -41,6 +43,7 @@ export function CalmShell(p: { tab: CalmTabName; onTab: (t: CalmTabName) => void
   const insets = useSafeAreaInsets();
   const detected = useLargeText();
   const large = p.largeText ?? detected;
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const tabs: Array<[CalmTabName, string]> = [['home', t('calm.tab.home')], ['reports', t('calm.tab.reports')], ['trends', t('calm.tab.trends')]];
   return (
     <View style={{ flex: 1, backgroundColor: c.surface }}>
@@ -57,7 +60,7 @@ export function CalmShell(p: { tab: CalmTabName; onTab: (t: CalmTabName) => void
       </View>
       {p.online === false ? <View style={{ paddingHorizontal: space[4] }}><Banner testID="offline-banner" icon={<View style={{ marginRight: space[2] }}><CalmIcon name="cloud_off" color={c.onPrimaryContainer} /></View>}>{p.offlineWords === 'page' ? t('common.offlineBanner') : t('common.offlineBannerPhone')}</Banner></View> : null}
       {large ? (
-        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, paddingBottom: insets.bottom }}>
+        <ScrollView ref={scroll} style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, paddingBottom: insets.bottom }}>
           <View accessibilityRole="tablist" accessibilityLabel={t('calm.tab.nav')} style={{ paddingTop: space[2], paddingBottom: space[4], paddingHorizontal: space[4] }}>
             {tabs.map(([tab, label]) => {
               const on = p.tab === tab;
@@ -73,7 +76,7 @@ export function CalmShell(p: { tab: CalmTabName; onTab: (t: CalmTabName) => void
               );
             })}
           </View>
-          <InShellScroll.Provider value>{p.children}</InShellScroll.Provider>
+          <ShellScrollRef.Provider value={scroll}><InShellScroll.Provider value>{p.children}</InShellScroll.Provider></ShellScrollRef.Provider>
         </ScrollView>
       ) : (
         <>

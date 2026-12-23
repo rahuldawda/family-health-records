@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore, type ComponentRef, type ReactNode } from 'react';
+import { useContext, useEffect, useRef, useState, useSyncExternalStore, type ComponentRef, type ReactNode } from 'react';
 import { AccessibilityInfo, findNodeHandle, Pressable, ScrollView, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -9,7 +9,8 @@ import { usePersonChoice } from '../person/usePersonChoice.ts';
 import { Body, Button, Title, useColors, useScale } from '../kit.tsx';
 import { IconLine } from './IconLine.tsx';
 import { BigButton } from './BigButton.tsx';
-import { jumpTarget } from './jump.ts';
+import { backTarget, jumpTarget } from './jump.ts';
+import { HostScrollContext } from './hostScroll.ts';
 import { useReportsList } from './hooks.ts';
 import { ReportRow } from './ReportRow.tsx';
 import { YearSheet } from './YearSheet.tsx';
@@ -51,7 +52,13 @@ export function ReportsContent(p: ReportsContentProps) {
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const rows = useRef(new Map<string, ComponentRef<typeof Pressable> | null>());
   const heads = useRef(new Map<string, { node: ComponentRef<typeof Text> | null }>());
-  const groupY = useRef(new Map<string, { y: number }>());
+  const groupY = useRef(new Map<string, { y: number; height: number }>());
+  // Calm draws the list inside its host's scroll area: that area is scrolled, and every position in the list is offset by where the list starts in it (null: not laid out yet).
+  const host = useContext(HostScrollContext);
+  const listY = useRef<number | null>(null);
+  const inline = p.frame === 'inline';
+  const scroller = () => (inline ? host?.ref.current : scroll.current);
+  const origin = (): number | null => (!inline ? 0 : host && host.top !== null && listY.current !== null ? host.top + listY.current : null);
 
   const resolved = pc.status === 'ready' ? p.choice.resolve('reports') : null;
   const personId = resolved?.personId ?? null;
@@ -89,16 +96,28 @@ export function ReportsContent(p: ReportsContentProps) {
     const f = st.focus.target;
     if (!f) return;
     if (f.kind === 'row') focusNode(rows.current.get(f.id));
-    else { const y = jumpTarget(groupY.current, f.year); if (y !== null) scroll.current?.scrollTo({ y, animated: false }); focusNode(heads.current.get(f.year)?.node); }
-  }, [st.focus]);
-  // Back from a report: the list is still loaded (it is kept for the session); when the row has been laid out, scroll to it and put TalkBack on it.
+    else { const y = jumpTarget(groupY.current, f.year); const top = origin(); if (y !== null && top !== null) scroller()?.scrollTo({ y: top + y, animated: false }); focusNode(heads.current.get(f.year)?.node); }
+  }, [st.focus]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Back from a report: the list is still loaded (it is kept for the session); once the row, its year's heading and (Calm) the list itself have been laid out, in any order, scroll to the row and put TalkBack on it.
   const back = useRef(p.returnTo ?? null);
-  const onRowLayout = (id: string, y: number) => {
-    if (back.current !== id) return;
+  const backRowY = useRef<number | null>(null);
+  const tryBack = () => {
+    const id = back.current;
+    const rowY = backRowY.current;
+    const top = origin();
+    const year = st.groups.find((g) => g.docs.some((d) => d.id === id))?.year;
+    const head = year === undefined ? undefined : groupY.current.get(year);
+    if (!id || rowY === null || top === null || !head) return;
     back.current = null;
-    scroll.current?.scrollTo({ y: Math.max(0, y - space[6]), animated: false });
+    scroller()?.scrollTo({ y: backTarget(top + rowY, head.height), animated: false });
     focusNode(rows.current.get(id));
   };
+  const onRowLayout = (id: string, y: number) => {
+    if (back.current !== id) return;
+    backRowY.current = y;
+    tryBack();
+  };
+  useEffect(() => { tryBack(); }, [host?.top]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const names = new Map<string, ChoicePerson>(pc.people.map((x) => [x.id, x]));
   const own = pc.people.find((x) => x.id === personId);
@@ -136,7 +155,7 @@ export function ReportsContent(p: ReportsContentProps) {
     for (const g of st.groups) {
       sticky.push(nodes.length);
       push(
-        <View key={`h-${g.year}`} testID={`reports-group-${g.year}`} onLayout={(e) => { groupY.current.set(g.year, { y: e.nativeEvent.layout.y }); }} style={{ backgroundColor: c.surface }}>
+        <View key={`h-${g.year}`} testID={`reports-group-${g.year}`} onLayout={(e) => { groupY.current.set(g.year, { y: e.nativeEvent.layout.y, height: e.nativeEvent.layout.height }); tryBack(); }} style={{ backgroundColor: c.surface }}>
           <Text
             ref={(n) => { heads.current.set(g.year, { node: n }); }}
             accessibilityRole="header" testID={`reports-year-${g.year}`} style={[sc.calm ? sc.title : sc.heading, { color: c.onSurface, fontWeight: '700', marginTop: space[3], marginBottom: space[1] }]}
@@ -170,12 +189,13 @@ export function ReportsContent(p: ReportsContentProps) {
 
   // `reports-list` is the scrolling list itself, and only once the first page has loaded (never while loading, empty, failed or offline).
   const listId = pc.status === 'ready' && st.status === 'ready' ? 'reports-list' : undefined;
-  if (p.frame === 'inline') return <>{listId ? <View testID={listId} collapsable={false}>{nodes}</View> : nodes}{sheetEl}</>;
+  if (p.frame === 'inline') return <>{listId ? <View testID={listId} collapsable={false} onLayout={(e) => { listY.current = e.nativeEvent.layout.y; tryBack(); }}>{nodes}</View> : nodes}{sheetEl}</>;
   return (
-    <View style={{ flex: 1, backgroundColor: c.surface }}>
+    // the status bar's height is outside the scroll view, so a pinned year heading stays below it
+    <View style={{ flex: 1, backgroundColor: c.surface, paddingTop: insets.top }}>
       <ScrollView
         ref={scroll} testID={listId} stickyHeaderIndices={sticky}
-        contentContainerStyle={{ paddingTop: insets.top + space[6], paddingBottom: insets.bottom + space[4] + (p.addReport ? 96 : 0), paddingLeft: insets.left + space[4], paddingRight: insets.right + space[4] }}
+        contentContainerStyle={{ paddingTop: space[6], paddingBottom: insets.bottom + space[4] + (p.addReport ? 96 : 0), paddingLeft: insets.left + space[4], paddingRight: insets.right + space[4] }}
       >
         {nodes}
       </ScrollView>
