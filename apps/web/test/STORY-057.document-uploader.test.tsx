@@ -3,9 +3,9 @@
 // Contract proposed by the qa-lead (tell the qa-lead before renaming): apps/web/src/reports/ReportScreen.tsx
 //   <ReportScreen report={{ id, type: string, documentDate: string | null, lab: string | null, doctor: string | null, personName: string, adder: { kind: 'member'; name: string } | { kind: 'you' } | { kind: 'former' },
 //                           addedOn: 'YYYY-MM-DD', pages: number | null, removedPages: number, labels: string[], handwritten: boolean, values: { read: number; checked: number; waiting: number }, photo?: boolean, inTrash?: { daysLeft: number } }}
-//                 status?: 'idle' | 'loading' | 'error' | 'gone' | 'opening' | 'openError' | 'openLimit', online?: boolean, onBack, onOpen, onRetry />
+//                 status?: 'idle' | 'loading' | 'error' | 'gone' | 'opening' | 'openStarted' | 'openError' | 'openLimit', online?: boolean, onBack, onOpen, onRetry />
 // Ids: report-title, report-person, report-added-by, report-type, report-date, report-lab, report-doctor, report-chip-not-optimised, report-chip-handwritten, report-pages, report-removed-pages, report-values-line,
-//      report-open, report-opening, report-open-note, report-open-error, report-open-limit, report-open-offline, report-in-trash, report-back, report-loading, report-error, report-retry, report-gone, disclaimer-footer.
+//      report-open, report-opening, report-open-copy, report-open-started, report-open-note, report-open-error, report-open-limit, report-open-offline, report-in-trash, report-back, report-loading, report-error, report-retry, report-gone, disclaimer-footer.
 import { renderToString } from 'react-dom/server';
 import { I18nextProvider } from 'react-i18next';
 import { describe, expect, it } from 'vitest';
@@ -66,40 +66,57 @@ describe('STORY-057 AC-6 the values line (contract section 2, five cases)', () =
   it('STORY-057 AC-6 one value: no "1 values"', () => { expect(pageText(screen({ values: { read: 1, checked: 1, waiting: 0 } }))).not.toMatch(/\b1 values\b/); });
 });
 
-describe('STORY-057 AC-6 Open file (web) and what is not on this screen yet', () => {
-  it('STORY-057 AC-6 "Open file (opens in a new tab)": a link with target _blank and rel noopener noreferrer, plus the footnote', () => {
+describe('STORY-057 AC-6 Download file (web) and what is not on this screen yet', () => {
+  it('STORY-057 AC-6 "Download file": a button, no new tab; the copy line describes it and the Activity line follows', () => {
     const html = screen();
     const open = byId(html, 'report-open');
-    expect(text(open)).toContain('Open file (opens in a new tab)');
-    expect(open!.attrs.target).toBe('_blank');
-    expect(open!.attrs.rel).toMatch(/noopener/);
-    expect(open!.attrs.rel).toMatch(/noreferrer/);
-    expect(at(html, 'report-open-note')).toBe('Opening a report is saved in Activity');
+    expect(at(html, 'report-open')).toBe('Download file');
+    expect(open!.tag).toBe('button');
+    expect(open!.attrs.target).toBeUndefined();
+    expect(open!.attrs.href).toBeUndefined();
+    expect(pageText(html)).not.toMatch(/new tab|Open file/i);
+    expect(at(html, 'report-open-copy')).toBe('This saves a copy on this device. If other people use it, delete the copy when you are done.');
+    expect(open!.attrs['aria-describedby']).toContain('report-open-copy');
+    expect(at(html, 'report-open-note')).toBe('Activity will show that you opened this report.');
+    expect(html.indexOf('data-testid="report-open"')).toBeLessThan(html.indexOf('data-testid="report-open-copy"'));
+    expect(html.indexOf('data-testid="report-open-copy"')).toBeLessThan(html.indexOf('data-testid="report-open-note"'));
+    expect(all(html, (e) => e.attrs['data-testid'] === 'report-open-started')).toHaveLength(0);
   });
-  it('STORY-057 AC-6 offline: Open file is aria-disabled and described by "Needs a connection"', () => {
+  it('STORY-057 AC-6 while it works "Getting the file..."; once handed to the browser "Look in your browser\'s downloads.", between the button and the copy line', () => {
+    expect(at(screen({}, { status: 'opening' }), 'report-opening')).toBe('Getting the file...');
+    const html = screen({}, { status: 'openStarted' });
+    const started = byId(html, 'report-open-started');
+    expect(text(started)).toBe("Look in your browser's downloads.");
+    expect(started!.attrs.role).toBe('status');
+    expect(byId(html, 'report-open')!.attrs['aria-disabled']).not.toBe('true');
+    expect(html.indexOf('data-testid="report-open-started"')).toBeGreaterThan(html.indexOf('data-testid="report-open"'));
+    expect(html.indexOf('data-testid="report-open-started"')).toBeLessThan(html.indexOf('data-testid="report-open-copy"'));
+  });
+  it('STORY-057 AC-6 offline: Download file is aria-disabled and described by "Needs a connection"', () => {
     const html = screen({}, { online: false });
     expect(byId(html, 'report-open')!.attrs['aria-disabled']).toBe('true');
     expect(byId(html, 'report-open')!.attrs['aria-describedby']).toContain('report-open-offline');
+    expect(byId(html, 'report-open')!.attrs['aria-describedby']).toContain('report-open-copy');
     expect(at(html, 'report-open-offline')).toBe('Needs a connection');
   });
   it('STORY-057 AC-6 failure and limit sentences; the button is enabled again', () => {
-    expect(at(screen({}, { status: 'openError' }), 'report-open-error')).toBe('We could not open this file. Try again.');
+    expect(at(screen({}, { status: 'openError' }), 'report-open-error')).toBe('We could not get this file. Try again.');
     expect(at(screen({}, { status: 'openLimit' }), 'report-open-limit')).toBe('You have opened many files in the last hour. Try again later.');
     expect(byId(screen({}, { status: 'openError' }), 'report-open')!.attrs['aria-disabled']).not.toBe('true');
   });
-  it('STORY-057 AC-6 in Trash while open: the sentence with the days, and no Open file', () => {
+  it('STORY-057 AC-6 in Trash while open: the sentence with the days, and no Download file', () => {
     const html = screen({ inTrash: { daysLeft: 22 } });
     expect(at(html, 'report-in-trash')).toContain('In Trash. Deleted permanently in 22 days.');
     expect(all(html, (e) => e.attrs['data-testid'] === 'report-open')).toHaveLength(0);
   });
-  it('STORY-057 AC-6 no control that opens something not built yet: only Back and Open file; no img, no canvas', () => {
+  it('STORY-057 AC-6 no control that opens something not built yet: only Back and Download file; no img, no canvas', () => {
     const html = screen({ values: { read: 3, checked: 0, waiting: 3 } });
     const controls = all(html, (e) => ['a', 'button', 'input', 'select'].includes(e.tag) && !(e.attrs['data-testid'] ?? '').startsWith('nav-')).map((e) => e.attrs['data-testid']);
     expect([...controls].sort()).toEqual(['report-back', 'report-open']);
     expect(all(html, (e) => e.tag === 'img' || e.tag === 'canvas')).toHaveLength(0);
     expect(pageText(html)).not.toMatch(/See on report|Check values|Check them|Edit|Change type|Move to Trash/);
   });
-  it('STORY-057 AC-6 the disclaimer footer is present and after the Open file footnote', () => {
+  it('STORY-057 AC-6 the disclaimer footer is present and after the Activity line', () => {
     const html = screen();
     expect(all(html, (e) => e.attrs['data-testid'] === 'disclaimer-footer')).toHaveLength(1);
     expect(html.lastIndexOf('disclaimer-footer')).toBeGreaterThan(html.lastIndexOf('report-open-note'));
