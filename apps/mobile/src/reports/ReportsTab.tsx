@@ -2,7 +2,7 @@ import { useContext, useEffect, useRef, useState, useSyncExternalStore, type Com
 import { AccessibilityInfo, findNodeHandle, Pressable, ScrollView, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { choosablePeople, everyonePeople, UNDATED, type ChoicePerson, type FamilyApi, type PersonChoiceController, type RoleWord } from '@fhr/core';
+import { choosablePeople, everyonePeople, mayAnswerFor, stateFor, UNDATED, type ChoicePerson, type FamilyApi, type PersonChoiceController, type RoleWord } from '@fhr/core';
 import { space } from '@fhr/ui';
 import { PersonBar, PersonLoadState, WhoseLoaded } from '../person/PersonBar.tsx';
 import { usePersonChoice } from '../person/usePersonChoice.ts';
@@ -50,7 +50,7 @@ export function ReportsContent(p: ReportsContentProps) {
   const insets = useSafeAreaInsets();
   const pc = usePersonChoice(p.choice);
   const list = useReportsList(p.api, p.token, p.choice);
-  const st = useSyncExternalStore(list.subscribe, list.state, list.state);
+  const kept = useSyncExternalStore(list.subscribe, list.state, list.state);
   const [sheet, setSheet] = useState(false);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const rows = useRef(new Map<string, ComponentRef<typeof Pressable> | null>());
@@ -81,6 +81,7 @@ export function ReportsContent(p: ReportsContentProps) {
     asked.current = false;
     if (everyone) p.onMissingGone?.();
   }, [leftOut, resolved, everyone]); // eslint-disable-line react-hooks/exhaustive-deps
+  const st = stateFor(kept, scopeKey);
   const { load } = list;
   // The kept list is used only when the person comes Back from a report they opened from it; every other way into the tab reads the reports again (a report added meanwhile shows).
   const keep = useRef(!!p.returnTo);
@@ -200,7 +201,7 @@ export function ReportsContent(p: ReportsContentProps) {
           >{yearWord(g.year, undated)}</Text>
         </View>,
       );
-      for (const r of g.docs) push(<ReportRow key={r.id} ref={(n) => { rows.current.set(r.id, n); }} r={r} person={names.get(r.profileId)?.name ?? null} showPerson={everyone} onOpen={p.onOpenReport} onRowLayout={onRowLayout} />);
+      for (const r of g.docs) push(<ReportRow key={r.id} ref={(n) => { rows.current.set(r.id, n); }} r={r} person={names.get(r.profileId)?.name ?? null} showPerson={everyone} canCheck={mayAnswerFor(p.role === 'loading' ? null : p.role, r.profileId, pc.people.find((x) => x.isYou)?.id ?? null)} onOpen={p.onOpenReport} onRowLayout={onRowLayout} />);
     }
     if (st.older === 'loading') push(<Text key="ol" testID="reports-older-loading" accessibilityLiveRegion="polite" style={[body, { color: c.onSurface }]}>{t('reports.olderLoading')}</Text>);
     if (st.older === 'error') {

@@ -28,7 +28,7 @@ import { PageTitle, useTopOfPage } from './Heading.tsx';
 import { HomeScreen } from './HomeScreen.tsx';
 import { TrendsPage } from './trends/TrendsPage.tsx';
 import { ReviewHost } from './review/ReviewHost.tsx';
-import { clearReviewAccess } from './review/access.ts';
+import { clearReviewAccess, closeReview } from './review/access.ts';
 import { UploadHost } from './upload/UploadHost.tsx';
 import { InviteOnlyScreen } from './InviteOnlyScreen.tsx';
 import { InviteProblemScreen, InviteScreen, type InvitePreview, type ProblemKind } from './InviteScreens.tsx';
@@ -44,6 +44,7 @@ import { ReportHost } from './reports/ReportHost.tsx';
 import { ReportPageHost } from './reports/ReportPageHost.tsx';
 import { endReportVisit, leaveReportVisit } from './reports/visit.ts';
 import { stopDownloads } from './reports/save-report.ts';
+import { forgetReport } from './reports/hooks.ts';
 import { ReportsTab } from './reports/ReportsTab.tsx';
 import { SettingsScreen } from './SettingsScreen.tsx';
 import { SummaryProvider } from './summary/SummaryProvider.tsx';
@@ -512,7 +513,7 @@ export function App({ s }: { s: Services }) {
   // A report (DF-3) is a level-2 page: Calm has no frame around it, Standard keeps the bar with Reports current.
   if (route === 'report') {
     const id = reportIdOf(location.pathname);
-    const screen = id ? <ReportHost key={id} documentId={id} api={s.family} token={getToken} online={online} look={look.mode} /> : null;
+    const screen = id ? <ReportHost key={id} documentId={id} api={s.family} token={getToken} online={online} look={look.mode} onGone={(gone) => forgetReport(choice, gone)} /> : null;
     return look.mode === 'calm' ? screen : <AppNav route={route} online={online}>{screen}</AppNav>;
   }
   // The page view (DF-4) is one level under the report; ids and a page number only in the address.
@@ -528,7 +529,7 @@ export function App({ s }: { s: Services }) {
   if (look.mode === 'calm' && route.startsWith('family')) return <div className="family-calm"><FamilyFlow key={`${route}:${personIdOf(location.pathname) ?? ''}`} calm={route === 'familyLeave'} fromDelete={route !== 'familyLeave'} personId={personIdOf(location.pathname)} online={online} api={s.family} route={route} token={getToken} /></div>;
   if (route === 'review') {
     const calm = look.mode === 'calm';
-    const host = <ReviewHost look={look.mode} choice={choice} token={getToken} online={online} family={s.family} footer={<DisclaimerFooter mode={calm ? 'calm' : 'standard'} />} onSeeTrends={() => navigate('/trends')} onClose={() => navigate('/')} />;
+    const host = <ReviewHost look={look.mode} choice={choice} token={getToken} online={online} family={s.family} footer={<DisclaimerFooter mode={calm ? 'calm' : 'standard'} />} onSeeTrends={() => navigate('/trends')} onClose={closeReview} />;
     return calm ? <div className="calm"><div className="calm-main">{host}</div></div> : <AppNav route="home" online={online}>{host}</AppNav>;
   }
   if (route === 'trends') return <UploadHost api={s.family} token={getToken} online={online} look="standard" onBusy={setUploading}>{(entry) => <AppNav route={route} online={online}><TrendsPage look="standard" family={s.family} choice={choice} token={getToken} online={online} addReport={entry} /></AppNav>}</UploadHost>;

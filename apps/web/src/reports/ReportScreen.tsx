@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { contactName, valuesLine, type ReportScreenData } from '@fhr/core';
+import { contactName, valuesParts, type ReportScreenData, type ValuesPartKey } from '@fhr/core';
 import { formatDate } from '@fhr/i18n';
 import { REPORT_TYPE_WORD_KEY } from '@fhr/ui';
 import { PageTitle } from '../Heading.tsx';
@@ -22,6 +22,8 @@ export interface ReportScreenProps {
   values?: (line: ReactNode) => ReactNode;
   /** Opens one stored page (S5-B10): with it, each page has its own entry under "Pages". */
   onPage?: (pageNo: number) => void;
+  /** "Check values": given only when values of this report wait and the reader may check them. It is then the filled button. */
+  onCheck?: () => void;
 }
 
 /**
@@ -51,14 +53,16 @@ export function ReportScreen(p: ReportScreenProps) {
   const title = <PageTitle testId="report-title">{date ? t('reports.report.title', { type, date }) : t('reports.report.titleUndated', { type })}</PageTitle>;
   // STORY-057 AC5: a file of a version this build cannot read. The report's own title stays; the message, with its own Back, takes the report's place.
   if (r.updateApp) return <main className="page report-screen">{title}<DocumentUpdateApp onBack={p.onBack} look={p.look} /><DisclaimerFooter mode={p.look ?? 'standard'} /></main>;
-  const line = valuesLine(r.values, !r.photo);
-  const lineText = {
-    readNoneChecked: t('reports.report.valuesRead', { count: line.n }),
-    someChecked: [t('reports.report.valuesAll', { count: line.c }), t('reports.report.valuesWaiting', { count: line.w })].join(' '),
-    allChecked: t('reports.report.valuesAll', { count: line.c }),
-    noneReadPdf: t('reports.report.valuesNonePdf'),
-    notRead: t('reports.report.valuesNotRead'),
-  }[line.key];
+  const words: Record<ValuesPartKey, (count: number) => string> = {
+    noneReadPdf: () => t('reports.report.valuesNonePdf'),
+    notRead: () => t('reports.report.valuesNotRead'),
+    read: (count) => t('reports.report.valuesRead', { count }),
+    inTrends: (count) => t('reports.report.valuesAll', { count }),
+    waiting: (count) => t('upload.values.waiting', { count }),
+    notDrawn: (count) => t('reports.report.valuesNotDrawn', { count }),
+    noDate: () => t('upload.values.noDate'),
+  };
+  const lineText = valuesParts(r.values, { isPdf: !r.photo, dated: !!r.documentDate }).map((x) => words[x.key](x.n)).join(' ');
   const valuesLineEl = <p className="report-values" data-testid="report-values-line">{lineText}</p>;
   const pagesLine = r.pages !== null ? <p data-testid="report-pages">{t('common.pages', { count: r.pages })}</p> : null;
   const removedLine = r.removedPages > 0 ? <p data-testid="report-removed-pages">{t('reports.report.removed', { count: r.removedPages })}</p> : null;
@@ -96,8 +100,9 @@ export function ReportScreen(p: ReportScreenProps) {
       {p.values ? p.values(valuesLineEl) : valuesLineEl}
       {r.inTrash ? <p className="report-trash" data-testid="report-in-trash">{t('reports.report.inTrash', { count: r.inTrash.daysLeft })}</p> : (
         <>
+          {p.onCheck ? <button type="button" className="report-open" data-testid="report-check" onClick={p.onCheck}>{t('reports.report.checkValues')}</button> : null}
           <button
-            type="button" className="report-open" data-testid="report-open" aria-disabled={disabled || undefined}
+            type="button" className={p.onCheck ? 'report-open report-open--outlined' : 'report-open'} data-testid="report-open" aria-disabled={disabled || undefined}
             aria-describedby={!online ? 'report-open-copy report-open-offline' : 'report-open-copy'} onClick={() => { if (!disabled) p.onOpen(); }}
           >
             {opening ? <span data-testid="report-opening" role="status">{t('reports.report.gettingWeb')}</span> : t('reports.report.openWeb')}

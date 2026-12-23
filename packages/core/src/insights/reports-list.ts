@@ -5,16 +5,21 @@ import { NO_VALUES, valueCounts, type ValueCounts, type ValueRow } from './repor
 import type { ReportDoc } from './report-doc.ts';
 
 export interface ReportRowView extends ReportDoc { counts: ValueCounts }
-export type PortResult<T> = ({ ok: true } & T) | { ok: false; offline: boolean };
+/** `refused`: the server answered and said no (a 4xx such as 401 or 403), so what is already drawn may no longer be shown. No connection and server faults are not refusals. */
+export type PortResult<T> = ({ ok: true } & T) | { ok: false; offline: boolean; refused?: true };
 export interface ReportsScope { /** Profile ids to read; null reads every profile the reader may see. */ profileIds: string[] | null; /** A key that changes when the person choice changes. */ key: string }
 
 export interface ReportsPort {
   page(i: { profileIds: string[] | null; after?: TimelineCursor; limit: number; columns?: string }): Promise<PortResult<{ docs: ReportDoc[]; hasMore: boolean }>>;
   years(i: { profileIds: string[] | null }): Promise<PortResult<{ years: string[] }>>;
   values(documentIds: string[]): Promise<PortResult<{ rows: ValueRow[] }>>;
+  /** Whether the reader still belongs to a family. With it, a list kept for Back is checked again. */
+  member?(): Promise<PortResult<{ member: boolean }>>;
 }
 
 export interface ReportsListState {
+  /** The scope (`ReportsScope.key`) these rows were read for. A screen draws rows only when it is the scope it wants now. */
+  scopeKey?: string;
   /** `loading` until the first page has loaded; then exactly one of ready (a list), empty, error, offline. */
   status: 'loading' | 'ready' | 'empty' | 'error' | 'offline';
   rows: ReportRowView[];
@@ -27,6 +32,14 @@ export interface ReportsListState {
   older: 'idle' | 'loading' | 'error' | 'offline';
   /** Where focus goes after a load that the person asked for; `seq` changes each time so a screen can act once. */
   focus: { seq: number; target: { kind: 'row'; id: string } | { kind: 'year'; year: string } | null };
+}
+
+/**
+ * The state a screen may draw for the person it wants now. Rows read for another scope are "loading": the person can change without a tap (the people are read again), and the new list starts
+ * only after the screen has drawn once.
+ */
+export function stateFor(state: ReportsListState, scopeKey: string | null): ReportsListState {
+  return scopeKey !== null && state.scopeKey !== undefined && state.scopeKey !== scopeKey ? { ...state, status: 'loading' } : state;
 }
 
 const EMPTY: ReportsListState = { status: 'loading', rows: [], groups: [], count: null, years: [], hasMore: false, older: 'idle', focus: { seq: 0, target: null } };
@@ -64,17 +77,54 @@ export function createReportsList(port: ReportsPort, pageSize: number = PAGE_SIZ
   /** Starts over for a person (or Everyone): the old rows are gone at once, `loading` shows, then the first page. */
   async function load(next: ReportsScope, force = false): Promise<void> {
     // The same person, already loaded (or loading): keep the list as it is, so coming Back from a report finds every page the person had loaded.
-    if (!force && scope && scope.key === next.key && (state.status === 'ready' || state.status === 'empty' || state.status === 'loading')) return;
+    if (!force && scope && scope.key === next.key && (state.status === 'ready' || state.status === 'empty' || state.status === 'loading')) {
+      void recheck();
+      return;
+    }
     const mine = ++seq;
     scope = next;
     total = 0;
-    set({ ...EMPTY, focus: state.focus });
+    set({ ...EMPTY, focus: state.focus, scopeKey: next.key });
     const [page, years] = await Promise.all([readPage(mine, undefined), safe(() => port.years({ profileIds: next.profileIds }))]);
     if (mine !== seq) return;
     if (!page.ok || !years.ok) { set({ status: (!page.ok ? page.offline : false) || (!years.ok && years.offline) ? 'offline' : 'error' }); return; }
     total = Math.max(years.years.length, page.rows.length);
     if (page.rows.length === 0) { set({ status: 'empty', years: [], hasMore: false }); return; }
     set({ status: 'ready', years: yearOptions(years.years), hasMore: page.hasMore || total > page.rows.length, older: 'idle', ...arrange(page.rows) });
+  }
+
+  /** `rows` as the list now, after some were dropped. */
+  function keep(rows: ReportRowView[], years?: string[]): void {
+    if (rows.length === 0 && total === 0) { set({ ...EMPTY, focus: state.focus, status: 'empty' }); return; }
+    set({ status: 'ready', hasMore: rows.length < total, ...(years ? { years: yearOptions(years) } : {}), ...arrange(rows) });
+  }
+
+  /**
+   * The kept list against the server, quietly (nothing shows while it runs): the first page is read again and rows the server no longer returns are dropped. A refusal, or no
+   * membership, removes every row and shows the error; no connection or a server fault leaves what is drawn.
+   */
+  async function recheck(): Promise<void> {
+    const s = scope;
+    if (!s || !port.member || (state.status !== 'ready' && state.status !== 'empty')) return;
+    const mine = seq;
+    const [who, page, years] = await Promise.all([safe(() => port.member!()), readPage(mine, undefined), safe(() => port.years({ profileIds: s.profileIds }))]);
+    if (mine !== seq) return;
+    if ((!who.ok && who.refused) || (who.ok && !who.member) || (!page.ok && page.refused) || (!years.ok && years.refused)) {
+      seq++;
+      total = 0;
+      set({ ...EMPTY, focus: state.focus, status: 'error' });
+      return;
+    }
+    if (!page.ok || !years.ok) return;
+    const fresh = new Map(page.rows.map((r) => [r.id, r]));
+    // the last kept row the fresh first page reaches: a kept row up to there that the page does not hold is gone
+    let edge = state.rows.reduce((n, r, i) => (fresh.has(r.id) ? i : n), -1);
+    if (!page.hasMore) edge = state.rows.length - 1;
+    else if (edge < 0) edge = Math.min(pageSize, state.rows.length) - 1;
+    let rows = state.rows.flatMap((r, i) => { const now = fresh.get(r.id); return now ? [now] : i <= edge ? [] : [r]; });
+    if (rows.length === 0) rows = page.rows;
+    total = Math.max(years.years.length, rows.length);
+    keep(rows, years.years);
   }
 
   /** `older`, remembered while it runs. */
@@ -136,6 +186,13 @@ export function createReportsList(port: ReportsPort, pageSize: number = PAGE_SIZ
       jump = mine;
       mine.done = jumpToWanted().finally(() => { if (jump === mine) jump = null; });
       return mine.done;
+    },
+    /** A report its own screen found to be gone. */
+    drop(documentId: string): void {
+      const rows = state.rows.filter((r) => r.id !== documentId);
+      if (state.status !== 'ready' || rows.length === state.rows.length) return;
+      total = Math.max(rows.length, total - 1);
+      keep(rows);
     },
     /** The person left the screen: nothing is kept. */
     reset(): void { seq++; scope = null; total = 0; state = { ...EMPTY, focus: state.focus }; for (const l of [...listeners]) l(); },
