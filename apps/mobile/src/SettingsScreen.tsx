@@ -20,7 +20,7 @@ export function SettingsScreen(p: Omit<LockSettingsProps, 'top' | 'children'> & 
       first={onOpenLook ? (
         <Pressable
           accessibilityRole="button" testID="settings-look" onPress={onOpenLook} accessibilityLabel={t('common.labelValue', { label: t('calm.look.row'), value: t('common.labelValue', { label: uiMode === 'calm' ? t('calm.look.current.calm') : t('calm.look.current.standard'), value: appearance }) })}
-          style={{ flexDirection: 'row', alignItems: 'center', minHeight: Math.max(72, sc.buttonMin), paddingHorizontal: space[5], marginBottom: space[4], borderRadius: radius.full, borderWidth: 2, borderColor: c.primary }}
+          style={{ flexDirection: 'row', alignItems: 'center', minHeight: Math.max(72, sc.buttonMin), paddingHorizontal: space[5], marginBottom: space[4], borderRadius: radius.lg, borderWidth: 1.5, borderColor: c.outline }}
         >
           <View style={{ marginRight: space[2] }}><CalmIcon name="look" size={24} /></View>
           <View style={{ flex: 1 }}>

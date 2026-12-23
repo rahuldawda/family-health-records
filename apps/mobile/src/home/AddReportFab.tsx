@@ -47,7 +47,7 @@ function Fab({ onOpen, calm, focusKey, off }: { onOpen: () => void; calm: boolea
   return calm ? <View>{reason}{button}</View> : <View style={styles.pinnedReason}>{reason}{button}</View>;
 }
 const styles = StyleSheet.create({
-  base: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingHorizontal: space[5], borderRadius: radius.full },
+  base: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingHorizontal: space[5], borderRadius: radius.lg },
   pinned: { position: 'absolute', right: space[4], bottom: space[4] },
   pinnedReason: { position: 'absolute', left: space[4], right: space[4], bottom: space[4], alignItems: 'flex-end' },
 });

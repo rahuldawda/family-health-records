@@ -15,7 +15,7 @@ function EmergencyButton({ look, onOpen, testId }: { look: 'standard' | 'calm'; 
   return (
     <Pressable
       testID={testId} accessibilityRole="button" accessibilityLabel={t('emergency.whoseTitle')} onPress={onOpen}
-      style={{ minHeight: look === 'calm' ? size.targetCalm : size.targetMain, alignSelf: 'stretch', flexDirection: 'row', gap: space[2], justifyContent: 'center', alignItems: 'center', borderRadius: radius.full, borderWidth: 2, borderColor: c.primary, paddingHorizontal: space[5], marginBottom: space[4] }}
+      style={{ minHeight: look === 'calm' ? size.targetCalm : size.targetMain, alignSelf: 'stretch', flexDirection: 'row', gap: space[2], justifyContent: 'center', alignItems: 'center', borderRadius: radius.lg, borderWidth: 1.5, borderColor: c.primary, paddingHorizontal: space[5], marginBottom: space[4] }}
     >
       <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: 24, height: 24 }}>
         <View style={{ position: 'absolute', left: 9, top: 2, width: 6, height: 20, backgroundColor: c.primary }} />

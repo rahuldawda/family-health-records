@@ -12,7 +12,7 @@ export function ReviewField(p: { label: string; value: string; onChangeText: (v:
       <Text style={[sc.body, { color: c.onSurface, marginTop: space[3], marginBottom: space[1], fontWeight: '700' }]}>{p.label}</Text>
       <TextInput
         testID={p.testID} accessibilityLabel={p.label} value={p.value} onChangeText={p.onChangeText} keyboardType={p.numeric ? 'decimal-pad' : 'default'} autoComplete="off" importantForAutofill="no" autoCapitalize="none" autoCorrect={false} autoFocus={p.autoFocus}
-        style={{ minHeight: sc.calm ? size.targetCalm : size.targetMain, fontSize: sc.body.fontSize, color: c.onSurface, borderRadius: radius.sm, borderWidth: 2, borderColor: p.invalid ? c.error : c.outline, paddingHorizontal: space[3] }}
+        style={{ minHeight: sc.calm ? size.targetCalm : size.targetMain, fontSize: sc.body.fontSize, color: c.onSurface, borderRadius: radius.lg, borderWidth: 2, borderColor: p.invalid ? c.error : c.outline, paddingHorizontal: space[3] }}
       />
       {p.hint ? <Text testID={p.hintTestID} style={[sc.body, { color: c.onSurfaceVariant, marginTop: space[1] }]}>{p.hint}</Text> : null}
       {p.error}

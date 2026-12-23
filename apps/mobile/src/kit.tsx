@@ -1,6 +1,6 @@
 // Small building blocks shared by the slice 2 screens: the screen frame, text styles and the three button kinds (tokens.md sections 2, 5, 6).
 // Standard scale (18 sp text, 56 dp main buttons) until a person has chosen a look (owner decision 20 Dec 2026, option B). The Calm scale applies only after Calm is chosen at setup (CM-1).
-import { createContext, useContext, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { Children, createContext, Fragment, useContext, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { AccessibilityInfo, findNodeHandle, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, TouchableWithoutFeedback, View, type TextStyle } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -137,20 +137,49 @@ export function BackButton({ onPress, testID }: { onPress: () => void; testID?: 
   );
 }
 
+/** Rows below a Group are drawn flat inside its block. Compared with `true`: a test may stand in for useContext with another value. */
+const GroupContext = createContext(false);
+const useInGroup = () => useContext(GroupContext) === true;
+
+/** A grouped list or a card (STORY-104, tokens.md 6.0): one rounded surfaceContainer block, a line between rows and none after the last, an optional heading above. */
+export function Group({ heading, children, padded }: { heading?: string; children: ReactNode; /** A card: one block of words with room around them. */ padded?: boolean }) {
+  const c = useColors();
+  const sc = useScale();
+  const rows = Children.toArray(children);
+  if (rows.length === 0) return null;
+  const small = sc.calm ? typeCalm.bodySmall : type.bodySmall;
+  return (
+    <View style={{ marginBottom: space[5] }}>
+      {heading ? <Text accessibilityRole="header" style={{ color: c.onSurfaceVariant, fontSize: small.size, lineHeight: small.lineHeight, marginBottom: space[2] }}>{heading}</Text> : null}
+      <View testID="group" style={{ backgroundColor: c.surfaceContainer, borderRadius: radius.md, overflow: 'hidden', ...(padded ? { paddingHorizontal: space[4], paddingTop: space[4] } : null) }}>
+        <GroupContext.Provider value={!padded}>
+          {rows.map((row, i) => (
+            <Fragment key={i}>
+              {i > 0 && !padded ? <View testID="row-separator" style={{ height: 1, marginHorizontal: space[4], backgroundColor: c.outlineVariant }} /> : null}
+              {row}
+            </Fragment>
+          ))}
+        </GroupContext.Provider>
+      </View>
+    </View>
+  );
+}
+
 /** A labelled text field: the visible label above, the same words for the screen reader, 56 dp tall. */
 export function Field(p: {
   label: string; value: string; onChangeText: (v: string) => void; testID?: string; invalid?: boolean;
   keyboardType?: 'default' | 'numeric' | 'email-address'; autoComplete?: 'name' | 'off'; maxLength?: number; onBlur?: () => void;
 }) {
   const c = useColors();
+  const [focused, setFocused] = useState(false);
   return (
     <View>
       <Text style={[styles.body, { color: c.onSurface, marginBottom: space[1], marginTop: space[3], fontWeight: weight(type.label.weight) }]}>{p.label}</Text>
       <TextInput
-        testID={p.testID} accessibilityLabel={p.label} value={p.value} onChangeText={p.onChangeText} keyboardType={p.keyboardType} autoComplete={p.autoComplete} maxLength={p.maxLength} onBlur={p.onBlur} autoCapitalize="none" autoCorrect={false}
+        testID={p.testID} accessibilityLabel={p.label} value={p.value} onChangeText={p.onChangeText} keyboardType={p.keyboardType} autoComplete={p.autoComplete} maxLength={p.maxLength} onFocus={() => setFocused(true)} onBlur={() => { setFocused(false); p.onBlur?.(); }} autoCapitalize="none" autoCorrect={false}
         style={{
-          minHeight: STANDARD_SCALE.fieldMinHeight, fontSize: STANDARD_SCALE.bodySize, color: c.onSurface, borderRadius: radius.sm, borderWidth: 2,
-          borderColor: p.invalid ? c.error : c.outline, paddingHorizontal: space[3],
+          minHeight: STANDARD_SCALE.fieldMinHeight, fontSize: STANDARD_SCALE.bodySize, color: c.onSurface, backgroundColor: c.surfaceContainer, borderRadius: radius.lg, borderWidth: focused || p.invalid ? 2 : 1,
+          borderColor: p.invalid ? c.error : focused ? c.primary : c.outline, paddingHorizontal: space[3],
         }}
       />
     </View>
@@ -160,9 +189,10 @@ export function Field(p: {
 /** One row of a radio list: bold title, optional one-line meaning, 72 dp tall. A press target that is not a button, so a screen reader reads it as a radio. */
 export function RadioRow({ title, meaning, checked, onPress, testID }: { title: string; meaning?: string; checked: boolean; onPress: () => void; testID?: string }) {
   const c = useColors();
+  const flat = useInGroup();
   return (
     <TouchableWithoutFeedback accessibilityRole="radio" accessibilityLabel={meaning ? [title, meaning].join('. ') : title} accessibilityState={{ checked }} testID={testID} onPress={onPress}>
-      <View style={[styles.rowBox, { borderColor: checked ? c.primary : c.outlineVariant, backgroundColor: checked ? c.primaryContainer : 'transparent' }]}>
+      <View style={[styles.rowBox, { borderColor: checked ? c.primary : c.outlineVariant, backgroundColor: checked ? c.primaryContainer : 'transparent' }, flat && styles.flatRow]}>
         <View importantForAccessibility="no" style={[styles.mark, { borderRadius: 12, borderColor: c.primary, backgroundColor: checked ? c.primary : 'transparent' }]} />
         <View style={styles.flex}>
           <Text style={[styles.body, { color: c.onSurface, fontWeight: weight(type.label.weight), marginBottom: 0 }]}>{title}</Text>
@@ -176,9 +206,10 @@ export function RadioRow({ title, meaning, checked, onPress, testID }: { title: 
 /** A tick row (checkbox or switch): the words beside a mark, 56 dp tall. */
 export function CheckRow({ label, checked, onPress, testID, kind = 'checkbox' }: { label: string; checked: boolean; onPress: () => void; testID?: string; kind?: 'checkbox' | 'switch' }) {
   const c = useColors();
+  const flat = useInGroup();
   return (
     <TouchableWithoutFeedback accessibilityRole={kind} accessibilityLabel={label} accessibilityState={{ checked }} testID={testID} onPress={onPress}>
-      <View style={[styles.rowBox, { minHeight: STANDARD_SCALE.fieldMinHeight, borderColor: c.outlineVariant, backgroundColor: c.surfaceContainer }]}>
+      <View style={[styles.rowBox, { minHeight: STANDARD_SCALE.fieldMinHeight, borderColor: c.outlineVariant, backgroundColor: c.surfaceContainer }, flat && styles.flatRow]}>
         <View importantForAccessibility="no" style={[styles.mark, { borderRadius: radius.xs, borderColor: c.primary, backgroundColor: checked ? c.primary : 'transparent' }]} />
         <Text style={[styles.body, styles.flex, { color: c.onSurface, marginBottom: 0 }]}>{label}</Text>
       </View>
@@ -198,7 +229,7 @@ export function Sheet({ children, onClose }: { children: ReactNode; onClose: () 
   return (
     <Modal transparent animationType="slide" visible onRequestClose={onClose}>
       <KeyboardSafe style={{ backgroundColor: c.scrim }} contentStyle={{ justifyContent: 'flex-end' }}>
-        <View style={{ backgroundColor: c.surface, padding: space[4], borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, maxHeight: '90%' }}><ScrollView style={{ flexGrow: 0 }} keyboardShouldPersistTaps="handled">{children}</ScrollView></View>
+        <View style={{ backgroundColor: c.surfaceContainerHigh, padding: space[4], borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, maxHeight: '90%' }}><ScrollView style={{ flexGrow: 0 }} keyboardShouldPersistTaps="handled">{children}</ScrollView></View>
       </KeyboardSafe>
     </Modal>
   );
@@ -217,7 +248,7 @@ export function Button({ kind, label, onPress, testID, disabled, icon, danger, h
     <Pressable
       ref={focusRef} accessibilityRole="button" accessibilityLabel={label} accessibilityHint={hint} accessibilityState={{ disabled: disabled ?? false }} testID={testID}
       onPress={disabled && !pressWhenDisabled ? undefined : onPress}
-      style={[styles.button, { minHeight: sc.buttonMin, flexDirection: 'row', backgroundColor: bg, borderColor: kind === 'text' ? 'transparent' : accent }, off]}
+      style={[styles.button, { minHeight: sc.buttonMin, flexDirection: 'row', backgroundColor: bg, borderColor: kind === 'text' ? 'transparent' : kind === 'outlined' && !danger ? c.outline : accent }, kind === 'outlined' ? { borderWidth: 1.5 } : null, off]}
     >
       {icon ? <Text importantForAccessibility="no" accessibilityElementsHidden style={[styles.buttonText, sc.label, { color: fg, marginRight: space[2] }]}>{icon}</Text> : null}
       <Text style={[styles.buttonText, sc.label, { color: fg }]}>{label}</Text>
@@ -234,10 +265,11 @@ const styles = StyleSheet.create({
   body: { fontSize: type.body.size, lineHeight: type.body.lineHeight, fontWeight: weight(type.body.weight), marginBottom: space[4] },
   banner: { padding: space[4], borderRadius: radius.md, marginBottom: space[4] },
   button: {
-    minHeight: MAIN_BUTTON_MIN_HEIGHT, justifyContent: 'center', alignItems: 'center', borderRadius: radius.full, borderWidth: 2,
+    minHeight: MAIN_BUTTON_MIN_HEIGHT, justifyContent: 'center', alignItems: 'center', borderRadius: radius.lg, borderWidth: 2,
     paddingHorizontal: space[5], marginTop: space[4],
   },
   rowBox: { flexDirection: 'row', alignItems: 'center', minHeight: 72, padding: space[3], marginBottom: space[2], borderWidth: 2, borderRadius: radius.md },
+  flatRow: { marginBottom: 0, borderWidth: 0, borderRadius: 0, paddingHorizontal: space[4] },
   mark: { width: 24, height: 24, borderWidth: 2, marginRight: space[3] },
   chip: { alignSelf: 'flex-start', marginTop: space[1], marginRight: space[2], paddingHorizontal: space[3], borderRadius: radius.full, fontSize: type.bodySmall.size, lineHeight: type.bodySmall.lineHeight },
   buttonText: { fontSize: type.label.size, lineHeight: type.label.lineHeight, fontWeight: weight(type.label.weight), textAlign: 'center' },
@@ -259,11 +291,11 @@ export function Snackbar({ message, undoLabel, onUndo, onDismiss, testID, undoTe
     return () => clearTimeout(id);
   }, [message, durationMs]);
   return (
-    <View style={{ ...(inline ? { marginTop: space[2] } : { position: 'absolute', left: space[4], right: space[4], bottom: space[4] + lift }), flexDirection: 'row', flexWrap: wraps ? 'wrap' : 'nowrap', justifyContent: 'flex-end', alignItems: 'center', padding: space[3], borderRadius: radius.md, backgroundColor: c.onSurface }}>
-      <Text testID={testID} accessibilityLiveRegion="polite" style={[styles.body, styles.flex, wraps ? { flexBasis: type.body.size * 10 } : null, { color: c.surface, marginBottom: 0 }]}>{message}</Text>
+    <View style={{ ...(inline ? { marginTop: space[2] } : { position: 'absolute', left: space[4], right: space[4], bottom: space[4] + lift }), flexDirection: 'row', flexWrap: wraps ? 'wrap' : 'nowrap', justifyContent: 'flex-end', alignItems: 'center', padding: space[3], borderRadius: radius.md, backgroundColor: c.surfaceContainerHigh }}>
+      <Text testID={testID} accessibilityLiveRegion="polite" style={[styles.body, styles.flex, wraps ? { flexBasis: type.body.size * 10 } : null, { color: c.onSurface, marginBottom: 0 }]}>{message}</Text>
       {onUndo && undoLabel ? (
         <Pressable accessibilityRole="button" accessibilityLabel={undoLabel} testID={undoTestID ?? (testID ? `${testID}-undo` : undefined)} onPress={onUndo} style={{ minHeight: size.target, justifyContent: 'center', paddingHorizontal: space[3] }}>
-          <Text style={[styles.buttonText, { color: c.surface }]}>{undoLabel}</Text>
+          <Text style={[styles.buttonText, { color: c.primary }]}>{undoLabel}</Text>
         </Pressable>
       ) : null}
     </View>
@@ -290,12 +322,14 @@ export function TabBar({ tabs, current }: { tabs: { id: string; label: string; o
   );
 }
 
-/** A labelled row that opens something (56 dp, the word on the left). */
+/** A labelled row that opens something (56 dp, Calm 72): the words, then a chevron that TalkBack skips. */
 export function NavRow({ label, onPress, testID }: { label: string; onPress: () => void; testID?: string }) {
   const c = useColors();
+  const sc = useScale();
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} testID={testID} onPress={onPress} style={{ minHeight: STANDARD_SCALE.mainButtonMinHeight, justifyContent: 'center', borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: c.outlineVariant }}>
-      <Text style={[styles.body, { color: c.onSurface, marginBottom: 0 }]}>{label}</Text>
+    <Pressable accessibilityRole="button" accessibilityLabel={label} testID={testID} onPress={onPress} style={{ minHeight: sc.calm ? 72 : STANDARD_SCALE.mainButtonMinHeight, flexDirection: 'row', alignItems: 'center', paddingVertical: space[3], paddingHorizontal: space[4] }}>
+      <Text style={[styles.body, sc.body, styles.flex, { color: c.onSurface, marginBottom: 0 }]}>{label}</Text>
+      <View testID="row-chevron" importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ width: 10, height: 10, marginLeft: space[3], borderTopWidth: 2, borderRightWidth: 2, borderColor: c.onSurfaceVariant, transform: [{ rotate: '45deg' }] }} />
     </Pressable>
   );
 }

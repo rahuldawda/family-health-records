@@ -17,7 +17,7 @@ export function UpdateSlot({ look = 'standard', place = 'home' }: { look?: 'stan
   const ty = calm ? typeCalm : type;
   const words = { color: c.onPrimaryContainer, fontSize: ty.body.size, lineHeight: ty.body.lineHeight } as const;
   const label = { fontSize: ty.label.size, lineHeight: ty.label.lineHeight, fontWeight: '500', textAlign: 'center' } as const;
-  const button = { alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center', borderRadius: radius.full, paddingHorizontal: space[5], paddingVertical: space[2], marginTop: space[2] } as const;
+  const button = { alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center', borderRadius: radius.lg, paddingHorizontal: space[5], paddingVertical: space[2], marginTop: space[2] } as const;
   return (
     <View testID="update-banner" collapsable={false} style={{ alignSelf: 'stretch', backgroundColor: c.primaryContainer, borderRadius: radius.md, padding: space[4], marginBottom: space[4] }}>
       <Text testID="update-banner-text" style={words}>{t('update.banner', { version: offer.version })}</Text>

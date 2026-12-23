@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { REVIEW_CONFIG, firstReadableStep, log, padHighlight, type ReviewValue } from '@fhr/core';
 import { radius, size, space, type, typeCalm } from '@fhr/ui';
 import { Button, useColors, useScale } from '../kit.tsx';
+import { disabledBox } from '../disabled-look.ts';
 import { PageImage } from '../pages/PageImage.tsx';
 import { RangeStatus, StatusChip } from '../RangeStatus.tsx';
 import type { PagePicture, Pictures } from './pictures.ts';
@@ -60,13 +61,13 @@ export function MoreMenu({ disabled, onNotResult, onSkip, buttonId = 'review-mor
   return (
     <>
       <Pressable accessibilityRole="button" accessibilityLabel={t('review.more')} accessibilityState={{ disabled, expanded: open }} testID={buttonId} onPress={() => { if (!disabled) setOpen(true); }}
-        style={{ minHeight: sc.calm ? size.targetCalm : size.target, justifyContent: 'center', alignItems: 'center', marginTop: space[2], opacity: disabled ? 0.7 : 1 }}>
-        <Text style={[sc.label, { color: c.primary, fontWeight: '700' }]}>{t('review.more')}</Text>
+        style={{ minHeight: sc.calm ? size.targetCalm : size.target, justifyContent: 'center', alignItems: 'center', marginTop: space[2] }}>
+        <Text style={[sc.label, { color: disabled ? c.onSurfaceVariant : c.primary, fontWeight: '700' }]}>{t('review.more')}</Text>
       </Pressable>
       {open ? (
         <Modal transparent animationType="fade" visible onRequestClose={() => setOpen(false)}>
           <Pressable style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: c.scrim }} onPress={() => setOpen(false)}>
-            <View testID="review-more-menu" accessibilityViewIsModal style={{ backgroundColor: c.surface, padding: space[4], borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg }}>
+            <View testID="review-more-menu" accessibilityViewIsModal style={{ backgroundColor: c.surfaceContainerHigh, padding: space[4], borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl }}>
               <Button kind="text" testID="review-not-result" label={t('review.notResult')} onPress={() => { setOpen(false); onNotResult(); }} />
               {onSkip ? <Button kind="text" testID="review-skip" label={t('review.skip')} onPress={() => { setOpen(false); onSkip(); }} /> : null}
             </View>
@@ -115,8 +116,8 @@ export function CropPicture({ state, alt, onRetry }: { state: CropState; alt: st
   );
   const small = (label: string, testID: string, off: boolean, onPress: () => void) => (
     <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: off }} testID={testID} onPress={() => { if (!off) onPress(); }}
-      style={{ minHeight: sc.calm ? size.targetCalm : size.target, justifyContent: 'center', paddingHorizontal: space[4], marginRight: space[3], borderWidth: 2, borderRadius: radius.full, borderColor: c.primary, opacity: off ? 0.5 : 1 }}>
-      <Text style={[sc.label, { color: c.primary }]}>{label}</Text>
+      style={{ minHeight: sc.calm ? size.targetCalm : size.target, justifyContent: 'center', paddingHorizontal: space[4], marginRight: space[3], borderWidth: 2, borderRadius: radius.lg, borderColor: c.primary, ...(off ? disabledBox(c, false) : null) }}>
+      <Text style={[sc.label, { color: off ? c.onSurfaceVariant : c.primary }]}>{label}</Text>
     </Pressable>
   );
   if (state.k === 'loading') return box(<Text testID="review-crop-loading" accessibilityLiveRegion="polite" style={[sc.body, { color: c.onSurface, padding: space[4] }]}>{t('review.crop.loading')}</Text>);

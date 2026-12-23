@@ -69,7 +69,7 @@ export function ReviewField({ label, value, onChangeText, testID, suggestedId, s
       {hintText ? <Text style={[sc.body, { color: c.onSurfaceVariant, marginBottom: space[1] }]}>{hintText}</Text> : null}
       <TextInput
         testID={testID} editable={!locked} accessibilityState={{ disabled: locked ?? false }} accessibilityLabel={suggestedWord ? `${label}, ${suggestedWord}` : label} accessibilityHint={[hintText, error, describedBy].filter(Boolean).join('. ') || undefined} value={value} onChangeText={onChangeText} onBlur={onBlur} keyboardType={keyboardType} maxLength={maxLength} autoCorrect={false} autoCapitalize="none" autoComplete="off"
-        style={[{ minHeight: 56, fontSize: sc.body.fontSize, color: locked ? c.onSurfaceVariant : c.onSurface, borderRadius: radius.sm, borderWidth: 2, borderColor: invalid ? c.error : c.outline, paddingHorizontal: space[3] }, locked ? disabledBox(c, false) : null]}
+        style={[{ minHeight: 56, fontSize: sc.body.fontSize, color: locked ? c.onSurfaceVariant : c.onSurface, borderRadius: radius.lg, borderWidth: 2, borderColor: invalid ? c.error : c.outline, paddingHorizontal: space[3] }, locked ? disabledBox(c, false) : null]}
       />
     </View>
   );

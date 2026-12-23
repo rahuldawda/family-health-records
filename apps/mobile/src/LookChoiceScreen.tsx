@@ -37,7 +37,7 @@ export function LookChoiceScreen(p: LookChoiceScreenProps) {
     return (
       <Pressable
         key={mode} accessibilityRole="radio" accessibilityState={{ checked: on }} testID={`look-choice-${mode}`} onPress={() => p.onSelect(mode)}
-        style={{ minHeight: big ? CARD_MIN_HEIGHT_CALM : CARD_MIN_HEIGHT, flexDirection: 'row', alignItems: 'center', padding: space[4], marginBottom: space[3], borderRadius: radius.lg, borderWidth: on ? 3 : 2, borderColor: on ? c.primary : c.outline, backgroundColor: on ? c.primaryContainer : 'transparent' }}
+        style={{ minHeight: big ? CARD_MIN_HEIGHT_CALM : CARD_MIN_HEIGHT, flexDirection: 'row', alignItems: 'center', padding: space[4], marginBottom: space[3], borderRadius: radius.md, borderWidth: on ? 3 : 2, borderColor: on ? c.primary : 'transparent', backgroundColor: on ? c.primaryContainer : c.surfaceContainer }}
       >
         <View testID={`look-picture-${mode}`} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ width: 72, height: 96, marginRight: space[4], padding: space[1], borderRadius: radius.md, borderWidth: 2, borderColor: c.outline, backgroundColor: c.surface, justifyContent: 'flex-end' }}>
           {/* The same shape on web: a bar of tab blocks along the bottom; Calm has 3 large tabs and one big button above them, Standard has 4 small tabs. */}

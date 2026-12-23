@@ -106,9 +106,9 @@ export function EditEmergencyCard(p: EditEmergencyCardProps) {
   const label = { color: c.onSurface, fontSize: type.label.size, lineHeight: type.label.lineHeight, fontWeight: '500', marginTop: space[4], marginBottom: space[1] } as const;
   const note = { color: c.onSurfaceVariant, fontSize: type.body.size, lineHeight: type.body.lineHeight, marginBottom: space[2] } as const;
   const err = { color: c.error, fontSize: type.body.size, lineHeight: type.body.lineHeight, marginBottom: space[2] } as const;
-  const button = (primary: boolean) => ({ minHeight: size.targetMain, justifyContent: 'center', alignItems: 'center', borderRadius: radius.full, borderWidth: 2, borderColor: c.primary, backgroundColor: primary ? c.primary : 'transparent', paddingHorizontal: space[5], marginTop: space[3] }) as const;
+  const button = (primary: boolean) => ({ minHeight: size.targetMain, justifyContent: 'center', alignItems: 'center', borderRadius: radius.lg, borderWidth: 1.5, borderColor: primary ? c.primary : c.outline, backgroundColor: primary ? c.primary : 'transparent', paddingHorizontal: space[5], marginTop: space[3] }) as const;
   const buttonText = (primary: boolean) => ({ color: primary ? c.onPrimary : c.primary, fontSize: type.label.size, lineHeight: type.label.lineHeight, fontWeight: '500', textAlign: 'center' }) as const;
-  const input = { minHeight: size.targetMain, fontSize: type.body.size, color: c.onSurface, borderWidth: 2, borderColor: c.outline, borderRadius: radius.sm, paddingHorizontal: space[3] } as const;
+  const input = { minHeight: size.targetMain, fontSize: type.body.size, color: c.onSurface, borderWidth: 1, borderColor: c.outline, borderRadius: radius.lg, backgroundColor: c.surfaceContainer, paddingHorizontal: space[3] } as const;
   const small = { minHeight: size.target, justifyContent: 'center', paddingHorizontal: space[3] } as const;
 
   if (p.editing && p.canEdit) {
