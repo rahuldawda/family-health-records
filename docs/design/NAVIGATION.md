@@ -20,6 +20,8 @@ UNVERIFIED: react-developer / android-developer confirm each name exists at buil
 8. No advice and no interpretation text anywhere ("better", "worse", "improving", "normal for your age" never appear).
 9. Touch targets at least 48 dp (Calm 64 dp for primary buttons, tabs 72 dp), at least 8 dp apart. Screens shown before a look is chosen use Standard sizes (56 dp main buttons); Calm sizes apply only after Calm is chosen (owner, 20 Dec 2026, option B).
 10. The web app uses the same names. Differences: web has no camera scan, no app lock, no offline mode (OD-007, decided 19 Dec 2026: the web caches nothing), top navigation instead of a bottom bar above 768 px, and the entry button is "Show Doctor" on both platforms (REQ-027); "Doctor Mode" is the name of the screen it opens on both. STORY-029 AC-2 wording must change to match (requirements-analyst).
+11. Nothing moves under a finger (design-manager, 23 Dec 2026). A rule for new work: nothing that arrives after loading may stand above something that can be pressed, unless its room is kept from the first draw. Known places on Home that do not meet it yet, open with design-manager: the update banner; the person button when the list of people arrives late; the summary above "Values to check" and, where it is not floating, above "Add a report".
+
 
 ## 2. Glossary (one word per thing, used everywhere)
 
@@ -154,11 +156,12 @@ marked "(you)"). It opens the sheet CM-4 "Whose reports?". The choice is stored 
 "More" tab contents, in this order (rows 56 dp, icon + word): Family (icon group; FS-2), Activity (history), Trash
 (delete), Settings (settings), Help and about (info). A Medicines card appears on Home (icon medication) and on the person page (approved by design-manager). Insurance has no Home card: it is the Reports tab filtered by type "Insurance policy".
 
-Home (standard) region order: person button; Show Doctor button (right after the person button in focus order, and in Calm too: person button, Show Doctor, content, tabs; approved by design-manager); out-of-range and key values summary; "Values to check" card
-(only if the user may confirm); Emergency card button; Visit summary row; Medicines card; Add a report FAB.
+Home region order, both looks, web and Android (design-manager, 23 Dec 2026): person button; Show Doctor button; Emergency card button; out-of-range and key values summary (or the waiting panel); "Values to check" card
+(only if the user may confirm); Standard: Visit summary row, Medicines card, Add a report FAB (Calm: see CM-3). Focus order is the same. A region that is not built or not allowed is left out and the next one moves up; until Show Doctor is built, Emergency card follows the person button.
+Home has no Settings button in Standard and no "Sign out" in either look. Standard: More, Settings; "Sign out" is the last row of Settings. Calm is unchanged: "Settings" in the top bar, "Sign out" last in Settings.
 
 Web (>= 768 px): the same four destinations as a left rail with labels; below 768 px a bottom bar. Top bar shows the
-person button and an account menu (Settings, Sign out). Names and order are identical.
+person button. An account menu is not built; Settings and "Sign out" are reached as above. Names and order are identical.
 
 ## 5. Calm Mode
 
@@ -299,6 +302,6 @@ With null thresholds nothing is auto-accepted, so after the first upload every v
 1. No reports at all: "No reports yet" (existing).
 2. Reports saved, but no values read from any of them (photos, handwritten, nothing found): "Your reports are saved. The app has not read any values from them." No button except "Add a report" for those who may add.
 3. Values read, none checked yet (the waiting state): "<n> values from your reports are waiting to be checked." For people who may confirm: main button "Check them" (VR-1; hidden until S5-A11). For others: "Waiting for <name> to check them." where <name> is the person the reports are for if they have an account and may confirm, otherwise the family's owner. No button.
-4. Some values checked: the normal screen, plus the "Values to check" card (Home region 5) while any still wait. On TR-2, under the legend, the line "<n> more values are waiting to be checked." (one string with the web).
+4. Some values checked: the normal screen, plus the "Values to check" card (Home region 6) while any still wait. On TR-2, under the legend, the line "<n> more values are waiting to be checked." (one string with the web).
 Plural keys use ICU plural rules ("1 value ... is waiting"). The waiting line uses `type.body` (Calm `type.calm.body`) with an icon `pending_actions` and the words; it is a plain panel on `color.surfaceContainer`, not an error and not a warning.
-Applies to: Home (CM-3 regions 3, 4), TR-1 and TR-2, UP-9, DF-3 (existing banner), DM-1 (own wording, `doctor-mode.md`).
+Applies to: Home (CM-3 regions 4, 5), TR-1 and TR-2, UP-9, DF-3 (existing banner), DM-1 (own wording, `doctor-mode.md`).

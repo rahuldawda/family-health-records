@@ -107,7 +107,7 @@ Nothing is auto-accepted, so a first lipid profile plus a blood count means 25 t
 - "No, change it" is as easy as "Yes, it matches": same size, same row at 768 and 1280, same width at 360.
 - Offline (web, no saved copy): answers show "Needs a connection" and are disabled; what is on screen stays (as `value-review.md`). The Android interim rule (C1) is not relevant here.
 - Roles: unchanged: "Only the owner, a caregiver or <name> can check these" for Viewer. A Member sees the queue only for their own person; for others, the "waiting for" line.
-- Home card (CM-3 region 5): replaces "No results yet" with the waiting state; count and "Check them" (filled). Calm: card is the full width, button 64 px.
+- Home card (CM-3 region 6): replaces "No results yet" with the waiting state; count and "Check them" (filled). Calm: card is the full width, button 64 px.
 - Keyboard: unchanged. After each answer focus goes to the new value's progress line; the live region reads "Marked as matching. Undo. Value 14 of 25." Undo reachable for 15 s (W-4).
 
 ### S5-B7 Trends (TR-1 to TR-4)
@@ -119,8 +119,8 @@ Layouts as `trends.md`. Added for this slice:
 - Requirements on ADR-011 (the chart library). It must support: pattern per line (solid, dashed, dotted, dash-dot); direct label at line end; markers (circle, triangle up and down, diamond, hollow, link-off badge); stepped reference band per report with dashed edges and labels; offset markers for the same date; the sideways scroll at 56 px per year with a fixed value axis; hit area 48 px per marker; real SVG text; per-marker keyboard focus and accessible name; no animation; Doctor sizes (24 px labels, 20 px markers); forced-colors mode. A feature the library cannot meet goes back to the design-manager before acceptance.
 - Interim: no saved copy needed on web; an unverified value is never drawn (OD-006).
 
-### S5-B8 Health summary (Home regions 3 and 4)
-Cards as `calm-mode.md` CM-3. Change lines: "Up 12 since 14 Jun 2026", "Down 8 since 14 Jun 2026", "Same as on 14 Jun 2026", and for one result "First result". Never "better" or "worse". The list of key tests is the clinical-data-specialist's (A-Q14); the number of cards follows it and nothing else. With only pending values: the waiting state replaces the cards. "Visit summary" and "Medicines" are not rendered in these slices (not greyed); the 1280 right column holds only "Values to check" and "Emergency card" until slice 7. No "Home empty: No results yet" while pending values or reports exist (use the waiting state or "Reports saved: 3. They have no checked values yet." as the sub-line).
+### S5-B8 Health summary (Home regions 4 and 5)
+Cards as `calm-mode.md` CM-3. Change lines: "Up 12 since 14 Jun 2026", "Down 8 since 14 Jun 2026", "Same as on 14 Jun 2026", and for one result "First result". Never "better" or "worse". The list of key tests is the clinical-data-specialist's (A-Q14); the number of cards follows it and nothing else. With only pending values: the waiting state replaces the cards. "Visit summary" and "Medicines" are not rendered in these slices (not greyed); the 1280 right column holds only "Values to check" and "Add a report" until slice 7 ("Emergency card" stands in the left column, after Show Doctor). No "Home empty: No results yet" while pending values or reports exist (use the waiting state or "Reports saved: 3. They have no checked values yet." as the sub-line).
 
 ### S5-B9 Reports and the report screen (DF-1, DF-3)
 - DF-3 header gains the line "Added by <name> for <person> on 14 Jun 2026" (STORY-057 AC6), after the title and before the type chip, plain text. The name is "Former member" if the adder deleted their account.

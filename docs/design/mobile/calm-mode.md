@@ -40,10 +40,10 @@ Body "Ask for your fingerprint, face or phone PIN when you open the app after 5 
 Top bar: title "Home", Settings icon button (Calm) or nothing extra (Standard, where Settings is under More). Region order:
 1. Person button "Showing: Asha (you)" (56 dp; opens CM-4). Hidden when the family has one person.
 2. Show Doctor button (standard: inline, 72 dp; Calm: pinned above the tab bar, see shell).
-3. "Out of range" section first (STORY-028): cards, each: test name (`type.calm.title`), value (`type.calm.value`, 44 sp), unit, then the status triple (icon 32 dp + colour + word, e.g. arrow_upward "High"), then "Report range 150 to 199 mg/dL", date. Tap opens the trend (TR-2). Under it the "See on report" text button (min 48 dp).
-4. "Latest results" (key values, same card, "In range" with check_circle). Calm shows only sections 3 and 4.
-5. "Values to check" card, "<n> values to check" with main-style outlined button "Check them" (VR-1). Only for people who may confirm (STORY-013 edge): hidden for Viewers and for Members on other people. Calm: shown only when the user is on a person they may confirm.
-6. "Emergency card" button (outlined, 64 dp, icon emergency): EC-1/EC-2.
+3. "Emergency card" button (outlined, 64 dp, icon emergency): EC-1/EC-2. Right after Show Doctor, above everything that arrives after loading; it is drawn at once and never waits (design-manager, 23 Dec 2026).
+4. "Out of range" section first (STORY-028): cards, each: test name (`type.calm.title`), value (`type.calm.value`, 44 sp), unit, then the status triple (icon 32 dp + colour + word, e.g. arrow_upward "High"), then "Report range 150 to 199 mg/dL", date. Tap opens the trend (TR-2). Under it the "See on report" text button (min 48 dp).
+5. "Latest results" (key values, same card, "In range" with check_circle). Calm shows only sections 4 and 5 of the summary.
+6. "Values to check" card, "<n> values to check" with main-style outlined button "Check them" (VR-1). Only for people who may confirm (STORY-013 edge): hidden for Viewers and for Members on other people. Calm: shown only when the user is on a person they may confirm.
 7. Standard only: "Visit summary" row, "Medicines" card, extended button "Add a report". Calm: "Add a report" appears as an outlined 64 dp button at the bottom when the role permits (STORY-073 permissions), "Print visit summary" as a text link at the very end (level 2).
 8. Disclaimer footer (`disclaimer.footer`).
 Change since last test uses words: "Up 12 since 14 Jun 2026" with an arrow icon, never "better" or "worse" (STORY-028 AC-2). First value: "First result".
@@ -56,8 +56,9 @@ Bottom: Show Doctor button (72 dp, full width, filled, icon stethoscope, text "S
 ### CM-4 Whose reports? (sheet)
 List of people, own person first marked "(you)", each row 72 dp with name and age. Calm shows photo-less initials in a circle plus the full name (initials image has no text baked in: the initials are real text). Picking sets the person for all three tabs and for Show Doctor. Offline: other people are disabled with the reason "Needs a connection" (`contracts/S5-B4.md`).
 
-### CM-5 Settings (level 2 in Calm; More tab in Standard shows these rows plus Family, Activity, Trash)
+### CM-5 Settings (level 2 in both looks; Standard reaches it from More, which also holds Family, Activity and Trash)
 Plain list, 72 dp rows, each icon + words: "How the app looks" (CM-1), "Lock the app" (switch with words On/Off), "Your privacy" (CN-5), "Download my data" (CN-6), "Leave the family" (FS-9), "Delete my account" (CN-7), "About and disclaimer" (CN-4 text), "Sign out". Calm Settings does not list Family or Activity (STORY-068). Calm Settings has a row "Trash" (icon delete), because STORY-081 puts Trash in settings and not in the three tabs; its placement spec is SC-1 in `secondary-screens.md`.
+"Sign out" is the last row in both looks, and is on no other screen of the signed-in app (the consent and "Please read" steps keep their own).
 Sign out: no "are you sure": it signs out at once and wipes the local copy; the sign-in screen then explains "You signed out. Your saved copy was removed from this phone." Because sign-out loses the offline copy, the row has a sub-line "Removes the saved copy from this phone".
 
 ### CM-6 Locked
@@ -162,15 +163,15 @@ Home is built as fixed slots; each renders nothing until its PR (NAVIGATION 11.1
 1. Update banner slot (STORY-089), above the person button, dismissible; Calm: 64 dp "Download" button.
 2. Person button.
 3. Show Doctor (S6-B1).
-4. Out of range and Latest results (S5-B8) or the waiting panel (NAVIGATION 11.4).
-5. Values to check card (S5-A11).
-6. Unfinished scan card slot (S6-A2): "Unfinished scan: 3 pages", "Continue", "Discard".
-7. Emergency card button (S5-B3).
+4. Emergency card button (S5-B3).
+5. Out of range and Latest results (S5-B8) or the waiting panel (NAVIGATION 11.4).
+6. Values to check card (S5-A11).
+7. Unfinished scan card slot (S6-A2): "Unfinished scan: 3 pages", "Continue", "Discard".
 8. Standard: Add a report. Calm: Add a report outlined, 64 dp. "Visit summary" and "Medicines" are not shown before slice 7.
 9. Footer (NAVIGATION 11.3).
 The five Home slots of S5-0b are 4 to 8 above plus the update banner; the unfinished-scan card has its own slot so S6-A2 does not edit `HomeScreen.tsx`.
 
-Home in S5-B8: "Out of range" shows every out-of-range key test as a card, but at most 5 at once; a 56 dp button "Show all 9 out of range" expands the rest in place (no new level). "Latest results" shows the key tests that have a value, at most 6 at once, with "Show all 14" in place. The numbers 5 and 6 are design limits for one screen of calm reading, not clinical; the key-test list itself comes from the clinical-data-specialist (A-Q14). Until the list is accepted, S5-B8 does not build region 4's "Latest results" cards from a guessed list; it shows only "Out of range" and the waiting or empty states. "Up 12 since 14 Jun 2026" and "First result" are the only change words. No interpretation words anywhere.
+Home in S5-B8: "Out of range" shows every out-of-range key test as a card, but at most 5 at once; a 56 dp button "Show all 9 out of range" expands the rest in place (no new level). "Latest results" shows the key tests that have a value, at most 6 at once, with "Show all 14" in place. The numbers 5 and 6 are design limits for one screen of calm reading, not clinical; the key-test list itself comes from the clinical-data-specialist (A-Q14). Until the list is accepted, S5-B8 does not build region 5's "Latest results" cards from a guessed list; it shows only "Out of range" and the waiting or empty states. "Up 12 since 14 Jun 2026" and "First result" are the only change words. No interpretation words anywhere.
 
 ### CM-4 Whose reports? (S5-B4), complete
 Screens it opens from: Home, Reports and Trends (the person button), and Show Doctor never opens it.

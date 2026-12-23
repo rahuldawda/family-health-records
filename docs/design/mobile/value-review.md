@@ -111,7 +111,7 @@ Icon check_circle, "All done." and "Your checked values are on your charts." (tr
 
 ### The "waiting" state across the app (S5-A11 and S5-B7, B8, B9)
 Strings and rules: NAVIGATION 11.4. On VR-1 for people who may not confirm there is no VR-1 at all (Home hides the card); the Home line is "Waiting for <name> to check them." and DF-3 shows the same line in place of the "Check them" button.
-Home "Values to check" card (region 5, CM-3): "<n> values to check" and the button "Check them" (outlined, 56 dp; Calm 64). When no value has been checked yet this card is replaced by the waiting panel (11.4 state 3), which carries the same button, so the screen never shows both.
+Home "Values to check" card (region 6, CM-3): "<n> values to check" and the button "Check them" (outlined, 56 dp; Calm 64). When no value has been checked yet this card is replaced by the waiting panel (11.4 state 3), which carries the same button, so the screen never shows both.
 
 ### Offline in S5-A11 (replaces "own person's values can be checked offline")
 There is no saved copy of pages yet. Opening VR-1 or VR-2 offline shows "Needs a connection", the line, and "Try again" (NAVIGATION 11.2). A VR-2 already open keeps its picture and value; both buttons and "More" are disabled with "Needs a connection to save your answer." Answers are never queued. When the connection returns the buttons enable at once.
