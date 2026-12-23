@@ -70,6 +70,7 @@ test('release.yml and deploy-web.yml hand every required value to the check and 
 test('the release build runs the release-only text gates', () => {
   const [gate] = steps('.github/workflows/release.yml', 'STORY-091.release-texts');
   assert.match(gate ?? '', /FHR_RELEASE_GATES: "1"/);
+  assert.match(gate ?? '', / test\/STORY-111\.install-guide\.test\.ts/);
 });
 test('a production web deploy runs the release-only text gates before it builds, and nothing lets them fail quietly', () => {
   const [gate] = steps('.github/workflows/deploy-web.yml', 'STORY-091.release-texts');
