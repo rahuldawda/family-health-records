@@ -23,6 +23,7 @@ The repository is public, so open findings are described only as far as the fix 
 | #125, the printed number against the printed range | `4ebe368d` | Approved, no open point |
 | STORY-051 emergency card, one person's typing never reaches another (web) | `8d828799`, then `bc0b6957` | Approved. Closes P1 and W2; its browser test must be green first |
 | Late answers on Android | `0e5c3007` | Approved. Closes P3 and P4 |
+| The same branch, drafts shared with the web | `f360816e` | **Changes required: A1** |
 | STORY-014 a corrected number clears the printed flag | `eea8fb02` | **Changes required: F1** |
 | ADR-012 change history (design) | `90b5cad4` | The build may start, with the five conditions below |
 | #136 start without an answering network | `98a7ff03` | Approved after one fix (first look at `e784c0d8`) |
@@ -93,6 +94,10 @@ The repository is public, so open findings are described only as far as the fix 
 ### Emergency card on the web, before the family release
 - **W2, Medium, older than this fix, fixed in `bc0b6957`.** With the form open and nothing typed yet, a lost connection and a failed new read leave the form empty, and saving would replace the real card of the same person. Keep the card the form was opened with,
   as Android does (`apps/web/src/emergency/EmergencyFlow.tsx`).
+
+### Emergency card on Android, before `f360816e` merges
+- **A1, Medium.** "Edit card" is offered on the copy saved on the phone, while the server has not answered yet or without a connection. The form keeps that copy, so saving replaces a newer card of the same person. Offer Edit only on a card
+  the server has just sent (`apps/mobile/src/emergency/EmergencyFlow.tsx`, `asSaved` and `fallBack`: `canEdit: false`), with a test for each case.
 
 ### Conditions for building ADR-012 (read at `90b5cad4`; H1 to H3 below are in the design)
 1. Take the UPDATE grant on the whole table away from the service role and give back single columns; taking away single columns alone does nothing.
