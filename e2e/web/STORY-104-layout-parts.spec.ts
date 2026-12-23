@@ -19,7 +19,7 @@ test('STORY-104 AC3 AC4 a Settings row is one 56 px target without underline, in
     while (g.parentElement && parseFloat(getComputedStyle(g).borderTopLeftRadius) === 0) g = g.parentElement;
     return { line: getComputedStyle(e).textDecorationLine, radius: parseFloat(getComputedStyle(g).borderTopLeftRadius), shadow: getComputedStyle(g).boxShadow, block: getComputedStyle(g).backgroundColor };
   });
-  expect(css).toEqual({ line: 'none', radius: 12, shadow: 'none', block: await colourVar(page, '--color-surface-container') });
+  expect(css).toEqual({ line: 'none', radius: 16, shadow: 'none', block: await colourVar(page, '--color-surface-container') });
 });
 
 test('STORY-104 AC7 keyboard focus on a row shows a ring of 2 px or more in the accent, inside the group, in each set (web)', async ({ page, browserName }) => {
