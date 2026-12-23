@@ -27,6 +27,11 @@ export function ValueFrame(p: {
     const h = progress.current ? findNodeHandle(progress.current as never) : null;
     if (h) AccessibilityInfo.setAccessibilityFocus(h);
   }, [p.state.focusSeq]);
+  useEffect(() => {
+    if (p.state.focus !== 'progress') return;
+    const h = progress.current ? findNodeHandle(progress.current as never) : null;
+    if (h) AccessibilityInfo.setAccessibilityFocus(h);
+  }, [p.value.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const prog = p.state.progress;
   // at 200% text the pinned bar would take over a third of the window: it then follows the content, in the same order
   const pinned = fontScale < 1.6 && height > 0;

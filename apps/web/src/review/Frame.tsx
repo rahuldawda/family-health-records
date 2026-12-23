@@ -41,6 +41,8 @@ export function ValueFrame(p: {
 
   const alt = t('review.crop.alt', { text: p.value.rawText });
   const name = p.personName ?? '';
+  // after an answer or Undo the next value is a new screen: focus goes to its progress line
+  useEffect(() => { if (p.state.focus === 'progress') progress.current?.focus({ preventScroll: true }); }, [p.value.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const prog = p.state.progress;
   const progressNode = <p className="review-progress-line" data-testid="review-check-progress" tabIndex={-1} ref={progress}>{prog ? progressLine(t, prog) : ''}</p>;
   const report = <p className="note" data-testid="review-check-report">{p.personName ? t('review.check.report', { report: reportTitle(t, p.docDate), name }) : reportTitle(t, p.docDate)}</p>;

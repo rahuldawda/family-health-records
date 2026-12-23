@@ -34,6 +34,8 @@ export interface ReviewState {
   lastFailed: boolean;
   /** Counts up whenever focus should move to the progress line (after an answer, Undo or a new value). */
   focusSeq: number;
+  /** Where focus goes when a value appears: the title on arrival, the progress line after an answer or Undo. */
+  focus: 'title' | 'progress';
   /** This visit's number of answers (VR-1 says "Carry on checking" once something has been checked). */
   answered: number;
   /** The report date of each report read, by report id (for the report line). */
@@ -53,7 +55,7 @@ export interface ReviewDeps {
 }
 
 const EMPTY_QUEUE: Queue = { reports: [], items: [], counts: { waiting: 0, checked: 0, reports: 0, unreadable: 0 } };
-const initial = (): ReviewState => ({ status: 'idle', personId: null, queue: EMPTY_QUEUE, visit: [], skipped: [], view: 'list', currentId: null, progress: null, rest: null, snackbar: null, saving: false, problem: null, lastFailed: false, focusSeq: 0, answered: 0, docDates: {} });
+const initial = (): ReviewState => ({ status: 'idle', personId: null, queue: EMPTY_QUEUE, visit: [], skipped: [], view: 'list', currentId: null, progress: null, rest: null, snackbar: null, saving: false, problem: null, lastFailed: false, focusSeq: 0, focus: 'title', answered: 0, docDates: {} });
 
 interface Held { accountId: string; valueId: string; body: AnswerBody; kind: 'matches' | 'removed' }
 
@@ -137,9 +139,9 @@ export function createReview(deps: ReviewDeps) {
   const retry = (): Promise<void> => (state.personId ? load(state.personId) : Promise.resolve());
 
   // ---------- moving
-  function openValue(v: ReviewValue | undefined | null): void {
+  function openValue(v: ReviewValue | undefined | null, focus: 'title' | 'progress' = 'title'): void {
     if (!v) { apply({ view: 'list', currentId: null, rest: null, problem: null, snackbar: null }); return; }
-    apply({ view: viewFor(v), currentId: v.id, rest: null, problem: null, saving: false, focusSeq: state.focusSeq + 1 });
+    apply({ view: viewFor(v), currentId: v.id, rest: null, problem: null, saving: false, focusSeq: state.focusSeq + 1, focus });
   }
   /** The first value of the newest report (or of the report asked for), in this visit's order. */
   function start(documentId?: string): void {
@@ -154,7 +156,7 @@ export function createReview(deps: ReviewDeps) {
   function advance(doneDoc: string | null): void {
     const fresh = state.visit.filter((v) => !state.skipped.includes(v.id));
     const sameReport = fresh.find((v) => v.documentId === doneDoc);
-    if (sameReport) { openValue(sameReport); return; }
+    if (sameReport) { openValue(sameReport, 'progress'); return; }
     const other = fresh[0];
     if (other && doneDoc) {
       const doneTotal = values.filter((v) => v.documentId === doneDoc && (v.status === 'confirmed' || v.status === 'rejected')).length;
@@ -189,7 +191,7 @@ export function createReview(deps: ReviewDeps) {
     setStatus(s.valueId, 'pending');
     const v = find(s.valueId);
     apply({ snackbar: null, answered: Math.max(0, state.answered - 1) });
-    openValue(v);
+    openValue(v, 'progress');
   }
   function skipCurrent(): void {
     const v = find(state.currentId);
