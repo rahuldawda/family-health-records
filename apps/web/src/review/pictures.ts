@@ -59,6 +59,15 @@ async function drawImage(bytes: Uint8Array, width: number): Promise<Page> {
   return { canvas, pageCount: 1 };
 }
 
+/** Every step ends: a promise that has not settled in `ms` rejects, so the screen says "We could not show the picture" instead of waiting for ever (an engine that hangs in one browser must not hang the review). */
+function within<T>(p: Promise<T>, ms: number, kind: PictureFailure = 'failed'): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const t = setTimeout(() => reject(new PictureError(kind)), ms);
+    p.then((v) => { clearTimeout(t); resolve(v); }, (e: unknown) => { clearTimeout(t); reject(e); });
+  });
+}
+const FILE_MS = 20_000; const DRAW_MS = 25_000;
+
 export function createPictures(api: ReviewApi, getToken: () => Promise<string | null>) {
   const files = new Map<string, Promise<Loaded>>();
   const pages = new Map<string, Promise<Page>>();
@@ -78,6 +87,7 @@ export function createPictures(api: ReviewApi, getToken: () => Promise<string | 
       if (!res.ok) throw new PictureError(res.status === 404 ? 'not_found' : 'failed');
       return { bytes: new Uint8Array(await res.arrayBuffer()) };
     })();
+    p = within(p, FILE_MS, 'offline');
     files.set(documentId, p);
     p.catch(() => { if (files.get(documentId) === p) files.delete(documentId); }); // a failed fetch may be tried again
     return p;
@@ -95,6 +105,7 @@ export function createPictures(api: ReviewApi, getToken: () => Promise<string | 
         return await drawPdfPage((await d).pdf, pageNo, REVIEW_CONFIG.pageRenderWidth);
       } catch { docs.delete(documentId); throw new PictureError('failed'); }
     })();
+    p = within(p, DRAW_MS);
     pages.set(key, p);
     p.catch(() => { if (pages.get(key) === p) pages.delete(key); });
     // only a few page canvases are kept at a time
