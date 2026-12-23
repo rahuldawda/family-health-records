@@ -9,6 +9,9 @@ import { ReportScreen } from './ReportScreen.tsx';
 import { ReportValuesHost } from './ReportValuesHost.tsx';
 import { SeeOnReport } from './SeeOnReport.tsx';
 
+/** Home opens the source page of a summary value too (STORY-028 AC-8). */
+export { SeeOnReport };
+
 const NONE: ReportScreenData = { id: '', type: 'other', documentDate: null, lab: null, doctor: null, personName: '', adder: { kind: 'former' as const }, addedOn: '', pages: null, removedPages: 0, labels: [], handwritten: false, values: { read: 0, checked: 0, waiting: 0 } };
 
 /** Connects the report screen to core: loads the report; Back and the retry are the app's. */

@@ -72,12 +72,12 @@ export function SummaryCardView({ card, look, onOpen, onSee, online = true, card
   return (
     <View style={panel}>
       {main}
-      <View style={{ alignItems: 'flex-start', paddingHorizontal: calm ? space[1] : 0, paddingBottom: space[2] }}>
+      <View style={{ alignItems: 'flex-start', paddingHorizontal: (calm ? space[5] : space[4]) - 2, paddingBottom: space[2] }}>
         <Button
-          kind="text" testID={`summary-see-${k}`} label={t('trends.details.see')} hint={t('reports.values.seeName', { test: card.name, date: env.formatDate(card.date) })}
+          kind="text" flush testID={`summary-see-${k}`} label={t('trends.details.see')} hint={t('reports.values.seeName', { test: card.name, date: env.formatDate(card.date) })}
           disabled={!online} focusRef={(node) => { seeNode.current = node; }} onPress={() => see(seeNode.current)}
         />
-        {online ? null : <Text style={[small, { marginHorizontal: space[5] }]}>{t('family.needsConnection')}</Text>}
+        {online ? null : <Text style={[small, { marginHorizontal: 2 }]}>{t('family.needsConnection')}</Text>}
       </View>
     </View>
   );
