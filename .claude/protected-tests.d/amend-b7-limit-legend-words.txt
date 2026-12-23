@@ -1,0 +1,2 @@
+# amendment script amend-b7-limit-legend-words.mjs
+docs/testing/s5-protected-amendments/amend-b7-limit-legend-words.mjs

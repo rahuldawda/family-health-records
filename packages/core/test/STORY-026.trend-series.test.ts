@@ -90,7 +90,8 @@ describe('STORY-026 AC-5 values nobody has confirmed look different, by shape an
     const p = one([confirmed, auto]).points;
     expect(both.find((l) => l.kind === 'unverified')!.shape).toBe(p[1]!.shape);
     expect(both.find((l) => l.kind === 'confirmed')!.shape).toBe(p[0]!.shape);
-    for (const l of both) expect(l.wordKey).toBeTruthy();
+    for (const l of both.filter((x) => x.kind !== 'confirmed')) expect(l.wordKey, l.kind).toBeTruthy();
+    expect(both.find((l) => l.kind === 'confirmed')!.wordKey ?? null, 'a confirmed point has no word key of its own (chart.confirmed is dropped)').toBeNull();
     expect(one([confirmed]).legend.map((l) => l.kind)).toEqual(['confirmed']);
   });
   it('STORY-026 AC-5 a pending or a rejected row that is passed in is not drawn (defence in depth: the read already leaves them out)', () => {
