@@ -11,6 +11,7 @@ import { ActivityScreen } from './ActivityScreen.tsx';
 import { AddPersonScreen, type Relationship } from './AddPersonScreen.tsx';
 import { ChildApprovalDialog } from './ChildApprovalDialog.tsx';
 import { ChildConsentScreen } from './ChildConsentScreen.tsx';
+import { clearEmergencyDrafts } from './emergency/drafts.ts';
 import { FamilyScreen } from './FamilyScreen.tsx';
 import { InviteCreateScreen, type InviteRole } from './InviteCreateScreen.tsx';
 import { InviteReadyScreen } from './InviteReadyScreen.tsx';
@@ -35,7 +36,7 @@ import { TransferOwnershipScreen } from './TransferOwnershipScreen.tsx';
 /** Names seen on this device in this visit, so a person's page can show the name at once while the rest loads. */
 const knownNames = new Map<string, string>();
 /** Forgets the names when the person signs out, so the next person on this device never sees them. */
-export const clearKnownNames = (): void => { knownNames.clear(); lostLink = false; };
+export const clearKnownNames = (): void => { knownNames.clear(); lostLink = false; clearEmergencyDrafts(); }; // every way out of the account calls this
 /** An invite was asked for and the answer, with its link, never came: the next page, Open invites, says so (a new address is a new mount, so it cannot be state). */
 let lostLink = false;
 type Draft = { full_name: string; date_of_birth: string; relationship: Relationship };
