@@ -18,7 +18,7 @@ async function drawn(then: RefreshResult) {
   await settle();
   expect(c.state().view.kind).toBe('empty_read');
   now = 200_000;
-  return { c, read, manager };
+  return { c, read, manager, endElsewhere: () => { stored = null; } };
 }
 
 describe('STORY-028 the Home summary and a refused session (web)', () => {
@@ -30,6 +30,15 @@ describe('STORY-028 the Home summary and a refused session (web)', () => {
     expect(r.c.state().view.kind).toBe('error');
     r.c.refresh();
     await settle();
+    expect(r.c.state().view.kind).toBe('error');
+    expect(r.read).toHaveBeenCalledTimes(1);
+  });
+  it('STORY-028 ended elsewhere (the stored session is gone, as after a sign-out in another tab): the drawn summary is removed on the next read', async () => {
+    const r = await drawn({ ok: false, reason: 'network' });
+    r.endElsewhere();
+    r.c.refresh();
+    await settle();
+    expect(r.manager.state()).toBe('signed_out');
     expect(r.c.state().view.kind).toBe('error');
     expect(r.read).toHaveBeenCalledTimes(1);
   });
