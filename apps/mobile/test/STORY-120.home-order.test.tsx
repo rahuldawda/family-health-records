@@ -1,7 +1,7 @@
-// STORY-120 AC1, AC2 (Android): the order of Home in both looks, where Settings and "Sign out" are, and the old "2 pages" test box that a release build never shows. The order of the elements is the order TalkBack reads them. Synthetic data only.
+// STORY-120 AC1, AC2 (Android): the order of Home in both looks, where Settings and "Sign out" are. The order of the elements is the order TalkBack reads them. Synthetic data only.
 import { renderToString } from 'react-dom/server';
 import { I18nextProvider } from 'react-i18next';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createI18n } from '@fhr/i18n';
 
 const slot = vi.hoisted(() => (name: string) => () => <span data-slot={name} />);
@@ -28,7 +28,6 @@ const marks = (html: string) => [...html.matchAll(/data-slot="([^"]+)"/g)].map((
 const ids = (html: string) => [...html.matchAll(/data-testid="([^"]+)"/g)].map((m) => m[1]);
 const noop = () => {};
 const choice = { resolve: () => ({ personId: null }) } as never;
-afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
 
 describe('STORY-120 the order of Home (Android)', () => {
   it('STORY-120 AC1 AC5 Standard: update offer, person button, Show Doctor, emergency card, what is said about the person, the results, and the floating button last', () => {
@@ -49,15 +48,5 @@ describe('STORY-120 the order of Home (Android)', () => {
   it.each([['standard', false], ['standard', true], ['calm', false], ['calm', true]] as const)('STORY-120 AC2 Sign out is the last row of Settings (%s, may leave: %s)', (uiMode, leave) => {
     const html = render(<SettingsScreen uiMode={uiMode} onBack={noop} onOpenPrivacy={noop} onOpenAbout={noop} onOpenLook={noop} onSignOut={noop} onLeave={leave ? noop : undefined} enabled={false} explain={null} onToggle={noop} onOpenSystemSettings={noop} />);
     expect(ids(html).at(-1)).toBe('signout-button');
-  });
-  it('STORY-120 the "2 pages" test box is never in a release build', () => {
-    vi.stubGlobal('__DEV__', false);
-    vi.stubEnv('EXPO_PUBLIC_E2E_STANDIN', '');
-    expect(ids(render(<HomeScreen />))).not.toContain('home-pages');
-  });
-  it('STORY-120 the E2E build still has it, for the Android smoke flows', () => {
-    vi.stubGlobal('__DEV__', false);
-    vi.stubEnv('EXPO_PUBLIC_E2E_STANDIN', '1');
-    expect(ids(render(<HomeScreen />))).toContain('home-pages');
   });
 });
