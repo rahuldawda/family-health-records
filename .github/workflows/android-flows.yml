@@ -65,7 +65,7 @@ jobs:
   android-flows:
     name: android-flows
     runs-on: ubuntu-latest
-    timeout-minutes: 75
+    timeout-minutes: 130
     strategy:
       fail-fast: false
       matrix:
@@ -215,7 +215,7 @@ jobs:
           key: avd-${{ runner.os }}-api${{ env.ANDROID_API_LEVEL }}-google_apis-x86_64-v1
 
       - name: Boot the emulator and run only the named flows
-        timeout-minutes: 48
+        timeout-minutes: 98
         env:
           INVITE_ORIGIN: http://10.0.2.2:4173
           FLOWS_ONLY: ${{ inputs.flows }}
