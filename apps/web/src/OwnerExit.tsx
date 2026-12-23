@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useReducer, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useReducer, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CONSENT_VERSIONS, accountIdFromToken, buildFamily, heldPeople, isDenied, noteUndone, noteWithdrawn, todayInIndia, undoFailureReason, writeOutcome, type FamilyApi, type FamilyView, type HeldPerson, type WithdrawnProfile, type WriteOutcome } from '@fhr/core';
 import { ChildApprovalDialog } from './ChildApprovalDialog.tsx';
 import { ChildConsentScreen } from './ChildConsentScreen.tsx';
-import { PageTitle } from './Heading.tsx';
+import { PageTitle, useTopOfPage } from './Heading.tsx';
 import { InviteCreateScreen, type InviteRole } from './InviteCreateScreen.tsx';
 import { InviteReadyScreen } from './InviteReadyScreen.tsx';
 import { indiaDateTime } from './indiaDate.ts';
@@ -59,6 +59,7 @@ export function OwnerExit(p: OwnerExitProps) {
   const [again, reload] = useReducer((n: number) => n + 1, 0);
   const [focusName, setFocusName] = useState<string | null>(null);
   const [unsure, setUnsure] = useState(false);
+  useTopOfPage(view.k, view.k === 'main' && focusName !== null);
 
   useEffect(() => {
     let live = true;
@@ -140,7 +141,9 @@ function HeldList(p: OwnerExitProps & { people: HeldPerson[]; focusName?: string
   const holding = p.people.filter((x) => x.withdrawal === null);
   const canUndoSome = !p.fromUpdate && p.people.some((x) => x.withdrawal?.canUndo);
   const { focusName, onFocused } = p;
-  const focusRef = useCallback((el: HTMLElement | null) => { if (el) { el.focus(); onFocused?.(); } }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const gone = useRef<HTMLElement>(null);
+  // An effect, so that it runs after the title has taken the focus: the name the person comes back to keeps it, and focus() brings it into view.
+  useEffect(() => { if (gone.current) { gone.current.focus(); onFocused?.(); } }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <main className="page">
       <button type="button" className="btn btn-text btn-back" data-testid="held-back" onClick={p.onBack}>{t('common.back')}</button>
@@ -162,7 +165,7 @@ function HeldList(p: OwnerExitProps & { people: HeldPerson[]; focusName?: string
               </button>
             ) : (
               <div className="held-gone" role="group" aria-labelledby={`held-name-${x.id}`}>
-                <strong id={`held-name-${x.id}`} className="held-name" tabIndex={-1} ref={focusName === x.id ? focusRef : undefined}>{x.name}</strong>
+                <strong id={`held-name-${x.id}`} className="held-name" tabIndex={-1} ref={focusName === x.id ? gone : undefined}>{x.name}</strong>
                 <span className="note">{t('family.list.age', { age: x.age })}</span>
                 <span className="chip" data-testid={`held-withdrawn-${x.id}`}>{t('family.withdraw.chip')}</span>
                 <p data-testid={`held-undo-until-${x.id}`}>{t('family.withdraw.banner', { date: indiaDateTime(x.withdrawal.undoUntil, t) })}</p>

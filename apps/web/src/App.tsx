@@ -24,7 +24,7 @@ import { ExportPage } from './ExportPage.tsx';
 import { useExportRunning } from './export-run.ts';
 import { loadRole } from './role.ts';
 import { ConsentSettings } from './ConsentSettings.tsx';
-import { PageTitle } from './Heading.tsx';
+import { PageTitle, useTopOfPage } from './Heading.tsx';
 import { HomeScreen } from './HomeScreen.tsx';
 import { TrendsPage } from './trends/TrendsPage.tsx';
 import { ReviewHost } from './review/ReviewHost.tsx';
@@ -141,6 +141,7 @@ export function App({ s }: { s: Services }) {
   const [askLater, setAskLater] = useState<AgreeAgainResult | null>(null);
   // STORY-110 AC12: download or delete opened from "agree again" or "needs an update". The person has agreed to nothing and comes back to the same screen.
   const [aside, setAside] = useState<'download' | 'delete' | 'download-first' | 'transfer' | 'people' | null>(null);
+  useTopOfPage(aside, aside === null); // download, delete, transfer and the people list open at their top
   const [dataRow, setDataRow] = useState<DataRow | null>(null);
   const clearDataRow = useCallback(() => setDataRow(null), []);
   // AC15, AC16: what the person did from here on the way to deleting, said on the screen they come back to.

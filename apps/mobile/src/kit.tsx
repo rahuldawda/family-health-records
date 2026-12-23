@@ -48,8 +48,11 @@ const weight = (w: number) => String(w) as TextStyle['fontWeight'];
  * phone or at 200% text. `header` is the same for Back: fixed above the text, so Back never scrolls away and sits in the same place on every screen. The footer keeps the bottom safe-area inset and scrolls on its own only if it ever outgrows 45% of the screen.
  */
 // keyboardShouldPersistTaps: with the keyboard open, the first press on a button does what it says instead of only closing the keyboard.
-export function Screen({ children, footer, header }: { children: ReactNode; footer?: ReactNode; header?: ReactNode }) {
+export function Screen({ children, footer, header, toEnd, showY }: { children: ReactNode; footer?: ReactNode; header?: ReactNode; /** Open at the end: the row that gets the focus is the last thing. Read once, as the screen appears. */ toEnd?: boolean; /** Scroll the body to this height, once it is known (a name that gets the focus). */ showY?: number | null }) {
   const c = useColors();
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const end = useRef(toEnd === true);
+  useEffect(() => { if (showY !== null && showY !== undefined) scroll.current?.scrollTo({ y: showY, animated: false }); }, [showY]);
   // targetSdk 36 draws edge to edge: keep content clear of the status and navigation bars.
   const insets = useSafeAreaInsets();
   const side = { paddingLeft: insets.left + space[4], paddingRight: insets.right + space[4] };
@@ -57,6 +60,8 @@ export function Screen({ children, footer, header }: { children: ReactNode; foot
     <View style={{ flex: 1, backgroundColor: c.surface }}>
       {header ? <View style={{ paddingTop: insets.top + space[2], ...side }}>{header}</View> : null}
       <ScrollView
+        ref={scroll}
+        onContentSizeChange={() => { if (!end.current) return; end.current = false; scroll.current?.scrollToEnd({ animated: false }); }}
         keyboardShouldPersistTaps="handled"
         style={{ flex: 1 }}
         contentContainerStyle={{ paddingTop: header ? space[2] : insets.top + space[6], paddingBottom: footer ? space[3] : insets.bottom + space[4], ...side }}

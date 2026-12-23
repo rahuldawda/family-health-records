@@ -52,7 +52,7 @@ export function RecordAgreementScreen(p: RecordAgreementProps) {
   if (p.showText) {
     return (
       <Screen header={<BackButton onPress={p.onCloseText ?? p.onRead} />}>
-        <Title testID="agree-read">{t('consent.managed.title', { name })}</Title>
+        <Title testID="agree-read" focus>{t('consent.managed.title', { name })}</Title>
         <View testID="agree-text" accessible accessibilityLabel={parts.join(' ')}>
           {parts.map((x) => <Body key={x}>{x}</Body>)}
         </View>
@@ -70,7 +70,7 @@ export function RecordAgreementScreen(p: RecordAgreementProps) {
         </>
       )}
     >
-      <Title testID="agree-title">{t('family.agree.title', { name })}</Title>
+      <Title testID="agree-title" focus>{t('family.agree.title', { name })}</Title>
       <Button kind="outlined" testID="agree-read" label={t('consent.managed.title', { name })} onPress={p.onRead} />
       <CheckRow testID="agree-capacity" label={t('consent.managed.capacity', { name })} checked={p.capacityTicked ?? false} onPress={() => p.onCapacity(!p.capacityTicked)} />
       <CheckRow testID="agree-agreed" label={t('consent.managed.agreed', { name })} checked={p.agreedTicked ?? false} onPress={() => p.onAgreed(!p.agreedTicked)} />

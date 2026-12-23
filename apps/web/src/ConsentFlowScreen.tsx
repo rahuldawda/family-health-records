@@ -2,7 +2,7 @@ import { useEffect, useReducer, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { createConsentFlow, type ConsentResult, type ConsentTextVersions } from '@fhr/core';
 import { roleKeys } from '@fhr/ui';
-import { PageTitle } from './Heading.tsx';
+import { PageTitle, useTopOfPage } from './Heading.tsx';
 import { onLinkClick } from './router.ts';
 import { YourData, type YourDataProps } from './YourData.tsx';
 
@@ -34,6 +34,8 @@ export function ConsentFlowScreen(p: ConsentFlowScreenProps) {
   const act = (fn: () => void) => { fn(); bump(); };
 
   useEffect(() => { if (flow.step() === 'closed') p.onClosed(); });
+  // Each step opens at its title, "Back" included; a return to one of the two rows of "Your data" stays at the row.
+  useTopOfPage(p.again?.aside ? 'aside' : step, !!p.again?.aside || !!p.again?.focusRow);
 
   if (step === 'closed') return null;
   if (p.again?.aside) return <>{p.again.aside}</>;

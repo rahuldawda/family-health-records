@@ -162,10 +162,11 @@ function HeldList(p: OwnerExitProps & { people: HeldPerson[]; focusName: string 
   const sc = useScale();
   const holding = p.people.filter((x) => x.withdrawal === null);
   const canUndoSome = !p.fromUpdate && p.people.some((x) => x.withdrawal?.canUndo);
+  const [nameY, setNameY] = useState<number | null>(null); // where the name the person comes back to stands
   const line = [sc.body, { color: c.onSurfaceVariant }];
   const ink = p.online ? c.onSurface : c.onSurfaceVariant; // offline the row does nothing, and looks it
   return (
-    <Screen header={<BackButton testID="held-back" onPress={p.onBack} />}>
+    <Screen header={<BackButton testID="held-back" onPress={p.onBack} />} showY={nameY}>
       <Title testID="held-title" focus={p.focusName === null}>{t('family.list.title')}</Title>
       {holding.length > 0 ? <Body testID="held-body">{t('consent.held.body')}</Body> : null}
       {p.online ? null : <Body muted>{t('family.needsConnection')}</Body>}
@@ -183,7 +184,7 @@ function HeldList(p: OwnerExitProps & { people: HeldPerson[]; focusName: string 
           <Text importantForAccessibility="no" style={[sc.heading, { color: ink }]}>{t('common.iconLeave')}</Text>
         </Pressable>
       ) : (
-        <View key={x.id} style={{ paddingVertical: space[3], marginBottom: space[3] }}>
+        <View key={x.id} onLayout={p.focusName === x.id ? (e) => setNameY(e.nativeEvent.layout.y) : undefined} style={{ paddingVertical: space[3], marginBottom: space[3] }}>
           <Name focus={p.focusName === x.id}>{x.name}</Name>
           <Body muted>{t('family.list.age', { age: x.age })}</Body>
           <Chip testID={`held-withdrawn-${x.id}`}>{t('family.withdraw.chip')}</Chip>
