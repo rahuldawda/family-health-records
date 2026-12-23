@@ -20,8 +20,13 @@ tags:
     file: subflows/scroll-to.yaml
     env:
       ID: upload-lab
+- runFlow:
+    file: subflows/clear-field.yaml
+    env:
+      ID: upload-lab
 - tapOn:
     id: upload-lab
+    point: "95%,50%"
 - eraseText: 100
 - inputText: ${EDITED_LAB}
 # Enter submits and blurs a single-line field, so the keyboard closes without Back (Back on the review step is Cancel)
@@ -33,8 +38,13 @@ tags:
     file: subflows/scroll-to.yaml
     env:
       ID: upload-doctor
+- runFlow:
+    file: subflows/clear-field.yaml
+    env:
+      ID: upload-doctor
 - tapOn:
     id: upload-doctor
+    point: "95%,50%"
 - eraseText: 100
 - inputText: ${EDITED_DOCTOR}
 # Enter submits and blurs a single-line field, so the keyboard closes without Back (Back on the review step is Cancel)
