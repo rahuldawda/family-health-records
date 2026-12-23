@@ -39,7 +39,7 @@ test('STORY-015 SEC-B10-10: ids only in the address, no name in the title, nothi
   expect(await page.title()).toMatch(/^Page 2 of 2 - /);
   expect(await page.title()).not.toContain('Glucose');
   const stored = await kept(page);
-  for (const canary of ['Glucose', 'Lab report', '/object/sign/']) expect(stored, canary).not.toContain(canary);
+  for (const canary of ['Glucose', 'Lab report', 'X-Amz-Signature']) expect(stored, canary).not.toContain(canary);
   for (const src of await T(page, 'report-page-region').locator('img').evaluateAll((els) => els.map((e) => e.getAttribute('src') ?? ''))) expect(src.startsWith('data:image/')).toBe(true);
   for (const other of ['00000000-0000-4000-8000-000000000000', 'not-an-id']) {
     await page.goto(`/reports/${docOf(w, 'A')}/page/2?row=${other}`);
@@ -47,11 +47,10 @@ test('STORY-015 SEC-B10-10: ids only in the address, no name in the title, nothi
     await expect(T(page, 'page-highlight')).toHaveCount(0);
     await expect(T(page, 'report-page')).not.toContainText(other);
   }
-  for (const n of [0, 9]) {
-    await page.goto(`/reports/${docOf(w, 'A')}/page/${n}`);
-    await expect(T(page, 'report-page-gone')).toBeVisible();
-    await expect(T(page, 'page-highlight')).toHaveCount(0);
-  }
+  // /page/0 is no address of the app (router.ts), so only a page past the last is tried here
+  await page.goto(`/reports/${docOf(w, 'A')}/page/9`);
+  await expect(T(page, 'report-page-gone')).toBeVisible();
+  await expect(T(page, 'page-highlight')).toHaveCount(0);
   expect(await seenViolations(page)).toEqual([]);
 });
 
@@ -62,7 +61,13 @@ test('STORY-015 SEC-B10-11: a PDF with a script, a link and an attachment is onl
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   page.on('dialog', () => errors.push('dialog'));
   await violations(page);
-  await page.route('**/storage/v1/object/sign/**', (route) => route.request().method() === 'GET' ? route.fulfill({ status: 200, contentType: 'application/pdf', headers: { 'access-control-allow-origin': '*' }, body: hostilePdf() }) : route.continue());
+  // the stored file comes from a signed storage link (backend/supabase/functions/_shared/s3.ts)
+  let served = 0;
+  await page.route((u) => u.searchParams.has('X-Amz-Signature'), (route) => {
+    if (route.request().method() !== 'GET') return route.continue();
+    served++;
+    return route.fulfill({ status: 200, contentType: 'application/pdf', headers: { 'access-control-allow-origin': '*' }, body: hostilePdf() });
+  });
   await signInAs(page, 'owner');
   await page.goto(`/reports/${docOf(w, 'A')}/page/1`);
   await expect(T(page, 'report-page-region').locator('img')).toBeVisible();
@@ -71,6 +76,7 @@ test('STORY-015 SEC-B10-11: a PDF with a script, a link and an attachment is onl
   await expect(T(page, 'report-page-region').locator('a')).toHaveCount(0);
   expect(context.pages()).toHaveLength(1);
   expect(page.url()).toBe(url);
+  expect(served, 'the hostile file was the one drawn').toBe(1);
   expect(errors).toEqual([]);
   expect(await seenViolations(page)).toEqual([]);
 });
