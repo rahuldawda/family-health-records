@@ -1,10 +1,10 @@
-import type { ComponentRef, Ref } from 'react';
+import { useRef, type ComponentRef, type Ref } from 'react';
 import { Pressable, Text, View, type TextStyle } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { cardLabel, changeSentence, newerSentence, rangeLine, type SummaryCard as Card, type TextEnv } from '@fhr/core';
 import { formatDate } from '@fhr/i18n';
 import { radius, size as targets, space, summaryWords, type, typeCalm } from '@fhr/ui';
-import { useColors } from '../kit.tsx';
+import { Button, useColors } from '../kit.tsx';
 import { RangeStatus, StatusChip } from '../RangeStatus.tsx';
 import { SummaryGlyph } from './Glyph.tsx';
 
@@ -22,7 +22,8 @@ export function useTextEnv(): TextEnv {
  * No line limit, no shrinking and no fixed height on any text: the value uses `type.value` (Calm `type.calm.value`) in sp, so the system font scale applies and the unit wraps under it.
  */
 export type CardNode = ComponentRef<typeof View>;
-export function SummaryCardView({ card, look, onOpen, cardRef, onLayout }: { card: Card; look: 'standard' | 'calm'; onOpen?: () => void; cardRef?: Ref<CardNode>; onLayout?: () => void }) {
+export function SummaryCardView({ card, look, onOpen, onSee, online = true, cardRef, onLayout }: { card: Card; look: 'standard' | 'calm'; onOpen?: () => void; /** "See on report" (AC-8): a second target under the card, never inside it; `node` takes TalkBack focus back. */ onSee?: (node: unknown) => void; online?: boolean; cardRef?: Ref<CardNode>; onLayout?: () => void }) {
+  const seeNode = useRef<unknown>(null);
   const env = useTextEnv();
   const { t } = useTranslation();
   const c = useColors();
@@ -60,8 +61,24 @@ export function SummaryCardView({ card, look, onOpen, cardRef, onLayout }: { car
       {newer !== null ? <Text testID={`summary-newer-${k}`} style={[body, { marginTop: space[1] }]}>{newer}</Text> : null}
     </View>
   );
-  const style = { minHeight: calm ? 96 : targets.target, padding: calm ? space[5] : space[4], borderRadius: radius.md, backgroundColor: c.surfaceContainer, marginBottom: space[3] } as const;
-  return onOpen
+  const panel = { borderRadius: radius.md, backgroundColor: c.surfaceContainer, marginBottom: space[3] } as const;
+  const see = onSee && card.source ? onSee : null;
+  // with "See on report" the panel is drawn round both, and the card keeps only its own padding
+  const style = { minHeight: calm ? 96 : targets.target, padding: calm ? space[5] : space[4], ...(see ? { borderRadius: radius.md } : panel) };
+  const main = onOpen
     ? <Pressable ref={cardRef} accessible accessibilityRole="button" accessibilityLabel={label} testID={`summary-card-${k}`} onPress={onOpen} onLayout={onLayout} style={style}>{inner}</Pressable>
     : <View ref={cardRef} accessible accessibilityLabel={label} testID={`summary-card-${k}`} onLayout={onLayout} style={style}>{inner}</View>;
+  if (!see) return main;
+  return (
+    <View style={panel}>
+      {main}
+      <View style={{ alignItems: 'flex-start', paddingHorizontal: calm ? space[1] : 0, paddingBottom: space[2] }}>
+        <Button
+          kind="text" testID={`summary-see-${k}`} label={t('trends.details.see')} hint={t('reports.values.seeName', { test: card.name, date: env.formatDate(card.date) })}
+          disabled={!online} focusRef={(node) => { seeNode.current = node; }} onPress={() => see(seeNode.current)}
+        />
+        {online ? null : <Text style={[small, { marginHorizontal: space[5] }]}>{t('family.needsConnection')}</Text>}
+      </View>
+    </View>
+  );
 }

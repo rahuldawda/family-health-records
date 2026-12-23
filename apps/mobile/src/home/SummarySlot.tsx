@@ -20,5 +20,5 @@ function SummaryHost({ look }: { look: 'standard' | 'calm' }) {
   useEffect(() => { setWaitingPanel(panelFor); return () => setWaitingPanel(null); }, [panelFor]);
   if (!s || s.personId === null) return null;
   const { personId, onOpenTrend } = s;
-  return <SummaryRegion key={personId} view={s.view} look={look} onRetry={s.retry} online={s.online} waiting={s.waiting} cardShowsCount={cardShowsCount} onOpenCard={onOpenTrend ? (code) => onOpenTrend(personId, code) : undefined} />;
+  return <SummaryRegion key={personId} view={s.view} look={look} onRetry={s.retry} online={s.online} page={s.page} waiting={s.waiting} cardShowsCount={cardShowsCount} onOpenCard={onOpenTrend ? (code) => onOpenTrend(personId, code) : undefined} />;
 }

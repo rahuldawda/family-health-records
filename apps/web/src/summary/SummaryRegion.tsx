@@ -1,9 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { Summary, SummaryCard as Card, SummaryView } from '@fhr/core';
+import type { Summary, SummaryCard as Card, SummarySource, SummaryView } from '@fhr/core';
 import { SummaryIcon } from './Icons.tsx';
 import { SummaryCardView } from './SummaryCard.tsx';
 import { takeReturnFocus } from './trend-entry.ts';
+import type { SummaryPage } from './SummaryProvider.tsx';
 
 type Look = 'standard' | 'calm';
 export interface SummaryRegionProps {
@@ -18,6 +19,10 @@ export interface SummaryRegionProps {
   /** Opens a card's trend. With it a card is one link (with `hrefOf`) or one button; without it a card is plain text, never a dead link. */
   onOpenCard?: (code: string) => void;
   hrefOf?: (code: string) => string;
+  /** DF-4 for the value a card shows (AC-8); without it no card offers "See on report". */
+  page?: SummaryPage;
+  /** Set by the region itself: a card's "See on report" was pressed. */
+  onSee?: (source: SummarySource) => void;
   onRetry?: () => void;
   /** True when the device says it is online. Calm then offers "Try again" after a failed read (a weak signal: nothing else would start a new one). */
   online?: boolean;
@@ -41,7 +46,7 @@ function Section({ id, title, shown, all, hidden, more, look, props, startOpen, 
       <div className="summary-grid">
         {cards.map((c, i) => {
           const card = props.names?.[c.code] !== undefined ? { ...c, name: props.names[c.code]! } : c;
-          return <SummaryCardView key={c.code} card={card} look={look} href={props.onOpenCard && !c.noTrend ? props.hrefOf?.(c.code) : undefined} onOpen={props.onOpenCard && !c.noTrend ? () => props.onOpenCard?.(c.code) : undefined} ref={i === shown.length ? (el) => { firstAdded.current = el; } : undefined} />;
+          return <SummaryCardView key={c.code} card={card} look={look} href={props.onOpenCard && !c.noTrend ? props.hrefOf?.(c.code) : undefined} onOpen={props.onOpenCard && !c.noTrend ? () => props.onOpenCard?.(c.code) : undefined} ref={i === shown.length ? (el) => { firstAdded.current = el; } : undefined} online={props.online !== false} onSee={props.onSee && c.source ? () => props.onSee?.(c.source!) : undefined} />;
         })}
       </div>
       {!open && hidden > 0 ? <button type="button" className="btn btn-outlined summary-more" data-testid={`summary-${id}-more`} onClick={() => { pressed.current = true; setOpen(true); }}>{more}</button> : null}
@@ -92,6 +97,8 @@ export function SummaryRegion(props: SummaryRegionProps) {
   const held = useRef<string | null>(null);
   const retrying = useRef(false);
   const retry = () => { retrying.current = true; props.onRetry?.(); };
+  // DF-4 lies over Home, which stays as it was; it is held here so that a new read of the values does not close it
+  const [seeing, setSeeing] = useState<SummarySource | null>(null);
   useLayoutEffect(() => {
     const el = root.current;
     const retried = retrying.current;
@@ -136,7 +143,9 @@ export function SummaryRegion(props: SummaryRegionProps) {
           {!waiting?.canConfirm && waiting?.by ? <p data-testid="summary-waiting-by">{t('summary.waitingBy', { name: waiting.by })}</p> : null}
         </div>
       ) : null}
-      {v.kind === 'content' ? <Content summary={v.summary} look={look} props={props} focusCode={focusCode} /> : null}
+      {v.kind === 'content' ? <Content summary={v.summary} look={look} props={{ ...props, onSee: props.page ? setSeeing : undefined }} focusCode={focusCode} /> : null}
+      {/* a modal dialog: last inside the summary, so focus that returns from it is still the summary's */}
+      {seeing && props.page ? props.page(seeing, { close: () => setSeeing(null), opener: null, look, online: props.online !== false }) : null}
     </div>
   );
 }
