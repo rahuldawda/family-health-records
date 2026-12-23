@@ -68,11 +68,11 @@ export function Screen({ children, footer, header }: { children: ReactNode; foot
   );
 }
 
-export function Title({ children, testID, error, focus }: { children: ReactNode; testID?: string; error?: boolean; /** Put TalkBack focus on this title when it appears (each new step of a flow). */ focus?: boolean }) {
+export function Title({ children, testID, error, focus, focusKey }: { children: ReactNode; testID?: string; error?: boolean; /** Put TalkBack focus on this title when it appears (each new step of a flow). */ focus?: boolean; /** Each new number above 0 puts TalkBack focus on it again. */ focusKey?: number }) {
   const c = useColors();
   const sc = useScale();
   const ref = useRef<ComponentRef<typeof Text>>(null);
-  useEffect(() => { if (focus) focusNode({ handleOf: (n) => findNodeHandle(n as never) ?? null, setFocus: (h) => AccessibilityInfo.setAccessibilityFocus(h) }, ref.current); }, [focus]);
+  useEffect(() => { if (focus || focusKey) focusNode({ handleOf: (n) => findNodeHandle(n as never) ?? null, setFocus: (h) => AccessibilityInfo.setAccessibilityFocus(h) }, ref.current); }, [focus, focusKey]);
   return (
     <View style={styles.titleRow}>
       {error ? <ErrorIcon /> : null}
