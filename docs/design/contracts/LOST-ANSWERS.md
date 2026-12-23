@@ -48,6 +48,12 @@ Same place and look as "We could not remember your choice." (not the notice of s
 - While it shows, the offline line (`upload-offline-reason`) is **not** drawn: "you will need to choose the file again" may be untrue now, and would lead to a second copy. The button is still off while offline.
 - "Cancel" and Back stay as they are and ask nothing.
 
+**The form is read-only while a save runs, and stays so while this sentence shows.** A change made then would be on the screen but not in the record.
+- Every field and control stays in its place with its value. No new words while saving: the button says "Saving...".
+- They must *look* off, all of them, also the type rows in Calm: a person who presses something that looks normal and gets no answer thinks the phone is broken. Look: the disabled colours of STORY-103 AC11 (words in `onSurfaceVariant`, pale border, full opacity), not a faded control.
+- While the sentence shows, it is also the description of every control that is off, so TalkBack and screen readers say why.
+- The warning about a report that is there already is not shown again after the sentence: pressing "Save report" sends the same report, it makes no second copy.
+
 **Android, the app lock closed the flow while a save was running or after this sentence.** "The report you were adding was not saved. Add it again." may be untrue then. Instead:
 
 | Id | Key | English |
