@@ -232,7 +232,7 @@ jobs:
           bash scripts/ci/test-functions-log-report.sh
           node --test scripts/ci/flake-ledger.test.mjs scripts/ci/branch-ledger.test.mjs scripts/ci/s3-sigv4.test.mjs scripts/ci/check-expo-pins.test.mjs scripts/ci/protected-list.test.mjs
           node --test scripts/ci/check-pdfium-lock.test.mjs scripts/ci/verify-pdfium.test.mjs scripts/ci/check-apk-pdfium.test.mjs scripts/ci/check-engines-report.test.mjs scripts/ci/engine-decisions.test.mjs scripts/ci/android-engines-ci.test.mjs scripts/ci/fetch-pdfium.test.mjs scripts/ci/lock-for-abis.test.mjs scripts/ci/write-engine-fixtures.test.mjs
-          node --test scripts/ci/check-build-values.test.mjs
+          node --test scripts/ci/check-build-values.test.mjs scripts/ci/workflow-checkout-order.test.mjs
       - name: Expo-pinned packages match the Expo SDK (docs/CI.md, "Expo-pinned packages")
         if: needs.changes.outputs.lint_types != 'false'
         run: node scripts/ci/check-expo-pins.mjs
