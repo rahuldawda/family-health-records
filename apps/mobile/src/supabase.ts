@@ -3,7 +3,8 @@
 import { log } from '@fhr/core';
 import { createClient } from '@supabase/supabase-js';
 import * as SecureStore from 'expo-secure-store';
-import { createAuthOptions } from './supabase-auth-options.ts';
+import { withRequestLimit } from './plain-get-fetch.ts';
+import { createAuthOptions, storedSessionKey } from './supabase-auth-options.ts';
 
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
 const key = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -11,4 +12,15 @@ const key = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 // so the sign-in screen still shows and every call fails with a plain network error. The message names the variables, never a value.
 if (!url || !key) log('supabase_env_missing', { errorCode: 'build_env_not_set' });
 
-export const supabase = createClient(url || 'http://invalid.invalid', key || 'missing', { auth: createAuthOptions(SecureStore) });
+const baseUrl = url || 'http://invalid.invalid';
+const auth = createAuthOptions(SecureStore);
+const storageKey = storedSessionKey(baseUrl);
+export const supabase = createClient(baseUrl, key || 'missing', { auth, global: { fetch: withRequestLimit((input, init) => fetch(input, init), 10_000) } });
+
+/** The session as it is stored (STORY-051): the same storage instance the library writes through, so a read never sees half of a write. */
+export const storedSession = {
+  read: () => auth.storage.getItem(storageKey),
+  /** Used by the E2E build only (e2e-expire-session.ts). */
+  write: (raw: string) => auth.storage.setItem(storageKey, raw),
+  remove: () => auth.storage.removeItem(storageKey),
+};

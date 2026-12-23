@@ -1,0 +1,54 @@
+# STORY-051 AC2 on Android (docs/security/STORY-051-offline-start.md): an hour or more after the last use, in flight mode, after a cold start, the saved card opens; the app does not ask to sign in.
+# `fhr-e2e://expire-session` (E2E build only) marks the stored access token expired, so the flow does not wait for jwt_expiry. UNRUN until CI (no emulator in a cloud session).
+# Env: WHO, MANAGED_ID as STORY-051-emergency-card-offline (seed `seed-emergency-offline`).
+# Not covered by a flow: a phone that reports a network but gets no data (the flows cannot put the emulator in that state); unit tests STORY-051.offline-start-rule and STORY-051.gate-answers cover it.
+appId: dev.fhr.app
+name: STORY-051 emergency card with an expired session
+tags:
+  - slice5
+  - nightly
+---
+- runFlow:
+    file: subflows/sign-in-as.yaml
+    env:
+      WHO: ${WHO}
+# open a card once, online: this is what saves the copy
+- tapOn:
+    id: home-emergency
+- tapOn:
+    id: ec-person-${MANAGED_ID}
+- extendedWaitUntil:
+    visible:
+      id: ec-card
+    timeout: 15000
+- back
+- back
+- openLink: "fhr-e2e://expire-session"
+- extendedWaitUntil:
+    visible:
+      id: session-expired-set
+    timeout: 15000
+- setAirplaneMode: enabled
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: home-emergency
+    timeout: 30000
+- assertNotVisible:
+    id: signin-google
+- tapOn:
+    id: home-emergency
+- extendedWaitUntil:
+    visible:
+      id: ec-whose
+    timeout: 15000
+- tapOn:
+    id: ec-person-${MANAGED_ID}
+- extendedWaitUntil:
+    visible:
+      id: ec-card
+    timeout: 15000
+- assertVisible:
+    id: ec-offline-saved
+- setAirplaneMode: disabled

@@ -17,7 +17,7 @@ import { createMobileGoogleAdapter } from './google.ts';
 import { allowedInviteOrigins } from './invite-origins.ts';
 import { setSecure } from '../modules/fhr-secure-window/index.ts';
 import { createSecureWindow } from './secure-window.ts';
-import { supabase } from './supabase.ts';
+import { storedSession, supabase } from './supabase.ts';
 
 export const inviteOrigins = allowedInviteOrigins({ webOrigin: process.env.EXPO_PUBLIC_WEB_ORIGIN, e2e: process.env.EXPO_PUBLIC_E2E_STANDIN });
 
@@ -45,7 +45,7 @@ export const exportSource = (scope: 'mine' | 'family') => createExportSource({
 export const saf: SafApi = { pickDirectory: async () => Directory.pickDirectoryAsync() };
 export const google = createMobileGoogleAdapter();
 export const secureWindow = createSecureWindow({ preventScreenCaptureAsync: () => setSecure(true), allowScreenCaptureAsync: () => setSecure(false) });
-export { supabase };
+export { storedSession, supabase };
 
 export const deviceAuth = (prompt: { message: string; cancelLabel: string }) => createDeviceAuth(LocalAuthentication, prompt);
 

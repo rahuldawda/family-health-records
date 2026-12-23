@@ -15,6 +15,8 @@ const str = (v: unknown): string => (typeof v === 'string' ? v : '');
 export type FamilyFailure = { ok: false; status: number; code: string };
 export type FamilyResult<T> = ({ ok: true } & T) | FamilyFailure;
 
+/** STORY-051: what a gate read tells about the session. Only `no_answer` may open the copy saved on the phone; `refused` (401 or 403) never does. */
+export type GateAnswer = 'answered' | 'no_answer' | 'refused';
 export interface AboutYou { fullName: string; dateOfBirth: string | null; confirmed: boolean }
 export type SaveAboutYouResult =
   | { ok: true; status: 'saved' }
@@ -114,6 +116,27 @@ export function createFamilyApi(o: BackendOptions & { startupTimeoutMs?: number 
       return res.status;
     } catch { return 0; }
   }
+  /** A POST the app gate waits for, keeping what `post` loses: whether the server answered at all. `json` is set only for a readable success. A 2xx that is not JSON is not the server (a captive portal). */
+  async function gate(name: string, accessToken: string): Promise<{ answer: GateAnswer; json: Record<string, unknown> | null }> {
+    try {
+      return await bounded(async (signal) => {
+        const res = await doFetch(`${base}${name.startsWith('rest/') ? '/' : '/functions/v1/'}${name}`, {
+          method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer', body: '{}',
+          headers: { apikey: o.publishableKey, 'content-type': 'application/json', authorization: `Bearer ${accessToken}` }, ...(signal ? { signal } : {}),
+        });
+        if (res.status === 401 || res.status === 403) return { answer: 'refused' as const, json: null };
+        if (res.status === 408 || res.status >= 500) return { answer: 'no_answer' as const, json: null };
+        if (!res.ok) return { answer: 'answered' as const, json: null };
+        const json: unknown = await res.json().catch(() => null);
+        return isRecord(json) ? { answer: 'answered' as const, json } : { answer: 'no_answer' as const, json: null };
+      });
+    } catch {
+      return { answer: 'no_answer', json: null };
+    }
+  }
+  /** Null when the body is not the answer: `confirmed` is always a boolean from the server. */
+  const aboutFrom = (json: Record<string, unknown>): AboutYou | null => (typeof json.confirmed === 'boolean' ? { fullName: str(json.full_name), dateOfBirth: typeof json.date_of_birth === 'string' ? json.date_of_birth : null, confirmed: json.confirmed } : null);
+
   const fail = (r: { status: number; json: Record<string, unknown> }): FamilyFailure => ({ ok: false, status: r.status, code: r.status === 0 ? 'offline' : str(r.json.error) || 'failed' });
 
   return {
@@ -122,8 +145,19 @@ export function createFamilyApi(o: BackendOptions & { startupTimeoutMs?: number 
       const r = await bounded((signal) => post('get-about-you', accessToken, {}, signal));
       if (!r.ok) return fail(r);
       // "not confirmed" removes what the phone saved, so it is only ever the server saying so: a body that was cut or is not the answer is "could not be read"
-      if (typeof r.json.confirmed !== 'boolean') return fail({ status: 0, json: {} });
-      return { ok: true, about: { fullName: str(r.json.full_name), dateOfBirth: typeof r.json.date_of_birth === 'string' ? r.json.date_of_birth : null, confirmed: r.json.confirmed } };
+      const about = aboutFrom(r.json);
+      return about ? { ok: true, about } : fail({ status: 0, json: {} });
+    },
+    /** STORY-051: `get-about-you` as the app gate reads it. */
+    async gateAboutYou(accessToken: string): Promise<{ answer: GateAnswer; about: AboutYou | null }> {
+      const r = await gate('get-about-you', accessToken);
+      const about = r.json ? aboutFrom(r.json) : null;
+      return { answer: r.json && !about ? 'no_answer' : r.answer, about };
+    },
+    /** STORY-051: `my_deletion_status()` as the app gate reads it. */
+    async gateDeletionStatus(accessToken: string): Promise<{ answer: GateAnswer; status: (DeletionStatus & { backups_gone_by?: string }) | null }> {
+      const r = await gate('rest/v1/rpc/my_deletion_status', accessToken);
+      return { answer: r.answer, status: r.json && typeof r.json.state === 'string' ? (r.json as unknown as DeletionStatus & { backups_gone_by?: string }) : null };
     },
     /** `save-about-you`: 200 `saved`; 403 `under_18` is an answer, not a failure (the server has already deleted the account). */
     async saveAboutYou(accessToken: string, i: { full_name: string; date_of_birth: string }): Promise<SaveAboutYouResult> {

@@ -16,3 +16,8 @@ export function createAuthOptions(secureStore: SecureStoreLike): MobileAuthOptio
     detectSessionInUrl: false,
   };
 }
+
+/** The key the session is stored under: the library's own default (supabase-js 2, SupabaseClient; a test compares them), worked out here so the app can read the stored session when the library cannot hand one out (STORY-051). */
+export function storedSessionKey(url: string): string {
+  return `sb-${new URL(url).hostname.split('.')[0]}-auth-token`;
+}

@@ -14,7 +14,7 @@ request (pending or locked), or, on the re-check, About you not done. A refusal 
 
 In this mode no screen, request or action counts as signed in. The app asks again (backoff, at most 60 s); a pass runs the normal gate.
 
-## Threat cases (each has a test)
+## Threat cases (tested, except T2, an accepted residual; T4 is covered by the STORY-080 AC4 tests)
 | # | Case | Must happen |
 | --- | --- | --- |
 | T1 | Session revoked or account deleted, phone can reach the server | Refresh rejected or 401/403/pending: copy wiped, never opened |
@@ -29,3 +29,5 @@ In this mode no screen, request or action counts as signed in. The app asks agai
 ## Residual and open
 - A member removed by the owner keeps a valid session; the phone learns it only from a group read (on foreground, and after the gate passes). Until then it behaves as in today's offline mode.
 - Unchanged: an auth refresh answered 429 or a non-JSON 4xx deletes the session (library behaviour).
+- A gate read that answers 401 for a reason other than a refusal also wipes (fail closed): the Edge Functions answer 401 on any failed call to Auth,
+  a 5xx included (`userIdOf` in `_shared/rest.ts`, a backend follow-up), and a phone clock that is far behind can send an expired token. The next sync saves again.

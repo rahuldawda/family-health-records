@@ -9,3 +9,13 @@ export function withoutCacheOption(inner: typeof fetch): typeof fetch {
     return inner(input, rest);
   }) as typeof fetch;
 }
+
+// STORY-051: React Native's Android client has no timeout, so a half-up network can leave a request (a token refresh among them) pending for ever, and every `getSession` behind it. The request is aborted after `ms`,
+// headers or body; the auth library reads that as a network failure and keeps the stored session.
+export function withRequestLimit(inner: typeof fetch, ms: number): typeof fetch {
+  return ((input: Parameters<typeof fetch>[0], init?: RequestInit) => {
+    const stop = new AbortController();
+    setTimeout(() => stop.abort(), ms); // not cleared: the body is read after this resolves, and aborting a finished request does nothing
+    return inner(input, { ...init, signal: stop.signal });
+  }) as typeof fetch;
+}

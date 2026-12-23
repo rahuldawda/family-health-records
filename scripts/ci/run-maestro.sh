@@ -529,6 +529,10 @@ s5b3_checks() {
   run_flow "STORY-051-emergency-card-two-taps" -e "SEED=seed-emergency-standard" -e "PERSON_ID=${PERSON_ID}" -e "WHO=brother" || failed="${failed} two-taps-standard"
   seed_b seed-emergency-calm
   run_flow "STORY-051-emergency-card-two-taps" -e "SEED=seed-emergency-calm" -e "PERSON_ID=${PERSON_ID}" -e "WHO=brother" || failed="${failed} two-taps-calm"
+  # STORY-051 AC2: the card with an expired session, offline (the E2E link marks the stored token expired)
+  seed_b seed-emergency-offline
+  run_flow "STORY-051-emergency-card-expired-session" -e "WHO=sister" -e "MANAGED_ID=${MANAGED_ID}" || failed="${failed} expired-session-flow"
+  adb shell cmd connectivity airplane-mode disable > /dev/null 2>&1 || true
   # 4. sign-out wipe: part A, the disk check, part B, the disk check (the driver script runs maestro itself)
   seed_b seed-emergency-two-accounts
   echo "--- STORY-080-signout-wipe.sh"
