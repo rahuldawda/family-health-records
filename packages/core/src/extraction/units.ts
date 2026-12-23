@@ -6,6 +6,8 @@ export interface DictEntry {
   code: string; name: string; value_type: string; specimen: string[]; canonical_unit: string | null;
   synonyms: string[]; abbreviations: string[]; misspellings: string[]; negative_patterns: string[];
   accepted_units: AcceptedUnit[]; loinc: { code: string }[];
+  /** the printed range's upper bound (else its lower one), in the canonical unit, lies here when it is in the value's scale: min inclusive, below exclusive (docs/clinical/range-scale-mismatch.md) */
+  range_scale?: { min: number; below: number };
   /** a ratio or pH: canonical_unit is the stored word only, and the value is never auto-accepted */
   unitless?: boolean; unit_placeholders?: string[];
   context_rules: { type: string; tokens?: string[]; units?: string[] }[];
@@ -74,6 +76,30 @@ function converter(u: AcceptedUnit): ((v: number) => number) | null {
 
 const canonicalRow = (e: DictEntry): AcceptedUnit | undefined =>
   e.accepted_units.find((u) => u.factor_to_canonical === 1 && /^canonical/.test(u.derivation)) ?? e.accepted_units.find((u) => u.unit === e.canonical_unit && u.factor_to_canonical === 1);
+
+const sameScale = (a: AcceptedUnit, b: AcceptedUnit): boolean => a.factor_to_canonical === b.factor_to_canonical && a.formula === b.formula;
+/** The marker's unit a printed range ends with ("150000 - 410000 /cumm"): the longest listed spelling, so "lakhs/cumm" is not read as "/cumm". */
+function ownUnit(e: DictEntry, refText: string): AcceptedUnit | null {
+  const text = foldUnit(refText).replace(/\)+$/, '');
+  let found: AcceptedUnit | null = null;
+  for (const u of e.accepted_units) if (u.unit !== '' && text.endsWith(foldUnit(u.unit)) && foldUnit(u.unit).length > (found ? foldUnit(found.unit).length : 0)) found = u;
+  return found;
+}
+
+/** A printed range in another scale than the value would give a false High or Low. It looks only at the units and the range, never at the person's result. Which markers, and the window, are dictionary data. */
+export function rangeScaleMismatch(markerCode: string | null, unit: string | null, refText: string | null, low: number | null, high: number | null): boolean {
+  const e = markerCode === null ? undefined : byCode.get(markerCode);
+  if (!e?.range_scale) return false;
+  const row = unit === null ? null : listed(e, unit);
+  const own = refText === null ? null : ownUnit(e, refText);
+  if (own && row && !sameScale(own, row)) return true;
+  const bound = high ?? low;
+  if (bound === null) return false;
+  const convert = row ? converter(row) : null;
+  if (!convert) return true; // the value's unit is missing or not listed: the scale cannot be checked
+  const c = convert(bound);
+  return c < e.range_scale.min || c >= e.range_scale.below;
+}
 
 export function normaliseValue(input: NormaliseInput): NormalisedValue {
   const { markerCode, value, unit } = input;
