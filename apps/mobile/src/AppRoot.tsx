@@ -1,11 +1,10 @@
 // The Android app's root: one state machine over the slice 2 screens (sign-in, invite deep link, consent, join, Home, settings, lock).
 // No decisions of its own: sign-in, joining, consent order, lock timing and the lock toggle are @fhr/core's. This file only connects the
-// screens to the adapters (src/services.ts). Links (https invite links, the E2E debug link) are read here through expo-linking, because
+// screens to the adapters (src/services.ts). Links (https invite links, the E2E debug link) are read here through src/early-links.ts, because
 // +native-intent.ts keeps Expo Router on "/".
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { AppState, BackHandler, Linking as NativeLinking, View } from 'react-native';
 import Constants from 'expo-constants';
-import * as Linking from 'expo-linking';
 import { useTranslation } from 'react-i18next';
 import {
   CONSENT_VERSIONS, accountIdFromToken, afterKeep, afterSignIn, syncGroupMembership, createPersonChoice, createUiMode, personChoicePort, todayInIndia, type UiMode, clearInvite, createAppLock, inviteView, noInvite, openInvite, retryInvite, withPreview, type InviteState, type PreviewValue, decideLockToggleWithReason, joinWithInvite, parseInviteLink, signInWithGoogle,
@@ -58,7 +57,7 @@ import { EmergencyFlow } from './emergency/EmergencyFlow.tsx';
 import { DisclaimerFooter } from './DisclaimerFooter.tsx';
 import { AboutScreen, DisclaimerStep } from './disclaimer/index.ts';
 import { LICENCES } from './disclaimer/licences.generated.ts';
-import { setAppListening, takeEarlyLink } from './early-links.ts';
+import { subscribeLinks } from './early-links.ts';
 import { createLinkInbox } from './link-inbox.ts';
 import { stepApplies } from './disclaimer/step-applies.ts';
 import type { EmergencyStore } from './offline/emergency-store.ts';
@@ -386,23 +385,23 @@ export function AppRoot() {
       setIn(hasSession);
       setScreen(hasSession ? 'gate' : 'signin');
       if (hasSession) void enterApp();
-      try {
-        const url = await Linking.getInitialURL();
-        if (url && live) inbox.receiveInitial(url);
-      } catch { /* no initial link */ }
-      if (live) inbox.bootDone();
+      // Nothing is awaited between the first screen and this: a link held during boot must not wait on anything that may never answer (STORY-067).
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      if (process.env.EXPO_PUBLIC_E2E_STANDIN === '1') (require('./link-diagnostic.ts') as typeof import('./link-diagnostic.ts')).logStep('boot_done');
+      inbox.bootDone();
     })();
-    // a link that arrived before this screen mounted was kept by early-links.ts; it is treated like any link that arrives during boot
-    const early = takeEarlyLink();
-    setAppListening(true);
-    if (early) handleUrl(early, 'event');
-    const sub = Linking.addEventListener('url', (e) => handleUrl(e.url, 'event'));
+    // every link, also one that arrived before this screen mounted, comes from early-links.ts, once
+    const unsubscribeLinks = subscribeLinks((url, source) => {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      if (process.env.EXPO_PUBLIC_E2E_STANDIN === '1') (require('./link-diagnostic.ts') as typeof import('./link-diagnostic.ts')).logStep(source);
+      if (source === 'initial') inbox.receiveInitial(url); else handleUrl(url, 'event');
+    });
     const { data: auth } = supabase.auth.onAuthStateChange((event) => {
       // Every way out ends here (the button, a removed member, account deletion, sign in again): the engine temporary copies of reports go with the session (STORY-080, THREAT_MODEL P-M5),
       // then the saved cards are wiped, and only then is the next screen drawn.
       if (event === 'SIGNED_OUT') { sweepEngineTemps(); purgeHttpCache(); void endOffline('unauthorized', () => { void sweepSettledWithin().then(() => { setLookSetup(false); setLookOpen(false); setPick(null); setIn(false); setUi(newUiMode()); setScreen((s) => screenAfterSignedOut(s, refusedRef.current)); }); }); }
     });
-    return () => { live = false; setAppListening(false); sub.remove(); auth.subscription.unsubscribe(); };
+    return () => { live = false; unsubscribeLinks(); auth.subscription.unsubscribe(); };
   }, [inbox, handleUrl, setIn, enterApp, endOffline]);
 
   // A look that was not saved (offline or a failed save) is sent again when the app comes back and every 15 seconds while it waits.
