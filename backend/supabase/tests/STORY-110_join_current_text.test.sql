@@ -22,11 +22,11 @@ insert into public.invites (id, group_id, token_hash, role, created_by, expires_
   ('00000000-0000-0000-0000-0000000000d1', '00000000-0000-0000-0000-0000000000b1', sha256(convert_to('tok', 'UTF8')), 'member', '00000000-0000-0000-0000-0000000000a1', now() + interval '1 day');
 insert into public.invite_claims (email, invite_id, expires_at, display_name) values ('sister@example.test', '00000000-0000-0000-0000-0000000000d1', now() + interval '10 minutes', 'Sita Sister');
 
-create function pg_temp.join_with(p text, f text) returns text language sql as
-  $f$ select coalesce(pg_temp.err(format('select public.redeem_invite(sha256(convert_to(%L, %L)), %L, %L, %L, %L)', 'tok', 'UTF8', '00000000-0000-0000-0000-0000000000a2', p, f, 'button')), 'ok') $f$;
 create function pg_temp.err(q text) returns text language plpgsql as $f$
 declare m text;
 begin execute q; return null; exception when others then get stacked diagnostics m = message_text; return m; end $f$;
+create function pg_temp.join_with(p text, f text) returns text language sql as
+  $f$ select coalesce(pg_temp.err(format('select public.redeem_invite(sha256(convert_to(%L, %L)), %L, %L, %L, %L)', 'tok', 'UTF8', '00000000-0000-0000-0000-0000000000a2', p, f, 'button')), 'ok') $f$;
 
 select is(pg_temp.join_with('privacy-11000001', 'family-11000002'), 'consent_outdated', 'STORY-110 AC10 join: a replaced privacy text is consent_outdated');
 select is(pg_temp.join_with('privacy-11000002', 'family-11000001'), 'consent_outdated', 'STORY-110 AC10 join: and so is a replaced family text');

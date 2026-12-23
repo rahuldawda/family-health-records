@@ -14,7 +14,7 @@ const check = process.argv.includes('--check');
 
 // [old, new, how many times the old text is there]
 const T = 'backend/supabase/tests/';
-// Three files publish their own versions and relied on the tie with the seed. Inside their transaction the harness pair becomes the newest; their extra versions stay published, one second older.
+// Three files publish their own versions and relied on the tie with the seed. Inside their transaction the pair a join names is made the newest before that join; the other versions stay published, one second older.
 const current = (extra = '') => `\nupdate public.consent_text_versions set published_at = now() where text_version in ('privacy-0a1b2c3d', 'family-4e5f6a7b');${extra}`;
 const older = (list) => `\nupdate public.consent_text_versions set published_at = now() - interval '1 second' where text_version in (${list});`;
 const jobs = {
@@ -25,7 +25,8 @@ const jobs = {
   ],
   [`${T}STORY-067_redeem_invite.test.sql`]: [["('privacy_notice', 'privacy-ffffffff') on conflict do nothing;", `('privacy_notice', 'privacy-ffffffff') on conflict do nothing;${current(older("'privacy-ffffffff'"))}`, 1]],
   [`${T}STORY-067_join_activity.test.sql`]: [["('family_visibility', 'family-4e5f6a7b') on conflict do nothing;", `('family_visibility', 'family-4e5f6a7b') on conflict do nothing;${current()}`, 1]],
-  [`${T}STORY-091_consent_record.test.sql`]: [["('family_visibility', 'family-9f9f9f9f') on conflict do nothing;", `('family_visibility', 'family-9f9f9f9f') on conflict do nothing;${current(older("'privacy-5a5a5a5a', 'family-9f9f9f9f'"))}`, 1]],
+  // two people join with two different pairs, so each pair is made the current one before its join: the sister's is the newest as the file publishes it; before the brother's, hers is dated one second older
+  [`${T}STORY-091_consent_record.test.sql`]: [["select lives_ok($$select public.redeem_invite(sha256(convert_to('tok-brother', 'UTF8'))", `reset role;${older("'privacy-5a5a5a5a', 'family-9f9f9f9f'")}${current()}\nset local role service_role;\nselect lives_ok($$select public.redeem_invite(sha256(convert_to('tok-brother', 'UTF8'))`, 1]],
   'e2e/support/seed.ts': [[
     "export const TEXT_VERSIONS = { privacy_notice: 'privacy-0a1b2c3d', family_visibility: 'family-4e5f6a7b' } as const;",
     'export const TEXT_VERSIONS = { privacy_notice: CONSENT_VERSIONS.privacy_notice, family_visibility: CONSENT_VERSIONS.family_visibility } as const;',
