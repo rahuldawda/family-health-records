@@ -16,7 +16,7 @@ export function EmergencyFlow(p: { api: FamilyApi; token: () => Promise<string |
   // what is typed lives in `drafts`, one entry per person: this component holds none of it, so a change of person cannot carry it over
   useSyncExternalStore(drafts.subscribe, drafts.version, drafts.version);
   const [failed, setFailed] = useState(false);
-  const [shown, setShown] = useState<{ id: string; v: Shown } | null>(null);
+  const [shown, setShown] = useState<{ id: string; saved: number; v: Shown } | null>(null);
   const [tick, setTick] = useState(0);
 
   useEffect(() => {
@@ -63,10 +63,18 @@ export function EmergencyFlow(p: { api: FamilyApi; token: () => Promise<string |
       const token = await p.token();
       const r = token ? await p.api.emergencyCard(token, profileId) : ({ ok: false } as const);
       if (!live) return;
-      setShown({ id: profileId, v: r.ok ? { card: r.row ? rowToCard(r.row) : null, updatedAt: r.row?.updated_at ?? null, status: 'online' } : { card: null, updatedAt: null, status: 'failed' } });
-    })().catch(() => { if (live) setShown({ id: profileId, v: { card: null, updatedAt: null, status: 'failed' } }); });
+      setShown({ id: profileId, saved, v: r.ok ? { card: r.row ? rowToCard(r.row) : null, updatedAt: r.row?.updated_at ?? null, status: 'online' } : { card: null, updatedAt: null, status: 'failed' } });
+    })().catch(() => { if (live) setShown({ id: profileId, saved, v: { card: null, updatedAt: null, status: 'failed' } }); });
     return () => { live = false; };
   }, [profileId, p.online, p.api, p.token, tick, saved]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const edit = key ? drafts.get(key) : undefined;
+  const canEdit = people?.editable.has(profileId ?? '') ?? false;
+  const editing = !!edit?.on && canEdit;
+  // a card or its form opens at the top of the page, with the name in view ("Edit card" is at the end of the card)
+  useEffect(() => {
+    if (profileId && typeof window !== 'undefined') window.scrollTo(0, 0);
+  }, [profileId, editing]);
 
   const home = () => navigate('/');
   // a card already on screen stays while it is in memory (the connection may drop under it); a NEW visit offline has nothing to show
@@ -76,10 +84,9 @@ export function EmergencyFlow(p: { api: FamilyApi; token: () => Promise<string |
   if (step.k === 'loading') return <EmergencyCardView name="" age={null} look={p.look} entry="list" card={null} updatedAt={null} status={p.online ? 'loading' : 'failed'} canEdit={false} onBack={home} />;
   if (step.k === 'list') return <WhoseCard rows={step.rows} look={p.look} onOpen={(id) => navigate(`/emergency/${encodeURIComponent(id)}`)} onBack={home} />;
   const person = people?.list.find((x) => x.id === step.profileId);
-  const v = shown && shown.id === step.profileId ? shown.v : { card: null, updatedAt: null, status: p.online ? ('loading' as const) : ('failed' as const) };
-  const edit = key ? drafts.get(key) : undefined;
-  const canEdit = people?.editable.has(step.profileId) ?? false;
-  if (key && edit?.on && canEdit) {
+  // a card read before the last save is not shown: "Loading" until it has been read again, never the old values
+  const v = shown && shown.id === step.profileId && shown.saved === saved ? shown.v : { card: null, updatedAt: null, status: p.online ? ('loading' as const) : ('failed' as const) };
+  if (key && edit && editing) {
     // the person, the key and the opening this form is for: a save sends these, whatever is on screen when its answer arrives
     const pid = step.profileId;
     const { opened } = edit;
