@@ -1,0 +1,2 @@
+# STORY-001 find_duplicates input shape acceptance (qa-lead, 23 Dec 2026)
+backend/supabase/tests/STORY-001_find_duplicates_input.test.sql
