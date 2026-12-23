@@ -148,6 +148,8 @@ select distinct note from replay_notes order by note;
 -- a dump from before a change of owner can hold the old owner, now deleted: the person restoring is told
 select 'family_without_owner' from public.groups g where exists (select 1 from public.memberships m where m.group_id = g.id)
   and not exists (select 1 from public.memberships m where m.group_id = g.id and m.role = 'owner') limit 1;
+-- before the commit: if this fails, nothing of the replay is kept
+${undecidedQuery((kind) => `select id from replay_markers where kind = '${kind}'`)}
 ${apply ? 'commit' : 'rollback'};
 `;
 
@@ -155,13 +157,11 @@ ${apply ? 'commit' : 'rollback'};
 export const MAX_COPY_DAYS = 30;
 
 // what the deletion job would carry out although no marker says it was decided: an open request, or a withdrawn profile nobody claimed
-const undecidedQuery = (markers: Marker[]): string => {
-  const ids = (kind: MarkerKind): string => `array[${markers.filter((m) => m.kind === kind).map((m) => `'${m.id}'`).join(',')}]::uuid[]`;
-  return `select 'decided_without_marker' where exists (select 1 from public.deletion_requests q where q.account_id is not null and q.completed_at is null and q.cancelled_at is null
-      and q.account_id <> all (${ids('account')}))
-    or exists (select 1 from public.profiles p where app.profile_withdrawn_at(p.id) is not null and p.id <> all (${ids('profile')})
+// `marked` gives the ids of the markers of one kind
+const undecidedQuery = (marked: (kind: MarkerKind) => string): string => `select 'decided_without_marker' where exists (select 1 from public.deletion_requests q where q.account_id is not null and q.completed_at is null and q.cancelled_at is null
+      and q.account_id not in (${marked('account')}))
+    or exists (select 1 from public.profiles p where app.profile_withdrawn_at(p.id) is not null and p.id not in (${marked('profile')})
       and not exists (select 1 from app.deletion_claims c where c.kind = 'profile' and c.subject_id = p.id));`;
-};
 
 const words = (out: string): Note[] => out.split('\n').map((l) => l.trim()).filter((l) => l !== '') as Note[];
 
@@ -185,10 +185,10 @@ export async function replayDeletions(deps: ReplayDeps, options: ReplayOptions):
   try {
     const current = await deps.sql(`select count(*) from supabase_migrations.schema_migrations where version = '${NEEDED_MIGRATION}';`);
     if (current.trim() !== '1') return { ok: false, code: 'schema_too_old' };
-    const said = rows.length === 0 ? [] : words(await deps.sql(replayScript(rows, dumpDay, options.apply)));
-    const notes: Note[] = options.apply ? said.filter((n) => n === 'family_without_owner') : said;
+    // with no marker there is nothing to replay: the check runs alone
+    const said = words(await deps.sql(rows.length === 0 ? undecidedQuery(() => 'select null::uuid where false') : replayScript(rows, dumpDay, options.apply)));
+    const notes: Note[] = options.apply ? said.filter((n) => n === 'family_without_owner' || n === 'decided_without_marker') : said;
     if (options.apply && said.includes('would_delete_profiles')) notes.unshift('run_deletion_job');
-    notes.push(...words(await deps.sql(undecidedQuery(found.markers))));
     return { ok: true, notes };
   } catch (e) {
     return { ok: false, code: e instanceof Error && e.message === 'marker_conflict' ? 'marker_conflict' : 'database_failed' };
