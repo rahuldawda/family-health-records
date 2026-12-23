@@ -38,7 +38,7 @@ Body "Ask for your fingerprint, face or phone PIN when you open the app after 5 
 
 ### CM-3 Home (both modes; main region differences below)
 Top bar: title "Home", Settings icon button (Calm) or nothing extra (Standard, where Settings is under More). Region order:
-1. Person button "Showing: Asha (you)" (56 dp; opens CM-4). Hidden when the family has one person.
+1. Person button "Showing: Asha (you)" (56 dp; opens CM-4). Its room is kept from the first draw and stays empty when the family has one person. Messages about the person choice stand below the Emergency card button (NAVIGATION rule 11).
 2. Show Doctor button (standard: inline, 72 dp; Calm: pinned above the tab bar, see shell).
 3. "Emergency card" button (outlined, 64 dp, icon emergency): EC-1/EC-2. Right after Show Doctor, above everything that arrives after loading; it is drawn at once and never waits (design-manager, 23 Dec 2026).
 4. "Out of range" section first (STORY-028): cards, each: test name (`type.calm.title`), value (`type.calm.value`, 44 sp), unit, then the status triple (icon 32 dp + colour + word, e.g. arrow_upward "High"), then "Report range 150 to 199 mg/dL", date. Tap opens the trend (TR-2). Under it the "See on report" text button (min 48 dp).
@@ -58,7 +58,7 @@ List of people, own person first marked "(you)", each row 72 dp with name and ag
 
 ### CM-5 Settings (level 2 in both looks; Standard reaches it from More, which also holds Family, Activity and Trash)
 Plain list, 72 dp rows, each icon + words: "How the app looks" (CM-1), "Lock the app" (switch with words On/Off), "Your privacy" (CN-5), "Download my data" (CN-6), "Leave the family" (FS-9), "Delete my account" (CN-7), "About and disclaimer" (CN-4 text), "Sign out". Calm Settings does not list Family or Activity (STORY-068). Calm Settings has a row "Trash" (icon delete), because STORY-081 puts Trash in settings and not in the three tabs; its placement spec is SC-1 in `secondary-screens.md`.
-"Sign out" is the last row in both looks, and is on no other screen of the signed-in app (the consent and "Please read" steps keep their own).
+"Sign out" is the last row in both looks, and is on no other screen of the signed-in app (the consent and "Please read" steps and the page for an account that is being deleted keep their own).
 Sign out: no "are you sure": it signs out at once and wipes the local copy; the sign-in screen then explains "You signed out. Your saved copy was removed from this phone." Because sign-out loses the offline copy, the row has a sub-line "Removes the saved copy from this phone".
 
 ### CM-6 Locked
@@ -66,7 +66,7 @@ Full screen on `color.surface`, nothing from the app drawn behind it, window mar
 
 ## Shell banners (both modes)
 - Offline banner: below the top bar, `color.primaryContainer`, icon cloud_off, words "Offline. Showing what is saved on this phone." Never icon only.
-- Update banner (STORY-089): at the top of Home, "Update available: version 1.4.0" with button "Download" (opens the release page in the browser, system asks to allow install); "Not now" dismisses until a newer version. Calm: the button is 64 dp.
+- Update banner (STORY-089): at the top of Home, "Update available: version 1.4.0" with button "Download" (opens the release page in the browser, system asks to allow install); "Not now" dismisses until a newer version. Calm: the button is 64 dp. It is drawn only if the offer was known before Home was drawn; found later, it waits until Home is opened again or the app returns to the front (NAVIGATION rule 11).
 - Removed or signed out: SI-5 and SI-6.
 
 ## States (all six; Home and shell)
@@ -74,7 +74,7 @@ Full screen on `color.surface`, nothing from the app drawn behind it, window mar
 | State | Behaviour |
 |---|---|
 | Empty | Home with no values: "No results yet" and, for people who may add, the "Add a report" button. Reports tab empty: "No reports yet" (Viewers: "Ask your family to add one"). Offline with nothing saved: "Nothing saved on this phone yet" |
-| Loading | Section placeholders with the words "Loading..."; the Show Doctor button and tabs are usable immediately. Cached data is drawn first, then updated |
+| Loading | Show Doctor, the Emergency card button and the tabs are usable at once. Below the Emergency card button, one line "Loading results..." and nothing to press until the summary, the count and "who may add" have each answered or failed; then all are drawn together (NAVIGATION rule 11). |
 | Error | One large "Try again" button in the failed section; other sections keep working. Message `common.loadFailed` |
 | Offline | Banner as above. Own person from cache. Other people: "Needs a connection" in the person sheet (row disabled; see `contracts/S5-B4.md`) and "Available when online" on their cards. Show Doctor for own person works; for another person "Needs a connection" (STORY-029 AC-7) |
 | Locked | CM-6; deep links wait behind it |

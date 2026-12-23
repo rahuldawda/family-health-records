@@ -139,7 +139,7 @@ The Calm shell is exactly three entries, Home, Reports and Trends, each with ico
 Not shown on web. Setup order on web: CN-1 to CN-4, FS-1, CM-1, Home. Settings has no "Lock the app" row. The Android-only step is skipped silently, with no placeholder text.
 
 ### CM-3 Home (both modes)
-Region order as mobile (person button; Show Doctor button; "Emergency card" button; "Out of range"; "Latest results"; "Values to check" card; Standard: "Visit summary" row, "Medicines" card; "Add a report"; disclaimer footer). Calm shows sections 4 and 5 plus the buttons; no "Visit summary" row: a text link "Print visit summary" at the end.
+Region order as mobile (person button; Show Doctor button; "Emergency card" button; "Out of range"; "Latest results"; "Values to check" card; Standard: "Visit summary" row, "Medicines" card; "Add a report"; disclaimer footer). Calm shows sections 4 and 5 plus the buttons; no "Visit summary" row: a text link "Print visit summary" at the end. The person button's room is kept, and what arrives later follows NAVIGATION rule 11.
 
 | Width | Layout |
 |---|---|
@@ -171,7 +171,7 @@ Escape closes popovers and dialogs. Arrow keys move inside the radio groups and 
 | State | Behaviour |
 |---|---|
 | Empty | Home with no values: "No results yet" and, for those who may add, "Add a report". Reports empty: "No reports yet" (Viewers: "Ask your family to add one") |
-| Loading | Sections show "Loading..." in place; Show Doctor button, navigation and account menu are usable at once. There is no cached copy to draw first (nothing is stored), so the first load shows the words for a moment; keep regions independent |
+| Loading | Show Doctor, the Emergency card button and the navigation are usable at once. Below the Emergency card button, one line "Loading results..." and nothing to press until the summary, the count and "who may add" have each answered or failed; then all are drawn together, "Add a report" and the drop area included (NAVIGATION rule 11). There is no cached copy to draw first. |
 | Error | "Try again" in the failed section only, message `common.loadFailed`. Session failure: SI-5 |
 | Offline | W-5. Show Doctor, Emergency card, Visit summary, Add a report all show "Needs a connection" and are disabled with the reason (unlike Android, where the own person opens from the saved copy) |
 | Locked | Not applicable (W-5) |
