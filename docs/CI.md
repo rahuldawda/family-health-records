@@ -846,7 +846,7 @@ The flows no longer fitted one job (PR #94 to #121: A8 starts 26 min into the fl
 Not affected: the build and the parts are skipped (no runner is taken) and `android` passes.
 
 ### Parts, and how to add a flow
-`scripts/ci/android-parts.sh` is the list. A **group** is a function `group_<name>` in `scripts/ci/run-maestro.sh`; a **part** is a list of groups. To add a flow, put it in a group; to add a group, write the function and name it in one part (and in the matrix of `ci.yml` if the part is new). `scripts/ci/android-parts.test.mjs` (job `lint-types`) fails when a flow or driver in `e2e/mobile` is run by no part, when a group is in no part or in two, when the matrix differs from the list, or when `android` could pass without all of them. Six flows were run by no job before the split and still are not; they are listed as `NOT_RUN` in that test: STORY-068-leave-group, STORY-072-calm-mode-setup, STORY-073-calm-shell, STORY-090-disclaimer-offline, STORY-090-disclaimer-onboarding, STORY-101-withdraw-consent.
+`scripts/ci/android-parts.sh` is the list. A **group** is a function `group_<name>` in `scripts/ci/run-maestro.sh`; a **part** is a list of groups. To add a flow, put it in a group; to add a group, write the function and name it in one part (and in the matrix of `ci.yml` if the part is new). `scripts/ci/android-parts.test.mjs` (job `lint-types`) fails when a flow or driver in `e2e/mobile` is run by no part, when a group is in no part or in two, when the matrix differs from the list, or when `android` could pass without all of them. The test's `NOT_RUN` list is empty: every flow runs.
 
 | Part | Groups | Job, minutes (PR), estimated |
 |---|---|---|
@@ -854,8 +854,8 @@ Not affected: the build and the parts are skipped (no runner is taken) and `andr
 | `records` | emergency (cards, sign-out wipe, locked link), trends, reports (timeline, report screen, Activity rows) | about 22, not measured |
 | `upload` | a7_upload (driver, kill, stages, canary, lock across the picker) | 25 |
 | `suggestions` | a8_suggestions | 29 |
-| `duplicates` | a9_duplicates, (nightly_slice3) | 22 |
-| `device` | a7_instrumented, pseudo-locale boot (quarantined), engine self-test | 25, the least certain: the instrumented build ran after the release build until now |
+| `duplicates` | a9_duplicates, (nightly_slice3), family_exits (STORY-068, 101) | 22 plus family_exits, not measured |
+| `device` | calm_first_run (STORY-072; 073 at both font sizes), disclaimer (STORY-090; offline nightly), a7_instrumented, pseudo-locale boot (quarantined), engine self-test | 25 plus the two new groups, the least certain: the instrumented build ran after the release build until now |
 
 A part's job is about 6.5 min of setup, 2 min of emulator boot and its flows. The estimates come from the flow timestamps of jobs 158379287114, 158314513194, 158349382406 and 158307968336 (23 Dec 2026); no run of the parts has been measured yet. The aim is 30 min or less per part. Planned for the two parts with room: STORY-087/088 and the values-to-check flows in `core` (about 26 min then), the health summary and the reports flows in `records` (about 28 min then).
 
