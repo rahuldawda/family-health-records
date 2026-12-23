@@ -168,4 +168,4 @@ Status on 22 Dec 2026 (checked by `node backend/supabase/scripts/publish-consent
 - [ ] 12 deletion email: nothing to do (OD-033, option A)
 - [ ] 13 contact line and re-consent built, buckets in Europe regions (step 7), texts published (13a), then bootstrap the first owner (13b)
 
-Questions for the team lead: OD-022 (package id), narrow B2 and R2 usage keys, the watchdog deploy command, consent text publishing (now `publish-consent-texts.ts`; waits on the contact line and re-consent being built, and the regions below).
+Questions for the team lead: OD-022 (app name and package id), narrow B2 and R2 usage keys, the watchdog deploy command, and consent text publishing (`publish-consent-texts.ts`; waits on the contact line and re-consent being built, and on the buckets being created in Europe regions, step 7).

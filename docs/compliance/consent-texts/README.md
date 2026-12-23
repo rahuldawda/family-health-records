@@ -63,7 +63,7 @@ The texts describe the finished product on purpose, so one version can serve fro
 | `policy.keep.p5` | Activity record kept 12 months | activity-log purge |
 | `policy.who.body`, `policy.complain`, `privacy.complainBody`, `deleteAccount.ask` | The app administrator's name and email are shown on the Privacy page and in Settings, Your privacy (OD-029; public build values, not in git) | not built: follow-up story |
 | `policy.changes.body` | The app tells people and asks them to agree again before a change that affects what we keep or who can see it (OD-032) | not built: follow-up story |
-| `policy.keep.p6` | Deletion record removed 12 months after it completes (OD-031) | migration `20261222060000` |
+| `policy.keep.p6` | Deletion record removed 12 months after it completes (OD-031) | migration `20261222090000` |
 | `consent.managed.withdraw`, `consent.parental.withdraw` | Profile hidden and information deleted when consent is withdrawn | owner removes by hand until STORY-088 (team lead decision, 20 Dec 2026); the release gate must cover the gap |
 
 If the gate is dropped, or a feature slips, replace the sentence with wording that is true today and publish a new version before anyone agrees.
