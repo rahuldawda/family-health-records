@@ -60,6 +60,19 @@ describe('STORY-006 the check screen is read-only until the outcome is known', (
     expect(rows().props['chosen']).toBe('bill');
     expect(t.filter((e) => e.type?.name === 'CalmDateSheet')).toEqual([]);
   });
+  it('STORY-006 while the sentence shows, it describes every control that is off', async () => {
+    const t = await draw({ unsure: true });
+    const off = t.filter((e) => e.props['aria-disabled'] === true || e.props['readOnly'] === true).filter((e) => e.props['data-testid'] !== 'upload-save' && typeof e.type === 'string');
+    expect(off.map((e) => e.props['data-testid']).sort()).toEqual(['upload-doctor', 'upload-lab', 'upload-person-change', 'upload-type-change']);
+    for (const e of off) expect(e.props['aria-describedby'].split(' ')).toContain('upload-save-unsure');
+    expect(t.find((e) => e.type === ReportDate)!.props['describedBy']).toBe('upload-save-unsure');
+    hoisted.runner!.reset(); // a new screen: the form is made once
+    const calm = await draw({ unsure: true, look: 'calm', suggestions: { ...KNOWN, type: null } });
+    expect(calm.find((e) => e.type === TypeRows)!.props['describedBy']).toBe('upload-save-unsure');
+    expect(by(calm, 'upload-date-change')!.props['aria-describedby']).toBe('upload-save-unsure');
+    for (const e of walk(ReportDate({ value: { day: '1', month: '2', year: '2026' }, onChange: () => {}, issue: null, readOnly: true, describedBy: 'why' })).filter((x) => x.type === 'input')) expect(e.props['aria-describedby']).toBe('why');
+    for (const e of walk(TypeRows({ types: ['bill'], chosen: 'bill', onPick: () => {}, off: true, describedBy: 'why' })).filter((x) => x.type === 'button')) expect(e.props['aria-describedby']).toBe('why');
+  });
   it('STORY-006 a read-only date box and type row stay reachable and do nothing', () => {
     const boxes = walk(ReportDate({ value: { day: '1', month: '2', year: '2026' }, onChange: () => {}, issue: null, readOnly: true }));
     const inner = boxes.filter((e) => e.type === 'input');

@@ -178,7 +178,7 @@ export function FamilyFlow(p: FamilyFlowProps) {
     const again = () => { if (changeUnsure && (step.k === 'add' || step.k === 'agree' || step.k === 'child')) go({ k: 'list' }); setFam('loading'); void load(); };
     return (
       <Screen footer={<Button kind="primary" label={t('common.tryAgain')} onPress={again} />}>
-        {changeUnsure ? <Body live testID="family-change-unsure">{t('family.changeUnsure')}</Body> : null}
+        {changeUnsure ? <Banner testID="family-change-unsure">{t('family.changeUnsure')}</Banner> : null}
         <Body>{!online || loadOffline ? t('family.needsConnection') : t('family.loadFailed')}</Body>
       </Screen>
     );

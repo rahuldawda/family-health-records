@@ -93,14 +93,14 @@ export function useTypeIcon() {
 }
 
 /** One type row: a radio mark (filled when chosen), in Calm a picture, and the word. */
-function TypeRow({ k, chosen, icons, off, onPick }: { k: string; chosen: boolean; icons?: boolean; off?: boolean; onPick: () => void }) {
+function TypeRow({ k, chosen, icons, off, hint, onPick }: { k: string; chosen: boolean; icons?: boolean; off?: boolean; hint?: string; onPick: () => void }) {
   const word = useTypeWord();
   const icon = useTypeIcon();
   const c = useColors();
   const sc = useScale();
   return (
     <Pressable
-      accessibilityRole="radio" accessibilityLabel={word(k)} accessibilityState={{ checked: chosen, disabled: off ?? false }} testID={`upload-type-option-${k}`} onPress={off ? undefined : onPick}
+      accessibilityRole="radio" accessibilityLabel={word(k)} accessibilityHint={hint} accessibilityState={{ checked: chosen, disabled: off ?? false }} testID={`upload-type-option-${k}`} onPress={off ? undefined : onPick}
       style={{ flexDirection: 'row', alignItems: 'center', minHeight: Math.max(72, sc.buttonMin), padding: space[3], marginBottom: space[2], borderWidth: 2, borderRadius: radius.md, borderColor: chosen ? c.primary : c.outlineVariant, backgroundColor: chosen ? c.primaryContainer : 'transparent' }}
     >
       <View importantForAccessibility="no" style={{ width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: c.primary, backgroundColor: chosen ? c.primary : 'transparent', marginRight: space[3] }} />
@@ -110,8 +110,8 @@ function TypeRow({ k, chosen, icons, off, onPick }: { k: string; chosen: boolean
   );
 }
 
-export function TypeRows({ types, chosen, onPick, icons, off }: { types: readonly string[]; chosen: string | null; onPick: (k: string) => void; icons?: boolean; off?: boolean }) {
-  return <>{types.map((k) => <TypeRow key={k} k={k} chosen={chosen === k} icons={icons} off={off} onPick={() => onPick(k)} />)}</>;
+export function TypeRows({ types, chosen, onPick, icons, off, hint }: { types: readonly string[]; chosen: string | null; onPick: (k: string) => void; icons?: boolean; off?: boolean; hint?: string }) {
+  return <>{types.map((k) => <TypeRow key={k} k={k} chosen={chosen === k} icons={icons} off={off} hint={hint} onPick={() => onPick(k)} />)}</>;
 }
 
 export function TypeSheet({ types, chosen, onPick, onClose }: { types: readonly string[]; chosen: string | null; onPick: (k: string) => void; onClose: () => void }) {
