@@ -109,7 +109,7 @@ the repository. Run the commands below in PowerShell 7, in the repository folder
 5. **Waits for your answer:** `gh secret set PRIVACY_CONTACT_NAME --repo $R` and the same for `PRIVACY_CONTACT_EMAIL` (no `--env`).
    Both are visible to anyone who opens the web app or the APK.
 6. Do **not** set yet: variables `R2_ACCOUNT_ID`, `R2_BUCKET`, `B2_DOCS_BUCKET`, `R2_PUBLIC_BASE_URL`; secrets `R2_USAGE_ACCESS_KEY_ID`,
-   `R2_USAGE_SECRET_ACCESS_KEY`. An R2 read key could download every document. So the storage-size part of the daily usage check stays off (its Backblaze deleted-files check still runs). Release gate G19 asks
+   `R2_USAGE_SECRET_ACCESS_KEY`. An R2 read key could download every document. So the storage-size part of the daily usage check stays off and R2 is not checked for public access (its Backblaze checks still run). Release gate G19 asks
    for its report: releasing without it needs your written waiver in docs/OWNER_DECISIONS.md. Until then, look at storage sizes on the two sites.
 7. Check: `gh variable list --repo $R`, `gh secret list --repo $R`, and the same with `--env ops` and `--env production` show the names.
 

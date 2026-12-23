@@ -699,7 +699,7 @@ Design: ADR-005 (keep-alive, backups, restore tests, usage), ADR-encryption-read
 | `keep-alive.yml` | `17 3 * * *` | `node ops/keepalive.ts`: POST `rpc/ping` with the publishable key, then the keep-alive heartbeat | `keep-alive` | STORY-097 |
 | `backup.yml` | `5 2 * * *` | `bash ops/backup.sh`: `pg_dump` (custom format, session pooler) piped into `age` (public recipients only), upload to B2 `db-backups` as `db-YYYY-MM-DD.dump.age` | `backup` | STORY-098 AC1-4 |
 | `restore-test.yml` | `41 4 1 * *` | `ops/restore-test.sh` (fresh dump, throwaway key, restore into a service-container Postgres, PASS/FAIL), `ops/check-stored-dump.ts` (newest stored dump is under 48 h old and not implausibly small, from the listing only; see "Stored dump check"), `ops/retention-check.ts` (nothing older than 7 days, hidden versions included) | `restore-test` | STORY-098 AC5-7 |
-| `usage.yml` | `11 4 * * *` | `ops/usage.ts` (R2 + B2 buckets with hidden versions + database size from `ops-usage`; one issue at 70%) and `ops/bucket-private.ts` (unsigned GET on each bucket), both only when `R2_ACCOUNT_ID` is set; `ops/hidden-versions.ts` (always; see "Hidden versions check") | `usage` | STORY-099 |
+| `usage.yml` | `11 4 * * *` | `ops/usage.ts` (R2 + B2 buckets with hidden versions + database size from `ops-usage`; one issue at 70%) (only when `R2_ACCOUNT_ID` is set, else a warning); `ops/bucket-private.ts` (always: unsigned GET on the two B2 buckets, on R2 too when its usage settings are set, else a warning; red if a bucket cannot be listed or R2 is half set); `ops/hidden-versions.ts` (always; see "Hidden versions check") | `usage` | STORY-099 |
 | `purge.yml` | `27 4 * * *` | `ops/purge.ts`: the four purge Edge Functions, in order (stubs until slice 4), then `ops/purge.ts activity-log` (`purge-activity-log`, STORY-070 AC10) as its own step that runs even if the first failed, then `ops/purge.ts rate-limit` (`purge-rate-limit-hits`, security L9, behind `public.purge_rate_limit_hits(p_now)`) the same way; the heartbeat needs both to succeed | `purge` | STORY-082 |
 
 Rules every one of them follows (checked by `ops/test/*workflow*.test.ts`): triggers are `schedule` and
@@ -769,7 +769,7 @@ Cloudflare Worker (separate): `WATCHDOG_SECRET`, `GITHUB_WATCHDOG_TOKEN`, variab
 The purge, account deletion and `expire-uploads` delete by name. Backblaze then only hides the file; the bucket's "Keep only the
 last version" rule (docs/OWNER_SETUP.md) removes it about a day later. `ops/hidden-versions.ts` lists every version of
 `documents-overflow` with the list-only usage key and fails the `usage` job with `warning:hidden_versions` when a version has been
-hidden for more than 3 days, counted from the delete marker (or the newer upload), not from the upload. It prints one fixed word
+hidden for more than 3 days, counted from the delete marker (or the newer upload). If that time is unknown (no marker, or no time on it) the upload time stands in, so the doubt warns. It prints one fixed word
 (`ok`, `warning:hidden_versions`, `error:config`, `error:measurement_failed`): no name, id or count. No new key and no cost.
 It runs even while the R2 part of the job is off, and after a failed step. The `usage` heartbeat is still sent only when
 `R2_ACCOUNT_ID` is set and every step passed, so with R2 off a red run is noticed through GitHub's failed-run notification only.

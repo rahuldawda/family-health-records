@@ -54,6 +54,19 @@ describe('STORY-082 hidden versions in documents-overflow (ops/hidden-versions.t
     expect(run({ Versions: null, DeleteMarkers: [marker(30)] })).toMatchObject(ok);
   });
 
+  it('STORY-082 a hidden version with no delete marker in the listing warns (hiding time unknown)', () => {
+    expect(run({ Versions: [version(83, false)] })).toMatchObject(warn);
+  });
+
+  it('STORY-082 a delete marker without a time warns', () => {
+    expect(run({ Versions: [version(83, false)], DeleteMarkers: [{ Key: KEY, IsLatest: true }] })).toMatchObject(warn);
+  });
+
+  it('STORY-082 a delete marker in the same second as the upload warns', () => {
+    const at = ago(83);
+    expect(run({ Versions: [{ ...version(83, false), LastModified: at }], DeleteMarkers: [{ Key: KEY, LastModified: at, IsLatest: true }] })).toMatchObject(warn);
+  });
+
   it('STORY-082 it lists all versions of documents-overflow, or the bucket the variable names', () => {
     for (const [env, bucket] of [[{}, 'documents-overflow'], [{ B2_DOCS_BUCKET: 'x-documents-overflow' }, 'x-documents-overflow']] as const) {
       const r = run('', { env });
@@ -79,7 +92,12 @@ describe('STORY-082 the daily workflow runs the hidden-version check (usage.yml)
     expect(Object.keys(s.env ?? {}).sort()).toEqual(['B2_DOCS_BUCKET', 'B2_REGION', 'B2_S3_ENDPOINT', 'B2_USAGE_APPLICATION_KEY', 'B2_USAGE_KEY_ID']);
   });
 
-  it('STORY-082 the steps that read R2, and the usage heartbeat, still wait for R2_ACCOUNT_ID', () => {
-    for (const re of [/ops\/usage\.ts/, /ops\/bucket-private\.ts/, /ops\/heartbeat\.ts/]) expect(step(re).if).toMatch(/vars\.R2_ACCOUNT_ID != ''/);
+  it('STORY-082 the storage-size step and the usage heartbeat still wait for R2_ACCOUNT_ID, and a warning says so', () => {
+    for (const re of [/ops\/usage\.ts/, /ops\/heartbeat\.ts/]) expect(step(re).if).toMatch(/vars\.R2_ACCOUNT_ID != ''/);
+    expect(step(/::warning title=Storage sizes not checked::/).if).toBe("vars.R2_ACCOUNT_ID == ''");
+  });
+
+  it('STORY-099 AC8 the bucket privacy step runs without R2 and after a failed step', () => {
+    expect(step(/node\s+ops\/bucket-private\.ts/).if).toBe('${{ !cancelled() }}');
   });
 });

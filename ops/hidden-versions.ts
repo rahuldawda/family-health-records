@@ -6,7 +6,9 @@ import { listAllVersions, type S3Object } from './s3.ts';
 const MAX_HIDDEN_MS = 3 * 86_400_000;
 
 export const hasStaleHidden = (objects: S3Object[], now: number): boolean =>
-  objects.some((o) => o.hiddenSince !== undefined && now - Date.parse(o.hiddenSince) > MAX_HIDDEN_MS);
+  // Negated on purpose (security HV1): an unknown or unreadable hiding time gives NaN and must warn. Without a delete marker the
+  // upload time stands in, which can only warn too early.
+  objects.some((o) => o.hidden === true && !(now - Date.parse(o.hiddenSince ?? o.lastModified) <= MAX_HIDDEN_MS));
 
 function main(): number {
   const need = (k: string) => process.env[k] ?? '';

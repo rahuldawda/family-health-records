@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   usage:
-    # The R2 steps below also wait for R2_ACCOUNT_ID; the Backblaze hidden-version check does not need R2.
+    # The storage-size step and the heartbeat also wait for R2_ACCOUNT_ID; the Backblaze checks do not need R2.
     if: vars.SUPABASE_URL != '' && vars.B2_S3_ENDPOINT != ''
     environment: ops
     runs-on: ubuntu-latest
@@ -49,6 +49,9 @@ jobs:
           else
             echo "FHR_OPS_DEPLOYED=true" >> "$GITHUB_ENV"
           fi
+      - name: Storage sizes are not checked without R2
+        if: vars.R2_ACCOUNT_ID == ''
+        run: echo "::warning title=Storage sizes not checked::R2_ACCOUNT_ID is not set, so storage and database size were not measured. Look at the sizes on the provider sites."
       - name: Storage and database usage
         if: env.FHR_OPS_DEPLOYED == 'true' && vars.R2_ACCOUNT_ID != ''
         env:
@@ -67,7 +70,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: node ops/usage.ts
       - name: Buckets are private
-        if: env.FHR_OPS_DEPLOYED == 'true' && vars.R2_ACCOUNT_ID != ''
+        if: ${{ !cancelled() }}
         env:
           B2_S3_ENDPOINT: ${{ vars.B2_S3_ENDPOINT }}
           B2_REGION: ${{ vars.B2_REGION }}
