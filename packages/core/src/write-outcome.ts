@@ -37,6 +37,8 @@ export async function saveCardReadBack(port: EmergencyCardPort, profileId: strin
  */
 export async function saveAboutReadBack(api: Pick<FamilyApi, 'saveAboutYou' | 'getAboutYou'>, token: string, v: { full_name: string; date_of_birth: string }): Promise<SaveAboutYouResult | { ok: false; status: number; code: 'unread' | 'gone' }> {
   const gone = (status: number) => (isEighteenOrOver(v.date_of_birth, todayInIndia(new Date())) ? { ok: false as const, status, code: 'gone' as const } : { ok: true as const, status: 'under_18' as const });
+  // no token: nothing is sent, so the server's 401 to it is never taken for an account that is gone
+  if (!token) return { ok: false, status: 0, code: 'offline' };
   const r = await api.saveAboutYou(token, v);
   if (!r.ok && r.status === 401) return gone(r.status);
   if (r.ok || r.code !== 'offline') return r;

@@ -46,6 +46,14 @@ describe('STORY-051 About you with no answer', () => {
     const r = await saveAboutReadBack({ saveAboutYou: async () => NONE, getAboutYou: async () => ({ ok: false, status, code: 'unauthorized' }) }, 't', { full_name: 'x', date_of_birth: `${new Date().getFullYear() - 10}-01-01` });
     expect(r).toEqual({ ok: true, status: 'under_18' });
   });
+  // security LA1: an expired token that could not be refreshed is '' on the phone; the server would answer 401, which must not read as "the account is gone"
+  it.each(['1950-01-01', `${new Date().getFullYear() - 10}-01-01`])('STORY-051 with no token nothing is sent and it counts as offline (date %s)', async (dob) => {
+    const send = vi.fn(async () => ({ ok: false as const, status: 401, code: 'unauthorized' }));
+    const get = vi.fn(send);
+    expect(await saveAboutReadBack({ saveAboutYou: send, getAboutYou: get as never }, '', { full_name: 'x', date_of_birth: dob })).toEqual({ ok: false, status: 0, code: 'offline' });
+    expect(send).not.toHaveBeenCalled();
+    expect(get).not.toHaveBeenCalled();
+  });
   it.each([500, 503])('STORY-051 a read-back that answers %s says nothing', async (status) => {
     expect(await run(async () => ({ ok: false, status, code: 'failed' }))).toMatchObject({ code: 'unread' });
   });

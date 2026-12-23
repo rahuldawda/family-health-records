@@ -354,7 +354,9 @@ export function AppRoot() {
 
   async function saveAbout(v: { full_name: string; date_of_birth: string }) {
     setAbout((a) => ({ ...a, status: 'saving' }));
-    const r = await saveAboutReadBack(familyApi, await accessToken(), v);
+    // '' when the token expired and could not be refreshed: nothing is sent (the server's 401 would read as "the account is gone")
+    const token = await accessToken();
+    const r = token ? await saveAboutReadBack(familyApi, token, v) : { ok: false as const, status: 0, code: 'offline' as const };
     if (r.ok && r.status === 'saved') { setScreen('gate'); await afterAbout(uiRef.current); return; }
     if (r.ok) {
       // Under 18: the server has already deleted the account. Clear the sign-in on the phone first, then draw the refusal (nothing typed is kept).
