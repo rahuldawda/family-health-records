@@ -79,6 +79,7 @@ The repository is public, so open findings are described only as far as the fix 
 | S5-B10 Android, the same three | `97bd3868`, then `fbc4ac59` | Approved, SA1 and SA2 are closed. Read in the code; the window over the chart was not tried on a phone. No CI run was found for this commit |
 | Layout C, colours and mode (C1, C2): native module, start-up plugin, web start-up script | `4f9bc622` | Approved for these parts, LC1 and LC2 below are Low. Read in the code; the Kotlin code was not compiled. No CI run was found for this commit |
 | STORY-110 with main and four approved branches, `App.tsx` only | `d2349114` | Approved. The page view and the new Home reads come after the "agree again" step on both apps. No CI run was found for this commit |
+| STORY-114 Android, correcting a charted value, with See on report and STORY-113 | `9cc44556` | Approved, CA1 to CA3 below are Low. The window over the chart was not tried on a phone. No CI run was found for this commit |
 | STORY-112 removal on request | `2fe6ca27`, then `34d5b78a` | Approved, RQ1 and RQ2 are closed. Merge after STORY-113: the migration is `20261222109000`. No CI run was found for this commit |
 | STORY-067 verified App Link, prepared and off | `f0f77c7c`, then `8bdc1d80` | Approved, AL1 and AL2 are closed |
 
@@ -166,11 +167,11 @@ guard is enough for them. Tests to add: a bulk PATCH, an upsert on the same id, 
   `authenticated` are refused, the emptied value can't be corrected back, and ids that don't belong together change nothing. It also works after the purge.
 - **CH3.** The steps are in `docs/OWNER_SETUP.md` 4a and the inventory row is as built. The checks on the hosted project itself are **not done**: before the family release.
 - **Before the merge.** (1) #158 first, or with it. (2) Database tests: 111 of 112 files green. The red one, `STORY-098_deletion_claims` (5, 6, 12), calls the undo without the text version; with it all 25 pass, so only the test is old. It needs its amendment. (3) `docs/compliance/DATA_INVENTORY.md` conflicts
-  with main: rows 30 and 31 from this branch, row 32 from main. (4) A CI run: none was found.
+  with main: row 31 from this branch, rows 30 and 32 from main (corrected: row 30 on main is newer). (4) A CI run: none was found.
 
 ### STORY-114 web
 
-- **CV1, Medium, function, not a leak.** The database refuses a converted number with more than six decimals; the apps round to 12 digits, not to six decimals. Creatinine and uric acid in µmol/L then cannot be saved, and the person is told that the number is wrong. The same line is in the check of new values, already on `main` (`packages/core/src/corrections/check.ts`, `packages/core/src/review/answer.ts`). Round to six decimals in one shared function and test every test and unit.
+- **CV1, Medium, function, not a leak, closed in `97d00771`.** The database refuses a converted number with more than six decimals; the apps round to 12 digits, not to six decimals. Creatinine and uric acid in µmol/L then cannot be saved, and the person is told that the number is wrong. The same line is in the check of new values, already on `main` (`packages/core/src/corrections/check.ts`, `packages/core/src/review/answer.ts`). Round to six decimals in one shared function and test every test and unit.
 - **CV2, Low, at the merge.** `main` already shows the line "who can remove this report", with its own `mayChange` and `contactName`. The branch adds the line again. Keep one. Six files conflict, so the merged head needs a short second look.
 - **CV3, Low.** An expired session (401) is shown as "you may not change this any more". Say so only for the server's own `not_allowed`.
 
@@ -179,6 +180,13 @@ guard is enough for them. Tests to add: a bulk PATCH, an upsert on the same id, 
 - **SA1, Low, closed in `fbc4ac59`** (30 seconds, and the native call stops when the page is left). Drawing a page has no time limit in the app (`apps/mobile/src/review/pictures.ts`, `page()`); the native call gives up only after 10 minutes, and later pages wait for it. Uploads already have a limit. Give the drawing one too, and stop the native call when it passes or when the page is left.
 - **SA2, Low, closed in `fbc4ac59`** ("Try again" makes a new one). When the session cannot be read, the held file is dropped, which is right, but the visit stays closed: "Try again" keeps failing until the person leaves the report (`apps/mobile/src/reports/ReportPageHost.tsx`). Make a new `createPictures` for the next try.
 - **To check on the emulator.** With the page open over a chart and over a report, the window list must show the secure flag on both windows. In the code of React Native 0.88.2 the window copies the flag from the app window when it opens.
+
+### STORY-114 Android
+
+- **CA1, Low, before the merge.** Row 30 of `docs/compliance/DATA_INVENTORY.md` (deletion markers) went back to an older text in this branch. Take the row from main.
+- **CA2, Low.** The correction sheet takes the secure flag from the window under it (read in React Native 0.88.2). The emulator check covers the page view, not this sheet: open the sheet in a flow and run `assert-secure-windows.sh 2`.
+- **CA3, Low.** CV3 applies here too: after an expired session the "Correct" buttons go away until the screen is opened again.
+- **Accepted.** When the check for "agree again" fails at the start and answers later, the step waits for Home, as STORY-110 AC1 asks. Reports, trends and a correction stay possible until then. The person sees nothing beyond their rights, the server checks each write, and a withdrawn consent is handled by the server.
 
 ### STORY-112 removal on request
 
