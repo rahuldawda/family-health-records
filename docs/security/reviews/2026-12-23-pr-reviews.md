@@ -11,7 +11,8 @@ The repository is public, so open findings are described only as far as the fix 
 | #105 trends (S5-B7) | `fa0db847` | Approved |
 | #113 reports list and report page (S5-B9) | `13fedaaa` | Approved, M1 before a release to the family |
 | Web "Download file", for #113 | `dd70428b`, `c601c9f0`, then `599e0606` | Approved, no open point (W1 to W3 are closed). Closes M1 of #113. The branch now carries #121 and design changes, see the merge order |
-| #114 health summary on Home (S5-B8) | `7f998487`, then `4bf41ffc` (on #155), `5d4f405f` and `2ee84b2e` | Approved, H1 is closed, H2 below is Low. `7f998487` was the first PR-stage security review on record for #114 |
+| #114 health summary on Home (S5-B8) | `7f998487`, then `4bf41ffc` (on #155), `5d4f405f` and `2ee84b2e` | Approved, H1 is closed, H2 is closed in `71e1e5b7`. `7f998487` was the first PR-stage security review on record for #114 |
+| App batch of 24 Dec (#114, delete buttons, sheet scroll, newer emergency card, STORY-114 AC15) | `b393bcc2` | Approved, no open point |
 | #114, a refused session removes the summary (web) | `12aeb02a` | Approved, no open point |
 | #119 publishing the consent texts | `98f4c768` | Approved, M2 before the first production deploy |
 | #120 auto-accept floors | `27f2d08a` | Approved for that commit, but see C1 |
@@ -26,7 +27,7 @@ The repository is public, so open findings are described only as far as the fix 
 | The same branch, drafts shared with the web | `f360816e`, then `cb468275` | Approved. Closes A1. Its Android flows must be green first |
 | Saved emergency card stays when the server fails | `698c0936`, then `6867495b` | Approved, no open point. A refused session (401, 403) shows no card |
 | #155 combined app update | `02401df3`, `867e5082` (with #125), then `b1f75521` | Approved: every part and the merges. CQ1 and S1 are closed |
-| STORY-098 deletions replayed after a restore; markers for removed profiles and under-18 refusals | `08f10328`, then `09e57fce` | Approved, R1 to R3 are closed. R4 and R5 before the family release. No High or Critical. Its CI must run first: none was found for this commit |
+| STORY-098 deletions replayed after a restore; markers for removed profiles and under-18 refusals (PR #158) | `08f10328`, `09e57fce`, then `1d9ec46d` | Approved, R1 to R7 are closed. R8 below is Low |
 | Emergency card: a kept draft never writes over a newer card | `bc7373fa`, then `12c58131` | Approved, no open point. The draft is carried over to the newer card, the contact as one unit, and a save changes only the version that was shown. A rule of the app, not of the server |
 | STORY-014 a corrected number clears the printed flag | `eea8fb02`, then `4deefe51` | Approved, F1 is closed. Its CI must run first: none was found for this commit |
 | Removal on request, `docs/ops/REMOVAL.md` | `59d88f60`, then `2345e3c7` | Approved, RM1 to RM4 are closed. Not yet run on the hosted project |
@@ -58,6 +59,8 @@ The repository is public, so open findings are described only as far as the fix 
 | Consent records go with the person, on #119 | `7185e8f5` | Approved |
 | The same branch, fix for CR1 | `ec7af463` | Approved, no open point |
 | STORY-110 agree again, server part | `475c5cee`, then `994360be` | Approved. T1 and T2 are fixed: with its two amendments applied, all 3758 database tests pass on an empty database |
+| STORY-110 agree again, server and apps | `d7fe6c49` | Approved, A1 to A3 below are Low. It is not ready to merge: see "STORY-110, before the merge" |
+| STORY-112 a release or deployment that lacks a setting stops | `71845b8a` | Approved, no open point |
 | CI: fewer queued jobs | `bdcac1f4`, `0574128f`, `0fafff5e` | Approved. The Low point is closed in `0fafff5e`: the release check judges only the newest full run of the commit. No live run was seen |
 | First real backup and restore test | `800287ff`, `def7c00c` | Approved. The Low point is closed in `def7c00c`: the two sign-in tables are compared too. Its two amendments are applied together |
 | STORY-089 update check, Android | `26bd1f8b`, `1fdef130`, then `0e4c538f` | Approved. U1 is closed in #155. The points on the redirect, the file name and "once a day" are closed in `1fdef130`; two Low texts below. The Kotlin module was not compiled yet |
@@ -91,16 +94,21 @@ The repository is public, so open findings are described only as far as the fix 
 - **T2 (STORY-110), test fault, fixed in `994360be`.** With `amend-110-join-current-text.mjs` applied, `STORY-091_consent_record.test.sql` fails: the first person joins with a text that the amendment has just made an older one. Make each pair of texts the current one
   before the join that uses it. This is a change to a protected test, so it needs the qa-lead.
 - **STORY-110, both parts together.** The server refuses "Undo withdrawal" from an app that does not send the text version. The app part must merge right after the server part.
+- **STORY-110, before the merge.** (1) #158 first: its migration number is lower, and a lower number that arrives after a higher one stops the deployment (from the workflow's command, not tried). (2) `amend-110-join-current-text.mjs` is not applied, and it stops at `e2e/support/seed.ts`, which another amendment has already changed; until then ten database test files fail. (3) The STORY-098 database test of the claims calls the undo function without the text version: three checks fail, and "a claim is final" passes for the wrong reason. Run with the text version on the combined database, both rules hold: an undone withdrawal is never claimed, and a claim cannot be undone.
+- **A1, Low (STORY-110, Android).** An invite link opened while the agree-again screen shows leads to "already a member", and "Back" there goes to Home, not back to that screen (`apps/mobile/src/AppRoot.tsx`, `InviteProblemScreen`). The next start asks again. Use `fromCard()` there. Read in the code, not tried on a phone.
+- **A2, Low (STORY-110).** `showAgreeAgain` does not check after its reads that the same person is still signed in (web: not at all; Android: only that somebody is). Keep the check object of the start and compare it before the screen is set.
+- **A3, Low (STORY-110, Android).** `deletedHere` leaves the agree-again state of the deleted account in memory until the next sign-in. Clear it there, as `signOut` does.
 - **STORY-109.** #119 merges first, and the E2E build step of `ci.yml` needs the two made-up contact values, or its browser tests fail.
 
 ### STORY-098 replay
 - **R1 (Medium), R2 and R3 (Low), fixed in `09e57fce`.** A database elsewhere needs `sslmode=verify-full`; `cancel_my_deletion` closes 30 seconds before day 7; an empty host is refused; the guide says which copies are too old, what a restore undoes and that nothing closes the app by itself.
-- **R4, Medium, before the family release.** A restore also brings back what people had taken back. A deletion that was cancelled after the copy was made is open again, and the deletion job, which the guide tells to run before reopening, then deletes the account and its files for good.
+- **R4, Medium, fixed in `1d9ec46d`.** A restore also brings back what people had taken back. A deletion that was cancelled after the copy was made is open again, and the deletion job, which the guide tells to run before reopening, then deletes the account and its files for good.
   Shown on a local database: the replay says `PASS` and the account is due. The same holds for an undone withdrawal and for a report taken out of the Trash. An upload that was under way when the copy was made can be removed as unfinished.
   Fix: the replay prints `NOTE decided_without_marker` when the restored database holds an open deletion request, or a withdrawn profile without a claim, that has no marker; and the guide says to settle each one, and the Trash, with the owner before `purge.yml` runs at all.
-- **R5, Low, with R4.** Step 1 disables `purge.yml`, and step 6 asks to run it. GitHub does not run a disabled workflow by hand (not tried here): say to enable it first, and only after the check of R4.
-- **R6, Low.** `docs/compliance/DATA_INVENTORY.md` (row 30) and `docs/OWNER_SETUP.md` know only the account marker. Add `profile-<id>` and `refused-<id>`; the second says that an account was refused as under 18. Without the three marker secrets an under-18 answer now ends in an error and waits for the nightly job.
-- **R7, Low.** The script does not refuse a copy older than its markers: stop when the date in `RESTORE_DUMP_KEY` is more than 30 days ago.
+- **R5, Low, fixed in `1d9ec46d`.** Step 1 disables `purge.yml`, and step 6 asks to run it. GitHub does not run a disabled workflow by hand (not tried here): say to enable it first, and only after the check of R4.
+- **R6, Low, fixed in `1d9ec46d`.** `docs/compliance/DATA_INVENTORY.md` (row 30) and `docs/OWNER_SETUP.md` know only the account marker. Add `profile-<id>` and `refused-<id>`; the second says that an account was refused as under 18. Without the three marker secrets an under-18 answer now ends in an error and waits for the nightly job.
+- **R7, Low, fixed in `1d9ec46d`.** The script does not refuse a copy older than its markers: stop when the date in `RESTORE_DUMP_KEY` is more than 30 days ago.
+- **R8, Low.** The list of decided deletions without a marker is read after the replay is saved. If that read fails, the script says `database_failed` and the guide says that nothing was changed, which is then not so. Running it again is safe. Read the list before the save, or say "run it again".
 - **Accepted.** The marker key (`writeFiles`, that prefix only) and the backup key (the whole bucket) can both write under `tombstones/`, so whoever holds one could add a marker. Before a replay, look in the Backblaze console whether the number of markers is plausible.
 
 ### Removal on request
@@ -171,7 +179,7 @@ guard is enough for them. Tests to add: a bulk PATCH, an upsert on the same id, 
 
 ### Later, all Low
 - **H1, Low (#114, web, Calm), fixed in `956a8f99`.** A session that ended elsewhere now removes the values from the screen.
-- **H2, Low (#114, web).** While a finger or mouse button is down, new content on Home waits. A person who has lost access gets no rows, so the summary goes from values to "empty", and that waits too: if the release is never reported, the values stay until the next press ends or Home is left.
+- **H2, Low (#114, web), fixed in `71e1e5b7`.** While a finger or mouse button is down, new content on Home waits. A person who has lost access gets no rows, so the summary goes from values to "empty", and that waits too: if the release is never reported, the values stay until the next press ends or Home is left.
   In `mayWait` (`apps/web/src/home/SummarySlot.tsx`) let values wait only for values, with a test. A refused read, a sign-out and another person never wait.
 - **F1, Medium (STORY-014), fixed in `4deefe51`.** A no-break space around a corrected number no longer gives an error that quotes the value. Tried with 23 kinds of Unicode space.
 - **S1, Low (#155), fixed in `b1f75521`.** `endOffline` in `apps/mobile/src/AppRoot.tsx` now clears what was typed on an emergency card first, before it waits for a held answer.
