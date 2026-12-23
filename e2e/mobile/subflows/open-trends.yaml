@@ -1,0 +1,26 @@
+# S5-B7 step: from Home to the Trends tab (TR-1) in either look. ASSUMED ids (the contract names none): `tab-trends` in the Standard frame (as `tab-more` is), `calm-tab-trends` in Calm (exists).
+# Waits for `trends-title`, then for `trends-loading` to go. Never waits on time.
+appId: dev.fhr.app
+---
+- runFlow:
+    when:
+      visible:
+        id: calm-tab-trends
+    commands:
+      - tapOn:
+          id: calm-tab-trends
+- runFlow:
+    when:
+      visible:
+        id: tab-trends
+    commands:
+      - tapOn:
+          id: tab-trends
+- extendedWaitUntil:
+    visible:
+      id: trends-title
+    timeout: 20000
+- extendedWaitUntil:
+    notVisible:
+      id: trends-loading
+    timeout: 30000
