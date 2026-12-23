@@ -22,7 +22,7 @@ export interface PointDetailsProps {
   /** At 1280 in Standard the details are a panel under the legend, not a dialog (the chart stays visible). */
   panel?: boolean;
   onClose: () => void;
-  /** Opens the report page (S5-B10 supplies it); the id of a value is all it needs. */
+  /** Opens the report page (S5-B10 supplies it, v1.1); the id of a value is all it needs. Without it there is no "See on report": no button leads nowhere (NAVIGATION 11.1). */
   onSee?: (pointId: string) => void;
 }
 
@@ -52,9 +52,9 @@ function Card({ c, calm, online, onSee }: { c: DetailCard; calm: boolean; online
       ) : null}
       {p.sourceDeleted ? (
         <p data-testid={`trend-deleted-note-${p.id}`}>{t('trends.details.deletedNote')}</p>
-      ) : (
-        <button type="button" className="btn btn-primary" data-testid={`trend-see-${p.id}`} aria-disabled={online ? undefined : 'true'} onClick={() => { if (online) onSee?.(p.id); }}>{online ? t('trends.details.see') : t('trends.offline')}</button>
-      )}
+      ) : onSee ? (
+        <button type="button" className="btn btn-primary" data-testid={`trend-see-${p.id}`} aria-disabled={online ? undefined : 'true'} onClick={() => { if (online) onSee(p.id); }}>{online ? t('trends.details.see') : t('trends.offline')}</button>
+      ) : null}
     </section>
   );
 }

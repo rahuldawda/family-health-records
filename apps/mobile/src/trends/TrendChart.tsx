@@ -128,9 +128,11 @@ export function TrendChart(p: TrendChartProps) {
   const steps = bandSteps(sel);
   const changed = steps.length > 1 ? steps[steps.length - 1] : undefined;
   const showTable = p.view === 'table';
+  // "Source" says where a value came from: it has something to say only with a way to the report (onSee, v1.1) or a deleted source
+  const sourceColumn = !!p.onSee || p.series.some((s) => s.points.some((pt) => pt.sourceDeleted));
+  const headers = [t('trends.table.date'), t('trends.table.value'), t('trends.table.unit'), t('trends.table.status'), t('trends.table.range'), ...(sourceColumn ? [t('trends.table.source')] : [])];
   const body = { color: c.onSurface, fontSize: sc.body.fontSize, lineHeight: sc.body.lineHeight, marginBottom: space[2] } as const;
   const kind = calm ? 'calm' : 'standard';
-  const headers = [t('trends.table.date'), t('trends.table.value'), t('trends.table.unit'), t('trends.table.status'), t('trends.table.range'), t('trends.table.source')];
 
   return (
     <View>
@@ -162,7 +164,7 @@ export function TrendChart(p: TrendChartProps) {
               {!pt.verified ? <StatusChip kind="unverified" size={kind} testId={`trend-table-status-${pt.id}`} /> : null}
               {pt.sourceDeleted
                 ? <StatusChip kind="sourceDeleted" size={kind} testId={`trend-table-source-${pt.id}`} />
-                : <Button kind="text" label={p.online === false ? t('trends.offline') : t('trends.table.see')} disabled={p.online === false} testID={`trend-row-see-${pt.id}`} onPress={() => p.onSee?.(pt.id)} />}
+                : p.onSee ? <Button kind="text" label={p.online === false ? t('trends.offline') : t('trends.table.see')} disabled={p.online === false} testID={`trend-row-see-${pt.id}`} onPress={() => p.onSee?.(pt.id)} /> : null}
             </View>
           ))}
         </View>

@@ -182,6 +182,8 @@ export function TrendChart(p: TrendChartProps) {
     if (p.view === 'table') tableRef.current?.focus(); else toggleRef.current?.focus();
   }, [p.view]);
   const showTable = p.view === 'table';
+  // "Source" says where a value came from: it has something to say only with a way to the report (onSee, v1.1) or a deleted source
+  const sourceColumn = !!p.onSee || p.series.some((s) => s.points.some((pt) => pt.sourceDeleted));
 
   return (
     <section className="trend-block">
@@ -200,7 +202,7 @@ export function TrendChart(p: TrendChartProps) {
               <table ref={tableRef} tabIndex={-1} className="trend-table" data-testid={`trend-table-${p.n}`}>
                 <caption>{t('trends.table.caption', { test: p.series.map((s) => p.names[s.markerCode] ?? s.markerCode).join(', ') })}</caption>
                 <thead>
-                  <tr><th scope="col">{t('trends.table.date')}</th><th scope="col">{t('trends.table.value')}</th><th scope="col">{t('trends.table.unit')}</th><th scope="col">{t('trends.table.status')}</th><th scope="col">{t('trends.table.range')}</th><th scope="col">{t('trends.table.source')}</th></tr>
+                  <tr><th scope="col">{t('trends.table.date')}</th><th scope="col">{t('trends.table.value')}</th><th scope="col">{t('trends.table.unit')}</th><th scope="col">{t('trends.table.status')}</th><th scope="col">{t('trends.table.range')}</th>{sourceColumn ? <th scope="col">{t('trends.table.source')}</th> : null}</tr>
                 </thead>
                 <tbody>
                   {p.series.flatMap((s) => s.points.map((pt) => ({ pt, s }))).map(({ pt, s }) => (
@@ -213,11 +215,13 @@ export function TrendChart(p: TrendChartProps) {
                         {!pt.verified ? <StatusChip kind="unverified" size={calm ? 'calm' : 'standard'} testId={`trend-table-status-${pt.id}`} /> : null}
                       </td>
                       <td data-label={t('trends.table.range')}>{pt.status === 'no_range' ? '' : (p.printed?.[pt.id] ? `${p.printed[pt.id]!.text} ${p.printed[pt.id]!.unit}` : bandText(pt, words))}</td>
-                      <td data-label={t('trends.table.source')}>
-                        {pt.sourceDeleted
-                          ? <StatusChip kind="sourceDeleted" size={calm ? 'calm' : 'standard'} testId={`trend-table-source-${pt.id}`} />
-                          : <button type="button" className="btn btn-text trend-see" data-testid={`trend-row-see-${pt.id}`} aria-disabled={p.online === false ? 'true' : undefined} onClick={() => { if (p.online !== false) p.onSee?.(pt.id); }}>{p.online === false ? t('trends.offline') : t('trends.table.see')}</button>}
-                      </td>
+                      {sourceColumn ? (
+                        <td className="trend-source" data-label={t('trends.table.source')}>
+                          {pt.sourceDeleted
+                            ? <StatusChip kind="sourceDeleted" size={calm ? 'calm' : 'standard'} testId={`trend-table-source-${pt.id}`} />
+                            : p.onSee ? <button type="button" className="btn btn-text trend-see" data-testid={`trend-row-see-${pt.id}`} aria-disabled={p.online === false ? 'true' : undefined} onClick={() => { if (p.online !== false) p.onSee?.(pt.id); }}>{p.online === false ? t('trends.offline') : t('trends.table.see')}</button> : null}
+                        </td>
+                      ) : null}
                     </tr>
                   ))}
                 </tbody>
