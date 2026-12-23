@@ -97,11 +97,11 @@ jobs:
           EXPO_PUBLIC_PRIVACY_CONTACT_EMAIL: ${{ secrets.PRIVACY_CONTACT_EMAIL }}
         run: node scripts/ci/check-build-values.mjs mobile
       - run: bash scripts/ci/retry.sh --label pnpm-install -- pnpm install --frozen-lockfile
-      # RELEASE_GATES.md Process step 1 and G25: no placeholder in any text a user can read, no promise of a feature that is not built, and a compliance sign-off for every consent version.
+      # RELEASE_GATES.md Process step 1, G22 and G25: no placeholder in any text a user can read or in the install guide, no promise of a feature that is not built, and a compliance sign-off for every consent version.
       - name: Release-only text gates
         env:
           FHR_RELEASE_GATES: "1"
-        run: pnpm --filter @fhr/ops exec vitest run test/STORY-091.release-texts.test.ts test/STORY-091.release-signoffs.test.ts
+        run: pnpm --filter @fhr/ops exec vitest run test/STORY-091.release-texts.test.ts test/STORY-091.release-signoffs.test.ts test/STORY-111.install-guide.test.ts
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
