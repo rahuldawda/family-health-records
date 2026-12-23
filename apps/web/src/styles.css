@@ -579,6 +579,21 @@ a.summary-card { cursor: pointer; }
   .summary--calm .summary-name { font-size: var(--type-calm-body-size); line-height: var(--type-calm-body-line); }
 }
 @media (forced-colors: active) { .summary-card, .summary-state, .summary-waiting { border: 1px solid CanvasText; } }
+/* STORY-107 range line (tokens.md 4.3): track and segment neutral, status colour on the marker only; a fixed height, never scaled with the text; not printed. */
+.range-line { display: block; align-self: stretch; width: 100%; }
+.range-line__track { fill: none; stroke: var(--color-outline); stroke-width: 2px; }
+.range-line--calm .range-line__track { stroke-width: 3px; }
+.range-line__segment { fill: var(--color-chart-band-fill); stroke: var(--color-outline); stroke-width: 1.5px; }
+.range-line--calm .range-line__segment { stroke-width: 2px; }
+.range-line__marker { stroke: var(--color-surface-container); stroke-width: 2px; }
+.range-line__marker--high { fill: var(--color-status-high); }
+.range-line__marker--low { fill: var(--color-status-low); }
+.range-line__marker--in_range { fill: var(--color-status-in-range); }
+.range-line__marker--high[data-hollow] { fill: var(--color-surface-container); stroke: var(--color-status-high); stroke-width: 2.5px; }
+.range-line__marker--low[data-hollow] { fill: var(--color-surface-container); stroke: var(--color-status-low); stroke-width: 2.5px; }
+.range-line__marker--in_range[data-hollow] { fill: var(--color-surface-container); stroke: var(--color-status-in-range); stroke-width: 2.5px; }
+@media print { .range-line { display: none; } }
+@media (forced-colors: active) { .range-line__track, .range-line__segment, .range-line__marker { stroke: CanvasText; } }
 /* S5-B8 Home widths (contract section 2): from 768 the summary needs room for two columns of cards; from 1280 Home is two columns, regions 1 to 4 on the left and the rest beside them. DOM order is unchanged. */
 @media (min-width: 48rem) { .home:has(> .summary), .calm-main:has(.summary), .home-bar:has(+ .home > .summary) { max-width: 64rem; } }
 @media (min-width: 80rem) {

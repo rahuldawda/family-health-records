@@ -1,9 +1,10 @@
 import { forwardRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { cardLabel, changeSentence, newerSentence, rangeLine, unitInWords, type SummaryCard as Card, type TextEnv } from '@fhr/core';
+import { cardLabel, changeSentence, lineRowOf, newerSentence, rangeLine, unitInWords, type SummaryCard as Card, type TextEnv } from '@fhr/core';
 import { formatDate } from '@fhr/i18n';
 import { summaryWords } from '@fhr/ui';
 import { RangeStatus, StatusChip } from '../RangeStatus.tsx';
+import { RangeLine } from '../RangeLine.tsx';
 import { SummaryIcon } from './Icons.tsx';
 import { wholeUnits } from '../Units.tsx';
 
@@ -28,6 +29,7 @@ export const SummaryCardView = forwardRef<HTMLElement, { card: Card; look: 'stan
   const size = look === 'calm' ? 'calm' : 'standard';
   const range = rangeLine(card, env);
   const change = changeSentence(card, env);
+  const line = lineRowOf(card);
   const label = cardLabel(card, env);
   const newer = newerSentence(card, env);
   // a link or button is named by its visible text first (WCAG 2.5.3 Label in Name), then the context a listener needs: units in words, "unverified", "source deleted"
@@ -49,6 +51,7 @@ export const SummaryCardView = forwardRef<HTMLElement, { card: Card; look: 'stan
         <RangeStatus state={card.status} size={size} testId={`summary-status-${k}`} sourceDeleted={card.sourceDeleted} deletedIds={{ words: `summary-deleted-${k}`, chip: `summary-chip-${k}-chip-sourceDeleted` }} />{SP}
         {card.unverified ? <span data-testid={`summary-unverified-${k}`}><StatusChip kind="unverified" size={size} testId={`summary-chip-${k}`} /></span> : null}
       </span>{SP}
+      {line !== null ? <RangeLine {...line} unverified={card.unverified} look={size} testId={`summary-rangeline-${k}`} /> : null}
       {range !== null && card.status !== 'no_range' ? <span className="summary-body" data-testid={`summary-range-${k}`}>{wholeUnits(range)}</span> : null}{SP}
       <span className="summary-small" data-testid={`summary-date-${k}`}>{env.formatDate(card.date)}</span>{SP}
       {change !== null ? (

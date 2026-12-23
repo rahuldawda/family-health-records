@@ -26,7 +26,7 @@ export type { ChartValuesRequest } from './chart-request.ts';
 export { CHART_ERROR_KEYS, createChartApi, toChartRow } from './chart-api.ts';
 export type { ChartApi, ChartReadResult } from './chart-api.ts';
 // S5-B8 (STORY-028): the Home health summary.
-export { buildSummary, outOfRangeCodes, summaryConfig, trendsEmptyKind } from './summary.ts';
+export { buildSummary, cardForRow, lineRowOf, outOfRangeCodes, summaryConfig, trendsEmptyKind } from './summary.ts';
 export type { ChartValue, Summary, SummaryCard, SummaryChange, SummaryOptions } from './summary.ts';
 export { cardLabel, changeSentence, englishEnv, newerSentence, newerSpoken, rangeLine, unitInWords } from './summary-text.ts';
 export type { TextEnv, Translate as SummaryTranslate } from './summary-text.ts';
@@ -46,3 +46,4 @@ export { TRENDS_FOREIGN_ROW_CODE, TRENDS_LOAD_FAILED_CODE, createTrends } from '
 export type { TrendsDeps, TrendsState, TrendsStore } from './trends-store.ts';
 export { createDocumentInfoApi } from './document-info.ts';
 export type { WaitingResult, DocumentInfo, DocumentInfoApi, DocumentInfoResult } from './document-info.ts';
+export * from './range-line.ts';

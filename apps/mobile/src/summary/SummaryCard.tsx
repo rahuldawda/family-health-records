@@ -1,10 +1,11 @@
 import type { ComponentRef, Ref } from 'react';
 import { Pressable, Text, View, type TextStyle } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { cardLabel, changeSentence, newerSentence, rangeLine, type SummaryCard as Card, type TextEnv } from '@fhr/core';
+import { cardLabel, changeSentence, lineRowOf, newerSentence, rangeLine, type SummaryCard as Card, type TextEnv } from '@fhr/core';
 import { formatDate } from '@fhr/i18n';
 import { radius, size as targets, space, summaryWords, type, typeCalm } from '@fhr/ui';
 import { useColors } from '../kit.tsx';
+import { RangeLine } from '../RangeLine.tsx';
 import { RangeStatus, StatusChip } from '../RangeStatus.tsx';
 import { SummaryGlyph } from './Glyph.tsx';
 
@@ -31,6 +32,7 @@ export function SummaryCardView({ card, look, onOpen, cardRef, onLayout }: { car
   const ts = calm ? typeCalm : type;
   const range = rangeLine(card, env);
   const change = changeSentence(card, env);
+  const line = lineRowOf(card);
   const label = cardLabel(card, env);
   const newer = newerSentence(card, env);
   const small = { color: c.onSurface, fontSize: ts.bodySmall.size, lineHeight: ts.bodySmall.lineHeight, fontWeight: weight(ts.bodySmall.weight) } as const;
@@ -48,6 +50,7 @@ export function SummaryCardView({ card, look, onOpen, cardRef, onLayout }: { car
         <RangeStatus state={card.status} size={calm ? 'calm' : 'standard'} testId={`summary-status-${k}`} sourceDeleted={card.sourceDeleted} deletedIds={{ words: `summary-deleted-${k}`, chip: `summary-chip-${k}-chip-sourceDeleted` }} />
         {card.unverified ? <View testID={`summary-unverified-${k}`}><StatusChip kind="unverified" size={calm ? 'calm' : 'standard'} testId={`summary-chip-${k}`} /></View> : null}
       </View>
+      {line !== null ? <View style={{ alignSelf: 'stretch', marginTop: space[2] }}><RangeLine {...line} unverified={card.unverified} look={look} testId={`summary-rangeline-${k}`} /></View> : null}
       {range !== null && card.status !== 'no_range' ? <Text testID={`summary-range-${k}`} style={[body, { marginTop: space[2] }]}>{range}</Text> : null}
       <Text testID={`summary-date-${k}`} style={[small, { marginTop: space[1] }]}>{env.formatDate(card.date)}</Text>
       {change !== null ? (
