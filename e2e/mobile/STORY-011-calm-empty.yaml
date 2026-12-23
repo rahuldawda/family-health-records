@@ -1,0 +1,78 @@
+# STORY-008 and STORY-011 in Calm on Android (S5-A8; seed-suggest-people-calm): fx21 has no text, so nothing is found. Calm shows "Date of report: not found" with "Choose date", and the type question "What kind of report is this?"
+# with Other chosen and marked Suggested; Save is on; choosing Bill is saved as bill (the driver reads the row). UNRUN until an emulator job runs it. Env: WHO, PATIENT_A, FILE, DATE_NOT_FOUND, QUESTION, SUGGESTED.
+appId: dev.fhr.app
+name: STORY-011 Calm with nothing found (Android)
+tags:
+  - slice5
+  - nightly
+---
+- runFlow:
+    file: subflows/sign-in-as.yaml
+    env:
+      WHO: ${WHO}
+- runFlow:
+    file: subflows/open-review.yaml
+    env:
+      FILE: ${FILE}
+      PERSON_ID: ${PATIENT_A}
+- assertVisible:
+    id: upload-type-question
+- assertVisible: ${QUESTION}
+- scrollUntilVisible:
+    element:
+      id: upload-type-option-other
+    direction: DOWN
+    timeout: 15000
+- assertVisible:
+    id: upload-type-option-other
+    checked: true
+- scrollUntilVisible:
+    element:
+      id: upload-type-suggested
+    direction: DOWN
+    timeout: 15000
+- assertVisible:
+    id: upload-type-suggested
+    text: ${SUGGESTED}
+- scrollUntilVisible:
+    element:
+      id: upload-date-line
+    direction: DOWN
+    timeout: 15000
+- assertVisible:
+    id: upload-date-line
+    text: ${DATE_NOT_FOUND}
+- scrollUntilVisible:
+    element:
+      id: upload-date-choose
+    direction: DOWN
+    timeout: 15000
+- assertVisible:
+    id: upload-date-choose
+- assertNotVisible:
+    id: upload-name-banner
+- assertVisible:
+    id: upload-save
+    enabled: true
+- scrollUntilVisible:
+    element:
+      id: upload-review-title
+    direction: UP
+    timeout: 30000
+- runFlow:
+    file: subflows/scroll-to.yaml
+    env:
+      ID: upload-type-option-bill
+- tapOn:
+    id: upload-type-option-bill
+- assertVisible:
+    id: upload-type-option-bill
+    checked: true
+- assertNotVisible:
+    id: upload-type-suggested
+- tapOn:
+    id: upload-save
+- extendedWaitUntil:
+    visible:
+      id: upload-saved
+    timeout: 60000

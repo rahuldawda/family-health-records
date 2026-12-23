@@ -1,0 +1,2 @@
+# android parts
+scripts/ci/android-parts.test.mjs
