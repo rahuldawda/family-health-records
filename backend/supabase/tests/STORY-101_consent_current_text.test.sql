@@ -3,7 +3,7 @@
 --   public.create_managed_profile(..., p_text_version, ...)                                                      service_role only
 -- Current = the newest published_at of the kind that is not after now.
 begin;
-select plan(16);
+select plan(26);
 \ir fixtures/rls_fixture.psql
 
 create function pg_temp.id(p text) returns uuid language sql immutable as $f$ select ('00000000-0000-0000-0000-0000000000' || p)::uuid $f$;
@@ -28,6 +28,24 @@ insert into public.consent_text_versions (kind, text_version, published_at) valu
 select is(to_regprocedure('public.undo_managed_consent_withdrawal(uuid,uuid,text,boolean,timestamptz)')::text, null, 'STORY-101 AC10 the form without a text version no longer exists');
 select is((select has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute') from pg_proc p where p.oid = 'public.undo_managed_consent_withdrawal(uuid,uuid,text,boolean,text,timestamptz)'::regprocedure), false,
           'STORY-101 AC10 only the server may run it');
+-- the list: can_undo for P_X (c7), withdrawn an hour ago
+create function pg_temp.can_undo(p_actor text, p_managed text default null, p_parental text default null, p_now timestamptz default now()) returns text language sql as
+  $f$ select coalesce((select e ->> 'can_undo' from jsonb_array_elements(public.list_withdrawn_managed_profiles(pg_temp.id(p_actor), p_now, p_managed, p_parental) -> 'profiles') e where e ->> 'profile_id' = pg_temp.id('c7')::text), 'not listed') $f$;
+select is(pg_temp.can_undo('a1', 'managed-10100002', 'parental-10100002'), 'true', 'STORY-101 AC10 the owner, with the current words: undo is offered');
+select is(pg_temp.can_undo('a1', 'managed-985a8bdb', 'parental-10100002'), 'false', 'STORY-101 AC10 an app with older words is not offered it');
+select is(pg_temp.can_undo('a1', '', ''), 'false', 'STORY-101 AC10 nor an app that names no text of the kind');
+select is(pg_temp.can_undo('a1'), 'true', 'STORY-101 AC10 without the versions the other rules alone decide');
+select is(pg_temp.can_undo('a2', 'managed-10100002'), 'true', 'STORY-101 AC10 the caregiver who created the profile');
+select is(pg_temp.can_undo('a1', 'managed-10100002', null, now() + interval '7 days'), 'false', 'STORY-101 AC10 not from t + 7 days');
+update public.memberships set role = 'member' where account_id = pg_temp.id('a2');
+select is(pg_temp.can_undo('a2', 'managed-10100002'), 'false', 'STORY-101 AC10 the creator who is no longer a caregiver sees it listed but cannot undo');
+update public.memberships set role = 'caregiver' where account_id = pg_temp.id('a2');
+insert into public.activity_log (group_id, actor_account_id, action, profile_id, at) values (pg_temp.id('b1'), pg_temp.id('a5'), 'consent_withdraw', pg_temp.id('c7'), now() - interval '1 hour');
+select is(pg_temp.can_undo('a1', 'managed-10100002'), 'false', 'STORY-101 AC10 a withdrawal made from outside the family is not the family''s to undo');
+select is(pg_temp.undo('managed-10100002'), 'forbidden', 'STORY-101 AC10 and the server refuses it, as the list said');
+delete from public.activity_log;
+select is((select has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute') from pg_proc p where p.proname = 'list_withdrawn_managed_profiles'), false, 'STORY-101 only the server reads the list');
+
 select is(pg_temp.undo('managed-985a8bdb'), 'consent_missing', 'STORY-101 AC10 the older version, the one the withdrawn record has, is refused');
 select is(pg_temp.undo(null), 'consent_missing', 'STORY-101 AC10 no version is refused');
 select is(pg_temp.undo('managed-10100003'), 'consent_missing', 'STORY-101 AC10 a version not published yet is refused');

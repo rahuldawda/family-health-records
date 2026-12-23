@@ -3,6 +3,7 @@
 --  * undo_managed_consent_withdrawal gets p_text_version and records it, instead of copying the withdrawn record's version. The form without it is dropped: an app that sends no version is refused.
 --    Everything else is the body of 20261221130000.
 --  * create_managed_profile accepted any version ever published. Body of 20261220130000 with that one condition changed.
+--  * list_withdrawn_managed_profiles: can_undo now means an undo by this caller would be taken now, not only "within 7 days" (below).
 -- Not changed: redeem-invite and the handover still accept any published privacy and family-visibility version.
 
 drop function public.undo_managed_consent_withdrawal(uuid, uuid, text, boolean, timestamptz);
@@ -134,3 +135,53 @@ end
 $$;
 revoke all on function public.create_managed_profile(uuid, uuid, text, date, text, text, text, boolean, timestamptz) from public, anon, authenticated;
 grant execute on function public.create_managed_profile(uuid, uuid, text, date, text, text, text, boolean, timestamptz) to service_role;
+
+-- ---------- the withdrawn list: "Undo withdrawal" is shown only where it works. can_undo is true when all of these hold for the person:
+--   now is before t + 7 days; the caller is the owner, or a caregiver who created the profile; the withdrawal was not made by somebody outside the family (D4 of 20261221130000);
+--   a current text of the person's kind is published; and, when the caller says which texts its build shows (p_managed_text, p_parental_text), the one of the person's kind is that current one.
+-- A caller that says neither gets the answer without the last condition. The answer has the same five fields as before. Body of 20261221080100 otherwise.
+drop function public.list_withdrawn_managed_profiles(uuid, timestamptz);
+create function public.list_withdrawn_managed_profiles(p_actor uuid, p_now timestamptz default now(), p_managed_text text default null, p_parental_text text default null)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_group uuid := app.group_of(p_actor);
+  v_role  text;
+  v_owner boolean;
+begin
+  if v_group is null then raise exception 'not_found' using errcode = 'P0001'; end if;
+  select m.role into v_role from public.memberships m where m.account_id = p_actor and m.group_id = v_group;
+  v_owner := coalesce(v_role = 'owner', false);
+  return jsonb_build_object('profiles', coalesce((
+    select jsonb_agg(jsonb_build_object(
+             'profile_id', w.id,
+             'undo_until', w.t + interval '7 days',
+             'delete_by', w.t + interval '23 days',
+             'backups_gone_by', w.t + interval '30 days',
+             'can_undo', p_now < w.t + interval '7 days'
+               and coalesce(v_owner or (v_role = 'caregiver' and w.managed_by = p_actor), false)
+               and not exists (select 1
+                                 from (select e.actor_account_id as by_account from public.activity_log e
+                                        where e.profile_id = w.id and e.action = 'consent_withdraw' order by e.at desc, e.id desc limit 1) l
+                                where l.by_account is not null
+                                  and not exists (select 1 from public.memberships m where m.account_id = l.by_account and m.group_id = v_group))
+               and coalesce((select p_managed_text is null and p_parental_text is null
+                                    or t.text_version = case w.kind when 'parental' then p_parental_text else p_managed_text end
+                               from public.consent_text_versions t where t.kind = w.kind and t.published_at <= now() order by t.published_at desc, t.text_version desc limit 1), false)
+           ) order by w.t, w.id)
+      from (select p.id, p.managed_by, max(c.withdrawn_at) as t, (array_agg(c.kind order by c.granted_at desc, c.id desc))[1] as kind
+              from public.profiles p
+              join public.consent_records c on c.subject_profile_id = p.id and c.kind in ('managed_adult', 'parental')
+             where p.group_id = v_group and p.account_id is null
+               and (v_owner or p.managed_by = p_actor)
+               and (p.approved_at is not null or not exists (select 1 from public.consent_records k where k.subject_profile_id = p.id and k.kind = 'parental'))
+             group by p.id
+            having bool_and(c.withdrawn_at is not null)) w), '[]'::jsonb));
+end
+$$;
+revoke all on function public.list_withdrawn_managed_profiles(uuid, timestamptz, text, text) from public, anon, authenticated;
+grant execute on function public.list_withdrawn_managed_profiles(uuid, timestamptz, text, text) to service_role;
