@@ -3,7 +3,7 @@
 import { log } from '@fhr/core';
 import { createClient } from '@supabase/supabase-js';
 import * as SecureStore from 'expo-secure-store';
-import { withRequestLimit } from './plain-get-fetch.ts';
+import { keepSessionUnlessRefused, withRequestLimit } from './plain-get-fetch.ts';
 import { createAuthOptions, storedSessionKey } from './supabase-auth-options.ts';
 
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
@@ -15,7 +15,7 @@ if (!url || !key) log('supabase_env_missing', { errorCode: 'build_env_not_set' }
 const baseUrl = url || 'http://invalid.invalid';
 const auth = createAuthOptions(SecureStore);
 const storageKey = storedSessionKey(baseUrl);
-export const supabase = createClient(baseUrl, key || 'missing', { auth, global: { fetch: withRequestLimit((input, init) => fetch(input, init), 10_000) } });
+export const supabase = createClient(baseUrl, key || 'missing', { auth, global: { fetch: withRequestLimit(keepSessionUnlessRefused((input, init) => fetch(input, init)), 10_000) } });
 
 /** The session as it is stored (STORY-051): the same storage instance the library writes through, so a read never sees half of a write. */
 export const storedSession = {

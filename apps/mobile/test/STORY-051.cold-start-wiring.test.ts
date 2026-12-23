@@ -20,12 +20,15 @@ describe('STORY-051 the start and the gate use the offline start rule', () => {
     const app = source('AppRoot.tsx');
     expect(app).toContain("if (start.mode === 'signed_out' && start.wipe) await endOffline('unauthorized');");
     expect(app).toContain('rt.session.start(account, rt.session.generation())');
-    expect(app).toContain('await familyApi.gateDeletionStatus(token)');
-    expect(app).toContain('await familyApi.gateAboutYou(token)');
+    expect(app).toContain('await askGate(async () => familyApi.gateDeletionStatus(await accessToken()), refreshOnce)');
+    expect(app).toContain('await askGate(async () => familyApi.gateAboutYou(await accessToken()), refreshOnce)');
+    expect(app).not.toContain('familyApi.gateDeletionStatus(token)');
+    expect(app).toContain('forceRefresh(() => supabase.auth.refreshSession())');
+    expect(app).toContain('refreshSession: refreshOnce,');
     expect(app).not.toContain('familyApi.deletionStatus(');
   });
   it('STORY-051 the auth client has a request limit and the library\'s own storage key; the expire link exists only in the E2E build', () => {
-    expect(source('supabase.ts')).toMatch(/global: \{ fetch: withRequestLimit\(.*, 10_000\) \}/);
+    expect(source('supabase.ts')).toMatch(/global: \{ fetch: withRequestLimit\(keepSessionUnlessRefused\(.*\), 10_000\) \}/);
     expect(source('AppRoot.tsx')).toContain("process.env.EXPO_PUBLIC_E2E_STANDIN === '1' && url === 'fhr-e2e://expire-session'");
   });
 });

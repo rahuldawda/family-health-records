@@ -2,6 +2,7 @@
 // - Removed by the owner (or any change of group that is not an approved leave): createGroupGuard wipes what the phone stores and signs out.
 // - Their own approved leave from the known group: nothing is wiped and nobody is signed out (STORY-068 AC9: the person keeps their own profile); the phone only
 //   learns the new group.
+// STORY-051: a 401 or 403 is first confirmed (one forced refresh, one more read), because a clock that is behind or a passing server fault must not wipe.
 // The first sync after signing in has nothing to compare with, so it only records the group. Nothing here logs; a failed read is just "offline".
 import { createGroupGuard } from './group-guard.ts';
 
@@ -16,26 +17,44 @@ export interface GroupSyncPorts {
   accountId(): Promise<string | null>;
   /** The group the server says the person belongs to now, and their approved leaves. A refused read must throw an error with `status` 401 or 403 (carried from the HTTP answer); every other error is read as offline. */
   readState(): Promise<GroupState>;
+  /** Forces one session refresh: 'refused' only when the sign-in server says the session is gone; 'no_answer' for anything that is not an answer. */
+  refreshSession(): Promise<'refreshed' | 'refused' | 'no_answer'>;
   /** Signs out of the group view; the app draws "You are no longer in this family". */
   signOut(): Promise<void>;
   now(): string;
 }
 export type GroupSyncOutcome = 'learned' | 'ok' | 'moved' | 'removed' | 'offline' | 'signed_out';
 
+/** 401 or 403 on a read the server answered; 0 for anything else. */
+const refusalStatus = (e: unknown): 401 | 403 | 0 => {
+  const status = typeof e === 'object' && e !== null ? (e as { status?: unknown }).status : undefined;
+  return status === 401 || status === 403 ? status : 0;
+};
+
+/** The group state; 'refused' (the guard's "left" case: a revoked session, a deleted account) only once it is confirmed; anything else is just no connection. */
+async function confirmedState(ports: GroupSyncPorts): Promise<GroupState | 'refused' | 'offline'> {
+  try {
+    return await ports.readState();
+  } catch (e) {
+    if (!refusalStatus(e)) return 'offline';
+  }
+  const refresh = await ports.refreshSession().catch(() => 'no_answer' as const);
+  if (refresh !== 'refreshed') return refresh === 'refused' ? 'refused' : 'offline';
+  try {
+    return await ports.readState();
+  } catch (e) {
+    // the sign-in server has just vouched for the session, so a 401 now is not about it; a 403 is the database saying no
+    return refusalStatus(e) === 403 ? 'refused' : 'offline';
+  }
+}
+
 export async function syncGroupMembership(ports: GroupSyncPorts): Promise<GroupSyncOutcome> {
   const me = await ports.accountId();
   if (!me) return 'signed_out';
-  let state: GroupState;
-  let refused = false;
-  try {
-    state = await ports.readState();
-  } catch (e) {
-    // A read the server REFUSED (401 or 403: a revoked session, a deleted account) is the guard's "left" case; anything else is just no connection.
-    const status = typeof e === 'object' && e !== null ? (e as { status?: unknown }).status : undefined;
-    if (status !== 401 && status !== 403) return 'offline';
-    refused = true;
-    state = { groupId: null, approvedLeaves: [] };
-  }
+  const read = await confirmedState(ports);
+  if (read === 'offline') return 'offline';
+  const refused = read === 'refused';
+  const state: GroupState = read === 'refused' ? { groupId: null, approvedLeaves: [] } : read;
   let known = await ports.load();
   // Refused with nothing recorded for this account: there is nothing to compare or wipe.
   if (refused && (!known || known.accountId !== me)) return 'offline';

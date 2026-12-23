@@ -23,8 +23,20 @@ describe('STORY-051 what a gate read tells', () => {
     await vi.advanceTimersByTimeAsync(10_000);
     expect(await r).toEqual({ answer: 'no_answer', status: null });
   });
-  it('STORY-051 refused: 401 or 403, whatever the body', async () => {
-    for (const s of [401, 403]) for (const body of ['{"message":"JWT expired"}', '<html></html>']) expect(await both(answering(s, body)), `${s}`).toEqual(['refused', 'refused']);
+  const ours = { functions: '{"error":"unauthorized"}', database: '{"code":"PGRST301","message":"JWT expired"}' };
+  const shaped = (status: number) => api((async (u: unknown) => new Response(String(u).includes('/rest/v1/') ? ours.database : ours.functions, { status })) as typeof fetch);
+  it('STORY-051 in our own shape: 401 is a question (unauthorized), 403 is refused', async () => {
+    expect(await both(shaped(401))).toEqual(['unauthorized', 'unauthorized']);
+    expect(await both(shaped(403))).toEqual(['refused', 'refused']);
+  });
+  it('STORY-051 T3 no answer: a 401 or 403 that is not our API\'s own shape', async () => {
+    for (const s of [401, 403]) for (const body of ['{}', '{"message":"Invalid API key"}', '{"code":401,"message":"Invalid JWT"}', '<html></html>']) expect(await both(answering(s, body)), `${s} ${body}`).toEqual(['no_answer', 'no_answer']);
+  });
+  it('STORY-051 the membership read carries a 401 or 403 only when the database itself says it', async () => {
+    for (const s of [401, 403]) {
+      expect(await answering(s, ours.database).loadGroupState('t')).toMatchObject({ ok: false, status: s });
+      for (const body of ['<html></html>', '{"message":"x"}', ours.functions]) expect(await answering(s, body).loadGroupState('t'), body).toMatchObject({ ok: false, status: 0 });
+    }
   });
   it('STORY-051 answered: the value on success, nothing on another error', async () => {
     expect(await answering(200, '{"state":"locked"}').gateDeletionStatus('t')).toEqual({ answer: 'answered', status: { state: 'locked' } });

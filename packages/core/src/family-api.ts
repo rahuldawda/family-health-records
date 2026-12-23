@@ -15,8 +15,9 @@ const str = (v: unknown): string => (typeof v === 'string' ? v : '');
 export type FamilyFailure = { ok: false; status: number; code: string };
 export type FamilyResult<T> = ({ ok: true } & T) | FamilyFailure;
 
-/** STORY-051: what a gate read tells about the session. Only `no_answer` may open the copy saved on the phone; `refused` (401 or 403) never does. */
-export type GateAnswer = 'answered' | 'no_answer' | 'refused';
+/** STORY-051: what a gate read tells about the session. Only `no_answer` may open the copy saved on the phone; `refused` (a 403 in our API's own shape) never does. `unauthorized` (a 401 in that shape) is a
+ *  question: the app refreshes the session once and reads again before it decides. A 401 or 403 in any other shape is not our API speaking, so it is `no_answer`. */
+export type GateAnswer = 'answered' | 'no_answer' | 'refused' | 'unauthorized';
 export interface AboutYou { fullName: string; dateOfBirth: string | null; confirmed: boolean }
 export type SaveAboutYouResult =
   | { ok: true; status: 'saved' }
@@ -116,6 +117,9 @@ export function createFamilyApi(o: BackendOptions & { startupTimeoutMs?: number 
       return res.status;
     } catch { return 0; }
   }
+  /** The error body of our API itself: an Edge Function answers `{error}`, PostgREST `{code, message}`. A gateway, a proxy or a captive portal answers something else. */
+  const functionError = (j: unknown): boolean => isRecord(j) && typeof j.error === 'string';
+  const databaseError = (j: unknown): boolean => isRecord(j) && typeof j.code === 'string' && typeof j.message === 'string';
   /** A POST the app gate waits for, keeping what `post` loses: whether the server answered at all. `json` is set only for a readable success. A 2xx that is not JSON is not the server (a captive portal). */
   async function gate(name: string, accessToken: string): Promise<{ answer: GateAnswer; json: Record<string, unknown> | null }> {
     try {
@@ -124,7 +128,11 @@ export function createFamilyApi(o: BackendOptions & { startupTimeoutMs?: number 
           method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer', body: '{}',
           headers: { apikey: o.publishableKey, 'content-type': 'application/json', authorization: `Bearer ${accessToken}` }, ...(signal ? { signal } : {}),
         });
-        if (res.status === 401 || res.status === 403) return { answer: 'refused' as const, json: null };
+        if (res.status === 401 || res.status === 403) {
+          const body: unknown = await res.json().catch(() => null);
+          if (!(name.startsWith('rest/') ? databaseError : functionError)(body)) return { answer: 'no_answer' as const, json: null };
+          return { answer: res.status === 401 ? ('unauthorized' as const) : ('refused' as const), json: null };
+        }
         if (res.status === 408 || res.status >= 500) return { answer: 'no_answer' as const, json: null };
         if (!res.ok) return { answer: 'answered' as const, json: null };
         const json: unknown = await res.json().catch(() => null);
@@ -267,7 +275,12 @@ export function createFamilyApi(o: BackendOptions & { startupTimeoutMs?: number 
     async loadGroupState(accessToken: string): Promise<FamilyResult<{ state: GroupState }>> {
       const m = await get('memberships?select=group_id&limit=1', accessToken);
       const l = await get('leave_requests?select=group_id,decided_at&status=eq.approved&order=decided_at.desc&limit=5', accessToken);
-      if (!m.ok || !l.ok || !Array.isArray(m.json) || !Array.isArray(l.json)) return { ok: false, status: m.ok ? l.status : m.status, code: m.status === 0 || l.status === 0 ? 'offline' : 'failed' };
+      if (!m.ok || !l.ok || !Array.isArray(m.json) || !Array.isArray(l.json)) {
+        const bad = m.ok ? l : m;
+        // STORY-051: a 401 or 403 that is not the database's own error says nothing about this person, so it reads as no answer and never removes what the phone saved
+        const status = (bad.status === 401 || bad.status === 403) && !databaseError(bad.json) ? 0 : bad.status;
+        return { ok: false, status, code: m.status === 0 || l.status === 0 ? 'offline' : 'failed' };
+      }
       const first = m.json.find(isRecord);
       const approvedLeaves = l.json.filter(isRecord).flatMap((x) => (typeof x.group_id === 'string' && typeof x.decided_at === 'string' ? [{ groupId: x.group_id, decidedAt: x.decided_at }] : []));
       return { ok: true, state: { groupId: first && typeof first.group_id === 'string' ? first.group_id : null, approvedLeaves } };

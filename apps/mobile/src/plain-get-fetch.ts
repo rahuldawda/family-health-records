@@ -19,3 +19,22 @@ export function withRequestLimit(inner: typeof fetch, ms: number): typeof fetch 
     return inner(input, { ...init, signal: stop.signal });
   }) as typeof fetch;
 }
+
+// STORY-051: auth-js 2.120.1 deletes the stored session on every refresh failure it does not retry (it retries only a failed request and 500-504 or 520-530), so a 429, a captive portal page or a gateway's 4xx
+// would sign the person out and wipe the saved emergency cards. Only a new session, or Auth naming the session as gone, may reach the library; any other answer to a refresh is thrown as a failed request.
+const SESSION_GONE = new Set(['refresh_token_not_found', 'refresh_token_already_used', 'session_not_found', 'session_expired', 'user_not_found', 'user_banned']); // auth-js 2.120.1 error-codes.d.ts
+
+export function keepSessionUnlessRefused(inner: typeof fetch): typeof fetch {
+  return (async (input: Parameters<typeof fetch>[0], init?: RequestInit) => {
+    const res = await inner(input, init);
+    const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+    if (!url.includes('/auth/v1/token?grant_type=refresh_token')) return res;
+    const text = await res.text();
+    let body: Record<string, unknown> = {};
+    try { const j: unknown = JSON.parse(text); if (typeof j === 'object' && j !== null) body = j as Record<string, unknown>; } catch { /* not JSON */ }
+    const renewed = res.ok && typeof body.access_token === 'string' && typeof body.refresh_token === 'string';
+    const gone = !res.ok && res.status < 500 && res.status !== 429 && [body.code, body.error_code].some((c) => typeof c === 'string' && SESSION_GONE.has(c));
+    if (!renewed && !gone) throw new TypeError('session refresh not answered');
+    return new Response(text, { status: res.status, headers: res.headers });
+  }) as typeof fetch;
+}

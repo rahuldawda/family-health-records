@@ -4,7 +4,7 @@ import { accountIdFromToken } from '@fhr/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mayEnterOffline, offlineBody, recheckVerdict } from '../src/offline/cold-start.ts';
 import { decideStart, gateOutcome, leaveSavedCopy, parseStoredSession } from '../src/offline/start.ts';
-import { withRequestLimit } from '../src/plain-get-fetch.ts';
+import { keepSessionUnlessRefused, withRequestLimit } from '../src/plain-get-fetch.ts';
 import { storedSessionKey } from '../src/supabase-auth-options.ts';
 import { createSecureTokenStorage } from '../src/token-storage.ts';
 
@@ -23,7 +23,7 @@ async function phone(fetchFn: typeof fetch, exp = -60) {
   const storage = createSecureTokenStorage({ getItemAsync: async (k) => secure.get(k) ?? null, setItemAsync: async (k, v) => { secure.set(k, v); }, deleteItemAsync: async (k) => { secure.delete(k); } });
   const key = storedSessionKey(URL_);
   await storage.setItem(key, JSON.stringify({ access_token: token(now() + exp), refresh_token: 'r1', expires_at: now() + exp, expires_in: 3600, token_type: 'bearer', user: { id: ME } }));
-  const client = createClient(URL_, 'publishable', { auth: { storage, storageKey: key, persistSession: true, autoRefreshToken: false, detectSessionInUrl: false }, global: { fetch: withRequestLimit(fetchFn, 10_000) } });
+  const client = createClient(URL_, 'publishable', { auth: { storage, storageKey: key, persistSession: true, autoRefreshToken: false, detectSessionInUrl: false }, global: { fetch: withRequestLimit(keepSessionUnlessRefused(fetchFn), 10_000) } });
   const readStored = async () => parseStoredSession(await storage.getItem(key), accountIdFromToken);
   const start = (online: boolean) => decideStart({ readStored, liveSession: async () => !!(await client.auth.getSession()).data.session, phoneOnline: async () => online, now: () => Date.now() });
   return { client, storage, key, readStored, start };

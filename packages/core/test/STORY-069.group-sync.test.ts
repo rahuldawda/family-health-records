@@ -7,7 +7,7 @@ function setup(o: { known?: KnownGroup | null; state: () => Promise<GroupState>;
   let known = o.known ?? null;
   const out = () => syncGroupMembership({
     load: async () => known, save: async (k) => { calls.push('save'); known = k; }, clear: async () => { calls.push('wipe'); known = null; },
-    accountId: async () => (o.account === undefined ? 'me' : o.account), readState: o.state, signOut: async () => { calls.push('signOut'); }, now: () => '2026-12-21T00:00:00Z',
+    accountId: async () => (o.account === undefined ? 'me' : o.account), readState: o.state, refreshSession: async () => 'refused', signOut: async () => { calls.push('signOut'); }, now: () => '2026-12-21T00:00:00Z',
   });
   return { out, calls, known: () => known };
 }
@@ -82,5 +82,29 @@ describe('STORY-069 AC2 the phone asks which family the person is in', () => {
     const other = setup({ known: { ...KNOWN, accountId: 'someone-else' }, state: refuse });
     expect(await other.out()).toBe('offline');
     expect(none.calls.concat(other.calls)).toEqual([]);
+  });
+});
+
+describe('STORY-051 a refused read is confirmed before anything is wiped', () => {
+  const refusal = (status: number) => Object.assign(new Error('r'), { status });
+  /** The first read is refused with 401; `second` is what the read after the refresh does. */
+  async function confirmed(refresh: () => Promise<'refreshed' | 'refused' | 'no_answer'>, second: number | 'ok') {
+    let reads = 0;
+    const calls: string[] = [];
+    const outcome = await syncGroupMembership({
+      load: async () => KNOWN, save: async () => {}, clear: async () => { calls.push('wipe'); }, accountId: async () => 'me', refreshSession: refresh,
+      readState: async () => { reads++; if (reads === 1) throw refusal(401); if (second !== 'ok') throw refusal(second); return { groupId: 'g1', approvedLeaves: [] }; },
+      signOut: async () => { calls.push('signOut'); }, now: () => '2026-12-21T00:00:00Z',
+    });
+    return { outcome, calls, reads };
+  }
+  it('STORY-051 no answer from the refresh, or a refresh that throws: offline, one read, nothing wiped', async () => {
+    for (const refresh of [async () => 'no_answer' as const, async (): Promise<never> => { throw new Error('x'); }]) expect(await confirmed(refresh, 'ok')).toEqual({ outcome: 'offline', calls: [], reads: 1 });
+  });
+  it('STORY-051 renewed, then: a good read is ok; 401 or a server error is offline; 403 is a removal', async () => {
+    const renewed = async () => 'refreshed' as const;
+    expect(await confirmed(renewed, 'ok')).toEqual({ outcome: 'ok', calls: [], reads: 2 });
+    for (const s of [401, 500, 429]) expect(await confirmed(renewed, s), String(s)).toEqual({ outcome: 'offline', calls: [], reads: 2 });
+    expect(await confirmed(renewed, 403)).toEqual({ outcome: 'removed', calls: ['wipe', 'signOut'], reads: 2 });
   });
 });

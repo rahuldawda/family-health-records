@@ -44,6 +44,29 @@ export async function decideStart(p: { readStored(): Promise<StoredSession | nul
   return { mode: 'signed_out', wipe: after === null };
 }
 
+export type Refreshed = 'refreshed' | 'refused' | 'no_answer';
+/** A forced refresh waits no longer than this; the auth library retries a failed one for longer by itself. */
+export const REFRESH_LIMIT_MS = 15_000;
+
+/** One forced refresh. 'refused' only for an error the auth library does not retry: `keepSessionUnlessRefused` lets only a real refusal of the session reach it as such. */
+export async function forceRefresh(refresh: () => Promise<{ data: { session: unknown }; error: { name: string } | null }>): Promise<Refreshed> {
+  const r = await within(refresh, REFRESH_LIMIT_MS);
+  if (r?.data.session) return 'refreshed';
+  const name = r?.error?.name;
+  return name && name !== 'AuthRetryableFetchError' && name !== 'AuthRefreshDiscardedError' ? 'refused' : 'no_answer';
+}
+
+/** A gate read, where a 401 is a question and not an answer: refresh once and read again. `read` takes the current access token each time. */
+export async function askGate<T extends { answer: GateAnswer }>(read: () => Promise<T>, refresh: () => Promise<Refreshed>): Promise<T> {
+  const first = await read();
+  if (first.answer !== 'unauthorized') return first;
+  const r = await refresh();
+  if (r !== 'refreshed') return { ...first, answer: r };
+  const again = await read();
+  // still 401 just after the sign-in server renewed the session: not a refusal of this person (the rule, docs/security/STORY-051-offline-start.md)
+  return again.answer === 'unauthorized' ? { ...again, answer: 'no_answer' } : again;
+}
+
 /** One gate read that did not pass: open the saved copy, treat the session as refused (wipe, open nothing), or keep "Try again". */
 export function gateOutcome(i: { answer: GateAnswer; phoneOnline: boolean; savedCopy: OpenState | null }): 'saved_copy' | 'refused' | 'retry' {
   if (i.answer === 'refused') return 'refused';

@@ -30,7 +30,7 @@ import { useFamilyRole } from './useFamilyRole.ts';
 import { useOnline } from './useOnline.ts';
 import { phoneOnline } from './online.ts';
 import { offlineBody, recheckVerdict } from './offline/cold-start.ts';
-import { decideStart, gateOutcome, leaveSavedCopy, parseStoredSession } from './offline/start.ts';
+import { askGate, decideStart, forceRefresh, gateOutcome, leaveSavedCopy, parseStoredSession } from './offline/start.ts';
 import type { CalmTabName } from './CalmShell.tsx';
 import { showLookSetup } from './lookFlow.ts';
 import { FamilyFlow } from './FamilyFlow.tsx';
@@ -223,6 +223,7 @@ export function AppRoot() {
     void (async () => { const tk = await accessToken(); const me = tk ? accountIdFromToken(tk) : null; if (live && me) await offlineLocal.save(me, { look: look.mode }); })();
     return () => { live = false; };
   }, [signedIn, look.status, look.chosen, look.mode]);
+  const refreshOnce = useCallback(() => forceRefresh(() => supabase.auth.refreshSession()), []);
   // STORY-069 AC2: asks the server which family this person is in. If it is no longer the one this phone knew (the owner removed them), the phone wipes what
   // it stores, signs out and draws SI-6. An approved leave of their own (STORY-068) only updates what the phone knows. Offline changes nothing.
   const syncGroup = useCallback(async () => {
@@ -234,10 +235,11 @@ export function AppRoot() {
         if (!r.ok) throw Object.assign(new Error('not read'), { status: r.status }); // the status lets a 401 or 403 reach the guard
         return r.state;
       },
+      refreshSession: refreshOnce,
       signOut: async () => { await endOffline('membership_ended'); await supabase.auth.signOut({ scope: 'local' }); setIn(false); setScreen('removed'); },
       now: () => new Date().toISOString(),
     });
-  }, [setIn, endOffline]);
+  }, [setIn, endOffline, refreshOnce]);
   const leaveInvite = useCallback(() => { setInvite(clearInvite); setJoinError(null); setJoinBusy(false); setScreen('signin'); }, []);
 
   // A link that arrives while the app is still starting (a `url` event before boot has chosen the first screen) is kept and handled once the
@@ -322,8 +324,9 @@ export function AppRoot() {
       if (outcome === 'refused') await endOffline('unauthorized');
       setGate({ failed: true });
     };
+    // a 401 is confirmed by one forced refresh and a second read before it means anything
     // A deletion request under way comes first (STORY-088 AC12): nothing of the family is drawn, and a status that cannot be read never opens the family.
-    const del = token ? await familyApi.gateDeletionStatus(token) : null;
+    const del = token ? await askGate(async () => familyApi.gateDeletionStatus(await accessToken()), refreshOnce) : null;
     if (!signedInRef.current) return;
     const st = del?.status ?? null;
     const after = afterSignIn(st);
@@ -332,7 +335,7 @@ export function AppRoot() {
       await endOffline('deletion_requested'); // the server has said no: no copy stays, whatever the person does next
       setDeletion({ keep: 'idle', canKeep: after === 'pending', deleteBy: st.delete_by ?? '', cancelUntil: st.cancel_until ?? '', backupsGoneBy: st.backups_gone_by ?? '' }); return;
     }
-    const r = token ? await familyApi.gateAboutYou(token) : null;
+    const r = token ? await askGate(async () => familyApi.gateAboutYou(await accessToken()), refreshOnce) : null;
     if (!signedInRef.current) return;
     if (!r?.about) { await notPassed(r?.answer ?? 'no_answer'); return; }
     if (r.about.confirmed) { await afterAbout(uiRef.current); void syncGroup(); return; }
@@ -342,7 +345,7 @@ export function AppRoot() {
       date: parts ? { day: String(Number(parts[2])), month: String(Number(parts[1])), year: parts[0] ?? '' } : undefined,
     });
     setScreen('aboutYou');
-  }, [afterAbout, syncGroup, enterSavedCopy, endOffline]);
+  }, [afterAbout, syncGroup, enterSavedCopy, endOffline, refreshOnce]);
 
   // The phone is back online: the deletion and About you checks run again, in the background, before any online data shows (security condition c). A check that cannot be made now keeps the saved copy and is asked again; only a definite no wipes it and signs out.
   useEffect(() => {
@@ -353,8 +356,8 @@ export function AppRoot() {
       let verdict: 'pass' | 'negative' | 'unknown';
       try {
         const token = await accessToken();
-        const del = token ? await familyApi.gateDeletionStatus(token) : null;
-        const about = token && del?.status ? await familyApi.gateAboutYou(token) : null;
+        const del = token ? await askGate(async () => familyApi.gateDeletionStatus(await accessToken()), refreshOnce) : null;
+        const about = token && del?.status ? await askGate(async () => familyApi.gateAboutYou(await accessToken()), refreshOnce) : null;
         verdict = recheckVerdict({ status: del?.status ?? null, about: about?.about ? { confirmed: about.about.confirmed } : null, refused: del?.answer === 'refused' || about?.answer === 'refused' });
       } catch { verdict = 'unknown'; }
       if (!live) return;
