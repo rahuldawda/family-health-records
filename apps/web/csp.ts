@@ -31,7 +31,7 @@ export const cspFor = (supabase: string | null, storage: string[] = []): string 
   "img-src 'self' data:",
   "font-src 'self'",
   `connect-src 'self'${supabase ? ` ${supabase}` : ''}${storage.map((s) => ` ${s}`).join('')}`,
-  "worker-src 'self'",
+  "worker-src 'self' blob:",
   "manifest-src 'self'",
   "base-uri 'none'",
   "form-action 'none'",
