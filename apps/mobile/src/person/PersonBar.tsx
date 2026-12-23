@@ -1,5 +1,5 @@
 import { useRef, useState, type ComponentRef } from 'react';
-import { AccessibilityInfo, findNodeHandle, Pressable, Text, View } from 'react-native';
+import { AccessibilityInfo, findNodeHandle, Pressable, Text, useWindowDimensions, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { choosablePeople, showPersonButton, type PersonChoiceController } from '@fhr/core';
 import { size, space } from '@fhr/ui';
@@ -9,13 +9,18 @@ import { usePersonChoice } from './usePersonChoice.ts';
 
 export type PersonTab = 'home' | 'reports' | 'trends';
 
+const NBSP = '\u00a0';
+
 /**
- * The person button of Home, Reports and Trends (S5-B4) with its sheet, "not saved" line and "person gone" message. Nothing is drawn until the people and the stored
- * choice have loaded and at least two people can be chosen. `everyone` is Reports only (S5-B9 mounts it).
+ * The person button of Home, Reports and Trends (S5-B4) with its sheet, "not saved" line and "person gone" message. The button is drawn only once the people and the stored
+ * choice have loaded and at least two people can be chosen; until then, and with one person, its room stays empty, so nothing under it moves while someone is pressing it. `everyone` is Reports only (S5-B9 mounts it).
  */
 export function PersonBar({ choice, tab, online = true, calm = false, everyone = false, part = 'both' }: { choice: PersonChoiceController; tab: PersonTab; online?: boolean; calm?: boolean; everyone?: boolean; /** Calm keeps only the button in the fixed top bar; the "not saved" line and the "gone" message go at the top of the content. */ part?: 'button' | 'notices' | 'both' }) {
   const st = usePersonChoice(choice);
   const [open, setOpen] = useState(false);
+  const { width, fontScale } = useWindowDimensions();
+  // The label runs to two lines beside Settings on a phone's Calm bar, and on any phone at large text: the room takes two lines there.
+  const roomText = (calm && width < 600) || width / fontScale < 220 ? `${NBSP}\n${NBSP}` : NBSP;
   const ref = useRef<ComponentRef<typeof Pressable>>(null);
   const close = () => {
     setOpen(false);
@@ -23,17 +28,17 @@ export function PersonBar({ choice, tab, online = true, calm = false, everyone =
     const node = ref.current ? findNodeHandle(ref.current) : null;
     if (node) setTimeout(() => AccessibilityInfo.setAccessibilityFocus(node), 300);
   };
-  if (st.status !== 'ready') return null;
-  const r = choice.resolve(tab);
-  const name = st.people.find((x) => x.id === r.personId);
-  const notices = st.notSaved || st.unsure || st.goneNotice ? (
+  const ready = st.status === 'ready';
+  const r = ready ? choice.resolve(tab) : null;
+  const name = r ? st.people.find((x) => x.id === r.personId) : undefined;
+  const notices = ready && (st.notSaved || st.unsure || st.goneNotice) ? (
     <View style={{ marginBottom: space[3] }}>
       {st.notSaved || st.unsure ? <WhoseNotSaved unsure={st.unsure} /> : null}
       {st.goneNotice ? <WhoseGone calm={calm} onDismiss={() => choice.dismissGone()} /> : null}
     </View>
   ) : null;
   if (part === 'notices') return notices;
-  const hasButton = showPersonButton(st.people) && (name || r.everyone);
+  const hasButton = r !== null && showPersonButton(st.people) && (name || r.everyone);
   const showEveryone = everyone && tab === 'reports' && choosablePeople(st.people).length >= 2;
   const button = hasButton ? (
     <>
@@ -47,7 +52,12 @@ export function PersonBar({ choice, tab, online = true, calm = false, everyone =
         />
       ) : null}
     </>
-  ) : null;
+  ) : (
+    // The button's room (STORY-058), with nothing to see or hear.
+    <View testID="whose-space" importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ minHeight: size.targetMain, justifyContent: 'center', paddingVertical: space[2], borderWidth: 1, borderColor: 'transparent' }}>
+      <Text style={{ fontSize: calm ? 22 : 18, lineHeight: calm ? 30 : 26 }}>{roomText}</Text>
+    </View>
+  );
   if (part === 'button') return button;
   return <View style={{ alignItems: 'flex-start', marginBottom: space[3] }}>{button}{notices}</View>;
 }
