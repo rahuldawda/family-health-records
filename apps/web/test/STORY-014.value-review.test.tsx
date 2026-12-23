@@ -58,7 +58,7 @@ describe('STORY-014 AC-1 VR-1 states', () => {
   it('STORY-014 AC-1 nothing waits: the done state "All done." with See Trends and Done, no list, no Start, and not a word about rejected rows', async () => {
     const { store, state } = await world([val('d1', { status: 'confirmed' }), val('d1', { status: 'rejected' })]);
     const html = list(state, store);
-    expect(text(byId(html, 'review-done'))).toContain('All done.'); expect(text(byId(html, 'review-done'))).toContain('Your checked values are on your charts.');
+    expect(text(byId(html, 'review-done'))).toContain('All done.'); expect(text(byId(html, 'review-done'))).toContain('Checked values show in Trends if they have a date and the app can put them on a chart.');
     expect(text(byId(html, 'review-see-trends'))).toBe('See Trends'); expect(text(byId(html, 'review-done-close'))).toBe('Done');
     for (const id of ['review-list', 'review-start', 'review-size', 'review-readonly']) expect(byId(html, id), id).toBeNull();
     expect(pageText(html)).not.toMatch(/reject|removed|not a test/i);

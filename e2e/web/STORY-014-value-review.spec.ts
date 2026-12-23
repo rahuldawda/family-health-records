@@ -801,7 +801,7 @@ test('STORY-014 AC-1 nothing waits: VR-1 is the done state "All done." with See 
   await db().exec(`update public.lab_values set verification_status = 'confirmed', verified_by = '${w.fam.owner.userId}', verified_at = now() where profile_id = '${w.data.profile}' and verification_status = 'pending'`);
   await signInAs(page, 'owner');
   expect(await openList(page)).toBe('done');
-  await expect(T(page, 'review-done')).toContainText('All done.'); await expect(T(page, 'review-done')).toContainText('Your checked values are on your charts.');
+  await expect(T(page, 'review-done')).toContainText('All done.'); await expect(T(page, 'review-done')).toContainText('Checked values show in Trends if they have a date and the app can put them on a chart.');
   await expect(T(page, 'review-see-trends')).toHaveText('See Trends'); await expect(T(page, 'review-done-close')).toHaveText('Done');
   await expect(T(page, 'review-start')).toHaveCount(0);
 });
