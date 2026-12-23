@@ -642,7 +642,7 @@ a.summary-card { cursor: pointer; }
 .review-question { font-weight: 500; margin: var(--space-3) 0 0; }
 .review-actions { display: grid; gap: var(--space-4); grid-template-columns: 1fr; margin-top: var(--space-3); }
 .review-actions .btn { margin: 0; }
-@media (min-width: 48rem) { .review-actions { display: flex; } .review-actions .btn { flex: 1 1 0; min-width: 0; width: auto; } .review { max-width: 38rem; } .review-check .review-crop { min-height: 220px; } }
+@media (min-width: 48rem) { .review-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); } .review-actions .btn { min-width: 0; } .review { max-width: 38rem; } .review-check .review-crop { min-height: 220px; } }
 html[data-ui-mode='calm'] .review { max-width: 44rem; }
 html[data-ui-mode='calm'] .review-crop { min-height: 12rem; }
 html[data-ui-mode='calm'] .btn.review-small { min-height: 64px; }
@@ -674,7 +674,7 @@ html[data-ui-mode='calm'] .btn.review-more-button { min-height: 64px; }
 html[data-ui-mode='calm'] .review-actions { display: grid; grid-template-columns: 1fr; }
 html[data-ui-mode='calm'] .review-actions .btn { width: 100%; }
 /* STORY-107 (tokens.md 6.0b): from 768 at normal text size "Yes" and "No" stand in one row, in Calm too. */
-@media (min-width: 48rem) { html[data-ui-mode='calm'] .review-actions { display: flex; } html[data-ui-mode='calm'] .review-actions .btn { flex: 1 1 0; width: auto; } }
+@media (min-width: 48rem) { html[data-ui-mode='calm'] .review-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .review-main:focus { outline: none; }
 .review-snack-slot { min-height: calc(var(--size-target) + var(--space-4) + var(--space-3)); }
 .review-snack-slot .review-snackbar.snackbar { margin-top: var(--space-3); }
