@@ -149,9 +149,10 @@ and manual runs have their own group (the run id).
 Consequences:
 - A red `main` names the newest commit it tested, not necessarily the one that broke it: read the commits since the last green run.
 - `release.yml` cannot assume a commit was tested. Its `build` job runs `scripts/ci/release-green.mjs` (`actions: read`),
-  which fails unless a successful **full** `ci.yml` run on `main` (event `schedule` or `workflow_dispatch`, never `push`, which may
-  have tested only what changed) exists for exactly the commit being released, with all eight required jobs successful, and
-  also fails if it cannot read the API. So a release always needs: Actions, `ci`, Run workflow on `main` (or the nightly run of
+  which judges the **newest full** `ci.yml` run on `main` (event `schedule` or `workflow_dispatch`, never `push`, which may
+  have tested only what changed) of exactly the commit being released, and fails unless that run succeeded with all eight
+  required jobs successful. An older green run does not count while a newer one is red or still running. It also fails if it
+  cannot read the API. So a release always needs: Actions, `ci`, Run workflow on `main` (or the nightly run of
   that commit), then start the release. A manual run takes the head of `main`: run it before anything else is merged.
   A manual run on `main` always includes the nightly-tier Android flows and the design screenshots with their font-scale
   checks, whether or not the boxes are ticked.

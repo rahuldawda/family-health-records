@@ -98,3 +98,20 @@ test('release: a green manual or nightly run of this commit on main is accepted'
 test('release: a green manual run on another branch is refused', async () => {
   await withApi(api([run(1, 'a', 'success', { event: 'workflow_dispatch', head_branch: 'fix/x' })]), async (env) => assert.equal(await releaseGreen(env), false));
 });
+
+test('release: only the newest full run of the commit is judged', async () => {
+  const full = (id, hour, conclusion, event = 'workflow_dispatch') => run(id, 'a', conclusion, { event, created_at: `2026-12-23T${hour}:00:00Z` });
+  const judged = async (runs) => {
+    let answer;
+    await withApi(api(runs), async (env) => { answer = await releaseGreen(env); });
+    return answer;
+  };
+  // listed oldest first on purpose: the start time decides, not the order of the list
+  assert.equal(await judged([full(1, '08', 'success'), full(2, '09', 'failure', 'schedule')]), false, 'newer red');
+  assert.equal(await judged([full(1, '08', 'success'), full(2, '09', null)]), false, 'newer still running');
+  assert.equal(await judged([full(1, '08', 'failure', 'schedule'), full(2, '09', 'success')]), true, 'newer green after red');
+  // an old run that is run again counts from its new start
+  assert.equal(await judged([{ ...full(1, '08', 'failure'), run_started_at: '2026-12-23T10:00:00Z' }, full(2, '09', 'success')]), false, 're-run of an older run, red');
+  // a newer push run changes nothing
+  assert.equal(await judged([full(1, '08', 'success'), run(2, 'a', 'failure', { created_at: '2026-12-23T09:00:00Z' })]), true, 'newer push run');
+});

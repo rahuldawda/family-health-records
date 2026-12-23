@@ -23,9 +23,9 @@ export async function pickGreen(runs, required, jobsOf, isAncestor, events = MAI
   return null;
 }
 
-/** pickGreen over the API. `env` is the process environment of an Actions step (GITHUB_REPOSITORY, GH_TOKEN, GITHUB_API_URL); `query` narrows the runs listed. */
-export async function lastGreen(required, isAncestor, env = process.env, query = 'per_page=30', events = MAIN_EVENTS) {
-  if (!env.GITHUB_REPOSITORY || !env.GH_TOKEN) throw new Error('GITHUB_REPOSITORY and GH_TOKEN are needed to find the last green run');
+/** The Actions API of this repository. `env` is the process environment of an Actions step (GITHUB_REPOSITORY, GH_TOKEN, GITHUB_API_URL). */
+export function actionsApi(env) {
+  if (!env.GITHUB_REPOSITORY || !env.GH_TOKEN) throw new Error('GITHUB_REPOSITORY and GH_TOKEN are needed to read the runs of ci.yml');
   const base = `${env.GITHUB_API_URL || 'https://api.github.com'}/repos/${env.GITHUB_REPOSITORY}/actions`;
   const get = async (path) => {
     const r = await fetch(`${base}${path}`, {
@@ -35,6 +35,12 @@ export async function lastGreen(required, isAncestor, env = process.env, query =
     if (!r.ok) throw new Error(`the Actions API answered ${r.status}`);
     return r.json();
   };
-  const { workflow_runs: runs } = await get(`/workflows/ci.yml/runs?branch=main&status=success&${query}`);
-  return pickGreen(runs, required, async (id) => (await get(`/runs/${id}/jobs?filter=latest&per_page=100`)).jobs, isAncestor, events);
+  return { get, jobsOf: async (id) => (await get(`/runs/${id}/jobs?filter=latest&per_page=100`)).jobs };
+}
+
+/** pickGreen over the API: the commit of the last green run on main, or null. */
+export async function lastGreen(required, isAncestor, env = process.env) {
+  const { get, jobsOf } = actionsApi(env);
+  const { workflow_runs: runs } = await get('/workflows/ci.yml/runs?branch=main&status=success&per_page=30');
+  return pickGreen(runs, required, jobsOf, isAncestor);
 }
