@@ -78,6 +78,10 @@ function converted(v: ExpectedValue): { value: number; unit: string } | undefine
   const u = e?.accepted_units.find((x) => ws(x.unit) === ws(v.unit));
   return v.value === null || !e?.canonical_unit || !u || u.factor_to_canonical === null || !/^-?[\d.]+$/.test(v.value_text.trim()) ? undefined : { value: v.value * u.factor_to_canonical, unit: e.canonical_unit };
 }
+// Clinical hold list (docs/clinical/range-scale-mismatch.md, 39d9fda8; accepted by the team lead, 23 Dec 2026): for these markers size cannot tell which unit a range printed without one is in, so it gives
+// no limits (no High or Low from it: a wrong one is worse than none). The printed text and the printed flag are kept. Written out here, not read from the product.
+const SIZE_CANNOT_DECIDE = new Set(['BILI_TOTAL', 'BILI_INDIRECT', 'BUN', 'FT4', 'T4_TOTAL', 'FT3', 'VITB12', 'VITD_25OH', 'VITD2_25OH', 'VITD3_25OH', 'URINE_GLUCOSE']);
+const limitsOf = (v: ExpectedValue) => (SIZE_CANNOT_DECIDE.has(v.marker_code!) || (v.marker_code === 'T3_TOTAL' && /^(ng\/mL|nmol\/L)$/.test(v.unit)) ? { low: null, high: null } : { low: v.ref_low, high: v.ref_high });
 const num = (x: string | null | undefined): number | null => (x === null || x === undefined || x === '' ? null : Number(x));
 /** `real` columns keep about seven digits. */
 const close = (a: number | null, b: number | null): boolean => (a === null || b === null ? a === b : Math.abs(a - b) <= Math.max(1e-6, Math.abs(b) * 1e-5));
@@ -87,8 +91,8 @@ describe('STORY-108 AC1 the range limits and the converted value of every digita
   it.each(fixtures.map((f) => [f.id, f] as const))('STORY-108 AC1 AC2 %s: both limits, the converted value and unit, the report and the person', async (_id, fx) => {
     const r = await (await prepared(fx, portsOf(fx))).commit();
     expect(r.ok).toBe(true); if (!r.ok) return;
-    const rows = (await db.rows(`select marker_code, value_original, ref_low::text, ref_high::text, value_normalised::text, unit_normalised, page_no::text, profile_id::text from public.lab_values where document_id = '${r.documentId}' and marker_code is not null`))
-      .map((x) => ({ marker: x[0]!, value: ws(x[1]), low: num(x[2]), high: num(x[3]), norm: num(x[4]), unit: x[5] ?? '', page: Number(x[6]), person: x[7]! }));
+    const rows = (await db.rows(`select marker_code, value_original, ref_low::text, ref_high::text, value_normalised::text, unit_normalised, page_no::text, profile_id::text, ref_range_text, flag from public.lab_values where document_id = '${r.documentId}' and marker_code is not null`))
+      .map((x) => ({ marker: x[0]!, value: ws(x[1]), low: num(x[2]), high: num(x[3]), norm: num(x[4]), unit: x[5] ?? '', page: Number(x[6]), person: x[7]!, range: ws(x[8]), flag: x[9] || null }));
     expect(new Set(rows.map((x) => x.person))).toEqual(new Set([s.pM]));
     const wrong: string[] = [];
     const left = [...rows];
@@ -96,7 +100,9 @@ describe('STORY-108 AC1 the range limits and the converted value of every digita
       const i = left.findIndex((x) => x.marker === v.marker_code && x.value === ws(v.value_text) && x.page === v.page);
       if (i < 0) { wrong.push(`${v.marker_code} page ${v.page}: missing`); continue; }
       const [row] = left.splice(i, 1);
-      if (!close(row!.low, v.ref_low) || !close(row!.high, v.ref_high)) wrong.push(`${v.marker_code}: limits ${row!.low}..${row!.high}, expected ${v.ref_low}..${v.ref_high}`);
+      const want = limitsOf(v);
+      if (!close(row!.low, want.low) || !close(row!.high, want.high)) wrong.push(`${v.marker_code}: limits ${row!.low}..${row!.high}, expected ${want.low}..${want.high}`);
+      if (row!.range !== ws(v.ref_range_text) || row!.flag !== v.flag) wrong.push(`${v.marker_code}: the printed range or flag is not kept`);
       const c = converted(v);
       // for a unitless result the word stored as the unit is not settled; there must be one, or Trends leaves the value out (insights/series.ts)
       if (c) { checkedConversions += 1; const unitOk = /\(unitless\)/.test(c.unit) ? row!.unit !== '' : row!.unit === c.unit; if (!close(row!.norm, c.value) || !unitOk) wrong.push(`${v.marker_code}: converted ${row!.norm} ${row!.unit}, expected ${c.value} ${c.unit}`); }
