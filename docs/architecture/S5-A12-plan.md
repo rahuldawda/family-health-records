@@ -16,63 +16,97 @@ Today no client writes `lab_values`: `parseDocument` has no caller in an app. Th
 ## 2. One request, and retries
 
 - **One POST with every row of the report.** PostgREST runs an array insert as one statement, so all rows are stored or none. No new database function and no migration.
-- A failed save is retried as before with a new document. The abandoned one stays `uploading`: the chart read and the review queue leave such values out, and the nightly job removes it with its values. So a retry
-  cannot show a value twice, and nothing half saved is visible.
-- One gap, closed here: if `complete` succeeded but its answer was lost, a retry would make a second ready document with the same values. `commit` now remembers the document it uploaded and, when the person presses
-  Save again with the same answers, asks `complete` for that one first (it answers `ready` for a ready document).
+- A failed save is retried with a new document. The abandoned one stays `uploading`: the chart read and the review queue leave such values out, and the nightly job removes it with its values. So a retry cannot show a value twice.
 - Outcomes of the values write:
+
   | Answer | Save | The person |
   |---|---|---|
-  | stored | completes | counts, from the rows the server returns |
-  | offline, 5xx, 401, 408, 429, `rate_limited` | fails, as a failed page write does; nothing shows | "We could not save this. Nothing was added. Try again." |
-  | any other refusal (it would fail again) | completes without values | "The report is saved, but its values could not be saved." |
-- Counts come from the server's answer (`return=representation`, `verification_status` only), because the gate may turn `auto_accepted` into `pending`.
+  | stored | completes | counts, from the rows the server returns (the gate may turn `auto_accepted` into `pending`) |
+  | `rate_limited` | fails, nothing shows | `upload.saveLimit` |
+  | offline, 5xx, 401, 408, 429 | fails, as a failed page write does | `upload.saveFailed` |
+  | any other refusal (it would fail again), or more than 5,000 rows | completes without values | `upload.values.notSaved` |
+
+### The last step without a clear answer (condition 1)
+
+`complete` may work and its answer be lost. "Nothing was added" would then be untrue, and a second Save could make a second report.
+
+- On no answer, or an error answer, the job reads the document's status. `ready` is a success.
+- When nothing can tell, the failure is `save_unknown` and UP-7 says `upload.saveUnknown`.
+- The next Save first settles the earlier document. **Same answers:** `complete` again. **Changed answers (person, date, type, lab or doctor):** read only. If the first one is ready, no second report is made: the saved screen names the person it was saved for and says the later changes were not used. If it is not ready, it is left to expire and the new answers are saved. If the status cannot be read, the save stops as `save_unknown`.
+- The options for "changed answers, first one ready": (a) tell the person and do nothing (**built**); (b) update the saved report to the new answers (v1 has no edit of a report, and a change of person is not an update); (c) ask the person which to keep. (b) and (c) are product choices.
+- Residual: with changed answers, a `complete` still running on the server when the status is read could finish after it, giving two reports. It needs a request that outlives the person's next press.
+- Android and web keep this only while the check screen is open. Closing the app forgets it; the repeat warning (S5-A9) then covers the same file.
 
 ## 3. Parsing failures
 
-Parsing never fails an upload. The report is always saved, and UP-9 says which of these happened:
+Parsing never fails an upload. The report is always saved and UP-9 says which case happened (section 8). A page counts as unread when the parser cannot read it, or it has no text and holds an image. A row whose fields do not fit the columns is not cut: it is left out and said.
 
-| State | When | UP-9 |
-|---|---|---|
-| `saved` | rows stored | "N values were read from this report." and, if any wait, "M to check. They are not on the charts yet." |
-| `none` | text read, no lab rows | "No values were read from this report. You can open it any time." |
-| `unreadable` | the page layout or every page failed | "The report is saved, but its values could not be read." |
-| `not_saved` | the server refused the rows | "The report is saved, but its values could not be saved." |
-| `not_read` | photo, scan (no text), bill, handwritten | "The app has not read the values in this file yet." |
-
-With `saved` or `none`, pages that could not be read are counted and said: "N pages could not be read." A page counts when the parser cannot read it, or it has no text and holds an image (a scanned page inside a digital PDF).
-A row whose fields do not fit the columns (value or flag text over the limit) is not cut: it is left out and the UP-9 line "Some rows could not be read." is shown.
+**After "not read" or "not saved" (condition 3).** In v1 nothing reads the file again, and every sentence sends the person to their own copy. Deleting and adding it again would give the same result for "unreadable"; for "not saved" it could work once the cause is gone, and whether a person may delete depends on a pending owner answer (STORY-108 A12-Q2). A later "read again" would need: the stored file downloaded to the device, a server path that inserts values into a `ready` document (the insert policy refuses it today), and the picked file's Producer and Creator, which are not kept after the strip, so such a reading could not be auto-accepted. Not built.
 
 ## 4. Page numbers, box, confidence, source
 
-- Parsed from the **stored** bytes (after page removal), so `page_no` is the page of the stored copy and matches `document_pages` (STORY-015 AC5). Nothing is renumbered.
-- `bbox` is the row box of the parser, `[x, y, width, height]` in 0..1. `confidence`, `marker_code`, printed and normalised value and unit, printed range and flag as `extractValues` gives them. `origin = parser`.
-- **Source per page, written truthfully:** `pageSource('digital', page, metadata)` (text-source.ts): `digital` is written `text_layer`, otherwise `embedded_ocr`. A value and its page always agree.
-  It needs two things no adapter gave until now, both added in core so that web and Android use one definition:
-  - `images`: where each image is painted on the page, from the content streams of the stored copy (`pdf/graphics.ts`, `pageImages`). Unknown (unreadable stream, tiling pattern) reports nothing, which reads as `embedded-ocr`.
-  - `metadata`: Producer and Creator of the **picked** file (the strip does not keep them).
-- **Needs from the database (backend, not in this PR):** `document_pages.text_source` must accept `embedded_ocr`, and the gate's `low_confidence` check. Until that is merged in, a PDF with an OCR layer cannot be saved.
-- Evidence for Android auto-accept: the parser over the PDFium character dumps of the 33 digital fixtures with a text layer (160 expected values) auto-accepts 127 and none of them is wrong. A test pins "none wrong".
+- Parsed from the **stored** bytes (after page removal), so `page_no` is the page of the stored copy and matches `document_pages` (STORY-015 AC5). The web e2e pins this on a fixture with removed pages.
+- `bbox` is the row box of the parser, `[x, y, width, height]` in 0..1. `origin = parser`.
+- **Source per page:** a born-digital page is written `text_layer`, otherwise `embedded_ocr`. A value and its page agree.
+- **Needs from the database (backend, PR 120's branch, not copied here):** `document_pages.text_source` must accept `embedded_ocr`, and the gate's `low_confidence` check. Until that is merged in, saving a PDF whose page is judged `embedded_ocr` fails.
+
+### When a page is judged a scan
+
+`pdf/graphics.ts` (`pageImages`) is used by web and Android alike and reports, from the content streams of the stored copy, where each image is painted and whether any text is drawn invisibly. A page is `embedded-ocr` when any of these holds:
+
+- the Producer or Creator of the picked file names a scanner or OCR tool;
+- the images together (their true union, so strips and tiles add up and overlaps are not counted twice) cover 80% or more of the page;
+- text is drawn in an invisible rendering mode (`Tr` 3 or 7);
+- any value row, or its value, lies on an image (half of its box or more): the whole page is then held;
+- it cannot be told: an unreadable stream, a tiling pattern, a form nested too deeply, more than 1,000 images, or a turned or cropped page that holds an image.
+
+**Not covered:** a scan whose picture is not an image object (drawn as vector outlines or shadings) with visible text over it and no tool named. Only OCR of a rendering would settle that.
+
+**Evidence, synthetic fixtures only.** Over the 33 digital fixtures with a text layer (160 expected values), the parser auto-accepts 127 on the web text and 127 on the Android (PDFium character) dumps, before and after these checks, and none of the 127 is wrong. No fixture paints an image, so this says nothing about logos or letterheads, and nothing about accuracy on real reports.
+
+### The one auto-accept switch (condition 2)
+
+`thresholds.json` `autoAcceptOn` (now `true`, OD-027). False sends every value to "to check". The server has its own switch (`app.settings.auto_accept_enabled`), which downgrades whatever the client sends.
 
 ## 5. What is not read in v1
 
-Photos, scans and PDFs without a text layer; a confirmed type `bill`; a document marked handwritten. They are saved as before.
+Photos, scans and PDFs without a text layer; a confirmed type `bill` or `insurance_policy` (A12-Q1); a document marked handwritten. Types still read, for the team lead to confirm: `prescription`, `imaging_report`, `discharge_summary`, `consultation_note`, `vaccination`, `other`.
 
 ## 6. Offline, time, memory
 
-- Reading is on the device and needs no network. Save already needs a connection; a drop during it fails the save and nothing shows.
-- Layout and parsing hand control back between pages; on web the image walk runs in the editor worker. Measured in Node on this cloud machine, not on a phone: parser 189 ms for one page of 5,000 rows, 56 ms for all 33 fixtures. Phone time is **not measured**.
-- A report with more than 5,000 rows (the hourly insert limit) is saved without values (`not_saved`).
+- Reading is on the device and needs no network. Save already needs a connection.
+- Layout and parsing hand control back between pages; on web the image walk runs in the editor worker. Measured in Node on a cloud machine, **not on a phone**: parser 189 ms for one page of 5,000 rows, 56 ms for all 33 fixtures.
 
 ## 7. Privacy
 
-No value, name, date or hash in a log or an error. The job logs one new registered code (`values_failed`) with no data. Rows go only in the POST body to our own backend; the URL holds the column name in `select`.
+No value, name, date or hash in a log or an error. Android records two more save steps (`values_failed`, `values_network`), registered codes with no data; the web logs the existing codes. Rows go only in the POST body to our own backend.
 
-## 8. Strings and states needed from design (interim English is in the PR)
+## 8. Strings and test ids
 
-`upload.values.read` (count), `upload.values.toCheck` (count), `upload.values.none`, `upload.values.unreadable`, `upload.values.notSaved`, `upload.values.pagesUnread` (count), `upload.values.rowsUnread`; not read reuses `upload.savedNotRead`.
-The addendum's A-5 line "They are not on the charts yet" for all values is no longer true since O1: auto-accepted values are on the charts. No "Check them" button until S5-A11 is merged.
+English is section 3 of `docs/design/contracts/S5-A12.md` (design-manager). One string is **not in the contract and needs approval**: `upload.savedEarlier`.
+
+| Key (`upload.`) | State | Test id |
+|---|---|---|
+| `savedTo` | UP-9 always (new on web) | `upload-saved-to` |
+| `savedEarlier` (to approve): "This report was already saved with your first answers. Your later changes were not used, and nothing was added twice." | changed answers after a lost answer | `upload-saved-earlier` |
+| `values.read` | saved | `upload-values-read` |
+| `values.allInTrends`, `values.someInTrends` | dated, all or some accepted | `upload-values-trends` |
+| `values.waiting` + `values.waitingTrends` (dated only) | any wait | `upload-values-waiting` |
+| `values.noDate` | saved without a date | `upload-values-no-date` |
+| `values.none` | no lab rows | `upload-values-none` |
+| `values.unreadable` | layout or every page failed | `upload-values-unreadable` |
+| `values.notSaved` | server refused the rows | `upload-values-not-saved` |
+| `savedNotRead` | not read | `upload-values-not-read` |
+| `values.pagesUnread`, `values.rowsUnread`, `values.ownCopy` | partly read | `upload-values-pages-unread`, `upload-values-rows-unread`, `upload-values-own-copy` |
+| `values.dateHelp` | UP-7, date empty and values read | `upload-values-date-help` |
+| `saveFailed`, `saveLimit`, `saveUnknown` | UP-7 | `upload-save-failed` |
+
+"Check them" (`upload-check-values`) is not rendered until S5-A11 is merged. The report screen lines (contract section 5) are S5-B9's.
 
 ## 9. Tests
 
-Unit (core, both apps) named STORY-108; an integration test that runs the real job against the database and reads back the rows of a fixture's `expected.json`; a web e2e (Chromium). The qa-lead writes acceptance tests.
+- Unit: `STORY-108.job-values`, `STORY-108.value-lines`, `STORY-108.scanned-pages` (core); `STORY-108.saved-screen-values` (web); `STORY-108.value-lines` (mobile).
+- Integration: `backend/supabase/functions/tests/STORY-108.job-to-database.int.test.ts` (every digital fixture with results, exact rows).
+- Web e2e: `e2e/web/STORY-108-values-to-database.spec.ts`.
+- Amendment for the qa-lead, unapplied: `docs/testing/s5-protected-amendments/amend-a12-not-read-sentence.mjs` (the old "not read" sentence).
+- The qa-lead writes the acceptance tests.

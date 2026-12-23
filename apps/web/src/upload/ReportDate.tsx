@@ -17,8 +17,8 @@ export function useDateError() {
 }
 
 /** The date of the report as three numeric text boxes in one fieldset (never the native date input), as FS-1. Ids: `upload-date-day`, `-month`, `-year`; the error line is `upload-date-error`. */
-export function ReportDate({ value, onChange, onBlur, issue, suggestedId, suggested, hideLegend, showError = true }: {
-  value: DateText; onChange: (v: DateText) => void; onBlur?: () => void; issue: DateIssue | null; /** The id of the "Suggested" word to tie to the fieldset, when it is shown. */ suggestedId?: string; /** The "Suggested" word, drawn beside the legend. */ suggested?: ReactNode; /** The legend is only for screen readers (a dialog titled the same). */ hideLegend?: boolean; showError?: boolean;
+export function ReportDate({ value, onChange, onBlur, issue, suggestedId, suggested, hideLegend, showError = true, helpId }: {
+  value: DateText; onChange: (v: DateText) => void; onBlur?: () => void; issue: DateIssue | null; /** The id of the "Suggested" word to tie to the fieldset, when it is shown. */ suggestedId?: string; /** The "Suggested" word, drawn beside the legend. */ suggested?: ReactNode; /** The legend is only for screen readers (a dialog titled the same). */ hideLegend?: boolean; showError?: boolean; /** A help line under the fields, read with them. */ helpId?: string;
 }) {
   const { t } = useTranslation();
   const message = useDateError();
@@ -35,7 +35,7 @@ export function ReportDate({ value, onChange, onBlur, issue, suggestedId, sugges
     </div>
   );
   return (
-    <fieldset className="date-set" aria-describedby={suggestedId}>
+    <fieldset className="date-set" aria-describedby={[suggestedId, helpId].filter(Boolean).join(' ') || undefined}>
       <legend className={hideLegend ? 'field-label visually-hidden' : 'field-label'}>{t('upload.date.legend')}</legend>
       {suggested ? <div className="date-suggested">{suggested}</div> : null}
       <p className="note date-hint">{t('upload.date.hint')}</p>

@@ -26,7 +26,7 @@ interface Copy { id: string; file: IntakeFile; src: string | null; discard: () =
 type Phase =
   | { k: 'closed' } | { k: 'sheet' } | { k: 'picking' }
   | { k: 'pages'; open: number | null } | { k: 'person' } | { k: 'working' }
-  | { k: 'review'; preview: UploadPreview; suggestions: SuggestionInput; commit: (values?: ReviewValues) => Promise<UploadOutcome>; duplicates: DuplicateCheck; recheck: () => Promise<DuplicateCheck>; checking: boolean; saving: boolean; failed: boolean }
+  | { k: 'review'; preview: UploadPreview; suggestions: SuggestionInput; commit: (values?: ReviewValues) => Promise<UploadOutcome>; duplicates: DuplicateCheck; recheck: () => Promise<DuplicateCheck>; checking: boolean; saving: boolean; failed: boolean; failure?: 'limit' | 'unknown' }
   | { k: 'saved'; result: UploadResult } | { k: 'refused'; reason: string };
 
 const PHASE_OF: Record<Phase['k'], UploadPhase | null> = { closed: null, sheet: 'choose', picking: 'choose', pages: 'pages', person: 'person', working: 'working', review: 'review', saved: 'saved', refused: 'refused' };
@@ -193,12 +193,12 @@ export function UploadHost(p: UploadHostProps) {
 
   const save = (cur: Extract<Phase, { k: 'review' }>, values?: ReviewValues) => {
     if (values) setChosen(values.personId);
-    setPhase({ ...cur, saving: true, failed: false });
+    setPhase({ ...cur, saving: true, failed: false, failure: undefined });
     void cur.commit(values).then((o) => {
       if (cancelled.current || !alive.current) return;
       if (o.ok) { if (o.savedEarlier) setChosen(o.savedEarlier.profileId); setPhase({ k: 'saved', result: { ...cur.preview, removedPages: o.removedPages, keptPages: o.pageCount, values: o.values, savedEarlier: o.savedEarlier !== undefined } }); return; }
       if (o.code === 'too_large' || o.code === 'unsupported_type') { refuse(o.code); return; }
-      setPhase({ ...cur, saving: false, failed: true });
+      setPhase({ ...cur, saving: false, failed: true, failure: o.code === 'rate_limited' ? 'limit' : o.code === 'save_unknown' ? 'unknown' : undefined });
     });
   };
 
@@ -258,7 +258,7 @@ export function UploadHost(p: UploadHostProps) {
     const cur = phase;
     return (
       <UploadReview
-        person={who} result={cur.preview} online={online} saving={cur.saving} failed={cur.failed} look={p.look} onSave={(v) => save(cur, v)} onCancel={close} duplicates={cur.duplicates} checking={cur.checking} onSkip={skip}
+        person={who} result={cur.preview} online={online} saving={cur.saving} failed={cur.failed} failure={cur.failure} look={p.look} onSave={(v) => save(cur, v)} onCancel={close} duplicates={cur.duplicates} checking={cur.checking} onSkip={skip}
         suggestions={cur.suggestions} people={people.map((x) => ({ id: x.id, name: x.name, isYou: x.isYou, waiting: x.waiting }))} personId={chosen ?? undefined} onlyId={onlyId} types={DOCUMENT_TYPES.map((x) => x.key)} today={todayInIndia(new Date())}
       />
     );

@@ -160,7 +160,7 @@ export function createFamilyApi(o: BackendOptions) {
     },
     /** S5-A12: the values of one report in one insert (all or none), while the document is `uploading`. Only the column name is in the address; the answer is read for the stored statuses alone. Offline throws a TypeError, like `savePages`.
      *  `retry` is true when the same write may work later (server trouble, the hourly limit, an expired session); PostgREST's message is compared, never passed on. */
-    async saveValues(accessToken: string, rows: readonly ValueRow[]): Promise<{ ok: true; pending: number } | { ok: false; retry: boolean }> {
+    async saveValues(accessToken: string, rows: readonly ValueRow[]): Promise<{ ok: true; pending: number } | { ok: false; retry: boolean; limit?: boolean }> {
       let res: Response;
       try {
         res = await doFetch(`${base}/rest/v1/lab_values?select=verification_status`, {
@@ -171,7 +171,8 @@ export function createFamilyApi(o: BackendOptions) {
       let json: unknown = null;
       try { json = await res.json(); } catch { /* an empty body */ }
       if (res.ok) return Array.isArray(json) && json.length === rows.length ? { ok: true, pending: json.filter((x) => !isRecord(x) || x.verification_status !== 'auto_accepted').length } : { ok: false, retry: true };
-      return { ok: false, retry: res.status >= 500 || [401, 408, 429].includes(res.status) || (isRecord(json) && json.message === 'rate_limited') };
+      if (isRecord(json) && json.message === 'rate_limited') return { ok: false, retry: true, limit: true };
+      return { ok: false, retry: res.status >= 500 || [401, 408, 429].includes(res.status) };
     },
     /** `complete-upload`: the server checks the stored object and sets `ready`. 409 is `invalid` (the object did not match). */
     async completeUpload(accessToken: string, documentId: string): Promise<'ready' | 'invalid' | 'failed'> {

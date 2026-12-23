@@ -16,7 +16,7 @@ import { UploadSaved } from './UploadSaved.tsx';
 
 type Phase =
   | { k: 'closed' } | { k: 'dialog' } | { k: 'person'; file: File }
-  | { k: 'working' } | { k: 'review'; preview: UploadPreview; suggestions: SuggestionInput; commit: (values?: ReviewValues) => Promise<UploadOutcome>; duplicates: DuplicateCheck; recheck: () => Promise<DuplicateCheck>; checking: boolean; saving: boolean; failed: boolean }
+  | { k: 'working' } | { k: 'review'; preview: UploadPreview; suggestions: SuggestionInput; commit: (values?: ReviewValues) => Promise<UploadOutcome>; duplicates: DuplicateCheck; recheck: () => Promise<DuplicateCheck>; checking: boolean; saving: boolean; failed: boolean; failure?: 'limit' | 'unknown' }
   | { k: 'saved'; result: UploadResult } | { k: 'refused'; reason: string; sizeMb?: number };
 
 export interface UploadHostProps {
@@ -139,12 +139,12 @@ export function UploadHost(p: UploadHostProps) {
 
   const save = (cur: Extract<Phase, { k: 'review' }>, values?: ReviewValues) => {
     if (values) setChosen(values.personId);
-    setPhase({ ...cur, saving: true, failed: false });
+    setPhase({ ...cur, saving: true, failed: false, failure: undefined });
     void cur.commit(values).then((o) => {
       if (cancelled.current) return;
-      if (o.ok) { setPhase({ k: 'saved', result: { ...cur.preview, removedPages: o.removedPages, keptPages: o.pageCount, values: o.values, savedEarlier: o.savedEarlier !== undefined } }); return; }
+      if (o.ok) { if (o.savedEarlier) setChosen(o.savedEarlier.profileId); setPhase({ k: 'saved', result: { ...cur.preview, removedPages: o.removedPages, keptPages: o.pageCount, values: o.values, savedEarlier: o.savedEarlier !== undefined } }); return; }
       if (o.code === 'too_large' || o.code === 'unsupported_type') { setPhase({ k: 'refused', reason: o.code }); return; }
-      setPhase({ ...cur, saving: false, failed: true });
+      setPhase({ ...cur, saving: false, failed: true, failure: o.code === 'rate_limited' ? 'limit' : o.code === 'save_unknown' ? 'unknown' : undefined });
     });
   };
 
@@ -204,12 +204,12 @@ export function UploadHost(p: UploadHostProps) {
     const who = people.find((x) => x.id === chosen)?.name ?? '';
     return (
       <UploadReview
-        person={who} result={cur.preview} online={p.online} saving={cur.saving} failed={cur.failed} look={p.look} onSave={(v) => save(cur, v)} onCancel={back} duplicates={cur.duplicates} checking={cur.checking} onSkip={skip}
+        person={who} result={cur.preview} online={p.online} saving={cur.saving} failed={cur.failed} failure={cur.failure} look={p.look} onSave={(v) => save(cur, v)} onCancel={back} duplicates={cur.duplicates} checking={cur.checking} onSkip={skip}
         suggestions={cur.suggestions} people={people.map((x) => ({ id: x.id, name: x.name, isYou: x.isYou, waiting: x.waiting }))} personId={chosen ?? undefined} onlyId={fam && fam.role === 'member' ? fam.ownProfileId : null} types={typeKeys} today={todayInIndia(new Date())}
       />
     );
   }
-  if (phase.k === 'saved') return <UploadSaved result={phase.result} look={p.look} onDone={back} />;
+  if (phase.k === 'saved') return <UploadSaved result={phase.result} personName={people.find((x) => x.id === chosen)?.name} look={p.look} onDone={back} />;
   if (phase.k === 'refused') {
     return <UploadRefused reason={phase.reason} sizeMb={phase.sizeMb} look={p.look} onChooseAnother={() => { setPhase({ k: 'dialog' }); }} onCancel={back} />;
   }
