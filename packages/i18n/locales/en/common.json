@@ -26,7 +26,11 @@
     "loadFailed": "We could not load this. Try again.",
     "offlineBannerPhone": "Offline. Showing what is saved on this phone.",
     "iconAdd": "+",
-    "dismiss": "Dismiss"
+    "dismiss": "Dismiss",
+    "contact": {
+      "write": "Send an email",
+      "notSet": "The contact is not set in this build."
+    }
   },
   "document": {
     "updateApp": "This report was saved with a newer version of the app. Update the app, then open the report again.",

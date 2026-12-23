@@ -374,7 +374,7 @@ ensure_web() {   # E2E build into a folder outside the repository, then the prev
     say "building the E2E web build into ${out} (outside the repository: apps/web/dist stays untouched)"
     # The signed storage links point at the MinIO stand-in on the stack's Docker bridge (not 127.0.0.1), so that is the origin the page's CSP must allow.
     local gw; gw="$( . "${UP}" > /dev/null 2>&1; echo "${GATEWAY:-127.0.0.1}" )"
-    VITE_E2E_MAX_UPLOAD_BYTES="${E2E_MAX_UPLOAD_BYTES}" VITE_E2E_REMOVAL_THRESHOLDS="${E2E_REMOVAL_THRESHOLDS}" VITE_E2E_STANDIN=1 VITE_STORAGE_ORIGINS="http://${gw}:${MINIO_PORT}" VITE_SUPABASE_URL="${SUPABASE_URL}" VITE_SUPABASE_PUBLISHABLE_KEY="${SUPABASE_PUBLISHABLE_KEY}" \
+    VITE_E2E_MAX_UPLOAD_BYTES="${E2E_MAX_UPLOAD_BYTES}" VITE_E2E_REMOVAL_THRESHOLDS="${E2E_REMOVAL_THRESHOLDS}" VITE_E2E_STANDIN=1 VITE_PRIVACY_CONTACT_NAME="Example Contact Person With A Very Long Name To Wrap" VITE_PRIVACY_CONTACT_EMAIL="example-person-who-answers-privacy-questions@family-health-records.example" VITE_STORAGE_ORIGINS="http://${gw}:${MINIO_PORT}" VITE_SUPABASE_URL="${SUPABASE_URL}" VITE_SUPABASE_PUBLISHABLE_KEY="${SUPABASE_PUBLISHABLE_KEY}" \
       pnpm --filter @fhr/web exec vite build --outDir "${out}" --emptyOutDir > "${STATE}/logs/web-build.log" 2>&1 \
       || { tail -n 25 "${STATE}/logs/web-build.log"; die "the web build failed"; }
     node scripts/ci/check-release-artefacts.mjs --expect-found --web "${out}" > /dev/null || die "positive control failed: the E2E build does not hold the test switch"
