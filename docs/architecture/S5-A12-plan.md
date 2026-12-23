@@ -75,14 +75,14 @@ Both switches are off: `autoAcceptOn: false` in `thresholds.json` (every value g
 
 | Finding | Rule |
 |---|---|
-| H-A | A heading or sample line naming another specimen (the clinical word list, `specimen-words.json`) holds the rows under it. "Previous" and "control" headings do too. The cue stays until a sample line or a known panel heading on a later page |
-| H-B | A row with a loose line just above or below that may be the other half of its name is held; if that line shares a marker word the row gets no marker |
-| M-A | Two different patient names (titles, case and order ignored): every value waits |
-| M-B | The same marker with different values: those wait |
+| H-A | Another specimen (the clinical word list, `specimen-words.json`) holds the rows. A sample label counts anywhere in a line of any length, above or below the table; what it names lasts until a sample line names blood, never ended by a heading. A specimen named only by a heading is also ended by a specific blood panel heading on a later page ("Lipid Profile"), not by a running header ("Biochemistry", "Laboratory Report") |
+| H-B | A row with a loose line within three text heights above or below that may be the other half of its name is held, also when other cells follow that line; if it shares a marker word the row gets no marker |
+| M-A | Two names that are not equal (titles, case and order ignored), read after a patient label, "Name:", "Pt. Name:" or a title: every value waits |
+| M-B | The same marker with different values: those wait. Rows after "previous", "control" or "last visit" results wait to the end of the file |
 | M-C | Only a confirmed `lab_report` auto-accepts (app and server) |
 | M-D | Outside the clinical "possible" range, or a marker or unit with no range: waits. The ranges are OHDSI DataQualityDashboard v1.4.1 limits, later withdrawn upstream as too narrow; they only hold a value, never change or refuse it. A doctor's review is open. NON_HDL_C, MCV, MCHC, EAG, vitamin D, ESR and urine markers have no range, so they always wait |
 
-Limits: a known panel heading on a later page clears a specimen cue even if the specimen is the same; HGB's range stops only above 100 g/dL, so a g/L number printed as g/dL between about 20 and 100 is not caught (13.2 printed as 132 is). The word lists were not checked against real Indian reports.
+Limits: where only a heading named urine or a fluid, a specific panel heading on a later page ends it even if the specimen is the same (a second urine page headed "Kidney Function Test", say); HGB's range stops only above 100 g/dL, so a g/L number printed as g/dL between about 20 and 100 is not caught (13.2 printed as 132 is). The word lists were not checked against real Indian reports.
 
 **Recorded, not fixed (L-d):** Android page removal reads an unexpected error of the PDF walker as "claims nothing". It has no effect while the removal thresholds are null; fix it before they are set.
 

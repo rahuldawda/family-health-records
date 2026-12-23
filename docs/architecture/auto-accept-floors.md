@@ -120,7 +120,8 @@ Before it goes on, all of these must be true:
 2. The owner has decided to turn it on.
 3. The owner has checked it on real reports, kept locally.
 4. The variants of H-A, H-B, M-A and M-B below are closed too. **Condition 1 is not met while any of them is open**: the reported cases are closed, these close ones are not. They are stated as
-   the security re-review wrote them (`feat/s5-a12-save-values` @437fbfc6, 23 Dec 2026; line numbers are of that commit).
+   the security re-review wrote them (`feat/s5-a12-save-values` @437fbfc6, 23 Dec 2026; line numbers are of that commit). Fixes are on `feat/s5-a12-hold-variants` (tests `STORY-108.hold-variants`);
+   they count as closed when security has re-tested them. One narrower case is left by choice: see the H-A row in `S5-A12-plan.md`.
 
    **Variants still accepted with the switch forced on (synthetic data).** All in `packages/core/src/extraction/`. With the switch off they wait for a person.
 

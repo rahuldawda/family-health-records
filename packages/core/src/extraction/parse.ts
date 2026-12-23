@@ -25,7 +25,7 @@ export interface ParsedRow {
   held: boolean;
 }
 /** What one page hands to the next: the document title, the panel a table continues under, and the names of the rows seen so far (the report's other names). */
-export interface PageState { title: string | null; panel: string | null; reportNames: string[]; /** The last line that named a specimen, until a sample line or a known heading on a later page. */ sample: string | null; /** Under a "previous results" or "control" heading. */ held: boolean }
+export interface PageState { title: string | null; panel: string | null; reportNames: string[]; /** The last line that named another specimen; a sample line naming blood ends it, and a heading ends one that a heading named. */ sample: string | null; /** Named by a sample line, so no heading ends it. */ sampleLine?: boolean; /** Under a "previous results" or "control" heading. */ held: boolean }
 export const emptyState = (): PageState => ({ title: null, panel: null, reportNames: [], sample: null, held: false });
 
 // ---------- shapes (formatting only: no medical value is written here)
@@ -47,7 +47,13 @@ const HEADER_TEST = /^(?:test|tests|test name|investigation|parameter)$/i;
 const HEADER_RESULT = /^(?:result|results|value|observed value)$/i;
 const RE_REF_LABEL = /^ref(?:erence)?\.?:?$/i;
 const RE_SAMPLE_LINE = /^(?:sample|specimen)(?:\s+type)?\s*[:-]?(?:\s|$)/i;
-const RE_PREVIOUS_OR_CONTROL = /\b(?:previous|control)\b/i;
+const RE_PREVIOUS_OR_CONTROL = /\b(?:previous|control|last visit|(?:last|past|prior|earlier) results?)\b/i;
+/** A sample label anywhere in a line, however long: "..., Sample Type: Urine, ...". */
+const RE_SAMPLE_LABEL = /\b(?:sample|specimen)(?:\s+type)?\s*[:-]/i;
+/** What a sample line says when the sample is blood; only this ends another specimen that a sample line named. */
+const RE_BLOOD = /\b(?:blood|serum|plasma|edta)\b/i;
+/** Headings that say nothing about the specimen, as a running page header does: they never end another specimen. */
+const GENERIC_HEADINGS = new Set(['biochemistry', 'clinical biochemistry', 'laboratory report', 'test report', 'investigation report', 'pathology', 'clinical pathology', 'immunology', 'serology', 'electrolytes', 'physical examination', 'chemical examination', 'microscopic examination', 'microscopy'].map(nameKey));
 
 // graded results as the dictionary lists them, plus the two the dictionary's range note names as text values
 const ORDINALS = new Set<string>();
@@ -273,7 +279,8 @@ function neighbour(r: RawRow, orphans: readonly Orphan[]): 'split' | 'beside' | 
   let found: 'beside' | null = null;
   for (const o of orphans) {
     const dy = Math.min(Math.abs(o.y - bottom(name)), Math.abs(o.y - r.lastY));
-    if (Math.abs(o.x - name.x) > 25 || dy > 2 * h) continue;
+    // about three text heights: the halves of a name are not always set close (security re-review, H-B)
+    if (Math.abs(o.x - name.x) > 25 || dy > 3 * h) continue;
     const heading = isPanelHeading(o.text);
     if (heading && dy >= 1.5 * h) continue;
     if (!heading && mayBePartOfName(o.text)) return 'split';
@@ -286,9 +293,12 @@ function neighbour(r: RawRow, orphans: readonly Orphan[]): 'split' | 'beside' | 
 export function readPage(page: unknown, carry?: PageState): { rows: ParsedRow[]; state: PageState } | null {
   try {
     if (!valid(page)) return null;
-    const state: PageState = { title: carry?.title ?? null, panel: carry?.panel ?? null, reportNames: [...(carry?.reportNames ?? [])], sample: carry?.sample ?? null, held: carry?.held === true };
+    const state: PageState = { title: carry?.title ?? null, panel: carry?.panel ?? null, reportNames: [...(carry?.reportNames ?? [])], sample: carry?.sample ?? null, sampleLine: carry?.sampleLine === true, held: carry?.held === true };
     const orphans: Orphan[] = [];
     let sampleIsFromThisPage = false;
+    // a sample named below the table (H-A): the rows above it with no sample stated for them are of that sample
+    let bloodStated = false; let namedLater: string | null = null;
+    const unstated: RawRow[] = [];
     const items = page.items.map((i) => ({ ...i, text: i.text.trim() })).filter((i) => i.text !== '');
     const { lines: cards, used } = cardLines(items);
     const lines = [...groupLines(items.filter((i) => !used.has(i))), ...cards].sort((a, b) => a.y - b.y);
@@ -317,16 +327,22 @@ export function readPage(page: unknown, carry?: PageState): { rows: ParsedRow[];
         segs[k]!.push(it);
       }
       const structures = segs.map((seg) => (seg.length === 0 ? null : structureOf(seg)));
+      // which specimen the rows are from. A sample line counts wherever it stands, in a line of any length; what it names lasts until a sample line names blood
+      const whole = line.items.map((i) => i.text).join(' ');
+      const at = RE_SAMPLE_LINE.test(whole) ? 0 : whole.search(RE_SAMPLE_LABEL);
+      if (at >= 0) {
+        const said = whole.slice(at);
+        if (otherSpecimens(said).length > 0) { state.sample = said; state.sampleLine = true; sampleIsFromThisPage = true; namedLater ??= said; }
+        else if (RE_BLOOD.test(said)) { state.sample = null; state.sampleLine = false; bloodStated = true; }
+      }
       // what a line that is no row says about the rows below it: which specimen they are from, and whether they are old or control results
       if (structures.every((x) => x === null)) {
-        const text = line.items.map((i) => i.text).join(' ');
-        const sampleLine = RE_SAMPLE_LINE.test(text);
-        const short = text.length <= 60 && !/[.]$/.test(text) && !RE_PAGE_FOOTER.test(text) && line.y <= page.height * 0.9;
-        const specimen = otherSpecimens(text).length > 0;
-        if ((short || sampleLine) && specimen) { state.sample = text; sampleIsFromThisPage = true; }
-        else if (sampleLine || (!sampleIsFromThisPage && isPanelHeading(text))) state.sample = null;
-        if (short && RE_PREVIOUS_OR_CONTROL.test(text)) state.held = true;
-        else if (isPanelHeading(text) || (short && line.items.length === 1 && text === text.toUpperCase() && /[A-Z]{3}/.test(text))) state.held = false;
+        const short = whole.length <= 60 && (!/[.]$/.test(whole) || whole.split(/\s+/).length <= 4) && !RE_PAGE_FOOTER.test(whole) && line.y <= page.height * 0.9;
+        if (at < 0 && short && otherSpecimens(whole).length > 0) { state.sample = whole; sampleIsFromThisPage = true; }
+        // a heading ends what a heading said, never what a sample line said
+        else if (at < 0 && !state.sampleLine && !sampleIsFromThisPage && isPanelHeading(whole) && !GENERIC_HEADINGS.has(nameKey(whole))) state.sample = null;
+        // old and control results stay held to the end of the file: no heading ends them
+        if (short && RE_PREVIOUS_OR_CONTROL.test(whole)) state.held = true;
       }
       segs.forEach((seg, s) => {
         if (seg.length === 0) return;
@@ -337,9 +353,11 @@ export function readPage(page: unknown, carry?: PageState): { rows: ParsedRow[];
           const headings = [state.sample, state.title, panel].filter((x): x is string => !!x);
           const raw: RawRow = { s: st, section, panel, lastY: line.y, seg: s, headings, held: state.held, virtual: line.virtual };
           raws.push(raw); lastRow[s] = raw;
+          if (state.sample === null && !bloodStated) unstated.push(raw);
           return;
         }
-        if (seg.length !== 1) return;
+        // the first words of a line that is no row, in the name column, may be the rest of a name whatever follows them (H-B)
+        if (seg.length !== 1) { if (!RE_SAMPLE_LINE.test(seg[0]!.text)) orphans.push({ text: seg[0]!.text, x: seg[0]!.x, y: line.y }); return; }
         const text = seg[0]!.text;
         const prev = lastRow[s] ?? null;
         // a name that wraps onto the next line: "(2 hours after meal)" under "Glucose, Post Prandial"
@@ -359,6 +377,7 @@ export function readPage(page: unknown, carry?: PageState): { rows: ParsedRow[];
       });
     }
     state.panel = panels[0] ?? null;
+    if (namedLater !== null) for (const r of unstated) r.headings.push(namedLater);
 
     const names = [...state.reportNames, ...raws.map((r) => r.s.name)];
     const rows: ParsedRow[] = [];
