@@ -19,6 +19,7 @@ describe('STORY-067 AC10 App Link build settings', () => {
     ['no origin', { ANDROID_APP_LINK_CERT_SHA256: FP }, pkg],
     ['an http origin', { ...env, EXPO_PUBLIC_WEB_ORIGIN: 'http://fhr.example.test' }, pkg],
     ['an origin with a port (the link and the file must be on the default one)', { ...env, EXPO_PUBLIC_WEB_ORIGIN: 'https://fhr.example.test:8443' }, pkg],
+    ['a wildcard host (Android would read it as one)', { ...env, EXPO_PUBLIC_WEB_ORIGIN: 'https://*.example.test' }, pkg],
     ['a malformed fingerprint', { ...env, ANDROID_APP_LINK_CERT_SHA256: 'AB:CD' }, pkg],
     ['one good and one bad fingerprint', { ...env, ANDROID_APP_LINK_CERT_SHA256: `${FP},nope` }, pkg],
     ['the placeholder package (OD-022 open)', env, PLACEHOLDER_PACKAGE],

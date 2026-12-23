@@ -14,7 +14,8 @@ export function appLinkSettings(env: Record<string, string | undefined>, package
   if (env.EXPO_PUBLIC_E2E_STANDIN === '1' || !packageName || packageName === PLACEHOLDER_PACKAGE) return null;
   let url: URL;
   try { url = new URL(env.EXPO_PUBLIC_WEB_ORIGIN ?? ''); } catch { return null; }
-  if (url.protocol !== 'https:' || url.port !== '') return null;
+  // Android reads a "*" in the host as a wildcard; the link is for our one host.
+  if (url.protocol !== 'https:' || url.port !== '' || url.hostname.includes('*')) return null;
   const fingerprints = [...new Set((env.ANDROID_APP_LINK_CERT_SHA256 ?? '').split(',').map((s) => s.trim().toUpperCase()).filter(Boolean))];
   if (fingerprints.length === 0 || !fingerprints.every((f) => FINGERPRINT.test(f))) return null;
   return { host: url.hostname, packageName, fingerprints };
