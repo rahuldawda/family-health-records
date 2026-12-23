@@ -1,7 +1,7 @@
 # ADR-012: Change history with reasons for readings and reports (OD-037)
 
 Status: DRAFT, 23 Dec 2026; direction accepted by the team lead, not built. Compliance's points are from `docs/compliance-corrections` @a4c75256 (as relayed; not read by the author). Author: backend-engineer. To be reviewed by security before anything is built; the team lead decides.
-Source: OD-036 and OD-037 (owner, 23 Dec 2026, branch `docs/owner-dec23-corrections` @83c03315). The stories (branch `docs/stories-corrections`) were not pushed when this was written.
+Source: OD-036, OD-037 and OD-038 (owner, 23 Dec 2026, branch `docs/owner-dec23-corrections`). The stories (branch `docs/stories-corrections`) were not pushed when this was written.
 
 ## Context (read in code, 23 Dec 2026)
 - `lab_values` and `documents` are changed by direct client UPDATEs on granted columns; the rules are BEFORE UPDATE triggers (`20261222050000`, `20261221126000`).
@@ -20,7 +20,7 @@ Source: OD-036 and OD-037 (owner, 23 Dec 2026, branch `docs/owner-dec23-correcti
 | `action` | `correct_reading`, `delete_reading`, `edit_report`, `delete_report`, `restore_report` |
 | `before`, `after` | jsonb with fixed keys only. Reading: value and unit (printed and normalised), marker, status. Report: type, date, lab, doctor |
 | `actor_account_id` | FK to `accounts` on delete set null |
-| `reason` | text, see 5 |
+| `reason` | text, see 5. Null only for a change to a still-`pending` value, a restore without one, or an erased entry (table CHECK on `action`, `before` status and `erased_at`) |
 
 No INSERT, UPDATE or DELETE for `anon`, `authenticated` or `service_role`; rows are written only by SECURITY DEFINER triggers. SELECT for `authenticated` with
 `profile_id in (select id from public.profiles)`: who can see the profile can see its history (PRD matrix). Index: `(profile_id, at desc)` only.
@@ -41,20 +41,26 @@ So the history and the change share one transaction, a failed history write fail
 
 Rejected: a `reason` column on `lab_values` filled by the same PATCH. A stale reason already in the row would satisfy a check, and it mixes the record with its history.
 
-Needs no reason: confirming a value in "Values to check" unchanged. Two rules are settings in `app.settings` (changed only by the service role or a migration), so the owner's answer is one line:
-- `reason_needed_in_review boolean not null default true`: a correction or a rejection inside "Values to check" needs a reason.
-- `reason_needed_on_restore boolean not null default false`: restoring a report needs one.
+**When a reason is required (OD-038), decided by the status the value has before the change:**
+- `pending` ("Values to check"): a correction or rejection needs **no** reason. It is still written to the history with old and new value, `reason` null (an optional one is kept). Fixed rule, no setting.
+- `auto_accepted` or `confirmed` (in a chart): a correction or deletion **requires** one.
+- Confirming a value unchanged, pending or auto-accepted, changes no value: no reason, no entry.
+- Restoring a report: open with the owner; default no. One setting, `app.settings.reason_needed_on_restore boolean not null default false`, read by the apps through one function and enforced by the trigger.
 
-Apps read both through one function for signed-in members, so they know when to ask; the triggers enforce them.
+**No way back to the no-reason path.** A value that has left `pending` never becomes `pending` again. Today's guard already refuses clients every such transition; a further trigger refuses it for **every** role
+(service role and definer functions included). Purge only deletes rows; re-reading a report adds rows and does not reset them (checked in the migrations on main and the S5-A12 branch). pgTAP, required with the
+build: for each role, `auto_accepted`, `confirmed` and `rejected` to `pending` is refused by PATCH, by upsert on the same id and as the service role; after each refusal a correction without a reason still
+answers `reason_required`. A client can still *add* a new `pending` value to its own open upload; that is a new row, and the value already in the chart still needs a reason to change.
 
 ### 3. Two people at once
 `lab_values` and `documents` get `version integer not null default 0`, raised by trigger on every client change. The functions take the version the screen showed and answer
 `changed_meanwhile` (P0001) when it differs: nothing is written, the app reloads and asks again. A direct PATCH keeps today's behaviour (the transition rules).
 
 ### 4. Deleting
-- **One reading: hidden, not removed.** The row becomes `rejected` (allowed from `pending`, `auto_accepted` and `confirmed`, through `delete_reading` only). Charts, counts and old apps already leave
+- **One reading: hidden, not removed.** The row becomes `rejected` (allowed from `pending`, `auto_accepted` and `confirmed`, through `delete_reading` only; a reason for the last two). Charts, counts and old apps already leave
   `rejected` out, so no read changes. The history entry tells a deletion apart from "wrong reading" at review. No undo is built unless a story asks for one.
 - **A report: the existing trash, plus a reason**, through `delete_report`. Restore writes an entry. By default restoring needs no reason (setting above).
+- **Readings of a deleted report stay in the charts**, labelled "source deleted" (OD-038, REQ-032 unchanged): no change to `purge_document`.
 - **Purge after 30 days:** the history stays while the profile exists, including entries about values the purge removes (compliance confirmed; the privacy text will say so).
 - **Accepted values of a report that is trashed and then purged get no entry of their own.** The triggers set `source_deleted` and clear the page: that is the system, not a person's change. The person's act is
   the one `delete_report` entry with its reason (and `restore_report` if undone); the purge writes its `activity_log` line as today.
@@ -90,7 +96,5 @@ marker string after each refusal. A slow or logged statement would still record 
 
 Size: well under 1 KB a row; no concern for the 0.5 GB limit.
 
-## Questions for the owner (nothing assumed)
-1. Does restoring a deleted report need a reason? Built as no (setting).
-2. Does a correction or rejection in "Values to check" need a reason (already open in OD-037)? Built as yes (setting).
-3. Already open: do readings of a deleted report stay in charts? The history design works either way.
+## Open with the owner
+Does restoring a deleted report need a reason? Built as no; one setting changes it.
