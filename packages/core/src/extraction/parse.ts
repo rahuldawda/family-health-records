@@ -42,6 +42,8 @@ const RE_QUALIFIED = new RegExp(`^(<=|>=|<|>|\u2264|\u2265)\\s?(${NUM})$`);
 const RE_TEXT_RANGE = new RegExp(`^\\d+(?:\\.\\d+)?\\s?-\\s?\\d+(?:\\.\\d+)?$`);
 const RE_RANGE_BETWEEN = new RegExp(`^(${NUM})\\s*(?:-|\u2013|\u2014|to)\\s*(${NUM})$`, 'i');
 const RE_RANGE_ONE_SIDED = new RegExp(`^(<=|>=|<|>|\u2264|\u2265)\\s*(${NUM})$`);
+/** The whole printed range in words (clinical ruling, 23 Dec 2026): a plain number only. As with the signs, a bound does not record whether it includes its number. */
+const RE_RANGE_WORDS = /^(below|less than|up to|above|more than) (\d+(?:\.\d+)?)$/i;
 const RE_UNIT_SHAPE = /^[\w.\u00b5\u03bc%*^]*\/[\w.\u00b5\u03bc^*]+$|^%$/;
 const RE_FLAG = /^(?:H|L|HH|LL|High|Low|HIGH|LOW|\(H\)|\(L\)|\*|\u2191|\u2193)$/;
 const RE_PAGE_FOOTER = /\bpage\s+\d+\s*(?:of|\/)\s*\d+\b/i;
@@ -137,6 +139,8 @@ function parseRange(text: string): { low: number | null; high: number | null; re
   if (m) { const lo = num(m[1]!); const hi = num(m[2]!); return lo <= hi ? { low: lo, high: hi } : { low: null, high: null, reversed: true }; } // a reversed range is kept as printed, with no bounds, and shown for review
   m = RE_RANGE_ONE_SIDED.exec(t);
   if (m) return m[1] === '<' || m[1] === '<=' || m[1] === '\u2264' ? { low: null, high: num(m[2]!) } : { low: num(m[2]!), high: null };
+  const w = RE_RANGE_WORDS.exec(t);
+  if (w) return /^(?:above|more than)$/i.test(w[1]!) ? { low: num(w[2]!), high: null } : { low: null, high: num(w[2]!) };
   if (isOrdinal(t)) return { low: null, high: null };
   return null;
 }
