@@ -19,12 +19,18 @@ export interface EmergencyEditState {
 const entries = new Map<string, EmergencyEditState>();
 const saves = new Map<string, number>();
 const pending = new Map<string, number>();
-/** What the last save of a card sent and the server accepted, until that card is read again. Never a draft. */
-const unreadSaves = new Map<string, EmergencyCardInput>();
+/** What the server holds for a card since its last accepted save, until the screen's own copy of it (the phone's saved card) is replaced. `at` orders it against reads. Never a draft. */
+const unreadSaves = new Map<string, { card: EmergencyCardInput; at: number }>();
+/** The account of the forms opened since the last sign-out: for a screen that mounts offline and has no token at hand. */
+let lastAccount: string | null = null;
 let clearedAt = 0;
 const listeners = new Set<() => void>();
 let seq = 0;
 let changes = 0;
+/** What a card shows of these values: the "I have told them" tick is not on it. */
+const onCard = (c: EmergencyCardInput): string => JSON.stringify([c.bloodGroup ?? '', c.allergies, c.conditions, c.medicines, c.contact.name ?? '', c.contact.relationship ?? '', c.contact.phone ?? '']);
+/** Whether two cards read the same on screen. */
+export const sameOnCard = (a: EmergencyCardInput, b: EmergencyCardInput): boolean => onCard(a) === onCard(b);
 const changed = (): void => { changes++; for (const l of [...listeners]) l(); };
 
 export const emergencyDrafts = {
@@ -47,6 +53,7 @@ export const emergencyDrafts = {
   },
   /** "Edit": the form opens on the card `from`, with what was typed before if there is anything. */
   open(key: string, from: EmergencyCardInput | null = null): void {
+    lastAccount = key.slice(0, key.indexOf(':'));
     const e = entries.get(key);
     entries.set(key, e ? { ...e, on: true, from } : { on: true, status: 'idle', opened: ++seq, from });
     changed();
@@ -59,13 +66,27 @@ export const emergencyDrafts = {
     changed();
   },
   drop(key: string): void { if (entries.delete(key)) changed(); },
-  /** The saved values of a card that has not been read since its save, for a screen whose read fails. */
-  unread: (key: string): EmergencyCardInput | undefined => unreadSaves.get(key),
-  /** The card was read from the server: the server's copy is the one to show. Says nothing to subscribers: the caller draws what it read. */
-  read(key: string): void { unreadSaves.delete(key); },
+  account: (): string | null => lastAccount,
+  /** The card's values since its last accepted save, while the screen's copy may not hold them. */
+  unread: (key: string): EmergencyCardInput | undefined => unreadSaves.get(key)?.card,
+  /** Take this before reading from the server, and give it to `copied` or `saw`: a read that began before a save says nothing about that save. */
+  mark: (): number => ++seq,
+  /** The saved copies were replaced by what was read at `mark`: they are as new as the saves answered before it. (These three say nothing to subscribers.) */
+  copied(mark: number): void { for (const [k, v] of unreadSaves) if (v.at < mark) unreadSaves.delete(k); },
+  /** The card was read at `mark` and the copy was not replaced: the values to hold against the copy are now these; null when there is no copy to hold them against. */
+  saw(key: string, card: EmergencyCardInput | null, mark: number): void {
+    const v = unreadSaves.get(key);
+    if (!v || v.at > mark) return;
+    if (card) unreadSaves.set(key, { card, at: v.at }); else unreadSaves.delete(key);
+  },
+  /** A save that got no answer turns out to be on the server's card: nothing is left to say or to keep. */
+  confirmed(key: string, card: EmergencyCardInput | null): void {
+    const e = entries.get(key);
+    if (e?.status === 'unsure' && e.draft && card && sameOnCard(e.draft, card) && entries.delete(key)) changed();
+  },
   /** The card was saved: that opening's draft goes. */
   done(key: string, opened: number, card?: EmergencyCardInput): void {
-    if (card && opened > clearedAt) unreadSaves.set(key, card);
+    if (card && opened > clearedAt) unreadSaves.set(key, { card, at: ++seq });
     if (entries.get(key)?.opened === opened && entries.delete(key)) changed();
   },
 };
@@ -76,6 +97,7 @@ export function clearEmergencyDrafts(): void {
   saves.clear();
   pending.clear();
   unreadSaves.clear();
+  lastAccount = null;
   clearedAt = seq;
   changed();
 }

@@ -236,4 +236,18 @@ describe('STORY-051 one person\'s typing never reaches another person', () => {
     await t.settle();
     expect((view(t.render())!.props.card as EmergencyCardInput).allergies).toEqual(['what the server has']);
   });
+
+  it('STORY-051 a save that fails after its form was left is said on that person\'s card only, until the form is cancelled', async () => {
+    const t = await open();
+    t.holdSaves();
+    (form(await t.edit())!.props.onSave as (c: EmergencyCardInput) => void)(card('typed for A'));
+    await t.settle();
+    await t.go('bbb');
+    t.failSaves();
+    t.release();
+    expect(view(await t.settle())!.props.saveProblem).toBeUndefined();
+    expect(view(await t.go('aaa'))!.props.saveProblem).toBe('failed');
+    (form(await t.edit())!.props.onCancel as () => void)();
+    expect(view(await t.settle())!.props.saveProblem).toBeUndefined();
+  });
 });

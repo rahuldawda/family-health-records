@@ -34,8 +34,38 @@ describe('STORY-051 emergency card drafts', () => {
     d.done('me:a', openedOf('me:a'), card('Peanuts'));
     d.answered('me:a');
     expect([d.get('me:a'), d.pending('me:a'), d.saved('me:a'), d.unread('me:a')]).toEqual([undefined, false, 1, card('Peanuts')]);
-    d.read('me:a');
+    d.copied(d.mark());
     expect(d.unread('me:a')).toBeUndefined();
+  });
+  it('STORY-051 a read that began before the save was answered says nothing about it', () => {
+    d.open('me:a');
+    const before = d.mark();
+    d.done('me:a', openedOf('me:a'), card('Peanuts'));
+    d.copied(before);
+    d.saw('me:a', card('Old'), before);
+    expect(d.unread('me:a')).toEqual(card('Peanuts'));
+    d.saw('me:a', card('Newer'), d.mark());
+    expect(d.unread('me:a')).toEqual(card('Newer'));
+    d.saw('me:a', null, d.mark());
+    expect(d.unread('me:a')).toBeUndefined();
+  });
+  it('STORY-051 an unsure save that the server card shows is finished; a failed one, or other values, stay', () => {
+    d.open('me:a');
+    d.update('me:a', { draft: card('Peanuts'), status: 'unsure' });
+    d.confirmed('me:a', card('Old'));
+    expect(d.get('me:a')).toBeDefined();
+    d.confirmed('me:a', card('Peanuts'));
+    expect(d.get('me:a')).toBeUndefined();
+    d.open('me:a');
+    d.update('me:a', { draft: card('Peanuts'), status: 'failed' });
+    d.confirmed('me:a', card('Peanuts'));
+    expect(d.get('me:a')).toBeDefined();
+  });
+  it('STORY-051 the account of the opened forms is known until sign-out', () => {
+    d.open('me:a');
+    expect(d.account()).toBe('me');
+    clearEmergencyDrafts();
+    expect(d.account()).toBeNull();
   });
   it('STORY-051 a save that answers after sign-out keeps no values', () => {
     d.open('me:a');

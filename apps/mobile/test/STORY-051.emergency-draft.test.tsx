@@ -23,7 +23,7 @@ const TYPING = { allergies: 'half a word', conditions: '', medicines: '' };
 
 /** The server and the phone's saved copy hold `Old`. Reads of the card can be held back or made to fail. */
 function world() {
-  const w = { server: card('Old'), held: false, down: false, release: [] as (() => void)[], saves: [] as (() => void)[], disk: [] as unknown[] };
+  const w = { server: card('Old'), copy: card('Old'), online: true, held: false, down: false, getDown: false, syncFails: false, release: [] as (() => void)[], saves: [] as ((error?: unknown) => void)[], disk: [] as unknown[] };
   const api = {
     loadFamilyRows: async () => ({ ok: true, memberships: [{ account_id: ME, group_id: 'g', role: 'owner', own_profile_id: 'p-a' }], profiles: [profile('p-a', 'Asha Rao', ME), profile('p-b', 'Bina Rao', null)] }),
     emergencyCard: async () => {
@@ -31,11 +31,15 @@ function world() {
       return w.down ? { ok: false, code: 'offline' } : { ok: true, row: cardToRow(w.server, { now: new Date() }) };
     },
     offlineEmergencyCards: async () => ({ ok: true, cards: [] }),
-    emergencyCardPort: () => ({ upsert: () => new Promise((resolve) => { w.saves.push(() => resolve({ error: null })); }), get: async () => ({ data: null, error: null }) }),
+    // a save waits for `w.saves[n]`: no argument accepts it, `lost` drops the connection, anything else is the server's refusal
+    emergencyCardPort: () => ({
+      upsert: () => new Promise((resolve, reject) => { w.saves.push((error) => (error === 'lost' ? reject(new TypeError('Network request failed')) : resolve({ error: error ?? null }))); }),
+      get: async () => { if (w.getDown) throw new TypeError('Network request failed'); return { data: null, error: null }; },
+    }),
   } as never;
   const store = {
-    ids: async () => ['p-a'], sync: async (x: unknown) => { w.disk.push(x); return true; },
-    read: async () => ({ state: 'ok', profileName: 'Asha Rao', birthDate: '1950-01-01', card: card('Old'), updatedAt: '2026-01-01T00:00:00Z' }),
+    ids: async () => ['p-a'], sync: async (x: unknown) => { w.disk.push(x); if (w.syncFails) return false; w.copy = w.server; return true; },
+    read: async () => ({ state: 'ok', profileName: 'Asha Rao', birthDate: '1950-01-01', card: w.copy, updatedAt: '2026-01-01T00:00:00Z' }),
   } as never;
   return Object.assign(w, { api, store });
 }
@@ -43,7 +47,7 @@ type World = ReturnType<typeof world>;
 let backRef: { current: (() => boolean) | null };
 const token = async () => TOKEN;
 const canOpen = async () => false;
-const show = (w: World) => runner.current!.settle(EmergencyFlow, { api: w.api, store: w.store, token, online: true, look: 'standard', canOpen, onCall: () => {}, onExit: () => {}, backRef } as never);
+const show = (w: World) => runner.current!.settle(EmergencyFlow, { api: w.api, store: w.store, token, online: w.online, look: 'standard', canOpen, onCall: () => {}, onExit: () => {}, backRef } as never);
 const one = async (w: World, name: string) => all(await show(w), name)[0]?.props ?? null;
 const editor = (w: World) => one(w, 'EditEmergencyCard');
 const view = (w: World) => one(w, 'EmergencyCardView');
@@ -136,5 +140,78 @@ describe('STORY-051 after Save the old saved card is not shown', () => {
     await show(w);
     expect(w.saves).toHaveLength(0);
     expect(await editor(w)).toBeNull();
+  });
+});
+
+describe('STORY-051 the card opens from the saved copy unless that may be older than the last save', () => {
+  const answer = async (w: World) => { w.held = false; w.release.splice(0).forEach((r) => r()); await later(); };
+  /** Saves `New` over `Old` and lets the save answer with `outcome`, with the card read held back from then on. */
+  async function save(w: World, outcome?: unknown) {
+    await open(w, 'p-a'); await edit(w); await type(w, 'New');
+    (await editor(w))!['onSave'](card('New'));
+    await show(w);
+    w.held = true; if (outcome === undefined) w.server = card('New');
+    w.saves[0]!(outcome); await later(); await show(w);
+  }
+  const reopen = async (w: World) => { remount(); await open(w, 'p-a'); return (await view(w))!; };
+
+  it('STORY-051 saved, read, copy replaced, left: it opens at once with a slow server', async () => {
+    const w = world(); await save(w); await answer(w);
+    w.held = true;
+    expect(await reopen(w)).toMatchObject({ card: card('New'), status: 'online' });
+  });
+  it('STORY-051 saved and not read yet: no old values', async () => {
+    const w = world(); await save(w);
+    expect(await reopen(w)).toMatchObject({ card: null, status: 'loading' });
+  });
+  it('STORY-051 read but the copy not replaced: no old values with a slow server, and the read values offline', async () => {
+    const w = world(); w.syncFails = true; await save(w); await answer(w);
+    w.held = true;
+    expect(await reopen(w)).toMatchObject({ card: null, status: 'loading' });
+    w.online = false; remount();
+    expect(await view(w)).toMatchObject({ card: card('New') });
+  });
+  it('STORY-051 a refused save: the saved copy opens at once', async () => {
+    const w = world(); await save(w, { code: '42501' });
+    expect(await reopen(w)).toMatchObject({ card: card('Old'), status: 'online' });
+  });
+  it('STORY-051 a save that got no answer: the saved copy opens at once, and the card says the save may not be saved', async () => {
+    const w = world(); w.getDown = true; await save(w, 'lost');
+    expect(await reopen(w)).toMatchObject({ card: card('Old'), status: 'online', saveProblem: 'unsure' });
+  });
+  it('STORY-051 Back during a save that then fails: the card says so, until the form is cancelled', async () => {
+    const w = world(); await open(w, 'p-a'); await edit(w); await type(w, 'New');
+    (await editor(w))!['onSave'](card('New'));
+    await back(w);
+    w.saves[0]!({ code: '42501' }); await later();
+    expect(await view(w)).toMatchObject({ card: card('Old'), saveProblem: 'failed' });
+    await edit(w);
+    (await editor(w))!['onCancel']();
+    expect((await view(w))!['saveProblem']).toBeUndefined();
+  });
+  it('STORY-051 offline, values saved but not in the copy claim neither "saved on your phone" nor a date', async () => {
+    const w = world(); await save(w);
+    w.online = false; remount();
+    expect(await view(w)).toMatchObject({ card: card('New'), updatedAt: null, status: 'online', canEdit: false });
+  });
+});
+
+describe('STORY-051 "Edit card" only on a card the server has just sent', () => {
+  it('STORY-051 a slow read: the saved copy shows without Edit; Edit comes with the answer and the form starts from it', async () => {
+    const w = world(); w.server = card('Newer'); w.held = true;
+    await open(w, 'p-a');
+    expect(await view(w)).toMatchObject({ card: card('Old'), canEdit: false });
+    w.held = false; w.release.splice(0).forEach((r) => r()); await later();
+    expect(await view(w)).toMatchObject({ card: card('Newer'), canEdit: true });
+    await edit(w);
+    expect((await editor(w))!['card']).toEqual(card('Newer'));
+  });
+  it('STORY-051 offline there is no Edit; back online it comes with the server card', async () => {
+    const w = world(); w.server = card('Newer'); w.online = false;
+    // offline with one saved card, it opens at once, without the list
+    expect(await view(w)).toMatchObject({ card: card('Old'), status: 'offline_saved', canEdit: false });
+    w.online = true;
+    await show(w); await later();
+    expect(await view(w)).toMatchObject({ card: card('Newer'), canEdit: true });
   });
 });
