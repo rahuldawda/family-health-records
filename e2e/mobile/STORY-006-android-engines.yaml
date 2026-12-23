@@ -15,11 +15,4 @@ tags:
       id: signin-google
     timeout: 30000
 - openLink: fhr-e2e://engines-selftest
-- extendedWaitUntil:
-    visible:
-      id: engines-selftest-done
-    timeout: 600000
-- assertVisible:
-    id: engines-selftest-done
-- assertVisible:
-    id: engines-selftest-wrote-report
+# nothing more: the driver must not poll while the self-test stresses memory. run-engines-selftest.sh waits over adb for the finished report.
