@@ -8,6 +8,8 @@ export interface SummaryContextValue {
   personId: string | null;
   view: SummaryView;
   retry: () => void;
+  /** Whether the device says it is online (Calm's "Try again"). */
+  online: boolean;
   /** Who may check waiting values and whom to wait for; empty until it is known. */
   waiting: { by: string | null; canConfirm: boolean };
   /** Opens a card's trend (S5-B7, TR-2). Absent until that screen exists: the card is then plain text. */
@@ -45,8 +47,9 @@ export function SummaryProvider({ choice, read, family, getToken, online, onOpen
     // until the controller has answered for this person the view is loading: a card of another person is never left on screen
     view: personId !== null && st.personId === personId ? st.view : { kind: 'loading' },
     retry: controller.retry,
+    online,
     waiting: actors && actors.personId === personId ? { by: actors.by, canConfirm: actors.canConfirm } : { by: null, canConfirm: false },
     onOpenTrend,
-  }), [personId, st, controller, actors, onOpenTrend]);
+  }), [personId, st, controller, actors, online, onOpenTrend]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

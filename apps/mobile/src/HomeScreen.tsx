@@ -11,6 +11,7 @@ import { AddReportFab, fabReserve } from './home/AddReportFab.tsx';
 import { EmergencySlot } from './home/EmergencySlot.tsx';
 import { ShowDoctorSlot } from './home/ShowDoctorSlot.tsx';
 import { SummarySlot } from './home/SummarySlot.tsx';
+import { setHomeScroller } from './home/home-scroll.ts';
 import { ValuesToCheckSlot } from './home/ValuesToCheckSlot.tsx';
 
 // Font: Noto Sans is the design choice (tokens.md 5.1) but is not bundled yet; the system font is used
@@ -27,6 +28,7 @@ export function HomeScreen({ onSignOut, onOpenSettings, onOpenEmergency, choice,
   return (
     <View style={{ flex: 1, backgroundColor: c.surface }}>
     <ScrollView
+      ref={setHomeScroller}
       style={{ flex: 1, marginBottom: reserve }}
       contentContainerStyle={[
         { flexGrow: 1, paddingTop: insets.top + space[6], paddingBottom: reserve > 0 ? space[4] : insets.bottom + space[4], paddingLeft: insets.left + space[4], paddingRight: insets.right + space[4] },

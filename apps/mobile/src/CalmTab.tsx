@@ -9,6 +9,7 @@ import { DisclaimerFooter } from './DisclaimerFooter.tsx';
 import { EmergencySlot } from './home/EmergencySlot.tsx';
 import { SummarySlot } from './home/SummarySlot.tsx';
 import { useSummary } from './summary/SummaryProvider.tsx';
+import { setHomeScroller } from './home/home-scroll.ts';
 import { AddReportFab } from './home/AddReportFab.tsx';
 import { useColors } from './kit.tsx';
 
@@ -54,5 +55,5 @@ export function CalmTab(p: { tab: CalmTabName; status: 'empty' | 'loading' | 'er
       {p.tab === 'home' ? <><AddReportFab canAdd={p.addReport?.canAdd} unavailable={p.addReport?.unavailable} onOpen={p.addReport?.onOpen} focusKey={p.addReport?.focusKey} look="calm" /><View style={{ flex: 1 }} /><DisclaimerFooter mode="calm" /></> : null}
     </>
   );
-  return inShell ? <View style={{ padding: space[4], flexGrow: 1 }}>{content}</View> : <ScrollView contentContainerStyle={{ padding: space[4], flexGrow: 1 }}>{content}</ScrollView>;
+  return inShell ? <View style={{ padding: space[4], flexGrow: 1 }}>{content}</View> : <ScrollView ref={setHomeScroller} contentContainerStyle={{ padding: space[4], flexGrow: 1 }}>{content}</ScrollView>;
 }

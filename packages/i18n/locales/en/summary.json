@@ -2,7 +2,7 @@
   "summary": {
     "loading": "Loading results...",
     "outTitle": "Out of range",
-    "outNone": "None out of range",
+    "outNone": "No High or Low results to show.",
     "outMore_one": "Show all {{count}} out of range",
     "outMore_other": "Show all {{count}} out of range",
     "latestTitle": "Latest results",

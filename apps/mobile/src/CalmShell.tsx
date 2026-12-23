@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { radius, space, typeCalm } from '@fhr/ui';
 import { CalmIcon } from './CalmIcons.tsx';
 import { Banner, useColors } from './kit.tsx';
+import { setHomeScroller } from './home/home-scroll.ts';
 
 /** True inside the shell's own scroll area (large text): a tab's content then does not scroll on its own. */
 export const InShellScroll = createContext(false);
@@ -57,7 +58,7 @@ export function CalmShell(p: { tab: CalmTabName; onTab: (t: CalmTabName) => void
       </View>
       {p.online === false ? <View style={{ paddingHorizontal: space[4] }}><Banner testID="offline-banner" icon={<View style={{ marginRight: space[2] }}><CalmIcon name="cloud_off" color={c.onPrimaryContainer} /></View>}>{p.offlineWords === 'page' ? t('common.offlineBanner') : t('common.offlineBannerPhone')}</Banner></View> : null}
       {large ? (
-        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, paddingBottom: insets.bottom }}>
+        <ScrollView ref={setHomeScroller} style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, paddingBottom: insets.bottom }}>
           <View accessibilityRole="tablist" accessibilityLabel={t('calm.tab.nav')} style={{ paddingTop: space[2], paddingBottom: space[4], paddingHorizontal: space[4] }}>
             {tabs.map(([tab, label]) => {
               const on = p.tab === tab;

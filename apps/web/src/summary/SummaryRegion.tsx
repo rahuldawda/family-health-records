@@ -17,6 +17,8 @@ export interface SummaryRegionProps {
   onOpenCard?: (code: string) => void;
   hrefOf?: (code: string) => string;
   onRetry?: () => void;
+  /** True when the device says it is online. Calm then offers "Try again" after a failed read (a weak signal: nothing else would start a new one). */
+  online?: boolean;
   /** For the markup of the state after "Show all" (the press itself is proved in the browser). */
   initiallyExpanded?: { out?: boolean; latest?: boolean };
 }
@@ -37,7 +39,7 @@ function Section({ id, title, shown, all, hidden, more, look, props, startOpen, 
       <div className="summary-grid">
         {cards.map((c, i) => {
           const card = props.names?.[c.code] !== undefined ? { ...c, name: props.names[c.code]! } : c;
-          return <SummaryCardView key={c.code} card={card} look={look} href={props.onOpenCard ? props.hrefOf?.(c.code) : undefined} onOpen={props.onOpenCard ? () => props.onOpenCard?.(c.code) : undefined} ref={i === shown.length ? (el) => { firstAdded.current = el; } : undefined} />;
+          return <SummaryCardView key={c.code} card={card} look={look} href={props.onOpenCard && !c.noTrend ? props.hrefOf?.(c.code) : undefined} onOpen={props.onOpenCard && !c.noTrend ? () => props.onOpenCard?.(c.code) : undefined} ref={i === shown.length ? (el) => { firstAdded.current = el; } : undefined} />;
         })}
       </div>
       {!open && hidden > 0 ? <button type="button" className="btn btn-outlined summary-more" data-testid={`summary-${id}-more`} onClick={() => { pressed.current = true; setOpen(true); }}>{more}</button> : null}
@@ -47,16 +49,19 @@ function Section({ id, title, shown, all, hidden, more, look, props, startOpen, 
 
 function Content({ summary, look, props, focusCode }: { summary: Summary; look: Look; props: SummaryRegionProps; focusCode: string | null }) {
   const { t } = useTranslation();
+  const waitingLine = summary.waiting > 0 ? <p className="summary-note" data-testid="summary-waiting-more">{t('summary.waitingMore', { count: summary.waiting })}</p> : null;
   return (
     <>
       {summary.outAll.length === 0 ? (
         <div className="summary-section" role="group" aria-labelledby="summary-out-title" data-testid="summary-out">
           <h2 className="summary-heading" id="summary-out-title" data-testid="summary-out-title">{t('summary.outTitle')}</h2>
-          <p className="summary-none" data-testid="summary-out-none"><SummaryIcon name="check" id="summary-out-none-icon-check" />{t('summary.outNone')}</p>
+          {/* no tick: nothing here says all is well. What still waits is said straight away, before "Latest results" */}
+          <p className="summary-none" data-testid="summary-out-none">{t('summary.outNone')}</p>
+          {waitingLine}
         </div>
       ) : <Section focusCode={focusCode} id="out" title={t('summary.outTitle')} shown={summary.out} all={summary.outAll} hidden={summary.outHidden} more={t('summary.outMore', { count: summary.outAll.length })} look={look} props={props} startOpen={props.initiallyExpanded?.out === true} />}
       {summary.latestAll.length > 0 ? <Section focusCode={focusCode} id="latest" title={t('summary.latestTitle')} shown={summary.latest} all={summary.latestAll} hidden={summary.latestHidden} more={t('summary.latestMore', { count: summary.latestAll.length })} look={look} props={props} startOpen={props.initiallyExpanded?.latest === true} /> : null}
-      {summary.waiting > 0 ? <p className="summary-note" data-testid="summary-waiting-more">{t('summary.waitingMore', { count: summary.waiting })}</p> : null}
+      {summary.outAll.length > 0 ? waitingLine : null}
     </>
   );
 }
@@ -77,11 +82,12 @@ export function SummaryRegion(props: SummaryRegionProps) {
         </div>
       ) : null}
       {v.kind === 'offline' ? (
-        // Calm offline says only "Needs a connection": the shell's own banner carries the rest, no "try again" wording is drawn, and the summary reads again by itself when the connection returns
+        // Calm with the device offline says only "Needs a connection": the shell's own banner carries the rest and the summary reads again by itself when the connection returns.
+        // When the device says it is online (the read failed on a weak signal) that return never comes, so Calm offers "Try again".
         <div className="summary-state" data-testid="summary-offline">
           <p className="summary-note"><SummaryIcon name="cloud_off" id="summary-offline-icon-cloud_off" /><strong>{t('family.needsConnection')}</strong></p>
           {look === 'calm' ? null : <p>{t('person.offlineHelp')}</p>}
-          {look === 'calm' ? null : <button type="button" className="btn btn-outlined" data-testid="summary-retry" onClick={props.onRetry}>{t('common.tryAgain')}</button>}
+          {look === 'calm' && !props.online ? null : <button type="button" className="btn btn-outlined" data-testid="summary-retry" onClick={props.onRetry}>{t('common.tryAgain')}</button>}
         </div>
       ) : null}
       {v.kind === 'empty' ? <p className="summary-note" data-testid="summary-empty">{look === 'calm' ? t('calm.tab.noResults') : t('summary.empty')}</p> : null}

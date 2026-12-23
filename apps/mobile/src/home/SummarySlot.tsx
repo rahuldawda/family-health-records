@@ -10,5 +10,5 @@ function SummaryHost({ look }: { look: 'standard' | 'calm' }) {
   const s = useSummary();
   if (!s || s.personId === null) return null;
   const { personId, onOpenTrend } = s;
-  return <SummaryRegion key={personId} view={s.view} look={look} onRetry={s.retry} waiting={s.waiting} onOpenCard={onOpenTrend ? (code) => onOpenTrend(personId, code) : undefined} />;
+  return <SummaryRegion key={personId} view={s.view} look={look} onRetry={s.retry} online={s.online} waiting={s.waiting} onOpenCard={onOpenTrend ? (code) => onOpenTrend(personId, code) : undefined} />;
 }

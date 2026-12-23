@@ -6,6 +6,7 @@ import { radius, size as targets, space, type, typeCalm } from '@fhr/ui';
 import { useColors } from '../kit.tsx';
 import { SummaryGlyph } from './Glyph.tsx';
 import { SummaryCardView, type CardNode } from './SummaryCard.tsx';
+import { scrollHomeTo } from '../home/home-scroll.ts';
 import { takeReturnFocus } from './trend-entry.ts';
 
 type Look = 'standard' | 'calm';
@@ -19,6 +20,8 @@ export interface SummaryRegionProps {
   /** Opens a card's trend. With it a card is one button; without it a card is plain text. */
   onOpenCard?: (code: string) => void;
   onRetry?: () => void;
+  /** True when the phone says it is online. Calm then offers "Try again" after a failed read (a weak signal: nothing else would start a new one). */
+  online?: boolean;
   /** For the markup of the state after "Show all". */
   initiallyExpanded?: { out?: boolean; latest?: boolean };
 }
@@ -45,11 +48,19 @@ function Section({ focusCode, id, title, shown, all, hidden, more, look, props, 
   const firstAdded = useRef<CardNode | null>(null);
   const cards = open ? all : shown;
   const back = useRef<CardNode | null>(null);
-  // back from a trend opened with a card: accessibility focus goes to that card, once
-  useEffect(() => {
-    const node = back.current ? findNodeHandle(back.current) : null;
-    if (focusCode && node !== null && node !== undefined) AccessibilityInfo.setAccessibilityFocus(node);
-  }, [focusCode]);
+  // back from a trend opened with a card: once that card has its layout, it is scrolled into view and then gets accessibility focus, once
+  const returned = useRef(false);
+  const onReturnLayout = () => {
+    if (returned.current) return;
+    returned.current = true;
+    scrollHomeTo(back.current, space[4], () => {
+      // after the scroll has been applied, as Reports does (S5-B9)
+      setTimeout(() => {
+        const node = back.current ? findNodeHandle(back.current) : null;
+        if (node !== null && node !== undefined) AccessibilityInfo.setAccessibilityFocus(node);
+      }, 100);
+    });
+  };
   // After "Show all" accessibility focus moves to the first card added.
   useEffect(() => {
     if (!open || !pressed.current) return;
@@ -61,7 +72,7 @@ function Section({ focusCode, id, title, shown, all, hidden, more, look, props, 
       <Text accessibilityRole="header" testID={`summary-${id}-title`} style={{ color: c.onSurface, fontSize: ts.title.size, lineHeight: ts.title.lineHeight, fontWeight: weight(ts.title.weight), marginBottom: space[2] }}>{title}</Text>
       {cards.map((card, i) => {
         const named = props.names?.[card.code] !== undefined ? { ...card, name: props.names[card.code]! } : card;
-        return <SummaryCardView key={card.code} card={named} look={look} onOpen={props.onOpenCard ? () => props.onOpenCard?.(card.code) : undefined} cardRef={card.code === focusCode ? back : i === shown.length ? firstAdded : undefined} />;
+        return <SummaryCardView key={card.code} card={named} look={look} onOpen={props.onOpenCard && !card.noTrend ? () => props.onOpenCard?.(card.code) : undefined} cardRef={card.code === focusCode ? back : i === shown.length ? firstAdded : undefined} onLayout={card.code === focusCode ? onReturnLayout : undefined} />;
       })}
       {!open && hidden > 0 ? <ActionButton label={more} testID={`summary-${id}-more`} look={look} onPress={() => { pressed.current = true; setOpen(true); }} /> : null}
     </View>
@@ -77,19 +88,19 @@ function Body({ children, testID, look, live }: { children: React.ReactNode; tes
 function Content({ summary, look, props, focusCode }: { summary: Summary; look: Look; props: SummaryRegionProps; focusCode: string | null }) {
   const { t } = useTranslation();
   const c = useColors();
+  const waitingLine = summary.waiting > 0 ? <Body testID="summary-waiting-more" look={look}>{t('summary.waitingMore', { count: summary.waiting })}</Body> : null;
   return (
     <>
       {summary.outAll.length === 0 ? (
         <View testID="summary-out" style={{ marginBottom: space[3] }}>
           <Text accessibilityRole="header" testID="summary-out-title" style={{ color: c.onSurface, fontSize: (look === 'calm' ? typeCalm : type).title.size, lineHeight: (look === 'calm' ? typeCalm : type).title.lineHeight, fontWeight: weight((look === 'calm' ? typeCalm : type).title.weight), marginBottom: space[2] }}>{t('summary.outTitle')}</Text>
-          <View style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
-            <View style={{ marginRight: space[2] }}><SummaryGlyph name="check" color={c.statusInRange} size={look === 'calm' ? 32 : 24} testID="summary-out-none-icon-check" /></View>
-            <Body testID="summary-out-none" look={look}>{t('summary.outNone')}</Body>
-          </View>
+          {/* no tick: nothing here says all is well. What still waits is said straight away, before "Latest results" */}
+          <Body testID="summary-out-none" look={look}>{t('summary.outNone')}</Body>
+          {waitingLine}
         </View>
       ) : <Section focusCode={focusCode} id="out" title={t('summary.outTitle')} shown={summary.out} all={summary.outAll} hidden={summary.outHidden} more={t('summary.outMore', { count: summary.outAll.length })} look={look} props={props} startOpen={props.initiallyExpanded?.out === true} />}
       {summary.latestAll.length > 0 ? <Section focusCode={focusCode} id="latest" title={t('summary.latestTitle')} shown={summary.latest} all={summary.latestAll} hidden={summary.latestHidden} more={t('summary.latestMore', { count: summary.latestAll.length })} look={look} props={props} startOpen={props.initiallyExpanded?.latest === true} /> : null}
-      {summary.waiting > 0 ? <Body testID="summary-waiting-more" look={look}>{t('summary.waitingMore', { count: summary.waiting })}</Body> : null}
+      {summary.outAll.length > 0 ? waitingLine : null}
     </>
   );
 }
@@ -116,9 +127,10 @@ export function SummaryRegion(props: SummaryRegionProps) {
             <View style={{ marginRight: space[2] }}><SummaryGlyph name="cloud_off" color={c.onSurface} size={look === 'calm' ? 32 : 24} testID="summary-offline-icon-cloud_off" /></View>
             <Body look={look}>{t('family.needsConnection')}</Body>
           </View>
-          {/* Calm offline says only "Needs a connection": no "try again" wording, and the summary reads again by itself when the connection returns */}
+          {/* Calm with the phone offline says only "Needs a connection": the summary reads again by itself when the connection returns. When the phone says it is online (the read failed
+              on a weak signal) that return never comes, so Calm offers "Try again" */}
           {look === 'calm' ? null : <Body look={look}>{t('person.offlineHelp')}</Body>}
-          {look === 'calm' ? null : <ActionButton label={t('common.tryAgain')} testID="summary-retry" look={look} onPress={props.onRetry} />}
+          {look === 'calm' && !props.online ? null : <ActionButton label={t('common.tryAgain')} testID="summary-retry" look={look} onPress={props.onRetry} />}
         </View>
       ) : null}
       {v.kind === 'empty' ? <Body testID="summary-empty" look={look}>{look === 'calm' ? t('calm.tab.noResults') : t('summary.empty')}</Body> : null}

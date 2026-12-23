@@ -22,7 +22,7 @@ export function useTextEnv(): TextEnv {
  * No line limit, no shrinking and no fixed height on any text: the value uses `type.value` (Calm `type.calm.value`) in sp, so the system font scale applies and the unit wraps under it.
  */
 export type CardNode = ComponentRef<typeof View>;
-export function SummaryCardView({ card, look, onOpen, cardRef }: { card: Card; look: 'standard' | 'calm'; onOpen?: () => void; cardRef?: Ref<CardNode> }) {
+export function SummaryCardView({ card, look, onOpen, cardRef, onLayout }: { card: Card; look: 'standard' | 'calm'; onOpen?: () => void; cardRef?: Ref<CardNode>; onLayout?: () => void }) {
   const env = useTextEnv();
   const { t } = useTranslation();
   const c = useColors();
@@ -60,6 +60,6 @@ export function SummaryCardView({ card, look, onOpen, cardRef }: { card: Card; l
   );
   const style = { minHeight: calm ? 96 : targets.target, padding: calm ? space[5] : space[4], borderRadius: radius.md, backgroundColor: c.surfaceContainer, marginBottom: space[3] } as const;
   return onOpen
-    ? <Pressable ref={cardRef} accessible accessibilityRole="button" accessibilityLabel={label} testID={`summary-card-${k}`} onPress={onOpen} style={style}>{inner}</Pressable>
-    : <View ref={cardRef} accessible accessibilityLabel={label} testID={`summary-card-${k}`} style={style}>{inner}</View>;
+    ? <Pressable ref={cardRef} accessible accessibilityRole="button" accessibilityLabel={label} testID={`summary-card-${k}`} onPress={onOpen} onLayout={onLayout} style={style}>{inner}</Pressable>
+    : <View ref={cardRef} accessible accessibilityLabel={label} testID={`summary-card-${k}`} onLayout={onLayout} style={style}>{inner}</View>;
 }

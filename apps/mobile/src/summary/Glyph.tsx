@@ -1,6 +1,6 @@
 import { View } from 'react-native';
 
-export type SummaryGlyphName = 'check' | 'trending_up' | 'trending_down' | 'trending_flat' | 'cloud_off' | 'pending_actions';
+export type SummaryGlyphName = 'trending_up' | 'trending_down' | 'trending_flat' | 'cloud_off' | 'pending_actions';
 
 /** The summary's icons, drawn from plain Views (no font glyph, no text), as the status icons are. One colour; hidden from TalkBack: the words beside them carry the meaning. */
 export function SummaryGlyph({ name, color, size, testID }: { name: SummaryGlyphName; color: string; size: number; testID: string }) {
@@ -9,9 +9,7 @@ export function SummaryGlyph({ name, color, size, testID }: { name: SummaryGlyph
   const abs = (left: number, top: number, w: number, h: number, extra: object = {}) => ({ position: 'absolute' as const, left: n(left), top: n(top), width: n(w), height: n(h), ...extra });
   const bw = n(2.5);
   let parts;
-  if (name === 'check') {
-    parts = <View style={abs(8, 3, 7, 14, { borderBottomWidth: bw, borderRightWidth: bw, borderColor: color, transform: [{ rotate: '45deg' }] })} />;
-  } else if (name === 'trending_flat') {
+  if (name === 'trending_flat') {
     parts = (<><View style={abs(2, 11, 17, 2.5, { backgroundColor: color })} /><View style={abs(13, 7, 9, 9, { borderTopWidth: bw, borderRightWidth: bw, borderColor: color, transform: [{ rotate: '45deg' }] })} /></>);
   } else if (name === 'trending_up') {
     parts = (<><View style={abs(2, 11, 17, 2.5, { backgroundColor: color, transform: [{ rotate: '-35deg' }] })} /><View style={abs(11, 4, 9, 9, { borderTopWidth: bw, borderRightWidth: bw, borderColor: color, transform: [{ rotate: '0deg' }] })} /></>);

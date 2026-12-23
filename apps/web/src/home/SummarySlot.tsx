@@ -14,7 +14,7 @@ function SummaryHost({ look }: { look: 'standard' | 'calm' }) {
   const { personId } = s;
   return (
     <SummaryRegion
-      key={personId} view={s.view} look={look} onRetry={s.retry} waiting={s.waiting}
+      key={personId} view={s.view} look={look} onRetry={s.retry} online={s.online} waiting={s.waiting}
       onOpenCard={(code) => { openTrendFromHome(code); navigate('/trends'); }} hrefOf={() => '/trends'}
     />
   );
