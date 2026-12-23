@@ -20,17 +20,17 @@ tags:
     visible:
       id: whose-button
     timeout: 30000
-- extendedWaitUntil:
-    visible:
-      id: summary
-    timeout: 30000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: summary-out-title
+- assertVisible:
+    id: summary
+- assertVisible:
+    id: summary-out
 - extendedWaitUntil:
     notVisible:
       id: summary-loading
-    timeout: 30000
-- extendedWaitUntil:
-    visible:
-      id: summary-out
     timeout: 30000
 # AC-4: Out of range is the first section, with its heading; each card has the icon and the word High or Low
 - assertVisible:
@@ -51,6 +51,12 @@ tags:
 - assertVisible:
     id: summary-value-${OUT_CODE}
     text: ${OUT_VALUE}
+- scrollUntilVisible:
+    element:
+      id: summary-unit-${OUT_CODE}
+    direction: DOWN
+    timeout: 6000
+    optional: true
 - assertVisible:
     id: summary-unit-${OUT_CODE}
 # AC-4 (word High or Low): read last, because the word is the lowest line of the card and may need a scroll
@@ -124,10 +130,12 @@ tags:
       id: whose-button
       text: "Showing: ${MANY_NAME}"
     timeout: 30000
-- extendedWaitUntil:
-    visible:
-      id: summary-out
-    timeout: 30000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: summary-out-title
+- assertVisible:
+    id: summary-out
 - extendedWaitUntil:
     notVisible:
       id: summary-loading
@@ -148,6 +156,7 @@ tags:
 - scrollUntilVisible:
     element:
       id: summary-card-${MANY_OUT_HIDDEN_CODE}
+    visibilityPercentage: 50
     direction: DOWN
     timeout: 30000
 - assertVisible:
@@ -167,6 +176,7 @@ tags:
 - scrollUntilVisible:
     element:
       id: summary-card-${MANY_LATEST_HIDDEN_CODE}
+    visibilityPercentage: 50
     direction: DOWN
     timeout: 30000
 - assertVisible:
@@ -180,12 +190,14 @@ tags:
 - scrollUntilVisible:
     element:
       id: summary-card-${MANY_LATEST_HIDDEN_CODE}
+    visibilityPercentage: 50
     direction: DOWN
     timeout: 6000
     optional: true
 - scrollUntilVisible:
     element:
       id: summary-card-${MANY_LATEST_HIDDEN_CODE}
+    visibilityPercentage: 50
     direction: UP
     timeout: 15000
 - assertVisible:
