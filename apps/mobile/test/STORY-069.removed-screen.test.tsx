@@ -9,8 +9,9 @@ const h = vi.hoisted(() => {
   const stubs = (...names: string[]) => Object.fromEntries(names.map((n) => [n, Object.defineProperty(() => null, 'name', { value: n })]));
   const auth = { event: null as null | ((e: string) => void) };
   /** The group the server names, and its answer to that question, which a test may hold back. */
-  const server = { group: 'g1', held: null as null | Promise<void> };
-  return { ME, rt, stubs, auth, server };
+  const server = { group: 'g1', held: null as null | Promise<void>, deletion: 'none' };
+  const net = { online: true };
+  return { ME, rt, stubs, auth, server, net };
 });
 
 vi.mock('react', async (real) => {
@@ -44,8 +45,8 @@ vi.mock('react-native', () => ({ View: 'View', Linking: { openURL: async () => {
 vi.mock('react-i18next', () => { const t = (k: string) => k; return { useTranslation: () => ({ t }) }; });
 vi.mock('expo-constants', () => ({ default: { expoConfig: {} } }));
 vi.mock('expo-linking', () => ({ addEventListener: () => ({ remove() {} }), getInitialURL: async () => null, getLinkingURL: () => null }));
-vi.mock('../src/useOnline.ts', () => ({ useOnline: () => true }));
-vi.mock('../src/online.ts', () => ({ phoneOnline: async () => true }));
+vi.mock('../src/useOnline.ts', () => ({ useOnline: () => h.net.online }));
+vi.mock('../src/online.ts', () => ({ phoneOnline: async () => h.net.online }));
 vi.mock('../src/engine-temps.ts', () => ({ sweepEngineTemps: () => {}, sweepSettledWithin: async () => {} }));
 vi.mock('../modules/fhr-http-cache/index.ts', () => ({ purgeHttpCache: () => {} }));
 vi.mock('../src/useFamilyRole.ts', () => ({ useFamilyRole: () => null }));
@@ -64,7 +65,7 @@ vi.mock('../src/services.ts', () => {
       },
     },
     familyApi: {
-      deletionStatus: async () => ({ state: 'none' }),
+      deletionStatus: async () => (h.net.online ? { state: h.server.deletion } : null),
       getAboutYou: async () => ({ ok: true, about: { confirmed: true, fullName: '', dateOfBirth: null } }),
       loadGroupState: async () => { const group = h.server.group; await h.server.held; return { ok: true, state: { groupId: group, approvedLeaves: [] } }; },
       loadFamilyRows: async () => ({ ok: false }), readPersonChoice: nothing, readUiMode: nothing, offlineEmergencyCards: async () => ({ ok: false }),
@@ -138,7 +139,7 @@ const signInStatus = () => find('SignInScreen')?.props.status;
 const pressOk = async () => { (find('RemovedScreen')!.props.onOk as () => void)(); await settle(); };
 const start = async () => { draw(); await settle(); };
 
-beforeEach(() => { Object.assign(h.rt, { cells: [], at: 0, dirty: false, effects: [] }); h.auth.event = null; h.server.group = 'g1'; h.server.held = null; });
+beforeEach(() => { Object.assign(h.rt, { cells: [], at: 0, dirty: false, effects: [] }); h.auth.event = null; h.server.group = 'g1'; h.server.held = null; h.server.deletion = 'none'; h.net.online = true; });
 
 describe('STORY-069 AC2 the screen of a removed member', () => {
   it('STORY-069 AC2 the removal answer comes first: SI-6 stays when the sign-out it causes is heard, and OK leads to sign-in with no words', async () => {
@@ -157,6 +158,24 @@ describe('STORY-069 AC2 the screen of a removed member', () => {
     h.auth.event!('SIGNED_OUT'); await settle();
     expect(signInStatus()).toBe('signed_out');
     answer(); await settle();
+    expect(find('RemovedScreen')).toBeDefined();
+    expect(find('SignInScreen')).toBeUndefined();
+    await pressOk();
+    expect(signInStatus()).toBe('idle');
+  });
+
+  /** A cold start with no connection, on the saved copy; then the connection comes back. */
+  async function startOfflineThenConnect() {
+    h.net.online = false;
+    await start();
+    expect(find('HomeScreen')).toBeDefined();
+    h.net.online = true; h.rt.dirty = true; await settle();
+  }
+
+  // a removal leaves the person's own account, age confirmation and profile in a new group of their own, so the checks after reconnect pass and the group check then meets the removal
+  it('STORY-069 AC2 a removed person who starts with no connection meets SI-6 once connected, and no signed-out words', async () => {
+    h.server.group = 'g-new';
+    await startOfflineThenConnect();
     expect(find('RemovedScreen')).toBeDefined();
     expect(find('SignInScreen')).toBeUndefined();
     await pressOk();
