@@ -11,7 +11,7 @@ The repository is public, so open findings are described only as far as the fix 
 | #105 trends (S5-B7) | `fa0db847` | Approved |
 | #113 reports list and report page (S5-B9) | `13fedaaa` | Approved, M1 before a release to the family |
 | Web "Download file", for #113 | `dd70428b`, `c601c9f0`, then `599e0606` | Approved, no open point (W1 to W3 are closed). Closes M1 of #113. The branch now carries #121 and design changes, see the merge order |
-| #114 health summary on Home (S5-B8) | `7f998487`, then `4bf41ffc` (on #155) | Approved, H1 below is Low. `7f998487` was the first PR-stage security review on record for #114 |
+| #114 health summary on Home (S5-B8) | `7f998487`, then `4bf41ffc` (on #155) and `5d4f405f` | Approved, H1 below is Low. `7f998487` was the first PR-stage security review on record for #114 |
 | #114, a refused session removes the summary (web) | `12aeb02a` | Approved, no open point |
 | #119 publishing the consent texts | `98f4c768` | Approved, M2 before the first production deploy |
 | #120 auto-accept floors | `27f2d08a` | Approved for that commit, but see C1 |
