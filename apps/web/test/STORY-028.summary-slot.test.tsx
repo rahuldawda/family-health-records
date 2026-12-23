@@ -5,7 +5,7 @@
 //     look: 'standard' (default) | 'calm'      names: optional { [code]: text } that replaces the dictionary name (tests use it for a hostile name)
 //     waiting: { by?: string | null; canConfirm?: boolean; onCheck?: () => void }   who may check (S5-A11); `summary-waiting-check` only with canConfirm and onCheck, `summary-waiting-by` with by and no canConfirm
 //     onOpenCard: (code) => void. With it a card is ONE link or button; without it a card is plain text (not a dead link).
-//     Icon ids beyond the contract's table, by its own naming rule <id>-icon-<name>: summary-out-none-icon-check, summary-waiting-icon-pending_actions, summary-offline-icon-cloud_off (each hidden from screen readers).
+//     Icon ids beyond the contract's table, by its own naming rule <id>-icon-<name>: summary-waiting-icon-pending_actions, summary-offline-icon-cloud_off (each hidden from screen readers).
 //     initiallyExpanded: { out?: boolean; latest?: boolean } for the markup of "after Show all" (the click itself is proved in Playwright).
 // Every id and every sentence is the contract's. Numbers come from the real `buildSummary`; the expected sentences from the shared words of @fhr/core where a literal would repeat the build, and as literals for the story's own cases.
 import { renderToString } from 'react-dom/server';
@@ -157,10 +157,10 @@ describe('STORY-028 AC-4 Out of range comes first; every card has icon, colour w
     const cards = idsOf(hk).filter((i) => i.startsWith('summary-card-'));
     expect(new Set(cards).size).toBe(cards.length);
   });
-  it('STORY-028 AC-4 "None out of range" with a check icon when values exist and none is High or Low; it is absent when something is out of range', () => {
+  it('STORY-028 AC-4 "No High or Low results to show." with no icon when values exist and none is High or Low; it is absent when something is out of range', () => {
     const none = render({ view: content([fine('GLU_FASTING', '90', '2026-02-01')]) });
-    expect(text(byId(none, 'summary-out-none'))).toBe('None out of range');
-    expect(idsOf(none)).toContain('summary-out-none-icon-check');
+    expect(text(byId(none, 'summary-out-none'))).toBe('No High or Low results to show.');
+    expect(idsOf(none)).not.toContain('summary-out-none-icon-check');
     expect(idsOf(h)).not.toContain('summary-out-none');
   });
   it('STORY-028 AC-4 Latest results is not drawn when it has no card', () => {
@@ -281,7 +281,7 @@ describe('STORY-028 the states (contract section 4)', () => {
     expect(text(byId(h, 'summary-offline'))).toContain('Connect to the internet, then try again.');
     expect(pageText(h)).not.toMatch(/saved copy/i);
   });
-  it('STORY-028 content exposes one readiness id: summary-out holds the cards or "None out of range" (never the other states\' ids)', () => {
+  it('STORY-028 content exposes one readiness id: summary-out holds the cards or "No High or Low results to show." (never the other states\' ids)', () => {
     const h = render({ view: content([high('K', '6', '2026-03-01', 'mmol/L')]) });
     for (const id of ['summary-waiting', 'summary-empty', 'summary-empty-read', 'summary-error', 'summary-offline', 'summary-loading']) expect(idsOf(h), id).not.toContain(id);
     expect(idsOf(h)).toContain('summary-out');

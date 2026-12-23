@@ -167,12 +167,12 @@ test('STORY-028 the empty states: no reports gives "No reports yet" (and no butt
   await expect(T(page, 'summary-empty-read')).toHaveText('Your reports are saved. The app has not read any values from them.');
 });
 
-test('STORY-028 "None out of range" with the check icon shows when values exist and none is High or Low, and is absent when something is out of range', async ({ page }) => {
+test('STORY-028 "No High or Low results to show." shows with no icon when values exist and none is High or Low, and is absent when something is out of range', async ({ page }) => {
   w = await seedSummaryWorld(db(), { with: ['other'] });
   await db().exec(`update public.lab_values set flag = null, ref_low = 30, ref_high = 9999 where profile_id = '${w.people.other}' and marker_code = '${CANARY.marker}'`);
   await open(page, 'owner', { id: w.people.other!, name: NAMES.other });
-  await expect(T(page, 'summary-out-none')).toHaveText('None out of range');
-  await expect(T(page, 'summary-out-none-icon-check')).toBeAttached();
+  await expect(T(page, 'summary-out-none')).toHaveText('No High or Low results to show.');
+  await expect(T(page, 'summary-out-none-icon-check')).toHaveCount(0);
   await expect(T(page, 'summary-latest')).toBeVisible();
   await openSheet(page); await pickPerson(page, w.main, fam().owner.name);
   await expectSummaryState(page, 'content');

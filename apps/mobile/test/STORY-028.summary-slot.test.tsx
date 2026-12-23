@@ -3,7 +3,7 @@
 //   <SummaryRegion view look? names? waiting? onOpenCard? onRetry? initiallyExpanded? />      view: SummaryView of @fhr/core.
 // Rendered through the approved react-native double rn-stub-s4 (style passed through, numberOfLines -> data-number-of-lines, allowFontScaling false -> data-allow-font-scaling="false", accessibilityLabel -> aria-label,
 // accessibilityRole header -> role heading). What a screen reader is told is checked in STORY-028.summary-a11y.test.tsx (recording double) and on a device by Maestro.
-// Icon ids beyond the contract's table, by its own naming rule <id>-icon-<name>: summary-out-none-icon-check, summary-waiting-icon-pending_actions, summary-offline-icon-cloud_off.
+// Icon ids beyond the contract's table, by its own naming rule <id>-icon-<name>: summary-waiting-icon-pending_actions, summary-offline-icon-cloud_off.
 import { renderToString } from 'react-dom/server';
 import { I18nextProvider } from 'react-i18next';
 import { describe, expect, it, vi } from 'vitest';
@@ -109,10 +109,10 @@ describe('STORY-028 AC-4 Out of range first, with icon, colour word and the word
     expect(all(byId(hk, 'summary-out')!, (e) => e.attrs['data-testid'] === 'summary-card-K')).toHaveLength(1);
     expect(all(byId(hk, 'summary-latest')!, (e) => e.attrs['data-testid'] === 'summary-card-K')).toHaveLength(0);
   });
-  it('STORY-028 AC-4 "None out of range" with its check icon when none is High or Low', () => {
+  it('STORY-028 AC-4 "No High or Low results to show." with no icon when none is High or Low', () => {
     const none = render({ view: content([fine('GLU_FASTING', '90', '2026-02-01')]) });
-    expect(text(byId(none, 'summary-out-none'))).toBe('None out of range');
-    expect(idsOf(none)).toContain('summary-out-none-icon-check');
+    expect(text(byId(none, 'summary-out-none'))).toBe('No High or Low results to show.');
+    expect(idsOf(none)).not.toContain('summary-out-none-icon-check');
     expect(idsOf(h)).not.toContain('summary-out-none');
   });
 });
