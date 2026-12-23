@@ -47,6 +47,7 @@ const manager = createSessionManager({
   // The server ends a session with the access token; the refresh token is what stops working afterwards.
   // L6: getAccessToken() refreshes an expired access token first, so the logout call is authorised and really ends the server session.
   revoke: async () => { const token = await manager.getAccessToken(); if (token) await backend.logout(token); },
+  revokeLate: (s) => backend.logout(s.accessToken),
   now: () => Date.now(),
   // The web keeps no health data in the browser (ADR-006 item 8): there is only a download still on its way to stop (sign-out, deletion, a refused session).
   wipeCache: async () => { stopDownloads(); },

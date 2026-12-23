@@ -17,7 +17,8 @@
       "under18": {
         "title": "You need to be 18 to have your own sign-in. Ask a parent to add you.",
         "ok": "OK"
-      }
+      },
+      "unsure": "This may not be saved. Check your internet, then press Continue again."
     },
     "dob": {
       "day": "Enter a day from 1 to 31",
@@ -186,7 +187,8 @@
       "undoLeft": "Nothing was changed. The withdrawal stands.",
       "bannerLate": "Consent withdrawn. Reports will be deleted by {{date}}.",
       "cannot": "You cannot do this for {{name}}"
-    }
+    },
+    "changeUnsure": "Your last change may not be saved. Check your family list before you do it again."
   },
   "activity": {
     "title": "Activity",

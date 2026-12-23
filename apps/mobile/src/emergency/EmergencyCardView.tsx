@@ -7,10 +7,12 @@ import { DisclaimerFooter } from '../DisclaimerFooter.tsx';
 import { BackButton, useColors } from '../kit.tsx';
 import { useTitleCap } from '../title-cap.ts';
 
-export type CardStatus = 'online' | 'offline_saved' | 'not_saved' | 'damaged' | 'loading' | 'failed';
+export type CardStatus = 'online' | 'offline_saved' | 'unchecked' | 'not_saved' | 'damaged' | 'loading' | 'failed';
 export interface EmergencyCardViewProps {
   name: string; age: number | null; look: 'standard' | 'calm'; entry: 'direct' | 'list';
   card: EmergencyCardInput | null; updatedAt: string | null; status: CardStatus; copyFailed?: boolean;
+  /** The last save from a form that has been left failed, or got no answer. */
+  saveProblem?: 'failed' | 'unsure';
   /** Calm, no card: the person who can add one ("Ask <name> or switch to Standard"). */
   ownerName?: string;
   canEdit: boolean; canDial: boolean;
@@ -33,10 +35,13 @@ export function EmergencyCardView(p: EmergencyCardViewProps) {
   const btnText = (primary: boolean) => ({ color: primary ? c.onPrimary : c.primary, fontSize: ty.label.size, lineHeight: ty.label.lineHeight, fontWeight: '500', textAlign: 'center' }) as const;
   const small = { minHeight: size.target, justifyContent: 'center', alignItems: 'center', paddingHorizontal: space[3] } as const;
 
-  const card = p.status === 'online' || p.status === 'offline_saved' ? p.card : null;
+  const saved = p.status === 'offline_saved' || p.status === 'unchecked';
+  const card = p.status === 'online' || saved ? p.card : null;
   const phone = card?.contact.phone ?? '';
   const url = phone ? callUrl(phone) : null;
   const showCall = !!card && !!url && p.canDial;
+  // one condition for the button and for the words that name it
+  const showEdit = p.canEdit && p.look === 'standard' && !!card;
   const one = (heading: string, id: string, value: string, big = false, sub = false) => (
     <View>
       <Text accessibilityRole={sub ? undefined : 'header'} style={label}>{heading}</Text>
@@ -59,6 +64,7 @@ export function EmergencyCardView(p: EmergencyCardViewProps) {
         <Text testID="ec-title" accessibilityRole="header" maxFontSizeMultiplier={title.maxFontSizeMultiplier} style={{ color: c.onSurface, ...title.style, fontWeight: '500' }}>{p.name}</Text>
         {p.age !== null ? <Text style={note}>{t('family.list.age', { age: p.age })}</Text> : null}
         {card && p.updatedAt ? <Text testID="ec-last-updated" style={note}>{t('emergency.lastUpdated', { date: formatDate(p.updatedAt) })}</Text> : null}
+        {p.saveProblem && p.look === 'standard' ? <Text testID="ec-save-problem" accessibilityLiveRegion="polite" style={note}>{p.saveProblem === 'failed' ? (showEdit ? t('emergency.saveFailedOnCard') : t('emergency.saveFailedNoEdit')) : (showEdit ? t('emergency.saveUnsureOnCard') : t('emergency.saveUnsureNoEdit'))}</Text> : null}
         {p.status === 'online' && p.copyFailed ? (
           <View>
             <Text testID="ec-copy-failed" style={note}>{t('emergency.couldNotSave')}</Text>
@@ -66,6 +72,7 @@ export function EmergencyCardView(p: EmergencyCardViewProps) {
           </View>
         ) : null}
         {p.status === 'offline_saved' ? <Text testID="ec-offline-saved" accessibilityLiveRegion="polite" style={note}>{t('emergency.offlineBanner')}</Text> : null}
+        {p.status === 'unchecked' ? <Text testID="ec-unchecked" accessibilityLiveRegion="polite" style={note}>{t('emergency.uncheckedSaved')}</Text> : null}
         {p.status === 'not_saved' ? (
           <View><Text testID="ec-not-saved" style={body}>{t('emergency.notSavedYet')}</Text><Text style={note}>{t('emergency.notSavedYetHelp')}</Text></View>
         ) : null}
@@ -78,11 +85,11 @@ export function EmergencyCardView(p: EmergencyCardViewProps) {
         {p.status === 'loading' ? <Text accessibilityLiveRegion="polite" style={note}>{t('common.loading')}</Text> : null}
         {p.status === 'failed' ? (
           <View>
-            <Text style={body}>{t('family.loadFailed')}</Text>
+            <Text style={body}>{t('common.loadFailed')}</Text>
             <Pressable testID="ec-retry" accessibilityRole="button" accessibilityLabel={t('common.tryAgain')} onPress={p.onRetry} style={btn(true)}><Text style={btnText(true)}>{t('common.tryAgain')}</Text></Pressable>
           </View>
         ) : null}
-        {(p.status === 'online' || p.status === 'offline_saved') && !card ? <Text testID="ec-empty" style={body}>{p.look === 'calm' ? (p.ownerName ? t('emergency.emptyCalm', { name: p.ownerName }) : t('emergency.emptyCalmNoName')) : t('emergency.empty')}</Text> : null}
+        {(p.status === 'online' || saved) && !card ? <Text testID="ec-empty" style={body}>{p.look === 'calm' ? (p.ownerName ? t('emergency.emptyCalm', { name: p.ownerName }) : t('emergency.emptyCalmNoName')) : t('emergency.empty')}</Text> : null}
         {card ? (
           <View>
             {one(t('emergency.bloodGroup'), 'ec-blood-group', card.bloodGroup ?? '', true)}
@@ -97,7 +104,8 @@ export function EmergencyCardView(p: EmergencyCardViewProps) {
           </View>
         ) : null}
         {p.canEdit && p.look === 'standard' && p.status === 'online' && !card ? <Pressable testID="ec-add" accessibilityRole="button" accessibilityLabel={t('emergency.addCard')} onPress={p.onEdit} style={btn(true)}><Text style={btnText(true)}>{t('emergency.addCard')}</Text></Pressable> : null}
-        {p.canEdit && p.look === 'standard' && card ? <Pressable testID="ec-edit" accessibilityRole="button" accessibilityLabel={t('emergency.edit')} onPress={p.onEdit} style={btn(false)}><Text style={btnText(false)}>{t('emergency.edit')}</Text></Pressable> : null}
+        {showEdit ? <Pressable testID="ec-edit" accessibilityRole="button" accessibilityLabel={t('emergency.edit')} onPress={p.onEdit} style={btn(false)}><Text style={btnText(false)}>{t('emergency.edit')}</Text></Pressable> : null}
+        {p.status === 'unchecked' ? <Pressable testID="ec-retry" accessibilityRole="button" accessibilityLabel={t('common.tryAgain')} onPress={p.onRetry} style={btn(false)}><Text style={btnText(false)}>{t('common.tryAgain')}</Text></Pressable> : null}
         <DisclaimerFooter mode={p.look} />
       </ScrollView>
       {showCall && card && url ? (

@@ -9,12 +9,15 @@
 //   node e2e/support/seed-slice3.ts seed-calm-family   as seed-owner-family (without the waiting child), and the owner and sister both chose the Calm look
 //   node e2e/support/seed-slice3.ts seed-handover      owner, plus managed adult "Raj Rao" (no phone) and a handover invite for her new
 //                                                      sign-in; prints HANDOVER_LINK=<origin>/join#t=<token> (nothing else on stdout)
+//   node e2e/support/seed-slice3.ts seed-account-rights  as seed-owner-family (without the waiting child), plus the throwaway member "Sam Stranger" (stand-in identity
+//                                                      "stranger"), whom STORY-088 deletes and then keeps again; STORY-087 signs in as brother
 //   node e2e/support/seed-slice3.ts seed-activity      owner family and 50 + 10 extra activity entries (the 10 oldest are on page 2)
 //
 // Every command wipes the synthetic data first (resetSql), exactly as `maestro-seed.ts seed` does. Needs the same environment as seed-joined:
 // SUPABASE_DB_URL, STANDIN_URL, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, and INVITE_ORIGIN for seed-handover.
 // It assumes the amended slice 2 harness (docs/testing/s3-protected-amendments/amend.mjs applied): joinThroughFlow then confirms the member's age.
 import { pathToFileURL } from 'node:url';
+import { CONSENT_VERSIONS } from '../../packages/core/src/consent-versions.ts';
 import { joinThroughFlow, requireEnv } from './flow.ts';
 import { IDENTITIES } from './standin-oidc.ts';
 import { IDS, psqlDb, randomToken, resetSql, seedFamilySql, type Db } from './seed.ts';
@@ -53,6 +56,15 @@ export const ownerIdentitySql = () => `
   insert into auth.identities (provider_id, user_id, identity_data, provider, last_sign_in_at, created_at, updated_at)
   values ('${IDENTITIES.owner.sub}', '${IDS.owner}',
           jsonb_build_object('sub', '${IDENTITIES.owner.sub}', 'email', '${IDENTITIES.owner.email}', 'email_verified', true), 'google', now(), now(), now());`;
+
+/**
+ * STORY-088 "Keep my account": `record_my_consent_again` accepts only the newest published version of each text, and the app sends the versions it ships (CONSENT_VERSIONS).
+ * The local database also publishes the harness's test versions (backend/supabase/seed.sql, seedFamilySql), which sort or date after them, so the app's agreement was refused
+ * (consent_missing) and the steps started again. Test data only: this makes the app's two versions the current ones.
+ */
+export const appTextsCurrentSql = () => `
+  insert into public.consent_text_versions (kind, text_version, published_at) values ('privacy_notice', '${CONSENT_VERSIONS.privacy_notice}', now()), ('family_visibility', '${CONSENT_VERSIONS.family_visibility}', now())
+  on conflict (kind, text_version) do update set published_at = excluded.published_at;`;
 
 /** STORY-100: reopen the age gate for one joined account (the harness's members normally have done FS-1). */
 export const unconfirmAboutYouSql = (accountId: string) => `
@@ -129,11 +141,16 @@ export async function run(cmd: string, db: Db): Promise<void> {
     const token = randomToken();
     await db.exec(handoverInviteSql(token, f.owner));
     console.log(`HANDOVER_LINK=${origin}/join#t=${token}`);
+  } else if (cmd === 'seed-account-rights') {
+    // STORY-087 and 088 on Android. The account that asks to be deleted is one that no other flow signs in to; a member with no managed profile may ask (AC10 does not apply).
+    await ownerFamily(db);
+    await joinThroughFlow(db, 'stranger', 'member');
+    await db.exec(appTextsCurrentSql()); // after the joins, which record the harness's own versions
   } else if (cmd === 'seed-activity') {
     const f = await ownerFamily(db);
     await db.exec(activitySql(f.owner, f.sister));
   } else {
-    throw new Error('usage: seed-slice3.ts seed-unconfirmed | seed-unchosen-look | seed-owner-family | seed-calm-family | seed-handover | seed-activity');
+    throw new Error('usage: seed-slice3.ts seed-unconfirmed | seed-unchosen-look | seed-owner-family | seed-calm-family | seed-handover | seed-account-rights | seed-activity');
   }
 }
 

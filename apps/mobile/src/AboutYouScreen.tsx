@@ -8,7 +8,8 @@ export interface AboutYouScreenProps {
   initialDate?: DateOfBirthInput;
   handover?: boolean;
   online?: boolean;
-  status?: 'idle' | 'saving' | 'failed' | 'under_18';
+  /** `unsure`: the save got no answer and could not be read back. */
+  status?: 'idle' | 'saving' | 'failed' | 'unsure' | 'under_18';
   showErrors?: boolean;
   /** 'YYYY-MM-DD' in India. */
   today: string;
@@ -64,6 +65,7 @@ export function AboutYouScreen(p: AboutYouScreenProps) {
     >
       <Title testID="about-you-title">{t('family.about.title')}</Title>
       {p.handover ? <Body testID="about-handover-hint" muted>{t('family.about.handover')}</Body> : null}
+      {status === 'unsure' ? <Banner testID="about-unsure">{t('family.about.unsure')}</Banner> : null}
       {status === 'failed' ? <Banner testID="about-banner" error>{t('family.about.failed')}</Banner> : null}
       <Field testID="about-name" label={t('family.about.name')} value={name} onChangeText={setName} autoComplete="name" />
       <Field testID="about-dob" label={t('family.about.dob')} value={dob} onChangeText={setDob} keyboardType="numeric" autoComplete="off" invalid={showError} />

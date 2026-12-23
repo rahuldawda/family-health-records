@@ -50,7 +50,7 @@ export function WithdrawConsentScreen(p: WithdrawConsentProps) {
       footer={(
         <>
           {!online ? <Body testID="withdraw-offline-reason" muted live>{t('family.needsConnection')}</Body> : null}
-          <Button kind="outlined" testID="withdraw-cancel" label={t('common.cancel')} onPress={p.onCancel} />
+          <Button kind="outlined" testID="withdraw-cancel" label={t('common.cancel')} disabled={saving} onPress={p.onCancel} />
           <Button kind="primary" danger testID="withdraw-confirm" label={saving ? t('family.withdraw.working') : t('family.withdraw.cta')} disabled={disabled} onPress={p.onConfirm} />
         </>
       )}

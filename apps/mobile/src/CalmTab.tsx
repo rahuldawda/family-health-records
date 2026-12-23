@@ -9,6 +9,7 @@ import { EmergencySlot } from './home/EmergencySlot.tsx';
 import { AddReportFab } from './home/AddReportFab.tsx';
 import { useColors } from './kit.tsx';
 import { HostScrollContext } from './reports/hostScroll.ts';
+import { UpdateSlot } from './update/UpdateSlot.tsx';
 import { ReportsContent } from './reports/ReportsTab.tsx';
 import { useTitleCap } from './title-cap.ts';
 
@@ -31,6 +32,7 @@ export function CalmTab(p: { /** The Reports tab's list (S5-B9). Without it Repo
   // At large text the shell's own scroll area holds the tab rows and this content, so it does not scroll on its own.
   const content = (
     <>
+      {p.tab === 'home' ? <UpdateSlot look="calm" /> : null}
       {p.notices}
       <Text ref={titleRef} accessibilityRole="header" testID={p.tab === 'home' ? 'home-title' : p.tab === 'reports' ? 'reports-title' : undefined} maxFontSizeMultiplier={cap.maxFontSizeMultiplier} style={{ color: c.onSurface, ...cap.style, fontWeight: '700', marginBottom: space[4] }}>{title}</Text>
       {p.tab === 'home' ? p.review : null}

@@ -38,7 +38,8 @@ export function createZipArchive(write: (chunk: Uint8Array) => void | Promise<vo
   const seen = new Set<string>();
   let offset = 0;
   let state: 'open' | 'busy' | 'closed' | 'broken' = 'open';
-  const out = async (b: Uint8Array) => { await write(b); offset += b.length; };
+  let stopped = false; // abort() during an add: nothing more is written, whatever the add in flight goes on to do
+  const out = async (b: Uint8Array) => { if (stopped) throw new ZipError('archive_broken'); await write(b); offset += b.length; };
 
   async function add(path: string, data: Uint8Array | AsyncIterable<Uint8Array>): Promise<void> {
     if (state === 'closed') throw new ZipError('archive_closed');
@@ -100,5 +101,5 @@ export function createZipArchive(write: (chunk: Uint8Array) => void | Promise<vo
     } catch (e) { state = 'broken'; throw e; }
   }
 
-  return { add, close, abort: async () => { if (state !== 'closed') state = 'broken'; } };
+  return { add, close, abort: async () => { if (state !== 'closed') { state = 'broken'; stopped = true; } } };
 }

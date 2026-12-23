@@ -14,11 +14,15 @@ export interface EditEmergencyCardProps {
   /** What is typed so far; falls back to the saved card. */
   draft?: EmergencyCardInput;
   online: boolean;
-  status: 'idle' | 'saving' | 'failed';
+  /** `unsure`: the save got no answer and the card could not be read back. */
+  status: 'idle' | 'saving' | 'failed' | 'unsure';
   errors?: EmergencyCardErrors;
   onAdd: () => void;
   onEdit: () => void;
   onChange: (draft: EmergencyCardInput) => void;
+  /** Text in the list boxes that is not added yet, kept by the host with the draft. */
+  typing?: Typed;
+  onTyping?: (typing: Typed) => void;
   /** Gets the card to save: the draft with anything typed in a list box and not yet added already added, so nothing typed is lost. */
   onSave: (card: EmergencyCardInput) => void;
   onCancel: () => void;
@@ -27,7 +31,8 @@ export interface EditEmergencyCardProps {
 /** The emergency card (STORY-050): read-only for everyone, with an edit form (EC-3, a Standard screen: 56 px controls) for those who may edit. An empty field says "Not recorded". */
 export function EditEmergencyCard(p: EditEmergencyCardProps) {
   const { t } = useTranslation();
-  const [typing, setTyping] = useState<Typed>({ allergies: '', conditions: '', medicines: '' });
+  const [typing, setTypingState] = useState<Typed>(p.typing ?? { allergies: '', conditions: '', medicines: '' });
+  const setTyping = (next: Typed) => { setTypingState(next); p.onTyping?.(next); };
   const [fullKey, setFullKey] = useState<ListKey | null>(null);
   const [undo, setUndo] = useState<{ key: ListKey; at: number; item: string } | null>(null);
   const [focusId, setFocusId] = useState<string | null>(null);
@@ -127,6 +132,7 @@ export function EditEmergencyCard(p: EditEmergencyCardProps) {
             <p className="note">{t('emergency.c7Removal')}</p>
           </fieldset>
           {p.status === 'failed' ? <p className="banner banner-error" role="alert" data-testid="ec-save-failed">{t('emergency.saveFailed')}</p> : null}
+          {p.status === 'unsure' ? <p className="banner" role="status" data-testid="ec-save-unsure">{t('emergency.saveUnsure')}</p> : null}
           {!p.online ? <p id="ec-offline-reason" className="note" role="status" data-testid="ec-offline">{t('emergency.offline')}</p> : null}
           <button type="submit" className="btn btn-primary ec-button" data-testid="ec-save" aria-disabled={saveOff ? true : undefined} aria-describedby={!p.online ? 'ec-offline-reason' : undefined}>{saving ? t('emergency.saving') : t('emergency.save')}</button>
           <button type="button" className="btn btn-outlined ec-button" data-testid="ec-cancel" onClick={p.onCancel}>{t('common.cancel')}</button>
