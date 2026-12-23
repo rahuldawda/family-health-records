@@ -481,20 +481,21 @@ s5b7_checks() {
     return 1
   fi
 }
-# STORY-110 (agree again): three flows, each with its own seed (e2e/support/seed-s110.ts); every printed value is passed to the flow with -e.
+# STORY-110 (agree again): three flows, each with its own seed (e2e/support/seed-s110.ts). Each flow is named in its own call, so that the parts and names checks see it.
+s110_seed() { # $1: seed command; sets S110_WHO, S110_NEW_OWNER and S110_MANAGED_ID from the printed NAME=value lines
+  local k v
+  S110_WHO="" S110_NEW_OWNER="" S110_MANAGED_ID=""
+  while IFS='=' read -r k v; do
+    case "$k" in WHO) S110_WHO="$v" ;; NEW_OWNER) S110_NEW_OWNER="$v" ;; MANAGED_ID) S110_MANAGED_ID="$v" ;; esac
+  done < <(node e2e/support/seed-s110.ts "$1")
+  [ -n "${S110_WHO}" ]
+}
 s110_checks() {
-  local spec name seed k v failed="" extra
+  local failed="" S110_WHO S110_NEW_OWNER S110_MANAGED_ID
   [ -f e2e/mobile/STORY-110-agree-again.yaml ] || return 0
-  for spec in STORY-110-agree-again:seed-agree-again STORY-110-agree-again-owner:seed-agree-again-owner STORY-110-agree-again-held:seed-agree-again-held; do
-    name="${spec%:*}"
-    seed="${spec#*:}"
-    extra=()
-    while IFS='=' read -r k v; do
-      case "$k" in WHO | NEW_OWNER | MANAGED_ID) extra+=(-e "${k}=${v}") ;; esac
-    done < <(node e2e/support/seed-s110.ts "${seed}")
-    if [ "${#extra[@]}" -eq 0 ]; then failed="${failed} ${name}(seed)"; continue; fi
-    run_flow "${name}" "${extra[@]}" || failed="${failed} ${name}"
-  done
+  { s110_seed seed-agree-again && run_flow "STORY-110-agree-again" -e "WHO=${S110_WHO}"; } || failed="${failed} STORY-110-agree-again"
+  { s110_seed seed-agree-again-owner && run_flow "STORY-110-agree-again-owner" -e "WHO=${S110_WHO}" -e "NEW_OWNER=${S110_NEW_OWNER}"; } || failed="${failed} STORY-110-agree-again-owner"
+  { s110_seed seed-agree-again-held && run_flow "STORY-110-agree-again-held" -e "WHO=${S110_WHO}" -e "MANAGED_ID=${S110_MANAGED_ID}"; } || failed="${failed} STORY-110-agree-again-held"
   bash scripts/ci/timing.sh mark "STORY-110 flows"
   if [ -n "${failed}" ]; then
     echo "::error title=STORY-110 flows failed::${failed}"
