@@ -58,20 +58,19 @@ A correct range outside a window is held, which is safe but shows no status: for
 urea `< 30` (from 33.34), an after-meal glucose `< 200` (the window ends below 200).
 
 ## Windows from a cited upper limit
-BILI_TOTAL, BUN, T4_TOTAL, FT4, VITD_25OH: `limit / sqrt(step)` to `limit x sqrt(step)`; with two limits, the part both allow.
-Source: OpenStax nursing textbooks (CC BY-NC-SA 4.0), read from an unofficial text copy on GitHub (openstax.org is outside this
-session's network). A person should check the numbers on openstax.org before release.
+BILI_TOTAL, BUN, T4_TOTAL, FT4: `highest limit / sqrt(step)` to `lowest limit x sqrt(step)`, the part every cited limit allows.
+Source: open-access articles from the PubMed Central article datasets that NLM distributes on AWS (bucket `pmc-oa-opendata`),
+article text read 2026-12-23. The limits are reference limits used only to tell scales apart, never to judge a result.
 
-| Marker | Quoted | Book |
+| Marker | Limits read | Articles (licence, year) |
 |---|---|---|
-| BILI_TOTAL | 0.1 to 1.2 mg/dL; 0.3 to 1.0 mg/dL (they disagree) | Clinical Nursing Skills App. A; Pharmacology Table B2 |
-| BUN | 6 to 24 mg/dL; 8 to 20 mg/dL (they disagree) | the same two |
-| T4_TOTAL | 5 to 12 mcg/dL | Nutrition for Nurses Table 7.2 |
-| FT4 | 0.9 to 2.4 ng/dL | the same |
-| VITD_25OH | 30 to 60 ng/mL | Pharmacology, thyroid and parathyroid tests |
+| BILI_TOTAL | upper 0.956 to 1.5 mg/dL | PMC12000507 (CC BY, 2025), PMC11081272 (CC BY, 2024), PMC3979652 (CC0, 2014), PMC8525794 (CC BY-NC-SA, 2021), PMC10335651 (CC BY-NC-SA, 2023) |
+| BUN | upper 20 to 30 mg/dL | PMC9872924 (CC BY-NC-SA, 2022), PMC8115101 (CC BY, 2021), PMC12880449 (CC BY-NC-ND, 2018), PMC3979652 (CC0, 2014) |
+| T4_TOTAL | upper 9.49 to 12.31 ug/dL | PMC12205146 (CC BY-NC, 2025), PMC10442974 (CC BY-NC-ND, 2023) |
+| FT4 | upper 1.06 to 1.9 ng/dL | PMC12205146 (CC BY-NC, 2025), PMC13225879 (CC BY, 2026), PMC10026317 (CC BY-NC-ND, 2023) |
 
-Still held by size even so: values in units too close to another (T4 nmol/L, FT4 pmol/L). BUN and vitamin D have small steps,
-so a range far from the cited one (vitamin D `30 - 100`, or only `> 30`) is held.
+Still held by size even so: values in units too close to another (T4 nmol/L, FT4 pmol/L). BUN's step is small, so a range far
+from the cited ones (only `> 7`, or `8 - 17`) is held. Vitamin D has no window: see the hold list.
 
 ## Hold list: size cannot decide
 No High or Low from a range with no unit of its own, even when the range is the right one.
@@ -80,6 +79,7 @@ No High or Low from a range with no unit of its own, even when the range is the 
 |---|---|
 | BILI_INDIRECT | no adult upper limit found in a source opened |
 | FT3, VITB12 | units about 1.5 and 1.4 apart |
+| VITD_25OH | sources give 60 or 100 ng/mL as the upper limit (PMC12165969, PMC3942730); no window fits both |
 | VITD2_25OH, VITD3_25OH | units about 2.5 apart; the cited limit is for total vitamin D |
 | URINE_GLUCOSE | no possible range |
 

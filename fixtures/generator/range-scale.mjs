@@ -61,7 +61,7 @@ export const CASES = [
   miss('rs26-hgb-g-dl-range-g-l', 'Hemoglobin', '9.0', 'g/dL', '< 170', 'HGB'),
   miss('rs27-urea-mmol-range-mg-dl', 'Blood Urea', '7.0', 'mmol/L', '< 40', 'UREA'),
   miss('rs28-uric-acid-mg-dl-range-umol', 'Uric Acid', '9.0', 'mg/dL', '< 420', 'URIC_ACID'),
-  // markers with a window from a cited usual upper limit
+  // markers with a window from a cited usual upper limit; vitamin D holds (its sources disagree)
   miss('rs29-bilirubin-range-umol', 'Bilirubin Total', '1.0', 'mg/dL', '< 21', 'BILI_TOTAL'),
   miss('rs31-vitamin-d-range-nmol', 'Vitamin D 25-OH', '20', 'ng/mL', '< 250', 'VITD_25OH'),
 
@@ -83,7 +83,7 @@ export const CASES = [
   c('rc27-bun-same-scale', 'Blood Urea Nitrogen', '14', '', 'mg/dL', '6 - 24', 'BUN', [6, 24], 'in_range', 'pending'),
   c('rc28-t4-same-scale', 'Total T4', '8.0', '', 'ug/dL', '5 - 12', 'T4_TOTAL', [5, 12], 'in_range', 'auto_accepted'),
   c('rc29-ft4-very-high', 'Free T4', '7.0', 'H', 'ng/dL', '0.9 - 2.4', 'FT4', [0.9, 2.4], 'high', 'auto_accepted'),
-  c('rc30-vitamin-d-same-scale', 'Vitamin D 25-OH', '18', 'L', 'ng/mL', '30 - 60', 'VITD_25OH', [30, 60], 'low', 'pending'),
+  c('rc30-t4-high-same-scale', 'Total T4', '14', 'H', 'ug/dL', '5 - 12', 'T4_TOTAL', [5, 12], 'high', 'auto_accepted'),
   miss('rs32-bun-mg-dl-range-mmol', 'Blood Urea Nitrogen', '14', 'mg/dL', '2.1 - 8.5', 'BUN'),
   miss('rs33-t4-ug-dl-range-nmol', 'Total T4', '8.0', 'ug/dL', '66 - 181', 'T4_TOTAL'),
   miss('rs34-ft4-ng-dl-range-pmol', 'Free T4', '1.2', 'ng/dL', '12 - 22', 'FT4'),
