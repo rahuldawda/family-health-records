@@ -1,2 +1,0 @@
-# amendment script amend-o1-auto-accept-switch-on.mjs
-docs/testing/s5-protected-amendments/amend-o1-auto-accept-switch-on.mjs

@@ -67,24 +67,18 @@ describe('STORY-013 AC-3, AC-4, AC-5 what is never auto-accepted, whatever the s
 });
 
 describe('STORY-013 AC-7 the threshold file is the only source', () => {
-  it('STORY-013 AC-7 the shipped thresholds.json has a version, numbers only at autoAccept.digital and autoAcceptMaxErrorRate (O1, 22 Dec 2026), and nothing for scans, photos or removal', () => {
+  it('STORY-013 AC-7 the shipped thresholds.json has a version and no number in it at all: nothing is calibrated yet (O1 decides later, then this test is amended)', () => {
     expect(typeof (shipped as { version: unknown }).version).toBe('string');
     const numbers: string[] = [];
     (function walk(v: unknown, path: string) { if (typeof v === 'number') numbers.push(path); else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) walk(x, `${path}.${k}`); })(shipped, '');
-    expect(numbers.sort()).toEqual(['.autoAccept.digital', '.autoAcceptMaxErrorRate']);
-    const s = shipped as unknown as { autoAccept: Record<string, number | null>; removal: Record<string, unknown> };
-    expect(s.autoAccept.digital!, 'a floor lowered to 0 must not pass').toBeGreaterThanOrEqual(0.99);
-    expect(typeof (shipped as { autoAcceptMaxErrorRate?: unknown }).autoAcceptMaxErrorRate).toBe('number');
-    expect(s.autoAccept['embedded-ocr']).toBeNull();
-    expect(s.autoAccept.ocr).toBeNull();
-    expect(Object.values(s.removal).every((x) => x === null)).toBe(true);
+    expect(numbers).toEqual([]);
     expect(Object.keys((shipped as { autoAccept: object }).autoAccept).sort()).toEqual(['digital', 'embedded-ocr', 'ocr']);
   });
 
-  it('STORY-013 AC-7 with null thresholds (a missing or invalid file), every value goes to review, even a perfect one', () => {
-    for (const confidence of [0, 0.5, 1]) expect(routeValue({ ...base, confidence }, parseThresholds(null))).toEqual({ verification_status: 'pending', origin: 'parser', chart_eligible: false });
+  it('STORY-013 AC-7 with the shipped null thresholds, every value goes to review, even a perfect one', () => {
+    for (const confidence of [0, 0.5, 1]) expect(routeValue({ ...base, confidence })).toEqual({ verification_status: 'pending', origin: 'parser', chart_eligible: false });
     const page = pageOf([cells('Total Cholesterol', '212', 'mg/dL', '< 200', 'H')]);
-    expect(extractValues([page], { thresholds: parseThresholds(null) }).map((v) => v.verification_status)).toEqual(['pending']);
+    expect(extractValues([page]).map((v) => v.verification_status)).toEqual(['pending']);
   });
 
   it('STORY-013 edge: a threshold file that is missing, null, empty, a string, an array, or has bad numbers reads as all-null: everything pending', () => {

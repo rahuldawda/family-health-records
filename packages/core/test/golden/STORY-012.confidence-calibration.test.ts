@@ -10,16 +10,9 @@ import { goldenRuns, wilsonLower } from './harness.ts';
 const runs = () => goldenRuns((pages) => extractValues(pages));
 
 describe('STORY-012 AC-6 confidence calibration on the golden run', () => {
-  it('STORY-012 AC-6 with the shipped thresholds a value is auto-accepted exactly when it has a marker, no qualifier, no review reason and no dictionary hold, and scores at or above the digital floor; every other value is pending', async () => {
-    const t = shippedThresholds.autoAccept.digital;
-    expect(typeof t).toBe('number');
-    for (const r of await runs()) for (const v of r.values) {
-      const expected = v.marker_code !== null && v.qualifier === null && v.review_reason === null && v.hold === null && v.confidence >= t!;
-      expect(v.verification_status, `${r.fx.id} ${v.raw_name}`).toBe(expected ? 'auto_accepted' : 'pending');
-      expect(v.chart_eligible, `${r.fx.id} ${v.raw_name}`).toBe(expected);
-    }
-    expect(shippedThresholds.autoAccept['embedded-ocr']).toBeNull();
-    expect(shippedThresholds.autoAccept.ocr).toBeNull();
+  it('STORY-012 AC-6 with the shipped thresholds nothing is auto-accepted on any fixture (fail safe), and every value is pending', async () => {
+    for (const r of await runs()) for (const v of r.values) expect(v.verification_status, `${r.fx.id} ${v.raw_name}`).toBe('pending');
+    expect(shippedThresholds.autoAccept.digital).toBeNull();
   });
 
   it('STORY-012 AC-6 every confidence is a number in [0, 1]', async () => {
