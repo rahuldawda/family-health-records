@@ -46,8 +46,8 @@ The repository is public, so open findings are described only as far as the fix 
 | Consent records go with the person, on #119 | `7185e8f5` | Approved |
 | The same branch, fix for CR1 | `ec7af463` | Approved, no open point |
 | STORY-110 agree again, server part | `475c5cee` | Code approved. **Do not merge before T1 and T2** (two red database tests) |
-| CI: fewer queued jobs | `bdcac1f4`, `0574128f` | Approved, one Low point below. No live run was seen |
-| First real backup and restore test | `800287ff` | Approved, one Low point below. Its amendment needs the qa-lead |
+| CI: fewer queued jobs | `bdcac1f4`, `0574128f`, `0fafff5e` | Approved. The Low point is closed in `0fafff5e`: the release check judges only the newest full run of the commit. No live run was seen |
+| First real backup and restore test | `800287ff`, `def7c00c` | Approved. The Low point is closed in `def7c00c`: the two sign-in tables are compared too. Its two amendments are applied together |
 
 ## To do
 
@@ -103,8 +103,6 @@ The repository is public, so open findings are described only as far as the fix 
 - #113: draw the list only when it belongs to the person now chosen. After a change that arrives by itself, the old rows can stay for one frame (read in the code, not seen).
 - Join: accept only our own error codes as a refusal; offer sign-out when a join was interrupted; the "already used" text should tell a person who has joined to sign in.
 - Auth outage: a slightly shorter limit for the Auth check, and a test that no new function reads the token by itself.
-- Release check (`release-green.mjs`): judge the newest full run of the commit. Today an older green one counts even if a newer one is red, for example after a new dependency warning.
-- Restore test: also compare the row counts of `auth.users` and `auth.identities`.
 - Publishing consent texts: when a text goes back to an earlier version, the script says "already published", but the later version stays the current one, and since STORY-110 nobody could join. It must refuse and say so.
 - STORY-110: the comment at the top of `20261222100200` still says that joining accepts every published text; `20261222100300` changed that. `list-withdrawn-profiles` should answer 400 for a text version that is not text.
 - `check-build-values.test.mjs` should also hold the release to the install guide test.
