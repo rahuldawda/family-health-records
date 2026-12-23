@@ -1,5 +1,6 @@
 // A step that runs a file of the repository, or a local action, needs the checkout step before it in the same job. android-flows.yml broke this from its first
-// version: `bash scripts/ci/e2e-env.sh` ran before the checkout, so every manual run stopped with exit code 127 (run 51265969988, 23 Dec 2026).
+// version: `bash scripts/ci/e2e-env.sh` ran before the checkout, so every manual run stopped with exit code 127 (run 51265969988, 23 Dec 2026). The same workflow
+// also started Supabase without installing its CLI (run 51266296590), so a job that runs start-supabase.sh needs supabase/setup-cli before it.
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -7,6 +8,19 @@ import { test } from 'node:test';
 
 const dir = resolve(import.meta.dirname, '../../.github/workflows');
 const USES_REPO_FILE = /\b(?:bash|sh|node|source)\s+(?:--?[\w=-]+\s+)*(?:\.\/)?(?:scripts|ops|e2e|docs|backend|apps|packages)\/|^\s*-?\s*uses:\s*\.\//;
+
+/** Lines that start Supabase in a job that has not installed the CLI, as "job line: text". */
+export function supabaseWithoutCli(yaml) {
+  const bad = []; let job = ''; let cli = false;
+  yaml.split('\n').forEach((line, i) => {
+    const start = /^ {2}([\w-]+):\s*(?:#.*)?$/.exec(line);
+    if (start) { job = start[1]; cli = false; return; }
+    if (/^\s*#/.test(line)) return;
+    if (/uses:\s*supabase\/setup-cli@/.test(line)) cli = true;
+    else if (!cli && /scripts\/ci\/start-supabase\.sh/.test(line)) bad.push(`${job} ${i + 1}: ${line.trim()}`);
+  });
+  return bad;
+}
 
 /** Lines that use a repository file before the job's checkout, as "job line: text". */
 export function usesBeforeCheckout(yaml) {
@@ -30,8 +44,13 @@ test('the check sees a script and a local action that run before the checkout, a
   assert.deepEqual(usesBeforeCheckout(wf(co, '      - run: bash scripts/ci/a.sh')), []);
 });
 
+test('the check sees a job that starts Supabase without the CLI', () => {
+  const run = '      - run: bash scripts/ci/start-supabase.sh --workdir backend';
+  assert.equal(supabaseWithoutCli(`jobs:\n  one:\n    steps:\n      - uses: supabase/setup-cli@abc\n${run}\n  two:\n    steps:\n${run}`).length, 1);
+});
+
 for (const file of readdirSync(dir).filter((f) => /\.ya?ml$/.test(f))) {
-  test(`${file}: no job uses a repository file before its checkout`, () => {
-    assert.deepEqual(usesBeforeCheckout(readFileSync(join(dir, file), 'utf8')), []);
-  });
+  const yaml = readFileSync(join(dir, file), 'utf8');
+  test(`${file}: no job uses a repository file before its checkout`, () => assert.deepEqual(usesBeforeCheckout(yaml), []));
+  test(`${file}: no job starts Supabase before installing its CLI`, () => assert.deepEqual(supabaseWithoutCli(yaml), []));
 }
