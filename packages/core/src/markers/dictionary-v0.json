@@ -861,7 +861,8 @@
         "VLDL Chol",
         "VLDL Cholesterol (Calculated)",
         "Very Low Density Lipoprotein",
-        "Very Low Density Lipoprotein Cholesterol"
+        "Very Low Density Lipoprotein Cholesterol",
+        "V.L.D.L."
       ]
     },
     {
@@ -1527,9 +1528,10 @@
           "id": "plt-lakh",
           "type": "disambiguate_by_unit",
           "units": [
-            "lakhs/cumm"
+            "lakhs/cumm",
+            "10^3/uL"
           ],
-          "description": "Value like 2.5 with lakhs unit = 250,000/uL. Value like 250000 with lakhs unit is a unit error: review."
+          "description": "Value like 2.5 with lakhs unit = 250,000/uL. Value like 250000 with lakhs unit is a unit error: review. 10^3/uL is in the rule too: its spellings (x10^3/uL, thou/uL, K/uL, x10^9/L, 10^9/L) share factor 1000 and stand for it."
         }
       ],
       "negative_patterns": [
@@ -1808,7 +1810,8 @@
         "Packed Cell Volume (PCV)",
         "HCT",
         "Haematocrit Value (PCV)",
-        "Hct (Calculated)"
+        "Hct (Calculated)",
+        "Hematocrit (PCV)"
       ]
     },
     {
@@ -2762,7 +2765,8 @@
         "Bilirubin (Direct)",
         "Bilirubin-Direct",
         "D. Bilirubin",
-        "Bilirubin Conjugated"
+        "Bilirubin Conjugated",
+        "S. Bilirubin (Direct)"
       ]
     },
     {
@@ -3347,7 +3351,8 @@
         "Serum Total Protein",
         "Proteins Total",
         "T. Protein",
-        "Total Proteins"
+        "Total Proteins",
+        "S. Protein, Total"
       ]
     },
     {
@@ -5186,7 +5191,8 @@
         "Blood Sugar Post Lunch",
         "2 Hour Post Prandial Glucose",
         "Post Meal Glucose",
-        "PPBS"
+        "PPBS",
+        "Glucose - Post Prandial (2 hr)"
       ]
     },
     {
@@ -5673,7 +5679,8 @@
         "25(OH)D",
         "25-OH D Total",
         "Calcidiol",
-        "Vitamin D, Total"
+        "Vitamin D, Total",
+        "25-Hydroxy Vitamin D (Total, serum)"
       ]
     },
     {

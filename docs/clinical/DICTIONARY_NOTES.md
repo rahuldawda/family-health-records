@@ -114,3 +114,7 @@ as above) name urine versus serum or plasma. Section phrases are the target entr
 Not re-verified on 20 Dec 2026: tx.fhir.org was blocked from this session's network, so no live lookup was possible. "Chemical Examination" (a header boost of the urine
 entries) is left out of the urine rules because it is not specific to urine. "LFT" is not a trigger for albumin because the ALBUMIN entry does not list it.
 D1 (vitamin D3 labels) is unchanged and keeps its review flag.
+
+### Printed-label variants added (S5-A2, 20 Dec 2026)
+Six synonyms for labels seen on synthetic fixtures, each a qualified form of a name the entry already prints (a leading "S." for serum, a parenthetical qualifier, dots between letters): "Hematocrit (PCV)" (HCT), "S. Bilirubin (Direct)" (BILI_DIRECT), "S. Protein, Total" (PROTEIN_TOTAL), "V.L.D.L." (VLDL_C), "Glucose - Post Prandial (2 hr)" (GLU_PP), "25-Hydroxy Vitamin D (Total, serum)" (VITD_25OH). AUTHORED: no external source, not validated on real reports. A general normalisation (strip "S." and parenthetical qualifiers, remove dots) would need matching.ts and is left to the builder.
+PLT: `10^3/uL` added to `plt-lakh`. Its factor 1000 is already in the entry (UNIT_IDENTITY: 10^3 per uL = 1000 per uL; 10^9/L = 10^3/uL, accessed 2026-12-19). x10^3/uL, thou/uL, K/uL, x10^9/L, 10^9/L are the same factor and stand for it. UNVERIFIED: that "thou/uL" and "K/uL" are printed on Indian reports.
