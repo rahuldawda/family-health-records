@@ -32,6 +32,17 @@ Your two earlier questions are answered by OD-037: decision 1 is **1B** (delete 
 3. The administrator has a written way to remove a history entry that holds another person's result (a report filed under the wrong person), and to answer a request to erase one.
 4. Auto-accept is switched on only after correcting works (OD-036), and auto-accepted values are drawn as Unverified on every screen that shows them.
 
+### Words added by STORY-109 (the contact block), and one promise to confirm
+
+| # | Where | Words |
+| --- | --- | --- |
+| 38 | Button under your name and email (Privacy page, Your privacy, delete-account page on the web) | "Send an email" |
+| 39 | Shown instead of the name and email, only in a build where they are not set (a release or web deploy refuses such a build) | "The contact details are missing in this version of the app." |
+
+Question, not a new change: the texts already say "We reply in 7 days and fix or explain within 30 days" (the delete-account page: "We reply in 7 days"). This was a compliance proposal and no owner decision records it. Please confirm that you can keep it. It is you who answers.
+
+Still open: the texts read to an adult without a phone and shown for a child (`managed-985a8bdb`, `parental-2ce4c48d`) still have a blank where the contact goes. They need a new version before use.
+
 ### Disclaimer
 
 No change. `disclaimer-ca2e694a` does not say or suggest that a person checks values; "Numbers read by the app can be wrong: always check them against your report" stays true and matters more now. The Gemini Nano sentence "shown to you to check before it is saved" is already removed by row 15; if it comes back it must be reworded.
