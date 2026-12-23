@@ -87,3 +87,18 @@ test('STORY-110 AC12 AC17 agreeing again: each step and each screen opened from 
   await expect(name).toBeFocused();
   await expect(name).toBeInViewport();
 });
+
+test('STORY-110 AC1 the page view of a report cannot be used to walk past "Agree again" (web)', async ({ page }) => {
+  const fam = await seedFamily(db(), []);
+  const owner = must(fam, 'owner').userId;
+  await db().exec(`update public.consent_records set granted_at = '2026-01-05T06:00:00Z', text_version = case kind when 'privacy_notice' then '${OLDER_TEXT_VERSIONS.privacy_notice}' else '${OLDER_TEXT_VERSIONS.family_visibility}' end where account_id = '${owner}' and kind in ('privacy_notice', 'family_visibility')`);
+  await db().exec(chooseLookSql(owner, 'standard'));
+  await beginSignIn(page, 'owner');
+  await expect(page.getByTestId('consent-again-title')).toBeVisible();
+  for (const path of ['/reports/00000000-0000-4000-8000-000000000001/page/1', '/reports/00000000-0000-4000-8000-000000000001', '/reports', '/trends']) {
+    await page.evaluate((to) => { history.pushState(null, '', to); window.dispatchEvent(new PopStateEvent('popstate')); }, path);
+    await expect(page, path).toHaveURL(new RegExp(`${path}$`));
+    await expect(page.getByTestId('consent-again-title'), path).toBeVisible();
+    await expect(page.getByRole('navigation'), path).toHaveCount(0);
+  }
+});
