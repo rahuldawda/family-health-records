@@ -143,7 +143,7 @@ select is(pg_temp.st($$insert into public.lab_values (profile_id, raw_text) valu
 select is(pg_temp.st($$insert into public.lab_values (profile_id, document_id, raw_text) values (pg_temp.id('c1'), pg_temp.id('d1'), 'x')$$), '23514', 'STORY-015 AC1 a document and no page is refused');
 select is(pg_temp.st($$insert into public.lab_values (profile_id, document_id, page_no, raw_text) values (pg_temp.id('c1'), pg_temp.id('d1'), 1, 'x')$$), 'ok', 'STORY-015 AC1 a document and a page is accepted');
 select is(pg_temp.st($$insert into public.lab_values (profile_id, raw_text, source_deleted) values (pg_temp.id('c1'), 'x', true)$$), 'ok', 'STORY-015 AC1 what the purge leaves (source_deleted, no document, no page) is accepted');
-update app.settings set auto_accept_enabled = false; -- the switch is on after migration 20261222080000 (O1); this file tests the off state, so it starts there
+update app.settings set auto_accept_enabled = false; -- the off state (also the stored state after the migrations)
 select is((select auto_accept_enabled from app.settings), false, 'STORY-059 P-M1 the switch is off after the service role turns it off');
 select is(has_table_privilege('authenticated', 'app.settings', 'SELECT') or has_table_privilege('authenticated', 'app.settings', 'UPDATE') or has_table_privilege('anon', 'app.settings', 'SELECT'), false, 'STORY-059 P-M1 clients hold no privilege on app.settings');
 select pg_temp.own(); update public.documents set status = 'uploading' where id = pg_temp.id('d1');

@@ -1,9 +1,12 @@
 -- Owner decision O1 (22 Dec 2026): "Auto-accept is fine if the app is confident of what it has read. If there is doubt (accuracy floor), manual confirmation remains."
--- The floors are in packages/core/src/extraction/thresholds.json, chosen from the golden run (docs/architecture/auto-accept-floors.md). This turns the server switch of
--- 20261222050000 (P-M1) on: from here the insert policy admits `auto_accepted` values with origin `parser`. It admits nothing else: a Gemini Nano value, a `confirmed` or
--- `rejected` insert, and any value for a document that is not an open upload (status `uploading`) are refused exactly as before, and clients still cannot read or write
--- app.settings. Who may insert is app.can_write_profile: any writer for the profile may add values to an open upload, not only the account that started it (security M3).
--- To turn auto-accept off again without a deploy: the service role runs `update app.settings set auto_accept_enabled = false;` (existing auto_accepted values stay, drawn as unverified).
+-- The floors are in packages/core/src/extraction/thresholds.json, chosen from the golden run (docs/architecture/auto-accept-floors.md).
+-- This migration does NOT turn auto-accept on, whatever its file name says: the server switch of 20261222050000 (P-M1) stays off (security review of PR #125, C1: a merge
+-- applies migrations to the hosted project, and the open findings must be closed first). It adds the gate below, which holds once the switch is on.
+-- To turn it on later: a NEW migration holding `update app.settings set auto_accept_enabled = true;`, after the owner's decision (conditions in
+-- docs/architecture/auto-accept-floors.md, section 6). To turn it off again without a deploy, the service role sets it to false (existing auto_accepted values stay, drawn
+-- as unverified).
+-- Who may insert a value is unchanged: any signed-in writer for the profile (app.can_write_profile) may add values to an open upload (status `uploading`), not only the
+-- account that started it (security M3). Clients cannot read or write app.settings.
 -- Security review of PR #120, finding 1 (team lead decision A, and M1 of the second review): the server does not take the client's `auto_accepted` on its word. A BEFORE INSERT trigger
 -- DOWNGRADES a signed-in client's `auto_accepted` insert to `pending` (never a refusal, so an upload never fails over it) unless EVERY check holds. The first check that fails leaves a
 -- fixed reason word in source_summary ({"auto_accept_downgrade": "<word>"}) and in the database log (RAISE LOG, the word only): switch_off, source_not_digital, no_text_layer,
@@ -61,5 +64,3 @@ $$;
 revoke all on function app.lab_values_auto_accept_gate() from public, anon, authenticated;
 create trigger lab_values_a_auto_accept_gate before insert on public.lab_values
   for each row execute function app.lab_values_auto_accept_gate();
-
-update app.settings set auto_accept_enabled = true;
