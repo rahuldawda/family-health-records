@@ -63,5 +63,5 @@ export function CalmTab(p: { /** The Reports tab's list (S5-B9). Without it Repo
   );
   return inShell
     ? <View onLayout={(e) => setContentTop(e.nativeEvent.layout.y)} style={{ padding: space[4], flexGrow: 1 }}>{content}</View>
-    : <ScrollView ref={ownScroll} contentContainerStyle={{ padding: space[4], flexGrow: 1 }}>{content}</ScrollView>;
+    : <ScrollView ref={ownScroll} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space[4], flexGrow: 1 }}>{content}</ScrollView>;
 }

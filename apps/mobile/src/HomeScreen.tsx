@@ -29,6 +29,7 @@ export function HomeScreen({ onSignOut, onOpenSettings, onOpenEmergency, choice,
   return (
     <View style={{ flex: 1, backgroundColor: c.surface }}>
     <ScrollView
+      keyboardShouldPersistTaps="handled"
       style={{ flex: 1, marginBottom: reserve }}
       contentContainerStyle={[
         { flexGrow: 1, paddingTop: insets.top + space[6], paddingBottom: reserve > 0 ? space[4] : insets.bottom + space[4], paddingLeft: insets.left + space[4], paddingRight: insets.right + space[4] },

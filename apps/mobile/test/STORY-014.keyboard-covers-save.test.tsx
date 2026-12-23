@@ -1,5 +1,6 @@
 // STORY-014 AC-2 on Android (run 51344024676): with the keyboard open, "Save" of "Change this value" was under it. Neither the screen nor a sheet's own window is resized edge to edge, so the app
 // measures what the keyboard covers (modules/fhr-keyboard-inset) and keeps its content above it. These tests play the measure's part; that the keyboard is measured right, only a device shows.
+import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createElement, type ReactElement } from 'react';
 import { renderSettled, resetRender, type Node } from './helpers/mini-render.ts';
@@ -17,7 +18,8 @@ vi.mock('../modules/fhr-keyboard-inset/index.ts', () => ({ KeyboardInsetView: 'k
 const { KeyboardSafe, attachKeyboardMeasure } = await import('../src/keyboard-safe.tsx');
 const { ChangeValue } = await import('../src/review/ChangeValue.tsx');
 const { AddTest } = await import('../src/trends/AddTest.tsx');
-const { Sheet } = await import('../src/kit.tsx');
+const { Screen, Sheet } = await import('../src/kit.tsx');
+const { UploadFrame } = await import('../src/upload/frame.tsx');
 
 const noop = () => {};
 const flat = (s: unknown): Record<string, unknown> => (Array.isArray(s) ? Object.assign({}, ...s.map(flat)) : s && typeof s === 'object' ? (s as Record<string, unknown>) : {});
@@ -72,6 +74,23 @@ describe('STORY-014 AC-2 the keyboard never covers Save', () => {
     const tree = await withKeyboard(addTest, 300);
     const outer = find(tree, byId('trend-add-confirm'))!.above.find((n) => n.type === 'ScrollView');
     expect(outer?.props.keyboardShouldPersistTaps).toBe('handled');
+  });
+  // android-flows run 51360476976: with the keyboard open, the first tap on "Save value" only closed the keyboard and nothing was saved
+  it.each([
+    ['an ordinary screen', createElement(Screen, { footer: createElement('foot', { testID: 'foot' }), children: createElement('body', { testID: 'body' }) })],
+    ['an upload screen', createElement(UploadFrame, { footer: createElement('foot', { testID: 'foot' }), children: createElement('body', { testID: 'body' }) })],
+  ])('STORY-014 AC-2 %s: a press with the keyboard open acts at once, in the page and in the pinned buttons', async (_name, el) => {
+    const tree = await renderSettled(el);
+    for (const id of ['body', 'foot']) {
+      const scrolls = find(tree, byId(id))!.above.filter((n) => n.type === 'ScrollView');
+      expect(scrolls, id).toHaveLength(1);
+      expect(scrolls[0]!.props.keyboardShouldPersistTaps, id).toBe('handled');
+    }
+  });
+  it.each(['HomeScreen.tsx', 'CalmShell.tsx', 'CalmTab.tsx', 'trends/TrendsPage.tsx'])('STORY-014 AC-2 the page around the tabs (%s) does not take the first press either', (file) => {
+    const pages = [...readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8').matchAll(/<ScrollView[^>]*/g)].map((m) => m[0]).filter((x) => !/\bhorizontal\b/.test(x));
+    expect(pages.length).toBeGreaterThan(0);
+    for (const x of pages) expect(x).toContain('keyboardShouldPersistTaps="handled"');
   });
   it('STORY-014 AC-2 ordinary screens: the whole app is inside one such box, with the measure of the app window', async () => {
     attachKeyboardMeasure(null);
