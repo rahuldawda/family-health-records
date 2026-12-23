@@ -4,14 +4,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { cardToRow, clearEmergencyDrafts, emptyCard } from '@fhr/core';
 import { all } from './helpers/flow-runner.ts';
 
-const runner = vi.hoisted(() => ({ current: null as null | ReturnType<typeof import('./helpers/flow-runner.ts').flowRunner> }));
+const runner = vi.hoisted(() => ({ current: null as null | ReturnType<typeof import('./helpers/flow-runner.ts').flowRunner>, focused: [] as string[] }));
 vi.mock('react', async (original) => {
   const { flowRunner } = await import('./helpers/flow-runner.ts');
   runner.current = flowRunner();
   return { ...(await original<typeof import('react')>()), ...runner.current.hooks };
 });
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }) }));
-vi.mock('react-native', async () => ({ ...(await import('./helpers/rn-stub-s4.tsx')).reactNativeStub, View: 'View', Text: 'Text', ScrollView: 'ScrollView', Pressable: 'Pressable', BackHandler: { addEventListener: () => ({ remove: () => {} }) } }));
+vi.mock('react-native', async () => ({ ...(await import('./helpers/rn-stub-s4.tsx')).reactNativeStub, View: 'View', Text: 'Text', ScrollView: 'ScrollView', AccessibilityInfo: { sendAccessibilityEvent: (node: string) => { runner.focused.push(node); } }, Pressable: 'Pressable', BackHandler: { addEventListener: () => ({ remove: () => {} }) } }));
 vi.mock('react-native-safe-area-context', async () => (await import('./helpers/rn-stub-s4.tsx')).safeAreaStub);
 const { EmergencyCardView } = await import('../src/emergency/EmergencyCardView.tsx');
 const { EmergencyFlow } = await import('../src/emergency/EmergencyFlow.tsx');
@@ -404,5 +404,60 @@ describe('STORY-051 a kept draft never writes over a newer card without a choice
     await save(w);
     expect(w.sent.at(-1)).toBe('2026-01-02T00:00:00Z');
     expect(w.rows.at(-1)).toMatchObject({ allergies: ['Theirs'], medicines: ['Mine'] });
+  });
+});
+
+describe('STORY-051 Cancel and "Delete what I typed" can be undone (Android)', () => {
+  const snack = async (w: World) => one(w, 'TypedUndo');
+
+  it('STORY-051 Cancel closes at once and offers Undo, which brings everything typed back', async () => {
+    const w = world(); await open(w, 'p-a'); await edit(w); await type(w, 'Penicillin');
+    (await editor(w))!['onCancel']();
+    expect(await editor(w)).toBeNull();
+    (await snack(w))!['onUndo']();
+    expect(await editor(w)).toMatchObject({ draft: card('Penicillin'), typing: TYPING });
+    // TalkBack goes to the form's title when it is drawn, once
+    const title = async () => all(await show(w), 'Text').find((e) => e.props['testID'] === 'ec-title')!.props['ref'] as (node: string) => void;
+    runner.focused.length = 0;
+    (await title())('the title'); (await title())('the title again');
+    expect(runner.focused).toEqual(['the title']);
+    expect(await snack(w)).toBeNull();
+  });
+  it('STORY-051 nothing typed: no snackbar', async () => {
+    const w = world(); await open(w, 'p-a'); await edit(w);
+    (await editor(w))!['onCancel']();
+    expect(await snack(w)).toBeNull();
+  });
+  it('STORY-051 the snackbar ending, or going to another person, forgets it', async () => {
+    const w = world(); await open(w, 'p-a'); await edit(w); await type(w, 'Penicillin');
+    (await editor(w))!['onCancel']();
+    (await snack(w))!['onDismiss']();
+    expect(await snack(w)).toBeNull();
+    await edit(w); await type(w, 'Penicillin');
+    (await editor(w))!['onCancel']();
+    await show(w);
+    await back(w);
+    await open(w, 'p-b');
+    expect(await snack(w)).toBeNull();
+  });
+  it('STORY-051 after a save with no answer, Cancel offers no Undo', async () => {
+    const w = world(); w.getDown = true; await open(w, 'p-a'); await edit(w); await type(w, 'Penicillin');
+    (await editor(w))!['onSave'](card('Penicillin'));
+    await show(w);
+    w.saves[0]!('lost'); await later();
+    expect((await editor(w))!['status']).toBe('unsure');
+    (await editor(w))!['onCancel']();
+    expect(await snack(w)).toBeNull();
+  });
+  it('STORY-051 "Delete what I typed": the new card in the form, and Undo puts the draft and the notice back', async () => {
+    const w = world(); await open(w, 'p-a'); await edit(w); await type(w, 'Penicillin');
+    w.version = '2026-01-01T00:00:09Z'; w.server = card('Theirs');
+    (await editor(w))!['onSave'](card('Penicillin'));
+    await show(w); await later();
+    expect((await editor(w))!['changed']).toBeDefined();
+    (await editor(w))!['onDiscardTyped']();
+    expect((await editor(w))!['changed']).toBeUndefined();
+    (await snack(w))!['onUndo']();
+    expect(await editor(w)).toMatchObject({ draft: expect.objectContaining({ allergies: ['Penicillin'] }), changed: expect.anything() });
   });
 });

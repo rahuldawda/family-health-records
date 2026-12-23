@@ -1,6 +1,8 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useTranslation } from 'react-i18next';
 import { accountIdFromToken, ageInYears, canEditCard, emptyCard, planEmergencyEntry, rowToCard, saveDraftCard, todayInIndia, whoToAsk, type EmergencyCardInput, type EntryPerson, type EntryRow, type FamilyApi } from '@fhr/core';
 import { PageTitle } from '../Heading.tsx';
+import { Snackbar } from '../Snackbar.tsx';
 import { navigate } from '../router.ts';
 import { drafts } from './drafts.ts';
 import { EditEmergencyCard } from './EditEmergencyCard.tsx';
@@ -13,6 +15,7 @@ interface Shown { card: EmergencyCardInput | null; updatedAt: string | null; sta
 /** EC-1 and EC-2 on the web (STORY-051 AC1, AC5). The card is read from the server every time and held in memory only: nothing is written to the browser (security R8). All decisions are core's: `planEmergencyEntry`. */
 export function EmergencyFlow(p: { api: FamilyApi; token: () => Promise<string | null>; online: boolean; look: 'standard' | 'calm'; personId: string | null }) {
   const [people, setPeople] = useState<{ me: string; list: EntryPerson[]; own: string | null; editable: Set<string>; asks: Map<string, string | null> } | null>(null);
+  const { t } = useTranslation();
   // what is typed lives in `drafts`, one entry per person: this component holds none of it, so a change of person cannot carry it over
   useSyncExternalStore(drafts.subscribe, drafts.version, drafts.version);
   const [failed, setFailed] = useState(false);
@@ -53,7 +56,7 @@ export function EmergencyFlow(p: { api: FamilyApi; token: () => Promise<string |
   // leaving the person or the page closes the form; the draft stays for when "Edit" is pressed there again
   useEffect(() => {
     if (!key) return;
-    return () => drafts.update(key, { on: false });
+    return () => { drafts.update(key, { on: false }); drafts.forget(); }; // "Undo" does not outlive the person on screen
   }, [key]);
 
   useEffect(() => {
@@ -78,6 +81,11 @@ export function EmergencyFlow(p: { api: FamilyApi; token: () => Promise<string |
   }, [profileId, editing]);
 
   const home = () => navigate('/');
+  // after Cancel or "Delete what I typed", while there is something to give back (EMERGENCY-FORM-END section 3)
+  const undo = (now?: { card: EmergencyCardInput | null; since: string | null }) => {
+    if (!key || !drafts.undoable(key)) return null;
+    return <Snackbar flow testId="ec-typed-undo" undoTestId="ec-typed-undo-button" message={t('emergency.typedDeleted')} onDismiss={() => drafts.forget()} onUndo={() => drafts.undo(key, now)} />;
+  };
   // a card already on screen stays while it is in memory (the connection may drop under it); a NEW visit offline has nothing to show
   const held = startedOnline;
   if (!p.online && !held) return <EmergencyCardView name="" age={null} look={p.look} entry="list" card={null} updatedAt={null} status="offline" canEdit={false} onBack={home} />;
@@ -109,19 +117,25 @@ export function EmergencyFlow(p: { api: FamilyApi; token: () => Promise<string |
       }
     };
     return (
+      <>
       <main className="page">
         {/* whose card this is, always with the form */}
         <PageTitle testId="ec-title">{person?.name ?? ''}</PageTitle>
         <EditEmergencyCard key={`${key}:${opened}`} card={edit.from ?? null} changed={edit.newer}
           onSeeNew={() => drafts.update(key, { on: false })}
-          onDiscardTyped={() => { const n = edit.newer!; drafts.drop(key); drafts.open(key, n.card, n.since); }} canEdit editing online={p.online} status={edit.status} errors={edit.errors} draft={edit.draft} typing={edit.typing}
+          onDiscardTyped={() => drafts.discardTyped(key)} canEdit editing online={p.online} status={edit.status} errors={edit.errors} draft={edit.draft} typing={edit.typing}
           onAdd={() => {}} onEdit={() => {}} onChange={(draft) => drafts.update(key, { draft }, opened)} onTyping={(typing) => drafts.update(key, { typing }, opened)}
-          onSave={(c) => { void save(c); }} onCancel={() => drafts.drop(key)} />
+          onSave={(c) => { void save(c); }} onCancel={() => drafts.cancel(key)} />
       </main>
+      {undo()}
+      </>
     );
   }
   return (
+    <>
     <EmergencyCardView saveProblem={edit?.newer ? 'changed' : edit && (edit.status === 'failed' || edit.status === 'unsure') ? edit.status : undefined} name={person?.name ?? ''} age={person?.age ?? null} look={p.look} entry={step.entry} card={v.card} updatedAt={v.updatedAt} status={v.status} canEdit={canEdit} ownerName={people?.asks.get(step.profileId) ?? undefined} onEdit={() => { if (key) drafts.open(key, v.card, v.updatedAt); }}
       onRetry={() => setTick((n) => n + 1)} onBack={() => (step.entry === 'list' ? navigate('/emergency') : home())} />
+    {undo(v.status === 'online' ? { card: v.card, since: v.updatedAt } : undefined)}
+    </>
   );
 }

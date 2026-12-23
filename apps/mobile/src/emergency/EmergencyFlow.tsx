@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ComponentRef } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { AccessibilityInfo, ScrollView, Text, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { accountIdFromToken, callUrl, canEditCard, emergencyDrafts, emptyCard, sameOnCard, staleOfflineIds, whoToAsk, ageInYears, planEmergencyEntry, rowToCard, saveDraftCard, todayInIndia, type EmergencyCardInput, type EntryPerson, type EntryRow, type FamilyApi } from '@fhr/core';
 import type { EmergencyStore, ServerCard } from '../offline/emergency-store.ts';
 import { space, type } from '@fhr/ui';
-import { useColors } from '../kit.tsx';
+import { Snackbar, useColors, useSnackbarMs } from '../kit.tsx';
 import { useTitleCap } from '../title-cap.ts';
 import { EmergencyCardView, type CardStatus } from './EmergencyCardView.tsx';
 import { toServerCards } from '../offline/foreground-sync.ts';
-import { EditEmergencyCard } from './EditEmergencyCard.tsx';
+import { EditEmergencyCard, type FieldNode, type ShowParts } from './EditEmergencyCard.tsx';
+import { scrollToShow, type Box } from './scroll-to-show.ts';
 import { WhoseCard } from './WhoseCard.tsx';
 
 interface Props {
@@ -39,6 +41,10 @@ export function EmergencyFlow(p: Props) {
   const [account, setAccount] = useState<string | null>(emergencyDrafts.account);
   const stepNow = useRef(step);
   const formScroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  /** How far the form is scrolled. */
+  const formAt = useRef(0);
+  /** After "Undo" of a Cancel, TalkBack goes to the form's title when it is drawn. */
+  const titleNext = useRef(false);
   useEffect(() => { stepNow.current = step; });
   const c = useColors();
   const titleCap = useTitleCap(type.headline.size, type.headline.lineHeight);
@@ -87,6 +93,8 @@ export function EmergencyFlow(p: Props) {
   // the card of one person
   const profileId = step.k === 'card' || step.k === 'edit' ? step.profileId : null;
   const key = profileId && account ? `${account}:${profileId}` : null;
+  // "Undo" does not outlive the person on screen, nor this screen (leaving it, or the app locking)
+  useEffect(() => () => emergencyDrafts.forget(), [key]);
   const saves = key ? emergencyDrafts.saved(key) : 0;
   useEffect(() => {
     if (!profileId) return;
@@ -170,6 +178,21 @@ export function EmergencyFlow(p: Props) {
     return () => { live = false; };
   }, [phoneUrl, canOpen]);
 
+  // a form field, with its label and message, brought into view (measured once the message is drawn)
+  const showField = ({ from, field, to }: ShowParts) => {
+    const box = (node: FieldNode | ComponentRef<typeof ScrollView> | null | undefined) => new Promise<Box | undefined>((done) => {
+      if (!node?.measureInWindow) { done(undefined); return; }
+      node.measureInWindow((_x, y, _width, height) => done({ y, height }));
+    });
+    setTimeout(() => {
+      void Promise.all([box(formScroll.current), box(from), box(field), box(to)]).then(([view, a, b, d]) => {
+        if (view && b) formScroll.current?.scrollTo?.({ y: scrollToShow(view, formAt.current, a, b, d), animated: false });
+      });
+    }, 0);
+  };
+  // after Cancel or "Delete what I typed", while there is something to give back (section 3). The snackbar stands under the page, so it covers nothing.
+  const undoable = key ? emergencyDrafts.undoable(key) : undefined;
+  const forget = () => emergencyDrafts.forget();
   if (step.k === 'loading') return <View style={{ flex: 1 }} />;
   const edit = step.k === 'edit' ? emergencyDrafts.get(step.key) : undefined;
   if (step.k === 'edit' && edit) {
@@ -204,15 +227,20 @@ export function EmergencyFlow(p: Props) {
       }
     };
     return (
-      <ScrollView ref={formScroll} style={{ flex: 1, backgroundColor: c.surface }} contentContainerStyle={{ padding: space[4], paddingTop: space[6] }} keyboardShouldPersistTaps="handled">
+      <View style={{ flex: 1, backgroundColor: c.surface }}>
+      <ScrollView ref={formScroll} style={{ flex: 1, backgroundColor: c.surface }} contentContainerStyle={{ padding: space[4], paddingTop: space[6] }} keyboardShouldPersistTaps="handled"
+        onScroll={(e) => { formAt.current = e.nativeEvent.contentOffset.y; }} scrollEventThrottle={16}>
         {/* whose card this is, always above its form (as EC-2's title) */}
-        <Text testID="ec-title" accessibilityRole="header" maxFontSizeMultiplier={titleCap.maxFontSizeMultiplier} style={{ color: c.onSurface, ...titleCap.style, fontWeight: '500' }}>{name}</Text>
+        <Text testID="ec-title" ref={(node) => { if (node && titleNext.current) { titleNext.current = false; AccessibilityInfo?.sendAccessibilityEvent?.(node, 'focus'); } }} accessibilityRole="header" maxFontSizeMultiplier={titleCap.maxFontSizeMultiplier} style={{ color: c.onSurface, ...titleCap.style, fontWeight: '500' }}>{name}</Text>
         <EditEmergencyCard key={`${draftKey}:${opened}`} card={edit.from ?? null} changed={edit.newer}
           onSeeNew={() => { emergencyDrafts.update(draftKey, { on: false }); toCard(); }}
-          onDiscardTyped={() => { const n = edit.newer!; emergencyDrafts.drop(draftKey); emergencyDrafts.open(draftKey, n.card, n.since); }} canEdit editing online={p.online} status={edit.status} errors={edit.errors} draft={edit.draft} typing={edit.typing}
+          onDiscardTyped={() => emergencyDrafts.discardTyped(draftKey)} onShow={showField} canEdit editing online={p.online} status={edit.status} errors={edit.errors} draft={edit.draft} typing={edit.typing}
           onAdd={() => {}} onEdit={() => {}} onChange={(draft) => emergencyDrafts.update(draftKey, { draft }, opened)} onTyping={(typing) => emergencyDrafts.update(draftKey, { typing }, opened)}
-          onSave={(card) => { void save(card); }} onCancel={() => { emergencyDrafts.drop(draftKey); toCard(); }} />
+          onSave={(card) => { void save(card); }} onCancel={() => { emergencyDrafts.cancel(draftKey); toCard(); }} />
       </ScrollView>
+      {/* after "Delete what I typed": the draft and the notice come back, and the notice takes TalkBack to itself */}
+      {undoable ? <TypedUndo onDismiss={forget} onUndo={() => { emergencyDrafts.undo(draftKey); formScroll.current?.scrollTo?.({ y: 0, animated: false }); }} /> : null}
+      </View>
     );
   }
   if (step.k === 'list') return <WhoseCard rows={step.rows} othersOnline={step.othersOnline} look={p.look} onOpen={(id) => { setShown(null); setStep({ k: 'card', profileId: id, entry: 'list' }); }} onBack={p.onExit} />;
@@ -224,13 +252,36 @@ export function EmergencyFlow(p: Props) {
   const kept = key ? emergencyDrafts.get(key) : undefined;
   const status = kept?.newer ? 'changed' : kept?.status;
   return (
+    <View style={{ flex: 1, backgroundColor: c.surface }}>
     <EmergencyCardView
       saveProblem={status === 'changed' || status === 'failed' || status === 'unsure' ? status : undefined}
       name={s?.name ?? ''} age={s?.age ?? null} look={p.look} entry={step.entry} card={s?.card ?? null} updatedAt={s?.updatedAt ?? null} status={s?.status ?? 'loading'} copyFailed={s?.copyFailed}
       canEdit={s?.canEdit ?? false} ownerName={s?.ownerName} canDial={canDial} onCall={p.onCall}
-      onEdit={() => { if (!key) return; emergencyDrafts.open(key, s?.card ?? null, s?.updatedAt ?? null); setStep({ k: 'edit', profileId: step.profileId, entry: step.entry, key }); }}
+      onEdit={() => { if (!key) return; formAt.current = 0; emergencyDrafts.open(key, s?.card ?? null, s?.updatedAt ?? null); setStep({ k: 'edit', profileId: step.profileId, entry: step.entry, key }); }}
       onRetry={() => setTick((n) => n + 1)} onCopyRetry={() => setTick((n) => n + 1)} onBack={() => { if (!back()) p.onExit(); }}
     />
+    {undoable ? (
+      <TypedUndo onDismiss={forget} onUndo={() => {
+        if (!key || step.k !== 'card') return;
+        formAt.current = 0;
+        titleNext.current = true;
+        // checked against the card as the server last sent it, as "Edit card" would be; a save checks again
+        emergencyDrafts.undo(key, s?.status === 'online' ? { card: s.card, since: s.updatedAt } : undefined);
+        setStep({ k: 'edit', profileId: step.profileId, entry: step.entry, key });
+      }} />
+    ) : null}
+    </View>
+  );
+}
+
+/** "What you typed was deleted." with Undo: 8 seconds, 15 with TalkBack on. */
+function TypedUndo(p: { onUndo: () => void; onDismiss: () => void }) {
+  const { t } = useTranslation();
+  const ms = useSnackbarMs();
+  return (
+    <View style={{ paddingHorizontal: space[4], paddingBottom: space[2] }}>
+      <Snackbar inline wraps testID="ec-typed-undo" undoTestID="ec-typed-undo-button" message={t('emergency.typedDeleted')} undoLabel={t('common.undo')} onUndo={p.onUndo} onDismiss={p.onDismiss} durationMs={ms} />
+    </View>
   );
 }
 

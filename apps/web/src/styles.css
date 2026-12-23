@@ -171,6 +171,14 @@ body { overflow-wrap: break-word; }
 .snackbar { position: fixed; z-index: 20; inset-inline: var(--space-4); bottom: calc(var(--space-4) + 56px); max-width: 32rem; margin-inline: auto; display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-2) var(--space-4); border-radius: var(--radius-md); background: var(--color-on-surface); color: var(--color-surface); }
 .has-nav .snackbar { bottom: calc(var(--space-4) + clamp(56px, (20rem - 100vw) * 999, var(--nav-two-rows))); }
 @media (min-width: 48rem) { .has-nav .snackbar { bottom: calc(var(--space-4) + 56px); } }
+.snackbar.snackbar-flow { position: sticky; margin-block: var(--space-2); margin-inline: var(--space-4); flex-wrap: wrap; }
+.snackbar-flow > span { flex: 1 1 10em; min-width: 0; }
+.snackbar-flow .snackbar-undo { margin-inline-start: auto; }
+/* the emergency form under the notice: the added end button follows its warning line (EMERGENCY-FORM-END section 4) */
+.ec-end { display: flex; flex-direction: column; gap: var(--space-4); }
+/* a field the form goes to stops above the bottom bar, not behind it */
+.has-nav .ec-form * { scroll-margin-block-end: calc(var(--space-4) + clamp(64px, (20rem - 100vw) * 999, var(--nav-two-rows) + 8px)); }
+@media (min-width: 48rem) { .has-nav .ec-form * { scroll-margin-block-end: var(--space-4); } }
 .snackbar-undo { width: auto; margin: 0; min-height: var(--size-target); color: inherit; }
 .family-notice { max-width: var(--max-line-length); margin: 0 auto; padding: 0 var(--space-4); min-height: 1.5em; }
 

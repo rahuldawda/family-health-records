@@ -2,9 +2,10 @@
 // when the person changes, as when a key is missing: the state itself must be tied to its person. Synthetic data only.
 import { isValidElement, type ReactElement, type ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { emptyCard, type EmergencyCardInput, type FamilyApi } from '@fhr/core';
+import { clearEmergencyDrafts, emptyCard, type EmergencyCardInput, type FamilyApi } from '@fhr/core';
 
 const h = vi.hoisted(() => ({ at: 0, cells: [] as { v?: unknown; deps?: unknown[] | undefined; clean?: unknown }[], effects: [] as (() => void)[] }));
+vi.mock('react-i18next', async (original) => ({ ...(await original<typeof import('react-i18next')>()), useTranslation: () => ({ t: (k: string) => k }) }));
 vi.mock('react', async (original) => {
   const changed = (prev: unknown[] | undefined, next: unknown[] | undefined) => !prev || !next || next.length !== prev.length || next.some((d, n) => !Object.is(d, prev[n]));
   const cell = (init: () => unknown) => (h.cells[h.at++] ??= { v: init() });
@@ -271,5 +272,64 @@ describe('STORY-051 one person\'s typing never reaches another person', () => {
     const fresh = await t.settle();
     expect(form(fresh)!.props).toMatchObject({ changed: undefined, draft: undefined });
     expect((form(fresh)!.props.card as EmergencyCardInput).allergies).toEqual(['theirs']);
+  });
+});
+
+describe('STORY-051 Cancel and "Delete what I typed" can be undone (web)', () => {
+  beforeEach(() => { h.cells.length = 0; h.effects.length = 0; clearKnownNames(); clearEmergencyDrafts(); });
+  const snack = (n: ReactNode) => find(n, 'Snackbar');
+  const press = (n: ReactNode, name: 'onCancel' | 'onDiscardTyped' | 'onUndo') => ((name === 'onUndo' ? snack(n)! : form(n)!).props[name] as () => void)();
+  const type = (n: ReactNode, x: string) => (form(n)!.props.onChange as (d: EmergencyCardInput) => void)(card(x));
+
+  it('STORY-051 Cancel closes at once and offers Undo, which brings everything typed back', async () => {
+    const t = await open();
+    type(await t.edit(), 'typed');
+    (form(t.render())!.props.onTyping as (x: unknown) => void)({ allergies: 'half', conditions: '', medicines: '' });
+    press(t.render(), 'onCancel');
+    const shut = await t.settle();
+    expect(form(shut)).toBeNull();
+    expect(snack(shut)!.props).toMatchObject({ testId: 'ec-typed-undo', undoTestId: 'ec-typed-undo-button', message: 'emergency.typedDeleted' });
+    press(shut, 'onUndo');
+    const back = await t.settle();
+    expect(form(back)!.props.draft).toEqual(card('typed'));
+    expect(form(back)!.props.typing).toMatchObject({ allergies: 'half' });
+    expect(snack(back)).toBeNull();
+  });
+
+  it('STORY-051 nothing typed: no snackbar', async () => {
+    const t = await open();
+    await t.edit();
+    press(t.render(), 'onCancel');
+    expect(snack(await t.settle())).toBeNull();
+  });
+
+  it('STORY-051 the snackbar ending, or another person, forgets it', async () => {
+    const t = await open();
+    type(await t.edit(), 'typed');
+    press(t.render(), 'onCancel');
+    (snack(await t.settle())!.props.onDismiss as () => void)();
+    expect(snack(await t.settle())).toBeNull();
+    type(await t.edit(), 'typed');
+    press(t.render(), 'onCancel');
+    await t.settle();
+    await t.go('bbb');
+    expect(snack(await t.go('aaa'))).toBeNull();
+  });
+
+  it('STORY-051 "Delete what I typed": the new card in the form, and Undo puts the draft and the notice back', async () => {
+    const t = await open();
+    type(await t.edit(), 'typed');
+    t.reads.row = { updated_at: '2026-01-01T00:00:09Z', allergies: ['Theirs'], conditions: [], medicines: [] };
+    (form(t.render())!.props.onSave as (c: EmergencyCardInput) => void)(card('typed'));
+    const moved = await t.settle();
+    expect(form(moved)!.props.changed).toBeDefined();
+    press(moved, 'onDiscardTyped');
+    const gone = await t.settle();
+    expect(form(gone)!.props.changed).toBeUndefined();
+    expect(snack(gone)).not.toBeNull();
+    press(gone, 'onUndo');
+    const back = await t.settle();
+    expect(form(back)!.props.draft).toMatchObject({ allergies: ['typed'] });
+    expect(form(back)!.props.changed).toBeDefined();
   });
 });

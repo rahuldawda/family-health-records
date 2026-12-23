@@ -1,6 +1,6 @@
 // What is being typed on an emergency card, per signed-in account and person (docs/design/*/emergency-card.md EC-3: leaving keeps the draft in memory for the session, no "are you
 // sure?"). Web and Android. Memory only: nothing is written to the browser or the phone. Every entry belongs to one person, so nothing typed for one can reach another's form or card.
-import { emptyCard, type EmergencyCardErrors, type EmergencyCardInput, type Typed } from './insights/emergency-card.ts';
+import { emptyCard, type EmergencyCardErrors, type EmergencyCardInput, type ListKey, type Typed } from './insights/emergency-card.ts';
 
 export interface EmergencyEditState {
   /** The form is on screen. Leaving it closes it; what was typed stays until Cancel, a save, or sign-out. */
@@ -26,6 +26,8 @@ const saves = new Map<string, number>();
 const pending = new Map<string, number>();
 /** What the server holds for a card since its last accepted save, until the screen's own copy of it (the phone's saved card) is replaced. `at` orders it against reads. Never a draft. */
 const unreadSaves = new Map<string, { card: EmergencyCardInput; at: number }>();
+/** What Cancel or "Delete what I typed" dropped, while "Undo" can still give it back. One at a time, memory only. */
+let dropped: { key: string; was: 'cancel' | 'discard'; entry: EmergencyEditState } | null = null;
 /** The account of the forms opened since the last sign-out: for a screen that mounts offline and has no token at hand. */
 let lastAccount: string | null = null;
 let clearedAt = 0;
@@ -54,6 +56,14 @@ export function mergeCard(base: EmergencyCardInput, mine: EmergencyCardInput, ne
   return { card, conflicts };
 }
 
+const all = (c: EmergencyCardInput): string => `${onCard(c)}${c.contact.told ?? false}`;
+const unaddedText = (e: EmergencyEditState): boolean => Object.values(e.typing ?? {}).some((x) => x.trim() !== '');
+/** Whether the form holds anything the person typed: a draft that differs from the card it began from, or text in a list box. */
+const typedIn = (e: EmergencyEditState): boolean => unaddedText(e) || (!!e.draft && all(e.draft) !== all(e.base ?? emptyCard()));
+/** Kept for "Undo" only when something was typed, and never while a save may still land (or may have). */
+const keepForUndo = (key: string, was: 'cancel' | 'discard', e: EmergencyEditState): void => {
+  dropped = typedIn(e) && e.status !== 'saving' && e.status !== 'unsure' && !pending.has(key) ? { key, was, entry: e } : null;
+};
 /** The entry after the card was found changed: it begins at the newer card, so what the form shows is what a save would write. */
 function carriedOver(e: EmergencyEditState, card: EmergencyCardInput | null, since: string | null): EmergencyEditState {
   const now = card ?? emptyCard();
@@ -77,7 +87,7 @@ export const emergencyDrafts = {
   /** A save of this card is under way: what is on the server is not known yet, so no form is opened on it. */
   pending: (key: string): boolean => (pending.get(key) ?? 0) > 0,
   /** A save was sent; `answered` must follow, whatever the answer. */
-  sent(key: string): void { pending.set(key, (pending.get(key) ?? 0) + 1); changed(); },
+  sent(key: string): void { dropped = null; pending.set(key, (pending.get(key) ?? 0) + 1); changed(); },
   answered(key: string): void {
     const n = pending.get(key);
     if (n === undefined) return; // signed out in the meantime
@@ -88,11 +98,12 @@ export const emergencyDrafts = {
   /** "Edit": the form opens on the card `from`, with what was typed before if there is anything. */
   open(key: string, from: EmergencyCardInput | null = null, since?: string | null): void {
     lastAccount = key.slice(0, key.indexOf(':'));
+    if (dropped && dropped.key !== key) dropped = null;
     const e = entries.get(key);
     const fresh = (): EmergencyEditState => ({ on: true, status: 'idle', opened: ++seq, from, base: from, since });
     if (!e) entries.set(key, fresh());
     else {
-      const unadded = Object.values(e.typing ?? {}).some((x) => x.trim() !== '');
+      const unadded = unaddedText(e);
       const typed = !!e.draft || unadded;
       const begun = { ...e, on: true, from, base: from, since, newer: undefined };
       const same = (a: EmergencyCardInput | null | undefined, b: EmergencyCardInput | null) => (a && b ? sameOnCard(a, b) : !a && !b);
@@ -117,12 +128,43 @@ export const emergencyDrafts = {
   },
   /** Only an entry that is still there is written: nothing comes back after Cancel or sign-out. `opened` limits it to that opening. */
   update(key: string, patch: Partial<EmergencyEditState>, opened?: number): void {
+    // typing again: "Undo" would now write over newer typing
+    if (dropped?.key === key && ('draft' in patch || 'typing' in patch)) dropped = null;
     const e = entries.get(key);
     if (!e || (opened !== undefined && e.opened !== opened)) return;
     entries.set(key, { ...e, ...patch });
     changed();
   },
   drop(key: string): void { if (entries.delete(key)) changed(); },
+  /** Cancel: the draft goes at once; `undo` can bring it back. */
+  cancel(key: string): void {
+    const e = entries.get(key);
+    if (!e) return;
+    entries.delete(key);
+    keepForUndo(key, 'cancel', e);
+    changed();
+  },
+  /** "Delete what I typed" under the notice: the form begins again on the newer card; `undo` puts the draft and the notice back. */
+  discardTyped(key: string): void {
+    const e = entries.get(key);
+    if (!e?.newer) return;
+    entries.delete(key);
+    this.open(key, e.newer.card, e.newer.since);
+    keepForUndo(key, 'discard', e);
+    changed();
+  },
+  undoable: (key: string): 'cancel' | 'discard' | undefined => (dropped?.key === key ? dropped.was : undefined),
+  /** The form as it was. `now` is the card as last read from the server: when it is another version, the draft is carried over to it and the notice shows. A save checks again in any case. */
+  undo(key: string, now?: { card: EmergencyCardInput | null; since: string | null }): void {
+    if (dropped?.key !== key) return;
+    const { entry } = dropped;
+    dropped = null;
+    entries.set(key, { ...entry, on: true, opened: ++seq });
+    if (now && now.since !== entry.since) this.open(key, now.card, now.since);
+    else changed();
+  },
+  /** The snackbar ended, or the person moved to another screen or person. */
+  forget(): void { if (dropped) { dropped = null; changed(); } },
   account: (): string | null => lastAccount,
   /** The card's values since its last accepted save, while the screen's copy may not hold them. */
   unread: (key: string): EmergencyCardInput | undefined => unreadSaves.get(key)?.card,
@@ -148,12 +190,24 @@ export const emergencyDrafts = {
   },
 };
 
+/** Why the last Save did not save: the first problem in form order, or the failure message. `stuck` is the list box whose text did not fit. Null: nothing to show (yet). */
+export type SaveStop = 'bloodGroup' | ListKey | 'phone' | 'contact' | 'failed' | 'unsure';
+export function whySaveStopped(stuck: ListKey | null, errors: EmergencyCardErrors | undefined, status: EmergencyEditState['status']): SaveStop | null {
+  if (status === 'saving') return null;
+  if (errors?.bloodGroup) return 'bloodGroup';
+  if (stuck) return stuck;
+  if (errors?.phone) return 'phone';
+  if (errors?.contact) return 'contact';
+  return status === 'idle' ? null : status;
+}
+
 /** Sign-out: everything typed goes. */
 export function clearEmergencyDrafts(): void {
   entries.clear();
   saves.clear();
   pending.clear();
   unreadSaves.clear();
+  dropped = null;
   lastAccount = null;
   clearedAt = seq;
   changed();
