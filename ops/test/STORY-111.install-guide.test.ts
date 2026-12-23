@@ -20,11 +20,13 @@
 //   is not affected yet; "globally for all apps on certified Android devices in 2027", no date for India given. After that, an app of an unverified developer
 //   needs the "advanced flow" with a 24-hour wait, for updates too, and parts 2 and 5 of the guide would be wrong. Read:
 //   https://developer.android.com/developer-verification , .../developer-verification/guides , .../developer-verification/guides/faq
+// - The files of a release are under "Assets"; scroll down to it, and tap "Assets" if it is closed. Search:
+//   https://docs.github.com/en/repositories/working-with-files/using-files/downloading-files-from-github
 // - Android 7: minSdk 24 in react-native 0.88.2 (gradle/libs.versions.toml), which this app does not override. Not read from a built APK.
 //
 // UNVERIFIED until someone follows the guide on a family phone (G22, by hand): the order and words of the phone's own screens, on each make of phone; that
-// the phone leads to the permission page; whether the browser or Play Protect warns about the file; what the download page looks like on a phone; that
-// WhatsApp opens the invite in the browser and Google sign-in works there; that an update keeps the sign-in and the data; what cures "App not installed".
+// the phone leads to the permission page; whether the browser or Play Protect warns about the file; what the download page looks like on a phone (is
+// "Assets" there, and does it have to be opened); that the finished download is in the list at the top of the screen; that WhatsApp opens the invite in the browser and Google sign-in works there; that an update keeps the sign-in and the data; what cures "App not installed".
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -37,15 +39,23 @@ const releaseOnly = it.runIf(process.env.FHR_RELEASE_GATES === '1');
 const PARTS = ['1. What you need', '2. Download and install', '3. Join your family', '4. If something does not work', '5. Update later', '6. Where to ask for help'];
 /** The phone's own words, from the sources above. */
 const PHONE_WORDS = new Set(['Apps', 'Special app access', 'Install unknown apps', 'Unknown sources', 'App not installed']);
+/** GitHub's own word on the download page, from the sources above. */
+const PAGE_WORDS = new Set(['Assets']);
 /** Words of the update check, which is not built yet (STORY-089 AC3). A release needs both in the check's own texts, see `updateCheckGaps`. */
 const NOT_BUILT_YET = new Set(['Update available', 'Download']);
 /** A numbered step holds exactly one of these at the start of a sentence, or after a comma, a colon, "and" or "then". */
-const ACTIONS = /^(open|tap|press|turn|go|wait|check|read|tick|choose|answer|install|download|copy|paste|type|scroll|close|remove|delete|send|find|look|search|allow|let|enter|swipe|sign|connect|restart|switch)\b/i;
+const ACTIONS = /^(open|tap|press|turn|go|wait|check|read|tick|choose|answer|install|download|copy|paste|type|scroll|close|remove|delete|send|find|look|search|allow|let|enter|swipe|sign|connect|restart|switch|follow)\b/i;
 
 export const withoutComments = (md: string): string => md.replace(/<!--[\s\S]*?-->/g, '');
 export const placeholders = (md: string): string[] => md.match(/\[(?:TO ADD|OPEN)[^\]]*\]|\b(?:TODO|TBD|FIXME)\b/g) ?? [];
 export const plain = (s: string): string => s.replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/[`*]/g, '').trim();
 export const steps = (md: string): string[] => [...md.matchAll(/^\d+\. (.+)$/gm)].map((m) => plain(m[1]!));
+/** The steps of the first numbered list of a part, by their number. */
+export const stepsByNumber = (md: string): Map<number, string> =>
+  new Map([...md.split('\n### ')[0]!.matchAll(/^(\d+)\. (.+)$/gm)].map((m) => [Number(m[1]), plain(m[2]!)]));
+/** "part 2, step 4", "part 2 from step 4" and "step 7" (in its own part), as [part, step]. */
+export const stepReferences = (md: string, ownPart: number): Array<[number, number]> =>
+  [...md.replace(/\s+/g, ' ').matchAll(/(?:\bpart (\d+)(?:,| from) )?\bstep (\d+)/gi)].map((m) => [Number(m[1] ?? ownPart), Number(m[2])]);
 export const wordCount = (s: string): number => s.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
 export const actionCount = (step: string): number =>
   step.replace(/"[^"]*"/g, 'it').split(/[.;:,!?]\s+|\s+(?:and then|and|then)\s+/i).filter((s) => ACTIONS.test(s.trim().replace(/^(and|then)\s+/i, ''))).length;
@@ -106,6 +116,15 @@ const guide = (): string => {
 };
 /** The text of one part on one line, so that a line break in a sentence does not matter. */
 const part = (n: number): string => section(guide(), PARTS[n - 1]!).replace(/\s+/g, ' ');
+/** The text between one numbered step and the next numbered step or heading, on one line. */
+function textUnder(n: number, step: string): string {
+  const lines = section(guide(), PARTS[n - 1]!).split('\n');
+  const from = lines.findIndex((l) => /^\d+\. /.test(l) && plain(l.replace(/^\d+\. /, '')) === step);
+  expect(from, `the step "${step}"`).toBeGreaterThanOrEqual(0);
+  const rest = lines.slice(from + 1);
+  const end = rest.findIndex((l) => /^(\d+\. |#)/.test(l));
+  return rest.slice(0, end < 0 ? undefined : end).join(' ').replace(/\s+/g, ' ').trim();
+}
 
 describe('STORY-111 install guide', () => {
   it('STORY-111 AC-1 the guide has the six parts, in order', () => {
@@ -162,7 +181,7 @@ describe('STORY-111 install guide', () => {
 
   it('STORY-111 edge cases: each install problem has one action, and nobody is told to switch protection off', () => {
     const help = section(guide(), PARTS[3]!);
-    for (const problem of ['"App not installed"', 'is blocked', 'not enough space']) {
+    for (const problem of ['"App not installed"', 'was blocked', 'not enough space']) {
       const lines = help.split('\n').filter((l) => l.startsWith('**') && l.includes(problem));
       expect(lines, problem).toHaveLength(1);
       expect(actionCount(lines[0]!.replace(/^\*\*[^*]+\*\*/, '').replace('Stop, and ask', 'Send')), problem).toBe(1);
@@ -173,11 +192,50 @@ describe('STORY-111 install guide', () => {
     expect(guide()).toMatch(/Your phone may use other words than this guide\./);
   });
 
+  // The next six tests hold the changes that design asked for on 23 Dec 2026.
+  it('STORY-111 AC-3 the phone\'s normal question is not a reason to stop: "stop" is only for "harmful" and "blocked", and the guide says so there', () => {
+    const line = section(guide(), PARTS[3]!).split('\n').find((l) => l.includes('Stop, and ask'));
+    expect(line).toContain('**The phone says that the app is harmful, or that it was blocked.**');
+    expect(line).toContain('A question about installing apps from your browser is normal. See part 2, step 4.');
+    expect(part(4)).not.toMatch(/\bwarn/i);
+  });
+
+  it('STORY-111 AC-2 the guide says where the file is on the download page, and where it is after the download', () => {
+    const [toFile, open] = [textUnder(2, 'Tap the file with a name that ends in .apk.'), textUnder(2, 'Open the downloaded file.')];
+    expect(toFile).toContain('This page is made for programmers. Scroll down to "Assets". If you see no file, tap "Assets".');
+    expect(open).toContain('If you do not see it, swipe down from the top of the screen and tap the file.');
+  });
+
+  it('STORY-111 AC-4, AC-6 the look is chosen after the questions, and a person with an iPhone or a computer is told to end there', () => {
+    const join = steps(section(guide(), PARTS[2]!));
+    const at = join.indexOf('Choose how you want the app to look.');
+    expect(at).toBeGreaterThan(0);
+    expect([join[at - 1], join[at + 1]]).toEqual(['Answer the questions about you.', 'Open the new app on your phone.']);
+    const under = textUnder(3, 'Choose how you want the app to look.');
+    expect(under).toContain('"Calm (simple, large)" has large writing and three big buttons. You can change it later in Settings.');
+    expect(under).toMatch(/On an iPhone or a computer you are done\. Stay in your browser\.$/);
+  });
+
+  it('STORY-111 AC-5 an update does not send the person to the download page again', () => {
+    expect(part(5)).toContain('Install the new file. Follow part 2 from step 4.');
+    expect(part(5)).not.toMatch(/as you did/i);
+  });
+
+  it('STORY-111 AC-9 each "step n" in the guide is the step that is meant', () => {
+    const refs = PARTS.flatMap((title, i) => stepReferences(section(guide(), title), i + 1));
+    const target = ([p, n]: [number, number]): string | undefined => stepsByNumber(section(guide(), PARTS[p - 1] ?? '')).get(n);
+    expect(refs.map(target)).toEqual(['Tap the button that installs the app.', 'Open the downloaded file.', 'Open the downloaded file.']);
+  });
+
+  it('STORY-111 AC-9 one word for one thing: "tap", never "press"', () => {
+    expect(guide()).not.toMatch(/\bpress/i);
+  });
+
   it('STORY-111 every word the guide quotes is in the app\'s text catalogue, on the phone\'s list, or known as not built yet', () => {
     const app = catalogueTexts();
     const words = quoted(guide());
     expect(words.length).toBeGreaterThan(15);
-    expect(words.filter((w) => !app.has(w) && !PHONE_WORDS.has(w) && !NOT_BUILT_YET.has(w))).toEqual([]);
+    expect(words.filter((w) => !app.has(w) && !PHONE_WORDS.has(w) && !PAGE_WORDS.has(w) && !NOT_BUILT_YET.has(w))).toEqual([]);
   });
 
   it('STORY-111 every placeholder has the one marked form, so the release check finds it', () => {
@@ -198,6 +256,8 @@ describe('STORY-111 install guide', () => {
     expect(actionCount('The file is on your phone.')).toBe(0);
     expect(wordCount('Open the `.apk` file - now.')).toBe(5);
     expect(steps('1. Open the [page](https://x.example).\n   More.\n2. Wait.\n')).toEqual(['Open the page.', 'Wait.']);
+    expect(stepReferences('Go to step 7. See part 2, step 4. Follow part 2 from step 5.', 3)).toEqual([[3, 7], [2, 4], [2, 5]]);
+    expect([...stepsByNumber('1. Open it.\n2. Wait.\n### Off\n1. Tap it.')]).toEqual([[1, 'Open it.'], [2, 'Wait.']]);
     expect(places('Go to drive.example.com/x, [here](https://a.example/b) or [there](market://details?id=x). See https://c.example/d.')).toEqual(['https://a.example/b', 'https://c.example/d', 'market://details?id=x', 'drive.example.com/x']);
     expect(places('Tap the file that ends in `.apk`. It is ready. ![The page with the switch](a.png)')).toEqual([]);
     expect(webAddress('Use the app in your web browser: https://app.example.\nDo part 3 first.')).toBe('https://app.example');
