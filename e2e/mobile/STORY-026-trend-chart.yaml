@@ -84,14 +84,20 @@ tags:
     visible:
       id: trend-table-1
     timeout: 15000
-- assertVisible:
-    text: "14 Mar 2026"
-- assertVisible:
-    text: "High"
+# the header and a status word are on screen first; the 14 Mar 2026 rows are further down
 - assertVisible:
     text: "Date"
 - assertVisible:
     text: "Report range"
+- assertVisible:
+    text: "High"
+- scrollUntilVisible:
+    element:
+      text: "14 Mar 2026"
+    direction: DOWN
+    timeout: 15000
+- assertVisible:
+    text: "14 Mar 2026"
 - scrollUntilVisible:
     element:
       id: disclaimer-footer

@@ -105,17 +105,11 @@ tags:
     id: trend-unit-refused
 - assertVisible:
     id: trend-open-own
-- scrollUntilVisible:
-    element:
-      id: trend-add-row-LDL_C
-    direction: DOWN
-    timeout: 6000
-    optional: true
-- scrollUntilVisible:
-    element:
-      id: trend-add-row-LDL_C
+# LDL_C is clipped at the bottom of the sheet's own list: swipe the list (from a row in it), not the screen
+- swipe:
+    from:
+      id: trend-add-row-HDL_C
     direction: UP
-    timeout: 15000
 - tapOn:
     id: trend-add-row-LDL_C
 - tapOn:

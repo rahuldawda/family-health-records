@@ -45,6 +45,11 @@ tags:
 - assertVisible:
     id: trend-person
     text: "For Olive Owner.*you.*"
+- scrollUntilVisible:
+    element:
+      id: trend-list-toggle-1
+    direction: DOWN
+    timeout: 15000
 - assertVisible:
     id: trend-list-toggle-1
 - assertNotVisible:
