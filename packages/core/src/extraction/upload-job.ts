@@ -182,11 +182,9 @@ async function commit(input: UploadInput, ports: UploadPorts, p: PreparedState, 
     if (!(await ports.api.put(created.url, created.headers, p.stored))) throw new Stop('save_failed');
   } catch (e) { throw failure(e); }
   let answer = await complete(ports, created.documentId);
-  if (answer === null) {
-    answer = await complete(ports, created.documentId);
-    // the first request may still be running: only "ready" or a refused object says what happened
-    if (answer === null || answer === 'failed') { sent.created = { documentId: created.documentId, duplicate: created.duplicate }; throw new Stop('unconfirmed'); }
-  }
+  if (answer === null) answer = await complete(ports, created.documentId);
+  // only "ready" or a refused object says what happened: the first request may still be running, and a server error can come after the report became ready
+  if (answer === null || answer === 'failed') { sent.created = { documentId: created.documentId, duplicate: created.duplicate }; throw new Stop('unconfirmed'); }
   if (answer !== 'ready') throw new Stop('save_failed');
   return saved(p, created);
 }

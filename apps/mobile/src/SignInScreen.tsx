@@ -22,11 +22,12 @@ export function SignInScreen({ onContinueWithGoogle, onUseInvite, onOpenPrivacy,
       <Button kind="text" testID="signin-privacy-link" onPress={onOpenPrivacy} label={t('signin.welcome.privacy')} />
     </>}>
       <Title>{t('signin.welcome.title')}</Title>
+      {/* directly under the title: below three paragraphs it is off the screen at large text */}
+      {status === 'signed_out' ? <Banner testID="signin-signed-out">{t('signin.status.signedOut')}</Banner> : null}
       <Body>{t('signin.welcome.body1')}</Body>
       <Body>{t('signin.welcome.body2')}</Body>
       <Body>{t('signin.welcome.body3')}</Body>
       {notice ? <Banner>{t('lock.turnedOff')}</Banner> : null}
-      {status === 'signed_out' ? <Banner testID="signin-signed-out">{t('signin.status.signedOut')}</Banner> : null}
       {status === 'offline' ? <Banner error>{t('signin.status.offline')}</Banner> : null}
       {status === 'failed' ? <Banner error>{t('signin.status.failed')}</Banner> : null}
     </Screen>

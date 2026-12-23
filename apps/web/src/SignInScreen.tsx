@@ -3,7 +3,7 @@ import { PageTitle } from './Heading.tsx';
 import { InviteLinkField } from './InviteLinkField.tsx';
 import { onLinkClick } from './router.ts';
 
-export type SignInStatus = 'idle' | 'busy' | 'offline' | 'cancelled' | 'failed' | 'again' | 'signed_out';
+export type SignInStatus = 'idle' | 'busy' | 'offline' | 'cancelled' | 'failed' | 'again';
 export interface SignInScreenProps {
   onContinueWithGoogle: () => void;
   onUseInviteLink: (value: string) => boolean | void;
@@ -17,11 +17,11 @@ export function SignInScreen({ onContinueWithGoogle, onUseInviteLink, status = '
   return (
     <main className="page">
       <PageTitle>{t('signin.welcome.title')}</PageTitle>
+      {/* directly under the title: below three paragraphs it is off the screen at large text */}
+      {status === 'again' ? <p className="banner" role="status">{t('signin.status.again')}</p> : null}
       <p>{t('signin.welcome.body1')}</p>
       <p>{t('signin.welcome.body2')}</p>
       <p>{t('signin.welcome.body3')}</p>
-      {status === 'again' ? <p className="banner" role="status">{t('signin.status.again')}</p> : null}
-      {status === 'signed_out' ? <p className="banner" role="status">{t('signin.status.signedOut')}</p> : null}
       {status === 'offline' ? <p className="banner banner-error" role="alert">{t('signin.status.offline')}</p> : null}
       {status === 'failed' ? <p className="banner banner-error" role="alert">{t('signin.status.failed')}</p> : null}
       <button type="button" className="btn btn-primary" data-testid="signin-google" aria-disabled={busy} onClick={() => { if (!busy) onContinueWithGoogle(); }}>

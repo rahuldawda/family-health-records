@@ -14,7 +14,7 @@
       "failed": "Sign-in did not work. Try again.",
       "loading": "Signing in...",
       "again": "Please sign in again. Nothing is saved in this browser.",
-      "signedOut": "You have been signed out."
+      "signedOut": "You have been signed out. Please sign in again."
     },
     "paste": {
       "title": "Have an invite?",
