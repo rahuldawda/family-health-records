@@ -1,0 +1,17 @@
+{
+  "fixture_id": "rc06-wbc-newborn-range",
+  "synthetic": true,
+  "control": true,
+  "value": {
+    "printed_name": "Total Leucocyte Count",
+    "value_text": "15000",
+    "unit": "/cumm",
+    "flag": null,
+    "ref_range_text": "9000 - 30000",
+    "marker_code": "WBC",
+    "ref_low": 9000,
+    "ref_high": 30000,
+    "status": "in_range",
+    "routing": "pending"
+  }
+}

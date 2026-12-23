@@ -1,0 +1,17 @@
+{
+  "fixture_id": "rc08-plt-lakhs-same-scale",
+  "synthetic": true,
+  "control": true,
+  "value": {
+    "printed_name": "Platelet Count",
+    "value_text": "2.5",
+    "unit": "lakhs/cumm",
+    "flag": null,
+    "ref_range_text": "1.5 - 4.1",
+    "marker_code": "PLT",
+    "ref_low": 1.5,
+    "ref_high": 4.1,
+    "status": "in_range",
+    "routing": "auto_accepted"
+  }
+}

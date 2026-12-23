@@ -1228,6 +1228,16 @@
         "UNIT_IDENTITY",
         "AUTHORED"
       ],
+      "range_scale": {
+        "min": 0.61,
+        "below": 61,
+        "unit": "million/uL",
+        "basis": "adult upper limit 6.1 million/uL, divided and multiplied by 10",
+        "sources": [
+          "https://medlineplus.gov/ency/article/003644.htm"
+        ],
+        "checked": "seen in a web-search summary on 2026-12-23; the page itself was not opened (host outside the session network)"
+      },
       "code": "RBC",
       "name": "Red blood cell count",
       "panels": [
@@ -1387,6 +1397,16 @@
         "UNIT_IDENTITY",
         "AUTHORED"
       ],
+      "range_scale": {
+        "min": 1100,
+        "below": 110000,
+        "unit": "/uL",
+        "basis": "usual adult upper limit 11000 /uL, divided and multiplied by 10",
+        "sources": [
+          "https://www.ncbi.nlm.nih.gov/books/NBK604207"
+        ],
+        "checked": "seen in a web-search summary on 2026-12-23; the page itself was not opened (host outside the session network)"
+      },
       "code": "WBC",
       "name": "White blood cell count (total leukocyte count)",
       "panels": [
@@ -1575,6 +1595,16 @@
         "UNIT_IDENTITY",
         "AUTHORED"
       ],
+      "range_scale": {
+        "min": 45000,
+        "below": 4500000,
+        "unit": "/uL",
+        "basis": "usual adult upper limit 450000 /uL, divided and multiplied by 10",
+        "sources": [
+          "https://www.ncbi.nlm.nih.gov/books/NBK604207"
+        ],
+        "checked": "seen in a web-search summary on 2026-12-23; the page itself was not opened (host outside the session network)"
+      },
       "code": "PLT",
       "name": "Platelet count",
       "panels": [
@@ -1780,6 +1810,13 @@
         "UNIT_IDENTITY",
         "AUTHORED"
       ],
+      "range_scale": {
+        "min": 5,
+        "below": 101,
+        "unit": "%",
+        "basis": "a fraction (L/L) is at most 1 and a percentage at most 100: arithmetic on the unit definitions",
+        "sources": []
+      },
       "code": "HCT",
       "name": "Hematocrit (packed cell volume)",
       "panels": [
@@ -2170,6 +2207,17 @@
         "LOINC_TX",
         "AUTHORED"
       ],
+      "range_scale": {
+        "min": 750,
+        "below": 75000,
+        "unit": "/uL",
+        "basis": "usual adult upper limit 7500 /uL, divided and multiplied by 10",
+        "sources": [
+          "https://www.ncbi.nlm.nih.gov/books/NBK604207",
+          "https://pmc.ncbi.nlm.nih.gov/articles/PMC4423541"
+        ],
+        "checked": "seen in a web-search summary on 2026-12-23; the page itself was not opened (host outside the session network)"
+      },
       "code": "NEUT_ABS",
       "name": "Neutrophils (absolute count)",
       "panels": [
@@ -2325,6 +2373,16 @@
         "LOINC_TX",
         "AUTHORED"
       ],
+      "range_scale": {
+        "min": 330,
+        "below": 33000,
+        "unit": "/uL",
+        "basis": "one laboratory adult upper limit 3300 /uL, divided and multiplied by 10",
+        "sources": [
+          "https://nationaljewish.org/getmedia/ed9dd92c-ea81-416e-a2dd-09487f89a151/National-Jewish-Health-Advanced-Diagnostic-Labs-Hematology-CBC-Reference-Range-NOV-2021.pdf"
+        ],
+        "checked": "seen in a web-search summary on 2026-12-23; the page itself was not opened (host outside the session network)"
+      },
       "code": "LYMPH_ABS",
       "name": "Lymphocytes (absolute count)",
       "panels": [
@@ -5445,6 +5503,16 @@
         "AUTHORED",
         "HBA1C_CONSENSUS"
       ],
+      "range_scale": {
+        "min": 3.5,
+        "below": 20,
+        "unit": "%",
+        "basis": "an upper limit in % that is really mmol/mol is at least 20 (the possible-range high, possible-ranges.json); one in mmol/mol that is really % converts below 3.5 (NGSP/IFCC formula, any upper limit under 14.7 %). Arithmetic on cited numbers, no new medical limit",
+        "sources": [
+          "https://ngsp.org/ifcc.asp"
+        ],
+        "checked": "source URL carried from the dictionary's NGSP_IFCC source; not re-opened"
+      },
       "code": "HBA1C",
       "name": "Glycated hemoglobin (HbA1c)",
       "panels": [
