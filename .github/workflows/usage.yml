@@ -16,7 +16,8 @@ concurrency:
 
 jobs:
   usage:
-    if: vars.SUPABASE_URL != '' && vars.B2_S3_ENDPOINT != '' && vars.R2_ACCOUNT_ID != ''
+    # The R2 steps below also wait for R2_ACCOUNT_ID; the Backblaze hidden-version check does not need R2.
+    if: vars.SUPABASE_URL != '' && vars.B2_S3_ENDPOINT != ''
     environment: ops
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -49,7 +50,7 @@ jobs:
             echo "FHR_OPS_DEPLOYED=true" >> "$GITHUB_ENV"
           fi
       - name: Storage and database usage
-        if: env.FHR_OPS_DEPLOYED == 'true'
+        if: env.FHR_OPS_DEPLOYED == 'true' && vars.R2_ACCOUNT_ID != ''
         env:
           SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           JOB_SECRET: ${{ secrets.JOB_SECRET }}
@@ -66,7 +67,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: node ops/usage.ts
       - name: Buckets are private
-        if: env.FHR_OPS_DEPLOYED == 'true'
+        if: env.FHR_OPS_DEPLOYED == 'true' && vars.R2_ACCOUNT_ID != ''
         env:
           B2_S3_ENDPOINT: ${{ vars.B2_S3_ENDPOINT }}
           B2_REGION: ${{ vars.B2_REGION }}
@@ -81,9 +82,20 @@ jobs:
           R2_USAGE_SECRET_ACCESS_KEY: ${{ secrets.R2_USAGE_SECRET_ACCESS_KEY }}
           GITHUB_TOKEN: ${{ github.token }}
         run: node ops/bucket-private.ts
+      # Security OV1: Backblaze keeps a deleted file as a hidden version unless the bucket's lifecycle rule removes it.
+      # Lists names with the list-only key; prints one fixed word. Runs even when a step above failed.
+      - name: Deleted files have left Backblaze
+        if: ${{ !cancelled() }}
+        env:
+          B2_S3_ENDPOINT: ${{ vars.B2_S3_ENDPOINT }}
+          B2_REGION: ${{ vars.B2_REGION }}
+          B2_DOCS_BUCKET: ${{ vars.B2_DOCS_BUCKET }}
+          B2_USAGE_KEY_ID: ${{ secrets.B2_USAGE_KEY_ID }}
+          B2_USAGE_APPLICATION_KEY: ${{ secrets.B2_USAGE_APPLICATION_KEY }}
+        run: node ops/hidden-versions.ts
       # Reached only when every step above succeeded.
       - name: Heartbeat
-        if: env.FHR_OPS_DEPLOYED == 'true'
+        if: env.FHR_OPS_DEPLOYED == 'true' && vars.R2_ACCOUNT_ID != ''
         env:
           SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           JOB_SECRET: ${{ secrets.JOB_SECRET }}
