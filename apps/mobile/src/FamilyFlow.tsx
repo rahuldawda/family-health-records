@@ -5,7 +5,7 @@ import { BackHandler, Share } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import {
   CONSENT_VERSIONS, accountIdFromToken, approvalInitial, approvalReducer, buildActivity, buildFamily, buildLeave, consentKindForNewProfile, todayInIndia,
-  personPage, isDenied, undoFailureReason, type ActivityEntryView, type FamilyApi, type FamilyView, type LeaveView, type OpenInviteRow, type WithdrawalPreview, type WithdrawnProfile,
+  personPage, isDenied, undoFailureReason, noteUndone, noteWithdrawn, withdrawnAfterRead, type ActivityEntryView, type FamilyApi, type FamilyView, type LeaveView, type OpenInviteRow, type WithdrawalPreview, type WithdrawnProfile,
 } from '@fhr/core';
 import { ActivityScreen } from './ActivityScreen.tsx';
 import { AddPersonScreen, type Relationship } from './AddPersonScreen.tsx';
@@ -82,6 +82,8 @@ export function FamilyFlow(p: FamilyFlowProps) {
   const [rolesFailed, setRolesFailed] = useState(false);
   const [appr, dispatch] = useReducer(approvalReducer, approvalInitial);
   const [invites, setInvites] = useState<OpenInviteRow[] | null>(null);
+  const [invitesFailed, setInvitesFailed] = useState<'offline' | 'failed' | null>(null);
+  const [invitesTry, setInvitesTry] = useState(0);
   const [activity, setActivity] = useState<{ entries: ActivityEntryView[]; hasMore: boolean; status: 'idle' | 'loading' | 'error' | 'offline'; last?: string }>({ entries: [], hasMore: false, status: 'loading' });
   const online = p.online ?? true;
 
@@ -94,7 +96,9 @@ export function FamilyFlow(p: FamilyFlowProps) {
     // The withdrawn list is a POST to the server. Ask only when a managed person (no sign-in, not waiting) is in the family: no one else can have been withdrawn, so a plain load stays read-only.
     const mayHaveWithdrawn = (built?.people ?? []).some((x) => !x.hasSignIn && !x.waiting);
     const [mine, gone] = await Promise.all([api.recordedProfiles(token), mayHaveWithdrawn ? api.listWithdrawn(token) : Promise.resolve(null)]);
-    const list = gone && gone.ok ? gone.withdrawn : [];
+    // A list that cannot be read is never "nobody": the last one read stands in, and with none the screen says it could not load.
+    const list = gone ? withdrawnAfterRead(api, me, gone) : [];
+    if (!list) { setLoadOffline(!!gone && !gone.ok && gone.code === 'offline'); setFam('failed'); return; }
     setRecorded(new Set(mine)); setWithdrawn(list);
     onFamilyRows?.(r, me, list.map((w) => w.profileId));
     setFam(built ? { ...built, people: built.people.map((x) => (list.some((w) => w.profileId === x.id) ? { ...x, withdrawn: true } : x)) } : built);
@@ -120,10 +124,13 @@ export function FamilyFlow(p: FamilyFlowProps) {
     void (async () => {
       if (fam === 'loading' || fam === 'failed' || fam === null) return;
       const r = await api.listInvites(await getToken(), { groupId: fam.groupId });
-      if (live) setInvites(r.ok ? r.invites : []);
+      if (!live) return;
+      // a failed read keeps the last list and is never an empty one
+      if (r.ok) setInvites(r.invites);
+      setInvitesFailed(r.ok ? null : r.code === 'offline' ? 'offline' : 'failed');
     })();
     return () => { live = false; };
-  }, [step.k, fam, api, getToken]);
+  }, [step.k, fam, api, getToken, invitesTry]);
 
   const reset = () => { setWd(null); setRemoving(null); setAsking('idle'); setDeciding({ confirmId: null, busy: 'idle', declined: false }); setUndoNotice(null); dispatch({ t: 'dismiss' }); setDoneName(null); setRolesFailed(false); setBusy('idle'); setLeftWithout(null); setNotParent(false); setTicks({ capacity: false, agreed: false, parent: false, agree: false }); setMethod(null); setReading(false); setConfirming(false); setPicked(null); };
   const go = (s: Step) => { reset(); setStep(s); };
@@ -176,7 +183,7 @@ export function FamilyFlow(p: FamilyFlowProps) {
   const undo = async (id: string, undoMethod: 'oral' | 'signed_form' | 'button') => {
     setBusy('working');
     const u = await withToken((tk) => api.undoWithdrawal(tk, { profileId: id, method: undoMethod, attested: true }));
-    if (u.ok) { toPerson(id); return; }
+    if (u.ok) { noteUndone(api, f.accountId, id); toPerson(id); return; }
     // The server's reason, in plain words: too late, not allowed, or already undone. Anything else is "Nothing was saved. Try again."
     const why = undoFailureReason(u);
     if (why) setUndoNotice({ reason: why, id }); else setBusy('failed');
@@ -238,7 +245,7 @@ export function FamilyFlow(p: FamilyFlowProps) {
           onConfirm={() => {
             setWd({ ...wd, status: 'saving' });
             void withToken((tk) => api.withdrawConsent(tk, person.id)).then((r) => {
-              if (r.ok) { setWd({ preview: { ...r.dates, hasOpenInvite: wd.preview?.hasOpenInvite ?? false }, status: 'done' }); void load(); } else setWd({ preview: wd.preview, status: isDenied(r) ? 'not_allowed' : 'error' });
+              if (r.ok) { noteWithdrawn(api, f.accountId, person.id, r.dates); setWd({ preview: { ...r.dates, hasOpenInvite: wd.preview?.hasOpenInvite ?? false }, status: 'done' }); void load(); } else setWd({ preview: wd.preview, status: isDenied(r) ? 'not_allowed' : 'error' });
             });
           }}
         />
@@ -377,6 +384,13 @@ export function FamilyFlow(p: FamilyFlowProps) {
     );
   }
   if (step.k === 'invites') {
+    if (!invites?.length && (invitesFailed || invites === null)) {
+      return (
+        <Screen footer={invitesFailed ? <Button kind="primary" testID="invites-retry" label={t('common.tryAgain')} onPress={() => { setInvitesFailed(null); setInvites(null); setInvitesTry((n) => n + 1); }} /> : undefined}>
+          <Body muted live={!invitesFailed}>{invitesFailed ? (!online || invitesFailed === 'offline' ? t('family.needsConnection') : t('family.loadFailed')) : t('family.loading')}</Body>
+        </Screen>
+      );
+    }
     const rows = (invites ?? []).map((i) => ({ id: i.id, role: i.role, forName: i.forName, expiresOn: i.expiresOn, status: i.status }));
     return <OpenInvitesScreen invites={rows} onAddPerson={() => go({ k: 'add' })} onBack={() => go({ k: 'list' })} />;
   }

@@ -5,7 +5,7 @@ import { useCallback, useEffect, useReducer, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   CONSENT_VERSIONS, accountIdFromToken, approvalInitial, approvalReducer, buildActivity, buildFamily, buildLeave, consentKindForNewProfile, todayInIndia,
-  type ActivityEntryView, personPage, isDenied, undoFailureReason, type FamilyApi, type FamilyView, type LeaveView, type OpenInviteRow, type WithdrawalPreview, type WithdrawnProfile,
+  type ActivityEntryView, personPage, isDenied, undoFailureReason, noteUndone, noteWithdrawn, withdrawnAfterRead, type FamilyApi, type FamilyView, type LeaveView, type OpenInviteRow, type WithdrawalPreview, type WithdrawnProfile,
 } from '@fhr/core';
 import { ActivityScreen } from './ActivityScreen.tsx';
 import { AddPersonScreen, type Relationship } from './AddPersonScreen.tsx';
@@ -88,6 +88,8 @@ export function FamilyFlow(p: FamilyFlowProps) {
   const [deciding, setDeciding] = useState<{ confirmId: string | null; busy: 'idle' | 'working' | 'failed'; declined: boolean; id?: string; action?: 'approve' | 'decline' }>({ confirmId: null, busy: 'idle', declined: false });
   const [appr, dispatch] = useReducer(approvalReducer, approvalInitial);
   const [invites, setInvites] = useState<OpenInviteRow[] | null>(null);
+  const [invitesFailed, setInvitesFailed] = useState<'offline' | 'failed' | null>(null);
+  const [invitesTry, setInvitesTry] = useState(0);
   const [activity, setActivity] = useState<{ entries: ActivityEntryView[]; hasMore: boolean; status: 'idle' | 'loading' | 'error' | 'offline'; last?: string }>({ entries: [], hasMore: false, status: 'loading' });
 
   const load = useCallback(async () => {
@@ -103,7 +105,9 @@ export function FamilyFlow(p: FamilyFlowProps) {
     const mayHaveWithdrawn = (built?.people ?? []).some((x) => !x.hasSignIn && !x.waiting);
     const mine = mineAll ?? await api.recordedProfiles(token);
     const gone = onPerson ? goneAll : mayHaveWithdrawn ? await api.listWithdrawn(token) : null;
-    const list = gone && gone.ok ? gone.withdrawn : [];
+    // A list that cannot be read is never "nobody": the last one read stands in, and with none the screen says it could not load.
+    const list = gone ? withdrawnAfterRead(api, me, gone) : [];
+    if (!list) { setLoadOffline(!!gone && !gone.ok && gone.code === 'offline'); setFam('failed'); return; }
     setRecorded(new Set(mine)); setWithdrawn(list);
     for (const x of built?.people ?? []) knownNames.set(x.id, x.name);
     setFam(built ? { ...built, people: built.people.map((x) => (list.some((w) => w.profileId === x.id) ? { ...x, withdrawn: true } : x)) } : built);
@@ -132,10 +136,13 @@ export function FamilyFlow(p: FamilyFlowProps) {
     void (async () => {
       const token = await getToken();
       const r = token ? await api.listInvites(token, { groupId: fam.groupId }) : null;
-      if (live) setInvites(r && r.ok ? r.invites : []);
+      if (!live) return;
+      // a failed read keeps the last list and is never an empty one
+      if (r && r.ok) setInvites(r.invites);
+      setInvitesFailed(r && r.ok ? null : r && r.code === 'offline' ? 'offline' : 'failed');
     })();
     return () => { live = false; };
-  }, [route, fam, api, getToken]);
+  }, [route, fam, api, getToken, invitesTry]);
 
   if (route === 'familyPerson' && p.personId && (fam === 'loading' || fam === 'failed' || fam === null)) {
     // The person's name at once, with "Loading..." or the load failure, through the page's own states.
@@ -166,7 +173,7 @@ export function FamilyFlow(p: FamilyFlowProps) {
     setBusy('working');
     const token = await getToken();
     const u = token ? await api.undoWithdrawal(token, { profileId: id, method, attested: true }) : null;
-    if (u && u.ok) { toPerson(id); return; }
+    if (u && u.ok) { noteUndone(api, f.accountId, id); toPerson(id); return; }
     // The server's reason, in plain words: too late, not allowed, or already undone. Anything else is "Nothing was saved. Try again."
     const why = u && !u.ok ? undoFailureReason(u) : null;
     if (why) setUndoNotice({ reason: why, id }); else setBusy('failed');
@@ -242,7 +249,7 @@ export function FamilyFlow(p: FamilyFlowProps) {
               void (async () => {
                 const token = await getToken();
                 const r = token ? await api.withdrawConsent(token, person.id) : null;
-                if (r && r.ok) { setSub({ k: 'withdraw', preview: { ...r.dates, hasOpenInvite: withdraw.preview?.hasOpenInvite ?? false }, status: 'done' }); void load(); }
+                if (r && r.ok) { noteWithdrawn(api, f.accountId, person.id, r.dates); setSub({ k: 'withdraw', preview: { ...r.dates, hasOpenInvite: withdraw.preview?.hasOpenInvite ?? false }, status: 'done' }); void load(); }
                 else setSub({ k: 'withdraw', preview: withdraw.preview, status: r && isDenied(r) ? 'not_allowed' : 'failed' });
               })();
             }}
@@ -402,6 +409,11 @@ export function FamilyFlow(p: FamilyFlowProps) {
     );
   }
   if (route === 'familyInvites') {
+    if (!invites?.length && (invitesFailed || invites === null)) {
+      return invitesFailed
+        ? <main className="page"><p className="banner banner-error" role="alert">{!online || invitesFailed === 'offline' ? t('family.needsConnection') : t('family.loadFailed')}</p><button type="button" className="btn btn-primary" data-testid="invites-retry" onClick={() => { setInvitesFailed(null); setInvites(null); setInvitesTry((n) => n + 1); }}>{t('common.tryAgain')}</button></main>
+        : <main className="page"><p className="note" role="status">{t('family.loading')}</p></main>;
+    }
     return <OpenInvitesScreen invites={(invites ?? []).map((i) => ({ id: i.id, role: i.role, forName: i.forName, expiresOn: i.expiresOn, status: i.status }))} onAddPerson={() => navigate(pathOf('familyAdd'))} onBack={toList} />;
   }
   if (route === 'activity') {

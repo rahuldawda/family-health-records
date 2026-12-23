@@ -17,6 +17,7 @@ export { createBackend } from './backend-api.ts';
 export type { Backend, BackendOptions, ConsentRecord, PreviewResult } from './backend-api.ts';
 export { CONSENT_VERSIONS } from './consent-versions.ts';
 export { createFamilyApi } from './family-api.ts';
+export { noteUndone, noteWithdrawn, withdrawnAfterRead } from './withdrawn-known.ts';
 export type { OfflineCardRow, AboutYou, AgreementMethod, NewProfile, CreatedInvite, FamilyApi, InviteRoleWord, OpenInviteRow, FamilyFailure, FamilyResult, SaveAboutYouResult } from './family-api.ts';
 export { joinWithInvite } from './join-invite.ts';
 export type { BackendResult, JoinPorts, JoinStatus } from './join-invite.ts';
