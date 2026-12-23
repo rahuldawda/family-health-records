@@ -19,10 +19,14 @@ Times our texts promise: reply within 7 days, fix or explain within 30. Backups 
 - Nothing from this goes into GitHub (issues, pull requests, commits). The repository is public.
 
 ## 1. Take the request, then confirm it with the person who decides
-Reply to the asker within 7 days of the day the request arrived. Within 30 days of that day, remove it, or write why not (for
-example: the person who decides did not confirm).
-What is removed must be **gone by day 30 after the request**, the file included, also when you start late: once confirmed, do steps 3 and 4
-the same day. Nothing waits out the 30 days of the Trash.
+Reply to the asker within 7 days of the day the request arrived, and **do the removal within those 7 days**. **Day 22 is the last
+day** (the request arrives on day 0): everything must be gone by day 30 after the request, and backups keep a copy for 7 more days
+after a removal, so day 22 + 7 is still inside day 30. Do steps 3 and 4 the same day; nothing waits out the 30 days of the Trash.
+If it is not to be removed (for example: the person who decides did not confirm), write why not.
+
+**Later than day 22** (also when you start late): remove it at once all the same. There is no safe step that takes it out of the
+backups already made, so don't delete or edit backup copies: **day 30 is missed**. Tell the person so, with the date the last copy
+is gone (the day of the removal + 8), and write it in the note.
 
 The app tells anyone who may change a report (a caregiver too) to ask you, so take the request from anyone. **Remove nothing yet.**
 Only the person the records are about decides:

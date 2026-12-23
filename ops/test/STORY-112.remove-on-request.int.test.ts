@@ -7,6 +7,8 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { runExport } from '../../packages/core/src/export/index.ts';
+import { createExportSource } from '../../packages/core/src/export/sources.ts';
 import { openDb, requireEnv } from '../../backend/supabase/functions/tests/helpers/flow.ts';
 import { resetSql } from '../../e2e/support/seed.ts';
 import { buildWorld, type Actor, type World } from '../../backend/supabase/functions/tests/helpers/slice3.ts';
@@ -89,6 +91,25 @@ async function fileStatus(who: Actor, r: Report): Promise<number> {
   }
 }
 
+/** "Download my data" as the app builds it, with the person's own reads: every JSON and text file of the archive. */
+async function download(who: Actor): Promise<Map<string, string>> {
+  await db.exec('delete from public.rate_limit_hits');
+  const source = createExportSource({ url: process.env.SUPABASE_URL ?? 'http://127.0.0.1:54321', publishableKey: process.env.SUPABASE_PUBLISHABLE_KEY ?? '', fetchFn: fetch }, async () => who.accessToken);
+  const files = new Map<string, string>();
+  await runExport('mine', {
+    source: source.source, openFile: source.openFile, onProgress: () => {}, recordExport: async () => {}, log: () => {}, now: () => new Date(),
+    writer: {
+      add: async (path, data) => {
+        if (data instanceof Uint8Array) files.set(path, new TextDecoder().decode(data));
+        else for await (const chunk of data) void chunk; // a report file: read to the end, not kept
+      },
+      close: async () => {},
+      abort: async () => {},
+    },
+  });
+  return files;
+}
+
 /** Every row of every table in `public`, as text. */
 async function snapshot(): Promise<string[]> {
   const tables = (await db.rows(`select table_name from information_schema.tables where table_schema = 'public' and table_type = 'BASE TABLE' order by 1`)).map((r) => r[0]!);
@@ -122,7 +143,7 @@ beforeAll(async () => {
 }, 180_000);
 afterAll(async () => { await editor?.end(); await db?.close(); });
 
-describe('STORY-112 AC7 following the removal page', () => {
+describe('STORY-112 AC7 following the removal page', { timeout: 120_000 }, () => {
   it('STORY-112 AC7 an id that does not exist, or belongs to another person, changes nothing and says so; no message holds a value or a reason', async () => {
     const r = await report(w.M, 2);
     const other = await profileOf(w.C);
@@ -163,6 +184,23 @@ describe('STORY-112 AC7 following the removal page', () => {
     expect(await fileStatus(w.M, r)).toBeLessThan(300);
     expect(await count(`select count(*) from public.document_pages where document_id = '${r.id}'`)).toBe(1);
     expect((await run(block('### C.', { 'VALUE ID': gone, 'PROFILE ID': r.profile, CODE: 'data_request' }))).error, 'run again').toBe('');
+  });
+
+  it('STORY-112 AC7 the removed result is in no download; a rejected "Not a test result" row still is', async () => {
+    const r = await report(w.M, 2);
+    const [gone, kept] = r.values as [string, string];
+    // only a value still waiting for review can be set aside as "Not a test result"
+    const notAResult = randomUUID();
+    await db.exec(`insert into public.lab_values (id, document_id, profile_id, page_no, raw_text, verification_status) values ('${notAResult}', '${r.id}', '${r.profile}', 1, 'CanaryFooter', 'pending')`);
+    await db.exec(`begin; select set_config('request.jwt.claims', '{"sub":"${w.M.userId}","role":"authenticated"}', true); set local role authenticated;
+      update public.lab_values set verification_status = 'rejected' where id = '${notAResult}'; commit;`);
+    expect((await run(block('### C.', { 'VALUE ID': gone, 'PROFILE ID': r.profile, CODE: 'data_request' }))).error).toBe('');
+    const files = await download(w.M);
+    const ids = (JSON.parse(files.get('lab_values.json')!) as { id: string }[]).map((v) => v.id);
+    expect(ids).not.toContain(gone);
+    expect(ids).toEqual(expect.arrayContaining([notAResult, kept]));
+    expect(files.get('corrections.json')).toContain('The details were removed by the app administrator.');
+    for (const [name, text] of files) expect(text, name).not.toContain(`CanaryReason ${gone}`);
   });
 
   it('STORY-112 AC7 a report, values kept: row, pages and file gone the same day; the values stay, marked source deleted', async () => {

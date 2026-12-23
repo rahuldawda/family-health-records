@@ -1,4 +1,4 @@
-// STORY-112 AC7: the removal page has the parts the story names. The story calls it REMOVE_ON_REQUEST.md; the page is docs/ops/REMOVAL.md (one page, not two).
+// STORY-112 AC7: the removal page has the parts the story names. The page is docs/ops/REMOVAL.md (one page, not two).
 // The commands themselves are run by STORY-112.remove-on-request.int.test.ts.
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -40,10 +40,20 @@ describe('STORY-112 AC7 the removal page', () => {
     expect(section('5. Check')).toMatch(/public\.change_history/);
   });
 
-  it('STORY-112 AC7 says that everything is gone by day 30, also when the work starts late, and that Trash is not waited for', () => {
-    expect(section('1. Take the request')).toMatch(/gone by day 30 after the request/);
-    expect(section('1. Take the request')).toMatch(/also when you start late/);
+  it('STORY-112 AC7 says to do it within 7 days, day 22 at the latest, so that the backups are clear by day 30', () => {
+    const take = section('1. Take the request').replaceAll('**', '');
+    expect(take).toMatch(/do the removal within those 7 days/);
+    expect(take).toMatch(/Day 22 is the last day/);
+    expect(take).toMatch(/gone by day 30 after the request/);
+    expect(take).toMatch(/backups keep a copy for 7 more days/i);
     expect(section('3. Remove')).toMatch(/already in the Trash/);
+  });
+
+  it('STORY-112 AC7 says that after day 22 day 30 is missed and the person is told, with no invented step for the backups', () => {
+    const take = section('1. Take the request').replaceAll('**', '');
+    expect(take).toMatch(/Later than day 22/);
+    expect(take).toMatch(/no safe step/);
+    expect(take).toMatch(/day 30 is missed\. Tell the person/);
   });
 
   it('STORY-112 AC7 says what the private note holds: dates and record ids, no health data, never in the repository', () => {
