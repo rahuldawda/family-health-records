@@ -52,6 +52,8 @@ const soloSisterSql = () => `
   values ('${IDENTITIES.sister!.sub}', '${SISTER_SOLO.account}',
           jsonb_build_object('sub', '${IDENTITIES.sister!.sub}', 'email', '${IDENTITIES.sister!.email}', 'email_verified', true), 'google', now(), now(), now());`;
 
+export { reportId, reportSql, reportActivitySql, yearsSeed, manySql, type ReportSeed } from './reports-seed.ts';
+import { reportId, reportSql, reportActivitySql, yearsSeed, manySql } from './reports-seed.ts';
 export * from './seed-trends-data.ts';
 
 export async function run(cmd: string, db: Db): Promise<void> {
@@ -99,8 +101,40 @@ export async function run(cmd: string, db: Db): Promise<void> {
     console.log('WHO_A=owner');
     console.log('NAME_A=Chandra Testcontact');
     console.log('WHO_B=sister');
+  } else if (cmd === 'seed-reports') {
+    // S5-B9 Maestro and web: the owner (WHO owner) has the reports of yearsSeed; sister (member) has a report of her own. Prints OWNER_NAME, SISTER_NAME and the ids tests name.
+    const f = await ownerFamily(db, true, 'member');
+    await db.exec(yearsSeed(lit(IDS.ownerProfile), lit(IDS.owner)).map(reportSql).join('\n'));
+    await db.exec(reportSql({ key: 'sister-own', profile: ownProfile(f.sister), uploader: lit(f.sister), date: '2025-02-02', lab: 'Sample Path Labs', addedAt: '2026-01-08T10:00:00Z' }));
+    await db.exec(`delete from public.activity_log;`);
+    console.log('OWNER_NAME=Olive Owner');
+    console.log(`REPORT_NEW=${reportId('y2026-new')}`);
+    console.log(`REPORT_TRASHED=${reportId('trashed')}`);
+  } else if (cmd === 'seed-reports-many') {
+    await ownerFamily(db, true, 'member');
+    await db.exec(manySql(lit(IDS.ownerProfile), lit(IDS.owner)));
+    await db.exec(`delete from public.activity_log;`);
+    console.log('COUNT=121');
+  } else if (cmd === 'seed-reports-activity') {
+    // S5-B9 STORY-071 AC3: one report still present (R1), one in Trash (R2), one purged (R3: no row), a membership row. WHO is owner. Prints OWNER_NAME.
+    const f = await ownerFamily(db, true, 'member');
+    const profile = lit(IDS.ownerProfile);
+    await db.exec([
+      reportSql({ key: 'act-present', profile, uploader: lit(IDS.owner), date: '2026-03-14', addedAt: '2026-03-15T05:00:00Z' }),
+      reportSql({ key: 'act-trashed', profile, uploader: lit(IDS.owner), date: '2026-02-14', type: 'bill', addedAt: '2026-02-15T05:00:00Z', trashedAt: '2026-12-10T10:00:00Z' }),
+    ].join('\n'));
+    // the purged document has no row any more: only the log entry remains (document_id is not a foreign key)
+    await db.exec(`delete from public.activity_log;
+      insert into public.activity_log (group_id, actor_account_id, action, at, profile_id, document_id) values ('${IDS.group}', '${IDS.owner}', 'upload', '2026-12-12T09:00:00Z', ${profile}, '${reportId('act-purged')}');
+      insert into public.activity_log (group_id, actor_account_id, action, at, target_account_id) values ('${IDS.group}', '${f.sister}', 'join', '2026-12-01T09:00:00Z', '${f.sister}');`);
+    await db.exec([
+      reportActivitySql({ group: IDS.group, actor: IDS.owner, action: 'upload', documentKey: 'act-present', profile, at: '2026-12-11T09:00:00Z' }),
+      reportActivitySql({ group: IDS.group, actor: IDS.owner, action: 'upload', documentKey: 'act-trashed', profile, at: '2026-12-10T09:00:00Z' }),
+      reportActivitySql({ group: IDS.group, actor: null, action: 'purge', documentKey: 'act-purged', profile, at: '2026-12-13T09:00:00Z' }),
+    ].join('\n'));
+    console.log('OWNER_NAME=Olive Owner');
   } else {
-    throw new Error('usage: seed-s5b.ts seed-emergency-offline | seed-emergency-alone | seed-emergency-standard | seed-emergency-calm | seed-trends | seed-trends-calm | seed-emergency-two-accounts');
+    throw new Error('usage: seed-s5b.ts seed-reports | seed-reports-many | seed-reports-activity | seed-emergency-offline | seed-emergency-alone | seed-emergency-standard | seed-emergency-calm | seed-trends | seed-trends-calm | seed-emergency-two-accounts');
   }
 }
 

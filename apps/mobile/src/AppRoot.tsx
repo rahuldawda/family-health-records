@@ -27,9 +27,12 @@ import { TrendsPage } from './trends/TrendsPage.tsx';
 import { UploadHost } from './upload/UploadHost.tsx';
 import { DroppedNote } from './upload/UploadNotes.tsx';
 import { useFamilyRole } from './useFamilyRole.ts';
+import { AddReportFab } from './home/AddReportFab.tsx';
+import { ReportHost } from './reports/ReportHost.tsx';
+import { ReportsTab } from './reports/ReportsTab.tsx';
 import { useOnline } from './useOnline.ts';
 import { phoneOnline } from './online.ts';
-import { mayEnterOffline, offlineBody, recheckVerdict } from './offline/cold-start.ts';
+import { choiceDue, mayEnterOffline, offlineBody, recheckVerdict } from './offline/cold-start.ts';
 import type { CalmTabName } from './CalmShell.tsx';
 import { showLookSetup } from './lookFlow.ts';
 import { FamilyFlow } from './FamilyFlow.tsx';
@@ -103,6 +106,8 @@ export function AppRoot() {
   const [engineSelfTest, setEngineSelfTest] = useState(false); // E2E build only (S5-A5): the CI engine self-test screen
   const [gate, setGate] = useState<{ failed: boolean }>({ failed: false });
   const [about, setAbout] = useState<{ name: string; date?: { day: string; month: string; year: string }; handover: boolean; status: 'idle' | 'saving' | 'failed' | 'under_18' }>({ name: '', handover: false, status: 'idle' });
+  // Offline cold start (security conditions a to e): only the saved copy is drawn, with the look and the own profile id kept locally. The reconnect effect below ends it.
+  const [offlineOnly, setOfflineOnly] = useState<{ look: 'calm' | 'standard'; own: string | null } | null>(null);
   const [signedIn, setSignedIn] = useState(false);
   const signedInRef = useRef(false);
   const refusedRef = useRef(false);
@@ -117,8 +122,8 @@ export function AppRoot() {
       if (choiceStarted.current) { choiceStarted.current = false; setChoice(newChoice()); }
       return;
     }
-    if (screen === 'home' && !choiceStarted.current) { choiceStarted.current = true; void choice.load(); }
-  }, [signedIn, screen, choice]);
+    if (choiceDue({ screen, savedCopy: offlineOnly !== null, started: choiceStarted.current })) { choiceStarted.current = true; void choice.load(); }
+  }, [signedIn, screen, choice, offlineOnly]);
   // Back online after the people or the stored choice failed to load: load again by itself.
   const choiceWasOnline = useRef(true);
   useEffect(() => {
@@ -138,6 +143,12 @@ export function AppRoot() {
   const [pick, setPick] = useState<UiMode | null>(null);
   const [calmTab, setCalmTab] = useState<CalmTabName>('home');
   const [leaveFromSettings, setLeaveFromSettings] = useState(false);
+  // The report screen (S5-B9, DF-3) and where Back goes: the Reports tab (Standard), the Calm Reports tab (home) or Activity.
+  const [report, setReport] = useState<{ id: string; from: 'reports' | 'home' | 'activity'; entry?: string } | null>(null);
+  // True only between Back from a report and the list (or Activity) that it returns to: that is the one time the kept pages, scroll and focus are used.
+  const [returning, setReturning] = useState(false);
+  useEffect(() => { if (returning && screen !== 'report' && screen !== 'reports' && screen !== 'home' && screen !== 'activity') setReturning(false); }, [screen, returning]); // eslint-disable-line react-hooks/set-state-in-effect
+  const reportsRole = useFamilyRole(familyApi, accessToken, screen === 'reports');
   const uiRef = useRef(ui);
   useEffect(() => { uiRef.current = ui; });
   const [status, setStatus] = useState<SignInStatus>('idle');
@@ -161,8 +172,6 @@ export function AppRoot() {
   const [exportScope, setExportScope] = useState<'mine' | 'family' | null>(null);
   const keeping = useRef(false);
   // S5-B3: the emergency card screens (EC-1, EC-2); `emergencyStore` is null until the no-backup folder is known (then there is no saved copy).
-  // Offline cold start (security conditions a to e): only the saved copy is drawn, with the look and the own profile id kept locally. The reconnect effect below ends it.
-  const [offlineOnly, setOfflineOnly] = useState<{ look: 'calm' | 'standard'; own: string | null } | null>(null);
   const [emergencyStore, setEmergencyStore] = useState<EmergencyStore | null>(null);
   const emergencyBack = useRef<(() => boolean) | null>(null);
   useEffect(() => { let live = true; void offlineRuntime.then((rt) => { if (live && rt) setEmergencyStore(rt.store); }); return () => { live = false; }; }, []);
@@ -526,13 +535,15 @@ export function AppRoot() {
       if (screen === 'settings' && lookOpen) { setLookOpen(false); return true; }
       if (screen === 'settings') { setScreen('home'); return true; }
       if (screen === 'more' || screen === 'trends') { setScreen('home'); return true; }
+      if (screen === 'report') { setReturning(true); setScreen(report?.from === 'activity' ? 'activity' : report?.from === 'home' ? 'home' : 'reports'); return true; }
+      if (screen === 'reports') { setScreen('home'); return true; }
       if (screen === 'home' && look.mode === 'calm' && calmTab !== 'home') { setCalmTab('home'); return true; }
       if (screen === 'consent') { if (!joinBusy) consentBack.current?.(); return true; } // no step back while the join runs (design R1)
       if (['useInvite', 'inviteOnly', 'invite', 'problem'].includes(screen)) { leaveInvite(); return true; }
       return false;
     });
     return () => sub.remove();
-  }, [locked, policyOpen, screen, leaveInvite, joinBusy, lookOpen, look.mode, calmTab, exportScope, deleteOpen]);
+  }, [locked, policyOpen, screen, leaveInvite, joinBusy, lookOpen, look.mode, calmTab, exportScope, deleteOpen, report]);
 
   async function doSignIn() {
     setStatus('busy');
@@ -700,8 +711,12 @@ export function AppRoot() {
     );
   } else if (screen === 'more') {
     body = <WithTabs current="more" go={setScreen}><MoreScreen onFamily={() => setScreen('family')} onActivity={() => setScreen('activity')} onSettings={() => { setExplain(null); setScreen('settings'); }} /></WithTabs>;
+  } else if (screen === 'reports') {
+    body = <UploadHost api={familyApi} token={accessToken} online={online} look="standard" onActive={(a) => { flowActive.current = a; }}>{(entry) => <WithTabs current="reports" go={setScreen}><ReportsTab addReport={<AddReportFab canAdd={entry?.canAdd} unavailable={entry?.unavailable} onOpen={entry?.onOpen} focusKey={entry?.focusKey} look="standard" />} api={familyApi} token={accessToken} online={online} choice={choice} role={reportsRole} returnTo={returning && report?.from === 'reports' ? report.id : null} onReturned={() => setReturning(false)} onOpenReport={(id) => { setReturning(false); setReport({ id, from: 'reports' }); setScreen('report'); }} /></WithTabs>}</UploadHost>;
+  } else if (screen === 'report' && report) {
+    body = <ReportHost key={report.id} documentId={report.id} api={familyApi} token={accessToken} online={online} onBack={() => { setReturning(true); setScreen(report.from === 'activity' ? 'activity' : report.from === 'home' ? 'home' : 'reports'); }} />;
   } else if (screen === 'family' || screen === 'activity') {
-    body = <FamilyFlow key={`${screen}:${leaveFromSettings}`} onFamilyRows={dropStaleCards} online={online} api={familyApi} token={accessToken} start={leaveFromSettings ? 'leave' : screen} onExit={() => { if (leaveFromSettings) { setLeaveFromSettings(false); setScreen('settings'); } else setScreen('more'); }} />;
+    body = <FamilyFlow key={`${screen}:${leaveFromSettings}`} returnEntry={returning && report?.from === 'activity' ? report.entry ?? null : null} onOpenReport={(id, entry) => { setReturning(false); setReport({ id, from: 'activity', entry }); setScreen('report'); }} onFamilyRows={dropStaleCards} online={online} api={familyApi} token={accessToken} start={leaveFromSettings ? 'leave' : screen} onExit={() => { if (leaveFromSettings) { setLeaveFromSettings(false); setScreen('settings'); } else setScreen('more'); }} />;
   } else if (screen === 'settings' && lookOpen) {
     const chosen = pick ?? look.mode;
     body = (
@@ -741,7 +756,7 @@ export function AppRoot() {
     body = (
       <UploadHost api={familyApi} token={accessToken} online={online} look={look.mode} onActive={(a) => { flowActive.current = a; }}>
         {(entry) => look.mode === 'calm'
-          ? <CalmHost choice={choice} online={online} api={familyApi} token={accessToken} tab={calmTab} onTab={setCalmTab} onSettings={() => { setExplain(null); setScreen('settings'); }} onOpenEmergency={() => setScreen('emergencyWho')} addReport={entry} />
+          ? <CalmHost choice={choice} online={online} api={familyApi} token={accessToken} tab={calmTab} onTab={setCalmTab} onOpenReport={(id) => { setReturning(false); setReport({ id, from: 'home' }); setScreen('report'); }} returnReport={returning && report?.from === 'home' ? report.id : null} onReturned={() => setReturning(false)} onSettings={() => { setExplain(null); setScreen('settings'); }} onOpenEmergency={() => setScreen('emergencyWho')} addReport={entry} />
           : screen === 'trends'
             ? <WithTabs current="trends" go={setScreen}><TrendsPage look="standard" choice={choice} token={accessToken} online={online} addReport={entry} /></WithTabs>
             : <WithTabs current="home" go={setScreen}><HomeScreen choice={choice} online={online} addReport={entry} footer={<DisclaimerFooter />} onSignOut={() => void signOut()} onOpenSettings={() => { setExplain(null); setScreen('settings'); }} onOpenEmergency={() => setScreen('emergencyWho')} /></WithTabs>}
@@ -769,15 +784,15 @@ function HomeBlank({ onBack, failed, onRetry }: { onBack: () => void; failed: bo
   return <SettingsLoading onBack={onBack} failed={failed} onRetry={onRetry} title={t('privacy.title')} retry={t('common.tryAgain')} loading={t('common.loading')} />;
 }
 
-/** The bottom bar of Standard mode with the destinations that exist in this build (Home, Trends, More; Reports arrives in a later slice). */
-function WithTabs({ current, go, children }: { current: 'home' | 'trends' | 'more'; go: (w: 'home' | 'trends' | 'more') => void; children: React.ReactNode }) {
+/** The bottom bar of Standard mode, in the order of docs/design/NAVIGATION.md: Home, Reports, Trends, More. */
+function WithTabs({ current, go, children }: { current: 'home' | 'reports' | 'trends' | 'more'; go: (w: 'home' | 'reports' | 'trends' | 'more') => void; children: React.ReactNode }) {
   const { t } = useTranslation();
   return (
     <View style={{ flex: 1 }}>
       <View style={{ flex: 1 }}>{children}</View>
       <TabBar
         current={current}
-        tabs={[{ id: 'home', label: t('nav.home'), testID: 'tab-home', onPress: () => go('home') }, { id: 'trends', label: t('trends.title'), testID: 'tab-trends', onPress: () => go('trends') }, { id: 'more', label: t('nav.more'), testID: 'tab-more', onPress: () => go('more') }]}
+        tabs={[{ id: 'home', label: t('nav.home'), testID: 'tab-home', onPress: () => go('home') }, { id: 'reports', label: t('reports.title'), testID: 'tab-reports', onPress: () => go('reports') }, { id: 'trends', label: t('trends.title'), testID: 'tab-trends', onPress: () => go('trends') }, { id: 'more', label: t('nav.more'), testID: 'tab-more', onPress: () => go('more') }]}
       />
     </View>
   );
