@@ -69,7 +69,7 @@ When: `create-profile` answers `consent_missing`. The person is adding someone (
 
 ### 2b. Joining with an invite is refused because the consent text is out of date
 
-When: `redeem-invite` answers `consent_outdated`, on the way in with an invite, after Google. The person has no account yet. The screen comes in place of the "joining" step.
+When: `redeem-invite` answers `consent_outdated` (not `consent_missing`), on the way in with an invite, after Google. The person has no account yet. The screen comes in place of the "joining" step.
 
 | Part | Id | Android | Web |
 |---|---|---|---|
@@ -217,7 +217,7 @@ The same consent screens run there with the note "Your account is kept. Please r
 1. The sentence marked (C). It is **one** sentence, used on two screens (sections 1 and 2); no second sentence was meant. `consent-again-why` and the "Not now" lines need no compliance answer, but the Android line says that anything saved on the phone is removed: QA checks that this is true.
 2. CN-2 says "If you do not want a certain person to see your reports, do not join this family, or ask the owner to remove that person." A member has already joined. The compliance-reviewer's words for the next version of the text: "If you do not want a certain person to see your reports, do not join this family, or ask the owner to remove that person. If you are already in the family, you can also ask to leave it, or delete your account." Until then the published sentence stays, because the screen must show the text that is recorded.
 3. Line 2 of section 2a: confirmed by the compliance-reviewer on 23 Dec 2026, with "the consent text for adding a person", because for an adult it is that adult who agrees, not the person adding them. "Nothing was saved" (Line 1) already says that no consent was recorded. Closed.
-4. Line 2 of section 2b: the first two sentences are those of section 2. New is only the last one, "then tap your invite link again" ("then open your invite link again" on the web). Open.
+4. Line 2 of section 2b: the first two sentences are those of section 2. New is only the last one, "then tap your invite link again" ("then open your invite link again" on the web). Confirmed as written by the compliance-reviewer on 23 Dec 2026, only for `consent_outdated`. Closed.
 
 ## 7. Keys
 New: `consent.again.step`, `.title`, `.family`, `.why`, `.notNow`, `.notNowPhone`, `.data`, `.transferred`, `.canDelete`; `consent.held.body`, `.invited`, `.undoFirst`, `.undoFor` (the accessible name), `.undoUpdate`, `.undoUpdateWeb`, `.invite`, `.inviteHelp`; `consent.update.title`, `.titleWeb`, `.body`, `.bodyWeb`, `.addBody`, `.addBodyWeb` (section 2a), `.notJoined`, `.joinBody`, `.joinBodyWeb`, `.joinLink` (section 2b), `.askNew` (section 2c), `.get`, `.reload`, `.help`.
