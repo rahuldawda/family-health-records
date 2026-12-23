@@ -18,6 +18,10 @@ const fixtureId = (n: string) => Object.keys(dump).find((k) => k.startsWith(n))!
 const pagesOf = (id: string) => dump[id]!.map((p) => { const height = Math.round(p.height); return { page: p.page, width: Math.round(p.width), height, items: groupPdfiumChars(p.chars.map(([c, left, right, bottom, top]) => ({ c, left, right, bottom, top })), height) }; });
 interface Exp { marker_code: string; value_text: string; unit: string; ref_range_text: string; ref_low: number | null; ref_high: number | null; flag: 'H' | 'L' | null; page: number }
 const expectedOf = (id: string) => (JSON.parse(readFileSync(join(REPORTS, id, 'expected.json'), 'utf8')) as { values: Exp[] }).values;
+// Clinical hold list (docs/clinical/range-scale-mismatch.md, 39d9fda8; accepted by the team lead, 23 Dec 2026): for these markers size cannot tell which unit a range printed without one is in, so it gives
+// no limits (no High or Low from it: a wrong one is worse than none). The printed text and the printed flag are kept. Written out here, not read from the product.
+const SIZE_CANNOT_DECIDE = new Set(['BILI_TOTAL', 'BILI_INDIRECT', 'BUN', 'FT4', 'T4_TOTAL', 'FT3', 'VITB12', 'VITD_25OH', 'VITD2_25OH', 'VITD3_25OH', 'URINE_GLUCOSE']);
+const limitsOf = (e: Exp): Exp => (SIZE_CANNOT_DECIDE.has(e.marker_code) || (e.marker_code === 'T3_TOTAL' && /^(ng\/mL|nmol\/L)$/.test(e.unit)) ? { ...e, ref_low: null, ref_high: null } : e);
 const pdfOf = (id: string) => new Uint8Array(readFileSync(join(REPORTS, id, 'report.pdf')));
 
 /** A minimal PDF of blank pages that paint a page picture in `strips` horizontal pieces (0: no picture). The text the phone "reads" is given by the fake engine, as an OCR layer would be. */
@@ -95,7 +99,17 @@ describe('STORY-108 Android: a digital PDF upload stores the values it reads', (
     const s = server(); const fx = fixtureId(n);
     expect((await (await add(s, fx)).commit()).ok).toBe(true);
     const rows = s.rows(); const have = rows.map(keyOfRow);
-    for (const e of expectedOf(fx)) expect(have, `${n} ${e.marker_code} on page ${e.page}`).toContain(keyOfExp(e));
+    for (const e of expectedOf(fx)) expect(have, `${n} ${e.marker_code} on page ${e.page}`).toContain(keyOfExp(limitsOf(e)));
+    if (n === 'fx13') {
+      // High and Low stay covered: markers whose scale the size does decide keep their limits, and the two that it does not keep their text and flag only
+      const of = (marker: string) => { const r = rows.find((x) => x.marker_code === marker)!; return [r.ref_low ?? null, r.ref_high ?? null, r.flag ?? null, ws(r.ref_range_text)]; };
+      expect(of('HGB')).toEqual([13, 17, 'L', expect.stringMatching(/13.*17/)]);
+      expect(of('WBC')).toEqual([4, 10, 'H', expect.stringMatching(/4.*10/)]);
+      expect(of('PLT')).toEqual([150, 410, 'H', expect.stringMatching(/150.*410/)]);
+      expect(of('CREAT')).toEqual([0.7, 1.3, 'L', expect.stringMatching(/0\.7.*1\.3/)]);
+      expect(of('VITD_25OH')).toEqual([null, null, 'L', '30 - 100']);
+      expect(of('VITB12')).toEqual([null, null, 'H', '211 - 911']);
+    }
     for (const r of rows) {
       expect(r).toMatchObject({ document_id: 'doc-1', profile_id: CONFIRMED.personId, taken_on: CONFIRMED.docDate, origin: 'parser' });
       expect(['pending', 'auto_accepted']).toContain(r.verification_status);
