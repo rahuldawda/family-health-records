@@ -68,8 +68,8 @@ select is(has_function_privilege('authenticated', 'public.find_duplicate_documen
 select is((select count(*)::int from pg_proc p, aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a where p.oid = 'public.find_duplicate_documents(text)'::regprocedure and a.grantee = 0 and a.privilege_type = 'EXECUTE'), 0, 'STORY-009 AC-2 SEC-A9-06 PUBLIC has no execute');
 select is((select provolatile::text from pg_proc where oid = 'public.find_duplicate_documents(text)'::regprocedure), 's', 'STORY-009 AC-2 it is STABLE (a read)');
 select is((select count(*)::int from pg_proc where proname = 'find_duplicate_documents' and pronamespace = 'public'::regnamespace), 1, 'STORY-009 AC-2 there is no overload of that name (PostgREST picks an overload by argument names)');
-select has_function('public', 'find_duplicates', array['uuid', 'text[]'], 'STORY-009 AC-2 guard: the backstop public.find_duplicates(uuid, text[]) of create-upload is still there, unchanged');
-select is((select prorettype::regtype::text from pg_proc where oid = 'public.find_duplicates(uuid, text[])'::regprocedure), 'boolean', 'STORY-009 AC-2 guard: it still returns a boolean');
+select has_function('public', 'find_duplicates', array['uuid', 'text'], 'STORY-009 AC-2 guard: the backstop public.find_duplicates(uuid, text) of create-upload is still there');
+select is((select prorettype::regtype::text from pg_proc where oid = 'public.find_duplicates(uuid, text)'::regprocedure), 'boolean', 'STORY-009 AC-2 guard: it still returns a boolean');
 
 -- ---------- SEC-A9-01: every role finds a match by sha256 and, separately, by source_sha256
 select is(pg_temp.fd('a1', array[repeat('1', 64)]) -> 'matches' -> 0 ->> 'document_id', pg_temp.did('d1')::text, 'STORY-009 AC-2 SEC-A9-01 the owner finds the document by sha256 (document id)');
