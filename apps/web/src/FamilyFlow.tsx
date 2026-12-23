@@ -31,6 +31,7 @@ import { navigate, pathOf, type RouteName } from './router.ts';
 import { QrCode } from './QrCode.tsx';
 import { Snackbar } from './Snackbar.tsx';
 import { TransferOwnershipScreen } from './TransferOwnershipScreen.tsx';
+import { PersonNotAddedScreen } from './PersonNotAddedScreen.tsx';
 
 /** Names seen on this device in this visit, so a person's page can show the name at once while the rest loads. */
 const knownNames = new Map<string, string>();
@@ -83,6 +84,8 @@ export function FamilyFlow(p: FamilyFlowProps) {
   const [withdrawn, setWithdrawn] = useState<WithdrawnProfile[]>([]);
   const [undoNotice, setUndoNotice] = useState<{ reason: 'expired' | 'not_allowed' | 'already' | 'old_text'; id: string } | null>(null);
   const [loadOffline, setLoadOffline] = useState(false);
+  // The name of the person who was not added because this page shows an older consent text (design contract STORY-110, 2a).
+  const [notAdded, setNotAdded] = useState<string | null>(null);
   const [rolesFailed, setRolesFailed] = useState(false);
   const [leave, setLeave] = useState<LeaveView | 'failed' | null>(null);
   const [asking, setAsking] = useState<'idle' | 'working' | 'failed'>('idle');
@@ -157,11 +160,13 @@ export function FamilyFlow(p: FamilyFlowProps) {
   if (ownerRoute && !isOwner && !doneName) return <OwnerOnlyNotice onBack={toList} />;
   if (route === 'familyAdd' && !canAdd) return <NotAllowedNotice onBack={toList} />;
 
+  if (notAdded !== null) return <PersonNotAddedScreen name={notAdded} isOwner={isOwner} online={online} onReload={() => location.reload()} onBack={toList} />;
+
   const create = async (d: Draft, consent: { textVersion: string; method: 'oral' | 'signed_form' | 'button' }) => {
     setBusy('working');
     const token = await getToken();
     const r = token ? await api.createProfile(token, { groupId: f.groupId, fullName: d.full_name, dateOfBirth: d.date_of_birth, relationship: d.relationship, consent: { ...consent, attested: true } }) : null;
-    if (r && r.ok) toList(); else setBusy('failed');
+    if (r && r.ok) toList(); else if (r && r.code === 'consent_missing') { setBusy('idle'); setNotAdded(d.full_name); } else setBusy('failed');
   };
   // Undoing a withdrawal records the agreement again for the same profile (STORY-101 AC10). It carries only the person's id and name, and sends the profile id, the method and the attestation: no other field is read or written.
   const undo = async (id: string, kind: 'adult' | 'child', method: 'oral' | 'signed_form' | 'button') => {

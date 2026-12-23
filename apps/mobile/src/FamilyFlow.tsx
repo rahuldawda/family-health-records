@@ -30,11 +30,12 @@ import { RoleSheet, type ChangeableRole } from './RoleSheet.tsx';
 import { QrCode } from './QrCode.tsx';
 import { roleNameKey } from '@fhr/ui';
 import { TransferOwnershipScreen } from './TransferOwnershipScreen.tsx';
+import { PersonNotAddedScreen } from './PersonNotAddedScreen.tsx';
 
 type Draft = { full_name: string; date_of_birth: string; relationship: Relationship };
 type Step =
   | { k: 'list' } | { k: 'roles'; sheet?: string } | { k: 'transfer' } | { k: 'invite' } | { k: 'inviteReady'; link: string; expiresOn: string } | { k: 'invites' } | { k: 'leave' } | { k: 'requests' }
-  | { k: 'add'; draft?: Draft } | { k: 'agree'; draft: Draft } | { k: 'child'; draft: Draft } | { k: 'undo'; kind: 'adult' | 'child'; id: string; name: string } | { k: 'activity' } | { k: 'person'; id: string };
+  | { k: 'add'; draft?: Draft } | { k: 'agree'; draft: Draft } | { k: 'child'; draft: Draft } | { k: 'undo'; kind: 'adult' | 'child'; id: string; name: string } | { k: 'activity' } | { k: 'person'; id: string } | { k: 'outdated'; name: string };
 
 export interface FamilyFlowProps {
   api: FamilyApi;
@@ -136,6 +137,7 @@ export function FamilyFlow(p: FamilyFlowProps) {
   const back = useCallback(() => {
     if (appr.id || appr.declined) { dispatch({ t: 'cancel' }); return; }
     if (undoNotice) { void load(); go({ k: 'person', id: undoNotice.id }); return; }
+    if (step.k === 'outdated') { toList(); return; }
     if (step.k === 'list' || step.k === 'activity' || (step.k === 'leave' && p.start === 'leave')) { p.onExit(); return; }
     if ((step.k === 'agree' || (step.k === 'undo' && step.kind === 'adult')) && reading) { setReading(false); return; }
     if (step.k === 'agree' || (step.k === 'undo' && step.kind === 'adult')) { setLeftWithout(ticks.capacity ? 'other' : 'capacity'); return; }
@@ -169,7 +171,7 @@ export function FamilyFlow(p: FamilyFlowProps) {
   const create = async (d: Draft, consent: { textVersion: string; method: 'oral' | 'signed_form' | 'button' }) => {
     setBusy('working');
     const r = await withToken((tk) => api.createProfile(tk, { groupId: f.groupId, fullName: d.full_name, dateOfBirth: d.date_of_birth, relationship: d.relationship, consent: { ...consent, attested: true } }));
-    if (r.ok) toList(); else setBusy('failed');
+    if (r.ok) toList(); else if (r.code === 'consent_missing') go({ k: 'outdated', name: d.full_name }); else setBusy('failed');
   };
   // Undoing a withdrawal records the agreement again for the same profile (STORY-101 AC10). It carries only the person's id and name, and sends the profile id, the method and the attestation: no other field is read or written.
   // Shows the screen at once ("Loading...") and fills in the server's dates; a failure shows "Try again" on the screen, a refusal the not-allowed notice.
@@ -186,6 +188,7 @@ export function FamilyFlow(p: FamilyFlowProps) {
     if (why) setUndoNotice({ reason: why, id }); else setBusy('failed');
   };
 
+  if (step.k === 'outdated') return <PersonNotAddedScreen name={step.name} isOwner={isOwner} onBack={toList} />;
   if (step.k === 'add') {
     return (
       <AddPersonScreen

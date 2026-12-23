@@ -110,7 +110,9 @@
       "reload": "Load the page again",
       "body": "We changed our privacy policy. This version of the app does not have the new text. Install the new version, then we ask you to read it and agree.",
       "bodyWeb": "We changed our privacy policy. This page does not have the new text. Load the page again, then we ask you to read it and agree.",
-      "help": "If this does not help, ask the person who invited you."
+      "help": "If this does not help, ask the person who invited you.",
+      "addBody": "We changed the consent text for adding a person. This version of the app does not have the new text. Install the new version, then add {{name}} again.",
+      "addBodyWeb": "We changed the consent text for adding a person. This page does not have the new text. Load the page again, then add {{name}} again."
     },
     "saveUnsure": "Your answer may not be saved. Check your internet, then try again.",
     "again": {
