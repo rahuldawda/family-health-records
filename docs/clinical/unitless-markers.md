@@ -4,7 +4,7 @@ Author: clinical-data-specialist, 23 Dec 2026. STORY-026, STORY-108.
 
 ## Problem
 `normaliseValue` answered `no_canonical_unit` for three markers: `canonical_unit` ("ratio (unitless)", "pH (unitless)") matched no accepted unit. So `value_normalised` stayed null and Trends never drew them, even after a person confirmed.
-All 57 dictionary entries were checked: only these three are affected. A test now converts every accepted unit of every entry.
+All 56 dictionary entries were checked: only these three are affected. A test now converts every accepted unit of every entry.
 
 | Marker | Stored unit | Shown beside the number | Read as "no unit" |
 |---|---|---|---|
