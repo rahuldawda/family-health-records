@@ -37,6 +37,7 @@ import { LICENCES } from './disclaimer/licences.generated.ts';
 import { emergencyIdOf, navigate, personIdOf, useRoute } from './router.ts';
 import { SettingsScreen } from './SettingsScreen.tsx';
 import { SummaryProvider } from './summary/SummaryProvider.tsx';
+import { summaryReader } from './summary/summary-read.ts';
 import { resetTrendHop } from './summary/trend-entry.ts';
 import { SignInScreen, type SignInStatus } from './SignInScreen.tsx';
 
@@ -208,7 +209,7 @@ export function App({ s }: { s: Services }) {
   const settingsRole = useFamilyRole(s.family, getToken, look.mode === 'calm' && route === 'settings');
 
   // The Home summary (S5-B8): the read of the person Home shows. Without the service, Home has no summary.
-  const summaryRead = useMemo<SummaryRead | null>(() => (s.summary ? async (personId) => { const token = await getToken(); return token ? s.summary!.read(token, personId) : { ok: false, code: 'failed' }; } : null), [s, getToken]);
+  const summaryRead = useMemo<SummaryRead | null>(() => (s.summary ? summaryReader(s.summary, s.manager, getToken) : null), [s, getToken]);
   const withSummary = (node: ReactNode) => (summaryRead ? <SummaryProvider choice={choice} read={summaryRead} family={s.family} getToken={getToken} online={online}>{node}</SummaryProvider> : node);
 
   const authPort: AuthPort = useMemo(() => ({
