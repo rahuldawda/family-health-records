@@ -55,7 +55,7 @@ export function createReportValues(read: ReportValuesLoad) {
   let seq = 0;
   const listeners = new Set<() => void>();
   const set = (next: ReportValuesState) => { state = next; for (const l of [...listeners]) l(); };
-  async function fetch(documentId: string, quiet: boolean): Promise<void> {
+  async function readInto(documentId: string, quiet: boolean): Promise<void> {
     const mine = ++seq;
     if (!quiet) set({ status: 'loading', values: [] });
     const r = await read(documentId).catch(() => ({ ok: false as const }));
@@ -65,9 +65,9 @@ export function createReportValues(read: ReportValuesLoad) {
   return {
     state: (): ReportValuesState => state,
     subscribe(fn: () => void): () => void { listeners.add(fn); return () => { listeners.delete(fn); }; },
-    load: (documentId: string): Promise<void> => fetch(documentId, false),
+    load: (documentId: string): Promise<void> => readInto(documentId, false),
     /** STORY-114 AC6: after a correction, what is listed stays until the new values are there. */
-    refresh: (documentId: string): Promise<void> => fetch(documentId, true),
+    refresh: (documentId: string): Promise<void> => readInto(documentId, true),
   };
 }
 export type ReportValuesController = ReturnType<typeof createReportValues>;

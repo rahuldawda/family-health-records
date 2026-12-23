@@ -1,6 +1,6 @@
 // STORY-114 (OD-037; design-manager, 23 Dec 2026), Android: a result with a sign can be corrected. The sheet runs core's real store against a fake server. Made-up values only.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { CorrectionAnswer, CorrectionRead, CorrectionRequest, CorrectionValue } from '@fhr/core';
+import type { CorrectionAnswer, CorrectionRequest, CorrectionValue } from '@fhr/core';
 import { byTestId, renderSettled, resetRender, textOf, type Node } from './helpers/mini-render.ts';
 
 const server = vi.hoisted(() => ({ value: null as unknown, answer: null as unknown, sent: [] as unknown[], read: null as null | (() => unknown) }));
@@ -39,8 +39,6 @@ const el = (id: string): Node => { const n = byTestId(tree, id); if (!n) throw n
 const has = (id: string) => byTestId(tree, id) !== null;
 const press = async (id: string, online = true) => { (el(id).props.onPress as () => void)(); await draw(online); };
 const type = async (id: string, x: string) => { (el(id).props.onChangeText as (s: string) => void)(x); await draw(); };
-const systemBack = async () => { const find = (l: (Node | string)[]): Node | null => { for (const n of l) { if (typeof n === 'string') continue; if (n.type === 'Modal') return n; const f = find(n.children); if (f) return f; } return null; }; (find(tree)!.props.onRequestClose as () => void)(); await draw(); };
-const toWhy = async () => { await press('value-correct'); await type('correct-field', '124'); await press('correct-next'); };
 
 beforeEach(() => { resetRender(); server.value = stored; server.answer = { ok: true, version: 4 } satisfies CorrectionAnswer; server.sent = []; server.read = null; calls.closed = 0; calls.saved = 0; calls.refused = 0; });
 
