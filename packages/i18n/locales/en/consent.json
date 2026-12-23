@@ -103,7 +103,8 @@
       "tickAgree": "I agree",
       "reason": "Tick both boxes to continue",
       "notParent": "Ask {{name}}'s parent or guardian to add them."
-    }
+    },
+    "saveUnsure": "Your answer may not be saved. Check your internet, then try again."
   },
   "privacy": {
     "title": "Your privacy",

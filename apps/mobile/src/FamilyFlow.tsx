@@ -17,7 +17,7 @@ import { inviteShareText } from './invite-share.ts';
 import { InviteReadyScreen } from './InviteReadyScreen.tsx';
 import { LeaveRequestsScreen } from './LeaveRequestsScreen.tsx';
 import { LeaveScreen } from './LeaveScreen.tsx';
-import { Body, Button, Screen, Snackbar, Title } from './kit.tsx';
+import { Banner, Body, Button, Screen, Snackbar, Title } from './kit.tsx';
 import { NotAllowedNotice } from './NotAllowedNotice.tsx';
 import { OpenInvitesScreen } from './OpenInvitesScreen.tsx';
 import { OwnerOnlyNotice } from './OwnerOnlyNotice.tsx';
@@ -81,6 +81,8 @@ export function FamilyFlow(p: FamilyFlowProps) {
   const [wd, setWd] = useState<{ preview: WithdrawalPreview | null; status: 'ready' | 'saving' | 'error' | 'done' | 'not_allowed' } | null>(null);
   const [undoNotice, setUndoNotice] = useState<{ reason: 'expired' | 'not_allowed' | 'already'; id: string } | null>(null);
   const [loadOffline, setLoadOffline] = useState(false);
+  const [changeUnsure, setChangeUnsure] = useState(false); // a change got no answer and could not be read back: it may not be saved
+  const [linkLost, setLinkLost] = useState(false); // the invite was asked for and the answer, with its link, never came
   const [rolesFailed, setRolesFailed] = useState(false);
   const [appr, dispatch] = useReducer(approvalReducer, approvalInitial);
   const [invites, setInvites] = useState<OpenInviteRow[] | null>(null);
@@ -106,6 +108,7 @@ export function FamilyFlow(p: FamilyFlowProps) {
     const fresh = !gone || gone.ok;
     // in the same render as the new family, so what follows from it is never drawn without it
     if (built) onRead?.({ view: built, leave: null, withdrawn: list, fresh });
+    setChangeUnsure(false);
     setFam(built ? { ...built, people: built.people.map((x) => (list.some((w) => w.profileId === x.id) ? { ...x, withdrawn: true } : x)) } : built);
     // The leave requests and the report counts behind them. A failure here never hides the family: the leave screens say so themselves.
     const lr = built ? await api.loadLeaveRows(token) : null;
@@ -140,7 +143,7 @@ export function FamilyFlow(p: FamilyFlowProps) {
     return () => { live = false; };
   }, [step.k, fam, api, getToken, invitesTry]);
 
-  const reset = () => { setWd(null); setRemoving(null); setAsking('idle'); setDeciding({ confirmId: null, busy: 'idle', declined: false }); setUndoNotice(null); dispatch({ t: 'dismiss' }); setDoneName(null); setRolesFailed(false); setBusy('idle'); setLeftWithout(null); setNotParent(false); setTicks({ capacity: false, agreed: false, parent: false, agree: false }); setMethod(null); setReading(false); setConfirming(false); setPicked(null); };
+  const reset = () => { setWd(null); setRemoving(null); setAsking('idle'); setDeciding({ confirmId: null, busy: 'idle', declined: false }); setUndoNotice(null); dispatch({ t: 'dismiss' }); setDoneName(null); setRolesFailed(false); setBusy('idle'); setLeftWithout(null); setNotParent(false); setTicks({ capacity: false, agreed: false, parent: false, agree: false }); setMethod(null); setReading(false); setConfirming(false); setPicked(null); setLinkLost(false); };
   const go = (s: Step) => { reset(); setStep(s); };
   // Opened from Calm Settings (start 'leave'): Back and Cancel return there, not to the Family list.
   const toList = () => { if (p.start === 'leave') { p.onExit(); return; } go({ k: 'list' }); void load(); };
@@ -166,7 +169,16 @@ export function FamilyFlow(p: FamilyFlowProps) {
   }, []);
 
   if (fam === 'loading') return <Screen><Body muted live>{t('family.loading')}</Body></Screen>;
-  if (fam === 'failed' || fam === null) return <Screen footer={<Button kind="primary" label={t('common.tryAgain')} onPress={() => { setFam('loading'); void load(); }} />}><Body>{!online || loadOffline ? t('family.needsConnection') : t('family.loadFailed')}</Body></Screen>;
+  if (fam === 'failed' || fam === null) {
+    // After an agreement that may have been saved, "Try again" opens the list: the filled form would add the same person twice.
+    const again = () => { if (changeUnsure && (step.k === 'add' || step.k === 'agree' || step.k === 'child')) go({ k: 'list' }); setFam('loading'); void load(); };
+    return (
+      <Screen footer={<Button kind="primary" label={t('common.tryAgain')} onPress={again} />}>
+        {changeUnsure ? <Body live testID="family-change-unsure">{t('family.changeUnsure')}</Body> : null}
+        <Body>{!online || loadOffline ? t('family.needsConnection') : t('family.loadFailed')}</Body>
+      </Screen>
+    );
+  }
   const f = fam;
   const isOwner = f.role === 'owner';
   const canAdd = isOwner || f.role === 'caregiver';
@@ -179,7 +191,7 @@ export function FamilyFlow(p: FamilyFlowProps) {
   // A write with no answer may have been saved: the family is read again and the screen shows what is there. When it cannot be read, nothing is said about the write: the failed state with "Try again".
   const outcome = async (r: { ok: boolean; code?: string } | null, isDone: (now: Read) => boolean | null, onRead?: (now: Read) => void) => {
     const o = await writeOutcome(r, () => load(onRead), isDone);
-    if (o === 'unread') setFam('failed');
+    if (o === 'unread') { setFam('failed'); setChangeUnsure(true); }
     return o;
   };
   const hasRole = (accountId: string, role: string) => (now: Read) => now.view.members.some((m) => m.id === accountId && m.role === role);
@@ -418,7 +430,7 @@ export function FamilyFlow(p: FamilyFlowProps) {
           void withToken((tk) => api.createInvite(tk, { groupId: f.groupId, role: invite.role as InviteRole, claimProfileId: invite.handover && invite.forId ? invite.forId : undefined, handoverEmail: invite.handover && invite.forId ? invite.email : undefined })).then((r) => {
             if (r.ok) { setInvite({ role: null, handover: false, forId: null, adult: false, email: '', rejected: false }); go({ k: 'inviteReady', link: r.invite.link, expiresOn: r.invite.expiresOn }); } else if (r.code === 'invalid_email') { setInvite((x) => ({ ...x, rejected: true })); setBusy('idle'); } else if (r.code === 'offline') {
               // the link is given once and is lost: the open invites say whether one was made
-              setBusy('idle'); setInvites(null); setInvitesFailed(null); setInvitesTry((n) => n + 1); go({ k: 'invites' });
+              setBusy('idle'); setInvites(null); setInvitesFailed(null); setInvitesTry((n) => n + 1); go({ k: 'invites' }); setLinkLost(true);
             } else setBusy('failed');
           });
         }}
@@ -438,12 +450,18 @@ export function FamilyFlow(p: FamilyFlowProps) {
     if (!invites?.length && (invitesFailed || invites === null)) {
       return (
         <Screen footer={invitesFailed ? <Button kind="primary" testID="invites-retry" label={t('common.tryAgain')} onPress={() => { setInvitesFailed(null); setInvites(null); setInvitesTry((n) => n + 1); }} /> : undefined}>
+          {linkLost ? <Banner testID="invites-link-lost">{t('signin.open.linkLost')}</Banner> : null}
           <Body muted live={!invitesFailed}>{invitesFailed ? (!online || invitesFailed === 'offline' ? t('family.needsConnection') : t('family.loadFailed')) : t('family.loading')}</Body>
         </Screen>
       );
     }
     const rows = (invites ?? []).map((i) => ({ id: i.id, role: i.role, forName: i.forName, expiresOn: i.expiresOn, status: i.status }));
-    return <OpenInvitesScreen invites={rows} onAddPerson={() => go({ k: 'add' })} onBack={() => go({ k: 'list' })} />;
+    return (
+      <OpenInvitesScreen
+        invites={rows} onAddPerson={() => go({ k: 'add' })} onBack={() => go({ k: 'list' })} linkLost={linkLost} online={online}
+        onInvite={() => { setInvite({ role: null, handover: false, forId: null, adult: false, email: '', rejected: false }); go({ k: 'invite' }); }}
+      />
+    );
   }
   if (step.k === 'activity') {
     return <ActivityScreen entries={activity.entries} status={activity.status} hasMore={activity.hasMore} onLoadMore={() => void loadActivity(f, true)} onRetry={() => void loadActivity(f, false)} onBack={p.onExit} />;

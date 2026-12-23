@@ -89,7 +89,8 @@
       "title": "Open invites",
       "forNew": "New person",
       "under18": "This person could not join. They must be 18 or older. You can add them as a child instead.",
-      "empty": "No open invites"
+      "empty": "No open invites",
+      "linkLost": "We could not get the invite link. Please make a new invite."
     },
     "removed": {
       "title": "You are no longer in this family",

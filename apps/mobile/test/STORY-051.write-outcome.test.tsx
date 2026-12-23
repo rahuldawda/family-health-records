@@ -110,7 +110,7 @@ describe('STORY-051 the other family writes, no answer', () => {
     if (lands) expect(first(tree, 'FamilyScreen')!['people'].map((x: { name: string }) => x.name)).toContain('Nani');
     else expect(first(tree, 'RecordAgreementScreen')!['status']).toBe('failed');
   });
-  it('STORY-051 an invite: its link is lost, so the open invites are shown, with no sentence', async () => {
+  it('STORY-051 an invite: its link is lost, so the open invites are shown', async () => {
     const w = world(true);
     first(await open(w, 'onInvite'), 'InviteCreateScreen')!['onRole']('member');
     first(await show(w), 'InviteCreateScreen')!['onCreate']();
