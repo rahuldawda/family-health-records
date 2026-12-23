@@ -57,6 +57,20 @@
     "saveFailedOnCard": "Your last changes were not saved. Press Edit card, then Save.",
     "saveUnsureOnCard": "Your last changes may not be saved. When you have internet, press Edit card, then Save.",
     "saveFailedNoEdit": "Your last changes were not saved.",
-    "saveUnsureNoEdit": "Your last changes may not be saved."
+    "saveUnsureNoEdit": "Your last changes may not be saved.",
+    "changedTitle": "This card was changed after you started typing.",
+    "changedBody": "What you changed is still here. It is not saved yet. Everything else now shows the new card.",
+    "changedSee": "See the new card",
+    "changedDiscard": "Delete what I typed",
+    "changedKeepWarn": "Only what you changed will be saved. Other changes on the new card stay.",
+    "changedSave": "Save my changes",
+    "toChoices": "Go to the save choices",
+    "typedDeleted": "What you typed was deleted.",
+    "changedBothWarn": "You and someone else both changed the parts below. Yours will take the place of what is shown here. To keep any of it, add it in the form first.",
+    "changedReplace": "Replace these with mine",
+    "changedNowField": "{{field}} on the new card",
+    "changedContact": "Emergency contact",
+    "saveChangedOnCard": "What you typed is not saved, because the card was changed. Press Edit card to choose what to do.",
+    "saveChangedNoEdit": "What you typed is not saved, because the card was changed."
   }
 }

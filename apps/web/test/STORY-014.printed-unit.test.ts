@@ -18,6 +18,6 @@ describe('STORY-014 AC-1 value and range in the printed unit', () => {
   });
   it('STORY-014 AC-1 the same value above the printed range is high', () => { expect(readModel(t, val({ valueOriginal: '4.4', valueNormalised: 170.1 })).state).toBe('high'); });
   it('STORY-014 AC-1 a number that is not plain leaves the status open instead of using the converted number', () => {
-    expect(readModel(t, val({ valueOriginal: '<0.1' })).state).toBe('no_range');
+    expect(readModel(t, val({ valueOriginal: '<1.5' })).state).toBe('unclear'); // cannot be judged against 1.0 to 4.1; a certain one is (core STORY-026.dev-censored-values)
   });
 });

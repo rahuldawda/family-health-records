@@ -2,7 +2,9 @@
 // Credentials come from the environment of the child process, never from a command line. Only node: built-ins.
 // Errors are rethrown without the CLI's stderr, which could carry a request URL or key id.
 import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 export interface S3Config {
   endpoint: string;
@@ -13,7 +15,11 @@ export interface S3Config {
   region?: string;
 }
 
-export interface S3Object { key: string; lastModified: string; size: number; hidden?: boolean }
+export interface S3Object {
+  key: string; lastModified: string; size: number; hidden?: boolean;
+  /** For a hidden version: when it stopped being the current file (the delete marker's time, or the next newer upload's). */
+  hiddenSince?: string;
+}
 
 export function regionFromEndpoint(endpoint: string): string {
   const m = /^https:\/\/s3\.([a-z0-9-]+)\.backblazeb2\.com\/?$/.exec(endpoint);
@@ -60,9 +66,34 @@ export function listCurrent(c: S3Config): S3Object[] {
 /** Every version, including those B2 has hidden but not yet deleted: they still count toward storage. */
 export function listAllVersions(c: S3Config): S3Object[] {
   const out = aws(c, ['s3api', 'list-object-versions', '--bucket', c.bucket, '--output', 'json']);
-  const doc = out.trim() ? (JSON.parse(out) as { Versions?: (RawObject & { IsLatest?: boolean })[] | null; DeleteMarkers?: unknown[] | null } | null) : null;
-  const hiddenKeys = new Set(((doc?.DeleteMarkers ?? []) as { Key: string; IsLatest?: boolean }[]).filter((m) => m.IsLatest).map((m) => m.Key));
-  return (doc?.Versions ?? []).map((v) => toObject(v, hiddenKeys.has(v.Key) || v.IsLatest === false));
+  type Entry = RawObject & { IsLatest?: boolean };
+  const doc = out.trim() ? (JSON.parse(out) as { Versions?: Entry[] | null; DeleteMarkers?: Entry[] | null } | null) : null;
+  const versions = doc?.Versions ?? [];
+  const markers = doc?.DeleteMarkers ?? [];
+  const hiddenKeys = new Set(markers.filter((m) => m.IsLatest).map((m) => m.Key));
+  const times = new Map<string, number[]>();
+  for (const e of [...versions, ...markers]) times.set(e.Key, [...(times.get(e.Key) ?? []), Date.parse(e.LastModified)]);
+  return versions.map((v) => {
+    const object = toObject(v, hiddenKeys.has(v.Key) || v.IsLatest === false);
+    const newer = (times.get(v.Key) ?? []).filter((at) => at > Date.parse(v.LastModified));
+    return object.hidden && newer.length > 0 ? { ...object, hiddenSince: new Date(Math.min(...newer)).toISOString() } : object;
+  });
+}
+
+/** The body of the newest stored version of one object, also when the object has been hidden since. */
+export function readNewestVersion(c: S3Config, key: string): string {
+  const out = aws(c, ['s3api', 'list-object-versions', '--bucket', c.bucket, '--prefix', key, '--output', 'json']);
+  const doc = out.trim() ? (JSON.parse(out) as { Versions?: { Key: string; VersionId?: string; LastModified: string }[] | null }) : null;
+  const newest = (doc?.Versions ?? []).filter((v) => v.Key === key && v.VersionId).sort((a, b) => b.LastModified.localeCompare(a.LastModified))[0];
+  if (!newest) throw new Error('s3_failed');
+  const dir = mkdtempSync(join(tmpdir(), 'fhr-marker-'));
+  try {
+    const file = join(dir, 'body');
+    aws(c, ['s3api', 'get-object', '--bucket', c.bucket, '--key', key, '--version-id', newest.VersionId!, file]);
+    return readFileSync(file, 'utf8');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 }
 
 export const totalBytes = (objects: S3Object[]): number => objects.reduce((n, o) => n + o.size, 0);

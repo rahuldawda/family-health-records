@@ -12,9 +12,9 @@ describe('STORY-014 the printed number decides against the printed range', () =>
     expect(printedStatus({ flag: null, valueOriginal: '4.4', refLow: null, refHigh: 4.1, refText: '< 4.1' })).toBe('high');
   });
   it('STORY-014 a number that is missing or not plain never decides; the printed flag still does', () => {
-    for (const text of [null, '', ' ', '<0.1', '1,50,000', 'trace']) {
+    for (const text of [null, '', ' ', '<1.5', '1,50,000', 'trace']) { // '<1.5' against 1 to 2 cannot be judged; a certain one is (STORY-026.dev-censored-values)
       expect(printedNumber(text), String(text)).toBeNull();
-      expect(printedStatus({ flag: null, valueOriginal: text, refLow: 1, refHigh: 2 }), String(text)).toBe('no_range');
+      expect(printedStatus({ flag: null, valueOriginal: text, refLow: 1, refHigh: 2 }), String(text)).toBe(text === '<1.5' ? 'unclear' : 'no_range');
       expect(printedStatus({ flag: 'H', valueOriginal: text, refLow: 1, refHigh: 2 }), String(text)).toBe('high');
     }
     expect(printedNumber(' 142 ')).toBe(142);

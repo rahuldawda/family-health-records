@@ -7,6 +7,7 @@ import { Banner, Button, useColors, useScale } from '../kit.tsx';
 import { useOptionalPersonChoice } from '../person/usePersonChoice.ts';
 import { cacheCounts, cachedCounts, mayAnswer, openValuesToCheck, useReviewAccess } from './access.ts';
 import { reviewApi } from './api.ts';
+import { setCardShown, useWaitingPanel } from './card-shown.ts';
 
 /** What was read, and for whom: it is only ever shown under that person. */
 type Counts = { personId: string; waiting: number; checked: number } | { personId: string; failed: true } | null;
@@ -24,22 +25,28 @@ export function ReviewCard(p: { look: 'standard' | 'calm'; choice?: PersonChoice
   const counts: Counts = counts0 && counts0.personId === personId ? counts0 : personId && known ? { personId, ...known } : null;
   const [again, setAgain] = useState(0);
   const getToken = p.token;
+  // read every time the card comes on screen: a value checked elsewhere or a new report changes the numbers. The kept ones are drawn meanwhile.
   useEffect(() => {
-    if (!personId || !p.online || cachedCounts(personId)) return;
+    if (!personId || !p.online) return;
     let live = true;
     void (async () => {
       const token = await getToken();
       const r = token ? await reviewApi.counts(token, personId) : null;
       if (!live) return;
       if (r && r.ok) { cacheCounts(personId, { waiting: r.waiting, checked: r.checked }); setCounts({ personId, waiting: r.waiting, checked: r.checked }); }
-      else { log('review_load_failed'); setCounts({ personId, failed: true }); }
-    })().catch(() => { if (live) setCounts({ personId, failed: true }); });
+      else { log('review_load_failed'); if (!cachedCounts(personId)) setCounts({ personId, failed: true }); } // a read that could not be made changes nothing already drawn
+    })().catch(() => { if (live && !cachedCounts(personId)) setCounts({ personId, failed: true }); });
     return () => { live = false; };
   }, [personId, getToken, p.online, again]);
   const emptyFor = counts && !('failed' in counts) && counts.waiting + counts.checked === 0 ? counts.personId : null;
   const { onEmptyFor } = p;
   useEffect(() => { onEmptyFor?.(emptyFor); }, [emptyFor, onEmptyFor]);
-  if (!personId || role === 'loading' || role === null || !mayAnswer(personId)) return null;
+  const answers = !!personId && role !== 'loading' && role !== null && mayAnswer(personId);
+  const showsFor = answers && counts && !('failed' in counts) && counts.waiting >= 1 && counts.checked >= 1 ? counts.personId : null;
+  useEffect(() => { setCardShown(showsFor); return () => setCardShown(null); }, [showsFor]);
+  // the summary's waiting panel says the same and has its own "Check them"
+  const panelShown = useWaitingPanel(personId);
+  if (!personId || !answers || panelShown) return null;
   const frame = { marginVertical: space[4], padding: space[4], borderRadius: radius.md, backgroundColor: c.surfaceContainer } as const;
   if (counts && 'failed' in counts) {
     return (

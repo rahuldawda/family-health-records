@@ -38,9 +38,12 @@ export function calls(script) {
   const text = code(script).replace(/\\\n\s*/g, ' ');
   const envnames = /^ENVNAMES="([^"]*)"/m.exec(text)?.[1].split(/\s+/) ?? [];
   const names = (rest) => [...rest.matchAll(/-e "?([A-Z0-9_]+)=/g)].map((m) => m[1]);
+  // arguments kept in a bash array (NAME=(-e ...), spread as "${NAME[@]}") count as passed by the call that spreads them
+  const arrays = new Map([...text.matchAll(/\b([A-Z_][A-Z0-9_]*)=\((-e [^)]*)\)/g)].map((m) => [m[1], names(m[2])]));
+  const spread = (rest) => [...rest.matchAll(/\$\{([A-Z_][A-Z0-9_]*)\[@\]\}/g)].flatMap((m) => arrays.get(m[1]) ?? []);
   const found = [];
   for (const line of text.split('\n')) {
-    for (const m of line.matchAll(/\brun_flow "?([A-Za-z0-9-]+)"?(.*)/g)) found.push({ flow: m[1], passed: [...FROM_RUN_FLOW, ...names(m[2])] });
+    for (const m of line.matchAll(/\brun_flow "?([A-Za-z0-9-]+)"?(.*)/g)) found.push({ flow: m[1], passed: [...FROM_RUN_FLOW, ...names(m[2]), ...spread(m[2])] });
     for (const m of line.matchAll(/\bmaestro test\b(.*?)e2e\/mobile\/([A-Za-z0-9-]+)\.yaml(.*)/g)) found.push({ flow: m[2], passed: names(`${m[1]}${m[3]}`) });
     // e2e/mobile/STORY-011-suggestions.sh: its `flow <name> <file>` passes every name of ENVNAMES that is set
     if (envnames.length) for (const m of line.matchAll(/(?:^|;)\s*(?:seed [a-z-]+;\s*)?flow ([A-Z][A-Za-z0-9-]+)/g)) found.push({ flow: m[1], passed: envnames });
@@ -84,4 +87,6 @@ test('the check sees an exported value that is not passed, also one used in a su
   const run = (line) => problems({ 'x.sh': line }, (p) => flows[p], (p) => p in flows);
   assert.deepEqual(run('export COUNT=3; run_flow "a"'), ['x.sh: a is run without COUNT, ID']);
   assert.deepEqual(run('run_flow "a" -e "COUNT=${COUNT}" \\\n  -e "ID=${ID}"'), []);
+  assert.deepEqual(run('ARGS=(-e "COUNT=${COUNT}" -e "ID=${ID}"\n  -e "X=1")\nrun_flow "a" "${ARGS[@]}"'), []);
+  assert.deepEqual(run('ARGS=(-e "COUNT=${COUNT}")\nrun_flow "a" "${ARGS[@]}"'), ['x.sh: a is run without ID']);
 });

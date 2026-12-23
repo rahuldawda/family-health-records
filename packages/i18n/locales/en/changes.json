@@ -1,0 +1,6 @@
+{
+  "changes": {
+    "reportRemoveAsk": "If this report does not belong here, ask the person who runs this app to remove it.",
+    "reportRemoveAskNamed": "If this report does not belong here, ask {{name}}, who runs this app, to remove it."
+  }
+}

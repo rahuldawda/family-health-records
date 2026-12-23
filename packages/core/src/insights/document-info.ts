@@ -32,8 +32,12 @@ export function createDocumentInfoApi(o: BackendOptions) {
       try { json = await res.json(); } catch { /* an empty body */ }
       if (!res.ok || !Array.isArray(json)) return { ok: false, code: 'failed' };
       let waiting = 0; let reports = 0;
+      // every row must carry both counts as numbers: a row or a field that is not one makes the whole count failed, never a skipped row read as 0
       for (const r of json) {
-        if (isRecord(r) && typeof r.report_count === 'number' && Number.isFinite(r.report_count)) reports = Math.max(reports, r.report_count); if (isRecord(r) && typeof r.pending_count === 'number' && Number.isFinite(r.pending_count)) waiting += r.pending_count; }
+        if (!isRecord(r) || typeof r.report_count !== 'number' || !Number.isFinite(r.report_count) || typeof r.pending_count !== 'number' || !Number.isFinite(r.pending_count)) return { ok: false, code: 'failed' };
+        reports = Math.max(reports, r.report_count);
+        waiting += r.pending_count;
+      }
       return { ok: true, waiting, reports };
     },
     async documentInfo(accessToken: string, documentIds: readonly string[]): Promise<DocumentInfoResult> {

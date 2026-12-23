@@ -109,6 +109,8 @@ Rationale: owner decision "Visibility: every group member sees every profile" is
 
 (Wording matches Google's health policy requirement for a "not a medical device" statement and a consult-a-professional reminder, answer/16679511, and Apple 1.4.1, checked 19 Dec 2026.)
 
+**Open for counsel (23 Dec 2026).** `disclaimer-ca2e694a` is signed off (`consent-signoffs.txt`) as a true description of what the app does. The sign-off does not decide the legal point: whether "this app is **not a medical device**" is correct under Indian medical-device law is **unverified**; no official source was checked. Compliance guidance, not legal advice. Counsel to confirm before friends' families are invited.
+
 ### 1.7 Screen C7: Emergency card and emergency contact
 
 > **Emergency card**

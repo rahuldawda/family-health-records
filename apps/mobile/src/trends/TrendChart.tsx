@@ -4,9 +4,11 @@ import { G, Path, Rect, Svg, Text as SvgText } from 'react-native-svg';
 import { useTranslation } from 'react-i18next';
 import {
   CHART_SIZES, bandLabel, convertedBandLabel, bandSteps, dashArrayOf, dayMonthYear, layoutChart, pointLabel, pointSentence, statusWord, summaryLine, unitWords as unitWordsOf, fitYearSlot,
-  type Layout, type PlacedPoint, type Point, type Series,
+  chartNotes, isSigned, latestOf, resultsOf, signedRange, signedSentence, spokenSigned,
+  type Layout, type PlacedPoint, type Point, type Result, type Series,
 } from '@fhr/core';
-import { radius, space } from '@fhr/ui';
+import { newestLineTexts, notDrawnText, radius, space } from '@fhr/ui';
+import { SummaryGlyph } from '../summary/Glyph.tsx';
 import { RangeStatus, StatusChip } from '../RangeStatus.tsx';
 import { Button, useColors, useScale } from '../kit.tsx';
 import { usePointWords } from './words.ts';
@@ -83,6 +85,19 @@ function bandText(pt: Point, w: ReturnType<typeof usePointWords>): string {
 /** A line-end name that larger text makes wider than the plot would be cut at its left; the legend under the chart names the line, so it is left out. At the default size every name is drawn. */
 const endLabelFits = (name: string, textPx: number, basePx: number, plotWidth: number): boolean => textPx <= basePx || name.length * textPx * 0.6 + 20 <= plotWidth;
 
+/** A line about results the chart does not draw: the info icon and plain body text. `spoken` is what TalkBack reads when the line holds a sign. */
+function Note({ testID, text, spoken, calm }: { testID: string; text: string; spoken?: string; calm: boolean }) {
+  const c = useColors();
+  const sc = useScale();
+  return (
+    <View testID={testID} accessible accessibilityLabel={spoken ?? text} style={{ flexDirection: 'row', alignItems: 'flex-start', marginBottom: space[2] }}>
+      <View style={{ marginRight: space[2] }}><SummaryGlyph name="info" color={c.onSurface} size={calm ? 32 : 24} testID={`${testID}-icon-info`} /></View>
+      <Text importantForAccessibility="no" style={{ flex: 1, color: c.onSurface, fontSize: sc.body.fontSize, lineHeight: sc.body.lineHeight }}>{text}</Text>
+      {spoken ? <Text importantForAccessibility="no" accessibilityElementsHidden style={{ position: 'absolute', width: 1, height: 1, opacity: 0, fontSize: 1 }}>{spoken}</Text> : null}
+    </View>
+  );
+}
+
 /** One chart of a trend on Android: react-native-svg draws the shapes; every point is a Pressable over it, so TalkBack reads each point's sentence and the touch target is 48 dp (Calm 56). Geometry is core's. */
 export function TrendChart(p: TrendChartProps) {
   const { t } = useTranslation();
@@ -116,38 +131,59 @@ export function TrendChart(p: TrendChartProps) {
   const half = sizes.marker / 2;
   const text = c.onSurface;
   const many = p.series.length > 1;
-  const pointById = useMemo(() => new Map(p.series.flatMap((s) => s.points.map((pt) => [pt.id, { pt, s }] as const))), [p.series]);
+  const pointById = useMemo(() => new Map(p.series.flatMap((s) => resultsOf(s).map((pt) => [pt.id, { pt, s }] as const))), [p.series]);
   const valueOf = (pt: Point): string => p.valueTexts[pt.id] ?? String(pt.value);
   const unitW = (u: string): string => p.unitWords[u] ?? unitWordsOf(u);
   const sentenceOf = (id: string): string => {
     const e = pointById.get(id);
     if (!e) return '';
+    if (isSigned(e.pt)) return signedSentence(e.pt, { unitWords: unitW(e.pt.unit), words, ...(many ? { markerName: p.names[e.s.markerCode] ?? e.s.markerCode } : {}) });
     const pr = p.printed?.[e.pt.id];
     const o = { valueText: valueOf(e.pt), unitWords: unitW(e.pt.unit), words, ...(pr ? { converted: { printed: { text: pr.text, unit: pr.unit }, approx: pr.approx ?? null } } : {}) };
     return many ? pointLabel(e.pt, { ...o, markerName: p.names[e.s.markerCode] ?? e.s.markerCode }) : pointSentence(e.pt, o);
   };
-  const summary = p.series.map((s, si) => {
-    const latest = s.points[s.points.length - 1];
-    return latest ? summaryLine({ personName: si === 0 ? p.personName : null, markerName: p.names[s.markerCode] ?? s.markerCode, count: s.points.length, latest: valueOf(latest), unit: s.unit, statusWord: statusWord(latest.status, words), words }) : '';
+  // the summary uses the newest result of each test, drawn or signed; `spoken` is the same with a sign said in words
+  const summaryText = (spoken: boolean): string => p.series.map((s, si) => {
+    const count = resultsOf(s).length;
+    if (count === 0) return '';
+    const latest: Result = latestOf(s);
+    const value = !isSigned(latest) ? { latest: valueOf(latest), unit: s.unit } : spoken ? { latest: spokenSigned(latest.text, words, unitW(latest.unit)), unit: '' } : { latest: latest.text, unit: latest.unit };
+    return summaryLine({ personName: si === 0 ? p.personName : null, markerName: p.names[s.markerCode] ?? s.markerCode, count, ...value, statusWord: statusWord(latest.status, words), words });
   }).join('; ');
+  const summary = summaryText(false);
+  const summarySpoken = p.series.some((s) => resultsOf(s).length > 0 && isSigned(latestOf(s))) ? summaryText(true) : null;
+  const notes = chartNotes(p.series);
+  const listName = calm ? t('trends.chart.listToggleCalm') : t('trends.chart.listToggle');
+  const newestLines = notes.newest.map(({ markerCode, result }) => ({
+    key: markerCode,
+    ...newestLineTexts((key, vars) => t(key, vars), {
+      key: markerCode, test: many ? p.names[markerCode] ?? markerCode : null, result: [result.text, result.unit].filter((x) => x !== '').join(' '),
+      spoken: spokenSigned(result.text, words, unitW(result.unit)), date: dayMonthYear(result.date), status: statusWord(result.status, words),
+    }),
+  }));
   const sel = p.series.find((s) => s.markerCode === p.selected) ?? p.series[0];
   const lastPt = sel?.points[sel.points.length - 1];
   const lastPrinted = lastPt ? p.printed?.[lastPt.id] : undefined;
   const selLabel = sel && lastPt ? (lastPrinted && lastPt.status !== 'no_range' ? convertedBandLabel({ markerName: p.names[sel.markerCode] ?? sel.markerCode, printed: lastPrinted, approx: lastPrinted.approx ?? null, words }) : bandLabel({ markerName: p.names[sel.markerCode] ?? sel.markerCode, band: lastPt.band, unit: sel.unit, words })) : '';
   const steps = bandSteps(sel);
   const changed = steps.length > 1 ? steps[steps.length - 1] : undefined;
-  const showTable = p.view === 'table';
+  // with nothing to draw the table is the chart: no toggle, legend or key
+  const showTable = p.view === 'table' || notes.nothingDrawn;
   // "Source" says where a value came from: it has something to say only with a way to the report (onSee, v1.1) or a deleted source
-  const sourceColumn = !!p.onSee || p.series.some((s) => s.points.some((pt) => pt.sourceDeleted));
+  const sourceColumn = !!p.onSee || p.series.some((s) => resultsOf(s).some((pt) => pt.sourceDeleted));
   const headers = [t('trends.table.date'), t('trends.table.value'), t('trends.table.unit'), t('trends.table.status'), t('trends.table.range'), ...(sourceColumn ? [t('trends.table.source')] : [])];
   const body = { color: c.onSurface, fontSize: sc.body.fontSize, lineHeight: sc.body.lineHeight, marginBottom: space[2] } as const;
   const kind = calm ? 'calm' : 'standard';
 
   return (
     <View>
-      <Text testID={`trend-summary-${p.n}`} style={body}>{summary}</Text>
-      <Text testID={`trend-axis-unit-${p.n}`} style={{ ...body, color: c.onSurfaceVariant }}>{p.series[0]?.unit ?? ''}</Text>
-      {showTable ? (
+      <Text testID={`trend-summary-${p.n}`} accessibilityLabel={summarySpoken ?? undefined} style={body}>{summary}</Text>
+      {newestLines.map((l) => <Note key={l.key} testID={`trend-newest-${p.n}-${l.key}`} text={l.visible} spoken={l.spoken} calm={calm} />)}
+      {notes.notDrawn && !showTable ? <Note testID={`trend-notdrawn-${p.n}`} text={notDrawnText((key, vars) => t(key, vars), { ...notes.notDrawn, list: listName })} calm={calm} /> : null}
+      {notes.nothingDrawn
+        ? <Note testID={`trend-nochart-${p.n}`} text={t('trends.notDrawn.all')} calm={calm} />
+        : <Text testID={`trend-axis-unit-${p.n}`} style={{ ...body, color: c.onSurfaceVariant }}>{p.series[0]?.unit ?? ''}</Text>}
+      {showTable && !notes.nothingDrawn ? (
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[3] }}>
         <Pressable
           testID={`trend-list-toggle-${p.n}`} accessibilityRole="button" accessibilityLabel={calm ? t('trends.chart.chartToggleCalm') : t('trends.chart.chartToggle')} onPress={p.onToggleView}
@@ -163,13 +199,14 @@ export function TrendChart(p: TrendChartProps) {
           <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
             {headers.map((h) => <Text key={h} style={{ ...body, fontWeight: '700', marginBottom: 0 }}>{h}</Text>)}
           </View>
-          {p.series.flatMap((s) => s.points.map((pt) => ({ pt, s }))).map(({ pt, s }) => (
+          {p.series.flatMap((s) => resultsOf(s).map((pt) => ({ pt, s }))).map(({ pt, s }) => (
             <View key={pt.id} testID={`trend-row-${pt.id}`} accessible accessibilityLabel={sentenceOf(pt.id)} style={{ paddingVertical: space[2], borderBottomWidth: 1, borderBottomColor: c.outlineVariant }}>
               <Text style={{ ...body, fontWeight: '700', marginBottom: 0 }}>{dayMonthYear(pt.date)}</Text>
-              <Text style={{ ...body, marginBottom: 0 }}>{many ? [p.names[s.markerCode] ?? s.markerCode, valueOf(pt)].join(' ') : valueOf(pt)}</Text>
+              <Text style={{ ...body, marginBottom: 0 }}>{many ? [p.names[s.markerCode] ?? s.markerCode, isSigned(pt) ? pt.text : valueOf(pt)].join(' ') : isSigned(pt) ? pt.text : valueOf(pt)}</Text>
+              {isSigned(pt) ? <Text testID={`trend-row-nochart-${pt.id}`} style={{ ...body, color: c.onSurfaceVariant, marginBottom: 0 }}>{t('trends.table.notDrawn')}</Text> : null}
               <Text style={{ ...body, marginBottom: 0 }}>{pt.unit}</Text>
               <RangeStatus state={pt.status} size={kind} testId={`trend-table-status-${pt.id}`} />
-              {pt.status !== 'no_range' ? <Text style={{ ...body, marginBottom: 0 }}>{(p.printed?.[pt.id] ? `${p.printed[pt.id]!.text} ${p.printed[pt.id]!.unit}` : bandText(pt, words))}</Text> : null}
+              {pt.status !== 'no_range' ? <Text style={{ ...body, marginBottom: 0 }}>{isSigned(pt) ? signedRange(pt, words) : p.printed?.[pt.id] ? `${p.printed[pt.id]!.text} ${p.printed[pt.id]!.unit}` : bandText(pt, words)}</Text> : null}
               {!pt.verified ? <StatusChip kind="unverified" size={kind} testId={`trend-table-status-${pt.id}`} /> : null}
               {pt.sourceDeleted
                 ? <StatusChip kind="sourceDeleted" size={kind} testId={`trend-table-source-${pt.id}`} />
@@ -262,6 +299,8 @@ export function TrendChart(p: TrendChartProps) {
           {changed ? <Text testID={`trend-band-changed-${p.n}`} style={{ ...body, color: c.onSurfaceVariant }}>{t('trends.chart.bandChanged', { date: dayMonthYear(changed.fromDate) })}</Text> : null}
         </View>
       )}
+      {notes.nothingDrawn ? null : (
+      <>
       <View testID={`trend-legend-${p.n}`} accessibilityRole="list" accessibilityLabel={t('trends.chart.legend')} style={{ marginVertical: space[2] }}>
         {p.series.map((s, si) => {
           const on = s.markerCode === (sel?.markerCode ?? '');
@@ -289,6 +328,8 @@ export function TrendChart(p: TrendChartProps) {
       </View>
       )}
       <KeyRow n={p.n} />
+      </>
+      )}
     </View>
   );
 }

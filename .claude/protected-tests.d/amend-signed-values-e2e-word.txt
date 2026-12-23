@@ -1,0 +1,2 @@
+# amendment script amend-signed-values-e2e-word.mjs
+docs/testing/s5-protected-amendments/amend-signed-values-e2e-word.mjs
