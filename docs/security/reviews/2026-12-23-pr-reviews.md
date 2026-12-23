@@ -21,7 +21,7 @@ The repository is public, so open findings are described only as far as the fix 
 | #125 values to check (S5-A11) | `b60dcc08` | **Changes required: C1.** Closed once `39a82cc1` is on main first |
 | #125, leaving a review stops its work | `26e4892e`, then `ea401793` | Approved, no open point |
 | #125, the printed number against the printed range | `4ebe368d` | Approved, no open point |
-| STORY-051 emergency card, one person's typing never reaches another (web) | `8d828799` | Approved. Closes P1; its browser test must be green first. W2 below goes into the next commit |
+| STORY-051 emergency card, one person's typing never reaches another (web) | `8d828799`, then `bc0b6957` | Approved. Closes P1 and W2; its browser test must be green first |
 | Late answers on Android | `0e5c3007` | Approved. Closes P3 and P4 |
 | STORY-014 a corrected number clears the printed flag | `eea8fb02` | **Changes required: F1** |
 | ADR-012 change history (design) | `90b5cad4` | The build may start, with the five conditions below |
@@ -91,7 +91,7 @@ The repository is public, so open findings are described only as far as the fix 
   `substring(old.value_original from '[+-]?[0-9]+(?:\.[0-9]+)?')::numeric`, the same for the new value, with a test for each. Its number is higher than the migrations of STORY-110: those go first or get higher numbers.
 
 ### Emergency card on the web, before the family release
-- **W2, Medium, older than this fix.** With the form open and nothing typed yet, a lost connection and a failed new read leave the form empty, and saving would replace the real card of the same person. Keep the card the form was opened with,
+- **W2, Medium, older than this fix, fixed in `bc0b6957`.** With the form open and nothing typed yet, a lost connection and a failed new read leave the form empty, and saving would replace the real card of the same person. Keep the card the form was opened with,
   as Android does (`apps/web/src/emergency/EmergencyFlow.tsx`).
 
 ### Conditions for building ADR-012 (read at `90b5cad4`; H1 to H3 below are in the design)
