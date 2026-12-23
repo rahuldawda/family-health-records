@@ -679,12 +679,20 @@ test('STORY-014 AC-1 web 1280: the whole page is shown in a labelled region "Pag
   await expect(T(page, 'review-yes')).toBeFocused();
 });
 
-test('STORY-014 AC-1 Yes is at most 7 Tab presses from the start of the page at 1280', async ({ page }) => {
+test('STORY-014 AC-1 at 1280 Yes is at most 7 Tab presses from the title, where focus is on arrival; only the skip link and Back come before the page region', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await signInAs(page, 'owner');
   await openValue(page, idOf(w, 'LDL'));
-  await page.evaluate(() => { (document.activeElement as HTMLElement | null)?.blur(); window.scrollTo(0, 0); });
+  // start where a keyboard user starts: the focus is on the title on arrival
+  await expect(T(page, 'review-check-title')).toBeFocused();
+  await page.evaluate(() => { window.scrollTo(0, 0); });
   expect(await tabsTo(page, 'review-yes', 7)).toBeGreaterThan(0);
+  // and nothing else may grow before the title: from the top of the document it is the skip link, Back, then the page region
+  await page.evaluate(() => { document.body.tabIndex = -1; document.body.focus(); window.scrollTo(0, 0); });
+  for (const id of ['review-skip-to-buttons', 'review-check-back', 'review-crop']) {
+    await page.keyboard.press('Tab');
+    await expect(T(page, id)).toBeFocused();
+  }
 });
 
 test('STORY-014 AC-1 the crop is big enough at each width: 140 px or more at 360, a strip of 220 px or more at 768; Yes and No are the same size, in one row at 768 and up; the page never scrolls sideways', async ({ page }) => {
