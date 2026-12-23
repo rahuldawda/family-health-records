@@ -128,8 +128,8 @@ END{print n" stories";split("x web android backend",p," ");for(i=2;i<=4;i++)prin
 | 015 to 018 source, ranges, names, units | web, Android | The rules exist and are tested in `packages/core`, but reach no saved value. STORY-108 |
 | 057 encryption version | web, Android | AC5: the "update the app" screen (`DocumentUpdateApp`) is not mounted, on #113 either |
 | 067 join | Android | AC10: App Link and the scanner inside the app |
-| 068, 072, 090, 101 | Android | `T`: the Android flows exist, but no CI job runs them. First run in progress on `test/android-unrun-flows` |
-| 087 export, 088 delete account | Android | `T`: `STORY-087-export.yaml` and `STORY-088-delete-account.yaml` do not exist |
+| 068, 072, 090, 101 | Android | `T`: the Android flows exist, but no CI job runs them. All passed on `test/android-unrun-flows` on 23 Dec except the offline disclaimer flow, whose expectation was wrong and is corrected; the cells change when that branch is on `main` |
+| 087 export, 088 delete account | Android | `T`: the flows are on `test/story-087-088-android-flows`. STORY-088 passed; STORY-087 showed that the export could never save on Android (`fix/story-087-android-export`) |
 | 089 release and update | Android, backend | Update check (AC3 to 8), APK for `main` (AC2), all planned tests |
 | 091 consent | web, Android | AC9: the texts for a managed adult and for a child still have places to fill in, on #119 too |
 | 098 backups | backend | AC8, 9: replaying deletions after a restore |

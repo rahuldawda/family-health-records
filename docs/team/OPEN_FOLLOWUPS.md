@@ -80,11 +80,20 @@ branches on 23 Dec 2026; fixed or already recorded items were left out. The PR-b
 | Web previews are not behind the release text gates: never share a preview with the family. | ci, compliance | #142 |
 | When the real package id is chosen: `app.config.ts`, `PACKAGE_NAME` in nativeUpload.ts and the STORY-095 test (amendment) change together. | android | OD-022 |
 | Owner to confirm that the signing secrets exist only in the GitHub environment `production`. | security, ci | release |
-| STORY-006 AC8 golden test failed once on 23 Dec and could not be reproduced (6 of 6, and 100 of 100, passed). The output was not kept, so the cause is unknown. Keep the output if it fails again. | document processing | STORY-006 |
+| STORY-006 AC8 golden test (`optimise-strip-active-content`, all pages kept) goes over Vitest's 5 s default on a busy machine (seen twice on 23 Dec at load 30; 6 of 6 pass alone). Whether the first failure had the same cause is not known. Make the fixture loop faster or split it per file; don't only raise the limit. | document processing | STORY-006 |
 | Withdraw consent dialog (web): it grows when the dates load, so Cancel and Withdraw move down under the person's finger. No wrong action is possible (Withdraw is disabled until then). Fix with a red test: hold the preview request, note Cancel's box, release it, expect the same box. The protected STORY-101 AC9 test also needs a wait for "deleted by" before its second Cancel click (fast path). | web | STORY-101 |
 | Changing the phone's text size while the app is open recreates the screen (the app does not handle `fontScale` itself), so an upload in progress is lost. Read in the build settings, not tried on a device. | android | STORY-001 |
 | Hosted Supabase Auth: the owner checks that refresh-token rotation is on and the reuse interval is 10 s, as in `config.toml`; the hosted version is not known either. | security, owner | `fix/token-refresh-limit` |
 | `STORY-026-trends-layout.spec.ts` is not protected yet: show it red on main, and make its word-split checks fail when they match nothing. | ci, web | S5-B7 follow-up |
+| Unfinished uploads (`uploading`) show as reports in lists, years and counts, and by id. Hide them before a family release. In work: `feat/s5-b9-followups` (screens) and `fix/find-duplicates-leak` (duplicate check). | backend, web, android | #113, #121 |
+| "Download my data" on Android: a failed or stopped save must not leave a half-written file, and Stop must work. The save itself is fixed on `fix/story-087-android-export`. Before a family release. | android, security | STORY-087 |
+| The emulator goes offline within seconds in about one in six engine self-tests (8 of 45 runs). One log shows adb's "device offline" shortly after the snapshot loads. Cause not proven. In work: `ci/engines-selftest-diagnostics`. | ci | #138 |
+| The Android job is at its 40-minute limit: #114 was cut off on 23 Dec with every flow green so far. Run the flows in parallel parts (`ci/android-parallel`) before more flows land. | ci | #114, #113, #121, #125 |
+| Trends list clips at 320 px with 200% text in Calm. Design rules on it. | design, web | #147 |
+| Deleting a person can leave consent rows about them. They are deleted too (OD-031). In work: `fix/consent-rows-deleted-with-person`. | backend, compliance | #119 |
+| Joining a family and the handover accept consent to an older text version. Accept only the current texts. | backend | STORY-110 |
+| Sign-in outage answers (#143), two Low items: the whole wait can reach about 7 s, and no test checks the functions that read the token themselves. | backend | #143 (merged) |
+| Web: opening a report's file depends on the browser's viewer; it becomes a download with a clear message. In work: `fix/web-open-file`. | web | STORY-057, #113 |
 
 ## Traps not written down elsewhere
 
