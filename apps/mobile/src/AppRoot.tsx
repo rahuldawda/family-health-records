@@ -570,7 +570,7 @@ export function AppRoot() {
       if (screen === 'settingsPrivacy') { setScreen('settings'); return true; }
       if (screen === 'settingsAbout') { setScreen('settings'); return true; }
       if (screen === 'settings' && lookOpen) { setLookOpen(false); return true; }
-      if (screen === 'settings') { setScreen('home'); return true; }
+      if (screen === 'settings') { setScreen(look.mode === 'calm' ? 'home' : 'more'); return true; }
       if (screen === 'valuesToCheck' || screen === 'checkValue' || screen === 'unreadableRow' || screen === 'reportChecked') { if (!reviewBack.current?.()) setScreen(reviewOpen.current); return true; }
       if (screen === 'more' || screen === 'trends') { setScreen('home'); return true; }
       if (screen === 'report') { setReturning(true); setScreen(report?.from === 'activity' ? 'activity' : report?.from === 'home' ? 'home' : 'reports'); return true; }
@@ -772,9 +772,9 @@ export function AppRoot() {
     );
   } else if (screen === 'settings') {
     body = (
-      <SettingsScreen uiMode={look.mode} onSignOut={look.mode === 'calm' ? () => void signOut() : undefined} onOpenLook={() => { setPick(null); setLookOpen(true); }} roleLoading={look.mode === 'calm' && settingsRole === 'loading'} onLeave={look.mode === 'calm' && settingsRole !== null && settingsRole !== 'loading' && settingsRole !== 'owner' ? () => { setLeaveFromSettings(true); setScreen('family'); } : undefined}
+      <SettingsScreen uiMode={look.mode} onSignOut={() => void signOut()} onOpenLook={() => { setPick(null); setLookOpen(true); }} roleLoading={look.mode === 'calm' && settingsRole === 'loading'} onLeave={look.mode === 'calm' && settingsRole !== null && settingsRole !== 'loading' && settingsRole !== 'owner' ? () => { setLeaveFromSettings(true); setScreen('family'); } : undefined}
         enabled={snap?.enabled ?? false} explain={explain} onToggle={(on) => void toggleLock(on)} onOpenSystemSettings={() => void NativeLinking.openSettings()}
-        onOpenPrivacy={() => { setConsentRec(null); setExportScope(null); setDeleteOpen(false); setScreen('settingsPrivacy'); }} onOpenAbout={() => { setAgreedAt(null); setScreen('settingsAbout'); }} onBack={() => setScreen('home')}
+        onOpenPrivacy={() => { setConsentRec(null); setExportScope(null); setDeleteOpen(false); setScreen('settingsPrivacy'); }} onOpenAbout={() => { setAgreedAt(null); setScreen('settingsAbout'); }} onBack={() => setScreen(look.mode === 'calm' ? 'home' : 'more')}
       />
     );
   } else if (screen === 'settingsAbout') {
@@ -805,7 +805,7 @@ export function AppRoot() {
           ? withSummary(<CalmHost choice={choice} online={online} api={familyApi} token={accessToken} tab={calmTab} onTab={setCalmTab} onOpenReport={(id) => { setReturning(false); setReport({ id, from: 'home' }); setScreen('report'); }} returnReport={returning && report?.from === 'home' ? report.id : null} onReturned={() => setReturning(false)} onSettings={() => { setExplain(null); setScreen('settings'); }} onOpenEmergency={() => setScreen('emergencyWho')} addReport={entry} />)
           : screen === 'trends'
             ? <WithTabs current="trends" go={setScreen} online={online}><TrendsPage look="standard" onLeave={() => setScreen('home')} family={familyApi} choice={choice} token={accessToken} online={online} addReport={entry} /></WithTabs>
-            : <WithTabs current="home" go={setScreen} online={online}>{withSummary(<HomeScreen choice={choice} token={accessToken} family={familyApi} online={online} addReport={entry} footer={<DisclaimerFooter />} onSignOut={() => void signOut()} onOpenSettings={() => { setExplain(null); setScreen('settings'); }} onOpenEmergency={() => setScreen('emergencyWho')} />)}</WithTabs>}
+            : <WithTabs current="home" go={setScreen} online={online}>{withSummary(<HomeScreen choice={choice} token={accessToken} family={familyApi} online={online} addReport={entry} footer={<DisclaimerFooter />} onOpenEmergency={() => setScreen('emergencyWho')} />)}</WithTabs>}
       </UploadHost>
     );
   }

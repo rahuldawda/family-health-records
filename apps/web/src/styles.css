@@ -37,6 +37,8 @@ body {
   color: var(--color-on-surface-variant);
 }
 
+/* STORY-120: the wrapper of Home's results takes no box of its own, so the page's layout is that of its children; hidden until they are drawn together. */
+.home-results:not([hidden]) { display: contents; }
 .home-pages {
   margin: 0;
   padding: var(--space-4);
