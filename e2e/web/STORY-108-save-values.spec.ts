@@ -9,6 +9,8 @@ import { startUpload, tempFile, watchUpload } from './support/upload.ts';
 import { CBC, valuesPdf } from './support/values-pdf.ts';
 
 const FIXTURE = resolve(import.meta.dirname, '../../fixtures/reports/fx13-flags-and-inequalities-digital');
+// the device's auto-accept switch as shipped
+const AUTO = (JSON.parse(readFileSync(resolve(import.meta.dirname, '../../packages/core/src/extraction/thresholds.json'), 'utf8')) as { autoAcceptOn?: boolean }).autoAcceptOn !== false;
 interface Exp { marker_code: string; value_text: string; unit: string; ref_range_text: string; flag: 'H' | 'L' | null; page: number }
 const expected = JSON.parse(readFileSync(`${FIXTURE}/expected.json`, 'utf8')) as { document: { date: string }; values: Exp[] };
 const report = () => tempFile('synthetic.pdf', readFileSync(`${FIXTURE}/report.pdf`));
@@ -45,9 +47,10 @@ test('STORY-108 AC-1 AC-2 AC-14 web: every value of a digital report is stored w
   expect((await documents()).map((d) => d.status)).toEqual(['ready']);
   const accepted = rows.filter((r) => r.status === 'auto_accepted').length; const waiting = rows.filter((r) => r.status === 'pending').length;
   expect(accepted + waiting).toBe(rows.length);
-  expect(accepted, 'fx13 has values the app is sure of').toBeGreaterThan(0); expect(waiting, 'and values with < or > that wait').toBeGreaterThan(0);
+  if (AUTO) expect(accepted, 'fx13 has values the app is sure of').toBeGreaterThan(0); else expect(accepted, 'auto-accept is off').toBe(0);
+  expect(waiting, 'and values with < or > that wait').toBeGreaterThan(0);
   await expect(T(page, 'upload-values-read')).toHaveText(`The app read ${rows.length} values from this report.`);
-  await expect(T(page, 'upload-values-trends')).toContainText(`${accepted} of them`);
+  if (AUTO) await expect(T(page, 'upload-values-trends')).toContainText(`${accepted} of them`); else await expect(T(page, 'upload-values-trends')).toHaveCount(0);
   await expect(T(page, 'upload-values-waiting')).toContainText(`${waiting} value`);
   await expect(T(page, 'upload-values-own-copy')).toHaveCount(0);
   await expect(T(page, 'upload-values-not-read')).toHaveCount(0);
@@ -57,17 +60,20 @@ test('STORY-108 AC-4 web: a stored value shows on the report screen and in Trend
   await signInAs(page, 'owner');
   await pick(page, tempFile('synthetic.pdf', valuesPdf([{ rows: CBC }], { date: '12 Mar 2026' }))); await save(page);
   const rows = await stored();
-  const sure = rows.find((r) => r.status === 'auto_accepted')!; const wait = rows.find((r) => r.status === 'pending')!;
-  expect(sure && wait, 'the synthetic report has one of each').toBeTruthy();
-  const inTrends = async (row: typeof sure) => {
+  const sure = rows.find((r) => r.status === 'auto_accepted'); const wait = rows.find((r) => r.status === 'pending')!;
+  expect(!!sure, 'one the app is sure of, only when auto-accept is on').toBe(AUTO);
+  expect(wait, 'and one that waits').toBeTruthy();
+  const inTrends = async (row: typeof wait) => {
     await page.goto('/trends');
     await T(page, `trends-row-${row.marker}`).click();
     await T(page, 'trend-list-toggle-1').click();
     await expect(T(page, `trend-row-${row.id}`)).toContainText(row.value);
   };
-  await page.goto(`/reports/${sure.documentId}`);
-  await expect(T(page, 'report-values-line')).toContainText(String(rows.filter((r) => r.status === 'auto_accepted').length));
-  await inTrends(sure);
+  if (sure) {
+    await page.goto(`/reports/${sure.documentId}`);
+    await expect(T(page, 'report-values-line')).toContainText(String(rows.filter((r) => r.status === 'auto_accepted').length));
+    await inTrends(sure);
+  }
   await page.goto(`/values-to-check/${wait.id}`);
   await expect(T(page, 'review-read')).toContainText(wait.value);
   await expect(T(page, 'review-read')).toContainText(wait.unit);

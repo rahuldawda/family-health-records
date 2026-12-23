@@ -10,7 +10,7 @@ const long = vi.hoisted(() => ({ on: false }));
 // criterion 8 only: the reader also returns a row whose range is longer than the database holds; `valueRows` stays the real one
 vi.mock('../../../packages/core/src/extraction/values.ts', async (actual) => {
   const real = await actual<typeof import('../../../packages/core/src/extraction/values.ts')>();
-  return { ...real, readLayouts: async (l: Parameters<typeof real.readLayouts>[0]) => { const r = await real.readLayouts(l); return r && long.on ? { ...r, values: [...r.values, { ...r.values[0]!, ref_range_text: '9'.repeat(201) }] } : r; } };
+  return { ...real, readLayouts: async (...a: Parameters<typeof real.readLayouts>) => { const r = await real.readLayouts(...a); return r && long.on ? { ...r, values: [...r.values, { ...r.values[0]!, ref_range_text: '9'.repeat(201) }] } : r; } };
 });
 
 /** Every value line on the screen, in the order shown. */

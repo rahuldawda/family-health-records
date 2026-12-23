@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createFamilyApi, prepareUpload } from '@fhr/core';
 import { groupPdfiumChars } from '../modules/fhr-pdf/index.ts';
 import { phoneUpload, type PhoneDeps } from '../src/upload/ports.ts';
+import { shippedThresholds } from '../../../packages/core/src/extraction/route.ts';
 
 const REPORTS = join(import.meta.dirname, '../../../fixtures/reports');
 const FLOOR = (JSON.parse(readFileSync(join(import.meta.dirname, '../../../packages/core/src/extraction/thresholds.json'), 'utf8')) as { autoAccept: { digital: number } }).autoAccept.digital;
@@ -79,7 +80,7 @@ async function add(s: ReturnType<typeof server>, fx: string, o: { pdf?: Uint8Arr
     writeTemp: async () => ({ path: '/tmp/engine', remove: async () => undefined }),
     digest: async () => 'a'.repeat(64), put: async () => { s.log.push({ what: 'put', body: null }); return true; },
   };
-  const prepared = await prepareUpload({ profileId: 'person-own', docType: 'other', docDate: null, labOrHospital: null, doctor: null, isHandwritten: o.handwritten === true, file: { type: 'application/pdf', size: bytes.length, read: async () => bytes } }, phoneUpload(deps).ports);
+  const prepared = await prepareUpload({ profileId: 'person-own', docType: 'other', docDate: null, labOrHospital: null, doctor: null, isHandwritten: o.handwritten === true, file: { type: 'application/pdf', size: bytes.length, read: async () => bytes } }, { ...phoneUpload(deps).ports, thresholds: { ...shippedThresholds, autoAcceptOn: true } });
   if (!prepared.ok) throw new Error(`prepare refused: ${prepared.code}`);
   return { commit: () => prepared.commit({ ...CONFIRMED, ...o.confirmed }) };
 }

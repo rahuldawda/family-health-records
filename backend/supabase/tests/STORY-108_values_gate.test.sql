@@ -5,6 +5,9 @@ begin;
 select plan(11);
 \ir fixtures/rls_fixture.psql
 \ir fixtures/rls_documents.psql
+-- the server switch ships off and only a lab report auto-accepts: both are set up inside this transaction
+update app.settings set auto_accept_enabled = true;
+update public.documents set doc_type = 'lab_report' where id = '00000000-0000-0000-0000-0000000000d3';
 create function pg_temp.id(p text) returns uuid language sql immutable as $f$ select ('00000000-0000-0000-0000-0000000000' || p)::uuid $f$;
 -- one signed-in insert of an otherwise acceptable value: 'status|summary', or the SQLSTATE
 create function pg_temp.ins(p_page int, p_confidence text, p_acct text default 'a1') returns text language plpgsql as $f$

@@ -35,22 +35,40 @@ tags:
 - assertVisible:
     id: upload-values-read
     text: "The app read 6 values from this report\\."
-- scrollUntilVisible:
-    element:
-      id: upload-values-trends
-    direction: DOWN
-    timeout: 20000
-- assertVisible:
-    id: upload-values-trends
-    text: "5 of them are in Trends, marked \"Unverified\"\\. Compare them with your own copy\\."
-- scrollUntilVisible:
-    element:
-      id: upload-values-waiting
-    direction: DOWN
-    timeout: 20000
-- assertVisible:
-    id: upload-values-waiting
-    text: "1 value is waiting to be checked\\. It shows in Trends only after it is checked\\."
+- runFlow:
+    when:
+      true: ${AUTO == 'auto_accepted'}
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: upload-values-trends
+          direction: DOWN
+          timeout: 20000
+      - assertVisible:
+          id: upload-values-trends
+          text: "5 of them are in Trends, marked \"Unverified\"\\. Compare them with your own copy\\."
+      - scrollUntilVisible:
+          element:
+            id: upload-values-waiting
+          direction: DOWN
+          timeout: 20000
+      - assertVisible:
+          id: upload-values-waiting
+          text: "1 value is waiting to be checked\\. It shows in Trends only after it is checked\\."
+- runFlow:
+    when:
+      true: ${AUTO != 'auto_accepted'}
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: upload-values-waiting
+          direction: DOWN
+          timeout: 20000
+      - assertVisible:
+          id: upload-values-waiting
+          text: "6 values are waiting to be checked\\..*"
+      - assertNotVisible:
+          id: upload-values-trends
 - assertNotVisible:
     id: upload-values-no-date
 - assertNotVisible:
@@ -66,12 +84,16 @@ tags:
       id: home-title
     timeout: 20000
 - runFlow:
-    file: subflows/open-trends.yaml
-- scrollUntilVisible:
-    element:
-      id: trends-row-CHOL_TOTAL
-    direction: DOWN
-    timeout: 20000
-- assertVisible:
-    id: trends-row-CHOL_TOTAL
-    text: "(?s).*212.*Unverified.*"
+    when:
+      true: ${AUTO == 'auto_accepted'}
+    commands:
+      - runFlow:
+          file: subflows/open-trends.yaml
+      - scrollUntilVisible:
+          element:
+            id: trends-row-CHOL_TOTAL
+          direction: DOWN
+          timeout: 20000
+      - assertVisible:
+          id: trends-row-CHOL_TOTAL
+          text: "(?s).*212.*Unverified.*"

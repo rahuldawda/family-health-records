@@ -9,6 +9,7 @@ import { createFamilyApi } from '../../../../packages/core/src/family-api.ts';
 import { pageImages, pdfMetadata } from '../../../../packages/core/src/pdf/graphics.ts';
 import { pageTextsOfYielding } from '../../../../packages/core/src/extraction/index.ts';
 import { prepareUpload, type UploadPorts } from '../../../../packages/core/src/extraction/upload-job.ts';
+import { shippedThresholds } from '../../../../packages/core/src/extraction/route.ts';
 import { valueRows, type ValueRow } from '../../../../packages/core/src/extraction/values.ts';
 import type { ExtractedValue } from '../../../../packages/core/src/extraction/extract.ts';
 import { markerDictionary } from '../../../../packages/core/src/markers/index.ts';
@@ -33,6 +34,7 @@ function portsOf(fx: Fixture, o: { breakValuesOnce?: boolean; made?: string[] } 
   let broken = o.breakValuesOnce === true;
   return {
     limits: { maxUploadBytes: null },
+    thresholds: { ...shippedThresholds, autoAcceptOn: true },
     engines: {
       strip: async (bytes) => ({ ok: true, bytes, pageCount: (await textLayer(fx)).length }),
       optimise: async () => ({ ok: false }),

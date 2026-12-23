@@ -9,6 +9,9 @@ sh e2e/mobile/STORY-001-upload-device-checks.sh perms
 export FILE=fhr-fixture-values.pdf
 adb logcat -c || true
 
+# the device's auto-accept switch as shipped: off, every value waits
+SURE=$(node -e "process.stdout.write(require('./packages/core/src/extraction/thresholds.json').autoAcceptOn === false ? 'pending' : 'auto_accepted')")
+
 check_rows() { # $1: the person
   got=$($PSQL -At -F, -c "select v.marker_code, v.value_original, v.verification_status, v.page_no, v.taken_on from public.lab_values v join public.documents d on d.id = v.document_id where d.profile_id = '$1' and d.status = 'ready' order by v.marker_code collate \"C\"")
   want='CHOL_TOTAL,212,auto_accepted,1,2026-03-14
@@ -17,6 +20,7 @@ LDL_C,136,auto_accepted,1,2026-03-14
 NON_HDL_C,170,pending,1,2026-03-14
 TG,168,auto_accepted,1,2026-03-14
 VLDL_C,33.6,auto_accepted,1,2026-03-14'
+  [ "$SURE" = auto_accepted ] || want=$(printf '%s\n' "$want" | sed 's/,auto_accepted,/,pending,/')
   [ "$got" = "$want" ] || fail "the stored rows are not the values of the fixture (synthetic): $got"
 }
 
@@ -32,7 +36,7 @@ for look in standard calm; do
     adb shell settings put system font_scale 1.0
   fi
   $PSQL -q -c "update app.settings set auto_accept_enabled = true"
-  maestro test e2e/mobile/STORY-108-save-values.yaml -e WHO="$WHO" -e PERSON_ID="$OWNER_PROFILE" -e FILE="$FILE"
+  maestro test e2e/mobile/STORY-108-save-values.yaml -e WHO="$WHO" -e PERSON_ID="$OWNER_PROFILE" -e FILE="$FILE" -e AUTO="$SURE"
   check_rows "$OWNER_PROFILE"
   echo "ok: STORY-108 $look"
 done

@@ -2,6 +2,7 @@
 // A screen test that starts here fails when either the job or the screen stops saying what happened. Nothing is mocked here.
 import { prepareUpload, type UploadPorts } from '../../src/extraction/upload-job.ts';
 import type { ValueRow } from '../../src/extraction/values.ts';
+import { shippedThresholds } from '../../src/extraction/route.ts';
 import type { PositionedText } from '../../src/extraction/parse.ts';
 import { buildSeries, type ChartRow } from '../../src/insights/series.ts';
 import { cells, pageOf } from './page.ts';
@@ -18,6 +19,7 @@ export async function savedResult(c: Case) {
   const pdf = new TextEncoder().encode('%PDF-1.7 synthetic');
   const ports = {
     limits: { maxUploadBytes: null },
+    thresholds: { ...shippedThresholds, autoAcceptOn: true },
     engines: {
       strip: async (bytes: Uint8Array) => ({ ok: true, bytes, pageCount: pages.length }), optimise: async () => ({ ok: false }), cleanImage: async () => ({ ok: false }),
       pageTexts: async () => pages.map(() => 'synthetic page'), layouts: async () => { if (c.layoutsFail) throw new Error('synthetic'); return { pages }; },
