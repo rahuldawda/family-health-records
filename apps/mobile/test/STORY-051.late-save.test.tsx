@@ -1,6 +1,6 @@
 // STORY-051, STORY-050: on Android the answer to an emergency card save goes only to the form it was sent from, the form says whose card it is, and typing is never dropped.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { cardToRow } from '@fhr/core';
+import { cardToRow, clearEmergencyDrafts } from '@fhr/core';
 import { all } from './helpers/flow-runner.ts';
 
 const runner = vi.hoisted(() => ({ current: null as null | ReturnType<typeof import('./helpers/flow-runner.ts').flowRunner> }));
@@ -57,7 +57,7 @@ async function leaveForB(w: ReturnType<typeof world>) {
   await show(w);
 }
 
-beforeEach(() => { runner.current!.reset(); online = true; backRef = { current: null }; });
+beforeEach(() => { runner.current!.reset(); clearEmergencyDrafts(); online = true; backRef = { current: null }; });
 
 describe('STORY-051 a late emergency card save', () => {
   it("STORY-051 success for A leaves B's form open with B's typing", async () => {

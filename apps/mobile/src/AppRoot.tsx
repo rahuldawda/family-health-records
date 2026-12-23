@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { AppState, BackHandler, Linking as NativeLinking, View } from 'react-native';
 import Constants from 'expo-constants';
 import { useTranslation } from 'react-i18next';
-import {
+import { clearEmergencyDrafts,
   CONSENT_VERSIONS, accountIdFromToken, afterKeep, agreeAgain, keepDeletedAccount, saveAboutReadBack, afterSignIn, syncGroupMembership, createPersonChoice, createUiMode, personChoicePort, todayInIndia, type UiMode, clearInvite, createAppLock, inviteView, noInvite, openInvite, retryInvite, withPreview, type InviteState, type PreviewValue, decideLockToggleWithReason, joinWithInvite, parseInviteLink, signInWithGoogle,
   type AppLock, type AuthPort, type ConsentRecord, type ConsentResult, type LockExplain,
 } from '@fhr/core';
@@ -208,6 +208,7 @@ export function AppRoot() {
   // S5-B3 (STORY-080): the saved emergency cards, their key and every file of the feature are wiped BEFORE the next screen is drawn, on every way out of the account; `next` is that screen.
   const endOffline = useCallback(async (reason: 'sign_out' | 'unauthorized' | 'deletion_requested' | 'membership_ended', next: () => void = () => {}): Promise<void> => {
     // the saved-copy mode is not ended here: each caller ends it with its screen change, or the normal Home would be drawn (and ask for the people) during the wipe
+    clearEmergencyDrafts(); // what was typed on an emergency card is in memory only and goes first (EC-3)
     await offlineLocal.clear(); await ackLocal.clear(); // the queued acknowledgement and its local memory go with the session (S5-B5)
     const rt = await offlineRuntime;
     if (rt) await rt.session.end(reason, next); else next();
@@ -412,7 +413,7 @@ export function AppRoot() {
     const { data: auth } = supabase.auth.onAuthStateChange((event) => {
       // Every way out ends here (the button, a removed member, account deletion, sign in again): the engine temporary copies of reports go with the session (STORY-080, THREAT_MODEL P-M5),
       // then the saved cards are wiped, and only then is the next screen drawn.
-      if (event === 'SIGNED_OUT') { sweepEngineTemps(); if (ends.endedByServer()) setStatus('signed_out'); purgeHttpCache(); void endOffline('unauthorized', () => { void sweepSettledWithin().then(() => { setOfflineOnly(null); setLookSetup(false); setLookOpen(false); setPick(null); setIn(false); setUi(newUiMode()); setScreen((s) => screenAfterSignedOut(s, refusedRef.current, removedRef.current)); }); }); }
+      if (event === 'SIGNED_OUT') { clearEmergencyDrafts(); sweepEngineTemps(); if (ends.endedByServer()) setStatus('signed_out'); purgeHttpCache(); void endOffline('unauthorized', () => { void sweepSettledWithin().then(() => { setOfflineOnly(null); setLookSetup(false); setLookOpen(false); setPick(null); setIn(false); setUi(newUiMode()); setScreen((s) => screenAfterSignedOut(s, refusedRef.current, removedRef.current)); }); }); }
     });
     return () => { live = false; unsubscribeLinks(); auth.subscription.unsubscribe(); };
   }, [inbox, handleUrl, setIn, enterApp, endOffline]);

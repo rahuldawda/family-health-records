@@ -23,6 +23,9 @@ export interface EditEmergencyCardProps {
   onAdd: () => void;
   onEdit: () => void;
   onChange: (draft: EmergencyCardInput) => void;
+  /** Text in the list boxes that is not added yet, kept by the host with the draft. */
+  typing?: Typed;
+  onTyping?: (typing: Typed) => void;
   /** Gets the card to save: the draft with anything typed in a list box and not yet added already added, so nothing typed is lost. */
   onSave: (card: EmergencyCardInput) => void;
   onCancel: () => void;
@@ -33,7 +36,8 @@ export interface EditEmergencyCardProps {
 export function EditEmergencyCard(p: EditEmergencyCardProps) {
   const { t } = useTranslation();
   const c = color[useColorScheme() === 'dark' ? 'dark' : 'light'];
-  const [typing, setTyping] = useState<Typed>({ allergies: '', conditions: '', medicines: '' });
+  const [typing, setTypingState] = useState<Typed>(p.typing ?? { allergies: '', conditions: '', medicines: '' });
+  const setTyping = (next: Typed) => { setTypingState(next); p.onTyping?.(next); };
   const [fullKey, setFullKey] = useState<ListKey | null>(null);
   const [undo, setUndo] = useState<{ key: ListKey; at: number; item: string } | null>(null);
   const notRecorded = t('emergency.notRecorded');

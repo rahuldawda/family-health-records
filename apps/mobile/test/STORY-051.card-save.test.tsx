@@ -1,6 +1,6 @@
 // STORY-051: saving the emergency card with no answer reads the card again; when nothing can be read, only that it may not be saved is said.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { cardToRow } from '@fhr/core';
+import { cardToRow, clearEmergencyDrafts } from '@fhr/core';
 import { all } from './helpers/flow-runner.ts';
 
 const runner = vi.hoisted(() => ({ current: null as null | ReturnType<typeof import('./helpers/flow-runner.ts').flowRunner> }));
@@ -43,7 +43,7 @@ async function save(read: 'there' | 'not there' | 'unreadable') {
 }
 
 describe('STORY-051 saving the emergency card with no answer', () => {
-  beforeEach(() => { runner.current!.reset(); });
+  beforeEach(() => { runner.current!.reset(); clearEmergencyDrafts(); });
   it('STORY-051 closes the form when the card reads back as sent', async () => { expect((await save('there')).editing).toBeUndefined(); });
   it('STORY-051 says it could not save when the card reads otherwise', async () => { expect((await save('not there')).editing).toBe('failed'); });
   it('STORY-051 says only that it may not be saved when the card cannot be read', async () => { expect((await save('unreadable')).editing).toBe('unsure'); });
