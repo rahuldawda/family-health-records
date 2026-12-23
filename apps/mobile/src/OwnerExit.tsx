@@ -121,8 +121,9 @@ function Transfer(p: OwnerExitProps & { fam: FamilyView }) {
         if (!target) return;
         setBusy('working');
         void (async () => {
-          const r = await p.api.transferOwnership(await p.token(), { targetAccountId: target.id });
-          if (r.ok) p.onTransferred(target.name); else { setConfirming(false); setBusy('failed'); }
+          const token = await p.token().catch(() => null); // a session that cannot be read ends in the failure state, never in "working"
+          const r = token ? await p.api.transferOwnership(token, { targetAccountId: target.id }) : null;
+          if (r?.ok) p.onTransferred(target.name); else { setConfirming(false); setBusy('failed'); }
         })();
       }}
     />
@@ -197,8 +198,9 @@ function Person(p: OwnerExitProps & { person: HeldPerson; innerBackRef: MutableR
   });
   const preview = async () => {
     setDialog({ dates: null, hasOpenInvite: false, state: 'ready' });
-    const r = await p.api.previewWithdrawal(await p.token(), x.id);
-    setDialog(r.ok ? { dates: r.preview, hasOpenInvite: r.preview.hasOpenInvite, state: 'ready' } : { dates: null, hasOpenInvite: false, state: isDenied(r) ? 'not_allowed' : 'error' });
+    const token = await p.token().catch(() => null);
+    const r = token ? await p.api.previewWithdrawal(token, x.id) : null;
+    setDialog(r?.ok ? { dates: r.preview, hasOpenInvite: r.preview.hasOpenInvite, state: 'ready' } : { dates: null, hasOpenInvite: false, state: r && isDenied(r) ? 'not_allowed' : 'error' });
   };
   if (dialog) {
     return (
@@ -208,8 +210,9 @@ function Person(p: OwnerExitProps & { person: HeldPerson; innerBackRef: MutableR
         onConfirm={() => {
           setDialog({ ...dialog, state: 'saving' });
           void (async () => {
-            const r = await p.api.withdrawConsent(await p.token(), x.id);
-            setDialog(r.ok ? { dates: r.dates, hasOpenInvite: dialog.hasOpenInvite, state: 'done' } : { ...dialog, state: isDenied(r) ? 'not_allowed' : 'error' });
+            const token = await p.token().catch(() => null);
+            const r = token ? await p.api.withdrawConsent(token, x.id) : null;
+            setDialog(r?.ok ? { dates: r.dates, hasOpenInvite: dialog.hasOpenInvite, state: 'done' } : { ...dialog, state: r && isDenied(r) ? 'not_allowed' : 'error' });
           })();
         }}
       />
@@ -239,8 +242,9 @@ function Person(p: OwnerExitProps & { person: HeldPerson; innerBackRef: MutableR
           onConfirmDecline={() => {
             setDecline('working');
             void (async () => {
-              const r = await p.api.declineChild(await p.token(), x.id);
-              if (r.ok) p.onList(); else setDecline('failed');
+              const token = await p.token().catch(() => null);
+              const r = token ? await p.api.declineChild(token, x.id) : null;
+              if (r?.ok) p.onList(); else setDecline('failed');
             })();
           }}
         />
@@ -268,9 +272,10 @@ function Undo(p: OwnerExitProps & { person: { id: string; name: string; child: b
   });
   const save = async (m: AgreeMethod | 'button') => {
     setStatus('saving');
-    const u = await p.api.undoWithdrawal(await p.token(), { profileId: id, method: m, attested: true, textVersion: p.person.child ? CONSENT_VERSIONS.parental : CONSENT_VERSIONS.managed_adult });
-    if (u.ok) { p.onList(); return; }
-    const why = undoFailureReason(u);
+    const token = await p.token().catch(() => null);
+    const u = token ? await p.api.undoWithdrawal(token, { profileId: id, method: m, attested: true, textVersion: p.person.child ? CONSENT_VERSIONS.parental : CONSENT_VERSIONS.managed_adult }) : null;
+    if (u?.ok) { p.onList(); return; }
+    const why = u && !u.ok ? undoFailureReason(u) : null;
     if (why) setRefused(why); else setStatus('failed');
   };
   if (refused) {
@@ -312,9 +317,10 @@ function Invite(p: OwnerExitProps & { fam: FamilyView; personId: string; onList:
         if (!role) return;
         setF({ ...f, status: 'creating' });
         void (async () => {
-          const r = await p.api.createInvite(await p.token(), { groupId: p.fam.groupId, role, claimProfileId: p.personId, handoverEmail: f.email });
-          if (r.ok) p.onReady(r.invite.link, r.invite.expiresOn);
-          else if (r.code === 'invalid_email') setF((x) => ({ ...x, rejected: true, status: 'idle' }));
+          const token = await p.token().catch(() => null);
+          const r = token ? await p.api.createInvite(token, { groupId: p.fam.groupId, role, claimProfileId: p.personId, handoverEmail: f.email }) : null;
+          if (r?.ok) p.onReady(r.invite.link, r.invite.expiresOn);
+          else if (r && r.code === 'invalid_email') setF((x) => ({ ...x, rejected: true, status: 'idle' }));
           else setF((x) => ({ ...x, status: 'failed' }));
         })();
       }}

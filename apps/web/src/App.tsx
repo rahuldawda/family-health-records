@@ -355,7 +355,7 @@ export function App({ s }: { s: Services }) {
   // The person agrees again (CN-1 to CN-3); both consents are recorded by the server, then the gate runs as for any sign-in. `consent_missing`: the texts changed, so the check is made again.
   async function reconsent() {
     setGate((g) => (g.k === 'reconsent' ? { ...g, busy: true, error: null } : g));
-    const token = await s.manager.getAccessToken();
+    const token = await s.manager.getAccessToken().catch(() => null);
     const r = token ? await s.family.recordConsentAgain(token, { privacyTextVersion: TEXT_VERSIONS.privacy_notice, familyTextVersion: TEXT_VERSIONS.family_visibility }) : { ok: false as const, code: 'failed' as const };
     if (r.ok) { setGate({ k: 'checking' }); setGateTry((n) => n + 1); return; }
     if (r.code === 'consent_missing' || r.code === 'consent_outdated') {
