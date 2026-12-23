@@ -224,6 +224,7 @@ jobs:
         if: needs.changes.outputs.lint_types != 'false'
         run: |
           set -euo pipefail
+          node --test scripts/ci/setup-retry.test.mjs
           bash scripts/ci/test-retry.sh
           bash scripts/ci/test-adb-bounded.sh
           bash scripts/ci/test-apt-deb-cache.sh

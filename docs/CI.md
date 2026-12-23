@@ -921,7 +921,16 @@ STORY-085 failed there with `WorkerAlreadyRetired` on `get-about-you` during a b
 
 **No other key.** The CLI 3.7.0 config schema (read from the binary) has under `[edge_runtime]` only `enabled`, `image`, `policy` (`per_worker` or `oneshot`), `deno_version`, `inspector_port` and `secrets`, and `functions serve` has no worker flag (its flags are no-verify-jwt, env-file, import-map and the inspect ones). A longer worker lifetime or a concurrency limit cannot be set.
 
-**What is left.** `WorkerAlreadyRetired` stays a rare race. A counted retry would have to sit between the client and the runtime (the tests are protected and the browser has no hook), for example a small proxy in front of `functions/v1`; that is more than this PR and is the team lead's decision. Until then the report script labels it, the flake ledger counts it (`edge-runtime-stall`), and a failure with `WorkerAlreadyRetired` in its log is a re-run, not a code change.
+**What is left: `WorkerAlreadyRetired`.** It stays a rare race: the CLI's main service retries it only for a request without a body, so a POST is answered by the runtime itself. On 23 Dec 2026 it failed a test's set-up (job 158323583078, `redeem-invite answered 500`). A probe on edge-runtime v1.82.0 with the CLI's served main service (12 POST loops, a 4 s wall clock) saw:
+
+| Answer | Body | Did the handler run? |
+|---|---|---|
+| 500 (`WorkerAlreadyRetired`) | `{"code":"Internal Server Error","message":"Request failed due to an internal server error"}` | No (0 of 35 traced) |
+| 503 (connection aborted) | empty | Yes (9 of 9) |
+
+The test **set-up** helpers therefore send through `sendSetup` (`e2e/support/setup-retry.ts`): one repeat, only for that exact 500 body, each one an `fhr-flake` annotation (`label=worker-retired-setup`, counted by the flake ledger). Our own 500 (`{"error":"server_error"}`), a 503 and every other answer fail at once. Assertions, the app's own requests and Playwright retry nothing. The four helpers are protected files, so they change through `docs/testing/s5-protected-amendments/amend-setup-worker-retired.mjs` (qa-lead; until it is applied nothing repeats). The runtime writes the same body for any error it has no code for, so another such error after a handler had run cannot be told apart; repeated set-up would then fail on its own check (an invite already used), not pass.
+
+A failure with `WorkerAlreadyRetired` in its log **outside set-up** is still a re-run, not a code change; the report script labels it and the flake ledger counts it (`edge-runtime-stall`).
 
 ### Sandbox mode of the CI-only shim (approved by the security-engineer, 20 Dec 2026: docs/security/reviews/infra-sandbox-mode.md)
 
