@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Pressable, Text, TextInput, useColorScheme, View } from 'react-native';
+import { useState, type ComponentRef } from 'react';
+import { AccessibilityInfo, Pressable, Text, TextInput, useColorScheme, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { BLOOD_GROUPS, LIST_MAX_ITEMS, addTyped, emptyCard, foldTyped, type EmergencyCardErrors, type EmergencyCardInput, type ListKey, type Typed } from '@fhr/core';
 import { disabledBox } from '../disabled-look.ts';
@@ -20,6 +20,10 @@ export interface EditEmergencyCardProps {
   /** `unsure`: the save got no answer and the card could not be read back. */
   status: 'idle' | 'saving' | 'failed' | 'unsure';
   errors?: EmergencyCardErrors;
+  /** The card was changed after the draft began: the notice and its three choices stand at the top, and there is no ordinary Save. */
+  changed?: boolean;
+  onSeeNew?: () => void;
+  onDiscardTyped?: () => void;
   onAdd: () => void;
   onEdit: () => void;
   onChange: (draft: EmergencyCardInput) => void;
@@ -31,6 +35,9 @@ export interface EditEmergencyCardProps {
   onCancel: () => void;
 }
 
+
+/** TalkBack goes to the notice's title when it appears. One function for every render, so React calls it only when the title is first drawn. */
+const focusTitle = (node: ComponentRef<typeof View> | null): void => { if (node) AccessibilityInfo?.sendAccessibilityEvent?.(node, 'focus'); };
 
 /** The emergency card (STORY-050): read-only for everyone, with an edit form (EC-3, a Standard screen: 56 dp main controls, 48 dp at least) for those who may edit. An empty field says "Not recorded". */
 export function EditEmergencyCard(p: EditEmergencyCardProps) {
@@ -77,6 +84,27 @@ export function EditEmergencyCard(p: EditEmergencyCardProps) {
     const invalid = p.errors?.phone ? ({ 'aria-invalid': true } as object) : {};
     return (
       <View testID="ec-form">
+        {p.changed ? (
+          <View testID="ec-changed" style={{ gap: space[4], marginTop: space[4] }}>
+            <View ref={focusTitle} accessible accessibilityRole="header" accessibilityLiveRegion="polite"><Text style={{ color: c.onSurface, fontSize: type.title.size, lineHeight: type.title.lineHeight, fontWeight: '500' }}>{t('emergency.changedTitle')}</Text></View>
+            <Text style={[body, { marginBottom: 0 }]}>{t('emergency.changedBody')}</Text>
+            <Pressable testID="ec-see-new" accessibilityRole="button" accessibilityLabel={t('emergency.changedSee')} onPress={p.onSeeNew} style={[button(true), { marginTop: 0 }]}>
+              <Text style={buttonText(true)}>{t('emergency.changedSee')}</Text>
+            </Pressable>
+            <Pressable testID="ec-discard" accessibilityRole="button" accessibilityLabel={t('emergency.changedDiscard')} onPress={p.onDiscardTyped} style={[button(false), { marginTop: 0 }]}>
+              <Text style={buttonText(false)}>{t('emergency.changedDiscard')}</Text>
+            </Pressable>
+            {p.status === 'failed' ? <Text testID="ec-save-failed" accessibilityRole="alert" style={[err, { marginBottom: 0 }]}>{t('emergency.saveFailedNoEdit')}</Text> : null}
+            {p.status === 'unsure' ? <Text testID="ec-save-unsure" accessibilityLiveRegion="polite" style={[body, { marginBottom: 0 }]}>{t('emergency.saveUnsureNoEdit')}</Text> : null}
+            <Text style={[body, { marginBottom: 0 }]}>{t('emergency.changedReplaceWarn')}</Text>
+            {!p.online ? <Text testID="ec-offline" accessibilityLiveRegion="polite" style={[note, { marginBottom: 0 }]}>{t('emergency.offline')}</Text> : null}
+            <Pressable testID="ec-save-over" accessibilityRole="button" accessibilityLabel={saving ? t('emergency.saving') : t('emergency.changedReplace')} accessibilityState={{ disabled: saveOff, busy: saving }} disabled={saveOff} onPress={save}
+              style={[button(false), { marginTop: 0, flexDirection: 'row', borderColor: c.error }, saveOff ? disabledBox(c, false) : null]}>
+              <Text importantForAccessibility="no" accessibilityElementsHidden style={[buttonText(false), { color: saveOff ? c.onSurfaceVariant : c.error, marginRight: space[2] }]}>{t('common.iconError')}</Text>
+              <Text style={[buttonText(false), { color: saveOff ? c.onSurfaceVariant : c.error, flexShrink: 1 }]}>{saving ? t('emergency.saving') : t('emergency.changedReplace')}</Text>
+            </Pressable>
+          </View>
+        ) : null}
         <Text accessibilityRole="header" style={label}>{t('emergency.bloodGroup')}</Text>
         {p.errors?.bloodGroup ? <Text testID="ec-error-blood-group" style={err}>{t('emergency.errorBloodGroup')}</Text> : null}
         {[null, ...BLOOD_GROUPS].map((g) => {
@@ -140,15 +168,17 @@ export function EditEmergencyCard(p: EditEmergencyCardProps) {
         {p.errors?.contact ? <Text testID="ec-error-contact" accessibilityRole="alert" style={err}>{t('emergency.errorContact')}</Text> : null}
         <Text style={note}>{t('emergency.c7Visible')}</Text>
         <Text style={note}>{t('emergency.c7Removal')}</Text>
-        {p.status === 'unsure' ? (
+        {p.status === 'unsure' && !p.changed ? (
           // the plain notice: no error look (the kit's Banner colours, without bringing the kit into the card's own module graph)
           <View style={{ backgroundColor: c.primaryContainer, borderRadius: radius.md, padding: space[3], marginBottom: space[2] }}><Text testID="ec-save-unsure" accessibilityLiveRegion="polite" style={[body, { color: c.onPrimaryContainer, marginBottom: 0 }]}>{t('emergency.saveUnsure')}</Text></View>
         ) : null}
-        {!p.online ? <Text testID="ec-offline" accessibilityLiveRegion="polite" style={note}>{t('emergency.offline')}</Text> : null}
-        {p.status === 'failed' ? <Text testID="ec-save-failed" accessibilityRole="alert" style={err}>{t('emergency.saveFailed')}</Text> : null}
-        <Pressable testID="ec-save" accessibilityRole="button" accessibilityLabel={saving ? t('emergency.saving') : t('emergency.save')} accessibilityState={{ disabled: saveOff, busy: saving }} disabled={saveOff} onPress={save} style={[button(true), saveOff ? disabledBox(c, true) : null]}>
-          <Text style={[buttonText(true), saveOff ? { color: c.onSurfaceVariant } : null]}>{saving ? t('emergency.saving') : t('emergency.save')}</Text>
-        </Pressable>
+        {!p.online && !p.changed ? <Text testID="ec-offline" accessibilityLiveRegion="polite" style={note}>{t('emergency.offline')}</Text> : null}
+        {p.status === 'failed' && !p.changed ? <Text testID="ec-save-failed" accessibilityRole="alert" style={err}>{t('emergency.saveFailed')}</Text> : null}
+        {p.changed ? null : (
+          <Pressable testID="ec-save" accessibilityRole="button" accessibilityLabel={saving ? t('emergency.saving') : t('emergency.save')} accessibilityState={{ disabled: saveOff, busy: saving }} disabled={saveOff} onPress={save} style={[button(true), saveOff ? disabledBox(c, true) : null]}>
+            <Text style={[buttonText(true), saveOff ? { color: c.onSurfaceVariant } : null]}>{saving ? t('emergency.saving') : t('emergency.save')}</Text>
+          </Pressable>
+        )}
         <Pressable testID="ec-cancel" accessibilityRole="button" accessibilityLabel={t('common.cancel')} onPress={p.onCancel} style={button(false)}>
           <Text style={buttonText(false)}>{t('common.cancel')}</Text>
         </Pressable>

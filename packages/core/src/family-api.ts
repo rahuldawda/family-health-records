@@ -109,15 +109,17 @@ export function createFamilyApi(o: BackendOptions & { startupTimeoutMs?: number 
     }
   }
   /** INSERT or PATCH on /rest/v1/<path> with the person's token. A thrown fetch is status 0; the body is read only for PostgREST's error `code`. */
-  async function write(method: 'POST' | 'PATCH', path: string, accessToken: string, body: unknown): Promise<{ status: number; code: string }> {
+  async function write(method: 'POST' | 'PATCH', path: string, accessToken: string, body: unknown, count = false): Promise<{ status: number; code: string; rows?: number }> {
     try {
       const res = await doFetch(`${base}/rest/v1/${path}`, {
         method, credentials: 'omit', referrerPolicy: 'no-referrer', body: JSON.stringify(body),
-        headers: { apikey: o.publishableKey, 'content-type': 'application/json', authorization: `Bearer ${accessToken}`, prefer: 'return=minimal' },
+        headers: { apikey: o.publishableKey, 'content-type': 'application/json', authorization: `Bearer ${accessToken}`, prefer: count ? 'return=representation' : 'return=minimal' },
       });
-      let code = '';
+      let code = ''; let rows: number | undefined;
       if (!res.ok) { try { const j: unknown = await res.json(); code = isRecord(j) ? str(j.code) : ''; } catch { /* no body */ } }
-      return { status: res.status, code };
+      // an unreadable answer to a counted write is no answer: the throw below is status 0, and the caller reads the card again
+      else if (count) { const j: unknown = await res.json(); if (!Array.isArray(j)) throw new TypeError('unreadable'); rows = j.length; }
+      return { status: res.status, code, ...(rows === undefined ? {} : { rows }) };
     } catch {
       return { status: 0, code: '' };
     }
@@ -491,12 +493,26 @@ export function createFamilyApi(o: BackendOptions & { startupTimeoutMs?: number 
           if (!r.ok || !Array.isArray(r.json)) return { data: null, error: { code: String(r.status) } };
           return { data: isRecord(r.json[0]) ? (r.json[0] as unknown as EmergencyCardRow) : null, error: null };
         },
-        upsert: async (profileId, row) => {
+        upsert: async (profileId, row, since) => {
+          const card = `emergency_cards?profile_id=eq.${encodeURIComponent(profileId)}`;
+          // the form started from a card: change that version of it only. No row changed is a newer card, or (the version still the same) no right to write.
+          if (typeof since === 'string') {
+            const upd = await write('PATCH', `${card}&updated_at=eq.${encodeURIComponent(since)}&select=profile_id`, accessToken, row, true);
+            if (upd.status === 0) throw new TypeError('offline');
+            if (upd.status < 200 || upd.status >= 300) return { error: { code: upd.code || String(upd.status) } };
+            if (upd.rows !== 0) return { error: null };
+            const now = await get(`${card}&select=updated_at`, accessToken);
+            if (now.status === 0) throw new TypeError('offline');
+            if (!now.ok || !Array.isArray(now.json)) return { error: { code: String(now.status) } };
+            const row0 = now.json[0];
+            return { error: { code: isRecord(row0) && row0['updated_at'] !== since ? 'changed' : '42501' } };
+          }
           const ins = await write('POST', 'emergency_cards', accessToken, { ...row, profile_id: profileId });
           if (ins.status === 0) throw new TypeError('offline');
           if (ins.status >= 200 && ins.status < 300) return { error: null };
           if (ins.code !== '23505') return { error: { code: ins.code || String(ins.status) } };
-          const upd = await write('PATCH', `emergency_cards?profile_id=eq.${encodeURIComponent(profileId)}`, accessToken, row);
+          if (since === null) return { error: { code: 'changed' } };
+          const upd = await write('PATCH', card, accessToken, row);
           if (upd.status === 0) throw new TypeError('offline');
           return upd.status >= 200 && upd.status < 300 ? { error: null } : { error: { code: upd.code || String(upd.status) } };
         },

@@ -21,7 +21,7 @@ export { noteUndone, noteWithdrawn, withdrawnAfterRead } from './withdrawn-known
 export { limitRefresh } from './api-fetch.ts';
 export { createPlace, type Place } from './still-here.ts';
 export { clearEmergencyDrafts, emergencyDrafts, sameOnCard, type EmergencyEditState } from './emergency-drafts.ts';
-export { saveAboutReadBack, saveCardReadBack, writeOutcome, type WriteOutcome } from './write-outcome.ts';
+export { saveAboutReadBack, saveCardReadBack, saveDraftCard, writeOutcome, type DraftSaveResult, type NewerCard, type WriteOutcome } from './write-outcome.ts';
 export type { OfflineCardRow, AboutYou, AgreementMethod, NewProfile, CreatedInvite, FamilyApi, InviteRoleWord, OpenInviteRow, FamilyFailure, FamilyResult, SaveAboutYouResult } from './family-api.ts';
 export { joinWithInvite } from './join-invite.ts';
 export type { BackendResult, JoinPorts, JoinStatus } from './join-invite.ts';

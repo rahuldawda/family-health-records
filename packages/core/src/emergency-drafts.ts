@@ -12,6 +12,11 @@ export interface EmergencyEditState {
   typing?: Typed;
   status: 'idle' | 'saving' | 'failed' | 'unsure';
   errors?: EmergencyCardErrors;
+  /** The version (`updated_at`; null: there was no card) and content of the card the draft began from. */
+  since?: string | null;
+  base?: EmergencyCardInput | null;
+  /** The card was changed since the draft began: the card as it is now. While set, nothing is saved until the person has chosen. */
+  newer?: { card: EmergencyCardInput | null; since: string | null };
   /** Which opening of the form this is: a late save answer of an earlier one changes nothing. */
   opened: number;
 }
@@ -52,10 +57,25 @@ export const emergencyDrafts = {
     changed();
   },
   /** "Edit": the form opens on the card `from`, with what was typed before if there is anything. */
-  open(key: string, from: EmergencyCardInput | null = null): void {
+  open(key: string, from: EmergencyCardInput | null = null, since?: string | null): void {
     lastAccount = key.slice(0, key.indexOf(':'));
     const e = entries.get(key);
-    entries.set(key, e ? { ...e, on: true, from } : { on: true, status: 'idle', opened: ++seq, from });
+    const fresh = (): EmergencyEditState => ({ on: true, status: 'idle', opened: ++seq, from, base: from, since });
+    if (!e) entries.set(key, fresh());
+    else {
+      const unadded = Object.values(e.typing ?? {}).some((x) => x.trim() !== '');
+      const typed = !!e.draft || unadded;
+      const begun = { ...e, on: true, from, base: from, since, newer: undefined };
+      const same = (a: EmergencyCardInput | null | undefined, b: EmergencyCardInput | null) => (a && b ? sameOnCard(a, b) : !a && !b);
+      // nothing typed, so the draft now begins at this card
+      if (!typed) entries.set(key, begun);
+      else if (since === undefined || e.since === undefined || since === e.since) entries.set(key, { ...e, on: true, from });
+      // the card already says what was typed: the draft goes
+      else if (!unadded && from && same(e.draft, from)) entries.set(key, fresh());
+      // a new version with the same content is no change
+      else if (same(e.base, from)) entries.set(key, begun);
+      else entries.set(key, { ...e, on: true, from, newer: { card: from, since } });
+    }
     changed();
   },
   /** Only an entry that is still there is written: nothing comes back after Cancel or sign-out. `opened` limits it to that opening. */

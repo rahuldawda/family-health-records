@@ -17,6 +17,10 @@ export interface EditEmergencyCardProps {
   /** `unsure`: the save got no answer and the card could not be read back. */
   status: 'idle' | 'saving' | 'failed' | 'unsure';
   errors?: EmergencyCardErrors;
+  /** The card was changed after the draft began: the notice and its three choices stand at the top, and there is no ordinary Save. */
+  changed?: boolean;
+  onSeeNew?: () => void;
+  onDiscardTyped?: () => void;
   onAdd: () => void;
   onEdit: () => void;
   onChange: (draft: EmergencyCardInput) => void;
@@ -27,6 +31,9 @@ export interface EditEmergencyCardProps {
   onSave: (card: EmergencyCardInput) => void;
   onCancel: () => void;
 }
+
+/** The page goes to the notice's title when it appears, and a screen reader reads it. One function for every render, so React calls it only when the title is first drawn. */
+const focusTitle = (node: HTMLElement | null): void => { node?.focus(); };
 
 /** The emergency card (STORY-050): read-only for everyone, with an edit form (EC-3, a Standard screen: 56 px controls) for those who may edit. An empty field says "Not recorded". */
 export function EditEmergencyCard(p: EditEmergencyCardProps) {
@@ -71,7 +78,22 @@ export function EditEmergencyCard(p: EditEmergencyCardProps) {
     };
     return (
       <div ref={rootRef}>
-        <form className="ec-form" data-testid="ec-form" aria-busy={saving} onSubmit={(e) => { e.preventDefault(); save(); }}>
+        <form className="ec-form" data-testid="ec-form" aria-busy={saving} onSubmit={(e) => { e.preventDefault(); if (!p.changed) save(); }}>
+          {p.changed ? (
+            <div data-testid="ec-changed" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
+              <h2 className="ec-label" tabIndex={-1} ref={focusTitle}>{t('emergency.changedTitle')}</h2>
+              <p>{t('emergency.changedBody')}</p>
+              <button type="button" className="btn btn-primary ec-button" data-testid="ec-see-new" onClick={p.onSeeNew}>{t('emergency.changedSee')}</button>
+              <button type="button" className="btn btn-outlined ec-button" data-testid="ec-discard" onClick={p.onDiscardTyped}>{t('emergency.changedDiscard')}</button>
+              {p.status === 'failed' ? <p className="banner banner-error" role="alert" data-testid="ec-save-failed">{t('emergency.saveFailedNoEdit')}</p> : null}
+              {p.status === 'unsure' ? <p className="banner" role="status" data-testid="ec-save-unsure">{t('emergency.saveUnsureNoEdit')}</p> : null}
+              <p id="ec-replace-warn">{t('emergency.changedReplaceWarn')}</p>
+              {!p.online ? <p id="ec-offline-reason" className="note" role="status" data-testid="ec-offline">{t('emergency.offline')}</p> : null}
+              <button type="button" className="btn btn-outlined btn-danger ec-button" data-testid="ec-save-over" aria-disabled={saveOff ? true : undefined} aria-describedby={!p.online ? 'ec-replace-warn ec-offline-reason' : 'ec-replace-warn'} onClick={save}>
+                <span aria-hidden="true">{t('common.iconError')} </span>{saving ? t('emergency.saving') : t('emergency.changedReplace')}
+              </button>
+            </div>
+          ) : null}
           <div className="ec-field">
             <label htmlFor="ec-blood-group" className="ec-label">{t('emergency.bloodGroup')}</label>
             <select id="ec-blood-group" className="ec-select" data-testid="ec-input-blood-group" value={d.bloodGroup ?? ''} aria-invalid={p.errors?.bloodGroup ? true : undefined} aria-describedby={p.errors?.bloodGroup ? 'ec-error-blood-group' : undefined}
@@ -131,10 +153,10 @@ export function EditEmergencyCard(p: EditEmergencyCardProps) {
             <p className="note">{t('emergency.c7Visible')}</p>
             <p className="note">{t('emergency.c7Removal')}</p>
           </fieldset>
-          {p.status === 'failed' ? <p className="banner banner-error" role="alert" data-testid="ec-save-failed">{t('emergency.saveFailed')}</p> : null}
-          {p.status === 'unsure' ? <p className="banner" role="status" data-testid="ec-save-unsure">{t('emergency.saveUnsure')}</p> : null}
-          {!p.online ? <p id="ec-offline-reason" className="note" role="status" data-testid="ec-offline">{t('emergency.offline')}</p> : null}
-          <button type="submit" className="btn btn-primary ec-button" data-testid="ec-save" aria-disabled={saveOff ? true : undefined} aria-describedby={!p.online ? 'ec-offline-reason' : undefined}>{saving ? t('emergency.saving') : t('emergency.save')}</button>
+          {p.status === 'failed' && !p.changed ? <p className="banner banner-error" role="alert" data-testid="ec-save-failed">{t('emergency.saveFailed')}</p> : null}
+          {p.status === 'unsure' && !p.changed ? <p className="banner" role="status" data-testid="ec-save-unsure">{t('emergency.saveUnsure')}</p> : null}
+          {!p.online && !p.changed ? <p id="ec-offline-reason" className="note" role="status" data-testid="ec-offline">{t('emergency.offline')}</p> : null}
+          {p.changed ? null : <button type="submit" className="btn btn-primary ec-button" data-testid="ec-save" aria-disabled={saveOff ? true : undefined} aria-describedby={!p.online ? 'ec-offline-reason' : undefined}>{saving ? t('emergency.saving') : t('emergency.save')}</button>}
           <button type="button" className="btn btn-outlined ec-button" data-testid="ec-cancel" onClick={p.onCancel}>{t('common.cancel')}</button>
         </form>
       </div>

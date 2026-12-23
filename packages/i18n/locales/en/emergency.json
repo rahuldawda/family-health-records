@@ -57,6 +57,14 @@
     "saveFailedOnCard": "Your last changes were not saved. Press Edit card, then Save.",
     "saveUnsureOnCard": "Your last changes may not be saved. When you have internet, press Edit card, then Save.",
     "saveFailedNoEdit": "Your last changes were not saved.",
-    "saveUnsureNoEdit": "Your last changes may not be saved."
+    "saveUnsureNoEdit": "Your last changes may not be saved.",
+    "changedTitle": "This card was changed after you started typing.",
+    "changedBody": "What you typed is still here. It is not saved.",
+    "changedSee": "See the new card",
+    "changedDiscard": "Delete what I typed",
+    "changedReplaceWarn": "The newer changes on the card will be lost, such as a new allergy or medicine.",
+    "changedReplace": "Save over the new card",
+    "saveChangedOnCard": "What you typed is not saved, because the card was changed. Press Edit card to choose what to do.",
+    "saveChangedNoEdit": "What you typed is not saved, because the card was changed."
   }
 }
