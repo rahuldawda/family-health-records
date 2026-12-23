@@ -1,0 +1,237 @@
+# Fast Android loop: try a flow fix before the full CI (docs/CI.md, "Fast Android loop"). Started by hand (Actions, android-flows, Run workflow): a branch, the
+# Maestro flow names, and one seed group. It builds the same E2E APK as the `android` job of ci.yml (x86_64 only, the same Gradle, pnpm and AVD caches, the same local
+# backend, test sign-in provider, trust shim, MinIO and Edge Functions), boots the emulator and runs ONLY those flows through scripts/ci/run-maestro.sh (FLOWS_ONLY mode).
+# About 15 min. No secret, no environment, contents: read, no deploy, no artifact except the Maestro output (hierarchy dumps and logs) when a flow fails.
+# The flows and the seed are not changed by this workflow: it reads them from the branch it checks out.
+name: android-flows
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch (or tag or commit) to build and test
+        required: true
+        type: string
+      flows:
+        description: "Flow names in e2e/mobile, space separated, without .yaml (for example: STORY-051-damaged-store STORY-051-emergency-card-offline)"
+        required: true
+        type: string
+      seed:
+        description: "Seed group: none, joined, invites, s3:<command>, person:<command>, b:<command> or s5a:<command> (docs/CI.md, Fast Android loop)"
+        required: true
+        default: joined
+        type: string
+      identity:
+        description: Test sign-in identity to set after the seed (sister, owner, ...); empty for none
+        required: false
+        default: ""
+        type: string
+      flow_env:
+        description: "Extra KEY=VALUE pairs for every flow, space separated (for example WHO=brother)"
+        required: false
+        default: ""
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: android-flows-${{ github.run_id }}
+  cancel-in-progress: false
+
+env:
+  # Emulator API level and target (OD-017: fall back to 34 only if Maestro cannot drive 36).
+  ANDROID_API_LEVEL: "36"
+  # The platform Gradle compiles against: Expo SDK 58 libraries need 37. Not the target, which stays 36.
+  ANDROID_COMPILE_SDK: "37"
+  ANDROID_BUILD_TOOLS: "36.0.0"
+  JAVA_VERSION: "17"
+  MAESTRO_VERSION: "2.14.0"
+  # sha256 of maestro.zip for cli-2.14.0, from the GitHub release asset digest (checked 19 Dec 2026).
+  MAESTRO_ZIP_SHA256: "8ec4d45b57d8fe1cabac5063fba93fe8badd1b0768a01918be2c192b28b96500"
+  SUPABASE_CLI_VERSION: "3.7.0"
+  # Every TCP port a stack job binds (scripts/ci/check-ports.sh PORTS is checked against this by scripts/ci/reserved-ports.test.mjs). The first step of each
+  # job that starts the stack reserves them from the kernel's ephemeral range (docs/CI.md, "Reserved ports"), so no outgoing connection takes one as its source port.
+  FHR_RESERVED_PORTS: "4173,8083,19000,54320-54329,54399,54990-54991"
+  # The origin create-invite puts in invite links (the functions env file, scripts/ci/serve-functions.sh) and the .int tests read.
+  # The same origin the e2e web app is served on (apps/web/playwright.config.ts: 127.0.0.1:4173). Not a secret.
+  WEB_ORIGIN: "http://127.0.0.1:4173"
+  CI: "true"
+  TURBO_TELEMETRY_DISABLED: "1"
+  DO_NOT_TRACK: "1"
+  # The Supabase CLI 3.7.0 bundles posthog-node; this switches its usage reporting off (same as deploy-backend.yml).
+  SUPABASE_TELEMETRY_DISABLED: "1"
+
+jobs:
+  android-flows:
+    name: android-flows
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    permissions:
+      contents: read
+    env:
+      MAESTRO_OUT: ${{ github.workspace }}/maestro-out
+      DESIGN_SCREENS: "0"
+      RUN_NIGHTLY: "0"
+    steps:
+      - name: Dummy Auth settings for the local stack (scripts/ci/e2e-env.sh)
+        run: bash scripts/ci/e2e-env.sh
+      - name: Reserve the stack's ports from the ephemeral range
+        run: sudo -n sysctl -w "net.ipv4.ip_local_reserved_ports=${FHR_RESERVED_PORTS}" || echo "::warning title=Ports not reserved::sysctl failed; scripts/ci/check-ports.sh tries again"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - run: bash scripts/ci/timing.sh mark "job start"
+      - uses: ./.github/actions/setup
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+      # Read-only on pull requests and read-write on main (the action's default), so PRs reuse main's cache.
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - name: Android SDK platform and build tools
+        timeout-minutes: 10
+        run: |
+          set -euo pipefail
+          yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          sdk="${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager"
+          # Newer platforms carry a minor version in the package name (e.g. android-37.0): take the listed one.
+          compile_pkg="$("${sdk}" --list 2>/dev/null | grep -oE "platforms;android-${ANDROID_COMPILE_SDK}(\.[0-9]+)?\b" | sort -u | head -1 || true)"
+          echo "compile platform package: ${compile_pkg:-not listed, Gradle installs it}"
+          bash scripts/ci/retry.sh --label sdkmanager-install -- "${sdk}" --install "platforms;android-${ANDROID_API_LEVEL}" ${compile_pkg:+"${compile_pkg}"} "build-tools;${ANDROID_BUILD_TOOLS}"
+          echo "${ANDROID_HOME}/build-tools/${ANDROID_BUILD_TOOLS}" >> "${GITHUB_PATH}"
+      - name: Allow KVM for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm
+      - uses: ./.github/actions/supabase-images
+      - name: Start local Supabase
+        timeout-minutes: 10
+        run: bash scripts/ci/start-supabase.sh --workdir backend -x studio,mailpit,imgproxy,realtime,postgres-meta
+      - name: Export local stack settings
+        run: bash scripts/ci/export-stack-env.sh
+      - uses: ./.github/actions/minio-image
+      - name: Start the local backend helpers and the Edge Functions, and set the E2E build flags (scripts/ci/e2e-backend.sh)
+        timeout-minutes: 12
+        run: bash scripts/ci/e2e-backend.sh
+      - name: PDFium lock check (S5-A5 gate 4)
+        run: node scripts/ci/check-pdfium-lock.mjs apps/mobile/modules/fhr-pdf/pdfium.lock.json
+      - name: Verify the four PDFium archives and their attestations (S5-A5 gate 1)
+        timeout-minutes: 5
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/ci/verify-pdfium.mjs --lock apps/mobile/modules/fhr-pdf/pdfium.lock.json --dir "${RUNNER_TEMP}/pdfium" --download
+      # The engine self-test of the E2E build runs these synthetic files; the web code's decisions for the same files are what its report is compared with (gate 3).
+      - name: Engine self-test fixtures and the web decisions (S5-A5 gate 3)
+        run: |
+          set -euo pipefail
+          node scripts/ci/write-engine-fixtures.mjs
+          node scripts/ci/engine-decisions.mjs --out "${RUNNER_TEMP}/web-decisions.json"
+      - name: Expo prebuild (Android)
+        timeout-minutes: 8
+        run: pnpm --filter @fhr/mobile run prebuild:android
+      - name: Gradle release build
+        timeout-minutes: 20
+        env:
+          NATIVE_ARCHITECTURES: ${{ 'x86_64' }}
+        run: |
+          set -euo pipefail
+          echo "native architectures: ${NATIVE_ARCHITECTURES}"
+          cd apps/mobile/android
+          # Maven Central answers 429 now and then (io.legere:pdfiumandroid, okio). Gradle retries a repository request 3 times with a short backoff by
+          # default; these two Gradle properties (not in the user guide, found in Gradle 8.14.3 and measured there, docs/CI.md "Maven Central 429") make it
+          # 6 tries with a 2 s doubling backoff (about 60 s in all) before the failure reaches retry.sh, which then waits 60 s and runs the build once more.
+          bash "${GITHUB_WORKSPACE}/scripts/ci/retry.sh" --label gradle-build --delay 60 -- ./gradlew assembleRelease --no-daemon --build-cache --console=plain -Dorg.gradle.internal.repository.max.tentatives=6 -Dorg.gradle.internal.repository.initial.backoff=2000 "-PreactNativeArchitectures=${NATIVE_ARCHITECTURES}" "-Ppdfium.archives=${RUNNER_TEMP}/pdfium"
+      # Known-vulnerability audit of the resolved Android dependencies (docs/CI.md, "Gradle dependency audit"): osv-scanner (pinned, SHA-256 checked),
+      # no account. Runs on the dependencies the build above just downloaded, so it adds well under a minute. Allow-list: scripts/ci/osv-scanner.toml.
+      - name: Locate the APK
+        run: |
+          set -euo pipefail
+          mapfile -t apks < <(find apps/mobile/android/app/build/outputs/apk -name '*.apk' -type f)
+          if [ "${#apks[@]}" -ne 1 ]; then
+            echo "::error::expected exactly one APK under apps/mobile/android/app/build/outputs/apk, found ${#apks[@]}"
+            printf '%s\n' "${apks[@]}"
+            exit 1
+          fi
+          echo "APK_PATH=${GITHUB_WORKSPACE}/${apks[0]}" >> "${GITHUB_ENV}"
+      - name: Sign for the emulator when the build is unsigned
+        run: |
+          set -euo pipefail
+          if apksigner verify "${APK_PATH}" > /dev/null 2>&1; then
+            echo "APK already signed"
+            exit 0
+          fi
+          ks="${RUNNER_TEMP}/ci-only.keystore"
+          keytool -genkeypair -keystore "${ks}" -storepass ci-only-pass -keypass ci-only-pass -alias ci -keyalg RSA -keysize 2048 -validity 2 -dname "CN=ci-only" > /dev/null
+          apksigner sign --ks "${ks}" --ks-pass pass:ci-only-pass --key-pass pass:ci-only-pass "${APK_PATH}"
+          apksigner verify "${APK_PATH}"
+          rm -f "${ks}"
+      - name: Install Maestro (pinned version, checksum verified)
+        timeout-minutes: 5
+        run: |
+          set -euo pipefail
+          bash scripts/ci/retry.sh --label maestro-download -- curl -fsSL -o "${RUNNER_TEMP}/maestro.zip" "https://github.com/mobile-dev-inc/maestro/releases/download/cli-${MAESTRO_VERSION}/maestro.zip"
+          echo "${MAESTRO_ZIP_SHA256}  ${RUNNER_TEMP}/maestro.zip" | sha256sum -c -
+          unzip -q "${RUNNER_TEMP}/maestro.zip" -d "${RUNNER_TEMP}/maestro"
+          ls "${RUNNER_TEMP}/maestro"
+          "${RUNNER_TEMP}/maestro/maestro/bin/maestro" --version
+          echo "${RUNNER_TEMP}/maestro/maestro/bin" >> "${GITHUB_PATH}"
+      - name: Restore the AVD snapshot cache
+        id: avd-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.android/avd/*
+            ~/.android/adb*
+          key: avd-${{ runner.os }}-api${{ env.ANDROID_API_LEVEL }}-google_apis-x86_64-v1
+      - name: Create the AVD and a snapshot (cache miss only)
+        if: steps.avd-cache.outputs.cache-hit != 'true'
+        timeout-minutes: 8
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: ${{ env.ANDROID_API_LEVEL }}
+          target: google_apis
+          arch: x86_64
+          force-avd-creation: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: false
+          script: echo "AVD snapshot generated for the cache"
+      - name: Save the AVD snapshot cache
+        if: always() && steps.avd-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.android/avd/*
+            ~/.android/adb*
+          key: avd-${{ runner.os }}-api${{ env.ANDROID_API_LEVEL }}-google_apis-x86_64-v1
+
+      - name: Boot the emulator and run only the named flows
+        timeout-minutes: 20
+        env:
+          INVITE_ORIGIN: http://10.0.2.2:4173
+          FLOWS_ONLY: ${{ inputs.flows }}
+          SEED_GROUP: ${{ inputs.seed }}
+          IDENTITY: ${{ inputs.identity }}
+          FLOW_ENV: ${{ inputs.flow_env }}
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: ${{ env.ANDROID_API_LEVEL }}
+          target: google_apis
+          arch: x86_64
+          force-avd-creation: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot-save
+          disable-animations: true
+          script: bash scripts/ci/run-maestro.sh english
+      - name: Serve log on failure (counts, first terminations, last 80 lines)
+        if: failure()
+        run: bash scripts/ci/functions-log-report.sh
+      - name: Upload Maestro output and screenshots
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: maestro-output-and-screens
+          path: ${{ env.MAESTRO_OUT }}
+          if-no-files-found: ignore
+          retention-days: 7

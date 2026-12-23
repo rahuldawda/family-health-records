@@ -6,7 +6,9 @@ import { dictEntries, entryOf, foldUnit } from './units.ts';
 
 export interface TextItem { text: string; x: number; y: number; w: number; h: number }
 /** Points, origin top-left, `y` the top of the item. */
-export interface PositionedText { page: number; width: number; height: number; items: TextItem[] }
+/** An image painted on the page (points, origin top-left). Optional: the adapter reports it so that an OCR layer over a scanned page is told apart from born-digital text (text-source.ts). */
+export interface PageImage { x: number; y: number; w: number; h: number }
+export interface PositionedText { page: number; width: number; height: number; items: TextItem[]; images?: PageImage[] }
 export type Box = [number, number, number, number];
 export interface ParsedRow {
   raw_text: string; raw_name: string; marker_code: string | null;

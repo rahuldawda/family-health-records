@@ -44,7 +44,7 @@ export async function textLayer(fx: Fixture): Promise<PositionedText[]> {
       const tc = await page.getTextContent();
       const items = tc.items.filter((i): i is typeof i & { str: string; transform: number[]; width: number; height: number } => 'str' in i)
         .map((i) => ({ text: i.str, x: i.transform[4]!, y: vp.height - i.transform[5]! - i.height, w: i.width, h: i.height }));
-      pages.push({ page: p, width: vp.width, height: vp.height, items });
+      pages.push({ page: p, width: vp.width, height: vp.height, items, images: [] }); // the synthetic digital fixtures paint no image; a real adapter reports the page's images
     }
   } finally { await task.destroy(); }
   return pages;
