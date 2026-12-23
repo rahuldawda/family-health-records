@@ -75,7 +75,7 @@ Both switches are off: `autoAcceptOn: false` in `thresholds.json` (every value g
 
 | Finding | Rule |
 |---|---|
-| H-A | Another specimen (the clinical word list, `specimen-words.json`) holds the rows. A sample label counts anywhere in a line of any length, above or below the table; what it names lasts until a sample line names blood, never ended by a heading. A specimen named only by a heading is also ended by a specific blood panel heading on a later page ("Lipid Profile"), not by a running header ("Biochemistry", "Laboratory Report") |
+| H-A | Another specimen (the clinical word list, `specimen-words.json`) holds the rows. A sample label counts anywhere in a line of any length, above or below the table; what it names lasts until a sample line names blood. No heading ends it, however specific (strict by decision, 23 Dec 2026: the cost is a few taps, the other cost is a wrong value in a chart nobody checked). Possible later improvement, once real reports have been looked at: a LATER page that names no specimen could end a hold named only by a heading, for urine only (never another fluid), at Lipid, Liver, Thyroid or CBC headings (clinical view, authored judgement, unverified) |
 | H-B | A row with a loose line within three text heights above or below that may be the other half of its name is held, also when other cells follow that line; if it shares a marker word the row gets no marker |
 | M-A | Two names that are not equal (titles, case and order ignored), read after a patient label, "Name:", "Pt. Name:" or a title: every value waits |
 | M-B | The same marker with different values: those wait. Rows after "previous", "control" or "last visit" results wait to the end of the file |

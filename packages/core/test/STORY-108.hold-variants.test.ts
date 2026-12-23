@@ -67,6 +67,16 @@ describe('STORY-108 H-A variants: a urine result is never accepted as a blood re
   it('STORY-108 H-A4 the heading ends in a full stop', async () => {
     await noneAccepted(['Urine biochemistry.', head, sodium]);
   });
+  // decided strict by the team lead (23 Dec 2026): no panel heading ends a specimen hold, however specific
+  it.each(['LIPID PROFILE', 'LIVER FUNCTION TEST', 'THYROID PROFILE', 'Lipid Profile'])('STORY-108 H-A5 "%s" on the page after a urine section does not end the hold', async (panel) => {
+    const r = await read([head, chol, { at: 'URINE BIOCHEMISTRY', gap: 40 }, { at: head, gap: 20 }, creat], [panel, head, ['Triglycerides', '120', 'mg/dL', '40 - 150']]);
+    expect(r.values.length).toBe(3);
+    expect(auto(r.values)).toEqual(['CHOL_TOTAL']);
+  });
+  it('STORY-108 H-A5 nor does a panel heading on the same page', async () => {
+    const r = await read([head, chol, { at: 'URINE BIOCHEMISTRY', gap: 40 }, { at: head, gap: 20 }, creat, { at: 'LIPID PROFILE', gap: 40 }, { at: head, gap: 20 }, ['Triglycerides', '120', 'mg/dL', '40 - 150']]);
+    expect(auto(r.values)).toEqual(['CHOL_TOTAL']);
+  });
   it('STORY-108 H-A control: a sample line that names blood ends it', async () => {
     const r = await read(['Sample Type: Urine', head, creat], ['Sample Type: Serum', head, chol]);
     expect(auto(r.values)).toEqual(['CHOL_TOTAL']);

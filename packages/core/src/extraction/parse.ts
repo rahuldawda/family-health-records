@@ -25,7 +25,7 @@ export interface ParsedRow {
   held: boolean;
 }
 /** What one page hands to the next: the document title, the panel a table continues under, and the names of the rows seen so far (the report's other names). */
-export interface PageState { title: string | null; panel: string | null; reportNames: string[]; /** The last line that named another specimen; a sample line naming blood ends it, and a heading ends one that a heading named. */ sample: string | null; /** Named by a sample line, so no heading ends it. */ sampleLine?: boolean; /** Under a "previous results" or "control" heading. */ held: boolean }
+export interface PageState { title: string | null; panel: string | null; reportNames: string[]; /** The last line that named another specimen; only a sample line naming blood ends it, never a heading. */ sample: string | null; /** Under a "previous" or "control" heading. */ held: boolean }
 export const emptyState = (): PageState => ({ title: null, panel: null, reportNames: [], sample: null, held: false });
 
 // ---------- shapes (formatting only: no medical value is written here)
@@ -50,10 +50,8 @@ const RE_SAMPLE_LINE = /^(?:sample|specimen)(?:\s+type)?\s*[:-]?(?:\s|$)/i;
 const RE_PREVIOUS_OR_CONTROL = /\b(?:previous|control|last visit|(?:last|past|prior|earlier) results?)\b/i;
 /** A sample label anywhere in a line, however long: "..., Sample Type: Urine, ...". */
 const RE_SAMPLE_LABEL = /\b(?:sample|specimen)(?:\s+type)?\s*[:-]/i;
-/** What a sample line says when the sample is blood; only this ends another specimen that a sample line named. */
+/** What a sample line says when the sample is blood; only this ends another specimen. */
 const RE_BLOOD = /\b(?:blood|serum|plasma|edta)\b/i;
-/** Headings that say nothing about the specimen, as a running page header does: they never end another specimen. */
-const GENERIC_HEADINGS = new Set(['biochemistry', 'clinical biochemistry', 'laboratory report', 'test report', 'investigation report', 'pathology', 'clinical pathology', 'immunology', 'serology', 'electrolytes', 'physical examination', 'chemical examination', 'microscopic examination', 'microscopy'].map(nameKey));
 
 // graded results as the dictionary lists them, plus the two the dictionary's range note names as text values
 const ORDINALS = new Set<string>();
@@ -293,9 +291,8 @@ function neighbour(r: RawRow, orphans: readonly Orphan[]): 'split' | 'beside' | 
 export function readPage(page: unknown, carry?: PageState): { rows: ParsedRow[]; state: PageState } | null {
   try {
     if (!valid(page)) return null;
-    const state: PageState = { title: carry?.title ?? null, panel: carry?.panel ?? null, reportNames: [...(carry?.reportNames ?? [])], sample: carry?.sample ?? null, sampleLine: carry?.sampleLine === true, held: carry?.held === true };
+    const state: PageState = { title: carry?.title ?? null, panel: carry?.panel ?? null, reportNames: [...(carry?.reportNames ?? [])], sample: carry?.sample ?? null, held: carry?.held === true };
     const orphans: Orphan[] = [];
-    let sampleIsFromThisPage = false;
     // a sample named below the table (H-A): the rows above it with no sample stated for them are of that sample
     let bloodStated = false; let namedLater: string | null = null;
     const unstated: RawRow[] = [];
@@ -327,20 +324,18 @@ export function readPage(page: unknown, carry?: PageState): { rows: ParsedRow[];
         segs[k]!.push(it);
       }
       const structures = segs.map((seg) => (seg.length === 0 ? null : structureOf(seg)));
-      // which specimen the rows are from. A sample line counts wherever it stands, in a line of any length; what it names lasts until a sample line names blood
+      // which specimen the rows are from. A sample line counts wherever it stands, in a line of any length; what it names lasts until a sample line names blood; no heading ends it, however specific
       const whole = line.items.map((i) => i.text).join(' ');
       const at = RE_SAMPLE_LINE.test(whole) ? 0 : whole.search(RE_SAMPLE_LABEL);
       if (at >= 0) {
         const said = whole.slice(at);
-        if (otherSpecimens(said).length > 0) { state.sample = said; state.sampleLine = true; sampleIsFromThisPage = true; namedLater ??= said; }
-        else if (RE_BLOOD.test(said)) { state.sample = null; state.sampleLine = false; bloodStated = true; }
+        if (otherSpecimens(said).length > 0) { state.sample = said; namedLater ??= said; }
+        else if (RE_BLOOD.test(said)) { state.sample = null; bloodStated = true; }
       }
       // what a line that is no row says about the rows below it: which specimen they are from, and whether they are old or control results
       if (structures.every((x) => x === null)) {
         const short = whole.length <= 60 && (!/[.]$/.test(whole) || whole.split(/\s+/).length <= 4) && !RE_PAGE_FOOTER.test(whole) && line.y <= page.height * 0.9;
-        if (at < 0 && short && otherSpecimens(whole).length > 0) { state.sample = whole; sampleIsFromThisPage = true; }
-        // a heading ends what a heading said, never what a sample line said
-        else if (at < 0 && !state.sampleLine && !sampleIsFromThisPage && isPanelHeading(whole) && !GENERIC_HEADINGS.has(nameKey(whole))) state.sample = null;
+        if (at < 0 && short && otherSpecimens(whole).length > 0) state.sample = whole;
         // old and control results stay held to the end of the file: no heading ends them
         if (short && RE_PREVIOUS_OR_CONTROL.test(whole)) state.held = true;
       }

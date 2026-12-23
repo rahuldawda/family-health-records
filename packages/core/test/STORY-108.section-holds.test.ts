@@ -68,9 +68,9 @@ describe('STORY-108 H-A a value from urine or another fluid is never taken for a
     expect(auto(r.values)).toEqual([]);
     expect(r.values.map((v) => v.marker_code)).toEqual(r.values.map(() => null));
   });
-  it('STORY-108 the urine page holds its rows, and the blood panel on the next page is read as blood', async () => {
+  it('STORY-108 the urine page holds its rows, and so does a blood panel heading on the next page (strict: no heading ends the hold)', async () => {
     const r = await read(['URINE BIOCHEMISTRY', head, ['Creatinine', '80', 'mg/dL', '20 - 320']], ['LIPID PROFILE', head, chol]);
-    expect(auto(r.values)).toEqual(['CHOL_TOTAL']);
+    expect(auto(r.values)).toEqual([]);
   });
 });
 
