@@ -65,6 +65,7 @@ Facts checked on 19 Dec 2026:
 8. **Location.** The R2 bucket is created with location hint `apac`. This is best effort
    (https://developers.cloudflare.com/r2/reference/data-location/). The B2 region is chosen at
    account creation; the options were not verified (see caveats).
+   **Superseded, 23 Dec 2026 (OD-030):** both buckets are created in Europe, not with hint `apac`.
 
 ## Consequences
 - The 300-second expiry is far below both providers' maximums. The B2 presigned maximum was not
