@@ -92,7 +92,8 @@ function TrendCharts(p: TrendScreenProps & { title: string; fresh: Series[]; fre
     const lab = d ? [d.lab, d.docDate ? dayMonthYear(d.docDate) : null].filter((x): x is string => !!x).join(', ') : '';
     return { point: pt, markerName: i.seriesName, valueText: i.valueText, unit: i.unit, lab: lab || null, docDate: d?.docDate ?? null, reported: i.reported ? { text: i.reported.text, unit: i.reported.unit, printedRange: i.printedRange ? `${i.printedRange.text} ${i.printedRange.unit}` : null } : null, rangeText: i.printedRange && i.rangeText ? [t('trends.details.range', { range: [i.printedRange.text, i.printedRange.unit, asPrintedWord].join(' ') }), i.approxRange ? [aboutWord, i.approxRange].join(' ') : ''].filter(Boolean).join(', ') : i.rangeText ? t('trends.details.range', { range: `${i.rangeText} ${i.unit}` }) : null };
   };
-  const see = (id: string) => { const i = infoById.get(id); if (i) p.onSee?.(i); };
+  // without a host that can open the report there is no "See on report" anywhere
+  const see = p.onSee ? (id: string) => { const i = infoById.get(id); if (i) p.onSee?.(i); } : undefined;
   const lastFocus = useRef<string | null>(null);
   const wantDocs = (ids: string[]) => {
     const need = [...new Set(ids.map((id) => infoById.get(id)?.documentId).filter((x): x is string => !!x && !docs[x]))];

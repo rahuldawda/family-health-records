@@ -2,25 +2,33 @@
    Colours come from the tokens (custom properties set by tokens-css.ts); the band fill and edge are chart.band.* of tokens.md 4.2 (light and dark). */
 .trends { --chart-band-fill: #DDEBE3; --chart-band-edge: var(--color-outline); }
 @media (prefers-color-scheme: dark) { .trends { --chart-band-fill: #1F3A2E; } }
-.trends, .page.trends { box-sizing: border-box; max-width: 64rem; margin: 0 auto; padding: var(--space-4); }
+/* `width: 100%`: in the Calm column the auto side margins would otherwise size the page to its widest content and push it off the screen. */
+.trends, .page.trends { box-sizing: border-box; width: 100%; min-width: 0; max-width: 64rem; margin: 0 auto; padding: var(--space-4); }
 .trends > *, .trend-block > * { min-width: 0; }
 
-@media (min-width: 80rem) { .trends, .page.trends { max-width: 80rem; } }
+/* the person button's bar is as wide as the page under it, so their left edges line up */
+.home-bar.trends-bar { width: 100%; max-width: 64rem; }
+@media (min-width: 80rem) { .trends, .page.trends, .home-bar.trends-bar { max-width: 80rem; } }
 
 /* TR-1 */
 .trends-presets { display: flex; flex-wrap: wrap; gap: var(--space-3); margin: var(--space-3) 0; }
-.trends-preset { min-height: 72px; width: auto; }
+/* `.btn.` on these: the build puts styles.css after this file, so a one-class rule would lose to `.btn { width: 24rem }` from 48rem. */
+.btn.trends-preset { min-height: 72px; width: auto; max-width: 100%; }
 html[data-ui-mode='calm'] .btn.trends-preset { min-height: 96px; flex: 1 1 14rem; font-size: var(--type-calm-label-size); }
 .trends-search { width: 100%; max-width: 32rem; box-sizing: border-box; min-height: 56px; }
-.trends-more { margin-top: var(--space-3); min-height: 72px; width: auto; }
+.btn.trends-more { margin-top: var(--space-3); min-height: 72px; width: auto; max-width: 100%; }
 .trends-group { margin: var(--space-4) 0 var(--space-2); font-size: var(--type-title-size); line-height: var(--type-title-line); }
 .trends-rows { list-style: none; margin: 0; padding: 0; }
 .trends-row { display: grid; grid-template-columns: 1fr; gap: var(--space-1); width: 100%; box-sizing: border-box; min-height: 72px; padding: var(--space-2) var(--space-3); text-align: start; font: inherit; color: inherit; background: transparent; border: 0; border-bottom: 1px solid var(--color-outline-variant); cursor: pointer; }
 .trends-row:hover { background: var(--color-surface-container); }
 .trends-row-name { font-weight: 700; overflow-wrap: anywhere; }
 .trends-row-count, .trends-row-last { color: var(--color-on-surface-variant); }
+/* Columns from a 48rem window, and only while the list itself is 32rem wide at the person's text size (a container query's rem follows it; a media query's does not). */
+.trends-list { container: trends-list / inline-size; }
 @media (min-width: 48rem) {
-  .trends-row { grid-template-columns: 2fr 1fr 1.2fr 1.5fr 1.4fr; align-items: center; gap: var(--space-3); }
+  @container trends-list (min-width: 32rem) {
+    .trends-row { grid-template-columns: 2fr 1fr 1.2fr 1.5fr 1.4fr; align-items: center; gap: var(--space-3); }
+  }
 }
 .trends-waiting-panel { margin: var(--space-3) 0; padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--color-surface-container); }
 .trends-waiting-panel::before { content: '\23F3\00a0'; content: '\23F3\00a0' / ''; }
@@ -45,6 +53,8 @@ html[data-ui-mode='calm'] .trend-buttons .btn, html[data-ui-mode='calm'] .trend-
 .trend-scroll { position: relative; overflow-x: auto; overflow-y: hidden; max-width: 100%; }
 .trend-svg { display: block; }
 .trend-text { fill: var(--color-on-surface); }
+/* Chart text never takes a click: at large text a line's name lies over the newest point. */
+.trend-scroll .trend-text { pointer-events: none; }
 .trend-grid { stroke: var(--color-outline-variant); stroke-width: 1; }
 .trend-band { fill: var(--chart-band-fill); }
 .trend-band-edge { stroke: var(--chart-band-edge); stroke-width: 1; }
@@ -65,7 +75,9 @@ html[data-ui-mode='calm'] .trend-buttons .btn, html[data-ui-mode='calm'] .trend-
 .trend-point:focus-visible .trend-marker { stroke: var(--color-primary); stroke-width: 3px; }
 .trend-point:focus-visible .trend-hit { stroke: var(--color-primary); stroke-width: 3px; stroke-dasharray: 2 3; }
 .trend-stack { fill: transparent; cursor: pointer; }
-.trend-tooltip { pointer-events: none; position: absolute; z-index: 2; width: max-content; min-width: 12rem; max-width: min(20rem, calc(100% - 16px)); padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); background: var(--color-surface-container-high); color: var(--color-on-surface); border: 1px solid var(--color-outline); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25); }
+/* a 1rem box the chart measures to learn the person's text size */
+.trend-rem { display: block; width: 1rem; height: 0; }
+.trend-tooltip { pointer-events: none; position: absolute; top: 100%; z-index: 2; width: max-content; min-width: min(12rem, calc(100% - 16px)); max-width: min(20rem, calc(100% - 16px)); padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); background: var(--color-surface-container-high); color: var(--color-on-surface); border: 1px solid var(--color-outline); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25); }
 .trend-legend { display: flex; flex-direction: column; gap: var(--space-2); margin: var(--space-2) 0; }
 .trend-legend-entry { display: flex; align-items: center; gap: var(--space-2); min-height: 48px; padding: var(--space-1) var(--space-3); text-align: start; font: inherit; color: var(--color-on-surface); background: transparent; border: 1px solid var(--color-outline); border-radius: var(--radius-md); cursor: pointer; }
 .trend-legend-entry[aria-pressed='true'] { background: var(--color-primary-container); color: var(--color-on-primary-container); border-color: var(--color-primary); font-weight: 700; }
@@ -82,12 +94,13 @@ html[data-ui-mode='calm'] .trend-legend-entry { min-height: 56px; font-size: var
 .trend-back { margin-bottom: var(--space-3); }
 
 /* the table alternative */
-.trend-table-wrap { overflow-x: auto; max-width: 100%; }
+/* The table never widens the page: the box takes its width from the page, and useTableFit turns the rows into cards when the columns are wider. */
+.trend-table-wrap { overflow-x: auto; max-width: 100%; contain: inline-size; }
 .trend-table { border-collapse: collapse; width: 100%; }
 .trend-table caption { text-align: start; font-weight: 700; padding: var(--space-2) 0; }
 .trend-table th, .trend-table td { text-align: start; padding: var(--space-2); border-bottom: 1px solid var(--color-outline-variant); vertical-align: top; }
 .trend-table:focus { outline: var(--focus-width) solid var(--color-primary); outline-offset: var(--focus-offset); }
-.trend-see { width: auto; margin: 0; min-height: 48px; }
+.btn.trend-see { width: auto; margin: 0; min-height: 48px; }
 
 /* TR-3 and TR-4 */
 .trend-details { box-sizing: border-box; color: var(--color-on-surface); background: var(--color-surface); }
@@ -95,9 +108,10 @@ html[data-ui-mode='calm'] .trend-legend-entry { min-height: 56px; font-size: var
 @media (min-width: 48rem) { .trend-details--dialog, .trend-add-sheet { margin: auto; border-radius: var(--radius-lg); } }
 .trend-details--dialog::backdrop, .trend-add-sheet::backdrop { background: rgba(0, 0, 0, 0.4); }
 .trend-details--panel { padding: var(--space-3); border: 1px solid var(--color-outline-variant); border-radius: var(--radius-md); margin: var(--space-3) 0; }
-.trend-details-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
-.trend-details-head h2 { margin: 0; }
-.trend-close { width: auto; margin: 0; min-height: 48px; }
+.trend-details-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
+/* The title and "Close" never squeeze each other: when they do not fit side by side, "Close" goes on its own line. */
+.trend-details-head h2 { flex: 0 1 auto; margin: 0; }
+.btn.trend-close { flex: none; width: auto; max-width: 100%; margin: 0; min-height: 48px; }
 html[data-ui-mode='calm'] .trend-close { min-height: 64px; }
 .trend-card { margin: var(--space-3) 0; padding: var(--space-3); border: 1px solid var(--color-outline-variant); border-radius: var(--radius-md); }
 .trend-card p { margin: var(--space-1) 0; }
@@ -121,14 +135,16 @@ html[data-ui-mode='calm'] .trend-value { font-size: 44px; line-height: 52px; }
   .trend-swatch { fill: CanvasText; }
 }
 
-/* The table: below 48rem each row is a card (no word is broken inside); from 48rem a table whose cells wrap at word boundaries. */
+/* The table: cells wrap between words only. Where it does not fit (always below 48rem; above that whenever its columns, at the person's text size, are wider than the box: useTableFit), each row is a card. */
 .trend-table, .trend-table th, .trend-table td { word-break: normal; overflow-wrap: normal; hyphens: none; }
 .trend-table td { min-width: 5rem; }
-@media (max-width: 47.99rem) {
-  .trend-table, .trend-table tbody, .trend-table tr, .trend-table td, .trend-table caption { display: block; width: 100%; box-sizing: border-box; }
-  .trend-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .trend-table tr { margin: 0 0 var(--space-3); padding: var(--space-2); border: 1px solid var(--color-outline-variant); border-radius: var(--radius-md); }
-  .trend-table td { display: flex; flex-wrap: wrap; gap: var(--space-2); border-bottom: 0; padding: var(--space-1) 0; min-width: 0; }
-  .trend-table td::before { content: attr(data-label) ':'; font-weight: 700; flex: none; }
-}
+/* as a table, the icon stays beside its word: a column too narrow for both makes card rows instead */
+.trend-table-wrap:not(.trend-table-wrap--cards) :is(.range-status, .range-chip) { flex-wrap: nowrap; }
+.trend-table-wrap--cards :is(.trend-table, tbody, tr, td, caption) { display: block; width: 100%; box-sizing: border-box; }
+.trend-table-wrap--cards thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.trend-table-wrap--cards tr { margin: 0 0 var(--space-3); padding: var(--space-2); border: 1px solid var(--color-outline-variant); border-radius: var(--radius-md); }
+.trend-table-wrap--cards td { display: flex; flex-wrap: wrap; gap: var(--space-2); border-bottom: 0; padding: var(--space-1) 0; min-width: 0; overflow-wrap: break-word; }
+.trend-table-wrap--cards td::before { content: attr(data-label) ':'; font-weight: 700; flex: none; }
+.trend-table-wrap--cards caption { overflow-wrap: break-word; }
+.trend-table-wrap--cards td.trend-source:empty { display: none; }
 @media (min-width: 80rem) { .trend-layout { grid-template-areas: 'main side'; } .trend-main { grid-area: main; } .trend-side { grid-area: side; } }
