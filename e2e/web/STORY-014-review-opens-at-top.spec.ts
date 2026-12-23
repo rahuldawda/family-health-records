@@ -32,7 +32,7 @@ for (const calm of [false, true]) {
         requireEnv();
         const w = await seedReviewWorld(db(), { calm });
         await page.setViewportSize({ width: 360, height });
-        await signInAs(page, w.fam.owner);
+        await signInAs(page, 'owner');
         await openList(page);
         if (percent === 200) await bigText(page);
         // the click scrolls down to the button first, as a thumb would
@@ -66,7 +66,7 @@ for (const calm of [false, true]) {
     requireEnv();
     const w = await seedReviewWorld(db(), { calm });
     await page.setViewportSize({ width: 360, height: 640 });
-    await signInAs(page, w.fam.owner);
+    await signInAs(page, 'owner');
     await expect(T(page, 'review-card-check')).toBeVisible();
     await bigText(page);
     await T(page, 'review-card-check').click();
@@ -78,7 +78,7 @@ for (const calm of [false, true]) {
     requireEnv();
     const w = await seedReviewWorld(db(), { calm });
     await page.setViewportSize({ width: 360, height: 640 });
-    await signInAs(page, w.fam.owner);
+    await signInAs(page, 'owner');
     await openList(page);
     for (const percent of [100, 200]) {
       if (percent === 200) await bigText(page);
