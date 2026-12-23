@@ -873,6 +873,10 @@ Each part keeps what the one job had: the redacted diagnostics of a failed flow,
 ### Driver mode of the fast loop
 `android-flows.yml` takes `groups` (for example `a8_suggestions a9_duplicates`): the groups run as in CI, with their fixtures, seeds, drivers, database checks and exit status (up to 75 min). `flows` is the old mode; give one of the two. The `boot_*` groups are boots of their own and are not run there.
 
+## Engine self-test: what ended the driver (devops-release, 23 Dec 2026)
+
+Job 158359465552 (PR 142): `Device server died during 'viewHierarchy'` 45 s into the self-test, with the app alive at stage `memory`. The cause is **not known**: the step's log filter dropped the lines that would say it. It now also prints, on failure (`scripts/ci/engines-diagnostics.sh`): the emulator's memory at the start, every 5 s while the flow ran and at the failure; the system's lines about processes killed or died and low memory (including the events buffer); kernel out-of-memory lines; and whether the driver is still running. After each failed attempt it prints the errors and stack of `maestro.log`, the command status and the device's warnings, and before each attempt the device's uptime, load, free memory and front activity. No retry and no longer timeout for this message: it could hide a memory fault in the app.
+
 ## Migration versions (devops-release, 20 Dec 2026)
 
 S4-4 and S4-7 both created `20261220210000_*.sql` on parallel branches; nothing failed until both were merged. The Supabase CLI keys a migration by the digits before the first `_`, so two files with one version break `db reset` or skip one of them.
