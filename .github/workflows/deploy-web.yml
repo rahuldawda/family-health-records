@@ -7,7 +7,8 @@
 # `production` secret CLOUDFLARE_API_TOKEN (docs/PROD_SETUP.md step 6): without the variables the workflow is skipped; without the
 # secret the deploy job says so and stops, green.
 #
-# The build job has no secret and no environment. It never sets a test flag, and fails if one is present, if a dotenv file is in an app
+# The build job has no environment and no deploy token; its two repository secrets (PRIVACY_CONTACT_NAME, PRIVACY_CONTACT_EMAIL) are public values,
+# kept as secrets so this public log masks them. A missing value fails it by name (scripts/ci/check-build-values.mjs). It never sets a test flag, and fails if one is present, if a dotenv file is in an app
 # folder, or if the dist holds a test switch. The deploy job runs a pinned wrangler installed with `npm ci --ignore-scripts` from the
 # committed lockfile deploy/wrangler/package-lock.json; the Cloudflare token is in the environment of the upload step only.
 name: deploy-web
@@ -60,26 +61,32 @@ jobs:
       - run: bash scripts/ci/retry.sh --label pnpm-install -- pnpm install --frozen-lockfile
       - name: Production values are present, no test flags, no dotenv files
         env:
-          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
-          SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
-          GOOGLE_WEB_CLIENT_ID: ${{ vars.GOOGLE_WEB_CLIENT_ID }}
-          STORAGE_ORIGINS: ${{ vars.VITE_STORAGE_ORIGINS }}
+          VITE_SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+          VITE_GOOGLE_WEB_CLIENT_ID: ${{ vars.GOOGLE_WEB_CLIENT_ID }}
+          VITE_STORAGE_ORIGINS: ${{ vars.VITE_STORAGE_ORIGINS }}
+          VITE_PRIVACY_CONTACT_NAME: ${{ secrets.PRIVACY_CONTACT_NAME }}
+          VITE_PRIVACY_CONTACT_EMAIL: ${{ secrets.PRIVACY_CONTACT_EMAIL }}
         run: |
           set -euo pipefail
-          missing=""
-          for n in SUPABASE_URL SUPABASE_PUBLISHABLE_KEY GOOGLE_WEB_CLIENT_ID STORAGE_ORIGINS; do
-            [ -n "${!n}" ] || missing="${missing} ${n}"
-          done
-          if [ -n "${missing}" ]; then echo "::error title=Repository variable missing::set these repository variables (docs/PROD_SETUP.md):${missing}"; exit 1; fi
+          node scripts/ci/check-build-values.mjs web
           found="$(find apps/web apps/mobile -maxdepth 1 -name '.env*' -print)"
           if [ -n "${found}" ]; then echo "::error title=dotenv file present::${found}"; exit 1; fi
           if env | grep -E '^VITE_E2E' | cut -d= -f1 | grep .; then echo "::error::a test build flag is set (names above); a deploy is never built with one"; exit 1; fi
+      # RELEASE_GATES.md G25, as in release.yml: a production deploy publishes no placeholder and no promise of a feature that is not built. A preview may.
+      - name: Release-only text gates (production)
+        if: inputs.target == 'production'
+        env:
+          FHR_RELEASE_GATES: "1"
+        run: pnpm --filter @fhr/ops exec vitest run test/STORY-091.release-texts.test.ts
       - name: Build the production web app
         env:
           VITE_SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
           VITE_GOOGLE_WEB_CLIENT_ID: ${{ vars.GOOGLE_WEB_CLIENT_ID }}
           VITE_STORAGE_ORIGINS: ${{ vars.VITE_STORAGE_ORIGINS }}
+          VITE_PRIVACY_CONTACT_NAME: ${{ secrets.PRIVACY_CONTACT_NAME }}
+          VITE_PRIVACY_CONTACT_EMAIL: ${{ secrets.PRIVACY_CONTACT_EMAIL }}
         run: pnpm --filter @fhr/web build
       - name: Dist scan, no test switch in the web build (security review M5)
         run: |

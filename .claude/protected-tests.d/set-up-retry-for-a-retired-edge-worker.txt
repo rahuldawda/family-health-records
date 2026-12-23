@@ -1,0 +1,3 @@
+# Set-up retry for a retired edge worker
+e2e/support/setup-retry.ts
+scripts/ci/setup-retry.test.mjs

@@ -251,7 +251,7 @@ that as unverified); the first run answers it.
 | Cache | How | Key |
 | --- | --- | --- |
 | pnpm store | `actions/setup-node` with `cache: pnpm` | lockfile hash |
-| Turborepo | `actions/cache` on `.turbo` | `turbo-<os>-<job>-<sha>`, restore by job prefix |
+| Turborepo (typecheck and build only; tests are never replayed from the cache, `turbo.json`: a package's hash does not see changes in the packages it tests with) | `actions/cache` on `.turbo` | `turbo-<os>-<job>-<sha>`, restore by job prefix |
 | Gradle | `gradle/actions/setup-gradle` | managed by the action; read-write on `main`, read-only on PRs |
 | AVD snapshot | `actions/cache` on `~/.android/avd/*` and `~/.android/adb*`, built by a first emulator run on a miss | `avd-<os>-api<level>-google_apis-x86_64-v1` (bump `v1` to force a rebuild) |
 | Playwright browsers | `actions/cache` on `~/.cache/ms-playwright` | Playwright version from `pnpm-lock.yaml` plus the browser list (see "Playwright browser cache") |
@@ -449,7 +449,7 @@ the seeded owner is the stand-in's `owner` (email `owner@example.test`, confirme
 are swapped and no trigger is bypassed. It assumes the slice 2 amendment (`docs/testing/s3-protected-amendments/amend.mjs`: every joined member confirms their
 age), which lands with PR 3, so the slice 3 flows are green only once it is in.
 
-**Job limit and the lock flow.** The 5-minute lock flow (`STORY-078-lock-after-5-min`) waits 4 min and then 5 min 5 s, so it needs about 10.5 min.
+**Job limit and the lock flow.** The 5-minute lock flow (`STORY-078-lock-after-5-min`) waited 4 min and then 5 min 5 s, so it needed about 10.5 min. Since 23 Dec 2026 it waits 8 s, because the E2E build locks after 5 s; the 5-minute rule is proved by the core lock-timer unit test. The times below are from before that change.
 Run 50599074402 (PR #13, `full-android`) killed it at its old 420 s limit (exit 124) and the slice 3 flows after it never ran. It now runs **last**,
 with `FLOW_TIMEOUT=720`, after its own seed and PIN, so it cannot starve the slice 3 flows. Labelled-PR worst case, estimated from that run (job start to
 emulator ready 9.6 min, the slice 2 flows 4.5 min, slice 3 always-on flows 2.5 min, six nightly slice 3 flows about 18 min, lock flow 10.5 min, the pseudo boot and
@@ -777,17 +777,32 @@ Owner steps: docs/PROD_SETUP.md steps 6, 8 and 10. Both workflows have `permissi
 - **Start:** `workflow_dispatch` only (input `version`, `MAJOR.MINOR.PATCH`), from `main`. There is **no tag trigger**: the draft release is created with `--target <sha>` and GitHub creates the tag `v<version>` when the owner publishes. Guards on `build`: `github.ref == refs/heads/main`, `github.actor == github.repository_owner`, the variables `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `WEB_ORIGIN` exist.
 - **Owner setting (cannot be set by an agent):** environment `production`, Deployment branches and tags = Selected branches, `main` only, no tag pattern. The signing job's protection rests on it, because the workflow file of any other ref could otherwise reach the secrets after one approval.
 - **Three jobs.**
-  1. `build` (contents: read, **no environment, no secret**): no pnpm, turbo or Gradle cache is restored (the setup action is not used; `setup-gradle` has `cache-disabled`; Gradle runs `--no-build-cache`); fails if a dotenv file exists in `apps/web` or `apps/mobile` (Vite and Expo load them, and a test flag in one turns the production checks off) or if any `EXPO_PUBLIC_E2E*` or `VITE_E2E*` variable is set; PDFium lock and archive checks; `expo prebuild` with `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `EXPO_PUBLIC_WEB_ORIGIN`; `sed` of `versionCode` (`MAJOR*10000 + MINOR*100 + PATCH`, ADR-009) and `versionName` in the generated `build.gradle`; `assembleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a,x86_64`. The APK is still signed with the template's public debug key. Checks, none optional: package id is not the placeholder `dev.fhr.app` (OD-022); `aapt2 dump badging` shows the expected versionCode and versionName; `check:apk` in its default strict mode (target SDK 36, permission allowlist, **no cleartext**); `check-release-artefacts.mjs --apk` and `check-no-standin-in-artefacts.ts` on the unpacked APK; `check-apk-pdfium.mjs` against the full lock; `zipalign -c -P 16`; `check-elf-alignment.sh`. Uploads `unsigned-<version>` (APK and `sbom.cdx.json`, 3 days) and outputs the APK's SHA-256.
+  1. `build` (contents: read, **no environment, no signing secret**): no pnpm, turbo or Gradle cache is restored (the setup action is not used; `setup-gradle` has `cache-disabled`; Gradle runs `--no-build-cache`); fails if a dotenv file exists in `apps/web` or `apps/mobile` (Vite and Expo load them, and a test flag in one turns the production checks off) or if any `EXPO_PUBLIC_E2E*` or `VITE_E2E*` variable is set; PDFium lock and archive checks; `expo prebuild` with `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `EXPO_PUBLIC_WEB_ORIGIN`; `sed` of `versionCode` (`MAJOR*10000 + MINOR*100 + PATCH`, ADR-009) and `versionName` in the generated `build.gradle`; `assembleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a,x86_64`. The APK is still signed with the template's public debug key. Checks, none optional: package id is not the placeholder `dev.fhr.app` (OD-022); `aapt2 dump badging` shows the expected versionCode and versionName; `check:apk` in its default strict mode (target SDK 36, permission allowlist, **no cleartext**); `check-release-artefacts.mjs --apk` and `check-no-standin-in-artefacts.ts` on the unpacked APK; `check-apk-pdfium.mjs` against the full lock; `zipalign -c -P 16`; `check-elf-alignment.sh`. Uploads `unsigned-<version>` (APK and `sbom.cdx.json`, 3 days) and outputs the APK's SHA-256.
   2. `sign` (environment `production`, contents: read): **no checkout, no pnpm, no Gradle, no install step**. Downloads the artifact, compares the SHA-256, uses the newest Android build-tools already on the runner image (fails below 35, which `zipalign -P 16` needs), writes the keystore with umask 077, runs `apksigner sign` (passwords through `env:`, no `set -x`), removes the key file (and again in an `always()` step), then checks one signer, not the debug certificate, the versionCode, and `zipalign -c -P 16`. Uploads `release-<version>` (APK, `SHA256SUMS`, SBOM; 30 days). The four secrets are `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`.
   3. `draft-release` (contents: write, no environment, no signing secret): `gh release create v<version> --draft --target <sha>`. Never publishes.
 - The SBOM comes from `pnpm sbom --sbom-format cyclonedx --lockfile-only --prod` (pnpm 12.30.1 `--help` read 22 Dec 2026). An artifact of a public repository can be downloaded by anyone signed in to GitHub who finds it: the APK holds only public values and is signed, but do not treat the artifact as private.
 - **Not yet verified on a runner:** the signing step (apksigner replacing the template's debug signature), the build-tools found on the image, the version `sed`, and `gh release create`. Each is read back or fails loudly.
 - The STORY-085 guard test (in `ops/test`) forces every workflow with "deploy" or "release" in its name to contain `check-no-standin-in-artefacts` and to avoid the test-switch names, which is why these files test for `^(EXPO_PUBLIC|VITE)_E2E` by pattern.
 
+### Values a production build needs (23 Dec 2026)
+
+`scripts/ci/check-build-values.mjs` is the list; a missing or blank value fails the build and names it (never the value). `release.yml` no longer skips silently when a variable is unset.
+
+| Set in GitHub (repository level) | Android (`release.yml`) | Web (`deploy-web.yml`) |
+| --- | --- | --- |
+| variable `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` | `EXPO_PUBLIC_SUPABASE_URL`, `..._PUBLISHABLE_KEY` | `VITE_SUPABASE_URL`, `..._PUBLISHABLE_KEY` |
+| variable `GOOGLE_WEB_CLIENT_ID` | `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` | `VITE_GOOGLE_WEB_CLIENT_ID` |
+| variable `WEB_ORIGIN` | `EXPO_PUBLIC_WEB_ORIGIN` | not read |
+| variable `VITE_STORAGE_ORIGINS` | not read | `VITE_STORAGE_ORIGINS` |
+| secret `PRIVACY_CONTACT_NAME`, `PRIVACY_CONTACT_EMAIL` | `EXPO_PUBLIC_PRIVACY_CONTACT_*` | `VITE_PRIVACY_CONTACT_*` |
+
+The contact values are secrets only to keep a name and email address out of the public log (OD-029); they are visible in the built app. The app does not show them yet (docs/STATUS.md). `release.yml` also runs the release-only text gates (`FHR_RELEASE_GATES=1`, RELEASE_GATES.md), so a release fails while a consent or policy text holds a placeholder or promises an unbuilt feature. The Playwright release-only check in `e2e/web/STORY-091-privacy-policy.spec.ts` is not run by any workflow.
+
 ### `deploy-web.yml` (changed 22 Dec 2026 after the security review of PR #118)
 - **Start:** a manual run from `main` only (`target` preview or production), by the owner. **No push trigger.** Needs the repository variables `PAGES_PROJECT_NAME` and `CLOUDFLARE_ACCOUNT_ID`; otherwise the workflow is skipped.
 - **Token:** `CLOUDFLARE_API_TOKEN` exists in environment **`production` only**; every deploy, preview or production, runs in `production` and waits for the owner. There is no token in `preview`: a Cloudflare Pages token cannot be limited to preview deployments (no such scope was found; developers.cloudflare.com was unreachable, so this is not verified against its page), so a token in an unapproved environment could deploy production. The token is read in the gate step (to see whether it exists) and the upload step only; not at job level, not during the install.
-- **`build` job** (contents: read, no environment, no secret, no cache restored): checks `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `GOOGLE_WEB_CLIENT_ID`, `VITE_STORAGE_ORIGINS` (repository variables, mapped to the `VITE_` names), fails on any dotenv file in `apps/web` or `apps/mobile` or any `VITE_E2E*` variable, runs `pnpm --filter @fhr/web build`, then `check-release-artefacts.mjs --web`, the standin scan and a check that `dist/_headers` holds the CSP; uploads `web-dist` (7 days). Run locally on 22 Dec 2026 with dummy values: build ok, scan "clean", `_headers` has the CSP with the Supabase and both storage origins; without `VITE_STORAGE_ORIGINS` the build fails with the documented message.
+- **`build` job** (contents: read, no environment, no deploy token, no cache restored): checks the values below (`scripts/ci/check-build-values.mjs web`), fails on any dotenv file in `apps/web` or `apps/mobile` or any `VITE_E2E*` variable, runs `pnpm --filter @fhr/web build`, then `check-release-artefacts.mjs --web`, the standin scan and a check that `dist/_headers` holds the CSP; uploads `web-dist` (7 days). Run locally on 22 Dec 2026 with dummy values: build ok, scan "clean", `_headers` has the CSP with the Supabase and both storage origins; without `VITE_STORAGE_ORIGINS` the build fails with the documented message.
+- **Release-only text gates:** a `production` deploy runs `ops/test/STORY-091.release-texts.test.ts` with `FHR_RELEASE_GATES=1` before it builds, as `release.yml` does (RELEASE_GATES.md G25), so it fails while the privacy texts are unfinished. A preview deploy skips them.
 - **`deploy` job:** sparse checkout of `deploy/wrangler` only, then `npm ci --ignore-scripts` from the committed `deploy/wrangler/package-lock.json` (wrangler 4.176.2, written from the npm registry on 22 Dec 2026: published 2026-12-21, "MIT OR Apache-2.0", node >=22.19.0; lockfile integrity `sha512-3u1e4YVq...evaH0A==`), checks the installed version equals the pin, and runs `wrangler pages deploy dist --project-name --branch --commit-hash --commit-dirty=false` with telemetry off (`WRANGLER_SEND_METRICS=false`, a name present in the package's source). The command and the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` names were read from that version's `--help` and source. `cloudflare/wrangler-action` was not used: its releases could not be read here.
 - `deploy/wrangler` is not a pnpm workspace package and Dependabot does not watch it (add an npm entry for `/deploy/wrangler` to `.github/dependabot.yml` if the owner wants updates; not done here). To bump: edit `package.json`, run `npm install --package-lock-only --ignore-scripts` there, and read the new version's npm metadata.
 - **Not yet verified on a runner:** the whole deploy job. Whether Pages treats `--branch main` as production depends on the project's production-branch setting (PROD_SETUP step 6).
@@ -833,21 +848,24 @@ Not affected: the build and the parts are skipped (no runner is taken) and `andr
 ### Parts, and how to add a flow
 `scripts/ci/android-parts.sh` is the list. A **group** is a function `group_<name>` in `scripts/ci/run-maestro.sh`; a **part** is a list of groups. To add a flow, put it in a group; to add a group, write the function and name it in one part (and in the matrix of `ci.yml` if the part is new). `scripts/ci/android-parts.test.mjs` (job `lint-types`) fails when a flow or driver in `e2e/mobile` is run by no part, when a group is in no part or in two, when the matrix differs from the list, or when `android` could pass without all of them. The test's `NOT_RUN` list is empty: every flow runs.
 
-| Part | Groups | Flows step, minutes (PR) |
+| Part | Groups | Job, minutes (PR), estimated |
 |---|---|---|
-| `core` | sign_in, about_you, error_boundary, emergency, trends, whose_reports, (nightly_lock5), (design) | 14, from the log of job 158245020727 |
-| `upload` | a7_upload (driver, kill, stages, canary, lock across the picker) | 15, from the same log |
-| `suggestions` | a8_suggestions | 20, estimated from the 4 flows of job 158314513194 |
-| `duplicates` | a9_duplicates, (nightly_slice3), family_exits (STORY-068, 101) | 17, estimated |
-| `device` | calm_first_run (STORY-072; 073 at both font sizes), disclaimer (STORY-090; offline nightly), a7_instrumented, pseudo-locale boot (quarantined), engine self-test | 16 to 20, estimated (the instrumented build ran after the release build until now) |
+| `core` | sign_in, about_you, error_boundary, whose_reports, (nightly_lock5), (design) | 17 |
+| `records` | emergency (cards, sign-out wipe, locked link), trends, reports (timeline, report screen, Activity rows) | about 22, not measured |
+| `upload` | a7_upload (driver, kill, stages, canary, lock across the picker) | 25 |
+| `suggestions` | a8_suggestions | 29 |
+| `duplicates` | a9_duplicates, (nightly_slice3), family_exits (STORY-068, 101) | 22 plus family_exits, not measured |
+| `device` | calm_first_run (STORY-072; 073 at both font sizes), disclaimer (STORY-090; offline nightly), a7_instrumented, pseudo-locale boot (quarantined), engine self-test | 25 plus the two new groups, the least certain: the instrumented build ran after the release build until now |
+
+A part's job is about 6.5 min of setup, 2 min of emulator boot and its flows. The estimates come from the flow timestamps of jobs 158379287114, 158314513194, 158349382406 and 158307968336 (23 Dec 2026); no run of the parts has been measured yet. The aim is 30 min or less per part. Planned for the two parts with room: STORY-087/088 and the values-to-check flows in `core` (about 26 min then), the health summary and the reports flows in `records` (about 28 min then).
 
 Groups in brackets do nothing on an ordinary pull request. Each group seeds what it needs. `a8_suggestions` and `a9_duplicates` call `a7_prepare` first (fixtures pushed, one pick from Downloads), because they relied on the upload flows having done that on the same emulator. A failure now stops only its own part; the other parts still report.
 
 ### Time and runner minutes (estimates until a run measures them)
-- **Wall clock per pull request, without queueing:** about 1 min (`changes`, images) + 11 (build) + 6.5 (a part's own setup) + the longest flows step (20) = about 38 min for `suggestions`, 33 min or less for the other parts. One job would need about 91 min (11 + 80).
-- **Runner minutes per pull request** (all jobs; the other jobs take about 66, run 51229658364): one job about 157; in parts about 180 (build 11, five times 6.5 of setup, about 70 of flows and boots). The split costs about 23 runner minutes and saves about 50 min of waiting for the result.
-- **Concurrency:** GitHub Free allows 20 standard hosted runners at once ([Actions limits](https://docs.github.com/en/actions/reference/limits), read 23 Dec 2026 from the page's source, `github/docs` `content/actions/reference/limits.md`). A pull request run now needs up to about 11 jobs at once before the parts and 5 parts after, so two busy pull requests fill the limit. A sixth part would add 6.5 runner minutes and one more slot.
-- If `suggestions` stays over 35 min, the STORY-011 driver (protected) needs a switch for running half of its flows; that is an amendment for the qa-lead.
+- **Wall clock per pull request, without queueing:** about 1 min (`changes`, images) + 11 (build) + the longest part (about 29) = about 41 min. In one job the flows step alone passed its 40 min limit with no failing test (job 158379287114).
+- **Runner minutes per pull request:** each part repeats about 6.5 min of setup and 2 min of boot; six parts and the build are about 195 runner minutes, estimated.
+- **Concurrency:** GitHub Free allows 20 standard hosted runners at once ([Actions limits](https://docs.github.com/en/actions/reference/limits), read 23 Dec 2026 from the page's source, `github/docs` `content/actions/reference/limits.md`). A pull request run now needs up to about 11 jobs at once before the parts and 6 parts after, so two busy pull requests fill the limit and further runs queue.
+- If `suggestions` is over 30 min when measured, the STORY-011 driver (protected) needs a switch for running half of its flows; that is an amendment for the qa-lead.
 
 ### Failure output
 Each part keeps what the one job had: the redacted diagnostics of a failed flow, the functions log report, the `fhr-flake` and device annotations (the flake ledger reads every job), a timings table, and its own artifact `maestro-output-and-screens-<part>`.
@@ -958,7 +976,16 @@ STORY-085 failed there with `WorkerAlreadyRetired` on `get-about-you` during a b
 
 **No other key.** The CLI 3.7.0 config schema (read from the binary) has under `[edge_runtime]` only `enabled`, `image`, `policy` (`per_worker` or `oneshot`), `deno_version`, `inspector_port` and `secrets`, and `functions serve` has no worker flag (its flags are no-verify-jwt, env-file, import-map and the inspect ones). A longer worker lifetime or a concurrency limit cannot be set.
 
-**What is left.** `WorkerAlreadyRetired` stays a rare race. A counted retry would have to sit between the client and the runtime (the tests are protected and the browser has no hook), for example a small proxy in front of `functions/v1`; that is more than this PR and is the team lead's decision. Until then the report script labels it, the flake ledger counts it (`edge-runtime-stall`), and a failure with `WorkerAlreadyRetired` in its log is a re-run, not a code change.
+**What is left: `WorkerAlreadyRetired`.** It stays a rare race: the CLI's main service retries it only for a request without a body, so a POST is answered by the runtime itself. On 23 Dec 2026 it failed a test's set-up (job 158323583078, `redeem-invite answered 500`). A probe on edge-runtime v1.82.0 with the CLI's served main service (12 POST loops, a 4 s wall clock) saw:
+
+| Answer | Body | Did the handler run? |
+|---|---|---|
+| 500 (`WorkerAlreadyRetired`) | `{"code":"Internal Server Error","message":"Request failed due to an internal server error"}` | No (0 of 35 traced) |
+| 503 (connection aborted) | empty | Yes (9 of 9) |
+
+The test **set-up** helpers therefore send through `sendSetup` (`e2e/support/setup-retry.ts`): one repeat, only for that exact 500 body, each one an `fhr-flake` annotation (`label=worker-retired-setup`, counted by the flake ledger). Our own 500 (`{"error":"server_error"}`), a 503 and every other answer fail at once. Assertions, the app's own requests and Playwright retry nothing. The four helpers are protected files, so they change through `docs/testing/s5-protected-amendments/amend-setup-worker-retired.mjs` (applied, approved by the qa-lead). The runtime writes the same body for any error it has no code for, so another such error after a handler had run cannot be told apart. A repeated `redeem-invite` would then fail loudly (an invite already used); a repeated `prepare-invite`, `create-upload` or `complete-upload` would pass. That is accepted for set-up only: each repeat is annotated, and the tests of those functions send their own requests, which are not wrapped.
+
+A failure with `WorkerAlreadyRetired` in its log **outside set-up** is still a re-run, not a code change; the report script labels it and the flake ledger counts it (`edge-runtime-stall`).
 
 ### Sandbox mode of the CI-only shim (approved by the security-engineer, 20 Dec 2026: docs/security/reviews/infra-sandbox-mode.md)
 

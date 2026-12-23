@@ -7,7 +7,7 @@ import { join, resolve } from 'node:path';
 import { test } from 'node:test';
 
 const dir = resolve(import.meta.dirname, '../../.github/workflows');
-const USES_REPO_FILE = /\b(?:bash|sh|node|source)\s+(?:--?[\w=-]+\s+)*(?:\.\/)?(?:scripts|ops|e2e|docs|backend|apps|packages)\/|^\s*-?\s*uses:\s*\.\//;
+const USES_REPO_FILE = /\b(?:bash|sh|node|source)\s+(?:-\S+\s+)*(?:\.\/)?(?:scripts|ops|e2e|docs|backend|apps|packages)\/|^\s*-?\s*uses:\s*\.\//;
 
 /** Lines that start Supabase in a job that has not installed the CLI, as "job line: text". */
 export function supabaseWithoutCli(yaml) {
@@ -42,6 +42,9 @@ test('the check sees a script and a local action that run before the checkout, a
   assert.equal(usesBeforeCheckout(wf('      - run: bash scripts/ci/a.sh', co)).length, 1);
   assert.equal(usesBeforeCheckout(wf('      - uses: ./.github/actions/setup', co)).length, 1);
   assert.deepEqual(usesBeforeCheckout(wf(co, '      - run: bash scripts/ci/a.sh')), []);
+  assert.equal(usesBeforeCheckout(wf('      - run: node --test --test-reporter=spec scripts/ci/a.mjs', co)).length, 1);
+  // options in a row are read once each: a long line of them may not hang the check (CodeQL js/redos)
+  assert.equal(usesBeforeCheckout(wf(`      - run: bash ${'-- -'.repeat(5000)}`, co)).length, 0);
 });
 
 test('the check sees a job that starts Supabase without the CLI', () => {
