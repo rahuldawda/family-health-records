@@ -79,7 +79,7 @@ The repository is public, so open findings are described only as far as the fix 
 | S5-B10 Android, the same three | `97bd3868`, then `fbc4ac59` | Approved, SA1 and SA2 are closed. Read in the code; the window over the chart was not tried on a phone. No CI run was found for this commit |
 | Layout C, colours and mode (C1, C2): native module, start-up plugin, web start-up script | `4f9bc622` | Approved for these parts, LC1 and LC2 below are Low. Read in the code; the Kotlin code was not compiled. No CI run was found for this commit |
 | STORY-110 with main and four approved branches, `App.tsx` only | `d2349114` | Approved. The page view and the new Home reads come after the "agree again" step on both apps. No CI run was found for this commit |
-| STORY-112 removal on request | `2fe6ca27` | Changes: RQ1 is Medium, RQ2 Low, below |
+| STORY-112 removal on request | `2fe6ca27`, then `34d5b78a` | Approved, RQ1 and RQ2 are closed. Merge after STORY-113: the migration is `20261222109000`. No CI run was found for this commit |
 | STORY-067 verified App Link, prepared and off | `f0f77c7c`, then `8bdc1d80` | Approved, AL1 and AL2 are closed |
 
 ## To do
@@ -182,9 +182,9 @@ guard is enough for them. Tests to add: a bulk PATCH, an upsert on the same id, 
 
 ### STORY-112 removal on request
 
-- **RQ1, Medium.** Blocks A and B on a report that is already in the Trash write a false "restore" entry in Activity and take the "source deleted" label off the kept values until the purge. The trigger `documents_trash_effects` (`20261221126000_slice4_trash_purge.sql`) treats a new time in the Trash as a restore.
+- **RQ1, Medium, closed in `34d5b78a`.** Blocks A and B on a report that is already in the Trash write a false "restore" entry in Activity and take the "source deleted" label off the kept values until the purge. The trigger `documents_trash_effects` (`20261221126000_slice4_trash_purge.sql`) treats a new time in the Trash as a restore.
   Shown on a throwaway database. Fix: a new migration in which the trigger runs only when the report goes into or out of the Trash; with it the entry is gone and 9 test files (245 tests) pass.
-- **RQ2, Low.** The download leaves out rejected rows with an empty `raw_text`, but a signed-in writer may store such a row too. Require value, marker and date to be empty as well (`packages/core/src/export/index.ts`).
+- **RQ2, Low, closed in `34d5b78a`.** The download leaves out rejected rows with an empty `raw_text`, but a signed-in writer may store such a row too. Require value, marker and date to be empty as well (`packages/core/src/export/index.ts`).
 
 ### STORY-067 verified App Link, before it is switched on
 
