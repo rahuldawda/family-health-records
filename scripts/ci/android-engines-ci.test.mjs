@@ -49,30 +49,30 @@ test('the parts run on the APK and web decisions of the build job, one part runs
   assert.match(android[at(/scripts\/ci\/check-engines-report\.mjs/)], /--expected\s+"\$\{RUNNER_TEMP\}\/android-e2e\/web-decisions\.json"/);
   assert.match(job('android-part'), /needs: \[[^\]]*android-build[^\]]*\]/);
   const parts = readFileSync(resolve(ROOT, 'scripts/ci/android-parts.sh'), 'utf8');
-  assert.match(parts, /^    [a-z]+\) echo "[^"]*\bboot_engines\b[^"]*" ;;$/m, 'a part lists boot_engines');
+  assert.match(parts, /^ {4}[a-z]+\) echo "[^"]*\bboot_engines\b[^"]*" ;;$/m, 'a part lists boot_engines');
   assert.match(job('android'), /needs: \[changes, android-build, android-part\]/);
   assert.match(job('android'), /\[ "\$\{BUILD\}" = "success" \] && \[ "\$\{PARTS\}" = "success" \]/);
 });
 
 test('gate 3 cannot be skipped by the split: exactly one matrix part turns the self-test on, its job reads that flag, and every gate step depends on that flag alone', () => {
   const part = job('android-part');
-  const matrix = /\n        part: \[([^\]]+)\]/.exec(part)[1].split(',').map((x) => x.trim());
+  const matrix = /\n {8}part: \[([^\]]+)\]/.exec(part)[1].split(',').map((x) => x.trim());
   const engines = matrix.filter((name) => {
     const r = spawnSync('bash', ['scripts/ci/android-parts.sh', 'flags', name], { cwd: ROOT, encoding: 'utf8' });
     assert.equal(r.status, 0, 'flags ' + name + ': ' + r.stderr);
     return r.stdout.split('\n').includes('engines=true');
   });
   assert.equal(engines.length, 1, 'parts with engines=true: ' + engines);
-  assert.match(part, /\n      ANDROID_PART: [^\n]*matrix\.part/);
-  assert.match(part, /\n        id: part\n        run: bash scripts\/ci\/android-parts\.sh flags "\$\{ANDROID_PART\}" \| tee -a "\$\{GITHUB_OUTPUT\}"\n/);
-  const cond = (re) => { const s = android[at(re)]; assert.ok(s, String(re)); return /^(?:- |        )if: (.+)$/m.exec(s)?.[1] ?? ''; };
+  assert.match(part, /\n {6}ANDROID_PART: [^\n]*matrix\.part/);
+  assert.match(part, /\n {8}id: part\n {8}run: bash scripts\/ci\/android-parts\.sh flags "\$\{ANDROID_PART\}" \| tee -a "\$\{GITHUB_OUTPUT\}"\n/);
+  const cond = (re) => { const s = android[at(re)]; assert.ok(s, String(re)); return /^(?:- | {8})if: (.+)$/m.exec(s)?.[1] ?? ''; };
   const on = "steps.part.outputs.engines == 'true'";
   assert.equal(cond(/run-engines-selftest\.sh/), on);
   assert.equal(cond(/name: Upload engines-report/), 'always() && ' + on);
   assert.equal(cond(/check-engines-report\.mjs/), on);
   for (const re of [/check-pdfium-lock\.mjs/, /verify-pdfium\.mjs/, /check-apk-pdfium\.mjs/]) assert.equal(cond(re), '', String(re) + ' has no condition in android-build');
-  for (const name of ['android-build', 'android-part']) assert.doesNotMatch(job(name), /^    continue-on-error:/m, name);
-  assert.match(job('android'), /^    if: [^\n]*always\(\)/m);
+  for (const name of ['android-build', 'android-part']) assert.doesNotMatch(job(name), /^ {4}continue-on-error:/m, name);
+  assert.match(job('android'), /^ {4}if: [^\n]*always\(\)/m);
 });
 
 test('no step of these gates can fail silently: no continue-on-error, no `|| true`, no `if` that skips them when the module changed', () => {
