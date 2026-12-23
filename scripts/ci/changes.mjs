@@ -27,7 +27,8 @@ export const PACKAGE_JOBS = {
   '@fhr/mobile': ['unit', 'android'],
   '@fhr/ops': ['unit', 'db', 'functions'],
   // web-e2e and android start the local backend (migrations, Auth config, Edge Functions) too.
-  '@fhr/backend': ['db', 'functions', 'web-e2e', 'android'],
+  // unit: core and ops tests read backend files (logger registry, console and storage rules, deploy scripts).
+  '@fhr/backend': ['unit', 'db', 'functions', 'web-e2e', 'android'],
   // @fhr/e2e is split by folder (EXTRA_JOBS); only its package.json runs both jobs.
   '@fhr/e2e': [],
 };
@@ -59,6 +60,14 @@ export const RUN_ALL = [
 // (RUN_ALL is checked first, so the protected-test list is not treated as agent configuration.)
 export const DOCS = [/^docs\//, /\.md$/i, /^\.claude\//, /^LICENSE/];
 
+// Documents that a test reads on every pull request: a change to one runs those jobs, although it is documentation. turbo.json caches no test result, so none is replayed.
+export const DOC_INPUTS = [
+  [/^docs\/INSTALL_GUIDE\.md$/, ['unit']],
+  [/^docs\/compliance\/consent-texts\//, ['unit', 'web-e2e']],
+  // the other compliance documents: unit tests compare what the apps and the release say with them (the first matching line wins)
+  [/^docs\/compliance\//, ['unit']],
+];
+
 // Files that feed specific jobs without belonging to a package that says so.
 export const EXTRA_JOBS = [
   [/^fixtures\//, ['unit', 'golden']],
@@ -84,19 +93,28 @@ export function decide(files, packages, affected, protectedTests = []) {
   const inPackage = (f) => packages.some((p) => p.path !== '.' && (f === p.path || f.startsWith(`${p.path}/`)));
   const run = allRun(false);
   const other = new Set();
+  const tested = new Set();
   let code = false;
   for (const f of files) {
     if (RUN_ALL.some((re) => re.test(f))) return everything(`everything runs: ${f} is a lockfile, root config, CI or test-harness file`);
     if (protectedSet.has(f)) return everything(`everything runs: ${f} is a protected test`);
+    const read = DOC_INPUTS.find(([re]) => re.test(f));
+    if (read) { read[1].forEach((j) => { run[j] = true; }); tested.add(f); continue; }
     if (DOCS.some((re) => re.test(f))) { other.add('docs or agent configuration'); continue; }
     code = true;
+    // The shared seed that the function tests use imports the consent versions. The package's own jobs still
+    // come from Turborepo's affected list below, so this only adds one.
+    if (f === 'packages/core/src/consent-versions.ts') run.functions = true;
     const extra = EXTRA_JOBS.find(([re]) => re.test(f));
     if (extra) { extra[1].forEach((j) => { run[j] = true; }); continue; }
     if (inPackage(f)) continue; // covered by Turborepo's affected list below
     return everything(`everything runs: ${f} is outside every workspace package and is not a known file`);
   }
   ALWAYS.forEach((j) => { run[j] = true; });
-  if (!code) return { run, reason: 'documentation and agent configuration only: lint-types and security run' };
+  if (!code) {
+    const reason = tested.size ? `documentation only, and tests read ${[...tested].join(', ')}: the jobs of those tests run too` : 'documentation and agent configuration only: lint-types and security run';
+    return { run, reason };
+  }
   for (const name of affected) {
     const jobs = PACKAGE_JOBS[name];
     if (!jobs) return everything(`everything runs: workspace package ${name} has no entry in PACKAGE_JOBS`);

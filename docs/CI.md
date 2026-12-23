@@ -32,17 +32,18 @@ Two things only the owner can do, once the workflow has run on a PR (so the chec
   `security-events: write` (CodeQL upload). Checkout uses `persist-credentials: false`.
 - Every third-party action is pinned to a full commit SHA with its version in a comment (table below).
   Dependabot proposes updates and keeps the pin style.
-- Every job starts and reports on every PR, push to `main` and nightly run. There are no path filters and no job-level
-  skips: a job that is not needed runs one step that writes "not affected" to its summary (see "Affected-only jobs").
-- `concurrency` cancels a superseded run of the same PR (`cancel-in-progress` is true only for `pull_request`). Runs on
-  `main` and nightly runs are never cancelled: their group is the run id, so they do not queue behind or replace each other.
+- Each of the eight required checks reports on every run of `ci.yml`. There are no path filters and no job-level skip of
+  a required job: one that is not needed writes "not affected" to its summary (see "Affected-only jobs"). The jobs behind
+  `web-e2e` and `android` are skipped as jobs then, and take no runner.
+- `concurrency` cancels a superseded run of the same PR (`cancel-in-progress` is true only for `pull_request`). A run on
+  `main` that has started is never cancelled (see "One main run at a time").
 - Install is `pnpm install --frozen-lockfile`. The pnpm version comes from `packageManager` (12.30.1), Node from
   `.nvmrc` (26).
 - No retries on PR runs (TEST_STRATEGY section 14).
 - `timeout-minutes` stops a hung job; it is not the budget. The budget is 20 minutes of wall clock per PR,
   which is the longest job, because the jobs run in parallel.
 
-## Affected-only jobs (pull requests)
+## Affected-only jobs (pull requests and `main`)
 Added 20 Dec 2026. Goal: a PR that touches only the web app should not boot an emulator. The rules below are for the
 qa-lead to approve; they are implemented in `scripts/ci/changes.mjs` and self-tested by `scripts/ci/changes.test.mjs`.
 
@@ -62,9 +63,17 @@ qa-lead to approve; they are implemented in `scripts/ci/changes.mjs` and self-te
    empty, which counts as "run".
 
 ### The rules (qa-lead to approve)
-Push to `main` and the nightly run: all eight jobs, always, with no filtering.
+The nightly run and a manual run: all eight jobs, always, with no filtering.
 
-On a pull request, classify every changed file. The first matching rule wins, and one file that matches rule 1 to 5 or 11
+**Push to `main` (devops-release, 23 Dec 2026).** The same table, applied to everything since the **last green run on `main`**
+(`node scripts/ci/changes.mjs --since-last-green`, `scripts/ci/last-green.mjs`). Green means: a `ci.yml` run on `main` (push,
+nightly or manual) that succeeded, with all eight required jobs successful, on an ancestor of the pushed commit. So a commit
+whose run failed, or that never had a run, is judged again with every later push until a run is green. If there is no such run
+among the last 30 successful ones, or the lookup fails, or a workflow, lockfile or CI script changed (rules 1, 2 and 4), all
+eight run. The lookup reads the Actions API with the job's token: `actions: read` on the `changes` job, nothing else. The push
+run checks out the full history for the diff. Self-test: `scripts/ci/last-green.test.mjs`.
+
+On a pull request or a push to `main`, classify every changed file. The first matching rule wins, and one file that matches rule 1 to 5 or 11
 is enough to run everything:
 
 | # | Changed file | Effect |
@@ -74,11 +83,13 @@ is enough to run everything:
 | 3 | the protected-test lists (`.claude/protected-tests.txt` and `.claude/protected-tests.d/*.txt`), or any file named in them | **All 8 jobs** |
 | 4 | anything under `scripts/ci/` | **All 8 jobs** |
 | 5 | test harnesses: `vitest*.config.*` anywhere, `playwright*.config.*` anywhere, `test/helpers/**` anywhere, `e2e/package.json` | **All 8 jobs** |
+| 5b | `DOC_INPUTS`: `docs/compliance/**` and `docs/INSTALL_GUIDE.md` (tests read them; see "Documents that tests read") | `unit` (the consent texts also `web-e2e`) |
 | 6 | documentation and agent configuration: `docs/**`, any `*.md`, `.claude/**` (except rule 3), `LICENSE*` | counts as docs (see below) |
 | 7 | `fixtures/**` | `unit`, `golden` |
 | 8 | `e2e/web/**` | `web-e2e` |
 | 9 | `e2e/mobile/**` (Maestro flows) | `android` |
 | 9b | `e2e/support/**` (stand-in OIDC provider, seed, flow helpers: used by Playwright, Maestro and the backend contract tests) | `functions`, `web-e2e`, `android` |
+| 9c | `packages/core/src/consent-versions.ts` (imported by the shared seed of the function tests) | `functions`, plus rule 10 |
 | 10 | a file inside a workspace package | the packages Turborepo reports as affected, mapped as in the next table |
 | 11 | any other file (outside every package, not listed above) | **All 8 jobs** (fail safe) |
 
@@ -94,7 +105,7 @@ is enough to run everything:
 | `@fhr/web` | `unit`, `web-e2e` |
 | `@fhr/mobile` | `unit`, `android` |
 | `@fhr/ops` | `unit`, `db` (it runs the backup and restore pipeline), `functions` (ops integration tests) |
-| `@fhr/backend` (`backend/supabase`) | `db`, `functions`, and `web-e2e` and `android` (both start the local backend: migrations, Auth config, Edge Functions) |
+| `@fhr/backend` (`backend/supabase`) | `unit` (core and ops tests read backend files), `db`, `functions`, and `web-e2e` and `android` (both start the local backend: migrations, Auth config, Edge Functions) |
 | `@fhr/e2e` | nothing by itself: rules 8 and 9 and the next row pick the job by folder |
 | a package not in this table | **All 8 jobs** (fail safe, and the self-test checks it) |
 
@@ -105,9 +116,12 @@ change runs `unit`, `web-e2e`, `android`; a migration runs `lint-types`, `db`, `
 `scripts/ci/changes.mjs` and this table**, or the package runs everything.
 
 ### Why the required checks still report
-The workflow uses no job-level `if:` to skip a job and no `paths:` filter. A job whose steps are all skipped except one
-is a normal, successful job, so branch protection sees a green check with the right name. This avoids relying on how GitHub counts
-a skipped or never-created check. Re-checked on 20 Dec 2026 against the ruleset `protect-main` (`gh api repos/<repo>/rules/branches/main`): the required contexts are exactly `lint-types`, `unit`, `db`, `functions`, `golden`, `web-e2e`, `android`, `security`, and all eight are jobs of `ci.yml` that always start, so each reports `success` when not affected. `changes`, `fail-fast` and `report-failure` are not required. Not verified against GitHub's documentation on 20 Dec 2026: `docs.github.com` was not reachable
+The workflow has no `paths:` filter, and none of the eight required checks is skipped as a job. `lint-types`, `unit`, `db`,
+`functions`, `golden` and `security` skip their steps and finish green. `web-e2e` and `android` are aggregate jobs with
+`if: always()`: when `changes` succeeded and says "not affected", the jobs behind them (`web-e2e-shard`, `android-build`,
+`android-part`) are skipped as jobs and the aggregate reports `success`; in every other case it passes only if those jobs
+succeeded (truth table in `scripts/ci/ci-runners.test.mjs` and `android-parts.test.mjs`). The skipped jobs are not required
+checks, so no merge rests on how GitHub counts a skipped check. Re-checked on 20 Dec 2026 against the ruleset `protect-main` (`gh api repos/<repo>/rules/branches/main`): the required contexts are exactly `lint-types`, `unit`, `db`, `functions`, `golden`, `web-e2e`, `android`, `security`, and all eight are jobs of `ci.yml` that always start, so each reports `success` when not affected. `changes`, `fail-fast` and `report-failure` are not required. Not verified against GitHub's documentation on 20 Dec 2026: `docs.github.com` was not reachable
 from the session that wrote this. Before anyone relies on a job-level skip, read "Troubleshooting required status checks" and
 "Skipping workflow runs" in the GitHub docs. This design does not need either page to be right.
 
@@ -122,10 +136,39 @@ from the session that wrote this. Before anyone relies on a job-level skip, read
 - Without a resolvable base, turbo warns "unable to detect git range, assuming all files have changed" and lists every package,
   which here means every job runs. That is the fail-safe direction.
 
-## Nightly and `main`: the full suite
-`ci.yml` runs on every push to `main` and every night at 18:47 UTC (00:17 Asia/Kolkata; the `schedule` trigger). Both run all eight jobs
-and never filter. Superseded-run cancellation is for pull requests only: each `main` and nightly run has its own concurrency group
-(`github.run_id`), so none is cancelled and none replaces another that is waiting.
+## Nightly and `main`
+`ci.yml` runs on pushes to `main` and every night at 18:47 UTC (00:17 Asia/Kolkata; the `schedule` trigger). The nightly run
+does all eight jobs and never filters; a push to `main` is affected-only since the last green run (see "Affected-only jobs").
+
+### One main run at a time (devops-release, 23 Dec 2026)
+All pushes to `main` share one concurrency group with `cancel-in-progress` false. A run that has started is never cancelled.
+While it runs, only the newest later push waits: GitHub cancels an older **waiting** run when a newer one joins the group, so a
+commit merged in between gets no run of its own. The waiting run covers it, because it diffs from the last green run. Nightly
+and manual runs have their own group (the run id).
+
+Consequences:
+- A red `main` names the newest commit it tested, not necessarily the one that broke it: read the commits since the last green run.
+- `release.yml` cannot assume a commit was tested. Its `build` job runs `scripts/ci/release-green.mjs` (`actions: read`),
+  which fails unless a successful `ci.yml` run on `main` exists for exactly the commit being released, with all eight required
+  jobs successful, and also fails if it cannot read the API. For a commit without one: Actions, `ci`, Run workflow on `main`
+  (a full run), then start the release.
+
+### Runner minutes, 23 Dec 2026 (measured, then modelled)
+Source: job timings of the `ci.yml` runs created on 23 Dec 2026 (`gh api .../actions/runs/<id>/jobs`), 19 completed push runs
+and 103 completed pull request runs; 9 runs still running or queued are left out. "After" replays the same runs: one active and
+one waiting `main` run, and the job choice of `changes.mjs` from the last green one. It is a model, not a measurement: it
+assumes each job takes as long as it did, and that a run's verdict is unchanged.
+
+| | Measured | With these changes (model) |
+| --- | --- | --- |
+| Push to `main`, runner minutes | 2,421 (19 runs) | 1,050 (11 runs) |
+| of which one-run-at-a-time alone | | 1,259 |
+| of which affected-only alone | | 2,090 |
+| Pull request runs | 7,618 | 7,613 (web shards 2.2 min, failure summary 2.9 min) |
+| Total | 10,039 | about 8,660 (14 percent less) |
+
+Affected-only alone saves little because most merges that day changed shared code, CI files or the lockfile. The measured day
+used five web shards; there are seven now.
 
 When any job fails on `main` or nightly, the `report-failure` job opens an issue titled "CI is failing on main or nightly" with the label
 `ci-failure`, or comments on the one already open. The text is the commit, the failed job names and the run link only, never test output.
@@ -141,11 +184,13 @@ ran "849 tests using 1 worker" and got through 300 of them in 17.3 min of test t
 job limit at 08:18:14). Chromium alone, 283 tests, took 16.4 min (08:00:40 to 08:17:03), so about 17 tests per minute, 3.5 s a test, with 58 failing tests
 that wait out 6 s timeouts. The whole suite would take about 49 min. Setup before the first test was 2.6 min.
 
-**Layout.** `ci.yml` job `web-e2e-shard` is a matrix `shard: [1, 2, 3, 4, 5]`, `fail-fast: false`, named `web-e2e (shard i/5)`. Each shard has its own runner, its own
+**Layout.** `ci.yml` job `web-e2e-shard` is a matrix `shard: [1, 2, 3, 4, 5, 6, 7]`, `fail-fast: false`, named `web-e2e (shard i/7)`. Each shard has its own runner, its own
 local Supabase stack, stand-in, shim and functions (the same steps as before; workers stay at 1 per database) and runs
-`pnpm --filter @fhr/web exec playwright test --shard=i/5`. A final job named exactly **`web-e2e`** needs all five and fails unless their combined result is
+`pnpm --filter @fhr/web exec playwright test --shard=i/7`. A final job named exactly **`web-e2e`** needs all seven and fails unless their combined result is
 `success`; it is the required status check, so the ruleset does not change (only the owner could change it). The shard names are different strings, so they
 are not required checks and a renamed shard never blocks a merge.
+
+**Seven shards, 23 Dec 2026.** The suite grew with S5-A9, S5-B7, S5-B8 and S5-B9. The Playwright step of 15 shards in three runs with five shards (51293822813, 51291892552, 51297504560) took 460 to 904 s, and shard 4 of #149 (run 51290445234, job 158442742266) was cut off at the 16-minute limit with no failing test. Seven shards bring the expected time to about five sevenths of that (not measured yet: read it from the first runs). The limits stay at 16 and 25 min. This replaces the choice of five shards below.
 
 **Shard time budget, 22 Dec 2026.** The Playwright step limit was 12 min and the job limit 20. Measured from the step timings of five recent green `main` runs (51073837720, 51066655772, 51060018881, 51029718387, 51004104100; `gh api .../actions/runs/<id>/jobs`): 25 shard runs, the Playwright step took 325 to 599 s (median about 430 s; shard 4 was the slowest in four of five runs, about 590 s). Two failed shards, with 378 of 380 tests passed and no failing test, were cut off by the limit: PR #113 job 157692087311 (run 51068347481, shard 4/5, step 733 s, job 909 s) and PR #121 job 157716680617 (run 51076988409, shard 1/5, step 732 s, job 921 s). The same shard on a slower runner took about 1.2 to 2 times the green time, so the limit sat 20 percent above the slowest failures' work. **Chosen: keep five shards, step limit 16 min, job limit 25 min.** A sixth shard was not chosen: every shard repeats about 3 min of setup (the supabase-images step alone is 85 to 90 s), Playwright splits by file so the slowest shard would stay near 590 s, and it would not remove the slow-runner case that caused both failures. Worst case with the new limits is about 3 + 16 + 1 = 20 min. If a shard needs more than 16 min, rebalance by file before raising it again.
 
@@ -155,8 +200,8 @@ wait out their timeouts. **These are estimates from one run, not measured shard 
 every shard is under 12 min.
 
 **Other rules.**
-- `changes.mjs` gates all five: every shard reads `needs.changes.outputs.web_e2e` and prints "not affected" when it is false, so a skipped suite is five green
-  shards and a green `web-e2e`. `changes.mjs` and its test did not change (the job key `web-e2e` is the aggregate).
+- `changes.mjs` gates all seven: the matrix job has a job-level `if` on `needs.changes.outputs.web_e2e`, so a suite that is not affected takes no runner, and
+  the `web-e2e` aggregate passes (see "Why the required checks still report").
 - `fail-fast` (the cancel job on pull requests) matches failed jobs by `conclusion == "failure"`, whatever the name, so a failed shard cancels the run.
 - Reports: one artefact per shard on failure, `playwright-report-shard-i`.
 - `playwright.config.ts` `globalTimeout` (20 min) now applies per shard and is far above a shard's run time; its comment about the unsharded suite is stale
@@ -190,7 +235,7 @@ Gradle and AVD caches.
 | `db` | Supabase CLI 3.7.0, `supabase start --workdir backend` (migrations applied; unused services excluded), `pnpm db:test` (`supabase test db`, pgTAP), then the real backup and restore run through the local session pooler ("End-to-end proof" below) | about 2.3 min |
 | `functions` | `supabase start`, random masked `JOB_SECRET` and `WATCHDOG_SECRET` in a temp env file outside the repo, `supabase functions serve --env-file` in the background, wait until it answers, export `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_DB_URL` from `supabase status -o env`, then `pnpm --filter @fhr/backend test:int` and `pnpm --filter @fhr/ops test:int` | 1.8 to 2.9 min |
 | `golden` | `pnpm test:golden` (`@fhr/core`, `vitest.golden.config.ts`). Slice 1 has no golden tests: the config sets `passWithNoTests` so the job passes; remove that flag when the first golden test lands | about 0.4 min |
-| `web-e2e` | (slice 2: local Supabase, stand-in, shim and functions first, see "Slice 2" below) build `@fhr/web` with the E2E flag, install Playwright Chromium, Firefox and WebKit with `--with-deps`, `playwright test --shard=i/5` (Playwright config in `apps/web`, tests in `e2e/web`, axe included). Five shard jobs `web-e2e (shard i/5)` plus the required `web-e2e` job that needs them (see "web-e2e shards"). Report uploaded only on failure, one per shard | about 13 min per shard (estimate, see below) |
+| `web-e2e` | (slice 2: local Supabase, stand-in, shim and functions first, see "Slice 2" below) build `@fhr/web` with the E2E flag, install Playwright Chromium, Firefox and WebKit with `--with-deps`, `playwright test --shard=i/7` (Playwright config in `apps/web`, tests in `e2e/web`, axe included). Seven shard jobs `web-e2e (shard i/7)` plus the required `web-e2e` job that needs them (see "web-e2e shards"). Report uploaded only on failure, one per shard | about 13 min per shard (estimate, see below) |
 | `android` | (slice 2: local backend, stand-in and shim, E2E build flags, slice 2 flows in the English boot; the backend stays up for the pseudo boot; see "Slice 2" below) JDK 17, Android platform and build tools, KVM udev rule, `prebuild:android`, `build:apk` (Gradle release), `zipalign -c -P 16 -v 4` (16 KB), `check:apk` (aapt2: target SDK 36 and permission allowlist), signature check (the APK is already signed with the Expo template's public debug key; a throwaway key is only the fallback for an unsigned build), Maestro 2.14.0, emulator API 36 (AVD snapshot cache), flows STORY-095-api36-smoke, STORY-091, 067, 085 and 078 on the first emulator boot (then design screenshots), then STORY-093-pseudo-locale (quarantined, issue #3) on a second emulator boot (snapshot load, `-no-snapshot-save`) where the script sets `persist.sys.locale` to en-XA as root and does a full `adb reboot`, then waits for `sys.boot_completed` (no zygote restart; `-prop` is rejected by the emulator, run 50527547723) (a per-app locale does not survive the flow's clearState). Maestro output and the screenshots of the synthetic screen are uploaded on every run and kept 7 days | Cold Gradle cache 15.7 to 27.4 min (Gradle 11.6 to 16.4 min). Warm 15.3 min (PR #12, run 50589123910) and 17.5 min (PR #11), both measured with the caches hit; the earlier 22.4 min (PR #9, run 50524982072) is stale. The two always-on STORY-100 flows add about 2.5 min, so a PR should stay under 20 min: check it on the first green slice 3 run and record the number here. The long pole; see "Budget risk" |
 | `security` | `check-repo-hygiene.mjs` (protected tests present, no private or key files, synthetic fixtures, migration file names, and README.md names every package and isn't the starter-kit text), `secret-scan.mjs`, `pnpm audit --audit-level high --prod`, `check-licenses.mjs`, CodeQL `javascript-typescript` | 1 to 1.3 min |
 
@@ -256,6 +301,11 @@ that as unverified); the first run answers it.
 | AVD snapshot | `actions/cache` on `~/.android/avd/*` and `~/.android/adb*`, built by a first emulator run on a miss | `avd-<os>-api<level>-google_apis-x86_64-v1` (bump `v1` to force a rebuild) |
 | Playwright browsers | `actions/cache` on `~/.cache/ms-playwright` | Playwright version from `pnpm-lock.yaml` plus the browser list (see "Playwright browser cache") |
 | Supabase images | `actions/cache/restore` and `/save` on a `docker save` tarball, written by the `supabase-images` job and restored by `.github/actions/supabase-images` | `supabase-images-v1-cli<CLI version>-<hash of backend/supabase/config.toml>` (bump `v1` to force a rebuild) |
+
+Turborepo results are not reused: `test`, `typecheck` and `test:int` set `"cache": false` in `turbo.json`, and
+`scripts/ci/changes.test.mjs` fails if a task with a verdict does not. Turborepo hashes a package's own files and its
+declared dependencies only, and our tests and type checks read more (other packages, fixtures, docs,
+`tsconfig.base.json`), so a replayed result can hide a failure (23 Dec 2026).
 
 GitHub scopes caches by branch: a PR can read caches written on `main` but not on other PRs. The first run
 after a cache change is cold; the `push` to `main` run seeds the caches the next PRs use. GitHub evicts caches
@@ -774,7 +824,7 @@ restore-test.sh). **Hosted Mumbai pooler: not run yet** (needs `SUPABASE_DB_POOL
 Owner steps: docs/PROD_SETUP.md steps 6, 8 and 10. Both workflows have `permissions: {}` at the top, pinned actions, and neither runs without the owner's variables.
 
 ### `release.yml` (changed 22 Dec 2026 after the security review of PR #118)
-- **Start:** `workflow_dispatch` only (input `version`, `MAJOR.MINOR.PATCH`), from `main`. There is **no tag trigger**: the draft release is created with `--target <sha>` and GitHub creates the tag `v<version>` when the owner publishes. Guards on `build`: `github.ref == refs/heads/main`, `github.actor == github.repository_owner`, the variables `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `WEB_ORIGIN` exist.
+- **Start:** `workflow_dispatch` only (input `version`, `MAJOR.MINOR.PATCH`), from `main`, on a commit with a green `ci.yml` run of its own (`release-green.mjs`; `build` has `actions: read` for it). There is **no tag trigger**: the draft release is created with `--target <sha>` and GitHub creates the tag `v<version>` when the owner publishes. Guards on `build`: `github.ref == refs/heads/main`, `github.actor == github.repository_owner`, the variables `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `WEB_ORIGIN` exist.
 - **Owner setting (cannot be set by an agent):** environment `production`, Deployment branches and tags = Selected branches, `main` only, no tag pattern. The signing job's protection rests on it, because the workflow file of any other ref could otherwise reach the secrets after one approval.
 - **Three jobs.**
   1. `build` (contents: read, **no environment, no signing secret**): no pnpm, turbo or Gradle cache is restored (the setup action is not used; `setup-gradle` has `cache-disabled`; Gradle runs `--no-build-cache`); fails if a dotenv file exists in `apps/web` or `apps/mobile` (Vite and Expo load them, and a test flag in one turns the production checks off) or if any `EXPO_PUBLIC_E2E*` or `VITE_E2E*` variable is set; PDFium lock and archive checks; `expo prebuild` with `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `EXPO_PUBLIC_WEB_ORIGIN`; `sed` of `versionCode` (`MAJOR*10000 + MINOR*100 + PATCH`, ADR-009) and `versionName` in the generated `build.gradle`; `assembleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a,x86_64`. The APK is still signed with the template's public debug key. Checks, none optional: package id is not the placeholder `dev.fhr.app` (OD-022); `aapt2 dump badging` shows the expected versionCode and versionName; `check:apk` in its default strict mode (target SDK 36, permission allowlist, **no cleartext**); `check-release-artefacts.mjs --apk` and `check-no-standin-in-artefacts.ts` on the unpacked APK; `check-apk-pdfium.mjs` against the full lock; `zipalign -c -P 16`; `check-elf-alignment.sh`. Uploads `unsigned-<version>` (APK and `sbom.cdx.json`, 3 days) and outputs the APK's SHA-256.
@@ -876,6 +926,10 @@ Each part keeps what the one job had: the redacted diagnostics of a failed flow,
 ## Engine self-test: what ended the driver (devops-release, 23 Dec 2026)
 
 Job 158359465552 (PR 142): `Device server died during 'viewHierarchy'` 45 s into the self-test, with the app alive at stage `memory`. The cause is **not known**: the step's log filter dropped the lines that would say it. It now also prints, on failure (`scripts/ci/engines-diagnostics.sh`): the emulator's memory at the start, every 5 s while the flow ran and at the failure; the system's lines about processes killed or died and low memory (including the events buffer); kernel out-of-memory lines; and whether the driver is still running. After each failed attempt it prints the errors and stack of `maestro.log`, the command status and the device's warnings, and before each attempt the device's uptime, load, free memory and front activity. No retry and no longer timeout for this message: it could hide a memory fault in the app.
+
+## Documents that tests read (devops-release, 23 Dec 2026)
+
+A pull request that changes only documentation runs `lint-types` and `security`. The exceptions are `DOC_INPUTS` in `scripts/ci/changes.mjs`: `docs/INSTALL_GUIDE.md` also runs `unit` (STORY-111), `docs/compliance/consent-texts/` also runs `unit` and `web-e2e`, and the rest of `docs/compliance/` also runs `unit`. No test result is replayed: `turbo.json` caches none (see "Turborepo results are not reused"). A new test that reads a document on every pull request adds it to `DOC_INPUTS`; `scripts/ci/changes.test.mjs` fails for an `ops/test` file that does not.
 
 ## Migration versions (devops-release, 20 Dec 2026)
 

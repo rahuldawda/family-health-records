@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { choosablePeople, UNDATED, type ChoicePerson, type FamilyApi, type PersonChoiceController, type ReportsListController, type RoleWord } from '@fhr/core';
+import { choosablePeople, everyonePeople, UNDATED, type ChoicePerson, type FamilyApi, type PersonChoiceController, type ReportsListController, type RoleWord } from '@fhr/core';
 import { PersonBar, PersonLoadState } from '../person/PersonBar.tsx';
 import { usePersonChoice } from '../person/usePersonChoice.ts';
 import { PageTitle } from '../Heading.tsx';
@@ -39,9 +39,22 @@ export function ReportsContent(p: ReportsContentProps) {
   const resolved = pc.status === 'ready' ? p.choice.resolve('reports') : null;
   const personId = resolved?.personId ?? null;
   const everyone = resolved?.everyone === true;
-  const choosable = choosablePeople(pc.people);
-  const ids = everyone ? choosable.map((x) => x.id) : personId ? [personId] : null;
+  const ids = everyone ? everyonePeople(pc.people).map((x) => x.id) : personId ? [personId] : null;
   const scopeKey = resolved ? (everyone ? `everyone:${ids?.join(',')}` : `person:${personId}`) : null;
+  // Someone whose status is unknown is left out of "Everyone", and the list says so: it names nobody and gives no number (STORY-058).
+  const leftOut = everyone && everyonePeople(pc.people).length < choosablePeople(pc.people).length;
+  // After "Try again": say that it is loading, and when the line goes, move focus to the page title. A read nobody asked for does neither.
+  const asked = useRef(false);
+  const [pressed, setPressed] = useState(false);
+  if (pressed && resolved && !leftOut) setPressed(false);
+  const retrying = leftOut && pressed && pc.refresh === 'loading';
+  const tryAgain = () => { asked.current = true; setPressed(true); void p.choice.refreshPeople(); };
+  useEffect(() => {
+    if (!asked.current || leftOut || !resolved) return;
+    asked.current = false;
+    // Only when focus went with the line: never pull it away from something the person has moved to since.
+    if (everyone && (!document.activeElement || document.activeElement === document.body)) document.querySelector<HTMLElement>('[data-testid="reports-title"]')?.focus();
+  }, [leftOut, resolved, everyone]);
   const { load } = list;
   // The kept list is used only when the person comes Back from a report they opened from it; every other way into the tab reads the reports again (a report added meanwhile shows).
   const keep = useRef(pendingFocusIs('reports-row-'));
@@ -59,7 +72,8 @@ export function ReportsContent(p: ReportsContentProps) {
     const returned = p.online && !wasOnline.current;
     wasOnline.current = p.online;
     if (returned && (st.status === 'offline' || st.older === 'offline')) void list.retry();
-  }, [p.online, st.status, st.older, list]);
+    if (returned && leftOut) void p.choice.refreshPeople();
+  }, [p.online, st.status, st.older, list, leftOut, p.choice]);
 
   // Focus: back from a report (the row that opened it), after "Show older reports" (the first new row), after a year is chosen (its heading).
   useEffect(() => { if (st.status === 'ready') restoreFocus(); }, [st.status]);
@@ -78,13 +92,21 @@ export function ReportsContent(p: ReportsContentProps) {
   const nameOf = (profileId: string): string | null => names.get(profileId)?.name ?? null;
   const undated = t('reports.group.undated');
 
+  const missing = leftOut ? (
+    <div className="reports-some-missing" data-testid="reports-some-missing" role="status">
+      <p>{p.online ? t('reports.someMissing') : t('reports.someMissingOffline')}</p>
+      {p.online ? <button type="button" className="btn btn-outlined" data-testid="reports-some-missing-retry" onClick={tryAgain}>{t('common.tryAgain')}</button> : null}
+      {retrying ? <p data-testid="reports-some-missing-loading">{t('reports.loading')}</p> : null}
+    </div>
+  ) : null;
+
   let body: ReactNode;
   if (pc.status === 'error') body = <PersonLoadState choice={p.choice} online={p.online} />;
   else if (pc.status === 'loading' || st.status === 'loading') body = <p role="status" data-testid="reports-loading">{t('reports.loading')}</p>;
   else if (st.status === 'empty') {
     body = (
       <>
-        <p data-testid="reports-empty">{everyone || !own || own.isYou ? t('reports.empty') : t('reports.emptyFor', { name: own.name })}</p>
+        {missing ?? <p data-testid="reports-empty">{everyone || !own || own.isYou ? t('reports.empty') : t('reports.emptyFor', { name: own.name })}</p>}
         {p.role === 'viewer' ? <p className="note" data-testid="reports-empty-viewer">{t('reports.emptyViewer')}</p> : null}
       </>
     );
@@ -116,7 +138,8 @@ export function ReportsContent(p: ReportsContentProps) {
             {st.years.map((y) => <a key={y} href={`#reports-year-${y}`} className="reports-year-link" data-testid={`reports-years-option-${y}`} onClick={(e) => { e.preventDefault(); void list.goToYear(y); }}>{yearWord(y, undated)}</a>)}
           </nav>
         ) : null}
-        <p className="note reports-count" role="status" aria-live="polite" data-testid="reports-count">{countText}</p>
+        {missing}
+        {leftOut && c?.kind === 'all' ? null : <p className="note reports-count" role="status" aria-live="polite" data-testid="reports-count">{countText}</p>}
         {wide ? (
           <table className="reports-table" data-testid="reports-list">
             <thead>
