@@ -66,7 +66,7 @@ From a search of the tests on 22 Dec 2026; QA confirms before each PR.
 | `color.light.*`, `type.*` by name (STORY-090) | Safe while `color` stays Cool and names stay |
 | `--color-on-surface-variant`, `--type-*-size`, `--space-5`, `--space-7` (STORY-090 web) | Safe while names stay |
 | 56, 64, 72 heights; 18, 20, 22 sp; `.btn` and `.field` `min-height: 56px` (STORY-072, 073, 100, 101) | Sizes are unchanged; keep them |
-| Disabled or offline `opacity: 0.7` | Changes: opacity 1 with the disabled colours (tokens 2.2); a test that pins 0.7 needs an amendment |
+| Disabled or offline `opacity: 0.7` | Changes: opacity 1 with the disabled colours (tokens 2.2); no test on this branch was found to pin 0.7 (searched by the story owner) |
 | Settings row order (STORY-068 web) | No row is added |
 | "How the app looks" (STORY-072 web, mobile, e2e web, Maestro) | Name, row and Save stay; the new groups are only in the Settings form, so no amendment is expected (read, not run) |
 | Contrast of status and series (`packages/ui` STORY-074) | The new values satisfy the thresholds by the checker; run `pnpm test` |
