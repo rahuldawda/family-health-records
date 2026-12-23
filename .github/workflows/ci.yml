@@ -20,11 +20,11 @@ on:
   workflow_dispatch:
     inputs:
       design_screens:
-        description: Take the Android design screenshots (adds about 2.5 min to the android job)
+        description: Take the Android design screenshots and font-scale checks (always on for a run on main)
         type: boolean
         default: false
       nightly_flows:
-        description: Run the nightly-tier Android flows too (slice 3 family-setup flows, the 5-minute lock flow); adds about 20 min to the android job
+        description: Run the nightly-tier Android flows too (family setup, 5-minute lock; always on for a run on main)
         type: boolean
         default: false
 
@@ -1022,10 +1022,10 @@ jobs:
       MAESTRO_OUT: ${{ github.workspace }}/maestro-out
       # Design screenshots only on request (owner decision 20 Dec 2026): the PR label design-screenshots, or a manual run with the box
       # ticked, and the nightly run (OD-024).
-      DESIGN_SCREENS: ${{ ((github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'design-screenshots')) || (github.event_name == 'workflow_dispatch' && inputs.design_screens) || github.event_name == 'schedule') && '1' || '0' }}
+      DESIGN_SCREENS: ${{ ((github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'design-screenshots')) || (github.event_name == 'workflow_dispatch' && (inputs.design_screens || github.ref == 'refs/heads/main')) || github.event_name == 'schedule') && '1' || '0' }}
       # The nightly tier: the 5-minute lock flow (STORY-078 AC re-lock) and the six slice 3 family-setup flows. Runs in the nightly run, on a PR
-      # with the label full-android, and in a manual run with the box nightly_flows ticked.
-      RUN_NIGHTLY: ${{ (github.event_name == 'schedule' || (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'full-android')) || (github.event_name == 'workflow_dispatch' && inputs.nightly_flows)) && '1' || '0' }}
+      # with the label full-android, in a manual run on main (a release accepts it), and in one with the box nightly_flows ticked.
+      RUN_NIGHTLY: ${{ (github.event_name == 'schedule' || (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'full-android')) || (github.event_name == 'workflow_dispatch' && (inputs.nightly_flows || github.ref == 'refs/heads/main'))) && '1' || '0' }}
       ANDROID_PART: ${{ matrix.part }}
     steps:
       - name: Reserve the stack's ports from the ephemeral range

@@ -29,6 +29,14 @@ test('a push to main is judged against the last green run, with history, and onl
   assert.match(read('release.yml'), /run: node scripts\/ci\/release-green\.mjs/);
 });
 
+test('a manual run on main takes every Android flow, ticked or not: a release accepts it', () => {
+  for (const [name, input] of [['DESIGN_SCREENS', 'design_screens'], ['RUN_NIGHTLY', 'nightly_flows']]) {
+    const line = ci.split('\n').find((l) => l.trim().startsWith(`${name}: \${{`));
+    assert.ok(line?.includes(`(github.event_name == 'workflow_dispatch' && (inputs.${input} || github.ref == 'refs/heads/main'))`), name);
+    assert.ok(line.includes("github.event_name == 'schedule'"), name);
+  }
+});
+
 test('the failure summary takes a runner only when a job failed', () => {
   assert.match(job('pr-failure-summary'), /if: \$\{\{ always\(\) && github\.event_name == 'pull_request' && contains\(needs\.\*\.result, 'failure'\) \}\}/);
 });

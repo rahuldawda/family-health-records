@@ -10,11 +10,12 @@ const MAIN_EVENTS = ['push', 'schedule', 'workflow_dispatch'];
  * @param {string[]} required names of the jobs that must have succeeded
  * @param {(id:number) => Promise<{name:string, conclusion:string|null}[]>} jobsOf the jobs of a run, latest attempt
  * @param {(sha:string) => boolean} isAncestor whether the commit is an ancestor of the one being tested
+ * @param {string[]} events the run events that count
  * @returns {Promise<string|null>}
  */
-export async function pickGreen(runs, required, jobsOf, isAncestor) {
+export async function pickGreen(runs, required, jobsOf, isAncestor, events = MAIN_EVENTS) {
   for (const run of runs) {
-    if (run.head_branch !== 'main' || !MAIN_EVENTS.includes(run.event) || run.conclusion !== 'success') continue;
+    if (run.head_branch !== 'main' || !events.includes(run.event) || run.conclusion !== 'success') continue;
     if (!isAncestor(run.head_sha)) continue;
     const jobs = await jobsOf(run.id);
     if (required.every((name) => jobs.some((j) => j.name === name && j.conclusion === 'success'))) return run.head_sha;
@@ -23,7 +24,7 @@ export async function pickGreen(runs, required, jobsOf, isAncestor) {
 }
 
 /** pickGreen over the API. `env` is the process environment of an Actions step (GITHUB_REPOSITORY, GH_TOKEN, GITHUB_API_URL); `query` narrows the runs listed. */
-export async function lastGreen(required, isAncestor, env = process.env, query = 'per_page=30') {
+export async function lastGreen(required, isAncestor, env = process.env, query = 'per_page=30', events = MAIN_EVENTS) {
   if (!env.GITHUB_REPOSITORY || !env.GH_TOKEN) throw new Error('GITHUB_REPOSITORY and GH_TOKEN are needed to find the last green run');
   const base = `${env.GITHUB_API_URL || 'https://api.github.com'}/repos/${env.GITHUB_REPOSITORY}/actions`;
   const get = async (path) => {
@@ -35,5 +36,5 @@ export async function lastGreen(required, isAncestor, env = process.env, query =
     return r.json();
   };
   const { workflow_runs: runs } = await get(`/workflows/ci.yml/runs?branch=main&status=success&${query}`);
-  return pickGreen(runs, required, async (id) => (await get(`/runs/${id}/jobs?filter=latest&per_page=100`)).jobs, isAncestor);
+  return pickGreen(runs, required, async (id) => (await get(`/runs/${id}/jobs?filter=latest&per_page=100`)).jobs, isAncestor, events);
 }

@@ -83,5 +83,18 @@ test('release: a commit with no run of its own is not released, even when an old
     assert.match(seen[0], new RegExp(`head_sha=${sha('a')}`));
   });
   await withApi(api([run(1, 'b')]), async (env) => assert.equal(await releaseGreen(env), false));
-  await withApi(api([run(1, 'a', 'success', { event: 'workflow_dispatch' })]), async (env) => assert.equal(await releaseGreen(env), true));
+});
+
+test('release: a green push run alone is refused, since it may have tested only what changed', async () => {
+  await withApi(api([run(1, 'a')]), async (env) => assert.equal(await releaseGreen(env), false));
+});
+
+test('release: a green manual or nightly run of this commit on main is accepted', async () => {
+  for (const event of ['workflow_dispatch', 'schedule']) {
+    await withApi(api([run(2, 'a'), run(1, 'a', 'success', { event })]), async (env) => assert.equal(await releaseGreen(env), true, event));
+  }
+});
+
+test('release: a green manual run on another branch is refused', async () => {
+  await withApi(api([run(1, 'a', 'success', { event: 'workflow_dispatch', head_branch: 'fix/x' })]), async (env) => assert.equal(await releaseGreen(env), false));
 });

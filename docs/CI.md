@@ -149,9 +149,12 @@ and manual runs have their own group (the run id).
 Consequences:
 - A red `main` names the newest commit it tested, not necessarily the one that broke it: read the commits since the last green run.
 - `release.yml` cannot assume a commit was tested. Its `build` job runs `scripts/ci/release-green.mjs` (`actions: read`),
-  which fails unless a successful `ci.yml` run on `main` exists for exactly the commit being released, with all eight required
-  jobs successful, and also fails if it cannot read the API. For a commit without one: Actions, `ci`, Run workflow on `main`
-  (a full run), then start the release.
+  which fails unless a successful **full** `ci.yml` run on `main` (event `schedule` or `workflow_dispatch`, never `push`, which may
+  have tested only what changed) exists for exactly the commit being released, with all eight required jobs successful, and
+  also fails if it cannot read the API. So a release always needs: Actions, `ci`, Run workflow on `main` (or the nightly run of
+  that commit), then start the release. A manual run takes the head of `main`: run it before anything else is merged.
+  A manual run on `main` always includes the nightly-tier Android flows and the design screenshots with their font-scale
+  checks, whether or not the boxes are ticked.
 
 ### Runner minutes, 23 Dec 2026 (measured, then modelled)
 Source: job timings of the `ci.yml` runs created on 23 Dec 2026 (`gh api .../actions/runs/<id>/jobs`), 19 completed push runs
@@ -507,7 +510,7 @@ teardown about 5 min): **about 50 min, over both 30 and the old 45**. A labelled
 when the label `full-android` is set (and on every non-PR run); an unlabelled PR keeps 30. Check the real total after the first green labelled run.
 
 **When to use the nightly tier on a PR.** `RUN_NIGHTLY=1` (the 5-minute lock flow and the six slice 3 flows above) is set by the nightly run, by the PR
-label **`full-android`** (adding it starts a run; the job timeout is then 45 min, not 30) and by a manual run with the box `nightly_flows` ticked. Use it
+label **`full-android`** (adding it starts a run; the job timeout is then 45 min, not 30) and by a manual run on `main`, or on a branch with the box `nightly_flows` ticked. Use it
 at least once on the slice 3 PR before it merges, and on any PR that changes the Family, Activity or About-you screens; it adds about 20 min.
 
 The "declined leaves nothing" half of STORY-091 AC3 (Not now, No do not join: no auth user, account, profile, membership, claim or consent row) cannot be
@@ -824,7 +827,7 @@ restore-test.sh). **Hosted Mumbai pooler: not run yet** (needs `SUPABASE_DB_POOL
 Owner steps: docs/PROD_SETUP.md steps 6, 8 and 10. Both workflows have `permissions: {}` at the top, pinned actions, and neither runs without the owner's variables.
 
 ### `release.yml` (changed 22 Dec 2026 after the security review of PR #118)
-- **Start:** `workflow_dispatch` only (input `version`, `MAJOR.MINOR.PATCH`), from `main`, on a commit with a green `ci.yml` run of its own (`release-green.mjs`; `build` has `actions: read` for it). There is **no tag trigger**: the draft release is created with `--target <sha>` and GitHub creates the tag `v<version>` when the owner publishes. Guards on `build`: `github.ref == refs/heads/main`, `github.actor == github.repository_owner`, the variables `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `WEB_ORIGIN` exist.
+- **Start:** `workflow_dispatch` only (input `version`, `MAJOR.MINOR.PATCH`), from `main`, on a commit with a green full `ci.yml` run of its own, manual or nightly (`release-green.mjs`; `build` has `actions: read` for it). There is **no tag trigger**: the draft release is created with `--target <sha>` and GitHub creates the tag `v<version>` when the owner publishes. Guards on `build`: `github.ref == refs/heads/main`, `github.actor == github.repository_owner`, the variables `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `WEB_ORIGIN` exist.
 - **Owner setting (cannot be set by an agent):** environment `production`, Deployment branches and tags = Selected branches, `main` only, no tag pattern. The signing job's protection rests on it, because the workflow file of any other ref could otherwise reach the secrets after one approval.
 - **Three jobs.**
   1. `build` (contents: read, **no environment, no signing secret**): no pnpm, turbo or Gradle cache is restored (the setup action is not used; `setup-gradle` has `cache-disabled`; Gradle runs `--no-build-cache`); fails if a dotenv file exists in `apps/web` or `apps/mobile` (Vite and Expo load them, and a test flag in one turns the production checks off) or if any `EXPO_PUBLIC_E2E*` or `VITE_E2E*` variable is set; PDFium lock and archive checks; `expo prebuild` with `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `EXPO_PUBLIC_WEB_ORIGIN`; `sed` of `versionCode` (`MAJOR*10000 + MINOR*100 + PATCH`, ADR-009) and `versionName` in the generated `build.gradle`; `assembleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a,x86_64`. The APK is still signed with the template's public debug key. Checks, none optional: package id is not the placeholder `dev.fhr.app` (OD-022); `aapt2 dump badging` shows the expected versionCode and versionName; `check:apk` in its default strict mode (target SDK 36, permission allowlist, **no cleartext**); `check-release-artefacts.mjs --apk` and `check-no-standin-in-artefacts.ts` on the unpacked APK; `check-apk-pdfium.mjs` against the full lock; `zipalign -c -P 16`; `check-elf-alignment.sh`. Uploads `unsigned-<version>` (APK and `sbom.cdx.json`, 3 days) and outputs the APK's SHA-256.
