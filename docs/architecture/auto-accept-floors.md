@@ -119,6 +119,27 @@ Before it goes on, all of these must be true:
 1. The security findings H-A, H-B and M-A to M-D of the S5-A12 review are fixed.
 2. The owner has decided to turn it on.
 3. The owner has checked it on real reports, kept locally.
+4. The variants of H-A, H-B, M-A and M-B below are closed too. **Condition 1 is not met while any of them is open**: the reported cases are closed, these close ones are not. They are stated as
+   the security re-review wrote them (`feat/s5-a12-save-values` @437fbfc6, 23 Dec 2026; line numbers are of that commit).
+
+   **Variants still accepted with the switch forced on (synthetic data).** All in `packages/core/src/extraction/`. With the switch off they wait for a person.
+
+   **H-A, High if switched on.** A urine sodium of 140 is stored as blood sodium when:
+   1. page 2 begins with a running header on the panel list ("LABORATORY REPORT", "Biochemistry"), and the sample was named on page 1 only;
+   2. "Sample Type: Urine" is inside a line longer than 60 characters, or in the patient block;
+   3. "Specimen: Urine" is printed below the table;
+   4. the heading ends in a full stop ("Urine biochemistry.").
+
+   Fix (`parse.ts:323-329`): look for a sample label plus a specimen word anywhere in a line of any length, above or below the table; let only a new sample line that names blood clear `state.sample`, never a header.
+
+   **H-B, High if switched on.** A name's first half more than 2 text heights above ("LDL" 21 or 24 points over "Cholesterol") gives total cholesterol. So does "Cholesterol," with "HDL" and a method note in cells on the next line.
+   Fix (`parse.ts:269`, `neighbour`): allow about 3 text heights, and count any text in the name column of the next line, also when other cells follow.
+
+   **M-A, Medium if switched on.** A second patient labelled "Name:", "Pt. Name:" or only with a title is not noticed. A longer name that begins with the first one counts as the same person.
+   Fix (`metadata.ts:170`, `patientNames`): add these labels; hold the file when two names are not equal after normalising.
+
+   **M-B, Medium if switched on.** Under "PREVIOUS RESULTS" a sub-heading such as "ELECTROLYTES" ends the hold (`parse.ts:329`). "LAST VISIT RESULTS" is not on the list.
+   Fix: a panel heading must not end a "previous" or "control" hold; add the wording.
 
 It is then turned on by a new migration holding `update app.settings set auto_accept_enabled = true;`, reviewed in its own PR. The pgTAP tests prove the gate with the switch both ways; the "on"
 cases turn it on inside the test.

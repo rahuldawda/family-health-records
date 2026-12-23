@@ -25,7 +25,8 @@ export function parseThresholds(file: unknown): Thresholds {
   const f = file as Record<string, unknown>;
   if (typeof f.version !== 'string') return NONE;
   const a = typeof f.autoAccept === 'object' && f.autoAccept !== null && !Array.isArray(f.autoAccept) ? (f.autoAccept as Record<string, unknown>) : {};
-  const off = f.autoAcceptOn !== undefined && f.autoAcceptOn !== true;
+  // fails closed (security S1): a file that does not say `autoAcceptOn: true` in so many words has auto-accept off
+  const off = f.autoAcceptOn !== true;
   return { ...(off ? { autoAcceptOn: false } : {}), version: f.version, autoAccept: { digital: level(a.digital), 'embedded-ocr': level(a['embedded-ocr']), ocr: level(a.ocr) }, autoAcceptMaxErrorRate: level(f.autoAcceptMaxErrorRate) };
 }
 export const shippedThresholds: Thresholds = parseThresholds(raw);

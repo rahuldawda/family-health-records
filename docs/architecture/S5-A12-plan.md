@@ -136,5 +136,5 @@ English is section 3 of `docs/design/contracts/S5-A12.md` (design-manager).
 - Integration: `backend/supabase/functions/tests/STORY-108.job-to-database.int.test.ts` (every digital fixture with results, exact rows).
 - Web e2e: `e2e/web/STORY-108-values-to-database.spec.ts`.
 - Database: `backend/supabase/tests/STORY-108_value_insert_checks.test.sql`.
-- Amendments for the qa-lead, unapplied, in `docs/testing/s5-protected-amendments/`: `amend-a12-not-read-sentence.mjs`, `amend-a12-empty-read-sentence.mjs` and `amend-a12-auto-accept-off.mjs`.
+- Amendments for the qa-lead, unapplied, in `docs/testing/s5-protected-amendments/`: `amend-a12-not-read-sentence.mjs`, `amend-a12-empty-read-sentence.mjs`, `amend-a12-auto-accept-off.mjs` and `amend-a12-switch-fails-closed.mjs`.
 - The qa-lead writes the acceptance tests.
