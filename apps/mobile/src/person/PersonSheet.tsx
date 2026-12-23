@@ -64,7 +64,7 @@ export function PersonSheet(p: PersonSheetProps) {
   const body = useBody();
   return (
     <Modal transparent animationType="slide" visible onRequestClose={p.onClose}>
-      <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.4)' }}>
+      <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: c.scrim }}>
         <View testID="whose-sheet" accessibilityViewIsModal accessibilityLabel={t('person.sheet.title')} style={{ backgroundColor: c.surface, padding: space[4], borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, maxHeight: '90%' }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
             <Text accessibilityRole="header" testID="whose-title" style={[body, { flex: 1, fontSize: 22, lineHeight: 30, fontWeight: '700' }]}>{t('person.sheet.title')}</Text>

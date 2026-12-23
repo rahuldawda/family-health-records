@@ -2,6 +2,7 @@ import { Pressable, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { UiMode } from '@fhr/core';
 import { radius, space } from '@fhr/ui';
+import { useAppearanceLine } from './AppearanceChoice.tsx';
 import { CalmIcon } from './CalmIcons.tsx';
 import { BackButton, Body, Button, Title, useColors, useScale } from './kit.tsx';
 import { LockSettings, type LockSettingsProps } from './LockSettings.tsx';
@@ -11,19 +12,21 @@ export function SettingsScreen(p: Omit<LockSettingsProps, 'top' | 'children'> & 
   const { t } = useTranslation();
   const c = useColors();
   const sc = useScale();
+  const appearance = useAppearanceLine();
   const { onBack, onOpenPrivacy, onOpenAbout, uiMode = 'standard', onOpenLook, onSignOut, onLeave, roleLoading = false, ...lock } = p;
   return (
     <LockSettings
       {...lock} header={<BackButton testID="settings-back" onPress={onBack} />} top={<Title>{t('settings.title')}</Title>}
       first={onOpenLook ? (
         <Pressable
-          accessibilityRole="button" testID="settings-look" onPress={onOpenLook} accessibilityLabel={t('common.labelValue', { label: t('calm.look.row'), value: uiMode === 'calm' ? t('calm.look.current.calm') : t('calm.look.current.standard') })}
+          accessibilityRole="button" testID="settings-look" onPress={onOpenLook} accessibilityLabel={t('common.labelValue', { label: t('calm.look.row'), value: t('common.labelValue', { label: uiMode === 'calm' ? t('calm.look.current.calm') : t('calm.look.current.standard'), value: appearance }) })}
           style={{ flexDirection: 'row', alignItems: 'center', minHeight: Math.max(72, sc.buttonMin), paddingHorizontal: space[5], marginBottom: space[4], borderRadius: radius.full, borderWidth: 2, borderColor: c.primary }}
         >
           <View style={{ marginRight: space[2] }}><CalmIcon name="look" size={24} /></View>
           <View style={{ flex: 1 }}>
             <Text style={{ color: c.primary, ...sc.body, fontWeight: '700' }}>{t('calm.look.row')}</Text>
             <Text testID="settings-look-current" style={{ color: c.onSurfaceVariant, ...sc.body }}>{uiMode === 'calm' ? t('calm.look.current.calm') : t('calm.look.current.standard')}</Text>
+            <Text testID="settings-look-appearance" style={{ color: c.onSurfaceVariant, ...sc.body }}>{appearance}</Text>
           </View>
         </Pressable>
       ) : null}

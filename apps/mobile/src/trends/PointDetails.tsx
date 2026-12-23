@@ -22,7 +22,7 @@ export function PointDetails(p: { cards: DetailCard[]; calm?: boolean; online: b
   const kind = p.calm ? 'calm' : 'standard';
   return (
     <Modal transparent animationType="slide" visible onRequestClose={p.onClose}>
-      <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.4)' }}>
+      <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: c.scrim }}>
         <View testID="trend-details" accessibilityViewIsModal style={{ backgroundColor: c.surface, padding: space[4], borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, maxHeight: '90%' }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
             <Text accessibilityRole="header" testID="trend-details-title" style={{ ...body, flex: 1, fontSize: 22, lineHeight: 30, fontWeight: '700' }}>{t('trends.details.title')}</Text>

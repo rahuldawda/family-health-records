@@ -30,14 +30,14 @@ export function ChangeValue(p: { state: ReviewState; store: ReviewStore; value: 
   const blocked = !p.online || p.state.saving;
   return (
     <Modal transparent animationType="slide" visible onRequestClose={p.onClose}>
-      <KeyboardSafe style={{ backgroundColor: 'rgba(0,0,0,0.4)' }} contentStyle={{ justifyContent: 'flex-end' }}>
+      <KeyboardSafe style={{ backgroundColor: c.scrim }} contentStyle={{ justifyContent: 'flex-end' }}>
         <View testID="review-change" accessibilityViewIsModal style={{ backgroundColor: c.surface, padding: space[4], borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, maxHeight: '100%' }}>
           <ScrollView keyboardShouldPersistTaps="handled" style={{ flexShrink: 1 }}>
             <Heading testID="review-change-title">{t('review.change.title')}</Heading>
             <Text testID="review-change-test" style={[sc.body, { color: c.onSurface }]}>{name}</Text>
             <ReviewField label={t('review.change.value')} value={value} onChangeText={(v) => { setValue(cleanTyped(v)); setError(null); }} testID="review-change-value" numeric invalid={fieldError} autoFocus
               hint={t('review.change.hint')} hintTestID="review-change-hint" error={fieldError ? <ErrorLine testID="review-change-value-error">{t('review.change.number')}</ErrorLine> : null} />
-            <Text style={[sc.body, { color: c.onSurface, marginTop: space[3], fontWeight: '600' }]}>{t('review.change.unit')}</Text>
+            <Text style={[sc.body, { color: c.onSurface, marginTop: space[3], fontWeight: '700' }]}>{t('review.change.unit')}</Text>
             <View testID="review-change-unit" accessibilityRole="radiogroup">
               {units.map((u) => <ChoiceRow key={u} label={u} selected={u === unit} testID={`review-change-unit-${u}`} onPress={() => { setUnit(u); setError(null); }} />)}
             </View>

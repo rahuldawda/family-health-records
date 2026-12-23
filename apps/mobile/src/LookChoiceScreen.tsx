@@ -2,6 +2,7 @@ import { Pressable, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { UiMode } from '@fhr/core';
 import { radius, space, type, typeCalm } from '@fhr/ui';
+import { AppearanceGroups } from './AppearanceChoice.tsx';
 import { BackButton, Body, Button, Screen, STANDARD_SCALE, Title, useColors } from './kit.tsx';
 
 export interface LookChoiceScreenProps {
@@ -70,12 +71,14 @@ export function LookChoiceScreen(p: LookChoiceScreenProps) {
         </>
       )}
     >
-      <Title testID="look-title">{t('calm.look.title')}</Title>
-      <View accessibilityRole="radiogroup" accessibilityLabel={t('calm.look.title')}>
+      {/* From Settings the screen is named like its row, and holds Colours and Mode too (STORY-102); the setup step asks its question and has neither. */}
+      <Title testID="look-title">{setup ? t('calm.look.title') : t('calm.look.row')}</Title>
+      {setup ? null : <Text style={{ color: c.onSurfaceVariant, fontSize: big ? typeCalm.bodySmall.size : type.bodySmall.size, lineHeight: big ? typeCalm.bodySmall.lineHeight : type.bodySmall.lineHeight, marginBottom: space[2] }}>{t('appearance.look.heading')}</Text>}
+      <View accessibilityRole="radiogroup" accessibilityLabel={setup ? t('calm.look.title') : t('appearance.look.heading')}>
         {card('calm', t('calm.look.calm.name'), t('calm.look.calm.hint'))}
         {card('standard', t('calm.look.standard.name'), t('calm.look.standard.hint'))}
       </View>
-      {setup ? <Body testID="look-note" muted>{t('calm.look.note')}</Body> : null}
+      {setup ? <Body testID="look-note" muted>{t('calm.look.note')}</Body> : <AppearanceGroups calm={big} />}
     </Screen>
   );
 }

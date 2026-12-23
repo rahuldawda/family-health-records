@@ -1,15 +1,19 @@
 // Small building blocks shared by the slice 2 screens: the screen frame, text styles and the three button kinds (tokens.md sections 2, 5, 6).
 // Standard scale (18 sp text, 56 dp main buttons) until a person has chosen a look (owner decision 20 Dec 2026, option B). The Calm scale applies only after Calm is chosen at setup (CM-1).
 import { createContext, useContext, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { AccessibilityInfo, findNodeHandle, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, TouchableWithoutFeedback, useColorScheme, View, type TextStyle } from 'react-native';
+import { AccessibilityInfo, findNodeHandle, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, TouchableWithoutFeedback, View, type TextStyle } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { color, radius, size, space, type ColorScheme, type, typeCalm } from '@fhr/ui';
+import { radius, size, space, type, typeCalm } from '@fhr/ui';
+import { useColors } from './appearance.tsx';
 import { KeyboardSafe } from './keyboard-safe.tsx';
 import { focusNode } from './upload/focus.ts';
 import { useLargeText } from './large-text.ts';
 import { disabledBox } from './disabled-look.ts';
 import { useTitleCap } from './title-cap.ts';
+
+/** The colours in effect: the saved palette and mode (STORY-102). */
+export { useColors };
 
 // tokens.md section 6: main buttons and input fields are 56 dp tall in Standard mode (size.targetMain; size.target is the 48 dp minimum).
 const MAIN_BUTTON_MIN_HEIGHT = size.targetMain;
@@ -36,9 +40,6 @@ export function useScale() {
   } as const;
 }
 
-export function useColors(): ColorScheme {
-  return color[useColorScheme() === 'dark' ? 'dark' : 'light'];
-}
 const weight = (w: number) => String(w) as TextStyle['fontWeight'];
 
 /**
@@ -196,7 +197,7 @@ export function Sheet({ children, onClose }: { children: ReactNode; onClose: () 
   const c = useColors();
   return (
     <Modal transparent animationType="slide" visible onRequestClose={onClose}>
-      <KeyboardSafe style={{ backgroundColor: 'rgba(0,0,0,0.4)' }} contentStyle={{ justifyContent: 'flex-end' }}>
+      <KeyboardSafe style={{ backgroundColor: c.scrim }} contentStyle={{ justifyContent: 'flex-end' }}>
         <View style={{ backgroundColor: c.surface, padding: space[4], borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, maxHeight: '90%' }}><ScrollView style={{ flexGrow: 0 }} keyboardShouldPersistTaps="handled">{children}</ScrollView></View>
       </KeyboardSafe>
     </Modal>

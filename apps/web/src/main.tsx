@@ -5,6 +5,7 @@ import { I18nextProvider } from 'react-i18next';
 import { CONSENT_VERSIONS, createBackend, createDisclaimerAck, createExportSource, createFamilyApi, createSignExport, createSummaryApi, createSessionManager, log } from '@fhr/core';
 import { createI18n } from '@fhr/i18n';
 import { App } from './App.tsx';
+import { followOtherTabs } from './appearance.ts';
 import { CrashProbe } from './e2e-crash.tsx';
 import { ErrorBoundary } from './ErrorBoundary.tsx';
 import { createGoogleFactory } from './google-port.ts';
@@ -13,13 +14,12 @@ import { createAckQueueStore } from './disclaimer-store.ts';
 import { keepPlaceOnBack } from './router.ts';
 import { createSessionStore } from './session-store.ts';
 import { applyTokens } from './tokens-css.ts';
+import './colours.css';
 import './styles.css';
 import { stopDownloads } from './reports/save-report.ts';
 
-const dark = window.matchMedia('(prefers-color-scheme: dark)');
-const apply = () => applyTokens(document.documentElement, dark.matches ? 'dark' : 'light');
-apply();
-dark.addEventListener('change', apply);
+applyTokens(document.documentElement);
+followOtherTabs();
 keepPlaceOnBack();
 
 // The invite token and any Google return value are read from the address, then removed from it BEFORE anything else runs (before

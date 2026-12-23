@@ -9,7 +9,7 @@ export function ReviewField(p: { label: string; value: string; onChangeText: (v:
   const sc = useScale();
   return (
     <View>
-      <Text style={[sc.body, { color: c.onSurface, marginTop: space[3], marginBottom: space[1], fontWeight: '600' }]}>{p.label}</Text>
+      <Text style={[sc.body, { color: c.onSurface, marginTop: space[3], marginBottom: space[1], fontWeight: '700' }]}>{p.label}</Text>
       <TextInput
         testID={p.testID} accessibilityLabel={p.label} value={p.value} onChangeText={p.onChangeText} keyboardType={p.numeric ? 'decimal-pad' : 'default'} autoComplete="off" importantForAutofill="no" autoCapitalize="none" autoCorrect={false} autoFocus={p.autoFocus}
         style={{ minHeight: sc.calm ? size.targetCalm : size.targetMain, fontSize: sc.body.fontSize, color: c.onSurface, borderRadius: radius.sm, borderWidth: 2, borderColor: p.invalid ? c.error : c.outline, paddingHorizontal: space[3] }}

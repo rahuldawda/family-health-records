@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import type { UiMode } from '@fhr/core';
+import { AppearanceGroups } from './AppearanceChoice.tsx';
 import { PageTitle } from './Heading.tsx';
 
 export interface LookChoiceScreenProps {
@@ -20,7 +21,8 @@ export function LookChoiceScreen(p: LookChoiceScreenProps) {
   const setup = p.variant === 'setup';
   const waiting = p.selected === null;
   const disabled = waiting || (p.saving ?? false);
-  const title = t('calm.look.title');
+  // From Settings the screen is named like its row, and holds Colours and Mode too (STORY-102); the setup step asks its question and has neither.
+  const title = setup ? t('calm.look.title') : t('calm.look.row');
   const card = (mode: UiMode, name: string, hint: string, selected: string) => (
     <label className={p.selected === mode ? 'look-card look-card-on' : 'look-card'}>
       <input type="radio" name="look" value={mode} data-testid={`look-choice-${mode}`} checked={p.selected === mode} onChange={() => p.onSelect(mode)} />
@@ -34,15 +36,16 @@ export function LookChoiceScreen(p: LookChoiceScreenProps) {
   );
   return (
     <main className="page" data-testid="look-screen" data-ui-scale={setup ? 'standard' : undefined}>
+      {!setup && p.onBack ? <button type="button" className="btn btn-text btn-back" data-testid="look-back" onClick={p.onBack}>{t('common.back')}</button> : null}
       <PageTitle testId="look-title">{title}</PageTitle>
       <fieldset className="look-set">
-        <legend className="visually-hidden">{title}</legend>
+        <legend className={setup ? 'visually-hidden' : 'appearance-legend'}>{setup ? title : t('appearance.look.heading')}</legend>
         <div className="look-cards">
           {card('calm', t('calm.look.calm.name'), t('calm.look.calm.hint'), t('calm.look.selected'))}
           {card('standard', t('calm.look.standard.name'), t('calm.look.standard.hint'), t('calm.look.selected'))}
         </div>
       </fieldset>
-      {setup ? <p className="note" data-testid="look-note">{t('calm.look.note')}</p> : null}
+      {setup ? <p className="note" data-testid="look-note">{t('calm.look.note')}</p> : <AppearanceGroups />}
       {waiting ? <p id="look-reason-text" className="note" data-testid="look-reason">{t('calm.look.reason')}</p> : null}
       <button
         type="button" className="btn btn-primary" data-testid="look-submit" aria-disabled={disabled} aria-describedby={waiting ? 'look-reason-text' : undefined}
@@ -50,7 +53,6 @@ export function LookChoiceScreen(p: LookChoiceScreenProps) {
       >
         {p.saving ? t('family.saving') : setup ? t('common.continue') : t('calm.look.save')}
       </button>
-      {!setup && p.onBack ? <button type="button" className="btn btn-text" data-testid="look-back" onClick={p.onBack}>{t('common.back')}</button> : null}
     </main>
   );
 }

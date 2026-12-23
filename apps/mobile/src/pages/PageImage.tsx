@@ -1,9 +1,10 @@
 // STORY-006, security S5-A7 R2 and R4: the one picture of a report page on the phone. Same props as the web's PageImage, except that the address must be a file in the app's own private folder: the app never shows a
 // picture it did not copy there. The alt text is the only text of the picture (never a name or an address). No network request, no console output.
 import { useState } from 'react';
-import { Image, StyleSheet, Text, useColorScheme, View } from 'react-native';
+import { Image, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { color, space, type } from '@fhr/ui';
+import { space, type } from '@fhr/ui';
+import { useColors } from '../appearance.tsx';
 
 export interface PageHighlight { x: number; y: number; w: number; h: number }
 export interface PageImageProps { uri: unknown; alt: unknown; privateDir: string; highlight?: unknown; scale?: unknown }
@@ -27,7 +28,7 @@ const pct = (n: number): `${number}%` => `${Math.round(n * 1000000) / 10000}%`;
 
 export function PageImage(p: PageImageProps) {
   const { t } = useTranslation();
-  const c = color[useColorScheme() === 'dark' ? 'dark' : 'light'];
+  const c = useColors();
   const [ratio, setRatio] = useState(0.75);
   const alt = typeof p.alt === 'string' && p.alt.trim() !== '' ? p.alt : null;
   if (alt === null || !isPrivateFile(p.uri, p.privateDir)) {
@@ -45,7 +46,7 @@ export function PageImage(p: PageImageProps) {
         <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width }}>
           <View
             testID="page-highlight" importantForAccessibility="no-hide-descendants" pointerEvents="none"
-            style={{ position: 'absolute', left: pct(p.highlight.x), top: pct(p.highlight.y), width: pct(p.highlight.w), height: pct(p.highlight.h), borderWidth: 3, borderColor: c.primary, borderStyle: 'dashed', backgroundColor: 'rgba(255, 214, 0, 0.25)' }}
+            style={{ position: 'absolute', left: pct(p.highlight.x), top: pct(p.highlight.y), width: pct(p.highlight.w), height: pct(p.highlight.h), borderWidth: 3, borderColor: c.primary, borderStyle: 'dashed' }}
           />
         </View>
       ) : null}

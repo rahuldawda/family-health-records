@@ -4,5 +4,6 @@ import { defineConfig } from 'vitest/config';
 // (docs/testing/SLICE2_ACCEPTANCE.md section 8).
 export default defineConfig({
   oxc: { jsx: { runtime: 'automatic' } },
+  resolve: { alias: { 'expo-status-bar': new URL('./test-stubs/expo-status-bar.ts', import.meta.url).pathname } },
   test: { include: ['test/**/*.test.{ts,tsx}'] },
 });

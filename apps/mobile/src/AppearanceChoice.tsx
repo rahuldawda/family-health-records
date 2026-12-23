@@ -1,0 +1,82 @@
+// STORY-102 (Android): the Colours and Mode groups of "How the app looks" (docs/design/appearance.md section 2). A choice applies at once; there is
+// no Save for them. Each group is a radiogroup named by its heading; the whole row is the target.
+import { Pressable, Text, useWindowDimensions, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
+import type { ColourMode, PaletteChoice } from '@fhr/core';
+import { palettes, radius, space, type, typeCalm } from '@fhr/ui';
+import { useAppearance } from './appearance.tsx';
+import { useColors } from './kit.tsx';
+
+/** A drawn sample of one palette in the mode now in effect: no words, no data, hidden from TalkBack. */
+function Preview({ palette, big }: { palette: PaletteChoice; big: boolean }) {
+  const { resolved } = useAppearance();
+  const p = palettes[palette][resolved];
+  return (
+    <View testID={`appearance-preview-${palette}`} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ width: big ? 112 : 96, height: big ? 64 : 56, padding: space[2], borderWidth: 1, borderColor: p.outline, borderRadius: radius.sm, backgroundColor: p.surface }}>
+      <View style={{ flex: 1, justifyContent: 'space-around', paddingHorizontal: space[2], borderRadius: radius.xs, backgroundColor: p.surfaceContainer }}>
+        <View style={{ height: 12, justifyContent: 'center' }}>
+          <View style={{ height: 2, backgroundColor: p.outline }} />
+          <View style={{ position: 'absolute', left: '25%', width: '50%', height: 12, borderWidth: 1.5, borderColor: p.outline, backgroundColor: p.chartBandFill }} />
+        </View>
+        <View style={{ width: '50%', height: 8, borderRadius: radius.full, backgroundColor: p.primary }} />
+      </View>
+    </View>
+  );
+}
+
+export function AppearanceGroups({ calm }: { calm: boolean }) {
+  const { t } = useTranslation();
+  const c = useColors();
+  const a = useAppearance();
+  const { fontScale } = useWindowDimensions();
+  const scale = calm ? typeCalm : type;
+  const body = { fontSize: scale.body.size, lineHeight: scale.body.lineHeight };
+  const small = { fontSize: scale.bodySmall.size, lineHeight: scale.bodySmall.lineHeight };
+
+  const row = (value: string, words: string, on: boolean, pick: () => void, group: 'palette' | 'mode', first: boolean, preview?: PaletteChoice) => (
+    <Pressable
+      key={value} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={words} testID={`appearance-${group}-${value}`} onPress={pick}
+      // the preview moves under the words when the text is large
+      style={{ minHeight: calm ? 72 : 56, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', paddingVertical: space[3], borderTopWidth: first ? 0 : 1, borderTopColor: c.outlineVariant }}
+    >
+      <View importantForAccessibility="no" style={{ width: calm ? 28 : 24, height: calm ? 28 : 24, marginRight: space[3], borderRadius: radius.full, borderWidth: 2, borderColor: on ? c.primary : c.outline, alignItems: 'center', justifyContent: 'center' }}>
+        {on ? <View style={{ width: calm ? 14 : 12, height: calm ? 14 : 12, borderRadius: radius.full, backgroundColor: c.primary }} /> : null}
+      </View>
+      <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 120 * fontScale }}>
+        <Text style={{ color: c.onSurface, ...body }}>{words}</Text>
+        {on ? <Text testID={`appearance-selected-${value}`} importantForAccessibility="no" accessibilityElementsHidden style={{ color: c.primary, ...body, fontWeight: '700' }}>{t('appearance.selected')}</Text> : null}
+      </View>
+      {preview ? <Preview palette={preview} big={calm} /> : null}
+    </Pressable>
+  );
+  const group = (heading: string, rows: React.ReactNode, failed: boolean) => (
+    <View>
+      <Text style={{ color: c.onSurfaceVariant, ...small, marginTop: space[5], marginBottom: space[2] }}>{heading}</Text>
+      <View accessibilityRole="radiogroup" accessibilityLabel={heading} style={{ paddingHorizontal: space[4], borderRadius: radius.md, backgroundColor: c.surfaceContainer }}>{rows}</View>
+      {/* The live region is there before the message, so TalkBack reads it when it arrives. */}
+      <View accessibilityLiveRegion="polite">
+        {failed ? <Text style={{ color: c.onSurface, ...body, marginTop: space[2] }}>{t('common.iconInfo')} {t('appearance.saveFailed')}</Text> : null}
+      </View>
+    </View>
+  );
+
+  const paletteRows: [PaletteChoice, string][] = [['cool', t('appearance.colours.cool')], ['warm', t('appearance.colours.warm')]];
+  const modeRows: [ColourMode, string][] = [['system', t('appearance.mode.system')], ['light', t('appearance.mode.light')], ['dark', t('appearance.mode.dark')]];
+  return (
+    <View>
+      {group(t('appearance.colours.heading'), paletteRows.map(([v, words], i) => row(v, words, a.palette === v, () => a.choose('palette', { palette: v }), 'palette', i === 0, v)), a.unsaved === 'palette')}
+      {group(t('appearance.mode.heading'), modeRows.map(([v, words], i) => row(v, words, a.mode === v, () => a.choose('mode', { mode: v }), 'mode', i === 0)), a.unsaved === 'mode')}
+      <Text testID="appearance-note" style={{ color: c.onSurfaceVariant, ...small, marginTop: space[3] }}>{t('appearance.note')}</Text>
+    </View>
+  );
+}
+
+/** Line 3 of the Settings row: "Cool, same as device". */
+export function useAppearanceLine(): string {
+  const { t } = useTranslation();
+  const { palette, mode } = useAppearance();
+  return t('appearance.row.value', {
+    palette: palette === 'warm' ? t('appearance.colours.warm') : t('appearance.colours.cool'),
+    mode: mode === 'light' ? t('appearance.mode.light') : mode === 'dark' ? t('appearance.mode.dark') : t('appearance.mode.systemInline'),
+  });
+}

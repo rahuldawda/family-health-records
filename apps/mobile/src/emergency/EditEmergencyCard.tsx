@@ -1,9 +1,10 @@
 import { useState, type ComponentRef } from 'react';
-import { AccessibilityInfo, Pressable, Text, TextInput, useColorScheme, View } from 'react-native';
+import { AccessibilityInfo, Pressable, Text, TextInput, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { BLOOD_GROUPS, LIST_MAX_ITEMS, addTyped, emptyCard, foldTyped, type EmergencyCardErrors, type CardField, type EmergencyCardInput, type ListKey, type Typed } from '@fhr/core';
 import { disabledBox } from '../disabled-look.ts';
-import { color, radius, size, space, type } from '@fhr/ui';
+import { radius, size, space, type } from '@fhr/ui';
+import { useColors } from '../appearance.tsx';
 
 /** The server's limits (security review of S5-B2): names and relationships 100 characters, a phone 20, 30 items to a list, each 200 characters. */
 export const EC_LIMITS = { text: 100, phone: 20, items: LIST_MAX_ITEMS, item: 200 } as const;
@@ -42,7 +43,7 @@ const focusTitle = (node: ComponentRef<typeof View> | null): void => { if (node)
 /** The emergency card (STORY-050): read-only for everyone, with an edit form (EC-3, a Standard screen: 56 dp main controls, 48 dp at least) for those who may edit. An empty field says "Not recorded". */
 export function EditEmergencyCard(p: EditEmergencyCardProps) {
   const { t } = useTranslation();
-  const c = color[useColorScheme() === 'dark' ? 'dark' : 'light'];
+  const c = useColors();
   const [typing, setTypingState] = useState<Typed>(p.typing ?? { allergies: '', conditions: '', medicines: '' });
   const setTyping = (next: Typed) => { setTypingState(next); p.onTyping?.(next); };
   const [fullKey, setFullKey] = useState<ListKey | null>(null);

@@ -895,6 +895,23 @@ group_account_rights() { # STORY-088 as the owner (refused, nothing is deleted),
 }
 group_emergency() { s5b3_checks; }
 group_trends() { s5b7_checks; }
+group_appearance() { # STORY-102: colours and mode, then the night-mode and cold-start matrix (the driver runs the STORY-102 flows). Nightly, as the flows are tagged.
+  if [ "${RUN_NIGHTLY:-}" = "1" ]; then
+    seed_s3 seed-owner-family # the owner, and sister as the second account
+    set_identity owner
+    STANDIN_URL="${STANDIN_URL:-}" sh e2e/mobile/STORY-102-appearance.sh || { echo "::error title=Flows failed::STORY-102-appearance"; exit 1; }
+    adb shell cmd uimode night no > /dev/null 2>&1 || true
+  fi
+}
+group_value_rows() { # STORY-107 AC7, AC10. Skipped with a notice until the range line is in the tree.
+  local -x FLOW_TIMEOUT=240
+  if [ ! -f apps/mobile/src/RangeLine.tsx ]; then
+    echo "::notice title=STORY-107 flow skipped::apps/mobile/src/RangeLine.tsx is not in this tree; nothing to run."
+    return 0
+  fi
+  seed_b seed-trends
+  run_flow "STORY-107-value-rows"
+}
 group_update_check() { local -x FLOW_TIMEOUT=240; s089_checks; }
 group_values_to_check() { local -x FLOW_TIMEOUT=240; s5a11_checks; }
 group_reports() {

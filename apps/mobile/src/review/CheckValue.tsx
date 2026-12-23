@@ -42,7 +42,7 @@ export function CheckValue(p: CheckProps) {
         <ReadBlock value={p.value} />
         {may ? (
           <>
-            <Text testID="review-question" style={[sc.body, { color: c.onSurface, fontWeight: '600' }]}>{t('review.check.question')}</Text>
+            <Text testID="review-question" style={[sc.body, { color: c.onSurface, fontWeight: '700' }]}>{t('review.check.question')}</Text>
             {loading ? <Body testID="review-loading-reason" muted>{t('review.crop.loadingReason')}</Body> : null}
           </>
         ) : <Body testID="review-readonly" muted>{t('review.onlyThese', { name: p.forName })}</Body>}

@@ -63,7 +63,7 @@ export function ReviewField({ label, value, onChangeText, testID, suggestedId, s
   return (
     <View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', marginTop: space[3], marginBottom: space[1] }}>
-        <Text style={[sc.body, { color: c.onSurface, fontWeight: '600', marginRight: space[2] }]}>{label}</Text>
+        <Text style={[sc.body, { color: c.onSurface, fontWeight: '700', marginRight: space[2] }]}>{label}</Text>
         {suggestedWord ? <Chip testID={suggestedId}>{suggestedWord}</Chip> : null}
       </View>
       {hintText ? <Text style={[sc.body, { color: c.onSurfaceVariant, marginBottom: space[1] }]}>{hintText}</Text> : null}

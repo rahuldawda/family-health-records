@@ -135,7 +135,7 @@ function TrendCharts(p: TrendScreenProps & { title: string; fresh: Series[]; fre
       {addOpen && current[drawn] ? <AddTest chart={current[drawn]} series={p.series} online={p.online} onAdd={addTest} onClose={() => setAddOpen(false)} onOpenOwn={(code) => { setAddOpen(false); p.onOpenOwn(code); }} /> : null}
       {moreOpen ? (
         <Modal transparent animationType="slide" visible onRequestClose={() => setMoreOpen(false)}>
-          <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.4)' }}>
+          <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: c.scrim }}>
             <View testID="trend-more-sheet" accessibilityViewIsModal style={{ backgroundColor: c.surface, padding: space[4], borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg }}>
               <Heading>{t('trends.chart.moreMenu')}</Heading>
               <Button kind="outlined" testID="trend-add" label={t('trends.chart.add')} onPress={() => { setMoreOpen(false); setAddOpen(true); }} />

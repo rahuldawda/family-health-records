@@ -5,6 +5,7 @@ import withDataExtractionRules from './plugins/with-data-extraction-rules.ts';
 import withDialQuery from './plugins/with-dial-query.ts';
 import withEnginesSelfTestLink from './plugins/with-engines-selftest-link.ts';
 import withPdfiumPackaging from './plugins/with-pdfium-packaging.ts';
+import withAppearance from './plugins/with-appearance.ts';
 
 import withGradleDependencyPins from './plugins/with-gradle-dependency-pins.ts';
 
@@ -73,6 +74,8 @@ const config: ExpoConfig = {
     withDataExtractionRules as unknown as string,
     // "Can the phone dial?" (tel: query, no permission) so the card can print the number when it cannot.
     withDialQuery as unknown as string,
+    // The saved colours and mode on everything drawn before JavaScript runs (STORY-102).
+    withAppearance as unknown as string,
     [
       'expo-build-properties',
       {

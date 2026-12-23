@@ -38,7 +38,7 @@ export function Snack({ state, store }: { state: ReviewState; store: ReviewStore
       <Text testID="review-snackbar" accessibilityLiveRegion="polite" style={[sc.body, { flex: 1, color: c.surface }]}>{snackWords(t, s.kind)}</Text>
       {s.undo ? (
         <Pressable accessibilityRole="button" accessibilityLabel={t('common.undo')} testID="review-undo" onPress={() => store.undo()} style={{ minHeight: sc.calm ? size.targetCalm : size.target, justifyContent: 'center', paddingHorizontal: space[3] }}>
-          <Text style={[sc.label, { color: c.surface, fontWeight: '600' }]}>{t('common.undo')}</Text>
+          <Text style={[sc.label, { color: c.surface, fontWeight: '700' }]}>{t('common.undo')}</Text>
         </Pressable>
       ) : null}
     </View>

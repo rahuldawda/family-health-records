@@ -230,7 +230,7 @@ export function TrendChart(p: TrendChartProps) {
                     {layout.axis.ticks.map((tk) => <Rect key={tk.value} x={-pad} y={tk.y} width={fullWidth} height={1} fill={c.outlineVariant} />)}
                     {layout.bands.filter((b) => b.low !== null || b.high !== null).map((b, i) => (
                       <G key={b.fromDate}>
-                        <Rect x={b.x} y={Math.min(b.top, b.bottom)} width={b.width} height={Math.abs(b.bottom - b.top)} fill={c.statusInRangeContainer} opacity={0.7} testID={`trend-band-step-${p.n}-${i}`} />
+                        <Rect x={b.x} y={Math.min(b.top, b.bottom)} width={b.width} height={Math.abs(b.bottom - b.top)} fill={c.chartBandFill} testID={`trend-band-step-${p.n}-${i}`} />
                         {b.yHigh !== null ? <Path d={`M${b.x} ${b.yHigh}H${b.x + b.width}`} stroke={c.outline} strokeWidth={1} strokeDasharray="4 3" /> : null}
                         {b.yLow !== null ? <Path d={`M${b.x} ${b.yLow}H${b.x + b.width}`} stroke={c.outline} strokeWidth={1} strokeDasharray="4 3" /> : null}
                       </G>

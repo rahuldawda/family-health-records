@@ -37,9 +37,9 @@ export function ReadBlock({ value }: { value: ReviewValue }) {
   const sizeName = sc.calm ? 'calm' : 'standard';
   return (
     <View testID="review-read" accessible accessibilityLabel={label} style={{ marginVertical: space[3], padding: space[4], borderRadius: radius.md, backgroundColor: c.surfaceContainer }}>
-      <Text testID="review-read-name" style={{ fontSize: t2.title.size, lineHeight: t2.title.lineHeight, fontWeight: '600', color: c.onSurface }}>{m.name}</Text>
+      <Text testID="review-read-name" style={{ fontSize: t2.title.size, lineHeight: t2.title.lineHeight, fontWeight: '700', color: c.onSurface }}>{m.name}</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline' }}>
-        <Text testID="review-read-value" style={{ fontSize: sc.calm ? 44 : 36, lineHeight: sc.calm ? 52 : 44, fontWeight: '700', color: c.onSurface }}>{m.value}</Text>
+        <Text testID="review-read-value" style={{ fontSize: sc.calm ? 44 : 36, lineHeight: sc.calm ? 52 : 44, fontWeight: '700', fontVariant: ['tabular-nums'], color: c.onSurface }}>{m.value}</Text>
         <Text testID="review-read-unit" style={[sc.body, { marginLeft: space[2], color: c.onSurface }]}>{m.unit}</Text>
       </View>
       {m.range ? <Text testID="review-read-range" style={[sc.body, { color: c.onSurfaceVariant }]}>{m.range}</Text> : null}
@@ -61,11 +61,11 @@ export function MoreMenu({ disabled, onNotResult, onSkip, buttonId = 'review-mor
     <>
       <Pressable accessibilityRole="button" accessibilityLabel={t('review.more')} accessibilityState={{ disabled, expanded: open }} testID={buttonId} onPress={() => { if (!disabled) setOpen(true); }}
         style={{ minHeight: sc.calm ? size.targetCalm : size.target, justifyContent: 'center', alignItems: 'center', marginTop: space[2], opacity: disabled ? 0.7 : 1 }}>
-        <Text style={[sc.label, { color: c.primary, fontWeight: '600' }]}>{t('review.more')}</Text>
+        <Text style={[sc.label, { color: c.primary, fontWeight: '700' }]}>{t('review.more')}</Text>
       </Pressable>
       {open ? (
         <Modal transparent animationType="fade" visible onRequestClose={() => setOpen(false)}>
-          <Pressable style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.4)' }} onPress={() => setOpen(false)}>
+          <Pressable style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: c.scrim }} onPress={() => setOpen(false)}>
             <View testID="review-more-menu" accessibilityViewIsModal style={{ backgroundColor: c.surface, padding: space[4], borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg }}>
               <Button kind="text" testID="review-not-result" label={t('review.notResult')} onPress={() => { setOpen(false); onNotResult(); }} />
               {onSkip ? <Button kind="text" testID="review-skip" label={t('review.skip')} onPress={() => { setOpen(false); onSkip(); }} /> : null}

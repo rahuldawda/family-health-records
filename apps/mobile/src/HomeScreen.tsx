@@ -1,12 +1,12 @@
 import type { ReactNode } from 'react';
-import { ScrollView, StyleSheet, Text, useColorScheme, useWindowDimensions, View, type TextStyle } from 'react-native';
+import { ScrollView, StyleSheet, Text, useWindowDimensions, View, type TextStyle } from 'react-native';
 import type { FamilyApi, PersonChoiceController } from '@fhr/core';
 import { PersonBar, PersonLoadState, WhoseLoaded } from './person/PersonBar.tsx';
 import { useOptionalPersonChoice } from './person/usePersonChoice.ts';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
-import { color, radius, space, type } from '@fhr/ui';
-import { Button } from './kit.tsx';
+import { radius, space, type } from '@fhr/ui';
+import { Button, useColors } from './kit.tsx';
 import { useTitleCap } from './title-cap.ts';
 import { AddReportFab, fabReserve } from './home/AddReportFab.tsx';
 import { EmergencySlot } from './home/EmergencySlot.tsx';
@@ -21,7 +21,7 @@ import { UpdateSlot } from './update/UpdateSlot.tsx';
 export function HomeScreen({ onSignOut, onOpenSettings, onOpenEmergency, choice, online = true, addReport, footer, token, family }: { onSignOut?: () => void; onOpenSettings?: () => void; /** "Whose reports?" (S5-B4): the session's person choice; the button is drawn once it has loaded and two people can be chosen. */ choice?: PersonChoiceController; online?: boolean; onOpenEmergency?: () => void; /** The way into "Add a report" (S5-A7): given only to a person who may add. */ addReport?: { canAdd: boolean; unavailable?: boolean; onOpen: () => void; focusKey?: number } ; /** The disclaimer footer (STORY-090), passed in by the app, so Home itself draws only its own parts. */ footer?: ReactNode; /** The reads of the Values to check card (S5-A11). */ token?: () => Promise<string | null>; family?: FamilyApi } = {}) {
   const { t } = useTranslation();
   const pc = useOptionalPersonChoice(choice);
-  const c = color[useColorScheme() === 'dark' ? 'dark' : 'light'];
+  const c = useColors();
   // targetSdk 36 draws edge to edge: keep content clear of the status and navigation bars.
   const insets = useSafeAreaInsets();
   // the pinned button never covers any control: the scroll area ends above it (its height at this font scale, its margin and the bottom inset), scrolled or not (NAVIGATION 11.3, rule 5)

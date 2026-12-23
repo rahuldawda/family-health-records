@@ -67,7 +67,7 @@ export function UnreadableRow(p: {
           ))}
           <ReviewField label={t('review.change.value')} value={value} testID="unreadable-value" numeric invalid={fieldError} onChangeText={(v) => { setValue(cleanTyped(v)); setError(null); }}
             error={fieldError ? <ErrorLine testID="unreadable-value-error">{t('review.change.number')}</ErrorLine> : null} />
-          <Text style={[sc.body, { color: c.onSurface, marginTop: space[3], fontWeight: '600' }]}>{t('review.change.unit')}</Text>
+          <Text style={[sc.body, { color: c.onSurface, marginTop: space[3], fontWeight: '700' }]}>{t('review.change.unit')}</Text>
           <View testID="unreadable-unit" accessibilityRole="radiogroup">
             {units.map((u) => <ChoiceRow key={u} label={u} selected={u === unit} testID={`unreadable-unit-${u}`} onPress={() => { setUnit(u); setError(null); }} />)}
           </View>

@@ -37,7 +37,7 @@ function Row({ e, calm, onOpen }: { e: TestEntry; calm: boolean; onOpen: () => v
     >
       <Text style={{ ...line, fontWeight: '700' }}>{name}</Text>
       <Text testID={`trends-row-count-${e.code}`} style={dim}>{t('trends.row.count', { count: e.count })}</Text>
-      <Text testID={`trends-row-latest-${e.code}`} style={line}>{t('trends.row.latest', { value: e.latestText, unit: e.unit })}</Text>
+      <Text testID={`trends-row-latest-${e.code}`} style={[line, { fontVariant: ['tabular-nums'] }]}>{t('trends.row.latest', { value: e.latestText, unit: e.unit })}</Text>
       <RangeStatus state={e.status} size={calm ? 'calm' : 'standard'} testId={`trends-row-status-${e.code}`} />
       <Text testID={`trends-row-last-${e.code}`} style={dim}>{t('trends.row.last', { date: dayMonthYear(e.lastDate) })}</Text>
     </Pressable>
