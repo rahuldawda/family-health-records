@@ -229,7 +229,9 @@ a.btn-link { display: flex; align-items: center; justify-content: center; text-d
 .look-selected { font-weight: 700; color: var(--color-primary); }
 
 /* Colours and Mode (STORY-102, web/appearance.md section 3): one grouped list each; the whole row is the target and its focus ring is inset. */
-.appearance-legend { padding: 0; margin: var(--space-5) 0 var(--space-2); font-size: var(--type-body-small-size); line-height: var(--type-body-small-line); color: var(--color-on-surface-variant); }
+/* The space above a group is on the fieldset: a legend's own top margin has no effect. */
+.appearance-set { margin-top: var(--space-5); }
+.appearance-legend { padding: 0; margin: 0 0 var(--space-2); font-size: var(--type-body-small-size); line-height: var(--type-body-small-line); color: var(--color-on-surface-variant); }
 .appearance-rows { background: var(--color-surface-container); border-radius: var(--radius-md); overflow: hidden; }
 .appearance-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); box-sizing: border-box; min-height: 56px; padding: var(--space-3) var(--space-4); cursor: pointer; }
 .appearance-row + .appearance-row { border-top: 1px solid var(--color-outline-variant); }
@@ -317,7 +319,7 @@ html[data-ui-mode='calm'] [data-ui-scale='standard'] .btn { min-height: 56px; fo
   .calm-tab-link span { color: inherit; }
   .calm-tab-link[aria-current='page'] { background: Canvas; color: CanvasText; border: 3px solid Highlight; }
 }
-.row-text { display: flex; flex-direction: column; }
+.row-text { display: flex; flex-direction: column; padding-block: var(--space-3); }
 html[data-ui-mode='calm'] .look-name { font-size: var(--type-calm-body-size); line-height: var(--type-calm-body-line); }
 .row-button { width: 100%; font: inherit; background: none; border-top: 0; border-inline: 0; cursor: pointer; text-align: start; }
 
