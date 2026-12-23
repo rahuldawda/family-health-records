@@ -1,0 +1,4 @@
+# S5-B9 reports tab and secure scan (STORY-025)
+apps/web/test/STORY-025.reports-tab.test.tsx
+apps/mobile/test/STORY-025.reports-tab.test.tsx
+apps/mobile/test/STORY-025.reports-secure.test.ts

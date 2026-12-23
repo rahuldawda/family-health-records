@@ -44,8 +44,8 @@ export function CalmHost(p: { api: FamilyApi; token: () => Promise<string | null
     );
   }
   return (
-    <CalmShell tab={p.tab} online={p.online} loadedPeople={pc?.status === 'ready'} personBar={p.choice && p.tab !== undefined ? <PersonBar choice={p.choice} tab={p.tab} online={p.online} part="button" /> : undefined}>
-      <CalmTab tab={p.tab} review={<ValuesToCheckSlot look="calm" choice={p.choice} token={getToken} online={p.online} onEmptyFor={setEmptyFor} />} homeEmpty={!p.choice || (emptyFor !== null && emptyFor === homePersonId)} addReport={p.addReport} onOpenEmergency={p.onOpenEmergency} notices={p.choice ? <PersonBar choice={p.choice} tab={p.tab} online={p.online} part="notices" /> : undefined} personState={p.choice && pc?.status === 'error' && state.k === 'ok' ? <PersonLoadState choice={p.choice} online={p.online} /> : undefined} status={status} role={state.k === 'ok' ? state.role : 'member'} onRetry={() => { setState({ k: 'loading' }); void load(); }} />
+    <CalmShell tab={p.tab} online={p.online} loadedPeople={pc?.status === 'ready'} personBar={p.choice && p.tab !== undefined ? <PersonBar choice={p.choice} tab={p.tab} online={p.online} everyone part="button" /> : undefined}>
+      <CalmTab review={<ValuesToCheckSlot look="calm" choice={p.choice} token={getToken} online={p.online} onEmptyFor={setEmptyFor} />} homeEmpty={!p.choice || (emptyFor !== null && emptyFor === homePersonId)} reports={p.choice ? { api, token: getToken, online: p.online, choice: p.choice } : undefined} tab={p.tab} addReport={p.addReport} onOpenEmergency={p.onOpenEmergency} notices={p.choice ? <PersonBar choice={p.choice} tab={p.tab} online={p.online} part="notices" /> : undefined} personState={p.choice && pc?.status === 'error' && state.k === 'ok' ? <PersonLoadState choice={p.choice} online={p.online} /> : undefined} status={status} role={state.k === 'ok' ? state.role : 'member'} onRetry={() => { setState({ k: 'loading' }); void load(); }} />
     </CalmShell>
   );
 }

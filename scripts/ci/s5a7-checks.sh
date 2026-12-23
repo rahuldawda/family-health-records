@@ -24,7 +24,7 @@ a7_seed() {
   out="$(a7_run "${A7_SEED_TIMEOUT:-120}" "seed $1" node e2e/support/seed-s5a.ts "$1")" || rc=$?
   [ "${rc}" -eq 0 ] || { echo "::error title=S5-A7 seed failed::seed $1 exited ${rc}"; return "${rc}"; }
   while IFS='=' read -r k v; do
-    case "$k" in WHO | VIEWER | PERSON_ID | OWNER_PROFILE) export "$k=$v" ;; esac
+    case "$k" in WHO | VIEWER | PERSON_ID | OWNER_PROFILE | PATIENT_A | PATIENT_B | RAVI) export "$k=$v" ;; esac
   done <<< "${out}"
 }
 
@@ -67,7 +67,7 @@ SHIM
 }
 
 # A `maestro` shim for the driver script (STORY-001-upload.sh calls `maestro test` itself): it adds JUnit output and --debug-output, and on a failure runs dump_diagnostics
-# (exported by a7_checks), so a failure shows where the flow stopped. A call that already has --debug-output passes through.
+# (exported by a7_prepare), so a failure shows where the flow stopped. A call that already has --debug-output passes through.
 a7_maestro_shim() {
   local real dir
   real="$(command -v maestro)"
@@ -206,8 +206,10 @@ a7_instrumented() {
   return "${rc}"
 }
 
-s5a7_checks() {
-  local failed="" pkg="${APP_ID}" ashim mshim counts left t0 i canary
+# What every group that uses the system picker needs, once per emulator: the adb and maestro shims, the database command, the seed, the fixtures in Downloads and Pictures, and one real pick from Downloads
+# (the picker opens where the app last picked from). Sets ashim, mshim and A7_CANARY for the caller's script.
+a7_prepare() {
+  [ -z "${A7_PREPARED:-}" ] || return 0
   if [ ! -f e2e/mobile/STORY-001-upload.sh ] || [ ! -d apps/mobile/src/upload ]; then
     echo "::notice title=S5-A7 flows skipped::apps/mobile/src/upload or e2e/mobile/STORY-001-upload.sh is not in this tree; nothing to run."
     return 0
@@ -218,16 +220,16 @@ s5a7_checks() {
   rm -f "${MAESTRO_OUT}/a7-driver-failed.txt"
   echo "adb shim for run-as installed; su answers: $(adb shell 'su 0 id' 2> /dev/null | tr -d '\r' | cut -c1-40 || true)"
   a7_seed seed-upload-roles
+  local counts
   a7_step "page counts of fx18"
   mapfile -t counts < <(timeout 30 bash -c "$(declare -f a7_page_counts); a7_page_counts" < /dev/null)
   export REMOVED="${counts[0]}" KEPT="${counts[1]}" SIZES; SIZES="$(a7_sizes_regex)"
   export PSQL="timeout 60 psql ${SUPABASE_DB_URL}" # the driver script runs `$PSQL -c ...` unquoted: every database call has a limit
-  echo "--- STORY-001-upload.sh (the file, optimise, removal, three photos and viewer flows, with the device checks between them): REMOVED=${REMOVED} KEPT=${KEPT}"
   # the picker opens where the app last picked from: one real pick from Downloads first (our warm-up flow), so the protected flows start in Downloads
   # everything the picker will be asked for is pushed BEFORE the warm-up, so the media index has it when needed (run 50888034526: a file pushed a few minutes later was not listed)
-  canary="cnry-${RANDOM}${RANDOM}" # short: the picker shortens a long name in the middle, and the flow taps the whole name
+  A7_CANARY="cnry-${RANDOM}${RANDOM}" # short: the picker shortens a long name in the middle, and the flow taps the whole name
   PATH="${ashim}:${PATH}" adb push fixtures/reports/fx22-digital-pdf-text-layer/report.pdf /sdcard/Download/fhr-warmup.pdf > /dev/null
-  PATH="${ashim}:${PATH}" adb push fixtures/reports/fx22-digital-pdf-text-layer/report.pdf "/sdcard/Download/${canary}.pdf" > /dev/null
+  PATH="${ashim}:${PATH}" adb push fixtures/reports/fx22-digital-pdf-text-layer/report.pdf "/sdcard/Download/${A7_CANARY}.pdf" > /dev/null
   PATH="${ashim}:${PATH}" adb push fixtures/reports/fx21-scanned-pdf-no-text-layer/report.pdf /sdcard/Download/fhr-fixture-scan.pdf > /dev/null
   PATH="${ashim}:${PATH}" adb push fixtures/reports/fx18-cover-summary-blank-removed-digital/report.pdf /sdcard/Download/fhr-fixture-removal.pdf > /dev/null
   PATH="${ashim}:${PATH}" adb push fixtures/reports/fx22-digital-pdf-text-layer/report.pdf /sdcard/Download/fhr-fixture-report.pdf > /dev/null
@@ -236,6 +238,18 @@ s5a7_checks() {
   PATH="${ashim}:${PATH}" adb push fixtures/reports/fx20-phone-photo-jpeg/degraded/low-dpi.jpg /sdcard/Pictures/fhr-photo-3.jpg > /dev/null
   sleep 5
   run_flow "STORY-001-picker-warmup" -e "WHO=${WHO}" -e "WARMUP_FILE=fhr-warmup.pdf" || echo "::warning title=Picker warm-up failed::STORY-001-picker-warmup did not finish; the upload flows may not find their files"
+  A7_PREPARED=1
+}
+
+s5a7_checks() {
+  local failed="" pkg="${APP_ID}" left t0 i
+  if [ ! -f e2e/mobile/STORY-001-upload.sh ] || [ ! -d apps/mobile/src/upload ]; then
+    echo "::notice title=S5-A7 flows skipped::apps/mobile/src/upload or e2e/mobile/STORY-001-upload.sh is not in this tree; nothing to run."
+    return 0
+  fi
+  a7_prepare
+  export FLOW_TIMEOUT=240
+  echo "--- STORY-001-upload.sh (the file, optimise, removal, three photos and viewer flows, with the device checks between them): REMOVED=${REMOVED} KEPT=${KEPT}"
   # the driver script: six flows of at most FLOW_TIMEOUT each, with device checks between them
   PATH="${ashim}:${mshim}:${PATH}" a7_run "${A7_UPLOAD_SCRIPT_TIMEOUT:-1200}" "STORY-001-upload.sh (all upload flows)" sh e2e/mobile/STORY-001-upload.sh || failed="${failed} upload-script"
   a7_log_optimise_branch
@@ -262,6 +276,7 @@ s5a7_checks() {
   echo "Home drawn after $((SECONDS - t0)) s (polls: ${i}); checking the inbox now"
   PATH="${ashim}:${PATH}" a7_run 120 "device check inbox after the kill" sh e2e/mobile/STORY-001-upload-device-checks.sh inbox || failed="${failed} killed-midjob-inbox"
 
+  export FLOW_TIMEOUT=240
   # M-A7-2: FLAG_SECURE on every upload screen (the existing `secure` step, called while the screen is up), and no copy in files/inbox or cache/ after a cancel (sheet excluded: no copy yet; person, pages,
   # review), a refusal (a synthetic file that is not a PDF, judged by its bytes) and a sign-out (cancel, then Sign out). An engine too_large or timeout refusal has no fixture here and is NOT covered.
   adb shell "printf 'synthetic bytes, not a report' > /sdcard/Download/fhr-refuse.pdf" > /dev/null 2>&1 || true
@@ -282,11 +297,11 @@ s5a7_checks() {
   a7_seed seed-upload-roles
   adb logcat -c
   adb logcat -c
-  run_flow "STORY-001-upload-canary" -e "WHO=${WHO}" -e "PERSON_ID=${PERSON_ID}" -e "CANARY_FILE=${canary}.pdf" || failed="${failed} canary-flow"
+  run_flow "STORY-001-upload-canary" -e "WHO=${WHO}" -e "PERSON_ID=${PERSON_ID}" -e "CANARY_FILE=${A7_CANARY}.pdf" || failed="${failed} canary-flow"
   echo "--- upload_* codes of the app after the canary flow"; a7_run 120 "print app codes" bash scripts/ci/print-app-codes.sh 'upload_[a-z0-9_]+'
   a7_step "canary check"
-  a7_canary_check "${canary}" || failed="${failed} canary-in-log"
-  adb shell rm -f "/sdcard/Download/${canary}.pdf" > /dev/null 2>&1 || true
+  a7_canary_check "${A7_CANARY}" || failed="${failed} canary-in-log"
+  adb shell rm -f "/sdcard/Download/${A7_CANARY}.pdf" > /dev/null 2>&1 || true
 
   # R7.2: the app lock across the picker (the E2E build locks after 5 s in the background, apps/mobile/src/lock-timeout.ts; needs S5-B3).
   if [ -f apps/mobile/src/lock-timeout.ts ]; then
@@ -298,13 +313,21 @@ s5a7_checks() {
   else
     echo "::notice title=S5-A7 lock across the picker skipped::apps/mobile/src/lock-timeout.ts (the E2E lock time of S5-B3) is not in this tree."
   fi
-  # the instrumented tests of the intake module (last: a Gradle debug build of the module and its test APK)
-  a7_step "instrumented tests of the intake module"
-  a7_instrumented || failed="${failed} instrumented-intake-tests"
   export FLOW_TIMEOUT=120
   bash scripts/ci/timing.sh mark "S5-A7 flows and device checks"
   if [ -n "${failed}" ]; then
     echo "::error title=S5-A7 checks failed::${failed}"
     return 1
   fi
+}
+
+# The instrumented tests of the intake module: a Gradle debug build of the module and its test APK, so the part that runs this needs the generated Android project (ci.yml, flag `gradle`).
+s5a7_instrumented_checks() {
+  if [ ! -f e2e/mobile/STORY-001-upload.sh ] || [ ! -d apps/mobile/src/upload ]; then
+    echo "::notice title=S5-A7 flows skipped::apps/mobile/src/upload or e2e/mobile/STORY-001-upload.sh is not in this tree; nothing to run."
+    return 0
+  fi
+  a7_step "instrumented tests of the intake module"
+  a7_instrumented || { echo "::error title=S5-A7 checks failed::instrumented-intake-tests"; return 1; }
+  bash scripts/ci/timing.sh mark "S5-A7 instrumented tests"
 }
