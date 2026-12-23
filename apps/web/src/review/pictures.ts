@@ -83,31 +83,42 @@ export function createPictures(api: ReviewApi, getToken: () => Promise<string | 
   const files = new Map<string, Promise<Loaded>>();
   const pages = new Map<string, Promise<Page>>();
   let disposed = false;
+  const downloads = new Set<AbortController>();
 
   function file(documentId: string): Promise<Loaded> {
     let p = files.get(documentId);
     if (p) return p;
+    const ctl = new AbortController();
+    downloads.add(ctl);
+    // after each wait: a review that was left, or a step that was given up, asks for nothing more and keeps nothing
+    const live = (): void => { if (disposed || ctl.signal.aborted) throw new PictureError('failed'); };
     p = (async () => {
       const token = await getToken();
+      live();
       if (!token) throw new PictureError('failed');
       const link = await api.sign(token, documentId); // one per report per visit
+      live();
       if (!link.ok) throw new PictureError(link.code);
       let res: Response;
-      try { res = await fetch(link.url, { method: 'GET', cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer' }); } catch { throw new PictureError('offline'); }
+      try { res = await fetch(link.url, { method: 'GET', cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', signal: ctl.signal }); } catch { throw new PictureError('offline'); }
       if (!res.ok) throw new PictureError(res.status === 404 ? 'not_found' : 'failed');
-      return { bytes: new Uint8Array(await res.arrayBuffer()) };
+      const bytes = new Uint8Array(await res.arrayBuffer());
+      live();
+      return { bytes };
     })();
-    p = within(p, FILE_MS, 'offline');
+    p = within(p, FILE_MS, 'offline').catch((e: unknown) => { ctl.abort(); throw e; }).finally(() => { downloads.delete(ctl); });
     files.set(documentId, p);
     p.catch(() => { if (files.get(documentId) === p) files.delete(documentId); }); // a failed fetch may be tried again
     return p;
   }
   function page(documentId: string, pageNo: number): Promise<Page> {
+    if (disposed) return Promise.reject(new PictureError('failed'));
     const key = `${documentId}:${pageNo}`;
     let p = pages.get(key);
     if (p) return p;
     p = (async () => {
       const f = await file(documentId);
+      if (disposed) throw new PictureError('failed'); // left or signed out meanwhile: the bytes go nowhere
       try {
         if (!isPdf(f.bytes)) return await drawImage(f.bytes, REVIEW_CONFIG.pageRenderWidth);
         return await drawPdfPage(documentId, f.bytes, pageNo, REVIEW_CONFIG.pageRenderWidth);
@@ -150,6 +161,8 @@ export function createPictures(api: ReviewApi, getToken: () => Promise<string | 
     /** Drops every file, page and picture held for this visit. */
     dispose(): void {
       disposed = true;
+      for (const ctl of downloads) ctl.abort();
+      downloads.clear();
       for (const p of pages.values()) void p.then((x) => { x.canvas.width = 0; }, () => undefined);
       pages.clear(); files.clear();
       stopRasteriser();

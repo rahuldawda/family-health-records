@@ -30,11 +30,14 @@ function realCacheDir(): string {
   return uri.replace(/^file:\/\//, '').replace(/\/+$/, '');
 }
 
+const FILE_MS = 20_000;
+
 export function createPictures(api: ReviewApi, getToken: () => Promise<string | null>, load: () => Native = loadNative, cacheDir: () => string = realCacheDir) {
   const files = new Map<string, Promise<string>>();
   const pages = new Map<string, Promise<{ path: string; width: number; height: number }>>();
   const owned = new Map<string, string[]>(); // report id -> its files
   let disposed = false;
+  const downloads = new Set<AbortController>();
   const own = (doc: string, path: string): void => { owned.set(doc, [...(owned.get(doc) ?? []), path]); };
   async function remove(paths: string[]): Promise<void> {
     let native: Native | null = null;
@@ -52,19 +55,34 @@ export function createPictures(api: ReviewApi, getToken: () => Promise<string | 
     }
   }
 
+  /** The stored report's bytes. Given up after `FILE_MS` or at `dispose()`, and then aborted: late bytes are never used. */
+  async function download(url: string): Promise<Uint8Array> {
+    const ctl = new AbortController();
+    downloads.add(ctl);
+    const t = setTimeout(() => ctl.abort(), FILE_MS);
+    const given = new Promise<never>((_resolve, reject) => { ctl.signal.addEventListener('abort', () => reject(new PictureError('offline'))); });
+    const got = (async () => {
+      let res: Response;
+      try { res = await fetch(url, { method: 'GET', credentials: 'omit', headers: { 'cache-control': 'no-store' }, signal: ctl.signal }); } catch { throw new PictureError('offline'); }
+      if (!res.ok) throw new PictureError(res.status === 404 ? 'not_found' : 'failed');
+      return new Uint8Array(await res.arrayBuffer());
+    })();
+    try { return await Promise.race([got, given]); } finally { clearTimeout(t); downloads.delete(ctl); }
+  }
+
   function file(documentId: string): Promise<string> {
     let p = files.get(documentId);
     if (p) return p;
     p = (async () => {
       const token = await getToken();
-      if (!token) throw new PictureError('failed');
+      if (disposed || !token) throw new PictureError('failed');
       const link = await api.sign(token, documentId); // one per report per visit
+      if (disposed) throw new PictureError('failed');
       if (!link.ok) throw new PictureError(link.code);
-      let res: Response;
-      try { res = await fetch(link.url, { method: 'GET', credentials: 'omit', headers: { 'cache-control': 'no-store' } }); } catch { throw new PictureError('offline'); }
-      if (!res.ok) throw new PictureError(res.status === 404 ? 'not_found' : 'failed');
-      const bytes = new Uint8Array(await res.arrayBuffer());
-      const path = await load().createTemp(await encodeBase64Async(bytes));
+      const bytes = await download(link.url);
+      const base64 = await encodeBase64Async(bytes);
+      if (disposed) throw new PictureError('failed'); // left meanwhile: no copy is written
+      const path = await load().createTemp(base64);
       if (disposed) { await remove([path]); throw new PictureError('failed'); } // finished after the cleanup: gone at once
       own(documentId, path);
       return path;
@@ -74,11 +92,13 @@ export function createPictures(api: ReviewApi, getToken: () => Promise<string | 
     return p;
   }
   function page(documentId: string, pageNo: number) {
+    if (disposed) return Promise.reject(new PictureError('failed'));
     const key = `${documentId}:${pageNo}`;
     let p = pages.get(key);
     if (p) return p;
     p = (async () => {
       const path = await file(documentId);
+      if (disposed) throw new PictureError('failed');
       try {
         const r = await load().render(path, Math.max(0, pageNo - 1), REVIEW_CONFIG.pageRenderWidth);
         if (disposed) { await remove([r.path]); throw new PictureError('failed'); }
@@ -107,6 +127,8 @@ export function createPictures(api: ReviewApi, getToken: () => Promise<string | 
     /** Removes the copy and every page picture of this visit. */
     async dispose(): Promise<void> {
       disposed = true;
+      for (const ctl of downloads) ctl.abort();
+      downloads.clear();
       const mine = [...owned.values()].flat();
       owned.clear(); pages.clear(); files.clear();
       await remove(mine);
