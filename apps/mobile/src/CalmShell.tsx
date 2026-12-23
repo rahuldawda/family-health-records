@@ -1,9 +1,10 @@
 import { createContext, useRef, type ComponentRef, type ReactNode, type RefObject } from 'react';
-import { Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { radius, space, typeCalm } from '@fhr/ui';
 import { CalmIcon } from './CalmIcons.tsx';
+import { useLargeText } from './large-text.ts';
 import { Banner, useColors } from './kit.tsx';
 
 /** True inside the shell's own scroll area (large text): a tab's content then does not scroll on its own. */
@@ -11,6 +12,7 @@ export const InShellScroll = createContext(false);
 /** That scroll area itself, so a tab's content can scroll to a place in it (the Reports year jump and Back). */
 export const ShellScrollRef = createContext<RefObject<ComponentRef<typeof ScrollView> | null> | null>(null);
 
+export { largeTextFor, useLargeText } from './large-text.ts';
 export type CalmTabName = 'home' | 'reports' | 'trends';
 const TAB_MIN_HEIGHT = 72;
 
@@ -22,18 +24,6 @@ function TabIcon({ tab, on }: { tab: CalmTabName | 'settings'; on: boolean }) {
       <CalmIcon name={tab} color={tab === 'settings' ? c.primary : on ? c.onPrimaryContainer : c.onSurface} />
     </View>
   );
-}
-
-/**
- * Large text (STORY-073 AC3): at font scale 1.15 or more, or a window narrower than 20 text units (320 dp times the font scale), the tabs become rows at
- * the top of the content, because a bottom tab could not hold the words without splitting them.
- */
-export function largeTextFor(width: number, fontScale: number): boolean {
-  return fontScale >= 1.15 || width < 320 * fontScale;
-}
-export function useLargeText(): boolean {
-  const { width, fontScale } = useWindowDimensions();
-  return largeTextFor(width, fontScale);
 }
 
 /** The Calm shell (STORY-073, Android): a top bar with Settings (icon and word), the screen, then exactly three tabs, Home, Reports and Trends. At large text the tabs are rows at the top of the content instead of a bottom bar. */
