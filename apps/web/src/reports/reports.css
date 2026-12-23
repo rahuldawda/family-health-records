@@ -63,6 +63,8 @@ html[data-ui-mode='calm'] .report-open-line { font-size: var(--type-calm-body-sm
 .report-trash::before { content: '\2715\00a0' / ''; }
 /* Activity rows about reports. */
 .activity-link { color: var(--color-primary); text-decoration: underline; }
+/* The whole row opens the report: the link is stretched over it, so it stays one link with its own words (STORY-105 AC2). */
+.rows .activity-link::after { content: ''; position: absolute; inset: 0; }
 @media (forced-colors: active) { .chip, .report-chip { border: 1px solid CanvasText; } }
 /* The type read with the date in the table's link (the Type column is its own cell), visually hidden. */
 .report-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

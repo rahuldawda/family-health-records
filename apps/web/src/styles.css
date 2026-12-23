@@ -107,6 +107,9 @@ body {
 .rows > li + li::before { content: ''; position: absolute; top: 0; inset-inline: var(--space-4); border-top: 1px solid var(--color-outline-variant); }
 .row { display: flex; align-items: center; gap: var(--space-3); box-sizing: border-box; min-height: 56px; padding: var(--space-3) var(--space-4); color: var(--color-on-surface); text-decoration: none; }
 html[data-ui-mode='calm'] .row, html[data-ui-mode='calm'] .person-row { min-height: 72px; }
+.row[aria-disabled='true'] { color: var(--color-on-surface-variant); cursor: default; }
+.rows .person-row { position: relative; }
+.rows li.person-row:has(> .row-chevron) { padding-inline-end: var(--space-7); }
 .row-chevron { flex: none; box-sizing: border-box; width: 10px; height: 10px; margin-inline-start: auto; border: solid var(--color-on-surface-variant); border-width: 2px 2px 0 0; transform: rotate(45deg); }
 :not(li) > .row { margin-block: var(--space-2); background-color: var(--color-surface-container); border-radius: var(--radius-md); }
 .person-row .row-chevron { position: absolute; inset-inline-end: var(--space-4); top: calc(50% - 5px); }
@@ -219,7 +222,7 @@ a.btn-link { display: flex; align-items: center; justify-content: center; text-d
 .leave-columns { display: grid; gap: var(--space-4); grid-template-columns: 1fr; }
 .leave-card { padding: var(--space-4); border-radius: var(--radius-md); background: var(--color-surface-container); }
 .leave-card h2 { margin-top: 0; }
-.leave-request { padding: var(--space-3) 0; border-bottom: 1px solid var(--color-outline-variant); }
+.leave-request { padding: var(--space-3) var(--space-4); }
 @media (min-width: 48rem) { .leave-columns { grid-template-columns: 1fr 1fr; } }
 
 /* native modal dialogs (STORY-068, STORY-069, STORY-101) */
@@ -477,7 +480,9 @@ html[data-ui-mode='calm'] .whose-gone-dismiss { min-height: 64px; }
   .whose-head { position: sticky; top: calc(-1 * var(--space-4)); margin-top: calc(-1 * var(--space-4)); padding-top: var(--space-4); background: var(--color-surface); }
   .whose-sheet[data-scrolled] .whose-head { box-shadow: 0 1px 0 var(--color-outline-variant); }
 }
-.whose-list { list-style: none; margin: var(--space-3) 0 0; padding: 0; }
+.whose-list { list-style: none; margin: var(--space-3) 0 0; padding: 0; background: var(--color-surface-container); border-radius: var(--radius-md); }
+.whose-list > li:first-child > .whose-row { border-start-start-radius: var(--radius-md); border-start-end-radius: var(--radius-md); }
+.whose-list > li:last-child > .whose-row { border-bottom: 0; border-end-start-radius: var(--radius-md); border-end-end-radius: var(--radius-md); }
 .whose-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); width: 100%; box-sizing: border-box; min-height: 56px; padding: var(--space-2) var(--space-3); text-align: start; font: inherit; color: inherit; background: transparent; border: 0; border-bottom: 1px solid var(--color-outline-variant); cursor: pointer; }
 html[data-ui-mode='calm'] .whose-row { min-height: 72px; }
 .whose-row[aria-current='true'] { background: var(--color-primary-container); color: var(--color-on-primary-container); }
@@ -485,7 +490,7 @@ html[data-ui-mode='calm'] .whose-row { min-height: 72px; }
 .whose-row[aria-disabled='true'] .note, .whose-row .note { color: var(--color-on-surface-variant); }
 .whose-row[aria-current='true'] .note { color: inherit; }
 .whose-everyone-li { border-bottom: 2px solid var(--color-outline); }
-.whose-initials { flex: none; display: inline-flex; align-items: center; justify-content: center; width: max(40px, 1.9em); height: max(40px, 1.9em); white-space: nowrap; border-radius: var(--radius-full); background: var(--color-surface-container); color: var(--color-on-surface); font-weight: 700; }
+.whose-initials { flex: none; display: inline-flex; align-items: center; justify-content: center; width: max(40px, 1.9em); height: max(40px, 1.9em); white-space: nowrap; border-radius: var(--radius-full); background: var(--color-surface-container-high); color: var(--color-on-surface); font-weight: 700; }
 .whose-groups::before { content: '\2605'; content: '\2605' / ''; }
 /* Where the text is large for the width the initials took a line of their own above the name, and a person no longer fitted under the title and "Close" (320x568, 200%). They only repeat the name, so there they go. */
 @container (max-width: 14rem) { .whose-sheet .whose-initials { display: none; } }

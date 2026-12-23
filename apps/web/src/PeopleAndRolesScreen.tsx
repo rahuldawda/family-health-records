@@ -30,7 +30,9 @@ export function PeopleAndRolesScreen(p: { members: RoleMember[]; onOpen: (id: st
         ))}
       </ul>
       {others.length === 0 ? <p className="note" data-testid="roles-empty">{t('family.roles.empty')}</p> : null}
-      <button type="button" className="btn btn-outlined" data-testid="roles-transfer" onClick={p.onTransfer}>{t('family.roles.transfer')}</button>
+      <ul className="rows">
+        <li><button type="button" className="row row-button" data-testid="roles-transfer" onClick={p.onTransfer}>{t('family.roles.transfer')}<RowChevron /></button></li>
+      </ul>
     </main>
   );
 }

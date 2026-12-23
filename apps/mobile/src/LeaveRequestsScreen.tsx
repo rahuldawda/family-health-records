@@ -2,7 +2,8 @@ import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { todayInIndia } from '@fhr/core';
 import { formatDate } from '@fhr/i18n';
-import { Banner, Body, BackButton, Button, Heading, Screen, Sheet, Title } from './kit.tsx';
+import { space } from '@fhr/ui';
+import { Banner, Body, BackButton, Button, Group, Heading, Screen, Sheet, Title } from './kit.tsx';
 
 export interface LeaveRequestItem { id: string; name: string; requestedAt: string; goes: number; stays: number }
 export interface LeaveRequestsScreenProps {
@@ -38,16 +39,18 @@ export function LeaveRequestsScreen(p: LeaveRequestsScreenProps) {
       {p.declined ? <Banner testID="requests-notice">{t('family.requests.declined')}</Banner> : null}
       {p.requests.length === 0 ? <Body testID="requests-empty" muted>{t('family.requests.empty')}</Body> : null}
       {!online && p.requests.length > 0 ? <Body testID="requests-reason" muted live>{t('family.needsConnection')}</Body> : null}
-      {p.requests.map((r) => (
-        <View key={r.id} testID={`leave-request-${r.id}`}>
-          <Heading>{t('family.requests.asks', { name: r.name })}</Heading>
-          <Body muted>{t('family.requests.on', { date: formatDate(todayInIndia(new Date(r.requestedAt))) })}</Body>
-          <Body>{r.goes === 0 ? t('family.requests.goesNone', { name: r.name }) : t('family.requests.goes', { name: r.name, count: r.goes })}</Body>
-          <Body>{r.stays === 0 ? t('family.requests.staysNone', { name: r.name }) : t('family.requests.stays', { name: r.name, count: r.stays })}</Body>
-          <Button kind="primary" testID={`leave-approve-${r.id}`} label={t('family.requests.approve')} hint={t('family.requests.asks', { name: r.name })} disabled={off} onPress={() => p.onApprove(r.id)} />
-          <Button kind="outlined" testID={`leave-decline-${r.id}`} label={working && p.workingId === r.id && p.action === 'decline' ? t('family.requests.declining') : t('family.requests.decline')} hint={t('family.requests.asks', { name: r.name })} disabled={off} onPress={() => p.onDecline(r.id)} />
-        </View>
-      ))}
+      <Group>
+        {p.requests.map((r) => (
+          <View key={r.id} testID={`leave-request-${r.id}`} style={{ paddingHorizontal: space[4], paddingBottom: space[4] }}>
+            <Heading>{t('family.requests.asks', { name: r.name })}</Heading>
+            <Body muted>{t('family.requests.on', { date: formatDate(todayInIndia(new Date(r.requestedAt))) })}</Body>
+            <Body>{r.goes === 0 ? t('family.requests.goesNone', { name: r.name }) : t('family.requests.goes', { name: r.name, count: r.goes })}</Body>
+            <Body>{r.stays === 0 ? t('family.requests.staysNone', { name: r.name }) : t('family.requests.stays', { name: r.name, count: r.stays })}</Body>
+            <Button kind="primary" testID={`leave-approve-${r.id}`} label={t('family.requests.approve')} hint={t('family.requests.asks', { name: r.name })} disabled={off} onPress={() => p.onApprove(r.id)} />
+            <Button kind="outlined" testID={`leave-decline-${r.id}`} label={working && p.workingId === r.id && p.action === 'decline' ? t('family.requests.declining') : t('family.requests.decline')} hint={t('family.requests.asks', { name: r.name })} disabled={off} onPress={() => p.onDecline(r.id)} />
+          </View>
+        ))}
+      </Group>
       {confirming ? (
         <Sheet onClose={p.onCancelApprove}>
           <Heading>{t('family.requests.asks', { name: confirming.name })}</Heading>
