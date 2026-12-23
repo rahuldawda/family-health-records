@@ -415,8 +415,8 @@ the `postgres` password, so the CI secret cannot write or drop.
   `process-deletions` also writes a **tombstone** (account UUID and time only, no PHI) to the B2
   `db-backups` bucket under `tombstones/` (OPEN: or the owner keeps the list); restore replays it.
 - Confirmation (REQ-035 "is confirmed"): shown at request time with the completion date, in the
-  app and on the web. A final email is sent only if a free sender is verified in slice 9
-  (**OD-012**, decided 19 Dec 2026; the email is the team lead's call). No email is promised.
+  app and on the web. v1 sends no deletion email
+  (**OD-012**, decided 19 Dec 2026; **OD-033**, 23 Dec 2026). No email is promised.
 - The owner can't delete their account or leave until ownership is transferred (**OD-010**,
   decided 19 Dec 2026), so a group is never left without an owner.
 - **Under-18 refusal at FS-1 (STORY-100 AC8):** the live rows go in the same transaction, including
