@@ -904,8 +904,10 @@ group_error_boundary() {
   # S5-B5 DS-16 (skipped with a notice until the app has a share handler)
   ds16_share_while_step_due || exit 1
 }
-group_account_rights() { # STORY-087 download my data, then STORY-088 delete my account: 088 removes the account, so it runs last
+group_account_rights() { # STORY-088 as the owner (refused, nothing is deleted), STORY-087 download my data, then STORY-088 delete my account: that one removes the account, so it runs last
   local -x FLOW_TIMEOUT=240
+  seed_s3 seed-owner-family
+  run_flow "STORY-088-delete-owner"
   seed_s3 seed-account-rights
   bash scripts/ci/check-saved-export.sh clean
   run_flow "STORY-087-export"
