@@ -788,7 +788,10 @@ export function AppRoot() {
       </View>
       {/* after the main view, so it is drawn over Home, the tab bar and the button (lifted above them) */}
       {dropped && !locked && screen === 'home' ? <DroppedNote unsure={droppedUnsure} onDismiss={() => setDropped(false)} /> : null}
-      <ExportLeftoverNotice note={exportLeftover} show={signedIn && !locked} />
+      {/* STORY-087: the sheet after a restart is in the person's look (offline: the one saved on the phone). It waits while the waiting screen is still reading the look, so it does not change size under TalkBack; where the look is never read (a pending deletion, a failed check) it is Standard, like the screen behind it. */}
+      <ScaleProvider scale={(offlineOnly ? offlineOnly.look : look.mode) === 'calm' ? 'calm' : 'standard'}>
+        <ExportLeftoverNotice note={exportLeftover} show={signedIn && !locked && !(screen === 'gate' && look.status === 'loading' && !offlineOnly && !deletion && !gate.failed)} />
+      </ScaleProvider>
       {process.env.EXPO_PUBLIC_E2E_STANDIN === '1' && selfCheck ? <View testID={`db-selfcheck-${selfCheck}`} accessible accessibilityLabel={selfCheck} style={{ position: 'absolute', top: 80, left: 0, width: 96, height: 48, backgroundColor: selfCheck === 'pass' ? '#2e7d32' : '#c62828' }} /> : null}
     </>
   );

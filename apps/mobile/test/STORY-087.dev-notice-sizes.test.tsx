@@ -11,7 +11,7 @@ vi.mock('react-native', async () => (await import('./helpers/rn-stub.tsx')).reac
 vi.mock('react-native-safe-area-context', async () => (await import('./helpers/rn-stub.tsx')).safeAreaStub);
 vi.mock('../src/upload/focus.ts', () => ({ focusNode: () => { h.focused += 1; } }));
 const { type, typeCalm } = await import('@fhr/ui');
-const { Banner, Heading } = await import('../src/kit.tsx');
+const { Banner, Body, Button, Heading } = await import('../src/kit.tsx');
 
 type El = { props: Record<string, any> };
 const walk = (n: unknown): El[] => (Array.isArray(n) ? n.flatMap(walk) : n && typeof n === 'object' ? [n as El, ...walk((n as El).props?.['children'])] : []);
@@ -25,6 +25,15 @@ describe('STORY-087 the sizes of a notice', () => {
     expect(styleOf(words)).toMatchObject({ fontSize: t.body.size, lineHeight: t.body.lineHeight });
     const first = walk(words.props['children']).find((e) => e.props['style'])!;
     expect(styleOf(first)).toMatchObject({ fontSize: t.title.size, lineHeight: t.title.lineHeight, marginTop: 0, marginBottom: 0 });
+  });
+  it.each([['standard', 18, 56], ['calm', 22, 64]] as const)('STORY-087 %s: the restart sheet has words of %i and a button at least %i tall, none of fixed height', (scale, words, button) => {
+    h.scale = scale;
+    const body = styleOf(walk(Body({ children: 'x' }))[0]!);
+    expect(body['fontSize']).toBe(words);
+    expect(body['height']).toBeUndefined();
+    const ok = styleOf(walk(Button({ kind: 'primary', label: 'OK', onPress: () => {} }))[0]!);
+    expect(ok['minHeight']).toBe(button);
+    expect(ok['height']).toBeUndefined();
   });
   it('STORY-087 a heading asked to take focus takes it when it appears, and not otherwise', () => {
     for (const [focus, times] of [[undefined, 0], [true, 1]] as const) {
