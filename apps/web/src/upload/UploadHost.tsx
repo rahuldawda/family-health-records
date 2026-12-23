@@ -35,6 +35,18 @@ const e2eSuggesterFails = (): boolean => import.meta.env.VITE_E2E_STANDIN === '1
 
 const REFUSAL_OF: Record<string, string> = { too_large: 'too_large', unsupported_type: 'unsupported_type', page_too_long: 'unreadable' };
 
+/** The room of the entry (button and, on a wide window, the drop area) with nothing to see, read or press. */
+export function UploadSpace({ look }: { look?: 'standard' | 'calm' }) {
+  const { t } = useTranslation();
+  const calm = look === 'calm';
+  return (
+    <div className="upload-space" data-testid="upload-space" aria-hidden="true">
+      <span className={calm ? 'btn btn-outlined upload-open upload-open--calm' : 'btn btn-primary upload-open'}>{t('upload.open')}</span>
+      {!calm ? <div className="upload-dropzone"><p>{t('upload.dropText')}</p></div> : null}
+    </div>
+  );
+}
+
 /**
  * "Add a report" on the web (S5-A6): UP-1 (dialog), UP-2 (who), UP-6 (reading), UP-7 (check), UP-9 (saved) and the plain refusals. UP-2 to UP-9 are level-2 pages with no app navigation. The job itself is
  * `prepareUpload` of core; this holds the screens, the focus, the leave-page prompt and who may add. Nothing of a file is kept after the flow ends and nothing is put in browser storage.
@@ -43,6 +55,7 @@ export function UploadHost(p: UploadHostProps) {
   const { t } = useTranslation();
   const [loaded, setLoaded] = useState<UploadFamily | null>(null);
   const fam = loaded?.fam ?? null;
+  const [asked, setAsked] = useState(false); // the first answer to "who may add" has come, whatever it was
   const [phase, setPhase] = useState<Phase>({ k: 'closed' });
   const [chosen, setChosen] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -61,8 +74,8 @@ export function UploadHost(p: UploadHostProps) {
       const t0 = await token();
       // the family with its withdrawn people marked; while that list cannot be read nobody is compared or named (fail closed)
       const u = t0 ? await loadUploadFamily(api, t0) : null;
-      if (live) setLoaded(u);
-    })().catch(() => { if (live) setLoaded(null); });
+      if (live) { setLoaded(u); setAsked(true); }
+    })().catch(() => { if (live) { setLoaded(null); setAsked(true); } });
     return () => { live = false; };
   }, [api, token, online]);
 
@@ -175,7 +188,8 @@ export function UploadHost(p: UploadHostProps) {
     if (files[0]) picked(files[0]);
   };
 
-  const fab = canAdd ? (
+  // STORY-058: until the first answer the entry's room is kept, empty, so what stands below it (Settings) does not move under a press when it arrives
+  const fab = !asked ? <UploadSpace look={p.look} /> : canAdd ? (
     <div ref={entry}>
       {skipped ? <p role="status" className="note" data-testid="upload-skipped">{t('upload.repeat.skipped')}</p> : null}
       <AddReportFab canAdd onOpen={() => { cancelled.current = false; setPhase({ k: 'dialog' }); }} look={p.look} />

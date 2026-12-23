@@ -26,6 +26,9 @@ import { ExportFlow } from './ExportFlow.tsx';
 import { ExportLeftoverNotice } from './ExportLeftoverNotice.tsx';
 import { CalmHost } from './CalmHost.tsx';
 import { TrendsPage } from './trends/TrendsPage.tsx';
+import { ReviewHost } from './review/ReviewHost.tsx';
+import { clearReviewAccess, registerReviewOpener } from './review/access.ts';
+import { dropReviewHold, flushReviewForSignOut } from './review/useReview.ts';
 import { UploadHost } from './upload/UploadHost.tsx';
 import { DroppedNote } from './upload/UploadNotes.tsx';
 import { useFamilyRole } from './useFamilyRole.ts';
@@ -113,6 +116,12 @@ export function AppRoot() {
   const { t } = useTranslation();
   const online = useOnline();
   const [screen, setScreen] = useState<ScreenName>('boot');
+  const reviewBack = useRef<(() => boolean) | null>(null);
+  const reviewOpen = useRef<ScreenName>('home');
+  useEffect(() => {
+    registerReviewOpener(() => { if (screen !== 'valuesToCheck' && screen !== 'checkValue' && screen !== 'unreadableRow' && screen !== 'reportChecked') reviewOpen.current = screen; setScreen('valuesToCheck'); });
+    return () => registerReviewOpener(null);
+  }, [screen]);
   const [engineSelfTest, setEngineSelfTest] = useState(false); // E2E build only (S5-A5): the CI engine self-test screen
   const [gate, setGate] = useState<{ failed: boolean }>({ failed: false });
   const [about, setAbout] = useState<{ name: string; date?: { day: string; month: string; year: string }; handover: boolean; status: 'idle' | 'saving' | 'failed' | 'unsure' | 'under_18' }>({ name: '', handover: false, status: 'idle' });
@@ -230,6 +239,9 @@ export function AppRoot() {
 
   // S5-B3 (STORY-080): the saved emergency cards, their key and every file of the feature are wiped BEFORE the next screen is drawn, on every way out of the account; `next` is that screen.
   const endOffline = useCallback(async (reason: 'sign_out' | 'unauthorized' | 'deletion_requested' | 'membership_ended', next: () => void = () => {}): Promise<void> => {
+    // S5-A11: a held answer is sent while the session is still alive on a person's own sign-out; after any other end of the session it is dropped, never sent
+    if (reason === 'sign_out') await flushReviewForSignOut(); else dropReviewHold();
+    clearReviewAccess();
     // the saved-copy mode is not ended here: each caller ends it with its screen change, or the normal Home would be drawn (and ask for the people) during the wipe
     clearEmergencyDrafts(); // what was typed on an emergency card is in memory only and goes first (EC-3)
     await offlineLocal.clear(); await ackLocal.clear(); // the queued acknowledgement and its local memory go with the session (S5-B5)
@@ -471,7 +483,7 @@ export function AppRoot() {
     const { data: auth } = supabase.auth.onAuthStateChange((event) => {
       // Every way out ends here (the button, a removed member, account deletion, sign in again): the engine temporary copies of reports go with the session (STORY-080, THREAT_MODEL P-M5),
       // then the saved cards are wiped, and only then is the next screen drawn.
-      if (event === 'SIGNED_OUT') { sweepEngineTemps(); clearEmergencyDrafts(); if (ends.endedByServer()) setStatus('signed_out'); purgeHttpCache(); void endOffline('unauthorized', () => { void sweepSettledWithin().then(() => { setOfflineOnly(null); setLookSetup(false); setLookOpen(false); setPick(null); setIn(false); setUi(newUiMode()); setScreen((s) => screenAfterSignedOut(s, refusedRef.current, removedRef.current)); }); }); }
+      if (event === 'SIGNED_OUT') { sweepEngineTemps(); clearEmergencyDrafts(); clearReviewAccess(); if (ends.endedByServer()) setStatus('signed_out'); purgeHttpCache(); void endOffline('unauthorized', () => { void sweepSettledWithin().then(() => { setOfflineOnly(null); setLookSetup(false); setLookOpen(false); setPick(null); setIn(false); setUi(newUiMode()); setScreen((s) => screenAfterSignedOut(s, refusedRef.current, removedRef.current)); }); }); }
     });
     return () => { live = false; unsubscribeLinks(); auth.subscription.unsubscribe(); };
   }, [inbox, handleUrl, setIn, enterApp, endOffline]);
@@ -613,6 +625,7 @@ export function AppRoot() {
       if (screen === 'settingsAbout') { setScreen('settings'); return true; }
       if (screen === 'settings' && lookOpen) { setLookOpen(false); return true; }
       if (screen === 'settings') { setScreen('home'); return true; }
+      if (screen === 'valuesToCheck' || screen === 'checkValue' || screen === 'unreadableRow' || screen === 'reportChecked') { if (!reviewBack.current?.()) setScreen(reviewOpen.current); return true; }
       if (screen === 'more' || screen === 'trends') { setScreen('home'); return true; }
       if (screen === 'report') { setReturning(true); setScreen(report?.from === 'activity' ? 'activity' : report?.from === 'home' ? 'home' : 'reports'); return true; }
       if (screen === 'reports') { setScreen('home'); return true; }
@@ -812,6 +825,13 @@ export function AppRoot() {
         today={todayInIndia(new Date())} onContinue={(v) => void saveAbout(v)} onOk={() => { refusedRef.current = false; setAbout({ name: '', handover: false, status: 'idle' }); setScreen('signin'); }}
       />
     );
+  } else if (screen === 'valuesToCheck' || screen === 'checkValue' || screen === 'unreadableRow' || screen === 'reportChecked') {
+    body = (
+      <ScaleProvider scale={look.mode === 'calm' ? 'calm' : 'standard'}>
+        <ReviewHost choice={choice} token={accessToken} online={online} family={familyApi} footer={<DisclaimerFooter />} backRef={reviewBack} onScreen={setScreen} resume={screen !== 'valuesToCheck'}
+          onClose={() => setScreen(reviewOpen.current)} onSeeTrends={() => setScreen('trends')} />
+      </ScaleProvider>
+    );
   } else if (screen === 'more') {
     body = <WithTabs current="more" go={setScreen}><MoreScreen onFamily={() => { setTransferFirst(false); setScreen('family'); }} onActivity={() => setScreen('activity')} onSettings={() => { setExplain(null); setScreen('settings'); }} /></WithTabs>;
   } else if (screen === 'reports') {
@@ -861,8 +881,8 @@ export function AppRoot() {
         {(entry) => look.mode === 'calm'
           ? <CalmHost choice={choice} online={online} api={familyApi} token={accessToken} tab={calmTab} onTab={setCalmTab} onOpenReport={(id) => { setReturning(false); setReport({ id, from: 'home' }); setScreen('report'); }} returnReport={returning && report?.from === 'home' ? report.id : null} onReturned={() => setReturning(false)} onSettings={() => { setExplain(null); setScreen('settings'); }} onOpenEmergency={() => setScreen('emergencyWho')} addReport={entry} />
           : screen === 'trends'
-            ? <WithTabs current="trends" go={setScreen}><TrendsPage look="standard" choice={choice} token={accessToken} online={online} addReport={entry} /></WithTabs>
-            : <WithTabs current="home" go={setScreen}><HomeScreen choice={choice} online={online} addReport={entry} footer={<DisclaimerFooter />} onSignOut={() => void signOut()} onOpenSettings={() => { setExplain(null); setScreen('settings'); }} onOpenEmergency={() => setScreen('emergencyWho')} /></WithTabs>}
+            ? <WithTabs current="trends" go={setScreen}><TrendsPage look="standard" family={familyApi} choice={choice} token={accessToken} online={online} addReport={entry} /></WithTabs>
+            : <WithTabs current="home" go={setScreen}><HomeScreen choice={choice} token={accessToken} family={familyApi} online={online} addReport={entry} footer={<DisclaimerFooter />} onSignOut={() => void signOut()} onOpenSettings={() => { setExplain(null); setScreen('settings'); }} onOpenEmergency={() => setScreen('emergencyWho')} /></WithTabs>}
       </UploadHost>
     );
   }

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { ScrollView, StyleSheet, Text, useColorScheme, useWindowDimensions, View, type TextStyle } from 'react-native';
-import type { PersonChoiceController } from '@fhr/core';
+import type { FamilyApi, PersonChoiceController } from '@fhr/core';
 import { PersonBar, PersonLoadState, WhoseLoaded } from './person/PersonBar.tsx';
 import { useOptionalPersonChoice } from './person/usePersonChoice.ts';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -17,7 +17,7 @@ import { UpdateSlot } from './update/UpdateSlot.tsx';
 
 // Font: Noto Sans is the design choice (tokens.md 5.1) but is not bundled yet; the system font is used
 // until it is (tracked in docs/STATUS.md, needed before Hindi in v1.1).
-export function HomeScreen({ onSignOut, onOpenSettings, onOpenEmergency, choice, online = true, addReport, footer }: { onSignOut?: () => void; onOpenSettings?: () => void; /** "Whose reports?" (S5-B4): the session's person choice; the button is drawn once it has loaded and two people can be chosen. */ choice?: PersonChoiceController; online?: boolean; onOpenEmergency?: () => void; /** The way into "Add a report" (S5-A7): given only to a person who may add. */ addReport?: { canAdd: boolean; unavailable?: boolean; onOpen: () => void; focusKey?: number } ; /** The disclaimer footer (STORY-090), passed in by the app, so Home itself draws only its own parts. */ footer?: ReactNode } = {}) {
+export function HomeScreen({ onSignOut, onOpenSettings, onOpenEmergency, choice, online = true, addReport, footer, token, family }: { onSignOut?: () => void; onOpenSettings?: () => void; /** "Whose reports?" (S5-B4): the session's person choice; the button is drawn once it has loaded and two people can be chosen. */ choice?: PersonChoiceController; online?: boolean; onOpenEmergency?: () => void; /** The way into "Add a report" (S5-A7): given only to a person who may add. */ addReport?: { canAdd: boolean; unavailable?: boolean; onOpen: () => void; focusKey?: number } ; /** The disclaimer footer (STORY-090), passed in by the app, so Home itself draws only its own parts. */ footer?: ReactNode; /** The reads of the Values to check card (S5-A11). */ token?: () => Promise<string | null>; family?: FamilyApi } = {}) {
   const { t } = useTranslation();
   const pc = useOptionalPersonChoice(choice);
   const c = color[useColorScheme() === 'dark' ? 'dark' : 'light'];
@@ -30,6 +30,7 @@ export function HomeScreen({ onSignOut, onOpenSettings, onOpenEmergency, choice,
   return (
     <View style={{ flex: 1, backgroundColor: c.surface }}>
     <ScrollView
+      keyboardShouldPersistTaps="handled"
       style={{ flex: 1, marginBottom: reserve }}
       contentContainerStyle={[
         { flexGrow: 1, paddingTop: insets.top + space[6], paddingBottom: reserve > 0 ? space[4] : insets.bottom + space[4], paddingLeft: insets.left + space[4], paddingRight: insets.right + space[4] },
@@ -44,7 +45,7 @@ export function HomeScreen({ onSignOut, onOpenSettings, onOpenEmergency, choice,
       {choice && pc?.status === 'error' ? <PersonLoadState choice={choice} online={online} /> : null}
       <ShowDoctorSlot />
       <SummarySlot />
-      <ValuesToCheckSlot />
+      <ValuesToCheckSlot look="standard" choice={choice} token={token} online={online} family={family} />
       <EmergencySlot onOpen={onOpenEmergency} />
       <View style={[styles.card, { backgroundColor: c.surfaceContainer }]}>
         <Text testID="home-pages" style={[styles.body, { color: c.onSurface }]}>

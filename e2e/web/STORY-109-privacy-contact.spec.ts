@@ -37,7 +37,8 @@ for (const [path, width] of [['/privacy', 360], ['/privacy', 320], ['/delete-acc
       const box = (await at(page, id).boundingBox())!;
       expect(box.x, `${id} starts inside the page`).toBeGreaterThanOrEqual(0);
       expect(box.x + box.width, `${id} ends inside the page`).toBeLessThanOrEqual(width);
-      expect(await at(page, id).evaluate((el) => el.scrollWidth - el.clientWidth), `${id} is not cut`).toBeLessThanOrEqual(1);
+      // words inside a line have no width of their own to compare (clientWidth is 0 for them, and Firefox still gives them a scrollWidth): the paragraph around them is measured
+      expect(await at(page, id).evaluate((el) => { const box = getComputedStyle(el).display === 'inline' ? el.closest('p')! : el; return box.scrollWidth - box.clientWidth; }), `${id} is not cut`).toBeLessThanOrEqual(1);
     }
     expect((await at(page, 'write').boundingBox())!.height).toBeGreaterThanOrEqual(48);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);

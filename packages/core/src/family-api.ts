@@ -324,7 +324,7 @@ export function createFamilyApi(o: BackendOptions & { startupTimeoutMs?: number 
       const rows: ValueRow[] = [];
       for (let k = 0; k < documentIds.length; k += 10) {
         const ids = documentIds.slice(k, k + 10).map(encodeURIComponent).join(',');
-        const r = await get(`lab_values?select=document_id,verification_status,flag,value_normalised,ref_low,ref_high&document_id=in.(${ids})&verification_status=in.(pending,confirmed,auto_accepted)&limit=1000`, accessToken);
+        const r = await get(`lab_values?select=document_id,verification_status,flag,value_original,ref_low,ref_high,ref_range_text&document_id=in.(${ids})&verification_status=in.(pending,confirmed,auto_accepted)&limit=1000`, accessToken);
         if (!r.ok || !Array.isArray(r.json)) return { ok: false, status: r.status, code: r.status === 0 ? 'offline' : 'failed' };
         for (const x of r.json) { const v = parseValueRow(x); if (v) rows.push(v); }
       }
@@ -487,10 +487,10 @@ export function createFamilyApi(o: BackendOptions & { startupTimeoutMs?: number 
         });
       } catch { return 'offline'; }
     },
-    /** The emergency card of one person as the caller may read it (RLS): the card columns and `updated_at`, or null when there is none. A network failure is `offline`, anything else `failed`. Nothing of the card is put in an error. */
-    async emergencyCard(accessToken: string, profileId: string): Promise<{ ok: true; row: (EmergencyCardRow & { updated_at: string }) | null } | { ok: false; code: 'offline' | 'failed' }> {
+    /** The emergency card of one person as the caller may read it (RLS): the card columns and `updated_at`, or null when there is none. A network failure is `offline`, a refused session (401, 403: group-guard.ts) `refused`, anything else `failed`. Nothing of the card is put in an error. */
+    async emergencyCard(accessToken: string, profileId: string): Promise<{ ok: true; row: (EmergencyCardRow & { updated_at: string }) | null } | { ok: false; code: 'offline' | 'failed' | 'refused' }> {
       const r = await get(`emergency_cards?select=blood_group,allergies,conditions,medicines,contact_name,contact_relationship,contact_phone,contact_told_at,updated_at&profile_id=eq.${encodeURIComponent(profileId)}`, accessToken);
-      if (!r.ok) return { ok: false, code: r.status === 0 ? 'offline' : 'failed' };
+      if (!r.ok) return { ok: false, code: r.status === 0 ? 'offline' : r.status === 401 || r.status === 403 ? 'refused' : 'failed' };
       if (!Array.isArray(r.json)) return { ok: false, code: 'failed' };
       const row = r.json[0];
       return { ok: true, row: isRecord(row) ? (row as unknown as EmergencyCardRow & { updated_at: string }) : null };

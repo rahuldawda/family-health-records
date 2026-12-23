@@ -1,0 +1,27 @@
+# S5-A11 values to check (STORY-013, STORY-014, STORY-096)
+packages/core/test/STORY-014.crop.test.ts
+packages/core/test/STORY-014.edit-validation.test.ts
+packages/core/test/STORY-014.review-queue.test.ts
+packages/core/test/STORY-014.held-answer.test.ts
+packages/core/test/STORY-014.review-controller.test.ts
+packages/core/test/STORY-014.review-writes.test.ts
+packages/core/test/STORY-014.no-cloud-ai.test.ts
+apps/web/test/STORY-014.value-review.test.tsx
+apps/web/test/STORY-014.review-no-leak.test.ts
+apps/web/test/STORY-013.values-to-check-card.test.tsx
+apps/web/test/STORY-096.review-log-capture.test.tsx
+apps/mobile/test/STORY-014.value-review.test.tsx
+apps/mobile/test/STORY-014.review-fields.test.tsx
+apps/mobile/test/STORY-014.review-secure.test.ts
+apps/mobile/test/STORY-013.values-to-check-card.test.tsx
+apps/mobile/test/STORY-096.review-log-capture.test.tsx
+e2e/web/STORY-014-value-review.spec.ts
+e2e/web/STORY-013-routing.spec.ts
+e2e/web/support/review.ts
+e2e/mobile/STORY-014-value-review.yaml
+e2e/mobile/STORY-014-ai-and-rest.yaml
+e2e/mobile/STORY-014-value-review-calm.yaml
+e2e/mobile/STORY-013-routing.yaml
+e2e/support/seed-review.ts
+e2e/support/seed-review-data.ts
+docs/testing/s5/S5-A11.md

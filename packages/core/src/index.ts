@@ -1,4 +1,5 @@
 export * from './update.ts'; // STORY-089
+export { keyboardOverlap, type KeyboardOverlapEvent } from './keyboard-overlap.ts'; // STORY-014
 export { markerDictionary, getMarker, markerCodes } from './markers/index.ts';
 export type { MarkerEntry, MarkerDictionary } from './markers/index.ts';
 export { BACKGROUND_LOCK_MS, DOCTOR_IDLE_MS, createAppLock } from './app-lock.ts';
@@ -83,3 +84,9 @@ export { DISCLAIMER_QUEUE_KEY, agreedOnDate, createDisclaimerAck, flushQueued, n
 export type { AckRows, AckSendResult, DisclaimerAck, DisclaimerAckPorts, QueuedAck, StepCheck } from './disclaimer-ack.ts';
 export * from './held-people.ts';
 export * from './privacy-contact.ts';
+export * from './review/index.ts';
+// insights (the report screens, S5-B9) has other types with these two names: the plain names stay the review's (both `export *` would hide them).
+export type { ReportRow, SignResult } from './review/index.ts';
+export { CROP_MARGIN, boxFromStored, cropBox, cropView } from './extraction/crop.ts';
+export { firstReadableStep, padHighlight } from './review/geometry.ts';
+export type { CropView, PageSize } from './extraction/crop.ts';
