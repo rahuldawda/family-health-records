@@ -568,7 +568,11 @@ wrapper adds APK unpacking (`unzip`) and the positive control.
 |---|---|
 | `security` job, every PR and `main` | production `apps/web/dist` (no E2E flag), the `expo export --platform android` bundle, and `expo config --type public --json` (the scheme list). This is the release JS bundle and the release manifest's scheme, built the way a release is built |
 | `web-e2e`, `android` | positive control with `--expect-found`: the E2E web build and the E2E APK must contain a switch. It proves the scan works on those artefacts and that the flag took effect. If the flag is renamed, this fails and the markers are updated together |
-| `release.yml` and `deploy-web.yml` | run `check-release-artefacts.mjs --web <dist> --apk <release APK>` on the real artefacts before it drafts the release or deploys |
+| `release.yml` and `deploy-web.yml` | run `check-release-artefacts.mjs --apk <release APK>` and `--web <dist>` respectively on the real artefacts before drafting the release or deploying |
+
+**Google client (STORY-112 AC4).** `release.yml` adds `--google-client-id-env EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`: the check fails unless the app's code
+(`assets/index.android.bundle`) holds that client ID as bytes, and fails if any file holds the CI stand-in client. The ID is never printed. Not yet
+seen on a real release APK: if Hermes stored the string in another form, the step would fail, not pass.
 
 The Gradle APK in the `android` job is an E2E build, so it cannot be the release APK. A second Gradle build only to check a manifest
 would add 10 to 15 minutes, which is why the PR check uses the Metro bundle and the resolved config instead.
@@ -885,8 +889,13 @@ Owner steps: docs/PROD_SETUP.md steps 6, 8 and 10. Both workflows have `permissi
 
 The contact values are secrets only to keep a name and email address out of the public log (OD-029); they are visible in the built app. The app does not show them yet (docs/STATUS.md). `release.yml` also runs the release-only text gates (`FHR_RELEASE_GATES=1`, RELEASE_GATES.md), so a release fails while a consent or policy text holds a placeholder or promises an unbuilt feature. The Playwright release-only check in `e2e/web/STORY-091-privacy-policy.spec.ts` is not run by any workflow.
 
+**The gates must run, not only not fail (STORY-112 AC5).** Both workflows start the gates with `node scripts/ci/run-release-gates.mjs test/<file>...`,
+which reads Vitest's JSON report and fails on a failed, skipped, pending or todo check, on a named file that did not run, and on a file where nothing
+passed. The one allowed skip is the STORY-091 note that stands in for the placeholder gates on a pull request. A new release-only check needs no
+change here; a new gate FILE is added to the command in both workflows. Pull requests run none of this and need no owner setting (AC6).
+
 ### `deploy-web.yml` (changed 22 Dec 2026 after the security review of PR #118)
-- **Start:** a manual run from `main` only (`target` preview or production), by the owner. **No push trigger.** Needs the repository variables `PAGES_PROJECT_NAME` and `CLOUDFLARE_ACCOUNT_ID`; otherwise the workflow is skipped.
+- **Start:** a manual run from `main` only (`target` preview or production), by the owner. **No push trigger.** Needs the repository variables `PAGES_PROJECT_NAME` and `CLOUDFLARE_ACCOUNT_ID`; without one the build job fails before building and names it (STORY-112 AC3; `check-build-values.mjs web`). The `production` secret `CLOUDFLARE_API_TOKEN` is read only after the build: without it the run ends green with "Not deployed".
 - **Token:** `CLOUDFLARE_API_TOKEN` exists in environment **`production` only**; every deploy, preview or production, runs in `production` and waits for the owner. There is no token in `preview`: a Cloudflare Pages token cannot be limited to preview deployments (no such scope was found; developers.cloudflare.com was unreachable, so this is not verified against its page), so a token in an unapproved environment could deploy production. The token is read in the gate step (to see whether it exists) and the upload step only; not at job level, not during the install.
 - **`build` job** (contents: read, no environment, no deploy token, no cache restored): checks the values below (`scripts/ci/check-build-values.mjs web`), fails on any dotenv file in `apps/web` or `apps/mobile` or any `VITE_E2E*` variable, runs `pnpm --filter @fhr/web build`, then `check-release-artefacts.mjs --web`, the standin scan and a check that `dist/_headers` holds the CSP; uploads `web-dist` (7 days). Run locally on 22 Dec 2026 with dummy values: build ok, scan "clean", `_headers` has the CSP with the Supabase and both storage origins; without `VITE_STORAGE_ORIGINS` the build fails with the documented message.
 - **Release-only text gates:** a `production` deploy runs `ops/test/STORY-091.release-texts.test.ts` and `STORY-091.release-signoffs.test.ts` with `FHR_RELEASE_GATES=1` before it builds, as `release.yml` does (RELEASE_GATES.md G25), so it fails while the privacy texts are unfinished. A preview deploy skips them.

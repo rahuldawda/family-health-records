@@ -8,9 +8,12 @@
 //   --apk          an APK; unpacked with `unzip` into a temporary folder that is removed afterwards
 //   --expect-found positive control for E2E builds: exit 0 only if the scan DOES find a marker (proves the scan works
 //                  on that artefact and that the E2E flag took effect)
-// Exit 0 ok, 1 a marker found (or none found with --expect-found), 2 usage or tooling error. Never prints file content.
+//   --google-client-id-env <NAME>  (STORY-112 AC4) also require that the app's code (assets/index.android.bundle) of every
+//                  folder or APK holds the Google client ID in env NAME, and that no file holds the CI stand-in client
+// Exit 0 ok, 1 a marker found (or none found with --expect-found) or the wrong Google client, 2 usage or tooling error.
+// Never prints file content, nor the client ID.
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync, statSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { scanFolders } from './check-no-standin-in-artefacts.ts';
@@ -19,9 +22,16 @@ const args = process.argv.slice(2);
 const dirs = [];
 const apks = [];
 let expectFound = false;
+let clientIdEnv;
+const STANDIN_CLIENT_ID = 'fhr-standin-client'; // the made-up Google client of the CI builds (ci.yml)
+const APP_CODE = 'assets/index.android.bundle';
 for (let i = 0; i < args.length; i++) {
   const a = args[i];
   if (a === '--expect-found') expectFound = true;
+  else if (a === '--google-client-id-env') {
+    clientIdEnv = args[++i];
+    if (!clientIdEnv) { console.error(`${a} needs a value`); process.exit(2); }
+  }
   else if (a === '--web' || a === '--dir' || a === '--apk') {
     const v = args[++i];
     if (!v) { console.error(`${a} needs a value`); process.exit(2); }
@@ -29,9 +39,11 @@ for (let i = 0; i < args.length; i++) {
   } else { console.error(`unknown argument: ${a}`); process.exit(2); }
 }
 if (dirs.length + apks.length === 0) {
-  console.error('usage: node scripts/ci/check-release-artefacts.mjs [--web <dir>]... [--dir <dir>]... [--apk <file>]... [--expect-found]');
+  console.error('usage: node scripts/ci/check-release-artefacts.mjs [--web <dir>]... [--dir <dir>]... [--apk <file>]... [--expect-found] [--google-client-id-env <NAME>]');
   process.exit(2);
 }
+const clientId = clientIdEnv && process.env[clientIdEnv]?.trim();
+if (clientIdEnv && !clientId) { console.error(`${clientIdEnv} is not set: the Google client ID cannot be checked`); process.exit(2); }
 
 const temps = [];
 const label = new Map(); // scanned folder -> what the user named
@@ -62,6 +74,23 @@ try {
   for (const f of findings) console.error(`FOUND ${show(f)}`);
   if (findings.length > 0) { console.error(`${findings.length} CI-only test switch(es) in a release artefact`); process.exit(1); }
   console.log(`clean: no CI-only test switch in ${[...label.values()].join(', ')}`);
+  if (clientId) {
+    const problems = [];
+    for (const [folder, name] of label) {
+      const code = join(folder, APP_CODE);
+      if (!statSync(code, { throwIfNoEntry: false })?.isFile() || !readFileSync(code).includes(clientId)) {
+        problems.push(`the configured Google client ID is not in the app code (${APP_CODE}) of ${name}`);
+      }
+      const files = readdirSync(folder, { recursive: true, withFileTypes: true }).filter((e) => e.isFile());
+      if (files.some((e) => readFileSync(join(e.parentPath, e.name)).includes(STANDIN_CLIENT_ID))) {
+        problems.push(`the CI stand-in Google client is in ${name}`);
+      }
+    }
+    for (const p of problems) console.error(p);
+    // exitCode, not exit(): the finally below still removes the unpacked APK.
+    if (problems.length > 0) process.exitCode = 1;
+    else console.log(`ok: the configured Google client ID is in the app code, and no stand-in client, in ${[...label.values()].join(', ')}`);
+  }
 } finally {
   for (const t of temps) rmSync(t, { recursive: true, force: true });
 }

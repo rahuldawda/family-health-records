@@ -3,9 +3,9 @@
 # Manual start only (Actions, deploy-web, Run workflow, from main): target preview or production. Every deploy runs in environment
 # `production`, so the owner approves each one, and the Cloudflare token exists in that environment ONLY. There is no token in `preview`
 # and no push trigger: a Cloudflare Pages token cannot be limited to a preview deployment, so any job holding it could also deploy
-# production. Nothing happens until the owner has set the repository variables PAGES_PROJECT_NAME and CLOUDFLARE_ACCOUNT_ID and the
-# `production` secret CLOUDFLARE_API_TOKEN (docs/PROD_SETUP.md step 6): without the variables the workflow is skipped; without the
-# secret the deploy job says so and stops, green.
+# production. Nothing deploys until the owner has set the repository variables PAGES_PROJECT_NAME and CLOUDFLARE_ACCOUNT_ID and the
+# `production` secret CLOUDFLARE_API_TOKEN (docs/PROD_SETUP.md step 6): without a variable the build job fails before building and
+# names it (STORY-112 AC3); without the secret the deploy job says so and stops, green.
 #
 # The build job has no environment and no deploy token; its two repository secrets (PRIVACY_CONTACT_NAME, PRIVACY_CONTACT_EMAIL) are public values,
 # kept as secrets so this public log masks them. A missing value fails it by name (scripts/ci/check-build-values.mjs). It never sets a test flag, and fails if one is present, if a dotenv file is in an app
@@ -41,7 +41,7 @@ jobs:
   build:
     name: build web
     # production only from main, whatever started it
-    if: vars.PAGES_PROJECT_NAME != '' && vars.CLOUDFLARE_ACCOUNT_ID != '' && github.ref == 'refs/heads/main' && github.actor == github.repository_owner
+    if: github.ref == 'refs/heads/main' && github.actor == github.repository_owner
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -67,6 +67,8 @@ jobs:
           VITE_STORAGE_ORIGINS: ${{ vars.VITE_STORAGE_ORIGINS }}
           VITE_PRIVACY_CONTACT_NAME: ${{ secrets.PRIVACY_CONTACT_NAME }}
           VITE_PRIVACY_CONTACT_EMAIL: ${{ secrets.PRIVACY_CONTACT_EMAIL }}
+          PAGES_PROJECT_NAME: ${{ vars.PAGES_PROJECT_NAME }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           set -euo pipefail
           node scripts/ci/check-build-values.mjs web
@@ -78,7 +80,7 @@ jobs:
         if: inputs.target == 'production'
         env:
           FHR_RELEASE_GATES: "1"
-        run: pnpm --filter @fhr/ops exec vitest run test/STORY-091.release-texts.test.ts test/STORY-091.release-signoffs.test.ts
+        run: node scripts/ci/run-release-gates.mjs test/STORY-091.release-texts.test.ts test/STORY-091.release-signoffs.test.ts
       - name: Say in the job summary what is not signed off (preview)
         if: inputs.target != 'production'
         run: node scripts/ci/consent-signoffs.mjs summary
@@ -90,6 +92,8 @@ jobs:
           VITE_STORAGE_ORIGINS: ${{ vars.VITE_STORAGE_ORIGINS }}
           VITE_PRIVACY_CONTACT_NAME: ${{ secrets.PRIVACY_CONTACT_NAME }}
           VITE_PRIVACY_CONTACT_EMAIL: ${{ secrets.PRIVACY_CONTACT_EMAIL }}
+          PAGES_PROJECT_NAME: ${{ vars.PAGES_PROJECT_NAME }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
         run: pnpm --filter @fhr/web build
       - name: Dist scan, no test switch in the web build (security review M5)
         run: |
