@@ -142,7 +142,7 @@ export function UploadHost(p: UploadHostProps) {
     setPhase({ ...cur, saving: true, failed: false });
     void cur.commit(values).then((o) => {
       if (cancelled.current) return;
-      if (o.ok) { setPhase({ k: 'saved', result: { ...cur.preview, removedPages: o.removedPages, keptPages: o.pageCount } }); return; }
+      if (o.ok) { setPhase({ k: 'saved', result: { ...cur.preview, removedPages: o.removedPages, keptPages: o.pageCount, values: o.values, savedEarlier: o.savedEarlier !== undefined } }); return; }
       if (o.code === 'too_large' || o.code === 'unsupported_type') { setPhase({ k: 'refused', reason: o.code }); return; }
       setPhase({ ...cur, saving: false, failed: true });
     });

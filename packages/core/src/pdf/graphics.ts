@@ -8,6 +8,7 @@ import { PDFArray, PDFDict, PDFDocument, PDFName, PDFNumber, PDFStream, type PDF
 import { Unzlib } from 'fflate';
 import { DEFAULT_LIMITS, type Limits } from './limits.ts';
 import { makePace, type Pace, type StripPace } from './pace.ts';
+import type { PageImage } from '../extraction/parse.ts';
 
 export type GraphicsReason = 'unreadable' | 'encrypted' | 'too_large' | 'too_many_pages' | 'timeout';
 /** One entry per page, in page order. `null` is "not measured" (the page's content uses a filter this module does not read, or its content is damaged): the classifier then treats the area as unknown (no "nothing is drawn" signal), as the phone did before this module. */
@@ -63,6 +64,27 @@ interface Run {
   tokens: number;
   cache: Map<string, Uint8Array>;
   cached: number;
+  /** The boxes (user space: x0, y0, x1, y1) of the images this page paints; only filled for `pageImages`. */
+  images: number[][];
+  /** Something that may paint an image was not read (another filter, a damaged or too deeply nested form, a tiling pattern): the page's images are then unknown. */
+  blind: boolean;
+  /** The page shows text in render mode 3 (or 7, clip only): it is there to be found, not seen, as an OCR layer is. */
+  invisibleText: boolean;
+}
+
+/** The PDF matrix [a b c d e f]; `times(m, n)` is m applied first, then n. */
+type Matrix = readonly [number, number, number, number, number, number];
+const IDENTITY: Matrix = [1, 0, 0, 1, 0, 0];
+const times = (m: Matrix, n: Matrix): Matrix => [m[0] * n[0] + m[1] * n[2], m[0] * n[1] + m[1] * n[3], m[2] * n[0] + m[3] * n[2], m[2] * n[1] + m[3] * n[3], m[4] * n[0] + m[5] * n[2] + n[4], m[4] * n[1] + m[5] * n[3] + n[5]];
+/** An image fills the unit square of the current matrix. */
+function paintImage(run: Run, m: Matrix): void {
+  const xs = [m[4], m[0] + m[4], m[2] + m[4], m[0] + m[2] + m[4]]; const ys = [m[5], m[1] + m[5], m[3] + m[5], m[1] + m[3] + m[5]];
+  run.images.push([Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]);
+}
+/** A tiling pattern is a content stream that is not walked here, and it can hold an image. */
+function seesPatterns(run: Run, resources: PDFDict | undefined): void {
+  const p = resources?.lookup(PDFName.of('Pattern'));
+  if (p instanceof PDFDict) for (const key of p.keys()) if (p.lookup(key) instanceof PDFStream) run.blind = true;
 }
 
 /** How a stream is filtered: none, Flate with no predictor, or something else (not read here). */
@@ -140,8 +162,10 @@ function skipString(buf: Uint8Array, i: number): number {
 }
 
 /** Adds the area of the shapes a content stream paints (and of the forms it draws) to `run.area`. */
-async function measure(run: Run, buf: Uint8Array, resources: PDFDict | undefined, depth: number, active: Set<string>): Promise<void> {
+async function measure(run: Run, buf: Uint8Array, resources: PDFDict | undefined, depth: number, active: Set<string>, base: Matrix = IDENTITY, baseMode = 0): Promise<void> {
   const n = buf.length; let i = 0;
+  let ctm: Matrix = base; let mode = baseMode; const saved: [Matrix, number][] = [];
+  seesPatterns(run, resources);
   let args: Arg[] = [];
   const mm = new Float32Array(4).fill(Infinity, 0, 2).fill(-Infinity, 2, 4);
   const reset = (): void => { mm[0] = Infinity; mm[1] = Infinity; mm[2] = -Infinity; mm[3] = -Infinity; };
@@ -182,7 +206,12 @@ async function measure(run: Run, buf: Uint8Array, resources: PDFDict | undefined
       args = []; continue;
     }
     switch (op) {
-      case 'BI': inInline = true; break;
+      case 'BI': inInline = true; paintImage(run, ctm); break;
+      case 'q': saved.push([ctm, mode]); break;
+      case 'Q': { const g = saved.pop(); if (g) [ctm, mode] = g; break; }
+      case 'Tr': mode = num(0) ?? mode; break;
+      case 'Tj': case 'TJ': case "'": case '"': if (mode === 3 || mode === 7) run.invisibleText = true; break;
+      case 'cm': { const a = [0, 1, 2, 3, 4, 5].map(num); if (a.every((v) => v !== null)) ctm = times(a as unknown as Matrix, ctm); break; }
       case 'm': case 'l': { const x = num(0); const y = num(1); if (x !== null && y !== null) { cx = x; cy = y; point(x, y); buffered = true; } break; }
       case 're': {
         const x = num(0); const y = num(1); const w = num(2); const h = num(3);
@@ -209,25 +238,29 @@ async function measure(run: Run, buf: Uint8Array, resources: PDFDict | undefined
       case 's': case 'b': case 'b*': paint(true); break; // these close the path first, so even an empty path has something in it
       case 'Do': {
         const name = args[0];
-        if (typeof name !== 'string' || depth >= MAX_DEPTH) break;
+        if (typeof name !== 'string') break;
+        if (depth >= MAX_DEPTH) { run.blind = true; break; }
         const xoo = resources?.lookup(PDFName.of('XObject')); const xo = xoo instanceof PDFDict ? xoo : undefined;
         const ref = xo?.get(PDFName.of(name));
         const obj = xo?.lookup(PDFName.of(name));
         if (!(obj instanceof PDFStream)) break;
         const sub = obj.dict.lookup(PDFName.of('Subtype'));
+        if (sub instanceof PDFName && sub.decodeText() === 'Image') { paintImage(run, ctm); break; }
         if (!(sub instanceof PDFName) || sub.decodeText() !== 'Form') break;
         const tag = ref !== undefined && 'tag' in ref ? String((ref as { tag: string }).tag) : null;
         if (tag !== null && active.has(tag)) break; // a form that draws itself
         let bytes = tag !== null ? run.cache.get(tag) : undefined;
         if (bytes === undefined) {
           const got = await decode(run, obj);
-          if (got === null) break;
+          if (got === null) { run.blind = true; break; }
           bytes = got;
           if (tag !== null && run.cached + got.length <= FORM_CACHE_BYTES) { run.cache.set(tag, got); run.cached += got.length; }
         }
         if (tag !== null) active.add(tag);
         const fr = obj.dict.lookup(PDFName.of('Resources'));
-        await measure(run, bytes, fr instanceof PDFDict ? fr : resources, depth + 1, active);
+        const mo = obj.dict.lookup(PDFName.of('Matrix'));
+        const fm = mo instanceof PDFArray && mo.size() === 6 ? [0, 1, 2, 3, 4, 5].map((k) => numberOf(mo.lookup(k))) : null;
+        await measure(run, bytes, fr instanceof PDFDict ? fr : resources, depth + 1, active, fm !== null && fm.every((v) => v !== null) ? times(fm as unknown as Matrix, ctm) : ctm, mode);
         if (tag !== null) active.delete(tag);
         break;
       }
@@ -248,7 +281,8 @@ function boxOf(doc: PDFDocument, v: PDFObject | undefined): number[] | null {
   return [Math.min(x0!, x1!), Math.min(y0!, y1!), Math.max(x0!, x1!), Math.max(y0!, y1!)];
 }
 /** The size of the page at scale 1, as PDF.js's `getViewport` gives it: the crop box inside the media box (the media box when they do not overlap), times the user unit, with width and height swapped by a quarter turn. */
-function viewportOf(doc: PDFDocument, node: { getInheritableAttribute(n: PDFName): PDFObject | undefined; lookup?: unknown }): { width: number; height: number } {
+interface Viewport { width: number; height: number; view: number[]; unit: number; rot: number }
+function viewportOf(doc: PDFDocument, node: { getInheritableAttribute(n: PDFName): PDFObject | undefined; lookup?: unknown }): Viewport {
   const at = (k: string): PDFObject | undefined => node.getInheritableAttribute(PDFName.of(k));
   const sane = (b: number[] | null): number[] | null => (b !== null && b[2]! - b[0]! > 0 && b[3]! - b[1]! > 0 ? b : null);
   const media = sane(boxOf(doc, at('MediaBox'))) ?? [0, 0, 612, 792];
@@ -263,12 +297,20 @@ function viewportOf(doc: PDFDocument, node: { getInheritableAttribute(n: PDFName
   let rot = numberOf(doc.context.lookup(at('Rotate') as PDFObject)) ?? 0;
   if (rot % 90 !== 0) rot = 0; else rot = ((rot % 360) + 360) % 360;
   const w = (view[2]! - view[0]!) * unit; const h = (view[3]! - view[1]!) * unit;
-  return rot === 90 || rot === 270 ? { width: h, height: w } : { width: w, height: h };
+  return { ...(rot === 90 || rot === 270 ? { width: h, height: w } : { width: w, height: h }), view, unit, rot };
+}
+/** A box of user space as it lies on the turned page: points, origin top left, as the text items of the adapters. */
+function onPage(b: number[], v: Viewport): PageImage {
+  const [x0, y0, x1, y1] = v.view as [number, number, number, number]; const [a, c, d, e] = b as [number, number, number, number];
+  const [l, t, r, s] = v.rot === 90 ? [c - y0, a - x0, e - y0, d - x0] : v.rot === 180 ? [x1 - d, c - y0, x1 - a, e - y0] : v.rot === 270 ? [y1 - e, x1 - d, y1 - c, x1 - a] : [a - x0, y1 - e, d - x0, y1 - c];
+  return { x: l * v.unit, y: t * v.unit, w: (r - l) * v.unit, h: (s - t) * v.unit };
 }
 
-/** The share of each page covered by drawn shapes (0 to 1), in page order. Refuses (`ok: false`) an encrypted or unreadable file, too many pages, more decoded bytes than the limits allow, or more time than the limits allow; the caller then
- *  has no measurement (every page null), which is safe. Hands control back every `pace.sliceMs` (25 ms) so a phone's JS thread is never blocked for long. */
-export async function graphicsAreaFractions(input: Uint8Array, opts: GraphicsOptions = {}): Promise<GraphicsResult> {
+/** What a page says about how it was made: where its pictures are, and whether it holds text that is not shown. */
+export interface PagePictures { images: PageImage[]; invisibleText: boolean }
+interface Walked { area: number | null; pictures: PagePictures | null }
+/** Every page's content walked once, within the limits of the strip. */
+async function walkPages(input: Uint8Array, opts: GraphicsOptions): Promise<{ ok: true; pages: Walked[] } | { ok: false; reason: GraphicsReason }> {
   const limits: Limits = { ...DEFAULT_LIMITS, ...(opts.limits ?? {}) };
   const t0 = Date.now();
   const tick = (): void => { if (opts.signal?.aborted || Date.now() - t0 >= limits.timeoutMs) throw new Stop('timeout'); };
@@ -283,8 +325,8 @@ export async function graphicsAreaFractions(input: Uint8Array, opts: GraphicsOpt
     const pages = doc.getPages();
     if (pages.length > limits.maxPages) throw new Stop('too_many_pages');
     if (doc.context.enumerateIndirectObjects().length > limits.maxObjects) throw new Stop('too_large');
-    const run: Run = { doc, pace, tick, left: limits.maxInflatedBytes, area: 0, tokens: 0, cache: new Map(), cached: 0 };
-    const fractions: (number | null)[] = [];
+    const run: Run = { doc, pace, tick, left: limits.maxInflatedBytes, area: 0, tokens: 0, cache: new Map(), cached: 0, images: [], blind: false, invisibleText: false };
+    const walked: Walked[] = [];
     for (const page of pages) {
       await pace();
       const node = page.node;
@@ -296,17 +338,44 @@ export async function graphicsAreaFractions(input: Uint8Array, opts: GraphicsOpt
       else if (contents instanceof PDFArray) for (let k = 0; k < contents.size(); k++) { const s = contents.lookup(k); if (s instanceof PDFStream) streams.push(s); }
       const parts: Uint8Array[] = []; let readable = true; let total = 0;
       for (const s of streams) { const d = await decode(run, s); if (d === null) { readable = false; break; } parts.push(d); total += d.length + 1; }
-      if (!readable || !(size > 0) || !Number.isFinite(size)) { fractions.push(null); continue; }
+      if (!readable || !(size > 0) || !Number.isFinite(size)) { walked.push({ area: null, pictures: null }); continue; }
       const all = new Uint8Array(total); let at = 0;
       for (const p of parts) { all.set(p, at); at += p.length; all[at++] = 10; }
-      run.area = 0;
+      run.area = 0; run.images = []; run.blind = false; run.invisibleText = false;
       const resources = node.getInheritableAttribute(PDFName.of('Resources'));
       const rl = resources === undefined ? undefined : doc.context.lookup(resources); const rd = rl instanceof PDFDict ? rl : undefined;
       await measure(run, all, rd, 0, new Set());
-      fractions.push(Math.min(1, run.area / size));
+      // the adapters give text in unturned user space, so on a turned or shifted page a picture cannot be laid over the rows: with a picture there, nothing is known
+      const misaligned = run.images.length > 0 && (vp.rot !== 0 || vp.view[0] !== 0 || vp.view[1] !== 0);
+      walked.push({ area: Math.min(1, run.area / size), pictures: run.blind || misaligned ? null : { images: run.images.map((b) => onPage(b, vp)), invisibleText: run.invisibleText } });
     }
-    return { ok: true, fractions };
+    return { ok: true, pages: walked };
   } catch (e) {
     return { ok: false, reason: e instanceof Stop ? e.reason : 'unreadable' };
   }
+}
+
+/** The share of each page covered by drawn shapes (0 to 1), in page order. Refuses (`ok: false`) an encrypted or unreadable file, too many pages, more decoded bytes than the limits allow, or more time than the limits allow; the caller then
+ *  has no measurement (every page null), which is safe. Hands control back every `pace.sliceMs` (25 ms) so a phone's JS thread is never blocked for long. */
+export async function graphicsAreaFractions(input: Uint8Array, opts: GraphicsOptions = {}): Promise<GraphicsResult> {
+  const r = await walkPages(input, opts);
+  return r.ok ? { ok: true, fractions: r.pages.map((p) => p.area) } : r;
+}
+
+/** S5-A12: where each page paints an image (XObjects, also inside forms, image masks and inline images) and whether it holds invisible text, so that an OCR layer over a scanned page is told apart from born-digital text
+ *  (extraction/text-source.ts), the same way on the web and on Android. A page is `null` when that cannot be told; the caller then reports no `images`, which reads as not born-digital (fail closed). Same limits and pacing as above. Never throws. */
+export async function pageImages(input: Uint8Array, opts: GraphicsOptions = {}): Promise<{ ok: true; pages: (PagePictures | null)[] } | { ok: false; reason: GraphicsReason }> {
+  const r = await walkPages(input, opts);
+  return r.ok ? { ok: true, pages: r.pages.map((p) => p.pictures) } : r;
+}
+
+/** The Producer and Creator the document information names (a scanner or an OCR tool says so there). Read it from the file as picked: the strip does not keep them. A field that is missing or cannot be read is null. */
+export async function pdfMetadata(input: Uint8Array): Promise<{ producer: string | null; creator: string | null }> {
+  const none = { producer: null, creator: null };
+  try {
+    if (input.length > DEFAULT_LIMITS.maxInputBytes) return none;
+    const doc = await PDFDocument.load(input, { updateMetadata: false });
+    const read = (get: () => string | undefined): string | null => { try { return get() ?? null; } catch { return null; } };
+    return { producer: read(() => doc.getProducer()), creator: read(() => doc.getCreator()) };
+  } catch { return none; }
 }

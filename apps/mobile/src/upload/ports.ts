@@ -2,7 +2,7 @@
 // the clean of a photo is the web's `cleanImageBytes`; the one PUT goes from the app to the storage origin with no SDK. Plain TypeScript: everything native is given in `deps`. Nothing here holds a name or a URI, and a
 // failure is one registered line with a code.
 import { classifyPages, cleanImageBytes, evidenceOf, jpegOrientation, log, onSuggestFailure, pageTextsOfYielding, parseRemovalThresholds, planRemoval, removalThresholds, type FamilyApi, type RemovalThresholds, type PhotoPorts, type UploadPorts } from '@fhr/core';
-import { graphicsAreaFractions } from '@fhr/core/pdf/graphics';
+import { graphicsAreaFractions, pageImages, pdfMetadata } from '@fhr/core/pdf/graphics';
 import { DEFAULT_LIMITS } from '@fhr/core/pdf/limits';
 import { buildPhotoPdf, rotationOf } from './pdf-builder.ts';
 
@@ -55,13 +55,15 @@ function logFailure(code: string): void {
 }
 
 /** One line for the step of the save that failed, with the class of the failure and nothing else: never a URL, a name, a body or a status text (STORY-096). Written with literals so the registry rule can check each. */
-export type SaveStep = 'create_failed' | 'create_network' | 'pages_failed' | 'pages_network' | 'put_network' | 'put_http_4xx' | 'put_http_5xx' | 'put_http_other' | 'complete_invalid' | 'complete_failed' | 'complete_network';
+export type SaveStep = 'create_failed' | 'create_network' | 'pages_failed' | 'pages_network' | 'values_failed' | 'values_network' | 'put_network' | 'put_http_4xx' | 'put_http_5xx' | 'put_http_other' | 'complete_invalid' | 'complete_failed' | 'complete_network';
 export function logSaveStep(step: SaveStep): void {
   switch (step) {
     case 'create_failed': log('upload_failed', { errorCode: 'upload_create_failed' }); break;
     case 'create_network': log('upload_failed', { errorCode: 'upload_create_network' }); break;
     case 'pages_failed': log('upload_failed', { errorCode: 'upload_pages_failed' }); break;
     case 'pages_network': log('upload_failed', { errorCode: 'upload_pages_network' }); break;
+    case 'values_failed': log('upload_failed', { errorCode: 'upload_values_failed' }); break;
+    case 'values_network': log('upload_failed', { errorCode: 'upload_values_network' }); break;
     case 'put_network': log('upload_failed', { errorCode: 'upload_put_network' }); break;
     case 'put_http_4xx': log('upload_failed', { errorCode: 'upload_put_http_4xx' }); break;
     case 'put_http_5xx': log('upload_failed', { errorCode: 'upload_put_http_5xx' }); break;
@@ -100,6 +102,7 @@ export function registerSuggestLogging(): void {
 export function phoneUpload(deps: PhoneDeps): PhoneUpload {
   registerSuggestLogging();
   let held: string[] = [];
+  let kept: { bytes: Uint8Array; pages: Awaited<ReturnType<PhoneEngines['positioned']>> } | null = null; // the stored copy's pages, from pageTexts to layouts
   // the EXIF turn of a photo is taken off by the clean; it is remembered per cleaned buffer and goes into the PDF as the page turn (the pixels are never redrawn)
   const turns = new WeakMap<Uint8Array, number>();
   const cleanImage: UploadPorts['engines']['cleanImage'] = async (bytes, mime) => {
@@ -142,9 +145,17 @@ export function phoneUpload(deps: PhoneDeps): PhoneUpload {
       async pageTexts(finalBytes) {
         return withTemp(deps, finalBytes, async (path) => {
           const pages = await deps.engines.positioned(path);
+          kept = { bytes: finalBytes, pages };
           held = await pageTextsOfYielding(pages); // yields between pages; lines of each kept page, for the suggestions; the stored text below is unchanged
           return pages.map((p) => p.items.map((i) => i.text).join(' ').replace(/\s+/g, ' ').trim());
         });
+      },
+      // S5-A12: what the value reader needs. The images and metadata are read from the bytes in memory (no temporary copy); a page whose images cannot be told reports none, so it is not read as born-digital
+      async layouts(finalBytes, pickedBytes) {
+        const seen = kept !== null && kept.bytes === finalBytes ? kept.pages : await withTemp(deps, finalBytes, (path) => deps.engines.positioned(path));
+        kept = null;
+        const [images, metadata] = [await pageImages(finalBytes), await pdfMetadata(pickedBytes)];
+        return { pages: seen.map((p, i) => ({ ...p, ...(images.ok && images.pages.length === seen.length ? images.pages[i] : null) })), metadata };
       },
     },
     hash: (bytes) => deps.digest(bytes),
@@ -157,7 +168,11 @@ export function phoneUpload(deps: PhoneDeps): PhoneUpload {
       async savePages(id, pages) {
         try { const ok = await withToken((t) => deps.api.savePages(t, id, pages)); if (!ok) logSaveStep('pages_failed'); return ok; } catch (e) { logSaveStep(networkOrNot(e, 'pages_network', 'pages_failed')); throw e; }
       },
+      async saveValues(rows) {
+        try { const r = await withToken((t) => deps.api.saveValues(t, rows)); if (!r.ok) logSaveStep('values_failed'); return r; } catch (e) { logSaveStep(networkOrNot(e, 'values_network', 'values_failed')); throw e; }
+      },
       put: (url, headers, bytes) => deps.put(url, headers, bytes), // the step and the class are logged where the status is known (nativeUpload)
+      uploadState: (id) => withToken((t) => deps.api.uploadState(t, id)).catch(() => 'unknown' as const),
       async complete(id) {
         try { const r = await withToken((t) => deps.api.completeUpload(t, id)); if (r === 'invalid') logSaveStep('complete_invalid'); else if (r !== 'ready') logSaveStep('complete_failed'); return r; } catch (e) { logSaveStep(networkOrNot(e, 'complete_network', 'complete_failed')); throw e; }
       },

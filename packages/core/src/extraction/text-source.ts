@@ -1,26 +1,54 @@
-// Born-digital text or an OCR layer a scanner wrote under a page image? (security review of PR #120, Low.) An OCR layer is invisible text over a picture of the page: it was READ by a program, so it is
-// never auto-accepted. Two signals, either one is enough: one image covers nearly the whole page, or the document's Producer or Creator names a scanner or OCR tool. Pure; the platform PDF
-// adapter reports `images` (position and size of each painted image, points, origin top-left; an empty array when there are none) and the Producer and Creator strings. A page that does not report `images` is `embedded-ocr` (fail closed). No health data is read or kept.
+// Born-digital text or an OCR layer a scanner wrote under or over a page picture? (security review of PR #120, Low; S5-A12.) An OCR layer was READ by a program, so it is never auto-accepted. Any one signal is enough:
+//   - the images of the page TOGETHER (their union, so strips and tiles count and an overlap counts once) cover most of it;
+//   - the page holds text in an invisible render mode, however little of it the images cover;
+//   - a row that was read lies on an image (checked by the parser with `onPicture`);
+//   - the document's Producer or Creator names a scanner or OCR tool.
+// Not covered: a scan turned into vector outlines, or painted with a shading, under visible text. Pure; the adapters report `images` (points, origin top-left; an empty array when there are none), `invisibleText` and the
+// Producer and Creator strings (pdf/graphics.ts). A page that does not report `images` is `embedded-ocr` (fail closed). No health data is read or kept.
 import type { PositionedText } from './parse.ts';
 import type { Source } from './route.ts';
 
 export interface DocumentMetadata { producer?: string | null; creator?: string | null }
 
-/** A single image covering at least this share of the page counts as a page picture. Not an accuracy threshold (those live in thresholds.json); 0.8 errs towards `embedded-ocr`, the stricter source:
+/** Images covering at least this share of the page together count as a page picture. Not an accuracy threshold (those live in thresholds.json); 0.8 errs towards `embedded-ocr`, the stricter source:
  * a figure or logo never covers four fifths of a page, a full-page scan always does (margins aside). */
 const PAGE_PICTURE_SHARE = 0.8;
+/** A row (or its value) covered at least this much by images is read as lying on a picture: more than the edge of a logo brushing it. */
+const ROW_ON_PICTURE_SHARE = 0.5;
+/** More images than this on one page are not judged (the union costs the square of their number): read as a picture. */
+const MAX_JUDGED_IMAGES = 1000;
 const SCANNER_NAMES = /ocr|scan|tesseract|abbyy|finereader|camscanner|genius|office\s*lens|naps2|paperport|readiris|omnipage|vuescan|ricoh|xerox|canon\s*(?:ij|imag)|hp\s*(?:scan|smart)|epson/i;
 
-/** True when one image of the page covers nearly all of it. A page whose size is unreadable counts as a picture (fail closed); `images` is checked by the caller. */
+interface Rect { x: number; y: number; w: number; h: number }
+/** The share (0 to 1) of `frame` under the union of `images`; 1 when it cannot be worked out (too many images, a box or a frame that is not numbers). */
+function coveredShare(frame: Rect, images: readonly Rect[]): number {
+  if (!(frame.w > 0 && frame.h > 0) || images.length > MAX_JUDGED_IMAGES || images.some((i) => ![i.x, i.y, i.w, i.h].every(Number.isFinite))) return 1;
+  const clipped = images.map((i) => ({ x0: Math.max(i.x, frame.x), x1: Math.min(i.x + i.w, frame.x + frame.w), y0: Math.max(i.y, frame.y), y1: Math.min(i.y + i.h, frame.y + frame.h) })).filter((r) => r.x1 > r.x0 && r.y1 > r.y0);
+  const xs = [...new Set(clipped.flatMap((r) => [r.x0, r.x1]))].sort((a, b) => a - b);
+  const byTop = clipped.sort((a, b) => a.y0 - b.y0);
+  let area = 0;
+  for (let k = 0; k + 1 < xs.length; k++) {
+    let to = -Infinity; let height = 0;
+    for (const r of byTop) {
+      if (r.x0 > xs[k]! || r.x1 < xs[k + 1]! || r.y1 <= to) continue;
+      height += r.y1 - Math.max(r.y0, to); to = r.y1;
+    }
+    area += (xs[k + 1]! - xs[k]!) * height;
+  }
+  return area / (frame.w * frame.h);
+}
+
+/** True when the images of the page cover most of it together. A page whose size is unreadable counts as a picture (fail closed); that `images` is there is checked by the caller. */
 export function hasPagePicture(page: PositionedText): boolean {
-  const area = page.width * page.height;
-  if (!(area > 0)) return true;
-  if (!Array.isArray(page.images)) return false;
-  return page.images.some((i) => {
-    const w = Math.min(i.x + i.w, page.width) - Math.max(i.x, 0);
-    const h = Math.min(i.y + i.h, page.height) - Math.max(i.y, 0);
-    return w > 0 && h > 0 && (w * h) / area >= PAGE_PICTURE_SHARE;
-  });
+  if (!(page.width > 0 && page.height > 0)) return true;
+  return Array.isArray(page.images) && coveredShare({ x: 0, y: 0, w: page.width, h: page.height }, page.images) >= PAGE_PICTURE_SHARE - 1e-9;
+}
+
+/** True when a box of the page (x, y, width, height as shares of the page, the parser's `bbox`) lies on the images. */
+export function onPicture(page: PositionedText, box: readonly [number, number, number, number]): boolean {
+  if (!Array.isArray(page.images) || page.images.length === 0) return false;
+  const [x, y, w, h] = box;
+  return coveredShare({ x: x * page.width, y: y * page.height, w: w * page.width, h: h * page.height }, page.images) >= ROW_ON_PICTURE_SHARE;
 }
 
 export function scannerMetadata(m: DocumentMetadata | undefined): boolean {
@@ -32,5 +60,5 @@ export function scannerMetadata(m: DocumentMetadata | undefined): boolean {
 export function pageSource(claimed: Source, page: PositionedText, meta?: DocumentMetadata): Source {
   if (claimed !== 'digital') return claimed;
   if (!page || !Array.isArray(page.images)) return 'embedded-ocr';
-  return hasPagePicture(page) || scannerMetadata(meta) ? 'embedded-ocr' : 'digital';
+  return page.invisibleText === true || hasPagePicture(page) || scannerMetadata(meta) ? 'embedded-ocr' : 'digital';
 }

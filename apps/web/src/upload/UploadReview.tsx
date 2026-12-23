@@ -6,10 +6,10 @@ import { sizePair, type SizeText } from './sizes.ts';
 import { ReportDate } from './ReportDate.tsx';
 import { CalmDateSheet, PeopleSheet, TypeRows, TypeSheet, useTypeWord } from './ReviewSheets.tsx';
 import { RepeatWarning, sentenceOf } from './RepeatWarning.tsx';
-import { mayAddFor, pickWarning, warningView, type DuplicateCheck, bannerKept, bannerOpen, dateIssue, firstReason, initialForm, valuesOf, withDate, withDoctor, withLab, withPerson, withType, type ReviewForm, type ReviewValues, type SuggestionInput } from '@fhr/core';
+import { mayAddFor, pickWarning, warningView, type DuplicateCheck, bannerKept, bannerOpen, dateIssue, firstReason, initialForm, valuesOf, withDate, withDoctor, withLab, withPerson, withType, type ReviewForm, type ReviewValues, type SuggestionInput, type ValuesOutcome } from '@fhr/core';
 import type { UploadPerson } from './UploadPerson.tsx';
 
-export interface UploadResult { kind: 'made_smaller' | 'not_optimised' | 'photo'; beforeBytes: number; afterBytes: number; keptPages: number; removedPages: number; /** False when no text was read (a photo, a scanned PDF). Missing is read as true. */ hasText?: boolean }
+export interface UploadResult { kind: 'made_smaller' | 'not_optimised' | 'photo'; beforeBytes: number; afterBytes: number; keptPages: number; removedPages: number; /** S5-A12: set once saved. */ values?: ValuesOutcome; savedEarlier?: boolean; /** False when no text was read (a photo, a scanned PDF). Missing is read as true. */ hasText?: boolean }
 export interface UploadReviewProps {
   person: string; result: UploadResult; online: boolean; saving: boolean; failed: boolean; look?: 'standard' | 'calm'; onSave: (values?: ReviewValues) => void; onCancel: () => void;
   /** S5-A8: what the suggesters found. Without it the screen is the plain "Check before saving" of S5-A6. */

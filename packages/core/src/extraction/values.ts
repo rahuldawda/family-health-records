@@ -1,0 +1,56 @@
+// S5-A12 (STORY-108): from the pages of a report to the rows of `lab_values`. Pure: nothing is logged (a line here could carry a name or a value) and nothing is kept.
+// The database limits each column; a field is never cut to fit (only the source line `raw_text`, which is context): a row that does not fit is left out and counted, so the person is told.
+import { parseDocumentYielding, type ExtractedValue } from './extract.ts';
+import type { Thresholds } from './route.ts';
+import type { DocumentMetadata } from './text-source.ts';
+import type { PositionedText } from './parse.ts';
+
+/** How `document_pages.text_source` says how a page was read. */
+export type PageTextSource = 'text_layer' | 'embedded_ocr';
+
+/** What the reader of a stored PDF gives the job: each page with its text in place and, when known, its images; and the Producer and Creator of the file as picked. */
+export interface PageLayouts { pages: PositionedText[]; metadata?: DocumentMetadata }
+
+export interface ReadResult {
+  values: ExtractedValue[];
+  /** One entry per page: a page is `text_layer` only when it is shown to be born-digital (text-source.ts). */
+  sources: PageTextSource[];
+  /** Pages with nothing the app could read: the parser could not, or a scanned page (an image and no text) inside a digital file. */
+  unreadPages: number;
+}
+
+/** The values of the pages of the stored copy, so `page` is the stored page number (STORY-015 AC5). Null when no page could be read. */
+export async function readLayouts(layouts: PageLayouts, thresholds?: Thresholds): Promise<ReadResult | null> {
+  const { pages, metadata } = layouts;
+  if (pages.length === 0) return null;
+  const parsed = await parseDocumentYielding(pages, { source: 'digital', metadata, thresholds });
+  if (parsed.unreadable.length >= pages.length) return null;
+  const sources = parsed.sources.map((s): PageTextSource => (s === 'digital' ? 'text_layer' : 'embedded_ocr'));
+  const scanned = pages.filter((p) => !parsed.unreadable.includes(p.page) && p.items.every((i) => i.text.trim() === '') && (p.images === undefined || p.images.length > 0)).length;
+  return { values: parsed.values, sources, unreadPages: parsed.unreadable.length + scanned };
+}
+
+export interface ValueRow {
+  document_id: string; profile_id: string; page_no: number; bbox: number[]; raw_text: string; marker_code: string | null; value_original: string; unit_original: string | null;
+  value_normalised: number | null; unit_normalised: string | null; ref_range_text: string | null; ref_low: number | null; ref_high: number | null; flag: 'H' | 'L' | null;
+  confidence: number; origin: 'parser'; verification_status: 'auto_accepted' | 'pending'; taken_on: string | null;
+}
+
+/** The hourly limit of value inserts for one account (migration 20261220185000): more rows than this in one report can never be stored in one write. */
+export const MAX_VALUES_PER_DOCUMENT = 5000;
+const fits = (s: string | null, max: number): boolean => s === null || s.length <= max;
+const finite = (n: number | null): number | null => (n !== null && Number.isFinite(n) ? n : null);
+const inUnit = (n: number): number => Math.min(1, Math.max(0, Number.isFinite(n) ? n : 0));
+
+export function valueRows(values: readonly ExtractedValue[], doc: { documentId: string; profileId: string; takenOn: string | null }): { rows: ValueRow[]; leftOut: number } {
+  const rows: ValueRow[] = []; let leftOut = 0;
+  for (const v of values) {
+    if (!(v.page >= 1 && v.page <= 1000) || !fits(v.marker_code, 100) || !fits(v.value_original, 100) || !fits(v.unit_original, 50) || !fits(v.unit_normalised, 50) || !fits(v.ref_range_text, 200)) { leftOut++; continue; }
+    rows.push({
+      document_id: doc.documentId, profile_id: doc.profileId, page_no: v.page, bbox: v.bbox.map(inUnit), raw_text: v.raw_text.slice(0, 1000), marker_code: v.marker_code, value_original: v.value_original, unit_original: v.unit_original,
+      value_normalised: finite(v.value_normalised), unit_normalised: v.unit_normalised, ref_range_text: v.ref_range_text, ref_low: finite(v.ref_low), ref_high: finite(v.ref_high), flag: v.flag,
+      confidence: inUnit(v.confidence), origin: 'parser', verification_status: v.verification_status, taken_on: doc.takenOn,
+    });
+  }
+  return { rows, leftOut };
+}

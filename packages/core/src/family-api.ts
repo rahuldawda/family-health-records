@@ -9,6 +9,7 @@ import type { EmergencyCardPort, EmergencyCardRow } from './insights/emergency-c
 import type { DocumentLite, LeaveRequestRow, LeaveStatus } from './leave-view.ts';
 import type { GroupState } from './group-sync.ts';
 import { matchesOf, type DuplicateCheck } from './extraction/duplicates.ts';
+import type { PageTextSource, ValueRow } from './extraction/values.ts';
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
 const str = (v: unknown): string => (typeof v === 'string' ? v : '');
@@ -152,16 +153,39 @@ export function createFamilyApi(o: BackendOptions) {
       return r.ok ? matchesOf(r.json) : { ok: false };
     },
     /** The text of the kept pages, written while the document is `uploading` (the policies allow it only then). True when stored. */
-    async savePages(accessToken: string, documentId: string, pages: { page_no: number; text: string; text_source: 'text_layer' }[]): Promise<boolean> {
+    async savePages(accessToken: string, documentId: string, pages: { page_no: number; text: string; text_source: PageTextSource }[]): Promise<boolean> {
       const status = await restInsert('document_pages', accessToken, pages.map((p) => ({ document_id: documentId, page_no: p.page_no, text: p.text, text_source: p.text_source })));
       if (status === 0) throw new TypeError('offline');
       return status >= 200 && status < 300;
+    },
+    /** S5-A12: the values of one report in one insert (all or none), while the document is `uploading`. Only the column name is in the address; the answer is read for the stored statuses alone. Offline throws a TypeError, like `savePages`.
+     *  `retry` is true when the same write may work later (server trouble, the hourly limit, an expired session); PostgREST's message is compared, never passed on. */
+    async saveValues(accessToken: string, rows: readonly ValueRow[]): Promise<{ ok: true; pending: number } | { ok: false; retry: boolean }> {
+      let res: Response;
+      try {
+        res = await doFetch(`${base}/rest/v1/lab_values?select=verification_status`, {
+          method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer', body: JSON.stringify(rows),
+          headers: { apikey: o.publishableKey, 'content-type': 'application/json', authorization: `Bearer ${accessToken}`, prefer: 'return=representation' },
+        });
+      } catch { throw new TypeError('offline'); }
+      let json: unknown = null;
+      try { json = await res.json(); } catch { /* an empty body */ }
+      if (res.ok) return Array.isArray(json) && json.length === rows.length ? { ok: true, pending: json.filter((x) => !isRecord(x) || x.verification_status !== 'auto_accepted').length } : { ok: false, retry: true };
+      return { ok: false, retry: res.status >= 500 || [401, 408, 429].includes(res.status) || (isRecord(json) && json.message === 'rate_limited') };
     },
     /** `complete-upload`: the server checks the stored object and sets `ready`. 409 is `invalid` (the object did not match). */
     async completeUpload(accessToken: string, documentId: string): Promise<'ready' | 'invalid' | 'failed'> {
       const r = await post('complete-upload', accessToken, { document_id: documentId });
       if (r.status === 0) throw new TypeError('offline');
       return r.ok && r.json.status === 'ready' ? 'ready' : r.status === 409 ? 'invalid' : 'failed';
+    },
+    /** S5-A12: whether an upload whose answer was lost finished. A read of one status by document id; nothing is changed. */
+    async uploadState(accessToken: string, documentId: string): Promise<'ready' | 'uploading' | 'gone' | 'unknown'> {
+      const r = await get(`documents?select=status&id=eq.${encodeURIComponent(documentId)}`, accessToken);
+      if (!r.ok || !Array.isArray(r.json)) return 'unknown';
+      const row: unknown = r.json[0];
+      if (row === undefined) return 'gone';
+      return isRecord(row) && (row.status === 'uploading') ? 'uploading' : isRecord(row) && typeof row.status === 'string' ? 'ready' : 'unknown';
     },
     /** `change-role` (owner only): applies at once. Codes: forbidden, not_found, invalid_role, invalid_target. */
     async changeRole(accessToken: string, i: { targetAccountId: string; role: InviteRoleWord }): Promise<FamilyResult<object>> {

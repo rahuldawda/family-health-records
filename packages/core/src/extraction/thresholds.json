@@ -1,6 +1,7 @@
 {
   "version": "o1-2026-12-22",
   "calibration": "docs/architecture/auto-accept-floors.md; golden run over the synthetic digital fixtures, 22 Dec 2026; embedded-ocr and ocr stay null (no evidence, OD-006)",
+  "autoAcceptOn": true,
   "autoAccept": {
     "digital": 0.99,
     "embedded-ocr": null,

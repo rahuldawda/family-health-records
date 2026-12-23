@@ -88,6 +88,8 @@
     "upload_create_network",
     "upload_pages_failed",
     "upload_pages_network",
+    "upload_values_failed",
+    "upload_values_network",
     "upload_put_network",
     "upload_put_http_4xx",
     "upload_put_http_5xx",

@@ -1,6 +1,6 @@
 // S5-A2 (STORY-012): text-layer pages in, values out: parse, match (S5-A1), normalise (S5-A1), score and route. Pure; nothing is logged (a log line here could carry a name or a value).
 // A page that cannot be read yields no values and is listed in `unreadable`; the others continue.
-import { pageSource, type DocumentMetadata } from './text-source.ts';
+import { onPicture, pageSource, type DocumentMetadata } from './text-source.ts';
 import { holdReason, type HoldReason } from './auto-accept-gate.ts';
 import { confidenceOf, type ConfidenceFeatures } from './confidence.ts';
 import { emptyState, readPage, type Box, type ParsedRow, type PositionedText } from './parse.ts';
@@ -81,22 +81,38 @@ function valueOf(row: ParsedRow, source: Source, thresholds: Thresholds): Extrac
   };
 }
 
-/** Values of every readable page, in reading order, and the numbers of the pages that could not be read. */
-export function parseDocument(pages: readonly PositionedText[], opts: ExtractOptions = {}): { values: ExtractedValue[]; unreadable: number[] } {
+/** Reads one page after another: a panel and the report's names carry over, and a page that cannot be read is listed, never thrown. */
+function reader(opts: ExtractOptions) {
   const thresholds = opts.thresholds ?? shippedThresholds;
   // no source named, or one that is not a known source: the strictest, which is never auto-accepted. A caller that read a born-digital text layer says so with source: 'digital'.
   const source: Source = opts.source === 'digital' || opts.source === 'embedded-ocr' || opts.source === 'ocr' ? opts.source : 'ocr';
-  const values: ExtractedValue[] = []; const unreadable: number[] = [];
+  const values: ExtractedValue[] = []; const unreadable: number[] = []; const sources: Source[] = [];
   let state = emptyState();
-  (Array.isArray(pages) ? pages : []).forEach((page, index) => {
+  const page = (page: PositionedText, index: number): void => {
     const read = readPage(page, state);
-    if (!read) { unreadable.push(page && typeof page === 'object' && Number.isFinite((page as PositionedText).page) ? (page as PositionedText).page : index + 1); return; }
+    if (!read) { sources.push(source === 'digital' ? 'embedded-ocr' : source); unreadable.push(page && typeof page === 'object' && Number.isFinite((page as PositionedText).page) ? (page as PositionedText).page : index + 1); return; }
     state = read.state;
-    // a digital claim is made stricter per page: a full-page picture under the text, or a scanner in the metadata, means an OCR layer (text-source.ts)
-    const src = pageSource(source, page, opts.metadata);
+    // a digital claim is made stricter per page (text-source.ts): page pictures, invisible text, a scanner in the metadata, or a row lying on a picture mean an OCR layer, for every row of the page
+    let src = pageSource(source, page, opts.metadata);
+    if (src === 'digital' && read.rows.some((row) => onPicture(page, row.bbox) || onPicture(page, row.value_bbox))) src = 'embedded-ocr';
+    sources.push(src);
     for (const row of read.rows) values.push(valueOf(row, src, thresholds));
-  });
-  return { values, unreadable };
+  };
+  return { page, result: { values, unreadable }, sources };
+}
+
+/** Values of every readable page, in reading order, and the numbers of the pages that could not be read. */
+export function parseDocument(pages: readonly PositionedText[], opts: ExtractOptions = {}): { values: ExtractedValue[]; unreadable: number[] } {
+  const r = reader(opts);
+  (Array.isArray(pages) ? pages : []).forEach(r.page);
+  return r.result;
+}
+
+/** The same, handing the event loop back between pages so the screen stays alive (S5-A12: the upload reads on the device). */
+export async function parseDocumentYielding(pages: readonly PositionedText[], opts: ExtractOptions = {}): Promise<{ values: ExtractedValue[]; unreadable: number[]; /** How each page was read, in page order. */ sources: Source[] }> {
+  const r = reader(opts);
+  for (const [i, p] of (Array.isArray(pages) ? pages : []).entries()) { r.page(p, i); await new Promise<void>((done) => setTimeout(done, 0)); }
+  return { ...r.result, sources: r.sources };
 }
 
 export function extractValues(pages: readonly PositionedText[], opts: ExtractOptions = {}): ExtractedValue[] {

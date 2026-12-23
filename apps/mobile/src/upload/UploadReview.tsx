@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { AccessibilityInfo, findNodeHandle, ScrollView, Text, View, type LayoutChangeEvent } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { parseTypedDate, type UploadPreview } from '@fhr/core';
+import { parseTypedDate, type UploadPreview, type ValuesOutcome } from '@fhr/core';
 import { radius, space } from '@fhr/ui';
 import { UploadFrame } from './frame.tsx';
 import { focusNode } from './focus.ts';
@@ -14,7 +14,7 @@ import { RepeatWarning, sentenceOf } from './RepeatWarning.tsx';
 import { mayAddFor, pickWarning, warningView, type DuplicateCheck, bannerKept, bannerOpen, dateIssue, firstReason, initialForm, valuesOf, withDate, withDoctor, withLab, withPerson, withType, type ReviewForm, type ReviewValues, type SuggestionInput } from '@fhr/core';
 import type { UploadPerson } from './UploadPersonScreen.tsx';
 
-export type UploadResult = Pick<UploadPreview, 'kind' | 'beforeBytes' | 'afterBytes' | 'keptPages' | 'removedPages'> & { hasText?: boolean };
+export type UploadResult = Pick<UploadPreview, 'kind' | 'beforeBytes' | 'afterBytes' | 'keptPages' | 'removedPages'> & { hasText?: boolean; /** S5-A12: set once saved. */ values?: ValuesOutcome; savedEarlier?: boolean };
 export interface UploadReviewProps {
   person: string; result: UploadResult; online: boolean; saving: boolean; failed: boolean; look?: Scale; onSave: (values?: ReviewValues) => void; onCancel: () => void;
   /** S5-A8: what the suggesters found. Without it the screen is the plain "Check before saving" of S5-A7. */

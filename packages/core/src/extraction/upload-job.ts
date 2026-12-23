@@ -3,6 +3,7 @@
 // or returned: a failure is one registered line with a code. Never throws.
 
 import type { DuplicateCheck } from './duplicates.ts';
+import { MAX_VALUES_PER_DOCUMENT, readLayouts, valueRows, type PageLayouts, type PageTextSource, type ReadResult, type ValueRow } from './values.ts';
 
 export const ACCEPTED_TYPES = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'] as const;
 export type AcceptedType = (typeof ACCEPTED_TYPES)[number];
@@ -52,21 +53,32 @@ export interface UploadPorts {
     optimise(cleaned: Uint8Array): Promise<{ ok: true; bytes: Uint8Array; pageCount: number; removedPages: number } | { ok: false; reason?: string }>;
     cleanImage(bytes: Uint8Array, mime: string): Promise<{ ok: true; bytes: Uint8Array } | { ok: false; reason?: string }>;
     pageTexts(finalBytes: Uint8Array): Promise<string[]>;
+    /** S5-A12: the pages of the stored PDF with their text in place and their images, and the metadata of the file as picked. Null when it cannot be read. Missing: no value is read. */
+    layouts?(finalBytes: Uint8Array, pickedBytes: Uint8Array): Promise<PageLayouts | null>;
   };
   hash(bytes: Uint8Array): Promise<string>;
   api: {
     createUpload(body: Record<string, unknown>): Promise<{ ok: true; documentId: string; url: string; headers: Record<string, string>; duplicate: boolean } | { ok: false; code: string }>;
-    savePages(documentId: string, pages: { page_no: number; text: string; text_source: 'text_layer' }[]): Promise<boolean>;
+    savePages(documentId: string, pages: { page_no: number; text: string; text_source: PageTextSource }[]): Promise<boolean>;
+    /** S5-A12: every value of the report in one write, so all are stored or none. `pending` counts the stored rows that wait to be checked (the server may hold back an `auto_accepted` one). `retry: false` means the server will not take these rows. */
+    saveValues?(rows: ValueRow[]): Promise<{ ok: true; pending: number } | { ok: false; retry: boolean }>;
     put(url: string, headers: Record<string, string>, bytes: Uint8Array): Promise<boolean>;
     complete(documentId: string): Promise<'ready' | 'invalid' | 'failed'>;
+    /** S5-A12: a read that changes nothing: did an upload whose answer was lost finish? `gone`: no such document any more. `unknown`: the read failed. */
+    uploadState?(documentId: string): Promise<'ready' | 'uploading' | 'gone' | 'unknown'>;
     /** S5-A9: the group-wide same-file read, by POST (`find_duplicate_documents`), given the hashes as picked and as stored. It never throws; a failed or offline read is `{ ok: false }`. Missing: no check is made. */
     findDuplicateDocuments?(hashes: string[]): Promise<DuplicateCheck>;
   };
   log(event: string, fields?: { errorCode: string }): void;
 }
 export type UploadCode = 'too_large' | 'unsupported_type' | 'page_too_long' | 'forbidden' | 'not_found' | 'rate_limited' | 'try_again_later' | 'offline' | 'save_failed' | StripFailure;
+/** What became of the values of the report, for UP-9. `not_read`: by design (photo, scan, bill, handwritten). `none`: read, no lab values. `unreadable`: reading failed. `not_saved`: the server would not take them. */
+export interface ValuesOutcome { state: 'not_read' | 'none' | 'saved' | 'unreadable' | 'not_saved'; count: number; toCheck: number; unreadPages: number; unreadRows: number }
+const noValues = (state: ValuesOutcome['state'], unreadPages = 0, unreadRows = 0): ValuesOutcome => ({ state, count: 0, toCheck: 0, unreadPages, unreadRows });
+/** Types whose values are never read in v1. */
+const NOT_READ_TYPES = new Set(['bill']);
 export type UploadOutcome =
-  | { ok: true; documentId: string; pageCount: number; removedPages: number; sizes: { before: number; after: number }; notOptimised: boolean; photosAsIs: boolean; duplicate: boolean }
+  | { ok: true; documentId: string; pageCount: number; removedPages: number; sizes: { before: number; after: number }; notOptimised: boolean; photosAsIs: boolean; duplicate: boolean; values: ValuesOutcome; /** Set when an earlier Save turned out to have worked: the report is stored under those first answers (for `profileId`), and the later ones were not applied. */ savedEarlier?: { profileId: string } }
   | { ok: false; code: UploadCode };
 
 /** The most one page's text may hold: the database refuses more, and nothing is cut silently (security R5.2). */
@@ -105,11 +117,13 @@ export async function prepareUpload(input: UploadInput, ports: UploadPorts, hook
     try { hooks?.onChecking?.(); } catch { /* a screen's callback never breaks the job */ }
     const duplicates = await check();
     const preview: UploadPreview = { kind: p.photosAsIs ? 'photo' : p.notOptimised ? 'not_optimised' : 'made_smaller', beforeBytes: p.picked.length, afterBytes: p.stored.length, keptPages: p.pageCount, removedPages: p.removedPages, hasText: p.texts.some((x) => typeof x === 'string' && x.trim() !== '') };
+    // the document whose file is stored but whose `complete` had no answer: a second Save asks about it first, so one report and one set of values are never made twice
+    const unanswered: Unanswered = { last: null };
     return {
       ok: true, preview, duplicates, recheck: check,
       async commit(values?: ConfirmedValues): Promise<UploadOutcome> {
         const final: UploadInput = values ? { ...input, profileId: values.personId, docType: values.docType, docDate: values.docDate, labOrHospital: values.lab, doctor: values.doctor } : input;
-        try { return await commit(final, ports, p); } catch (e) { const code = failure(e).code; quietLog(ports, code); return { ok: false, code }; }
+        try { return await commit(final, ports, p, unanswered); } catch (e) { const code = failure(e).code; quietLog(ports, code); return { ok: false, code }; }
       },
     };
   } catch (e) {
@@ -125,7 +139,9 @@ export async function runUpload(input: UploadInput, ports: UploadPorts): Promise
   return p.ok ? p.commit() : p;
 }
 
-interface PreparedState { picked: Uint8Array; stored: Uint8Array; pageCount: number; removedPages: number; notOptimised: boolean; photosAsIs: boolean; texts: string[]; sha256: string; sourceSha256: string }
+/** `read`: null when values are not read by design; `'unreadable'` when reading failed. */
+interface PreparedState { picked: Uint8Array; stored: Uint8Array; pageCount: number; removedPages: number; notOptimised: boolean; photosAsIs: boolean; texts: string[]; read: ReadResult | 'unreadable' | null; sha256: string; sourceSha256: string }
+interface Unanswered { last: { key: string; profileId: string; outcome: Extract<UploadOutcome, { ok: true }> } | null }
 
 async function prepare(input: UploadInput, ports: UploadPorts): Promise<PreparedState> {
   const { file } = input;
@@ -156,13 +172,53 @@ async function prepare(input: UploadInput, ports: UploadPorts): Promise<Prepared
     stored = cleaned.bytes;
   }
 
+  // the values, on the device, from the bytes that will be stored. A failure here never stops the report from being saved; the person is told
+  let read: PreparedState['read'] = null;
+  if (kind === 'pdf' && !input.isHandwritten && ports.engines.layouts && texts.some((t) => typeof t === 'string' && t.trim() !== '')) {
+    try { const l = await ports.engines.layouts(stored, picked); read = (l && await readLayouts(l)) || 'unreadable'; } catch { read = 'unreadable'; }
+  } else if (kind === 'pdf' && !input.isHandwritten && ports.engines.layouts && texts.length === 0) read = 'unreadable'; // not even the text of the pages could be read
+
   // 3. the hashes: the stored copy, and the file as it was picked
   let sha256: string; let sourceSha256: string;
   try { sha256 = await ports.hash(stored); sourceSha256 = await ports.hash(picked); } catch { throw new Stop('save_failed'); }
-  return { picked, stored, pageCount, removedPages, notOptimised, photosAsIs: kind !== 'pdf', texts, sha256, sourceSha256 };
+  return { picked, stored, pageCount, removedPages, notOptimised, photosAsIs: kind !== 'pdf', texts, read, sha256, sourceSha256 };
 }
 
-async function commit(input: UploadInput, ports: UploadPorts, p: PreparedState): Promise<UploadOutcome> {
+/** How a page was read: without a layout reader there is no evidence either way and the word stays as before; a reader that failed leaves the page unverified. */
+const sourceOf = (p: PreparedState, ports: UploadPorts, i: number): PageTextSource => (p.read && p.read !== 'unreadable' ? p.read.sources[i] ?? 'embedded_ocr' : ports.engines.layouts ? 'embedded_ocr' : 'text_layer');
+
+/** The values go in while the document is `uploading` and after its pages (the server checks a value against its page). A passing failure fails the save, so nothing is lost; a refusal that would repeat saves the report and says so. */
+async function saveValues(input: UploadInput, ports: UploadPorts, p: PreparedState, documentId: string): Promise<ValuesOutcome> {
+  if (NOT_READ_TYPES.has(input.docType) || p.read === null) return noValues('not_read');
+  if (p.read === 'unreadable') return noValues('unreadable');
+  const { rows, leftOut } = valueRows(p.read.values, { documentId, profileId: input.profileId, takenOn: input.docDate });
+  if (rows.length === 0) return noValues('none', p.read.unreadPages, leftOut);
+  if (!ports.api.saveValues || rows.length > MAX_VALUES_PER_DOCUMENT) return noValues('not_saved', p.read.unreadPages, leftOut);
+  const r = await ports.api.saveValues(rows);
+  if (r.ok) return { state: 'saved', count: rows.length, toCheck: r.pending, unreadPages: p.read.unreadPages, unreadRows: leftOut };
+  if (r.retry) throw new Stop('save_failed');
+  return noValues('not_saved', p.read.unreadPages, leftOut);
+}
+
+/** Before a second document is made: did the one whose `complete` had no answer become ready? Same answers: `complete` again (it answers `ready` for a ready document, and finishes one whose file is stored). Changed answers: only a read,
+ *  so nothing is finished under the old answers; a ready one is reported as saved earlier, never made a second time. A read that fails stops the save. Null: that document will not show (it expires), so a new one may be made. */
+async function finishedEarlier(ports: UploadPorts, last: NonNullable<Unanswered['last']>, key: string): Promise<Extract<UploadOutcome, { ok: true }> | null> {
+  const id = last.outcome.documentId;
+  try {
+    if (last.key === key) return (await ports.api.complete(id)) === 'ready' ? last.outcome : null;
+    const state = ports.api.uploadState ? await ports.api.uploadState(id) : 'unknown';
+    if (state === 'unknown') throw new Stop('save_failed');
+    return state === 'ready' ? { ...last.outcome, savedEarlier: { profileId: last.profileId } } : null;
+  } catch (e) { throw failure(e); }
+}
+
+async function commit(input: UploadInput, ports: UploadPorts, p: PreparedState, unanswered: Unanswered): Promise<UploadOutcome> {
+  const key = JSON.stringify([input.profileId, input.docType, input.docDate, input.labOrHospital, input.doctor]);
+  if (unanswered.last) {
+    const earlier = await finishedEarlier(ports, unanswered.last, key);
+    if (earlier) return earlier;
+    unanswered.last = null;
+  }
   // create the document, the pages while it is `uploading`, the one object, then complete (security R4)
   let created: Awaited<ReturnType<UploadPorts['api']['createUpload']>>;
   try {
@@ -172,11 +228,15 @@ async function commit(input: UploadInput, ports: UploadPorts, p: PreparedState):
     });
   } catch (e) { throw failure(e); }
   if (!created.ok) throw new Stop(PASS_ON.has(created.code) ? (created.code as UploadCode) : 'save_failed');
-  const pages = p.texts.map((text, i) => ({ page_no: i + 1, text, text_source: 'text_layer' as const })).filter((x) => typeof x.text === 'string' && x.text.length > 0);
+  const pages = p.texts.map((text, i) => ({ page_no: i + 1, text, text_source: sourceOf(p, ports, i) })).filter((x) => typeof x.text === 'string' && x.text.length > 0);
+  let outcome: Extract<UploadOutcome, { ok: true }>;
   try {
     if (pages.length > 0 && !(await ports.api.savePages(created.documentId, pages))) throw new Stop('save_failed');
+    const values = await saveValues(input, ports, p, created.documentId);
+    outcome = { ok: true, documentId: created.documentId, pageCount: p.pageCount, removedPages: p.removedPages, sizes: { before: p.picked.length, after: p.stored.length }, notOptimised: p.notOptimised, photosAsIs: p.photosAsIs, duplicate: created.duplicate === true, values };
     if (!(await ports.api.put(created.url, created.headers, p.stored))) throw new Stop('save_failed');
+    unanswered.last = { key, profileId: input.profileId, outcome };
     if ((await ports.api.complete(created.documentId)) !== 'ready') throw new Stop('save_failed');
   } catch (e) { throw failure(e); }
-  return { ok: true, documentId: created.documentId, pageCount: p.pageCount, removedPages: p.removedPages, sizes: { before: p.picked.length, after: p.stored.length }, notOptimised: p.notOptimised, photosAsIs: p.photosAsIs, duplicate: created.duplicate === true };
+  return outcome;
 }
