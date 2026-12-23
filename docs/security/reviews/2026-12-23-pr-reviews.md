@@ -29,6 +29,7 @@ The repository is public, so open findings are described only as far as the fix 
 | #155 combined app update | `02401df3`, `867e5082` (with #125), then `b1f75521` | Approved: every part and the merges. CQ1 and S1 are closed |
 | STORY-098 deletions replayed after a restore; markers for removed profiles and under-18 refusals (PR #158) | `08f10328`, `09e57fce`, then `1d9ec46d` | Approved, R1 to R7 are closed. R8 below is Low |
 | Emergency card: a kept draft never writes over a newer card | `bc7373fa`, then `12c58131` | Approved, no open point. The draft is carried over to the newer card, the contact as one unit, and a save changes only the version that was shown. A rule of the app, not of the server |
+| Emergency card: way out of the form, "Undo" after Cancel or "Delete what I typed" | `8af67977` | Approved, U2 below is Low. The dropped draft is kept in memory only, one at a time, and every save still checks the version. No CI run was found for this commit |
 | STORY-014 a corrected number clears the printed flag | `eea8fb02`, then `4deefe51` | Approved, F1 is closed. Its CI must run first: none was found for this commit |
 | Removal on request, `docs/ops/REMOVAL.md` | `59d88f60`, then `2345e3c7` | Approved, RM1 to RM4 are closed. Not yet run on the hosted project |
 | Overflow store: lifecycle rule in the guides, daily check of hidden versions and of public access; with the removal guide | `b53bd037`, then `fa761a01` | Approved, HV1 and HV2 are closed. Its CI must run first: none was found for this commit |
@@ -203,6 +204,8 @@ guard is enough for them. Tests to add: a bulk PATCH, an upsert on the same id, 
 - **Environment `production`.** Deploys run without an approval today. The owner sets a required reviewer **and** limits deployment branches to `main` before more secrets go in. The branch setting could not be read from here.
 
 ### Later, all Low
+- **U2, Low (emergency card, both apps, `8af67977`).** When the server refuses the card (lost access, ended session) while "Undo" is still on screen, Undo opens the form again with the old text for up to 15 seconds, longer on the web while the pointer or focus is on it. Nothing can be saved. Call `forget()` where the card read answers `refused`
+  (`EmergencyFlow.tsx` in both apps), with a test.
 - **H1, Low (#114, web, Calm), fixed in `956a8f99`.** A session that ended elsewhere now removes the values from the screen.
 - **H2, Low (#114, web), fixed in `71e1e5b7`.** While a finger or mouse button is down, new content on Home waits. A person who has lost access gets no rows, so the summary goes from values to "empty", and that waits too: if the release is never reported, the values stay until the next press ends or Home is left.
   In `mayWait` (`apps/web/src/home/SummarySlot.tsx`) let values wait only for values, with a test. A refused read, a sign-out and another person never wait.
