@@ -11,7 +11,7 @@ The repository is public, so open findings are described only as far as the fix 
 | #105 trends (S5-B7) | `fa0db847` | Approved |
 | #113 reports list and report page (S5-B9) | `13fedaaa` | Approved, M1 before a release to the family |
 | Web "Download file", for #113 | `dd70428b`, `c601c9f0`, then `599e0606` | Approved, no open point (W1 to W3 are closed). Closes M1 of #113. The branch now carries #121 and design changes, see the merge order |
-| #114 health summary on Home (S5-B8) | `7f998487` | Approved. This is the first PR-stage security review on record for #114 |
+| #114 health summary on Home (S5-B8) | `7f998487`, then `4bf41ffc` (on #155) and `5d4f405f` | Approved, H1 below is Low. `7f998487` was the first PR-stage security review on record for #114 |
 | #114, a refused session removes the summary (web) | `12aeb02a` | Approved, no open point |
 | #119 publishing the consent texts | `98f4c768` | Approved, M2 before the first production deploy |
 | #120 auto-accept floors | `27f2d08a` | Approved for that commit, but see C1 |
@@ -20,10 +20,22 @@ The repository is public, so open findings are described only as far as the fix 
 | #120, automatic acceptance stays off | `39a82cc1` | Approved. Closes C1 for #125, with the merge order below |
 | #125 values to check (S5-A11) | `b60dcc08` | **Changes required: C1.** Closed once `39a82cc1` is on main first |
 | #125, leaving a review stops its work | `26e4892e`, then `ea401793` | Approved, no open point |
+| #125, the printed number against the printed range | `4ebe368d`, then `d9797e19` | Approved, no open point |
+| STORY-051 emergency card, one person's typing never reaches another (web) | `8d828799`, then `bc0b6957` | Approved. Closes P1 and W2; its browser test must be green first |
+| Late answers on Android | `0e5c3007` | Approved. Closes P3 and P4 |
+| The same branch, drafts shared with the web | `f360816e`, then `cb468275` | Approved. Closes A1. Its Android flows must be green first |
+| Saved emergency card stays when the server fails | `698c0936`, then `6867495b` | Approved, no open point. A refused session (401, 403) shows no card |
+| #155 combined app update | `02401df3`, `867e5082` (with #125), then `b1f75521` | Approved: every part and the merges. CQ1 and S1 are closed |
+| STORY-098 deletions replayed after a restore | `08f10328` | Approved with points: R1 before the first real restore, R2 with it. No High or Critical |
+| Emergency card: a kept draft never writes over a newer card | `bc7373fa`, then `12c58131` | Approved, no open point. The draft is carried over to the newer card, the contact as one unit, and a save changes only the version that was shown. A rule of the app, not of the server |
+| STORY-014 a corrected number clears the printed flag | `eea8fb02`, then `4deefe51` | Approved, F1 is closed. Its CI must run first: none was found for this commit |
+| Removal on request, `docs/ops/REMOVAL.md` | `59d88f60`, then `2345e3c7` | Approved, RM1 to RM4 are closed. Not yet run on the hosted project |
+| Overflow store: lifecycle rule in the guides, daily check of hidden versions and of public access; with the removal guide | `b53bd037`, then `fa761a01` | Approved, HV1 and HV2 are closed. Its CI must run first: none was found for this commit |
+| ADR-012 change history (design) | `90b5cad4`, then `b3298526` | The build may start, with the five conditions below. Signed-in users may keep their UPDATE grant in v1 |
 | #136 start without an answering network | `98a7ff03` | Approved after one fix (first look at `e784c0d8`) |
 | #144 unitless markers | `b94d69f9` | Approved |
 | #145 Android flows checkout | `f1fec152` | Approved |
-| S5-A12 saving read values | `edd70b2e`, then `437fbfc6` | Approved with automatic acceptance **off** on both sides. Conditions before it is ever switched on, see the decision note |
+| S5-A12 saving read values | `edd70b2e`, `437fbfc6`, then `f1834807` | Approved with automatic acceptance **off on the server**; the device switch is on since this head. Conditions before the server switch goes on, see the decision note |
 | STORY-051 emergency card with an expired session | `47ed548d` | Approved. The owner decides how long saved cards stay readable offline |
 | STORY-058 people after an offline start | `d3f4a1df`, `1f49c7c1`, then `9d025904` | Approved, no open point |
 | STORY-058 "Everyone" leaves out unconfirmed people, on #113 | `52275813` | Approved, two Low points below |
@@ -35,7 +47,7 @@ The repository is public, so open findings are described only as far as the fix 
 | Token refresh limit, sign-out capped at 10 s on the web | `a33df297`, then `ec9c6340` | Approved, no open point. The merge with #113 loses nothing |
 | Writes whose answer is lost | `bef914a2`, `47c6dd9a`, `6890ef5a`, `a5d2a74a`, then `111b0f93` | Approved. LA1 is closed, Low points below. The last head also holds main and the web "Download file" work; what was sent can no longer be changed on the check screen while its answer is unknown |
 | STORY-087 export on Android | `36740dde`, `a16483b0`, `f689e732`, `7344bc06`, then `dafd624c` | Approved. The export code itself did not change since `f689e732`. One Low point below |
-| STORY-109 privacy contact, on #119 | `fd942e26` | Approved, one Low point below |
+| STORY-109 privacy contact, on #119 | `fd942e26`, then `888fe7af` | Approved, no open point. A production build refuses a missing, malformed or made-up contact and never prints it |
 | CI: release build settings | `3160144d` | Approved |
 | CI: nightly flake ledger | `094c4a40` | Approved |
 | CI: Android flows in parallel (#149) | `9e4fec07`, then `958ef3a7` | Approved, one Low point below. No live run of the parts was seen |
@@ -45,12 +57,14 @@ The repository is public, so open findings are described only as far as the fix 
 | #119, merges of main | `64332c3f` | Approved. All gates are still there; the release runs the text, sign-off and install guide tests |
 | Consent records go with the person, on #119 | `7185e8f5` | Approved |
 | The same branch, fix for CR1 | `ec7af463` | Approved, no open point |
-| STORY-110 agree again, server part | `475c5cee` | Code approved. **Do not merge before T1 and T2** (two red database tests) |
+| STORY-110 agree again, server part | `475c5cee`, then `994360be` | Approved. T1 and T2 are fixed: with its two amendments applied, all 3758 database tests pass on an empty database |
 | CI: fewer queued jobs | `bdcac1f4`, `0574128f`, `0fafff5e` | Approved. The Low point is closed in `0fafff5e`: the release check judges only the newest full run of the commit. No live run was seen |
 | First real backup and restore test | `800287ff`, `def7c00c` | Approved. The Low point is closed in `def7c00c`: the two sign-in tables are compared too. Its two amendments are applied together |
-| STORY-089 update check, Android | `26bd1f8b`, then `1fdef130` | Approved. U1 before the first release. The points on the redirect, the file name and "once a day" are closed in `1fdef130`; two Low texts below. The Kotlin module was not compiled yet |
+| STORY-089 update check, Android | `26bd1f8b`, `1fdef130`, then `0e4c538f` | Approved. U1 is closed in #155. The points on the redirect, the file name and "once a day" are closed in `1fdef130`; two Low texts below. The Kotlin module was not compiled yet |
 | CI batch (#153, nightly CI, fewer queued jobs, backup, Android flows, local upload limit) | `bd19a5d7` | Approved. The one conflict in `ci.yml` keeps every test of both sides. `ci.yml` and `android-flows.yml` use no secret; every job names its own minimal permissions |
 | STORY-101 dates that arrive late | `62b581e4` | Approved, better than main, but it closes only the first of two answers: P2 below |
+| Combined app batch (export on Android, writes whose answer is lost, STORY-067, STORY-101, person button) | `f643791d` | Approved. Closes P2. P1, P3 and P4 are not in it |
+| ADR-012, change history with reasons (design only) | `e78f0fec` | Direction approved. H1 to H3 must be in the design before the build |
 
 ## To do
 
@@ -73,17 +87,66 @@ The repository is public, so open findings are described only as far as the fix 
   approved one, byte for byte.
 - **V1, solved.** S5-A12 used the same migration version as the consent records; `feat/s5-a12-save-values` now has `20261222098000`. Merge in the order of the numbers: #119, consent records with CR1, S5-A12, STORY-110.
   Another order needs new numbers, because the deploy refuses a migration older than the newest one on main.
-- **T1 (STORY-110), test fault.** `STORY-110_join_current_text.test.sql` stops before its first check: `pg_temp.join_with` is created before `pg_temp.err`, which it uses. Swap the two. Run with that change: 9 of 9 pass.
-- **T2 (STORY-110), test fault.** With `amend-110-join-current-text.mjs` applied, `STORY-091_consent_record.test.sql` fails: the first person joins with a text that the amendment has just made an older one. Make each pair of texts the current one
+- **T1 (STORY-110), test fault, fixed in `994360be`.** `STORY-110_join_current_text.test.sql` stops before its first check: `pg_temp.join_with` is created before `pg_temp.err`, which it uses. Swap the two. Run with that change: 9 of 9 pass.
+- **T2 (STORY-110), test fault, fixed in `994360be`.** With `amend-110-join-current-text.mjs` applied, `STORY-091_consent_record.test.sql` fails: the first person joins with a text that the amendment has just made an older one. Make each pair of texts the current one
   before the join that uses it. This is a change to a protected test, so it needs the qa-lead.
 - **STORY-110, both parts together.** The server refuses "Undo withdrawal" from an app that does not send the text version. The app part must merge right after the server part.
 - **STORY-109.** #119 merges first, and the E2E build step of `ci.yml` needs the two made-up contact values, or its browser tests fail.
+
+### STORY-098 replay, before the first real restore
+- **R1, Medium.** `psqlEnv` in `ops/restore.ts` accepts a remote database without `sslmode=verify-full`, and drops `sslrootcert`. Require it for every host that is not local, as `connectionFrom` in
+  `backend/supabase/scripts/consent-texts-lib.ts` does, and use it for the `pg_restore` command in `docs/ops/RESTORE.md` too.
+- **R2, Low likelihood, permanent effect.** The marker is written before the purge and never taken back. A purge that fails is no problem: the request can't be cancelled from day 7. But a cancel that starts just before day 7 and commits after
+  the job has listed the request leaves a marker for an account that lives, and a later replay would delete it. Reproduced on a local database. Fix: `cancel_my_deletion` closes 30 seconds before day 7 (a request lasts 8 seconds at most), in a new migration with a test.
+  Nobody cancels a deletion by hand in the database from day 7 on; if it was done, the marker goes first.
+- **R3, Low.** An empty host in `RESTORE_TARGET_URL` falls back to the default of `psql`: refuse it. A copy older than 30 days can be older than its markers: the guide must say to stop. The guide must also say what else a restore undoes
+  (withdrawn consents, under-18 refusals, removed members, revoked invites, items deleted from Trash) and how the app stays closed meanwhile.
+- **Accepted.** The marker key (`writeFiles`, that prefix only) and the backup key (the whole bucket) can both write under `tombstones/`, so whoever holds one could add a marker. Before a replay, look in the Backblaze console whether the number of markers is plausible.
+
+### Removal on request
+- **RM1 (Medium), RM2 to RM4 (Low), fixed in `2345e3c7`.** Each block names the report or value and the person's profile, and stops without a change unless they match (B also the number of values). A report already in the Trash is refused, C also empties the date of the test, and the guide says never to edit a block or copy an error message.
+- Emptying a value is enough for v1. A server-only `erase_reading` can come with STORY-113.
+
+### Overflow store, before the first family report
+- **OV1, Medium, fixed in the guides of `b53bd037`; the owner still has to set the rule.** The purge jobs delete a file by name, and Backblaze then only hides it (read as search summaries, the pages could not be opened). The guides ask for "Keep only the last version of the file" on `documents-overflow`.
+- **HV1, Medium, fixed in `fa761a01`.** A hidden version whose hiding time is not known (no delete marker, a marker without a time, or one of the same second as the upload) now warns. How Backblaze lists hidden files has still not been seen on a live bucket: look at the first real run.
+- **HV2, Medium, fixed in `fa761a01`.** `documents-overflow` and `db-backups` are checked for public access every day without any R2 key. A listing that fails, a missing key or half-set R2 settings make the run red; storage sizes and R2 left out show a warning. R2 itself is not checked by a job: look at its public access setting by hand before the release.
+
+### Emergency card on the web, before the family release
+- **W2, Medium, older than this fix, fixed in `bc0b6957`.** With the form open and nothing typed yet, a lost connection and a failed new read leave the form empty, and saving would replace the real card of the same person. Keep the card the form was opened with,
+  as Android does (`apps/web/src/emergency/EmergencyFlow.tsx`).
+
+### Emergency card on Android
+- **A1, Medium, fixed in `cb468275`.** "Edit card" is offered on the copy saved on the phone, while the server has not answered yet or without a connection. The form keeps that copy, so saving replaces a newer card of the same person. Offer Edit only on a card
+  the server has just sent (`apps/mobile/src/emergency/EmergencyFlow.tsx`, `asSaved` and `fallBack`: `canEdit: false`), with a test for each case.
+
+### Conditions for building ADR-012 (read at `90b5cad4`; H1 to H3 below are in the design)
+1. Take the UPDATE grant on the whole table away from the service role and give back single columns; taking away single columns alone does nothing.
+2. `verification_status` is still needed for confirming: a function for that too, or the guard refuses a direct change of a chart value to `rejected` without a reason. Test it.
+3. `details_checked_at` is set by the server only, never goes back to null, and is filled for all existing reports.
+4. No conversion or constraint may quote a value; test errors and the local log with a marker text and a no-break space.
+5. The hosted checks (pg_graphql, log settings) before the release; security reviews the migration before it merges.
+
+Read again at `b3298526`: the five conditions stand. Single and bulk PATCH, upsert and GraphQL changes all pass the BEFORE UPDATE row trigger, and signed-in users have no DELETE on these tables and no way to set the reason themselves, so the
+guard is enough for them. Tests to add: a bulk PATCH, an upsert on the same id, and in one transaction, after the function, a direct change of the same row and of a second row. All are refused.
+
+### Before ADR-012 is built
+- **H1, High for this design.** The reason is a setting for the whole transaction, so it also counts for any other change in the same request. Shown on a local database with a made-up table: one request that calls the function for value 1 and
+  changes value 2 directly is accepted, and value 2 is logged with the reason of value 1. The request used pg_graphql, which is off in our local image; whether it is on in the hosted project is not known. Do all of this: put the table,
+  row id and action into the setting and compare them in the guard; clear it right after the UPDATE; read an empty text as "no reason" (it stays empty, not null, in a pooled session); take `graphql_public` out of `config.toml` and check that
+  pg_graphql is off in the hosted project. Better still: when every change goes through the functions, take the UPDATE grants on these columns away from signed-in users, so the rule rests on the grants.
+- **H2, Medium.** "Append-only" rests on grants alone. Add one trigger on `change_history` that allows only: the actor becoming null, the erase function, and a delete that comes from the profile. Revoke everything first, TRUNCATE included. The
+  service role may also still change values and reports directly, with no history: take that grant away too (no function was found that needs it).
+- **H3, Medium.** A deleted reading of a report that still exists is kept hidden without an end, although it can't be restored after 30 days. Remove it after 30 days as well, or tell people that it stays. `erase_change_entry` does not
+  remove that hidden row or the copies in the backups; the ops step must say both, and take a report id, so a wrong report is one call and not one per value.
+- Low: answer `not_allowed` for "does not exist" and "not yours" alike, and check the permission before the version. Raise `version` on every change of what the screen shows, also by the system. Say how the first check of a new report's
+  details stays free of a reason, since a new date moves its points in the charts. The reason field and the delete-account page say that the family reads the reasons and that they stay, without the name.
 
 ### Before a release to the family
 - **P1, High (web, emergency card; on main since STORY-051, found with STORY-101).** The edit form keeps its typing when the person changes: edit the card of A, press the browser's Back, open B. The form opens for B with what was typed
   for A, names nobody, and Save writes it to B's card (seen in Chromium with the real component and a made-up server). Give `EmergencyFlow` a `key` with the person's id in both places of `apps/web/src/App.tsx` (lines 395 and 399),
   use the edit state only for the person it was started for, and show the person's name on the form in both apps. Test: edit A, Back, open B: no form, no write.
-- **P2, Medium (Android, STORY-101 withdraw consent).** Cancel works while the withdrawal is being saved. When that answer comes late, the screen of the next person says "done", with the first person's dates, although nothing was withdrawn
+- **P2, Medium (Android, STORY-101 withdraw consent), fixed in `6096179d`, in the batch `f643791d`.** Cancel works while the withdrawal is being saved. When that answer comes late, the screen of the next person says "done", with the first person's dates, although nothing was withdrawn
   for that person (`apps/mobile/src/FamilyFlow.tsx`, `onConfirm`). On the web only the closed dialog opens again. Use the answer only when the same person's dialog is still open and saving, always read the family again, and draw the
   screen only when `wd.of` is the person on screen.
 - **P3, Medium (Android, emergency card).** Cancel works while a card is being saved. The late answer then leaves the card of B, throws away what was typed for B, and opens the card of A; a late failure is shown on B's form
@@ -107,15 +170,20 @@ The repository is public, so open findings are described only as far as the fix 
 - **Environment `production`.** Deploys run without an approval today. The owner sets a required reviewer **and** limits deployment branches to `main` before more secrets go in. The branch setting could not be read from here.
 
 ### Later, all Low
+- **H1, Low (#114, web, Calm).** When the session has ended elsewhere, `summaryRead` in `apps/web/src/App.tsx` reports a missing token as `failed`, and a failed read behind a drawn summary keeps the values on screen until the page is loaded again.
+  Answer `forbidden` when `s.manager.state()` is not `signed_in`, as the Trends page already does; keep `failed` for a lost connection.
+- **F1, Medium (STORY-014), fixed in `4deefe51`.** A no-break space around a corrected number no longer gives an error that quotes the value. Tried with 23 kinds of Unicode space.
+- **S1, Low (#155), fixed in `b1f75521`.** `endOffline` in `apps/mobile/src/AppRoot.tsx` now clears what was typed on an emergency card first, before it waits for a held answer.
+- **CQ1, Low (two CodeQL alerts on #155), fixed in `ab202337`.** A slow pattern in `packages/core/src/api-fetch.ts` and the encoding of the contact address in `packages/core/src/privacy-contact.ts`.
 - Late answers that change only a dialog or a notice, never a write: child approval (its actions in `approval-state.ts` carry no id), removing a member, leave requests and handing over the family (`FamilyFlow.tsx`, both apps). The report screen
   and Trends are safe: both number their requests and drop an answer for another report or person.
 - #149: give the test build its own package id (`63ccaca1`).
-- S5-A12: a missing `autoAcceptOn` in `thresholds.json` must mean off (`packages/core/src/extraction/route.ts`).
+- S5-A12: `STORY-108.server-off.int.test.ts` leaves pending rows out before it compares the chart with an empty list, so it would not notice a chart that returns them. Assert that none of the report's value ids is in the chart.
+- S5-A12: the head comment of `20261222098000_slice5_a12_value_checks.sql` still says the device switch is off.
 - Android: `withToken` in `FamilyFlow.tsx`, the emergency card save and the deletion request still send a request without a token. The server refuses it, and nobody is signed out or wiped. Better: treat no token as "no connection" there too.
 - Upload: when the report is gone or may no longer be finished by this person (404 or 403), the page says "may not be saved yet" at every try. Give that its own ending, for example "Look in Reports" (`upload-job.ts`, `completeUpload`).
 - STORY-087: a person who was removed from the family while an export ran, and whose half file could not be deleted, is told only after the next sign-in. Say it on the "removed" screen too (`ExportLeftoverNotice` in `AppRoot.tsx`).
 - Adding a person: an id made by the app would keep a repeated request from adding the same person twice.
-- Privacy contact: `check-build-values.mjs` should also refuse an address that is not in the form of an address.
 - #113: after Back from a report, read the list again quietly. A refused read, or an answer with no membership, must empty the list. Handle a blocked new tab.
 - STORY-058: when "Everyone" leaves out people whose status could not be read, say so; today the list is shorter without a word.
 - #113: draw the list only when it belongs to the person now chosen. After a change that arrives by itself, the old rows can stay for one frame (read in the code, not seen).
@@ -123,8 +191,6 @@ The repository is public, so open findings are described only as far as the fix 
 - Auth outage: a slightly shorter limit for the Auth check, and a test that no new function reads the token by itself.
 - STORY-089: the words after "Download" ask the person to let the browser install apps. Say too that the switch can be turned off again afterwards, as the install guide does (`update.next`, design).
 - STORY-089, install guide part 5: when the phone refuses the new version twice, stop and ask the person who invited you. Do not remove the app to make it fit.
-- Publishing consent texts: when a text goes back to an earlier version, the script says "already published", but the later version stays the current one, and since STORY-110 nobody could join. It must refuse and say so.
-- STORY-110: the comment at the top of `20261222100200` still says that joining accepts every published text; `20261222100300` changed that. `list-withdrawn-profiles` should answer 400 for a text version that is not text.
 - `check-build-values.test.mjs` should also hold the release to the install guide test.
 
 ## Decision note: automatic acceptance is off
@@ -149,6 +215,22 @@ Question: can a value read from a report be stored as accepted without a person 
 - Not run: integration tests, browser and Android flows, a phone, the hosted project.
 
 Before either switch is turned on, on top of section 6 of `docs/architecture/auto-accept-floors.md`: the team lead has a list of further report layouts that must also wait, each with a test; and a doctor has reviewed the possible ranges.
+
+### Read again at `f1834807`: device switch on, server switch off (OD-036)
+
+Can a value be stored as accepted or drawn in a chart without a person while the server switch is off? No, shown in a throwaway database with all migrations of this head:
+
+- As a signed-in writer, with a row that passes every other check: an insert as `auto_accepted` is stored as `pending`; a single change, a bulk change and an upsert to `auto_accepted` are refused; the switch can't be read or changed. The
+  chart returns nothing for that report. Control: a row stored as accepted by the database owner does appear, so the check can fail. All pgTAP tests pass (102 files, 3,916 tests).
+- Only a caller without a signed-in person (service role, owner SQL) skips the check, and no function or script writes this status. Values accepted while the switch was on stay accepted when it goes off.
+- Not run: integration tests, browser and Android flows, a phone, the hosted project.
+
+The **server switch stays off** until all of this is done:
+
+1. The further report layouts on the team lead's list wait for a person, each with a test. Better than adding words one by one: a page that names another sample, person or date anywhere waits as a whole.
+2. Installed apps keep the rules they shipped with. So the first release with the device switch on already has the fixes of point 1, or the app sends the version of its rules and the server accepts only from a minimum version.
+3. A doctor has reviewed the possible ranges. They are wider now, so they no longer catch another kind of sample.
+4. Correcting a value works (OD-037), and section 6 of `docs/architecture/auto-accept-floors.md` is met.
 
 ## Decision note: consent records go with the person
 
