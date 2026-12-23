@@ -5,6 +5,7 @@ import { AccessibilityInfo, findNodeHandle, Modal, Pressable, ScrollView, StyleS
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { color, radius, size, space, type ColorScheme, type, typeCalm } from '@fhr/ui';
+import { KeyboardSafe } from './keyboard-safe.tsx';
 import { focusNode } from './upload/focus.ts';
 import { useLargeText } from './large-text.ts';
 import { disabledBox } from './disabled-look.ts';
@@ -189,9 +190,9 @@ export function Sheet({ children, onClose }: { children: ReactNode; onClose: () 
   const c = useColors();
   return (
     <Modal transparent animationType="slide" visible onRequestClose={onClose}>
-      <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.4)' }}>
+      <KeyboardSafe style={{ backgroundColor: 'rgba(0,0,0,0.4)' }} contentStyle={{ justifyContent: 'flex-end' }}>
         <View style={{ backgroundColor: c.surface, padding: space[4], borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, maxHeight: '90%' }}><ScrollView style={{ flexGrow: 0 }} keyboardShouldPersistTaps="handled">{children}</ScrollView></View>
-      </View>
+      </KeyboardSafe>
     </Modal>
   );
 }

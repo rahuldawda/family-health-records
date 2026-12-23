@@ -30,7 +30,8 @@ async function withKeyboard(el: ReactElement, height: number) {
   for (const { node } of all(first)) if (node.type === 'keyboard-measure') (node.props.onOverlap as (e: unknown) => void)({ nativeEvent: { height } });
   return renderSettled(el);
 }
-const raised = (above: Node[]) => above.reduce((sum, n) => sum + Number(flat(n.props.style).paddingBottom === 300 ? 300 : 0), 0);
+/** what the boxes around an element lift it by, all together (300 once is right; 600 would be twice) */
+const raised = (above: Node[]) => above.reduce((sum, n) => sum + Number(flat(n.props.style).paddingBottom ?? 0) * (n.type === 'View' && flat(n.props.style).flex === 1 ? 1 : 0), 0);
 
 const value = { id: 'v1', markerCode: 'LDL_C', valueOriginal: '142', unitOriginal: 'mg/dL', rawText: 'LDL 142' } as never;
 const change = createElement(ChangeValue, { state: { saving: false, problem: null } as never, store: {} as never, value, online: true, onClose: noop });
@@ -56,8 +57,7 @@ describe('STORY-014 AC-2 the keyboard never covers Save', () => {
   });
   it('STORY-014 AC-2 at 200% text the field and Save both stay reachable: each has its own scroll area, and the field area keeps a height', async () => {
     const tree = await withKeyboard(change, 300);
-    const scrollOf = (id: string) => find(tree, byId(id) as never) ?? find(tree, (n) => n.type === 'TextInput' || n.props.testID === id);
-    const save = scrollOf('review-change-save')!.above.filter((n) => n.type === 'ScrollView').at(-1)!;
+    const save = find(tree, byId('review-change-save'))!.above.filter((n) => n.type === 'ScrollView').at(-1)!;
     const field = find(tree, (n) => n.type === 'TextInput')!.above.filter((n) => n.type === 'ScrollView').at(-1)!;
     expect(save).toBeDefined(); expect(save).not.toBe(field);
     expect(save.props.keyboardShouldPersistTaps).toBe('handled');
