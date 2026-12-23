@@ -54,29 +54,51 @@ tags:
 - assertVisible: "108 mg/dL"
 - assertVisible: "112 mg/dL"
 - assertVisible: ".*Sample Path Labs.*"
+- scrollUntilVisible:
+    element:
+      text: ".*Second Lab.*"
+    direction: DOWN
+    timeout: 15000
 - assertVisible: ".*Second Lab.*"
 - assertVisible: "14 Mar 2026"
 - assertVisible:
     text: "See on report"
+- scrollUntilVisible:
+    element:
+      id: trend-details-close
+    direction: UP
+    timeout: 15000
 - tapOn:
     id: trend-details-close
 - assertNotVisible:
     id: trend-details
 # AC-8: "Show as list" is the guaranteed path for a screen reader: it is reachable and lists every point in words
+- scrollUntilVisible:
+    element:
+      id: trend-list-toggle-1
+    direction: DOWN
+    timeout: 15000
 - tapOn:
     id: trend-list-toggle-1
 - extendedWaitUntil:
     visible:
       id: trend-table-1
     timeout: 15000
-- assertVisible:
-    text: "14 Mar 2026"
-- assertVisible:
-    text: "High"
+# the header and a status word are on screen first; the 14 Mar 2026 rows are further down
 - assertVisible:
     text: "Date"
 - assertVisible:
     text: "Report range"
+- scrollUntilVisible:
+    element:
+      text: "14 Mar 2026"
+    direction: DOWN
+    timeout: 15000
+- assertVisible:
+    text: "14 Mar 2026"
+# both 14 Mar 2026 values are High; the word is read in view with its date (the 2025 row above is cut by the tab bar)
+- assertVisible:
+    text: "High"
 - scrollUntilVisible:
     element:
       id: disclaimer-footer
@@ -92,6 +114,17 @@ tags:
     id: trend-list-toggle-1
 - assertVisible:
     id: trend-chart-1
+- scrollUntilVisible:
+    element:
+      id: trend-back
+    direction: UP
+    timeout: 6000
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: trend-back
+    direction: DOWN
+    timeout: 15000
 - tapOn:
     id: trend-back
 - assertVisible:
