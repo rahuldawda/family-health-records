@@ -1,5 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { accountIdFromToken, ageInYears, canEditCard, emptyCard, planEmergencyEntry, rowToCard, saveCardReadBack, todayInIndia, whoToAsk, type EmergencyCardInput, type EntryPerson, type EntryRow, type FamilyApi } from '@fhr/core';
+import { accountIdFromToken, ageInYears, canEditCard, emptyCard, planEmergencyEntry, rowToCard, saveDraftCard, todayInIndia, whoToAsk, type EmergencyCardInput, type EntryPerson, type EntryRow, type FamilyApi } from '@fhr/core';
 import { PageTitle } from '../Heading.tsx';
 import { navigate } from '../router.ts';
 import { drafts } from './drafts.ts';
@@ -96,10 +96,13 @@ export function EmergencyFlow(p: { api: FamilyApi; token: () => Promise<string |
       if (!edit.draft && JSON.stringify(card) === JSON.stringify(emptyCard())) { drafts.drop(key); return; }
       drafts.update(key, { status: 'saving', errors: undefined }, opened);
       drafts.sent(key);
+      // the card the draft began from, or, once it was seen to have changed, the newer one that the draft was carried over to and that was shown
+      const over = { since: edit.since, base: edit.base };
       try {
         const token = await p.token();
-        const r = token ? await saveCardReadBack(p.api.emergencyCardPort(token), pid, card) : ({ ok: false, code: 'failed' } as const);
+        const r = token ? await saveDraftCard(p.api, token, pid, card, over) : ({ ok: false, code: 'failed' } as const);
         if (r.ok) { drafts.done(key, opened); return; }
+        if (r.code === 'changed') { drafts.moved(key, r.newer, opened); return; }
         drafts.update(key, { status: r.code === 'validation' ? 'idle' : r.code === 'unread' ? 'unsure' : 'failed', errors: r.code === 'validation' ? r.errors : undefined }, opened);
       } finally {
         drafts.answered(key);
@@ -109,14 +112,16 @@ export function EmergencyFlow(p: { api: FamilyApi; token: () => Promise<string |
       <main className="page">
         {/* whose card this is, always with the form */}
         <PageTitle testId="ec-title">{person?.name ?? ''}</PageTitle>
-        <EditEmergencyCard key={key} card={edit.from ?? null} canEdit editing online={p.online} status={edit.status} errors={edit.errors} draft={edit.draft} typing={edit.typing}
+        <EditEmergencyCard key={`${key}:${opened}`} card={edit.from ?? null} changed={edit.newer}
+          onSeeNew={() => drafts.update(key, { on: false })}
+          onDiscardTyped={() => { const n = edit.newer!; drafts.drop(key); drafts.open(key, n.card, n.since); }} canEdit editing online={p.online} status={edit.status} errors={edit.errors} draft={edit.draft} typing={edit.typing}
           onAdd={() => {}} onEdit={() => {}} onChange={(draft) => drafts.update(key, { draft }, opened)} onTyping={(typing) => drafts.update(key, { typing }, opened)}
           onSave={(c) => { void save(c); }} onCancel={() => drafts.drop(key)} />
       </main>
     );
   }
   return (
-    <EmergencyCardView saveProblem={edit && (edit.status === 'failed' || edit.status === 'unsure') ? edit.status : undefined} name={person?.name ?? ''} age={person?.age ?? null} look={p.look} entry={step.entry} card={v.card} updatedAt={v.updatedAt} status={v.status} canEdit={canEdit} ownerName={people?.asks.get(step.profileId) ?? undefined} onEdit={() => { if (key) drafts.open(key, v.card); }}
+    <EmergencyCardView saveProblem={edit?.newer ? 'changed' : edit && (edit.status === 'failed' || edit.status === 'unsure') ? edit.status : undefined} name={person?.name ?? ''} age={person?.age ?? null} look={p.look} entry={step.entry} card={v.card} updatedAt={v.updatedAt} status={v.status} canEdit={canEdit} ownerName={people?.asks.get(step.profileId) ?? undefined} onEdit={() => { if (key) drafts.open(key, v.card, v.updatedAt); }}
       onRetry={() => setTick((n) => n + 1)} onBack={() => (step.entry === 'list' ? navigate('/emergency') : home())} />
   );
 }
