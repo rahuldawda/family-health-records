@@ -110,7 +110,7 @@ export function createExportSource(o: BackendOptions, getToken: () => Promise<st
       profiles: async () => (await rows('profiles?select=*&order=id')) as never,
       documents: async () => {
         const all = await rows('documents?select=*&order=id');
-        order = all.filter((d) => !d['deleted_at'] && typeof d['id'] === 'string').map((d) => d['id'] as string);
+        order = all.filter((d) => !d['deleted_at'] && d['status'] !== 'uploading' && typeof d['id'] === 'string').map((d) => d['id'] as string);
         return all as never;
       },
       labValues: async () => (await rows('lab_values?select=*&order=id')) as never,
