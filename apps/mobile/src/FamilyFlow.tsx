@@ -151,7 +151,8 @@ export function FamilyFlow(p: FamilyFlowProps) {
     return () => { live = false; };
   }, [step.k, fam, api, getToken, invitesTry]);
 
-  const reset = () => { page.leave(); sheet.leave(); setWd(null); setRemoving(null); setAsking('idle'); setDeciding({ confirmId: null, busy: 'idle', declined: false }); setUndoNotice(null); dispatch({ t: 'dismiss' }); setDoneName(null); setRolesFailed(false); setBusy('idle'); setLeftWithout(null); setNotParent(false); setTicks({ capacity: false, agreed: false, parent: false, agree: false }); setMethod(null); setReading(false); setConfirming(false); setPicked(null); setLinkLost(false); };
+  // A step change keeps a list of invites that had some, and forgets an empty answer: "No open invites" is never said while the list is read again.
+  const reset = () => { page.leave(); sheet.leave(); setInvites((x) => (x?.length ? x : null)); setWd(null); setRemoving(null); setAsking('idle'); setDeciding({ confirmId: null, busy: 'idle', declined: false }); setUndoNotice(null); dispatch({ t: 'dismiss' }); setDoneName(null); setRolesFailed(false); setBusy('idle'); setLeftWithout(null); setNotParent(false); setTicks({ capacity: false, agreed: false, parent: false, agree: false }); setMethod(null); setReading(false); setConfirming(false); setPicked(null); setLinkLost(false); };
   const go = (s: Step) => { reset(); setStep(s); };
   // Opened from Calm Settings (start 'leave'): Back and Cancel return there, not to the Family list.
   const toList = () => { if (p.start === 'leave') { p.onExit(); return; } go({ k: 'list' }); void load(); };
