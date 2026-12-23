@@ -108,7 +108,7 @@ English is section 3 of `docs/design/contracts/S5-A12.md` (design-manager). One 
 
 ## 9. Tests
 
-- Unit: `STORY-108.job-values`, `STORY-108.value-lines`, `STORY-108.scanned-pages` (core); `STORY-108.saved-screen-values` (web); `STORY-108.value-lines` (mobile).
+- Unit: `STORY-108.job-values`, `STORY-108.value-lines`, `STORY-108.scanned-pages`, `STORY-108.picture-pages`, `STORY-108.hostile-pages`, `STORY-108.drawable` (core); `STORY-108.saved-screen-values` (web); `STORY-108.value-lines` (mobile). qa-lead's own tests are in docs/testing/s5/S5-A12.md.
 - Integration: `backend/supabase/functions/tests/STORY-108.job-to-database.int.test.ts` (every digital fixture with results, exact rows).
 - Web e2e: `e2e/web/STORY-108-values-to-database.spec.ts`.
 - Amendment for the qa-lead, unapplied: `docs/testing/s5-protected-amendments/amend-a12-not-read-sentence.mjs` (the old "not read" sentence).
