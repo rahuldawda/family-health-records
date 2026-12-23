@@ -27,7 +27,7 @@ export function UpdateSlot({ look = 'standard', place = 'home' }: { look?: 'stan
       {/* always mounted, so that TalkBack announces the words that appear in it */}
       <View accessibilityLiveRegion="polite" collapsable={false}>
         {view.download === 'started' ? <Text testID="update-next" style={{ ...words, marginTop: space[2] }}>{t('update.next')}</Text> : null}
-        {view.download === 'failed' ? <Text testID="update-failed" style={{ ...words, marginTop: space[2] }}>{t('reports.report.openFailed')}</Text> : null}
+        {view.download === 'failed' ? <Text testID="update-failed" style={{ ...words, marginTop: space[2] }}>{t('update.failed')}</Text> : null}
       </View>
       {place === 'home' ? (
         <Pressable testID="update-dismiss" accessibilityRole="button" accessibilityLabel={t('common.notNow')} onPress={() => void updateStore.dismiss()} style={{ ...button, minHeight: calm ? size.targetCalm : size.target }}>
