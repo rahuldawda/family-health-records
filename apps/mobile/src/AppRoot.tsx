@@ -15,6 +15,7 @@ import { sweepEngineTemps, sweepSettledWithin } from './engine-temps.ts';
 import { purgeHttpCache } from '../modules/fhr-http-cache/index.ts';
 import { AboutYouScreen } from './AboutYouScreen.tsx';
 import { UpdateNeededScreen } from './UpdateNeededScreen.tsx';
+import { JoinOutdatedScreen } from './JoinOutdatedScreen.tsx';
 import { ConsentFlowScreen } from './ConsentFlowScreen.tsx';
 import { ConsentSettings } from './ConsentSettings.tsx';
 import { DeleteAccountScreen, type DeleteResult } from './DeleteAccountScreen.tsx';
@@ -187,9 +188,9 @@ export function AppRoot() {
   // STORY-088: the delete screen under Your privacy; the confirmation shown after the request (the person is signed out by then); a request under way met at sign-in.
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleted, setDeleted] = useState<DeleteResult | null>(null);
-  const [reconsent, setReconsent] = useState<{ memberCount: number; familyCanSee: boolean; withdrewBefore: boolean; kept: boolean; busy: boolean; error: 'unsure' | 'failed' | null; seq: number } | null>(null);
+  const [reconsent, setReconsent] = useState<{ isOwner: boolean; memberCount: number; familyCanSee: boolean; withdrewBefore: boolean; kept: boolean; busy: boolean; error: 'unsure' | 'failed' | null; seq: number } | null>(null);
   // STORY-110: the app does not hold the current text; a check that failed at start and has an answer now waits here for Home with nothing unfinished.
-  const [updateNeeded, setUpdateNeeded] = useState<{ familyCanSee: boolean } | null>(null);
+  const [updateNeeded, setUpdateNeeded] = useState<{ familyCanSee: boolean; isOwner: boolean } | null>(null);
   const agreeCheck = useRef<AgreeAgainCheck | null>(null);
   const [askLater, setAskLater] = useState<AgreeAgainResult | null>(null);
   // STORY-110 AC12: download or delete opened from "agree again" or "needs an update". The person has agreed to nothing and comes back to the same screen.
@@ -309,11 +310,12 @@ export function AppRoot() {
 
   const showAgreeAgain = useCallback(async (c: AgreeAgainResult, u: ReturnType<typeof newUiMode>) => {
     await u.load(); // the consent screens come in the look the person chose (STORY-110 AC1)
-    const tk = c.decision === 'ask' ? await accessToken() : null;
+    const tk = await accessToken();
     const fam = tk ? await familyApi.loadFamilyRows(tk).catch(() => null) : null;
     if (!signedInRef.current) return;
-    if (c.decision === 'update') setUpdateNeeded({ familyCanSee: c.familyCanSee });
-    else setReconsent({ memberCount: fam && fam.ok ? fam.memberships.length : 0, familyCanSee: c.familyCanSee, withdrewBefore: c.withdrewBefore, kept: false, busy: false, error: null, seq: 0 });
+    const isOwner = !!(fam && fam.ok && fam.memberships.find((m) => m.account_id === accountIdFromToken(tk ?? ''))?.role === 'owner');
+    if (c.decision === 'update') setUpdateNeeded({ familyCanSee: c.familyCanSee, isOwner });
+    else setReconsent({ isOwner, memberCount: fam && fam.ok ? fam.memberships.length : 0, familyCanSee: c.familyCanSee, withdrewBefore: c.withdrewBefore, kept: false, busy: false, error: null, seq: 0 });
     setScreen('gate');
   }, []);
 
@@ -598,7 +600,7 @@ export function AppRoot() {
       if (screen === 'reports') { setScreen('home'); return true; }
       if (screen === 'home' && look.mode === 'calm' && calmTab !== 'home') { setCalmTab('home'); return true; }
       if (screen === 'consent') { if (!joinBusy) consentBack.current?.(); return true; } // no step back while the join runs (design R1)
-      if (['useInvite', 'inviteOnly', 'invite', 'problem'].includes(screen)) { leaveInvite(); return true; }
+      if (['useInvite', 'inviteOnly', 'invite', 'problem', 'joining'].includes(screen)) { leaveInvite(); return true; }
       return false;
     });
     return () => sub.remove();
@@ -630,6 +632,7 @@ export function AppRoot() {
     else if (r.status === 'member') { setIn(true); setProblem('member'); setScreen('problem'); }
     else if (r.status === 'unknown' || r.status === 'used' || r.status === 'expired') { setProblem(r.status); setScreen('problem'); }
     else if (r.status === 'offline' || r.status === 'failed') { setJoinError(r.status); setScreen('consent'); }
+    else if (r.status === 'outdated') setScreen('joining'); // STORY-110 2b: in place of the joining step
   }
 
   // "Keep my account": the request is cancelled; consent is not restored, so the consent screens follow (afterKeep). The gate is checked again.
@@ -642,7 +645,8 @@ export function AppRoot() {
       const r = token ? await familyApi.cancelDeletion(token) : 'failed';
       if (r !== 'ok' || afterKeep() !== 'consent') { setDeletion((d) => (d ? { ...d, keep: r === 'offline' ? 'offline' : 'failed' } : d)); return; }
       const fam = await familyApi.loadFamilyRows(token).catch(() => null);
-      setDeletion(null); setReconsent({ memberCount: fam && fam.ok ? fam.memberships.length : 0, familyCanSee: false, withdrewBefore: true, kept: true, busy: false, error: null, seq: 0 });
+      const isOwner = !!(fam && fam.ok && fam.memberships.find((m) => m.account_id === accountIdFromToken(token ?? ''))?.role === 'owner');
+      setDeletion(null); setReconsent({ isOwner, memberCount: fam && fam.ok ? fam.memberships.length : 0, familyCanSee: false, withdrewBefore: true, kept: true, busy: false, error: null, seq: 0 });
     } finally { keeping.current = false; }
   }
   // The person agrees again (CN-1 to CN-3); the server records both consents, then the gate runs as for any sign-in. `consent_missing`: the texts changed, so the check is made again.
@@ -654,7 +658,7 @@ export function AppRoot() {
     if (r.code === 'consent_missing' || r.code === 'consent_outdated') {
       const c = await agreeCheck.current?.recheckNow();
       // `consent_outdated`: a newer text replaced this app's, whether or not the check gets an answer.
-      if (c?.decision === 'update' || r.code === 'consent_outdated') { const familyCanSee = c ? c.familyCanSee : reconsent?.familyCanSee ?? false; setReconsent(null); setUpdateNeeded({ familyCanSee }); return; }
+      if (c?.decision === 'update' || r.code === 'consent_outdated') { const familyCanSee = c ? c.familyCanSee : reconsent?.familyCanSee ?? false; setReconsent(null); setUpdateNeeded({ familyCanSee, isOwner: reconsent?.isOwner ?? false }); return; }
     }
     // No answer: nothing is claimed about what was saved.
     setReconsent((g) => (g ? { ...g, busy: false, error: r.code === 'offline' ? 'unsure' : 'failed', seq: r.code === 'consent_missing' ? g.seq + 1 : g.seq } : g));
@@ -742,6 +746,8 @@ export function AppRoot() {
     body = <UseInviteScreen allowedOrigins={inviteOrigins} onBack={() => setScreen('signin')} onToken={(tok) => { setInvite((cur) => openInvite(cur, tok)); setScreen('invite'); }} />;
   } else if (screen === 'problem' || unusable) {
     body = <InviteProblemScreen kind={unusable ? 'unknown' : problem} onBack={() => (signedIn ? setScreen('home') : leaveInvite())} />;
+  } else if (screen === 'joining') {
+    body = <JoinOutdatedScreen onBack={leaveInvite} />;
   } else if (screen === 'invite') {
     body = (
       <InviteScreen
@@ -775,7 +781,7 @@ export function AppRoot() {
       <ExportFlow scope="mine" source={exportSource} family={familyApi} token={accessToken} saf={saf} online={online} backRef={exportBack} onBack={() => { if (aside === 'download-first') setAside('delete'); else closeAside('download'); }} />
     ) : null;
     body = <ScaleProvider scale={look.mode}>{updateNeeded
-      ? other ?? <UpdateNeededScreen {...data} familyCanSee={updateNeeded.familyCanSee} onSignOut={() => void signOut()} onEmergency={() => setScreen('emergencyWho')} />
+      ? other ?? <UpdateNeededScreen {...data} familyCanSee={updateNeeded.familyCanSee} isOwner={updateNeeded.isOwner} onSignOut={() => void signOut()} onEmergency={() => setScreen('emergencyWho')} />
       : reconsent ? <ConsentFlowScreen key={reconsent.seq} textVersions={TEXT_VERSIONS} note={reconsent.kept ? t('del.keptAgree') : undefined} memberCount={reconsent.memberCount} onClosed={() => { setReconsent(null); void signOut(); }} onAcknowledged={() => {}} onOpenPolicy={() => setPolicyOpen(true)} backRef={consentBack} again={{ ...data, aside: other, familyCanSee: reconsent.familyCanSee, withdrewBefore: reconsent.withdrewBefore, saving: reconsent.busy, error: reconsent.error, onAgree: () => void recordAgain(), onEmergency: () => setScreen('emergencyWho') }} /> : null}</ScaleProvider>;
   } else if (screen === 'gate' && deletion) {
     body = <DeletionPendingScreen {...deletion} keepState={deletion.keep} onKeep={() => void keepAccount()} onSignOut={() => void signOut()} />;

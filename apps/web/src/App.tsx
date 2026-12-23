@@ -13,6 +13,7 @@ import { useLookPick } from './useLookPick.ts';
 import { LookChoiceScreen } from './LookChoiceScreen.tsx';
 import { MoreScreen } from './MoreScreen.tsx';
 import { UpdateNeededScreen } from './UpdateNeededScreen.tsx';
+import { JoinOutdatedScreen } from './JoinOutdatedScreen.tsx';
 import { ConsentFlowScreen } from './ConsentFlowScreen.tsx';
 import { DeleteAccountScreen, type DeleteResult } from './DeleteAccountScreen.tsx';
 import { DeleteFlow } from './DeleteFlow.tsx';
@@ -79,6 +80,7 @@ export function App({ s }: { s: Services }) {
   const [consentOpen, setConsentOpen] = useState(false);
   const [joinBusy, setJoinBusy] = useState(false);
   const [joinError, setJoinError] = useState<'offline' | 'failed' | null>(null);
+  const [joinOutdated, setJoinOutdated] = useState(false);
   const [problem, setProblem] = useState<ProblemKind | null>(null);
   const [resuming, setResuming] = useState(false);
   // After a Google redirect that fails, the consent the person already gave is kept, so they do not repeat the four steps.
@@ -280,6 +282,7 @@ export function App({ s }: { s: Services }) {
     else if (st === 'member') { setProblem('member'); setAuth('in'); }
     else if (st === 'unknown' || st === 'used' || st === 'expired') setProblem(st);
     else if (st === 'offline' || st === 'failed') setJoinError(st);
+    else if (st === 'outdated') setJoinOutdated(true);
   }, [acknowledgeAfterJoin, authPort, s, signedIn]);
 
   // Boot: is there a session? Then, if the page came back from Google, finish what the person started.
@@ -329,7 +332,7 @@ export function App({ s }: { s: Services }) {
     return () => { live = false; };
   }, [route, auth, inviteToken, invite.seq, resuming, s]);
 
-  const leaveInvite = () => { setSavedConsent(null); setInvite(clearInvite); setConsentOpen(false); setProblem(null); setJoinError(null); setJoinBusy(false); navigate('/', true); };
+  const leaveInvite = () => { setSavedConsent(null); setInvite(clearInvite); setConsentOpen(false); setProblem(null); setJoinError(null); setJoinBusy(false); setJoinOutdated(false); navigate('/', true); };
   const useInviteLink = (value: string): boolean => {
     const p = parseInviteLink(value, { allowedOrigins: [s.origin] });
     if (!p) return false;
@@ -375,6 +378,7 @@ export function App({ s }: { s: Services }) {
   }
 
   if (route === 'join') {
+    if (joinOutdated) return <JoinOutdatedScreen online={online} onReload={() => location.assign('/')} onBack={leaveInvite} />;
     if (auth === 'in' && !joinBusy) return <InviteProblemScreen kind="member" onBack={leaveInvite} />;
     if (resuming) return <main className="page"><PageTitle>{<JoiningText />}</PageTitle></main>;
     if (problem) return <InviteProblemScreen kind={problem} onBack={leaveInvite} />;

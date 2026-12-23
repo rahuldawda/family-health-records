@@ -44,7 +44,8 @@ describe('STORY-110 AC7 "This app needs an update" (Android)', () => {
     const html = update(true);
     expect(id(html, 'update-needed-title')).toBe('This app needs an update');
     expect(id(html, 'update-needed-body')).toBe('We changed our privacy policy. This version of the app does not have the new text. Install the new version, then we ask you to read it and agree.');
-    expect(id(html, 'update-needed-help')).toBe('If this does not help, ask the person who invited you.');
+    expect(id(html, 'update-needed-help')).toBe('Ask the person who invited you for the new version.');
+    expect(byId(render(<UpdateNeededScreen isOwner onDownload={noop} onDelete={noop} familyCanSee onSignOut={noop} onEmergency={noop} />), 'update-needed-help')).toBeNull();
     expect(byId(html, 'update-needed-signout')).not.toBeNull();
     expect(byId(html, 'consent-again-emergency')).not.toBeNull();
     expect(html).not.toContain('consent-agree');

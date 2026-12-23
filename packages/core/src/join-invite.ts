@@ -6,7 +6,7 @@ import type { ConsentResult } from './consent-flow.ts';
 import type { AuthPort, GooglePort } from './signin.ts';
 
 export type BackendResult = { ok: true } | { ok: false; status: number; code: string };
-export type JoinStatus = 'joined' | 'cancelled' | 'offline' | 'failed' | 'unknown' | 'used' | 'expired' | 'member';
+export type JoinStatus = 'joined' | 'cancelled' | 'offline' | 'failed' | 'unknown' | 'used' | 'expired' | 'member' | 'outdated';
 
 export interface JoinPorts {
   google: GooglePort;
@@ -24,6 +24,7 @@ const BY_CODE: Record<string, JoinStatus> = {
   invite_expired: 'expired',
   claim_expired: 'expired',
   already_member: 'member',
+  consent_outdated: 'outdated', // STORY-110 2b: the text this build shows was replaced; the invite was not used
 };
 
 export async function joinWithInvite(p: { token: string; consent: ConsentResult } & JoinPorts): Promise<{ status: JoinStatus }> {

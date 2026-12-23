@@ -15,11 +15,11 @@ const render = (isOwner: boolean) => renderToString(<I18nextProvider i18n={creat
 describe('STORY-110 2a a refused consent text (Android)', () => {
   it('STORY-110 2a says that nothing was saved, what to do, and only "Back"', () => {
     const html = render(false);
-    for (const words of ['This app needs an update', 'Nothing was saved. Nani was not added.', 'We changed the consent text for adding a person. This version of the app does not have the new text. Install the new version, then add Nani again.', 'If this does not help, ask the person who invited you.']) expect(html).toContain(words);
+    for (const words of ['This app needs an update', 'Nothing was saved. Nani was not added.', 'We changed the consent text for adding a person. This version of the app does not have the new text. Install the new version, then add Nani again.', 'Ask the person who invited you for the new version.']) expect(html).toContain(words);
     expect(by(html, 'update-needed-back')).toBeDefined();
     expect(by(html, 'update-needed-get')).toBeUndefined();
     expect(html).not.toContain('Try again');
-    expect(render(true)).not.toContain('ask the person who invited you');
+    expect(render(true)).not.toContain('Ask the person who invited you');
   });
   const flow = readFileSync(new URL('../src/FamilyFlow.tsx', import.meta.url), 'utf8');
   it('STORY-110 2a only consent_outdated opens it (a text that was replaced; consent_missing keeps "try again"), and system Back goes to the Family list', () => {
