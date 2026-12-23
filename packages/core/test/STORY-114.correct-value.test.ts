@@ -63,7 +63,7 @@ describe('STORY-114 the requests', () => {
   });
   it.each([
     [400, { message: 'changed_meanwhile' }, 'changed_meanwhile'], [403, { message: 'not_allowed' }, 'not_allowed'], [400, { message: 'reason_required' }, 'reason_required'],
-    [400, { message: 'rate_limited' }, 'rate_limited'], [401, {}, 'not_allowed'], [502, {}, 'no_answer'], [500, { message: 'something with 142' }, 'no_answer'],
+    [400, { message: 'rate_limited' }, 'rate_limited'], [401, {}, 'signed_out'], [502, {}, 'no_answer'], [500, { message: 'something with 142' }, 'no_answer'],
   ])('STORY-114 an answer %i %o is %s', async (status, body, kind) => {
     const r = await api((async () => res(status, body)) as typeof fetch).correct('t', { p_value_id: ID } as never);
     expect(r).toEqual({ ok: false, kind });
