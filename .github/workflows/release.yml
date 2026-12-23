@@ -108,7 +108,8 @@ jobs:
       - name: Release-only text gates
         env:
           FHR_RELEASE_GATES: "1"
-        run: pnpm --filter @fhr/ops exec vitest run test/STORY-091.release-texts.test.ts test/STORY-091.release-signoffs.test.ts test/STORY-111.install-guide.test.ts
+        # STORY-112 AC5: the script fails on a failed, skipped or missing check, not only on a failed one.
+        run: node scripts/ci/run-release-gates.mjs test/STORY-091.release-texts.test.ts test/STORY-091.release-signoffs.test.ts test/STORY-111.install-guide.test.ts
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
@@ -190,10 +191,13 @@ jobs:
           # check:apk without --e2e-network-config is the strict release mode: target SDK 36, the permission allowlist, and no cleartext
           # (usesCleartextTraffic, any networkSecurityConfig, cleartextTrafficPermitted).
           pnpm --filter @fhr/mobile run check:apk "${APK_PATH}" --inventory "${GITHUB_WORKSPACE}/docs/compliance/DATA_INVENTORY.md"
-      - name: Dist scan, no test switch anywhere in the APK (security review M5)
+      # STORY-112 AC4: the same script fails unless the app's code holds the configured Google client, and not the made-up one of the CI builds.
+      - name: Dist scan, no test switch in the APK (security review M5), and the configured Google client (STORY-112 AC4)
+        env:
+          EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: ${{ vars.GOOGLE_WEB_CLIENT_ID }}
         run: |
           set -euo pipefail
-          node scripts/ci/check-release-artefacts.mjs --apk "${APK_PATH}"
+          node scripts/ci/check-release-artefacts.mjs --apk "${APK_PATH}" --google-client-id-env EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID
           # the same scan, called directly on the unpacked APK
           d="$(mktemp -d)"
           unzip -q "${APK_PATH}" -d "${d}"
