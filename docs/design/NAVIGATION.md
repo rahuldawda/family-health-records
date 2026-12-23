@@ -290,7 +290,7 @@ The web is unaffected: it caches nothing and keeps its own "Needs a connection" 
 2. It is drawn in `type.bodySmall` (Doctor Mode: `type.doctor.label`; Calm: `type.calm.bodySmall`) in `color.onSurfaceVariant`, left aligned, full width, with `space.5` above it and `space.7` below it.
 3. It wraps to as many lines as it needs at 200% font. It is never cut, shortened, ellipsised or put in a scrolling marquee.
 4. Short screens: when the content is shorter than the window, the footer sits at the bottom of the window (content area uses a minimum height), not under the last card in the middle of empty space. When the content is longer, it follows the content.
-5. Screens with pinned buttons (VR-2, UP-7, EC-2 "Call"): the scroll area ends with the footer, and the bottom scroll padding equals the pinned bar's height plus `space.4`, so the footer can always be scrolled fully above the buttons.
+5. Screens with pinned buttons (VR-1, UP-7, EC-2 "Call"; not VR-2 and VR-4, whose answer buttons are never pinned, design-manager, 23 Dec 2026): the scroll area ends with the footer, and the bottom scroll padding equals the pinned bar's height plus `space.4`, so the footer can always be scrolled fully above the buttons.
 6. Where it appears: Home, TR-1, TR-2, TR-3 (at the end of the sheet content), VR-1 to VR-4, DF-3, DF-4, DM-1 to DM-3, EC-2, VS-1. Not on: UP-1 to UP-7 and UP-9 (values are not yet charted), CM-x, SI-x, CN-x.
 7. TalkBack reads it last, as a plain text element, not as a heading.
 
