@@ -74,11 +74,13 @@ is enough to run everything:
 | 3 | the protected-test lists (`.claude/protected-tests.txt` and `.claude/protected-tests.d/*.txt`), or any file named in them | **All 8 jobs** |
 | 4 | anything under `scripts/ci/` | **All 8 jobs** |
 | 5 | test harnesses: `vitest*.config.*` anywhere, `playwright*.config.*` anywhere, `test/helpers/**` anywhere, `e2e/package.json` | **All 8 jobs** |
+| 5b | `docs/compliance/**` (unit tests compare the shown consent, privacy and disclaimer texts with these) | `unit` |
 | 6 | documentation and agent configuration: `docs/**`, any `*.md`, `.claude/**` (except rule 3), `LICENSE*` | counts as docs (see below) |
 | 7 | `fixtures/**` | `unit`, `golden` |
 | 8 | `e2e/web/**` | `web-e2e` |
 | 9 | `e2e/mobile/**` (Maestro flows) | `android` |
 | 9b | `e2e/support/**` (stand-in OIDC provider, seed, flow helpers: used by Playwright, Maestro and the backend contract tests) | `functions`, `web-e2e`, `android` |
+| 9c | `packages/core/src/consent-versions.ts` (imported by the shared seed of the function tests) | `functions`, plus rule 10 |
 | 10 | a file inside a workspace package | the packages Turborepo reports as affected, mapped as in the next table |
 | 11 | any other file (outside every package, not listed above) | **All 8 jobs** (fail safe) |
 
@@ -94,7 +96,7 @@ is enough to run everything:
 | `@fhr/web` | `unit`, `web-e2e` |
 | `@fhr/mobile` | `unit`, `android` |
 | `@fhr/ops` | `unit`, `db` (it runs the backup and restore pipeline), `functions` (ops integration tests) |
-| `@fhr/backend` (`backend/supabase`) | `db`, `functions`, and `web-e2e` and `android` (both start the local backend: migrations, Auth config, Edge Functions) |
+| `@fhr/backend` (`backend/supabase`) | `unit` (core and ops tests read backend files), `db`, `functions`, and `web-e2e` and `android` (both start the local backend: migrations, Auth config, Edge Functions) |
 | `@fhr/e2e` | nothing by itself: rules 8 and 9 and the next row pick the job by folder |
 | a package not in this table | **All 8 jobs** (fail safe, and the self-test checks it) |
 
@@ -256,6 +258,11 @@ that as unverified); the first run answers it.
 | AVD snapshot | `actions/cache` on `~/.android/avd/*` and `~/.android/adb*`, built by a first emulator run on a miss | `avd-<os>-api<level>-google_apis-x86_64-v1` (bump `v1` to force a rebuild) |
 | Playwright browsers | `actions/cache` on `~/.cache/ms-playwright` | Playwright version from `pnpm-lock.yaml` plus the browser list (see "Playwright browser cache") |
 | Supabase images | `actions/cache/restore` and `/save` on a `docker save` tarball, written by the `supabase-images` job and restored by `.github/actions/supabase-images` | `supabase-images-v1-cli<CLI version>-<hash of backend/supabase/config.toml>` (bump `v1` to force a rebuild) |
+
+Turborepo results are not reused: `test`, `typecheck` and `test:int` set `"cache": false` in `turbo.json`, and
+`scripts/ci/changes.test.mjs` fails if a task with a verdict does not. Turborepo hashes a package's own files and its
+declared dependencies only, and our tests and type checks read more (other packages, fixtures, docs,
+`tsconfig.base.json`), so a replayed result can hide a failure (23 Dec 2026).
 
 GitHub scopes caches by branch: a PR can read caches written on `main` but not on other PRs. The first run
 after a cache change is cold; the `push` to `main` run seeds the caches the next PRs use. GitHub evicts caches

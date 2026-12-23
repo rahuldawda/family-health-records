@@ -2,10 +2,12 @@
   "$schema": "https://turborepo.com/schema.json",
   "tasks": {
     "typecheck": {
+      "cache": false,
       "dependsOn": ["^typecheck"],
       "outputs": []
     },
     "test": {
+      "cache": false,
       "outputs": []
     },
     "test:int": {

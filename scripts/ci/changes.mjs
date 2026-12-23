@@ -25,7 +25,8 @@ export const PACKAGE_JOBS = {
   '@fhr/mobile': ['unit', 'android'],
   '@fhr/ops': ['unit', 'db', 'functions'],
   // web-e2e and android start the local backend (migrations, Auth config, Edge Functions) too.
-  '@fhr/backend': ['db', 'functions', 'web-e2e', 'android'],
+  // unit: core and ops tests read backend files (logger registry, console and storage rules, deploy scripts).
+  '@fhr/backend': ['unit', 'db', 'functions', 'web-e2e', 'android'],
   // @fhr/e2e is split by folder (EXTRA_JOBS); only its package.json runs both jobs.
   '@fhr/e2e': [],
 };
@@ -57,6 +58,9 @@ export const RUN_ALL = [
 // (RUN_ALL is checked first, so the protected-test list is not treated as agent configuration.)
 export const DOCS = [/^docs\//, /\.md$/i, /^\.claude\//, /^LICENSE/];
 
+// Documents that unit tests read (the consent, privacy and disclaimer texts the apps must match). Checked before DOCS.
+export const TESTED_DOCS = /^docs\/compliance\//;
+
 // Files that feed specific jobs without belonging to a package that says so.
 export const EXTRA_JOBS = [
   [/^fixtures\//, ['unit', 'golden']],
@@ -86,8 +90,12 @@ export function decide(files, packages, affected, protectedTests = []) {
   for (const f of files) {
     if (RUN_ALL.some((re) => re.test(f))) return everything(`everything runs: ${f} is a lockfile, root config, CI or test-harness file`);
     if (protectedSet.has(f)) return everything(`everything runs: ${f} is a protected test`);
+    if (TESTED_DOCS.test(f)) { code = true; run.unit = true; continue; }
     if (DOCS.some((re) => re.test(f))) { other.add('docs or agent configuration'); continue; }
     code = true;
+    // The shared seed that the function tests use imports the consent versions. The package's own jobs still
+    // come from Turborepo's affected list below, so this only adds one.
+    if (f === 'packages/core/src/consent-versions.ts') run.functions = true;
     const extra = EXTRA_JOBS.find(([re]) => re.test(f));
     if (extra) { extra[1].forEach((j) => { run[j] = true; }); continue; }
     if (inPackage(f)) continue; // covered by Turborepo's affected list below

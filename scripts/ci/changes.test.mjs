@@ -1,6 +1,7 @@
 // Self-test for scripts/ci/changes.mjs. Run: node --test scripts/ci/changes.test.mjs
 // The `changes` CI job runs it before trusting the script.
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { decide, JOBS } from './changes.mjs';
 
@@ -44,7 +45,7 @@ test('i18n change reaches both apps through the dependency graph', () => {
 
 test('backend migration: every job that starts the local backend', () => {
   const r = decide(['backend/supabase/migrations/1.sql'], packages, ['@fhr/backend'], protectedTests);
-  assert.deepEqual(ran(r), ['lint-types', 'db', 'functions', 'web-e2e', 'android', 'security']);
+  assert.deepEqual(ran(r), ['lint-types', 'unit', 'db', 'functions', 'web-e2e', 'android', 'security']);
 });
 
 test('shared e2e support code (stand-in provider, seed) runs functions, web-e2e and android', () => {
@@ -83,4 +84,29 @@ test('a package missing from the job table runs everything', () => {
 
 test('an empty change list runs everything', () => {
   assert.deepEqual(ran(decide([], packages, [], protectedTests)), ALL);
+});
+
+// Unit tests read files that belong to no package they depend on; a PR that changes only those must still run them.
+test('backend change runs unit: the core and ops tests read backend files', () => {
+  const r = decide(['backend/supabase/functions/_shared/authed.ts'], packages, ['@fhr/backend'], protectedTests);
+  assert.equal(r.run.unit, true);
+});
+
+test('compliance texts run unit, although they are under docs/: tests compare the shown text with them', () => {
+  const r = decide(['docs/compliance/consent-texts/disclaimer-ca2e694a.md'], packages, [], protectedTests);
+  assert.deepEqual(ran(r), ['lint-types', 'unit', 'security']);
+});
+
+test('consent versions also run functions: the shared seed imports them', () => {
+  const r = decide(['packages/core/src/consent-versions.ts'], packages, ['@fhr/core'], protectedTests);
+  assert.equal(r.run.functions, true);
+});
+
+// Turborepo hashes a package's own files and its declared dependencies only. Our tests and type checks read more
+// than that (other packages, fixtures, docs, tsconfig.base.json), so a replayed result can hide a failure.
+test('no task that gives a pass or fail verdict is cached', () => {
+  const { tasks } = JSON.parse(readFileSync(new URL('../../turbo.json', import.meta.url), 'utf8'));
+  for (const name of Object.keys(tasks).filter((n) => n !== 'build' && n !== 'dev')) {
+    assert.equal(tasks[name].cache, false, `turbo.json task "${name}" must set "cache": false`);
+  }
 });
