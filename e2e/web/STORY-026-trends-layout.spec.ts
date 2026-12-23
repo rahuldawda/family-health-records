@@ -50,6 +50,33 @@ for (const look of ['standard', 'calm'] as const) {
   });
 }
 
+for (const look of ['standard', 'calm'] as const) {
+  test(`STORY-026 AC-8 "Show as list" (${look}) at 360 px: at least 8 px between each label and its value in a card (web)`, async ({ page }) => {
+    if (look === 'calm') await db().exec(chooseLookSql(w.mainUserId, 'calm'));
+    await page.setViewportSize({ width: 360, height: 800 });
+    await signInAs(page, 'owner');
+    await openTrends(page); await expectTabState(page, 'content');
+    await openTest(page, 'LDL_C');
+    await T(page, 'trend-list-toggle-1').click();
+    await expect(T(page, 'trend-table-1')).toBeVisible();
+    // The label is a ::before, which has no box to read: its width is taken from a span with the same words and weight.
+    const gaps = () => T(page, 'trend-table-1').evaluate((table) => [...table.querySelectorAll<HTMLElement>('td[data-label]')].filter((td) => td.textContent!.trim() && td.checkVisibility()).map((td) => {
+      const value = document.createRange(); value.selectNodeContents(td);
+      const boxes = [...value.getClientRects()].filter((b) => b.width > 0);
+      const start = Math.min(...boxes.map((b) => b.left)); const top = Math.min(...boxes.map((b) => b.top));
+      const probe = document.createElement('span');
+      probe.textContent = `${td.dataset.label}:`; probe.style.cssText = 'position: absolute; white-space: nowrap; font-weight: 700;';
+      td.append(probe); const label = probe.getBoundingClientRect(); probe.remove();
+      const cell = td.getBoundingClientRect(); const pad = getComputedStyle(td);
+      // A long value may go under its label (Calm, larger text): then there is nothing beside it to keep apart from.
+      const under = top - cell.top - parseFloat(pad.paddingTop) >= label.height * 0.9;
+      return { label: td.dataset.label, under, gap: Math.round(start - cell.left - parseFloat(pad.paddingLeft) - label.width) };
+    }).filter((g) => !g.under));
+    await expect.poll(async () => (await gaps()).length, 'the cards have values beside their labels').toBeGreaterThan(0);
+    expect((await gaps()).filter((g) => g.gap < 8), 'labels that touch their value').toEqual([]);
+  });
+}
+
 for (const [width, height] of [[1280, 800], [1440, 900]] as const) {
   test(`STORY-026 AC-8 at ${width} by ${height} a clicked point's details are where the person is looking, and the title and "Close" do not squeeze each other (web)`, async ({ page }) => {
     await page.setViewportSize({ width, height });

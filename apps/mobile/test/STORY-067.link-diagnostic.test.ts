@@ -1,6 +1,6 @@
 // STORY-067 (E2E diagnostic, written by react-developer): the log line names origin, path and reason, and never the token or fragment.
-import { describe, expect, it } from 'vitest';
-import { describeLink } from '../src/link-diagnostic.ts';
+import { describe, expect, it, vi } from 'vitest';
+import { describeLink, logStep } from '../src/link-diagnostic.ts';
 
 const TOKEN = 'A'.repeat(21) + 'b-_' + 'C'.repeat(19);
 const origins = ['http://10.0.2.2:4173'];
@@ -23,5 +23,16 @@ describe('STORY-067 link diagnostic line', () => {
     expect(line).toContain(`parsed=${reason}`);
     expect(line).not.toContain(TOKEN);
     expect(line).not.toContain('short');
+  });
+});
+
+describe('STORY-067 where a link came from', () => {
+  it('STORY-067 each step is a registered code, so the log keeps it and nothing else', () => {
+    const lines: string[] = [];
+    const spy = vi.spyOn(console, 'info').mockImplementation((l: string) => { lines.push(l); });
+    const other = vi.spyOn(console, 'log').mockImplementation((l: string) => { lines.push(l); });
+    for (const s of ['event', 'native', 'initial', 'boot_done'] as const) logStep(s);
+    spy.mockRestore(); other.mockRestore();
+    expect(lines.map((l) => JSON.parse(l))).toEqual([{ event: 'link_source_event' }, { event: 'link_source_native' }, { event: 'link_source_initial' }, { event: 'link_boot_done' }]);
   });
 });

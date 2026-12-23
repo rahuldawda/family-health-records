@@ -1,11 +1,10 @@
 // The Android app's root: one state machine over the slice 2 screens (sign-in, invite deep link, consent, join, Home, settings, lock).
 // No decisions of its own: sign-in, joining, consent order, lock timing and the lock toggle are @fhr/core's. This file only connects the
-// screens to the adapters (src/services.ts). Links (https invite links, the E2E debug link) are read here through expo-linking, because
+// screens to the adapters (src/services.ts). Links (https invite links, the E2E debug link) are read here through src/early-links.ts, because
 // +native-intent.ts keeps Expo Router on "/".
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { AppState, BackHandler, Linking as NativeLinking, View } from 'react-native';
 import Constants from 'expo-constants';
-import * as Linking from 'expo-linking';
 import { useTranslation } from 'react-i18next';
 import {
   CONSENT_VERSIONS, accountIdFromToken, afterKeep, afterSignIn, syncGroupMembership, createPersonChoice, createUiMode, personChoicePort, todayInIndia, type UiMode, clearInvite, createAppLock, inviteView, noInvite, openInvite, retryInvite, withPreview, type InviteState, type PreviewValue, decideLockToggleWithReason, joinWithInvite, parseInviteLink, signInWithGoogle,
@@ -57,7 +56,7 @@ import { EmergencyFlow } from './emergency/EmergencyFlow.tsx';
 import { DisclaimerFooter } from './DisclaimerFooter.tsx';
 import { AboutScreen, DisclaimerStep } from './disclaimer/index.ts';
 import { LICENCES } from './disclaimer/licences.generated.ts';
-import { setAppListening, takeEarlyLink } from './early-links.ts';
+import { subscribeLinks } from './early-links.ts';
 import { createLinkInbox } from './link-inbox.ts';
 import { stepApplies } from './disclaimer/step-applies.ts';
 import type { EmergencyStore } from './offline/emergency-store.ts';
@@ -201,7 +200,8 @@ export function AppRoot() {
 
   // S5-B3 (STORY-080): the saved emergency cards, their key and every file of the feature are wiped BEFORE the next screen is drawn, on every way out of the account; `next` is that screen.
   const endOffline = useCallback(async (reason: 'sign_out' | 'unauthorized' | 'deletion_requested' | 'membership_ended', next: () => void = () => {}): Promise<void> => {
-    setOfflineOnly(null); await offlineLocal.clear(); await ackLocal.clear(); // the queued acknowledgement and its local memory go with the session (S5-B5)
+    // the saved-copy mode is not ended here: each caller ends it with its screen change, or the normal Home would be drawn (and ask for the people) during the wipe
+    await offlineLocal.clear(); await ackLocal.clear(); // the queued acknowledgement and its local memory go with the session (S5-B5)
     const rt = await offlineRuntime;
     if (rt) await rt.session.end(reason, next); else next();
   }, []);
@@ -234,7 +234,7 @@ export function AppRoot() {
         if (!r.ok) throw Object.assign(new Error('not read'), { status: r.status }); // the status lets a 401 or 403 reach the guard
         return r.state;
       },
-      signOut: async () => { await endOffline('membership_ended'); await supabase.auth.signOut({ scope: 'local' }); setIn(false); setScreen('removed'); },
+      signOut: async () => { await endOffline('membership_ended'); await supabase.auth.signOut({ scope: 'local' }); setOfflineOnly(null); setIn(false); setScreen('removed'); },
       now: () => new Date().toISOString(),
     });
   }, [setIn, endOffline]);
@@ -340,7 +340,7 @@ export function AppRoot() {
       } catch { verdict = 'unknown'; }
       if (!live) return;
       if (verdict === 'pass') { setOfflineOnly(null); await enterApp(); return; }
-      if (verdict === 'negative') { await endOffline('membership_ended'); await supabase.auth.signOut({ scope: 'local' }); setIn(false); setScreen('signin'); return; }
+      if (verdict === 'negative') { await endOffline('membership_ended'); await supabase.auth.signOut({ scope: 'local' }); setOfflineOnly(null); setIn(false); setScreen('signin'); return; }
       // no answer: stay on the saved copy and ask again, slower each time (2 s, 4 s ... at most 60 s)
       timer = setTimeout(() => { void attempt(n + 1); }, Math.min(60_000, 2000 * 2 ** n));
     };
@@ -385,23 +385,23 @@ export function AppRoot() {
       setIn(hasSession);
       setScreen(hasSession ? 'gate' : 'signin');
       if (hasSession) void enterApp();
-      try {
-        const url = await Linking.getInitialURL();
-        if (url && live) inbox.receiveInitial(url);
-      } catch { /* no initial link */ }
-      if (live) inbox.bootDone();
+      // Nothing is awaited between the first screen and this: a link held during boot must not wait on anything that may never answer (STORY-067).
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      if (process.env.EXPO_PUBLIC_E2E_STANDIN === '1') (require('./link-diagnostic.ts') as typeof import('./link-diagnostic.ts')).logStep('boot_done');
+      inbox.bootDone();
     })();
-    // a link that arrived before this screen mounted was kept by early-links.ts; it is treated like any link that arrives during boot
-    const early = takeEarlyLink();
-    setAppListening(true);
-    if (early) handleUrl(early, 'event');
-    const sub = Linking.addEventListener('url', (e) => handleUrl(e.url, 'event'));
+    // every link, also one that arrived before this screen mounted, comes from early-links.ts, once
+    const unsubscribeLinks = subscribeLinks((url, source) => {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      if (process.env.EXPO_PUBLIC_E2E_STANDIN === '1') (require('./link-diagnostic.ts') as typeof import('./link-diagnostic.ts')).logStep(source);
+      if (source === 'initial') inbox.receiveInitial(url); else handleUrl(url, 'event');
+    });
     const { data: auth } = supabase.auth.onAuthStateChange((event) => {
       // Every way out ends here (the button, a removed member, account deletion, sign in again): the engine temporary copies of reports go with the session (STORY-080, THREAT_MODEL P-M5),
       // then the saved cards are wiped, and only then is the next screen drawn.
-      if (event === 'SIGNED_OUT') { sweepEngineTemps(); purgeHttpCache(); void endOffline('unauthorized', () => { void sweepSettledWithin().then(() => { setLookSetup(false); setLookOpen(false); setPick(null); setIn(false); setUi(newUiMode()); setScreen((s) => screenAfterSignedOut(s, refusedRef.current)); }); }); }
+      if (event === 'SIGNED_OUT') { sweepEngineTemps(); purgeHttpCache(); void endOffline('unauthorized', () => { void sweepSettledWithin().then(() => { setOfflineOnly(null); setLookSetup(false); setLookOpen(false); setPick(null); setIn(false); setUi(newUiMode()); setScreen((s) => screenAfterSignedOut(s, refusedRef.current)); }); }); }
     });
-    return () => { live = false; setAppListening(false); sub.remove(); auth.subscription.unsubscribe(); };
+    return () => { live = false; unsubscribeLinks(); auth.subscription.unsubscribe(); };
   }, [inbox, handleUrl, setIn, enterApp, endOffline]);
 
   // A look that was not saved (offline or a failed save) is sent again when the app comes back and every 15 seconds while it waits.
@@ -602,7 +602,7 @@ export function AppRoot() {
     await sweepSettledWithin(); // the copies of a report in hand are gone before the sign-in screen draws (security L-A7-1)
     purgeHttpCache(); // the network client keeps no disk cache; this removes any http-cache folder an older build left (STORY-080)
     setInvite(clearInvite); setJoinError(null); setProblem('unknown');
-    setIn(false); setStatus('idle'); setScreen('signin'); setUi(newUiMode()); setLookSetup(false); setLookOpen(false); setPick(null);
+    setOfflineOnly(null); setIn(false); setStatus('idle'); setScreen('signin'); setUi(newUiMode()); setLookSetup(false); setLookOpen(false); setPick(null);
   }
 
   async function unlock() {
@@ -620,7 +620,7 @@ export function AppRoot() {
     await supabase.auth.signOut({ scope: 'local' });
     lock?.setEnabled(false);
     await lockPreference.save(false);
-    setLockProblem(null); setLockOffNotice(true); setIn(false); setScreen('signin'); bump();
+    setLockProblem(null); setLockOffNotice(true); setOfflineOnly(null); setIn(false); setScreen('signin'); bump();
     void doSignIn();
   }
 
@@ -740,7 +740,7 @@ export function AppRoot() {
     body = deleteOpen ? (
       <DeleteFlow
         family={familyApi} token={accessToken} calm={look.mode === 'calm'} signOutHere={async () => { await supabase.auth.signOut({ scope: 'local' }); }} wipeCache={async () => { await groupStore.clear(); await endOffline('deletion_requested'); }}
-        onDeleted={(r) => { setDeleteOpen(false); setIn(false); setInvite(clearInvite); setStatus('idle'); setUi(newUiMode()); setDeleted(r); }}
+        onDeleted={(r) => { setDeleteOpen(false); setOfflineOnly(null); setIn(false); setInvite(clearInvite); setStatus('idle'); setUi(newUiMode()); setDeleted(r); }}
         onDownloadFirst={() => { setDeleteOpen(false); setExportScope('mine'); }} onTransfer={() => { setDeleteOpen(false); setScreen('family'); }} onOpenPeople={() => { setDeleteOpen(false); setScreen('family'); }} onBack={() => setDeleteOpen(false)}
       />
     ) : exportScope ? (

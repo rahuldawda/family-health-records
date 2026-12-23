@@ -16,6 +16,8 @@
     "countAll_other": "Showing all {{count}} reports.",
     "showOlder": "Show older reports",
     "olderLoading": "Loading older reports...",
+    "someMissing": "Some people's reports are not shown. Try again.",
+    "someMissingOffline": "Some people's reports are not shown. Needs a connection.",
     "group": { "undated": "Undated" },
     "table": { "date": "Date", "type": "Type", "lab": "Lab or hospital", "person": "Person", "status": "Status" },
     "row": {

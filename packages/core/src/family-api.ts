@@ -8,11 +8,11 @@ import type { DeletionStatus } from './account-deletion.ts';
 import type { EmergencyCardPort, EmergencyCardRow } from './insights/emergency-card.ts';
 import type { DocumentLite, LeaveRequestRow, LeaveStatus } from './leave-view.ts';
 import type { GroupState } from './group-sync.ts';
+import { matchesOf, type DuplicateCheck } from './extraction/duplicates.ts';
 import { afterCursorFilter, type TimelineCursor } from './insights/timeline.ts';
 import { REPORT_COLUMNS, parseReportDoc, parseValueRow, type ReportDoc } from './insights/report-doc.ts';
 import { isReportType, type ReportTypeKey } from './insights/activity-reports.ts';
 import type { ValueRow } from './insights/report-values.ts';
-import { matchesOf, type DuplicateCheck } from './extraction/duplicates.ts';
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
 const str = (v: unknown): string => (typeof v === 'string' ? v : '');
