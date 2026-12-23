@@ -11,12 +11,19 @@ tags:
     file: subflows/sign-in-as.yaml
     env:
       WHO: owner
+# none of the two values is checked yet, so Home has no "Values to check" card: the way in is Trends
+- runFlow:
+    file: subflows/open-trends.yaml
+- extendedWaitUntil:
+    visible:
+      id: trends-waiting
+    timeout: 30000
 - scrollUntilVisible:
     element:
-      id: review-card-check
+      id: trends-waiting-check
     timeout: 20000
 - tapOn:
-    id: review-card-check
+    id: trends-waiting-check
 - extendedWaitUntil:
     visible:
       id: review-start

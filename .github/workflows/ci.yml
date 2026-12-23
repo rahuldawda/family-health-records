@@ -225,13 +225,15 @@ jobs:
         run: |
           set -euo pipefail
           node --test scripts/ci/setup-retry.test.mjs
+          node --test scripts/ci/android-parts.test.mjs
           bash scripts/ci/test-retry.sh
           bash scripts/ci/test-adb-bounded.sh
           bash scripts/ci/test-apt-deb-cache.sh
           bash scripts/ci/test-functions-log-report.sh
+          node --test scripts/ci/flow-env.test.mjs
           node --test scripts/ci/flake-ledger.test.mjs scripts/ci/branch-ledger.test.mjs scripts/ci/s3-sigv4.test.mjs scripts/ci/check-expo-pins.test.mjs scripts/ci/protected-list.test.mjs
           node --test scripts/ci/check-pdfium-lock.test.mjs scripts/ci/verify-pdfium.test.mjs scripts/ci/check-apk-pdfium.test.mjs scripts/ci/check-engines-report.test.mjs scripts/ci/engine-decisions.test.mjs scripts/ci/android-engines-ci.test.mjs scripts/ci/fetch-pdfium.test.mjs scripts/ci/lock-for-abis.test.mjs scripts/ci/write-engine-fixtures.test.mjs
-          node --test scripts/ci/check-build-values.test.mjs
+          node --test scripts/ci/check-build-values.test.mjs scripts/ci/workflow-checkout-order.test.mjs
       - name: Expo-pinned packages match the Expo SDK (docs/CI.md, "Expo-pinned packages")
         if: needs.changes.outputs.lint_types != 'false'
         run: node scripts/ci/check-expo-pins.mjs
@@ -852,21 +854,183 @@ jobs:
           echo "web-e2e shards: ${SHARDS}"
           [ "${SHARDS}" = "success" ]
 
-  android:
-    name: android
+  # ---- Android (docs/CI.md, "Android in parallel parts"): android-build makes the one E2E APK and runs its gates, the android-part jobs run the flows on an emulator each, and `android`
+  # (the required check) passes only when all of them did. When `changes` says Android is not affected, the first two are skipped and `android` passes.
+  android-build:
+    name: android (build)
     needs: [changes, supabase-images]
-    # Run even if `changes` failed (its outputs are then empty, which means "run"), and never leave the required check unreported.
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && needs.changes.outputs.android != 'false' }}
     runs-on: ubuntu-latest
-    # The PR budget is 20 minutes (measured 15.8 to 17.2 min cold, docs/CI.md). The limit is a safety
-    # net above that for a cold Gradle cache; the job summary shows where the time went.
-    # Runs other than PRs build both ABIs (about 7 min more), and the nightly adds the design screenshots, the 5-minute lock flow (about
-    # 10 min) and the six slice 3 flows (about 18 min). A PR with the label full-android runs the same flows (x86_64 only): about 50 min
-    # estimated from run 50599074402, so it gets the same limit as the other runs.
-    # 23 Dec 2026, S5-A8 and S5-A9: the add-a-report flows of two slices do not fit 60 min. Measured: A8 starts 26 min into the flows step (job 158314513194), and the flows after the uploads
-    # took about 14 min (job 158307968336, 38 min in all). Estimated: A8 23 min, A9 12 min, S5-B7 up to 8 min. So about 80 min for the flows step on a PR. This is a stopgap until the flows run in
-    # parallel jobs; the limits are a safety net, not a budget.
-    timeout-minutes: ${{ (github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'full-android')) && 125 || 155 }}
+    # Measured before the split: about 11 min from job start to the signed APK on a pull request (job 158245020727). main and nightly build both ABIs (about 7 min more).
+    timeout-minutes: 35
+    permissions:
+      contents: read
+    steps:
+      - name: Reserve the stack's ports from the ephemeral range
+        run: sudo -n sysctl -w "net.ipv4.ip_local_reserved_ports=${FHR_RESERVED_PORTS}" || echo "::warning title=Ports not reserved::sysctl failed; scripts/ci/check-ports.sh tries again"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: bash scripts/ci/timing.sh mark "job start"
+      - uses: ./.github/actions/setup
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+      # Read-only on pull requests and read-write on main (the action's default), so PRs reuse main's cache.
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - name: Android SDK platform and build tools
+        timeout-minutes: 10
+        run: |
+          set -euo pipefail
+          yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          sdk="${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager"
+          # Newer platforms carry a minor version in the package name (e.g. android-37.0): take the listed one.
+          compile_pkg="$("${sdk}" --list 2>/dev/null | grep -oE "platforms;android-${ANDROID_COMPILE_SDK}(\.[0-9]+)?\b" | sort -u | head -1 || true)"
+          echo "compile platform package: ${compile_pkg:-not listed, Gradle installs it}"
+          bash scripts/ci/retry.sh --label sdkmanager-install -- "${sdk}" --install "platforms;android-${ANDROID_API_LEVEL}" ${compile_pkg:+"${compile_pkg}"} "build-tools;${ANDROID_BUILD_TOOLS}"
+          echo "${ANDROID_HOME}/build-tools/${ANDROID_BUILD_TOOLS}" >> "${GITHUB_PATH}"
+      - run: bash scripts/ci/timing.sh mark "setup, SDK"
+      # Slice 2 Maestro flows sign in against the local backend and the stand-in, which the emulator reaches at 10.0.2.2. The E2E build
+      # flags are build-time only; this APK is for the emulator, never a release. Its secret-free job rules are in docs/CI.md.
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        with:
+          version: ${{ env.SUPABASE_CLI_VERSION }}
+      # Restores the cached Supabase images so the start below pulls nothing (docs/CI.md, "Supabase image cache"). A miss is fine.
+      - uses: ./.github/actions/supabase-images
+      - name: Start local Supabase
+        timeout-minutes: 10
+        run: bash scripts/ci/start-supabase.sh --workdir backend -x studio,mailpit,imgproxy,realtime,postgres-meta
+      - name: Export local stack settings
+        run: bash scripts/ci/export-stack-env.sh
+      # The E2E build holds the address of the object store (the stack network's gateway); the parts below check that theirs is the same one.
+      - name: Object store address for the E2E build
+        run: echo "E2E_STORAGE_HOST=$(docker network inspect supabase_network_family-health-records -f '{{range .IPAM.Config}}{{.Gateway}}{{end}}')" >> "${GITHUB_ENV}"
+      - name: E2E build flags (emulator address of the local backend)
+        run: |
+          set -euo pipefail
+          {
+            echo "EXPO_PUBLIC_E2E_STANDIN=1"
+            echo 'EXPO_PUBLIC_E2E_REMOVAL_THRESHOLDS={"blankInkMax":0.2,"blankTextItemsMax":20,"graphAreaMin":0.01,"graphTextItemsMax":100,"minSignals":2,"maxRemovedFraction":0.75,"removalRateTarget":0}'
+            echo "EXPO_PUBLIC_SUPABASE_URL=http://10.0.2.2:54321"
+            echo "EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=${SUPABASE_PUBLISHABLE_KEY}"
+          } >> "${GITHUB_ENV}"
+      - run: bash scripts/ci/timing.sh mark "local backend (keys and address for the build)"
+      # S5-A5 (ADR-010 D3.1). The lock must be complete and the four pinned PDFium archives must be the locked bytes with a valid build attestation from the upstream project, before anything is built from them.
+      - name: PDFium lock check (S5-A5 gate 4)
+        run: node scripts/ci/check-pdfium-lock.mjs apps/mobile/modules/fhr-pdf/pdfium.lock.json
+      - name: Verify the four PDFium archives and their attestations (S5-A5 gate 1)
+        timeout-minutes: 5
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/ci/verify-pdfium.mjs --lock apps/mobile/modules/fhr-pdf/pdfium.lock.json --dir "${RUNNER_TEMP}/pdfium" --download
+      # The engine self-test of the E2E build runs these synthetic files; the web code's decisions for the same files are what its report is compared with (gate 3).
+      - name: Engine self-test fixtures and the web decisions (S5-A5 gate 3)
+        run: |
+          set -euo pipefail
+          node scripts/ci/write-engine-fixtures.mjs
+          node scripts/ci/engine-decisions.mjs --out "${RUNNER_TEMP}/web-decisions.json"
+      - name: Expo prebuild (Android)
+        timeout-minutes: 8
+        run: pnpm --filter @fhr/mobile run prebuild:android
+      - run: bash scripts/ci/timing.sh mark "prebuild"
+      # ABIs (owner decision 20 Dec 2026, ADR-008 update): on pull requests only x86_64, the emulator's ABI; on main, nightly and manual
+      # runs x86_64 and arm64-v8a (phones, the 16 KB check on the ABI that matters). The other two ABIs are skipped everywhere.
+      # This is the same command as `build:apk` in apps/mobile/package.json with the ABI list taken from the event; keep them in step.
+      # A safety net, not the budget: a cold build took 11.6 to 15+ min on PR runs (the Gradle cache is
+      # written on main only, so a PR branch is cold until main has run).
+      - name: Gradle release build
+        timeout-minutes: 20
+        env:
+          NATIVE_ARCHITECTURES: ${{ github.event_name == 'pull_request' && 'x86_64' || 'x86_64,arm64-v8a' }}
+        run: |
+          set -euo pipefail
+          echo "native architectures: ${NATIVE_ARCHITECTURES}"
+          cd apps/mobile/android
+          # Maven Central answers 429 now and then (io.legere:pdfiumandroid, okio). Gradle retries a repository request 3 times with a short backoff by
+          # default; these two Gradle properties (not in the user guide, found in Gradle 8.14.3 and measured there, docs/CI.md "Maven Central 429") make it
+          # 6 tries with a 2 s doubling backoff (about 60 s in all) before the failure reaches retry.sh, which then waits 60 s and runs the build once more.
+          bash "${GITHUB_WORKSPACE}/scripts/ci/retry.sh" --label gradle-build --delay 60 -- ./gradlew assembleRelease --no-daemon --build-cache --console=plain -Dorg.gradle.internal.repository.max.tentatives=6 -Dorg.gradle.internal.repository.initial.backoff=2000 "-PreactNativeArchitectures=${NATIVE_ARCHITECTURES}" "-Ppdfium.archives=${RUNNER_TEMP}/pdfium"
+      # Known-vulnerability audit of the resolved Android dependencies (docs/CI.md, "Gradle dependency audit"): osv-scanner (pinned, SHA-256 checked),
+      # no account. Runs on the dependencies the build above just downloaded, so it adds well under a minute. Allow-list: scripts/ci/osv-scanner.toml.
+      - name: Audit Gradle dependencies (osv-scanner)
+        timeout-minutes: 6
+        run: bash scripts/ci/gradle-audit.sh
+      - name: Locate the APK
+        run: |
+          set -euo pipefail
+          mapfile -t apks < <(find apps/mobile/android/app/build/outputs/apk -name '*.apk' -type f)
+          if [ "${#apks[@]}" -ne 1 ]; then
+            echo "::error::expected exactly one APK under apps/mobile/android/app/build/outputs/apk, found ${#apks[@]}"
+            printf '%s\n' "${apks[@]}"
+            exit 1
+          fi
+          echo "APK_PATH=${GITHUB_WORKSPACE}/${apks[0]}" >> "${GITHUB_ENV}"
+      - run: bash scripts/ci/timing.sh mark "gradle build"
+      # S5-A5 gate 2: our pinned libpdfium.so is in the APK on every ABI this run built, the AAR's copy is nowhere, 64-bit libraries are 16 KB aligned, no V8 or XFA symbol. The ABI list is the build step's (keep in step).
+      - name: Lock for the ABIs this run built
+        env:
+          NATIVE_ARCHITECTURES: ${{ github.event_name == 'pull_request' && 'x86_64' || 'x86_64,arm64-v8a' }}
+        run: node scripts/ci/lock-for-abis.mjs --lock apps/mobile/modules/fhr-pdf/pdfium.lock.json --abis "${NATIVE_ARCHITECTURES}" --out "${RUNNER_TEMP}/built-abis"
+      - name: APK gate, the pinned PDFium on every ABI built (S5-A5 gate 2)
+        run: node scripts/ci/check-apk-pdfium.mjs --apk "${APK_PATH}" --lock "${RUNNER_TEMP}/built-abis/pdfium.lock.json"
+      - name: 16 KB page-size alignment (ADR-002 item 4)
+        run: zipalign -c -P 16 -v 4 "${APK_PATH}"
+      # zipalign proves the zip layout; this proves every native library's LOAD segments are 16 KB
+      # aligned (a 4 KB-linked .so passes zipalign but fails on a 16 KB device). The self-test first shows
+      # the check rejects a 4 KB library and accepts a 16 KB one.
+      - name: 16 KB ELF segment alignment
+        run: |
+          bash scripts/ci/check-elf-alignment.sh --self-test
+          bash scripts/ci/check-elf-alignment.sh "${APK_PATH}"
+      - name: Positive control, the E2E APK holds the test switch the release check looks for
+        run: node scripts/ci/check-release-artefacts.mjs --expect-found --apk "${APK_PATH}"
+      - name: Target SDK and permissions check
+        run: pnpm --filter @fhr/mobile run check:apk "${APK_PATH}" --inventory "${GITHUB_WORKSPACE}/docs/compliance/DATA_INVENTORY.md" --e2e-network-config
+      # The Expo template signs the release build with its PUBLIC debug key (apps/mobile/README.md), so this normally ends at "APK already signed". The key made here is only the
+      # fallback for an unsigned build. The real signing key never reaches a pull_request job (ADR-008).
+      - name: Sign for the emulator when the build is unsigned
+        run: |
+          set -euo pipefail
+          if apksigner verify "${APK_PATH}" > /dev/null 2>&1; then
+            echo "APK already signed"
+            exit 0
+          fi
+          ks="${RUNNER_TEMP}/ci-only.keystore"
+          keytool -genkeypair -keystore "${ks}" -storepass ci-only-pass -keypass ci-only-pass -alias ci -keyalg RSA -keysize 2048 -validity 2 -dname "CN=ci-only" > /dev/null
+          apksigner sign --ks "${ks}" --ks-pass pass:ci-only-pass --key-pass pass:ci-only-pass "${APK_PATH}"
+          apksigner verify "${APK_PATH}"
+          rm -f "${ks}"
+      # One build for every part. The APK is for the emulator only (E2E switches, signed with the Expo template's public debug key): kept 1 day.
+      - name: Hand the APK and what was built into it to the parts
+        run: |
+          set -euo pipefail
+          mkdir -p "${RUNNER_TEMP}/android-e2e"
+          cp "${APK_PATH}" "${RUNNER_TEMP}/android-e2e/app-e2e.apk"
+          cp "${RUNNER_TEMP}/web-decisions.json" "${RUNNER_TEMP}/android-e2e/web-decisions.json"
+          printf 'SUPABASE_PUBLISHABLE_KEY=%s\nE2E_STORAGE_HOST=%s\n' "${SUPABASE_PUBLISHABLE_KEY}" "${E2E_STORAGE_HOST}" > "${RUNNER_TEMP}/android-e2e/build-inputs.env"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-e2e-apk
+          path: ${{ runner.temp }}/android-e2e
+          if-no-files-found: error
+          retention-days: 1
+      - run: bash scripts/ci/timing.sh mark "APK checks and hand-over"
+      - if: always()
+        run: bash scripts/ci/timing.sh summary
+
+  android-part:
+    name: android (${{ matrix.part }})
+    needs: [changes, supabase-images, android-build]
+    if: ${{ !cancelled() && needs.changes.outputs.android != 'false' && needs.android-build.result == 'success' }}
+    runs-on: ubuntu-latest
+    # A safety net: a part is planned at about 27 min or less on a pull request; the nightly tier and the design screenshots add up to half an hour to two parts.
+    timeout-minutes: ${{ (github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'full-android') && !contains(github.event.pull_request.labels.*.name, 'design-screenshots')) && 60 || 100 }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # the parts of scripts/ci/android-parts.sh (scripts/ci/android-parts.test.mjs keeps the two lists equal)
+        part: [core, records, upload, suggestions, duplicates, device]
     permissions:
       contents: read
     env:
@@ -877,35 +1041,28 @@ jobs:
       # The nightly tier: the 5-minute lock flow (STORY-078 AC re-lock) and the six slice 3 family-setup flows. Runs in the nightly run, on a PR
       # with the label full-android, and in a manual run with the box nightly_flows ticked.
       RUN_NIGHTLY: ${{ (github.event_name == 'schedule' || (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'full-android')) || (github.event_name == 'workflow_dispatch' && inputs.nightly_flows)) && '1' || '0' }}
+      ANDROID_PART: ${{ matrix.part }}
     steps:
-      - name: Not affected by this change
-        if: needs.changes.outputs.android == 'false'
-        env:
-          REASON: ${{ needs.changes.outputs.reason }}
-        run: |
-          printf '### %s: not affected\n\nNo work done in this job. %s\n' "${GITHUB_JOB}" "${REASON}" >> "${GITHUB_STEP_SUMMARY}"
       - name: Reserve the stack's ports from the ephemeral range
-        if: needs.changes.outputs.android != 'false'
         run: sudo -n sysctl -w "net.ipv4.ip_local_reserved_ports=${FHR_RESERVED_PORTS}" || echo "::warning title=Ports not reserved::sysctl failed; scripts/ci/check-ports.sh tries again"
-      - if: needs.changes.outputs.android != 'false'
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - if: needs.changes.outputs.android != 'false'
-        run: bash scripts/ci/timing.sh mark "job start"
-      - if: needs.changes.outputs.android != 'false'
-        uses: ./.github/actions/setup
-      - if: needs.changes.outputs.android != 'false'
-        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+      - run: bash scripts/ci/timing.sh mark "job start"
+      - uses: ./.github/actions/setup
+      - name: What this part runs (scripts/ci/android-parts.sh)
+        id: part
+        run: bash scripts/ci/android-parts.sh flags "${ANDROID_PART}" | tee -a "${GITHUB_OUTPUT}"
+        shell: bash # = bash -eo pipefail: a failing flags command must not hide behind tee
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: ${{ env.JAVA_VERSION }}
       # Read-only on pull requests and read-write on main (the action's default), so PRs reuse main's cache.
-      - if: needs.changes.outputs.android != 'false'
+      - if: steps.part.outputs.gradle == 'true'
         uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
       - name: Android SDK platform and build tools
         timeout-minutes: 10
-        if: needs.changes.outputs.android != 'false'
         run: |
           set -euo pipefail
           yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
@@ -916,36 +1073,29 @@ jobs:
           bash scripts/ci/retry.sh --label sdkmanager-install -- "${sdk}" --install "platforms;android-${ANDROID_API_LEVEL}" ${compile_pkg:+"${compile_pkg}"} "build-tools;${ANDROID_BUILD_TOOLS}"
           echo "${ANDROID_HOME}/build-tools/${ANDROID_BUILD_TOOLS}" >> "${GITHUB_PATH}"
       - name: Allow KVM for the emulator
-        if: needs.changes.outputs.android != 'false'
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
           ls -l /dev/kvm
-      - if: needs.changes.outputs.android != 'false'
-        run: bash scripts/ci/timing.sh mark "setup, SDK, KVM"
+      - run: bash scripts/ci/timing.sh mark "setup, SDK, KVM"
       # Slice 2 Maestro flows sign in against the local backend and the stand-in, which the emulator reaches at 10.0.2.2. The E2E build
       # flags are build-time only; this APK is for the emulator, never a release. Its secret-free job rules are in docs/CI.md.
-      - if: needs.changes.outputs.android != 'false'
-        uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
         with:
           version: ${{ env.SUPABASE_CLI_VERSION }}
       # Restores the cached Supabase images so the start below pulls nothing (docs/CI.md, "Supabase image cache"). A miss is fine.
-      - if: needs.changes.outputs.android != 'false'
-        uses: ./.github/actions/supabase-images
+      - uses: ./.github/actions/supabase-images
       - name: Start local Supabase
         timeout-minutes: 10
-        if: needs.changes.outputs.android != 'false'
         run: bash scripts/ci/start-supabase.sh --workdir backend -x studio,mailpit,imgproxy,realtime,postgres-meta
       - name: Export local stack settings
-        if: needs.changes.outputs.android != 'false'
         run: bash scripts/ci/export-stack-env.sh
       # CI-only Google stand-in (OD-019, ADR-003 addendum): plays Google in the sign-in tests. It binds 0.0.0.0 because the trust shim's
       # container and (android job) the emulator reach it through the host; the runner is a throwaway VM. No job that runs this has
       # an environment, a secret or more than contents: read (guard test ops/test/STORY-085.standin-not-in-prod.test.ts).
       - name: Start the CI-only stand-in OIDC provider
         timeout-minutes: 2
-        if: needs.changes.outputs.android != 'false'
         env:
           STANDIN_ISSUER: https://accounts.google.com
           STANDIN_HOST: "0.0.0.0"
@@ -967,7 +1117,6 @@ jobs:
       # any other host), so FHR_TEST_OIDC_JWKS_URL points at the Docker network gateway.
       - name: Trust the stand-in in the local Auth container (CI-only shim)
         timeout-minutes: 4
-        if: needs.changes.outputs.android != 'false'
         run: |
           set -euo pipefail
           bash backend/supabase/scripts/ci-only/trust-standin.sh
@@ -975,15 +1124,12 @@ jobs:
           echo "FHR_TEST_OIDC_JWKS_URL=http://${gateway}:54990/jwks.json" >> "${GITHUB_ENV}"
       - name: Wait for Auth to be healthy after its restart
         timeout-minutes: 4
-        if: needs.changes.outputs.android != 'false'
         run: bash scripts/ci/wait-for-auth.sh
       # S5-A7: the S3 stand-in (same action and script as web-e2e). Adding a report PUTs to the signed URL the functions make from its endpoint, so without it the save fails. The test build
       # may use plain HTTP to its address (E2E_STORAGE_HOST, read by plugins/with-e2e-network.ts at prebuild). UNVERIFIED: that the emulator can open a connection to the Docker gateway address.
-      - if: needs.changes.outputs.android != 'false'
-        uses: ./.github/actions/minio-image
+      - uses: ./.github/actions/minio-image
       - name: Start MinIO (S3 stand-in for R2 and B2)
         timeout-minutes: 3
-        if: needs.changes.outputs.android != 'false'
         run: |
           set -euo pipefail
           bash scripts/ci/minio.sh start --functions-env "${RUNNER_TEMP}/minio-functions.env" --test-env "${RUNNER_TEMP}/minio-test.env"
@@ -992,7 +1138,6 @@ jobs:
           echo "E2E_STORAGE_HOST=${gateway}" >> "${GITHUB_ENV}"
       - name: Serve Edge Functions in the background
         timeout-minutes: 4
-        if: needs.changes.outputs.android != 'false'
         env:
           FUNCTIONS_ENV_FILE: ${{ runner.temp }}/functions.env
           MINIO_ENV_FILE: ${{ runner.temp }}/minio-functions.env
@@ -1001,7 +1146,6 @@ jobs:
           echo "FUNCTIONS_LOG_FILE=${RUNNER_TEMP}/functions-serve.log" >> "${GITHUB_ENV}"
           FUNCTIONS_LOG_FILE="${RUNNER_TEMP}/functions-serve.log" bash scripts/ci/serve-functions.sh
       - name: E2E build flags (emulator address of the local backend)
-        if: needs.changes.outputs.android != 'false'
         run: |
           set -euo pipefail
           {
@@ -1010,112 +1154,40 @@ jobs:
             echo "EXPO_PUBLIC_SUPABASE_URL=http://10.0.2.2:54321"
             echo "EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=${SUPABASE_PUBLISHABLE_KEY}"
           } >> "${GITHUB_ENV}"
-      - if: needs.changes.outputs.android != 'false'
-        run: bash scripts/ci/timing.sh mark "local backend, stand-in, shim, functions"
-      # S5-A5 (ADR-010 D3.1). The lock must be complete and the four pinned PDFium archives must be the locked bytes with a valid build attestation from the upstream project, before anything is built from them.
-      - name: PDFium lock check (S5-A5 gate 4)
-        if: needs.changes.outputs.android != 'false'
-        run: node scripts/ci/check-pdfium-lock.mjs apps/mobile/modules/fhr-pdf/pdfium.lock.json
-      - name: Verify the four PDFium archives and their attestations (S5-A5 gate 1)
+      - run: bash scripts/ci/timing.sh mark "local backend, stand-in, shim, functions"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: android-e2e-apk
+          path: ${{ runner.temp }}/android-e2e
+      # The APK was built against another runner's local stack: a different key or gateway here would fail every flow with a network error, so say so at once.
+      - name: The APK's backend is this job's backend
+        run: |
+          set -euo pipefail
+          here="$(printf 'SUPABASE_PUBLISHABLE_KEY=%s\nE2E_STORAGE_HOST=%s\n' "${SUPABASE_PUBLISHABLE_KEY}" "${E2E_STORAGE_HOST}")"
+          if [ "${here}" != "$(cat "${RUNNER_TEMP}/android-e2e/build-inputs.env")" ]; then
+            echo "::error title=The APK does not match this job's backend::the local publishable key or the Docker gateway differs from the build job's (docs/CI.md, Android in parallel parts)"
+            exit 1
+          fi
+          echo "APK_PATH=${RUNNER_TEMP}/android-e2e/app-e2e.apk" >> "${GITHUB_ENV}"
+      - if: steps.part.outputs.gradle == 'true'
+        name: PDFium archives for the Gradle build (same check as the build job)
         timeout-minutes: 5
-        if: needs.changes.outputs.android != 'false'
         env:
           GH_TOKEN: ${{ github.token }}
         run: node scripts/ci/verify-pdfium.mjs --lock apps/mobile/modules/fhr-pdf/pdfium.lock.json --dir "${RUNNER_TEMP}/pdfium" --download
       # The engine self-test of the E2E build runs these synthetic files; the web code's decisions for the same files are what its report is compared with (gate 3).
-      - name: Engine self-test fixtures and the web decisions (S5-A5 gate 3)
-        if: needs.changes.outputs.android != 'false'
+      - if: steps.part.outputs.gradle == 'true'
+        name: Engine fixtures for the generated project
         run: |
           set -euo pipefail
           node scripts/ci/write-engine-fixtures.mjs
           node scripts/ci/engine-decisions.mjs --out "${RUNNER_TEMP}/web-decisions.json"
-      - name: Expo prebuild (Android)
+      - if: steps.part.outputs.gradle == 'true'
+        name: Expo prebuild (Android)
         timeout-minutes: 8
-        if: needs.changes.outputs.android != 'false'
         run: pnpm --filter @fhr/mobile run prebuild:android
-      - if: needs.changes.outputs.android != 'false'
-        run: bash scripts/ci/timing.sh mark "prebuild"
-      # ABIs (owner decision 20 Dec 2026, ADR-008 update): on pull requests only x86_64, the emulator's ABI; on main, nightly and manual
-      # runs x86_64 and arm64-v8a (phones, the 16 KB check on the ABI that matters). The other two ABIs are skipped everywhere.
-      # This is the same command as `build:apk` in apps/mobile/package.json with the ABI list taken from the event; keep them in step.
-      # A safety net, not the budget: a cold build took 11.6 to 15+ min on PR runs (the Gradle cache is
-      # written on main only, so a PR branch is cold until main has run).
-      - name: Gradle release build
-        if: needs.changes.outputs.android != 'false'
-        timeout-minutes: 20
-        env:
-          NATIVE_ARCHITECTURES: ${{ github.event_name == 'pull_request' && 'x86_64' || 'x86_64,arm64-v8a' }}
-        run: |
-          set -euo pipefail
-          echo "native architectures: ${NATIVE_ARCHITECTURES}"
-          cd apps/mobile/android
-          # Maven Central answers 429 now and then (io.legere:pdfiumandroid, okio). Gradle retries a repository request 3 times with a short backoff by
-          # default; these two Gradle properties (not in the user guide, found in Gradle 8.14.3 and measured there, docs/CI.md "Maven Central 429") make it
-          # 6 tries with a 2 s doubling backoff (about 60 s in all) before the failure reaches retry.sh, which then waits 60 s and runs the build once more.
-          bash "${GITHUB_WORKSPACE}/scripts/ci/retry.sh" --label gradle-build --delay 60 -- ./gradlew assembleRelease --no-daemon --build-cache --console=plain -Dorg.gradle.internal.repository.max.tentatives=6 -Dorg.gradle.internal.repository.initial.backoff=2000 "-PreactNativeArchitectures=${NATIVE_ARCHITECTURES}" "-Ppdfium.archives=${RUNNER_TEMP}/pdfium"
-      # Known-vulnerability audit of the resolved Android dependencies (docs/CI.md, "Gradle dependency audit"): osv-scanner (pinned, SHA-256 checked),
-      # no account. Runs on the dependencies the build above just downloaded, so it adds well under a minute. Allow-list: scripts/ci/osv-scanner.toml.
-      - name: Audit Gradle dependencies (osv-scanner)
-        if: needs.changes.outputs.android != 'false'
-        timeout-minutes: 6
-        run: bash scripts/ci/gradle-audit.sh
-      - name: Locate the APK
-        if: needs.changes.outputs.android != 'false'
-        run: |
-          set -euo pipefail
-          mapfile -t apks < <(find apps/mobile/android/app/build/outputs/apk -name '*.apk' -type f)
-          if [ "${#apks[@]}" -ne 1 ]; then
-            echo "::error::expected exactly one APK under apps/mobile/android/app/build/outputs/apk, found ${#apks[@]}"
-            printf '%s\n' "${apks[@]}"
-            exit 1
-          fi
-          echo "APK_PATH=${GITHUB_WORKSPACE}/${apks[0]}" >> "${GITHUB_ENV}"
-      - if: needs.changes.outputs.android != 'false'
-        run: bash scripts/ci/timing.sh mark "gradle build"
-      # S5-A5 gate 2: our pinned libpdfium.so is in the APK on every ABI this run built, the AAR's copy is nowhere, 64-bit libraries are 16 KB aligned, no V8 or XFA symbol. The ABI list is the build step's (keep in step).
-      - name: Lock for the ABIs this run built
-        if: needs.changes.outputs.android != 'false'
-        env:
-          NATIVE_ARCHITECTURES: ${{ github.event_name == 'pull_request' && 'x86_64' || 'x86_64,arm64-v8a' }}
-        run: node scripts/ci/lock-for-abis.mjs --lock apps/mobile/modules/fhr-pdf/pdfium.lock.json --abis "${NATIVE_ARCHITECTURES}" --out "${RUNNER_TEMP}/built-abis"
-      - name: APK gate, the pinned PDFium on every ABI built (S5-A5 gate 2)
-        if: needs.changes.outputs.android != 'false'
-        run: node scripts/ci/check-apk-pdfium.mjs --apk "${APK_PATH}" --lock "${RUNNER_TEMP}/built-abis/pdfium.lock.json"
-      - name: 16 KB page-size alignment (ADR-002 item 4)
-        if: needs.changes.outputs.android != 'false'
-        run: zipalign -c -P 16 -v 4 "${APK_PATH}"
-      # zipalign proves the zip layout; this proves every native library's LOAD segments are 16 KB
-      # aligned (a 4 KB-linked .so passes zipalign but fails on a 16 KB device). The self-test first shows
-      # the check rejects a 4 KB library and accepts a 16 KB one.
-      - name: 16 KB ELF segment alignment
-        if: needs.changes.outputs.android != 'false'
-        run: |
-          bash scripts/ci/check-elf-alignment.sh --self-test
-          bash scripts/ci/check-elf-alignment.sh "${APK_PATH}"
-      - name: Positive control, the E2E APK holds the test switch the release check looks for
-        if: needs.changes.outputs.android != 'false'
-        run: node scripts/ci/check-release-artefacts.mjs --expect-found --apk "${APK_PATH}"
-      - name: Target SDK and permissions check
-        if: needs.changes.outputs.android != 'false'
-        run: pnpm --filter @fhr/mobile run check:apk "${APK_PATH}" --inventory "${GITHUB_WORKSPACE}/docs/compliance/DATA_INVENTORY.md" --e2e-network-config
-      # Emulator-only: sign with a key generated here and thrown away with the runner. The real
-      # signing key never reaches a pull_request job (ADR-008).
-      - name: Sign for the emulator when the build is unsigned
-        if: needs.changes.outputs.android != 'false'
-        run: |
-          set -euo pipefail
-          if apksigner verify "${APK_PATH}" > /dev/null 2>&1; then
-            echo "APK already signed"
-            exit 0
-          fi
-          ks="${RUNNER_TEMP}/ci-only.keystore"
-          keytool -genkeypair -keystore "${ks}" -storepass ci-only-pass -keypass ci-only-pass -alias ci -keyalg RSA -keysize 2048 -validity 2 -dname "CN=ci-only" > /dev/null
-          apksigner sign --ks "${ks}" --ks-pass pass:ci-only-pass --key-pass pass:ci-only-pass "${APK_PATH}"
-          apksigner verify "${APK_PATH}"
-          rm -f "${ks}"
       - name: Install Maestro (pinned version, checksum verified)
         timeout-minutes: 5
-        if: needs.changes.outputs.android != 'false'
         run: |
           set -euo pipefail
           bash scripts/ci/retry.sh --label maestro-download -- curl -fsSL -o "${RUNNER_TEMP}/maestro.zip" "https://github.com/mobile-dev-inc/maestro/releases/download/cli-${MAESTRO_VERSION}/maestro.zip"
@@ -1124,11 +1196,9 @@ jobs:
           ls "${RUNNER_TEMP}/maestro"
           "${RUNNER_TEMP}/maestro/maestro/bin/maestro" --version
           echo "${RUNNER_TEMP}/maestro/maestro/bin" >> "${GITHUB_PATH}"
-      - if: needs.changes.outputs.android != 'false'
-        run: bash scripts/ci/timing.sh mark "APK checks and Maestro install"
+      - run: bash scripts/ci/timing.sh mark "APK and Maestro install"
       # Restore and save are separate so a fresh AVD is cached even if a later step fails.
       - name: Restore the AVD snapshot cache
-        if: needs.changes.outputs.android != 'false'
         id: avd-cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -1137,7 +1207,7 @@ jobs:
             ~/.android/adb*
           key: avd-${{ runner.os }}-api${{ env.ANDROID_API_LEVEL }}-google_apis-x86_64-v1
       - name: Create the AVD and a snapshot (cache miss only)
-        if: needs.changes.outputs.android != 'false' && steps.avd-cache.outputs.cache-hit != 'true'
+        if: steps.avd-cache.outputs.cache-hit != 'true'
         timeout-minutes: 8
         uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
@@ -1149,21 +1219,17 @@ jobs:
           disable-animations: false
           script: echo "AVD snapshot generated for the cache"
       - name: Save the AVD snapshot cache
-        if: needs.changes.outputs.android != 'false' && always() && steps.avd-cache.outputs.cache-hit != 'true'
+        if: always() && steps.avd-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.android/avd/*
             ~/.android/adb*
           key: avd-${{ runner.os }}-api${{ env.ANDROID_API_LEVEL }}-google_apis-x86_64-v1
-      - if: needs.changes.outputs.android != 'false'
-        run: bash scripts/ci/timing.sh mark "AVD create or restore"
-      - name: Boot the emulator and run the English flows (smoke and slice 2)
-        if: needs.changes.outputs.android != 'false'
-        # 15 min covers the PR set (smoke, slice 2, the two STORY-100 flows). With RUN_NIGHTLY the six slice 3 flows and the 10.5-min lock
-        # flow add about 22 min (PR #13 run 50616944869 ran out at 15 with only the lock flow left), so the nightly set gets 45.
-        # #94 (S5-A7) adds the add-a-report flows, MinIO, the androidTest step and the canary flow; an earlier run hit the 40-minute flows limit, so the PR job got 60 and the flows 45 or 40. S5-A8 and S5-A9 (23 Dec 2026) need about 80 min on a PR: see the job limit above.
-        timeout-minutes: ${{ (github.event_name == 'schedule' || (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'full-android')) || (github.event_name == 'workflow_dispatch' && inputs.nightly_flows)) && 130 || (env.DESIGN_SCREENS == '1' && 105 || 100) }}
+      - run: bash scripts/ci/timing.sh mark "AVD create or restore"
+      - name: Boot the emulator and run the flows of this part
+        # A safety net, not the budget: the parts were planned at under 20 min of flows each on a pull request (docs/CI.md, "Android in parallel parts").
+        timeout-minutes: ${{ (env.RUN_NIGHTLY == '1' || env.DESIGN_SCREENS == '1') && 75 || 45 }}
         env:
           # The emulator reaches the host as 10.0.2.2; the harness (run-maestro.sh) talks to the stand-in and the database on the host.
           INVITE_ORIGIN: http://10.0.2.2:4173
@@ -1176,16 +1242,15 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot-save
           disable-animations: true
           script: bash scripts/ci/run-maestro.sh english
-      - if: needs.changes.outputs.android != 'false'
-        run: bash scripts/ci/timing.sh mark "emulator shutdown (english boot)"
+      - run: bash scripts/ci/timing.sh mark "emulator shutdown (english boot)"
       # QUARANTINED (issue #3): a second boot. The script sets persist.sys.locale=en-XA as root and does a full
       # `adb reboot`, then waits for sys.boot_completed (no zygote restart, no home-made probe). `-prop` cannot do
       # this: the emulator only accepts 'qemu.*' properties (run 50527547723). Snapshot load is allowed;
       # -no-snapshot-save stops this boot from saving a snapshot, and the AVD cache is saved only on a miss,
       # before either boot, so en-XA never reaches the cache. continue-on-error keeps it non-blocking; the script
       # reports PASS or FAIL. Un-quarantine needs 10 clean runs and qa-lead approval.
-      - name: Boot the emulator, switch to the en-XA system locale with a reboot, and run the pseudo-locale flow (quarantined)
-        if: needs.changes.outputs.android != 'false'
+      - if: steps.part.outputs.pseudo == 'true'
+        name: Boot the emulator, switch to the en-XA system locale with a reboot, and run the pseudo-locale flow (quarantined)
         id: pseudo-locale
         continue-on-error: true
         timeout-minutes: 6
@@ -1199,16 +1264,16 @@ jobs:
           disable-animations: true
           script: bash scripts/ci/run-maestro.sh pseudo
       - name: Report a quarantined step that did not run to completion
-        if: needs.changes.outputs.android != 'false' && steps.pseudo-locale.outcome == 'failure'
+        if: steps.pseudo-locale.outcome == 'failure' && steps.part.outputs.pseudo == 'true'
         run: |
           echo "::warning title=Pseudo-locale step failed::the second emulator boot or its script failed (quarantined, issue #3)."
           printf '\n**QUARANTINED (issue #3):** second emulator boot failed or timed out; see the step log.\n' >> "${GITHUB_STEP_SUMMARY}"
-      - if: needs.changes.outputs.android != 'false'
+      - if: steps.part.outputs.pseudo == 'true'
         run: bash scripts/ci/timing.sh mark "emulator shutdown (pseudo-locale boot)"
       # S5-A5 gate 3 (ADR-010 D3, D4a): the engine self-test of the E2E build on the emulator (release build, Hermes). Its report is uploaded even when the check fails, then checked against the web code's
       # decisions and the thresholds, which must be confirmed (no --allow-provisional): the first run is expected to fail that one gate until the qa-lead confirms H3 and H4 from this artefact.
-      - name: Boot the emulator and run the engine self-test (S5-A5 gate 3)
-        if: needs.changes.outputs.android != 'false'
+      - if: steps.part.outputs.engines == 'true'
+        name: Boot the emulator and run the engine self-test (S5-A5 gate 3)
         timeout-minutes: 20
         env:
           ENGINES_REPORT: ${{ runner.temp }}/engines-report/engines-report.json
@@ -1222,31 +1287,56 @@ jobs:
           disable-animations: true
           script: bash scripts/ci/run-engines-selftest.sh
       - name: Upload engines-report
-        if: always() && needs.changes.outputs.android != 'false'
+        if: always() && steps.part.outputs.engines == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: engines-report
           path: ${{ runner.temp }}/engines-report
           if-no-files-found: warn
           retention-days: 14
-      - name: Check the engines report (S5-A5 gate 3)
-        if: needs.changes.outputs.android != 'false'
-        run: node scripts/ci/check-engines-report.mjs --report "${RUNNER_TEMP}/engines-report/engines-report.json" --expected "${RUNNER_TEMP}/web-decisions.json" --thresholds apps/mobile/modules/fhr-pdf/hermes-thresholds.json
+      - if: steps.part.outputs.engines == 'true'
+        name: Check the engines report (S5-A5 gate 3)
+        run: node scripts/ci/check-engines-report.mjs --report "${RUNNER_TEMP}/engines-report/engines-report.json" --expected "${RUNNER_TEMP}/android-e2e/web-decisions.json" --thresholds apps/mobile/modules/fhr-pdf/hermes-thresholds.json
       # Maestro output and the design screenshots show the synthetic home screen only (no data, ever:
       # the app has none in CI). Uploaded on every run so design review has evidence; kept 7 days.
       - name: Serve log on failure (counts, first terminations, last 80 lines)
-        if: failure() && needs.changes.outputs.android != 'false'
+        if: failure()
         run: bash scripts/ci/functions-log-report.sh
       - name: Upload Maestro output and screenshots
-        if: always() && needs.changes.outputs.android != 'false'
+        if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: maestro-output-and-screens
+          name: maestro-output-and-screens-${{ matrix.part }}
           path: ${{ env.MAESTRO_OUT }}
           if-no-files-found: ignore
           retention-days: 7
-      - if: always() && needs.changes.outputs.android != 'false'
+      - if: always()
         run: bash scripts/ci/timing.sh summary
+
+  # The required check. It runs even when the run is cancelled (`always()`): a skipped required check would count as passed. A part that failed, was cancelled, was skipped or never
+  # ran makes the matrix result something other than success.
+  android:
+    name: android
+    needs: [changes, android-build, android-part]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: The build and every part passed, or Android is not affected
+        env:
+          AFFECTED: ${{ needs.changes.outputs.android }}
+          CHANGES: ${{ needs.changes.result }}
+          BUILD: ${{ needs.android-build.result }}
+          PARTS: ${{ needs.android-part.result }}
+          REASON: ${{ needs.changes.outputs.reason }}
+        run: |
+          echo "changes: ${CHANGES} (android affected: ${AFFECTED:-unknown}); build: ${BUILD}; parts: ${PARTS}"
+          if [ "${CHANGES}" = "success" ] && [ "${AFFECTED}" = "false" ]; then
+            printf '### android: not affected\n\nNo work done. %s\n' "${REASON}" >> "${GITHUB_STEP_SUMMARY}"
+            exit 0
+          fi
+          [ "${BUILD}" = "success" ] && [ "${PARTS}" = "success" ]
 
   security:
     name: security

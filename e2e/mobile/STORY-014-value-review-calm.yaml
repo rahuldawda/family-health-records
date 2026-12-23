@@ -11,13 +11,17 @@ tags:
     file: subflows/sign-in-as.yaml
     env:
       WHO: owner
-- scrollUntilVisible:
-    element:
-      id: review-card-check
-    timeout: 20000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: review-card-count
 - assertVisible:
     id: review-card-count
     text: "${PENDING_COUNT} values to check"
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: review-card-check
 - tapOn:
     id: review-card-check
 - extendedWaitUntil:
