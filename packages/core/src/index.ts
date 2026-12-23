@@ -58,7 +58,7 @@ export type { TrashAction, TrashRole } from './trash.ts';
 export { ALLOWED_LOG_FIELDS, createLogger, formatLogLine, log, logRenderFailure } from './logger.ts';
 export * from './extraction/index.ts';
 export * from './insights/index.ts';
-export { LAST_CHECK_HOLD_MS, afterKeep, afterSignIn, pressAllowed, requestAccountDeletion } from './account-deletion.ts';
+export { LAST_CHECK_HOLD_MS, afterKeep, afterSignIn, agreeAgain, keepDeletedAccount, pressAllowed, requestAccountDeletion } from './account-deletion.ts';
 export type { DeleteChannel, DeletionPorts, DeletionStatus, RequestOutcome } from './account-deletion.ts';
 
 export { createZipArchive, ExportError, ownerExportOffered, runExport, ZipError } from './export/index.ts';

@@ -8,7 +8,7 @@ import Constants from 'expo-constants';
 import * as Linking from 'expo-linking';
 import { useTranslation } from 'react-i18next';
 import {
-  CONSENT_VERSIONS, accountIdFromToken, afterKeep, afterSignIn, syncGroupMembership, createPersonChoice, createUiMode, personChoicePort, todayInIndia, type UiMode, clearInvite, createAppLock, inviteView, noInvite, openInvite, retryInvite, withPreview, type InviteState, type PreviewValue, decideLockToggleWithReason, joinWithInvite, parseInviteLink, signInWithGoogle,
+  CONSENT_VERSIONS, accountIdFromToken, afterKeep, agreeAgain, keepDeletedAccount, afterSignIn, syncGroupMembership, createPersonChoice, createUiMode, personChoicePort, todayInIndia, type UiMode, clearInvite, createAppLock, inviteView, noInvite, openInvite, retryInvite, withPreview, type InviteState, type PreviewValue, decideLockToggleWithReason, joinWithInvite, parseInviteLink, signInWithGoogle,
   type AppLock, type AuthPort, type ConsentRecord, type ConsentResult, type LockExplain,
 } from '@fhr/core';
 import { log, staleOfflineIds } from '@fhr/core';
@@ -571,7 +571,7 @@ export function AppRoot() {
     setDeletion((d) => (d ? { ...d, keep: 'busy' } : d));
     try {
       const token = await accessToken();
-      const r = token ? await familyApi.cancelDeletion(token) : 'failed';
+      const r = token ? await keepDeletedAccount({ cancel: () => familyApi.cancelDeletion(token), status: () => familyApi.deletionStatus(token) }) : 'failed';
       if (r !== 'ok' || afterKeep() !== 'consent') { setDeletion((d) => (d ? { ...d, keep: r === 'offline' ? 'offline' : 'failed' } : d)); return; }
       const fam = await familyApi.loadFamilyRows(token).catch(() => null);
       setDeletion(null); setReconsent({ memberCount: fam && fam.ok ? fam.memberships.length : 0, busy: false, error: null, seq: 0 });
@@ -581,7 +581,9 @@ export function AppRoot() {
   async function recordAgain(c: ConsentResult) {
     setReconsent((g) => (g ? { ...g, busy: true, error: null } : g));
     const token = await accessToken();
-    const r = token ? await familyApi.recordConsentAgain(token, { privacyTextVersion: c.privacy_notice.text_version, familyTextVersion: c.family_visibility.text_version }) : { ok: false as const, code: 'failed' as const };
+    const r = token
+      ? await agreeAgain({ record: () => familyApi.recordConsentAgain(token, { privacyTextVersion: c.privacy_notice.text_version, familyTextVersion: c.family_visibility.text_version }), consent: () => backend.myPrivacyConsent(token) }, c.privacy_notice.text_version)
+      : { ok: false as const, code: 'failed' as const };
     if (r.ok) { setReconsent(null); void enterApp(); return; }
     setReconsent((g) => (g ? { ...g, busy: false, error: r.code === 'offline' ? 'offline' : 'failed', seq: r.code === 'consent_missing' ? g.seq + 1 : g.seq } : g));
   }
