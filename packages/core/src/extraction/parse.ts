@@ -38,8 +38,8 @@ const RE_QUALIFIED = new RegExp(`^(<=|>=|<|>|\u2264|\u2265)\\s?(${NUM})$`);
 const RE_TEXT_RANGE = new RegExp(`^\\d+(?:\\.\\d+)?\\s?-\\s?\\d+(?:\\.\\d+)?$`);
 const RE_RANGE_BETWEEN = new RegExp(`^(${NUM})\\s*(?:-|\u2013|\u2014|to)\\s*(${NUM})$`, 'i');
 const RE_RANGE_ONE_SIDED = new RegExp(`^(<=|>=|<|>|\u2264|\u2265)\\s*(${NUM})$`);
-/** The whole printed range in words (clinical ruling, 23 Dec 2026): a plain number only. As with the signs, a bound does not record whether it includes its number. */
-const RE_RANGE_WORDS = /^(below|less than|up to|above|more than) (\d+(?:\.\d+)?)$/i;
+/** The whole printed range in words (clinical ruling, 23 Dec 2026): a plain number, then nothing or the row's own unit. As with the signs, a bound does not record whether it includes its number. */
+const RE_RANGE_WORDS = /^(below|less than|up to|above|more than) (\d+(?:\.\d+)?)(?: (\S.*))?$/i;
 const RE_UNIT_SHAPE = /^[\w.\u00b5\u03bc%*^]*\/[\w.\u00b5\u03bc^*]+$|^%$/;
 const RE_FLAG = /^(?:H|L|HH|LL|High|Low|HIGH|LOW|\(H\)|\(L\)|\*|\u2191|\u2193)$/;
 const RE_PAGE_FOOTER = /\bpage\s+\d+\s*(?:of|\/)\s*\d+\b/i;
@@ -117,14 +117,14 @@ interface Structure {
 }
 interface Tail { flag: string | null; unit: [number, number] | null; range: { a: number; b: number; text: string; low: number | null; high: number | null; reversed?: boolean } | null }
 
-function parseRange(text: string): { low: number | null; high: number | null; reversed?: boolean } | null {
+function parseRange(text: string, unitText: string | null): { low: number | null; high: number | null; reversed?: boolean } | null {
   const t = text.trim();
   let m = RE_RANGE_BETWEEN.exec(t);
   if (m) { const lo = num(m[1]!); const hi = num(m[2]!); return lo <= hi ? { low: lo, high: hi } : { low: null, high: null, reversed: true }; } // a reversed range is kept as printed, with no bounds, and shown for review
   m = RE_RANGE_ONE_SIDED.exec(t);
   if (m) return m[1] === '<' || m[1] === '<=' || m[1] === '\u2264' ? { low: null, high: num(m[2]!) } : { low: num(m[2]!), high: null };
   const w = RE_RANGE_WORDS.exec(t);
-  if (w) return /^(?:above|more than)$/i.test(w[1]!) ? { low: num(w[2]!), high: null } : { low: null, high: num(w[2]!) };
+  if (w && (w[3] === undefined || (unitText !== null && foldUnit(w[3]) === foldUnit(unitText)))) return /^(?:above|more than)$/i.test(w[1]!) ? { low: num(w[2]!), high: null } : { low: null, high: num(w[2]!) };
   if (isOrdinal(t)) return { low: null, high: null };
   return null;
 }
@@ -145,7 +145,7 @@ function parseTail(items: TextItem[], toks: Tok[], from: number): Tail | null {
   if (hold.flag === null && end > k && RE_FLAG.test(toks[end - 1]!.text)) { hold.flag = toks[end - 1]!.text; end--; }
   if (k >= end) return { flag: hold.flag, unit, range: null };
   const text = spanText(items, toks, k, end);
-  const parsed = parseRange(text);
+  const parsed = parseRange(text, unit ? spanText(items, toks, unit[0], unit[1]) : null);
   if (parsed) return { flag: hold.flag, unit, range: { a: k, b: end, text, ...parsed } };
   // a printed range that is words ("Desirable: <200 Borderline: 200-239"): kept as text when it is whole cells, its bounds stay null
   if (toks[k]!.start === 0 && end - k <= 14 && (end >= n || toks[end]!.item !== toks[end - 1]!.item)) return { flag: hold.flag, unit, range: { a: k, b: end, text, low: null, high: null } };
