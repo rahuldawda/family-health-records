@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next';
 import type { EntryRow } from '@fhr/core';
 import { radius, space, type, typeCalm } from '@fhr/ui';
 import { BackButton, useColors } from '../kit.tsx';
+import { disabledBox } from '../disabled-look.ts';
+import { useTitleCap } from '../title-cap.ts';
 
 /** EC-1 "Whose card?" (STORY-051 AC1, AC3). One row per person, own person first; a row is one element for TalkBack ("Asha (you), Age 72"). Offline, a person whose card is not saved is faded, cannot be pressed
  *  and says "Available when online". No line limits and no fixed heights: at 200% text a name wraps at whole words. */
@@ -10,11 +12,12 @@ export function WhoseCard({ rows, look, onOpen, onBack, othersOnline }: { rows: 
   const { t } = useTranslation();
   const c = useColors();
   const ty = look === 'calm' ? typeCalm : type;
+  const title = useTitleCap(ty.headline.size, ty.headline.lineHeight);
   return (
     <View style={{ flex: 1, backgroundColor: c.surface }}>
       <View style={{ paddingTop: space[6], paddingHorizontal: space[4] }}><BackButton testID="ec-whose-back" onPress={onBack} /></View>
       <ScrollView contentContainerStyle={{ padding: space[4] }}>
-        <Text testID="ec-whose-title" accessibilityRole="header" style={{ color: c.onSurface, fontSize: ty.headline.size, lineHeight: ty.headline.lineHeight, fontWeight: '500', marginBottom: space[4] }}>{t('emergency.whoseTitle')}</Text>
+        <Text testID="ec-whose-title" accessibilityRole="header" maxFontSizeMultiplier={title.maxFontSizeMultiplier} style={{ color: c.onSurface, ...title.style, fontWeight: '500', marginBottom: space[4] }}>{t('emergency.whoseTitle')}</Text>
         <View testID="ec-whose">
           {rows.map((r) => {
             const age = r.age === null ? null : t('family.list.age', { age: r.age });
@@ -26,18 +29,18 @@ export function WhoseCard({ rows, look, onOpen, onBack, othersOnline }: { rows: 
               <Pressable
                 key={r.profileId} testID={`ec-person-${r.profileId}`} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !r.available }} disabled={!r.available}
                 onPress={() => onOpen(r.profileId)}
-                style={{ minHeight: 72, justifyContent: 'center', padding: space[3], marginBottom: space[2], borderWidth: 2, borderRadius: radius.md, borderColor: c.outline, opacity: r.available ? 1 : 0.7 }}
+                style={{ minHeight: 72, justifyContent: 'center', padding: space[3], marginBottom: space[2], borderWidth: 2, borderRadius: radius.md, borderColor: c.outline, ...(r.available ? null : disabledBox(c, false)) }}
               >
-                {look === 'calm' ? <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: c.primary, alignItems: 'center', justifyContent: 'center', marginBottom: space[1] }}><Text style={{ color: c.onPrimary, fontSize: ty.title.size, fontWeight: '700' }}>{r.name.trim().charAt(0).toUpperCase()}</Text></View> : null}
-                <Text style={{ color: c.onSurface, fontSize: ty.title.size, lineHeight: ty.title.lineHeight, fontWeight: '500' }}>{name}</Text>
+                {look === 'calm' ? <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: r.available ? c.primary : c.surfaceContainerHigh, alignItems: 'center', justifyContent: 'center', marginBottom: space[1] }}><Text style={{ color: r.available ? c.onPrimary : c.onSurfaceVariant, fontSize: ty.title.size, fontWeight: '700' }}>{r.name.trim().charAt(0).toUpperCase()}</Text></View> : null}
+                <Text style={{ color: r.available ? c.onSurface : c.onSurfaceVariant, fontSize: ty.title.size, lineHeight: ty.title.lineHeight, fontWeight: '500' }}>{name}</Text>
                 {age === null ? null : <Text style={{ color: c.onSurfaceVariant, fontSize: ty.body.size, lineHeight: ty.body.lineHeight }}>{age}</Text>}
                 {r.available ? null : <Text testID={`ec-person-${r.profileId}-offline`} style={{ color: c.onSurfaceVariant, fontSize: ty.body.size, lineHeight: ty.body.lineHeight }}>{t('emergency.availableOnline')}</Text>}
               </Pressable>
             );
           })}
           {othersOnline ? (
-            <View testID="ec-others-offline" accessibilityLabel={[t('emergency.otherCards'), t('emergency.availableOnline')].join(', ')} accessible accessibilityState={{ disabled: true }} style={{ minHeight: 72, justifyContent: 'center', padding: space[3], marginBottom: space[2], borderWidth: 2, borderRadius: radius.md, borderColor: c.outline, opacity: 0.7 }}>
-              <Text style={{ color: c.onSurface, fontSize: ty.title.size, lineHeight: ty.title.lineHeight, fontWeight: '500' }}>{t('emergency.otherCards')}</Text>
+            <View testID="ec-others-offline" accessibilityLabel={[t('emergency.otherCards'), t('emergency.availableOnline')].join(', ')} accessible accessibilityState={{ disabled: true }} style={{ minHeight: 72, justifyContent: 'center', padding: space[3], marginBottom: space[2], borderRadius: radius.md, ...disabledBox(c, false) }}>
+              <Text style={{ color: c.onSurfaceVariant, fontSize: ty.title.size, lineHeight: ty.title.lineHeight, fontWeight: '500' }}>{t('emergency.otherCards')}</Text>
               <Text style={{ color: c.onSurfaceVariant, fontSize: ty.body.size, lineHeight: ty.body.lineHeight }}>{t('emergency.availableOnline')}</Text>
             </View>
           ) : null}

@@ -1,4 +1,4 @@
-// STORY-057 AC-6 (web, S5-B9): the report screen (DF-3) in the browser: "Added by <name> for <person> on <date>", the header, the values line, "Open file" (web only: Android hides it until S5-B10),
+// STORY-057 AC-6 (web, S5-B9): the report screen (DF-3) in the browser: "Added by <name> for <person> on <date>", the header, the values line, "Download file" (web only: Android hides it until S5-B10),
 // and the contract's states. Plan: docs/testing/s5/S5-B9.md. Contract: docs/design/contracts/S5-B9.md section 2 (`report-*`). Needs local Supabase, the stand-in and storage (as STORY-001-upload-file).
 // The real file for the open tests is fx01 uploaded through the app, so the signed link and the logged `view` are the real ones. No real data.
 import { readFileSync } from 'node:fs';
@@ -116,7 +116,7 @@ test.describe('STORY-057 AC-6 the report screen (web)', () => {
     expect(await page.evaluate(() => { const f = document.querySelector('[data-testid="disclaimer-footer"]')!; const main = f.closest('main') ?? document.body; const all = [...main.querySelectorAll('*')]; return all[all.length - 1] === f || f.contains(all[all.length - 1]!); }), 'the footer is the last element').toBe(true);
   });
 
-  test('STORY-057 AC-6 states: a report gone shows report-gone with Back; offline: the loaded report stays and Open file says it needs a connection', async ({ page, context }) => {
+  test('STORY-057 AC-6 states: a report gone shows report-gone with Back; offline: the loaded report stays and Download file says it needs a connection', async ({ page, context }) => {
     await signInAs(page, 'owner');
     await openSeeded(page, 'a7');
     await context.setOffline(true);
@@ -137,7 +137,7 @@ test.describe('STORY-057 AC-6 the report screen (web)', () => {
     await expect(page.getByTestId('report-back')).toBeVisible();
   });
 
-  test('STORY-057 AC-6 Open file on the web: opens in a new tab with noopener noreferrer, asks for one signed link, shows Opening once, and the open is logged as a view in Activity', async ({ page, context }) => {
+  test('STORY-057 AC-6 Download file on the web: the file is saved from this page with no new tab, asks for one signed link, and it is logged as a view in Activity', async ({ page, context }) => {
     await signInAs(page, 'owner');
     await db().exec('delete from public.activity_log;');
     await page.getByTestId('whose-button').count(); // Home person is the owner
@@ -150,18 +150,24 @@ test.describe('STORY-057 AC-6 the report screen (web)', () => {
     await openReports(page);
     await page.locator('[data-testid^="reports-row-"]').filter({ hasText: /Lab report/ }).first().click();
     const open = page.getByTestId('report-open');
-    await expect(open).toHaveText('Open file (opens in a new tab)');
-    await expect(open).toHaveAttribute('target', '_blank');
-    expect(await open.getAttribute('rel')).toMatch(/noopener/);
-    expect(await open.getAttribute('rel')).toMatch(/noreferrer/);
-    await expect(page.getByTestId('report-open-note')).toHaveText('Opening a report is saved in Activity');
+    await expect(open).toHaveText('Download file');
+    expect(await open.getAttribute('target')).toBeNull();
+    await expect(page.getByTestId('report-open-copy')).toHaveText('This saves a copy on this device. If other people use it, delete the copy when you are done.');
+    expect(await open.getAttribute('aria-describedby')).toContain('report-open-copy');
+    await expect(page.getByTestId('report-open-note')).toHaveText('Activity will show that you opened this report.');
     const requests: string[] = [];
     page.on('request', (r) => { if (r.url().includes('sign-download')) requests.push(`${r.method()} ${new URL(r.url()).pathname}`); });
-    const popup = context.waitForEvent('page');
+    const tabs: string[] = [];
+    context.on('page', (p) => tabs.push(p.url()));
+    const downloading = page.waitForEvent('download');
     await open.dblclick();
-    const opened = await popup;
+    const saved = readFileSync(await (await downloading).path());
+    expect(saved.subarray(0, 5).toString('latin1'), 'the stored PDF was saved').toBe('%PDF-');
+    await expect(page.getByTestId('report-open-started')).toHaveText("Look in your browser's downloads.");
+    expect(await page.evaluate(() => document.activeElement === document.body || document.activeElement?.getAttribute('data-testid') === 'report-open'), 'focus was not moved').toBe(true);
     expect(requests, 'one signed link, asked with POST, and a second press is ignored').toEqual(['POST /functions/v1/sign-download']);
-    expect(await opened.evaluate(() => window.opener)).toBeNull();
+    expect(tabs, 'no tab opened').toEqual([]);
+    expect(context.pages()).toHaveLength(1);
     expect(await browserStorage(page)).not.toMatch(/X-Amz-Signature|Signature=/i);
     await expect(page.getByTestId('report-opening')).toHaveCount(0);
     await page.getByTestId('report-back').click();
@@ -169,12 +175,12 @@ test.describe('STORY-057 AC-6 the report screen (web)', () => {
     expect(Number(views[0]![0])).toBe(1);
   });
 
-  test('STORY-057 AC-6 Open file failure and limit: the error is a fixed sentence, the button is enabled again; a Viewer may open the file', async ({ page }) => {
+  test('STORY-057 AC-6 Download file failure and limit: the error is a fixed sentence, the button is enabled again; a Viewer may get the file', async ({ page }) => {
     await signInAs(page, 'owner');
     await openSeeded(page, 'a8');
     await page.route('**/functions/v1/sign-download', (route) => route.fulfill({ status: 500, contentType: 'application/json', body: '{"error":"PGRST999 detail"}' }));
     await page.getByTestId('report-open').click();
-    await expect(page.getByTestId('report-open-error')).toHaveText('We could not open this file. Try again.');
+    await expect(page.getByTestId('report-open-error')).toHaveText('We could not get this file. Try again.');
     await expect(page.getByTestId('report-open-error')).not.toContainText(/PGRST|detail/);
     await expect(page.getByTestId('report-open')).not.toHaveAttribute('aria-disabled', 'true');
     await page.unroute('**/functions/v1/sign-download');
@@ -183,7 +189,7 @@ test.describe('STORY-057 AC-6 the report screen (web)', () => {
     await expect(page.getByTestId('report-open-limit')).toHaveText('You have opened many files in the last hour. Try again later.');
   });
 
-  test('STORY-057 AC-6 a report in Trash while open: report-in-trash with the days left, no Open file', async ({ page }) => {
+  test('STORY-057 AC-6 a report in Trash while open: report-in-trash with the days left, no Download file', async ({ page }) => {
     await signInAs(page, 'owner');
     await openSeeded(page, 'a9');
     await db().exec(`update public.documents set deleted_at = now() - interval '8 days', deleted_by = '${fam.owner.userId}' where id = '${reportId('a9')}'; delete from public.activity_log;`);
@@ -193,7 +199,7 @@ test.describe('STORY-057 AC-6 the report screen (web)', () => {
   });
 
   for (const vp of VIEWPORTS) for (const look of ['standard', 'calm'] as const) {
-    test(`STORY-057 axe: the report screen at ${vp.name} in ${look}: no violation, no sideways scroll, Open file 56 (Calm 64)`, async ({ page }) => {
+    test(`STORY-057 axe: the report screen at ${vp.name} in ${look}: no violation, no sideways scroll, Download file 56 (Calm 64)`, async ({ page }) => {
       if (look === 'calm') await db().exec(chooseLookSql(fam.owner.userId, 'calm'));
       await page.setViewportSize({ width: vp.width, height: vp.height });
       await signInAs(page, 'owner');
