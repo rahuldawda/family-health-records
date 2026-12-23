@@ -18,11 +18,11 @@ screen looks different, tell the team lead what you see.
 
 **Not built yet, so some steps cannot be completed today** (docs/CI.md "Not here yet", ADR-009):
 - `deploy-web.yml` and `release.yml` now exist (branch `ci/release-and-deploy`; this file assumes it is merged). Both stay idle until you set what steps 6, 8 and 10 list. The release workflow still **refuses to sign while the package id is the placeholder `dev.fhr.app`** (OD-022 is open), so the family APK also waits for that decision.
-- The deletion confirmation email has **no sender implemented** (OD-012: only if a free sender is verified in slice 9). Step 12.
+- **No email is sent after an account is deleted** (OD-033, option A): the app shows the completion date, and you send a follow-up message by hand. Step 12.
 - `consent_text_versions` is **empty on hosted** until the final consent texts are published; until then nobody can join, you included (`consent_missing`, backend/supabase/README.md). Step 13a publishes them with `backend/supabase/scripts/publish-consent-texts.ts`, but hold the privacy text until two promised features exist (contact line, asking again after a change) (docs/STATUS.md item 3).
 
 ## Order at a glance
-1 GitHub settings, 2 Supabase project, 3 Google sign-in, 4 function secrets, 5 deploy migrations and functions, 6 Cloudflare Pages (web), 7 R2 and B2 buckets, 8 GitHub variables and secrets, 9 keep-alive and backup jobs (with the watchdog), 10 Android signing key and release APK, 11 Android Developer Console, 12 deletion email, 13 first owner.
+1 GitHub settings, 2 Supabase project, 3 Google sign-in, 4 function secrets, 5 deploy migrations and functions, 6 Cloudflare Pages (web), 7 R2 and B2 buckets, 8 GitHub variables and secrets, 9 keep-alive and backup jobs (with the watchdog), 10 Android signing key and release APK, 11 Android Developer Console, 12 follow-up after a deletion, 13 first owner.
 
 ---
 
@@ -125,24 +125,50 @@ Read 22 Dec 2026 at https://developer.android.com/developer-verification/guides/
 - **Then:** nothing in CI. The device cap is the limit to watch for "friends' families" (OD-008; ADR-009 notes a full account costs a one-time fee, **check the current fee at https://developer.android.com/developer-verification/guides/full-distribution**; do not buy it).
 - **Check:** the Packages page shows "Registered".
 
-## 12. Deletion confirmation email `[optional]`, and not built
-- **Decision (OD-012):** the confirmation is shown in the app and web at request time with the completion date. A final email is sent **only if a free sender is verified in slice 9**. No sender, no SMTP setting and no code exists for it (`config.toml` has only a commented SMTP example; Auth emails are not used, Google is the only sign-in).
-- **You:** nothing now. If you want the email later, the team lead proposes a free sender; you would then create that account and its verified sending domain or address and add its key through `request_credential` or Supabase secrets, never in GitHub. Do not add a paid sender. Free sending limits and domain rules: check at the sender's official page when chosen.
+## 12. After an account deletion: your follow-up message (no email is built)
+- **Decision (OD-012, OD-033 option A):** the app and web show the completion date when the person asks. No email is sent, and no sender, SMTP setting or code exists for one. Decide again before any store release.
+- **You:** after the date has passed, send the person a short message by hand to say it is done.
 - **Check:** deleting a test account shows the date in the app. No email is expected.
 
 ## 13. Publish the consent texts, then the first owner (bootstrap)
 Steps 2 to 7 must be done first. Without a published privacy notice and family-visibility text every join answers `consent_missing`, you included.
 
 ### 13a. Fill in the five owner details, then publish the texts
+**STOP. Do not run `--apply` yet (compliance, 23 Dec 2026).** The privacy and family texts promise things that are not true today. The script now refuses `--apply` until each text version has a committed compliance sign-off (`docs/compliance/consent-signoffs.txt`); none has one. The disclaimer is in the default set, so it needs a line too. Each row below must be built, or the words changed (a new version), before a sign-off. Once a person has agreed, that wording cannot be edited.
+
+| Open | What the text says | What is true on 23 Dec |
+| --- | --- | --- |
+| 1 | We ask you to agree again before a change | Not built (STORY-110) |
+| 2 | Your contact name and email are shown in the app | Not built (STORY-109) |
+| 3 | Blank, graph and summary pages are removed | No page is removed: the thresholds are not set (STORY-007) |
+| 4 | Test results are read from the reports | Values are not saved yet (STORY-108) |
+| 5 | Gemini Nano helps on some phones | Not built; v1.1 |
+| 6 | Deleted reports stay in the Trash for 30 days | The app cannot delete a report or show a Trash |
+| 7 | A locked copy of your own records is on the phone | Only emergency cards are stored |
+| 8 | Medicines and insurance policies are kept (privacy and family texts) | Not built, apart from medicines on the emergency card |
+| 9 | Results are shown to a doctor when you choose | No Doctor Mode or visit summary |
+| 10 | See or download everything we keep about you | The download has no consent records, page text or picture link |
+| 11 | Correct anything wrong in the app | Only the emergency card can be edited |
+| 12 | A member can change their own | Value review is not merged (PR 125) |
+| 13 | The database is copied every night | The backup job is skipped: settings missing (step 9) |
+| 14 | An unfinished sign-in is removed after 24 hours | The job runs once a day, so it can take about 48 hours |
+| 15 | The deletion record holds only dates and a number | It also holds the channel; a marker with the account id is kept too (DATA_INVENTORY row 30) |
+| 16 | The deletion record is removed after 12 months | True once the migration `20261222090000` is deployed |
+| 17 | Everything is gone within 30 days | Needs the three `B2_TOMBSTONE_*` secrets and the lifecycle rule (docs/OWNER_SETUP.md); without the secrets no account is deleted |
+| 18 | Your family will see that you have left | The person disappears from the family; there is no notice |
+| 19 | A managed adult has heard "these texts" | The caregiver reads a shorter script |
+| 20 | The Activity list shows who looked | The screen is there; its story is finished in PR 113 |
+| 21 | Report files are kept in Europe | True only if step 7 used Europe regions |
+
 Status on 22 Dec 2026 (checked by `node backend/supabase/scripts/publish-consent-texts.ts`, which needs no database for the dry run):
 - `family-2f7d3c75` (family visibility) and `disclaimer-ca2e694a` (the disclaimer; its migration `20261222045000_slice5_disclaimer_ack.sql` already publishes it when step 5 runs): **ready**, no placeholder, catalogue equals file.
-- `privacy-841f8df9` (privacy notice): the text itself is **complete** (no `[OPEN]`; OD-029 to OD-033; storage "outside India, in Europe", OD-030 option A). Hold publishing until the app also shows your contact line and asks people to agree again after a policy change (both promised by the text, not built yet; the team lead confirms), and until step 7 has been done with Europe regions (or the text is re-versioned to match). Counsel review is still recommended (OD-009).
+- `privacy-841f8df9` (privacy notice): the text itself is **complete** (no `[OPEN]`; OD-029 to OD-033; storage "outside India, in Europe", OD-030 option A). Do not publish it: see the STOP list above. Counsel review is still recommended (OD-009).
 - `managed-985a8bdb` and `parental-2ce4c48d` (people without a phone, children): drafts with the same kind of placeholders, and the app has no catalogue keys for them yet. **Not needed to join.** Publish them later with `--kinds all` once they are filled in and the app uses them.
-- **You:** your name and email are not typed into the repository: set `VITE_PRIVACY_CONTACT_NAME` and `VITE_PRIVACY_CONTACT_EMAIL` as web build values in step 6 (and the `EXPO_PUBLIC_` pair for the APK in step 10) once the app shows them. The team lead has the compliance reviewer fill the regions and date into the privacy file and catalogue, rename the file to its new hash ("How to change a text"), update `packages/core/src/consent-versions.ts` and merge. A privacy lawyer's review is still recommended before anyone outside your relatives is invited (OD-009); this is compliance guidance, not legal advice.
+- **You:** your name and email are not typed into the repository: add them as the GitHub repository secrets `PRIVACY_CONTACT_NAME` and `PRIVACY_CONTACT_EMAIL` (Settings, Secrets and variables, Actions). The web deploy and release workflows pass them into the builds; the app does not show them yet (STORY-109). The team lead has the compliance reviewer fill the regions and date into the privacy file and catalogue, rename the file to its new hash ("How to change a text"), update `packages/core/src/consent-versions.ts` and merge. A privacy lawyer's review is still recommended before anyone outside your relatives is invited (OD-009); this is compliance guidance, not legal advice.
 - **Then, on your own machine** (never CI), with the merged `main` checked out and Node 26. Use the same admin connection as in 13b:
   1. Dry run (writes nothing): `SUPABASE_DB_URL=<admin connection, sslmode=verify-full> node backend/supabase/scripts/publish-consent-texts.ts`
   2. If it prints `ok` for all three texts and `would publish` for the ones not yet there, publish: `SUPABASE_DB_URL=... node backend/supabase/scripts/publish-consent-texts.ts --apply`
-  The script checks the hash, the file format, that no placeholder is left, that the English catalogue equals the file word for word, and that the file is committed; if any check fails it writes nothing. It only inserts (never updates or deletes), in one transaction, and a second run says `already published`. It never prints the connection string.
+  The script checks the hash, the file format, that no placeholder is left, that the English catalogue equals the file word for word, and that the file is committed; `--apply` also needs the committed compliance sign-off for each version (the dry run prints `NO SIGN-OFF` for each one missing). If any check fails it writes nothing. It only inserts (never updates or deletes), in one transaction, and a second run says `already published`. It never prints the connection string.
 - **Check:** the second run (dry run or `--apply`) prints `already published` for every text; in Supabase, Table Editor, `consent_text_versions` has a privacy_notice, family_visibility and disclaimer row. Once a person has agreed to a version its file is never edited (a change is a new version and a new publish).
 
 ### 13b. First owner
@@ -166,7 +192,7 @@ Status on 22 Dec 2026 (checked by `node backend/supabase/scripts/publish-consent
 - [ ] 9 keep-alive green; backup key and first backup before real data; watchdog recommended
 - [ ] 10 release key made and stored offline; OD-022 package id decided, release.yml run, draft published by you
 - [ ] 11 Developer Console `[optional]`
-- [ ] 12 deletion email: nothing to do (OD-033, option A)
-- [ ] 13 contact line and re-consent built, buckets in Europe regions (step 7), texts published (13a), then bootstrap the first owner (13b)
+- [ ] 12 deletion email: nothing to set up (OD-033, option A); send a follow-up by hand after a deletion
+- [ ] 13 every row of the STOP list in 13a closed and each text signed off, texts published (13a), then bootstrap the first owner (13b)
 
-Questions for the team lead: OD-022 (app name and package id), narrow B2 and R2 usage keys, the watchdog deploy command, and consent text publishing (`publish-consent-texts.ts`; waits on the contact line and re-consent being built, and on the buckets being created in Europe regions, step 7).
+Questions for the team lead: OD-022 (app name and package id), narrow B2 and R2 usage keys, the watchdog deploy command, and consent text publishing (`publish-consent-texts.ts`; waits on the STOP list in 13a and the compliance sign-off).

@@ -6,6 +6,8 @@
 //   4. no placeholder is left in it ("[OPEN" or "owner to fill in"; README rule 6);
 //   5. the English catalogue (packages/i18n/locales/en) equals the file, key by key, so the app shows word for word what is published;
 //   6. the file is committed and unchanged since (the words a person agreed to must be in git history).
+// --apply also needs a compliance sign-off for each chosen version (missingSignoffs below): the checks above say the file is well formed,
+// not that what it promises is true of the app. The compliance-reviewer signs a version off only when it is.
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -98,6 +100,15 @@ export function checkAll({ root, kinds, isDirty }: Inputs): TextCheck[] {
     if (isDirty([rel, versionsRel])) problems.push('the text file or consent-versions.ts has uncommitted changes: commit them (the words must be in git history)');
     return { kind, version, problems };
   });
+}
+
+/** Where the sign-offs live, one line each. The script reads the copy committed in HEAD, so an uncommitted line counts for nothing. */
+export const SIGNOFF_FILE = 'docs/compliance/consent-signoffs.txt';
+
+/** The chosen texts that have no line `signed-off <version> compliance-reviewer <yyyy-mm-dd>` in `committed` (null: no such file). */
+export function missingSignoffs(checks: readonly TextCheck[], committed: string | null): Array<{ kind: ConsentKind; version: string }> {
+  const signed = new Set((committed ?? '').split('\n').map((l) => l.match(/^signed-off (\S+) compliance-reviewer \d{4}-\d{2}-\d{2}\r?$/)?.[1]));
+  return checks.flatMap((c) => (c.version && !signed.has(c.version) ? [{ kind: c.kind, version: c.version }] : []));
 }
 
 export interface Connection { host: string; port: number; user: string; password: string; database?: string; ssl?: { rejectUnauthorized: true; ca?: string } }
