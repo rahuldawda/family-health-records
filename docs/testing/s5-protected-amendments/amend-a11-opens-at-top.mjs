@@ -4,7 +4,8 @@
 // `review-check-title` visible, `review-crop` visible, `review-yes` NOT visible.
 // Size: these flows run only through group values_to_check (scripts/ci/run-maestro.sh s5a11_checks), on the 320x640 CI emulator at font scale 1.0. On a larger screen "Yes" may be on screen: the last check does
 // not hold there, and Maestro gives a flow no screen size to ask for.
-// Left out on purpose: the third "Yes" of STORY-014-value-review, after which the app is killed while the answer is still held (SEC-A11-06): more steps there could outlast the 8 seconds. VR-4 has another title.
+// Left out on purpose: the second "Yes" ("leaving sends the held answer"): steps before Back could let the 8 seconds run out, and the answer would then be sent without leaving proving anything. Also
+// the third "Yes" of STORY-014-value-review, after which the app is killed while the answer is still held (SEC-A11-06): more steps there could outlast the 8 seconds. VR-4 has another title.
 //
 //   node docs/testing/s5-protected-amendments/amend-a11-opens-at-top.mjs --check
 //   node docs/testing/s5-protected-amendments/amend-a11-opens-at-top.mjs
@@ -33,7 +34,6 @@ const files = {
   'e2e/mobile/STORY-014-value-review.yaml': [
     `- assertVisible:\n    id: review-read-name\n- assertNotVisible:\n    id: review-read-name\n`, // after the first Yes
     `- assertVisible:\n    id: review-check-progress\n    text: "\${maestro.copiedText}"\n`, // after Undo
-    back, // after the second Yes
     `- copyTextFrom:\n    id: review-read-name\n`, // opened again after the restart
     `- assertVisible:\n    id: review-read-name\n    text: "\${maestro.copiedText}"\n`, // opened again after the kill
     back, // after "Value changed."
