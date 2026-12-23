@@ -4,6 +4,7 @@
 import { randomUUID } from 'node:crypto';
 import { fn, mint, prepare, randomToken, redeem, sha256hex, signIn } from './flow.ts';
 import type { Db } from '../../../../../e2e/support/seed.ts';
+import { sendSetup } from '../../../../../e2e/support/setup-retry.ts';
 
 export interface Person { email: string; name: string; sub: string }
 export const PEOPLE = {
@@ -34,10 +35,10 @@ export async function joinWithToken(person: Person, token: string, groupId: stri
   if (limiterDb) await limiterDb.exec('delete from public.rate_limit_hits');
   const nonce = randomToken();
   const id = await mint({ email: person.email, name: person.name, sub: person.sub, nonce: sha256hex(nonce) });
-  const p = await prepare(token, id, nonce);
+  const p = await sendSetup('prepare-invite', () => prepare(token, id, nonce));
   if (p.status !== 200) throw new Error(`prepare-invite answered ${p.status} for ${person.name}`);
   const s = await finishSignIn(id, nonce);
-  const r = await redeem(s.accessToken, token);
+  const r = await sendSetup('redeem-invite', () => redeem(s.accessToken, token));
   if (r.status !== 200) throw new Error(`redeem-invite answered ${r.status} for ${person.name}`);
   return { ...person, userId: s.userId, accessToken: s.accessToken, refreshToken: s.refreshToken, groupId };
 }

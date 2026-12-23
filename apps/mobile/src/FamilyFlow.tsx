@@ -4,7 +4,7 @@ import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { BackHandler, Share } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import {
-  CONSENT_VERSIONS, accountIdFromToken, approvalInitial, approvalReducer, buildActivity, buildFamily, buildLeave, consentKindForNewProfile, todayInIndia,
+  CONSENT_VERSIONS, accountIdFromToken, approvalInitial, approvalReducer, buildFamily, loadActivityPage, buildLeave, consentKindForNewProfile, todayInIndia,
   personPage, isDenied, undoFailureReason, type ActivityEntryView, type FamilyApi, type FamilyView, type LeaveView, type OpenInviteRow, type WithdrawalPreview, type WithdrawnProfile,
 } from '@fhr/core';
 import { ActivityScreen } from './ActivityScreen.tsx';
@@ -44,6 +44,10 @@ export interface FamilyFlowProps {
   start: 'family' | 'activity' | 'leave';
   /** Leaving the flow (Back from its first screen). */
   onExit: () => void;
+  /** Activity: opens the report an entry names (S5-B9). */
+  onOpenReport?: (documentId: string, entryId: string) => void;
+  /** The Activity entry whose report was open (focus returns to it). */
+  returnEntry?: string | null;
   /** Draws a QR for exactly this value. Defaults to our own QrCode. */
   renderQr?: (value: string) => React.ReactNode;
   /** Every time the family is read from the server: lets the saved emergency cards drop a person who is no longer managed (handover, consent withdrawn, profile deleted). */
@@ -109,9 +113,9 @@ export function FamilyFlow(p: FamilyFlowProps) {
     if (!online) { setActivity((a) => ({ ...a, status: 'offline' })); return; }
     const token = await getToken();
     setActivity((a) => ({ ...a, status: more ? a.status : 'loading' }));
-    const r = await api.loadActivityRows(token, { limit: PAGE, before: more ? activity.last : undefined });
+    const r = await loadActivityPage(api, token, f, { limit: PAGE, before: more ? activity.last : undefined });
     if (!r.ok) { setActivity((a) => ({ ...a, status: r.code === 'offline' ? 'offline' : 'error' })); return; }
-    setActivity((a) => ({ entries: [...(more ? a.entries : []), ...buildActivity(r.rows, f.nameOfAccount)], hasMore: r.hasMore, status: 'idle', last: r.rows[r.rows.length - 1]?.at ?? a.last }));
+    setActivity((a) => ({ entries: [...(more ? a.entries : []), ...r.entries], hasMore: r.hasMore, status: 'idle', last: r.last ?? a.last }));
   }, [api, getToken, online, activity.last]);
   useEffect(() => { if (step.k === 'activity' && fam && fam !== 'loading' && fam !== 'failed') void loadActivity(fam, false); }, [step.k, fam, online]); // eslint-disable-line react-hooks/exhaustive-deps, react-hooks/set-state-in-effect
   useEffect(() => {
@@ -381,7 +385,7 @@ export function FamilyFlow(p: FamilyFlowProps) {
     return <OpenInvitesScreen invites={rows} onAddPerson={() => go({ k: 'add' })} onBack={() => go({ k: 'list' })} />;
   }
   if (step.k === 'activity') {
-    return <ActivityScreen entries={activity.entries} status={activity.status} hasMore={activity.hasMore} onLoadMore={() => void loadActivity(f, true)} onRetry={() => void loadActivity(f, false)} onBack={p.onExit} />;
+    return <ActivityScreen entries={activity.entries} status={activity.status} hasMore={activity.hasMore} onLoadMore={() => void loadActivity(f, true)} onRetry={() => void loadActivity(f, false)} onBack={p.onExit} onOpenReport={p.onOpenReport} returnEntry={p.returnEntry} />;
   }
   const waitingChild = appr.id ? f.people.find((x) => x.id === appr.id) : undefined;
   return (

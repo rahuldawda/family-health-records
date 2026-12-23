@@ -1,1 +1,97 @@
-{}
+{
+  "reports": {
+    "title": "Reports",
+    "loading": "Loading reports...",
+    "empty": "No reports yet",
+    "emptyFor": "No reports yet for {{name}}",
+    "emptyViewer": "Ask your family to add one",
+    "goToYear": "Go to year",
+    "yearsTitle": "Go to year",
+    "yearsClose": "Close",
+    "countRange_one": "Showing {{from}} to {{to}}. {{count}} older report",
+    "countRange_other": "Showing {{from}} to {{to}}. {{count}} older reports",
+    "countOne_one": "Showing {{year}}. {{count}} older report",
+    "countOne_other": "Showing {{year}}. {{count}} older reports",
+    "countAll_one": "Showing all {{count}} report.",
+    "countAll_other": "Showing all {{count}} reports.",
+    "showOlder": "Show older reports",
+    "olderLoading": "Loading older reports...",
+    "group": { "undated": "Undated" },
+    "table": { "date": "Date", "type": "Type", "lab": "Lab or hospital", "person": "Person", "status": "Status" },
+    "row": {
+      "noDate": "No date",
+      "waiting": "Values waiting",
+      "out_one": "{{count}} out of range",
+      "out_other": "{{count}} out of range",
+      "handwritten": "Handwritten"
+    },
+    "type": {
+      "lab_report": "Lab report",
+      "prescription": "Prescription",
+      "imaging_report": "Scan or imaging report",
+      "discharge_summary": "Discharge summary",
+      "consultation_note": "Consultation note",
+      "vaccination": "Vaccination",
+      "bill": "Bill",
+      "insurance_policy": "Insurance policy",
+      "other": "Other"
+    },
+    "person": "For {{name}}",
+    "addedBy": {
+      "line": "Added by {{who}} for {{person}} on {{date}}",
+      "you": "you",
+      "former": "a former member"
+    },
+    "report": {
+      "loading": "Loading report...",
+      "title": "{{type}}, {{date}}",
+      "titleUndated": "{{type}}, undated",
+      "date": "Date of report: {{date}}",
+      "dateNone": "Date of report: not found",
+      "lab": "Lab or hospital: {{name}}",
+      "doctor": "Doctor: {{name}}",
+      "notOptimised": "Not optimised",
+      "notOptimisedLine": "Not optimised: the file is saved as it was, so it may use more space",
+      "handwritten": "Handwritten",
+      "removed_one": "1 page was removed when this was saved (a blank or graph page)",
+      "removed_other": "{{count}} pages were removed when this was saved (blank or graph pages)",
+      "valuesRead_one": "{{count}} value was read from this report. It is not on the charts yet.",
+      "valuesRead_other": "{{count}} values were read from this report. They are not on the charts yet.",
+      "valuesWaiting_one": "{{count}} is waiting to be checked.",
+      "valuesWaiting_other": "{{count}} are waiting to be checked.",
+      "valuesAll_one": "{{count}} value is on the charts.",
+      "valuesAll_other": "{{count}} values are on the charts.",
+      "valuesNonePdf": "No values were read from this report. You can open it any time.",
+      "valuesNotRead": "The app has not read the values in this file yet.",
+      "openWeb": "Open file (opens in a new tab)",
+      "opening": "Opening...",
+      "openNote": "Opening a report is saved in Activity",
+      "openFailed": "We could not open this file. Try again.",
+      "openLimit": "You have opened many files in the last hour. Try again later.",
+      "inTrash_one": "In Trash. Deleted permanently in {{count}} day.",
+      "inTrash_other": "In Trash. Deleted permanently in {{count}} days.",
+      "gone": "This report is not available any more."
+    },
+    "activity": {
+      "aReport": "a report",
+      "upload": "{{actor}} added {{type}} for {{person}}",
+      "view": "{{actor}} opened {{type}} of {{person}}",
+      "edit": "{{actor}} changed details of {{type}} of {{person}}",
+      "confirm": "{{actor}} checked values in {{type}} of {{person}}",
+      "delete": "{{actor}} moved {{type}} of {{person}} to Trash",
+      "restore": "{{actor}} restored {{type}} of {{person}}",
+      "purge": "{{actor}} deleted {{type}} of {{person}} permanently",
+      "type": {
+        "lab_report": "a lab report",
+        "prescription": "a prescription",
+        "imaging_report": "an imaging report",
+        "discharge_summary": "a discharge summary",
+        "consultation_note": "a consultation note",
+        "vaccination": "a vaccination record",
+        "bill": "a bill",
+        "insurance_policy": "an insurance policy",
+        "other": "a report"
+      }
+    }
+  }
+}

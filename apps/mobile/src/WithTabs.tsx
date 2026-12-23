@@ -4,8 +4,8 @@ import { space } from '@fhr/ui';
 import { CalmIcon } from './CalmIcons.tsx';
 import { Banner, TabBar, useColors } from './kit.tsx';
 
-/** The Standard frame of a signed-in screen: the content, the offline banner above it when offline, and the bottom tabs. */
-export function WithTabs({ current, go, children, online = true }: { current: 'home' | 'trends' | 'more'; go: (w: 'home' | 'trends' | 'more') => void; children: React.ReactNode; online?: boolean }) {
+/** The Standard frame of a signed-in screen: the content, the offline banner above it when offline, and the bottom tabs, in the order of docs/design/NAVIGATION.md: Home, Reports, Trends, More. */
+export function WithTabs({ current, go, children, online = true }: { current: 'home' | 'reports' | 'trends' | 'more'; go: (w: 'home' | 'reports' | 'trends' | 'more') => void; children: React.ReactNode; online?: boolean }) {
   const { t } = useTranslation();
   const c = useColors();
   return (
@@ -15,7 +15,7 @@ export function WithTabs({ current, go, children, online = true }: { current: 'h
       <View style={{ flex: 1 }}>{children}</View>
       <TabBar
         current={current}
-        tabs={[{ id: 'home', label: t('nav.home'), testID: 'tab-home', onPress: () => go('home') }, { id: 'trends', label: t('trends.title'), testID: 'tab-trends', onPress: () => go('trends') }, { id: 'more', label: t('nav.more'), testID: 'tab-more', onPress: () => go('more') }]}
+        tabs={[{ id: 'home', label: t('nav.home'), testID: 'tab-home', onPress: () => go('home') }, { id: 'reports', label: t('reports.title'), testID: 'tab-reports', onPress: () => go('reports') }, { id: 'trends', label: t('trends.title'), testID: 'tab-trends', onPress: () => go('trends') }, { id: 'more', label: t('nav.more'), testID: 'tab-more', onPress: () => go('more') }]}
       />
     </View>
   );

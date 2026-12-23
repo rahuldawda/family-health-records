@@ -131,7 +131,8 @@ export function displayValue(row: DisplayInput): DisplayValue {
   else if (target.factor_to_canonical !== null && target.factor_to_canonical > 0) shown = stored / target.factor_to_canonical;
   else return asReported(row, true);
 
-  const converted = foldUnit(source.unit) !== foldUnit(target.unit);
+  // a ratio or pH has no unit, so an empty printed unit and the stored word are the same number, not a conversion
+  const converted = !e.unitless && foldUnit(source.unit) !== foldUnit(target.unit);
   // the same factor under another spelling (mg/100ml for mg/dL) changes no digit: the printed digits stay
   const sameNumber = source.factor_to_canonical !== null && source.factor_to_canonical === target.factor_to_canonical;
   const decimals = (e as unknown as { display_decimals?: number }).display_decimals;
