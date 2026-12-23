@@ -1,0 +1,25 @@
+# STORY-107 AC7, AC10 on Android: Trends rows show the status word and the range words at whatever size the runner sets (320x640, 200% text, Calm: run it in each). UNRUN.
+# The line itself is SVG and is not in Maestro's tree; its drawing is checked by apps/mobile/test/STORY-107.range-line.test.tsx.
+# Seed: `node e2e/support/seed-s5b.ts seed-trends`. Stand-in identity: owner.
+appId: dev.fhr.app
+name: STORY-107 value rows keep every word
+tags:
+  - slice5
+  - nightly
+---
+- runFlow:
+    file: subflows/sign-in-as.yaml
+    env:
+      WHO: owner
+- runFlow:
+    file: subflows/open-trends.yaml
+- scrollUntilVisible:
+    element:
+      id: trends-row-status-LDL_C
+    direction: DOWN
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      id: trends-row-range-LDL_C
+    direction: DOWN
+    timeout: 20000
