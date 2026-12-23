@@ -10,7 +10,8 @@ Deno.serve(withErrorBoundary(authedPost(async (userId, req) => {
   const shown = body.text_versions;
   if (shown !== undefined && (!shown || typeof shown !== 'object' || Array.isArray(shown) || !Object.keys(shown).every((k) => k === 'managed_adult' || k === 'parental'))) return fail(400, 'bad_request');
   // an app that sends the object but not a kind shows no current text of that kind: '' matches none
-  const text = (kind: string) => (shown === undefined ? null : String((shown as Record<string, unknown>)[kind] ?? ''));
+  const str = (v: unknown) => (typeof v === 'string' ? v : '');
+  const text = (kind: string) => (shown === undefined ? null : str((shown as Record<string, unknown>)[kind]));
   const { data, error } = await rpc<{ profiles: unknown[] }>('list_withdrawn_managed_profiles', { p_actor: userId, p_managed_text: text('managed_adult'), p_parental_text: text('parental') });
   if (error || !data || !Array.isArray(data.profiles)) {
     const code = dbCode(error);

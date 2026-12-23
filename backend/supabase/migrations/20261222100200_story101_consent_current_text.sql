@@ -4,7 +4,7 @@
 --    Everything else is the body of 20261221130000.
 --  * create_managed_profile accepted any version ever published. Body of 20261220130000 with that one condition changed.
 --  * list_withdrawn_managed_profiles: can_undo now means an undo by this caller would be taken now, not only "within 7 days" (below).
--- Not changed: redeem-invite and the handover still accept any published privacy and family-visibility version.
+-- redeem-invite (join and handover) takes only the current privacy and family-visibility texts too: 20261222100300.
 
 drop function public.undo_managed_consent_withdrawal(uuid, uuid, text, boolean, timestamptz);
 

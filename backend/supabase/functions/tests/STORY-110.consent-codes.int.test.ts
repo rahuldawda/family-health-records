@@ -37,7 +37,7 @@ describe('STORY-110 the two refusal codes', () => {
   });
 
   it('STORY-110 create-profile: consent_outdated for a replaced text, consent_missing for one never published', async () => {
-    const body = (textVersion: string) => ({ group_id: w.g1, full_name: 'Code Nani', date_of_birth: '1950-03-12', relationship: 'parent', consent: { text_version: textVersion, method: 'oral' }, attested: true });
+    const body = (textVersion: string) => ({ group_id: w.g1, full_name: 'Code Nani', date_of_birth: '1950-03-12', relationship: 'parent', consent: { text_version: textVersion, method: 'oral', attested: true } });
     const outdated = await call('create-profile', w.O, body(OLD.managed_adult));
     expect(outdated.status).toBe(409);
     expect(await outdated.json()).toEqual({ error: 'consent_outdated' });
