@@ -107,7 +107,7 @@ const entriesOf = (resources: PDFDict | undefined, kind: string): (PDFObject | u
 /** What can paint a picture and is not walked here: a tiling pattern, a soft mask with a group, and a font drawn by content streams (Type3). */
 function seesUnwalked(run: Run, resources: PDFDict | undefined): void {
   if (entriesOf(resources, 'Pattern').some((p) => p instanceof PDFStream)) run.blind = true;
-  if (entriesOf(resources, 'ExtGState').some((g) => g instanceof PDFDict && g.lookup(PDFName.of('SMask')) instanceof PDFDict)) run.blind = true;
+  if (entriesOf(resources, 'ExtGState').some((g) => g instanceof PDFDict && (g.lookup(PDFName.of('SMask')) instanceof PDFDict || g.has(PDFName.of('Font'))))) run.blind = true;
   if (entriesOf(resources, 'Font').some((f) => f instanceof PDFDict && f.lookup(PDFName.of('Subtype')) === PDFName.of('Type3'))) run.blind = true;
 }
 
@@ -243,7 +243,8 @@ async function measure(run: Run, buf: Uint8Array, resources: PDFDict | undefined
     if (KEYWORDS.has(op)) { args.push(null); continue; }
     if (!OPERATORS.has(op)) run.blind = true;
     switch (op) {
-      case 'BI': inInline = true; paintImage(run, ctm); break;
+      // an inline image is a picture, and where its bytes end is a guess that could hide what is painted next: the page is not told
+      case 'BI': inInline = true; run.blind = true; paintImage(run, ctm); break;
       case 'q': if (saved.length >= MAX_SAVED_STATES) run.blind = true; else saved.push([ctm, mode]); break;
       case 'Q': { const g = saved.pop(); if (g) [ctm, mode] = g; break; }
       case 'Tr': { const v = num(0); if (args.length !== 1 || v === null) run.blind = true; else mode = v; break; }
@@ -416,9 +417,14 @@ function annotationPicture(doc: PDFDocument): boolean {
     if (--budget < 0 || depth > 4) return true;
     if (o instanceof PDFDict) return o.keys().some((k) => holdsImage(o.lookup(k), depth + 1)); // an appearance with several states
     if (!(o instanceof PDFStream)) return false;
+    // an appearance is not walked: one that is filtered, or can paint through a pattern, a soft mask or a Type3 font, is taken to hold a picture
+    if (o.dict.lookup(PDFName.of('Filter')) !== undefined) return true;
     const res = o.dict.lookup(PDFName.of('Resources'));
-    const inline = o.dict.lookup(PDFName.of('Filter')) === undefined && /(^|\s)BI\s/.test(new TextDecoder('latin1').decode(o.getContents()));
-    return inline || entriesOf(res instanceof PDFDict ? res : undefined, 'XObject').some((x) => x instanceof PDFStream && (x.dict.lookup(PDFName.of('Subtype')) === PDFName.of('Image') || holdsImage(x, depth + 1)));
+    const resources = res instanceof PDFDict ? res : undefined;
+    const probe = { blind: false } as Run;
+    seesUnwalked(probe, resources);
+    const inline = /(^|\s)BI\s/.test(new TextDecoder('latin1').decode(o.getContents()));
+    return inline || probe.blind || entriesOf(resources, 'XObject').some((x) => x instanceof PDFStream && (x.dict.lookup(PDFName.of('Subtype')) === PDFName.of('Image') || holdsImage(x, depth + 1)));
   };
   return doc.getPages().some((page) => {
     const annots = page.node.lookup(PDFName.of('Annots'));
