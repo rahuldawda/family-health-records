@@ -26,6 +26,9 @@ function world(o: { accounts?: number[]; profiles?: number[]; objects?: Record<s
     deleteObject: async (p: string, k: string) => { calls.push(`delete:${p}:${k.slice(-2)}`); const r = o.badObject?.(k) ?? true; if (r instanceof Error) throw r; return r; },
     writeTombstone: async (key: string, body: string) => { calls.push(`tombstone:${key.slice(-6, -5)}`); const r = o.badTombstone ?? false; if (r instanceof Error) throw r; if (r === true) return false; tombstones.push({ key, body }); return true; },
     purgeAccount: async (id: string) => { calls.push(`purgeA:${id.slice(-1)}`); const r = o.purged?.(id) ?? true; if (r instanceof Error) throw r; return r; },
+    claimProfile: async (id: string) => { calls.push(`claim:${id.slice(-1)}`); return true; },
+    listRefusalsDue: async () => [] as string[],
+    completeRefusal: async () => true,
     purgeProfile: async (id: string) => { calls.push(`purgeP:${id.slice(-1)}`); const r = o.purged?.(id) ?? true; if (r instanceof Error) throw r; return r; },
     overdue: async () => { calls.push('overdue'); const r = o.overdue ?? 0; if (r instanceof Error) throw r; return r; },
     now: () => NOW,
@@ -44,11 +47,11 @@ describe('STORY-088 AC4 the order: every file, then the tombstone, then the rows
     expect(r).toEqual({ processed: 1, failures: 0, overdue: 0 });
   });
 
-  it('STORY-088 AC4 a withdrawn profile: its files, then the purge; no tombstone (a profile is not an account)', async () => {
+  it('STORY-088 AC4, STORY-098 AC8 a withdrawn profile: claimed, its tombstone, its files, then the purge', async () => {
     const w = world({ profiles: [7], objects: { [PRO(7)]: [obj(7, 1)] } });
     const r = await processDeletions(w.deps as never);
-    expect(w.calls).toEqual(['listAccounts', 'listProfiles', 'objectsP:7', `delete:r2:${KEY(7, 1).slice(-2)}`, 'purgeP:7', 'overdue']);
-    expect(w.tombstones).toEqual([]);
+    expect(w.calls).toEqual(['listAccounts', 'listProfiles', 'claim:7', 'tombstone:7', 'objectsP:7', `delete:r2:${KEY(7, 1).slice(-2)}`, 'purgeP:7', 'overdue']);
+    expect(w.tombstones.map((t) => [t.key, JSON.parse(t.body)])).toEqual([[`tombstones/profile-${PRO(7)}.json`, { profile_id: PRO(7), at: NOW.toISOString() }]]);
     expect(r.processed).toBe(1);
   });
 
