@@ -31,6 +31,11 @@ tags:
     id: trends-search
 - assertNotVisible:
     id: trends-list
+- scrollUntilVisible:
+    element:
+      id: trends-preset-cholesterol
+    direction: UP
+    timeout: 15000
 - tapOn:
     id: trends-preset-cholesterol
 - extendedWaitUntil:
@@ -44,6 +49,17 @@ tags:
     id: trend-list-toggle-1
 - assertNotVisible:
     id: trend-add
+- scrollUntilVisible:
+    element:
+      id: trend-more
+    direction: DOWN
+    timeout: 6000
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: trend-more
+    direction: UP
+    timeout: 15000
 - tapOn:
     id: trend-more
 - extendedWaitUntil:
@@ -51,6 +67,17 @@ tags:
       id: trend-add
     timeout: 15000
 - back
+- scrollUntilVisible:
+    element:
+      id: trend-back
+    direction: UP
+    timeout: 6000
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: trend-back
+    direction: DOWN
+    timeout: 15000
 - tapOn:
     id: trend-back
 - assertVisible:

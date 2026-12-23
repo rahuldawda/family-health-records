@@ -26,14 +26,41 @@ tags:
     visible:
       id: trend-chart-1
     timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: trend-legend-1-CHOL_TOTAL
+    direction: DOWN
+    timeout: 15000
 - assertVisible:
     id: trend-legend-1-CHOL_TOTAL
 # add HDL, then LDL
+- scrollUntilVisible:
+    element:
+      id: trend-add
+    direction: DOWN
+    timeout: 6000
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: trend-add
+    direction: UP
+    timeout: 15000
 - tapOn:
     id: trend-add
 - extendedWaitUntil:
     visible:
       id: trend-add-sheet
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: trend-add-row-HDL_C
+    direction: DOWN
+    timeout: 6000
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: trend-add-row-HDL_C
+    direction: UP
     timeout: 15000
 - tapOn:
     id: trend-add-row-HDL_C
@@ -43,6 +70,17 @@ tags:
     notVisible:
       id: trend-add-sheet
     timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: trend-add
+    direction: DOWN
+    timeout: 6000
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: trend-add
+    direction: UP
+    timeout: 15000
 - tapOn:
     id: trend-add
 - extendedWaitUntil:
@@ -50,12 +88,34 @@ tags:
       id: trend-add-sheet
     timeout: 15000
 # a test in another unit is refused and offers its own chart (STORY-027 AC-6)
+- scrollUntilVisible:
+    element:
+      id: trend-add-row-HBA1C
+    direction: DOWN
+    timeout: 6000
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: trend-add-row-HBA1C
+    direction: UP
+    timeout: 15000
 - tapOn:
     id: trend-add-row-HBA1C
 - assertVisible:
     id: trend-unit-refused
 - assertVisible:
     id: trend-open-own
+- scrollUntilVisible:
+    element:
+      id: trend-add-row-LDL_C
+    direction: DOWN
+    timeout: 6000
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: trend-add-row-LDL_C
+    direction: UP
+    timeout: 15000
 - tapOn:
     id: trend-add-row-LDL_C
 - tapOn:
@@ -67,24 +127,45 @@ tags:
 # AC-1: one chart, three series, a legend naming each
 - assertVisible:
     id: trend-chart-1
+- scrollUntilVisible:
+    element:
+      id: trend-legend-1-CHOL_TOTAL
+    direction: DOWN
+    timeout: 15000
 - assertVisible:
     id: trend-legend-1-CHOL_TOTAL
     text: ".*otal cholesterol.*"
 - assertVisible:
     id: trend-legend-1-HDL_C
     text: ".*HDL cholesterol.*"
+- scrollUntilVisible:
+    element:
+      id: trend-legend-1-LDL_C
+    direction: DOWN
+    timeout: 15000
 - assertVisible:
     id: trend-legend-1-LDL_C
     text: ".*LDL cholesterol.*"
 - assertNotVisible:
     id: trend-chart-2
 # the span: the first and the last report are in the list view
+- scrollUntilVisible:
+    element:
+      id: trend-list-toggle-1
+    direction: DOWN
+    timeout: 15000
 - tapOn:
     id: trend-list-toggle-1
 - extendedWaitUntil:
     visible:
       id: trend-table-1
     timeout: 15000
+- scrollUntilVisible:
+    element:
+      text: ".*Jun 2014.*"
+    direction: DOWN
+    timeout: 6000
+    optional: true
 - assertVisible:
     text: ".*Jun 2014.*"
 - scrollUntilVisible:
