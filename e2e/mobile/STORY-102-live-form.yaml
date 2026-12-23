@@ -1,0 +1,51 @@
+# STORY-102 AC17, step 1 (group_appearance in run-maestro.sh, which switches the phone's light and dark between the steps): a fresh install reads "cool-system-light"; then words are typed
+# in the emergency card form and the form stays open. Seed: `node e2e/support/seed-s5b.ts seed-emergency-alone` (the owner, one card, no contact). UNRUN when written; CI is the test.
+appId: dev.fhr.app
+name: STORY-102 words typed in a form survive a change of mode
+tags:
+  - slice5
+---
+- runFlow:
+    file: subflows/sign-in-as.yaml
+    env:
+      WHO: owner
+- extendedWaitUntil:
+    visible:
+      id: appearance-state
+      text: "cool-system-light"
+    timeout: 15000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: home-emergency
+- tapOn:
+    id: home-emergency
+- extendedWaitUntil:
+    visible:
+      id: ec-card
+    timeout: 15000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: ec-edit
+- tapOn:
+    id: ec-edit
+- extendedWaitUntil:
+    visible:
+      id: ec-form
+    timeout: 15000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: ec-input-contact-name
+- tapOn:
+    id: ec-input-contact-name
+- inputText: "Kept words"
+- hideKeyboard
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: ec-input-contact-name
+- assertVisible:
+    id: ec-input-contact-name
+    text: ".*Kept words.*"

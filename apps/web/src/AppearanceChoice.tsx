@@ -40,12 +40,12 @@ export function AppearanceGroups() {
   );
   return (
     <>
-      <fieldset className="look-set">
+      <fieldset className="look-set appearance-set">
         <legend className="appearance-legend">{t('appearance.colours.heading')}</legend>
         <div className="appearance-rows">{palettes.map(([v, words]) => row('palette', v, words, a.palette === v, () => chooseAppearance('palette', { palette: v }), v))}</div>
       </fieldset>
       {failed('palette')}
-      <fieldset className="look-set">
+      <fieldset className="look-set appearance-set">
         <legend className="appearance-legend">{t('appearance.mode.heading')}</legend>
         <div className="appearance-rows">{modes.map(([v, words]) => row('mode', v, words, a.mode === v, () => chooseAppearance('mode', { mode: v })))}</div>
       </fieldset>
