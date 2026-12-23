@@ -49,6 +49,12 @@ describe('STORY-108 the hold fixtures agree with the data', () => {
     expect(cases.every((c) => c.synthetic)).toBe(true);
     for (const f of ['H-A', 'H-B', 'M-D']) expect(cases.some((c) => c.finding === f && !c.control), f).toBe(true);
   });
+  it('STORY-108 every H-A and H-B value is inside its range, so only its own finding makes it wait', () => {
+    for (const c of cases.filter((x) => x.finding !== 'M-D')) for (const v of c.values) {
+      // a two-line case has no marker to expect: the line the parser keeps reads as total cholesterol, today's wrong answer
+      expect(outside(v.marker_code ?? 'CHOL_TOTAL', Number(v.value_text)), `${c.fixture_id} ${v.value_text}`).toBe(false);
+    }
+  });
   it.each(cases.filter((c) => c.finding === 'H-A'))('STORY-108 $fixture_id: the heading decides', (c) => {
     expect(named(c.heading!).length > 0).toBe(!c.control);
   });

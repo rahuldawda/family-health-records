@@ -14,7 +14,8 @@ const PH = 842;
 // a row: [name, value, unit, range, marker_code, outcome]   outcome: 'wait' (must not be auto-accepted) | 'ok' (a control: nothing here is a reason to hold it)
 const row = (name, value, unit, range, code, outcome = 'wait', flag = '') => ({ name, value, unit, range, code, outcome, flag });
 const chol = (name, value, outcome) => row(name, value, 'mg/dL', '40 - 200', null, outcome);
-const creat = (outcome) => row('Creatinine', '80', 'mg/dL', '40 - 300', 'CREAT', outcome);
+// every H-A and H-B value lies inside its possible range (possible-ranges.json), so a case waits for its own finding only; impossible numbers are the M-D cases
+const creat = (outcome) => row('Creatinine', '1.2', 'mg/dL', '0.7 - 1.3', 'CREAT', outcome);
 const sodium = row('Sodium', '140', 'mmol/L', '40 - 220', 'NA');
 const protein = row('Total Protein', '7.0', 'g/dL', '1.0 - 8.0', 'PROTEIN_TOTAL');
 const glucose = row('Fasting Blood Sugar', '95', 'mg/dL', '60 - 110', 'GLU_FASTING');
@@ -39,7 +40,7 @@ export const CASES = [
   twoLine('hb01-cholesterol-then-hdl', 'HDL', 'below', chol('Cholesterol,', '52', 'wait')),
   twoLine('hb02-ldl-above-cholesterol', 'LDL', 'above', chol('Cholesterol', '110', 'wait')),
   twoLine('hb03-non-hdl-above-cholesterol', 'Non HDL', 'above', chol('Cholesterol', '130', 'wait')),
-  twoLine('hb04-hdl-above-cholesterol', 'HDL', 'above', chol('Cholesterol', '48', 'wait')),
+  twoLine('hb04-hdl-above-cholesterol', 'HDL', 'above', chol('Cholesterol', '58', 'wait')),
   twoLine('hb05-creatinine-above-urine', 'Urine', 'below', creat('wait')),
   possible('md01-hgb-132', row('Hemoglobin', '132', 'g/dL', '13.0 - 17.0', 'HGB', 'wait', 'H')),
   possible('md02-fasting-glucose-5-4', row('Fasting Blood Sugar', '5.4', 'mg/dL', '70 - 100', 'GLU_FASTING', 'wait', 'L')),

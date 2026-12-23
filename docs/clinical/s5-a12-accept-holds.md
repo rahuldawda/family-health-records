@@ -56,3 +56,4 @@ NEUT_PCT and LYMPH_PCT have only the arithmetic 0 to 100.
 `fixtures/holds/<id>/report.pdf` and `expected.json` (`outcome`: `wait` or `ok`), built by `node fixtures/generator/holds.mjs`; separate from `fixtures/reports/`, so the golden counts do not move.
 On `feat/s5-a12-save-values` at edd70b2e every `wait` case is auto-accepted by the current parser, which reproduces H-A, H-B and M-D. PDF text was read with PDF.js, not through the apps.
 M-D cases print an H or L flag: without it the value is already held, by the flag disagreement in the confidence score.
+Every H-A and H-B value is inside its possible range, so those cases wait only for their own finding. A test holds this.
