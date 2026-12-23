@@ -3,11 +3,11 @@
 import { useEffect, useState } from 'react';
 
 export type RouteName = 'home' | 'join' | 'privacy' | 'deleteAccount' | 'settings' | 'settingsPrivacy' | 'exportMine' | 'exportFamily' | 'settingsDelete' | 'settingsLook' | 'settingsAbout' | 'reports' | 'trends'
-  | 'more' | 'family' | 'familyAdd' | 'familyRoles' | 'familyTransfer' | 'familyInvite' | 'familyInvites' | 'familyLeave' | 'familyRequests' | 'activity' | 'familyPerson' | 'emergency' | 'emergencyPerson';
+  | 'more' | 'family' | 'familyAdd' | 'familyRoles' | 'familyTransfer' | 'familyInvite' | 'familyInvites' | 'familyLeave' | 'familyRequests' | 'activity' | 'familyPerson' | 'emergency' | 'emergencyPerson' | 'review';
 const PATHS: Record<string, RouteName> = {
   '/': 'home', '/join': 'join', '/privacy': 'privacy', '/delete-account': 'deleteAccount', '/settings': 'settings', '/settings/privacy': 'settingsPrivacy', '/settings/privacy/download': 'exportMine', '/settings/privacy/export-family': 'exportFamily', '/settings/privacy/delete': 'settingsDelete', '/settings/look': 'settingsLook', '/settings/about': 'settingsAbout', '/reports': 'reports', '/trends': 'trends',
   '/more': 'more', '/family': 'family', '/family/add': 'familyAdd', '/family/roles': 'familyRoles', '/family/transfer': 'familyTransfer',
-  '/family/invite': 'familyInvite', '/family/invites': 'familyInvites', '/family/leave': 'familyLeave', '/family/requests': 'familyRequests', '/activity': 'activity', '/emergency': 'emergency',
+  '/family/invite': 'familyInvite', '/family/invites': 'familyInvites', '/family/leave': 'familyLeave', '/family/requests': 'familyRequests', '/activity': 'activity', '/emergency': 'emergency', '/values-to-check': 'review',
 };
 export const pathOf = (r: RouteName): string => Object.entries(PATHS).find(([, v]) => v === r)?.[0] ?? '/';
 const EC_PERSON = /^\/emergency\/([A-Za-z0-9-]{1,64})\/?$/;
@@ -16,7 +16,10 @@ export const emergencyIdOf = (pathname: string): string | null => EC_PERSON.exec
 const PERSON = /^\/family\/person\/([A-Za-z0-9-]{1,64})\/?$/;
 /** The profile id in /family/person/<id>, or null. */
 export const personIdOf = (pathname: string): string | null => PERSON.exec(pathname)?.[1] ?? null;
-export const routeOf = (pathname: string): RouteName => (PERSON.test(pathname) ? 'familyPerson' : EC_PERSON.test(pathname) ? 'emergencyPerson' : PATHS[pathname.replace(/(.)\/+$/, '$1')] ?? 'home');
+const REVIEW_VALUE = /^\/values-to-check\/([A-Za-z0-9-]{1,64})\/?$/;
+/** The value id in /values-to-check/<id>, or null. Ids only: no test, value or name is ever in the address. */
+export const reviewValueIdOf = (pathname: string): string | null => REVIEW_VALUE.exec(pathname)?.[1] ?? null;
+export const routeOf = (pathname: string): RouteName => (REVIEW_VALUE.test(pathname) ? 'review' : PERSON.test(pathname) ? 'familyPerson' : EC_PERSON.test(pathname) ? 'emergencyPerson' : PATHS[pathname.replace(/(.)\/+$/, '$1')] ?? 'home');
 
 const EVENT = 'fhr:navigate';
 let pushed = false;

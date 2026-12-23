@@ -6,11 +6,12 @@
 //   c. the printed value has an inequality sign (<, >, <=, >=);
 //   d. the row used an unverified fact: UNVERIFIED_LABELS (the printed label is one the dictionary lists without a source), UNVERIFIED_UNITS (the printed unit's conversion is unsourced or
 //      held for review), a PP glucose label that states a timing other than 2 hours, or an entry whose mapping is unverified for every row (WHOLE_ENTRY). A frequency or usage claim does not hold.
+//   e. the entry is `unitless` (a ratio, pH): no unit on the row can show that it was read from the right line (docs/clinical/unitless-markers.md).
 // A held value is pending; its confidence is unchanged. No medical threshold lives here.
 import { markerDictionary, getMarker } from '../markers/index.ts';
 import { entryOf, foldUnit } from './units.ts';
 
-export type HoldReason = 'lookalike' | 'review_context' | 'ambiguous_label' | 'match_review' | 'fuzzy' | 'unit' | 'inequality' | 'unverified_entry' | 'unverified_label' | 'unverified_unit' | 'timing' | 'row_context' | 'no_possible_range' | 'outside_possible_range';
+export type HoldReason = 'lookalike' | 'review_context' | 'ambiguous_label' | 'match_review' | 'fuzzy' | 'unit' | 'inequality' | 'unverified_entry' | 'unverified_label' | 'unverified_unit' | 'timing' | 'unitless' | 'row_context' | 'no_possible_range' | 'outside_possible_range';
 
 interface Rule { type?: string; id?: string }
 interface Ctx { target?: string; review?: boolean }
@@ -64,6 +65,7 @@ export function holdReason(i: GateInput): HoldReason | null {
   if (reviewTargets.has(e.code)) return 'review_context';
   if (Array.isArray(e.context_rules) && (e.context_rules as Rule[]).some((r) => r.type === 'ambiguous_label')) return 'ambiguous_label';
   if (i.match?.review === true) return 'match_review';
+  if (e.unitless === true) return 'unitless';
   if (i.unit_recognised !== true) return 'unit';
   if (/^\s*[<>\u2264\u2265]/.test(i.value_text)) return 'inequality';
   if (WHOLE_ENTRY.has(e.code)) return 'unverified_entry';

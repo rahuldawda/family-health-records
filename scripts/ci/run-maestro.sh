@@ -448,6 +448,34 @@ s5b7_checks() {
     return 1
   fi
 }
+# S5-A11 (STORY-014, STORY-013 AC-8): the Values to check flows. Seeds: e2e/support/seed-review.ts (each prints NAME=value lines the flows read; nothing is typed in a flow). The AC-8 flow runs alone and last (its seed
+# routes with the shipped floors), one flow at a time. Skipped with a notice while the screens are absent from the tree.
+seed_review() {
+  local k v
+  while IFS='=' read -r k v; do
+    case "$k" in *_ID | PENDING_COUNT | PENDING_A | PENDING_LEFT_AFTER_ONE | SIZE_LINE | *_CHECKED_LINE | PROGRESS_LINE | PROGRESS_LINE_AFTER_ONE | START_WORDS | OWNER_NAME | WAITING_COUNT | ACCEPTED_COUNT) export "$k=$v" ;; esac
+  done < <(node e2e/support/seed-review.ts "$1")
+}
+s5a11_checks() {
+  local failed=""
+  if [ ! -d apps/mobile/src/review ] || [ ! -f e2e/mobile/STORY-014-value-review.yaml ]; then
+    echo "::notice title=S5-A11 flows skipped::apps/mobile/src/review or the STORY-014 flows are not in this tree; nothing to run."
+    return 0
+  fi
+  seed_review seed-review
+  run_flow "STORY-014-value-review" || failed="${failed} STORY-014"
+  seed_review seed-review-ai
+  run_flow "STORY-014-ai-and-rest" || failed="${failed} STORY-014-ai"
+  seed_review seed-review-calm
+  run_flow "STORY-014-value-review-calm" || failed="${failed} STORY-014-calm"
+  seed_review seed-routing
+  run_flow "STORY-013-routing" || failed="${failed} STORY-013"
+  bash scripts/ci/timing.sh mark "S5-A11 flows"
+  if [ -n "${failed}" ]; then
+    echo "::error title=S5-A11 checks failed::${failed}"
+    return 1
+  fi
+}
 # The device scripts read the app's files with `adb shell run-as dev.fhr.app ...`, which needs a debuggable app; the E2E build is a release build. The google_apis
 # emulator image has `su`, so a shim `adb` earlier in PATH turns `shell|exec-out run-as <pkg> <args>` into the same command as root inside /data/data/<pkg>. It
 # falls back to the real run-as when `su` does not answer. The scripts themselves are not changed (they are protected).
@@ -734,6 +762,7 @@ if [ "${MODE}" = "english" ]; then
   ds16_share_while_step_due || exit 1
   s5b3_checks
   s5b7_checks
+  s5a11_checks
   # S5-B4 (STORY-058, "Whose reports?"): on every run while the flow is in the tree (the nightly tag is not used here). The flow signs in as brother itself (the identity link), so no set_identity. It goes
   # offline in the middle, so flight mode is switched off again afterwards whatever the result.
   if [ -f e2e/mobile/STORY-058-whose-reports.yaml ] && [ -f e2e/support/seed-person-choice.ts ]; then

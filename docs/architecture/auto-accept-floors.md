@@ -12,6 +12,10 @@ run (DOCUMENT_PIPELINE 9.4 and 9.5), says how, and says what the evidence cannot
 | `ocr` (scans and photos) | null (nothing is auto-accepted) | Same. The v1 app reads digital PDFs only. |
 | `autoAcceptMaxErrorRate` | 0.005 | A regression gate, not a measured claim: STORY-012 AC-6 fails if any value at or over the floor is wrong on the golden set (one wrong value among 124 would be 0.8 percent, over 0.005). |
 
+**Measured again on 23 Dec 2026** (`node packages/core/scripts/auto-accept-evidence.ts`): two fixtures were added since the tables below were made, and a ratio or pH now always waits for a person
+(`docs/clinical/unitless-markers.md`; it holds two urine pH values). Now 33 fixtures and 160 expected values: **125 auto-accepted at 0.99, 0 wrong**, Wilson lower bound 0.9702. The floor stays 0.99.
+The numbers below (31 fixtures, 157 values, 124 accepted) are from the first measurement.
+
 Stated bound: on the golden set, 124 of 124 auto-accepted values are right in every field. The 95 percent Wilson lower bound for value-level precision is **0.9700** (97.0 percent). That is
 below the 99.5 percent that DOCUMENT_PIPELINE 9.5 gives as an illustration (the section says it is "an illustration, not a measurement"). With zero errors the lower bound is n / (n + 3.84), so
 99.5 percent needs about 764 error-free auto-accepted values; the golden set has 124. By the letter of 9.4 step 4 ("if no threshold reaches the floor, auto-accept stays off") this would stay off.
