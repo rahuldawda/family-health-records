@@ -62,6 +62,38 @@ branches on 23 Dec 2026; fixed or already recorded items were left out. The PR-b
 | Proposal waiting for the owner (asked 23 Dec 2026): split the CI so the web is not held up by Android: (a) web-first and Android feature PRs, (b) the Android job only when mobile or e2e-mobile files change (core and backend nightly), (c) Chromium-only web e2e on PRs (Firefox and WebKit nightly and before release). | ci | CI |
 | Owner decision pending: narrow the pre-guard rule that treats any `>` in a command naming a protected test as a write. Auto mode refused the change; it was to go to the owner. | ci | `.claude/hooks/pre-guard.mjs` |
 | Owner action: leftover remote branches (merged heads, `wip/2026-12-23/*`, `fix/http-cache-test-order`) cannot be deleted from the session (the proxy refuses). The owner deletes them in the GitHub UI; the list is in docs/STATUS.md, "Old branches". | ci | repo hygiene |
+| `find_duplicates(uuid, text[])` can still put hashes in the database log when the array is malformed. Remove or replace it after #121. In work: `fix/find-duplicates-leak`. | backend, security | #121 |
+| The "already a member" screen after an invite link is overwritten by Home; and an invite link opened during "About you" is not taken up afterwards. | android | STORY-067, #140 |
+| axe: `li` elements inside a `radiogroup`. | web | STORY-073 |
+| Standard Home still shows a leftover "2 pages" harness box. Remove it before the first family build. | android | first release |
+| Standard Home: nothing is shown while the people load (up to about 20 s), and focus on opening is not settled. | web, android | STORY-058, #146 |
+| Upload content can sit under the Android status bar. | android | STORY-001 |
+| "Whose reports?" sheet runs off a 720 px high screen: with 11 people the last one cannot be pressed. Blocks v1. | web | STORY-058 |
+| "Close" splits over two lines at 320 px in "Whose reports?". | web | STORY-058 |
+| Network reads without a time limit on Android. In work: `fix/android-request-limits`. | android | #146 |
+| Stored pick of a person who was withdrawn shows the name and age to the owner when the withdrawn list cannot be read (security L1, L2 of #146). In work: `fix/story-058-stored-pick`. | web, android, security | #146 |
+| The app's own update check (STORY-089) is not built, and the release gate now requires it. | android | STORY-089, STORY-111 |
+| Three STORY-009 Android flows are not in the protected list. | ci | #121 |
+| css-what advisories in the dependency audit. | security | general |
+| A later change that keeps data longer or shows it to more people needs each person's agreement before it takes effect: write this into the release rules. | compliance | OD-032, STORY-110 |
+| STORY-071 and STORE_CHECKLIST A5: the note about the policy screen needs updating. | compliance | STORY-071 |
+| Web previews are not behind the release text gates: never share a preview with the family. | ci, compliance | #142 |
+| When the real package id is chosen: `app.config.ts`, `PACKAGE_NAME` in nativeUpload.ts and the STORY-095 test (amendment) change together. | android | OD-022 |
+| Owner to confirm that the signing secrets exist only in the GitHub environment `production`. | security, ci | release |
+| STORY-006 AC8 golden test (`optimise-strip-active-content`, all pages kept) goes over Vitest's 5 s default on a busy machine (seen twice on 23 Dec at load 30; 6 of 6 pass alone). Whether the first failure had the same cause is not known. Make the fixture loop faster or split it per file; don't only raise the limit. | document processing | STORY-006 |
+| Withdraw consent dialog (web): it grows when the dates load, so Cancel and Withdraw move down under the person's finger. No wrong action is possible (Withdraw is disabled until then). Fix with a red test: hold the preview request, note Cancel's box, release it, expect the same box. The protected STORY-101 AC9 test also needs a wait for "deleted by" before its second Cancel click (fast path). | web | STORY-101 |
+| Changing the phone's text size while the app is open recreates the screen (the app does not handle `fontScale` itself), so an upload in progress is lost. Read in the build settings, not tried on a device. | android | STORY-001 |
+| Hosted Supabase Auth: the owner checks that refresh-token rotation is on and the reuse interval is 10 s, as in `config.toml`; the hosted version is not known either. | security, owner | `fix/token-refresh-limit` |
+| `STORY-026-trends-layout.spec.ts` is not protected yet: show it red on main, and make its word-split checks fail when they match nothing. | ci, web | S5-B7 follow-up |
+| Unfinished uploads (`uploading`) show as reports in lists, years and counts, and by id. Hide them before a family release. In work: `feat/s5-b9-followups` (screens) and `fix/find-duplicates-leak` (duplicate check). | backend, web, android | #113, #121 |
+| "Download my data" on Android: a failed or stopped save must not leave a half-written file, and Stop must work. The save itself is fixed on `fix/story-087-android-export`. Before a family release. | android, security | STORY-087 |
+| The emulator goes offline within seconds in about one in six engine self-tests (8 of 45 runs). One log shows adb's "device offline" shortly after the snapshot loads. Cause not proven. In work: `ci/engines-selftest-diagnostics`. | ci | #138 |
+| The Android job is at its 40-minute limit: #114 was cut off on 23 Dec with every flow green so far. Run the flows in parallel parts (`ci/android-parallel`) before more flows land. | ci | #114, #113, #121, #125 |
+| Trends list clips at 320 px with 200% text in Calm. Design rules on it. | design, web | #147 |
+| Deleting a person can leave consent rows about them. They are deleted too (OD-031). In work: `fix/consent-rows-deleted-with-person`. | backend, compliance | #119 |
+| Joining a family and the handover accept consent to an older text version. Accept only the current texts. | backend | STORY-110 |
+| Sign-in outage answers (#143), two Low items: the whole wait can reach about 7 s, and no test checks the functions that read the token themselves. | backend | #143 (merged) |
+| Web: opening a report's file depends on the browser's viewer; it becomes a download with a clear message. In work: `fix/web-open-file`. | web | STORY-057, #113 |
 
 ## Traps not written down elsewhere
 

@@ -151,17 +151,21 @@ body { overflow-wrap: anywhere; }
 .row-link { display: block; width: 100%; box-sizing: border-box; min-height: var(--size-target); text-align: start; font: inherit; background: transparent; border: 0; color: var(--color-primary); text-decoration: underline; padding: var(--space-3) 0; cursor: pointer; }
 
 /* App navigation (NAVIGATION section 4): a bottom bar below 768 px, a left rail from 768 px. Only the destinations that exist in this build. */
-.appnav { position: fixed; z-index: 5; left: 0; right: 0; bottom: 0; display: flex; background: var(--color-surface-container); border-top: 1px solid var(--color-outline-variant); }
-.appnav-item { flex: 1; min-height: 56px; font: inherit; font-weight: 500; color: var(--color-on-surface-variant); background: transparent; border: 0; cursor: pointer; }
+/* No tab word is split or cut: one row of four; narrower than 20 text units (20rem, so the text size counts) two rows of two. `(20rem - 100vw) * 999` is far below zero or far above the upper bound, so clamp() picks one side. */
+.appnav { position: fixed; z-index: 5; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(clamp(5rem, (20rem - 100vw) * 999, 40%), 1fr)); background: var(--color-surface-container); border-top: 1px solid var(--color-outline-variant); }
+.appnav-item { min-width: 0; min-height: 56px; padding: var(--space-1) 0; font: inherit; font-weight: 500; color: var(--color-on-surface-variant); background: transparent; border: 0; cursor: pointer; overflow-wrap: normal; word-break: keep-all; hyphens: none; }
 .appnav-item[aria-current='page'] { color: var(--color-primary); font-weight: 700; }
-.has-nav { padding-bottom: 64px; }
+/* The page clears the bar, and a snackbar sits above it, at one row or two. */
+.has-nav { --nav-two-rows: calc(2 * max(56px, 1.75rem + 8px) + 1px); padding-bottom: clamp(64px, (20rem - 100vw) * 999, var(--nav-two-rows) + 8px); }
 @media (min-width: 48rem) {
-  .appnav { top: 0; right: auto; width: 9rem; flex-direction: column; border-top: 0; border-inline-end: 1px solid var(--color-outline-variant); }
+  .appnav { top: 0; right: auto; width: 9rem; display: flex; flex-direction: column; border-top: 0; border-inline-end: 1px solid var(--color-outline-variant); }
   .appnav-item { flex: none; text-align: start; padding: 0 var(--space-4); }
   .has-nav { padding-bottom: 0; padding-inline-start: 9rem; }
 }
 .qr-svg { display: block; width: 15rem; max-width: 100%; height: auto; }
 .snackbar { position: fixed; z-index: 20; inset-inline: var(--space-4); bottom: calc(var(--space-4) + 56px); max-width: 32rem; margin-inline: auto; display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-2) var(--space-4); border-radius: var(--radius-md); background: var(--color-on-surface); color: var(--color-surface); }
+.has-nav .snackbar { bottom: calc(var(--space-4) + clamp(56px, (20rem - 100vw) * 999, var(--nav-two-rows))); }
+@media (min-width: 48rem) { .has-nav .snackbar { bottom: calc(var(--space-4) + 56px); } }
 .snackbar-undo { width: auto; margin: 0; min-height: var(--size-target); color: inherit; }
 .family-notice { max-width: var(--max-line-length); margin: 0 auto; padding: 0 var(--space-4); min-height: 1.5em; }
 

@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useReducer, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  CONSENT_VERSIONS, accountIdFromToken, approvalInitial, approvalReducer, buildActivity, buildFamily, buildLeave, consentKindForNewProfile, todayInIndia,
+  CONSENT_VERSIONS, accountIdFromToken, approvalInitial, approvalReducer, buildFamily, loadActivityPage, buildLeave, consentKindForNewProfile, todayInIndia,
   type ActivityEntryView, personPage, isDenied, undoFailureReason, type FamilyApi, type FamilyView, type LeaveView, type OpenInviteRow, type WithdrawalPreview, type WithdrawnProfile,
 } from '@fhr/core';
 import { ActivityScreen } from './ActivityScreen.tsx';
@@ -123,9 +123,9 @@ export function FamilyFlow(p: FamilyFlowProps) {
     const token = await getToken();
     if (!token) { setActivity((a) => ({ ...a, status: 'error' })); return; }
     setActivity((a) => ({ ...a, status: more ? a.status : 'loading' }));
-    const r = await api.loadActivityRows(token, { limit: PAGE, before: more ? activity.last : undefined });
+    const r = await loadActivityPage(api, token, f, { limit: PAGE, before: more ? activity.last : undefined });
     if (!r.ok) { setActivity((a) => ({ ...a, status: r.code === 'offline' ? 'offline' : 'error' })); return; }
-    setActivity((a) => ({ entries: [...(more ? a.entries : []), ...buildActivity(r.rows, f.nameOfAccount)], hasMore: r.hasMore, status: 'idle', last: r.rows[r.rows.length - 1]?.at ?? a.last }));
+    setActivity((a) => ({ entries: [...(more ? a.entries : []), ...r.entries], hasMore: r.hasMore, status: 'idle', last: r.last ?? a.last }));
   }, [api, getToken, online, activity.last]);
   useEffect(() => { if (route === 'activity' && fam && fam !== 'loading' && fam !== 'failed') void loadActivity(fam, false); }, [route, fam, online]); // eslint-disable-line react-hooks/exhaustive-deps, react-hooks/set-state-in-effect
   useEffect(() => {
