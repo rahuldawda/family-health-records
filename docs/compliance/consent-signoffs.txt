@@ -8,4 +8,5 @@
 # Format, one line per version, nothing else on the line:
 #   signed-off <version> compliance-reviewer <yyyy-mm-dd>
 #
-# No version is signed off yet.
+# Only the versions listed below are signed off.
+signed-off disclaimer-ca2e694a compliance-reviewer 2026-12-23
