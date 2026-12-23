@@ -32,6 +32,7 @@ export const backend = createBackend({
 export const familyApi = createFamilyApi({
   url: process.env.EXPO_PUBLIC_SUPABASE_URL ?? '',
   publishableKey: process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? '',
+  startupTimeoutMs: 10_000, // STORY-051: a start never waits for ever on a half-up network (the same 10 s as the invite preview)
 });
 /** STORY-087: reads, signed links and file downloads of the data export, as the signed-in account. */
 export const exportSource = (scope: 'mine' | 'family') => createExportSource({
