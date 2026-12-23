@@ -118,6 +118,9 @@ grant execute on function public.withdraw_my_consent() to authenticated;
 --   needs_agreement  true when the caller is a member with no open deletion request, a current version is published, and the caller has no live record of it.
 --                    (False for everyone who record_my_consent_again would refuse: there is nothing for the app to ask.)
 --   app_text         what the build's version is: 'current', 'older' (published, not current: the app needs an update, AC7) or 'unpublished' (unknown, or dated in the future, AC8).
+--   family_can_see   (top level) true only while a live earlier agreement lets the family read the caller's records: the caller is a member and app.subject_has_consent holds, the rule the row-level
+--                    security policies use. The screen may say "your family can still see your reports" only when it is true (STORY-110 AC13): false after "Keep my account", after a withdrawal and
+--                    for somebody who never agreed.
 -- The app's rule: nothing needs agreement, show nothing. Both app_text 'current', ask. Otherwise, any 'older', say the app needs an update; else ask nothing yet.
 -- Both must be 'current' before asking, because record_my_consent_again takes both current versions, also for the text that did not change.
 create function public.my_consent_state(p_privacy_text_version text, p_family_text_version text)
@@ -133,9 +136,10 @@ declare
   v_kind    text;
   v_app     text;
   v_current text;
-  v_out     jsonb := '{}'::jsonb;
+  v_out     jsonb;
 begin
   if v_uid is null then raise exception 'not_allowed' using errcode = '42501'; end if;
+  v_out := jsonb_build_object('family_can_see', exists (select 1 from public.memberships m where m.account_id = v_uid) and app.subject_has_consent(v_uid));
   v_askable := exists (select 1 from public.memberships m where m.account_id = v_uid)
     and not exists (select 1 from public.deletion_requests r where r.account_id = v_uid and r.completed_at is null and r.cancelled_at is null);
   for v_kind, v_app in select * from (values ('privacy_notice', p_privacy_text_version), ('family_visibility', p_family_text_version)) k (kind, version) loop

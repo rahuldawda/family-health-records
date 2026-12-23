@@ -3,7 +3,7 @@
 --   public.record_my_consent_again(p_privacy_text_version, p_family_text_version) returns boolean: true when it wrote at least one record, one per kind that had no live record at the current version.
 --   public.my_consent_state(p_privacy_text_version, p_family_text_version) returns jsonb: per kind {"needs_agreement": boolean, "app_text": "current"|"older"|"unpublished"}; the caller's own only.
 begin;
-select plan(31);
+select plan(40);
 \ir fixtures/rls_fixture.psql
 
 create function pg_temp.id(p text) returns uuid language sql immutable as $f$ select ('00000000-0000-0000-0000-0000000000' || p)::uuid $f$;
@@ -77,5 +77,26 @@ select is(pg_temp.live_list('a4'), 'family_visibility family-1100bbbb, family_vi
 select is(pg_temp.as_call('a4', $$select public.withdraw_my_consent()$$), '', 'STORY-110 AC9 the viewer withdraws');
 select is(pg_temp.live_of('a4'), 0, 'STORY-110 AC9 and no live consent record remains');
 select is(pg_temp.state_of('a4'), 'true/current true/current', 'STORY-110 after a withdrawal both texts need agreement again');
+
+-- ---------- family_can_see (AC13, AC14): the same answer as row-level security gives the rest of the family
+create function pg_temp.can_see(p_who text) returns text language sql as
+  $f$ select pg_temp.as_call(p_who, $q$select public.my_consent_state('privacy-1100aaaa', 'family-1100bbbb') ->> 'family_can_see'$q$) $f$;
+-- what another member (the owner) reads: the person's profile
+create function pg_temp.owner_reads(p_profile text) returns text language sql as
+  $f$ select pg_temp.as_call('a1', format('select (count(*) > 0)::text from public.profiles where id = %L', pg_temp.id(p_profile))) $f$;
+-- a6 has agreed to the older texts only; the owner of that family is a5
+select is(pg_temp.can_see('a6') || ' ' || pg_temp.as_call('a5', format('select (count(*) > 0)::text from public.profiles where id = %L', pg_temp.id('c6'))), 'true true',
+          'STORY-110 AC13 AC14 agreed to an older text: the family can still see the records, and does');
+select is(pg_temp.state_of('a6'), 'true/current true/current', 'STORY-110 AC14 and the person is still to be asked');
+-- "Keep my account": a3 asked for deletion above and takes it back; the consent does not come back
+select is(pg_temp.as_call('a3', $$select public.cancel_my_deletion()$$), 'true', 'STORY-110 (setup) Keep my account');
+select is(pg_temp.can_see('a3') || ' ' || pg_temp.owner_reads('c3'), 'false false', 'STORY-110 AC13 after Keep my account the records are hidden, and the flag says so');
+select is(pg_temp.state_of('a3'), 'true/current true/current', 'STORY-110 while the person is still asked to agree');
+select is(pg_temp.can_see('a4') || ' ' || pg_temp.owner_reads('c4'), 'false false', 'STORY-110 AC13 withdrawn: false, and hidden');
+-- never agreed
+delete from public.consent_records where account_id = pg_temp.id('a2') and subject_profile_id is null;
+select is(pg_temp.can_see('a2') || ' ' || pg_temp.owner_reads('c2'), 'false false', 'STORY-110 AC13 never agreed: false, and hidden');
+select is(pg_temp.can_see('a7'), 'false', 'STORY-110 AC13 no family: false');
+select is(pg_temp.can_see('a1'), 'true', 'STORY-110 AC13 agreed to the current texts: true');
 select * from finish();
 rollback;
