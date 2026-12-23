@@ -1,11 +1,11 @@
 -- STORY-009 AC-2 (database side), S5-A9 acceptance (qa-lead, 22 Dec 2026; docs/testing/s5/S5-A9.md, security SEC-A9-01 to SEC-A9-07 in docs/security/S5-A9-plan.md).
---   public.find_duplicate_documents(p_hashes text[]) returns jsonb   SECURITY INVOKER, stable, search_path '', execute for `authenticated` only, called by POST.
+--   public.find_duplicate_documents(p_hashes text, a JSON array) returns jsonb   SECURITY INVOKER, stable, search_path '', execute for `authenticated` only, called by POST.
 --   Answer: {"matches": [{document_id, profile_id, doc_date, saved_on, in_trash, deleted_at}, ...]}: at most 10, the ones not in the Trash first, newest first. Only status = 'ready' rows.
 --   Never a hash. Row-level security applies as the caller (documents_select_visible), so it adds no visibility: Trash rows of a visible profile are returned, hidden profiles and other families never.
 --   At most 2 entries (more raises P0001 bad_request, no value in the message); an entry that is not 64 lower-case hex characters is ignored; null and the empty array answer {"matches": []}.
 -- Synthetic data only. Hashes are repeats of one hex digit. The Trash date of the sentence (deleted_at plus 30 days) is the app's rule, tested in core.
 begin;
-select plan(75);
+select plan(90);
 \ir fixtures/rls_fixture.psql
 
 create function pg_temp.id(p text) returns uuid language sql immutable as $f$ select ('00000000-0000-0000-0000-0000000000' || p)::uuid $f$;
@@ -15,7 +15,7 @@ create function pg_temp.fd(p_who text, p_hashes text[]) returns jsonb language p
 declare r jsonb;
 begin
   if p_who = 'anon' then set local role anon; else perform pg_temp.act(pg_temp.id(p_who)); end if;
-  r := public.find_duplicate_documents(p_hashes); reset role; perform set_config('request.jwt.claims', '', true); return r;
+  r := public.find_duplicate_documents(to_jsonb(p_hashes)::text); reset role; perform set_config('request.jwt.claims', '', true); return r;
 exception when others then
   declare s text := sqlstate; m text := sqlerrm; begin reset role; perform set_config('request.jwt.claims', '', true); return jsonb_build_object('err', s, 'msg', m); end;
 end $f$;
@@ -59,14 +59,14 @@ insert into public.documents (id, profile_id, uploaded_by, sha256, source_sha256
 update public.consent_records set withdrawn_at = '2026-12-10 10:00:00+00' where account_id = pg_temp.id('a4') and kind = 'family_visibility';
 
 -- ---------- the catalogue (SEC-A9-06)
-select has_function('public', 'find_duplicate_documents', array['text[]'], 'STORY-009 AC-2 public.find_duplicate_documents(text[]) exists');
-select is((select prorettype::regtype::text from pg_proc where oid = 'public.find_duplicate_documents(text[])'::regprocedure), 'jsonb', 'STORY-009 AC-2 it returns jsonb (an object, because the app''s post() helper reads object bodies)');
-select is((select prosecdef from pg_proc where oid = 'public.find_duplicate_documents(text[])'::regprocedure), false, 'STORY-009 AC-2 SEC-A9-06 it is SECURITY INVOKER: row-level security decides what the caller can see');
-select ok(exists (select 1 from pg_proc p, unnest(coalesce(p.proconfig, '{}')) c where p.oid = 'public.find_duplicate_documents(text[])'::regprocedure and c ~ '^search_path=("")?$'), 'STORY-009 AC-2 SEC-A9-06 it fixes an empty search_path');
-select is(has_function_privilege('anon', 'public.find_duplicate_documents(text[])', 'execute'), false, 'STORY-009 AC-2 SEC-A9-06 anon cannot run it');
-select is(has_function_privilege('authenticated', 'public.find_duplicate_documents(text[])', 'execute'), true, 'STORY-009 AC-2 SEC-A9-06 a signed-in account can');
-select is((select count(*)::int from pg_proc p, aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a where p.oid = 'public.find_duplicate_documents(text[])'::regprocedure and a.grantee = 0 and a.privilege_type = 'EXECUTE'), 0, 'STORY-009 AC-2 SEC-A9-06 PUBLIC has no execute');
-select is((select provolatile::text from pg_proc where oid = 'public.find_duplicate_documents(text[])'::regprocedure), 's', 'STORY-009 AC-2 it is STABLE (a read)');
+select has_function('public', 'find_duplicate_documents', array['text'], 'STORY-009 AC-2 public.find_duplicate_documents(text) exists');
+select is((select prorettype::regtype::text from pg_proc where oid = 'public.find_duplicate_documents(text)'::regprocedure), 'jsonb', 'STORY-009 AC-2 it returns jsonb (an object, because the app''s post() helper reads object bodies)');
+select is((select prosecdef from pg_proc where oid = 'public.find_duplicate_documents(text)'::regprocedure), false, 'STORY-009 AC-2 SEC-A9-06 it is SECURITY INVOKER: row-level security decides what the caller can see');
+select ok(exists (select 1 from pg_proc p, unnest(coalesce(p.proconfig, '{}')) c where p.oid = 'public.find_duplicate_documents(text)'::regprocedure and c ~ '^search_path=("")?$'), 'STORY-009 AC-2 SEC-A9-06 it fixes an empty search_path');
+select is(has_function_privilege('anon', 'public.find_duplicate_documents(text)', 'execute'), false, 'STORY-009 AC-2 SEC-A9-06 anon cannot run it');
+select is(has_function_privilege('authenticated', 'public.find_duplicate_documents(text)', 'execute'), true, 'STORY-009 AC-2 SEC-A9-06 a signed-in account can');
+select is((select count(*)::int from pg_proc p, aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a where p.oid = 'public.find_duplicate_documents(text)'::regprocedure and a.grantee = 0 and a.privilege_type = 'EXECUTE'), 0, 'STORY-009 AC-2 SEC-A9-06 PUBLIC has no execute');
+select is((select provolatile::text from pg_proc where oid = 'public.find_duplicate_documents(text)'::regprocedure), 's', 'STORY-009 AC-2 it is STABLE (a read)');
 select is((select count(*)::int from pg_proc where proname = 'find_duplicate_documents' and pronamespace = 'public'::regnamespace), 1, 'STORY-009 AC-2 there is no overload of that name (PostgREST picks an overload by argument names)');
 select has_function('public', 'find_duplicates', array['uuid', 'text[]'], 'STORY-009 AC-2 guard: the backstop public.find_duplicates(uuid, text[]) of create-upload is still there, unchanged');
 select is((select prorettype::regtype::text from pg_proc where oid = 'public.find_duplicates(uuid, text[])'::regprocedure), 'boolean', 'STORY-009 AC-2 guard: it still returns a boolean');
@@ -160,6 +160,27 @@ select is(pg_temp.fd('anon', array[repeat('1', 64)]) ->> 'err', '42501', 'STORY-
 select is((select count(*)::int from pg_index i join pg_attribute a on a.attrelid = i.indrelid and a.attnum = any (i.indkey) where i.indrelid = 'public.documents'::regclass and i.indisunique and a.attname in ('sha256', 'source_sha256')), 0, 'STORY-009 AC-2 SEC-A9-07 no unique index on documents covers sha256 or source_sha256, alone or with other columns');
 select is((select count(*)::int from pg_constraint c join pg_attribute a on a.attrelid = c.conrelid and a.attnum = any (c.conkey) where c.conrelid = 'public.documents'::regclass and c.contype in ('u', 'x') and a.attname in ('sha256', 'source_sha256')), 0, 'STORY-009 AC-2 SEC-A9-07 and no unique or exclusion constraint does');
 select is((select count(*)::int from public.documents where profile_id = pg_temp.id('c3') and sha256 = repeat('9', 64)), 12, 'STORY-009 AC-2 SEC-A9-07 twelve rows with one sha256 in one profile inserted fine (seeded above)');
+
+-- ---------- SEC-A9-08 (qa-lead, with the signature change): the argument is text, so the function itself must refuse what is not a JSON array of at most 2 entries, and answer POST only
+create function pg_temp.raw(p_text text, p_method text default '') returns jsonb language plpgsql as $f$
+declare r jsonb;
+begin
+  perform pg_temp.act(pg_temp.id('a1'));
+  perform set_config('request.method', p_method, true);
+  r := public.find_duplicate_documents(p_text); reset role; perform set_config('request.jwt.claims', '', true); perform set_config('request.method', '', true); return r;
+exception when others then
+  declare s text := sqlstate; m text := sqlerrm; begin reset role; perform set_config('request.jwt.claims', '', true); return jsonb_build_object('err', s, 'msg', m); end;
+end $f$;
+select is(pg_temp.raw(t) - 'matches', '{"err": "P0001", "msg": "bad_request"}'::jsonb, 'STORY-009 AC-2 SEC-A9-08 ' || what || ' is bad_request, with no value in the answer')
+  from (values ('a bare hash that is not JSON', repeat('a', 64)), ('a Postgres array literal', '{' || repeat('1', 64) || '}'), ('truncated JSON', '["' || repeat('1', 64)),
+               ('a JSON string', '"' || repeat('1', 64) || '"'), ('a JSON object', '{"sha256": "' || repeat('1', 64) || '"}'), ('a JSON number', '1'), ('JSON null', 'null'), ('an empty string', ''),
+               ('an array of 1000 hashes', (select jsonb_agg(repeat('1', 64))::text from generate_series(1, 1000)))) v (what, t);
+select is(pg_temp.raw('["' || repeat('1', 1000000) || '"]'), '{"matches": []}'::jsonb, 'STORY-009 AC-2 SEC-A9-08 an entry of a million characters is ignored');
+select is(pg_temp.raw('[1, {"sha256": "' || repeat('1', 64) || '"}]'), '{"matches": []}'::jsonb, 'STORY-009 AC-2 SEC-A9-08 entries that are not strings are ignored');
+select is(pg_temp.raw('[["' || repeat('1', 64) || '"]]'), '{"matches": []}'::jsonb, 'STORY-009 AC-2 SEC-A9-08 a hash inside a nested array is ignored');
+select is(pg_temp.ids(pg_temp.raw('["' || repeat('1', 64) || '"]', 'POST')), pg_temp.did('d1')::text, 'STORY-009 AC-2 SEC-A9-08 control: the same hash in a JSON array, by POST, matches');
+select is(pg_temp.raw('["' || repeat('1', 64) || '"]', m) - 'matches', '{"err": "P0001", "msg": "method_not_allowed"}'::jsonb, 'STORY-009 AC-2 SEC-A9-08 ' || m || ' is refused before any hash is read')
+  from unnest(array['GET', 'HEAD']) m;
 
 select * from finish();
 rollback;

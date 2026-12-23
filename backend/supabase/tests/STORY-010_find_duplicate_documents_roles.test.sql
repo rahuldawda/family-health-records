@@ -1,4 +1,4 @@
--- S5-A9 backend (STORY-009 AC2, STORY-010 AC1; SEC-A9-01 to 07): public.find_duplicate_documents(p_hashes text[]) returns jsonb, SECURITY INVOKER, execute for `authenticated` only.
+-- S5-A9 backend (STORY-009 AC2, STORY-010 AC1; SEC-A9-01 to 07): public.find_duplicate_documents(p_hashes text, a JSON array) returns jsonb, SECURITY INVOKER, execute for `authenticated` only.
 -- It answers what the caller's own SELECT on documents answers: ids, dates and Trash state, never a hash. Synthetic data only.
 -- (The file name carries STORY-010 only so it does not collide with the qa-lead's acceptance file for STORY-009; the titles carry STORY-009.)
 begin;
@@ -11,7 +11,7 @@ create function pg_temp.fd(p_who text, p_hashes text[]) returns text language pl
 declare r text; m text;
 begin
   if p_who = 'anon' then set local role anon; else perform pg_temp.act(pg_temp.id(p_who)); end if;
-  select public.find_duplicate_documents(p_hashes)::text into r; reset role; perform set_config('request.jwt.claims', '', true); return coalesce(r, 'null');
+  select public.find_duplicate_documents(to_jsonb(p_hashes)::text)::text into r; reset role; perform set_config('request.jwt.claims', '', true); return coalesce(r, 'null');
 exception when others then
   get stacked diagnostics m = message_text; reset role; perform set_config('request.jwt.claims', '', true); return 'err:' || sqlstate || ':' || m;
 end $f$;
@@ -21,7 +21,7 @@ declare r text;
 begin
   perform pg_temp.act(pg_temp.id(p_who));
   select coalesce(string_agg(right(m ->> 'profile_id', 2), ',' order by m ->> 'profile_id'), '') into r
-    from jsonb_array_elements(public.find_duplicate_documents(p_hashes) -> 'matches') m;
+    from jsonb_array_elements(public.find_duplicate_documents(to_jsonb(p_hashes)::text) -> 'matches') m;
   reset role; perform set_config('request.jwt.claims', '', true); return r;
 end $f$;
 
@@ -38,12 +38,12 @@ insert into public.documents (profile_id, uploaded_by, sha256, source_sha256, mi
   (pg_temp.id('c1'), pg_temp.id('a1'), repeat('8', 64), repeat('8', 64), 'application/pdf', 10, 'ready', '2026-06-06', '2026-12-14 10:00:00+00', pg_temp.id('a1'));
 
 -- catalog (SEC-A9-06, 07)
-select has_function('public', 'find_duplicate_documents', array['text[]'], 'STORY-009 AC2 public.find_duplicate_documents(text[]) exists');
-select is((select prorettype::regtype::text from pg_proc where oid = 'public.find_duplicate_documents(text[])'::regprocedure), 'jsonb', 'STORY-009 AC2 it returns jsonb');
-select is((select prosecdef from pg_proc where oid = 'public.find_duplicate_documents(text[])'::regprocedure), false, 'STORY-009 AC2 it is SECURITY INVOKER');
-select ok(exists (select 1 from pg_proc p, unnest(coalesce(p.proconfig, '{}')) c where p.oid = 'public.find_duplicate_documents(text[])'::regprocedure and c ~ '^search_path=("")?$'), 'STORY-009 AC2 it fixes an empty search_path');
-select is(has_function_privilege('anon', 'public.find_duplicate_documents(text[])', 'execute'), false, 'STORY-009 AC2 anon cannot run it');
-select is(has_function_privilege('authenticated', 'public.find_duplicate_documents(text[])', 'execute'), true, 'STORY-009 AC2 a signed-in account can');
+select has_function('public', 'find_duplicate_documents', array['text'], 'STORY-009 AC2 public.find_duplicate_documents(text) exists');
+select is((select prorettype::regtype::text from pg_proc where oid = 'public.find_duplicate_documents(text)'::regprocedure), 'jsonb', 'STORY-009 AC2 it returns jsonb');
+select is((select prosecdef from pg_proc where oid = 'public.find_duplicate_documents(text)'::regprocedure), false, 'STORY-009 AC2 it is SECURITY INVOKER');
+select ok(exists (select 1 from pg_proc p, unnest(coalesce(p.proconfig, '{}')) c where p.oid = 'public.find_duplicate_documents(text)'::regprocedure and c ~ '^search_path=("")?$'), 'STORY-009 AC2 it fixes an empty search_path');
+select is(has_function_privilege('anon', 'public.find_duplicate_documents(text)', 'execute'), false, 'STORY-009 AC2 anon cannot run it');
+select is(has_function_privilege('authenticated', 'public.find_duplicate_documents(text)', 'execute'), true, 'STORY-009 AC2 a signed-in account can');
 select is((select count(*)::int from pg_index i join pg_attribute a on a.attrelid = i.indrelid and a.attnum = any (i.indkey)
             where i.indrelid = 'public.documents'::regclass and i.indisunique and a.attname in ('sha256', 'source_sha256')), 0, 'STORY-009 AC2 no unique index covers sha256 or source_sha256 (SEC-A9-07)');
 
@@ -68,7 +68,7 @@ update public.consent_records set withdrawn_at = null where account_id = pg_temp
 select is(pg_temp.who('a1', array[repeat('2', 64)]), 'c3', 'STORY-009 AC2 the same profile matches again with live consent');
 
 -- shape (SEC-A9-04)
-select is((select array_agg(k order by k) from jsonb_object_keys((public.find_duplicate_documents(array[repeat('1', 64)]) -> 'matches') -> 0) k),
+select is((select array_agg(k order by k) from jsonb_object_keys((public.find_duplicate_documents(to_jsonb(array[repeat('1', 64)])::text) -> 'matches') -> 0) k),
           array['deleted_at', 'doc_date', 'document_id', 'in_trash', 'profile_id', 'saved_on'], 'STORY-009 AC2 the keys are exactly the six named ones');
 select ok(pg_temp.fd('a1', array[repeat('1', 64), repeat('a', 64)]) !~ '[0-9a-f]{64}', 'STORY-009 AC2 no 64-hex string appears anywhere in the answer');
 -- Trash and status (SEC-A9-05)
@@ -88,7 +88,7 @@ create function pg_temp.fdm(p_method text) returns text language plpgsql as $f$
 declare r text; m text;
 begin
   perform set_config('request.method', p_method, true); perform pg_temp.act(pg_temp.id('a1'));
-  select public.find_duplicate_documents(array[repeat('1', 64)])::text into r; reset role; perform set_config('request.method', '', true); perform set_config('request.jwt.claims', '', true); return 'ok';
+  select public.find_duplicate_documents(to_jsonb(array[repeat('1', 64)])::text)::text into r; reset role; perform set_config('request.method', '', true); perform set_config('request.jwt.claims', '', true); return 'ok';
 exception when others then
   get stacked diagnostics m = message_text; reset role; perform set_config('request.method', '', true); perform set_config('request.jwt.claims', '', true); return 'err:' || sqlstate || ':' || m;
 end $f$;

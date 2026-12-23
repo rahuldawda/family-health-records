@@ -19,12 +19,20 @@ tags:
     file: subflows/scroll-to.yaml
     env:
       ID: upload-date
+- runFlow:
+    file: subflows/clear-field.yaml
+    env:
+      ID: upload-date
 - tapOn:
     id: upload-date
+    point: "95%,50%"
 - eraseText: 20
 - inputText: "31 2 2019"
 # Enter submits and blurs a single-line field, so the keyboard closes without Back (Back on the review step is Cancel)
 - pressKey: Enter
+- assertVisible:
+    id: upload-date
+    text: "31 2 2019"
 - scrollUntilVisible:
     element:
       id: upload-date-error
@@ -53,12 +61,20 @@ tags:
       id: upload-date
     direction: UP
     timeout: 15000
+- runFlow:
+    file: subflows/clear-field.yaml
+    env:
+      ID: upload-date
 - tapOn:
     id: upload-date
+    point: "95%,50%"
 - eraseText: 20
 - inputText: "28 2 2019"
 # Enter submits and blurs a single-line field, so the keyboard closes without Back (Back on the review step is Cancel)
 - pressKey: Enter
+- assertVisible:
+    id: upload-date
+    text: "28 2 2019"
 - assertNotVisible:
     id: upload-date-error
 - assertNotVisible:
@@ -67,11 +83,20 @@ tags:
     id: upload-save
     enabled: true
 # an empty date is allowed
+- runFlow:
+    file: subflows/clear-field.yaml
+    env:
+      ID: upload-date
 - tapOn:
     id: upload-date
+    point: "95%,50%"
 - eraseText: 20
 # Enter submits and blurs a single-line field, so the keyboard closes without Back (Back on the review step is Cancel)
 - pressKey: Enter
+# the field really is empty: nothing read from it is a run of digits
+- assertNotVisible:
+    id: upload-date
+    text: "[0-9 ./-]*[0-9][0-9 ./-]*"
 - assertNotVisible:
     id: upload-date-error
 - assertVisible:

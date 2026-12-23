@@ -25,7 +25,7 @@ end $f$;
 \set okv ', ''13457-7'', ''187'', 187, ''mg/dL'''
 
 select is((select auto_accept_enabled from app.settings), true, 'STORY-013 setup: the switch is on after migration 20261222080000');
-select is(pg_temp.ins('d3', 1, :'ok', :'okv'), 'auto_accepted|-', 'STORY-013 AC6 a digital PDF, text-layer page, marker, value, unit, no inequality, parser: stays auto_accepted');
+select is(pg_temp.ins('d3', 1, :'ok' || ', confidence', :'okv' || ', 0.99'), 'auto_accepted|-', 'STORY-013 AC6 a digital PDF, text-layer page, marker, value, unit, no inequality, confidence at the floor, parser: stays auto_accepted');
 select is(pg_temp.ins('d3', 1, :'ok', ', ''13457-7'', ''< 5'', 5, ''mg/dL'''), 'pending|{"auto_accept_downgrade": "inequality"}', 'STORY-013 AC6 an inequality (<) becomes pending, with the fixed reason');
 select is(pg_temp.ins('d3', 1, :'ok', ', ''13457-7'', '' ' || chr(8805) || ' 3'', 3, ''mg/dL'''), 'pending|{"auto_accept_downgrade": "inequality"}', 'STORY-013 AC6 an inequality (the at-least sign) becomes pending');
 select is(pg_temp.ins('d3', 1, :'ok', ', null, ''187'', 187, ''mg/dL'''), 'pending|{"auto_accept_downgrade": "no_marker"}', 'STORY-013 AC6 no marker becomes pending');

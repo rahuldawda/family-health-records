@@ -25,12 +25,20 @@ tags:
 - assertVisible:
     id: upload-lab
     text: ${EXP_LAB}
+- runFlow:
+    file: subflows/clear-field.yaml
+    env:
+      ID: upload-lab
 - tapOn:
     id: upload-lab
+    point: "95%,50%"
 - eraseText: 100
 - inputText: ${EDITED_LAB}
 # Enter submits and blurs a single-line field, so the keyboard closes without Back (Back on the review step is Cancel)
 - pressKey: Enter
+- assertVisible:
+    id: upload-lab
+    text: ${EDITED_LAB}
 - assertNotVisible:
     id: upload-lab-suggested
 - tapOn:
