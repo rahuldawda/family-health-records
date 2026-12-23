@@ -14,6 +14,10 @@ adb install -r "${APK_PATH}"
 # Maestro's own polling fills the log buffer within minutes, so the lines that matter (the link, the app's JavaScript log, a crash) are copied out as they happen.
 LIVE_LOG="${RUNNER_TEMP:-/tmp}/engines-selftest-logcat.txt"
 adb logcat -c || true
+# What ended the driver, and the memory meanwhile (the filter below drops those lines).
+source "$(dirname "${BASH_SOURCE[0]}")/engines-diagnostics.sh"
+trap diag_stop EXIT
+diag_start
 ( adb logcat -v time 2>&1 | tr -d '\r' | grep --line-buffered -v "Maestro" | grep --line-buffered -E "fhr-e2e|engines-selftest|link_received|ReactNativeJS|FhrPdf|AndroidRuntime|FATAL|Hermes|ActivityTaskManager|ActivityRecord|ActivityManager.*dev.fhr|dev.fhr" > "${LIVE_LOG}" ) &
 LOGCAT_PID=$!
 JUNIT="${MAESTRO_OUT:-${RUNNER_TEMP:-/tmp}}/engines-selftest.xml"
@@ -34,6 +38,7 @@ if [ "${rc}" -ne 0 ]; then
   echo "--- which activity the self-test link resolves to"
   adb shell cmd package resolve-activity --brief -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d "fhr-e2e://engines-selftest" 2>&1 | tr -d '\r' || true
   echo "--- last stage the self-test reached (files/engines-report.json while it runs)"; adb root > /dev/null 2>&1 || true; adb wait-for-device; adb shell cat "/data/data/${APP_ID}/files/engines-report.json" 2>&1 | head -c 1500 || true; echo
+  diag_report
   echo "--- is the app running, and what is on the screen (ids and texts of the view hierarchy)"
   adb shell pidof "${APP_ID}" 2>&1 | tr -d '\r' || true
   adb shell uiautomator dump /sdcard/fhr-ui.xml > /dev/null 2>&1 || true

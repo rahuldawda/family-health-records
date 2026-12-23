@@ -832,6 +832,10 @@ Why: overnight each feature PR took 4 to 13 rounds of 40 to 60 minutes, and most
 - **Tested** on `feat/s5-b9-reports` against the current `origin/main` (23 Dec 2026): at `92a1ffb` it fails, naming commit `92a1ffb` and 44 files (its message says 45; the tool counts files whose parent held main's newest version); at `b756d23` (just before the restore) it fails the same way; at `2b8d34a` (the restore, which is `8ccd702^`) and at `8ccd702` it passes. Self-test on throwaway repositories: `scripts/ci/check-stale-revert.test.mjs` (a branch behind main passes; a file deleted only by a merge fails and is named; an intended deletion passes; five files taken back by one commit fail, and `allow-revert` lets it pass).
 - **Limits:** a revert of fewer than 5 files by a single commit that also touches them is not caught by rule 2; a stale commit on a branch that main later changes again (so the newest main commit is not yet in the branch) is not reported until the branch merges main, and is then reported if it is still wrong.
 
+## Engine self-test: what ended the driver (devops-release, 23 Dec 2026)
+
+Job 158359465552 (PR 142): `Device server died during 'viewHierarchy'` 45 s into the self-test, with the app alive at stage `memory`. The cause is **not known**: the step's log filter dropped the lines that would say it. It now also prints, on failure (`scripts/ci/engines-diagnostics.sh`): the emulator's memory at the start, every 5 s while the flow ran and at the failure; the system's lines about processes killed or died and low memory (including the events buffer); kernel out-of-memory lines; and whether the driver is still running. No retry and no longer timeout for this message: it could hide a memory fault in the app.
+
 ## Migration versions (devops-release, 20 Dec 2026)
 
 S4-4 and S4-7 both created `20261220210000_*.sql` on parallel branches; nothing failed until both were merged. The Supabase CLI keys a migration by the digits before the first `_`, so two files with one version break `db reset` or skip one of them.
