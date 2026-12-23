@@ -1,4 +1,4 @@
-# Status (23 Dec 2026, about 08:00 UTC)
+# Status (23 Dec 2026, about 11:00 UTC)
 
 The new team took over on 23 Dec 2026. The owner's go-ahead that day: start the work, merge each open PR once it is green
 (merges that touch the database deploy), report progress every day, ask when a requirement is unclear, assume nothing.
@@ -15,56 +15,54 @@ Older history (slices 0 to 3, deploys 1 to 3, the slice 1 and 2 follow-up lists)
   Trends. Being built as S5-A12 (STORY-108, branch `feat/s5-a12-save-values`).
 - **Auto-accept is off** and stays off until the owner decides and the S5-A12 security findings are fixed
   (docs/architecture/auto-accept-floors.md, section 6).
-- **On `main`:** slices 1 to 4, and from slice 5: S5-0a, S5-0b, S5-A1 to A7, S5-A10, S5-B1 to B7.
+- **On `main`:** slices 1 to 4, and from slice 5: S5-0a, S5-0b, S5-A1 to A10, S5-B1 to B7, S5-B9.
   The layout C design and the Cool/Warm colour choice are specified (#128, OD-034, OD-035) but not built.
 - **Not built, needed before the privacy text is published:** the in-app privacy contact line (STORY-109) and asking people
   to agree again after a policy change (OD-032, STORY-110).
 
 ## Deploys: read before merging anything
 - A merge to `main` that touches `backend/supabase/**` or `.github/workflows/deploy-backend.yml` **deploys to the hosted
-  Supabase project at once** (`deploy-backend.yml`; no approval step was seen). Latest checked: run 51272492169 on f97d166f (#141),
-  success, 23 Dec 2026; the run for e7838b76 (#143) was queued at 08:00 UTC.
+  Supabase project at once** (`deploy-backend.yml`; no approval step was seen). Latest checked: run 51312074068 on
+  08846676 (#120), success, 23 Dec 2026. The migrations up to `20261222080000` are on the hosted project.
 - The web app and the APK deploy only by hand (`deploy-web.yml` and `release.yml` are `workflow_dispatch`; production
   web needs the owner's approval). Docs-only merges deploy nothing.
 
 ## Merged on 23 Dec 2026
 #105, #137, #139, #136 (Android start on a network that does not answer), #141, #144 (ratios and pH are drawn, and always wait
-for a person), #143 (a sign-in outage answers 503 and no longer looks like a signed-out person).
+for a person), #143 (a sign-in outage answers 503 and no longer looks like a signed-out person), #146 (people list after an
+offline start), #113 (S5-B9 reports), #142 (text gates for the web deploy), #145 and #148 (CI and docs), #140 (an invite tapped
+as the Android app starts is no longer lost), #149 (Android CI in parallel parts; it carries #121 S5-A9 duplicates and #100
+S5-A8 suggestions), #120 (auto-accept checks, switch off).
 
 ## Open PRs, in merge order
 Merge rule: one migration PR at a time, in timestamp order, every required check green on the head that merges, and the
 reviews of docs/team/TEAM_LEAD.md recorded against that head. A claim in this file is not a review: #105 was merged on 23 Dec
 on a design approval noted here that had no commit behind it, and the design check then asked for changes ([#147](https://github.com/rahuldawda/family-health-records/pull/147)).
-Migrations: A9 `20261222075000`, floors `080000`, consent texts `090000`.
+Next migration: consent texts `20261222090000` (#119).
 
 | # | PR | Waits for |
 | --- | --- | --- |
-| any | [#142](https://github.com/rahuldawda/family-health-records/pull/142) text gates for the web deploy | Android job, run again after Maestro's server died in the engine self-test |
+| any | [#147](https://github.com/rahuldawda/family-health-records/pull/147) Trends design follow-up | CI (design approved at fe5f6d31; after it only merges and one test) |
+| any | [#151](https://github.com/rahuldawda/family-health-records/pull/151) no replayed CI results, seven browser shards, STORY-111 install guide | CI |
+| any | [#150](https://github.com/rahuldawda/family-health-records/pull/150) STORY-058 "Everyone" leaves out people whose status is unknown | design on ebeeb015; CI |
+| 1 | [#119](https://github.com/rahuldawda/family-health-records/pull/119) consent texts, their sign-off gates, deletion records removed after 12 months | CI |
+| 2 | [#125](https://github.com/rahuldawda/family-health-records/pull/125) S5-A11 values to check | design glance at Calm Home after the merge; CI |
+| 3 | [#114](https://github.com/rahuldawda/family-health-records/pull/114) S5-B8 health summary on Home | #147 and #125 first; design; a Firefox line break and two Android scroll fixes |
 | any | [#138](https://github.com/rahuldawda/family-health-records/pull/138) nightly CI | the fix for the emulator going offline (below) |
-| any | [#145](https://github.com/rahuldawda/family-health-records/pull/145) android-flows workflow | CI |
-| any | [#146](https://github.com/rahuldawda/family-health-records/pull/146) people list after an offline start | CI; then [#140](https://github.com/rahuldawda/family-health-records/pull/140) (main merged in) |
-| any | [#114](https://github.com/rahuldawda/family-health-records/pull/114) S5-B8 health summary | the Android flows in parallel parts (`ci/android-parallel`): its Android job ran into the 40-minute limit with no failing flow |
-| any | [#113](https://github.com/rahuldawda/family-health-records/pull/113) S5-B9 reports | CI. Follow-ups before a release: `feat/s5-b9-followups` (unfinished uploads must not show) |
-| any | [#147](https://github.com/rahuldawda/family-health-records/pull/147) Trends design follow-up | design on 99ed528e; CI |
-| 1 | [#121](https://github.com/rahuldawda/family-health-records/pull/121) S5-A9 duplicates (carries S5-A8, [#100](https://github.com/rahuldawda/family-health-records/pull/100)) | CI |
-| 2 | [#120](https://github.com/rahuldawda/family-health-records/pull/120) auto-accept checks, switch off | #121; CI |
-| 3 | [#125](https://github.com/rahuldawda/family-health-records/pull/125) S5-A11 values to check | #120 (it keeps the switch off, so never before it); CI |
-| 4 | [#119](https://github.com/rahuldawda/family-health-records/pull/119) consent texts | #121 and #120, then main merged in; CI |
-| later | S5-A12 save the values read (STORY-108) | the security findings H-A to M-D; #121, #120, #125 |
+| later | S5-A12 save the values read (STORY-108) | #125; its server and browser runs. Security approved it with auto-accept off on both sides |
 
 ## Work on branches, no PR yet
 | Branch | What it is | State |
 | --- | --- | --- |
-| `fix/story-087-android-export` | "Download my data" on Android opened the picked file read-only and could never save | cause fixed and approved by security; the left-behind file and Stop are being fixed. Blocks a release |
-| `fix/android-request-limits`, `fix/token-refresh-limit`, `fix/write-outcome-truth` | time limits, and the truth after a lost answer | security approved; the words of `docs/design/contracts/LOST-ANSWERS.md` are being built |
-| `fix/story-058-stored-pick`, `fix/story-058-everyone-unconfirmed`, `fix/story-058-person-sheet-height` | the right person after an offline start; the "Whose reports?" sheet on small screens | security approved the first two; design approved the third |
-| `fix/story-067-lost-join-answer`, `fix/story-067-paste-message` | joining when the answer is lost; pasting a whole message | security approved; after #140 |
+| `fix/story-087-android-export` | "Download my data" on Android opened the picked file read-only and could never save | security approved; its Android flows passed (run 51291931820). PR after `fix/write-outcome-truth`. Blocks a release |
+| `fix/android-request-limits`, `fix/token-refresh-limit`, `fix/write-outcome-truth` | time limits, and the truth after a lost answer | security approved; design checks the words, then one PR for the last two |
+| `fix/story-058-person-sheet-height` | the "Whose reports?" sheet on small screens, the Reports list in Calm at 200% | design; after #147 |
+| `fix/story-067-lost-join-answer`, `fix/story-067-paste-message` | joining when the answer is lost; pasting a whole message | security approved; design has not looked yet |
 | `feat/story-109-privacy-contact` | the privacy contact in the app | security approved; two small design changes; needs the owner's address for a release |
-| `feat/story-110-agree-again-db` | agree again after a policy change, database part | qa-lead approved the amendment; merges only with its screens |
-| `fix/disabled-look-and-headline`, `fix/web-open-file` | design rulings of 23 Dec | in review, in work |
-| `ci/consent-signoff-gates` | a release needs a sign-off for each of the five consent texts | security approved; after #119 and #142 |
-| `ci/android-parallel` | Android CI in five parallel parts | being updated from #121 and `main`; urgent, because #114, #113, #121 and #125 all add flows to a job that is at its limit |
-| `test/android-unrun-flows`, `test/story-087-088-android-flows` | flows CI never ran | after `ci/android-parallel` and #145 |
+| `feat/story-110-agree-again-db`, `feat/story-110-agree-again-ui` | agree again after a policy change | in work, database and screens; they merge together |
+| `fix/consent-rows-deleted-with-person` | consent records go with the person when an account is deleted | security review; after #119 |
+| `fix/web-open-file` (holds `fix/disabled-look-and-headline`) | opening and downloading a file on the web; how disabled buttons look | security approved; design re-check; after #147 |
+| `test/android-unrun-flows`, `test/story-087-088-android-flows` | flows CI never ran | ready for a PR; the second goes with the Android export |
 | `fix/story-051-offline-expired-session` | opening the saved emergency card when the session has expired offline | waits for an owner decision |
 
 ## Nightly run, backups and usage
@@ -75,7 +73,7 @@ Migrations: A9 `20261222075000`, floors `080000`, consent texts `090000`.
   offline", shortly after the emulator loads its snapshot. Being reproduced and fixed (`ci/engines-selftest-diagnostics`).
 - `backup.yml` and `usage.yml` have always been skipped, because their repository settings are missing. **There is no
   backup of the hosted database from this project yet**, and a restore has never been tested.
-- Release settings (Google client id, privacy contact, text gates): branch `ci/release-build-settings`.
+- Release settings (Google client id, privacy contact, text gates) are on `main` since #142; the values themselves are not set yet.
 
 ## Old branches
 | Branch | What it is | Next action |
@@ -106,7 +104,7 @@ the list below comes from running each script with `--check` (its old text is st
   `s5-protected-amendments/amend-001-csp-source`, `amend-067-065-wait-for-signin-before-link`, `amend-a3-dist-scan-parser`,
   `amend-b3-db-selfcheck-host`.
 - `amend-001-csp-source` and `amend-a3-dist-scan-parser` no longer apply with `--check` (23 Dec).
-- **On a PR branch:** `amend-a8-suggestions-driver-ran` (A8 and A9): apply after the first green A8 Android run.
+- **On a PR branch:** `amend-a8-suggestions-driver-ran` (A8 and A9): apply after the first green A8 Android run (on `main` since #149).
 - **Applied on 23 Dec, not yet proven on Android:** `amend-a8-clear-fields-fully` (#100), `amend-b9-scroll-after-back` (#113).
 
 ## Open owner decisions
