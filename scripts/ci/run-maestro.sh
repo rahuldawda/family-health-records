@@ -753,6 +753,14 @@ group_error_boundary() {
   # S5-B5 DS-16 (skipped with a notice until the app has a share handler)
   ds16_share_while_step_due || exit 1
 }
+group_account_rights() { # STORY-087 download my data, then STORY-088 delete my account: 088 removes the account, so it runs last
+  export FLOW_TIMEOUT=240
+  seed_s3 seed-account-rights
+  bash scripts/ci/check-saved-export.sh clean
+  run_flow "STORY-087-export"
+  bash scripts/ci/check-saved-export.sh
+  run_flow "STORY-088-delete-account"
+}
 group_emergency() { s5b3_checks; }
 group_trends() { s5b7_checks; }
 group_reports() {
