@@ -22,15 +22,15 @@ describe('S5-0b each slot draws nothing until its own PR', () => {
   });
 });
 
-describe('STORY-093 Home: the title and the page count, no Settings and no "Sign out" (STORY-120 AC2)', () => {
+describe('STORY-093 Home: the title, no Settings and no "Sign out" (STORY-120 AC2)', () => {
   it('STORY-093 STORY-120 AC2 Home draws no "Settings" and no "Sign out", even when handed their handlers', async () => {
     const { HomeScreen } = await import('../src/HomeScreen.tsx');
     const Home = HomeScreen as unknown as (p: Record<string, unknown>) => React.ReactNode;
     const html = render(<Home onSignOut={noop} onOpenSettings={noop} />);
     const ids = [...html.matchAll(/data-testid="([^"]+)"/g)].map((m) => m[1]).sort();
-    expect(ids).toEqual(['home-pages', 'home-title']);
+    expect(ids).toEqual(['home-title']);
   });
-  it('STORY-093 Home without handlers still draws the title and the page count, and no button', async () => {
+  it('STORY-093 Home without handlers still draws the title, and no button', async () => {
     const { HomeScreen } = await import('../src/HomeScreen.tsx');
     const html = render(<HomeScreen />);
     expect(html).toContain('data-testid="home-title"');

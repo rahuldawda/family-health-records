@@ -1,6 +1,6 @@
 // Playwright smoke for the walking-skeleton home screen (route "/"), in English and in the pseudo-locale en-XA.
 // baseURL comes from playwright.config.ts (the built web app). Projects: Chromium, Firefox, WebKit.
-// Owner: web-qa. Stable test ids on the screen: home-title, home-pages.
+// Owner: web-qa. Stable test id on the screen: home-title. The "2 pages" test box of slice 1 is gone from the web (amend-093-no-test-box.mjs).
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
@@ -39,9 +39,11 @@ for (const locale of ['en-US', 'en-IN']) {
       await expect(page).toHaveTitle(/Family Health Records/);
     });
 
-    test(`STORY-093 ${locale} renders the plural sample from key common.pages with count 2 as "2 pages"`, async ({ page }) => {
+    test(`STORY-093 ${locale} shows no "2 pages" test box`, async ({ page }) => {
       await page.goto('/');
-      await expect(page.getByTestId('home-pages')).toHaveText('2 pages');
+      await expect(page.getByTestId('home-title')).toBeVisible();
+      await expect(page.getByTestId('home-pages')).toHaveCount(0);
+      await expect(page.getByRole('main').getByText('2 pages', { exact: true })).toHaveCount(0);
     });
 
     test(`STORY-093 ${locale} has a main landmark with a tagline and no console errors`, async ({ page }) => {
@@ -54,7 +56,7 @@ for (const locale of ['en-US', 'en-IN']) {
       await expect(page.getByTestId('home-title')).toBeVisible();   // Home is ready (S5-B5: the disclaimer checking screen is a `main` too)
       const text = (await main.innerText()).replace(/\s+/g, ' ').trim();
       expect(text).toContain('Family Health Records');
-      expect(text.replace('Family Health Records', '').replace('2 pages', '').trim().length, 'a tagline sits between the title and the sample line').toBeGreaterThan(5);
+      await expect(main.getByText("Keep your family's medical documents safe and in one place.", { exact: true }), 'the tagline is on Home').toBeVisible();
       expect(errors).toEqual([]);
     });
 
@@ -81,13 +83,13 @@ test.describe('STORY-093 home screen in the pseudo-locale en-XA', () => {
     expect(title.length).toBeGreaterThanOrEqual(Math.ceil('Family Health Records'.length * 1.25));
   });
 
-  test('STORY-093 en-XA renders the plural sample pseudo-localised: it keeps the number 2 but is not "2 pages"', async ({ page }) => {
+  test('STORY-093 en-XA renders the tagline pseudo-localised', async ({ page }) => {
     await page.goto('/');
-    const pages = (await page.getByTestId('home-pages').innerText()).trim();
-    expect(pages).toContain('2');
-    expect(pages).not.toBe('2 pages');
-    expect(pages).toMatch(/[\u00C0-\u024F]/);
-    expect(pages).not.toContain('{{');
+    await expect(page.getByTestId('home-title')).toBeVisible();
+    const tagline = (await page.locator('.home-tagline').innerText()).trim();
+    expect(tagline).not.toBe("Keep your family's medical documents safe and in one place.");
+    expect(tagline).toMatch(/[\u00C0-\u024F]/);
+    expect(tagline).not.toContain('{{');
   });
 
   test('STORY-093 en-XA leaves no hard-coded English word on the screen (every word of 3+ letters is accented)', async ({ page }) => {
