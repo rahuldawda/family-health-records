@@ -25,6 +25,8 @@ export type TextState = 'ok' | 'failed' | 'too_little';
 export interface PageEvidence {
   page: number; textState: TextState; candidates: number; inkCoverage: number | null; textItems: number; graphicsAreaFraction: number | null;
   axisNumbersOnly: boolean; titleWords: string[]; headings: string[]; prose: boolean; letterheadOnly: boolean; boilerplate: boolean; isFirstPage: boolean;
+  /** Whether the page paints an image; null when that cannot be told. Absent when the caller did not look (the apps always look before they remove). */
+  pictures?: boolean | null;
 }
 export type PageKind = 'blank' | 'graph' | 'summary' | 'cover' | 'disclaimer' | 'values' | 'summary_with_values' | 'unknown';
 export interface PageClass { page: number; kind: PageKind; signals: string[]; candidates: number }
@@ -86,7 +88,7 @@ const PROSE_LINES = 2; // prose is at least this many sentences
 const LETTERHEAD_MAX_ITEMS = 10; // a cover page carries a handful of lines
 const AXIS_NUMBERS_MIN = 3; // bare numbers that make an axis
 
-export function evidenceOf(o: { text: PositionedText; graphicsAreaFraction: number | null; inkCoverage: number | null; textState: TextState }): PageEvidence {
+export function evidenceOf(o: { text: PositionedText; graphicsAreaFraction: number | null; inkCoverage: number | null; textState: TextState; pictures?: boolean | null }): PageEvidence {
   const lines = linesOf(o.text);
   const textItems = lines.reduce((n, l) => n + l.length, 0);
   const candidates = candidatesOf(o.text);
@@ -101,6 +103,7 @@ export function evidenceOf(o: { text: PositionedText; graphicsAreaFraction: numb
   return {
     page: o.text.page, textState: o.textState, candidates, inkCoverage: o.inkCoverage, textItems, graphicsAreaFraction: o.graphicsAreaFraction, axisNumbersOnly, titleWords, headings, prose,
     letterheadOnly: candidates === 0 && !prose && textItems > 0 && textItems <= LETTERHEAD_MAX_ITEMS, boilerplate, isFirstPage: o.text.page === 1,
+    ...(o.pictures === undefined ? {} : { pictures: o.pictures }),
   };
 }
 
@@ -132,6 +135,8 @@ export function classifyPages(evidence: readonly PageEvidence[], cfg: RemovalThr
     const keep = (kind: PageKind, signals: string[] = []): PageClass => ({ page: e.page, kind, signals, candidates: e.candidates });
     if (e.textState !== 'ok') return keep('unknown'); // absence cannot be proved from text that failed or was too little
     if (e.candidates > 0) return keep(e.headings.length > 0 ? 'summary_with_values' : 'values'); // the hard rule, which needs no threshold
+    // a picture may be a scanned page of results: its text cannot say what is in it, so the page is kept, whatever the thresholds
+    if (e.pictures !== undefined && e.pictures !== false) return keep('unknown');
     if (cfg.minSignals === null) return keep('unknown');
     const s = signalsFor(e, cfg);
     const qualifying = (Object.keys(s) as (keyof typeof s)[]).filter((k) => s[k].length >= cfg.minSignals!);

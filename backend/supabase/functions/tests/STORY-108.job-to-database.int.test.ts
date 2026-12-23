@@ -59,11 +59,13 @@ function portsOf(fx: Fixture, o: { loseCompleteAnswer?: boolean } = {}): UploadP
   };
 }
 
-async function save(fx: Fixture, ports = portsOf(fx)): Promise<UploadOutcome> {
+async function prepared(fx: Fixture, ports: UploadPorts) {
   const bytes = new Uint8Array(readFileSync(fx.pdf!));
   const p = await prepareUpload({ profileId: s.pM, docType: 'lab_report', docDate: fx.expected.document.date, labOrHospital: null, doctor: null, isHandwritten: false, file: { type: 'application/pdf', size: bytes.length, read: async () => bytes } }, ports);
-  return p.ok ? p.commit() : p;
+  if (!p.ok) throw new Error(`not prepared: ${p.code}`);
+  return p;
 }
+const save = async (fx: Fixture): Promise<UploadOutcome> => (await prepared(fx, portsOf(fx))).commit();
 
 interface Row { marker: string; value: string; unit: string; range: string; flag: string; page: number }
 const byRow = (a: Row, b: Row) => a.page - b.page || a.marker.localeCompare(b.marker) || a.value.localeCompare(b.value);
@@ -77,8 +79,11 @@ describe('STORY-108 AC1 the values of every digital fixture are in the database 
   it.each(fixtures.map((f) => [f.id, f] as const))('STORY-108 AC1 %s: the stored rows are its expected.json values, on their pages, and the report is ready', async (_id, fx) => {
     const r = await save(fx);
     expect(r.ok).toBe(true); if (!r.ok) return;
-    expect(await storedRows(r.documentId)).toEqual(expectedRows(fx));
-    expect(r.values).toMatchObject({ state: 'saved', count: fx.expected.values.length, unreadPages: 0, unreadRows: 0, dated: true });
+    // a printed row for a test outside the dictionary (fx12: colour, specific gravity and the like) carries no expected value: it is stored with no marker, and waits to be checked
+    const stored = await storedRows(r.documentId);
+    expect(stored.filter((x) => x.marker !== '')).toEqual(expectedRows(fx));
+    expect(await db.rows(`select count(*) from public.lab_values where document_id = '${r.documentId}' and marker_code is null and verification_status <> 'pending'`)).toEqual([['0']]);
+    expect(r.values).toMatchObject({ state: 'saved', count: stored.length, unreadPages: 0, unreadRows: 0, dated: true });
     expect((await db.rows(`select status from public.documents where id = '${r.documentId}'`))[0]![0]).toBe('ready');
     // every value of a born-digital page says where it came from
     expect(await db.rows(`select distinct origin, (bbox is not null), (confidence is not null), taken_on::text from public.lab_values where document_id = '${r.documentId}'`)).toEqual([['parser', 'true', 'true', fx.expected.document.date]]);
@@ -115,10 +120,12 @@ describe('STORY-108 AC4 what the server accepts, and what the chart reads', () =
 });
 
 describe('STORY-108 AC11 a lost answer makes nothing twice', () => {
-  it('STORY-108 AC11 the answer of the last step is lost: the job reads the state, and there is one ready report with its values once', async () => {
+  it('STORY-108 AC11 the answer of the last step is lost: the next Save settles it, and there is one ready report with its values once', async () => {
     const fx = fixtures[1]!;
     const before = Number((await db.rows('select count(*) from public.documents'))[0]![0]);
-    const r = await save(fx, portsOf(fx, { loseCompleteAnswer: true })); expect(r.ok).toBe(true); if (!r.ok) return;
+    const p = await prepared(fx, portsOf(fx, { loseCompleteAnswer: true }));
+    expect(await p.commit()).toEqual({ ok: false, code: 'save_unknown' });
+    const r = await p.commit(); expect(r.ok).toBe(true); if (!r.ok) return;
     expect(Number((await db.rows('select count(*) from public.documents'))[0]![0])).toBe(before + 1);
     expect(await storedRows(r.documentId)).toEqual(expectedRows(fx));
   }, 60_000);

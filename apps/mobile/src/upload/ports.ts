@@ -133,7 +133,10 @@ export function phoneUpload(deps: PhoneDeps): PhoneUpload {
           const cfg = activeThresholds();
           const area = cfg.minSignals === null ? null : await graphicsAreaFractions(cleaned); // nothing can be removed without thresholds: the measurement is not run
           const fractions = area !== null && area.ok && area.fractions.length === pages.length ? area.fractions : null;
-          const evidence = pages.map((p, i) => evidenceOf({ text: { page: p.page, width: p.width, height: p.height, items: p.items }, graphicsAreaFraction: fractions?.[i] ?? null, inkCoverage: null, textState: hasText ? 'ok' : 'too_little' }));
+          // a page with a picture is never removed, nor is one that cannot be told apart. When the file cannot be walked at all nothing is claimed about pictures, as with the graphics figure above
+          const seenImages = cfg.minSignals === null ? null : await pageImages(cleaned);
+          const pictures = (i: number): boolean | null | undefined => { if (seenImages === null || !seenImages.ok || seenImages.pages.length !== pages.length) return undefined; const p = seenImages.pages[i]; return p ? p.images.length > 0 : null; };
+          const evidence = pages.map((p, i) => evidenceOf({ text: { page: p.page, width: p.width, height: p.height, items: p.items }, graphicsAreaFraction: fractions?.[i] ?? null, inkCoverage: null, textState: hasText ? 'ok' : 'too_little', pictures: pictures(i) }));
           const plan = planRemoval(classifyPages(evidence, cfg), cfg);
           if (plan.remove.length === 0) return { ok: false as const };
           const keep = pages.map((p) => p.page).filter((n) => !plan.remove.includes(n));

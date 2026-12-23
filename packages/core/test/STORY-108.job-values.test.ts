@@ -67,17 +67,16 @@ describe('STORY-108 AC9 the values go in before the report is ready', () => {
 describe('STORY-108 AC11 a lost answer to the last step', () => {
   const lose = (b: ReturnType<typeof build>) => { b.ports.api.complete.mockImplementationOnce(async () => { b.calls.push('complete'); throw new TypeError('offline'); }); };
 
-  it('STORY-108 AC11 the state says ready: the save worked', async () => {
-    const b = build(); lose(b); b.ports.api.uploadState.mockResolvedValueOnce('ready');
-    expect(await b.run()).toMatchObject({ ok: true, documentId: 'doc-1' });
-  });
-  it.each(['uploading', 'unknown', 'gone'] as const)('STORY-108 AC11 no answer and the state is %s: nobody can say nothing was added', async (state) => {
-    const b = build(); lose(b); b.ports.api.uploadState.mockResolvedValueOnce(state);
+  it('STORY-108 AC11 no answer at all: nobody can say nothing was added, whatever the server did', async () => {
+    const b = build(); lose(b);
     expect(await b.run()).toEqual({ ok: false, code: 'save_unknown' });
   });
-  it('STORY-108 AC11 an error answer with the document still uploading is a plain failure; invalid is one too', async () => {
-    const b = build(); b.ports.api.complete.mockResolvedValueOnce('failed');
-    expect(await b.run()).toEqual({ ok: false, code: 'save_failed' });
+  it.each([['ready', 'ok'], ['uploading', 'save_failed'], ['unknown', 'save_unknown']] as const)('STORY-108 AC11 an error answer and the state is %s: %s', async (state, want) => {
+    const b = build(); b.ports.api.complete.mockResolvedValueOnce('failed'); b.ports.api.uploadState.mockResolvedValueOnce(state);
+    const r = await b.run();
+    expect(r.ok ? 'ok' : r.code).toBe(want);
+  });
+  it('STORY-108 AC11 an answer of invalid is a plain failure', async () => {
     const c = build(); c.ports.api.complete.mockResolvedValueOnce('invalid');
     expect(await c.run()).toEqual({ ok: false, code: 'save_failed' });
     expect(c.calls).not.toContain('uploadState');

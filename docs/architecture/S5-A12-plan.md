@@ -30,8 +30,8 @@ Today no client writes `lab_values`: `parseDocument` has no caller in an app. Th
 
 `complete` may work and its answer be lost. "Nothing was added" would then be untrue, and a second Save could make a second report.
 
-- On no answer, or an error answer, the job reads the document's status. `ready` is a success.
-- When nothing can tell, the failure is `save_unknown` and UP-7 says `upload.saveUnknown`.
+- No answer at all: the failure is `save_unknown` and UP-7 says `upload.saveUnknown` (the request may have worked or still be running).
+- An error answer: the job reads the document's status. `ready` is a success; a status that cannot be read is `save_unknown`; anything else is `save_failed`.
 - The next Save first settles the earlier document. **Same answers:** `complete` again. **Changed answers (person, date, type, lab or doctor):** read only. If the first one is ready, no second report is made: the saved screen names the person it was saved for and says the later changes were not used. If it is not ready, it is left to expire and the new answers are saved. If the status cannot be read, the save stops as `save_unknown`.
 - The options for "changed answers, first one ready": (a) tell the person and do nothing (**built**); (b) update the saved report to the new answers (v1 has no edit of a report, and a change of person is not an update); (c) ask the person which to keep. (b) and (c) are product choices.
 - Residual: with changed answers, a `complete` still running on the server when the status is read could finish after it, giving two reports. It needs a request that outlives the person's next press.
@@ -48,7 +48,7 @@ Parsing never fails an upload. The report is always saved and UP-9 says which ca
 - Parsed from the **stored** bytes (after page removal), so `page_no` is the page of the stored copy and matches `document_pages` (STORY-015 AC5). The web e2e pins this on a fixture with removed pages.
 - `bbox` is the row box of the parser, `[x, y, width, height]` in 0..1. `origin = parser`.
 - **Source per page:** a born-digital page is written `text_layer`, otherwise `embedded_ocr`. A value and its page agree.
-- **Needs from the database (backend, PR 120's branch, not copied here):** `document_pages.text_source` must accept `embedded_ocr`, and the gate's `low_confidence` check. Until that is merged in, saving a PDF whose page is judged `embedded_ocr` fails.
+- **From the database (PR 120's branch, merged in):** `document_pages.text_source` accepts `embedded_ocr`, and the gate lowers a value on such a page or under the confidence floor to `pending`.
 
 ### When a page is judged a scan
 

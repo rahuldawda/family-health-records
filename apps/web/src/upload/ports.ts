@@ -88,8 +88,11 @@ export function browserPorts(o: { api: FamilyApi; token: () => Promise<string | 
         seen = { bytes: cleaned, layouts };
         if (!layouts) return { ok: false };
         const hasText = layouts.some((p) => p.items.length > 0);
-        const evidence = layouts.map((p) => evidenceOf({ text: { page: p.page, width: p.width, height: p.height, items: p.items }, graphicsAreaFraction: p.graphicsAreaFraction, inkCoverage: null, textState: hasText ? 'ok' : 'too_little' }));
+        // a page with a picture is never removed; a page that cannot be looked at counts as holding one. Nothing can be removed without thresholds, so then the walk is not run
         const cfg = thresholds();
+        const seenImages = cfg.minSignals === null ? null : await readImages(cleaned, cleaned);
+        const pictures = (i: number): boolean | null => { const p = seenImages !== null && seenImages.pages.length === layouts.length ? seenImages.pages[i] : null; return p ? p.images.length > 0 : null; };
+        const evidence = layouts.map((p, i) => evidenceOf({ text: { page: p.page, width: p.width, height: p.height, items: p.items }, graphicsAreaFraction: p.graphicsAreaFraction, inkCoverage: null, textState: hasText ? 'ok' : 'too_little', pictures: pictures(i) }));
         const plan = planRemoval(classifyPages(evidence, cfg), cfg);
         if (plan.remove.length === 0) return { ok: false };
         const r = await optimiseFile(cleaned, plan);

@@ -208,18 +208,16 @@ async function stateOf(ports: UploadPorts, id: string): Promise<'ready' | 'uploa
   try { return ports.api.uploadState ? await ports.api.uploadState(id) : 'unknown'; } catch { return 'unknown'; }
 }
 
-/** The last step. An answer of `invalid` is a plain failure. Without a clear answer the document is read once: ready means it worked. When nothing can tell, the failure says so (`save_unknown`): "Nothing was added" may be untrue. */
+/** The last step. No answer at all is `save_unknown`: the request may have worked or still be running, so no screen may say that nothing was added (design contract S5-A12; STORY-108 AC11); the next Save settles it first.
+ *  An error answer is read once from the document: ready means it worked. `invalid` is a plain failure, and so is an error answer when there is no way to read the state. */
 async function finish(ports: UploadPorts, id: string): Promise<void> {
-  let answer: 'ready' | 'invalid' | 'failed' | null = null;
-  try { answer = await ports.api.complete(id); } catch { /* no answer */ }
+  let answer: 'ready' | 'invalid' | 'failed';
+  try { answer = await ports.api.complete(id); } catch { throw new Stop('save_unknown'); }
   if (answer === 'ready') return;
-  if (answer === 'invalid') throw new Stop('save_failed');
-  // without a way to read the state, an error answer stays the plain failure it was
-  if (answer === 'failed' && !ports.api.uploadState) throw new Stop('save_failed');
+  if (answer === 'invalid' || !ports.api.uploadState) throw new Stop('save_failed');
   const state = await stateOf(ports, id);
   if (state === 'ready') return;
-  // with no answer at all the request may still be running, so "still uploading" settles nothing
-  throw new Stop(answer === 'failed' && state !== 'unknown' ? 'save_failed' : 'save_unknown');
+  throw new Stop(state === 'unknown' ? 'save_unknown' : 'save_failed');
 }
 
 /** Before a second document is made: did the one whose `complete` had no clear answer become ready? Same answers: `complete` again (it answers `ready` for a ready document, and finishes one whose file is stored). Changed answers: only a read,
