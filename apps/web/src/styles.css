@@ -413,7 +413,7 @@ html[data-ui-mode='calm'] .whose-button { min-height: 56px; }
 .whose-gone { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); background: var(--color-primary-container); color: var(--color-on-primary-container); }
 .whose-gone-dismiss { width: auto; margin: 0; min-height: var(--size-target); color: inherit; }
 html[data-ui-mode='calm'] .whose-gone-dismiss { min-height: 64px; }
-.whose-sheet { box-sizing: border-box; width: 100%; max-width: none; max-height: 100%; margin: 0; padding: var(--space-4); border: 0; background: var(--color-surface); color: var(--color-on-surface); overflow: auto; }
+.whose-sheet { container-type: inline-size; box-sizing: border-box; width: 100%; max-width: none; max-height: 100%; margin: 0; padding: var(--space-4); border: 0; background: var(--color-surface); color: var(--color-on-surface); overflow: auto; }
 .whose-sheet::backdrop { background: rgba(0, 0, 0, 0.4); }
 .whose-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
 /* STORY-058: the title wraps, "Close" never does; the basis keeps "Close" beside the title at 320 px. */
@@ -434,6 +434,8 @@ html[data-ui-mode='calm'] .whose-row { min-height: 72px; }
 .whose-everyone-li { border-bottom: 2px solid var(--color-outline); }
 .whose-initials { flex: none; display: inline-flex; align-items: center; justify-content: center; width: max(40px, 1.9em); height: max(40px, 1.9em); white-space: nowrap; border-radius: var(--radius-full); background: var(--color-surface-container); color: var(--color-on-surface); font-weight: 700; }
 .whose-groups::before { content: '\2605'; content: '\2605' / ''; }
+/* Where the text is large for the width the initials took a line of their own above the name, and a person no longer fitted under the title and "Close" (320x568, 200%). They only repeat the name, so there they go. */
+@container (max-width: 14rem) { .whose-sheet .whose-initials { display: none; } }
 .whose-text { flex: 1 1 6em; min-width: 0; overflow-wrap: break-word; }
 .whose-text > .note, .whose-text > .whose-selected { display: block; }
 .whose-selected { font-weight: 700; }

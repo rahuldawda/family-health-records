@@ -39,7 +39,8 @@ value row, "See on report") keeps two, as before.
 **Status pill** (`.range-status`, `.range-chip`): `radius.full`, container fill, icon 18 px in the status colour, word in
 the `onContainer` colour, `type.bodySmall` weight 700, padding 4 x 12. Calm: icon 24, word `type.calm.bodySmall` 700,
 padding 6 x 14. Doctor: icon 40, word `type.doctor.label` 700, padding 8 x 16. Icon, colour and word always together;
-wraps, never truncates; goes to its own line when it does not fit. Forced colours: transparent fill, 1 px `CanvasText`
+wraps, never truncates; goes to its own line when it does not fit. Source deleted and "Can't tell if High or Low" as
+tokens 3 (one pill with both words; noRange colours). Forced colours: transparent fill, 1 px `CanvasText`
 border. A system `error` style is never used inside a value row or pill.
 
 **Range line** (`RangeLine.tsx`, tokens 4.3, drawn from `rangeLineLayout` in `packages/core`): inline SVG, full row width,
@@ -49,7 +50,7 @@ rows, TR-1 rows, VR-2 "Read as" and DF-3 value rows only; absent when tokens 4.3
 "No range on report" are always there as text.
 
 **Value row**, DOM order: test name (`type.title`), value and unit (`type.value`), pill, range line, range text, date and
-change line.
+change line on Home. TR-1, VR-2 "Read as" and DF-3 rows have no change line, and TR-1 has the range text (tokens 4.3).
 
 **Buttons** `radius.lg`, no shadow. Filled `primary`, one per screen. Outlined: 1.5 px `outline`, `primary` words. Text:
 `primary`, underlined. Destructive: `error` words and border, or `error` fill in the final dialog. Sizes unchanged (56,
@@ -89,7 +90,7 @@ One button in the DOM, after the value content and before the footer (from 768, 
 | Empty | Large title, then one group holding the flow's empty words and its one action |
 | Loading | Title at once; static words in the group's place. No shimmer, no spinner alone |
 | Error | `errorContainer` banner in the failed region only, with "Try again" |
-| Offline | Banner under the top bar; controls that need the server `aria-disabled`, `opacity: 0.7`, reason line beneath |
+| Offline | Banner under the top bar; controls that need the server `aria-disabled`, disabled colours at opacity 1 (tokens 2.2), reason line beneath |
 | Locked | No web app lock (section 5.2) |
 | No permission | Row or button not rendered; a group with no rows is not rendered; the flow's words for a stale address |
 
@@ -129,7 +130,7 @@ session is Google sign-in: SI-5 "Sign in again" (also the Doctor Mode idle close
 
 | Screen | 360 | 768 | 1280 |
 |---|---|---|---|
-| Home (calm-mode CM-3) | Person button, large title, "Show Doctor" (filled, 56; Calm 72), value rows in one group per section ("Out of range", "Latest results") with `h2` headings, "Values to check" card, "Emergency card" outlined button, "Add a report", disclaimer | Value groups in two columns, DOM order | Left two thirds: title, Show Doctor, value groups. Right third (sticky): Values to check, Emergency card, later rows. DOM order unchanged |
+| Home (calm-mode CM-3) | Person button, large title, "Show Doctor" (filled, 56; Calm 72), "Emergency card" outlined button, value rows in one group per section ("Out of range", "Latest results") with `h2` headings, "Values to check" card, "Add a report", disclaimer | Value groups in two columns, DOM order | Left two thirds: title, Show Doctor, Emergency card, value groups. Right third (sticky): Values to check, later rows. DOM order unchanged |
 | Home slots not yet built | `ShowDoctorSlot` (v1.1, OD-026), summary and values-to-check draw nothing: no empty group or heading | same | same |
 | Person button and "Whose reports?" | Text button with initials and name; sheet of group rows, selected row "Selected" plus tick | Popover 22rem | Popover 22rem |
 | More | Large title, one group: Family, Activity, Trash (when built), Settings, each icon, word, chevron | Column | Column |
@@ -173,8 +174,8 @@ out" is a text button under the group, not a row. Same in Calm with 72 px rows.
 | UP-6 Getting ready, UP-8 Import many | Card with words, count and bar (`primary` on `outlineVariant`; the words carry it) | Column | UP-8 failed list in a right card |
 | UP-7 Check before saving (`UploadReview`) | Each region a group; result card; neutral notices; filled "Save report" last. Page thumbnails have `radius.sm`. A value that shows a status uses the pill; **no range line** | Column | Two columns as upload-and-share, right one sticky |
 | UP-9 Saved, refused, not allowed | Title with icon and words, one card, one main button | Column | Column |
-| Values to check (VR-1 to VR-4) | List groups by report; VR-2 picture, "Read as" card with pill and range line, buttons | Column, buttons in a row | Page image left, card right |
-| Trends (TR-1 to TR-4) | Preset buttons, test groups with pill and range line; TR-2 `type.hero` latest value above the chart, chart in a card | Table and larger chart | Chart with legend card beside it |
+| Values to check (VR-1 to VR-4) | List groups by report; VR-2 picture, "Read as" card with pill, range line and range text (`type.value`), buttons | One column, row strip full width; "Yes" and "No, change it" in one row (tokens 6.0b) | Two columns: whole page left, card right; Calm one column |
+| Trends (TR-1 to TR-4) | Preset buttons, test groups with pill, range line and range text (no change line); TR-2 `type.hero` latest value above the chart (TR-2 only), chart in a card | Table and larger chart | Chart with legend card beside it |
 
 The TR-2 chart sits on a `color.surface` plot area inside its card, because series colours were checked on `surface`.
 Legend swatches keep the line patterns.
