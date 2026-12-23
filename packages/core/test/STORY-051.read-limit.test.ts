@@ -3,7 +3,7 @@
 // said is a read or a write.
 import { readdirSync, readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { apiFetch, isApiRead, READ_TIMEOUT_MS, WRITE_ENDPOINTS } from '../src/api-fetch.ts';
+import { apiFetch, isApiRead, READ_TIMEOUT_MS, WRITE_ENDPOINTS, PAGES_TIMEOUT_MS } from '../src/api-fetch.ts';
 import { createBackend } from '../src/backend-api.ts';
 import { createExportSource, EXPORT_READ_TIMEOUT_MS } from '../src/export/sources.ts';
 import { createFamilyApi } from '../src/family-api.ts';
@@ -107,5 +107,35 @@ describe('STORY-051 no method that reads waits for ever', () => {
     const res = await f('https://x.test/rest/v1/profiles');
     expect([res.ok, res.status]).toEqual([false, 406]);
     await expect(res.json()).rejects.toThrow();
+  });
+});
+
+// A write gets a limit only where the sentence its screen shows for a failure is still true when the change was in fact saved (or the failure is silent): export ("Nothing was saved": no file was made),
+// the look and the unavailable choices (silent), and the two steps of an upload before the file is sent ("Nothing was added": no report is finished).
+describe('STORY-051 which writes are limited', () => {
+  const call = (path: string, run: (api: ReturnType<typeof createFamilyApi>) => Promise<unknown>, limit: number) => async () => {
+    const server = silent();
+    const got = run(createFamilyApi(server.options)).then((v) => ({ v }), (e: unknown) => ({ e }));
+    expect(await settles(got, limit - 1), `${path} before the limit`).toBe(false);
+    expect(await settles(got, 1), `${path} at the limit`).toBe(true);
+    return got;
+  };
+
+  it('STORY-051 a family export that cannot be recorded in time is refused', async () => {
+    expect(await call('record_export', (a) => a.recordExport(TOKEN), READ_TIMEOUT_MS)()).toEqual({ v: false });
+  });
+  it('STORY-051 the look and the unavailable choices end as "not saved"', async () => {
+    expect(await call('set_my_ui_mode', (a) => a.writeUiMode(TOKEN, 'calm'), READ_TIMEOUT_MS)()).toEqual({ v: false });
+    expect(await call('clear_my_unavailable_choices', (a) => a.clearUnavailableChoices(TOKEN), READ_TIMEOUT_MS)()).toEqual({ v: false });
+  });
+  it('STORY-051 starting an upload ends as offline, and so does saving its page text, after longer', async () => {
+    expect(await call('create-upload', (a) => a.createUpload(TOKEN, {}), READ_TIMEOUT_MS)()).toEqual({ v: { ok: false, code: 'offline' } });
+    const pages = await call('document_pages', (a) => a.savePages(TOKEN, ID, []), PAGES_TIMEOUT_MS)();
+    expect((pages as { e: unknown }).e).toBeInstanceOf(TypeError);
+  });
+  it('STORY-051 every other write still waits for its answer', async () => {
+    const a = createFamilyApi(silent().options);
+    const writes = [a.completeUpload(TOKEN, ID), a.changeRole(TOKEN, { accountId: ID, role: 'member' } as never), a.removeMember(TOKEN, { accountId: ID }), a.requestDeletion(TOKEN, 'app')];
+    for (const w of writes) expect(await settles(w.catch(() => undefined), 10 * PAGES_TIMEOUT_MS)).toBe(false);
   });
 });

@@ -1,6 +1,6 @@
 // The one place a request to our own API gets its time limit (STORY-051). React Native's Android client sets no timeout at all, and a browser ends a dead request late, so without a limit a screen
-// that waits for an answer can wait for ever. Every read is limited by default: a new one needs nothing here. A write is never limited here, because after a timeout the change may already be saved
-// and "it did not work" would then be false. Signed file links (uploads and downloads) are not our API and pass through untouched: a large file needs a limit on progress, not on total time.
+// that waits for an answer can wait for ever. Every read is limited by default: a new one needs nothing here. A write is limited only when listed in WRITE_LIMITS, because after a timeout the change
+// may already be saved and "it did not work" would then be false. Signed file links (uploads and downloads) are not our API and pass through untouched: a large file needs a limit on progress, not on total time.
 // Every api in core takes its fetch from `apiFetch`; test STORY-051.read-limit fails when one does not.
 
 /** How long a read may go unanswered, headers and body together. */
@@ -13,7 +13,27 @@ export const WRITE_ENDPOINTS: ReadonlySet<string> = new Set([
   'set_my_ui_mode', 'set_my_person_choice', 'set_my_reports_everyone', 'clear_my_unavailable_choices', 'record_export', 'cancel_my_deletion', 'record_my_consent_again', 'record_my_disclaimer_ack',
 ]);
 
+/** Page text is the one large body of a write. */
+export const PAGES_TIMEOUT_MS = 60_000;
+
+/**
+ * The POSTs that change something and still get a limit: what the screen says when they fail stays true if the change was in fact saved. Add one only when that holds.
+ * `record_export`: "Nothing was saved" (no file is made). The look and the unavailable choices fail silently. `create-upload` and the page text: "Nothing was added" (no report is finished; an
+ * unfinished one is removed by the nightly job). Each keeps the read limit unless it says otherwise.
+ */
+const WRITE_LIMITS: ReadonlyMap<string, number | null> = new Map([
+  ['functions/create-upload', null], ['rest/document_pages', PAGES_TIMEOUT_MS], ['rest/rpc/record_export', null], ['rest/rpc/set_my_ui_mode', null], ['rest/rpc/clear_my_unavailable_choices', null],
+]);
+
 const API_PATH = /\/(rest|functions|auth)\/v1\/([^?#]*)/;
+
+/** How long this request may go unanswered, or undefined for no limit. */
+function limitOf(url: string, method: string | undefined, readMs: number): number | undefined {
+  if (isApiRead(url, method)) return readMs;
+  const m = API_PATH.exec(url);
+  const own = m && method?.toUpperCase() === 'POST' ? WRITE_LIMITS.get(`${m[1]}/${m[2]}`) : undefined;
+  return own === undefined ? undefined : own ?? readMs;
+}
 
 export function isApiRead(url: string, method = 'GET'): boolean {
   const m = API_PATH.exec(url);
@@ -26,15 +46,16 @@ export function isApiRead(url: string, method = 'GET'): boolean {
   return path.startsWith('rpc/') && !WRITE_ENDPOINTS.has(path.slice(4));
 }
 
-/** A read that ran out of time rejects like a network failure, which every caller already reads as "offline". */
+/** A request that ran out of time rejects like a network failure, which every caller already reads as "offline". */
 const timedOut = () => new TypeError('timed out');
 
-/** `fetch` for an api of ours. A read is aborted and rejected after `timeoutMs`; its body is read inside the limit, so a body that stops half-way ends the same way. */
+/** `fetch` for an api of ours. A limited request is aborted and rejected at its limit; its body is read inside the limit, so a body that stops half-way ends the same way. */
 export function apiFetch(o: { fetchFn?: typeof fetch; readTimeoutMs?: number }): typeof fetch {
   const inner = o.fetchFn ?? ((...a: Parameters<typeof fetch>) => fetch(...a));
-  const limit = o.readTimeoutMs ?? READ_TIMEOUT_MS;
+  const readMs = o.readTimeoutMs ?? READ_TIMEOUT_MS;
   return ((input: Parameters<typeof fetch>[0], init?: RequestInit) => {
-    if (!isApiRead(String(input), init?.method)) return inner(input, init);
+    const limit = limitOf(String(input), init?.method, readMs);
+    if (limit === undefined) return inner(input, init);
     const stop = new AbortController();
     let timer: ReturnType<typeof setTimeout> | undefined;
     const late = new Promise<never>((_, reject) => { timer = setTimeout(() => { stop.abort(); reject(timedOut()); }, limit); });
