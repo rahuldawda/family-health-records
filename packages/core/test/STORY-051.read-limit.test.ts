@@ -7,6 +7,7 @@ import { apiFetch, isApiRead, READ_TIMEOUT_MS, WRITE_ENDPOINTS, PAGES_TIMEOUT_MS
 import { createBackend } from '../src/backend-api.ts';
 import { createExportSource, EXPORT_READ_TIMEOUT_MS } from '../src/export/sources.ts';
 import { createFamilyApi } from '../src/family-api.ts';
+import { createSessionManager } from '../src/session.ts';
 import { createChartApi } from '../src/insights/chart-api.ts';
 import { createDocumentInfoApi } from '../src/insights/document-info.ts';
 
@@ -132,6 +133,17 @@ describe('STORY-051 which writes are limited', () => {
     expect(await call('create-upload', (a) => a.createUpload(TOKEN, {}), READ_TIMEOUT_MS)()).toEqual({ v: { ok: false, code: 'offline' } });
     const pages = await call('document_pages', (a) => a.savePages(TOKEN, ID, []), PAGES_TIMEOUT_MS)();
     expect((pages as { e: unknown }).e).toBeInstanceOf(TypeError);
+  });
+  it('STORY-051 a sign-out that gets no answer still wipes this device', async () => {
+    const backend = createBackend(silent().options);
+    let wiped = false;
+    const manager = createSessionManager({
+      store: { load: async () => ({ accessToken: TOKEN, refreshToken: 'r', expiresAt: 4_000_000_000 }), save: async () => {}, clear: async () => {} },
+      refresh: async () => ({ ok: false, reason: 'network' }), revoke: () => backend.logout(TOKEN), wipeCache: async () => { wiped = true; }, now: () => 0,
+    });
+    const done = manager.signOut();
+    expect(await settles(done, READ_TIMEOUT_MS)).toBe(true);
+    expect(wiped).toBe(true);
   });
   it('STORY-051 every other write still waits for its answer', async () => {
     const a = createFamilyApi(silent().options);

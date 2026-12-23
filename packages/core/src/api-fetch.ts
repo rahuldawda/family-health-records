@@ -18,11 +18,13 @@ export const PAGES_TIMEOUT_MS = 60_000;
 
 /**
  * The POSTs that change something and still get a limit: what the screen says when they fail stays true if the change was in fact saved. Add one only when that holds.
- * `record_export`: "Nothing was saved" (no file is made). The look and the unavailable choices fail silently. `create-upload` and the page text: "Nothing was added" (no report is finished; an
+ * `record_export`: "Nothing was saved" (no file is made). The look, the unavailable choices and sign-out's revoke fail silently (sign-out
+ * goes on and wipes the device). `create-upload` and the page text: "Nothing was added" (no report is finished; an
  * unfinished one is removed by the nightly job). Each keeps the read limit unless it says otherwise.
  */
 const WRITE_LIMITS: ReadonlyMap<string, number | null> = new Map([
   ['functions/create-upload', null], ['rest/document_pages', PAGES_TIMEOUT_MS], ['rest/rpc/record_export', null], ['rest/rpc/set_my_ui_mode', null], ['rest/rpc/clear_my_unavailable_choices', null],
+  ['auth/logout', null],
 ]);
 
 const API_PATH = /\/(rest|functions|auth)\/v1\/([^?#]*)/;
