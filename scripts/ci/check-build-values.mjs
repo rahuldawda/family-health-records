@@ -26,14 +26,15 @@ export function missingValues(target, env) {
 }
 
 // STORY-109: what the test builds carry must never ship. Domains reserved for examples and tests (RFC 2606), and names that start "Example" or "Test".
-const MADE_UP = {
-  PRIVACY_CONTACT_EMAIL: /@([^@\s]+\.)?(test|example|invalid|localhost|example\.(com|net|org))\.?$/i,
-  PRIVACY_CONTACT_NAME: /^(example|test)\b/i,
-};
+// [how the variable's name ends, what a made-up value looks like]
+const MADE_UP = [
+  ['_CONTACT_EMAIL', /@([^@\s]+\.)?(test|example|invalid|localhost|example\.(com|net|org))\.?$/i],
+  ['_CONTACT_NAME', /^(example|test)\b/i],
+];
 
 /** The build variables that hold a made-up value, as "NAME (repository <variable|secret> X)". */
 export function madeUpValues(target, env) {
-  return Object.entries(REQUIRED[target]).filter(([name]) => Object.entries(MADE_UP).some(([end, made]) => name.endsWith(end) && made.test(env[name]?.trim() ?? ''))).map(([name, from]) => `${name} (repository ${from})`);
+  return Object.entries(REQUIRED[target]).filter(([name]) => MADE_UP.some(([end, made]) => name.endsWith(end) && made.test(env[name]?.trim() ?? ''))).map(([name, from]) => `${name} (repository ${from})`);
 }
 
 if (import.meta.main) {

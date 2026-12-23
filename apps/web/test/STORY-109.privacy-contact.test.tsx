@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createI18n } from '@fhr/i18n';
 import { ConsentSettings } from '../src/ConsentSettings.tsx';
 import { PrivacyContact } from '../src/PrivacyContact.tsx';
+import { DeleteAccountPage, PolicyPage } from '../src/PublicPages.tsx';
 
 const NAME = 'Example Contact';
 const EMAIL = 'privacy@family.example';
@@ -13,6 +14,16 @@ const set = (name?: string, email?: string) => { vi.stubEnv('VITE_PRIVACY_CONTAC
 const settings = (role?: 'owner' | 'caregiver' | 'member' | 'viewer') => render(<ConsentSettings agreedAt="2026-12-19T10:00:00Z" policyVersion="privacy-v1" onDeleteAccount={() => {}} role={role} />);
 beforeEach(() => set(NAME, EMAIL));
 afterEach(() => vi.unstubAllEnvs());
+
+describe('STORY-109 AC-1 and AC-3 the public pages', () => {
+  it('STORY-109 AC-1 /privacy holds the name, email and link inside "Who runs this app"', () => {
+    const who = /<section id="who"[\s\S]*?<\/section>/.exec(render(<PolicyPage />))?.[0] ?? '';
+    for (const x of ['data-testid="privacy-contact-name"', NAME, EMAIL, `href="mailto:${EMAIL}"`]) expect(who).toContain(x);
+  });
+  it('STORY-109 AC-3 /delete-account links to the Privacy page', () => {
+    expect(render(<DeleteAccountPage />)).toMatch(/<a [^>]*href="\/privacy"[^>]*data-testid="delete-privacy-link"|<a [^>]*data-testid="delete-privacy-link"[^>]*href="\/privacy"/);
+  });
+});
 
 describe('STORY-109 AC-2 Your privacy', () => {
   it('STORY-109 AC-2 shows the name and email right after how to complain, for every role', () => {
