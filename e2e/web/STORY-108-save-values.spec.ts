@@ -80,7 +80,7 @@ test('STORY-108 AC-4 web: a stored value shows on the report screen and in Trend
   await expect(T(page, 'review-read')).toContainText(wait.value);
   await expect(T(page, 'review-read')).toContainText(wait.unit);
   await T(page, 'review-yes').click();
-  await T(page, 'review-check-back').click();
+  await T(page, 'review-done-close').or(T(page, 'review-check-back')).click();
   await expect.poll(async () => (await stored()).find((r) => r.id === wait.id)!.status).toBe('confirmed');
   await inTrends(wait);
 });
