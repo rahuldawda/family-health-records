@@ -489,7 +489,8 @@ s5a11_checks() {
     return 0
   fi
   seed_review seed-review
-  run_flow "STORY-014-value-review" -e "DOC_A_ID=${DOC_A_ID}" -e "PENDING_COUNT=${PENDING_COUNT}" -e "PENDING_LEFT_AFTER_ONE=${PENDING_LEFT_AFTER_ONE}" \
+  # The longest flow (about 115 steps). At 320x640 a step that has to scroll takes about 7 s more, and with 240 s it was killed on its way, at about 85% of its steps with none failed (job 158658090541).
+  FLOW_TIMEOUT=480 run_flow "STORY-014-value-review" -e "DOC_A_ID=${DOC_A_ID}" -e "PENDING_COUNT=${PENDING_COUNT}" -e "PENDING_LEFT_AFTER_ONE=${PENDING_LEFT_AFTER_ONE}" \
     -e "SIZE_LINE=${SIZE_LINE}" -e "A_CHECKED_LINE=${A_CHECKED_LINE}" -e "PROGRESS_LINE=${PROGRESS_LINE}" -e "PROGRESS_LINE_AFTER_ONE=${PROGRESS_LINE_AFTER_ONE}" \
     -e "START_WORDS=${START_WORDS}" || failed="${failed} STORY-014"
   seed_review seed-review-ai
