@@ -1,0 +1,23 @@
+{
+  "fixture_id": "ha05-pleural-fluid",
+  "synthetic": true,
+  "finding": "H-A",
+  "control": false,
+  "heading": "PLEURAL FLUID ANALYSIS",
+  "values": [
+    {
+      "printed_name": "Fasting Blood Sugar",
+      "value_text": "95",
+      "unit": "mg/dL",
+      "marker_code": "GLU_FASTING",
+      "outcome": "wait"
+    },
+    {
+      "printed_name": "Total Protein",
+      "value_text": "7.0",
+      "unit": "g/dL",
+      "marker_code": "PROTEIN_TOTAL",
+      "outcome": "wait"
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "fixture_id": "rs26-hgb-g-dl-range-g-l",
+  "synthetic": true,
+  "control": false,
+  "value": {
+    "printed_name": "Hemoglobin",
+    "value_text": "9.0",
+    "unit": "g/dL",
+    "flag": null,
+    "ref_range_text": "< 170",
+    "marker_code": "HGB",
+    "ref_low": null,
+    "ref_high": null,
+    "status": "no_range",
+    "routing": "pending"
+  }
+}

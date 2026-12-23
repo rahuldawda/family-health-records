@@ -1,0 +1,17 @@
+{
+  "fixture_id": "rc16-hdl-lower-bound",
+  "synthetic": true,
+  "control": true,
+  "value": {
+    "printed_name": "HDL Cholesterol",
+    "value_text": "50",
+    "unit": "mg/dL",
+    "flag": null,
+    "ref_range_text": "> 40",
+    "marker_code": "HDL_C",
+    "ref_low": 40,
+    "ref_high": null,
+    "status": "in_range",
+    "routing": "auto_accepted"
+  }
+}

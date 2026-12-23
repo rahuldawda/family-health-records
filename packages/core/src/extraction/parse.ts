@@ -1,14 +1,14 @@
 // S5-A2 (STORY-012, STORY-015, STORY-016, STORY-018): the rows of one text-layer page, as printed. Pure: no I/O, no logging, nothing read from outside the page it is given.
 // A row is kept only with a dictionary marker, or with a recognised unit and a printed range (DOCUMENT_PIPELINE 6.6). Nothing is guessed: a range that is not printed stays null,
 // "Nil" is text and never 0, and a name the dictionary does not print is kept with marker_code null. Contract: docs/testing/s5/S5-A2.md.
-import { matchMarker, nameKey } from './matching.ts';
-import { dictEntries, entryOf, foldUnit } from './units.ts';
+import { isPanelHeading, matchMarker, mayBePartOfName, nameKey, otherSpecimens } from './matching.ts';
+import { dictEntries, entryOf, foldUnit, rangeScaleMismatch } from './units.ts';
 
 export interface TextItem { text: string; x: number; y: number; w: number; h: number }
 /** Points, origin top-left, `y` the top of the item. */
 /** An image painted on the page (points, origin top-left). Optional: the adapter reports it so that an OCR layer over a scanned page is told apart from born-digital text (text-source.ts). */
 export interface PageImage { x: number; y: number; w: number; h: number }
-export interface PositionedText { page: number; width: number; height: number; items: TextItem[]; images?: PageImage[] }
+export interface PositionedText { page: number; width: number; height: number; items: TextItem[]; images?: PageImage[]; /** Text on the page is drawn in an invisible render mode, as an OCR layer is (pdf/graphics.ts `pageImages`). */ invisibleText?: boolean }
 export type Box = [number, number, number, number];
 export interface ParsedRow {
   raw_text: string; raw_name: string; marker_code: string | null;
@@ -19,12 +19,18 @@ export interface ParsedRow {
   value_unreadable: boolean;
   /** the printed range has its bounds the wrong way round (17.0 - 13.0): kept as printed text, no bounds, and the row is for review */
   range_reversed: boolean;
+  /** the printed range is in another scale than the value: its bounds are dropped and a person looks */
+  range_scale_mismatch?: boolean;
+  /** the range column goes on to a second line (a list of bands): no bound is read, and the row waits */
+  range_continues?: boolean;
   /** how the name matched (matching.ts `reason` and whether the printed name is a listed misspelling): used by the confidence score */
   match: { reason: string; review: boolean; misspelling: boolean; suggestion: string | null };
+  /** something around the row says a person must look: a line that may be part of its name, or a "previous" or "control" heading */
+  held: boolean;
 }
 /** What one page hands to the next: the document title, the panel a table continues under, and the names of the rows seen so far (the report's other names). */
-export interface PageState { title: string | null; panel: string | null; reportNames: string[] }
-export const emptyState = (): PageState => ({ title: null, panel: null, reportNames: [] });
+export interface PageState { title: string | null; panel: string | null; reportNames: string[]; /** The last line that named another specimen; only a sample line naming blood ends it, never a heading. */ sample: string | null; /** Under a "previous" or "control" heading. */ held: boolean }
+export const emptyState = (): PageState => ({ title: null, panel: null, reportNames: [], sample: null, held: false });
 
 // ---------- shapes (formatting only: no medical value is written here)
 // digit grouping: Western (120,000) or Indian lakh and crore (1,20,000, 12,34,567); the first group never starts with 0 (so "0,200" is a decimal comma, not 200), and a comma anywhere
@@ -46,6 +52,18 @@ const RE_PAGE_FOOTER = /\bpage\s+\d+\s*(?:of|\/)\s*\d+\b/i;
 const HEADER_TEST = /^(?:test|tests|test name|investigation|parameter)$/i;
 const HEADER_RESULT = /^(?:result|results|value|observed value)$/i;
 const RE_REF_LABEL = /^ref(?:erence)?\.?:?$/i;
+const RE_SAMPLE_LINE = /^(?:sample|specimen)(?:\s+type)?\s*[:-]?(?:\s|$)/i;
+const RE_PREVIOUS_OR_CONTROL = /\b(?:previous|control|last visit|(?:last|past|prior|earlier) results?)\b/i;
+/** Old, historical or QC results said in any line, however long (security N3). "previous reports" alone is a footer's advice and is not one of them. */
+const RE_OLD_RESULTS = /\b(?:(?:previous|old|past|prior|earlier) (?:results?|values?|data)|result history|historical|results? dated|internal qc|trends? (?:analysis|report|chart|graph)|cumulative (?:report|results?))\b/i;
+/** A short line that opens an explanation: a row below it on the same page may be an example or a limit, not a result (in v1 a wrong row cannot be removed from a chart, so it waits). */
+const RE_EXPLAINING = /^(?:interpretation|interpretive|interpretative|guidelines?)\b/i;
+/** Words that introduce a specimen in any wording (security N1): a line naming another specimen with one of them also holds what follows on later pages. */
+const RE_SPECIMEN_WORD = /\b(?:sample|specimen|material)\b/i;
+/** A sample label anywhere in a line, however long: "..., Sample Type: Urine, ...". */
+const RE_SAMPLE_LABEL = /\b(?:sample|specimen)(?:\s+type)?\s*[:-]/i;
+/** What a sample line says when the sample is blood; only this ends another specimen. */
+const RE_BLOOD = /\b(?:blood|serum|plasma|edta)\b/i;
 
 // graded results as the dictionary lists them, plus the two the dictionary's range note names as text values
 const ORDINALS = new Set<string>();
@@ -264,7 +282,30 @@ function valid(p: unknown): p is PositionedText {
   return t.items.every((i) => typeof i === 'object' && i !== null && typeof i.text === 'string' && [i.x, i.y, i.w, i.h].every((n) => typeof n === 'number' && Number.isFinite(n)));
 }
 
-interface RawRow { s: Structure; section: string; panel: string | null; lastY: number; seg: number; card: boolean }
+interface RawRow { s: Structure; section: string; panel: string | null; lastY: number; seg: number; headings: string[]; held: boolean; virtual: boolean; rangeContinues?: boolean }
+/** A single line that belongs to no row and was not used as anything else yet. */
+interface Orphan { text: string; x: number; y: number }
+
+/** A line about one line above or below the row, in its name column, that may be the rest of its name (security H-B): 'split' when it shares a word with a test name, 'beside' otherwise.
+ *  A known panel heading with a clear gap is only a heading. */
+function neighbour(r: RawRow, orphans: readonly Orphan[], headers: readonly HeaderLine[]): 'split' | 'beside' | null {
+  if (r.virtual) return null;
+  const name = r.s.items[0]!;
+  const h = name.h > 0 ? name.h : 10;
+  let found: 'beside' | null = null;
+  for (const o of orphans) {
+    const dy = Math.min(Math.abs(o.y - bottom(name)), Math.abs(o.y - r.lastY));
+    // about three text heights: the halves of a name are not always set close (security re-review, H-B).
+    // Inside the same table, above the name, a little more (N4, 3.4 heights); below it, or above the column header, that far is a section's heading.
+    const sameTable = o.y < name.y && !headers.some((l) => l.y > o.y + 1 && l.y < name.y);
+    if (Math.abs(o.x - name.x) > 25 || dy > (sameTable ? 3.5 : 3) * h) continue;
+    const heading = isPanelHeading(o.text);
+    if (heading && dy >= 1.5 * h) continue;
+    if (!heading && mayBePartOfName(o.text)) return 'split';
+    found = 'beside';
+  }
+  return found;
+}
 
 /** A name that wraps onto the next line: "(2 hours after meal)" under "Glucose, Post Prandial". */
 const isNameWrap = (i: TextItem, row: Structure): boolean => /^[(a-z]/.test(i.text) && Math.abs(i.x - row.items[0]!.x) <= 3;
@@ -294,7 +335,7 @@ function rangeGoesOn(row: RawRow, lines: Line[], column: (y: number) => [number,
   if (s.rangeX === null) return false;
   const from = Math.max(row.lastY, ...s.items.map(bottom));
   // a card has one column: only what is under its "Ref:" range counts
-  const leftEdge = row.card ? s.rangeX - 3 : Math.max(...s.valueRects.map((r) => r.x + r.w)) - 3;
+  const leftEdge = row.virtual ? s.rangeX - 3 : Math.max(...s.valueRects.map((r) => r.x + r.w)) - 3;
   for (const line of lines) {
     if (line.virtual || line.y <= from + 2.5) continue;
     if (line.y - from > RANGE_NEXT_LINE) return false;
@@ -302,11 +343,11 @@ function rangeGoesOn(row: RawRow, lines: Line[], column: (y: number) => [number,
     const seg = line.items.filter((i) => i.x >= x0 - 1 && i.x < x1 - 1);
     if (seg.length === 0) continue;
     if (isHeader(line)) return false;
-    if (!row.card && isBandLine(seg, s.rangeX)) return true;
+    if (!row.virtual && isBandLine(seg, s.rangeX)) return true;
     const right = seg.filter((i) => i.x >= leftEdge);
     if (!right.some((i) => i.x + i.w >= s.rangeX! - 3)) return false;
     // another result has its value before the range column; "Female: above 50" reads as a row too, but its number is inside the range column
-    if (!row.card && structureOf(seg)?.valueRects.some((r) => r.x < s.rangeX! - 3)) return false;
+    if (!row.virtual && structureOf(seg)?.valueRects.some((r) => r.x < s.rangeX! - 3)) return false;
     const finishes = (t: string): boolean => RE_FLAG.test(t) || isUnitSpan(t.replace(/^\(|\)$/g, ''));
     return !right.every((i) => finishes(i.text)) && !right.some((i) => RE_PAGE_FOOTER.test(i.text));
   }
@@ -317,7 +358,14 @@ function rangeGoesOn(row: RawRow, lines: Line[], column: (y: number) => [number,
 export function readPage(page: unknown, carry?: PageState): { rows: ParsedRow[]; state: PageState } | null {
   try {
     if (!valid(page)) return null;
-    const state: PageState = { title: carry?.title ?? null, panel: carry?.panel ?? null, reportNames: [...(carry?.reportNames ?? [])] };
+    const state: PageState = { title: carry?.title ?? null, panel: carry?.panel ?? null, reportNames: [...(carry?.reportNames ?? [])], sample: carry?.sample ?? null, held: carry?.held === true };
+    const orphans: Orphan[] = [];
+    // a sample named below the table (H-A): the rows above it with no sample stated for them are of that sample
+    let bloodStated = false; let namedLater: string | null = null;
+    // security N1: any line that is no result row and names another specimen, whatever its length or wording, holds every row of the page
+    let otherNamed = false;
+    let explained = false;
+    const unstated: RawRow[] = [];
     const items = page.items.map((i) => ({ ...i, text: i.text.trim() })).filter((i) => i.text !== '');
     const { lines: cards, used } = cardLines(items);
     const lines = [...groupLines(items.filter((i) => !used.has(i))), ...cards].sort((a, b) => a.y - b.y);
@@ -345,23 +393,49 @@ export function readPage(page: unknown, carry?: PageState): { rows: ParsedRow[];
         if (starts.length >= 2) starts.forEach((s, idx) => { if (it.x >= s - 1) k = idx; });
         segs[k]!.push(it);
       }
+      const structures = segs.map((seg) => (seg.length === 0 ? null : structureOf(seg)));
+      // which specimen the rows are from. A sample line counts wherever it stands, in a line of any length; what it names lasts until a sample line names blood; no heading ends it, however specific
+      const whole = line.items.map((i) => i.text).join(' ');
+      const at = RE_SAMPLE_LINE.test(whole) ? 0 : whole.search(RE_SAMPLE_LABEL);
+      if (at >= 0) {
+        const said = whole.slice(at);
+        if (otherSpecimens(said).length > 0) { state.sample = said; namedLater ??= said; }
+        else if (RE_BLOOD.test(said)) { state.sample = null; bloodStated = true; }
+      }
+      const loose = segs.filter((seg, s) => seg.length > 0 && !structures[s]).map((seg) => seg.map((i) => i.text).join(' '));
+      for (const text of structures.every((x) => x === null) ? [whole] : loose) {
+        if (otherSpecimens(text).length > 0) { otherNamed = true; if (RE_SPECIMEN_WORD.test(text) && !RE_BLOOD.test(text)) state.sample = text; }
+        if (RE_OLD_RESULTS.test(text)) state.held = true;
+        if (text.length <= 60 && RE_EXPLAINING.test(text)) explained = true;
+      }
+      // what a line that is no row says about the rows below it: which specimen they are from, and whether they are old or control results
+      if (structures.every((x) => x === null)) {
+        const short = whole.length <= 60 && (!/[.]$/.test(whole) || whole.split(/\s+/).length <= 4) && !RE_PAGE_FOOTER.test(whole) && line.y <= page.height * 0.9;
+        if (at < 0 && short && otherSpecimens(whole).length > 0) state.sample = whole;
+        // old and control results stay held to the end of the file: no heading ends them
+        if (short && RE_PREVIOUS_OR_CONTROL.test(whole)) state.held = true;
+      }
       segs.forEach((seg, s) => {
         if (seg.length === 0) return;
-        const st = structureOf(seg);
+        const st = structures[s];
         if (st) {
           const panel = panels[s] ?? panels[0] ?? null;
           const section = [...new Set([state.title, panel].filter((x): x is string => !!x))].join(' ');
-          const raw: RawRow = { s: st, section, panel, lastY: line.y, seg: s, card: line.virtual };
+          const headings = [state.sample, state.title, panel].filter((x): x is string => !!x);
+          const raw: RawRow = { s: st, section, panel, lastY: line.y, seg: s, headings, held: state.held || explained, virtual: line.virtual };
           raws.push(raw); lastRow[s] = raw;
+          if (state.sample === null && !bloodStated) unstated.push(raw);
           return;
         }
-        if (seg.length !== 1) return;
+        // the first words of a line that is no row, in the name column, may be the rest of a name whatever follows them (H-B)
+        if (seg.length !== 1) { if (!RE_SAMPLE_LINE.test(seg[0]!.text)) orphans.push({ text: seg[0]!.text, x: seg[0]!.x, y: line.y }); return; }
         const text = seg[0]!.text;
         const prev = lastRow[s] ?? null;
         if (prev && line.y - prev.lastY <= 13 && isNameWrap(seg[0]!, prev.s)) {
           prev.s.name = `${prev.s.name} ${text}`; prev.s.rects.push({ x: seg[0]!.x, y: seg[0]!.y, w: seg[0]!.w, h: seg[0]!.h }); prev.lastY = line.y;
           return;
         }
+        if (!RE_SAMPLE_LINE.test(text)) orphans.push({ text, x: seg[0]!.x, y: line.y });
         if (text.length > 60 || /[.]$/.test(text) || RE_PAGE_FOOTER.test(text) || line.y > page.height * 0.9 || /[|]/.test(text)) return;
         // a section cue only from a real section header: all capitals, a line the table's column header ("Test | Result | ...") follows, or a panel name the dictionary lists. Any other short
         // line (a stray note such as "Urine sample collected separately") is not a header: it steers nothing, and a bare name under it is left for review.
@@ -373,37 +447,44 @@ export function readPage(page: unknown, carry?: PageState): { rows: ParsedRow[];
       });
     }
     state.panel = panels[0] ?? null;
+    if (namedLater !== null) for (const r of unstated) r.headings.push(namedLater);
 
     for (const r of raws) {
       const column = (y: number): [number, number] => {
         const starts = startsFor(y);
         return starts.length >= 2 ? [r.seg === 0 ? -Infinity : starts[r.seg] ?? Infinity, starts[r.seg + 1] ?? Infinity] : [-Infinity, Infinity];
       };
-      if ((r.s.ref_low !== null || r.s.ref_high !== null) && rangeGoesOn(r, lines, column, isHeader)) { r.s.ref_low = null; r.s.ref_high = null; }
+      if ((r.s.ref_low !== null || r.s.ref_high !== null) && rangeGoesOn(r, lines, column, isHeader)) { r.s.ref_low = null; r.s.ref_high = null; r.rangeContinues = true; }
     }
 
     const names = [...state.reportNames, ...raws.map((r) => r.s.name)];
     const rows: ParsedRow[] = [];
     for (const r of raws) {
       const s = r.s;
-      const m = matchMarker(s.name, { section: r.section, unit: s.unit_text, reportNames: names });
+      const beside = neighbour(r, orphans, headers);
+      const matched = matchMarker(s.name, { section: r.section, unit: s.unit_text, reportNames: names, headings: r.headings });
+      const m = beside === 'split' && matched.marker_code !== null ? { marker_code: null, review: true, suggestion: null, reason: 'split_name' } : matched;
       const code = m.marker_code;
       const entry = code ? entryOf(code) : undefined;
       // the gate (DOCUMENT_PIPELINE 6.6): a marker, or a unit with a printed range; a numeric marker also needs a unit or a range. A name the dictionary knows but cannot decide (a bare
       // "Glucose" with no section cue, "Neut" with no unit) is kept with marker_code null, so it reaches review and does not vanish.
-      const undecided = code === null && /^(?:no_context|context_conflict|ambiguous_name|unit_conflict)$/.test(m.reason);
+      const undecided = code === null && /^(?:no_context|context_conflict|ambiguous_name|unit_conflict|split_name)$/.test(m.reason);
       if (code === null && !undecided && !(s.unit_text !== null && s.ref_range_text !== null)) continue;
       if (entry && entry.value_type === 'numeric' && s.unit_text === null && s.ref_range_text === null && !s.unreadable) continue;
+      // a range in another scale than the value: no bounds, so no High or Low comes from it; the printed words stay, and so does the laboratory's own letter
+      const scaled = rangeScaleMismatch(code, s.unit_text, s.ref_range_text, s.ref_low, s.ref_high);
+      const low = scaled ? null : s.ref_low; const high = scaled ? null : s.ref_high;
       let flag: 'H' | 'L' | null = null;
       if (s.flag === 'H' || s.flag === 'L') flag = s.flag;
-      else if (s.flag === '*' && s.value !== null) flag = s.ref_high !== null && s.value > s.ref_high ? 'H' : s.ref_low !== null && s.value < s.ref_low ? 'L' : null;
+      else if (s.flag === '*' && s.value !== null) flag = high !== null && s.value > high ? 'H' : low !== null && s.value < low ? 'L' : null;
       const key = nameKey(s.name);
       const misspelling = !!entry && entry.misspellings.some((x) => nameKey(x) === key) && !entry.synonyms.some((x) => nameKey(x) === key);
       rows.push({
         raw_text: s.items.map((i) => i.text).join(' '), raw_name: s.name, marker_code: code, value_text: s.value_text, value: s.value, qualifier: s.qualifier,
-        unit_text: s.unit_text, ref_range_text: s.reversed ? null : s.ref_range_text, ref_low: s.ref_low, ref_high: s.ref_high, flag_printed: flag, value_unreadable: s.unreadable, range_reversed: s.reversed, page: page.page,
+        unit_text: s.unit_text, ref_range_text: s.reversed ? null : s.ref_range_text, ref_low: low, ref_high: high, range_scale_mismatch: scaled, range_continues: r.rangeContinues === true, flag_printed: flag, value_unreadable: s.unreadable, range_reversed: s.reversed, page: page.page,
         bbox: toBox(s.rects, page), value_bbox: toBox(s.valueRects, page), panel: r.panel,
         match: { reason: m.reason, review: m.review, misspelling, suggestion: m.suggestion },
+        held: r.held || otherNamed || beside !== null,
       });
     }
     rows.sort((a, b) => a.bbox[1] - b.bbox[1] || a.bbox[0] - b.bbox[0]);

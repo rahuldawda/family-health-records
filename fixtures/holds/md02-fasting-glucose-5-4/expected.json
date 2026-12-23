@@ -1,0 +1,15 @@
+{
+  "fixture_id": "md02-fasting-glucose-5-4",
+  "synthetic": true,
+  "finding": "M-D",
+  "control": false,
+  "values": [
+    {
+      "printed_name": "Fasting Blood Sugar",
+      "value_text": "5.4",
+      "unit": "mg/dL",
+      "marker_code": "GLU_FASTING",
+      "outcome": "wait"
+    }
+  ]
+}

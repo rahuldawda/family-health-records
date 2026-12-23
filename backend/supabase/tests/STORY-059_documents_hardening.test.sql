@@ -82,7 +82,7 @@ select is(pg_temp.val(:'o', :'d1', :'pm', 'parser', 'pending'), '42501', 'M3 ref
 select is((select count(*)::int from public.lab_values where profile_id = :'px'), 4, 'M3 only the four allowed values exist');
 
 -- ---------- M4 caps
-select is(pg_temp.val(:'o', :'d1', :'px', 'parser', 'pending', 'raw_text, source_summary', $$'x', '{"k": "$$ || repeat('x', 9000) || $$"}'::jsonb$$), '23514', 'M4 refused: a source_summary over 8 KB');
+select is(pg_temp.val(:'o', :'d1', :'px', 'parser', 'pending', 'raw_text, source_summary', $$'x', '{"k": "$$ || repeat('x', 9000) || $$"}'::jsonb$$), 'ok', 'M4 a client''s source_summary over 8 KB is not stored: the column is the server''s (20261222098000, L-b)');
 select is(pg_temp.val(:'o', :'d1', :'px', 'parser', 'pending', 'raw_text, source_summary', $$'x', '{"k": "short"}'::jsonb$$), 'ok', 'M4 allowed: a small source_summary');
 select is(pg_temp.page(:'o', :'d1', 1001), '23514', 'M4 refused: page number 1001');
 select is(pg_temp.page(:'o', :'d1', 1000), 'ok', 'M4 allowed: page number 1000');

@@ -1,0 +1,17 @@
+{
+  "fixture_id": "rs19-hdl-mmol-range-mg-dl",
+  "synthetic": true,
+  "control": false,
+  "value": {
+    "printed_name": "HDL Cholesterol",
+    "value_text": "1.2",
+    "unit": "mmol/L",
+    "flag": null,
+    "ref_range_text": "> 40",
+    "marker_code": "HDL_C",
+    "ref_low": null,
+    "ref_high": null,
+    "status": "no_range",
+    "routing": "pending"
+  }
+}

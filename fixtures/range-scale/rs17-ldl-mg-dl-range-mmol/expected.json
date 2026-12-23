@@ -1,0 +1,17 @@
+{
+  "fixture_id": "rs17-ldl-mg-dl-range-mmol",
+  "synthetic": true,
+  "control": false,
+  "value": {
+    "printed_name": "LDL Cholesterol",
+    "value_text": "140",
+    "unit": "mg/dL",
+    "flag": null,
+    "ref_range_text": "< 3.4",
+    "marker_code": "LDL_C",
+    "ref_low": null,
+    "ref_high": null,
+    "status": "no_range",
+    "routing": "pending"
+  }
+}

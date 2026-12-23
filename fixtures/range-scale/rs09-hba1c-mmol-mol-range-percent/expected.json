@@ -1,0 +1,17 @@
+{
+  "fixture_id": "rs09-hba1c-mmol-mol-range-percent",
+  "synthetic": true,
+  "control": false,
+  "value": {
+    "printed_name": "HbA1c",
+    "value_text": "36",
+    "unit": "mmol/mol",
+    "flag": null,
+    "ref_range_text": "4.0 - 5.6",
+    "marker_code": "HBA1C",
+    "ref_low": null,
+    "ref_high": null,
+    "status": "no_range",
+    "routing": "pending"
+  }
+}

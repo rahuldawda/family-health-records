@@ -110,7 +110,7 @@ is therefore taken from the model: 0.99 sits inside the gap, away from both neig
 
 ## 6. The switch, and how to turn it off
 
-The device decides with `thresholds.json` (`routeValue`). The server has its own switch, `app.settings.auto_accept_enabled` (S5-A10, migration `20261222050000`), and **it is off**. Migration
+The device decides with `thresholds.json` (`routeValue`), and since OD-036 its switch `autoAcceptOn` is **on**: the apps propose, the server decides. **The server switch is the one real switch**, so turning auto-accept on or off needs no new APK or web deploy. The server has its own switch, `app.settings.auto_accept_enabled` (S5-A10, migration `20261222050000`), and **it is off**. Migration
 `20261222080000_slice5_auto_accept_on.sql` adds the server's gate and floor checks but no longer turns the switch on: merging a migration applies it to the hosted project, and security (review of
 PR #125, C1) found open ways for a wrong value to be accepted without a person. While it is off, a signed-in client's `auto_accepted` insert is stored as `pending` (reason `switch_off`).
 
@@ -119,6 +119,28 @@ Before it goes on, all of these must be true:
 1. The security findings H-A, H-B and M-A to M-D of the S5-A12 review are fixed.
 2. The owner has decided to turn it on.
 3. The owner has checked it on real reports, kept locally.
+4. The variants of H-A, H-B, M-A and M-B below are closed too. **Condition 1 is not met while any of them is open**: the reported cases are closed, these close ones are not. They are stated as
+   the security re-review wrote them (`feat/s5-a12-save-values` @437fbfc6, 23 Dec 2026; line numbers are of that commit). Fixes are on `feat/s5-a12-hold-variants` (tests `STORY-108.hold-variants`);
+   they count as closed when security has re-tested them. No heading ends a specimen hold: see the H-A row in `S5-A12-plan.md`.
+
+   **Variants still accepted with the switch forced on (synthetic data).** All in `packages/core/src/extraction/`. With the switch off they wait for a person.
+
+   **H-A, High if switched on.** A urine sodium of 140 is stored as blood sodium when:
+   1. page 2 begins with a running header on the panel list ("LABORATORY REPORT", "Biochemistry"), and the sample was named on page 1 only;
+   2. "Sample Type: Urine" is inside a line longer than 60 characters, or in the patient block;
+   3. "Specimen: Urine" is printed below the table;
+   4. the heading ends in a full stop ("Urine biochemistry.").
+
+   Fix (`parse.ts:323-329`): look for a sample label plus a specimen word anywhere in a line of any length, above or below the table; let only a new sample line that names blood clear `state.sample`, never a header.
+
+   **H-B, High if switched on.** A name's first half more than 2 text heights above ("LDL" 21 or 24 points over "Cholesterol") gives total cholesterol. So does "Cholesterol," with "HDL" and a method note in cells on the next line.
+   Fix (`parse.ts:269`, `neighbour`): allow about 3 text heights, and count any text in the name column of the next line, also when other cells follow.
+
+   **M-A, Medium if switched on.** A second patient labelled "Name:", "Pt. Name:" or only with a title is not noticed. A longer name that begins with the first one counts as the same person.
+   Fix (`metadata.ts:170`, `patientNames`): add these labels; hold the file when two names are not equal after normalising.
+
+   **M-B, Medium if switched on.** Under "PREVIOUS RESULTS" a sub-heading such as "ELECTROLYTES" ends the hold (`parse.ts:329`). "LAST VISIT RESULTS" is not on the list.
+   Fix: a panel heading must not end a "previous" or "control" hold; add the wording.
 
 It is then turned on by a new migration holding `update app.settings set auto_accept_enabled = true;`, reviewed in its own PR. The pgTAP tests prove the gate with the switch both ways; the "on"
 cases turn it on inside the test.
@@ -144,7 +166,9 @@ unverified; a person can confirm or reject each.
 `extractValues` and `parseDocument` take `source: 'digital'` from the caller, and `text-source.ts` then decides per page. A page stays `digital` only if ALL hold; otherwise it is `embedded-ocr`, which is never auto-accepted (floor null):
 
 1. The page REPORTS `images`: an array of `{ x, y, w, h }` (points, origin top-left, as the text items), one per image painted on the page. An empty array means "I looked and there are none". An absent or non-array `images` means the adapter does not look, and the page is `embedded-ocr`. This fails closed: a scanner PDF cannot pass as digital by an adapter that says nothing.
-2. No single image covers at least 80 percent of the page (a full-page picture under invisible text is an OCR layer). The 80 percent is a named constant in `text-source.ts`, not an accuracy threshold; a lower value is stricter.
+2. The images together (their true union) cover less than 80 percent of the page, no text is drawn invisibly, and no value row lies on an image. The 80 percent is a named constant in `text-source.ts`, not an accuracy threshold; a lower value is stricter.
 3. The caller passes `metadata: { producer, creator }` from the document information, and neither names a scanner or OCR tool (OCR, scan, Tesseract, ABBYY, FineReader, CamScanner, Genius, Office Lens, NAPS2, PaperPort, Readiris, OmniPage, VueScan, and printer or scanner makers). A missing metadata field is not a signal either way; the images check is the one that fails closed.
 
-So auto-accept turns on per adapter: it starts working for an adapter on the day that adapter fills in `images` (and `metadata`). Until then every value from it waits for review. Nothing in this repository builds the adapters. Test-only adapters: the PDF.js golden harness reports `images: []` for the synthetic digital fixtures (none paints an image) after the amendment above; synthetic pages in tests say it too. Tests: `STORY-013.embedded-ocr-layer.test.ts`. The server's `text_source` check accepts `embedded_ocr` (migration 20261222080000), and its gate downgrades a value on such a page (`no_text_layer`) or with a confidence under the digital floor (`low_confidence`). The client does not write `embedded_ocr` yet (it writes `text_layer` for every page), so the guard against an OCR layer is still the one on the device.
+So auto-accept turns on per adapter: it starts working for an adapter on the day that adapter fills in `images` (and `metadata`). Until then every value from it waits for review. Nothing in this repository builds the adapters. Test-only adapters: the PDF.js golden harness reports `images: []` for the synthetic digital fixtures (none paints an image) after the amendment above; synthetic pages in tests say it too. Tests: `STORY-013.embedded-ocr-layer.test.ts`. The server's `text_source` check accepts `embedded_ocr` (migration 20261222080000), and its gate downgrades a value on such a page (`no_text_layer`) or with a confidence under the digital floor (`low_confidence`). Since S5-A12 the client writes `embedded_ocr` for a page it judges a scan; the guard against an OCR layer is still decided on the device.
+
+S5-A12 (23 Dec 2026): web and Android now report `images` and `invisibleText` through `pdf/graphics.ts` `pageImages`, and `metadata` from the picked file. The area rule is the union of the images, and a value row on an image holds its page (docs/architecture/S5-A12-plan.md, section 4).

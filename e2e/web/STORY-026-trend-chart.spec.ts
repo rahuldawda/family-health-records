@@ -390,7 +390,7 @@ test('STORY-026 AC-8 the states of the tab: a person with no reports, with repor
   await expect(T(page, 'trends-empty-add')).toHaveText('Add a report');
   await openSheet(page); await pickPerson(page, w.readsOnly, NAMES.readsOnly);
   await expectTabState(page, 'empty-read');
-  await expect(T(page, 'trends-empty-read')).toHaveText('Your reports are saved. The app has not read any values from them.');
+  await expect(T(page, 'trends-empty-read')).toHaveText('Your reports are saved. There are no results to show here.');
   await expect(T(page, 'trends-empty-add')).toHaveCount(0);
   await openSheet(page); await pickPerson(page, w.waiting, NAMES.waiting);
   await expectTabState(page, 'waiting');

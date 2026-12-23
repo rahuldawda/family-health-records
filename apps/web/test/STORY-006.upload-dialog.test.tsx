@@ -28,8 +28,8 @@ describe('STORY-006 the refusal page has an h1', () => {
 });
 
 describe('STORY-006 UP-9 and the values (addendum A-5)', () => {
-  it('STORY-006 a photo, or a PDF with no text layer, says the app has not read the values yet', () => {
-    for (const r of [R({ kind: 'photo' }), R({ hasText: false })]) expect(render(<UploadSaved result={r as never} onDone={noop} />)).toContain('The app has not read the values in this file yet.');
+  it('STORY-006 a photo, or a PDF with no text layer, says the app did not read values from it', () => {
+    for (const r of [R({ kind: 'photo' }), R({ hasText: false })]) expect(render(<UploadSaved result={r as never} onDone={noop} />)).toContain('The app did not read values from this file. If it has test results, check them on your own copy.');
   });
   it('STORY-006 a PDF with text says nothing about values yet (the counts come with S5-A11), and never "0 values"', () => {
     const html = render(<UploadSaved result={R({ hasText: true }) as never} onDone={noop} />); expect(html).not.toContain('upload-values-not-read'); expect(html).not.toMatch(/0 values/);

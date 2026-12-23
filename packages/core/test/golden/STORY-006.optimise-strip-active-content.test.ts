@@ -30,10 +30,9 @@ const all = (f: Fx) => { if (!cache.has(f.id)) cache.set(f.id, run(f)); return c
 describe('STORY-006 AC8 every report fixture, all pages kept', () => {
   it('STORY-006 AC8 there are fixtures to run (at least 20 with a PDF)', () => { expect(fixtures().length).toBeGreaterThanOrEqual(20); });
 
-  it('STORY-006 AC8 the output of every accepted file has the same pages and the same text as its input, and none of the active names or dropped keys', async () => {
-    const bad: string[] = [];
-    for (const f of fixtures()) {
-      const r = await all(f); if (!r.ok) continue;
+  it.each(fixtures().map((f) => [f.id, f] as const))('STORY-006 AC8 %s: the output of an accepted file has the same pages and the same text as its input, and none of the active names or dropped keys', async (_id, f) => {
+      const bad: string[] = [];
+      const r = await all(f); if (!r.ok) return;
       const a = await view(bytesOf(f)); const b = await view(r.bytes);
       if (b.pageCount !== a.pageCount) bad.push(`${f.id}: pages ${a.pageCount} -> ${b.pageCount}`);
       else if (JSON.stringify(b.pageTexts) !== JSON.stringify(a.pageTexts)) bad.push(`${f.id}: text changed`);
@@ -41,7 +40,6 @@ describe('STORY-006 AC8 every report fixture, all pages kept', () => {
       if (names.length) bad.push(`${f.id}: ${names.join(',')}`);
       if (b.hasJSActions || b.attachments || b.annotations || b.xmp) bad.push(`${f.id}: PDF.js still sees active content, annotations or XMP`);
       for (const k of ['Title', 'Author', 'Subject', 'Keywords', 'Creator', 'Producer', 'CreationDate', 'ModDate']) if (String(b.info[k] ?? '') !== '') bad.push(`${f.id}: Info ${k} kept`);
-    }
     expect(bad).toEqual([]);
   });
 
@@ -54,14 +52,13 @@ describe('STORY-006 AC8 every report fixture, all pages kept', () => {
 });
 
 describe('STORY-006 AC8 and STORY-007 with the pages marked removable dropped, the dropped text is gone from the file', () => {
-  it('STORY-007 for every fixture with a droppable page: the kept pages have their text, and a line of each dropped page is nowhere in the output (raw and inflated)', async () => {
-    const bad: string[] = []; let withDrops = 0;
-    for (const f of fixtures()) {
+  const droppable = () => fixtures().filter((f) => f.pages.some((p) => !p.must_keep) && f.pages.some((p) => p.must_keep));
+  it('STORY-007 the fixtures include droppable pages', () => { expect(droppable().length, 'the fixtures include droppable pages').toBeGreaterThanOrEqual(3); });
+  it.each(droppable().map((f) => [f.id, f] as const))('STORY-007 %s: the kept pages have their text, and a line of each dropped page is nowhere in the output (raw and inflated)', async (_id, f) => {
+      const bad: string[] = [];
       const drop = f.pages.filter((p) => !p.must_keep).map((p) => p.page); const keep = f.pages.filter((p) => p.must_keep).map((p) => p.page);
-      if (drop.length === 0 || keep.length === 0) continue;
-      withDrops++;
       const src = await view(bytesOf(f)); const r = await run(f, keep);
-      if (!r.ok) { if (r.reason !== 'verification_failed') bad.push(`${f.id}: ${r.reason}`); continue; }
+      if (!r.ok) { expect(r.reason).toBe('verification_failed'); return; }
       const out = await view(r.bytes);
       if (JSON.stringify(out.pageTexts) !== JSON.stringify(keep.map((p) => src.pageTexts[p - 1]))) bad.push(`${f.id}: kept text differs`);
       const keptText = keep.map((p) => src.pageTexts[p - 1]).join(' ');
@@ -70,8 +67,6 @@ describe('STORY-006 AC8 and STORY-007 with the pages marked removable dropped, t
         const own = (src.pageTexts[p - 1] ?? '').split(/(?<=\.)\s|\s{2,}/).map((s) => s.trim()).filter((s) => s.length >= 12 && !keptText.includes(s)).slice(0, 5);
         if (own.length && stringsIn(r.bytes, own).length) bad.push(`${f.id}: text of dropped page ${p} survives`);
       }
-    }
-    expect(withDrops, 'the fixtures include droppable pages').toBeGreaterThanOrEqual(3);
     expect(bad).toEqual([]);
   });
 });

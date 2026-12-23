@@ -8,6 +8,8 @@ export type Origin = 'parser' | 'gemini_nano';
 export interface Thresholds {
   version: string;
   autoAccept: { digital: number | null; 'embedded-ocr': number | null; ocr: number | null };
+  /** The one switch for auto-accept on the device (OD-027: on). Anything but `true` or absent in the file is off: every value waits to be checked. */
+  autoAcceptOn?: boolean;
   autoAcceptMaxErrorRate?: number | null;
 }
 export interface RoutingInput { origin: Origin; source: Source; confidence: number; marker_code: string | null; unit_recognised: boolean; plausible?: boolean;
@@ -23,7 +25,9 @@ export function parseThresholds(file: unknown): Thresholds {
   const f = file as Record<string, unknown>;
   if (typeof f.version !== 'string') return NONE;
   const a = typeof f.autoAccept === 'object' && f.autoAccept !== null && !Array.isArray(f.autoAccept) ? (f.autoAccept as Record<string, unknown>) : {};
-  return { version: f.version, autoAccept: { digital: level(a.digital), 'embedded-ocr': level(a['embedded-ocr']), ocr: level(a.ocr) }, autoAcceptMaxErrorRate: level(f.autoAcceptMaxErrorRate) };
+  // fails closed (security S1): a file that does not say `autoAcceptOn: true` in so many words has auto-accept off
+  const off = f.autoAcceptOn !== true;
+  return { ...(off ? { autoAcceptOn: false } : {}), version: f.version, autoAccept: { digital: level(a.digital), 'embedded-ocr': level(a['embedded-ocr']), ocr: level(a.ocr) }, autoAcceptMaxErrorRate: level(f.autoAcceptMaxErrorRate) };
 }
 export const shippedThresholds: Thresholds = parseThresholds(raw);
 
@@ -31,7 +35,7 @@ export function routeValue(input: RoutingInput, thresholds: Thresholds = shipped
   // a ratio or pH has no unit that could show the row was read right: a person checks it (docs/clinical/unitless-markers.md)
   if (entryOf(input.marker_code ?? '')?.unitless) return { verification_status: 'pending', origin: input.origin, chart_eligible: false };
   const t = thresholds.autoAccept.digital;
-  const accepted = input.origin === 'parser' && input.source === 'digital' && input.marker_code !== null && input.unit_recognised === true && input.plausible !== false && input.hold === null
+  const accepted = thresholds.autoAcceptOn !== false && input.origin === 'parser' && input.source === 'digital' && input.marker_code !== null && input.unit_recognised === true && input.plausible !== false && input.hold === null
     && typeof input.confidence === 'number' && Number.isFinite(input.confidence) && t !== null && input.confidence >= t;
   return accepted ? { verification_status: 'auto_accepted', origin: input.origin, chart_eligible: true } : { verification_status: 'pending', origin: input.origin, chart_eligible: false };
 }

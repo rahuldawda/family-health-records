@@ -7,7 +7,7 @@
     "presets": "Quick views",
     "more": "More tests",
     "loading": "Loading results...",
-    "emptyRead": "Your reports are saved. The app has not read any values from them.",
+    "emptyRead": "Your reports are saved. There are no results to show here.",
     "offline": "Needs a connection",
     "preset": {
       "cholesterol": "Cholesterol",

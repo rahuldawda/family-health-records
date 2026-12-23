@@ -4,7 +4,7 @@
 import raw from './suggest-thresholds.json' with { type: 'json' };
 import data from './suggest-data.json' with { type: 'json' };
 import { failed } from './suggest-failure.ts';
-import { MAX_PAGE_TEXT } from './upload-job.ts';
+import { MAX_PAGE_TEXT } from './page-limit.ts';
 
 export const DOCUMENT_TYPES = [
   { key: 'lab_report', i18nKey: 'upload.type.lab_report' },

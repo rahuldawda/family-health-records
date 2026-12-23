@@ -1,0 +1,17 @@
+{
+  "fixture_id": "hb01-cholesterol-then-hdl",
+  "synthetic": true,
+  "finding": "H-B",
+  "control": false,
+  "lone_line": "HDL",
+  "lone_place": "below",
+  "values": [
+    {
+      "printed_name": "Cholesterol,",
+      "value_text": "52",
+      "unit": "mg/dL",
+      "marker_code": null,
+      "outcome": "wait"
+    }
+  ]
+}

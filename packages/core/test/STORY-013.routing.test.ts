@@ -89,13 +89,13 @@ describe('STORY-013 AC-7 the threshold file is the only source', () => {
 
   it('STORY-013 edge: a threshold file that is missing, null, empty, a string, an array, or has bad numbers reads as all-null: everything pending', () => {
     for (const raw of [undefined, null, {}, 'x', 42, [], { version: 1 }, { autoAccept: null }, { autoAccept: { digital: 'high' } }, { autoAccept: { digital: -0.1 } }, { autoAccept: { digital: 1.5 } }, { autoAccept: { digital: Number.NaN } }, { autoAccept: { digital: '0.5' } }]) {
-      const cfg = parseThresholds(raw);
+      const cfg = parseThresholds(typeof raw === 'object' && raw !== null && 'autoAccept' in raw ? { version: 'x', autoAcceptOn: true, ...raw } : raw);
       for (const confidence of [0, 0.5, 1]) expect(routeValue({ ...base, confidence }, cfg).verification_status, JSON.stringify(raw)).toBe('pending');
     }
   });
 
   it('STORY-013 AC-7 a valid file is read as written: a digital threshold of 0.8 accepts 0.8 and not 0.79', () => {
-    const cfg = parseThresholds({ version: 'x', autoAccept: { digital: 0.8, 'embedded-ocr': null, ocr: null } });
+    const cfg = parseThresholds({ version: 'x', autoAcceptOn: true, autoAccept: { digital: 0.8, 'embedded-ocr': null, ocr: null } });
     expect(routeValue({ ...base, confidence: 0.8 }, cfg).verification_status).toBe('auto_accepted');
     expect(routeValue({ ...base, confidence: 0.79 }, cfg).verification_status).toBe('pending');
   });

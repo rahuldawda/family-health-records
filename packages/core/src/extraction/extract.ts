@@ -1,11 +1,12 @@
 // S5-A2 (STORY-012): text-layer pages in, values out: parse, match (S5-A1), normalise (S5-A1), score and route. Pure; nothing is logged (a log line here could carry a name or a value).
 // A page that cannot be read yields no values and is listed in `unreadable`; the others continue.
-import { pageSource, type DocumentMetadata } from './text-source.ts';
-import { holdReason, type HoldReason } from './auto-accept-gate.ts';
+import { onPicture, pageSource, type DocumentMetadata, tooMuchToLayOver } from './text-source.ts';
+import { holdReason, onStrictLimit, rangeInWords, type HoldReason } from './auto-accept-gate.ts';
 import { confidenceOf, type ConfidenceFeatures } from './confidence.ts';
 import { emptyState, readPage, type Box, type ParsedRow, type PositionedText } from './parse.ts';
 import { routeValue, shippedThresholds, type Source, type Thresholds } from './route.ts';
 import plausibility from './plausibility.json' with { type: 'json' };
+import possibleRanges from './possible-ranges.json' with { type: 'json' };
 import { entryOf, foldUnit, normaliseValue, parseUnit } from './units.ts';
 
 export interface ExtractedValue {
@@ -41,6 +42,15 @@ function sameFamily(markerCode: string, unitA: string, unitB: string): boolean {
 const implausibleByRule = (row: ParsedRow): boolean => row.marker_code !== null && row.value !== null && row.unit_text !== null
   && PLAUSIBILITY.some((r) => { const c = r.marker === row.marker_code ? cutOff(r.marker) : null; return c !== null && row.value! < c && sameFamily(r.marker, row.unit_text!, r.unitFamilyOf); });
 
+// security M-D (possible-ranges.json, clinical data): a value is accepted on its own only inside its marker's possible range, in the range's unit. No range, another unit or no number:
+// it waits. A range never changes or refuses a value.
+const RANGES = possibleRanges.ranges as unknown as Record<string, { unit: string; low: number; high: number }>;
+function rangeHold(code: string | null, value: number | null | undefined, unit: string | null | undefined): 'no_possible_range' | 'outside_possible_range' | null {
+  const r = code === null ? undefined : RANGES[code];
+  if (!r || value === null || value === undefined || unit !== r.unit) return 'no_possible_range';
+  return value < r.low || value > r.high ? 'outside_possible_range' : null;
+}
+
 function unitFeature(row: ParsedRow): ConfidenceFeatures['unit'] {
   const e = row.marker_code ? entryOf(row.marker_code) : undefined;
   if (!e) return row.unit_text === null ? 'missing' : 'unrecognised';
@@ -62,7 +72,7 @@ function valueOf(row: ParsedRow, source: Source, thresholds: Thresholds): Extrac
   const slip = implausibleByRule(row);
   const implausible = slip || row.value_unreadable || row.range_reversed;
   const unit = unitFeature(row);
-  const hold = holdReason({ marker_code: code, unit_recognised: unit === 'recognised', value_text: row.value_text, label: row.raw_name, unit_text: row.unit_text, match: row.match });
+  const hold = row.held ? 'row_context' as const : row.range_continues ? 'range_second_line' as const : row.range_scale_mismatch ? 'range_scale' as const : holdReason({ marker_code: code, unit_recognised: unit === 'recognised', value_text: row.value_text, label: row.raw_name, unit_text: row.unit_text, ref_high: row.ref_high, match: row.match }) ?? (onStrictLimit(row) ? 'on_strict_limit' as const : null) ?? (rangeInWords(row) ? 'range_in_words' as const : null) ?? rangeHold(code, norm?.value_normalised, norm?.unit_normalised);
   const reviewReason: ExtractedValue['review_reason'] = row.value_unreadable ? 'value_unreadable' : row.range_reversed ? 'range_reversed' : slip ? 'unit_plausibility' : row.qualifier !== null ? 'qualifier' : null;
   const dict: ConfidenceFeatures['dict'] = code === null ? (row.match.suggestion !== null ? 'fuzzy' : 'none')
     : row.match.reason === 'printed_name' ? (row.match.misspelling ? 'misspelling' : 'exact') : 'context';
@@ -81,22 +91,38 @@ function valueOf(row: ParsedRow, source: Source, thresholds: Thresholds): Extrac
   };
 }
 
-/** Values of every readable page, in reading order, and the numbers of the pages that could not be read. */
-export function parseDocument(pages: readonly PositionedText[], opts: ExtractOptions = {}): { values: ExtractedValue[]; unreadable: number[] } {
+/** Reads one page after another: a panel and the report's names carry over, and a page that cannot be read is listed, never thrown. */
+function reader(opts: ExtractOptions) {
   const thresholds = opts.thresholds ?? shippedThresholds;
   // no source named, or one that is not a known source: the strictest, which is never auto-accepted. A caller that read a born-digital text layer says so with source: 'digital'.
   const source: Source = opts.source === 'digital' || opts.source === 'embedded-ocr' || opts.source === 'ocr' ? opts.source : 'ocr';
-  const values: ExtractedValue[] = []; const unreadable: number[] = [];
+  const values: ExtractedValue[] = []; const unreadable: number[] = []; const sources: Source[] = [];
   let state = emptyState();
-  (Array.isArray(pages) ? pages : []).forEach((page, index) => {
+  const page = (page: PositionedText, index: number): void => {
     const read = readPage(page, state);
-    if (!read) { unreadable.push(page && typeof page === 'object' && Number.isFinite((page as PositionedText).page) ? (page as PositionedText).page : index + 1); return; }
+    if (!read) { sources.push(source === 'digital' ? 'embedded-ocr' : source); unreadable.push(page && typeof page === 'object' && Number.isFinite((page as PositionedText).page) ? (page as PositionedText).page : index + 1); return; }
     state = read.state;
-    // a digital claim is made stricter per page: a full-page picture under the text, or a scanner in the metadata, means an OCR layer (text-source.ts)
-    const src = pageSource(source, page, opts.metadata);
+    // a digital claim is made stricter per page (text-source.ts): page pictures, invisible text, a scanner in the metadata, or a row lying on a picture mean an OCR layer, for every row of the page
+    let src = pageSource(source, page, opts.metadata);
+    if (src === 'digital' && (tooMuchToLayOver(page, read.rows.length) || read.rows.some((row) => onPicture(page, row.bbox) || onPicture(page, row.value_bbox)))) src = 'embedded-ocr';
+    sources.push(src);
     for (const row of read.rows) values.push(valueOf(row, src, thresholds));
-  });
-  return { values, unreadable };
+  };
+  return { page, result: { values, unreadable }, sources };
+}
+
+/** Values of every readable page, in reading order, and the numbers of the pages that could not be read. */
+export function parseDocument(pages: readonly PositionedText[], opts: ExtractOptions = {}): { values: ExtractedValue[]; unreadable: number[] } {
+  const r = reader(opts);
+  (Array.isArray(pages) ? pages : []).forEach(r.page);
+  return r.result;
+}
+
+/** The same, handing the event loop back between pages so the screen stays alive (S5-A12: the upload reads on the device). */
+export async function parseDocumentYielding(pages: readonly PositionedText[], opts: ExtractOptions = {}): Promise<{ values: ExtractedValue[]; unreadable: number[]; /** How each page was read, in page order. */ sources: Source[] }> {
+  const r = reader(opts);
+  for (const [i, p] of (Array.isArray(pages) ? pages : []).entries()) { r.page(p, i); await new Promise<void>((done) => setTimeout(done, 0)); }
+  return { ...r.result, sources: r.sources };
 }
 
 export function extractValues(pages: readonly PositionedText[], opts: ExtractOptions = {}): ExtractedValue[] {

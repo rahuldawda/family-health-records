@@ -1,0 +1,16 @@
+{
+  "fixture_id": "ha10-control-24-hours-service",
+  "synthetic": true,
+  "finding": "H-A",
+  "control": true,
+  "heading": "Open 24 Hours",
+  "values": [
+    {
+      "printed_name": "Creatinine",
+      "value_text": "1.2",
+      "unit": "mg/dL",
+      "marker_code": "CREAT",
+      "outcome": "ok"
+    }
+  ]
+}

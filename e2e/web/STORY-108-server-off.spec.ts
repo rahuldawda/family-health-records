@@ -1,0 +1,38 @@
+// STORY-108 (S5-A12), OD-036: the web build ships with auto-accept ON and the SERVER switch is the one real switch. With the server off, what a person sees follows what the server stored:
+// every value waits, "Values to check" lists the report, Trends draws none, and no screen says that a value was added to Trends. Needs the local stack. Synthetic fixtures only.
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { expect, test } from '@playwright/test';
+import { db, requireEnv } from './support/app.ts';
+import { openSheet } from './support/person.ts';
+import { FX, fxFolder, reviewOf, save, seedWorld, word } from './support/suggestions.ts';
+
+const shipped = JSON.parse(readFileSync(resolve(import.meta.dirname, '../../packages/core/src/extraction/thresholds.json'), 'utf8')) as { autoAcceptOn?: boolean };
+
+test.beforeEach(async () => { requireEnv(); test.setTimeout(240_000); });
+
+test('STORY-108 AC4 with the server switch off every value of a digital report is in Values to check, no chart draws one, and no screen says one is in Trends', async ({ page }) => {
+  // the control: with the device off too, this would prove nothing about the server
+  expect(shipped.autoAcceptOn, 'the web build has auto-accept on').toBe(true);
+  const w = await seedWorld(); await db().exec('update app.settings set auto_accept_enabled = false');
+  await reviewOf(page, FX(fxFolder('fx01')), w.patientA);
+  await save(page);
+  const rows = await db().rows('select document_id, verification_status from public.lab_values');
+  expect(rows.length).toBeGreaterThan(0);
+  expect(rows.filter((r) => r[1] !== 'pending')).toEqual([]);
+  await expect(page.getByTestId('upload-values-waiting')).toContainText(word('upload.values.waiting_other', { count: rows.length }));
+  await expect(page.getByTestId('upload-values-trends')).toHaveCount(0);
+
+  // the report is for Test Patient A: choose them once, the choice is kept across the screens below
+  await page.goto('/');
+  await openSheet(page); await page.getByTestId(`whose-row-${w.patientA}`).click(); await expect(page.getByTestId('whose-sheet')).toBeHidden();
+  await page.goto('/values-to-check');
+  await expect(page.getByTestId(`review-report-${rows[0]![0]}`)).toContainText(String(rows.length));
+
+  await page.goto(`/reports/${rows[0]![0]}`);
+  await expect(page.getByTestId('report-values-line')).toHaveText(word('reports.report.valuesRead_other', { count: rows.length }));
+
+  await page.goto('/trends');
+  await expect(page.getByTestId('trends-waiting')).toContainText(`${rows.length} values`);
+  await expect(page.locator('[data-testid^="trends-row-"]')).toHaveCount(0);
+});

@@ -1,0 +1,17 @@
+{
+  "fixture_id": "rc25-tsh-very-high",
+  "synthetic": true,
+  "control": true,
+  "value": {
+    "printed_name": "TSH",
+    "value_text": "90",
+    "unit": "uIU/mL",
+    "flag": "H",
+    "ref_range_text": "0.4 - 4.2",
+    "marker_code": "TSH",
+    "ref_low": 0.4,
+    "ref_high": 4.2,
+    "status": "high",
+    "routing": "auto_accepted"
+  }
+}
