@@ -790,7 +790,7 @@ group_error_boundary() {
 }
 group_emergency() { s5b3_checks; }
 group_trends() { s5b7_checks; }
-group_values_to_check() { export FLOW_TIMEOUT=240; s5a11_checks; }
+group_values_to_check() { local -x FLOW_TIMEOUT=240; s5a11_checks; }
 group_reports() {
   local -x FLOW_TIMEOUT=240
   # S5-B9 (STORY-025, STORY-057, STORY-071): Reports timeline, report screen, report rows in Activity. Seeds: e2e/support/seed-s5b.ts (seed_b exports the ids they print).
