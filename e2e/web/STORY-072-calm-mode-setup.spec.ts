@@ -6,6 +6,7 @@ import { expect, test } from '@playwright/test';
 import { db, expectNoAxeViolations, requireEnv } from './support/app.ts';
 import { beginSignIn, must, newSessionAs, seedFamily, signInAs, type Family } from './support/family.ts';
 import { chooseLook, chooseLookSql, lookRow, pageMode, unchooseLookSql } from './support/look.ts';
+import { openSettingsByMore } from './support/settings.ts';
 
 let fam: Family;
 test.beforeEach(async () => {
@@ -107,7 +108,7 @@ test.describe('STORY-072 choose Calm or Standard (web)', () => {
     await expect(page.getByTestId('signin-google'), 'still signed in').toHaveCount(0);
     await expect.poll(async () => db().rows(lookRow(uid('member')))).toEqual([['standard', 't']]);
     // and back
-    await page.getByTestId('settings-open').click();
+    await openSettingsByMore(page);
     await page.getByTestId('settings-look').click();
     await expect(page.getByTestId('look-choice-standard')).toBeChecked();
     await page.getByTestId('look-choice-calm').check();

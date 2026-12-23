@@ -16,13 +16,7 @@ tags:
     file: subflows/sign-in-as.yaml
     env:
       WHO: brother
-- scrollUntilVisible:
-    element:
-      id: settings-open
-    direction: DOWN
-    timeout: 20000
-- tapOn:
-    id: settings-open
+- runFlow: subflows/open-settings.yaml
 - scrollUntilVisible:
     element:
       id: settings-privacy

@@ -54,7 +54,7 @@ function Card({ c, calm, online, onSee }: { c: DetailCard; calm: boolean; online
       {p.sourceDeleted ? (
         <p data-testid={`trend-deleted-note-${p.id}`}>{t('trends.details.deletedNote')}</p>
       ) : onSee ? (
-        <button type="button" className="btn btn-primary" data-testid={`trend-see-${p.id}`} aria-disabled={online ? undefined : 'true'} onClick={() => { if (online) onSee(p.id); }}>{online ? t('trends.details.see') : t('trends.offline')}</button>
+        <button type="button" className="btn btn-primary" data-testid={`trend-see-${p.id}`} aria-disabled={online ? undefined : 'true'} aria-label={online ? t('reports.values.seeName', { test: c.markerName, date: dayMonthYear(p.date) }) : undefined} onClick={() => { if (online) onSee(p.id); }}>{online ? t('trends.details.see') : t('trends.offline')}</button>
       ) : null}
     </section>
   );

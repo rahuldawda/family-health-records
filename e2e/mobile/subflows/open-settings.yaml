@@ -1,0 +1,11 @@
+# Standard look: Home has no "Settings" button (STORY-120 AC2): it is More, then Settings. Ends on the Settings screen. Calm keeps "Settings" in its top bar and does not use this.
+appId: dev.fhr.app
+---
+- tapOn:
+    id: tab-more
+- tapOn:
+    id: more-settings
+- extendedWaitUntil:
+    visible:
+      id: settings-look
+    timeout: 30000

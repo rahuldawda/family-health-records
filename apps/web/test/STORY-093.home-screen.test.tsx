@@ -12,19 +12,25 @@ const render = (locale: string) =>
     </I18nextProvider>,
   );
 
+/** The catalogue's tagline as the server render writes it. */
+const tagline = (locale: string) => renderToString(<>{createI18n({ locale }).instance.t('home.tagline')}</>);
+
 describe('STORY-093 web home screen', () => {
-  it('STORY-093 renders one h1 with the app name and the "2 pages" sample in English', () => {
+  it('STORY-093 renders one h1 with the app name and the tagline in English, and no "2 pages" test box', () => {
     const html = render('en-IN');
     expect(html.match(/<h1/g)).toHaveLength(1);
     expect(html).toContain('Family Health Records');
-    expect(html).toContain('2 pages');
+    expect(html).toContain(tagline('en-IN'));
     expect(html).toContain('data-testid="home-title"');
-    expect(html).toContain('data-testid="home-pages"');
+    expect(html).not.toContain('2 pages');
+    expect(html).not.toContain('data-testid="home-pages"');
   });
 
   it('STORY-093 renders pseudo-localised text for en-XA', () => {
     const html = render('en-XA');
     expect(html).toContain(pseudoLocalize('Family Health Records'));
-    expect(html).not.toContain('2 pages');
+    expect(tagline('en-XA')).not.toBe(tagline('en-IN'));
+    expect(html).toContain(tagline('en-XA'));
+    expect(html).not.toContain('Family Health Records');
   });
 });

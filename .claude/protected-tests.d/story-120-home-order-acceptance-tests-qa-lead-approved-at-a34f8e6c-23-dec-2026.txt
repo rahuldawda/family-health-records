@@ -1,0 +1,7 @@
+# STORY-120 Home order acceptance tests (qa-lead approved at a34f8e6c, 23 Dec 2026)
+apps/web/test/STORY-120.home-order.test.tsx
+apps/web/test/STORY-120.home-still.test.tsx
+apps/mobile/test/STORY-120.home-order.test.tsx
+apps/mobile/test/STORY-120.home-still.test.tsx
+e2e/web/STORY-120-home-still.spec.ts
+packages/core/test/STORY-120.home-results.test.ts

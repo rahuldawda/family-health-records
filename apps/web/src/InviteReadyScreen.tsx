@@ -13,7 +13,8 @@ export interface InviteReadyScreenProps {
   renderQr: (value: string) => ReactNode;
   /** "Copy link": copies the bare link. Return false when the browser refused. */
   onShare: () => void | boolean | Promise<void | boolean>;
-  onSeeOpen: () => void;
+  /** Absent where the list of open invites cannot be reached (STORY-110 AC16). */
+  onSeeOpen?: () => void;
 }
 
 /** SI-8 Invite ready (web): the QR, the link, when it expires, "Works once", "Copy link". */
@@ -31,7 +32,7 @@ export function InviteReadyScreen(p: InviteReadyScreenProps) {
       <p data-testid="invite-once">{t('signin.ready.once')}</p>
       <button type="button" className="btn btn-primary" data-testid="invite-share" aria-label={t('signin.ready.copy')} onClick={() => { void press(); }}>{copy === 'copied' ? t('signin.ready.copied') : t('signin.ready.copy')}</button>
       <p role="status" className="note">{copy === 'failed' ? t('signin.ready.copyFailed') : copy === 'copied' ? t('signin.ready.copied') : ''}</p>
-      <button type="button" className="btn btn-text" data-testid="invite-see-open" onClick={p.onSeeOpen}>{t('signin.ready.seeOpen')}</button>
+      {p.onSeeOpen ? <button type="button" className="btn btn-text" data-testid="invite-see-open" onClick={p.onSeeOpen}>{t('signin.ready.seeOpen')}</button> : null}
     </main>
   );
 }
