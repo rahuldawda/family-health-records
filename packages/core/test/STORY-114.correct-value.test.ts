@@ -70,11 +70,11 @@ describe('STORY-114 the requests', () => {
   });
   it('STORY-114 the "Corrected" mark asks for ids only, and not for changes made while checking', async () => {
     const f = vi.fn(async (_u: unknown) => res(200, [{ lab_value_id: ID }]));
-    expect([...(await api(f as typeof fetch).correctedIds('t', PERSON))]).toEqual([ID]);
+    expect([...(await api(f as typeof fetch).correctedIds('t'))]).toEqual([ID]);
     const url = String(f.mock.calls[0]![0]);
     expect(url).toContain('change_history?select=lab_value_id&');
     expect(url).toContain('before->>verification_status=neq.pending');
-    expect(url).not.toMatch(/reason|value_original/);
+    expect(url).not.toMatch(/reason|value_original|profile_id/);
   });
 });
 
