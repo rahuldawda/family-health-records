@@ -831,15 +831,15 @@ The flows no longer fitted one job (PR #94 to #121: A8 starts 26 min into the fl
 Not affected: the build and the parts are skipped (no runner is taken) and `android` passes.
 
 ### Parts, and how to add a flow
-`scripts/ci/android-parts.sh` is the list. A **group** is a function `group_<name>` in `scripts/ci/run-maestro.sh`; a **part** is a list of groups. To add a flow, put it in a group; to add a group, write the function and name it in one part (and in the matrix of `ci.yml` if the part is new). `scripts/ci/android-parts.test.mjs` (job `lint-types`) fails when a flow or driver in `e2e/mobile` is run by no part, when a group is in no part or in two, when the matrix differs from the list, or when `android` could pass without all of them. Six flows were run by no job before the split and still are not; they are listed as `NOT_RUN` in that test: STORY-068-leave-group, STORY-072-calm-mode-setup, STORY-073-calm-shell, STORY-090-disclaimer-offline, STORY-090-disclaimer-onboarding, STORY-101-withdraw-consent.
+`scripts/ci/android-parts.sh` is the list. A **group** is a function `group_<name>` in `scripts/ci/run-maestro.sh`; a **part** is a list of groups. To add a flow, put it in a group; to add a group, write the function and name it in one part (and in the matrix of `ci.yml` if the part is new). `scripts/ci/android-parts.test.mjs` (job `lint-types`) fails when a flow or driver in `e2e/mobile` is run by no part, when a group is in no part or in two, when the matrix differs from the list, or when `android` could pass without all of them. The test's `NOT_RUN` list is empty: every flow runs.
 
 | Part | Groups | Flows step, minutes (PR) |
 |---|---|---|
 | `core` | sign_in, about_you, error_boundary, emergency, trends, whose_reports, (nightly_lock5), (design) | 14, from the log of job 158245020727 |
 | `upload` | a7_upload (driver, kill, stages, canary, lock across the picker) | 15, from the same log |
 | `suggestions` | a8_suggestions | 20, estimated from the 4 flows of job 158314513194 |
-| `duplicates` | a9_duplicates, (nightly_slice3) | 12, estimated |
-| `device` | a7_instrumented, pseudo-locale boot (quarantined), engine self-test | 8 to 12, estimated (the instrumented build ran after the release build until now) |
+| `duplicates` | a9_duplicates, (nightly_slice3), family_exits (STORY-068, 101) | 17, estimated |
+| `device` | calm_first_run (STORY-072; 073 at both font sizes), disclaimer (STORY-090; offline nightly), a7_instrumented, pseudo-locale boot (quarantined), engine self-test | 16 to 20, estimated (the instrumented build ran after the release build until now) |
 
 Groups in brackets do nothing on an ordinary pull request. Each group seeds what it needs. `a8_suggestions` and `a9_duplicates` call `a7_prepare` first (fixtures pushed, one pick from Downloads), because they relied on the upload flows having done that on the same emulator. A failure now stops only its own part; the other parts still report.
 
