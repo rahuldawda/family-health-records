@@ -21,9 +21,11 @@ const SIGNS: Record<string, Bound> = { '<': '<', '<=': '<=', '≤': '<=', '>': '
 
 /** The printed value for judging: a plain number, or a sign and a number ("<50"). Anything else is null. */
 export function printedValue(text: string | null): { value: number; bound: Bound | null } | null {
-  const m = /^\s*(<=|>=|≤|≥|<|>)?\s*(\S+)\s*$/.exec(text ?? '');
-  const value = m ? printedNumber(m[2]!) : null;
-  return value === null ? null : { value, bound: m![1] ? SIGNS[m![1]]! : null };
+  // trimmed first and split at the sign, so no pattern runs over a long stretch of spaces
+  const s = (text ?? '').trim();
+  const sign = /^(?:<=|>=|[≤≥<>])/.exec(s)?.[0] ?? '';
+  const value = printedNumber(s.slice(sign.length));
+  return value === null ? null : { value, bound: sign ? SIGNS[sign]! : null };
 }
 
 export function printedStatus(r: PrintedRow, onCode?: (code: string) => void): Status {

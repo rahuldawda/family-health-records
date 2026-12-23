@@ -1,7 +1,7 @@
 // STORY-026: a value printed with < or > (or ≤, ≥) is judged when, and only when, the answer is certain; else it has no status. Cases from the clinical specialist. Synthetic values only.
 import { describe, expect, it } from 'vitest';
 import { outOfRange, parseValueRow } from '../src/insights/index.ts';
-import { printedNumber, printedStatus } from '../src/insights/printed-status.ts';
+import { printedNumber, printedStatus, printedValue } from '../src/insights/printed-status.ts';
 import { buildSeries } from '../src/insights/series.ts';
 import { buildSummary } from '../src/insights/summary.ts';
 import { config, val } from './helpers/summary-rows.ts';
@@ -20,6 +20,12 @@ describe('STORY-026 values printed with < or >', () => {
     ['≤39', '40-60', 'low'], ['≤40', '40-60', 'no_range'], ['≥41', '> 40', 'in_range'], ['≥40', '> 40', 'no_range'],
   ];
   it.each(cases)('STORY-026 %s against %s is %s', (value, range, status) => expect(judge(value, range)).toBe(status));
+  it('STORY-026 a value with a very long run of spaces is read in no time, and stays unjudged', () => {
+    const start = performance.now();
+    expect(printedValue(`<${' '.repeat(200_000)}5 x`)).toBeNull();
+    expect(printedValue(`${' '.repeat(200_000)}< 5 `)).toEqual({ value: 5, bound: '<' });
+    expect(performance.now() - start).toBeLessThan(1000);
+  });
   it('STORY-026 the printed flag wins', () => {
     expect(judge('<50', '< 100', 'H')).toBe('high');
     expect(judge('>500', '< 100', 'L')).toBe('low');
