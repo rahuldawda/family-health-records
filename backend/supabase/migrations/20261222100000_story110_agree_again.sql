@@ -3,7 +3,7 @@
 -- PR-Q2 B is NOT built: nobody's records are hidden for not having agreed to the newer text. app.subject_has_consent still asks for a live record of each kind, whatever its version.
 --
 -- 1. record_my_consent_again now writes a record for a kind when the caller has no live record of it AT THE CURRENT VERSION (before: no live record at all). One new record per changed text;
---    earlier records are neither changed nor withdrawn. Everything else is as in 20261221160000 (STORY-088 AC12).
+--    earlier records are neither changed nor withdrawn. A published but replaced version is consent_outdated, one never published consent_missing. Everything else is as in 20261221160000 (STORY-088 AC12).
 -- 2. Because it can now write while an older consent is live, a deletion request or a withdrawal running at the same moment could miss the new record and leave it live (AC9, AC10).
 --    request_account_deletion and withdraw_my_consent now lock the caller's membership row first, the lock record_my_consent_again already takes, so the three run one after another.
 --    Their bodies are otherwise those of 20261221160000 and 20261219130100.
@@ -28,8 +28,15 @@ begin
   if not found then raise exception 'not_allowed' using errcode = '42501'; end if;
   if exists (select 1 from public.deletion_requests r where r.account_id = v_uid and r.completed_at is null and r.cancelled_at is null) then raise exception 'deletion_open' using errcode = 'P0001'; end if;
   for v_kind, v_version in select * from (values ('privacy_notice', p_privacy_text_version), ('family_visibility', p_family_text_version)) k (kind, version) loop
-    if v_version is null or v_version is distinct from (select t.text_version from public.consent_text_versions t where t.kind = v_kind and t.published_at <= now() order by t.published_at desc, t.text_version desc limit 1) then
+    -- never published (unknown, the other kind, empty, or dated in the future): consent_missing
+    if v_version is null or not exists (select 1 from public.consent_text_versions t where t.kind = v_kind and t.text_version = v_version and t.published_at <= now()) then
       raise exception 'consent_missing' using errcode = 'P0001';
+    end if;
+  end loop;
+  -- published but since replaced: consent_outdated (the app is older than the text; the same code as redeem-invite)
+  for v_kind, v_version in select * from (values ('privacy_notice', p_privacy_text_version), ('family_visibility', p_family_text_version)) k (kind, version) loop
+    if v_version is distinct from (select t.text_version from public.consent_text_versions t where t.kind = v_kind and t.published_at <= now() order by t.published_at desc, t.text_version desc limit 1) then
+      raise exception 'consent_outdated' using errcode = 'P0001';
     end if;
   end loop;
   for v_kind, v_version in select * from (values ('privacy_notice', p_privacy_text_version), ('family_visibility', p_family_text_version)) k (kind, version) loop
@@ -121,6 +128,8 @@ grant execute on function public.withdraw_my_consent() to authenticated;
 --   family_can_see   (top level) true only while a live earlier agreement lets the family read the caller's records: the caller is a member and app.subject_has_consent holds, the rule the row-level
 --                    security policies use. The screen may say "your family can still see your reports" only when it is true (STORY-110 AC13): false after "Keep my account", after a withdrawal and
 --                    for somebody who never agreed.
+--   withdrew_before  (top level) true when the caller has privacy_notice or family_visibility records of their own and none of them is live: after "Keep my account" or another withdrawal.
+--                    False with a live older agreement and for somebody who never agreed. The title "We changed our privacy policy" is not shown when it is true (design contract 5).
 -- The app's rule: nothing needs agreement, show nothing. Both app_text 'current', ask. Otherwise, any 'older', say the app needs an update; else ask nothing yet.
 -- Both must be 'current' before asking, because record_my_consent_again takes both current versions, also for the text that did not change.
 create function public.my_consent_state(p_privacy_text_version text, p_family_text_version text)
@@ -139,7 +148,9 @@ declare
   v_out     jsonb;
 begin
   if v_uid is null then raise exception 'not_allowed' using errcode = '42501'; end if;
-  v_out := jsonb_build_object('family_can_see', exists (select 1 from public.memberships m where m.account_id = v_uid) and app.subject_has_consent(v_uid));
+  v_out := jsonb_build_object('family_can_see', exists (select 1 from public.memberships m where m.account_id = v_uid) and app.subject_has_consent(v_uid),
+    'withdrew_before', coalesce((select bool_and(c.withdrawn_at is not null) from public.consent_records c
+                                  where c.account_id = v_uid and c.subject_profile_id is null and c.kind in ('privacy_notice', 'family_visibility')), false));
   v_askable := exists (select 1 from public.memberships m where m.account_id = v_uid)
     and not exists (select 1 from public.deletion_requests r where r.account_id = v_uid and r.completed_at is null and r.cancelled_at is null);
   for v_kind, v_app in select * from (values ('privacy_notice', p_privacy_text_version), ('family_visibility', p_family_text_version)) k (kind, version) loop

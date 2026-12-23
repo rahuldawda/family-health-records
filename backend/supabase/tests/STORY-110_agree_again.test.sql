@@ -3,7 +3,7 @@
 --   public.record_my_consent_again(p_privacy_text_version, p_family_text_version) returns boolean: true when it wrote at least one record, one per kind that had no live record at the current version.
 --   public.my_consent_state(p_privacy_text_version, p_family_text_version) returns jsonb: per kind {"needs_agreement": boolean, "app_text": "current"|"older"|"unpublished"}; the caller's own only.
 begin;
-select plan(68);
+select plan(73);
 \ir fixtures/rls_fixture.psql
 
 create function pg_temp.id(p text) returns uuid language sql immutable as $f$ select ('00000000-0000-0000-0000-0000000000' || p)::uuid $f$;
@@ -41,7 +41,9 @@ select is(pg_temp.state_of('a3', 'privacy-1100aaaa', 'family-4e5f6a7b'), 'true/c
 select is(pg_temp.state_of('a3', 'privacy-0a1b2c3d', 'family-4e5f6a7b'), 'true/older false/current', 'STORY-110 AC7 an app with the old words is told its text is older');
 select is(pg_temp.state_of('a3', 'privacy-1100aaaa', 'family-1100dddd'), 'true/current false/unpublished', 'STORY-110 AC8 a text dated in the future is unpublished');
 select is(pg_temp.state_of('a3', 'privacy-deadbeef', null), 'true/unpublished false/unpublished', 'STORY-110 AC8 so is an unknown or missing version');
-select is(pg_temp.agree('a3', 'privacy-0a1b2c3d', 'family-4e5f6a7b'), 'err:P0001:consent_missing', 'STORY-110 AC10 the older version cannot be agreed to');
+select is(pg_temp.agree('a3', 'privacy-0a1b2c3d', 'family-4e5f6a7b'), 'err:P0001:consent_outdated', 'STORY-110 AC7 AC10 the replaced version cannot be agreed to: consent_outdated');
+select is(pg_temp.agree('a3', 'privacy-deadbeef', 'family-4e5f6a7b') || ' ' || pg_temp.agree('a3', 'privacy-1100aaaa', 'family-1100dddd') || ' ' || pg_temp.agree('a3', 'privacy-0a1b2c3d', null),
+          'err:P0001:consent_missing err:P0001:consent_missing err:P0001:consent_missing', 'STORY-110 AC8 AC10 never published (unknown, dated in the future, or missing, also beside a replaced one): consent_missing');
 select is(pg_temp.agree('a3', 'privacy-1100aaaa', 'family-4e5f6a7b'), 'true', 'STORY-110 AC2 agreeing to the current texts writes');
 select is(pg_temp.rows_of('a3'), 3, 'STORY-110 AC2 exactly one new record: only the changed text');
 select is((select count(*)::int from public.consent_records where account_id = pg_temp.id('a3') and kind = 'privacy_notice' and text_version = 'privacy-1100aaaa' and capacity = 'self' and method = 'button' and granted_at = now() and withdrawn_at is null and subject_profile_id is null), 1,
@@ -99,6 +101,17 @@ select is(pg_temp.can_see('a2') || ' ' || pg_temp.owner_reads('c2'), 'false fals
 select is(pg_temp.can_see('a7'), 'false', 'STORY-110 AC13 no family: false');
 select is(pg_temp.can_see('a1'), 'true', 'STORY-110 AC13 agreed to the current texts: true');
 
+-- withdrew_before (design contract 5): own records exist and none is live
+create function pg_temp.before(p_who text) returns text language sql as
+  $f$ select pg_temp.as_call(p_who, $q$select public.my_consent_state('privacy-1100aaaa', 'family-1100bbbb') ->> 'withdrew_before'$q$) $f$;
+select is(pg_temp.before('a3') || ' ' || pg_temp.before('a4'), 'true true', 'STORY-110 withdrew_before: true after Keep my account and after a withdrawal');
+select is(pg_temp.before('a6') || ' ' || pg_temp.before('a1'), 'false false', 'STORY-110 withdrew_before: false with a live older agreement and with a current one');
+select is(pg_temp.before('a2') || ' ' || pg_temp.before('a7'), 'false false', 'STORY-110 withdrew_before: false for somebody who never agreed');
+insert into public.consent_records (account_id, kind, capacity, text_version, method, granted_at, withdrawn_at) values
+  (pg_temp.id('a2'), 'privacy_notice', 'self', 'privacy-0a1b2c3d', 'button', now() - interval '1 day', null),
+  (pg_temp.id('a2'), 'family_visibility', 'self', 'family-4e5f6a7b', 'button', now() - interval '1 day', now());
+select is(pg_temp.before('a2'), 'false', 'STORY-110 withdrew_before: false while any own record is live');
+
 -- ---------- AC16: an owner who has not agreed yet puts a mistaken withdrawal right (STORY-101 AC10); a5 has agreed to the older privacy and family texts only
 update public.consent_text_versions set published_at = now() - interval '2 days' where kind = 'managed_adult';
 insert into public.consent_text_versions (kind, text_version, published_at) values ('managed_adult', 'managed-1100cccc', now() - interval '1 minute');
@@ -129,7 +142,7 @@ select is((select count(*)::int from public.deletion_requests where account_id =
 
 -- ---------- AC16: an owner who is the only member with a sign-in and still looks after people (family b7: owner a8, the older texts only)
 insert into auth.users (id, email) values (pg_temp.id('a8'), 'held-owner@example.test');
-insert into public.accounts (id, display_name) values (pg_temp.id('a8'), 'Held Owner');
+insert into public.accounts (id, display_name, age_confirmed_at) values (pg_temp.id('a8'), 'Held Owner', now() - interval '1 day');
 insert into public.groups (id, name, created_by) values (pg_temp.id('b7'), 'Fixture family seven', pg_temp.id('a8'));
 insert into public.profiles (id, group_id, account_id, full_name, date_of_birth) values (pg_temp.id('e8'), pg_temp.id('b7'), pg_temp.id('a8'), 'Held Owner', '1972-02-02');
 insert into public.memberships (account_id, group_id, role, own_profile_id) values (pg_temp.id('a8'), pg_temp.id('b7'), 'owner', pg_temp.id('e8'));
