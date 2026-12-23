@@ -2,7 +2,7 @@
 // Synthetic values only.
 import { describe, expect, it } from 'vitest';
 import { createSummaryController } from '../src/insights/summary-state.ts';
-import { buildSummary, type ChartValue } from '../src/insights/summary.ts';
+import { buildSummary, trendsEmptyKind, type ChartValue } from '../src/insights/summary.ts';
 import { config, high, val } from './helpers/summary-rows.ts';
 
 const opts = { keyMarkers: config.keyMarkers, caps: config.caps };
@@ -45,5 +45,36 @@ describe('STORY-028 checked values that cannot be drawn', () => {
   it('STORY-028 nothing checked: the states as before', async () => {
     expect(await viewOf([])).toEqual({ kind: 'empty_read' });
     expect(await viewOf([], 2)).toEqual({ kind: 'waiting', count: 2 });
+  });
+});
+
+describe('STORY-028 what counts as not shown', () => {
+  // MCHC is a numeric test outside the core list: dated, in Trends, and never a Home card
+  const mchc = (text: string, date: string | null, flag: string | null) => ({ ...val('MCHC', text, date ?? '2026-01-01', { unit: 'g/dL', flag, ref_low: 32, ref_high: 36, ref_range_text: '32 - 36' }), taken_on: date });
+  it('STORY-028 an old Low of a test whose newest value is normal says nothing', async () => {
+    const rows = [mchc('30', '2019-01-01', 'L'), mchc('31', '2023-01-01', 'L'), mchc('34', '2026-01-01', null)];
+    expect(buildSummary(rows, opts).notShownFlagged).toBe(0);
+    expect(await viewOf(rows)).toEqual({ kind: 'not_shown', flagged: 0 });
+  });
+  it('STORY-028 a test whose newest value is Low counts once, whatever the older ones were', () => {
+    expect(buildSummary([mchc('30', '2019-01-01', 'L'), mchc('34', '2023-01-01', null), mchc('29', '2026-01-01', 'L')], opts).notShownFlagged).toBe(1);
+  });
+  it('STORY-028 undated values cannot be ordered: each High or Low one counts', () => {
+    expect(buildSummary([mchc('30', null, 'L'), mchc('31', null, 'L'), mchc('34', '2026-01-01', null)], opts).notShownFlagged).toBe(2);
+  });
+  it('STORY-028 a value whose report was deleted makes neither sentence: the page says what is true of the reports that are left', async () => {
+    const gone = [{ ...undatedHigh(), source_deleted: true }, { ...undatedFine(), source_deleted: true }];
+    expect(buildSummary(gone, opts).notShownFlagged).toBe(0);
+    expect(await viewOf(gone)).toEqual({ kind: 'empty_read' });
+    expect(await viewOf(gone, 2)).toEqual({ kind: 'waiting', count: 2 });
+    expect(await viewOf([...gone, undatedFine()])).toEqual({ kind: 'not_shown', flagged: 0 });
+  });
+  it('STORY-028 the empty Trends tab: values it cannot draw, else whether there are reports', () => {
+    expect(trendsEmptyKind([undatedFine()], 1)).toBe('not_shown');
+    expect(trendsEmptyKind([{ ...undatedHigh(), source_deleted: true }], 1)).toBe('read');
+    expect(trendsEmptyKind([{ ...undatedHigh(), source_deleted: true }], 0)).toBe('none');
+    expect(trendsEmptyKind([{ ...undatedHigh(), source_deleted: true }, undatedFine()], 1)).toBe('not_shown');
+    expect(trendsEmptyKind([], 1)).toBe('read');
+    expect(trendsEmptyKind([], 0)).toBe('none');
   });
 });

@@ -61,9 +61,10 @@ export interface Summary {
   waiting: number;
   /** True when the person has at least one checked value of a numeric core marker (any, not only a key marker). */
   hasKeyValues: boolean;
-  /** Checked values, drawn or not. */
+  /** Checked values, drawn or not, whose report is still there. */
   checked: number;
-  /** Checked High or Low values that no card can stand for (no date, no plain number, not a numeric core marker): Home says how many, never silently. */
+  /** Checked High or Low values that no card can stand for (no date, no plain number, not a numeric core marker): Home says how many, never silently.
+   *  A dated one counts only when it is its test's newest; undated ones cannot be ordered, so each counts. A value whose report was deleted never does. */
   notShownFlagged: number;
 }
 
@@ -99,6 +100,24 @@ function difference(latestText: string, previousText: string): { amount: string;
   const amount = dec > 0 ? `${t.slice(0, -dec)}.${t.slice(-dec)}` : t;
   return { amount, sign: d === 0n ? 0 : d > 0n ? 1 : -1 };
 }
+
+const isChecked = (row: ChartRow): boolean => row.verification_status === 'confirmed' || row.verification_status === 'auto_accepted';
+const dated = (row: ChartRow): boolean => !!row.taken_on && DATE.test(row.taken_on);
+/** Each test's newest checked dated value, drawable or not (one day: the later id, as on the cards). */
+function newestByMarker(values: readonly ChartRow[]): Map<string, ChartRow> {
+  const out = new Map<string, ChartRow>();
+  for (const row of values) {
+    if (!row.marker_code || !isChecked(row) || !dated(row)) continue;
+    const held = out.get(row.marker_code);
+    const d = row.taken_on!.slice(0, 10); const h = held?.taken_on!.slice(0, 10);
+    if (!held || d > h! || (d === h && row.id > held.id)) out.set(row.marker_code, row);
+  }
+  return out;
+}
+
+/** An empty Trends tab: values it cannot draw, reports with nothing read, or no reports. A value whose report was deleted is not one to point at. */
+export const trendsEmptyKind = (rows: readonly ChartRow[], reports: number): 'not_shown' | 'read' | 'none' =>
+  rows.some((r) => isChecked(r) && !r.source_deleted) ? 'not_shown' : reports > 0 ? 'read' : 'none';
 
 interface Prepared { row: ChartRow; date: string; shown: ReturnType<typeof displayValue>; number: number }
 
@@ -157,12 +176,14 @@ export function buildSummary(values: readonly ChartRow[], o: SummaryOptions, onC
   let waiting = 0;
   let checked = 0;
   let notShownFlagged = 0;
+  const newest = newestByMarker(values);
   for (const row of values) {
     if (row.verification_status === 'pending') { waiting++; continue; }
-    if (row.verification_status !== 'confirmed' && row.verification_status !== 'auto_accepted') continue;
-    checked++;
+    if (!isChecked(row)) continue;
+    if (!row.source_deleted) checked++;
     const p = prepare(row);
     if (!p) {
+      if (row.source_deleted || (dated(row) && row.marker_code && newest.get(row.marker_code) !== row)) continue;
       const status = statusAndBand(row, onCode).status;
       if (status === 'high' || status === 'low') notShownFlagged++;
       continue;

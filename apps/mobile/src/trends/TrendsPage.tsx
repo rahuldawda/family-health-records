@@ -2,7 +2,7 @@ import { useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore,
 import { clearTrendEntry, peekTrendEntry } from '../summary/trend-entry.ts';
 import { BackHandler, ScrollView, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { TRENDS_FOREIGN_ROW_CODE, choosablePeople, createTrends, log, showPersonButton, type FamilyApi, type PersonChoiceController, type PointInfo, type PresetKey } from '@fhr/core';
+import { TRENDS_FOREIGN_ROW_CODE, choosablePeople, createTrends, log, showPersonButton, type FamilyApi, type PersonChoiceController, type PointInfo, type PresetKey, trendsEmptyKind } from '@fhr/core';
 import { space } from '@fhr/ui';
 import { InShellScroll } from '../CalmShell.tsx';
 import { DisclaimerFooter } from '../DisclaimerFooter.tsx';
@@ -143,7 +143,7 @@ export function TrendsPage(p: TrendsPageProps) {
     if (nav.k === 'all') return <TestList series={data.series} query="" calm onOpenTest={(code) => go({ k: 'trend', plan: { kind: 'test', code } })} />;
     return (
       <TrendsTab
-        calm={calm} series={data.series} query={query} onQuery={setQuery} waiting={p.waiting ?? (mine && mine.waiting > 0 ? { count: mine.waiting, by: null, canConfirm: role !== 'loading' && role !== null && mayAnswer(mine.personId), onCheck: () => openValuesToCheck(mine.personId) } : undefined)} emptyKind={p.emptyKind ?? (data.rows.some((r) => r.verification_status === 'confirmed' || r.verification_status === 'auto_accepted') ? 'not_shown' : mine && mine.reports > 0 ? 'read' : 'none')} addReport={p.addReport}
+        calm={calm} series={data.series} query={query} onQuery={setQuery} waiting={p.waiting ?? (mine && mine.waiting > 0 ? { count: mine.waiting, by: null, canConfirm: role !== 'loading' && role !== null && mayAnswer(mine.personId), onCheck: () => openValuesToCheck(mine.personId) } : undefined)} emptyKind={p.emptyKind ?? (trendsEmptyKind(data.rows, mine?.reports ?? 0))} addReport={p.addReport}
         onOpenTest={(code) => go({ k: 'trend', plan: { kind: 'test', code } })} onOpenPreset={(key: PresetKey) => go({ k: 'trend', plan: { kind: 'preset', key } })} onMore={() => go({ k: 'all' })}
       />
     );

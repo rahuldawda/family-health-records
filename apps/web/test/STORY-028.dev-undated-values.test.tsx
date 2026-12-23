@@ -71,4 +71,16 @@ describe('STORY-028 Home and checked values it cannot draw (web)', () => {
     expect(byTestId(t, 'review-card')).not.toBeNull();
     expect(byTestId(t, 'summary-waiting')).toBeNull();
   });
+  it('STORY-028 old High or Low values of a test whose newest value is normal are not announced', async () => {
+    const mchc = (text: string, date: string, flag: string | null) => val('MCHC', text, date, { unit: 'g/dL', flag, ref_low: 32, ref_high: 36 });
+    const t = await home([mchc('30', '2019-01-01', 'L'), mchc('34', '2026-01-01', null)]);
+    expect(byTestId(t, 'summary-not-shown-flagged')).toBeNull();
+    expect(byTestId(t, 'summary-not-shown')).not.toBeNull();
+  });
+  it('STORY-028 an undated value of a deleted report: no sentence that points at Reports for it', async () => {
+    const t = await home([{ ...undatedHigh(), source_deleted: true }]);
+    expect(byTestId(t, 'summary-not-shown-flagged')).toBeNull();
+    expect(byTestId(t, 'summary-not-shown')).toBeNull();
+    expect(byTestId(t, 'summary-empty-read')).not.toBeNull();
+  });
 });
