@@ -1,7 +1,7 @@
 // Self-test for scripts/ci/check-build-values.mjs and the two workflows that build for production. Run: node --test scripts/ci/check-build-values.test.mjs
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
