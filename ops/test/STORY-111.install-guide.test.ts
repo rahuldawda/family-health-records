@@ -37,9 +37,9 @@ const releaseOnly = it.runIf(process.env.FHR_RELEASE_GATES === '1');
 const PARTS = ['1. What you need', '2. Download and install', '3. Join your family', '4. If something does not work', '5. Update later', '6. Where to ask for help'];
 /** The phone's own words, from the sources above. */
 const PHONE_WORDS = new Set(['Apps', 'Special app access', 'Install unknown apps', 'Unknown sources', 'App not installed']);
-/** Words of the update check, which is not built yet (STORY-089 AC3). A release needs them in the app's text catalogue. */
+/** Words of the update check, which is not built yet (STORY-089 AC3). A release needs both in the check's own texts, see `updateCheckGaps`. */
 const NOT_BUILT_YET = new Set(['Update available', 'Download']);
-/** A numbered step holds exactly one of these at the start of a sentence, or after "and" or "then". */
+/** A numbered step holds exactly one of these at the start of a sentence, or after a comma, a colon, "and" or "then". */
 const ACTIONS = /^(open|tap|press|turn|go|wait|check|read|tick|choose|answer|install|download|copy|paste|type|scroll|close|remove|delete|send|find|look|search|allow|let|enter|swipe|sign|connect|restart|switch)\b/i;
 
 export const withoutComments = (md: string): string => md.replace(/<!--[\s\S]*?-->/g, '');
@@ -48,8 +48,27 @@ export const plain = (s: string): string => s.replace(/!?\[([^\]]*)\]\([^)]*\)/g
 export const steps = (md: string): string[] => [...md.matchAll(/^\d+\. (.+)$/gm)].map((m) => plain(m[1]!));
 export const wordCount = (s: string): number => s.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
 export const actionCount = (step: string): number =>
-  step.replace(/"[^"]*"/g, 'it').split(/[.;!?]\s+|,?\s+(?:and then|and|then)\s+/i).filter((s) => ACTIONS.test(s.trim().replace(/^(and|then)\s+/i, ''))).length;
+  step.replace(/"[^"]*"/g, 'it').split(/[.;:,!?]\s+|\s+(?:and then|and|then)\s+/i).filter((s) => ACTIONS.test(s.trim().replace(/^(and|then)\s+/i, ''))).length;
 export const urls = (md: string): string[] => md.match(/\bhttps?:\/\/[^\s)>\]"]+/g) ?? [];
+/** Every place the guide can send a person to: full addresses, the targets of links, and addresses written without "https://" (drive.example.com/x). */
+export function places(md: string): string[] {
+  const full = urls(md);
+  const targets = [...md.matchAll(/(?<!!)\[[^\]]*\]\(\s*<?([^)\s>]+)/g)].map((m) => m[1]!);
+  const bare = md.replace(/\bhttps?:\/\/[^\s)>\]"]+/g, ' ').replace(/!\[[^\]]*\]\([^)]*\)/g, ' ').match(/\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}\b(?:\/[^\s)>\]"]*)?/gi) ?? [];
+  return [...new Set([...full, ...targets, ...bare].map((p) => p.replace(/[.,;:]+$/, '')))];
+}
+/** The app's own address, from the iPhone line: an origin with nothing behind it. Undefined while the placeholder is there. */
+export const webAddress = (md: string): string | undefined => md.match(/Use the app in your web browser:\s+(https:\/\/[a-z0-9.-]+[a-z])\/?\.(?:\s|$)/i)?.[1];
+/**
+ * What is missing before "Update available" and "Download" in the guide are true. It looks at the update check itself: its texts are the group `update` of the
+ * catalogue (`update.banner`, docs/design/NAVIGATION.md) and its own test is the one STORY-089 names. The same words anywhere else in the app do not count.
+ */
+export function updateCheckGaps(updateTexts: readonly string[], hasTest: boolean): string[] {
+  return [
+    ...[...NOT_BUILT_YET].filter((w) => !updateTexts.some((t) => t === w || t.startsWith(`${w}:`))).map((w) => `no "${w}" in the update texts`),
+    ...(hasTest ? [] : ['packages/core/test/STORY-089.update-check.test.ts does not exist']),
+  ];
+}
 export const quoted = (md: string): string[] => [...md.matchAll(/"([^"\n]+)"/g)].map((m) => m[1]!.replace(/[.,]$/, ''));
 /** Sentences that tell the reader to switch a protection of the phone off. "Do not ..." is the opposite and is fine. */
 export const unsafeAdvice = (md: string): string[] =>
@@ -70,11 +89,15 @@ export function section(md: string, title: string): string {
 }
 export const appNameInGuide = (md: string): string | undefined => md.match(/^The app is called (.+)\.$/m)?.[1];
 
-function catalogueTexts(): Set<string> {
+/** The texts of the English catalogue, or only those of one top-level group. */
+function catalogueTexts(group?: string): Set<string> {
   const out = new Set<string>();
   const add = (v: unknown): void => { if (typeof v === 'string') out.add(v.replace(/\.$/, '')); else if (v && typeof v === 'object') Object.values(v).forEach(add); };
   const dir = join(root, 'packages/i18n/locales/en');
-  for (const f of readdirSync(dir).filter((x) => x.endsWith('.json'))) add(JSON.parse(readFileSync(join(dir, f), 'utf8')));
+  for (const f of readdirSync(dir).filter((x) => x.endsWith('.json'))) {
+    const file = JSON.parse(readFileSync(join(dir, f), 'utf8')) as Record<string, unknown>;
+    add(group === undefined ? file : file[group]);
+  }
   return out;
 }
 const guide = (): string => {
@@ -91,11 +114,13 @@ describe('STORY-111 install guide', () => {
   });
 
   it('STORY-111 AC-2 the only download link is the GitHub Releases page, and the guide says to use only that link', () => {
-    expect(urls(section(guide(), PARTS[1]!))).toEqual([RELEASES]);
+    expect(places(section(guide(), PARTS[1]!))).toEqual([RELEASES]);
     expect(part(2)).toContain('Use only this link.');
-    const all = urls(guide());
-    expect(all.filter((u) => !u.startsWith('https://')), 'links that are not https').toEqual([]);
-    expect(all.filter((u) => u !== RELEASES && /github|\.apk/i.test(u)), 'another download link').toEqual([]);
+    const web = webAddress(guide());
+    const own = web === undefined ? [] : [web, `${web}/`];
+    const outsidePart2 = guide().replace(section(guide(), PARTS[1]!), '');
+    expect(places(outsidePart2).filter((p) => !own.includes(p)), 'outside part 2 the guide may give only the app\'s own web address').toEqual([]);
+    expect(own.filter((w) => /github|google|drive|dropbox/i.test(w)), 'the web address must be our own').toEqual([]);
   });
 
   it('STORY-111 AC-3 the guide explains the permission: asked once for each browser, what to turn on, and how to turn it off again', () => {
@@ -166,10 +191,21 @@ describe('STORY-111 install guide', () => {
     expect(actionCount('Open the file and press "Install".')).toBe(2);
     expect(actionCount('Tap the link. Then choose your account.')).toBe(2);
     expect(actionCount('Turn it on, then go back.')).toBe(2);
+    expect(actionCount('Tap the link, choose your account.')).toBe(2);
+    expect(actionCount('Turn it on: open Settings.')).toBe(2);
+    expect(actionCount('If your phone asks, press "Yes, open".')).toBe(1);
     expect(actionCount('Press "Open and close".')).toBe(1);
     expect(actionCount('The file is on your phone.')).toBe(0);
     expect(wordCount('Open the `.apk` file - now.')).toBe(5);
     expect(steps('1. Open the [page](https://x.example).\n   More.\n2. Wait.\n')).toEqual(['Open the page.', 'Wait.']);
+    expect(places('Go to drive.example.com/x, [here](https://a.example/b) or [there](market://details?id=x). See https://c.example/d.')).toEqual(['https://a.example/b', 'https://c.example/d', 'market://details?id=x', 'drive.example.com/x']);
+    expect(places('Tap the file that ends in `.apk`. It is ready. ![The page with the switch](a.png)')).toEqual([]);
+    expect(webAddress('Use the app in your web browser: https://app.example.\nDo part 3 first.')).toBe('https://app.example');
+    expect(webAddress('Use the app in your web browser: https://app.example/file/x.\n')).toBeUndefined();
+    expect(webAddress('Use the app in your web browser: [TO ADD BEFORE RELEASE: web address].')).toBeUndefined();
+    expect(updateCheckGaps([], false)).toHaveLength(3);
+    expect(updateCheckGaps(['Update available: version {{version}}'], true)).toEqual(['no "Download" in the update texts']);
+    expect(updateCheckGaps(['Update available: version {{version}}', 'Download'], true)).toEqual([]);
     expect(quoted('Press "Join". It says "Hello.".')).toEqual(['Join', 'Hello']);
     expect(pictureFaults('![The Join button on a phone](a.png)', () => true)).toEqual([]);
     expect(pictureFaults('![](a.png)', () => true)).toHaveLength(1);
@@ -196,8 +232,7 @@ describe('STORY-111 AC-7 release gate (only with FHR_RELEASE_GATES=1; skipped in
     expect(pictures(guide()).length).toBeGreaterThan(0);
   });
 
-  releaseOnly('STORY-111 AC-5, AC-7 [release only] the words of the update check are in the app (STORY-089 AC3)', () => {
-    const app = [...catalogueTexts()];
-    expect([...NOT_BUILT_YET].filter((w) => !app.some((t) => t === w || t.startsWith(`${w}:`)))).toEqual([]);
+  releaseOnly('STORY-111 AC-5, AC-7 [release only] the update check exists, with the words that the guide quotes (STORY-089 AC3)', () => {
+    expect(updateCheckGaps([...catalogueTexts('update')], existsSync(join(root, 'packages/core/test/STORY-089.update-check.test.ts')))).toEqual([]);
   });
 });
