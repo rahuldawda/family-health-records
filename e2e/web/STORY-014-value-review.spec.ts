@@ -267,7 +267,7 @@ test('STORY-014 AC-2 hold: the answer is memory only: nothing in the four storag
     return [dumpOf(localStorage), dumpOf(sessionStorage), idb, caches2, document.cookie, JSON.stringify(history.state), document.title].join('\n');
   });
   expect(dump).not.toContain(idOf(w, 'LDL').slice(0, 13) + idOf(w, 'LDL').slice(13, 24)); // the value id
-  expect(dump).not.toMatch(/confirmed|rejected|verification_status|LDL|142|Synthetic/);
+  expect(dump.replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, '').replace(/20[2-9]\d-\d\d-\d\d[T ]\d\d:\d\d:\d\d(\.\d+)?(Z|[+-]\d\d(:?\d\d)?)?/g, '').replace(/eyJ[\w-]+\.[\w-]+\.[\w-]+/g, '').replace(/expires_at\\*"?:\d{10}/g, '')).not.toMatch(/confirmed|rejected|verification_status|LDL|142|Synthetic/); // without ids, times and tokens, which are random
 });
 
 test('STORY-014 AC-2 a value answered by someone else while it is held: the held answer is sent on leaving and is silent (the value is not waiting any more)', async ({ page }) => {
@@ -821,7 +821,7 @@ test('SEC-A11-02 STORY-096 AC-3 a whole review leaves no value, raw text, marker
   for (const u of watcher.requests()) {
     for (const s of ['LDL', 'cholesterol', 'mg/dL', 'Synthetic', w.ownerName]) expect(decodeURIComponent(u), new URL(u).origin).not.toContain(s);
     // the number is looked for in our own API's addresses only: a signed storage address holds a random signature and object key that can contain any digits
-    if (new URL(u).origin === new URL(process.env.SUPABASE_URL ?? 'http://127.0.0.1:54321').origin) expect(decodeURIComponent(u), u).not.toContain('142');
+    if (new URL(u).origin === new URL(process.env.SUPABASE_URL ?? 'http://127.0.0.1:54321').origin) expect(decodeURIComponent(u).replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, ''), u).not.toContain('142'); // without the ids, which are random and can spell any number
   }
   const origins = new Set(watcher.requests().filter((u) => /^https?:/.test(u)).map((u) => new URL(u).origin));
   const allowed = new Set([new URL(page.url()).origin, new URL(process.env.SUPABASE_URL ?? 'http://127.0.0.1:54321').origin]);
