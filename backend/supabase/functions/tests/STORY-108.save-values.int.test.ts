@@ -28,10 +28,11 @@ const api = createFamilyApi({ url: SUPABASE_URL, publishableKey: PUBLISHABLE_KEY
 const sha = (b: Uint8Array) => createHash('sha256').update(b).digest('hex');
 const fixtures = digitalFixtures().filter((f) => f.expected.values.length > 0);
 
-/** `breakValuesOnce`: the values are written and the answer is lost, as a connection that drops at that step does. */
-function portsOf(fx: Fixture, o: { breakValuesOnce?: boolean; made?: string[] } = {}): UploadPorts {
+/** `breakValuesOnce`: the values are written and the answer is lost, as a connection that drops at that step does. `breakPutOnce`: the values are written and the file transfer then fails. */
+function portsOf(fx: Fixture, o: { breakValuesOnce?: boolean; breakPutOnce?: boolean; made?: string[] } = {}): UploadPorts {
   const token = w.M.accessToken;
   let broken = o.breakValuesOnce === true;
+  let brokenPut = o.breakPutOnce === true;
   return {
     limits: { maxUploadBytes: null },
     thresholds: { ...shippedThresholds, autoAcceptOn: true },
@@ -55,7 +56,7 @@ function portsOf(fx: Fixture, o: { breakValuesOnce?: boolean; made?: string[] } 
         if (broken) { broken = false; throw new TypeError('offline'); }
         return r;
       },
-      put: async (url, headers, bytes) => (await fetch(url, { method: 'PUT', headers, body: bytes as Uint8Array<ArrayBuffer> })).ok,
+      put: async (url, headers, bytes) => (brokenPut ? (brokenPut = false) : (await fetch(url, { method: 'PUT', headers, body: bytes as Uint8Array<ArrayBuffer> })).ok),
       complete: (id) => api.completeUpload(token, id),
     },
     log: () => {},
@@ -77,16 +78,21 @@ function converted(v: ExpectedValue): { value: number; unit: string } | undefine
   const u = e?.accepted_units.find((x) => ws(x.unit) === ws(v.unit));
   return v.value === null || !e?.canonical_unit || !u || u.factor_to_canonical === null || !/^-?[\d.]+$/.test(v.value_text.trim()) ? undefined : { value: v.value * u.factor_to_canonical, unit: e.canonical_unit };
 }
-// Clinical hold list (docs/clinical/range-scale-mismatch.md, 39d9fda8; accepted by the team lead, 23 Dec 2026): for these markers size cannot tell which unit a range printed without one is in, so it gives
-// no limits (no High or Low from it: a wrong one is worse than none). The printed text and the printed flag are kept. Written out here, not read from the product.
-const SIZE_CANNOT_DECIDE = new Set(['BILI_TOTAL', 'BILI_INDIRECT', 'BUN', 'FT4', 'T4_TOTAL', 'FT3', 'VITB12', 'VITD_25OH', 'VITD2_25OH', 'VITD3_25OH', 'URINE_GLUCOSE']);
-const limitsOf = (v: ExpectedValue) => (SIZE_CANNOT_DECIDE.has(v.marker_code!) || (v.marker_code === 'T3_TOTAL' && /^(ng\/mL|nmol\/L)$/.test(v.unit)) ? { low: null, high: null } : { low: v.ref_low, high: v.ref_high });
+// Clinical rule (docs/clinical/range-scale-mismatch.md at 7134fab1): where size cannot tell which unit a range printed without one is in, it gives no limits (no High or Low
+// from it: a wrong one is worse than none). The printed text and the printed flag are kept. Written out here, not read from the product.
+// The hold list, every unit of the marker:
+const SIZE_CANNOT_DECIDE = new Set(['BILI_INDIRECT', 'FT3', 'VITB12', 'VITD_25OH', 'VITD2_25OH', 'VITD3_25OH', 'URINE_GLUCOSE']);
+// Held in one unit only. BILI_TOTAL, BUN, T4_TOTAL and FT4 have a window from cited upper limits, so their limits are kept, except in units too close to another one.
+const SIZE_CANNOT_DECIDE_IN: Record<string, RegExp> = { T3_TOTAL: /^(ng\/mL|nmol\/L)$/, T4_TOTAL: /^nmol\/L$/, FT4: /^pmol\/L$/ };
+const limitsOf = (v: ExpectedValue) => (SIZE_CANNOT_DECIDE.has(v.marker_code!) || SIZE_CANNOT_DECIDE_IN[v.marker_code!]?.test(v.unit) ? { low: null, high: null } : { low: v.ref_low, high: v.ref_high });
+const WINDOWED = new Set(['BILI_TOTAL', 'BUN', 'T4_TOTAL', 'FT4']);
 const num = (x: string | null | undefined): number | null => (x === null || x === undefined || x === '' ? null : Number(x));
 /** `real` columns keep about seven digits. */
 const close = (a: number | null, b: number | null): boolean => (a === null || b === null ? a === b : Math.abs(a - b) <= Math.max(1e-6, Math.abs(b) * 1e-5));
 
 describe('STORY-108 AC1 the range limits and the converted value of every digital fixture', () => {
   let checkedConversions = 0;
+  const windowed = new Set<string>();
   it.each(fixtures.map((f) => [f.id, f] as const))('STORY-108 AC1 AC2 %s: both limits, the converted value and unit, the report and the person', async (_id, fx) => {
     const r = await (await prepared(fx, portsOf(fx))).commit();
     expect(r.ok).toBe(true); if (!r.ok) return;
@@ -100,6 +106,7 @@ describe('STORY-108 AC1 the range limits and the converted value of every digita
       if (i < 0) { wrong.push(`${v.marker_code} page ${v.page}: missing`); continue; }
       const [row] = left.splice(i, 1);
       const want = limitsOf(v);
+      if (WINDOWED.has(v.marker_code!)) windowed.add(`${v.marker_code} ${want.low === null && want.high === null ? 'no limits' : 'limits kept'}`);
       if (!close(row!.low, want.low) || !close(row!.high, want.high)) wrong.push(`${v.marker_code}: limits ${row!.low}..${row!.high}, expected ${want.low}..${want.high}`);
       if (row!.range !== ws(v.ref_range_text) || row!.flag !== v.flag) wrong.push(`${v.marker_code}: the printed range or flag is not kept`);
       const c = converted(v);
@@ -109,6 +116,9 @@ describe('STORY-108 AC1 the range limits and the converted value of every digita
     expect(wrong).toEqual([]);
   }, 60_000);
   it('STORY-108 AC1 the conversion was really compared', () => expect(checkedConversions).toBeGreaterThan(100));
+  it('STORY-108 AC1 the four markers with a window were compared both ways: limits kept, and none for T4 in nmol/L and free T4 in pmol/L', () => {
+    expect([...windowed].sort()).toEqual(['BILI_TOTAL limits kept', 'BUN limits kept', 'FT4 limits kept', 'FT4 no limits', 'T4_TOTAL limits kept', 'T4_TOTAL no limits']);
+  });
 });
 
 /** An uploading report of M's with one page, ready to take values. */
@@ -149,10 +159,10 @@ describe('STORY-108 AC10 AC11 a failure after the values were written', () => {
   const chart = () => read('chart_values', { p_profile: s.pM, p_markers: null });
   const counts = async () => (await read('trends_counts', { p_profile: s.pM })).filter((x) => x.marker_code !== null);
 
-  it('STORY-108 AC10 AC11 nothing of the failed attempt is in Trends or waiting; Save again makes one report whose values count once', async () => {
+  it.each([['the answer to the values write is lost', { breakValuesOnce: true }], ['the file transfer fails after the values were written', { breakPutOnce: true }]])('STORY-108 AC10 AC11 %s: nothing of the failed attempt is in Trends or waiting; Save again makes one report whose values count once', async (_how, broken) => {
     await db.exec(`delete from public.lab_values where profile_id = '${s.pM}'`);
     const fx = fixtures[0]!; const made: string[] = [];
-    const p = await prepared(fx, portsOf(fx, { breakValuesOnce: true, made }));
+    const p = await prepared(fx, portsOf(fx, { ...broken, made }));
     expect(await p.commit()).toMatchObject({ ok: false });
     expect(await count(made[0]!)).toBeGreaterThan(0); // the case under test: the rows are there
     expect((await db.rows(`select status from public.documents where id = '${made[0]}'`))[0]![0]).toBe('uploading');
