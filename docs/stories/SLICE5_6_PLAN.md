@@ -20,6 +20,8 @@ later are marked **v1.1**.
 - **Added to v1 on 23 Dec 2026 (OD-036 to OD-038):** correcting a value, deleting a value and deleting a report, each with a logged reason,
   then auto-accept: see "Correct and delete" below. It takes the list of values, the page view and the edit controls for values out of S5-B10,
   and all of S6-B5.
+- **Added to v1 on 23 Dec 2026 (team lead):** STORY-120, the order of Home and "nothing moves under a finger", web and Android, after S5-B8 (PR #114)
+  and before the first family build.
 - **v1.1:** S5-B10 (what is left: editing report details and the summary's link to the page); S6-A1 (scans and photos with OCR), built right after v1 while the owner tests v1
   with the family; S6-A2 to S6-A6; S6-B1 and S6-B2 (Doctor Mode); S6-B3 and S6-B4 (search, filters); slice 7 as already planned
   ("Not placed by this plan", TL-2).
@@ -144,6 +146,7 @@ PR ids, slots, dates and migration numbers are the team lead's. This is the orde
 | 11 | S5-A10 (needs S4-8) | S5-B7 |
 | 12 | S5-A11 (needs S5-A10, S5-B1, S5-B6, S5-B7) | S5-B8 |
 | 12a | S5-A12 (added 23 Dec 2026; needs S5-A2, S5-A6, S5-A7, S5-A9 and the auto-accept floors, not S5-A11) | |
+| 12b | | STORY-120 Home order (added 23 Dec 2026; needs S5-B8; also S5-A11 and PR #155 for the parts it places) |
 | 13 | S6-A1 (v1.1) | S5-B9 |
 | 14 | S6-A2 (v1.1) | S5-B10 (needs S5-A6, S5-A7, S5-A10): what correcting and deleting need is v1 (OD-037, see "Correct and delete"); the rest is v1.1 |
 | 15 | S6-A3 (v1.1) | S6-B1 (v1.1) |
