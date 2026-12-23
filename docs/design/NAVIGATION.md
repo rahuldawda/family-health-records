@@ -12,7 +12,7 @@ UNVERIFIED: react-developer / android-developer confirm each name exists at buil
 
 1. Three levels deep at most in Calm Mode: level 1 = a tab; level 2 = a screen opened from a tab; level 3 = one screen opened from level 2. Sheets, dialogs and snackbars are not levels. Doctor Mode is a separate mode (section 5), at most 2 taps from its first screen.
 2. One main action per screen: one filled button (`color.primary`). Everything else is outlined or a text button.
-3. Undo instead of "are you sure?": an 8-second snackbar with "Undo" (tokens section 10). A confirm step exists only for: delete my account, owner approving a leave or removing a member (data moves for good), and "Move to Trash" when the person doing it cannot undo it themselves (see `documents-filters-search.md`; OD-011, decided 19 Dec 2026).
+3. Undo instead of "are you sure?": an 8-second snackbar with "Undo" (tokens section 10). A confirm step exists only for: delete my account, owner approving a leave or removing a member (data moves for good). Correcting a value and moving a value or a report to Trash ask for a reason first (OD-037, 23 Dec 2026): that one step says what will happen and does it, no "are you sure?" follows, and "Undo" is still offered to people who may put it back (`contracts/CORRECTIONS.md`). It replaces the separate "Move to Trash?" dialog of OD-011.
 4. Status = icon + colour + word, beside the report's own range (tokens section 3). Unverified values are visibly distinct (hollow marker, word "Unverified"). Source-deleted values carry the words "Source deleted".
 5. Every value links to its source page ("See on report"), except when the source is deleted.
 6. No text in images. Every string goes through i18n; keys are suggested in each flow spec as `m.<flow>.<screen>.<element>`; shared strings are in section 8. Key mapping rule (N5): the spec names `m.<flow>.<screen>.<element>` (and `w.` for web-only) are working names. In code there is one shared catalogue in `packages/i18n/locales/en/*.json` with keys `<flow>.<...>` and no `m.`/`w.` prefix (for example `signin.*`, `family.*`, `consent.*`). Strip the prefix. Mobile and web share a key when the words are the same; a string whose words differ on one platform gets its own key (for example mobile `signin.again.body` and `signin.again.wiped`, not web `signin.status.again`).
@@ -37,7 +37,9 @@ UNVERIFIED: react-developer / android-developer confirm each name exists at buil
 | Source deleted | orphaned | The report was deleted but the confirmed value stays (`status.sourceDeleted`). |
 | See on report | open source, view original | Opens the report page where the value was read. |
 | Add a report | upload, import | The verb for putting a report in. Technical words "upload" and "import" are not used on screen, except "Import many" for bulk (see `upload-and-share.md`). |
-| Trash | bin, recycle, deleted items | Deleted reports wait 30 days. "Move to Trash". "Deleted permanently in N days." |
+| Trash | bin, recycle, deleted items | Deleted reports and values wait 30 days. "Move report to Trash", "Move value to Trash". "Deleted permanently in N days." |
+| Corrected | edited, fixed, modified | A value a person changed after it was in the charts (chip). |
+| Changes | history, audit, versions | Who corrected or removed what, when and why (`contracts/CORRECTIONS.md`). |
 | Show Doctor (the button, both platforms), Doctor Mode (the screen) | Doctor view, Share with doctor | One tap on "Show Doctor" hands the phone to the doctor. The screen it opens is titled "Doctor Mode". |
 | Emergency card | ICE card, medical ID | Blood group, allergies, conditions, medicines, contact. |
 | Visit summary | doctor sheet, printout | One A4 page. Button "Print visit summary". |
@@ -200,7 +202,7 @@ System Back, the Back gesture and the edge swipe all behave exactly like the on-
 
 | Control | Owner | Caregiver | Member | Viewer |
 |---|---|---|---|---|
-| Add a report, edit, confirm values, Move to Trash | any person | any person | own person | not shown |
+| Add a report, edit, confirm or correct values, move a value or a report to Trash | any person | any person | own person | not shown |
 | Restore from Trash | anything | own uploads | own uploads | not shown |
 | Invite, remove, approve leaving, change roles | yes | not shown | not shown | not shown |
 | Add a person (managed) | yes | yes | not shown | not shown |
