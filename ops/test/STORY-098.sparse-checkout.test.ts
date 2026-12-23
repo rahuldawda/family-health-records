@@ -16,7 +16,7 @@ const inside = (path: string, listed: string[]) => !path.includes('/') || listed
 
 /** Repository paths named in a text, followed into the scripts they name and their relative imports. */
 function needed(text: string, seen = new Set<string>()): Set<string> {
-  for (const m of text.matchAll(/(?:\.\/)?((?:\.github|apps|backend|deploy|docs|e2e|fixtures|ops|packages|scripts)\/[A-Za-z0-9_.\/-]*[A-Za-z0-9_-])/g)) {
+  for (const m of text.matchAll(/(?:\.\/)?((?:\.github|apps|backend|deploy|docs|e2e|fixtures|ops|packages|scripts)\/[A-Za-z0-9_./-]*[A-Za-z0-9_-])/g)) {
     const path = m[1]!;
     if (seen.has(path) || !existsSync(resolve(root, path))) continue;
     seen.add(path);

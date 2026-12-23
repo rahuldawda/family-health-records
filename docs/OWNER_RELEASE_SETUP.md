@@ -128,8 +128,8 @@ fine-grained token: this repository, Issues and Actions read and write). In the 
 Start each from GitHub, Actions, the workflow, **Run workflow** on `main`. A grey "skipped" means a setting is missing: it is not a pass.
 1. `keep-alive`: green, log says `ok`.
 2. `deploy-backend`: it now **waits for your approval**; approve; green, `ok`. That proves the lock.
-3. `backup`: green, `ok`, and `db-backups` holds `db-<today>.dump.age`. (The team lead must first fix this workflow.)
+3. `backup`: green, `ok`, and `db-backups` holds `db-<today>.dump.age`.
 4. `deploy-web`, target `preview` (needs group 6 step 5): approve; summary says "Deployed". Then `production` (needs final texts);
    open your address: the sign-in page loads.
 5. After group 7 step 3: sign in, upload a made-up PDF, open it. "Blocked by CORS" in the browser console means a rule in 1 or 2 is wrong.
-6. `restore-test`: expected to fail until the team lead fixes it. `release` (the APK): only after groups 7 and the package id change.
+6. `restore-test`, after `backup` has run: green, `PASS`. `release` (the APK): only after groups 7 and the package id change.
