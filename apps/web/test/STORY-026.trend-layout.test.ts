@@ -7,9 +7,13 @@ const rule = (sel: string) => css.split('}').map((b) => b.trim()).filter((b) => 
 const src = readFileSync(new URL('../src/trends/TrendChart.tsx', import.meta.url), 'utf8');
 
 describe('STORY-026 H2 the list view reads at 360 px', () => {
-  it('STORY-026 H2 below 48rem a row is a stacked card, and every cell carries its column name', () => {
-    expect(css).toMatch(/@media \(max-width: 47\.99rem\)[\s\S]*\.trend-table tr[\s\S]*display: block/);
-    expect(css).toMatch(/\.trend-table td::before \{ content: attr\(data-label\)/);
+  it('STORY-026 H2 below 48rem (and whenever the table does not fit) a row is a stacked card, and every cell carries its column name', () => {
+    const fit = readFileSync(new URL('../src/trends/useTableFit.ts', import.meta.url), 'utf8');
+    expect(fit).toContain("matchMedia?.('(max-width: 47.99rem)')");
+    expect(fit).toContain('box.scrollWidth > box.clientWidth');
+    expect(css).toMatch(/\.trend-table-wrap--cards tr \{/);
+    expect(css).toMatch(/\.trend-table-wrap--cards :is\([^)]*tr, td[^)]*\) \{ display: block/);
+    expect(css).toMatch(/\.trend-table-wrap--cards td::before \{ content: attr\(data-label\)/);
     for (const k of ['date', 'value', 'unit', 'status', 'range', 'source']) expect(src, k).toContain(`data-label={t('trends.table.${k}')}`);
   });
   it('STORY-026 H2 no word is broken inside a cell: the table rule forbids breaking inside words', () => {
@@ -35,7 +39,7 @@ describe('STORY-026 N3 the tooltip is readable at 360 px', () => {
   it('STORY-026 N3 the tooltip is as wide as its text, at least 12rem, and never wider than the chart', () => {
     const tip = css.split('}').find((b) => b.includes('.trend-tooltip {')) ?? '';
     expect(tip).toMatch(/width: max-content/);
-    expect(tip).toMatch(/min-width: 12rem/);
+    expect(tip).toMatch(/min-width: min\(12rem, calc\(100% - 16px\)\)/);
     expect(tip).toMatch(/max-width: min\(20rem, calc\(100% - 16px\)\)/);
     expect(tip).toMatch(/pointer-events: none/);
   });

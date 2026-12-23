@@ -1,0 +1,2 @@
+# amendment script amend-o1-source-and-hold-required.mjs
+docs/testing/s5-protected-amendments/amend-o1-source-and-hold-required.mjs

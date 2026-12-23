@@ -1,0 +1,68 @@
+# STORY-009 AC-3 (S5-A9, Android): the same file for Fixture Parent again. UP-7 says "This file is already saved for Fixture Parent (<date>)." with Skip and Save anyway; Save report is off with "Choose Skip or Save anyway above.";
+# pressing the disabled Save report changes nothing. The flow ENDS with the warning on screen so that the driver can check FLAG_SECURE and logcat while it is up (STORY-009-duplicate-file.sh).
+# The date is read from the seed (SAME_RE), never typed. Wait for state: the title and the warning arrive in the same render. UNRUN until an emulator job runs it. Env: WHO, PARENT, FILE, SAME_RE, SKIP, SAVE_ANYWAY, REASON.
+appId: dev.fhr.app
+name: STORY-009 the warning for the same file (Android)
+tags:
+  - slice5
+  - nightly
+---
+- runFlow:
+    file: subflows/sign-in-as.yaml
+    env:
+      WHO: ${WHO}
+- runFlow:
+    file: subflows/open-review.yaml
+    env:
+      FILE: ${FILE}
+      PERSON_ID: ${PARENT}
+- runFlow:
+    file: subflows/scroll-to.yaml
+    env:
+      ID: upload-repeat-same
+- assertVisible:
+    id: upload-repeat-same
+    text: ${SAME_RE}
+- runFlow:
+    file: subflows/scroll-to.yaml
+    env:
+      ID: upload-repeat-save
+- assertVisible:
+    id: upload-repeat-skip
+    text: ${SKIP}
+- assertVisible:
+    id: upload-repeat-save
+    text: ${SAVE_ANYWAY}
+- assertNotVisible:
+    id: upload-repeat-failed
+# decision 1: Save report waits for an answer, and says why
+- assertVisible:
+    id: upload-save
+    enabled: false
+- runFlow:
+    file: subflows/scroll-to.yaml
+    env:
+      ID: upload-save-reason
+- assertVisible:
+    id: upload-save-reason
+    text: ${REASON}
+- tapOn:
+    id: upload-save
+# Save report takes the page to the warning; wait for it, then look for the title above
+- extendedWaitUntil:
+    visible:
+      id: upload-repeat-same
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: upload-review-title
+    direction: UP
+    timeout: 30000
+- assertVisible:
+    id: upload-review-title
+- runFlow:
+    file: subflows/scroll-to.yaml
+    env:
+      ID: upload-repeat-same
+- assertVisible:
+    id: upload-repeat-same

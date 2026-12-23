@@ -1,6 +1,7 @@
 // The Edge Functions of slice 3 (family setup), called with the signed-in person's access token. Same style as backend-api.ts: plain fetch, our own
 // origin only, no cookie, no referrer. Errors are the server's codes (the slice 3 acceptance page, Edge Function table); a network failure is `offline`.
 // Nothing here logs, and no name, date or id is put in an error.
+import { apiFetch } from './api-fetch.ts';
 import { todayInIndia } from './age.ts';
 import type { ActivityRowRaw, MembershipRow, ProfileRow } from './family-view.ts';
 import type { BackendOptions } from './backend-api.ts';
@@ -8,9 +9,20 @@ import type { DeletionStatus } from './account-deletion.ts';
 import type { EmergencyCardPort, EmergencyCardRow } from './insights/emergency-card.ts';
 import type { DocumentLite, LeaveRequestRow, LeaveStatus } from './leave-view.ts';
 import type { GroupState } from './group-sync.ts';
+import { matchesOf, type DuplicateCheck } from './extraction/duplicates.ts';
+import { afterCursorFilter, type TimelineCursor } from './insights/timeline.ts';
+import { REPORT_COLUMNS, parseReportDoc, parseValueRow, type ReportDoc } from './insights/report-doc.ts';
+import { isReportType, type ReportTypeKey } from './insights/activity-reports.ts';
+import type { ValueRow } from './insights/report-values.ts';
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
 const str = (v: unknown): string => (typeof v === 'string' ? v : '');
+
+/** How long the same-file check may take before it counts as "could not check" (10 s: our choice, not a measured figure; the team lead may change it). */
+export const DUPLICATE_CHECK_MS = 10_000;
+
+/** The calls that have a time limit, by name; every other call waits as before. */
+const CALL_LIMIT_MS: Record<string, number | undefined> = { 'rest/v1/rpc/find_duplicate_documents': DUPLICATE_CHECK_MS };
 
 export type FamilyFailure = { ok: false; status: number; code: string };
 export type FamilyResult<T> = ({ ok: true } & T) | FamilyFailure;
@@ -47,17 +59,31 @@ function datesOf(j: Record<string, unknown>): WithdrawalDates {
 /** One row of `my_offline_emergency_cards()`. */
 export interface OfflineCardRow extends EmergencyCardRow { profile_id: string; profile_name: string; birth_date: string; updated_at: string }
 
-export function createFamilyApi(o: BackendOptions) {
+/** Every read is limited (api-fetch.ts). `startupTimeoutMs` overrides that limit and also bounds the one write the app start waits for (the disclaimer acknowledgement). */
+export function createFamilyApi(o: BackendOptions & { startupTimeoutMs?: number }) {
   let end = o.url.length;
   while (end > 0 && o.url.charCodeAt(end - 1) === 47) end--;
   const base = o.url.slice(0, end);
-  const doFetch = o.fetchFn ?? ((...a: Parameters<typeof fetch>) => fetch(...a));
+  const doFetch = apiFetch({ fetchFn: o.fetchFn, readTimeoutMs: o.startupTimeoutMs ?? o.readTimeoutMs });
+
+  /** For the one write the app start waits for (the disclaimer acknowledgement, safe to repeat): aborted after `startupTimeoutMs`. Reads are limited by `apiFetch`. */
+  async function bounded<T>(run: (signal?: AbortSignal) => Promise<T>): Promise<T> {
+    if (!o.startupTimeoutMs) return run();
+    const stop = new AbortController();
+    const timer = setTimeout(() => stop.abort(), o.startupTimeoutMs);
+    try { return await run(stop.signal); } finally { clearTimeout(timer); }
+  }
 
   /** POST to /functions/v1/<name> (or, for a name starting with `rest/`, that path on the same origin). A thrown fetch becomes `offline` (status 0). */
-  async function post(name: string, accessToken: string, body: unknown): Promise<{ ok: boolean; status: number; json: Record<string, unknown> }> {
+  async function post(name: string, accessToken: string, body: unknown, callerSignal?: AbortSignal): Promise<{ ok: boolean; status: number; json: Record<string, unknown> }> {
+    // a call with a time limit is cut off by an abort: the fetch throws, which below is `offline` (status 0), the same answer as no connection. A caller that brings its own signal has its own limit.
+    const timeoutMs = CALL_LIMIT_MS[name];
+    const stop = timeoutMs === undefined || callerSignal ? null : new AbortController();
+    const timer = stop && timeoutMs !== undefined ? setTimeout(() => stop.abort(), timeoutMs) : null;
+    const signal = callerSignal ?? stop?.signal;
     try {
       const res = await doFetch(`${base}${name.startsWith('rest/') ? '/' : '/functions/v1/'}${name}`, {
-        method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer', body: JSON.stringify(body),
+        method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer', body: JSON.stringify(body), ...(signal ? { signal } : {}),
         headers: { apikey: o.publishableKey, 'content-type': 'application/json', authorization: `Bearer ${accessToken}` },
       });
       let json: unknown = null;
@@ -65,6 +91,8 @@ export function createFamilyApi(o: BackendOptions) {
       return { ok: res.ok, status: res.status, json: isRecord(json) ? json : {} };
     } catch {
       return { ok: false, status: 0, json: {} };
+    } finally {
+      if (timer !== null) clearTimeout(timer);
     }
   }
   /** GET /rest/v1/<query> with the person's token (RLS decides what comes back). */
@@ -109,9 +137,15 @@ export function createFamilyApi(o: BackendOptions) {
   return {
     /** `get-about-you`: the saved name and date of birth (after a handover) or the empty profile; `confirmed` says whether FS-1 is still due. */
     async getAboutYou(accessToken: string): Promise<FamilyResult<{ about: AboutYou }>> {
-      const r = await post('get-about-you', accessToken, {});
+      // every read has a time limit (api-fetch.ts), so each of the two asks ends
+      const ask = () => post('get-about-you', accessToken, {});
+      let r = await ask();
+      // A read behind the sign-in gate: one server error is asked once more. The person would otherwise stop at "could not load".
+      if (r.status === 500) r = await ask();
       if (!r.ok) return fail(r);
-      return { ok: true, about: { fullName: str(r.json.full_name), dateOfBirth: typeof r.json.date_of_birth === 'string' ? r.json.date_of_birth : null, confirmed: r.json.confirmed === true } };
+      // "not confirmed" removes what the phone saved, so it is only ever the server saying so: a body that was cut or is not the answer is "could not be read"
+      if (typeof r.json.confirmed !== 'boolean') return fail({ status: 0, json: {} });
+      return { ok: true, about: { fullName: str(r.json.full_name), dateOfBirth: typeof r.json.date_of_birth === 'string' ? r.json.date_of_birth : null, confirmed: r.json.confirmed } };
     },
     /** `save-about-you`: 200 `saved`; 403 `under_18` is an answer, not a failure (the server has already deleted the account). */
     async saveAboutYou(accessToken: string, i: { full_name: string; date_of_birth: string }): Promise<SaveAboutYouResult> {
@@ -132,6 +166,11 @@ export function createFamilyApi(o: BackendOptions) {
       const err = str(r.json.error);
       const code = r.status === 0 ? 'offline' : err === 'too_large' || err === 'unsupported_type' ? err : r.status === 403 ? 'forbidden' : r.status === 404 ? 'not_found' : r.status === 429 ? 'rate_limited' : r.status === 503 ? 'try_again_later' : 'failed';
       return { ok: false, code };
+    },
+    /** `find_duplicate_documents` (S5-A9, STORY-009): which saved reports, across the people the reader can see, carry one of these hashes. POST only, no cache option, the hashes in the body and never in a URL; the answer holds ids and dates, never a hash. A failure or a surprise is `{ ok: false }`, never "no match". */
+    async findDuplicateDocuments(accessToken: string, hashes: string[]): Promise<DuplicateCheck> {
+      const r = await post('rest/v1/rpc/find_duplicate_documents', accessToken, { p_hashes: hashes });
+      return r.ok ? matchesOf(r.json) : { ok: false };
     },
     /** The text of the kept pages, written while the document is `uploading` (the policies allow it only then). True when stored. */
     async savePages(accessToken: string, documentId: string, pages: { page_no: number; text: string; text_source: 'text_layer' }[]): Promise<boolean> {
@@ -206,8 +245,10 @@ export function createFamilyApi(o: BackendOptions) {
     },
     /** The leave requests and report owners RLS lets the caller read (their own requests; the owner also the family's). Reports in the trash are left out. */
     async loadLeaveRows(accessToken: string): Promise<FamilyResult<{ requests: LeaveRequestRow[]; documents: DocumentLite[] }>> {
-      const q = await get('leave_requests?select=id,account_id,group_id,status,requested_at,decided_at&order=requested_at.desc', accessToken);
-      const d = await get('documents?select=profile_id,uploaded_by&deleted_at=is.null', accessToken);
+      const [q, d] = await Promise.all([
+        get('leave_requests?select=id,account_id,group_id,status,requested_at,decided_at&order=requested_at.desc', accessToken),
+        get('documents?select=profile_id,uploaded_by&deleted_at=is.null', accessToken),
+      ]);
       if (!q.ok || !d.ok || !Array.isArray(q.json) || !Array.isArray(d.json)) return { ok: false, status: q.ok ? d.status : q.status, code: q.status === 0 || d.status === 0 ? 'offline' : 'failed' };
       const statuses: LeaveStatus[] = ['pending', 'approved', 'declined'];
       const requests = q.json.filter(isRecord).flatMap((x) => {
@@ -219,7 +260,9 @@ export function createFamilyApi(o: BackendOptions) {
     },
     /** The group the server says the person belongs to now, and their approved leaves (for the phone's check, STORY-069 AC2). One person has one membership. */
     async loadGroupState(accessToken: string): Promise<FamilyResult<{ state: GroupState }>> {
+      // One after the other, memberships first: read together, a leave approved in between shows the new family without the approval, which reads as a removal and wipes the phone.
       const m = await get('memberships?select=group_id&limit=1', accessToken);
+      if (!m.ok) return { ok: false, status: m.status, code: m.status === 0 ? 'offline' : 'failed' };
       const l = await get('leave_requests?select=group_id,decided_at&status=eq.approved&order=decided_at.desc&limit=5', accessToken);
       if (!m.ok || !l.ok || !Array.isArray(m.json) || !Array.isArray(l.json)) return { ok: false, status: m.ok ? l.status : m.status, code: m.status === 0 || l.status === 0 ? 'offline' : 'failed' };
       const first = m.json.find(isRecord);
@@ -228,18 +271,87 @@ export function createFamilyApi(o: BackendOptions) {
     },
     /** The caller's family as RLS shows it: memberships and profiles. Nothing is filtered here. */
     async loadFamilyRows(accessToken: string): Promise<FamilyResult<{ memberships: MembershipRow[]; profiles: ProfileRow[] }>> {
-      const m = await get('memberships?select=account_id,group_id,role,own_profile_id', accessToken);
-      const p = await get('profiles?select=id,full_name,date_of_birth,account_id,managed_by,approved_at,relationship', accessToken);
+      const [m, p] = await Promise.all([
+        get('memberships?select=account_id,group_id,role,own_profile_id', accessToken),
+        get('profiles?select=id,full_name,date_of_birth,account_id,managed_by,approved_at,relationship', accessToken),
+      ]);
       if (!m.ok || !p.ok || !Array.isArray(m.json) || !Array.isArray(p.json)) return { ok: false, status: m.ok ? p.status : m.status, code: m.status === 0 || p.status === 0 ? 'offline' : 'failed' };
       return { ok: true, memberships: m.json as MembershipRow[], profiles: p.json as ProfileRow[] };
     },
     /** One page of the activity log, newest first. Asks for one more than `limit` to know whether there is more. `before` is the `at` of the last entry already shown. */
     async loadActivityRows(accessToken: string, i: { limit: number; before?: string }): Promise<FamilyResult<{ rows: ActivityRowRaw[]; hasMore: boolean }>> {
       const cursor = i.before ? `&at=lt.${encodeURIComponent(i.before)}` : '';
-      const r = await get(`activity_log?select=id,at,action,actor_account_id,target_account_id,new_role&order=at.desc&limit=${i.limit + 1}${cursor}`, accessToken);
+      const r = await get(`activity_log?select=id,at,action,actor_account_id,target_account_id,new_role,profile_id,document_id&order=at.desc&limit=${i.limit + 1}${cursor}`, accessToken);
       if (!r.ok || !Array.isArray(r.json)) return { ok: false, status: r.status, code: r.status === 0 ? 'offline' : 'failed' };
       const all = r.json as ActivityRowRaw[];
       return { ok: true, rows: all.slice(0, i.limit), hasMore: all.length > i.limit };
+    },
+    // ---------- S5-B9: Reports (plain reads through RLS; no migration). Only the columns the screens show are selected: no hash, storage path or file name. ----------
+    /** One page of reports in list order (doc_date desc nulls last, created_at desc, id desc), after `after`. `profileIds` null reads every profile the caller may see; an empty list reads nothing. Asks for one more than `limit` to know whether there are more. */
+    async loadReportsPage(accessToken: string, i: { profileIds: string[] | null; after?: TimelineCursor; limit: number; /** The columns to select; a screen may name them (it must include uploaded_by and profile_id). Defaults to `REPORT_COLUMNS`. */ columns?: string }): Promise<FamilyResult<{ docs: ReportDoc[]; hasMore: boolean }>> {
+      if (i.profileIds && i.profileIds.length === 0) return { ok: true, docs: [], hasMore: false };
+      const who = i.profileIds ? `&profile_id=in.(${i.profileIds.map(encodeURIComponent).join(',')})` : '';
+      const after = i.after ? `&${(() => { const f = afterCursorFilter(i.after); const at = f.indexOf('='); return `${f.slice(0, at)}=${encodeURIComponent(f.slice(at + 1))}`; })()}` : '';
+      const r = await get(`documents?select=${i.columns ?? REPORT_COLUMNS}&deleted_at=is.null${who}${after}&order=doc_date.desc.nullslast,created_at.desc,id.desc&limit=${i.limit + 1}`, accessToken);
+      if (!r.ok || !Array.isArray(r.json)) return { ok: false, status: r.status, code: r.status === 0 ? 'offline' : 'failed' };
+      const all = r.json.flatMap((x) => { const d = parseReportDoc(x); return d ? [d] : []; });
+      return { ok: true, docs: all.slice(0, i.limit), hasMore: all.length > i.limit };
+    },
+    /** The year of every report (not in Trash) of the people asked for, newest first, as 'YYYY' or 'undated': the year options and how many reports are older than what is loaded. Dates only. */
+    async loadReportYears(accessToken: string, i: { profileIds: string[] | null }): Promise<FamilyResult<{ years: string[] }>> {
+      if (i.profileIds && i.profileIds.length === 0) return { ok: true, years: [] };
+      const who = i.profileIds ? `&profile_id=in.(${i.profileIds.map(encodeURIComponent).join(',')})` : '';
+      const years: string[] = [];
+      const STEP = 1000;
+      for (let from = 0; ; from += STEP) {
+        let res: Response;
+        try {
+          res = await doFetch(`${base}/rest/v1/documents?select=doc_date&deleted_at=is.null${who}&order=doc_date.desc.nullslast,created_at.desc,id.desc`, {
+            method: 'GET', credentials: 'omit', referrerPolicy: 'no-referrer', headers: { apikey: o.publishableKey, authorization: `Bearer ${accessToken}`, range: `${from}-${from + STEP - 1}`, 'range-unit': 'items' },
+          });
+        } catch { return { ok: false, status: 0, code: 'offline' }; }
+        let json: unknown = null;
+        try { json = await res.json(); } catch { /* no body */ }
+        if (!res.ok || !Array.isArray(json)) return { ok: false, status: res.status, code: 'failed' };
+        for (const x of json) years.push(isRecord(x) && typeof x.doc_date === 'string' && /^\d{4}/.test(x.doc_date) ? x.doc_date.slice(0, 4) : 'undated');
+        if (json.length < STEP) return { ok: true, years };
+      }
+    },
+    /** The values of these reports that are checked or waiting (rejected ones are not read), a few reports at a time so no read reaches the server's row limit. */
+    async loadReportValues(accessToken: string, documentIds: string[]): Promise<FamilyResult<{ rows: ValueRow[] }>> {
+      const rows: ValueRow[] = [];
+      for (let k = 0; k < documentIds.length; k += 10) {
+        const ids = documentIds.slice(k, k + 10).map(encodeURIComponent).join(',');
+        const r = await get(`lab_values?select=document_id,verification_status,flag,value_original,ref_low,ref_high,ref_range_text&document_id=in.(${ids})&verification_status=in.(pending,confirmed,auto_accepted)&limit=1000`, accessToken);
+        if (!r.ok || !Array.isArray(r.json)) return { ok: false, status: r.status, code: r.status === 0 ? 'offline' : 'failed' };
+        for (const x of r.json) { const v = parseValueRow(x); if (v) rows.push(v); }
+      }
+      return { ok: true, rows };
+    },
+    /** One report by id, including one in Trash (`deletedAt` set). `report` is null when there is no readable row (purged, or not visible to the caller). */
+    async loadReport(accessToken: string, documentId: string): Promise<FamilyResult<{ report: ReportDoc | null }>> {
+      const r = await get(`documents?select=${REPORT_COLUMNS}&id=eq.${encodeURIComponent(documentId)}&limit=1`, accessToken);
+      // "No row" is an empty list; a server that answers "no row for a single object" (406) means the same: the report is not readable.
+      if (r.status === 406) return { ok: true, report: null };
+      if (!r.ok || !Array.isArray(r.json)) return { ok: false, status: r.status, code: r.status === 0 ? 'offline' : 'failed' };
+      return { ok: true, report: parseReportDoc(r.json[0]) };
+    },
+    /** What Activity needs about the reports its entries name: the type and whether each is in Trash. An id that is not returned is purged (or not visible: the caller knows the person). */
+    async loadReportStates(accessToken: string, documentIds: string[]): Promise<FamilyResult<{ states: Map<string, { typeKey: ReportTypeKey; trashed: boolean }> }>> {
+      const states = new Map<string, { typeKey: ReportTypeKey; trashed: boolean }>();
+      for (let k = 0; k < documentIds.length; k += 40) {
+        const ids = documentIds.slice(k, k + 40).map(encodeURIComponent).join(',');
+        const r = await get(`documents?select=id,doc_type,deleted_at&id=in.(${ids})`, accessToken);
+        if (!r.ok || !Array.isArray(r.json)) return { ok: false, status: r.status, code: r.status === 0 ? 'offline' : 'failed' };
+        for (const x of r.json) if (isRecord(x) && typeof x.id === 'string') states.set(x.id, { typeKey: isReportType(x.doc_type) ? x.doc_type : 'other', trashed: typeof x.deleted_at === 'string' });
+      }
+      return { ok: true, states };
+    },
+    /** `sign-download` (web "Open file"): a 5-minute signed link. Asking is the logged `view` (STORY-070 AC2). Codes: rate_limited (429), not_found, offline, failed. The link is returned and never kept here. */
+    async signReport(accessToken: string, documentId: string): Promise<FamilyResult<{ url: string }>> {
+      const r = await post('sign-download', accessToken, { document_id: documentId });
+      if (r.ok && typeof r.json.url === 'string') return { ok: true, url: r.json.url };
+      return { ok: false, status: r.status, code: r.status === 0 ? 'offline' : r.status === 429 ? 'rate_limited' : r.status === 404 ? 'not_found' : 'failed' };
     },
     /** `withdraw-consent` (STORY-101): hides the profile now; answers the server's three dates. Codes: forbidden, not_found, invalid_target. */
     async withdrawConsent(accessToken: string, profileId: string): Promise<FamilyResult<{ dates: WithdrawalDates }>> {
@@ -262,7 +374,9 @@ export function createFamilyApi(o: BackendOptions) {
     async listWithdrawn(accessToken: string): Promise<FamilyResult<{ withdrawn: WithdrawnProfile[] }>> {
       const r = await post('list-withdrawn-profiles', accessToken, {});
       if (!r.ok) return fail(r);
-      const rows = Array.isArray(r.json.profiles) ? r.json.profiles : [];
+      // an unreadable answer is a failure, never "nobody is withdrawn"
+      const rows = r.json.profiles;
+      if (!Array.isArray(rows)) return fail({ status: 0, json: {} });
       return { ok: true, withdrawn: rows.filter(isRecord).map((x) => ({ profileId: str(x.profile_id), canUndo: x.can_undo === true, ...datesOf(x) })) };
     },
     /** The profile ids this account recorded a managed consent for (RLS shows a person only their own consent rows): the recorder may withdraw whatever their role is now. */
@@ -290,15 +404,15 @@ export function createFamilyApi(o: BackendOptions) {
       const id = (v: unknown): string | null => (typeof v === 'string' && v ? v : null);
       return { person: id(row.person_choice_profile_id), reports: id(row.reports_choice_profile_id), reportsEveryone: row.reports_choice_everyone === true };
     },
-    /** `set_my_person_choice` (S5-B4): a single-person pick sets both stored choices and turns Everyone off; null clears both. `not_found` (P0001): the person cannot be chosen any more; anything else that failed is `failed` (offline, 42501, server). */
-    async setPersonChoice(accessToken: string, profileId: string | null): Promise<'saved' | 'not_found' | 'failed'> {
+    /** `set_my_person_choice` (S5-B4): a single-person pick sets both stored choices and turns Everyone off; null clears both. `not_found` (P0001): the person cannot be chosen any more; no answer is `offline`; anything else that failed is `failed` (42501, server). */
+    async setPersonChoice(accessToken: string, profileId: string | null): Promise<'saved' | 'not_found' | 'failed' | 'offline'> {
       const r = await post('rest/v1/rpc/set_my_person_choice', accessToken, { p_profile: profileId });
-      return r.ok ? 'saved' : r.json?.code === 'P0001' || r.json?.message === 'not_found' ? 'not_found' : 'failed';
+      return r.ok ? 'saved' : r.status === 0 ? 'offline' : r.json?.code === 'P0001' || r.json?.message === 'not_found' ? 'not_found' : 'failed';
     },
     /** `set_my_reports_everyone` (S5-B4): changes the Reports choice only. */
-    async setReportsEveryone(accessToken: string, everyone: boolean): Promise<'saved' | 'not_found' | 'failed'> {
+    async setReportsEveryone(accessToken: string, everyone: boolean): Promise<'saved' | 'not_found' | 'failed' | 'offline'> {
       const r = await post('rest/v1/rpc/set_my_reports_everyone', accessToken, { p_everyone: everyone });
-      return r.ok ? 'saved' : r.json?.code === 'P0001' || r.json?.message === 'not_found' ? 'not_found' : 'failed';
+      return r.ok ? 'saved' : r.status === 0 ? 'offline' : r.json?.code === 'P0001' || r.json?.message === 'not_found' ? 'not_found' : 'failed';
     },
     /** `clear_my_unavailable_choices` (S5-B4): nulls the stored ids the caller can no longer choose; never changes Everyone. Best effort: false when it did not go through. */
     async clearUnavailableChoices(accessToken: string): Promise<boolean> {
@@ -352,20 +466,22 @@ export function createFamilyApi(o: BackendOptions) {
     async recordDisclaimerAck(accessToken: string, textVersion: string): Promise<'recorded' | 'already' | 'version' | 'offline' | 'failed'> {
       // the function returns a bare boolean, which `post` would drop, so this reads the body itself
       try {
-        const res = await doFetch(`${base}/rest/v1/rpc/record_my_disclaimer_ack`, {
-          method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer', body: JSON.stringify({ p_text_version: textVersion }),
-          headers: { apikey: o.publishableKey, 'content-type': 'application/json', authorization: `Bearer ${accessToken}` },
+        return await bounded(async (signal) => {
+          const res = await doFetch(`${base}/rest/v1/rpc/record_my_disclaimer_ack`, {
+            method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer', body: JSON.stringify({ p_text_version: textVersion }),
+            headers: { apikey: o.publishableKey, 'content-type': 'application/json', authorization: `Bearer ${accessToken}` }, ...(signal ? { signal } : {}),
+          });
+          let json: unknown = null;
+          try { json = await res.json(); } catch { /* an empty or non-JSON body */ }
+          if (res.ok) return json === false ? 'already' as const : 'recorded' as const;
+          return isRecord(json) && str(json.message) === 'disclaimer_version' ? 'version' as const : 'failed' as const;
         });
-        let json: unknown = null;
-        try { json = await res.json(); } catch { /* an empty or non-JSON body */ }
-        if (res.ok) return json === false ? 'already' : 'recorded';
-        return isRecord(json) && str(json.message) === 'disclaimer_version' ? 'version' : 'failed';
       } catch { return 'offline'; }
     },
-    /** The emergency card of one person as the caller may read it (RLS): the card columns and `updated_at`, or null when there is none. A network failure is `offline`, anything else `failed`. Nothing of the card is put in an error. */
-    async emergencyCard(accessToken: string, profileId: string): Promise<{ ok: true; row: (EmergencyCardRow & { updated_at: string }) | null } | { ok: false; code: 'offline' | 'failed' }> {
+    /** The emergency card of one person as the caller may read it (RLS): the card columns and `updated_at`, or null when there is none. A network failure is `offline`, a refused session (401, 403: group-guard.ts) `refused`, anything else `failed`. Nothing of the card is put in an error. */
+    async emergencyCard(accessToken: string, profileId: string): Promise<{ ok: true; row: (EmergencyCardRow & { updated_at: string }) | null } | { ok: false; code: 'offline' | 'failed' | 'refused' }> {
       const r = await get(`emergency_cards?select=blood_group,allergies,conditions,medicines,contact_name,contact_relationship,contact_phone,contact_told_at,updated_at&profile_id=eq.${encodeURIComponent(profileId)}`, accessToken);
-      if (!r.ok) return { ok: false, code: r.status === 0 ? 'offline' : 'failed' };
+      if (!r.ok) return { ok: false, code: r.status === 0 ? 'offline' : r.status === 401 || r.status === 403 ? 'refused' : 'failed' };
       if (!Array.isArray(r.json)) return { ok: false, code: 'failed' };
       const row = r.json[0];
       return { ok: true, row: isRecord(row) ? (row as unknown as EmergencyCardRow & { updated_at: string }) : null };
@@ -394,7 +510,9 @@ export function createFamilyApi(o: BackendOptions) {
     async offlineEmergencyCards(accessToken: string): Promise<{ ok: true; cards: OfflineCardRow[] } | { ok: false; code: 'offline' | 'failed' }> {
       const r = await post('rest/v1/rpc/my_offline_emergency_cards', accessToken, {});
       if (!r.ok) return { ok: false, code: r.status === 0 ? 'offline' : 'failed' };
-      return { ok: true, cards: Array.isArray(r.json) ? (r.json as unknown as OfflineCardRow[]) : [] };
+      // the caller replaces the saved set with this list, so an unreadable answer is a failure, never "no cards"
+      if (!Array.isArray(r.json)) return { ok: false, code: 'failed' };
+      return { ok: true, cards: r.json as unknown as OfflineCardRow[] };
     },
     /** `list-invites` (owner only): open invites and the ones refused for being under 18. Nothing else about a refused person comes back. */
     async listInvites(accessToken: string, i: { groupId: string }): Promise<FamilyResult<{ invites: OpenInviteRow[] }>> {

@@ -5,7 +5,8 @@ import { dictEntries, foldUnit, isPlainNumber } from '../extraction/units.ts';
 import config from './summary-config.json' with { type: 'json' };
 import { displayValue, displayUnitOf } from './display-unit.ts';
 import { buildSeries, type ChartRow } from './series.ts';
-import { statusOf, type Status } from './status.ts';
+import { printedStatus } from './printed-status.ts';
+import type { Status } from './status.ts';
 
 export type ChartValue = ChartRow;
 export type SummaryChange =
@@ -60,6 +61,11 @@ export interface Summary {
   waiting: number;
   /** True when the person has at least one checked value of a numeric core marker (any, not only a key marker). */
   hasKeyValues: boolean;
+  /** Checked values, drawn or not, whose report is still there. */
+  checked: number;
+  /** Checked High or Low values that no card can stand for (no date, no plain number, not a numeric core marker): Home says how many, never silently.
+   *  A dated one counts only on its test's newest judged day (`judgedDays`); undated ones cannot be ordered, so each counts. A value whose report was deleted never does. */
+  notShownFlagged: number;
 }
 
 /** The one config value (summary-config.json): the ordered key codes and the two caps. */
@@ -95,6 +101,43 @@ function difference(latestText: string, previousText: string): { amount: string;
   return { amount, sign: d === 0n ? 0 : d > 0n ? 1 : -1 };
 }
 
+const isChecked = (row: ChartRow): boolean => row.verification_status === 'confirmed' || row.verification_status === 'auto_accepted';
+const dated = (row: ChartRow): boolean => !!row.taken_on && DATE.test(row.taken_on);
+/**
+ * Each test's newest day with a judged value (High, Low or In range), drawable or not. A newer value that was not judged ("No range on report") does not end an older High or
+ * Low, and within one day any High or Low counts: a row id never decides between two values of one day.
+ */
+function judgedDays(values: readonly ChartRow[]): Map<string, { day: string; flagged: boolean }> {
+  const out = new Map<string, { day: string; flagged: boolean }>();
+  for (const row of values) {
+    if (!row.marker_code || !isChecked(row) || !dated(row)) continue;
+    const status = statusAndBand(row).status;
+    if (status === 'no_range') continue;
+    const day = row.taken_on!.slice(0, 10);
+    const flagged = status === 'high' || status === 'low';
+    const held = out.get(row.marker_code);
+    if (!held || day > held.day) out.set(row.marker_code, { day, flagged });
+    else if (day === held.day && flagged) held.flagged = true;
+  }
+  return out;
+}
+
+/** The values of one test up to the one its card shows: the High or Low of the newest judged day when that day has one (later values that were not judged stay off Home), else all of them. */
+function upToShown(list: Prepared[], judged: { day: string; flagged: boolean } | undefined): Prepared[] {
+  if (!judged?.flagged) return list;
+  for (let i = list.length - 1; i >= 0; i--) {
+    const x = list[i]!;
+    if (x.date !== judged.day) continue;
+    const status = statusAndBand(x.row).status;
+    if (status === 'high' || status === 'low') return [...list.slice(0, i), ...list.slice(i + 1).filter((y) => y.date === judged.day), x];
+  }
+  return list;
+}
+
+/** An empty Trends tab: values it cannot draw, reports with nothing read, or no reports. A value whose report was deleted is not one to point at. */
+export const trendsEmptyKind = (rows: readonly ChartRow[], reports: number): 'not_shown' | 'read' | 'none' =>
+  rows.some((r) => isChecked(r) && !r.source_deleted) ? 'not_shown' : reports > 0 ? 'read' : 'none';
+
 interface Prepared { row: ChartRow; date: string; shown: ReturnType<typeof displayValue>; number: number }
 
 function prepare(row: ChartRow): Prepared | null {
@@ -111,12 +154,11 @@ function statusAndBand(row: ChartRow, onCode?: (code: string) => void): { status
   const p = buildSeries([row], onCode)[0]?.points[0];
   if (p) return { status: p.status, low: p.band?.low ?? null, high: p.band?.high ?? null, unit: p.unit };
   // no stored normalised value: the report's own flag and range decide, in the printed unit
-  const printed = row.value_original !== null && isPlainNumber(row.value_original.trim()) ? Number(row.value_original) : null;
-  const low = finite(row.ref_low) ? row.ref_low : null; const high = finite(row.ref_high) ? row.ref_high : null;
-  return { status: statusOf({ flag: row.flag, value: printed, refLow: low, refHigh: high, refText: row.ref_range_text }, onCode), low: null, high: null, unit: null };
+  const refLow = finite(row.ref_low) ? row.ref_low : null; const refHigh = finite(row.ref_high) ? row.ref_high : null;
+  return { status: printedStatus({ flag: row.flag, valueOriginal: row.value_original, refLow, refHigh, refText: row.ref_range_text }, onCode), low: null, high: null, unit: null };
 }
 
-function cardOf(code: string, list: Prepared[], onCode?: (code: string) => void): SummaryCard {
+function cardOf(code: string, every: Prepared[], list: Prepared[], onCode?: (code: string) => void): SummaryCard {
   const latest = list[list.length - 1]!;
   const previous = list.length > 1 ? list[list.length - 2]! : null;
   const { row, shown } = latest;
@@ -139,29 +181,44 @@ function cardOf(code: string, list: Prepared[], onCode?: (code: string) => void)
     low: sameUnit ? sb.low : null, high: sameUnit ? sb.high : null,
     printedRange: shown.converted && hasPrinted && row.unit_original ? { low: finite(row.ref_low) ? row.ref_low : null, high: finite(row.ref_high) ? row.ref_high : null, unit: row.unit_original } : null,
     change,
-    ...(list.some((p) => buildSeries([p.row]).length > 0) ? {} : { noTrend: true as const }),
+    ...(every.some((p) => buildSeries([p.row]).length > 0) ? {} : { noTrend: true as const }),
   };
 }
 
 /**
  * The summary of one person's chart rows. Only `confirmed` and `auto_accepted` rows make cards; `pending` rows are counted in `waiting`, `rejected` ones are ignored.
- * The latest value is the newest by date of report (one day: the later id); its status is its own report's, never the history's. A test is in exactly one section.
+ * A card shows the newest value by date of report (one day: the later id), except that a High or Low stays, with its own date, until a newer value is judged (`judgedDays`).
+ * Its status is its own report's, never the history's. A test is in exactly one section.
  * A configured code that is not a numeric core dictionary entry is ignored. Never throws. `onCode` receives registered log codes (an unknown printed flag), never a value.
  */
 export function buildSummary(values: readonly ChartRow[], o: SummaryOptions, onCode?: (code: string) => void): Summary {
   const byMarker = new Map<string, Prepared[]>();
   let waiting = 0;
+  let checked = 0;
+  let notShownFlagged = 0;
+  const judged = judgedDays(values);
   for (const row of values) {
     if (row.verification_status === 'pending') { waiting++; continue; }
+    if (!isChecked(row)) continue;
+    if (!row.source_deleted) checked++;
     const p = prepare(row);
-    if (!p) continue;
+    if (!p) {
+      if (row.source_deleted || (dated(row) && row.marker_code && judged.get(row.marker_code)?.day !== row.taken_on!.slice(0, 10))) continue;
+      const status = statusAndBand(row, onCode).status;
+      if (status === 'high' || status === 'low') notShownFlagged++;
+      continue;
+    }
     const list = byMarker.get(row.marker_code!);
     if (list) list.push(p); else byMarker.set(row.marker_code!, [p]);
   }
   const cards = new Map<string, SummaryCard>();
   for (const [code, list] of byMarker) {
     list.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.row.id < b.row.id ? -1 : a.row.id > b.row.id ? 1 : 0));
-    cards.set(code, cardOf(code, list, onCode));
+    const day = judged.get(code);
+    const card = cardOf(code, list, upToShown(list, day), onCode);
+    // a newer judged value that cannot be drawn ("<50", or a High one, counted as not shown) ends an older High or Low: no card says it any more
+    if ((card.status === 'high' || card.status === 'low') && day && day.day > card.date) continue;
+    cards.set(code, card);
   }
   const all = [...cards.values()];
   const outAll = all.filter((c) => c.status === 'high' || c.status === 'low')
@@ -176,6 +233,6 @@ export function buildSummary(values: readonly ChartRow[], o: SummaryOptions, onC
   return {
     out: outAll.slice(0, o.caps.out), outAll, outHidden: Math.max(0, outAll.length - o.caps.out),
     latest: latestAll.slice(0, o.caps.latest), latestAll, latestHidden: Math.max(0, latestAll.length - o.caps.latest),
-    waiting: waiting + (o.pendingElsewhere ?? 0), hasKeyValues: all.length > 0,
+    waiting: waiting + (o.pendingElsewhere ?? 0), hasKeyValues: all.length > 0, checked, notShownFlagged,
   };
 }

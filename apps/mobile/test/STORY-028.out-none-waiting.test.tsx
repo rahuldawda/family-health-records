@@ -29,7 +29,7 @@ async function view() {
 describe('STORY-028 nothing High or Low while High values wait (Android)', () => {
   it.each(['standard', 'calm'] as const)('STORY-028 AC-4 AC-7 %s: no tick and no "none out of range"; the count of waiting values is directly under the line, before "Latest results"', async (look) => {
     const html = renderToString(<I18nextProvider i18n={createI18n({ locale: 'en-IN' }).instance}><SummaryRegion view={await view()} look={look} /></I18nextProvider>);
-    expect(text(byId(html, 'summary-out-none'))).toBe('No High or Low results to show.');
+    expect(text(byId(html, 'summary-out-none'))).toBe('No High or Low in the latest results.');
     expect(text(byId(html, 'summary-waiting-more'))).toBe('2 values are still waiting to be checked.');
     const ids = idsOf(html);
     expect(ids).not.toContain('summary-out-none-icon-check');

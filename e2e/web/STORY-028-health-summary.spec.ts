@@ -130,20 +130,24 @@ test('STORY-028 AC-7 a person whose values are all waiting shows the waiting pan
   await expect(T(page, 'summary-waiting-icon-pending_actions')).toBeAttached();
   expect(await cardIds(page)).toEqual([]);
   expect(await textOf(T(page, 'summary'))).not.toMatch(/no results yet/i);
-  await expect(T(page, 'summary-waiting-check')).toHaveCount(0); // not before S5-A11
+  await expect(T(page, 'summary-waiting-check')).toHaveText('Check them');
   const first = summaryId('v', NS.waiting * 1000 + 1);
   await db().exec(`update public.lab_values set verification_status = 'confirmed', verified_by = '${fam().owner.userId}', verified_at = now() where id = '${first}'`);
   await page.reload();
   await expectSummaryState(page, 'content');
   await expect(T(page, 'summary-card-LDL_C')).toBeVisible();
+  await expect(T(page, 'summary-out-none')).toBeVisible();
+  await expect(T(page, 'review-card-count')).toHaveText('2 values to check');
   await expect(T(page, 'summary-waiting-more')).toHaveText('2 values are still waiting to be checked.');
 });
 
-test('STORY-028 AC-7 the owner\'s own pending value (TG) is never drawn as a card and is counted in "1 value is still waiting"', async ({ page }) => {
+test('STORY-028 AC-7 the owner\'s own pending value (TG) is never drawn as a card and is counted on the Values to check card', async ({ page }) => {
   w = await seedSummaryWorld(db());
   await open(page, 'owner');
   await expect(T(page, 'summary-card-TG')).toHaveCount(0);
-  await expect(T(page, 'summary-waiting-more')).toHaveText('1 value is still waiting to be checked.');
+  await expect(T(page, 'review-card-count')).toHaveText('1 value to check');
+  await expect(T(page, 'review-card-check')).toHaveText('Check them');
+  await expect(T(page, 'summary-waiting-more')).toHaveCount(0);
   expect(await textOf(T(page, 'summary'))).not.toContain('168');
 });
 
@@ -167,11 +171,11 @@ test('STORY-028 the empty states: no reports gives "No reports yet" (and no butt
   await expect(T(page, 'summary-empty-read')).toHaveText('Your reports are saved. The app has not read any values from them.');
 });
 
-test('STORY-028 "No High or Low results to show." shows with no icon when values exist and none is High or Low, and is absent when something is out of range', async ({ page }) => {
+test('STORY-028 "No High or Low in the latest results." shows with no icon when values exist and none is High or Low, and is absent when something is out of range', async ({ page }) => {
   w = await seedSummaryWorld(db(), { with: ['other'] });
   await db().exec(`update public.lab_values set flag = null, ref_low = 30, ref_high = 9999 where profile_id = '${w.people.other}' and marker_code = '${CANARY.marker}'`);
   await open(page, 'owner', { id: w.people.other!, name: NAMES.other });
-  await expect(T(page, 'summary-out-none')).toHaveText('No High or Low results to show.');
+  await expect(T(page, 'summary-out-none')).toHaveText('No High or Low in the latest results.');
   await expect(T(page, 'summary-out-none-icon-check')).toHaveCount(0);
   await expect(T(page, 'summary-latest')).toBeVisible();
   await openSheet(page); await pickPerson(page, w.main, fam().owner.name);
@@ -260,8 +264,31 @@ for (const role of ['owner', 'caregiver', 'member', 'viewer'] as const) {
     expect(await cardIds(page, 'summary-out')).toEqual(s.out.map((c) => c.code));
     expect(await cardIds(page, 'summary-latest')).toEqual(s.latest.map((c) => c.code));
     await expect(T(page, 'summary-waiting-check')).toHaveCount(0);
+    if (role === 'owner' || role === 'caregiver') {
+      await expect(T(page, 'review-card-count')).toHaveText('1 value to check');
+      await expect(T(page, 'summary-waiting-more')).toHaveCount(0);
+    } else {
+      await expect(T(page, 'summary-waiting-more')).toHaveText('1 value is still waiting to be checked.');
+      await expect(T(page, 'review-card')).toHaveCount(0);
+    }
   });
 }
+
+test('STORY-028 AC-7 when the Values to check card cannot be read, the summary still says that a value waits (web)', async ({ page }) => {
+  w = await seedSummaryWorld(db());
+  // the summary and the card send the same request: fail it for both, then let the summary alone read again
+  let fail = true;
+  await page.route('**/rest/v1/rpc/trends_counts', (route) => (fail && route.request().method() === 'POST' ? route.fulfill({ status: 500, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{}' }) : route.fallback()));
+  await beginSignIn(page, 'owner');
+  await expect(T(page, 'home-title')).toBeVisible();
+  await expectSummaryState(page, 'error');
+  await expect(T(page, 'review-card-error')).toBeVisible();
+  fail = false;
+  await T(page, 'summary-retry').click();
+  await expectSummaryState(page, 'content');
+  await expect(T(page, 'review-card-error')).toBeVisible();
+  await expect(T(page, 'summary-waiting-more')).toHaveText('1 value is still waiting to be checked.');
+});
 
 // ------------------------------------------------------------------------------------------------------------------------------------------------ caps and Show all
 test('STORY-028 over the caps: five out-of-range and six latest cards show with "Show all 7 out of range" and "Show all 8"; pressing Show all adds the rest in place, removes the button, moves focus to the first added card, and changes no address', async ({ page }) => {

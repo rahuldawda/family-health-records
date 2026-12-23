@@ -5,6 +5,7 @@ import { formatDate } from '@fhr/i18n';
 import { summaryWords } from '@fhr/ui';
 import { RangeStatus, StatusChip } from '../RangeStatus.tsx';
 import { SummaryIcon } from './Icons.tsx';
+import { wholeUnits } from '../Units.tsx';
 
 /** A real space between the card's parts, so the text of the card reads with spaces (the browser's text of a link has none between inline parts, and axe's Label in Name check reads that text). Invisible in the flex layout. */
 const SP = ' ';
@@ -36,23 +37,23 @@ export const SummaryCardView = forwardRef<HTMLElement, { card: Card; look: 'stan
   const nameOfControl = [visible, unitInWords(card.unit), card.unverified ? env.t('summary.labelUnverified') : '', card.sourceDeleted ? env.t('summary.labelSourceDeleted') : ''].filter((x) => x !== '').join(', ');
   const inner = (
     <span className="summary-card__inner" aria-hidden="true">
-      <span className="summary-name" data-testid={`summary-name-${k}`}>{card.name}</span>{SP}
+      <span className="summary-name" data-testid={`summary-name-${k}`}>{wholeUnits(card.name)}</span>{SP}
       <span className="summary-line">
         <span className="summary-value" data-testid={`summary-value-${k}`}>{card.valueText}</span>{SP}
-        <span className="summary-unit" data-testid={`summary-unit-${k}`}>{card.unit}</span>
+        <span className="summary-unit" data-testid={`summary-unit-${k}`}>{wholeUnits(card.unit)}</span>
       </span>{SP}
-      {card.reportedText !== null ? <span className="summary-small" data-testid={`summary-reported-${k}`}>{t('summary.reportedAs', { value: card.reportedText, unit: card.reportedUnit ?? '' })}</span> : null}{SP}
+      {card.reportedText !== null ? <span className="summary-small" data-testid={`summary-reported-${k}`}>{wholeUnits(t('summary.reportedAs', { value: card.reportedText, unit: card.reportedUnit ?? '' }))}</span> : null}{SP}
       <span className="summary-badges">
         <RangeStatus state={card.status} size={size} testId={`summary-status-${k}`} />{SP}
         {card.unverified ? <span data-testid={`summary-unverified-${k}`}><StatusChip kind="unverified" size={size} testId={`summary-chip-${k}`} /></span> : null}{SP}
         {card.sourceDeleted ? <span data-testid={`summary-deleted-${k}`}><StatusChip kind="sourceDeleted" size={size} testId={`summary-chip-${k}`} /></span> : null}
       </span>{SP}
-      {range !== null && card.status !== 'no_range' ? <span className="summary-body" data-testid={`summary-range-${k}`}>{range}</span> : null}{SP}
+      {range !== null && card.status !== 'no_range' ? <span className="summary-body" data-testid={`summary-range-${k}`}>{wholeUnits(range)}</span> : null}{SP}
       <span className="summary-small" data-testid={`summary-date-${k}`}>{env.formatDate(card.date)}</span>{SP}
       {change !== null ? (
         <span className="summary-change summary-body" data-testid={`summary-change-${k}`}>
           {card.change && card.change.kind !== 'first' ? <SummaryIcon name={CHANGE_ICON[card.change.kind]} id={`summary-change-${k}-icon-${CHANGE_ICON[card.change.kind]}`} /> : null}
-          <span>{change}</span>
+          <span>{wholeUnits(change)}</span>
         </span>
       ) : null}
     </span>

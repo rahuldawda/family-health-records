@@ -15,6 +15,8 @@ export interface SummaryRegionProps {
   look?: Look;
   /** Replaces the dictionary's plain name of a test. */
   names?: Readonly<Record<string, string>>;
+  /** True while the Values to check card below shows this person's count: the line under the last section is then not drawn. The one under "No High or Low results" always is. */
+  cardShowsCount?: boolean;
   /** Who may check waiting values: "Check them" needs `canConfirm` and `onCheck` (S5-A11); "Waiting for <by> to check them." shows when `by` is set and the person may not. */
   waiting?: { by?: string | null; canConfirm?: boolean; onCheck?: () => void };
   /** Opens a card's trend. With it a card is one button; without it a card is plain text. */
@@ -89,9 +91,11 @@ function Content({ summary, look, props, focusCode }: { summary: Summary; look: 
   const { t } = useTranslation();
   const c = useColors();
   const waitingLine = summary.waiting > 0 ? <Body testID="summary-waiting-more" look={look}>{t('summary.waitingMore', { count: summary.waiting })}</Body> : null;
+  // "No High or Low in the latest results." would mislead beside a High or Low value that is not drawn: that heading and line then go
   return (
     <>
-      {summary.outAll.length === 0 ? (
+      <NotShownFlagged count={summary.notShownFlagged} look={look} />
+      {summary.outAll.length === 0 && summary.notShownFlagged > 0 ? waitingLine : summary.outAll.length === 0 ? (
         <View testID="summary-out" style={{ marginBottom: space[3] }}>
           <Text accessibilityRole="header" testID="summary-out-title" style={{ color: c.onSurface, fontSize: (look === 'calm' ? typeCalm : type).title.size, lineHeight: (look === 'calm' ? typeCalm : type).title.lineHeight, fontWeight: weight((look === 'calm' ? typeCalm : type).title.weight), marginBottom: space[2] }}>{t('summary.outTitle')}</Text>
           {/* no tick: nothing here says all is well. What still waits is said straight away, before "Latest results" */}
@@ -100,8 +104,21 @@ function Content({ summary, look, props, focusCode }: { summary: Summary; look: 
         </View>
       ) : <Section focusCode={focusCode} id="out" title={t('summary.outTitle')} shown={summary.out} all={summary.outAll} hidden={summary.outHidden} more={t('summary.outMore', { count: summary.outAll.length })} look={look} props={props} startOpen={props.initiallyExpanded?.out === true} />}
       {summary.latestAll.length > 0 ? <Section focusCode={focusCode} id="latest" title={t('summary.latestTitle')} shown={summary.latest} all={summary.latestAll} hidden={summary.latestHidden} more={t('summary.latestMore', { count: summary.latestAll.length })} look={look} props={props} startOpen={props.initiallyExpanded?.latest === true} /> : null}
-      {summary.outAll.length > 0 ? waitingLine : null}
+      {summary.outAll.length > 0 && !props.cardShowsCount ? waitingLine : null}
     </>
+  );
+}
+
+/** Checked High or Low values that no card can show: always first, and never left out. */
+function NotShownFlagged({ count, look }: { count: number; look: Look }) {
+  const { t } = useTranslation();
+  const c = useColors();
+  if (count <= 0) return null;
+  return (
+    <View testID="summary-not-shown-flagged" style={{ padding: space[4], borderRadius: radius.md, backgroundColor: c.surfaceContainer, marginBottom: space[3], flexDirection: 'row', alignItems: 'flex-start' }}>
+      <View style={{ marginRight: space[2] }}><SummaryGlyph name="info" color={c.onSurface} size={look === 'calm' ? 32 : 24} testID="summary-not-shown-flagged-icon-info" /></View>
+      <View style={{ flex: 1 }}><Body look={look}>{t('summary.notShownFlagged', { count })}</Body></View>
+    </View>
   );
 }
 
@@ -135,6 +152,8 @@ export function SummaryRegion(props: SummaryRegionProps) {
       ) : null}
       {v.kind === 'empty' ? <Body testID="summary-empty" look={look}>{look === 'calm' ? t('calm.tab.noResults') : t('summary.empty')}</Body> : null}
       {v.kind === 'empty_read' ? <Body testID="summary-empty-read" look={look}>{t('summary.emptyRead')}</Body> : null}
+      {v.kind === 'not_shown' ? (v.flagged > 0 ? <NotShownFlagged count={v.flagged} look={look} /> : <Body testID="summary-not-shown" look={look}>{t('summary.notShown')}</Body>) : null}
+      {v.kind === 'waiting' ? <NotShownFlagged count={v.flagged ?? 0} look={look} /> : null}
       {v.kind === 'waiting' ? (
         <View testID="summary-waiting" style={panel}>
           <View style={{ flexDirection: 'row', alignItems: 'flex-start' }}>

@@ -1,0 +1,42 @@
+# STORY-011 and STORY-008 edge on Android (S5-A8): fx21 is a scanned PDF with no text layer, so nothing is read: the type is Other (marked Suggested), no field has a Suggested word, there is no banner, and Save is on.
+# Saving stores Other with no date, lab or doctor (the driver reads the row). UNRUN until an emulator job runs it. Env: WHO, PATIENT_A, FILE, OTHER_WORD, SUGGESTED.
+appId: dev.fhr.app
+name: STORY-011 nothing found (Android)
+tags:
+  - slice5
+  - nightly
+---
+- runFlow:
+    file: subflows/sign-in-as.yaml
+    env:
+      WHO: ${WHO}
+- runFlow:
+    file: subflows/open-review.yaml
+    env:
+      FILE: ${FILE}
+      PERSON_ID: ${PATIENT_A}
+- assertVisible:
+    id: upload-type-chip
+    text: ${OTHER_WORD}
+- assertVisible:
+    id: upload-type-suggested
+    text: ${SUGGESTED}
+- assertNotVisible:
+    id: upload-date-suggested
+- assertNotVisible:
+    id: upload-lab-suggested
+- assertNotVisible:
+    id: upload-doctor-suggested
+- assertNotVisible:
+    id: upload-name-banner
+- assertNotVisible:
+    id: upload-save-reason
+- assertVisible:
+    id: upload-save
+    enabled: true
+- tapOn:
+    id: upload-save
+- extendedWaitUntil:
+    visible:
+      id: upload-saved
+    timeout: 60000

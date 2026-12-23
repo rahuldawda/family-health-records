@@ -1,0 +1,67 @@
+# STORY-013 AC-8 on Android (S5-A11): a digital report with 10 confident and 2 doubtful values is saved; Home shows "2 values to check", and the confident marker's trend already has the new point.
+# O1 (owner decision, 22 Dec 2026): confident values from digital PDFs are auto-accepted above the floors in packages/core/src/extraction/thresholds.json; only values below the floor wait. The seed routes the twelve values with the SHIPPED floors
+# (`routeValue`), so it stops with a plain message if the digital floor is still unset. UNRUN (no emulator in the QA container, 22 Dec 2026). Runs in CI only, one flow at a time (the AC-8 files are serial).
+# Seed: `node e2e/support/seed-review.ts seed-routing`. Env from the seed (nothing typed here): LDL_ID (the confident LDL's id), WAITING_COUNT (the doubtful ones), ACCEPTED_COUNT. Stand-in identity: owner.
+appId: dev.fhr.app
+name: STORY-013 routing, Home and trend
+tags:
+  - slice5
+  - nightly
+---
+- runFlow:
+    file: subflows/sign-in-as.yaml
+    env:
+      WHO: owner
+# Home is the normal screen (some values are on the charts) and the card says how many still wait
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: review-card-title
+- assertVisible:
+    id: review-card-title
+    text: "Values to check"
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: review-card-count
+- assertVisible:
+    id: review-card-count
+    text: "${WAITING_COUNT} values to check"
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: review-card-check
+- assertVisible:
+    id: review-card-check
+    text: "Check them"
+- assertNotVisible:
+    id: summary-waiting
+# the confident marker's trend already has the point (drawn as unverified until a person checks it)
+- runFlow:
+    file: subflows/open-trends.yaml
+- tapOn:
+    id: trends-row-LDL_C
+- extendedWaitUntil:
+    visible:
+      id: trend-chart-1
+    timeout: 30000
+- assertVisible:
+    id: trend-point-${LDL_ID}
+- assertNotVisible:
+    id: trends-row-NEUT_PCT
+# "Check them" lists only the doubtful values
+- back
+- back
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: review-card-check
+- tapOn:
+    id: review-card-check
+- extendedWaitUntil:
+    visible:
+      id: review-size
+    timeout: 30000
+- assertVisible:
+    id: review-size
+    text: "${WAITING_COUNT} values to check in 1 report"

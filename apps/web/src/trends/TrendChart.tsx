@@ -1,11 +1,13 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  CHART_SIZES, bandLabel, convertedBandLabel, bandSteps, dashArrayOf, dayMonthYear, layoutChart, pointLabel, pointSentence, seriesStyle, statusWord, summaryLine, unitWords as unitWordsOf, yearSlot,
+  CHART_SIZES, bandLabel, convertedBandLabel, bandSteps, dashArrayOf, dayMonthYear, layoutChart, pointLabel, pointSentence, seriesStyle, statusWord, summaryLine, unitWords as unitWordsOf, fitYearSlot,
   type Layout, type PlacedPoint, type Point, type Series,
 } from '@fhr/core';
 import { RangeStatus, StatusChip } from '../RangeStatus.tsx';
+import { wholeUnits } from '../Units.tsx';
 import { useWidth } from './useSize.ts';
+import { useTableFit } from './useTableFit.ts';
 import { usePointWords } from './words.ts';
 
 // The link_off icon (Material Symbols, as in RangeStatus), drawn at 16 px beside a point whose source was deleted.
@@ -83,6 +85,9 @@ function KeyRow({ n }: { n: number }) {
   );
 }
 
+/** A line-end name that larger text makes wider than the plot would be cut at its left; the legend under the chart names the line, so it is left out. At the default size every name is drawn. */
+const endLabelFits = (name: string, textPx: number, basePx: number, plotWidth: number): boolean => textPx <= basePx || name.length * textPx * 0.6 + 20 <= plotWidth;
+
 /**
  * One chart of a trend (ADR-011 option A): the summary line, the chart as one SVG (real text, real focus, no canvas, no animation, no inline style) or its table alternative, the legend,
  * the key row and the band label. Geometry is core's; this only draws it.
@@ -94,18 +99,25 @@ export function TrendChart(p: TrendChartProps) {
   const scaleName: 'standard' | 'calm' = calm ? 'calm' : 'standard';
   const sizes = CHART_SIZES[scaleName];
   const [mainRef, mainWidth] = useWidth<HTMLDivElement>(p.width);
-  const height = calm ? (mainWidth < 700 ? 320 : 360) : mainWidth >= 900 ? 420 : mainWidth >= 680 ? 360 : 280;
-  const axisWidth = Math.ceil(6 * sizes.text * 0.6) + 8;
+  // the person's text size (1rem against the default 16 px): SVG text is in px, so it is scaled here
+  const [remRef, rem] = useWidth<HTMLSpanElement>(16);
+  const textScale = rem / 16;
+  const textPx = sizes.text * textScale;
+  const height = (calm ? (mainWidth < 700 ? 320 : 360) : mainWidth >= 900 ? 420 : mainWidth >= 680 ? 360 : 280) + Math.round((textPx - sizes.text) * 6);
   const pad = Math.ceil(sizes.hit / 2);
+  // the years and the value ticks do not depend on the width of the plot
+  const base = useMemo(() => layoutChart(p.series, { width: mainWidth, height, pxPerYear: 56, scale: scaleName, selected: p.selected }), [p.series, mainWidth, height, scaleName, p.selected]);
+  // at larger text the value axis takes only what its longest number needs, so the plot keeps its room
+  const axisChars = textScale > 1 ? Math.max(...base.axis.ticks.map((tk) => String(tk.value).length)) + 1 : 6;
+  const axisWidth = Math.ceil(axisChars * textPx * 0.6) + 8;
   const available = Math.max(120, mainWidth - axisWidth);
-  const base = useMemo(() => layoutChart(p.series, { width: available, height, pxPerYear: 56, scale: scaleName, selected: p.selected }), [p.series, available, height, scaleName, p.selected]);
-  const slot = yearSlot(available - 2 * pad, base.years.length);
-  const layout: Layout = useMemo(() => layoutChart(p.series, { width: available, height, pxPerYear: slot, scale: scaleName, selected: p.selected }), [p.series, available, height, slot, scaleName, p.selected]);
+  const slot = fitYearSlot(available, base.years.length, pad, textPx);
+  const layout: Layout = useMemo(() => layoutChart(p.series, { width: available, height, pxPerYear: slot, scale: scaleName, textScale, selected: p.selected }), [p.series, available, height, slot, scaleName, textScale, p.selected]);
   const fullWidth = layout.scrollWidth + 2 * pad;
   const scrolls = layout.years.length > 0 && fullWidth > available + 0.5;
   const scrollRef = useRef<HTMLDivElement | null>(null);
   useLayoutEffect(() => { const el = scrollRef.current; if (el && scrolls) el.scrollLeft = el.scrollWidth; }, [scrolls, fullWidth, p.series, p.view]);
-  const move = (dir: -1 | 1) => { const el = scrollRef.current; if (el) el.scrollBy({ left: dir * Math.max(120, el.clientWidth - 56), behavior: 'auto' }); };
+  const move = (dir: -1 | 1) => { const el = scrollRef.current; if (el) el.scrollBy({ left: dir * Math.max(slot, el.clientWidth - pad), behavior: 'auto' }); };
 
   const many = p.series.length > 1;
   const pointById = useMemo(() => new Map(p.series.flatMap((s) => s.points.map((pt) => [pt.id, { pt, s }] as const))), [p.series]);
@@ -165,14 +177,14 @@ export function TrendChart(p: TrendChartProps) {
     return () => document.removeEventListener('keydown', on);
   }, [tip]);
   const tipRef = useRef<HTMLDivElement | null>(null);
-  // keep the tooltip whole inside the visible part of the chart, by its measured width
-  useLayoutEffect(() => {
-    const el = tipRef.current; const box = scrollRef.current;
-    if (!el || !box) return;
-    const left = Math.max(box.scrollLeft + 8, Math.min(parseFloat(el.style.left) || 0, box.scrollLeft + box.clientWidth - el.offsetWidth - 8));
-    el.style.left = `${Math.max(0, left)}px`;
-  });
   const tipPoint = tip ? layout.points.find((q) => q.id === tip) : undefined;
+  // The tooltip sits under the chart, centred on its point, so it never hides a line or a value; kept inside the chart's width by its measured width.
+  useLayoutEffect(() => {
+    const el = tipRef.current; const box = scrollRef.current; const chart = el?.parentElement;
+    if (!el || !box || !chart || !tipPoint) return;
+    const x = box.getBoundingClientRect().left - chart.getBoundingClientRect().left + tipPoint.x + pad - box.scrollLeft;
+    el.style.left = `${Math.max(0, Math.min(x - el.offsetWidth / 2, chart.clientWidth - el.offsetWidth))}px`;
+  });
   const bandSelected = layout.bands.filter((b) => b.low !== null || b.high !== null);
   const tableRef = useRef<HTMLTableElement | null>(null);
   const toggleRef = useRef<HTMLButtonElement | null>(null);
@@ -182,42 +194,49 @@ export function TrendChart(p: TrendChartProps) {
     if (p.view === 'table') tableRef.current?.focus(); else toggleRef.current?.focus();
   }, [p.view]);
   const showTable = p.view === 'table';
+  // "Source" says where a value came from: it has something to say only with a way to the report (onSee, v1.1) or a deleted source
+  const sourceColumn = !!p.onSee || p.series.some((s) => s.points.some((pt) => pt.sourceDeleted));
+  const wrapRef = useRef<HTMLDivElement | null>(null);
+  useTableFit(wrapRef, showTable);
 
   return (
     <section className="trend-block">
-      <p className="trend-summary" id={`trend-summary-${p.n}`} data-testid={`trend-summary-${p.n}`}>{summary}</p>
-      <p className="note trend-axis-unit" data-testid={`trend-axis-unit-${p.n}`}>{p.series[0]?.unit ?? ''}</p>
+      <span ref={remRef} className="trend-rem" aria-hidden="true" />
+      <p className="trend-summary" id={`trend-summary-${p.n}`} data-testid={`trend-summary-${p.n}`}>{wholeUnits(summary)}</p>
+      <p className="note trend-axis-unit" data-testid={`trend-axis-unit-${p.n}`}>{wholeUnits(p.series[0]?.unit ?? '')}</p>
       <div className="trend-layout">
         <div className="trend-main" ref={mainRef}>
           {showTable ? (
             <div className="trend-buttons">
-              <button type="button" ref={toggleRef} className="btn btn-outlined" data-testid={`trend-list-toggle-${p.n}`} aria-pressed={showTable} onClick={p.onToggleView}>{calm ? t('trends.chart.listToggleCalm') : t('trends.chart.listToggle')}</button>
+              <button type="button" ref={toggleRef} className="btn btn-outlined" data-testid={`trend-list-toggle-${p.n}`} onClick={p.onToggleView}>{calm ? t('trends.chart.chartToggleCalm') : t('trends.chart.chartToggle')}</button>
               {p.actions}
           </div>
           ) : null}
           {showTable ? (
-            <div className="trend-table-wrap">
+            <div className="trend-table-wrap" ref={wrapRef}>
               <table ref={tableRef} tabIndex={-1} className="trend-table" data-testid={`trend-table-${p.n}`}>
-                <caption>{t('trends.table.caption', { test: p.series.map((s) => p.names[s.markerCode] ?? s.markerCode).join(', ') })}</caption>
+                <caption>{wholeUnits(t('trends.table.caption', { test: p.series.map((s) => p.names[s.markerCode] ?? s.markerCode).join(', ') }))}</caption>
                 <thead>
-                  <tr><th scope="col">{t('trends.table.date')}</th><th scope="col">{t('trends.table.value')}</th><th scope="col">{t('trends.table.unit')}</th><th scope="col">{t('trends.table.status')}</th><th scope="col">{t('trends.table.range')}</th><th scope="col">{t('trends.table.source')}</th></tr>
+                  <tr><th scope="col">{t('trends.table.date')}</th><th scope="col">{t('trends.table.value')}</th><th scope="col">{t('trends.table.unit')}</th><th scope="col">{t('trends.table.status')}</th><th scope="col">{t('trends.table.range')}</th>{sourceColumn ? <th scope="col">{t('trends.table.source')}</th> : null}</tr>
                 </thead>
                 <tbody>
                   {p.series.flatMap((s) => s.points.map((pt) => ({ pt, s }))).map(({ pt, s }) => (
                     <tr key={pt.id} data-testid={`trend-row-${pt.id}`} aria-label={sentenceOf(pt.id)}>
                       <td data-label={t('trends.table.date')}>{dayMonthYear(pt.date)}</td>
-                      <td data-label={t('trends.table.value')}>{many ? <span className="note">{p.names[s.markerCode] ?? s.markerCode} </span> : null}{valueOf(pt)}</td>
-                      <td data-label={t('trends.table.unit')}>{pt.unit}</td>
+                      <td data-label={t('trends.table.value')}>{many ? <span className="note">{wholeUnits(p.names[s.markerCode] ?? s.markerCode)} </span> : null}{valueOf(pt)}</td>
+                      <td data-label={t('trends.table.unit')}>{wholeUnits(pt.unit)}</td>
                       <td data-label={t('trends.table.status')}>
                         <RangeStatus state={pt.status} size={calm ? 'calm' : 'standard'} testId={`trend-table-status-${pt.id}`} />
                         {!pt.verified ? <StatusChip kind="unverified" size={calm ? 'calm' : 'standard'} testId={`trend-table-status-${pt.id}`} /> : null}
                       </td>
-                      <td data-label={t('trends.table.range')}>{pt.status === 'no_range' ? '' : (p.printed?.[pt.id] ? `${p.printed[pt.id]!.text} ${p.printed[pt.id]!.unit}` : bandText(pt, words))}</td>
-                      <td data-label={t('trends.table.source')}>
-                        {pt.sourceDeleted
-                          ? <StatusChip kind="sourceDeleted" size={calm ? 'calm' : 'standard'} testId={`trend-table-source-${pt.id}`} />
-                          : <button type="button" className="btn btn-text trend-see" data-testid={`trend-row-see-${pt.id}`} aria-disabled={p.online === false ? 'true' : undefined} onClick={() => { if (p.online !== false) p.onSee?.(pt.id); }}>{p.online === false ? t('trends.offline') : t('trends.table.see')}</button>}
-                      </td>
+                      <td data-label={t('trends.table.range')}>{pt.status === 'no_range' ? '' : <span>{wholeUnits(p.printed?.[pt.id] ? `${p.printed[pt.id]!.text} ${p.printed[pt.id]!.unit}` : bandText(pt, words))}</span>}</td>
+                      {sourceColumn ? (
+                        <td className="trend-source" data-label={t('trends.table.source')}>
+                          {pt.sourceDeleted
+                            ? <StatusChip kind="sourceDeleted" size={calm ? 'calm' : 'standard'} testId={`trend-table-source-${pt.id}`} />
+                            : p.onSee ? <button type="button" className="btn btn-text trend-see" data-testid={`trend-row-see-${pt.id}`} aria-disabled={p.online === false ? 'true' : undefined} onClick={() => { if (p.online !== false) p.onSee?.(pt.id); }}>{p.online === false ? t('trends.offline') : t('trends.table.see')}</button> : null}
+                        </td>
+                      ) : null}
                     </tr>
                   ))}
                 </tbody>
@@ -225,10 +244,10 @@ export function TrendChart(p: TrendChartProps) {
             </div>
           ) : (
             <>
-              <div className="trend-chart" data-testid={`trend-chart-${p.n}`} role="group" aria-labelledby={`trend-summary-${p.n}`} onMouseLeave={() => setTip(null)}>
+              <div className="trend-chart" data-testid={`trend-chart-${p.n}`} role="group" aria-labelledby={`trend-summary-${p.n}`} onMouseLeave={() => setTip(null)} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setTip(null); }}>
                 <div className="trend-plot">
                   <svg className="trend-axis" width={axisWidth} height={height} aria-hidden="true" focusable="false">
-                    {layout.axis.ticks.map((tk) => <text key={tk.value} className="trend-text" x={axisWidth - 4} y={tk.y} textAnchor="end" dominantBaseline="middle" fontSize={sizes.text}>{tk.value}</text>)}
+                    {layout.axis.ticks.map((tk) => <text key={tk.value} className="trend-text" x={axisWidth - 4} y={tk.y} textAnchor="end" dominantBaseline="middle" fontSize={textPx}>{tk.value}</text>)}
                   </svg>
                   <div className="trend-scroll-wrap">
                     <div className="trend-scroll" ref={scrollRef} {...(scrolls ? { 'data-testid': `trend-scroll-${p.n}`, role: 'region', 'aria-label': t('trends.chart.scroll'), tabIndex: 0 } : {})}>
@@ -238,7 +257,7 @@ export function TrendChart(p: TrendChartProps) {
                           {layout.yearTicks.map((y) => (
                             <g key={y.year}>
                               <line className="trend-grid" x1={y.x} x2={y.x} y1={layout.plot.top} y2={layout.plot.bottom} />
-                              <text className="trend-text" x={y.center} y={layout.plot.bottom + sizes.text + 6} textAnchor="middle" fontSize={sizes.text}>{y.year}</text>
+                              <text className="trend-text" x={y.center} y={layout.plot.bottom + textPx + 6} textAnchor="middle" fontSize={textPx}>{y.year}</text>
                             </g>
                           ))}
                           {bandSelected.map((b, i) => (
@@ -278,19 +297,19 @@ export function TrendChart(p: TrendChartProps) {
                               </g>
                             );
                           })}
-                          {order.filter((q) => q.kind === 'diamond').map((q) => <text key={q.id} className="trend-text trend-norange" data-testid={`trend-norange-${q.id}`} x={q.x} y={q.y - sizes.marker - 8} textAnchor="middle" fontSize={sizes.text}>{words.noRange}</text>)}
-                          {layout.endLabels.map((l) => (
+                          {order.filter((q) => q.kind === 'diamond').map((q) => <text key={q.id} className="trend-text trend-norange" data-testid={`trend-norange-${q.id}`} x={q.x} y={q.y - sizes.marker - 8} textAnchor="middle" fontSize={textPx}>{words.noRange}</text>)}
+                          {layout.endLabels.filter((l) => endLabelFits(p.names[l.markerCode] ?? l.markerCode, textPx, sizes.text, available)).map((l) => (
                             <g key={l.markerCode} className={`trend-s${sIndex(l.seriesIndex)}`}>
                               <rect className="trend-swatch" x={l.x + 8} y={l.y - 5} width={10} height={10} />
-                              <text className="trend-text" data-testid={`trend-endlabel-${p.n}-${l.markerCode}`} x={l.x + 4} y={l.y} textAnchor="end" dominantBaseline="middle" fontSize={sizes.text}>{p.names[l.markerCode] ?? l.markerCode}</text>
+                              <text className="trend-text" data-testid={`trend-endlabel-${p.n}-${l.markerCode}`} x={l.x + 4} y={l.y} textAnchor="end" dominantBaseline="middle" fontSize={textPx}>{p.names[l.markerCode] ?? l.markerCode}</text>
                             </g>
                           ))}
                         </g>
                       </svg>
-                      {tipPoint ? <div className="trend-tooltip" ref={tipRef} role="tooltip" data-testid="trend-tooltip" style={{ left: Math.max(0, Math.min(tipPoint.x + pad - 96, fullWidth - 16 - 192)), top: tipPoint.y > height / 2 ? Math.max(0, tipPoint.y - sizes.hit / 2 - 84) : tipPoint.y + sizes.hit / 2 + 4 }}>{sentenceOf(tipPoint.id)}{p.reportedTexts?.[tipPoint.id] ? <><br />{p.reportedTexts[tipPoint.id]}</> : null}</div> : null}
                     </div>
                   </div>
                 </div>
+                {tipPoint ? <div className="trend-tooltip" ref={tipRef} role="tooltip" data-testid="trend-tooltip">{wholeUnits(sentenceOf(tipPoint.id))}{p.reportedTexts?.[tipPoint.id] ? <><br />{wholeUnits(p.reportedTexts[tipPoint.id]!)}</> : null}</div> : null}
               </div>
               {scrolls ? (
                 <div className="trend-moves">
@@ -298,7 +317,7 @@ export function TrendChart(p: TrendChartProps) {
                   <button type="button" className="btn btn-outlined trend-move" data-testid={`trend-later-${p.n}`} onClick={() => move(1)}>{t('trends.chart.later')}</button>
                 </div>
               ) : null}
-              {selLabel ? <p className="trend-band-label" data-testid={`trend-band-${p.n}`}>{selLabel}</p> : null}
+              {selLabel ? <p className="trend-band-label" data-testid={`trend-band-${p.n}`}>{wholeUnits(selLabel)}</p> : null}
               {changed ? <p className="note" data-testid={`trend-band-changed-${p.n}`}>{t('trends.chart.bandChanged', { date: dayMonthYear(changed.fromDate) })}</p> : null}
             </>
           )}
@@ -307,7 +326,7 @@ export function TrendChart(p: TrendChartProps) {
           <div className="trend-legend" data-testid={`trend-legend-${p.n}`} role="group" aria-label={t('trends.chart.legend')}>
             {p.series.map((s, si) => (
               <button key={s.markerCode} type="button" className="trend-legend-entry" data-testid={`trend-legend-${p.n}-${s.markerCode}`} aria-pressed={s.markerCode === (sel?.markerCode ?? '')} onClick={() => p.onSelect(s.markerCode)}>
-                <Swatch index={si} /><span>{p.names[s.markerCode] ?? s.markerCode}</span>{s.points.length === 0 ? <span>{t('trends.chart.noResults')}</span> : null}
+                <Swatch index={si} /><span>{wholeUnits(p.names[s.markerCode] ?? s.markerCode)}</span>{s.points.length === 0 ? <span>{t('trends.chart.noResults')}</span> : null}
               </button>
             ))}
           </div>
@@ -317,8 +336,8 @@ export function TrendChart(p: TrendChartProps) {
             {p.actions}
           </div>
           )}
-          <KeyRow n={p.n} />
           {p.panel}
+          <KeyRow n={p.n} />
         </div>
       </div>
     </section>

@@ -1,0 +1,73 @@
+{
+  "fixture_id": "fx38-three-dates-lipid-digital",
+  "synthetic": true,
+  "description": "Lipid report whose header prints three different dates: Sample Collected 08-07-2026, Reported 09-07-2026, Printed 12-07-2026. The expected document date is the collection date.",
+  "layout_tags": [
+    "three-dates",
+    "single-column-table",
+    "digital-text-layer"
+  ],
+  "source_type": "digital_pdf",
+  "document": {
+    "type": "lab_report",
+    "date": "2026-07-08",
+    "lab_name": "Sample Path Labs",
+    "doctor": "Dr. Example Referrer",
+    "patient_name": "Test Patient A",
+    "handwritten": false,
+    "dates": {
+      "collection": "2026-07-08",
+      "reporting": "2026-07-09",
+      "printed": "2026-07-12"
+    }
+  },
+  "pages": [
+    {
+      "page": 1,
+      "kind": "values",
+      "must_keep": true
+    }
+  ],
+  "expected_removed_pages": [],
+  "values": [
+    {
+      "marker_code": "CHOL_TOTAL",
+      "raw_name": "Total Cholesterol",
+      "value_text": "186",
+      "value": 186,
+      "unit": "mg/dL",
+      "ref_range_text": "< 200",
+      "ref_low": null,
+      "ref_high": 200,
+      "flag": null,
+      "page": 1,
+      "panel": "Lipid Profile"
+    },
+    {
+      "marker_code": "TG",
+      "raw_name": "Triglycerides",
+      "value_text": "142",
+      "value": 142,
+      "unit": "mg/dL",
+      "ref_range_text": "< 150",
+      "ref_low": null,
+      "ref_high": 150,
+      "flag": null,
+      "page": 1,
+      "panel": "Lipid Profile"
+    },
+    {
+      "marker_code": "HDL_C",
+      "raw_name": "HDL Cholesterol",
+      "value_text": "46",
+      "value": 46,
+      "unit": "mg/dL",
+      "ref_range_text": "> 40",
+      "ref_low": 40,
+      "ref_high": null,
+      "flag": null,
+      "page": 1,
+      "panel": "Lipid Profile"
+    }
+  ]
+}

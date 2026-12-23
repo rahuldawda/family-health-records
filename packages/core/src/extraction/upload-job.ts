@@ -2,6 +2,8 @@
 // while it is `uploading`, PUT the one stored copy, complete. No browser, no network and no file name here: the app gives the engines and the API; the job gives the order and the codes. Nothing of a file is ever logged
 // or returned: a failure is one registered line with a code. Never throws.
 
+import type { DuplicateCheck } from './duplicates.ts';
+
 export const ACCEPTED_TYPES = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'] as const;
 export type AcceptedType = (typeof ACCEPTED_TYPES)[number];
 export type FileKind = 'pdf' | 'jpeg' | 'png' | 'webp';
@@ -57,10 +59,12 @@ export interface UploadPorts {
     savePages(documentId: string, pages: { page_no: number; text: string; text_source: 'text_layer' }[]): Promise<boolean>;
     put(url: string, headers: Record<string, string>, bytes: Uint8Array): Promise<boolean>;
     complete(documentId: string): Promise<'ready' | 'invalid' | 'failed'>;
+    /** S5-A9: the group-wide same-file read, by POST (`find_duplicate_documents`), given the hashes as picked and as stored. It never throws; a failed or offline read is `{ ok: false }`. Missing: no check is made. */
+    findDuplicateDocuments?(hashes: string[]): Promise<DuplicateCheck>;
   };
   log(event: string, fields?: { errorCode: string }): void;
 }
-export type UploadCode = 'too_large' | 'unsupported_type' | 'page_too_long' | 'forbidden' | 'not_found' | 'rate_limited' | 'try_again_later' | 'offline' | 'save_failed' | StripFailure;
+export type UploadCode = 'too_large' | 'unsupported_type' | 'page_too_long' | 'forbidden' | 'not_found' | 'rate_limited' | 'try_again_later' | 'offline' | 'save_failed' | 'unconfirmed' | StripFailure;
 export type UploadOutcome =
   | { ok: true; documentId: string; pageCount: number; removedPages: number; sizes: { before: number; after: number }; notOptimised: boolean; photosAsIs: boolean; duplicate: boolean }
   | { ok: false; code: UploadCode };
@@ -78,22 +82,37 @@ const failure = (e: unknown): Stop => (e instanceof Stop ? e : new Stop(e instan
 
 /** What the check screen shows before anything is stored (UP-7): the sizes, the pages and which of the three result lines applies. */
 export interface UploadPreview { kind: 'made_smaller' | 'not_optimised' | 'photo'; beforeBytes: number; afterBytes: number; keptPages: number; removedPages: number; /** False for a photo and for a PDF with no text layer: the app has not read values from it. */ hasText: boolean }
-export type Prepared = { ok: true; preview: UploadPreview; commit(): Promise<UploadOutcome> } | { ok: false; code: UploadCode };
+/** What the person confirmed on the check screen. When given to `commit`, it replaces the person, type, date, lab and doctor of the input. */
+export interface ConfirmedValues { personId: string; docType: string; docDate: string | null; lab: string | null; doctor: string | null }
+export type Prepared = { ok: true; preview: UploadPreview; commit(values?: ConfirmedValues): Promise<UploadOutcome>; /** The same-file check made before anything is created (S5-A9); `{ ok: false }` when it could not run or there is no port. */ duplicates: DuplicateCheck; /** Runs the same check again (the connection came back on UP-7). Never throws. */ recheck(): Promise<DuplicateCheck> } | { ok: false; code: UploadCode };
 
-const quietLog = (ports: UploadPorts, code: UploadCode): void => { try { ports.log('upload_failed', { errorCode: code }); } catch { /* logging never breaks the answer */ } };
+const quietLog = (ports: UploadPorts, code: UploadCode): void => { const errorCode = code === 'unconfirmed' ? 'offline' : code; try { ports.log('upload_failed', { errorCode: errorCode }); } catch { /* logging never breaks the answer */ } };
 
 /**
  * The first half of an upload, up to the check screen: type and cap, strip, optimise or clean, the text of the kept pages, the hashes. Nothing is created or stored yet. `commit()` is the second half: it creates the
  * document, writes the pages, PUTs the one copy and completes. A failed `commit()` may be run again (a half-made document stays `uploading` and the nightly expiry removes it).
+ * A `complete` that gets no answer may have been saved, so it is asked again with the same id; while the answer is not known the code is `unconfirmed` (never say that nothing was added) and the next
+ * `commit()` asks about that same document before anything new is made.
  */
-export async function prepareUpload(input: UploadInput, ports: UploadPorts): Promise<Prepared> {
+export async function prepareUpload(input: UploadInput, ports: UploadPorts, hooks?: { /** Called when the same-file check starts, so UP-6 can say "Checking for repeats". */ onChecking?: () => void }): Promise<Prepared> {
   try {
     const p = await prepare(input, ports);
+    // the same-file check, before anything is created: both hashes (the file as it will be stored, and as it was picked) go to our own backend by POST and nowhere else; they are not returned, logged or kept
+    const hashes = p.sha256 === p.sourceSha256 ? [p.sha256] : [p.sha256, p.sourceSha256];
+    const check = async (): Promise<DuplicateCheck> => {
+      const find = ports.api.findDuplicateDocuments;
+      if (!find) return { ok: false };
+      try { const r: unknown = await find.call(ports.api, hashes); return typeof r === 'object' && r !== null && (r as { ok?: unknown }).ok === true && Array.isArray((r as { matches?: unknown }).matches) ? (r as DuplicateCheck) : { ok: false }; } catch { return { ok: false }; }
+    };
+    try { hooks?.onChecking?.(); } catch { /* a screen's callback never breaks the job */ }
+    const duplicates = await check();
     const preview: UploadPreview = { kind: p.photosAsIs ? 'photo' : p.notOptimised ? 'not_optimised' : 'made_smaller', beforeBytes: p.picked.length, afterBytes: p.stored.length, keptPages: p.pageCount, removedPages: p.removedPages, hasText: p.texts.some((x) => typeof x === 'string' && x.trim() !== '') };
+    const sent: Sent = { created: null };
     return {
-      ok: true, preview,
-      async commit(): Promise<UploadOutcome> {
-        try { return await commit(input, ports, p); } catch (e) { const code = failure(e).code; quietLog(ports, code); return { ok: false, code }; }
+      ok: true, preview, duplicates, recheck: check,
+      async commit(values?: ConfirmedValues): Promise<UploadOutcome> {
+        const final: UploadInput = values ? { ...input, profileId: values.personId, docType: values.docType, docDate: values.docDate, labOrHospital: values.lab, doctor: values.doctor } : input;
+        try { return await commit(final, ports, p, sent); } catch (e) { const code = failure(e).code; quietLog(ports, code); return { ok: false, code }; }
       },
     };
   } catch (e) {
@@ -146,7 +165,24 @@ async function prepare(input: UploadInput, ports: UploadPorts): Promise<Prepared
   return { picked, stored, pageCount, removedPages, notOptimised, photosAsIs: kind !== 'pdf', texts, sha256, sourceSha256 };
 }
 
-async function commit(input: UploadInput, ports: UploadPorts, p: PreparedState): Promise<UploadOutcome> {
+/** The document whose `complete` got no answer: it may be saved. */
+interface Sent { created: { documentId: string; duplicate: boolean } | null }
+
+const saved = (p: PreparedState, c: { documentId: string; duplicate?: boolean }): UploadOutcome =>
+  ({ ok: true, documentId: c.documentId, pageCount: p.pageCount, removedPages: p.removedPages, sizes: { before: p.picked.length, after: p.stored.length }, notOptimised: p.notOptimised, photosAsIs: p.photosAsIs, duplicate: c.duplicate === true });
+/** `complete`, or null when no answer came. */
+const complete = (ports: UploadPorts, documentId: string) => ports.api.complete(documentId).catch(() => null);
+
+async function commit(input: UploadInput, ports: UploadPorts, p: PreparedState, sent: Sent): Promise<UploadOutcome> {
+  if (sent.created) {
+    const again = await complete(ports, sent.created.documentId);
+    if (again === 'ready') return saved(p, sent.created);
+    if (again === null) throw new Stop('unconfirmed');
+    // only a refused object is a definite "not saved": it is given up. A server error says nothing about it, so it is asked about again next time.
+    if (again !== 'invalid') throw new Stop('unconfirmed');
+    sent.created = null;
+    throw new Stop('save_failed');
+  }
   // create the document, the pages while it is `uploading`, the one object, then complete (security R4)
   let created: Awaited<ReturnType<UploadPorts['api']['createUpload']>>;
   try {
@@ -160,7 +196,11 @@ async function commit(input: UploadInput, ports: UploadPorts, p: PreparedState):
   try {
     if (pages.length > 0 && !(await ports.api.savePages(created.documentId, pages))) throw new Stop('save_failed');
     if (!(await ports.api.put(created.url, created.headers, p.stored))) throw new Stop('save_failed');
-    if ((await ports.api.complete(created.documentId)) !== 'ready') throw new Stop('save_failed');
   } catch (e) { throw failure(e); }
-  return { ok: true, documentId: created.documentId, pageCount: p.pageCount, removedPages: p.removedPages, sizes: { before: p.picked.length, after: p.stored.length }, notOptimised: p.notOptimised, photosAsIs: p.photosAsIs, duplicate: created.duplicate === true };
+  let answer = await complete(ports, created.documentId);
+  if (answer === null) answer = await complete(ports, created.documentId);
+  // only "ready" or a refused object says what happened: the first request may still be running, and a server error can come after the report became ready
+  if (answer === null || answer === 'failed') { sent.created = { documentId: created.documentId, duplicate: created.duplicate }; throw new Stop('unconfirmed'); }
+  if (answer !== 'ready') throw new Stop('save_failed');
+  return saved(p, created);
 }

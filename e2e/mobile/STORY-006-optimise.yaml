@@ -33,6 +33,12 @@ tags:
     visible:
       id: upload-save
     timeout: 60000
+# the review lines can be below the fold once the suggestions are on the screen (Save is pinned): scroll to the line first
+- scrollUntilVisible:
+    element:
+      id: upload-kept-pages
+    direction: DOWN
+    timeout: 15000
 # the review of the fx21 scan says either how much smaller it is, or that it is saved as it was (the on-device optimise step may not make this file smaller): exactly one of the two
 - runFlow:
     when:

@@ -25,7 +25,7 @@ async function view() {
 describe('STORY-028 nothing High or Low while High values wait (web)', () => {
   it.each(['standard', 'calm'] as const)('STORY-028 AC-4 AC-7 %s: no tick and no "none out of range"; the count of waiting values is directly under the line, before "Latest results"', async (look) => {
     const html = renderToString(<I18nextProvider i18n={createI18n({ locale: 'en-IN' }).instance}><SummaryRegion view={await view()} look={look} /></I18nextProvider>);
-    expect(html).toMatch(/data-testid="summary-out-none">No High or Low results to show\.<\/p><p[^>]*data-testid="summary-waiting-more">2 values are still waiting to be checked\.<\/p>/);
+    expect(html).toMatch(/data-testid="summary-out-none">No High or Low in the latest results\.<\/p><p[^>]*data-testid="summary-waiting-more">2 values are still waiting to be checked\.<\/p>/);
     expect(html).not.toContain('icon-check');
     expect(html).not.toMatch(/none out of range|all (results )?(are )?normal/i);
     expect(html.indexOf('summary-waiting-more')).toBeLessThan(html.indexOf('summary-latest'));

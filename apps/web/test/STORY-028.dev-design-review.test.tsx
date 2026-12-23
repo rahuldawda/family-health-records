@@ -17,7 +17,7 @@ describe('STORY-028 AC-4 nothing High or Low is not "all is well"', () => {
   for (const look of ['standard', 'calm'] as const) {
     it(`STORY-028 (${look}) the words say only what is shown, with no tick, and the waiting line comes directly under them, before "Latest results", once`, () => {
       const html = draw({ view, look });
-      expect(html).toMatch(/data-testid="summary-out-none">No High or Low results to show\.<\/p><p class="summary-note" data-testid="summary-waiting-more">2 values are still waiting to be checked\.<\/p><\/div>/);
+      expect(html).toMatch(/data-testid="summary-out-none">No High or Low in the latest results\.<\/p><p class="summary-note" data-testid="summary-waiting-more">2 values are still waiting to be checked\.<\/p><\/div>/);
       expect(html).not.toContain('icon-check');
       expect(html).not.toContain('None out of range');
       expect(at(html, 'summary-waiting-more')).toBeLessThan(at(html, 'summary-latest'));
@@ -58,7 +58,7 @@ describe('STORY-028 AC-6 keyboard focus stays clear of a bottom bar (WCAG 2.4.11
   const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
   it('STORY-028 the page scroll area ends the bar height plus space 4 above the window end, for both bars, below the rail width', () => {
     const block = css.slice(css.indexOf('@media not all and (min-width: 48rem)'));
-    expect(block).toContain('html:has(.appnav) { scroll-padding-bottom: calc(64px + var(--space-4)); }');
+    expect(block).toContain('html:has(.appnav) { scroll-padding-bottom: calc(clamp(64px, (20rem - 100vw) * 999, var(--nav-two-rows)) + var(--space-4)); }');
     expect(block).toContain('html:has(.calm-tabs) { scroll-padding-bottom: calc(max(72px, 2 * 8px + 32px + 4px + 1.75rem) + var(--space-4)); }');
   });
 });

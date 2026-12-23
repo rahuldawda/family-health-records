@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs inside android-emulator-runner once the emulator has booted (the `android` CI job).
-# Usage: run-maestro.sh english | pseudo. Needs on the environment: APK_PATH, MAESTRO_OUT.
+# Usage: run-maestro.sh english | pseudo. Needs on the environment: APK_PATH, MAESTRO_OUT. English boot: ANDROID_PART (a part of scripts/ci/android-parts.sh) or ANDROID_GROUPS.
 # Maestro and adb are on PATH. The slice 2 flows (english boot) also need: STANDIN_URL (the stand-in as the runner sees it),
 # SUPABASE_DB_URL, INVITE_ORIGIN, psql, and the local backend, stand-in and E2E APK that the `android` job starts (docs/CI.md).
 # The backend and the stand-in stay up for the pseudo boot too: its flow signs in as member "sister", who the english boot created.
@@ -127,7 +127,13 @@ dump_diagnostics() { # $1: flow name
     adb shell dumpsys activity activities 2> /dev/null | grep -E 'mResumedActivity|topResumedActivity' | head -n 5
     # Invite-link diagnostics (STORY-091 flake, run 50606328952). Every line goes through redact_link_line first.
     echo "--- link lines the E2E build logged (no token)"
-    adb logcat -d -s ReactNativeJS:I 2> /dev/null | grep -E '"event":"(link_received|invite_preview)"' | redact_link_line | tail -n 20
+    adb logcat -d -s ReactNativeJS:I 2> /dev/null | grep -E '"event":"(link_received|link_source_(event|native|initial)|link_boot_done|invite_preview)"' | redact_link_line | tail -n 20
+    # The app's own log lines are a registered event, an error CODE and counts, nothing else (packages/core/src/logger.ts). They say WHY a screen shows a failure.
+    echo "--- app log codes (event, errorCode and counts), last 30"
+    adb logcat -d -s ReactNativeJS:I 2> /dev/null | grep -E '"event":"[a-z0-9_.]+"' | grep -v -E 'eyJ|Bearer' | redact_link_line | tail -n 30
+    # STORY-087: after a failed export no file may be left in the picked folder (the screen says nothing was saved). Size and name only.
+    echo "--- files in the export folders (bytes, name)"
+    adb shell 'find /sdcard/Download/fhr-export-* -type f -exec stat -c "%s %n" {} + 2> /dev/null; true' | tr -d '\r'
     echo "--- how long the app took to start"
     adb logcat -d -s ActivityTaskManager:I 2> /dev/null | grep -E 'Displayed dev\.fhr\.app' | redact_link_line | tail -n 5
     echo "--- activity starts for the invite link"
@@ -176,8 +182,14 @@ dump_diagnostics() { # $1: flow name
 . scripts/ci/maestro-start-failure.sh
 # shellcheck source=scripts/ci/s5a7-checks.sh
 . scripts/ci/s5a7-checks.sh
+# shellcheck source=scripts/ci/s5a8-checks.sh
+. scripts/ci/s5a8-checks.sh
+# shellcheck source=scripts/ci/s5a9-checks.sh
+. scripts/ci/s5a9-checks.sh
 # shellcheck source=scripts/ci/logcat-proof.sh
 . scripts/ci/logcat-proof.sh
+# shellcheck source=scripts/ci/android-parts.sh
+. scripts/ci/android-parts.sh
 DRIVER_LOST_COUNT=0
 # Before every flow attempt: the device must be in state "device". After a snapshot load the emulator's adbd can drop to "offline" a few seconds after
 # the boot check and the warm-up passed (job 157362276136: warm-up ok at 04:45:40, first flow "device offline" at 04:46:05). `adb reconnect offline`
@@ -256,6 +268,7 @@ run_flow() { # $1: flow name, then any extra maestro arguments (for example -e I
     [ "${rc}" -eq 0 ] && break
     # The resumed activity at the moment of the failure, before the diagnostics change anything: the start-retry rule uses it (a flow that failed
     # early with the launcher in front never launched the app, whatever message Maestro gave).
+    [ "${rc}" -ne 124 ] || echo "::error title=Flow timed out::${name} (${MODE} boot) was still running after ${FLOW_TIMEOUT:-120} s and was killed (exit 124)"
     fg="$(adb shell dumpsys activity activities 2> /dev/null | grep -E 'topResumedActivity|mResumedActivity' | head -n 1 | tr -d '\r' || true)"
     dump_diagnostics "${name}"
     # Retry only a flow whose driver never started: the JUnit file is missing, or its <failure> has no message, and the flow ran under
@@ -271,6 +284,7 @@ run_flow() { # $1: flow name, then any extra maestro arguments (for example -e I
       rm -rf "${dbg}"
       rm -f "${attempt_marker}"
       adb_recover "Maestro did not start for ${name}"
+      [ -z "${RETRY_SEED:-}" ] || "${RETRY_SEED}"
       continue
     fi
     # Second kind of retry: the connection between Maestro and the device dropped (gRPC UNAVAILABLE caused by an adb transport error, "device offline"
@@ -289,6 +303,7 @@ run_flow() { # $1: flow name, then any extra maestro arguments (for example -e I
       rm -rf "${dbg}"
       adb_recover "device offline during ${name}"
       warm_up_driver
+      [ -z "${RETRY_SEED:-}" ] || "${RETRY_SEED}"
       continue
     fi
     return "${rc}"
@@ -319,10 +334,12 @@ seed_invites() { # exports INVITE_LINK and USED_INVITE_LINK; the script prints n
 seed_s3() { node e2e/support/seed-slice3.ts "$1"; } # prints nothing for the seeds below except seed-handover
 seed_person_choice() { node e2e/support/seed-person-choice.ts "$1"; } # S5-B4: seed-family-people = seed-owner-family plus the managed adult "Xavier Xtra" (prints nothing)
 seed_handover() { # exports HANDOVER_LINK; the seed prints nothing else on stdout
-  local k v
+  local k v out
+  # captured first: a failed seed inside <(...) is silent, and the link of an earlier seed would still be set
+  out="$(node e2e/support/seed-slice3.ts seed-handover)" || { echo "::error title=Seed failed::seed-slice3.ts seed-handover exited non-zero"; exit 1; }
   while IFS='=' read -r k v; do
     case "$k" in HANDOVER_LINK) export "$k=$v" ;; esac
-  done < <(node e2e/support/seed-slice3.ts seed-handover)
+  done <<< "${out}"
   [ -n "${HANDOVER_LINK:-}" ]
 }
 
@@ -438,10 +455,12 @@ logcat_proof() {
 # S5-B3 (STORY-051, STORY-080): the emergency card flows, and the two device scripts (e2e/mobile/STORY-051-device-checks.sh, STORY-080-signout-wipe.sh).
 # Seeds: e2e/support/seed-s5b.ts. Each seed prints NAME=value lines (ids and synthetic names the flows need); seed_b exports them, so no name is written here.
 seed_b() {
-  local k v
+  local k v out
+  # captured first: a failed seed inside <(...) is silent, and the flow then runs against a database nobody seeded (run 51338399973)
+  out="$(node e2e/support/seed-s5b.ts "$1")" || { echo "::error title=Seed failed::seed-s5b.ts $1 exited non-zero"; exit 1; }
   while IFS='=' read -r k v; do
     case "$k" in MANAGED_ID | OTHER_ID | OTHER_NAME | PERSON_ID | WHO_A | NAME_A | WHO_B | OUT_CODE | OUT_VALUE | LATEST_CODE | LATEST_VALUE | BIG_CODE | BIG_VALUE | MANY_NAME | MANY_OUT_TOTAL | MANY_LATEST_TOTAL | MANY_OUT_HIDDEN_CODE | MANY_LATEST_HIDDEN_CODE) export "$k=$v" ;; esac
-  done < <(node e2e/support/seed-s5b.ts "$1")
+  done <<< "${out}"
 }
 # S5-B7 (STORY-026, STORY-027): the Trends flows. Seed `seed-trends` (Standard look) for the first two, `seed-trends-calm` (the owner chose Calm) for the Calm flow. Each flow signs in itself.
 s5b7_checks() {
@@ -459,6 +478,78 @@ s5b7_checks() {
   bash scripts/ci/timing.sh mark "S5-B7 flows"
   if [ -n "${failed}" ]; then
     echo "::error title=S5-B7 checks failed::${failed}"
+    return 1
+  fi
+}
+# STORY-089 (update check): the E2E build asks e2e/support/update-mock.ts (port 54992) instead of GitHub. Newer: Standard and Calm, at the default size and at 320x640 dp with
+# 200% font. Same version: nothing shown, and the mock's log proves the app asked, with no query, cookie or authorization (AC7 on the device).
+s089_screen() { # $1: small | default
+  if [ "$1" = small ]; then
+    adb shell wm size 320x640; adb shell wm density 160; adb shell settings put system font_scale 2.0
+  else
+    adb shell wm size reset; adb shell wm density reset; adb shell settings put system font_scale 1.0
+  fi
+}
+s089_checks() {
+  local failed="" look size seed version mock log
+  node e2e/support/update-mock.ts > "${RUNNER_TEMP:-/tmp}/update-mock.log" 2>&1 &
+  mock=$!
+  curl -fsS --retry 10 --retry-connrefused --retry-delay 1 -o /dev/null http://127.0.0.1:54992/__log
+  for look in standard calm; do
+    seed=seed-trends
+    [ "${look}" = calm ] && seed=seed-trends-calm
+    for size in default small; do
+      seed_b "${seed}"
+      curl -fsS -X POST -o /dev/null 'http://127.0.0.1:54992/__control?mode=release&v=99.0.0'
+      s089_screen "${size}"
+      run_flow "STORY-089-update-available" || failed="${failed} newer-${look}-${size}"
+      s089_screen default
+    done
+  done
+  seed_b seed-trends
+  version="$(adb shell dumpsys package "${APP_ID}" | tr -d '\r' | sed -n 's/^ *versionName=//p' | head -n 1)"
+  curl -fsS -X POST -o /dev/null "http://127.0.0.1:54992/__control?mode=release&v=${version}"
+  run_flow "STORY-089-same-version" || failed="${failed} same-version"
+  log="$(curl -fsS http://127.0.0.1:54992/__log)"
+  printf '%s' "${log}" | node -e 'const l = JSON.parse(require("fs").readFileSync(0, "utf8")); const bad = l.filter((r) => r.method !== "GET" || r.url.includes("?") || r.headers.cookie || r.headers.authorization); if (l.length < 1 || bad.length) { console.error(`requests: ${l.length}, not plain: ${bad.length}`); process.exit(1); }' || failed="${failed} request-log"
+  kill "${mock}" 2> /dev/null || true
+  bash scripts/ci/timing.sh mark "STORY-089 flows"
+  if [ -n "${failed}" ]; then
+    echo "::error title=STORY-089 flows failed::${failed}"
+    return 1
+  fi
+}
+# S5-A11 (STORY-014, STORY-013 AC-8): the Values to check flows. Seeds: e2e/support/seed-review.ts (each prints NAME=value lines the flows read; nothing is typed in a flow). The AC-8 flow runs alone and last (its seed
+# routes with the shipped floors), one flow at a time. Skipped with a notice while the screens are absent from the tree.
+# A Maestro flow does not see exported variables: each name a flow uses is passed with -e below (scripts/ci/flow-env.test.mjs fails when one is missing).
+seed_review() {
+  local k v
+  # nothing of the seed before may be passed for this one: with set -u a name this seed did not print stops the script
+  unset DOC_A_ID LDL_ID PENDING_COUNT PENDING_LEFT_AFTER_ONE SIZE_LINE A_CHECKED_LINE PROGRESS_LINE PROGRESS_LINE_AFTER_ONE START_WORDS WAITING_COUNT
+  while IFS='=' read -r k v; do
+    case "$k" in *_ID | PENDING_COUNT | PENDING_A | PENDING_LEFT_AFTER_ONE | SIZE_LINE | *_CHECKED_LINE | PROGRESS_LINE | PROGRESS_LINE_AFTER_ONE | START_WORDS | OWNER_NAME | WAITING_COUNT | ACCEPTED_COUNT) export "$k=$v" ;; esac
+  done < <(node e2e/support/seed-review.ts "$1")
+}
+s5a11_checks() {
+  local failed=""
+  if [ ! -d apps/mobile/src/review ] || [ ! -f e2e/mobile/STORY-014-value-review.yaml ]; then
+    echo "::notice title=S5-A11 flows skipped::apps/mobile/src/review or the STORY-014 flows are not in this tree; nothing to run."
+    return 0
+  fi
+  seed_review seed-review
+  # The longest flow (about 115 steps). At 320x640 a step that has to scroll takes about 7 s more, and with 240 s it was killed on its way, at about 85% of its steps with none failed (job 158658090541).
+  FLOW_TIMEOUT=480 run_flow "STORY-014-value-review" -e "DOC_A_ID=${DOC_A_ID}" -e "PENDING_COUNT=${PENDING_COUNT}" -e "PENDING_LEFT_AFTER_ONE=${PENDING_LEFT_AFTER_ONE}" \
+    -e "SIZE_LINE=${SIZE_LINE}" -e "A_CHECKED_LINE=${A_CHECKED_LINE}" -e "PROGRESS_LINE=${PROGRESS_LINE}" -e "PROGRESS_LINE_AFTER_ONE=${PROGRESS_LINE_AFTER_ONE}" \
+    -e "START_WORDS=${START_WORDS}" || failed="${failed} STORY-014"
+  seed_review seed-review-ai
+  run_flow "STORY-014-ai-and-rest" || failed="${failed} STORY-014-ai"
+  seed_review seed-review-calm
+  run_flow "STORY-014-value-review-calm" -e "PENDING_COUNT=${PENDING_COUNT}" -e "SIZE_LINE=${SIZE_LINE}" || failed="${failed} STORY-014-calm"
+  seed_review seed-routing
+  run_flow "STORY-013-routing" -e "LDL_ID=${LDL_ID}" -e "WAITING_COUNT=${WAITING_COUNT}" || failed="${failed} STORY-013"
+  bash scripts/ci/timing.sh mark "S5-A11 flows"
+  if [ -n "${failed}" ]; then
+    echo "::error title=S5-A11 checks failed::${failed}"
     return 1
   fi
 }
@@ -516,7 +607,8 @@ s5b3_checks() {
     echo "::notice title=S5-B3 flows skipped::apps/mobile/src/emergency or the STORY-051 flows are not in this tree; nothing to run."
     return 0
   fi
-  export FLOW_TIMEOUT=240
+  # local: the limit ends with this function, so the flows after it keep the caller's. An `export ...=120` "restore" here cut STORY-092 off at 120 s (job 158143203371).
+  local -x FLOW_TIMEOUT=240
   install_runas_shim
   # 1. the offline cold start (cards saved online, then flight mode). Leaves the encrypted store on the phone for the device checks below.
   seed_b seed-emergency-offline
@@ -550,24 +642,29 @@ s5b3_checks() {
   seed_b seed-emergency-calm
   run_flow "STORY-051-emergency-card-two-taps" -e "SEED=seed-emergency-calm" -e "PERSON_ID=${PERSON_ID}" -e "WHO=brother" || failed="${failed} two-taps-calm"
   # 3b. S5-B8 health summary (STORY-028): Standard at normal and at font scale 2.0, then Calm (the seeds print the ids and values the flows read)
-  summary_flow() { # $1: flow name, then the font scale to run at
-    run_flow "$1" -e "OUT_CODE=${OUT_CODE}" -e "OUT_VALUE=${OUT_VALUE}" -e "LATEST_CODE=${LATEST_CODE}" -e "LATEST_VALUE=${LATEST_VALUE}" -e "BIG_CODE=${BIG_CODE}" -e "BIG_VALUE=${BIG_VALUE}" \
-      -e "MANY_NAME=${MANY_NAME}" -e "MANY_OUT_TOTAL=${MANY_OUT_TOTAL}" -e "MANY_LATEST_TOTAL=${MANY_LATEST_TOTAL}" -e "MANY_OUT_HIDDEN_CODE=${MANY_OUT_HIDDEN_CODE}" -e "MANY_LATEST_HIDDEN_CODE=${MANY_LATEST_HIDDEN_CODE}" -e "WHO=owner"
-    # STORY-028 turns airplane mode on (SC-12) and off again only if it gets that far: a failure in between left it on, and every later flow then failed at sign-in (PR #114, job 157960367698)
-    local rc=$?
-    adb shell cmd connectivity airplane-mode disable > /dev/null 2>&1 || true
-    return "${rc}"
+  # the values the STORY-028 flows read, printed by the seed just before; rebuilt after every seed
+  summary_args() {
+    SUMMARY_ARGS=(-e "OUT_CODE=${OUT_CODE}" -e "OUT_VALUE=${OUT_VALUE}" -e "LATEST_CODE=${LATEST_CODE}" -e "LATEST_VALUE=${LATEST_VALUE}" -e "BIG_CODE=${BIG_CODE}" -e "BIG_VALUE=${BIG_VALUE}"
+      -e "MANY_NAME=${MANY_NAME}" -e "MANY_OUT_TOTAL=${MANY_OUT_TOTAL}" -e "MANY_LATEST_TOTAL=${MANY_LATEST_TOTAL}" -e "MANY_OUT_HIDDEN_CODE=${MANY_OUT_HIDDEN_CODE}" -e "MANY_LATEST_HIDDEN_CODE=${MANY_LATEST_HIDDEN_CODE}" -e "WHO=owner")
   }
+  # STORY-028 turns airplane mode on (SC-12) and off again only if it gets that far: a failure in between left it on, and every later flow then failed at sign-in (PR #114, job 157960367698)
+  airplane_off() { adb shell cmd connectivity airplane-mode disable > /dev/null 2>&1 || true; }
   seed_b seed-summary
-  summary_flow "STORY-028-health-summary" || failed="${failed} summary-standard"
+  summary_args
+  run_flow "STORY-028-health-summary" "${SUMMARY_ARGS[@]}" || failed="${failed} summary-standard"
+  airplane_off
   summary_hierarchy standard standard
   adb shell settings put system font_scale 2.0
   seed_b seed-summary
-  summary_flow "STORY-028-health-summary" || failed="${failed} summary-standard-font200"
+  summary_args
+  run_flow "STORY-028-health-summary" "${SUMMARY_ARGS[@]}" || failed="${failed} summary-standard-font200"
+  airplane_off
   summary_hierarchy standard-font200 standard
   adb shell settings put system font_scale 1.0 > /dev/null 2>&1 || true
   seed_b seed-summary-calm
-  summary_flow "STORY-028-health-summary-calm" || failed="${failed} summary-calm"
+  summary_args
+  run_flow "STORY-028-health-summary-calm" "${SUMMARY_ARGS[@]}" || failed="${failed} summary-calm"
+  airplane_off
   run_flow "STORY-028-calm-home-for-hierarchy" || echo "::warning title=Calm Home for the hierarchy::could not return to Calm Home; the hierarchy below may be of another tab"
   summary_hierarchy calm calm
   # 4. sign-out wipe: part A, the disk check, part B, the disk check (the driver script runs maestro itself)
@@ -595,7 +692,6 @@ s5b3_checks() {
   adb shell locksettings set-pin 1234
   run_flow "STORY-051-locked-deeplink" -e "WHO=owner" -e "ROUTE=fhr://emergency" || failed="${failed} locked-deeplink"
   adb shell locksettings clear --old 1234 > /dev/null 2>&1 || true
-  export FLOW_TIMEOUT=120
   bash scripts/ci/timing.sh mark "S5-B3 flows and device checks"
   if [ -n "${failed}" ]; then
     echo "::error title=S5-B3 checks failed::${failed}"
@@ -682,11 +778,22 @@ relaunch() {
   adb shell monkey -p "${APP_ID}" -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1 || true
 }
 
+dup_seed() { # exports what e2e/support/seed-duplicates.ts printed
+  local k v
+  while IFS='=' read -r k v; do case "$k" in WHO | PARENT | OWNER_PROFILE) export "$k=$v" ;; esac; done < <(node e2e/support/seed-duplicates.ts "$1")
+}
+split_flow_env() { # one pair per line; ";" separates when present (values may then hold spaces), else spaces
+  case "$1" in
+    *";"*) printf '%s\n' "$1" | tr ';' '\n' | sed -E 's/^ +//' ;;
+    *) printf '%s\n' "$1" | tr ' ' '\n' ;;
+  esac
+}
+
 # Fast loop (android-flows.yml, docs/CI.md "Fast Android loop"): only the flows named in FLOWS_ONLY, after one seed group, then exit. Nothing else of the english boot runs.
 #   FLOWS_ONLY  space-separated flow names (files in e2e/mobile, without .yaml); each is checked against ^[A-Za-z0-9._-]+$ and for existence
-#   SEED_GROUP  none | joined | invites | s3:<cmd> | person:<cmd> | b:<cmd> | s5a:<cmd> (<cmd> is a seed command of e2e/support/seed-slice3.ts, seed-person-choice.ts, seed-s5b.ts, seed-s5a.ts)
+#   SEED_GROUP  none | joined | invites | s3:<cmd> | person:<cmd> | b:<cmd> | s5a:<cmd> | dup:<cmd> (<cmd> is a seed command of e2e/support/seed-slice3.ts, seed-person-choice.ts, seed-s5b.ts, seed-s5a.ts, seed-duplicates.ts)
 #   IDENTITY    stand-in identity to set after the seed (sister, owner, ...); `joined` and `invites` set sister themselves
-#   FLOW_ENV    space-separated KEY=VALUE pairs passed to every flow with -e (WHO and PERSON_ID of a seed are passed automatically when the seed printed them)
+#   FLOW_ENV    KEY=VALUE pairs passed to every flow with -e: separated by ";" when a value holds spaces (end with ";" for a single such pair), else by spaces. What a seed printed is passed automatically.
 # The seed runs once, before the first flow (the state is not reset between flows, as in a real run order); list one flow per run when a flow changes its own data.
 if [ -n "${FLOWS_ONLY:-}" ]; then
   echo "fast loop: flows '${FLOWS_ONLY}', seed group '${SEED_GROUP:-none}'"
@@ -698,13 +805,15 @@ if [ -n "${FLOWS_ONLY:-}" ]; then
     s3:*) seed_s3 "${SEED_GROUP#s3:}" ;;
     person:*) seed_person_choice "${SEED_GROUP#person:}" ;;
     b:*) seed_b "${SEED_GROUP#b:}"; for v in MANAGED_ID OTHER_ID OTHER_NAME PERSON_ID WHO_A NAME_A WHO_B; do [ -z "${!v:-}" ] || extra+=(-e "${v}=${!v}"); done ;;
-    s5a:*) a7_seed "${SEED_GROUP#s5a:}"; for v in WHO VIEWER PERSON_ID OWNER_PROFILE; do [ -z "${!v:-}" ] || extra+=(-e "${v}=${!v}"); done ;;
+    s5a:*) a7_seed "${SEED_GROUP#s5a:}"; for v in WHO VIEWER PERSON_ID OWNER_PROFILE PATIENT_A PATIENT_B RAVI; do [ -z "${!v:-}" ] || extra+=(-e "${v}=${!v}"); done ;;
+    dup:*) dup_seed "${SEED_GROUP#dup:}"; for v in WHO PARENT OWNER_PROFILE; do [ -z "${!v:-}" ] || extra+=(-e "${v}=${!v}"); done ;;
     *) echo "::error::unknown SEED_GROUP '${SEED_GROUP}'"; exit 2 ;;
   esac
   [ -z "${IDENTITY:-}" ] || set_identity "${IDENTITY}"
-  for kv in ${FLOW_ENV:-}; do
-    case "${kv}" in [A-Za-z_][A-Za-z0-9_]*=*) extra+=(-e "${kv}") ;; *) echo "::error::FLOW_ENV entry '${kv}' is not KEY=VALUE"; exit 2 ;; esac
-  done
+  while IFS= read -r kv; do
+    [ -n "${kv}" ] || continue
+    case "${kv}" in [A-Za-z_]*=*) extra+=(-e "${kv}") ;; *) echo "::error::FLOW_ENV entry '${kv}' is not KEY=VALUE"; exit 2 ;; esac
+  done < <(split_flow_env "${FLOW_ENV:-}")
   export FLOW_TIMEOUT="${FLOW_TIMEOUT:-240}"
   failed_flows=""
   for f in ${FLOWS_ONLY}; do
@@ -716,14 +825,16 @@ if [ -n "${FLOWS_ONLY:-}" ]; then
   exit 0
 fi
 
-if [ "${MODE}" = "english" ]; then
+# The groups of the English boot (and the two other boots). Which part runs which: scripts/ci/android-parts.sh. Each group seeds what it needs and leaves no state another group relies on.
+group_sign_in() {
+  local -x FLOW_TIMEOUT=120
   # The AVD starts in English (en-US). A failure here fails the job (this is the blocking flow).
   # The smoke flow signs in first (Q1 = A), as member "sister": she must already be a joined member, or the hook answers invite_only.
   seed_joined
   set_identity sister
   run_flow "STORY-095-api36-smoke" # blocking: a failure exits the script here
   # Slice 2 flows, all blocking, in the English boot.
-  export FLOW_TIMEOUT=240
+  FLOW_TIMEOUT=240
   seed_invites
   set_identity sister
   run_flow "STORY-091-consent" -e "INVITE_LINK=${INVITE_LINK}"
@@ -740,18 +851,28 @@ if [ "${MODE}" = "english" ]; then
   adb shell locksettings set-pin 1234
   run_flow "STORY-078-app-lock"
   adb shell locksettings clear --old 1234 > /dev/null 2>&1 || true
-  # Slice 3 flows, English boot, before the design screenshots (they re-seed anyway). Always: the two STORY-100 flows (about 2.5 min together).
-  # Nightly tier (RUN_NIGHTLY=1: the nightly run, the PR label full-android, or a manual run with nightly_flows): the other six. Each flow is
-  # blocking, as the slice 2 flows are. Every seed wipes the database, so the order here does not matter to the data.
-  export FLOW_TIMEOUT=240
+}
+reseed_under_18() {
+  seed_s3 seed-unconfirmed
+  set_identity sister
+}
+group_about_you() {
+  local -x FLOW_TIMEOUT=240
   seed_s3 seed-unconfirmed
   set_identity sister
   run_flow "STORY-100-about-you"
   seed_s3 seed-unconfirmed # the first flow confirmed her age: this one needs the gate closed again
   set_identity sister
-  run_flow "STORY-100-under-18"
-  # S5-A7 (add a report on Android): the upload flows, device checks, the kill mid-job and the lock across the picker (scripts/ci/s5a7-checks.sh; skipped while apps/mobile/src/upload is absent).
-  s5a7_checks
+  # this flow deletes the account: a retry needs it seeded again, or it can never pass (job 158454914080)
+  RETRY_SEED=reseed_under_18 run_flow "STORY-100-under-18"
+}
+group_a7_upload() { s5a7_checks; }
+group_a7_instrumented() { s5a7_instrumented_checks; }
+# S5-A8 (suggestions) and S5-A9 (duplicates) use the picker: a7_prepare does the pushes and the one warm-up pick from Downloads that the upload flows did before them when all ran on one emulator.
+group_a8_suggestions() { a7_prepare; s5a8_checks; }
+group_a9_duplicates() { a7_prepare; s5a9_checks; }
+group_error_boundary() {
+  local -x FLOW_TIMEOUT=240
   # STORY-096 (S5-0b): the crash proof runs on every run, although the flow is tagged nightly (the tag is not used here). The logcat proof follows it
   # (M-86-1). The buffer is cleared and enlarged first so only this flow's lines are in it. Owner: an account that has done FS-1.
   seed_s3 seed-owner-family
@@ -761,8 +882,33 @@ if [ "${MODE}" = "english" ]; then
   logcat_proof
   # S5-B5 DS-16 (skipped with a notice until the app has a share handler)
   ds16_share_while_step_due || exit 1
-  s5b3_checks
-  s5b7_checks
+}
+group_account_rights() { # STORY-087 download my data, then STORY-088 delete my account: 088 removes the account, so it runs last
+  local -x FLOW_TIMEOUT=240
+  seed_s3 seed-account-rights
+  bash scripts/ci/check-saved-export.sh clean
+  run_flow "STORY-087-export"
+  bash scripts/ci/check-saved-export.sh
+  run_flow "STORY-088-delete-account"
+}
+group_emergency() { s5b3_checks; }
+group_trends() { s5b7_checks; }
+group_update_check() { local -x FLOW_TIMEOUT=240; s089_checks; }
+group_values_to_check() { local -x FLOW_TIMEOUT=240; s5a11_checks; }
+group_reports() {
+  local -x FLOW_TIMEOUT=240
+  # S5-B9 (STORY-025, STORY-057, STORY-071): Reports timeline, report screen, report rows in Activity. Seeds: e2e/support/seed-s5b.ts (seed_b exports the ids they print).
+  if [ -f e2e/mobile/STORY-025-timeline.yaml ]; then
+    seed_b seed-reports
+    run_flow "STORY-025-timeline"
+    seed_b seed-reports
+    run_flow "STORY-057-report-screen"
+    seed_b seed-reports-activity
+    run_flow "STORY-071-activity-reports"
+  fi
+}
+group_whose_reports() {
+  local -x FLOW_TIMEOUT=240
   # S5-B4 (STORY-058, "Whose reports?"): on every run while the flow is in the tree (the nightly tag is not used here). The flow signs in as brother itself (the identity link), so no set_identity. It goes
   # offline in the middle, so flight mode is switched off again afterwards whatever the result.
   if [ -f e2e/mobile/STORY-058-whose-reports.yaml ] && [ -f e2e/support/seed-person-choice.ts ]; then
@@ -772,6 +918,9 @@ if [ "${MODE}" = "english" ]; then
     adb shell cmd connectivity airplane-mode disable > /dev/null 2>&1 || true
     [ "${rc058}" -eq 0 ] || exit "${rc058}"
   fi
+}
+group_nightly_slice3() {
+  local -x FLOW_TIMEOUT=240
   if [ "${RUN_NIGHTLY:-}" = "1" ]; then
     seed_s3 seed-owner-family
     run_flow "STORY-062-transfer-ownership"
@@ -789,6 +938,9 @@ if [ "${MODE}" = "english" ]; then
     run_flow "STORY-065-handover-under-18" -e "HANDOVER_LINK=${HANDOVER_LINK}"
   fi
   bash scripts/ci/timing.sh mark "slice 3 flows"
+}
+group_nightly_lock5() {
+  local -x FLOW_TIMEOUT=240
   if [ "${RUN_NIGHTLY:-}" = "1" ]; then
     # The 5-minute lock flow runs last, so it can never starve the slice 3 flows. It waits 4 min and then 5 min 5 s on the device clock, so it
     # needs about 10.5 min: CI run 50599074402 killed it at the old 420 s. 720 s leaves margin. It signs in itself (clearState), so sister
@@ -801,7 +953,57 @@ if [ "${MODE}" = "english" ]; then
     FLOW_TIMEOUT=720 run_flow "STORY-078-lock-after-5-min"
     adb shell locksettings clear --old 1234 > /dev/null 2>&1 || true
   fi
-  export FLOW_TIMEOUT=120
+}
+# The six flows no job ran before (qa-lead, 23 Dec 2026). Every flow of a group runs even when an earlier one failed, so one run shows every fault; the group then fails.
+unrun_done() {
+  if [ -n "${failed_unrun}" ]; then echo "::error title=Flows failed::${failed_unrun}"; exit 1; fi
+}
+group_calm_first_run() {
+  local -x FLOW_TIMEOUT=300
+  failed_unrun=""
+  seed_s3 seed-unchosen-look # STORY-072: joined, "About you" not done, look not chosen
+  set_identity sister
+  run_flow "STORY-072-calm-mode-setup" || failed_unrun="${failed_unrun} STORY-072-calm-mode-setup"
+  seed_s3 seed-calm-family # STORY-073: sister is in Calm; the flow changes no data, so one seed serves both font sizes
+  set_identity sister
+  run_flow "STORY-073-calm-shell" || failed_unrun="${failed_unrun} STORY-073-calm-shell"
+  adb shell settings put system font_scale 2.0 # STORY-073 AC3: the same assertions at the largest system font (restore_state puts 1.0 back if this dies)
+  run_flow "STORY-073-calm-shell" || failed_unrun="${failed_unrun} STORY-073-calm-shell@font2.0"
+  adb shell settings put system font_scale 1.0
+  unrun_done
+}
+group_disclaimer() {
+  local -x FLOW_TIMEOUT=300
+  failed_unrun=""
+  local since
+  node e2e/support/seed-disclaimer.ts seed-disclaimer-unacknowledged
+  set_identity sister
+  since="$(node e2e/support/seed-unrun-flows.ts db-now)"
+  run_flow "STORY-090-disclaimer-onboarding" || failed_unrun="${failed_unrun} STORY-090-disclaimer-onboarding" # every run
+  node e2e/support/seed-unrun-flows.ts check-ack "${since}" || failed_unrun="${failed_unrun} STORY-090-onboarding-server-record"
+  if [ "${RUN_NIGHTLY:-}" = "1" ]; then
+    node e2e/support/seed-disclaimer.ts seed-disclaimer-unacknowledged
+    set_identity sister
+    since="$(node e2e/support/seed-unrun-flows.ts db-now)"
+    run_flow "STORY-090-disclaimer-offline" || failed_unrun="${failed_unrun} STORY-090-disclaimer-offline"
+    adb shell cmd connectivity airplane-mode disable > /dev/null 2>&1 || true
+    node e2e/support/seed-unrun-flows.ts check-ack "${since}" || failed_unrun="${failed_unrun} STORY-090-offline-server-record"
+  fi
+  unrun_done
+}
+group_family_exits() {
+  local -x FLOW_TIMEOUT=240
+  failed_unrun=""
+  node e2e/support/seed-unrun-flows.ts seed-leave-family
+  set_identity sister
+  run_flow "STORY-068-leave-group" || failed_unrun="${failed_unrun} STORY-068-leave-group"
+  node e2e/support/seed-unrun-flows.ts seed-family-managed
+  set_identity owner
+  run_flow "STORY-101-withdraw-consent" || failed_unrun="${failed_unrun} STORY-101-withdraw-consent"
+  unrun_done
+}
+group_design() {
+  local -x FLOW_TIMEOUT=120
   # Design screenshots (readable screens and the blank FLAG_SECURE shots) only on request: the label design-screenshots on a PR, a manual
   # run with the box ticked, or the nightly (ci.yml sets DESIGN_SCREENS=1). They added about 2.5 min to the PR run.
   if [ "${DESIGN_SCREENS:-}" = "1" ]; then
@@ -840,6 +1042,22 @@ if [ "${MODE}" = "english" ]; then
     echo "design screenshots not requested (DESIGN_SCREENS is not 1)"
   fi
   bash scripts/ci/timing.sh mark "design screenshots"
+}
+group_boot_pseudo() { echo "boot_pseudo is an emulator boot of its own (run-maestro.sh pseudo): ci.yml starts it, nothing to do in this one"; }
+group_boot_engines() { echo "boot_engines is an emulator boot of its own (run-engines-selftest.sh): ci.yml starts it, nothing to do in this one"; }
+
+if [ "${MODE}" = "english" ]; then
+  # ANDROID_GROUPS (android-flows.yml driver mode) wins over ANDROID_PART (the matrix of ci.yml). With neither, every group runs, part by part.
+  groups="${ANDROID_GROUPS:-$(android_part_groups "${ANDROID_PART:-all}")}"
+  [ -n "${groups// /}" ] || { echo "::error::no Android group to run (ANDROID_PART='${ANDROID_PART:-}')"; exit 2; }
+  for g in ${groups}; do
+    declare -F "group_${g}" > /dev/null || { echo "::error::no group_${g} in run-maestro.sh"; exit 2; }
+  done
+  for g in ${groups}; do
+    echo "--- group ${g} (part ${ANDROID_PART:-all})"
+    "group_${g}"
+    bash scripts/ci/timing.sh mark "group ${g}"
+  done
   exit 0
 fi
 

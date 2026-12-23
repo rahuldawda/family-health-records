@@ -32,6 +32,7 @@ export const backend = createBackend({
 export const familyApi = createFamilyApi({
   url: process.env.EXPO_PUBLIC_SUPABASE_URL ?? '',
   publishableKey: process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? '',
+  startupTimeoutMs: 10_000, // STORY-051: a start never waits for ever on a half-up network (the same 10 s as the invite preview)
 });
 /** S5-B8 (STORY-028): the Home summary's read (chart_values by POST, and two counts-only reads); nothing is kept on the phone. */
 export const summaryApi = createSummaryApi({
@@ -61,6 +62,13 @@ export const lockPreference = {
 
 // The group this phone knew when the person last used it (STORY-069 AC2): two ids and a time, no names, no health data. The phone compares it with what the server
 // says on the next sync. Unreadable or half-written is "nothing recorded", which only means the next sync records it again.
+const LEFTOVER_KEY = 'fhr.export-unfinished';
+/** STORY-087: the export file that may be half written (a file name only); it outlives sign-out on purpose. */
+export const exportLeftover = {
+  read: (): Promise<string | null> => SecureStore.getItemAsync(LEFTOVER_KEY),
+  write: (name: string): Promise<void> => SecureStore.setItemAsync(LEFTOVER_KEY, name),
+  clear: (): Promise<void> => SecureStore.deleteItemAsync(LEFTOVER_KEY),
+};
 const GROUP_KEY = 'fhr_group';
 export const groupStore = {
   async load(): Promise<KnownGroup | null> {

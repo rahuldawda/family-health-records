@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { accountIdFromToken, buildFamily, prepareUpload, todayInIndia, validateFile, type FamilyApi, type FamilyView, type UploadOutcome, type UploadPreview } from '@fhr/core';
+import { loadUploadFamily, uploadPool, DOCUMENT_TYPES, prepareUpload, suggestionsFor, todayInIndia, validateFile, type FamilyApi, type UploadFamily, type ReviewValues, type SuggestionInput, type UploadInput, type UploadOutcome, type UploadPreview, type DuplicateCheck } from '@fhr/core';
 import { AddReportFab } from '../home/AddReportFab.tsx';
 import { PageTitle } from '../Heading.tsx';
 import { stopEngines } from '../engines/pipeline.ts';
 import { browserPorts, uploadCap } from './ports.ts';
 import { megabytes } from './sizes.ts';
+
+
 import { UploadDialog } from './UploadDialog.tsx';
 import { UploadPersonScreen } from './UploadPerson.tsx';
 import { UploadRefused } from './UploadRefused.tsx';
@@ -14,7 +16,7 @@ import { UploadSaved } from './UploadSaved.tsx';
 
 type Phase =
   | { k: 'closed' } | { k: 'dialog' } | { k: 'person'; file: File }
-  | { k: 'working' } | { k: 'review'; preview: UploadPreview; commit: () => Promise<UploadOutcome>; saving: boolean; failed: boolean }
+  | { k: 'working' } | { k: 'review'; preview: UploadPreview; suggestions: SuggestionInput; commit: (values?: ReviewValues) => Promise<UploadOutcome>; duplicates: DuplicateCheck; recheck: () => Promise<DuplicateCheck>; checking: boolean; saving: boolean; failed: boolean; unsure?: boolean }
   | { k: 'saved'; result: UploadResult } | { k: 'refused'; reason: string; sizeMb?: number };
 
 export interface UploadHostProps {
@@ -26,7 +28,22 @@ export interface UploadHostProps {
   children: (entry: ReactNode) => ReactNode;
 }
 
+/** The E2E build alone may make the suggester fail on request (STORY-008 OPEN-2 edge); a production build never reads the flag. */
+const e2eSuggesterFails = (): boolean => import.meta.env.VITE_E2E_STANDIN === '1' && (window as unknown as { __FHR_E2E_SUGGEST_FAIL__?: boolean }).__FHR_E2E_SUGGEST_FAIL__ === true;
+
 const REFUSAL_OF: Record<string, string> = { too_large: 'too_large', unsupported_type: 'unsupported_type', page_too_long: 'unreadable' };
+
+/** The room of the entry (button and, on a wide window, the drop area) with nothing to see, read or press. */
+export function UploadSpace({ look }: { look?: 'standard' | 'calm' }) {
+  const { t } = useTranslation();
+  const calm = look === 'calm';
+  return (
+    <div className="upload-space" data-testid="upload-space" aria-hidden="true">
+      <span className={calm ? 'btn btn-outlined upload-open upload-open--calm' : 'btn btn-primary upload-open'}>{t('upload.open')}</span>
+      {!calm ? <div className="upload-dropzone"><p>{t('upload.dropText')}</p></div> : null}
+    </div>
+  );
+}
 
 /**
  * "Add a report" on the web (S5-A6): UP-1 (dialog), UP-2 (who), UP-6 (reading), UP-7 (check), UP-9 (saved) and the plain refusals. UP-2 to UP-9 are level-2 pages with no app navigation. The job itself is
@@ -34,11 +51,15 @@ const REFUSAL_OF: Record<string, string> = { too_large: 'too_large', unsupported
  */
 export function UploadHost(p: UploadHostProps) {
   const { t } = useTranslation();
-  const [fam, setFam] = useState<FamilyView | null>(null);
+  const [loaded, setLoaded] = useState<UploadFamily | null>(null);
+  const fam = loaded?.fam ?? null;
+  const [asked, setAsked] = useState(false); // the first answer to "who may add" has come, whatever it was
   const [phase, setPhase] = useState<Phase>({ k: 'closed' });
   const [chosen, setChosen] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [over, setOver] = useState(false);
+  const [skipped, setSkipped] = useState(false);
+  const [step, setStep] = useState<'reading' | 'checking'>('reading');
   const cancelled = useRef(false);
   const entry = useRef<HTMLDivElement>(null);
   const ports = useMemo(() => browserPorts({ api: p.api, token: p.token }), [p.api, p.token]);
@@ -49,10 +70,10 @@ export function UploadHost(p: UploadHostProps) {
     let live = true;
     void (async () => {
       const t0 = await token();
-      const me = t0 ? accountIdFromToken(t0) : null;
-      const r = t0 && me ? await api.loadFamilyRows(t0) : null;
-      if (live) setFam(r && r.ok && me ? buildFamily(r, me, todayInIndia(new Date())) : null);
-    })().catch(() => { if (live) setFam(null); });
+      // the family with its withdrawn people marked; while that list cannot be read nobody is compared or named (fail closed)
+      const u = t0 ? await loadUploadFamily(api, t0) : null;
+      if (live) { setLoaded(u); setAsked(true); }
+    })().catch(() => { if (live) { setLoaded(null); setAsked(true); } });
     return () => { live = false; };
   }, [api, token, online]);
 
@@ -67,42 +88,88 @@ export function UploadHost(p: UploadHostProps) {
 
   const back = useCallback(() => {
     // Cancel and Done: back to where the flow started, with focus on its button
-    cancelled.current = true; stopEngines(); setPhase({ k: 'closed' }); setChosen(null);
+    cancelled.current = true; stopEngines(); ports.forget(); setPhase({ k: 'closed' }); setChosen(null);
     requestAnimationFrame(() => document.querySelector<HTMLElement>('[data-testid="add-report"]')?.focus());
-  }, []);
+  }, [ports]);
+
+  // "Skip" (S5-A9): nothing was created, so nothing is undone; the flow closes like Cancel, the page's own h1 takes focus, and a status line says so for a while
+  const skip = useCallback(() => {
+    cancelled.current = true; stopEngines(); ports.forget(); setPhase({ k: 'closed' }); setChosen(null); setSkipped(true);
+  }, [ports]);
+  useEffect(() => {
+    if (!skipped) return;
+    const id = window.setTimeout(() => setSkipped(false), 15_000);
+    return () => window.clearTimeout(id);
+  }, [skipped]);
+
+  // after Skip the page's own h1 takes focus (W-2); a page that draws its h1 a moment later is tried for a few frames
+  const skippedHome = skipped && phase.k === 'closed';
+  useEffect(() => {
+    if (!skippedHome) return;
+    let n = 0; let id = 0;
+    const tryFocus = () => {
+      const h = document.querySelector<HTMLElement>('h1');
+      if (h) { h.tabIndex = -1; window.scrollTo(0, 0); h.focus({ preventScroll: true }); if (document.activeElement === h) return; } // the page is at its top, so the h1 that has the focus is in view
+      if (++n < 30) id = requestAnimationFrame(tryFocus);
+    };
+    id = requestAnimationFrame(tryFocus);
+    return () => cancelAnimationFrame(id);
+  }, [skippedHome]);
+
+  // the connection came back on UP-7 after the check could not run: it runs once more (contract question 3); nothing is saved unchecked
+  const reviewing = phase.k === 'review' ? phase : null;
+  const wasOnline = useRef(online);
+  useEffect(() => {
+    const came = online && !wasOnline.current; wasOnline.current = online;
+    if (!came || !reviewing || reviewing.duplicates.ok || reviewing.checking || reviewing.saving) return;
+    const rc = reviewing.recheck;
+    setPhase((cur) => (cur.k === 'review' ? { ...cur, checking: true } : cur));
+    void rc().then((d) => { if (!cancelled.current) setPhase((cur) => (cur.k === 'review' ? { ...cur, duplicates: d, checking: false } : cur)); });
+  }, [online, reviewing]);
 
   const picked = (file: File) => {
     const v = validateFile({ type: file.type });
     if (!v.ok) { setPhase({ k: 'refused', reason: v.messageKey === 'upload.heic' ? 'heic' : 'unsupported_type' }); return; }
     const cap = uploadCap();
     if (file.size > cap) { setPhase({ k: 'refused', reason: 'too_large' }); return; } // before the file is read
-    cancelled.current = false; setChosen(null); setPhase({ k: 'person', file });
+    cancelled.current = false; setChosen(null); setSkipped(false); setPhase({ k: 'person', file });
   };
 
   const prepare = async (file: File, profileId: string) => {
-    cancelled.current = false; setPhase({ k: 'working' });
-    const r = await prepareUpload({
+    cancelled.current = false; ports.takeTexts(); setStep('reading'); setPhase({ k: 'working' });
+    const input: UploadInput = {
       profileId, docType: 'other', docDate: null, labOrHospital: null, doctor: null, isHandwritten: false,
       file: { type: file.type, size: file.size, read: async () => new Uint8Array(await file.arrayBuffer()) },
-    }, ports);
+    };
+    const r = await prepareUpload(input, ports, { onChecking: () => setStep('checking') });
+    const read = ports.takeTexts(); // the text of the kept pages, only until the suggestions are made
     if (cancelled.current) return;
     if (!r.ok) { setPhase({ k: 'refused', reason: REFUSAL_OF[r.code] ?? r.code, sizeMb: r.code === 'too_large' ? megabytes(file.size) : undefined }); return; }
-    setPhase({ k: 'review', preview: r.preview, commit: r.commit, saving: false, failed: false });
+    // UP-7 opens when the suggestions are final, so nothing changes under the person's fingers (contract OPEN-1)
+    const suggestions = e2eSuggesterFails() ? { type: null, date: null, lab: '', doctor: '', namedId: null } : suggestionsFor(read, allowed, todayInIndia(new Date()));
+    setPhase({ k: 'review', preview: r.preview, suggestions, commit: r.commit, duplicates: r.duplicates, recheck: r.recheck, checking: false, saving: false, failed: false });
   };
 
-  const save = (cur: Extract<Phase, { k: 'review' }>) => {
+  const save = (cur: Extract<Phase, { k: 'review' }>, values?: ReviewValues) => {
+    // after no answer Save asks about the report already sent, so the person it was sent for stays; `unsure` stays set while that runs (no repeat warning about itself)
+    if (values && !cur.unsure) setChosen(values.personId);
     setPhase({ ...cur, saving: true, failed: false });
-    void cur.commit().then((o) => {
+    void cur.commit(values).then((o) => {
       if (cancelled.current) return;
       if (o.ok) { setPhase({ k: 'saved', result: { ...cur.preview, removedPages: o.removedPages, keptPages: o.pageCount } }); return; }
       if (o.code === 'too_large' || o.code === 'unsupported_type') { setPhase({ k: 'refused', reason: o.code }); return; }
-      setPhase({ ...cur, saving: false, failed: true });
+      // `unconfirmed`: it may be saved, so no sentence says it is not; Save asks about the same report again
+      setPhase({ ...cur, saving: false, failed: o.code !== 'unconfirmed', unsure: o.code === 'unconfirmed' });
     });
   };
 
   const canAdd = fam !== null && fam.role !== 'viewer';
-  const people = useMemo(() => (fam ? [...fam.people.filter((x) => x.isYou), ...fam.people.filter((x) => !x.isYou)] : []), [fam]);
+  const pool = uploadPool(loaded);
+  const people = pool.people;
   const calm = p.look === 'calm';
+  // only the people the user may add for are compared with the name on a report: not a waiting child, and for a member only themselves
+  const allowed = people.filter((x) => pool.allowedIds.includes(x.id)).map((x) => ({ id: x.id, name: x.name }));
+  const typeKeys = DOCUMENT_TYPES.map((x) => x.key);
 
   const onDrop = (e: DragEvent<HTMLElement>) => {
     e.preventDefault(); setOver(false);
@@ -115,8 +182,10 @@ export function UploadHost(p: UploadHostProps) {
     if (files[0]) picked(files[0]);
   };
 
-  const fab = canAdd ? (
+  // STORY-058: until the first answer the entry's room is kept, empty, so what stands below it (Settings) does not move under a press when it arrives
+  const fab = !asked ? <UploadSpace look={p.look} /> : canAdd ? (
     <div ref={entry}>
+      {skipped ? <p role="status" className="note" data-testid="upload-skipped">{t('upload.repeat.skipped')}</p> : null}
       <AddReportFab canAdd onOpen={() => { cancelled.current = false; setPhase({ k: 'dialog' }); }} look={p.look} />
       {!calm ? (
         <section className={over ? 'upload-dropzone upload-dropzone--over' : 'upload-dropzone'} data-testid="upload-dropzone" aria-label={t('upload.dropRegion')} onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={onDrop}>
@@ -141,7 +210,7 @@ export function UploadHost(p: UploadHostProps) {
     return (
       <main className="page upload-page">
         <PageTitle testId="upload-working-title">{t('upload.chooseTitle')}</PageTitle>
-        <p role="status" data-testid="upload-progress">{t('upload.working')}</p>
+        <p role="status" data-testid="upload-progress">{step === 'checking' ? t('upload.repeat.step') : t('upload.working')}</p>
         <button type="button" className={calm ? 'btn btn-text upload-text-button upload-text-button--calm' : 'btn btn-text upload-text-button'} data-testid="upload-cancel" onClick={back}>{t('upload.cancel')}</button>
       </main>
     );
@@ -149,7 +218,12 @@ export function UploadHost(p: UploadHostProps) {
   if (phase.k === 'review') {
     const cur = phase;
     const who = people.find((x) => x.id === chosen)?.name ?? '';
-    return <UploadReview person={who} result={cur.preview} online={p.online} saving={cur.saving} failed={cur.failed} look={p.look} onSave={() => save(cur)} onCancel={back} />;
+    return (
+      <UploadReview
+        person={who} result={cur.preview} online={p.online} saving={cur.saving} failed={cur.failed} unsure={cur.unsure} look={p.look} onSave={(v) => save(cur, v)} onCancel={back} duplicates={cur.duplicates} checking={cur.checking} onSkip={skip}
+        suggestions={cur.suggestions} people={people.map((x) => ({ id: x.id, name: x.name, isYou: x.isYou, waiting: x.waiting }))} personId={chosen ?? undefined} onlyId={fam && fam.role === 'member' ? fam.ownProfileId : null} types={typeKeys} today={todayInIndia(new Date())}
+      />
+    );
   }
   if (phase.k === 'saved') return <UploadSaved result={phase.result} look={p.look} onDone={back} />;
   if (phase.k === 'refused') {

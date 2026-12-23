@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { accountIdFromToken, createSummaryController, waitingActors, type FamilyApi, type PersonChoiceController, type SummaryController, type SummaryRead, type SummaryView } from '@fhr/core';
 import { useOptionalPersonChoice } from '../person/usePersonChoice.ts';
+import { openValuesToCheck } from '../review/access.ts';
 
 /** What the Home summary slot needs (STORY-028). It is mounted by the app around Home; with no provider the slot draws nothing (the S5-0b seam). */
 export interface SummaryContextValue {
@@ -12,8 +13,8 @@ export interface SummaryContextValue {
   refresh: () => void;
   /** Whether the device says it is online (Calm's "Try again"). */
   online: boolean;
-  /** Who may check waiting values and whom to wait for; empty until it is known. */
-  waiting: { by: string | null; canConfirm: boolean };
+  /** Who may check waiting values and whom to wait for; empty until it is known. `onCheck` opens Values to check (S5-A11) for the Home person; "Check them" is drawn only with `canConfirm`. */
+  waiting: { by: string | null; canConfirm: boolean; onCheck?: () => void };
   /** Opens a card's trend (S5-B7, TR-2). Absent until that screen exists: the card is then plain text. */
   onOpenTrend?: (personId: string, code: string) => void;
 }
@@ -51,7 +52,7 @@ export function SummaryProvider({ choice, read, family, getToken, online, onOpen
     retry: controller.retry,
     refresh: controller.refresh,
     online,
-    waiting: actors && actors.personId === personId ? { by: actors.by, canConfirm: actors.canConfirm } : { by: null, canConfirm: false },
+    waiting: actors && actors.personId === personId ? { by: actors.by, canConfirm: actors.canConfirm, onCheck: () => openValuesToCheck(actors.personId) } : { by: null, canConfirm: false },
     onOpenTrend,
   }), [personId, st, controller, actors, online, onOpenTrend]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

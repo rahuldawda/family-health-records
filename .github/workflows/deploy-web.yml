@@ -73,6 +73,15 @@ jobs:
           found="$(find apps/web apps/mobile -maxdepth 1 -name '.env*' -print)"
           if [ -n "${found}" ]; then echo "::error title=dotenv file present::${found}"; exit 1; fi
           if env | grep -E '^VITE_E2E' | cut -d= -f1 | grep .; then echo "::error::a test build flag is set (names above); a deploy is never built with one"; exit 1; fi
+      # RELEASE_GATES.md G25, as in release.yml: a production deploy publishes no placeholder, no promise of a feature that is not built and no consent text without a sign-off. A preview may, and says so.
+      - name: Release-only text gates (production)
+        if: inputs.target == 'production'
+        env:
+          FHR_RELEASE_GATES: "1"
+        run: pnpm --filter @fhr/ops exec vitest run test/STORY-091.release-texts.test.ts test/STORY-091.release-signoffs.test.ts
+      - name: Say in the job summary what is not signed off (preview)
+        if: inputs.target != 'production'
+        run: node scripts/ci/consent-signoffs.mjs summary
       - name: Build the production web app
         env:
           VITE_SUPABASE_URL: ${{ vars.SUPABASE_URL }}

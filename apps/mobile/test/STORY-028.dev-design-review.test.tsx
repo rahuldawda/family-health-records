@@ -21,7 +21,7 @@ describe('STORY-028 AC-4 nothing High or Low is not "all is well" (Android)', ()
   for (const look of ['standard', 'calm'] as const) {
     it(`STORY-028 (${look}) the new words with no tick, and the waiting line directly under them, once`, () => {
       const html = draw({ view, look });
-      expect(text(byId(html, 'summary-out-none'))).toBe('No High or Low results to show.');
+      expect(text(byId(html, 'summary-out-none'))).toBe('No High or Low in the latest results.');
       const ids = idsOf(html);
       expect(ids).not.toContain('summary-out-none-icon-check');
       expect(ids.indexOf('summary-waiting-more')).toBe(ids.indexOf('summary-out-none') + 1);

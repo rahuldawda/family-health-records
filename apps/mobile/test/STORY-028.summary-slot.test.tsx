@@ -109,9 +109,9 @@ describe('STORY-028 AC-4 Out of range first, with icon, colour word and the word
     expect(all(byId(hk, 'summary-out')!, (e) => e.attrs['data-testid'] === 'summary-card-K')).toHaveLength(1);
     expect(all(byId(hk, 'summary-latest')!, (e) => e.attrs['data-testid'] === 'summary-card-K')).toHaveLength(0);
   });
-  it('STORY-028 AC-4 "No High or Low results to show." with no icon when none is High or Low', () => {
+  it('STORY-028 AC-4 "No High or Low in the latest results." with no icon when none is High or Low', () => {
     const none = render({ view: content([fine('GLU_FASTING', '90', '2026-02-01')]) });
-    expect(text(byId(none, 'summary-out-none'))).toBe('No High or Low results to show.');
+    expect(text(byId(none, 'summary-out-none'))).toBe('No High or Low in the latest results.');
     expect(idsOf(none)).not.toContain('summary-out-none-icon-check');
     expect(idsOf(h)).not.toContain('summary-out-none');
   });

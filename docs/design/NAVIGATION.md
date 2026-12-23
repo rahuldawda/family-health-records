@@ -141,6 +141,11 @@ Bottom navigation bar (Android), 4 destinations, fixed order, each icon with a v
 | 4 | More | more_horiz | CM-5 Settings and the family list (see below) |
 
 The first three tabs and their order match Calm Mode, so a person switching looks does not get lost.
+
+Bottom bar and large text (web below 768 px, Android; design-manager, 23 Dec 2026): a tab word is never split or cut. The four tabs stay in one row
+while every word fits on one line, down to 320 px at normal text size (no side padding inside a tab). At large text, by the same rule Calm uses
+(Android: font scale 1.15 or more, or narrower than 20 text units; web: narrower than 20 text units), they become two rows of two: Home and Reports,
+then Trends and More. Each tab is at least 56 high; the reading and focus order does not change.
 Add a report: an extended floating action button "Add a report" (icon add) on Home and Reports, for roles who may add.
 
 Person selection: a button at the top of Home, Reports and Trends reads "Showing: <name>" (own person first,
@@ -225,7 +230,7 @@ disabled with a reason line ("Only the owner or a caregiver can add reports for 
 | update.banner | Update available: version <x> | Top of Home, dismissible, one button "Download" (STORY-089); Calm: large button |
 | lock.title | Locked | CM-6 |
 
-Offline banner shows words, never only an icon. Update banner appears at most once a day and only for a newer version. Locked: the lock screen
+Offline banner shows words, never only an icon. Update banner appears only for a newer version (GitHub is asked again 24 hours after it last answered). Locked: the lock screen
 (CM-6) covers everything and the window is marked secure (no content in the recents thumbnail). Removed from the family: SI-6, local data wiped.
 
 ## 9. Entry points from outside the app

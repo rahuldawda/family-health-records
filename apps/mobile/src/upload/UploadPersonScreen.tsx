@@ -4,11 +4,12 @@ import { useTranslation } from 'react-i18next';
 import { radius, space } from '@fhr/ui';
 import { UploadFrame } from './frame.tsx';
 import { Body, Button, Title, useColors, useScale, type Scale } from '../kit.tsx';
+import { disabledBox } from '../disabled-look.ts';
 
-export interface UploadPerson { id: string; name: string; isYou?: boolean; waiting?: boolean }
+export interface UploadPerson { id: string; name: string; isYou?: boolean; waiting?: boolean; /** Consent withdrawn: never listed, compared or named. */ withdrawn?: boolean }
 export interface UploadPersonProps { people: UploadPerson[]; onlyId: string | null; chosen: string | null; look?: Scale; onChoose: (id: string) => void; onContinue: () => void; onCancel: () => void }
 
-function PersonRow({ person, chosen, off, reason, onChoose }: { person: UploadPerson; chosen: boolean; off: boolean; reason: string | null; onChoose: () => void }) {
+export function PersonRow({ person, chosen, off, reason, onChoose }: { person: UploadPerson; chosen: boolean; off: boolean; reason: string | null; onChoose: () => void }) {
   const { t } = useTranslation();
   const c = useColors();
   const sc = useScale();
@@ -16,11 +17,11 @@ function PersonRow({ person, chosen, off, reason, onChoose }: { person: UploadPe
   return (
     <Pressable
       accessibilityRole="radio" accessibilityLabel={[person.name, you, reason].filter(Boolean).join(' ')} accessibilityState={{ checked: chosen, disabled: off }} testID={`upload-person-${person.id}`} onPress={off ? undefined : onChoose}
-      style={[styles.row, { minHeight: Math.max(72, sc.buttonMin), borderColor: chosen ? c.primary : c.outlineVariant, backgroundColor: chosen ? c.primaryContainer : 'transparent', opacity: off ? 0.7 : 1 }]}
+      style={[styles.row, { minHeight: Math.max(72, sc.buttonMin), borderColor: chosen ? c.primary : c.outlineVariant, backgroundColor: chosen ? c.primaryContainer : 'transparent' }, off ? disabledBox(c, false) : null]}
     >
-      <View importantForAccessibility="no" style={[styles.mark, { borderColor: c.primary, backgroundColor: chosen ? c.primary : 'transparent' }]} />
+      <View importantForAccessibility="no" style={[styles.mark, { borderColor: off ? c.onSurfaceVariant : c.primary, backgroundColor: chosen ? c.primary : 'transparent' }]} />
       <View style={styles.flex}>
-        <Text style={[sc.body, { color: c.onSurface, fontWeight: '700' }]}>{person.name}{you ? ` ${you}` : ''}</Text>
+        <Text style={[sc.body, { color: off ? c.onSurfaceVariant : c.onSurface, fontWeight: '700' }]}>{person.name}{you ? ` ${you}` : ''}</Text>
         {reason ? <Text style={[sc.body, { color: c.onSurfaceVariant }]}>{reason}</Text> : null}
       </View>
     </Pressable>

@@ -36,8 +36,8 @@ describe('STORY-028 S5-B8 the summary source (web)', () => {
     expect(offenders(/javascript:/i)).toEqual([]);
   });
   it('STORY-028 no hard-coded English: a rendered sentence comes from the catalogue (the lint rule reads the same; this catches a literal word of the contract in a screen)', () => {
-    expect(offenders(/>\s*(Out of range|Latest results|First result|None out of range|No High or Low results to show\.|Loading results|Needs a connection|No reports yet|Check them)\s*</)).toEqual([]);
-    expect(offenders(/['"`](Out of range|Latest results|First result|None out of range|No High or Low results to show\.|Loading results\.\.\.|Needs a connection|No reports yet)['"`]/)).toEqual([]);
+    expect(offenders(/>\s*(Out of range|Latest results|First result|None out of range|No High or Low in the latest results\.|Loading results|Needs a connection|No reports yet|Check them)\s*</)).toEqual([]);
+    expect(offenders(/['"`](Out of range|Latest results|First result|None out of range|No High or Low in the latest results\.|Loading results\.\.\.|Needs a connection|No reports yet)['"`]/)).toEqual([]);
   });
 });
 

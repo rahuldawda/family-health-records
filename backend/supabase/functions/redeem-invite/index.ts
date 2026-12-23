@@ -4,7 +4,7 @@
 // from the invite, and the Google subject is compared with auth.identities, never with user_metadata (users can edit that).
 // Any other body field is ignored. Contract: docs/testing/SLICE2_ACCEPTANCE.md section 5.
 import { dbCode, fail, isTokenShape, preflight, readJson, reply, tokenHashArg } from '../_shared/invite.ts';
-import { rpc, userIdOf } from '../_shared/rest.ts';
+import { AuthUnavailable, rpc, userIdOf } from '../_shared/rest.ts';
 import { withErrorBoundary } from '../_shared/errors.ts';
 
 const STATUS: Record<string, number> = {
@@ -54,7 +54,7 @@ Deno.serve(withErrorBoundary(async (req) => {
       return code && code in STATUS ? fail(STATUS[code]!, code) : fail(500, 'server_error');
     }
     return reply(200, { ok: true });
-  } catch {
-    return fail(500, 'server_error');
+  } catch (e) {
+    return e instanceof AuthUnavailable ? fail(503, 'service_unavailable') : fail(500, 'server_error');
   }
 }));

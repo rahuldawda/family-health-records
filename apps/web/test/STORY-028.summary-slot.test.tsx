@@ -157,9 +157,9 @@ describe('STORY-028 AC-4 Out of range comes first; every card has icon, colour w
     const cards = idsOf(hk).filter((i) => i.startsWith('summary-card-'));
     expect(new Set(cards).size).toBe(cards.length);
   });
-  it('STORY-028 AC-4 "No High or Low results to show." with no icon when values exist and none is High or Low; it is absent when something is out of range', () => {
+  it('STORY-028 AC-4 "No High or Low in the latest results." with no icon when values exist and none is High or Low; it is absent when something is out of range', () => {
     const none = render({ view: content([fine('GLU_FASTING', '90', '2026-02-01')]) });
-    expect(text(byId(none, 'summary-out-none'))).toBe('No High or Low results to show.');
+    expect(text(byId(none, 'summary-out-none'))).toBe('No High or Low in the latest results.');
     expect(idsOf(none)).not.toContain('summary-out-none-icon-check');
     expect(idsOf(h)).not.toContain('summary-out-none');
   });
@@ -281,7 +281,7 @@ describe('STORY-028 the states (contract section 4)', () => {
     expect(text(byId(h, 'summary-offline'))).toContain('Connect to the internet, then try again.');
     expect(pageText(h)).not.toMatch(/saved copy/i);
   });
-  it('STORY-028 content exposes one readiness id: summary-out holds the cards or "No High or Low results to show." (never the other states\' ids)', () => {
+  it('STORY-028 content exposes one readiness id: summary-out holds the cards or "No High or Low in the latest results." (never the other states\' ids)', () => {
     const h = render({ view: content([high('K', '6', '2026-03-01', 'mmol/L')]) });
     for (const id of ['summary-waiting', 'summary-empty', 'summary-empty-read', 'summary-error', 'summary-offline', 'summary-loading']) expect(idsOf(h), id).not.toContain(id);
     expect(idsOf(h)).toContain('summary-out');

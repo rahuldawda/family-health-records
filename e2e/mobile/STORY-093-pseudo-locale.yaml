@@ -20,9 +20,21 @@ tags:
 - assertVisible:
     id: home-title
     text: ".*[\\u00C0-\\u024F].*"
+# the summary above it arrives after Home does and pushes this line below the fold: wait for the summary (no reports for this person), then scroll to the line
+- extendedWaitUntil:
+    visible:
+      id: summary-empty
+    timeout: 30000
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: home-pages
+    direction: DOWN
+    timeout: 20000
 - assertVisible:
     id: home-pages
     text: ".*[\\u00C0-\\u024F].*"
+- assertNotVisible: "2 pages"
 # the count survives the pseudo-localiser and no raw placeholder leaks
 - assertVisible:
     id: home-pages
