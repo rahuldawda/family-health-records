@@ -7,7 +7,7 @@ const isCI = Boolean(process.env.CI);
 process.env.E2E_ACK_DISCLAIMER = '1'; // STORY-090 harness: new accounts have read the current disclaimer (resetSql in e2e/support/seed.ts); the functions int tests do not set this
 // STORY-109: the made-up contact the build under test carries (long on purpose: it must wrap). The specs read it from the E2E_ names; CI's build step must set the two VITE_ names to the same words.
 process.env.E2E_PRIVACY_CONTACT_NAME = 'Example Contact Person With A Very Long Name To Wrap';
-process.env.E2E_PRIVACY_CONTACT_EMAIL = 'example-person-who-answers-privacy-questions@family-health-records.example';
+process.env.E2E_PRIVACY_CONTACT_EMAIL = 'example-person-who-answers-privacy-questions@family-health-records.invalid';
 
 export default defineConfig({
   testDir: '../../e2e/web',

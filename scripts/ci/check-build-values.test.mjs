@@ -5,7 +5,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { missingValues, REQUIRED } from './check-build-values.mjs';
+import { madeUpValues, missingValues, REQUIRED } from './check-build-values.mjs';
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
 const script = fileURLToPath(new URL('./check-build-values.mjs', import.meta.url));
@@ -28,6 +28,35 @@ test('the command fails with the names and never prints a value', () => {
   assert.doesNotMatch(bad.stdout + bad.stderr, /x-value/);
   assert.equal(run('web', full('web')).status, 0);
   assert.equal(run('ios', {}).status, 2);
+});
+
+test('STORY-109 a production build refuses a made-up privacy contact, and never prints it', () => {
+  for (const [target, prefix] of [['web', 'VITE'], ['mobile', 'EXPO_PUBLIC']]) {
+    const name = `${prefix}_PRIVACY_CONTACT_NAME`;
+    const email = `${prefix}_PRIVACY_CONTACT_EMAIL`;
+    for (const bad of ['a@b.invalid', 'a@b.example', 'a@b.test', 'a@localhost', 'a@example.com', 'a@mail.example.org', ' A@EXAMPLE.NET ']) {
+      assert.match(madeUpValues(target, { ...full(target), [email]: bad }).join(), new RegExp(`^${email} `), bad);
+    }
+    for (const bad of ['Example Contact', 'Test Person']) assert.match(madeUpValues(target, { ...full(target), [name]: bad }).join(), new RegExp(`^${name} `), bad);
+    // shapes that only look a little like a made-up value pass
+    assert.deepEqual(madeUpValues(target, { ...full(target), [email]: 'a@myexample.com', [name]: 'Testa Rossi' }), []);
+    const out = run(target, { ...full(target), [email]: 'x-secret@b.invalid' });
+    assert.equal(out.status, 1);
+    assert.match(out.stderr, new RegExp(`title=Made-up build value::.*${email} \\(repository secret PRIVACY_CONTACT_EMAIL\\)`));
+    assert.doesNotMatch(out.stdout + out.stderr, /x-secret/);
+  }
+});
+test('STORY-109 every test build sets the made-up contact, and a production build would refuse each of those values', () => {
+  for (const [file, target, prefix] of [['.github/workflows/ci.yml', 'web', 'VITE'], ['scripts/ci/test-local.sh', 'web', 'VITE'], ['.github/workflows/ci.yml', 'mobile', 'EXPO_PUBLIC'], ['scripts/ci/e2e-backend.sh', 'mobile', 'EXPO_PUBLIC']]) {
+    const values = {};
+    for (const key of ['NAME', 'EMAIL']) {
+      const name = `${prefix}_PRIVACY_CONTACT_${key}`;
+      const found = read(file).match(new RegExp(`${name}(?:: |=)"?([^"\n]+)"`));
+      assert.ok(found, `${file}: ${name}`);
+      values[name] = found[1];
+    }
+    assert.equal(madeUpValues(target, { ...full(target), ...values }).length, 2, file);
+  }
 });
 
 function sources(dir, out = []) {

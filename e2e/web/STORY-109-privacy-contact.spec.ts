@@ -1,5 +1,5 @@
 // STORY-109 (web): who runs the app and how to reach them. AC1 (the public Privacy page), AC3 (the delete-account page links to it), AC7 (200% text at 360 px: a long name and address wrap, uncut;
-// the link is named for what it does and is at least 48 px high; axe). The build under test carries the made-up contact below (playwright.config.ts, scripts/ci/test-local.sh): an .example address only.
+// the link is named for what it does and is at least 48 px high; axe). The build under test carries the made-up contact below (playwright.config.ts, scripts/ci/test-local.sh): an .invalid address only.
 import { expect, test, type Page } from '@playwright/test';
 import { expectNoAxeViolations } from './support/app.ts';
 
@@ -8,7 +8,7 @@ const EMAIL = process.env.E2E_PRIVACY_CONTACT_EMAIL ?? '';
 const at = (page: Page, id: string) => page.getByTestId(`privacy-contact-${id}`);
 
 test('STORY-109 AC-1 anyone, signed out, finds the name and email on /privacy under "Who runs this app"', async ({ page }) => {
-  expect(EMAIL).toMatch(/\.example$/);
+  expect(EMAIL).toMatch(/\.invalid$/);
   await page.goto('/privacy');
   const section = page.locator('#who');
   await expect(section.getByRole('heading', { name: 'Who runs this app' })).toBeVisible();
