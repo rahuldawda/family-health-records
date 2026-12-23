@@ -6,14 +6,14 @@ import { readLayouts } from '../src/extraction/values.ts';
 import { cells, pageOf } from './helpers/page.ts';
 
 const ON = parseThresholds({ ...raw, autoAcceptOn: true });
-async function read(...row: string[]) {
+async function read(...row: Parameters<typeof cells>) {
   const page = { ...pageOf([cells('Test', 'Result', 'Unit', 'Reference Range'), cells(...row)]), images: [], invisibleText: false };
   const r = await readLayouts({ pages: [page] }, ON);
   if (!r) throw new Error('unreadable');
   return r.values;
 }
-const status = async (...row: string[]) => (await read(...row)).map((v) => v.verification_status);
-const held = async (...row: string[]) => { const s = await status(...row); expect(s.length).toBeGreaterThan(0); expect(s).not.toContain('auto_accepted'); };
+const status = async (...row: Parameters<typeof cells>) => (await read(...row)).map((v) => v.verification_status);
+const held = async (...row: Parameters<typeof cells>) => { const s = await status(...row); expect(s.length).toBeGreaterThan(0); expect(s).not.toContain('auto_accepted'); };
 
 describe('STORY-108 Urea', () => {
   it.each([['Urea', '38', 'mg/dL', '17 - 43'], ['Urea', '6.4', 'mmol/L', '2.8 - 7.2']])('STORY-108 control: %s %s %s in its own range is accepted', async (...row) => {

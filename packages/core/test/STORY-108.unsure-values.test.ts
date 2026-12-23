@@ -6,15 +6,14 @@ import { cells, pageOf } from './helpers/page.ts';
 type Answer = 'ready' | 'invalid' | 'failed' | 'silent';
 async function build(answers: Answer[], over: Partial<UploadPorts['api']> = {}) {
   let made = 0;
-  const api = {
+  const api = Object.assign({
     createUpload: vi.fn(async () => ({ ok: true as const, documentId: `doc-${++made}`, url: 'u', headers: {}, duplicate: false })),
     savePages: vi.fn(async () => true),
     saveValues: vi.fn(async (_rows: unknown[]) => ({ ok: true as const, pending: 1 })),
     put: vi.fn(async () => true),
     complete: vi.fn(async (_id: string) => { const a = answers.shift() ?? 'ready'; if (a === 'silent') throw new TypeError('timed out'); return a; }),
     abandonUpload: vi.fn(async (_id: string) => true),
-    ...over,
-  };
+  }, over);
   const ports = {
     limits: { maxUploadBytes: null },
     engines: {
