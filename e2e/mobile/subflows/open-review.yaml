@@ -20,6 +20,11 @@ appId: dev.fhr.app
       visible:
         id: upload-continue
     commands:
+      - scrollUntilVisible:
+          element:
+            id: upload-person-${PERSON_ID}
+          direction: DOWN
+          timeout: 20000
       - tapOn:
           id: upload-person-${PERSON_ID}
       - tapOn:
