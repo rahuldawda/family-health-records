@@ -74,11 +74,13 @@ is enough to run everything:
 | 3 | the protected-test lists (`.claude/protected-tests.txt` and `.claude/protected-tests.d/*.txt`), or any file named in them | **All 8 jobs** |
 | 4 | anything under `scripts/ci/` | **All 8 jobs** |
 | 5 | test harnesses: `vitest*.config.*` anywhere, `playwright*.config.*` anywhere, `test/helpers/**` anywhere, `e2e/package.json` | **All 8 jobs** |
+| 5b | `DOC_INPUTS`: `docs/compliance/**` and `docs/INSTALL_GUIDE.md` (tests read them; see "Documents that tests read") | `unit` (the consent texts also `web-e2e`) |
 | 6 | documentation and agent configuration: `docs/**`, any `*.md`, `.claude/**` (except rule 3), `LICENSE*` | counts as docs (see below) |
 | 7 | `fixtures/**` | `unit`, `golden` |
 | 8 | `e2e/web/**` | `web-e2e` |
 | 9 | `e2e/mobile/**` (Maestro flows) | `android` |
 | 9b | `e2e/support/**` (stand-in OIDC provider, seed, flow helpers: used by Playwright, Maestro and the backend contract tests) | `functions`, `web-e2e`, `android` |
+| 9c | `packages/core/src/consent-versions.ts` (imported by the shared seed of the function tests) | `functions`, plus rule 10 |
 | 10 | a file inside a workspace package | the packages Turborepo reports as affected, mapped as in the next table |
 | 11 | any other file (outside every package, not listed above) | **All 8 jobs** (fail safe) |
 
@@ -94,7 +96,7 @@ is enough to run everything:
 | `@fhr/web` | `unit`, `web-e2e` |
 | `@fhr/mobile` | `unit`, `android` |
 | `@fhr/ops` | `unit`, `db` (it runs the backup and restore pipeline), `functions` (ops integration tests) |
-| `@fhr/backend` (`backend/supabase`) | `db`, `functions`, and `web-e2e` and `android` (both start the local backend: migrations, Auth config, Edge Functions) |
+| `@fhr/backend` (`backend/supabase`) | `unit` (core and ops tests read backend files), `db`, `functions`, and `web-e2e` and `android` (both start the local backend: migrations, Auth config, Edge Functions) |
 | `@fhr/e2e` | nothing by itself: rules 8 and 9 and the next row pick the job by folder |
 | a package not in this table | **All 8 jobs** (fail safe, and the self-test checks it) |
 
@@ -141,11 +143,13 @@ ran "849 tests using 1 worker" and got through 300 of them in 17.3 min of test t
 job limit at 08:18:14). Chromium alone, 283 tests, took 16.4 min (08:00:40 to 08:17:03), so about 17 tests per minute, 3.5 s a test, with 58 failing tests
 that wait out 6 s timeouts. The whole suite would take about 49 min. Setup before the first test was 2.6 min.
 
-**Layout.** `ci.yml` job `web-e2e-shard` is a matrix `shard: [1, 2, 3, 4, 5]`, `fail-fast: false`, named `web-e2e (shard i/5)`. Each shard has its own runner, its own
+**Layout.** `ci.yml` job `web-e2e-shard` is a matrix `shard: [1, 2, 3, 4, 5, 6, 7]`, `fail-fast: false`, named `web-e2e (shard i/7)`. Each shard has its own runner, its own
 local Supabase stack, stand-in, shim and functions (the same steps as before; workers stay at 1 per database) and runs
-`pnpm --filter @fhr/web exec playwright test --shard=i/5`. A final job named exactly **`web-e2e`** needs all five and fails unless their combined result is
+`pnpm --filter @fhr/web exec playwright test --shard=i/7`. A final job named exactly **`web-e2e`** needs all seven and fails unless their combined result is
 `success`; it is the required status check, so the ruleset does not change (only the owner could change it). The shard names are different strings, so they
 are not required checks and a renamed shard never blocks a merge.
+
+**Seven shards, 23 Dec 2026.** The suite grew with S5-A9, S5-B7, S5-B8 and S5-B9. The Playwright step of 15 shards in three runs with five shards (51293822813, 51291892552, 51297504560) took 460 to 904 s, and shard 4 of #149 (run 51290445234, job 158442742266) was cut off at the 16-minute limit with no failing test. Seven shards bring the expected time to about five sevenths of that (not measured yet: read it from the first runs). The limits stay at 16 and 25 min. This replaces the choice of five shards below.
 
 **Shard time budget, 22 Dec 2026.** The Playwright step limit was 12 min and the job limit 20. Measured from the step timings of five recent green `main` runs (51073837720, 51066655772, 51060018881, 51029718387, 51004104100; `gh api .../actions/runs/<id>/jobs`): 25 shard runs, the Playwright step took 325 to 599 s (median about 430 s; shard 4 was the slowest in four of five runs, about 590 s). Two failed shards, with 378 of 380 tests passed and no failing test, were cut off by the limit: PR #113 job 157692087311 (run 51068347481, shard 4/5, step 733 s, job 909 s) and PR #121 job 157716680617 (run 51076988409, shard 1/5, step 732 s, job 921 s). The same shard on a slower runner took about 1.2 to 2 times the green time, so the limit sat 20 percent above the slowest failures' work. **Chosen: keep five shards, step limit 16 min, job limit 25 min.** A sixth shard was not chosen: every shard repeats about 3 min of setup (the supabase-images step alone is 85 to 90 s), Playwright splits by file so the slowest shard would stay near 590 s, and it would not remove the slow-runner case that caused both failures. Worst case with the new limits is about 3 + 16 + 1 = 20 min. If a shard needs more than 16 min, rebalance by file before raising it again.
 
@@ -155,7 +159,7 @@ wait out their timeouts. **These are estimates from one run, not measured shard 
 every shard is under 12 min.
 
 **Other rules.**
-- `changes.mjs` gates all five: every shard reads `needs.changes.outputs.web_e2e` and prints "not affected" when it is false, so a skipped suite is five green
+- `changes.mjs` gates all seven: every shard reads `needs.changes.outputs.web_e2e` and prints "not affected" when it is false, so a skipped suite is seven green
   shards and a green `web-e2e`. `changes.mjs` and its test did not change (the job key `web-e2e` is the aggregate).
 - `fail-fast` (the cancel job on pull requests) matches failed jobs by `conclusion == "failure"`, whatever the name, so a failed shard cancels the run.
 - Reports: one artefact per shard on failure, `playwright-report-shard-i`.
@@ -190,7 +194,7 @@ Gradle and AVD caches.
 | `db` | Supabase CLI 3.7.0, `supabase start --workdir backend` (migrations applied; unused services excluded), `pnpm db:test` (`supabase test db`, pgTAP), then the real backup and restore run through the local session pooler ("End-to-end proof" below) | about 2.3 min |
 | `functions` | `supabase start`, random masked `JOB_SECRET` and `WATCHDOG_SECRET` in a temp env file outside the repo, `supabase functions serve --env-file` in the background, wait until it answers, export `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_DB_URL` from `supabase status -o env`, then `pnpm --filter @fhr/backend test:int` and `pnpm --filter @fhr/ops test:int` | 1.8 to 2.9 min |
 | `golden` | `pnpm test:golden` (`@fhr/core`, `vitest.golden.config.ts`). Slice 1 has no golden tests: the config sets `passWithNoTests` so the job passes; remove that flag when the first golden test lands | about 0.4 min |
-| `web-e2e` | (slice 2: local Supabase, stand-in, shim and functions first, see "Slice 2" below) build `@fhr/web` with the E2E flag, install Playwright Chromium, Firefox and WebKit with `--with-deps`, `playwright test --shard=i/5` (Playwright config in `apps/web`, tests in `e2e/web`, axe included). Five shard jobs `web-e2e (shard i/5)` plus the required `web-e2e` job that needs them (see "web-e2e shards"). Report uploaded only on failure, one per shard | about 13 min per shard (estimate, see below) |
+| `web-e2e` | (slice 2: local Supabase, stand-in, shim and functions first, see "Slice 2" below) build `@fhr/web` with the E2E flag, install Playwright Chromium, Firefox and WebKit with `--with-deps`, `playwright test --shard=i/7` (Playwright config in `apps/web`, tests in `e2e/web`, axe included). Seven shard jobs `web-e2e (shard i/7)` plus the required `web-e2e` job that needs them (see "web-e2e shards"). Report uploaded only on failure, one per shard | about 13 min per shard (estimate, see below) |
 | `android` | (slice 2: local backend, stand-in and shim, E2E build flags, slice 2 flows in the English boot; the backend stays up for the pseudo boot; see "Slice 2" below) JDK 17, Android platform and build tools, KVM udev rule, `prebuild:android`, `build:apk` (Gradle release), `zipalign -c -P 16 -v 4` (16 KB), `check:apk` (aapt2: target SDK 36 and permission allowlist), signature check (the APK is already signed with the Expo template's public debug key; a throwaway key is only the fallback for an unsigned build), Maestro 2.14.0, emulator API 36 (AVD snapshot cache), flows STORY-095-api36-smoke, STORY-091, 067, 085 and 078 on the first emulator boot (then design screenshots), then STORY-093-pseudo-locale (quarantined, issue #3) on a second emulator boot (snapshot load, `-no-snapshot-save`) where the script sets `persist.sys.locale` to en-XA as root and does a full `adb reboot`, then waits for `sys.boot_completed` (no zygote restart; `-prop` is rejected by the emulator, run 50527547723) (a per-app locale does not survive the flow's clearState). Maestro output and the screenshots of the synthetic screen are uploaded on every run and kept 7 days | Cold Gradle cache 15.7 to 27.4 min (Gradle 11.6 to 16.4 min). Warm 15.3 min (PR #12, run 50589123910) and 17.5 min (PR #11), both measured with the caches hit; the earlier 22.4 min (PR #9, run 50524982072) is stale. The two always-on STORY-100 flows add about 2.5 min, so a PR should stay under 20 min: check it on the first green slice 3 run and record the number here. The long pole; see "Budget risk" |
 | `security` | `check-repo-hygiene.mjs` (protected tests present, no private or key files, synthetic fixtures, migration file names, and README.md names every package and isn't the starter-kit text), `secret-scan.mjs`, `pnpm audit --audit-level high --prod`, `check-licenses.mjs`, CodeQL `javascript-typescript` | 1 to 1.3 min |
 
@@ -256,6 +260,11 @@ that as unverified); the first run answers it.
 | AVD snapshot | `actions/cache` on `~/.android/avd/*` and `~/.android/adb*`, built by a first emulator run on a miss | `avd-<os>-api<level>-google_apis-x86_64-v1` (bump `v1` to force a rebuild) |
 | Playwright browsers | `actions/cache` on `~/.cache/ms-playwright` | Playwright version from `pnpm-lock.yaml` plus the browser list (see "Playwright browser cache") |
 | Supabase images | `actions/cache/restore` and `/save` on a `docker save` tarball, written by the `supabase-images` job and restored by `.github/actions/supabase-images` | `supabase-images-v1-cli<CLI version>-<hash of backend/supabase/config.toml>` (bump `v1` to force a rebuild) |
+
+Turborepo results are not reused: `test`, `typecheck` and `test:int` set `"cache": false` in `turbo.json`, and
+`scripts/ci/changes.test.mjs` fails if a task with a verdict does not. Turborepo hashes a package's own files and its
+declared dependencies only, and our tests and type checks read more (other packages, fixtures, docs,
+`tsconfig.base.json`), so a replayed result can hide a failure (23 Dec 2026).
 
 GitHub scopes caches by branch: a PR can read caches written on `main` but not on other PRs. The first run
 after a cache change is cold; the `push` to `main` run seeds the caches the next PRs use. GitHub evicts caches
@@ -876,6 +885,10 @@ Each part keeps what the one job had: the redacted diagnostics of a failed flow,
 ## Engine self-test: what ended the driver (devops-release, 23 Dec 2026)
 
 Job 158359465552 (PR 142): `Device server died during 'viewHierarchy'` 45 s into the self-test, with the app alive at stage `memory`. The cause is **not known**: the step's log filter dropped the lines that would say it. It now also prints, on failure (`scripts/ci/engines-diagnostics.sh`): the emulator's memory at the start, every 5 s while the flow ran and at the failure; the system's lines about processes killed or died and low memory (including the events buffer); kernel out-of-memory lines; and whether the driver is still running. After each failed attempt it prints the errors and stack of `maestro.log`, the command status and the device's warnings, and before each attempt the device's uptime, load, free memory and front activity. No retry and no longer timeout for this message: it could hide a memory fault in the app.
+
+## Documents that tests read (devops-release, 23 Dec 2026)
+
+A pull request that changes only documentation runs `lint-types` and `security`. The exceptions are `DOC_INPUTS` in `scripts/ci/changes.mjs`: `docs/INSTALL_GUIDE.md` also runs `unit` (STORY-111), `docs/compliance/consent-texts/` also runs `unit` and `web-e2e`, and the rest of `docs/compliance/` also runs `unit`. No test result is replayed: `turbo.json` caches none (see "Turborepo results are not reused"). A new test that reads a document on every pull request adds it to `DOC_INPUTS`; `scripts/ci/changes.test.mjs` fails for an `ops/test` file that does not.
 
 ## Migration versions (devops-release, 20 Dec 2026)
 

@@ -61,8 +61,9 @@ describe('STORY-058 the people load ends when the server never answers', () => {
 
   it('STORY-058 a silent list-withdrawn read does not hold the people back for ever', async () => {
     const choice = createPersonChoice(personChoicePort(api({ up: true, silent: /list-withdrawn/ }), async () => TOKEN));
-    await after(choice.load(), LIMIT);
-    expect(choice.state().status).toBe('ready');
+    // the stored person here has no sign-in, so the list is asked once more before anybody is shown (security L1)
+    await after(choice.load(), 2 * LIMIT);
+    expect(choice.state().status).toBe('error');
   });
 
   it('STORY-058 a family check nobody answers is "offline": nothing is cleared and nobody is signed out', async () => {
