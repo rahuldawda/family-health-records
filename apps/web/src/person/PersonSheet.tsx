@@ -138,7 +138,7 @@ export function WhoseButton(p: { name: string; isYou?: boolean; everyone?: boole
 }
 
 /** The "person gone" message: one nameless string, announced, dismissible with a labelled text button, hidden by itself (8 s here; paused while the pointer or focus is on it). */
-export function WhoseGone({ onDismiss, ms = goneDismissMs(false) }: { onDismiss: () => void; ms?: number }) {
+export function WhoseGone({ onDismiss, ms = goneDismissMs(false), live = true }: { onDismiss: () => void; ms?: number; /** False inside a screen that already has one outer live region (the Trends tab): no role of its own, so it is announced once. */ live?: boolean }) {
   const { t } = useTranslation();
   const [paused, setPaused] = useState(false);
   const done = useRef(onDismiss);
@@ -149,7 +149,7 @@ export function WhoseGone({ onDismiss, ms = goneDismissMs(false) }: { onDismiss:
     return () => clearTimeout(id);
   }, [paused, ms]);
   return (
-    <div className="whose-gone" role="status" data-testid="whose-gone" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}>
+    <div className="whose-gone" role={live ? 'status' : undefined} data-testid="whose-gone" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}>
       <span>{t('person.gone')}</span>
       <button type="button" className="btn btn-text whose-gone-dismiss" data-testid="whose-gone-dismiss" onClick={onDismiss}>{t('common.dismiss')}</button>
     </div>
@@ -157,7 +157,7 @@ export function WhoseGone({ onDismiss, ms = goneDismissMs(false) }: { onDismiss:
 }
 
 /** "We could not remember your choice." under the button when a pick could not be saved (the tab switched for this session anyway). */
-export function WhoseNotSaved() {
+export function WhoseNotSaved({ live = true }: { live?: boolean } = {}) {
   const { t } = useTranslation();
-  return <p className="note whose-not-saved" role="status" data-testid="whose-not-saved">{t('person.notSaved')}</p>;
+  return <p className="note whose-not-saved" role={live ? 'status' : undefined} data-testid="whose-not-saved">{t('person.notSaved')}</p>;
 }
