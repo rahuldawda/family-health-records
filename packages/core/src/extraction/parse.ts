@@ -2,7 +2,7 @@
 // A row is kept only with a dictionary marker, or with a recognised unit and a printed range (DOCUMENT_PIPELINE 6.6). Nothing is guessed: a range that is not printed stays null,
 // "Nil" is text and never 0, and a name the dictionary does not print is kept with marker_code null. Contract: docs/testing/s5/S5-A2.md.
 import { isPanelHeading, matchMarker, mayBePartOfName, nameKey, otherSpecimens } from './matching.ts';
-import { dictEntries, entryOf, foldUnit } from './units.ts';
+import { dictEntries, entryOf, foldUnit, rangeScaleMismatch } from './units.ts';
 
 export interface TextItem { text: string; x: number; y: number; w: number; h: number }
 /** Points, origin top-left, `y` the top of the item. */
@@ -19,6 +19,8 @@ export interface ParsedRow {
   value_unreadable: boolean;
   /** the printed range has its bounds the wrong way round (17.0 - 13.0): kept as printed text, no bounds, and the row is for review */
   range_reversed: boolean;
+  /** the printed range is in another scale than the value: its bounds are dropped and a person looks */
+  range_scale_mismatch?: boolean;
   /** how the name matched (matching.ts `reason` and whether the printed name is a listed misspelling): used by the confidence score */
   match: { reason: string; review: boolean; misspelling: boolean; suggestion: string | null };
   /** something around the row says a person must look: a line that may be part of its name, or a "previous" or "control" heading */
@@ -388,14 +390,17 @@ export function readPage(page: unknown, carry?: PageState): { rows: ParsedRow[];
       const undecided = code === null && /^(?:no_context|context_conflict|ambiguous_name|unit_conflict|split_name)$/.test(m.reason);
       if (code === null && !undecided && !(s.unit_text !== null && s.ref_range_text !== null)) continue;
       if (entry && entry.value_type === 'numeric' && s.unit_text === null && s.ref_range_text === null && !s.unreadable) continue;
+      // a range in another scale than the value: no bounds, so no High or Low comes from it; the printed words stay, and so does the laboratory's own letter
+      const scaled = rangeScaleMismatch(code, s.unit_text, s.ref_range_text, s.ref_low, s.ref_high);
+      const low = scaled ? null : s.ref_low; const high = scaled ? null : s.ref_high;
       let flag: 'H' | 'L' | null = null;
       if (s.flag === 'H' || s.flag === 'L') flag = s.flag;
-      else if (s.flag === '*' && s.value !== null) flag = s.ref_high !== null && s.value > s.ref_high ? 'H' : s.ref_low !== null && s.value < s.ref_low ? 'L' : null;
+      else if (s.flag === '*' && s.value !== null) flag = high !== null && s.value > high ? 'H' : low !== null && s.value < low ? 'L' : null;
       const key = nameKey(s.name);
       const misspelling = !!entry && entry.misspellings.some((x) => nameKey(x) === key) && !entry.synonyms.some((x) => nameKey(x) === key);
       rows.push({
         raw_text: s.items.map((i) => i.text).join(' '), raw_name: s.name, marker_code: code, value_text: s.value_text, value: s.value, qualifier: s.qualifier,
-        unit_text: s.unit_text, ref_range_text: s.reversed ? null : s.ref_range_text, ref_low: s.ref_low, ref_high: s.ref_high, flag_printed: flag, value_unreadable: s.unreadable, range_reversed: s.reversed, page: page.page,
+        unit_text: s.unit_text, ref_range_text: s.reversed ? null : s.ref_range_text, ref_low: low, ref_high: high, range_scale_mismatch: scaled, flag_printed: flag, value_unreadable: s.unreadable, range_reversed: s.reversed, page: page.page,
         bbox: toBox(s.rects, page), value_bbox: toBox(s.valueRects, page), panel: r.panel,
         match: { reason: m.reason, review: m.review, misspelling, suggestion: m.suggestion },
         held: r.held || beside !== null,

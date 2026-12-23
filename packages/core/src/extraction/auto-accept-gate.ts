@@ -11,7 +11,7 @@
 import { markerDictionary, getMarker } from '../markers/index.ts';
 import { entryOf, foldUnit } from './units.ts';
 
-export type HoldReason = 'lookalike' | 'review_context' | 'ambiguous_label' | 'match_review' | 'fuzzy' | 'unit' | 'inequality' | 'unverified_entry' | 'unverified_label' | 'unverified_unit' | 'timing' | 'unitless' | 'row_context' | 'no_possible_range' | 'outside_possible_range';
+export type HoldReason = 'range_scale' | 'lookalike' | 'review_context' | 'ambiguous_label' | 'match_review' | 'fuzzy' | 'unit' | 'inequality' | 'unverified_entry' | 'unverified_label' | 'unverified_unit' | 'timing' | 'unitless' | 'row_context' | 'no_possible_range' | 'outside_possible_range';
 
 interface Rule { type?: string; id?: string }
 interface Ctx { target?: string; review?: boolean }

@@ -1,0 +1,17 @@
+{
+  "fixture_id": "rs23-creatinine-umol-range-mg-dl",
+  "synthetic": true,
+  "control": false,
+  "value": {
+    "printed_name": "Creatinine",
+    "value_text": "88",
+    "unit": "umol/L",
+    "flag": null,
+    "ref_range_text": "0.7 - 1.3",
+    "marker_code": "CREAT",
+    "ref_low": null,
+    "ref_high": null,
+    "status": "no_range",
+    "routing": "pending"
+  }
+}

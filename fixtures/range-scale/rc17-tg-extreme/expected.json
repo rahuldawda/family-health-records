@@ -1,0 +1,17 @@
+{
+  "fixture_id": "rc17-tg-extreme",
+  "synthetic": true,
+  "control": true,
+  "value": {
+    "printed_name": "Triglycerides",
+    "value_text": "1500",
+    "unit": "mg/dL",
+    "flag": "H",
+    "ref_range_text": "< 150",
+    "marker_code": "TG",
+    "ref_low": null,
+    "ref_high": 150,
+    "status": "high",
+    "routing": "pending"
+  }
+}

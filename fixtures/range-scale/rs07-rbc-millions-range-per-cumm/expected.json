@@ -1,0 +1,17 @@
+{
+  "fixture_id": "rs07-rbc-millions-range-per-cumm",
+  "synthetic": true,
+  "control": false,
+  "value": {
+    "printed_name": "RBC Count",
+    "value_text": "4.5",
+    "unit": "million/cumm",
+    "flag": null,
+    "ref_range_text": "4500000 - 5500000",
+    "marker_code": "RBC",
+    "ref_low": null,
+    "ref_high": null,
+    "status": "no_range",
+    "routing": "pending"
+  }
+}

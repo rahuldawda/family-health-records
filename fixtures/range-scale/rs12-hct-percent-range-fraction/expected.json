@@ -1,0 +1,17 @@
+{
+  "fixture_id": "rs12-hct-percent-range-fraction",
+  "synthetic": true,
+  "control": false,
+  "value": {
+    "printed_name": "Hematocrit",
+    "value_text": "42",
+    "unit": "%",
+    "flag": null,
+    "ref_range_text": "0.36 - 0.46",
+    "marker_code": "HCT",
+    "ref_low": null,
+    "ref_high": null,
+    "status": "no_range",
+    "routing": "pending"
+  }
+}

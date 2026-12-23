@@ -1,0 +1,17 @@
+{
+  "fixture_id": "rs14-plt-lower-bound-range-lakhs",
+  "synthetic": true,
+  "control": false,
+  "value": {
+    "printed_name": "Platelet Count",
+    "value_text": "5000",
+    "unit": "/cumm",
+    "flag": null,
+    "ref_range_text": "> 1.5",
+    "marker_code": "PLT",
+    "ref_low": null,
+    "ref_high": null,
+    "status": "no_range",
+    "routing": "pending"
+  }
+}

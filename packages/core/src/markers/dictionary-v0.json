@@ -368,6 +368,13 @@
         "LABCORP",
         "AUTHORED"
       ],
+      "range_scale": {
+        "min": 12.93,
+        "below": 500,
+        "unit": "mg/dL",
+        "basis": "below = the possible-range high of CHOL_TOTAL (possible-ranges.json); min = below / 38.67, the smallest step from the canonical unit to another unit of this marker. No new medical number",
+        "sources": []
+      },
       "code": "CHOL_TOTAL",
       "name": "Total cholesterol",
       "panels": [
@@ -486,6 +493,13 @@
         "PMC_SI",
         "AUTHORED"
       ],
+      "range_scale": {
+        "min": 11.3,
+        "below": 1000,
+        "unit": "mg/dL",
+        "basis": "below = the possible-range high of TG (possible-ranges.json); min = below / 88.5, the smallest step from the canonical unit to another unit of this marker. No new medical number",
+        "sources": []
+      },
       "code": "TG",
       "name": "Triglycerides",
       "panels": [
@@ -600,6 +614,13 @@
         "CT_PROTOCOL",
         "AUTHORED"
       ],
+      "range_scale": {
+        "min": 3.879,
+        "below": 150,
+        "unit": "mg/dL",
+        "basis": "below = the possible-range high of HDL_C (possible-ranges.json); min = below / 38.67, the smallest step from the canonical unit to another unit of this marker. No new medical number",
+        "sources": []
+      },
       "code": "HDL_C",
       "name": "HDL cholesterol",
       "panels": [
@@ -719,6 +740,13 @@
         "CT_PROTOCOL",
         "AUTHORED"
       ],
+      "range_scale": {
+        "min": 10.35,
+        "below": 400,
+        "unit": "mg/dL",
+        "basis": "below = the possible-range high of LDL_C (possible-ranges.json); min = below / 38.67, the smallest step from the canonical unit to another unit of this marker. No new medical number",
+        "sources": []
+      },
       "code": "LDL_C",
       "name": "LDL cholesterol",
       "panels": [
@@ -825,6 +853,13 @@
         "LABCORP",
         "AUTHORED"
       ],
+      "range_scale": {
+        "min": 2.586,
+        "below": 100,
+        "unit": "mg/dL",
+        "basis": "below = the possible-range high of VLDL_C (possible-ranges.json); min = below / 38.67, the smallest step from the canonical unit to another unit of this marker. No new medical number",
+        "sources": []
+      },
       "code": "VLDL_C",
       "name": "VLDL cholesterol",
       "panels": [
@@ -916,6 +951,13 @@
         "LOINC_TX",
         "AUTHORED"
       ],
+      "range_scale": {
+        "min": 12.93,
+        "below": 500,
+        "unit": "mg/dL",
+        "basis": "below = the possible-range high of CHOL_TOTAL (possible-ranges.json); min = below / 38.67, the smallest step from the canonical unit to another unit of this marker; non-HDL cholesterol is total cholesterol less HDL, so it cannot exceed it. No new medical number",
+        "sources": []
+      },
       "code": "NON_HDL_C",
       "name": "Non-HDL cholesterol",
       "panels": [
@@ -1104,6 +1146,13 @@
         "UNIT_IDENTITY",
         "AUTHORED"
       ],
+      "range_scale": {
+        "min": 10,
+        "below": 100,
+        "unit": "g/dL",
+        "basis": "below = the possible-range high of HGB (possible-ranges.json); min = below / 10, the smallest step from the canonical unit to another unit of this marker. No new medical number",
+        "sources": []
+      },
       "code": "HGB",
       "name": "Hemoglobin",
       "panels": [
@@ -1228,6 +1277,16 @@
         "UNIT_IDENTITY",
         "AUTHORED"
       ],
+      "range_scale": {
+        "min": 0.61,
+        "below": 61,
+        "unit": "million/uL",
+        "basis": "adult upper limit 6.1 million/uL, divided and multiplied by 10",
+        "sources": [
+          "https://medlineplus.gov/ency/article/003644.htm"
+        ],
+        "checked": "seen in a web-search summary on 2026-12-23; the page itself was not opened (host outside the session network)"
+      },
       "code": "RBC",
       "name": "Red blood cell count",
       "panels": [
@@ -1387,6 +1446,16 @@
         "UNIT_IDENTITY",
         "AUTHORED"
       ],
+      "range_scale": {
+        "min": 1100,
+        "below": 110000,
+        "unit": "/uL",
+        "basis": "usual adult upper limit 11000 /uL, divided and multiplied by 10",
+        "sources": [
+          "https://www.ncbi.nlm.nih.gov/books/NBK604207"
+        ],
+        "checked": "seen in a web-search summary on 2026-12-23; the page itself was not opened (host outside the session network)"
+      },
       "code": "WBC",
       "name": "White blood cell count (total leukocyte count)",
       "panels": [
@@ -1575,6 +1644,16 @@
         "UNIT_IDENTITY",
         "AUTHORED"
       ],
+      "range_scale": {
+        "min": 45000,
+        "below": 4500000,
+        "unit": "/uL",
+        "basis": "usual adult upper limit 450000 /uL, divided and multiplied by 10",
+        "sources": [
+          "https://www.ncbi.nlm.nih.gov/books/NBK604207"
+        ],
+        "checked": "seen in a web-search summary on 2026-12-23; the page itself was not opened (host outside the session network)"
+      },
       "code": "PLT",
       "name": "Platelet count",
       "panels": [
@@ -1780,6 +1859,13 @@
         "UNIT_IDENTITY",
         "AUTHORED"
       ],
+      "range_scale": {
+        "min": 5,
+        "below": 101,
+        "unit": "%",
+        "basis": "a fraction (L/L) is at most 1 and a percentage at most 100: arithmetic on the unit definitions",
+        "sources": []
+      },
       "code": "HCT",
       "name": "Hematocrit (packed cell volume)",
       "panels": [
@@ -2170,6 +2256,17 @@
         "LOINC_TX",
         "AUTHORED"
       ],
+      "range_scale": {
+        "min": 750,
+        "below": 75000,
+        "unit": "/uL",
+        "basis": "usual adult upper limit 7500 /uL, divided and multiplied by 10",
+        "sources": [
+          "https://www.ncbi.nlm.nih.gov/books/NBK604207",
+          "https://pmc.ncbi.nlm.nih.gov/articles/PMC4423541"
+        ],
+        "checked": "seen in a web-search summary on 2026-12-23; the page itself was not opened (host outside the session network)"
+      },
       "code": "NEUT_ABS",
       "name": "Neutrophils (absolute count)",
       "panels": [
@@ -2325,6 +2422,16 @@
         "LOINC_TX",
         "AUTHORED"
       ],
+      "range_scale": {
+        "min": 330,
+        "below": 33000,
+        "unit": "/uL",
+        "basis": "one laboratory adult upper limit 3300 /uL, divided and multiplied by 10",
+        "sources": [
+          "https://nationaljewish.org/getmedia/ed9dd92c-ea81-416e-a2dd-09487f89a151/National-Jewish-Health-Advanced-Diagnostic-Labs-Hematology-CBC-Reference-Range-NOV-2021.pdf"
+        ],
+        "checked": "seen in a web-search summary on 2026-12-23; the page itself was not opened (host outside the session network)"
+      },
       "code": "LYMPH_ABS",
       "name": "Lymphocytes (absolute count)",
       "panels": [
@@ -2534,6 +2641,9 @@
         "LOINC_TX",
         "AUTHORED"
       ],
+      "range_scale": {
+        "hold": "no possible range for this marker to build a window from"
+      },
       "code": "MCHC",
       "name": "Mean corpuscular hemoglobin concentration",
       "panels": [
@@ -2658,6 +2768,9 @@
         "LABCORP",
         "AUTHORED"
       ],
+      "range_scale": {
+        "hold": "the possible range is far wider than the step between the units, so below / step would leave ordinary ranges outside the window (no cited usual upper limit in this repository)"
+      },
       "code": "BILI_TOTAL",
       "name": "Bilirubin, total",
       "panels": [
@@ -2761,6 +2874,13 @@
         "LABCORP",
         "AUTHORED"
       ],
+      "range_scale": {
+        "min": 0.234,
+        "below": 4,
+        "unit": "mg/dL",
+        "basis": "below = the possible-range high of BILI_DIRECT (possible-ranges.json); min = below / 17.0999, the smallest step from the canonical unit to another unit of this marker. No new medical number",
+        "sources": []
+      },
       "code": "BILI_DIRECT",
       "name": "Bilirubin, direct (conjugated)",
       "panels": [
@@ -2847,6 +2967,9 @@
         "LOINC_TX",
         "AUTHORED"
       ],
+      "range_scale": {
+        "hold": "the possible range is far wider than the step between the units, so below / step would leave ordinary ranges outside the window (no cited usual upper limit in this repository)"
+      },
       "code": "BILI_INDIRECT",
       "name": "Bilirubin, indirect (unconjugated)",
       "panels": [
@@ -2952,6 +3075,13 @@
         "UNIT_IDENTITY",
         "AUTHORED"
       ],
+      "range_scale": {
+        "min": 33.34,
+        "below": 2000,
+        "unit": "U/L",
+        "basis": "below = the possible-range high of AST (possible-ranges.json); min = below / 60, the smallest step from the canonical unit to another unit of this marker. No new medical number",
+        "sources": []
+      },
       "code": "AST",
       "name": "Aspartate aminotransferase (SGOT)",
       "panels": [
@@ -3080,6 +3210,13 @@
         "UNIT_IDENTITY",
         "AUTHORED"
       ],
+      "range_scale": {
+        "min": 33.34,
+        "below": 2000,
+        "unit": "U/L",
+        "basis": "below = the possible-range high of ALT (possible-ranges.json); min = below / 60, the smallest step from the canonical unit to another unit of this marker. No new medical number",
+        "sources": []
+      },
       "code": "ALT",
       "name": "Alanine aminotransferase (SGPT)",
       "panels": [
@@ -3205,6 +3342,13 @@
         "UNIT_IDENTITY",
         "AUTHORED"
       ],
+      "range_scale": {
+        "min": 12.19,
+        "below": 731,
+        "unit": "U/L",
+        "basis": "below = the possible-range high of ALP (possible-ranges.json); min = below / 60, the smallest step from the canonical unit to another unit of this marker. No new medical number",
+        "sources": []
+      },
       "code": "ALP",
       "name": "Alkaline phosphatase",
       "panels": [
@@ -3339,6 +3483,13 @@
         "LABCORP",
         "AUTHORED"
       ],
+      "range_scale": {
+        "min": 1.5,
+        "below": 15,
+        "unit": "g/dL",
+        "basis": "below = the possible-range high of PROTEIN_TOTAL (possible-ranges.json); min = below / 10, the smallest step from the canonical unit to another unit of this marker. No new medical number",
+        "sources": []
+      },
       "code": "PROTEIN_TOTAL",
       "name": "Protein, total (serum)",
       "panels": [
@@ -3462,6 +3613,13 @@
         "LABCORP",
         "AUTHORED"
       ],
+      "range_scale": {
+        "min": 1.8,
+        "below": 18,
+        "unit": "g/dL",
+        "basis": "below = the possible-range high of ALBUMIN (possible-ranges.json); min = below / 10, the smallest step from the canonical unit to another unit of this marker. No new medical number",
+        "sources": []
+      },
       "code": "ALBUMIN",
       "name": "Albumin (serum)",
       "panels": [
@@ -3562,6 +3720,13 @@
         "LABCORP",
         "AUTHORED"
       ],
+      "range_scale": {
+        "min": 0.4,
+        "below": 4,
+        "unit": "g/dL",
+        "basis": "below = the possible-range high of GLOBULIN (possible-ranges.json); min = below / 10, the smallest step from the canonical unit to another unit of this marker. No new medical number",
+        "sources": []
+      },
       "code": "GLOBULIN",
       "name": "Globulin (calculated)",
       "panels": [
@@ -3730,6 +3895,13 @@
         "UNIT_IDENTITY",
         "AUTHORED"
       ],
+      "range_scale": {
+        "min": 1.5,
+        "below": 90,
+        "unit": "U/L",
+        "basis": "below = the possible-range high of GGT (possible-ranges.json); min = below / 60, the smallest step from the canonical unit to another unit of this marker. No new medical number",
+        "sources": []
+      },
       "code": "GGT",
       "name": "Gamma-glutamyl transferase",
       "panels": [
@@ -3879,6 +4051,13 @@
         "PMC_SI",
         "AUTHORED"
       ],
+      "range_scale": {
+        "min": 0.4421,
+        "below": 5,
+        "unit": "mg/dL",
+        "basis": "below = the possible-range high of CREAT (possible-ranges.json); min = below / 11.312, the smallest step from the canonical unit to another unit of this marker. No new medical number",
+        "sources": []
+      },
       "code": "CREAT",
       "name": "Creatinine (serum)",
       "panels": [
@@ -4008,6 +4187,13 @@
         "LABCORP",
         "AUTHORED"
       ],
+      "range_scale": {
+        "min": 33.34,
+        "below": 200,
+        "unit": "mg/dL",
+        "basis": "below = the possible-range high of UREA (possible-ranges.json); min = below / 6, the smallest step from the canonical unit to another unit of this marker. No new medical number",
+        "sources": []
+      },
       "code": "UREA",
       "name": "Urea (blood urea)",
       "panels": [
@@ -4102,6 +4288,9 @@
         "LABCORP",
         "AUTHORED"
       ],
+      "range_scale": {
+        "hold": "the possible range is far wider than the step between the units, so below / step would leave ordinary ranges outside the window (no cited usual upper limit in this repository)"
+      },
       "code": "BUN",
       "name": "Blood urea nitrogen",
       "panels": [
@@ -4199,6 +4388,13 @@
         "LABCORP",
         "AUTHORED"
       ],
+      "range_scale": {
+        "min": 0.59,
+        "below": 10,
+        "unit": "mg/dL",
+        "basis": "below = the possible-range high of URIC_ACID (possible-ranges.json); min = below / 16.95, the smallest step from the canonical unit to another unit of this marker. No new medical number",
+        "sources": []
+      },
       "code": "URIC_ACID",
       "name": "Uric acid (serum)",
       "panels": [
@@ -4321,6 +4517,13 @@
         "LABCORP",
         "AUTHORED"
       ],
+      "range_scale": {
+        "min": 0.1,
+        "below": 100,
+        "unit": "uIU/mL",
+        "basis": "below = the possible-range high of TSH (possible-ranges.json); min = below / 1000, the smallest step from the canonical unit to another unit of this marker. No new medical number",
+        "sources": []
+      },
       "code": "TSH",
       "name": "Thyroid stimulating hormone",
       "panels": [
@@ -4484,6 +4687,13 @@
         "UNIT_IDENTITY",
         "AUTHORED"
       ],
+      "range_scale": {
+        "min": 100,
+        "below": 1000,
+        "unit": "ng/dL",
+        "basis": "below = the possible-range high of T3_TOTAL (possible-ranges.json); min = below / 10, the smallest step from the canonical unit to another unit of this marker. No new medical number",
+        "sources": []
+      },
       "code": "T3_TOTAL",
       "name": "Total triiodothyronine (T3)",
       "panels": [
@@ -4618,6 +4828,9 @@
         "UNIT_IDENTITY",
         "AUTHORED"
       ],
+      "range_scale": {
+        "hold": "the possible-range high (10 ug/dL) is below the upper bound of ranges this report set prints (14.1), so it cannot anchor a window"
+      },
       "code": "T4_TOTAL",
       "name": "Total thyroxine (T4)",
       "panels": [
@@ -4763,6 +4976,9 @@
         "UNIT_IDENTITY",
         "AUTHORED"
       ],
+      "range_scale": {
+        "hold": "the units are so close in scale that size cannot tell them apart"
+      },
       "code": "FT3",
       "name": "Free triiodothyronine (free T3)",
       "panels": [
@@ -4893,6 +5109,9 @@
         "UNIT_IDENTITY",
         "AUTHORED"
       ],
+      "range_scale": {
+        "hold": "the possible range is far wider than the step between the units, so below / step would leave ordinary ranges outside the window (no cited usual upper limit in this repository)"
+      },
       "code": "FT4",
       "name": "Free thyroxine (free T4)",
       "panels": [
@@ -5049,6 +5268,13 @@
         "PMC_SI",
         "AUTHORED"
       ],
+      "range_scale": {
+        "min": 27.76,
+        "below": 500,
+        "unit": "mg/dL",
+        "basis": "below = the possible-range high of GLU_FASTING (possible-ranges.json); min = below / 18.018, the smallest step from the canonical unit to another unit of this marker. No new medical number",
+        "sources": []
+      },
       "code": "GLU_FASTING",
       "name": "Glucose, fasting",
       "panels": [
@@ -5204,6 +5430,13 @@
         "LABCORP",
         "AUTHORED"
       ],
+      "range_scale": {
+        "min": 11.11,
+        "below": 200,
+        "unit": "mg/dL",
+        "basis": "below = the possible-range high of GLU_PP (possible-ranges.json); min = below / 18.018, the smallest step from the canonical unit to another unit of this marker. No new medical number",
+        "sources": []
+      },
       "code": "GLU_PP",
       "name": "Glucose, post-prandial (2 hours after meal)",
       "panels": [
@@ -5318,6 +5551,13 @@
         "LABCORP",
         "AUTHORED"
       ],
+      "range_scale": {
+        "min": 16.66,
+        "below": 300,
+        "unit": "mg/dL",
+        "basis": "below = the possible-range high of GLU_RANDOM (possible-ranges.json); min = below / 18.018, the smallest step from the canonical unit to another unit of this marker. No new medical number",
+        "sources": []
+      },
       "code": "GLU_RANDOM",
       "name": "Glucose, random",
       "panels": [
@@ -5445,6 +5685,16 @@
         "AUTHORED",
         "HBA1C_CONSENSUS"
       ],
+      "range_scale": {
+        "min": 3.5,
+        "below": 20,
+        "unit": "%",
+        "basis": "an upper limit in % that is really mmol/mol is at least 20 (the possible-range high, possible-ranges.json); one in mmol/mol that is really % converts below 3.5 (NGSP/IFCC formula, any upper limit under 14.7 %). Arithmetic on cited numbers, no new medical limit",
+        "sources": [
+          "https://ngsp.org/ifcc.asp"
+        ],
+        "checked": "source URL carried from the dictionary's NGSP_IFCC source; not re-opened"
+      },
       "code": "HBA1C",
       "name": "Glycated hemoglobin (HbA1c)",
       "panels": [
@@ -5555,6 +5805,13 @@
         "LABCORP",
         "AUTHORED"
       ],
+      "range_scale": {
+        "min": 27.76,
+        "below": 500,
+        "unit": "mg/dL",
+        "basis": "below = the possible-range high of GLU_FASTING (possible-ranges.json); min = below / 18.018, the smallest step from the canonical unit to another unit of this marker; an estimated average glucose is a glucose concentration. No new medical number",
+        "sources": []
+      },
       "code": "EAG",
       "name": "Estimated average glucose (from HbA1c)",
       "panels": [
@@ -5677,6 +5934,9 @@
         "CDC_VITD",
         "AUTHORED"
       ],
+      "range_scale": {
+        "hold": "no possible range for this marker, and the units are only about 2.5 times apart"
+      },
       "code": "VITD_25OH",
       "name": "Vitamin D, 25-hydroxy (total)",
       "panels": [
@@ -5810,6 +6070,9 @@
         "CDC_VITD",
         "AUTHORED"
       ],
+      "range_scale": {
+        "hold": "no possible range for this marker, and the units are only about 2.5 times apart"
+      },
       "code": "VITD2_25OH",
       "name": "Vitamin D2, 25-hydroxy (ergocalciferol metabolite)",
       "panels": [
@@ -5904,6 +6167,9 @@
         "CDC_VITD",
         "AUTHORED"
       ],
+      "range_scale": {
+        "hold": "no possible range for this marker, and the units are only about 2.5 times apart"
+      },
       "code": "VITD3_25OH",
       "name": "Vitamin D3, 25-hydroxy (cholecalciferol metabolite)",
       "panels": [
@@ -6013,6 +6279,9 @@
         "UNIT_IDENTITY",
         "AUTHORED"
       ],
+      "range_scale": {
+        "hold": "the units are so close in scale that size cannot tell them apart"
+      },
       "code": "VITB12",
       "name": "Vitamin B12 (cobalamin)",
       "panels": [
@@ -6767,6 +7036,9 @@
         "PMC_SI",
         "AUTHORED"
       ],
+      "range_scale": {
+        "hold": "no possible range for this marker to build a window from"
+      },
       "code": "URINE_GLUCOSE",
       "name": "Urine glucose (dipstick)",
       "panels": [

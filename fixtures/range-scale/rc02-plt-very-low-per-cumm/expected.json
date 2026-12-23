@@ -1,0 +1,17 @@
+{
+  "fixture_id": "rc02-plt-very-low-per-cumm",
+  "synthetic": true,
+  "control": true,
+  "value": {
+    "printed_name": "Platelet Count",
+    "value_text": "5000",
+    "unit": "/cumm",
+    "flag": "L",
+    "ref_range_text": "150000 - 410000",
+    "marker_code": "PLT",
+    "ref_low": 150000,
+    "ref_high": 410000,
+    "status": "low",
+    "routing": "auto_accepted"
+  }
+}

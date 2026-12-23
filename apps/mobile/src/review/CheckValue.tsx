@@ -6,7 +6,7 @@ import { Body, Button, useColors, useScale } from '../kit.tsx';
 import { focusNode } from '../upload/focus.ts';
 import { ChangeValue } from './ChangeValue.tsx';
 import { ValueFrame } from './Frame.tsx';
-import { SaveNotices, Snack } from './Notices.tsx';
+import { SaveNotices } from './Notices.tsx';
 import { MoreMenu, ReadBlock } from './parts.tsx';
 import type { Pictures } from './pictures.ts';
 
@@ -31,12 +31,11 @@ export function CheckValue(p: CheckProps) {
   const act = (fn: () => void) => () => { if (!blocked) fn(); };
   const bar = may ? (
     <View>
-      <Snack state={p.state} store={p.store} />
       <Button kind="primary" testID="review-yes" label={t('review.check.matches')} disabled={blocked} onPress={act(() => p.store.answer('matches'))} />
       <View ref={noRef} collapsable={false}><Button kind="outlined" testID="review-no" label={t('review.check.changeIt')} disabled={blocked} onPress={act(() => setChanging(true))} /></View>
       <MoreMenu disabled={blocked} onNotResult={() => p.store.answer('notResult')} onSkip={() => p.store.skip()} />
     </View>
-  ) : <Snack state={p.state} store={p.store} />;
+  ) : null;
   return (
     <>
       <ValueFrame state={p.state} store={p.store} pictures={p.pictures} value={p.value} docDate={p.docDate} personName={p.personName} title={t('review.check.title')} titleId="review-check-title" onBack={p.onBack} onPicture={setPic} footer={p.footer} bar={bar}>
