@@ -103,11 +103,18 @@ export const countsSql = (email: string) => `
          (select count(*) from public.consent_records where account_id <> '${IDS.owner}'),
          (select count(*) from public.invites where used_at is not null);`;
 
+/** What to say about a failed psql run: the ERROR, DETAIL and HINT lines (data values in a DETAIL line are cut out), else the last 20 lines. The first line alone is often a NOTICE. */
+export function psqlWhy(stderr: string | null | undefined): string {
+  const lines = (stderr ?? '').split('\n').map((l) => l.trimEnd()).filter((l) => l !== '');
+  const key = lines.filter((l) => /^(ERROR|DETAIL|HINT):/.test(l)).map((l) => (l.startsWith('DETAIL:') ? l.replace(/\([^)]*\)/g, '(...)') : l));
+  return (key.length > 0 ? key : lines.slice(-20)).join(' | ') || 'no message on stderr';
+}
+
 /** A Db that shells out to psql (the e2e package has no Node Postgres driver; psql is on the CI runner). */
 export function psqlDb(url: string): Db {
   const run = (sql: string) => {
     const r = spawnSync('psql', [url, '-X', '-q', '-t', '-A', '-F', '\t', '-v', 'ON_ERROR_STOP=1', '-c', sql], { encoding: 'utf8' });
-    if (r.status !== 0) throw new Error(`psql failed: ${r.stderr.split('\n')[0]}`);
+    if (r.status !== 0) throw new Error(`psql failed: ${psqlWhy(r.stderr)}`);
     return r.stdout;
   };
   return {
