@@ -11,7 +11,8 @@ Owner decisions OD-026 to OD-028 in `docs/OWNER_DECISIONS.md` ("Decided 22 Dec 2
 agreed by the owner. No acceptance criterion changes; this section only says which release each PR ships in. PR rows below that ship
 later are marked **v1.1**.
 - **v1 (the MVP release):** every PR merged by 22 Dec 2026, plus the PRs in flight: S5-A7, S5-A8, S5-A9, S5-A11 "Values to check",
-  S5-B4 to S5-B9, and the auto-accept floors (OD-027). S5-A10 is merged (#102).
+  S5-B4 to S5-B9, and the auto-accept floors (OD-027). S5-A10 is merged (#102). **S5-A12** (STORY-108) was added on 23 Dec 2026: no app
+  called the parser and no client saved a value, so without it v1 has nothing to chart.
 - **Input in v1:** digital PDF reports only. Photos and scans are stored but not read.
 - **O1 closed (OD-027, option A):** values the app is confident about are auto-accepted, with floors set from the golden-run evidence
   (DOCUMENT_PIPELINE 9.5) and only ever raised (OD-006); doubtful values still go to manual confirmation.
@@ -19,9 +20,9 @@ later are marked **v1.1**.
 - **v1.1:** S5-B10 (the report page, "See on report"); S6-A1 (scans and photos with OCR), built right after v1 while the owner tests v1
   with the family; S6-A2 to S6-A6; S6-B1 and S6-B2 (Doctor Mode); S6-B3 to S6-B5 (search, filters, trash); slice 7 as already planned
   ("Not placed by this plan", TL-2).
-- **Slices 9 and 10 stay v1** (team lead, 22 Dec 2026): slice 9 (the final deletion email for STORY-088, only if a free sender is
-  verified, OD-012; and the STORY-098 AC8-9 tombstone replay) and slice 10 (the release: signed APK, update check, STORY-089,
-  STORY-067 AC10). The family's production version needs the release, and account deletion is a compliance obligation for a
+- **Slices 9 and 10 stay v1** (team lead, 22 Dec 2026): slice 9 (the STORY-098 AC8-9 tombstone replay; the final deletion email for
+  STORY-088 is out of v1, OD-033, owner, 23 Dec 2026) and slice 10 (the release: signed APK, update check, STORY-089,
+  STORY-067 AC10; proposed for it on 23 Dec 2026: STORY-109 to STORY-112). The family's production version needs the release, and account deletion is a compliance obligation for a
   store-ready app.
 - **Order** (team lead, 22 Dec 2026): S5-A11's fallback "take S6-A3 first" is dropped, so slot 1 does not start v1.1 work before
   S5-A11. The v1.1 PRs keep their order, S6-A1 first.
@@ -31,7 +32,7 @@ later are marked **v1.1**.
 - **Track A, documents in:** upload, optimisation, text-layer reading, OCR, parser, suggestions, duplicates, review of values (REQ-001 to REQ-011).
 - **Track B, seeing the data:** trends, health summary, Reports and the document screen, Doctor Mode, the emergency card, search,
   filters, trash (REQ-012 to REQ-017, REQ-019, REQ-031, REQ-032, cross-cutting disclaimer and mg/dL).
-- **Slice 5, "a digital report in, checked and charted, on web and Android":** S5-0a, S5-0b, S5-A1 to S5-A11, S5-B1 to S5-B10.
+- **Slice 5, "a digital report in, checked and charted, on web and Android":** S5-0a, S5-0b, S5-A1 to S5-A12, S5-B1 to S5-B10.
 - **Slice 6, "scans, more ways in, Doctor Mode, search and trash":** S6-A1 to S6-A6, S6-B1 to S6-B5.
 - Doctor Mode (STORY-029, 030, STORY-078 AC8-12, STORY-070 AC3, STORY-073 AC2) moves from slice 7 to slice 6, because the brief puts it in Track B.
 
@@ -126,6 +127,7 @@ feature branch is cut:
 | 10 | S5-A9 | S5-B6 (needs S5-A1) |
 | 11 | S5-A10 (needs S4-8) | S5-B7 |
 | 12 | S5-A11 (needs S5-A10, S5-B1, S5-B6, S5-B7) | S5-B8 |
+| 12a | S5-A12 (added 23 Dec 2026; needs S5-A2, S5-A6, S5-A7, S5-A9 and the auto-accept floors, not S5-A11) | |
 | 13 | S6-A1 (v1.1) | S5-B9 |
 | 14 | S6-A2 (v1.1) | S5-B10 (v1.1; needs S5-A6, S5-A7, S5-A10) |
 | 15 | S6-A3 (v1.1) | S6-B1 (v1.1) |
@@ -186,6 +188,7 @@ Reviewers follow the review matrix in TEAM_LEAD.md; only additions are named.
 | **S5-A9** Duplicates before saving (M) | STORY-009 AC1-4, 6; STORY-010 AC1, 2, 5 | S5-A8 | `extraction/duplicates.ts`, `upload/**` (both apps) | none | the duplicate read (hashes are health data: never logged; TL-5) | UP-7 warning in the neutral style (upload-and-share review, finding 3), "Skip" and "Save anyway" | TL-5 |
 | **S5-A10** Edit and confirm, in the database (M) | STORY-059 cells 9-17, 19, 21 (documents and `lab_values`); STORY-060 #1-8, 17, 19, 21; STORY-070 AC4; STORY-014 AC6; STORY-008 AC5; STORY-015 AC1 | S4-8 | migration and pgTAP files only | `20261222050000`+: UPDATE policies with column-list grants on `documents` (type, date, lab, doctor, labels) and `lab_values` (value fields, `verification_status`), `verified_by` and `verified_at` set by trigger, `edit` and `confirm` log entries, the TL-4 check | **migration draft**; how these policies combine with S4-8's trash and restore policies; the full local db suite (`pnpm test:local db`) before push | none | TL-1, TL-4 |
 | **S5-A11** Values to check (M-L) | STORY-014 AC1, 2, 3, 4, 5, 7, 8; STORY-013 AC8; STORY-096 AC3 (review flow) | S5-A7, S5-A10, S5-B1, S5-B6, S5-B7 | `apps/*/src/review/**`, `ValuesToCheckSlot` (both apps), `extraction/crop.ts`, `review.json` | none | the crop is made on the device from the stored page; nothing new leaves it | VR-1 to VR-4 ("Yes, it matches" and "No, change it"), the on-device AI label, an unreadable row, viewer read-only, the Home card, Calm | none |
+| **S5-A12** Read the values and save them with the report (M) | STORY-108 AC1-15 | S5-A2, S5-A6, S5-A7, S5-A9 (#121), auto-accept floors (#120) | `packages/core/src/extraction/**`, `packages/core/src/pdf/**`, the upload job, `apps/*/src/upload/**` (ports and UP-9 lines), `upload.json` | none in this PR. A backend migration must merge first or with it: `document_pages.text_source` accepts `embedded_ocr` (STORY-108 AC5); the team lead assigns its slot | the insert goes only to our own backend, no value in a URL, log or error; the server gate has the last word on `auto_accepted`; plan in `docs/architecture/S5-A12-plan.md` | UP-7 and UP-9 lines, `docs/design/contracts/S5-A12.md` | A12-Q1 (types not read), in STORY-108 |
 
 ### Track A, slice 6
 | PR | Stories and criteria | Needs | Touches | Migration | Security at plan stage | Design sign-off before build | Blocked by |
@@ -206,7 +209,7 @@ Reviewers follow the review matrix in TEAM_LEAD.md; only additions are named.
 | **S5-B4** "Whose reports?" person choice (S) | STORY-058 profile-switcher tests (`apps/*/test/STORY-058.profile-switcher.test.tsx`) | S5-0b | `apps/*/src/person/**`, `person.json` | none | the web keeps the chosen profile id in browser storage: confirm that is not a "record" under OD-007 | CM-4 sheet, hidden with one person | none |
 | **S5-B5** Disclaimer step and About (S) | STORY-090 AC2, 4 | S5-B1, S5-0b (after S4-9, S4-10) | `apps/*/src/disclaimer/**`, the first-run flow hook-in, Settings and About rows | `20261222030000`+: acknowledgement time (column or consent record, the backend-engineer's call) | **migration draft** | the onboarding step (`docs/design/mobile/consent.md`) re-checked against OD-023 | none |
 | **S5-B6** Chart data, range status, display unit (M) | STORY-013 AC6; STORY-074 AC1-5; STORY-094 AC1, 3, 4, 5; STORY-026 AC1, 2, 3, 5, 7; STORY-027 AC3-7; STORY-016 AC8; STORY-083 AC8 | S5-A1 | migration, `insights/{series,status,display-unit}.ts`, `packages/ui/src/RangeStatus.tsx` | `20261222040000`+: chart read (a SECURITY INVOKER view or function, so RLS and hidden profiles apply; `auto_accepted` and `confirmed` only; returns `source_deleted`) | **migration draft** | `RangeStatus` icons and words; the "no range on report" marker shape (trends review, finding 1) | O5 |
-| **S5-B7** Trends (M-L) | STORY-026 AC4, 6, 8; STORY-027 AC1, 2; STORY-094 AC2; STORY-084 AC1, 3, 5 | S5-B6, S5-B4, S5-B1, `chore/s5-deps-chart` | `apps/*/src/trends/**`, Calm Trends tab, `trends.json` | none | **ADR-011 draft** (TL-12): licence, no network | TR-1 to TR-4 against OD-023, the series limit, mixed units (A-Q13 working interpretation A), Calm | TL-12 |
+| **S5-B7** Trends (M-L) | STORY-026 AC4, 6, 8; STORY-027 AC1, 2; STORY-094 AC2; STORY-084 AC1, 3, 5 | S5-B6, S5-B4, S5-B1, `chore/s5-deps-chart` | `apps/*/src/trends/**`, Calm Trends tab, `trends.json` | `20261222070000_slice5_trends_counts.sql` (`trends_counts`; from the slice 5 fixes range, merged with #105) | **ADR-011 draft** (TL-12): licence, no network | TR-1 to TR-4 against OD-023, the series limit, mixed units (A-Q13 working interpretation A), Calm | TL-12 |
 | **S5-B8** Health summary (M) | STORY-028 AC1-7 | S5-B6, S5-B4 | `insights/summary.ts`, `apps/*/src/summary/**`, `SummarySlot` | none | none | the Home summary region in Standard and Calm; the summary value type token | the key-marker list (A-Q14, clinical-data-specialist, not owner) |
 | **S5-B9** Reports: timeline and the document screen (M) | STORY-025 AC1-6; STORY-057 AC6; STORY-071 AC3 | S5-B4 | `insights/timeline.ts`, `apps/*/src/reports/**` (DF-1 timeline, DF-3), `reports.json` | none (plain reads through RLS) | none | DF-1 (the full year-grouped list, paged), DF-3 "Added by", deleted-document entries in Activity | none |
 | **S5-B10** Report page and "See on report" (M) **v1.1** | STORY-015 AC2, 3; STORY-028 AC8; STORY-084 AC2; STORY-008 AC4; STORY-059 edit-controls tests | S5-B9, S5-A7, S5-A10 | `apps/*/src/reports/**` (DF-4, edit details), links from `trends/**` and `summary/**` | none | uses `sign-download` (logged `view`, STORY-070 AC2) | DF-4 with the highlighted row, "Bigger" and "Smaller"; edit details per role | none |
