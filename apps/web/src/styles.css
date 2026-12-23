@@ -384,3 +384,12 @@ html[data-ui-mode='calm'] .whose-row { min-height: 72px; }
 }
 .whose-notices:empty { display: none; }
 .whose-notices { display: flex; flex-direction: column; gap: var(--space-2); margin-bottom: var(--space-3); }
+/* Family pages of a Calm person, reached from "Delete my account" (design contract STORY-110 3c). */
+.family-calm .person-row, .family-calm .radio-row, .family-calm .check-row, .family-calm .row, .family-calm .row-link { min-height: 80px; }
+.family-calm .person-row { padding: var(--space-3) var(--space-4); }
+.family-calm .person-row strong, .family-calm .block-title { display: block; font-size: var(--type-calm-title-size); line-height: var(--type-calm-title-line); }
+.family-calm .person-row .note { display: block; }
+.family-calm .person-row .note, .family-calm .person-row .chip, .family-calm .radio-meaning { font-size: var(--type-calm-body-small-size); line-height: var(--type-calm-body-small-line); }
+.family-calm .field, .family-calm .btn-back { min-height: 64px; }
+.family-calm .field { font-size: var(--type-calm-body-size); }
+.family-calm .radio-dot, .family-calm .check-row input { width: 28px; height: 28px; }

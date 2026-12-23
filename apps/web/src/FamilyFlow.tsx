@@ -49,6 +49,8 @@ export interface FamilyFlowProps {
   online?: boolean;
   /** Calm look: the leave page is reached from Settings, so Back and Cancel return there. */
   calm?: boolean;
+  /** Calm has no Family entry: these pages are reached from "Delete my account", and "Back" on the list returns there (design contract STORY-110 3c). */
+  fromDelete?: boolean;
   /** Draws a QR for exactly this value. Defaults to our own QrCode. */
   renderQr?: (value: string) => React.ReactNode;
 }
@@ -420,7 +422,7 @@ export function FamilyFlow(p: FamilyFlowProps) {
   return (
     <>
       <FamilyScreen
-        role={f.role} people={f.people} online={online} onBack={toMore}
+        role={f.role} people={f.people} online={online} onBack={p.fromDelete ? () => navigate(pathOf('settingsDelete')) : toMore}
         leaveRequests={isOwner && leave && leave !== 'failed' && leave.forOwner.length > 0 ? leave.forOwner.length : undefined} leaveDeclined={!isOwner && leave !== null && leave !== 'failed' && leave.mine.status === 'declined'}
         onOpenPerson={(id) => navigate(`/family/person/${id}`)} onApprove={(id) => dispatch({ t: 'open', id })} onAdd={() => navigate(pathOf('familyAdd'))} onInvite={() => navigate(pathOf('familyInvite'))}
         onRoles={() => navigate(pathOf('familyRoles'))} onRequests={() => navigate(pathOf('familyRequests'))} onLeave={() => navigate(pathOf('familyLeave'))}
