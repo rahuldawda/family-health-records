@@ -11,7 +11,7 @@ import type { DeletionStatus } from './account-deletion.ts';
 import type { EmergencyCardPort, EmergencyCardRow } from './insights/emergency-card.ts';
 import type { DocumentLite, LeaveRequestRow, LeaveStatus } from './leave-view.ts';
 import type { GroupState } from './group-sync.ts';
-import { matchesOf, type DuplicateCheck } from './extraction/duplicates.ts';
+import { matchesOf, type DuplicateCheck, type ContentRead } from './extraction/duplicates.ts';
 import type { PageTextSource, ValueRow as SavedValueRow } from './extraction/values.ts';
 import { afterCursorFilter, type TimelineCursor } from './insights/timeline.ts';
 import { REPORT_COLUMNS, parseReportDoc, parseValueRow, type ReportDoc } from './insights/report-doc.ts';
@@ -176,6 +176,34 @@ export function createFamilyApi(o: BackendOptions & { startupTimeoutMs?: number 
     async findDuplicateDocuments(accessToken: string, hashes: string[]): Promise<DuplicateCheck> {
       const r = await post('rest/v1/rpc/find_duplicate_documents', accessToken, { p_hashes: hashes });
       return r.ok ? matchesOf(r.json) : { ok: false };
+    },
+    /** STORY-010: the live saved reports of one person with their values, for the same-content check made on the device. Only the person's id is in the address (security S5-A9 4.5): never a date, lab or value.
+     *  Every stored value counts, whatever its status. Every page is read, and the whole read ends after `DUPLICATE_CHECK_MS`; anything that goes wrong is `{ ok: false }`, never "no match". */
+    async findSameContentReports(accessToken: string, profileId: string): Promise<ContentRead> {
+      const stop = new AbortController();
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const limit = new Promise<null>((r) => { timer = setTimeout(() => { stop.abort(); r(null); }, DUPLICATE_CHECK_MS); });
+      /** All rows of a query. The server may give fewer than asked, so only an empty page is the end. */
+      const all = async (query: string): Promise<Record<string, unknown>[] | null> => {
+        const rows: Record<string, unknown>[] = [];
+        for (;;) {
+          const res = await doFetch(`${base}/rest/v1/${query}&order=id&limit=1000&offset=${rows.length}`, { method: 'GET', credentials: 'omit', referrerPolicy: 'no-referrer', signal: stop.signal, headers: { apikey: o.publishableKey, authorization: `Bearer ${accessToken}` } });
+          const json: unknown = await res.json();
+          if (!res.ok || !Array.isArray(json)) return null;
+          if (json.length === 0) return rows;
+          rows.push(...json.filter(isRecord));
+        }
+      };
+      const read = async (): Promise<ContentRead> => {
+        const who = `profile_id=eq.${encodeURIComponent(profileId)}`;
+        const docs = await all(`documents?select=id,doc_date,lab_or_hospital&${who}&status=eq.ready&deleted_at=is.null`);
+        const values = docs && await all(`lab_values?select=document_id,marker_code,value_normalised&${who}`);
+        if (!docs || !values) return { ok: false };
+        const of = new Map<string, { markerCode: string; normalised: number }[]>();
+        for (const v of values) if (typeof v.marker_code === 'string' && typeof v.value_normalised === 'number') of.set(str(v.document_id), [...(of.get(str(v.document_id)) ?? []), { markerCode: v.marker_code, normalised: v.value_normalised }]);
+        return { ok: true, reports: docs.map((d) => ({ date: typeof d.doc_date === 'string' ? d.doc_date : null, lab: typeof d.lab_or_hospital === 'string' ? d.lab_or_hospital : null, values: of.get(str(d.id)) ?? [] })) };
+      };
+      try { return (await Promise.race([read(), limit])) ?? { ok: false }; } catch { return { ok: false }; } finally { clearTimeout(timer); }
     },
     /** The text of the kept pages, written while the document is `uploading` (the policies allow it only then). True when stored. */
     async savePages(accessToken: string, documentId: string, pages: { page_no: number; text: string; text_source: PageTextSource }[]): Promise<boolean> {

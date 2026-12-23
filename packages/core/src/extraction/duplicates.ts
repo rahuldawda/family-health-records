@@ -6,6 +6,10 @@ import { TRASH_DAYS } from '../trash.ts';
 /** One row of the `find_duplicate_documents` answer, as the app reads it. */
 export interface Match { documentId: string; profileId: string; docDate: string | null; savedOn: string; inTrash: boolean; deletedAt: string | null }
 export type DuplicateCheck = { ok: true; matches: Match[] } | { ok: false };
+/** STORY-010: the answer of the same-content check. `ok: false` is "could not check", never "no match". */
+export type ContentCheck = { ok: true; match: { lab: string; date: string } | null } | { ok: false };
+/** STORY-010: the live saved reports of one person, as the comparison needs them. */
+export type ContentRead = { ok: true; reports: ContentKey[] } | { ok: false };
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
 const day = (v: unknown): string | null => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}/.test(v) ? v.slice(0, 10) : null);
