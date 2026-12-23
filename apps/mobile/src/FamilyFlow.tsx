@@ -31,6 +31,7 @@ import { QrCode } from './QrCode.tsx';
 import { roleNameKey } from '@fhr/ui';
 import { TransferOwnershipScreen } from './TransferOwnershipScreen.tsx';
 import { PersonNotAddedScreen } from './PersonNotAddedScreen.tsx';
+import { NewVersionButton, NoticeBack } from './update/GetNewVersion.tsx';
 
 type Draft = { full_name: string; date_of_birth: string; relationship: Relationship };
 type Step =
@@ -242,7 +243,7 @@ export function FamilyFlow(p: FamilyFlowProps) {
     if (why) setUndoNotice({ reason: why, id }); else setBusy('failed');
   };
 
-  if (step.k === 'outdated') return <PersonNotAddedScreen name={step.name} isOwner={isOwner} onBack={toList} />;
+  if (step.k === 'outdated') return <PersonNotAddedScreen name={step.name} isOwner={isOwner} online={online} onBack={toList} />;
   if (step.k === 'add') {
     return (
       <AddPersonScreen
@@ -255,9 +256,10 @@ export function FamilyFlow(p: FamilyFlowProps) {
   // The server takes only the current text: this app is older, so it says so (design contract STORY-110, 4). "Download the new version" needs STORY-089, so it is not drawn yet.
   if (undoNotice?.reason === 'old_text' && step.k === 'undo') {
     return (
-      <Screen footer={<Button kind="primary" testID="undo-notice-back" label={t('common.back')} onPress={() => toPerson(undoNotice.id)} />}>
+      <Screen footer={<NoticeBack testID="undo-notice-back" label={t('common.back')} onPress={() => toPerson(undoNotice.id)} />}>
         <Title testID="update-needed-title">{t('consent.update.title')}</Title>
         <Body live testID="undo-notice">{t('family.withdraw.undoLeft')}</Body>
+        <NewVersionButton online={online} />
       </Screen>
     );
   }

@@ -765,7 +765,7 @@ export function AppRoot() {
   } else if (screen === 'problem' || unusable) {
     body = <InviteProblemScreen kind={unusable ? 'unknown' : problem} onBack={() => (signedIn ? setScreen('home') : leaveInvite())} />;
   } else if (screen === 'joining') {
-    body = <JoinOutdatedScreen onBack={leaveInvite} />;
+    body = <JoinOutdatedScreen online={online} onBack={leaveInvite} />;
   } else if (screen === 'invite') {
     body = (
       <InviteScreen

@@ -14,6 +14,7 @@ import { OwnerOnlyNotice } from './OwnerOnlyNotice.tsx';
 import { QrCode } from './QrCode.tsx';
 import { RecordAgreementScreen, type AgreeMethod } from './RecordAgreementScreen.tsx';
 import { TransferOwnershipScreen } from './TransferOwnershipScreen.tsx';
+import { NewVersionButton, NoticeBack } from './update/GetNewVersion.tsx';
 import { focusNode } from './upload/focus.ts';
 import { WithdrawConsentScreen } from './WithdrawConsentScreen.tsx';
 
@@ -311,9 +312,10 @@ function Undo(p: OwnerExitProps & { settle: Settle; person: { id: string; name: 
   };
   if (refused) {
     return (
-      <Screen footer={<Button kind="primary" testID="undo-notice-back" label={t('common.back')} onPress={p.onList} />}>
+      <Screen footer={<NoticeBack testID="undo-notice-back" label={t('common.back')} onPress={p.onList} />}>
         <Title testID={refused === 'old_text' ? 'update-needed-title' : 'undo-notice-title'}>{refused === 'old_text' ? t('consent.update.title') : name}</Title>
         <Body live testID="undo-notice">{refused === 'old_text' ? t('family.withdraw.undoLeft') : refused === 'expired' ? t('family.withdraw.undoExpired', { name }) : refused === 'already' ? t('family.withdraw.undoAlready') : t('family.withdraw.cannot', { name })}</Body>
+        {refused === 'old_text' ? <NewVersionButton online={p.online} /> : null}
       </Screen>
     );
   }
