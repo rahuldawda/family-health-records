@@ -1,7 +1,7 @@
 // S5-A11 (STORY-014 AC2, AC3, AC8): the body of each write, the check of what the person types, and the meaning of each answer of the server (contract section 8).
 // Business rules only: no I/O. The bodies hold exactly the columns S5-A10 grants; `raw_text`, `origin`, `confidence`, `bbox` and `page_no` are never sent.
 import config from './review-config.json' with { type: 'json' };
-import { entryOf, foldUnit, isPlainNumber, normaliseValue, parseUnit } from '../extraction/units.ts';
+import { entryOf, foldUnit, isPlainNumber, normaliseValue, parseUnit, sixDecimals } from '../extraction/units.ts';
 import type { AnswerKind } from './types.ts';
 
 export type ChangeInput = { markerCode: string | null; value: string; unit: string };
@@ -46,7 +46,7 @@ export function answerPatch(kind: AnswerKind, fields?: ChangeFields): AnswerBody
   if (!check.ok) return null;
   const n = normaliseValue({ markerCode: fields.markerCode, value: check.value, unit: check.unit });
   if (n.value_normalised === null || n.unit_normalised === null) return null;
-  const body: AnswerBody = { value_original: check.value, unit_original: check.unit, value_normalised: Number(n.value_normalised.toPrecision(12)), unit_normalised: n.unit_normalised, verification_status: 'confirmed' };
+  const body: AnswerBody = { value_original: check.value, unit_original: check.unit, value_normalised: sixDecimals(n.value_normalised), unit_normalised: n.unit_normalised, verification_status: 'confirmed' };
   if (kind === 'unreadable') body.marker_code = fields.markerCode;
   return body;
 }

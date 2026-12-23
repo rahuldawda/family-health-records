@@ -75,6 +75,9 @@ function converter(u: AcceptedUnit): ((v: number) => number) | null {
 const canonicalRow = (e: DictEntry): AcceptedUnit | undefined =>
   e.accepted_units.find((u) => u.factor_to_canonical === 1 && /^canonical/.test(u.derivation)) ?? e.accepted_units.find((u) => u.unit === e.canonical_unit && u.factor_to_canonical === 1);
 
+/** A converted value as it may be sent: the database refuses more than six decimals. */
+export const sixDecimals = (n: number): number => Math.round(n * 1e6) / 1e6;
+
 export function normaliseValue(input: NormaliseInput): NormalisedValue {
   const { markerCode, value, unit } = input;
   const e = byCode.get(markerCode);
