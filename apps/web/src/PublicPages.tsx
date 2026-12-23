@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { CONSENT_VERSIONS } from '@fhr/core';
 import { policySections, policyShort, roleKeys, type PolicyBlock } from '@fhr/ui';
 import { PageTitle } from './Heading.tsx';
+import { PrivacyContact } from './PrivacyContact.tsx';
 import { hasInAppHistory, navigate, onLinkClick } from './router.ts';
 
 /** Header and footer of the public pages. No app shell, no script from anyone else, no request to Google. */
@@ -60,6 +61,7 @@ export function PolicyPage() {
         <section key={s.id} id={s.id} className="policy-section" aria-labelledby={`${s.id}-h`}>
           <h2 id={`${s.id}-h`} className="block-title">{t(s.title)}</h2>
           {s.blocks.map((b, i) => <Block key={i} b={b} />)}
+          {s.id === 'who' ? <PrivacyContact /> : null}
         </section>
       ))}
     </PublicFrame>
@@ -79,6 +81,8 @@ export function DeleteAccountPage() {
       <p>{t('deleteAccount.kept')}</p>
       <h2 className="block-title">{t('deleteAccount.askTitle')}</h2>
       <p>{t('deleteAccount.ask')}</p>
+      <PrivacyContact />
+      <p><a className="link" href="/privacy" data-testid="delete-privacy-link" onClick={onLinkClick('/privacy')}>{t('public.privacyLink')}</a></p>
       <button type="button" className="btn btn-text" onClick={() => navigate('/')}>{t('common.back')}</button>
     </PublicFrame>
   );

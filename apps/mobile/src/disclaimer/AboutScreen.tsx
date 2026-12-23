@@ -2,6 +2,7 @@ import { Text } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Body, Button, Heading, ScaleProvider, Screen, Title, useColors, useScale } from '../kit.tsx';
 import { indiaDate } from '../indiaDate.ts';
+import { UpdateSlot } from '../update/UpdateSlot.tsx';
 
 export interface AboutScreenProps {
   /** The time of the acknowledgement as an ISO instant, when the account has one and it could be read; otherwise nothing is drawn (no placeholder, no error). */
@@ -20,7 +21,7 @@ export function AboutScreen(p: AboutScreenProps) {
   return <ScaleProvider scale={p.look ?? 'standard'}><AboutContent {...p} /></ScaleProvider>;
 }
 
-function AboutContent({ agreedOn, version, appName, licences, onBack }: AboutScreenProps) {
+function AboutContent({ agreedOn, version, appName, licences, look, onBack }: AboutScreenProps) {
   const { t } = useTranslation();
   const c = useColors();
   const sc = useScale();
@@ -33,6 +34,7 @@ function AboutContent({ agreedOn, version, appName, licences, onBack }: AboutScr
       {day ? <Body testID="aboutapp-agreed">{t('disclaimer.agreedOn', { date: day })}</Body> : null}
       <Body testID="aboutapp-name">{appName}</Body>
       <Body testID="aboutapp-version">{t('disclaimer.version', { version })}</Body>
+      <UpdateSlot look={look} place="about" />
       <Heading>{t('disclaimer.licences')}</Heading>
       <Text testID="aboutapp-licences" style={[sc.body, { color: c.onSurfaceVariant }]}>{licences}</Text>
     </Screen>

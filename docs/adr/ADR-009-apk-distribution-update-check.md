@@ -37,8 +37,10 @@ Facts checked on 19 Dec 2026:
       release.
    4. The owner publishes the release. Agents never publish.
 4. **Update check.**
-   1. At most once every 24 hours, on app start, the app calls the latest-release endpoint
-      with no auth and no user data. The User-Agent is the app name and version only.
+   1. On app start, on return to the foreground and when the connection returns, the app calls the
+      latest-release endpoint with no auth and no user data. The User-Agent is the app name and version only.
+      After an answer it does not call again for 24 hours. A failed check (no connection, rate limit,
+      error, unreadable answer) is tried again at the next of those moments. Redirects are refused.
    2. If the tag is newer than the installed `versionName`, a non-blocking "Update available"
       card opens the release's APK asset URL in the browser. The download and the system
       installer take over from there.

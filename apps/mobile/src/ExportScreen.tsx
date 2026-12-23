@@ -3,6 +3,8 @@ import { exportIsDue, type ExportView } from '@fhr/core';
 import { formatDate } from '@fhr/i18n';
 import { BackButton, Banner, Body, Button, Screen, Title } from './kit.tsx';
 
+const NEWLINE = '\n';
+
 export interface ExportScreenProps {
   scope: 'mine' | 'family';
   view: ExportView;
@@ -22,6 +24,7 @@ export function ExportScreen({ scope, view, lastExport, online = true, onStart, 
   const finished = view.k === 'done' && view.missing === 0;
   const noRetry = view.k === 'failed' && (view.code === 'owner_only' || view.code === 'archive_too_large');
   const retry = (view.k === 'failed' && !noRetry) || partial;
+  const leftover = view.k === 'failed' ? view.leftover : undefined;
   const offline = (!online && !running) || (view.k === 'failed' && view.code === 'offline');
   const off = running || (!online && !running);
   const typeName = (type: string): string => {
@@ -59,7 +62,14 @@ export function ExportScreen({ scope, view, lastExport, online = true, onStart, 
           {exportIsDue(lastExport, new Date()) ? <Body testID="export-due">{t('export.due')}</Body> : null}
         </>
       ) : <Body muted>{t('export.noteMine')}</Body>}
-      {view.k === 'failed' && view.code !== 'offline' ? (
+      {leftover ? (
+        <Banner error testID="export-error" title={view.k === 'failed' && view.code === 'owner_only' ? t('export.ownerOnly') : view.k === 'failed' && view.code === 'archive_too_large' ? t('export.tooLarge') : leftover.stopped ? t('export.stopped') : t('export.failedTitle')}>
+          {t('export.leftover')}
+          {leftover.file === null ? null : NEWLINE}
+          {leftover.file === null ? null : t('export.leftoverName', { file: leftover.file })}
+        </Banner>
+      ) : null}
+      {view.k === 'failed' && view.code !== 'offline' && !leftover ? (
         <Banner error testID="export-error">
           {view.code === 'owner_only' ? t('export.ownerOnly') : view.code === 'archive_too_large' ? t('export.tooLarge') : view.code === 'unavailable' ? t('export.unavailable') : t('export.error')}
         </Banner>

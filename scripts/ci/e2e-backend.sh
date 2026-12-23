@@ -38,4 +38,6 @@ FUNCTIONS_LOG_FILE="${RUNNER_TEMP}/functions-serve.log" bash scripts/ci/serve-fu
   echo 'EXPO_PUBLIC_E2E_REMOVAL_THRESHOLDS={"blankInkMax":0.2,"blankTextItemsMax":20,"graphAreaMin":0.01,"graphTextItemsMax":100,"minSignals":2,"maxRemovedFraction":0.75,"removalRateTarget":0}'
   echo "EXPO_PUBLIC_SUPABASE_URL=http://10.0.2.2:54321"
   echo "EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=${SUPABASE_PUBLISHABLE_KEY}"
+  echo "EXPO_PUBLIC_PRIVACY_CONTACT_NAME=Example Contact Person With A Very Long Name To Wrap"
+  echo "EXPO_PUBLIC_PRIVACY_CONTACT_EMAIL=example-person-who-answers-privacy-questions@family-health-records.invalid"
 } >> "${GITHUB_ENV}"

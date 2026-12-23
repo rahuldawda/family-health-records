@@ -230,7 +230,7 @@ disabled with a reason line ("Only the owner or a caregiver can add reports for 
 | update.banner | Update available: version <x> | Top of Home, dismissible, one button "Download" (STORY-089); Calm: large button |
 | lock.title | Locked | CM-6 |
 
-Offline banner shows words, never only an icon. Update banner appears at most once a day and only for a newer version. Locked: the lock screen
+Offline banner shows words, never only an icon. Update banner appears only for a newer version (GitHub is asked again 24 hours after it last answered). Locked: the lock screen
 (CM-6) covers everything and the window is marked secure (no content in the recents thumbnail). Removed from the family: SI-6, local data wiped.
 
 ## 9. Entry points from outside the app

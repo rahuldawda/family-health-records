@@ -86,6 +86,7 @@
     "not_found",
     "try_again_later",
     "save_failed",
+    "cleanup_failed",
     "encrypted",
     "unreadable",
     "too_many_pages",

@@ -1,0 +1,122 @@
+# STORY-087 AC3 on Android: "Download my data" writes the archive into the folder the person picks in the system file picker, and nowhere before they pick one.
+# The flow proves on the screen: the picker opens; leaving it saves nothing; a new folder is chosen; the app reports the file made, with no error and nothing left out.
+# The file itself is checked from the host by scripts/ci/check-saved-export.sh, which group_account_rights (run-maestro.sh) runs right after this flow: exactly one archive in shared storage,
+# in the folder made here, size over 0, a readable zip with its README. So this flow alone (android-flows.yml flow mode) does not prove the file: run the group account_rights.
+# The Files app (Google DocumentsUI) is not used: it read the same file and added no proof (qa-lead, 23 Dec 2026).
+# Picker: Android does not let an app take the Download folder itself, so the flow makes a new folder inside it (a fresh name each run).
+# Harness: `seed-account-rights` (e2e/support/seed-slice3.ts); signs in as brother. UNRUN when written (no emulator on the authoring machine); CI is the test.
+appId: dev.fhr.app
+name: STORY-087 download my data through the system file picker
+tags:
+  - slice4
+  - pr
+---
+- evalScript: ${output.folder = 'fhr-export-' + Date.now()}
+- runFlow:
+    file: subflows/sign-in-as.yaml
+    env:
+      WHO: brother
+- scrollUntilVisible:
+    element:
+      id: settings-open
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: settings-open
+- scrollUntilVisible:
+    element:
+      id: settings-privacy
+    direction: DOWN
+    timeout: 30000
+- tapOn:
+    id: settings-privacy
+- scrollUntilVisible:
+    element:
+      id: export-mine
+    direction: DOWN
+    timeout: 30000
+- tapOn:
+    id: export-mine
+- extendedWaitUntil:
+    visible:
+      id: export-start
+    timeout: 30000
+# Part 1: the picker opens and the person leaves it. Nothing is made.
+- tapOn:
+    id: export-start
+- extendedWaitUntil:
+    notVisible:
+      id: export-start
+    timeout: 20000
+- pressKey: back
+- extendedWaitUntil:
+    visible:
+      id: export-start
+    timeout: 8000
+    optional: true
+# Back inside the picker may first close a drawer or go up one folder
+- runFlow:
+    when:
+      notVisible:
+        id: export-start
+    commands:
+      - pressKey: back
+- extendedWaitUntil:
+    visible:
+      id: export-start
+    timeout: 20000
+- assertNotVisible:
+    id: export-done
+- assertNotVisible:
+    id: export-error
+# Part 2: choose a new folder under Downloads
+- tapOn:
+    id: export-start
+- extendedWaitUntil:
+    notVisible:
+      id: export-start
+    timeout: 20000
+# First run (job 158362629509): the picker opened at the storage root, which says "Can't use this folder"; "Download" is one of the folders listed there. Download itself is refused too, so a new folder is made in it.
+- extendedWaitUntil:
+    visible:
+      text: "Download"
+    timeout: 20000
+    optional: true
+- scrollUntilVisible:
+    element:
+      text: "Download"
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    text: "Download"
+- extendedWaitUntil:
+    visible:
+      text: "Create new folder"
+    timeout: 15000
+- tapOn:
+    text: "Create new folder"
+- inputText: ${output.folder}
+- tapOn:
+    text: "OK"
+- extendedWaitUntil:
+    visible:
+      text: "Use this folder"
+    timeout: 15000
+- tapOn:
+    text: "Use this folder"
+- extendedWaitUntil:
+    visible:
+      text: "Allow"
+    timeout: 15000
+- tapOn:
+    text: "Allow"
+- extendedWaitUntil:
+    visible:
+      id: export-done
+    timeout: 90000
+- assertNotVisible:
+    id: export-error
+- assertNotVisible:
+    id: export-partial
+- assertVisible:
+    id: export-finish
