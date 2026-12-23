@@ -172,7 +172,7 @@ assumes each job takes as long as it did, and that a run's verdict is unchanged.
 | Total | 10,039 | about 8,660 (14 percent less) |
 
 Affected-only alone saves little because most merges that day changed shared code, CI files or the lockfile. The measured day
-used five web shards; there are seven now.
+used five web shards; there are nine now.
 
 When any job fails on `main` or nightly, the `report-failure` job opens an issue titled "CI is failing on main or nightly" with the label
 `ci-failure`, or comments on the one already open. The text is the commit, the failed job names and the run link only, never test output.
@@ -188,11 +188,14 @@ ran "849 tests using 1 worker" and got through 300 of them in 17.3 min of test t
 job limit at 08:18:14). Chromium alone, 283 tests, took 16.4 min (08:00:40 to 08:17:03), so about 17 tests per minute, 3.5 s a test, with 58 failing tests
 that wait out 6 s timeouts. The whole suite would take about 49 min. Setup before the first test was 2.6 min.
 
-**Layout.** `ci.yml` job `web-e2e-shard` is a matrix `shard: [1, 2, 3, 4, 5, 6, 7]`, `fail-fast: false`, named `web-e2e (shard i/7)`. Each shard has its own runner, its own
+**Layout.** `ci.yml` job `web-e2e-shard` is a matrix `shard: [1, 2, 3, 4, 5, 6, 7, 8, 9]`, `fail-fast: false`, named `web-e2e (shard i/9)`. Each shard has its own runner, its own
 local Supabase stack, stand-in, shim and functions (the same steps as before; workers stay at 1 per database) and runs
-`pnpm --filter @fhr/web exec playwright test --shard=i/7`. A final job named exactly **`web-e2e`** needs all seven and fails unless their combined result is
+`pnpm --filter @fhr/web exec playwright test --shard=i/9`. A final job named exactly **`web-e2e`** needs all nine and fails unless their combined result is
 `success`; it is the required status check, so the ruleset does not change (only the owner could change it). The shard names are different strings, so they
 are not required checks and a renamed shard never blocks a merge.
+
+**Nine shards, later on 23 Dec 2026.** In run 51354265870 (S5-A11) the seven Playwright steps took 6.9, 8.7, 9.0, 12.4, 12.6, 14.8 min and, for the shard that is WebKit only, more than 16: it was cut off
+after 310 passing tests with none failing. WebKit needs about 3 s a test here, Chromium about 1.3 s, and shards are split by file, not by time. The limit stays 16 min.
 
 **Seven shards, 23 Dec 2026.** The suite grew with S5-A9, S5-B7, S5-B8 and S5-B9. The Playwright step of 15 shards in three runs with five shards (51293822813, 51291892552, 51297504560) took 460 to 904 s, and shard 4 of #149 (run 51290445234, job 158442742266) was cut off at the 16-minute limit with no failing test. Seven shards bring the expected time to about five sevenths of that (not measured yet: read it from the first runs). The limits stay at 16 and 25 min. This replaces the choice of five shards below.
 
@@ -918,14 +921,14 @@ Not affected: the build and the parts are skipped (no runner is taken) and `andr
 
 | Part | Groups | Job, minutes (PR), estimated |
 |---|---|---|
-| `core` | sign_in, about_you, error_boundary, whose_reports, account_rights, (nightly_lock5), (design) | 17 |
+| `core` | sign_in, about_you, error_boundary, whose_reports, account_rights, values_to_check, (nightly_lock5), (design) | about 30, not measured |
 | `records` | emergency (cards, sign-out wipe, locked link), trends, reports (timeline, report screen, Activity rows) | about 22, not measured |
 | `upload` | a7_upload (driver, kill, stages, canary, lock across the picker) | 25 |
 | `suggestions` | a8_suggestions | 29 |
 | `duplicates` | a9_duplicates, (nightly_slice3), family_exits (STORY-068, 101) | 22 plus family_exits, not measured |
 | `device` | calm_first_run (STORY-072; 073 at both font sizes), disclaimer (STORY-090; offline nightly), a7_instrumented, pseudo-locale boot (quarantined), engine self-test | 25 plus the two new groups, the least certain: the instrumented build ran after the release build until now |
 
-A part's job is about 6.5 min of setup, 2 min of emulator boot and its flows. The estimates come from the flow timestamps of jobs 158379287114, 158314513194, 158349382406 and 158307968336 (23 Dec 2026); no run of the parts has been measured yet. The aim is 30 min or less per part. Planned for the two parts with room: STORY-087/088 and the values-to-check flows in `core` (about 26 min then), the health summary and the reports flows in `records` (about 28 min then).
+A part's job is about 6.5 min of setup, 2 min of emulator boot and its flows. The estimates come from the flow timestamps of jobs 158379287114, 158314513194, 158349382406 and 158307968336 (23 Dec 2026); no run of the parts has been measured yet. The aim is 30 min or less per part. Planned for the two parts with room: STORY-087/088 in `core`, the health summary and the reports flows in `records` (about 28 min then).
 
 Groups in brackets do nothing on an ordinary pull request. Each group seeds what it needs. `a8_suggestions` and `a9_duplicates` call `a7_prepare` first (fixtures pushed, one pick from Downloads), because they relied on the upload flows having done that on the same emulator. A failure now stops only its own part; the other parts still report.
 

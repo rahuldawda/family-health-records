@@ -13,6 +13,8 @@ export * from './activity-load.ts';
 export type { ActivityDocumentView, ActivityReportContext } from '../family-view.ts';
 export { statusOf, UNKNOWN_STATUS_CODE } from './status.ts';
 export type { Status, StatusInput } from './status.ts';
+export { printedNumber, printedStatus } from './printed-status.ts';
+export type { PrintedRow } from './printed-status.ts';
 export { displayUnitOf, displayValue, formatDisplay, roundHalfAway, significantFigures } from './display-unit.ts';
 export type { DisplayInput, DisplayValue } from './display-unit.ts';
 export { buildSeries, CHART_COLUMNS, STATUS_MARKS } from './series.ts';
