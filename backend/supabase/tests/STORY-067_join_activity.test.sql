@@ -14,6 +14,7 @@ insert into auth.users (id, email) values
 insert into auth.identities (provider_id, user_id, identity_data, provider)
   select 'sub-' || split_part(email, '@', 1), id, '{}'::jsonb, 'google' from auth.users where email like '%@example.test';
 insert into public.consent_text_versions (kind, text_version) values ('privacy_notice', 'privacy-0a1b2c3d'), ('family_visibility', 'family-4e5f6a7b') on conflict do nothing;
+update public.consent_text_versions set published_at = now() where text_version in ('privacy-0a1b2c3d', 'family-4e5f6a7b');
 insert into public.accounts (id, display_name) values ('00000000-0000-0000-0000-0000000000a1', 'Olive Owner');
 insert into public.groups (id, name, created_by) values ('00000000-0000-0000-0000-0000000000b1', 'Join family', '00000000-0000-0000-0000-0000000000a1');
 insert into public.profiles (id, group_id, account_id, full_name) values ('00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-0000000000a1', 'Olive Owner');
