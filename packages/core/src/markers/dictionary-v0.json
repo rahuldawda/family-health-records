@@ -4,6 +4,7 @@
   "generated": "2026-12-19",
   "description": "Marker dictionary v0 for Family Health Records. Reference ranges are deliberately absent: they come from the report itself and the app never interprets results. See DICTIONARY_NOTES.md for schema, provenance and disagreements.",
   "conventions": {
+    "unitless": "`unitless: true` marks a ratio or pH: the number has no unit. canonical_unit (\"ratio\", \"pH\") is the STORED word, one per marker, which keeps the value on one chart axis; it is not meant to be shown beside the number. `unit_placeholders` are printed or typed stand-ins for \"no unit\" and read like an empty unit; they are kept out of accepted_units so the parser does not take them for units. A unitless value is never auto-accepted. See docs/clinical/unitless-markers.md.",
     "canonical_unit_policy": "mg/dL default for chemistry where conventional in India (REQ cross-cutting \"mg/dL default\"). factor_to_canonical: canonical_value = reported_value x factor. Entries with null factor use \"formula\".",
     "matching_order": [
       "normalise text (case, NFKC, mu/micro symbol, strip punctuation and trailing dots)",
@@ -1006,7 +1007,9 @@
           ]
         }
       ],
-      "canonical_unit": "ratio (unitless)",
+      "canonical_unit": "ratio",
+      "unitless": true,
+      "unit_placeholders": [":1", "-", "–", "—"],
       "accepted_units": [
         {
           "unit": "ratio",
@@ -3671,7 +3674,9 @@
           ]
         }
       ],
-      "canonical_unit": "ratio (unitless)",
+      "canonical_unit": "ratio",
+      "unitless": true,
+      "unit_placeholders": [":1", "-", "–", "—"],
       "accepted_units": [
         {
           "unit": "ratio",
@@ -6514,7 +6519,9 @@
           ]
         }
       ],
-      "canonical_unit": "pH (unitless)",
+      "canonical_unit": "pH",
+      "unitless": true,
+      "unit_placeholders": ["-", "–", "—"],
       "accepted_units": [
         {
           "unit": "",
