@@ -7,6 +7,7 @@ import {
 import { AboutYouScreen } from './AboutYouScreen.tsx';
 import { AppNav } from './AppNav.tsx';
 import { FamilyFlow, clearKnownNames } from './FamilyFlow.tsx';
+import { webJoinPorts } from './join-ports.ts';
 import { useFamilyRole } from './useFamilyRole.ts';
 import { useOnline } from './useOnline.ts';
 import { CalmHost } from './CalmHost.tsx';
@@ -226,9 +227,7 @@ export function App({ s }: { s: Services }) {
     setJoinBusy(true); setJoinError(null);
     const r = await joinWithInvite({
       token, consent, google, auth: authPort,
-      prepareInvite: (i) => s.backend.prepareInvite(i),
-      redeemInvite: async (i) => s.backend.redeemInvite((await s.manager.getAccessToken()) ?? '', i),
-      discardSession: () => { clearKnownNames(); return s.manager.signOut(); },
+      ...webJoinPorts({ backend: s.backend, manager: s.manager, forgetNames: clearKnownNames }),
     });
     setJoinBusy(false); setResuming(false); setSavedConsent(consent);
     const st: JoinStatus = r.status;
