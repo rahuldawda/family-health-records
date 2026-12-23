@@ -115,6 +115,16 @@
       "addBodyWeb": "We changed the consent text for adding a person. This page does not have the new text. Load the page again, then add {{name}} again."
     },
     "saveUnsure": "Your answer may not be saved. Check your internet, then try again.",
+    "held": {
+      "body": "You look after these people. Choose each one, then hand them over or withdraw consent.",
+      "invited": "Waiting for {{name}} to join",
+      "undoFirst": "If you made a mistake, undo it before you leave this page. After that, you can undo only when you have agreed.",
+      "undoFor": "Undo withdrawal, {{name}}",
+      "undoUpdate": "To undo it, install the new version of the app first.",
+      "undoUpdateWeb": "To undo it, load the page again first.",
+      "invite": "Invite {{name}} to join",
+      "inviteHelp": "{{name}} joins with their own Google account. After that, you make {{name}} the owner."
+    },
     "again": {
       "step": "Step {{n}} of 3",
       "data": "Your data",

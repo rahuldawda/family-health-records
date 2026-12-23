@@ -6,6 +6,8 @@ export interface ChildApprovalProps {
   /** Full name of the person who added the child. */
   addedBy: string;
   confirming?: boolean;
+  /** Only the confirm step of "Decline" (STORY-110 AC16): nothing can be approved there. */
+  confirmOnly?: boolean;
   status?: 'idle' | 'approving' | 'declining' | 'failed';
   result?: 'declined' | null;
   online?: boolean;
@@ -25,7 +27,7 @@ export function ChildApprovalDialog(p: ChildApprovalProps) {
   const first = p.addedBy.split(' ')[0] ?? p.addedBy;
   return (
     <div className="dialog">
-      <div className="dialog-card" role="dialog" aria-modal="true" aria-labelledby="approval-name">
+      {p.confirmOnly ? null : <div className="dialog-card" role="dialog" aria-modal="true" aria-labelledby="approval-name">
         <h2 id="approval-name" data-testid="approval-name">{p.name}</h2>
         <p data-testid="approval-age">{t('family.list.age', { age: p.age })}</p>
         <p data-testid="approval-by">{t('family.child.addedBy', { name: p.addedBy })}</p>
@@ -35,7 +37,7 @@ export function ChildApprovalDialog(p: ChildApprovalProps) {
           {p.status === 'approving' ? t('family.child.approving') : t('family.child.approve')}
         </button>
         <button type="button" className="btn btn-outlined" data-testid="approval-decline" aria-disabled={off} onClick={() => { if (!off) p.onDecline(); }}>{t('family.child.decline')}</button>
-      </div>
+      </div>}
       {p.confirming ? (
         <div className="dialog-card" role="alertdialog" aria-modal="true" aria-labelledby="approval-confirm-text">
           <p id="approval-confirm-text" data-testid="approval-confirm-text">{t('family.child.declineConfirm', { name: p.name })} {t('family.child.notTold', { name: first })}</p>

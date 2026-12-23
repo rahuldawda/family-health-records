@@ -7,6 +7,8 @@ export interface TransferCandidate { id: string; name: string; role: RoleWord }
 export interface TransferOwnershipProps {
   /** Labelled Back, for a screen that is not a tab root. */
   onBack?: () => void;
+  /** Opened alone from the consent screens (STORY-110 AC15): the page has no frame, so it draws its own Back. */
+  alone?: boolean;
   candidates: TransferCandidate[];
   selectedId?: string | null;
   confirming?: boolean;
@@ -38,12 +40,13 @@ export function TransferOwnershipScreen(p: TransferOwnershipProps) {
         {p.onBack ? <button type="button" className="btn btn-text btn-back" onClick={p.onBack}>{t('common.back')}</button> : null}
       <PageTitle>{t('family.transfer.title')}</PageTitle>
         <p data-testid="transfer-empty">{t('family.transfer.empty')}</p>
-        <button type="button" className="row-link" data-testid="transfer-invite-link" onClick={p.onInvite}>{t('family.list.invite')}</button>
+        {p.alone ? null : <button type="button" className="row-link" data-testid="transfer-invite-link" onClick={p.onInvite}>{t('family.list.invite')}</button>}
       </main>
     );
   }
   return (
     <main className="page">
+      {p.alone && p.onBack ? <button type="button" className="btn btn-text btn-back" onClick={p.onBack}>{t('common.back')}</button> : null}
       <PageTitle>{t('family.transfer.title')}</PageTitle>
       <RadioRows
         label={t('family.transfer.title')}

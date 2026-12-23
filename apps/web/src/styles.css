@@ -402,3 +402,12 @@ html[data-ui-mode='calm'] .whose-row { min-height: 72px; }
 .consent-data .row { min-height: 72px; }
 html[data-ui-mode='calm'] .consent-data .row { min-height: 80px; }
 .consent-data .row-delete { color: var(--color-primary); }
+/* The list of people who hold up a deletion (design contract STORY-110, 3b). */
+.held-text { display: flex; flex-direction: column; flex: 1; text-align: start; }
+.held-gone { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--color-outline-variant); }
+.held-gone .btn { width: 100%; margin-top: var(--space-4); }
+.held-name { font-size: var(--type-title-size); line-height: var(--type-title-line); }
+.held-gap { margin-top: var(--space-6); }
+html[data-ui-mode='calm'] .row.person-row { min-height: 80px; }
+html[data-ui-mode='calm'] .person-row strong, html[data-ui-mode='calm'] .held-name { font-size: var(--type-calm-title-size); line-height: var(--type-calm-title-line); }
+.held-chevron::after { content: '\203A'; content: '\203A' / ''; }

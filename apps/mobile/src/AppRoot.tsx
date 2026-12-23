@@ -62,6 +62,7 @@ import { createLinkInbox } from './link-inbox.ts';
 import { stepApplies } from './disclaimer/step-applies.ts';
 import type { EmergencyStore } from './offline/emergency-store.ts';
 import type { DataRow } from './YourData.tsx';
+import { OwnerExit } from './OwnerExit.tsx';
 
 const TEXT_VERSIONS = { privacy_notice: CONSENT_VERSIONS.privacy_notice, family_visibility: CONSENT_VERSIONS.family_visibility };
 const security = createScreenSecurity(secureWindow);
@@ -192,10 +193,14 @@ export function AppRoot() {
   const agreeCheck = useRef<AgreeAgainCheck | null>(null);
   const [askLater, setAskLater] = useState<AgreeAgainResult | null>(null);
   // STORY-110 AC12: download or delete opened from "agree again" or "needs an update". The person has agreed to nothing and comes back to the same screen.
-  const [aside, setAside] = useState<'download' | 'delete' | 'download-first' | null>(null);
+  const [aside, setAside] = useState<'download' | 'delete' | 'download-first' | 'transfer' | 'people' | null>(null);
   const [dataRow, setDataRow] = useState<DataRow | null>(null);
   const clearDataRow = useCallback(() => setDataRow(null), []);
   const closeAside = useCallback((row: DataRow) => { setAside(null); setDataRow(row); }, []);
+  // AC15, AC16: what the person did from here on the way to deleting, said on the screen they come back to.
+  const [newOwner, setNewOwner] = useState<string | null>(null);
+  const [canDelete, setCanDelete] = useState(false);
+  const ownerBack = useRef<(() => void) | null>(null);
   const [uploading, setUploading] = useState(false);
   const [deletion, setDeletion] = useState<{ keep: 'idle' | 'busy' | 'failed' | 'offline'; canKeep: boolean; deleteBy: string; cancelUntil: string; backupsGoneBy: string } | null>(null);
   const [consentTry, setConsentTry] = useState(0);
@@ -314,7 +319,7 @@ export function AppRoot() {
 
   const enterApp = useCallback(async () => {
     setLookSetup(false); setLookOpen(false); setPick(null);
-    setGate({ failed: false }); setDeletion(null); setReconsent(null); setUpdateNeeded(null); setAskLater(null); setAside(null); setDataRow(null); setScreen('gate');
+    setGate({ failed: false }); setDeletion(null); setReconsent(null); setUpdateNeeded(null); setAskLater(null); setAside(null); setDataRow(null); setNewOwner(null); setCanDelete(false); setScreen('gate');
     // the generation of the saved copy when this sign-in began: a sign-out (a wipe) meanwhile makes this start stale, so it opens nothing and sets no account (STORY-080)
     const rt0 = await offlineRuntime; const seen = rt0?.session.generation();
     const token = await accessToken();
@@ -577,6 +582,7 @@ export function AppRoot() {
       if (screen === 'emergencyWho') { if (!emergencyBack.current?.()) fromCard(); return true; }
       if (screen === 'gate' && aside && (reconsent || updateNeeded)) { // STORY-110 AC12: Back leads to the screen the person came from
         if (aside === 'delete') closeAside('delete');
+        else if (aside === 'transfer' || aside === 'people') ownerBack.current?.();
         else if (!exportBack.current?.()) { if (aside === 'download-first') setAside('delete'); else closeAside('download'); }
         return true;
       }
@@ -661,7 +667,7 @@ export function AppRoot() {
     await sweepSettledWithin(); // the copies of a report in hand are gone before the sign-in screen draws (security L-A7-1)
     purgeHttpCache(); // the network client keeps no disk cache; this removes any http-cache folder an older build left (STORY-080)
     setInvite(clearInvite); setJoinError(null); setProblem('unknown');
-    setIn(false); setStatus('idle'); setReconsent(null); setUpdateNeeded(null); setAskLater(null); setAside(null); setDataRow(null); agreeCheck.current = null; setScreen('signin'); setUi(newUiMode()); setLookSetup(false); setLookOpen(false); setPick(null);
+    setIn(false); setStatus('idle'); setReconsent(null); setUpdateNeeded(null); setAskLater(null); setAside(null); setDataRow(null); setNewOwner(null); setCanDelete(false); agreeCheck.current = null; setScreen('signin'); setUi(newUiMode()); setLookSetup(false); setLookOpen(false); setPick(null);
   }
 
   async function unlock() {
@@ -758,9 +764,13 @@ export function AppRoot() {
       />
     );
   } else if (screen === 'gate' && (updateNeeded || reconsent)) {
-    const data = { online, focusRow: dataRow, onFocused: clearDataRow, onDownload: () => setAside('download'), onDelete: () => setAside('delete') };
+    // The line about the new owner goes when the person leaves the screen (3a).
+    const leave = (to: 'download' | 'delete') => () => { setNewOwner(null); setCanDelete(false); setAside(to); };
+    const data = { online, newOwner, canDelete, focusRow: dataRow, onFocused: clearDataRow, onDownload: leave('download'), onDelete: leave('delete') };
     const other = aside === 'delete' ? (
-      <DeleteFlow {...deletionParts} onDeleted={(r) => { setReconsent(null); setUpdateNeeded(null); setAside(null); deletedHere(r); }} onDownloadFirst={() => setAside('download-first')} onTransfer={() => closeAside('delete')} onOpenPeople={() => closeAside('delete')} onBack={() => closeAside('delete')} />
+      <DeleteFlow {...deletionParts} onDeleted={(r) => { setReconsent(null); setUpdateNeeded(null); setAside(null); deletedHere(r); }} onDownloadFirst={() => setAside('download-first')} onTransfer={() => setAside('transfer')} onOpenPeople={() => setAside('people')} onBack={() => closeAside('delete')} />
+    ) : aside === 'transfer' || aside === 'people' ? (
+      <OwnerExit key={aside} api={familyApi} token={accessToken} kind={aside} online={online} fromUpdate={updateNeeded !== null} backRef={ownerBack} onBack={() => closeAside('delete')} onDone={() => { setCanDelete(true); closeAside('delete'); }} onTransferred={(name) => { setNewOwner(name); closeAside('delete'); }} />
     ) : aside ? (
       <ExportFlow scope="mine" source={exportSource} family={familyApi} token={accessToken} saf={saf} online={online} backRef={exportBack} onBack={() => { if (aside === 'download-first') setAside('delete'); else closeAside('download'); }} />
     ) : null;

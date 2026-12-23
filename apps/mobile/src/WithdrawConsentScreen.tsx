@@ -16,6 +16,8 @@ export interface WithdrawConsentProps {
   onConfirm: () => void;
   /** The caller may undo (the owner or the person who added the profile). False: the copy says who can undo instead of promising it. Default true. */
   mayUndo?: boolean;
+  /** A line above "Withdraw consent" (STORY-110 3b: how to undo from "needs an update"). */
+  note?: string;
   /** Load the dates again after they failed to load. */
   onRetry?: () => void;
   /** After success (OK) and from the not-allowed notice (Back): back to Family. */
@@ -49,6 +51,7 @@ export function WithdrawConsentScreen(p: WithdrawConsentProps) {
     <Screen
       footer={(
         <>
+          {p.note ? <Body testID="held-undo-update">{p.note}</Body> : null}
           {!online ? <Body testID="withdraw-offline-reason" muted live>{t('family.needsConnection')}</Body> : null}
           <Button kind="outlined" testID="withdraw-cancel" label={t('common.cancel')} onPress={p.onCancel} />
           <Button kind="primary" danger testID="withdraw-confirm" label={saving ? t('family.withdraw.working') : t('family.withdraw.cta')} disabled={disabled} onPress={p.onConfirm} />
