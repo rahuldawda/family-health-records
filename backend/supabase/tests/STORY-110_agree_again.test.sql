@@ -3,7 +3,7 @@
 --   public.record_my_consent_again(p_privacy_text_version, p_family_text_version) returns boolean: true when it wrote at least one record, one per kind that had no live record at the current version.
 --   public.my_consent_state(p_privacy_text_version, p_family_text_version) returns jsonb: per kind {"needs_agreement": boolean, "app_text": "current"|"older"|"unpublished"}; the caller's own only.
 begin;
-select plan(40);
+select plan(47);
 \ir fixtures/rls_fixture.psql
 
 create function pg_temp.id(p text) returns uuid language sql immutable as $f$ select ('00000000-0000-0000-0000-0000000000' || p)::uuid $f$;
@@ -98,5 +98,24 @@ delete from public.consent_records where account_id = pg_temp.id('a2') and subje
 select is(pg_temp.can_see('a2') || ' ' || pg_temp.owner_reads('c2'), 'false false', 'STORY-110 AC13 never agreed: false, and hidden');
 select is(pg_temp.can_see('a7'), 'false', 'STORY-110 AC13 no family: false');
 select is(pg_temp.can_see('a1'), 'true', 'STORY-110 AC13 agreed to the current texts: true');
+
+-- ---------- AC16: an owner who has not agreed yet puts a mistaken withdrawal right (STORY-101 AC10); a5 has agreed to the older privacy and family texts only
+update public.consent_text_versions set published_at = now() - interval '2 days' where kind = 'managed_adult';
+insert into public.consent_text_versions (kind, text_version, published_at) values ('managed_adult', 'managed-1100cccc', now() - interval '1 minute');
+insert into public.profiles (id, group_id, account_id, full_name, date_of_birth, managed_by, relationship) values (pg_temp.id('d5'), pg_temp.id('b2'), null, 'Nana Held', '1950-01-01', pg_temp.id('a5'), 'parent');
+insert into public.consent_records (account_id, subject_profile_id, kind, capacity, text_version, method, granted_at) values (pg_temp.id('a5'), pg_temp.id('d5'), 'managed_adult', 'caregiver_on_behalf', 'managed-985a8bdb', 'oral', now() - interval '1 day');
+create function pg_temp.held() returns text language sql as
+  $f$ select string_agg(text_version || case when withdrawn_at is null then ' live' else ' withdrawn' end, ', ' order by (withdrawn_at is null), text_version) from public.consent_records where subject_profile_id = pg_temp.id('d5') $f$;
+create function pg_temp.undo_held(p_version text) returns text language sql as
+  $f$ select coalesce(pg_temp.err(format('select public.undo_managed_consent_withdrawal(%L, %L, %L, true, %L)', pg_temp.id('a5'), pg_temp.id('d5'), 'oral', p_version)), 'ok') $f$;
+create temp table owner_before as select * from public.consent_records where account_id = pg_temp.id('a5') and subject_profile_id is null;
+select is(pg_temp.state_of('a5'), 'true/current true/current', 'STORY-110 AC16 (setup) the owner has not agreed to the newer texts');
+select is(pg_temp.err(format('select public.withdraw_managed_consent(%L, %L)', pg_temp.id('a5'), pg_temp.id('d5'))), null, 'STORY-110 AC16 the withdrawal is accepted from that owner');
+select is(pg_temp.undo_held('managed-985a8bdb'), 'consent_missing', 'STORY-110 AC16 the same owner with an older text of that person is refused with consent_missing, and nothing is written (the answer)');
+select is(pg_temp.held(), 'managed-985a8bdb withdrawn', 'STORY-110 AC16 the same owner with an older text of that person is refused with consent_missing, and nothing is written (the records)');
+select is(pg_temp.undo_held('managed-1100cccc'), 'ok', 'STORY-110 AC16 an owner who has not agreed to the newer texts can undo a withdrawal with the current text of that person, and nothing is recorded for the owner (the undo)');
+select is(pg_temp.held(), 'managed-985a8bdb withdrawn, managed-1100cccc live', 'STORY-110 AC16 the person holds up the deletion again, under the text that was shown');
+select results_eq($$select * from public.consent_records where account_id = pg_temp.id('a5') and subject_profile_id is null order by kind$$, $$select * from owner_before order by kind$$,
+                  'STORY-110 AC16 an owner who has not agreed to the newer texts can undo a withdrawal with the current text of that person, and nothing is recorded for the owner (the owner''s records)');
 select * from finish();
 rollback;
