@@ -48,10 +48,10 @@ network). They only pick a scale, and a factor of 10 each way leaves room for ag
 dictionary entries. A person should open them once before release.
 
 ## Windows without new numbers (SI against conventional)
-`below` is the marker's possible-range high (`possible-ranges.json`); `min` is `below` divided by the smallest step from the
+`below` is the marker's OHDSI possible-range high (`possible-ranges.json`; wider limits from mimic-code do not move it); `min` is `below` divided by the smallest step from the
 canonical unit to another of the marker's units, rounded up. The window is then no wider than that step, so one bound cannot
 fit both. NON_HDL_C borrows total cholesterol's high and EAG fasting glucose's. Markers: CHOL_TOTAL, TG, HDL_C, LDL_C, VLDL_C,
-NON_HDL_C, HGB, BILI_DIRECT, AST, ALT, ALP, PROTEIN_TOTAL, ALBUMIN, GLOBULIN, GGT, CREAT, UREA, URIC_ACID, TSH, T3_TOTAL,
+NON_HDL_C, HGB, BILI_DIRECT, AST, ALT, ALP, PROTEIN_TOTAL, ALBUMIN, GLOBULIN, MCHC, GGT, CREAT, UREA, URIC_ACID, TSH, T3_TOTAL,
 GLU_FASTING, GLU_PP, GLU_RANDOM, EAG.
 
 A correct range outside a window is held, which is safe but shows no status: for example AST `0 - 31` (window from 33.34 U/L),
@@ -66,12 +66,12 @@ parsed bounds today either, so these markers show a status only from a printed l
 | BILI_TOTAL, BILI_INDIRECT, BUN, FT4 | the possible range is far wider than the step between units, so the window would leave ordinary ranges out |
 | T4_TOTAL | the possible-range high (10 ug/dL) is below upper bounds that reports print (14.1 in our fixtures) |
 | FT3, VITB12 | units about 1.5 and 1.4 apart |
-| VITD_25OH, VITD2_25OH, VITD3_25OH | units about 2.5 apart, no possible range |
-| MCHC, URINE_GLUCOSE | no possible range |
+| VITD_25OH, VITD2_25OH, VITD3_25OH | units about 2.5 apart |
+| URINE_GLUCOSE | no possible range |
 
 Cost on our synthetic report set (`fixtures/reports`): 25 of 186 values with a bound lose High/Low from the range, all hold-list
 markers or T3 in ng/mL or nmol/L. A cited usual upper limit per marker (as for the counts) would let BILI_TOTAL, BILI_INDIRECT,
-BUN, FT4, T4_TOTAL and MCHC, and probably vitamin D, decide by size. That needs new numbers and a source check.
+BUN, FT4, T4_TOTAL and probably vitamin D, decide by size. That needs new numbers and a source check.
 
 ## What happens on a mismatch
 - `ref_low` and `ref_high` are null. `ref_range_text` stays as printed.

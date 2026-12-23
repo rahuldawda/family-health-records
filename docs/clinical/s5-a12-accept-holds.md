@@ -44,12 +44,17 @@ The ratio ranges apply once the unitless fix (PR 144) gives ratios a stored unit
 Where its rows differ (its study-a-thon file, its LOINC codes of one analyte, or equivalent units), the range is the widest and every row is kept in `basis`.
 Two rows are excluded, with reasons, in `excludedRows`. HBA1C lists LOINC 41995-2 (a mass per volume) beside the percent codes; that dictionary entry should be checked separately.
 
-**What these numbers are not.** They are data-quality thresholds, not the limits of what a body can do. OHDSI removed most of them in v2.0.0 because many flagged plausible values.
-For us that error only costs a tap. Several are narrow enough to hold ordinary or commonly abnormal results (WBC above 11,000, B12 below 278, T4 above 10, glucose after meals above 200,
-globulin outside 2 to 4, total protein below 6): on the synthetic golden set 9 of 165 values would wait (WBC 11,800 and 12,400; B12 245 and 181 pmol/L).
-Others are too wide to catch much (HGB up to 100 g/dL, chloride up to 1000). **Not a doctor's review.** The owner's open question about a doctor's check applies to every row.
+**What these numbers are not.** OHDSI's are data-quality thresholds, not the limits of what a body can do; OHDSI removed most of them in v2.0.0 because many flagged plausible values.
+Where one was a normal upper limit and a source gives a "not believable above" limit, that limit replaces it (`highFrom: MIMIC_CODE`, quoted line in `basis`):
+WBC, HCT, CREAT, the three glucose entries, BUN, NA, K. These are intensive-care sanity limits; they catch far fewer lost decimal points than before.
+**Bounds still at or near a normal limit** (a plausible result waits; no source found to widen them):
+highs T4 10, uric acid 10, globulin 4, GGT 90, B12 1200, ALP 731, RBC 6, MCV 120, MCHC 40;
+lows TG 40, total cholesterol 50, VLDL 6, cholesterol/HDL 2, total protein 6, globulin 2, ALP 20, AST and ALT 5, BUN 5, fasting glucose 50, B12 278, total T3 60, free T3 1, K 3, MCV 70, MCHC 27.
+**Not a doctor's review.** The owner's open question about a doctor's check applies to every row.
 
-**Needs a doctor (no range, so behaviour is unchanged):** NON_HDL_C, MCV, MCHC, EAG, VITD_25OH, VITD2_25OH, VITD3_25OH, ESR, and the urine markers.
+**Correction (23 Dec).** MCV, MCHC, ESR and total 25-OH vitamin D were listed as having no published range. The source has rows for their LOINC codes under other long names; they are now used.
+
+**Needs a doctor (no range):** NON_HDL_C, EAG, VITD2_25OH, VITD3_25OH and the urine markers.
 NEUT_PCT and LYMPH_PCT have only the arithmetic 0 to 100.
 
 ## 3. Fixtures

@@ -1,19 +1,25 @@
 {
   "_about": "S5-A12 security M-D (STORY-108). A value outside [low, high] (bounds included) in `unit` WAITS for a person; it is never changed or rejected. Compare value_normalised when unit_normalised is this unit. These are data-quality thresholds, NOT limits of what a body can do: see docs/clinical/s5-a12-accept-holds.md. Generated from the source; do not edit numbers by hand.",
   "sources": {
-  "OHDSI_DQD": {
-    "title": "OHDSI Data Quality Dashboard, concept-level plausibleValueLow / plausibleValueHigh (Apache-2.0)",
-    "url": "https://github.com/OHDSI/DataQualityDashboard/blob/e5c3300f50bf0925d2526302ab230b89f7bbbb4c/inst/csv/OMOP_CDMv5.4_Concept_Level.csv",
-    "commit": "e5c3300f50bf0925d2526302ab230b89f7bbbb4c",
-    "satUrl": "https://github.com/OHDSI/DataQualityDashboard/blob/82210c3/inst/csv/OMOP_CDMv5.3.1_Concept_Level_SAT2020.csv",
-    "accessed": "2026-12-23",
-    "caveat": "Later releases (v2.0.0 on) removed most of these numbers: the OHDSI NEWS says many ranges included plausible values and caused unexpected check failures."
+    "OHDSI_DQD": {
+      "title": "OHDSI Data Quality Dashboard, concept-level plausibleValueLow / plausibleValueHigh (Apache-2.0)",
+      "url": "https://github.com/OHDSI/DataQualityDashboard/blob/e5c3300f50bf0925d2526302ab230b89f7bbbb4c/inst/csv/OMOP_CDMv5.4_Concept_Level.csv",
+      "commit": "e5c3300f50bf0925d2526302ab230b89f7bbbb4c",
+      "satUrl": "https://github.com/OHDSI/DataQualityDashboard/blob/82210c3/inst/csv/OMOP_CDMv5.3.1_Concept_Level_SAT2020.csv",
+      "accessed": "2026-12-23",
+      "caveat": "Later releases (v2.0.0 on) removed most of these numbers: the OHDSI NEWS says many ranges included plausible values and caused unexpected check failures."
+    },
+    "PERCENT": {
+      "title": "Definition: a percentage of a whole lies from 0 to 100. Arithmetic, no medical source.",
+      "accessed": "2026-12-23"
+    },
+    "MIMIC_CODE": {
+      "title": "MIT-LCP mimic-code (Johnson et al., JAMIA 2018, doi 10.1093/jamia/ocx084), sanity checks on laboratory values: a value above the limit is discarded as not believable. Upper limits only.",
+      "url": "https://github.com/MIT-LCP/mimic-code/blob/ce13daa43868abe47202168072c609c1c93960e7/mimic-iii/concepts/pivot/pivoted_lab.sql",
+      "commit": "ce13daa43868abe47202168072c609c1c93960e7",
+      "accessed": "2026-12-23"
+    }
   },
-  "PERCENT": {
-    "title": "Definition: a percentage of a whole lies from 0 to 100. Arithmetic, no medical source.",
-    "accessed": "2026-12-23"
-  }
-},
   "ranges": {
     "CHOL_TOTAL": {"unit": "mg/dL", "low": 50, "high": 500, "from": "OHDSI_DQD", "basis": [{"file": "v1.4.1", "loinc": "2093-3", "conceptId": 3027114, "unit": "milligram per deciliter", "low": 90, "high": 400}, {"file": "SAT2020", "loinc": "2093-3", "conceptId": 3027114, "unit": "milligram per deciliter", "low": 50, "high": 500}]},
     "TG": {"unit": "mg/dL", "low": 40, "high": 1000, "from": "OHDSI_DQD", "basis": [{"file": "v1.4.1", "loinc": "2571-8", "conceptId": 3022192, "unit": "milligram per deciliter", "low": 40, "high": 1000}]},
@@ -23,9 +29,9 @@
     "CHOL_HDL_RATIO": {"unit": "ratio", "low": 2, "high": 158, "from": "OHDSI_DQD", "basis": [{"file": "v1.4.1", "loinc": "9830-1", "conceptId": 3011163, "unit": "ratio", "low": 2, "high": 158}, {"file": "SAT2020", "loinc": "9830-1", "conceptId": 3011163, "unit": "ratio", "low": 2, "high": 158}]},
     "HGB": {"unit": "g/dL", "low": 1, "high": 100, "from": "OHDSI_DQD", "basis": [{"file": "v1.4.1", "loinc": "718-7", "conceptId": 3000963, "unit": "gram per deciliter", "low": 1, "high": 100}]},
     "RBC": {"unit": "million/uL", "low": 0.01, "high": 6, "from": "OHDSI_DQD", "basis": [{"file": "v1.4.1", "loinc": "789-8", "conceptId": 3020416, "unit": "million per microliter", "low": 0.01, "high": 6}]},
-    "WBC": {"unit": "/uL", "low": 0, "high": 11000, "from": "OHDSI_DQD", "basis": [{"file": "v1.4.1", "loinc": "6690-2", "conceptId": 3000905, "unit": "per microliter", "low": 0, "high": 10000}, {"file": "v1.4.1", "loinc": "6690-2", "conceptId": 3000905, "unit": "thousand per microliter", "low": 10, "high": 11000}, {"file": "v1.4.1", "loinc": "6690-2", "conceptId": 3000905, "unit": "thousand per cubic millimeter", "low": 0, "high": 11000}]},
+    "WBC": {"unit": "/uL", "low": 0, "high": 1000000, "from": "OHDSI_DQD", "basis": [{"file": "v1.4.1", "loinc": "6690-2", "conceptId": 3000905, "unit": "per microliter", "low": 0, "high": 10000}, {"file": "v1.4.1", "loinc": "6690-2", "conceptId": 3000905, "unit": "thousand per microliter", "low": 10, "high": 11000}, {"file": "v1.4.1", "loinc": "6690-2", "conceptId": 3000905, "unit": "thousand per cubic millimeter", "low": 0, "high": 11000}, {"file": "mimic-code", "quote": "WHEN itemid = 51301 and valuenum >  1000 THEN null -- 'WBC'", "unit": "K/uL, written here as /uL", "high": 1000000}], "highFrom": "MIMIC_CODE"},
     "PLT": {"unit": "/uL", "low": 1000, "high": 4000000, "from": "OHDSI_DQD", "basis": [{"file": "v1.4.1", "loinc": "777-3", "conceptId": 3024929, "unit": "per microliter", "low": 100000, "high": 1000000}, {"file": "v1.4.1", "loinc": "777-3", "conceptId": 3024929, "unit": "thousand per microliter", "low": 100000, "high": 1000000}, {"file": "v1.4.1", "loinc": "777-3", "conceptId": 3024929, "unit": "thousand per cubic millimeter", "low": 1000, "high": 4000000}, {"file": "v1.4.1", "loinc": "777-3", "conceptId": 3024929, "unit": "billion per liter", "low": 100000, "high": 600000}]},
-    "HCT": {"unit": "%", "low": 1, "high": 50, "from": "OHDSI_DQD", "basis": [{"file": "v1.4.1", "loinc": "4544-3", "conceptId": 3023314, "unit": "percent", "low": 1, "high": 50}]},
+    "HCT": {"unit": "%", "low": 1, "high": 100, "from": "OHDSI_DQD", "basis": [{"file": "v1.4.1", "loinc": "4544-3", "conceptId": 3023314, "unit": "percent", "low": 1, "high": 50}, {"file": "mimic-code", "quote": "WHEN itemid = 51221 and valuenum >   100 THEN null -- % 'HEMATOCRIT'", "unit": "%", "high": 100}], "highFrom": "MIMIC_CODE"},
     "NEUT_PCT": {"unit": "%", "low": 0, "high": 100, "from": "PERCENT", "basis": []},
     "LYMPH_PCT": {"unit": "%", "low": 0, "high": 100, "from": "PERCENT", "basis": []},
     "NEUT_ABS": {"unit": "/uL", "low": 1, "high": 50000, "from": "OHDSI_DQD", "basis": [{"file": "v1.4.1", "loinc": "751-8", "conceptId": 3013650, "unit": "per microliter", "low": 1, "high": 50000}, {"file": "v1.4.1", "loinc": "751-8", "conceptId": 3013650, "unit": "thousand per microliter", "low": 10, "high": 50000}, {"file": "v1.4.1", "loinc": "751-8", "conceptId": 3013650, "unit": "thousand per cubic millimeter", "low": 10, "high": 50000}, {"file": "v1.4.1", "loinc": "751-8", "conceptId": 3013650, "unit": "billion per liter", "low": 10, "high": 50000}]},
@@ -42,37 +48,40 @@
     "GLOBULIN": {"unit": "g/dL", "low": 2, "high": 4, "from": "OHDSI_DQD", "basis": [{"file": "v1.4.1", "loinc": "10834-0", "conceptId": 3027970, "unit": "gram per deciliter", "low": 2, "high": 4}]},
     "AG_RATIO": {"unit": "ratio", "low": 0, "high": 10, "from": "OHDSI_DQD", "basis": [{"file": "v1.4.1", "loinc": "1759-0", "conceptId": 3020509, "unit": "ratio", "low": 0, "high": 10}]},
     "GGT": {"unit": "U/L", "low": 0.01, "high": 90, "from": "OHDSI_DQD", "basis": [{"file": "v1.4.1", "loinc": "2324-2", "conceptId": 3026910, "unit": "unit per liter", "low": 0.01, "high": 80}, {"file": "v1.4.1", "loinc": "2324-2", "conceptId": 3026910, "unit": "international unit per liter", "low": 0.01, "high": 90}]},
-    "CREAT": {"unit": "mg/dL", "low": 0.1, "high": 5, "from": "OHDSI_DQD", "basis": [{"file": "v1.4.1", "loinc": "2160-0", "conceptId": 3016723, "unit": "milligram per deciliter", "low": 0.1, "high": 5}, {"file": "SAT2020", "loinc": "2160-0", "conceptId": 3016723, "unit": "milligram per deciliter", "low": 0.1, "high": 5}]},
+    "CREAT": {"unit": "mg/dL", "low": 0.1, "high": 150, "from": "OHDSI_DQD", "basis": [{"file": "v1.4.1", "loinc": "2160-0", "conceptId": 3016723, "unit": "milligram per deciliter", "low": 0.1, "high": 5}, {"file": "SAT2020", "loinc": "2160-0", "conceptId": 3016723, "unit": "milligram per deciliter", "low": 0.1, "high": 5}, {"file": "mimic-code", "quote": "WHEN itemid = 50912 and valuenum >   150 THEN null -- mg/dL 'CREATININE'", "unit": "mg/dL", "high": 150}], "highFrom": "MIMIC_CODE"},
     "UREA": {"unit": "mg/dL", "low": 1, "high": 200, "from": "OHDSI_DQD", "basis": [{"file": "v1.4.1", "loinc": "3091-6", "conceptId": 3034204, "unit": "milligram per deciliter", "low": 1, "high": 200}]},
-    "BUN": {"unit": "mg/dL", "low": 5, "high": 100, "from": "OHDSI_DQD", "basis": [{"file": "v1.4.1", "loinc": "3094-0", "conceptId": 3013682, "unit": "milligram per deciliter", "low": 5, "high": 100}]},
+    "BUN": {"unit": "mg/dL", "low": 5, "high": 300, "from": "OHDSI_DQD", "basis": [{"file": "v1.4.1", "loinc": "3094-0", "conceptId": 3013682, "unit": "milligram per deciliter", "low": 5, "high": 100}, {"file": "mimic-code", "quote": "WHEN itemid = 51006 and valuenum >   300 THEN null -- 'BUN'", "unit": "mg/dL", "high": 300}], "highFrom": "MIMIC_CODE"},
     "URIC_ACID": {"unit": "mg/dL", "low": 1, "high": 10, "from": "OHDSI_DQD", "basis": [{"file": "v1.4.1", "loinc": "3084-1", "conceptId": 3037556, "unit": "milligram per deciliter", "low": 1, "high": 10}]},
     "TSH": {"unit": "uIU/mL", "low": 0.001, "high": 100, "from": "OHDSI_DQD", "basis": [{"file": "v1.4.1", "loinc": "3016-3", "conceptId": 3009201, "unit": "microunit per milliliter", "low": 0.1, "high": 20}, {"file": "v1.4.1", "loinc": "3016-3", "conceptId": 3009201, "unit": "milli-international unit per liter", "low": 0.1, "high": 20}, {"file": "v1.4.1", "loinc": "3016-3", "conceptId": 3009201, "unit": "milliunit per liter", "low": 0.001, "high": 100}]},
     "T3_TOTAL": {"unit": "ng/dL", "low": 60, "high": 1000, "from": "OHDSI_DQD", "basis": [{"file": "v1.4.1", "loinc": "3053-6", "conceptId": 3010340, "unit": "nanogram per deciliter", "low": 60, "high": 1000}]},
     "T4_TOTAL": {"unit": "ug/dL", "low": 0.1, "high": 10, "from": "OHDSI_DQD", "basis": [{"file": "v1.4.1", "loinc": "3026-2", "conceptId": 3016991, "unit": "microgram per deciliter", "low": 0.1, "high": 10}]},
     "FT3": {"unit": "pg/mL", "low": 1, "high": 100, "from": "OHDSI_DQD", "basis": [{"file": "v1.4.1", "loinc": "3051-0", "conceptId": 3026925, "unit": "picogram per milliliter", "low": 1, "high": 100}]},
     "FT4": {"unit": "ng/dL", "low": 0.1, "high": 100, "from": "OHDSI_DQD", "basis": [{"file": "v1.4.1", "loinc": "3024-7", "conceptId": 3008598, "unit": "nanogram per deciliter", "low": 0.1, "high": 100}]},
-    "GLU_FASTING": {"unit": "mg/dL", "low": 50, "high": 500, "from": "OHDSI_DQD", "basis": [{"file": "v1.4.1", "loinc": "1558-6", "conceptId": 3037110, "unit": "milligram per deciliter", "low": 50, "high": 500}]},
-    "GLU_PP": {"unit": "mg/dL", "low": 1, "high": 200, "from": "OHDSI_DQD", "basis": [{"file": "v1.4.1", "loinc": "1521-4", "conceptId": 3021737, "unit": "milligram per deciliter", "low": 1, "high": 200}]},
-    "GLU_RANDOM": {"unit": "mg/dL", "low": 1, "high": 300, "from": "OHDSI_DQD", "basis": [{"file": "v1.4.1", "loinc": "2339-0", "conceptId": 3000483, "unit": "milligram per deciliter", "low": 1, "high": 300}]},
+    "GLU_FASTING": {"unit": "mg/dL", "low": 50, "high": 10000, "from": "OHDSI_DQD", "basis": [{"file": "v1.4.1", "loinc": "1558-6", "conceptId": 3037110, "unit": "milligram per deciliter", "low": 50, "high": 500}, {"file": "mimic-code", "quote": "WHEN itemid = 50931 and valuenum > 10000 THEN null -- mg/dL 'GLUCOSE'", "unit": "mg/dL", "high": 10000}], "highFrom": "MIMIC_CODE"},
+    "GLU_PP": {"unit": "mg/dL", "low": 1, "high": 10000, "from": "OHDSI_DQD", "basis": [{"file": "v1.4.1", "loinc": "1521-4", "conceptId": 3021737, "unit": "milligram per deciliter", "low": 1, "high": 200}, {"file": "mimic-code", "quote": "WHEN itemid = 50931 and valuenum > 10000 THEN null -- mg/dL 'GLUCOSE'", "unit": "mg/dL", "high": 10000}], "highFrom": "MIMIC_CODE"},
+    "GLU_RANDOM": {"unit": "mg/dL", "low": 1, "high": 10000, "from": "OHDSI_DQD", "basis": [{"file": "v1.4.1", "loinc": "2339-0", "conceptId": 3000483, "unit": "milligram per deciliter", "low": 1, "high": 300}, {"file": "mimic-code", "quote": "WHEN itemid = 50931 and valuenum > 10000 THEN null -- mg/dL 'GLUCOSE'", "unit": "mg/dL", "high": 10000}], "highFrom": "MIMIC_CODE"},
     "HBA1C": {"unit": "%", "low": 0.01, "high": 20, "from": "OHDSI_DQD", "basis": [{"file": "v1.4.1", "loinc": "4548-4", "conceptId": 3004410, "unit": "percent", "low": 4, "high": 15}, {"file": "v1.4.1", "loinc": "17856-6", "conceptId": 3005673, "unit": "percent", "low": 0.01, "high": 20}]},
     "VITB12": {"unit": "pg/mL", "low": 278, "high": 1200, "from": "OHDSI_DQD", "basis": [{"file": "v1.4.1", "loinc": "2132-9", "conceptId": 3000593, "unit": "nanogram per liter", "low": 302, "high": 1000}, {"file": "v1.4.1", "loinc": "2132-9", "conceptId": 3000593, "unit": "picogram per milliliter", "low": 278, "high": 1200}]},
-    "NA": {"unit": "mmol/L", "low": 100, "high": 150, "from": "OHDSI_DQD", "basis": [{"file": "v1.4.1", "loinc": "2951-2", "conceptId": 3019550, "unit": "millimole per liter", "low": 100, "high": 150}, {"file": "v1.4.1", "loinc": "2951-2", "conceptId": 3019550, "unit": "milliequivalent per liter", "low": 100, "high": 150}]},
-    "K": {"unit": "mmol/L", "low": 3, "high": 8, "from": "OHDSI_DQD", "basis": [{"file": "v1.4.1", "loinc": "2823-3", "conceptId": 3023103, "unit": "millimole per liter", "low": 3, "high": 8}, {"file": "v1.4.1", "loinc": "2823-3", "conceptId": 3023103, "unit": "milliequivalent per liter", "low": 3, "high": 8}]},
-    "CL": {"unit": "mmol/L", "low": 49, "high": 1000, "from": "OHDSI_DQD", "basis": [{"file": "v1.4.1", "loinc": "2075-0", "conceptId": 3014576, "unit": "millimole per liter", "low": 49, "high": 212}, {"file": "v1.4.1", "loinc": "2075-0", "conceptId": 3014576, "unit": "milliequivalent per liter", "low": 49, "high": 1000}]}
+    "NA": {"unit": "mmol/L", "low": 100, "high": 200, "from": "OHDSI_DQD", "basis": [{"file": "v1.4.1", "loinc": "2951-2", "conceptId": 3019550, "unit": "millimole per liter", "low": 100, "high": 150}, {"file": "v1.4.1", "loinc": "2951-2", "conceptId": 3019550, "unit": "milliequivalent per liter", "low": 100, "high": 150}, {"file": "mimic-code", "quote": "WHEN itemid = 50983 and valuenum >   200 THEN null -- mEq/L == mmol/L 'SODIUM'", "unit": "mmol/L", "high": 200}], "highFrom": "MIMIC_CODE"},
+    "K": {"unit": "mmol/L", "low": 3, "high": 30, "from": "OHDSI_DQD", "basis": [{"file": "v1.4.1", "loinc": "2823-3", "conceptId": 3023103, "unit": "millimole per liter", "low": 3, "high": 8}, {"file": "v1.4.1", "loinc": "2823-3", "conceptId": 3023103, "unit": "milliequivalent per liter", "low": 3, "high": 8}, {"file": "mimic-code", "quote": "WHEN itemid = 50971 and valuenum >    30 THEN null -- mEq/L 'POTASSIUM'", "unit": "mmol/L", "high": 30}], "highFrom": "MIMIC_CODE"},
+    "CL": {"unit": "mmol/L", "low": 49, "high": 1000, "from": "OHDSI_DQD", "basis": [{"file": "v1.4.1", "loinc": "2075-0", "conceptId": 3014576, "unit": "millimole per liter", "low": 49, "high": 212}, {"file": "v1.4.1", "loinc": "2075-0", "conceptId": 3014576, "unit": "milliequivalent per liter", "low": 49, "high": 1000}]},
+    "MCV": {"unit": "fL", "low": 70, "high": 120, "from": "OHDSI_DQD", "basis": [{"file": "v1.4.1", "loinc": "787-2", "conceptId": 3023599, "unit": "femtoliter", "low": 70, "high": 120}]},
+    "MCHC": {"unit": "g/dL", "low": 27, "high": 40, "from": "OHDSI_DQD", "basis": [{"file": "v1.4.1", "loinc": "786-4", "conceptId": 3009744, "unit": "gram per deciliter", "low": 27, "high": 40}]},
+    "ESR": {"unit": "mm/hr", "low": 0, "high": 100, "from": "OHDSI_DQD", "basis": [{"file": "v1.4.1", "loinc": "4537-7", "conceptId": 3013707, "unit": "millimeter per hour", "low": 0, "high": 100}]},
+    "VITD_25OH": {"unit": "ng/mL", "low": 5, "high": 1000, "from": "OHDSI_DQD", "basis": [{"file": "v1.4.1", "loinc": "62292-8", "conceptId": 40765040, "unit": "nanogram per milliliter", "low": 5, "high": 1000}]}
   },
-  "excludedRows": [{"marker": "PLT", "loinc": "777-3", "unit": "per cubic millimeter", "low": 10.0, "high": 1000.0, "why": "the numbers (10 to 1000) are counts in thousands: they contradict the same source's per microliter row"}, {"marker": "HBA1C", "loinc": "41995-2", "unit": "percent", "low": 0.0, "high": 100.0, "why": "this LOINC code is a mass per volume, so a percent row for it is not HbA1c percent (0 to 100 would hold nothing)"}],
+  "excludedRows": [
+    {"marker": "PLT", "loinc": "777-3", "unit": "per cubic millimeter", "low": 10.0, "high": 1000.0, "why": "the numbers (10 to 1000) are counts in thousands: they contradict the same source's per microliter row"},
+    {"marker": "HBA1C", "loinc": "41995-2", "unit": "percent", "low": 0.0, "high": 100.0, "why": "this LOINC code is a mass per volume, so a percent row for it is not HbA1c percent (0 to 100 would hold nothing)"}
+  ],
   "needsDoctor": {
     "NON_HDL_C": "no published range found in the source for this LOINC code and unit",
-    "MCV": "no published range found in the source for this LOINC code and unit",
-    "MCHC": "no published range found in the source for this LOINC code and unit",
     "EAG": "no published range found in the source for this LOINC code and unit",
-    "VITD_25OH": "no published range found in the source for this LOINC code and unit",
     "VITD2_25OH": "no published range found in the source for this LOINC code and unit",
     "VITD3_25OH": "no published range found in the source for this LOINC code and unit",
     "URINE_PH": "no plain canonical unit for a range",
     "URINE_PROTEIN": "no plain canonical unit for a range",
     "URINE_GLUCOSE": "no plain canonical unit for a range",
-    "URINE_PUS_CELLS": "no plain canonical unit for a range",
-    "ESR": "no plain canonical unit for a range"
+    "URINE_PUS_CELLS": "no plain canonical unit for a range"
   }
 }

@@ -6,7 +6,7 @@ import words from '../src/extraction/specimen-words.json' with { type: 'json' };
 import { nameKey } from '../src/extraction/matching.ts';
 import { entries } from './helpers/dictionary.ts';
 
-interface Range { unit: string; low: number; high: number; from: string; basis: { low: number; high: number }[] }
+interface Range { unit: string; low: number; high: number; from: string; highFrom?: string; basis: { file: string; low?: number; high: number; quote?: string }[] }
 const ranges = data.ranges as unknown as Record<string, Range>;
 const outside = (code: string, v: number): boolean => v < ranges[code]!.low || v > ranges[code]!.high;
 
@@ -26,8 +26,14 @@ describe('STORY-108 possible ranges', () => {
       expect(r.low, code).toBeLessThan(r.high);
       if (r.from === 'PERCENT') { expect([r.unit, r.low, r.high], code).toEqual(['%', 0, 100]); continue; }
       expect(r.basis.length, code).toBeGreaterThan(0);
-      expect([r.low, r.high], code).toEqual([Math.min(...r.basis.map((b) => b.low)), Math.max(...r.basis.map((b) => b.high))]);
+      // mimic-code gives upper limits only, each with the quoted line
+      expect([r.low, r.high], code).toEqual([Math.min(...r.basis.flatMap((b) => (b.low === undefined ? [] : [b.low]))), Math.max(...r.basis.map((b) => b.high))]);
+      if (r.highFrom) { expect(Object.keys(data.sources), code).toContain(r.highFrom); expect(r.basis.some((b) => b.high === r.high && (b.quote ?? '').includes('THEN null')), code).toBe(true); }
     }
+  });
+
+  it('STORY-108 a raised white count or glucose is possible: it does not wait for its size', () => {
+    expect([outside('WBC', 100000), outside('GLU_FASTING', 600), outside('CREAT', 12), outside('HCT', 55)]).toEqual([false, false, false, false]);
   });
 
   it('STORY-108 the two impossible numbers of the finding are outside, the ordinary ones inside', () => {
