@@ -575,8 +575,8 @@ The `expo*` wildcard in `dependency-name` is from memory of Dependabot's option 
 confirm on the first Monday run that no `expo-*` major PR appears.
 
 ## Not here yet
-**Release task (security, slice 3 review I15): third-party licence notices.** Neither app ships them yet. Before the first release, generate a notices
-file from `pnpm licenses list --prod` and link it from Settings > Privacy. Not built; `check-licenses.mjs` only checks the allowed licences in CI.
+**Third-party licence notices (security, slice 3 review I15): built** in #104. `ops/gen-licences.ts` writes `licences.generated.ts` for each app, and
+Settings, "About and disclaimer" shows it. `check-licenses.mjs` checks only the allowed licences.
 `release.yml` and `deploy-web.yml` now exist ("Release and web deploy" below). A CI-only-key APK from `main` (`main.yml`, STORY-089 AC2) is not built. The hosted-pooler run of
 `backup.yml` waits for the owner's secrets ("End-to-end proof" below).
 
@@ -781,7 +781,7 @@ Owner steps: docs/PROD_SETUP.md steps 6, 8 and 10. Both workflows have `permissi
   2. `sign` (environment `production`, contents: read): **no checkout, no pnpm, no Gradle, no install step**. Downloads the artifact, compares the SHA-256, uses the newest Android build-tools already on the runner image (fails below 35, which `zipalign -P 16` needs), writes the keystore with umask 077, runs `apksigner sign` (passwords through `env:`, no `set -x`), removes the key file (and again in an `always()` step), then checks one signer, not the debug certificate, the versionCode, and `zipalign -c -P 16`. Uploads `release-<version>` (APK, `SHA256SUMS`, SBOM; 30 days). The four secrets are `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`.
   3. `draft-release` (contents: write, no environment, no signing secret): `gh release create v<version> --draft --target <sha>`. Never publishes.
 - The SBOM comes from `pnpm sbom --sbom-format cyclonedx --lockfile-only --prod` (pnpm 12.30.1 `--help` read 22 Dec 2026). An artifact of a public repository can be downloaded by anyone signed in to GitHub who finds it: the APK holds only public values and is signed, but do not treat the artifact as private.
-- **Not yet verified on a runner:** the signing step (apksigner replacing the template's debug signature), the build-tools found on the image, the version `sed`, and `gh release create`. Each is read back or fails loudly. Not done: third-party licence notices ("Not here yet" above).
+- **Not yet verified on a runner:** the signing step (apksigner replacing the template's debug signature), the build-tools found on the image, the version `sed`, and `gh release create`. Each is read back or fails loudly.
 - The STORY-085 guard test (in `ops/test`) forces every workflow with "deploy" or "release" in its name to contain `check-no-standin-in-artefacts` and to avoid the test-switch names, which is why these files test for `^(EXPO_PUBLIC|VITE)_E2E` by pattern.
 
 ### `deploy-web.yml` (changed 22 Dec 2026 after the security review of PR #118)
