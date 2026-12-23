@@ -76,10 +76,10 @@ The repository is public, so open findings are described only as far as the fix 
 | Combined app batch (export on Android, writes whose answer is lost, STORY-067, STORY-101, person button) | `f643791d` | Approved. Closes P2. P1, P3 and P4 are not in it |
 | ADR-012, change history with reasons (design only) | `e78f0fec` | Direction approved. H1 to H3 must be in the design before the build |
 | S5-B10 web, a report's values, the page view and "See on report" | `0463c0af`, then `912867fb` | Approved, SR1 to SR3 are closed. SR4 stays open: two faults in the new browser test, below. No CI run was found for this commit |
-| S5-B10 Android, the same three | `97bd3868`, then `fbc4ac59` | Approved, SA1 and SA2 are closed. Read in the code; the window over the chart was not tried on a phone. No CI run was found for this commit |
+| S5-B10 Android, the same three | `97bd3868`, `fbc4ac59`, then `19117c69` (joined with STORY-110) | Approved, SA1 and SA2 are closed. In `19117c69` the page view opens only behind the agree-again step and closes with it, the lock and sign-out. Read in the code; the window over the chart was not tried on a phone. No CI run was found for this commit |
 | Layout C, colours and mode (C1, C2): native module, start-up plugin, web start-up script | `4f9bc622` | Approved for these parts, LC1 and LC2 below are Low. Read in the code; the Kotlin code was not compiled. No CI run was found for this commit |
 | STORY-110 with main and four approved branches, `App.tsx` only | `d2349114` | Approved. The page view and the new Home reads come after the "agree again" step on both apps. No CI run was found for this commit |
-| STORY-114 Android, correcting a charted value, with See on report and STORY-113 | `9cc44556` | Approved, CA1 to CA3 below are Low. The window over the chart was not tried on a phone. No CI run was found for this commit |
+| STORY-114 Android, correcting a charted value, with See on report and STORY-113 | `9cc44556`, then `fa7d74ff` | Approved, CA1 and CA3 are closed, CA2 is open (Low). The window over the chart was not tried on a phone. No CI run was found for this commit |
 | STORY-112 removal on request | `2fe6ca27`, then `34d5b78a` | Approved, RQ1 and RQ2 are closed. Merge after STORY-113: the migration is `20261222109000`. No CI run was found for this commit |
 | STORY-067 verified App Link, prepared and off | `f0f77c7c`, then `8bdc1d80` | Approved, AL1 and AL2 are closed |
 
@@ -183,9 +183,9 @@ guard is enough for them. Tests to add: a bulk PATCH, an upsert on the same id, 
 
 ### STORY-114 Android
 
-- **CA1, Low, before the merge.** Row 30 of `docs/compliance/DATA_INVENTORY.md` (deletion markers) went back to an older text in this branch. Take the row from main.
+- **CA1, Low, closed in `5fdb3a7a`.** Row 30 of `docs/compliance/DATA_INVENTORY.md` (deletion markers) went back to an older text in this branch. Take the row from main.
 - **CA2, Low.** The correction sheet takes the secure flag from the window under it (read in React Native 0.88.2). The emulator check covers the page view, not this sheet: open the sheet in a flow and run `assert-secure-windows.sh 2`.
-- **CA3, Low.** CV3 applies here too: after an expired session the "Correct" buttons go away until the screen is opened again.
+- **CA3, Low, closed in `021a2338`** (a 401 now says that nothing was changed, and the buttons stay). CV3 applies here too: after an expired session the "Correct" buttons go away until the screen is opened again.
 - **Accepted.** When the check for "agree again" fails at the start and answers later, the step waits for Home, as STORY-110 AC1 asks. Reports, trends and a correction stay possible until then. The person sees nothing beyond their rights, the server checks each write, and a withdrawn consent is handled by the server.
 
 ### STORY-112 removal on request
