@@ -15,8 +15,9 @@ export function useReviewStore(token: () => Promise<string | null>): ReviewStore
     const vis = () => { if (document.visibilityState === 'hidden') hide(); };
     document.addEventListener('visibilitychange', vis);
     window.addEventListener('pagehide', hide);
+    window.addEventListener('beforeunload', hide); // Firefox and Safari: the write starts before the page is torn down
     first.current = false;
-    return () => { document.removeEventListener('visibilitychange', vis); window.removeEventListener('pagehide', hide); void store.leave(); store.clear(); invalidateCounts(); };
+    return () => { document.removeEventListener('visibilitychange', vis); window.removeEventListener('pagehide', hide); window.removeEventListener('beforeunload', hide); void store.leave(); store.clear(); invalidateCounts(); };
   }, [store]);
   return store;
 }
