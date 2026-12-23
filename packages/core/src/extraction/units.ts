@@ -7,7 +7,7 @@ export interface DictEntry {
   synonyms: string[]; abbreviations: string[]; misspellings: string[]; negative_patterns: string[];
   accepted_units: AcceptedUnit[]; loinc: { code: string }[];
   /** the printed range's upper bound (else its lower one), in the canonical unit, lies here when it is in the value's scale: min inclusive, below exclusive (docs/clinical/range-scale-mismatch.md) */
-  range_scale?: { min: number; below: number };
+  range_scale?: { min?: number; below?: number; /** size cannot decide the scale: the reason */ hold?: string };
   /** a ratio or pH: canonical_unit is the stored word only, and the value is never auto-accepted */
   unitless?: boolean; unit_placeholders?: string[];
   context_rules: { type: string; tokens?: string[]; units?: string[] }[];
@@ -95,10 +95,16 @@ export function rangeScaleMismatch(markerCode: string | null, unit: string | nul
   if (own && row && !sameScale(own, row)) return true;
   const bound = high ?? low;
   if (bound === null) return false;
+  const { min, below, hold } = e.range_scale;
+  if (hold !== undefined && !own) return true; // size cannot decide, and the range names no unit
   const convert = row ? converter(row) : null;
   if (!convert) return true; // the value's unit is missing or not listed: the scale cannot be checked
+  if (min === undefined || below === undefined) return hold === undefined;
+  // another unit of the marker is closer to the value's than the window is wide: one bound could fit both
+  const f = row!.factor_to_canonical;
+  if (f !== null && e.accepted_units.some((u) => u.factor_to_canonical !== null && u.factor_to_canonical !== f && Math.max(u.factor_to_canonical / f, f / u.factor_to_canonical) < (below / min) * (1 - 1e-9))) return true;
   const c = convert(bound);
-  return c < e.range_scale.min || c >= e.range_scale.below;
+  return c < min || c >= below;
 }
 
 export function normaliseValue(input: NormaliseInput): NormalisedValue {
