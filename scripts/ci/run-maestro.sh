@@ -804,7 +804,7 @@ group_error_boundary() {
   ds16_share_while_step_due || exit 1
 }
 group_account_rights() { # STORY-087 download my data, then STORY-088 delete my account: 088 removes the account, so it runs last
-  export FLOW_TIMEOUT=240
+  local -x FLOW_TIMEOUT=240
   seed_s3 seed-account-rights
   bash scripts/ci/check-saved-export.sh clean
   run_flow "STORY-087-export"
@@ -813,7 +813,7 @@ group_account_rights() { # STORY-087 download my data, then STORY-088 delete my 
 }
 group_emergency() { s5b3_checks; }
 group_trends() { s5b7_checks; }
-group_update_check() { export FLOW_TIMEOUT=240; s089_checks; }
+group_update_check() { local -x FLOW_TIMEOUT=240; s089_checks; }
 group_reports() {
   local -x FLOW_TIMEOUT=240
   # S5-B9 (STORY-025, STORY-057, STORY-071): Reports timeline, report screen, report rows in Activity. Seeds: e2e/support/seed-s5b.ts (seed_b exports the ids they print).
