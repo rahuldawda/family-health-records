@@ -19,7 +19,7 @@ export const OWN_CODES: ReadonlySet<string> = new Set([
   'contact_tick_needed', 'date_of_birth_in_future', 'deletion_open', 'deployment_full', 'disclaimer_version', 'forbidden', 'handover_invalid', 'invalid_choice', 'invalid_date', 'invalid_doc_date', 'invalid_doc_type', 'invalid_doctor', 'invalid_email', 'invalid_lab', 'invalid_markers', 'invalid_name',
   'invalid_now', 'invalid_provider', 'invalid_reason', 'invalid_relationship', 'invalid_role', 'invalid_target', 'invalid_transition', 'invalid_ui_mode', 'invalid_value', 'invite_expired', 'invite_not_allowed',
   'invite_unusable', 'invite_used', 'labels_not_system', 'managed_profiles_remain', 'method_not_allowed', 'move_failed', 'not_allowed', 'not_found', 'not_pending', 'not_withdrawn', 'owner_exists',
-  'owner_must_transfer', 'rate_limited', 'reason_required', 'relationship_not_allowed', 'restore_expired', 'too_many_open_invites', 'too_many_profiles', 'unauthorized', 'under_18',
+  'owner_must_transfer', 'rate_limited', 'reason_required', 'refusal_incomplete', 'refused', 'relationship_not_allowed', 'restore_expired', 'too_many_open_invites', 'too_many_profiles', 'unauthorized', 'under_18',
   'undo_expired', 'values_without_source',
 ]);
 const SERVER_ERROR = { status: 500, body: { error: 'server_error' } } as const;
