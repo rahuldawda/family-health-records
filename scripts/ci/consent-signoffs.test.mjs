@@ -1,7 +1,7 @@
 // STORY-091 (security review of PR #119, L1): a migration cannot publish a consent text that has no compliance sign-off. Run: node --test scripts/ci/consent-signoffs.test.mjs
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { test } from 'node:test';
@@ -70,15 +70,48 @@ test('STORY-091 the check passes on this repository and fails on one with an uns
 });
 
 test('STORY-091 a preview says which shipped versions are not signed off, in the job summary, and does not fail', () => {
+  // A folder of its own: what this repository has signed changes with every compliance review.
   const dir = mkdtempSync(join(tmpdir(), 'fhr-summary-'));
   try {
+    mkdirSync(join(dir, 'packages/core/src'), { recursive: true });
+    mkdirSync(join(dir, 'docs/compliance'), { recursive: true });
+    writeFileSync(join(dir, 'packages/core/src/consent-versions.ts'), "export const CONSENT_VERSIONS = {\n  privacy_notice: 'privacy-0123abcd',\n  parental: 'parental-0123abcd',\n} as const;\n");
     const out = join(dir, 'summary.md');
-    writeFileSync(out, '');
-    const r = cli(root, 'summary', { GITHUB_STEP_SUMMARY: out });
-    assert.equal(r.status, 0, r.stderr);
-    assert.match(r.stdout, /not signed off/);
-    assert.match(r.stdout, /privacy_notice privacy-[0-9a-f]{8}/);
+    const summary = (signoffs) => {
+      writeFileSync(join(dir, 'docs/compliance/consent-signoffs.txt'), signoffs);
+      writeFileSync(out, '');
+      const r = cli(dir, 'summary', { GITHUB_STEP_SUMMARY: out });
+      assert.equal(r.status, 0, r.stderr);
+      return readFileSync(out, 'utf8');
+    };
+    const one = summary(sign('privacy-0123abcd'));
+    assert.match(one, /not signed off/);
+    assert.match(one, /- parental parental-0123abcd/);
+    assert.doesNotMatch(one, /privacy-0123abcd/);
+    assert.match(summary(sign('privacy-0123abcd') + sign('parental-0123abcd')), /Every shipped version is signed off/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test('STORY-091 a comment sign inside a string hides nothing', () => {
+  for (const before of ["select 'image/*';", "select 'it''s /* here';", "select '--', 'a/*b';"]) {
+    const sql = `${before}\ninsert into public.consent_text_versions (kind, text_version) values ('parental', 'parental-0123abcd');\n/* end */\n`;
+    assert.match(problems(sql).join(), /parental-0123abcd has no sign-off line/, before);
+  }
+  assert.deepEqual(problems("-- it's commented: insert into consent_text_versions\n/* don't: insert into consent_text_versions */\nselect 1;\n"), []);
+});
+
+test('STORY-091 nothing may follow the rows but the end, "on conflict do nothing" or "returning"', () => {
+  const insert = "insert into public.consent_text_versions (kind, text_version) values ('privacy_notice', 'privacy-0123abcd')";
+  for (const tail of [';', '', ' on conflict do nothing;', ' on conflict (kind, text_version) do nothing;', ' on conflict on constraint c_pkey do nothing returning kind;', ' returning kind;']) {
+    assert.deepEqual(problems(insert + tail, sign('privacy-0123abcd')), [], tail);
+  }
+  for (const tail of [
+    " union all select 'privacy_notice', 'privacy-ffffffff';",
+    " on conflict (kind) do update set text_version = 'privacy-ffffffff';",
+    ', (select kind from t);',
+    ',;',
+    ' except select 1;',
+  ]) assert.notDeepEqual(problems(insert + tail, sign('privacy-0123abcd')), [], tail);
 });
