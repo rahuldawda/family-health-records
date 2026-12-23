@@ -2,7 +2,7 @@ import { useContext, useEffect, useRef, useState, useSyncExternalStore, type Com
 import { AccessibilityInfo, findNodeHandle, Pressable, ScrollView, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { choosablePeople, mayAnswerFor, stateFor, UNDATED, type ChoicePerson, type FamilyApi, type PersonChoiceController, type RoleWord } from '@fhr/core';
+import { choosablePeople, everyonePeople, mayAnswerFor, stateFor, UNDATED, type ChoicePerson, type FamilyApi, type PersonChoiceController, type RoleWord } from '@fhr/core';
 import { space } from '@fhr/ui';
 import { PersonBar, PersonLoadState, WhoseLoaded } from '../person/PersonBar.tsx';
 import { usePersonChoice } from '../person/usePersonChoice.ts';
@@ -17,6 +17,7 @@ import { YearSheet } from './YearSheet.tsx';
 
 // Decorative marks; the words beside them carry the meaning.
 const CLOUD = '\u2601';
+const INFO = '\u2139';
 
 export interface ReportsContentProps {
   api: FamilyApi;
@@ -33,6 +34,8 @@ export interface ReportsContentProps {
   frame: 'scroll' | 'inline';
   /** The report that was open when the person came back: focus returns to its row. */
   returnTo?: string | null;
+  /** The "people left out" line went after "Try again": the host puts TalkBack on its page title. */
+  onMissingGone?: () => void;
   /** Called once the list has been shown after a Back (the host forgets the return). */
   onReturned?: () => void;
 }
@@ -63,9 +66,22 @@ export function ReportsContent(p: ReportsContentProps) {
   const resolved = pc.status === 'ready' ? p.choice.resolve('reports') : null;
   const personId = resolved?.personId ?? null;
   const everyone = resolved?.everyone === true;
-  const ids = everyone ? choosablePeople(pc.people).map((x) => x.id) : personId ? [personId] : null;
+  const ids = everyone ? everyonePeople(pc.people).map((x) => x.id) : personId ? [personId] : null;
   const scopeKey = resolved ? (everyone ? `everyone:${ids?.join(',')}` : `person:${personId}`) : null;
   const st = stateFor(kept, scopeKey);
+  // Someone whose status is unknown is left out of "Everyone", and the list says so: it names nobody and gives no number (STORY-058).
+  const leftOut = everyone && everyonePeople(pc.people).length < choosablePeople(pc.people).length;
+  // After "Try again": say that it is loading, and when the line goes, put TalkBack focus to the page title. A read nobody asked for does neither.
+  const asked = useRef(false);
+  const [pressed, setPressed] = useState(false);
+  if (pressed && resolved && !leftOut) setPressed(false);
+  const retrying = leftOut && pressed && pc.refresh === 'loading';
+  const tryAgain = () => { asked.current = true; setPressed(true); void p.choice.refreshPeople(); };
+  useEffect(() => {
+    if (!asked.current || leftOut || !resolved) return;
+    asked.current = false;
+    if (everyone) p.onMissingGone?.();
+  }, [leftOut, resolved, everyone]); // eslint-disable-line react-hooks/exhaustive-deps
   const { load } = list;
   // The kept list is used only when the person comes Back from a report they opened from it; every other way into the tab reads the reports again (a report added meanwhile shows).
   const keep = useRef(!!p.returnTo);
@@ -83,7 +99,8 @@ export function ReportsContent(p: ReportsContentProps) {
     const returned = p.online && !wasOnline.current;
     wasOnline.current = p.online;
     if (returned && (st.status === 'offline' || st.older === 'offline')) void list.retry();
-  }, [p.online, st.status, st.older, list]);
+    if (returned && leftOut) void p.choice.refreshPeople();
+  }, [p.online, st.status, st.older, list, leftOut, p.choice]);
 
   const focusNode = (n: ComponentRef<typeof Text> | ComponentRef<typeof Pressable> | null | undefined) => {
     const h = n ? findNodeHandle(n) : null;
@@ -140,11 +157,18 @@ export function ReportsContent(p: ReportsContentProps) {
   const nodes: ReactNode[] = [...(p.lead ?? [])];
   const sticky: number[] = [];
   const push = (n: ReactNode) => { nodes.push(n); };
+  const missing = leftOut ? (
+    <View key="some" testID="reports-some-missing" accessibilityLiveRegion="polite" style={{ marginVertical: space[3] }}>
+      <IconLine icon={INFO} style={[body, { color: c.onSurface }]}>{p.online ? t('reports.someMissing') : t('reports.someMissingOffline')}</IconLine>
+      {p.online ? <Button kind="outlined" testID="reports-some-missing-retry" label={t('common.tryAgain')} onPress={tryAgain} /> : null}
+      {retrying ? <Text testID="reports-some-missing-loading" style={[body, { color: c.onSurface }]}>{t('reports.loading')}</Text> : null}
+    </View>
+  ) : null;
 
   if (pc.status === 'error') push(<PersonLoadState key="pls" choice={p.choice} online={p.online} calm={sc.calm} />);
   else if (pc.status === 'loading' || st.status === 'loading') push(<Text key="load" testID="reports-loading" accessibilityLiveRegion="polite" style={[body, { color: c.onSurface }]}>{t('reports.loading')}</Text>);
   else if (st.status === 'empty') {
-    push(<Text key="empty" testID="reports-empty" style={[body, { color: c.onSurface, marginBottom: space[4] }]}>{everyone || !own || own.isYou ? t('reports.empty') : t('reports.emptyFor', { name: own.name })}</Text>);
+    push(missing ?? <Text key="empty" testID="reports-empty" style={[body, { color: c.onSurface, marginBottom: space[4] }]}>{everyone || !own || own.isYou ? t('reports.empty') : t('reports.emptyFor', { name: own.name })}</Text>);
     if (p.role === 'viewer') push(<Text key="viewer" testID="reports-empty-viewer" style={[body, { color: c.onSurfaceVariant }]}>{t('reports.emptyViewer')}</Text>);
   } else if (st.status === 'error') {
     push(
@@ -165,7 +189,8 @@ export function ReportsContent(p: ReportsContentProps) {
     const cl = st.count;
     const countText = !cl ? '' : cl.kind === 'all' ? t('reports.countAll', { count: cl.total }) : cl.kind === 'one' ? t('reports.countOne', { year: yearWord(cl.from ?? '', undated), count: cl.older }) : t('reports.countRange', { from: yearWord(cl.from ?? '', undated), to: yearWord(cl.to ?? '', undated), count: cl.older });
     if (st.years.length >= 2) push(<Button key="goyear" kind="outlined" testID="reports-go-year" label={t('reports.goToYear')} onPress={() => setSheet(true)} />);
-    push(<Text key="count" testID="reports-count" accessibilityLiveRegion="polite" style={[body, { color: c.onSurfaceVariant, marginVertical: space[3] }]}>{countText}</Text>);
+    if (missing) push(missing); // never an empty child: the scroll view drops it, and the pinned headings are counted by position
+    if (!(leftOut && cl?.kind === 'all')) push(<Text key="count" testID="reports-count" accessibilityLiveRegion="polite" style={[body, { color: c.onSurfaceVariant, marginVertical: space[3] }]}>{countText}</Text>);
     for (const g of st.groups) {
       sticky.push(nodes.length);
       push(
@@ -221,10 +246,11 @@ export function ReportsContent(p: ReportsContentProps) {
 /** The Standard Reports tab (DF-1): the person button, the title, the list. */
 export function ReportsTab(p: Omit<ReportsContentProps, 'frame' | 'lead' | 'role'> & { role: RoleWord | 'loading' | null }) {
   const { t } = useTranslation();
+  const [titleFocus, setTitleFocus] = useState(0);
   const lead: ReactNode[] = [
     <WhoseLoaded key="loaded" choice={p.choice} />,
     <PersonBar key="bar" choice={p.choice} tab="reports" everyone online={p.online} />,
-    <Title key="title" testID="reports-title">{t('reports.title')}</Title>,
+    <Title key="title" testID="reports-title" focusKey={titleFocus}>{t('reports.title')}</Title>,
   ];
-  return <ReportsContent {...p} frame="scroll" lead={lead} />;
+  return <ReportsContent {...p} frame="scroll" lead={lead} onMissingGone={() => setTitleFocus((n) => n + 1)} />;
 }

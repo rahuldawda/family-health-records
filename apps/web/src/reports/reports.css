@@ -4,6 +4,8 @@
 .reports-years { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin: var(--space-3) 0; }
 .reports-year-link { display: inline-flex; align-items: center; min-height: var(--size-target); padding: 0 var(--space-2); color: var(--color-primary); text-decoration: underline; }
 .reports-count { margin: var(--space-3) 0; }
+.reports-some-missing { margin: var(--space-3) 0; }
+.reports-some-missing p::before { content: '\2139\00a0' / ''; }
 .reports-groups, .reports-rows { list-style: none; margin: 0; padding: 0; }
 .reports-year { margin: var(--space-5) 0 var(--space-2); font-size: var(--type-title-size); line-height: var(--type-title-line); font-weight: 700; }
 .reports-year:focus { outline: var(--focus-width) solid var(--color-primary); outline-offset: var(--focus-offset); }

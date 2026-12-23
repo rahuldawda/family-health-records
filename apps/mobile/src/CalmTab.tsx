@@ -1,5 +1,5 @@
 import { useContext, useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { AccessibilityInfo, findNodeHandle, Pressable, ScrollView, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { FamilyApi, PersonChoiceController, RoleWord } from '@fhr/core';
 import { space, typeCalm } from '@fhr/ui';
@@ -26,6 +26,8 @@ export function CalmTab(p: { /** The Reports tab's list (S5-B9). Without it Repo
   const ownScroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const tabScroller = (s: ComponentRef<typeof ScrollView> | null) => { ownScroll.current = s; setHomeScroller(s); };
   const [contentTop, setContentTop] = useState<number | null>(null);
+  const titleRef = useRef<ComponentRef<typeof Text>>(null);
+  const focusTitle = () => { const h = titleRef.current ? findNodeHandle(titleRef.current) : null; if (h) setTimeout(() => AccessibilityInfo.setAccessibilityFocus(h), 100); };
   const hostScroll = inShell && shellScroll ? { ref: shellScroll, top: contentTop } : { ref: ownScroll, top: 0 };
   const title = { home: t('calm.tab.home'), reports: t('calm.tab.reports'), trends: t('calm.tab.trends') }[p.tab];
   const body = { color: c.onSurface, fontSize: typeCalm.body.size, lineHeight: typeCalm.body.lineHeight, marginBottom: space[4] } as const;
@@ -34,7 +36,7 @@ export function CalmTab(p: { /** The Reports tab's list (S5-B9). Without it Repo
   const content = (
     <>
       {p.notices}
-      <Text accessibilityRole="header" testID={p.tab === 'home' ? 'home-title' : p.tab === 'reports' ? 'reports-title' : undefined} style={{ color: c.onSurface, fontSize: typeCalm.headline.size, lineHeight: typeCalm.headline.lineHeight, fontWeight: '700', marginBottom: space[4] }}>{title}</Text>
+      <Text ref={titleRef} accessibilityRole="header" testID={p.tab === 'home' ? 'home-title' : p.tab === 'reports' ? 'reports-title' : undefined} style={{ color: c.onSurface, fontSize: typeCalm.headline.size, lineHeight: typeCalm.headline.lineHeight, fontWeight: '700', marginBottom: space[4] }}>{title}</Text>
       {p.personState}
       {p.tab === 'home' ? <SummarySlot look="calm" /> : null}
       {p.tab === 'home' ? p.review : null}
@@ -52,7 +54,7 @@ export function CalmTab(p: { /** The Reports tab's list (S5-B9). Without it Repo
         </>
       ) : null}
       {p.status === 'offline' ? <Text accessibilityLiveRegion="polite" style={body}>{t('calm.tab.nothingSavedPhone')}</Text> : null}
-      {p.tab === 'reports' && p.reports && p.status === 'empty' && !p.personState ? <HostScrollContext.Provider value={hostScroll}><ReportsContent {...p.reports} frame="inline" role={p.role} addReport={<AddReportFab canAdd={p.addReport?.canAdd} unavailable={p.addReport?.unavailable} onOpen={p.addReport?.onOpen} focusKey={p.addReport?.focusKey} look="calm" />} /></HostScrollContext.Provider> : null}
+      {p.tab === 'reports' && p.reports && p.status === 'empty' && !p.personState ? <HostScrollContext.Provider value={hostScroll}><ReportsContent {...p.reports} frame="inline" onMissingGone={focusTitle} role={p.role} addReport={<AddReportFab canAdd={p.addReport?.canAdd} unavailable={p.addReport?.unavailable} onOpen={p.addReport?.onOpen} focusKey={p.addReport?.focusKey} look="calm" />} /></HostScrollContext.Provider> : null}
       {p.status === 'empty' && !p.personState && otherOffline && !(p.tab === 'reports' && p.reports) ? <Text style={body}>{t('calm.tab.otherOffline')}</Text> : null}
       {p.status === 'empty' && !p.personState && !otherOffline && !summaryHere && !(p.tab === 'reports' && p.reports) ? (
         <>
