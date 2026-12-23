@@ -1,7 +1,7 @@
 -- STORY-014 (clinical ruling, 23 Dec 2026): a correction of the NUMBER clears the printed flag; unit only, test only and a confirmation keep it; ranges are never touched.
 -- The case numbers are those of the ruling. Synthetic data only; every change is made by the signed-in owner (a1) on the value of D_X_C.
 begin;
-select plan(24);
+select plan(25);
 \ir fixtures/rls_fixture.psql
 \ir fixtures/rls_documents.psql
 \ir fixtures/trash_docs.psql
@@ -73,11 +73,12 @@ select is((select flag || '|' || value_original from public.lab_values where id 
 select is(pg_temp.upd_msg('a4', format($$update public.lab_values set value_original = '142', verification_status = 'confirmed' where id = %L$$, pg_temp.vid('d3'))), 'rows:0',
           'STORY-014 (setup) a viewer''s correction reaches no row');
 select is((select flag from public.lab_values where id = pg_temp.vid('d3')), 'H', 'STORY-014 and the flag stays');
--- no signed-in caller: the writer's values are kept
+-- no signed-in caller (the table owner, a repair): the writer's values are kept. The service role itself may no longer write a value (ADR-012).
 select pg_temp.own();
-set local role service_role;
-update public.lab_values set value_original = '999' where id = pg_temp.vid('d3');
+select throws_ok(format($q$set local role service_role; update public.lab_values set value_original = '999' where id = %L$q$, pg_temp.vid('d3')), '42501', null,
+  'STORY-014, STORY-113 the service role writes no value');
 reset role;
-select is((select flag from public.lab_values where id = pg_temp.vid('d3')), 'H', 'STORY-014 a service-role write of a new number keeps the flag');
+update public.lab_values set value_original = '999' where id = pg_temp.vid('d3');
+select is((select flag from public.lab_values where id = pg_temp.vid('d3')), 'H', 'STORY-014 a write of a new number with no signed-in caller keeps the flag');
 select * from finish();
 rollback;
