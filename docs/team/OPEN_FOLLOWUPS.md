@@ -62,6 +62,25 @@ branches on 23 Dec 2026; fixed or already recorded items were left out. The PR-b
 | Proposal waiting for the owner (asked 23 Dec 2026): split the CI so the web is not held up by Android: (a) web-first and Android feature PRs, (b) the Android job only when mobile or e2e-mobile files change (core and backend nightly), (c) Chromium-only web e2e on PRs (Firefox and WebKit nightly and before release). | ci | CI |
 | Owner decision pending: narrow the pre-guard rule that treats any `>` in a command naming a protected test as a write. Auto mode refused the change; it was to go to the owner. | ci | `.claude/hooks/pre-guard.mjs` |
 | Owner action: leftover remote branches (merged heads, `wip/2026-12-23/*`, `fix/http-cache-test-order`) cannot be deleted from the session (the proxy refuses). The owner deletes them in the GitHub UI; the list is in docs/STATUS.md, "Old branches". | ci | repo hygiene |
+| `find_duplicates(uuid, text[])` can still put hashes in the database log when the array is malformed. Remove or replace it after #121. In work: `fix/find-duplicates-leak`. | backend, security | #121 |
+| The "already a member" screen after an invite link is overwritten by Home; and an invite link opened during "About you" is not taken up afterwards. | android | STORY-067, #140 |
+| axe: `li` elements inside a `radiogroup`. | web | STORY-073 |
+| Standard Home still shows a leftover "2 pages" harness box. Remove it before the first family build. | android | first release |
+| Standard Home: nothing is shown while the people load (up to about 20 s), and focus on opening is not settled. | web, android | STORY-058, #146 |
+| Upload content can sit under the Android status bar. | android | STORY-001 |
+| "Whose reports?" sheet runs off a 720 px high screen: with 11 people the last one cannot be pressed. Blocks v1. | web | STORY-058 |
+| "Close" splits over two lines at 320 px in "Whose reports?". | web | STORY-058 |
+| Network reads without a time limit on Android. In work: `fix/android-request-limits`. | android | #146 |
+| Stored pick of a person who was withdrawn shows the name and age to the owner when the withdrawn list cannot be read (security L1, L2 of #146). In work: `fix/story-058-stored-pick`. | web, android, security | #146 |
+| The app's own update check (STORY-089) is not built, and the release gate now requires it. | android | STORY-089, STORY-111 |
+| Three STORY-009 Android flows are not in the protected list. | ci | #121 |
+| css-what advisories in the dependency audit. | security | general |
+| A later change that keeps data longer or shows it to more people needs each person's agreement before it takes effect: write this into the release rules. | compliance | OD-032, STORY-110 |
+| STORY-071 and STORE_CHECKLIST A5: the note about the policy screen needs updating. | compliance | STORY-071 |
+| Web previews are not behind the release text gates: never share a preview with the family. | ci, compliance | #142 |
+| When the real package id is chosen: `app.config.ts`, `PACKAGE_NAME` in nativeUpload.ts and the STORY-095 test (amendment) change together. | android | OD-022 |
+| Owner to confirm that the signing secrets exist only in the GitHub environment `production`. | security, ci | release |
+| STORY-006 AC8 golden test failed once on 23 Dec and could not be reproduced (6 of 6, and 100 of 100, passed). The output was not kept, so the cause is unknown. Keep the output if it fails again. | document processing | STORY-006 |
 
 ## Traps not written down elsewhere
 
