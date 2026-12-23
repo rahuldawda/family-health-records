@@ -1,0 +1,17 @@
+# S5-B9 reports acceptance (STORY-025 057 071)
+backend/supabase/tests/STORY-025_timeline.test.sql
+packages/core/test/STORY-025.timeline-group.test.ts
+packages/core/test/STORY-057.added-by.test.ts
+packages/core/test/STORY-071.activity-reports.test.ts
+apps/web/test/STORY-057.document-uploader.test.tsx
+apps/mobile/test/STORY-057.document-uploader.test.tsx
+apps/web/test/STORY-071.activity-reports.test.tsx
+apps/mobile/test/STORY-071.activity-reports.test.tsx
+apps/web/test/STORY-025.reports-no-leak.test.ts
+e2e/web/STORY-025-timeline.spec.ts
+e2e/web/STORY-057-report-screen.spec.ts
+e2e/web/STORY-071-activity-reports.spec.ts
+e2e/mobile/STORY-025-timeline.yaml
+e2e/mobile/STORY-057-report-screen.yaml
+e2e/mobile/STORY-071-activity-reports.yaml
+e2e/web/support/reports.ts

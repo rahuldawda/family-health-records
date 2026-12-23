@@ -749,6 +749,18 @@ group_error_boundary() {
 }
 group_emergency() { s5b3_checks; }
 group_trends() { s5b7_checks; }
+group_reports() {
+  export FLOW_TIMEOUT=240
+  # S5-B9 (STORY-025, STORY-057, STORY-071): Reports timeline, report screen, report rows in Activity. Seeds: e2e/support/seed-s5b.ts (seed_b exports the ids they print).
+  if [ -f e2e/mobile/STORY-025-timeline.yaml ]; then
+    seed_b seed-reports
+    run_flow "STORY-025-timeline"
+    seed_b seed-reports
+    run_flow "STORY-057-report-screen"
+    seed_b seed-reports-activity
+    run_flow "STORY-071-activity-reports"
+  fi
+}
 group_whose_reports() {
   export FLOW_TIMEOUT=240
   # S5-B4 (STORY-058, "Whose reports?"): on every run while the flow is in the tree (the nightly tag is not used here). The flow signs in as brother itself (the identity link), so no set_identity. It goes
