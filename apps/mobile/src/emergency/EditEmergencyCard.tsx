@@ -16,7 +16,8 @@ export interface EditEmergencyCardProps {
   /** What is typed so far; falls back to the saved card. */
   draft?: EmergencyCardInput;
   online: boolean;
-  status: 'idle' | 'saving' | 'failed';
+  /** `unsure`: the save got no answer and the card could not be read back. */
+  status: 'idle' | 'saving' | 'failed' | 'unsure';
   errors?: EmergencyCardErrors;
   onAdd: () => void;
   onEdit: () => void;
@@ -134,6 +135,10 @@ export function EditEmergencyCard(p: EditEmergencyCardProps) {
         {p.errors?.contact ? <Text testID="ec-error-contact" accessibilityRole="alert" style={err}>{t('emergency.errorContact')}</Text> : null}
         <Text style={note}>{t('emergency.c7Visible')}</Text>
         <Text style={note}>{t('emergency.c7Removal')}</Text>
+        {p.status === 'unsure' ? (
+          // the plain notice: no error look (the kit's Banner colours, without bringing the kit into the card's own module graph)
+          <View style={{ backgroundColor: c.primaryContainer, borderRadius: radius.md, padding: space[3], marginBottom: space[2] }}><Text testID="ec-save-unsure" accessibilityLiveRegion="polite" style={[body, { color: c.onPrimaryContainer, marginBottom: 0 }]}>{t('emergency.saveUnsure')}</Text></View>
+        ) : null}
         {!p.online ? <Text testID="ec-offline" accessibilityLiveRegion="polite" style={note}>{t('emergency.offline')}</Text> : null}
         {p.status === 'failed' ? <Text testID="ec-save-failed" accessibilityRole="alert" style={err}>{t('emergency.saveFailed')}</Text> : null}
         <Pressable testID="ec-save" accessibilityRole="button" accessibilityLabel={saving ? t('emergency.saving') : t('emergency.save')} accessibilityState={{ disabled: saveOff, busy: saving }} disabled={saveOff} onPress={save} style={[button(true), saveOff ? { opacity: 0.7 } : null]}>

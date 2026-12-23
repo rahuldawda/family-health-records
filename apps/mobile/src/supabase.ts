@@ -1,6 +1,6 @@
 // The mobile Supabase client. The session lives in the Keystore-backed secure store (token-storage.ts), never in plain storage.
 // EXPO_PUBLIC_* values are inlined at build time; the publishable key is public by design (backend RLS is the protection).
-import { log } from '@fhr/core';
+import { limitRefresh, log } from '@fhr/core';
 import { createClient } from '@supabase/supabase-js';
 import * as SecureStore from 'expo-secure-store';
 import { createAuthOptions } from './supabase-auth-options.ts';
@@ -11,4 +11,5 @@ const key = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 // so the sign-in screen still shows and every call fails with a plain network error. The message names the variables, never a value.
 if (!url || !key) log('supabase_env_missing', { errorCode: 'build_env_not_set' });
 
-export const supabase = createClient(url || 'http://invalid.invalid', key || 'missing', { auth: createAuthOptions(SecureStore) });
+// A token refresh gets 15 s an attempt (React Native sets no timeout). The library reads that as a network failure: the session stays.
+export const supabase = createClient(url || 'http://invalid.invalid', key || 'missing', { auth: createAuthOptions(SecureStore), global: { fetch: limitRefresh((input, init) => fetch(input, init)) } });

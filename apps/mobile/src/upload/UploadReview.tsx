@@ -9,7 +9,7 @@ import { sizePair, type SizeText } from './sizes.ts';
 import { Banner, Body, Button, Title, type Scale } from '../kit.tsx';
 
 export type UploadResult = Pick<UploadPreview, 'kind' | 'beforeBytes' | 'afterBytes' | 'keptPages' | 'removedPages'> & { hasText?: boolean };
-export interface UploadReviewProps { person: string; result: UploadResult; online: boolean; saving: boolean; failed: boolean; look?: Scale; onSave: () => void; onCancel: () => void }
+export interface UploadReviewProps { person: string; result: UploadResult; online: boolean; saving: boolean; failed: boolean; /** The save got no answer: it may be saved. */ unsure?: boolean; look?: Scale; onSave: () => void; onCancel: () => void }
 
 export function useSize() {
   const { t } = useTranslation();
@@ -27,7 +27,8 @@ export function UploadReview(p: UploadReviewProps) {
       look={p.look}
       footer={<>
         {p.failed ? <Banner error testID="upload-save-failed">{t('upload.saveFailed')}</Banner> : null}
-        <Button kind="primary" testID="upload-save" label={p.saving ? t('upload.saving') : t('upload.saveReport')} disabled={off} hint={!p.online ? t('upload.offlineSavePhone') : undefined} onPress={() => { if (!off) p.onSave(); }} />
+        {p.unsure ? <Banner testID="upload-save-unsure">{t('upload.saveUnsure')}</Banner> : null}
+        <Button kind="primary" testID="upload-save" label={p.saving ? t('upload.saving') : t('upload.saveReport')} disabled={off} hint={p.unsure ? t('upload.saveUnsure') : !p.online ? t('upload.offlineSavePhone') : undefined} onPress={() => { if (!off) p.onSave(); }} />
         <Button kind="text" testID="upload-cancel" label={t('upload.cancel')} onPress={p.onCancel} />
       </>}
     >
@@ -38,7 +39,8 @@ export function UploadReview(p: UploadReviewProps) {
       {r.kind === 'photo' ? <><Body testID="upload-photos-as-is">{t('upload.photosAsIs')}</Body><Body testID="upload-no-ocr" muted>{t('upload.noOcrYet')}</Body></> : null}
       {r.removedPages > 0 ? <Body testID="upload-removed-pages">{t('upload.removedPages', { count: r.removedPages })}</Body> : null}
       {r.kind !== 'photo' ? <Body testID="upload-kept-pages">{t('upload.readyPages', { count: r.keptPages })}</Body> : null}
-      {!p.online ? <Body testID="upload-offline-reason" muted>{t('upload.offlineSavePhone')}</Body> : null}
+      {/* not with the unsure sentence: choosing the file again could then make a second copy */}
+      {!p.online && !p.unsure ? <Body testID="upload-offline-reason" muted>{t('upload.offlineSavePhone')}</Body> : null}
     </UploadFrame>
   );
 }

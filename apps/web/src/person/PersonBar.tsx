@@ -17,7 +17,7 @@ export function PersonBar({ choice, tab, online = true, everyone = false, part =
   const ready = st.status === 'ready';
   const notices = (
     <div className="whose-notices" role="status" aria-live="polite">
-      {ready && st.notSaved ? <WhoseNotSaved live={tab !== 'trends'} /> : null}
+      {ready && (st.notSaved || st.unsure) ? <WhoseNotSaved unsure={st.unsure} live={tab !== 'trends'} /> : null}
       {ready && st.goneNotice ? <WhoseGone onDismiss={() => choice.dismissGone()} live={tab !== 'trends'} /> : null}
     </div>
   );

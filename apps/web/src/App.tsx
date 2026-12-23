@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  CONSENT_VERSIONS, accountIdFromToken, afterKeep, afterSignIn, createPersonChoice, createUiMode, personChoicePort, clearInvite, joinWithInvite, noInvite, openInvite, retryInvite, withPreview, type InviteState, parseInviteLink, signInWithGoogle,
+  CONSENT_VERSIONS, accountIdFromToken, afterKeep, agreeAgain, keepDeletedAccount, saveAboutReadBack, afterSignIn, createPersonChoice, createUiMode, personChoicePort, clearInvite, joinWithInvite, noInvite, openInvite, retryInvite, withPreview, type InviteState, parseInviteLink, signInWithGoogle,
   type AuthPort, type Backend, type DisclaimerAck, type FamilyApi, type createExportSource, todayInIndia, type ConsentRecord, type ConsentResult, type GooglePort, type JoinStatus, type SessionManager,
 } from '@fhr/core';
 import { AboutYouScreen } from './AboutYouScreen.tsx';
@@ -84,7 +84,7 @@ export function App({ s }: { s: Services }) {
 
   // FS-1 gate (STORY-100): a signed-in person whose age is not confirmed meets "About you" before anything else; if the check fails they stay on a waiting
   // page with a retry. Nothing of the family is drawn until it is done.
-  type Gate = { k: 'checking' } | { k: 'failed' } | { k: 'ok' } | { k: 'form'; name: string; date?: { day: string; month: string; year: string }; handover: boolean; status: 'idle' | 'saving' | 'failed' } | { k: 'under_18' } | { k: 'reconsent'; memberCount: number; busy: boolean; error: 'offline' | 'failed' | null; seq: number } | { k: 'deletion'; keep: 'idle' | 'busy' | 'failed' | 'offline'; canKeep: boolean; deleteBy: string; cancelUntil: string; backupsGoneBy: string };
+  type Gate = { k: 'checking' } | { k: 'failed' } | { k: 'ok' } | { k: 'form'; name: string; date?: { day: string; month: string; year: string }; handover: boolean; status: 'idle' | 'saving' | 'failed' | 'unsure' } | { k: 'under_18' } | { k: 'reconsent'; memberCount: number; busy: boolean; error: 'offline' | 'failed' | null; seq: number } | { k: 'deletion'; keep: 'idle' | 'busy' | 'failed' | 'offline'; canKeep: boolean; deleteBy: string; cancelUntil: string; backupsGoneBy: string };
   const [gate, setGate] = useState<Gate>({ k: 'checking' });
   const [gateTry, setGateTry] = useState(0);
   const keeping = useRef(false);
@@ -144,7 +144,7 @@ export function App({ s }: { s: Services }) {
   async function saveAbout(v: { full_name: string; date_of_birth: string }) {
     setGate((g) => (g.k === 'form' ? { ...g, status: 'saving' } : g));
     const token = await s.manager.getAccessToken();
-    const r = token ? await s.family.saveAboutYou(token, v) : null;
+    const r = token ? await saveAboutReadBack(s.family, token, v) : null;
     if (r && r.ok && r.status === 'saved') { setGate({ k: 'ok' }); return; }
     if (r && r.ok) {
       // Under 18: the server has already deleted the account. Clear the sign-in in the browser first, then draw the refusal (nothing typed is kept).
@@ -152,8 +152,10 @@ export function App({ s }: { s: Services }) {
       setGate({ k: 'under_18' }); setAuth('out'); setInvite(clearInvite);
       return;
     }
+    // the account no longer exists (a lost answer): signed out, with no claim why
+    if (r && !r.ok && r.code === 'gone') { await signOut(); setAuth('again'); setGate({ k: 'checking' }); return; }
     if (r && !r.ok && r.code === 'already_saved') { setGate({ k: 'ok' }); return; }
-    setGate((g) => (g.k === 'form' ? { ...g, status: 'failed' } : g));
+    setGate((g) => (g.k === 'form' ? { ...g, status: r && !r.ok && r.code === 'unread' ? 'unsure' : 'failed' } : g));
   }
 
   // The look of the app (STORY-072): one controller per sign-in; the layout is applied in place, with no reload, by setting data-ui-mode on <html>.
@@ -302,7 +304,7 @@ export function App({ s }: { s: Services }) {
     setGate((g) => (g.k === 'deletion' ? { ...g, keep: 'busy' } : g));
     try {
       const token = await s.manager.getAccessToken();
-      const r = token ? await s.family.cancelDeletion(token) : 'failed';
+      const r = token ? await keepDeletedAccount({ cancel: () => s.family.cancelDeletion(token), status: () => s.family.deletionStatus(token) }) : 'failed';
       if (r !== 'ok' || afterKeep() !== 'consent') { setGate((g) => (g.k === 'deletion' ? { ...g, keep: r === 'offline' ? 'offline' : 'failed' } : g)); return; }
       const fam = await s.family.loadFamilyRows(token ?? '').catch(() => null);
       setGate({ k: 'reconsent', memberCount: fam && fam.ok ? fam.memberships.length : 0, busy: false, error: null, seq: 0 });
@@ -312,7 +314,9 @@ export function App({ s }: { s: Services }) {
   async function reconsent(c: ConsentResult) {
     setGate((g) => (g.k === 'reconsent' ? { ...g, busy: true, error: null } : g));
     const token = await s.manager.getAccessToken();
-    const r = token ? await s.family.recordConsentAgain(token, { privacyTextVersion: c.privacy_notice.text_version, familyTextVersion: c.family_visibility.text_version }) : { ok: false as const, code: 'failed' as const };
+    const r = token
+      ? await agreeAgain({ record: () => s.family.recordConsentAgain(token, { privacyTextVersion: c.privacy_notice.text_version, familyTextVersion: c.family_visibility.text_version }), consent: () => s.backend.myPrivacyConsent(token) }, c.privacy_notice.text_version)
+      : { ok: false as const, code: 'failed' as const };
     if (r.ok) { setGate({ k: 'checking' }); setGateTry((n) => n + 1); return; }
     setGate((g) => (g.k === 'reconsent' ? { ...g, busy: false, error: r.code === 'offline' ? 'offline' : 'failed', seq: r.code === 'consent_missing' ? g.seq + 1 : g.seq } : g));
   }
@@ -372,7 +376,7 @@ export function App({ s }: { s: Services }) {
     );
   }
   if (gate.k === 'reconsent') {
-    return <ConsentFlowScreen key={gate.seq} textVersions={TEXT_VERSIONS} memberCount={gate.memberCount} busy={gate.busy} error={gate.error} note={t('del.keptAgree')} onClosed={() => void signOut()} onAcknowledged={(c) => void reconsent(c)} />;
+    return <ConsentFlowScreen key={gate.seq} again online={online} textVersions={TEXT_VERSIONS} memberCount={gate.memberCount} busy={gate.busy} error={gate.error} note={t('del.keptAgree')} onClosed={() => void signOut()} onAcknowledged={(c) => void reconsent(c)} />;
   }
   if (gate.k === 'deletion') {
     return (

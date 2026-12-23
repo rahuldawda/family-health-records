@@ -1,0 +1,98 @@
+// STORY-101 and STORY-066: a list that could not be read is never shown as an answer. A withdrawn person is never drawn as a normal one because the withdrawn list failed, and a failed invites read never says
+// "no open invites". The last list that was read is kept; with none, the screen says it could not load and offers "Try again".
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { all } from './helpers/flow-runner.ts';
+
+const runner = vi.hoisted(() => ({ current: null as null | ReturnType<typeof import('./helpers/flow-runner.ts').flowRunner> }));
+vi.mock('react', async (original) => {
+  const { flowRunner: make } = await import('./helpers/flow-runner.ts');
+  runner.current = make();
+  return { ...(await original<typeof import('react')>()), ...runner.current.hooks };
+});
+vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }) }));
+const { FamilyFlow } = await import('../src/FamilyFlow.tsx');
+
+const ME = '00000000-0000-4000-8000-000000000001';
+const TOKEN = `x.${btoa(JSON.stringify({ sub: ME }))}.x`;
+const profile = (id: string, name: string, account: string | null) => ({ id, full_name: name, date_of_birth: '1950-01-01', account_id: account, managed_by: account ? null : ME, relationship: null, approved_at: null, group_id: 'g' });
+const rows = { ok: true as const, memberships: [{ account_id: ME, group_id: 'g', role: 'owner', own_profile_id: 'p-me' }], profiles: [profile('p-me', 'Asha', ME), profile('p-gone', 'Ravi', null)] };
+const GONE = { ok: true as const, withdrawn: [{ profileId: 'p-gone', canUndo: true, undoUntil: '2027-01-01', deleteBy: '2027-02-01', backupsGoneBy: '2027-03-01' }] };
+const FAILED = { ok: false as const, status: 500, code: 'failed' };
+const OFFLINE = { ok: false as const, status: 0, code: 'offline' };
+const INVITE = { id: 'i1', role: 'member', forName: null, expiresOn: '2027-01-01', status: 'open' };
+
+function fakeApi() {
+  const api = {
+    withdrawn: GONE as object,
+    invites: { ok: true, invites: [INVITE] } as object,
+    loadFamilyRows: async () => rows,
+    recordedProfiles: async () => [],
+    listWithdrawn: async () => api.withdrawn,
+    loadLeaveRows: async () => FAILED,
+    listInvites: async () => api.invites,
+      };
+  return api;
+}
+type Api = ReturnType<typeof fakeApi>;
+// the same functions on every render, as the app passes them: a new one would load the family again
+const getToken = async () => TOKEN;
+let route: 'family' | 'familyInvites' = 'family';
+const show = (api: Api, online = true) => runner.current!.settle(FamilyFlow, { api: api as never, token: getToken, online, route });
+const people = (tree: unknown): { id: string; withdrawn?: boolean }[] | null => all(tree, 'FamilyScreen')[0]?.props['people'] ?? null;
+const texts = (tree: unknown) => all(tree, 'p').map((b) => b.props['children']);
+const tryAgain = (tree: unknown) => all(tree, 'button').find((b) => b.props['children'] === 'common.tryAgain');
+
+beforeEach(() => { runner.current!.reset(); route = 'family'; });
+
+describe('STORY-101 the withdrawn list could not be read', () => {
+  it('STORY-101 with none read before: the failed state with "Try again", and no person is drawn', async () => {
+    const api = fakeApi();
+    api.withdrawn = FAILED;
+    const tree = await show(api);
+    expect(people(tree)).toBeNull();
+    expect(texts(tree)).toContain('family.loadFailed');
+    api.withdrawn = GONE;
+    tryAgain(tree)!.props['onClick']();
+    expect(people(await show(api))!.find((x) => x.id === 'p-gone')!.withdrawn).toBe(true);
+  });
+  it('STORY-101 with no connection it says so', async () => {
+    const api = fakeApi();
+    api.withdrawn = OFFLINE;
+    expect(texts(await show(api))).toContain('family.needsConnection');
+  });
+  it('STORY-101 the last list read is kept: the person stays withdrawn when the screen is opened again', async () => {
+    const api = fakeApi();
+    await show(api);
+    runner.current!.reset();
+    api.withdrawn = FAILED;
+    expect(people(await show(api))!.find((x) => x.id === 'p-gone')!.withdrawn).toBe(true);
+  });
+});
+
+describe('STORY-066 the open invites could not be read', () => {
+  // on the web the open invites have an address of their own, and a new address is a new mount (App gives the flow key={route})
+  async function openInvites(api: Api): Promise<unknown> {
+    runner.current!.reset();
+    route = 'familyInvites';
+    return show(api);
+  }
+  const listed = (tree: unknown): { id: string }[] | null => all(tree, 'OpenInvitesScreen')[0]?.props['invites'] ?? null;
+
+  it('STORY-066 with none read before: never the list screen (which would say there are none), but the failed state with "Try again"', async () => {
+    const api = fakeApi();
+    api.invites = FAILED;
+    const tree = await openInvites(api);
+    expect(listed(tree)).toBeNull();
+    expect(texts(tree)).toContain('family.loadFailed');
+    api.invites = { ok: true, invites: [INVITE] };
+    tryAgain(tree)!.props['onClick']();
+    expect(listed(await show(api))!.map((i) => i.id)).toEqual(['i1']);
+  });
+  it('STORY-066 while it is being read it says "Loading", not that there are none', async () => {
+    const api = fakeApi();
+    api.listInvites = () => new Promise<object>(() => {});
+    const tree = await openInvites(api);
+    expect(listed(tree)).toBeNull();
+    expect(texts(tree)).toContain('family.loading');
+  });
+});

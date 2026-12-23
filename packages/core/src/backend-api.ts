@@ -1,12 +1,13 @@
 // The apps' network client (web and mobile; fetch is injected): Supabase Auth (token, logout), the three Edge Functions and one read of the caller's own consent
 // record. Plain fetch, so the only origins contacted are our own and the Supabase project (strict CSP connect-src). The invite token
 // travels only in a POST body to /functions/v1/*; no request carries a cookie or a referrer. Nothing here logs.
+import { apiFetch } from './api-fetch.ts';
 import type { ConsentResult } from './consent-flow.ts';
 import type { BackendResult } from './join-invite.ts';
 import type { RefreshResult, Session } from './session.ts';
 import type { AuthResult } from './signin.ts';
 
-export interface BackendOptions { url: string; publishableKey: string; fetchFn?: typeof fetch; nowSeconds?: () => number }
+export interface BackendOptions { url: string; publishableKey: string; fetchFn?: typeof fetch; nowSeconds?: () => number; /** How long a read may go unanswered (api-fetch.ts); default READ_TIMEOUT_MS. */ readTimeoutMs?: number }
 export type PreviewResult =
   | { ok: true; familyName: string; inviterFirstName: string; memberCount: number }
   | { ok: false; code: 'invite_unusable' | 'rate_limited' };
@@ -20,7 +21,7 @@ export function createBackend(o: BackendOptions) {
   let end = o.url.length;
   while (end > 0 && o.url.charCodeAt(end - 1) === 47) end--;
   const base = o.url.slice(0, end);
-  const doFetch = o.fetchFn ?? ((...a: Parameters<typeof fetch>) => fetch(...a));
+  const doFetch = apiFetch(o);
   const nowSeconds = o.nowSeconds ?? (() => Math.floor(Date.now() / 1000));
 
   async function call(method: 'GET' | 'POST', path: string, body?: unknown, bearer?: string): Promise<{ status: number; ok: boolean; json: unknown }> {

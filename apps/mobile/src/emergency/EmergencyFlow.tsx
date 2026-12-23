@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
-import { accountIdFromToken, callUrl, canEditCard, staleOfflineIds, whoToAsk, ageInYears, planEmergencyEntry, rowToCard, saveEmergencyCard, todayInIndia, type EmergencyCardErrors, type EmergencyCardInput, type EntryPerson, type EntryRow, type FamilyApi } from '@fhr/core';
+import { accountIdFromToken, callUrl, canEditCard, staleOfflineIds, whoToAsk, ageInYears, planEmergencyEntry, rowToCard, saveCardReadBack, todayInIndia, type EmergencyCardErrors, type EmergencyCardInput, type EntryPerson, type EntryRow, type FamilyApi } from '@fhr/core';
 import type { EmergencyStore, ServerCard } from '../offline/emergency-store.ts';
 import { EmergencyCardView, type CardStatus } from './EmergencyCardView.tsx';
 import { toServerCards } from '../offline/foreground-sync.ts';
@@ -29,7 +29,7 @@ export function EmergencyFlow(p: Props) {
   const [people, setPeople] = useState<{ list: EntryPerson[]; own: string | null; managed: string[]; editable: Set<string>; asks: Map<string, string | null>; known: boolean }>({ list: [], own: null, managed: [], editable: new Set(), asks: new Map(), known: true });
   const [tick, setTick] = useState(0);
   const [canDial, setCanDial] = useState(true);
-  const [edit, setEdit] = useState<{ draft?: EmergencyCardInput; status: 'idle' | 'saving' | 'failed'; errors?: EmergencyCardErrors }>({ status: 'idle' });
+  const [edit, setEdit] = useState<{ draft?: EmergencyCardInput; status: 'idle' | 'saving' | 'failed' | 'unsure'; errors?: EmergencyCardErrors }>({ status: 'idle' });
 
   // who can be listed: the family as the server shows it, or, offline, the people whose cards are saved on this phone
   useEffect(() => {
@@ -130,9 +130,9 @@ export function EmergencyFlow(p: Props) {
     const pid = step.profileId;
     const save = async (card: EmergencyCardInput) => {
       setEdit((e) => ({ ...e, status: 'saving', errors: undefined }));
-      const r = await saveEmergencyCard(p.api.emergencyCardPort(await p.token()), pid, card);
+      const r = await saveCardReadBack(p.api.emergencyCardPort(await p.token()), pid, card);
       if (r.ok) { setEdit({ status: 'idle' }); setShown(null); setStep({ k: 'card', profileId: pid, entry: step.entry }); setTick((n) => n + 1); return; }
-      setEdit((e) => ({ ...e, status: r.code === 'validation' ? 'idle' : 'failed', errors: r.code === 'validation' ? r.errors : undefined }));
+      setEdit((e) => ({ ...e, status: r.code === 'validation' ? 'idle' : r.code === 'unread' ? 'unsure' : 'failed', errors: r.code === 'validation' ? r.errors : undefined }));
     };
     return (
       <EditEmergencyCard card={shown?.card ?? null} canEdit editing online={p.online} status={edit.status} errors={edit.errors} draft={edit.draft}

@@ -13,7 +13,7 @@ export function DeleteFlow({ family, token, calm, signOutHere, wipeCache, onDele
 
   const send = useCallback(async () => {
     setStep('working');
-    const r = await requestAccountDeletion({ request: async (channel) => family.requestDeletion(await token(), channel), signOutHere, wipeCache }, 'app');
+    const r = await requestAccountDeletion({ request: async (channel) => family.requestDeletion(await token(), channel), status: async () => family.deletionStatus(await token()), signOutHere, wipeCache }, 'app');
     if (r.ok) { onDeleted({ requestedAt: r.requestedAt, cancelUntil: r.cancelUntil, deleteBy: r.deleteBy, backupsGoneBy: r.backupsGoneBy }); return; }
     if (r.code === 'managed_profiles_remain') { setCount(r.count); setStep('managed'); }
     else setStep(r.code === 'owner_must_transfer' ? 'owner' : r.code === 'offline' ? 'offline' : 'error');
