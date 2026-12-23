@@ -1,7 +1,7 @@
 // S5-A12 (STORY-108): from the pages of a report to the rows of `lab_values`. Pure: nothing is logged (a line here could carry a name or a value) and nothing is kept.
 // The database limits each column; a field is never cut to fit (only the source line `raw_text`, which is context): a row that does not fit is left out and counted, so the person is told.
 import { parseDocumentYielding, type ExtractedValue } from './extract.ts';
-import { patientNames } from './metadata.ts';
+import { namesThatHold } from './metadata.ts';
 import type { Thresholds } from './route.ts';
 import type { DocumentMetadata } from './text-source.ts';
 import type { PositionedText } from './parse.ts';
@@ -34,7 +34,7 @@ const linesText = (p: PositionedText): string => {
 
 /** What only the whole file shows (security M-A, M-B): two patients hold everything; one test printed with two different values holds each of them. */
 function heldByTheFile(values: ExtractedValue[], pages: PositionedText[]): ExtractedValue[] {
-  if (patientNames(pages.map(linesText)).length > 1) return values.map(waits);
+  if (namesThatHold(pages.map(linesText)).length > 1) return values.map(waits);
   const seen = new Map<string, Set<string>>();
   for (const v of values) if (v.marker_code) (seen.get(v.marker_code) ?? seen.set(v.marker_code, new Set()).get(v.marker_code)!).add(`${v.value_normalised ?? v.value_original} ${v.unit_normalised ?? v.unit_original ?? ''}`);
   return values.map((v) => (v.marker_code && seen.get(v.marker_code)!.size > 1 ? waits(v) : v));
