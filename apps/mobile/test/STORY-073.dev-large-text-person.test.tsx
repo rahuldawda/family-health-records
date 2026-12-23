@@ -1,7 +1,7 @@
 // STORY-073 AC3 (Android, Calm, large text): the person button is a full-width row in the scroll area, after the tab rows (calm-mode.md, "Shell: large text and icons").
 // In the fixed top bar beside Settings it got about 34 dp of text width at 200% on 320 dp, wrapped to one letter a line and left no room for the page (CI run 51267064942).
 // Plain Node: the real CalmHost, CalmShell, CalmTab, PersonBar and ReportsContent run in a tiny renderer; layouts are given by the test. Synthetic data only.
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReactElement, ReactNode } from 'react';
 
 type Cell = { v?: unknown; deps?: unknown[] | undefined };
@@ -108,6 +108,8 @@ const focusedOn = async (row: string) => {
 };
 
 beforeEach(() => { h.cells.clear(); h.ctx.clear(); h.effects.length = 0; handles.clear(); h.focused.length = 0; h.listState = listState(); h.fontScale = 2; scrolls = []; });
+// The list moves TalkBack focus 100 ms later (ReportsTab's focusNode). Wait that out here, or a test's own late focus lands in the next test's `h.focused` on a loaded machine.
+afterEach(() => new Promise((r) => setTimeout(r, 150)));
 
 describe('STORY-073 AC3 large text: where the person button is (Android, Calm)', () => {
   for (const tab of ['home', 'reports'] as const) {

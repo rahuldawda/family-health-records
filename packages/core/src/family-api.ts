@@ -346,7 +346,7 @@ export function createFamilyApi(o: BackendOptions & { startupTimeoutMs?: number 
       const rows: ValueRow[] = [];
       for (let k = 0; k < documentIds.length; k += 10) {
         const ids = documentIds.slice(k, k + 10).map(encodeURIComponent).join(',');
-        const r = await get(`lab_values?select=document_id,verification_status,flag,value_normalised,ref_low,ref_high&document_id=in.(${ids})&verification_status=in.(pending,confirmed,auto_accepted)&limit=1000`, accessToken);
+        const r = await get(`lab_values?select=document_id,verification_status,flag,value_original,ref_low,ref_high,ref_range_text&document_id=in.(${ids})&verification_status=in.(pending,confirmed,auto_accepted)&limit=1000`, accessToken);
         if (!r.ok || !Array.isArray(r.json)) return { ok: false, status: r.status, code: r.status === 0 ? 'offline' : 'failed' };
         for (const x of r.json) { const v = parseValueRow(x); if (v) rows.push(v); }
       }
