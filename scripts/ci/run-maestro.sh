@@ -783,7 +783,7 @@ s5a12_checks() {
     echo "::notice title=S5-A12 flow skipped::the driver or the value lines are not in this tree; nothing to run."
     return 0
   fi
-  export FLOW_TIMEOUT=240
+  local -x FLOW_TIMEOUT=240
   ashim="$(a7_adb_shim)"; mshim="$(a7_maestro_shim)"
   export MAESTRO_OUT APP_ID FHR_REPO_ROOT="$(pwd)" PKG="${APP_ID}"
   export PSQL="psql ${SUPABASE_DB_URL}"
@@ -795,7 +795,6 @@ s5a12_checks() {
   fi
   adb shell settings put system font_scale 1.0 > /dev/null 2>&1 || true
   adb shell rm -f /sdcard/Download/fhr-fixture-values.pdf > /dev/null 2>&1 || true
-  export FLOW_TIMEOUT=120
   bash scripts/ci/timing.sh mark "S5-A12 flow and device checks"
   if [ -n "${failed}" ]; then
     echo "::error title=S5-A12 checks failed::${failed}"
