@@ -1,4 +1,4 @@
--- Helpers for the correct-and-delete tests (OD-037; STORY-113, 114, 115; ADR-012 e78f0fec). Include AFTER rls_fixture.psql, rls_documents.psql and trash_docs.psql. Not named *.sql, for the
+-- Helpers for the correct-and-delete tests (OD-037; STORY-113, 114, 115; ADR-012 90b5cad4). Include AFTER rls_fixture.psql, rls_documents.psql and trash_docs.psql. Not named *.sql, for the
 -- reason given in rls_fixture.psql. Synthetic data only; rolled back with the including test. Every read of an object that does not exist yet goes through `execute`, so a missing table or
 -- function fails its own assertion and does not abort the file.
 create function pg_temp.vid(n int) returns uuid language sql immutable as $f$ select ('00000000-0000-0000-0000-0000000e' || lpad(n::text, 4, '0'))::uuid $f$;
@@ -51,9 +51,8 @@ create function pg_temp.patch(p_account text, n int, p_set text) returns text la
   select pg_temp.call(p_account, format('update public.lab_values set %s where id = %L', p_set, pg_temp.vid(n))) $f$;
 create function pg_temp.patch_trash(p_account text, p_doc text) returns text language sql as $f$
   select pg_temp.call(p_account, format('update public.documents set deleted_at = now() where id = %L', pg_temp.id(p_doc))) $f$;
--- A direct write that needs a reason must be refused. ADR-012 section 2 says `reason_required`. The security review (H1, "better still") may take the column grants away instead: then the
--- message is "permission denied for table ...". Both count as refused; nothing else does. Narrow this when security has decided.
-create function pg_temp.refused_no_reason(r text) returns boolean language sql immutable as $f$ select r = 'reason_required' or r like 'permission denied for table %' $f$;
+-- A direct write that needs a reason is refused with `reason_required`. The UPDATE grants stay in v1 (team lead, 23 Dec 2026), so "permission denied" is not an accepted answer.
+create function pg_temp.refused_no_reason(r text) returns boolean language sql immutable as $f$ select r = 'reason_required' $f$;
 -- moves the entries of a value into the past. change_history is append-only, so its triggers are off for this one statement (the test is rolled back).
 create function pg_temp.age(n int, p_days int) returns text language plpgsql as $f$
 begin

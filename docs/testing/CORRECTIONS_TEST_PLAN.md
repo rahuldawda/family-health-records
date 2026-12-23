@@ -1,7 +1,7 @@
 # Test plan: correct and delete, with a reason (OD-036 to OD-038)
 
 Owner: qa-lead. Written 23 Dec 2026, before any code. Sources: STORY-113 to 117 and 081 (`docs/stories-corrections` f2b82942), ADR-012 (`docs/adr-012-change-history`
-e78f0fec), `docs/design/contracts/CORRECTIONS.md` (`docs/design-corrections` 9b347f48, final for v1), security review of ADR-012 (`docs/security-dec23` f366b316: H1 to H3), clinical
+90b5cad4), team lead decisions of 23 Dec 2026 (below), `docs/design/contracts/CORRECTIONS.md` (`docs/design-corrections` 9b347f48, final for v1), security review of ADR-012 (`docs/security-dec23` f366b316: H1 to H3), clinical
 ruling on High/Low after a correction (23 Dec 2026). STORY-118 (delete all values of a report) and STORY-119 (correct a report's date) wait for the owner: named here, no tests.
 
 Levels: db = pgTAP; int = against the local stack through PostgREST and Edge Functions; unit = `packages/core`; web = Vitest component; and = Jest component; e2e-web = Playwright; e2e-and = Maestro (CI only).
@@ -19,14 +19,21 @@ No real report, name or number anywhere.
 | --- | --- | --- |
 | `backend/supabase/tests/STORY-113_change_history.test.sql` | 113 AC1-4, 6, 7, 10, 12-14; H1 | 78 of 90 fail |
 | `backend/supabase/tests/STORY-113_history_rls.test.sql` | 113 AC5, 8, 9, 11 | 68 of 68 fail |
+| `backend/supabase/tests/STORY-113_report_details_reason.test.sql` | 113 AC2, 3 and H1 for a report's type, date, lab, doctor | NOT RUN yet (no free local stack on 23 Dec) |
 | `backend/supabase/tests/STORY-114_source_deleted.test.sql` | 114 AC11, 115 AC12 | 11 of 17 fail |
 | `backend/supabase/tests/STORY-115_delete_reading.test.sql` | 115 AC3-14 (server) | 119 of 134 fail |
 
-The assertions that pass today are set-up steps and "nothing changed" checks. All 309 pass against a throw-away reference migration (not committed), and three planted faults are each caught: a reason that counts for a second row (H1),
+The assertions that pass today are set-up steps and "nothing changed" checks. All 309 of the first four files pass against a throw-away reference migration (not committed), and three planted faults are each caught: a reason that counts for a second row (H1),
 a history readable by every family, and a restore that ignores who added the report.
 
 Contract these tests fix beyond the ADR, for the builder: the trigger that forbids the way back to `pending` is named `lab_values_never_back_to_pending`; refusals by the functions carry the fixed word as the message;
 a reason made only of zero-width characters is refused (the edit guard's list must gain U+200B); deleting an already deleted value is refused.
+
+Team lead decisions (23 Dec 2026), which these tests follow; where ADR-012 says otherwise, its line is being changed:
+- H1: the reason is bound to table, row and action and cleared right after the UPDATE. The UPDATE grants stay in v1 (removing them is later hardening), so a refused direct write answers `reason_required` only. The narrowed helper has not been re-run either.
+- A report's details: the first check of a new report needs no reason, a later change does (`documents.details_checked_at`). Screens for correcting them wait for the owner (STORY-119); a change with a reason goes
+  through `edit_report`, whose signature is not in the ADR, so no test calls it yet. No app screen on the default branch writes these fields after upload (they are set once, by `create-upload`).
+- A pending value's PATCH keeps working with no reason; the trigger still writes history.
 
 ## 3. Per story and criterion
 
@@ -35,6 +42,7 @@ a reason made only of zero-width characters is refused (the edit guard's list mu
 | --- | --- | --- |
 | 1, 7 | db `_change_history` | who, server time, person, report, value, kind, old and new, reason; `raw_text` unchanged; two entries after two changes |
 | 2 | db `_change_history`, `_delete_reading` | no code; `other` without text; unknown code; a code of another action; 2, 3, 200, 201 characters; only spaces; only invisible; line break, tab, C1, bidirectional override |
+| 2, 3 (report details) | db `_report_details_reason` | first check free; then type, date, removing the date, lab, doctor each need a reason; the mark cannot be taken away by a signed-in caller; two reports in one write |
 | 3 | db `_change_history`; int `STORY-113.direct-write.int.test.ts` (with the build) | PATCH, bulk PATCH, upsert, service role, owner SQL; back to `pending`; PostgREST offers no `set_config`; H1: every changed value needs its own reason, also inside one request |
 | 4 | db | history write made to fail: the change fails too, also a change that needs no reason |
 | 5 | db `_history_rls` | insert, update, delete, truncate as authenticated, service role, anon |
@@ -125,17 +133,17 @@ server, so none of those fails from the reason rule (read, not run). Protected f
 | users of `edit_confirm.psql` P: `STORY-008` P 13, `STORY-014` P 16, `STORY-059_rls_edit` P 20, `STORY-060_rls_confirm` P 9, `STORY-060_policy_combination` P 1, `STORY-059_edit_hardening` P 6 | 65 | "nothing else changed" lists gain `version`, and assert it is the old one plus 1 |
 | `STORY-057_documents_backend` | 2 | the two pinned column lists gain the new columns |
 
-### D. Only if the team decides it
-| Decision | Effect |
-| --- | --- |
-| Security H1 "better still": take the UPDATE grants away | 470 assertions in 17 files fail (every direct write by a signed-in account, "Values to check" and restore included); the apps must use functions for all of them |
-| ADR-012 `edit_report` with a reason for type, date, lab and doctor (not in the stories' R1 to R6) | the signed-in detail edits of the STORY-059, 008 and 070 tests (about 670 statements run) would need a reason |
-| ADR-012 section 7: S5-A11/A12's PATCH for a pending value moves to `correct_reading` | unit and e2e tests that assert "one PATCH" (STORY-014 review-controller, review-writes, value-review) change. STORY-113 says the PATCH goes on working |
+### D. Report details after the first check
+With `details_checked_at` in place, an existing test fails only where a signed-in caller changes the same report's type, date, lab or doctor a second time (STORY-059, 008 and 070 detail edits). To be counted against the
+migration and put in the same amendment as A to C. The take-away of the UPDATE grants (470 assertions) and a move of the pending PATCH are decided against for v1.
+
+The amendment for A to D and the seed changes is written when STORY-113's migration is on its branch, not before.
 
 ## 5. Named gaps
-- G1: the 30-day purge of deleted values (no function name), and H3 (deleted values of a report that still exists).
+- G1: the 30-day purge of deleted values, also of a report that still exists (H3): the function has no name yet.
 - G2: H2, the trigger that keeps `change_history` append-only against the table owner and TRUNCATE.
 - G3: system changes should raise `version` (security Low); not in the ADR, not asserted.
-- G4: codes of `erase_change_entry` (compliance); the test uses `wrong_person`.
+- G4: codes of `erase_change_entry` (compliance); the test uses `wrong_person`. Erasing by report id has no signature yet.
+- G7: whether the details given at upload already count as the first check, and what reports that exist before the migration get (ADR-012 says neither); not asserted.
 - G5: High/Low through `correct_reading` and in the history line: add with the ADR-012 build (section 3, 114 AC6).
 - G6: hosted project logging settings and pg_graphql (ops check before release, not a test).

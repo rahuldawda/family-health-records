@@ -1,6 +1,6 @@
 -- STORY-113 AC1 to 7, 10, 12 to 14, ADR-012 e78f0fec sections 1, 2, 3 and 5, security H1. Red until the migration exists.
 -- WAITS (not asserted here): H2 trigger on change_history, H3 removal of hidden rows, the version raised by system changes (Low), the codes of erase_change_entry (compliance chooses;
--- 'wrong_person' is the ADR's proposal), edit_report and a reason for a report's details (not in the stories' R1 to R6).
+-- 'wrong_person' is the ADR's proposal), edit_report (no signature in the ADR yet). The reason rule for a report's details is in STORY-113_report_details_reason.test.sql.
 begin;
 select no_plan();
 \ir fixtures/rls_fixture.psql
