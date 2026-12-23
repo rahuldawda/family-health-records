@@ -22,3 +22,47 @@ for (const calm of [false, true]) {
     await expect.poll(() => page.evaluate(() => scrollY)).toBe(200);
   });
 }
+
+test('STORY-073 on a slow connection the browser\'s Back still returns to the place in Trends, once its results are there', async ({ page }) => {
+  requireEnv();
+  await seedReviewWorld(db(), {});
+  await page.setViewportSize({ width: 360, height: 500 });
+  await signInAs(page, 'owner');
+  await T(page, 'nav-trends').click();
+  await expect(T(page, 'trends-title')).toBeVisible();
+  await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+  await expect.poll(() => page.evaluate(() => { scrollTo(0, 200); return scrollY; })).toBe(200);
+  await T(page, 'nav-home').click();
+  await expect(T(page, 'home-title')).toBeVisible();
+  // every read of the results now takes 1.5 s, so Trends is only its short "Loading..." page when the browser goes back to it
+  await page.route('**/rest/v1/**', async (route) => { await new Promise((r) => setTimeout(r, 1500)); await route.continue().catch(() => {}); });
+  await page.goBack();
+  await expect.poll(() => page.evaluate(() => scrollY), { timeout: 15_000 }).toBe(200);
+});
+
+test('STORY-073 Back returns to the last place on Trends, not to one kept by an earlier visit', async ({ page }) => {
+  requireEnv();
+  await seedReviewWorld(db(), {});
+  await page.setViewportSize({ width: 360, height: 500 });
+  await signInAs(page, 'owner');
+  await T(page, 'nav-trends').click();
+  await expect(T(page, 'trends-title')).toBeVisible();
+  await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+  const scrollTo = (y: number) => expect.poll(() => page.evaluate((to) => { window.scrollTo(0, to); return scrollY; }, y)).toBe(y);
+  const place = () => page.evaluate(() => scrollY);
+  await scrollTo(200);
+  await T(page, 'nav-home').click();
+  await expect(T(page, 'home-title')).toBeVisible();
+  await page.goBack();
+  await expect.poll(place).toBe(200);
+  // the newer place, then a step inside Trends that keeps none
+  const row = page.locator('button[data-testid^="trends-row-"]').first();
+  await scrollTo(300);
+  await row.evaluate((el) => (el as HTMLElement).click()); // a real click could scroll the page first
+  await expect(T(page, 'trend-legend-1')).toBeVisible();
+  await page.goBack();
+  await expect(row).toBeVisible();
+  await expect.poll(place).toBe(300);
+  await page.waitForTimeout(1_500); // longer than a kept place is watched
+  expect(await place()).toBe(300);
+});
