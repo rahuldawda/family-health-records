@@ -1,0 +1,6 @@
+# STORY-089 update check
+e2e/mobile/STORY-089-same-version.yaml
+e2e/mobile/STORY-089-update-available.yaml
+ops/test/STORY-089.release-workflow.test.ts
+ops/test/STORY-089.update-mock-not-in-release.test.ts
+packages/core/test/STORY-089.update-check.test.ts
