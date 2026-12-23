@@ -126,6 +126,8 @@ body { overflow-wrap: break-word; }
 .btn, .appnav-item { overflow-wrap: normal; word-break: keep-all; hyphens: none; }
 .page > *, .home > *, .home-results > *, .check-row > span, .banner, .row, .field { min-width: 0; max-width: 100%; }
 .btn { white-space: normal; }
+/* STORY-120: a person's name may be one long word. In the buttons that carry a name it wraps inside the button rather than run off the screen; a word breaks only when it has no line of its own. */
+.whose-button, .ec-call, .upload-repeat .btn { overflow-wrap: anywhere; word-break: normal; }
 /* A link that looks like a button (STORY-109): its words stay centred when they wrap. */
 a.btn-link { display: flex; align-items: center; justify-content: center; text-decoration: none; }
 .field { box-sizing: border-box; }
