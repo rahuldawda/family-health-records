@@ -18,10 +18,11 @@ import { resetSql } from '../../../../e2e/support/seed.ts';
 import { buildWorld, type World } from './helpers/slice3.ts';
 import { seedStorageWorld, storageEnv, type StorageWorld } from './helpers/storage.ts';
 
-let db: Awaited<ReturnType<typeof openDb>>; let w: World; let s: StorageWorld;
-beforeAll(async () => { requireEnv(); db = await openDb(); await db.exec(resetSql()); w = await buildWorld(db); s = await seedStorageWorld(db, w); storageEnv(); await db.exec('update app.settings set auto_accept_enabled = true'); }, 180_000);
+let db: Awaited<ReturnType<typeof openDb>>; let w: World; let s: StorageWorld; let switchBefore: boolean | undefined;
+beforeAll(async () => { requireEnv(); db = await openDb(); await db.exec(resetSql()); w = await buildWorld(db); s = await seedStorageWorld(db, w); storageEnv(); switchBefore = (await db.rows('select auto_accept_enabled::text from app.settings'))[0]![0] === 'true'; await db.exec('update app.settings set auto_accept_enabled = true'); }, 180_000);
 beforeEach(async () => { await db.exec('delete from public.rate_limit_hits'); });
-afterAll(async () => { await db?.exec('update app.settings set auto_accept_enabled = false'); await db?.close(); });
+// the other suites on the same stack rely on the switch as they found it
+afterAll(async () => { if (switchBefore !== undefined) await db.exec(`update app.settings set auto_accept_enabled = ${switchBefore}`); await db?.close(); });
 
 const api = createFamilyApi({ url: SUPABASE_URL, publishableKey: PUBLISHABLE_KEY });
 const sha = (b: Uint8Array) => createHash('sha256').update(b).digest('hex');
