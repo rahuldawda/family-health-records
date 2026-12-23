@@ -44,6 +44,6 @@ export { onSuggestFailure } from './suggest-failure.ts';
 export type { SuggestFailureHandler } from './suggest-failure.ts';
 export { loadUploadFamily, uploadPool } from './upload-family.ts';
 export type { UploadFamily } from './upload-family.ts';
-export { isContentDuplicate, matchesOf, normaliseLab, pickWarning, trashDeleteDay, warningView, contentWarning } from './duplicates.ts';
+export { findContentDuplicate, isContentDuplicate, matchesOf, normaliseLab, pickWarning, trashDeleteDay, warningView, contentWarning } from './duplicates.ts';
 export type { ContentKey, DuplicateCheck, Match, Picked, WarningKind, WarningView } from './duplicates.ts';
 export { paintsPicture } from './text-source.ts';

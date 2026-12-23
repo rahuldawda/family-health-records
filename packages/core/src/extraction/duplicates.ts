@@ -94,3 +94,9 @@ export function warningView(p: Picked, o: { chosenProfileId: string; nameOf: (pr
 
 /** The same-content warning's words (STORY-010 AC4; the comparison is wired to saved reports by S6-A1, the ids and words are fixed here): "A report from City Lab on 14 Jun 2026 with the same values is already saved." */
 export function contentWarning(lab: string, date: string): WarningView { return { id: 'content', key: 'content', name: '', date, forOther: false, lab }; }
+
+/** The first of the saved reports (of the chosen person; the caller reads only theirs) with the same content as `candidate`: its lab as stored and its date, for the sentence. Null when there is none (STORY-010 AC1, AC2, AC5). */
+export function findContentDuplicate(candidate: ContentKey, saved: readonly ContentKey[]): { lab: string; date: string } | null {
+  const hit = saved.find((s) => isContentDuplicate(candidate, s));
+  return hit && hit.lab !== null && hit.date !== null ? { lab: hit.lab, date: hit.date } : null;
+}
