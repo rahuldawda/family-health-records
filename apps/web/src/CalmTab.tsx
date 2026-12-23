@@ -9,7 +9,7 @@ import { SummarySlot } from './home/SummarySlot.tsx';
 import { useSummary } from './summary/SummaryProvider.tsx';
 
 /** One Calm tab's content until slice 5 fills it: its title and the design's empty, loading or load-failure state. Calm type and 64 px buttons come from the page's look. */
-export function CalmTab(p: { tab: CalmTabName; status: 'empty' | 'loading' | 'error' | 'offline'; /** Set when the people or the stored choice could not load (S5-B4): shown in place of the content, with its own retry. */ personState?: ReactNode; /** The "not saved" line and the "person gone" message (S5-B4), at the top of the content. */ notices?: ReactNode; role: RoleWord; onRetry?: () => void; onOpenEmergency?: () => void; /** The way into "Add a report" (S5-A6); drawn on Home and Reports for a person who may add one, last before the footer spacer. */ addReport?: ReactNode }) {
+export function CalmTab(p: { tab: CalmTabName; status: 'empty' | 'loading' | 'error' | 'offline'; /** Set when the people or the stored choice could not load (S5-B4): shown in place of the content, with its own retry. */ personState?: ReactNode; /** The "not saved" line and the "person gone" message (S5-B4), at the top of the content. */ notices?: ReactNode; role: RoleWord; onRetry?: () => void; onOpenEmergency?: () => void; /** The way into "Add a report" (S5-A6); drawn on Home and Reports for a person who may add one, after the emergency card on Home, before the footer spacer. */ addReport?: ReactNode }) {
   const { t } = useTranslation();
   // S5-B8: with the summary mounted, Calm Home's results are its two sections and states, not the interim "no results" line.
   const summaryHere = useSummary() !== null && p.tab === 'home';
@@ -36,9 +36,9 @@ export function CalmTab(p: { tab: CalmTabName; status: 'empty' | 'loading' | 'er
           {p.tab === 'reports' && p.role === 'viewer' ? <p className="note">{t('calm.tab.askFamily')}</p> : null}
         </>
       ) : null}
+      {p.tab === 'home' ? <EmergencySlot look="calm" onOpen={p.onOpenEmergency} /> : null}
       {p.tab !== 'trends' ? p.addReport : null}
       {/* A short page: the spacer takes the free height, so the footer sits at the bottom of the window (NAVIGATION 11.3, rule 4). A long page: it has no height left to take, so the footer follows the content. */}
-      {p.tab === 'home' ? <EmergencySlot look="calm" onOpen={p.onOpenEmergency} /> : null}
       {p.tab === 'home' ? <><div className="calm-grow" aria-hidden="true" /><DisclaimerFooter mode="calm" /></> : null}
     </section>
   );
