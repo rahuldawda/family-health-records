@@ -14,6 +14,7 @@ declare
   v_status  boolean;
   v_doc_ok  boolean;
   v_number  boolean;
+  c_digits constant text := '[+-]?[0-9]+(?:\.[0-9]+)?';
   c_plain constant text := '^\s*[+-]?[0-9]+(\.[0-9]+)?\s*$';
   c_bad constant text := '[\u0000-\u001F\u007F-\u009F\u202A-\u202E\u2066-\u2069]';
 begin
@@ -62,7 +63,8 @@ begin
   end if;
   -- the number changed: the printed one, compared as a number when both texts are plain numbers, or the normalised one with no change of unit or test to explain it
   if old.value_original ~ c_plain and new.value_original ~ c_plain then
-    v_number := btrim(old.value_original, E' \t\n\r\f')::numeric <> btrim(new.value_original, E' \t\n\r\f')::numeric;
+    -- the digits are cut out: \s above also matches a no-break space, which a cast refuses with an error that quotes the value (security review F1)
+    v_number := substring(old.value_original from c_digits)::numeric <> substring(new.value_original from c_digits)::numeric;
   else
     v_number := new.value_original is distinct from old.value_original;
   end if;

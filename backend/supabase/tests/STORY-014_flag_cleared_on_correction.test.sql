@@ -1,7 +1,7 @@
 -- STORY-014 (clinical ruling, 23 Dec 2026): a correction of the NUMBER clears the printed flag; unit only, test only and a confirmation keep it; ranges are never touched.
 -- The case numbers are those of the ruling. Synthetic data only; every change is made by the signed-in owner (a1) on the value of D_X_C.
 begin;
-select plan(22);
+select plan(24);
 \ir fixtures/rls_fixture.psql
 \ir fixtures/rls_documents.psql
 \ir fixtures/trash_docs.psql
@@ -57,6 +57,11 @@ select is(pg_temp.change($$value_normalised = 142$$), 'rows:1|H|-200|synthetic r
 select pg_temp.seed('412', 'H', null, 200, 412);
 select is(pg_temp.change($$value_original = '142', unit_original = 'g/L', value_normalised = 14.2, marker_code = 'LDL'$$), 'rows:1|none|-200|synthetic range',
           'STORY-014 number, unit and test together: the number decides');
+-- a no-break space (and other Unicode spaces) around a number: read as the number, never an error (security review F1)
+select pg_temp.seed(chr(160) || '412' || chr(160), 'H', null, 200);
+select is(pg_temp.change(format('value_original = %L', chr(160) || '142')), 'rows:1|none|-200|synthetic range', 'STORY-014 a no-break space around the old and new number: corrected, flag cleared, no error');
+select pg_temp.seed('142', 'H', null, 200);
+select is(pg_temp.change(format('value_original = %L', chr(8239) || '142' || chr(160))), 'rows:1|H|-200|synthetic range', 'STORY-014 the same number with Unicode spaces added is not a change');
 -- a client still cannot write the flag
 select pg_temp.seed('412', 'H', null, 200, 412);
 select is(pg_temp.upd_msg('a1', format($$update public.lab_values set value_original = '142', flag = 'L', verification_status = 'confirmed' where id = %L$$, pg_temp.vid('d3'))),
