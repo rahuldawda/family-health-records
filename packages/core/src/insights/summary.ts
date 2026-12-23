@@ -214,7 +214,11 @@ export function buildSummary(values: readonly ChartRow[], o: SummaryOptions, onC
   const cards = new Map<string, SummaryCard>();
   for (const [code, list] of byMarker) {
     list.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.row.id < b.row.id ? -1 : a.row.id > b.row.id ? 1 : 0));
-    cards.set(code, cardOf(code, list, upToShown(list, judged.get(code)), onCode));
+    const day = judged.get(code);
+    const card = cardOf(code, list, upToShown(list, day), onCode);
+    // a newer judged value that cannot be drawn ("<50", or a High one, counted as not shown) ends an older High or Low: no card says it any more
+    if ((card.status === 'high' || card.status === 'low') && day && day.day > card.date) continue;
+    cards.set(code, card);
   }
   const all = [...cards.values()];
   const outAll = all.filter((c) => c.status === 'high' || c.status === 'low')
