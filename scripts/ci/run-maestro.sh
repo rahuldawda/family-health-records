@@ -424,6 +424,25 @@ seed_b() {
     case "$k" in MANAGED_ID | OTHER_ID | OTHER_NAME | PERSON_ID | WHO_A | NAME_A | WHO_B) export "$k=$v" ;; esac
   done < <(node e2e/support/seed-s5b.ts "$1")
 }
+# S5-B7 (STORY-026, STORY-027): the Trends flows. Seed `seed-trends` (Standard look) for the first two, `seed-trends-calm` (the owner chose Calm) for the Calm flow. Each flow signs in itself.
+s5b7_checks() {
+  local failed=""
+  if [ ! -d apps/mobile/src/trends ] || [ ! -f e2e/mobile/STORY-026-trend-chart.yaml ]; then
+    echo "::notice title=S5-B7 flows skipped::apps/mobile/src/trends or the STORY-026 flows are not in this tree; nothing to run."
+    return 0
+  fi
+  seed_b seed-trends
+  run_flow "STORY-026-trend-chart" || failed="${failed} STORY-026"
+  seed_b seed-trends
+  run_flow "STORY-027-multi-marker" || failed="${failed} STORY-027"
+  seed_b seed-trends-calm
+  run_flow "STORY-026-trend-chart-calm" || failed="${failed} STORY-026-calm"
+  bash scripts/ci/timing.sh mark "S5-B7 flows"
+  if [ -n "${failed}" ]; then
+    echo "::error title=S5-B7 checks failed::${failed}"
+    return 1
+  fi
+}
 # The device scripts read the app's files with `adb shell run-as dev.fhr.app ...`, which needs a debuggable app; the E2E build is a release build. The google_apis
 # emulator image has `su`, so a shim `adb` earlier in PATH turns `shell|exec-out run-as <pkg> <args>` into the same command as root inside /data/data/<pkg>. It
 # falls back to the real run-as when `su` does not answer. The scripts themselves are not changed (they are protected).
@@ -703,6 +722,7 @@ if [ "${MODE}" = "english" ]; then
   # S5-B5 DS-16 (skipped with a notice until the app has a share handler)
   ds16_share_while_step_due || exit 1
   s5b3_checks
+  s5b7_checks
   # S5-B4 (STORY-058, "Whose reports?"): on every run while the flow is in the tree (the nightly tag is not used here). The flow signs in as brother itself (the identity link), so no set_identity. It goes
   # offline in the middle, so flight mode is switched off again afterwards whatever the result.
   if [ -f e2e/mobile/STORY-058-whose-reports.yaml ] && [ -f e2e/support/seed-person-choice.ts ]; then
