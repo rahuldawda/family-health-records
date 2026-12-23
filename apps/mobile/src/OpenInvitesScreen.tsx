@@ -2,7 +2,7 @@ import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { roleNameKey, type RoleWord } from '@fhr/ui';
 import { formatDate } from '@fhr/i18n';
-import { Body, Button, Screen, Title, BackButton } from './kit.tsx';
+import { Body, Button, Screen, Title, BackButton, useScale } from './kit.tsx';
 
 export interface OpenInvite { id: string; role: RoleWord; forName: string | null; expiresOn: string; status: 'open' | 'refused_under_18' }
 
@@ -10,12 +10,13 @@ export interface OpenInvite { id: string; role: RoleWord; forName: string | null
 export function OpenInvitesScreen(o: { invites: OpenInvite[]; onAddPerson: () => void; onBack?: () => void }) {
   const { invites, onAddPerson } = o;
   const { t } = useTranslation();
+  const sc = useScale();
   return (
     <Screen header={o.onBack ? <BackButton onPress={o.onBack} /> : undefined}>
       <Title>{t('signin.open.title')}</Title>
       {invites.length === 0 ? <Body testID="open-empty" muted>{t('signin.open.empty')}</Body> : null}
       {invites.map((i) => (
-        <View key={i.id} testID={`open-invite-${i.id}`} style={{ minHeight: 72, justifyContent: 'center' }}>
+        <View key={i.id} testID={`open-invite-${i.id}`} style={{ minHeight: sc.rowMin, justifyContent: 'center' }}>
           {i.status === 'refused_under_18' ? (
             <Body testID={`open-under18-${i.id}`}>{t('signin.open.under18')}</Body>
           ) : (

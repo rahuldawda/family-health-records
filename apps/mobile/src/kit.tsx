@@ -29,6 +29,8 @@ export function useScale() {
     body: { fontSize: t.body.size, lineHeight: t.body.lineHeight },
     label: { fontSize: t.label.size, lineHeight: t.label.lineHeight },
     buttonMin: calm ? size.targetCalm : size.targetMain,
+    small: { fontSize: t.bodySmall.size, lineHeight: t.bodySmall.lineHeight },
+    rowMin: calm ? size.rowCalm : 72,
   } as const;
 }
 
@@ -94,11 +96,12 @@ export function Heading({ children, testID }: { children: ReactNode; testID?: st
 
 export function Banner({ children, testID, error, icon }: { children: ReactNode; testID?: string; error?: boolean; icon?: ReactNode }) {
   const c = useColors();
+  const sc = useScale();
   // The test id and the alert role are on the Text that holds the words (a UI test reads the text of the node with the id); the mark sits beside it.
   return (
     <View style={[styles.banner, styles.titleRow, { backgroundColor: error ? c.errorContainer : c.primaryContainer }]}>
       {error ? <ErrorIcon /> : icon ?? null}
-      <Text testID={testID} accessibilityRole={error ? 'alert' : undefined} accessibilityLiveRegion="polite" style={[styles.body, styles.flex, { color: error ? c.onErrorContainer : c.onPrimaryContainer, marginBottom: 0 }]}>{children}</Text>
+      <Text testID={testID} accessibilityRole={error ? 'alert' : undefined} accessibilityLiveRegion="polite" style={[styles.body, sc.body, styles.flex, { color: error ? c.onErrorContainer : c.onPrimaryContainer, marginBottom: 0 }]}>{children}</Text>
     </View>
   );
 }
@@ -130,13 +133,14 @@ export function Field(p: {
   keyboardType?: 'default' | 'numeric' | 'email-address'; autoComplete?: 'name' | 'off'; maxLength?: number; onBlur?: () => void;
 }) {
   const c = useColors();
+  const sc = useScale();
   return (
     <View>
-      <Text style={[styles.body, { color: c.onSurface, marginBottom: space[1], marginTop: space[3], fontWeight: weight(type.label.weight) }]}>{p.label}</Text>
+      <Text style={[styles.body, sc.body, { color: c.onSurface, marginBottom: space[1], marginTop: space[3], fontWeight: weight(type.label.weight) }]}>{p.label}</Text>
       <TextInput
         testID={p.testID} accessibilityLabel={p.label} value={p.value} onChangeText={p.onChangeText} keyboardType={p.keyboardType} autoComplete={p.autoComplete} maxLength={p.maxLength} onBlur={p.onBlur} autoCapitalize="none" autoCorrect={false}
         style={{
-          minHeight: STANDARD_SCALE.fieldMinHeight, fontSize: STANDARD_SCALE.bodySize, color: c.onSurface, borderRadius: radius.sm, borderWidth: 2,
+          minHeight: sc.calm ? size.targetCalm : STANDARD_SCALE.fieldMinHeight, fontSize: sc.body.fontSize, color: c.onSurface, borderRadius: radius.sm, borderWidth: 2,
           borderColor: p.invalid ? c.error : c.outline, paddingHorizontal: space[3],
         }}
       />
@@ -147,13 +151,14 @@ export function Field(p: {
 /** One row of a radio list: bold title, optional one-line meaning, 72 dp tall. A press target that is not a button, so a screen reader reads it as a radio. */
 export function RadioRow({ title, meaning, checked, onPress, testID }: { title: string; meaning?: string; checked: boolean; onPress: () => void; testID?: string }) {
   const c = useColors();
+  const sc = useScale();
   return (
     <TouchableWithoutFeedback accessibilityRole="radio" accessibilityLabel={meaning ? [title, meaning].join('. ') : title} accessibilityState={{ checked }} testID={testID} onPress={onPress}>
-      <View style={[styles.rowBox, { borderColor: checked ? c.primary : c.outlineVariant, backgroundColor: checked ? c.primaryContainer : 'transparent' }]}>
-        <View importantForAccessibility="no" style={[styles.mark, { borderRadius: 12, borderColor: c.primary, backgroundColor: checked ? c.primary : 'transparent' }]} />
+      <View style={[styles.rowBox, sc.calm && styles.rowCalm, { borderColor: checked ? c.primary : c.outlineVariant, backgroundColor: checked ? c.primaryContainer : 'transparent' }]}>
+        <View importantForAccessibility="no" style={[styles.mark, sc.calm && styles.markCalm, { borderRadius: sc.calm ? 14 : 12, borderColor: c.primary, backgroundColor: checked ? c.primary : 'transparent' }]} />
         <View style={styles.flex}>
-          <Text style={[styles.body, { color: c.onSurface, fontWeight: weight(type.label.weight), marginBottom: 0 }]}>{title}</Text>
-          {meaning ? <Text style={[styles.body, { color: c.onSurfaceVariant, marginBottom: 0 }]}>{meaning}</Text> : null}
+          <Text style={[styles.body, sc.body, { color: c.onSurface, fontWeight: weight(type.label.weight), marginBottom: 0 }]}>{title}</Text>
+          {meaning ? <Text style={[styles.body, sc.body, { color: c.onSurfaceVariant, marginBottom: 0 }]}>{meaning}</Text> : null}
         </View>
       </View>
     </TouchableWithoutFeedback>
@@ -163,11 +168,12 @@ export function RadioRow({ title, meaning, checked, onPress, testID }: { title: 
 /** A tick row (checkbox or switch): the words beside a mark, 56 dp tall. */
 export function CheckRow({ label, checked, onPress, testID, kind = 'checkbox' }: { label: string; checked: boolean; onPress: () => void; testID?: string; kind?: 'checkbox' | 'switch' }) {
   const c = useColors();
+  const sc = useScale();
   return (
     <TouchableWithoutFeedback accessibilityRole={kind} accessibilityLabel={label} accessibilityState={{ checked }} testID={testID} onPress={onPress}>
-      <View style={[styles.rowBox, { minHeight: STANDARD_SCALE.fieldMinHeight, borderColor: c.outlineVariant, backgroundColor: c.surfaceContainer }]}>
-        <View importantForAccessibility="no" style={[styles.mark, { borderRadius: radius.xs, borderColor: c.primary, backgroundColor: checked ? c.primary : 'transparent' }]} />
-        <Text style={[styles.body, styles.flex, { color: c.onSurface, marginBottom: 0 }]}>{label}</Text>
+      <View style={[styles.rowBox, { minHeight: sc.calm ? size.rowCalm : STANDARD_SCALE.fieldMinHeight, borderColor: c.outlineVariant, backgroundColor: c.surfaceContainer }]}>
+        <View importantForAccessibility="no" style={[styles.mark, sc.calm && styles.markCalm, { borderRadius: radius.xs, borderColor: c.primary, backgroundColor: checked ? c.primary : 'transparent' }]} />
+        <Text style={[styles.body, sc.body, styles.flex, { color: c.onSurface, marginBottom: 0 }]}>{label}</Text>
       </View>
     </TouchableWithoutFeedback>
   );
@@ -176,7 +182,8 @@ export function CheckRow({ label, checked, onPress, testID, kind = 'checkbox' }:
 /** A small label in a pill (a chip). */
 export function Chip({ children, testID }: { children: ReactNode; testID?: string }) {
   const c = useColors();
-  return <Text testID={testID} style={[styles.chip, { backgroundColor: c.surfaceContainer, color: c.onSurface }]}>{children}</Text>;
+  const sc = useScale();
+  return <Text testID={testID} style={[styles.chip, sc.small, { backgroundColor: c.surfaceContainer, color: c.onSurface }]}>{children}</Text>;
 }
 
 /** A bottom sheet over the screen. Content stays in the same React tree, so the screen's state and test ids carry over. */
@@ -223,6 +230,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: space[5], marginTop: space[4],
   },
   rowBox: { flexDirection: 'row', alignItems: 'center', minHeight: 72, padding: space[3], marginBottom: space[2], borderWidth: 2, borderRadius: radius.md },
+  rowCalm: { minHeight: size.rowCalm },
+  markCalm: { width: 28, height: 28 },
   mark: { width: 24, height: 24, borderWidth: 2, marginRight: space[3] },
   chip: { alignSelf: 'flex-start', marginTop: space[1], marginRight: space[2], paddingHorizontal: space[3], borderRadius: radius.full, fontSize: type.bodySmall.size, lineHeight: type.bodySmall.lineHeight },
   buttonText: { fontSize: type.label.size, lineHeight: type.label.lineHeight, fontWeight: weight(type.label.weight), textAlign: 'center' },
