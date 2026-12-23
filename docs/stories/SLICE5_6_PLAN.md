@@ -145,7 +145,7 @@ PR ids, slots, dates and migration numbers are the team lead's. This is the orde
 | 12 | S5-A11 (needs S5-A10, S5-B1, S5-B6, S5-B7) | S5-B8 |
 | 12a | S5-A12 (added 23 Dec 2026; needs S5-A2, S5-A6, S5-A7, S5-A9 and the auto-accept floors, not S5-A11) | |
 | 13 | S6-A1 (v1.1) | S5-B9 |
-| 14 | S6-A2 (v1.1) | S5-B10 (v1.1; needs S5-A6, S5-A7, S5-A10) |
+| 14 | S6-A2 (v1.1) | S5-B10 (needs S5-A6, S5-A7, S5-A10): what correcting and deleting need is v1 (OD-037, see "Correct and delete"); the rest is v1.1 |
 | 15 | S6-A3 (v1.1) | S6-B1 (v1.1) |
 | 16 | S6-A4 (v1.1) | S6-B2 (v1.1) |
 | 17 | S6-A5 (v1.1) | S6-B3 (v1.1) |
