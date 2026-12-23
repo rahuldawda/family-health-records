@@ -58,6 +58,15 @@ tags:
       ID: upload-name-keep
 - tapOn:
     id: upload-name-keep
+- scrollUntilVisible:
+    element:
+      id: upload-review-title
+    direction: UP
+    timeout: 30000
+- runFlow:
+    file: subflows/scroll-to.yaml
+    env:
+      ID: upload-name-kept
 - extendedWaitUntil:
     visible:
       id: upload-name-kept
