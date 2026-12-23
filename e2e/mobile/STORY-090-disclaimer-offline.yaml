@@ -21,6 +21,11 @@ tags:
     visible:
       id: disclaimer-title
     timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: disclaimer-understand
+    direction: DOWN
+    timeout: 20000
 - setAirplaneMode: enabled
 # no reason line, no "Needs a connection": the button works
 - assertNotVisible:
