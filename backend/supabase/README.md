@@ -14,7 +14,7 @@ Postgres 17 (as `supabase init` set it), `deno_version = 2` in `[edge_runtime]`.
   empty `search_path`; `anon` can execute only `public.ping()`. `consent_text_versions` is empty on purpose: the release step that
   publishes the consent texts (`docs/compliance/consent-texts/`) fills it, and until then `redeem_invite` answers `consent_missing`.
   **`consent_text_versions` is empty on hosted until the final texts are published; joins answer `consent_missing` until then.**
-  `seed.sql` (local and CI only, never a migration) inserts compliance's draft versions `privacy-bdd19ab8` and `family-2f7d3c75`.
+  `seed.sql` (local and CI only, never a migration) inserts compliance's draft versions `privacy-841f8df9` and `family-2f7d3c75`.
 - Rate-limit keys are HMACs made with the function secret `RATE_LIMIT_HMAC_KEY` (at least 32 characters; a random value in the local and CI
   env file, generated and set by the owner on hosted, `docs/OWNER_SETUP.md` section 1). Without it `invite-preview` and `prepare-invite` answer 503.
 - Slice 3 (PR 1): `profiles` loses `sex` and gains `relationship`, `approved_at`, `approved_by` (column list pinned by
@@ -85,6 +85,15 @@ Postgres 17 (as `supabase init` set it), `deno_version = 2` in `[edge_runtime]`.
   `ops-heartbeat`, `ops-usage` and the stubs `purge-trash`, `expire-uploads`, `process-deletions`, `remove-orphan-auth-users`
   use `x-job-secret`; `ops-status` uses `x-watchdog-secret`. Shared code is in `functions/_shared/`.
 - `functions/tests/*.int.test.ts`: contract tests (protected), run by `pnpm --filter @fhr/backend test:int`.
+
+## Consent texts on a hosted database: `scripts/publish-consent-texts.ts`
+```
+SUPABASE_DB_URL=<admin connection> [SUPABASE_DB_CA_FILE=<ca.pem>] node backend/supabase/scripts/publish-consent-texts.ts            # dry run
+SUPABASE_DB_URL=<admin connection> [SUPABASE_DB_CA_FILE=<ca.pem>] node backend/supabase/scripts/publish-consent-texts.ts --apply    # publish
+```
+Publishes the versions in `packages/core/src/consent-versions.ts` (default kinds: `privacy_notice`, `family_visibility`, `disclaimer`; `--kinds managed_adult,parental` or
+`--kinds all` for the others). A text with a placeholder, a wrong hash, a catalogue that differs from the file, or uncommitted changes blocks the whole run and nothing is
+written. `--apply` also refuses any version without a committed compliance sign-off line in `docs/compliance/consent-signoffs.txt`; the dry run names the missing ones. Insert only, one transaction, safe to run again. Same TLS rule as the bootstrap script. Owner steps: `docs/PROD_SETUP.md` step 13a.
 
 ## First family: `scripts/bootstrap-owner.ts`
 ```

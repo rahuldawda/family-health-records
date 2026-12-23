@@ -1,7 +1,7 @@
 // Self-test for scripts/ci/check-build-values.mjs and the two workflows that build for production. Run: node --test scripts/ci/check-build-values.test.mjs
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -78,4 +78,17 @@ test('a production web deploy runs the release-only text gates before it builds,
   assert.doesNotMatch(gate ?? '', /continue-on-error|\|\| true/);
   const text = readFileSync(new URL('../../.github/workflows/deploy-web.yml', import.meta.url), 'utf8');
   assert.ok(text.indexOf('STORY-091.release-texts') < text.indexOf('run: pnpm --filter @fhr/web build'));
+});
+test('both release-only text gates name the sign-off test too, and both files exist (vitest runs the other one silently when a name is wrong)', () => {
+  for (const workflow of ['.github/workflows/release.yml', '.github/workflows/deploy-web.yml']) {
+    const [gate] = steps(workflow, 'STORY-091.release-texts');
+    for (const file of ['test/STORY-091.release-texts.test.ts', 'test/STORY-091.release-signoffs.test.ts']) {
+      assert.ok(gate?.includes(` ${file}`), `${workflow}: ${file}`);
+      assert.ok(existsSync(new URL(`../../ops/${file}`, import.meta.url)), file);
+    }
+  }
+});
+test('a preview web deploy says in the job summary what is not signed off', () => {
+  const [step] = steps('.github/workflows/deploy-web.yml', 'consent-signoffs.mjs summary');
+  assert.match(step ?? '', /if: inputs\.target != 'production'\n/);
 });

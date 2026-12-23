@@ -811,7 +811,7 @@ The contact values are secrets only to keep a name and email address out of the 
 - **Start:** a manual run from `main` only (`target` preview or production), by the owner. **No push trigger.** Needs the repository variables `PAGES_PROJECT_NAME` and `CLOUDFLARE_ACCOUNT_ID`; otherwise the workflow is skipped.
 - **Token:** `CLOUDFLARE_API_TOKEN` exists in environment **`production` only**; every deploy, preview or production, runs in `production` and waits for the owner. There is no token in `preview`: a Cloudflare Pages token cannot be limited to preview deployments (no such scope was found; developers.cloudflare.com was unreachable, so this is not verified against its page), so a token in an unapproved environment could deploy production. The token is read in the gate step (to see whether it exists) and the upload step only; not at job level, not during the install.
 - **`build` job** (contents: read, no environment, no deploy token, no cache restored): checks the values below (`scripts/ci/check-build-values.mjs web`), fails on any dotenv file in `apps/web` or `apps/mobile` or any `VITE_E2E*` variable, runs `pnpm --filter @fhr/web build`, then `check-release-artefacts.mjs --web`, the standin scan and a check that `dist/_headers` holds the CSP; uploads `web-dist` (7 days). Run locally on 22 Dec 2026 with dummy values: build ok, scan "clean", `_headers` has the CSP with the Supabase and both storage origins; without `VITE_STORAGE_ORIGINS` the build fails with the documented message.
-- **Release-only text gates:** a `production` deploy runs `ops/test/STORY-091.release-texts.test.ts` with `FHR_RELEASE_GATES=1` before it builds, as `release.yml` does (RELEASE_GATES.md G25), so it fails while the privacy texts are unfinished. A preview deploy skips them.
+- **Release-only text gates:** a `production` deploy runs `ops/test/STORY-091.release-texts.test.ts` and `STORY-091.release-signoffs.test.ts` with `FHR_RELEASE_GATES=1` before it builds, as `release.yml` does (RELEASE_GATES.md G25), so it fails while the privacy texts are unfinished. A preview deploy skips them.
 - **`deploy` job:** sparse checkout of `deploy/wrangler` only, then `npm ci --ignore-scripts` from the committed `deploy/wrangler/package-lock.json` (wrangler 4.176.2, written from the npm registry on 22 Dec 2026: published 2026-12-21, "MIT OR Apache-2.0", node >=22.19.0; lockfile integrity `sha512-3u1e4YVq...evaH0A==`), checks the installed version equals the pin, and runs `wrangler pages deploy dist --project-name --branch --commit-hash --commit-dirty=false` with telemetry off (`WRANGLER_SEND_METRICS=false`, a name present in the package's source). The command and the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` names were read from that version's `--help` and source. `cloudflare/wrangler-action` was not used: its releases could not be read here.
 - `deploy/wrangler` is not a pnpm workspace package and Dependabot does not watch it (add an npm entry for `/deploy/wrangler` to `.github/dependabot.yml` if the owner wants updates; not done here). To bump: edit `package.json`, run `npm install --package-lock-only --ignore-scripts` there, and read the new version's npm metadata.
 - **Not yet verified on a runner:** the whole deploy job. Whether Pages treats `--branch main` as production depends on the project's production-branch setting (PROD_SETUP step 6).
@@ -881,6 +881,19 @@ Each part keeps what the one job had: the redacted diagnostics of a failed flow,
 
 ### Driver mode of the fast loop
 `android-flows.yml` takes `groups` (for example `a8_suggestions a9_duplicates`): the groups run as in CI, with their fixtures, seeds, drivers, database checks and exit status (up to 75 min). `flows` is the old mode; give one of the two. The `boot_*` groups are boots of their own and are not run there.
+
+## Compliance sign-off gates for consent texts (devops-release, 23 Dec 2026; security review of PR #119)
+
+A sign-off is a line `signed-off <version> compliance-reviewer <yyyy-mm-dd>` in `docs/compliance/consent-signoffs.txt`. The name in it is only text: the pull request that adds the line is the control.
+
+| Where | Rule |
+|---|---|
+| `release.yml`, and `deploy-web.yml` for `production` | Every version in `CONSENT_VERSIONS` (all five kinds) has a line (`ops/test/STORY-091.release-signoffs.test.ts`, run with the placeholder gate) |
+| `deploy-web.yml`, preview | Not blocked; the job summary lists what is not signed off |
+| `ci.yml`, `lint-types` | `scripts/ci/consent-signoffs.mjs check`: a migration that writes `consent_text_versions` needs a line for every version, as literal rows. One insert is listed as known (the disclaimer, `20261222045000`, from before the rule); compliance decides on it |
+| `publish-consent-texts.ts --apply` | Committed sign-off, and `HEAD` is in `origin/main` |
+
+SQL typed by hand in the Supabase dashboard is outside all of these.
 
 ## Documents that tests read (devops-release, 23 Dec 2026)
 

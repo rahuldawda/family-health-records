@@ -1,0 +1,11 @@
+# Compliance sign-off for consent texts. Owner of this file: compliance-reviewer.
+# publish-consent-texts.ts --apply refuses a version that has no line here in the committed copy (HEAD).
+#
+# A line means: every sentence of that exact version is true of the app as it will be when people agree, or is a promise
+# a person keeps by hand, and the set-up it relies on (PROD_SETUP.md 13a) is done. It is not legal advice and not a lawyer's review.
+# A changed text is a new version and needs a new line. Nobody but the compliance-reviewer adds one.
+#
+# Format, one line per version, nothing else on the line:
+#   signed-off <version> compliance-reviewer <yyyy-mm-dd>
+#
+# No version is signed off yet.
