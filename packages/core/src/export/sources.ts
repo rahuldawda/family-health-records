@@ -2,10 +2,12 @@
 // `sign-download` Edge Function (S4-7), and a streamed download of that link. Our own origin and the signed link's origin only; no cookie, no referrer. A network
 // failure is a thrown TypeError (the export reads that as "offline"); nothing here logs, and no name, id or value is put in an error.
 import { accountIdFromToken } from '../account-id.ts';
+import { apiFetch } from '../api-fetch.ts';
 import type { BackendOptions } from '../backend-api.ts';
 import { ExportError, type ExportMe, type ExportPorts } from './index.ts';
 
 const PAGE = 1000;
+export const EXPORT_READ_TIMEOUT_MS = 60_000;
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
 
 function claim(token: string, name: string): string {
@@ -73,7 +75,8 @@ export function createExportSource(o: BackendOptions, getToken: () => Promise<st
   let end = o.url.length;
   while (end > 0 && o.url.charCodeAt(end - 1) === 47) end--;
   const base = o.url.slice(0, end);
-  const doFetch = o.fetchFn ?? ((...a: Parameters<typeof fetch>) => fetch(...a));
+  // an export reads whole tables, up to 1000 rows a request, and nothing on a screen is blocked by one: it waits longer than a screen's read
+  const doFetch = apiFetch({ fetchFn: o.fetchFn, readTimeoutMs: o.readTimeoutMs ?? EXPORT_READ_TIMEOUT_MS });
   let order: string[] = [];
   const token = async () => { const t = await getToken(); if (!t) throw new Error('no_session'); return t; };
   const headers = (t: string) => ({ apikey: o.publishableKey, authorization: `Bearer ${t}` });
