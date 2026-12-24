@@ -50,10 +50,11 @@ const weight = (w: number) => String(w) as TextStyle['fontWeight'];
  * phone or at 200% text. `header` is the same for Back: fixed above the text, so Back never scrolls away and sits in the same place on every screen. The footer keeps the bottom safe-area inset and scrolls on its own only if it ever outgrows 45% of the screen.
  */
 // keyboardShouldPersistTaps: with the keyboard open, the first press on a button does what it says instead of only closing the keyboard.
-export function Screen({ children, footer, header, toEnd, showY, scrollRef }: { children: ReactNode; footer?: ReactNode; header?: ReactNode; /** Open at the end: the row that gets the focus is the last thing. Read once, as the screen appears. */ toEnd?: boolean; /** Scroll the body to this height, once it is known (a name that gets the focus). */ showY?: number | null; /** For a screen that scrolls its own content to a place (the report page's framed row); not with `toEnd` or `showY`. */ scrollRef?: Ref<ScrollViewInstance> }) {
+export function Screen({ children, footer, header, toEnd, showY, scrollRef, keepBarRoom }: { children: ReactNode; footer?: ReactNode; /** When the footer goes, its height stays as room at the end of the scroll, so nothing moves (design section 154). */ keepBarRoom?: boolean; header?: ReactNode; /** Open at the end: the row that gets the focus is the last thing. Read once, as the screen appears. */ toEnd?: boolean; /** Scroll the body to this height, once it is known (a name that gets the focus). */ showY?: number | null; /** For a screen that scrolls its own content to a place (the report page's framed row); not with `toEnd` or `showY`. */ scrollRef?: Ref<ScrollViewInstance> }) {
   const c = useColors();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const end = useRef(toEnd === true);
+  const [barHeight, setBarHeight] = useState(0);
   useEffect(() => { if (showY !== null && showY !== undefined) scroll.current?.scrollTo({ y: showY, animated: false }); }, [showY]);
   // targetSdk 36 draws edge to edge: keep content clear of the status and navigation bars.
   const insets = useSafeAreaInsets();
@@ -66,12 +67,13 @@ export function Screen({ children, footer, header, toEnd, showY, scrollRef }: { 
         onContentSizeChange={() => { if (!end.current) return; end.current = false; scroll.current?.scrollToEnd({ animated: false }); }}
         keyboardShouldPersistTaps="handled"
         style={{ flex: 1 }}
-        contentContainerStyle={{ paddingTop: header ? space[2] : insets.top + space[6], paddingBottom: footer ? space[3] : insets.bottom + space[4], ...side }}
+        contentContainerStyle={{ paddingTop: header ? space[2] : insets.top + space[6], paddingBottom: footer ? space[3] : keepBarRoom && barHeight > 0 ? space[3] + barHeight : insets.bottom + space[4], ...side }}
       >
         {children}
       </ScrollView>
       {footer ? (
         <ScrollView
+          onLayout={keepBarRoom ? (e) => setBarHeight(e.nativeEvent.layout.height) : undefined}
           keyboardShouldPersistTaps="handled"
           style={{ flexGrow: 0, maxHeight: '45%', backgroundColor: c.surface, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.outlineVariant }}
           contentContainerStyle={{ paddingTop: space[1], paddingBottom: insets.bottom + space[3], ...side }}
@@ -98,10 +100,10 @@ export function Title({ children, testID, error, focus, focusKey, tight, onTextL
   );
 }
 
-export function Body({ children, testID, muted, live, spoken }: { children: ReactNode; testID?: string; muted?: boolean; live?: boolean; /** What TalkBack reads instead of the text. */ spoken?: string }) {
+export function Body({ children, testID, muted, live, spoken, tight }: { children: ReactNode; testID?: string; muted?: boolean; live?: boolean; /** No margin of its own: the parent sets the gap. */ tight?: boolean; /** What TalkBack reads instead of the text. */ spoken?: string }) {
   const c = useColors();
   const sc = useScale();
-  return <Text testID={testID} accessibilityLabel={spoken} accessibilityLiveRegion={live ? 'polite' : undefined} style={[styles.body, sc.body, { color: muted ? c.onSurfaceVariant : c.onSurface }]}>{children}</Text>;
+  return <Text testID={testID} accessibilityLabel={spoken} accessibilityLiveRegion={live ? 'polite' : undefined} style={[styles.body, sc.body, { color: muted ? c.onSurfaceVariant : c.onSurface }, tight ? { marginBottom: 0 } : null]}>{children}</Text>;
 }
 
 export function Heading({ children, testID, focus }: { children: ReactNode; testID?: string; /** Put TalkBack focus on this heading when it appears. */ focus?: boolean }) {
@@ -112,12 +114,12 @@ export function Heading({ children, testID, focus }: { children: ReactNode; test
   return <Text ref={ref} accessibilityRole="header" testID={testID} style={[styles.heading, sc.heading, { color: c.onSurface }]}>{children}</Text>;
 }
 
-export function Banner({ children, testID, error, icon, title, quiet, spoken }: { /** What TalkBack reads instead of the text. */ spoken?: string; children: ReactNode; testID?: string; error?: boolean; icon?: ReactNode; /** TalkBack is moved to it instead: a live region as well would say it twice. */ quiet?: boolean; /** A first line in the title size; the whole notice is still one text, so it is spoken as one. */ title?: string }) {
+export function Banner({ children, testID, error, icon, title, quiet, spoken, tight }: { /** No margin of its own: the parent sets the gap. */ tight?: boolean; /** What TalkBack reads instead of the text. */ spoken?: string; children: ReactNode; testID?: string; error?: boolean; icon?: ReactNode; /** TalkBack is moved to it instead: a live region as well would say it twice. */ quiet?: boolean; /** A first line in the title size; the whole notice is still one text, so it is spoken as one. */ title?: string }) {
   const c = useColors();
   const sc = useScale();
   // The test id and the alert role are on the Text that holds the words (a UI test reads the text of the node with the id); the mark sits beside it.
   return (
-    <View style={[styles.banner, styles.titleRow, { backgroundColor: error ? c.errorContainer : c.primaryContainer }]}>
+    <View style={[styles.banner, styles.titleRow, { backgroundColor: error ? c.errorContainer : c.primaryContainer }, tight ? { marginBottom: 0 } : null]}>
       {error ? <ErrorIcon /> : icon ?? null}
       <Text testID={testID} accessibilityLabel={spoken} accessibilityRole={error && !quiet ? 'alert' : undefined} accessibilityLiveRegion={quiet ? 'none' : 'polite'} style={[styles.body, sc.body, styles.flex, { color: error ? c.onErrorContainer : c.onPrimaryContainer, marginBottom: 0 }]}>{title ? <Text style={[styles.heading, sc.heading, { marginTop: 0, marginBottom: 0 }]}>{`${title}\n`}</Text> : null}{children}</Text>
     </View>
@@ -249,7 +251,7 @@ export function Sheet({ children, onClose }: { children: ReactNode; onClose: () 
 }
 
 type Kind = 'primary' | 'outlined' | 'text';
-export function Button({ kind, label, onPress, testID, disabled, icon, danger, hint, focusRef, pressWhenDisabled, strong, row, focus, flush, spoken, compact }: { /** 48 high (Calm 64) where the other buttons are taller. */ compact?: boolean; /** What TalkBack reads instead of the label. */ spoken?: string; /** No side padding, so the words line up with the text above. */ flush?: boolean; /** A row of a list (at least 72, Calm 80). */ row?: boolean; /** Put TalkBack focus on this button when it appears. */ focus?: boolean; kind: Kind; /** An outlined button that weighs as much as the filled one beside it: a 2 dp primary border. */ strong?: boolean; /** Receives the node, so a screen can move TalkBack focus back to this button. */ focusRef?: (node: unknown) => void; /** The press handler still runs while the button is marked disabled (it shows why instead of doing nothing). */ pressWhenDisabled?: boolean; label: string; onPress: () => void; testID?: string; disabled?: boolean; icon?: string; danger?: boolean; /** Read after the label by TalkBack (who a button is about). */ hint?: string }) {
+export function Button({ kind, label, onPress, testID, disabled, icon, danger, hint, focusRef, pressWhenDisabled, strong, row, focus, flush, spoken, compact, tight }: { /** No margin of its own: the parent sets the gap. */ tight?: boolean; /** 48 high (Calm 64) where the other buttons are taller. */ compact?: boolean; /** What TalkBack reads instead of the label. */ spoken?: string; /** No side padding, so the words line up with the text above. */ flush?: boolean; /** A row of a list (at least 72, Calm 80). */ row?: boolean; /** Put TalkBack focus on this button when it appears. */ focus?: boolean; kind: Kind; /** An outlined button that weighs as much as the filled one beside it: a 2 dp primary border. */ strong?: boolean; /** Receives the node, so a screen can move TalkBack focus back to this button. */ focusRef?: (node: unknown) => void; /** The press handler still runs while the button is marked disabled (it shows why instead of doing nothing). */ pressWhenDisabled?: boolean; label: string; onPress: () => void; testID?: string; disabled?: boolean; icon?: string; danger?: boolean; /** Read after the label by TalkBack (who a button is about). */ hint?: string }) {
   const c = useColors();
   const sc = useScale();
   const accent = danger ? c.error : c.primary;
@@ -263,7 +265,7 @@ export function Button({ kind, label, onPress, testID, disabled, icon, danger, h
     <Pressable
       ref={(node) => { ref.current = node; focusRef?.(node); }} accessibilityRole="button" accessibilityLabel={spoken ?? label} accessibilityHint={hint} accessibilityState={{ disabled: disabled ?? false }} testID={testID}
       onPress={disabled && !pressWhenDisabled ? undefined : onPress}
-      style={[styles.button, { minHeight: row ? sc.rowMin : compact && !sc.calm ? size.target : sc.buttonMin, flexDirection: 'row', backgroundColor: bg, borderColor: kind === 'text' ? 'transparent' : kind === 'outlined' && !danger ? c.outline : accent }, kind === 'outlined' ? { borderWidth: strong ? 2 : 1.5, ...(strong ? { borderColor: accent } : null) } : null, flush ? { paddingHorizontal: 0 } : null, off]}
+      style={[styles.button, { minHeight: row ? sc.rowMin : compact && !sc.calm ? size.target : sc.buttonMin, flexDirection: 'row', backgroundColor: bg, borderColor: kind === 'text' ? 'transparent' : kind === 'outlined' && !danger ? c.outline : accent }, kind === 'outlined' ? { borderWidth: strong ? 2 : 1.5, ...(strong ? { borderColor: accent } : null) } : null, flush ? { paddingHorizontal: 0 } : null, tight ? { marginTop: 0 } : null, off]}
     >
       {icon ? <Text importantForAccessibility="no" accessibilityElementsHidden style={[styles.buttonText, sc.label, { color: fg, marginRight: space[2] }]}>{icon}</Text> : null}
       <Text style={[styles.buttonText, sc.label, { color: fg }]}>{label}</Text>

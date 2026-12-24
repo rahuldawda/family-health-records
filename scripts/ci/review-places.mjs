@@ -1,0 +1,48 @@
+#!/usr/bin/env node
+// STORY-014 (design section 154), Android: reads two dumps of `maestro hierarchy` of "Check this value" and says whether "Yes" and "No" stayed where they were, and whether a notice is in view with them.
+// Positions only: no text of the screen is read or printed. The group runs at density 160, so a pixel is a dp.
+//   node scripts/ci/review-places.mjs same <before.json> <after.json>
+//   node scripts/ci/review-places.mjs in-view <dump.json> <resource-id> <least-height>
+import { readFileSync } from 'node:fs';
+
+const BOUNDS = /^\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]$/;
+/** resource-id -> bounds of the first node that has it. */
+export function places(tree) {
+  const out = new Map();
+  const walk = (n) => {
+    if (!n || typeof n !== 'object') return;
+    const a = n.attributes ?? n;
+    const id = String(a['resource-id'] ?? '');
+    const m = BOUNDS.exec(String(a.bounds ?? ''));
+    if (id && m && !out.has(id)) out.set(id, { left: +m[1], top: +m[2], right: +m[3], bottom: +m[4] });
+    for (const c of Array.isArray(n.children) ? n.children : []) walk(c);
+  };
+  walk(tree);
+  return out;
+}
+const at = (b) => (b ? `[${b.left},${b.top}][${b.right},${b.bottom}]` : 'not on screen');
+/** One line per button; `ok` only when both are on screen in both dumps and neither moved. */
+export function same(before, after) {
+  const a = places(before), b = places(after);
+  const lines = ['review-yes', 'review-no'].map((id) => ({ id, ok: a.has(id) && at(a.get(id)) === at(b.get(id)), text: `${id}: ${at(a.get(id))} -> ${at(b.get(id))}` }));
+  return { ok: lines.every((l) => l.ok), text: lines.map((l) => l.text).join('\n') };
+}
+/** The node and "Yes" are both on screen, and at least `least` of the node's height (its first line) shows. */
+export function inView(tree, id, least) {
+  const p = places(tree);
+  const b = p.get(id);
+  return { ok: p.has('review-yes') && !!b && b.bottom - b.top >= least, text: `${id}: ${at(b)}; review-yes: ${at(p.get('review-yes'))}` };
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const [, , cmd, x, y, z] = process.argv;
+  const read = (f) => JSON.parse(readFileSync(f, 'utf8'));
+  let r;
+  try {
+    if (cmd === 'same') r = same(read(x), read(y));
+    else if (cmd === 'in-view') r = inView(read(x), y, Number(z));
+    else throw new Error('usage');
+  } catch { process.stderr.write('usage: review-places.mjs same <before> <after> | in-view <dump> <id> <height>; the dumps must be readable JSON\n'); process.exit(2); }
+  process.stdout.write(`${r.text}\n`);
+  process.exit(r.ok ? 0 : 1);
+}

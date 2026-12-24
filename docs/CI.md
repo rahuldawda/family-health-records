@@ -979,6 +979,7 @@ A failed group does not stop its part (`scripts/ci/run-groups.sh`, self-test `te
 | `corrections` | corrections (STORY-114: correct a value at both font sizes, Calm, secure window, viewer) | 22, not measured |
 | `corrections-rest` | corrections_rest (STORY-114: conflicts, failed save, missing source, remove report) | 20, not measured |
 | `appearance` | appearance (STORY-102 live checks; nightly also the night-mode and cold-start matrix), value_rows (STORY-107) | 20, a guess: neither group has run in CI |
+| `check-notices` | check_notices (STORY-014: Yes and No keep their place when the offline note and the save error appear; both looks, both font sizes, 320x640) | 25, a guess: not run in CI |
 
 A part's job is about 6 min of setup and emulator boot, then its flows. The figures come from the flow timestamps of the part jobs of commit c081718d (24 Dec 2026), some of which stopped early at a failure; the STORY-114 figures are guesses from the flow lengths. The step limit is unchanged (45 min). The aim is 30 min or less per part: check the timings tables of the first run.
 
@@ -986,8 +987,8 @@ Groups in brackets do nothing on an ordinary pull request. Each group seeds what
 
 ### Time and runner minutes (estimates until a run measures them)
 - **Wall clock per pull request, without queueing:** about 1 min (`changes`, images) + 11 (build) + the longest part (about 27) = about 39 min. In one job the flows step alone passed its 40 min limit with no failing test (job 158379287114).
-- **Runner minutes per pull request:** each part repeats about 6.5 min of setup and 2 min of boot; eleven parts and the build are about 290 runner minutes, estimated.
-- **Concurrency:** GitHub Free allows 20 standard hosted runners at once ([Actions limits](https://docs.github.com/en/actions/reference/limits), read 23 Dec 2026 from the page's source, `github/docs` `content/actions/reference/limits.md`). A pull request run now needs up to about 20 jobs before the parts (12 of them web shards) and 11 parts after, so one pull request can already queue for a few minutes, and a second one will.
+- **Runner minutes per pull request:** each part repeats about 6.5 min of setup and 2 min of boot; twelve parts and the build are about 310 runner minutes, estimated.
+- **Concurrency:** GitHub Free allows 20 standard hosted runners at once ([Actions limits](https://docs.github.com/en/actions/reference/limits), read 23 Dec 2026 from the page's source, `github/docs` `content/actions/reference/limits.md`). A pull request run now needs up to about 20 jobs before the parts (12 of them web shards) and 12 parts after, so one pull request can already queue for a few minutes, and a second one will.
 - If `suggestions` is over 30 min when measured, the STORY-011 driver (protected) needs a switch for running half of its flows; that is an amendment for the qa-lead.
 
 ### Instrumented tests of the intake module

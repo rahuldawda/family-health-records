@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { AccessibilityInfo, Pressable, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { ReviewState, ReviewStore } from '@fhr/core';
@@ -6,26 +6,30 @@ import { radius, size, space, type } from '@fhr/ui';
 import { Banner, Body, Button, useColors, useScale } from '../kit.tsx';
 import { snackWords } from './words.ts';
 
-/** What the person is told about the save: saving, offline, failed (with Try again), not waiting any more, not allowed, too many. Fixed words only. */
-export function SaveNotices({ state, store, online, inDialog = false }: { state: ReviewState; store: ReviewStore; online: boolean; inDialog?: boolean }) {
+/** What the person is told about the save: saving, offline, failed (with Try again), not waiting any more, not allowed, too many. Fixed words only.
+ * `below`: they stand under the answer buttons, as on the web, so they never push those down (design section 154); `first` is shown ahead of them. The sheet keeps its own layout. */
+export function SaveNotices({ state, store, online, inDialog = false, below = false, first }: { state: ReviewState; store: ReviewStore; online: boolean; inDialog?: boolean; below?: boolean; first?: ReactNode }) {
   const { t } = useTranslation();
   const pr = state.problem;
+  const last = !inDialog && state.lastFailed;
+  if (below && !first && !state.saving && online && !last && pr !== 'saveError' && pr !== 'gone' && pr !== 'refused' && pr !== 'limit') return null;
+  const tight = below;
   return (
-    <View>
-      {state.saving ? <Body testID="review-saving" live>{t('review.saving')}</Body> : null}
-      {!online ? <Body testID="review-offline-reason" muted>{t('review.offlineSave')}</Body> : null}
-      {pr === 'saveError' ? <><Banner error testID="review-save-error">{t('review.saveFailed')}</Banner><Button kind="outlined" testID="review-save-retry" label={t('common.tryAgain')} onPress={() => void store.retrySave()} /></> : null}
-      {pr === 'gone' ? <Body testID="review-gone" live>{t('review.gone')}</Body> : null}
-      {pr === 'refused' ? <Banner error testID="review-refused">{t('review.refused')}</Banner> : null}
-      {pr === 'limit' ? <Banner error testID="review-limit">{t('review.limit')}</Banner> : null}
-      {!inDialog && state.lastFailed ? <Banner error testID="review-last-failed">{t('review.lastFailed')}</Banner> : null}
+    <View testID={below ? 'review-notices' : undefined} style={below ? { marginTop: space[2], rowGap: space[2] } : null}>
+      {first}
+      {state.saving ? <Body testID="review-saving" live tight={tight}>{t('review.saving')}</Body> : null}
+      {!online ? <Body testID="review-offline-reason" muted tight={tight}>{t('review.offlineSave')}</Body> : null}
+      {pr === 'saveError' ? <><Banner error testID="review-save-error" tight={tight}>{t('review.saveFailed')}</Banner><Button kind="outlined" testID="review-save-retry" tight={tight} label={t('common.tryAgain')} onPress={() => void store.retrySave()} /></> : null}
+      {pr === 'gone' ? <Body testID="review-gone" live tight={tight}>{t('review.gone')}</Body> : null}
+      {pr === 'refused' ? <Banner error testID="review-refused" tight={tight}>{t('review.refused')}</Banner> : null}
+      {pr === 'limit' ? <Banner error testID="review-limit" tight={tight}>{t('review.limit')}</Banner> : null}
+      {last ? <Banner error testID="review-last-failed" tight={tight}>{t('review.lastFailed')}</Banner> : null}
     </View>
   );
 }
 
-/** "Marked as matching. Undo": Undo only for the two held answers; "Value changed." has none. Sits above the buttons, never over them.
- * `kept`: the message this screen showed last. When it goes, a copy that is neither seen, read nor pressable holds its size, so nothing above the pinned bar moves (design section 152). */
-export function Snack({ state, store, kept }: { state: ReviewState; store: ReviewStore; kept?: ReviewState['snackbar'] }) {
+/** "Marked as matching. Undo": Undo only for the two held answers; "Value changed." has none. Sits above the buttons, never over them. */
+export function Snack({ state, store }: { state: ReviewState; store: ReviewStore }) {
   const { t } = useTranslation();
   const c = useColors();
   const sc = useScale();
@@ -33,17 +37,15 @@ export function Snack({ state, store, kept }: { state: ReviewState; store: Revie
   const spoken = s ? [snackWords(t, s.kind), s.undo ? t('common.undo') : ''].filter(Boolean).join(' ') : '';
   // "Marked as matching. Undo" is spoken when it appears (a live region added with its text is not read)
   useEffect(() => { if (spoken) AccessibilityInfo.announceForAccessibility(spoken); }, [s?.seq, spoken]);
-  const shown = s ?? kept;
-  if (!shown) return null;
-  const gone = !s;
-  const press = { minHeight: sc.calm ? size.targetCalm : size.target, justifyContent: 'center' as const, paddingHorizontal: space[3] };
-  const undo = <Text style={[sc.label, { color: c.surface, fontWeight: '700' }]}>{t('common.undo')}</Text>;
+  if (!s) return null;
   return (
-    <View accessibilityElementsHidden={gone} importantForAccessibility={gone ? 'no-hide-descendants' : 'auto'} pointerEvents={gone ? 'none' : 'auto'} style={{ opacity: gone ? 0 : 1, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', alignItems: 'center', marginBottom: space[2], padding: space[3], borderRadius: radius.md, backgroundColor: c.onSurface }}>
-      <Text testID={gone ? undefined : 'review-snackbar'} accessibilityLiveRegion={gone ? 'none' : 'polite'} style={[sc.body, { flex: 1, flexBasis: type.body.size * 10, color: c.surface }]}>{snackWords(t, shown.kind)}</Text>
-      {!shown.undo ? null : gone ? <View style={press}>{undo}</View> : (
-        <Pressable accessibilityRole="button" accessibilityLabel={t('common.undo')} testID="review-undo" onPress={() => store.undo()} style={press}>{undo}</Pressable>
-      )}
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', alignItems: 'center', marginBottom: space[2], padding: space[3], borderRadius: radius.md, backgroundColor: c.onSurface }}>
+      <Text testID="review-snackbar" accessibilityLiveRegion="polite" style={[sc.body, { flex: 1, flexBasis: type.body.size * 10, color: c.surface }]}>{snackWords(t, s.kind)}</Text>
+      {s.undo ? (
+        <Pressable accessibilityRole="button" accessibilityLabel={t('common.undo')} testID="review-undo" onPress={() => store.undo()} style={{ minHeight: sc.calm ? size.targetCalm : size.target, justifyContent: 'center', paddingHorizontal: space[3] }}>
+          <Text style={[sc.label, { color: c.surface, fontWeight: '700' }]}>{t('common.undo')}</Text>
+        </Pressable>
+      ) : null}
     </View>
   );
 }

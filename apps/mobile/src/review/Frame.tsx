@@ -9,10 +9,10 @@ import type { Pictures } from './pictures.ts';
 import { progressLine, reportTitle } from './words.ts';
 
 /** What VR-2 and VR-4 share: Back, title, progress, report line, the picture (the page clipped to the row), then the screen's own content and its buttons, all in one scroll. The buttons are never pinned (design, 23 Dec 2026):
- * the picture must not be squeezed by them. Only the snackbar stays at the bottom, so Undo needs no scrolling; its place stays after it has gone. Each value is a new screen (keyed in ReviewHost), so it opens at the top. */
+ * the picture must not be squeezed by them. Only the snackbar stays at the bottom, so Undo needs no scrolling; when it goes, its bar goes and leaves only room at the end of the scroll. Each value is a new screen (keyed in ReviewHost), so it opens at the top. */
 export function ValueFrame(p: {
   state: ReviewState; store: ReviewStore; pictures: Pictures; value: ReviewValue; docDate: string | null; personName: string | null;
-  title: string; titleId: string; children: ReactNode; /** The answer buttons, after the content. */ bar: ReactNode; footer: ReactNode; onBack: () => void; onPicture?: (k: 'loading' | 'ready' | 'failed') => void;
+  title: string; titleId: string; children: ReactNode; /** The answer buttons, after the content. */ bar: ReactNode; /** The notices, under the buttons. */ after?: ReactNode; footer: ReactNode; onBack: () => void; onPicture?: (k: 'loading' | 'ready' | 'failed') => void;
   /** Given: the screen shows "Part of the row is hidden" itself, under what was read. */
   onHidden?: (hidden: boolean) => void;
 }) {
@@ -37,11 +37,8 @@ export function ValueFrame(p: {
   }, [p.value.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const prog = p.state.progress;
   const name = p.personName ?? '';
-  // the last message shown on this screen: each value is a new screen (keyed), so it is forgotten with the value
-  const [last, setLast] = useState(p.state.snackbar);
-  if (p.state.snackbar && p.state.snackbar !== last) setLast(p.state.snackbar);
   return (
-    <Screen header={<BackButton testID="review-check-back" onPress={p.onBack} />} footer={p.state.snackbar || last ? <Snack state={p.state} store={p.store} kept={last} /> : undefined}>
+    <Screen header={<BackButton testID="review-check-back" onPress={p.onBack} />} keepBarRoom footer={p.state.snackbar ? <Snack state={p.state} store={p.store} /> : undefined}>
       <Title testID={p.titleId} focus>{p.title}</Title>
       <Text ref={progress} testID="review-check-progress" accessibilityLiveRegion="polite" style={[sc.body, { color: c.onSurfaceVariant, marginBottom: 8 }]}>{prog ? progressLine(t, prog) : ''}</Text>
       <Text testID="review-check-report" style={[sc.body, { color: c.onSurfaceVariant }]}>{p.personName ? t('review.check.report', { report: reportTitle(t, p.docDate), name }) : reportTitle(t, p.docDate)}</Text>
@@ -49,6 +46,7 @@ export function ValueFrame(p: {
       <AiChip origin={p.value.origin} />
       {p.children}
       {p.bar}
+      {p.after}
       {p.footer}
     </Screen>
   );

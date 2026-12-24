@@ -105,6 +105,8 @@ restore_state() {
   adb shell cmd uimode night no > /dev/null 2>&1 || true
   adb shell settings put system font_scale 1.0 > /dev/null 2>&1 || true
   adb shell cmd connectivity airplane-mode disable > /dev/null 2>&1 || true
+  adb shell wm size reset > /dev/null 2>&1 || true
+  adb shell wm density reset > /dev/null 2>&1 || true
 }
 trap restore_state EXIT
 
@@ -717,6 +719,44 @@ s5a11_checks() {
     return 1
   fi
 }
+# STORY-014 (design section 154): on "Check this value" at 320x640, "Yes" and "No" keep their place when the offline note and then the save error appear; both looks, both font sizes. The places come from
+# `maestro hierarchy` between the flows (scripts/ci/review-places.mjs). At the normal size the error's first line must be in view with "Yes": if that fails, it goes back to design.
+s154_places() { timeout 90 maestro hierarchy > "$1" 2> "$1.err" || { echo "::error title=no hierarchy dump::maestro hierarchy failed"; return 1; }; }
+s154_case() { # $1: a name for the dumps, $2: the font scale
+  local d="${MAESTRO_OUT}/check-notices"
+  run_flow "STORY-014-notices-open" && s154_places "${d}/$1-open.json" &&
+    adb shell cmd connectivity airplane-mode enable && run_flow "STORY-014-notices-offline" && s154_places "${d}/$1-offline.json" &&
+    node scripts/ci/review-places.mjs same "${d}/$1-open.json" "${d}/$1-offline.json" &&
+    adb shell cmd connectivity airplane-mode disable && node e2e/support/review-fault.ts on && run_flow "STORY-014-notices-error" && s154_places "${d}/$1-error.json" &&
+    node scripts/ci/review-places.mjs same "${d}/$1-open.json" "${d}/$1-error.json" &&
+    { [ "$2" != "1.0" ] || node scripts/ci/review-places.mjs in-view "${d}/$1-error.json" review-save-error 24; } &&
+    run_flow "STORY-014-notices-see"
+}
+s154_checks() {
+  local failed="" seed scale
+  if [ ! -f e2e/mobile/STORY-014-notices-open.yaml ]; then
+    echo "::notice title=Check notices flows skipped::the STORY-014 notices flows are not in this tree; nothing to run."
+    return 0
+  fi
+  mkdir -p "${MAESTRO_OUT}/check-notices"
+  adb shell wm size 320x640; adb shell wm density 160
+  for seed in seed-review seed-review-calm; do
+    for scale in 1.0 2.0; do
+      seed_review "${seed}"
+      adb shell settings put system font_scale "${scale}"
+      s154_case "${seed}-font${scale}" "${scale}" || failed="${failed} ${seed}-font${scale}"
+      # whatever happened: the next case, and the next group, start online and with a database that saves
+      adb shell cmd connectivity airplane-mode disable > /dev/null 2>&1 || true
+      node e2e/support/review-fault.ts off || failed="${failed} fault-off"
+    done
+  done
+  adb shell wm size reset; adb shell wm density reset; adb shell settings put system font_scale 1.0
+  bash scripts/ci/timing.sh mark "check notices flows"
+  if [ -n "${failed}" ]; then
+    echo "::error title=Check notices checks failed::${failed}"
+    return 1
+  fi
+}
 # The device scripts read the app's files with `adb shell run-as dev.fhr.app ...`, which needs a debuggable app; the E2E build is a release build. The google_apis
 # emulator image has `su`, so a shim `adb` earlier in PATH turns `shell|exec-out run-as <pkg> <args>` into the same command as root inside /data/data/<pkg>. It
 # falls back to the real run-as when `su` does not answer. The scripts themselves are not changed (they are protected).
@@ -1209,6 +1249,7 @@ group_value_rows() { # STORY-107 AC7, AC10. Skipped with a notice until the rang
   run_flow "STORY-107-value-rows"
 }
 group_update_check() { local -x FLOW_TIMEOUT=240; s089_checks; }
+group_check_notices() { local -x FLOW_TIMEOUT=240; s154_checks; }
 group_values_to_check() { local -x FLOW_TIMEOUT=240; s5a11_checks; }
 group_corrections() { local -x FLOW_TIMEOUT=360; s114_checks; }
 group_corrections_rest() { local -x FLOW_TIMEOUT=360; s114_rest; }

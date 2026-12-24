@@ -47,16 +47,13 @@ export function CheckValue(p: CheckProps) {
   ) : null;
   return (
     <>
-      <ValueFrame state={p.state} store={p.store} pictures={p.pictures} value={p.value} docDate={p.docDate} personName={p.personName} title={t('review.check.title')} titleId="review-check-title" onBack={p.onBack} onPicture={setPic} onHidden={setRowHidden} footer={p.footer} bar={bar}>
+      <ValueFrame state={p.state} store={p.store} pictures={p.pictures} value={p.value} docDate={p.docDate} personName={p.personName} title={t('review.check.title')} titleId="review-check-title" onBack={p.onBack} onPicture={setPic} onHidden={setRowHidden} footer={p.footer} bar={bar}
+        after={<SaveNotices state={p.state} store={p.store} online={p.online || !may} below first={may && loading ? <Body testID="review-loading-reason" muted tight>{t('review.crop.loadingReason')}</Body> : null} />}>
         <ReadBlock value={p.value} />
         <HiddenLine hidden={rowHidden} />
-        {may ? (
-          <>
-            <Text testID="review-question" style={[sc.body, { color: c.onSurface, fontWeight: '700' }]}>{t('review.check.question')}</Text>
-            {loading ? <Body testID="review-loading-reason" muted>{t('review.crop.loadingReason')}</Body> : null}
-          </>
-        ) : <Body testID="review-readonly" muted>{t('review.onlyThese', { name: p.forName })}</Body>}
-        <SaveNotices state={p.state} store={p.store} online={p.online || !may} />
+        {may
+          ? <Text testID="review-question" style={[sc.body, { color: c.onSurface, fontWeight: '700' }]}>{t('review.check.question')}</Text>
+          : <Body testID="review-readonly" muted>{t('review.onlyThese', { name: p.forName })}</Body>}
       </ValueFrame>
       {changing ? <ChangeValue state={p.state} store={p.store} value={p.value} online={p.online} onClose={closeSheet} /> : null}
     </>

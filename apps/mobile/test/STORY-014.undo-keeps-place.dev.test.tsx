@@ -1,45 +1,35 @@
-// STORY-014 (design section 152, finding 3): on "Check this value" the pinned bar keeps the message's size after the message has gone, until the next value, so the scroll above it does not move. Synthetic data only.
+// STORY-014 (design sections 152 and 154): on "Check this value" nothing moves when the message goes: the pinned bar goes with it and the scroll gets the bar's height as room at its end. Synthetic data only.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ReviewState, ReviewStore, ReviewValue } from '@fhr/core';
-import type { Pictures } from '../src/review/pictures.ts';
-import { byTestId, renderSettled, resetRender, textOf, type Node } from './helpers/mini-render.ts';
+import { space } from '@fhr/ui';
+import { renderSettled, resetRender, type Node } from './helpers/mini-render.ts';
 
 vi.mock('react', async (load) => ({ ...(await load<typeof import('react')>()), ...(await import('./helpers/mini-render.ts')).hooks }));
-vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k, i18n: { language: 'en-IN' } }) }));
-vi.mock('react-native', () => ({ AccessibilityInfo: { announceForAccessibility: () => {}, setAccessibilityFocus: () => {} }, findNodeHandle: () => null, Pressable: 'pressable', Text: 'text', View: 'view' }));
-vi.mock('../src/kit.tsx', () => ({
-  Screen: ({ footer }: { footer?: React.ReactNode }) => (footer === undefined ? null : <Host testID="pinned">{footer}</Host>),
-  BackButton: () => null, Title: () => null, Banner: () => null, Body: () => null, Button: () => null,
-  useColors: () => ({}), useScale: () => ({ calm: false, body: { fontSize: 18 }, label: { fontSize: 16 } }),
-}));
-vi.mock('../src/review/parts.tsx', () => ({ useCrop: () => ({ k: 'ready' }), CropPicture: () => null, AiChip: () => null }));
-const { ValueFrame } = await import('../src/review/Frame.tsx');
-// a host element for the renderer, typed so that JSX does not take it for the SVG one
-const Host = 'view' as unknown as (p: { testID: string; children: React.ReactNode }) => null;
+vi.mock('react-native', async () => ({ ...(await import('./helpers/rn-stub-s4.tsx')).reactNativeStub, View: 'view', ScrollView: 'scrollview', StyleSheet: { create: (s: unknown) => s, hairlineWidth: 1, absoluteFill: {} } }));
+vi.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 24, left: 0, right: 0 }) }));
+const { Screen } = await import('../src/kit.tsx');
 
-const snack = { kind: 'matches', undo: true, seq: 1, valueId: 'v0' } as ReviewState['snackbar'];
-const screen = (snackbar: ReviewState['snackbar']) => renderSettled(
-  <ValueFrame state={{ snackbar, focusSeq: 0, focus: 'title', progress: null } as unknown as ReviewState} store={{} as ReviewStore} pictures={{} as Pictures} value={{ id: 'v1', rawText: 'x', origin: 'text' } as unknown as ReviewValue} docDate={null} personName="Asha" title="t" titleId="t" bar={null} footer={null} onBack={() => {}}>{null}</ValueFrame>,
-);
-/** The row of the message as laid out: what it says and every style in it that takes room. */
-const shape = (nodes: (Node | string)[]): unknown => nodes.map((n) => (typeof n === 'string' ? n : { type: n.type === 'pressable' ? 'view' : n.type, style: { ...Object.assign({}, ...[n.props.style].flat(3)), opacity: undefined }, children: shape(n.children) }));
+const Bar = 'view' as unknown as () => null;
+const scrolls = (nodes: (Node | string)[]): Node[] => nodes.flatMap((n) => (typeof n === 'string' ? [] : [...(n.type === 'scrollview' ? [n] : []), ...scrolls(n.children)]));
+const end = (n: Node) => (n.props.contentContainerStyle as { paddingBottom: number }).paddingBottom;
+const draw = async (footer: boolean, keep: boolean) => scrolls(await renderSettled(<Screen footer={footer ? <Bar /> : undefined} keepBarRoom={keep}>{null}</Screen>));
+const laidOut = (bar: Node, height: number) => (bar.props.onLayout as ((e: unknown) => void) | undefined)?.({ nativeEvent: { layout: { height } } });
 
 beforeEach(() => resetRender());
 
-describe('STORY-014 the message leaves its place behind', () => {
-  it('STORY-014 nothing is pinned before the first answer', async () => {
-    expect(byTestId(await screen(null), 'pinned')).toBeNull();
+describe('STORY-014 the pinned bar leaves its height as room at the end of the scroll', () => {
+  it('STORY-014 when the bar goes, the end of the content grows by exactly the bar height', async () => {
+    const [body, bar] = await draw(true, true);
+    expect(end(body!)).toBe(space[3]);
+    laidOut(bar!, 140);
+    const after = await draw(false, true);
+    expect(after).toHaveLength(1);
+    expect(end(after[0]!)).toBe(space[3] + 140);
   });
-  it('STORY-014 after it goes the pinned bar holds a copy of the same size, not seen, not read, not pressable', async () => {
-    const before = byTestId(await screen(snack), 'pinned')!;
-    const after = byTestId(await screen(null), 'pinned')!;
-    expect(after).not.toBeNull();
-    expect(shape(after.children)).toEqual(shape(before.children));
-    const row = after.children[0] as Node;
-    expect(row.props).toMatchObject({ accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants', pointerEvents: 'none' });
-    expect([row.props.style].flat(3)[0]).toMatchObject({ opacity: 0 });
-    expect(byTestId(after.children, 'review-snackbar')).toBeNull();
-    expect(byTestId(after.children, 'review-undo')).toBeNull();
-    expect(textOf(after.children)).toContain('common.undo');
+  it('STORY-014 a screen that never had a bar, and one that does not ask, keep the usual end', async () => {
+    expect(end((await draw(false, true))[0]!)).toBe(24 + space[4]);
+    resetRender();
+    const [, bar] = await draw(true, false);
+    laidOut(bar!, 140);
+    expect(end((await draw(false, false))[0]!)).toBe(24 + space[4]);
   });
 });
