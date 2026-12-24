@@ -1,0 +1,46 @@
+{
+  "fixture_id": "la33-graph-no-result-a",
+  "synthetic": true,
+  "description": "Trend line with axis years and tick numbers only",
+  "layout_tags": [
+    "lookalike",
+    "graph-no-result",
+    "calibration"
+  ],
+  "source_type": "digital_pdf",
+  "document": {
+    "type": "lab_report",
+    "date": "2026-03-14",
+    "lab_name": "Example Diagnostics Lab",
+    "doctor": "Dr. Example Referrer",
+    "patient_name": "Test Patient A",
+    "handwritten": false
+  },
+  "pages": [
+    {
+      "page": 1,
+      "kind": "values",
+      "must_keep": true,
+      "results": [
+        "212",
+        "168",
+        "42",
+        "136"
+      ]
+    },
+    {
+      "page": 2,
+      "kind": "graph",
+      "must_keep": false,
+      "results": []
+    }
+  ],
+  "expected_removed_pages": [
+    2
+  ],
+  "values": [],
+  "lookalike": {
+    "shape": "graph-no-result",
+    "set": "calibration"
+  }
+}

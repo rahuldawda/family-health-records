@@ -1,0 +1,23 @@
+{
+  "fixture_id": "ha07-csf",
+  "synthetic": true,
+  "finding": "H-A",
+  "control": false,
+  "heading": "CSF EXAMINATION",
+  "values": [
+    {
+      "printed_name": "Total Protein",
+      "value_text": "7.0",
+      "unit": "g/dL",
+      "marker_code": "PROTEIN_TOTAL",
+      "outcome": "wait"
+    },
+    {
+      "printed_name": "Sodium",
+      "value_text": "140",
+      "unit": "mmol/L",
+      "marker_code": "NA",
+      "outcome": "wait"
+    }
+  ]
+}

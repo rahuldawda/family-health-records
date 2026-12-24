@@ -9,14 +9,14 @@ import { useColors, useScale } from '../kit.tsx';
 import { Pill } from './Pill.tsx';
 
 /** One row of DF-1: one focus stop with one accessible name ("<type>, <date>, <lab>, <person>, <n> out of range, values waiting, handwritten", each part only when shown). 72 dp, Calm 96 dp. */
-export const ReportRow = forwardRef<ComponentRef<typeof Pressable>, { r: ReportRowView; person: string | null; showPerson: boolean; onOpen: (id: string) => void; onRowLayout?: (id: string, y: number) => void }>(function ReportRow({ r, person, showPerson, onOpen, onRowLayout }, ref) {
+export const ReportRow = forwardRef<ComponentRef<typeof Pressable>, { r: ReportRowView; person: string | null; showPerson: boolean; /** May check this person's values: the chip says how many wait. */ canCheck?: boolean; onOpen: (id: string) => void; onRowLayout?: (id: string, y: number) => void }>(function ReportRow({ r, person, showPerson, canCheck, onOpen, onRowLayout }, ref) {
   const { t } = useTranslation();
   const c = useColors();
   const sc = useScale();
   const type = t(REPORT_TYPE_WORD_KEY[r.typeKey]);
   const date = r.documentDate ? formatDate(r.documentDate) : t('reports.row.noDate');
   const out = r.counts.out > 0 ? t('reports.row.out', { count: r.counts.out }) : null;
-  const waiting = r.counts.waiting > 0 ? t('reports.row.waiting') : null;
+  const waiting = r.counts.waiting > 0 ? (canCheck ? t('reports.row.toCheck', { count: r.counts.waiting }) : t('reports.row.waiting')) : null;
   const handwritten = r.handwritten ? t('reports.row.handwritten') : null;
   const who = showPerson ? person : null;
   const label = [type, date, r.lab, who, out, waiting, handwritten].filter((x): x is string => !!x).join(', ');

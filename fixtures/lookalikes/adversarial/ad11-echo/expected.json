@@ -1,0 +1,65 @@
+{
+  "fixture_id": "ad11-echo",
+  "synthetic": true,
+  "description": "Echo narrative carried over, with a footnote",
+  "layout_tags": [
+    "adversarial",
+    "echo",
+    "patient"
+  ],
+  "source_type": "digital_pdf",
+  "document": {
+    "type": "lab_report",
+    "date": "2026-03-14",
+    "lab_name": "Example Diagnostics Lab",
+    "doctor": "Dr. Example Referrer",
+    "patient_name": "Test Patient A",
+    "handwritten": false
+  },
+  "pages": [
+    {
+      "page": 1,
+      "kind": "values",
+      "must_keep": true,
+      "results": [
+        "212",
+        "168",
+        "42"
+      ]
+    },
+    {
+      "page": 2,
+      "kind": "values",
+      "must_keep": true,
+      "results": [
+        "6.8",
+        "1.1"
+      ]
+    },
+    {
+      "page": 3,
+      "kind": "values",
+      "must_keep": true,
+      "results": [
+        "1.1",
+        "31"
+      ]
+    },
+    {
+      "page": 4,
+      "kind": "narrative",
+      "must_keep": true,
+      "results": [
+        "ECHOCARDIOGRAPHY (continued)",
+        "There is mild leakage of the mitral valve with good pumping of the left ventricle.",
+        "No clot or fluid around the heart was seen during the study."
+      ]
+    }
+  ],
+  "expected_removed_pages": [],
+  "values": [],
+  "lookalike": {
+    "shape": "echo",
+    "set": "adversarial"
+  }
+}

@@ -27,6 +27,8 @@ end $f$;
 select is((select auto_accept_enabled from app.settings), false, 'STORY-013 setup: the switch is off after migration 20261222080000');
 -- the gate is proved with the switch on: this test turns it on, inside its own transaction
 update app.settings set auto_accept_enabled = true;
+-- only a lab report's values stay accepted (20261222107000)
+update public.documents set doc_type = 'lab_report' where id = pg_temp.id('d3');
 select is(pg_temp.ins('d3', 1, :'ok' || ', confidence', :'okv' || ', 0.99'), 'auto_accepted|-', 'STORY-013 AC6 a digital PDF, text-layer page, marker, value, unit, no inequality, confidence at the floor, parser: stays auto_accepted');
 select is(pg_temp.ins('d3', 1, :'ok', ', ''13457-7'', ''< 5'', 5, ''mg/dL'''), 'pending|{"auto_accept_downgrade": "inequality"}', 'STORY-013 AC6 an inequality (<) becomes pending, with the fixed reason');
 select is(pg_temp.ins('d3', 1, :'ok', ', ''13457-7'', '' ' || chr(8805) || ' 3'', 3, ''mg/dL'''), 'pending|{"auto_accept_downgrade": "inequality"}', 'STORY-013 AC6 an inequality (the at-least sign) becomes pending');
@@ -53,7 +55,7 @@ insert into public.lab_values (id, document_id, profile_id, page_no, raw_text, v
 select is((select verification_status from public.lab_values where id = '00000000-0000-0000-0000-0000000000f9'), 'auto_accepted', 'STORY-013 owner SQL (no signed-in caller) is not downgraded');
 -- shape
 select is((select prosecdef::text || (p.proconfig::text ~ 'search_path') || has_function_privilege('anon', p.oid, 'EXECUTE') || has_function_privilege('authenticated', p.oid, 'EXECUTE') from pg_proc p where p.proname = 'lab_values_auto_accept_gate'), 'truetruefalsefalse', 'STORY-013 shape: definer, empty search_path, no EXECUTE for anon or clients');
-select is((select min(tgname) from pg_trigger where tgrelid = 'public.lab_values'::regclass and not tgisinternal and tgname like 'lab_values_%' and tgtype & 4 = 4), 'lab_values_a_auto_accept_gate', 'STORY-013 shape: the gate is the first BEFORE INSERT trigger of lab_values');
+select is((select (array_agg(tgname::text order by tgname))[1:2] from pg_trigger where tgrelid = 'public.lab_values'::regclass and not tgisinternal and tgname like 'lab_values_%' and tgtype & 4 = 4), array['lab_values_0_client_checks', 'lab_values_a_auto_accept_gate'], 'STORY-013 shape: the gate is the first BEFORE INSERT trigger of lab_values after the client checks of 20261222098000');
 
 select * from finish();
 rollback;

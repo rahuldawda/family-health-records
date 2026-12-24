@@ -132,6 +132,17 @@ function bandOf(r: ChartRow, low: number | null, high: number | null): Point['ba
 const DATE = /^\d{4}-\d{2}-\d{2}/;
 const finite = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n);
 
+/** Design contract S5-A12 rule 8 (STORY-108 AC14): a value can be drawn only when its test (marker), its number and its unit are known. The one rule for the chart and for every sentence
+ *  that says a value is, or will be, in Trends. The date is a matter of the report and the status a matter of the person checking: `buildSeries` asks for both on top of this. */
+export function canBeDrawn<T extends { marker_code: string | null; value_normalised: number | null; unit_normalised: string | null }>(v: T): v is T & { marker_code: string; value_normalised: number; unit_normalised: string } {
+  return !!v.marker_code && finite(v.value_normalised) && !!v.unit_normalised;
+}
+
+/** What Trends shows of a value itself (S5-A12 rule 8, SIGNED-VALUES): it needs its test, and then either a sign and a number (listed, not drawn) or what a point needs. The date is asked for on top. */
+export function showsInTrends(v: { marker_code: string | null; value_normalised: number | null; unit_normalised: string | null; value_original: string | null }): boolean {
+  return !!v.marker_code && (!!printedValue(v.value_original)?.bound || canBeDrawn(v));
+}
+
 /** "< 50" as printed, with the space between sign and number made a no-break one. Trimmed first and split at the sign: no pattern runs over a stretch of spaces. */
 function signedText(printed: string): string {
   const s = printed.trim();
@@ -151,9 +162,9 @@ export function buildSeries(rows: readonly ChartRow[], onCode?: (code: string) =
   const of = (code: string) => { let e = byMarker.get(code); if (!e) byMarker.set(code, (e = { points: [], signed: [] })); return e; };
   for (const r of rows) {
     if (r.verification_status !== 'confirmed' && r.verification_status !== 'auto_accepted') continue;
-    if (!r.marker_code || !r.taken_on || !DATE.test(r.taken_on)) continue;
+    if (!r.marker_code || !r.taken_on || !DATE.test(r.taken_on) || !showsInTrends(r)) continue;
+    // a value printed with a sign is listed, not drawn, so it needs no number or unit of its own
     const printed = printedValue(r.value_original);
-    if (!printed?.bound && (!finite(r.value_normalised) || !r.unit_normalised)) continue;
     // ref_low and ref_high are stored as printed, in unit_original. The status compares the printed value with the printed bounds (one unit); the band is converted
     // to the unit of the point with the dictionary, and is left out when that cannot be done: units are never mixed.
     const rawLow = finite(r.ref_low) ? r.ref_low : null;

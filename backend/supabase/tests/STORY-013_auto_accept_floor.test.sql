@@ -9,6 +9,8 @@ select plan(13);
 update app.settings set auto_accept_enabled = true;
 create function pg_temp.id(p text) returns uuid language sql immutable as $f$ select ('00000000-0000-0000-0000-0000000000' || p)::uuid $f$;
 
+-- only a lab report's values stay accepted (20261222095000)
+update public.documents set doc_type = 'lab_report' where id = '00000000-0000-0000-0000-0000000000d3';
 -- one signed-in statement as the owner: its result, or the SQLSTATE
 create function pg_temp.run(q text) returns text language plpgsql as $f$
 declare s text; r text;
@@ -44,7 +46,7 @@ select is(pg_temp.ins(1, '''NaN'''), '23514', 'STORY-013 AC6 a confidence that i
 select is(pg_temp.run(format($q$insert into public.lab_values (document_id, profile_id, page_no, raw_text, origin, confidence) values (%L, %L, 1, 'Synthetic', 'parser', 0.1) returning verification_status || '|' || coalesce(source_summary::text, '-')$q$, pg_temp.id('d3'), pg_temp.id('c7'))), 'pending|-', 'STORY-013 AC6 a pending insert gets no reason word');
 -- the word goes into a summary object the client already sent, beside its keys
 select is(pg_temp.run(format($q$insert into public.lab_values (document_id, profile_id, page_no, raw_text, origin, verification_status, marker_code, value_original, value_normalised, unit_normalised, source_summary)
-  values (%L, %L, 1, 'Synthetic', 'parser', 'auto_accepted', '13457-7', '187', 187, 'mg/dL', '{"k": 1}') returning source_summary::text$q$, pg_temp.id('d3'), pg_temp.id('c7'))), '{"k": 1, "auto_accept_downgrade": "low_confidence"}', 'STORY-013 AC6 the reason is added to the client''s summary, which keeps its keys');
+  values (%L, %L, 1, 'Synthetic', 'parser', 'auto_accepted', '13457-7', '187', 187, 'mg/dL', '{"k": 1}') returning source_summary::text$q$, pg_temp.id('d3'), pg_temp.id('c7'))), '{"auto_accept_downgrade": "low_confidence"}', 'STORY-013 AC6 only the server''s reason is stored: a client''s summary is not taken (S5-A12 L-b)');
 
 select * from finish();
 rollback;

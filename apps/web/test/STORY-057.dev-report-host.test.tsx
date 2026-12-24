@@ -12,6 +12,8 @@ vi.mock('react', async (original) => ({
 }));
 let ctl: ReportScreenController;
 vi.mock('../src/reports/hooks.ts', () => ({ useReportScreen: () => ctl }));
+// "Check values" (STORY-014) is not this file's subject: nobody here may check
+vi.mock('../src/review/index.ts', () => ({ useReviewAccess: () => null, mayAnswer: () => false, openValuesToCheck: () => {} }));
 import { ReportHost } from '../src/reports/ReportHost.tsx';
 import { stopDownloads } from '../src/reports/save-report.ts';
 

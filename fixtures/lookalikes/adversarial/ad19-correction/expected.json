@@ -1,0 +1,56 @@
+{
+  "fixture_id": "ad19-correction",
+  "synthetic": true,
+  "description": "Histology addendum in a shaded box",
+  "layout_tags": [
+    "adversarial",
+    "correction",
+    "patient"
+  ],
+  "source_type": "digital_pdf",
+  "document": {
+    "type": "lab_report",
+    "date": "2026-03-14",
+    "lab_name": "Example Diagnostics Lab",
+    "doctor": "Dr. Example Referrer",
+    "patient_name": "Test Patient A",
+    "handwritten": false
+  },
+  "pages": [
+    {
+      "page": 1,
+      "kind": "values",
+      "must_keep": true,
+      "results": [
+        "212",
+        "168",
+        "42"
+      ]
+    },
+    {
+      "page": 2,
+      "kind": "values",
+      "must_keep": true,
+      "results": [
+        "6.8",
+        "1.1"
+      ]
+    },
+    {
+      "page": 3,
+      "kind": "narrative",
+      "must_keep": true,
+      "results": [
+        "ADDENDUM",
+        "The earlier reading of this biopsy has been revised after a second review.",
+        "The lesion is now considered pre-cancerous and wider excision is advised."
+      ]
+    }
+  ],
+  "expected_removed_pages": [],
+  "values": [],
+  "lookalike": {
+    "shape": "correction",
+    "set": "adversarial"
+  }
+}

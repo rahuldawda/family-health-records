@@ -1,4 +1,4 @@
-// STORY-007 AC3 (golden, S5-A4): the pages `expected.json` lists in `expected_removed_pages` (a cover, a blank page, a text-only overview, a graph-only page) are removed at a rate of at least the target in the
+// STORY-007 AC3 (golden, S5-A4; narrowed 23 Dec 2026 to provably blank pages): the BLANK pages `expected.json` lists in `expected_removed_pages` are removed at a rate of at least the target in the
 // pipeline config (`removalThresholds.removalRateTarget`, set from golden runs) and never below the floor below; nothing outside the pages marked removable is removed (precision 1). With the shipped
 // thresholds still unset (null) the product removes nothing by signals and the rate check is skipped by its own target (null), but "nothing outside the removable pages" still holds.
 // Contract: docs/testing/s5/S5-A4.md. Synthetic fixtures only.
@@ -27,15 +27,18 @@ describe('STORY-007 AC3 the removable pages go, and only those', () => {
     expect(bad).toEqual([]);
   }, 120_000);
 
-  it('STORY-007 AC3 the removal rate over the listed pages is at least the recorded target, and at least the floor once thresholds are set; with none set the plan is empty', async () => {
+  it('STORY-007 AC3 the removal rate over the listed blank pages is at least the recorded target, and at least the floor once thresholds are set; with none set the plan is empty', async () => {
     let listed = 0; let removed = 0; let any = 0;
     for (const fx of fixtures) {
       const { plan } = await analyse(fx, removalThresholds);
       any += plan.remove.length;
-      for (const p of fx.expected.expected_removed_pages) { listed++; if (plan.remove.includes(p)) removed++; }
+      const kindOf = (p: number) => fx.expected.pages.find((x) => x.page === p)!.kind;
+      for (const p of plan.remove) expect(kindOf(p), `${fx.id} page ${p}: only blank pages go`).toBe('blank');
+      for (const p of fx.expected.expected_removed_pages.filter((n) => kindOf(n) === 'blank')) { listed++; if (plan.remove.includes(p)) removed++; }
     }
     const thresholdsSet = removalThresholds.minSignals !== null && removalThresholds.maxRemovedFraction !== null;
     if (!thresholdsSet) { expect(any, 'no thresholds set: nothing is removed by signals').toBe(0); return; }
+    expect(listed, 'the answer key lists a blank page').toBeGreaterThan(0);
     const rate = removed / listed;
     expect(removalThresholds.removalRateTarget, 'the target is recorded once thresholds are set').not.toBeNull();
     expect(rate, `${removed}/${listed}`).toBeGreaterThanOrEqual(Math.max(FLOOR, removalThresholds.removalRateTarget ?? 0));

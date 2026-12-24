@@ -7,7 +7,7 @@ import { DisclaimerFooter } from '../DisclaimerFooter.tsx';
 import { DocumentUpdateApp } from '../upload/DocumentUpdateApp.tsx';
 import './reports.css';
 
-export type PageState = { k: 'loading' } | { k: 'ready'; src: string } | { k: 'error' | 'offline' | 'limit' | 'gone' | 'update' };
+export type PageState = { k: 'loading' } | { k: 'ready'; src: string } | { k: 'error' | 'offline' | 'limit' | 'gone' | 'no_page' | 'update' };
 
 export interface ReportPageProps {
   pageNo: number;
@@ -77,6 +77,8 @@ export function ReportPage(p: ReportPageProps) {
   const size = `btn btn-outlined report-page-btn`;
   const atFirst = p.pageNo <= 1;
   const atLast = total !== null && p.pageNo >= total;
+  // an address past the last page: the report is there, the page is not, so there is nothing to size or to step from
+  const noPage = p.state.k === 'no_page';
   return (
     <main className={`page report-page report-page--${p.look}`} data-testid="report-page">
       <button type="button" className="btn btn-text btn-back" data-testid="report-page-back" onClick={p.onBack}>{t('common.back')}</button>
@@ -86,7 +88,7 @@ export function ReportPage(p: ReportPageProps) {
       {p.report ? <p data-testid="report-page-report">{p.report.date ? t('reports.page.report', { type: p.report.typeWord, date: p.report.date, name: p.report.person }) : t('reports.page.reportUndated', { type: p.report.typeWord, name: p.report.person })}</p> : null}
       {onRowPage && box ? <p><span className="chip report-chip report-chip--row" data-testid="report-page-row">{t('reports.page.row', { test: p.row!.name })}</span></p> : null}
       {onRowPage && !box ? <p data-testid="report-page-nobox">{t('reports.page.nobox')}</p> : null}
-      <div className="report-page-buttons">
+      {noPage ? null : <div className="report-page-buttons">
         <div className="report-page-group">
           <button type="button" className={size} data-testid="report-page-bigger" aria-disabled={p.zoom >= ZOOM_STEPS.length - 1 || undefined} onClick={() => p.onZoom(1)}>{t('review.crop.bigger')}</button>
           <button type="button" className={size} data-testid="report-page-smaller" aria-disabled={p.zoom <= 0 || undefined} onClick={() => p.onZoom(-1)}>{t('review.crop.smaller')}</button>
@@ -98,7 +100,7 @@ export function ReportPage(p: ReportPageProps) {
             <button type="button" className={size} data-testid="report-page-next" aria-disabled={atLast || undefined} onClick={() => { if (!atLast) p.onPage(p.pageNo + 1); }}>{t('review.page.next')}</button>
           </div>
         ) : null}
-      </div>
+      </div>}
       {p.state.k === 'loading' ? <p role="status" data-testid="report-page-loading">{t('reports.page.loading')}</p> : null}
       {src ? (
         <div ref={region} className="report-page-region" data-testid="report-page-region" role="region" aria-label={regionName} tabIndex={0} onLoadCapture={onPicture}>
@@ -109,6 +111,7 @@ export function ReportPage(p: ReportPageProps) {
       {p.state.k === 'offline' ? <div role="status" data-testid="report-page-offline"><p>{t('family.needsConnection')}</p></div> : null}
       {p.state.k === 'limit' ? <p role="alert" data-testid="report-page-limit">{t('reports.report.openLimit')}</p> : null}
       {p.state.k === 'gone' ? <p data-testid="report-page-gone">{t('reports.report.gone')}</p> : null}
+      {noPage ? <p data-testid="report-page-gone">{t('reports.page.notInReport')}</p> : null}
       {p.state.k === 'error' || p.state.k === 'offline' ? <button type="button" className={calm ? 'btn btn-primary report-page-btn' : 'btn btn-primary'} data-testid="report-page-retry" onClick={p.onRetry}>{t('common.tryAgain')}</button> : null}
       <DisclaimerFooter mode={p.look} />
     </main>

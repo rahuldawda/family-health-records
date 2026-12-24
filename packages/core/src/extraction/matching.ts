@@ -1,8 +1,9 @@
 // S5-A1 (STORY-016, STORY-018): a printed test name becomes one marker code, or none. A name the dictionary prints is accepted; anything else is never accepted, only suggested
 // (dictionary conventions.matching_order: "fuzzy match only as a suggestion, never auto-accepted"). Pure; the dictionary file is the only source of names, units and rules.
+import specimenWords from './specimen-words.json' with { type: 'json' };
 import { dictEntries, dictRules, entryOf, foldUnit, type AcceptedUnit, type DictEntry, type DictRule } from './units.ts';
 
-export interface MatchContext { section?: string | null; specimen?: string | null; unit?: string | null; reportNames?: readonly string[] | null }
+export interface MatchContext { section?: string | null; specimen?: string | null; unit?: string | null; reportNames?: readonly string[] | null; /** Title, headings and sample-type line above the row. They only ever hold a row (`specimen-words.json`); they never choose a test. */ headings?: readonly string[] }
 export interface MatchResult { marker_code: string | null; review: boolean; suggestion: string | null; reason: string }
 
 /** Spelling key: lower case, NFKC, micro sign to u, every run of non-alphanumerics one space. */
@@ -128,10 +129,37 @@ function outsideUnitRule(e: DictEntry, unit: string): boolean {
   return false;
 }
 
+// ---- words that name another specimen, and known panel headings (clinical data; S5-A12 security H-A and H-B). Both only make a value wait. ----
+const ignored = specimenWords.ignore.map(nameKey).sort((a, b) => b.length - a.length);
+const specimenWordList = specimenWords.specimens.map((s) => ({ specimen: s.specimen, words: s.words.map(nameKey) }));
+const panelHeadingKeys = new Set(specimenWords.panelHeadings.map(nameKey));
+/** The specimens a heading names, as `specimen-words.json` says to read it. */
+export function otherSpecimens(text: string): string[] {
+  let k = ` ${nameKey(text)} `;
+  for (const p of ignored) k = k.split(` ${p} `).join(' ');
+  return specimenWordList.filter((s) => s.words.some((w) => hasWords(k.trim(), w))).map((s) => s.specimen);
+}
+/** The whole line is a panel heading the clinical list knows. */
+export const isPanelHeading = (text: string): boolean => panelHeadingKeys.has(nameKey(text));
+let nameWords: Set<string> | undefined;
+/** A line that shares a word with any test name may be the other half of one. */
+export function mayBePartOfName(text: string): boolean {
+  nameWords ??= new Set([...vocabularyList, ...rulesByName.keys()].flatMap((n) => n.split(' ')).filter((w) => w.length >= 2));
+  return nameKey(text).split(' ').some((w) => nameWords!.has(w));
+}
+
 // ---- D1 (docs/clinical/DICTIONARY_NOTES.md, kept open): a vitamin D3 label is very often the total assay ----
 const D1 = { label: 'VITD3_25OH', total: 'VITD_25OH', separate: 'VITD2_25OH' } as const;
 
 export function matchMarker(rawName: string, ctx: MatchContext = {}): MatchResult {
+  const found = matchName(rawName, ctx);
+  if (found.marker_code === null) return found;
+  const allowed = entryOf(found.marker_code)?.specimen ?? [];
+  const other = (ctx.headings ?? []).some((h) => otherSpecimens(h).some((s) => !allowed.includes(s)));
+  return other ? unmatched('context_conflict') : found;
+}
+
+function matchName(rawName: string, ctx: MatchContext): MatchResult {
   const raw = typeof rawName === 'string' ? rawName : '';
   const k = nameKey(raw);
   if (k === '') return unmatched('empty');

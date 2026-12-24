@@ -1,0 +1,17 @@
+{
+  "fixture_id": "rs05-neut-per-cumm-range-thousands",
+  "synthetic": true,
+  "control": false,
+  "value": {
+    "printed_name": "Absolute Neutrophil Count",
+    "value_text": "4000",
+    "unit": "/cumm",
+    "flag": null,
+    "ref_range_text": "2.0 - 7.0",
+    "marker_code": "NEUT_ABS",
+    "ref_low": null,
+    "ref_high": null,
+    "status": "no_range",
+    "routing": "pending"
+  }
+}

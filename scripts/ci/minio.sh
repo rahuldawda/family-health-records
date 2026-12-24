@@ -28,7 +28,7 @@ image="$(grep -v '^[[:space:]]*#' "${here}/minio-image.txt" | grep -v '^[[:space
 ensure_image() {
   if docker image inspect "${LOCAL_TAG}" > /dev/null 2>&1; then say "image present (${LOCAL_TAG})"; return 0; fi
   say "pulling ${image}"
-  bash "${here}/retry.sh" --label minio-pull --class registry -- docker pull "${image}"
+  bash "${here}/retry.sh" --label minio-pull --class registry --tries 4 --delay "${FHR_PULL_DELAY:-20}" -- docker pull "${image}"
   docker image inspect "${image}" --format '{{join .RepoDigests " "}}' | grep -q "${image#*@}" || die "the pulled image does not carry the pinned digest"
   docker tag "${image}" "${LOCAL_TAG}"
 }

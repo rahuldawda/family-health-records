@@ -1,0 +1,17 @@
+{
+  "fixture_id": "rc24-urea-same-scale",
+  "synthetic": true,
+  "control": true,
+  "value": {
+    "printed_name": "Blood Urea",
+    "value_text": "30",
+    "unit": "mg/dL",
+    "flag": null,
+    "ref_range_text": "15 - 40",
+    "marker_code": "UREA",
+    "ref_low": 15,
+    "ref_high": 40,
+    "status": "in_range",
+    "routing": "auto_accepted"
+  }
+}

@@ -16,6 +16,8 @@ export interface WithdrawConsentDialogProps {
   onConfirm: () => void;
   /** The caller may undo (the owner or the person who added the profile). False: the copy says who can undo instead of promising it. Default true. */
   mayUndo?: boolean;
+  /** A line above "Withdraw consent" (STORY-110 3b: how to undo from "needs an update"). */
+  note?: string;
   /** Load the dates again after they failed to load. */
   onRetry?: () => void;
   /** After success (OK) and from the not-allowed notice (Back): back to Family. */
@@ -81,6 +83,7 @@ export function WithdrawConsentDialog(p: WithdrawConsentDialogProps) {
       {p.hasOpenInvite ? <p>{t('family.withdraw.invite', { name: p.name })}</p> : null}
     </div>
     {p.state === 'error' && d ? <p className="banner banner-error" role="alert" data-testid="withdraw-banner">{t('family.nothingChanged')}</p> : null}
+    {p.note ? <p data-testid="held-undo-update">{p.note}</p> : null}
     {!online ? <p id={reasonId} className="note" data-testid="withdraw-offline-reason">{t('family.needsConnection')}</p> : null}
     <button type="button" className="btn btn-outlined" data-testid="withdraw-cancel" autoFocus aria-disabled={saving} onClick={() => { if (!saving) p.onCancel(); }}>{t('common.cancel')}</button>
     <button type="button" className="btn btn-primary btn-danger" data-testid="withdraw-confirm" aria-disabled={disabled} aria-describedby={!online ? reasonId : undefined} onClick={() => { if (!disabled) p.onConfirm(); }}>

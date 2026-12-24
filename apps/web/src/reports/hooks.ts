@@ -29,6 +29,9 @@ export function useReportsList(api: FamilyApi, token: () => Promise<string | nul
   }, [api, token, session]);
 }
 
+/** A report its screen found to be gone leaves the kept list too. */
+export function forgetReport(session: object, documentId: string): void { lists.get(session)?.drop(documentId); }
+
 export function useReportScreen(api: FamilyApi, token: () => Promise<string | null>): ReportScreenController {
   return useMemo(() => createReportScreen(reportScreenPort(api, token)), [api, token]);
 }

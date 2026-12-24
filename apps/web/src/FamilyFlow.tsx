@@ -32,6 +32,7 @@ import { navigate, pathOf, type RouteName } from './router.ts';
 import { QrCode } from './QrCode.tsx';
 import { Snackbar } from './Snackbar.tsx';
 import { TransferOwnershipScreen } from './TransferOwnershipScreen.tsx';
+import { PersonNotAddedScreen } from './PersonNotAddedScreen.tsx';
 
 /** Names seen on this device in this visit, so a person's page can show the name at once while the rest loads. */
 const knownNames = new Map<string, string>();
@@ -54,6 +55,8 @@ export interface FamilyFlowProps {
   online?: boolean;
   /** Calm look: the leave page is reached from Settings, so Back and Cancel return there. */
   calm?: boolean;
+  /** Calm has no Family entry: these pages are reached from "Delete my account", and "Back" on the list returns there (design contract STORY-110 3c). */
+  fromDelete?: boolean;
   /** Draws a QR for exactly this value. Defaults to our own QrCode. */
   renderQr?: (value: string) => React.ReactNode;
 }
@@ -86,8 +89,10 @@ export function FamilyFlow(p: FamilyFlowProps) {
   const [snack, setSnack] = useState<{ id: string; name: string; role: ChangeableRole; prev: ChangeableRole } | null>(null);
   const [recorded, setRecorded] = useState<ReadonlySet<string>>(new Set());
   const [withdrawn, setWithdrawn] = useState<WithdrawnProfile[]>([]);
-  const [undoNotice, setUndoNotice] = useState<{ reason: 'expired' | 'not_allowed' | 'already'; id: string } | null>(null);
+  const [undoNotice, setUndoNotice] = useState<{ reason: 'expired' | 'not_allowed' | 'already' | 'old_text'; id: string } | null>(null);
   const [loadOffline, setLoadOffline] = useState(false);
+  // The name of the person who was not added because this page shows an older consent text (design contract STORY-110, 2a).
+  const [notAdded, setNotAdded] = useState<string | null>(null);
   const [changeUnsure, setChangeUnsure] = useState(false); // a change got no answer and could not be read back: it may not be saved
   const [leaveAdd, setLeaveAdd] = useState(false); // "Try again" after such an agreement: the list, never the filled form
   const [linkLost] = useState(() => route === 'familyInvites' && lostLink);
@@ -199,19 +204,21 @@ export function FamilyFlow(p: FamilyFlowProps) {
   const isWithdrawn = (id: string) => (now: Read) => (now.fresh ? now.withdrawn.some((w) => w.profileId === id) : null);
   const isWaiting = (id: string) => (now: Read) => now.view.people.some((x) => x.id === id && x.waiting);
   const added = (before: FamilyView, name: string) => (now: Read) => now.view.people.some((x) => x.name === name.trim() && !before.people.some((y) => y.id === x.id));
+  if (notAdded !== null) return <PersonNotAddedScreen name={notAdded} isOwner={isOwner} online={online} onReload={() => location.reload()} onBack={toList} />;
 
   const create = async (d: Draft, consent: { textVersion: string; method: 'oral' | 'signed_form' | 'button' }) => {
     setBusy('working');
     const token = await getToken();
     const r = token ? await api.createProfile(token, { groupId: f.groupId, fullName: d.full_name, dateOfBirth: d.date_of_birth, relationship: d.relationship, consent: { ...consent, attested: true } }) : null;
+    if (r && !r.ok && r.code === 'consent_outdated') { setBusy('idle'); setNotAdded(d.full_name); return; }
     const o = await outcome(r, added(f, d.full_name));
     if (o === 'done') toList(); else setBusy(o === 'failed' ? 'failed' : 'idle');
   };
   // Undoing a withdrawal records the agreement again for the same profile (STORY-101 AC10). It carries only the person's id and name, and sends the profile id, the method and the attestation: no other field is read or written.
-  const undo = async (id: string, method: 'oral' | 'signed_form' | 'button') => {
+  const undo = async (id: string, kind: 'adult' | 'child', method: 'oral' | 'signed_form' | 'button') => {
     setBusy('working');
     const token = await getToken();
-    const u = token ? await api.undoWithdrawal(token, { profileId: id, method, attested: true }) : null;
+    const u = token ? await api.undoWithdrawal(token, { profileId: id, method, attested: true, textVersion: kind === 'child' ? CONSENT_VERSIONS.parental : CONSENT_VERSIONS.managed_adult }) : null;
     if (u && u.ok) { noteUndone(api, f.accountId, id); toPerson(id); return; }
     if (u && !u.ok && u.code === 'offline') {
       const o = await outcome(u, (now) => (now.fresh ? !now.withdrawn.some((w) => w.profileId === id) : null));
@@ -262,6 +269,15 @@ export function FamilyFlow(p: FamilyFlowProps) {
     const person = p.personId ? f.people.find((x) => x.id === p.personId) : undefined;
     if (!person) return <PersonScreen person={{ id: '', name: '', age: 0, hasLogin: false }} status="no_permission" canWithdraw={false} canUndo={false} withdrawal={null} now={new Date().toISOString()} onWithdraw={() => {}} onUndo={() => {}} onBack={toList} onRetry={() => {}} />;
     if (undoNotice) {
+      // The server takes only the current text: this page is older, so it says so and offers the newer page (design contract STORY-110, 4).
+      if (undoNotice.reason === 'old_text') return (
+        <main className="page">
+          <PageTitle testId="update-needed-title">{t('consent.update.titleWeb')}</PageTitle>
+          <p role="alert" data-testid="undo-notice">{t('family.withdraw.undoLeft')}</p>
+          <button type="button" className="btn btn-primary" data-testid="update-needed-get" onClick={() => location.reload()}>{t('consent.update.reload')}</button>
+          <button type="button" className="btn btn-text" data-testid="undo-notice-back" onClick={() => { const id = undoNotice.id; setUndoNotice(null); toPerson(id); }}>{t('common.back')}</button>
+        </main>
+      );
       return (
         <main className="page">
           <PageTitle testId="undo-notice-title">{person.name}</PageTitle>
@@ -270,7 +286,7 @@ export function FamilyFlow(p: FamilyFlowProps) {
         </main>
       );
     }
-    if (sub.k === 'undo') return sub.kind === 'child' ? childScreen(sub.name, () => void undo(sub.id, 'button'), sub.id) : agreeScreen(sub.name, (m) => void undo(sub.id, m), sub.id);
+    if (sub.k === 'undo') return sub.kind === 'child' ? childScreen(sub.name, () => void undo(sub.id, 'child', 'button'), sub.id) : agreeScreen(sub.name, (m) => void undo(sub.id, 'adult', m), sub.id);
     const page = personPage(f, person, recorded, withdrawn.find((w) => w.profileId === person.id));
     const w = withdrawn.find((x) => x.profileId === person.id);
     const kind = person.age >= 18 ? 'adult' : 'child';
@@ -501,7 +517,7 @@ export function FamilyFlow(p: FamilyFlowProps) {
   return (
     <>
       <FamilyScreen
-        role={f.role} people={f.people} online={online} onBack={toMore}
+        role={f.role} people={f.people} online={online} onBack={p.fromDelete ? () => navigate(pathOf('settingsDelete')) : toMore}
         leaveRequests={isOwner && leave && leave !== 'failed' && leave.forOwner.length > 0 ? leave.forOwner.length : undefined} leaveDeclined={!isOwner && leave !== null && leave !== 'failed' && leave.mine.status === 'declined'}
         onOpenPerson={(id) => navigate(`/family/person/${id}`)} onApprove={(id) => dispatch({ t: 'open', id })} onAdd={() => navigate(pathOf('familyAdd'))} onInvite={() => navigate(pathOf('familyInvite'))}
         onRoles={() => navigate(pathOf('familyRoles'))} onRequests={() => navigate(pathOf('familyRequests'))} onLeave={() => navigate(pathOf('familyLeave'))}

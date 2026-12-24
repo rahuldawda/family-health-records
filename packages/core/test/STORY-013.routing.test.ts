@@ -67,17 +67,17 @@ describe('STORY-013 AC-3, AC-4, AC-5 what is never auto-accepted, whatever the s
 });
 
 describe('STORY-013 AC-7 the threshold file is the only source', () => {
-  it('STORY-013 AC-7 the shipped thresholds.json has a version, numbers only at autoAccept.digital and autoAcceptMaxErrorRate (O1, 22 Dec 2026), and nothing for scans, photos or removal', () => {
+  it('STORY-013 AC-7 the shipped thresholds.json has a version, numbers only at autoAccept.digital, autoAcceptMaxErrorRate (O1, 22 Dec 2026) and the blank-pages-only removal rule, and nothing for scans or photos', () => {
     expect(typeof (shipped as { version: unknown }).version).toBe('string');
     const numbers: string[] = [];
     (function walk(v: unknown, path: string) { if (typeof v === 'number') numbers.push(path); else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) walk(x, `${path}.${k}`); })(shipped, '');
-    expect(numbers.sort()).toEqual(['.autoAccept.digital', '.autoAcceptMaxErrorRate']);
+    expect(numbers.sort()).toEqual(['.autoAccept.digital', '.autoAcceptMaxErrorRate', '.removal.maxRemovedFraction', '.removal.minSignals', '.removal.removalRateTarget']);
     const s = shipped as unknown as { autoAccept: Record<string, number | null>; removal: Record<string, unknown> };
     expect(s.autoAccept.digital!, 'a floor lowered to 0 must not pass').toBeGreaterThanOrEqual(0.99);
     expect(typeof (shipped as { autoAcceptMaxErrorRate?: unknown }).autoAcceptMaxErrorRate).toBe('number');
     expect(s.autoAccept['embedded-ocr']).toBeNull();
     expect(s.autoAccept.ocr).toBeNull();
-    expect(Object.values(s.removal).every((x) => x === null)).toBe(true);
+    expect(s.removal).toEqual({ blankOnly: true, blankInkMax: null, blankTextItemsMax: null, graphAreaMin: null, graphTextItemsMax: null, minSignals: 2, maxRemovedFraction: 0.5, removalRateTarget: 0.5 });
     expect(Object.keys((shipped as { autoAccept: object }).autoAccept).sort()).toEqual(['digital', 'embedded-ocr', 'ocr']);
   });
 
@@ -89,13 +89,13 @@ describe('STORY-013 AC-7 the threshold file is the only source', () => {
 
   it('STORY-013 edge: a threshold file that is missing, null, empty, a string, an array, or has bad numbers reads as all-null: everything pending', () => {
     for (const raw of [undefined, null, {}, 'x', 42, [], { version: 1 }, { autoAccept: null }, { autoAccept: { digital: 'high' } }, { autoAccept: { digital: -0.1 } }, { autoAccept: { digital: 1.5 } }, { autoAccept: { digital: Number.NaN } }, { autoAccept: { digital: '0.5' } }]) {
-      const cfg = parseThresholds(raw);
+      const cfg = parseThresholds(typeof raw === 'object' && raw !== null && 'autoAccept' in raw ? { version: 'x', autoAcceptOn: true, ...raw } : raw);
       for (const confidence of [0, 0.5, 1]) expect(routeValue({ ...base, confidence }, cfg).verification_status, JSON.stringify(raw)).toBe('pending');
     }
   });
 
   it('STORY-013 AC-7 a valid file is read as written: a digital threshold of 0.8 accepts 0.8 and not 0.79', () => {
-    const cfg = parseThresholds({ version: 'x', autoAccept: { digital: 0.8, 'embedded-ocr': null, ocr: null } });
+    const cfg = parseThresholds({ version: 'x', autoAcceptOn: true, autoAccept: { digital: 0.8, 'embedded-ocr': null, ocr: null } });
     expect(routeValue({ ...base, confidence: 0.8 }, cfg).verification_status).toBe('auto_accepted');
     expect(routeValue({ ...base, confidence: 0.79 }, cfg).verification_status).toBe('pending');
   });

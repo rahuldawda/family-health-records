@@ -6,6 +6,7 @@ import { rememberValueFocus } from './visit.ts';
 import { hasInAppHistory, navigate } from '../router.ts';
 import { clearReturning, markReturning } from './focus.ts';
 import { useReportScreen } from './hooks.ts';
+import { mayAnswer, openValuesToCheck, useReviewAccess } from '../review/index.ts';
 import { ReportScreen } from './ReportScreen.tsx';
 import { beginDownload, endDownload, saveReportFile } from './save-report.ts';
 
@@ -14,12 +15,19 @@ const goBack = (): void => { markReturning(); if (hasInAppHistory()) history.bac
 const NONE: ReportScreenData = { id: '', type: 'other', documentDate: null, lab: null, doctor: null, personName: '', adder: { kind: 'former' as const }, addedOn: '', pages: null, removedPages: 0, labels: [], handwritten: false, values: { read: 0, checked: 0, waiting: 0 } };
 
 /** Connects the report screen to core: loads the report, and saves the file (web). The signed link is never put in the page, the history or storage. */
-export function ReportHost(p: { documentId: string; api: FamilyApi; token: () => Promise<string | null>; online: boolean; look: 'standard' | 'calm' }) {
+export function ReportHost(p: { documentId: string; api: FamilyApi; token: () => Promise<string | null>; online: boolean; look: 'standard' | 'calm'; /** The report is not there any more: the app drops it from the list it keeps. */ onGone?: (documentId: string) => void }) {
   const ctl = useReportScreen(p.api, p.token);
   const st = useSyncExternalStore(ctl.subscribe, ctl.state, ctl.state);
   const { load } = ctl;
+  // "Check values": the one entry into Values to check, for this report's person, at this report, only for who may answer (the role is read once per sign-in)
+  const role = useReviewAccess(p.api, p.token, st.view !== null && st.view.counts.waiting > 0);
+  const view = st.view;
+  const check = view && view.counts.waiting > 0 && view.trashDays === null && view.mayChange && !view.report.unknownVersion && role !== 'loading' && role !== null && mayAnswer(view.report.profileId)
+    ? () => openValuesToCheck(view.report.profileId, view.report.id) : undefined;
   useEffect(() => { clearReturning(); }, []);
   useEffect(() => { void load(p.documentId); }, [load, p.documentId]);
+  const { onGone, documentId } = p;
+  useEffect(() => { if (st.status === 'gone') onGone?.(documentId); }, [st.status, documentId]); // eslint-disable-line react-hooks/exhaustive-deps
   const wasOnline = useRef(p.online);
   useEffect(() => {
     const returned = p.online && !wasOnline.current;
@@ -48,7 +56,7 @@ export function ReportHost(p: { documentId: string; api: FamilyApi; token: () =>
   const report = st.view ? reportScreenData(st.view) : NONE;
   return (
     <ReportScreen
-      report={report} status={status} online={p.online} look={p.look} onBack={goBack} onOpen={download} onRetry={() => void load(p.documentId)} onPage={openPage}
+      report={report} status={status} online={p.online} look={p.look} onBack={goBack} onOpen={download} onRetry={() => void load(p.documentId)} onPage={openPage} onCheck={check}
       values={(line) => <ReportValuesHost documentId={p.documentId} token={p.token} line={line} date={report.documentDate ? formatDate(report.documentDate) : null} inTrash={!!report.inTrash} online={p.online} calm={p.look === 'calm'} onSee={see} />}
     />
   );

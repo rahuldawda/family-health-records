@@ -1,0 +1,17 @@
+{
+  "fixture_id": "rc04-wbc-very-high",
+  "synthetic": true,
+  "control": true,
+  "value": {
+    "printed_name": "Total Leucocyte Count",
+    "value_text": "100000",
+    "unit": "/cumm",
+    "flag": "H",
+    "ref_range_text": "4000 - 11000",
+    "marker_code": "WBC",
+    "ref_low": 4000,
+    "ref_high": 11000,
+    "status": "high",
+    "routing": "auto_accepted"
+  }
+}

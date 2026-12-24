@@ -1,0 +1,17 @@
+{
+  "fixture_id": "rs13-plt-printed-flag-kept",
+  "synthetic": true,
+  "control": false,
+  "value": {
+    "printed_name": "Platelet Count",
+    "value_text": "0.5",
+    "unit": "lakhs/cumm",
+    "flag": "L",
+    "ref_range_text": "150000 - 410000",
+    "marker_code": "PLT",
+    "ref_low": null,
+    "ref_high": null,
+    "status": "low",
+    "routing": "pending"
+  }
+}

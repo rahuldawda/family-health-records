@@ -3,6 +3,7 @@ import { formatDate } from '@fhr/i18n';
 import { PageTitle } from './Heading.tsx';
 import { PrivacyContact } from './PrivacyContact.tsx';
 import { onLinkClick } from './router.ts';
+import { withVersion } from './version.tsx';
 
 export interface ConsentSettingsProps {
   agreedAt: string;
@@ -24,7 +25,7 @@ export function ConsentSettings({ agreedAt, policyVersion, role, onDownloadMine,
     <main className="page">
       {onBack ? <button type="button" className="btn btn-text btn-back" data-testid="settings-back" onClick={onBack}>{t('common.back')}</button> : null}
       <PageTitle>{t('privacy.title')}</PageTitle>
-      <p data-testid="consent-agreed">{t('privacy.agreed', { date: formatDate(agreedAt), version: policyVersion })}</p>
+      <p data-testid="consent-agreed">{withVersion(t('privacy.agreed', { date: formatDate(agreedAt), version: policyVersion }), policyVersion)}</p>
       <ul className="rows">
         <li><a className="row row-info" href="/privacy" data-testid="consent-open-policy" onClick={onLinkClick('/privacy')}>{t('privacy.read')}</a></li>
         {onDownloadMine ? <li><button type="button" className="row row-button row-download" data-testid="export-mine" onClick={onDownloadMine}>{t('privacy.exportMine')}</button></li> : null}

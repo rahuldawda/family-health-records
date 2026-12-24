@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { useTranslation } from 'react-i18next';
 import {
   CONSENT_VERSIONS, accountIdFromToken, afterKeep, agreeAgain, keepDeletedAccount, saveAboutReadBack, afterSignIn, createPersonChoice, createUiMode, personChoicePort, clearInvite, joinWithInvite, noInvite, openInvite, retryInvite, withPreview, type InviteState, parsePastedInvite, signInWithGoogle,
-  type AuthPort, type Backend, type DisclaimerAck, type FamilyApi, type SummaryApi, type SummaryRead, type createExportSource, todayInIndia, type ConsentRecord, type ConsentResult, type GooglePort, type JoinStatus, type SessionManager,
+  type AuthPort, type Backend, type DisclaimerAck, type FamilyApi, type SummaryApi, type SummaryRead, type createExportSource, todayInIndia, type ConsentRecord, type ConsentResult, type GooglePort, type JoinStatus, type SessionManager, createAgreeAgainCheck, type AgreeAgainCheck, type AgreeAgainResult,
 } from '@fhr/core';
 import { AboutYouScreen } from './AboutYouScreen.tsx';
 import { AppNav } from './AppNav.tsx';
@@ -14,6 +14,8 @@ import { CalmHost } from './CalmHost.tsx';
 import { useLookPick } from './useLookPick.ts';
 import { LookChoiceScreen } from './LookChoiceScreen.tsx';
 import { MoreScreen } from './MoreScreen.tsx';
+import { UpdateNeededScreen } from './UpdateNeededScreen.tsx';
+import { JoinOutdatedScreen } from './JoinOutdatedScreen.tsx';
 import { ConsentFlowScreen } from './ConsentFlowScreen.tsx';
 import { DeleteAccountScreen, type DeleteResult } from './DeleteAccountScreen.tsx';
 import { DeleteFlow } from './DeleteFlow.tsx';
@@ -22,11 +24,11 @@ import { ExportPage } from './ExportPage.tsx';
 import { useExportRunning } from './export-run.ts';
 import { loadRole } from './role.ts';
 import { ConsentSettings } from './ConsentSettings.tsx';
-import { PageTitle } from './Heading.tsx';
+import { PageTitle, useTopOfPage } from './Heading.tsx';
 import { HomeScreen } from './HomeScreen.tsx';
 import { TrendsPage } from './trends/TrendsPage.tsx';
 import { ReviewHost } from './review/ReviewHost.tsx';
-import { clearReviewAccess } from './review/access.ts';
+import { clearReviewAccess, closeReview } from './review/access.ts';
 import { UploadHost } from './upload/UploadHost.tsx';
 import { InviteOnlyScreen } from './InviteOnlyScreen.tsx';
 import { InviteProblemScreen, InviteScreen, type InvitePreview, type ProblemKind } from './InviteScreens.tsx';
@@ -42,12 +44,16 @@ import { ReportHost } from './reports/ReportHost.tsx';
 import { ReportPageHost } from './reports/ReportPageHost.tsx';
 import { endReportVisit, leaveReportVisit } from './reports/visit.ts';
 import { stopDownloads } from './reports/save-report.ts';
+import { forgetReport } from './reports/hooks.ts';
 import { ReportsTab } from './reports/ReportsTab.tsx';
 import { SettingsScreen } from './SettingsScreen.tsx';
-import { SummaryProvider } from './summary/SummaryProvider.tsx';
+import { SummaryProvider, type SummaryPage } from './summary/SummaryProvider.tsx';
+import { SeeOnReport } from './reports/SeeOnReport.tsx';
 import { summaryReader } from './summary/summary-read.ts';
 import { resetTrendHop } from './summary/trend-entry.ts';
 import { SignInScreen, type SignInStatus } from './SignInScreen.tsx';
+import type { DataRow } from './YourData.tsx';
+import { OwnerExit } from './OwnerExit.tsx';
 
 export interface Services {
   backend: Backend;
@@ -93,6 +99,7 @@ export function App({ s }: { s: Services }) {
   const [consentOpen, setConsentOpen] = useState(false);
   const [joinBusy, setJoinBusy] = useState(false);
   const [joinError, setJoinError] = useState<'offline' | 'failed' | null>(null);
+  const [joinOutdated, setJoinOutdated] = useState(false);
   const [problem, setProblem] = useState<ProblemKind | null>(null);
   const [resuming, setResuming] = useState(false);
   // After a Google redirect that fails, the consent the person already gave is kept, so they do not repeat the four steps.
@@ -100,7 +107,7 @@ export function App({ s }: { s: Services }) {
 
   // FS-1 gate (STORY-100): a signed-in person whose age is not confirmed meets "About you" before anything else; if the check fails they stay on a waiting
   // page with a retry. Nothing of the family is drawn until it is done.
-  type Gate = { k: 'checking' } | { k: 'failed' } | { k: 'ok' } | { k: 'form'; name: string; date?: { day: string; month: string; year: string }; handover: boolean; status: 'idle' | 'saving' | 'failed' | 'unsure' } | { k: 'under_18' } | { k: 'reconsent'; memberCount: number; busy: boolean; error: 'offline' | 'failed' | null; seq: number } | { k: 'deletion'; keep: 'idle' | 'busy' | 'failed' | 'offline'; canKeep: boolean; deleteBy: string; cancelUntil: string; backupsGoneBy: string };
+  type Gate = { k: 'checking' } | { k: 'failed' } | { k: 'ok' } | { k: 'form'; name: string; date?: { day: string; month: string; year: string }; handover: boolean; status: 'idle' | 'saving' | 'failed' | 'unsure' } | { k: 'under_18' } | { k: 'reconsent'; memberCount: number; familyCanSee: boolean; withdrewBefore: boolean; kept: boolean; busy: boolean; error: 'unsure' | 'failed' | null; seq: number } | { k: 'update'; familyCanSee: boolean } | { k: 'deletion'; keep: 'idle' | 'busy' | 'failed' | 'offline'; canKeep: boolean; deleteBy: string; cancelUntil: string; backupsGoneBy: string };
   const [gate, setGate] = useState<Gate>({ k: 'checking' });
   const [gateTry, setGateTry] = useState(0);
   const keeping = useRef(false);
@@ -122,12 +129,54 @@ export function App({ s }: { s: Services }) {
       const r = token ? await s.family.getAboutYou(token) : null;
       if (!live) return;
       if (!r || !r.ok) { setGate({ k: 'failed' }); return; }
-      if (r.about.confirmed) { setGate({ k: 'ok' }); return; }
+      if (r.about.confirmed) {
+        // STORY-110 AC1: asked before Home. A check that fails (an error, or no answer in time) opens the app as it does offline; it records nothing and is made again later.
+        const check = createAgreeAgainCheck({ read: async () => { const tk = await s.manager.getAccessToken(); return tk ? s.family.consentState(tk) : null; } });
+        agreeCheck.current = check;
+        const c = await check.start();
+        if (!live) return;
+        if (c && c.decision !== 'none') await showAgreeAgain(c);
+        else setGate({ k: 'ok' });
+        return;
+      }
       const parts = r.about.dateOfBirth ? r.about.dateOfBirth.split('-') : null;
       setGate({ k: 'form', name: r.about.fullName, handover: parts !== null, status: 'idle', date: parts ? { day: String(Number(parts[2])), month: String(Number(parts[1])), year: parts[0] ?? '' } : undefined });
     })();
     return () => { live = false; };
-  }, [auth, gateTry, s]);
+  }, [auth, gateTry, s]); // eslint-disable-line react-hooks/exhaustive-deps
+  const agreeCheck = useRef<AgreeAgainCheck | null>(null);
+  const [askLater, setAskLater] = useState<AgreeAgainResult | null>(null);
+  // STORY-110 AC12: download or delete opened from "agree again" or "needs an update". The person has agreed to nothing and comes back to the same screen.
+  const [aside, setAside] = useState<'download' | 'delete' | 'download-first' | 'transfer' | 'people' | null>(null);
+  useTopOfPage(aside, aside === null); // download, delete, transfer and the people list open at their top
+  const [dataRow, setDataRow] = useState<DataRow | null>(null);
+  const clearDataRow = useCallback(() => setDataRow(null), []);
+  // AC15, AC16: what the person did from here on the way to deleting, said on the screen they come back to.
+  const [newOwner, setNewOwner] = useState<string | null>(null);
+  const [canDelete, setCanDelete] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  async function showAgreeAgain(c: AgreeAgainResult) {
+    if (c.decision === 'update') { setGate({ k: 'update', familyCanSee: c.familyCanSee }); return; }
+    const check = agreeCheck.current;
+    const tk = await s.manager.getAccessToken();
+    const fam = tk ? await s.family.loadFamilyRows(tk).catch(() => null) : null;
+    if (agreeCheck.current !== check) return; // the session ended meanwhile: its step is not set up for the next one
+    setGate({ k: 'reconsent', memberCount: fam && fam.ok ? fam.memberships.length : 0, familyCanSee: c.familyCanSee, withdrewBefore: c.withdrewBefore, kept: false, busy: false, error: null, seq: 0 });
+  }
+  // After a failed check: again when the page comes back to the front or the connection returns (at most once a minute, core).
+  useEffect(() => {
+    if (auth !== 'in' || gate.k !== 'ok') return;
+    const again = () => { if (document.visibilityState !== 'hidden') void agreeCheck.current?.recheck().then((c) => { if (c && c.decision !== 'none') setAskLater(c); }); };
+    window.addEventListener('online', again); window.addEventListener('focus', again); document.addEventListener('visibilitychange', again);
+    return () => { window.removeEventListener('online', again); window.removeEventListener('focus', again); document.removeEventListener('visibilitychange', again); };
+  }, [auth, gate.k]);
+  // Never over an unfinished upload or form (AC1): it waits for Home with no report being added.
+  useEffect(() => {
+    if (!askLater || auth !== 'in' || gate.k !== 'ok' || route !== 'home' || uploading) return;
+    setAskLater(null); // eslint-disable-line react-hooks/set-state-in-effect
+    void showAgreeAgain(askLater);
+  }, [askLater, auth, gate.k, route, uploading]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (auth !== 'in') { agreeCheck.current = null; setAskLater(null); setAside(null); setDataRow(null); setNewOwner(null); setCanDelete(false); } }, [auth]); // eslint-disable-line react-hooks/set-state-in-effect
   // S5-B5 (STORY-090 AC2): after FS-1 and before Home, a person with no current acknowledgement meets "Please read". Anything the app cannot tell shows the step: it never skips and never blocks.
   const [disc, setDisc] = useState<Disc>({ k: 'idle' });
   const discRun = useRef(0);
@@ -192,7 +241,7 @@ export function App({ s }: { s: Services }) {
   const [pick, setPick] = useLookPick(ui, route === 'settingsLook');
   useEffect(() => { document.documentElement.dataset.uiMode = look.mode; }, [look.mode]);
   useEffect(() => {
-    if (gate.k === 'ok') void ui.load();
+    if (gate.k === 'ok' || gate.k === 'reconsent' || gate.k === 'update') void ui.load(); // the consent screens come in the look the person chose (STORY-110 AC1)
     // eslint-disable-next-line react-hooks/set-state-in-effect
     else if (gate.k === 'checking') setUi((u) => (u.state().status === 'loading' ? u : newUiMode()));
   }, [gate.k, ui, newUiMode]);
@@ -225,7 +274,9 @@ export function App({ s }: { s: Services }) {
 
   // The Home summary (S5-B8): the read of the person Home shows. Without the service, Home has no summary.
   const summaryRead = useMemo<SummaryRead | null>(() => (s.summary ? summaryReader(s.summary, s.manager, getToken) : null), [s, getToken]);
-  const withSummary = (node: ReactNode) => (summaryRead ? <SummaryProvider choice={choice} read={summaryRead} family={s.family} getToken={getToken} online={online}>{node}</SummaryProvider> : node);
+  // "See on report" on a Home card (STORY-028 AC-8): DF-4 over Home, as over a chart
+  const summaryPage: SummaryPage = (source, o) => <SeeOnReport documentId={source.documentId} pageNo={source.pageNo ?? 1} valueId={source.valueId} api={s.family} token={getToken} online={o.online} look={o.look} onClose={o.close} />;
+  const withSummary = (node: ReactNode) => (summaryRead ? <SummaryProvider choice={choice} read={summaryRead} family={s.family} getToken={getToken} online={online} page={summaryPage}>{node}</SummaryProvider> : node);
 
   const authPort: AuthPort = useMemo(() => ({
     async signInWithIdToken(i) {
@@ -259,6 +310,7 @@ export function App({ s }: { s: Services }) {
     else if (st === 'member') { setProblem('member'); setAuth('in'); }
     else if (st === 'unknown' || st === 'used' || st === 'expired') setProblem(st);
     else if (st === 'offline' || st === 'failed') setJoinError(st);
+    else if (st === 'outdated') setJoinOutdated(true);
   }, [acknowledgeAfterJoin, authPort, s, signedIn]);
 
   // Boot: is there a session? Then, if the page came back from Google, finish what the person started.
@@ -308,7 +360,7 @@ export function App({ s }: { s: Services }) {
     return () => { live = false; };
   }, [route, auth, inviteToken, invite.seq, resuming, s]);
 
-  const leaveInvite = () => { setSavedConsent(null); setInvite(clearInvite); setConsentOpen(false); setProblem(null); setJoinError(null); setJoinBusy(false); navigate('/', true); };
+  const leaveInvite = () => { setSavedConsent(null); setInvite(clearInvite); setConsentOpen(false); setProblem(null); setJoinError(null); setJoinBusy(false); setJoinOutdated(false); navigate('/', true); };
   const useInviteLink = (value: string): boolean => {
     const p = parsePastedInvite(value, { allowedOrigins: [s.origin] });
     if (!p) return false;
@@ -325,20 +377,28 @@ export function App({ s }: { s: Services }) {
       const r = token ? await keepDeletedAccount({ cancel: () => s.family.cancelDeletion(token), status: () => s.family.deletionStatus(token) }) : 'failed';
       if (r !== 'ok' || afterKeep() !== 'consent') { setGate((g) => (g.k === 'deletion' ? { ...g, keep: r === 'offline' ? 'offline' : 'failed' } : g)); return; }
       const fam = await s.family.loadFamilyRows(token ?? '').catch(() => null);
-      setGate({ k: 'reconsent', memberCount: fam && fam.ok ? fam.memberships.length : 0, busy: false, error: null, seq: 0 });
+      setGate({ k: 'reconsent', memberCount: fam && fam.ok ? fam.memberships.length : 0, familyCanSee: false, withdrewBefore: true, kept: true, busy: false, error: null, seq: 0 });
     } finally { keeping.current = false; }
   }
-  // The person agrees again (CN-1 to CN-4); both consents are recorded by the server, then the gate runs as for any sign-in. `consent_missing` starts the texts again.
-  async function reconsent(c: ConsentResult) {
+  // The person agrees again (CN-1 to CN-3); both consents are recorded by the server, then the gate runs as for any sign-in. `consent_missing`: the texts changed, so the check is made again.
+  async function reconsent() {
     setGate((g) => (g.k === 'reconsent' ? { ...g, busy: true, error: null } : g));
-    const token = await s.manager.getAccessToken();
+    const token = await s.manager.getAccessToken().catch(() => null);
     const r = token
-      ? await agreeAgain({ record: () => s.family.recordConsentAgain(token, { privacyTextVersion: c.privacy_notice.text_version, familyTextVersion: c.family_visibility.text_version }), consent: () => s.backend.myPrivacyConsent(token) }, c.privacy_notice.text_version)
+      ? await agreeAgain({ record: () => s.family.recordConsentAgain(token, { privacyTextVersion: TEXT_VERSIONS.privacy_notice, familyTextVersion: TEXT_VERSIONS.family_visibility }), consent: () => s.backend.myPrivacyConsent(token) }, TEXT_VERSIONS.privacy_notice)
       : { ok: false as const, code: 'failed' as const };
     if (r.ok) { setGate({ k: 'checking' }); setGateTry((n) => n + 1); return; }
-    setGate((g) => (g.k === 'reconsent' ? { ...g, busy: false, error: r.code === 'offline' ? 'offline' : 'failed', seq: r.code === 'consent_missing' ? g.seq + 1 : g.seq } : g));
+    if (r.code === 'consent_missing' || r.code === 'consent_outdated') {
+      const c = await agreeCheck.current?.recheckNow();
+      // `consent_outdated`: a newer text replaced this page's, whether or not the check gets an answer.
+      if (c?.decision === 'update' || r.code === 'consent_outdated') { setGate((g) => ({ k: 'update', familyCanSee: c ? c.familyCanSee : g.k === 'reconsent' && g.familyCanSee })); return; }
+    }
+    // No answer: nothing is claimed about what was saved.
+    setGate((g) => (g.k === 'reconsent' ? { ...g, busy: false, error: r.code === 'offline' ? 'unsure' : 'failed', seq: r.code === 'consent_missing' ? g.seq + 1 : g.seq } : g));
   }
   const signOut = async () => { stopDownloads(); await s.manager.signOut(); clearKnownNames(); resetTrendHop(); setInvite(clearInvite); setAuth('out'); setStatus('idle'); navigate('/', true); };
+
+  function deletedHere(r: DeleteResult) { clearKnownNames(); resetTrendHop(); setInvite(clearInvite); setAuth('out'); setStatus('idle'); setDeleted(r); }
 
   if (route === 'privacy') return <PolicyPage />;
   if (route === 'deleteAccount') return <DeleteAccountPage />;
@@ -348,6 +408,7 @@ export function App({ s }: { s: Services }) {
   }
 
   if (route === 'join') {
+    if (joinOutdated) return <JoinOutdatedScreen online={online} onReload={() => location.assign('/')} onBack={leaveInvite} />;
     if (auth === 'in' && !joinBusy) return <InviteProblemScreen kind="member" onBack={leaveInvite} />;
     if (resuming) return <main className="page"><PageTitle>{<JoiningText />}</PageTitle></main>;
     if (problem) return <InviteProblemScreen kind={problem} onBack={leaveInvite} />;
@@ -393,8 +454,19 @@ export function App({ s }: { s: Services }) {
       </main>
     );
   }
-  if (gate.k === 'reconsent') {
-    return <ConsentFlowScreen key={gate.seq} again online={online} textVersions={TEXT_VERSIONS} memberCount={gate.memberCount} busy={gate.busy} error={gate.error} note={t('del.keptAgree')} onClosed={() => void signOut()} onAcknowledged={(c) => void reconsent(c)} />;
+  if (gate.k === 'reconsent' || gate.k === 'update') {
+    const back = (row: DataRow) => () => { setAside(null); setDataRow(row); };
+    // The line about the new owner goes when the person leaves the screen (3a).
+    const leave = (to: 'download' | 'delete') => () => { setNewOwner(null); setCanDelete(false); setAside(to); };
+    const data = { online, newOwner, canDelete, focusRow: dataRow, onFocused: clearDataRow, onDownload: leave('download'), onDelete: leave('delete') };
+    const exit = (kind: 'transfer' | 'people') => <OwnerExit api={s.family} token={getToken} kind={kind} online={online} fromUpdate={gate.k === 'update'} onBack={back('delete')} onDone={() => { setCanDelete(true); back('delete')(); }} onTransferred={(name) => { setNewOwner(name); back('delete')(); }} />;
+    const screen = aside === 'download' ? <ExportPage s={s} scope="mine" onBack={back('download')} />
+      : aside === 'download-first' ? <ExportPage s={s} scope="mine" onBack={() => setAside('delete')} />
+      : aside === 'delete' ? <DeleteFlow s={s} calm={look.mode === 'calm'} onDeleted={deletedHere} exits={{ onBack: back('delete'), onDownloadFirst: () => setAside('download-first'), onTransfer: () => setAside('transfer'), onOpenPeople: () => setAside('people') }} />
+      : aside === 'transfer' || aside === 'people' ? exit(aside)
+      : null;
+    if (gate.k === 'update') return screen ?? <UpdateNeededScreen {...data} familyCanSee={gate.familyCanSee} onReload={() => location.reload()} onSignOut={() => void signOut()} />;
+    return <ConsentFlowScreen key={gate.seq} textVersions={TEXT_VERSIONS} memberCount={gate.memberCount} note={gate.kept || gate.withdrewBefore ? t('del.keptAgree') : undefined} onClosed={() => void signOut()} onAcknowledged={() => {}} again={{ ...data, aside: screen, familyCanSee: gate.familyCanSee, withdrewBefore: gate.withdrewBefore, saving: gate.busy, error: gate.error, onAgree: () => void reconsent() }} />;
   }
   if (gate.k === 'deletion') {
     return (
@@ -444,7 +516,7 @@ export function App({ s }: { s: Services }) {
   // A report (DF-3) is a level-2 page: Calm has no frame around it, Standard keeps the bar with Reports current.
   if (route === 'report') {
     const id = reportIdOf(location.pathname);
-    const screen = id ? <ReportHost key={id} documentId={id} api={s.family} token={getToken} online={online} look={look.mode} /> : null;
+    const screen = id ? <ReportHost key={id} documentId={id} api={s.family} token={getToken} online={online} look={look.mode} onGone={(gone) => forgetReport(choice, gone)} /> : null;
     return look.mode === 'calm' ? screen : <AppNav route={route} online={online}>{screen}</AppNav>;
   }
   // The page view (DF-4) is one level under the report; ids and a page number only in the address.
@@ -454,16 +526,16 @@ export function App({ s }: { s: Services }) {
     const screen = <ReportPageHost key={at.documentId + location.search} documentId={at.documentId} pageNo={at.pageNo} rowId={new URLSearchParams(location.search).get('row')} api={s.family} token={getToken} online={online} look={look.mode} onBack={back} />;
     return look.mode === 'calm' ? screen : <AppNav route={route} online={online}>{screen}</AppNav>;
   }
-  if (route === 'reports' && look.mode === 'standard') return <UploadHost api={s.family} token={getToken} online={online} look="standard">{(entry) => <AppNav route={route} online={online}><ReportsTab api={s.family} token={getToken} online={online} choice={choice} addReport={entry} /></AppNav>}</UploadHost>;
-  if (look.mode === 'calm' && calmTab) return <UploadHost api={s.family} token={getToken} online={online} look="calm">{(entry, answered) => withSummary(<CalmHost api={s.family} token={getToken} tab={calmTab} online={online} addReport={entry} addAnswered={answered} choice={choice} onOpenEmergency={openEmergency} />)}</UploadHost>;
+  if (route === 'reports' && look.mode === 'standard') return <UploadHost api={s.family} token={getToken} online={online} look="standard" onBusy={setUploading}>{(entry) => <AppNav route={route} online={online}><ReportsTab api={s.family} token={getToken} online={online} choice={choice} addReport={entry} /></AppNav>}</UploadHost>;
+  if (look.mode === 'calm' && calmTab) return <UploadHost api={s.family} token={getToken} online={online} look="calm" onBusy={setUploading}>{(entry, answered) => withSummary(<CalmHost api={s.family} token={getToken} tab={calmTab} online={online} addReport={entry} addAnswered={answered} choice={choice} onOpenEmergency={openEmergency} />)}</UploadHost>;
   // Calm: the Family pages have no Standard frame. "Leave the family" is in Settings (CM-5), so its Back and Cancel return there.
-  if (look.mode === 'calm' && route.startsWith('family')) return <FamilyFlow key={`${route}:${personIdOf(location.pathname) ?? ''}`} calm={route === 'familyLeave'} personId={personIdOf(location.pathname)} online={online} api={s.family} route={route} token={getToken} />;
+  if (look.mode === 'calm' && route.startsWith('family')) return <div className="family-calm"><FamilyFlow key={`${route}:${personIdOf(location.pathname) ?? ''}`} calm={route === 'familyLeave'} fromDelete={route !== 'familyLeave'} personId={personIdOf(location.pathname)} online={online} api={s.family} route={route} token={getToken} /></div>;
   if (route === 'review') {
     const calm = look.mode === 'calm';
-    const host = <ReviewHost look={look.mode} choice={choice} token={getToken} online={online} family={s.family} footer={<DisclaimerFooter mode={calm ? 'calm' : 'standard'} />} onSeeTrends={() => navigate('/trends')} onClose={() => navigate('/')} />;
+    const host = <ReviewHost look={look.mode} choice={choice} token={getToken} online={online} family={s.family} footer={<DisclaimerFooter mode={calm ? 'calm' : 'standard'} />} onSeeTrends={() => navigate('/trends')} onClose={closeReview} />;
     return calm ? <div className="calm"><div className="calm-main">{host}</div></div> : <AppNav route="home" online={online}>{host}</AppNav>;
   }
-  if (route === 'trends') return <UploadHost api={s.family} token={getToken} online={online} look="standard">{(entry) => <AppNav route={route} online={online}><TrendsPage look="standard" family={s.family} choice={choice} token={getToken} online={online} addReport={entry} /></AppNav>}</UploadHost>;
+  if (route === 'trends') return <UploadHost api={s.family} token={getToken} online={online} look="standard" onBusy={setUploading}>{(entry) => <AppNav route={route} online={online}><TrendsPage look="standard" family={s.family} choice={choice} token={getToken} online={online} addReport={entry} /></AppNav>}</UploadHost>;
   if (route === 'more') return <AppNav route={route} online={online}><MoreScreen /></AppNav>;
   if (route === 'family' || route === 'familyAdd' || route === 'familyRoles' || route === 'familyTransfer' || route === 'familyInvite' || route === 'familyInvites' || route === 'familyLeave' || route === 'familyRequests' || route === 'activity' || route === 'familyPerson') {
     return <AppNav route={route} online={online}><FamilyFlow key={`${route}:${personIdOf(location.pathname) ?? ''}`} personId={personIdOf(location.pathname)} online={online} api={s.family} route={route} token={getToken} /></AppNav>;
@@ -472,11 +544,11 @@ export function App({ s }: { s: Services }) {
   if (route === 'settingsPrivacy') return <PrivacySettingsPage s={s} />;
   if (route === 'settingsAbout') return <AboutPage s={s} look={look.mode} />;
   if (route === 'settingsDelete') {
-    return <DeleteFlow s={s} calm={look.mode === 'calm'} onDeleted={(r) => { clearKnownNames(); resetTrendHop(); setInvite(clearInvite); setAuth('out'); setStatus('idle'); setDeleted(r); }} />;
+    return <DeleteFlow s={s} calm={look.mode === 'calm'} onDeleted={deletedHere} />;
   }
   if (route === 'exportMine') return <ExportPage s={s} scope="mine" />;
   if (route === 'exportFamily') return <ExportPage s={s} scope="family" />;
-  return <UploadHost api={s.family} token={getToken} online={online} look="standard">{(entry, answered) => <AppNav route={route} online={online}>{withSummary(<HomeScreen choice={choice} token={getToken} family={s.family} online={online} onOpenEmergency={openEmergency} upload={entry} uploadAnswered={answered} footer={<DisclaimerFooter />} />)}</AppNav>}</UploadHost>;
+  return <UploadHost api={s.family} token={getToken} online={online} look="standard" onBusy={setUploading}>{(entry, answered) => <AppNav route={route} online={online}>{withSummary(<HomeScreen choice={choice} token={getToken} family={s.family} online={online} onOpenEmergency={openEmergency} upload={entry} uploadAnswered={answered} footer={<DisclaimerFooter />} />)}</AppNav>}</UploadHost>;
 }
 
 function FamilyLoadFailed() {

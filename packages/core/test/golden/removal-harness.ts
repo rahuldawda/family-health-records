@@ -7,6 +7,9 @@ import { fileURLToPath } from 'node:url';
 import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { classifyPages, evidenceOf, type PageClass, type RemovalThresholds } from '../../src/extraction/classify.ts';
 import { planRemoval, type RemovalPlan } from '../../src/extraction/removal.ts';
+import { paintsPicture } from '../../src/extraction/text-source.ts';
+import { blankPages } from '../../src/pdf/blank.ts';
+import { pageImages } from '../../src/pdf/graphics.ts';
 
 export const ROOT = fileURLToPath(new URL('../../../..', import.meta.url));
 export const FIXTURES = join(ROOT, 'fixtures/reports');
@@ -46,8 +49,10 @@ export async function pagesOf(bytes: Uint8Array) {
 
 /** The product's evidence, classes and plan for one fixture under the given thresholds. */
 export async function analyse(fx: Fx, cfg: RemovalThresholds): Promise<{ classes: PageClass[]; plan: RemovalPlan }> {
-  const pages = await pagesOf(bytesOf(fx));
-  const evidence = pages.map((p) => evidenceOf({ text: p.text as never, graphicsAreaFraction: p.graphicsAreaFraction, inkCoverage: null, textState: 'ok' }));
+  const bytes = bytesOf(fx);
+  const [pages, drawn, blank] = [await pagesOf(bytes), await pageImages(bytes), await blankPages(bytes)];
+  const hasText = pages.some((p) => p.text.items.length > 0);
+  const evidence = pages.map((p, i) => evidenceOf({ text: p.text as never, graphicsAreaFraction: p.graphicsAreaFraction, inkCoverage: null, textState: hasText ? 'ok' : 'too_little', pictures: paintsPicture(drawn.ok ? drawn.pages[i] : null), provablyBlank: blank.ok && blank.blank[i] === true }));
   const classes = classifyPages(evidence, cfg);
   return { classes, plan: planRemoval(classes, cfg) };
 }

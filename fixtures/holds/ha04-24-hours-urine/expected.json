@@ -1,0 +1,16 @@
+{
+  "fixture_id": "ha04-24-hours-urine",
+  "synthetic": true,
+  "finding": "H-A",
+  "control": false,
+  "heading": "24 HOURS URINE",
+  "values": [
+    {
+      "printed_name": "Creatinine",
+      "value_text": "1.2",
+      "unit": "mg/dL",
+      "marker_code": "CREAT",
+      "outcome": "wait"
+    }
+  ]
+}

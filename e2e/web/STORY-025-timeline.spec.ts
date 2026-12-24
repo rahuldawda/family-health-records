@@ -222,13 +222,13 @@ test.describe('STORY-025 timeline (web)', () => {
     await openReports(page);
     const n = reportId('y2026-new');
     await expect(page.getByTestId(`reports-row-out-${n}`)).toContainText('2 out of range');
-    await expect(page.getByTestId(`reports-row-waiting-${n}`)).toContainText('Values waiting');
+    await expect(page.getByTestId(`reports-row-waiting-${n}`)).toContainText('1 to check');
     await expect(page.getByTestId(`reports-row-handwritten-${reportId('y2024-a')}`)).toContainText('Handwritten');
     await expect(page.getByTestId(`reports-row-out-${reportId('y2019-late')}`), 'pending values are never counted as out of range').toHaveCount(0);
     await expect(page.getByTestId(`reports-row-waiting-${reportId('y2019-late')}`)).toBeVisible();
     const row = page.getByTestId(`reports-row-${n}`);
     const name = (await row.getAttribute('aria-label')) ?? '';
-    expect(name).toMatch(/Lab report.*14 Jun 2026.*Example Diagnostics Lab.*2 out of range.*values waiting/i);
+    expect(name).toMatch(/Lab report.*14 Jun 2026.*Example Diagnostics Lab.*2 out of range.*1 to check/i);
   });
 
   test('STORY-025 AC-5 Calm: the same ids, rows as cards of 96 or more, 64 buttons, no filters', async ({ page }) => {

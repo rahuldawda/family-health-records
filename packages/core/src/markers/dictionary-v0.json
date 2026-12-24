@@ -73,6 +73,27 @@
     "display_decimals": "Optional integer 0..4 on an entry: decimals to show for a value in the entry's canonical_unit, which is the display unit (mg/dL where the entry lists it, otherwise the canonical unit). Rule: round half away from zero to display_decimals; a marker without the field falls back to the decimals the report printed (STORY-094 AC1). Present only where a published source states the reporting precision; display_decimals_src lists the source ids. The field never changes the stored value, only its display."
   },
   "sources": {
+    "PMC_12000507": {"url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC12000507.1/PMC12000507.1.txt", "title": "Determination of reference intervals for common liver function tests among healthy adults (Sci Rep. 2025 Apr 15;15:12896. doi: 10.1038/s41598-025-97545-8); PMC12000507, CC BY; PMC Article Datasets (NLM) on AWS", "accessed": "2026-12-23"},
+    "PMC_11081272": {"url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC11081272.1/PMC11081272.1.txt", "title": "Establishment of dry-chemistry-based reference intervals of routine liver function tests for the adult population of Gandaki Province, Nepal (PLOS Glob Public Health. 2024 May 9;4(5):e0001865. doi: 10.1371/journal.pgph.0001865); PMC11081272, CC BY; PMC Article Datasets (NLM) on AWS", "accessed": "2026-12-23"},
+    "PMC_3979652": {"url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC3979652.1/PMC3979652.1.txt", "title": "Normal Laboratory Reference Intervals among Healthy Adults Screened for a HIV Pre-Exposure Prophylaxis Clinical Trial in Botswana (PLoS One. 2014 Apr 8;9(4):e93034. doi: 10.1371/journal.pone.0093034); PMC3979652, CC0; PMC Article Datasets (NLM) on AWS", "accessed": "2026-12-23"},
+    "PMC_8525794": {"url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC8525794.1/PMC8525794.1.txt", "title": "Determination of reference intervals from a laboratory database of an academic clinical research unit in a tertiary care teaching hospital and an audit of out of range values (Perspect Clin Res. 2021 Aug 21;12(4):193–8. doi: 10.4103/picr.PICR_71_20); PMC8525794, CC BY-NC-SA; PMC Article Datasets (NLM) on AWS", "accessed": "2026-12-23"},
+    "PMC_10335651": {"url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10335651.1/PMC10335651.1.txt", "title": "Variation in normative values of major clinical biochemistry analytes in healthy reproductive-age women in India: A subset of data from a National Indian Council of Medical Research-Polycystic Ovary Syndrome task force study (Indian J Pharmacol. 2023 Jun 3;55(2):76–88. doi: 10.4103/ijp.ijp_694_22); PMC10335651, CC BY-NC-SA; PMC Article Datasets (NLM) on AWS", "accessed": "2026-12-23"},
+    "PMC_12205146": {"url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC12205146.1/PMC12205146.1.txt", "title": "Reference Intervals of Thyrotropin, Thyroid Hormones, and Thyroid Autoantibodies in Adult and Older Individuals According to Iodine Status (EJIFCC. 2025 Jun 3;36(2):154–64.); PMC12205146, CC BY-NC; PMC Article Datasets (NLM) on AWS", "accessed": "2026-12-23"},
+    "PMC_10442974": {"url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10442974.1/PMC10442974.1.txt", "title": "Normative range of various serum hormonal parameters among Indian women of reproductive age: ICMR-PCOS task force study outcome (Lancet Reg Health Southeast Asia. 2023 May 30;15:100226. doi: 10.1016/j.lansea.2023.100226); PMC10442974, CC BY-NC-ND; PMC Article Datasets (NLM) on AWS", "accessed": "2026-12-23"},
+    "PMC_13225879": {"url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13225879.1/PMC13225879.1.txt", "title": "Thyroid dysfunction and cardiovascular disease (Eur Heart J. 2026 Apr 17;47(21):2606–23. doi: 10.1093/eurheartj/ehag248); PMC13225879, CC BY; PMC Article Datasets (NLM) on AWS", "accessed": "2026-12-23"},
+    "PMC_10026317": {"url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10026317.1/PMC10026317.1.txt", "title": "Thyroid Disorders and Movement Disorders—A Systematic Review (Mov Disord Clin Pract. 2023 Feb 3;10(3):360–8. doi: 10.1002/mdc3.13656); PMC10026317, CC BY-NC-ND; PMC Article Datasets (NLM) on AWS", "accessed": "2026-12-23"},
+    "PMC_9872924": {"url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC9872924.1/PMC9872924.1.txt", "title": "The Biological Roles of Urea: A Review of Preclinical Studies (Indian J Nephrol. 2022 Nov 22;32(6):539–45. doi: 10.4103/ijn.ijn_88_21); PMC9872924, CC BY-NC-SA; PMC Article Datasets (NLM) on AWS", "accessed": "2026-12-23"},
+    "PMC_8115101": {"url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC8115101.1/PMC8115101.1.txt", "title": "Age- and sex-specific reference intervals for blood urea nitrogen in Chinese general population (Sci Rep. 2021 May 12;11:10058. doi: 10.1038/s41598-021-89565-x); PMC8115101, CC BY; PMC Article Datasets (NLM) on AWS", "accessed": "2026-12-23"},
+    "PMC_12880449": {"url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC12880449.1/PMC12880449.1.txt", "title": "BUN as an Independent Predictor of Post-Hospital-Discharge Mortality among Older Veterans (J Nutr Health Aging. 2018 Jun 26;22(7):759–65. doi: 10.1007/s12603-018-1065-x); PMC12880449, CC BY-NC-ND; PMC Article Datasets (NLM) on AWS", "accessed": "2026-12-23"},
+    "PMC_12165969": {"url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC12165969.1/PMC12165969.1.txt", "title": "Joint position on vitamin D prescription in the adult Mexican population by AMMOM, AMEC, AMG, CMIM, CMO, CMR, CONAMEGER, FEMECOG, and FEMECOT (Arch Osteoporos. 2025 Jun 13;20(1):78. doi: 10.1007/s11657-025-01563-y); PMC12165969, CC BY; PMC Article Datasets (NLM) on AWS", "accessed": "2026-12-23"},
+    "PMC_3942730": {"url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC3942730.1/PMC3942730.1.txt", "title": "Vitamin D Deficiency in India: Prevalence, Causalities and Interventions (Nutrients. 2014 Feb 21;6(2):729–75. doi: 10.3390/nu6020729); PMC3942730, CC BY; PMC Article Datasets (NLM) on AWS", "accessed": "2026-12-23"},
+    "PMC_7825466": {"url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC7825466.1/PMC7825466.1.txt", "title": "Does Baseline BUN Have an Additive Effect on the Prediction of Mortality in Patients with Acute Pulmonary Embolism? (J Tehran Heart Cent. 2020 Apr;15(2):57–63. doi: 10.18502/jthc.v15i2.4184); PMC7825466, CC BY-NC; PMC Article Datasets (NLM) on AWS", "accessed": "2026-12-23"},
+    "PMC_12653523": {"url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC12653523.1/PMC12653523.1.txt", "title": "Association Between the Blood Urea Nitrogen-to-Creatinine Ratio Trajectories and Clinical Outcomes in Critically Ill Hemorrhagic Stroke Patients: Insights from MIMIC-IV Database (J Clin Med. 2025 Nov 17;14(22):8141. doi: 10.3390/jcm14228141); PMC12653523, CC BY; PMC Article Datasets (NLM) on AWS", "accessed": "2026-12-23"},
+    "PMC_13568040": {"url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13568040.1/PMC13568040.1.txt", "title": "Development of a Low-Cost Portable Exhaled Breath Ammonia Detector for Supplementary Five-Stage CKD Classification Using Embedded Threshold Logic (Sensors (Basel). 2026 Aug 25;26(17):5371. doi: 10.3390/s26175371); PMC13568040, CC BY; PMC Article Datasets (NLM) on AWS", "accessed": "2026-12-23"},
+    "PMC_9495106": {"url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC9495106.1/PMC9495106.1.txt", "title": "Urea Nitrogen Metabolite Can Contribute to Implementing the Ideal Protein Concept in Monogastric Animals (Animals (Basel). 2022 Sep 8;12(18):2344. doi: 10.3390/ani12182344); PMC9495106, CC BY; PMC Article Datasets (NLM) on AWS", "accessed": "2026-12-23"},
+    "PMC_10465763": {"url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10465763.1/PMC10465763.1.txt", "title": "Lipid and renal profile in assessing the severity of alcoholic liver disease (Bioinformation. 2022 Oct 31;18(10):1036–40. doi: 10.6026/973206300181036); PMC10465763, CC BY; PMC Article Datasets (NLM) on AWS", "accessed": "2026-12-23"},
+    "PMC_13150272": {"url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13150272.1/PMC13150272.1.txt", "title": "TGL / HDL - C ratio and non-HDL-C - prognostic index in chronic kidney disease (Bioinformation. 2026 Feb 28;22(2):875–9. doi: 10.6026/973206300220875); PMC13150272, CC BY; PMC Article Datasets (NLM) on AWS", "accessed": "2026-12-23"},
+    "PMC_11556482": {"url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC11556482.1/PMC11556482.1.txt", "title": "Hypothyroidism in Metabolic Syndrome (Ann Afr Med. 2024 Sep 14;23(4):717–22. doi: 10.4103/aam.aam_25_24); PMC11556482, CC BY-NC-SA; PMC Article Datasets (NLM) on AWS", "accessed": "2026-12-23"},
     "LOINC_TX": {
       "url": "https://tx.fhir.org/r4/CodeSystem/$lookup?system=http://loinc.org&code={CODE}",
       "title": "HL7 terminology server (tx.fhir.org), LOINC v2.83: code lookup returning display and LONG_COMMON_NAME. loinc.org itself returned HTTP 403 to the fetch tool, so codes were verified here, not on loinc.org.",
@@ -368,6 +389,13 @@
         "LABCORP",
         "AUTHORED"
       ],
+      "range_scale": {
+        "min": 12.93,
+        "below": 500,
+        "unit": "mg/dL",
+        "basis": "below = the OHDSI possible-range high of CHOL_TOTAL (possible-ranges.json); min = below / 38.67, the smallest step from the canonical unit to another unit of this marker. No new medical number",
+        "sources": []
+      },
       "code": "CHOL_TOTAL",
       "name": "Total cholesterol",
       "panels": [
@@ -484,8 +512,18 @@
         "LOINC_TX",
         "LABCORP",
         "PMC_SI",
-        "AUTHORED"
+        "AUTHORED",
+        "PMC_10465763",
+        "PMC_13150272",
+        "PMC_11556482"
       ],
+      "range_scale": {
+        "min": 11.3,
+        "below": 1000,
+        "unit": "mg/dL",
+        "basis": "below = the OHDSI possible-range high of TG (possible-ranges.json); min = below / 88.5, the smallest step from the canonical unit to another unit of this marker. No new medical number",
+        "sources": []
+      },
       "code": "TG",
       "name": "Triglycerides",
       "panels": [
@@ -600,6 +638,13 @@
         "CT_PROTOCOL",
         "AUTHORED"
       ],
+      "range_scale": {
+        "min": 3.879,
+        "below": 150,
+        "unit": "mg/dL",
+        "basis": "below = the OHDSI possible-range high of HDL_C (possible-ranges.json); min = below / 38.67, the smallest step from the canonical unit to another unit of this marker. No new medical number",
+        "sources": []
+      },
       "code": "HDL_C",
       "name": "HDL cholesterol",
       "panels": [
@@ -719,6 +764,13 @@
         "CT_PROTOCOL",
         "AUTHORED"
       ],
+      "range_scale": {
+        "min": 10.35,
+        "below": 400,
+        "unit": "mg/dL",
+        "basis": "below = the OHDSI possible-range high of LDL_C (possible-ranges.json); min = below / 38.67, the smallest step from the canonical unit to another unit of this marker. No new medical number",
+        "sources": []
+      },
       "code": "LDL_C",
       "name": "LDL cholesterol",
       "panels": [
@@ -825,6 +877,13 @@
         "LABCORP",
         "AUTHORED"
       ],
+      "range_scale": {
+        "min": 2.586,
+        "below": 100,
+        "unit": "mg/dL",
+        "basis": "below = the OHDSI possible-range high of VLDL_C (possible-ranges.json); min = below / 38.67, the smallest step from the canonical unit to another unit of this marker. No new medical number",
+        "sources": []
+      },
       "code": "VLDL_C",
       "name": "VLDL cholesterol",
       "panels": [
@@ -916,6 +975,13 @@
         "LOINC_TX",
         "AUTHORED"
       ],
+      "range_scale": {
+        "min": 12.93,
+        "below": 500,
+        "unit": "mg/dL",
+        "basis": "below = the OHDSI possible-range high of CHOL_TOTAL (possible-ranges.json); min = below / 38.67, the smallest step from the canonical unit to another unit of this marker; non-HDL cholesterol is total cholesterol less HDL, so it cannot exceed it. No new medical number",
+        "sources": []
+      },
       "code": "NON_HDL_C",
       "name": "Non-HDL cholesterol",
       "panels": [
@@ -1104,6 +1170,13 @@
         "UNIT_IDENTITY",
         "AUTHORED"
       ],
+      "range_scale": {
+        "min": 10,
+        "below": 100,
+        "unit": "g/dL",
+        "basis": "below = the OHDSI possible-range high of HGB (possible-ranges.json); min = below / 10, the smallest step from the canonical unit to another unit of this marker. No new medical number",
+        "sources": []
+      },
       "code": "HGB",
       "name": "Hemoglobin",
       "panels": [
@@ -1228,6 +1301,16 @@
         "UNIT_IDENTITY",
         "AUTHORED"
       ],
+      "range_scale": {
+        "min": 0.61,
+        "below": 61,
+        "unit": "million/uL",
+        "basis": "adult upper limit 6.1 million/uL, divided and multiplied by 10",
+        "sources": [
+          "https://medlineplus.gov/ency/article/003644.htm"
+        ],
+        "checked": "seen in a web-search summary on 2026-12-23; the page itself was not opened (host outside the session network)"
+      },
       "code": "RBC",
       "name": "Red blood cell count",
       "panels": [
@@ -1387,6 +1470,16 @@
         "UNIT_IDENTITY",
         "AUTHORED"
       ],
+      "range_scale": {
+        "min": 1100,
+        "below": 110000,
+        "unit": "/uL",
+        "basis": "usual adult upper limit 11000 /uL, divided and multiplied by 10",
+        "sources": [
+          "https://www.ncbi.nlm.nih.gov/books/NBK604207"
+        ],
+        "checked": "seen in a web-search summary on 2026-12-23; the page itself was not opened (host outside the session network)"
+      },
       "code": "WBC",
       "name": "White blood cell count (total leukocyte count)",
       "panels": [
@@ -1575,6 +1668,16 @@
         "UNIT_IDENTITY",
         "AUTHORED"
       ],
+      "range_scale": {
+        "min": 45000,
+        "below": 4500000,
+        "unit": "/uL",
+        "basis": "usual adult upper limit 450000 /uL, divided and multiplied by 10",
+        "sources": [
+          "https://www.ncbi.nlm.nih.gov/books/NBK604207"
+        ],
+        "checked": "seen in a web-search summary on 2026-12-23; the page itself was not opened (host outside the session network)"
+      },
       "code": "PLT",
       "name": "Platelet count",
       "panels": [
@@ -1780,6 +1883,13 @@
         "UNIT_IDENTITY",
         "AUTHORED"
       ],
+      "range_scale": {
+        "min": 5,
+        "below": 101,
+        "unit": "%",
+        "basis": "a fraction (L/L) is at most 1 and a percentage at most 100: arithmetic on the unit definitions",
+        "sources": []
+      },
       "code": "HCT",
       "name": "Hematocrit (packed cell volume)",
       "panels": [
@@ -2170,6 +2280,17 @@
         "LOINC_TX",
         "AUTHORED"
       ],
+      "range_scale": {
+        "min": 750,
+        "below": 75000,
+        "unit": "/uL",
+        "basis": "usual adult upper limit 7500 /uL, divided and multiplied by 10",
+        "sources": [
+          "https://www.ncbi.nlm.nih.gov/books/NBK604207",
+          "https://pmc.ncbi.nlm.nih.gov/articles/PMC4423541"
+        ],
+        "checked": "seen in a web-search summary on 2026-12-23; the page itself was not opened (host outside the session network)"
+      },
       "code": "NEUT_ABS",
       "name": "Neutrophils (absolute count)",
       "panels": [
@@ -2325,6 +2446,16 @@
         "LOINC_TX",
         "AUTHORED"
       ],
+      "range_scale": {
+        "min": 330,
+        "below": 33000,
+        "unit": "/uL",
+        "basis": "one laboratory adult upper limit 3300 /uL, divided and multiplied by 10",
+        "sources": [
+          "https://nationaljewish.org/getmedia/ed9dd92c-ea81-416e-a2dd-09487f89a151/National-Jewish-Health-Advanced-Diagnostic-Labs-Hematology-CBC-Reference-Range-NOV-2021.pdf"
+        ],
+        "checked": "seen in a web-search summary on 2026-12-23; the page itself was not opened (host outside the session network)"
+      },
       "code": "LYMPH_ABS",
       "name": "Lymphocytes (absolute count)",
       "panels": [
@@ -2534,6 +2665,13 @@
         "LOINC_TX",
         "AUTHORED"
       ],
+      "range_scale": {
+        "min": 4,
+        "below": 40,
+        "unit": "g/dL",
+        "basis": "below = the OHDSI possible-range high of MCHC (possible-ranges.json); min = below / 10, the step from g/dL to g/L. No new medical number",
+        "sources": []
+      },
       "code": "MCHC",
       "name": "Mean corpuscular hemoglobin concentration",
       "panels": [
@@ -2658,6 +2796,19 @@
         "LABCORP",
         "AUTHORED"
       ],
+      "range_scale": {
+        "min": 0.3627,
+        "below": 3.9533,
+        "unit": "mg/dL",
+        "basis": "usual upper limits in open-access articles, lowest 0.956 and highest 1.5: PMC12000507 0.1940-0.9560, PMC11081272 0.30-1.50, PMC3979652 0.1-1.3, PMC8525794 0.3-1.4, PMC10335651 0.42-1.20 mg/dL (they disagree). Window = highest / and lowest x the square root of 17.1 (the part every limit allows)",
+        "sources": [
+          "https://pmc-oa-opendata.s3.amazonaws.com/PMC12000507.1/PMC12000507.1.txt",
+          "https://pmc-oa-opendata.s3.amazonaws.com/PMC11081272.1/PMC11081272.1.txt",
+          "https://pmc-oa-opendata.s3.amazonaws.com/PMC3979652.1/PMC3979652.1.txt",
+          "https://pmc-oa-opendata.s3.amazonaws.com/PMC8525794.1/PMC8525794.1.txt",
+          "https://pmc-oa-opendata.s3.amazonaws.com/PMC10335651.1/PMC10335651.1.txt"
+        ]
+      },
       "code": "BILI_TOTAL",
       "name": "Bilirubin, total",
       "panels": [
@@ -2761,6 +2912,13 @@
         "LABCORP",
         "AUTHORED"
       ],
+      "range_scale": {
+        "min": 0.234,
+        "below": 4,
+        "unit": "mg/dL",
+        "basis": "below = the OHDSI possible-range high of BILI_DIRECT (possible-ranges.json); min = below / 17.0999, the smallest step from the canonical unit to another unit of this marker. No new medical number",
+        "sources": []
+      },
       "code": "BILI_DIRECT",
       "name": "Bilirubin, direct (conjugated)",
       "panels": [
@@ -2847,6 +3005,9 @@
         "LOINC_TX",
         "AUTHORED"
       ],
+      "range_scale": {
+        "hold": "the possible range is far wider than the step between the units, so below / step would leave ordinary ranges outside the window (no cited usual upper limit in this repository)"
+      },
       "code": "BILI_INDIRECT",
       "name": "Bilirubin, indirect (unconjugated)",
       "panels": [
@@ -2952,6 +3113,13 @@
         "UNIT_IDENTITY",
         "AUTHORED"
       ],
+      "range_scale": {
+        "min": 33.34,
+        "below": 2000,
+        "unit": "U/L",
+        "basis": "below = the OHDSI possible-range high of AST (possible-ranges.json); min = below / 60, the smallest step from the canonical unit to another unit of this marker. No new medical number",
+        "sources": []
+      },
       "code": "AST",
       "name": "Aspartate aminotransferase (SGOT)",
       "panels": [
@@ -3080,6 +3248,13 @@
         "UNIT_IDENTITY",
         "AUTHORED"
       ],
+      "range_scale": {
+        "min": 33.34,
+        "below": 2000,
+        "unit": "U/L",
+        "basis": "below = the OHDSI possible-range high of ALT (possible-ranges.json); min = below / 60, the smallest step from the canonical unit to another unit of this marker. No new medical number",
+        "sources": []
+      },
       "code": "ALT",
       "name": "Alanine aminotransferase (SGPT)",
       "panels": [
@@ -3205,6 +3380,13 @@
         "UNIT_IDENTITY",
         "AUTHORED"
       ],
+      "range_scale": {
+        "min": 12.19,
+        "below": 731,
+        "unit": "U/L",
+        "basis": "below = the OHDSI possible-range high of ALP (possible-ranges.json); min = below / 60, the smallest step from the canonical unit to another unit of this marker. No new medical number",
+        "sources": []
+      },
       "code": "ALP",
       "name": "Alkaline phosphatase",
       "panels": [
@@ -3339,6 +3521,13 @@
         "LABCORP",
         "AUTHORED"
       ],
+      "range_scale": {
+        "min": 1.5,
+        "below": 15,
+        "unit": "g/dL",
+        "basis": "below = the OHDSI possible-range high of PROTEIN_TOTAL (possible-ranges.json); min = below / 10, the smallest step from the canonical unit to another unit of this marker. No new medical number",
+        "sources": []
+      },
       "code": "PROTEIN_TOTAL",
       "name": "Protein, total (serum)",
       "panels": [
@@ -3462,6 +3651,13 @@
         "LABCORP",
         "AUTHORED"
       ],
+      "range_scale": {
+        "min": 1.8,
+        "below": 18,
+        "unit": "g/dL",
+        "basis": "below = the OHDSI possible-range high of ALBUMIN (possible-ranges.json); min = below / 10, the smallest step from the canonical unit to another unit of this marker. No new medical number",
+        "sources": []
+      },
       "code": "ALBUMIN",
       "name": "Albumin (serum)",
       "panels": [
@@ -3562,6 +3758,13 @@
         "LABCORP",
         "AUTHORED"
       ],
+      "range_scale": {
+        "min": 0.4,
+        "below": 4,
+        "unit": "g/dL",
+        "basis": "below = the OHDSI possible-range high of GLOBULIN (possible-ranges.json); min = below / 10, the smallest step from the canonical unit to another unit of this marker. No new medical number",
+        "sources": []
+      },
       "code": "GLOBULIN",
       "name": "Globulin (calculated)",
       "panels": [
@@ -3730,6 +3933,13 @@
         "UNIT_IDENTITY",
         "AUTHORED"
       ],
+      "range_scale": {
+        "min": 1.5,
+        "below": 90,
+        "unit": "U/L",
+        "basis": "below = the OHDSI possible-range high of GGT (possible-ranges.json); min = below / 60, the smallest step from the canonical unit to another unit of this marker. No new medical number",
+        "sources": []
+      },
       "code": "GGT",
       "name": "Gamma-glutamyl transferase",
       "panels": [
@@ -3879,6 +4089,13 @@
         "PMC_SI",
         "AUTHORED"
       ],
+      "range_scale": {
+        "min": 0.4421,
+        "below": 5,
+        "unit": "mg/dL",
+        "basis": "below = the OHDSI possible-range high of CREAT (possible-ranges.json); min = below / 11.312, the smallest step from the canonical unit to another unit of this marker. No new medical number",
+        "sources": []
+      },
       "code": "CREAT",
       "name": "Creatinine (serum)",
       "panels": [
@@ -4006,8 +4223,20 @@
         "LOINC_TX",
         "ACUTE_UREA",
         "LABCORP",
-        "AUTHORED"
+        "AUTHORED",
+        "PMC_10335651",
+        "PMC_7825466",
+        "PMC_12653523",
+        "PMC_13568040",
+        "PMC_9495106"
       ],
+      "range_scale": {
+        "min": 33.34,
+        "below": 200,
+        "unit": "mg/dL",
+        "basis": "below = the OHDSI possible-range high of UREA (possible-ranges.json); min = below / 6, the smallest step from the canonical unit to another unit of this marker. No new medical number",
+        "sources": []
+      },
       "code": "UREA",
       "name": "Urea (blood urea)",
       "panels": [
@@ -4102,6 +4331,18 @@
         "LABCORP",
         "AUTHORED"
       ],
+      "range_scale": {
+        "min": 17.9284,
+        "below": 33.4664,
+        "unit": "mg/dL",
+        "basis": "usual upper limits in open-access articles, lowest 20 and highest 30: PMC9872924 and PMC8115101 5 to 20, PMC12880449 6 to 25, PMC3979652 7.0-30.0 mg/dL (they disagree). Window = highest / and lowest x the square root of 2.8 (the part every limit allows)",
+        "sources": [
+          "https://pmc-oa-opendata.s3.amazonaws.com/PMC9872924.1/PMC9872924.1.txt",
+          "https://pmc-oa-opendata.s3.amazonaws.com/PMC8115101.1/PMC8115101.1.txt",
+          "https://pmc-oa-opendata.s3.amazonaws.com/PMC12880449.1/PMC12880449.1.txt",
+          "https://pmc-oa-opendata.s3.amazonaws.com/PMC3979652.1/PMC3979652.1.txt"
+        ]
+      },
       "code": "BUN",
       "name": "Blood urea nitrogen",
       "panels": [
@@ -4199,6 +4440,13 @@
         "LABCORP",
         "AUTHORED"
       ],
+      "range_scale": {
+        "min": 0.59,
+        "below": 10,
+        "unit": "mg/dL",
+        "basis": "below = the OHDSI possible-range high of URIC_ACID (possible-ranges.json); min = below / 16.95, the smallest step from the canonical unit to another unit of this marker. No new medical number",
+        "sources": []
+      },
       "code": "URIC_ACID",
       "name": "Uric acid (serum)",
       "panels": [
@@ -4321,6 +4569,13 @@
         "LABCORP",
         "AUTHORED"
       ],
+      "range_scale": {
+        "min": 0.1,
+        "below": 100,
+        "unit": "uIU/mL",
+        "basis": "below = the OHDSI possible-range high of TSH (possible-ranges.json); min = below / 1000, the smallest step from the canonical unit to another unit of this marker. No new medical number",
+        "sources": []
+      },
       "code": "TSH",
       "name": "Thyroid stimulating hormone",
       "panels": [
@@ -4484,6 +4739,13 @@
         "UNIT_IDENTITY",
         "AUTHORED"
       ],
+      "range_scale": {
+        "min": 100,
+        "below": 1000,
+        "unit": "ng/dL",
+        "basis": "below = the OHDSI possible-range high of T3_TOTAL (possible-ranges.json); min = below / 10, the smallest step from the canonical unit to another unit of this marker. No new medical number",
+        "sources": []
+      },
       "code": "T3_TOTAL",
       "name": "Total triiodothyronine (T3)",
       "panels": [
@@ -4618,6 +4880,16 @@
         "UNIT_IDENTITY",
         "AUTHORED"
       ],
+      "range_scale": {
+        "min": 3.8928,
+        "below": 30.01,
+        "unit": "ug/dL",
+        "basis": "usual upper limits in open-access articles, lowest 9.49 and highest 12.31: PMC12205146 4.23 - 9.49, PMC10442974 5.23-12.31 ug/dL. Window = highest / and lowest x the square root of 10 (the part every limit allows)",
+        "sources": [
+          "https://pmc-oa-opendata.s3.amazonaws.com/PMC12205146.1/PMC12205146.1.txt",
+          "https://pmc-oa-opendata.s3.amazonaws.com/PMC10442974.1/PMC10442974.1.txt"
+        ]
+      },
       "code": "T4_TOTAL",
       "name": "Total thyroxine (T4)",
       "panels": [
@@ -4763,6 +5035,9 @@
         "UNIT_IDENTITY",
         "AUTHORED"
       ],
+      "range_scale": {
+        "hold": "the units are so close in scale that size cannot tell them apart"
+      },
       "code": "FT3",
       "name": "Free triiodothyronine (free T3)",
       "panels": [
@@ -4893,6 +5168,17 @@
         "UNIT_IDENTITY",
         "AUTHORED"
       ],
+      "range_scale": {
+        "min": 0.6008,
+        "below": 3.352,
+        "unit": "ng/dL",
+        "basis": "usual upper limits in open-access articles, lowest 1.06 and highest 1.9: PMC12205146 0.76 - 1.06, PMC13225879 0.8-1.8, PMC10026317 0.7 to 1.9 ng/dL. Window = highest / and lowest x the square root of 10 (the part every limit allows)",
+        "sources": [
+          "https://pmc-oa-opendata.s3.amazonaws.com/PMC12205146.1/PMC12205146.1.txt",
+          "https://pmc-oa-opendata.s3.amazonaws.com/PMC13225879.1/PMC13225879.1.txt",
+          "https://pmc-oa-opendata.s3.amazonaws.com/PMC10026317.1/PMC10026317.1.txt"
+        ]
+      },
       "code": "FT4",
       "name": "Free thyroxine (free T4)",
       "panels": [
@@ -5049,6 +5335,13 @@
         "PMC_SI",
         "AUTHORED"
       ],
+      "range_scale": {
+        "min": 27.76,
+        "below": 500,
+        "unit": "mg/dL",
+        "basis": "below = the OHDSI possible-range high of GLU_FASTING (possible-ranges.json); min = below / 18.018, the smallest step from the canonical unit to another unit of this marker. No new medical number",
+        "sources": []
+      },
       "code": "GLU_FASTING",
       "name": "Glucose, fasting",
       "panels": [
@@ -5204,6 +5497,13 @@
         "LABCORP",
         "AUTHORED"
       ],
+      "range_scale": {
+        "min": 11.11,
+        "below": 200,
+        "unit": "mg/dL",
+        "basis": "below = the OHDSI possible-range high of GLU_PP (possible-ranges.json); min = below / 18.018, the smallest step from the canonical unit to another unit of this marker. No new medical number",
+        "sources": []
+      },
       "code": "GLU_PP",
       "name": "Glucose, post-prandial (2 hours after meal)",
       "panels": [
@@ -5318,6 +5618,13 @@
         "LABCORP",
         "AUTHORED"
       ],
+      "range_scale": {
+        "min": 16.66,
+        "below": 300,
+        "unit": "mg/dL",
+        "basis": "below = the OHDSI possible-range high of GLU_RANDOM (possible-ranges.json); min = below / 18.018, the smallest step from the canonical unit to another unit of this marker. No new medical number",
+        "sources": []
+      },
       "code": "GLU_RANDOM",
       "name": "Glucose, random",
       "panels": [
@@ -5445,6 +5752,16 @@
         "AUTHORED",
         "HBA1C_CONSENSUS"
       ],
+      "range_scale": {
+        "min": 3.5,
+        "below": 20,
+        "unit": "%",
+        "basis": "an upper limit in % that is really mmol/mol is at least 20 (the possible-range high, possible-ranges.json); one in mmol/mol that is really % converts below 3.5 (NGSP/IFCC formula, any upper limit under 14.7 %). Arithmetic on cited numbers, no new medical limit",
+        "sources": [
+          "https://ngsp.org/ifcc.asp"
+        ],
+        "checked": "source URL carried from the dictionary's NGSP_IFCC source; not re-opened"
+      },
       "code": "HBA1C",
       "name": "Glycated hemoglobin (HbA1c)",
       "panels": [
@@ -5555,6 +5872,13 @@
         "LABCORP",
         "AUTHORED"
       ],
+      "range_scale": {
+        "min": 27.76,
+        "below": 500,
+        "unit": "mg/dL",
+        "basis": "below = the OHDSI possible-range high of GLU_FASTING (possible-ranges.json); min = below / 18.018, the smallest step from the canonical unit to another unit of this marker; an estimated average glucose is a glucose concentration. No new medical number",
+        "sources": []
+      },
       "code": "EAG",
       "name": "Estimated average glucose (from HbA1c)",
       "panels": [
@@ -5677,6 +6001,9 @@
         "CDC_VITD",
         "AUTHORED"
       ],
+      "range_scale": {
+        "hold": "open-access sources disagree on the upper limit (30 to 60 ng/mL as the preferred target, PMC12165969; 30 to 100 ng/mL, PMC12165969 and PMC3942730), no window fits both, and 100 ng/mL overlaps the nmol/L figures (75 to 250)"
+      },
       "code": "VITD_25OH",
       "name": "Vitamin D, 25-hydroxy (total)",
       "panels": [
@@ -5810,6 +6137,9 @@
         "CDC_VITD",
         "AUTHORED"
       ],
+      "range_scale": {
+        "hold": "the units are only about 2.5 times apart, so the possible-range high cannot anchor a window"
+      },
       "code": "VITD2_25OH",
       "name": "Vitamin D2, 25-hydroxy (ergocalciferol metabolite)",
       "panels": [
@@ -5904,6 +6234,9 @@
         "CDC_VITD",
         "AUTHORED"
       ],
+      "range_scale": {
+        "hold": "the units are only about 2.5 times apart, so the possible-range high cannot anchor a window"
+      },
       "code": "VITD3_25OH",
       "name": "Vitamin D3, 25-hydroxy (cholecalciferol metabolite)",
       "panels": [
@@ -6013,6 +6346,9 @@
         "UNIT_IDENTITY",
         "AUTHORED"
       ],
+      "range_scale": {
+        "hold": "the units are so close in scale that size cannot tell them apart"
+      },
       "code": "VITB12",
       "name": "Vitamin B12 (cobalamin)",
       "panels": [
@@ -6767,6 +7103,9 @@
         "PMC_SI",
         "AUTHORED"
       ],
+      "range_scale": {
+        "hold": "no possible range for this marker to build a window from"
+      },
       "code": "URINE_GLUCOSE",
       "name": "Urine glucose (dipstick)",
       "panels": [

@@ -190,6 +190,8 @@ dump_diagnostics() { # $1: flow name
 . scripts/ci/logcat-proof.sh
 # shellcheck source=scripts/ci/android-parts.sh
 . scripts/ci/android-parts.sh
+# shellcheck source=scripts/ci/run-groups.sh
+. scripts/ci/run-groups.sh
 DRIVER_LOST_COUNT=0
 # Before every flow attempt: the device must be in state "device". After a snapshot load the emulator's adbd can drop to "offline" a few seconds after
 # the boot check and the warm-up passed (job 157362276136: warm-up ok at 04:45:40, first flow "device offline" at 04:46:05). `adb reconnect offline`
@@ -462,6 +464,44 @@ seed_b() {
     case "$k" in MANAGED_ID | OTHER_ID | OTHER_NAME | PERSON_ID | WHO_A | NAME_A | WHO_B | OUT_CODE | OUT_VALUE | LATEST_CODE | LATEST_VALUE | BIG_CODE | BIG_VALUE | MANY_NAME | MANY_OUT_TOTAL | MANY_LATEST_TOTAL | MANY_OUT_HIDDEN_CODE | MANY_LATEST_HIDDEN_CODE) export "$k=$v" ;; esac
   done <<< "${out}"
 }
+# S5-B10 (STORY-015, STORY-084): "See on report", and values whose report is gone. The Standard owner's two flows also run at font scale 2.0.
+s015_seed() {
+  local out
+  out="$("$@")" || { echo "::error title=Seed failed::$* exited non-zero"; exit 1; }
+  HDL_ID="$(sed -n 's/^HDL_ID=//p' <<< "${out}")"
+  [ -n "${HDL_ID}" ] || { echo "::error title=Seed failed::$* printed no HDL_ID"; exit 1; }
+}
+s015_checks() {
+  local failed="" HDL_ID="" scale
+  if [ ! -f apps/mobile/src/reports/SeeOnReport.tsx ] || [ ! -f e2e/mobile/STORY-015-source-link.yaml ]; then
+    echo "::notice title=S5-B10 flows skipped::apps/mobile/src/reports/SeeOnReport.tsx or the STORY-015 flows are not in this tree; nothing to run."
+    return 0
+  fi
+  for scale in 1.0 2.0; do
+    s015_seed node e2e/support/seed-review.ts seed-review
+    adb shell settings put system font_scale "${scale}"
+    run_flow "STORY-015-source-link" -e "HDL_ID=${HDL_ID}" || failed="${failed} STORY-015-font${scale}"
+    run_flow "STORY-015-source-link-report" -e "HDL_ID=${HDL_ID}" || failed="${failed} STORY-015-report-font${scale}"
+    seed_b seed-trends
+    run_flow "STORY-084-source-deleted" || failed="${failed} STORY-084-font${scale}"
+  done
+  adb shell settings put system font_scale 1.0
+  # security: with a report page open, over a report (activity and page: 2 windows) and over a chart (activity, details and page: 3), every window of the app is FLAG_SECURE
+  s015_seed node e2e/support/seed-review.ts seed-review
+  run_flow "STORY-015-secure-report" -e "HDL_ID=${HDL_ID}" && bash scripts/ci/assert-secure-windows.sh 2 || failed="${failed} STORY-015-secure-report"
+  run_flow "STORY-015-secure-chart" -e "HDL_ID=${HDL_ID}" && bash scripts/ci/assert-secure-windows.sh 3 || failed="${failed} STORY-015-secure-chart"
+  s015_seed node e2e/support/seed-review.ts seed-review-calm
+  run_flow "STORY-015-source-link-calm" -e "HDL_ID=${HDL_ID}" || failed="${failed} STORY-015-calm"
+  s015_seed node e2e/support/seed-review-viewer.ts
+  run_flow "STORY-015-source-link-viewer" -e "HDL_ID=${HDL_ID}" || failed="${failed} STORY-015-viewer"
+  seed_b seed-trends-calm
+  run_flow "STORY-084-source-deleted-calm" || failed="${failed} STORY-084-calm"
+  bash scripts/ci/timing.sh mark "S5-B10 flows"
+  if [ -n "${failed}" ]; then
+    echo "::error title=S5-B10 checks failed::${failed}"
+    return 1
+  fi
+}
 # S5-B7 (STORY-026, STORY-027): the Trends flows. Seed `seed-trends` (Standard look) for the first two, `seed-trends-calm` (the owner chose Calm) for the Calm flow. Each flow signs in itself.
 s5b7_checks() {
   local failed=""
@@ -478,6 +518,27 @@ s5b7_checks() {
   bash scripts/ci/timing.sh mark "S5-B7 flows"
   if [ -n "${failed}" ]; then
     echo "::error title=S5-B7 checks failed::${failed}"
+    return 1
+  fi
+}
+# STORY-110 (agree again): three flows, each with its own seed (e2e/support/seed-s110.ts). Each flow is named in its own call, so that the parts and names checks see it.
+s110_seed() { # $1: seed command; sets S110_WHO, S110_NEW_OWNER and S110_MANAGED_ID from the printed NAME=value lines
+  local k v
+  S110_WHO="" S110_NEW_OWNER="" S110_MANAGED_ID=""
+  while IFS='=' read -r k v; do
+    case "$k" in WHO) S110_WHO="$v" ;; NEW_OWNER) S110_NEW_OWNER="$v" ;; MANAGED_ID) S110_MANAGED_ID="$v" ;; esac
+  done < <(node e2e/support/seed-s110.ts "$1")
+  [ -n "${S110_WHO}" ]
+}
+s110_checks() {
+  local failed="" S110_WHO S110_NEW_OWNER S110_MANAGED_ID
+  [ -f e2e/mobile/STORY-110-agree-again.yaml ] || return 0
+  { s110_seed seed-agree-again && run_flow "STORY-110-agree-again" -e "WHO=${S110_WHO}"; } || failed="${failed} STORY-110-agree-again"
+  { s110_seed seed-agree-again-owner && run_flow "STORY-110-agree-again-owner" -e "WHO=${S110_WHO}" -e "NEW_OWNER=${S110_NEW_OWNER}"; } || failed="${failed} STORY-110-agree-again-owner"
+  { s110_seed seed-agree-again-held && run_flow "STORY-110-agree-again-held" -e "WHO=${S110_WHO}" -e "MANAGED_ID=${S110_MANAGED_ID}"; } || failed="${failed} STORY-110-agree-again-held"
+  bash scripts/ci/timing.sh mark "STORY-110 flows"
+  if [ -n "${failed}" ]; then
+    echo "::error title=STORY-110 flows failed::${failed}"
     return 1
   fi
 }
@@ -657,7 +718,8 @@ s5b3_checks() {
   adb shell settings put system font_scale 2.0
   seed_b seed-summary
   summary_args
-  run_flow "STORY-028-health-summary" "${SUMMARY_ARGS[@]}" || failed="${failed} summary-standard-font200"
+  # at 200% text this person's page is about 15 tall cards long: 126 s were used two thirds of the way through the flow (job 159165105769), so 240 s would not be enough
+  FLOW_TIMEOUT=600 run_flow "STORY-028-health-summary" "${SUMMARY_ARGS[@]}" || failed="${failed} summary-standard-font200"
   airplane_off
   summary_hierarchy standard-font200 standard
   adb shell settings put system font_scale 1.0 > /dev/null 2>&1 || true
@@ -791,7 +853,7 @@ split_flow_env() { # one pair per line; ";" separates when present (values may t
 
 # Fast loop (android-flows.yml, docs/CI.md "Fast Android loop"): only the flows named in FLOWS_ONLY, after one seed group, then exit. Nothing else of the english boot runs.
 #   FLOWS_ONLY  space-separated flow names (files in e2e/mobile, without .yaml); each is checked against ^[A-Za-z0-9._-]+$ and for existence
-#   SEED_GROUP  none | joined | invites | s3:<cmd> | person:<cmd> | b:<cmd> | s5a:<cmd> | dup:<cmd> (<cmd> is a seed command of e2e/support/seed-slice3.ts, seed-person-choice.ts, seed-s5b.ts, seed-s5a.ts, seed-duplicates.ts)
+#   SEED_GROUP  none | joined | invites | s3:<cmd> | person:<cmd> | b:<cmd> | s5a:<cmd> | dup:<cmd> | s110:<cmd> (<cmd> is a seed command of e2e/support/seed-slice3.ts, seed-person-choice.ts, seed-s5b.ts, seed-s5a.ts, seed-duplicates.ts, seed-s110.ts)
 #   IDENTITY    stand-in identity to set after the seed (sister, owner, ...); `joined` and `invites` set sister themselves
 #   FLOW_ENV    KEY=VALUE pairs passed to every flow with -e: separated by ";" when a value holds spaces (end with ";" for a single such pair), else by spaces. What a seed printed is passed automatically.
 # The seed runs once, before the first flow (the state is not reset between flows, as in a real run order); list one flow per run when a flow changes its own data.
@@ -804,6 +866,7 @@ if [ -n "${FLOWS_ONLY:-}" ]; then
     invites) seed_invites; set_identity sister; extra+=(-e "INVITE_LINK=${INVITE_LINK}" -e "USED_INVITE_LINK=${USED_INVITE_LINK}") ;;
     s3:*) seed_s3 "${SEED_GROUP#s3:}" ;;
     person:*) seed_person_choice "${SEED_GROUP#person:}" ;;
+    s110:*) while IFS='=' read -r k v; do case "$k" in WHO | NEW_OWNER | MANAGED_ID) extra+=(-e "${k}=${v}") ;; esac; done < <(node e2e/support/seed-s110.ts "${SEED_GROUP#s110:}") ;;
     b:*) seed_b "${SEED_GROUP#b:}"; for v in MANAGED_ID OTHER_ID OTHER_NAME PERSON_ID WHO_A NAME_A WHO_B; do [ -z "${!v:-}" ] || extra+=(-e "${v}=${!v}"); done ;;
     s5a:*) a7_seed "${SEED_GROUP#s5a:}"; for v in WHO VIEWER PERSON_ID OWNER_PROFILE PATIENT_A PATIENT_B RAVI; do [ -z "${!v:-}" ] || extra+=(-e "${v}=${!v}"); done ;;
     dup:*) dup_seed "${SEED_GROUP#dup:}"; for v in WHO PARENT OWNER_PROFILE; do [ -z "${!v:-}" ] || extra+=(-e "${v}=${!v}"); done ;;
@@ -871,6 +934,32 @@ group_a7_instrumented() { s5a7_instrumented_checks; }
 # S5-A8 (suggestions) and S5-A9 (duplicates) use the picker: a7_prepare does the pushes and the one warm-up pick from Downloads that the upload flows did before them when all ran on one emulator.
 group_a8_suggestions() { a7_prepare; s5a8_checks; }
 group_a9_duplicates() { a7_prepare; s5a9_checks; }
+# S5-A12 (the values of a report are saved, STORY-108): the save-values driver, e2e/mobile/STORY-108-save-values.sh; only the environment around it is here. It adds through the picker too.
+s5a12_checks() {
+  local failed="" ashim mshim dname
+  if [ ! -f e2e/mobile/STORY-108-save-values.sh ] || [ ! -f apps/mobile/src/upload/ValueLines.tsx ]; then
+    echo "::notice title=S5-A12 flow skipped::the driver or the value lines are not in this tree; nothing to run."
+    return 0
+  fi
+  local -x FLOW_TIMEOUT=240
+  ashim="$(a7_adb_shim)"; mshim="$(a7_maestro_shim)"
+  export MAESTRO_OUT APP_ID FHR_REPO_ROOT="$(pwd)" PKG="${APP_ID}"
+  export PSQL="psql ${SUPABASE_DB_URL}"
+  rm -f "${MAESTRO_OUT}/a7-driver-failed.txt"
+  echo "--- STORY-108-save-values.sh (Standard, then Calm at font scale 2.0)"
+  PATH="${ashim}:${mshim}:${PATH}" sh e2e/mobile/STORY-108-save-values.sh || failed="save-values-script"
+  if [ -r "${MAESTRO_OUT}/a7-driver-failed.txt" ]; then
+    while read -r dname; do [ -z "${dname}" ] || dump_diagnostics "${dname}"; done < "${MAESTRO_OUT}/a7-driver-failed.txt"
+  fi
+  adb shell settings put system font_scale 1.0 > /dev/null 2>&1 || true
+  adb shell rm -f /sdcard/Download/fhr-fixture-values.pdf > /dev/null 2>&1 || true
+  bash scripts/ci/timing.sh mark "S5-A12 flow and device checks"
+  if [ -n "${failed}" ]; then
+    echo "::error title=S5-A12 checks failed::${failed}"
+    return 1
+  fi
+}
+group_a12_save_values() { a7_prepare; s5a12_checks; }
 group_error_boundary() {
   local -x FLOW_TIMEOUT=240
   # STORY-096 (S5-0b): the crash proof runs on every run, although the flow is tagged nightly (the tag is not used here). The logcat proof follows it
@@ -894,7 +983,7 @@ group_account_rights() { # STORY-088 as the owner (refused, nothing is deleted),
   run_flow "STORY-088-delete-account"
 }
 group_emergency() { s5b3_checks; }
-group_trends() { s5b7_checks; }
+group_trends() { s5b7_checks; s110_checks; }
 group_update_check() { local -x FLOW_TIMEOUT=240; s089_checks; }
 group_values_to_check() { local -x FLOW_TIMEOUT=240; s5a11_checks; }
 group_reports() {
@@ -909,6 +998,7 @@ group_reports() {
     run_flow "STORY-071-activity-reports"
   fi
 }
+group_source_links() { local -x FLOW_TIMEOUT=480; s015_checks; }
 group_whose_reports() {
   local -x FLOW_TIMEOUT=240
   # S5-B4 (STORY-058, "Whose reports?"): on every run while the flow is in the tree (the nightly tag is not used here). The flow signs in as brother itself (the identity link), so no set_identity. It goes
@@ -1055,11 +1145,9 @@ if [ "${MODE}" = "english" ]; then
   for g in ${groups}; do
     declare -F "group_${g}" > /dev/null || { echo "::error::no group_${g} in run-maestro.sh"; exit 2; }
   done
-  for g in ${groups}; do
-    echo "--- group ${g} (part ${ANDROID_PART:-all})"
-    "group_${g}"
-    bash scripts/ci/timing.sh mark "group ${g}"
-  done
+  # every group runs even when one fails; the part then ends red and names them (scripts/ci/run-groups.sh)
+  # shellcheck disable=SC2086
+  run_groups ${groups}
   exit 0
 fi
 

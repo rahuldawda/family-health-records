@@ -1,0 +1,15 @@
+{
+  "fixture_id": "md03-control-hgb",
+  "synthetic": true,
+  "finding": "M-D",
+  "control": true,
+  "values": [
+    {
+      "printed_name": "Hemoglobin",
+      "value_text": "13.2",
+      "unit": "g/dL",
+      "marker_code": "HGB",
+      "outcome": "ok"
+    }
+  ]
+}

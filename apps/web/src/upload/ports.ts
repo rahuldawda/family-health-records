@@ -1,9 +1,9 @@
 // S5-A6: the browser's ports for the upload job (packages/core/src/extraction/upload-job.ts): the engine workers of S5-A3, the lossless photo clean, the family API and the one PUT to the storage origin.
 // Nothing here holds a file name, logs a value, or makes a blob URL.
-import { classifyPages, cleanImageBytes, evidenceOf, jpegOrientation, log, onSuggestFailure, pageTextsOfYielding, parseRemovalThresholds, planRemoval, removalThresholds, type FamilyApi, type RemovalThresholds, type UploadPorts } from '@fhr/core';
+import { classifyPages, cleanImageBytes, evidenceOf, jpegOrientation, log, onSuggestFailure, pageTextsOfYielding, paintsPicture, parseRemovalThresholds, planRemoval, removalThresholds, type FamilyApi, type RemovalThresholds, type UploadPorts } from '@fhr/core';
 import { DEFAULT_LIMITS } from '@fhr/core/pdf/limits';
 import { sha256Hex } from '../engines/hasher.ts';
-import { analyseFile, optimiseFile, processFile, readTexts } from '../engines/pipeline.ts';
+import { analyseFile, optimiseFile, processFile, readBlank, readImages, readTexts } from '../engines/pipeline.ts';
 
 /** The cap of the test stacks, read only in the E2E build (VITE_E2E_STANDIN=1): a shell that happens to export it cannot change a production build. The production cap is provisional (TL-7); with none, the engine's own input limit applies, so a file is never read whole before it is known to fit. */
 export function uploadCap(raw: unknown = import.meta.env.VITE_E2E_STANDIN === '1' ? import.meta.env.VITE_E2E_MAX_UPLOAD_BYTES : undefined): number {
@@ -11,7 +11,7 @@ export function uploadCap(raw: unknown = import.meta.env.VITE_E2E_STANDIN === '1
   return Number.isSafeInteger(n) && n >= 1 ? Math.min(n, DEFAULT_LIMITS.maxInputBytes) : DEFAULT_LIMITS.maxInputBytes;
 }
 
-/** The shipped removal thresholds are not calibrated yet (all null: no page is removed by signals). The E2E build alone may carry provisional ones in VITE_E2E_REMOVAL_THRESHOLDS; the production build never reads them. */
+/** The shipped thresholds (packages/core/src/extraction/thresholds.json). The E2E build alone may carry its own in VITE_E2E_REMOVAL_THRESHOLDS; the production build never reads them. */
 function thresholds(): RemovalThresholds {
   if (import.meta.env.VITE_E2E_STANDIN === '1' && typeof import.meta.env.VITE_E2E_REMOVAL_THRESHOLDS === 'string') {
     try { return parseRemovalThresholds({ removal: JSON.parse(import.meta.env.VITE_E2E_REMOVAL_THRESHOLDS) }); } catch { /* unreadable: the shipped ones */ }
@@ -67,6 +67,7 @@ export function browserPorts(o: { api: FamilyApi; token: () => Promise<string | 
   registerSuggestLogging();
   let held: string[] = [];
   let seen: { bytes: Uint8Array; layouts: Awaited<ReturnType<typeof analyseFile>> } | null = null; // the layouts of the last optimise step, reused when no page was removed
+  let kept: { bytes: Uint8Array; layouts: Awaited<ReturnType<typeof analyseFile>> } | null = null; // the stored copy's layouts, from pageTexts to layouts
   const withToken = async <T,>(fn: (token: string) => Promise<T>): Promise<T> => {
     const token = await o.token();
     if (!token) throw new Error('no session');
@@ -74,21 +75,26 @@ export function browserPorts(o: { api: FamilyApi; token: () => Promise<string | 
   };
   return {
     takeTexts: () => { const x = held; held = []; return x; },
-    forget: () => { held = []; seen = null; }, // a stopped or cancelled job keeps no page text in memory
+    forget: () => { held = []; seen = null; kept = null; }, // a stopped or cancelled job keeps no page text in memory
     limits: { maxUploadBytes: uploadCap() },
     engines: {
       async strip(bytes) {
         const r = await processFile(bytes);
         return r.ok ? { ok: true, bytes: r.bytes, pageCount: r.pageCount } : { ok: false, reason: r.reason };
       },
-      async optimise(cleaned) {
-        // which pages hold nothing (S5-A4's classifier, on the text and shapes of each page); with none to take out the cleaned copy is the one stored
+      async optimise(cleaned, picked) {
+        // STORY-007: only a page proven blank, in the file as picked, is removed; with none the cleaned copy is the one stored
         const layouts = await analyseFile(cleaned);
         seen = { bytes: cleaned, layouts };
         if (!layouts) return { ok: false };
+        const cfg = { ...thresholds(), blankOnly: true }; // the E2E override cannot turn the other kinds back on
+        const blank = picked ? await readBlank(picked) : null;
+        if (blank === null || blank.length !== layouts.length || !blank.includes(true)) return { ok: false };
         const hasText = layouts.some((p) => p.items.length > 0);
-        const evidence = layouts.map((p) => evidenceOf({ text: { page: p.page, width: p.width, height: p.height, items: p.items }, graphicsAreaFraction: p.graphicsAreaFraction, inkCoverage: null, textState: hasText ? 'ok' : 'too_little' }));
-        const cfg = thresholds();
+        // second locks, each from another reader: the engine sees no text, no drawn shape and no picture on the page either
+        const seenImages = await readImages(cleaned, cleaned);
+        const pictures = (i: number): boolean | null => paintsPicture(seenImages !== null && seenImages.pages.length === layouts.length ? seenImages.pages[i] : null);
+        const evidence = layouts.map((p, i) => evidenceOf({ text: { page: p.page, width: p.width, height: p.height, items: p.items }, graphicsAreaFraction: p.graphicsAreaFraction, inkCoverage: null, textState: hasText ? 'ok' : 'too_little', pictures: pictures(i), provablyBlank: blank[i] === true }));
         const plan = planRemoval(classifyPages(evidence, cfg), cfg);
         if (plan.remove.length === 0) return { ok: false };
         const r = await optimiseFile(cleaned, plan);
@@ -108,8 +114,20 @@ export function browserPorts(o: { api: FamilyApi; token: () => Promise<string | 
         const texts = await readTexts(finalBytes);
         const layouts = seen !== null && seen.bytes === finalBytes ? seen.layouts : await analyseFile(finalBytes).catch(() => null);
         seen = null;
+        kept = { bytes: finalBytes, layouts };
         held = layouts ? await pageTextsOfYielding(layouts.map((l) => ({ page: l.page, width: l.width, height: l.height, items: l.items }))) : []; // yields between pages
         return texts;
+      },
+      // S5-A12: what the value reader needs. A page whose images cannot be told reports none, so it is not read as born-digital
+      async layouts(finalBytes, pickedBytes) {
+        const pages = kept !== null && kept.bytes === finalBytes ? kept.layouts : await analyseFile(finalBytes);
+        kept = null;
+        if (!pages) return null;
+        const images = await readImages(finalBytes, pickedBytes);
+        return {
+          pages: pages.map((p, i) => ({ page: p.page, width: p.width, height: p.height, items: p.items, ...(images && images.pages.length === pages.length ? images.pages[i] : null) })),
+          metadata: images?.metadata,
+        };
       },
     },
     hash: (bytes) => sha256Hex(bytes),
@@ -118,11 +136,13 @@ export function browserPorts(o: { api: FamilyApi; token: () => Promise<string | 
       // S5-A9: the hashes go in the POST body to our own backend and nowhere else; a failure is "could not check", never "no match"
       findDuplicateDocuments: (hashes) => withToken((t) => o.api.findDuplicateDocuments(t, hashes)).catch(() => ({ ok: false as const })),
       savePages: (id, pages) => withToken((t) => o.api.savePages(t, id, pages)),
+      saveValues: (rows) => withToken((t) => o.api.saveValues(t, rows)),
       async put(url, headers, bytes) {
         const res = await fetch(url, { method: 'PUT', headers, body: bytes as Uint8Array<ArrayBuffer>, credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store' });
         return res.ok;
       },
       complete: (id) => withToken((t) => o.api.completeUpload(t, id)),
+      abandonUpload: (id) => withToken((t) => o.api.abandonUpload(t, id)).catch(() => false),
     },
     log: (_event, fields) => { logFailure(fields?.errorCode ?? 'save_failed'); },
   };

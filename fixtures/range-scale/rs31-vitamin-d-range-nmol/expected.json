@@ -1,0 +1,17 @@
+{
+  "fixture_id": "rs31-vitamin-d-range-nmol",
+  "synthetic": true,
+  "control": false,
+  "value": {
+    "printed_name": "Vitamin D 25-OH",
+    "value_text": "20",
+    "unit": "ng/mL",
+    "flag": null,
+    "ref_range_text": "< 250",
+    "marker_code": "VITD_25OH",
+    "ref_low": null,
+    "ref_high": null,
+    "status": "no_range",
+    "routing": "pending"
+  }
+}

@@ -14,6 +14,8 @@ export interface InviteCreateScreenProps {
   onBack?: () => void;
   role?: InviteRole | null;
   handover?: boolean;
+  /** The person is already chosen (STORY-110 AC16): neither the "for a person" tick nor the list is drawn. */
+  fixedPerson?: boolean;
   forPersonId?: string | null;
   adultTicked?: boolean;
   /** Managed people with no account. The screen offers only those 18 or older (a child cannot be handed over, STORY-065 AC9). */
@@ -58,13 +60,13 @@ export function InviteCreateScreen(p: InviteCreateScreenProps) {
         rows={ROLES.map((r) => ({ id: r, testId: `invite-role-${r}`, checked: p.role === r, children: <><strong>{t(roleNameKey[r])}</strong><span className="radio-meaning">{t(roleMeaningKey[r])}</span></> }))}
         onPick={(id) => p.onRole(id as InviteRole)}
       />
-      {adults.length > 0 ? (
+      {adults.length > 0 && !p.fixedPerson ? (
         <label className="check-row" data-testid="invite-for-switch">
           <input type="checkbox" checked={p.handover ?? false} onChange={(e) => p.onHandover?.(e.target.checked)} />
           <span>{t('signin.new.forPerson')}</span>
         </label>
       ) : null}
-      {p.handover && adults.length > 0 ? (
+      {p.handover && adults.length > 0 && !p.fixedPerson ? (
         <RadioRows
           label={t('signin.new.forPerson')}
           rows={adults.map((x) => ({ id: x.id, testId: `invite-for-${x.id}`, checked: p.forPersonId === x.id, children: <strong>{x.name}</strong> }))}

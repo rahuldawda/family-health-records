@@ -1,6 +1,6 @@
 // STORY-101 AC1-AC5, AC8, AC9, AC10, AC14 through the real Edge Functions (docs/testing/SLICE4_ACCEPTANCE.md section S4-4).
 //   POST withdraw-consent          {profile_id}                     -> 200 {undo_until, delete_by, backups_gone_by} (ISO dates the server computed: t + 7, 23, 30 days)
-//   POST undo-consent-withdrawal   {profile_id, method, attested}   -> 200 {ok: true}
+//   POST undo-consent-withdrawal   {profile_id, method, attested, text_version}-> 200 {ok: true}
 //   errors, always {error: code}: 401 no or bad token, 400 bad_request, 404 not_found, 403 forbidden, 400 invalid_target, 400 consent_missing, 409 not_withdrawn, 409 undo_expired
 // Needs `supabase start`, `supabase functions serve`, the stand-in provider and FUNCTIONS_LOG_FILE (CI job `functions`).
 import { readFileSync } from 'node:fs';
@@ -35,7 +35,7 @@ const child = async (name = 'Withdraw Kid') => {
   return id;
 };
 const withdraw = (who: Pick<Actor, 'accessToken'> | null, profile: unknown) => call('withdraw-consent', who, { profile_id: profile });
-const undo = (who: Pick<Actor, 'accessToken'> | null, profile: unknown, method: unknown = 'oral', attested: unknown = true) => call('undo-consent-withdrawal', who, { profile_id: profile, method, attested });
+const undo = (who: Pick<Actor, 'accessToken'> | null, profile: unknown, method: unknown = 'oral', attested: unknown = true, version = 'managed-985a8bdb') => call('undo-consent-withdrawal', who, { profile_id: profile, method, attested, text_version: version });
 const body = async (r: Response) => (await r.json()) as Record<string, string>;
 
 describe('STORY-101 withdraw over the real API', () => {
@@ -151,8 +151,8 @@ describe('STORY-101 AC10 undo over the real API', () => {
     const k = await child();
     const before = await db.rows(`select approved_at, approved_by from public.profiles where id = '${k}'`);
     await withdraw(w.O, k);
-    expect((await undo(w.O, k, 'oral', true)).status, 'the adult method is wrong for a child').toBe(400);
-    expect((await undo(w.O, k, 'button', true)).status).toBe(200);
+    expect((await undo(w.O, k, 'oral', true, 'parental-2ce4c48d')).status, 'the adult method is wrong for a child').toBe(400);
+    expect((await undo(w.O, k, 'button', true, 'parental-2ce4c48d')).status).toBe(200);
     expect(await db.rows(`select approved_at, approved_by from public.profiles where id = '${k}'`)).toEqual(before);
   });
 });

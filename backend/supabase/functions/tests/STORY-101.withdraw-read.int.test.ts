@@ -133,7 +133,7 @@ describe('STORY-101 AC10 the list of withdrawn profiles', () => {
     expect(await listed(w.O)).toEqual([]);
     await withdraw(w.O, x);
     expect(await listed(w.O)).toHaveLength(1);
-    expect((await call('undo-consent-withdrawal', w.O, { profile_id: x, method: 'oral', attested: true })).status).toBe(200);
+    expect((await call('undo-consent-withdrawal', w.O, { profile_id: x, method: 'oral', attested: true, text_version: 'managed-985a8bdb' })).status).toBe(200);
     expect(await listed(w.O)).toEqual([]);
   });
 

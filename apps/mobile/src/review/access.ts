@@ -5,7 +5,7 @@ import { accountIdFromToken, buildFamily, mayAnswerFor, todayInIndia, type Famil
 interface Access { role: Role | null; ownPersonId: string | null }
 let access: Access = { role: null, ownPersonId: null };
 let target: { personId: string | null; documentId: string | null } = { personId: null, documentId: null };
-let opener: (() => void) | null = null;
+let opener: ((fromHome: boolean) => void) | null = null;
 const listeners = new Set<() => void>();
 /** The Home card's counts, per person, kept until the review changes something: a tab change does not read them again. */
 const countsCache = new Map<string, { waiting: number; checked: number }>();
@@ -19,11 +19,11 @@ export const clearReviewAccess = (): void => { access = { role: null, ownPersonI
 export const mayAnswer = (personId: string): boolean => mayAnswerFor(access.role, personId, access.ownPersonId);
 export const reviewTarget = (): { personId: string | null; documentId: string | null } => target;
 /** The app root registers how the review screens open (it owns the screen state). */
-export function registerReviewOpener(open: (() => void) | null): void { opener = open; }
+export function registerReviewOpener(open: ((fromHome: boolean) => void) | null): void { opener = open; }
 /** The one entry into Values to check (VR-1) for a person; with a report, VR-2 starts at that report's first waiting value. Screens that own a "Check them" line call this. */
-export function openValuesToCheck(personId: string, documentId?: string): void {
+export function openValuesToCheck(personId: string, documentId?: string, backToHome = false): void {
   target = { personId, documentId: documentId ?? null };
-  opener?.();
+  opener?.(backToHome);
 }
 
 /** Reads the role once when `active` and shares it with `mayAnswer`. Returns the role, 'loading', or null when it could not be read. */

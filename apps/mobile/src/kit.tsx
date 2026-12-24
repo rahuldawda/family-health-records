@@ -1,7 +1,7 @@
 // Small building blocks shared by the slice 2 screens: the screen frame, text styles and the three button kinds (tokens.md sections 2, 5, 6).
 // Standard scale (18 sp text, 56 dp main buttons) until a person has chosen a look (owner decision 20 Dec 2026, option B). The Calm scale applies only after Calm is chosen at setup (CM-1).
-import { createContext, useContext, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { AccessibilityInfo, findNodeHandle, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, TouchableWithoutFeedback, useColorScheme, View, type TextStyle } from 'react-native';
+import { createContext, useContext, useEffect, useRef, useState, type ComponentRef, type ReactNode, type Ref } from 'react';
+import { AccessibilityInfo, findNodeHandle, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, TouchableWithoutFeedback, useColorScheme, View, type ScrollViewInstance, type TextStyle } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { color, radius, size, space, type ColorScheme, type, typeCalm } from '@fhr/ui';
@@ -33,6 +33,8 @@ export function useScale() {
     body: { fontSize: t.body.size, lineHeight: t.body.lineHeight },
     label: { fontSize: t.label.size, lineHeight: t.label.lineHeight },
     buttonMin: calm ? size.targetCalm : size.targetMain,
+    small: { fontSize: t.bodySmall.size, lineHeight: t.bodySmall.lineHeight },
+    rowMin: calm ? size.rowCalm : 72,
   } as const;
 }
 
@@ -46,8 +48,11 @@ const weight = (w: number) => String(w) as TextStyle['fontWeight'];
  * phone or at 200% text. `header` is the same for Back: fixed above the text, so Back never scrolls away and sits in the same place on every screen. The footer keeps the bottom safe-area inset and scrolls on its own only if it ever outgrows 45% of the screen.
  */
 // keyboardShouldPersistTaps: with the keyboard open, the first press on a button does what it says instead of only closing the keyboard.
-export function Screen({ children, footer, header }: { children: ReactNode; footer?: ReactNode; header?: ReactNode }) {
+export function Screen({ children, footer, header, toEnd, showY, scrollRef }: { children: ReactNode; footer?: ReactNode; header?: ReactNode; /** Open at the end: the row that gets the focus is the last thing. Read once, as the screen appears. */ toEnd?: boolean; /** Scroll the body to this height, once it is known (a name that gets the focus). */ showY?: number | null; /** For a screen that scrolls its own content to a place (the report page's framed row); not with `toEnd` or `showY`. */ scrollRef?: Ref<ScrollViewInstance> }) {
   const c = useColors();
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const end = useRef(toEnd === true);
+  useEffect(() => { if (showY !== null && showY !== undefined) scroll.current?.scrollTo({ y: showY, animated: false }); }, [showY]);
   // targetSdk 36 draws edge to edge: keep content clear of the status and navigation bars.
   const insets = useSafeAreaInsets();
   const side = { paddingLeft: insets.left + space[4], paddingRight: insets.right + space[4] };
@@ -55,6 +60,8 @@ export function Screen({ children, footer, header }: { children: ReactNode; foot
     <View style={{ flex: 1, backgroundColor: c.surface }}>
       {header ? <View style={{ paddingTop: insets.top + space[2], ...side }}>{header}</View> : null}
       <ScrollView
+        ref={scrollRef ?? scroll}
+        onContentSizeChange={() => { if (!end.current) return; end.current = false; scroll.current?.scrollToEnd({ animated: false }); }}
         keyboardShouldPersistTaps="handled"
         style={{ flex: 1 }}
         contentContainerStyle={{ paddingTop: header ? space[2] : insets.top + space[6], paddingBottom: footer ? space[3] : insets.bottom + space[4], ...side }}
@@ -142,13 +149,14 @@ export function Field(p: {
   keyboardType?: 'default' | 'numeric' | 'email-address'; autoComplete?: 'name' | 'off'; maxLength?: number; onBlur?: () => void;
 }) {
   const c = useColors();
+  const sc = useScale();
   return (
     <View>
-      <Text style={[styles.body, { color: c.onSurface, marginBottom: space[1], marginTop: space[3], fontWeight: weight(type.label.weight) }]}>{p.label}</Text>
+      <Text style={[styles.body, sc.body, { color: c.onSurface, marginBottom: space[1], marginTop: space[3], fontWeight: weight(type.label.weight) }]}>{p.label}</Text>
       <TextInput
         testID={p.testID} accessibilityLabel={p.label} value={p.value} onChangeText={p.onChangeText} keyboardType={p.keyboardType} autoComplete={p.autoComplete} maxLength={p.maxLength} onBlur={p.onBlur} autoCapitalize="none" autoCorrect={false}
         style={{
-          minHeight: STANDARD_SCALE.fieldMinHeight, fontSize: STANDARD_SCALE.bodySize, color: c.onSurface, borderRadius: radius.sm, borderWidth: 2,
+          minHeight: sc.calm ? size.targetCalm : STANDARD_SCALE.fieldMinHeight, fontSize: sc.body.fontSize, color: c.onSurface, borderRadius: radius.sm, borderWidth: 2,
           borderColor: p.invalid ? c.error : c.outline, paddingHorizontal: space[3],
         }}
       />
@@ -159,13 +167,14 @@ export function Field(p: {
 /** One row of a radio list: bold title, optional one-line meaning, 72 dp tall. A press target that is not a button, so a screen reader reads it as a radio. */
 export function RadioRow({ title, meaning, checked, onPress, testID }: { title: string; meaning?: string; checked: boolean; onPress: () => void; testID?: string }) {
   const c = useColors();
+  const sc = useScale();
   return (
     <TouchableWithoutFeedback accessibilityRole="radio" accessibilityLabel={meaning ? [title, meaning].join('. ') : title} accessibilityState={{ checked }} testID={testID} onPress={onPress}>
-      <View style={[styles.rowBox, { borderColor: checked ? c.primary : c.outlineVariant, backgroundColor: checked ? c.primaryContainer : 'transparent' }]}>
-        <View importantForAccessibility="no" style={[styles.mark, { borderRadius: 12, borderColor: c.primary, backgroundColor: checked ? c.primary : 'transparent' }]} />
+      <View style={[styles.rowBox, sc.calm && styles.rowCalm, { borderColor: checked ? c.primary : c.outlineVariant, backgroundColor: checked ? c.primaryContainer : 'transparent' }]}>
+        <View importantForAccessibility="no" style={[styles.mark, sc.calm && styles.markCalm, { borderRadius: sc.calm ? 14 : 12, borderColor: c.primary, backgroundColor: checked ? c.primary : 'transparent' }]} />
         <View style={styles.flex}>
-          <Text style={[styles.body, { color: c.onSurface, fontWeight: weight(type.label.weight), marginBottom: 0 }]}>{title}</Text>
-          {meaning ? <Text style={[styles.body, { color: c.onSurfaceVariant, marginBottom: 0 }]}>{meaning}</Text> : null}
+          <Text style={[styles.body, sc.body, { color: c.onSurface, fontWeight: weight(type.label.weight), marginBottom: 0 }]}>{title}</Text>
+          {meaning ? <Text style={[styles.body, sc.body, { color: c.onSurfaceVariant, marginBottom: 0 }]}>{meaning}</Text> : null}
         </View>
       </View>
     </TouchableWithoutFeedback>
@@ -175,11 +184,12 @@ export function RadioRow({ title, meaning, checked, onPress, testID }: { title: 
 /** A tick row (checkbox or switch): the words beside a mark, 56 dp tall. */
 export function CheckRow({ label, checked, onPress, testID, kind = 'checkbox' }: { label: string; checked: boolean; onPress: () => void; testID?: string; kind?: 'checkbox' | 'switch' }) {
   const c = useColors();
+  const sc = useScale();
   return (
     <TouchableWithoutFeedback accessibilityRole={kind} accessibilityLabel={label} accessibilityState={{ checked }} testID={testID} onPress={onPress}>
-      <View style={[styles.rowBox, { minHeight: STANDARD_SCALE.fieldMinHeight, borderColor: c.outlineVariant, backgroundColor: c.surfaceContainer }]}>
-        <View importantForAccessibility="no" style={[styles.mark, { borderRadius: radius.xs, borderColor: c.primary, backgroundColor: checked ? c.primary : 'transparent' }]} />
-        <Text style={[styles.body, styles.flex, { color: c.onSurface, marginBottom: 0 }]}>{label}</Text>
+      <View style={[styles.rowBox, { minHeight: sc.calm ? size.rowCalm : STANDARD_SCALE.fieldMinHeight, borderColor: c.outlineVariant, backgroundColor: c.surfaceContainer }]}>
+        <View importantForAccessibility="no" style={[styles.mark, sc.calm && styles.markCalm, { borderRadius: radius.xs, borderColor: c.primary, backgroundColor: checked ? c.primary : 'transparent' }]} />
+        <Text style={[styles.body, sc.body, styles.flex, { color: c.onSurface, marginBottom: 0 }]}>{label}</Text>
       </View>
     </TouchableWithoutFeedback>
   );
@@ -188,7 +198,8 @@ export function CheckRow({ label, checked, onPress, testID, kind = 'checkbox' }:
 /** A small label in a pill (a chip). */
 export function Chip({ children, testID }: { children: ReactNode; testID?: string }) {
   const c = useColors();
-  return <Text testID={testID} style={[styles.chip, { backgroundColor: c.surfaceContainer, color: c.onSurface }]}>{children}</Text>;
+  const sc = useScale();
+  return <Text testID={testID} style={[styles.chip, sc.small, { backgroundColor: c.surfaceContainer, color: c.onSurface }]}>{children}</Text>;
 }
 
 /** A bottom sheet over the screen. Content stays in the same React tree, so the screen's state and test ids carry over. */
@@ -204,19 +215,21 @@ export function Sheet({ children, onClose }: { children: ReactNode; onClose: () 
 }
 
 type Kind = 'primary' | 'outlined' | 'text';
-export function Button({ kind, label, onPress, testID, disabled, icon, danger, hint, focusRef, pressWhenDisabled }: { kind: Kind; /** Receives the node, so a screen can move TalkBack focus back to this button. */ focusRef?: (node: unknown) => void; /** The press handler still runs while the button is marked disabled (it shows why instead of doing nothing). */ pressWhenDisabled?: boolean; label: string; onPress: () => void; testID?: string; disabled?: boolean; icon?: string; danger?: boolean; /** Read after the label by TalkBack (who a button is about). */ hint?: string }) {
+export function Button({ kind, label, onPress, testID, disabled, icon, danger, hint, focusRef, pressWhenDisabled, row, focus, flush }: { /** No side padding, so the words line up with the text above. */ flush?: boolean; /** A row of a list (at least 72, Calm 80). */ row?: boolean; /** Put TalkBack focus on this button when it appears. */ focus?: boolean; kind: Kind; /** Receives the node, so a screen can move TalkBack focus back to this button. */ focusRef?: (node: unknown) => void; /** The press handler still runs while the button is marked disabled (it shows why instead of doing nothing). */ pressWhenDisabled?: boolean; label: string; onPress: () => void; testID?: string; disabled?: boolean; icon?: string; danger?: boolean; /** Read after the label by TalkBack (who a button is about). */ hint?: string }) {
   const c = useColors();
   const sc = useScale();
   const accent = danger ? c.error : c.primary;
+  const ref = useRef<ComponentRef<typeof View>>(null);
+  useEffect(() => { if (focus) focusNode({ handleOf: (n) => findNodeHandle(n as never) ?? null, setFocus: (h) => AccessibilityInfo.setAccessibilityFocus(h) }, ref.current); }, [focus]);
   const bg = kind === 'primary' ? accent : 'transparent';
   const fg = disabled ? c.onSurfaceVariant : kind === 'primary' ? (danger ? c.surface : c.onPrimary) : accent;
   // disabled: no primary or error colour; a text button has neither fill nor border
   const off = disabled && kind !== 'text' ? disabledBox(c, kind === 'primary') : null;
   return (
     <Pressable
-      ref={focusRef} accessibilityRole="button" accessibilityLabel={label} accessibilityHint={hint} accessibilityState={{ disabled: disabled ?? false }} testID={testID}
+      ref={(node) => { ref.current = node; focusRef?.(node); }} accessibilityRole="button" accessibilityLabel={label} accessibilityHint={hint} accessibilityState={{ disabled: disabled ?? false }} testID={testID}
       onPress={disabled && !pressWhenDisabled ? undefined : onPress}
-      style={[styles.button, { minHeight: sc.buttonMin, flexDirection: 'row', backgroundColor: bg, borderColor: kind === 'text' ? 'transparent' : accent }, off]}
+      style={[styles.button, { minHeight: row ? sc.rowMin : sc.buttonMin, flexDirection: 'row', backgroundColor: bg, borderColor: kind === 'text' ? 'transparent' : accent }, flush ? { paddingHorizontal: 0 } : null, off]}
     >
       {icon ? <Text importantForAccessibility="no" accessibilityElementsHidden style={[styles.buttonText, sc.label, { color: fg, marginRight: space[2] }]}>{icon}</Text> : null}
       <Text style={[styles.buttonText, sc.label, { color: fg }]}>{label}</Text>
@@ -237,6 +250,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: space[5], marginTop: space[4],
   },
   rowBox: { flexDirection: 'row', alignItems: 'center', minHeight: 72, padding: space[3], marginBottom: space[2], borderWidth: 2, borderRadius: radius.md },
+  rowCalm: { minHeight: size.rowCalm },
+  markCalm: { width: 28, height: 28 },
   mark: { width: 24, height: 24, borderWidth: 2, marginRight: space[3] },
   chip: { alignSelf: 'flex-start', marginTop: space[1], marginRight: space[2], paddingHorizontal: space[3], borderRadius: radius.full, fontSize: type.bodySmall.size, lineHeight: type.bodySmall.lineHeight },
   buttonText: { fontSize: type.label.size, lineHeight: type.label.lineHeight, fontWeight: weight(type.label.weight), textAlign: 'center' },

@@ -1,7 +1,9 @@
 // The Edge Functions of slice 3 (family setup), called with the signed-in person's access token. Same style as backend-api.ts: plain fetch, our own
 // origin only, no cookie, no referrer. Errors are the server's codes (the slice 3 acceptance page, Edge Function table); a network failure is `offline`.
 // Nothing here logs, and no name, date or id is put in an error.
+import { parseConsentState, type ConsentState } from './agree-again.ts';
 import { apiFetch } from './api-fetch.ts';
+import { CONSENT_VERSIONS } from './consent-versions.ts';
 import { todayInIndia } from './age.ts';
 import type { ActivityRowRaw, MembershipRow, ProfileRow } from './family-view.ts';
 import type { BackendOptions } from './backend-api.ts';
@@ -10,6 +12,7 @@ import type { EmergencyCardPort, EmergencyCardRow } from './insights/emergency-c
 import type { DocumentLite, LeaveRequestRow, LeaveStatus } from './leave-view.ts';
 import type { GroupState } from './group-sync.ts';
 import { matchesOf, type DuplicateCheck } from './extraction/duplicates.ts';
+import type { PageTextSource, ValueRow as SavedValueRow } from './extraction/values.ts';
 import { afterCursorFilter, type TimelineCursor } from './insights/timeline.ts';
 import { REPORT_COLUMNS, parseReportDoc, parseValueRow, type ReportDoc } from './insights/report-doc.ts';
 import { isReportType, type ReportTypeKey } from './insights/activity-reports.ts';
@@ -58,6 +61,9 @@ function datesOf(j: Record<string, unknown>): WithdrawalDates {
 
 /** One row of `my_offline_emergency_cards()`. */
 export interface OfflineCardRow extends EmergencyCardRow { profile_id: string; profile_name: string; birth_date: string; updated_at: string }
+
+/** Every read of reports: an upload that never finished is not a report (the nightly job removes it), so it is not listed, opened or counted. */
+const FINISHED = 'status=neq.uploading';
 
 /** Every read is limited (api-fetch.ts). `startupTimeoutMs` overrides that limit and also bounds the one write the app start waits for (the disclaimer acknowledgement). */
 export function createFamilyApi(o: BackendOptions & { startupTimeoutMs?: number }) {
@@ -175,16 +181,37 @@ export function createFamilyApi(o: BackendOptions & { startupTimeoutMs?: number 
       return r.ok ? matchesOf(r.json) : { ok: false };
     },
     /** The text of the kept pages, written while the document is `uploading` (the policies allow it only then). True when stored. */
-    async savePages(accessToken: string, documentId: string, pages: { page_no: number; text: string; text_source: 'text_layer' }[]): Promise<boolean> {
+    async savePages(accessToken: string, documentId: string, pages: { page_no: number; text: string; text_source: PageTextSource }[]): Promise<boolean> {
       const status = await restInsert('document_pages', accessToken, pages.map((p) => ({ document_id: documentId, page_no: p.page_no, text: p.text, text_source: p.text_source })));
       if (status === 0) throw new TypeError('offline');
       return status >= 200 && status < 300;
+    },
+    /** S5-A12: the values of one report in one insert (all or none), while the document is `uploading`. Only the column name is in the address; the answer is read for the stored statuses alone. Offline throws a TypeError, like `savePages`.
+     *  `retry` is true when the same write may work later (server trouble, the hourly limit, an expired session); PostgREST's message is compared, never passed on. */
+    async saveValues(accessToken: string, rows: readonly SavedValueRow[]): Promise<{ ok: true; pending: number } | { ok: false; retry: boolean; limit?: boolean }> {
+      let res: Response;
+      try {
+        res = await doFetch(`${base}/rest/v1/lab_values?select=verification_status`, {
+          method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer', body: JSON.stringify(rows),
+          headers: { apikey: o.publishableKey, 'content-type': 'application/json', authorization: `Bearer ${accessToken}`, prefer: 'return=representation' },
+        });
+      } catch { throw new TypeError('offline'); }
+      let json: unknown = null;
+      try { json = await res.json(); } catch { /* an empty body */ }
+      if (res.ok) return Array.isArray(json) && json.length === rows.length ? { ok: true, pending: json.filter((x) => !isRecord(x) || x.verification_status !== 'auto_accepted').length } : { ok: false, retry: true };
+      if (isRecord(json) && json.message === 'rate_limited') return { ok: false, retry: true, limit: true };
+      return { ok: false, retry: res.status >= 500 || [401, 408, 429].includes(res.status) };
     },
     /** `complete-upload`: the server checks the stored object and sets `ready`. 409 is `invalid` (the object did not match). */
     async completeUpload(accessToken: string, documentId: string): Promise<'ready' | 'invalid' | 'failed'> {
       const r = await post('complete-upload', accessToken, { document_id: documentId });
       if (r.status === 0) throw new TypeError('offline');
       return r.ok && r.json.status === 'ready' ? 'ready' : r.status === 409 ? 'invalid' : 'failed';
+    },
+    /** S5-A12: gives up an upload the caller started that is still `uploading`. False when it is not theirs, not open, or the call failed. */
+    async abandonUpload(accessToken: string, documentId: string): Promise<boolean> {
+      const r = await post('rest/v1/rpc/abandon_upload', accessToken, { p_document_id: documentId });
+      return r.ok && r.json.abandoned === true;
     },
     /** `change-role` (owner only): applies at once. Codes: forbidden, not_found, invalid_role, invalid_target. */
     async changeRole(accessToken: string, i: { targetAccountId: string; role: InviteRoleWord }): Promise<FamilyResult<object>> {
@@ -206,7 +233,7 @@ export function createFamilyApi(o: BackendOptions & { startupTimeoutMs?: number 
       if (!r.ok) return fail(r);
       return { ok: true, invite: { inviteId: str(r.json.invite_id), link: str(r.json.link), expiresOn: dayInIndia(str(r.json.expires_at)), role: str(r.json.role) } };
     },
-    /** `create-profile`: the profile and its consent in one call. `waiting_for_approval` is a child added by a caregiver. Codes: invalid_name, invalid_date, invalid_relationship, consent_missing, forbidden, not_found. */
+    /** `create-profile`: the profile and its consent in one call. `waiting_for_approval` is a child added by a caregiver. Codes: invalid_name, invalid_date, invalid_relationship, consent_missing (this text was never published), consent_outdated (it was, and a newer one replaced it), forbidden, not_found. */
     async createProfile(accessToken: string, i: NewProfile): Promise<FamilyResult<{ profileId: string; status: 'active' | 'waiting_for_approval' }>> {
       const r = await post('create-profile', accessToken, {
         group_id: i.groupId, full_name: i.fullName, date_of_birth: i.dateOfBirth, relationship: i.relationship,
@@ -249,7 +276,7 @@ export function createFamilyApi(o: BackendOptions & { startupTimeoutMs?: number 
     async loadLeaveRows(accessToken: string): Promise<FamilyResult<{ requests: LeaveRequestRow[]; documents: DocumentLite[] }>> {
       const [q, d] = await Promise.all([
         get('leave_requests?select=id,account_id,group_id,status,requested_at,decided_at&order=requested_at.desc', accessToken),
-        get('documents?select=profile_id,uploaded_by&deleted_at=is.null', accessToken),
+        get(`documents?select=profile_id,uploaded_by&deleted_at=is.null&${FINISHED}`, accessToken),
       ]);
       if (!q.ok || !d.ok || !Array.isArray(q.json) || !Array.isArray(d.json)) return { ok: false, status: q.ok ? d.status : q.status, code: q.status === 0 || d.status === 0 ? 'offline' : 'failed' };
       const statuses: LeaveStatus[] = ['pending', 'approved', 'declined'];
@@ -294,7 +321,7 @@ export function createFamilyApi(o: BackendOptions & { startupTimeoutMs?: number 
       if (i.profileIds && i.profileIds.length === 0) return { ok: true, docs: [], hasMore: false };
       const who = i.profileIds ? `&profile_id=in.(${i.profileIds.map(encodeURIComponent).join(',')})` : '';
       const after = i.after ? `&${(() => { const f = afterCursorFilter(i.after); const at = f.indexOf('='); return `${f.slice(0, at)}=${encodeURIComponent(f.slice(at + 1))}`; })()}` : '';
-      const r = await get(`documents?select=${i.columns ?? REPORT_COLUMNS}&deleted_at=is.null${who}${after}&order=doc_date.desc.nullslast,created_at.desc,id.desc&limit=${i.limit + 1}`, accessToken);
+      const r = await get(`documents?select=${i.columns ?? REPORT_COLUMNS}&deleted_at=is.null&${FINISHED}${who}${after}&order=doc_date.desc.nullslast,created_at.desc,id.desc&limit=${i.limit + 1}`, accessToken);
       if (!r.ok || !Array.isArray(r.json)) return { ok: false, status: r.status, code: r.status === 0 ? 'offline' : 'failed' };
       const all = r.json.flatMap((x) => { const d = parseReportDoc(x); return d ? [d] : []; });
       return { ok: true, docs: all.slice(0, i.limit), hasMore: all.length > i.limit };
@@ -308,7 +335,7 @@ export function createFamilyApi(o: BackendOptions & { startupTimeoutMs?: number 
       for (let from = 0; ; from += STEP) {
         let res: Response;
         try {
-          res = await doFetch(`${base}/rest/v1/documents?select=doc_date&deleted_at=is.null${who}&order=doc_date.desc.nullslast,created_at.desc,id.desc`, {
+          res = await doFetch(`${base}/rest/v1/documents?select=doc_date&deleted_at=is.null&${FINISHED}${who}&order=doc_date.desc.nullslast,created_at.desc,id.desc`, {
             method: 'GET', credentials: 'omit', referrerPolicy: 'no-referrer', headers: { apikey: o.publishableKey, authorization: `Bearer ${accessToken}`, range: `${from}-${from + STEP - 1}`, 'range-unit': 'items' },
           });
         } catch { return { ok: false, status: 0, code: 'offline' }; }
@@ -324,7 +351,7 @@ export function createFamilyApi(o: BackendOptions & { startupTimeoutMs?: number 
       const rows: ValueRow[] = [];
       for (let k = 0; k < documentIds.length; k += 10) {
         const ids = documentIds.slice(k, k + 10).map(encodeURIComponent).join(',');
-        const r = await get(`lab_values?select=document_id,verification_status,flag,value_original,unit_original,ref_low,ref_high,ref_range_text&document_id=in.(${ids})&verification_status=in.(pending,confirmed,auto_accepted)&limit=1000`, accessToken);
+        const r = await get(`lab_values?select=document_id,verification_status,flag,value_original,unit_original,ref_low,ref_high,ref_range_text,marker_code,value_normalised,unit_normalised&document_id=in.(${ids})&verification_status=in.(pending,confirmed,auto_accepted)&limit=1000`, accessToken);
         if (!r.ok || !Array.isArray(r.json)) return { ok: false, status: r.status, code: r.status === 0 ? 'offline' : 'failed' };
         for (const x of r.json) { const v = parseValueRow(x); if (v) rows.push(v); }
       }
@@ -332,7 +359,7 @@ export function createFamilyApi(o: BackendOptions & { startupTimeoutMs?: number 
     },
     /** One report by id, including one in Trash (`deletedAt` set). `report` is null when there is no readable row (purged, or not visible to the caller). */
     async loadReport(accessToken: string, documentId: string): Promise<FamilyResult<{ report: ReportDoc | null }>> {
-      const r = await get(`documents?select=${REPORT_COLUMNS}&id=eq.${encodeURIComponent(documentId)}&limit=1`, accessToken);
+      const r = await get(`documents?select=${REPORT_COLUMNS}&id=eq.${encodeURIComponent(documentId)}&${FINISHED}&limit=1`, accessToken);
       // "No row" is an empty list; a server that answers "no row for a single object" (406) means the same: the report is not readable.
       if (r.status === 406) return { ok: true, report: null };
       if (!r.ok || !Array.isArray(r.json)) return { ok: false, status: r.status, code: r.status === 0 ? 'offline' : 'failed' };
@@ -343,7 +370,7 @@ export function createFamilyApi(o: BackendOptions & { startupTimeoutMs?: number 
       const states = new Map<string, { typeKey: ReportTypeKey; trashed: boolean }>();
       for (let k = 0; k < documentIds.length; k += 40) {
         const ids = documentIds.slice(k, k + 40).map(encodeURIComponent).join(',');
-        const r = await get(`documents?select=id,doc_type,deleted_at&id=in.(${ids})`, accessToken);
+        const r = await get(`documents?select=id,doc_type,deleted_at&id=in.(${ids})&${FINISHED}`, accessToken);
         if (!r.ok || !Array.isArray(r.json)) return { ok: false, status: r.status, code: r.status === 0 ? 'offline' : 'failed' };
         for (const x of r.json) if (isRecord(x) && typeof x.id === 'string') states.set(x.id, { typeKey: isReportType(x.doc_type) ? x.doc_type : 'other', trashed: typeof x.deleted_at === 'string' });
       }
@@ -367,14 +394,16 @@ export function createFamilyApi(o: BackendOptions & { startupTimeoutMs?: number 
       if (!r.ok) return fail(r);
       return { ok: true, preview: { ...datesOf(r.json), hasOpenInvite: r.json.has_open_invite === true } };
     },
-    /** `undo-consent-withdrawal` (STORY-101 AC10): the recording steps again. Codes: forbidden, not_withdrawn, undo_expired, consent_missing. */
-    async undoWithdrawal(accessToken: string, i: { profileId: string; method: 'oral' | 'signed_form' | 'button'; attested: boolean }): Promise<FamilyResult<object>> {
-      const r = await post('undo-consent-withdrawal', accessToken, { profile_id: i.profileId, method: i.method, attested: i.attested });
+    /** `undo-consent-withdrawal` (STORY-101 AC10): the recording steps again. `textVersion` is the version of the text the screen showed (`managed_adult` or `parental`); the server
+     *  takes only the current one. Codes: forbidden, not_withdrawn, undo_expired, consent_outdated (this app's text was replaced), consent_missing (it was never published). */
+    async undoWithdrawal(accessToken: string, i: { profileId: string; method: 'oral' | 'signed_form' | 'button'; attested: boolean; textVersion: string }): Promise<FamilyResult<object>> {
+      const r = await post('undo-consent-withdrawal', accessToken, { profile_id: i.profileId, method: i.method, attested: i.attested, text_version: i.textVersion });
       return r.ok ? { ok: true } : fail(r);
     },
     /** `list-withdrawn-profiles` (STORY-101): the withdrawn profiles the caller may see (the owner and the creator), with the server's dates and whether the caller may still undo. */
     async listWithdrawn(accessToken: string): Promise<FamilyResult<{ withdrawn: WithdrawnProfile[] }>> {
-      const r = await post('list-withdrawn-profiles', accessToken, {});
+      // With the versions this build shows, the server offers Undo only where it would take it (STORY-101 AC10).
+      const r = await post('list-withdrawn-profiles', accessToken, { text_versions: { managed_adult: CONSENT_VERSIONS.managed_adult, parental: CONSENT_VERSIONS.parental } });
       if (!r.ok) return fail(r);
       // an unreadable answer is a failure, never "nobody is withdrawn"
       const rows = r.json.profiles;
@@ -446,14 +475,19 @@ export function createFamilyApi(o: BackendOptions & { startupTimeoutMs?: number 
       const r = await post('rest/v1/rpc/cancel_my_deletion', accessToken, {});
       return r.ok ? 'ok' : r.status === 0 ? 'offline' : 'failed';
     },
+    /** `my_consent_state` (STORY-110): what still needs agreement, for the text versions this build shows. Null when it could not be read. */
+    async consentState(accessToken: string): Promise<ConsentState | null> {
+      const r = await post('rest/v1/rpc/my_consent_state', accessToken, { p_privacy_text_version: CONSENT_VERSIONS.privacy_notice, p_family_text_version: CONSENT_VERSIONS.family_visibility });
+      return r.ok ? parseConsentState(r.json) : null;
+    },
     /** `record_my_consent_again(p_privacy_text_version, p_family_text_version)` (STORY-088 AC12): after "Keep my account" the person agrees again; the server records both consents. The server's code comes back
-     *  (`consent_missing`: the text versions are not the current ones, so the texts are loaded again; `deletion_open` and `not_allowed`: a plain error). */
-    async recordConsentAgain(accessToken: string, v: { privacyTextVersion: string; familyTextVersion: string }): Promise<{ ok: true } | { ok: false; code: 'consent_missing' | 'deletion_open' | 'not_allowed' | 'offline' | 'failed' }> {
+     *  (`consent_outdated`: a newer text replaced this app's; `consent_missing`: the versions were never published; `deletion_open` and `not_allowed`: a plain error). */
+    async recordConsentAgain(accessToken: string, v: { privacyTextVersion: string; familyTextVersion: string }): Promise<{ ok: true } | { ok: false; code: 'consent_missing' | 'consent_outdated' | 'deletion_open' | 'not_allowed' | 'offline' | 'failed' }> {
       const r = await post('rest/v1/rpc/record_my_consent_again', accessToken, { p_privacy_text_version: v.privacyTextVersion, p_family_text_version: v.familyTextVersion });
       if (r.ok) return { ok: true };
       if (r.status === 0) return { ok: false, code: 'offline' };
       const m = str(r.json.message);
-      return { ok: false, code: m === 'consent_missing' || m === 'deletion_open' || m === 'not_allowed' ? m : r.status === 403 ? 'not_allowed' : 'failed' };
+      return { ok: false, code: m === 'consent_missing' || m === 'consent_outdated' || m === 'deletion_open' || m === 'not_allowed' ? m : r.status === 403 ? 'not_allowed' : 'failed' };
     },
     /** The caller's own disclaimer acknowledgements (filtered on the caller's account id; RLS alone would also show an owner their members' rows): the text versions, and the time of the current one. Null when it could not be read (the step then shows, Decision 8). */
     async myDisclaimerAcks(accessToken: string, accountId: string, currentVersion: string): Promise<{ versions: string[]; agreedAt: string | null } | null> {

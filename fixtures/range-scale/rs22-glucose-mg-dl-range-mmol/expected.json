@@ -1,0 +1,17 @@
+{
+  "fixture_id": "rs22-glucose-mg-dl-range-mmol",
+  "synthetic": true,
+  "control": false,
+  "value": {
+    "printed_name": "Fasting Blood Sugar",
+    "value_text": "126",
+    "unit": "mg/dL",
+    "flag": null,
+    "ref_range_text": "< 5.5",
+    "marker_code": "GLU_FASTING",
+    "ref_low": null,
+    "ref_high": null,
+    "status": "no_range",
+    "routing": "pending"
+  }
+}

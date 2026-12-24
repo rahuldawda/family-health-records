@@ -1,0 +1,143 @@
+# STORY-110 AC16 on Android: an owner who has not agreed and looks after an adult withdraws the consent from the short list, sees Undo, and can then delete.
+# Harness: `seed-agree-again-held` (e2e/support/seed-s110.ts); -e WHO -e MANAGED_ID. The unapproved child and the invite are in the web spec.
+# Every step below the title uses scrollUntilVisible, for 320x640, 200% font and Calm. UNRUN when written (no emulator in a cloud session); CI is the test.
+appId: dev.fhr.app
+name: STORY-110 owner who looks after people, without agreeing
+tags:
+  - slice10
+  - pr
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: signin-google
+    timeout: 30000
+- openLink: "fhr-e2e://identity?name=${WHO}"
+- tapOn:
+    id: signin-google
+- extendedWaitUntil:
+    visible:
+      id: consent-again-title
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: consent-again-delete
+    direction: DOWN
+    timeout: 30000
+- tapOn:
+    id: consent-again-delete
+# the delete screen explains first; the refusal that offers the way on comes after the confirmation (STORY-088 AC10)
+- scrollUntilVisible:
+    element:
+      id: delete-start
+    direction: DOWN
+    timeout: 30000
+- tapOn:
+    id: delete-start
+- scrollUntilVisible:
+    element:
+      id: delete-confirm
+    direction: DOWN
+    timeout: 30000
+- tapOn:
+    id: delete-confirm
+- scrollUntilVisible:
+    element:
+      id: delete-managed-open
+    direction: DOWN
+    timeout: 30000
+- tapOn:
+    id: delete-managed-open
+- extendedWaitUntil:
+    visible:
+      id: held-title
+    timeout: 30000
+- assertNotVisible:
+    id: tab-home
+- assertNotVisible:
+    id: family-add
+- scrollUntilVisible:
+    element:
+      id: held-row-${MANAGED_ID}
+    direction: DOWN
+    timeout: 30000
+- tapOn:
+    id: held-row-${MANAGED_ID}
+- assertNotVisible: "Show Doctor"
+- scrollUntilVisible:
+    element:
+      id: held-withdraw
+    direction: DOWN
+    timeout: 30000
+- tapOn:
+    id: held-withdraw
+- scrollUntilVisible:
+    element:
+      id: withdraw-confirm
+    direction: DOWN
+    timeout: 30000
+- tapOn:
+    id: withdraw-confirm
+- tapOn: "OK"
+- scrollUntilVisible:
+    element:
+      id: held-withdrawn-${MANAGED_ID}
+    direction: DOWN
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: held-undo-${MANAGED_ID}
+    direction: DOWN
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: held-can-delete
+    direction: DOWN
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: held-undo-first
+    direction: DOWN
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: held-done
+    direction: DOWN
+    timeout: 30000
+- tapOn:
+    id: held-done
+- scrollUntilVisible:
+    element:
+      id: consent-again-can-delete
+    direction: DOWN
+    timeout: 30000
+- assertVisible:
+    id: consent-again-can-delete
+    text: ".*You can delete your account now\\..*"
+- scrollUntilVisible:
+    element:
+      id: consent-again-delete
+    direction: DOWN
+    timeout: 30000
+- tapOn:
+    id: consent-again-delete
+- scrollUntilVisible:
+    element:
+      id: delete-start
+    direction: DOWN
+    timeout: 30000
+- tapOn:
+    id: delete-start
+- scrollUntilVisible:
+    element:
+      id: delete-confirm
+    direction: DOWN
+    timeout: 30000
+- tapOn:
+    id: delete-confirm
+- scrollUntilVisible:
+    element:
+      id: delete-done-ok
+    direction: DOWN
+    timeout: 60000

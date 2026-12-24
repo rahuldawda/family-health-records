@@ -1,0 +1,17 @@
+{
+  "fixture_id": "rs02-plt-lakhs-upper-bound-per-cumm",
+  "synthetic": true,
+  "control": false,
+  "value": {
+    "printed_name": "Platelet Count",
+    "value_text": "9.0",
+    "unit": "lakhs/cumm",
+    "flag": null,
+    "ref_range_text": "< 450000",
+    "marker_code": "PLT",
+    "ref_low": null,
+    "ref_high": null,
+    "status": "no_range",
+    "routing": "pending"
+  }
+}

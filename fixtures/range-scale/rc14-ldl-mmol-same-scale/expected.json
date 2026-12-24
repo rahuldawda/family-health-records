@@ -1,0 +1,17 @@
+{
+  "fixture_id": "rc14-ldl-mmol-same-scale",
+  "synthetic": true,
+  "control": true,
+  "value": {
+    "printed_name": "LDL Cholesterol",
+    "value_text": "9.5",
+    "unit": "mmol/L",
+    "flag": "H",
+    "ref_range_text": "< 3.4",
+    "marker_code": "LDL_C",
+    "ref_low": null,
+    "ref_high": 3.4,
+    "status": "high",
+    "routing": "auto_accepted"
+  }
+}

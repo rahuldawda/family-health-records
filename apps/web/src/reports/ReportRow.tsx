@@ -11,12 +11,13 @@ const SP = ' ';
 export const reportPath = (id: string): string => `/reports/${id}`;
 
 /** The words of one row, once, for the visible texts and the one accessible name. */
-export function useRowWords(r: ReportRowView, person: string | null) {
+export function useRowWords(r: ReportRowView, person: string | null, canCheck = false) {
   const { t } = useTranslation();
   const type = t(REPORT_TYPE_WORD_KEY[r.typeKey]);
   const date = r.documentDate ? formatDate(r.documentDate) : t('reports.row.noDate');
   const out = r.counts.out > 0 ? t('reports.row.out', { count: r.counts.out }) : null;
-  const waiting = r.counts.waiting > 0 ? t('reports.row.waiting') : null;
+  // who may check reads how many wait; everyone else that some do (design, DF-1)
+  const waiting = r.counts.waiting > 0 ? (canCheck ? t('reports.row.toCheck', { count: r.counts.waiting }) : t('reports.row.waiting')) : null;
   const handwritten = r.handwritten ? t('reports.row.handwritten') : null;
   // One focus stop, one name: "<type>, <date>, <lab>, <person>, <n> out of range, values waiting, handwritten", each part only when shown.
   const label = [type, date, r.lab, person, out, waiting, handwritten].filter((x): x is string => !!x).join(', ');
@@ -36,8 +37,8 @@ export function RowChips({ r, w }: { r: ReportRowView; w: ReturnType<typeof useR
 }
 
 /** A row on a narrow window (and at 200% zoom): the whole row is the one link; its name is its visible text. */
-export function StackedRow({ r, person, showPerson }: { r: ReportRowView; person: string | null; showPerson: boolean }) {
-  const w = useRowWords(r, showPerson ? person : null);
+export function StackedRow({ r, person, showPerson, canCheck }: { r: ReportRowView; person: string | null; showPerson: boolean; canCheck?: boolean }) {
+  const w = useRowWords(r, showPerson ? person : null, canCheck);
   const path = reportPath(r.id);
   return (
     <li className="report-li">
@@ -55,8 +56,8 @@ export function StackedRow({ r, person, showPerson }: { r: ReportRowView; person
 }
 
 /** A row of the table (768 and up): the Date cell holds the one link; the row is also clickable as a convenience. */
-export function TableRow({ r, person, showPerson }: { r: ReportRowView; person: string | null; showPerson: boolean }) {
-  const w = useRowWords(r, showPerson ? person : null);
+export function TableRow({ r, person, showPerson, canCheck }: { r: ReportRowView; person: string | null; showPerson: boolean; canCheck?: boolean }) {
+  const w = useRowWords(r, showPerson ? person : null, canCheck);
   const path = reportPath(r.id);
   return (
     <tr className="report-tr" onClick={(e) => { if ((e.target as HTMLElement).closest('a')) return; rememberFocus(`reports-row-${r.id}`); navigate(path); }}>

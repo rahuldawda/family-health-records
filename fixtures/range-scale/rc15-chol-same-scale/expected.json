@@ -1,0 +1,17 @@
+{
+  "fixture_id": "rc15-chol-same-scale",
+  "synthetic": true,
+  "control": true,
+  "value": {
+    "printed_name": "Total Cholesterol",
+    "value_text": "180",
+    "unit": "mg/dL",
+    "flag": null,
+    "ref_range_text": "< 200",
+    "marker_code": "CHOL_TOTAL",
+    "ref_low": null,
+    "ref_high": 200,
+    "status": "in_range",
+    "routing": "auto_accepted"
+  }
+}

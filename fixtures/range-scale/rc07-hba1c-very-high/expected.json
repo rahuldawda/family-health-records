@@ -1,0 +1,17 @@
+{
+  "fixture_id": "rc07-hba1c-very-high",
+  "synthetic": true,
+  "control": true,
+  "value": {
+    "printed_name": "HbA1c",
+    "value_text": "14.5",
+    "unit": "%",
+    "flag": "H",
+    "ref_range_text": "4.0 - 5.6",
+    "marker_code": "HBA1C",
+    "ref_low": 4,
+    "ref_high": 5.6,
+    "status": "high",
+    "routing": "auto_accepted"
+  }
+}

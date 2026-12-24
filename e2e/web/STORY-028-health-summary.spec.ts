@@ -120,6 +120,8 @@ test('STORY-028 AC-7 an auto_accepted latest value shows the "Unverified" chip a
   await expect(T(page, 'summary-deleted-HDL_C')).toHaveCount(0);
   await expect(T(page, 'summary-card-TG')).toHaveAttribute('aria-label', /, source deleted$/);
   await expect(T(page, 'summary-card-HDL_C')).toHaveAttribute('aria-label', /, unverified$/);
+  await expect(T(page, 'summary-see-HDL_C')).toHaveText('See on report');
+  await expect(T(page, 'summary-see-TG'), 'its report was deleted: there is nothing to see').toHaveCount(0);
 });
 
 // ------------------------------------------------------------------------------------------------------------------------------------------------ AC-7 pending
@@ -326,11 +328,11 @@ test('STORY-028 within the caps there is no Show all button (the owner\'s seed h
 });
 
 // ------------------------------------------------------------------------------------------------------------------------------------------------ the card opens the trend (S5-B7)
-test('STORY-028 pressing a card opens that test\'s trend (TR-2) for this person; Back returns to Home with focus on the same card; no "See on report" is drawn on a card yet', async ({ page }) => {
+test('STORY-028 pressing a card opens that test\'s trend (TR-2) for this person; Back returns to Home with focus on the same card; the card has its own "See on report"', async ({ page }) => {
   test.skip(!TRENDS_BUILT, 'S5-B7 (Trends) is not in this tree: the card is plain text, not a dead link (contract question 6). Re-run after S5-B7 merges; tracked in the S5-B8 PR.');
   w = await seedSummaryWorld(db(), { with: ['change'] });
   await open(page, 'owner', { id: w.people.change!, name: NAMES.change });
-  await expect(page.getByText(/see on report/i)).toHaveCount(0);
+  await expect(T(page, 'summary-see-LDL_C')).toHaveText('See on report');
   await T(page, 'summary-card-LDL_C').click();
   await expect(T(page, 'trend-chart-1')).toBeVisible();
   await expect(T(page, 'trend-title')).toHaveText(nameOf('LDL_C'));
@@ -441,11 +443,11 @@ test('STORY-028 Standard Home targets: Show all at least 56 tall, a card at leas
   expect((await T(page, `summary-card-${first}`).boundingBox())!.height).toBeGreaterThanOrEqual(48);
 });
 
-test('STORY-028 keyboard: Tab reaches each card exactly once, then Show all, in page order; headings are not Tab stops', async ({ page }) => {
+test('STORY-028 keyboard: Tab reaches each card and its "See on report" exactly once, then Show all, in page order; headings are not Tab stops', async ({ page }) => {
   w = await seedSummaryWorld(db(), { with: ['many'] });
   await open(page, 'owner', { id: w.people.many!, name: NAMES.many });
   const s = oracle('many');
-  const want = [...(TRENDS_BUILT ? s.out.map((c) => `summary-card-${c.code}`) : []), 'summary-out-more', ...(TRENDS_BUILT ? s.latest.map((c) => `summary-card-${c.code}`) : []), 'summary-latest-more'];
+  const want = [...s.out.flatMap((c) => [...(TRENDS_BUILT ? [`summary-card-${c.code}`] : []), `summary-see-${c.code}`]), 'summary-out-more', ...s.latest.flatMap((c) => [...(TRENDS_BUILT ? [`summary-card-${c.code}`] : []), `summary-see-${c.code}`]), 'summary-latest-more'];
   await tabTo(page, want[0]!);
   const stops: string[] = [];
   for (let i = 0; i < want.length; i++) {

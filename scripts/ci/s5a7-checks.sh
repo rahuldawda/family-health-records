@@ -83,7 +83,7 @@ name=""
 for a in "$@"; do case "$a" in *.yaml) name="$(basename "$a" .yaml)" ;; esac; done
 [ -n "${name}" ] || exec "${real}" test "$@"
 rc=0
-"${ADB_REAL:-adb}" logcat -c > /dev/null 2>&1 || true # so the codes printed below are this flow's
+[ -n "${FHR_KEEP_LOGCAT:-}" ] || "${ADB_REAL:-adb}" logcat -c > /dev/null 2>&1 || true # so the codes printed below are this flow's; a driver that records the log as a stream keeps it
 timeout "${FLOW_TIMEOUT:-240}" "${real}" test --format junit --output "${MAESTRO_OUT}/${name}.xml" --debug-output "${MAESTRO_OUT}/${name}-debug" "$@" || rc=$?
 # `sh` does not pass exported bash functions on, so the shim cannot call dump_diagnostics: it records the failed flow, and s5a7_checks dumps the diagnostics when the driver script has returned
 if [ "${rc}" -ne 0 ]; then echo "${name}" >> "${MAESTRO_OUT}/a7-driver-failed.txt"; echo "::error title=Flow failed in a driver script::${name} (maestro exit ${rc})"; fi
@@ -166,12 +166,12 @@ a7_stage() {
   a7_cache_leftovers "${label}" "${base}" || failed="${failed} stage-${label}-leftovers"
 }
 
-# "Removed" and "kept" pages of fx18 come from its expected.json (pages with must_keep false, and true).
+# "Removed" and "kept" pages of fx18 come from its expected.json: only blank pages are removed (STORY-007, 23 Dec 2026), every other page is kept.
 a7_page_counts() { # prints REMOVED then KEPT
   node -e '
     const d = JSON.parse(require("fs").readFileSync("fixtures/reports/fx18-cover-summary-blank-removed-digital/expected.json", "utf8"));
-    const keep = d.pages.filter((p) => p.must_keep).length;
-    console.log(d.pages.length - keep); console.log(keep);'
+    const gone = d.pages.filter((p) => !p.must_keep && p.kind === "blank").length;
+    console.log(gone); console.log(d.pages.length - gone);'
 }
 
 # R4: the display name of a picked file must not be in the app's log. Counts the canary in the app's own process lines (a failure) and, for information, in the rest of logcat (the system and the

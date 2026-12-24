@@ -15,8 +15,8 @@ CN-1, CN-2 and CN-3 as today, with these differences. CN-4 is not part of it. Ta
 | Then the CN-1 text | | CN-1 | "What this app keeps about you" becomes an h2 |
 | Main button (filled) | `consent-next`, `consent-agree` | | CN-1 and CN-3 "Continue"; CN-2 "I agree", after the tick |
 | Refuse | `consent-not-now` | all | Not now |
-| Line under it | `consent-again-not-now-line` | all | You are signed out, and we ask again when you sign in. |
-| Same line, Android | same | all | You are signed out, and anything saved on this phone is removed. We ask again when you sign in. |
+| Line under it | `consent-again-not-now-line` | all | If you choose "Not now", you are signed out. We ask again when you sign in. |
+| Same line, Android | same | all | If you choose "Not now", you are signed out, and anything saved on this phone is removed. We ask again when you sign in. |
 | Back | `consent-back` | CN-2, CN-3 | Back |
 | Heading (h2) | `consent-again-data` | all | Your data |
 | Row 1 | `consent-again-download` | all | Download my data |
@@ -211,7 +211,7 @@ The screens of 3a and 3b:
 At 200% text everything scrolls as one page; nothing is pinned.
 
 ## 5. After "Keep my account" (STORY-088 AC12)
-The same consent screens run there with the note "Your account is kept. Please read and agree again to use it." That person withdrew before, so the title and Lines 1 and 2 of section 1 are **not** shown: the family cannot see their records. The refuse button is "Not now" there too, and never "No, do not join".
+The same consent screens run there with the note "Your account is kept. Please read and agree again to use it." That person withdrew before, so the title and Lines 1 and 2 of section 1 are **not** shown: the family cannot see their records. The note shows every time these screens come to a person who withdrew before, also at a later sign-in. The refuse button is "Not now" there too, and never "No, do not join".
 
 ## 6. Open for the compliance-reviewer
 1. The sentence marked (C). It is **one** sentence, used on two screens (sections 1 and 2); no second sentence was meant. `consent-again-why` and the "Not now" lines need no compliance answer, but the Android line says that anything saved on the phone is removed: QA checks that this is true.

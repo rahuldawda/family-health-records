@@ -3,7 +3,7 @@
 // file leaves the page usable (the next file starts fresh workers). `optimiseFile` asks the editor for the page removal and compression of an already cleaned PDF; `analyseFile` asks the inspector for the
 // text and shapes of every page (the page classifier's input); `readTexts` asks it for the text of every page. The workers live for the session, one job at a time. Nothing here knows a file name or reads file text.
 import { sha256Hex } from './hasher.ts';
-import type { EditorReply, EditorRequest, InspectorReply, InspectorRequest, PageLayout } from './messages.ts';
+import type { EditorReply, EditorRequest, InspectorReply, InspectorRequest, PageImages, PageLayout } from './messages.ts';
 
 export type Refusal = 'encrypted' | 'unreadable' | 'too_many_pages' | 'too_many_objects' | 'too_large' | 'timeout' | 'verification_failed' | 'bad_pages';
 export type Processed = { ok: true; bytes: Uint8Array; pageCount: number; sha256: string } | { ok: false; reason: Refusal };
@@ -92,6 +92,16 @@ export function optimiseFile(cleaned: Uint8Array, plan: { remove: number[]; kind
     },
     (reason) => ({ ok: false, reason }),
   );
+}
+
+/** Which pages of the file as picked are provably blank (pdf/blank.ts), in the editor worker; null when it could not be done. */
+export function readBlank(picked: Uint8Array): Promise<boolean[] | null> {
+  return editorJob<{ blank: boolean[] | null }>((id, bytes) => ({ type: 'blank', id, bytes }), picked, (m) => (m.type === 'blanked' ? { blank: m.blank } : null), () => ({ blank: null })).then((r) => r.blank);
+}
+
+/** Where the pages of `stored` paint images, and the metadata of `picked` (S5-A12), in the editor worker; null when it could not be done. */
+export function readImages(stored: Uint8Array, picked: Uint8Array): Promise<PageImages | null> {
+  return editorJob<PageImages | null>((id, bytes) => ({ type: 'images', id, bytes, picked }), stored, (m) => (m.type === 'imaged' ? m.result : null), () => null);
 }
 
 /** One question to the inspector worker, with the same watchdog. */

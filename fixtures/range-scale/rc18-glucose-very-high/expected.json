@@ -1,0 +1,17 @@
+{
+  "fixture_id": "rc18-glucose-very-high",
+  "synthetic": true,
+  "control": true,
+  "value": {
+    "printed_name": "Fasting Blood Sugar",
+    "value_text": "600",
+    "unit": "mg/dL",
+    "flag": "H",
+    "ref_range_text": "70 - 100",
+    "marker_code": "GLU_FASTING",
+    "ref_low": 70,
+    "ref_high": 100,
+    "status": "high",
+    "routing": "auto_accepted"
+  }
+}

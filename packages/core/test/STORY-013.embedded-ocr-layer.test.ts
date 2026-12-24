@@ -1,9 +1,12 @@
 // STORY-013 AC-3 (security review of PR #120, Low): an OCR text layer under a scanned page image is not born-digital text. It is never auto-accepted, whatever its score. Synthetic pages only.
 import { describe, expect, it } from 'vitest';
 import { extractValues } from '../src/extraction/extract.ts';
+import { shippedThresholds } from '../src/extraction/route.ts';
 import { hasPagePicture, pageSource, scannerMetadata } from '../src/extraction/text-source.ts';
 import { cells, pageOf } from './helpers/page.ts';
 
+// the switch on: the shipped file has it off until the owner has answered (23 Dec 2026)
+const on = { ...shippedThresholds, autoAcceptOn: true };
 const row = cells('Total Cholesterol', '212', 'mg/dL', '< 200', 'H');
 const { images: _reported, ...unreported } = pageOf([row]); // 595 x 842, a page that does not report its images
 const page = { ...unreported, images: [] }; // the same page, reporting that it has none
@@ -15,10 +18,10 @@ describe('STORY-013 AC-3 fail closed: a page that does not report its images is 
     expect(pageSource('digital', unreported)).toBe('embedded-ocr');
     expect(pageSource('digital', { ...unreported, images: undefined })).toBe('embedded-ocr');
     expect(pageSource('digital', { ...unreported, images: null as never })).toBe('embedded-ocr');
-    expect(extractValues([unreported], { source: 'digital' })[0]).toMatchObject({ source: 'embedded-ocr', verification_status: 'pending', chart_eligible: false });
+    expect(extractValues([unreported], { source: 'digital', thresholds: on })[0]).toMatchObject({ source: 'embedded-ocr', verification_status: 'pending', chart_eligible: false });
   });
   it('STORY-013 AC-3 one unreporting page among reporting ones holds only itself', () => {
-    const out = extractValues([{ ...page, page: 1 }, { ...unreported, page: 2 }], { source: 'digital' });
+    const out = extractValues([{ ...page, page: 1 }, { ...unreported, page: 2 }], { source: 'digital', thresholds: on });
     expect(out.map((v) => [v.page, v.verification_status])).toEqual([[1, 'auto_accepted'], [2, 'pending']]);
   });
 });
@@ -52,12 +55,12 @@ describe('STORY-013 AC-3 an embedded OCR layer is told apart from born-digital t
     expect(pageSource('embedded-ocr', page)).toBe('embedded-ocr');
   });
   it('STORY-013 AC-3 read through extractValues: the same perfect row is auto-accepted on a born-digital page and pending on a scanned one or with a scanner producer', () => {
-    expect(extractValues([page], { source: 'digital' })[0]).toMatchObject({ source: 'digital', verification_status: 'auto_accepted' });
-    expect(extractValues([withImages([full])], { source: 'digital' })[0]).toMatchObject({ source: 'embedded-ocr', verification_status: 'pending', chart_eligible: false });
-    expect(extractValues([page], { source: 'digital', metadata: { producer: 'Tesseract 5.3' } })[0]).toMatchObject({ source: 'embedded-ocr', verification_status: 'pending', chart_eligible: false });
+    expect(extractValues([page], { source: 'digital', thresholds: on })[0]).toMatchObject({ source: 'digital', verification_status: 'auto_accepted' });
+    expect(extractValues([withImages([full])], { source: 'digital', thresholds: on })[0]).toMatchObject({ source: 'embedded-ocr', verification_status: 'pending', chart_eligible: false });
+    expect(extractValues([page], { source: 'digital', metadata: { producer: 'Tesseract 5.3' }, thresholds: on })[0]).toMatchObject({ source: 'embedded-ocr', verification_status: 'pending', chart_eligible: false });
   });
   it('STORY-013 AC-3 per page: in a document with one scanned page, only that page is held', () => {
-    const out = extractValues([{ ...page, page: 1 }, { ...withImages([full]), page: 2 }], { source: 'digital' });
+    const out = extractValues([{ ...page, page: 1 }, { ...withImages([full]), page: 2 }], { source: 'digital', thresholds: on });
     expect(out.map((v) => [v.page, v.verification_status])).toEqual([[1, 'auto_accepted'], [2, 'pending']]);
   });
 });

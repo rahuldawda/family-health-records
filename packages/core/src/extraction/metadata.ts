@@ -3,7 +3,7 @@
 // Date rule (A-Q12, working interpretation pending clinical): the collection (sample) date when present, otherwise the reporting date; a printing date alone gives no date.
 import data from './suggest-data.json' with { type: 'json' };
 import limits from './suggest-thresholds.json' with { type: 'json' };
-import { MAX_PAGE_TEXT } from './upload-job.ts';
+import { MAX_PAGE_TEXT } from './page-limit.ts';
 import { suggestDocumentType } from './doc-type.ts';
 import { failed } from './suggest-failure.ts';
 import type { TypeSuggestion } from './doc-type.ts';
@@ -166,15 +166,57 @@ function nameAfter(line: string, start: number, max: number, keepTitle: boolean)
 }
 const lineIter = function* (pageTexts: string[]): Generator<string> { for (const p of pageTexts) for (const l of String(p).replace(/\n[ \t]+(?=\S)/g, ' ').replace(/[\u2028\u2029]/g, '\n').split('\n')) { const t = l.slice(0, limits.maxLineChars).replace(HIDDEN, ' ').replace(/\s+/g, ' ').trim(); if (t !== '') yield t; } };
 
-function findPatient(pageTexts: string[]): string {
+const RE_OTHER_NAME_LABEL = /(?:^\s*name|\bpt\.?\s*name)\s*[:-]\s*/giu;
+/** Other ways a report labels its patient (security N2). "Client Name" is often a clinic, and a bare "Name" can head a column, so both skip organisation and table words. */
+const RE_POSSESSIVE_LABEL = /\bpatient['\u2019]s\s+name\s*[:-]?\s*/giu;
+const RE_CLIENT_LABEL = /\bclient\s+name\s*[:-]?\s*/giu;
+const RE_BARE_NAME = /^\s*name\s+(?!of\b)/giu;
+// holds only (security, 23 Dec 2026): a label that says "name" without a colon after it, and "Asha Rao (45Y/F)" with no label at all
+const RE_NAME_LABEL_OPEN = /(?<![\p{L}\d])(?:patient\s+name|pt\.?\s*name|name\s+of\s+(?:the\s+)?patient)(?![\p{L}])\s*[:-]?\s*/giu;
+const RE_AGE_SEX_LINE = /^\s*(?:name\s*[:-]?\s*)?(?=\p{L}[\p{L}'. ]{1,60}?\s*[(,]\s*(?:\d{1,3}\s*(?:y|yrs?|years?)?\s*\/\s*(?:m|f|male|female)\b|(?:m|f|male|female)\s*\/\s*\d{1,3}\s*(?:y|yrs?|years?)?\b))/giu;
+const NOT_A_COLUMN = new Set(['result', 'results', 'unit', 'units', 'value', 'test', 'tests', 'reference', 'range', 'investigation', 'parameter']);
+/** "Mr. Asha Rao" with no label. A doctor's title is not one of them. */
+const RE_TITLED_LINE = /^\s*(?=(?:mr|mrs|ms|miss|master|baby|shri|smt|sri|shrimati|kumari|mx)\b\.?\s)/giu;
+const NOT_A_PERSON = new Set([...data.orgWords, 'check', 'checkup', 'profile', 'package']);
+function namesAfter(pageTexts: string[], labels: RegExp[]): string[] {
+  const found = new Map<string, string>();
   for (const line of lineIter(pageTexts)) {
-    PATIENT_RE.lastIndex = 0;
-    for (let m = PATIENT_RE.exec(line); m !== null; m = PATIENT_RE.exec(line)) {
-      const name = nameAfter(line, m.index + m[0].length, 6, false);
-      if (name.length >= 2 && /\p{L}{2}/u.test(name.replace(/\b\p{L}\b/gu, ''))) return clean(name);
+    for (const re of labels) for (const m of line.matchAll(re)) {
+      // the age-and-sex form ends the name at its bracket or comma
+      const name = re === RE_AGE_SEX_LINE ? nameAfter(line.slice(0, line.slice(m.index + m[0].length).search(/[(,]/) + m.index + m[0].length), m.index + m[0].length, 6, false) : nameAfter(line, m.index + m[0].length, 6, false);
+      if (name.length < 2 || !/\p{L}{2}/u.test(name.replace(/\b\p{L}\b/gu, ''))) continue;
+      const words = name.split(' ').map(tokenOf);
+      if ((re === RE_TITLED_LINE || re === RE_CLIENT_LABEL || re === RE_BARE_NAME || re === RE_NAME_LABEL_OPEN || re === RE_AGE_SEX_LINE) && words.some((w) => NOT_A_PERSON.has(w) || NOT_A_COLUMN.has(w))) continue; // "Master Health Check" is no child
+      const key = [...words].sort().join(' ');
+      if (!found.has(key)) found.set(key, clean(name));
     }
   }
-  return '';
+  return [...found.values()];
+}
+/** The patients the report names, each once, as first printed. Case, word order and titles do not make another patient; any other difference does. */
+export const patientNames = (pageTexts: string[]): string[] => namesAfter(pageTexts, [PATIENT_RE]);
+/** Whom the file could be about, read more widely than the suggestion reads it (security M-A): also "Name:" at the start of a line, "Pt. Name:", and a line that starts with a title.
+ *  Only ever a reason to wait. */
+export const namesThatHold = (pageTexts: string[]): string[] => namesAfter(pageTexts, [PATIENT_RE, RE_OTHER_NAME_LABEL, RE_TITLED_LINE, RE_POSSESSIVE_LABEL, RE_CLIENT_LABEL, RE_BARE_NAME, RE_NAME_LABEL_OPEN, RE_AGE_SEX_LINE]);
+const DATE_LABEL = /\b(?:(collect|report|regist|receiv|sampl)\w*(?:\s+(?:on|date|of))*|date of (report)|^(date))(?:\s*[:-]\s*|\s+(?=\d|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s*\d))/giu;
+/** Whether the file carries two different dates under one label (collected, reported, registered, received, or a bare "Date"): results of two days in one file (security N3). Only a reason to wait. */
+export function twoDatesOfOneKind(pageTexts: string[]): boolean {
+  const seen = new Map<string, string>();
+  for (const line of lineIter(pageTexts)) {
+    for (const m of line.matchAll(DATE_LABEL)) {
+      const kind = (m[1] ?? m[2] ?? m[3])!.toLowerCase();
+      const date = parseDate(line.slice(m.index + m[0].length, m.index + m[0].length + 30));
+      if (date === null) continue;
+      if (seen.has(kind) && seen.get(kind) !== date) return true;
+      seen.set(kind, date);
+    }
+  }
+  return false;
+}
+/** The one patient named; empty when none, or when the file names two (security M-A: nobody is suggested). */
+function findPatient(pageTexts: string[]): string {
+  const names = patientNames(pageTexts);
+  return names.length === 1 && namesThatHold(pageTexts).length === 1 ? names[0]! : '';
 }
 function findDoctor(pageTexts: string[]): string {
   for (const re of DOCTOR_GROUPS) {

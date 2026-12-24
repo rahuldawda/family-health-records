@@ -1,0 +1,16 @@
+{
+  "fixture_id": "ha03-urine-albumin-creatinine-ratio",
+  "synthetic": true,
+  "finding": "H-A",
+  "control": false,
+  "heading": "Urine Albumin Creatinine Ratio",
+  "values": [
+    {
+      "printed_name": "Creatinine",
+      "value_text": "1.2",
+      "unit": "mg/dL",
+      "marker_code": "CREAT",
+      "outcome": "wait"
+    }
+  ]
+}

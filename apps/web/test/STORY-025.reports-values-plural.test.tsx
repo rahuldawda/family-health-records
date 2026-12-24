@@ -12,9 +12,9 @@ const base = { id: 'd1', type: 'lab_report', documentDate: '2026-06-14', lab: nu
 const line = (values: { read: number; checked: number; waiting: number }) => text(byId(renderToString(<I18nextProvider i18n={createI18n({ locale: 'en-IN' }).instance}><ReportScreen report={{ ...base, values }} onBack={() => {}} onOpen={() => {}} onRetry={() => {}} /></I18nextProvider>), 'report-values-line')).replace(/\s+/g, ' ');
 
 describe('STORY-057 AC-6 the mixed values line pluralises each half', () => {
-  it('STORY-057 AC-6 3 on the charts, 1 waiting: "3 values are on the charts. 1 is waiting to be checked."', () => { expect(line({ read: 4, checked: 3, waiting: 1 })).toBe('3 values are on the charts. 1 is waiting to be checked.'); });
-  it('STORY-057 AC-6 1 on the charts, 3 waiting: "1 value is on the charts. 3 are waiting to be checked."', () => { expect(line({ read: 4, checked: 1, waiting: 3 })).toBe('1 value is on the charts. 3 are waiting to be checked.'); });
-  it('STORY-057 AC-6 2 and 2: both plural', () => { expect(line({ read: 4, checked: 2, waiting: 2 })).toBe('2 values are on the charts. 2 are waiting to be checked.'); });
+  it('STORY-057 AC-6 3 in Trends, 1 waiting: "3 values are in Trends. 1 value is waiting to be checked."', () => { expect(line({ read: 4, checked: 3, waiting: 1 })).toBe('3 values are in Trends. 1 value is waiting to be checked.'); });
+  it('STORY-057 AC-6 1 in Trends, 3 waiting: "1 value is in Trends. 3 values are waiting to be checked."', () => { expect(line({ read: 4, checked: 1, waiting: 3 })).toBe('1 value is in Trends. 3 values are waiting to be checked.'); });
+  it('STORY-057 AC-6 2 and 2: both plural', () => { expect(line({ read: 4, checked: 2, waiting: 2 })).toBe('2 values are in Trends. 2 values are waiting to be checked.'); });
 });
 
 describe('STORY-025 AC-5 Calm chips are Calm body size', () => {

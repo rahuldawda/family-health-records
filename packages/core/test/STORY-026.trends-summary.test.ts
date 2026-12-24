@@ -64,7 +64,7 @@ describe('STORY-026 the English catalogue holds the contract\'s words (docs/desi
   it.each([
     'Trends', 'Loading results...', 'Needs a connection', 'Find a test', 'Cholesterol', 'Sugar', 'Thyroid', 'Kidney', 'Tests with results',
     '<n> values from your reports are waiting to be checked.', 'Check them', 'Waiting for <name> to check them.', '<n> values are still waiting to be checked.',
-    'Your reports are saved. The app has not read any values from them.', 'More tests',
+    'Your reports are saved. There are no results to show here.', 'More tests',
     'For <name>', 'For <name> (you)', 'Earlier', 'Later', 'Add a test', 'Open its chart', 'Point details', 'Close', 'See on report', 'Unverified', 'Source deleted',
     'Source deleted. The report is gone; this value stays.', 'Different unit', 'Add',
     '<test> uses a different unit and cannot be drawn on this chart. Open it on its own.',

@@ -1,0 +1,17 @@
+{
+  "fixture_id": "rs32-bun-mg-dl-range-mmol",
+  "synthetic": true,
+  "control": false,
+  "value": {
+    "printed_name": "Blood Urea Nitrogen",
+    "value_text": "14",
+    "unit": "mg/dL",
+    "flag": null,
+    "ref_range_text": "2.1 - 8.5",
+    "marker_code": "BUN",
+    "ref_low": null,
+    "ref_high": null,
+    "status": "no_range",
+    "routing": "pending"
+  }
+}

@@ -16,19 +16,23 @@ tags:
 - openLink: "fhr-e2e://identity?name=owner"
 - tapOn:
     id: signin-google
+# the banner stands above the title and can push it below a small screen at large text
 - extendedWaitUntil:
     visible:
+      id: "home-title|calm-tab-home|update-banner"
+    timeout: 30000
+- scrollUntilVisible:
+    element:
       id: "home-title|calm-tab-home"
-    timeout: 30000
-- extendedWaitUntil:
-    visible:
-      id: "update-banner"
-    timeout: 30000
+    direction: DOWN
+    timeout: 20000
 - scrollUntilVisible:
     element:
       id: update-banner-text
     direction: UP
-    timeout: 20000
+    timeout: 30000
+- assertVisible:
+    id: "update-banner"
 - assertVisible:
     id: update-banner-text
     text: "Update available: version 99.0.0"

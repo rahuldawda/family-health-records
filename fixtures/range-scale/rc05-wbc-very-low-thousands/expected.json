@@ -1,0 +1,17 @@
+{
+  "fixture_id": "rc05-wbc-very-low-thousands",
+  "synthetic": true,
+  "control": true,
+  "value": {
+    "printed_name": "Total Leucocyte Count",
+    "value_text": "0.1",
+    "unit": "10^3/uL",
+    "flag": "L",
+    "ref_range_text": "4.0 - 11.0",
+    "marker_code": "WBC",
+    "ref_low": 4,
+    "ref_high": 11,
+    "status": "low",
+    "routing": "auto_accepted"
+  }
+}

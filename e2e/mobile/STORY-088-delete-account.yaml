@@ -194,6 +194,11 @@ tags:
       id: consent-note
     timeout: 30000
 - assertVisible: "Your account is kept. Please read and agree again to use it."
+- scrollUntilVisible:
+    element:
+      id: consent-next
+    direction: DOWN
+    timeout: 20000
 - tapOn:
     id: consent-next
 - scrollUntilVisible:
@@ -203,12 +208,21 @@ tags:
     timeout: 20000
 - tapOn:
     id: consent-understood
+- scrollUntilVisible:
+    element:
+      id: consent-agree
+    direction: DOWN
+    timeout: 20000
 - tapOn:
     id: consent-agree
+- scrollUntilVisible:
+    element:
+      id: consent-next
+    direction: DOWN
+    timeout: 20000
 - tapOn:
     id: consent-next
-- tapOn:
-    id: consent-acknowledge
+# agreeing again has three steps (STORY-110): this "Continue" records it and opens Home
 - extendedWaitUntil:
     visible:
       id: home-title

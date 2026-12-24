@@ -1,19 +1,23 @@
 {
   "version": "o1-2026-12-22",
   "calibration": "docs/architecture/auto-accept-floors.md; golden run over the synthetic digital fixtures, 22 Dec 2026; embedded-ocr and ocr stay null (no evidence, OD-006)",
+  "autoAcceptOn": true,
+  "autoAcceptNote": "On in the apps (OD-036, 23 Dec 2026). The server switch (app.settings.auto_accept_enabled) is the one real switch: while it is off the server stores every such value as pending. A value must also lie in its marker possible range (possible-ranges.json, OHDSI DQD v1.4.1, whose numbers later releases withdrew because they flagged plausible values); a doctor review of those ranges is open.",
   "autoAccept": {
     "digital": 0.99,
     "embedded-ocr": null,
     "ocr": null
   },
   "autoAcceptMaxErrorRate": 0.005,
+  "removalCalibration": "STORY-007, 23 Dec 2026 (team lead): only provably blank pages are removed (pdf/blank.ts). No setting of the graph, summary, cover or disclaimer signals was safe (fixtures/lookalikes/adversarial), so they are off.",
   "removal": {
+    "blankOnly": true,
     "blankInkMax": null,
     "blankTextItemsMax": null,
     "graphAreaMin": null,
     "graphTextItemsMax": null,
-    "minSignals": null,
-    "maxRemovedFraction": null,
-    "removalRateTarget": null
+    "minSignals": 2,
+    "maxRemovedFraction": 0.5,
+    "removalRateTarget": 0.5
   }
 }
