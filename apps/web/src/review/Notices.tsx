@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type PointerEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ReviewState, ReviewStore } from '@fhr/core';
 import { snackWords } from './words.ts';
@@ -18,6 +18,22 @@ export function SaveNotices({ state, store, online, inDialog = false }: { state:
       {!inDialog && state.lastFailed ? <p role="status" className="banner banner-error" data-testid="review-last-failed">{t('review.lastFailed')}</p> : null}
     </div>
   );
+}
+
+/** A press that began on the button counts, although the bar is pushed away under a still pointer before it is let go (the next value's picture arrives): let go where the button stood at the start, it acts.
+ *  Slid off that place, it does nothing; a scroll calls it off (`pointercancel`). The keyboard and screen readers go through the button's own click. */
+function pressedWhereItStood(press: PointerEvent<HTMLButtonElement>, act: () => void): void {
+  if (press.button !== 0 || !press.isPrimary) return;
+  const at = press.currentTarget.getBoundingClientRect();
+  const end = (e: globalThis.PointerEvent) => {
+    if (e.pointerId !== press.pointerId) return;
+    window.removeEventListener('pointerup', end, true);
+    window.removeEventListener('pointercancel', end, true);
+    // after the button's own click, so that the release cannot fall on what takes this place next; a second call does nothing
+    if (e.type === 'pointerup' && e.clientX >= at.left && e.clientX <= at.right && e.clientY >= at.top && e.clientY <= at.bottom) setTimeout(act, 0);
+  };
+  window.addEventListener('pointerup', end, true);
+  window.addEventListener('pointercancel', end, true);
 }
 
 /** "Marked as matching. Undo" and its kind: Undo only for the two held answers; "Value changed." has none. The held answer waits while the pointer or focus is on it. */
@@ -44,7 +60,7 @@ export function Snack({ state, store, reserve = false }: { state: ReviewState; s
   const bar = (
     <div className="snackbar review-snackbar" role="status" data-testid="review-snackbar" onMouseEnter={() => store.pauseSnackbar()} onMouseLeave={() => store.resumeSnackbar()} onFocus={() => store.pauseSnackbar()} onBlur={() => store.resumeSnackbar()}>
       <span>{snackWords(t, s.kind)}</span>
-      {s.undo ? <button type="button" className="btn btn-text snackbar-undo" data-testid="review-undo" onClick={() => store.undo()}>{t('common.undo')}</button> : null}
+      {s.undo ? <button type="button" className="btn btn-text snackbar-undo" data-testid="review-undo" onPointerDown={(e) => pressedWhereItStood(e, () => store.undo())} onClick={() => store.undo()}>{t('common.undo')}</button> : null}
     </div>
   );
   return reserve ? <div className="review-snack-slot">{bar}</div> : bar;
