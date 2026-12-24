@@ -1,0 +1,63 @@
+# STORY-084 in Calm (older user): the words "Source deleted" are there, not only an icon, and no "See on report" on that row. Seed: `node e2e/support/seed-s5b.ts seed-trends-calm`.
+# Same fixed ids as STORY-084-source-deleted.yaml. UNRUN when written; CI is the test.
+appId: dev.fhr.app
+name: STORY-084 a value whose report is gone, Calm
+tags:
+  - slice5
+  - nightly
+---
+- runFlow:
+    file: subflows/sign-in-as.yaml
+    env:
+      WHO: owner
+- runFlow:
+    file: subflows/open-trends.yaml
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: trends-preset-cholesterol
+- tapOn:
+    id: trends-preset-cholesterol
+- extendedWaitUntil:
+    visible:
+      id: trend-chart-1
+    timeout: 30000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: trend-list-toggle-1
+- tapOn:
+    id: trend-list-toggle-1
+- extendedWaitUntil:
+    visible:
+      id: trend-table-1
+    timeout: 15000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: trend-table-source-7e000000-0000-4000-8000-0000000003ef-chip-sourceDeleted
+- assertVisible:
+    id: trend-table-source-7e000000-0000-4000-8000-0000000003ef-chip-sourceDeleted
+- assertVisible: ".*Source deleted.*"
+# look where it would be, both ways, before saying it is not there
+- scrollUntilVisible:
+    element:
+      id: trend-row-see-7e000000-0000-4000-8000-0000000003ef
+    direction: DOWN
+    timeout: 15000
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: trend-row-see-7e000000-0000-4000-8000-0000000003ef
+    direction: UP
+    timeout: 15000
+    optional: true
+- assertNotVisible:
+    id: trend-row-see-7e000000-0000-4000-8000-0000000003ef
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: trend-row-see-7e000000-0000-4000-8000-00000000040d
+- assertVisible:
+    id: trend-row-see-7e000000-0000-4000-8000-00000000040d
+    text: "See on report.*"
