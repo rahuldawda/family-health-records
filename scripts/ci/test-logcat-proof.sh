@@ -116,5 +116,41 @@ marked "empty samples: an unproven writer fails"          1 "${d}/m-live" "${d}/
 grep -q 'holds 1 Start proc line(s), for: dev.fhr.app; start mark present; ps samples are empty' "${d}/out" && echo "ok   an unknown writer says what the log held" || { echo "FAIL the diagnostic of an unknown writer"; fails=$((fails + 1)); }
 marked "empty samples are not a pass"                     2 "${d}/m-driver" "${d}/ps-empty"
 marked "a header alone is not a sample"                   2 "${d}/m-driver" "${d}/ps-header"
+# logcat_stream_*: a stand-in adb whose `logcat` runs `tail` as a grandchild (as the bounded shim does with timeout and adb) and whose `log` appends to the "device" log
+mkdir "${d}/bin"
+cat > "${d}/bin/adb" << 'SHIM'
+#!/bin/sh
+case "$1 $2" in
+  "logcat -v") timeout 30 tail -n +1 -f "$FAKE_LOG"; exit $? ;;
+  "shell log") [ -n "${FAKE_DEAF:-}" ] || echo "12-21 05:00:00.000  5000  5000 I FhrCheck: $5" >> "$FAKE_LOG" ;;
+esac
+SHIM
+chmod +x "${d}/bin/adb"
+export FAKE_LOG="${d}/device.log"; : > "${FAKE_LOG}"
+PATH="${d}/bin:${PATH}"
+says() { # label, wanted exit code, command
+  local label="$1" want="$2" got=0; shift 2
+  "$@" > "${d}/out" 2>&1 || got=$?
+  if [ "${got}" = "${want}" ]; then echo "ok   ${label}: exit ${got}"; else echo "FAIL ${label}: wanted ${want}, got ${got}"; fails=$((fails + 1)); fi
+}
+spid="$(logcat_stream_start "${d}/stream")"
+says "stream: the start mark arrives" 0 logcat_stream_mark "${d}/stream" m-start 10
+echo 'a line between two looks' >> "${FAKE_LOG}"
+says "stream: the end mark arrives" 0 logcat_stream_mark "${d}/stream" m-end 10
+says "stream: a line written before the end mark is in the file" 0 grep -qF 'a line between two looks' "${d}/stream"
+says "stream: a running stream without a notice is fine" 0 logcat_stream_check "${d}/stream" "${spid}"
+FAKE_DEAF=1 says "stream: a mark that never arrives is not a pass" 2 logcat_stream_mark "${d}/stream" m-lost 2
+cp "${d}/stream" "${d}/dropped"; echo '12-21 05:00:01.000   100   100 I liblog  : 12 messages dropped' >> "${d}/dropped"; : > "${d}/dropped.err"
+says "stream: a dropped-lines notice is not a pass" 2 logcat_stream_check "${d}/dropped" "${spid}"
+cp "${d}/stream" "${d}/quoted"; echo '12-21 05:00:01.000   777   790 I Maestro : text: read: unexpected EOF' >> "${d}/quoted"; : > "${d}/quoted.err"
+says "stream: screen text that quotes the notice is not one" 0 logcat_stream_check "${d}/quoted" "${spid}"
+cp "${d}/stream" "${d}/eof"; echo 'read: unexpected EOF!' > "${d}/eof.err"
+says "stream: unexpected EOF on stderr is not a pass" 2 logcat_stream_check "${d}/eof" "${spid}"
+tree="$(logcat_tree "${spid}")"
+logcat_stream_stop "${spid}"
+left=0; for p in ${tree}; do kill -0 "${p}" 2> /dev/null && left=$((left + 1)); done
+if [ "$(printf '%s\n' ${tree} | wc -l)" -ge 3 ] && [ "${left}" = 0 ]; then echo "ok   stream: stop ends the whole process tree"; else echo "FAIL stream: stop left ${left} process(es) of: ${tree}"; fails=$((fails + 1)); fi
+says "stream: a stream that died is not a pass" 2 logcat_stream_check "${d}/stream" "${spid}"
+says "stream: stop with no pid is no error" 0 logcat_stream_stop ""
 [ "${fails}" = 0 ] || { echo "${fails} failure(s)"; exit 1; }
 echo "all ok"

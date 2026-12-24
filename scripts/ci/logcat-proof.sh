@@ -104,3 +104,52 @@ logcat_marked() {
       if (!found) { print "logcat-proof: no process of dev.fhr.app in the log, so nothing was checked"; exit 2 }
     }' part=1 "${ps}" part=2 "${f}" part=3 "${f}"
 }
+
+# The log recorded as a stream (STORY-108, STORY-009): one dump at the end loses lines when the buffer is cleared or rotates while a flow runs.
+#   logcat_stream_start <file>                starts `adb logcat -v threadtime` into <file> (its stderr into <file>.err) and prints the pid. The call limit of adb-bounded.sh is raised for this one call.
+#   logcat_stream_mark <file> <mark> [tries]  writes <mark> with `log` until it is in <file> (one try a second, default 30); 2 when it never arrives
+#   logcat_stream_check <file> <pid>          2 when the stream is not running any more, or logcat or the system said that lines were lost. The wording of those notices is not verified on a device.
+#   logcat_stream_stop <pid>                  ends the stream and every process under it (the adb shim keeps `timeout` and adb as children); never fails
+logcat_stream_start() {
+  : > "$1"; : > "$1.err"
+  ADB_CALL_TIMEOUT="${LOGCAT_STREAM_SECONDS:-1800}" adb logcat -v threadtime > "$1" 2> "$1.err" < /dev/null &
+  echo "$!"
+}
+
+logcat_stream_mark() {
+  local i=0
+  while [ "${i}" -lt "${3:-30}" ]; do
+    adb shell log -t FhrCheck "$2" < /dev/null > /dev/null 2>&1 || true
+    sleep 1
+    grep -qF -- "$2" "$1" && return 0
+    i=$((i + 1))
+  done
+  echo "logcat-proof: the mark did not arrive in the recorded log within ${3:-30} tries"
+  return 2
+}
+
+logcat_stream_check() {
+  kill -0 "$2" 2> /dev/null || { echo "logcat-proof: the log stream is not running any more, so lines may be missing"; return 2; }
+  if grep -qiE 'unexpected EOF' "$1.err" \
+    || grep -qE '^(logcat: )?read: unexpected EOF|^[0-9]{2}-[0-9]{2} [0-9:.]+ +[0-9]+ +[0-9]+ [A-Z] (liblog|logd) *: .*[0-9]+ (messages?|lines?) dropped|^[0-9]{2}-[0-9]{2} [0-9:.]+ +[0-9]+ +[0-9]+ [A-Z] chatty *: .* expire [0-9]+ lines?' "$1"; then
+    echo "logcat-proof: logcat said that lines were lost, so the whole log was not checked"
+    return 2
+  fi
+}
+
+logcat_tree() { local c; echo "$1"; for c in $(ps -o pid= --ppid "$1" 2> /dev/null); do logcat_tree "${c}"; done; }
+
+logcat_stream_stop() {
+  [ -n "${1:-}" ] || return 0
+  local all i=0 p alive
+  all="$(logcat_tree "$1")"
+  # shellcheck disable=SC2086
+  kill ${all} 2> /dev/null || true
+  while [ "${i}" -lt 50 ]; do
+    alive=0; for p in ${all}; do kill -0 "${p}" 2> /dev/null && alive=1; done
+    [ "${alive}" = 1 ] || return 0
+    sleep 0.1; i=$((i + 1))
+  done
+  # shellcheck disable=SC2086
+  kill -9 ${all} 2> /dev/null || true
+}
