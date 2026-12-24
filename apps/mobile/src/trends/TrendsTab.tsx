@@ -9,6 +9,7 @@ import { useTextEnv } from '../summary/SummaryCard.tsx';
 import { Body, Button, Group, Heading, NavRow, useColors, useScale } from '../kit.tsx';
 import { groupLabel, presetLabel } from './labels.ts';
 import { usePointWords } from './words.ts';
+import type { RowRef } from './scroll.ts';
 
 /** What the host's "Add a report" flow hands a page (the same as the Home entry). */
 export interface TrendsAddReport { canAdd: boolean; unavailable?: boolean; onOpen: () => void; focusKey?: number }
@@ -21,9 +22,11 @@ export interface TrendsTabProps {
   rows?: ChartRow[];
   query: string; onQuery: (q: string) => void; onOpenTest: (code: string) => void; onOpenPreset: (key: PresetKey) => void; onMore: () => void;
   waiting?: WaitingInfo; emptyKind: 'none' | 'read' | 'not_shown'; addReport?: TrendsAddReport;
+  /** Lets the page return to the pressed row or button on Back. */
+  rowRef?: RowRef;
 }
 
-function Row({ e, calm, row, onOpen }: { e: TestEntry; calm: boolean; row: ChartRow | undefined; onOpen: () => void }) {
+function Row({ e, calm, row, onOpen, focusRef }: { e: TestEntry; calm: boolean; row: ChartRow | undefined; onOpen: () => void; focusRef: ((node: unknown) => void) | undefined }) {
   const { t } = useTranslation();
   const c = useColors();
   const sc = useScale();
@@ -41,7 +44,7 @@ function Row({ e, calm, row, onOpen }: { e: TestEntry; calm: boolean; row: Chart
   const latestSaid = isSigned(e.latest) ? spokenSigned(e.latestText, words, unitWords(e.unit)) : t('trends.row.latest', { value: e.latestText, unit: e.unit });
   return (
     <NavRow
-      testID={`trends-row-${e.code}`} onPress={onOpen}
+      testID={`trends-row-${e.code}`} onPress={onOpen} {...(focusRef ? { focusRef } : {})}
       accessibilityLabel={[name, t('trends.row.count', { count: e.count }), latestSaid, word, ...(e.latest.sourceDeleted ? [t('status.sourceDeleted')] : []), ...(e.verified ? [] : [t('status.unverified')]), ...(range !== null ? [range] : []), t('trends.row.last', { date: dayMonthYear(e.lastDate) })].join('. ')}
     >
       <Text style={{ ...line, fontWeight: '700' }}>{name}</Text>
@@ -58,7 +61,7 @@ function Row({ e, calm, row, onOpen }: { e: TestEntry; calm: boolean; row: Chart
 }
 
 /** The grouped list of tests with results. */
-export function TestList({ series, rows = [], query, calm, onOpenTest }: { series: Series[]; rows?: ChartRow[]; query: string; calm: boolean; onOpenTest: (code: string) => void }) {
+export function TestList({ series, rows = [], query, calm, onOpenTest, rowRef }: { series: Series[]; rows?: ChartRow[]; query: string; calm: boolean; onOpenTest: (code: string) => void; rowRef?: RowRef }) {
   const { t } = useTranslation();
   const sc = useScale();
   const c = useColors();
@@ -70,7 +73,7 @@ export function TestList({ series, rows = [], query, calm, onOpenTest }: { serie
       {groups.map((g) => (
         <View key={g.key}>
           <Heading testID={`trends-group-${g.key}`}>{groupLabel(t, g.key)}</Heading>
-          <Group>{g.tests.map((e) => <Row key={e.code} e={e} calm={calm} row={byId.get(e.latest.id)} onOpen={() => onOpenTest(e.code)} />)}</Group>
+          <Group>{g.tests.map((e) => <Row key={e.code} e={e} calm={calm} row={byId.get(e.latest.id)} onOpen={() => onOpenTest(e.code)} focusRef={rowRef?.(`trends-row-${e.code}`)} />)}</Group>
         </View>
       ))}
     </View>
@@ -107,12 +110,12 @@ export function TrendsTab(p: TrendsTabProps) {
   }
   const presetCards = presets.length > 0 ? (
     <View testID="trends-presets" accessibilityLabel={t('trends.presets')} style={{ gap: space[3], marginVertical: space[3] }}>
-      {presets.map((k) => <Button key={k} kind="outlined" label={presetLabel(t, k)} testID={`trends-preset-${k}`} onPress={() => p.onOpenPreset(k)} />)}
+      {presets.map((k) => <Button key={k} kind="outlined" label={presetLabel(t, k)} testID={`trends-preset-${k}`} onPress={() => p.onOpenPreset(k)} focusRef={p.rowRef?.(`trends-preset-${k}`)} />)}
     </View>
   ) : null;
   const more = p.waiting && p.waiting.count > 0 ? <Body testID="trends-waiting-more" live>{t('trends.waitingMore', { count: p.waiting.count })}</Body> : null;
   if (p.calm) {
-    return (<>{presetCards}<Button kind="outlined" label={t('trends.more')} testID="trends-more" onPress={p.onMore} />{more}</>);
+    return (<>{presetCards}<Button kind="outlined" label={t('trends.more')} testID="trends-more" onPress={p.onMore} focusRef={p.rowRef?.('trends-more')} />{more}</>);
   }
   const body = { color: c.onSurface, fontSize: 18, lineHeight: 26 } as const;
   return (
@@ -120,7 +123,7 @@ export function TrendsTab(p: TrendsTabProps) {
       {presetCards}
       <Text style={{ ...body, marginTop: space[3] }}>{t('trends.search')}</Text>
       <TextInput testID="trends-search" accessibilityLabel={t('trends.search')} value={p.query} onChangeText={p.onQuery} autoCorrect={false} style={{ ...body, minHeight: 56, borderWidth: 2, borderColor: c.outline, borderRadius: radius.md, paddingHorizontal: space[3], marginBottom: space[2] }} />
-      <TestList series={p.series} rows={p.rows} query={p.query} calm={false} onOpenTest={p.onOpenTest} />
+      <TestList series={p.series} rows={p.rows} query={p.query} calm={false} onOpenTest={p.onOpenTest} rowRef={p.rowRef} />
       {more}
     </>
   );

@@ -1,10 +1,9 @@
-import { useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { clearTrendEntry, peekTrendEntry } from '../summary/trend-entry.ts';
 import { BackHandler, ScrollView, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { TRENDS_FOREIGN_ROW_CODE, choosablePeople, createTrends, log, showPersonButton, type FamilyApi, type PersonChoiceController, type PointInfo, type PresetKey, trendsEmptyKind } from '@fhr/core';
 import { space } from '@fhr/ui';
-import { InShellScroll } from '../CalmShell.tsx';
 import { DisclaimerFooter } from '../DisclaimerFooter.tsx';
 import { PersonBar, PersonLoadState } from '../person/PersonBar.tsx';
 import { useOptionalPersonChoice } from '../person/usePersonChoice.ts';
@@ -15,6 +14,7 @@ import { useCorrectedIds } from '../corrections/useCorrected.ts';
 import { TestList, TrendsTab, type TrendsAddReport, type WaitingInfo } from './TrendsTab.tsx';
 import { TrendScreen, type TrendPlan } from './TrendScreen.tsx';
 import { SeeOnReport } from '../reports/SeeOnReport.tsx';
+import { useTrendsScroll } from './scroll.ts';
 
 export interface TrendsPageProps {
   look: 'standard' | 'calm';
@@ -36,14 +36,14 @@ export interface TrendsPageProps {
   onLeave?: () => void;
 }
 
-type Nav = { k: 'tab' } | { k: 'all' } | { k: 'trend'; plan: TrendPlan };
+/** `from`: the testID of the element that was pressed to get here, to return to on Back. */
+type Nav = { k: 'tab' } | { k: 'all'; from?: string } | { k: 'trend'; plan: TrendPlan; from?: string };
 
 /** The Trends tab and the trend screens (TR-1 to TR-4) on Android. The person is the one chosen with the person button (S5-B4); the values are read for that one person only, and the old person's values are gone before the new request starts. */
 export function TrendsPage(p: TrendsPageProps) {
   const { t } = useTranslation();
   const c = useColors();
   const calm = p.look === 'calm';
-  const inShell = useContext(InShellScroll);
   const pc = useOptionalPersonChoice(p.choice);
   const resolved = p.choice && pc?.status === 'ready' ? p.choice.resolve('trends') : null;
   const personId = resolved?.personId ?? null;
@@ -77,8 +77,14 @@ export function TrendsPage(p: TrendsPageProps) {
   useEffect(() => { const id = setTimeout(clearTrendEntry, 0); return () => clearTimeout(id); }, []);
   const [stack, setStack] = useState<Nav[]>([fromHome ? { k: 'trend', plan: { kind: 'test', code: fromHome.code } } : { k: 'tab' }]);
   const nav = stack[stack.length - 1]!;
-  const go = (n: Nav) => setStack((s) => [...s, n]);
-  const back = () => { if (stack.length === 1 && fromHome && p.onLeave) p.onLeave(); else setStack((s) => (s.length > 1 ? s.slice(0, -1) : s)); };
+  const scroll = useTrendsScroll(`${stack.length}:${nav.k}:${nav.k !== 'trend' ? '' : nav.plan.kind === 'test' ? nav.plan.code : nav.plan.key}`, !!fromHome);
+  const go = (n: Nav) => { scroll.opened(); setStack((s) => [...s, n]); };
+  const back = () => {
+    if (stack.length === 1 && fromHome && p.onLeave) { p.onLeave(); return; }
+    if (stack.length === 1) return;
+    scroll.closed(nav.k === 'tab' ? undefined : nav.from);
+    setStack((s) => s.slice(0, -1));
+  };
   const [query, setQuery] = useState('');
   // "See on report" (S5-B10): the page view lies over the chart and its details; a host that brings its own way (`onSee`) keeps it.
   const reportApi = p.reportApi ?? p.family;
@@ -128,7 +134,9 @@ export function TrendsPage(p: TrendsPageProps) {
         {content}
       </>
     );
-    return inShell ? <View style={{ padding: space[4], flexGrow: 1 }}>{inner}</View> : <ScrollView testID="trends-scroll" keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space[4], flexGrow: 1 }}>{inner}</ScrollView>;
+    return scroll.inShell
+      ? <View onLayout={scroll.onPageLayout} style={{ padding: space[4], flexGrow: 1 }}>{inner}</View>
+      : <ScrollView ref={scroll.own} onLayout={scroll.onViewLayout} testID="trends-scroll" keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space[4], flexGrow: 1 }}>{inner}</ScrollView>;
   };
 
   if (p.choice && pc?.status === 'error') return wrap(<><Title testID="trends-title">{t('trends.title')}</Title><PersonLoadState choice={p.choice} online={p.online} calm={calm} /></>);
@@ -140,7 +148,7 @@ export function TrendsPage(p: TrendsPageProps) {
         online={p.online} onBack={back} onSee={onSee}
         correct={{ may: role !== 'loading' && role !== null && mayAnswer(data.personId) && refusedFor !== data.personId, corrected: corrected.ids, token: getToken, personName: me?.name ?? '', onSaved: () => { corrected.reload(); void store.refresh(); }, onRefused: () => setRefusedFor(data.personId) }}
         read={async (markers) => { const tk = await getToken(); return tk ? chartApi.chartValues(tk, data.personId, markers) : { ok: false as const, status: 401, code: 'forbidden' as const, messageKey: 'chart.forbidden' }; }} loadDocs={async (ids) => { const tk = await getToken(); const r = tk ? await documentApi.documentInfo(tk, ids) : null; return r && r.ok ? r.docs : []; }}
-        onOpenOwn={(code) => setStack((s) => [...s.slice(0, -1), { k: 'trend', plan: { kind: 'test', code } }])}
+        onOpenOwn={(code) => { scroll.opened(); setStack((s) => [...s.slice(0, -1), { k: 'trend', plan: { kind: 'test', code }, from: nav.from }]); }}
       />
       {seeing && reportApi && seeing.documentId ? <SeeOnReport documentId={seeing.documentId} pageNo={seeing.pageNo ?? 1} valueId={seeing.id} api={reportApi} token={getToken} online={p.online} onClose={() => setSeeing(null)} returnTo={returnTo} /> : null}
       </>,
@@ -157,11 +165,12 @@ export function TrendsPage(p: TrendsPageProps) {
       );
     }
     if (!data) return null;
-    if (nav.k === 'all') return <TestList series={data.series} rows={data.rows} query="" calm onOpenTest={(code) => go({ k: 'trend', plan: { kind: 'test', code } })} />;
+    if (nav.k === 'all') return <TestList series={data.series} rows={data.rows} query="" calm rowRef={scroll.rowRef} onOpenTest={(code) => go({ k: 'trend', plan: { kind: 'test', code }, from: `trends-row-${code}` })} />;
     return (
       <TrendsTab
         calm={calm} series={data.series} rows={data.rows} query={query} onQuery={setQuery} waiting={p.waiting ?? (mine && mine.waiting > 0 ? { count: mine.waiting, by: null, canConfirm: role !== 'loading' && role !== null && mayAnswer(mine.personId), onCheck: () => openValuesToCheck(mine.personId) } : undefined)} emptyKind={p.emptyKind ?? (trendsEmptyKind(data.rows, mine?.reports ?? 0))} addReport={p.addReport}
-        onOpenTest={(code) => go({ k: 'trend', plan: { kind: 'test', code } })} onOpenPreset={(key: PresetKey) => go({ k: 'trend', plan: { kind: 'preset', key } })} onMore={() => go({ k: 'all' })}
+        rowRef={scroll.rowRef}
+        onOpenTest={(code) => go({ k: 'trend', plan: { kind: 'test', code }, from: `trends-row-${code}` })} onOpenPreset={(key: PresetKey) => go({ k: 'trend', plan: { kind: 'preset', key }, from: `trends-preset-${key}` })} onMore={() => go({ k: 'all', from: 'trends-more' })}
       />
     );
   })();
@@ -170,7 +179,7 @@ export function TrendsPage(p: TrendsPageProps) {
     <>
       {allView ? <BackButton testID="trends-back" onPress={back} /> : null}
       <Title testID={allView ? 'trends-all-title' : 'trends-title'}>{allView ? t('trends.more') : t('trends.title')}</Title>
-      {list}
+      <View key={nav.k} onLayout={scroll.onListLayout}>{list}</View>
       {data ? <DisclaimerFooter mode={calm ? 'calm' : 'standard'} /> : null}
     </>,
   );
