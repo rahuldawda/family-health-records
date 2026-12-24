@@ -1,0 +1,43 @@
+// DIAGNOSIS ONLY (branch ci/diag-typed-words, never merged). Counts what the flow reports, and on a lost text captures the device before anything is touched. Synthetic data only, so whole dumps go to the log.
+import { execFileSync } from 'node:child_process';
+import { appendFileSync, readFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+
+const dir = process.env.DIAG_DIR;
+const adb = (...a) => { try { return execFileSync('adb', a, { encoding: 'utf8', maxBuffer: 64e6, timeout: 60_000 }); } catch (e) { return `adb ${a.join(' ')} failed: ${e.message}`; } };
+const state = () => (adb('shell', 'dumpsys', 'input_method').match(/mInputShown=\w+|mServedView=[^\n]*?\}|mInputStarted=\w+|mInputViewStarted=\w+/g) ?? []).join(' ');
+const out = (s) => process.stdout.write(`${s}\n`);
+let label = '?';
+let losses = 0;
+
+function capture(what) {
+  losses += 1;
+  const id = `${label} loss ${losses} ${what}`;
+  const group = (name, text) => out(`::group::DIAG ${id}: ${name}\n${text}\n::endgroup::`);
+  const png = (() => { try { return execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 64e6 }); } catch { return Buffer.alloc(0); } })();
+  const im = adb('shell', 'dumpsys', 'input_method');
+  const log = adb('logcat', '-d', '-v', 'threadtime').split('\n').filter((l) => /InputMethod|InputConnection|ImeTracker|ImeBack|LatinIME|GoogleInputMethod|InputAttribute|ReactEditText|EditText|InputDispatcher.*(Drop|drop)|InputTransport/i.test(l));
+  out(`DIAG STATE ${id}: ${state()}`);
+  group('screencap (base64 png)', png.toString('base64').replace(/.{200}/g, '$&\n'));
+  group('dumpsys input_method', im);
+  group(`logcat, input method and view tags (${log.length} lines, last 600)`, log.slice(-600).join('\n'));
+  group('dumpsys window focus and IME', adb('shell', 'dumpsys', 'window').split('\n').filter((l) => /mCurrentFocus|mFocusedApp|mImeInputTarget|mImeLayeringTarget|mInputMethodWindow|mImeControlTarget/.test(l)).join('\n'));
+  group('view hierarchy lines of EditText (dumpsys activity top)', adb('shell', 'dumpsys', 'activity', 'top').split('\n').filter((l) => /EditText/.test(l)).join('\n'));
+}
+
+function softKeys(letters) {
+  let keys;
+  try { keys = JSON.parse(readFileSync(`${dir}/keys.json`, 'utf8')); } catch { out('DIAG soft keys: no key bounds were found, not tapped'); return false; }
+  for (const k of letters) { if (!keys[k]) { out(`DIAG soft keys: no bounds for ${k}`); return false; } adb('shell', 'input', 'tap', String(keys[k][0]), String(keys[k][1])); }
+  return true;
+}
+
+createServer((req, res) => {
+  const [, verb, arg = ''] = decodeURIComponent(req.url).split('/');
+  if (verb === 'label') { label = arg; losses = 0; } else if (verb === 'lost') { appendFileSync(`${dir}/counts.txt`, `${label} lost\n`); out(`DIAG ${label}: LOST`); capture(arg); } else if (verb === 'ok') appendFileSync(`${dir}/counts.txt`, `${label} ok\n`);
+  else if (verb === 'softkeys') { softKeys(['x', 'y', 'z']); execFileSync('sleep', ['3']); out(`DIAG STATE ${label} after soft taps: ${state()}`); }
+  else if (verb === 'adbtext') { adb('shell', 'input', 'text', 'qqq'); execFileSync('sleep', ['3']); }
+  else if (verb === 'hidekeyboard') { const s = state(); if (/mInputShown=true/.test(s)) adb('shell', 'input', 'keyevent', '4'); else out(`DIAG ${label}: keyboard not shown, Back not sent (${s})`); execFileSync('sleep', ['2']); }
+  else if (verb === 'result') { appendFileSync(`${dir}/counts.txt`, `${label} ${arg}\n`); out(`DIAG RECOVERY ${label}: ${arg}`); }
+  res.end('ok');
+}).listen(8790, '127.0.0.1');
