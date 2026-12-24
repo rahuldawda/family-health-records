@@ -1,0 +1,2 @@
+# amendment script amend-layout-c-pill-and-tab-label.mjs
+docs/testing/s5-protected-amendments/amend-layout-c-pill-and-tab-label.mjs
