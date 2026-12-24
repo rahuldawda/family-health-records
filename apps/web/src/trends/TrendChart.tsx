@@ -223,6 +223,13 @@ export function TrendChart(p: TrendChartProps) {
   const showTable = p.view === 'table' || notes.nothingDrawn;
   // "Source" says where a value came from: it has something to say only with a way to the report (onSee, v1.1) or a deleted source
   const sourceColumn = !!p.onSee || p.series.some((s) => resultsOf(s).some((pt) => pt.sourceDeleted));
+  // STORY-114: "Correct" stands under "See on report" in the last column (CORRECTIONS section 2)
+  const correctOf = (id: string) => (p.onCorrect ? (
+    <>
+      <button type="button" className="btn btn-outlined trend-correct" data-testid={`trend-row-change-${id}`} aria-label={p.correctLabel?.(id)} aria-disabled={p.online === false ? 'true' : undefined} onClick={() => { if (p.online !== false) p.onCorrect?.(id); }}>{t('changes.correct')}</button>
+      {p.online === false ? <span className="note trend-correct-offline">{t('changes.offline')}</span> : null}
+    </>
+  ) : null);
   const wrapRef = useRef<HTMLDivElement | null>(null);
   useTableFit(wrapRef, showTable);
 
@@ -252,7 +259,7 @@ export function TrendChart(p: TrendChartProps) {
               <table ref={tableRef} tabIndex={-1} className="trend-table" data-testid={`trend-table-${p.n}`}>
                 <caption>{wholeUnits(t('trends.table.caption', { test: p.series.map((s) => p.names[s.markerCode] ?? s.markerCode).join(', ') }))}</caption>
                 <thead>
-                  <tr><th scope="col">{t('trends.table.date')}</th><th scope="col">{t('trends.table.value')}</th><th scope="col">{t('trends.table.unit')}</th><th scope="col">{t('trends.table.status')}</th><th scope="col">{t('trends.table.range')}</th>{sourceColumn ? <th scope="col">{t('trends.table.source')}</th> : null}{p.onCorrect ? <th scope="col"><span className="visually-hidden">{t('changes.correct')}</span></th> : null}</tr>
+                  <tr><th scope="col">{t('trends.table.date')}</th><th scope="col">{t('trends.table.value')}</th><th scope="col">{t('trends.table.unit')}</th><th scope="col">{t('trends.table.status')}</th><th scope="col">{t('trends.table.range')}</th>{sourceColumn ? <th scope="col">{t('trends.table.source')}</th> : p.onCorrect ? <th scope="col"><span className="visually-hidden">{t('changes.correct')}</span></th> : null}</tr>
                 </thead>
                 <tbody>
                   {p.series.flatMap((s) => resultsOf(s).map((pt) => ({ pt, s }))).map(({ pt, s }) => (
@@ -279,14 +286,9 @@ export function TrendChart(p: TrendChartProps) {
                           {pt.sourceDeleted
                             ? <StatusChip kind="sourceDeleted" size={calm ? 'calm' : 'standard'} testId={`trend-table-source-${pt.id}`} />
                             : p.onSee ? <button type="button" className="btn btn-text trend-see" data-testid={`trend-row-see-${pt.id}`} aria-disabled={p.online === false ? 'true' : undefined} aria-label={p.online === false ? undefined : t('reports.values.seeName', { test: p.names[s.markerCode] ?? s.markerCode, date: dayMonthYear(pt.date) })} onClick={() => { if (p.online !== false) p.onSee?.(pt.id); }}>{p.online === false ? t('trends.offline') : t('trends.table.see')}</button> : null}
+                          {correctOf(pt.id)}
                         </td>
-                      ) : null}
-                      {p.onCorrect ? (
-                        <td className="trend-change">
-                          <button type="button" className="btn btn-outlined trend-correct" data-testid={`trend-row-change-${pt.id}`} aria-label={p.correctLabel?.(pt.id)} aria-disabled={p.online === false ? 'true' : undefined} onClick={() => { if (p.online !== false) p.onCorrect?.(pt.id); }}>{t('changes.correct')}</button>
-                          {p.online === false ? <p className="note">{t('changes.offline')}</p> : null}
-                        </td>
-                      ) : null}
+                      ) : p.onCorrect ? <td className="trend-change">{correctOf(pt.id)}</td> : null}
                     </tr>
                   ))}
                 </tbody>

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { PRESETS, addSeries, log, buildSeries, chartOfTest, chartsOfPreset, dayMonthYear, markerName, rowsById, selectBand, seriesInfo, unitWords, type Chart, type ChartReadResult, type ChartRow, type DocumentInfo, type PointInfo, type PresetKey, type Series } from '@fhr/core';
+import { PRESETS, addSeries, log, buildSeries, chartOfTest, chartsOfPreset, dayMonthYear, markerName, rowsById, selectBand, seriesInfo, unitWords, type Chart, type ChartReadResult, type ChartRow, type DocumentInfo, type PointInfo, type PresetKey, type Series, resultsOf } from '@fhr/core';
 import { DisclaimerFooter } from '../DisclaimerFooter.tsx';
 import { PageTitle } from '../Heading.tsx';
 import { invalidateCounts } from '../review/access.ts';
@@ -111,9 +111,10 @@ function TrendCharts(p: ChartsProps) {
   const byId = useMemo(() => rowsById([...p.rows, ...p.freshRows]), [p.rows, p.freshRows]);
   // the charts follow the data when it is read again (Try again)
   const current = useMemo(() => chartsNow(charts, p.fresh, p.series, p.markers), [charts, p.series, p.fresh, p.markers]);
-  const empty = current.every((c) => c.series.every((s) => s.points.length === 0));
+  // no result at all: a value can leave its chart after a correction. Signed results are not drawn, and their list stays.
+  const empty = current.every((c) => c.series.every((s) => resultsOf(s).length === 0));
   const correctLabel = (id: string): string => {
-    const i = infoById.get(id); const pt = pointOf(id);
+    const i = infoById.get(id); const pt = current.flatMap((c) => c.series).flatMap(resultsOf).find((x) => x.id === id);
     return i && pt ? t('changes.correctLabel', { test: i.seriesName, value: `${i.valueText} ${i.unit}`, date: dayMonthYear(pt.date) }) : t('changes.correct');
   };
   const title = p.title;
@@ -158,7 +159,7 @@ function TrendCharts(p: ChartsProps) {
       {empty ? <p data-testid="trend-empty">{t('trends.chart.empty', { test: title })}</p> : null}
       {current.map((chart, idx) => {
         const n = idx + 1;
-        if (chart.series.every((s) => s.points.length === 0)) return null;
+        if (chart.series.every((s) => resultsOf(s).length === 0)) return null;
         const names: Record<string, string> = {}; const valueTexts: Record<string, string> = {}; const uw: Record<string, string> = {}; const printed: Record<string, { text: string; unit: string; approx: string | null }> = {};
         for (const s of chart.series) {
           names[s.markerCode] = markerName(s.markerCode); uw[s.unit] = unitWords(s.unit);
