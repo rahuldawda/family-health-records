@@ -240,6 +240,8 @@ jobs:
           bash scripts/ci/test-functions-log-report.sh
           node --test scripts/ci/flow-env.test.mjs
           node --test scripts/ci/assert-secure-windows.test.mjs
+          # The web-e2e shard plan: every test on exactly one shard (asks `playwright test --list`).
+          node --test scripts/ci/web-shards.test.mjs
           node --test scripts/ci/changes.test.mjs
           node --test scripts/ci/flake-ledger.test.mjs scripts/ci/branch-ledger.test.mjs scripts/ci/s3-sigv4.test.mjs scripts/ci/check-expo-pins.test.mjs scripts/ci/protected-list.test.mjs scripts/ci/run-maestro.test.mjs
           node --test scripts/ci/check-pdfium-lock.test.mjs scripts/ci/verify-pdfium.test.mjs scripts/ci/check-apk-pdfium.test.mjs scripts/ci/check-engines-report.test.mjs scripts/ci/engine-decisions.test.mjs scripts/ci/android-engines-ci.test.mjs scripts/ci/fetch-pdfium.test.mjs scripts/ci/lock-for-abis.test.mjs scripts/ci/write-engine-fixtures.test.mjs
@@ -798,9 +800,12 @@ jobs:
       # (PR #113 job 157692087311, PR #121 job 157716680617) ran 733 and 732 s and were cut off with 378 of 380 passed and no failing test.
       # Seven shards since 23 Dec 2026: with five, #149 (job 158442742266) was cut off at 16 min with no failing test, and green shards came close to the limit.
       # Nine the same evening: with seven, #125 (job 158658101301, WebKit only) was cut off at 16 min after 310 passing tests; two other shards took 12.5 and 14.8 min.
+      # Twelve since, and balanced by measured time since 24 Dec 2026 (FHR_E2E_SHARD, docs/CI.md "web-e2e shards"), not by Playwright's --shard.
       - name: Playwright (Chromium, Firefox, WebKit) and axe, this shard
         timeout-minutes: 16
-        run: pnpm --filter @fhr/web exec playwright test --shard=${{ matrix.shard }}/${{ strategy.job-total }}
+        env:
+          FHR_E2E_SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
+        run: pnpm --filter @fhr/web exec playwright test
       - run: bash scripts/ci/timing.sh mark "playwright tests"
       - name: Serve log on failure (counts, first terminations, last 80 lines)
         if: failure()
