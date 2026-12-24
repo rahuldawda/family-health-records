@@ -139,6 +139,8 @@ dd { margin-inline-start: 0; }
 
 .btn-back { width: auto; margin-top: 0; }
 .btn-back::before { content: '\2190\00a0' / ''; }
+/* an outlined "Back" (it has a border) keeps off the title below it (tokens 6.0) */
+.btn-outlined.btn-back { margin-bottom: var(--space-3); }
 .row-info::before { content: '\2139\0020' / ''; }
 .row-download::before { content: '\2193\0020' / ''; }
 /* The arrow is part of the line, not a column beside it, so a long word gets the whole row. */

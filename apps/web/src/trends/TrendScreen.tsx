@@ -13,6 +13,7 @@ import { AddTest } from './AddTest.tsx';
 import { PointDetails, type DetailCard } from './PointDetails.tsx';
 import { TrendChart } from './TrendChart.tsx';
 import { presetLabel } from './labels.ts';
+import { RangeStatus, StatusChip } from '../RangeStatus.tsx';
 import { Spoken } from '../Spoken.tsx';
 import { wholeUnits } from '../Units.tsx';
 import { useWidth } from './useSize.ts';
@@ -169,6 +170,10 @@ function TrendCharts(p: ChartsProps) {
           <Spoken spoken={isSigned(latest.latest) ? spokenSigned(latest.latestText, words, unitWords(latest.unit)) : null}>
             <span className="trend-latest__value">{latest.latestText}</span> <span className="trend-latest__unit">{wholeUnits(latest.unit)}</span>
           </Spoken>
+          {/* design 142: the same pills as this test's row on the list; no range line */}
+          {latest.verified
+            ? <span className="trend-latest__status"><RangeStatus state={latest.status} size={p.calm ? 'calm' : 'standard'} testId="trend-latest-status" sourceDeleted={latest.latest.sourceDeleted} /></span>
+            : <span className="trend-latest__status" data-testid="trend-latest-status"><RangeStatus state={latest.status} size={p.calm ? 'calm' : 'standard'} testId="trend-latest-pill" sourceDeleted={latest.latest.sourceDeleted} /><StatusChip kind="unverified" size={p.calm ? 'calm' : 'standard'} testId="trend-latest" /></span>}
         </p>
       ) : null}
       {empty ? <p data-testid="trend-empty">{t('trends.chart.empty', { test: title })}</p> : null}
