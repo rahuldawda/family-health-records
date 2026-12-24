@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  REASON_CODES, REASON_COUNT_FROM, REASON_MAX, allowedUnits, cleanTyped, correctedValue, createCorrection, markerName, printedStatus, reasonLength, testOptions,
+  REASON_CODES, REASON_COUNT_FROM, REASON_MAX, allowedUnits, cleanTyped, correctedValue, createCorrection, markerName, shownStatus, reasonLength, testOptions,
   type CorrectionState, type CorrectionStore, type CorrectionValue, type ValueSign,
 } from '@fhr/core';
 import { DisclaimerFooter } from '../DisclaimerFooter.tsx';
@@ -66,7 +66,7 @@ function Problem({ state, value }: { state: CorrectionState; value: CorrectionVa
 export function ValueStep({ state, store, value, online, calm, corrected, personName, picture }: StepProps & { corrected: boolean; picture: React.ReactNode }) {
   const { t } = useTranslation();
   const size = calm ? 'calm' : 'standard';
-  const status = printedStatus({ flag: value.flag, valueOriginal: value.valueOriginal, refLow: value.refLow, refHigh: value.refHigh, refText: value.refRangeText, unit: value.unitOriginal });
+  const status = shownStatus({ flag: value.flag, valueOriginal: value.valueOriginal, refLow: value.refLow, refHigh: value.refHigh, refText: value.refRangeText, unit: value.unitOriginal });
   const v = saidValue(value.valueOriginal ?? '', value.unitOriginal ?? '', usePointWords());
   const refused = state.problem === 'refused';
   return (
@@ -79,7 +79,7 @@ export function ValueStep({ state, store, value, online, calm, corrected, person
         {v.signed ? <p className="note" data-testid="value-nochart">{t('trends.table.notDrawn')}</p> : null}
         <p>{rangeLine(t, value)}</p>
         <p className="value-chips">
-          <RangeStatus state={status} size={size} testId="value-status" />
+          {status ? <RangeStatus state={status} size={size} testId="value-status" /> : null}
           {value.status === 'auto_accepted' ? <StatusChip kind="unverified" size={size} testId="value-chip" /> : null}
           {corrected || state.saved > 0 ? <StatusChip kind="corrected" size={size} testId="value-chip" /> : null}
           {value.noReport ? <StatusChip kind="sourceDeleted" size={size} testId="value-chip" /> : null}

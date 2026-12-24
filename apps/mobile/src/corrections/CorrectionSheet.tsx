@@ -182,7 +182,7 @@ function Value(p: StepProps & { v: CorrectionValue }) {
   const sc = useScale();
   const { v, st } = p;
   const m = readModel(t, v);
-  const word = m.state === 'high' ? t('status.high') : m.state === 'low' ? t('status.low') : m.state === 'in_range' ? t('status.inRange') : m.state === 'unclear' ? t('status.unclear') : t('status.noRange');
+  const word = m.state === null ? null : m.state === 'high' ? t('status.high') : m.state === 'low' ? t('status.low') : m.state === 'in_range' ? t('status.inRange') : m.state === 'unclear' ? t('status.unclear') : t('status.noRange');
   const unverified = v.status === 'auto_accepted';
   const corrected = st.done || p.corrected;
   const chipSize = sc.calm ? 'calm' : 'standard';
@@ -207,7 +207,7 @@ function Value(p: StepProps & { v: CorrectionValue }) {
         {stored.signed ? <Text testID="value-nochart" style={[sc.body, { color: c.onSurfaceVariant }]}>{t('trends.table.notDrawn')}</Text> : null}
         {m.range ? <Text testID="value-read-range" style={[sc.body, { color: c.onSurfaceVariant }]}>{m.range}</Text> : null}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[3], marginTop: space[2] }}>
-          <RangeStatus state={m.state} testId="value-read-status" size={chipSize} />
+          {m.state ? <RangeStatus state={m.state} testId="value-read-status" size={chipSize} /> : null}
           {unverified ? <StatusChip kind="unverified" testId="value-read-unverified" size={chipSize} /> : null}
           {corrected ? <StatusChip kind="corrected" testId={`value-read-corrected-${v.id}`} size={chipSize} /> : null}
         </View>
