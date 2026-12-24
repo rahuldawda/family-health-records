@@ -22,6 +22,8 @@ repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 local_db="${LOCAL_DB_URL:-postgresql://postgres:postgres@127.0.0.1:54322/postgres}"
 source_url="${SUPABASE_DB_POOLER_URL:-$local_db}"
 if [ -n "${SUPABASE_DB_POOLER_URL:-}" ]; then via='session pooler'; else via='direct connection (no pooler configured)'; fi
+# This script writes to the database: refuse one that is not on this computer (docs/CI.md, "Local databases only").
+node "$repo_root/e2e/support/local-only.ts" "$local_db" "$source_url"
 
 # Images pinned by digest, read from Docker Hub on 19 Dec 2026.
 # MinIO: the minio/minio image is no longer published on Docker Hub; this is Bitnami's frozen legacy copy of release
