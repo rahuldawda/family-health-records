@@ -827,7 +827,8 @@ s5b3_checks() {
   adb shell settings put system font_scale 1.0 > /dev/null 2>&1 || true
   seed_b seed-summary-calm
   summary_args
-  run_flow "STORY-028-health-summary-calm" "${SUMMARY_ARGS[@]}" || failed="${failed} summary-calm"
+  # 102 s when it passed on layout C, with the footer search now allowed 30 s longer: the usual 120 s would kill it
+  FLOW_TIMEOUT=240 run_flow "STORY-028-health-summary-calm" "${SUMMARY_ARGS[@]}" || failed="${failed} summary-calm"
   airplane_off
   run_flow "STORY-028-calm-home-for-hierarchy" || echo "::warning title=Calm Home for the hierarchy::could not return to Calm Home; the hierarchy below may be of another tab"
   summary_hierarchy calm calm
