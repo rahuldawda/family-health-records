@@ -20,18 +20,22 @@ tags:
     id: trends-preset-cholesterol
 - extendedWaitUntil:
     visible:
-      id: trend-chart-1
-    timeout: 30000
+      id: trend-title
+    timeout: 60000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: trend-chart-1
 - runFlow:
     file: subflows/find-on-home.yaml
     env:
       ID: trend-list-toggle-1
 - tapOn:
     id: trend-list-toggle-1
-- extendedWaitUntil:
-    visible:
-      id: trend-table-1
-    timeout: 15000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: trend-table-1
 - runFlow:
     file: subflows/find-on-home.yaml
     env:

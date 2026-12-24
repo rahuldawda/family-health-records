@@ -20,8 +20,12 @@ tags:
     id: trends-row-HDL_C
 - extendedWaitUntil:
     visible:
-      id: trend-chart-1
-    timeout: 30000
+      id: trend-title
+    timeout: 60000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: trend-chart-1
 - runFlow:
     file: subflows/find-on-home.yaml
     env:
@@ -81,10 +85,10 @@ tags:
       ID: review-crop-retry
 - tapOn:
     id: review-crop-retry
-- extendedWaitUntil:
-    visible:
-      id: review-crop-failed
-    timeout: 60000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: review-crop-failed
 - runFlow:
     file: subflows/find-on-home.yaml
     env:

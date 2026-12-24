@@ -22,8 +22,12 @@ tags:
     id: trends-row-HDL_C
 - extendedWaitUntil:
     visible:
-      id: trend-chart-1
-    timeout: 30000
+      id: trend-title
+    timeout: 60000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: trend-chart-1
 - scrollUntilVisible:
     element:
       id: trend-point-${HDL_ID}
@@ -51,6 +55,12 @@ tags:
 # the value is on the sheet: this is the state the window check reads
 - extendedWaitUntil:
     visible:
-      id: value-read-value
-      text: "48"
+      id: value-title
     timeout: 30000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: value-read-value
+- assertVisible:
+    id: value-read-value
+    text: "48"
