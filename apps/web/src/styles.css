@@ -342,7 +342,8 @@ html[data-ui-mode='calm'] [data-ui-scale='standard'] .btn { min-height: 56px; fo
   .calm-tab-link span { flex: 1; min-width: 0; }
   .calm-tab-link::after { display: block; }
   .calm-tab-link[aria-current='page'] { border-color: transparent; background: var(--color-primary-container); font-weight: 700; }
-  .calm-main { padding-bottom: var(--space-6); }
+  /* A screen high at least, so that a page's own top can be scrolled to the window's top (scrollToPageTop). */
+  .calm-main { padding-bottom: var(--space-6); min-height: 100vh; }
 }
 @container calm (inline-size < 48rem) {
   @media (max-height: 30em) {
@@ -352,7 +353,8 @@ html[data-ui-mode='calm'] [data-ui-scale='standard'] .btn { min-height: 56px; fo
     .calm-tab-link span { flex: 1; min-width: 0; }
     .calm-tab-link::after { display: block; }
     .calm-tab-link[aria-current='page'] { border-color: transparent; background: var(--color-primary-container); font-weight: 700; }
-    .calm-main { padding-bottom: var(--space-6); }
+    /* A screen high at least, so that a page's own top can be scrolled to the window's top (scrollToPageTop). */
+    .calm-main { padding-bottom: var(--space-6); min-height: 100vh; }
   }
 }
 @media (forced-colors: active) {

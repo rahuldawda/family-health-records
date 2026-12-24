@@ -12,7 +12,8 @@ export type RowRef = (id: string) => (node: unknown) => void;
 type Pending = { top: true } | { back: string } | null;
 
 /** `step` names the screen being drawn: after a step forward it is scrolled to its top. */
-export function useTrendsScroll(step: string, startsOnTrend: boolean) {
+/** `onGone`: what was pressed is no longer in the list on Back (a value corrected to another test). */
+export function useTrendsScroll(step: string, startsOnTrend: boolean, onGone: () => void) {
   const inShell = useContext(InShellScroll);
   const shell = useContext(ShellScrollRef);
   const own = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -34,14 +35,17 @@ export function useTrendsScroll(step: string, startsOnTrend: boolean) {
     const node = nodes.current.get(id) as ComponentRef<typeof View> | undefined;
     const s = scroller();
     const content = s?.getInnerViewRef?.() ?? null;
-    if (!s || !content || !node || typeof node.measureLayout !== 'function') return;
+    if (!s || !content) return;
+    // gone after the list's first layout: the page's top, and nothing is left waiting for it to come back
+    const gone = () => { pending.current = { top: true }; toTop(); onGone(); };
+    if (!node || typeof node.measureLayout !== 'function') { gone(); return; }
     node.measureLayout(content, (_x, y, _w, height) => {
       pending.current = null;
       // an element that is already on the first screen leaves the title in view
       const first = !inShell && viewHeight.current !== null && y + height <= viewHeight.current;
       s.scrollTo({ y: first ? 0 : Math.max(0, y - space[2]), animated: false });
       setTimeout(() => focusNode({ handleOf: (n) => findNodeHandle(n as never) ?? null, setFocus: (h) => AccessibilityInfo.setAccessibilityFocus(h) }, node), 100);
-    }, () => {});
+    }, gone);
   };
 
   useEffect(() => { toTop(); }, [step]); // eslint-disable-line react-hooks/exhaustive-deps

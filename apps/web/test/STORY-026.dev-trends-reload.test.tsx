@@ -31,6 +31,10 @@ vi.stubGlobal('history', {
   replaceState: (s: unknown) => { entries[at] = s; },
   back: () => go(-1), forward: () => go(1), go,
 });
+/** What the page focuses by test id; `gone` is not on the page. */
+let focused: string[] = [];
+let gone = '';
+vi.stubGlobal('document', { querySelector: (q: string) => { const id = /data-testid="([^"]+)"/.exec(q)?.[1] ?? ''; return id === gone ? null : { focus: (o?: { preventScroll?: boolean }) => { focused.push(o?.preventScroll ? id : `${id} (scrolls)`); } }; } });
 vi.stubGlobal('window', { addEventListener: (_: string, f: () => void) => listeners.add(f), removeEventListener: (_: string, f: () => void) => listeners.delete(f), scrollTo: () => {} });
 
 const HOME = 0; // the entry before Trends
@@ -49,7 +53,7 @@ const openMore = async () => { (find('trends-tab')!.props.onMore as () => void)(
 const backInPage = async () => { if (find('trend-screen')) (find('trend-screen')!.props.onBack as () => void)(); else (byTestId(tree, 'trends-back')!.props.onClick as () => void)(); await draw(); };
 const backOfBrowser = async () => { history.back(); await draw(); };
 
-beforeEach(() => { resetRender(); listeners.clear(); entries = []; at = 0; });
+beforeEach(() => { resetRender(); listeners.clear(); entries = []; at = 0; focused = []; gone = ''; });
 
 describe('STORY-026 web: after a reload on a step, the Trends tab is shown and history agrees with it', () => {
   for (const [name, as, states] of [
@@ -101,5 +105,35 @@ describe('STORY-026 web: after a reload on a step, the Trends tab is shown and h
     expect([shown(), at]).toEqual(['more', TAB + 1]);
     await backInPage();
     expect([shown(), at]).toEqual(['tab', TAB]);
+  });
+});
+
+describe('STORY-026 web: Back puts keyboard focus on what was pressed, without moving the list', () => {
+  for (const [name, back] of [['the Back button', backInPage], ["the browser's Back", backOfBrowser]] as const) {
+    it(`STORY-026 Standard, ${name}: the pressed row`, async () => {
+      await reload('standard'); await openTrend();
+      expect(focused).toEqual([]);
+      await back();
+      expect(focused).toEqual(['trends-row-LDL_C']);
+    });
+    it(`STORY-026 Calm, ${name}: the pressed row in More tests, then "More tests"`, async () => {
+      await reload('calm'); await openMore(); await openTrend();
+      await back();
+      expect(focused).toEqual(['trends-row-LDL_C']);
+      await back();
+      expect(focused).toEqual(['trends-row-LDL_C', 'trends-more']);
+    });
+  }
+  it('STORY-026 a preset is returned to', async () => {
+    await reload('standard');
+    (find('trends-tab')!.props.onOpenPreset as (k: string) => void)('cholesterol'); await draw();
+    await backInPage();
+    expect(focused).toEqual(['trends-preset-cholesterol']);
+  });
+  it('STORY-026 a row that is gone leaves the focus on the title', async () => {
+    await reload('standard'); await openTrend();
+    gone = 'trends-row-LDL_C';
+    await backInPage();
+    expect(focused).toEqual([]); // the title has taken it as it appeared
   });
 });
