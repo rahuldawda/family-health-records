@@ -19,6 +19,12 @@ const LINK_OFF = 'M17 7h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1 0 1.43-.98 2.63-2.31 2.
 
 export const shapeText = (p: Pick<PlacedPoint, 'kind' | 'hollow' | 'badge'>): string => [p.kind, p.hollow ? 'hollow' : 'solid', ...(p.badge ? ['badge'] : [])].join(' ');
 
+/**
+ * The tooltip after the pointer leaves the chart: that of the point that has the focus, if one has it. The pointer also "leaves" when the page scrolls or
+ * reflows under a mouse nobody is touching (Tab to a point does that), so leaving must not close what focus shows. A tooltip closed with Escape stays closed.
+ */
+export const tipAfterPointerLeaves = (tip: string | null, focusedPoint: string | null): string | null => (tip === null ? null : focusedPoint);
+
 /** The path of one marker shape centred on (x, y), `s` wide. */
 export function markerPath(kind: PlacedPoint['kind'], x: number, y: number, s: number): string {
   const h = s / 2;
@@ -170,6 +176,7 @@ export function TrendChart(p: TrendChartProps) {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const focusPoint = (id: string) => { setActive(id); svgRef.current?.querySelector<SVGElement>(`[data-point="${CSS.escape(id)}"]`)?.focus(); };
   useEffect(() => { if (p.returnFocusId) svgRef.current?.querySelector<SVGElement>(`[data-point="${CSS.escape(p.returnFocusId)}"]`)?.focus(); }, [p.returnFocusId]);
+  const focusedPoint = (): string | null => (svgRef.current?.contains(document.activeElement) ? document.activeElement?.getAttribute('data-point') ?? null : null);
   const stackOf = (q: PlacedPoint) => layout.stacks.find((s) => s.markerCode === q.markerCode && s.ids.includes(q.id));
   const open = (q: PlacedPoint) => { const st = stackOf(q); p.onOpen(st ? st.ids : [q.id]); };
   const onKey = (e: ReactKeyboardEvent<SVGGElement>, q: PlacedPoint) => {
@@ -281,7 +288,7 @@ export function TrendChart(p: TrendChartProps) {
             </div>
           ) : (
             <>
-              <div className="trend-chart" data-testid={`trend-chart-${p.n}`} role="group" aria-labelledby={`trend-summary-${p.n}`} onMouseLeave={() => setTip(null)} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setTip(null); }}>
+              <div className="trend-chart" data-testid={`trend-chart-${p.n}`} role="group" aria-labelledby={`trend-summary-${p.n}`} onMouseLeave={() => setTip((tip) => tipAfterPointerLeaves(tip, focusedPoint()))} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setTip(null); }}>
                 <div className="trend-plot">
                   <svg className="trend-axis" width={axisWidth} height={height} aria-hidden="true" focusable="false">
                     {layout.axis.ticks.map((tk) => <text key={tk.value} className="trend-text" x={axisWidth - 4} y={tk.y} textAnchor="end" dominantBaseline="middle" fontSize={textPx}>{tk.value}</text>)}
