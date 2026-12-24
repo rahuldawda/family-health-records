@@ -482,7 +482,8 @@ s114_checks() {
   FLOW_TIMEOUT=600 run_flow "STORY-114-correct-value" -e "HDL_ID=${HDL_ID}" && bash scripts/ci/assert-story114.sh "${HDL_ID}" owner || failed="${failed} STORY-114"
   s114_seed seed-review
   adb shell settings put system font_scale 2.0
-  FLOW_TIMEOUT=600 run_flow "STORY-114-correct-value" -e "HDL_ID=${HDL_ID}" && bash scripts/ci/assert-story114.sh "${HDL_ID}" owner || failed="${failed} STORY-114-font2"
+  # 200% text: 9 min 19 s to about nine tenths of the steps (job 159267272006)
+  FLOW_TIMEOUT=780 run_flow "STORY-114-correct-value" -e "HDL_ID=${HDL_ID}" && bash scripts/ci/assert-story114.sh "${HDL_ID}" owner || failed="${failed} STORY-114-font2"
   adb shell settings put system font_scale 1.0
   s114_seed seed-review-calm
   run_flow "STORY-114-correct-value-calm" -e "HDL_ID=${HDL_ID}" && bash scripts/ci/assert-story114.sh "${HDL_ID}" calm || failed="${failed} STORY-114-calm"

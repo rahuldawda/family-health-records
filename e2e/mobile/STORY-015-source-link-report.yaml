@@ -70,11 +70,13 @@ tags:
     timeout: 15000
 - assertNotVisible:
     id: report-page-title
-# the report is still where it was scrolled to, so its title can be above the screen (job 158992959894)
-- runFlow:
-    file: subflows/find-on-home.yaml
-    env:
-      ID: report-title
+# the report is still where it was scrolled to, so its title can be above the screen (job 158992959894), and nowhere else: look up only. A look down first (find-on-home.yaml) goes to the end of the report, and
+# at 200% text the way back up from there takes longer than its 30 s (job 159267271718).
+- scrollUntilVisible:
+    element:
+      id: report-title
+    direction: UP
+    timeout: 60000
 - runFlow:
     file: subflows/find-on-home.yaml
     env:
@@ -82,10 +84,12 @@ tags:
 - assertVisible:
     id: report-value-see-${HDL_ID}
     text: "See on report.*"
-- runFlow:
-    file: subflows/find-on-home.yaml
-    env:
-      ID: report-page-link-2
+# the page links stand above the values: look up only, as for the title
+- scrollUntilVisible:
+    element:
+      id: report-page-link-2
+    direction: UP
+    timeout: 60000
 - tapOn:
     id: report-page-link-2
 - extendedWaitUntil:
@@ -122,8 +126,10 @@ tags:
     timeout: 15000
 - assertNotVisible:
     id: report-page-title
-# the report is still where it was scrolled to, so its title can be above the screen (job 158992959894)
-- runFlow:
-    file: subflows/find-on-home.yaml
-    env:
-      ID: report-title
+# the report is still where it was scrolled to, so its title can be above the screen (job 158992959894), and nowhere else: look up only. A look down first (find-on-home.yaml) goes to the end of the report, and
+# at 200% text the way back up from there takes longer than its 30 s (job 159267271718).
+- scrollUntilVisible:
+    element:
+      id: report-title
+    direction: UP
+    timeout: 60000
