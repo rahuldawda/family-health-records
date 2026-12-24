@@ -102,9 +102,10 @@ html[data-ui-mode='calm'] .report-page-entry { min-height: 64px; }
 .report-see { min-height: 48px; }
 .report-value-card .report-see { width: 100%; }
 .report-value-table { width: 100%; border-collapse: collapse; }
-.report-value-table th, .report-value-table td { padding: var(--space-2); text-align: start; vertical-align: middle; border-bottom: 1px solid var(--color-outline-variant); overflow-wrap: normal; word-break: normal; }
+/* 6 px at the sides of a cell, and 8 px inside its button, so that the table fits its own 54rem box with CI's wider font; stacked keeps the usual spacing */
+.report-value-table th, .report-value-table td { padding: var(--space-2) 6px; text-align: start; vertical-align: middle; border-bottom: 1px solid var(--color-outline-variant); overflow-wrap: normal; word-break: normal; }
 .report-value-table .report-value-number { white-space: nowrap; }
-.report-value-table .report-see { width: auto; white-space: nowrap; margin: 0; padding-inline: var(--space-3); }
+.report-value-table .report-see { width: auto; white-space: nowrap; margin: 0; padding-inline: var(--space-2); }
 /* offline the words are longer ("Needs a connection") and may take a second line */
 .report-value-table .report-see[aria-disabled='true'] { white-space: normal; }
 .report-value-state { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
@@ -115,7 +116,8 @@ html[data-ui-mode='calm'] .report-page-entry { min-height: 64px; }
   .report-value-table, .report-value-table tbody, .report-value-table tr, .report-value-table th, .report-value-table td { display: block; width: auto; }
   .report-value-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .report-value-table tr { border: 1px solid var(--color-outline-variant); border-radius: var(--radius-md); margin-bottom: var(--space-3); padding: var(--space-2); }
-  .report-value-table th, .report-value-table td { border-bottom: 0; overflow-wrap: break-word; }
+  .report-value-table th, .report-value-table td { border-bottom: 0; overflow-wrap: break-word; padding-inline: var(--space-2); }
+  .report-value-table .report-see { padding-inline: var(--space-3); }
   .report-value-table td:has(.range-line) { width: auto; }
   .report-value-table td:empty { display: none; }
   .report-value-table .report-value-number, .report-value-table .report-see, .report-value-table .range-status, .report-value-table .range-chip, .report-value-table .report-chip { white-space: normal; }

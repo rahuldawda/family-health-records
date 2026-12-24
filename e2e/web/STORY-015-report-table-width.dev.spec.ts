@@ -30,6 +30,14 @@ for (const width of [900, 980, 1024, 1039, 1040, 1100, 1184, 1280]) {
       if (width <= 1024) await expect(T(page, 'report-values')).toHaveCSS('display', 'block');
       if (width >= 1100) await expect(T(page, 'report-values')).toHaveCSS('display', 'table');
       await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+      // drawn as a table it also fits its own box, with 6 px to spare for another engine or font: the page padding must not be what absorbs it
+      const spare = await T(page, 'report-values').evaluate((t: HTMLTableElement) => {
+        if (getComputedStyle(t).display !== 'table') return null;
+        const box = t.parentElement!.clientWidth; const own = Math.max(t.scrollWidth, t.offsetWidth);
+        t.style.width = 'min-content'; const need = t.offsetWidth; t.style.width = '';
+        return { over: own - box, spare: box - need };
+      });
+      if (spare) { expect(spare.over).toBeLessThanOrEqual(0); expect(spare.spare).toBeGreaterThanOrEqual(6); }
     });
   }
 }
