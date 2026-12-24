@@ -964,24 +964,27 @@ Not affected: the build and the parts are skipped (no runner is taken) and `andr
 
 A failed group does not stop its part (`scripts/ci/run-groups.sh`, self-test `test-run-groups.sh`): every group runs, each in its own subshell, the device is reset after a failed one, and the part ends red with one "Android groups failed" line naming them all. It stops early only if the emulator no longer answers ("Emulator gone").
 
-| Part | Groups | Job, minutes (PR), estimated |
+| Part | Groups | Job, minutes (PR), expected |
 |---|---|---|
-| `core` | sign_in, about_you, error_boundary, whose_reports, account_rights, values_to_check, (nightly_lock5), (design) | about 30, not measured |
-| `records` | emergency (cards, sign-out wipe, locked link), trends, reports (timeline, report screen, Activity rows), update_check | about 27 (job 158992959894) |
-| `source` | source_links (STORY-015, STORY-084 "See on report"; the owner's flows at both font sizes) | about 36, from the flow times of job 158992959894 |
-| `upload` | a7_upload (driver, kill, stages, canary, lock across the picker) | 25 |
-| `suggestions` | a8_suggestions | 29 |
-| `duplicates` | a9_duplicates, (nightly_slice3), family_exits (STORY-068, 101) | 22 plus family_exits, not measured |
-| `device` | calm_first_run (STORY-072; 073 at both font sizes), disclaimer (STORY-090; offline nightly), a7_instrumented, pseudo-locale boot (quarantined), engine self-test | 25 plus the two new groups, the least certain: the instrumented build ran after the release build until now |
+| `core` | sign_in, about_you, error_boundary, whose_reports, values_to_check, account_rights, (nightly_lock5), (design) | 27 |
+| `records` | emergency (cards, sign-out wipe, locked link), trends | 27 |
+| `source` | source_links (STORY-015, STORY-084 at the normal font size; secure windows, Calm, viewer) | 27 |
+| `source-font200` | source_links_font200 (the same owner's flows at 200% font), reports, update_check | 27 |
+| `upload` | a7_upload (driver, kill, stages, canary, lock across the picker) | 20 |
+| `suggestions` | a8_suggestions | 25 |
+| `duplicates` | a9_duplicates, a12_save_values, (nightly_slice3) | 27 |
+| `device` | calm_first_run, disclaimer, family_exits, a7_instrumented, pseudo-locale boot (quarantined), engine self-test | 23 |
+| `corrections` | corrections (STORY-114: correct a value at both font sizes, Calm, secure window, viewer) | 22, not measured |
+| `corrections-rest` | corrections_rest (STORY-114: conflicts, failed save, missing source, remove report) | 20, not measured |
 
-A part's job is about 6.5 min of setup, 2 min of emulator boot and its flows. The estimates come from the flow timestamps of jobs 158379287114, 158314513194, 158349382406 and 158307968336 (23 Dec 2026); no run of the parts has been measured yet. The aim is 30 min or less per part. Planned for the two parts with room: STORY-087/088 in `core`, the health summary and the reports flows in `records` (about 28 min then).
+A part's job is about 6 min of setup and emulator boot, then its flows. The figures come from the flow timestamps of the part jobs of commit c081718d (24 Dec 2026), some of which stopped early at a failure; the STORY-114 figures are guesses from the flow lengths. The step limit is unchanged (45 min). The aim is 30 min or less per part: check the timings tables of the first run.
 
 Groups in brackets do nothing on an ordinary pull request. Each group seeds what it needs. `a8_suggestions` and `a9_duplicates` call `a7_prepare` first (fixtures pushed, one pick from Downloads), because they relied on the upload flows having done that on the same emulator. A failure now stops only its own part; the other parts still report.
 
 ### Time and runner minutes (estimates until a run measures them)
-- **Wall clock per pull request, without queueing:** about 1 min (`changes`, images) + 11 (build) + the longest part (about 29) = about 41 min. In one job the flows step alone passed its 40 min limit with no failing test (job 158379287114).
-- **Runner minutes per pull request:** each part repeats about 6.5 min of setup and 2 min of boot; seven parts and the build are about 230 runner minutes, estimated.
-- **Concurrency:** GitHub Free allows 20 standard hosted runners at once ([Actions limits](https://docs.github.com/en/actions/reference/limits), read 23 Dec 2026 from the page's source, `github/docs` `content/actions/reference/limits.md`). A pull request run now needs up to about 11 jobs at once before the parts and 6 parts after, so two busy pull requests fill the limit and further runs queue.
+- **Wall clock per pull request, without queueing:** about 1 min (`changes`, images) + 11 (build) + the longest part (about 27) = about 39 min. In one job the flows step alone passed its 40 min limit with no failing test (job 158379287114).
+- **Runner minutes per pull request:** each part repeats about 6.5 min of setup and 2 min of boot; ten parts and the build are about 270 runner minutes, estimated.
+- **Concurrency:** GitHub Free allows 20 standard hosted runners at once ([Actions limits](https://docs.github.com/en/actions/reference/limits), read 23 Dec 2026 from the page's source, `github/docs` `content/actions/reference/limits.md`). A pull request run now needs up to about 20 jobs before the parts (12 of them web shards) and 10 parts after, so one pull request can already queue for a few minutes, and a second one will.
 - If `suggestions` is over 30 min when measured, the STORY-011 driver (protected) needs a switch for running half of its flows; that is an amendment for the qa-lead.
 
 ### Failure output
