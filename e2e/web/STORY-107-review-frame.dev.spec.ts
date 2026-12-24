@@ -39,7 +39,10 @@ for (const width of [360, 768, 1280] as const) {
         const centred = width >= 1280 || n.zoom > 1.9;
         // at either end of the travel the middle cannot be reached
         const ok = centred ? Math.abs(n.off) < 4 || n.left < 1 || Math.abs(n.left - n.room) < 2 : n.left < 1;
-        return ok && (await page.getByTestId('review-crop-hidden').count()) === (n.out ? 1 : 0);
+        const line = page.getByTestId('review-crop-hidden');
+        const shown = await line.isVisible();
+        const silent = shown || (await line.count()) === 0 || (await line.evaluate((e) => getComputedStyle(e).visibility)) === 'hidden';
+        return ok && shown === n.out && silent;
       }, { message: when }).toBe(true);
     };
     await stands('on opening');

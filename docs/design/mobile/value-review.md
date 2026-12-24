@@ -32,7 +32,7 @@ Keys `m.review.list.*`.
 ### VR-2 Check this value (one value per screen; same layout in both modes)
 Regions, top to bottom:
 1. Progress "Value 2 of 7" (words; `type.bodySmall`) and the report line "Lab report, 14 Jun 2026, Asha".
-2. Picture: the crop of the source row from the stored page, using its box with a margin. Height at least 140 dp, full width, pinch zoom plus buttons "Bigger" and "Smaller" (tap alternative). The picture is a document image, so no text of ours is baked in. A small text button "Open full page" opens DF-4 at that page (STORY-015).
+2. Picture: the crop of the source row from the stored page, using its box with a margin. Height at least 140 dp (80 dp in both looks on a window under 760 high and under 768 wide, design section 149), full width, pinch zoom plus buttons "Bigger" and "Smaller" (tap alternative). The picture is a document image, so no text of ours is baked in. A small text button "Open full page" opens DF-4 at that page (STORY-015).
 3. "Read as" block: test name (`type.title`), value (`type.value`, 36 sp; Calm 44 sp), unit, "Report range 150 to 199 mg/dL" (as printed; never ours), status triple (icon + colour + word) computed from the report's own flag or range; if none printed: "No range on report". Word "Unverified" chip with help icon on every value on this screen.
 4. For AI suggestions (STORY-019; `src = nano`): a chip above the block "Suggested by on-device AI - please check" (icon auto_awesome plus words; never colour only). AI values always come here.
 5. Question line: "Does this match the paper?" (plain; the two answers say what they do: "Yes, it matches" / "No, change it").

@@ -172,3 +172,19 @@ describe('STORY-114 correcting a result in words to another (Android)', () => {
     expect(server.sent as CorrectionRequest[]).toEqual([expect.objectContaining({ p_value_original: 'Nil', p_unit_original: 'mg/dL', p_value_normalised: null, p_unit_normalised: null })]);
   });
 });
+
+describe('STORY-014 "Part of the row is hidden" on the Correct screen (design section 147, Android)', () => {
+  const picture = (list: (Node | string)[]): Node | null => { for (const n of list) { if (typeof n === 'string') continue; if (typeof n.props.onHidden === 'function') return n; const f = picture(n.children); if (f) return f; } return null; };
+  const ids = (list: (Node | string)[]): string[] => list.flatMap((n) => (typeof n === 'string' ? [] : [...(typeof n.props.testID === 'string' ? [n.props.testID] : []), ...ids(n.children)]));
+  it('STORY-014 on the first step it stands under the value block, above "Correct this value"', async () => {
+    await draw();
+    (picture(tree)!.props.onHidden as (h: boolean) => void)(true); await draw();
+    const order = ids(tree);
+    expect(order.indexOf('review-crop-hidden')).toBeGreaterThan(order.indexOf('value-read-value'));
+    expect(order.indexOf('review-crop-hidden')).toBeLessThan(order.indexOf('value-correct'));
+  });
+  it('STORY-014 on "Correct this value" the line stays with the picture', async () => {
+    await draw(); await press('value-correct');
+    expect(picture(tree)).toBeNull();
+  });
+});

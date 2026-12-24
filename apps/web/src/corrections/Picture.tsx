@@ -8,7 +8,7 @@ import type { Pictures } from '../review/pictures.ts';
 const STEPS = REVIEW_CONFIG.zoomSteps;
 
 /** The row on the stored page, with "Bigger", "Smaller" and the whole page. The whole page takes the sheet's content until "Back"; the report page's page view (S5-B10) may replace it. */
-export function Picture({ pictures, value, calm, whole, onWhole, takeReturn }: { pictures: Pictures; value: CorrectionValue; calm: boolean; whole: boolean; onWhole: (open: boolean) => void; /** True once, after "Back" from the whole page. */ takeReturn: () => boolean }) {
+export function Picture({ pictures, value, calm, whole, onWhole, takeReturn, onHidden }: { pictures: Pictures; value: CorrectionValue; calm: boolean; whole: boolean; onWhole: (open: boolean) => void; /** True once, after "Back" from the whole page. */ takeReturn: () => boolean; onHidden?: (hidden: boolean) => void }) {
   const { t } = useTranslation();
   const [retry, setRetry] = useState(0);
   const crop = useCrop(pictures, value, retry);
@@ -46,7 +46,7 @@ export function Picture({ pictures, value, calm, whole, onWhole, takeReturn }: {
   }
   return (
     <div data-testid="value-crop">
-      <CropPicture state={crop} alt={alt} plain={calm} onRetry={() => setRetry((n) => n + 1)}
+      <CropPicture state={crop} alt={alt} plain={calm} onHidden={onHidden} onRetry={() => setRetry((n) => n + 1)}
         extra={<button type="button" className="btn btn-outlined review-small" data-testid="value-open-page" onClick={() => onWhole(true)}>{t('changes.wholePage')}</button>} />
     </div>
   );
