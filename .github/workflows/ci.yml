@@ -916,6 +916,8 @@ jobs:
             echo 'EXPO_PUBLIC_E2E_REMOVAL_THRESHOLDS={"blankInkMax":0.2,"blankTextItemsMax":20,"graphAreaMin":0.01,"graphTextItemsMax":100,"minSignals":2,"maxRemovedFraction":0.75,"removalRateTarget":0}'
             echo "EXPO_PUBLIC_SUPABASE_URL=http://10.0.2.2:54321"
             echo "EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=${SUPABASE_PUBLISHABLE_KEY}"
+            echo "EXPO_PUBLIC_PRIVACY_CONTACT_NAME=Example Contact Person With A Very Long Name To Wrap"
+            echo "EXPO_PUBLIC_PRIVACY_CONTACT_EMAIL=example-person-who-answers-privacy-questions@family-health-records.invalid"
           } >> "${GITHUB_ENV}"
       - run: bash scripts/ci/timing.sh mark "local backend (keys and address for the build)"
       # S5-A5 (ADR-010 D3.1). The lock must be complete and the four pinned PDFium archives must be the locked bytes with a valid build attestation from the upstream project, before anything is built from them.
@@ -1155,8 +1157,6 @@ jobs:
             echo 'EXPO_PUBLIC_E2E_REMOVAL_THRESHOLDS={"blankInkMax":0.2,"blankTextItemsMax":20,"graphAreaMin":0.01,"graphTextItemsMax":100,"minSignals":2,"maxRemovedFraction":0.75,"removalRateTarget":0}'
             echo "EXPO_PUBLIC_SUPABASE_URL=http://10.0.2.2:54321"
             echo "EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=${SUPABASE_PUBLISHABLE_KEY}"
-            echo "EXPO_PUBLIC_PRIVACY_CONTACT_NAME=Example Contact Person With A Very Long Name To Wrap"
-            echo "EXPO_PUBLIC_PRIVACY_CONTACT_EMAIL=example-person-who-answers-privacy-questions@family-health-records.invalid"
           } >> "${GITHUB_ENV}"
       - run: bash scripts/ci/timing.sh mark "local backend, stand-in, shim, functions"
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2

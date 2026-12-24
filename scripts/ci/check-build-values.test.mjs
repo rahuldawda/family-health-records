@@ -61,10 +61,12 @@ test('STORY-109 a production build refuses a contact address nobody could write 
 });
 test('STORY-109 every test build sets the made-up contact, and a production build would refuse each of those values', () => {
   for (const [file, target, prefix] of [['.github/workflows/ci.yml', 'web', 'VITE'], ['scripts/ci/test-local.sh', 'web', 'VITE'], ['.github/workflows/ci.yml', 'mobile', 'EXPO_PUBLIC'], ['scripts/ci/e2e-backend.sh', 'mobile', 'EXPO_PUBLIC']]) {
+    // The Android app of CI is built in its own job; a value set only in the job that runs the flows never reaches the app.
+    const text = target === 'mobile' && file.endsWith('ci.yml') ? read(file).split('\n  android-build:\n')[1].split('\n  android-part:\n')[0] : read(file);
     const values = {};
     for (const key of ['NAME', 'EMAIL']) {
       const name = `${prefix}_PRIVACY_CONTACT_${key}`;
-      const found = read(file).match(new RegExp(`${name}(?:: |=)"?([^"\n]+)"`));
+      const found = text.match(new RegExp(`${name}(?:: |=)"?([^"\n]+)"`));
       assert.ok(found, `${file}: ${name}`);
       values[name] = found[1];
     }

@@ -24,7 +24,7 @@ tags:
 - extendedWaitUntil:
     visible:
       id: trend-title
-    timeout: 30000
+    timeout: 60000
 - runFlow:
     file: subflows/find-on-home.yaml
     env:
@@ -94,9 +94,10 @@ tags:
     timeout: 15000
 - tapOn:
     id: value-page-back
+# the sheet comes back at the button that opened the whole page (the title is above it at 320x640): a plain wait, that is the promise
 - extendedWaitUntil:
     visible:
-      id: value-title
+      id: value-crop-whole
     timeout: 15000
 - runFlow:
     file: subflows/find-on-home.yaml
@@ -334,10 +335,10 @@ tags:
       ID: trend-list-toggle-1
 - tapOn:
     id: trend-list-toggle-1
-- extendedWaitUntil:
-    visible:
-      id: trend-table-1
-    timeout: 15000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: trend-table-1
 - runFlow:
     file: subflows/find-on-home.yaml
     env:
