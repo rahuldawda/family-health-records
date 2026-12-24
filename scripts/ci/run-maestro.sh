@@ -811,7 +811,8 @@ s5b3_checks() {
   adb shell settings put system font_scale 2.0
   seed_b seed-summary
   summary_args
-  run_flow "STORY-028-health-summary" "${SUMMARY_ARGS[@]}" || failed="${failed} summary-standard-font200"
+  # at 200% text this person's page is about 15 tall cards long: 126 s were used two thirds of the way through the flow (job 159165105769), so 240 s would not be enough
+  FLOW_TIMEOUT=600 run_flow "STORY-028-health-summary" "${SUMMARY_ARGS[@]}" || failed="${failed} summary-standard-font200"
   airplane_off
   summary_hierarchy standard-font200 standard
   adb shell settings put system font_scale 1.0 > /dev/null 2>&1 || true

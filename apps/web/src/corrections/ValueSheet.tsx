@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { flushSync } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import {
-  REASON_CODES, REASON_COUNT_FROM, REASON_MAX, allowedUnits, cleanTyped, correctedValue, createCorrection, isTextResult, unitAfter, markerName, shownStatus, reasonLength, testOptions,
+  REASON_CODES, REASON_COUNT_FROM, REASON_MAX, allowedUnits, cleanTyped, afterCorrection, createCorrection, isTextResult, wordForm, markerName, shownStatus, reasonLength, testOptions,
   type CorrectionState, type CorrectionStore, type CorrectionValue, type ValueSign,
 } from '@fhr/core';
 import { DisclaimerFooter } from '../DisclaimerFooter.tsx';
@@ -104,8 +105,11 @@ export function EditStep({ state, store, value, personName, online, picture }: S
   const units = allowedUnits(f.markerCode);
   const test = f.markerCode ? markerName(f.markerCode) : value.rawText;
   const issue = state.fieldIssue;
-  // a result in words ("Nil") is corrected to another: no sign, and a unit only where one is printed
-  const inWords = isTextResult(value.valueOriginal ?? '');
+  const input = useRef<HTMLInputElement>(null);
+  // a stored word opens letters; a stored number opens the number pad until a word is asked for
+  const storedWord = isTextResult(value.valueOriginal ?? '');
+  // while words are typed ("Nil"): no sign, and a unit only where one is printed
+  const inWords = wordForm({ markerCode: value.markerCode, value: value.valueOriginal ?? '', unit: value.unitOriginal ?? '' }, f.value);
   const now = saidValue(value.valueOriginal ?? '', value.unitOriginal ?? '', usePointWords());
   const words = issue === 'number' ? t('review.change.number') : issue === 'numberOnly' ? t('changes.numberOnly') : issue === 'nothing' ? t('changes.nothingChanged') : issue === 'test' ? t('review.change.test') : issue === 'word' ? t('changes.wordOnly') : null;
   return (
@@ -116,9 +120,13 @@ export function EditStep({ state, store, value, personName, online, picture }: S
       <p data-testid="correct-now"><Spoken spoken={now.signed ? tidy(t('changes.appHas', now.said)) : null}>{t('changes.appHas', now.shown)}</Spoken><br />{rangeLine(t, value)}</p>
       <Problem state={state} value={value} />
       <label className="field-label" htmlFor="correct-field">{t('changes.field')}</label>
-      <input id="correct-field" data-testid="correct-field" className="field" type="text" inputMode={inWords ? 'text' : 'decimal'} autoComplete="off" spellCheck={false} value={f.value}
+      <input id="correct-field" data-testid="correct-field" className="field" type="text" ref={input} inputMode={storedWord || f.words ? 'text' : 'decimal'} autoComplete="off" spellCheck={false} value={f.value}
         aria-invalid={words ? true : undefined} aria-describedby={words ? 'correct-field-error' : undefined} onChange={(e) => store.setValue(cleanTyped(e.target.value))} />
       {words ? <p role="alert" id="correct-field-error" data-sheet-message className="error-text" data-testid="correct-field-error">{words}</p> : null}
+      {storedWord || f.words ? null : (
+        // drawn with the new keyboard before the field takes the focus again, within the press, so that the keyboard opens
+        <button type="button" className="btn btn-text correct-word" data-testid="correct-word" onClick={() => { flushSync(() => store.typeWords()); input.current?.focus(); }}>{t('changes.typeWord')}</button>
+      )}
       {inWords ? null : (
         <>
           <label className="field-label" htmlFor="correct-sign">{t('changes.sign.label')}</label>
@@ -171,7 +179,8 @@ export function WhyStep({ state, store, value, personName, online }: StepProps) 
   const f = state.fields;
   const point = usePointWords();
   const was = saidValue(value.valueOriginal ?? '', value.unitOriginal ?? '', point);
-  const next = saidValue(correctedValue(value.valueOriginal ?? '', f), unitAfter({ markerCode: value.markerCode, value: value.valueOriginal ?? '', unit: value.unitOriginal ?? '' }, f), point);
+  const after = afterCorrection({ markerCode: value.markerCode, value: value.valueOriginal ?? '', unit: value.unitOriginal ?? '' }, f);
+  const next = saidValue(after.value, after.unit, point);
   const line = (x: { value: string; unit: string }) => [x.value, x.unit].filter(Boolean).join(' ');
   const from = line(was.shown);
   const to = line(next.shown);
@@ -186,7 +195,7 @@ export function WhyStep({ state, store, value, personName, online }: StepProps) 
   return (
     <>
       <Title id="reason-title">{t('changes.why')}</Title>
-      <p className="note" data-testid="reason-what"><Spoken spoken={was.signed ? tidy(t('changes.what', { ...what, ...was.said })) : null}>{t('changes.what', { ...what, ...was.shown })}</Spoken></p>
+      <p className="note" data-testid="reason-what"><Spoken spoken={was.signed ? tidy(t('changes.what', { ...what, ...was.said })) : null}>{tidy(t('changes.what', { ...what, ...was.shown }))}</Spoken></p>
       <div data-testid="reason-effect">
         {from !== to ? <p><Spoken spoken={was.signed || next.signed ? t('changes.fromTo', { from: line(was.said), to: line(next.said) }) : null}>{t('changes.fromTo', { from, to })}</Spoken></p> : null}
         {f.markerCode && f.markerCode !== value.markerCode ? <p>{t('changes.fromToTest', { from: testOf(value), to: markerName(f.markerCode) })}</p> : null}
