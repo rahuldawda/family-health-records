@@ -88,3 +88,41 @@ describe('STORY-114 AC1, AC6 the report list', () => {
     expect(ctl.state().values[0]!.value).toBe('8');
   });
 });
+
+describe('STORY-114 a number the report printed with commas', () => {
+  const stored = { markerCode: 'LDL_C', value: '> 1,000', unit: 'mg/dL' };
+  it('STORY-114 "> 1,000" opens as the sign and the number', () => {
+    expect(startFields(stored)).toMatchObject({ sign: '>', value: '1,000' });
+  });
+  it('STORY-114 another sign keeps the number as printed', () => {
+    expect(checkCorrection(stored, { ...startFields(stored), sign: '<' })).toMatchObject({ ok: true, body: { p_value_original: '<1,000', p_value_normalised: null } });
+  });
+  it('STORY-114 the sign taken away on purpose gives the number', () => {
+    expect(checkCorrection(stored, { ...startFields(stored), sign: '' })).toMatchObject({ ok: true, body: { p_value_original: '1,000', p_value_normalised: 1000 } });
+  });
+  it('STORY-114 the same number typed without the comma is nothing changed', () => {
+    expect(checkCorrection(stored, { ...startFields(stored), value: '1000' })).toEqual({ ok: false, issue: 'nothing' });
+  });
+});
+
+// the grouping rule is the report parser's: Indian (1,50,000) and western (150,000); "1,5" is no number
+describe('STORY-114 a number with commas, open, save untouched and edit', () => {
+  it.each([['1,50,000', '', '1,50,000'], ['150,000', '', '150,000'], ['> 1,50,000', '>', '1,50,000'], ['<= 1,000', '<=', '1,000']])('STORY-114 "%s" opens with its sign apart, and saved untouched is "Nothing was changed"', (stored, sign, number) => {
+    expect(startFields(now(stored))).toEqual({ markerCode: 'LDL_C', value: number, unit: 'mg/dL', ...(sign ? { sign } : {}) });
+    expect(checkCorrection(now(stored), startFields(now(stored)))).toEqual({ ok: false, issue: 'nothing' });
+  });
+  it.each([['1,60,000', 160000], ['160,000', 160000]])('STORY-114 "%s" typed is stored as typed, with its number', (typed, plain) => {
+    expect(check('1,50,000', { value: typed })).toEqual({ ok: true, body: body(typed, plain) });
+  });
+  it('STORY-114 with a sign, the typed number is stored as typed after the sign as printed', () => {
+    expect(check('> 1,50,000', { value: '1,60,000' })).toEqual({ ok: true, body: body('>1,60,000', null) });
+  });
+  it.each(['1,5', '1,50', '0,200', '15,00,00'])('STORY-114 "%s" is refused, never read as another number', (typed) => {
+    expect(check('142', { value: typed })).toEqual({ ok: false, issue: 'number' });
+    expect(check('> 142', { value: typed })).toEqual({ ok: false, issue: 'number' });
+  });
+  it('STORY-114 a stored "> 1,5" opens with its sign apart, and cannot be saved as it stands', () => {
+    expect(startFields(now('> 1,5'))).toMatchObject({ sign: '>', value: '1,5' });
+    expect(checkCorrection(now('> 1,5'), startFields(now('> 1,5')))).toEqual({ ok: false, issue: 'number' });
+  });
+});

@@ -1,8 +1,8 @@
 // STORY-114: the rules of the correct and reason steps, shared by both apps. Pure: no I/O, nothing logged.
 import { markerDictionary } from '../markers/index.ts';
+import { ungrouped } from '../extraction/parse.ts';
 import { normaliseValue, parseUnit, sixDecimals } from '../extraction/units.ts';
 import { allowedUnits, validateChange } from '../review/answer.ts';
-import { printedValue } from '../insights/printed-status.ts';
 
 export const REASON_CODES = ['read_wrong', 'typed_wrong', 'lab_corrected', 'other'] as const;
 export type ReasonCode = (typeof REASON_CODES)[number];
@@ -35,11 +35,12 @@ const SIGN_TYPED = /[<>≤≥]/;
 
 /** A printed value as its sign and its number; `printed` is the sign as the paper wrote it. A text that is not a sign and a number is all "number". */
 export function splitSign(text: string): { sign: ValueSign; printed: string; number: string } {
-  const p = printedValue(text);
-  if (!p?.bound) return { sign: '', printed: '', number: text };
   const s = text.trim();
-  const printed = /^(?:<=|>=|[≤≥<>])/.exec(s)![0];
-  return { sign: p.bound, printed, number: s.slice(printed.length).trim() };
+  const printed = /^(?:<=|>=|[≤≥<>])/.exec(s)?.[0] ?? '';
+  const number = s.slice(printed.length).trim();
+  // split off whatever number follows the sign, readable or not: the check below refuses one that is not
+  if (!printed || !/^[-.]?\d[\d.,]*$/.test(number)) return { sign: '', printed: '', number: text };
+  return { sign: printed === '≤' ? '<=' : printed === '≥' ? '>=' : (printed as ValueSign), printed, number };
 }
 
 /** The signs to choose from: "or equal" is offered only when the stored value has it, and stays offered while the sheet is open (`before`). */
@@ -51,7 +52,7 @@ export function signChoices(stored: string, before: readonly ValueSign[] = []): 
 /** The same result: the same sign and the same number, however they are written. */
 export function sameResult(a: string, b: string): boolean {
   const x = splitSign(a); const y = splitSign(b);
-  return x.sign === y.sign && x.number.trim() !== '' && Number(x.number) === Number(y.number);
+  return x.sign === y.sign && x.number.trim() !== '' && Number(ungrouped(x.number)) === Number(ungrouped(y.number));
 }
 
 /** What a value holds now: the three things that can be corrected. `value` is as printed, a sign included. */
@@ -80,7 +81,7 @@ export function correctedValue(now: string, f: Pick<CorrectionFields, 'value' | 
   const before = splitSign(now);
   const sign = f.sign ?? '';
   const number = f.value.trim();
-  const sameNumber = before.number.trim() !== '' && Number(before.number) === Number(number);
+  const sameNumber = before.number.trim() !== '' && Number(ungrouped(before.number)) === Number(ungrouped(number));
   if (sign === before.sign && sameNumber) return now;
   return `${sign === before.sign ? before.printed : sign}${number}`;
 }
@@ -88,14 +89,16 @@ export function correctedValue(now: string, f: Pick<CorrectionFields, 'value' | 
 /** STORY-114 AC4: no number, a unit that does not fit, or nothing changed: nothing is sent. The same number written another way is no change of the number. */
 export function checkCorrection(now: Content, f: CorrectionFields): CorrectionCheck {
   if (SIGN_TYPED.test(f.value)) return { ok: false, issue: 'numberOnly' };
-  const checked = validateChange({ markerCode: f.markerCode, value: f.value.trim(), unit: f.unit ?? '' });
+  // commas are read by the report parser's rule; what is stored is what was typed
+  const typed = f.value.trim();
+  const checked = validateChange({ markerCode: f.markerCode, value: ungrouped(typed), unit: f.unit ?? '' });
   const unitless = f.unit === null && f.markerCode !== null && allowedUnits(f.markerCode).length > 0;
   if (!checked.ok) return { ok: false, issue: checked.messageKey === 'review.change.number' ? 'number' : checked.messageKey === 'review.change.test' ? 'test' : 'unit' };
   if (unitless) return { ok: false, issue: 'unit' };
   const markerCode = f.markerCode as string;
   const sameTest = markerCode === now.markerCode;
   const sameUnit = sameTest && now.markerCode !== null && parseUnit(now.unit, now.markerCode) === checked.unit;
-  const value = correctedValue(now.value, { value: checked.value, sign: f.sign });
+  const value = correctedValue(now.value, { value: typed, sign: f.sign });
   if (sameTest && sameUnit && value === now.value) return { ok: false, issue: 'nothing' };
   // a unit that was not touched is sent as it is printed
   const unit = sameUnit ? now.unit : checked.unit;
