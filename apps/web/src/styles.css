@@ -692,6 +692,7 @@ a.summary-card { cursor: pointer; }
 .review-crop-loading, .review-crop-failed { padding: var(--space-4); }
 .review-zoom, .review-page-buttons { display: flex; flex-wrap: wrap; gap: var(--space-3); margin: var(--space-2) 0; }
 .review-row-hidden { flex-basis: 100%; margin: var(--space-2) 0 0; }
+.review-row-hidden--kept { visibility: hidden; }
 .btn.review-small { width: auto; min-height: 48px; margin: 0; }
 .review-ai { display: inline-flex; align-items: center; gap: var(--space-2); margin: var(--space-2) 0; padding: var(--space-1) var(--space-3); border-radius: var(--radius-full); background: var(--color-primary-container); color: var(--color-on-primary-container); }
 .review-read { margin: var(--space-3) 0; padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--color-surface-container); }

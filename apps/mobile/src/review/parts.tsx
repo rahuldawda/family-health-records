@@ -101,7 +101,7 @@ export function useCrop(pictures: Pictures, value: ReviewValue | null, retry: nu
 
 const STEPS = REVIEW_CONFIG.zoomSteps;
 /** The row from the paper: the page picture clipped to the crop in a view, at least 140 dp high (Calm 200), with Bigger and Smaller (the same steps as DF-4). */
-export function CropPicture({ state, alt, onRetry, extra }: { state: CropState; alt: string; onRetry: () => void; /** A button of the screen's own, under "Bigger" and "Smaller". */ extra?: ReactNode }) {
+export function CropPicture({ state, alt, onRetry, extra, onHidden }: { state: CropState; alt: string; onRetry: () => void; /** A button of the screen's own, under "Bigger" and "Smaller". */ extra?: ReactNode; /** The screen says "Part of the row is hidden" itself, under what was read (design section 147); without it the line stands under the buttons. */ onHidden?: (hidden: boolean) => void }) {
   const { t } = useTranslation();
   const c = useColors();
   const sc = useScale();
@@ -126,6 +126,8 @@ export function CropPicture({ state, alt, onRetry, extra }: { state: CropState; 
     scroller.scrollTo({ x, animated: false });
     setHidden(rowHidden(row, view, content, x)); // eslint-disable-line react-hooks/set-state-in-effect
   }, [scroller, uri, step, view, content, w, row?.x, row?.w]); // eslint-disable-line react-hooks/exhaustive-deps
+  const partHidden = state.k === 'ready' && hidden;
+  useEffect(() => { onHidden?.(partHidden); }, [partHidden]); // eslint-disable-line react-hooks/exhaustive-deps
   const box = (children: ReactNode) => (
     <View testID="review-crop" accessibilityLabel={t('review.crop.label')} onLayout={(e) => setW(Math.floor(e.nativeEvent.layout.width))}
       style={{ minHeight: min, justifyContent: 'center', borderRadius: radius.md, backgroundColor: c.surfaceContainer, overflow: 'hidden' }}>{children}</View>
@@ -174,7 +176,7 @@ export function CropPicture({ state, alt, onRetry, extra }: { state: CropState; 
       </View>
       {extra}
       {/* under all the buttons (design 140): it comes and goes without moving them */}
-      {hidden ? <Text testID="review-crop-hidden" style={[sc.body, { color: c.onSurface, marginTop: space[2] }]}>{t('review.crop.hidden')}</Text> : null}
+      {!onHidden && hidden ? <Text testID="review-crop-hidden" style={[sc.body, { color: c.onSurface, marginTop: space[2] }]}>{t('review.crop.hidden')}</Text> : null}
     </View>
   );
 }
