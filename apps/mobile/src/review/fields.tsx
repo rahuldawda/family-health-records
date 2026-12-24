@@ -6,12 +6,12 @@ import { useFocusOnOpen } from '../focus-on-open.ts';
 import { stillPress } from '../still-press.ts';
 
 /** A labelled number or text field. No autofill service is offered the numbers; a numeric keyboard for values. */
-export function ReviewField({ inputRef, ...p }: { label: string; value: string; onChangeText: (v: string) => void; testID: string; numeric?: boolean; invalid?: boolean; hint?: string; hintTestID?: string; /** The keyboard opens by itself when the field appears. */ focusOnOpen?: boolean; error?: ReactNode; inputRef?: RefObject<ComponentRef<typeof TextInput> | null> }) {
+export function ReviewField({ inputRef, ...p }: { label: string; value: string; onChangeText: (v: string) => void; testID: string; numeric?: boolean; invalid?: boolean; hint?: string; hintTestID?: string; /** The keyboard opens by itself when the field appears. */ focusOnOpen?: boolean; /** In a sheet: not before the sheet's window has the focus (`useSheetHasFocus`). */ sheetHasFocus?: boolean; error?: ReactNode; inputRef?: RefObject<ComponentRef<typeof TextInput> | null> }) {
   const c = useColors();
   const sc = useScale();
   const own = useRef<ComponentRef<typeof TextInput>>(null);
   const field = inputRef ?? own;
-  const onLayout = useFocusOnOpen(field, !!p.focusOnOpen);
+  const onLayout = useFocusOnOpen(field, !!p.focusOnOpen, p.sheetHasFocus ?? true);
   return (
     <View>
       <Text style={[sc.body, { color: c.onSurface, marginTop: space[3], marginBottom: space[1], fontWeight: '700' }]}>{p.label}</Text>
