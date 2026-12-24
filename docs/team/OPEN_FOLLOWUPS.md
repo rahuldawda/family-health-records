@@ -2,7 +2,7 @@
 
 Items that are still open and are not recorded elsewhere in the repo, gathered from the agents' review and build reports
 and the team lead's working notes when the project moved to new models. Rows that PRs #119 to #170 fixed were removed, last on
-24 Dec 2026 after a check on the branch of #170 (c081718d); rows marked UNVERIFIED or "check" were not tried again. "Bundle 2" is explained in STATUS.md. The PR-by-PR next steps are in
+24 Dec 2026 after a check on the branch of #170 (3a6d83ec); rows marked UNVERIFIED or "check" were not tried again. "Bundle 3" is explained in STATUS.md. The PR-by-PR next steps are in
 [../STATUS.md](../STATUS.md). When an item is done or moves into a story, PR or review doc, delete its row here.
 
 | Item | Area | PR or story |
@@ -50,7 +50,7 @@ and the team lead's working notes when the project moved to new models. Rows tha
 | Upload review: axe has no case for the type sheet or Calm, and there is no 200% zoom check. | web | #100 (merged) |
 | Values to check, nits: the decorative progress bar under each report row is not drawn; contract section 6 still to say side by side only from 1280x800. | design | #125 (merged), STORY-014 |
 | Android upload leftovers: chip without its icon; frame padding (a protected test pins it); Calm initials on UP-2; a disabled button's reason is in the TalkBack hint only; after the first close, every Home mount puts focus on "Add a report". | design, android | #94 S5-A7 (merged) |
-| The same report as another file (STORY-010, built on `feat/story-010-same-report`): once STORY-113 and 114 are merged, compare with the number as it was first read; a value a person corrected does not match today. And a report first saved in Calm is not flagged later, because no lab name is saved there (accepted for v1). | core, web, android | STORY-010, STORY-114 |
+| The same report as another file (STORY-010, built, in bundle 3): once STORY-113 and 114 are merged, compare with the number as it was first read; a value a person corrected does not match today. And a report first saved in Calm is not flagged later, because no lab name is saved there (accepted for v1). | core, web, android | STORY-010, STORY-114 |
 | `list_my_consents_elsewhere` has no caller: a person who left the family cannot find a consent they recorded there. | security, web, android | STORY-101 |
 | Owner or clinical decision: the plausibility cut-off for a WBC printed in a count unit (a value in thousands) is UNVERIFIED; the working default sends such values to review. It is not in OWNER_DECISIONS.md or DICTIONARY_NOTES.md. | clinical | #60 S5-A2, STORY-012 |
 | The Home key-marker list is specialist judgement, not a published list. The owner was told a clinician should check it; nothing records that. | clinical | #114 S5-B8, STORY-028 |
@@ -72,25 +72,25 @@ and the team lead's working notes when the project moved to new models. Rows tha
 | STORY-006 AC8 golden test (`optimise-strip-active-content`, all pages kept) goes over Vitest's 5 s default on a busy machine (seen twice on 23 Dec at load 30; 6 of 6 pass alone). Whether the first failure had the same cause is not known. Make the fixture loop faster or split it per file; don't only raise the limit. | document processing | STORY-006 |
 | Changing the phone's text size while the app is open recreates the screen (the app does not handle `fontScale` itself), so an upload in progress is lost. Read in the build settings, not tried on a device. | android | STORY-001 |
 | Hosted Supabase Auth: the owner checks that refresh-token rotation is on and the reuse interval is 10 s, as in `config.toml`; the hosted version is not known either. | security, owner | #155 (merged), release |
-| `STORY-026-trends-layout.spec.ts` is not protected yet: show it red on main, and make its word-split checks fail when they match nothing. Not explained: its tooltip did not appear once in WebKit (run 51462502647, shard 10). | ci, web | S5-B7 follow-up |
-| Unfinished uploads (`uploading`) show as reports in lists, years and counts, and by id. Hide them before a family release. Built on `feat/reports-truthful`, in bundle 2. | web, android | STORY-025 |
+| `STORY-026-trends-layout.spec.ts` is not protected yet: show it red on main, and make its word-split checks fail when they match nothing. Its tooltip did not appear once in WebKit (run 51462502647, shard 10); #170 fixes a possible cause, not proven. | ci, web | S5-B7 follow-up |
 | The emulator goes offline within seconds in about one in six engine self-tests (8 of 45 runs). One log shows adb's "device offline" shortly after the snapshot loads. Cause not proven. The diagnostics are on main; look at the next failure. | ci | #138, #153 (merged) |
 | Sign-in outage answers (#143), two Low items: the whole wait can reach about 7 s, and no test checks the functions that read the token themselves. | backend | #143 (merged) |
 | Android: 24 to 48 dp stay empty above the keyboard, under the tab bar and pinned buttons, because the bottom safe area is counted on top of the keyboard. Nothing is cut off (Low). | design, android | #155 (merged) |
-| Web: the emergency card form has no leave-page prompt from the browser while there are unsaved edits; `docs/design/web/emergency-card.md` asks for one. Built on `fix/small-followups`, not merged. | web | STORY-051 |
 | Hosted project: check that pg_graphql is off and what the Postgres log keeps (statements, DETAIL text), before the release. pg_graphql is off in the local image; the hosted state is not known. | security, owner | ADR-012, STORY-113 |
-| Removal on request: the step that erases the change history is written and rehearsed on `feat/story-112-remove-on-request`; merge it after STORY-113, together with `docs/compliance-corrections`. Link the runbook from RESTORE.md. | backend, compliance | STORY-112 AC7, STORY-113 |
+| Removal on request: the step that erases the change history is written and rehearsed, in bundle 3. Link the runbook from RESTORE.md. | backend, compliance | STORY-112 AC7, STORY-113 |
 | The first real `usage` run after the settings exist must be read by a person: the answer of Backblaze to the listing of hidden versions, and what the usage key may do, were tested on stand-ins only. | ci, security | #157, STORY-099 |
-| Health summary: "Your reports are saved. The app has not read any values from them." can be untrue now that values are read (a checked value that cannot be drawn). Design's words, here and for the same Trends line: "Your reports are saved. There are no results to show here." | design, web, android | #170, STORY-028, STORY-108 |
-| Before the switch for values without a check goes on: every installed app must have the rules of `fix/a12-certain-file`; the rows whose range is printed in words ("below 200", since #165) are measured for `auto-accept-floors.md`; and the owner answers on the floor. | core, clinical, security | STORY-117 |
+| Health summary: "Your reports are saved. The app has not read any values from them." can be untrue now that values are read (a checked value that cannot be drawn). Design's words, already used in Trends: "Your reports are saved. There are no results to show here." | design, web, android | #170, STORY-028, STORY-108 |
+| Before the switch for values without a check goes on: every installed app must have the rules of #170 (`certain-file.ts`); the rows whose range is printed in words ("below 200", since #165) are measured for `auto-accept-floors.md`; and the owner answers on the floor. | core, clinical, security | STORY-117 |
 | Known limits of those rules: a name of one word alone on a line is not seen; a page of another report made only of result rows, known headings and a page number that happens to fit is not told apart. | core, security | STORY-108, STORY-117 |
 | Protect the Android flows `STORY-015-source-link*.yaml` and `STORY-015-secure-*.yaml` once #170 has passed them, and show the two secure-window flows red without FLAG_SECURE. | ci, qa | STORY-015 |
-| Correcting a value on Android: the flows for AC7, 9, 10, 11 and 15 are not written, and that the sheet takes FLAG_SECURE from the screen under it is not checked on an emulator. | qa, android | STORY-114 |
+| Correcting a value on Android: the flows (also those for AC7, 9, 10, 11 and 15, and for the secure window of the sheet) are written and have never run on an emulator. Read the first run of bundle 3. | qa, android | STORY-114 |
 | Moving a report to Trash by a direct write to the API asks for no reason and leaves no history entry. No app offers it in v1; close it with STORY-081. | backend | STORY-113, v1.1 |
 | Signed results and ranges: only the line directly below a row is read for a second band, and some wordings of a band are not noticed. At 360 px a signed value starts its own line (Low). | core, design | #165 (merged), STORY-026 |
-| Report screen: two older lines still say "if the app can put it on a chart"; keep room for "Check values" while the role is first read (Low). S5-A12 rule 8 needs a note that a signed value counts as "in Trends". | design, web, android | `feat/reports-truthful` |
+| Report screen: two older lines still say "if the app can put it on a chart"; keep room for "Check values" while the role is first read (Low). S5-A12 rule 8 needs a note that a signed value counts as "in Trends". | design, web, android | #170 |
 | Before the first family build, page removal and reading are tried on the owner's own reports, on the owner's computer only. | owner, document processing | STORY-007, STORY-108 |
 | If graph and summary pages stay (owner decision open): the app's "pages removed (blank or graph pages)" and the privacy text have to say "blank pages"; for the privacy text that is a new version that people agree to again. Correct addendum A-1 on the "Not optimised" chip too. | compliance, design | STORY-007, STORY-110 |
+| Android: write the test that "Download my data" and the family export pass the corrections on (`apps/mobile/test/STORY-087.export-corrections.test.tsx`, STORY-087 AC10). The shared code is tested, and on the web the family download is checked in the browser. Not started. | android, qa | STORY-087 |
+| Names on Home's cards still split inside a word at 200% browser text and 768 or 1280 px (Low). | web, design | STORY-073 |
 
 ## Traps not written down elsewhere
 
