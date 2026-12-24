@@ -20,11 +20,11 @@ export function ChangeValue(p: { state: ReviewState; store: ReviewStore; value: 
   // the sign and the number are two fields (OD-037): the number field never holds the sign
   const stored = p.value.valueOriginal ?? '';
   const sheetHasFocus = useSheetHasFocus();
-  // when the keyboard takes room from the sheet, "Value" and its field are scrolled to the top of what is left (design section 162); Save is pinned below
+  // when the keyboard takes room from the sheet, it scrolls only as far as "Value" and its field need to be in view, never past their top, so the test's name stays where it can (design sections 162, 163); Save is pinned below
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const room = useRef(0);
-  const fieldAt = useRef(0);
-  const fit = (height: number) => { if (height < room.current) scroll.current?.scrollTo({ y: fieldAt.current, animated: false }); room.current = height; };
+  const fieldAt = useRef({ y: 0, height: 0 });
+  const fit = (height: number) => { const { y, height: tall } = fieldAt.current; if (height < room.current) scroll.current?.scrollTo({ y: Math.min(y, Math.max(0, y + tall - height)), animated: false }); room.current = height; };
   const [value, setValue] = useState(() => splitSign(stored).number);
   const [sign, setSign] = useState<ValueSign>(() => splitSign(stored).sign);
   const [unit, setUnit] = useState((p.value.unitOriginal ? parseUnit(p.value.unitOriginal, p.value.markerCode ?? '') : null) ?? units[0] ?? '');
@@ -47,7 +47,7 @@ export function ChangeValue(p: { state: ReviewState; store: ReviewStore; value: 
           <ScrollView ref={scroll} onLayout={(e) => fit(e.nativeEvent.layout.height)} keyboardShouldPersistTaps="handled" style={{ flexShrink: 1 }}>
             <Heading testID="review-change-title">{t('review.change.title')}</Heading>
             <Text testID="review-change-test" style={[sc.body, { color: c.onSurface }]}>{name}</Text>
-            <View collapsable={false} onLayout={(e) => { fieldAt.current = e.nativeEvent.layout.y; }}>
+            <View collapsable={false} onLayout={(e) => { fieldAt.current = e.nativeEvent.layout; }}>
               <ReviewField label={t('review.change.value')} value={value} onChangeText={(v) => { setValue(cleanTyped(v)); setError(null); }} testID="review-change-value" numeric invalid={fieldError} focusOnOpen sheetHasFocus={sheetHasFocus}
                 hint={t('review.change.hint')} hintTestID="review-change-hint" error={fieldError ? <ErrorLine testID="review-change-value-error">{error === 'numberOnly' ? t('changes.numberOnly') : t('review.change.number')}</ErrorLine> : null} />
             </View>

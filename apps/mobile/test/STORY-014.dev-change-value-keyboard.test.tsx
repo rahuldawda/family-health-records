@@ -53,21 +53,23 @@ describe('STORY-014 the keyboard of "No, change it"', () => {
       expect(focus).toHaveBeenCalledTimes(times);
     }
   });
-  it('STORY-014 when the keyboard takes room, "Value" and its field are scrolled to; a sheet that grows is left alone', async () => {
+  it('STORY-014 when the keyboard takes room, the sheet scrolls only as far as "Value" and its field need, never past their top; a sheet that grows is left alone', async () => {
     await open();
     const scrollTo = vi.fn();
     const find = (list: (Node | string)[]): Node | null => { for (const n of list) { if (typeof n === 'string') continue; if (n.type === 'ScrollView') return n; const f = find(n.children); if (f) return f; } return null; };
     const scroller = find(tree)!;
     (scroller.props.ref as { current: unknown }).current = { scrollTo };
     const holder = (list: (Node | string)[]): Node | null => { for (const n of list) { if (typeof n === 'string') continue; if (n.type === 'View' && n.props.collapsable === false && byTestId(n.children, 'review-change-value')) return n; const f = holder(n.children); if (f) return f; } return null; };
-    (holder(tree)!.props.onLayout as (e: unknown) => void)({ nativeEvent: { layout: { y: 90 } } });
+    (holder(tree)!.props.onLayout as (e: unknown) => void)({ nativeEvent: { layout: { y: 90, height: 150 } } });
     const height = (h: number) => (scroller.props.onLayout as (e: unknown) => void)({ nativeEvent: { layout: { height: h } } });
     height(400);
     expect(scrollTo).not.toHaveBeenCalled();
-    height(170);
-    expect(scrollTo).toHaveBeenCalledWith({ y: 90, animated: false });
+    for (const [room, y] of [[300, 0], [170, 70], [120, 90]] as const) {
+      height(room);
+      expect(scrollTo, `room ${room}`).toHaveBeenLastCalledWith({ y, animated: false });
+    }
     height(400);
-    expect(scrollTo).toHaveBeenCalledTimes(1);
+    expect(scrollTo).toHaveBeenCalledTimes(3);
   });
   it('STORY-014 the app tells it when its window loses the focus', () => {
     expect(readFileSync(new URL('../app/index.tsx', import.meta.url), 'utf8')).toMatch(/AppState\.addEventListener\('blur'[\s\S]*attachWindowBlur\(windowBlur\)/);
