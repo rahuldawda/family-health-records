@@ -43,7 +43,7 @@ for look in standard calm server-off; do
   else
     $PSQL -q -c "update app.settings set auto_accept_enabled = true"
   fi
-  maestro test e2e/mobile/STORY-108-save-values.yaml -e WHO="$WHO" -e PERSON_ID="$OWNER_PROFILE" -e FILE="$FILE" -e AUTO="$SURE"
+  maestro test e2e/mobile/STORY-108-save-values.yaml -e WHO="$WHO" -e PERSON_ID="$OWNER_PROFILE" -e FILE="$FILE" -e AUTO="$SURE" -e LOOK="$look"
   check_rows "$OWNER_PROFILE"
   echo "ok: STORY-108 $look"
 done

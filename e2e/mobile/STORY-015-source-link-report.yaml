@@ -1,0 +1,124 @@
+# STORY-015 AC-2, AC-3, AC-7 on Android (S5-B10), second half: "See on report" from a value in a report's own list, and the report's page links. The first half (chart and its list) is
+# STORY-015-source-link.yaml. One flow held both and was killed at 480 s with every step passing (jobs 158992959894, 159051914193), so the halves run on their own.
+# Seed: `node e2e/support/seed-review.ts seed-review`. Env: HDL_ID.
+appId: dev.fhr.app
+name: STORY-015 every value in a report links to its page
+tags:
+  - slice5
+  - nightly
+---
+- runFlow:
+    file: subflows/sign-in-as.yaml
+    env:
+      WHO: owner
+- tapOn:
+    id: tab-reports
+- extendedWaitUntil:
+    visible:
+      id: reports-list
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      text: "14 Jun 2026"
+    direction: DOWN
+    centerElement: true
+    timeout: 20000
+- tapOn: "14 Jun 2026"
+- extendedWaitUntil:
+    visible:
+      id: report-title
+    timeout: 30000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: report-value-see-${HDL_ID}
+- tapOn:
+    id: report-value-see-${HDL_ID}
+- extendedWaitUntil:
+    visible:
+      id: report-page-back
+    timeout: 30000
+# the picture is in: its spoken words name the framed row (the frame itself is hidden from accessibility, so Maestro cannot see it)
+- extendedWaitUntil:
+    visible: ".*Page 1 of 2 .*14 Jun 2026; the highlighted row is HDL cholesterol.*"
+    timeout: 60000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: report-page-title
+- assertVisible:
+    id: report-page-title
+    text: "Page 1 of 2"
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: report-page-report
+- assertVisible:
+    id: report-page-report
+    text: "Lab report, 14 Jun 2026\\. For Olive Owner.*"
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: report-page-row
+- assertVisible:
+    id: report-page-row
+    text: ".*Row for HDL cholesterol.*"
+- back
+- extendedWaitUntil:
+    notVisible:
+      id: report-page-back
+    timeout: 15000
+- assertNotVisible:
+    id: report-page-title
+# the report is still where it was scrolled to, so its title can be above the screen (job 158992959894)
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: report-title
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: report-value-see-${HDL_ID}
+- assertVisible:
+    id: report-value-see-${HDL_ID}
+    text: "See on report.*"
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: report-page-link-2
+- tapOn:
+    id: report-page-link-2
+- extendedWaitUntil:
+    visible:
+      id: report-page-back
+    timeout: 30000
+- extendedWaitUntil:
+    visible: ".*Page 2 of 2 of .*14 Jun 2026.*"
+    timeout: 60000
+# look where it would be, both ways, before saying it is not there
+- scrollUntilVisible:
+    element:
+      id: report-page-row
+    direction: DOWN
+    timeout: 15000
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: report-page-row
+    direction: UP
+    timeout: 15000
+    optional: true
+- assertNotVisible:
+    id: report-page-row
+- back
+- extendedWaitUntil:
+    notVisible:
+      id: report-page-back
+    timeout: 15000
+- assertNotVisible:
+    id: report-page-title
+# the report is still where it was scrolled to, so its title can be above the screen (job 158992959894)
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: report-title

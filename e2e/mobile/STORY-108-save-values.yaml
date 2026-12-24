@@ -1,6 +1,6 @@
 # STORY-108 AC4 AC14 (S5-A12, Android; qa-lead): add a digital report with the real phone engines (PDFium, Hermes), see what UP-9 says of its values, then find one in Trends marked "Unverified".
 # The words are design contract S5-A12 section 3, written out. fx01: six results; five pass the confidence rules, non-HDL cholesterol waits (STORY-108-save-values.sh reads the rows back).
-# Run by STORY-108-save-values.sh in the Standard look at 1.0 and in Calm at font scale 2.0 (320x640), so every line is scrolled to before it is read. Env: WHO, PERSON_ID (the owner's own), FILE.
+# Run by STORY-108-save-values.sh in the Standard look at 1.0 and in Calm at font scale 2.0 (320x640), so every line is scrolled to before it is read. Env: WHO, PERSON_ID (the owner's own), FILE, LOOK (standard, calm or server-off).
 # Never hideKeyboard here: on the upload screens it sends Back, which cancels the upload.
 appId: dev.fhr.app
 name: STORY-108 the values of a report are saved and shown (Android)
@@ -102,6 +102,27 @@ tags:
     commands:
       - runFlow:
           file: subflows/open-trends.yaml
+      # Calm shows the ready-made charts first; the list of tests is behind "More tests" (job of PR 169, as in STORY-026-trend-chart-calm.yaml). The page keeps its scroll position, so go up to the title.
+      - runFlow:
+          when:
+            true: ${LOOK == 'calm'}
+          commands:
+            - scrollUntilVisible:
+                element:
+                  id: trends-more
+                direction: DOWN
+                timeout: 20000
+            - tapOn:
+                id: trends-more
+            - extendedWaitUntil:
+                visible:
+                  id: trends-list
+                timeout: 15000
+            - scrollUntilVisible:
+                element:
+                  id: trends-all-title
+                direction: UP
+                timeout: 15000
       - scrollUntilVisible:
           element:
             id: trends-row-CHOL_TOTAL
