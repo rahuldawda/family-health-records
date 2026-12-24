@@ -1,4 +1,5 @@
-// STORY-014, STORY-015: a result in words beside a printed range or reference has no range status at all (design section 125): it is not High or Low, and "No range on report" would not be true. Synthetic.
+// STORY-014, STORY-015: beside a printed range or reference that decides nothing there is no range status at all (design section 125): a result in words, and a number beside a range the parser did not read.
+// It is not High or Low, and "No range on report" would not be true. Synthetic.
 import { describe, expect, it } from 'vitest';
 import { shownStatus } from '../src/insights/printed-status.ts';
 import { listReportValues } from '../src/insights/report-value-list.ts';
@@ -19,15 +20,15 @@ describe('STORY-015 which results show no range status', () => {
   it('STORY-015 nothing printed to set it beside: "No range on report" stays', () => {
     expect(judge('Nil')).toBe('no_range');
     expect(judge('Nil', { refText: '  ' })).toBe('no_range');
-    expect(judge(null, { refLow: 1, refHigh: 2 })).toBe('no_range');
   });
-  it('STORY-014 a printed H or L wins; numbers and signed results are judged as before', () => {
+  it('STORY-014 a printed H or L wins; numbers and signed results are judged by the range', () => {
     expect(judge('Positive', { flag: 'H', refText: 'Negative' })).toBe('high');
     expect(judge('trace', { flag: 'L', refLow: 1, refHigh: 2 })).toBe('low');
     expect(judge('1.5', { refLow: 1, refHigh: 2 })).toBe('in_range');
     expect(judge('1,50,000', { refLow: 100000, refHigh: 400000 })).toBe('in_range');
     expect(judge('<50', { refHigh: 100, refText: '40 - 100' })).toBe('unclear');
-    expect(judge('185', { refText: 'Desirable: under 200' })).toBe('no_range');
+    expect(judge('185', { refText: 'Desirable: under 200' })).toBeNull();
+    expect(judge(null, { refLow: 1, refHigh: 2 })).toBeNull();
   });
   it('STORY-015 the report list carries no status for such a value and keeps its result and reference', () => {
     const row = { id: 'v1', status: 'auto_accepted', markerCode: 'URINE_GLUCOSE', rawText: 'Urine Glucose', valueOriginal: 'Nil', unitOriginal: null, unitNormalised: null, refLow: null, refHigh: null, refRangeText: 'Nil', flag: null, pageNo: 1, bbox: null };

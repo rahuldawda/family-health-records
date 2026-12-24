@@ -87,8 +87,11 @@ No High or Low from a range with no unit of its own, even when the range is the 
 - `ref_low` and `ref_high` are null. `ref_range_text` stays as printed.
 - A `*` gives no H or L (it would come from this range). A printed letter flag (H, L) is the laboratory's own and is kept.
 - The value is `pending`: it goes to "Values to check", whatever its confidence.
-- Status is "No range on report" (existing words), before and after "Yes, it matches"; Trends draws no band. The range line
-  uses the existing "Report range {{text}}", so the person still sees what was printed.
+- The report page, "Values to check" and the Correct sheet show and speak no status, before and after "Yes, it matches": "No range
+  on report" would not be true beside a printed range. The range line uses the existing "Report range {{text}}", so the person
+  still sees what was printed. A printed H or L still shows; a signed result still reads "Can't tell if High or Low". The same
+  holds for any printed range the parser does not read as limits (core `shownStatus`).
+- Trends draws no band. Trends and Home still say "No range on report" for these values; their wording is the owner's to decide.
 
 ## Controls that must stay
 Severe results in the same scale keep their range: platelets 0.05 lakhs against `1.5 - 4.1` reads Low and waits (no printed

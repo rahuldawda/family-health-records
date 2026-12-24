@@ -102,7 +102,7 @@ describe('STORY-114 a result in words beside a printed reference, on the Correct
     await draw();
     expect(has('value-read-status')).toBe(false);
     const spoken = String(el('value-read').props.accessibilityLabel);
-    expect(spoken).toContain('review.read.labelNoStatus');
+    expect(spoken).toContain('review.read.checkedNoStatus'); // confirmed: no "Unverified" chip, so the sentence without it
     expect(spoken).not.toContain('status.');
   });
 });
