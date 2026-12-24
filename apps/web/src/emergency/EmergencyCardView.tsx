@@ -22,7 +22,7 @@ export function EmergencyCardView(p: EmergencyCardViewProps) {
     return (
       <main className="page">
         {p.onBack ? <button type="button" className="btn btn-text btn-back" data-testid="ec-back" onClick={p.onBack}>{t('common.back')}</button> : null}
-        <PageTitle>{t('emergency.whoseTitle')}</PageTitle>
+        <PageTitle className="page-title page-title--long">{t('emergency.whoseTitle')}</PageTitle>
         <p data-testid="ec-offline-web" role="status">{t('emergency.webOffline')}</p>
       </main>
     );

@@ -168,6 +168,9 @@ html[data-ui-mode='calm'] .trend-value { font-size: 44px; line-height: 52px; }
 .trend-table-wrap--cards td::before { content: attr(data-label) ':'; font-weight: 700; flex: 0 1 auto; min-width: 0; }
 .trend-table-wrap--cards caption { overflow-wrap: break-word; }
 .trend-table-wrap--cards .trend-table td.trend-source:empty { display: none; }
+/* A status or a range with nothing in it draws no label and takes no room, and stays a cell of the table for a screen reader (design, section 153). */
+.trend-table-wrap--cards .trend-table td.trend-cell-may-be-empty:empty { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+.trend-table-wrap--cards td.trend-cell-may-be-empty:empty::before { content: none; }
 .trend-table-wrap--cards .trend-table td.trend-change::before { content: none; }
 .trend-table-wrap--cards .trend-table td.trend-change .btn { width: 100%; }
 @media (min-width: 80rem) { .trend-layout { grid-template-areas: 'main side'; } .trend-main { grid-area: main; } .trend-side { grid-area: side; } }
@@ -195,7 +198,11 @@ html[data-ui-mode='calm'] .trend-screen > h1.page-title[data-testid='trend-title
 @container (max-width: 17rem) {
   .trends-row { padding-inline-start: var(--space-2); }
   .trends-row-name { font-weight: 500; margin-inline-end: calc(-1 * var(--space-7)); }
-  .trend-screen > h1.page-title[data-testid='trend-title'], .trend-card-name strong { font-weight: 500; }
+  .trend-screen > h1.page-title[data-testid='trend-title'] { font-weight: 500; }
+}
+/* The legend and the point details have less room at 100% text (14rem and more): a lower limit, so they keep their bold there (design, section 153). Large text on a phone leaves 8 to 10rem. */
+@container (max-width: 13.5rem) {
+  .trend-card-name strong { font-weight: 500; }
   .trend-legend-entry { margin-inline: calc(-1 * var(--space-3)); padding-inline: var(--space-1); }
   .trend-legend-entry span { font-weight: 500; }
 }

@@ -147,4 +147,4 @@ html[data-ui-mode='calm'] .report-page-buttons .report-page-btn { min-height: 64
 
 /* A marker name stays whole on a narrow card at large text (design, sections 146 and 148). */
 .report-value-card { container-type: inline-size; }
-@container (max-width: 17rem) { .report-value-head strong { font-weight: 500; } }
+@container (max-width: 13.5rem) { .report-value-head strong { font-weight: 500; } }
