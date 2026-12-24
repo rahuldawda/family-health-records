@@ -1072,7 +1072,15 @@ group_account_rights() { # STORY-088 as the owner (refused, nothing is deleted),
   seed_s3 seed-account-rights
   bash scripts/ci/check-saved-export.sh clean
   run_flow "STORY-087-export"
-  bash scripts/ci/check-saved-export.sh
+  # AC10: first a person with no corrections (an empty list), then the same download once there are some
+  local expected="${RUNNER_TEMP:-/tmp}/export-corrections.json"
+  echo '[]' > "${expected}"
+  bash scripts/ci/check-saved-export.sh "${expected}"
+  node e2e/support/export-corrections.ts "${expected}"
+  adb shell pm clear com.google.android.documentsui > /dev/null 2>&1 || true # the picker opens as it did the first time
+  run_flow "STORY-087-export"
+  bash scripts/ci/check-saved-export.sh "${expected}"
+  rm -f "${expected}"
   run_flow "STORY-088-delete-account"
 }
 group_emergency() { s5b3_checks; }
