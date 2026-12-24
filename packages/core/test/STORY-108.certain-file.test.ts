@@ -233,3 +233,21 @@ describe('STORY-108 CF1-4 headings of an earlier report hold', () => {
     expect(await second([...top, head, chol], [...top, heading, head, trig])).toBe(0);
   });
 });
+
+describe('STORY-108 CF1-3 a word for a child on one line with the name and not on another', () => {
+  const day = 'Sample Date: 12-01-2026';
+  const mother = ['Patient Name: Mrs. Asha Rao', day, head, chol];
+  it.each(['Baby - Asha Rao', 'Patient: Asha Rao (Baby)', 'Patient Name: Asha Rao Baby', 'Patient Name: Baby Rao Asha', 'B/O Asha Rao', 'Newborn of Asha Rao', 'Infant: Asha Rao', 'Twin 1 Asha Rao', 'Child Name: Asha Rao', 'Asha Rao, Neonate'])('STORY-108 "%s"', async (line) => {
+    expect(await auto(mother, [line, day, head, trig])).toBe(0);
+    expect(await auto(mother, ['Patient: Asha Rao', line, 'Page 2 of 2', head, trig])).toBe(0);
+  });
+  it('STORY-108 the same word on every line with the name is one patient', async () => {
+    expect(await auto(['Patient Name: Baby Asha Rao', day, head, chol], ['Patient Name: Baby Asha Rao', day, head, trig])).toBe(2);
+  });
+});
+
+describe('STORY-108 CF1-1 a page number written another way still has to fit', () => {
+  it.each(['Page: 1 of 1', 'Page No 1 of 1', 'Page No. 1 of 1', 'Page Number: 1 of 1', 'Page - 1/1'])('STORY-108 "%s" on both pages', async (number) => {
+    expect(await second([...first, number], [one, head, trig, number])).toBe(0);
+  });
+});

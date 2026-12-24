@@ -3,7 +3,7 @@
 //
 // The file is certain when all of this is true:
 //  1. Every page was read (no page that is only a picture or could not be read).
-//  2. Exactly one patient name, found behind a patient label, after a title, or before an age and sex, and never under two titles (nor under Baby or Master in one place and none in another).
+//  2. Exactly one patient name, found behind a patient label, after a title, or before an age and sex, and never under two titles (nor under Baby or Master in one place and none in another, nor with a word for a child on some of its lines only).
 //  3. No other line that looks like a person: an age or sex on a line that is not labelled Age, Sex or Gender and does not carry the patient's name; ages or sexes that differ; the word
 //     "patient" before something other than that name; a line that is only two to four capitalised words and is not a known heading, test, organisation or member of staff.
 //  4. One day (a date of birth is left out). With a collection date (collected, sample, drawn, specimen) there is only one, and no received, registered, reported or printed date is before
@@ -62,6 +62,7 @@ const CLOSED_LIST: readonly RegExp[] = [
 
 // a title changes who is meant: Mrs. and Baby of one name are two people
 const TITLES = 'mr|mrs|ms|miss|master|baby|shri|smt|sri|shrimati|kumari|mx';
+const CHILD = /\b(?:baby|master|mast|infant|new ?born|neonate|twin|child|b\/o)\b/i;
 const prose = (line: string): boolean => (line.match(/(?<![\p{L}])\p{Ll}{2,}/gu)?.length ?? 0) >= 4;
 const tokens = (s: string): string[] => s.toLowerCase().split(/[^\p{L}]+/u).filter(Boolean);
 
@@ -105,6 +106,9 @@ export function certainFile(pageTexts: readonly string[], unreadPages = 0): Unce
   const titles = new Set([...pageTexts.join('\n').matchAll(titled)].map((m) => (m[1] ?? '').toLowerCase()));
   if ([...titles].filter(Boolean).length > 1 || (titles.size > 1 && (titles.has('baby') || titles.has('master')))) return 'name';
   const carriesName = (words: readonly string[]): boolean => own.every((w) => words.includes(w));
+  // a word for a child anywhere on a line with the name, in one place and not in another
+  const child = new Set(pageTexts.flatMap((t) => t.split('\n')).filter((l) => carriesName(tokens(l)) && !prose(l)).map((l) => CHILD.test(l)));
+  if (child.size > 1) return 'name';
   const ages = new Set<string>(), sexes = new Set<string>(), days = noDays();
   for (const page of pageTexts) {
     for (const raw of page.split('\n')) {
@@ -173,7 +177,7 @@ export function certainPages(pages: readonly CertainPage[], unreadPages = 0): Se
   const isPatient = (line: string): boolean => { const said = PATIENT_ONLY.exec(line)?.[1]; return said !== undefined && tokens(said).join(' ') === name; };
   const accounted = (line: string, rows: readonly string[]): boolean => isPatient(line) || repeated.has(unnumbered(line)) || isPanelHeading(line) || isListedPanel(line) || CLOSED_LIST.some((re) => re.test(line)) || onlyRows(line, rows);
   // (b) needs a tie to a page of (a): a printed "Page k of m" goes on from it (same m, k moved as the page is in the file); a page with no number needs the patient's line
-  const numbers = (p: CertainPage): [number, number][] => [...p.text.matchAll(/\bpage (\d+) ?(?:of|\/) ?(\d+)\b/gi)].map((m) => [Number(m[1]), Number(m[2])]);
+  const numbers = (p: CertainPage): [number, number][] => [...p.text.matchAll(/\bpage ?(?:no\b\.?|number)? ?[:.-]? ?(\d+) ?(?:of|\/) ?(\d+)\b/gi)].map((m) => [Number(m[1]), Number(m[2])]);
   const tied = (p: CertainPage): boolean => {
     const mine = numbers(p);
     if (mine.length === 0) return linesOf(p.text).some(isPatient);
