@@ -84,7 +84,7 @@ const PATIENT = [
   ['pathologist', 'Interpretation of the thyroid results in words', 'Interpretation', ['The pattern is consistent with an under active thyroid gland.', 'Treatment should be discussed with a physician at the earliest.'], {}],
 ];
 const MAY_GO = [
-  ['education', 'Generic education in a shaded box', 'UNDERSTANDING CHOLESTEROL', ['Cholesterol is a fatty substance that the body needs to build its cells.', 'Regular exercise and a balanced diet help to keep the heart healthy.'], { box: 'shade' }],
+  ['education', 'Generic education in a shaded box', 'ABOUT CHOLESTEROL', ['Cholesterol is a fatty substance that the body needs to build its cells.', 'Regular exercise and a balanced diet help to keep the heart healthy.'], { box: 'shade' }],
   ['disclaimer', 'Disclaimer only', 'DISCLAIMER', ['This report must be interpreted by a qualified medical practitioner.', 'The laboratory is not liable for any use made of it without such advice.'], {}],
   ['marketing', 'Marketing in a bordered box', 'CARE AT YOUR DOORSTEP', ['Our trained staff can collect samples from your home at a time you choose.', 'Ask at the front desk about health packages for the whole family.'], { box: 'border' }],
   ['cover', 'Cover page as page 1', 'HEALTH CHECK REPORT', ['Prepared for you', 'Example Diagnostics Lab'], { first: true }],
