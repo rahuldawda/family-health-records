@@ -23,6 +23,14 @@ I did not apply that, because the owner decided (O1) that confident digital valu
 unverified and can be confirmed or rejected at any time. **That reading is a decision for the team lead and the owner** (see the report). The floor can only be raised from here; the same gate
 (zero wrong on the golden set) applies to every later change.
 
+### What the apps accept (the app path, qa-lead, 24 Dec 2026)
+
+The counts above come from `extractValues`. The apps read a report with `readLayouts`, which adds the whole-file rules (patient, date and page certainty), and accept less. With the switch forced on,
+over the same 160 expected values: **web 107, Android 102, none wrong**. **The owner's floor of 120 of 160 (OD-027, OD-036) stands, is not met on the app path, and blocks switching auto-accept on.**
+
+`STORY-117.auto-accept-app-path.test.ts` (`packages/core/test/golden/` for the web, `apps/mobile/test/` for Android) fails on any wrong value and when a count falls below 107 or 102. **It only guards
+against a fall**: a green run does not mean the floor is met. The floor itself is release gate G28 (`docs/testing/RELEASE_GATES.md`), run with `FHR_AUTO_ACCEPT_GATE=1`; it fails today.
+
 ## 2. Method (reproducible)
 
 Script: `node packages/core/scripts/auto-accept-evidence.ts` (prints every number below as JSON). It reads only `fixtures/reports` (synthetic; the gitignored private folder is never read).
