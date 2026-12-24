@@ -95,3 +95,14 @@ describe('STORY-114 a number printed with commas (Android)', () => {
     expect(server.sent).toEqual([]);
   });
 });
+
+describe('STORY-114 a result in words beside a printed reference, on the Correct screen (design section 125, Android)', () => {
+  it('STORY-114 "Nil" with "Nil" shows no status chip and speaks none', async () => {
+    server.value = { ...stored, valueOriginal: 'Nil', unitOriginal: null, valueNormalised: null, unitNormalised: null, refText: 'Nil', refRangeText: 'Nil', refLow: null, refHigh: null, flag: null };
+    await draw();
+    expect(has('value-read-status')).toBe(false);
+    const spoken = String(el('value-read').props.accessibilityLabel);
+    expect(spoken).toContain('review.read.labelNoStatus');
+    expect(spoken).not.toContain('status.');
+  });
+});

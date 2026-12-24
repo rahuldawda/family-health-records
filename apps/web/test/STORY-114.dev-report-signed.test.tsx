@@ -101,3 +101,13 @@ describe('STORY-114 a number printed with commas (web)', () => {
     expect(out).toMatch(new RegExp(`data-testid="correct-sign-${sign}"[^>]*selected=""`));
   });
 });
+
+describe('STORY-114 a result in words beside a printed reference, on the Correct screen (design section 125, web)', () => {
+  it('STORY-114 "Nil" with "Nil" shows no status chip and says none', () => {
+    const v = value({ valueOriginal: 'Nil', unitOriginal: null, refRangeText: 'Nil', refLow: null, refHigh: null, flag: null, markerCode: null });
+    const out = html(<ValueStep state={state(v, { step: 'value' })} store={{} as CorrectionStore} value={v} online calm={false} personName="Asha" corrected={false} picture={null} />);
+    expect(out).toContain('Nil');
+    expect(out).not.toContain('value-status');
+    expect(out).not.toMatch(/No range on report|In range|>High<|>Low<|Can.t tell/);
+  });
+});
