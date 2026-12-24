@@ -2,7 +2,7 @@
 import '../src/early-links.ts';
 import { Stack } from 'expo-router';
 import { getLocales } from 'expo-localization';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { I18nextProvider } from 'react-i18next';
 import { createI18n } from '@fhr/i18n';
 import { AppearanceProvider, AppearanceState, AppearanceStatusBar, useColors } from '../src/appearance.tsx';
@@ -17,6 +17,11 @@ function Screens() {
   return <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.surface } }} />;
 }
 
+/** The test build's marker, just below the status bar. The id comes from the caller, behind the test switch. */
+function PlacedAppearanceState({ id }: { id: string }) {
+  return <AppearanceState id={id} top={useSafeAreaInsets().top} />;
+}
+
 export default function RootLayout() {
   return (
     // Outside everything that draws, so the first screen already has the saved colours (STORY-102).
@@ -28,7 +33,7 @@ export default function RootLayout() {
           {/* The surface colour behind every screen avoids a light flash in dark mode. */}
           <Screens />
           </ErrorBoundary>
-          {process.env.EXPO_PUBLIC_E2E_STANDIN === '1' ? <AppearanceState id="appearance-state" /> : null}
+          {process.env.EXPO_PUBLIC_E2E_STANDIN === '1' ? <PlacedAppearanceState id="appearance-state" /> : null}
         </I18nextProvider>
       </SafeAreaProvider>
     </AppearanceProvider>
