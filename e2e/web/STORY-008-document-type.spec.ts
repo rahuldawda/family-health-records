@@ -8,7 +8,7 @@ import { startUpload } from './support/upload.ts';
 import { FX, TYPE_KEYS, expectedOf, failTheSuggester, focusedId, fxFolder, reviewOf, rows, save, saveButton, seedWorld, typeWord, word } from './support/suggestions.ts';
 
 test.beforeEach(() => { requireEnv(); test.setTimeout(240_000); });
-const unmatch = () => db().exec(`update public.documents set sha256 = encode(sha256((id::text || 'a')::bytea), 'hex'), source_sha256 = encode(sha256((id::text || 'b')::bytea), 'hex')`); // S5-A9: a saved copy must not make the next add of the same file a repeat
+const unmatch = () => db().exec(`update public.documents set sha256 = encode(sha256((id::text || 'a')::bytea), 'hex'), source_sha256 = encode(sha256((id::text || 'b')::bytea), 'hex'), lab_or_hospital = 'Synthetic lab ' || id::text`); // S5-A9: a saved copy must not make the next add of the same file a repeat
 const suggestedWord = word('upload.suggested');
 
 test.describe('STORY-008 AC-3 the suggested type is preselected, marked, changeable and saved', () => {
