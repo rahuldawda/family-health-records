@@ -51,7 +51,7 @@ head_='12-21 05:00:00.000  5000  5000 I FhrCheck: s108-mark
 12-21 05:00:00.100   646   685 I ActivityManager: Start proc 11422:dev.fhr.app/u0a255 for next-top-activity'
 drv='12-21 05:00:00.200   646   685 I ActivityManager: Start proc 777:dev.mobile.maestro/u0a300 for added application'
 drvline='12-21 05:00:01.000   777   790 I Maestro : Skipping invisible child: text: Total Cholesterol; id: trends-row-CHOL_TOTAL'
-: > "${d}/nops"
+printf '  PID   UID NAME\n    1     0 init\n' > "${d}/nops" # sampled, and no process of interest
 tail_='12-21 05:00:09.000  5001  5001 I FhrCheck: s108-end'
 mk() { local f="${d}/$1"; shift; printf '%s\n' "$@" "${tail_}" > "${f}"; }
 mk m-driver "${head_}" "${drv}" "${drvline}"
@@ -67,6 +67,17 @@ mk m-rotated "${drv}" '12-21 05:00:00.100   646   685 I ActivityManager: Start p
 printf '  PID   UID NAME\n  777 10300 dev.mobile.maestro\n' > "${d}/ps-driver"
 mk m-live "${head_}" "${drvline}"
 : > "${d}/m-empty"
+# samples appended while the test ran (job 159136939078: no Start proc line, and the driver gone from the last look)
+ps_() { local f="${d}/$1"; shift; printf '  PID   UID NAME\n' > "${f}"; printf '%s\n' "$@" >> "${f}"; }
+ps_ ps-sampled '  777 10300 dev.mobile.maestro' '  PID   UID NAME' '  777 10300 dev.mobile.maestro' '  PID   UID NAME' '    1     0 init'
+ps_ ps-two '  777 10300 dev.mobile.maestro' '  777 10301 com.android.other'
+ps_ ps-was-app '  777 10255 dev.fhr.app' '  777 10300 dev.mobile.maestro'
+ps_ ps-both-drivers '  777 10300 dev.mobile.maestro' '  777 10300 dev.mobile.maestro.test'
+ps_ ps-app-pid '  777 10300 dev.mobile.maestro' '11422 10255 dev.fhr.app'
+: > "${d}/ps-empty"
+ps_ ps-other '  777 10301 com.android.other'
+printf '  PID   UID NAME\n' > "${d}/ps-header"
+mk m-apptag "${head_}" '12-21 05:00:02.000 11422 11440 I Maestro : Skipping invisible child: Total Cholesterol'
 marked "only the driver wrote report text"               0 "${d}/m-driver" "${d}/nops"
 grep -q '^NOTE: 1 lines by the test driver.*none by any other process.*<HIT>' "${d}/out" && ! grep -q 'Total Cholesterol' "${d}/out" && echo "ok   the excused line is counted and masked" || { echo "FAIL the excused note"; fails=$((fails + 1)); }
 marked "a live driver process is excused"                0 "${d}/m-live" "${d}/ps-driver"
@@ -88,5 +99,16 @@ marked "a log cut off before the end mark is not a pass"  2 "${d}/m-cut" "${d}/n
 marked "no process of the app is not a pass"             2 "${d}/m-noapp" "${d}/nops"
 marked "a rotated log (start mark gone) is not a pass"   2 "${d}/m-rotated" "${d}/nops"
 marked "an empty log is not a pass"                      2 "${d}/m-empty" "${d}/nops"
+marked "a driver that only the samples saw is excused"     0 "${d}/m-live" "${d}/ps-sampled"
+marked "leak: the app's pid writing with the tag Maestro"  1 "${d}/m-apptag" "${d}/ps-app-pid"
+marked "leak: a pid sampled under two names"              1 "${d}/m-live" "${d}/ps-two"
+marked "leak: a pid sampled as the app, then the driver"  1 "${d}/m-live" "${d}/ps-was-app"
+marked "leak: two names, though the log started the driver" 1 "${d}/m-driver" "${d}/ps-two"
+marked "leak: both driver names on one pid"               1 "${d}/m-live" "${d}/ps-both-drivers"
+marked "leak: the log started the driver, ps names another" 1 "${d}/m-driver" "${d}/ps-other"
+marked "empty samples: an unproven writer fails"          1 "${d}/m-live" "${d}/ps-empty"
+grep -q 'holds 1 Start proc line(s), for: dev.fhr.app; start mark present; ps samples are empty' "${d}/out" && echo "ok   an unknown writer says what the log held" || { echo "FAIL the diagnostic of an unknown writer"; fails=$((fails + 1)); }
+marked "empty samples are not a pass"                     2 "${d}/m-driver" "${d}/ps-empty"
+marked "a header alone is not a sample"                   2 "${d}/m-driver" "${d}/ps-header"
 [ "${fails}" = 0 ] || { echo "${fails} failure(s)"; exit 1; }
 echo "all ok"
