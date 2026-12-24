@@ -40,6 +40,7 @@ export function UploadReview(p: UploadReviewProps) {
   const calm = p.look === 'calm';
   const off = !p.online || p.saving;
   const [before, after] = sizePair(p.result.beforeBytes, p.result.afterBytes);
+  const readsSame = before.unit === after.unit && before.n === after.n; // "Made smaller: 4 KB to 4 KB" says nothing: the same-size line then
   const suggest = p.suggestions !== undefined && p.people !== undefined && p.personId !== undefined;
   const today = p.today ?? '9999-12-31';
   const [form, setForm] = useState<ReviewForm | null>(() => (suggest ? initialForm(p.personId!, p.suggestions!, today, p.people!.filter((x) => mayAddFor(x, p.onlyId)).map((x) => x.id)) : null));
@@ -126,8 +127,8 @@ export function UploadReview(p: UploadReviewProps) {
 
   const lines = (
     <>
-      {p.result.kind === 'made_smaller' ? <p className="upload-line" data-testid="upload-made-smaller">{t('upload.madeSmaller', { before: size(before), after: size(after) })}</p> : null}
-      {p.result.kind === 'same_size' ? <p className="upload-line" data-testid="upload-same-size">{t('upload.sameSize', { size: size(after) })}</p> : null}
+      {p.result.kind === 'made_smaller' && !readsSame ? <p className="upload-line" data-testid="upload-made-smaller">{t('upload.madeSmaller', { before: size(before), after: size(after) })}</p> : null}
+      {p.result.kind === 'same_size' || (p.result.kind === 'made_smaller' && readsSame) ? <p className="upload-line" data-testid="upload-same-size">{t('upload.sameSize', { size: size(after) })}</p> : null}
       {p.result.kind === 'not_optimised' ? <p className="upload-line"><span aria-hidden="true">{t('common.iconInfo')}</span> <span data-testid="upload-not-optimised">{t('upload.notOptimised')}</span></p> : null}
       {p.result.kind === 'photo' ? <><p className="upload-line" data-testid="upload-photos-as-is">{t('upload.photosAsIs')}</p><p className="note" data-testid="upload-no-ocr">{t('upload.noOcrYet')}</p></> : null}
       {p.result.removedPages > 0 ? <p className="upload-line" data-testid="upload-removed-pages">{t('upload.removedPages', { count: p.result.removedPages })}</p> : null}
