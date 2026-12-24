@@ -62,5 +62,8 @@ test('STORY-001 every CI job that runs Gradle for the test APK uses the Maven Ce
     const copy = yml.indexOf('cp scripts/ci/gradle-central-mirror.init.gradle');
     assert.ok(copy > 0 && copy < yml.indexOf('./gradlew'), `${f}: the init script is in place before the first Gradle call`);
   }
-  assert.doesNotMatch(read('release.yml'), /gradle-central-mirror|storage-download/);
+  const release = read('release.yml');
+  assert.doesNotMatch(release, /gradle-central-mirror|storage-download/);
+  assert.match(release, /--label gradle-build --tries 4 --delay 300 -- \.\/gradlew assembleRelease/, 'no mirror, so the release build waits and tries again');
+  assert.match(release, /cache-disabled: true/);
 });

@@ -137,3 +137,5 @@ Start each from GitHub, Actions, the workflow, **Run workflow** on `main`. A gre
    open your address: the sign-in page loads.
 5. After group 7 step 3: sign in, upload a made-up PDF, open it. "Blocked by CORS" in the browser console means a rule in 1 or 2 is wrong.
 6. `restore-test`, after `backup` has run: green, `PASS`. `release` (the APK): only after groups 7 and the package id change.
+   If it fails with `Received status code 429`, the library server is refusing us for a while. Nothing was signed or published. Wait until the
+   next day, then use **Re-run failed jobs** once; if it fails again, tell the team lead (docs/CI.md, "Release day").
