@@ -129,17 +129,21 @@ export function phoneUpload(deps: PhoneDeps): PhoneUpload {
         return withTemp(deps, cleaned, async (path) => {
           const pages = await deps.engines.positioned(path);
           const blank = picked ? await blankPages(picked) : null;
-          if (!blank?.ok || pages.length === 0 || pages.length !== blank.blank.length || !blank.blank.includes(true)) return { ok: false as const };
+          // "nothing_to_remove" only when every check answered; a check that could not be made is a failure ("Not optimised", OD-013)
+          const failed = { ok: false as const, reason: 'unreadable' }; const nothing = { ok: false as const, reason: 'nothing_to_remove' };
+          if (!blank?.ok || pages.length === 0 || pages.length !== blank.blank.length) return failed;
+          if (!blank.blank.includes(true)) return nothing;
           const hasText = pages.some((p) => p.items.length > 0);
           const cfg = { ...activeThresholds(), blankOnly: true }; // the E2E override cannot turn the other kinds back on
           // second locks, each from another reader: the engine sees no text on the page, nothing is drawn and no picture is painted. What cannot be measured keeps the page
           const area = await graphicsAreaFractions(cleaned);
           const fractions = area.ok && area.fractions.length === pages.length ? area.fractions : null;
           const seenImages = await pageImages(cleaned);
-          const pictures = (i: number): boolean | null => paintsPicture(seenImages.ok ? seenImages.pages[i] : null);
-          const evidence = pages.map((p, i) => evidenceOf({ text: { page: p.page, width: p.width, height: p.height, items: p.items }, graphicsAreaFraction: fractions?.[i] ?? null, inkCoverage: null, textState: hasText ? 'ok' : 'too_little', pictures: pictures(i), provablyBlank: blank.blank[i] === true }));
+          if (fractions === null || !seenImages.ok || seenImages.pages.length !== pages.length) return failed;
+          const pictures = (i: number): boolean | null => paintsPicture(seenImages.pages[i]);
+          const evidence = pages.map((p, i) => evidenceOf({ text: { page: p.page, width: p.width, height: p.height, items: p.items }, graphicsAreaFraction: fractions[i] ?? null, inkCoverage: null, textState: hasText ? 'ok' : 'too_little', pictures: pictures(i), provablyBlank: blank.blank[i] === true }));
           const plan = planRemoval(classifyPages(evidence, cfg), cfg);
-          if (plan.remove.length === 0) return { ok: false as const };
+          if (plan.remove.length === 0) return plan.note === 'no_thresholds' ? failed : nothing;
           const keep = pages.map((p) => p.page).filter((n) => !plan.remove.includes(n));
           const r = await deps.engines.prepare(path, { keepPages: keep });
           return r.ok ? { ok: true as const, bytes: r.bytes, pageCount: r.pageCount, removedPages: plan.remove.length } : { ok: false as const, reason: r.reason };
@@ -166,6 +170,7 @@ export function phoneUpload(deps: PhoneDeps): PhoneUpload {
     api: {
       // S5-A9: the hashes go in the POST body to our own backend and nowhere else; a failure is "could not check", never "no match"
       findDuplicateDocuments: (hashes) => withToken((t) => deps.api.findDuplicateDocuments(t, hashes)).catch(() => ({ ok: false as const })),
+      findSameContentReports: (profileId) => withToken((t) => deps.api.findSameContentReports(t, profileId)).catch(() => ({ ok: false as const })),
       async createUpload(body) {
         try { const r = await withToken((t) => deps.api.createUpload(t, body)); if (!r.ok) logSaveStep('create_failed'); return r; } catch (e) { logSaveStep(networkOrNot(e, 'create_network', 'create_failed')); throw e; }
       },

@@ -6,6 +6,10 @@ import { TRASH_DAYS } from '../trash.ts';
 /** One row of the `find_duplicate_documents` answer, as the app reads it. */
 export interface Match { documentId: string; profileId: string; docDate: string | null; savedOn: string; inTrash: boolean; deletedAt: string | null }
 export type DuplicateCheck = { ok: true; matches: Match[] } | { ok: false };
+/** STORY-010: the answer of the same-content check. `ok: false` is "could not check", never "no match". */
+export type ContentCheck = { ok: true; match: { lab: string; date: string } | null } | { ok: false };
+/** STORY-010: the live saved reports of one person, as the comparison needs them. */
+export type ContentRead = { ok: true; reports: ContentKey[] } | { ok: false };
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
 const day = (v: unknown): string | null => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}/.test(v) ? v.slice(0, 10) : null);
@@ -94,3 +98,9 @@ export function warningView(p: Picked, o: { chosenProfileId: string; nameOf: (pr
 
 /** The same-content warning's words (STORY-010 AC4; the comparison is wired to saved reports by S6-A1, the ids and words are fixed here): "A report from City Lab on 14 Jun 2026 with the same values is already saved." */
 export function contentWarning(lab: string, date: string): WarningView { return { id: 'content', key: 'content', name: '', date, forOther: false, lab }; }
+
+/** The first of the saved reports (of the chosen person; the caller reads only theirs) with the same content as `candidate`: its lab as stored and its date, for the sentence. Null when there is none (STORY-010 AC1, AC2, AC5). */
+export function findContentDuplicate(candidate: ContentKey, saved: readonly ContentKey[]): { lab: string; date: string } | null {
+  const hit = saved.find((s) => isContentDuplicate(candidate, s));
+  return hit && hit.lab !== null && hit.date !== null ? { lab: hit.lab, date: hit.date } : null;
+}

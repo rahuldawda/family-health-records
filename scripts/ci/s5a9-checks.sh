@@ -15,6 +15,11 @@ s5a9_checks() {
   rm -f "${MAESTRO_OUT}/a7-driver-failed.txt"
   echo "--- STORY-009-duplicate-file.sh (first save, the warning, Skip, large text, Save anyway)"
   PATH="${ashim}:${mshim}:${PATH}" sh e2e/mobile/STORY-009-duplicate-file.sh || failed="${failed} duplicate-file-script"
+  if [ -f e2e/mobile/STORY-010-duplicate-content.sh ]; then
+    echo "--- STORY-010-duplicate-content.sh (another file of a saved report)"
+    PATH="${ashim}:${mshim}:${PATH}" sh e2e/mobile/STORY-010-duplicate-content.sh || failed="${failed} duplicate-content-script"
+    adb shell rm -f /sdcard/Download/fhr-fixture-content-a.pdf /sdcard/Download/fhr-fixture-content-b.pdf > /dev/null 2>&1 || true
+  fi
   if [ -r "${MAESTRO_OUT}/a7-driver-failed.txt" ]; then
     while read -r dname; do [ -z "${dname}" ] || dump_diagnostics "${dname}"; done < "${MAESTRO_OUT}/a7-driver-failed.txt"
   fi

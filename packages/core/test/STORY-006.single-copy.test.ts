@@ -18,7 +18,7 @@
 //                 | { ok: false, code: 'too_large' | 'unsupported_type' | 'page_too_long' | 'forbidden' | 'not_found' | 'rate_limited' | 'try_again_later' | 'offline' | 'save_failed' | <a strip refusal reason> }
 //   Order: validate type and size (before any read), strip, optimise (PDF) or cleanImage, pageTexts of the final bytes, hash of the final bytes and of the picked bytes, createUpload, savePages (while the document is
 //   `uploading`), put, complete. The body sent to createUpload is exactly: profile_id, size, sha256, source_sha256, mime, doc_type, doc_date, lab_or_hospital, doctor, page_count, removed_page_count, labels, is_handwritten.
-//   labels is ['not_optimised'] when a PDF was not made smaller (the optimiser failed, timed out, or its output was not smaller than the cleaned file), else []; "handwritten" is never a label (it is is_handwritten).
+//   labels is ['not_optimised'] when something failed (the optimiser failed, threw or timed out), else [], also when its output was not smaller than the cleaned file; "handwritten" is never a label (it is is_handwritten).
 //   The stored bytes are the strip's output, or the optimiser's when it is smaller: never the picked file of a PDF. sha256 is the hash of what is PUT; source_sha256 the hash of the file as picked.
 // Contract: docs/testing/s5/S5-A6.md. Synthetic data only: the fakes below stand in for the engines (the real engines have their own golden and e2e tests).
 import { createHash } from 'node:crypto';
@@ -93,12 +93,19 @@ describe('STORY-006 AC10 and AC5 "Not optimised" and the sizes', () => {
     ['the optimiser fails', async () => ({ ok: false })],
     ['the optimiser throws', async () => { throw new Error('boom Asha Synthetic'); }],
     ['the optimiser times out (an answer of timeout)', async () => ({ ok: false, reason: 'timeout' })],
-    ['the output is larger than the cleaned file', async () => ({ ok: true, bytes: bytesOf('%PDF-1.7 ' + 'y'.repeat(9000)), pageCount: 5, removedPages: 0 })],
-    ['the output is exactly as large as the cleaned file', async () => ({ ok: true, bytes: Uint8Array.from(cleaned), pageCount: 5, removedPages: 0 })],
   ])('STORY-006 AC10 when %s, the cleaned file is stored unchanged, labelled not_optimised, and the sizes show it was not made smaller', async (_n, optimise) => {
     const b = build({ optimise }); const r = await run(b);
     expect(r).toMatchObject({ ok: true, notOptimised: true, removedPages: 0, pageCount: 5 }); expect(sha(b.put[0]!)).toBe(sha(cleaned));
     expect(b.bodies[0]).toMatchObject({ labels: ['not_optimised'], page_count: 5, removed_page_count: 0, size: cleaned.length, sha256: sha(cleaned), source_sha256: sha(dirty) });
+    expect((r as { sizes: { before: number; after: number } }).sizes.after).toBe(cleaned.length);
+  });
+  it.each([
+    ['larger than', async () => ({ ok: true, bytes: bytesOf('%PDF-1.7 ' + 'y'.repeat(9000)), pageCount: 5, removedPages: 0 })],
+    ['exactly as large as', async () => ({ ok: true, bytes: Uint8Array.from(cleaned), pageCount: 5, removedPages: 0 })],
+  ])('STORY-006 AC10 when the output is %s the cleaned file and nothing failed, the cleaned file is stored with no label', async (_n, optimise) => {
+    const b = build({ optimise }); const r = await run(b);
+    expect(r).toMatchObject({ ok: true, notOptimised: false, removedPages: 0, pageCount: 5 }); expect(sha(b.put[0]!)).toBe(sha(cleaned));
+    expect(b.bodies[0]).toMatchObject({ labels: [], page_count: 5, removed_page_count: 0, size: cleaned.length, sha256: sha(cleaned), source_sha256: sha(dirty) });
     expect((r as { sizes: { before: number; after: number } }).sizes.after).toBe(cleaned.length);
   });
   it('STORY-006 AC10 the stored file of a not-optimised PDF still has no active content: it is the strip\'s output, not the picked file', async () => {
