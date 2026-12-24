@@ -12,7 +12,7 @@ let fam: Family;
 let nani: string;
 const lookDone = (userId: string) => `do $$ begin if exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'accounts' and column_name = 'ui_mode_chosen_at')
   then update public.accounts set ui_mode_chosen_at = now() where id = '${userId}'; end if; end $$;`;
-const doc = (profile: string, by: string, n: number) => `insert into public.documents (profile_id, uploaded_by, sha256, source_sha256, mime_type, size_bytes) values ('${profile}', '${by}', repeat('${n}', 64), repeat('${n + 1}', 64), 'application/pdf', 100);`;
+const doc = (profile: string, by: string, n: number) => `insert into public.documents (profile_id, uploaded_by, sha256, source_sha256, mime_type, size_bytes, status) values ('${profile}', '${by}', repeat('${n}', 64), repeat('${n + 1}', 64), 'application/pdf', 100, 'ready');`;
 test.beforeEach(async () => {
   requireEnv();
   fam = await seedFamily(db(), ['caregiver', 'member', 'viewer']);
