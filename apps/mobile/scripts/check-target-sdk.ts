@@ -89,19 +89,21 @@ export function checkComponents(manifestTree: string, o: { e2e?: boolean } = {})
       continue;
     }
     const element = open[open.length - 1]?.name ?? '';
-    const attr = /^(?:http:\/\/schemas\.android\.com\/apk\/res\/android:|android:)(\w+)(?:\(0x[0-9a-fA-F]+\))?=(.*)$/.exec(rest);
+    const attr = /^(?:[^="]*:)?(?:\(<unknown>\))?(\w*)(?:\(([^)]*)\))?=(.*)$/.exec(rest);
     if (!attr) continue;
-    const [, key, raw] = attr;
-    const value = /^"([^"]*)"/.exec(raw!)?.[1];
+    const [, written, id, raw] = attr;
+    const key = written || (id === '0x01010027' ? 'scheme' : id === '0x01010003' ? 'name' : ''); // the name can be missing; the id is what Android reads
+    const value = /^"([^"]*)"(?: \(Raw: "\1"\))?\s*$/.exec(raw!)?.[1];
     if (key === 'scheme' && element === 'data' && open.some((e) => e.name === 'intent-filter')) {
-      schemes += 1;
+      if (value === 'fhr') schemes += 1;
       if (value === undefined) errors.add(`an intent-filter scheme cannot be read from the manifest: ${raw!.trim()}`);
       else if (!allowed.includes(value)) errors.add(`intent-filter scheme "${value}" is not one of ours (${allowed.join(', ')})`);
     }
+    if (key === 'name' && COMPONENTS.includes(element) && value === undefined) errors.add(`a ${element} name cannot be read from the manifest: ${raw!.trim()}`);
     if ((key === 'name' || key === 'targetActivity') && COMPONENTS.includes(element) && DEV_CLIENT_PACKAGES.some((p) => value?.startsWith(p))) errors.add(`the manifest declares the development component ${value}`);
   }
   if (!elements.has('manifest') || !elements.has('application')) errors.add('the manifest could not be read: no manifest or application element');
-  else if (schemes === 0) errors.add('no intent-filter scheme found in the manifest; the app declares its own');
+  else if (schemes === 0) errors.add('no intent-filter scheme fhr found in the manifest; the app declares its own');
   return { ok: errors.size === 0, errors: [...errors] };
 }
 

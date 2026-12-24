@@ -56,11 +56,13 @@ export function assertLocalHttp(url: string | undefined, name = 'SUPABASE_URL', 
   }
 }
 
-/** For a harness entry point: whatever it was given must be local. A name that is not set means the local default. */
+/** For a harness entry point: whatever it was given must be local. A name that is not set means the local default.
+ *  An empty value is given, and is refused: libpq and pg would then take the host from PGHOST. */
 export function assertLocalEnv(env: Record<string, string | undefined> = process.env, machine: Machine = {}): void {
   const m = { ...machine, env };
-  for (const name of ['SUPABASE_DB_URL', 'LOCAL_DB_URL']) if (env[name]) assertLocalDatabase(env[name], name, m);
-  if (env.SUPABASE_URL) assertLocalHttp(env.SUPABASE_URL, 'SUPABASE_URL', m);
+  for (const name of ['SUPABASE_DB_URL', 'LOCAL_DB_URL']) if (env[name] !== undefined) assertLocalDatabase(env[name], name, m);
+  // VITE_SUPABASE_URL: the web build that the specs drive writes to it.
+  for (const name of ['SUPABASE_URL', 'VITE_SUPABASE_URL']) if (env[name] !== undefined) assertLocalHttp(env[name], name, m);
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {

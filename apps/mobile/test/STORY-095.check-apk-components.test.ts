@@ -45,10 +45,23 @@ describe('STORY-095 check:apk link schemes and development components', () => {
   });
 
   it('STORY-095 fails when there is no scheme, the manifest is not one, or a scheme cannot be read', () => {
-    expect(checkComponents(manifest(el('activity', [name('dev.fhr.app.MainActivity')]))).errors.join()).toContain('no intent-filter scheme');
+    expect(checkComponents(manifest(el('activity', [name('dev.fhr.app.MainActivity')]))).errors.join()).toContain('no intent-filter scheme fhr');
+    // our own scheme must be among them: https alone does not show that the schemes were read
+    expect(checkComponents(manifest(main('https'))).errors.join()).toContain('no intent-filter scheme fhr');
     for (const junk of ['', "package: name='dev.fhr.app'", 'E: manifest (line=1)']) expect(checkComponents(junk).errors.join()).toContain('could not be read');
     const ref = manifest(main('fhr')).replace('="fhr" (Raw: "fhr")', '=@0x7f130001');
     expect(checkComponents(ref).errors.join()).toContain('cannot be read');
+  });
+
+  it('STORY-095 reads a scheme or a component name written without namespace or name, and refuses what it cannot read', () => {
+    const other = '="other" (Raw: "other")';
+    for (const attr of [`A: scheme(0x01010027)${other}`, `A: ${A}(0x01010027)${other}`, `A: (<unknown>)(0x01010027)${other}`, 'A: scheme(0x01010027)="fhr\\"exp" (Raw: "fhr\\"exp")']) {
+      const tree = manifest(main('fhr'), el('activity', [name('x.Other')], el('intent-filter', [], el('data', [attr]))));
+      expect(checkComponents(tree).ok, attr).toBe(false);
+    }
+    for (const attr of ['A: name(0x01010003)=@0x7f130001', 'A: (0x01010003)="expo.modules.devmenu.R" (Raw: "expo.modules.devmenu.R")']) {
+      expect(checkComponents(manifest(main('fhr'), el('receiver', [attr]))).ok, attr).toBe(false);
+    }
   });
 
   it('STORY-095 the allowed lists are the schemes of the config and of the E2E plugins', () => {

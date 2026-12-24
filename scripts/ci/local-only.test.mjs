@@ -10,6 +10,8 @@ import { assertLocalDatabase, assertLocalEnv, assertLocalHttp, RULE } from '../.
 const ROOT = resolve(import.meta.dirname, '../..');
 // The amendment amend-local-db-guard.mjs sets this to true when it puts the guard into the protected connectors.
 const PROTECTED_CONNECTORS_GUARDED = true;
+// amend-release-safety-sr.mjs sets this one to true when it puts the account check into resetSql and the address check into the export world.
+const RESET_CHECKS_ACCOUNTS = false;
 
 const machine = {
   env: {},
@@ -72,6 +74,11 @@ test('an entry point checks what it was given; nothing set means the local defau
   assert.throws(() => assertLocalEnv({ SUPABASE_DB_URL: pg('db.example.com') }, machine), /SUPABASE_DB_URL refused/);
   assert.throws(() => assertLocalEnv({ LOCAL_DB_URL: pg('db.example.com') }, machine), /LOCAL_DB_URL refused/);
   assert.throws(() => assertLocalEnv({ SUPABASE_URL: 'https://x.example.com' }, machine), /SUPABASE_URL refused/);
+  assert.throws(() => assertLocalEnv({ VITE_SUPABASE_URL: 'https://x.example.com' }, machine), /VITE_SUPABASE_URL refused/);
+  // set but empty is not the same as not set
+  for (const name of ['SUPABASE_DB_URL', 'LOCAL_DB_URL', 'SUPABASE_URL', 'VITE_SUPABASE_URL']) {
+    assert.throws(() => assertLocalEnv({ [name]: '' }, machine), new RegExp(`^Error: ${name} refused`), name);
+  }
   const cli = fileURLToPath(new URL('../../e2e/support/local-only.ts', import.meta.url));
   const run = spawnSync('node', [cli], { encoding: 'utf8', env: { PATH: process.env.PATH, SUPABASE_DB_URL: pg('db.example.com') } });
   assert.equal(run.status, 1);
@@ -87,6 +94,7 @@ const harness = ['e2e', 'backend/supabase/functions/tests', 'ops/test', 'scripts
 test('every entry point of the harness runs the check before it connects', () => {
   for (const config of ['backend/supabase/vitest.int.config.ts', 'ops/vitest.int.config.ts']) assert.match(read(config), /setupFiles: \['[./]+e2e\/support\/local-only\.setup\.ts'\]/, config);
   assert.match(read('apps/web/playwright.config.ts'), /^assertLocalEnv\(\);/m);
+  assert.match(read('apps/web/playwright.config.ts'), /^assertLocalEnv\(loadEnv\('production', import\.meta\.dirname, 'VITE_'\)\);/m);
   const maestro = read('scripts/ci/run-maestro.sh');
   assert.ok(maestro.indexOf('\nnode e2e/support/local-only.ts\n') > 0 && maestro.indexOf('\nnode e2e/support/local-only.ts\n') < maestro.indexOf('MODE="${1'), 'run-maestro.sh');
   const pipeline = read('ops/test/run-local-pipeline.sh');
@@ -122,4 +130,12 @@ test('the shared connectors and the HTTP helpers call the guard', { skip: !PROTE
   const flow = read('e2e/support/flow.ts');
   assert.equal(flow.match(/assertLocalHttp\(SUPABASE_URL\);/g)?.length, 2, 'fn and signIn');
   assert.match(read('e2e/support/seed-review-data.ts'), /assertLocalHttp\(c\.url, 'the upload address'\);\n {2}const put = await fetch/);
+});
+
+test('resetSql checks the accounts before it removes anything, and the export world checks its upload address', { skip: !RESET_CHECKS_ACCOUNTS && 'amend-release-safety-sr.mjs is not applied yet' }, () => {
+  const seed = read('e2e/support/seed.ts');
+  const reset = seed.slice(seed.indexOf('export const resetSql'));
+  const check = reset.indexOf('reset refused:');
+  assert.ok(check > 0 && check < reset.indexOf('truncate '), 'the account check comes before the first truncate');
+  assert.match(read('e2e/web/support/export-world.ts'), /assertLocalHttp\(c\.url, 'the upload address'\);\n {2}const put = await fetch/);
 });
