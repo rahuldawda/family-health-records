@@ -1,0 +1,17 @@
+{
+  "fixture_id": "rl12-word-in-value-column",
+  "synthetic": true,
+  "description": "a word in the value column on a band line does not end the look",
+  "values": [
+    {
+      "marker_code": "CHOL_TOTAL",
+      "value_text": "210",
+      "ref_range_text": "< 200…",
+      "ref_low": null,
+      "ref_high": null,
+      "range_continues": true,
+      "status": "no_range",
+      "routing": "pending"
+    }
+  ]
+}

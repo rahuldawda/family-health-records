@@ -1,0 +1,27 @@
+{
+  "fixture_id": "rl02-three-tiers",
+  "synthetic": true,
+  "description": "three tiers, the first read as words only; the result right under them cannot be told apart from a fourth line",
+  "values": [
+    {
+      "marker_code": "CHOL_TOTAL",
+      "value_text": "210",
+      "ref_range_text": "Desirable: < 200…",
+      "ref_low": null,
+      "ref_high": null,
+      "range_continues": true,
+      "status": "no_range",
+      "routing": "pending"
+    },
+    {
+      "marker_code": "TG",
+      "value_text": "120",
+      "ref_range_text": "< 150…",
+      "ref_low": null,
+      "ref_high": null,
+      "range_continues": true,
+      "status": "no_range",
+      "routing": "pending"
+    }
+  ]
+}

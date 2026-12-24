@@ -1,0 +1,27 @@
+{
+  "fixture_id": "rl10-centred-ranges",
+  "synthetic": true,
+  "description": "the next range is centred on its value: its upper line is not joined to the row above",
+  "values": [
+    {
+      "marker_code": "HGB",
+      "value_text": "13.5",
+      "ref_range_text": "13.0 - 17.0…",
+      "ref_low": null,
+      "ref_high": null,
+      "range_continues": true,
+      "status": "no_range",
+      "routing": "pending"
+    },
+    {
+      "marker_code": "RBC",
+      "value_text": "5.0",
+      "ref_range_text": null,
+      "ref_low": null,
+      "ref_high": null,
+      "range_continues": false,
+      "status": "no_range",
+      "routing": "pending"
+    }
+  ]
+}

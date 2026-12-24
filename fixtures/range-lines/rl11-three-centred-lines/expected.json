@@ -1,0 +1,27 @@
+{
+  "fixture_id": "rl11-three-centred-lines",
+  "synthetic": true,
+  "description": "a centred range whose middle line is on the value line: neither row gets a range that looks whole",
+  "values": [
+    {
+      "marker_code": "HGB",
+      "value_text": "13.5",
+      "ref_range_text": "13.0 - 17.0…",
+      "ref_low": null,
+      "ref_high": null,
+      "range_continues": true,
+      "status": "no_range",
+      "routing": "pending"
+    },
+    {
+      "marker_code": "RBC",
+      "value_text": "5.0",
+      "ref_range_text": "Female: 3.8 - 4.8…",
+      "ref_low": null,
+      "ref_high": null,
+      "range_continues": true,
+      "status": "no_range",
+      "routing": "pending"
+    }
+  ]
+}

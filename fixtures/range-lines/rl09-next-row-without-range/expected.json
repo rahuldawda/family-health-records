@@ -1,0 +1,27 @@
+{
+  "fixture_id": "rl09-next-row-without-range",
+  "synthetic": true,
+  "description": "the next result prints no range on its own line: the line above it may be its own, so nothing is joined",
+  "values": [
+    {
+      "marker_code": "CHOL_TOTAL",
+      "value_text": "210",
+      "ref_range_text": "< 200…",
+      "ref_low": null,
+      "ref_high": null,
+      "range_continues": true,
+      "status": "no_range",
+      "routing": "pending"
+    },
+    {
+      "marker_code": "TG",
+      "value_text": "120",
+      "ref_range_text": null,
+      "ref_low": null,
+      "ref_high": null,
+      "range_continues": false,
+      "status": "no_range",
+      "routing": "pending"
+    }
+  ]
+}

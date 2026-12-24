@@ -1,0 +1,17 @@
+{
+  "fixture_id": "rl14-page-break-star",
+  "synthetic": true,
+  "description": "a \"*\" read against limits that the page break takes away gives no letter",
+  "values": [
+    {
+      "marker_code": "HGB",
+      "value_text": "12.5",
+      "ref_range_text": "13.0 - 17.0…",
+      "ref_low": null,
+      "ref_high": null,
+      "range_continues": true,
+      "status": "no_range",
+      "routing": "pending"
+    }
+  ]
+}
