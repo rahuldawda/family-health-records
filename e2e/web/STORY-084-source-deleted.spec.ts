@@ -6,12 +6,32 @@ import { expect, test } from '@playwright/test';
 import { db, requireEnv } from './support/app.ts';
 import { signInAs } from './support/family.ts';
 import { openSheet, pickPerson } from './support/person.ts';
-import { NAMES, T, chart, closeDetails, expectTabState, idOfKey, openDetails, openTest, openTrends, otherPoints, pointIds, point, seedTrendsWorld, sentenceOf, shapeOf, textOf, type World } from './support/trends.ts';
+import { NAMES, T, chart, closeDetails, dmy, expectTabState, idOfKey, openDetails, openTest, openTrends, otherPoints, pointIds, point, seedTrendsWorld, sentenceOf, shapeOf, textOf, type World } from './support/trends.ts';
 import { NS, otherTrendData } from '../support/seed-trends-data.ts';
 
 let w: World;
 const DELETED_KEY = 'h3';
 test.beforeEach(async () => { requireEnv(); w = await seedTrendsWorld(db()); });
+
+/** The report a value was read from. */
+const reportOf = async (valueId: string): Promise<string> => (await db().rows(`select document_id from public.lab_values where id = '${valueId}'`))[0]![0]!;
+/** "See on report" (S5-B10, STORY-015 AC3, STORY-084 AC2): the button opens that report's page over the chart, asks for that report's file and no other, and Back gives the chart and the focus back.
+ *  The seeded values have no stored box, so the page says the row is not marked: it says so only on the page of the value that was asked for. The picture and the frame are in STORY-015-report-values.spec.ts. */
+async function expectOpensReport(page: import('@playwright/test').Page, button: string, want: { valueId: string; page: number; pages: number; date: string; person: string }): Promise<void> {
+  const documentId = await reportOf(want.valueId);
+  const url = page.url();
+  const asked = page.waitForRequest((r) => r.url().includes('/functions/v1/sign-download') && r.method() === 'POST');
+  await T(page, button).click();
+  const over = T(page, 'see-on-report');
+  await expect(over.getByTestId('report-page-title')).toHaveText(`Page ${want.page} of ${want.pages}`);
+  await expect(over.getByTestId('report-page-report')).toHaveText(`Lab report, ${want.date}. For ${want.person}`);
+  await expect(over.getByTestId('report-page-nobox')).toBeVisible();
+  expect((await asked).postDataJSON(), 'the file asked for is the one this value came from').toEqual({ document_id: documentId });
+  await over.getByTestId('report-page-back').click();
+  await expect(over).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => document.activeElement?.getAttribute('data-testid') ?? ''), { message: 'focus returns to the button pressed' }).toBe(button);
+  expect(page.url(), 'the page over a chart has no address of its own').toBe(url);
+}
 
 /** Signs in as the owner, shows Xavier Xtra's person and opens the haemoglobin trend. */
 async function openHgb(page: import('@playwright/test').Page): Promise<void> {
@@ -38,7 +58,7 @@ test('STORY-084 AC1 five confirmed values, one with a deleted source: all five a
   await expect(T(page, 'trend-key-1')).toContainText('Broken link: Source deleted');
 });
 
-test('STORY-084 AC1 AC2 the details of the deleted-source point say "Source deleted" and give no way to open the report; in v1 the others give none either (web)', async ({ page }) => {
+test('STORY-084 AC1 AC2 the details of the deleted-source point say "Source deleted" and give no way to open the report; the others do (web)', async ({ page }) => {
   await openHgb(page);
   const id = deletedId();
   await openDetails(page, id);
@@ -54,13 +74,14 @@ test('STORY-084 AC1 AC2 the details of the deleted-source point say "Source dele
   await closeDetails(page);
   const live = HGB().find((p) => p.id !== id)!;
   await openDetails(page, live.id);
-  await expect(T(page, `trend-see-${live.id}`), 'v1: the report page is not built, so no button').toHaveCount(0);
-  await expect(T(page, 'trend-details').getByRole('button')).toHaveText(['Close']);
+  await expect(T(page, `trend-see-${live.id}`)).toHaveText('See on report');
+  await expect(T(page, 'trend-details').getByRole('button')).toHaveText(['Close', 'See on report']);
+  await expectOpensReport(page, `trend-see-${live.id}`, { valueId: live.id, page: 1, pages: 1, date: dmy(live.date), person: NAMES.other });
   await expect(T(page, `trend-detail-deleted-${live.id}`)).toHaveCount(0);
   await expect(T(page, `trend-deleted-note-${live.id}`)).toHaveCount(0);
 });
 
-test('STORY-084 AC3 the accessible name of the deleted-source point contains "source deleted", and so does its row in the list view, which has no link to the report (web)', async ({ page }) => {
+test('STORY-084 AC3 the accessible name of the deleted-source point contains "source deleted", and so does its row in the list view, which has no link to the report while the other rows do (web)', async ({ page }) => {
   await openHgb(page);
   const id = deletedId();
   const name = (await point(page, id).evaluate((e) => e.getAttribute('aria-label') ?? '')).replace(/\s+/g, ' ');
@@ -71,9 +92,11 @@ test('STORY-084 AC3 the accessible name of the deleted-source point contains "so
   await expect(T(page, 'trend-table-1')).toBeVisible();
   expect(await textOf(T(page, `trend-row-${id}`))).toContain('Source deleted');
   await expect(T(page, `trend-row-see-${id}`)).toHaveCount(0);
-  for (const p of HGB().filter((x) => x.id !== id)) await expect(T(page, `trend-row-see-${p.id}`), p.date).toHaveCount(0);
-  await expect(T(page, 'trend-table-1').getByRole('button'), 'no button in the list leads nowhere').toHaveCount(0);
+  const others = HGB().filter((x) => x.id !== id);
+  for (const p of others) await expect(T(page, `trend-row-see-${p.id}`), p.date).toHaveAccessibleName(new RegExp(`^See on report: .+, ${dmy(p.date)}$`));
+  await expect(T(page, 'trend-table-1').getByRole('button'), 'one button for each row whose report is still there, and no other').toHaveCount(others.length);
   await expect(T(page, 'trend-table-1').locator('th').last()).toHaveText('Source');
+  await expectOpensReport(page, `trend-row-see-${others[0]!.id}`, { valueId: others[0]!.id, page: 1, pages: 1, date: dmy(others[0]!.date), person: NAMES.other });
 });
 
 test('STORY-084 AC5 a value that is both unverified and source deleted is drawn hollow, with the badge, and is labelled "Source deleted" as well as "Unverified" (web)', async ({ page }) => {

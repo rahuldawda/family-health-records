@@ -1,0 +1,17 @@
+# STORY-028 (harness, not a test): the Calm flow ends on the Trends tab (it checks that no summary id shows there), so the hierarchy dump that follows it found no card (PR #114, job 158227216425:
+# "FAIL 0 card(s) in the hierarchy"). This flow goes back to Calm Home and waits for the summary, so scripts/ci/summary-hierarchy.mjs reads the screen it is meant to read. It asserts nothing about the product.
+appId: dev.fhr.app
+name: STORY-028 Calm Home for the hierarchy dump
+tags:
+  - slice5
+---
+- tapOn:
+    id: calm-tab-home
+- extendedWaitUntil:
+    visible:
+      id: summary
+    timeout: 30000
+- extendedWaitUntil:
+    notVisible:
+      id: summary-loading
+    timeout: 30000

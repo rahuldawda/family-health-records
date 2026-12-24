@@ -2,6 +2,7 @@
   "changes": {
     "correct": "Correct",
     "correctLabel": "Correct {{test}}, {{value}}, {{date}}",
+    "correctLabelUndated": "Correct {{test}}, {{value}}",
     "corrected": "Corrected",
     "correctedWord": "corrected",
     "loading": "Loading value...",

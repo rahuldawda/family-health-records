@@ -2,9 +2,14 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEve
 import { useTranslation } from 'react-i18next';
 import {
   CHART_SIZES, bandLabel, convertedBandLabel, bandSteps, dashArrayOf, dayMonthYear, layoutChart, pointLabel, pointSentence, seriesStyle, statusWord, summaryLine, unitWords as unitWordsOf, fitYearSlot,
-  type Layout, type PlacedPoint, type Point, type Series,
+  chartNotes, isSigned, latestOf, resultsOf, signedOf, signedRange, signedSentence, spokenSigned,
+  type Layout, type PlacedPoint, type Point, type Result, type Series,
 } from '@fhr/core';
+import { newestLineTexts, notDrawnText } from '@fhr/ui';
+import { SummaryIcon } from '../summary/Icons.tsx';
+import { Spoken } from '../Spoken.tsx';
 import { RangeStatus, StatusChip } from '../RangeStatus.tsx';
+import { wholeUnits } from '../Units.tsx';
 import { useWidth } from './useSize.ts';
 import { useTableFit } from './useTableFit.ts';
 import { usePointWords } from './words.ts';
@@ -124,21 +129,37 @@ export function TrendChart(p: TrendChartProps) {
   const move = (dir: -1 | 1) => { const el = scrollRef.current; if (el) el.scrollBy({ left: dir * Math.max(slot, el.clientWidth - pad), behavior: 'auto' }); };
 
   const many = p.series.length > 1;
-  const pointById = useMemo(() => new Map(p.series.flatMap((s) => s.points.map((pt) => [pt.id, { pt, s }] as const))), [p.series]);
+  const pointById = useMemo(() => new Map(p.series.flatMap((s) => resultsOf(s).map((pt) => [pt.id, { pt, s }] as const))), [p.series]);
   const valueOf = (pt: Point): string => p.valueTexts[pt.id] ?? String(pt.value);
   const unitW = (u: string): string => p.unitWords[u] ?? unitWordsOf(u);
   const sentenceOf = (id: string): string => {
     const e = pointById.get(id);
     if (!e) return '';
+    if (isSigned(e.pt)) return signedSentence(e.pt, { unitWords: unitW(e.pt.unit), words, ...(many ? { markerName: p.names[e.s.markerCode] ?? e.s.markerCode } : {}) });
     const pr = p.printed?.[e.pt.id];
     const o = { valueText: valueOf(e.pt), unitWords: unitW(e.pt.unit), words, ...(pr ? { converted: { printed: { text: pr.text, unit: pr.unit }, approx: pr.approx ?? null } } : {}) };
     const pt = { ...e.pt, corrected: p.corrected?.has(id) === true };
     return many ? pointLabel(pt, { ...o, markerName: p.names[e.s.markerCode] ?? e.s.markerCode }) : pointSentence(pt, o);
   };
-  const summary = p.series.map((s, si) => {
-    const latest = s.points[s.points.length - 1];
-    return latest ? summaryLine({ personName: si === 0 ? p.personName : null, markerName: p.names[s.markerCode] ?? s.markerCode, count: s.points.length, latest: valueOf(latest), unit: s.unit, statusWord: statusWord(latest.status, words), words }) : '';
+  // the summary uses the newest result of each test, drawn or signed; `spoken` is the same with a sign said in words
+  const summaryText = (spoken: boolean): string => p.series.map((s, si) => {
+    const count = resultsOf(s).length;
+    if (count === 0) return '';
+    const latest: Result = latestOf(s);
+    const value = !isSigned(latest) ? { latest: valueOf(latest), unit: s.unit } : spoken ? { latest: spokenSigned(latest.text, words, unitW(latest.unit)), unit: '' } : { latest: latest.text, unit: latest.unit };
+    return summaryLine({ personName: si === 0 ? p.personName : null, markerName: p.names[s.markerCode] ?? s.markerCode, count, ...value, statusWord: statusWord(latest.status, words), words });
   }).join('; ');
+  const summary = summaryText(false);
+  const summarySpoken = p.series.some((s) => resultsOf(s).length > 0 && isSigned(latestOf(s))) ? summaryText(true) : null;
+  const notes = chartNotes(p.series);
+  const listName = calm ? t('trends.chart.listToggleCalm') : t('trends.chart.listToggle');
+  const newestLines = notes.newest.map(({ markerCode, result }) => ({
+    key: markerCode,
+    ...newestLineTexts((key, vars) => t(key, vars), {
+      key: markerCode, test: many ? p.names[markerCode] ?? markerCode : null, result: [result.text, result.unit].filter((x) => x !== '').join(' '),
+      spoken: spokenSigned(result.text, words, unitW(result.unit)), date: dayMonthYear(result.date), status: statusWord(result.status, words),
+    }),
+  }));
   const sel = p.series.find((s) => s.markerCode === p.selected) ?? p.series[0];
   const lastPt = sel?.points[sel.points.length - 1];
   const lastPrinted = lastPt ? p.printed?.[lastPt.id] : undefined;
@@ -198,20 +219,29 @@ export function TrendChart(p: TrendChartProps) {
     if (firstRender.current) { firstRender.current = false; return; }
     if (p.view === 'table') tableRef.current?.focus(); else toggleRef.current?.focus();
   }, [p.view]);
-  const showTable = p.view === 'table';
+  // with nothing to draw the table is the chart: no toggle, legend or key
+  const showTable = p.view === 'table' || notes.nothingDrawn;
   // "Source" says where a value came from: it has something to say only with a way to the report (onSee, v1.1) or a deleted source
-  const sourceColumn = !!p.onSee || p.series.some((s) => s.points.some((pt) => pt.sourceDeleted));
+  const sourceColumn = !!p.onSee || p.series.some((s) => resultsOf(s).some((pt) => pt.sourceDeleted));
   const wrapRef = useRef<HTMLDivElement | null>(null);
   useTableFit(wrapRef, showTable);
 
   return (
     <section className="trend-block">
       <span ref={remRef} className="trend-rem" aria-hidden="true" />
-      <p className="trend-summary" id={`trend-summary-${p.n}`} data-testid={`trend-summary-${p.n}`}>{summary}</p>
-      <p className="note trend-axis-unit" data-testid={`trend-axis-unit-${p.n}`}>{p.series[0]?.unit ?? ''}</p>
+      <p className="trend-summary" id={`trend-summary-${p.n}`} data-testid={`trend-summary-${p.n}`}><Spoken spoken={summarySpoken}>{wholeUnits(summary)}</Spoken></p>
+      {newestLines.map((l) => (
+        <p key={l.key} className="trend-note" data-testid={`trend-newest-${p.n}-${l.key}`}><SummaryIcon name="info" id={`trend-newest-${p.n}-${l.key}-icon-info`} /><span><Spoken spoken={l.spoken}>{wholeUnits(l.visible)}</Spoken></span></p>
+      ))}
+      {notes.notDrawn && !showTable ? (
+        <p className="trend-note" data-testid={`trend-notdrawn-${p.n}`}><SummaryIcon name="info" id={`trend-notdrawn-${p.n}-icon-info`} /><span>{notDrawnText((key, vars) => t(key, vars), { ...notes.notDrawn, list: listName })}</span></p>
+      ) : null}
+      {notes.nothingDrawn ? (
+        <p className="trend-note" data-testid={`trend-nochart-${p.n}`}><SummaryIcon name="info" id={`trend-nochart-${p.n}-icon-info`} /><span>{t('trends.notDrawn.all')}</span></p>
+      ) : <p className="note trend-axis-unit" data-testid={`trend-axis-unit-${p.n}`}>{wholeUnits(p.series[0]?.unit ?? '')}</p>}
       <div className="trend-layout">
         <div className="trend-main" ref={mainRef}>
-          {showTable ? (
+          {showTable && !notes.nothingDrawn ? (
             <div className="trend-buttons">
               <button type="button" ref={toggleRef} className="btn btn-outlined" data-testid={`trend-list-toggle-${p.n}`} onClick={p.onToggleView}>{calm ? t('trends.chart.chartToggleCalm') : t('trends.chart.chartToggle')}</button>
               {p.actions}
@@ -220,27 +250,35 @@ export function TrendChart(p: TrendChartProps) {
           {showTable ? (
             <div className="trend-table-wrap" ref={wrapRef}>
               <table ref={tableRef} tabIndex={-1} className="trend-table" data-testid={`trend-table-${p.n}`}>
-                <caption>{t('trends.table.caption', { test: p.series.map((s) => p.names[s.markerCode] ?? s.markerCode).join(', ') })}</caption>
+                <caption>{wholeUnits(t('trends.table.caption', { test: p.series.map((s) => p.names[s.markerCode] ?? s.markerCode).join(', ') }))}</caption>
                 <thead>
                   <tr><th scope="col">{t('trends.table.date')}</th><th scope="col">{t('trends.table.value')}</th><th scope="col">{t('trends.table.unit')}</th><th scope="col">{t('trends.table.status')}</th><th scope="col">{t('trends.table.range')}</th>{sourceColumn ? <th scope="col">{t('trends.table.source')}</th> : null}{p.onCorrect ? <th scope="col"><span className="visually-hidden">{t('changes.correct')}</span></th> : null}</tr>
                 </thead>
                 <tbody>
-                  {p.series.flatMap((s) => s.points.map((pt) => ({ pt, s }))).map(({ pt, s }) => (
+                  {p.series.flatMap((s) => resultsOf(s).map((pt) => ({ pt, s }))).map(({ pt, s }) => (
                     <tr key={pt.id} data-testid={`trend-row-${pt.id}`} aria-label={sentenceOf(pt.id)}>
                       <td data-label={t('trends.table.date')}>{dayMonthYear(pt.date)}</td>
-                      <td data-label={t('trends.table.value')}>{many ? <span className="note">{p.names[s.markerCode] ?? s.markerCode} </span> : null}{valueOf(pt)}</td>
-                      <td data-label={t('trends.table.unit')}>{pt.unit}</td>
+                      <td className="trend-valuecell" data-label={t('trends.table.value')}>
+                        {many ? <span className="note">{wholeUnits(p.names[s.markerCode] ?? s.markerCode)} </span> : null}
+                        {isSigned(pt) ? (
+                          <span className="trend-signed">
+                            <Spoken spoken={spokenSigned(pt.text, words, unitW(pt.unit))}>{pt.text}</Spoken>
+                            <span className="note trend-nochart-note" data-testid={`trend-row-nochart-${pt.id}`}>{t('trends.table.notDrawn')}</span>
+                          </span>
+                        ) : valueOf(pt)}
+                      </td>
+                      <td data-label={t('trends.table.unit')}>{wholeUnits(pt.unit)}</td>
                       <td data-label={t('trends.table.status')}>
                         <RangeStatus state={pt.status} size={calm ? 'calm' : 'standard'} testId={`trend-table-status-${pt.id}`} />
                         {!pt.verified ? <StatusChip kind="unverified" size={calm ? 'calm' : 'standard'} testId={`trend-table-status-${pt.id}`} /> : null}
                         {p.corrected?.has(pt.id) ? <StatusChip kind="corrected" size={calm ? 'calm' : 'standard'} testId={`trend-table-status-${pt.id}`} /> : null}
                       </td>
-                      <td data-label={t('trends.table.range')}>{pt.status === 'no_range' ? '' : (p.printed?.[pt.id] ? `${p.printed[pt.id]!.text} ${p.printed[pt.id]!.unit}` : bandText(pt, words))}</td>
+                      <td data-label={t('trends.table.range')}>{pt.status === 'no_range' ? '' : <span>{wholeUnits(isSigned(pt) ? signedRange(pt, words) ?? '' : p.printed?.[pt.id] ? `${p.printed[pt.id]!.text} ${p.printed[pt.id]!.unit}` : bandText(pt, words))}</span>}</td>
                       {sourceColumn ? (
                         <td className="trend-source" data-label={t('trends.table.source')}>
                           {pt.sourceDeleted
                             ? <StatusChip kind="sourceDeleted" size={calm ? 'calm' : 'standard'} testId={`trend-table-source-${pt.id}`} />
-                            : p.onSee ? <button type="button" className="btn btn-text trend-see" data-testid={`trend-row-see-${pt.id}`} aria-disabled={p.online === false ? 'true' : undefined} onClick={() => { if (p.online !== false) p.onSee?.(pt.id); }}>{p.online === false ? t('trends.offline') : t('trends.table.see')}</button> : null}
+                            : p.onSee ? <button type="button" className="btn btn-text trend-see" data-testid={`trend-row-see-${pt.id}`} aria-disabled={p.online === false ? 'true' : undefined} aria-label={p.online === false ? undefined : t('reports.values.seeName', { test: p.names[s.markerCode] ?? s.markerCode, date: dayMonthYear(pt.date) })} onClick={() => { if (p.online !== false) p.onSee?.(pt.id); }}>{p.online === false ? t('trends.offline') : t('trends.table.see')}</button> : null}
                         </td>
                       ) : null}
                       {p.onCorrect ? (
@@ -321,7 +359,7 @@ export function TrendChart(p: TrendChartProps) {
                     </div>
                   </div>
                 </div>
-                {tipPoint ? <div className="trend-tooltip" ref={tipRef} role="tooltip" data-testid="trend-tooltip">{sentenceOf(tipPoint.id)}{p.reportedTexts?.[tipPoint.id] ? <><br />{p.reportedTexts[tipPoint.id]}</> : null}</div> : null}
+                {tipPoint ? <div className="trend-tooltip" ref={tipRef} role="tooltip" data-testid="trend-tooltip">{wholeUnits(sentenceOf(tipPoint.id))}{p.reportedTexts?.[tipPoint.id] ? <><br />{wholeUnits(p.reportedTexts[tipPoint.id]!)}</> : null}</div> : null}
               </div>
               {scrolls ? (
                 <div className="trend-moves">
@@ -329,16 +367,17 @@ export function TrendChart(p: TrendChartProps) {
                   <button type="button" className="btn btn-outlined trend-move" data-testid={`trend-later-${p.n}`} onClick={() => move(1)}>{t('trends.chart.later')}</button>
                 </div>
               ) : null}
-              {selLabel ? <p className="trend-band-label" data-testid={`trend-band-${p.n}`}>{selLabel}</p> : null}
+              {selLabel ? <p className="trend-band-label" data-testid={`trend-band-${p.n}`}>{wholeUnits(selLabel)}</p> : null}
               {changed ? <p className="note" data-testid={`trend-band-changed-${p.n}`}>{t('trends.chart.bandChanged', { date: dayMonthYear(changed.fromDate) })}</p> : null}
             </>
           )}
         </div>
+        {notes.nothingDrawn ? null : (
         <div className="trend-side">
           <div className="trend-legend" data-testid={`trend-legend-${p.n}`} role="group" aria-label={t('trends.chart.legend')}>
             {p.series.map((s, si) => (
               <button key={s.markerCode} type="button" className="trend-legend-entry" data-testid={`trend-legend-${p.n}-${s.markerCode}`} aria-pressed={s.markerCode === (sel?.markerCode ?? '')} onClick={() => p.onSelect(s.markerCode)}>
-                <Swatch index={si} /><span>{p.names[s.markerCode] ?? s.markerCode}</span>{s.points.length === 0 ? <span>{t('trends.chart.noResults')}</span> : null}
+                <Swatch index={si} /><span>{wholeUnits(p.names[s.markerCode] ?? s.markerCode)}</span>{s.points.length === 0 && signedOf(s).length === 0 ? <span>{t('trends.chart.noResults')}</span> : null}
               </button>
             ))}
           </div>
@@ -351,6 +390,7 @@ export function TrendChart(p: TrendChartProps) {
           {p.panel}
           <KeyRow n={p.n} />
         </div>
+        )}
       </div>
     </section>
   );

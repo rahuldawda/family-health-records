@@ -46,7 +46,7 @@ export function ChildConsentScreen(p: ChildConsentProps) {
         </>
       )}
     >
-      <Title testID="child-title">{t('consent.parental.title')}</Title>
+      <Title testID="child-title" focus>{t('consent.parental.title')}</Title>
       {p.status === 'failed' ? <Banner testID="child-banner" error>{t('family.nothingSaved')}</Banner> : null}
       <View testID="child-text" accessible accessibilityLabel={parts.join(' ')}>
         {parts.map((x) => <Body key={x}>{x}</Body>)}

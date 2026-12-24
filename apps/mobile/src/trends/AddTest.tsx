@@ -18,7 +18,6 @@ export function AddTest(p: { chart: Chart; series: Series[]; online: boolean; on
   const options = addOptions(p.chart, p.series, query);
   const body = { color: c.onSurface, fontSize: sc.body.fontSize, lineHeight: sc.body.lineHeight } as const;
   const tick = t('common.iconTick');
-  const reason = t('trends.add.differentUnit');
   const refusedName = refused ? options.find((o) => o.code === refused)?.name ?? '' : '';
   return (
     <Modal transparent animationType="slide" visible onRequestClose={p.onClose}>
@@ -40,13 +39,14 @@ export function AddTest(p: { chart: Chart; series: Series[]; online: boolean; on
           {refused ? <Button kind="outlined" label={t('trends.add.openOwn')} testID="trend-open-own" onPress={() => p.onOpenOwn(refused)} /> : null}
           <ScrollView style={{ maxHeight: 320 }} nestedScrollEnabled keyboardShouldPersistTaps="handled">
             {options.length === 0 ? <Text testID="trend-add-empty" style={body}>{t('trends.add.empty')}</Text> : options.map((o) => {
-              const disabled = o.reason === 'different_unit';
+              const disabled = o.reason !== null;
+              const reason = o.reason === 'not_drawn' ? t('trends.add.notDrawn') : t('trends.add.differentUnit');
               const picked = o.onChart || chosen === o.code;
               const label = disabled ? [o.name, reason].join('. ') : o.name;
               return (
                 <Pressable
                   key={o.code} testID={`trend-add-row-${o.code}`} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: !disabled && picked, disabled }}
-                  onPress={() => { if (disabled) { setRefused(o.code); setChosen(null); } else if (!o.onChart && !full) { setRefused(null); setChosen(o.code); } }}
+                  onPress={() => { if (o.reason === 'different_unit') { setRefused(o.code); setChosen(null); } else if (disabled) { return; } else if (!o.onChart && !full) { setRefused(null); setChosen(o.code); } }}
                   style={{ minHeight: 56, justifyContent: 'center', paddingHorizontal: space[3], borderBottomWidth: 1, borderBottomColor: c.outlineVariant, backgroundColor: picked ? c.primaryContainer : 'transparent' }}
                 >
                   <Text style={{ ...body, color: disabled ? c.onSurfaceVariant : c.onSurface, fontWeight: picked ? '700' : '400' }}>{picked ? [tick, o.name].join(' ') : o.name}</Text>

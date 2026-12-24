@@ -36,7 +36,7 @@ export function TransferOwnershipScreen(p: TransferOwnershipProps) {
   if (p.candidates.length === 0) {
     return (
       <Screen header={p.onBack ? <BackButton onPress={p.onBack} /> : undefined}>
-        <Title>{t('family.transfer.title')}</Title>
+        <Title focus>{t('family.transfer.title')}</Title>
         <Body testID="transfer-empty">{t('family.transfer.empty')}</Body>
         {p.alone ? null : <Button kind="text" testID="transfer-invite-link" label={t('family.list.invite')} onPress={() => p.onInvite?.()} />}
       </Screen>
@@ -52,7 +52,7 @@ export function TransferOwnershipScreen(p: TransferOwnershipProps) {
         </>
       )}
     >
-      <Title>{t('family.transfer.title')}</Title>
+      <Title focus>{t('family.transfer.title')}</Title>
       {p.candidates.map((c) => <RadioRow key={c.id} testID={`transfer-option-${c.id}`} title={c.name} meaning={t(roleNameKey[c.role])} checked={c.id === p.selectedId} onPress={() => p.onSelect(c.id)} />)}
       {chosen ? <Body testID="transfer-body">{t('family.transfer.body', { name: chosen.name })} {t('family.transfer.control', { name: chosen.name })}</Body> : null}
       {p.doneName ? <Banner testID="transfer-done">{t('family.transfer.done', { name: p.doneName })}</Banner> : null}

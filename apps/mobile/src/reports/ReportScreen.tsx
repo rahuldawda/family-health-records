@@ -1,9 +1,10 @@
 import { Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { valuesLine, type ReportScreenData } from '@fhr/core';
+import { contactName, valuesLine, type ReportScreenData } from '@fhr/core';
 import { formatDate } from '@fhr/i18n';
 import { REPORT_TYPE_WORD_KEY, space } from '@fhr/ui';
 import { DisclaimerFooter } from '../DisclaimerFooter.tsx';
+import { DocumentUpdateApp } from '../DocumentUpdateApp.tsx';
 import { BackButton, Body, Button, Screen, Title, useColors, useScale } from '../kit.tsx';
 import { IconLine } from './IconLine.tsx';
 import { Pill } from './Pill.tsx';
@@ -47,6 +48,9 @@ export function ReportScreen(p: ReportScreenProps) {
   const type = t(REPORT_TYPE_WORD_KEY[r.type as keyof typeof REPORT_TYPE_WORD_KEY] ?? REPORT_TYPE_WORD_KEY.other);
   const date = r.documentDate ? formatDate(r.documentDate) : null;
   const who = r.adder.kind === 'member' ? r.adder.name : r.adder.kind === 'you' ? t('reports.addedBy.you') : t('reports.addedBy.former');
+  const title = <Title testID="report-title">{date ? t('reports.report.title', { type, date }) : t('reports.report.titleUndated', { type })}</Title>;
+  // STORY-057 AC5: a file of a version this build cannot read. The report's own title stays; the message, with its own Back, takes the report's place.
+  if (r.updateApp) return <Screen>{title}<DocumentUpdateApp onBack={p.onBack} /><DisclaimerFooter mode={sc.calm ? 'calm' : 'standard'} /></Screen>;
   const line = valuesLine(r.values, !r.photo);
   const lineText = {
     readNoneChecked: t('reports.report.valuesRead', { count: line.n }),
@@ -55,10 +59,12 @@ export function ReportScreen(p: ReportScreenProps) {
     noneReadPdf: t('reports.report.valuesNonePdf'),
     notRead: t('reports.report.valuesNotRead'),
   }[line.key];
+  const askName = contactName(process.env.EXPO_PUBLIC_PRIVACY_CONTACT_NAME);
+  const ask = !r.mayChange ? null : askName ? t('changes.reportRemoveAskNamed', { name: askName }) : t('changes.reportRemoveAsk');
   const small = { fontSize: sc.body.fontSize - 2, lineHeight: sc.body.lineHeight - 2, color: c.onSurfaceVariant, marginBottom: space[2] };
   return (
     <Screen header={header}>
-      <Title testID="report-title">{date ? t('reports.report.title', { type, date }) : t('reports.report.titleUndated', { type })}</Title>
+      {title}
       <Body testID="report-person">{t('reports.person', { name: r.personName })}</Body>
       <Text testID="report-added-by" style={small}>{t('reports.addedBy.line', { who, person: r.personName, date: formatDate(r.addedOn) })}</Text>
       <Pill icon={'\u25A3'} testID="report-type">{type}</Pill>
@@ -75,6 +81,12 @@ export function ReportScreen(p: ReportScreenProps) {
         <Text testID="report-values-line" style={[sc.body, { flex: 1, color: c.onSurface }]}>{lineText}</Text>
       </View>
       {r.inTrash ? <IconLine icon={CROSS} testID="report-in-trash" style={[sc.body, { color: c.onSurface }]}>{t('reports.report.inTrash', { count: r.inTrash.daysLeft })}</IconLine> : null}
+      {ask ? (
+        <View style={{ flexDirection: 'row', gap: space[2], marginBottom: space[4] }}>
+          <Text importantForAccessibility="no" accessibilityElementsHidden style={[sc.body, { color: c.onSurface }]}>{INFO}</Text>
+          <Text testID="report-remove-ask" style={[sc.body, { flex: 1, color: c.onSurface }]}>{ask}</Text>
+        </View>
+      ) : null}
       <DisclaimerFooter mode={sc.calm ? 'calm' : 'standard'} />
     </Screen>
   );

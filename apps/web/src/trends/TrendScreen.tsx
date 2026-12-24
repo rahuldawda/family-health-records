@@ -5,6 +5,7 @@ import { DisclaimerFooter } from '../DisclaimerFooter.tsx';
 import { PageTitle } from '../Heading.tsx';
 import { invalidateCounts } from '../review/access.ts';
 import { ValueSheet } from '../corrections/ValueSheet.tsx';
+import { useValueSheet } from '../corrections/useValueSheet.ts';
 import { AddTest } from './AddTest.tsx';
 import { PointDetails, type DetailCard } from './PointDetails.tsx';
 import { TrendChart } from './TrendChart.tsx';
@@ -59,29 +60,9 @@ export function TrendScreen(p: TrendScreenProps) {
     setData({ k: 'ready', series: buildSeries(own), rows: own });
   }, [read, markers, personId, online, loadCorrected]);
   useEffect(() => { void run(); }, []); // eslint-disable-line react-hooks/exhaustive-deps, react-hooks/set-state-in-effect
-  // the sheet of one value: it lives here, so reading the values again does not close it. Its own history entry makes the browser's Back close it; nothing about it is in the address.
-  const [sheet, setSheet] = useState<{ valueId: string; from: string } | null>(null);
+  // the sheet of one value: it lives here, so reading the values again does not close it; when its value left this chart, focus goes to the chart's title
+  const { sheet, open: openSheet, close: closeSheet } = useValueSheet('[data-testid="trend-title"]');
   const [refused, setRefused] = useState(false);
-  const openSheet = useCallback((valueId: string, from: string) => {
-    history.pushState({ ...(history.state as object | null), fhrValue: true }, '');
-    setSheet({ valueId, from });
-  }, []);
-  const closeSheet = useCallback(() => {
-    if ((history.state as { fhrValue?: boolean } | null)?.fhrValue) history.back(); else setSheet(null);
-  }, []);
-  useEffect(() => {
-    const on = () => { if (!(history.state as { fhrValue?: boolean } | null)?.fhrValue) setSheet(null); };
-    window.addEventListener('popstate', on);
-    return () => window.removeEventListener('popstate', on);
-  }, []);
-  // focus goes back to what opened the sheet; when the value is not in this chart any more, to the chart's title
-  const openedFrom = useRef<string | null>(null);
-  useEffect(() => {
-    if (sheet) { openedFrom.current = sheet.from; return; }
-    if (!openedFrom.current) return;
-    (document.querySelector<HTMLElement | SVGElement>(openedFrom.current) ?? document.querySelector<HTMLElement>('[data-testid="trend-title"]'))?.focus();
-    openedFrom.current = null;
-  }, [sheet]);
   const saved = useCallback(() => { invalidateCounts(); void run(true); p.onChanged?.(); }, [run, p.onChanged]); // eslint-disable-line react-hooks/exhaustive-deps
   const title = p.plan.kind === 'preset' ? presetLabel(t, p.plan.key) : markerName(p.plan.code);
   const personLine = p.person ? (p.person.isYou ? t('trends.personYou', { name: p.person.name }) : t('trends.person', { name: p.person.name })) : null;
@@ -157,11 +138,13 @@ function TrendCharts(p: ChartsProps) {
   };
   const closeDetails = () => { setDetails(null); setReturnFocus(lastFocus.current); };
 
+  // "Add a test" goes with the first chart that draws something: a chart that is only a list takes no other test
+  const drawn = current.findIndex((c) => c.series.some((s) => s.points.length > 0));
   const addTest = (code: string) => {
-    const target = current[0]; const s = p.series.find((x) => x.markerCode === code);
+    const target = current[drawn]; const s = p.series.find((x) => x.markerCode === code);
     if (!target || !s) return;
     const r = addSeries(target, s);
-    if (r.ok) setCharts((cs) => [r.chart, ...cs.slice(1)]);
+    if (r.ok) setCharts((cs) => cs.map((x, i) => (i === drawn ? r.chart : x)));
     setAddOpen(false);
   };
   const wideDetails = p.wide && !p.calm;
@@ -195,7 +178,7 @@ function TrendCharts(p: ChartsProps) {
               onOpen={(ids) => { lastFocus.current = ids[0] ?? null; setReturnFocus(null); setDetails({ ids, n, focusId: ids[0] ?? '' }); wantDocs(ids); }}
               onToggleView={() => setTable((tb) => ({ ...tb, [n]: !tb[n] }))} onSee={see} panel={panel}
               corrected={p.corrected} onCorrect={fromRow} correctLabel={correctLabel}
-              actions={n === 1 ? (p.calm
+              actions={idx === drawn ? (p.calm
                 ? <button type="button" className="btn btn-outlined" data-testid="trend-more" onClick={() => setMoreOpen(true)}>{t('trends.chart.moreMenu')}</button>
                 : <button type="button" className="btn btn-outlined" data-testid="trend-add" aria-disabled={p.online ? undefined : 'true'} onClick={() => { if (p.online) setAddOpen(true); }}>{p.online ? t('trends.chart.add') : t('trends.offline')}</button>) : null}
             />
@@ -205,7 +188,7 @@ function TrendCharts(p: ChartsProps) {
         );
       })}
       {p.waiting && p.waiting.count > 0 && empty ? <p data-testid="trend-waiting-1">{t('trends.chart.waitingOnly', { count: p.waiting.count, test: title })}</p> : null}
-      {addOpen && current[0] ? <AddTest chart={current[0]} series={p.series} online={p.online} onAdd={addTest} onClose={() => setAddOpen(false)} onOpenOwn={(code) => { setAddOpen(false); p.onOpenOwn(code); }} /> : null}
+      {addOpen && current[drawn] ? <AddTest chart={current[drawn]} series={p.series} online={p.online} onAdd={addTest} onClose={() => setAddOpen(false)} onOpenOwn={(code) => { setAddOpen(false); p.onOpenOwn(code); }} /> : null}
       {moreOpen ? (
         <dialog className="trend-add-sheet" data-testid="trend-more-sheet" ref={(d) => { if (d && !d.open) d.showModal(); }} aria-label={t('trends.chart.moreMenu')} onCancel={(e) => { e.preventDefault(); setMoreOpen(false); }}>
           <div className="trend-details-head">
