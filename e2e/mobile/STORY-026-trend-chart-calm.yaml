@@ -93,6 +93,11 @@ tags:
     timeout: 15000
 - tapOn:
     id: trend-back
+- scrollUntilVisible:
+    element:
+      id: trends-title
+    direction: UP
+    timeout: 30000
 - assertVisible:
     id: trends-title
 # the full list is behind "More tests" (level 2) and has no search either
