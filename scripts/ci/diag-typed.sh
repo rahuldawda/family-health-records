@@ -228,6 +228,31 @@ diag_keys() {
   echo "::group::DIAG control dumpsys input_method (healthy)"; adb shell dumpsys input_method; echo "::endgroup::"
 }
 
+# The keyboard of "No, change it": Maestro only brings the app to the review check screen; diag-kbd.mjs does the rest with adb alone.
+diag_kbd() {
+  local rc=0 seed=seed-review
+  [ "${DIAG_LOOK}" != calm ] || seed=seed-review-calm
+  adb shell settings put system font_scale "${DIAG_SCALE}"
+  seed_review "${seed}"
+  cat > e2e/mobile/DIAG-open.yaml << 'YAML'
+appId: dev.fhr.app
+---
+- runFlow: { file: subflows/sign-in-as.yaml, env: { WHO: owner } }
+- runFlow: { file: subflows/find-on-home.yaml, env: { ID: review-card-check } }
+- tapOn: { id: review-card-check }
+- extendedWaitUntil: { visible: { id: review-title }, timeout: 30000 }
+- extendedWaitUntil: { notVisible: { id: review-loading }, timeout: 30000 }
+- runFlow: { file: subflows/find-on-screen.yaml, env: { ID: review-start } }
+- tapOn: { id: review-start }
+- extendedWaitUntil: { visible: { id: review-check-title }, timeout: 30000 }
+- extendedWaitUntil: { notVisible: { id: review-crop-loading }, timeout: 60000 }
+YAML
+  FLOW_TIMEOUT=600 run_flow "DIAG-open" || { echo "::error title=DIAG kbd::the flow to the check screen failed"; return 1; }
+  timeout 2400 node scripts/ci/diag-kbd.mjs || rc=1
+  adb shell settings put system font_scale 1.0
+  return "${rc}"
+}
+
 group_diag_typed() {
   export DIAG_DIR="${MAESTRO_OUT}/diag"; mkdir -p "${DIAG_DIR}"; : > "${DIAG_DIR}/counts.txt"
   node scripts/ci/diag-typed-server.mjs &

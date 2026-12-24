@@ -234,7 +234,7 @@ jobs:
           retention-days: 1
 
   android-part:
-    name: android (diag ${{ matrix.apk }} ${{ matrix.variant }} ${{ matrix.scale }} #${{ matrix.shard }})
+    name: android (diag ${{ matrix.apk }} ${{ matrix.variant }} ${{ matrix.scale }} ${{ matrix.look }} #${{ matrix.shard }})
     needs: [supabase-images, android-build]
     runs-on: ubuntu-latest
     timeout-minutes: 100
@@ -242,18 +242,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { apk: fix, variant: save-first, scale: '2.0', tries: 14, shard: 1 }
-          - { apk: fix, variant: save-first, scale: '2.0', tries: 14, shard: 2 }
-          - { apk: fix, variant: save-first, scale: '2.0', tries: 14, shard: 3 }
-          - { apk: fix, variant: type-word, scale: '2.0', tries: 16, shard: 1 }
-          - { apk: base, variant: wait, scale: '2.0', tries: 16, shard: 1 }
-          - { apk: base, variant: save-first, scale: '1.0', tries: 16, shard: 1 }
-          - { apk: base, variant: review-at-once, scale: '2.0', tries: 20, shard: 1 }
-          - { apk: base, variant: review-tap, scale: '2.0', tries: 20, shard: 1 }
-          - { apk: fix, variant: wait, scale: '2.0', tries: 16, shard: 1 }
-          - { apk: fix, variant: save-first, scale: '1.0', tries: 16, shard: 1 }
-          - { apk: fix, variant: review-at-once, scale: '2.0', tries: 20, shard: 1 }
-          - { apk: fix, variant: review-tap, scale: '2.0', tries: 20, shard: 1 }
+          - { apk: fix, variant: kbd, scale: '1.0', look: standard, tries: 20, shard: 1 }
+          - { apk: fix, variant: kbd, scale: '1.0', look: calm, tries: 20, shard: 1 }
+          - { apk: fix, variant: kbd, scale: '2.0', look: standard, tries: 20, shard: 1 }
+          - { apk: fix, variant: kbd, scale: '2.0', look: calm, tries: 20, shard: 1 }
     permissions:
       contents: read
     env:
@@ -264,6 +256,7 @@ jobs:
       ANDROID_GROUPS: diag_typed
       APK_LABEL: ${{ matrix.apk }}
       DIAG_VARIANT: ${{ matrix.variant }}
+      DIAG_LOOK: ${{ matrix.look }}
       DIAG_SCALE: ${{ matrix.scale }}
       DIAG_TRIES: ${{ matrix.tries }}
     steps:
