@@ -11,7 +11,7 @@ const ROOT = resolve(import.meta.dirname, '../..');
 // The amendment amend-local-db-guard.mjs sets this to true when it puts the guard into the protected connectors.
 const PROTECTED_CONNECTORS_GUARDED = true;
 // amend-release-safety-sr.mjs sets this one to true when it puts the account check into resetSql and the address check into the export world.
-const RESET_CHECKS_ACCOUNTS = false;
+const RESET_CHECKS_ACCOUNTS = true;
 
 const machine = {
   env: {},

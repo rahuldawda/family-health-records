@@ -1,0 +1,2 @@
+# amendment script amend-release-safety-sr.mjs
+docs/testing/s5-protected-amendments/amend-release-safety-sr.mjs

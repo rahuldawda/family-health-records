@@ -32,6 +32,8 @@ export interface Db {
 
 /** Remove everything the tests created, in dependency order. Never touches data outside example.test users. */
 export const resetSql = () => `
+  do $$ begin if exists (select 1 from auth.users where email is null or lower(email) not like '%@example.test') then
+    raise exception 'reset refused: this database holds accounts that are not test accounts'; end if; end $$;
   truncate public.consent_records, public.invite_claims, public.invites, public.memberships, public.profiles, public.groups, public.accounts cascade;
   delete from auth.users where email like '%@example.test';
   do $$ begin if to_regclass('public.rate_limit_hits') is not null then delete from public.rate_limit_hits; end if; end $$;

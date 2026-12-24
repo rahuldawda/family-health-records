@@ -4,6 +4,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { expect, type Page } from '@playwright/test';
 import { fn, idToken, signIn } from '../../support/flow.ts';
+import { assertLocalHttp } from '../../support/local-only.ts';
 import { randomToken, type Db } from '../../support/seed.ts';
 import { sendSetup } from '../../support/setup-retry.ts';
 import { WHO, addManagedAdult, must, seedFamily, type Family, type Role } from './family.ts';
@@ -33,6 +34,7 @@ export async function uploadDoc(db: Db, by: Role, profileId: string, o: { label:
   const created = await sendSetup('create-upload', () => fn('create-upload', { profile_id: profileId, size: bytes.length, sha256: sha(bytes), source_sha256: sha(bytes), mime: 'application/pdf' }, auth));
   if (created.status !== 200) throw new Error(`create-upload answered ${created.status}`);
   const c = (await created.json()) as { document_id: string; url: string; headers?: Record<string, string> };
+  assertLocalHttp(c.url, 'the upload address');
   const put = await fetch(c.url, { method: 'PUT', body: new Uint8Array(bytes), headers: c.headers ?? {} });
   if (!put.ok) throw new Error(`the storage stand-in refused the file: ${put.status}`);
   const done = await sendSetup('complete-upload', () => fn('complete-upload', { document_id: c.document_id }, auth));
