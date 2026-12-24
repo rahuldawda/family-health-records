@@ -190,9 +190,27 @@ that wait out 6 s timeouts. The whole suite would take about 49 min. Setup befor
 
 **Layout.** `ci.yml` job `web-e2e-shard` is a matrix `shard: [1, 2, ... 12]`, `fail-fast: false`, named `web-e2e (shard i/12)`. Each shard has its own runner, its own
 local Supabase stack, stand-in, shim and functions (the same steps as before; workers stay at 1 per database) and runs
-`pnpm --filter @fhr/web exec playwright test --shard=i/12`. A final job named exactly **`web-e2e`** needs all twelve and fails unless their combined result is
+`FHR_E2E_SHARD=i/12 pnpm --filter @fhr/web exec playwright test` (see "Shards balanced by time"). A final job named exactly **`web-e2e`** needs all twelve and fails unless their combined result is
 `success`; it is the required status check, so the ruleset does not change (only the owner could change it). The shard names are different strings, so they
 are not required checks and a renamed shard never blocks a merge.
+
+**Shards balanced by time, 24 Dec 2026.** Playwright's `--shard` cuts the file list, project after project, into pieces with about the same
+NUMBER of tests. The first WebKit piece held the upload and review files (`STORY-014-value-review` 53 tests at 5.3 s, `015-report-page-layout` 4.1 s,
+`009-duplicate-file` 3.6 s): shard 9 of run 51465106438 (job 159045083522) was cut off at 16 min with 241 passed, 0 failed, while others took 5.7 to 7 min.
+Now the unit is one spec file in one browser, weighted by its measured seconds (`apps/web/e2e-shards/timings.json`), placed heaviest first on the lightest
+of the twelve shards (`plan.mjs`). `playwright.config.ts` turns a shard's files into each project's `testMatch`
+(documented as `testProject.testMatch`, https://playwright.dev/docs/api/class-testproject#test-project-test-match; read in the type docs shipped with
+`@playwright/test` 1.66.1 on 24 Dec 2026, the site itself was not reachable). `--test-list` was not used: its documentation calls test lists best-effort.
+The file list comes from `e2e/web` on disk, so a new spec file is planned at once (at the 90th percentile weight of its browser until measured).
+`scripts/ci/web-shards.test.mjs` (in `lint-types`) proves with `playwright test --list` that the twelve shards together are exactly the full list, no test twice.
+
+Figures (test step, from the job logs of eight PR and main runs): before, the slowest shard took 9.3 to 15.9 min. With timings from the other seven runs
+applied to each run's own test times, the slowest takes 8.2 to 10.9 min (average 6.3 to 8.7). Today's branch is planned at 8.4 min on each shard. The runs
+grew from 2106 to 2835 tests; another 35 per cent would be about 11 min planned and about 15 on a slow runner, inside the 16-minute limit. Same twelve jobs,
+so the queue is no longer than before.
+
+**Refresh the timings** when a shard passes about 11 min, or after large new specs: save the twelve shard job logs of a few recent green runs as
+`<run id>-<job id>.log` (`gh api repos/<owner>/<repo>/actions/jobs/<job id>/logs`), run `node apps/web/e2e-shards/timings.mjs <logs>`, commit the JSON.
 
 **Twelve shards, evening of 23 Dec 2026.** In run 51374766796 (S5-A11, nine shards) the Playwright steps took 5.0, 5.4, 5.7, 7.1, 7.3, 8.9, 10.0, 11.4 min and, for shard 4 (Firefox only: 53 tests of
 STORY-014-value-review and 212 others), 16: cut off after 265 passing tests with none failing. The limit stays 16 min; twelve shards bring such a block of tests to about 12 min (estimated).
@@ -245,7 +263,7 @@ Gradle and AVD caches.
 | `db` | Supabase CLI 3.7.0, `supabase start --workdir backend` (migrations applied; unused services excluded), `pnpm db:test` (`supabase test db`, pgTAP), then the real backup and restore run through the local session pooler ("End-to-end proof" below) | about 2.3 min |
 | `functions` | `supabase start`, random masked `JOB_SECRET` and `WATCHDOG_SECRET` in a temp env file outside the repo, `supabase functions serve --env-file` in the background, wait until it answers, export `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_DB_URL` from `supabase status -o env`, then `pnpm --filter @fhr/backend test:int` and `pnpm --filter @fhr/ops test:int` | 1.8 to 2.9 min |
 | `golden` | `pnpm test:golden` (`@fhr/core`, `vitest.golden.config.ts`). Slice 1 has no golden tests: the config sets `passWithNoTests` so the job passes; remove that flag when the first golden test lands | about 0.4 min |
-| `web-e2e` | (slice 2: local Supabase, stand-in, shim and functions first, see "Slice 2" below) build `@fhr/web` with the E2E flag, install Playwright Chromium, Firefox and WebKit with `--with-deps`, `playwright test --shard=i/12` (Playwright config in `apps/web`, tests in `e2e/web`, axe included). Twelve shard jobs `web-e2e (shard i/12)` plus the required `web-e2e` job that needs them (see "web-e2e shards"). Report uploaded only on failure, one per shard | about 13 min per shard (estimate, see below) |
+| `web-e2e` | (slice 2: local Supabase, stand-in, shim and functions first, see "Slice 2" below) build `@fhr/web` with the E2E flag, install Playwright Chromium, Firefox and WebKit with `--with-deps`, `playwright test` with `FHR_E2E_SHARD=i/12` (Playwright config in `apps/web`, tests in `e2e/web`, axe included). Twelve shard jobs `web-e2e (shard i/12)` plus the required `web-e2e` job that needs them (see "web-e2e shards"). Report uploaded only on failure, one per shard | test step about 9 min per shard, job about 12 (from measured times, see "Shards balanced by time") |
 | `android` | (slice 2: local backend, stand-in and shim, E2E build flags, slice 2 flows in the English boot; the backend stays up for the pseudo boot; see "Slice 2" below) JDK 17, Android platform and build tools, KVM udev rule, `prebuild:android`, `build:apk` (Gradle release), `zipalign -c -P 16 -v 4` (16 KB), `check:apk` (aapt2: target SDK 36 and permission allowlist), signature check (the APK is already signed with the Expo template's public debug key; a throwaway key is only the fallback for an unsigned build), Maestro 2.14.0, emulator API 36 (AVD snapshot cache), flows STORY-095-api36-smoke, STORY-091, 067, 085 and 078 on the first emulator boot (then design screenshots), then STORY-093-pseudo-locale (quarantined, issue #3) on a second emulator boot (snapshot load, `-no-snapshot-save`) where the script sets `persist.sys.locale` to en-XA as root and does a full `adb reboot`, then waits for `sys.boot_completed` (no zygote restart; `-prop` is rejected by the emulator, run 50527547723) (a per-app locale does not survive the flow's clearState). Maestro output and the screenshots of the synthetic screen are uploaded on every run and kept 7 days | Cold Gradle cache 15.7 to 27.4 min (Gradle 11.6 to 16.4 min). Warm 15.3 min (PR #12, run 50589123910) and 17.5 min (PR #11), both measured with the caches hit; the earlier 22.4 min (PR #9, run 50524982072) is stale. The two always-on STORY-100 flows add about 2.5 min, so a PR should stay under 20 min: check it on the first green slice 3 run and record the number here. The long pole; see "Budget risk" |
 | `security` | `check-repo-hygiene.mjs` (protected tests present, no private or key files, synthetic fixtures, migration file names, and README.md names every package and isn't the starter-kit text), `secret-scan.mjs`, `pnpm audit --audit-level high --prod`, `check-licenses.mjs`, CodeQL `javascript-typescript` | 1 to 1.3 min |
 
