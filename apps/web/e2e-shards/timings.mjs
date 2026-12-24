@@ -1,5 +1,5 @@
 // Rebuilds timings.json from web-e2e shard job logs (docs/CI.md, "web-e2e shards"):
-//   gh api repos/<owner>/<repo>/actions/jobs/<id>/logs > logs/<run>-<id>.log     (the twelve shard jobs of a few green runs)
+//   gh api repos/<owner>/<repo>/actions/jobs/<id>/logs > logs/<run>-<id>.log     (the shard jobs of a few green runs)
 //   node apps/web/e2e-shards/timings.mjs logs/*.log
 // Seconds per project and file: the median over the runs (the file name starts with the run id).
 import { readFileSync, writeFileSync } from 'node:fs';

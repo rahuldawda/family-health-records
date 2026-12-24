@@ -38,7 +38,7 @@ export function plan(files, timings, total) {
   return shards;
 }
 
-/** The shard named by "3/12"; anything else throws, so a typo can never run a part of the suite and pass. */
+/** The shard named by "3/14"; anything else throws, so a typo can never run a part of the suite and pass. */
 export function shardOf(spec, files, timings) {
   const m = /^([1-9]\d*)\/([1-9]\d*)$/.exec(spec);
   const [index, total] = m ? [Number(m[1]), Number(m[2])] : [0, 0];
