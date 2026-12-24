@@ -20,7 +20,7 @@ export async function watchUpload(page: Page) {
   const sent: Sent[] = [];
   page.on('request', (r) => {
     const u = r.url(); const m = r.method();
-    const kind: Sent['kind'] = u.includes('/functions/v1/create-upload') ? 'create-upload' : u.includes('/functions/v1/complete-upload') ? 'complete-upload' : u.includes('/rest/v1/document_pages') ? 'pages' : u.includes('/rest/v1/lab_values') ? 'values' : m === 'PUT' ? 'put' : 'other';
+    const kind: Sent['kind'] = u.includes('/functions/v1/create-upload') ? 'create-upload' : u.includes('/functions/v1/complete-upload') ? 'complete-upload' : u.includes('/rest/v1/document_pages') ? 'pages' : u.includes('/rest/v1/lab_values') && m === 'POST' ? 'values' : m === 'PUT' ? 'put' : 'other';
     if (kind !== 'other') sent.push({ method: m, url: u, kind, body: r.postDataBuffer() });
   });
   return {
