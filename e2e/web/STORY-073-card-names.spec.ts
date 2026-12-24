@@ -1,5 +1,5 @@
 // STORY-073 AC3 (developer test, design Medium on #114): a marker name on a Home summary card wraps between words only, and never pushes the page sideways. Every name in the marker
-// dictionary is drawn in a card at 320, 360 and 640 px, at 100% and 200% text, in both looks. A word is split only when it is wider than the card even at the Calm body size.
+// dictionary is drawn in a card at 320, 360 and 640 px, at 100% and 200% text, in both looks. A word is split only when it is wider than the card at the size it is drawn.
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { db, requireEnv } from './support/app.ts';
@@ -60,8 +60,9 @@ for (const look of ['standard', 'calm'] as const) {
       }, { list: names, mustFit: MUST_FIT });
       console.log(`CARD-NAMES ${look} ${width}px ${text}%: room ${out.room}, name ${out.size}rem, wider than the card: ${out.wider.join(' ') || 'none'}`);
       expect(out.bad, `${width} px at ${text}%`).toEqual([]);
-      // never below the Calm body size (22 px at 100% text); 16 px is one rem at 100%
-      expect(out.size).toBeGreaterThanOrEqual(22 / 16);
+      // 16 px is one rem at 100% text. Calm: never below the Calm body size (22 px). Standard: type.title, 20 px (tokens.md 5.2)
+      if (look === 'calm') expect(out.size).toBeGreaterThanOrEqual(22 / 16);
+      else expect(out.size).toBeCloseTo(20 / 16, 3);
     }
   });
 }
