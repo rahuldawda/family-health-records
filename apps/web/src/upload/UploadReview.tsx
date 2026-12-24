@@ -6,7 +6,7 @@ import { sizePair, type SizeText } from './sizes.ts';
 import { ReportDate } from './ReportDate.tsx';
 import { CalmDateSheet, PeopleSheet, TypeRows, TypeSheet, useTypeWord } from './ReviewSheets.tsx';
 import { RepeatWarning, sentenceOf } from './RepeatWarning.tsx';
-import { mayAddFor, pickWarning, warningView, type DuplicateCheck, bannerKept, bannerOpen, dateIssue, firstReason, initialForm, valuesOf, withDate, withDoctor, withLab, withPerson, withType, type ReviewForm, type ReviewValues, type SuggestionInput, type ValuesOutcome, readsValues } from '@fhr/core';
+import { mayAddFor, pickWarning, warningView, type DuplicateCheck, bannerKept, bannerOpen, dateIssue, firstReason, initialForm, valuesOf, withDate, withDoctor, withLab, withPerson, withType, type ReviewForm, type ReviewValues, type SuggestionInput, type ValuesOutcome, readsValues, contentAskOf, contentGate, contentWarning, type ContentAsk, type ContentCheck } from '@fhr/core';
 import type { UploadPerson } from './UploadPerson.tsx';
 
 export interface UploadResult { kind: 'made_smaller' | 'same_size' | 'not_optimised' | 'photo'; beforeBytes: number; afterBytes: number; keptPages: number; removedPages: number; /** S5-A12: set once saved. */ values?: ValuesOutcome; /** S5-A12: lab values were read from the file. */ hasValues?: boolean; /** False when no text was read (a photo, a scanned PDF). Missing is read as true. */ hasText?: boolean }
@@ -24,6 +24,8 @@ export interface UploadReviewProps {
   today?: string;
   /** S5-A9: the same-file check made on UP-6, a re-check in progress, and the two buttons of the warning. Without `duplicates` the screen has no warning. */
   duplicates?: DuplicateCheck; checking?: boolean; onSkip?: () => void;
+  /** STORY-010: is a report with these fields and the same values already saved, and the answer made on UP-6. */
+  sameContent?: (of: ContentAsk) => Promise<ContentCheck>; firstContent?: { of: ContentAsk; check: ContentCheck };
 }
 
 export function useSize() {
@@ -38,6 +40,8 @@ export function UploadReview(p: UploadReviewProps) {
   const { t } = useTranslation();
   const size = useSize();
   const calm = p.look === 'calm';
+  // the field being typed in is not left by the press itself: its check would start, and move what is under the pointer, between the button going down and up
+  const stay = (e: { preventDefault: () => void }) => e.preventDefault();
   const off = !p.online || p.saving;
   const [before, after] = sizePair(p.result.beforeBytes, p.result.afterBytes);
   const readsSame = before.unit === after.unit && before.n === after.n; // "Made smaller: 4 KB to 4 KB" says nothing: the same-size line then
@@ -58,15 +62,25 @@ export function UploadReview(p: UploadReviewProps) {
     requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-testid="${id}"]`)?.focus());
   });
 
+  const [, setContentTurn] = useState(0);
+  const [gate] = useState(() => contentGate(p.sameContent, () => setContentTurn((n) => n + 1), p.firstContent));
+  // asked when a field is left or chosen, never per key; true while the answer is awaited
+  const askContent = (f: ReviewForm | null): boolean => (f && !p.saving && !p.unsure ? gate.ask(contentAskOf(f, today)) : false);
+  const wasOnline = useRef(p.online);
+  useEffect(() => { const came = p.online && !wasOnline.current; wasOnline.current = p.online; if (came) gate.retry(); }, [p.online, gate]);
   const reason = form ? firstReason(form, today) : null;
   const personName = (id: string) => p.people?.find((x) => x.id === id)?.name ?? '';
   const who = form ? personName(form.personId) : p.person;
   // S5-A9: the warning is for the person chosen now (they can change on this screen); while it is unanswered Save report waits (TL decision, 22 Dec 2026)
   const chosenId = form?.personId ?? p.personId ?? '';
   // after no answer the report sent may itself be the match, and "Skip" would say nothing was added: the warning is not asked again
-  const view = p.duplicates?.ok && !p.unsure ? warningView(pickWarning(p.duplicates.matches, { chosenProfileId: chosenId, knownProfileIds: (p.people ?? []).map((x) => x.id) }), { chosenProfileId: chosenId, nameOf: personName, today }) : null;
-  const checkFailed = p.duplicates !== undefined && !p.duplicates.ok && !p.unsure;
-  const checking = p.checking === true && !p.unsure;
+  const fileView = p.duplicates?.ok && !p.unsure ? warningView(pickWarning(p.duplicates.matches, { chosenProfileId: chosenId, knownProfileIds: (p.people ?? []).map((x) => x.id) }), { chosenProfileId: chosenId, nameOf: personName, today }) : null;
+  // STORY-010: one warning at a time, the same file before the same content
+  const content = gate.answer();
+  const sameAs = content?.ok ? content.match : null;
+  const view = fileView ?? (sameAs && !p.unsure ? contentWarning(sameAs.lab, sameAs.date) : null);
+  const checkFailed = view === null && !p.unsure && (p.duplicates?.ok === false || content?.ok === false);
+  const checking = !p.unsure && (p.checking === true || (fileView === null && gate.running()));
   const unsureShown = p.unsure === true && !p.saving;
   const blocked = reason !== null || view !== null || checking;
   // while the sentence shows, it is also the description of every control that is off, so a screen reader says why
@@ -75,13 +89,45 @@ export function UploadReview(p: UploadReviewProps) {
   // while a save runs or got no answer, what was sent stays as it is shown: a change made now would be on screen and not in the record
   const locked = p.saving || p.unsure === true;
   const fixed = locked || undefined;
-  const update = (f: ReviewForm) => { if (!locked) setForm(f); };
+  const update = (f: ReviewForm) => { if (locked) return; if (f !== form) gate.drop(); setForm(f); };
   const values = () => (form ? valuesOf(form, today, !calm) : undefined);
   // only the warning is in the way: the pinned Save report takes the person to it (it may be far above), with the focus on "Skip"
   const toWarning = () => { const b = document.querySelector<HTMLElement>('[data-testid="upload-repeat-skip"]'); if (b) { b.scrollIntoView({ block: 'center' }); b.focus(); } };
-  const click = () => { if (off) return; if (blocked) { setTouched(true); if (reason === null && view !== null && !checking) toWarning(); return; } setPressed('report'); p.onSave(values()); };
-  // the second button saves at once; it waits only for what Save report waits for besides the warning
-  const clickAnyway = () => { if (off) return; if (reason !== null || checking) { setTouched(true); return; } setPressed('anyway'); p.onSave(values()); };
+  const toNote = () => document.querySelector<HTMLElement>('[data-testid="upload-repeat"]')?.scrollIntoView?.({ block: 'center' });
+  // one press is enough: a press that finds the check unfinished is kept, and acted on when it ends; a field changed or Cancel drops it
+  const kept = gate.kept();
+  const send = () => p.onSave(values());
+  // what a kept press was made against: the warning on screen then, and which check it waits for
+  const pressedAt = useRef({ warning: '', content: false, file: false });
+  const act = (by: 'report' | 'anyway') => {
+    if (off || kept !== null) return;
+    setPressed(by);
+    // a field typed in and not yet left is checked first, for both buttons
+    askContent(form);
+    if (reason !== null) { setTouched(true); return; }
+    const answered = gate.answer();
+    if (by === 'report' && fileView !== null) { toWarning(); return; }
+    if (p.checking === true || (fileView === null && gate.running())) {
+      pressedAt.current = { warning: JSON.stringify([chosenId, view]), content: gate.running(), file: p.checking === true };
+      gate.keep(by); return;
+    }
+    if (by === 'report' && answered?.ok && answered.match !== null) { toWarning(); return; }
+    send();
+  };
+  const click = () => act('report');
+  // the second button saves at once; it waits only for a check that has not ended
+  const clickAnyway = () => act('anyway');
+  useEffect(() => {
+    if (kept === null || checking) return;
+    gate.drop();
+    if (off || reason !== null) return;
+    // never saved on a check that failed: the note is shown, and the next press saves
+    const at = pressedAt.current;
+    if ((at.content && fileView === null && content?.ok === false) || (at.file && p.duplicates?.ok === false)) { toNote(); return; }
+    // "Save anyway" counts only for the warning it was pressed on
+    if (view !== null && (kept === 'report' || JSON.stringify([chosenId, view]) !== at.warning)) { toWarning(); return; }
+    send();
+  });
   const reasonText = reason === 'type' ? t('upload.type.reason') : reason === 'date' ? t('upload.date.reason') : reason === 'name' ? t('upload.nameAnswer') : view !== null && !checking ? t('upload.repeat.reason') : null;
   const describedBy = [!p.online ? 'upload-offline-reason' : null, reasonText ? 'upload-save-reason' : null, checking ? 'upload-repeat-checking' : null].filter(Boolean).join(' ') || undefined;
 
@@ -89,10 +135,12 @@ export function UploadReview(p: UploadReviewProps) {
   const wasChecking = useRef(false);
   const [repeatNote, setRepeatNote] = useState('');
   const sentence = view ? sentenceOf(t, view) : '';
+  // a check that failed after the page opened is said too
+  const said = sentence || (checkFailed ? t('upload.repeat.failed') : '');
   useEffect(() => {
-    if (wasChecking.current && !checking) setRepeatNote(sentence);
+    if (wasChecking.current && !checking) setRepeatNote(said);
     wasChecking.current = checking;
-  }, [checking, sentence]);
+  }, [checking, said]);
 
   const pickPerson = (id: string) => {
     if (!form || locked) return;
@@ -100,6 +148,7 @@ export function UploadReview(p: UploadReviewProps) {
     const next = withPerson(form, id);
     const changed = id !== form.personId;
     update(changed ? next : form);
+    askContent(next);
     setAnnounce(changed && bannerOpen(next));
     focusNext.current = bannerOpen(next) && changed ? 'upload-name-banner' : 'upload-person-line';
     setSheet(null);
@@ -165,11 +214,11 @@ export function UploadReview(p: UploadReviewProps) {
           </div>
           <section aria-labelledby="upload-suggest-title" data-testid="upload-suggest" className="upload-suggest">
             <h2 id="upload-suggest-title" className="visually-hidden">{t('upload.suggestTitle')}</h2>
-            <ReportDate describedBy={why} readOnly={locked} value={form.date} onChange={(d) => update(withDate(form, d))} onBlur={() => setTouched(true)} issue={issue} showError={touched} suggestedId={form.dateSuggested ? 'upload-date-suggested' : undefined} suggested={form.dateSuggested ? suggestedWord('upload-date-suggested') : null} helpId={dateHelp ? 'upload-values-date-help' : undefined} />
+            <ReportDate describedBy={why} readOnly={locked} value={form.date} onChange={(d) => update(withDate(form, d))} onBlur={() => { setTouched(true); askContent(form); }} issue={issue} showError={touched} suggestedId={form.dateSuggested ? 'upload-date-suggested' : undefined} suggested={form.dateSuggested ? suggestedWord('upload-date-suggested') : null} helpId={dateHelp ? 'upload-values-date-help' : undefined} />
             {dateHelp}
             <label className="field-label" htmlFor="upload-lab">{t('upload.lab')}</label>
             {form.labSuggested ? suggestedWord('upload-lab-suggested') : null}
-            <input id="upload-lab" data-testid="upload-lab" className="field" type="text" readOnly={locked} maxLength={200} autoComplete="off" value={form.lab} aria-describedby={described(form.labSuggested ? 'upload-lab-suggested' : undefined)} onChange={(e) => update(withLab(form, e.target.value))} />
+            <input id="upload-lab" data-testid="upload-lab" className="field" type="text" readOnly={locked} maxLength={200} autoComplete="off" value={form.lab} aria-describedby={described(form.labSuggested ? 'upload-lab-suggested' : undefined)} onChange={(e) => update(withLab(form, e.target.value))} onBlur={() => askContent(form)} />
             <label className="field-label" htmlFor="upload-doctor">{t('upload.doctor')}</label>
             {form.doctorSuggested ? suggestedWord('upload-doctor-suggested') : null}
             <input id="upload-doctor" data-testid="upload-doctor" className="field" type="text" readOnly={locked} maxLength={200} autoComplete="off" value={form.doctor} aria-describedby={described(form.doctorSuggested ? 'upload-doctor-suggested' : undefined)} onChange={(e) => update(withDoctor(form, e.target.value))} />
@@ -184,7 +233,7 @@ export function UploadReview(p: UploadReviewProps) {
           {form.askType ? (
             <section className="upload-type-question" data-testid="upload-type-question" aria-labelledby="upload-type-question-title">
               <h2 id="upload-type-question-title">{t('upload.type.question')}</h2>
-              <TypeRows icons describedBy={why} off={locked} types={types} chosen={form.typeKey} onPick={(k) => update(withType(form, k))} />
+              <TypeRows icons describedBy={why} off={locked} types={types} chosen={form.typeKey} onPick={(k) => { update(withType(form, k)); askContent(withType(form, k)); }} />
               {form.typeSuggested ? suggestedWord('upload-type-suggested') : null}
             </section>
           ) : null}
@@ -193,20 +242,27 @@ export function UploadReview(p: UploadReviewProps) {
         </>
       ) : null}
       {!form ? lines : null}
-      <RepeatWarning view={view} failed={checkFailed && !checking} checking={checking} who={who} saving={p.saving} pressed={pressed} blocked={reason !== null || checking || !p.online} describedBy={[!p.online ? 'upload-offline-reason' : null, reason !== null ? 'upload-save-reason' : null].filter(Boolean).join(' ') || undefined} look={p.look} onSkip={() => p.onSkip?.()} onSaveAnyway={clickAnyway} />
-      <div role="status" aria-live="polite" className="visually-hidden">{repeatNote || (form && announce && bannerOpen(form) ? t('upload.nameMismatch', { named: personName(form.namedId!), chosen: who }) : '')}</div>
+      <RepeatWarning view={view} failed={checkFailed && p.checking !== true} checking={p.checking === true && !p.unsure} who={who} saving={p.saving} pressed={pressed} blocked={reason !== null || p.checking === true || !p.online} describedBy={[!p.online ? 'upload-offline-reason' : null, reason !== null ? 'upload-save-reason' : null].filter(Boolean).join(' ') || undefined} look={p.look} onSkip={() => p.onSkip?.()} onSaveAnyway={clickAnyway} />
+      <div role="status" aria-live="polite" className="visually-hidden">{(said !== '' && repeatNote) || (form && announce && bannerOpen(form) ? t('upload.nameMismatch', { named: personName(form.namedId!), chosen: who }) : '')}</div>
       {p.failed ? <p className="banner banner-error" role="alert" data-testid="upload-save-failed">{p.failure === 'limit' ? t('upload.saveLimit') : t('upload.saveFailed')}</p> : null}
       {unsureShown ? <p id="upload-save-unsure" className="banner" role="status" data-testid="upload-save-unsure">{t('upload.saveUnsure')}</p> : null}
       {/* not with the sentence above: choosing the file again could then make a second copy */}
       {!p.online && !p.unsure ? <p id="upload-offline-reason" className="note" data-testid="upload-offline-reason">{t('upload.offlineSave')}</p> : null}
       {reasonText ? <p id="upload-save-reason" className="note" data-testid="upload-save-reason">{reasonText}</p> : null}
-      <button type="button" className={calm ? 'btn btn-primary upload-save upload-save--calm' : 'btn btn-primary upload-save'} data-testid="upload-save" aria-disabled={off || blocked ? true : undefined} aria-busy={p.saving ? true : undefined} aria-describedby={unsureShown ? 'upload-save-unsure' : describedBy} onClick={click}>
+      {/* the line's room is always there, so no button moves under a press when the check starts */}
+      {p.sameContent ? (
+        <div className="upload-check-room" data-testid="upload-check-room">
+          <p className="note upload-check-size" aria-hidden="true">{t('upload.repeat.checking')}</p>
+          <p role="status" className="note">{checking && p.checking !== true ? <span id="upload-repeat-checking" data-testid="upload-repeat-checking">{t('upload.repeat.checking')}</span> : null}</p>
+        </div>
+      ) : null}
+      <button type="button" className={calm ? 'btn btn-primary upload-save upload-save--calm' : 'btn btn-primary upload-save'} data-testid="upload-save" aria-disabled={off || blocked ? true : undefined} aria-busy={p.saving || kept !== null ? true : undefined} onMouseDown={stay} aria-describedby={unsureShown ? 'upload-save-unsure' : describedBy} onClick={click}>
         {p.saving ? t('upload.saving') : t('upload.saveReport')}
       </button>
-      <button type="button" className={calm ? 'btn btn-text upload-text-button upload-text-button--calm' : 'btn btn-text upload-text-button'} data-testid="upload-cancel" onClick={p.onCancel}>{t('upload.cancel')}</button>
-      {form && sheet?.k === 'type' ? <TypeSheet types={types} chosen={form.typeKey} onClose={() => setSheet(null)} onPick={(k) => { update(withType(form, k)); setSheet(null); }} /> : null}
+      <button type="button" className={calm ? 'btn btn-text upload-text-button upload-text-button--calm' : 'btn btn-text upload-text-button'} data-testid="upload-cancel" onMouseDown={stay} onClick={p.onCancel}>{t('upload.cancel')}</button>
+      {form && sheet?.k === 'type' ? <TypeSheet types={types} chosen={form.typeKey} onClose={() => setSheet(null)} onPick={(k) => { update(withType(form, k)); askContent(withType(form, k)); setSheet(null); }} /> : null}
       {form && sheet?.k === 'people' ? <PeopleSheet people={people} onlyId={p.onlyId ?? null} current={form.personId} returnTo={sheet.from} skipReturn={() => skipReturn.current} onClose={() => { skipReturn.current = false; setSheet(null); }} onPick={pickPerson} /> : null}
-      {form && sheet?.k === 'date' ? <CalmDateSheet from={sheet.from} value={form.date} today={today} onClose={() => setSheet(null)} onDone={(d) => { update(withDate(form, d)); setSheet(null); }} /> : null}
+      {form && sheet?.k === 'date' ? <CalmDateSheet from={sheet.from} value={form.date} today={today} onClose={() => setSheet(null)} onDone={(d) => { update(withDate(form, d)); askContent(withDate(form, d)); setSheet(null); }} /> : null}
     </main>
   );
 }

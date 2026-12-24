@@ -92,9 +92,14 @@ tags:
     visible:
       id: report-page-back
     timeout: 30000
-- extendedWaitUntil:
-    visible: ".*Page 2 of 2 of .*14 Jun 2026.*"
+# no row is framed on this page, so it opens at its title; at 320x640 with 200% text the picture starts below the screen (job 159099305411). It is taller than the screen, so a part of it is enough.
+- scrollUntilVisible:
+    element:
+      text: ".*Page 2 of 2 of .*14 Jun 2026.*"
+    direction: DOWN
+    visibilityPercentage: 10
     timeout: 60000
+- assertVisible: ".*Page 2 of 2 of .*14 Jun 2026.*"
 # look where it would be, both ways, before saying it is not there
 - scrollUntilVisible:
     element:

@@ -190,6 +190,8 @@ dump_diagnostics() { # $1: flow name
 . scripts/ci/logcat-proof.sh
 # shellcheck source=scripts/ci/android-parts.sh
 . scripts/ci/android-parts.sh
+# shellcheck source=scripts/ci/run-groups.sh
+. scripts/ci/run-groups.sh
 DRIVER_LOST_COUNT=0
 # Before every flow attempt: the device must be in state "device". After a snapshot load the emulator's adbd can drop to "offline" a few seconds after
 # the boot check and the warm-up passed (job 157362276136: warm-up ok at 04:45:40, first flow "device offline" at 04:46:05). `adb reconnect offline`
@@ -546,21 +548,27 @@ s015_seed() {
   HDL_ID="$(sed -n 's/^HDL_ID=//p' <<< "${out}")"
   [ -n "${HDL_ID}" ] || { echo "::error title=Seed failed::$* printed no HDL_ID"; exit 1; }
 }
-s015_checks() {
-  local failed="" HDL_ID="" scale
+# Two groups in two parts, one per font size, to keep each part under 30 min (docs/CI.md, "Android in parallel parts").
+s015_present() {
   if [ ! -f apps/mobile/src/reports/SeeOnReport.tsx ] || [ ! -f e2e/mobile/STORY-015-source-link.yaml ]; then
     echo "::notice title=S5-B10 flows skipped::apps/mobile/src/reports/SeeOnReport.tsx or the STORY-015 flows are not in this tree; nothing to run."
-    return 0
+    return 1
   fi
-  for scale in 1.0 2.0; do
-    s015_seed node e2e/support/seed-review.ts seed-review
-    adb shell settings put system font_scale "${scale}"
-    run_flow "STORY-015-source-link" -e "HDL_ID=${HDL_ID}" || failed="${failed} STORY-015-font${scale}"
-    run_flow "STORY-015-source-link-report" -e "HDL_ID=${HDL_ID}" || failed="${failed} STORY-015-report-font${scale}"
-    seed_b seed-trends
-    run_flow "STORY-084-source-deleted" || failed="${failed} STORY-084-font${scale}"
-  done
+}
+s015_scale() { # $1: font scale; adds to the caller's `failed`, sets the caller's HDL_ID
+  local scale="$1"
+  s015_seed node e2e/support/seed-review.ts seed-review
+  adb shell settings put system font_scale "${scale}"
+  run_flow "STORY-015-source-link" -e "HDL_ID=${HDL_ID}" || failed="${failed} STORY-015-font${scale}"
+  run_flow "STORY-015-source-link-report" -e "HDL_ID=${HDL_ID}" || failed="${failed} STORY-015-report-font${scale}"
+  seed_b seed-trends
+  run_flow "STORY-084-source-deleted" || failed="${failed} STORY-084-font${scale}"
   adb shell settings put system font_scale 1.0
+}
+s015_checks() {
+  local failed="" HDL_ID=""
+  s015_present || return 0
+  s015_scale 1.0
   # security: with a report page open, over a report (activity and page: 2 windows) and over a chart (activity, details and page: 3), every window of the app is FLAG_SECURE
   s015_seed node e2e/support/seed-review.ts seed-review
   run_flow "STORY-015-secure-report" -e "HDL_ID=${HDL_ID}" && bash scripts/ci/assert-secure-windows.sh 2 || failed="${failed} STORY-015-secure-report"
@@ -571,6 +579,16 @@ s015_checks() {
   run_flow "STORY-015-source-link-viewer" -e "HDL_ID=${HDL_ID}" || failed="${failed} STORY-015-viewer"
   seed_b seed-trends-calm
   run_flow "STORY-084-source-deleted-calm" || failed="${failed} STORY-084-calm"
+  bash scripts/ci/timing.sh mark "S5-B10 flows"
+  if [ -n "${failed}" ]; then
+    echo "::error title=S5-B10 checks failed::${failed}"
+    return 1
+  fi
+}
+s015_font200_checks() {
+  local failed="" HDL_ID=""
+  s015_present || return 0
+  s015_scale 2.0
   bash scripts/ci/timing.sh mark "S5-B10 flows"
   if [ -n "${failed}" ]; then
     echo "::error title=S5-B10 checks failed::${failed}"
@@ -1145,13 +1163,8 @@ group_value_rows() { # STORY-107 AC7, AC10. Skipped with a notice until the rang
 }
 group_update_check() { local -x FLOW_TIMEOUT=240; s089_checks; }
 group_values_to_check() { local -x FLOW_TIMEOUT=240; s5a11_checks; }
-group_corrections() {
-  local -x FLOW_TIMEOUT=360
-  local rc=0
-  s114_checks || rc=1
-  s114_rest || rc=1
-  return "${rc}"
-}
+group_corrections() { local -x FLOW_TIMEOUT=360; s114_checks; }
+group_corrections_rest() { local -x FLOW_TIMEOUT=360; s114_rest; }
 group_reports() {
   local -x FLOW_TIMEOUT=240
   # S5-B9 (STORY-025, STORY-057, STORY-071): Reports timeline, report screen, report rows in Activity. Seeds: e2e/support/seed-s5b.ts (seed_b exports the ids they print).
@@ -1165,6 +1178,7 @@ group_reports() {
   fi
 }
 group_source_links() { local -x FLOW_TIMEOUT=480; s015_checks; }
+group_source_links_font200() { local -x FLOW_TIMEOUT=480; s015_font200_checks; }
 group_whose_reports() {
   local -x FLOW_TIMEOUT=240
   # S5-B4 (STORY-058, "Whose reports?"): on every run while the flow is in the tree (the nightly tag is not used here). The flow signs in as brother itself (the identity link), so no set_identity. It goes
@@ -1311,11 +1325,9 @@ if [ "${MODE}" = "english" ]; then
   for g in ${groups}; do
     declare -F "group_${g}" > /dev/null || { echo "::error::no group_${g} in run-maestro.sh"; exit 2; }
   done
-  for g in ${groups}; do
-    echo "--- group ${g} (part ${ANDROID_PART:-all})"
-    "group_${g}"
-    bash scripts/ci/timing.sh mark "group ${g}"
-  done
+  # every group runs even when one fails; the part then ends red and names them (scripts/ci/run-groups.sh)
+  # shellcheck disable=SC2086
+  run_groups ${groups}
   exit 0
 fi
 

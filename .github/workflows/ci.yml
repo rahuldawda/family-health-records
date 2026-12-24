@@ -236,6 +236,7 @@ jobs:
           node --test scripts/ci/android-parts.test.mjs
           bash scripts/ci/test-retry.sh
           bash scripts/ci/test-adb-bounded.sh
+          bash scripts/ci/test-run-groups.sh
           bash scripts/ci/test-apt-deb-cache.sh
           bash scripts/ci/test-functions-log-report.sh
           node --test scripts/ci/flow-env.test.mjs
@@ -1028,7 +1029,7 @@ jobs:
       fail-fast: false
       matrix:
         # the parts of scripts/ci/android-parts.sh (scripts/ci/android-parts.test.mjs keeps the two lists equal)
-        part: [core, records, source, upload, suggestions, duplicates, device]
+        part: [core, records, source, source-font200, upload, suggestions, duplicates, device, corrections, corrections-rest]
     permissions:
       contents: read
     env:

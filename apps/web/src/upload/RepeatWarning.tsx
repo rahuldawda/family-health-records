@@ -55,8 +55,8 @@ export function RepeatWarning(p: RepeatWarningProps) {
   return (
     <section className={calm ? 'upload-repeat upload-repeat--calm' : 'upload-repeat'} data-testid="upload-repeat" aria-labelledby="upload-repeat-text">
       <p id="upload-repeat-text"><span aria-hidden="true" className="upload-repeat-icon">{t('common.iconInfo')}</span> <span data-testid={`upload-repeat-${v.id}`}>{sentenceOf(t, v)}</span></p>
-      <button type="button" className={`btn btn-primary upload-save${big}`} data-testid="upload-repeat-skip" aria-disabled={off ? true : undefined} onClick={() => { if (!off) p.onSkip(); }}>{t('upload.repeat.skip')}</button>
-      <button type="button" className={`btn btn-text upload-text-button${big}`} data-testid="upload-repeat-save" aria-disabled={off || p.blocked ? true : undefined} aria-busy={p.saving && p.pressed === 'anyway' ? true : undefined} aria-describedby={p.describedBy} onClick={p.onSaveAnyway}>{anyway}</button>
+      <button type="button" className={`btn btn-primary upload-save${big}`} data-testid="upload-repeat-skip" onMouseDown={(e) => e.preventDefault()} aria-disabled={off ? true : undefined} onClick={() => { if (!off) p.onSkip(); }}>{t('upload.repeat.skip')}</button>
+      <button type="button" className={`btn btn-text upload-text-button${big}`} data-testid="upload-repeat-save" onMouseDown={(e) => e.preventDefault()} aria-disabled={off || p.blocked ? true : undefined} aria-busy={p.saving && p.pressed === 'anyway' ? true : undefined} aria-describedby={p.describedBy} onClick={p.onSaveAnyway}>{anyway}</button>
     </section>
   );
 }

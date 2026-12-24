@@ -1,0 +1,4 @@
+# STORY-006 Not optimised only after a failure (qa-lead)
+apps/mobile/test/STORY-006.not-optimised.test.tsx
+apps/web/test/STORY-006.not-optimised.test.tsx
+packages/core/test/STORY-006.not-optimised.test.ts

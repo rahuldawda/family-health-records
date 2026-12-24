@@ -33,7 +33,7 @@ export function Picture({ pictures, value, calm, whole, onWhole, takeReturn }: {
         {page.k === 'ready' ? (
           <>
             <div className="value-page" tabIndex={0} role="region" aria-label={t('review.page.region', { n: value.pageNo ?? 1, total: page.page.pageCount })}>
-              <PageImage eager src={page.page.src} alt={value.docDate ? t('review.page.alt', { n: value.pageNo ?? 1, date: value.docDate }) : t('review.page.altUndated', { n: value.pageNo ?? 1 })} highlight={page.page.row ? padHighlight(page.page.row, 0.3, 0.005) : null} scale={STEPS[step] ?? 1} />
+              <PageImage eager src={page.page.src} alt={value.docDate ? t('review.page.alt', { n: value.pageNo ?? 1, date: value.docDate }) : t('review.page.altUndated', { n: value.pageNo ?? 1 })} highlight={page.page.row ? padHighlight(page.page.row, 0.3, 0.005) : null} width={`${(STEPS[step] ?? 1) * 100}%`} />
             </div>
             <div className="review-zoom">
               <button type="button" className="btn btn-outlined review-small" data-testid="value-page-bigger" onClick={() => setStep((s) => Math.min(STEPS.length - 1, s + 1))}>{t('review.crop.bigger')}</button>

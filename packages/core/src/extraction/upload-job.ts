@@ -4,7 +4,7 @@
 
 import { canBeDrawn } from '../insights/series.ts';
 import type { Thresholds } from './route.ts';
-import type { DuplicateCheck } from './duplicates.ts';
+import { findContentDuplicate, type ContentCheck, type ContentRead, type DuplicateCheck } from './duplicates.ts';
 import { MAX_PAGE_TEXT } from './page-limit.ts';
 import { MAX_VALUES_PER_DOCUMENT, readLayouts, valueRows, type PageLayouts, type PageTextSource, type ReadResult, type ValueRow } from './values.ts';
 
@@ -75,6 +75,8 @@ export interface UploadPorts {
     abandonUpload?(documentId: string): Promise<boolean>;
     /** S5-A9: the group-wide same-file read, by POST (`find_duplicate_documents`), given the hashes as picked and as stored. It never throws; a failed or offline read is `{ ok: false }`. Missing: no check is made. */
     findDuplicateDocuments?(hashes: string[]): Promise<DuplicateCheck>;
+    /** STORY-010: the chosen person's live saved reports with their values, to be compared here on the device. Missing: no check is made. */
+    findSameContentReports?(profileId: string): Promise<ContentRead>;
   };
   log(event: string, fields?: { errorCode: string }): void;
 }
@@ -106,7 +108,7 @@ export interface UploadPreview { kind: 'made_smaller' | 'same_size' | 'not_optim
 const madeSmaller = (before: number, after: number): boolean => (before - after) * 10 > before;
 /** What the person confirmed on the check screen. When given to `commit`, it replaces the person, type, date, lab and doctor of the input. */
 export interface ConfirmedValues { personId: string; docType: string; docDate: string | null; lab: string | null; doctor: string | null }
-export type Prepared = { ok: true; preview: UploadPreview; commit(values?: ConfirmedValues): Promise<UploadOutcome>; /** The same-file check made before anything is created (S5-A9); `{ ok: false }` when it could not run or there is no port. */ duplicates: DuplicateCheck; /** Runs the same check again (the connection came back on UP-7). Never throws. */ recheck(): Promise<DuplicateCheck>; /** The person has left the check screen: an upload whose answer is unknown is given up, now or when its last request ends. Never throws. */ leave?(): void } | { ok: false; code: UploadCode };
+export type Prepared = { ok: true; preview: UploadPreview; commit(values?: ConfirmedValues): Promise<UploadOutcome>; /** The same-file check made before anything is created (S5-A9); `{ ok: false }` when it could not run or there is no port. */ duplicates: DuplicateCheck; /** Runs the same check again (the connection came back on UP-7). Never throws. */ recheck(): Promise<DuplicateCheck>; /** STORY-010: is a report with this date, lab and the values read from this file already saved for this person? Asked again whenever one of them changes. Never throws. */ sameContent(of: { personId: string; docType: string; docDate: string | null; lab: string | null }): Promise<ContentCheck>; /** The person has left the check screen: an upload whose answer is unknown is given up, now or when its last request ends. Never throws. */ leave?(): void } | { ok: false; code: UploadCode };
 
 const quietLog = (ports: UploadPorts, code: UploadCode): void => { const errorCode = code === 'unconfirmed' ? 'offline' : code; try { ports.log('upload_failed', { errorCode: errorCode }); } catch { /* logging never breaks the answer */ } };
 
@@ -132,6 +134,17 @@ export async function prepareUpload(input: UploadInput, ports: UploadPorts, hook
     const sent: Sent = { created: null, unsure: false, left: false, busy: false };
     return {
       ok: true, preview, duplicates, recheck: check,
+      async sameContent(of): Promise<ContentCheck> {
+        const find = ports.api.findSameContentReports;
+        // no date, no lab, or no value of this file that would be saved: nothing to compare, and nothing is read (AC5)
+        if (!find || !of.docDate || !of.lab?.trim() || !readsValues(of.docType) || p.read === null || p.read === 'unreadable') return { ok: true, match: null };
+        const values = valueRows(p.read.values, { documentId: '', profileId: of.personId, takenOn: of.docDate }).rows.flatMap((r) => (r.marker_code !== null && r.value_normalised !== null ? [{ markerCode: r.marker_code, normalised: r.value_normalised }] : []));
+        if (values.length === 0) return { ok: true, match: null };
+        try {
+          const saved = await find.call(ports.api, of.personId);
+          return saved.ok ? { ok: true, match: findContentDuplicate({ date: of.docDate, lab: of.lab, values }, saved.reports) } : { ok: false };
+        } catch { return { ok: false }; }
+      },
       leave(): void { sent.left = true; void giveUp(ports, sent); },
       async commit(values?: ConfirmedValues): Promise<UploadOutcome> {
         const final: UploadInput = values ? { ...input, profileId: values.personId, docType: values.docType, docDate: values.docDate, labOrHospital: values.lab, doctor: values.doctor } : input;
