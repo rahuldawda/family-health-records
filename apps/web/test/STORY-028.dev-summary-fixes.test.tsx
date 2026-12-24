@@ -13,7 +13,8 @@ const render = (look: 'standard' | 'calm') => renderToString(<I18nextProvider i1
 
 describe('STORY-028 design fixes (web)', () => {
   it('STORY-028 AC-6 Calm has one column below 64rem; Standard has two from 48rem', () => {
-    expect(css).toMatch(/@media \(min-width: 48rem\) \{ \.summary--standard \.summary-grid \{ grid-template-columns: repeat\(2/);
+    // at most two, one where a card would be under 15rem (design, section 153); measured in e2e/web/STORY-073-design-153.dev.spec.ts
+    expect(css).toContain('@media (min-width: 48rem) { .summary--standard .summary-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, max(15rem, calc((100% - var(--space-3)) / 2))), 1fr)); } }');
     expect(css).toMatch(/@media \(min-width: 64rem\) \{ \.summary--calm \.summary-grid \{ grid-template-columns: repeat\(2/);
     expect(css).not.toMatch(/48rem\) \{[^}]*\.summary--calm \.summary-grid/);
   });

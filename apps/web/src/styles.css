@@ -64,6 +64,9 @@ body {
   overflow-wrap: break-word;
 }
 .page-title:focus { outline: none; }
+/* "Emergency card" is read in a hurry: it steps down further than the other titles, as a trend's title does (design, section 153). */
+.page-title.page-title--long { font-size: clamp(var(--type-body-size), 12vw, var(--type-headline-size)); line-height: min(var(--type-headline-line), 15vw); }
+html[data-ui-mode='calm'] .page-title.page-title--long { font-size: clamp(var(--type-calm-body-size), 12vw, var(--type-calm-headline-size)); line-height: min(var(--type-calm-headline-line), 15vw); }
 .page-title-error { color: var(--color-error); }
 .block-title { margin: var(--space-5) 0 var(--space-2); font-size: var(--type-title-size); line-height: var(--type-title-line); font-weight: var(--type-title-weight); }
 .block { margin-top: var(--space-5); padding: var(--space-4); border-radius: var(--radius-md); background: var(--color-surface-container); }
@@ -600,7 +603,8 @@ html[data-ui-mode='calm'] .person-row strong, html[data-ui-mode='calm'] .held-na
 .summary-heading { margin: 0; font-size: var(--type-title-size); line-height: var(--type-title-line); font-weight: var(--type-title-weight); overflow-wrap: anywhere; }
 .summary-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); min-width: 0; }
 /* two columns from 768 css px; at 200% zoom a 1280 window is 640 css px, so the grid is one column there (the window's own width, not the content's, decides) */
-@media (min-width: 48rem) { .summary--standard .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* at most two, and one where a card would be under 15rem: "cholesterol" split in two 226 px columns at 768 and 200% (design, section 153). No @container: the tracks follow the text size by themselves. */
+@media (min-width: 48rem) { .summary--standard .summary-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, max(15rem, calc((100% - var(--space-3)) / 2))), 1fr)); } }
 /* Calm: its rail and padding leave about 250 px per card at 768, so two columns only from 64rem (team lead decision A, 22 Dec 2026) */
 @media (min-width: 64rem) { .summary--calm .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .summary-card { box-sizing: border-box; display: block; min-width: 0; min-height: 48px; padding: var(--space-4); border-radius: var(--radius-md); background: var(--color-surface-container); color: var(--color-on-surface); text-decoration: none; overflow-wrap: anywhere; }

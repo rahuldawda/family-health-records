@@ -284,14 +284,14 @@ export function TrendChart(p: TrendChartProps) {
                         ) : valueOf(pt)}
                       </td>
                       <td data-label={t('trends.table.unit')}>{wholeUnits(pt.unit)}</td>
-                      <td data-label={t('trends.table.status')}>
-                        <div className="trend-statuses">
+                      <td className="trend-cell-may-be-empty" data-label={t('trends.table.status')}>
+                        {!isSigned(pt) && pt.unread && !pt.sourceDeleted && pt.verified && !p.corrected?.has(pt.id) ? null : <div className="trend-statuses">
                           <RangeStatus none={!isSigned(pt) && !!pt.unread} state={pt.status} size={calm ? 'calm' : 'standard'} testId={`trend-table-status-${pt.id}`} sourceDeleted={pt.sourceDeleted} deletedIds={{ chip: `trend-table-source-${pt.id}-chip-sourceDeleted` }} />
                           {!pt.verified ? <StatusChip kind="unverified" size={calm ? 'calm' : 'standard'} testId={`trend-table-status-${pt.id}`} /> : null}
                           {p.corrected?.has(pt.id) ? <StatusChip kind="corrected" size={calm ? 'calm' : 'standard'} testId={`trend-table-status-${pt.id}`} /> : null}
-                        </div>
+                        </div>}
                       </td>
-                      <td data-label={t('trends.table.range')}>{!isSigned(pt) && pt.unread ? <span>{wholeUnits(keepSign(unreadWords(pt.unread, words.asPrinted)))}</span> : pt.status === 'no_range' ? '' : <span>{wholeUnits(isSigned(pt) ? signedRange(pt, words) ?? '' : p.printed?.[pt.id] ? `${p.printed[pt.id]!.text} ${p.printed[pt.id]!.unit}` : bandText(pt, words))}</span>}</td>
+                      <td className="trend-cell-may-be-empty" data-label={t('trends.table.range')}>{!isSigned(pt) && pt.unread ? <span>{wholeUnits(keepSign(unreadWords(pt.unread, words.asPrinted)))}</span> : pt.status === 'no_range' ? null : <span>{wholeUnits(isSigned(pt) ? signedRange(pt, words) ?? '' : p.printed?.[pt.id] ? `${p.printed[pt.id]!.text} ${p.printed[pt.id]!.unit}` : bandText(pt, words))}</span>}</td>
                       {sourceColumn ? (
                         <td className="trend-source" data-label={t('trends.table.source')}>
                           {/* one box for both, so that in a card they stand under each other in the value's place */}
