@@ -1,5 +1,5 @@
-// STORY-006 H3 (engine self-test): the longest JS-thread block is the engine's, not the test's. Building the temporary copy of a test file (4.8 MB of base64 for many-objects) is setup: it is made in
-// slices that yield, and the meter starts after it.
+// STORY-006 H3 (engine self-test): the longest JS-thread block is one the product would have. The temporary copy of a test file (4.8 MB of base64 for many-objects) is made as the product makes it, in slices
+// that yield, and it is inside the measurement, with the hand-over of the string to the native side.
 import { describe, expect, it, vi } from 'vitest';
 import * as base64 from '../modules/fhr-pdf/base64.ts';
 import { manyObjects } from '../modules/fhr-pdf/many-objects.ts';
@@ -7,7 +7,7 @@ import { timedPrepare } from '../modules/fhr-pdf/timed-prepare.ts';
 import { countObjects } from '../modules/fhr-pdf/preflight.ts';
 
 describe('STORY-006 H3 what the self-test times as a JS-thread block', () => {
-  it('STORY-006 H3 the meter starts after the temporary copy is written, and the copy is removed', async () => {
+  it('STORY-006 H3 the meter covers writing the temporary copy and the engine call, and the copy is removed', async () => {
     const events: string[] = [];
     const file = {
       write: async (b64: string) => { events.push(`write ${b64}`); return 'p'; },
@@ -15,7 +15,7 @@ describe('STORY-006 H3 what the self-test times as a JS-thread block', () => {
     };
     const meter = { lap: () => { events.push('lap'); return 7; } };
     const out = await timedPrepare(meter, file, new Uint8Array([1, 2, 3]), async (path) => { events.push(`prepare ${path}`); return 'refused'; });
-    expect(events).toEqual(['write AQID', 'lap', 'prepare p', 'lap', 'remove p']);
+    expect(events).toEqual(['lap', 'write AQID', 'prepare p', 'lap', 'remove p']);
     expect(out).toMatchObject({ r: 'refused', blockMs: 7 });
   });
   it('STORY-006 H3 the copy is made with the encoder that yields, never the one-go one', async () => {
