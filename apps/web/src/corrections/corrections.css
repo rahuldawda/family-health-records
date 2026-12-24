@@ -12,7 +12,11 @@ html[data-ui-mode='calm'] .value-sheet .btn { min-height: 64px; }
 /* 320 px at 200% text: the reasons keep their words whole (less padding, and the words go under the dot when they do not fit beside it) */
 /* A marker name in the title stays whole at large text (design, sections 146 and 148): the same size, 8px each side in a narrow window, medium weight. */
 .value-sheet { container-type: inline-size; padding-inline: clamp(8px, (100vw - 17rem) * 999, min(var(--space-4), 5vw)); }
-@container (max-width: 17rem) { .value-sheet h2 { font-weight: 500; } }
+@container (max-width: 17rem) {
+  .value-sheet h2 { font-weight: 500; }
+  /* Calm: its body size, or "Triglycerides" splits at 200% on a phone (section 152) */
+  html[data-ui-mode='calm'] .value-sheet h2 { font-size: var(--type-calm-body-size); line-height: var(--type-calm-body-line); }
+}
 .value-sheet .radio-row { flex-wrap: wrap; gap: var(--space-2); padding-inline: min(var(--space-3), 3vw); }
 .value-sheet .radio-text { flex: 1 1 9ch; overflow-wrap: break-word; }
 html[data-ui-mode='calm'] .value-sheet .field { min-height: 64px; }

@@ -727,7 +727,14 @@ html[data-ui-mode='calm'] .btn.review-more-button { min-height: 64px; }
 .review { padding-inline: clamp(8px, (100vw - 17rem) * 999, var(--space-4)); }
 .calm-main > .review-main > .review { padding-inline: clamp(0px, (100vw - 17rem) * 999, var(--space-4)); }
 .review-read { padding-inline: clamp(8px, (100vw - 17rem) * 999, var(--space-4)); container-type: inline-size; }
-@container (max-width: 17rem) { .review-read-name { font-weight: 500; } }
+/* Calm: the Calm title size (never under the 22 px floor). The limit is on the read block's own content, 14rem and more at 100% text and 8.5 to 13rem where large text needs the step (section 152). */
+html[data-ui-mode='calm'] .review-read-name { font-size: var(--type-calm-title-size); line-height: var(--type-calm-title-line); }
+@container (max-width: 13.5rem) {
+  .review-read-name { font-weight: 500; }
+  html[data-ui-mode='calm'] .review-read-name { font-size: var(--type-calm-body-size); line-height: var(--type-calm-body-line); }
+}
+/* At the Calm sizes that is not enough on a 320 px phone at 200% ("Triglycerides" needs 277 px of 272): the block also reaches 8 px into the page's side space, as the summary cards do. */
+html[data-ui-mode='calm'] .review-read { margin-inline: clamp(-8px, (100vw - 17rem) * 999, 0px); }
 .review-read-unit { display: inline-block; }
 .review-dialog { width: calc(100% - 2 * clamp(8px, (100vw - 17rem) * 999, var(--space-4))); padding-inline: clamp(8px, (100vw - 17rem) * 999, var(--space-5)); }
 @media (min-width: 80rem) { html:not([data-ui-mode='calm']) .review-dialog { position: fixed; inset-block: 0; inset-inline: auto 0; margin: 0; width: 28rem; max-width: 28rem; height: 100%; max-height: 100%; border-radius: 0; } }
