@@ -47,13 +47,14 @@ diag_pass() { # $1: label
 }
 
 group_diag_calm() {
+  # proof of the fix: the amended flow and the hierarchy flow, three times, with the limits the runner now has
   local -x FLOW_TIMEOUT=240
-  adb uninstall "${APP_ID}" > /dev/null 2>&1 || true
-  local n
-  for n in 1 2; do
-    adb install -r "${NOMARKER_APK}" > /dev/null; select_app_links > /dev/null
-    diag_pass "nomarker${n}"
-    adb install -r "${APK_PATH}" > /dev/null
-    diag_pass "marker${n}"
+  local n started args
+  for n in 1 2 3; do
+    seed_b seed-summary-calm
+    args=(-e "OUT_CODE=${OUT_CODE}" -e "OUT_VALUE=${OUT_VALUE}" -e "LATEST_CODE=${LATEST_CODE}" -e "LATEST_VALUE=${LATEST_VALUE}" -e "BIG_CODE=${BIG_CODE}" -e "BIG_VALUE=${BIG_VALUE}"
+      -e "MANY_NAME=${MANY_NAME}" -e "MANY_OUT_TOTAL=${MANY_OUT_TOTAL}" -e "MANY_LATEST_TOTAL=${MANY_LATEST_TOTAL}" -e "MANY_OUT_HIDDEN_CODE=${MANY_OUT_HIDDEN_CODE}" -e "MANY_LATEST_HIDDEN_CODE=${MANY_LATEST_HIDDEN_CODE}" -e "WHO=owner")
+    started=$SECONDS
+    if run_flow "STORY-028-health-summary-calm" "${args[@]}" && run_flow "STORY-028-calm-home-for-hierarchy"; then echo "DIAG RESULT ${n}: passed in $((SECONDS - started)) s"; else echo "DIAG RESULT ${n}: FAILED"; exit 1; fi
   done
 }
