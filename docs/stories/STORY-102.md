@@ -42,7 +42,7 @@ Terms. **Palette**: `cool` (default) or `warm`. **Mode**: `system` ("Same as dev
 - Doctor: status colours and their words are the same in Cool and Warm (STORY-103 AC3), so a doctor shown two family members' phones sees the same colour for "High" on both. Doctor Mode itself is v1.1 (OD-026); see Out of scope.
 - Uninstalling the app, or clearing the app's or the browser's site data, loses the choice; the next start uses the defaults (not tested: it is the platform's behaviour).
 - Android 11 and older: the system draws its own starting window before any app code runs, in the phone's light or dark (appearance.md section 4, "Known limit"). Accepted known limit (C-Q1, decided): one cold-start frame may show the phone's own mode, with the window background set to the neutral surface; no test asserts the first frame there (AC15).
-- "Same as device" on Android: no Android API is proven yet to follow the phone (appearance.md section 4, Android item 3). AC6 and AC15 test it on an emulator; before the merge it is also checked on a device, on API 31 or newer and on an older one, and the PR records the result.
+- "Same as device" on Android: no Android API is proven yet to follow the phone (appearance.md section 4, Android item 3). AC6 and AC15 test it on an emulator in CI, and that is required for the merge. Before the first release it is also checked on two real phones, one on API 31 (Android 12) or newer and one older, and the release checklist records the result; this check moved from the merge to the release and must not be dropped (team lead, 24 Dec 2026).
 
 ## Out of scope
 - Saving the choice on the account or syncing it between devices (OD-035 says device only).
