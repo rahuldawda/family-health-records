@@ -55,6 +55,8 @@ logcat_marked() {
     part == 1 {
       if ($1 ~ /^[0-9]+$/ && NF >= 3) {
         sampled = 1
+        # a process just forked and not yet named by the system: it is nobody yet, and the next sample names it (same pid, so nothing is excused by this)
+        if ($3 ~ /^(zygote|zygote64|usap32|usap64|<pre-initialized>)$/) next
         if (($1 in live) && live[$1] != $3) two[$1] = 1
         if (!($1 in live)) { live[$1] = $3; uid[$1] = $2; names[$1] = $3 } else if (index(" " names[$1] " ", " " $3 " ") == 0) names[$1] = names[$1] " " $3
         if (app($3)) isapp[$1] = 1

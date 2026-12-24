@@ -71,6 +71,9 @@ mk m-live "${head_}" "${drvline}"
 ps_() { local f="${d}/$1"; shift; printf '  PID   UID NAME\n' > "${f}"; printf '%s\n' "$@" >> "${f}"; }
 ps_ ps-sampled '  777 10300 dev.mobile.maestro' '  PID   UID NAME' '  777 10300 dev.mobile.maestro' '  PID   UID NAME' '    1     0 init'
 ps_ ps-two '  777 10300 dev.mobile.maestro' '  777 10301 com.android.other'
+ps_ ps-forked '  777 0 zygote64' '  777 10300 dev.mobile.maestro'
+ps_ ps-only-forked '  777 0 zygote64'
+ps_ ps-forked-app '  777 0 zygote64' '  777 10255 dev.fhr.app'
 ps_ ps-was-app '  777 10255 dev.fhr.app' '  777 10300 dev.mobile.maestro'
 ps_ ps-both-drivers '  777 10300 dev.mobile.maestro' '  777 10300 dev.mobile.maestro.test'
 ps_ ps-app-pid '  777 10300 dev.mobile.maestro' '11422 10255 dev.fhr.app'
@@ -102,6 +105,9 @@ marked "an empty log is not a pass"                      2 "${d}/m-empty" "${d}/
 marked "a driver that only the samples saw is excused"     0 "${d}/m-live" "${d}/ps-sampled"
 marked "leak: the app's pid writing with the tag Maestro"  1 "${d}/m-apptag" "${d}/ps-app-pid"
 marked "leak: a pid sampled under two names"              1 "${d}/m-live" "${d}/ps-two"
+marked "a driver sampled once before it had its name"      0 "${d}/m-live" "${d}/ps-forked"
+marked "leak: a pid that never got a name"                1 "${d}/m-live" "${d}/ps-only-forked"
+marked "leak: the app, sampled once before it had its name" 1 "${d}/m-live" "${d}/ps-forked-app"
 marked "leak: a pid sampled as the app, then the driver"  1 "${d}/m-live" "${d}/ps-was-app"
 marked "leak: two names, though the log started the driver" 1 "${d}/m-driver" "${d}/ps-two"
 marked "leak: both driver names on one pid"               1 "${d}/m-live" "${d}/ps-both-drivers"
