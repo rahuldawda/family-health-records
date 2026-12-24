@@ -245,6 +245,7 @@ jobs:
           - { apk: fix, variant: save-first, scale: '2.0', tries: 14, shard: 1 }
           - { apk: fix, variant: save-first, scale: '2.0', tries: 14, shard: 2 }
           - { apk: fix, variant: save-first, scale: '2.0', tries: 14, shard: 3 }
+          - { apk: fix, variant: type-word, scale: '2.0', tries: 16, shard: 1 }
           - { apk: base, variant: wait, scale: '2.0', tries: 16, shard: 1 }
           - { apk: base, variant: save-first, scale: '1.0', tries: 16, shard: 1 }
           - { apk: base, variant: review-at-once, scale: '2.0', tries: 20, shard: 1 }

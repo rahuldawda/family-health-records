@@ -28,6 +28,20 @@ function capture(what) {
   adb('logcat', '-c'); // the next loss has its own lines
 }
 
+// Did the keyboard open by itself for the field that just came up? Read before the flow touches anything else. `text` = a text keyboard, `multiline` = the reason field's, `number` = the change-value field's.
+function keyboard(kind) {
+  const want = { multiline: (t) => (t & 0xf) === 1 && (t & 0x20000) !== 0, text: (t) => (t & 0xf) === 1, number: (t) => (t & 0xf) === 2 }[kind];
+  let shown; let type;
+  for (let i = 0; i < 8; i += 1) {
+    const im = adb('shell', 'dumpsys', 'input_method');
+    shown = /mInputShown=(\w+)/.exec(im)?.[1];
+    type = /mServedConnecting=[\s\S]*?inputType=0x([0-9a-f]+)/.exec(im)?.[1];
+    if (shown === 'true' && type && want(parseInt(type, 16))) return { ok: true, shown, type };
+    execFileSync('sleep', ['0.5']);
+  }
+  return { ok: false, shown, type };
+}
+
 function softKeys(letters) {
   let keys;
   try { keys = JSON.parse(readFileSync(`${dir}/keys.json`, 'utf8')); } catch { out('DIAG soft keys: no key bounds were found, not tapped'); return false; }
@@ -38,6 +52,8 @@ function softKeys(letters) {
 createServer((req, res) => {
   const [, verb, arg = ''] = decodeURIComponent(req.url).split('/');
   if (verb === 'label') { label = arg; losses = 0; } else if (verb === 'lost') { appendFileSync(`${dir}/counts.txt`, `${label} lost\n`); out(`DIAG ${label}: LOST`); capture(arg); } else if (verb === 'ok') appendFileSync(`${dir}/counts.txt`, `${label} ok\n`);
+  else if (verb === 'kbdbefore') out(`DIAG KEYBOARD ${label} before: ${state().match(/mInputShown=\w+/)?.[0] ?? 'mInputShown unknown'}`);
+  else if (verb === 'kbd') { const k = keyboard(arg); appendFileSync(`${dir}/counts.txt`, `${label} kbd-${k.ok ? 'yes' : 'no'}\n`); out(`DIAG KEYBOARD ${label} opened by itself: ${k.ok ? 'yes' : 'NO'} (mInputShown=${k.shown} inputType=0x${k.type})`); }
   else if (verb === 'softkeys') { softKeys(['x', 'y', 'z']); execFileSync('sleep', ['3']); out(`DIAG STATE ${label} after soft taps: ${state()}`); }
   else if (verb === 'adbtext') { adb('shell', 'input', 'text', label.includes('review') ? '99' : 'qqq'); execFileSync('sleep', ['3']); }
   else if (verb === 'hidekeyboard') { const s = state(); if (/mInputShown=true/.test(s)) adb('shell', 'input', 'keyevent', '4'); else out(`DIAG ${label}: keyboard not shown, Back not sent (${s})`); execFileSync('sleep', ['2']); }

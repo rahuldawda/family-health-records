@@ -26,7 +26,7 @@ diag_to_other() { # from the value view to "Something else", as the STORY-114 fl
   down correct-field; echo '- tapOn: { id: correct-field }'; echo '- eraseText: 20'; echo '- inputText: "39"'
   down correct-next; echo '- tapOn: { id: correct-next }'
   echo '- extendedWaitUntil: { visible: { id: reason-title }, timeout: 15000 }'
-  down reason-option-other; echo '- tapOn: { id: reason-option-other }'
+  down reason-option-other; hit_now kbdbefore; echo '- tapOn: { id: reason-option-other }'; hit_now kbd/multiline
 }
 
 diag_check() { # $1: regex the field must hold, $2: commands (indented YAML list) when it does, $3: when it does not
@@ -50,6 +50,7 @@ YAML
 
 down() { printf -- '- repeat: { times: 8, while: { notVisible: { id: %s } }, commands: [ { swipe: { start: "50%%, 28%%", end: "50%%, 14%%" } } ] }\n' "$1"; find_sheet "$1"; }
 up() { printf -- '- repeat: { times: 8, while: { notVisible: { id: %s } }, commands: [ { swipe: { start: "50%%, 24%%", end: "50%%, 38%%" } } ] }\n' "$1"; find_sheet "$1"; }
+hit_now() { printf -- '- runScript: { file: diag/hit.js, env: { WHAT: "%s" } }\n' "$1"; }
 diag_hit() { printf '      - runScript: { file: diag/hit.js, env: { WHAT: "%s" } }\n' "$1"; }
 find_sheet() { printf -- '- runFlow: { file: subflows/find-in-sheet.yaml, env: { ID: %s } }\n' "$1"; }
 indent() { sed 's/^/      /'; }
@@ -124,6 +125,7 @@ YAML
 - tapOn: { id: review-no }
 - extendedWaitUntil: { visible: { id: review-change }, timeout: 15000 }
 YAML
+    hit_now kbd/number
     if [ "$1" = review-tap ]; then
       for id in review-change-title review-change-value; do printf -- '- runFlow: { file: subflows/find-above-keyboard.yaml, env: { ID: %s } }\n' "${id}"; done
       echo '- tapOn: { id: review-change-value }'
@@ -148,6 +150,37 @@ YAML
   } | indent
 }
 
+# "Type a word instead": the number field is left and taken again while the keyboard changes to letters (CorrectionSheet.tsx), and a word is typed at once.
+diag_word_flow() { # $1: times
+  diag_prefix
+  echo "- repeat:"
+  echo "    times: $1"
+  echo "    commands:"
+  {
+    down value-correct; echo '- tapOn: { id: value-correct }'
+    echo '- extendedWaitUntil: { visible: { id: correct-title }, timeout: 15000 }'
+    down correct-field; echo '- tapOn: { id: correct-field }'
+    down correct-word; echo '- tapOn: { id: correct-word }'
+    hit_now kbd/text
+    echo '- inputText: "Nil"'
+    up correct-field
+    printf '%s\n' '- evalScript: ${output.has = false}' '- extendedWaitUntil: { visible: { id: correct-field, text: ".*Nil.*" }, timeout: 6000, optional: true }' \
+      "- runFlow:" '    when: { visible: { id: correct-field, text: ".*Nil.*" } }' "    commands:" '      - evalScript: ${output.has = true}' \
+      "- runFlow:" '    when: { true: "${output.has}" }' "    commands:"
+    diag_hit ok
+    printf '%s\n' "- runFlow:" '    when: { true: "${!output.has}" }' "    commands:"
+    diag_hit lost/type-word
+    for way in softkeys:'.*[Xx]yz.*' adbtext:'.*qqq.*'; do
+      diag_hit "${way%%:*}"
+      printf '%s\n' '      - evalScript: ${output.has = false}' '      - runFlow:' "          when: { visible: { id: correct-field, text: \"${way#*:}\" } }" '          commands:' '            - evalScript: ${output.has = true}' \
+        '      - runFlow:' '          when: { true: "${output.has}" }' '          commands:'; diag_hit "result/${way%%:*}-arrived" | indent
+      printf '%s\n' '      - runFlow:' '          when: { true: "${!output.has}" }' '          commands:'; diag_hit "result/${way%%:*}-LOST" | indent
+    done
+    down correct-cancel; echo '- tapOn: { id: correct-cancel }'
+    echo '- extendedWaitUntil: { visible: { id: value-title }, timeout: 15000 }'
+  } | indent
+}
+
 # One variant of one APK. Rounds of a few tries, so that a stopped step costs little; no new round when the time budget would be passed, so no job comes near a limit.
 diag_run() { # $1: font scale, $2: variant, $3: tries wanted
   local label="${APK_LABEL}-font$1-$2" left="$3" round=0 done_n=0 started=${SECONDS} last=0 want t0
@@ -157,6 +190,7 @@ diag_run() { # $1: font scale, $2: variant, $3: tries wanted
     round=$((round + 1)); want=$((left < 5 ? left : 5)); t0=${SECONDS}
     case "$2" in
       review-*) seed_review seed-review; diag_review_flow "$2" "${want}" > e2e/mobile/DIAG-loop.yaml ;;
+      type-word) s114_seed seed-review; diag_word_flow "${want}" > e2e/mobile/DIAG-loop.yaml ;;
       *) s114_seed seed-review; diag_flow "$2" "${want}" > e2e/mobile/DIAG-loop.yaml ;;
     esac
     FLOW_TIMEOUT=1200 run_flow "DIAG-loop" -e "HDL_ID=${HDL_ID:-}" || echo "DIAG ${label}: the loop stopped on a step (round ${round})"
@@ -164,9 +198,9 @@ diag_run() { # $1: font scale, $2: variant, $3: tries wanted
     done_n=$(($(diag_count "${label}" ok) + $(diag_count "${label}" lost)))
     left=$(($3 - done_n))
     echo "::notice title=DIAG RESULT ${label}::round ${round}: tries ${done_n} of $3, lost $(diag_count "${label}" lost), $((SECONDS - started)) s"
-    echo "DIAG RESULT ${label}: tries ${done_n} of $3, lost $(diag_count "${label}" lost) (round ${round})"
+    echo "DIAG RESULT ${label}: tries ${done_n} of $3, lost $(diag_count "${label}" lost), keyboard opened by itself yes $(diag_count "${label}" kbd-yes) no $(diag_count "${label}" kbd-no) (round ${round})"
   done
-  [ -z "${GITHUB_STEP_SUMMARY:-}" ] || echo "DIAG RESULT ${label}: tries ${done_n} of $3, lost $(diag_count "${label}" lost)" >> "${GITHUB_STEP_SUMMARY}"
+  [ -z "${GITHUB_STEP_SUMMARY:-}" ] || echo "DIAG RESULT ${label}: tries ${done_n} of $3, lost $(diag_count "${label}" lost), keyboard yes $(diag_count "${label}" kbd-yes) no $(diag_count "${label}" kbd-no)" >> "${GITHUB_STEP_SUMMARY}"
 }
 
 # Where Gboard's letter keys are, and the positive control: taps on them reach a healthy field. Without it "soft keys lost" would mean nothing.
@@ -203,7 +237,11 @@ group_diag_typed() {
   # the letter keys are only needed where the soft-key check runs (the reason field)
   case "${DIAG_VARIANT}" in review-*) ;; *) diag_keys ;; esac
   diag_run "${DIAG_SCALE}" "${DIAG_VARIANT}" "${DIAG_TRIES}"
+  local label="${APK_LABEL}-font${DIAG_SCALE}-${DIAG_VARIANT}" rc=0
+  # asserted on the fix: the keyboard opens by itself (on the base it is only counted)
+  [ "${APK_LABEL}" != fix ] || [ "$(diag_count "${label}" kbd-no)" = 0 ] || { echo "::error title=The keyboard did not open by itself::${label}: $(diag_count "${label}" kbd-no) times"; rc=1; }
   adb shell settings put system font_scale 1.0
   kill "${server}" 2> /dev/null || true
   echo "::group::DIAG counts"; sort "${DIAG_DIR}/counts.txt" | uniq -c; echo "::endgroup::"
+  return "${rc}"
 }
