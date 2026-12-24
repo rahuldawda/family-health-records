@@ -102,21 +102,21 @@ Severe results in the same scale keep their range: platelets 0.05 lakhs against 
 flag); 5000 /cumm with a printed L against `150000 - 410000` reads Low; WBC 100000 /cumm reads High.
 
 ## A range on more than one line
-Proposed by document-processing, 24 Dec 2026; the "…" below waits for the clinical review.
-- A range with limits (read as bounds, or only printed, as "Desirable: < 200") that goes on to the next line gives no bounds and no
-  status, and the value goes to "Values to check".
-- The lines under it are joined with "; " in the page's order when each holds only limits, a unit and band words (sex, age,
-  pregnancy, cycle phase, tier names), up to the next result, column header, page footer or gap. At most 200 characters.
-- Any line with something in the value column ends the run, whether or not it prints a range. Nothing is joined from below a line
-  of the name column that is no method note.
-- Every doubt: nothing is joined, and the first line is stored alone, ending in "…". The doubts are: a line that is no band; over
-  200 characters; the next result prints no range on its own line (the lines above it may be its own); its range goes on under it
-  and does not open with the same word as ours (it may be centred on the value, and then this result's range ends in "…" too).
-- Page break: when the next page opens, before its first result, with limits in the range column and nothing else, the result at
-  the foot of the page before gets no bounds and no status, and its range ends in "…".
-- Not seen: a range centred on its own value shows only its lines from the value line down.
+Team lead, 24 Dec 2026, after two clinical reviews: lines are never joined. A wrong range beside a result is worse than an
+incomplete one that says so, and the page picture shows the full range.
+- A result's stored range words come only from its own value line.
+- Where anything says the printed range goes on, the words end in "\u2026", there are no limits and no status, and the value goes to
+  "Values to check". This applies to a range with limits (read as bounds, or only printed, as "Desirable: < 200") or a band's name
+  ("Male:").
+- Below: words or a band in the range column before the next result, within 20 pt a line. A next result is a line with a real name
+  in the name column and a result or a known test name. A word in the value column ("CLIA", "Fasting") does not end the look.
+- Above: a band or a number in the range column that no result line holds. It does so also when it may be the previous result's
+  second line, so the result right after a range on two lines is held too.
+- Page break: the next page opens, before its first result, with a band in the range column.
+- Where the next test's name line settles that the line below is not this result's, the words stay without "\u2026"; the bounds are
+  still not read, as before.
 - Tests: `fixtures/range-lines/` (generator `fixtures/generator/range-lines.mjs`), `STORY-108.range-lines.test.ts` (web and
-  Android), `packages/core/test/STORY-108.range-join.test.ts`, `packages/core/test/STORY-108.range-next-row.test.ts`.
+  Android), `packages/core/test/STORY-108.range-cut.test.ts`.
 
 ## Not covered
 - A range taken from a neighbouring row or column that happens to be in the same scale.

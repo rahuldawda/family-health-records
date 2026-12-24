@@ -101,7 +101,7 @@ function reader(opts: ExtractOptions) {
   // the results at the foot of the page before whose range may go on, with where their value is in the list
   let foot: (OpenRange & { at: number; source: Source })[] = [];
   const page = (page: PositionedText, index: number): void => {
-    for (const o of foot) if (rangeRunsOnTop(page, o.rangeX)) values[o.at] = valueOf(cutAtPageBreak(o.row), o.source, thresholds);
+    for (const o of foot) if (rangeRunsOnTop(page, o)) values[o.at] = valueOf(cutAtPageBreak(o.row), o.source, thresholds);
     foot = [];
     const read = readPage(page, state);
     if (!read) { sources.push(source === 'digital' ? 'embedded-ocr' : source); unreadable.push(page && typeof page === 'object' && Number.isFinite((page as PositionedText).page) ? (page as PositionedText).page : index + 1); return; }

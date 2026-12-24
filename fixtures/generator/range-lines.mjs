@@ -1,4 +1,4 @@
-// STORY-108: synthetic digital PDFs where the printed reference range takes more than one line, with controls. Rule: docs/clinical/range-scale-mismatch.md.
+// STORY-108: synthetic digital PDFs where the printed reference range takes more than one line, with controls. Only the value line's words are stored, ending in "…" when the range goes on. Rule: docs/clinical/range-scale-mismatch.md.
 // Deterministic: fixed PDF dates, no clock, random or network input. No real person, lab or report.
 // Run: npm ci && node range-lines.mjs [--out <dir>]   (default: ../range-lines)
 import fs from 'node:fs';
@@ -24,11 +24,11 @@ const LONG = ['Desirable: below 200 mg/dL', 'Borderline: 200 - 219 mg/dL', 'Bord
 export const CASES = [
   {
     id: 'rl01-two-sex-lines', what: 'male and female on two lines', pages: [[row(172, 'Hemoglobin', '13.5', 'g/dL', 'Male: 13.0 - 17.0'), under(185, 'Female: 12.0 - 15.0')]],
-    values: [v('HGB', '13.5', 'Male: 13.0 - 17.0; Female: 12.0 - 15.0', true)],
+    values: [v('HGB', '13.5', 'Male: 13.0 - 17.0\u2026', true)],
   },
   {
-    id: 'rl02-three-tiers', what: 'three tiers, the first read as words only, then another result', pages: [[row(172, 'Total Cholesterol', '210', 'mg/dL', 'Desirable: < 200'), under(185, 'Borderline: 200 - 239'), under(198, 'High: >= 240'), row(214, 'Triglycerides', '120', 'mg/dL', '< 150')]],
-    values: [v('CHOL_TOTAL', '210', 'Desirable: < 200; Borderline: 200 - 239; High: >= 240', true), v('TG', '120', '< 150', false, 'auto_accepted', null, 150, 'in_range')],
+    id: 'rl02-three-tiers', what: 'three tiers, the first read as words only; the result right under them cannot be told apart from a fourth line', pages: [[row(172, 'Total Cholesterol', '210', 'mg/dL', 'Desirable: < 200'), under(185, 'Borderline: 200 - 239'), under(198, 'High: >= 240'), row(214, 'Triglycerides', '120', 'mg/dL', '< 150')]],
+    values: [v('CHOL_TOTAL', '210', 'Desirable: < 200\u2026', true), v('TG', '120', '< 150\u2026', true)],
   },
   {
     id: 'rl03-comment-under-range', what: 'a comment right under the range is not joined', pages: [[row(172, 'HDL Cholesterol', '45', 'mg/dL', '> 40'), under(185, 'Interpret with history')]],
@@ -49,11 +49,11 @@ export const CASES = [
   },
   {
     id: 'rl07-limit-then-band', what: 'a first line read as a limit, then a band', pages: [[row(172, 'Total Cholesterol', '210', 'mg/dL', 'below 200'), under(185, '200 - 239 Borderline high'), under(198, '240 and above High')]],
-    values: [v('CHOL_TOTAL', '210', 'below 200; 200 - 239 Borderline high; 240 and above High', true)],
+    values: [v('CHOL_TOTAL', '210', 'below 200\u2026', true)],
   },
   {
     id: 'rl08-tiers-with-units', what: 'every band prints its unit', pages: [[row(172, 'Total Cholesterol', '210', 'mg/dL', TIERS[0]), under(185, TIERS[1]), under(198, TIERS[2])]],
-    values: [v('CHOL_TOTAL', '210', TIERS.join('; '), true)],
+    values: [v('CHOL_TOTAL', '210', `${TIERS[0]}\u2026`, true)],
   },
   {
     id: 'rl09-next-row-without-range', what: 'the next result prints no range on its own line: the line above it may be its own, so nothing is joined', pages: [[row(172, 'Total Cholesterol', '210', 'mg/dL', '< 200'), under(185, 'High: > 240'), row(198, 'Triglycerides', '120', 'mg/dL', ''), under(211, 'Desirable < 150')]],
@@ -70,6 +70,19 @@ export const CASES = [
   {
     id: 'rc03-bracket-name-below', what: 'control: a result whose name starts with a bracket leaves the limit of the row above', pages: [[row(172, 'Hemoglobin', '13.5', 'g/dL', '13.0 - 17.0'), row(185, '(Calculated) LDL Cholesterol', '90', 'mg/dL', 'Desirable < 100')]],
     values: [v('HGB', '13.5', '13.0 - 17.0', false, 'auto_accepted', 13, 17, 'in_range'), v(null, '90', 'Desirable < 100', false)],
+  },
+  {
+    id: 'rl12-word-in-value-column', what: 'a word in the value column on a band line does not end the look', pages: [[row(172, 'Total Cholesterol', '210', 'mg/dL', '< 200'), row(185, '', '(Calculated)', '', 'High: > 240')]],
+    values: [v('CHOL_TOTAL', '210', '< 200\u2026', true)],
+  },
+  {
+    id: 'rl13-band-above', what: 'the printed range begins on the line above the value', pages: [[under(172, 'Male:'), row(185, 'Hemoglobin', '13.5', 'g/dL', '12.0 - 15.0')]],
+    values: [v('HGB', '13.5', '12.0 - 15.0\u2026', true)],
+  },
+  {
+    id: 'rc04-name-line-settles', what: 'control: the name line of the next test comes before its bands', pages: [[row(172, 'Hemoglobin', '13.5', 'g/dL', '13.0 - 17.0'), row(188, 'Total Cholesterol', '', '', ''), under(204, 'Desirable: < 200')]],
+    // (the name line under it also holds the marker: it may be the rest of a split name)
+    values: [v(null, '13.5', '13.0 - 17.0', false, 'pending', 13, 17, 'in_range')],
   },
   {
     id: 'rc01-one-line-words', what: 'control: one line of words, then another result', pages: [[row(172, 'Total Cholesterol', '180', 'mg/dL', 'Desirable: < 200'), row(185, 'Triglycerides', '120', 'mg/dL', '< 150')]],

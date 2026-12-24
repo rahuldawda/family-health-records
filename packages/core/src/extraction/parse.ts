@@ -339,7 +339,7 @@ function isBandLine(seg: TextItem[], rangeX: number): boolean {
   return row === null || matchMarker(row.name, { section: '', unit: row.unit_text, reportNames: [] }).marker_code === null;
 }
 
-// what a continuation line may hold to be joined to the range: limits, a unit and these words, nothing else
+// limits as a range prints them, and the words that name a band
 const LIMIT = String.raw`(?:(?:<=?|>=?|\u2264|\u2265)|\b(?:below|less than|up ?to|above|over|more than)\b) ?=? ?\d+(?:[.,]\d+)*|\d+(?:[.,]\d+)* ?(?:(?:-|\u2013|\u2014|\bto\b) ?\d+(?:[.,]\d+)*|(?:and|or|&) (?:above|more|over|below|less|under)\b)`;
 const RE_LIMIT = new RegExp(LIMIT, 'i');
 const RE_LIMITS = new RegExp(LIMIT, 'gi');
@@ -347,149 +347,120 @@ const RE_DATE = /\d{1,4}[-/.]\d{1,2}[-/.]\d{2,4}/;
 const BAND_WORDS = new Set(('male males female females men women adult adults child children boys girls newborn infant infants pregnant pregnancy trimester first second third 1st 2nd 3rd '
   + 'pre post non menopausal premenopausal postmenopausal follicular luteal ovulation phase desirable optimal near borderline high low very normal deficient deficiency insufficient insufficiency '
   + 'sufficient sufficiency toxicity diabetes diabetic prediabetes prediabetic impaired risk moderate elevated above below years yrs months age good fair poor control excellent').split(' '));
-function isBandShaped(text: string): boolean {
-  if (!RE_LIMIT.test(text)) return false;
-  return text.replace(RE_LIMITS, ' ').replace(/\b\d{1,3} ?(?=(?:years|yrs|months)\b)/gi, '').split(/[\s:;,()|=]+/).every((t) => isUnitSpan(t) || t.toLowerCase().split('-').every((w) => w === '' || w === '&' || BAND_WORDS.has(w.replace(/\.$/, ''))));
-}
-/** A note under the test name ("Method: Direct", "(2 hours after meal)"): it is not part of the range and does not stop it. */
+/** Nothing beside the limits but units, ages and band words. */
+const onlyBandWords = (text: string): boolean => text.replace(RE_LIMITS, ' ').replace(/\b\d{1,3} ?(?=(?:years|yrs|months)\b)/gi, '').split(/[\s:;,()|=]+/)
+  .every((t) => isUnitSpan(t) || t.toLowerCase().split('-').every((w) => w === '' || w === '&' || BAND_WORDS.has(w.replace(/\.$/, ''))));
+const isBandShaped = (text: string): boolean => RE_LIMIT.test(text) && onlyBandWords(text);
+/** A band's name, with or without its limit: "Male:", "Adult female". */
+const isBandLabel = (text: string): boolean => /[a-z]/i.test(text) && onlyBandWords(text);
+/** A note under the test name ("Method: Direct", "(2 hours after meal)"). */
 const RE_NAME_NOTE = /^(?:method\b|\()/i;
 /** As long as a stored range can be (the database's check). */
 const MAX_RANGE_TEXT = 200;
 const textOf = (items: TextItem[]): string => items.map((i) => i.text).join(' ');
-const isTestName = (text: string): boolean => {
-  const m = matchMarker(text, { section: '', unit: null, reportNames: [] });
-  return m.marker_code !== null || /^(?:no_context|context_conflict|ambiguous_name|unit_conflict)$/.test(m.reason);
-};
-
-/** What goes on under a row's range: the lines to join to it, and whether that is all of it. `doubtAt` is the line of the next result when the lines above it may belong to either row. */
-interface RangeRest { joined: string[]; rects: Rect[]; whole: boolean; doubtAt?: number }
-
 const finishes = (i: TextItem): boolean => RE_FLAG.test(i.text) || isUnitSpan(i.text.replace(/^\(|\)$/g, ''));
-const columnOf = (line: Line, [x0, x1]: [number, number]): TextItem[] => line.items.filter((i) => i.x >= x0 - 1 && i.x < x1 - 1);
-/** The word a band opens with ("male", "desirable"); '' for one that opens with a number or a sign. */
-const opening = (text: string): string => /^[a-z]+/i.exec(text)?.[0].toLowerCase() ?? '';
+/** The name column ends this far before the value column. */
+const NAME_GAP = 40;
 
-/**
- * True when the line is another result: something stands in the value column (a number, a word, anything but a unit or a flag), or it reads as a result whose number is before the range
- * column. No range words are needed on it. A range that goes on never reaches past such a line. (A card has no columns of its own: only the second test applies.)
- */
-function isResultLine(seg: TextItem[], row: RawRow): boolean {
-  const rangeX = row.s.rangeX!;
-  if (!row.virtual) {
-    const left = Math.min(...row.s.valueRects.map((r) => r.x));
-    const right = Math.max(...row.s.valueRects.map((r) => r.x + r.w));
-    // a band printed under the value ("Female: above 50") is no result: it names whom it is for
-    if (seg.some((i) => i.x >= left - 40 && i.x <= right + 12 && i.x + i.w <= rangeX && !finishes(i) && !(RE_BAND_WORD.test(i.text) && isBandShaped(i.text)))) return true;
-  }
-  // "Female: above 50" reads as a result too, but its number is inside the range column; "Above 60 years: up to 56" under the name column is a band
-  if (!row.virtual && isBandLine(seg, rangeX)) return false;
-  return structureOf(seg)?.valueRects.some((r) => r.x < rangeX - 3) === true;
+/** A line with a result of its own: a real name in the name column, and a result beside it. A word under the value alone ("CLIA", "Fasting") makes no result. */
+function hasResult(seg: TextItem[], valueLeft: number, rangeX: number): boolean {
+  const row = isBandLine(seg, rangeX) ? null : structureOf(seg);
+  const isName = (text: string): boolean => /[a-z]{2}/i.test(text) && !onlyBandWords(text);
+  if (row && isName(row.name) && row.valueRects.some((r) => r.x >= valueLeft - NAME_GAP && r.x < rangeX - 3)) return true;
+  const lead = textOf(seg.filter((i) => i.x < valueLeft - NAME_GAP));
+  return isName(lead) && !RE_NAME_NOTE.test(lead) && seg.some((i) => i.x >= valueLeft - NAME_GAP && i.x + i.w <= rangeX && !finishes(i));
 }
-
-/** True when the lines under the next result's own range go on too: that range may be centred on its value, and then the line above it is its first. */
-function goesUnder(row: RawRow, at: Line, lines: Line[], column: (y: number) => [number, number], isHeader: (l: Line) => boolean): boolean {
-  const next = lines.find((l) => !l.virtual && l.y > at.y + 2.5 && columnOf(l, column(l.y)).length > 0);
-  if (!next || next.y - at.y > RANGE_NEXT_LINE || isHeader(next)) return false;
-  const seg = columnOf(next, column(next.y));
-  return !isResultLine(seg, row) && !seg.some((i) => RE_PAGE_FOOTER.test(i.text)) && seg.some((i) => i.x >= row.s.rangeX! - 3 && !finishes(i));
+/** The next result: a line with a result, or with a test's name that the dictionary knows. */
+function isNextResult(seg: TextItem[], valueLeft: number, rangeX: number): boolean {
+  if (hasResult(seg, valueLeft, rangeX)) return true;
+  const lead = textOf(seg.filter((i) => i.x < valueLeft - NAME_GAP));
+  if (lead === '' || onlyBandWords(lead)) return false;
+  const m = matchMarker(lead, { section: '', unit: null, reportNames: [] });
+  return m.marker_code !== null || /^(?:no_context|context_conflict|ambiguous_name|unit_conflict)$/.test(m.reason);
 }
 
 /**
- * Null when the range column does not go on below the row. Otherwise (another band, "Female: ...", "Pregnancy: ...") the first line alone is not the limit (clinical, 23 Dec 2026).
- * The next line decides that: it must be neither another result nor a column header; a method note under the name does not hide it; a unit or a flag alone under the range only
- * finishes the line. The lines after it are joined as long as each is a band (limits, a unit and band words), up to the next result, column header, footer or gap. `whole` is false
- * whenever there is a doubt that what is joined is all of this row's range and nothing but it. A page is read alone: see `rangeRunsOnTop` for a page break.
+ * True when anything near a row says its printed range is more than the words on its value line: a band or other words in the range column below, before the next result, or a band
+ * above that no result line holds. It leans to true: the words then end in "…" and no bound is read. No other line's words are ever stored. A page is read alone (`rangeRunsOnTop`).
  */
-function rangeGoesOn(row: RawRow, lines: Line[], column: (y: number) => [number, number], isHeader: (l: Line) => boolean): RangeRest | null {
+function rangeLooksCut(row: RawRow, lines: Line[], column: (y: number) => [number, number], isHeader: (l: Line) => boolean): boolean {
   const { s } = row;
-  if (s.rangeX === null) return null;
+  if (s.rangeX === null) return false;
   const rangeX = s.rangeX;
-  const from = Math.max(row.lastY, ...s.items.map(bottom));
+  const valueLeft = Math.min(...s.valueRects.map((r) => r.x));
   // a card has one column: only what is under its "Ref:" range counts
   const leftEdge = row.virtual ? rangeX - 3 : Math.max(...s.valueRects.map((r) => r.x + r.w)) - 3;
-  const rest: RangeRest = { joined: [], rects: [], whole: true };
-  let found = false;
-  // a line of the name column that is no note was passed: it may be a result this parser cannot read, so nothing below it is joined
-  let passed = false;
-  let prev = from;
+  const look = (from: number, down: 1 | -1): boolean => {
+    let prev = from;
+    for (const line of down === 1 ? lines : [...lines].reverse()) {
+      if (line.virtual || (line.y - from) * down <= 2.5) continue;
+      if ((line.y - prev) * down > RANGE_NEXT_LINE) return false;
+      const [x0, x1] = column(line.y);
+      const seg = line.items.filter((i) => i.x >= x0 - 1 && i.x < x1 - 1);
+      if (seg.length === 0) continue;
+      if (isHeader(line) || seg.some((i) => RE_PAGE_FOOTER.test(i.text))) return false;
+      const words = textOf(seg.filter((i) => i.x >= leftEdge && i.x + i.w >= rangeX - 3 && !finishes(i)));
+      if (down === 1) {
+        if (!row.virtual && isBandLine(seg, rangeX)) return true;
+        if (isNextResult(seg, valueLeft, rangeX)) return false;
+        if (words !== '') return true;
+      } else {
+        // above, only a band says so: a column caption or a date does not
+        if (hasResult(seg, valueLeft, rangeX)) return false;
+        if (isBandLine(seg, rangeX) || isBandLabel(textOf(seg)) || (/\d/.test(words) && !RE_DATE.test(words))) return true;
+      }
+      prev = line.y;
+    }
+    return false;
+  };
+  return look(Math.max(row.lastY, ...s.items.map(bottom)), 1) || (!row.virtual && look(Math.min(...s.items.map(bottom)), -1));
+}
+
+/** The range column goes on to the line just below the row: another band, or words there that are no result of their own. */
+function nextLineGoesOn(row: RawRow, lines: Line[], column: (y: number) => [number, number], isHeader: (l: Line) => boolean): boolean {
+  const { s } = row;
+  if (s.rangeX === null) return false;
+  const from = Math.max(row.lastY, ...s.items.map(bottom));
+  // a card has one column: only what is under its "Ref:" range counts
+  const leftEdge = row.virtual ? s.rangeX - 3 : Math.max(...s.valueRects.map((r) => r.x + r.w)) - 3;
   for (const line of lines) {
     if (line.virtual || line.y <= from + 2.5) continue;
-    if (line.y - prev > RANGE_NEXT_LINE) break;
-    const seg = columnOf(line, column(line.y));
+    if (line.y - from > RANGE_NEXT_LINE) return false;
+    const [x0, x1] = column(line.y);
+    const seg = line.items.filter((i) => i.x >= x0 - 1 && i.x < x1 - 1);
     if (seg.length === 0) continue;
-    if (isHeader(line) || seg.some((i) => RE_PAGE_FOOTER.test(i.text))) break;
+    if (isHeader(line)) return false;
+    if (!row.virtual && isBandLine(seg, s.rangeX)) return true;
     const right = seg.filter((i) => i.x >= leftEdge);
-    const lead = textOf(seg.filter((i) => i.x < leftEdge));
-    const note = RE_NAME_NOTE.test(lead);
-    // another result, or a test's name: the run ends here. The lines taken so far may be that result's own, printed above its value
-    const result = isResultLine(seg, row);
-    if (result || (lead !== '' && !note && isTestName(lead) && !isBandLine(seg, rangeX))) {
-      // a next result without a value still prints a range: its own range is never taken
-      const own = seg.filter((i) => i.x >= rangeX - 3 && !finishes(i));
-      if (!result && own.length > 0) found = true;
-      if (rest.joined.length === 0) break;
-      if (own.length === 0) rest.whole = false;
-      // its range starts on its own line but goes on under it too: centred, unless it opens as ours does ("Male:" and "Male:")
-      else if (goesUnder(row, line, lines, column, isHeader) && (opening(own[0]!.text) === '' || opening(own[0]!.text) !== opening(s.ref_range_text ?? ''))) { rest.whole = false; rest.doubtAt = line.y; }
-      break;
-    }
-    const body = note ? right : seg;
-    let part = body;
-    if (row.virtual || body.length === 0 || !isBandLine(body, rangeX)) {
-      if (!right.some((i) => i.x + i.w >= rangeX - 3)) {
-        // nothing in the range column: after a band, a line of the name column does not end the range (a comment under the last result is common)
-        if (!found) break;
-        if (!note && !seg.every(finishes)) passed = true;
-        prev = line.y;
-        continue;
-      }
-      if (right.every(finishes)) { if (!found) break; prev = line.y; continue; }
-      part = lead === '' || note ? right : seg;
-    }
-    found = true;
-    const text = textOf(part);
-    if (passed || !isBandShaped(text)) { rest.whole = false; break; }
-    rest.joined.push(text);
-    rest.rects.push(...part.map((i) => ({ x: i.x, y: i.y, w: i.w, h: i.h })));
-    prev = line.y;
+    if (!right.some((i) => i.x + i.w >= s.rangeX! - 3)) return false;
+    // another result has its value before the range column; "Female: above 50" reads as a row too, but its number is inside the range column
+    if (!row.virtual && structureOf(seg)?.valueRects.some((r) => r.x < s.rangeX! - 3)) return false;
+    return !right.every(finishes) && !right.some((i) => RE_PAGE_FOOTER.test(i.text));
   }
-  // a card's lines are not in columns: nothing under it is joined
-  if (row.virtual) rest.whole = false;
-  return found ? rest : null;
+  return false;
 }
 
-/** A range that goes on gives no bounds. Its lines are joined in the page's order; when they cannot all be, the first line ends in "…" so that it does not look complete. */
-function takeRest(s: Structure, rest: RangeRest): void {
-  s.ref_low = null;
-  s.ref_high = null;
-  const first = s.ref_range_text;
-  if (first === null || first.length > MAX_RANGE_TEXT || (rest.whole && rest.joined.length === 0)) return;
-  const all = [first, ...rest.joined].join('; ');
-  if (rest.whole && all.length <= MAX_RANGE_TEXT) { s.ref_range_text = all; s.rects.push(...rest.rects); }
-  else s.ref_range_text = cut(first);
-}
-const cut = (first: string): string => `${first.slice(0, MAX_RANGE_TEXT - 1)}\u2026`;
-/** True when a range has limits, read as bounds or only printed ("Desirable: < 200"). A date is not a limit. */
-const hasLimits = (text: string | null, low: number | null, high: number | null): boolean => low !== null || high !== null || (text !== null && RE_LIMIT.test(text) && !RE_DATE.test(text));
+const cut = (words: string): string => `${words.slice(0, MAX_RANGE_TEXT - 1)}\u2026`;
+/** True when a range says limits, read as bounds or only printed ("Desirable: < 200"), or opens a band ("Male:"). A date is not a limit. */
+const hasLimits = (text: string | null, low: number | null, high: number | null): boolean => low !== null || high !== null || (text !== null && ((RE_LIMIT.test(text) && !RE_DATE.test(text)) || isBandLabel(text)));
 
-/** A result at the foot of a page whose range may go on over the break, and where its range column starts. */
-export interface OpenRange { row: ParsedRow; rangeX: number }
+/** A result at the foot of a page whose range may go on over the break, and where its value and range columns start. */
+export interface OpenRange { row: ParsedRow; valueLeft: number; rangeX: number }
 
-/** True when the page opens, before its first result, with a line that holds limits in that range column and nothing else: the range at the foot of the page before may go on there. */
-export function rangeRunsOnTop(page: unknown, rangeX: number): boolean {
+/** True when the page opens, before its first result, with a band in that range column: the range at the foot of the page before may go on there. */
+export function rangeRunsOnTop(page: unknown, { valueLeft, rangeX }: Pick<OpenRange, 'valueLeft' | 'rangeX'>): boolean {
   if (!valid(page)) return false;
   for (const line of groupLines(page.items.map((i) => ({ ...i, text: i.text.trim() })).filter((i) => i.text !== ''))) {
-    if (structureOf(line.items)?.valueRects.some((r) => r.x < rangeX - 3)) return false;
-    const text = textOf(line.items);
-    if (line.items.every((i) => i.x >= rangeX - 3) && RE_LIMIT.test(text) && !RE_DATE.test(text)) return true;
+    if (hasResult(line.items, valueLeft, rangeX) && structureOf(line.items)) return false;
+    if (isBandShaped(textOf(line.items.filter((i) => i.x >= rangeX - 3 && !finishes(i))))) return true;
   }
   return false;
 }
 
 /** The same row when its range goes on over a page break: no bounds, and the words end in "…". */
 export function cutAtPageBreak(row: ParsedRow): ParsedRow {
-  const first = row.ref_range_text?.replace(/\u2026$/, '').split('; ')[0] ?? null;
-  return { ...row, ref_range_text: first === null ? null : cut(first), ref_low: null, ref_high: null, range_scale_mismatch: false, range_continues: true };
+  const words = row.ref_range_text?.replace(/\u2026$/, '') ?? null;
+  return { ...row, ref_range_text: words === null || words.length > MAX_RANGE_TEXT ? words : cut(words), ref_low: null, ref_high: null, range_scale_mismatch: false, range_continues: true };
 }
 
 /** The rows of a page and the state the next page continues from; null when the page cannot be read (not an object, items not a list, a bad box). Never throws. */
@@ -587,21 +558,20 @@ export function readPage(page: unknown, carry?: PageState): { rows: ParsedRow[];
     state.panel = panels[0] ?? null;
     if (namedLater !== null) for (const r of unstated) r.headings.push(namedLater);
 
-    // the lines above these result lines may have been the result's own: its range is not known to be whole
-    const doubted: { seg: number; y: number }[] = [];
     for (const r of raws) {
       const column = (y: number): [number, number] => {
         const starts = startsFor(y);
         return starts.length >= 2 ? [r.seg === 0 ? -Infinity : starts[r.seg] ?? Infinity, starts[r.seg + 1] ?? Infinity] : [-Infinity, Infinity];
       };
-      // a second line holds the value either way, read as bounds or only printed
-      if (r.s.reversed || !hasLimits(r.s.ref_range_text, r.s.ref_low, r.s.ref_high)) continue;
-      const rest = rangeGoesOn(r, lines, column, isHeader);
-      const unsure = doubted.some((d) => d.seg === r.seg && r.s.items.some((i) => Math.abs(bottom(i) - d.y) <= 2.5));
-      if (!rest && !unsure) continue;
-      if (rest?.doubtAt !== undefined) doubted.push({ seg: r.seg, y: rest.doubtAt });
-      takeRest(r.s, unsure ? { joined: [], rects: [], whole: false } : rest!);
+      const words = r.s.ref_range_text;
+      if (r.s.reversed || !hasLimits(words, r.s.ref_low, r.s.ref_high)) continue;
+      const looksCut = rangeLooksCut(r, lines, column, isHeader);
+      // where the next test's name settles that the line below is not ours, the words stand as they are; the bounds are still not read
+      if (!looksCut && !((r.s.ref_low !== null || r.s.ref_high !== null) && nextLineGoesOn(r, lines, column, isHeader))) continue;
+      r.s.ref_low = null;
+      r.s.ref_high = null;
       r.rangeContinues = true;
+      if (looksCut && words !== null && words.length <= MAX_RANGE_TEXT) r.s.ref_range_text = cut(words);
     }
 
     const names = [...state.reportNames, ...raws.map((r) => r.s.name)];
@@ -636,7 +606,7 @@ export function readPage(page: unknown, carry?: PageState): { rows: ParsedRow[];
         held: r.held || otherNamed || beside !== null,
       };
       rows.push(row);
-      foot.set(r.seg, s.rangeX !== null && !s.reversed && hasLimits(row.ref_range_text, row.ref_low, row.ref_high) ? { row, rangeX: s.rangeX } : null);
+      foot.set(r.seg, s.rangeX !== null && !s.reversed && hasLimits(s.ref_range_text, row.ref_low, row.ref_high) ? { row, valueLeft: Math.min(...s.valueRects.map((v) => v.x)), rangeX: s.rangeX } : null);
     }
     rows.sort((a, b) => a.bbox[1] - b.bbox[1] || a.bbox[0] - b.bbox[0]);
     state.reportNames = names;

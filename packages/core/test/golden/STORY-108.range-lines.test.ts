@@ -1,5 +1,5 @@
-// STORY-108 (golden): a printed range on more than one line is kept whole, joined in the page's order, or says with "…" that it is not; it never gives a bound, a status or an
-// auto-accepted value. The synthetic reports of fixtures/range-lines are read as the web reads a PDF, with the auto-accept switch ON.
+// STORY-108 (golden): a printed range on more than one line is never joined: the value line's own words are stored, ending in "…", with no bound, no status and no auto-accepted
+// value. The synthetic reports of fixtures/range-lines are read as the web reads a PDF, with the auto-accept switch ON.
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
