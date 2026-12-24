@@ -40,12 +40,19 @@ describe('STORY-057 AC-6 header, labels, values line (Android)', () => {
     const ids = all(screen({ labels: ['not_optimised'], handwritten: true, removedPages: 2 }), (e) => /^report-(title|person|added-by|type|date|lab|doctor|chip-not-optimised|chip-handwritten|pages|removed-pages|values-line)$/.test(e.attrs['data-testid'] ?? '')).map((e) => e.attrs['data-testid']);
     expect(ids).toEqual(['report-title', 'report-person', 'report-added-by', 'report-type', 'report-date', 'report-lab', 'report-doctor', 'report-chip-not-optimised', 'report-chip-handwritten', 'report-pages', 'report-removed-pages', 'report-values-line']);
   });
+  it('STORY-057 AC-6 a report with no date says its values cannot show in Trends, and never that they are on the charts', () => {
+    for (const values of [{ read: 4, checked: 4, waiting: 0 }, { read: 5, checked: 3, waiting: 2 }, { read: 5, checked: 0, waiting: 5 }]) {
+      const line = at(screen({ documentDate: null, values }), 'report-values-line');
+      expect(line).toContain('This report has no date, so its values cannot show in Trends.');
+      expect(line).not.toMatch(/on the charts|(is|are) in Trends/);
+    }
+  });
   it('STORY-057 AC-6 the values line, five cases', () => {
-    expect(at(screen({ values: { read: 5, checked: 0, waiting: 5 } }), 'report-values-line')).toContain('5 values were read from this report. They are not on the charts yet.');
-    expect(at(screen({ values: { read: 5, checked: 3, waiting: 2 } }), 'report-values-line')).toContain('3 values are on the charts. 2 are waiting to be checked.');
-    expect(at(screen({ values: { read: 4, checked: 4, waiting: 0 } }), 'report-values-line')).toContain('4 values are on the charts.');
-    expect(at(screen({ values: { read: 0, checked: 0, waiting: 0 } }), 'report-values-line')).toContain('No values were read from this report. You can open it any time.');
-    expect(at(screen({ photo: true, values: { read: 0, checked: 0, waiting: 0 } }), 'report-values-line')).toContain('The app has not read the values in this file yet.');
+    expect(at(screen({ values: { read: 5, checked: 0, waiting: 5 } }), 'report-values-line')).toContain('5 values were read from this report. They are waiting to be checked.');
+    expect(at(screen({ values: { read: 5, checked: 3, waiting: 2 } }), 'report-values-line')).toContain('3 values are in Trends. 2 values are waiting to be checked.');
+    expect(at(screen({ values: { read: 4, checked: 4, waiting: 0 } }), 'report-values-line')).toContain('4 values are in Trends.');
+    expect(at(screen({ values: { read: 0, checked: 0, waiting: 0 } }), 'report-values-line')).toContain('The app has no values from this report. If it has test results, check them on your own copy.');
+    expect(at(screen({ photo: true, values: { read: 0, checked: 0, waiting: 0 } }), 'report-values-line')).toContain('The app did not read values from this file. If it has test results, check them on your own copy.');
   });
 });
 
