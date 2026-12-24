@@ -60,19 +60,12 @@ tags:
     optional: true
 - assertNotVisible:
     id: trend-row-see-7e000000-0000-4000-8000-0000000003ef
-# the last row of the list: fast to the key under the list, then up at the default speed
-- scrollUntilVisible:
-    element:
-      id: trend-key-1
-    direction: DOWN
-    speed: 90
-    timeout: 60000
-    optional: true
+# the last row of total cholesterol: the rows of LDL and HDL follow it in this list, so it is looked for from above (job 159353623141)
 - scrollUntilVisible:
     element:
       id: trend-row-see-7e000000-0000-4000-8000-00000000040d
-    direction: UP
-    timeout: 60000
+    direction: DOWN
+    timeout: 120000
 - assertVisible:
     id: trend-row-see-7e000000-0000-4000-8000-00000000040d
     text: "See on report.*"
