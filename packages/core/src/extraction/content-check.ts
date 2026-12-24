@@ -17,13 +17,20 @@ function keyOf(a: ContentAsk): string {
   return a.docDate && lab !== '' && readsValues(a.docType) ? JSON.stringify([a.personId, a.docDate, lab]) : '';
 }
 
+/** The button pressed while the check had not ended. */
+export type KeptPress = 'report' | 'anyway';
+
 export interface ContentGate {
+  /** Keeps a press until the check ends, forgets it (a field changed), or says what is kept. A second press replaces nothing: the caller keeps one. */
+  keep(by: KeptPress): void;
+  drop(): void;
+  kept(): KeptPress | null;
   /** Asks again when the fields that decide have changed since the last ask. True while an answer is awaited. */
   ask(of: ContentAsk): boolean;
   /** The connection came back: a check that failed runs once more. */
   retry(): void;
   running(): boolean;
-  /** The answer for the fields last asked about; null while it is awaited. */
+  /** The last answer. While the next one for the same person is awaited the earlier one stays, so what is on screen does not move under a press; `running` says it is not final. */
   answer(): ContentCheck | null;
 }
 
@@ -33,18 +40,23 @@ export function contentGate(run: ((of: ContentAsk) => Promise<ContentCheck>) | u
   let answer: ContentCheck | null = first?.check ?? null;
   let waiting = false;
   let turn = 0;
+  let kept: KeptPress | null = null;
   const start = (): void => {
     const mine = ++turn;
-    answer = null; waiting = false;
-    if (!run || !of || key === '') { changed(); return; }
+    waiting = false;
+    if (!run || !of || key === '') { answer = null; changed(); return; }
     waiting = true; changed();
     void run(of).catch((): ContentCheck => ({ ok: false })).then((c) => {
       if (mine !== turn) return; // an older answer is for fields that have changed since
       answer = c; waiting = false; changed();
     });
   };
+  const hold = (by: KeptPress | null): void => { if (kept !== by) { kept = by; changed(); } };
   return {
-    ask(next) { const k = keyOf(next); if (k !== key) { key = k; of = next; start(); } return waiting; },
+    keep: hold,
+    drop: () => hold(null),
+    kept: () => kept,
+    ask(next) { const k = keyOf(next); if (k !== key) { if (next.personId !== of?.personId) answer = null; key = k; of = next; start(); } return waiting; },
     retry() { if (answer !== null && !answer.ok) start(); },
     running: () => waiting,
     answer: () => answer,

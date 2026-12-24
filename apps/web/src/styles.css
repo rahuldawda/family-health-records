@@ -338,6 +338,10 @@ h2.ec-label { font-size: inherit; line-height: inherit; }
 .upload-choose-another { min-height: var(--size-target-main); }
 .upload-text-button { min-height: var(--size-target); }
 .upload-save--calm { min-height: var(--size-target-calm); }
+/* STORY-010: the room of "Checking for repeats..." is kept while there is nothing to say, so the buttons below do not move */
+.upload-check-room { display: grid; }
+.upload-check-room > * { grid-area: 1 / 1; margin-block: 0; }
+.upload-check-size { visibility: hidden; }
 .upload-text-button--calm { min-height: var(--size-target-calm); }
 .upload-page .upload-line { margin: var(--space-3) 0; overflow-wrap: break-word; }
 .upload-refused-head { display: flex; align-items: flex-start; gap: var(--space-2); }

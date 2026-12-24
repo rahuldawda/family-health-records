@@ -67,3 +67,38 @@ describe('STORY-010 AC-4 Android: the check screen', () => {
     expect(onSave).toHaveBeenCalledTimes(1);
   });
 });
+
+async function changed() {
+  let answer!: (c: unknown) => void;
+  sameContent.mockImplementation(() => new Promise((r) => { answer = r; }));
+  const s = screen(none);
+  await s.call('upload-lab', 'onChangeText', 'Other Lab');
+  await s.call('upload-lab', 'onBlur');
+  return { ...s, answer: async (c: unknown) => { answer(c); await new Promise((r) => setTimeout(r, 0)); await s.node('upload-save'); await s.node('upload-save'); } };
+}
+
+describe('STORY-010 AC-4 Android: one press on Save is enough', () => {
+  it.each([['no repeat', none], ['a failed check', { ok: false }]])('STORY-010 pressed during the check, then %s: saved once; the button says it is checking', async (_n, result) => {
+    const s = await changed();
+    await s.call('upload-save', 'onPress');
+    expect((await s.node('upload-save'))!.props['accessibilityLabel'] ?? JSON.stringify(await s.node('upload-save'))).toContain('upload.repeat.checking');
+    await s.call('upload-save', 'onPress');
+    expect(onSave).not.toHaveBeenCalled();
+    await s.answer(result);
+    expect(onSave).toHaveBeenCalledTimes(1);
+  });
+  it('STORY-010 pressed during the check, then a repeat: nothing saved, the warning shows', async () => {
+    const s = await changed();
+    await s.call('upload-save', 'onPress');
+    await s.answer(match);
+    expect(onSave).not.toHaveBeenCalled();
+    expect(await s.node('upload-repeat-content')).toBeDefined();
+  });
+  it('STORY-010 a field changed after the press drops it', async () => {
+    const s = await changed();
+    await s.call('upload-save', 'onPress');
+    await s.call('upload-lab', 'onChangeText', 'Third Lab');
+    await s.answer(none);
+    expect(onSave).not.toHaveBeenCalled();
+  });
+});

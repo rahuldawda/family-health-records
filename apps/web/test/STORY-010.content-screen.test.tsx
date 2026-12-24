@@ -53,12 +53,13 @@ describe('STORY-010 AC-4 web: the check screen', () => {
     await s.draw();
     expect(sameContent).not.toHaveBeenCalled();
     (await s.el('upload-lab'))['onBlur']();
-    expect((await s.warning())['checking']).toBe(true);
+    expect(byId(await s.draw(), 'upload-repeat-checking')).toBeDefined();
     expect(sameContent).toHaveBeenCalledWith({ personId: 'asha', docType: 'lab_report', docDate: '2026-06-14', lab: 'Other Lab' });
     (await s.el('upload-save'))['onClick']();
     expect(onSave).not.toHaveBeenCalled();
     answer(match); await new Promise((r) => setTimeout(r, 0));
-    expect((await s.warning())).toMatchObject({ checking: false, view: { id: 'content' } });
+    expect((await s.warning())).toMatchObject({ view: { id: 'content' } });
+    expect(byId(await s.draw(), 'upload-repeat-checking')).toBeUndefined();
   });
   it('STORY-010 a field changed and Save pressed before it was left: asked first, nothing saved', async () => {
     const s = screen(none);
@@ -78,5 +79,60 @@ describe('STORY-010 AC-4 web: the check screen', () => {
     expect((await s.warning())['view']).toMatchObject({ id: 'content' });
     (await s.warning())['onSaveAnyway']();
     expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ lab: null }));
+  });
+});
+
+/** Leave the lab field with a new name, with the check held open. */
+async function changed(first: typeof match | typeof none = none) {
+  let answer!: (c: unknown) => void;
+  sameContent.mockImplementation(() => new Promise((r) => { answer = r; }));
+  const s = screen(first);
+  (await s.el('upload-lab'))['onChange']({ target: { value: 'Other Lab' } });
+  (await s.el('upload-lab'))['onBlur']();
+  return { ...s, answer: async (c: unknown) => { answer(c); await new Promise((r) => setTimeout(r, 0)); await s.draw(); await s.draw(); } };
+}
+
+describe('STORY-010 AC-4 web: one press on Save is enough', () => {
+  it.each([['no repeat', none], ['a failed check', { ok: false }]])('STORY-010 pressed during the check, then %s: saved once, without a second press', async (_n, result) => {
+    const s = await changed();
+    (await s.el('upload-save'))['onClick']();
+    expect((await s.el('upload-save'))['aria-busy']).toBe(true);
+    (await s.el('upload-save'))['onClick']();
+    expect(onSave).not.toHaveBeenCalled();
+    await s.answer(result);
+    expect(onSave).toHaveBeenCalledTimes(1);
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ lab: 'Other Lab' }));
+  });
+  it('STORY-010 pressed during the check, then a repeat: nothing saved, the warning shows', async () => {
+    const s = await changed();
+    (await s.el('upload-save'))['onClick']();
+    await s.answer(match);
+    expect(onSave).not.toHaveBeenCalled();
+    expect((await s.warning())['view']).toMatchObject({ id: 'content' });
+    expect((await s.el('upload-save'))['aria-busy']).toBeUndefined();
+  });
+  it('STORY-010 a field changed after the press drops it', async () => {
+    const s = await changed();
+    (await s.el('upload-save'))['onClick']();
+    (await s.el('upload-lab'))['onChange']({ target: { value: 'Third Lab' } });
+    await s.answer(none);
+    expect(onSave).not.toHaveBeenCalled();
+  });
+  it('STORY-010 a warning on screen stays while its fields are checked again, and "Save anyway" pressed then is kept', async () => {
+    const s = await changed(match);
+    expect((await s.warning())['view']).toMatchObject({ id: 'content' });
+    (await s.warning())['onSaveAnyway']();
+    await s.answer(none);
+    expect(onSave).toHaveBeenCalledTimes(1);
+  });
+  it('STORY-010 the room for the checking line is there before the check, and pressing a button does not leave the field first', async () => {
+    const s = screen(none);
+    expect(byId(await s.draw(), 'upload-check-room')).toBeDefined();
+    expect(byId(await s.draw(), 'upload-repeat-checking')).toBeUndefined();
+    for (const id of ['upload-save', 'upload-cancel']) {
+      const preventDefault = vi.fn();
+      (await s.el(id))['onMouseDown']({ preventDefault });
+      expect(preventDefault, id).toHaveBeenCalled();
+    }
   });
 });

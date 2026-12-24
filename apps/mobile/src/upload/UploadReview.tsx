@@ -105,16 +105,39 @@ export function UploadReview(p: UploadReviewProps) {
     scroller.current?.scrollTo({ y: Math.max(0, warningY.current - space[4]), animated: true });
     focusNode({ handleOf: (n) => findNodeHandle(n as never) ?? null, setFocus: (h) => AccessibilityInfo.setAccessibilityFocus(h) }, refs.current['repeat-skip']);
   };
-  const press = () => { if (off) return; if (askContent(form) && fileView === null) { setTouched(true); return; } if (blocked) { setTouched(true); if (reason === null && view !== null && !checking) toWarning(); return; } setPressed('report'); p.onSave(values()); };
-  // the second button saves at once; it waits only for what Save report waits for besides the warning
-  const pressAnyway = () => { if (off) return; if (askContent(form) && fileView === null) { setTouched(true); return; } if (reason !== null || checking) { setTouched(true); return; } setPressed('anyway'); p.onSave(values()); };
+  const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
+  const warningY = useRef(0);
+  const onWarningLayout = (e: LayoutChangeEvent) => { warningY.current = e.nativeEvent.layout.y; };
+  // one press is enough: a press that finds the check unfinished is kept, and acted on when it ends; a field changed or Cancel drops it
+  const kept = gate.kept();
+  const send = () => p.onSave(values());
+  const act = (by: 'report' | 'anyway') => {
+    if (off || kept !== null) return;
+    setPressed(by);
+    // "Save anyway" answers the warning that is on screen, so it asks nothing new
+    if (by === 'report') askContent(form);
+    if (reason !== null) { setTouched(true); return; }
+    const answered = gate.answer();
+    if (by === 'report' && fileView !== null) { toWarning(); return; }
+    if (p.checking === true || (fileView === null && gate.running())) { gate.keep(by); AccessibilityInfo.announceForAccessibility(t('upload.repeat.checking')); return; }
+    if (by === 'report' && answered?.ok && answered.match !== null) { toWarning(); return; }
+    send();
+  };
+  const press = () => act('report');
+  // the second button saves at once; it waits only for a check that has not ended
+  const pressAnyway = () => act('anyway');
+  useEffect(() => {
+    if (kept === null || checking) return;
+    gate.drop();
+    if (off || reason !== null) return;
+    if (view !== null && (kept === 'report' || fileView === null && sameAs !== null)) { toWarning(); return; }
+    send();
+  });
   const anywayHint = [!p.online ? t('upload.offlineSavePhone') : null, reason !== null || checking ? reasonText : null].filter(Boolean).join('. ') || undefined;
   const issueOf = (text: string) => dateIssue(parseTypedDate(text), today);
   const issue = form ? dateIssue(form.date, today) : null;
-  const edit = (f: ReviewForm) => { if (!locked) setForm(f); };
+  const edit = (f: ReviewForm) => { if (locked) return; if (f !== form) gate.drop(); setForm(f); };
 
-  const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
-  const warningY = useRef(0);
   // a warning that appears after a re-check is not on screen when the page opens, so it is said once (contract section 6)
   const wasChecking = useRef(false);
   const sentence = view ? sentenceOf(t, view) : '';
@@ -122,7 +145,6 @@ export function UploadReview(p: UploadReviewProps) {
     if (wasChecking.current && !checking && sentence !== '') void AccessibilityInfo.announceForAccessibility(sentence);
     wasChecking.current = checking;
   }, [checking, sentence]);
-  const onWarningLayout = (e: LayoutChangeEvent) => { warningY.current = e.nativeEvent.layout.y; };
 
   const pickPerson = (id: string) => {
     if (!form || locked) return;
@@ -180,7 +202,7 @@ export function UploadReview(p: UploadReviewProps) {
       footer={<>
         {p.failed ? <Banner error testID="upload-save-failed">{p.failure === 'limit' ? t('upload.saveLimit') : t('upload.saveFailed')}</Banner> : null}
         {unsureShown ? <Banner testID="upload-save-unsure">{t('upload.saveUnsure')}</Banner> : null}
-        <Button kind="primary" testID="upload-save" label={p.saving ? t('upload.saving') : t('upload.saveReport')} disabled={off || blocked} hint={unsureShown ? t('upload.saveUnsure') : describedBy} pressWhenDisabled onPress={press} />
+        <Button kind="primary" testID="upload-save" label={p.saving ? t('upload.saving') : kept !== null ? t('upload.repeat.checking') : t('upload.saveReport')} disabled={off || blocked} hint={unsureShown ? t('upload.saveUnsure') : describedBy} pressWhenDisabled onPress={press} />
         <Button kind="text" testID="upload-cancel" label={t('upload.cancel')} onPress={p.onCancel} />
       </>}
     >
@@ -228,7 +250,7 @@ export function UploadReview(p: UploadReviewProps) {
         </>
       ) : null}
       {!form ? lines : null}
-      <View onLayout={onWarningLayout}><RepeatWarning calm={calm} skipRef={(n) => { refs.current['repeat-skip'] = n; }} view={view} failed={checkFailed && !checking} checking={checking} who={who} saving={p.saving} pressed={pressed} blocked={reason !== null || checking || !p.online} hint={anywayHint} onSkip={() => p.onSkip?.()} onSaveAnyway={pressAnyway} /></View>
+      <View onLayout={onWarningLayout}><RepeatWarning calm={calm} skipRef={(n) => { refs.current['repeat-skip'] = n; }} view={view} failed={checkFailed && p.checking !== true} checking={p.checking === true && !p.unsure} who={who} saving={p.saving} pressed={pressed} blocked={reason !== null || p.checking === true || !p.online} hint={anywayHint} onSkip={() => p.onSkip?.()} onSaveAnyway={pressAnyway} /></View>
       <View accessibilityLiveRegion="polite" importantForAccessibility="yes"><Text style={{ height: 0, opacity: 0 }}>{announce}</Text></View>
       {/* not with the unsure sentence: choosing the file again could then make a second copy */}
       {!p.online && !p.unsure ? <Body testID="upload-offline-reason" muted>{t('upload.offlineSavePhone')}</Body> : null}

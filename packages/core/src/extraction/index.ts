@@ -47,6 +47,6 @@ export type { UploadFamily } from './upload-family.ts';
 export { findContentDuplicate, isContentDuplicate, matchesOf, normaliseLab, pickWarning, trashDeleteDay, warningView, contentWarning } from './duplicates.ts';
 export type { ContentCheck, ContentRead } from './duplicates.ts';
 export { contentAskOf, contentGate } from './content-check.ts';
-export type { ContentAsk, ContentGate } from './content-check.ts';
+export type { ContentAsk, ContentGate, KeptPress } from './content-check.ts';
 export type { ContentKey, DuplicateCheck, Match, Picked, WarningKind, WarningView } from './duplicates.ts';
 export { paintsPicture } from './text-source.ts';

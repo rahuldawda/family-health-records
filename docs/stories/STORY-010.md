@@ -19,6 +19,8 @@
 
 AC-3 v1 (23 Dec 2026): proven with two text PDFs of the same report with different bytes (golden: fx01/fx36). Photo part open for v1.1: photo of the print is not tested; AC-3 is not done.
 
+Known limit, v1: Calm does not save the lab or hospital (S5-A8), so a report first saved in Calm is not flagged later.
+
 ## Edge cases
 - Empty: report with no values - not compared on values; no flag.
 - Error: comparison data unavailable - user told the check could not run, may save anyway.
