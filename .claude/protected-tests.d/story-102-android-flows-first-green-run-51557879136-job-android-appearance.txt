@@ -1,0 +1,8 @@
+# STORY-102: Android flows, first green run 51557879136 (job android appearance)
+e2e/mobile/STORY-102-live-calm.yaml
+e2e/mobile/STORY-102-live-field.yaml
+e2e/mobile/STORY-102-live-form-again.yaml
+e2e/mobile/STORY-102-live-form.yaml
+e2e/mobile/STORY-102-live-look.yaml
+e2e/mobile/STORY-102-open-state.yaml
+e2e/mobile/STORY-102-secure-followed.yaml
