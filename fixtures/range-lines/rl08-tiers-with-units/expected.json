@@ -6,7 +6,7 @@
     {
       "marker_code": "CHOL_TOTAL",
       "value_text": "210",
-      "ref_range_text": "Desirable: below 200 mg/dL; Borderline high: 200 - 239 mg/dL; High: 240 and above mg/dL",
+      "ref_range_text": "Desirable: below 200 mg/dL…",
       "ref_low": null,
       "ref_high": null,
       "range_continues": true,

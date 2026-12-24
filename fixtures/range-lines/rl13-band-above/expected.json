@@ -1,0 +1,17 @@
+{
+  "fixture_id": "rl13-band-above",
+  "synthetic": true,
+  "description": "the printed range begins on the line above the value",
+  "values": [
+    {
+      "marker_code": "HGB",
+      "value_text": "13.5",
+      "ref_range_text": "12.0 - 15.0…",
+      "ref_low": null,
+      "ref_high": null,
+      "range_continues": true,
+      "status": "no_range",
+      "routing": "pending"
+    }
+  ]
+}

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// Amendment to ONE of the qa-lead's STORY-108 tests (branch fix/range-two-lines; document-processing, 24 Dec 2026). TWO CHANGED ASSERTIONS, for the qa-lead to judge.
-// The parser now joins the lines of a printed range (team lead's task: "Male: 13.0 - 17.0" alone on a woman's result looks complete). Both assertions expected the first line only:
-//   1. the eight two-line cases:          ref_range_text: range   ->   `${range}; ${second}`
+// Amendment to ONE of the qa-lead's STORY-108 tests (branch fix/range-two-lines; document-processing, 24 Dec 2026). TWO CHANGED ASSERTIONS, for the qa-lead to judge AGAIN:
+// the join of the first version of this script was taken out. A range that goes on now keeps its own line's words and ends in "…", so that it does not look complete.
+//   1. the eight two-line cases:          ref_range_text: range   ->   `${range}\u2026`
 //   2. the two method-note cases:         the same change
 // Unchanged in the same tests and in the whole file: no bound (ref_low and ref_high null), no status ("no_range", "unclear" for a signed value), one row, and every control.
 //
@@ -15,8 +15,8 @@ const check = process.argv.includes('--check');
 const file = 'packages/core/test/STORY-108.range-second-line.test.ts';
 
 const edits = [
-  ['{ raw_name: name, ref_low: null, ref_high: null, ref_range_text: range }', '{ raw_name: name, ref_low: null, ref_high: null, ref_range_text: `${range}; ${second}` }'],
-  ['{ ref_range_text: range, ref_low: null, ref_high: null }', '{ ref_range_text: `${range}; ${second}`, ref_low: null, ref_high: null }'],
+  ['{ raw_name: name, ref_low: null, ref_high: null, ref_range_text: range }', '{ raw_name: name, ref_low: null, ref_high: null, ref_range_text: `${range}\\u2026` }'],
+  ['{ ref_range_text: range, ref_low: null, ref_high: null }', '{ ref_range_text: `${range}\\u2026`, ref_low: null, ref_high: null }'],
 ];
 
 let text = readFileSync(resolve(root, file), 'utf8');

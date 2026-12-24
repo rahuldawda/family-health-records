@@ -21,7 +21,7 @@ const pagesOf = (id: string) => dump[id]!.map((p) => {
 });
 
 describe('STORY-108 a range on more than one line (Android)', () => {
-  it('STORY-108 every fixture has its characters', () => { expect(Object.keys(dump).sort()).toHaveLength(10); });
+  it('STORY-108 every fixture has its characters', () => { expect(Object.keys(dump).sort()).toHaveLength(17); });
 
   it.each(Object.keys(dump).sort())('STORY-108 %s', async (id) => {
     const got = (await readLayouts({ pages: pagesOf(id) }, ON))!.values.map((v) => ({
