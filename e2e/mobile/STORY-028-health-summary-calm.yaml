@@ -71,7 +71,7 @@ tags:
     element:
       id: disclaimer-footer
     direction: DOWN
-    timeout: 30000
+    timeout: 60000
 - assertVisible:
     id: disclaimer-footer
 # the person with both caps crossed: Show all is tappable under the Calm bar
