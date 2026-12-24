@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cardForRow, dayMonthYear, isSigned, lineRowOf, markerName, rangeLine, rowsById, presetsWithResults, signedOf, spokenSigned, testGroups, unitWords, type ChartRow, type PresetKey, type Series, type TestEntry } from '@fhr/core';
 import { RangeLine } from '../RangeLine.tsx';
+import { RowChevron } from '../RowChevron.tsx';
 import { useTextEnv } from '../summary/SummaryCard.tsx';
 import { RangeStatus, StatusChip } from '../RangeStatus.tsx';
 import { Spoken } from '../Spoken.tsx';
@@ -32,16 +33,17 @@ function Row({ e, calm, row }: { e: TestEntry; calm: boolean; row: ChartRow | un
   return (
     <>
       <span className="trends-row-name">{wholeUnits(markerName(e.code))}</span>
-      <span className="trends-row-count" data-testid={`trends-row-count-${e.code}`}>{t('trends.row.count', { count: e.count })}</span>
       <span className="trends-row-latest" data-testid={`trends-row-latest-${e.code}`}><Spoken spoken={spoken}>{wholeUnits(t('trends.row.latest', { value: e.latestText, unit: e.unit }))}</Spoken></span>
       <span className="trends-row-status">
         {e.verified
-          ? <RangeStatus state={e.status} size={size} testId={`trends-row-status-${e.code}`} />
-          : <span className="trends-row-pills" data-testid={`trends-row-status-${e.code}`}><RangeStatus state={e.status} size={size} testId={`trends-row-pill-${e.code}`} /><StatusChip kind="unverified" size={size} testId={`trends-row-${e.code}`} /></span>}
+          ? <RangeStatus state={e.status} size={size} testId={`trends-row-status-${e.code}`} sourceDeleted={e.latest.sourceDeleted} />
+          : <span className="trends-row-pills" data-testid={`trends-row-status-${e.code}`}><RangeStatus state={e.status} size={size} testId={`trends-row-pill-${e.code}`} sourceDeleted={e.latest.sourceDeleted} /><StatusChip kind="unverified" size={size} testId={`trends-row-${e.code}`} /></span>}
         {line ? <RangeLine {...line} unverified={!e.verified} look={size} testId={`trends-row-rangeline-${e.code}`} /> : null}
         {range !== null ? <span className="trends-row-range" data-testid={`trends-row-range-${e.code}`}>{wholeUnits(range)}</span> : null}
       </span>
+      <span className="trends-row-count" data-testid={`trends-row-count-${e.code}`}>{t('trends.row.count', { count: e.count })}</span>
       <span className="trends-row-last" data-testid={`trends-row-last-${e.code}`}>{t('trends.row.last', { date: dayMonthYear(e.lastDate) })}</span>
+      <RowChevron />
     </>
   );
 }
@@ -64,7 +66,7 @@ export function TestList({ series, rows = [], query, calm, onOpenTest }: { serie
       {groups.map((g) => (
         <section key={g.key}>
           <h2 data-testid={`trends-group-${g.key}`} className="trends-group">{groupLabel(t, g.key)}</h2>
-          <ul className="trends-rows">
+          <ul className="rows trends-rows">
             {g.tests.map((e) => (
               <li key={e.code}>
                 <button type="button" className="trends-row" data-testid={`trends-row-${e.code}`} onClick={() => onOpenTest(e.code)}><Row e={e} calm={calm} row={byId.get(e.latest.id)} /></button>

@@ -1,4 +1,4 @@
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Text, TextInput, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { cardForRow, dayMonthYear, isSigned, lineRowOf, markerName, rangeLine, rowsById, presetsWithResults, signedOf, spokenSigned, testGroups, unitWords, type ChartRow, type PresetKey, type Series, type TestEntry } from '@fhr/core';
 import { radius, space } from '@fhr/ui';
@@ -6,7 +6,7 @@ import { AddReportFab } from '../home/AddReportFab.tsx';
 import { RangeLine } from '../RangeLine.tsx';
 import { RangeStatus, StatusChip } from '../RangeStatus.tsx';
 import { useTextEnv } from '../summary/SummaryCard.tsx';
-import { Body, Button, Heading, useColors, useScale } from '../kit.tsx';
+import { Body, Button, Group, Heading, NavRow, useColors, useScale } from '../kit.tsx';
 import { groupLabel, presetLabel } from './labels.ts';
 import { usePointWords } from './words.ts';
 
@@ -40,21 +40,20 @@ function Row({ e, calm, row, onOpen }: { e: TestEntry; calm: boolean; row: Chart
   // a sign is said in words
   const latestSaid = isSigned(e.latest) ? spokenSigned(e.latestText, words, unitWords(e.unit)) : t('trends.row.latest', { value: e.latestText, unit: e.unit });
   return (
-    <Pressable
-      testID={`trends-row-${e.code}`} accessibilityRole="button" onPress={onOpen}
-      accessibilityLabel={[name, t('trends.row.count', { count: e.count }), latestSaid, word, ...(e.verified ? [] : [t('status.unverified')]), ...(range !== null ? [range] : []), t('trends.row.last', { date: dayMonthYear(e.lastDate) })].join('. ')}
-      style={{ minHeight: 72, paddingVertical: space[2], paddingHorizontal: space[3], borderBottomWidth: 1, borderBottomColor: c.outlineVariant }}
+    <NavRow
+      testID={`trends-row-${e.code}`} onPress={onOpen}
+      accessibilityLabel={[name, t('trends.row.count', { count: e.count }), latestSaid, word, ...(e.latest.sourceDeleted ? [t('status.sourceDeleted')] : []), ...(e.verified ? [] : [t('status.unverified')]), ...(range !== null ? [range] : []), t('trends.row.last', { date: dayMonthYear(e.lastDate) })].join('. ')}
     >
       <Text style={{ ...line, fontWeight: '700' }}>{name}</Text>
-      <Text testID={`trends-row-count-${e.code}`} style={dim}>{t('trends.row.count', { count: e.count })}</Text>
-      <Text testID={`trends-row-latest-${e.code}`} style={[line, { fontVariant: ['tabular-nums'] }]}>{t('trends.row.latest', { value: e.latestText, unit: e.unit })}</Text>
+      <Text testID={`trends-row-latest-${e.code}`} style={[sc.heading, { color: c.onSurface, fontWeight: '700', fontVariant: ['tabular-nums'] }]}>{t('trends.row.latest', { value: e.latestText, unit: e.unit })}</Text>
       {e.verified
-        ? <RangeStatus state={e.status} size={size} testId={`trends-row-status-${e.code}`} />
-        : <View testID={`trends-row-status-${e.code}`} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}><RangeStatus state={e.status} size={size} testId={`trends-row-pill-${e.code}`} /><StatusChip kind="unverified" size={size} testId={`trends-row-${e.code}`} /></View>}
+        ? <RangeStatus state={e.status} size={size} testId={`trends-row-status-${e.code}`} sourceDeleted={e.latest.sourceDeleted} />
+        : <View testID={`trends-row-status-${e.code}`} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}><RangeStatus state={e.status} size={size} testId={`trends-row-pill-${e.code}`} sourceDeleted={e.latest.sourceDeleted} /><StatusChip kind="unverified" size={size} testId={`trends-row-${e.code}`} /></View>}
       {rangeRow ? <RangeLine {...rangeRow} unverified={!e.verified} look={size} testId={`trends-row-rangeline-${e.code}`} /> : null}
       {range !== null ? <Text testID={`trends-row-range-${e.code}`} style={line}>{range}</Text> : null}
+      <Text testID={`trends-row-count-${e.code}`} style={dim}>{t('trends.row.count', { count: e.count })}</Text>
       <Text testID={`trends-row-last-${e.code}`} style={dim}>{t('trends.row.last', { date: dayMonthYear(e.lastDate) })}</Text>
-    </Pressable>
+    </NavRow>
   );
 }
 
@@ -71,7 +70,7 @@ export function TestList({ series, rows = [], query, calm, onOpenTest }: { serie
       {groups.map((g) => (
         <View key={g.key}>
           <Heading testID={`trends-group-${g.key}`}>{groupLabel(t, g.key)}</Heading>
-          {g.tests.map((e) => <Row key={e.code} e={e} calm={calm} row={byId.get(e.latest.id)} onOpen={() => onOpenTest(e.code)} />)}
+          <Group>{g.tests.map((e) => <Row key={e.code} e={e} calm={calm} row={byId.get(e.latest.id)} onOpen={() => onOpenTest(e.code)} />)}</Group>
         </View>
       ))}
     </View>

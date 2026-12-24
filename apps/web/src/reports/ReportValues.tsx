@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { ListedValue } from '@fhr/core';
+import { lineRowOfListed, type ListedValue } from '@fhr/core';
+import { RangeLine } from '../RangeLine.tsx';
 import { RangeStatus, StatusChip } from '../RangeStatus.tsx';
 import { useMinWidth } from './hooks.ts';
 import { takeValueFocus } from './visit.ts';
@@ -45,6 +46,7 @@ export function ReportValues(p: ReportValuesProps) {
     const between = v.range?.kind === 'between' ? t('review.read.rangeValue', { low: v.range.low, high: v.range.high }) : null;
     const bare = v.range === null ? null : v.range.kind === 'between' ? [between, v.range.unit].filter(Boolean).join(' ') : v.range.text;
     const offlineNow = !p.online;
+    const row = lineRowOfListed(v);
     return {
       name: <span data-testid={`report-value-name-${v.id}`}>{v.name}</span>,
       value: <span className="report-value-number" data-testid={`report-value-value-${v.id}`}>{[v.value, v.unit].filter(Boolean).join(' ')}</span>,
@@ -55,6 +57,7 @@ export function ReportValues(p: ReportValuesProps) {
           {v.waiting ? <span className="chip report-chip report-chip--waiting" data-testid={`report-value-tocheck-${v.id}`}>{t('reports.values.toCheck')}</span> : null}
         </span>
       ),
+      line: row ? <RangeLine {...row} unverified={v.unverified} look={size} testId={`report-value-rangeline-${v.id}`} /> : null,
       range: range ? <span data-testid={`report-value-range-${v.id}`}>{range}</span> : null,
       cellRange: bare ? <span data-testid={`report-value-range-${v.id}`}>{bare}</span> : null,
       see: p.inTrash
@@ -79,7 +82,7 @@ export function ReportValues(p: ReportValuesProps) {
         </thead>
         <tbody>
           {p.values.map((v) => { const c = parts(v); return (
-            <tr key={v.id} data-testid={`report-value-${v.id}`}><th scope="row">{c.name}</th><td>{c.value}</td><td>{c.state}</td><td data-label={t('trends.table.range')}>{c.cellRange}</td><td>{c.see}</td></tr>
+            <tr key={v.id} data-testid={`report-value-${v.id}`}><th scope="row">{c.name}</th><td>{c.value}</td><td>{c.state}</td><td data-label={t('trends.table.range')}>{c.line}{c.cellRange}</td><td>{c.see}</td></tr>
           ); })}
         </tbody>
       </table>
@@ -92,6 +95,7 @@ export function ReportValues(p: ReportValuesProps) {
         <li key={v.id} className="report-value-card" data-testid={`report-value-${v.id}`}>
           <p className="report-value-head"><strong>{c.name}</strong> {c.value}</p>
           <p>{c.state}</p>
+          {c.line}
           {c.range ? <p>{c.range}</p> : null}
           <p>{c.see}</p>
         </li>

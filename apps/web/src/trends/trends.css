@@ -19,11 +19,13 @@ html[data-ui-mode='calm'] .btn.trends-preset { min-height: 96px; flex: 1 1 14rem
 .trends-search { width: 100%; max-width: 32rem; box-sizing: border-box; min-height: 56px; }
 .btn.trends-more { margin-top: var(--space-3); min-height: 72px; width: auto; max-width: 100%; }
 .trends-group { margin: var(--space-4) 0 var(--space-2); font-size: var(--type-title-size); line-height: var(--type-title-line); }
-.trends-rows { list-style: none; margin: 0; padding: 0; }
-.trends-row { display: grid; grid-template-columns: 1fr; gap: var(--space-1); width: 100%; box-sizing: border-box; min-height: 72px; padding: var(--space-2) var(--space-3); text-align: start; font: inherit; color: inherit; background: transparent; border: 0; border-bottom: 1px solid var(--color-outline-variant); cursor: pointer; }
-.trends-row:hover { background: var(--color-surface-container); }
-.trends-row-name { font-weight: 700; overflow-wrap: anywhere; }
-.trends-row-latest { font-variant-numeric: tabular-nums; }
+/* A test row (STORY-107, tokens.md 6.0): the rows of a category are one group (`.rows`), each with a chevron; name, value, pill, line and range words one under the other at every width, so the line runs across the row. */
+.trends-row { position: relative; display: flex; flex-direction: column; align-items: stretch; gap: var(--space-1); width: 100%; box-sizing: border-box; min-height: 72px; padding: var(--space-3) var(--space-7) var(--space-3) var(--space-4); text-align: start; font: inherit; color: inherit; background: transparent; border: 0; cursor: pointer; }
+.trends-row:hover { background-color: color-mix(in srgb, var(--color-on-surface) 8%, transparent); }
+.trends-row .row-chevron { position: absolute; inset-inline-end: var(--space-4); top: calc(50% - 5px); }
+.trends-row-name { font-weight: 700; overflow-wrap: break-word; }
+.trends-row-latest { font-size: var(--type-title-size); line-height: var(--type-title-line); font-weight: var(--type-title-weight); font-variant-numeric: tabular-nums; overflow-wrap: break-word; }
+html[data-ui-mode='calm'] .trends-row-latest { font-size: var(--type-calm-title-size); line-height: var(--type-calm-title-line); }
 /* STORY-107: pill, range line and range words, one under the other. */
 .trends-row-status { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); min-width: 0; }
 .trends-row-pills { display: flex; flex-wrap: wrap; gap: var(--space-2); }
@@ -38,13 +40,6 @@ html[data-ui-mode='calm'] .btn.trends-preset { min-height: 96px; flex: 1 1 14rem
 .trend-group .trend-solid { stroke: var(--color-surface-container); }
 .trend-group .trend-hollow { fill: var(--color-surface-container); }
 .trends-row-count, .trends-row-last { color: var(--color-on-surface-variant); }
-/* Columns from a 48rem window, and only while the list itself is 32rem wide at the person's text size (a container query's rem follows it; a media query's does not). */
-.trends-list { container: trends-list / inline-size; }
-@media (min-width: 48rem) {
-  @container trends-list (min-width: 32rem) {
-    .trends-row { grid-template-columns: 2fr 1fr 1.2fr 1.5fr 1.4fr; align-items: center; gap: var(--space-3); }
-  }
-}
 .trends-waiting-panel { margin: var(--space-3) 0; padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--color-surface-container); }
 .trends-waiting-panel::before { content: '\23F3\00a0'; content: '\23F3\00a0' / ''; }
 

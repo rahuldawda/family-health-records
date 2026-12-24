@@ -360,7 +360,7 @@ export function NavRow({ label, onPress, testID, icon, children, disabled, acces
   const sc = useScale();
   const fg = disabled ? c.onSurfaceVariant : c.onSurface;
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? label} accessibilityState={{ disabled: disabled ?? false }} testID={testID} onPress={disabled ? undefined : onPress} style={{ minHeight: sc.calm ? 72 : STANDARD_SCALE.mainButtonMinHeight, flexDirection: 'row', alignItems: 'center', paddingVertical: space[3], paddingHorizontal: space[4] }}>
+    <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? label} accessibilityState={{ disabled: disabled ?? false }} testID={testID} onPress={disabled ? undefined : onPress} style={{ minHeight: sc.calm ? sc.rowMin : STANDARD_SCALE.mainButtonMinHeight, flexDirection: 'row', alignItems: 'center', paddingVertical: space[3], paddingHorizontal: space[4] }}>
       {icon ? <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ marginRight: space[3] }}>{typeof icon === 'string' ? <Text style={[sc.body, { color: fg }]}>{icon}</Text> : icon}</View> : null}
       <View style={styles.flex}>{label ? <Text style={[styles.body, sc.body, { color: fg, marginBottom: 0 }]}>{label}</Text> : null}{children}</View>
       <View testID="row-chevron" importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ width: 10, height: 10, marginLeft: space[3], borderTopWidth: 2, borderRightWidth: 2, borderColor: c.onSurfaceVariant, transform: [{ rotate: '45deg' }] }} />

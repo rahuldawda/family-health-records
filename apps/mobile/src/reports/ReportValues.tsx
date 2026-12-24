@@ -1,9 +1,10 @@
 import { useRef } from 'react';
 import { Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import type { ListedValue } from '@fhr/core';
+import { lineRowOfListed, type ListedValue } from '@fhr/core';
 import { radius, space } from '@fhr/ui';
 import { Body, Button, useColors, useScale } from '../kit.tsx';
+import { RangeLine } from '../RangeLine.tsx';
 import { RangeStatus, StatusChip } from '../RangeStatus.tsx';
 import { Pill } from './Pill.tsx';
 
@@ -40,6 +41,7 @@ export function ReportValues(p: ReportValuesProps) {
     <View testID="report-values">
       {p.values.map((v) => {
         const range = v.range === null ? null : v.range.kind === 'between' ? t('review.read.rangeBetween', { low: v.range.low, high: v.range.high, unit: v.range.unit }).trim() : t('review.read.rangeText', { text: v.range.text });
+        const row = lineRowOfListed(v);
         return (
           <View key={v.id} testID={`report-value-${v.id}`} style={{ borderWidth: sc.calm ? 2 : 1, borderColor: c.outlineVariant, borderRadius: radius.md, padding: space[3], marginBottom: space[3], minHeight: sc.calm ? 96 : undefined }}>
             <Text testID={`report-value-name-${v.id}`} style={[head, { fontWeight: '700', color: c.onSurface }]}>{v.name}</Text>
@@ -50,6 +52,7 @@ export function ReportValues(p: ReportValuesProps) {
               {v.waiting ? <Pill icon={'\u29D7'} testID={`report-value-tocheck-${v.id}`}>{t('reports.values.toCheck')}</Pill> : null}
               {p.inTrash ? <View testID={`report-value-deleted-${v.id}`}><StatusChip kind="sourceDeleted" size={size} testId={`report-value-status-${v.id}`} /></View> : null}
             </View>
+            {row ? <RangeLine {...row} unverified={v.unverified} look={size} testId={`report-value-rangeline-${v.id}`} /> : null}
             {range ? <Body testID={`report-value-range-${v.id}`}>{range}</Body> : null}
             {p.inTrash ? null : (
               <Button
