@@ -165,15 +165,22 @@ dump_diagnostics() { # $1: flow name
     else
       echo "(jq not available)"
     fi
-    echo "--- Maestro's own log, last 40 lines"
+    # 400, not 40: a scroll that fails after 13 swipes fills 40 lines with the swipes alone, and the steps that led there are lost (job 159271130782)
+    echo "--- Maestro's own log, last 400 lines (cut at 600 characters)"
     local f
     f="$(find "${MAESTRO_OUT}/${1}-debug" "${HOME}/.maestro/tests" -name maestro.log -printf '%T@ %p\n' 2> /dev/null | sort -rn | head -n 1 | cut -d' ' -f2- || true)"
-    if [ -n "${f}" ]; then tail -n 40 "${f}" | tr -d '\r' | sed -E 's/t=[A-Za-z0-9_-]{20,}/t=<redacted>/g' | grep -v -E 'eyJ|Bearer'; else echo "(no maestro.log found)"; fi
-    echo "--- screen contents (uiautomator): resource-id and text of each node, at most 60"
+    if [ -n "${f}" ]; then tail -n 400 "${f}" | cut -c1-600 | tr -d '\r' | sed -E 's/t=[A-Za-z0-9_-]{20,}/t=<redacted>/g' | grep -v -E 'eyJ|Bearer'; else echo "(no maestro.log found)"; fi
+    echo "--- screen contents (uiautomator): resource-id, bounds and text of each node, at most 60"
     adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 || true
     adb shell cat /sdcard/ui.xml 2> /dev/null | tr -d '\r' | grep -o '<node [^>]*>' \
-      | sed -E 's/.* text="([^"]*)".* resource-id="([^"]*)".*/id=\2 text=\1/' | grep -E '^id=' | grep -v -E '^id= text=$' \
+      | sed -E 's/.* text="([^"]*)".* resource-id="([^"]*)".* bounds="([^"]*)".*/id=\2 bounds=\3 text=\1/' | grep -E '^id=' | grep -v -E '^id= bounds=[][0-9,-]* text=$' \
       | grep -v -E 'eyJ|Bearer' | head -n 60
+    # Maestro reads the screen through its own driver, and it can miss a node that uiautomator lists (job 159271130782: the Calm footer and the summary). Ids and bounds only, no text.
+    echo "--- screen contents as Maestro sees them (maestro hierarchy): resource-id and bounds, at most 200 lines"
+    timeout 60 maestro hierarchy 2> /dev/null | tr -d '\r' | grep -E '"(resource-id|bounds)" *:' | grep -v -E '"resource-id" *: *""' | head -n 200
+    # Maestro drops a node that lies wholly under another window, so list the windows and their frames (window titles are component names)
+    echo "--- windows on screen (dumpsys window), at most 80 lines"
+    adb shell dumpsys window windows 2> /dev/null | tr -d '\r' | grep -E 'Window #[0-9]+|mFrame=| frame=\[|isVisible|mViewVisibility' | cut -c1-200 | head -n 80
     echo "::endgroup::"
   } || true
 }
@@ -608,7 +615,8 @@ s5b7_checks() {
   seed_b seed-trends
   run_flow "STORY-027-multi-marker" || failed="${failed} STORY-027"
   seed_b seed-trends-calm
-  run_flow "STORY-026-trend-chart-calm" || failed="${failed} STORY-026-calm"
+  # 56 s on PR 171. On layout C the flow had three more look-ups and was about 108 s in, with the title, "More tests" and a list scroll of up to 60 s still to run, when 120 s killed it (job 159271130782)
+  FLOW_TIMEOUT=240 run_flow "STORY-026-trend-chart-calm" || failed="${failed} STORY-026-calm"
   bash scripts/ci/timing.sh mark "S5-B7 flows"
   if [ -n "${failed}" ]; then
     echo "::error title=S5-B7 checks failed::${failed}"
