@@ -1,7 +1,7 @@
 // STORY-102 AC5, AC6, AC8, AC9, AC10, AC13, AC18, AC19, AC21 (web): choosing Colours and Mode. Synthetic people only.
 import { expect, test, type Page } from '@playwright/test';
-import { db, expectNoAxeViolations, requireEnv } from './support/app.ts';
-import { seedFamily, signInAs } from './support/family.ts';
+import { db, expectNoAxeViolations, requireEnv, setIdentity } from './support/app.ts';
+import { WHO, seedFamily, signInAs } from './support/family.ts';
 import { SETS, colourVar, stored, useSet } from './support/layout-c.ts';
 import { chooseLookSql } from './support/look.ts';
 import { openSettings } from './support/disclaimer.ts';
@@ -29,7 +29,7 @@ test('STORY-102 AC5 AC9 a choice applies at once, keeps focus, is stored and sur
   expect(JSON.parse((await stored(page))!)).toEqual({ palette: 'warm', mode: 'dark' });
   await page.reload();
   expect(await colourVar(page, '--color-surface')).toBe(SETS[3].surface);
-  await openLook(page);
+  await expect(radio(page, 'palette', 'cool')).toBeVisible(); // the reload keeps the address: the look screen, which has no navigation
   await radio(page, 'palette', 'cool').check();
   await radio(page, 'mode', 'system').check();
   expect(await colourVar(page, '--color-surface')).toBe(SETS[0].surface);
@@ -74,7 +74,10 @@ test('STORY-102 AC10 AC21 the choice is still there after sign-out, on the sign-
   await page.getByTestId('signout-button').click();
   await expect(page.getByTestId('signin-google')).toBeVisible();
   expect(await colourVar(page, '--color-surface')).toBe(SETS[3].surface);
-  await signInAs(page, 'member');
+  // the page already has the stand-in (signInAs installs it once): the second person signs in on the screen that sign-out left
+  await setIdentity(WHO.member.identity);
+  await page.getByTestId('signin-google').click();
+  await expect(page.getByTestId('home-title')).toBeVisible();
   expect(await colourVar(page, '--color-surface')).toBe(SETS[3].surface);
   expect(JSON.parse((await stored(page))!)).toEqual({ palette: 'warm', mode: 'dark' });
 });
