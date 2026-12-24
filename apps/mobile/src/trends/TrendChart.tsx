@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useRef, type ComponentRef, type ReactNode } from 'react';
-import { Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
+import { findNodeHandle, AccessibilityInfo, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
+import { isCorrected } from '../corrections/marked.ts';
+import { CorrectButton } from '../corrections/CorrectButton.tsx';
+import { focusNode } from '../upload/focus.ts';
 import { G, Path, Rect, Svg, Text as SvgText } from 'react-native-svg';
 import { useTranslation } from 'react-i18next';
 import {
@@ -37,6 +40,10 @@ export interface TrendChartProps {
   /** After the toggle button (the host's "Add a test"). */
   actions?: ReactNode;
   online?: boolean; onSee?: (pointId: string, node?: unknown) => void;
+  /** STORY-114: "Correct" on each row of the list, for a person who may. */
+  onCorrect?: (pointId: string) => void;
+  /** Where TalkBack focus goes back to when the sheet of a correction closes; each new `seq` moves it. */
+  returnFocus?: { id: string; seq: number } | null;
   printed?: Record<string, { text: string; unit: string; approx?: string | null }>;
 }
 
@@ -170,6 +177,15 @@ export function TrendChart(p: TrendChartProps) {
   const changed = steps.length > 1 ? steps[steps.length - 1] : undefined;
   // with nothing to draw the table is the chart: no toggle, legend or key
   const showTable = p.view === 'table' || notes.nothingDrawn;
+  // the point, or the row's words, that a closed correction sheet gives TalkBack focus back to
+  const nodes = useRef(new Map<string, unknown>());
+  const keep = (id: string) => (node: unknown) => { if (node) nodes.current.set(id, node); else nodes.current.delete(id); };
+  useEffect(() => {
+    if (!p.returnFocus) return;
+    const id = p.returnFocus.id;
+    const timer = setTimeout(() => focusNode({ handleOf: (n) => findNodeHandle(n as never) ?? null, setFocus: (h) => AccessibilityInfo.setAccessibilityFocus(h) }, nodes.current.get(id) ?? null), 0);
+    return () => clearTimeout(timer);
+  }, [p.returnFocus?.seq]); // eslint-disable-line react-hooks/exhaustive-deps
   // "Source" says where a value came from: it has something to say only with a way to the report (onSee, v1.1) or a deleted source
   const sourceColumn = !!p.onSee || p.series.some((s) => resultsOf(s).some((pt) => pt.sourceDeleted));
   const headers = [t('trends.table.date'), t('trends.table.value'), t('trends.table.unit'), t('trends.table.status'), t('trends.table.range'), ...(sourceColumn ? [t('trends.table.source')] : [])];
@@ -200,8 +216,10 @@ export function TrendChart(p: TrendChartProps) {
           <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
             {headers.map((h) => <Text key={h} style={{ ...body, fontWeight: '700', marginBottom: 0 }}>{h}</Text>)}
           </View>
-          {p.series.flatMap((s) => resultsOf(s).map((pt) => ({ pt, s }))).map(({ pt, s }) => (
-            <View key={pt.id} testID={`trend-row-${pt.id}`} accessible accessibilityLabel={sentenceOf(pt.id)} style={{ paddingVertical: space[2], borderBottomWidth: 1, borderBottomColor: c.outlineVariant }}>
+          {/* with a button in a row, the row is not one stop for TalkBack: its words are, and the button is the next */}
+          {p.series.flatMap((s) => resultsOf(s).map((pt) => ({ pt, s, offer: p.onCorrect }))).map(({ pt, s, offer }) => (
+            <View key={pt.id} testID={`trend-row-${pt.id}`} accessible={!offer} accessibilityLabel={offer ? undefined : sentenceOf(pt.id)} style={{ paddingVertical: space[2], borderBottomWidth: 1, borderBottomColor: c.outlineVariant }}>
+              <View ref={keep(pt.id)} collapsable={false} accessible={!!offer} accessibilityLabel={offer ? sentenceOf(pt.id) : undefined}>
               <Text style={{ ...body, fontWeight: '700', marginBottom: 0 }}>{dayMonthYear(pt.date)}</Text>
               <Text style={{ ...body, marginBottom: 0 }}>{many ? [p.names[s.markerCode] ?? s.markerCode, isSigned(pt) ? pt.text : valueOf(pt)].join(' ') : isSigned(pt) ? pt.text : valueOf(pt)}</Text>
               {isSigned(pt) ? <Text testID={`trend-row-nochart-${pt.id}`} style={{ ...body, color: c.onSurfaceVariant, marginBottom: 0 }}>{t('trends.table.notDrawn')}</Text> : null}
@@ -209,9 +227,12 @@ export function TrendChart(p: TrendChartProps) {
               <RangeStatus state={pt.status} size={kind} testId={`trend-table-status-${pt.id}`} />
               {pt.status !== 'no_range' ? <Text style={{ ...body, marginBottom: 0 }}>{isSigned(pt) ? signedRange(pt, words) : p.printed?.[pt.id] ? `${p.printed[pt.id]!.text} ${p.printed[pt.id]!.unit}` : bandText(pt, words)}</Text> : null}
               {!pt.verified ? <StatusChip kind="unverified" size={kind} testId={`trend-table-status-${pt.id}`} /> : null}
+              {(isSigned(pt) ? pt.corrected : isCorrected(pt)) ? <StatusChip kind="corrected" size={kind} testId={`trend-table-corrected-${pt.id}`} /> : null}
+              </View>
               {pt.sourceDeleted
                 ? <StatusChip kind="sourceDeleted" size={kind} testId={`trend-table-source-${pt.id}`} />
-                : p.onSee ? <Button kind="text" label={p.online === false ? t('trends.offline') : t('trends.table.see')} disabled={p.online === false} testID={`trend-row-see-${pt.id}`} focusRef={(node) => { seeNodes.current.set(pt.id, node); }} onPress={() => p.onSee?.(pt.id, seeNodes.current.get(pt.id))} /> : null}
+                : p.onSee ? <Button kind="outlined" label={p.online === false ? t('trends.offline') : t('trends.table.see')} disabled={p.online === false} testID={`trend-row-see-${pt.id}`} focusRef={(node) => { seeNodes.current.set(pt.id, node); }} onPress={() => p.onSee?.(pt.id, seeNodes.current.get(pt.id))} /> : null}
+              {offer ? <CorrectButton id={pt.id} testID={`trend-row-change-${pt.id}`} test={p.names[s.markerCode] ?? s.markerCode} value={isSigned(pt) ? spokenSigned(pt.text, words, unitW(pt.unit)) : `${valueOf(pt)} ${pt.unit}`} date={dayMonthYear(pt.date)} online={p.online !== false} onPress={offer} /> : null}
             </View>
           ))}
         </View>
@@ -273,7 +294,7 @@ export function TrendChart(p: TrendChartProps) {
                 </Svg>
                 {layout.points.map((q) => (
                   <Pressable
-                    key={q.id} testID={`trend-point-${q.id}`} accessibilityRole="button" accessibilityLabel={sentenceOf(q.id)}
+                    key={q.id} ref={keep(q.id) as never} testID={`trend-point-${q.id}`} accessibilityRole="button" accessibilityLabel={sentenceOf(q.id)}
                     onPress={() => { const st = stackOf(q); p.onOpen(st ? st.ids : [q.id]); }}
                     style={{ position: 'absolute', left: q.hit.x + pad, top: q.hit.y, width: q.hit.w, height: q.hit.h }}
                   >

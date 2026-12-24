@@ -338,6 +338,10 @@ h2.ec-label { font-size: inherit; line-height: inherit; }
 .upload-choose-another { min-height: var(--size-target-main); }
 .upload-text-button { min-height: var(--size-target); }
 .upload-save--calm { min-height: var(--size-target-calm); }
+/* STORY-010: the room of "Checking for repeats..." is kept while there is nothing to say, so the buttons below do not move */
+.upload-check-room { display: grid; }
+.upload-check-room > * { grid-area: 1 / 1; margin-block: 0; }
+.upload-check-size { visibility: hidden; }
 .upload-text-button--calm { min-height: var(--size-target-calm); }
 .upload-page .upload-line { margin: var(--space-3) 0; overflow-wrap: break-word; }
 .upload-refused-head { display: flex; align-items: flex-start; gap: var(--space-2); }
@@ -400,7 +404,7 @@ h2.ec-label { font-size: inherit; line-height: inherit; }
 .range-status--no_range { color: var(--color-status-no-range); }
 .range-status--unclear { color: var(--color-status-no-range); }
 .range-chip { padding: var(--space-1) var(--space-2); border-radius: var(--radius-full); }
-.range-chip--unverified { background: var(--color-status-unverified-container); color: var(--color-status-unverified-on-container); }
+.range-chip--unverified, .range-chip--corrected { background: var(--color-status-unverified-container); color: var(--color-status-unverified-on-container); }
 .range-chip--sourceDeleted { background: var(--color-status-source-deleted-container); color: var(--color-status-source-deleted-on-container); }
 @media (forced-colors: active) { .range-status, .range-chip { color: CanvasText; background: transparent; } }
 
@@ -449,8 +453,9 @@ html[data-ui-mode='calm'] .whose-row { min-height: 72px; }
 .whose-everyone-li { border-bottom: 2px solid var(--color-outline); }
 .whose-initials { flex: none; display: inline-flex; align-items: center; justify-content: center; width: max(40px, 1.9em); height: max(40px, 1.9em); white-space: nowrap; border-radius: var(--radius-full); background: var(--color-surface-container); color: var(--color-on-surface); font-weight: 700; }
 .whose-groups::before { content: '\2605'; content: '\2605' / ''; }
-/* Where the text is large for the width the initials took a line of their own above the name, and a person no longer fitted under the title and "Close" (320x568, 200%). They only repeat the name, so there they go. */
-@container (max-width: 14rem) { .whose-sheet .whose-initials { display: none; } }
+/* Where the text is large for the width the initials took a line of their own above the name, and a person no longer fitted under the title and "Close" (320x568, 200%). They only repeat the name, so there
+   they go: no size, and the row's gap taken back, when the sheet is 14rem or narrower. Not a @container rule: Chromium kept its old answer when the text size changed with the sheet open. */
+.whose-sheet .whose-initials { width: clamp(0px, (100cqi - 14rem) * 999, max(40px, 1.9em)); height: clamp(0px, (100cqi - 14rem) * 999, max(40px, 1.9em)); margin-inline-end: clamp(-1 * var(--space-3), (100cqi - 14rem) * 999, 0px); overflow: hidden; }
 .whose-text { flex: 1 1 6em; min-width: 0; overflow-wrap: break-word; }
 .whose-text > .note, .whose-text > .whose-selected { display: block; }
 .whose-selected { font-weight: 700; }

@@ -19,8 +19,14 @@ Times our texts promise: reply within 7 days, fix or explain within 30. Backups 
 - Nothing from this goes into GitHub (issues, pull requests, commits). The repository is public.
 
 ## 1. Take the request, then confirm it with the person who decides
-Reply to the asker within 7 days of the day the request arrived. Within 30 days of that day, remove it, or write why not (for
-example: the person who decides did not confirm).
+Reply to the asker within 7 days of the day the request arrived, and **do the removal within those 7 days**. **Day 22 is the last
+day** (the request arrives on day 0): everything must be gone by day 30 after the request, and backups keep a copy for 7 more days
+after a removal, so day 22 + 7 is still inside day 30. Do steps 3 and 4 the same day; nothing waits out the 30 days of the Trash.
+If it is not to be removed (for example: the person who decides did not confirm), write why not.
+
+**Later than day 22** (also when you start late): remove it at once all the same. There is no safe step that takes it out of the
+backups already made, so don't delete or edit backup copies: **day 30 is missed**. Tell the person so, with the date the last copy
+is gone (the day of the removal + 8), and write it in the note.
 
 The app tells anyone who may change a report (a caregiver too) to ask you, so take the request from anyone. **Remove nothing yet.**
 Only the person the records are about decides:
@@ -75,8 +81,13 @@ value by position: see "What today's functions cannot do".
 Choose by what was asked. If the request does not say whether the values should go too, ask. The default for a removed report is
 that values already in the charts **stay**, labelled "source deleted" (OD-038).
 
-Each block stops with `nothing changed: ...` and changes nothing unless the ids match. If it does, check what you pasted; don't
-alter the block.
+Each block stops with `nothing changed: ...` or `not_found` and changes nothing unless the ids match. If it does, check what you
+pasted; don't alter the block.
+
+**`<CODE>`** (in A, B and C) says why, and is kept in place of what is erased: `wrong_person`, `data_request` or `legal`.
+
+**The change history.** The app keeps the old and new content of every correction, with the typed reason. B and C erase it for
+what they remove; who changed something and when stays. A erases it for results that were set aside as "Not a test result".
 
 **Before A or B**, run the value query of step 2 and put every value id with its `page_no` and `from_top` in the note (step 6):
 after the purge they cannot be told apart.
@@ -89,16 +100,19 @@ do $$
 declare
   v_report  uuid := '<REPORT ID>';
   v_profile uuid := '<PROFILE ID>';
+  v_code    text := '<CODE>';
   n integer;
 begin
   update public.documents set deleted_at = now() - interval '30 days 1 hour'
-   where id = v_report and profile_id = v_profile and status = 'ready' and deleted_at is null;
+   where id = v_report and profile_id = v_profile and status = 'ready' and (deleted_at is null or deleted_at > now() - interval '30 days');
   get diagnostics n = row_count;
   if n <> 1 then raise exception 'nothing changed: check the ids'; end if;
+  perform public.erase_reading(id, v_profile, v_code) from public.lab_values
+   where document_id = v_report and profile_id = v_profile and verification_status = 'rejected';
 end $$;
 commit;
 ```
-It must end without an error. A report already in the Trash is refused (tell the team lead). The back-dated time puts it past the
+It must end without an error. A and B also take a report that is already in the Trash. The back-dated time puts it past the
 30-day Trash, so nobody can restore it and the next purge takes it.
 Then run the purge (step 4).
 
@@ -111,42 +125,31 @@ declare
   v_report  uuid := '<REPORT ID>';
   v_profile uuid := '<PROFILE ID>';
   v_values  integer := <NUMBER OF VALUES IN STEP 2>;
+  v_code    text := '<CODE>';
   n integer;
 begin
   update public.documents set deleted_at = now() - interval '30 days 1 hour'
-   where id = v_report and profile_id = v_profile and status = 'ready' and deleted_at is null;
+   where id = v_report and profile_id = v_profile and status = 'ready' and (deleted_at is null or deleted_at > now() - interval '30 days');
   get diagnostics n = row_count;
   if n <> 1 then raise exception 'nothing changed: check the ids'; end if;
-  update public.lab_values set verification_status = 'rejected' where document_id = v_report and profile_id = v_profile;
-  get diagnostics n = row_count;
+  n := public.erase_report_readings(v_report, v_profile, v_code);
   if n <> v_values then raise exception 'nothing changed: another number of values'; end if;
 end $$;
 commit;
 ```
-`<NUMBER OF VALUES IN STEP 2>` is the number of rows the value query returned. The purge deletes `rejected` values, so the rows go, not only the file. Then run the purge (step 4).
+`<NUMBER OF VALUES IN STEP 2>` is the number of rows the value query returned. `erase_report_readings` empties every value of the
+report and erases its change history. The purge then deletes the emptied (`rejected`) rows with the file. Run the purge (step 4).
 
 ### C. Erase one value (the report stays)
 ```sql
 begin;
 set local role service_role;
-do $$
-declare
-  v_value   uuid := '<VALUE ID>';
-  v_profile uuid := '<PROFILE ID>';
-  n integer;
-begin
-  update public.lab_values
-     set verification_status = 'rejected', value_original = null, unit_original = null, value_normalised = null,
-         unit_normalised = null, marker_code = null, ref_low = null, ref_high = null, ref_range_text = null, flag = null,
-         confidence = null, bbox = null, raw_text = '', source_summary = null, taken_on = null
-   where id = v_value and profile_id = v_profile;
-  get diagnostics n = row_count;
-  if n <> 1 then raise exception 'nothing changed: check the ids'; end if;
-end $$;
+select public.erase_reading('<VALUE ID>', '<PROFILE ID>', '<CODE>') as emptied;
 commit;
 ```
-It must end without an error. The value leaves charts and counts at once and its content is gone. The empty row stays (ids and page number), and
-the value is still printed in the report file and its stored page text: to remove that too, remove the report (A or B).
+It must end without an error. `emptied` 1: the value has left charts and counts, its content and its change history are erased. The
+empty row stays (ids and page number). `emptied` 0: the row was already purged and only its history was left, which is now erased.
+The value is still printed in the report file and its stored page text: to remove that too, remove the report (A or B).
 
 ## 4. Run the purge (A and B only)
 GitHub → Actions → **purge** → Run workflow, branch `main`. It is the nightly job; it also does its usual other clean-ups. It must
@@ -161,7 +164,14 @@ select id, verification_status, source_deleted, (document_id is null) as report_
 ```
 - A: `report` 0, `pages` 0; each noted value: `confirmed` or `auto_accepted`, `source_deleted` true, `report_gone` true.
 - B: `report` 0, `pages` 0; the second query returns no rows.
-- C: one row, `rejected`.
+- C: one row, `rejected` (none if `emptied` was 0).
+- **The history** (B and C): the query below counts entries that still hold content. It must say 0. It shows no content; keep it so.
+  ```sql
+  select count(*) from public.change_history
+   where (lab_value_id in ('<VALUE ID>', '<VALUE ID>') or document_id = '<REPORT ID>')
+     and (before is not null or after is not null or reason is not null or reason_code is not null);
+  ```
+  For B, list every noted value id. For C, leave out `or document_id = ...` (other values of the report keep their history).
 - **The file** (A and B): in Cloudflare R2 (`r2`) or Backblaze (`b2`), search the documents bucket for the `object_key`. It must not
   be there. In Backblaze also switch on the display of **all file versions**: the file may be listed as hidden for up to 2 days.
   For a removal on request, delete all its versions by hand, or look again after 2 days.
@@ -211,111 +221,266 @@ copy was taken between the removal and the purge: run the purge (step 4) and che
 
 ## What today's functions cannot do
 Don't work around these as the database owner; ask the team lead.
-1. **Delete the row of one value.** Nobody has delete rights on `lab_values`, the server included. C empties it instead. Missing: a
-   server-only `erase_reading(value id)`.
+1. **Delete the row of one value.** Nobody has delete rights on `lab_values`, the server included. C empties it instead; the row
+   goes when its report is purged.
 2. **Remove a report that is still uploading** (`status` `uploading`): the nightly `expire-uploads` removes it; wait and check again.
 3. **Pick a value of an already purged report** by position, if it was erased or has no position. Missing: an operator list of a
    profile's source-less values that shows nothing but ids and upload times. Use the ids in the note; without them, tell the
    person and ask the team lead.
 4. **Replay after a restore by itself.** Missing: a removal marker like the account-deletion tombstones.
 
-When corrections with history ship (STORY-113), the history holds old and new values too. Add `public.erase_change_entry` for the
-report or value (its AC14) as the **last** step of B and C (the change made by B or C may itself write an entry with the old
-content; not verified), and rehearse again. This must be done before the family uses a build that records corrections.
-
 ## Rehearsal record
 
-23 Dec 2026, local stack, made-up data from the pgTAP fixtures plus a few extra values, MinIO standing in for R2 and B2. The SQL
-blocks above were run as written through `psql -U postgres` (what the SQL Editor connects as), with made-up ids put in: first six
-runs that must change nothing (wrong person, wrong count, a placeholder left in), then the real ones, then A a second time.
+23 Dec 2026, local stack (database, Auth, REST, Edge Functions, MinIO standing in for R2), made-up data: one owner, one managed
+adult `..c2` (`..c1` is the wrong person), reports `..d1` to `..d3`, values `..e1` to `..e6`, each changed once by the owner so
+that it has a history entry. The SQL blocks of A, B, C, the history count and step 5 were run as written through
+`psql -U postgres` (what the SQL Editor connects as), with made-up ids put in: first the history counts and four runs that must
+change nothing, then the real ones, the purge and the checks. Ids are shortened to `..xx`.
 
 ```
-supabase start --workdir <local workdir> -x studio,imgproxy,logflare,vector,realtime,storage-api,postgres-meta,mailpit,supavisor
-bash scripts/ci/minio.sh start --functions-env <file> --test-env <file>
-bash scripts/ci/serve-functions.sh
-```
-
-Ids are shortened to `..xxx`.
-
-```
-$ step find_report R=..0d1
-id                  | status | storage_provider |              object_key              |              profile_id              |             uploaded_by              |          created_at           | page_count | deleted_at
---------------------------------------+--------+------------------+--------------------------------------+--------------------------------------+--------------------------------------+-------------------------------+------------+------------
- ..0d1 | ready  | r2               | 4ace5da0-f927-4928-9e40-1f1b83a6e657 | ..0c3 | ..0a3 | 2026-12-23 17:04:54.854575+00 |            |
+seed exit 0
+file stored
+file stored
+file stored
+$ step history_count V=..e1,..e2 R=..d1
+ count 
+-------
+     2
 (1 row)
-$ step find_values R=..0d1
-id                  |              profile_id              | page_no | from_top | from_left | verification_status | source_deleted
---------------------------------------+--------------------------------------+---------+----------+-----------+---------------------+----------------
- ..0e1 | ..0c3 |       1 |    0.200 |     0.100 | confirmed           | f
- ..f12 | ..0c3 |       1 |    0.400 |     0.100 | confirmed           | f
- ..f11 | ..0c3 |       1 |    0.400 |     0.100 | confirmed           | f
- ..f13 | ..0c3 |       1 |          |           | pending             | f
-(4 rows)
-state start: d1 live, d2 live, d5 live | rejected values: 0
-$ step C V=..f11 P=..0c4
+
+$ step history_count V=..e3 R=(left out)
+ count 
+-------
+     1
+(1 row)
+
+$ step B R=..d1 P=..c1 N=2 data_request
 BEGIN
 SET
 ERROR:  nothing changed: check the ids
-$ step C V=<VALUE ID> P=..0c3
-BEGIN
-SET
-ERROR:  invalid input syntax for type uuid: "<VALUE ID>"
-$ step B R=..0d2 P=..0c4 N=2
-BEGIN
-SET
-ERROR:  nothing changed: check the ids
-$ step B R=..0d2 P=..0c3 N=1
+$ step B R=..d1 P=..c2 N=1 data_request
 BEGIN
 SET
 ERROR:  nothing changed: another number of values
-$ step A R=..0d1 P=..0c4
+$ step C V=..e3 P=..c1 wrong_person
 BEGIN
 SET
-ERROR:  nothing changed: check the ids
-$ step A R=<REPORT ID> P=..0c3
+ERROR:  not_found
+$ step C V=..e3 P=..c2 no_such_code
 BEGIN
 SET
-ERROR:  invalid input syntax for type uuid: "<REPORT ID>"
-state after six wrong runs: d1 live, d2 live, d5 live | rejected values: 0
-$ step C V=..f11 P=..0c3
-BEGIN
-SET
-DO
-COMMIT
-$ step B R=..0d2 P=..0c3 N=2
-BEGIN
-SET
-DO
-COMMIT
-$ step A R=..0d1 P=..0c3
+ERROR:  bad_request
+$ step history_count V=..e1,..e2 R=..d1
+ count 
+-------
+     2
+(1 row)
+
+$ step B R=..d1 P=..c2 N=2 data_request
 BEGIN
 SET
 DO
 COMMIT
-$ step A R=..0d5 P=..0c4
+$ step C V=..e3 P=..c2 wrong_person
+BEGIN
+SET
+ emptied 
+---------
+       1
+(1 row)
+
+COMMIT
+$ step A R=..d3 P=..c2 data_request
 BEGIN
 SET
 DO
 COMMIT
-$ step A R=..0d1 P=..0c3
-BEGIN
-SET
-ERROR:  nothing changed: check the ids
+$ step history_count V=..e1,..e2 R=..d1
+ count 
+-------
+     0
+(1 row)
+
+$ step history_count V=..e3 R=(left out)
+ count 
+-------
+     0
+(1 row)
+
+$ step history_count V=..e4 R=(left out)
+ count 
+-------
+     1
+(1 row)
+
+$ step history_count V=..e6 R=(left out)
+ count 
+-------
+     0
+(1 row)
+
+$ step history_count V=..e5 R=(left out)
+ count 
+-------
+     1
+(1 row)
+
 $ node ops/purge.ts
 ok
-$ step check R=..0d1 V=..0e1,..f11,..f12,..f13
-report | pages
+exit 0
+$ step check R=..d1 V=..e1,..e2
+ report | pages 
+--------+-------
+      0 |     0
+(1 row)
+
+ id | verification_status | source_deleted | report_gone 
+----+---------------------+----------------+-------------
+(0 rows)
+
+$ step check R=..d3 V=..e5,..e6
+ report | pages 
+--------+-------
+      0 |     0
+(1 row)
+
+                  id                  | verification_status | source_deleted | report_gone 
+--------------------------------------+---------------------+----------------+-------------
+ ..e5 | confirmed           | t              | t
+(1 row)
+
+$ step check R=..d2 V=..e3,..e4
+ report | pages 
+--------+-------
+      1 |     1
+(1 row)
+
+                  id                  | verification_status | source_deleted | report_gone 
+--------------------------------------+---------------------+----------------+-------------
+ ..e3 | rejected            | f              | f
+ ..e4 | confirmed           | f              | f
+(2 rows)
+
+$ step C V=..e5 P=..c2 wrong_person
+BEGIN
+SET
+ emptied 
+---------
+       1
+(1 row)
+
+COMMIT
+$ step C V=..e6 P=..c2 wrong_person
+BEGIN
+SET
+ emptied 
+---------
+       0
+(1 row)
+
+COMMIT
+$ step history_count V=..e5,..e6 R=(left out)
+ count 
+-------
+     0
+(1 row)
+
+file d1 gone
+file d2 still present
+file d3 gone
+```
+
+Read it as follows: B emptied and removed both values of `..d1`; C emptied `..e3` and left the report `..d2` and its file (the
+count for `..e4`, another value of that report, was not touched); A removed `..d3`, erased the history of the set-aside value
+`..e6` and kept `..e5`; C on `..e5` after its report was purged erased what was left (`emptied 1`), and on `..e6`, whose row the
+purge had deleted, `emptied 0`.
+
+**Not rehearsed:** the hosted SQL Editor and whether it allows `set local role service_role` and `do` blocks; the Run workflow
+button (the same script, `node ops/purge.ts`, was run); real R2 and Backblaze; a report stored in Backblaze; doing a removal
+again after a restore.
+
+### STORY-112 AC7, following the page again (23 Dec 2026)
+
+Local stack, made-up data: a made-up family, the person `..p1` (`..p2` is another person), three reports `..d1` to `..d3` uploaded
+through the app's upload functions, each with one page row and two values `..e1` to `..e6`, each corrected once. The SQL was read
+from this page and run through `psql -U postgres`; step 4 was `node ops/purge.ts`; the files were asked for through signed links
+(404 gone, 206 there). Done: A on `..d1`, B on `..d2` (already in the Trash), C on `..e5`. The history of `..e1`, `..e2` stays
+because A keeps those values; `..e6` was not asked for. Random ids that do not matter are shown as `<random id>`.
+
+```
+$ step 2 report R=..d1
+                  id                  | status | storage_provider |              object_key              |              profile_id              |             uploaded_by              |          created_at           | page_count | deleted_at
+--------------------------------------+--------+------------------+--------------------------------------+--------------------------------------+--------------------------------------+-------------------------------+------------+------------
+ ..d1 | ready  | r2               | <random id> | ..p1 | <random id> | 2026-12-23 22:02:04.686884+00 |            |
+(1 row)
+
+$ step 2 values R=..d1
+                  id                  |              profile_id              | page_no | from_top | from_left | verification_status | source_deleted
+--------------------------------------+--------------------------------------+---------+----------+-----------+---------------------+----------------
+ ..e1 | ..p1 |       1 |    0.200 |     0.100 | confirmed           | f
+ ..e2 | ..p1 |       1 |    0.400 |     0.100 | confirmed           | f
+(2 rows)
+
+$ step 5 history V=..e1,..e2 R=..d1
+ count
+-------
+     2
+(1 row)
+
+$ step 3 A R=..d1 P=..p2 data_request   (wrong person)
+BEGIN
+SET
+ERROR:  nothing changed: check the ids
+
+$ step 3 B R=..d2 P=..p1 N=1 data_request   (wrong count)
+BEGIN
+SET
+ERROR:  nothing changed: another number of values
+
+$ step 3 C V=..e5 P=..p2 wrong_person   (wrong person)
+BEGIN
+SET
+ERROR:  not_found
+
+$ step 3 A R=..d1 P=..p1 data_request
+BEGIN
+SET
+DO
+COMMIT
+
+$ step 3 B R=..d2 P=..p1 N=2 data_request   (the report was already in the Trash)
+BEGIN
+SET
+DO
+COMMIT
+
+$ step 3 C V=..e5 P=..p1 wrong_person
+BEGIN
+SET
+ emptied
+---------
+       1
+(1 row)
+
+COMMIT
+
+$ step 4 node ops/purge.ts
+ok
+
+$ step 5 R=..d1 V=..e1,..e2
+ report | pages
 --------+-------
       0 |     0
 (1 row)
 
                   id                  | verification_status | source_deleted | report_gone
 --------------------------------------+---------------------+----------------+-------------
- ..0e1 | confirmed           | t              | t
- ..f12 | confirmed           | t              | t
+ ..e1 | confirmed           | t              | t
+ ..e2 | confirmed           | t              | t
 (2 rows)
-$ step check R=..0d2 V=..0e2,..f21
-report | pages
+
+$ step 5 R=..d2 V=..e3,..e4
+ report | pages
 --------+-------
       0 |     0
 (1 row)
@@ -323,28 +488,44 @@ report | pages
  id | verification_status | source_deleted | report_gone
 ----+---------------------+----------------+-------------
 (0 rows)
-$ step check R=..0d5 V=..0e5
-report | pages
+
+$ step 5 R=..d3 V=..e5,..e6
+ report | pages
 --------+-------
-      0 |     0
+      1 |     1
 (1 row)
 
                   id                  | verification_status | source_deleted | report_gone
 --------------------------------------+---------------------+----------------+-------------
- ..0e5 | confirmed           | t              | t
-(1 row)
-file d1 r2: HEAD 404
-file d2 r2: HEAD 404
-file d5 b2: HEAD 404
-$ step C on a value whose report is already purged, then what is left in the row
-$ step C V=..0e5 P=..0c4
-BEGIN
-SET
-DO
-COMMIT
-rejected|t|t
-```
+ ..e6 | confirmed           | f              | f
+ ..e5 | rejected            | f              | f
+(2 rows)
 
-**Not rehearsed:** the hosted SQL Editor and whether it allows `set local role service_role` and `do` blocks; the Run workflow
-button (the same script, `node ops/purge.ts`, was run); real R2 and Backblaze (MinIO here keeps no old versions); doing a removal
-again after a restore. The last line shows that the row left by C holds no value, unit, marker, position, date or text.
+$ step 5 history V=..e1,..e2 R=(left out)
+ count
+-------
+     2
+(1 row)
+
+$ step 5 history V=..e3,..e4 R=..d2
+ count
+-------
+     0
+(1 row)
+
+$ step 5 history V=..e5 R=(left out)
+ count
+-------
+     0
+(1 row)
+
+$ step 5 history V=..e6 R=(left out)
+ count
+-------
+     1
+(1 row)
+
+file of ..d1: HTTP 404
+file of ..d2: HTTP 404
+file of ..d3: HTTP 206
+```

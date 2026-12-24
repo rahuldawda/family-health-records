@@ -3,19 +3,23 @@
 # a PART is one emulator job that runs its groups in the order written here. scripts/ci/android-parts.test.mjs fails when a group is in no part (or in two), when a flow or driver in
 # e2e/mobile is reached by no group, or when the matrix in ci.yml is not this list of parts. A new flow goes into a group; a new group goes onto one line below.
 # The three boot_* groups and a7_instrumented are not flows of the English boot alone: ci.yml turns on the pseudo boot, the engine self-test and Gradle for the part that lists them (`flags`).
-ANDROID_PARTS="core records source upload suggestions duplicates device"
+ANDROID_PARTS="core records source source-font200 upload suggestions duplicates device corrections corrections-rest"
 
 android_part_groups() { # $1: part name, or all
   case "$1" in
     # values_to_check (STORY-013, STORY-014): seeds its own family and passes the seeded values to each flow
     core) echo "sign_in about_you error_boundary whose_reports values_to_check account_rights nightly_lock5 design" ;;
-    records) echo "emergency trends reports update_check" ;;
-    # about 27 min of flows: with them `records` ran into its 45 min limit (job 158992959894)
+    records) echo "emergency trends" ;;
+    # STORY-015 / 084 take about 36 min at both font sizes: one part per size
     source) echo "source_links" ;;
+    source-font200) echo "source_links_font200 reports update_check" ;;
     upload) echo "a7_upload" ;;
     suggestions) echo "a8_suggestions" ;;
-    duplicates) echo "a9_duplicates a12_save_values nightly_slice3 family_exits" ;;
-    device) echo "calm_first_run disclaimer a7_instrumented boot_pseudo boot_engines" ;;
+    duplicates) echo "a9_duplicates a12_save_values nightly_slice3" ;;
+    device) echo "calm_first_run disclaimer family_exits a7_instrumented boot_pseudo boot_engines" ;;
+    # STORY-114: one part cannot hold all of it under 30 min
+    corrections) echo "corrections" ;;
+    corrections-rest) echo "corrections_rest" ;;
     all) local p; for p in ${ANDROID_PARTS}; do android_part_groups "${p}"; done | tr '\n' ' '; echo ;;
     *) echo "::error::unknown Android part '$1' (known: ${ANDROID_PARTS})" >&2; return 2 ;;
   esac

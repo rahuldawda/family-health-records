@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Modal, ScrollView, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { allowedUnits, cleanTyped, parseUnit, validateChange, type ReviewState, type ReviewStore, type ReviewValue } from '@fhr/core';
+import { allowedUnits, cleanTyped, hasSign, signChoices, splitSign, ungrouped, parseUnit, validateChange, type ReviewState, type ReviewStore, type ReviewValue, type ValueSign } from '@fhr/core';
+import { signId, signSpoken, signWord } from '../corrections/words.ts';
 import { radius, space } from '@fhr/ui';
 import { KeyboardSafe } from '../keyboard-safe.tsx';
 import { Button, Heading, useColors, useScale } from '../kit.tsx';
@@ -15,18 +16,22 @@ export function ChangeValue(p: { state: ReviewState; store: ReviewStore; value: 
   const c = useColors();
   const sc = useScale();
   const units = allowedUnits(p.value.markerCode);
-  const [value, setValue] = useState(p.value.valueOriginal ?? '');
+  // the sign and the number are two fields (OD-037): the number field never holds the sign
+  const stored = p.value.valueOriginal ?? '';
+  const [value, setValue] = useState(() => splitSign(stored).number);
+  const [sign, setSign] = useState<ValueSign>(() => splitSign(stored).sign);
   const [unit, setUnit] = useState((p.value.unitOriginal ? parseUnit(p.value.unitOriginal, p.value.markerCode ?? '') : null) ?? units[0] ?? '');
-  const [error, setError] = useState<'number' | 'unit' | null>(null);
+  const [error, setError] = useState<'number' | 'numberOnly' | 'unit' | null>(null);
   const name = testName(p.value);
   const save = async () => {
-    const check = validateChange({ markerCode: p.value.markerCode, value, unit });
+    if (hasSign(value)) { setError('numberOnly'); return; }
+    const check = validateChange({ markerCode: p.value.markerCode, value: ungrouped(value), unit });
     if (!check.ok) { setError(check.messageKey === 'review.change.number' ? 'number' : 'unit'); return; }
     setError(null);
-    const ok = await p.store.change({ value: check.value, unit: check.unit });
+    const ok = await p.store.change({ value, sign, unit: check.unit });
     if (ok) p.onClose();
   };
-  const fieldError = error === 'number' || p.state.problem === 'field';
+  const fieldError = error === 'number' || error === 'numberOnly' || p.state.problem === 'field';
   const blocked = !p.online || p.state.saving;
   return (
     <Modal transparent animationType="slide" visible onRequestClose={p.onClose}>
@@ -36,7 +41,11 @@ export function ChangeValue(p: { state: ReviewState; store: ReviewStore; value: 
             <Heading testID="review-change-title">{t('review.change.title')}</Heading>
             <Text testID="review-change-test" style={[sc.body, { color: c.onSurface }]}>{name}</Text>
             <ReviewField label={t('review.change.value')} value={value} onChangeText={(v) => { setValue(cleanTyped(v)); setError(null); }} testID="review-change-value" numeric invalid={fieldError} autoFocus
-              hint={t('review.change.hint')} hintTestID="review-change-hint" error={fieldError ? <ErrorLine testID="review-change-value-error">{t('review.change.number')}</ErrorLine> : null} />
+              hint={t('review.change.hint')} hintTestID="review-change-hint" error={fieldError ? <ErrorLine testID="review-change-value-error">{error === 'numberOnly' ? t('changes.numberOnly') : t('review.change.number')}</ErrorLine> : null} />
+            <Text style={[sc.body, { color: c.onSurface, marginTop: space[3], fontWeight: '600' }]}>{t('changes.sign.label')}</Text>
+            <View testID="review-change-sign" accessibilityRole="radiogroup" accessibilityLabel={t('changes.sign.label')}>
+              {signChoices(stored).map((s) => <ChoiceRow key={s} label={signWord(t, s)} spoken={signSpoken(t, s)} selected={s === sign} testID={`review-change-sign-${signId(s)}`} onPress={() => { setSign(s); setError(null); }} />)}
+            </View>
             <Text style={[sc.body, { color: c.onSurface, marginTop: space[3], fontWeight: '600' }]}>{t('review.change.unit')}</Text>
             <View testID="review-change-unit" accessibilityRole="radiogroup">
               {units.map((u) => <ChoiceRow key={u} label={u} selected={u === unit} testID={`review-change-unit-${u}`} onPress={() => { setUnit(u); setError(null); }} />)}

@@ -1,0 +1,137 @@
+# STORY-114 AC-11 on Android: the report is in Trash (seed-s114.ts trash-report), so the value is "Source deleted". No "See on report" and no picture, the screen says why, and the value can still be corrected.
+# Words: CORRECTIONS.md section 3 (changes.noPicture). Env: HDL_ID.
+appId: dev.fhr.app
+name: STORY-114 the report is gone
+tags:
+  - slice5
+  - nightly
+---
+- runFlow:
+    file: subflows/sign-in-as.yaml
+    env:
+      WHO: owner
+- runFlow:
+    file: subflows/open-trends.yaml
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: trends-row-HDL_C
+- tapOn:
+    id: trends-row-HDL_C
+- extendedWaitUntil:
+    visible:
+      id: trend-title
+    timeout: 60000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: trend-chart-1
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: trend-point-${HDL_ID}
+- tapOn:
+    id: trend-point-${HDL_ID}
+- extendedWaitUntil:
+    visible:
+      id: trend-details
+    timeout: 15000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: trend-deleted-note-${HDL_ID}
+- assertVisible:
+    id: trend-deleted-note-${HDL_ID}
+    text: "Source deleted\\. The report is gone.*"
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: trend-change-${HDL_ID}
+- assertVisible:
+    id: trend-change-${HDL_ID}
+- assertNotVisible:
+    id: trend-see-${HDL_ID}
+- assertNotVisible: ".*See on report.*"
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: trend-change-${HDL_ID}
+- tapOn:
+    id: trend-change-${HDL_ID}
+- extendedWaitUntil:
+    visible:
+      id: value-sheet
+    timeout: 15000
+- extendedWaitUntil:
+    notVisible:
+      id: value-loading
+    timeout: 30000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: value-no-picture
+- assertVisible:
+    id: value-no-picture
+    text: "The report was deleted, so there is no picture to compare."
+- assertNotVisible:
+    id: value-crop
+- assertNotVisible:
+    id: value-crop-whole
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: value-correct
+- tapOn:
+    id: value-correct
+- extendedWaitUntil:
+    visible:
+      id: correct-title
+    timeout: 15000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: correct-field
+- tapOn:
+    id: correct-field
+- eraseText: 20
+- inputText: "38"
+- runFlow:
+    file: subflows/find-in-sheet.yaml
+    env:
+      ID: correct-next
+- tapOn:
+    id: correct-next
+- extendedWaitUntil:
+    visible:
+      id: reason-title
+    timeout: 15000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: reason-option-read_wrong
+- tapOn:
+    id: reason-option-read_wrong
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: reason-save
+- tapOn:
+    id: reason-save
+- extendedWaitUntil:
+    visible:
+      id: changes-done
+      text: "Value corrected."
+    timeout: 30000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: value-read-value
+- assertVisible:
+    id: value-read-value
+    text: "38"
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: value-read-corrected-${HDL_ID}
+- assertVisible:
+    id: value-read-corrected-${HDL_ID}

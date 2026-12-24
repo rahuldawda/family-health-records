@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { loadUploadFamily, uploadPool, DOCUMENT_TYPES, prepareUpload, suggestionsFor, todayInIndia, validateFile, type FamilyApi, type UploadFamily, type ReviewValues, type SuggestionInput, type UploadInput, type UploadOutcome, type UploadPreview, type DuplicateCheck } from '@fhr/core';
+import { loadUploadFamily, uploadPool, DOCUMENT_TYPES, prepareUpload, suggestionsFor, todayInIndia, validateFile, type FamilyApi, type UploadFamily, type ReviewValues, type SuggestionInput, type UploadInput, type UploadOutcome, type UploadPreview, type DuplicateCheck, contentAskOf, initialForm, type ContentAsk, type ContentCheck } from '@fhr/core';
 import { AddReportFab } from '../home/AddReportFab.tsx';
 import { PageTitle } from '../Heading.tsx';
 import { stopEngines } from '../engines/pipeline.ts';
@@ -17,7 +17,7 @@ import { mayAnswer, openValuesToCheck, useReviewAccess } from '../review/access.
 
 type Phase =
   | { k: 'closed' } | { k: 'dialog' } | { k: 'person'; file: File }
-  | { k: 'working' } | { k: 'review'; preview: UploadPreview; suggestions: SuggestionInput; commit: (values?: ReviewValues) => Promise<UploadOutcome>; duplicates: DuplicateCheck; recheck: () => Promise<DuplicateCheck>; checking: boolean; saving: boolean; failed: boolean; unsure?: boolean; /** S5-A12: why the plain failure sentence does not fit. */ failure?: 'limit'; leave?: () => void }
+  | { k: 'working' } | { k: 'review'; preview: UploadPreview; suggestions: SuggestionInput; commit: (values?: ReviewValues) => Promise<UploadOutcome>; duplicates: DuplicateCheck; recheck: () => Promise<DuplicateCheck>; checking: boolean; /** STORY-010: the same-content check, and its answer for the fields the screen opens with. */ sameContent: (of: ContentAsk) => Promise<ContentCheck>; firstContent: { of: ContentAsk; check: ContentCheck }; saving: boolean; failed: boolean; unsure?: boolean; /** S5-A12: why the plain failure sentence does not fit. */ failure?: 'limit'; leave?: () => void }
   | { k: 'saved'; result: UploadResult } | { k: 'refused'; reason: string; sizeMb?: number };
 
 export interface UploadHostProps {
@@ -159,7 +159,13 @@ export function UploadHost(p: UploadHostProps) {
     if (!r.ok) { setPhase({ k: 'refused', reason: REFUSAL_OF[r.code] ?? r.code, sizeMb: r.code === 'too_large' ? megabytes(file.size) : undefined }); return; }
     // UP-7 opens when the suggestions are final, so nothing changes under the person's fingers (contract OPEN-1)
     const suggestions = e2eSuggesterFails() ? { type: null, date: null, lab: '', doctor: '', namedId: null } : suggestionsFor(read, allowed, todayInIndia(new Date()));
-    setPhase({ k: 'review', preview: r.preview, suggestions, commit: r.commit, duplicates: r.duplicates, recheck: r.recheck, leave: r.leave, checking: false, saving: false, failed: false });
+    // STORY-010: asked here too, so the warning is on the screen when it opens
+    const today = todayInIndia(new Date());
+    const of = contentAskOf(initialForm(profileId, suggestions, today, allowed.map((x) => x.id)), today);
+    setStep('checking');
+    const firstContent = { of, check: await r.sameContent(of) };
+    if (cancelled.current) return;
+    setPhase({ k: 'review', preview: r.preview, suggestions, commit: r.commit, duplicates: r.duplicates, recheck: r.recheck, leave: r.leave, sameContent: r.sameContent, firstContent, checking: false, saving: false, failed: false });
   };
 
   // S5-A12: however the check screen is left (cancel, skip, the app lock), an upload with no answer is given up, so it cannot show up later
@@ -237,7 +243,7 @@ export function UploadHost(p: UploadHostProps) {
     const who = people.find((x) => x.id === chosen)?.name ?? '';
     return (
       <UploadReview
-        person={who} result={cur.preview} online={p.online} saving={cur.saving} failed={cur.failed} unsure={cur.unsure} failure={cur.failure} look={p.look} onSave={(v) => save(cur, v)} onCancel={() => { back(); if (cur.unsure || cur.saving) setMayBeSaved(true); }} duplicates={cur.duplicates} checking={cur.checking} onSkip={skip}
+        person={who} result={cur.preview} online={p.online} saving={cur.saving} failed={cur.failed} unsure={cur.unsure} failure={cur.failure} look={p.look} onSave={(v) => save(cur, v)} onCancel={() => { back(); if (cur.unsure || cur.saving) setMayBeSaved(true); }} duplicates={cur.duplicates} checking={cur.checking} sameContent={cur.sameContent} firstContent={cur.firstContent} onSkip={skip}
         suggestions={cur.suggestions} people={people.map((x) => ({ id: x.id, name: x.name, isYou: x.isYou, waiting: x.waiting }))} personId={chosen ?? undefined} onlyId={fam && fam.role === 'member' ? fam.ownProfileId : null} types={typeKeys} today={todayInIndia(new Date())}
       />
     );

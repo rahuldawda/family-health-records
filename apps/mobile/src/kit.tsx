@@ -95,10 +95,10 @@ export function Title({ children, testID, error, focus, focusKey }: { children: 
   );
 }
 
-export function Body({ children, testID, muted, live }: { children: ReactNode; testID?: string; muted?: boolean; live?: boolean }) {
+export function Body({ children, testID, muted, live, spoken }: { children: ReactNode; testID?: string; muted?: boolean; live?: boolean; /** What TalkBack reads instead of the text. */ spoken?: string }) {
   const c = useColors();
   const sc = useScale();
-  return <Text testID={testID} accessibilityLiveRegion={live ? 'polite' : undefined} style={[styles.body, sc.body, { color: muted ? c.onSurfaceVariant : c.onSurface }]}>{children}</Text>;
+  return <Text testID={testID} accessibilityLabel={spoken} accessibilityLiveRegion={live ? 'polite' : undefined} style={[styles.body, sc.body, { color: muted ? c.onSurfaceVariant : c.onSurface }]}>{children}</Text>;
 }
 
 export function Heading({ children, testID, focus }: { children: ReactNode; testID?: string; /** Put TalkBack focus on this heading when it appears. */ focus?: boolean }) {
@@ -109,14 +109,14 @@ export function Heading({ children, testID, focus }: { children: ReactNode; test
   return <Text ref={ref} accessibilityRole="header" testID={testID} style={[styles.heading, sc.heading, { color: c.onSurface }]}>{children}</Text>;
 }
 
-export function Banner({ children, testID, error, icon, title }: { children: ReactNode; testID?: string; error?: boolean; icon?: ReactNode; /** A first line in the title size; the whole notice is still one text, so it is spoken as one. */ title?: string }) {
+export function Banner({ children, testID, error, icon, title, quiet, spoken }: { /** What TalkBack reads instead of the text. */ spoken?: string; children: ReactNode; testID?: string; error?: boolean; icon?: ReactNode; /** TalkBack is moved to it instead: a live region as well would say it twice. */ quiet?: boolean; /** A first line in the title size; the whole notice is still one text, so it is spoken as one. */ title?: string }) {
   const c = useColors();
   const sc = useScale();
   // The test id and the alert role are on the Text that holds the words (a UI test reads the text of the node with the id); the mark sits beside it.
   return (
     <View style={[styles.banner, styles.titleRow, { backgroundColor: error ? c.errorContainer : c.primaryContainer }]}>
       {error ? <ErrorIcon /> : icon ?? null}
-      <Text testID={testID} accessibilityRole={error ? 'alert' : undefined} accessibilityLiveRegion="polite" style={[styles.body, sc.body, styles.flex, { color: error ? c.onErrorContainer : c.onPrimaryContainer, marginBottom: 0 }]}>{title ? <Text style={[styles.heading, sc.heading, { marginTop: 0, marginBottom: 0 }]}>{`${title}\n`}</Text> : null}{children}</Text>
+      <Text testID={testID} accessibilityLabel={spoken} accessibilityRole={error && !quiet ? 'alert' : undefined} accessibilityLiveRegion={quiet ? 'none' : 'polite'} style={[styles.body, sc.body, styles.flex, { color: error ? c.onErrorContainer : c.onPrimaryContainer, marginBottom: 0 }]}>{title ? <Text style={[styles.heading, sc.heading, { marginTop: 0, marginBottom: 0 }]}>{`${title}\n`}</Text> : null}{children}</Text>
     </View>
   );
 }
@@ -131,12 +131,12 @@ function ErrorIcon() {
 }
 
 /** Labelled Back: arrow icon plus the word, 56 dp (design-manager B3). */
-export function BackButton({ onPress, testID }: { onPress: () => void; testID?: string }) {
+export function BackButton({ onPress, testID, disabled }: { onPress: () => void; testID?: string; disabled?: boolean }) {
   const { t } = useTranslation();
   const c = useColors();
   const sc = useScale();
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={t('common.back')} testID={testID} onPress={onPress} style={[styles.button, { minHeight: sc.buttonMin, borderColor: 'transparent', flexDirection: 'row', alignSelf: 'flex-start' }]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={t('common.back')} accessibilityState={{ disabled: !!disabled }} testID={testID} onPress={() => { if (!disabled) onPress(); }} style={[styles.button, { minHeight: sc.buttonMin, borderColor: 'transparent', flexDirection: 'row', alignSelf: 'flex-start', opacity: disabled ? 0.5 : 1 }]}>
       <Text importantForAccessibility="no" accessibilityElementsHidden style={[styles.buttonText, sc.label, { color: c.primary, marginRight: space[2] }]}>{t('common.iconBack')}</Text>
       <Text style={[styles.buttonText, sc.label, { color: c.primary }]}>{t('common.back')}</Text>
     </Pressable>
@@ -215,7 +215,7 @@ export function Sheet({ children, onClose }: { children: ReactNode; onClose: () 
 }
 
 type Kind = 'primary' | 'outlined' | 'text';
-export function Button({ kind, label, onPress, testID, disabled, icon, danger, hint, focusRef, pressWhenDisabled, row, focus, flush }: { /** No side padding, so the words line up with the text above. */ flush?: boolean; /** A row of a list (at least 72, Calm 80). */ row?: boolean; /** Put TalkBack focus on this button when it appears. */ focus?: boolean; kind: Kind; /** Receives the node, so a screen can move TalkBack focus back to this button. */ focusRef?: (node: unknown) => void; /** The press handler still runs while the button is marked disabled (it shows why instead of doing nothing). */ pressWhenDisabled?: boolean; label: string; onPress: () => void; testID?: string; disabled?: boolean; icon?: string; danger?: boolean; /** Read after the label by TalkBack (who a button is about). */ hint?: string }) {
+export function Button({ kind, label, onPress, testID, disabled, icon, danger, hint, focusRef, pressWhenDisabled, row, focus, flush, spoken, compact }: { /** 48 high (Calm 64) where the other buttons are taller. */ compact?: boolean; /** What TalkBack reads instead of the label. */ spoken?: string; /** No side padding, so the words line up with the text above. */ flush?: boolean; /** A row of a list (at least 72, Calm 80). */ row?: boolean; /** Put TalkBack focus on this button when it appears. */ focus?: boolean; kind: Kind; /** Receives the node, so a screen can move TalkBack focus back to this button. */ focusRef?: (node: unknown) => void; /** The press handler still runs while the button is marked disabled (it shows why instead of doing nothing). */ pressWhenDisabled?: boolean; label: string; onPress: () => void; testID?: string; disabled?: boolean; icon?: string; danger?: boolean; /** Read after the label by TalkBack (who a button is about). */ hint?: string }) {
   const c = useColors();
   const sc = useScale();
   const accent = danger ? c.error : c.primary;
@@ -227,9 +227,9 @@ export function Button({ kind, label, onPress, testID, disabled, icon, danger, h
   const off = disabled && kind !== 'text' ? disabledBox(c, kind === 'primary') : null;
   return (
     <Pressable
-      ref={(node) => { ref.current = node; focusRef?.(node); }} accessibilityRole="button" accessibilityLabel={label} accessibilityHint={hint} accessibilityState={{ disabled: disabled ?? false }} testID={testID}
+      ref={(node) => { ref.current = node; focusRef?.(node); }} accessibilityRole="button" accessibilityLabel={spoken ?? label} accessibilityHint={hint} accessibilityState={{ disabled: disabled ?? false }} testID={testID}
       onPress={disabled && !pressWhenDisabled ? undefined : onPress}
-      style={[styles.button, { minHeight: row ? sc.rowMin : sc.buttonMin, flexDirection: 'row', backgroundColor: bg, borderColor: kind === 'text' ? 'transparent' : accent }, flush ? { paddingHorizontal: 0 } : null, off]}
+      style={[styles.button, { minHeight: row ? sc.rowMin : compact && !sc.calm ? size.target : sc.buttonMin, flexDirection: 'row', backgroundColor: bg, borderColor: kind === 'text' ? 'transparent' : accent }, flush ? { paddingHorizontal: 0 } : null, off]}
     >
       {icon ? <Text importantForAccessibility="no" accessibilityElementsHidden style={[styles.buttonText, sc.label, { color: fg, marginRight: space[2] }]}>{icon}</Text> : null}
       <Text style={[styles.buttonText, sc.label, { color: fg }]}>{label}</Text>

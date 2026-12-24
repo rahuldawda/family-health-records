@@ -88,6 +88,8 @@ function valueKind(t: string): ValueKind | null {
   if (RE_TEXT_RANGE.test(t)) return 'textrange';
   return null;
 }
+/** A result the parser reads as words and never as a number: a graded word ("Nil", "Trace", "2+") or a range of counts ("2-4"). */
+export const isTextResult = (t: string): boolean => { const k = valueKind(t); return k === 'ordinal' || k === 'textrange'; };
 
 // ---------- tokens
 interface Tok { text: string; item: number; start: number; end: number }

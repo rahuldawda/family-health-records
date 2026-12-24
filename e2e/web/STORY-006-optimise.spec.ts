@@ -26,13 +26,14 @@ let fam: Family;
 test.beforeEach(async () => { requireEnv(); test.setTimeout(240_000); fam = await seedFamily(db(), []); });
 
 test.describe('STORY-006 AC5 the sizes before and after', () => {
-  test('STORY-006 AC5 a scanned fixture shows either "Made smaller: <size> to <size>." with the second number smaller, or the neutral "saved as it was" line; never neither, never an error', async ({ page }) => {
+  test('STORY-006 AC5 a scanned fixture shows either "Made smaller: <size> to <size>." with the second number smaller, or "stays about the same"; never "Not optimised" (nothing failed), never an error', async ({ page }) => {
     await watchUpload(page); await signInAs(page, 'owner'); expect(await startUpload(page, FX('fx21-scanned-pdf-no-text-layer/report.pdf'), fam.owner.profileId)).toBe('review');
-    const smaller = page.getByTestId('upload-made-smaller'); const same = page.getByTestId('upload-not-optimised'); await expect(smaller.or(same)).toBeVisible();
+    const smaller = page.getByTestId('upload-made-smaller'); const same = page.getByTestId('upload-same-size'); await expect(smaller.or(same)).toBeVisible();
+    await expect(page.getByTestId('upload-not-optimised')).toHaveCount(0);
     if (await smaller.isVisible()) {
       const m = /: ([\d.,]+) (MB|KB) to ([\d.,]+) (MB|KB)\./.exec((await smaller.innerText()).trim()); expect(m, 'the sizes line has two numbers with units').not.toBeNull();
       const bytes = (n: string, u: string) => Number(n.replace(/,/g, '')) * (u === 'MB' ? 1_000_000 : 1000); expect(bytes(m![3]!, m![4]!)).toBeLessThan(bytes(m![1]!, m![2]!));
-    } else { await expect(same).toContainText('saved as it was'); await expect(page.getByTestId('upload-made-smaller')).toHaveCount(0); }
+    } else { await expect(same).toContainText('stays about the same'); await expect(page.getByTestId('upload-made-smaller')).toHaveCount(0); }
     await expect(page.getByTestId('upload-refused')).toHaveCount(0);
   });
   test('STORY-007 AC7 a fixture with pages that hold nothing: the note "N pages removed (blank or graph pages)" and the kept pages are on the check screen and again after saving', async ({ page }) => {
@@ -53,12 +54,12 @@ test.describe('STORY-006 AC6 and AC9 one stored copy, cleaned first, and the wir
     expect(row).toEqual([sha(body), sha(picked), String(body.length), 'ready']);
     expect((await db().rows(`select page_count, removed_page_count from public.documents where profile_id = '${fam.owner.profileId}'`))[0], 'the blank page really went').toEqual(['2', '1']);
   });
-  test('STORY-006 AC10 when the file cannot be made smaller it is stored as the cleaned file, with the label not_optimised, the chip "Not optimised" after saving, and no error', async ({ page }) => {
+  test('STORY-006 AC10 a small file the engines handle without failing shows its sizes line: no label, no "Not optimised" line or chip, no error', async ({ page }) => {
     await watchUpload(page); await signInAs(page, 'owner'); const small = tempFile('tiny.pdf', Buffer.from(readFileSync(FX('fx01-lipid-single-column-digital/report.pdf'))));
     expect(await startUpload(page, small, fam.owner.profileId)).toBe('review');
-    const notOptimised = await page.getByTestId('upload-not-optimised').isVisible(); await page.getByTestId('upload-save').click(); await expect(page.getByTestId('upload-saved')).toBeVisible({ timeout: 40_000 });
+    await expect(page.getByTestId('upload-made-smaller').or(page.getByTestId('upload-same-size'))).toBeVisible(); await expect(page.getByTestId('upload-not-optimised')).toHaveCount(0); await page.getByTestId('upload-save').click(); await expect(page.getByTestId('upload-saved')).toBeVisible({ timeout: 40_000 });
     const labels = (await db().rows(`select labels::text from public.documents where profile_id = '${fam.owner.profileId}'`))[0]![0];
-    if (notOptimised) { expect(labels).toBe('{not_optimised}'); await expect(page.getByTestId('upload-chip-not-optimised')).toBeVisible(); } else { expect(labels).toBe('{}'); await expect(page.getByTestId('upload-chip-not-optimised')).toHaveCount(0); }
+    expect(labels).toBe('{}'); await expect(page.getByTestId('upload-chip-not-optimised')).toHaveCount(0); await expect(page.getByTestId('upload-refused')).toHaveCount(0);
   });
 });
 

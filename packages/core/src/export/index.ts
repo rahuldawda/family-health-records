@@ -3,6 +3,7 @@
 // link, download, log entry and byte written goes through a port. Nothing here logs a name, id or value: only registered event codes. Contract: docs/testing/s4/S4-9.md.
 import { todayInIndia } from '../age.ts';
 import { CONTACT_LABEL } from '../insights/emergency-card.ts';
+import { correctionEntry, type ChangeRow } from './corrections.ts';
 import type { ArchiveWriter } from './zip.ts';
 
 export type { ArchiveWriter } from './zip.ts';
@@ -35,6 +36,8 @@ export interface ExportPorts {
     activity(): Promise<Activity[]>;
     /** Optional: a source without it has no cards (the file is an empty list). */
     emergencyCards?(): Promise<CardRow[]>;
+    /** Optional: the history of corrections (change_history); a source without it has none. */
+    changeHistory?(): Promise<ChangeRow[]>;
     fileLink(documentId: string): Promise<string | null>;
   };
   openFile(url: string): Promise<AsyncIterable<Uint8Array>> | AsyncIterable<Uint8Array>;
@@ -75,6 +78,7 @@ function readme(scope: ExportScope, date: string, missing: number): string {
     '- lab_values.json: every test result. verification_status says whether a person confirmed it. source_deleted is true when the report it came from was deleted; the result was kept.',
     '- emergency_cards.json: ' + (scope === 'family' ? 'the emergency card of each person.' : 'your emergency card.') + ' A card may name an emergency contact, a person who is not a user of this app.',
     '- activity.json: ' + (scope === 'family' ? 'the family\'s activity log.' : 'what you did in the app.'),
+    '- corrections.json: ' + (scope === 'family' ? 'every correction of a result in the family' : 'every correction of your results') + ', newest first: the old and the new value, who changed it, when and why.',
     '- missing.json: reports whose file could not be fetched' + (missing > 0 ? ` (${missing} missing this time; try again).` : ' (none this time).'),
     '',
     'Not included: reports in the Trash, storage details, other families, and anything the app keeps only to run (sign-in sessions, settings).',
@@ -82,6 +86,10 @@ function readme(scope: ExportScope, date: string, missing: number): string {
   ];
   return lines.join('\n') + '\n';
 }
+
+// STORY-112 AC7: a value removed on request (docs/ops/REMOVAL.md) is left as an empty `rejected` row, and is in no download. A signed-in writer can insert
+// a row with empty text, so the value, marker and date must be empty too. A person's own "Not a test result" keeps what was read and stays.
+const removedOnRequest = (v: Value) => v['verification_status'] === 'rejected' && v['raw_text'] === '' && [v['value_original'], v['marker_code'], v['taken_on']].every((x) => x == null);
 
 const isOffline = (e: unknown) => e instanceof TypeError;
 
@@ -98,7 +106,7 @@ export async function runExport(scope: ExportScope, ports: ExportPorts): Promise
   const me = await reading(source.me());
   if (scope === 'family' && !ownerExportOffered(me.role)) return fail('owner_only');
 
-  const [allProfiles, allDocs, allValues, allActivity, allCards] = await reading(Promise.all([source.profiles(), source.documents(), source.labValues(), source.activity(), source.emergencyCards ? source.emergencyCards() : Promise.resolve([] as CardRow[])]));
+  const [allProfiles, allDocs, allValues, allActivity, allCards, allChanges] = await reading(Promise.all([source.profiles(), source.documents(), source.labValues(), source.activity(), source.emergencyCards ? source.emergencyCards() : Promise.resolve([] as CardRow[]), source.changeHistory ? source.changeHistory() : Promise.resolve([] as ChangeRow[])]));
   const profiles = allProfiles.filter((p) => p.group_id === me.groupId);
   const inGroup = new Set(profiles.map((p) => p.id));
   const own = me.ownProfileId;
@@ -106,7 +114,7 @@ export async function runExport(scope: ExportScope, ports: ExportPorts): Promise
   const unfinished = new Set(allDocs.filter((d) => d['status'] === 'uploading').map((d) => d.id));
   const live = allDocs.filter((d) => inGroup.has(d.profile_id) && !d.deleted_at && !unfinished.has(d.id));
   const docs = scope === 'family' ? live : live.filter((d) => d.profile_id === own);
-  const values = allValues.filter((v) => inGroup.has(v.profile_id) && (scope === 'family' || v.profile_id === own) && !(typeof v['document_id'] === 'string' && unfinished.has(v['document_id'])));
+  const values = allValues.filter((v) => !removedOnRequest(v) && inGroup.has(v.profile_id) && (scope === 'family' || v.profile_id === own) && !(typeof v['document_id'] === 'string' && unfinished.has(v['document_id'])));
   const activity = allActivity.filter((a) => a.group_id === me.groupId && (scope === 'family' || a.actor_account_id === me.accountId));
   const names = new Map(profiles.map((p) => [p.id, p.full_name]));
   // the card of each person in scope, only the listed fields; the contact is labelled and the account that saved the card is not named (compliance 5)
@@ -115,7 +123,12 @@ export async function runExport(scope: ExportScope, ports: ExportPorts): Promise
     contact: { label: CONTACT_LABEL, name: c.contact_name, relationship: c.contact_relationship, phone: c.contact_phone, told_at: c.contact_told_at }, updated_at: c.updated_at,
   }));
 
-  if (docs.length + 10 > MAX_ENTRIES) return fail('archive_too_large');
+  const actors = new Map(profiles.flatMap((p) => (typeof p.account_id === 'string' ? [[p.account_id, p.full_name] as const] : [])));
+  const corrections = allChanges.filter((c) => inGroup.has(c.profile_id) && (scope === 'family' || c.profile_id === own))
+    .sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
+    .map((c) => correctionEntry(c, names.get(c.profile_id) ?? '', c.actor_account_id ? actors.get(c.actor_account_id) : undefined));
+
+  if (docs.length + 11 > MAX_ENTRIES) return fail('archive_too_large');
 
   if (scope === 'family') {
     try { await ports.recordExport('family'); } catch { return fail('log_failed'); }
@@ -139,6 +152,7 @@ export async function runExport(scope: ExportScope, ports: ExportPorts): Promise
     await writer.add('lab_values.json', json(values));
     await writer.add('activity.json', json(activity));
     await writer.add('emergency_cards.json', json(cards));
+    await writer.add('corrections.json', json(corrections));
 
     let done = 0;
     ports.onTotal?.(docs.length);

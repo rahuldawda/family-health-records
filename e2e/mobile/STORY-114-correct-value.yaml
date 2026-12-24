@@ -1,0 +1,468 @@
+# STORY-114 AC-1 to 7 and 12 on Android (CORRECTIONS.md VC-1, VC-2 and the reason step): from a chart point and from "Show as list", with the value that the app accepted by itself (HDL 48 mg/dL, "Unverified",
+# report range over 40), Cancel keeps it, nothing is sent without a change or a reason, then the chart and the list show the new value, "Low" and "Corrected"; "Something else" needs words.
+# run-maestro.sh s114_checks runs this file twice on the 320x640 emulator: at font scale 1.0 and at 2.0 (AC-12). UNRUN when written (no emulator); CI is the test.
+# Seed: `node e2e/support/seed-review.ts seed-review` (owner "Olive Owner"; made-up values). Env: HDL_ID. Accessibility: the spoken sentence of the point and the spoken name of "Correct" are asserted (TalkBack labels).
+# The report page entry (DF-3) is not in this version of the story's PR and is not looked at here.
+appId: dev.fhr.app
+name: STORY-114 correct a charted value
+tags:
+  - slice5
+  - nightly
+---
+- runFlow:
+    file: subflows/sign-in-as.yaml
+    env:
+      WHO: owner
+- runFlow:
+    file: subflows/open-trends.yaml
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: trends-row-HDL_C
+- tapOn:
+    id: trends-row-HDL_C
+- extendedWaitUntil:
+    visible:
+      id: trend-title
+    timeout: 60000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: trend-chart-1
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: trend-point-${HDL_ID}
+- assertVisible:
+    id: trend-point-${HDL_ID}
+    text: ".*48.*unverified.*"
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: trend-point-${HDL_ID}
+- tapOn:
+    id: trend-point-${HDL_ID}
+- extendedWaitUntil:
+    visible:
+      id: trend-details
+    timeout: 15000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: trend-detail-unverified-${HDL_ID}
+- assertVisible:
+    id: trend-detail-unverified-${HDL_ID}
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: trend-change-${HDL_ID}
+- assertVisible:
+    id: trend-change-${HDL_ID}
+    text: ".*Correct HDL cholesterol, 48 mg/dL, 14 Jun 2026.*"
+- tapOn:
+    id: trend-change-${HDL_ID}
+- extendedWaitUntil:
+    visible:
+      id: value-sheet
+    timeout: 15000
+- extendedWaitUntil:
+    notVisible:
+      id: value-loading
+    timeout: 30000
+- extendedWaitUntil:
+    visible:
+      id: value-title
+      text: ".*HDL cholesterol.*"
+    timeout: 15000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: value-report
+- assertVisible:
+    id: value-report
+    text: ".*14 Jun 2026.*For Olive Owner.*"
+# AC-2: the picture of the row, and the whole page and back
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: value-crop-whole
+- tapOn:
+    id: value-crop-whole
+- extendedWaitUntil:
+    visible:
+      id: value-page
+    timeout: 15000
+- tapOn:
+    id: value-page-back
+# the sheet comes back at the button that opened the whole page (the title is above it at 320x640): a plain wait, that is the promise
+- extendedWaitUntil:
+    visible:
+      id: value-crop-whole
+    timeout: 15000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: value-read-value
+- assertVisible:
+    id: value-read-value
+    text: "48"
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: value-read-unverified-chip-unverified
+- assertVisible:
+    id: value-read-unverified-chip-unverified
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: value-remove-ask
+- assertVisible:
+    id: value-remove-ask
+# Cancel keeps the old value (and AC-4: with nothing changed nothing goes on)
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: value-correct
+- tapOn:
+    id: value-correct
+- extendedWaitUntil:
+    visible:
+      id: correct-title
+    timeout: 15000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: correct-now
+- assertVisible:
+    id: correct-now
+    text: ".*48 mg/dL.*"
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: correct-next
+- tapOn:
+    id: correct-next
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: correct-field-error
+- assertVisible:
+    id: correct-field-error
+    text: "Nothing was changed.*"
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: correct-field
+- tapOn:
+    id: correct-field
+- eraseText: 20
+- inputText: "38"
+- runFlow:
+    file: subflows/find-in-sheet.yaml
+    env:
+      ID: correct-cancel
+- tapOn:
+    id: correct-cancel
+- extendedWaitUntil:
+    visible:
+      id: value-title
+    timeout: 15000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: value-read-value
+- assertVisible:
+    id: value-read-value
+    text: "48"
+- assertNotVisible:
+    id: value-read-corrected-${HDL_ID}
+# the correction; without a reason nothing is sent (AC-5)
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: value-correct
+- tapOn:
+    id: value-correct
+- extendedWaitUntil:
+    visible:
+      id: correct-title
+    timeout: 15000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: correct-field
+- assertVisible:
+    id: correct-field
+    text: "48"
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: correct-field
+- tapOn:
+    id: correct-field
+- eraseText: 20
+- inputText: "38"
+- runFlow:
+    file: subflows/find-in-sheet.yaml
+    env:
+      ID: correct-next
+- tapOn:
+    id: correct-next
+- extendedWaitUntil:
+    visible:
+      id: reason-title
+    timeout: 15000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: reason-effect
+- assertVisible:
+    id: reason-effect
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: reason-kept
+- assertVisible:
+    id: reason-kept
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: reason-save
+- tapOn:
+    id: reason-save
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: reason-error
+- assertVisible:
+    id: reason-error
+    text: "Choose a reason."
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: reason-option-read_wrong
+- tapOn:
+    id: reason-option-read_wrong
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: reason-save
+- tapOn:
+    id: reason-save
+- extendedWaitUntil:
+    visible:
+      id: changes-done
+      text: "Value corrected."
+    timeout: 30000
+# AC-6 and 14: the new value, the status worked out from it, "Corrected" in place of "Unverified"
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: value-read-value
+- assertVisible:
+    id: value-read-value
+    text: "38"
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: value-read-status-word
+- assertVisible:
+    id: value-read-status-word
+    text: "Low"
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: value-read-corrected-${HDL_ID}
+- assertVisible:
+    id: value-read-corrected-${HDL_ID}
+- assertNotVisible:
+    id: value-read-unverified-chip-unverified
+- tapOn:
+    id: value-back
+- extendedWaitUntil:
+    notVisible:
+      id: value-sheet
+    timeout: 30000
+# the chart behind it, without reloading
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: trend-point-${HDL_ID}
+- extendedWaitUntil:
+    visible:
+      id: trend-point-${HDL_ID}
+      text: ".*38.*corrected.*"
+    timeout: 30000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: trend-point-${HDL_ID}
+- tapOn:
+    id: trend-point-${HDL_ID}
+- extendedWaitUntil:
+    visible:
+      id: trend-details
+    timeout: 15000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: trend-detail-value-${HDL_ID}
+- assertVisible:
+    id: trend-detail-value-${HDL_ID}
+    text: "38 mg/dL"
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: trend-detail-corrected-${HDL_ID}
+- assertVisible:
+    id: trend-detail-corrected-${HDL_ID}
+- assertNotVisible:
+    id: trend-detail-unverified-${HDL_ID}
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: trend-details-close
+- tapOn:
+    id: trend-details-close
+- extendedWaitUntil:
+    notVisible:
+      id: trend-details
+    timeout: 30000
+# "Show as list": the same value, and the second way in (AC-1); "Something else" needs words
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: trend-list-toggle-1
+- tapOn:
+    id: trend-list-toggle-1
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: trend-table-1
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: trend-table-corrected-${HDL_ID}
+- assertVisible:
+    id: trend-table-corrected-${HDL_ID}
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: trend-table-status-${HDL_ID}-word
+- assertVisible: ".*38.*corrected.*"
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: trend-row-change-${HDL_ID}
+- assertVisible:
+    id: trend-row-change-${HDL_ID}
+    text: ".*Correct HDL cholesterol, 38 mg/dL, 14 Jun 2026.*"
+- tapOn:
+    id: trend-row-change-${HDL_ID}
+- extendedWaitUntil:
+    visible:
+      id: value-sheet
+    timeout: 15000
+- extendedWaitUntil:
+    notVisible:
+      id: value-loading
+    timeout: 30000
+- extendedWaitUntil:
+    visible:
+      id: value-title
+      text: ".*HDL cholesterol.*"
+    timeout: 15000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: value-correct
+- tapOn:
+    id: value-correct
+- extendedWaitUntil:
+    visible:
+      id: correct-title
+    timeout: 15000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: correct-field
+- tapOn:
+    id: correct-field
+- eraseText: 20
+- inputText: "39"
+- runFlow:
+    file: subflows/find-in-sheet.yaml
+    env:
+      ID: correct-next
+- tapOn:
+    id: correct-next
+- extendedWaitUntil:
+    visible:
+      id: reason-title
+    timeout: 15000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: reason-option-other
+- tapOn:
+    id: reason-option-other
+- runFlow:
+    file: subflows/find-in-sheet.yaml
+    env:
+      ID: reason-text
+- runFlow:
+    file: subflows/find-in-sheet.yaml
+    env:
+      ID: reason-text-note
+- runFlow:
+    file: subflows/find-in-sheet.yaml
+    env:
+      ID: reason-save
+- tapOn:
+    id: reason-save
+- runFlow:
+    file: subflows/find-in-sheet.yaml
+    env:
+      ID: reason-text-error
+- assertVisible:
+    id: reason-text-error
+    text: "Write a few words."
+- runFlow:
+    file: subflows/find-in-sheet.yaml
+    env:
+      ID: reason-text
+- tapOn:
+    id: reason-text
+# the field starts a sentence with a capital, as a keyboard does, so the words are typed that way
+- inputText: "Made up test words"
+- runFlow:
+    file: subflows/find-in-sheet.yaml
+    env:
+      ID: reason-save
+- tapOn:
+    id: reason-save
+- extendedWaitUntil:
+    visible:
+      id: changes-done
+      text: "Value corrected."
+    timeout: 30000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: value-read-value
+- assertVisible:
+    id: value-read-value
+    text: "39"
+- tapOn:
+    id: value-back
+- extendedWaitUntil:
+    notVisible:
+      id: value-sheet
+    timeout: 30000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: trend-table-corrected-${HDL_ID}
+- assertVisible:
+    id: trend-table-corrected-${HDL_ID}
+- assertVisible: ".*39.*corrected.*"

@@ -11,6 +11,7 @@ import { useOptionalPersonChoice } from '../person/usePersonChoice.ts';
 import { BackButton, Body, Button, Title, useColors } from '../kit.tsx';
 import { chartApi, documentApi } from './chart-api.ts';
 import { mayAnswer, openValuesToCheck, useReviewAccess } from '../review/access.ts';
+import { useCorrectedIds } from '../corrections/useCorrected.ts';
 import { TestList, TrendsTab, type TrendsAddReport, type WaitingInfo } from './TrendsTab.tsx';
 import { TrendScreen, type TrendPlan } from './TrendScreen.tsx';
 import { SeeOnReport } from '../reports/SeeOnReport.tsx';
@@ -47,6 +48,9 @@ export function TrendsPage(p: TrendsPageProps) {
   const resolved = p.choice && pc?.status === 'ready' ? p.choice.resolve('trends') : null;
   const personId = resolved?.personId ?? null;
   const role = useReviewAccess(p.family, p.token, !!p.family);
+  // STORY-114: who may correct is who may check (the database's rule); a refused save takes the buttons away until the screen is opened again
+  const [refusedFor, setRefusedFor] = useState<string | null>(null);
+  const corrected = useCorrectedIds(personId, p.token);
   const getToken = p.token;
   const store = useMemo(() => createTrends({
     read: async (pid) => {
@@ -133,7 +137,9 @@ export function TrendsPage(p: TrendsPageProps) {
       <>
       <TrendScreen
         key={nav.plan.kind === 'test' ? nav.plan.code : nav.plan.key} plan={nav.plan} series={data.series} rows={data.rows} personId={data.personId} person={person} calm={calm}
-        online={p.online} onBack={back} onSee={onSee} read={async (markers) => { const tk = await getToken(); return tk ? chartApi.chartValues(tk, data.personId, markers) : { ok: false as const, status: 401, code: 'forbidden' as const, messageKey: 'chart.forbidden' }; }} loadDocs={async (ids) => { const tk = await getToken(); const r = tk ? await documentApi.documentInfo(tk, ids) : null; return r && r.ok ? r.docs : []; }}
+        online={p.online} onBack={back} onSee={onSee}
+        correct={{ may: role !== 'loading' && role !== null && mayAnswer(data.personId) && refusedFor !== data.personId, corrected: corrected.ids, token: getToken, personName: me?.name ?? '', onSaved: () => { corrected.reload(); void store.refresh(); }, onRefused: () => setRefusedFor(data.personId) }}
+        read={async (markers) => { const tk = await getToken(); return tk ? chartApi.chartValues(tk, data.personId, markers) : { ok: false as const, status: 401, code: 'forbidden' as const, messageKey: 'chart.forbidden' }; }} loadDocs={async (ids) => { const tk = await getToken(); const r = tk ? await documentApi.documentInfo(tk, ids) : null; return r && r.ok ? r.docs : []; }}
         onOpenOwn={(code) => setStack((s) => [...s.slice(0, -1), { k: 'trend', plan: { kind: 'test', code } }])}
       />
       {seeing && reportApi && seeing.documentId ? <SeeOnReport documentId={seeing.documentId} pageNo={seeing.pageNo ?? 1} valueId={seeing.id} api={reportApi} token={getToken} online={p.online} onClose={() => setSeeing(null)} returnTo={returnTo} /> : null}

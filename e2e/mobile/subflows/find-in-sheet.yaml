@@ -1,0 +1,25 @@
+# find-above-keyboard.yaml with more swipes: the correction sheet at font scale 2.0 is some 1,300 px long and each swipe moves 90. Starts inside the scrolling part, so it works with the keyboard open.
+# Down the content first, then back up. Already there: nothing moves. Env: ID.
+# A swipe moves the content only when it STARTS inside the scroll area. On 320x640 at 200% text the sheet's header ("Back") reaches below 14% of the screen, so the way back up starts at 24% (job 159267272006).
+appId: dev.fhr.app
+---
+- repeat:
+    times: 16
+    while:
+      notVisible:
+        id: ${ID}
+    commands:
+      - swipe:
+          start: 50%, 28%
+          end: 50%, 14%
+- repeat:
+    times: 24
+    while:
+      notVisible:
+        id: ${ID}
+    commands:
+      - swipe:
+          start: 50%, 24%
+          end: 50%, 38%
+- assertVisible:
+    id: ${ID}

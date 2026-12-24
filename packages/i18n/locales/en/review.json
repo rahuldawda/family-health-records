@@ -80,6 +80,7 @@
       "rangeText": "Report range {{text}}",
       "label": "{{test}} {{value}} {{unit}}, {{status}}, report range {{range}}, unverified",
       "labelNoRange": "{{test}} {{value}} {{unit}}, {{status}}, unverified",
+      "labelNoStatus": "{{test}} {{value}} {{unit}}, report range {{range}}, unverified",
       "rangeValue": "{{low}} to {{high}}"
     },
     "saving": "Saving...",

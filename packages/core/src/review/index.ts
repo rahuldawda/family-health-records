@@ -3,7 +3,7 @@ export { buildQueue, firstOfReport, isUnreadable, progressOf, skip, withSkipped 
 export type { Counts, Progress, Queue, QueueOptions, ReportRow } from './queue.ts';
 export { createAnswerHold } from './held-answer.ts';
 export type { AnswerHold, FlushReason, HoldDeps } from './held-answer.ts';
-export { afterRecheck, allowedUnits, answerPatch, cleanTyped, outcomeOf, sameUnit, validateChange } from './answer.ts';
+export { afterRecheck, allowedUnits, answerPatch, cleanTyped, hasSign, outcomeOf, sameUnit, validateChange } from './answer.ts';
 export type { AnswerBody, ChangeCheck, ChangeFields, ChangeInput, Outcome, ServerAnswer } from './answer.ts';
 export { createReviewApi, toReviewValue } from './api.ts';
 export type { CountsResult as ReviewCountsResult, LoadResult, ReadValueResult, ReviewApi, SignResult } from './api.ts';

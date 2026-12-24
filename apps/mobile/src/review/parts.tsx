@@ -31,7 +31,7 @@ export function ReadBlock({ value }: { value: ReviewValue }) {
   const c = useColors();
   const sc = useScale();
   const m = readModel(t, value);
-  const word = m.state === 'high' ? t('status.high') : m.state === 'low' ? t('status.low') : m.state === 'in_range' ? t('status.inRange') : m.state === 'unclear' ? t('status.unclear') : t('status.noRange');
+  const word = m.state === null ? null : m.state === 'high' ? t('status.high') : m.state === 'low' ? t('status.low') : m.state === 'in_range' ? t('status.inRange') : m.state === 'unclear' ? t('status.unclear') : t('status.noRange');
   const t2 = sc.calm ? typeCalm : type;
   const label = readLabel(t, m, word);
   const sizeName = sc.calm ? 'calm' : 'standard';
@@ -44,7 +44,7 @@ export function ReadBlock({ value }: { value: ReviewValue }) {
       </View>
       {m.range ? <Text testID="review-read-range" style={[sc.body, { color: c.onSurfaceVariant }]}>{m.range}</Text> : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', marginTop: space[2] }}>
-        <View style={{ marginRight: space[3] }}><RangeStatus state={m.state} testId="review-read-status" size={sizeName} /></View>
+        {m.state ? <View style={{ marginRight: space[3] }}><RangeStatus state={m.state} testId="review-read-status" size={sizeName} /></View> : null}
         <View testID="review-read-unverified"><StatusChip kind="unverified" testId="review-read-unv" size={sizeName} /></View>
       </View>
     </View>

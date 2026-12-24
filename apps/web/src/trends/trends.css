@@ -103,6 +103,10 @@ html[data-ui-mode='calm'] .trend-legend-entry { min-height: 56px; font-size: var
 .trend-table th, .trend-table td { text-align: start; padding: var(--space-2); border-bottom: 1px solid var(--color-outline-variant); vertical-align: top; }
 .trend-table:focus { outline: var(--focus-width) solid var(--color-primary); outline-offset: var(--focus-offset); }
 .btn.trend-see { width: auto; margin: 0; min-height: 48px; }
+/* "See on report" stays on one line in the table; a table that then no longer fits is drawn as cards (useTableFit) */
+.trend-table-wrap:not(.trend-table-wrap--cards) .btn.trend-see { white-space: nowrap; }
+/* the status and its chips never touch, beside each other or one under another */
+.trend-statuses { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-1) var(--space-2); }
 
 /* TR-3 and TR-4 */
 .trend-details { box-sizing: border-box; color: var(--color-on-surface); background: var(--color-surface); }
@@ -150,6 +154,8 @@ html[data-ui-mode='calm'] .trend-value { font-size: 44px; line-height: 52px; }
 .trend-table-wrap--cards td::before { content: attr(data-label) ':'; font-weight: 700; flex: 0 1 auto; min-width: 0; }
 .trend-table-wrap--cards caption { overflow-wrap: break-word; }
 .trend-table-wrap--cards .trend-table td.trend-source:empty { display: none; }
+.trend-table-wrap--cards .trend-table td.trend-change::before { content: none; }
+.trend-table-wrap--cards .trend-table td.trend-change .btn { width: 100%; }
 @media (min-width: 80rem) { .trend-layout { grid-template-areas: 'main side'; } .trend-main { grid-area: main; } .trend-side { grid-area: side; } }
 
 /* results the chart does not draw (SIGNED-VALUES.md): plain body text with the info icon, wrapping at any width */

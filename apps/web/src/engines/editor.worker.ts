@@ -30,7 +30,7 @@ self.addEventListener('message', (e: MessageEvent<EditorRequest | { __fhr_e2e?: 
   }
   if (m.type === 'optimise') {
     void optimiseDigital(new Uint8Array(m.bytes), { inspect, plan: m.plan }).then((r) => {
-      if (r.ok) { const out = r.bytes.slice().buffer; self.postMessage({ type: 'optimised', id: m.id, ok: true, bytes: out, pageCount: r.pageCount, removedPageCount: r.removedPageCount } satisfies EditorReply, { transfer: [out] }); }
+      if (r.ok) { const out = r.bytes.slice().buffer; self.postMessage({ type: 'optimised', id: m.id, ok: true, bytes: out, pageCount: r.pageCount, removedPageCount: r.removedPageCount, label: r.label } satisfies EditorReply, { transfer: [out] }); }
       else self.postMessage({ type: 'optimised', id: m.id, ok: false, reason: r.reason } satisfies EditorReply);
     });
     return;

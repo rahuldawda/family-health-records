@@ -219,6 +219,17 @@ with the team lead in slice 2.
 | Client IDs | the Web client ID first; later, after a comma, the Android client ID | Google → Clients | Slice 2 |
 | Client secret | `GOCSPX-…` | Google → Clients → the Web client. It goes **only** here: never in GitHub or anywhere else | Slice 2 |
 
+### 4a. Database settings to check before family use (change history)
+
+`backend/supabase/config.toml` sets local stacks only; the hosted project is checked by hand. The change history (old and new values,
+typed reasons) must not reach a log or a second API. Setting names and their places in the dashboard are *unverified*; nothing here
+has been checked on the hosted project.
+- Data API, exposed schemas: `public` only (remove `graphql_public`).
+- The `pg_graphql` extension: off.
+- In the SQL Editor, `show log_statement;`, `show log_min_duration_statement;`, `show log_parameter_max_length;` and
+  `show log_parameter_max_length_on_error;`, and write the answers down. The team lead confirms that they put no statement
+  values into the logs.
+
 ## 5. The Cloudflare Worker watchdog (optional; commands in OWNER_RELEASE_SETUP.md)
 This small daily job notices when the GitHub jobs stop running and opens an issue for you. Where: Cloudflare →
 Workers & Pages → `fhr-watchdog` → **Settings → Variables and Secrets** (*unverified label*).

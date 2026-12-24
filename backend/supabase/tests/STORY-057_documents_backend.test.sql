@@ -16,11 +16,11 @@ select has_table('public', 'document_pages', 'STORY-057 document_pages exists');
 select has_table('public', 'lab_values', 'STORY-057 lab_values exists');
 select columns_are('public', 'documents', array['id', 'profile_id', 'uploaded_by', 'doc_type', 'doc_date', 'lab_or_hospital', 'doctor', 'labels', 'sha256',
   'source_sha256', 'mime_type', 'size_bytes', 'page_count', 'removed_page_count', 'storage_provider', 'object_key', 'status', 'encryption_version',
-  'is_handwritten', 'created_at', 'deleted_at', 'deleted_by', 'replaced_by'], 'STORY-057 the documents column list is pinned (a new column is a decision)');
+  'is_handwritten', 'created_at', 'deleted_at', 'deleted_by', 'replaced_by', 'details_checked_at'], 'STORY-057 the documents column list is pinned (a new column is a decision)');
 select columns_are('public', 'document_pages', array['document_id', 'page_no', 'text', 'text_source', 'ocr_confidence'], 'STORY-057 the document_pages column list is pinned');
 select columns_are('public', 'lab_values', array['id', 'document_id', 'profile_id', 'page_no', 'bbox', 'raw_text', 'marker_code', 'value_original',
   'unit_original', 'value_normalised', 'unit_normalised', 'ref_range_text', 'ref_low', 'ref_high', 'flag', 'confidence', 'origin', 'verification_status',
-  'verified_by', 'verified_at', 'taken_on', 'source_deleted', 'source_summary'], 'STORY-057 the lab_values column list is pinned');
+  'verified_by', 'verified_at', 'taken_on', 'source_deleted', 'source_summary', 'version'], 'STORY-057 the lab_values column list is pinned');
 select is((select count(*)::int from pg_class c join pg_namespace n on n.oid = c.relnamespace
             where n.nspname = 'public' and c.relname in ('documents', 'document_pages', 'lab_values') and c.relrowsecurity and c.relforcerowsecurity), 3,
           'STORY-058 cell 13 RLS is enabled and forced on all three new tables');
@@ -61,7 +61,9 @@ select is(pg_temp.state('update public.documents set profile_id = ''00000000-000
 select is(pg_temp.state('update public.documents set uploaded_by = ''00000000-0000-0000-0000-0000000000a2'' where id = ''00000000-0000-0000-0000-0000000002d1'''), '42501',
           'STORY-057 AC3 the owner cannot change the uploader');
 reset role;
-select is(has_table_privilege('service_role', 'public.documents', 'UPDATE'), true, 'STORY-057 AC3 the service role (leave and handover flows) can update documents');
+-- ADR-012 (security condition 1): column by column, not the whole table; what leave, handover and the purge move stays, the reason-protected columns do not
+select is((select string_agg(c, ',' order by c) from unnest(array['profile_id', 'uploaded_by', 'deleted_at', 'status', 'doc_type', 'doc_date', 'lab_or_hospital', 'doctor', 'details_checked_at']) c
+            where has_column_privilege('service_role', 'public.documents', c, 'UPDATE')), 'deleted_at,profile_id,status,uploaded_by', 'STORY-057 AC3, STORY-113 the service role (leave and handover flows) can update documents, but not the report''s details');
 select is(has_table_privilege('service_role', 'public.documents', 'DELETE') or has_table_privilege('authenticated', 'public.documents', 'DELETE')
           or has_table_privilege('service_role', 'public.documents', 'TRUNCATE'), false, 'STORY-057 nobody holds DELETE or TRUNCATE on documents (the purge is a definer function)');
 select is(has_table_privilege('service_role', 'public.lab_values', 'DELETE') or has_table_privilege('authenticated', 'public.lab_values', 'DELETE')

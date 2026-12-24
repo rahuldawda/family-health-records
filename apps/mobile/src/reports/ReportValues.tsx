@@ -4,7 +4,10 @@ import { useTranslation } from 'react-i18next';
 import type { ListedValue } from '@fhr/core';
 import { radius, space } from '@fhr/ui';
 import { Body, Button, useColors, useScale } from '../kit.tsx';
+import { CorrectButton } from '../corrections/CorrectButton.tsx';
+import { saidValue } from '../corrections/words.ts';
 import { RangeStatus, StatusChip } from '../RangeStatus.tsx';
+import { usePointWords } from '../trends/words.ts';
 import { Pill } from './Pill.tsx';
 
 export interface ReportValuesProps {
@@ -16,6 +19,8 @@ export interface ReportValuesProps {
   /** `node` is the button pressed, so that TalkBack focus can go back to it. */
   onSee: (value: ListedValue, node: unknown) => void;
   onRetry: () => void;
+  /** STORY-114: `open` is there only for a person who may correct; `corrected` are the values that carry the mark, for everyone. */
+  correct?: { corrected: ReadonlySet<string>; online: boolean; open?: (valueId: string, node: unknown) => void };
 }
 
 /** DF-3 "Values in this report" on Android (S5-B10, STORY-015 AC3): one card a value. Offline "See on report" stays and the page says it needs a connection (NAVIGATION 11.2 rule 2). */
@@ -24,6 +29,8 @@ export function ReportValues(p: ReportValuesProps) {
   const c = useColors();
   const sc = useScale();
   const nodes = useRef(new Map<string, unknown>());
+  const fixNodes = useRef(new Map<string, unknown>());
+  const words = usePointWords();
   if (p.status === 'loading') return <Body testID="report-values-loading" live>{t('reports.values.loading')}</Body>;
   if (p.status === 'error') {
     return (
@@ -39,6 +46,9 @@ export function ReportValues(p: ReportValuesProps) {
   return (
     <View testID="report-values">
       {p.values.map((v) => {
+        // a value still to check has its own way in, "Values to check"
+        const open = v.waiting ? undefined : p.correct?.open;
+        const said = saidValue(v.value, v.unit, words).said;
         const range = v.range === null ? null : v.range.kind === 'between' ? t('review.read.rangeBetween', { low: v.range.low, high: v.range.high, unit: v.range.unit }).trim() : t('review.read.rangeText', { text: v.range.text });
         return (
           <View key={v.id} testID={`report-value-${v.id}`} style={{ borderWidth: sc.calm ? 2 : 1, borderColor: c.outlineVariant, borderRadius: radius.md, padding: space[3], marginBottom: space[3], minHeight: sc.calm ? 96 : undefined }}>
@@ -47,17 +57,19 @@ export function ReportValues(p: ReportValuesProps) {
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space[2], marginVertical: space[2] }}>
               {v.state ? <RangeStatus state={v.state} size={size} testId={`report-value-status-${v.id}`} /> : null}
               {v.unverified ? <View testID={`report-value-unverified-${v.id}`}><StatusChip kind="unverified" size={size} testId={`report-value-status-${v.id}`} /></View> : null}
+              {p.correct?.corrected.has(v.id) ? <View testID={`report-value-corrected-${v.id}`}><StatusChip kind="corrected" size={size} testId={`report-value-status-${v.id}`} /></View> : null}
               {v.waiting ? <Pill icon={'\u29D7'} testID={`report-value-tocheck-${v.id}`}>{t('reports.values.toCheck')}</Pill> : null}
               {p.inTrash ? <View testID={`report-value-deleted-${v.id}`}><StatusChip kind="sourceDeleted" size={size} testId={`report-value-status-${v.id}`} /></View> : null}
             </View>
             {range ? <Body testID={`report-value-range-${v.id}`}>{range}</Body> : null}
             {p.inTrash ? null : (
               <Button
-                kind="text" testID={`report-value-see-${v.id}`} label={t('trends.details.see')}
+                kind="outlined" testID={`report-value-see-${v.id}`} label={t('trends.details.see')}
                 hint={p.date ? t('reports.values.seeName', { test: v.name, date: p.date }) : t('reports.values.seeNameUndated', { test: v.name })}
                 focusRef={(node) => { nodes.current.set(v.id, node); }} onPress={() => p.onSee(v, nodes.current.get(v.id))}
               />
             )}
+            {open ? <CorrectButton id={v.id} testID={`report-value-change-${v.id}`} test={v.name} value={`${said.value} ${said.unit}`.trim()} date={p.date} online={p.correct!.online} focusRef={(node) => { fixNodes.current.set(v.id, node); }} onPress={() => open(v.id, fixNodes.current.get(v.id))} /> : null}
           </View>
         );
       })}

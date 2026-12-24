@@ -4,7 +4,7 @@
 
 import { canBeDrawn } from '../insights/series.ts';
 import type { Thresholds } from './route.ts';
-import type { DuplicateCheck } from './duplicates.ts';
+import { findContentDuplicate, type ContentCheck, type ContentRead, type DuplicateCheck } from './duplicates.ts';
 import { MAX_PAGE_TEXT } from './page-limit.ts';
 import { MAX_VALUES_PER_DOCUMENT, readLayouts, valueRows, type PageLayouts, type PageTextSource, type ReadResult, type ValueRow } from './values.ts';
 
@@ -54,7 +54,8 @@ export interface UploadPorts {
   engines: {
     strip(bytes: Uint8Array): Promise<{ ok: true; bytes: Uint8Array; pageCount: number } | { ok: false; reason: StripFailure }>;
     /** `picked` is the file as picked: what is blank is judged on it (STORY-007). Without it no page is removed. */
-    optimise(cleaned: Uint8Array, picked?: Uint8Array): Promise<{ ok: true; bytes: Uint8Array; pageCount: number; removedPages: number } | { ok: false; reason?: string }>;
+    /** "Not optimised" (OD-013) means something failed: `label` on a result whose removal failed, or `ok: false` with any reason but `'nothing_to_remove'`, which is the one answer that says nothing went wrong. */
+    optimise(cleaned: Uint8Array, picked?: Uint8Array): Promise<{ ok: true; bytes: Uint8Array; pageCount: number; removedPages: number; label?: 'not_optimised' | null } | { ok: false; reason?: string }>;
     cleanImage(bytes: Uint8Array, mime: string): Promise<{ ok: true; bytes: Uint8Array } | { ok: false; reason?: string }>;
     pageTexts(finalBytes: Uint8Array): Promise<string[]>;
     /** S5-A12: the pages of the stored PDF with their text in place and their images, and the metadata of the file as picked. Null when it cannot be read. Missing: no value is read. */
@@ -74,6 +75,8 @@ export interface UploadPorts {
     abandonUpload?(documentId: string): Promise<boolean>;
     /** S5-A9: the group-wide same-file read, by POST (`find_duplicate_documents`), given the hashes as picked and as stored. It never throws; a failed or offline read is `{ ok: false }`. Missing: no check is made. */
     findDuplicateDocuments?(hashes: string[]): Promise<DuplicateCheck>;
+    /** STORY-010: the chosen person's live saved reports with their values, to be compared here on the device. Missing: no check is made. */
+    findSameContentReports?(profileId: string): Promise<ContentRead>;
   };
   log(event: string, fields?: { errorCode: string }): void;
 }
@@ -100,10 +103,12 @@ class Stop extends Error {
 const failure = (e: unknown): Stop => (e instanceof Stop ? e : new Stop(e instanceof TypeError ? 'offline' : 'save_failed'));
 
 /** What the check screen shows before anything is stored (UP-7): the sizes, the pages and which of the three result lines applies. */
-export interface UploadPreview { kind: 'made_smaller' | 'not_optimised' | 'photo'; beforeBytes: number; afterBytes: number; keptPages: number; removedPages: number; /** False for a photo and for a PDF with no text layer: the app has not read values from it. */ hasText: boolean; /** Set when lab values were read from the file (they are saved unless the type chosen is one that is not read). */ hasValues?: boolean }
+export interface UploadPreview { kind: 'made_smaller' | 'same_size' | 'not_optimised' | 'photo'; beforeBytes: number; afterBytes: number; keptPages: number; removedPages: number; /** False for a photo and for a PDF with no text layer: the app has not read values from it. */ hasText: boolean; /** Set when lab values were read from the file (they are saved unless the type chosen is one that is not read). */ hasValues?: boolean }
+/** "Made smaller" is said of a file that lost no page only when it is more than a tenth smaller than the one picked. */
+const madeSmaller = (before: number, after: number): boolean => (before - after) * 10 > before;
 /** What the person confirmed on the check screen. When given to `commit`, it replaces the person, type, date, lab and doctor of the input. */
 export interface ConfirmedValues { personId: string; docType: string; docDate: string | null; lab: string | null; doctor: string | null }
-export type Prepared = { ok: true; preview: UploadPreview; commit(values?: ConfirmedValues): Promise<UploadOutcome>; /** The same-file check made before anything is created (S5-A9); `{ ok: false }` when it could not run or there is no port. */ duplicates: DuplicateCheck; /** Runs the same check again (the connection came back on UP-7). Never throws. */ recheck(): Promise<DuplicateCheck>; /** The person has left the check screen: an upload whose answer is unknown is given up, now or when its last request ends. Never throws. */ leave?(): void } | { ok: false; code: UploadCode };
+export type Prepared = { ok: true; preview: UploadPreview; commit(values?: ConfirmedValues): Promise<UploadOutcome>; /** The same-file check made before anything is created (S5-A9); `{ ok: false }` when it could not run or there is no port. */ duplicates: DuplicateCheck; /** Runs the same check again (the connection came back on UP-7). Never throws. */ recheck(): Promise<DuplicateCheck>; /** STORY-010: is a report with this date, lab and the values read from this file already saved for this person? Asked again whenever one of them changes. Never throws. */ sameContent(of: { personId: string; docType: string; docDate: string | null; lab: string | null }): Promise<ContentCheck>; /** The person has left the check screen: an upload whose answer is unknown is given up, now or when its last request ends. Never throws. */ leave?(): void } | { ok: false; code: UploadCode };
 
 const quietLog = (ports: UploadPorts, code: UploadCode): void => { const errorCode = code === 'unconfirmed' ? 'offline' : code; try { ports.log('upload_failed', { errorCode: errorCode }); } catch { /* logging never breaks the answer */ } };
 
@@ -125,10 +130,21 @@ export async function prepareUpload(input: UploadInput, ports: UploadPorts, hook
     };
     try { hooks?.onChecking?.(); } catch { /* a screen's callback never breaks the job */ }
     const duplicates = await check();
-    const preview: UploadPreview = { kind: p.photosAsIs ? 'photo' : p.notOptimised ? 'not_optimised' : 'made_smaller', beforeBytes: p.picked.length, afterBytes: p.stored.length, keptPages: p.pageCount, removedPages: p.removedPages, hasText: p.texts.some((x) => typeof x === 'string' && x.trim() !== ''), ...(p.read !== null && p.read !== 'unreadable' && p.read.values.length > 0 ? { hasValues: true } : {}) };
+    const preview: UploadPreview = { kind: p.photosAsIs ? 'photo' : p.notOptimised ? 'not_optimised' : p.removedPages > 0 || madeSmaller(p.picked.length, p.stored.length) ? 'made_smaller' : 'same_size', beforeBytes: p.picked.length, afterBytes: p.stored.length, keptPages: p.pageCount, removedPages: p.removedPages, hasText: p.texts.some((x) => typeof x === 'string' && x.trim() !== ''), ...(p.read !== null && p.read !== 'unreadable' && p.read.values.length > 0 ? { hasValues: true } : {}) };
     const sent: Sent = { created: null, unsure: false, left: false, busy: false };
     return {
       ok: true, preview, duplicates, recheck: check,
+      async sameContent(of): Promise<ContentCheck> {
+        const find = ports.api.findSameContentReports;
+        // no date, no lab, or no value of this file that would be saved: nothing to compare, and nothing is read (AC5)
+        if (!find || !of.docDate || !of.lab?.trim() || !readsValues(of.docType) || p.read === null || p.read === 'unreadable') return { ok: true, match: null };
+        const values = valueRows(p.read.values, { documentId: '', profileId: of.personId, takenOn: of.docDate }).rows.flatMap((r) => (r.marker_code !== null && r.value_normalised !== null ? [{ markerCode: r.marker_code, normalised: r.value_normalised }] : []));
+        if (values.length === 0) return { ok: true, match: null };
+        try {
+          const saved = await find.call(ports.api, of.personId);
+          return saved.ok ? { ok: true, match: findContentDuplicate({ date: of.docDate, lab: of.lab, values }, saved.reports) } : { ok: false };
+        } catch { return { ok: false }; }
+      },
       leave(): void { sent.left = true; void giveUp(ports, sent); },
       async commit(values?: ConfirmedValues): Promise<UploadOutcome> {
         const final: UploadInput = values ? { ...input, profileId: values.personId, docType: values.docType, docDate: values.docDate, labOrHospital: values.lab, doctor: values.doctor } : input;
@@ -170,7 +186,10 @@ async function prepare(input: UploadInput, ports: UploadPorts): Promise<Prepared
     if (!cleaned.ok) throw new Stop(cleaned.reason);
     stored = cleaned.bytes; pageCount = cleaned.pageCount;
     const better = await Promise.resolve().then(() => ports.engines.optimise(cleaned.bytes, picked)).catch(() => null);
-    if (better && better.ok && better.bytes.length < cleaned.bytes.length) { stored = better.bytes; pageCount = better.pageCount; removedPages = better.removedPages; } else notOptimised = true;
+    if (better?.ok) {
+      if (better.bytes.length < cleaned.bytes.length) { stored = better.bytes; pageCount = better.pageCount; removedPages = better.removedPages; }
+      notOptimised = better.label === 'not_optimised';
+    } else notOptimised = better?.reason !== 'nothing_to_remove'; // anything not positively known as fine is a failure
     // the text of the kept pages, read from the bytes that will be stored (security R5.1)
     try { texts = await ports.engines.pageTexts(stored); } catch { texts = []; }
     if (texts.some((t) => typeof t === 'string' && t.length > MAX_PAGE_TEXT)) throw new Stop('page_too_long');

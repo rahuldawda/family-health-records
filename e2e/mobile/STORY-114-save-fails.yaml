@@ -1,0 +1,124 @@
+# STORY-114 AC-9 on Android, part 1: offline at the reason step nothing can be sent and "Needs a connection" stands there; back online the database refuses the save (seed-s114.ts fault-on, set by run-maestro.sh before this flow)
+# and the screen says so with "Try again". What was typed stays. "A second try after the first had reached the server" needs a lost answer, which this flow cannot make: the core tests hold it. Env: HDL_ID.
+appId: dev.fhr.app
+name: STORY-114 the save fails (1 of 2)
+tags:
+  - slice5
+  - nightly
+---
+- runFlow:
+    file: subflows/sign-in-as.yaml
+    env:
+      WHO: owner
+- runFlow:
+    file: subflows/open-trends.yaml
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: trends-row-HDL_C
+- tapOn:
+    id: trends-row-HDL_C
+- extendedWaitUntil:
+    visible:
+      id: trend-title
+    timeout: 60000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: trend-chart-1
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: trend-point-${HDL_ID}
+- tapOn:
+    id: trend-point-${HDL_ID}
+- extendedWaitUntil:
+    visible:
+      id: trend-details
+    timeout: 15000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: trend-change-${HDL_ID}
+- tapOn:
+    id: trend-change-${HDL_ID}
+- extendedWaitUntil:
+    visible:
+      id: value-sheet
+    timeout: 15000
+- extendedWaitUntil:
+    notVisible:
+      id: value-loading
+    timeout: 30000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: value-correct
+- tapOn:
+    id: value-correct
+- extendedWaitUntil:
+    visible:
+      id: correct-title
+    timeout: 15000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: correct-field
+- tapOn:
+    id: correct-field
+- eraseText: 20
+- inputText: "38"
+- runFlow:
+    file: subflows/find-in-sheet.yaml
+    env:
+      ID: correct-next
+- tapOn:
+    id: correct-next
+- extendedWaitUntil:
+    visible:
+      id: reason-title
+    timeout: 15000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: reason-option-read_wrong
+- tapOn:
+    id: reason-option-read_wrong
+- setAirplaneMode: enabled
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: reason-offline
+- extendedWaitUntil:
+    visible:
+      id: reason-offline
+    timeout: 30000
+- assertVisible:
+    id: reason-offline
+    text: "Needs a connection"
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: reason-save
+- tapOn:
+    id: reason-save
+- assertNotVisible:
+    id: changes-done
+- setAirplaneMode: disabled
+- extendedWaitUntil:
+    notVisible:
+      id: reason-offline
+    timeout: 60000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: reason-save
+- tapOn:
+    id: reason-save
+- extendedWaitUntil:
+    visible:
+      id: reason-failed
+    timeout: 60000
+- assertVisible:
+    id: reason-failed
+    text: "We could not save. Nothing was changed. Try again."
