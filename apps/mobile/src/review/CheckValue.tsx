@@ -38,19 +38,23 @@ export function CheckValue(p: CheckProps) {
   // not yet 700 ms since the value came or anything last moved: off without a word (design section 157)
   const blocked = !p.online || p.state.saving || loading || !still;
   const act = (fn: () => void) => () => { if (!blocked) fn(); };
-  const bar = may ? (
+  // the notices stand straight under the answers, before "More" (design section 159); one place with and without answers, so they stay on the screen when those go
+  const bar = (
     <View>
-      <View style={row ? { flexDirection: 'row', alignItems: 'stretch', gap: space[4] } : null}>
-        <View style={half}><Button kind="primary" testID="review-yes" label={t('review.check.matches')} disabled={blocked} onPress={act(() => p.store.answer('matches'))} /></View>
-        <View ref={noRef} collapsable={false} style={half}><Button kind="outlined" strong testID="review-no" label={t('review.check.changeIt')} disabled={blocked} onPress={act(() => setChanging(true))} /></View>
-      </View>
-      <MoreMenu disabled={blocked} onNotResult={() => p.store.answer('notResult')} onSkip={() => p.store.skip()} />
+      {may ? (
+        <View style={row ? { flexDirection: 'row', alignItems: 'stretch', gap: space[4] } : null}>
+          <View style={half}><Button kind="primary" testID="review-yes" label={t('review.check.matches')} disabled={blocked} onPress={act(() => p.store.answer('matches'))} /></View>
+          <View ref={noRef} collapsable={false} style={half}><Button kind="outlined" strong testID="review-no" label={t('review.check.changeIt')} disabled={blocked} onPress={act(() => setChanging(true))} /></View>
+        </View>
+      ) : null}
+      <SaveNotices state={p.state} store={p.store} online={p.online || !may} below />
+      {may ? <MoreMenu disabled={blocked} onNotResult={() => p.store.answer('notResult')} onSkip={() => p.store.skip()} /> : null}
+      {may && loading ? <View style={{ marginTop: space[2] }}><Body testID="review-loading-reason" muted tight>{t('review.crop.loadingReason')}</Body></View> : null}
     </View>
-  ) : null;
+  );
   return (
     <>
-      <ValueFrame state={p.state} store={p.store} pictures={p.pictures} value={p.value} docDate={p.docDate} personName={p.personName} title={t('review.check.title')} titleId="review-check-title" onBack={p.onBack} onPicture={setPic} onStill={setStill} onHidden={setRowHidden} footer={p.footer} bar={bar}
-        after={<SaveNotices state={p.state} store={p.store} online={p.online || !may} below first={may && loading ? <Body testID="review-loading-reason" muted tight>{t('review.crop.loadingReason')}</Body> : null} />}>
+      <ValueFrame state={p.state} store={p.store} pictures={p.pictures} value={p.value} docDate={p.docDate} personName={p.personName} title={t('review.check.title')} titleId="review-check-title" onBack={p.onBack} onPicture={setPic} onStill={setStill} onHidden={setRowHidden} footer={p.footer} bar={bar}>
         <ReadBlock value={p.value} />
         <HiddenLine hidden={rowHidden} />
         {may

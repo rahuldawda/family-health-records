@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect } from 'react';
 import { AccessibilityInfo, Pressable, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { ReviewState, ReviewStore } from '@fhr/core';
@@ -8,16 +8,15 @@ import { snackWords } from './words.ts';
 import { stillPress } from '../still-press.ts';
 
 /** What the person is told about the save: saving, offline, failed (with Try again), not waiting any more, not allowed, too many. Fixed words only.
- * `below`: they stand under the answer buttons, as on the web, so they never push those down (design section 154); `first` is shown ahead of them. The sheet keeps its own layout. */
-export function SaveNotices({ state, store, online, inDialog = false, below = false, first }: { state: ReviewState; store: ReviewStore; online: boolean; inDialog?: boolean; below?: boolean; first?: ReactNode }) {
+ * `below`: they stand under the answer buttons, as on the web, so they never push those down (design sections 154 and 159). The sheet keeps its own layout. */
+export function SaveNotices({ state, store, online, inDialog = false, below = false }: { state: ReviewState; store: ReviewStore; online: boolean; inDialog?: boolean; below?: boolean }) {
   const { t } = useTranslation();
   const pr = state.problem;
   const last = !inDialog && state.lastFailed;
-  if (below && !first && !state.saving && online && !last && pr !== 'saveError' && pr !== 'gone' && pr !== 'refused' && pr !== 'limit') return null;
+  if (below && !state.saving && online && !last && pr !== 'saveError' && pr !== 'gone' && pr !== 'refused' && pr !== 'limit') return null;
   const tight = below;
   return (
     <View testID={below ? 'review-notices' : undefined} style={below ? { marginTop: space[2], rowGap: space[2] } : null}>
-      {first}
       {state.saving ? <Body testID="review-saving" live tight={tight}>{t('review.saving')}</Body> : null}
       {!online ? <Body testID="review-offline-reason" muted tight={tight}>{t('review.offlineSave')}</Body> : null}
       {pr === 'saveError' ? <><Banner error testID="review-save-error" tight={tight}>{t('review.saveFailed')}</Banner><Button kind="outlined" testID="review-save-retry" tight={tight} label={t('common.tryAgain')} onPress={() => void store.retrySave()} /></> : null}

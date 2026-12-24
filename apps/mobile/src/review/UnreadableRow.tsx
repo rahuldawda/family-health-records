@@ -48,17 +48,21 @@ export function UnreadableRow(p: {
     await p.store.change({ value, sign, unit: check.unit, markerCode: chosen?.code });
   };
   const fieldError = error === 'number' || error === 'numberOnly' || p.state.problem === 'field';
-  const bar = may ? (
+  // the notices stand straight under "Save", before "Skip" and "More" (design section 159)
+  const bar = (
     <View>
-      <Button kind="primary" testID="unreadable-save" label={t('review.unread.save')} disabled={blocked} onPress={() => { if (!blocked) void save(); }} />
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-        <Button kind="text" testID="unreadable-skip" label={t('review.unread.skip')} onPress={() => p.store.skip()} />
-        <MoreMenu buttonId="unreadable-more" disabled={blocked} onNotResult={() => p.store.answer('notResult')} />
-      </View>
+      {may ? <Button kind="primary" testID="unreadable-save" label={t('review.unread.save')} disabled={blocked} onPress={() => { if (!blocked) void save(); }} /> : null}
+      <SaveNotices state={p.state} store={p.store} online={p.online || !may} below />
+      {may ? (
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+          <Button kind="text" testID="unreadable-skip" label={t('review.unread.skip')} onPress={() => p.store.skip()} />
+          <MoreMenu buttonId="unreadable-more" disabled={blocked} onNotResult={() => p.store.answer('notResult')} />
+        </View>
+      ) : null}
     </View>
-  ) : null;
+  );
   return (
-    <ValueFrame state={p.state} store={p.store} pictures={p.pictures} value={p.value} docDate={p.docDate} personName={p.personName} title={t('review.unread.title')} titleId="unreadable-title" onBack={p.onBack} footer={p.footer} bar={bar} after={<SaveNotices state={p.state} store={p.store} online={p.online || !may} below />}>
+    <ValueFrame state={p.state} store={p.store} pictures={p.pictures} value={p.value} docDate={p.docDate} personName={p.personName} title={t('review.unread.title')} titleId="unreadable-title" onBack={p.onBack} footer={p.footer} bar={bar}>
       <Body testID="unreadable-line">{t('review.unread.line')}</Body>
       {may ? (
         <>

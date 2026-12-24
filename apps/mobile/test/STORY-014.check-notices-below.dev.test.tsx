@@ -1,4 +1,4 @@
-// STORY-014 (design section 154): on Android the loading reason, the offline note and the save notices stand below the answer buttons, as on the web, so they never push "Yes" and "No" down. Synthetic data only.
+// STORY-014 (design sections 154 and 159): on Android the offline note and the save notices stand straight under the answer buttons, before "More", so they never push "Yes" and "No" down; the loading reason stays under "More". Synthetic data only.
 import { renderToString } from 'react-dom/server';
 import { I18nextProvider } from 'react-i18next';
 import { describe, expect, it, vi } from 'vitest';
@@ -34,11 +34,11 @@ const order = (page: string, ids: string[]) => {
 const Unreadable = UnreadableRow as unknown as typeof CheckValue;
 
 describe('STORY-014 the notices stand below the buttons', () => {
-  it('STORY-014 VR-2: question, Yes, No, More, loading reason, offline note, save error, Try again, disclaimer', () => {
-    order(draw(CheckValue, { online: false, problem: 'saveError' }), ['review-question', 'review-yes', 'review-no', 'review-more', 'review-loading-reason', 'review-offline-reason', 'review-save-error', 'review-save-retry', 'disclaimer']);
+  it('STORY-014 VR-2: question, Yes, No, offline note, save error, Try again, More, loading reason, disclaimer', () => {
+    order(draw(CheckValue, { online: false, problem: 'saveError' }), ['review-question', 'review-yes', 'review-no', 'review-offline-reason', 'review-save-error', 'review-save-retry', 'review-more', 'review-loading-reason', 'disclaimer']);
   });
-  it('STORY-014 VR-4: Save, Skip, More, offline note, save error, Try again, disclaimer', () => {
-    order(draw(Unreadable, { online: false, problem: 'saveError' }), ['unreadable-save', 'unreadable-skip', 'unreadable-more', 'review-offline-reason', 'review-save-error', 'review-save-retry', 'disclaimer']);
+  it('STORY-014 VR-4: Save, offline note, save error, Try again, Skip, More, disclaimer', () => {
+    order(draw(Unreadable, { online: false, problem: 'saveError' }), ['unreadable-save', 'review-offline-reason', 'review-save-error', 'review-save-retry', 'unreadable-skip', 'unreadable-more', 'disclaimer']);
   });
   it('STORY-014 refused and read-only: the notices follow the read-only line', () => {
     order(draw(CheckValue, { problem: 'refused' }), ['review-readonly', 'review-refused', 'disclaimer']);
