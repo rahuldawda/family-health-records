@@ -2,7 +2,7 @@
 // Standard scale (18 sp text, 56 dp main buttons) until a person has chosen a look (owner decision 20 Dec 2026, option B). The Calm scale applies only after Calm is chosen at setup (CM-1).
 import { Children, createContext, Fragment, useContext, useEffect, useRef, useState, type ComponentRef, type ReactNode, type Ref } from 'react';
 import { CalmIcon, type CalmIconName } from './CalmIcons.tsx';
-import { AccessibilityInfo, findNodeHandle, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, TouchableWithoutFeedback, View, type ScrollViewInstance, type TextStyle } from 'react-native';
+import { AccessibilityInfo, findNodeHandle, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, TouchableWithoutFeedback, useWindowDimensions, View, type ScrollViewInstance, type TextStyle } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { radius, size, space, type, typeCalm } from '@fhr/ui';
@@ -11,7 +11,8 @@ import { KeyboardSafe } from './keyboard-safe.tsx';
 import { focusNode } from './upload/focus.ts';
 import { useLargeText } from './large-text.ts';
 import { disabledBox } from './disabled-look.ts';
-import { useTitleCap } from './title-cap.ts';
+import { markerTitleCap, useTitleCap } from './title-cap.ts';
+import { wordSplit } from './review/word-split.ts';
 
 /** The colours in effect: the saved palette and mode (STORY-102). */
 export { useColors };
@@ -83,16 +84,19 @@ export function Screen({ children, footer, header, toEnd, showY, scrollRef }: { 
   );
 }
 
-export function Title({ children, testID, error, focus, focusKey }: { children: ReactNode; testID?: string; error?: boolean; /** Put TalkBack focus on this title when it appears (each new step of a flow). */ focus?: boolean; /** Each new number above 0 puts TalkBack focus on it again. */ focusKey?: number }) {
+export function Title({ children, testID, error, focus, focusKey, marker }: { children: ReactNode; testID?: string; error?: boolean; /** Put TalkBack focus on this title when it appears (each new step of a flow). */ focus?: boolean; /** Each new number above 0 puts TalkBack focus on it again. */ focusKey?: number; /** The title is a marker's or a chart's name: a word the phone had to cut draws it smaller and medium. */ marker?: boolean }) {
   const c = useColors();
   const sc = useScale();
   const ref = useRef<ComponentRef<typeof Text>>(null);
-  const cap = useTitleCap(sc.title.fontSize, sc.title.lineHeight);
+  const usual = useTitleCap(sc.title.fontSize, sc.title.lineHeight);
+  const { width, fontScale } = useWindowDimensions();
+  const [cut, setCut] = useState<ReactNode>(null);
+  const cap = marker && cut === children ? markerTitleCap(sc.title.fontSize, sc.title.lineHeight, sc.body.fontSize, width, fontScale) : usual;
   useEffect(() => { if (focus || focusKey) focusNode({ handleOf: (n) => findNodeHandle(n as never) ?? null, setFocus: (h) => AccessibilityInfo.setAccessibilityFocus(h) }, ref.current); }, [focus, focusKey]);
   return (
     <View style={styles.titleRow}>
       {error ? <ErrorIcon /> : null}
-      <Text ref={ref} accessibilityRole="header" testID={testID} maxFontSizeMultiplier={cap.maxFontSizeMultiplier} style={[styles.title, styles.flex, cap.style, { color: error ? c.error : c.onSurface }]}>{children}</Text>
+      <Text ref={ref} accessibilityRole="header" testID={testID} {...(marker ? { onTextLayout: (e: { nativeEvent: { lines: { text: string }[] } }) => { if (wordSplit(e.nativeEvent.lines)) setCut(children); } } : null)} maxFontSizeMultiplier={cap.maxFontSizeMultiplier} style={[styles.title, styles.flex, cap.style, { color: error ? c.error : c.onSurface }]}>{children}</Text>
     </View>
   );
 }

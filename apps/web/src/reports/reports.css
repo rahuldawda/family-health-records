@@ -144,3 +144,7 @@ html[data-ui-mode='calm'] .report-page-buttons .report-page-btn { min-height: 64
 /* STORY-114: "Correct" stands under "See on report" */
 .report-value-table .report-correct { display: block; margin-top: var(--space-2); }
 .report-correct-offline { display: block; }
+
+/* A marker name stays whole on a narrow card at large text (design, sections 146 and 148). */
+.report-value-card { container-type: inline-size; }
+@container (max-width: 17rem) { .report-value-head strong { font-weight: 500; } }

@@ -183,3 +183,18 @@ html[data-ui-mode='calm'] .trend-value { font-size: 44px; line-height: 52px; }
 /* the hover colour keeps the card's corners */
 .trends-rows li:first-child .trends-row { border-start-start-radius: var(--radius-md); border-start-end-radius: var(--radius-md); }
 .trends-rows li:last-child .trends-row { border-end-start-radius: var(--radius-md); border-end-end-radius: var(--radius-md); }
+
+/* A marker name stays whole in a narrow window at large text (design, sections 146 and 148): medium weight in a narrow card, the name also using the room the chevron
+   leaves beside it, and the title of a trend no smaller than the look's body text. A word still wider than the card then breaks. */
+.trends-rows li, .trend-screen, .trend-card, .trend-legend { container-type: inline-size; }
+.trend-screen > h1.page-title[data-testid='trend-title'] { font-size: clamp(var(--type-body-size), 12vw, var(--type-headline-size)); line-height: min(var(--type-headline-line), 15vw); }
+html[data-ui-mode='calm'] .trend-screen > h1.page-title[data-testid='trend-title'] { font-size: clamp(var(--type-calm-body-size), 12vw, var(--type-calm-headline-size)); line-height: min(var(--type-calm-headline-line), 15vw); }
+.trend-details--dialog { padding-inline: clamp(var(--space-2), (100vw - 17rem) * 999, var(--space-4)); }
+.trend-card { padding-inline: clamp(var(--space-2), (100vw - 17rem) * 999, var(--space-3)); }
+@container (max-width: 17rem) {
+  .trends-row { padding-inline-start: var(--space-2); }
+  .trends-row-name { font-weight: 500; margin-inline-end: calc(-1 * var(--space-7)); }
+  .trend-screen > h1.page-title[data-testid='trend-title'], .trend-card-name strong { font-weight: 500; }
+  .trend-legend-entry { margin-inline: calc(-1 * var(--space-3)); padding-inline: var(--space-1); }
+  .trend-legend-entry span { font-weight: 500; }
+}

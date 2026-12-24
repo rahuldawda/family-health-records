@@ -73,7 +73,7 @@ export function TrendScreen(p: TrendScreenProps) {
   const title = p.plan.kind === 'preset' ? presetLabel(t, p.plan.key) : markerName(p.plan.code);
   const personLine = p.person ? (p.person.isYou ? t('trends.personYou', { name: p.person.name }) : t('trends.person', { name: p.person.name })) : null;
   return (
-    <div>
+    <div className="trend-screen">
       <button type="button" className="btn btn-outlined btn-back trend-back" data-testid="trend-back" onClick={p.onBack}>{t('common.back')}</button>
       <PageTitle testId="trend-title" docTitle={t('trends.title')}>{title}</PageTitle>
       {personLine ? <p className="note" data-testid="trend-person">{personLine}</p> : null}

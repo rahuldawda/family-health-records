@@ -10,6 +10,7 @@ import { Body, Button, Group, Heading, NavRow, useColors, useScale } from '../ki
 import { groupLabel, presetLabel } from './labels.ts';
 import { usePointWords } from './words.ts';
 import type { RowRef } from './scroll.ts';
+import { MarkerName } from '../MarkerName.tsx';
 
 /** What the host's "Add a report" flow hands a page (the same as the Home entry). */
 export interface TrendsAddReport { canAdd: boolean; unavailable?: boolean; onOpen: () => void; focusKey?: number }
@@ -47,7 +48,7 @@ function Row({ e, calm, row, onOpen, focusRef }: { e: TestEntry; calm: boolean; 
       testID={`trends-row-${e.code}`} onPress={onOpen} {...(focusRef ? { focusRef } : {})}
       accessibilityLabel={[name, t('trends.row.count', { count: e.count }), latestSaid, word, ...(e.latest.sourceDeleted ? [t('status.sourceDeleted')] : []), ...(e.verified ? [] : [t('status.unverified')]), ...(range !== null ? [range] : []), t('trends.row.last', { date: dayMonthYear(e.lastDate) })].join('. ')}
     >
-      <Text style={{ ...line, fontWeight: '700' }}>{name}</Text>
+      <MarkerName name={name} style={{ ...line, fontWeight: '700' }} />
       <Text testID={`trends-row-latest-${e.code}`} style={[sc.heading, { color: c.onSurface, fontWeight: '700', fontVariant: ['tabular-nums'] }]}>{t('trends.row.latest', { value: e.latestText, unit: e.unit })}</Text>
       {e.verified
         ? <RangeStatus state={e.status} size={size} testId={`trends-row-status-${e.code}`} sourceDeleted={e.latest.sourceDeleted} />

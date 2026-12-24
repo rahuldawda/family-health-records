@@ -15,6 +15,7 @@ import { SummaryGlyph } from '../summary/Glyph.tsx';
 import { RangeStatus, StatusChip } from '../RangeStatus.tsx';
 import { Button, useColors, useScale } from '../kit.tsx';
 import { usePointWords } from './words.ts';
+import { MarkerName } from '../MarkerName.tsx';
 
 const SERIES_ROLES = ['chartSeries1', 'chartSeries2', 'chartSeries3', 'chartSeries4', 'chartSeries5', 'chartSeries6', 'chartSeries7', 'chartSeries8'] as const;
 export const seriesColor = (c: ReturnType<typeof useColors>, i: number): string => c[SERIES_ROLES[i % 8]!];
@@ -331,7 +332,7 @@ export function TrendChart(p: TrendChartProps) {
               style={{ minHeight: calm ? 56 : 48, flexDirection: 'row', alignItems: 'center', gap: space[2], paddingHorizontal: space[3], marginBottom: space[1], borderWidth: 1, borderColor: on ? c.primary : c.outline, borderRadius: radius.md, backgroundColor: on ? c.primaryContainer : 'transparent' }}
             >
               <Swatch index={si} />
-              <Text style={{ ...body, marginBottom: 0, flex: 1, fontWeight: on ? '700' : '400' }}>{on ? [t('common.iconTick'), name].join(' ') : name}</Text>
+              <MarkerName name={on ? [t('common.iconTick'), name].join(' ') : name} style={{ ...body, marginBottom: 0, flex: 1, fontWeight: on ? '700' : '400' }} />
             </Pressable>
           );
         })}

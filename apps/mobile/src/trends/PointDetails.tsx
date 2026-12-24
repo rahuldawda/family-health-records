@@ -8,6 +8,7 @@ import { RangeStatus, StatusChip } from '../RangeStatus.tsx';
 import { isCorrected } from '../corrections/marked.ts';
 import { CorrectButton } from '../corrections/CorrectButton.tsx';
 import { Button, useColors } from '../kit.tsx';
+import { MarkerName } from '../MarkerName.tsx';
 
 /** One result: what the card shows (the host builds it from the series and the report row). */
 export interface DetailCard {
@@ -40,7 +41,7 @@ export function PointDetails(p: { cards: DetailCard[]; calm?: boolean; online: b
               const pt = cd.point;
               return (
                 <View key={pt.id} testID={`trend-detail-${pt.id}`} accessibilityLabel={cd.markerName} style={{ marginVertical: space[2], padding: space[3], borderWidth: 1, borderColor: c.outlineVariant, borderRadius: radius.md }}>
-                  <Text style={{ ...body, fontWeight: '700' }}>{cd.markerName}</Text>
+                  <MarkerName name={cd.markerName} style={{ ...body, fontWeight: '700' }} />
                   <Text testID={`trend-detail-date-${pt.id}`} style={{ ...body, color: c.onSurfaceVariant }}>{dayMonthYear(pt.date)}</Text>
                   <Text testID={`trend-detail-value-${pt.id}`} style={{ ...body, fontSize: p.calm ? 44 : type.title.size, lineHeight: p.calm ? 52 : type.title.lineHeight, fontWeight: '700' }}>{`${cd.valueText} ${cd.unit}`}</Text>
                   <RangeStatus state={pt.status} size={kind} testId={`trend-detail-status-${pt.id}`} sourceDeleted={pt.sourceDeleted} deletedIds={{ words: `trend-detail-deleted-${pt.id}` }} />

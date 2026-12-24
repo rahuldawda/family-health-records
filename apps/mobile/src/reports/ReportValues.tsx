@@ -10,6 +10,7 @@ import { saidValue } from '../corrections/words.ts';
 import { RangeStatus, StatusChip } from '../RangeStatus.tsx';
 import { usePointWords } from '../trends/words.ts';
 import { Pill } from './Pill.tsx';
+import { MarkerName } from '../MarkerName.tsx';
 
 export interface ReportValuesProps {
   status: 'loading' | 'ready' | 'error';
@@ -54,7 +55,7 @@ export function ReportValues(p: ReportValuesProps) {
         const row = lineRowOfListed(v);
         return (
           <View key={v.id} testID={`report-value-${v.id}`} style={{ borderWidth: sc.calm ? 2 : 1, borderColor: c.outlineVariant, borderRadius: radius.md, padding: space[3], marginBottom: space[3], minHeight: sc.calm ? 96 : undefined }}>
-            <Text testID={`report-value-name-${v.id}`} style={[head, { fontWeight: '700', color: c.onSurface }]}>{v.name}</Text>
+            <MarkerName testID={`report-value-name-${v.id}`} name={v.name} style={{ ...head, fontWeight: '700', color: c.onSurface }} tight={sc.body} />
             <Text testID={`report-value-value-${v.id}`} style={[head, { color: c.onSurface }]}>{[v.value, v.unit].filter(Boolean).join(' ')}</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space[2], marginVertical: space[2] }}>
               {v.state ? <RangeStatus state={v.state} size={size} testId={`report-value-status-${v.id}`} /> : null}

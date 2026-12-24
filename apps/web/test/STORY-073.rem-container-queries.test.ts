@@ -11,6 +11,9 @@ const found = readdirSync(src, { recursive: true, encoding: 'utf8' }).filter((f)
 /** Probed on 24 Dec 2026 in Chromium, 50 loads at CPU 1x and 4x, none stale. reports.css was probed with layout C, 100% to 200% and back, at 900, 1184 and 1280 (at 1184 its box keeps 864 px while the
  *  text grows); the others before layout C. */
 const PROBED = [
+  // marker names in the trends and on report cards: the same mechanism; STORY-073-marker-names draws them after the text size changes with the page open
+  'reports/reports.css: (max-width: 17rem)',
+  'trends/trends.css: (max-width: 17rem)',
   'corrections/corrections.css: (max-width: 17rem)', // the same mechanism, on the value sheet's title; STORY-014-words-whole draws it at 200%
   'reports/reports.css: (max-width: 53.99rem)',
   'styles.css: calm (inline-size >= 48rem)',

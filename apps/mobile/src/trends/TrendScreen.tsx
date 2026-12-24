@@ -68,7 +68,7 @@ export function TrendScreen(p: TrendScreenProps) {
   return (
     <>
       <BackButton testID="trend-back" onPress={p.onBack} />
-      <Title testID="trend-title" focusKey={left ? sheet.seq : 0}>{title}</Title>
+      <Title testID="trend-title" marker focusKey={left ? sheet.seq : 0}>{title}</Title>
       {personLine ? <Body muted testID="trend-person">{personLine}</Body> : null}
       {data.k === 'loading' ? <Body testID="trend-loading" live>{t('trends.loading')}</Body> : null}
       {data.k === 'error' || data.k === 'offline' ? (
