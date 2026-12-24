@@ -44,6 +44,9 @@ pnpm test            # unit tests: no network, no Docker
 pnpm --filter @fhr/web dev
 ```
 
+### Colours
+The web colours in `apps/web/src/colours.css` are generated from `packages/ui/src/tokens.ts`. After changing a colour token run `node apps/web/scripts/generate-colours.ts` and commit the result; a unit test fails while the file is stale.
+
 ### Building the web app
 `pnpm --filter @fhr/web build` is a production build. It needs `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` and `VITE_STORAGE_ORIGINS`: the exact `https` origins of the R2 and B2 storage endpoints (at most two, space separated, no path, port or `*`). They go into the page's content security policy so the data export can download its files, and the build fails with a message if the value is missing or malformed. Where the production value comes from: [docs/OWNER_SETUP.md](docs/OWNER_SETUP.md), section 2 (a repository variable, not a secret). The E2E build (`VITE_E2E_STANDIN=1`, never deployed) takes the local MinIO address instead (`http://127.0.0.1:54991` in CI). `pnpm --filter @fhr/web dev` needs none of these. `VITE_PRIVACY_CONTACT_NAME` and `VITE_PRIVACY_CONTACT_EMAIL` (Android: `EXPO_PUBLIC_PRIVACY_CONTACT_*`) are who runs the app, shown on the Privacy page and in Settings, Your privacy (STORY-109); without them those places say the contact is not set in this build. Release and deploy builds take them from the repository secrets (docs/CI.md). Never write a real name or address into the repository.
 

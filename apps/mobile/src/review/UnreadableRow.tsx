@@ -72,11 +72,11 @@ export function UnreadableRow(p: {
           ))}
           <ReviewField label={t('review.change.value')} value={value} testID="unreadable-value" numeric invalid={fieldError} onChangeText={(v) => { setValue(cleanTyped(v)); setError(null); }}
             error={fieldError ? <ErrorLine testID="unreadable-value-error">{error === 'numberOnly' ? t('changes.numberOnly') : t('review.change.number')}</ErrorLine> : null} />
-          <Text style={[sc.body, { color: c.onSurface, marginTop: space[3], fontWeight: '600' }]}>{t('changes.sign.label')}</Text>
+          <Text style={[sc.body, { color: c.onSurface, marginTop: space[3], fontWeight: '700' }]}>{t('changes.sign.label')}</Text>
           <View testID="unreadable-sign" accessibilityRole="radiogroup" accessibilityLabel={t('changes.sign.label')}>
             {signChoices(stored).map((s) => <ChoiceRow key={s} label={signWord(t, s)} spoken={signSpoken(t, s)} selected={s === sign} testID={`unreadable-sign-${signId(s)}`} onPress={() => { setSign(s); setError(null); }} />)}
           </View>
-          <Text style={[sc.body, { color: c.onSurface, marginTop: space[3], fontWeight: '600' }]}>{t('review.change.unit')}</Text>
+          <Text style={[sc.body, { color: c.onSurface, marginTop: space[3], fontWeight: '700' }]}>{t('review.change.unit')}</Text>
           <View testID="unreadable-unit" accessibilityRole="radiogroup">
             {units.map((u) => <ChoiceRow key={u} label={u} selected={u === unit} testID={`unreadable-unit-${u}`} onPress={() => { setUnit(u); setError(null); }} />)}
           </View>

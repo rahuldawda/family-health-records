@@ -20,8 +20,12 @@ tags:
     id: trends-preset-cholesterol
 - extendedWaitUntil:
     visible:
-      id: trend-chart-1
-    timeout: 30000
+      id: trend-title
+    timeout: 60000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: trend-chart-1
 - runFlow:
     file: subflows/find-on-home.yaml
     env:
@@ -32,10 +36,12 @@ tags:
     visible:
       id: trend-table-1
     timeout: 15000
-- runFlow:
-    file: subflows/find-on-home.yaml
-    env:
-      ID: trend-table-source-7e000000-0000-4000-8000-0000000003ef-chip-sourceDeleted
+# at the default speed: a swipe at 90 is a fling of more than one screen of a 320x640 phone, and it went past the place (job 159271130826)
+- scrollUntilVisible:
+    element:
+      id: trend-table-source-7e000000-0000-4000-8000-0000000003ef-chip-sourceDeleted
+    direction: DOWN
+    timeout: 120000
 - assertVisible:
     id: trend-table-source-7e000000-0000-4000-8000-0000000003ef-chip-sourceDeleted
 - assertVisible: ".*Source deleted.*"
@@ -54,10 +60,12 @@ tags:
     optional: true
 - assertNotVisible:
     id: trend-row-see-7e000000-0000-4000-8000-0000000003ef
-- runFlow:
-    file: subflows/find-on-home.yaml
-    env:
-      ID: trend-row-see-7e000000-0000-4000-8000-00000000040d
+# the last row of total cholesterol: the rows of LDL and HDL follow it in this list, so it is looked for from above (job 159353623141)
+- scrollUntilVisible:
+    element:
+      id: trend-row-see-7e000000-0000-4000-8000-00000000040d
+    direction: DOWN
+    timeout: 120000
 - assertVisible:
     id: trend-row-see-7e000000-0000-4000-8000-00000000040d
     text: "See on report.*"

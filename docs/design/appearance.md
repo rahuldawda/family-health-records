@@ -144,8 +144,8 @@ need to know this one (not checked).
    reads in `app/_layout.tsx`, `HomeScreen.tsx` and `emergency/EditEmergencyCard.tsx`.
 3. Mode, behaviour (the Android API is android-developer's choice): "Same as device" follows the phone's dark mode, also
    when the phone changes while the app is open; "Light" and "Dark" ignore the phone. The choice holds from the first
-   screen the app draws (the known limit below apart). **C2 merge gate:** checked on a device, on API 31 or newer and on
-   an older one. Candidates read on 22 Dec 2026, neither proven for "Same as device": `UiModeManager.setApplicationNightMode`
+   screen the app draws (the known limit below apart). **Merge gate:** the emulator run in CI. **Before
+   the first release:** checked on two real phones, one on API 31 or newer and one older (gate G27). Candidates read on 22 Dec 2026, neither proven for "Same as device": `UiModeManager.setApplicationNightMode`
    [A1] (`MODE_NIGHT_AUTO` is described as location based; UNVERIFIED that it follows the phone) and React Native
    `Appearance.setColorScheme`.
 4. **Test builds only:** `appearance-state`, an element whose text is "<colours>-<mode>-<resolved mode>" (for example

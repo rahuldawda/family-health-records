@@ -1,15 +1,17 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Modal, Text, View, useWindowDimensions } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { PRESETS, addSeries, log, buildSeries, chartOfTest, chartsOfPreset, dayMonthYear, markerName, rowsById, selectBand, seriesInfo, unitWords, type Chart, type ChartReadResult, type ChartRow, type DocumentInfo, type PointInfo, type PresetKey, type Series } from '@fhr/core';
-import { radius, space } from '@fhr/ui';
+import { PRESETS, addSeries, log, buildSeries, chartOfTest, chartsOfPreset, dayMonthYear, markerName, isSigned, rowsById, selectBand, seriesInfo, spokenSigned, testGroups, unitWords, type Chart, type ChartReadResult, type ChartRow, type DocumentInfo, type PointInfo, type PresetKey, type Series } from '@fhr/core';
+import { radius, space, type, typeCalm } from '@fhr/ui';
 import { DisclaimerFooter } from '../DisclaimerFooter.tsx';
-import { BackButton, Body, Button, Heading, Title, useColors } from '../kit.tsx';
+import { RangeStatus, StatusChip } from '../RangeStatus.tsx';
+import { BackButton, Body, Button, Group, Heading, Title, useColors } from '../kit.tsx';
 import { CorrectionSheet } from '../corrections/CorrectionSheet.tsx';
 import { AddTest } from './AddTest.tsx';
 import { PointDetails, type DetailCard } from './PointDetails.tsx';
 import { TrendChart } from './TrendChart.tsx';
 import { presetLabel } from './labels.ts';
+import { usePointWords } from './words.ts';
 
 export type TrendPlan = { kind: 'test'; code: string } | { kind: 'preset'; key: PresetKey };
 
@@ -111,7 +113,10 @@ function TrendCharts(p: TrendScreenProps & { title: string; fresh: Series[]; fre
       .filter((ch) => ch.series.length > 0);
   }, [charts, p.series, p.fresh, p.changed, p.plan, marked]);
   const infoById = useMemo(() => { const m = new Map<string, PointInfo>(); for (const ch of current) for (const s of ch.series) for (const [k, v] of seriesInfo(s, byId)) m.set(k, v); return m; }, [current, byId]);
-  const chartWidth = Math.max(240, winWidth - 2 * space[4]);
+  const chartWidth = Math.max(240, winWidth - 4 * space[4]);
+  const words = usePointWords();
+  const latest = p.plan.kind === 'test' ? testGroups(p.fresh, '').flatMap((g) => g.tests).find((e) => e.code === (p.plan as { code: string }).code) : undefined;
+  const big = p.calm ? typeCalm : type;
   const asPrintedWord = t('trends.words.asPrinted');
   const aboutWord = t('trends.words.about');
   const cardOf = (id: string): DetailCard | null => {
@@ -138,6 +143,18 @@ function TrendCharts(p: TrendScreenProps & { title: string; fresh: Series[]; fre
 
   return (
     <>
+      {latest ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space[2], marginBottom: space[2] }}>
+          <View testID="trend-latest" accessible accessibilityLabel={isSigned(latest.latest) ? spokenSigned(latest.latestText, words, unitWords(latest.unit)) : `${latest.latestText} ${unitWords(latest.unit)}`} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', gap: space[2] }}>
+            <Text style={{ color: c.onSurface, fontSize: big.hero.size, lineHeight: big.hero.lineHeight, fontWeight: '700', fontVariant: ['tabular-nums'] }}>{latest.latestText}</Text>
+            <Text style={{ color: c.onSurface, fontSize: big.title.size, lineHeight: big.title.lineHeight, fontWeight: '700' }}>{latest.unit}</Text>
+          </View>
+          {/* design 142: the same pills as this test's row on the list, outside the value's box so TalkBack reads each once; no range line */}
+          {latest.verified
+            ? <View style={{ flexShrink: 1, maxWidth: '100%' }}><RangeStatus state={latest.status} size={p.calm ? 'calm' : 'standard'} testId="trend-latest-status" sourceDeleted={latest.latest.sourceDeleted} /></View>
+            : <View testID="trend-latest-status" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2], flexShrink: 1, maxWidth: '100%' }}><RangeStatus state={latest.status} size={p.calm ? 'calm' : 'standard'} testId="trend-latest-pill" sourceDeleted={latest.latest.sourceDeleted} /><StatusChip kind="unverified" size={p.calm ? 'calm' : 'standard'} testId="trend-latest" /></View>}
+        </View>
+      ) : null}
       {current.length === 0 ? <Body testID="trend-empty">{t('trends.chart.empty', { test: p.title })}</Body> : null}
       {current.map((chart, idx) => {
         const n = idx + 1;
@@ -149,6 +166,7 @@ function TrendCharts(p: TrendScreenProps & { title: string; fresh: Series[]; fre
         return (
           <View key={n}>
             {current.length > 1 ? <Heading testID={`trend-heading-${n}`}>{chart.series.map((s) => names[s.markerCode]).join(', ')}</Heading> : null}
+            <Group padded>
             <TrendChart
               n={n} personName={p.person?.name ?? null} series={chart.series} names={names} valueTexts={valueTexts} unitWords={uw} selected={chart.selectedBandOf ?? chart.series[0]?.markerCode ?? ''}
               view={table[n] ? 'table' : 'chart'} scale={p.calm ? 'calm' : 'standard'} width={chartWidth} online={p.online} printed={printed} onSee={see} onCorrect={p.onCorrect} returnFocus={p.returnFocus}
@@ -158,6 +176,7 @@ function TrendCharts(p: TrendScreenProps & { title: string; fresh: Series[]; fre
                 ? <Button kind="outlined" testID="trend-more" label={t('trends.chart.moreMenu')} onPress={() => setMoreOpen(true)} />
                 : <Button kind="outlined" testID="trend-add" label={p.online ? t('trends.chart.add') : t('trends.offline')} disabled={!p.online} onPress={() => setAddOpen(true)} />) : undefined}
             />
+            </Group>
             {p.waiting && p.waiting.count > 0 ? <Body testID={`trend-waiting-${n}`} live>{t('trends.chart.waitingMore', { count: p.waiting.count })}</Body> : null}
           </View>
         );
@@ -168,7 +187,7 @@ function TrendCharts(p: TrendScreenProps & { title: string; fresh: Series[]; fre
       {addOpen && current[drawn] ? <AddTest chart={current[drawn]} series={p.series} online={p.online} onAdd={addTest} onClose={() => setAddOpen(false)} onOpenOwn={(code) => { setAddOpen(false); p.onOpenOwn(code); }} /> : null}
       {moreOpen ? (
         <Modal transparent animationType="slide" visible onRequestClose={() => setMoreOpen(false)}>
-          <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.4)' }}>
+          <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: c.scrim }}>
             <View testID="trend-more-sheet" accessibilityViewIsModal style={{ backgroundColor: c.surface, padding: space[4], borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg }}>
               <Heading>{t('trends.chart.moreMenu')}</Heading>
               <Button kind="outlined" testID="trend-add" label={t('trends.chart.add')} onPress={() => { setMoreOpen(false); setAddOpen(true); }} />

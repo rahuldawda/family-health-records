@@ -52,18 +52,18 @@ export function ValuesToCheck(p: ValuesToCheckProps) {
       ) : null}
       {s.status === 'ready' && !done ? (
         <>
-          <Text testID="review-size" style={[sc.title, { color: c.onSurface, fontWeight: '600', marginBottom: space[2] }]}>{sizeLine(t, q.counts.waiting, q.counts.reports)}</Text>
+          <Text testID="review-size" style={[sc.title, { color: c.onSurface, fontWeight: '700', marginBottom: space[2] }]}>{sizeLine(t, q.counts.waiting, q.counts.reports)}</Text>
           {p.personName ? <Body testID="review-person" muted>{t('review.person', { name: p.personName })}</Body> : null}
           {q.counts.waiting >= 5 ? <Body testID="review-explain" muted>{t('review.explain')}</Body> : null}
           <View testID="review-list">
             {q.reports.map((r) => (
               <Row key={r.documentId} testID={`review-report-${r.documentId}`} onPress={() => p.store.start(r.documentId)}>
-                <Text style={[sc.body, { color: c.onSurface, fontWeight: '600' }]}>{reportTitle(t, r.date)}</Text>
+                <Text style={[sc.body, { color: c.onSurface, fontWeight: '700' }]}>{reportTitle(t, r.date)}</Text>
                 <Text style={[sc.body, { color: c.onSurfaceVariant }]}>{checkedLine(t, r)}</Text>
               </Row>
             ))}
           </View>
-          {skipped > 0 ? <Row testID="review-skipped" onPress={() => p.store.openSkipped()}><Text style={[sc.body, { color: c.onSurface, fontWeight: '600' }]}>{t('review.skipped', { count: skipped })}</Text><Text style={[sc.body, { color: c.onSurfaceVariant }]}>{t('review.skippedLine')}</Text></Row> : null}
+          {skipped > 0 ? <Row testID="review-skipped" onPress={() => p.store.openSkipped()}><Text style={[sc.body, { color: c.onSurface, fontWeight: '700' }]}>{t('review.skipped', { count: skipped })}</Text><Text style={[sc.body, { color: c.onSurfaceVariant }]}>{t('review.skippedLine')}</Text></Row> : null}
           {q.counts.unreadable > 0 ? <Row testID="review-unreadable" onPress={() => p.store.openUnreadable()}><Text style={[sc.body, { color: c.onSurface }]}>{t('review.unreadable', { count: q.counts.unreadable })}</Text></Row> : null}
           {checkedAny ? <Body testID="review-progress" muted>{t('review.progress', { checked: q.counts.checked, left: q.counts.waiting })}</Body> : null}
           {!p.canAnswer ? <Body testID="review-readonly" muted>{t('review.onlyThese', { name: p.forName })}</Body> : null}

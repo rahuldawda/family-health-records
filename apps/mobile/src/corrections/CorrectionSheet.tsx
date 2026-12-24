@@ -10,6 +10,7 @@ import { DisclaimerFooter } from '../DisclaimerFooter.tsx';
 import { KeyboardSafe } from '../keyboard-safe.tsx';
 import { BackButton, Banner, Body, Button, RadioRow, Title, useColors, useScale } from '../kit.tsx';
 import { PageImage } from '../pages/PageImage.tsx';
+import { HiddenLine } from '../review/HiddenLine.tsx';
 import { RangeStatus, StatusChip } from '../RangeStatus.tsx';
 import { reviewApi } from '../review/api.ts';
 import { ChoiceRow, ErrorLine, ReviewField } from '../review/fields.tsx';
@@ -155,7 +156,7 @@ function useNow(v: CorrectionValue) {
 }
 const useReportLine = (v: CorrectionValue) => { const { t } = useTranslation(); return reportTitle(t, v.docDate); };
 
-function Picture(p: StepProps & { v: CorrectionValue; testID: string }) {
+function Picture(p: StepProps & { v: CorrectionValue; testID: string; onHidden?: (hidden: boolean) => void }) {
   const { t } = useTranslation();
   const c = useColors();
   const sc = useScale();
@@ -170,8 +171,8 @@ function Picture(p: StepProps & { v: CorrectionValue; testID: string }) {
   if (p.v.noReport) return <Text testID="value-no-picture" style={[sc.body, { color: c.onSurface, marginBottom: space[3] }]}>{t('changes.noPicture')}</Text>;
   return (
     <View testID={p.testID}>
-      <CropPicture state={p.crop} alt={t('review.crop.alt', { text: p.v.rawText })} onRetry={p.onRetryCrop} />
-      {p.crop.k === 'ready' ? <Button kind="text" testID={`${p.testID}-whole`} label={t('changes.wholePage')} focusRef={(node) => { button.current = node; }} onPress={p.onWhole} /> : null}
+      <CropPicture state={p.crop} alt={t('review.crop.alt', { text: p.v.rawText })} onRetry={p.onRetryCrop} onHidden={p.onHidden}
+        extra={<Button kind="text" testID={`${p.testID}-whole`} label={t('changes.wholePage')} focusRef={(node) => { button.current = node; }} onPress={p.onWhole} />} />
     </View>
   );
 }
@@ -190,6 +191,7 @@ function Value(p: StepProps & { v: CorrectionValue }) {
   const may = !p.refused && st.problem !== 'refused';
   const name = process.env.EXPO_PUBLIC_PRIVACY_CONTACT_NAME?.trim();
   const stored = useNow(v);
+  const [rowHidden, setRowHidden] = useState(false);
   // the title takes focus when the step opens, unless something else is to be spoken
   const [titled] = useState(() => !st.problem && !p.returning);
   const spoken = [readLabel(t, m, word), unverified ? t('status.unverified') : null, corrected ? t('changes.corrected') : null].filter(Boolean).join(', ');
@@ -198,7 +200,7 @@ function Value(p: StepProps & { v: CorrectionValue }) {
       <Title testID="value-title" focus={titled && !st.done}>{m.name}</Title>
       {st.done ? <Shown seq={st.focusSeq}><Banner quiet testID="changes-done">{t('changes.done')}</Banner></Shown> : null}
       <Body testID="value-report">{t('changes.report', { report, name: p.personName })}</Body>
-      <Picture {...p} testID="value-crop" />
+      <Picture {...p} testID="value-crop" onHidden={setRowHidden} />
       <View testID="value-read" accessible accessibilityLabel={spoken} style={{ marginVertical: space[3], padding: space[4], borderRadius: radius.md, backgroundColor: c.surfaceContainer }}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline' }}>
           <Text testID="value-read-value" style={{ fontSize: sc.calm ? 44 : 36, lineHeight: sc.calm ? 52 : 44, fontWeight: '700', color: c.onSurface }}>{stored.shown.value}</Text>
@@ -212,6 +214,7 @@ function Value(p: StepProps & { v: CorrectionValue }) {
           {corrected ? <StatusChip kind="corrected" testId={`value-read-corrected-${v.id}`} size={chipSize} /> : null}
         </View>
       </View>
+      <HiddenLine hidden={rowHidden} />
       {may ? (
         <>
           <Button kind="primary" testID="value-correct" label={t('changes.correctThis')} disabled={!p.online} onPress={() => p.store.edit()} />
@@ -269,7 +272,7 @@ function Edit(p: StepProps & { v: CorrectionValue }) {
     focusNode({ handleOf: (n) => findNodeHandle(n as never) ?? null, setFocus: (h) => AccessibilityInfo.setAccessibilityFocus(h) }, node);
   }, [st.fields.words]);
   const test = st.fields.markerCode ? markerName(st.fields.markerCode) : testName(v);
-  const label = { color: c.onSurface, marginTop: space[3], fontWeight: '600' } as const;
+  const label = { color: c.onSurface, marginTop: space[3], fontWeight: '700' } as const;
   const stored = useNow(v);
   // while words are typed ("Nil"): no sign, and a unit only where one is printed
   const inWords = wordForm({ markerCode: v.markerCode, value: v.valueOriginal ?? '', unit: v.unitOriginal ?? '' }, st.fields.value);
@@ -376,7 +379,7 @@ function Why(p: StepProps & { v: CorrectionValue }) {
       </View>
       {st.reasonCode === 'other' ? (
         <View ref={reasonField} testID="reason-text-group" collapsable={false}>
-          <Text style={[sc.body, { color: c.onSurface, marginTop: space[3], marginBottom: space[1], fontWeight: '600' }]}>{t('changes.reasonText')}</Text>
+          <Text style={[sc.body, { color: c.onSurface, marginTop: space[3], marginBottom: space[1], fontWeight: '700' }]}>{t('changes.reasonText')}</Text>
           <TextInput
             testID="reason-text" accessibilityLabel={t('changes.reasonText')} value={st.reasonText} onChangeText={(x) => store.setReasonText(x)} autoFocus multiline editable={!st.saving} autoComplete="off" importantForAutofill="no"
             style={{ minHeight: sc.calm ? size.targetCalm : size.targetMain, maxHeight: 4 * sc.body.lineHeight, fontSize: sc.body.fontSize, color: c.onSurface, borderRadius: radius.sm, borderWidth: 2, borderColor: issue && issue.kind !== 'missing' ? c.error : c.outline, paddingHorizontal: space[3], textAlignVertical: 'top' }}

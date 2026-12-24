@@ -284,7 +284,7 @@ export function TrendChart(p: TrendChartProps) {
                       <td data-label={t('trends.table.unit')}>{wholeUnits(pt.unit)}</td>
                       <td data-label={t('trends.table.status')}>
                         <div className="trend-statuses">
-                          <RangeStatus state={pt.status} size={calm ? 'calm' : 'standard'} testId={`trend-table-status-${pt.id}`} />
+                          <RangeStatus state={pt.status} size={calm ? 'calm' : 'standard'} testId={`trend-table-status-${pt.id}`} sourceDeleted={pt.sourceDeleted} deletedIds={{ chip: `trend-table-source-${pt.id}-chip-sourceDeleted` }} />
                           {!pt.verified ? <StatusChip kind="unverified" size={calm ? 'calm' : 'standard'} testId={`trend-table-status-${pt.id}`} /> : null}
                           {p.corrected?.has(pt.id) ? <StatusChip kind="corrected" size={calm ? 'calm' : 'standard'} testId={`trend-table-status-${pt.id}`} /> : null}
                         </div>
@@ -294,9 +294,7 @@ export function TrendChart(p: TrendChartProps) {
                         <td className="trend-source" data-label={t('trends.table.source')}>
                           {/* one box for both, so that in a card they stand under each other in the value's place */}
                           <div className="trend-source-acts">
-                            {pt.sourceDeleted
-                              ? <StatusChip kind="sourceDeleted" size={calm ? 'calm' : 'standard'} testId={`trend-table-source-${pt.id}`} />
-                              : p.onSee ? <button type="button" className="btn btn-outlined trend-see" data-testid={`trend-row-see-${pt.id}`} aria-disabled={p.online === false ? 'true' : undefined} aria-label={p.online === false ? undefined : t('reports.values.seeName', { test: p.names[s.markerCode] ?? s.markerCode, date: dayMonthYear(pt.date) })} onClick={() => { if (p.online !== false) p.onSee?.(pt.id); }}>{p.online === false ? t('trends.offline') : t('trends.table.see')}</button> : null}
+                            {pt.sourceDeleted ? null : p.onSee ? <button type="button" className="btn btn-outlined trend-see" data-testid={`trend-row-see-${pt.id}`} aria-disabled={p.online === false ? 'true' : undefined} aria-label={p.online === false ? undefined : t('reports.values.seeName', { test: p.names[s.markerCode] ?? s.markerCode, date: dayMonthYear(pt.date) })} onClick={() => { if (p.online !== false) p.onSee?.(pt.id); }}>{p.online === false ? t('trends.offline') : t('trends.table.see')}</button> : null}
                             {correctOf(pt.id)}
                           </div>
                         </td>

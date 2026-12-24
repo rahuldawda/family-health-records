@@ -7,6 +7,7 @@ import config from './summary-config.json' with { type: 'json' };
 import { displayValue, displayUnitOf } from './display-unit.ts';
 import { buildSeries, newestOf, type ChartRow } from './series.ts';
 import { printedStatus, printedValue } from './printed-status.ts';
+import type { RangeLineRow } from './range-line.ts';
 import type { Status } from './status.ts';
 
 export type ChartValue = ChartRow;
@@ -43,6 +44,8 @@ export interface SummaryCard {
   signed?: true;
   /** A signed result whose report printed a range in words only (no stored bound): that text. */
   rangeText?: string;
+  /** The report's range in words, as printed: the range line is drawn only when it agrees with the stored bounds. */
+  refText?: string;
   /** A High or Low that stays because nothing newer is judged: the newer result, which the card says (SIGNED-VALUES.md section 5). */
   newer?: { valueText: string; unit: string; date: string; status: Status; signed?: true };
   /** Set when Trends can draw none of this test's values (no stored number or unit): the card is then plain text, never a way to an empty trend. */
@@ -157,8 +160,8 @@ export const trendsEmptyKind = (rows: readonly ChartRow[], reports: number): 'no
 
 interface Prepared { row: ChartRow; date: string; shown: ReturnType<typeof displayValue>; number: number | null; signed: boolean }
 
-function prepare(row: ChartRow): Prepared | null {
-  if (!row.marker_code || !outOfRangeCodes.has(row.marker_code)) return null;
+function prepare(row: ChartRow, anyMarker = false): Prepared | null {
+  if (!row.marker_code || (!anyMarker && !outOfRangeCodes.has(row.marker_code))) return null;
   if (row.verification_status !== 'confirmed' && row.verification_status !== 'auto_accepted') return null;
   if (!row.taken_on || !DATE.test(row.taken_on)) return null;
   if (printedValue(row.value_original)?.bound) {
@@ -221,9 +224,27 @@ function cardOf(code: string, every: Prepared[], list: Prepared[], onCode?: (cod
     ...(latest.signed ? { signed: true as const } : {}),
     ...(row.source_deleted !== true && row.document_id ? { source: { valueId: row.id, documentId: row.document_id, pageNo: row.page_no } } : {}),
     ...(latest.signed && sb.low === null && sb.high === null && row.ref_range_text?.trim() ? { rangeText: row.ref_range_text.trim() } : {}),
+    ...(row.ref_range_text?.trim() ? { refText: row.ref_range_text.trim() } : {}),
     ...newerThan(sb.status, latest.date, every),
     ...(every.some((p) => buildSeries([p.row]).length > 0) ? {} : { noTrend: true as const }),
   };
+}
+
+/** One row read on its own (a Trends list row, the "Read as" card): the words and the line of its printed range are the ones Home would use. Null when it has no result to show. */
+export function cardForRow(row: ChartRow): SummaryCard | null {
+  const p = prepare(row, true);
+  return p ? cardOf(row.marker_code!, [p], [p]) : null;
+}
+
+/** What the range line is drawn from. A converted value is placed with the printed number against the printed range (nothing rounded); a signed result has no line. */
+export function lineRowOf(card: SummaryCard): RangeLineRow | null {
+  if (card.signed) return null;
+  const refText = card.refText ?? null;
+  if (card.reportedText !== null) {
+    const r = card.printedRange;
+    return r && card.reportedUnit !== null ? { valueText: card.reportedText, unit: card.reportedUnit, low: r.low, high: r.high, rangeUnit: r.unit, refText, status: card.status } : null;
+  }
+  return { valueText: card.valueText, unit: card.unit, low: card.low, high: card.high, rangeUnit: card.unit, refText, status: card.status };
 }
 
 /**

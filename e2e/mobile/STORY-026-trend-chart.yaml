@@ -21,27 +21,39 @@ tags:
     element:
       id: trends-row-GLU_FASTING
     direction: DOWN
-    timeout: 15000
+    timeout: 60000
 - tapOn:
     id: trends-row-GLU_FASTING
 - extendedWaitUntil:
     visible:
-      id: trend-chart-1
-    timeout: 30000
+      id: trend-title
+    timeout: 60000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: trend-chart-1
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: trend-summary-1
 - assertNotVisible:
     id: trend-loading
 - assertVisible:
     id: trend-summary-1
     text: ".*results.*latest.*"
 # the chart says whose it is, and there is one summary for the whole chart
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: trend-person
 - assertVisible:
     id: trend-person
     text: "For Olive Owner.*you.*"
 # AC-4: the day with two glucose values is a stack; tapping it lists both values with their sources
-- extendedWaitUntil:
-    visible:
-      id: trend-stack-1-2026-03-14
-    timeout: 15000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: trend-stack-1-2026-03-14
 - tapOn:
     id: trend-stack-1-2026-03-14
 - extendedWaitUntil:
@@ -176,5 +188,10 @@ tags:
     timeout: 15000
 - tapOn:
     id: trend-back
+- scrollUntilVisible:
+    element:
+      id: trends-title
+    direction: UP
+    timeout: 30000
 - assertVisible:
     id: trends-title

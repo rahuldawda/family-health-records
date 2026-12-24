@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type { ReviewState, ReviewStore, ReviewValue } from '@fhr/core';
 import { ChangeValue } from './ChangeValue.tsx';
 import { ValueFrame } from './Frame.tsx';
+import { HiddenLine } from './HiddenLine.tsx';
 import { SaveNotices, Snack } from './Notices.tsx';
 import { AiChip, MoreMenu, ReadBlock } from './parts.tsx';
 import type { Pictures } from './pictures.ts';
@@ -17,6 +18,7 @@ export function CheckValue(p: CheckProps) {
   const { t } = useTranslation();
   const [pic, setPic] = useState<'loading' | 'ready' | 'failed'>('loading');
   const [changing, setChanging] = useState(false);
+  const [rowHidden, setRowHidden] = useState(false);
   const refused = p.state.problem === 'refused';
   const may = p.canAnswer && !refused;
   const loading = pic === 'loading';
@@ -24,8 +26,9 @@ export function CheckValue(p: CheckProps) {
   const act = (fn: () => void) => () => { if (!blocked) fn(); };
   return (
     <>
-      <ValueFrame {...p} titleKey="check" title={t('review.check.title')} backId="review-check-back" titleId="review-check-title" onPicture={setPic} ai={<AiChip origin={p.value.origin} />}>
+      <ValueFrame {...p} titleKey="check" title={t('review.check.title')} backId="review-check-back" titleId="review-check-title" onPicture={setPic} onHidden={setRowHidden} ai={<AiChip origin={p.value.origin} />}>
         <ReadBlock value={p.value} calm={p.calm} />
+        {p.wide ? null : <HiddenLine hidden={rowHidden} />}
         <Snack state={p.state} store={p.store} reserve />
         {may ? (
           <>

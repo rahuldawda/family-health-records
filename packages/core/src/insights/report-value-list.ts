@@ -4,6 +4,7 @@ import { boxFromStored } from '../extraction/crop.ts';
 import { getMarker } from '../markers/index.ts';
 import type { ReviewValue } from '../review/types.ts';
 import { shownStatus, shownValue } from './printed-status.ts';
+import type { RangeLineRow } from './range-line.ts';
 import type { Status } from './status.ts';
 
 export type ListedRange = { kind: 'between'; low: number; high: number; unit: string } | { kind: 'text'; text: string } | null;
@@ -15,6 +16,8 @@ export interface ListedValue {
   value: string;
   unit: string;
   range: ListedRange;
+  /** The stored limits and the printed range: what the range line is drawn from. */
+  limits?: { low: number | null; high: number | null; refText: string | null };
   /** High, Low, In range or no range, for a checked value only: a status on an unchecked number would be read as a result. Null too for a result in words beside a printed reference (shownStatus). */
   state: Status | null;
   /** Accepted by the app and not by a person. */
@@ -34,8 +37,18 @@ function listed(v: ReviewValue): ListedValue {
     id: v.id, name: (v.markerCode ? getMarker(v.markerCode)?.name : undefined) ?? v.rawText, value: shownValue(v.valueOriginal ?? ''), unit,
     range: v.refLow !== null && v.refHigh !== null ? { kind: 'between', low: v.refLow, high: v.refHigh, unit } : v.refRangeText ? { kind: 'text', text: v.refRangeText } : null,
     state: waiting ? null : shownStatus({ flag: v.flag, valueOriginal: v.valueOriginal, refLow: v.refLow, refHigh: v.refHigh, refText: v.refRangeText, unit: v.unitOriginal }),
+    limits: { low: v.refLow, high: v.refHigh, refText: v.refRangeText },
     unverified: v.status === 'auto_accepted', waiting, pageNo: v.pageNo, box: b ? { x: b[0], y: b[1], w: b[2] - b[0], h: b[3] - b[1] } : null,
   };
+}
+
+/** The line of a listed value (STORY-107): value and range both as printed. None for a value with no status (still to check). */
+export function lineRowOfListed(v: ListedValue): RangeLineRow | null {
+  if (v.state === null) return null;
+  const between = v.range?.kind === 'between' ? v.range : null;
+  const low = v.limits ? v.limits.low : between ? Number(between.low) : null;
+  const high = v.limits ? v.limits.high : between ? Number(between.high) : null;
+  return { valueText: v.value, unit: v.unit, low, high, rangeUnit: v.unit, refText: v.limits?.refText ?? null, status: v.state };
 }
 
 const group = (v: ListedValue): number => (v.waiting ? 2 : v.state === 'high' || v.state === 'low' ? 0 : 1);

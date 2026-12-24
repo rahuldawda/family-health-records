@@ -121,7 +121,7 @@ END{print n" stories";split("x web android backend",p," ");for(i=2;i<=4;i++)prin
 - **With #171, 11 cells more:** 114 on all three; 059, 010 and 087 on web and Android; 113 and 112 backend.
 - **With #174, 12 cells more:** 102 to 107 on web and Android.
 - **All 11 cells that are left wait for an answer or a setting of the owner.** The follow-up update (`lead/polish`, see STATUS.md) moves no cell.
-- **Android flows** of 010, 087, 102, 107 and 114 have passed on an emulator (run 51557879136 on 6aeb67b0; that run was red in other flows, so read the last run of #174 too).
+- **Android flows** of 010, 087, 102, 107 and 114 have passed on an emulator (run 51574790312 on 150e51b6, the head of #174, all parts green).
 - STORY-118 (v1.1 at the earliest) and STORY-119 wait for the owner and are not counted.
 
 ## Why a cell is N
@@ -138,5 +138,5 @@ END{print n" stories";split("x web android backend",p," ");for(i=2;i<=4;i++)prin
 the chart layout of STORY-026 and the emergency card of STORY-051); and STORY-099, whose storage routing runs in the backend.
 **Known faults that no v1 criterion names,** so no cell is lost for them (STATUS.md, "Known limits"): large text on "Check this value" and the Undo message.
 **One open reading:** STORY-028 AC1 asks for "the printed range" on Home. For a range that the app could not read, such as "< 150 / > 499", Home shows
-"No range on report" and not the printed words. The design contract (S5-B8) allows it, so the two cells count; read strictly they do not, and the total is 157 (92%).
+"No range on report" and not the printed words. The design contract (S5-B8) allows it, so the two cells count; read strictly they do not, and the total is 157 (92%). The follow-up update shows the printed words there.
 **Not checked:** owner settings, provider accounts, and how anything behaves on a real phone.

@@ -32,7 +32,7 @@ is unclear, and assumes nothing. Older history (slices 0 to 3, deploys 1 to 3): 
 
 | PR | What | CI | New migration |
 | --- | --- | --- | --- |
-| [#174](https://github.com/rahuldawda/family-health-records/pull/174) | the new page layout and the choice of Cool or Warm, light or dark (102 to 107); a trend opens at its top and Back returns to the pressed row (026); the picture of the row opens readable (014); the values table does not scroll sideways (015). Holds #173 (Android test dependencies without Maven downloads). **Merged as TODO-174-SHA** | TODO-174-RUN | none |
+| [#174](https://github.com/rahuldawda/family-health-records/pull/174) | the new page layout and the choice of Cool or Warm, light or dark (102 to 107); a trend opens at its top and Back returns to the pressed row (026); the picture of the row opens readable (014); the values table does not scroll sideways (015). Holds #173 (Android test dependencies without Maven downloads). **Merged 24 Dec, 12:41 UTC** (c7321be8) | 51574790312, one Android part on its second attempt (Maestro lost the emulator before the first step) | none |
 | [#171](https://github.com/rahuldawda/family-health-records/pull/171) | correcting a charted value with a reason, and its record (113, 114, 059, 087 AC10); the same report as another file (010); removal on request in the database and the runbook (112 AC7); "Not optimised" only after a real failure (006); no High or Low for a result in words (014). **Merged 24 Dec, 08:42 UTC** (6d06f16d) | 51541031314, green | `108000`, `109000` |
 
 Before that: [#172](https://github.com/rahuldawda/family-health-records/pull/172) (docs), [#170](https://github.com/rahuldawda/family-health-records/pull/170) (values saved with a report, with #167, #168 and #169) on 24 Dec;
@@ -47,7 +47,8 @@ Every required check green on the head that merges, and the reviews of docs/team
 
 | # | What | Branch | Waits for |
 | --- | --- | --- | --- |
-| 1 | **Follow-up update** to the new layout: names and units stay whole at large text (014, 114, 026); the message with "Undo" wraps at large text, so the button stays in the window (014); a pressed Calm tab opens its page at the page's own top (073); reload and Back in Trends (026); no status beside a printed range that was not read, on the report page, "Values to check" and the Correct sheet, and more forms of a range are read (012, 015). For the team: local web tests in CI's font, and a safer creation of the Android emulator. No migration | `lead/polish`, no PR yet | #174; the last design look; its checks |
+| 1 | **Follow-up update** to the new layout: names and units stay whole at large text (014, 114, 026); the message with "Undo" wraps at large text, so the button stays in the window (014); a pressed Calm tab opens its page at the page's own top (073); reload and Back in Trends (026); no status beside a printed range that was not read, and its words shown, on every screen (012, 015, 026, 028); more forms of a range are read; a range over several lines ends in "…" and waits in "Values to check" (108). For the team: local web tests in CI's font, and a safer creation of the Android emulator. No migration | `lead/polish`, no PR yet | the last design look; its checks |
+| 2 | **"Check this value":** Yes and No stay in their place when a picture, a notice or a message comes or goes (014), web and Android | on top of row 1, no PR yet | row 1; design; its first run on an emulator |
 
 Then: the switch for values without a check (117, not started, waits for the owner).
 Waiting for the owner: `feat/story-067-invite-scanner`, `fix/story-051-offline-expired-session`.
@@ -56,8 +57,8 @@ Waiting for the owner: `feat/story-067-invite-scanner`, `fix/story-051-offline-e
 - **Values without a check** (switch off): with the rules now built, on the synthetic set of 160 expected values, 107 are accepted on the web and 102 on Android, none of them wrong. The agreed floor is 120.
 - **Page removal:** only pages that are provably blank are removed. REQ-004 also names graph and summary pages, and the app and the privacy text still do too.
 - **Large text** (in the follow-up update): on the web, on a small phone at 150% text or more, the "Undo" button after "Yes, it matches" can lie outside the window; at 200% on 320 px a long name or a unit breaks inside the word on "Check this value".
-- **A printed range that the app cannot read,** such as "< 150 / > 499": the app says "No range on report" beside it. The follow-up update removes that where the range is shown too;
-  Trends and Home keep the words until the owner has chosen new ones.
+- **A printed range that the app cannot read,** such as "< 150 / > 499": the app says "No range on report" beside it. The follow-up update shows the printed words and no status instead;
+  the key of the chart keeps "No range on report" until the owner has chosen other words.
 - **A misread printed range** cannot be corrected in the app in v1; the number can.
 - **Photos and scans** are stored, their values are not read (v1.1, OD-026).
 - **A report uploaded by mistake** can be removed only on request to the owner until v1.1 (OD-039).
@@ -72,7 +73,7 @@ Waiting for the owner: `feat/story-067-invite-scanner`, `fix/story-051-offline-e
 5. **By hand:** a real sign-in and a check on real phones; page removal and reading tried on the owner's own reports, on the owner's computer, before the first family build.
 
 Stories marked done for gate G25:
-- STORY-087: done (#171, with the check of the saved Android file from #174; web, Android and server tests green on `main` in CI run 51548038379; the Android file holds the corrections, AC10: job `android (core)` of CI run TODO-174-RUN)
+- STORY-087: done (#171, with the check of the saved Android file from #174; web, Android and server tests green on `main` in CI run 51548038379; the Android file holds the corrections, AC10: job `android (core)` of CI run 51574790312)
 - STORY-088: done (#161, and #170 for "agree again" after "Keep my account"; web, Android and server tests green in CI run 51508151164)
 
 ## Settings that only the owner can make
@@ -95,7 +96,7 @@ Step by step: [OWNER_RELEASE_SETUP.md](OWNER_RELEASE_SETUP.md). No agent can do 
   The sentences in the app and the privacy text change with the answer.
 - **Invite scanner inside the app:** Google's scanner sends technical data to Google, which the rule against third-party analytics may not allow. Allow it, build our own with
   camera permission, or leave it to v1.1 (the phone's camera app reads the same code)?
-- **Words for a printed range that was not read** (Trends, Home): "Range not compared" instead of "No range on report"? And is a range such as "Desirable < 200" to be compared, so that 210 is High?
+- **Words for a printed range that was not read** (the key of the chart): "Range not compared" instead of "No range on report"? And is a range such as "Desirable < 200" to be compared, so that 210 is High?
 - **Values:** three medical source sites for the clinical limits; a doctor to check the key tests, the WBC unit rule and the possible ranges; what to show for a printed High or Low without a range after a correction.
 - **Correcting:** whether emergency card and profile edits need a reason (CD-Q6); the date of a report (CD-Q9, STORY-119); STORY-118 (CD-Q13); a reason when restoring (v1.1).
 - **People:** cancelling an invite; the family's oldest phones; how long saved emergency cards stay readable offline; whether the date shown at the deletion request is enough.

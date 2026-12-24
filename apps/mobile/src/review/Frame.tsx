@@ -13,6 +13,8 @@ import { progressLine, reportTitle } from './words.ts';
 export function ValueFrame(p: {
   state: ReviewState; store: ReviewStore; pictures: Pictures; value: ReviewValue; docDate: string | null; personName: string | null;
   title: string; titleId: string; children: ReactNode; /** The answer buttons, after the content. */ bar: ReactNode; footer: ReactNode; onBack: () => void; onPicture?: (k: 'loading' | 'ready' | 'failed') => void;
+  /** Given: the screen shows "Part of the row is hidden" itself, under what was read. */
+  onHidden?: (hidden: boolean) => void;
 }) {
   const { t } = useTranslation();
   const c = useColors();
@@ -40,7 +42,7 @@ export function ValueFrame(p: {
       <Title testID={p.titleId} focus>{p.title}</Title>
       <Text ref={progress} testID="review-check-progress" accessibilityLiveRegion="polite" style={[sc.body, { color: c.onSurfaceVariant, marginBottom: 8 }]}>{prog ? progressLine(t, prog) : ''}</Text>
       <Text testID="review-check-report" style={[sc.body, { color: c.onSurfaceVariant }]}>{p.personName ? t('review.check.report', { report: reportTitle(t, p.docDate), name }) : reportTitle(t, p.docDate)}</Text>
-      <CropPicture state={crop} alt={t('review.crop.alt', { text: p.value.rawText })} onRetry={() => setRetry((n) => n + 1)} />
+      <CropPicture state={crop} alt={t('review.crop.alt', { text: p.value.rawText })} onHidden={p.onHidden} onRetry={() => setRetry((n) => n + 1)} />
       <AiChip origin={p.value.origin} />
       {p.children}
       {p.bar}

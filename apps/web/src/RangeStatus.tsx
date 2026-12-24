@@ -29,10 +29,14 @@ export interface RangeStatusProps {
   label?: string;
   size?: 'standard' | 'calm' | 'doctor';
   testId?: string;
+  /** The value's report was removed: said inside this pill, so there is no second one (STORY-106 AC1). */
+  sourceDeleted?: boolean;
+  /** Test ids for those words, where a screen already has its own. */
+  deletedIds?: { words?: string; chip?: string };
 }
 
 /** The range status (STORY-074): icon, colour and word together, one text group. No state, no network, nothing logged; the caller prints any range text. */
-export function RangeStatus({ state, marker, value, unit, low, high, label, size = 'standard', testId = 'range-status' }: RangeStatusProps) {
+export function RangeStatus({ state, marker, value, unit, low, high, label, size = 'standard', testId = 'range-status', sourceDeleted, deletedIds }: RangeStatusProps) {
   const { t } = useTranslation();
   const spec = rangeStatusSpec(state);
   // one literal t() call per sentence, so the key checker sees each key
@@ -41,10 +45,18 @@ export function RangeStatus({ state, marker, value, unit, low, high, label, size
   // one literal t() call per word, so the key checker sees each key
   const word = spec.state === 'high' ? t('status.high') : spec.state === 'low' ? t('status.low') : spec.state === 'in_range' ? t('status.inRange') : spec.state === 'unclear' ? t('status.unclear') : t('status.noRange');
   const name = label ?? (marker !== undefined && value !== undefined && unit !== undefined ? rangeStatusLabel({ marker, value, unit, word, low, high }, sentence) : undefined);
+  const chipId = deletedIds?.chip ?? `${testId}-chip-sourceDeleted`;
+  const deleted = sourceDeleted ? (
+    <span className="range-status__deleted" data-testid={chipId}>
+      <Icon name={STATUS_CHIPS.sourceDeleted.icon} id={`${chipId}-icon-${STATUS_CHIPS.sourceDeleted.icon}`} />
+      <span className="range-status__word">{t('status.sourceDeleted')}</span>
+    </span>
+  ) : null;
   return (
-    <span className={`range-status range-status--${spec.state} range-status--${size}`} data-testid={testId} data-state={spec.state} role="group" aria-label={name}>
+    <span className={`range-status range-status--${spec.state} range-status--${size}`} data-testid={testId} data-state={spec.state} role="group" aria-label={name !== undefined && sourceDeleted ? [name, t('status.sourceDeleted')].join(', ') : name}>
       <Icon name={spec.icon} id={`${testId}-icon-${spec.icon}`} />
       <span className="range-status__word" data-testid={`${testId}-word`}>{word}</span>
+      {deleted && deletedIds?.words ? <span className="range-status__deleted" data-testid={deletedIds.words}>{deleted}</span> : deleted}
     </span>
   );
 }

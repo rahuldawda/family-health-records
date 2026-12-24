@@ -2,10 +2,10 @@ import type { ReactNode } from 'react';
 import { View } from 'react-native';
 import { useColors } from './kit.tsx';
 
-export type CalmIconName = 'home' | 'reports' | 'trends' | 'settings' | 'look' | 'tick' | 'cloud_off';
+export type CalmIconName = 'home' | 'reports' | 'trends' | 'settings' | 'look' | 'tick' | 'cloud_off' | 'more';
 
 /** The drawing box of each icon in dp at size 1: the four tab icons are 32, the look and tick icons 24 (docs/design/mobile/calm-mode.md, "Icons"). */
-const BASE: Record<CalmIconName, number> = { home: 32, reports: 32, trends: 32, settings: 32, look: 24, tick: 24, cloud_off: 24 };
+const BASE: Record<CalmIconName, number> = { home: 32, reports: 32, trends: 32, settings: 32, look: 24, tick: 24, cloud_off: 24, more: 32 };
 
 /**
  * Calm Mode icons drawn from plain Views: no library, no font glyph, no text. One colour (the colour of the word beside them), hidden from TalkBack;
@@ -56,6 +56,8 @@ export function CalmIcon({ name, color, size }: { name: CalmIconName; color?: st
         ))}
       </>
     );
+  } else if (name === 'more') {
+    parts = <>{[3, 13, 23].map((left) => <View key={left} style={abs(left, 13, 6, 6, { backgroundColor: col, borderRadius: n(3) })} />)}</>;
   } else if (name === 'look') {
     parts = (
       <View style={abs(0, 0, 24, 24, { borderWidth: bw, borderColor: col, borderRadius: n(12), overflow: 'hidden' })}>

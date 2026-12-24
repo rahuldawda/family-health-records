@@ -1,11 +1,12 @@
 import { useTranslation } from 'react-i18next';
 import { PageTitle } from './Heading.tsx';
 import { onLinkClick } from './router.ts';
+import { RowChevron } from './RowChevron.tsx';
 
 /** The More page (NAVIGATION section 4): the rows that exist in this build, in the design's order: Family, Activity, Settings. */
 export function MoreScreen() {
   const { t } = useTranslation();
-  const row = (path: string, id: string, label: string) => <li><a className="row" href={path} data-testid={id} onClick={onLinkClick(path)}>{label}</a></li>;
+  const row = (path: string, id: string, label: string) => <li><a className="row" href={path} data-testid={id} onClick={onLinkClick(path)}>{label}<RowChevron /></a></li>;
   return (
     <main className="page">
       <PageTitle testId="more-title">{t('nav.moreTitle')}</PageTitle>

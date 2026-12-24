@@ -43,7 +43,7 @@ jobs:
     # Main only and the owner only. A missing value is not a skip: the "Build values" step fails and names it.
     if: github.ref == 'refs/heads/main' && github.actor == github.repository_owner
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 120
     # No environment: nothing here can read the signing key (the signing secrets exist in environment `production` only).
     permissions:
       contents: read
@@ -158,8 +158,11 @@ jobs:
           sed -i -E "s/^([[:space:]]*)versionCode[[:space:]]+[0-9]+/\1versionCode ${VERSION_CODE}/; s/^([[:space:]]*)versionName[[:space:]]+\"[^\"]*\"/\1versionName \"${VERSION_NAME}\"/" "${f}"
           grep -nE "^[[:space:]]*version(Code|Name)" "${f}"
 
+      # Maven Central can answer 429 and nothing is cached here, on purpose (no mirror and no CI cache may reach a shipped APK while there is no
+      # Gradle dependency verification). So: up to 4 tries, 5, 10 and 20 minutes apart; a later try keeps what an earlier one downloaded.
+      # If it still fails, docs/CI.md "Release day: Maven Central answers 429".
       - name: Gradle release build (every shipped ABI, no build cache)
-        timeout-minutes: 35
+        timeout-minutes: 90
         env:
           EXPO_PUBLIC_SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
@@ -170,7 +173,7 @@ jobs:
         run: |
           set -euo pipefail
           cd apps/mobile/android
-          bash "${GITHUB_WORKSPACE}/scripts/ci/retry.sh" --label gradle-build --delay 60 -- ./gradlew assembleRelease --no-daemon --no-build-cache --console=plain -PreactNativeArchitectures=arm64-v8a,armeabi-v7a,x86_64 -Dorg.gradle.internal.repository.max.tentatives=6 -Dorg.gradle.internal.repository.initial.backoff=2
+          bash "${GITHUB_WORKSPACE}/scripts/ci/retry.sh" --label gradle-build --tries 4 --delay 300 -- ./gradlew assembleRelease --no-daemon --no-build-cache --console=plain -PreactNativeArchitectures=arm64-v8a,armeabi-v7a,x86_64 -Dorg.gradle.internal.repository.max.tentatives=6 -Dorg.gradle.internal.repository.initial.backoff=2000
 
       - name: Locate the built APK
         run: |

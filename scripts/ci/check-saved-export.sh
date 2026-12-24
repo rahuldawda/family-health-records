@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # STORY-087 AC3, checked from the host after e2e/mobile/STORY-087-export.yaml: the archive the app wrote into the folder picked in the system file picker really is on the device.
 # Exactly one family-health-records-mine-<day>.zip under Download/fhr-export-*, larger than 0 bytes, readable as a zip, with its README. No archive anywhere else in shared storage.
-#   check-saved-export.sh          check, then remove the folder
+#   check-saved-export.sh [expected-corrections.json]   check, then remove the folder; with a file, corrections.json must hold exactly those entries (STORY-087 AC10)
 #   check-saved-export.sh clean    only remove folders left by an earlier run (call before the flow)
 # Prints names and sizes only, never file contents.
 set -euo pipefail
@@ -21,5 +21,10 @@ if [ "${size}" -le 0 ]; then echo "::error title=STORY-087 AC3::the archive is e
 if ! unzip -tqq "${tmp}/export.zip" > /dev/null 2>&1; then echo "::error title=STORY-087 AC3::the archive is not a readable zip (${size} bytes): ${found}"; exit 1; fi
 if ! unzip -Z1 "${tmp}/export.zip" | grep -qi 'readme'; then echo "::error title=STORY-087 AC3::the archive has no README (${size} bytes)"; exit 1; fi
 if ! unzip -Z1 "${tmp}/export.zip" | grep -qx 'corrections.json'; then echo "::error title=STORY-087 AC10::the archive has no corrections.json (${size} bytes)"; exit 1; fi
+if [ -n "${1:-}" ]; then
+  if ! unzip -p "${tmp}/export.zip" README.txt | grep -q '^- corrections.json: every correction of your results'; then echo "::error title=STORY-087 AC10::README.txt does not explain corrections.json"; exit 1; fi
+  unzip -p "${tmp}/export.zip" corrections.json > "${tmp}/corrections.json"
+  node "$(dirname "${BASH_SOURCE[0]}")/assert-export-corrections.mjs" "$1" "${tmp}/corrections.json"
+fi
 echo "STORY-087 AC3: saved ${found} (${size} bytes)"
 clean

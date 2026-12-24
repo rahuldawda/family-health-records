@@ -9,11 +9,12 @@ import { resolve } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { db, requireEnv } from './support/app.ts';
 import { beginSignIn, tabTo, type Family } from './support/family.ts';
+import { color } from '../../packages/ui/src/tokens.ts';
 import { chooseLookSql } from './support/look.ts';
 import { browserState, openSheet, pickPerson } from './support/person.ts';
 import { DATA, CANARY, NAMES, NS, SUMMARY_CONFIG, nameOf, nonKey, summaryId } from './support/summary-data.ts';
 import {
-  TRENDS_BUILT, T, cardIds, cardsOf, dropChartReads, expectSummaryAxeClean, expectSummaryState, failChartReads, holdChartReads, oracle, seedSummaryWorld, shortDate, textOf, tokenColor, tokenSize, watchApi, type World,
+  TRENDS_BUILT, T, cardIds, cardsOf, dropChartReads, expectSummaryAxeClean, expectSummaryState, failChartReads, holdChartReads, oracle, rgb, seedSummaryWorld, shortDate, textOf, tokenColor, tokenSize, watchApi, type World,
 } from './support/summary.ts';
 
 let w: World;
@@ -74,11 +75,25 @@ test('STORY-028 AC-4 a High potassium (a numeric core marker that is not a key m
 test('STORY-028 AC-4 the status colour comes from a token: the computed colour of the word equals the token for High and for Low, they differ, and the word and the icon are there too', async ({ page }) => {
   w = await seedSummaryWorld(db());
   await open(page, 'owner');
-  const high = await T(page, 'summary-status-K-word').evaluate((e) => getComputedStyle(e).color);
-  const low = await T(page, 'summary-status-HDL_C-word').evaluate((e) => getComputedStyle(e).color);
-  expect(high).toBe(tokenColor('statusHigh'));
-  expect(low).toBe(tokenColor('statusLow'));
-  expect(high).not.toBe(low);
+  // STORY-106 AC1: the word is in the status onContainer on the status container; the icon is in the status fg
+  const drawn = (code: string) => T(page, `summary-status-${code}-word`).evaluate((e) => {
+    const pill = e.closest('.range-status')!;
+    const word = getComputedStyle(e).color;
+    const fill = getComputedStyle(pill).backgroundColor;
+    const light = (c: string) => c.match(/[\d.]+/g)!.slice(0, 3).map((v) => { const x = Number(v) / 255; return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }).reduce((sum, x, i) => sum + x * [0.2126, 0.7152, 0.0722][i]!, 0);
+    const [a, b] = [light(word), light(fill)];
+    return { word, fill, icon: getComputedStyle(pill.querySelector('svg')!).color, contrast: (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05) };
+  });
+  const high = await drawn('K');
+  const low = await drawn('HDL_C');
+  for (const [got, role] of [[high, 'statusHigh'], [low, 'statusLow']] as const) {
+    expect(got.word, role).toBe(rgb(color.light[`${role}OnContainer`]));
+    expect(got.fill, role).toBe(rgb(color.light[`${role}Container`]));
+    expect(got.icon, role).toBe(tokenColor(role));
+    expect(got.contrast, `${role} word on its pill`).toBeGreaterThanOrEqual(8.5);
+  }
+  expect(high.word).not.toBe(low.word);
+  expect(high.icon).not.toBe(low.icon);
   await expect(T(page, 'summary-status-HDL_C-icon-arrow_downward')).toBeVisible();
   await expect(T(page, 'summary-status-HDL_C-word')).toHaveText('Low');
 });

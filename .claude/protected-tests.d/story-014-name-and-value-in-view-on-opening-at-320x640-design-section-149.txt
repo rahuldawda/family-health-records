@@ -1,0 +1,2 @@
+# STORY-014: name and value in view on opening at 320x640 (design section 149)
+e2e/web/STORY-014-name-value-in-view.spec.ts

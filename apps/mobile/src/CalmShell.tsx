@@ -22,7 +22,7 @@ function TabIcon({ tab, on }: { tab: CalmTabName | 'settings'; on: boolean }) {
   const c = useColors();
   return (
     <View testID={tab === 'settings' ? 'calm-settings-icon' : `calm-tab-icon-${tab}`} importantForAccessibility="no" accessibilityElementsHidden style={{ width: 32, height: 32 }}>
-      <CalmIcon name={tab} color={tab === 'settings' ? c.primary : on ? c.onPrimaryContainer : c.onSurface} />
+      <CalmIcon name={tab} color={tab === 'settings' ? c.primary : on ? c.onPrimaryContainer : c.onSurfaceVariant} />
     </View>
   );
 }
@@ -61,10 +61,10 @@ export function CalmShell(p: { tab: CalmTabName; onTab: (t: CalmTabName) => void
               return (
                 <Pressable
                   key={tab} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: on }} testID={`calm-tab-${tab}`} onPress={() => p.onTab(tab)}
-                  style={{ flexDirection: 'row', alignItems: 'center', minHeight: TAB_MIN_HEIGHT, marginBottom: space[2], paddingHorizontal: space[4], paddingVertical: space[2], borderRadius: radius.lg, borderWidth: 1, borderColor: on ? 'transparent' : c.outline, backgroundColor: on ? c.primaryContainer : 'transparent' }}
+                  style={{ flexDirection: 'row', alignItems: 'center', minHeight: TAB_MIN_HEIGHT, marginBottom: space[2], paddingHorizontal: space[4], paddingVertical: space[2], borderRadius: radius.full, borderWidth: 1, borderColor: on ? 'transparent' : c.outline, backgroundColor: on ? c.primaryContainer : 'transparent' }}
                 >
                   <TabIcon tab={tab} on={on} />
-                  <Text android_hyphenationFrequency="none" style={{ flex: 1, marginHorizontal: space[4], color: on ? c.onPrimaryContainer : c.onSurface, fontSize: typeCalm.label.size, lineHeight: typeCalm.label.lineHeight, fontWeight: on ? '700' : '500' }}>{label}</Text>
+                  <Text android_hyphenationFrequency="none" style={{ flex: 1, marginHorizontal: space[4], color: on ? c.primary : c.onSurfaceVariant, fontSize: typeCalm.label.size, lineHeight: typeCalm.label.lineHeight, fontWeight: on ? '700' : '400' }}>{label}</Text>
                   <View style={{ width: 24, height: 24 }}>{on ? <CalmIcon name="tick" color={c.onPrimaryContainer} /> : null}</View>
                 </Pressable>
               );
@@ -83,10 +83,10 @@ export function CalmShell(p: { tab: CalmTabName; onTab: (t: CalmTabName) => void
               return (
                 <Pressable
                   key={tab} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: on }} testID={`calm-tab-${tab}`} onPress={() => p.onTab(tab)}
-                  style={{ flex: 1, minHeight: TAB_MIN_HEIGHT, alignItems: 'center', justifyContent: 'center', paddingVertical: space[2], paddingHorizontal: space[1], borderRadius: radius.full, backgroundColor: on ? c.primaryContainer : 'transparent' }}
+                  style={{ flex: 1, minHeight: TAB_MIN_HEIGHT, alignItems: 'center', justifyContent: 'center', paddingVertical: space[2], paddingHorizontal: space[1] }}
                 >
-                  <TabIcon tab={tab} on={on} />
-                  <Text android_hyphenationFrequency="none" style={{ color: on ? c.onPrimaryContainer : c.onSurfaceVariant, fontSize: typeCalm.label.size, lineHeight: typeCalm.label.lineHeight, fontWeight: on ? '700' : '500', textAlign: 'center' }}>{label}</Text>
+                  <View testID={on ? 'tab-pill' : undefined} style={{ paddingHorizontal: space[4], paddingVertical: space[1], borderRadius: radius.full, backgroundColor: on ? c.primaryContainer : 'transparent' }}><TabIcon tab={tab} on={on} /></View>
+                  <Text android_hyphenationFrequency="none" style={{ color: on ? c.primary : c.onSurfaceVariant, fontSize: typeCalm.label.size, lineHeight: typeCalm.label.lineHeight, fontWeight: on ? '700' : '400', textAlign: 'center' }}>{label}</Text>
                 </Pressable>
               );
             })}

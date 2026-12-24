@@ -9,8 +9,8 @@ vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }
 vi.mock('react-native', () => ({ View: 'View', Text: 'Text', ScrollView: 'ScrollView', Pressable: 'Pressable', TextInput: 'TextInput', Modal: 'Modal', BackHandler: { addEventListener: () => ({ remove: () => {} }) }, AccessibilityInfo: {}, findNodeHandle: () => null, useWindowDimensions: () => ({ width: 360, height: 640, scale: 2, fontScale: 1 }) }));
 vi.mock('react-native-svg', () => ({ default: 'Svg', Svg: 'Svg', Path: 'Path', Rect: 'Rect', G: 'G', Text: 'SvgText', Circle: 'Circle' }));
 vi.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
-vi.mock('../src/kit.tsx', () => ({ useColors: () => ({}), useScale: () => new Proxy({ calm: false }, { get: (o, k) => (k in o ? o[k as 'calm'] : {}) }), BackButton: 'Pressable', Banner: 'View', Body: 'Text', Button: 'Pressable', Heading: 'Text', Title: 'Text', RadioRow: 'Pressable' }));
-vi.mock('../src/CalmShell.tsx', async () => ({ InShellScroll: (await import('react')).createContext(false) }));
+vi.mock('../src/kit.tsx', () => ({ useColors: () => ({}), useScale: () => new Proxy({ calm: false }, { get: (o, k) => (k in o ? o[k as 'calm'] : {}) }), BackButton: 'Pressable', Banner: 'View', Body: 'Text', Button: 'Pressable', Group: 'View', Heading: 'Text', Title: 'Text', RadioRow: 'Pressable' }));
+vi.mock('../src/CalmShell.tsx', async () => ({ InShellScroll: (await import('react')).createContext(false), ShellScrollRef: (await import('react')).createContext(null) }));
 vi.mock('../src/DisclaimerFooter.tsx', () => ({ DisclaimerFooter: 'View' }));
 vi.mock('../src/person/PersonBar.tsx', () => ({ PersonBar: 'View', PersonLoadState: 'View' }));
 vi.mock('../src/person/usePersonChoice.ts', () => ({ useOptionalPersonChoice: () => ({ status: 'ready', people: [] }) }));

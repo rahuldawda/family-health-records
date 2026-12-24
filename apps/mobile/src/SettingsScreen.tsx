@@ -1,9 +1,10 @@
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { UiMode } from '@fhr/core';
-import { radius, space } from '@fhr/ui';
+import { space } from '@fhr/ui';
+import { useAppearanceLine } from './AppearanceChoice.tsx';
 import { CalmIcon } from './CalmIcons.tsx';
-import { BackButton, Body, Button, Title, useColors, useScale } from './kit.tsx';
+import { BackButton, Body, Button, Group, NavRow, Title, useColors, useScale } from './kit.tsx';
 import { LockSettings, type LockSettingsProps } from './LockSettings.tsx';
 
 /** Settings (SC-5): a title, Back at the top like every other screen, How the app looks, Lock the app and Your privacy. */
@@ -11,27 +12,26 @@ export function SettingsScreen(p: Omit<LockSettingsProps, 'top' | 'children'> & 
   const { t } = useTranslation();
   const c = useColors();
   const sc = useScale();
+  const appearance = useAppearanceLine();
   const { onBack, onOpenPrivacy, onOpenAbout, uiMode = 'standard', onOpenLook, onSignOut, onLeave, roleLoading = false, ...lock } = p;
   return (
     <LockSettings
       {...lock} header={<BackButton testID="settings-back" onPress={onBack} />} top={<Title>{t('settings.title')}</Title>}
       first={onOpenLook ? (
-        <Pressable
-          accessibilityRole="button" testID="settings-look" onPress={onOpenLook} accessibilityLabel={t('common.labelValue', { label: t('calm.look.row'), value: uiMode === 'calm' ? t('calm.look.current.calm') : t('calm.look.current.standard') })}
-          style={{ flexDirection: 'row', alignItems: 'center', minHeight: Math.max(72, sc.buttonMin), paddingHorizontal: space[5], marginBottom: space[4], borderRadius: radius.full, borderWidth: 2, borderColor: c.primary }}
-        >
-          <View style={{ marginRight: space[2] }}><CalmIcon name="look" size={24} /></View>
-          <View style={{ flex: 1 }}>
-            <Text style={{ color: c.primary, ...sc.body, fontWeight: '700' }}>{t('calm.look.row')}</Text>
+        <Group>
+          <NavRow testID="settings-look" onPress={onOpenLook} icon={<CalmIcon name="look" size={24} />} accessibilityLabel={t('common.labelValue', { label: t('calm.look.row'), value: t('common.labelValue', { label: uiMode === 'calm' ? t('calm.look.current.calm') : t('calm.look.current.standard'), value: appearance }) })} label={t('calm.look.row')}>
             <Text testID="settings-look-current" style={{ color: c.onSurfaceVariant, ...sc.body }}>{uiMode === 'calm' ? t('calm.look.current.calm') : t('calm.look.current.standard')}</Text>
-          </View>
-        </Pressable>
+            <Text testID="settings-look-appearance" style={{ color: c.onSurfaceVariant, ...sc.body }}>{appearance}</Text>
+          </NavRow>
+        </Group>
       ) : null}
     >
-      <Button kind="outlined" testID="settings-privacy" onPress={onOpenPrivacy} icon={t('common.iconInfo')} label={t('settings.yourPrivacy')} />
-      {roleLoading ? <Body testID="settings-role-loading" muted live>{t('common.loading')}</Body> : null}
-      {onLeave && !roleLoading ? <Button kind="outlined" testID="settings-leave" onPress={onLeave} icon={t('common.iconLeave')} label={t('family.list.leave.label')} /> : null}
-      {!onOpenAbout ? null : <Button kind="outlined" testID="settings-about" onPress={onOpenAbout} icon={t('common.iconInfo')} label={t('settings.about')} />}
+      <Group>
+        <NavRow testID="settings-privacy" onPress={onOpenPrivacy} icon={t('common.iconInfo')} label={t('settings.yourPrivacy')} />
+        {roleLoading ? <View style={{ paddingHorizontal: space[4], paddingTop: space[3] }}><Body testID="settings-role-loading" muted live>{t('common.loading')}</Body></View> : null}
+        {onLeave && !roleLoading ? <NavRow testID="settings-leave" onPress={onLeave} icon={t('common.iconLeave')} label={t('family.list.leave.label')} /> : null}
+        {onOpenAbout ? <NavRow testID="settings-about" onPress={onOpenAbout} icon={t('common.iconInfo')} label={t('settings.about')} /> : null}
+      </Group>
       {onSignOut && !roleLoading ? <Button kind="text" testID="signout-button" onPress={onSignOut} label={t('home.signOut')} /> : null}
     </LockSettings>
   );

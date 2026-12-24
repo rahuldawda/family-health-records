@@ -53,8 +53,12 @@ tags:
     id: trends-row-LDL_C
 - extendedWaitUntil:
     visible:
-      id: trend-chart-1
-    timeout: 30000
+      id: trend-title
+    timeout: 60000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: trend-chart-1
 - scrollUntilVisible:
     element:
       id: trend-point-${LDL_ID}

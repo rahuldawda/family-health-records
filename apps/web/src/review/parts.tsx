@@ -1,8 +1,9 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { REVIEW_CONFIG, firstReadableStep, log, padHighlight, type ReviewValue } from '@fhr/core';
+import { REVIEW_CONFIG, log, openingStep, padHighlight, rowHidden, rowScrollLeft, type ReviewValue } from '@fhr/core';
 import { useWidth } from '../trends/useSize.ts';
 import { PageImage } from '../pages/PageImage.tsx';
+import { RangeLine } from '../RangeLine.tsx';
 import { RangeStatus, StatusChip } from '../RangeStatus.tsx';
 import { type Crop, type Pictures, type WholePage } from './pictures.ts';
 import { readLabel, readModel } from './words.ts';
@@ -31,11 +32,12 @@ export function ReadBlock({ value, calm }: { value: ReviewValue; calm: boolean }
       <div aria-hidden="true">
         <p className="review-read-name" data-testid="review-read-name">{m.name}</p>
         <p className="review-read-line"><span className={calm ? 'review-read-value review-read-value--calm' : 'review-read-value'} data-testid="review-read-value">{m.value}</span><span className="review-read-unit" data-testid="review-read-unit">{m.unit}</span></p>
-        {m.range ? <p className="review-read-range" data-testid="review-read-range">{m.range}</p> : null}
-        <p className="review-read-chips">
-          {m.state ? <RangeStatus state={m.state} testId="review-read-status" size={calm ? 'calm' : 'standard'} /> : null}
+        <p className="review-read-chips" data-testid={m.state ? 'review-read-status' : undefined}>
+          {m.state ? <RangeStatus state={m.state} testId="review-read-pill" size={calm ? 'calm' : 'standard'} /> : null}
           <span data-testid="review-read-unverified"><StatusChip kind="unverified" testId="review-read-unv" size={calm ? 'calm' : 'standard'} /></span>
         </p>
+        {m.line ? <RangeLine {...m.line} unverified look={calm ? 'calm' : 'standard'} testId="review-read-rangeline" /> : null}
+        {m.range ? <p className="review-read-range" data-testid="review-read-range">{m.range}</p> : null}
       </div>
     </div>
   );
@@ -106,20 +108,32 @@ export function useWholePage(pictures: Pictures, value: ReviewValue | null, acti
 
 const STEPS = REVIEW_CONFIG.zoomSteps;
 /** The picture with "Bigger" and "Smaller" (the same steps as DF-4: 100, 150, 200, 300 percent). The picture scrolls inside its own region when it is bigger. */
-export function CropPicture({ state, alt, onRetry, extra, plain = false }: { state: CropState; alt: string; onRetry: () => void; extra?: ReactNode; /** Calm: the strip is the row itself, so no frame is drawn on it. */ plain?: boolean }) {
+export function CropPicture({ state, alt, onRetry, extra, plain = false, onHidden }: { state: CropState; alt: string; onRetry: () => void; extra?: ReactNode; /** Calm: the strip is the row itself, so no frame is drawn on it. */ plain?: boolean; /** The screen says "Part of the row is hidden" itself, under what was read (design section 147); without it the line stands under the buttons. */ onHidden?: (hidden: boolean) => void }) {
   const { t } = useTranslation();
   const [step, setStep] = useState(0);
   const [ref, w] = useWidth<HTMLDivElement>();
-  // opens at the first step where the row is at least 32 px tall, not at fit-width
+  // opens at the first step at which the row is readable (openingStep); where it stands sideways follows the step (rowScrollLeft)
   const src = state.k === 'ready' ? state.crop.src : '';
-  const open = state.k === 'ready' ? firstReadableStep(w * (state.crop.height / state.crop.width) * state.crop.row.h, STEPS) : 0;
+  const row = state.k === 'ready' ? state.crop.row : null;
+  const open = state.k === 'ready' ? openingStep(w * (state.crop.height / state.crop.width) * state.crop.row.h, STEPS) : 0;
   useEffect(() => { setStep(open); }, [src, open]); // eslint-disable-line react-hooks/set-state-in-effect
+  const scroller = useRef<HTMLDivElement>(null);
+  const [hidden, setHidden] = useState(false);
+  const look = () => { const box = scroller.current; if (box && row) setHidden(rowHidden(row, box.clientWidth, box.scrollWidth, box.scrollLeft)); };
+  const place = () => {
+    const box = scroller.current;
+    if (box && row) box.scrollLeft = rowScrollLeft(row, box.clientWidth, box.scrollWidth, STEPS[step] ?? 1);
+    look();
+  };
+  useEffect(place, [src, step, w, row?.x, row?.w]); // eslint-disable-line react-hooks/exhaustive-deps
+  const partHidden = state.k === 'ready' && hidden;
+  useEffect(() => { onHidden?.(partHidden); }, [partHidden]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="review-crop-block" ref={ref}>
       <div className="review-crop" data-testid="review-crop" role="group" aria-label={t('review.crop.label')}>
         {state.k === 'loading' ? <p role="status" className="review-crop-loading" data-testid="review-crop-loading">{t('review.crop.loading')}</p> : null}
         {state.k === 'ready' ? (
-          <div className="review-crop-scroll" tabIndex={0} role="region" aria-label={t('review.crop.label')}><PageImage eager src={state.crop.src} alt={alt} highlight={plain ? null : padHighlight(state.crop.row)} scale={STEPS[step] ?? 1} /></div>
+          <div ref={scroller} onScroll={look} onLoadCapture={place} className="review-crop-scroll" tabIndex={0} role="region" aria-label={t('review.crop.label')}><PageImage eager src={state.crop.src} alt={alt} highlight={plain ? null : padHighlight(state.crop.row)} width={`${(STEPS[step] ?? 1) * 100}%`} /></div>
         ) : null}
         {state.k === 'failed' ? (
           <div className="review-crop-failed">
@@ -131,11 +145,13 @@ export function CropPicture({ state, alt, onRetry, extra, plain = false }: { sta
       </div>
       {state.k === 'ready' ? (
         <div className="review-zoom">
-          <button type="button" className="btn btn-outlined review-small" data-testid="review-crop-bigger" onClick={() => setStep((s) => Math.min(STEPS.length - 1, s + 1))}>{t('review.crop.bigger')}</button>
-          <button type="button" className="btn btn-outlined review-small" data-testid="review-crop-smaller" onClick={() => setStep((s) => Math.max(0, s - 1))}>{t('review.crop.smaller')}</button>
+          <button type="button" className="btn btn-outlined review-small" data-testid="review-crop-bigger" aria-disabled={step >= STEPS.length - 1 || undefined} onClick={() => setStep((s) => Math.min(STEPS.length - 1, s + 1))}>{t('review.crop.bigger')}</button>
+          <button type="button" className="btn btn-outlined review-small" data-testid="review-crop-smaller" aria-disabled={step <= 0 || undefined} onClick={() => setStep((s) => Math.max(0, s - 1))}>{t('review.crop.smaller')}</button>
           {extra}
         </div>
       ) : null}
+      {/* under all the buttons (design 140): it comes and goes without moving them */}
+      {!onHidden && partHidden ? <p className="review-row-hidden" data-testid="review-crop-hidden">{t('review.crop.hidden')}</p> : null}
     </div>
   );
 }

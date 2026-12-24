@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { ListedValue } from '@fhr/core';
+import { keepSign, lineRowOfListed, type ListedValue } from '@fhr/core';
+import { RangeLine } from '../RangeLine.tsx';
 import { saidValue } from '../corrections/words.ts';
 import { usePointWords } from '../trends/words.ts';
 import { RangeStatus, StatusChip } from '../RangeStatus.tsx';
@@ -47,11 +48,12 @@ export function ReportValues(p: ReportValuesProps) {
   if (p.values.length === 0) return null;
   const size = p.calm ? 'calm' : 'standard';
   const parts = (v: ListedValue) => {
-    const range = v.range === null ? null : v.range.kind === 'between' ? t('review.read.rangeBetween', { low: v.range.low, high: v.range.high, unit: v.range.unit }).trim() : t('review.read.rangeText', { text: v.range.text });
+    const range = v.range === null ? null : v.range.kind === 'between' ? t('review.read.rangeBetween', { low: v.range.low, high: v.range.high, unit: v.range.unit }).trim() : keepSign(t('review.read.rangeText', { text: v.range.text }));
     // the table's column is headed "Report range", so its cells hold the numbers alone
     const between = v.range?.kind === 'between' ? t('review.read.rangeValue', { low: v.range.low, high: v.range.high }) : null;
-    const bare = v.range === null ? null : v.range.kind === 'between' ? [between, v.range.unit].filter(Boolean).join(' ') : v.range.text;
+    const bare = v.range === null ? null : v.range.kind === 'between' ? [between, v.range.unit].filter(Boolean).join(' ') : keepSign(v.range.text);
     const offlineNow = !p.online;
+    const row = lineRowOfListed(v);
     // a sign is said in words ("under 5 mg/dL")
     const said = saidValue(v.value, v.unit, words).said;
     const spoken = [said.value, said.unit].filter(Boolean).join(' ');
@@ -66,6 +68,7 @@ export function ReportValues(p: ReportValuesProps) {
           {v.waiting ? <span className="chip report-chip report-chip--waiting" data-testid={`report-value-tocheck-${v.id}`}>{t('reports.values.toCheck')}</span> : null}
         </span>
       ),
+      line: row ? <RangeLine {...row} unverified={v.unverified} look={size} testId={`report-value-rangeline-${v.id}`} /> : null,
       range: range ? <span data-testid={`report-value-range-${v.id}`}>{range}</span> : null,
       cellRange: bare ? <span data-testid={`report-value-range-${v.id}`}>{bare}</span> : null,
       // a value still to check is answered in "Values to check", not corrected
@@ -103,7 +106,7 @@ export function ReportValues(p: ReportValuesProps) {
         </thead>
         <tbody>
           {p.values.map((v) => { const c = parts(v); return (
-            <tr key={v.id} data-testid={`report-value-${v.id}`}><th scope="row">{c.name}</th><td>{c.value}</td><td>{c.state}</td><td data-label={t('trends.table.range')}>{c.cellRange}</td><td>{c.see}{c.correct}</td></tr>
+            <tr key={v.id} data-testid={`report-value-${v.id}`}><th scope="row">{c.name}</th><td>{c.value}</td><td>{c.state}</td><td data-label={t('trends.table.range')}>{c.line}{c.cellRange}</td><td>{c.see}{c.correct}</td></tr>
           ); })}
         </tbody>
       </table>
@@ -116,6 +119,7 @@ export function ReportValues(p: ReportValuesProps) {
         <li key={v.id} className="report-value-card" data-testid={`report-value-${v.id}`}>
           <p className="report-value-head"><strong>{c.name}</strong> {c.value}</p>
           <p>{c.state}</p>
+          {c.line}
           {c.range ? <p>{c.range}</p> : null}
           <p>{c.see}</p>
           {c.correct ? <p>{c.correct}</p> : null}

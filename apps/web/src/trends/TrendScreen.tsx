@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { PRESETS, addSeries, log, buildSeries, chartOfTest, chartsOfPreset, dayMonthYear, markerName, rowsById, selectBand, seriesInfo, unitWords, isSigned, resultsOf, type Chart, type ChartReadResult, type ChartRow, type DocumentInfo, type PointInfo, type PresetKey, type Series } from '@fhr/core';
+import { PRESETS, addSeries, log, buildSeries, chartOfTest, chartsOfPreset, dayMonthYear, markerName, rowsById, selectBand, seriesInfo, spokenSigned, testGroups, unitWords, isSigned, resultsOf, type Chart, type ChartReadResult, type ChartRow, type DocumentInfo, type PointInfo, type PresetKey, type Series } from '@fhr/core';
+import { space } from '@fhr/ui';
 import { DisclaimerFooter } from '../DisclaimerFooter.tsx';
 import { PageTitle } from '../Heading.tsx';
 import { invalidateCounts } from '../review/access.ts';
@@ -12,6 +13,9 @@ import { AddTest } from './AddTest.tsx';
 import { PointDetails, type DetailCard } from './PointDetails.tsx';
 import { TrendChart } from './TrendChart.tsx';
 import { presetLabel } from './labels.ts';
+import { RangeStatus, StatusChip } from '../RangeStatus.tsx';
+import { Spoken } from '../Spoken.tsx';
+import { wholeUnits } from '../Units.tsx';
 import { useWidth } from './useSize.ts';
 
 export type TrendPlan = { kind: 'test'; code: string } | { kind: 'preset'; key: PresetKey };
@@ -122,6 +126,7 @@ function TrendCharts(p: ChartsProps) {
     return t('changes.correctLabel', { test: i.seriesName, value: said, date: dayMonthYear(r.date) });
   };
   const title = p.title;
+  const latest = p.plan.kind === 'test' ? testGroups(p.fresh, '').flatMap((g) => g.tests).find((e) => e.code === (p.plan as { code: string }).code) : undefined;
   const infoById = (() => { const m = new Map<string, PointInfo>(); for (const c of current) for (const s of c.series) for (const [k, v] of seriesInfo(s, byId)) m.set(k, v); return m; })();
   const pointOf = (id: string) => current.flatMap((c) => c.series).flatMap((s) => s.points).find((x) => x.id === id);
   const asPrintedWord = t('trends.words.asPrinted');
@@ -160,6 +165,17 @@ function TrendCharts(p: ChartsProps) {
 
   return (
     <div ref={boxRef}>
+      {latest ? (
+        <p className={p.calm ? 'trend-latest trend-latest--calm' : 'trend-latest'} data-testid="trend-latest">
+          <Spoken spoken={isSigned(latest.latest) ? spokenSigned(latest.latestText, words, unitWords(latest.unit)) : null}>
+            <span className="trend-latest__value">{latest.latestText}</span> <span className="trend-latest__unit">{wholeUnits(latest.unit)}</span>
+          </Spoken>
+          {/* design 142: the same pills as this test's row on the list; no range line */}
+          {latest.verified
+            ? <span className="trend-latest__status"><RangeStatus state={latest.status} size={p.calm ? 'calm' : 'standard'} testId="trend-latest-status" sourceDeleted={latest.latest.sourceDeleted} /></span>
+            : <span className="trend-latest__status" data-testid="trend-latest-status"><RangeStatus state={latest.status} size={p.calm ? 'calm' : 'standard'} testId="trend-latest-pill" sourceDeleted={latest.latest.sourceDeleted} /><StatusChip kind="unverified" size={p.calm ? 'calm' : 'standard'} testId="trend-latest" /></span>}
+        </p>
+      ) : null}
       {empty ? <p data-testid="trend-empty">{t('trends.chart.empty', { test: title })}</p> : null}
       {current.map((chart, idx) => {
         const n = idx + 1;
@@ -176,9 +192,10 @@ function TrendCharts(p: ChartsProps) {
         return (
           <div key={n}>
             {current.length > 1 ? <h2 data-testid={`trend-heading-${n}`}>{chart.series.map((s) => names[s.markerCode]).join(', ')}</h2> : null}
+            <div className="trend-group">
             <TrendChart
               n={n} personName={p.person?.name ?? null} series={chart.series} names={names} valueTexts={valueTexts} unitWords={uw} selected={chart.selectedBandOf ?? chart.series[0]?.markerCode ?? ''}
-              view={table[n] ? 'table' : 'chart'} scale={p.calm ? 'calm' : 'standard'} width={Math.max(240, boxWidth)} online={p.online} printed={printed} reportedTexts={reportedTexts} returnFocusId={returnFocus}
+              view={table[n] ? 'table' : 'chart'} scale={p.calm ? 'calm' : 'standard'} width={Math.max(240, boxWidth - 2 * space[3])} online={p.online} printed={printed} reportedTexts={reportedTexts} returnFocusId={returnFocus}
               onSelect={(code) => setCharts((cs) => cs.map((c, ci) => (ci === idx ? selectBand(c, code) : c)))}
               onOpen={(ids) => { lastFocus.current = ids[0] ?? null; setReturnFocus(null); setDetails({ ids, n, focusId: ids[0] ?? '' }); wantDocs(ids); }}
               onToggleView={() => setTable((tb) => ({ ...tb, [n]: !tb[n] }))} onSee={see} panel={panel}
@@ -187,6 +204,7 @@ function TrendCharts(p: ChartsProps) {
                 ? <button type="button" className="btn btn-outlined" data-testid="trend-more" onClick={() => setMoreOpen(true)}>{t('trends.chart.moreMenu')}</button>
                 : <button type="button" className="btn btn-outlined" data-testid="trend-add" aria-disabled={p.online ? undefined : 'true'} onClick={() => { if (p.online) setAddOpen(true); }}>{p.online ? t('trends.chart.add') : t('trends.offline')}</button>) : null}
             />
+            </div>
             {p.waiting && p.waiting.count > 0 ? <p className="trend-waiting" data-testid={`trend-waiting-${n}`}>{t('trends.chart.waitingMore', { count: p.waiting.count })}</p> : null}
             {cards.length > 0 && !wideDetails ? <PointDetails cards={cards} calm={p.calm} online={p.online} onClose={closeDetails} onSee={see} onCorrect={fromPoint} /> : null}
           </div>

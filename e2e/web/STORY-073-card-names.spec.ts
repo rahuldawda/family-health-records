@@ -1,5 +1,6 @@
 // STORY-073 AC3 (developer test, design Medium on #114): a marker name on a Home summary card wraps between words only, and never pushes the page sideways. Every name in the marker
-// dictionary is drawn in a card at 320, 360 and 640 px, at 100% and 200% text, in both looks. A word is split only when it is wider than the card even at the Calm body size.
+// dictionary is drawn in a card at 320, 360 and 640 px, at 100% and 200% text, in both looks. A word is split only when it is wider than the card at the size it is drawn.
+// Text goes 100%, 200% and back with the page open, because Chromium can keep a stale @container answer.
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { db, requireEnv } from './support/app.ts';
@@ -19,7 +20,8 @@ for (const look of ['standard', 'calm'] as const) {
     if (look === 'calm') await db().exec(chooseLookSql(w.mainUserId, 'calm'));
     await signInAs(page, 'owner');
     await expect(page.locator('.summary-name').first()).toBeVisible();
-    for (const width of [320, 360, 640]) for (const text of [100, 200]) {
+    // back to 100% with the page open: an answer kept from 200% would leave the name light
+    for (const width of [320, 360, 640]) for (const text of [100, 200, 100]) {
       await page.setViewportSize({ width, height: 740 });
       await page.evaluate((t) => { document.documentElement.style.fontSize = `${t}%`; }, text);
       const out = await page.evaluate(({ list, mustFit }) => {
@@ -56,12 +58,15 @@ for (const look of ['standard', 'calm'] as const) {
           if (card.scrollWidth > card.clientWidth + 1 || document.documentElement.scrollWidth > window.innerWidth) bad.push(`sideways: "${name}"`);
         }
         const root = parseFloat(getComputedStyle(document.documentElement).fontSize);
-        return { bad, wider: [...wider], size: parseFloat(getComputedStyle(el).fontSize) / root, room: inner.clientWidth };
+        return { bad, wider: [...wider], size: parseFloat(getComputedStyle(el).fontSize) / root, room: inner.clientWidth, weight: getComputedStyle(el).fontWeight };
       }, { list: names, mustFit: MUST_FIT });
       console.log(`CARD-NAMES ${look} ${width}px ${text}%: room ${out.room}, name ${out.size}rem, wider than the card: ${out.wider.join(' ') || 'none'}`);
       expect(out.bad, `${width} px at ${text}%`).toEqual([]);
-      // never below the Calm body size (22 px at 100% text); 16 px is one rem at 100%
-      expect(out.size).toBeGreaterThanOrEqual(22 / 16);
+      // one card a row under 768 px: narrower than 17rem, the name is the lighter weight at the same size (design, section 146)
+      expect(out.weight, `weight at ${width} px, ${text}%`).toBe((width - 32) / (16 * text / 100) < 17 ? '500' : '700');
+      // 16 px is one rem at 100% text. Calm: never below the Calm body size (22 px). Standard: type.title, 20 px (tokens.md 5.2)
+      if (look === 'calm') expect(out.size).toBeGreaterThanOrEqual(22 / 16);
+      else expect(out.size).toBeCloseTo(20 / 16, 3);
     }
   });
 }

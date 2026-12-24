@@ -2,7 +2,7 @@
 
 Items that are still open and are not recorded elsewhere in the repo, gathered from the agents' review and build reports
 and the team lead's working notes when the project moved to new models. Rows that PRs #119 to #174 fixed were removed, last on
-24 Dec 2026 after a check on the code of #174 (dbf0eb39); rows marked UNVERIFIED or "check" were not tried again. "Follow-up update" is `lead/polish`, see STATUS.md. The PR-by-PR next steps are in
+24 Dec 2026 after a check on the code of #174 (dbf0eb39; merged at 150e51b6); rows marked UNVERIFIED or "check" were not tried again. "Follow-up update" is `lead/polish`, see STATUS.md. The PR-by-PR next steps are in
 [../STATUS.md](../STATUS.md). When an item is done or moves into a story, PR or review doc, delete its row here.
 
 | Item | Area | PR or story |
@@ -88,7 +88,7 @@ and the team lead's working notes when the project moved to new models. Rows tha
 | Before the first family build, page removal and reading are tried on the owner's own reports, on the owner's computer only. | owner, document processing | STORY-007, STORY-108 |
 | If graph and summary pages stay (owner decision open): the app's "pages removed (blank or graph pages)" and the privacy text have to say "blank pages"; for the privacy text that is a new version that people agree to again. Correct addendum A-1 on the "Not optimised" chip too. | compliance, design | STORY-007, STORY-110 |
 | Names on Home's cards at 200% browser text and 768 or 1280 px split inside a word (Low). #174 fixed 320 to 640 px; the wider ones were not tried again. | web, design | STORY-073 |
-| A printed range that the app cannot read ("< 150 / > 499"): Trends and Home say "No range on report", which is untrue. Wording question for the owner ("Range not compared"); the follow-up update removes the words on the report page, "Values to check" and the Correct sheet. | clinical, design, owner | STORY-026, STORY-028 |
+| A printed range that the app cannot read ("< 150 / > 499"): the app says "No range on report", which is untrue. The follow-up update shows the printed words and no status; left for the owner: the words in the key of the chart ("Range not compared"). | clinical, design, owner | STORY-026, STORY-028 |
 | Ranges that carry their unit ("13 - 17 g/dL") and "Upto 100" are read in the follow-up update, but such values always wait for a person, because the golden set has no row of this kind. Add rows, then decide. Values saved earlier are not read again. | document processing, qa, clinical | STORY-012, STORY-108 |
 | Privacy text: the sentence on what stays on the phone must name the choice of colours and light or dark, which also stays after sign-out (TEXT_CHANGES_FOR_OWNER.md, row 10). It goes with the next version that the owner approves. | compliance, owner | #174, STORY-102 |
 | "Same as device" on two real phones is gate G27, before the first release. No Android version other than API 36 is tried in CI. | android, owner | #174, STORY-102 |

@@ -1,0 +1,33 @@
+# STORY-102 AC6, AC20 in Calm: the look screen has the same Mode rows; "Same as device" reads the phone. Seed: `node e2e/support/seed-slice3.ts seed-calm-family`. Env: MODE, EXPECT. UNRUN.
+appId: dev.fhr.app
+name: STORY-102 same as device in Calm
+tags:
+  - slice5
+---
+- runFlow:
+    file: subflows/sign-in-as.yaml
+    env:
+      WHO: owner
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: settings-open
+- tapOn:
+    id: settings-open
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: settings-look
+- tapOn:
+    id: settings-look
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: appearance-mode-${MODE}
+- tapOn:
+    id: appearance-mode-${MODE}
+- extendedWaitUntil:
+    visible:
+      id: appearance-state
+      text: "${EXPECT}"
+    timeout: 15000
