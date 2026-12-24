@@ -1,11 +1,12 @@
 // High, Low or In range from what the report printed: the printed number against the printed range, both in the printed unit (decision O5 = B, clinical ruling 23 Dec 2026).
 // The normalised value is in the dictionary's unit and must never be compared with these bounds: LDL 3.7 mmol/L with the range "< 4.1" would read High.
+import { ungrouped } from '../extraction/parse.ts';
 import { isPlainNumber } from '../extraction/units.ts';
 import { statusOf, type Bound, type Status } from './status.ts';
 
 export interface PrintedRow {
   flag: string | null;
-  /** The number as printed, in the printed unit ("3.7"); null, empty or not a plain number means the range cannot decide. */
+  /** The number as printed, in the printed unit ("3.7", "1,50,000"); null, empty or not a number the report parser reads means the range cannot decide. */
   valueOriginal: string | null;
   refLow: number | null;
   refHigh: number | null;
@@ -15,7 +16,8 @@ export interface PrintedRow {
 }
 
 export function printedNumber(text: string | null): number | null {
-  const s = text === null ? '' : text.trim();
+  // digit separators by the report parser's own grouping rule
+  const s = text === null ? '' : ungrouped(text.trim());
   return s !== '' && isPlainNumber(s) ? Number(s) : null;
 }
 

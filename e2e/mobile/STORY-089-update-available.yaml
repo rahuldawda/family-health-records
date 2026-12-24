@@ -26,15 +26,13 @@ tags:
       id: "home-title|calm-tab-home"
     direction: DOWN
     timeout: 20000
-- extendedWaitUntil:
-    visible:
-      id: "update-banner"
-    timeout: 30000
 - scrollUntilVisible:
     element:
       id: update-banner-text
     direction: UP
-    timeout: 20000
+    timeout: 30000
+- assertVisible:
+    id: "update-banner"
 - assertVisible:
     id: update-banner-text
     text: "Update available: version 99.0.0"

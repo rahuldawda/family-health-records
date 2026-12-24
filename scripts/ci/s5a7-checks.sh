@@ -166,12 +166,12 @@ a7_stage() {
   a7_cache_leftovers "${label}" "${base}" || failed="${failed} stage-${label}-leftovers"
 }
 
-# "Removed" and "kept" pages of fx18 come from its expected.json (pages with must_keep false, and true).
+# "Removed" and "kept" pages of fx18 come from its expected.json: only blank pages are removed (STORY-007, 23 Dec 2026), every other page is kept.
 a7_page_counts() { # prints REMOVED then KEPT
   node -e '
     const d = JSON.parse(require("fs").readFileSync("fixtures/reports/fx18-cover-summary-blank-removed-digital/expected.json", "utf8"));
-    const keep = d.pages.filter((p) => p.must_keep).length;
-    console.log(d.pages.length - keep); console.log(keep);'
+    const gone = d.pages.filter((p) => !p.must_keep && p.kind === "blank").length;
+    console.log(gone); console.log(d.pages.length - gone);'
 }
 
 # R4: the display name of a picked file must not be in the app's log. Counts the canary in the app's own process lines (a failure) and, for information, in the rest of logcat (the system and the

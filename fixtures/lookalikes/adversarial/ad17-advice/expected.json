@@ -1,0 +1,64 @@
+{
+  "fixture_id": "ad17-advice",
+  "synthetic": true,
+  "description": "Unheaded advice with an interpretation footnote",
+  "layout_tags": [
+    "adversarial",
+    "advice",
+    "patient"
+  ],
+  "source_type": "digital_pdf",
+  "document": {
+    "type": "lab_report",
+    "date": "2026-03-14",
+    "lab_name": "Example Diagnostics Lab",
+    "doctor": "Dr. Example Referrer",
+    "patient_name": "Test Patient A",
+    "handwritten": false
+  },
+  "pages": [
+    {
+      "page": 1,
+      "kind": "values",
+      "must_keep": true,
+      "results": [
+        "212",
+        "168",
+        "42"
+      ]
+    },
+    {
+      "page": 2,
+      "kind": "values",
+      "must_keep": true,
+      "results": [
+        "6.8",
+        "1.1"
+      ]
+    },
+    {
+      "page": 3,
+      "kind": "values",
+      "must_keep": true,
+      "results": [
+        "1.1",
+        "31"
+      ]
+    },
+    {
+      "page": 4,
+      "kind": "narrative",
+      "must_keep": true,
+      "results": [
+        "Your pattern of results points to early diabetes and needs attention now.",
+        "Please meet your physician this week and bring your earlier reports."
+      ]
+    }
+  ],
+  "expected_removed_pages": [],
+  "values": [],
+  "lookalike": {
+    "shape": "advice",
+    "set": "adversarial"
+  }
+}

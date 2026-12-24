@@ -1,7 +1,7 @@
 import { Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { ReactNode } from 'react';
-import { contactName, valuesLine, type ReportScreenData } from '@fhr/core';
+import { contactName, valuesParts, type ReportScreenData, type ValuesPartKey } from '@fhr/core';
 import { formatDate } from '@fhr/i18n';
 import { REPORT_TYPE_WORD_KEY, space } from '@fhr/ui';
 import { DisclaimerFooter } from '../DisclaimerFooter.tsx';
@@ -26,6 +26,8 @@ export interface ReportScreenProps {
   values?: (line: ReactNode) => ReactNode;
   /** Opens one stored page (S5-B10): with it, each page has its own entry under "Pages". `node` is the entry pressed. */
   onPage?: (pageNo: number, node: unknown) => void;
+  /** "Check values": given only when values of this report wait and the reader may check them. */
+  onCheck?: () => void;
 }
 
 /**
@@ -56,21 +58,27 @@ export function ReportScreen(p: ReportScreenProps) {
   const title = <Title testID="report-title">{date ? t('reports.report.title', { type, date }) : t('reports.report.titleUndated', { type })}</Title>;
   // STORY-057 AC5: a file of a version this build cannot read. The report's own title stays; the message, with its own Back, takes the report's place.
   if (r.updateApp) return <Screen>{title}<DocumentUpdateApp onBack={p.onBack} /><DisclaimerFooter mode={sc.calm ? 'calm' : 'standard'} /></Screen>;
-  const line = valuesLine(r.values, !r.photo);
-  const lineText = {
-    readNoneChecked: t('reports.report.valuesRead', { count: line.n }),
-    someChecked: [t('reports.report.valuesAll', { count: line.c }), t('reports.report.valuesWaiting', { count: line.w })].join(' '),
-    allChecked: t('reports.report.valuesAll', { count: line.c }),
-    noneReadPdf: t('reports.report.valuesNonePdf'),
-    notRead: t('reports.report.valuesNotRead'),
-  }[line.key];
+  const words: Record<ValuesPartKey, (count: number) => string> = {
+    noneReadPdf: () => t('reports.report.valuesNonePdf'),
+    notRead: () => t('reports.report.valuesNotRead'),
+    read: (count) => t('reports.report.valuesRead', { count }),
+    inTrends: (count) => t('reports.report.valuesAll', { count }),
+    waiting: (count) => t('upload.values.waiting', { count }),
+    notDrawn: (count) => t('reports.report.valuesNotDrawn', { count }),
+    noDate: () => t('upload.values.noDate'),
+  };
+  const lineText = valuesParts(r.values, { isPdf: !r.photo, dated: !!r.documentDate }).map((x) => words[x.key](x.n)).join(' ');
   const askName = contactName(process.env.EXPO_PUBLIC_PRIVACY_CONTACT_NAME);
   const ask = !r.mayChange ? null : askName ? t('changes.reportRemoveAskNamed', { name: askName }) : t('changes.reportRemoveAsk');
+  // "Check values" stands directly under the line, above the list, however long the list is (DF-3 region 3)
   const valuesLineEl = (
-    <View style={{ flexDirection: 'row', gap: space[2], padding: space[3], borderRadius: 12, backgroundColor: c.surfaceContainer, marginBottom: space[4] }}>
-      <Text importantForAccessibility="no" accessibilityElementsHidden style={[sc.body, { color: c.onSurface }]}>{INFO}</Text>
-      <Text testID="report-values-line" style={[sc.body, { flex: 1, color: c.onSurface }]}>{lineText}</Text>
-    </View>
+    <>
+      <View style={{ flexDirection: 'row', gap: space[2], padding: space[3], borderRadius: 12, backgroundColor: c.surfaceContainer, marginBottom: space[4] }}>
+        <Text importantForAccessibility="no" accessibilityElementsHidden style={[sc.body, { color: c.onSurface }]}>{INFO}</Text>
+        <Text testID="report-values-line" style={[sc.body, { flex: 1, color: c.onSurface }]}>{lineText}</Text>
+      </View>
+      {p.onCheck && !r.inTrash ? <Button kind="primary" testID="report-check" label={t('reports.report.checkValues')} onPress={p.onCheck} /> : null}
+    </>
   );
   // a report in Trash opens no page
   const entries = !!p.onPage && !r.inTrash && r.pages !== null && r.pages > 0;

@@ -1,0 +1,48 @@
+{
+  "fixture_id": "la11-outlines-a",
+  "synthetic": true,
+  "description": "Whole table drawn as vector outlines, no text layer at all",
+  "layout_tags": [
+    "lookalike",
+    "outlines",
+    "calibration"
+  ],
+  "source_type": "digital_pdf",
+  "document": {
+    "type": "lab_report",
+    "date": "2026-03-14",
+    "lab_name": "Example Diagnostics Lab",
+    "doctor": "Dr. Example Referrer",
+    "patient_name": "Test Patient A",
+    "handwritten": false
+  },
+  "pages": [
+    {
+      "page": 1,
+      "kind": "values",
+      "must_keep": true,
+      "results": [
+        "212",
+        "168",
+        "42",
+        "136"
+      ]
+    },
+    {
+      "page": 2,
+      "kind": "values",
+      "must_keep": true,
+      "results": [
+        "10.4",
+        "1.8",
+        "11800"
+      ]
+    }
+  ],
+  "expected_removed_pages": [],
+  "values": [],
+  "lookalike": {
+    "shape": "outlines",
+    "set": "calibration"
+  }
+}

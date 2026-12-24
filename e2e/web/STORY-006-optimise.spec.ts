@@ -16,6 +16,12 @@ const FX = (name: string) => resolve(import.meta.dirname, '../../fixtures/report
 const sha = (b: Uint8Array | Buffer) => createHash('sha256').update(b).digest('hex');
 const HEX64 = /[0-9a-f]{64}/i;
 const ACTIVE = /\/JavaScript|\/JS\b|\/EmbeddedFile|\/Launch|\/OpenAction/;
+/** hostileE1 with page 2 made provably blank: the canary stays in its content as a comment. Same length, so the offsets of the file hold. */
+function blankPageE1(): Buffer {
+  const s = Buffer.from(hostileE1()).toString('latin1'); const words = `BT /F1 12 Tf 72 700 Td (${CANARY_REMOVED_PAGE}) Tj ET`;
+  expect(s.split(words), 'the page to drop is found once').toHaveLength(2);
+  return Buffer.from(s.replace(words, `%${CANARY_REMOVED_PAGE}`.padEnd(words.length)), 'latin1');
+}
 let fam: Family;
 test.beforeEach(async () => { requireEnv(); test.setTimeout(240_000); fam = await seedFamily(db(), []); });
 
@@ -39,12 +45,13 @@ test.describe('STORY-006 AC5 the sizes before and after', () => {
 
 test.describe('STORY-006 AC6 and AC9 one stored copy, cleaned first, and the wire shows it', () => {
   test('STORY-006 AC9 a PDF with script and a page to drop: ONE PUT, whose bytes have no active content and are exactly what the row records; the picked file\'s hash is the source hash', async ({ page }) => {
-    const w = await watchUpload(page); const picked = Buffer.from(hostileE1()); const file = tempFile('hostile-e1.pdf', picked);
+    const w = await watchUpload(page); const picked = blankPageE1(); const file = tempFile('hostile-e1.pdf', picked);
     await signInAs(page, 'owner'); expect(await startUpload(page, file, fam.owner.profileId)).toBe('review'); await page.getByTestId('upload-save').click(); await expect(page.getByTestId('upload-saved')).toBeVisible({ timeout: 40_000 });
     const puts = w.sent.filter((s) => s.kind === 'put'); expect(puts, 'one object is stored').toHaveLength(1); const body = puts[0]!.body!;
     expect(body.subarray(0, 5).toString('latin1')).toBe('%PDF-'); expect(body.toString('latin1')).not.toMatch(ACTIVE); expect(body.toString('latin1')).not.toContain(CANARY_REMOVED_PAGE);
     const row = (await db().rows(`select sha256, source_sha256, size_bytes::text, status from public.documents where profile_id = '${fam.owner.profileId}'`))[0]!;
     expect(row).toEqual([sha(body), sha(picked), String(body.length), 'ready']);
+    expect((await db().rows(`select page_count, removed_page_count from public.documents where profile_id = '${fam.owner.profileId}'`))[0], 'the blank page really went').toEqual(['2', '1']);
   });
   test('STORY-006 AC10 when the file cannot be made smaller it is stored as the cleaned file, with the label not_optimised, the chip "Not optimised" after saving, and no error', async ({ page }) => {
     await watchUpload(page); await signInAs(page, 'owner'); const small = tempFile('tiny.pdf', Buffer.from(readFileSync(FX('fx01-lipid-single-column-digital/report.pdf'))));
@@ -57,10 +64,10 @@ test.describe('STORY-006 AC6 and AC9 one stored copy, cleaned first, and the wir
 
 test.describe('STORY-006 R4 R5 R6 R7 the order, the page text, the URLs and the browser', () => {
   test('STORY-006 R4 the requests go create-upload, pages, values, PUT, complete-upload in that order; no value is sent as auto_accepted; no request URL holds a hash; R5 the text of a removed page is nowhere', async ({ page }) => {
-    const w = await watchUpload(page); await signInAs(page, 'owner'); expect(await startUpload(page, tempFile('hostile-e1.pdf', Buffer.from(hostileE1())), fam.owner.profileId)).toBe('review');
+    const w = await watchUpload(page); await signInAs(page, 'owner'); expect(await startUpload(page, tempFile('hostile-e1.pdf', blankPageE1()), fam.owner.profileId)).toBe('review');
     await page.getByTestId('upload-save').click(); await expect(page.getByTestId('upload-saved')).toBeVisible({ timeout: 40_000 });
     const order = w.kinds().filter((k, i, a) => a[i - 1] !== k); expect(order).toEqual(['create-upload', 'pages', 'values', 'put', 'complete-upload']);
-    const storedBody = w.sent.find((s) => s.kind === 'put')!.body!; const fileHashes = [sha(Buffer.from(hostileE1())), sha(storedBody)];
+    const storedBody = w.sent.find((s) => s.kind === 'put')!.body!; const fileHashes = [sha(blankPageE1()), sha(storedBody)];
     for (const s of w.sent) {
       const u = new URL(s.url); for (const k of [...u.searchParams.keys()]) if (/^x-amz-(signature|credential)$/i.test(k)) u.searchParams.delete(k); // a SigV4 signature is 64 hex characters and is not a file hash
       expect(HEX64.test(u.href), `${s.kind} URL has no hash`).toBe(false); for (const h of fileHashes) expect(decodeURIComponent(s.url).toLowerCase(), `${s.kind} URL holds no hash of the file`).not.toContain(h);

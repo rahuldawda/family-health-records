@@ -7,7 +7,7 @@ import type { PortResult, ReportsPort } from './reports-list.ts';
 import type { ReportScreenPort } from './report-screen.ts';
 
 type Failed = { ok: false; status: number; code: string };
-const bad = (r: Failed): { ok: false; offline: boolean } => ({ ok: false, offline: r.code === 'offline' });
+const bad = (r: Failed): { ok: false; offline: boolean; refused?: true } => ({ ok: false, offline: r.code === 'offline', ...(r.status >= 400 && r.status < 500 ? { refused: true as const } : {}) });
 const noToken: { ok: false; offline: boolean } = { ok: false, offline: false };
 
 export function reportsPort(api: FamilyApi, getToken: () => Promise<string | null>): ReportsPort {
@@ -15,6 +15,13 @@ export function reportsPort(api: FamilyApi, getToken: () => Promise<string | nul
     async page(i) { const t = await getToken(); if (!t) return noToken; const r = await api.loadReportsPage(t, i); return r.ok ? { ok: true, docs: r.docs, hasMore: r.hasMore } : bad(r); },
     async years(i) { const t = await getToken(); if (!t) return noToken; const r = await api.loadReportYears(t, i); return r.ok ? { ok: true, years: r.years } : bad(r); },
     async values(ids) { const t = await getToken(); if (!t) return noToken; const r = await api.loadReportValues(t, ids); return r.ok ? { ok: true, rows: r.rows } : bad(r); },
+    async member() {
+      const t = await getToken();
+      const me = t ? accountIdFromToken(t) : null;
+      if (!t || !me) return noToken;
+      const r = await api.loadFamilyRows(t);
+      return r.ok ? { ok: true, member: buildFamily(r, me, todayInIndia(new Date())) !== null } : bad(r);
+    },
   };
 }
 

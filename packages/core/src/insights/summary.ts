@@ -1,6 +1,7 @@
 // S5-B8 (STORY-028 AC-1 to AC-4, AC-7): chart rows -> the Home summary. Pure: rows in, cards out, no I/O, nothing logged.
 // Status, display unit and rounding are S5-B6's (series.ts, display-unit.ts, status.ts), used as they are. No marker code is typed here: "Latest results" follows the
 // `keyMarkers` the caller passes (read from summary-config.json by the app); "Out of range" covers every numeric core-tier dictionary entry (a derived set).
+import { ungrouped } from '../extraction/parse.ts';
 import { dictEntries, foldUnit, isPlainNumber } from '../extraction/units.ts';
 import config from './summary-config.json' with { type: 'json' };
 import { displayValue, displayUnitOf } from './display-unit.ts';
@@ -46,6 +47,13 @@ export interface SummaryCard {
   newer?: { valueText: string; unit: string; date: string; status: Status; signed?: true };
   /** Set when Trends can draw none of this test's values (no stored number or unit): the card is then plain text, never a way to an empty trend. */
   noTrend?: true;
+  /** Where the shown value was read (STORY-028 AC-8, "See on report"). Absent when its report was deleted or it has none. */
+  source?: SummarySource;
+}
+export interface SummarySource {
+  valueId: string;
+  documentId: string;
+  pageNo: number | null;
 }
 
 export interface SummaryOptions {
@@ -99,7 +107,8 @@ const scaled = (s: string, decimals: number): bigint => {
   return neg ? -n : n;
 };
 /** latest - previous as a decimal string with the larger number of decimals of the two texts (never negative: the sign is the direction). */
-function difference(latestText: string, previousText: string): { amount: string; sign: -1 | 0 | 1 } | null {
+function difference(latestPrinted: string, previousPrinted: string): { amount: string; sign: -1 | 0 | 1 } | null {
+  const latestText = ungrouped(latestPrinted); const previousText = ungrouped(previousPrinted);
   if (!isPlainNumber(latestText) || !isPlainNumber(previousText)) return null;
   const dec = Math.max(decimalsIn(latestText), decimalsIn(previousText));
   const d = scaled(latestText, dec) - scaled(previousText, dec);
@@ -159,7 +168,7 @@ function prepare(row: ChartRow): Prepared | null {
     return { row, date: s.date, shown: { value: null, text: s.text, unit: s.unit, reported, converted: false, review: false }, number: null, signed: true };
   }
   const shown = displayValue(row);
-  const n = Number(shown.text);
+  const n = Number(ungrouped(shown.text.trim()));
   if (shown.text.trim() === '' || !Number.isFinite(n)) return null;
   return { row, date: row.taken_on.slice(0, 10), shown, number: shown.value ?? n, signed: false };
 }
@@ -204,12 +213,13 @@ function cardOf(code: string, every: Prepared[], list: Prepared[], onCode?: (cod
   const hasPrinted = finite(row.ref_low) || finite(row.ref_high);
   return {
     code, name: names.get(code) ?? code, value: latest.number, valueText: shown.text, unit: shown.unit,
-    reportedValue: shown.converted ? Number(shown.reported.text) : null, reportedUnit: shown.converted ? shown.reported.unit : null, reportedText: shown.converted ? shown.reported.text : null,
+    reportedValue: shown.converted ? Number(ungrouped(shown.reported.text.trim())) : null, reportedUnit: shown.converted ? shown.reported.unit : null, reportedText: shown.converted ? shown.reported.text : null,
     status: sb.status, unverified: row.verification_status === 'auto_accepted', sourceDeleted: row.source_deleted === true, date: latest.date,
     low: sameUnit ? sb.low : null, high: sameUnit ? sb.high : null,
     printedRange: shown.converted && hasPrinted && row.unit_original ? { low: finite(row.ref_low) ? row.ref_low : null, high: finite(row.ref_high) ? row.ref_high : null, unit: row.unit_original } : null,
     change,
     ...(latest.signed ? { signed: true as const } : {}),
+    ...(row.source_deleted !== true && row.document_id ? { source: { valueId: row.id, documentId: row.document_id, pageNo: row.page_no } } : {}),
     ...(latest.signed && sb.low === null && sb.high === null && row.ref_range_text?.trim() ? { rangeText: row.ref_range_text.trim() } : {}),
     ...newerThan(sb.status, latest.date, every),
     ...(every.some((p) => buildSeries([p.row]).length > 0) ? {} : { noTrend: true as const }),

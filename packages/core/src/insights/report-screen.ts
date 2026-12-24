@@ -94,7 +94,7 @@ export type ReportScreenController = ReturnType<typeof createReportScreen>;
 export interface ReportScreenData {
   id: string; type: string; documentDate: string | null; lab: string | null; doctor: string | null; personName: string;
   adder: AddedBy['adder']; addedOn: string; pages: number | null; removedPages: number; labels: string[]; handwritten: boolean;
-  values: { read: number; checked: number; waiting: number }; photo?: boolean; inTrash?: { daysLeft: number }; mayChange?: true;
+  values: { read: number; checked: number; waiting: number; notDrawn?: number }; photo?: boolean; inTrash?: { daysLeft: number }; mayChange?: true;
   /** STORY-057 AC5: the screen shows "update the app" in place of the report. */
   updateApp?: true;
 }
@@ -103,6 +103,6 @@ export function reportScreenData(v: ReportScreenView): ReportScreenData {
   return {
     id: r.id, type: r.typeKey, documentDate: r.documentDate, lab: r.lab, doctor: r.doctor, personName: v.person, adder: v.added.adder, addedOn: v.added.on,
     pages: r.pageCount, removedPages: r.removedPageCount, labels: r.notOptimised ? ['not_optimised'] : [], handwritten: r.handwritten,
-    values: { read: v.counts.read, checked: v.counts.checked, waiting: v.counts.waiting }, ...(r.unknownVersion ? { updateApp: true as const } : {}), ...(r.isPdf ? {} : { photo: true }), ...(v.trashDays !== null ? { inTrash: { daysLeft: v.trashDays } } : {}), ...(v.mayChange ? { mayChange: v.mayChange } : {}),
+    values: { read: v.counts.read, checked: v.counts.checked, waiting: v.counts.waiting, notDrawn: v.counts.notDrawn }, ...(r.unknownVersion ? { updateApp: true as const } : {}), ...(r.isPdf ? {} : { photo: true }), ...(v.trashDays !== null ? { inTrash: { daysLeft: v.trashDays } } : {}), ...(v.mayChange ? { mayChange: v.mayChange } : {}),
   };
 }

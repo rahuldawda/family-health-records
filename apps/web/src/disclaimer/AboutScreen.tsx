@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { PageTitle } from '../Heading.tsx';
 import { indiaDate } from '../indiaDate.ts';
+import { withVersion } from '../version.tsx';
 
 export interface AboutScreenProps {
   /** The time of the acknowledgement as an ISO instant, when the account has one and it could be read; otherwise nothing is drawn (no placeholder, no error). */
@@ -26,7 +27,7 @@ export function AboutScreen({ agreedOn, version, appName, licences, onBack }: Ab
       <p><strong data-testid="aboutapp-bold">{t('consent.read.bold')}</strong></p>
       {day ? <p data-testid="aboutapp-agreed">{t('disclaimer.agreedOn', { date: day })}</p> : null}
       <p data-testid="aboutapp-name">{appName}</p>
-      <p data-testid="aboutapp-version">{t('disclaimer.version', { version })}</p>
+      <p data-testid="aboutapp-version">{withVersion(t('disclaimer.version', { version }), version)}</p>
       <section data-testid="aboutapp-licences" aria-labelledby="aboutapp-licences-title">
         <h2 id="aboutapp-licences-title" className="block-title">{t('disclaimer.licences')}</h2>
         <pre className="licences">{licences}</pre>

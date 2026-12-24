@@ -1,0 +1,47 @@
+{
+  "fixture_id": "ad06-cytology",
+  "synthetic": true,
+  "description": "Thyroid needle aspiration in a bordered box",
+  "layout_tags": [
+    "adversarial",
+    "cytology",
+    "patient"
+  ],
+  "source_type": "digital_pdf",
+  "document": {
+    "type": "lab_report",
+    "date": "2026-03-14",
+    "lab_name": "Example Diagnostics Lab",
+    "doctor": "Dr. Example Referrer",
+    "patient_name": "Test Patient A",
+    "handwritten": false
+  },
+  "pages": [
+    {
+      "page": 1,
+      "kind": "values",
+      "must_keep": true,
+      "results": [
+        "212",
+        "168",
+        "42"
+      ]
+    },
+    {
+      "page": 2,
+      "kind": "narrative",
+      "must_keep": true,
+      "results": [
+        "FINE NEEDLE ASPIRATION CYTOLOGY",
+        "Smears from the neck swelling show benign follicular cells and colloid.",
+        "The picture is that of a colloid goitre with no malignant cells."
+      ]
+    }
+  ],
+  "expected_removed_pages": [],
+  "values": [],
+  "lookalike": {
+    "shape": "cytology",
+    "set": "adversarial"
+  }
+}

@@ -39,7 +39,8 @@ const ready = { status: 'ready', people: [] };
 vi.mock('../src/person/usePersonChoice.ts', () => ({ usePersonChoice: () => ready, useOptionalPersonChoice: () => ready }));
 const doc = (id: string) => ({ id, profileId: 'p1', typeKey: 'lab_report', documentDate: null, lab: null, counts: { out: 0, outHigh: 0, outLow: 0, waiting: 0 }, handwritten: false });
 const listState = { status: 'ready', older: 'idle', hasMore: false, years: ['2016'], count: null, groups: [{ year: '2016', docs: [doc('b')] }], focus: { seq: 0, target: null } };
-vi.mock('../src/reports/hooks.ts', () => ({ useReportsList: () => ({ subscribe: () => () => {}, state: () => listState, load: async () => {}, retry: async () => {}, goToYear: async () => {}, showOlder: async () => {} }) }));
+const forgetList = vi.hoisted(() => vi.fn());
+vi.mock('../src/reports/hooks.ts', () => ({ forgetList, useReportsList: () => ({ subscribe: () => () => {}, state: () => listState, load: async () => {}, retry: async () => {}, goToYear: async () => {}, showOlder: async () => {} }) }));
 vi.mock('../src/reports/YearSheet.tsx', () => ({ YearSheet: 'View' }));
 
 const { CalmHost } = await import('../src/CalmHost.tsx');
@@ -77,9 +78,9 @@ const token = `x.${btoa(JSON.stringify({ sub: 'a1' }))}.y`;
 const rows = { memberships: [{ account_id: 'a1', group_id: 'g1', role: 'owner', own_profile_id: 'p1' }], profiles: [{ id: 'p1', full_name: 'Asha Synthetic', date_of_birth: '1960-01-01', account_id: 'a1', managed_by: null, approved_at: null }] };
 
 /** One mount of the host, as AppRoot does it: every commit's tree, until the family read has settled. */
-async function mount(p: { choice: object; returnReport: string | null; offline?: boolean }) {
+async function mount(p: { choice: object; returnReport: string | null; offline?: boolean; answer?: object }) {
   h.cells.clear(); h.ctx.clear(); h.effects.length = 0; handles.clear();
-  const api = { loadFamilyRows: async () => (p.offline ? { ok: false, status: 0, code: 'offline' } : { ok: true, ...rows }) } as never;
+  const api = { loadFamilyRows: async () => p.answer ?? (p.offline ? { ok: false, status: 0, code: 'offline' } : { ok: true, ...rows }) } as never;
   const props = { api, token: async () => token, tab: 'reports' as const, onTab: () => {}, onSettings: () => {}, onOpenReport: () => {}, returnReport: p.returnReport, choice: p.choice as never, online: !p.offline };
   const commits: Node[][] = [];
   const commit = () => { commits.push(walk(<CalmHost {...props} />, 'root')); for (const f of h.effects.splice(0)) f(); };
@@ -112,5 +113,29 @@ describe('STORY-025 AC-5 Android Calm: Back mounts the list together with its sc
     const commits = await mount({ choice: { resolve: () => ({ personId: 'p1', everyone: false }) }, returnReport: 'b' });
     expect(hasList(commits[0]!)).toBe(false);
     expect(hasList(commits.at(-1)!)).toBe(true);
+  });
+
+  // Security review of #113 (L1): after Back, only no connection or a server fault keeps what is drawn.
+  it.each([
+    ['401', { ok: false, status: 401, code: 'failed' }],
+    ['403', { ok: false, status: 403, code: 'failed' }],
+    ['no membership', { ok: true, memberships: [], profiles: [] }],
+  ])('STORY-025 AC-5 on Back, %s: the kept list and the remembered role are removed and the error shows', async (_name, answer) => {
+    const choice = { resolve: () => ({ personId: 'p1', everyone: false }) };
+    await mount({ choice, returnReport: null });
+    forgetList.mockClear();
+    const back = await mount({ choice, returnReport: 'b', answer });
+    expect(hasList(back.at(-1)!)).toBe(false);
+    expect(find((n) => n.props.testID === 'calm-retry', back.at(-1)!)).not.toBeNull();
+    expect(forgetList).toHaveBeenCalledWith(choice);
+    const again = await mount({ choice, returnReport: 'b' });
+    expect(hasList(again[0]!)).toBe(false); // the role was forgotten: it waits for a good read
+  });
+
+  it('STORY-025 AC-5 on Back, a server fault (500) keeps the list', async () => {
+    const choice = { resolve: () => ({ personId: 'p1', everyone: false }) };
+    await mount({ choice, returnReport: null });
+    const back = await mount({ choice, returnReport: 'b', answer: { ok: false, status: 500, code: 'failed' } });
+    expect(back.every(hasList)).toBe(true);
   });
 });

@@ -82,6 +82,8 @@ export const emergencyDrafts = {
   /** Changes with every write, for `useSyncExternalStore`. */
   version: (): number => changes,
   get: (key: string): EmergencyEditState | undefined => entries.get(key),
+  /** Whether any card's form holds something typed and not saved, on screen or left (the web's leave-page prompt). */
+  unsaved: (): boolean => [...entries.values()].some(typedIn),
   /** How many saves of this card have been answered, or given up on: the card is read again when it moves. */
   saved: (key: string): number => saves.get(key) ?? 0,
   /** A save of this card is under way: what is on the server is not known yet, so no form is opened on it. */

@@ -1,0 +1,49 @@
+{
+  "fixture_id": "la15-value-column-a",
+  "synthetic": true,
+  "description": "Second page of a two-page table: result and unit columns only",
+  "layout_tags": [
+    "lookalike",
+    "value-column",
+    "calibration"
+  ],
+  "source_type": "digital_pdf",
+  "document": {
+    "type": "lab_report",
+    "date": "2026-03-14",
+    "lab_name": "Example Diagnostics Lab",
+    "doctor": "Dr. Example Referrer",
+    "patient_name": "Test Patient A",
+    "handwritten": false
+  },
+  "pages": [
+    {
+      "page": 1,
+      "kind": "values",
+      "must_keep": true,
+      "results": [
+        "212",
+        "168",
+        "42",
+        "136"
+      ]
+    },
+    {
+      "page": 2,
+      "kind": "values",
+      "must_keep": true,
+      "results": [
+        "13.1",
+        "4.6",
+        "41.2",
+        "89.6"
+      ]
+    }
+  ],
+  "expected_removed_pages": [],
+  "values": [],
+  "lookalike": {
+    "shape": "value-column",
+    "set": "calibration"
+  }
+}

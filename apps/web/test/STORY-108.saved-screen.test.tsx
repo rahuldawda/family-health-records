@@ -36,7 +36,7 @@ describe('STORY-108 the saved screen says what happened (web)', () => {
     expect(said).toContainEqual(['trends', SAYS.someInTrends1]);
   });
   it('STORY-108 AC6 one page cannot be read: the other page is read and the screen says how many were not', async () => {
-    expect(await lines({ pages: [twoRows(), pictureOnly(2)] })).toEqual([['read', SAYS.read2], ['trends', SAYS.allInTrends2], ['pages-unread', SAYS.page1], ['own-copy', SAYS.ownCopy]]);
+    expect(await lines({ pages: [twoRows(), pictureOnly(2)] })).toEqual([['read', SAYS.read2], ['waiting', SAYS.waiting2], ['pages-unread', SAYS.page1], ['own-copy', SAYS.ownCopy]]);
   });
   it('STORY-108 AC7 nothing can be read, which is not the same as no results', async () => {
     expect(await lines({ layoutsFail: true })).toEqual([['unreadable', SAYS.unreadable]]);

@@ -1,0 +1,66 @@
+{
+  "fixture_id": "ad08-radiology",
+  "synthetic": true,
+  "description": "Chest X-ray narrative on page 2 with an Advice heading",
+  "layout_tags": [
+    "adversarial",
+    "radiology",
+    "patient"
+  ],
+  "source_type": "digital_pdf",
+  "document": {
+    "type": "lab_report",
+    "date": "2026-03-14",
+    "lab_name": "Example Diagnostics Lab",
+    "doctor": "Dr. Example Referrer",
+    "patient_name": "Test Patient A",
+    "handwritten": false
+  },
+  "pages": [
+    {
+      "page": 1,
+      "kind": "values",
+      "must_keep": true,
+      "results": [
+        "212",
+        "168",
+        "42"
+      ]
+    },
+    {
+      "page": 2,
+      "kind": "values",
+      "must_keep": true,
+      "results": [
+        "6.8",
+        "1.1"
+      ]
+    },
+    {
+      "page": 3,
+      "kind": "values",
+      "must_keep": true,
+      "results": [
+        "1.1",
+        "31"
+      ]
+    },
+    {
+      "page": 4,
+      "kind": "narrative",
+      "must_keep": true,
+      "results": [
+        "Advice",
+        "Both lung fields are clear and the heart shadow is not enlarged.",
+        "A small calcified focus in the right upper zone is likely an old healed infection.",
+        "Please show this film to your chest physician at the next visit."
+      ]
+    }
+  ],
+  "expected_removed_pages": [],
+  "values": [],
+  "lookalike": {
+    "shape": "radiology",
+    "set": "adversarial"
+  }
+}

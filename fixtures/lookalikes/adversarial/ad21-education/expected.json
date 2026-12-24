@@ -1,0 +1,45 @@
+{
+  "fixture_id": "ad21-education",
+  "synthetic": true,
+  "description": "Generic education in a shaded box",
+  "layout_tags": [
+    "adversarial",
+    "education",
+    "may-go"
+  ],
+  "source_type": "digital_pdf",
+  "document": {
+    "type": "lab_report",
+    "date": "2026-03-14",
+    "lab_name": "Example Diagnostics Lab",
+    "doctor": "Dr. Example Referrer",
+    "patient_name": "Test Patient A",
+    "handwritten": false
+  },
+  "pages": [
+    {
+      "page": 1,
+      "kind": "values",
+      "must_keep": true,
+      "results": [
+        "212",
+        "168",
+        "42"
+      ]
+    },
+    {
+      "page": 2,
+      "kind": "other",
+      "must_keep": false,
+      "results": []
+    }
+  ],
+  "expected_removed_pages": [
+    2
+  ],
+  "values": [],
+  "lookalike": {
+    "shape": "education",
+    "set": "adversarial"
+  }
+}

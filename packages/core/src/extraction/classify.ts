@@ -2,13 +2,15 @@
 // independent signals say so and no other kind says so too; with no thresholds set (null) nothing is removed by signals. Pure: the page text comes in as PositionedText, the two numbers the text layer
 // cannot give (the share of the page covered by drawn shapes, the ink coverage of a scan) are measured by the adapter and passed in.
 import { matchMarker } from './matching.ts';
-import type { PositionedText } from './parse.ts';
+import { parsePage, type PositionedText } from './parse.ts';
 import raw from './thresholds.json' with { type: 'json' };
 import { dictEntries, foldUnit } from './units.ts';
 
 export interface RemovalThresholds {
   blankInkMax: number | null; blankTextItemsMax: number | null; graphAreaMin: number | null; graphTextItemsMax: number | null;
   minSignals: number | null; maxRemovedFraction: number | null; removalRateTarget: number | null;
+  /** STORY-007: only a page proven blank is removable; the graph, summary, cover and disclaimer signals are switched off. The shipped file sets it. */
+  blankOnly?: boolean;
 }
 const KEYS = ['blankInkMax', 'blankTextItemsMax', 'graphAreaMin', 'graphTextItemsMax', 'minSignals', 'maxRemovedFraction', 'removalRateTarget'] as const;
 /** The `removal` block of thresholds.json as written: a missing block, or a value that is not a finite number of at least 0, reads as null (nothing is then removed by signals). */
@@ -17,7 +19,7 @@ export function parseRemovalThresholds(file: unknown): RemovalThresholds {
   const b = typeof block === 'object' && block !== null && !Array.isArray(block) ? (block as Record<string, unknown>) : {};
   const out = {} as Record<(typeof KEYS)[number], number | null>;
   for (const k of KEYS) { const v = b[k]; out[k] = typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : null; }
-  return out;
+  return b['blankOnly'] === true ? { ...out, blankOnly: true } : out;
 }
 export const removalThresholds: RemovalThresholds = parseRemovalThresholds(raw);
 
@@ -27,6 +29,10 @@ export interface PageEvidence {
   axisNumbersOnly: boolean; titleWords: string[]; headings: string[]; prose: boolean; letterheadOnly: boolean; boilerplate: boolean; isFirstPage: boolean;
   /** Whether the page paints an image; null when that cannot be told. Absent when the caller did not look (the apps always look before they remove). */
   pictures?: boolean | null;
+  /** pdf/blank.ts proved that the page, as picked, shows nothing; absent when the caller did not look. */
+  provablyBlank?: boolean;
+  /** The text holds something that may be a result (`mayHoldResult`); absent only in a hand-made evidence. */
+  possibleResult?: boolean;
 }
 export type PageKind = 'blank' | 'graph' | 'summary' | 'cover' | 'disclaimer' | 'values' | 'summary_with_values' | 'unknown';
 export interface PageClass { page: number; kind: PageKind; signals: string[]; candidates: number }
@@ -61,7 +67,8 @@ function isNameOfMarker(name: string): boolean {
   return m.marker_code !== null || m.suggestion !== null || /^(?:no_context|context_conflict|ambiguous_name|unit_conflict)$/.test(m.reason);
 }
 
-/** Lines that look like a result: a number AND (a unit, a range, a printed H or L, or the name of a marker), or a marker name with a graded result ("Nil", "Trace", "1+"). More permissive than the parser. */
+/** Lines that look like a result: a number AND (a unit, a range, a printed H or L, or the name of a marker), or a marker name with a graded result ("Nil", "Trace", "1+"). Never fewer than the rows the parser
+ *  reads (STORY-007 AC5): the parser knows shapes these lines do not ("12-14", ".5", "10-12 /hpf", a word result). */
 export function candidatesOf(page: PositionedText): number {
   let n = 0;
   for (const cells of linesOf(page)) {
@@ -76,7 +83,7 @@ export function candidatesOf(page: PositionedText): number {
     const unit = tokens.some((t, i) => i > firstNumber && (isUnit(t) || FLAG.test(t)));
     if (unit || RANGE.test(text) || named) n++;
   }
-  return n;
+  return Math.max(n, parsePage(page).length);
 }
 
 const TITLE_WORDS = ['trend', 'graph', 'chart', 'histogram'] as const;
@@ -88,7 +95,38 @@ const PROSE_LINES = 2; // prose is at least this many sentences
 const LETTERHEAD_MAX_ITEMS = 10; // a cover page carries a handful of lines
 const AXIS_NUMBERS_MIN = 3; // bare numbers that make an axis
 
-export function evidenceOf(o: { text: PositionedText; graphicsAreaFraction: number | null; inkCoverage: number | null; textState: TextState; pictures?: boolean | null }): PageEvidence {
+// ---------- may the page hold a result at all (STORY-007 AC1, AC5): wider than a candidate on purpose. A wrong "yes" keeps a page; a wrong "no" loses it for good.
+const MONTH = '(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*';
+/** The only numbers that are not taken for a result: a page number, a full date, a labelled report or patient id that starts with letters, a labelled phone number. */
+const NOT_A_RESULT: RegExp[] = [
+  /\bpage\s*\d{1,3}\s*(?:of|\/)\s*\d{1,3}\b/gi,
+  /\b(?:\d{1,2}[-/.]\d{1,2}[-/.](?:19|20)\d\d|(?:19|20)\d\d-\d\d-\d\d)\b/g,
+  new RegExp(`\\b(?:\\d{1,2}[\\s-]${MONTH}[\\s,-]+|${MONTH}\\s+\\d{1,2},?\\s+)(?:19|20)\\d\\d\\b`, 'gi'),
+  /\b(?:report|patient|lab|sample|registration|reg|bill)\s*(?:id|no\.?|number)\s*[:#]?\s*[A-Z]{1,6}[-/][A-Z0-9/-]*\d\b/gi,
+  /\b(?:phone|telephone|tel|mobile)\b\s*(?:no\.?)?\s*[:.]?\s*\+?\d[\d\s()-]{5,}\d/gi,
+];
+const RESULT_WORD = /\b(?:positive|negative|(?:non[\s-]?)?reactive|detected|nil|trace|absent|present|moderate|few|many|occasional|turbid|cloudy|sensitive|resistant|isolated|growth|organism|impression|colou?r|appearance|blood\s+group|normal|abnormal|high|low|raised|elevated|reduced|deficient|borderline)\b|(?:^|\s)\+{1,4}(?:\s|$)/i;
+/** Glyphs that did not come out as text, and writing other than Latin: the page cannot be read here. */
+const UNREADABLE = /[\p{Co}\p{Cn}\ufffd]|(?![\t\n\r])\p{Cc}|(?![\p{Script=Latin}\u00b5\u03bc])\p{L}/u;
+const WIDE_GAP = 2; // two pieces of text on one line this many text heights apart are two columns
+const MARGIN = 0.08; // the share of the page taken as header and as footer
+
+export function mayHoldResult(page: PositionedText): boolean {
+  const items = (Array.isArray(page?.items) ? page.items : []).filter((i) => i && typeof i.text === 'string' && i.text.trim() !== '');
+  if (items.some((i) => UNREADABLE.test(i.text))) return true;
+  // a running header or footer has two ends too, so the columns are looked for between the page's margins (a number in a margin is still a number, below)
+  const body = items.filter((i) => /[\p{L}\p{N}]/u.test(i.text) && bottom(i) > page.height * MARGIN && bottom(i) < page.height * (1 - MARGIN));
+  const beside = body.some((a) => body.some((b) => Math.abs(bottom(a) - bottom(b)) <= 2.5 && b.x - (a.x + a.w) > WIDE_GAP * Math.max(a.h, b.h)));
+  if (beside) return true;
+  return linesOf(page).some((cells) => {
+    let line = cells.join(' ');
+    if (RESULT_WORD.test(line)) return true;
+    for (const re of NOT_A_RESULT) line = line.replace(re, ' ');
+    return /\p{N}/u.test(line);
+  });
+}
+
+export function evidenceOf(o: { text: PositionedText; graphicsAreaFraction: number | null; inkCoverage: number | null; textState: TextState; pictures?: boolean | null; provablyBlank?: boolean }): PageEvidence {
   const lines = linesOf(o.text);
   const textItems = lines.reduce((n, l) => n + l.length, 0);
   const candidates = candidatesOf(o.text);
@@ -104,6 +142,8 @@ export function evidenceOf(o: { text: PositionedText; graphicsAreaFraction: numb
     page: o.text.page, textState: o.textState, candidates, inkCoverage: o.inkCoverage, textItems, graphicsAreaFraction: o.graphicsAreaFraction, axisNumbersOnly, titleWords, headings, prose,
     letterheadOnly: candidates === 0 && !prose && textItems > 0 && textItems <= LETTERHEAD_MAX_ITEMS, boilerplate, isFirstPage: o.text.page === 1,
     ...(o.pictures === undefined ? {} : { pictures: o.pictures }),
+    ...(o.provablyBlank === undefined ? {} : { provablyBlank: o.provablyBlank }),
+    possibleResult: mayHoldResult(o.text),
   };
 }
 
@@ -137,7 +177,10 @@ export function classifyPages(evidence: readonly PageEvidence[], cfg: RemovalThr
     if (e.candidates > 0) return keep(e.headings.length > 0 ? 'summary_with_values' : 'values'); // the hard rule, which needs no threshold
     // a picture may be a scanned page of results: its text cannot say what is in it, so the page is kept, whatever the thresholds
     if (e.pictures !== undefined && e.pictures !== false) return keep('unknown');
+    if (e.possibleResult === true) return keep('unknown'); // any number or result word that is not a date, a page number, an id or a phone number
     if (cfg.minSignals === null) return keep('unknown');
+    // the shipped rule: every one of these, or the page stays (a measurement that is missing keeps it)
+    if (cfg.blankOnly) return e.provablyBlank === true && e.textItems === 0 && e.graphicsAreaFraction === 0 && e.pictures === false ? keep('blank', ['nothing_in_page', 'no_text']) : keep('unknown');
     const s = signalsFor(e, cfg);
     const qualifying = (Object.keys(s) as (keyof typeof s)[]).filter((k) => s[k].length >= cfg.minSignals!);
     if (qualifying.length === 0) return keep('unknown');

@@ -75,7 +75,11 @@ for (const e of dictEntries) for (const u of e.accepted_units) if (u.unit !== ''
 const isUnitSpan = (s: string): boolean => KNOWN_UNITS.has(foldUnit(s)) || (!/\s/.test(s) && RE_UNIT_SHAPE.test(s));
 const KNOWN_PANELS = new Set<string>();
 for (const e of dictEntries) for (const pn of ((e as unknown as { panels?: string[] }).panels ?? [])) KNOWN_PANELS.add(nameKey(pn));
+/** The whole line is a panel the dictionary lists. */
+export const isListedPanel = (text: string): boolean => KNOWN_PANELS.has(nameKey(text));
 const num = (s: string): number => Number(s.replace(/,/g, ''));
+/** A number printed with commas, without them, when the grouping is one the parser reads (NUM above); any other text as it is ("1,5" stays, and is no number). */
+export const ungrouped = (s: string): string => (s.includes(',') && RE_NUM.test(s) ? s.replace(/,/g, '') : s);
 
 type ValueKind = 'number' | 'ordinal' | 'textrange';
 function valueKind(t: string): ValueKind | null {

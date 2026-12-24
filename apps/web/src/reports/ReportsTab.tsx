@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { choosablePeople, everyonePeople, UNDATED, type ChoicePerson, type FamilyApi, type PersonChoiceController, type ReportsListController, type RoleWord } from '@fhr/core';
+import { choosablePeople, everyonePeople, mayAnswerFor, stateFor, UNDATED, type ChoicePerson, type FamilyApi, type PersonChoiceController, type ReportsListController, type RoleWord } from '@fhr/core';
 import { PersonBar, PersonLoadState } from '../person/PersonBar.tsx';
 import { usePersonChoice } from '../person/usePersonChoice.ts';
 import { PageTitle } from '../Heading.tsx';
@@ -31,7 +31,7 @@ export function ReportsContent(p: ReportsContentProps) {
   const { t } = useTranslation();
   const pc = usePersonChoice(p.choice);
   const list: ReportsListController = useReportsList(p.api, p.token, p.choice);
-  const st = useSyncExternalStore(list.subscribe, list.state, list.state);
+  const kept = useSyncExternalStore(list.subscribe, list.state, list.state);
   const wide = useMinWidth(48) && p.look === 'standard';
   const [sheet, setSheet] = useState(false);
 
@@ -55,6 +55,7 @@ export function ReportsContent(p: ReportsContentProps) {
     // Only when focus went with the line: never pull it away from something the person has moved to since.
     if (everyone && (!document.activeElement || document.activeElement === document.body)) document.querySelector<HTMLElement>('[data-testid="reports-title"]')?.focus();
   }, [leftOut, resolved, everyone]);
+  const st = stateFor(kept, scopeKey);
   const { load } = list;
   // The kept list is used only when the person comes Back from a report they opened from it; every other way into the tab reads the reports again (a report added meanwhile shows).
   const keep = useRef(pendingFocusIs('reports-row-'));
@@ -91,6 +92,8 @@ export function ReportsContent(p: ReportsContentProps) {
   const own = pc.people.find((x) => x.id === personId);
   const nameOf = (profileId: string): string | null => names.get(profileId)?.name ?? null;
   const undated = t('reports.group.undated');
+  const ownId = pc.people.find((x) => x.isYou)?.id ?? null;
+  const canCheck = (profileId: string): boolean => mayAnswerFor(p.role === 'loading' ? null : p.role, profileId, ownId);
 
   const missing = leftOut ? (
     <div className="reports-some-missing" data-testid="reports-some-missing" role="status">
@@ -151,7 +154,7 @@ export function ReportsContent(p: ReportsContentProps) {
             {st.groups.map((g) => (
               <tbody key={g.year} data-testid={`reports-group-${g.year}`}>
                 <tr className="reports-group-row"><th scope="colgroup" colSpan={everyone ? 5 : 4}><h2 className="reports-year" tabIndex={-1} id={`reports-year-${g.year}`} data-testid={`reports-year-${g.year}`}>{yearWord(g.year, undated)}</h2></th></tr>
-                {g.docs.map((r) => <TableRow key={r.id} r={r} person={nameOf(r.profileId)} showPerson={everyone} />)}
+                {g.docs.map((r) => <TableRow key={r.id} r={r} person={nameOf(r.profileId)} showPerson={everyone} canCheck={canCheck(r.profileId)} />)}
               </tbody>
             ))}
           </table>
@@ -161,7 +164,7 @@ export function ReportsContent(p: ReportsContentProps) {
               <li key={g.year} className="reports-group" data-testid={`reports-group-${g.year}`}>
                 <h2 className="reports-year" tabIndex={-1} id={`reports-year-${g.year}`} data-testid={`reports-year-${g.year}`}>{yearWord(g.year, undated)}</h2>
                 <ul className="reports-rows">
-                  {g.docs.map((r) => <Fragment key={r.id}><StackedRow r={r} person={nameOf(r.profileId)} showPerson={everyone} /></Fragment>)}
+                  {g.docs.map((r) => <Fragment key={r.id}><StackedRow r={r} person={nameOf(r.profileId)} showPerson={everyone} canCheck={canCheck(r.profileId)} /></Fragment>)}
                 </ul>
               </li>
             ))}

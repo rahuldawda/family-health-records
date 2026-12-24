@@ -67,17 +67,17 @@ describe('STORY-013 AC-3, AC-4, AC-5 what is never auto-accepted, whatever the s
 });
 
 describe('STORY-013 AC-7 the threshold file is the only source', () => {
-  it('STORY-013 AC-7 the shipped thresholds.json has a version, numbers only at autoAccept.digital and autoAcceptMaxErrorRate (O1, 22 Dec 2026), and nothing for scans, photos or removal', () => {
+  it('STORY-013 AC-7 the shipped thresholds.json has a version, numbers only at autoAccept.digital, autoAcceptMaxErrorRate (O1, 22 Dec 2026) and the blank-pages-only removal rule, and nothing for scans or photos', () => {
     expect(typeof (shipped as { version: unknown }).version).toBe('string');
     const numbers: string[] = [];
     (function walk(v: unknown, path: string) { if (typeof v === 'number') numbers.push(path); else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) walk(x, `${path}.${k}`); })(shipped, '');
-    expect(numbers.sort()).toEqual(['.autoAccept.digital', '.autoAcceptMaxErrorRate']);
+    expect(numbers.sort()).toEqual(['.autoAccept.digital', '.autoAcceptMaxErrorRate', '.removal.maxRemovedFraction', '.removal.minSignals', '.removal.removalRateTarget']);
     const s = shipped as unknown as { autoAccept: Record<string, number | null>; removal: Record<string, unknown> };
     expect(s.autoAccept.digital!, 'a floor lowered to 0 must not pass').toBeGreaterThanOrEqual(0.99);
     expect(typeof (shipped as { autoAcceptMaxErrorRate?: unknown }).autoAcceptMaxErrorRate).toBe('number');
     expect(s.autoAccept['embedded-ocr']).toBeNull();
     expect(s.autoAccept.ocr).toBeNull();
-    expect(Object.values(s.removal).every((x) => x === null)).toBe(true);
+    expect(s.removal).toEqual({ blankOnly: true, blankInkMax: null, blankTextItemsMax: null, graphAreaMin: null, graphTextItemsMax: null, minSignals: 2, maxRemovedFraction: 0.5, removalRateTarget: 0.5 });
     expect(Object.keys((shipped as { autoAccept: object }).autoAccept).sort()).toEqual(['digital', 'embedded-ocr', 'ocr']);
   });
 

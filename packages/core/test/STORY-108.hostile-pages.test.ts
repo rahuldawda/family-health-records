@@ -1,5 +1,6 @@
 // STORY-108, security review of S5-A12 (H1, M1, M2, M3, L1, L2, L3, L5): ways a picture or an invisible layer could slip past the content reader. Each file is made here (pdf-lib), with three clear
 // rows of text, and must never be auto-accepted: what the reader cannot follow is unknown, and unknown is never born-digital and never removed. Synthetic strings only.
+import { withIdentity } from './helpers/identity.ts';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -46,7 +47,7 @@ async function read(bytes: Uint8Array) {
   const pages = await textLayer({ pdf: path } as never);
   const found = await pageImages(bytes); if (!found.ok) throw new Error(found.reason);
   const layouts = pages.map((p, i) => ({ ...p, images: found.pages[i]?.images, invisibleText: found.pages[i]?.invisibleText }));
-  const r = await readLayouts({ pages: layouts, metadata: await pdfMetadata(bytes) }, ON);
+  const r = await readLayouts({ pages: withIdentity(layouts), metadata: await pdfMetadata(bytes) }, ON);
   if (!r) throw new Error('unreadable');
   return { sources: r.sources, auto: r.values.filter((v) => v.verification_status === 'auto_accepted').length, count: r.values.length, pictures: found.pages.map(paintsPicture) };
 }
