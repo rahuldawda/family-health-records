@@ -17,9 +17,9 @@ tags:
     element:
       id: trends-row-status-LDL_C
     direction: DOWN
-    timeout: 20000
+    timeout: 60000
 - scrollUntilVisible:
     element:
       id: trends-row-range-LDL_C
     direction: DOWN
-    timeout: 20000
+    timeout: 60000

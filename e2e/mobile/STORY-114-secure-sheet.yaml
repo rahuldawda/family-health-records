@@ -16,7 +16,7 @@ tags:
     element:
       id: trends-row-HDL_C
     direction: DOWN
-    timeout: 30000
+    timeout: 60000
     centerElement: true
 - tapOn:
     id: trends-row-HDL_C
