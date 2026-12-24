@@ -14,7 +14,7 @@ const readme = `if ! unzip -Z1 "\${tmp}/export.zip" | grep -qi 'readme'; then ec
 const corrections = `if ! unzip -Z1 "\${tmp}/export.zip" | grep -qx 'corrections.json'; then echo "::error title=STORY-087 AC10::the archive has no corrections.json (\${size} bytes)"; exit 1; fi\n`;
 
 const text = readFileSync(resolve(root, path), 'utf8');
-if (text.includes(corrections)) { console.log(`already applied: ${path}`); process.exit(0); }
-if (text.split(readme).length !== 2) { console.error(`cannot apply: the README line was not found once in ${path}`); process.exit(1); }
+if (text.includes(corrections)) { process.stdout.write(`already applied: ${path}\n`); process.exit(0); }
+if (text.split(readme).length !== 2) { process.stderr.write(`cannot apply: the README line was not found once in ${path}\n`); process.exit(1); }
 if (!check) writeFileSync(resolve(root, path), text.replace(readme, readme + corrections));
-console.log(`${check ? 'would amend' : 'amended'}: ${path}`);
+process.stdout.write(`${check ? 'would amend' : 'amended'}: ${path}\n`);
