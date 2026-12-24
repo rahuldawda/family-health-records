@@ -78,7 +78,11 @@ describe('STORY-095 AC2 CLI: node apps/mobile/scripts/check-target-sdk.ts <apk> 
     writeFileSync(join(root, 'sample.apk'), 'not a real apk');
     writeFileSync(join(root, 'inventory.md'), INVENTORY);
     writeFileSync(join(root, 'badging.txt'), output);
-    writeFileSync(join(root, 'bin', 'aapt2'), `#!/usr/bin/env bash\necho "aapt2 $*" >> "${root}/calls.log"\ncat "${root}/badging.txt"\nexit ${exit}\n`);
+    writeFileSync(join(root, 'manifest.txt'), [
+      'E: manifest (line=1)', '  E: application (line=2)', '    E: activity (line=3)', '      E: intent-filter (line=4)', '        E: data (line=5)',
+      '          A: http://schemas.android.com/apk/res/android:scheme(0x01010027)="fhr" (Raw: "fhr")', '',
+    ].join('\n'));
+    writeFileSync(join(root, 'bin', 'aapt2'), `#!/usr/bin/env bash\necho "aapt2 $*" >> "${root}/calls.log"\nif [ "$2" = xmltree ]; then cat "${root}/manifest.txt"; else cat "${root}/badging.txt"; fi\nexit ${exit}\n`);
     chmodSync(join(root, 'bin', 'aapt2'), 0o755);
     const run = () => spawnSync(process.execPath, [script, join(root, 'sample.apk'), '--inventory', join(root, 'inventory.md')], {
       env: { PATH: `${join(root, 'bin')}${delimiter}${process.env.PATH ?? ''}` } as unknown as NodeJS.ProcessEnv, encoding: 'utf8', timeout: 20_000,
