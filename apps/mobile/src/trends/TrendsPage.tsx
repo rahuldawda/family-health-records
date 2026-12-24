@@ -77,8 +77,9 @@ export function TrendsPage(p: TrendsPageProps) {
   useEffect(() => { const id = setTimeout(clearTrendEntry, 0); return () => clearTimeout(id); }, []);
   const [stack, setStack] = useState<Nav[]>([fromHome ? { k: 'trend', plan: { kind: 'test', code: fromHome.code } } : { k: 'tab' }]);
   const nav = stack[stack.length - 1]!;
-  const scroll = useTrendsScroll(`${stack.length}:${nav.k}:${nav.k !== 'trend' ? '' : nav.plan.kind === 'test' ? nav.plan.code : nav.plan.key}`, !!fromHome);
-  const go = (n: Nav) => { scroll.opened(); setStack((s) => [...s, n]); };
+  const [lost, setLost] = useState(0); // above 0: the title takes TalkBack focus, as what was pressed is gone
+  const scroll = useTrendsScroll(`${stack.length}:${nav.k}:${nav.k !== 'trend' ? '' : nav.plan.kind === 'test' ? nav.plan.code : nav.plan.key}`, !!fromHome, () => setLost((n) => n + 1));
+  const go = (n: Nav) => { setLost(0); scroll.opened(); setStack((s) => [...s, n]); };
   const back = () => {
     if (stack.length === 1 && fromHome && p.onLeave) { p.onLeave(); return; }
     if (stack.length === 1) return;
@@ -178,8 +179,8 @@ export function TrendsPage(p: TrendsPageProps) {
   return wrap(
     <>
       {allView ? <BackButton testID="trends-back" onPress={back} /> : null}
-      <Title testID={allView ? 'trends-all-title' : 'trends-title'}>{allView ? t('trends.more') : t('trends.title')}</Title>
-      <View key={nav.k} onLayout={scroll.onListLayout}>{list}</View>
+      <Title testID={allView ? 'trends-all-title' : 'trends-title'} focusKey={lost}>{allView ? t('trends.more') : t('trends.title')}</Title>
+      <View key={`${nav.k}:${!!data}`} onLayout={data ? scroll.onListLayout : undefined}>{list}</View>
       {data ? <DisclaimerFooter mode={calm ? 'calm' : 'standard'} /> : null}
     </>,
   );

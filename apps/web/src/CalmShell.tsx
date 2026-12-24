@@ -1,6 +1,7 @@
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { navigate, onLinkClick } from './router.ts';
+import { navigate, onLinkClick, takeOpened } from './router.ts';
+import { scrollToPageTop } from './page-top.ts';
 
 export type CalmTabName = 'home' | 'reports' | 'trends';
 const PATH: Record<CalmTabName, string> = { home: '/', reports: '/reports', trends: '/trends' };
@@ -18,6 +19,8 @@ const ICON: Record<CalmTabName | 'settings', string> = {
 /** The Calm shell (STORY-073): a top bar with Settings (icon and word), then exactly three tabs, Home, Reports and Trends, each with an icon and its word. No More, no drawer, no Show Doctor yet. */
 export function CalmShell(p: { tab: CalmTabName; online?: boolean; onSettings?: () => void; /** The person button with its messages (S5-B4); `loadedPeople` says the people and the stored choice have settled, so a test can tell "one person, no button" from "not loaded yet". */ personBar?: ReactNode; loadedPeople?: boolean; children: ReactNode }) {
   const { t } = useTranslation();
+  // a tab (or the shell itself) that the person has just opened starts at its own top
+  useEffect(() => { if (takeOpened()) scrollToPageTop(); }, [p.tab]);
   const tabs: Array<[CalmTabName, string]> = [['home', t('calm.tab.home')], ['reports', t('calm.tab.reports')], ['trends', t('calm.tab.trends')]];
   return (
     <div className="calm">

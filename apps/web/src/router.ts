@@ -30,6 +30,9 @@ export const routeOf = (pathname: string): RouteName => (REVIEW_VALUE.test(pathn
 const EVENT = 'fhr:navigate';
 const PLACE = 'fhrPlace';
 let pushed = false;
+/** Set while the screen on show has been opened by the person and not yet placed; a load, Back and Forward leave it unset. */
+let opened = false;
+export const takeOpened = (): boolean => { const was = opened; opened = false; return was; };
 /** True once the person has moved inside the app, so a Back button on a public page has somewhere to go. */
 export const hasInAppHistory = (): boolean => pushed;
 export function navigate(path: string, replace = false): void {
@@ -41,7 +44,8 @@ export function navigate(path: string, replace = false): void {
     history.pushState(null, '', path); pushed = true;
   }
   // A new screen opens at its top. Back itself does not come through here.
-  if (!replace && globalThis.location?.pathname !== from) window.scrollTo?.(0, 0);
+  opened = !replace && globalThis.location?.pathname !== from;
+  if (opened) window.scrollTo?.(0, 0);
   window.dispatchEvent(new Event(EVENT));
 }
 
@@ -58,6 +62,7 @@ export function keepPlaceOnBack(): () => void {
   const TOUCHED = ['wheel', 'touchstart', 'pointerdown', 'keydown'];
   let stop = () => {};
   const back = () => {
+    opened = false;
     stop();
     const { [PLACE]: y, ...rest } = (history.state ?? {}) as Record<string, unknown>;
     if (typeof y !== 'number') return;
