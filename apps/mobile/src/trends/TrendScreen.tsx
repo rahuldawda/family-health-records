@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { PRESETS, addSeries, log, buildSeries, chartOfTest, chartsOfPreset, dayMonthYear, markerName, isSigned, rowsById, selectBand, seriesInfo, spokenSigned, testGroups, unitWords, type Chart, type ChartReadResult, type ChartRow, type DocumentInfo, type PointInfo, type PresetKey, type Series } from '@fhr/core';
 import { radius, space, type, typeCalm } from '@fhr/ui';
 import { DisclaimerFooter } from '../DisclaimerFooter.tsx';
+import { RangeStatus, StatusChip } from '../RangeStatus.tsx';
 import { BackButton, Body, Button, Group, Heading, Title, useColors } from '../kit.tsx';
 import { CorrectionSheet } from '../corrections/CorrectionSheet.tsx';
 import { AddTest } from './AddTest.tsx';
@@ -143,9 +144,15 @@ function TrendCharts(p: TrendScreenProps & { title: string; fresh: Series[]; fre
   return (
     <>
       {latest ? (
-        <View testID="trend-latest" accessible accessibilityLabel={isSigned(latest.latest) ? spokenSigned(latest.latestText, words, unitWords(latest.unit)) : `${latest.latestText} ${unitWords(latest.unit)}`} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', gap: space[2], marginBottom: space[2] }}>
-          <Text style={{ color: c.onSurface, fontSize: big.hero.size, lineHeight: big.hero.lineHeight, fontWeight: '700', fontVariant: ['tabular-nums'] }}>{latest.latestText}</Text>
-          <Text style={{ color: c.onSurface, fontSize: big.title.size, lineHeight: big.title.lineHeight, fontWeight: '700' }}>{latest.unit}</Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space[2], marginBottom: space[2] }}>
+          <View testID="trend-latest" accessible accessibilityLabel={isSigned(latest.latest) ? spokenSigned(latest.latestText, words, unitWords(latest.unit)) : `${latest.latestText} ${unitWords(latest.unit)}`} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', gap: space[2] }}>
+            <Text style={{ color: c.onSurface, fontSize: big.hero.size, lineHeight: big.hero.lineHeight, fontWeight: '700', fontVariant: ['tabular-nums'] }}>{latest.latestText}</Text>
+            <Text style={{ color: c.onSurface, fontSize: big.title.size, lineHeight: big.title.lineHeight, fontWeight: '700' }}>{latest.unit}</Text>
+          </View>
+          {/* design 142: the same pills as this test's row on the list, outside the value's box so TalkBack reads each once; no range line */}
+          {latest.verified
+            ? <View style={{ flexShrink: 1, maxWidth: '100%' }}><RangeStatus state={latest.status} size={p.calm ? 'calm' : 'standard'} testId="trend-latest-status" sourceDeleted={latest.latest.sourceDeleted} /></View>
+            : <View testID="trend-latest-status" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2], flexShrink: 1, maxWidth: '100%' }}><RangeStatus state={latest.status} size={p.calm ? 'calm' : 'standard'} testId="trend-latest-pill" sourceDeleted={latest.latest.sourceDeleted} /><StatusChip kind="unverified" size={p.calm ? 'calm' : 'standard'} testId="trend-latest" /></View>}
         </View>
       ) : null}
       {current.length === 0 ? <Body testID="trend-empty">{t('trends.chart.empty', { test: p.title })}</Body> : null}

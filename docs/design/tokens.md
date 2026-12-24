@@ -420,7 +420,7 @@ Spacing (dp on Android = CSS px on web; base unit 4):
 | space.5 | 24 | Between sections |
 | space.6 | 32 | Around the one main action |
 | space.7 | 48 | Large separations, bottom bar padding |
-| space.8 | 64 | Web page gutters at 1280 px |
+| space.8 | 64 | Very large separations. Not the web page's side padding, which is `space.4` at every width |
 
 Radius: radius.xs 4, radius.sm 8 (document crops), radius.md **16** (groups and cards; was 12), radius.lg 16
 (buttons, inputs), radius.xl 24 (sheet top corners), radius.full 999 (pills, tab indicator).
@@ -468,6 +468,7 @@ on web, and keep the bottom action bar out of scrolling content on Android.
   button, `primary` / `onPrimary`, `radius.lg`, 56 high (Calm 64), icon plus words, no shadow.
 - **Focus in a group**: rows are clipped by the rounded corners, so their focus ring is **inset** (3 px inside the
   row edge).
+- **Back above a title** (web): an outlined "Back" keeps `space.3` below it, so its border never touches the title. Android's "Back" has no border and needs none.
 - **Buttons**: `radius.lg`. Filled, outlined (1.5 dp `outline`; VR-2 "No, change it" keeps its 2 dp `primary`
   border) and text, as in section 10.
 
