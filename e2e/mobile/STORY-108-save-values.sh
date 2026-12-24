@@ -10,13 +10,18 @@ export FILE=fhr-fixture-values.pdf
 adb logcat -G 16M >/dev/null 2>&1 || true
 log=$(mktemp)
 procs=$(mktemp)
+checks=0
+mark=''
 
 # after each look: nothing of the report is in logcat, but for what Maestro's own process printed (scripts/ci/logcat-proof.sh, logcat_marked)
 check_log() { # $1: the start mark of this look
-  adb logcat -d -v threadtime >"$log" || true
+  checks=$((checks + 1))
+  end="s108-end-$checks-$$"
+  adb shell log -t FhrCheck "$end"
+  adb logcat -d -v threadtime >"$log" || fail "logcat could not be read"
   adb shell ps -A -o PID,UID,NAME 2>/dev/null | tr -d '\r' >"$procs" || true
   rc=0
-  bash -c '. scripts/ci/logcat-proof.sh && logcat_marked "$@"' logcat "$log" "$1" "$procs" 'Total Cholesterol' CHOL_TOTAL NON_HDL_C 'Test Patient A' 'Example Diagnostics Lab' || rc=$?
+  bash -c '. scripts/ci/logcat-proof.sh && logcat_marked "$@"' logcat "$log" "$1" "$end" "$procs" 'Total Cholesterol' CHOL_TOTAL NON_HDL_C 'Test Patient A' 'Example Diagnostics Lab' || rc=$?
   [ "$rc" != 1 ] || fail "text of the report is in logcat"
   [ "$rc" = 0 ] || fail "the logcat check could not run"
 }
@@ -55,7 +60,8 @@ for look in standard calm server-off; do
   else
     $PSQL -q -c "update app.settings set auto_accept_enabled = true"
   fi
-  mark="s108-$look-$$"
+  [ -z "$mark" ] || check_log "$mark" # what was written after the last look's check, before it is cleared away
+  mark="s108-start-$look-$$"
   adb logcat -c || true
   adb shell log -t FhrCheck "$mark"
   maestro test e2e/mobile/STORY-108-save-values.yaml -e WHO="$WHO" -e PERSON_ID="$OWNER_PROFILE" -e FILE="$FILE" -e AUTO="$SURE" -e LOOK="$look"
