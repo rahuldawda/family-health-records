@@ -11,7 +11,8 @@ const FINGERPRINT = /^[0-9A-F]{2}(:[0-9A-F]{2}){31}$/;
 export interface AppLinkSettings { host: string; packageName: string; fingerprints: string[] }
 
 export function appLinkSettings(env: Record<string, string | undefined>, packageName: string | undefined): AppLinkSettings | null {
-  if (env.EXPO_PUBLIC_E2E_STANDIN === '1' || !packageName || packageName === PLACEHOLDER_PACKAGE) return null;
+  // the test APK keeps the placeholder id for good (app.config.ts), so it is always off there
+  if (!packageName || packageName === PLACEHOLDER_PACKAGE) return null;
   let url: URL;
   try { url = new URL(env.EXPO_PUBLIC_WEB_ORIGIN ?? ''); } catch { return null; }
   // Android reads a "*" in the host as a wildcard; the link is for our one host.
