@@ -18,7 +18,7 @@ export interface ListedValue {
   range: ListedRange;
   /** The stored limits and the printed range: what the range line is drawn from. */
   limits?: { low: number | null; high: number | null; refText: string | null };
-  /** High, Low, In range or no range, for a checked value only: a status on an unchecked number would be read as a result. Null too for a result in words beside a printed reference (shownStatus). */
+  /** High, Low, In range or no range, for a checked value only: a status on an unchecked number would be read as a result. Null too when a printed range or reference decides nothing (shownStatus). */
   state: Status | null;
   /** Accepted by the app and not by a person. */
   unverified: boolean;

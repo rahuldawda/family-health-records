@@ -13,7 +13,7 @@ export const snackWords = (t: TFunction, kind: 'matches' | 'removed' | 'changed'
 /** The test's name: the dictionary's, or what the paper printed. */
 export const testName = (v: ReviewValue): string => (v.markerCode ? getMarker(v.markerCode)?.name : undefined) ?? v.rawText;
 
-/** `state` is null for a result in words beside a printed reference: no status is shown or spoken. `refText` is the reference as printed. */
+/** `state` is null beside a printed range or reference that decides nothing (core shownStatus): no status is shown or spoken. `refText` is the reference as printed. */
 export interface ReadModel { name: string; value: string; unit: string; range: string | null; state: Status | null; low: string | null; high: string | null; refText: string | null; /** What the range line is drawn from: the value and the range both as printed; none without a status. */ line: RangeLineRow | null }
 /** What the read-as block shows, from the stored row as read (the range is the report's own; never a population range). */
 export function readModel(t: TFunction, v: ReviewValue): ReadModel {
