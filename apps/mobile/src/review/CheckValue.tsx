@@ -27,6 +27,7 @@ export function CheckValue(p: CheckProps) {
   const row = !sc.calm && width >= 768 && fontScale <= 1;
   const half = row ? { flex: 1 } : null;
   const [pic, setPic] = useState<'loading' | 'ready' | 'failed'>('loading');
+  const [still, setStill] = useState(false);
   const [changing, setChanging] = useState(false);
   const [rowHidden, setRowHidden] = useState(false);
   const noRef = useRef<ComponentRef<typeof View>>(null);
@@ -34,7 +35,8 @@ export function CheckValue(p: CheckProps) {
   const closeSheet = () => { setChanging(false); setTimeout(() => focusNode({ handleOf: (n) => findNodeHandle(n as never) ?? null, setFocus: (h) => AccessibilityInfo.setAccessibilityFocus(h) }, noRef.current), 0); };
   const may = p.canAnswer && p.state.problem !== 'refused';
   const loading = pic === 'loading';
-  const blocked = !p.online || p.state.saving || loading;
+  // not yet 700 ms since the value came or anything last moved: off without a word (design section 157)
+  const blocked = !p.online || p.state.saving || loading || !still;
   const act = (fn: () => void) => () => { if (!blocked) fn(); };
   const bar = may ? (
     <View>
@@ -47,7 +49,7 @@ export function CheckValue(p: CheckProps) {
   ) : null;
   return (
     <>
-      <ValueFrame state={p.state} store={p.store} pictures={p.pictures} value={p.value} docDate={p.docDate} personName={p.personName} title={t('review.check.title')} titleId="review-check-title" onBack={p.onBack} onPicture={setPic} onHidden={setRowHidden} footer={p.footer} bar={bar}
+      <ValueFrame state={p.state} store={p.store} pictures={p.pictures} value={p.value} docDate={p.docDate} personName={p.personName} title={t('review.check.title')} titleId="review-check-title" onBack={p.onBack} onPicture={setPic} onStill={setStill} onHidden={setRowHidden} footer={p.footer} bar={bar}
         after={<SaveNotices state={p.state} store={p.store} online={p.online || !may} below first={may && loading ? <Body testID="review-loading-reason" muted tight>{t('review.crop.loadingReason')}</Body> : null} />}>
         <ReadBlock value={p.value} />
         <HiddenLine hidden={rowHidden} />

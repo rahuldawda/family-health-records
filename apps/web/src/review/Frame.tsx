@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { REVIEW_CONFIG, dayMonthYear, openingStep, padHighlight, rowHidden, type ReviewState, type ReviewStore, type ReviewValue } from '@fhr/core';
 import { PageImage } from '../pages/PageImage.tsx';
 import { PageTitle } from '../Heading.tsx';
-import { CropPicture, useCrop, useWholePage } from './parts.tsx';
+import { CropPicture, useCrop, useSettled, useStill, useWholePage } from './parts.tsx';
 import type { Pictures } from './pictures.ts';
 import { progressLine, reportTitle } from './words.ts';
 
@@ -17,6 +17,8 @@ export function ValueFrame(p: {
   children: ReactNode; ai?: ReactNode; onBack: () => void;
   /** Tells the parent whether the picture is still loading (the answer buttons then say "Loading"). */
   onPicture?: (k: 'loading' | 'ready' | 'failed') => void;
+  /** Tells the parent whether the value and everything about its picture have stood still long enough for an answer (design section 157). */
+  onStill?: (still: boolean) => void;
   /** Given: the screen shows "Part of the row is hidden" itself (not in the wide layout, where the line stays under the page buttons). */
   onHidden?: (hidden: boolean) => void;
 }) {
@@ -29,7 +31,12 @@ export function ValueFrame(p: {
   const [step, setStep] = useState(0);
   // the crop counts as loading until it, its buttons and the hidden-row line stand in place (design section 155): the answers wait for that
   const [settled, setSettled] = useState(false);
-  const kind = p.wide ? whole.k : settled ? crop.k : 'loading';
+  const [cropPlace, setCropPlace] = useState('');
+  // the whole page (1280) is shown once its image has loaded; the answers wait for it as for the crop
+  const pageSrc = whole.k === 'ready' ? whole.page.src : '';
+  const [pageLoaded, setPageLoaded] = useState('');
+  const pageSettled = useSettled(whole.k, pageSrc, pageLoaded === pageSrc);
+  const kind = p.wide ? (pageSettled ? whole.k : 'loading') : settled ? crop.k : 'loading';
   useEffect(() => { p.onPicture?.(kind); }, [kind]); // eslint-disable-line react-hooks/exhaustive-deps
   // focus moves to the progress line after an answer, Undo or a new value (the title has it on arrival)
   const progress = useRef<HTMLParagraphElement>(null);
@@ -48,6 +55,11 @@ export function ValueFrame(p: {
   };
   // part of the row outside the pane's box: said in a line under it
   const [hidden, setHidden] = useState(false);
+  const [wasHidden, setWasHidden] = useState(false);
+  if (p.wide && hidden && !wasHidden) setWasHidden(true);
+  // the value came on screen when this mounted; after that, every move of the picture, its buttons or the hidden-row line starts the wait again (design section 157)
+  const still = useStill(p.wide ? ['page', whole.k, pageSettled, pageLoaded === pageSrc, wasHidden].join(' ') : cropPlace);
+  useEffect(() => { p.onStill?.(still); }, [still]); // eslint-disable-line react-hooks/exhaustive-deps
   const look = () => {
     const box = pageBox.current;
     const img = box?.querySelector('img');
@@ -84,7 +96,7 @@ export function ValueFrame(p: {
         {back}
         {titleNode}
         <div className="review-wide">
-          <section ref={pageBox} onLoadCapture={() => { openRow(); showRow(); look(); }} onScroll={look} className="review-page" data-testid="review-crop" role="region" aria-label={total ? t('review.page.region', { n: pageNo ?? 1, total }) : t('review.crop.label')} tabIndex={0}>
+          <section ref={pageBox} onLoadCapture={() => { openRow(); showRow(); look(); setPageLoaded(pageSrc); }} onErrorCapture={() => setPageLoaded(pageSrc)} onScroll={look} className="review-page" data-testid="review-crop" role="region" aria-label={total ? t('review.page.region', { n: pageNo ?? 1, total }) : t('review.crop.label')} tabIndex={0}>
             {whole.k === 'loading' ? <p role="status" data-testid="review-crop-loading">{t('review.crop.loading')}</p> : null}
             {whole.k === 'ready' ? <PageImage eager src={whole.page.src} alt={pageAlt} highlight={pageNo === p.value.pageNo && whole.page.row ? padHighlight(whole.page.row, 0.3, 0.005) : null} width={`${(STEPS[step] ?? 1) * 100}%`} /> : null}
             {whole.k === 'failed' ? <div><p role="status" data-testid="review-crop-failed">{t('review.crop.failed')}</p><p data-testid="review-crop-paper">{t('review.crop.paper')}</p><button type="button" className="btn btn-outlined review-small" data-testid="review-crop-retry" onClick={() => setRetry((n) => n + 1)}>{t('common.tryAgain')}</button></div> : null}
@@ -113,7 +125,7 @@ export function ValueFrame(p: {
       {titleNode}
       {progressNode}
       {report}
-      <CropPicture state={crop} alt={alt} plain={p.calm} onHidden={p.onHidden} onSettled={setSettled} onRetry={() => setRetry((n) => n + 1)} />
+      <CropPicture state={crop} alt={alt} plain={p.calm} onHidden={p.onHidden} onSettled={setSettled} onPlace={setCropPlace} onRetry={() => setRetry((n) => n + 1)} />
       {p.ai}
       {p.children}
       {p.footer}

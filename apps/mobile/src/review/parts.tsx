@@ -1,7 +1,7 @@
 import { useEffect, useState, type ComponentRef, type ReactNode } from 'react';
 import { Modal, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { REVIEW_CONFIG, log, openingStep, padHighlight, rowHidden, rowScrollLeft, settleWhen, type ReviewValue } from '@fhr/core';
+import { REVIEW_CONFIG, log, openingStep, padHighlight, rowHidden, rowScrollLeft, answersAfter, settleWhen, type ReviewValue } from '@fhr/core';
 import { radius, size, space, type, typeCalm } from '@fhr/ui';
 import { Button, useColors, useScale } from '../kit.tsx';
 import { disabledBox } from '../disabled-look.ts';
@@ -113,8 +113,15 @@ function useSettled(kind: CropState['k'], uri: string, shown: boolean): boolean 
   useEffect(() => (key === '' || settled === key ? undefined : settleWhen(kind === 'failed' || shown, () => setSettled(key))), [key, shown, settled]); // eslint-disable-line react-hooks/exhaustive-deps
   return key !== '' && settled === key;
 }
+/** False until `place` (what stands where on the screen) has stayed the same for the settle time; false again at once when it changes. A new screen starts false (design section 157). */
+export function useStill(place: string): boolean {
+  const [at, setAt] = useState({ place, still: false });
+  if (at.place !== place) setAt({ place, still: false });
+  useEffect(() => answersAfter(() => setAt({ place, still: true })), [place]);
+  return at.place === place && at.still;
+}
 /** The row from the paper: the page picture clipped to the crop in a view, at least 140 dp high (Calm 200; 80 on a short, narrow window), with Bigger and Smaller (the same steps as DF-4). */
-export function CropPicture({ state, alt, onRetry, extra, onHidden, onSettled }: { state: CropState; alt: string; onRetry: () => void; /** Says whether the picture, its buttons and the hidden-row line stand in their place. */ onSettled?: (settled: boolean) => void; /** A button of the screen's own, under "Bigger" and "Smaller". */ extra?: ReactNode; /** The screen says "Part of the row is hidden" itself, under what was read (design section 147); without it the line stands under the buttons. */ onHidden?: (hidden: boolean) => void }) {
+export function CropPicture({ state, alt, onRetry, extra, onHidden, onSettled, onPlace }: { state: CropState; alt: string; onRetry: () => void; /** Says whether the picture, its buttons and the hidden-row line stand in their place. */ onSettled?: (settled: boolean) => void; /** Changes whenever one of them may have moved. */ onPlace?: (place: string) => void; /** A button of the screen's own, under "Bigger" and "Smaller". */ extra?: ReactNode; /** The screen says "Part of the row is hidden" itself, under what was read (design section 147); without it the line stands under the buttons. */ onHidden?: (hidden: boolean) => void }) {
   const { t } = useTranslation();
   const c = useColors();
   const sc = useScale();
@@ -149,6 +156,11 @@ export function CropPicture({ state, alt, onRetry, extra, onHidden, onSettled }:
   const settled = useSettled(state.k, uri, loaded === uri && laidOut);
   if (state.k === 'loading' && loaded !== '') setLoaded('');
   useEffect(() => { onSettled?.(settled); }, [settled]); // eslint-disable-line react-hooks/exhaustive-deps
+  // the line keeps its space once it has been there, so only its first coming moves anything
+  const [wasHidden, setWasHidden] = useState(false);
+  if (partHidden && !wasHidden) setWasHidden(true);
+  const stands = [state.k, settled, loaded === uri, laidOut, w, step, wasHidden].join(' ');
+  useEffect(() => { onPlace?.(stands); }, [stands]); // eslint-disable-line react-hooks/exhaustive-deps
   const box = (children: ReactNode) => (
     <View testID="review-crop" accessibilityLabel={t('review.crop.label')} onLayout={(e) => setW(Math.floor(e.nativeEvent.layout.width))}
       style={{ minHeight: min, justifyContent: 'center', borderRadius: radius.md, backgroundColor: c.surfaceContainer, overflow: 'hidden' }}>{children}</View>
