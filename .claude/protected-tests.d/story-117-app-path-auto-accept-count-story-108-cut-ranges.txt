@@ -1,0 +1,6 @@
+# STORY-117 app-path auto-accept count, STORY-108 cut ranges
+packages/core/test/golden/app-path.ts
+packages/core/test/golden/STORY-117.auto-accept-app-path.test.ts
+apps/mobile/test/STORY-117.auto-accept-app-path.test.ts
+packages/core/test/STORY-108.range-cut.test.ts
+packages/core/test/golden/STORY-108.range-lines.test.ts
