@@ -52,7 +52,19 @@ tags:
     id: trend-details-title
     text: "Point details"
 - assertVisible: "108 mg/dL"
+# each card has a "Correct" button (STORY-114): at 320x640 the second card starts below the fold of the sheet
+- scrollUntilVisible:
+    element:
+      text: "112 mg/dL"
+    direction: DOWN
+    timeout: 15000
 - assertVisible: "112 mg/dL"
+# the first lab may have left the sheet by now
+- scrollUntilVisible:
+    element:
+      text: ".*Sample Path Labs.*"
+    direction: UP
+    timeout: 15000
 - assertVisible: ".*Sample Path Labs.*"
 - scrollUntilVisible:
     element:
@@ -128,6 +140,12 @@ tags:
 - assertVisible:
     text: "14 Mar 2026"
 # both 14 Mar 2026 values are High; the word is read in view with its date (the 2025 row above is cut by the tab bar)
+# the row is longer than a screenful with its buttons: the date can be in view and its status not yet
+- scrollUntilVisible:
+    element:
+      text: "High"
+    direction: DOWN
+    timeout: 15000
 - assertVisible:
     text: "High"
 - scrollUntilVisible:

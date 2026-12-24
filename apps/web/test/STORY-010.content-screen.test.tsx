@@ -164,3 +164,22 @@ describe('STORY-010 AC-4 web: one press on Save is enough', () => {
     }
   });
 });
+
+/** Every place the words stand for a sighted person: the hidden sizer of the line's room is not one. */
+const shown = (node: unknown): number => {
+  if (typeof node === 'string') return node === 'upload.repeat.checking' ? 1 : 0;
+  if (Array.isArray(node)) return node.reduce<number>((n, c) => n + shown(c), 0);
+  if (node === null || typeof node !== 'object') return 0;
+  const el = node as Found;
+  return el.props?.['aria-hidden'] === 'true' ? 0 : shown(el.props?.['children']);
+};
+
+describe('STORY-010 AC-4 web: "Checking for repeats..." stands once', () => {
+  it('STORY-010 while a press is kept the line says it, and the button does not say it again', async () => {
+    const s = await changed();
+    expect(shown(await s.draw())).toBe(1);
+    (await s.el('upload-save'))['onClick']();
+    expect(shown(await s.draw())).toBe(1);
+    expect((await s.el('upload-save'))['aria-busy']).toBe(true);
+  });
+});

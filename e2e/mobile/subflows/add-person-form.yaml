@@ -9,6 +9,12 @@ appId: dev.fhr.app
 - tapOn:
     id: add-name
 - inputText: ${NAME}
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: add-dob
+    direction: DOWN
+    timeout: 20000
 - tapOn:
     id: add-dob
 - inputText: ${DOB}
