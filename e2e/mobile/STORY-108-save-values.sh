@@ -7,7 +7,19 @@ fail() { echo "FAIL: $*" >&2; exit 1; }
 adb push fixtures/reports/fx01-lipid-single-column-digital/report.pdf /sdcard/Download/fhr-fixture-values.pdf >/dev/null
 sh e2e/mobile/STORY-001-upload-device-checks.sh perms
 export FILE=fhr-fixture-values.pdf
-adb logcat -c || true
+adb logcat -G 16M >/dev/null 2>&1 || true
+log=$(mktemp)
+procs=$(mktemp)
+
+# after each look: nothing of the report is in logcat, but for what Maestro's own process printed (scripts/ci/logcat-proof.sh, logcat_marked)
+check_log() { # $1: the start mark of this look
+  adb logcat -d -v threadtime >"$log" || true
+  adb shell ps -A -o PID,UID,NAME 2>/dev/null | tr -d '\r' >"$procs" || true
+  rc=0
+  bash -c '. scripts/ci/logcat-proof.sh && logcat_marked "$@"' logcat "$log" "$1" "$procs" 'Total Cholesterol' CHOL_TOTAL NON_HDL_C 'Test Patient A' 'Example Diagnostics Lab' || rc=$?
+  [ "$rc" != 1 ] || fail "text of the report is in logcat"
+  [ "$rc" = 0 ] || fail "the logcat check could not run"
+}
 
 # the device's auto-accept switch as shipped: off, every value waits
 SURE=$(node -e "process.stdout.write(require('./packages/core/src/extraction/thresholds.json').autoAcceptOn === false ? 'pending' : 'auto_accepted')")
@@ -25,7 +37,7 @@ VLDL_C,33.6,auto_accepted,1,2026-03-14'
 }
 
 # the stored switch ships off: leave it off for whatever runs next on this database, pass or fail
-trap '$PSQL -q -c "update app.settings set auto_accept_enabled = false"' EXIT
+trap 'rm -f "$log" "$procs"; $PSQL -q -c "update app.settings set auto_accept_enabled = false"' EXIT
 
 DEVICE=$SURE
 for look in standard calm server-off; do
@@ -43,18 +55,13 @@ for look in standard calm server-off; do
   else
     $PSQL -q -c "update app.settings set auto_accept_enabled = true"
   fi
+  mark="s108-$look-$$"
+  adb logcat -c || true
+  adb shell log -t FhrCheck "$mark"
   maestro test e2e/mobile/STORY-108-save-values.yaml -e WHO="$WHO" -e PERSON_ID="$OWNER_PROFILE" -e FILE="$FILE" -e AUTO="$SURE" -e LOOK="$look"
   check_rows "$OWNER_PROFILE"
+  check_log "$mark"
+  echo "ok: nothing of the report in logcat ($look)"
   echo "ok: STORY-108 $look"
 done
 adb shell settings put system font_scale 1.0
-
-lines=$(adb logcat -d | wc -l | tr -d ' ')
-if [ "$lines" -gt 0 ]; then
-  for marker in 'Total Cholesterol' CHOL_TOTAL NON_HDL_C 'Test Patient A' 'Example Diagnostics Lab'; do
-    if adb logcat -d | grep -q "$marker"; then fail "text of the report is in logcat"; fi
-  done
-  echo "ok: nothing of the report in logcat"
-else
-  echo "NOTE: logcat could not be read on this runner; the grep for the report's text did not run (say so in the PR)"
-fi

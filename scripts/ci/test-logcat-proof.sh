@@ -41,5 +41,46 @@ logcat_leaks "${d}/leak-hex.txt" 11422 > "${d}/shape.txt" 2>&1 || true
 if grep -q '0123456789abcdef' "${d}/shape.txt" || ! grep -q '<HEX>' "${d}/shape.txt"; then echo "FAIL the shape of a hex leak shows the key or lacks <HEX>"; fails=$((fails + 1)); else echo "ok   the shape of a hex leak is masked (<HEX>)"; fi
 expect "no pid is an error, not a pass"         2 "${d}/clean.txt"
 grep -q 'Hemoglobin' "${d}/out" && { echo "FAIL a line of the log was printed"; fails=$((fails + 1)); } || echo "ok   no log text is printed"
+# logcat_marked (STORY-108): the whole log, only the test driver's own process is excused
+marked() { # label, wanted exit code, log file, ps file
+  local label="$1" want="$2" got=0
+  logcat_marked "$3" s108-mark "$4" 'Total Cholesterol' CHOL_TOTAL 'Test Patient A' > "${d}/out" 2>&1 || got=$?
+  if [ "${got}" = "${want}" ]; then echo "ok   ${label}: exit ${got}"; else echo "FAIL ${label}: wanted ${want}, got ${got}"; fails=$((fails + 1)); fi
+}
+head_='12-21 05:00:00.000  5000  5000 I FhrCheck: s108-mark
+12-21 05:00:00.100   646   685 I ActivityManager: Start proc 11422:dev.fhr.app/u0a255 for next-top-activity'
+drv='12-21 05:00:00.200   646   685 I ActivityManager: Start proc 777:dev.mobile.maestro/u0a300 for added application'
+drvline='12-21 05:00:01.000   777   790 I Maestro : Skipping invisible child: text: Total Cholesterol; id: trends-row-CHOL_TOTAL'
+: > "${d}/nops"
+mk() { local f="${d}/$1"; shift; printf '%s\n' "$@" > "${f}"; }
+mk m-driver "${head_}" "${drv}" "${drvline}"
+mk m-app "${head_}" "${drv}" "${drvline}" '12-21 05:00:02.000 11422 11440 I ReactNativeJS: Test Patient A'
+mk m-system "${head_}" "${drv}" '12-21 05:00:02.000   646   685 I ActivityTaskManager: Total Cholesterol'
+mk m-unknown "${head_}" "${drv}" '12-21 05:00:02.000   999   999 I Maestro : Skipping invisible child: Total Cholesterol'
+mk m-reused "${head_}" "${drv}" "${drvline}" '12-21 05:00:03.000   646   685 I ActivityManager: Start proc 777:com.android.other/u0a301 for service'
+mk m-early "${head_}" "${drvline}" "${drv}"
+mk m-forged "${head_}" '12-21 05:00:00.200 11422 11440 I ReactNativeJS: Start proc 888:dev.mobile.maestro/u0a300 x' '12-21 05:00:01.000   888   888 I X: Total Cholesterol'
+mk m-like "${head_}" '12-21 05:00:00.200   646   685 I ActivityManager: Start proc 777:dev.mobile.maestro.other/u0a300 x' "${drvline}"
+mk m-noapp '12-21 05:00:00.000  5000  5000 I FhrCheck: s108-mark' "${drv}" "${drvline}"
+mk m-rotated "${drv}" '12-21 05:00:00.100   646   685 I ActivityManager: Start proc 11422:dev.fhr.app/u0a255 x'
+printf '  PID   UID NAME\n  777 10300 dev.mobile.maestro\n' > "${d}/ps-driver"
+mk m-live "${head_}" "${drvline}"
+: > "${d}/m-empty"
+marked "only the driver wrote report text"               0 "${d}/m-driver" "${d}/nops"
+grep -q '^NOTE: 1 lines by the test driver.*none by any other process.*<HIT>' "${d}/out" && ! grep -q 'Total Cholesterol' "${d}/out" && echo "ok   the excused line is counted and masked" || { echo "FAIL the excused note"; fails=$((fails + 1)); }
+marked "a live driver process is excused"                0 "${d}/m-live" "${d}/ps-driver"
+marked "leak: the app's process"                         1 "${d}/m-app" "${d}/nops"
+grep -q 'hit \[Test Patient A\].*pid=11422 process=dev.fhr.app/u0a255 tag=ReactNativeJS' "${d}/out" && echo "ok   the hit names marker, pid, process and tag" || { echo "FAIL the diagnostic of a hit"; fails=$((fails + 1)); }
+marked "leak: system_server"                             1 "${d}/m-system" "${d}/nops"
+marked "leak: an unknown pid with the driver's tag and words" 1 "${d}/m-unknown" "${d}/nops"
+marked "leak: the pid was also another package's"        1 "${d}/m-reused" "${d}/nops"
+marked "leak: a line before the driver started"          1 "${d}/m-early" "${d}/nops"
+marked "leak: a Start proc line the system did not write" 1 "${d}/m-forged" "${d}/nops"
+marked "leak: a package that only begins like the driver" 1 "${d}/m-like" "${d}/nops"
+printf '  PID   UID NAME\n  777 10255 dev.fhr.app\n' > "${d}/ps-app"
+marked "leak: the pid the driver had is now the app's"   1 "${d}/m-driver" "${d}/ps-app"
+marked "no process of the app is not a pass"             2 "${d}/m-noapp" "${d}/nops"
+marked "a rotated log (start mark gone) is not a pass"   2 "${d}/m-rotated" "${d}/nops"
+marked "an empty log is not a pass"                      2 "${d}/m-empty" "${d}/nops"
 [ "${fails}" = 0 ] || { echo "${fails} failure(s)"; exit 1; }
 echo "all ok"
