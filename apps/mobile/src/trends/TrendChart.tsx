@@ -7,7 +7,7 @@ import { G, Path, Rect, Svg, Text as SvgText } from 'react-native-svg';
 import { useTranslation } from 'react-i18next';
 import {
   CHART_SIZES, bandLabel, convertedBandLabel, bandSteps, dashArrayOf, dayMonthYear, layoutChart, pointLabel, pointSentence, statusWord, summaryLine, unitWords as unitWordsOf, fitYearSlot,
-  chartNotes, isSigned, latestOf, resultsOf, signedRange, signedSentence, spokenSigned,
+  chartNotes, keepSign, unreadWords, isSigned, latestOf, resultsOf, signedRange, signedSentence, spokenSigned,
   type Layout, type PlacedPoint, type Point, type Result, type Series,
 } from '@fhr/core';
 import { newestLineTexts, notDrawnText, radius, space } from '@fhr/ui';
@@ -156,7 +156,7 @@ export function TrendChart(p: TrendChartProps) {
     if (count === 0) return '';
     const latest: Result = latestOf(s);
     const value = !isSigned(latest) ? { latest: valueOf(latest), unit: s.unit } : spoken ? { latest: spokenSigned(latest.text, words, unitW(latest.unit)), unit: '' } : { latest: latest.text, unit: latest.unit };
-    return summaryLine({ personName: si === 0 ? p.personName : null, markerName: p.names[s.markerCode] ?? s.markerCode, count, ...value, statusWord: statusWord(latest.status, words), words });
+    return summaryLine({ personName: si === 0 ? p.personName : null, markerName: p.names[s.markerCode] ?? s.markerCode, count, ...value, statusWord: !isSigned(latest) && latest.unread ? '' : statusWord(latest.status, words), words });
   }).join('; ');
   const summary = summaryText(false);
   const summarySpoken = p.series.some((s) => resultsOf(s).length > 0 && isSigned(latestOf(s))) ? summaryText(true) : null;
@@ -172,7 +172,7 @@ export function TrendChart(p: TrendChartProps) {
   const sel = p.series.find((s) => s.markerCode === p.selected) ?? p.series[0];
   const lastPt = sel?.points[sel.points.length - 1];
   const lastPrinted = lastPt ? p.printed?.[lastPt.id] : undefined;
-  const selLabel = sel && lastPt ? (lastPrinted && lastPt.status !== 'no_range' ? convertedBandLabel({ markerName: p.names[sel.markerCode] ?? sel.markerCode, printed: lastPrinted, approx: lastPrinted.approx ?? null, words }) : bandLabel({ markerName: p.names[sel.markerCode] ?? sel.markerCode, band: lastPt.band, unit: sel.unit, words })) : '';
+  const selLabel = sel && lastPt ? (lastPrinted && lastPt.status !== 'no_range' ? convertedBandLabel({ markerName: p.names[sel.markerCode] ?? sel.markerCode, printed: lastPrinted, approx: lastPrinted.approx ?? null, words }) : bandLabel({ markerName: p.names[sel.markerCode] ?? sel.markerCode, band: lastPt.band, unit: sel.unit, words, ...(lastPt.unread ? { unread: lastPt.unread } : {}) })) : '';
   const steps = bandSteps(sel);
   const changed = steps.length > 1 ? steps[steps.length - 1] : undefined;
   // with nothing to draw the table is the chart: no toggle, legend or key
@@ -224,8 +224,8 @@ export function TrendChart(p: TrendChartProps) {
               <Text style={{ ...body, marginBottom: 0 }}>{many ? [p.names[s.markerCode] ?? s.markerCode, isSigned(pt) ? pt.text : valueOf(pt)].join(' ') : isSigned(pt) ? pt.text : valueOf(pt)}</Text>
               {isSigned(pt) ? <Text testID={`trend-row-nochart-${pt.id}`} style={{ ...body, color: c.onSurfaceVariant, marginBottom: 0 }}>{t('trends.table.notDrawn')}</Text> : null}
               <Text style={{ ...body, marginBottom: 0 }}>{pt.unit}</Text>
-              <RangeStatus state={pt.status} size={kind} testId={`trend-table-status-${pt.id}`} sourceDeleted={pt.sourceDeleted} deletedIds={{ chip: `trend-table-source-${pt.id}-chip-sourceDeleted` }} />
-              {pt.status !== 'no_range' ? <Text style={{ ...body, marginBottom: 0 }}>{isSigned(pt) ? signedRange(pt, words) : p.printed?.[pt.id] ? `${p.printed[pt.id]!.text} ${p.printed[pt.id]!.unit}` : bandText(pt, words)}</Text> : null}
+              <RangeStatus none={!isSigned(pt) && !!pt.unread} state={pt.status} size={kind} testId={`trend-table-status-${pt.id}`} sourceDeleted={pt.sourceDeleted} deletedIds={{ chip: `trend-table-source-${pt.id}-chip-sourceDeleted` }} />
+              {!isSigned(pt) && pt.unread ? <Text style={{ ...body, marginBottom: 0 }}>{keepSign(unreadWords(pt.unread, words.asPrinted))}</Text> : pt.status !== 'no_range' ? <Text style={{ ...body, marginBottom: 0 }}>{isSigned(pt) ? signedRange(pt, words) : p.printed?.[pt.id] ? `${p.printed[pt.id]!.text} ${p.printed[pt.id]!.unit}` : bandText(pt, words)}</Text> : null}
               {!pt.verified ? <StatusChip kind="unverified" size={kind} testId={`trend-table-status-${pt.id}`} /> : null}
               {(isSigned(pt) ? pt.corrected : isCorrected(pt)) ? <StatusChip kind="corrected" size={kind} testId={`trend-table-corrected-${pt.id}`} /> : null}
               </View>

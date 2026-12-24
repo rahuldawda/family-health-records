@@ -1,0 +1,52 @@
+// STORY-026 (docs/clinical/range-scale-mismatch.md): the chart page's latest value and point details for a printed range that decides nothing (web). Synthetic values only.
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { buildSeries, type ChartRow } from '@fhr/core';
+import { byTestId, renderSettled, resetRender, textOf } from './helpers/mini-render.ts';
+import { val } from './helpers/summary-fixtures.ts';
+
+const seen: { open?: (ids: string[]) => void; ranges: (string | null)[] } = { ranges: [] };
+vi.mock('react', async (load) => ({ ...(await load<typeof import('react')>()), ...(await import('./helpers/mini-render.ts')).hooks }));
+vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string, v?: { range?: string }) => (v?.range === undefined ? k : `${k}[${v.range}]`) }) }));
+vi.mock('../src/trends/TrendChart.tsx', () => ({ TrendChart: (p: { onOpen: (ids: string[]) => void }) => { seen.open = p.onOpen; return null; } }));
+vi.mock('../src/trends/PointDetails.tsx', () => ({ PointDetails: (p: { cards: { rangeText: string | null }[] }) => { seen.ranges = p.cards.map((c) => c.rangeText); return null; } }));
+vi.mock('../src/trends/AddTest.tsx', () => ({ AddTest: () => null }));
+vi.mock('../src/trends/useSize.ts', () => ({ useWidth: () => [{ current: null }, 360] }));
+vi.mock('../src/Heading.tsx', () => ({ PageTitle: () => null }));
+vi.mock('../src/corrections/useValueSheet.ts', () => ({ useValueSheet: () => ({ sheet: null, open: () => {}, close: () => {} }) }));
+vi.mock('../src/DisclaimerFooter.tsx', () => ({ DisclaimerFooter: () => null }));
+
+const { TrendScreen } = await import('../src/trends/TrendScreen.tsx');
+
+const unread = { flag: null, ref_low: null, ref_high: null, ref_range_text: 'Desirable < 2.6' };
+const row = (o: Partial<ChartRow> = {}): ChartRow => ({ ...val('LDL_C', '182', '2026-03-12', unread), id: 'a', ...o });
+const mmol = () => row({ value_original: '3.7', unit_original: 'mmol/L', value_normalised: 143.08 });
+
+async function screen(r: ChartRow) {
+  resetRender();
+  const el = <TrendScreen plan={{ kind: 'test', code: 'LDL_C' }} series={buildSeries([r])} rows={[r]} personId={r.profile_id} read={async () => ({ ok: true, rows: [r] })}
+    person={null} personName="Asha" calm={false} online wide={false} onBack={() => {}} onOpenOwn={() => {}} />;
+  await renderSettled(el);
+  seen.open!(['a']);
+  return renderSettled(el);
+}
+beforeEach(resetRender);
+
+describe('STORY-026 the latest value block and point details (web)', () => {
+  it('STORY-026 the latest value has no status pill and shows the printed words', async () => {
+    const tree = await screen(row());
+    expect(byTestId(tree, 'trend-latest-pill')).toBeNull();
+    expect(textOf([byTestId(tree, 'trend-latest')!])).not.toContain('status.noRange');
+    expect(textOf([byTestId(tree, 'trend-latest-range')!]).replace(/\s+/g, ' ')).toContain('trends.details.range[Desirable < 2.6]');
+    expect(seen.ranges.map((r) => r?.replace(/\s+/g, ' ') ?? r)).toEqual(['trends.details.range[Desirable < 2.6]']);
+  });
+  it('STORY-026 a converted value says the words are as printed', async () => {
+    const tree = await screen(mmol());
+    expect(textOf([byTestId(tree, 'trend-latest-range')!]).replace(/\s+/g, ' ')).toContain('trends.details.range[Desirable < 2.6 trends.words.asPrinted]');
+    expect(seen.ranges.map((r) => r?.replace(/\s+/g, ' ') ?? r)).toEqual(['trends.details.range[Desirable < 2.6 trends.words.asPrinted]']);
+  });
+  it('STORY-026 control: no range printed adds no words', async () => {
+    const tree = await screen(row({ ref_range_text: null }));
+    expect(byTestId(tree, 'trend-latest-range')).toBeNull();
+    expect(seen.ranges.map((r) => r?.replace(/\s+/g, ' ') ?? r)).toEqual([null]);
+  });
+});

@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEve
 import { useTranslation } from 'react-i18next';
 import {
   CHART_SIZES, bandLabel, convertedBandLabel, bandSteps, dashArrayOf, dayMonthYear, layoutChart, pointLabel, pointSentence, seriesStyle, statusWord, summaryLine, unitWords as unitWordsOf, fitYearSlot,
-  chartNotes, isSigned, latestOf, resultsOf, signedOf, signedRange, signedSentence, spokenSigned,
+  chartNotes, isSigned, keepSign, latestOf, resultsOf, signedOf, signedRange, signedSentence, spokenSigned, unreadWords,
   type Layout, type PlacedPoint, type Point, type Result, type Series,
 } from '@fhr/core';
 import { newestLineTexts, notDrawnText } from '@fhr/ui';
@@ -153,7 +153,7 @@ export function TrendChart(p: TrendChartProps) {
     if (count === 0) return '';
     const latest: Result = latestOf(s);
     const value = !isSigned(latest) ? { latest: valueOf(latest), unit: s.unit } : spoken ? { latest: spokenSigned(latest.text, words, unitW(latest.unit)), unit: '' } : { latest: latest.text, unit: latest.unit };
-    return summaryLine({ personName: si === 0 ? p.personName : null, markerName: p.names[s.markerCode] ?? s.markerCode, count, ...value, statusWord: statusWord(latest.status, words), words });
+    return summaryLine({ personName: si === 0 ? p.personName : null, markerName: p.names[s.markerCode] ?? s.markerCode, count, ...value, statusWord: !isSigned(latest) && latest.unread ? '' : statusWord(latest.status, words), words });
   }).join('; ');
   const summary = summaryText(false);
   const summarySpoken = p.series.some((s) => resultsOf(s).length > 0 && isSigned(latestOf(s))) ? summaryText(true) : null;
@@ -169,7 +169,7 @@ export function TrendChart(p: TrendChartProps) {
   const sel = p.series.find((s) => s.markerCode === p.selected) ?? p.series[0];
   const lastPt = sel?.points[sel.points.length - 1];
   const lastPrinted = lastPt ? p.printed?.[lastPt.id] : undefined;
-  const selLabel = sel && lastPt ? (lastPrinted && lastPt.status !== 'no_range' ? convertedBandLabel({ markerName: p.names[sel.markerCode] ?? sel.markerCode, printed: lastPrinted, approx: lastPrinted.approx ?? null, words }) : bandLabel({ markerName: p.names[sel.markerCode] ?? sel.markerCode, band: lastPt.band, unit: sel.unit, words })) : '';
+  const selLabel = sel && lastPt ? (lastPrinted && lastPt.status !== 'no_range' ? convertedBandLabel({ markerName: p.names[sel.markerCode] ?? sel.markerCode, printed: lastPrinted, approx: lastPrinted.approx ?? null, words }) : bandLabel({ markerName: p.names[sel.markerCode] ?? sel.markerCode, band: lastPt.band, unit: sel.unit, words, ...(lastPt.unread ? { unread: lastPt.unread } : {}) })) : '';
   const steps = bandSteps(sel);
   const changed = steps.length > 1 ? steps[steps.length - 1] : undefined;
 
@@ -284,12 +284,12 @@ export function TrendChart(p: TrendChartProps) {
                       <td data-label={t('trends.table.unit')}>{wholeUnits(pt.unit)}</td>
                       <td data-label={t('trends.table.status')}>
                         <div className="trend-statuses">
-                          <RangeStatus state={pt.status} size={calm ? 'calm' : 'standard'} testId={`trend-table-status-${pt.id}`} sourceDeleted={pt.sourceDeleted} deletedIds={{ chip: `trend-table-source-${pt.id}-chip-sourceDeleted` }} />
+                          <RangeStatus none={!isSigned(pt) && !!pt.unread} state={pt.status} size={calm ? 'calm' : 'standard'} testId={`trend-table-status-${pt.id}`} sourceDeleted={pt.sourceDeleted} deletedIds={{ chip: `trend-table-source-${pt.id}-chip-sourceDeleted` }} />
                           {!pt.verified ? <StatusChip kind="unverified" size={calm ? 'calm' : 'standard'} testId={`trend-table-status-${pt.id}`} /> : null}
                           {p.corrected?.has(pt.id) ? <StatusChip kind="corrected" size={calm ? 'calm' : 'standard'} testId={`trend-table-status-${pt.id}`} /> : null}
                         </div>
                       </td>
-                      <td data-label={t('trends.table.range')}>{pt.status === 'no_range' ? '' : <span>{wholeUnits(isSigned(pt) ? signedRange(pt, words) ?? '' : p.printed?.[pt.id] ? `${p.printed[pt.id]!.text} ${p.printed[pt.id]!.unit}` : bandText(pt, words))}</span>}</td>
+                      <td data-label={t('trends.table.range')}>{!isSigned(pt) && pt.unread ? <span>{wholeUnits(keepSign(unreadWords(pt.unread, words.asPrinted)))}</span> : pt.status === 'no_range' ? '' : <span>{wholeUnits(isSigned(pt) ? signedRange(pt, words) ?? '' : p.printed?.[pt.id] ? `${p.printed[pt.id]!.text} ${p.printed[pt.id]!.unit}` : bandText(pt, words))}</span>}</td>
                       {sourceColumn ? (
                         <td className="trend-source" data-label={t('trends.table.source')}>
                           {/* one box for both, so that in a card they stand under each other in the value's place */}

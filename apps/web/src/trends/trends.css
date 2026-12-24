@@ -37,6 +37,7 @@ html[data-ui-mode='calm'] .trends-row-latest { font-size: var(--type-calm-title-
 .trend-latest__unit { font-size: var(--type-title-size); line-height: var(--type-title-line); font-weight: var(--type-title-weight); }
 .trend-latest--calm .trend-latest__value { font-size: var(--type-calm-hero-size); line-height: var(--type-calm-hero-line); }
 .trend-latest--calm .trend-latest__unit { font-size: var(--type-calm-title-size); line-height: var(--type-calm-title-line); }
+.trend-latest__range { flex-basis: 100%; }
 .trend-group { box-sizing: border-box; min-width: 0; margin: var(--space-3) 0; padding: var(--space-3); border-radius: var(--radius-md); background: var(--color-surface-container); }
 .trend-group .trend-solid { stroke: var(--color-surface-container); }
 .trend-group .trend-hollow { fill: var(--color-surface-container); }

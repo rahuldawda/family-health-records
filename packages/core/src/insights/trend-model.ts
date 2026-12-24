@@ -47,6 +47,8 @@ export interface TestEntry {
   unit: string; count: number;
   latest: Result; /** The newest result's value as the row shows it ("142", "<50"). */ latestText: string;
   lastDate: string; status: Status; verified: boolean; sourceDeleted: boolean;
+  /** The newest result's printed range decides nothing: no status, these words. */
+  unread?: Point['unread'];
 }
 const hasResults = (s: Series): boolean => s.points.length > 0 || signedOf(s).length > 0;
 export function testEntry(s: Series): TestEntry | null {
@@ -55,6 +57,7 @@ export function testEntry(s: Series): TestEntry | null {
   return {
     code: s.markerCode, name: markerName(s.markerCode), group: groupOf(s.markerCode), unit: isSigned(latest) ? latest.unit : s.unit, count: s.points.length + signedOf(s).length,
     latest, latestText: isSigned(latest) ? latest.text : String(latest.value), lastDate: latest.date, status: latest.status, verified: latest.verified, sourceDeleted: latest.sourceDeleted,
+    ...(!isSigned(latest) && latest.unread ? { unread: latest.unread } : {}),
   };
 }
 
@@ -180,7 +183,7 @@ export function pointInfo(p: Point, row: ChartRow | undefined, markerCode: strin
     approx = lo !== null && hi !== null ? `${lo} to ${hi} ${p.unit}` : hi !== null ? `${hi} ${p.unit}` : lo !== null ? `${lo} ${p.unit}` : null;
   }
   return {
-    id: p.id, seriesKey: markerCode, seriesName: markerName(markerCode), date: p.date, status: p.status, statusWord: statusWord(p.status, words),
+    id: p.id, seriesKey: markerCode, seriesName: markerName(markerCode), date: p.date, status: p.status, statusWord: p.unread ? '' : statusWord(p.status, words),
     valueText: shown && shown.value !== null ? shown.text : String(p.value), unit: shown && shown.value !== null ? shown.unit : p.unit,
     rangeText: p.status === 'no_range' ? null : rangeText(p.band),
     verified: p.verified, sourceDeleted: p.sourceDeleted,

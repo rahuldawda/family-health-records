@@ -35,6 +35,7 @@ export function summaryWords(t: SummaryT): SummaryT {
       case 'trends.words.orUnder': return t('trends.words.orUnder', vars);
       case 'trends.words.orOver': return t('trends.words.orOver', vars);
       case 'trends.words.reportRange': return t('trends.words.reportRange', vars);
+      case 'trends.words.asPrinted': return t('trends.words.asPrinted', vars);
       case 'trends.details.range': return t('trends.details.range', vars);
       default: return key;
     }

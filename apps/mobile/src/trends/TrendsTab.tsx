@@ -38,20 +38,20 @@ function Row({ e, calm, row, onOpen, focusRef }: { e: TestEntry; calm: boolean; 
   const env = useTextEnv();
   const card = row ? cardForRow(row) : null;
   const rangeRow = card ? lineRowOf(card) : null;
-  const range = card && card.status !== 'no_range' ? keepSign(rangeLine(card, env) ?? '') || null : null;
+  const range = card ? keepSign(rangeLine(card, env) ?? '') || null : null;
   const size = calm ? 'calm' : 'standard';
   // a sign is said in words
   const latestSaid = isSigned(e.latest) ? spokenSigned(e.latestText, words, unitWords(e.unit)) : t('trends.row.latest', { value: e.latestText, unit: e.unit });
   return (
     <NavRow
       testID={`trends-row-${e.code}`} onPress={onOpen} {...(focusRef ? { focusRef } : {})}
-      accessibilityLabel={[name, t('trends.row.count', { count: e.count }), latestSaid, word, ...(e.latest.sourceDeleted ? [t('status.sourceDeleted')] : []), ...(e.verified ? [] : [t('status.unverified')]), ...(range !== null ? [range] : []), t('trends.row.last', { date: dayMonthYear(e.lastDate) })].join('. ')}
+      accessibilityLabel={[name, t('trends.row.count', { count: e.count }), latestSaid, ...(e.unread ? [] : [word]), ...(e.latest.sourceDeleted ? [t('status.sourceDeleted')] : []), ...(e.verified ? [] : [t('status.unverified')]), ...(range !== null ? [range] : []), t('trends.row.last', { date: dayMonthYear(e.lastDate) })].join('. ')}
     >
       <Text style={{ ...line, fontWeight: '700' }}>{name}</Text>
       <Text testID={`trends-row-latest-${e.code}`} style={[sc.heading, { color: c.onSurface, fontWeight: '700', fontVariant: ['tabular-nums'] }]}>{t('trends.row.latest', { value: e.latestText, unit: e.unit })}</Text>
       {e.verified
-        ? <RangeStatus state={e.status} size={size} testId={`trends-row-status-${e.code}`} sourceDeleted={e.latest.sourceDeleted} />
-        : <View testID={`trends-row-status-${e.code}`} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}><RangeStatus state={e.status} size={size} testId={`trends-row-pill-${e.code}`} sourceDeleted={e.latest.sourceDeleted} /><StatusChip kind="unverified" size={size} testId={`trends-row-${e.code}`} /></View>}
+        ? <RangeStatus none={!!e.unread} state={e.status} size={size} testId={`trends-row-status-${e.code}`} sourceDeleted={e.latest.sourceDeleted} />
+        : <View testID={`trends-row-status-${e.code}`} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}><RangeStatus none={!!e.unread} state={e.status} size={size} testId={`trends-row-pill-${e.code}`} sourceDeleted={e.latest.sourceDeleted} /><StatusChip kind="unverified" size={size} testId={`trends-row-${e.code}`} /></View>}
       {rangeRow ? <RangeLine {...rangeRow} unverified={!e.verified} look={size} testId={`trends-row-rangeline-${e.code}`} /> : null}
       {range !== null ? <Text testID={`trends-row-range-${e.code}`} style={line}>{range}</Text> : null}
       <Text testID={`trends-row-count-${e.code}`} style={dim}>{t('trends.row.count', { count: e.count })}</Text>
