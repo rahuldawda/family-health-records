@@ -15,6 +15,10 @@ export interface ReportValuesProps {
   calm: boolean;
   onSee: (value: ListedValue) => void;
   onRetry: () => void;
+  /** STORY-114: present for a person who may change this report; `from` finds what focus goes back to. */
+  onCorrect?: (value: ListedValue, from: string) => void;
+  /** The values that carry the "Corrected" mark. */
+  corrected?: ReadonlySet<string>;
 }
 
 /** DF-3 "Values in this report" (S5-B10, STORY-015 AC3): a table from 900 px in Standard, else one card a value. Nothing is drawn for a report with no values. */
@@ -52,11 +56,25 @@ export function ReportValues(p: ReportValuesProps) {
         <span className="report-value-state">
           {v.state ? <RangeStatus state={v.state} size={size} testId={`report-value-status-${v.id}`} /> : null}
           {v.unverified ? <span data-testid={`report-value-unverified-${v.id}`}><StatusChip kind="unverified" size={size} testId={`report-value-status-${v.id}`} /></span> : null}
+          {p.corrected?.has(v.id) ? <StatusChip kind="corrected" size={size} testId={`report-value-status-${v.id}`} /> : null}
           {v.waiting ? <span className="chip report-chip report-chip--waiting" data-testid={`report-value-tocheck-${v.id}`}>{t('reports.values.toCheck')}</span> : null}
         </span>
       ),
       range: range ? <span data-testid={`report-value-range-${v.id}`}>{range}</span> : null,
       cellRange: bare ? <span data-testid={`report-value-range-${v.id}`}>{bare}</span> : null,
+      // a value still to check is answered in "Values to check", not corrected
+      correct: p.onCorrect && !v.waiting ? (
+        <>
+          <button
+            type="button" className="btn btn-outlined report-see report-correct" data-testid={`report-value-change-${v.id}`} aria-disabled={offlineNow || undefined}
+            aria-label={p.date ? t('changes.correctLabel', { test: v.name, value: `${v.value} ${v.unit}`.trim(), date: p.date }) : t('changes.correctLabelUndated', { test: v.name, value: `${v.value} ${v.unit}`.trim() })}
+            onClick={() => { if (!offlineNow) p.onCorrect?.(v, `[data-testid="report-value-change-${CSS.escape(v.id)}"]`); }}
+          >
+            {t('changes.correct')}
+          </button>
+          {offlineNow ? <span className="note report-correct-offline">{t('changes.offline')}</span> : null}
+        </>
+      ) : null,
       see: p.inTrash
         ? <span data-testid={`report-value-deleted-${v.id}`}><StatusChip kind="sourceDeleted" size={size} testId={`report-value-status-${v.id}`} /></span>
         : (
@@ -79,7 +97,7 @@ export function ReportValues(p: ReportValuesProps) {
         </thead>
         <tbody>
           {p.values.map((v) => { const c = parts(v); return (
-            <tr key={v.id} data-testid={`report-value-${v.id}`}><th scope="row">{c.name}</th><td>{c.value}</td><td>{c.state}</td><td data-label={t('trends.table.range')}>{c.cellRange}</td><td>{c.see}</td></tr>
+            <tr key={v.id} data-testid={`report-value-${v.id}`}><th scope="row">{c.name}</th><td>{c.value}</td><td>{c.state}</td><td data-label={t('trends.table.range')}>{c.cellRange}</td><td>{c.see}{c.correct}</td></tr>
           ); })}
         </tbody>
       </table>
@@ -94,6 +112,7 @@ export function ReportValues(p: ReportValuesProps) {
           <p>{c.state}</p>
           {c.range ? <p>{c.range}</p> : null}
           <p>{c.see}</p>
+          {c.correct ? <p>{c.correct}</p> : null}
         </li>
       ); })}
     </ul>

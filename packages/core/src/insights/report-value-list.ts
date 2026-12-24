@@ -65,6 +65,12 @@ export function createReportValues(read: ReportValuesLoad) {
       if (mine !== seq) return;
       set(r.ok ? { status: 'ready', values: listReportValues(r.values) } : { status: 'error', values: [] });
     },
+    /** A quiet re-read after a correction: what is drawn stays until the new values are there, and stays when they cannot be read. */
+    async refresh(documentId: string): Promise<void> {
+      const mine = ++seq;
+      const r = await read(documentId).catch(() => ({ ok: false as const }));
+      if (mine === seq && r.ok) set({ status: 'ready', values: listReportValues(r.values) });
+    },
   };
 }
 export type ReportValuesController = ReturnType<typeof createReportValues>;
