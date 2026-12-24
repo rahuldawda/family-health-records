@@ -1,6 +1,7 @@
 import { resolve } from 'node:path';
 import { defineConfig, devices } from '@playwright/test';
 import { readTimings, shardOf, specFiles } from './e2e-shards/plan.mjs';
+import { applyCiFont } from './local-font/local-font.mjs';
 
 const PORT = 4173;
 // FHR_PREVIEW_PORT: scripts/ci/test-local.sh gives each worktree its own preview port; CI leaves it unset.
@@ -14,6 +15,9 @@ process.env.E2E_PRIVACY_CONTACT_EMAIL = 'example-person-who-answers-privacy-ques
 // CI's web-e2e shards: "3/12" runs that shard's files, chosen by measured time (e2e-shards/plan.mjs). Unset (local runs): everything.
 const shard = process.env.FHR_E2E_SHARD ? shardOf(process.env.FHR_E2E_SHARD, specFiles(resolve(import.meta.dirname, '../../e2e/web')), readTimings()) : undefined;
 const inShard = (project: 'chromium' | 'firefox' | 'webkit') => (shard ? { testMatch: shard.files[project].map((file) => `**/e2e/web/${file}`) } : {});
+
+// Local runs only: the browsers use CI's system font, so width faults show here (docs/CI.md, "Local font").
+applyCiFont();
 
 export default defineConfig({
   testDir: '../../e2e/web',

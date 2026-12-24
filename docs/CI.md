@@ -1070,6 +1070,8 @@ reuses this worktree's running Supabase stack or starts it with `start-supabase.
 serves it on 4173 and runs Playwright with `FHR_CHROMIUM_PATH` pointing at the preinstalled Chromium. Every start waits on a real readiness signal with a bound. It prints one summary table and exits non-zero on any failure.
 Without `--keep` it then stops what it started (by pid), removes the CA from the Auth container and stops a stack it started itself; a stack that was already up stays up.
 `--keep` leaves the stand-in, shim, functions and preview up: the next run reuses them (13 to 20 s for one story's specs); `pnpm test:local --down` stops them.
+**Local font.** Outside CI, on Linux, `apps/web/playwright.config.ts` sets `FONTCONFIG_FILE` to `apps/web/local-font/fonts.conf`, so the browsers of `pnpm test:local web` and `pnpm e2e:web` draw `system-ui` in DejaVu Sans as CI's ubuntu-26.04 runner does (the sandbox would pick Inter, which is narrower).
+Without DejaVu Sans one warning line is printed and nothing changes; a `FONTCONFIG_FILE` you set yourself wins. macOS and Windows are not touched.
 Logs: `/tmp/fhr-local-<uid>/logs/`. The release-artefact check (`check-no-standin-in-artefacts` on `apps/web/dist`) runs at the end when that folder exists.
 
 Sandbox-only plumbing it handles: the egress proxy re-signs HTTPS, so the edge runtime container cannot download `npm:@supabase/supabase-js` (every function would answer 502 `UnknownIssuer`). The runner fills the edge runtime's Deno cache volume once with a throw-away
