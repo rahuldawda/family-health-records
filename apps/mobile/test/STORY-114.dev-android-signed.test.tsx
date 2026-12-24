@@ -122,6 +122,21 @@ describe('STORY-114 correcting a result in words to another (Android)', () => {
     await type('correct-field', 'Trace'); await press('correct-next'); await pick('reason-option-read_wrong'); await press('reason-save');
     expect(server.sent as CorrectionRequest[]).toEqual([expect.objectContaining({ p_value_original: 'Trace', p_unit_original: '', p_value_normalised: null, p_unit_normalised: null, p_marker_code: 'URINE_PROTEIN', p_reason_code: 'read_wrong' })]);
   });
+  it('STORY-114 a stored word opens letters and has no "Type a word instead"', async () => {
+    await open();
+    expect(el('correct-field').props.numeric).toBe(false);
+    expect(has('correct-word')).toBe(false);
+  });
+  it('STORY-114 a stored number opens the number pad, with the button between the field and the sign', async () => {
+    await draw(); await press('value-correct');
+    expect(el('correct-field').props.numeric).toBe(true);
+    const ids: string[] = [];
+    const walk = (list: (Node | string)[]) => { for (const n of list) { if (typeof n === 'string') continue; if (typeof n.props.testID === 'string') ids.push(n.props.testID); walk(n.children); } };
+    walk(tree);
+    expect(ids.indexOf('correct-word')).toBeGreaterThan(ids.indexOf('correct-field'));
+    expect(ids.indexOf('correct-word')).toBeLessThan(ids.indexOf('correct-sign'));
+    expect(el('correct-word').props).toMatchObject({ kind: 'text', compact: true, label: 'changes.typeWord' });
+  });
   it('STORY-114 what is neither a word nor a number is refused', async () => {
     await open();
     await type('correct-field', 'maybe'); await press('correct-next');
@@ -140,7 +155,17 @@ describe('STORY-114 correcting a result in words to another (Android)', () => {
   });
   it('STORY-114 a number read as "0" to "Nil"', async () => {
     server.value = { ...nil, valueOriginal: '0', unitOriginal: 'mg/dL', valueNormalised: 0, unitNormalised: 'mg/dL' }; await draw(); await press('value-correct');
+    expect(el('correct-field').props.numeric).toBe(true);
+    const node = { focus: vi.fn(), blur: vi.fn() };
+    (el('correct-field').props.inputRef as { current: unknown }).current = node;
+    await type('correct-field', '1');
+    await press('correct-word');
     expect(el('correct-field').props.numeric).toBe(false);
+    expect(el('correct-field').props.value).toBe('1');
+    expect(node.focus).toHaveBeenCalledTimes(1);
+    expect(has('correct-word')).toBe(false);
+    await type('correct-field', 'maybe'); await press('correct-next');
+    expect(textOf(el('correct-field-error').children)).toBe('changes.wordOnly');
     await type('correct-field', 'Nil');
     expect(has('correct-sign')).toBe(false);
     await press('correct-next'); await pick('reason-option-read_wrong'); await press('reason-save');

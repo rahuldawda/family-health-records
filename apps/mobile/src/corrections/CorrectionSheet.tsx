@@ -4,7 +4,7 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState, useSyn
 import { AccessibilityInfo, findNodeHandle, Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
-import { REASON_CODES, REASON_COUNT_FROM, REASON_MAX, afterCorrection, allowedUnits, createCorrection, markerName, reasonLength, testOptions, wordForm, type CorrectionState, type CorrectionStore, type CorrectionValue, type ReasonCode } from '@fhr/core';
+import { REASON_CODES, REASON_COUNT_FROM, REASON_MAX, afterCorrection, allowedUnits, createCorrection, isTextResult, markerName, reasonLength, testOptions, wordForm, type CorrectionState, type CorrectionStore, type CorrectionValue, type ReasonCode } from '@fhr/core';
 import { radius, size, space } from '@fhr/ui';
 import { DisclaimerFooter } from '../DisclaimerFooter.tsx';
 import { KeyboardSafe } from '../keyboard-safe.tsx';
@@ -255,6 +255,19 @@ function Edit(p: StepProps & { v: CorrectionValue }) {
   const [titled] = useState(() => !st.problem && !st.fieldIssue);
   const field = useRef<ComponentRef<typeof View>>(null);
   const units = allowedUnits(st.fields.markerCode ?? undefined);
+  // a stored word opens letters; a stored number opens the number pad until a word is asked for
+  const letters = isTextResult(v.valueOriginal ?? '') || !!st.fields.words;
+  const input = useRef<ComponentRef<typeof TextInput>>(null);
+  const asked = useRef(false);
+  useEffect(() => {
+    const node = input.current;
+    if (!asked.current || !node) return;
+    asked.current = false;
+    // left and taken again, so that the keyboard opens with letters also when the field still has the focus
+    node.blur();
+    node.focus();
+    focusNode({ handleOf: (n) => findNodeHandle(n as never) ?? null, setFocus: (h) => AccessibilityInfo.setAccessibilityFocus(h) }, node);
+  }, [st.fields.words]);
   const test = st.fields.markerCode ? markerName(st.fields.markerCode) : testName(v);
   const label = { color: c.onSurface, marginTop: space[3], fontWeight: '600' } as const;
   const stored = useNow(v);
@@ -272,9 +285,10 @@ function Edit(p: StepProps & { v: CorrectionValue }) {
       <Body testID="correct-now" spoken={stored.signed ? [tidy(t('changes.appHas', stored.said)), range].join('\n') : undefined}>{appHas}</Body>
       {/* no autoFocus: the keyboard would cover the picture (contract section 3) */}
       <View ref={field} testID="correct-field-group" collapsable={false}>
-        <ReviewField label={t('changes.field')} value={st.fields.value} testID="correct-field" numeric={false} invalid={st.fieldIssue === 'number' || st.fieldIssue === 'numberOnly' || st.fieldIssue === 'word'} onChangeText={(x) => store.setValue(x)} />
+        <ReviewField label={t('changes.field')} value={st.fields.value} testID="correct-field" inputRef={input} numeric={!letters} invalid={st.fieldIssue === 'number' || st.fieldIssue === 'numberOnly' || st.fieldIssue === 'word'} onChangeText={(x) => store.setValue(x)} />
         {error ? <Shown seq={st.focusSeq} from={field}><ErrorLine quiet testID="correct-field-error">{error}</ErrorLine></Shown> : null}
       </View>
+      {letters ? null : <Button kind="text" compact testID="correct-word" label={t('changes.typeWord')} onPress={() => { asked.current = true; store.typeWords(); }} />}
       {inWords ? null : (
         <>
           <Text style={[sc.body, label]}>{t('changes.sign.label')}</Text>

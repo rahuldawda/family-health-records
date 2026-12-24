@@ -34,7 +34,8 @@ export function reasonIssue(code: ReasonCode | null, text: string): ReasonIssue 
 /** What a value holds now: the three things that can be corrected. `value` is as printed, a sign included. */
 export interface Content { markerCode: string | null; value: string; unit: string }
 /** What is typed. `value` is the number only, `sign` the choice beside it (absent: none). `unit` is null until one that fits the test is chosen: never one the person did not pick. */
-export interface CorrectionFields { markerCode: string | null; value: string; unit: string | null; sign?: ValueSign }
+/** `words`: "Type a word instead" was pressed on a stored number. */
+export interface CorrectionFields { markerCode: string | null; value: string; unit: string | null; sign?: ValueSign; words?: true }
 
 /** The fields start with the current content. A unit the dictionary does not list for the test is left for the person to choose. */
 export function startFields(now: Content): CorrectionFields {
@@ -80,7 +81,7 @@ function checkWords(now: Content, f: CorrectionFields): CorrectionCheck {
 /** STORY-114 AC4: no number, a unit that does not fit, or nothing changed: nothing is sent. The same number written another way is no change of the number. */
 export function checkCorrection(now: Content, f: CorrectionFields): CorrectionCheck {
   if (isTextResult(f.value.trim())) return checkWords(now, f);
-  if (wordForm(now, f.value)) return { ok: false, issue: 'word' };
+  if (wordForm(now, f.value) || (f.words && !readsAsNumber(f.value))) return { ok: false, issue: 'word' };
   if (SIGN_TYPED.test(f.value)) return { ok: false, issue: 'numberOnly' };
   // commas are read by the report parser's rule; what is stored is what was typed
   const typed = f.value.trim();

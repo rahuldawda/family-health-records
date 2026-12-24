@@ -144,9 +144,20 @@ describe('STORY-114 between a word and a number (web)', () => {
     expect(out).toContain('data-testid="correct-unit"');
     expect(out).toContain('Choose');
   });
-  it('STORY-114 a number with a word typed shows the word form, and the keyboard has letters from the start', () => {
+  it('STORY-114 a stored number opens the number pad, with the button under the error and above the sign', () => {
+    const out = step(EditStep, nil({ valueOriginal: '12', unitOriginal: 'mg/dL' }), { fieldIssue: 'number' });
+    expect(out).toMatch(/inputmode="decimal"/i);
+    expect(out).toContain('Type a word instead, such as Nil');
+    expect(out.indexOf('correct-field-error"')).toBeLessThan(out.indexOf('correct-word"'));
+    expect(out.indexOf('correct-word"')).toBeLessThan(out.indexOf('correct-sign"'));
+  });
+  it('STORY-114 a stored word opens letters and has no such button', () => {
+    const out = step(EditStep, nil());
+    expect(out).toMatch(/inputmode="text"/i);
+    expect(out).not.toContain('correct-word');
+  });
+  it('STORY-114 a number with a word typed shows the word form', () => {
     const n = nil({ valueOriginal: '0', unitOriginal: 'mg/dL' });
-    expect(step(EditStep, n)).toMatch(/inputmode="text"/i);
     const out = step(EditStep, n, { fields: { markerCode: 'URINE_PROTEIN', value: 'Nil', unit: 'mg/dL' } });
     expect(out).not.toContain('correct-sign');
     expect(out).toContain('data-testid="correct-unit"');

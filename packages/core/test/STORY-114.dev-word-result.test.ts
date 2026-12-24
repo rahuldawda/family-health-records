@@ -58,6 +58,20 @@ describe('STORY-114 a result in words is corrected to another', () => {
     expect([wordForm(n, '12'), wordForm(n, ''), wordForm(n, 'N'), wordForm(n, 'Nil')]).toEqual([false, false, false, true]);
   });
 
+  it('STORY-114 after "Type a word instead", what is neither is not asked for as a number', () => {
+    const n = { markerCode: 'URINE_PROTEIN', value: '12', unit: 'mg/dL' };
+    for (const typed of ['', 'maybe', '1,5']) expect(check(n, { value: typed, words: true })).toEqual({ ok: false, issue: 'word' });
+    expect(check(n, { value: '14', words: true })).toEqual({ ok: true, body: numberBody('14', 'mg/dL', 14, 'mg/dL') });
+    expect(check(n, { value: 'maybe' })).toEqual({ ok: false, issue: 'number' });
+  });
+  it('STORY-114 "Type a word instead" keeps what is typed, and "Correct" starts again with a number', async () => {
+    const s = createCorrection({ api: { read: async () => ({ ok: true as const, value: { ...value, valueOriginal: '12' } }), correct: async () => ({ ok: true }) } as never, token: async () => 't' });
+    await s.open('v-1'); s.edit(); s.setValue('13'); s.typeWords();
+    expect(s.state().fields).toMatchObject({ value: '13', words: true });
+    s.back(); s.edit();
+    expect(s.state().fields.words).toBeUndefined();
+  });
+
   const value: CorrectionValue = { id: 'v-1', documentId: 'd-1', profileId: 'p-1', pageNo: 1, bbox: null, rawText: 'Protein Nil', markerCode: null, valueOriginal: 'Nil', unitOriginal: null, valueNormalised: null, unitNormalised: null, refRangeText: 'Nil', refLow: null, refHigh: null, flag: null, origin: 'parser', status: 'confirmed', version: 2, takenOn: '2026-06-14', noReport: false, docDate: '2026-06-14' };
   const store = async (correct: () => Promise<unknown>) => {
     const api = { read: vi.fn(async () => ({ ok: true as const, value })), correct: vi.fn(correct) };

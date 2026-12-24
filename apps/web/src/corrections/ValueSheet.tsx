@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { flushSync } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import {
-  REASON_CODES, REASON_COUNT_FROM, REASON_MAX, allowedUnits, cleanTyped, afterCorrection, createCorrection, wordForm, markerName, shownStatus, reasonLength, testOptions,
+  REASON_CODES, REASON_COUNT_FROM, REASON_MAX, allowedUnits, cleanTyped, afterCorrection, createCorrection, isTextResult, wordForm, markerName, shownStatus, reasonLength, testOptions,
   type CorrectionState, type CorrectionStore, type CorrectionValue, type ValueSign,
 } from '@fhr/core';
 import { DisclaimerFooter } from '../DisclaimerFooter.tsx';
@@ -104,6 +105,9 @@ export function EditStep({ state, store, value, personName, online, picture }: S
   const units = allowedUnits(f.markerCode);
   const test = f.markerCode ? markerName(f.markerCode) : value.rawText;
   const issue = state.fieldIssue;
+  const input = useRef<HTMLInputElement>(null);
+  // a stored word opens letters; a stored number opens the number pad until a word is asked for
+  const storedWord = isTextResult(value.valueOriginal ?? '');
   // while words are typed ("Nil"): no sign, and a unit only where one is printed
   const inWords = wordForm({ markerCode: value.markerCode, value: value.valueOriginal ?? '', unit: value.unitOriginal ?? '' }, f.value);
   const now = saidValue(value.valueOriginal ?? '', value.unitOriginal ?? '', usePointWords());
@@ -116,9 +120,13 @@ export function EditStep({ state, store, value, personName, online, picture }: S
       <p data-testid="correct-now"><Spoken spoken={now.signed ? tidy(t('changes.appHas', now.said)) : null}>{t('changes.appHas', now.shown)}</Spoken><br />{rangeLine(t, value)}</p>
       <Problem state={state} value={value} />
       <label className="field-label" htmlFor="correct-field">{t('changes.field')}</label>
-      <input id="correct-field" data-testid="correct-field" className="field" type="text" inputMode="text" autoComplete="off" spellCheck={false} value={f.value}
+      <input id="correct-field" data-testid="correct-field" className="field" type="text" ref={input} inputMode={storedWord || f.words ? 'text' : 'decimal'} autoComplete="off" spellCheck={false} value={f.value}
         aria-invalid={words ? true : undefined} aria-describedby={words ? 'correct-field-error' : undefined} onChange={(e) => store.setValue(cleanTyped(e.target.value))} />
       {words ? <p role="alert" id="correct-field-error" data-sheet-message className="error-text" data-testid="correct-field-error">{words}</p> : null}
+      {storedWord || f.words ? null : (
+        // drawn with the new keyboard before the field takes the focus again, within the press, so that the keyboard opens
+        <button type="button" className="btn btn-text correct-word" data-testid="correct-word" onClick={() => { flushSync(() => store.typeWords()); input.current?.focus(); }}>{t('changes.typeWord')}</button>
+      )}
       {inWords ? null : (
         <>
           <label className="field-label" htmlFor="correct-sign">{t('changes.sign.label')}</label>

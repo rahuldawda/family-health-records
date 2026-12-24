@@ -105,6 +105,8 @@ export function createCorrection(deps: CorrectionDeps) {
       move({ step: 'edit', fields: startFields(contentOf(state.value)), signs: signChoices(contentOf(state.value).value, state.signs), fieldIssue: null, problem: null, done: false, reasonCode: null, reasonText: '', reasonIssue: null });
     },
     setValue(value: string): void { set({ fields: { ...state.fields, value }, fieldIssue: null }); },
+    /** "Type a word instead": what is typed is kept. */
+    typeWords(): void { set({ fields: { ...state.fields, words: true }, fieldIssue: null }); },
     setSign(sign: ValueSign): void { set({ fields: { ...state.fields, sign }, fieldIssue: null }); },
     setUnit(unit: string | null): void { set({ fields: { ...state.fields, unit }, fieldIssue: null }); },
     openTests(): void { move({ step: 'test' }); },
