@@ -1,0 +1,2 @@
+# amendment script amend-006-not-optimised.mjs
+docs/testing/s5-protected-amendments/amend-006-not-optimised.mjs
