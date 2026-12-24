@@ -48,7 +48,7 @@ for (const calm of [false, true]) {
       await text(page, t);
       await expect.poll(() => weight(page, legend), { message: `legend ${t}%` }).toBe(t === 200 ? '500' : '700');
     }
-    await pointLocs(page).last().click({ force: true });
+    await pointLocs(page).last().press('Enter'); // not a click: in Firefox, Playwright does not scroll to a shape inside an svg
     for (const t of [100, 200, 100]) {
       await text(page, t);
       await expect.poll(() => weight(page, '.trend-card-name strong'), { message: `point details ${t}%` }).toBe(t === 200 ? '500' : '700');

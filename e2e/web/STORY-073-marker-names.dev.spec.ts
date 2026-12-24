@@ -96,7 +96,7 @@ for (const calm of [false, true]) for (const width of [320, 360]) {
       if (code === 'LDL_C' && await page.locator('.trend-legend-entry span').count()) await everyName(page, '.trend-legend-entry span', 'chart legend');
       const points = pointLocs(page);
       await expect(points.first()).toBeVisible();
-      await points.last().click({ force: true });
+      await points.last().press('Enter'); // not a click: in Firefox, Playwright does not scroll to a shape inside an svg
       await expect(page.locator('[data-testid^="trend-detail-"]').first()).toBeVisible();
       await whole(page, '.trend-card', `${code} point details`);
       if (code === 'LDL_C') await everyName(page, '.trend-card-name strong', 'point details');
