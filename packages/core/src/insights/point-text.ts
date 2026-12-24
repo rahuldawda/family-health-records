@@ -8,6 +8,8 @@ import type { Status } from './status.ts';
 export interface PointWords {
   high: string; low: string; inRange: string; noRange: string;
   unverified: string; sourceDeleted: string;
+  /** STORY-114; English "corrected" when the app passes none. */
+  corrected?: string;
   reportRange: string; under: string; over: string; to: string;
   result: string; results: string; latest: string;
   converted: string; printed: string;
@@ -19,7 +21,7 @@ export interface PointWords {
 }
 export const ENGLISH_WORDS: PointWords = {
   high: 'High', low: 'Low', inRange: 'In range', noRange: 'No range on report',
-  unverified: 'unverified', sourceDeleted: 'source deleted',
+  unverified: 'unverified', sourceDeleted: 'source deleted', corrected: 'corrected',
   reportRange: 'report range', under: 'under', over: 'over', to: 'to',
   result: 'result', results: 'results', latest: 'latest',
   converted: 'converted from the printed', printed: 'the printed',
@@ -86,7 +88,7 @@ export function signedRange(r: { refLow: number | null; refHigh: number | null; 
  * The row of a signed result, read aloud: "14 Jun 2026, under 50 milligrams per decilitre, In range, report range under 100, not on the chart", then ", unverified" and
  * ", source deleted" when true.
  */
-export function signedSentence(r: { date: string; text: string; unit: string; status: Status; refLow: number | null; refHigh: number | null; refText: string | null; verified: boolean; sourceDeleted: boolean }, o: { unitWords?: string; words?: PointWords; markerName?: string } = {}): string {
+export function signedSentence(r: { date: string; text: string; unit: string; status: Status; refLow: number | null; refHigh: number | null; refText: string | null; verified: boolean; sourceDeleted: boolean; corrected?: boolean }, o: { unitWords?: string; words?: PointWords; markerName?: string } = {}): string {
   const w = o.words ?? ENGLISH_WORDS;
   const range = r.status === 'no_range' ? null : signedRange(r, w);
   const parts = [...(o.markerName ? [o.markerName] : []), dayMonthYear(r.date), spokenSigned(r.text, w, o.unitWords ?? unitWords(r.unit)), statusWord(r.status, w)];
@@ -94,6 +96,7 @@ export function signedSentence(r: { date: string; text: string; unit: string; st
   parts.push(w.notDrawn ?? ENGLISH_WORDS.notDrawn!);
   if (!r.verified) parts.push(w.unverified);
   if (r.sourceDeleted) parts.push(w.sourceDeleted);
+  if (r.corrected) parts.push(w.corrected ?? 'corrected');
   return parts.join(', ');
 }
 
@@ -101,6 +104,8 @@ export interface SentencePoint {
   date: string; value: number; unit: string; status: Status;
   band: { low: number | null; high: number | null } | null;
   verified: boolean; sourceDeleted: boolean;
+  /** STORY-114: the value was corrected after it was in the chart. */
+  corrected?: boolean;
 }
 export interface SentenceOptions {
   /** Accepted so the caller can name the test in one place; the point sentence itself starts with the date (contract). */
@@ -125,6 +130,7 @@ export function pointSentence(p: SentencePoint, o: SentenceOptions = {}): string
   if (o.converted && p.status !== 'no_range') parts.push(convertedClause(o.converted, w));
   else if (range) parts.push(`${w.reportRange} ${range}`);
   if (!p.verified) parts.push(w.unverified);
+  if (p.corrected) parts.push(w.corrected ?? 'corrected');
   if (p.sourceDeleted) parts.push(w.sourceDeleted);
   return parts.join(', ');
 }

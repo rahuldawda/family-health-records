@@ -9,8 +9,15 @@ select plan(72);
 
 -- one signed-in statement, then back to owner SQL with a clean counter
 create function pg_temp.run(p_account text, q text) returns text language plpgsql as $f$ begin perform pg_temp.reset_rl(); return pg_temp.upd_msg(p_account, q); end $f$;
-create function pg_temp.edit(p_set text, p_doc text default 'd3', p_account text default 'a1') returns text language sql as
+-- ADR-012: the first change of a report's details needs no reason, a later one does; each field rule below is tested as a first change
+create function pg_temp.edit(p_set text, p_doc text default 'd3', p_account text default 'a1') returns text language plpgsql as $f$
+begin perform pg_temp.unmark(p_doc); return pg_temp.run(p_account, format('update public.documents set %s where id = %L', p_set, pg_temp.id(p_doc))); end $f$;
+-- and without taking the mark away: what a checked report answers
+create function pg_temp.edit_checked(p_set text, p_doc text default 'd3', p_account text default 'a1') returns text language sql as
 $f$ select pg_temp.run(p_account, format('update public.documents set %s where id = %L', p_set, pg_temp.id(p_doc))) $f$;
+-- a correction of the value of D_X_C, as the apps make it (STORY-114)
+create function pg_temp.correct(p_value text) returns text language sql as
+$f$ select pg_temp.run('a1', format('select public.correct_reading(v.id, v.version, %L, v.unit_original, %s, v.unit_normalised, v.marker_code, %L, null) from public.lab_values v where v.id = %L', p_value, p_value, 'read_wrong', pg_temp.vid('d3'))) $f$;
 create function pg_temp.review(p_set text, p_doc text default 'd3', p_account text default 'a1') returns text language sql as
 $f$ select pg_temp.run(p_account, format('update public.lab_values set %s where id = %L', p_set, pg_temp.vid(p_doc))) $f$;
 create function pg_temp.log_n(p_action text) returns int language sql as $f$ select count(*)::int from public.activity_log where action = p_action $f$;
@@ -26,7 +33,7 @@ select is((select count(*)::int from pg_policies where schemaname = 'public' and
 select is((select count(*)::int from pg_policies where schemaname = 'public' and tablename = 'lab_values' and cmd = 'UPDATE'), 1, 'STORY-059 and no other UPDATE policy on lab_values');
 select is((select array_agg(a.attname::text order by a.attname) from pg_attribute a where a.attrelid = 'public.documents'::regclass and a.attnum > 0 and not a.attisdropped
             and has_column_privilege('authenticated', 'public.documents', a.attname, 'UPDATE')),
-          array['deleted_at', 'doc_date', 'doc_type', 'doctor', 'lab_or_hospital'], 'STORY-059 clients may update exactly these documents columns');
+          array['deleted_at', 'details_checked_at', 'doc_date', 'doc_type', 'doctor', 'lab_or_hospital'], 'STORY-059 clients may update exactly these documents columns (details_checked_at only so that a write of it reaches the guard)');
 select is((select array_agg(a.attname::text order by a.attname) from pg_attribute a where a.attrelid = 'public.lab_values'::regclass and a.attnum > 0 and not a.attisdropped
             and has_column_privilege('authenticated', 'public.lab_values', a.attname, 'UPDATE')),
           array['marker_code', 'unit_normalised', 'unit_original', 'value_normalised', 'value_original', 'verification_status'], 'STORY-059 clients may update exactly these lab_values columns');
@@ -74,7 +81,7 @@ select is(pg_temp.edit($$doc_type = 'lab_report', doc_date = '2026-01-02', lab_o
 select is((select string_agg(action || ':' || (actor_account_id = pg_temp.id('a1'))::text || ':' || (document_id = pg_temp.id('d3'))::text || ':' || (profile_id = (select profile_id from public.documents where id = pg_temp.id('d3')))::text, ',') from public.activity_log),
           'edit:true:true:true', 'STORY-070 AC4 one edit entry for four changed fields: actor, document, profile');
 select is((select count(*)::int from public.activity_log where to_jsonb(activity_log)::text like '%CANARY%'), 0, 'STORY-070 AC8 no value in the entry');
-select is(pg_temp.edit($$doc_type = 'lab_report', doc_date = '2026-01-02'$$), 'rows:1', 'STORY-070 AC4 a no-op edit passes silently');
+select is(pg_temp.edit_checked($$doc_type = 'lab_report', doc_date = '2026-01-02'$$), 'rows:1', 'STORY-070 AC4 a no-op edit passes silently');
 select is(pg_temp.log_n('edit'), 1, 'STORY-070 AC4 and writes no entry');
 select is(pg_temp.edit($$doc_type = 'bill'$$, 'd3', 'a4'), 'rows:0', 'STORY-070 AC4 a viewer''s edit changes no row');
 select is(pg_temp.log_n('edit'), 1, 'STORY-070 AC4 and writes no entry');
@@ -98,7 +105,7 @@ end $f$;
 select is(pg_temp.pair('pending', 'confirmed'), 'rows:1>confirmed', 'STORY-014 transition pending to confirmed');
 select is(pg_temp.pair('pending', 'rejected'), 'rows:1>rejected', 'STORY-014 transition pending to rejected');
 select is(pg_temp.pair('auto_accepted', 'confirmed'), 'rows:1>confirmed', 'STORY-014 transition auto_accepted to confirmed');
-select is(pg_temp.pair('auto_accepted', 'rejected'), 'rows:1>rejected', 'STORY-014 transition auto_accepted to rejected');
+select ok(pg_temp.pair('auto_accepted', 'rejected') in ('42501|invalid_transition>auto_accepted', 'P0001|reason_required>auto_accepted'), 'STORY-113 v1 auto_accepted to rejected is refused and the value stays');
 select is((select string_agg(pg_temp.pair(f, t), ' ' order by f, t) from unnest(array['pending', 'auto_accepted', 'confirmed', 'rejected']) f, unnest(array['pending', 'auto_accepted', 'confirmed', 'rejected']) t
            where (f, t) not in (('pending', 'confirmed'), ('pending', 'rejected'), ('auto_accepted', 'confirmed'), ('auto_accepted', 'rejected'))),
           (select string_agg('42501|invalid_transition>' || f, ' ' order by f, t) from unnest(array['pending', 'auto_accepted', 'confirmed', 'rejected']) f, unnest(array['pending', 'auto_accepted', 'confirmed', 'rejected']) t
@@ -108,7 +115,7 @@ select pg_temp.seed_val('d3', 'pending');
 select is(pg_temp.review($$value_original = '77'$$), '42501|invalid_transition', 'STORY-014 a value change that does not end confirmed is refused');
 select is(pg_temp.review($$verification_status = 'rejected', value_original = '77'$$), '42501|invalid_transition', 'STORY-014 a rejection cannot carry a value change');
 select is(pg_temp.review($$verification_status = 'confirmed', value_original = '77', value_normalised = 77, unit_normalised = 'mg/dL'$$), 'rows:1', 'STORY-014 edit and confirm in one save');
-select is(pg_temp.review($$value_original = '78', value_normalised = 78$$), 'rows:1', 'STORY-014 a confirmed value can be edited and stays confirmed');
+select is(pg_temp.review($$value_original = '78', value_normalised = 78$$) || ' then ' || pg_temp.correct('78'), 'P0001|reason_required then rows:1', 'STORY-014 a confirmed value can be edited (through correct_reading) and stays confirmed');
 select is((select verification_status || ':' || raw_text || ':' || origin from public.lab_values where id = pg_temp.vid('d3')), 'confirmed:Synthetic value:parser', 'STORY-014 AC2 raw_text and origin are kept');
 select is(pg_temp.review($$verified_by = null$$), '42501|permission denied for table lab_values', 'STORY-060 a client cannot name verified_by');
 select is(pg_temp.review($$value_normalised = ('NaN')::numeric$$), 'P0001|invalid_value', 'STORY-014 NaN is refused with the fixed word');
@@ -132,7 +139,7 @@ select is(pg_temp.review($$verification_status = 'confirmed'$$), '42501|not_allo
 select pg_temp.seed_val('d3', 'pending');
 
 -- ---------- rate limit: 600 an hour, edits and confirms together, refused attempts do not count
-select pg_temp.reset_rl();
+select pg_temp.reset_rl(); select pg_temp.unmark('d3');
 select public.rate_limit_hit(sha256(convert_to('doc_edit:' || pg_temp.id('a1')::text, 'UTF8')), 1000000) from generate_series(1, 599);
 select is(pg_temp.upd_msg('a1', format('update public.documents set doc_type = ''bill'' where id = %L', pg_temp.id('d3'))), 'rows:1', 'STORY-059 the 600th edit or confirm of the hour is allowed');
 select is(pg_temp.upd_msg('a1', format('update public.lab_values set verification_status = ''confirmed'' where id = %L', pg_temp.vid('d3'))), 'P0001|rate_limited', 'STORY-059 the 601st answers rate_limited with no row data');
