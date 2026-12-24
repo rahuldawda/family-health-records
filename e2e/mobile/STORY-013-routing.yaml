@@ -39,6 +39,16 @@ tags:
 # the confident marker's trend already has the point (drawn as unverified until a person checks it)
 - runFlow:
     file: subflows/open-trends.yaml
+- extendedWaitUntil:
+    visible:
+      id: trends-list
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      id: trends-row-LDL_C
+    direction: DOWN
+    timeout: 20000
+    centerElement: true # the second row stands on the bottom edge of a 640 high screen
 - tapOn:
     id: trends-row-LDL_C
 - extendedWaitUntil:
