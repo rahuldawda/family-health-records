@@ -1,17 +1,17 @@
-import type { ReactNode } from 'react';
+import type { ComponentRef, ReactNode, Ref } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 import { radius, size, space } from '@fhr/ui';
 import { useColors, useScale } from '../kit.tsx';
 
 /** A labelled number or text field. No autofill service is offered the numbers; a numeric keyboard for values. */
-export function ReviewField(p: { label: string; value: string; onChangeText: (v: string) => void; testID: string; numeric?: boolean; invalid?: boolean; hint?: string; hintTestID?: string; autoFocus?: boolean; error?: ReactNode }) {
+export function ReviewField({ inputRef, ...p }: { label: string; value: string; onChangeText: (v: string) => void; testID: string; numeric?: boolean; invalid?: boolean; hint?: string; hintTestID?: string; autoFocus?: boolean; error?: ReactNode; inputRef?: Ref<ComponentRef<typeof TextInput>> }) {
   const c = useColors();
   const sc = useScale();
   return (
     <View>
       <Text style={[sc.body, { color: c.onSurface, marginTop: space[3], marginBottom: space[1], fontWeight: '600' }]}>{p.label}</Text>
       <TextInput
-        testID={p.testID} accessibilityLabel={p.label} value={p.value} onChangeText={p.onChangeText} keyboardType={p.numeric ? 'decimal-pad' : 'default'} autoComplete="off" importantForAutofill="no" autoCapitalize="none" autoCorrect={false} autoFocus={p.autoFocus}
+        ref={inputRef} testID={p.testID} accessibilityLabel={p.label} value={p.value} onChangeText={p.onChangeText} keyboardType={p.numeric ? 'decimal-pad' : 'default'} autoComplete="off" importantForAutofill="no" autoCapitalize="none" autoCorrect={false} autoFocus={p.autoFocus}
         style={{ minHeight: sc.calm ? size.targetCalm : size.targetMain, fontSize: sc.body.fontSize, color: c.onSurface, borderRadius: radius.sm, borderWidth: 2, borderColor: p.invalid ? c.error : c.outline, paddingHorizontal: space[3] }}
       />
       {p.hint ? <Text testID={p.hintTestID} style={[sc.body, { color: c.onSurfaceVariant, marginTop: space[1] }]}>{p.hint}</Text> : null}

@@ -283,9 +283,11 @@ export function TrendChart(p: TrendChartProps) {
                       </td>
                       <td data-label={t('trends.table.unit')}>{wholeUnits(pt.unit)}</td>
                       <td data-label={t('trends.table.status')}>
-                        <RangeStatus state={pt.status} size={calm ? 'calm' : 'standard'} testId={`trend-table-status-${pt.id}`} />
-                        {!pt.verified ? <StatusChip kind="unverified" size={calm ? 'calm' : 'standard'} testId={`trend-table-status-${pt.id}`} /> : null}
-                        {p.corrected?.has(pt.id) ? <StatusChip kind="corrected" size={calm ? 'calm' : 'standard'} testId={`trend-table-status-${pt.id}`} /> : null}
+                        <div className="trend-statuses">
+                          <RangeStatus state={pt.status} size={calm ? 'calm' : 'standard'} testId={`trend-table-status-${pt.id}`} />
+                          {!pt.verified ? <StatusChip kind="unverified" size={calm ? 'calm' : 'standard'} testId={`trend-table-status-${pt.id}`} /> : null}
+                          {p.corrected?.has(pt.id) ? <StatusChip kind="corrected" size={calm ? 'calm' : 'standard'} testId={`trend-table-status-${pt.id}`} /> : null}
+                        </div>
                       </td>
                       <td data-label={t('trends.table.range')}>{pt.status === 'no_range' ? '' : <span>{wholeUnits(isSigned(pt) ? signedRange(pt, words) ?? '' : p.printed?.[pt.id] ? `${p.printed[pt.id]!.text} ${p.printed[pt.id]!.unit}` : bandText(pt, words))}</span>}</td>
                       {sourceColumn ? (
