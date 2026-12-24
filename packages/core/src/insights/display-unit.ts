@@ -5,6 +5,7 @@
 //  1. `display_decimals` on the entry, where set, wins (half away from zero), for a value in the entry's canonical unit;
 //  2. otherwise a value shown in the unit it was printed in keeps exactly the decimals the report printed;
 //  3. otherwise (converted) it shows as many significant figures as the printed value, at least 3.
+import { ungrouped } from '../extraction/parse.ts';
 import { entryOf, foldUnit, normaliseValue, parseUnit, type AcceptedUnit, type DictEntry } from '../extraction/units.ts';
 
 export interface DisplayInput {
@@ -104,7 +105,9 @@ export function displayUnitOf(markerCode: string | null): string | null {
 export function displayValue(row: DisplayInput): DisplayValue {
   const e = row.marker_code ? entryOf(row.marker_code) : undefined;
   if (!e || row.value_original === null) return asReported(row, true);
-  const n = normaliseValue({ markerCode: e.code, value: row.value_original, unit: row.unit_original });
+  // the printed digits without their separators, for arithmetic; the text shown stays as printed
+  const printed = ungrouped(row.value_original.trim());
+  const n = normaliseValue({ markerCode: e.code, value: printed, unit: row.unit_original });
   if (n.reason === 'kept_as_printed') return asReported(row, false);
   if ((n.reason === 'no_canonical_unit' || n.reason === 'unit_not_listed') && e.canonical_unit) {
     // unitless markers (ratios, pH, counts per field): no accepted row is spelt like the canonical unit, yet a value printed in the canonical unit, or in a unit the entry lists
@@ -112,7 +115,7 @@ export function displayValue(row: DisplayInput): DisplayValue {
     const listed = e.accepted_units.find((u) => u.unit === parseUnit(row.unit_original ?? '', e.code));
     if (row.unit_original === e.canonical_unit || (listed && listed.factor_to_canonical === 1)) {
       const printedText = row.value_original;
-      return { value: Number(printedText), text: printedText, unit: e.canonical_unit, reported: { text: printedText, unit: row.unit_original ?? '' }, converted: false, review: false };
+      return { value: Number(printed), text: printedText, unit: e.canonical_unit, reported: { text: printedText, unit: row.unit_original ?? '' }, converted: false, review: false };
     }
   }
   if (n.reason !== 'ok' || n.value_normalised === null || n.unit_normalised === null) return asReported(row, true);
@@ -137,7 +140,8 @@ export function displayValue(row: DisplayInput): DisplayValue {
   const sameNumber = source.factor_to_canonical !== null && source.factor_to_canonical === target.factor_to_canonical;
   const decimals = (e as unknown as { display_decimals?: number }).display_decimals;
   const atCanonical = foldUnit(target.unit) === foldUnit(canon.unit);
-  const printed = row.value_original.trim();
-  const text = formatDisplay(shown, { printed, converted: converted && !sameNumber, displayDecimals: atCanonical && typeof decimals === 'number' ? decimals : null });
+  const formatted = formatDisplay(shown, { printed, converted: converted && !sameNumber, displayDecimals: atCanonical && typeof decimals === 'number' ? decimals : null });
+  // the same number keeps the separators it was printed with ("1,50,000")
+  const text = printed !== row.value_original.trim() && Number(formatted) === Number(printed) ? row.value_original.trim() : formatted;
   return { value: shown, text, unit: target.unit, reported: { text: row.value_original, unit: row.unit_original ?? '' }, converted, review: false };
 }

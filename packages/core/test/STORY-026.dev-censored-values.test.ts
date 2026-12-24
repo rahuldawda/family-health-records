@@ -37,7 +37,7 @@ describe('STORY-026 values printed with < or >', () => {
     expect(printedStatus({ flag: null, valueOriginal: '<50', refLow: null, refHigh: null, refText: null })).toBe('no_range');
   });
   it('STORY-026 a value with another unit or words in it decides nothing; printedNumber stays a plain number only', () => {
-    for (const text of ['<5 %', '< 5 mg', '<<5', '<', 'approx 5']) expect(judge(text, '< 100'), text).toBe('no_range');
+    for (const text of ['<5 %', '< 5 mg', '<<5', '<', 'approx 5']) expect(judge(text, '< 100'), text).toBe('unclear'); // printed against a range: "Can't tell", never High, Low or In range
     expect(printedNumber('<50')).toBeNull();
   });
   it('STORY-026 the report list counts them by the same rule', () => {

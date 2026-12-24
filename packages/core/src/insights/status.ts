@@ -2,7 +2,7 @@
 // report. Never a population range and never a dictionary range: this module imports neither. Pure, no I/O. Nothing is logged here: an unknown flag is reported to `onCode`
 // (H and HH are high, L and LL low, N means the range decides; any other word is reported to `onCode` and the printed range decides) as one registered event code, never with the flag or the value.
 
-/** 'unclear' is only ever a result printed with a sign: a range is printed, and the sign does not say which side of it the result is (SIGNED-VALUES.md section 1). */
+/** 'unclear': a range is printed and the result cannot be placed against it: a sign that does not say which side (SIGNED-VALUES.md section 1), or a result that is not a number (printed-status.ts). */
 export type Status = 'high' | 'low' | 'in_range' | 'no_range' | 'unclear';
 
 /** A value printed with a sign: "<50" is `{ '<', 50 }`, "≥ 100" is `{ '>=', 100 }`. */
