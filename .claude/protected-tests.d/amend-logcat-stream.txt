@@ -1,0 +1,2 @@
+# amendment script amend-logcat-stream.mjs
+docs/testing/s5-protected-amendments/amend-logcat-stream.mjs
