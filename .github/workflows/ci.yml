@@ -882,6 +882,9 @@ jobs:
           java-version: ${{ env.JAVA_VERSION }}
       # Read-only on pull requests and read-write on main (the action's default), so PRs reuse main's cache.
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      # Maven Central answers the shared runners with 429 and Gradle goes to no other repository after one: its artifacts come from Google's hosted copy in CI (docs/CI.md, "Maven Central mirror in CI").
+      - name: Maven Central mirror for every Gradle call of this job
+        run: mkdir -p "${HOME}/.gradle/init.d" && cp scripts/ci/gradle-central-mirror.init.gradle "${HOME}/.gradle/init.d/"
       - name: Android SDK platform and build tools
         timeout-minutes: 10
         run: |
@@ -966,7 +969,7 @@ jobs:
         run: |
           set -euo pipefail
           cd apps/mobile/android
-          bash "${GITHUB_WORKSPACE}/scripts/ci/retry.sh" --label gradle-androidtest --class network --delay 60 --tries 3 -- ./gradlew :fhr-intake:assembleDebugAndroidTest --no-daemon --build-cache --console=plain -Dorg.gradle.internal.repository.max.tentatives=6 -Dorg.gradle.internal.repository.initial.backoff=2000 -PreactNativeArchitectures=x86_64 "-Ppdfium.archives=${RUNNER_TEMP}/pdfium"
+          bash "${GITHUB_WORKSPACE}/scripts/ci/retry.sh" --label gradle-androidtest --class network --delay 60 -- ./gradlew :fhr-intake:assembleDebugAndroidTest --no-daemon --build-cache --console=plain -Dorg.gradle.internal.repository.max.tentatives=6 -Dorg.gradle.internal.repository.initial.backoff=2000 -PreactNativeArchitectures=x86_64 "-Ppdfium.archives=${RUNNER_TEMP}/pdfium"
           mapfile -t apks < <(find "${GITHUB_WORKSPACE}/apps/mobile/modules/fhr-intake/android/build/outputs/apk/androidTest" -name '*.apk' -type f)
           [ "${#apks[@]}" -eq 1 ] || { echo "::error::expected exactly one instrumented test APK, found ${#apks[@]}"; exit 1; }
           echo "INTAKE_TEST_APK=${apks[0]}" >> "${GITHUB_ENV}"

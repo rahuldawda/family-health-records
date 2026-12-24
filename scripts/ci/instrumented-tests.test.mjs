@@ -3,7 +3,7 @@
 // Run: node --test scripts/ci/instrumented-tests.test.mjs
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import test from 'node:test';
@@ -53,4 +53,14 @@ test('STORY-001 instrumented tests fail on a failure, a crash, too few tests, no
     assert.notEqual(r.status, 0, `${name}\n${r.out}`);
     assert.match(r.out, /::error title=/, name);
   }
+});
+
+test('STORY-001 every CI job that runs Gradle for the test APK uses the Maven Central mirror, and the release build does not', () => {
+  const read = (f) => readFileSync(resolve(ROOT, '.github/workflows', f), 'utf8');
+  for (const f of ['ci.yml', 'android-flows.yml']) {
+    const yml = read(f);
+    const copy = yml.indexOf('cp scripts/ci/gradle-central-mirror.init.gradle');
+    assert.ok(copy > 0 && copy < yml.indexOf('./gradlew'), `${f}: the init script is in place before the first Gradle call`);
+  }
+  assert.doesNotMatch(read('release.yml'), /gradle-central-mirror|storage-download/);
 });
