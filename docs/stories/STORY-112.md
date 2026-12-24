@@ -15,7 +15,7 @@ AC1 to AC6 are checked by `ops/test/STORY-112.release-settings.test.ts` (unit, r
 4. **Proof in the APK. Given** the built release APK, **when** the artefact check runs, **then** it fails unless the app's code holds the configured Google client ID, and fails if it holds the CI stand-in client.
 5. **Release gates run. Given** a release run, **then** the consent-text checks run with `FHR_RELEASE_GATES=1` before anything is signed. A failed **or skipped** check stops the release.
 6. **Pull requests are unchanged. Given** a pull request, **then** the release-only checks are still shown as skipped, and no pull request needs an owner setting.
-7. **Removal on request (v1; team lead, 23 Dec 2026). Given** `docs/ops/REMOVE_ON_REQUEST.md`, **when** the administrator follows it for one report, or for one result, of a made-up family, **then:**
+7. **Removal on request (v1; team lead, 23 Dec 2026). Given** `docs/ops/REMOVAL.md`, **when** the administrator follows it for one report, or for one result, of a made-up family, **then:**
    - for a report: its row, pages and stored file are gone. Its results are gone too, or stay marked "Source deleted", as the person asked;
    - for a result: it is in no chart, list, summary or download, and its report and the other results stay;
    - the old and new content and the reasons in the history entries about what was removed are erased (STORY-113 AC14);
