@@ -43,6 +43,8 @@ for (const look of ['standard', 'calm'] as const) for (const width of [360, 320]
     for (const path of PATHS) {
       await go(page, path);
       await expect(page.locator('h1').first()).toBeVisible();
+      // the owner's second button is drawn once the role is read: wait for it, or there is nothing to measure
+      if (path === '/settings/privacy') await expect(page.getByTestId('export-family')).toBeVisible();
       await expect.poll(() => badSplits(page), { message: path }).toEqual([]);
     }
     await go(page, '/');
