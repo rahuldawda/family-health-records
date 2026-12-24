@@ -3,12 +3,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReviewState, ReviewStore, ReviewValue } from '@fhr/core';
 import { byTestId, renderSettled, resetRender, textOf, type Node } from './helpers/mini-render.ts';
 
+const Field = 'TextInput' as unknown as (p: object) => null;
 vi.mock('react', async (load) => ({ ...(await load<typeof import('react')>()), ...(await import('./helpers/mini-render.ts')).hooks }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }) }));
 vi.mock('react-native', () => ({ View: 'View', Text: 'Text', Modal: 'Modal', ScrollView: 'ScrollView', Pressable: 'Pressable' }));
 vi.mock('../src/keyboard-safe.tsx', () => ({ KeyboardSafe: 'View' }));
 vi.mock('../src/kit.tsx', () => ({ useColors: () => ({}), useScale: () => ({ calm: false, body: {} }), Body: 'Text', Button: 'Pressable', Heading: 'Text', Screen: 'View', Title: 'Text', BackButton: 'Pressable', Banner: 'View', RadioRow: 'Pressable' }));
-vi.mock('../src/review/fields.tsx', () => ({ ChoiceRow: 'Pressable', ErrorLine: 'Text', ReviewField: ({ error, ...p }: { error?: unknown }) => [<textinput key="f" {...p} />, error] }));
+vi.mock('../src/review/fields.tsx', () => ({ ChoiceRow: 'Pressable', ErrorLine: 'Text', ReviewField: ({ error, ...p }: { error?: unknown }) => [<Field key="f" {...p} />, error] }));
 vi.mock('../src/review/Notices.tsx', () => ({ SaveNotices: 'View' }));
 vi.mock('../src/review/Frame.tsx', () => ({ ValueFrame: ({ children, bar }: { children: unknown; bar: unknown }) => [children, bar] }));
 vi.mock('../src/review/parts.tsx', () => ({ MoreMenu: 'View' }));
