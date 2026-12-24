@@ -1,4 +1,4 @@
-// STORY-014 (design section 140): the line "Part of the row is hidden" stands under all the buttons, so pressing one spot again and again keeps pressing the same button. Synthetic people only.
+// STORY-014 (design sections 140 and 147): the line "Part of the row is hidden" stands under what was read, not among the buttons, so pressing one spot again and again keeps pressing the same button. Synthetic people only.
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { ROWS } from '../support/seed-review-data.ts';
 import { db, requireEnv } from './support/app.ts';
@@ -40,10 +40,12 @@ for (const calm of [false, true]) {
     await press(page, await spotOf(smaller), 4);
     await expect(page.getByTestId('value-page')).toHaveCount(0);
     await expect(smaller).toHaveAttribute('aria-disabled', 'true');
-    await expect(page.getByTestId('review-crop-hidden')).toHaveCount(0);
+    await expect(page.getByTestId('review-crop-hidden')).toBeHidden();
+    await expect(page.getByTestId('review-crop-hidden')).toHaveCSS('visibility', 'hidden');
 
     await press(page, await spotOf(bigger), 3);
     await expect(bigger).toHaveAttribute('aria-disabled', 'true');
+    await expect(page.getByTestId('review-crop-hidden')).toBeVisible();
     await expect(page.getByTestId('value-page')).toHaveCount(0);
   });
 }
