@@ -34,6 +34,11 @@ tags:
     timeout: 20000
 - assertVisible:
     id: signout-button
+- scrollUntilVisible:
+    element:
+      id: settings-privacy
+    direction: UP
+    timeout: 20000
 - assertVisible:
     id: settings-privacy
 - assertNotVisible:

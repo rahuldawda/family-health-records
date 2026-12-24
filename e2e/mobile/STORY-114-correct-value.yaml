@@ -23,8 +23,12 @@ tags:
     id: trends-row-HDL_C
 - extendedWaitUntil:
     visible:
-      id: trend-chart-1
+      id: trend-title
     timeout: 30000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: trend-chart-1
 - runFlow:
     file: subflows/find-on-home.yaml
     env:

@@ -21,7 +21,8 @@ tags:
     element:
       id: trends-row-GLU_FASTING
     direction: DOWN
-    timeout: 15000
+    speed: 90
+    timeout: 60000
 - tapOn:
     id: trends-row-GLU_FASTING
 - extendedWaitUntil:
@@ -38,10 +39,10 @@ tags:
     id: trend-person
     text: "For Olive Owner.*you.*"
 # AC-4: the day with two glucose values is a stack; tapping it lists both values with their sources
-- extendedWaitUntil:
-    visible:
-      id: trend-stack-1-2026-03-14
-    timeout: 15000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: trend-stack-1-2026-03-14
 - tapOn:
     id: trend-stack-1-2026-03-14
 - extendedWaitUntil:

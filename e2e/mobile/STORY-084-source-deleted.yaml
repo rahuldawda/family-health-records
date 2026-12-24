@@ -22,8 +22,12 @@ tags:
     id: trends-row-CHOL_TOTAL
 - extendedWaitUntil:
     visible:
-      id: trend-chart-1
+      id: trend-title
     timeout: 30000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: trend-chart-1
 - runFlow:
     file: subflows/find-on-home.yaml
     env:
@@ -174,6 +178,13 @@ tags:
     visible:
       id: trend-table-1
     timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: trend-table-source-7e000000-0000-4000-8000-0000000003ef-chip-sourceDeleted
+    direction: DOWN
+    speed: 90
+    timeout: 120000
+    optional: true
 - runFlow:
     file: subflows/find-on-home.yaml
     env:
@@ -195,6 +206,13 @@ tags:
     optional: true
 - assertNotVisible:
     id: trend-row-see-7e000000-0000-4000-8000-0000000003ef
+- scrollUntilVisible:
+    element:
+      id: trend-row-see-7e000000-0000-4000-8000-00000000040d
+    direction: DOWN
+    speed: 90
+    timeout: 120000
+    optional: true
 - runFlow:
     file: subflows/find-on-home.yaml
     env:
