@@ -1,0 +1,51 @@
+# STORY-010 AC-4 (Android; qa-lead): another file of a saved report. Before saving, the sentence with the lab and date, "Skip" and "Save anyway"; the tap on CHOICE answers it.
+# Run by STORY-010-duplicate-content.sh, once with Skip (the driver compares the counts) and once with Save anyway. Env: WHO, PARENT, FILE, CONTENT_RE, SKIP, SAVE_ANYWAY, CHOICE, AFTER.
+appId: dev.fhr.app
+name: STORY-010 same content is flagged before saving (Android)
+tags:
+  - slice5
+  - nightly
+---
+- runFlow:
+    file: subflows/sign-in-as.yaml
+    env:
+      WHO: ${WHO}
+- runFlow:
+    file: subflows/open-review.yaml
+    env:
+      FILE: ${FILE}
+      PERSON_ID: ${PARENT}
+# At 320x640 with 200% text the card is longer than the screen: each element is brought into view, down or up, before it is read or pressed.
+- runFlow:
+    file: subflows/find-on-screen.yaml
+    env:
+      ID: upload-repeat-content
+- assertVisible:
+    id: upload-repeat-content
+    text: ${CONTENT_RE}
+- assertNotVisible:
+    id: upload-repeat-same
+- runFlow:
+    file: subflows/find-on-screen.yaml
+    env:
+      ID: upload-repeat-skip
+- assertVisible:
+    id: upload-repeat-skip
+    text: ${SKIP}
+- runFlow:
+    file: subflows/find-on-screen.yaml
+    env:
+      ID: upload-repeat-save
+- assertVisible:
+    id: upload-repeat-save
+    text: ${SAVE_ANYWAY}
+- runFlow:
+    file: subflows/find-on-screen.yaml
+    env:
+      ID: ${CHOICE}
+- tapOn:
+    id: ${CHOICE}
+- extendedWaitUntil:
+    visible:
+      id: ${AFTER}
+    timeout: 60000

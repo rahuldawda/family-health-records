@@ -139,6 +139,7 @@ export function browserPorts(o: { api: FamilyApi; token: () => Promise<string | 
       createUpload: (body) => withToken((t) => o.api.createUpload(t, body)),
       // S5-A9: the hashes go in the POST body to our own backend and nowhere else; a failure is "could not check", never "no match"
       findDuplicateDocuments: (hashes) => withToken((t) => o.api.findDuplicateDocuments(t, hashes)).catch(() => ({ ok: false as const })),
+      findSameContentReports: (profileId) => withToken((t) => o.api.findSameContentReports(t, profileId)).catch(() => ({ ok: false as const })),
       savePages: (id, pages) => withToken((t) => o.api.savePages(t, id, pages)),
       saveValues: (rows) => withToken((t) => o.api.saveValues(t, rows)),
       async put(url, headers, bytes) {
