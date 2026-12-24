@@ -1,6 +1,6 @@
 // STORY-085 harness safety (security SR4): a tunnel on 127.0.0.1 passes the address check, so resetSql itself refuses a database that holds an
 // account that is not a test account, and removes nothing. Needs `supabase start`. The outside address is made up (the reserved domain `.invalid`).
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { DB_URL } from '../../../../e2e/support/flow.ts';
 import { psqlDb, resetSql, type Db } from '../../../../e2e/support/seed.ts';
 import { freshFamily, openDb, requireEnv } from './helpers/flow.ts';
@@ -11,10 +11,9 @@ const COUNTS = 'select (select count(*) from auth.users), (select count(*) from 
 
 let db: Awaited<ReturnType<typeof openDb>>;
 beforeAll(async () => { requireEnv(); db = await openDb(); });
-afterAll(async () => {
-  await db?.exec(`delete from auth.users where id = '${OUTSIDE}'`);
-  await db?.close();
-});
+// after each case: the next one starts with a reset, which would refuse
+afterEach(async () => { await db?.exec(`delete from auth.users where id = '${OUTSIDE}'`); });
+afterAll(async () => { await db?.close(); });
 
 // The check arrives with docs/testing/s5-protected-amendments/amend-release-safety-sr.mjs; scripts/ci/local-only.test.mjs then requires it.
 describe.skipIf(!resetSql().includes('reset refused'))('STORY-085 the reset refuses a database with real accounts', () => {
