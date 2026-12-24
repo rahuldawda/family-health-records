@@ -5,6 +5,7 @@ import { PageTitle } from '../Heading.tsx';
 import { sizePair, type SizeText } from './sizes.ts';
 import { ReportDate } from './ReportDate.tsx';
 import { CalmDateSheet, PeopleSheet, TypeRows, TypeSheet, useTypeWord } from './ReviewSheets.tsx';
+import { stay, take } from './press.ts';
 import { RepeatWarning, sentenceOf } from './RepeatWarning.tsx';
 import { mayAddFor, pickWarning, warningView, type DuplicateCheck, bannerKept, bannerOpen, dateIssue, firstReason, initialForm, valuesOf, withDate, withDoctor, withLab, withPerson, withType, type ReviewForm, type ReviewValues, type SuggestionInput, type ValuesOutcome, readsValues, contentAskOf, contentGate, contentWarning, type ContentAsk, type ContentCheck } from '@fhr/core';
 import type { UploadPerson } from './UploadPerson.tsx';
@@ -40,8 +41,6 @@ export function UploadReview(p: UploadReviewProps) {
   const { t } = useTranslation();
   const size = useSize();
   const calm = p.look === 'calm';
-  // the field being typed in is not left by the press itself: its check would start, and move what is under the pointer, between the button going down and up
-  const stay = (e: { preventDefault: () => void }) => e.preventDefault();
   const off = !p.online || p.saving;
   const [before, after] = sizePair(p.result.beforeBytes, p.result.afterBytes);
   const readsSame = before.unit === after.unit && before.n === after.n; // "Made smaller: 4 KB to 4 KB" says nothing: the same-size line then
@@ -256,10 +255,10 @@ export function UploadReview(p: UploadReviewProps) {
           <p role="status" className="note">{checking && p.checking !== true ? <span id="upload-repeat-checking" data-testid="upload-repeat-checking">{t('upload.repeat.checking')}</span> : null}</p>
         </div>
       ) : null}
-      <button type="button" className={calm ? 'btn btn-primary upload-save upload-save--calm' : 'btn btn-primary upload-save'} data-testid="upload-save" aria-disabled={off || blocked ? true : undefined} aria-busy={p.saving || kept !== null ? true : undefined} onMouseDown={stay} aria-describedby={unsureShown ? 'upload-save-unsure' : describedBy} onClick={click}>
+      <button type="button" className={calm ? 'btn btn-primary upload-save upload-save--calm' : 'btn btn-primary upload-save'} data-testid="upload-save" aria-disabled={off || blocked ? true : undefined} aria-busy={p.saving || kept !== null ? true : undefined} onMouseDown={stay} aria-describedby={unsureShown ? 'upload-save-unsure' : describedBy} onClick={(e) => { take(e); click(); }}>
         {p.saving ? t('upload.saving') : t('upload.saveReport')}
       </button>
-      <button type="button" className={calm ? 'btn btn-text upload-text-button upload-text-button--calm' : 'btn btn-text upload-text-button'} data-testid="upload-cancel" onMouseDown={stay} onClick={p.onCancel}>{t('upload.cancel')}</button>
+      <button type="button" className={calm ? 'btn btn-text upload-text-button upload-text-button--calm' : 'btn btn-text upload-text-button'} data-testid="upload-cancel" onMouseDown={stay} onClick={(e) => { take(e); p.onCancel(); }}>{t('upload.cancel')}</button>
       {form && sheet?.k === 'type' ? <TypeSheet types={types} chosen={form.typeKey} onClose={() => setSheet(null)} onPick={(k) => { update(withType(form, k)); askContent(withType(form, k)); setSheet(null); }} /> : null}
       {form && sheet?.k === 'people' ? <PeopleSheet people={people} onlyId={p.onlyId ?? null} current={form.personId} returnTo={sheet.from} skipReturn={() => skipReturn.current} onClose={() => { skipReturn.current = false; setSheet(null); }} onPick={pickPerson} /> : null}
       {form && sheet?.k === 'date' ? <CalmDateSheet from={sheet.from} value={form.date} today={today} onClose={() => setSheet(null)} onDone={(d) => { update(withDate(form, d)); askContent(withDate(form, d)); setSheet(null); }} /> : null}
