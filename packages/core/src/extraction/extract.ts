@@ -3,7 +3,7 @@
 import { onPicture, pageSource, type DocumentMetadata, tooMuchToLayOver } from './text-source.ts';
 import { holdReason, onStrictLimit, rangeInWords, rangeWithUnit, type HoldReason } from './auto-accept-gate.ts';
 import { confidenceOf, type ConfidenceFeatures } from './confidence.ts';
-import { emptyState, readPage, type Box, type ParsedRow, type PositionedText } from './parse.ts';
+import { cutAtPageBreak, emptyState, rangeRunsOnTop, readPage, type Box, type OpenRange, type ParsedRow, type PositionedText } from './parse.ts';
 import { routeValue, shippedThresholds, type Source, type Thresholds } from './route.ts';
 import plausibility from './plausibility.json' with { type: 'json' };
 import possibleRanges from './possible-ranges.json' with { type: 'json' };
@@ -98,7 +98,11 @@ function reader(opts: ExtractOptions) {
   const source: Source = opts.source === 'digital' || opts.source === 'embedded-ocr' || opts.source === 'ocr' ? opts.source : 'ocr';
   const values: ExtractedValue[] = []; const unreadable: number[] = []; const sources: Source[] = [];
   let state = emptyState();
+  // the results at the foot of the page before whose range may go on, with where their value is in the list
+  let foot: (OpenRange & { at: number; source: Source })[] = [];
   const page = (page: PositionedText, index: number): void => {
+    for (const o of foot) if (rangeRunsOnTop(page, o.rangeX)) values[o.at] = valueOf(cutAtPageBreak(o.row), o.source, thresholds);
+    foot = [];
     const read = readPage(page, state);
     if (!read) { sources.push(source === 'digital' ? 'embedded-ocr' : source); unreadable.push(page && typeof page === 'object' && Number.isFinite((page as PositionedText).page) ? (page as PositionedText).page : index + 1); return; }
     state = read.state;
@@ -106,7 +110,11 @@ function reader(opts: ExtractOptions) {
     let src = pageSource(source, page, opts.metadata);
     if (src === 'digital' && (tooMuchToLayOver(page, read.rows.length) || read.rows.some((row) => onPicture(page, row.bbox) || onPicture(page, row.value_bbox)))) src = 'embedded-ocr';
     sources.push(src);
-    for (const row of read.rows) values.push(valueOf(row, src, thresholds));
+    for (const row of read.rows) {
+      const open = read.open.find((o) => o.row === row);
+      if (open) foot.push({ ...open, at: values.length, source: src });
+      values.push(valueOf(row, src, thresholds));
+    }
   };
   return { page, result: { values, unreadable }, sources };
 }

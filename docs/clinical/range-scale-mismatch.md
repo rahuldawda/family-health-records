@@ -107,10 +107,16 @@ Proposed by document-processing, 24 Dec 2026; the "…" below waits for the clin
   status, and the value goes to "Values to check".
 - The lines under it are joined with "; " in the page's order when each holds only limits, a unit and band words (sex, age,
   pregnancy, cycle phase, tier names), up to the next result, column header, page footer or gap. At most 200 characters.
-- When they cannot all be joined, the first line is stored alone and ends with "…", so that it does not look complete.
-- Not seen: a range cut by a page break (each page is read alone). Its first line stays as printed, without "…".
+- Any line with something in the value column ends the run, whether or not it prints a range. Nothing is joined from below a line
+  of the name column that is no method note.
+- Every doubt: nothing is joined, and the first line is stored alone, ending in "…". The doubts are: a line that is no band; over
+  200 characters; the next result prints no range on its own line (the lines above it may be its own); its range goes on under it
+  and does not open with the same word as ours (it may be centred on the value, and then this result's range ends in "…" too).
+- Page break: when the next page opens, before its first result, with limits in the range column and nothing else, the result at
+  the foot of the page before gets no bounds and no status, and its range ends in "…".
+- Not seen: a range centred on its own value shows only its lines from the value line down.
 - Tests: `fixtures/range-lines/` (generator `fixtures/generator/range-lines.mjs`), `STORY-108.range-lines.test.ts` (web and
-  Android), `packages/core/test/STORY-108.range-join.test.ts`.
+  Android), `packages/core/test/STORY-108.range-join.test.ts`, `packages/core/test/STORY-108.range-next-row.test.ts`.
 
 ## Not covered
 - A range taken from a neighbouring row or column that happens to be in the same scale.
