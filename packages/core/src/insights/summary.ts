@@ -46,6 +46,13 @@ export interface SummaryCard {
   newer?: { valueText: string; unit: string; date: string; status: Status; signed?: true };
   /** Set when Trends can draw none of this test's values (no stored number or unit): the card is then plain text, never a way to an empty trend. */
   noTrend?: true;
+  /** Where the shown value was read (STORY-028 AC-8, "See on report"). Absent when its report was deleted or it has none. */
+  source?: SummarySource;
+}
+export interface SummarySource {
+  valueId: string;
+  documentId: string;
+  pageNo: number | null;
 }
 
 export interface SummaryOptions {
@@ -210,6 +217,7 @@ function cardOf(code: string, every: Prepared[], list: Prepared[], onCode?: (cod
     printedRange: shown.converted && hasPrinted && row.unit_original ? { low: finite(row.ref_low) ? row.ref_low : null, high: finite(row.ref_high) ? row.ref_high : null, unit: row.unit_original } : null,
     change,
     ...(latest.signed ? { signed: true as const } : {}),
+    ...(row.source_deleted !== true && row.document_id ? { source: { valueId: row.id, documentId: row.document_id, pageNo: row.page_no } } : {}),
     ...(latest.signed && sb.low === null && sb.high === null && row.ref_range_text?.trim() ? { rangeText: row.ref_range_text.trim() } : {}),
     ...newerThan(sb.status, latest.date, every),
     ...(every.some((p) => buildSeries([p.row]).length > 0) ? {} : { noTrend: true as const }),

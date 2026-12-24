@@ -47,7 +47,8 @@ import { stopDownloads } from './reports/save-report.ts';
 import { forgetReport } from './reports/hooks.ts';
 import { ReportsTab } from './reports/ReportsTab.tsx';
 import { SettingsScreen } from './SettingsScreen.tsx';
-import { SummaryProvider } from './summary/SummaryProvider.tsx';
+import { SummaryProvider, type SummaryPage } from './summary/SummaryProvider.tsx';
+import { SeeOnReport } from './reports/SeeOnReport.tsx';
 import { summaryReader } from './summary/summary-read.ts';
 import { resetTrendHop } from './summary/trend-entry.ts';
 import { SignInScreen, type SignInStatus } from './SignInScreen.tsx';
@@ -273,7 +274,9 @@ export function App({ s }: { s: Services }) {
 
   // The Home summary (S5-B8): the read of the person Home shows. Without the service, Home has no summary.
   const summaryRead = useMemo<SummaryRead | null>(() => (s.summary ? summaryReader(s.summary, s.manager, getToken) : null), [s, getToken]);
-  const withSummary = (node: ReactNode) => (summaryRead ? <SummaryProvider choice={choice} read={summaryRead} family={s.family} getToken={getToken} online={online}>{node}</SummaryProvider> : node);
+  // "See on report" on a Home card (STORY-028 AC-8): DF-4 over Home, as over a chart
+  const summaryPage: SummaryPage = (source, o) => <SeeOnReport documentId={source.documentId} pageNo={source.pageNo ?? 1} valueId={source.valueId} api={s.family} token={getToken} online={o.online} look={o.look} onClose={o.close} />;
+  const withSummary = (node: ReactNode) => (summaryRead ? <SummaryProvider choice={choice} read={summaryRead} family={s.family} getToken={getToken} online={online} page={summaryPage}>{node}</SummaryProvider> : node);
 
   const authPort: AuthPort = useMemo(() => ({
     async signInWithIdToken(i) {
