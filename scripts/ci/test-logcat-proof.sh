@@ -76,6 +76,11 @@ ps_ ps-only-forked '  777 0 zygote64'
 ps_ ps-forked-app '  777 0 zygote64' '  777 10255 dev.fhr.app'
 ps_ ps-short '  777 10300 dev.mobile.maestro' '  777 10300 .mobile.maestro'
 ps_ ps-only-short '  777 10300 .mobile.maestro'
+ps_ ps-bracket '  777 10300 dev.mobile.maestro' '  777 10300 [.mobile.maestro]'
+ps_ ps-only-bracket '  777 10300 [.mobile.maestro]'
+ps_ ps-bracket-app '  777 10255 [.mobile.maestro]' '  777 10255 dev.fhr.app'
+ps_ ps-bracket-other '  777 10300 [.mobile.maestro]' '  777 10300 dev.mobile.maestro' '  777 10301 com.android.other'
+ps_ ps-bracket-like '  777 10300 dev.mobile.maestro' '  777 10300 [mobile.maestro.x]'
 ps_ ps-short-app '  777 10255 .mobile.maestro' '  777 10255 dev.fhr.app'
 ps_ ps-short-other '  777 10300 .mobile.maestro' '  777 10300 dev.mobile.maestro' '  777 10301 com.android.other'
 ps_ ps-was-app '  777 10255 dev.fhr.app' '  777 10300 dev.mobile.maestro'
@@ -116,6 +121,12 @@ marked "a driver sampled once by its short kernel name"    0 "${d}/m-live" "${d}
 marked "leak: a pid known only by the short kernel name"  1 "${d}/m-live" "${d}/ps-only-short"
 marked "leak: the app, sampled once by that short name"   1 "${d}/m-live" "${d}/ps-short-app"
 marked "leak: the driver, its short name and a third one" 1 "${d}/m-live" "${d}/ps-short-other"
+marked "a driver sampled once by its short name in brackets" 0 "${d}/m-live" "${d}/ps-bracket"
+marked "a driver the log started, sampled in brackets"     0 "${d}/m-driver" "${d}/ps-bracket"
+marked "leak: a pid known only by the name in brackets"   1 "${d}/m-live" "${d}/ps-only-bracket"
+marked "leak: the app, sampled once by the name in brackets" 1 "${d}/m-live" "${d}/ps-bracket-app"
+marked "leak: the driver, its name in brackets and a third one" 1 "${d}/m-live" "${d}/ps-bracket-other"
+marked "leak: the driver and another name in brackets"    1 "${d}/m-live" "${d}/ps-bracket-like"
 marked "leak: a pid sampled as the app, then the driver"  1 "${d}/m-live" "${d}/ps-was-app"
 marked "leak: two names, though the log started the driver" 1 "${d}/m-driver" "${d}/ps-two"
 marked "leak: both driver names on one pid"               1 "${d}/m-live" "${d}/ps-both-drivers"
