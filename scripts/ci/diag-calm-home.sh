@@ -22,37 +22,38 @@ diag_capture() { # $1: label
   echo "::group::DIAG $1 dumpsys input (windows and touchable regions)"; adb shell dumpsys input | grep -E "name=|touchableRegion|frame="; echo "::endgroup::"
 }
 
+diag_views() { # $1: label. Every view with its local, unclipped frame (left,top-right,bottom), and the clipped screen bounds
+  echo "::group::DIAG $1 dumpsys activity top"; adb shell dumpsys activity top | sed -n '/View Hierarchy:/,/Looper/p'; echo "::endgroup::"
+  echo "::group::DIAG $1 uiautomator"; adb shell uiautomator dump /sdcard/a.xml > /dev/null; adb shell cat /sdcard/a.xml | sed 's/></>\n</g'; echo; echo "::endgroup::"
+}
+
 diag_pass() { # $1: label
   seed_b seed-summary-calm
   local args=(-e "OUT_CODE=${OUT_CODE}" -e "OUT_VALUE=${OUT_VALUE}" -e "LATEST_CODE=${LATEST_CODE}" -e "LATEST_VALUE=${LATEST_VALUE}" -e "BIG_CODE=${BIG_CODE}" -e "BIG_VALUE=${BIG_VALUE}"
     -e "MANY_NAME=${MANY_NAME}" -e "MANY_OUT_TOTAL=${MANY_OUT_TOTAL}" -e "MANY_LATEST_TOTAL=${MANY_LATEST_TOTAL}" -e "MANY_OUT_HIDDEN_CODE=${MANY_OUT_HIDDEN_CODE}" -e "MANY_LATEST_HIDDEN_CODE=${MANY_LATEST_HIDDEN_CODE}" -e "WHO=owner")
-  run_flow "STORY-028-health-summary-calm" "${args[@]}" || echo "DIAG $1: calm flow failed"
-  diag_capture "$1-bottom"
-  run_flow "STORY-028-calm-home-for-hierarchy" || echo "DIAG $1: hierarchy flow failed"
-  diag_capture "$1-after-tap"
+  if run_flow "STORY-028-health-summary-calm" "${args[@]}"; then
+    echo "DIAG RESULT $1: calm flow passed"
+  else
+    echo "DIAG RESULT $1: calm flow FAILED"
+    diag_views "$1-failed"
+    for _ in 1 2 3 4 5 6; do adb shell input swipe 160 500 160 180 600; sleep 1; done
+    diag_views "$1-failed-after-adb-swipes"
+  fi
   seed_b seed-summary-calm
   run_flow "DIAG-half" || echo "DIAG $1: half flow failed"
-  diag_capture "$1-half"
-  run_flow "STORY-028-calm-home-for-hierarchy" || echo "DIAG $1: hierarchy flow failed (half)"
+  diag_views "$1-fresh-half"
+  for _ in 1 2 3 4 5 6 7 8; do adb shell input swipe 160 500 160 180 600; sleep 1; done
+  diag_views "$1-fresh-end"
 }
 
 group_diag_calm() {
   local -x FLOW_TIMEOUT=240
-  diag_pass marker
-  # STORY-102 AC17 once, at normal text size, with the placed marker
-  local s102_failed=""
-  seed_b seed-emergency-alone
-  s102_step night-no s102_night no
-  s102_step form run_flow "STORY-102-live-form"
-  s102_step night-yes s102_night yes
-  s102_step follows-dark s102_reads cool-system-dark
-  s102_step form-kept-device run_flow "STORY-102-live-field"
-  s102_step light s102_choose light cool-light-light
-  s102_step form-kept-mode run_flow "STORY-102-live-form-again"
-  s102_step night-no s102_night no
-  echo "DIAG STORY-102 failed steps: ${s102_failed:-none}"
   adb uninstall "${APP_ID}" > /dev/null 2>&1 || true
-  adb install -r "${NOMARKER_APK}"
-  select_app_links
-  diag_pass nomarker
+  local n
+  for n in 1 2; do
+    adb install -r "${NOMARKER_APK}" > /dev/null; select_app_links > /dev/null
+    diag_pass "nomarker${n}"
+    adb install -r "${APK_PATH}" > /dev/null
+    diag_pass "marker${n}"
+  done
 }
