@@ -142,6 +142,8 @@ export function TrendChart(p: TrendChartProps) {
   const pointById = useMemo(() => new Map(p.series.flatMap((s) => resultsOf(s).map((pt) => [pt.id, { pt, s }] as const))), [p.series]);
   const valueOf = (pt: Point): string => p.valueTexts[pt.id] ?? String(pt.value);
   const unitW = (u: string): string => p.unitWords[u] ?? unitWordsOf(u);
+  // a printed range that decides nothing: "No range on report" would not be true beside its diamond (the point's sentence says the printed words)
+  const unreadPoint = (id: string): boolean => { const e = pointById.get(id); return !!e && !isSigned(e.pt) && !!e.pt.unread; };
   const sentenceOf = (id: string): string => {
     const e = pointById.get(id);
     if (!e) return '';
@@ -278,7 +280,7 @@ export function TrendChart(p: TrendChartProps) {
                         <G key={q.id}>
                           <Path d={markerPath(q.kind, q.x, q.y, sizes.marker)} fill={q.hollow ? c.surfaceContainer : col} stroke={q.hollow ? col : c.surfaceContainer} strokeWidth={2} />
                           {q.badge ? <G transform={`translate(${q.x + half - 2} ${q.y - half - 14}) scale(${sizes.badge / 24})`}><Path d={LINK_OFF} fill={c.statusSourceDeleted} /></G> : null}
-                          {q.kind === 'diamond' ? <SvgText x={q.x + half + 6} y={q.y + textPx / 3} fontSize={textPx} fill={text}>{words.noRange}</SvgText> : null}
+                          {q.kind === 'diamond' && !unreadPoint(q.id) ? <SvgText x={q.x + half + 6} y={q.y + textPx / 3} fontSize={textPx} fill={text}>{words.noRange}</SvgText> : null}
                         </G>
                       );
                     })}
@@ -297,7 +299,7 @@ export function TrendChart(p: TrendChartProps) {
                     style={{ position: 'absolute', left: q.hit.x + pad, top: q.hit.y, width: q.hit.w, height: q.hit.h }}
                   >
                     <Text testID={`trend-shape-${q.id}`} importantForAccessibility="no" accessibilityElementsHidden style={{ position: 'absolute', width: 1, height: 1, opacity: 0, fontSize: 1 }}>{shapeText(q)}</Text>
-                    {q.kind === 'diamond' ? <Text testID={`trend-norange-${q.id}`} importantForAccessibility="no" accessibilityElementsHidden style={{ position: 'absolute', width: 1, height: 1, opacity: 0, fontSize: 1 }}>{words.noRange}</Text> : null}
+                    {q.kind === 'diamond' && !unreadPoint(q.id) ? <Text testID={`trend-norange-${q.id}`} importantForAccessibility="no" accessibilityElementsHidden style={{ position: 'absolute', width: 1, height: 1, opacity: 0, fontSize: 1 }}>{words.noRange}</Text> : null}
                   </Pressable>
                 ))}
                 {layout.stacks.map((st) => (

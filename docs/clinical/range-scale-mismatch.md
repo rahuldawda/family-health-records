@@ -94,8 +94,8 @@ No High or Low from a range with no unit of its own, even when the range is the 
 - Home and Trends do the same (STORY-028, STORY-026): no status shown or spoken, no range line, the printed words with the existing
   range string, followed by "as printed" when the value is shown in another unit. In the "Newer result" sentence the words stand
   where the status word would.
-- Trends draws no band. The chart's diamond, the words beside it and its key still say "No range on report" for these values; new
-  wording is the owner's to decide.
+- Trends draws no band. The diamond stays, with no words beside it. Its key entry ("Diamond: No range on report") is fixed text,
+  shown on every chart, also when no diamond on it is of that kind; new wording is the owner's to decide.
 
 ## Controls that must stay
 Severe results in the same scale keep their range: platelets 0.05 lakhs against `1.5 - 4.1` reads Low and waits (no printed

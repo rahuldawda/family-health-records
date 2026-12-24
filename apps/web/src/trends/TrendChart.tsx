@@ -138,6 +138,8 @@ export function TrendChart(p: TrendChartProps) {
   const pointById = useMemo(() => new Map(p.series.flatMap((s) => resultsOf(s).map((pt) => [pt.id, { pt, s }] as const))), [p.series]);
   const valueOf = (pt: Point): string => p.valueTexts[pt.id] ?? String(pt.value);
   const unitW = (u: string): string => p.unitWords[u] ?? unitWordsOf(u);
+  // a printed range that decides nothing: "No range on report" would not be true beside its diamond (the point's sentence says the printed words)
+  const unreadPoint = (id: string): boolean => { const e = pointById.get(id); return !!e && !isSigned(e.pt) && !!e.pt.unread; };
   const sentenceOf = (id: string): string => {
     const e = pointById.get(id);
     if (!e) return '';
@@ -359,7 +361,7 @@ export function TrendChart(p: TrendChartProps) {
                               </g>
                             );
                           })}
-                          {order.filter((q) => q.kind === 'diamond').map((q) => <text key={q.id} className="trend-text trend-norange" data-testid={`trend-norange-${q.id}`} x={q.x} y={q.y - sizes.marker - 8} textAnchor="middle" fontSize={textPx}>{words.noRange}</text>)}
+                          {order.filter((q) => q.kind === 'diamond' && !unreadPoint(q.id)).map((q) => <text key={q.id} className="trend-text trend-norange" data-testid={`trend-norange-${q.id}`} x={q.x} y={q.y - sizes.marker - 8} textAnchor="middle" fontSize={textPx}>{words.noRange}</text>)}
                           {layout.endLabels.filter((l) => endLabelFits(p.names[l.markerCode] ?? l.markerCode, textPx, sizes.text, available)).map((l) => (
                             <g key={l.markerCode} className={`trend-s${sIndex(l.seriesIndex)}`}>
                               <rect className="trend-swatch" x={l.x + 8} y={l.y - 5} width={10} height={10} />

@@ -66,13 +66,26 @@ describe('STORY-026 Trends (web)', () => {
     expect(byId(html, 'trend-row-a')!.attrs['aria-label']).toBe(`12 Mar 2026, 182 milligrams per decilitre, report range ${WORDS}`);
     expect(flat(text(byId(html, 'trend-row-a')))).not.toContain('No range on report');
   });
-  it('STORY-026 the chart: the summary and the point say no status; the band label says the words; the drawn diamond and its key are unchanged', () => {
+  it('STORY-026 the chart: the summary and the point say no status; the band label says the words; no words beside the diamond; the key is unchanged', () => {
     const html = chart(row(), 'chart');
     expect(flat(text(byId(html, 'trend-summary-1')))).toBe('LDL cholesterol: 1 result, latest 182 mg/dL');
     expect(byId(html, 'trend-point-a')!.attrs['aria-label']).toBe(`12 Mar 2026, 182 milligrams per decilitre, report range ${WORDS}`);
     expect(flat(text(byId(html, 'trend-band-1')))).toBe(`LDL cholesterol: report range ${WORDS}`);
-    expect(flat(text(byId(html, 'trend-norange-a')))).toBe('No range on report');
+    expect(byId(html, 'trend-point-a')).not.toBeNull();
+    expect(byId(html, 'trend-norange-a')).toBeNull();
+    // the key stays (its wording is the owner's); it is the one place left on the page that says these words
+    expect(flat(pageText(html)).split('No range on report')).toHaveLength(2);
+    expect(all(html, (e) => (e.attrs['aria-label'] ?? '').includes('No range on report'))).toEqual([]);
     expect(flat(text(byId(html, 'trend-key-1')))).toContain('Diamond: No range on report');
+  });
+  it('STORY-026 one chart, two diamonds: only the point with no range printed has the words beside it', () => {
+    const rows = [row(), row({ id: 'b', taken_on: '2025-03-12', ref_range_text: null })];
+    const html = render(<TrendChart n={1} personName={null} series={buildSeries(rows)} names={{ LDL_C: 'LDL cholesterol' }} valueTexts={{ a: '182', b: '182' }} unitWords={{ 'mg/dL': 'milligrams per decilitre' }}
+      selected="LDL_C" view="chart" scale="standard" width={720} onSelect={noop} onOpen={noop} onToggleView={noop} />);
+    expect(byId(html, 'trend-norange-a')).toBeNull();
+    expect(byId(html, 'trend-norange-b')).not.toBeNull();
+    expect(byId(html, 'trend-point-a')!.attrs['aria-label']).not.toContain('No range on report');
+    expect(byId(html, 'trend-point-b')!.attrs['aria-label']).toContain('No range on report');
   });
   it('STORY-026 the point details: no status, the words', () => {
     const html = details(row());
