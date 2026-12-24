@@ -1,7 +1,7 @@
 # Progress towards v1
 
-Owner: requirements-analyst. The daily report uses the numbers from this file. Last check: **23 Dec 2026, late evening**, `main` at 6905dba1 (after PR #155).
-The full check was at c67b2425; since then only the cells of PRs #138, #154, #125 and #155 were checked. #114, #156, #157 and #158 are open.
+Owner: requirements-analyst. The daily report uses the numbers from this file. Last check: **24 Dec 2026, about 02:20 UTC**, `main` with PR #170 (3a6d83ec).
+The full check was at c67b2425; since then only the cells of the merged PRs were checked.
 v1 is what OD-026 says, plus OD-036 to OD-039. The states come from reading code, tests and CI results; nobody ran the app for this count.
 
 ## Counting rule
@@ -15,6 +15,7 @@ v1 is what OD-026 says, plus OD-036 to OD-039. The states come from reading code
   - `T`: the code is merged, but a test that the story requires is missing.
   - `P<n>`: everything missing is in open PR n, including the fix of a known fault.
   - `M`: merged, called by the app, with tests on `main`.
+  - **Strict:** a fault in what ships makes the cell `N`, also when the code is merged and its tests pass (team lead, 24 Dec 2026).
 - **Done %** is `M` divided by all cells of the platform. **Reachable %** is `M` plus `P`: what merging today's open PRs would give.
 - New scope is a new row, so the total changes in view. No row is dropped without an owner decision; a split moves only what was decided.
 
@@ -31,21 +32,21 @@ are on `main`. Then run the count, and update the table of counts and the date.
 009 M M M
 010 N N -
 011 M M -
-012 N N -
+012 M M -
 013 N N M
-014 P156 P156 P156
-015 N N M
-016 N N -
-017 N N -
-018 N N -
+014 M M M
+015 M M M
+016 M M -
+017 M M -
+018 M M -
 025 M M M
 026 M M M
 027 M M -
-028 P114 P114 -
+028 M M -
 050 M M M
 051 M M M
 056 - - M
-057 N N M
+057 M M M
 058 M M M
 059 N N M
 060 - - M
@@ -67,11 +68,11 @@ are on `main`. Then run the count, and update the table of counts and the date.
 080 - M -
 082 - - M
 083 - - M
-084 M T -
+084 M M -
 085 M M M
 086 - - M
 087 N N M
-088 N N M
+088 M M M
 089 - M M
 090 M M M
 091 N N M
@@ -81,25 +82,25 @@ are on `main`. Then run the count, and update the table of counts and the date.
 095 - M -
 096 M M M
 097 - - M
-098 - - P158
+098 - - M
 099 - - M
 100 M M M
-101 N N N
+101 M M M
 102 N N -
 103 N N -
 104 N N -
 105 N N -
 106 N N -
 107 N N -
-108 N N N
+108 M M M
 109 M M -
-110 N N N
+110 M M M
 111 - N -
 112 - - N
 113 - - N
 114 N N N
 117 N N N
-120 N N -
+120 M M -
 ```
 
 Count it, from the repo root:
@@ -108,65 +109,51 @@ awk '/^```v1cells/{f=1;next}/^```/{f=0} f&&!/^#/{n++;for(i=2;i<=4;i++)if($i!="-"
 END{print n" stories";split("x web android backend",p," ");for(i=2;i<=4;i++)printf "%s cells=%d M=%d P=%d T=%d N=%d done=%.0f%% reachable=%.0f%%\n",p[i],t[i],c[i,"M"],c[i,"P"],c[i,"T"],c[i,"N"],100*c[i,"M"]/t[i],100*(c[i,"M"]+c[i,"P"])/t[i]}' docs/stories/V1_PROGRESS.md
 ```
 
-## Counts on 23 Dec 2026, late evening
-**v1 as it is now, 76 stories:** with correcting and auto-accept (OD-036, OD-037), without deleting and the screen of changes (OD-039), with STORY-120.
-| Platform | Cells | Merged | In an open PR | Test missing | Not built or not met | Done | Reachable |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| Web | 57 | 30 | 2 | 0 | 25 | **53%** | 56% |
-| Android | 63 | 33 | 2 | 1 | 27 | **52%** | 56% |
-| Backend | 50 | 41 | 2 | 0 | 7 | **82%** | 86% |
+## Counts on 24 Dec 2026, about 02:20 UTC
+**v1, 76 stories:** with correcting and auto-accept (OD-036, OD-037), without deleting and the screen of changes (OD-039), with STORY-120.
+| Platform | Cells | Done before #170 (d9007ba1) | **Done with #170** | Test missing | Not built or not met |
+| --- | --- | --- | --- | --- | --- |
+| Web | 57 | 32, 56% | **43, 75%** | 0 | 14 |
+| Android | 63 | 35, 56% | **47, 75%** | 0 | 16 |
+| Backend | 50 | 43, 86% | **46, 92%** | 0 | 4 |
+| All | 170 | 110, 65% | **136, 80%** | 0 | 34 |
 
-**Since the count before it** (same 76 stories, `main` at 4a3c6bfc: web 49%, Android 46%, backend 80%), by PRs #125 and #155:
-- **Now `M`:** STORY-096 web and Android, 109 web and Android, 069 Android, 089 Android and backend. The apps call the code and the tests are on `main`.
-  Not proved by that: no real release has been run (089), and the owner's contact address is not set (109).
-- **Now `P156`:** STORY-014 on all three. #125 brought every criterion but AC-9; its database rule is in PR #156.
-- **Now `P158`:** STORY-098 backend. PR #158 holds the replay of deletions (AC8, AC9) and its tests.
-- **Still `N` after #155:** STORY-067 Android (AC10), 087 web and Android (AC10), 088 web and Android (AC13, AC14) and 101 (AC10). #155 did bring the
-  Android save of the download (087). STORY-057 AC5 is not in #155.
+**Since the count of 23 Dec** (`main` at 6905dba1: 104):
+- **Before #170, 8 cells more:** 014 backend (#156), 057 web and Android (#164), 088 web and Android (#161), 098 backend (#158, #163), 120 web and Android (#166).
+  **Two fewer:** 026 web and Android. A number printed with separators, such as "1,20,000", got no High or Low from the printed range. The fault is older than that count, which did not know it.
+- **With #170, 26 cells more:** 108, 110 and 101 on all three; 012, 015, 016, 017 and 018 on web and Android, because the apps now read and save values; 084 Android;
+  and 014, 026 and 028 on web and Android, because the fault with separators is fixed.
+- **0 cells, also in #170:** STORY-028 AC8 (a v1.1 criterion, built early); only blank pages are removed (007, see below); the rules for values without a check (needed by 117).
 
-**What OD-039 changed** (owner, 23 Dec 2026: STORY-081, 115 and 116 to v1.1): 3 web, 3 Android and 1 backend cell left the count, so the total got smaller.
-No work was finished by it: web went from 48% to 49%, Android from 44% to 46%, backend from 78% to 80%.
+**What the open work gives.** Read on the branches, nothing of it is merged. **90% is 153 cells.**
+| Step | Web | Android | Backend | All |
+| --- | --- | --- | --- | --- |
+| Bundle 3 (`lead/bundle-3`): 113, 114, 059, 087 web, 010, 112 | 47, 82% | 50, 79% | 49, 98% | 146, 86% |
+| Layout C (102 to 107) | 53, 93% | 56, 89% | 49, 98% | **158, 93%** |
 
-**The scope before OD-036 and OD-037, 72 stories,** to compare with the first reports. Without rows 113, 114, 117 and 120; 059 has a backend cell only, 084 Android and 087 web are `M`.
-| Platform | Cells | Merged | In an open PR | Test missing | Not built or not met | Done | Reachable |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| Web | 53 | 31 | 2 | 0 | 20 | **58%** | 62% |
-| Android | 59 | 34 | 2 | 0 | 23 | **58%** | 61% |
-| Backend | 47 | 41 | 2 | 0 | 4 | **87%** | 91% |
+After both, 12 cells stay open: 087 Android (one test, not started) and 11 that wait for the owner: 007 (2), 117 (3) with 013 (2), 091 (2), 067 (1), 111 (1).
 
-- **S5-A12 (STORY-108) is the biggest step.** With it, cells of STORY-012, 016, 017 and 018 move as well. Until it merges, Trends, the summary
-  and "Values to check" are built but have no real value to show.
-- STORY-102 to 107 (layout C) are v1 and stay v1 (team lead, 23 Dec 2026): 12 cells, not started.
+- **Android flows** of 015, 084, 110 and 108 passed on an emulator in run 51480769286 on an earlier commit of #170, except one: "every value in a report links to its page" at 200% text
+  (the picture started below the screen; the flow now scrolls to it). The check of the system log after the flow of 108 failed and was changed too. Look at the final run of #170 for both.
 - STORY-118 (v1.1 at the earliest) and STORY-119 wait for the owner and are not counted.
-- **CI:** the last commit of #155 (b1f75521) passed every web shard, every Android part, database and functions. On `main` the runs of 7b2d844e (#125)
-  and 6905dba1 (#155) had not finished at this check; the last complete green run on `main` is 4a3c6bfc (#154).
+- The table for the scope before OD-036 and OD-037 is no longer kept; its last version came to `main` with #159.
 
-## Why a cell is N or T
+## Why a cell is N
 | Story | Cell | What is missing |
 | --- | --- | --- |
-| 007 page removal | web, Android | AC3, AC7: every threshold under `removal` in `thresholds.json` is null, so no page is removed. The test for it returns early in that case and stays green |
-| 010 same date, lab and values | web, Android | AC1, 2, 5: the comparison has no caller. STORY-108, A12-Q3 asks where it belongs |
-| 012 reading values | web, Android | No app calls the parser. STORY-108 |
-| 013 confident or doubtful | web, Android | The same: no app routes or saves a value (AC8 is done, #125). AC1 also needs the server switch, STORY-117 |
-| 014 values to check | web, Android, backend | `P156`: AC-9, a corrected number keeps the High or Low of the wrong number until the database rule of PR #156 is merged. The rest is on `main` |
-| 015 to 018 source, ranges, names, units | web, Android | The rules exist and are tested in `packages/core`, but reach no saved value. STORY-108. STORY-015 AC2, 3 and 7 ("See on report") also need the page view |
-| 028 summary | web, Android | `P114` |
-| 059 edit controls | web, Android | No screen lets a person edit a value. STORY-114 |
-| 057 encryption version | web, Android | AC5: the "update the app" screen (`DocumentUpdateApp`) is not mounted. Done on `feat/s5-b9-followups`, no PR yet |
-| 067 join | Android | AC10: App Link and the scanner inside the app |
-| 113 (v1 part), 114, 117 correct, record, auto-accept on | as in the table | The server part of 113 and 114 is being built, nothing merged. The "ask to remove" line (114 AC15) is on `app/batch-dec24` |
-| 084 source deleted | Android | `T`: AC2 is in v1 now and its Android flow is not written; the component test exists |
-| 120 Home order | web, Android | Tests written (`qa/s5-120-amend`), not built. After PR #114, before the first family build |
-| 087 export | web, Android | AC10: the corrections in the download, after STORY-113 |
-| 088 delete account | web, Android | AC13, AC14: the buttons of the owner's screen do not end at "Transfer ownership" everywhere: Calm on the web goes to Home, Android to the family list. Fix and both flows are on `app/batch-dec24`, no PR yet |
-| 101 consent and withdrawal | all | AC10 (new, 23 Dec): undoing a withdrawal does not check that the text agreed to is the current one. Comes with STORY-110 |
-| 091 consent | web, Android | AC9: the texts for a managed adult and for a child still have places to fill in |
-| 098 backups | backend | `P158`: AC8, 9, replaying deletions after a restore. Owner settings for backups are missing, so no hosted backup exists yet; that is not counted here |
-| 102 to 107 layout C | web, Android | Not started |
-| 108, 110 | all | Being built, not merged. 108: `feat/s5-a12-save-values` and `fix/a12-wrong-sample-or-person`. 110: `feat/story-110-agree-again-ui` |
+| 007 page removal | web, Android | AC3, AC7: only pages that are provably blank are removed (#170). AC3 and REQ-004 also name graph and summary pages. Waits for the owner; then the story and the privacy text follow the answer |
+| 010 same date, lab and values | web, Android | AC1, 2, 5: the comparison has no caller. Built, in bundle 3 |
+| 013 confident or doubtful | web, Android | AC1 needs the server switch, STORY-117. The routing and the saving are there (#170) |
+| 059 edit controls | web, Android | No screen lets a person edit a charted value. Comes with STORY-114, in bundle 3 |
+| 067 join | Android | AC10: the App Link is built (#170) but off until the release settings exist, and needs a try on a phone; the scanner inside the app is on `feat/story-067-invite-scanner` and waits for the owner |
+| 087 export | web, Android | AC10: the corrections in the download. Built, in bundle 3. For Android the test that the app passes them on (`apps/mobile/test/STORY-087.export-corrections.test.tsx`) is not written |
+| 091 consent | web, Android | AC9: the texts for a managed adult and for a child still have places to fill in. Waits for the owner |
+| 102 to 107 layout C | web, Android | Built on `feat/layout-c-2`, being merged with bundle 3 |
 | 111 install guide | Android | AC7: three marked places wait for the app name, the web address and the pictures |
-| 112 checks before a release | backend | AC4 (the client id inside the APK) is not built and its planned test is missing. AC7 (removal on request): the runbook is in PR #157; its step for the change history waits for STORY-113 |
+| 112 checks before a release | backend | AC7 (removal on request): built, in bundle 3. AC1 to AC6 are on `main` (#160) |
+| 113 (v1 part), 114 correct and record | as in the table | Built, in bundle 3 |
+| 117 auto-accept on | all | The switch is off, and the change that turns it on and its tests are not started. It waits for the owner (floor of 120 not reached), for STORY-114, and for every installed app to have the rules of #170 |
 
-**Checked and left as `M`:** shared functions that no app calls, where the app does the same job with other tested code (for example
+**Checked and not held against a cell:** shared functions that no app calls, where the app does the same job with other tested code (for example
 the chart layout of STORY-026 and the emergency card of STORY-051); and STORY-099, whose storage routing runs in the backend.
 **Not checked:** owner settings, provider accounts, and how anything behaves on a real phone.
