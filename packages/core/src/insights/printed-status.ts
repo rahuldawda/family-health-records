@@ -52,11 +52,20 @@ export function printedStatus(r: PrintedRow, onCode?: (code: string) => void): S
   return statusOf({ flag: r.flag, value: v?.value ?? null, bound: v?.bound ?? null, refLow: r.refLow, refHigh: r.refHigh, refText: r.refText ?? null, unit: r.unit ?? null }, onCode);
 }
 
-/** The status a screen shows, or null for none at all (design section 125): the result is neither a number nor a sign with a number ("Nil", "Trace", "2-4"), no H or L is printed and the report prints a range
- *  or reference. High and Low are not words for it, and "No range on report" would not be true; the result and the printed reference are left to say it. */
+/** The words of a printed range that decides nothing: a number with no limit read from it and no printed H or L (design section 125, docs/clinical/range-scale-mismatch.md). The screen then shows
+ *  and speaks no status and says these words. Null: the status is shown as ever. The one rule for the report page, Home and Trends. */
+export function unreadRange(status: Status, refText: string | null | undefined): string | null {
+  return status === 'no_range' ? (refText ?? '').trim() || null : null;
+}
+
+/** Such words as a screen says them. `converted`: the value beside them is shown in another unit than the report printed, so they say they are "as printed". */
+export interface UnreadRange { words: string; converted: boolean }
+export const unreadWords = (u: UnreadRange, asPrinted: string): string => (u.converted ? `${u.words} ${asPrinted}` : u.words);
+
+/** The status a screen shows, or null for none at all (design section 125): the report prints a range or reference that decides nothing (a result in words, "Nil"; or a number beside a range the parser
+ *  did not read as limits, "Desirable < 200") and no H or L is printed. "No range on report" would not be true; the result and the printed reference are left to say it. A signed result is "unclear", not null. */
 export function shownStatus(r: PrintedRow, onCode?: (code: string) => void): Status | null {
   const s = printedStatus(r, onCode);
-  const inWords = (r.valueOriginal ?? '').trim() !== '' && printedValue(r.valueOriginal) === null;
-  const reference = typeof r.refLow === 'number' || typeof r.refHigh === 'number' || (r.refText ?? '').trim() !== '';
-  return s === 'no_range' && inWords && reference ? null : s;
+  const limits = typeof r.refLow === 'number' || typeof r.refHigh === 'number';
+  return (s === 'no_range' && limits) || unreadRange(s, r.refText) !== null ? null : s;
 }

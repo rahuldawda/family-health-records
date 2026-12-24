@@ -84,13 +84,16 @@ export function UnreadableRow(p: {
             </select>
             {error === 'unit' ? <p className="error-text" role="alert" data-testid="unreadable-unit-error">{t('review.change.unitMismatch', { test: chosen?.name ?? '' })}</p> : null}
             <button type="button" className="btn btn-primary" data-testid="unreadable-save" aria-disabled={blocked || undefined} onClick={() => { if (!blocked) void save(); }}>{t('review.unread.save')}</button>
+          </>
+        ) : <div className="review-readonly-row"><span aria-hidden="true">{t('common.iconInfo')}</span><p className="note review-readonly" data-testid="review-readonly">{t('review.onlyThese', { name: p.forName })}</p></div>}
+        {/* straight under "Save", before "Skip" and "More" (design section 159) */}
+        <SaveNotices state={p.state} store={p.store} online={p.online || !may} />
+        {may ? (
             <div className="review-actions">
               <button type="button" className="btn btn-outlined" data-testid="unreadable-skip" onClick={() => p.store.skip()}>{t('review.unread.skip')}</button>
               <MoreMenu buttonId="unreadable-more" disabled={blocked} onNotResult={() => p.store.answer('notResult')} />
             </div>
-          </>
-        ) : <div className="review-readonly-row"><span aria-hidden="true">{t('common.iconInfo')}</span><p className="note review-readonly" data-testid="review-readonly">{t('review.onlyThese', { name: p.forName })}</p></div>}
-        <SaveNotices state={p.state} store={p.store} online={p.online || !may} />
+        ) : null}
       </ValueFrame>
     </>
   );

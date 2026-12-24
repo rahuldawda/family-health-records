@@ -1,0 +1,17 @@
+{
+  "fixture_id": "rl03-comment-under-range",
+  "synthetic": true,
+  "description": "a comment right under the range is not joined",
+  "values": [
+    {
+      "marker_code": "HDL_C",
+      "value_text": "45",
+      "ref_range_text": "> 40…",
+      "ref_low": null,
+      "ref_high": null,
+      "range_continues": true,
+      "status": "no_range",
+      "routing": "pending"
+    }
+  ]
+}

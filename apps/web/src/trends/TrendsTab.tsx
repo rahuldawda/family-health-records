@@ -27,7 +27,7 @@ function Row({ e, calm, row }: { e: TestEntry; calm: boolean; row: ChartRow | un
   const env = useTextEnv();
   const card = row ? cardForRow(row) : null;
   const line = card ? lineRowOf(card) : null;
-  const range = card && card.status !== 'no_range' ? keepSign(rangeLine(card, env) ?? '') || null : null;
+  const range = card ? keepSign(rangeLine(card, env) ?? '') || null : null;
   const size = calm ? 'calm' : 'standard';
   const spoken = isSigned(e.latest) ? spokenSigned(e.latestText, words, unitWords(e.unit)) : null;
   return (
@@ -36,8 +36,8 @@ function Row({ e, calm, row }: { e: TestEntry; calm: boolean; row: ChartRow | un
       <span className="trends-row-latest" data-testid={`trends-row-latest-${e.code}`}><Spoken spoken={spoken}>{wholeUnits(t('trends.row.latest', { value: e.latestText, unit: e.unit }))}</Spoken></span>
       <span className="trends-row-status">
         {e.verified
-          ? <RangeStatus state={e.status} size={size} testId={`trends-row-status-${e.code}`} sourceDeleted={e.latest.sourceDeleted} />
-          : <span className="trends-row-pills" data-testid={`trends-row-status-${e.code}`}><RangeStatus state={e.status} size={size} testId={`trends-row-pill-${e.code}`} sourceDeleted={e.latest.sourceDeleted} /><StatusChip kind="unverified" size={size} testId={`trends-row-${e.code}`} /></span>}
+          ? <RangeStatus none={!!e.unread} state={e.status} size={size} testId={`trends-row-status-${e.code}`} sourceDeleted={e.latest.sourceDeleted} />
+          : <span className="trends-row-pills" data-testid={`trends-row-status-${e.code}`}><RangeStatus none={!!e.unread} state={e.status} size={size} testId={`trends-row-pill-${e.code}`} sourceDeleted={e.latest.sourceDeleted} /><StatusChip kind="unverified" size={size} testId={`trends-row-${e.code}`} /></span>}
         {line ? <RangeLine {...line} unverified={!e.verified} look={size} testId={`trends-row-rangeline-${e.code}`} /> : null}
         {range !== null ? <span className="trends-row-range" data-testid={`trends-row-range-${e.code}`}>{wholeUnits(range)}</span> : null}
       </span>

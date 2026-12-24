@@ -281,7 +281,7 @@ function TypedUndo(p: { onUndo: () => void; onDismiss: () => void }) {
   const ms = useSnackbarMs();
   return (
     <View style={{ paddingHorizontal: space[4], paddingBottom: space[2] }}>
-      <Snackbar inline wraps testID="ec-typed-undo" undoTestID="ec-typed-undo-button" message={t('emergency.typedDeleted')} undoLabel={t('common.undo')} onUndo={p.onUndo} onDismiss={p.onDismiss} durationMs={ms} />
+      <Snackbar inline testID="ec-typed-undo" undoTestID="ec-typed-undo-button" message={t('emergency.typedDeleted')} undoLabel={t('common.undo')} onUndo={p.onUndo} onDismiss={p.onDismiss} durationMs={ms} />
     </View>
   );
 }

@@ -13,7 +13,7 @@ export const snackWords = (t: TFunction, kind: 'matches' | 'removed' | 'changed'
 /** The test's name: the dictionary's, or what the paper printed. */
 export const testName = (v: ReviewValue): string => (v.markerCode ? getMarker(v.markerCode)?.name : undefined) ?? v.rawText;
 
-/** `state` is null for a result in words beside a printed reference: no status is shown or spoken. `refText` is the reference as printed. */
+/** `state` is null beside a printed range or reference that decides nothing (core shownStatus): no status is shown or spoken. `refText` is the reference as printed. */
 export interface ReadModel { name: string; value: string; unit: string; range: string | null; state: Status | null; low: string | null; high: string | null; refText: string | null; /** What the range line is drawn from: the value and the range both as printed; none without a status. */ line: RangeLineRow | null }
 /** What the read-as block shows, from the stored row as read (the range is the report's own; never a population range). */
 export function readModel(t: TFunction, v: ReviewValue): ReadModel {
@@ -25,11 +25,15 @@ export function readModel(t: TFunction, v: ReviewValue): ReadModel {
   const line = state === null ? null : { valueText: v.valueOriginal ?? '', unit, low: v.refLow, high: v.refHigh, rangeUnit: unit, refText: v.refRangeText, status: state };
   return { name: testName(v), value: v.valueOriginal ?? '', unit, range, state, line, low: v.refLow === null ? null : String(v.refLow), high: v.refHigh === null ? null : String(v.refHigh), refText: v.refRangeText };
 }
-export function readLabel(t: TFunction, m: ReadModel, statusWord: string | null): string {
-  const rangeShort = m.low !== null && m.high !== null ? t('review.read.rangeValue', { low: m.low, high: m.high }) : m.range;
+/** What is spoken for the block. `unverified` follows the "Unverified" chip: true for a value still to check or accepted by the app, false for one a person confirmed. */
+export function readLabel(t: TFunction, m: ReadModel, statusWord: string | null, unverified = true): string {
+  // the catalogue's sentence says "report range" itself, so it takes the numbers or the printed words, never the visible "Report range ..." line
+  const range = m.low !== null && m.high !== null ? t('review.read.rangeValue', { low: m.low, high: m.high }) : m.refText;
   // a sign is spoken in words; the visible value keeps it
   const value = printedValue(m.value)?.bound ? spokenSigned(m.value, { under: t('trends.words.under'), over: t('trends.words.over'), orUnder: (v) => t('trends.words.orUnder', { value: v }), orOver: (v) => t('trends.words.orOver', { value: v }) }) : m.value;
-  // with no status there is always a printed reference; its own words are spoken, not the line that shows them
-  if (statusWord === null) return t('review.read.labelNoStatus', { test: m.name, value, unit: m.unit, range: m.low !== null && m.high !== null ? rangeShort : m.refText });
-  return rangeShort ? t('review.read.label', { test: m.name, value, unit: m.unit, status: statusWord, range: rangeShort }) : t('review.read.labelNoRange', { test: m.name, value, unit: m.unit, status: statusWord });
+  const said = { test: m.name, value, unit: m.unit };
+  // with no status there is always a printed reference
+  if (statusWord === null) return unverified ? t('review.read.labelNoStatus', { ...said, range }) : t('review.read.checkedNoStatus', { ...said, range });
+  if (range) return unverified ? t('review.read.label', { ...said, status: statusWord, range }) : t('review.read.checked', { ...said, status: statusWord, range });
+  return unverified ? t('review.read.labelNoRange', { ...said, status: statusWord }) : t('review.read.checkedNoRange', { ...said, status: statusWord });
 }

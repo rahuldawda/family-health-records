@@ -1,0 +1,17 @@
+{
+  "fixture_id": "rl04-next-row-without-value",
+  "synthetic": true,
+  "description": "the next row prints a range and no value: nothing of it is joined",
+  "values": [
+    {
+      "marker_code": null,
+      "value_text": "13.5",
+      "ref_range_text": "Male: 13.0 - 17.0",
+      "ref_low": null,
+      "ref_high": null,
+      "range_continues": true,
+      "status": "no_range",
+      "routing": "pending"
+    }
+  ]
+}

@@ -5,6 +5,7 @@ import { radius, space } from '@fhr/ui';
 import { UploadFrame } from './frame.tsx';
 import { Body, Button, Title, useColors, useScale, type Scale } from '../kit.tsx';
 import { disabledBox } from '../disabled-look.ts';
+import { stillPress } from '../still-press.ts';
 
 export interface UploadPerson { id: string; name: string; isYou?: boolean; waiting?: boolean; /** Consent withdrawn: never listed, compared or named. */ withdrawn?: boolean }
 export interface UploadPersonProps { people: UploadPerson[]; onlyId: string | null; chosen: string | null; look?: Scale; onChoose: (id: string) => void; onContinue: () => void; onCancel: () => void }
@@ -16,7 +17,7 @@ export function PersonRow({ person, chosen, off, reason, onChoose }: { person: U
   const you = person.isYou ? t('family.list.you') : null;
   return (
     <Pressable
-      accessibilityRole="radio" accessibilityLabel={[person.name, you, reason].filter(Boolean).join(' ')} accessibilityState={{ checked: chosen, disabled: off }} testID={`upload-person-${person.id}`} onPress={off ? undefined : onChoose}
+      accessibilityRole="radio" accessibilityLabel={[person.name, you, reason].filter(Boolean).join(' ')} accessibilityState={{ checked: chosen, disabled: off }} testID={`upload-person-${person.id}`} {...stillPress(off ? undefined : onChoose)}
       style={[styles.row, { minHeight: Math.max(72, sc.buttonMin), borderColor: chosen ? c.primary : c.outlineVariant, backgroundColor: chosen ? c.primaryContainer : 'transparent' }, off ? disabledBox(c, false) : null]}
     >
       <View importantForAccessibility="no" style={[styles.mark, { borderColor: off ? c.onSurfaceVariant : c.primary, backgroundColor: chosen ? c.primary : 'transparent' }]} />

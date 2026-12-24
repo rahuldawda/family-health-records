@@ -82,6 +82,9 @@
       "label": "{{test}} {{value}} {{unit}}, {{status}}, report range {{range}}, unverified",
       "labelNoRange": "{{test}} {{value}} {{unit}}, {{status}}, unverified",
       "labelNoStatus": "{{test}} {{value}} {{unit}}, report range {{range}}, unverified",
+      "checked": "{{test}} {{value}} {{unit}}, {{status}}, report range {{range}}",
+      "checkedNoRange": "{{test}} {{value}} {{unit}}, {{status}}",
+      "checkedNoStatus": "{{test}} {{value}} {{unit}}, report range {{range}}",
       "rangeValue": "{{low}} to {{high}}"
     },
     "saving": "Saving...",

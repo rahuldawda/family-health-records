@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { PRESETS, addSeries, log, buildSeries, chartOfTest, chartsOfPreset, dayMonthYear, markerName, rowsById, selectBand, seriesInfo, spokenSigned, testGroups, unitWords, isSigned, resultsOf, type Chart, type ChartReadResult, type ChartRow, type DocumentInfo, type PointInfo, type PresetKey, type Series } from '@fhr/core';
+import { keepSign, PRESETS, addSeries, log, buildSeries, chartOfTest, chartsOfPreset, dayMonthYear, markerName, rowsById, selectBand, seriesInfo, spokenSigned, testGroups, unitWords, unreadWords, isSigned, resultsOf, type Chart, type ChartReadResult, type ChartRow, type DocumentInfo, type PointInfo, type PresetKey, type Series } from '@fhr/core';
 import { space } from '@fhr/ui';
 import { DisclaimerFooter } from '../DisclaimerFooter.tsx';
 import { PageTitle } from '../Heading.tsx';
@@ -73,7 +73,7 @@ export function TrendScreen(p: TrendScreenProps) {
   const title = p.plan.kind === 'preset' ? presetLabel(t, p.plan.key) : markerName(p.plan.code);
   const personLine = p.person ? (p.person.isYou ? t('trends.personYou', { name: p.person.name }) : t('trends.person', { name: p.person.name })) : null;
   return (
-    <div>
+    <div className="trend-screen">
       <button type="button" className="btn btn-outlined btn-back trend-back" data-testid="trend-back" onClick={p.onBack}>{t('common.back')}</button>
       <PageTitle testId="trend-title" docTitle={t('trends.title')}>{title}</PageTitle>
       {personLine ? <p className="note" data-testid="trend-person">{personLine}</p> : null}
@@ -136,7 +136,7 @@ function TrendCharts(p: ChartsProps) {
     if (!pt || !i) return null;
     const d = i.documentId ? docs[i.documentId] : undefined;
     const lab = d ? [d.lab, d.docDate ? dayMonthYear(d.docDate) : null].filter((x): x is string => !!x).join(', ') : '';
-    return { corrected: p.corrected.has(id), correctLabel: correctLabel(id), point: pt, markerName: i.seriesName, valueText: i.valueText, unit: i.unit, lab: lab || null, docDate: d?.docDate ?? null, reported: i.reported ? { text: i.reported.text, unit: i.reported.unit, printedRange: i.printedRange ? `${i.printedRange.text} ${i.printedRange.unit}` : null } : null, rangeText: i.printedRange && i.rangeText ? [t('trends.details.range', { range: [i.printedRange.text, i.printedRange.unit, asPrintedWord].join(' ') }), i.approxRange ? [aboutWord, i.approxRange].join(' ') : ''].filter(Boolean).join(', ') : i.rangeText ? t('trends.details.range', { range: `${i.rangeText} ${i.unit}` }) : null };
+    return { corrected: p.corrected.has(id), correctLabel: correctLabel(id), point: pt, markerName: i.seriesName, valueText: i.valueText, unit: i.unit, lab: lab || null, docDate: d?.docDate ?? null, reported: i.reported ? { text: i.reported.text, unit: i.reported.unit, printedRange: i.printedRange ? `${i.printedRange.text} ${i.printedRange.unit}` : null } : null, rangeText: pt.unread ? t('trends.details.range', { range: unreadWords(pt.unread, asPrintedWord) }) : i.printedRange && i.rangeText ? [t('trends.details.range', { range: [i.printedRange.text, i.printedRange.unit, asPrintedWord].join(' ') }), i.approxRange ? [aboutWord, i.approxRange].join(' ') : ''].filter(Boolean).join(', ') : i.rangeText ? t('trends.details.range', { range: `${i.rangeText} ${i.unit}` }) : null };
   };
   // without a host that can open the report there is no "See on report" anywhere
   const see = p.onSee ? (id: string) => { const i = infoById.get(id); if (i) p.onSee?.(i); } : undefined;
@@ -172,8 +172,9 @@ function TrendCharts(p: ChartsProps) {
           </Spoken>
           {/* design 142: the same pills as this test's row on the list; no range line */}
           {latest.verified
-            ? <span className="trend-latest__status"><RangeStatus state={latest.status} size={p.calm ? 'calm' : 'standard'} testId="trend-latest-status" sourceDeleted={latest.latest.sourceDeleted} /></span>
-            : <span className="trend-latest__status" data-testid="trend-latest-status"><RangeStatus state={latest.status} size={p.calm ? 'calm' : 'standard'} testId="trend-latest-pill" sourceDeleted={latest.latest.sourceDeleted} /><StatusChip kind="unverified" size={p.calm ? 'calm' : 'standard'} testId="trend-latest" /></span>}
+            ? <span className="trend-latest__status"><RangeStatus none={!!latest.unread} state={latest.status} size={p.calm ? 'calm' : 'standard'} testId="trend-latest-status" sourceDeleted={latest.latest.sourceDeleted} /></span>
+            : <span className="trend-latest__status" data-testid="trend-latest-status"><RangeStatus none={!!latest.unread} state={latest.status} size={p.calm ? 'calm' : 'standard'} testId="trend-latest-pill" sourceDeleted={latest.latest.sourceDeleted} /><StatusChip kind="unverified" size={p.calm ? 'calm' : 'standard'} testId="trend-latest" /></span>}
+          {latest.unread ? <span className="trend-latest__range" data-testid="trend-latest-range">{wholeUnits(keepSign(t('trends.details.range', { range: unreadWords(latest.unread, asPrintedWord) })))}</span> : null}
         </p>
       ) : null}
       {empty ? <p data-testid="trend-empty">{t('trends.chart.empty', { test: title })}</p> : null}

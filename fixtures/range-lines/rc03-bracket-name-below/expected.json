@@ -1,0 +1,27 @@
+{
+  "fixture_id": "rc03-bracket-name-below",
+  "synthetic": true,
+  "description": "control: a result whose name starts with a bracket leaves the limit of the row above",
+  "values": [
+    {
+      "marker_code": "HGB",
+      "value_text": "13.5",
+      "ref_range_text": "13.0 - 17.0",
+      "ref_low": 13,
+      "ref_high": 17,
+      "range_continues": false,
+      "status": "in_range",
+      "routing": "auto_accepted"
+    },
+    {
+      "marker_code": null,
+      "value_text": "90",
+      "ref_range_text": "Desirable < 100",
+      "ref_low": null,
+      "ref_high": null,
+      "range_continues": false,
+      "status": "no_range",
+      "routing": "pending"
+    }
+  ]
+}

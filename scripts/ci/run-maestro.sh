@@ -105,6 +105,8 @@ restore_state() {
   adb shell cmd uimode night no > /dev/null 2>&1 || true
   adb shell settings put system font_scale 1.0 > /dev/null 2>&1 || true
   adb shell cmd connectivity airplane-mode disable > /dev/null 2>&1 || true
+  adb shell wm size reset > /dev/null 2>&1 || true
+  adb shell wm density reset > /dev/null 2>&1 || true
 }
 trap restore_state EXIT
 
@@ -175,6 +177,9 @@ dump_diagnostics() { # $1: flow name
     adb shell cat /sdcard/ui.xml 2> /dev/null | tr -d '\r' | grep -o '<node [^>]*>' \
       | sed -E 's/.* text="([^"]*)".* resource-id="([^"]*)".* bounds="([^"]*)".*/id=\2 bounds=\3 text=\1/' | grep -E '^id=' | grep -v -E '^id= bounds=[][0-9,-]* text=$' \
       | grep -v -E 'eyJ|Bearer' | head -n 60
+    # Where typed keys would go (job 159452516093: Maestro reported the typing done, the field stayed empty). Ids, classes and state names only, no text of any field.
+    echo "input focus: $(adb shell dumpsys window 2> /dev/null | tr -d '\r' | grep -o -m 1 'mCurrentFocus=.*' | cut -c1-160); node: $(adb shell cat /sdcard/ui.xml 2> /dev/null | tr -d '\r' | grep -o '<node [^>]*focused="true"[^>]*>' | sed -E 's/.* resource-id="([^"]*)" class="([^"]*)".*/id=\1 class=\2/' | grep -E '^id=' | head -n 3 | paste -sd ';' -)"
+    echo "keyboard: $({ adb shell dumpsys input_method; adb shell dumpsys activity top; } 2> /dev/null | tr -d '\r' | grep -o -E '(mCurFocusedWindow|mServedView|mInputShown|mInputStarted|mInputViewStarted|mServedInputConnection)=([A-Za-z0-9_.$]*\{[^}]*\}|[^ ,]*)' | sort -u | head -n 8 | cut -c1-120 | paste -sd ' ' -)"
     # Maestro reads the screen through its own driver, and it can miss a node that uiautomator lists (job 159271130782: the Calm footer and the summary). Ids and bounds only, no text.
     echo "--- screen contents as Maestro sees them (maestro hierarchy): resource-id and bounds, at most 200 lines"
     timeout 60 maestro hierarchy 2> /dev/null | tr -d '\r' | grep -E '"(resource-id|bounds)" *:' | grep -v -E '"resource-id" *: *""' | head -n 200
@@ -279,6 +284,10 @@ run_flow() { # $1: flow name, then any extra maestro arguments (for example -e I
     # early with the launcher in front never launched the app, whatever message Maestro gave).
     [ "${rc}" -ne 124 ] || echo "::error title=Flow timed out::${name} (${MODE} boot) was still running after ${FLOW_TIMEOUT:-120} s and was killed (exit 124)"
     fg="$(adb shell dumpsys activity activities 2> /dev/null | grep -E 'topResumedActivity|mResumedActivity' | head -n 1 | tr -d '\r' || true)"
+    # This attempt's own log, found before the diagnostics: they run "maestro hierarchy", whose newer maestro.log hid the lost connection, so
+    # maestro_driver_lost never said yes (job 159411540487: UNAVAILABLE, "Command failed (tcp:42719): closed" after 172 ms, not retried).
+    mlog="$(find "${dbg}" "${HOME}/.maestro/tests" -name maestro.log -newer "${attempt_marker}" -printf '%T@ %p\n' 2> /dev/null | sort -rn | head -n 1 | cut -d' ' -f2- || true)"
+    rm -f "${attempt_marker}"
     dump_diagnostics "${name}"
     # Retry only a flow whose driver never started: the JUnit file is missing, or its <failure> has no message, and the flow ran under
     # 10 s (scripts/ci/maestro-start-failure.sh, self-test test-maestro-start-failure.sh). A flow that failed with a reason, for example
@@ -291,7 +300,6 @@ run_flow() { # $1: flow name, then any extra maestro arguments (for example -e I
         printf '\n**Maestro did not start for %s (%s boot): retried once. Not a clean run for the issue #3 count.**\n' "${name}" "${MODE}" >> "${GITHUB_STEP_SUMMARY}"
       fi
       rm -rf "${dbg}"
-      rm -f "${attempt_marker}"
       adb_recover "Maestro did not start for ${name}"
       [ -z "${RETRY_SEED:-}" ] || "${RETRY_SEED}"
       continue
@@ -299,8 +307,6 @@ run_flow() { # $1: flow name, then any extra maestro arguments (for example -e I
     # Second kind of retry: the connection between Maestro and the device dropped (gRPC UNAVAILABLE caused by an adb transport error, "device offline"
     # or "Command failed (tcp:...): closed"). Never a flow's own failure: maestro_driver_lost refuses anything that reads like an assertion, and the
     # retry is bounded (once per flow, MAESTRO_DRIVER_LOST_MAX per job). The device is brought back and the driver warmed up again first.
-    mlog="$(find "${dbg}" "${HOME}/.maestro/tests" -name maestro.log -newer "${attempt_marker}" -printf '%T@ %p\n' 2> /dev/null | sort -rn | head -n 1 | cut -d' ' -f2- || true)"
-    rm -f "${attempt_marker}"
     if [ "${attempt}" = "1" ] && [ "${DRIVER_LOST_COUNT}" -lt "${MAESTRO_DRIVER_LOST_MAX:-3}" ] && maestro_driver_lost "${MAESTRO_OUT}/${name}.xml" "${mlog}"; then
       DRIVER_LOST_COUNT=$((DRIVER_LOST_COUNT + 1))
       echo "::warning title=Maestro driver connection lost::${name} (${MODE} boot): gRPC UNAVAILABLE from an adb transport error, not an assertion; restoring the device and retrying once (${DRIVER_LOST_COUNT} of ${MAESTRO_DRIVER_LOST_MAX:-3} for this job)"
@@ -717,6 +723,53 @@ s5a11_checks() {
     return 1
   fi
 }
+# STORY-014 (design section 154): on "Check this value" at 320x640, "Yes" and "No" keep their place when the offline note and then the save error appear; both looks, both font sizes. The places come from
+# `maestro hierarchy` between the flows (scripts/ci/review-places.mjs). At the normal size the offline note's and the error's first line must be in view with "Yes": if the error's is not, it goes back to design.
+# Design section 155: once "Yes" is usable nothing above it is still on its way, so the places read then and a second later are the same. (Maestro cannot read them at the very instant; the web spec and the unit tests do.)
+# Design section 159: "in view" means the whole first line (32 dp in Calm, 28 in Standard) above 592, where a 48 dp bar would start (the emulator's own is 24 dp, from 616); and the notices stand straight
+# under "No": the offline note 8 dp, the error's text 24 dp (8 and the banner's 16), wherever the screen is scrolled to.
+s154_places() { timeout 90 maestro hierarchy > "$1" 2> "$1.err" || { echo "::error title=no hierarchy dump::maestro hierarchy failed"; return 1; }; }
+s154_case() { # $1: a name for the dumps, $2: the font scale
+  local d="${MAESTRO_OUT}/check-notices" line=28
+  case "$1" in seed-review-calm-*) line=32 ;; esac
+  run_flow "STORY-014-notices-open" && s154_places "${d}/$1-open.json" &&
+    sleep 1 && s154_places "${d}/$1-open-later.json" && node scripts/ci/review-places.mjs same "${d}/$1-open.json" "${d}/$1-open-later.json" &&
+    adb shell cmd connectivity airplane-mode enable && run_flow "STORY-014-notices-offline" && s154_places "${d}/$1-offline.json" &&
+    node scripts/ci/review-places.mjs same "${d}/$1-open.json" "${d}/$1-offline.json" &&
+    { [ "$2" != "1.0" ] || { node scripts/ci/review-places.mjs in-view "${d}/$1-offline.json" review-offline-reason "${line}" 592 &&
+      node scripts/ci/review-places.mjs gap "${d}/$1-offline.json" review-no review-offline-reason 8; }; } &&
+    adb shell cmd connectivity airplane-mode disable && node e2e/support/review-fault.ts on && run_flow "STORY-014-notices-error" && s154_places "${d}/$1-error.json" &&
+    node scripts/ci/review-places.mjs same "${d}/$1-open.json" "${d}/$1-error.json" &&
+    { [ "$2" != "1.0" ] || { node scripts/ci/review-places.mjs in-view "${d}/$1-error.json" review-save-error "${line}" 592 &&
+      node scripts/ci/review-places.mjs gap "${d}/$1-error.json" review-no review-save-error 24; }; } &&
+    run_flow "STORY-014-notices-see"
+}
+s154_checks() {
+  local failed="" seed scale
+  if [ ! -f e2e/mobile/STORY-014-notices-open.yaml ]; then
+    echo "::notice title=Check notices flows skipped::the STORY-014 notices flows are not in this tree; nothing to run."
+    return 0
+  fi
+  mkdir -p "${MAESTRO_OUT}/check-notices"
+  adb shell wm size 320x640; adb shell wm density 160
+  for seed in seed-review seed-review-calm; do
+    for scale in 1.0 2.0; do
+      seed_review "${seed}"
+      adb shell settings put system font_scale "${scale}"
+      s154_case "${seed}-font${scale}" "${scale}" || failed="${failed} ${seed}-font${scale}"
+      # whatever happened: the next case, and the next group, start online and with a database that saves
+      adb shell cmd connectivity airplane-mode disable > /dev/null 2>&1 || true
+      node e2e/support/review-fault.ts off || failed="${failed} fault-off"
+      sleep 5 # the emulator's network is not back at once, and the next case starts with a sign-in
+    done
+  done
+  adb shell wm size reset; adb shell wm density reset; adb shell settings put system font_scale 1.0
+  bash scripts/ci/timing.sh mark "check notices flows"
+  if [ -n "${failed}" ]; then
+    echo "::error title=Check notices checks failed::${failed}"
+    return 1
+  fi
+}
 # The device scripts read the app's files with `adb shell run-as dev.fhr.app ...`, which needs a debuggable app; the E2E build is a release build. The google_apis
 # emulator image has `su`, so a shim `adb` earlier in PATH turns `shell|exec-out run-as <pkg> <args>` into the same command as root inside /data/data/<pkg>. It
 # falls back to the real run-as when `su` does not answer. The scripts themselves are not changed (they are protected).
@@ -884,7 +937,10 @@ for a in "$@"; do case "$a" in *.yaml) name="$(basename "$a" .yaml)" ;; esac; do
 rc=0
 timeout "${FLOW_TIMEOUT:-240}" "${real}" test --format junit --output "${MAESTRO_OUT}/${name}.xml" --debug-output "${MAESTRO_OUT}/${name}-debug" "$@" || rc=$?
 # `sh` does not pass exported bash functions on, so the shim cannot call dump_diagnostics: it records the failed flow, and run-maestro.sh dumps the diagnostics when the driver script has returned
-if [ "${rc}" -ne 0 ]; then echo "${name}" >> "${MAESTRO_OUT}/driver-failed.txt"; echo "::error title=Flow failed in a driver script::${name} (maestro exit ${rc})"; fi
+if [ "${rc}" -ne 0 ]; then
+  echo "${name}" >> "${MAESTRO_OUT}/driver-failed.txt"; echo "::error title=Flow failed in a driver script::${name} (maestro exit ${rc})"
+  bash "${FHR_REPO_ROOT}/scripts/ci/failed-flow-snapshot.sh" "${name}" || true # now, before the driver's next flow
+fi
 # after a STORY-080 flow, before the driver script's next step (the disk check): the app's code-only offline_* lifecycle lines, in order
 case "${name}" in STORY-080-*) echo "--- offline_* codes of the app after ${name}"; bash "${FHR_REPO_ROOT}/scripts/ci/print-offline-codes.sh" ;; esac
 exit "${rc}"
@@ -1209,6 +1265,7 @@ group_value_rows() { # STORY-107 AC7, AC10. Skipped with a notice until the rang
   run_flow "STORY-107-value-rows"
 }
 group_update_check() { local -x FLOW_TIMEOUT=240; s089_checks; }
+group_check_notices() { local -x FLOW_TIMEOUT=240; s154_checks; }
 group_values_to_check() { local -x FLOW_TIMEOUT=240; s5a11_checks; }
 group_corrections() { local -x FLOW_TIMEOUT=360; s114_checks; }
 group_corrections_rest() { local -x FLOW_TIMEOUT=360; s114_rest; }

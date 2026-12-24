@@ -1,0 +1,17 @@
+{
+  "fixture_id": "rc04-name-line-settles",
+  "synthetic": true,
+  "description": "control: the name line of the next test comes before its bands",
+  "values": [
+    {
+      "marker_code": null,
+      "value_text": "13.5",
+      "ref_range_text": "13.0 - 17.0",
+      "ref_low": 13,
+      "ref_high": 17,
+      "range_continues": false,
+      "status": "in_range",
+      "routing": "pending"
+    }
+  ]
+}

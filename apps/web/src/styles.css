@@ -64,6 +64,9 @@ body {
   overflow-wrap: break-word;
 }
 .page-title:focus { outline: none; }
+/* "Emergency card" is read in a hurry: it steps down further than the other titles, as a trend's title does (design, section 153). */
+.page-title.page-title--long { font-size: clamp(var(--type-body-size), 12vw, var(--type-headline-size)); line-height: min(var(--type-headline-line), 15vw); }
+html[data-ui-mode='calm'] .page-title.page-title--long { font-size: clamp(var(--type-calm-body-size), 12vw, var(--type-calm-headline-size)); line-height: min(var(--type-calm-headline-line), 15vw); }
 .page-title-error { color: var(--color-error); }
 .block-title { margin: var(--space-5) 0 var(--space-2); font-size: var(--type-title-size); line-height: var(--type-title-line); font-weight: var(--type-title-weight); }
 .block { margin-top: var(--space-5); padding: var(--space-4); border-radius: var(--radius-md); background: var(--color-surface-container); }
@@ -210,15 +213,15 @@ a.btn-link { display: flex; align-items: center; justify-content: center; text-d
   .has-nav { padding-bottom: 0; padding-inline-start: 9rem; }
 }
 .qr-svg { display: block; width: 15rem; max-width: 100%; height: auto; }
-.snackbar { position: fixed; z-index: 20; inset-inline: var(--space-4); bottom: calc(var(--space-4) + 56px); max-width: 32rem; margin-inline: auto; display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-2) var(--space-4); border-radius: var(--radius-md); background: var(--color-on-surface); color: var(--color-surface); }
+/* A message with a button wraps: at large text Undo goes under the words instead of out of the window (design section 151). */
+.snackbar { flex-wrap: wrap; position: fixed; z-index: 20; inset-inline: var(--space-4); bottom: calc(var(--space-4) + 56px); max-width: 32rem; margin-inline: auto; display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-2) var(--space-4); border-radius: var(--radius-md); background: var(--color-on-surface); color: var(--color-surface); }
 .has-nav .snackbar { bottom: calc(var(--space-4) + clamp(56px, (20rem - 100vw) * 999, var(--nav-two-rows))); }
 @media (min-width: 48rem) { .has-nav .snackbar { bottom: calc(var(--space-4) + 56px); } }
-.snackbar-undo { flex: none; white-space: nowrap; width: auto; margin: 0; min-height: var(--size-target); color: inherit; }
-.snackbar.snackbar-flow { position: sticky; box-sizing: border-box; width: calc(100% - 2 * var(--space-4)); margin-block: var(--space-2); margin-inline: auto; flex-wrap: wrap; }
+.snackbar > span { flex: 1 1 10em; min-width: 0; overflow-wrap: break-word; }
+.snackbar-undo { flex: none; white-space: nowrap; width: auto; margin: 0; margin-inline-start: auto; min-height: var(--size-target); color: inherit; }
+.snackbar.snackbar-flow { position: sticky; box-sizing: border-box; width: calc(100% - 2 * var(--space-4)); margin-block: var(--space-2); margin-inline: auto; }
 /* a title or message the form goes to is not flush with the top edge */
 .ec-form .block-title, .ec-form .banner { scroll-margin-block-start: var(--space-4); }
-.snackbar-flow > span { flex: 1 1 10em; min-width: 0; }
-.snackbar-flow .snackbar-undo { margin-inline-start: auto; }
 /* the emergency form under the notice: the added end button follows its warning line (EMERGENCY-FORM-END section 4) */
 .ec-end { display: flex; flex-direction: column; gap: var(--space-4); }
 /* a field the form goes to stops above the bottom bar, not behind it */
@@ -345,7 +348,8 @@ html[data-ui-mode='calm'] [data-ui-scale='standard'] .btn { min-height: 56px; fo
   .calm-tab-link span { flex: 1; min-width: 0; }
   .calm-tab-link::after { display: block; }
   .calm-tab-link[aria-current='page'] { border-color: transparent; background: var(--color-primary-container); font-weight: 700; }
-  .calm-main { padding-bottom: var(--space-6); }
+  /* A screen high at least, so that a page's own top can be scrolled to the window's top (scrollToPageTop). */
+  .calm-main { padding-bottom: var(--space-6); min-height: 100vh; }
 }
 @container calm (inline-size < 48rem) {
   @media (max-height: 30em) {
@@ -355,7 +359,8 @@ html[data-ui-mode='calm'] [data-ui-scale='standard'] .btn { min-height: 56px; fo
     .calm-tab-link span { flex: 1; min-width: 0; }
     .calm-tab-link::after { display: block; }
     .calm-tab-link[aria-current='page'] { border-color: transparent; background: var(--color-primary-container); font-weight: 700; }
-    .calm-main { padding-bottom: var(--space-6); }
+    /* A screen high at least, so that a page's own top can be scrolled to the window's top (scrollToPageTop). */
+    .calm-main { padding-bottom: var(--space-6); min-height: 100vh; }
   }
 }
 @media (forced-colors: active) {
@@ -386,7 +391,9 @@ html[data-ui-mode='calm'] .look-name { font-size: var(--type-calm-body-size); li
 .ec-item > span { flex: 1 1 8em; min-width: 0; overflow-wrap: break-word; }
 .ec-item .ec-button { width: auto; margin: 0; flex: none; overflow-wrap: normal; word-break: keep-all; }
 h2.ec-label { font-size: inherit; line-height: inherit; }
-.snackbar-inline { display: flex; align-items: center; gap: var(--space-3); }
+.snackbar-inline { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+.snackbar-inline > span { flex: 1 1 10em; min-width: 0; overflow-wrap: break-word; }
+.snackbar-inline > .btn { flex: none; width: auto; margin: 0; margin-inline-start: auto; }
 
 /* S5-B3: the Home entry "Emergency card" and the "Call <name>" link, 56 high in Standard and 64 in Calm (OD-023), from the tokens; they grow with the text, never a fixed height */
 .licences { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; margin: 0; }
@@ -596,7 +603,8 @@ html[data-ui-mode='calm'] .person-row strong, html[data-ui-mode='calm'] .held-na
 .summary-heading { margin: 0; font-size: var(--type-title-size); line-height: var(--type-title-line); font-weight: var(--type-title-weight); overflow-wrap: anywhere; }
 .summary-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); min-width: 0; }
 /* two columns from 768 css px; at 200% zoom a 1280 window is 640 css px, so the grid is one column there (the window's own width, not the content's, decides) */
-@media (min-width: 48rem) { .summary--standard .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* at most two, and one where a card would be under 15rem: "cholesterol" split in two 226 px columns at 768 and 200% (design, section 153). No @container: the tracks follow the text size by themselves. */
+@media (min-width: 48rem) { .summary--standard .summary-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, max(15rem, calc((100% - var(--space-3)) / 2))), 1fr)); } }
 /* Calm: its rail and padding leave about 250 px per card at 768, so two columns only from 64rem (team lead decision A, 22 Dec 2026) */
 @media (min-width: 64rem) { .summary--calm .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .summary-card { box-sizing: border-box; display: block; min-width: 0; min-height: 48px; padding: var(--space-4); border-radius: var(--radius-md); background: var(--color-surface-container); color: var(--color-on-surface); text-decoration: none; overflow-wrap: anywhere; }
@@ -721,6 +729,21 @@ html[data-ui-mode='calm'] .btn.review-more-button { min-height: 64px; }
 .review-more-menu .btn { margin: 0; text-align: start; text-decoration: none; }
 .review-notices > * { margin: var(--space-2) 0; }
 .review-dialog { padding: var(--space-5); }
+/* "Check this value" and "No, change it" keep a marker name and its unit whole in a narrow window (design, sections 146 and 148): the same sizes, less side space (none of its own inside the Calm page, which has
+   some), and the lighter weight. Lengths are computed from the window, as for the summary cards: below 17rem the first value wins, above it the second. */
+.review { padding-inline: clamp(8px, (100vw - 17rem) * 999, var(--space-4)); }
+.calm-main > .review-main > .review { padding-inline: clamp(0px, (100vw - 17rem) * 999, var(--space-4)); }
+.review-read { padding-inline: clamp(8px, (100vw - 17rem) * 999, var(--space-4)); container-type: inline-size; }
+/* Calm: the Calm title size (never under the 22 px floor). The limit is on the read block's own content, 14rem and more at 100% text and 8.5 to 13rem where large text needs the step (section 152). */
+html[data-ui-mode='calm'] .review-read-name { font-size: var(--type-calm-title-size); line-height: var(--type-calm-title-line); }
+@container (max-width: 13.5rem) {
+  .review-read-name { font-weight: 500; }
+  html[data-ui-mode='calm'] .review-read-name { font-size: var(--type-calm-body-size); line-height: var(--type-calm-body-line); }
+}
+/* At the Calm sizes that is not enough on a 320 px phone at 200% ("Triglycerides" needs 277 px of 272): the block also reaches 8 px into the page's side space, as the summary cards do. */
+html[data-ui-mode='calm'] .review-read { margin-inline: clamp(-8px, (100vw - 17rem) * 999, 0px); }
+.review-read-unit { display: inline-block; }
+.review-dialog { width: calc(100% - 2 * clamp(8px, (100vw - 17rem) * 999, var(--space-4))); padding-inline: clamp(8px, (100vw - 17rem) * 999, var(--space-5)); }
 @media (min-width: 80rem) { html:not([data-ui-mode='calm']) .review-dialog { position: fixed; inset-block: 0; inset-inline: auto 0; margin: 0; width: 28rem; max-width: 28rem; height: 100%; max-height: 100%; border-radius: 0; } }
 .review-listbox { list-style: none; margin: 0; padding: 0; max-height: 14rem; overflow: auto; border: 1px solid var(--color-outline); border-radius: var(--radius-md); background: var(--color-surface); }
 .review-option { min-height: 48px; display: flex; align-items: center; padding: 0 var(--space-3); cursor: pointer; }
@@ -751,6 +774,7 @@ html[data-ui-mode='calm'] .review-actions .btn { width: 100%; }
 .review-main:focus { outline: none; }
 .review-snack-slot { min-height: calc(var(--size-target) + var(--space-4) + var(--space-3)); }
 .review-snack-slot .review-snackbar.snackbar { margin-top: var(--space-3); }
+.review-snackbar--gone { visibility: hidden; }
 /* S5-A8 design round: the radio mark of a chosen row, the type pictures, the "Suggested" word of the date, and the Calm date dialog at large text */
 .upload-radio { display: inline-block; flex: none; width: 1.5rem; height: 1.5rem; margin-right: var(--space-3); box-sizing: border-box; border: 2px solid var(--color-primary); border-radius: 50%; background: transparent; }
 .upload-radio--on { background: var(--color-primary); box-shadow: inset 0 0 0 4px var(--color-surface); }

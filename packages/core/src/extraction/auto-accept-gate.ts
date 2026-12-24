@@ -11,7 +11,7 @@
 import { markerDictionary, getMarker } from '../markers/index.ts';
 import { entryOf, foldUnit } from './units.ts';
 
-export type HoldReason = 'range_scale' | 'lookalike' | 'review_context' | 'ambiguous_label' | 'match_review' | 'fuzzy' | 'unit' | 'inequality' | 'unverified_entry' | 'unverified_label' | 'unverified_unit' | 'urea_no_range' | 'on_strict_limit' | 'range_in_words' | 'range_second_line' | 'timing' | 'unitless' | 'row_context' | 'no_possible_range' | 'outside_possible_range';
+export type HoldReason = 'range_scale' | 'lookalike' | 'review_context' | 'ambiguous_label' | 'match_review' | 'fuzzy' | 'unit' | 'inequality' | 'unverified_entry' | 'unverified_label' | 'unverified_unit' | 'urea_no_range' | 'on_strict_limit' | 'range_in_words' | 'range_with_unit' | 'range_second_line' | 'timing' | 'unitless' | 'row_context' | 'no_possible_range' | 'outside_possible_range';
 
 interface Rule { type?: string; id?: string }
 interface Ctx { target?: string; review?: boolean }
@@ -54,9 +54,13 @@ export function onStrictLimit(r: { value: number | null; ref_range_text: string 
   return r.flag_printed === null && r.value !== null && STRICT_LIMIT.test(r.ref_range_text ?? '') && (r.value === r.ref_low || r.value === r.ref_high);
 }
 
-/** A limit read from words ("below 200", "up to 40"). The golden set has no such row, so their error rate is not measured: they wait (security SV1). */
+/** A limit read from a range that ends in the row's unit ("13 - 17 g/dL"). The golden set has no such row either: it waits, as a limit in words does. */
+export const rangeWithUnit = (r: { ref_range_text: string | null; ref_low: number | null; ref_high: number | null; unit_text: string | null }): boolean =>
+  (r.ref_low !== null || r.ref_high !== null) && r.unit_text !== null && foldUnit(r.ref_range_text ?? '').endsWith(foldUnit(r.unit_text));
+
+/** A limit read from words ("below 200", "up to 40", "upto 40"). The golden set has no such row, so their error rate is not measured: they wait (security SV1). */
 export const rangeInWords = (r: { ref_range_text: string | null; ref_low: number | null; ref_high: number | null }): boolean =>
-  (r.ref_low !== null || r.ref_high !== null) && /^\s*(?:below|less than|up to|above|more than)\b/i.test(r.ref_range_text ?? '');
+  (r.ref_low !== null || r.ref_high !== null) && /^\s*(?:below|less than|up ?to|above|more than)\b/i.test(r.ref_range_text ?? '');
 
 export interface GateInput {
   marker_code: string | null; unit_recognised: boolean; value_text: string;

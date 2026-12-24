@@ -37,6 +37,7 @@ html[data-ui-mode='calm'] .trends-row-latest { font-size: var(--type-calm-title-
 .trend-latest__unit { font-size: var(--type-title-size); line-height: var(--type-title-line); font-weight: var(--type-title-weight); }
 .trend-latest--calm .trend-latest__value { font-size: var(--type-calm-hero-size); line-height: var(--type-calm-hero-line); }
 .trend-latest--calm .trend-latest__unit { font-size: var(--type-calm-title-size); line-height: var(--type-calm-title-line); }
+.trend-latest__range { flex-basis: 100%; }
 .trend-group { box-sizing: border-box; min-width: 0; margin: var(--space-3) 0; padding: var(--space-3); border-radius: var(--radius-md); background: var(--color-surface-container); }
 .trend-group .trend-solid { stroke: var(--color-surface-container); }
 .trend-group .trend-hollow { fill: var(--color-surface-container); }
@@ -167,6 +168,9 @@ html[data-ui-mode='calm'] .trend-value { font-size: 44px; line-height: 52px; }
 .trend-table-wrap--cards td::before { content: attr(data-label) ':'; font-weight: 700; flex: 0 1 auto; min-width: 0; }
 .trend-table-wrap--cards caption { overflow-wrap: break-word; }
 .trend-table-wrap--cards .trend-table td.trend-source:empty { display: none; }
+/* A status or a range with nothing in it draws no label and takes no room, and stays a cell of the table for a screen reader (design, section 153). */
+.trend-table-wrap--cards .trend-table td.trend-cell-may-be-empty:empty { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+.trend-table-wrap--cards td.trend-cell-may-be-empty:empty::before { content: none; }
 .trend-table-wrap--cards .trend-table td.trend-change::before { content: none; }
 .trend-table-wrap--cards .trend-table td.trend-change .btn { width: 100%; }
 @media (min-width: 80rem) { .trend-layout { grid-template-areas: 'main side'; } .trend-main { grid-area: main; } .trend-side { grid-area: side; } }
@@ -183,3 +187,22 @@ html[data-ui-mode='calm'] .trend-value { font-size: 44px; line-height: 52px; }
 /* the hover colour keeps the card's corners */
 .trends-rows li:first-child .trends-row { border-start-start-radius: var(--radius-md); border-start-end-radius: var(--radius-md); }
 .trends-rows li:last-child .trends-row { border-end-start-radius: var(--radius-md); border-end-end-radius: var(--radius-md); }
+
+/* A marker name stays whole in a narrow window at large text (design, sections 146 and 148): medium weight in a narrow card, the name also using the room the chevron
+   leaves beside it, and the title of a trend no smaller than the look's body text. A word still wider than the card then breaks. */
+.trends-rows li, .trend-screen, .trend-card, .trend-legend { container-type: inline-size; }
+.trend-screen > h1.page-title[data-testid='trend-title'] { font-size: clamp(var(--type-body-size), 12vw, var(--type-headline-size)); line-height: min(var(--type-headline-line), 15vw); }
+html[data-ui-mode='calm'] .trend-screen > h1.page-title[data-testid='trend-title'] { font-size: clamp(var(--type-calm-body-size), 12vw, var(--type-calm-headline-size)); line-height: min(var(--type-calm-headline-line), 15vw); }
+.trend-details--dialog { padding-inline: clamp(var(--space-2), (100vw - 17rem) * 999, var(--space-4)); }
+.trend-card { padding-inline: clamp(var(--space-2), (100vw - 17rem) * 999, var(--space-3)); }
+@container (max-width: 17rem) {
+  .trends-row { padding-inline-start: var(--space-2); }
+  .trends-row-name { font-weight: 500; margin-inline-end: calc(-1 * var(--space-7)); }
+  .trend-screen > h1.page-title[data-testid='trend-title'] { font-weight: 500; }
+}
+/* The legend and the point details have less room at 100% text (14rem and more): a lower limit, so they keep their bold there (design, section 153). Large text on a phone leaves 8 to 10rem. */
+@container (max-width: 13.5rem) {
+  .trend-card-name strong { font-weight: 500; }
+  .trend-legend-entry { margin-inline: calc(-1 * var(--space-3)); padding-inline: var(--space-1); }
+  .trend-legend-entry span { font-weight: 500; }
+}

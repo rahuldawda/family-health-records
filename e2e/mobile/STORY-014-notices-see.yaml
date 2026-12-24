@@ -1,0 +1,14 @@
+# STORY-014 (design section 154), 4 of 4: the save error and "Try again" are on the screen, under the buttons, for whoever scrolls to them.
+appId: dev.fhr.app
+name: STORY-014 check notices, error in reach
+tags:
+  - slice5
+---
+- runFlow:
+    file: subflows/find-on-screen.yaml
+    env:
+      ID: review-save-error
+- runFlow:
+    file: subflows/find-on-screen.yaml
+    env:
+      ID: review-save-retry

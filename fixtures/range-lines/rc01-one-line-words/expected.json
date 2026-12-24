@@ -1,0 +1,27 @@
+{
+  "fixture_id": "rc01-one-line-words",
+  "synthetic": true,
+  "description": "control: one line of words, then another result",
+  "values": [
+    {
+      "marker_code": "CHOL_TOTAL",
+      "value_text": "180",
+      "ref_range_text": "Desirable: < 200",
+      "ref_low": null,
+      "ref_high": null,
+      "range_continues": false,
+      "status": "no_range",
+      "routing": "pending"
+    },
+    {
+      "marker_code": "TG",
+      "value_text": "120",
+      "ref_range_text": "< 150",
+      "ref_low": null,
+      "ref_high": 150,
+      "range_continues": false,
+      "status": "in_range",
+      "routing": "auto_accepted"
+    }
+  ]
+}

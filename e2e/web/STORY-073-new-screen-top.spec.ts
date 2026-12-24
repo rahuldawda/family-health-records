@@ -17,7 +17,9 @@ for (const calm of [false, true]) {
     await expect.poll(() => page.evaluate(() => { scrollTo(0, 200); return scrollY; })).toBe(200);
     await T(page, calm ? 'calm-tab-home' : 'nav-home').click();
     await expect(T(page, 'home-title')).toBeVisible();
-    await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+    // Calm at large text: the page's own top, under the person button, Settings and the tab rows (design section 145); else the window's top
+    if (calm) await expect.poll(() => page.evaluate(() => Math.round(document.querySelector('.calm-main')!.getBoundingClientRect().top))).toBe(0);
+    else await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
     await page.goBack();
     await expect.poll(() => page.evaluate(() => scrollY)).toBe(200);
   });

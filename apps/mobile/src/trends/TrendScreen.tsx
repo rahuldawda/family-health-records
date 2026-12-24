@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Modal, Text, View, useWindowDimensions } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { PRESETS, addSeries, log, buildSeries, chartOfTest, chartsOfPreset, dayMonthYear, markerName, isSigned, rowsById, selectBand, seriesInfo, spokenSigned, testGroups, unitWords, type Chart, type ChartReadResult, type ChartRow, type DocumentInfo, type PointInfo, type PresetKey, type Series } from '@fhr/core';
+import { keepSign, PRESETS, addSeries, log, buildSeries, chartOfTest, chartsOfPreset, dayMonthYear, markerName, isSigned, rowsById, selectBand, seriesInfo, spokenSigned, testGroups, unitWords, unreadWords, type Chart, type ChartReadResult, type ChartRow, type DocumentInfo, type PointInfo, type PresetKey, type Series } from '@fhr/core';
 import { radius, space, type, typeCalm } from '@fhr/ui';
 import { DisclaimerFooter } from '../DisclaimerFooter.tsx';
 import { RangeStatus, StatusChip } from '../RangeStatus.tsx';
@@ -12,6 +12,7 @@ import { PointDetails, type DetailCard } from './PointDetails.tsx';
 import { TrendChart } from './TrendChart.tsx';
 import { presetLabel } from './labels.ts';
 import { usePointWords } from './words.ts';
+import { wordSplit } from '../review/word-split.ts';
 
 export type TrendPlan = { kind: 'test'; code: string } | { kind: 'preset'; key: PresetKey };
 
@@ -64,11 +65,12 @@ export function TrendScreen(p: TrendScreenProps) {
   // a corrected value can leave this chart (another test): TalkBack then goes to the chart's title
   const left = !!sheet && !sheet.open && data.k === 'ready' && !data.series.some((s) => s.points.some((pt) => pt.id === sheet.id));
   const title = p.plan.kind === 'preset' ? presetLabel(t, p.plan.key) : markerName(p.plan.code);
+  const [cut, setCut] = useState<string | null>(null); // a title the phone had to cut inside a word is drawn at the body size (design, sections 146 and 152)
   const personLine = p.person ? (p.person.isYou ? t('trends.personYou', { name: p.person.name }) : t('trends.person', { name: p.person.name })) : null;
   return (
     <>
       <BackButton testID="trend-back" onPress={p.onBack} />
-      <Title testID="trend-title" focusKey={left ? sheet.seq : 0}>{title}</Title>
+      <Title testID="trend-title" focusKey={left ? sheet.seq : 0} tight={cut === title} onTextLayout={(e) => { if (wordSplit(e.nativeEvent.lines)) setCut(title); }}>{title}</Title>
       {personLine ? <Body muted testID="trend-person">{personLine}</Body> : null}
       {data.k === 'loading' ? <Body testID="trend-loading" live>{t('trends.loading')}</Body> : null}
       {data.k === 'error' || data.k === 'offline' ? (
@@ -124,7 +126,7 @@ function TrendCharts(p: TrendScreenProps & { title: string; fresh: Series[]; fre
     if (!pt || !i) return null;
     const d = i.documentId ? docs[i.documentId] : undefined;
     const lab = d ? [d.lab, d.docDate ? dayMonthYear(d.docDate) : null].filter((x): x is string => !!x).join(', ') : '';
-    return { point: pt, markerName: i.seriesName, valueText: i.valueText, unit: i.unit, lab: lab || null, docDate: d?.docDate ?? null, reported: i.reported ? { text: i.reported.text, unit: i.reported.unit, printedRange: i.printedRange ? `${i.printedRange.text} ${i.printedRange.unit}` : null } : null, rangeText: i.printedRange && i.rangeText ? [t('trends.details.range', { range: [i.printedRange.text, i.printedRange.unit, asPrintedWord].join(' ') }), i.approxRange ? [aboutWord, i.approxRange].join(' ') : ''].filter(Boolean).join(', ') : i.rangeText ? t('trends.details.range', { range: `${i.rangeText} ${i.unit}` }) : null };
+    return { point: pt, markerName: i.seriesName, valueText: i.valueText, unit: i.unit, lab: lab || null, docDate: d?.docDate ?? null, reported: i.reported ? { text: i.reported.text, unit: i.reported.unit, printedRange: i.printedRange ? `${i.printedRange.text} ${i.printedRange.unit}` : null } : null, rangeText: pt.unread ? t('trends.details.range', { range: unreadWords(pt.unread, asPrintedWord) }) : i.printedRange && i.rangeText ? [t('trends.details.range', { range: [i.printedRange.text, i.printedRange.unit, asPrintedWord].join(' ') }), i.approxRange ? [aboutWord, i.approxRange].join(' ') : ''].filter(Boolean).join(', ') : i.rangeText ? t('trends.details.range', { range: `${i.rangeText} ${i.unit}` }) : null };
   };
   const wantDocs = (ids: string[]) => {
     const need = [...new Set(ids.map((id) => infoById.get(id)?.documentId).filter((x): x is string => !!x && !docs[x]))];
@@ -151,8 +153,9 @@ function TrendCharts(p: TrendScreenProps & { title: string; fresh: Series[]; fre
           </View>
           {/* design 142: the same pills as this test's row on the list, outside the value's box so TalkBack reads each once; no range line */}
           {latest.verified
-            ? <View style={{ flexShrink: 1, maxWidth: '100%' }}><RangeStatus state={latest.status} size={p.calm ? 'calm' : 'standard'} testId="trend-latest-status" sourceDeleted={latest.latest.sourceDeleted} /></View>
-            : <View testID="trend-latest-status" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2], flexShrink: 1, maxWidth: '100%' }}><RangeStatus state={latest.status} size={p.calm ? 'calm' : 'standard'} testId="trend-latest-pill" sourceDeleted={latest.latest.sourceDeleted} /><StatusChip kind="unverified" size={p.calm ? 'calm' : 'standard'} testId="trend-latest" /></View>}
+            ? <View style={{ flexShrink: 1, maxWidth: '100%' }}><RangeStatus none={!!latest.unread} state={latest.status} size={p.calm ? 'calm' : 'standard'} testId="trend-latest-status" sourceDeleted={latest.latest.sourceDeleted} /></View>
+            : <View testID="trend-latest-status" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2], flexShrink: 1, maxWidth: '100%' }}><RangeStatus none={!!latest.unread} state={latest.status} size={p.calm ? 'calm' : 'standard'} testId="trend-latest-pill" sourceDeleted={latest.latest.sourceDeleted} /><StatusChip kind="unverified" size={p.calm ? 'calm' : 'standard'} testId="trend-latest" /></View>}
+          {latest.unread ? <Text testID="trend-latest-range" style={{ color: c.onSurface, fontSize: big.body.size, lineHeight: big.body.lineHeight, width: '100%' }}>{keepSign(t('trends.details.range', { range: unreadWords(latest.unread, asPrintedWord) }))}</Text> : null}
         </View>
       ) : null}
       {current.length === 0 ? <Body testID="trend-empty">{t('trends.chart.empty', { test: p.title })}</Body> : null}

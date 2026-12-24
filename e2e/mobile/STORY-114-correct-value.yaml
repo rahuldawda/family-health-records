@@ -435,6 +435,12 @@ tags:
     id: reason-text
 # the field starts a sentence with a capital, as a keyboard does, so the words are typed that way
 - inputText: "Made up test words"
+# The words are in the field, checked at once: Maestro reports typing as done even when no letter arrived, and the flow then fails only at Save. Never typed again: that would hide a fault.
+- extendedWaitUntil:
+    visible:
+      id: reason-text
+      text: "Made up test words"
+    timeout: 10000
 - runFlow:
     file: subflows/find-in-sheet.yaml
     env:

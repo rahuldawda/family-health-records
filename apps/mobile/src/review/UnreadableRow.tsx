@@ -10,6 +10,7 @@ import { ValueFrame } from './Frame.tsx';
 import { SaveNotices } from './Notices.tsx';
 import { MoreMenu } from './parts.tsx';
 import type { Pictures } from './pictures.ts';
+import { stillPress } from '../still-press.ts';
 
 interface Option { code: string; name: string; hay: string }
 const OPTIONS: Option[] = markerDictionary.entries.map((e) => {
@@ -47,15 +48,19 @@ export function UnreadableRow(p: {
     await p.store.change({ value, sign, unit: check.unit, markerCode: chosen?.code });
   };
   const fieldError = error === 'number' || error === 'numberOnly' || p.state.problem === 'field';
-  const bar = may ? (
+  // the notices stand straight under "Save", before "Skip" and "More" (design section 159)
+  const bar = (
     <View>
-      <Button kind="primary" testID="unreadable-save" label={t('review.unread.save')} disabled={blocked} onPress={() => { if (!blocked) void save(); }} />
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-        <Button kind="text" testID="unreadable-skip" label={t('review.unread.skip')} onPress={() => p.store.skip()} />
-        <MoreMenu buttonId="unreadable-more" disabled={blocked} onNotResult={() => p.store.answer('notResult')} />
-      </View>
+      {may ? <Button kind="primary" testID="unreadable-save" label={t('review.unread.save')} disabled={blocked} onPress={() => { if (!blocked) void save(); }} /> : null}
+      <SaveNotices state={p.state} store={p.store} online={p.online || !may} below />
+      {may ? (
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+          <Button kind="text" testID="unreadable-skip" label={t('review.unread.skip')} onPress={() => p.store.skip()} />
+          <MoreMenu buttonId="unreadable-more" disabled={blocked} onNotResult={() => p.store.answer('notResult')} />
+        </View>
+      ) : null}
     </View>
-  ) : null;
+  );
   return (
     <ValueFrame state={p.state} store={p.store} pictures={p.pictures} value={p.value} docDate={p.docDate} personName={p.personName} title={t('review.unread.title')} titleId="unreadable-title" onBack={p.onBack} footer={p.footer} bar={bar}>
       <Body testID="unreadable-line">{t('review.unread.line')}</Body>
@@ -65,7 +70,7 @@ export function UnreadableRow(p: {
             error={error === 'test' ? <ErrorLine testID="unreadable-test-error">{t('review.change.test')}</ErrorLine> : null} />
           {matches.length === 0 && q !== '' && !chosen ? <Body muted>{t('review.unread.noMatch')}</Body> : null}
           {matches.map((o) => (
-            <Pressable key={o.code} accessibilityRole="button" accessibilityLabel={o.name} testID={`unreadable-test-option-${o.code}`} onPress={() => choose(o)}
+            <Pressable key={o.code} accessibilityRole="button" accessibilityLabel={o.name} testID={`unreadable-test-option-${o.code}`} {...stillPress(() => choose(o))}
               style={{ minHeight: sc.calm ? size.targetCalm : size.target, justifyContent: 'center', paddingHorizontal: space[3], marginTop: space[1], borderRadius: radius.md, backgroundColor: c.surfaceContainer }}>
               <Text style={[sc.body, { color: c.onSurface }]}>{o.name}</Text>
             </Pressable>
@@ -83,7 +88,6 @@ export function UnreadableRow(p: {
           {error === 'unit' ? <ErrorLine testID="unreadable-unit-error">{t('review.change.unitMismatch', { test: chosen?.name ?? '' })}</ErrorLine> : null}
         </>
       ) : <Body testID="review-readonly" muted>{t('review.onlyThese', { name: p.forName })}</Body>}
-      <SaveNotices state={p.state} store={p.store} online={p.online || !may} />
     </ValueFrame>
   );
 }

@@ -87,12 +87,36 @@ No High or Low from a range with no unit of its own, even when the range is the 
 - `ref_low` and `ref_high` are null. `ref_range_text` stays as printed.
 - A `*` gives no H or L (it would come from this range). A printed letter flag (H, L) is the laboratory's own and is kept.
 - The value is `pending`: it goes to "Values to check", whatever its confidence.
-- Status is "No range on report" (existing words), before and after "Yes, it matches"; Trends draws no band. The range line
-  uses the existing "Report range {{text}}", so the person still sees what was printed.
+- The report page, "Values to check" and the Correct sheet show and speak no status, before and after "Yes, it matches": "No range
+  on report" would not be true beside a printed range. The range line uses the existing "Report range {{text}}", so the person
+  still sees what was printed. A printed H or L still shows; a signed result still reads "Can't tell if High or Low". The same
+  holds for any printed range the parser does not read as limits (core `shownStatus`).
+- Home and Trends do the same (STORY-028, STORY-026): no status shown or spoken, no range line, the printed words with the existing
+  range string, followed by "as printed" when the value is shown in another unit. In the "Newer result" sentence the words stand
+  where the status word would.
+- Trends draws no band. The diamond stays, with no words beside it. Its key entry ("Diamond: No range on report") is fixed text,
+  shown on every chart, also when no diamond on it is of that kind; new wording is the owner's to decide.
 
 ## Controls that must stay
 Severe results in the same scale keep their range: platelets 0.05 lakhs against `1.5 - 4.1` reads Low and waits (no printed
 flag); 5000 /cumm with a printed L against `150000 - 410000` reads Low; WBC 100000 /cumm reads High.
+
+## A range on more than one line
+Team lead, 24 Dec 2026, after two clinical reviews: lines are never joined. A wrong range beside a result is worse than an
+incomplete one that says so, and the page picture shows the full range.
+- A result's stored range words come only from its own value line.
+- Where anything says the printed range goes on, the words end in "\u2026", there are no limits and no status, and the value goes to
+  "Values to check". This applies to a range with limits (read as bounds, or only printed, as "Desirable: < 200") or a band's name
+  ("Male:").
+- Below: words or a band in the range column before the next result, within 20 pt a line. A next result is a line with a real name
+  in the name column and a result or a known test name. A word in the value column ("CLIA", "Fasting") does not end the look.
+- Above: a band or a number in the range column that no result line holds. It does so also when it may be the previous result's
+  second line, so the result right after a range on two lines is held too.
+- Page break: the next page opens, before its first result, with a band in the range column.
+- Where the next test's name line settles that the line below is not this result's, the words stay without "\u2026"; the bounds are
+  still not read, as before.
+- Tests: `fixtures/range-lines/` (generator `fixtures/generator/range-lines.mjs`), `STORY-108.range-lines.test.ts` (web and
+  Android), `packages/core/test/STORY-108.range-cut.test.ts`.
 
 ## Not covered
 - A range taken from a neighbouring row or column that happens to be in the same scale.

@@ -1,3 +1,4 @@
+import { useState, type PointerEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ReviewState, ReviewStore } from '@fhr/core';
 import { snackWords } from './words.ts';
@@ -19,15 +20,47 @@ export function SaveNotices({ state, store, online, inDialog = false }: { state:
   );
 }
 
+/** A press that began on the button counts, although the bar is pushed away under a still pointer before it is let go (the next value's picture arrives): let go where the button stood at the start, it acts.
+ *  Slid off that place, it does nothing; a scroll calls it off (`pointercancel`). The keyboard and screen readers go through the button's own click. */
+function pressedWhereItStood(press: PointerEvent<HTMLButtonElement>, act: () => void): void {
+  if (press.button !== 0 || !press.isPrimary) return;
+  const at = press.currentTarget.getBoundingClientRect();
+  const end = (e: globalThis.PointerEvent) => {
+    if (e.pointerId !== press.pointerId) return;
+    window.removeEventListener('pointerup', end, true);
+    window.removeEventListener('pointercancel', end, true);
+    // after the button's own click, so that the release cannot fall on what takes this place next; a second call does nothing
+    if (e.type === 'pointerup' && e.clientX >= at.left && e.clientX <= at.right && e.clientY >= at.top && e.clientY <= at.bottom) setTimeout(act, 0);
+  };
+  window.addEventListener('pointerup', end, true);
+  window.addEventListener('pointercancel', end, true);
+}
+
 /** "Marked as matching. Undo" and its kind: Undo only for the two held answers; "Value changed." has none. The held answer waits while the pointer or focus is on it. */
-export function Snack({ state, store, reserve = false }: { state: ReviewState; store: ReviewStore; /** Keep the snackbar's height free while it is not shown, so the buttons below never move. */ reserve?: boolean }) {
+export function Snack({ state, store, reserve = false }: { state: ReviewState; store: ReviewStore; /** Keep the message's place while it is not shown, so the buttons below never move: the free height before the first one, the last one's own size after it (design section 152). */ reserve?: boolean }) {
   const { t } = useTranslation();
   const s = state.snackbar;
-  if (!s) return reserve ? <div className="review-snack-slot" aria-hidden="true" /> : null;
+  // the last message this screen showed: each value is a new screen, so it is forgotten with the value
+  const [last, setLast] = useState(s);
+  if (s && s !== last) setLast(s);
+  if (!s) {
+    if (!reserve) return null;
+    // drawn again, neither seen nor read nor pressable, so that it keeps its own height at any text size
+    return (
+      <div className="review-snack-slot" aria-hidden="true">
+        {last ? (
+          <div className="snackbar review-snackbar review-snackbar--gone">
+            <span>{snackWords(t, last.kind)}</span>
+            {last.undo ? <button type="button" className="btn btn-text snackbar-undo" tabIndex={-1}>{t('common.undo')}</button> : null}
+          </div>
+        ) : null}
+      </div>
+    );
+  }
   const bar = (
     <div className="snackbar review-snackbar" role="status" data-testid="review-snackbar" onMouseEnter={() => store.pauseSnackbar()} onMouseLeave={() => store.resumeSnackbar()} onFocus={() => store.pauseSnackbar()} onBlur={() => store.resumeSnackbar()}>
       <span>{snackWords(t, s.kind)}</span>
-      {s.undo ? <button type="button" className="btn btn-text snackbar-undo" data-testid="review-undo" onClick={() => store.undo()}>{t('common.undo')}</button> : null}
+      {s.undo ? <button type="button" className="btn btn-text snackbar-undo" data-testid="review-undo" onPointerDown={(e) => pressedWhereItStood(e, () => store.undo())} onClick={() => store.undo()}>{t('common.undo')}</button> : null}
     </div>
   );
   return reserve ? <div className="review-snack-slot">{bar}</div> : bar;

@@ -40,6 +40,8 @@ const pillBox = (size: keyof typeof PILL, fill: string) => ({ flexDirection: 'ro
 const wordStyle = (size: keyof typeof PILL, color: string) => ({ flexShrink: 1, marginLeft: space[2], color, fontSize: PILL[size].text.size, lineHeight: PILL[size].text.lineHeight, fontWeight: '700' as const });
 
 export interface RangeStatusProps {
+  /** The report prints a range that decides nothing (core `unreadRange`): no status at all, drawn or spoken; only "Source deleted" stays when it is true. */
+  none?: boolean;
   /** 'high' | 'low' | 'in_range' | 'no_range' | 'unclear'. Any other value draws "No range on report" (never in range). */
   state: string;
   marker?: string; value?: string; unit?: string; low?: string | null; high?: string | null;
@@ -53,7 +55,7 @@ export interface RangeStatusProps {
 }
 
 /** The range status (STORY-074): icon, colour and word together, one text group that wraps at any font scale (no line limit). No state, no network, nothing logged. */
-export function RangeStatus({ state, marker, value, unit, low, high, label, size = 'standard', testId = 'range-status', sourceDeleted, deletedIds }: RangeStatusProps) {
+export function RangeStatus({ state, marker, value, unit, low, high, label, size = 'standard', testId = 'range-status', sourceDeleted, deletedIds, none }: RangeStatusProps) {
   const { t } = useTranslation();
   const c = useColors();
   const spec = rangeStatusSpec(state);
@@ -67,6 +69,7 @@ export function RangeStatus({ state, marker, value, unit, low, high, label, size
   const fill = c[`${spec.colorRole}Container` as ColorRole];
   const gone = STATUS_CHIPS.sourceDeleted;
   const chipId = deletedIds?.chip ?? `${testId}-chip-sourceDeleted`;
+  if (none) return sourceDeleted ? <StatusChip kind="sourceDeleted" size={size} testId={chipId.replace(/-chip-sourceDeleted$/, '')} /> : null;
   const deleted = sourceDeleted ? (
     <View testID={chipId} style={{ flexDirection: 'row', alignItems: 'flex-start', flexShrink: 1, marginLeft: space[2] }}>
       <Glyph name={gone.icon} color={fg} size={PILL[size].icon} testID={`${chipId}-icon-${gone.icon}`} />

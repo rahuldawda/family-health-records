@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { REVIEW_CONFIG, log, openingStep, padHighlight, rowHidden, rowScrollLeft, type ReviewValue } from '@fhr/core';
+import { REVIEW_CONFIG, log, openingStep, padHighlight, rowHidden, rowScrollLeft, answersAfter, settleWhen, type ReviewValue } from '@fhr/core';
 import { useWidth } from '../trends/useSize.ts';
 import { PageImage } from '../pages/PageImage.tsx';
 import { RangeLine } from '../RangeLine.tsx';
@@ -107,8 +107,23 @@ export function useWholePage(pictures: Pictures, value: ReviewValue | null, acti
 }
 
 const STEPS = REVIEW_CONFIG.zoomSteps;
+/** True once this picture (or its failure) has been shown and painted; false again while another is made. */
+export function useSettled(kind: CropState['k'], src: string, shown: boolean): boolean {
+  const key = kind === 'loading' ? '' : kind === 'failed' ? 'failed' : src;
+  const [settled, setSettled] = useState('');
+  if (key === '' && settled !== '') setSettled('');
+  useEffect(() => (key === '' || settled === key ? undefined : settleWhen(kind === 'failed' || shown, () => setSettled(key))), [key, shown, settled]); // eslint-disable-line react-hooks/exhaustive-deps
+  return key !== '' && settled === key;
+}
+/** False until `place` (what stands where on the screen) has stayed the same for the settle time; false again at once when it changes. A new screen starts false (design section 157). */
+export function useStill(place: string): boolean {
+  const [at, setAt] = useState({ place, still: false });
+  if (at.place !== place) setAt({ place, still: false });
+  useEffect(() => answersAfter(() => setAt({ place, still: true })), [place]);
+  return at.place === place && at.still;
+}
 /** The picture with "Bigger" and "Smaller" (the same steps as DF-4: 100, 150, 200, 300 percent). The picture scrolls inside its own region when it is bigger. */
-export function CropPicture({ state, alt, onRetry, extra, plain = false, onHidden }: { state: CropState; alt: string; onRetry: () => void; extra?: ReactNode; /** Calm: the strip is the row itself, so no frame is drawn on it. */ plain?: boolean; /** The screen says "Part of the row is hidden" itself, under what was read (design section 147); without it the line stands under the buttons. */ onHidden?: (hidden: boolean) => void }) {
+export function CropPicture({ state, alt, onRetry, extra, plain = false, onHidden, onSettled, onPlace }: { state: CropState; alt: string; onRetry: () => void; extra?: ReactNode; /** Says whether the picture, its buttons and the hidden-row line stand in their place. */ onSettled?: (settled: boolean) => void; /** Changes whenever one of them may have moved. */ onPlace?: (place: string) => void; /** Calm: the strip is the row itself, so no frame is drawn on it. */ plain?: boolean; /** The screen says "Part of the row is hidden" itself, under what was read (design section 147); without it the line stands under the buttons. */ onHidden?: (hidden: boolean) => void }) {
   const { t } = useTranslation();
   const [step, setStep] = useState(0);
   const [ref, w] = useWidth<HTMLDivElement>();
@@ -128,12 +143,22 @@ export function CropPicture({ state, alt, onRetry, extra, plain = false, onHidde
   useEffect(place, [src, step, w, row?.x, row?.w]); // eslint-disable-line react-hooks/exhaustive-deps
   const partHidden = state.k === 'ready' && hidden;
   useEffect(() => { onHidden?.(partHidden); }, [partHidden]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [loaded, setLoaded] = useState('');
+  const settled = useSettled(state.k, src, loaded === src && w > 0);
+  if (state.k === 'loading' && loaded !== '') setLoaded('');
+  useEffect(() => { onSettled?.(settled); }, [settled]); // eslint-disable-line react-hooks/exhaustive-deps
+  // the line keeps its space once it has been there, so only its first coming moves anything
+  const [wasHidden, setWasHidden] = useState(false);
+  if (partHidden && !wasHidden) setWasHidden(true);
+  const stands = [state.k, settled, loaded === src, w, step, wasHidden].join(' ');
+  useEffect(() => { onPlace?.(stands); }, [stands]); // eslint-disable-line react-hooks/exhaustive-deps
+  const off = state.k !== 'ready';
   return (
     <div className="review-crop-block" ref={ref}>
       <div className="review-crop" data-testid="review-crop" role="group" aria-label={t('review.crop.label')}>
         {state.k === 'loading' ? <p role="status" className="review-crop-loading" data-testid="review-crop-loading">{t('review.crop.loading')}</p> : null}
         {state.k === 'ready' ? (
-          <div ref={scroller} onScroll={look} onLoadCapture={place} className="review-crop-scroll" tabIndex={0} role="region" aria-label={t('review.crop.label')}><PageImage eager src={state.crop.src} alt={alt} highlight={plain ? null : padHighlight(state.crop.row)} width={`${(STEPS[step] ?? 1) * 100}%`} /></div>
+          <div ref={scroller} onScroll={look} onLoadCapture={() => { place(); setLoaded(src); }} onErrorCapture={() => setLoaded(src)} className="review-crop-scroll" tabIndex={0} role="region" aria-label={t('review.crop.label')}><PageImage eager src={state.crop.src} alt={alt} highlight={plain ? null : padHighlight(state.crop.row)} width={`${(STEPS[step] ?? 1) * 100}%`} /></div>
         ) : null}
         {state.k === 'failed' ? (
           <div className="review-crop-failed">
@@ -143,11 +168,12 @@ export function CropPicture({ state, alt, onRetry, extra, plain = false, onHidde
           </div>
         ) : null}
       </div>
-      {state.k === 'ready' ? (
+      {/* there from the start, off until there is a picture, so that nothing below moves when it arrives; none when there will be no picture */}
+      {state.k !== 'failed' ? (
         <div className="review-zoom">
-          <button type="button" className="btn btn-outlined review-small" data-testid="review-crop-bigger" aria-disabled={step >= STEPS.length - 1 || undefined} onClick={() => setStep((s) => Math.min(STEPS.length - 1, s + 1))}>{t('review.crop.bigger')}</button>
-          <button type="button" className="btn btn-outlined review-small" data-testid="review-crop-smaller" aria-disabled={step <= 0 || undefined} onClick={() => setStep((s) => Math.max(0, s - 1))}>{t('review.crop.smaller')}</button>
-          {extra}
+          <button type="button" className="btn btn-outlined review-small" data-testid="review-crop-bigger" aria-disabled={off || step >= STEPS.length - 1 || undefined} onClick={() => { if (!off) setStep((s) => Math.min(STEPS.length - 1, s + 1)); }}>{t('review.crop.bigger')}</button>
+          <button type="button" className="btn btn-outlined review-small" data-testid="review-crop-smaller" aria-disabled={off || step <= 0 || undefined} onClick={() => { if (!off) setStep((s) => Math.max(0, s - 1)); }}>{t('review.crop.smaller')}</button>
+          {off ? null : extra}
         </div>
       ) : null}
       {/* under all the buttons (design 140): it comes and goes without moving them */}

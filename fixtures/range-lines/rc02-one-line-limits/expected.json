@@ -1,0 +1,27 @@
+{
+  "fixture_id": "rc02-one-line-limits",
+  "synthetic": true,
+  "description": "control: two results with one-line ranges",
+  "values": [
+    {
+      "marker_code": "HGB",
+      "value_text": "13.5",
+      "ref_range_text": "13.0 - 17.0",
+      "ref_low": 13,
+      "ref_high": 17,
+      "range_continues": false,
+      "status": "in_range",
+      "routing": "auto_accepted"
+    },
+    {
+      "marker_code": "HDL_C",
+      "value_text": "45",
+      "ref_range_text": "> 40",
+      "ref_low": 40,
+      "ref_high": null,
+      "range_continues": false,
+      "status": "in_range",
+      "routing": "auto_accepted"
+    }
+  ]
+}

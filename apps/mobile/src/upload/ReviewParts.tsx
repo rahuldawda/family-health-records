@@ -8,6 +8,7 @@ import { Body, Button, Chip, Sheet, useColors, useScale } from '../kit.tsx';
 import { disabledBox } from '../disabled-look.ts';
 import { PersonRow, type UploadPerson } from './UploadPersonScreen.tsx';
 import type { DateIssue } from '@fhr/core';
+import { stillPress } from '../still-press.ts';
 
 /** The nine types' words, with literal keys so the key checker sees each one. */
 export function useTypeWord() {
@@ -104,7 +105,7 @@ function TypeRow({ k, chosen, icons, off, hint, onPick }: { k: string; chosen: b
   const mark = off ? c.onSurfaceVariant : c.primary;
   return (
     <Pressable
-      accessibilityRole="radio" accessibilityLabel={word(k)} accessibilityHint={hint} accessibilityState={{ checked: chosen, disabled: off ?? false }} testID={`upload-type-option-${k}`} onPress={off ? undefined : onPick}
+      accessibilityRole="radio" accessibilityLabel={word(k)} accessibilityHint={hint} accessibilityState={{ checked: chosen, disabled: off ?? false }} testID={`upload-type-option-${k}`} {...stillPress(off ? undefined : onPick)}
       style={[{ flexDirection: 'row', alignItems: 'center', minHeight: Math.max(72, sc.buttonMin), padding: space[3], marginBottom: space[2], borderWidth: 2, borderRadius: radius.md, borderColor: chosen ? c.primary : c.outlineVariant, backgroundColor: chosen ? c.primaryContainer : 'transparent' }, off ? disabledBox(c, chosen) : null]}
     >
       <View importantForAccessibility="no" style={{ width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: mark, backgroundColor: chosen ? mark : 'transparent', marginRight: space[3] }} />

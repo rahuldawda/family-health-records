@@ -10,6 +10,7 @@ import { resolve } from 'node:path';
 import { shippedThresholds, routeValue } from '../../packages/core/src/extraction/route.ts';
 import { fn, idToken, signIn } from './flow.ts';
 import { IDS, randomToken, type Db } from './seed.ts';
+import { sendSetup } from './setup-retry.ts';
 
 export type DocKey = 'A' | 'B' | 'C';
 export interface RowSpec {
@@ -86,12 +87,12 @@ export interface StoredDoc { id: string; key: string; objectKey: string }
 /** Uploads one file through create-upload, a PUT to the storage stand-in and complete-upload, as the person who adds it; the report is `ready` afterwards. */
 export async function uploadStored(db: Db, identity: string, profileId: string, bytes: Buffer, o: { key: string; date: string | null; pages: number }): Promise<StoredDoc> {
   const auth = { authorization: `Bearer ${await accessTokenOf(identity)}` };
-  const created = await fn('create-upload', { profile_id: profileId, size: bytes.length, sha256: sha(bytes), source_sha256: sha(bytes), mime: 'application/pdf' }, auth);
+  const created = await sendSetup('create-upload', () => fn('create-upload', { profile_id: profileId, size: bytes.length, sha256: sha(bytes), source_sha256: sha(bytes), mime: 'application/pdf' }, auth));
   if (created.status !== 200) throw new Error(`create-upload answered ${created.status}`);
   const c = (await created.json()) as { document_id: string; url: string; headers?: Record<string, string> };
   const put = await fetch(c.url, { method: 'PUT', body: new Uint8Array(bytes), headers: c.headers ?? {} });
   if (!put.ok) throw new Error(`the storage stand-in refused the file: ${put.status}`);
-  const done = await fn('complete-upload', { document_id: c.document_id }, auth);
+  const done = await sendSetup('complete-upload', () => fn('complete-upload', { document_id: c.document_id }, auth));
   if (done.status !== 200) throw new Error(`complete-upload answered ${done.status}`);
   await db.exec(`update public.documents set doc_type = 'lab_report', doc_date = ${o.date === null ? 'null' : `'${o.date}'`}, lab_or_hospital = 'Synthetic Lab', page_count = ${o.pages} where id = '${c.document_id}'`);
   const objectKey = (await db.rows(`select object_key from public.documents where id = '${c.document_id}'`))[0]![0]!;

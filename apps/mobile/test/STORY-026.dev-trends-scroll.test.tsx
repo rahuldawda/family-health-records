@@ -7,7 +7,7 @@ import type { ChartRow } from '@fhr/core';
 type Cell = { v?: unknown; deps?: unknown[] | undefined };
 const h = vi.hoisted(() => ({
   cells: new Map<string, Cell[]>(), path: '', at: 0, ctx: new Map<unknown, unknown>(), effects: [] as (() => void)[], dirty: false,
-  focused: [] as string[], tags: [] as string[], backs: [] as (() => boolean)[], fromHome: null as { code: string } | null,
+  focused: [] as string[], tags: [] as string[], backs: [] as (() => boolean)[], fromHome: null as { code: string } | null, codes: ['LDL_C', 'HDL_C'],
 }));
 const cell = (init: () => Cell): Cell => { const list = h.cells.get(h.path) ?? []; h.cells.set(h.path, list); return (list[h.at++] ??= init()); };
 const changed = (a: unknown[] | undefined, b: unknown[] | undefined) => !a || !b || a.some((x, i) => !Object.is(x, b[i]));
@@ -48,7 +48,7 @@ vi.mock('../src/corrections/api.ts', () => ({ correctionsApi: { correctedIds: as
 vi.mock('../src/trends/TrendScreen.tsx', () => ({ TrendScreen: 'TrendScreen' }));
 vi.mock('../src/summary/trend-entry.ts', () => ({ peekTrendEntry: () => h.fromHome, clearTrendEntry: () => {} }));
 const value = (id: string, code: string, v: number): ChartRow => ({ id, profile_id: 'p-1', document_id: 'd-1', page_no: 1, marker_code: code, value_normalised: v, unit_normalised: 'mg/dL', value_original: String(v), unit_original: 'mg/dL', ref_low: null, ref_high: 100, ref_range_text: '< 100', flag: 'H', taken_on: '2026-06-14', verification_status: 'confirmed', source_deleted: false });
-vi.mock('../src/trends/chart-api.ts', () => ({ chartApi: { chartValues: async () => ({ ok: true, rows: [value('v-1', 'LDL_C', 142), value('v-2', 'HDL_C', 40)] }) }, documentApi: { waitingCount: async () => ({ ok: true, reports: 1, waiting: 0 }), documentInfo: async () => ({ ok: true, docs: [] }) } }));
+vi.mock('../src/trends/chart-api.ts', () => ({ chartApi: { chartValues: async () => ({ ok: true, rows: h.codes.map((c, i) => value(`v-${i + 1}`, c, 142)) }) }, documentApi: { waitingCount: async () => ({ ok: true, reports: 1, waiting: 0 }), documentInfo: async () => ({ ok: true, docs: [] }) } }));
 
 const { TrendsPage } = await import('../src/trends/TrendsPage.tsx');
 const { CalmShell } = await import('../src/CalmShell.tsx');
@@ -59,6 +59,8 @@ const handles = new Map<string, Record<string, unknown>>();
 /** Where each pressable row sits in the scrolled content, by testID. */
 let rowAt: Record<string, number> = {};
 const content = { id: 'content' };
+/** As React does with a callback ref: told `null` when its element is drawn again or has left the screen. */
+let attached: (() => void)[] = [];
 
 function walk(el: ReactNode, path: string): Node[] {
   if (el === null || typeof el !== 'object') return [];
@@ -78,7 +80,7 @@ function walk(el: ReactNode, path: string): Node[] {
     handles.set(here, hd);
     // `ref` is an ordinary prop from React 19 on
     const ref = (el as ReactElement<Record<string, any>>).props.ref;
-    if (typeof ref === 'function') ref(hd); else if (ref) ref.current = hd;
+    if (typeof ref === 'function') { ref(hd); attached.push(() => ref(null)); } else if (ref) ref.current = hd;
     return [node];
   }
   if (typeof t === 'symbol') return walk(props.children as ReactNode, `${path}>`);
@@ -96,7 +98,7 @@ let root: ReactElement;
 let tree: Node[] = [];
 async function draw() {
   for (let i = 0; i < 20; i++) {
-    h.dirty = false; tree = walk(root, 'root');
+    h.dirty = false; for (const detach of attached.splice(0)) detach(); tree = walk(root, 'root');
     for (const f of h.effects.splice(0)) f();
     await new Promise((done) => setTimeout(done, 0));
     if (!h.dirty && !h.effects.length) return;
@@ -128,7 +130,7 @@ const calm = <CalmShell tab="trends" onTab={() => {}} onSettings={() => {}} larg
 const calmLarge = <CalmShell tab="trends" onTab={() => {}} onSettings={() => {}} largeText>{page('calm')}</CalmShell>;
 async function show(el: ReactElement) { root = el; await draw(); await layout(); }
 
-beforeEach(() => { h.cells.clear(); h.ctx.clear(); h.effects.length = 0; h.focused = []; h.tags = []; h.backs = []; h.fromHome = null; handles.clear(); scrolls = []; rowAt = {}; });
+beforeEach(() => { h.cells.clear(); h.ctx.clear(); h.effects.length = 0; h.focused = []; h.tags = []; h.backs = []; h.fromHome = null; h.codes = ['LDL_C', 'HDL_C']; handles.clear(); attached = []; scrolls = []; rowAt = {}; });
 
 describe('STORY-026 Android: a trend opens at its top, Back returns to the pressed row', () => {
   it('STORY-026 Standard: a test low in the list opens at the top, and Back brings its row', async () => {
@@ -190,6 +192,25 @@ describe('STORY-026 Android: a trend opens at its top, Back returns to the press
     await show(calmLarge);
     expect(scrolls).toEqual([PAGE_Y]);
   });
+  for (const [look, el] of [['Standard', standard], ['Calm', calm]] as const) {
+    it(`STORY-026 ${look}: the pressed row is gone after Back: the title takes TalkBack focus at the top, and nothing moves later`, async () => {
+      await show(el);
+      if (look === 'Calm') await press('trends-more');
+      rowAt = { 'trends-row-LDL_C': 1400 };
+      await press('trends-row-LDL_C');
+      h.codes = ['HDL_C']; // the value was moved to another test
+      await act((trend().props.correct as { onSaved: () => void }).onSaved);
+      scrolls = []; h.focused = [];
+      await act(trend().props.onBack as () => void);
+      expect(scrolls).toEqual([0]);
+      expect(byId(look === 'Calm' ? 'trends-all-title' : 'trends-title').props.focusKey).toBeGreaterThan(0);
+      h.codes = ['LDL_C', 'HDL_C']; // and it comes back: the old return is not waiting for it
+      scrolls = [];
+      await show(el);
+      expect(scrolls).toEqual([]);
+      expect(h.focused).toEqual([]);
+    });
+  }
   it('STORY-015 "See on report" lies over the chart, which keeps its place', async () => {
     await show(standard);
     await press('trends-row-LDL_C');

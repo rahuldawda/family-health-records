@@ -1,10 +1,10 @@
 // S5-B6 (STORY-026, STORY-016 AC-8, STORY-083 AC8): chart rows -> series, ready to draw (drawing is S5-B7). Pure: rows in, series out, no I/O, nothing logged.
 // The value and unit of a point are the stored normalised ones (S5-A1: mg/dL where the dictionary lists it), so one marker is on one axis whatever the reports printed.
 // Each point carries its own report's band, its range status, and marks (icon, word key and colour role; a shape for confirmed or unverified); never averaged or merged.
+import { displayValue, formatDisplay, roundHalfAway } from './display-unit.ts';
 import { entryOf, foldUnit, normaliseValue } from '../extraction/units.ts';
-import { formatDisplay, roundHalfAway } from './display-unit.ts';
 import { statusOf, type Status } from './status.ts';
-import { printedValue, shownValue } from './printed-status.ts';
+import { printedValue, shownValue, unreadRange, type UnreadRange } from './printed-status.ts';
 
 /** Exactly the columns of `public.chart_values`, in the function's order (security note S5-B6 2.4). */
 export interface ChartRow {
@@ -57,6 +57,8 @@ export interface Point {
   shape: string;
   verified: boolean;
   sourceDeleted: boolean;
+  /** Set when the report prints a range that decides nothing (`unreadRange`): no status is shown or spoken, these words are. `status` stays 'no_range' (the drawing). */
+  unread?: UnreadRange;
 }
 export interface LegendEntry { kind: 'confirmed' | 'unverified' | 'source_deleted'; shape: string; /** The confirmed entry has no word: solid is the plain case (TL decision, 22 Dec 2026). */ wordKey?: string }
 /** A result printed with a sign and a number ("<50", ">= 100"): listed, counted and possibly the newest, never plotted and never computed with (SIGNED-VALUES.md). */
@@ -177,6 +179,8 @@ export function buildSeries(rows: readonly ChartRow[], onCode?: (code: string) =
       id: r.id, date: r.taken_on.slice(0, 10), value: r.value_normalised!, unit: r.unit_normalised!, band,
       status, mark: STATUS_MARKS[status], shape: verified ? SHAPE_CONFIRMED : SHAPE_UNVERIFIED, verified, sourceDeleted: r.source_deleted === true,
     };
+    const words = unreadRange(status, r.ref_range_text);
+    if (words) point.unread = { words, converted: displayValue(r).converted };
     const list = of(r.marker_code).points;
     // all points of a series share one unit (the first seen): a point in another unit is dropped, never plotted on the same axis
     if (list.length === 0 || list[0]!.unit === point.unit) list.push(point);

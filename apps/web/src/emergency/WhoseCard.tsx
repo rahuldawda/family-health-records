@@ -9,7 +9,7 @@ export function WhoseCard({ rows, look, onOpen, onBack }: { rows: EntryRow[]; lo
   return (
     <main className={look === 'calm' ? 'page ec-whose--calm' : 'page'}>
       {onBack ? <button type="button" className="btn btn-text btn-back" data-testid="ec-back" onClick={onBack}>{t('common.back')}</button> : null}
-      <PageTitle testId="ec-whose-title">{t('emergency.whoseTitle')}</PageTitle>
+      <PageTitle className="page-title page-title--long" testId="ec-whose-title">{t('emergency.whoseTitle')}</PageTitle>
       <ul className="list" data-testid="ec-whose" style={{ listStyle: 'none', padding: 0 }}>
         {rows.map((r) => (
           <li key={r.profileId}>

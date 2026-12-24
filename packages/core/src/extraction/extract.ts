@@ -1,9 +1,9 @@
 // S5-A2 (STORY-012): text-layer pages in, values out: parse, match (S5-A1), normalise (S5-A1), score and route. Pure; nothing is logged (a log line here could carry a name or a value).
 // A page that cannot be read yields no values and is listed in `unreadable`; the others continue.
 import { onPicture, pageSource, type DocumentMetadata, tooMuchToLayOver } from './text-source.ts';
-import { holdReason, onStrictLimit, rangeInWords, type HoldReason } from './auto-accept-gate.ts';
+import { holdReason, onStrictLimit, rangeInWords, rangeWithUnit, type HoldReason } from './auto-accept-gate.ts';
 import { confidenceOf, type ConfidenceFeatures } from './confidence.ts';
-import { emptyState, readPage, type Box, type ParsedRow, type PositionedText } from './parse.ts';
+import { cutAtPageBreak, emptyState, rangeRunsOnTop, readPage, type Box, type OpenRange, type ParsedRow, type PositionedText } from './parse.ts';
 import { routeValue, shippedThresholds, type Source, type Thresholds } from './route.ts';
 import plausibility from './plausibility.json' with { type: 'json' };
 import possibleRanges from './possible-ranges.json' with { type: 'json' };
@@ -72,7 +72,7 @@ function valueOf(row: ParsedRow, source: Source, thresholds: Thresholds): Extrac
   const slip = implausibleByRule(row);
   const implausible = slip || row.value_unreadable || row.range_reversed;
   const unit = unitFeature(row);
-  const hold = row.held ? 'row_context' as const : row.range_continues ? 'range_second_line' as const : row.range_scale_mismatch ? 'range_scale' as const : holdReason({ marker_code: code, unit_recognised: unit === 'recognised', value_text: row.value_text, label: row.raw_name, unit_text: row.unit_text, ref_high: row.ref_high, match: row.match }) ?? (onStrictLimit(row) ? 'on_strict_limit' as const : null) ?? (rangeInWords(row) ? 'range_in_words' as const : null) ?? rangeHold(code, norm?.value_normalised, norm?.unit_normalised);
+  const hold = row.held ? 'row_context' as const : row.range_continues ? 'range_second_line' as const : row.range_scale_mismatch ? 'range_scale' as const : holdReason({ marker_code: code, unit_recognised: unit === 'recognised', value_text: row.value_text, label: row.raw_name, unit_text: row.unit_text, ref_high: row.ref_high, match: row.match }) ?? (onStrictLimit(row) ? 'on_strict_limit' as const : null) ?? (rangeInWords(row) ? 'range_in_words' as const : null) ?? (rangeWithUnit(row) ? 'range_with_unit' as const : null) ?? rangeHold(code, norm?.value_normalised, norm?.unit_normalised);
   const reviewReason: ExtractedValue['review_reason'] = row.value_unreadable ? 'value_unreadable' : row.range_reversed ? 'range_reversed' : slip ? 'unit_plausibility' : row.qualifier !== null ? 'qualifier' : null;
   const dict: ConfidenceFeatures['dict'] = code === null ? (row.match.suggestion !== null ? 'fuzzy' : 'none')
     : row.match.reason === 'printed_name' ? (row.match.misspelling ? 'misspelling' : 'exact') : 'context';
@@ -98,7 +98,11 @@ function reader(opts: ExtractOptions) {
   const source: Source = opts.source === 'digital' || opts.source === 'embedded-ocr' || opts.source === 'ocr' ? opts.source : 'ocr';
   const values: ExtractedValue[] = []; const unreadable: number[] = []; const sources: Source[] = [];
   let state = emptyState();
+  // the results at the foot of the page before whose range may go on, with where their value is in the list
+  let foot: (OpenRange & { at: number; source: Source })[] = [];
   const page = (page: PositionedText, index: number): void => {
+    for (const o of foot) if (rangeRunsOnTop(page, o)) values[o.at] = valueOf(cutAtPageBreak(o), o.source, thresholds);
+    foot = [];
     const read = readPage(page, state);
     if (!read) { sources.push(source === 'digital' ? 'embedded-ocr' : source); unreadable.push(page && typeof page === 'object' && Number.isFinite((page as PositionedText).page) ? (page as PositionedText).page : index + 1); return; }
     state = read.state;
@@ -106,7 +110,11 @@ function reader(opts: ExtractOptions) {
     let src = pageSource(source, page, opts.metadata);
     if (src === 'digital' && (tooMuchToLayOver(page, read.rows.length) || read.rows.some((row) => onPicture(page, row.bbox) || onPicture(page, row.value_bbox)))) src = 'embedded-ocr';
     sources.push(src);
-    for (const row of read.rows) values.push(valueOf(row, src, thresholds));
+    for (const row of read.rows) {
+      const open = read.open.find((o) => o.row === row);
+      if (open) foot.push({ ...open, at: values.length, source: src });
+      values.push(valueOf(row, src, thresholds));
+    }
   };
   return { page, result: { values, unreadable }, sources };
 }

@@ -1,6 +1,7 @@
 import { resolve } from 'node:path';
 import { defineConfig, devices } from '@playwright/test';
 import { readTimings, shardOf, specFiles } from './e2e-shards/plan.mjs';
+import { applyCiFont } from './local-font/local-font.mjs';
 
 const PORT = 4173;
 // FHR_PREVIEW_PORT: scripts/ci/test-local.sh gives each worktree its own preview port; CI leaves it unset.
@@ -11,9 +12,12 @@ process.env.E2E_ACK_DISCLAIMER = '1'; // STORY-090 harness: new accounts have re
 process.env.E2E_PRIVACY_CONTACT_NAME = 'Example Contact Person With A Very Long Name To Wrap';
 process.env.E2E_PRIVACY_CONTACT_EMAIL = 'example-person-who-answers-privacy-questions@family-health-records.invalid';
 
-// CI's web-e2e shards: "3/12" runs that shard's files, chosen by measured time (e2e-shards/plan.mjs). Unset (local runs): everything.
+// CI's web-e2e shards: "3/14" runs that shard's files, chosen by measured time (e2e-shards/plan.mjs). Unset (local runs): everything.
 const shard = process.env.FHR_E2E_SHARD ? shardOf(process.env.FHR_E2E_SHARD, specFiles(resolve(import.meta.dirname, '../../e2e/web')), readTimings()) : undefined;
 const inShard = (project: 'chromium' | 'firefox' | 'webkit') => (shard ? { testMatch: shard.files[project].map((file) => `**/e2e/web/${file}`) } : {});
+
+// Local runs only: the browsers use CI's system font, so width faults show here (docs/CI.md, "Local font").
+applyCiFont();
 
 export default defineConfig({
   testDir: '../../e2e/web',
@@ -21,7 +25,7 @@ export default defineConfig({
   // The slice 2 specs (STORY-085, 067, 091) share one local database and reset it per test, so projects and files run one at a time.
   workers: 1,
   // A hang fails the job instead of eating the 20-minute PR budget.
-  // Per shard: CI runs the suite in 12 shards (docs/CI.md "web-e2e shards"), each well under this; a hang still fails fast.
+  // Per shard: CI runs the suite in 14 shards (docs/CI.md "web-e2e shards"), each well under this; a hang still fails fast.
   globalTimeout: 20 * 60_000,
   // TEST_STRATEGY section 14: retries are 0 on PRs; at most one on main/nightly (set FHR_RETRIES=1 there).
   retries: Number(process.env.FHR_RETRIES ?? 0),

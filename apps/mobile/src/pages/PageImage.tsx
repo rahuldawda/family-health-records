@@ -7,7 +7,7 @@ import { space, type } from '@fhr/ui';
 import { useColors } from '../appearance.tsx';
 
 export interface PageHighlight { x: number; y: number; w: number; h: number }
-export interface PageImageProps { uri: unknown; alt: unknown; privateDir: string; highlight?: unknown; scale?: unknown }
+export interface PageImageProps { uri: unknown; alt: unknown; privateDir: string; highlight?: unknown; scale?: unknown; /** The image has loaded, or cannot be: it takes no more room from now on. */ onShown?: () => void }
 
 const NAME = /^[A-Za-z0-9._-]+$/;
 /** `file://` + the private folder + `/` + one plain name: no `..`, no second scheme, no space at the ends, no other folder. */
@@ -40,7 +40,8 @@ export function PageImage(p: PageImageProps) {
     <View style={styles.frame}>
       <Image
         source={{ uri: p.uri }} accessibilityLabel={alt} resizeMode="contain" style={{ width, aspectRatio: ratio }}
-        onLoad={(e: { nativeEvent?: { source?: { width?: number; height?: number } } }) => { const s = e.nativeEvent?.source; if (s && s.width && s.height) setRatio(s.width / s.height); }}
+        onLoad={(e: { nativeEvent?: { source?: { width?: number; height?: number } } }) => { const s = e.nativeEvent?.source; if (s && s.width && s.height) setRatio(s.width / s.height); p.onShown?.(); }}
+        onError={() => p.onShown?.()}
       />
       {validHighlight(p.highlight) ? (
         <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width }}>

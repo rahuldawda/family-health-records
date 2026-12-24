@@ -2,6 +2,7 @@
 // the status word come from the caller (the dictionary, `displayValue`, the catalogue); this file only puts them in order. Both apps and the table view read these same strings,
 // so a screen reader gets, point by point, what the chart shows (contract S5-B7 "Point sentence").
 import chartConfig from './chart-config.json' with { type: 'json' };
+import { unreadWords, type UnreadRange } from './printed-status.ts';
 import type { Status } from './status.ts';
 
 /** The fixed words the sentences use. English; the app may pass its catalogue's words instead. */
@@ -106,6 +107,8 @@ export interface SentencePoint {
   verified: boolean; sourceDeleted: boolean;
   /** STORY-114: the value was corrected after it was in the chart. */
   corrected?: boolean;
+  /** A printed range that decides nothing: no status word, these words. */
+  unread?: UnreadRange;
 }
 export interface SentenceOptions {
   /** Accepted so the caller can name the test in one place; the point sentence itself starts with the date (contract). */
@@ -125,9 +128,10 @@ export interface SentenceOptions {
  */
 export function pointSentence(p: SentencePoint, o: SentenceOptions = {}): string {
   const w = o.words ?? ENGLISH_WORDS;
-  const parts = [dayMonthYear(p.date), `${o.valueText ?? num(p.value)} ${o.unitWords ?? unitWords(p.unit)}`, statusWord(p.status, w)];
+  const parts = [dayMonthYear(p.date), `${o.valueText ?? num(p.value)} ${o.unitWords ?? unitWords(p.unit)}`, ...(p.unread ? [] : [statusWord(p.status, w)])];
   const range = p.status === 'no_range' ? null : rangeText(p.band, w);
-  if (o.converted && p.status !== 'no_range') parts.push(convertedClause(o.converted, w));
+  if (p.unread) parts.push(`${w.reportRange} ${unreadWords(p.unread, w.asPrinted)}`);
+  else if (o.converted && p.status !== 'no_range') parts.push(convertedClause(o.converted, w));
   else if (range) parts.push(`${w.reportRange} ${range}`);
   if (!p.verified) parts.push(w.unverified);
   if (p.corrected) parts.push(w.corrected ?? 'corrected');
@@ -169,15 +173,16 @@ export function approxBound(converted: number, printedText: string): number {
 export function summaryLine(i: { personName: string | null; markerName: string; count: number; latest: string; unit: string; statusWord: string; words?: PointWords }): string {
   const w = i.words ?? ENGLISH_WORDS;
   const head = i.personName ? `${i.personName}, ${i.markerName}` : i.markerName;
-  return `${head}: ${i.count} ${i.count === 1 ? w.result : w.results}, ${w.latest} ${[i.latest, i.unit].filter((x) => x !== '').join(' ')}, ${i.statusWord}`;
+  return `${head}: ${i.count} ${i.count === 1 ? w.result : w.results}, ${w.latest} ${[i.latest, i.unit].filter((x) => x !== '').join(' ')}${i.statusWord ? `, ${i.statusWord}` : ''}`;
 }
 
 /**
  * The band label. "LDL cholesterol: report range under 100 mg/dL"; with `printed` (the report's unit differed): "Report range under 100 mg/dL, converted from the printed under 2.6 mmol/L";
- * no band: "LDL cholesterol: No range on report". `printed.text` is the printed range in words ("under 2.6").
+ * no band: "LDL cholesterol: No range on report", or with `unread` the printed words. `printed.text` is the printed range in words ("under 2.6").
  */
-export function bandLabel(i: { markerName: string; band: { low: number | null; high: number | null } | null; unit: string; printed?: { text: string; unit: string } | null; words?: PointWords }): string {
+export function bandLabel(i: { markerName: string; band: { low: number | null; high: number | null } | null; unit: string; printed?: { text: string; unit: string } | null; words?: PointWords; unread?: UnreadRange }): string {
   const w = i.words ?? ENGLISH_WORDS;
+  if (i.unread) return `${i.markerName}: ${w.reportRange} ${unreadWords(i.unread, w.asPrinted)}`;
   const r = rangeText(i.band, w);
   if (!r) return `${i.markerName}: ${w.noRange}`;
   if (i.printed) { const head = `${w.reportRange} ${r} ${i.unit}`; return `${head.charAt(0).toUpperCase()}${head.slice(1)}, ${w.converted} ${i.printed.text} ${i.printed.unit}`; }

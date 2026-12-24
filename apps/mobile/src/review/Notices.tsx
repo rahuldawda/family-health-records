@@ -2,23 +2,28 @@ import { useEffect } from 'react';
 import { AccessibilityInfo, Pressable, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { ReviewState, ReviewStore } from '@fhr/core';
-import { radius, size, space } from '@fhr/ui';
+import { radius, size, space, type } from '@fhr/ui';
 import { Banner, Body, Button, useColors, useScale } from '../kit.tsx';
 import { snackWords } from './words.ts';
+import { stillPress } from '../still-press.ts';
 
-/** What the person is told about the save: saving, offline, failed (with Try again), not waiting any more, not allowed, too many. Fixed words only. */
-export function SaveNotices({ state, store, online, inDialog = false }: { state: ReviewState; store: ReviewStore; online: boolean; inDialog?: boolean }) {
+/** What the person is told about the save: saving, offline, failed (with Try again), not waiting any more, not allowed, too many. Fixed words only.
+ * `below`: they stand under the answer buttons, as on the web, so they never push those down (design sections 154 and 159). The sheet keeps its own layout. */
+export function SaveNotices({ state, store, online, inDialog = false, below = false }: { state: ReviewState; store: ReviewStore; online: boolean; inDialog?: boolean; below?: boolean }) {
   const { t } = useTranslation();
   const pr = state.problem;
+  const last = !inDialog && state.lastFailed;
+  if (below && !state.saving && online && !last && pr !== 'saveError' && pr !== 'gone' && pr !== 'refused' && pr !== 'limit') return null;
+  const tight = below;
   return (
-    <View>
-      {state.saving ? <Body testID="review-saving" live>{t('review.saving')}</Body> : null}
-      {!online ? <Body testID="review-offline-reason" muted>{t('review.offlineSave')}</Body> : null}
-      {pr === 'saveError' ? <><Banner error testID="review-save-error">{t('review.saveFailed')}</Banner><Button kind="outlined" testID="review-save-retry" label={t('common.tryAgain')} onPress={() => void store.retrySave()} /></> : null}
-      {pr === 'gone' ? <Body testID="review-gone" live>{t('review.gone')}</Body> : null}
-      {pr === 'refused' ? <Banner error testID="review-refused">{t('review.refused')}</Banner> : null}
-      {pr === 'limit' ? <Banner error testID="review-limit">{t('review.limit')}</Banner> : null}
-      {!inDialog && state.lastFailed ? <Banner error testID="review-last-failed">{t('review.lastFailed')}</Banner> : null}
+    <View testID={below ? 'review-notices' : undefined} style={below ? { marginTop: space[2], rowGap: space[2] } : null}>
+      {state.saving ? <Body testID="review-saving" live tight={tight}>{t('review.saving')}</Body> : null}
+      {!online ? <Body testID="review-offline-reason" muted tight={tight}>{t('review.offlineSave')}</Body> : null}
+      {pr === 'saveError' ? <><Banner error testID="review-save-error" tight={tight}>{t('review.saveFailed')}</Banner><Button kind="outlined" testID="review-save-retry" tight={tight} label={t('common.tryAgain')} onPress={() => void store.retrySave()} /></> : null}
+      {pr === 'gone' ? <Body testID="review-gone" live tight={tight}>{t('review.gone')}</Body> : null}
+      {pr === 'refused' ? <Banner error testID="review-refused" tight={tight}>{t('review.refused')}</Banner> : null}
+      {pr === 'limit' ? <Banner error testID="review-limit" tight={tight}>{t('review.limit')}</Banner> : null}
+      {last ? <Banner error testID="review-last-failed" tight={tight}>{t('review.lastFailed')}</Banner> : null}
     </View>
   );
 }
@@ -34,10 +39,10 @@ export function Snack({ state, store }: { state: ReviewState; store: ReviewStore
   useEffect(() => { if (spoken) AccessibilityInfo.announceForAccessibility(spoken); }, [s?.seq, spoken]);
   if (!s) return null;
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: space[2], padding: space[3], borderRadius: radius.md, backgroundColor: c.onSurface }}>
-      <Text testID="review-snackbar" accessibilityLiveRegion="polite" style={[sc.body, { flex: 1, color: c.surface }]}>{snackWords(t, s.kind)}</Text>
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', alignItems: 'center', marginBottom: space[2], padding: space[3], borderRadius: radius.md, backgroundColor: c.onSurface }}>
+      <Text testID="review-snackbar" accessibilityLiveRegion="polite" style={[sc.body, { flex: 1, flexBasis: type.body.size * 10, color: c.surface }]}>{snackWords(t, s.kind)}</Text>
       {s.undo ? (
-        <Pressable accessibilityRole="button" accessibilityLabel={t('common.undo')} testID="review-undo" onPress={() => store.undo()} style={{ minHeight: sc.calm ? size.targetCalm : size.target, justifyContent: 'center', paddingHorizontal: space[3] }}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('common.undo')} testID="review-undo" {...stillPress(() => store.undo())} style={{ minHeight: sc.calm ? size.targetCalm : size.target, justifyContent: 'center', paddingHorizontal: space[3] }}>
           <Text style={[sc.label, { color: c.surface, fontWeight: '700' }]}>{t('common.undo')}</Text>
         </Pressable>
       ) : null}

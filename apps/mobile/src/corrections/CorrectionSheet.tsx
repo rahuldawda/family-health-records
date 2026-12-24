@@ -17,10 +17,13 @@ import { ChoiceRow, ErrorLine, ReviewField } from '../review/fields.tsx';
 import { CropPicture, useCrop, type CropState } from '../review/parts.tsx';
 import { createPictures } from '../review/pictures.ts';
 import { readLabel, readModel, reportTitle, testName } from '../review/words.ts';
+import { wordSplit } from '../review/word-split.ts';
 import { focusNode } from '../upload/focus.ts';
+import { useFocusOnOpen } from '../focus-on-open.ts';
 import { usePointWords } from '../trends/words.ts';
 import { correctionsApi } from './api.ts';
 import { saidValue, signId, signSpoken, signWord, tidy } from './words.ts';
+import { stillPress } from '../still-press.ts';
 
 export interface CorrectionSheetProps {
   valueId: string;
@@ -188,16 +191,18 @@ function Value(p: StepProps & { v: CorrectionValue }) {
   const corrected = st.done || p.corrected;
   const chipSize = sc.calm ? 'calm' : 'standard';
   const report = useReportLine(v);
+  // a test name the phone had to cut inside a word (large text, narrow screen) is drawn again smaller (design, section 152)
+  const [cut, setCut] = useState<string | null>(null);
   const may = !p.refused && st.problem !== 'refused';
   const name = process.env.EXPO_PUBLIC_PRIVACY_CONTACT_NAME?.trim();
   const stored = useNow(v);
   const [rowHidden, setRowHidden] = useState(false);
   // the title takes focus when the step opens, unless something else is to be spoken
   const [titled] = useState(() => !st.problem && !p.returning);
-  const spoken = [readLabel(t, m, word), unverified ? t('status.unverified') : null, corrected ? t('changes.corrected') : null].filter(Boolean).join(', ');
+  const spoken = [readLabel(t, m, word, unverified), corrected ? t('changes.corrected') : null].filter(Boolean).join(', ');
   return (
     <View>
-      <Title testID="value-title" focus={titled && !st.done}>{m.name}</Title>
+      <Title testID="value-title" focus={titled && !st.done} tight={cut === m.name} onTextLayout={(e) => { if (wordSplit(e.nativeEvent.lines)) setCut(m.name); }}>{m.name}</Title>
       {st.done ? <Shown seq={st.focusSeq}><Banner quiet testID="changes-done">{t('changes.done')}</Banner></Shown> : null}
       <Body testID="value-report">{t('changes.report', { report, name: p.personName })}</Body>
       <Picture {...p} testID="value-crop" onHidden={setRowHidden} />
@@ -329,7 +334,7 @@ function Tests({ store }: { store: CorrectionStore }) {
       <ReviewField label={t('changes.testSearch')} value={query} testID="correct-test-search" onChangeText={setQuery} />
       {query.trim() !== '' && testOptions(query).length === 0 ? <Body muted testID="correct-test-none">{t('review.unread.noMatch')}</Body> : null}
       {testOptions(query).map((o) => (
-        <Pressable key={o.code} accessibilityRole="button" accessibilityLabel={o.name} testID={`correct-test-option-${o.code}`} onPress={() => store.chooseTest(o.code)}
+        <Pressable key={o.code} accessibilityRole="button" accessibilityLabel={o.name} testID={`correct-test-option-${o.code}`} {...stillPress(() => store.chooseTest(o.code))}
           style={{ minHeight: sc.calm ? size.targetCalm : size.target, justifyContent: 'center', paddingHorizontal: space[3], marginTop: space[1], borderRadius: radius.md, backgroundColor: c.surfaceContainer }}>
           <Text style={[sc.body, { color: c.onSurface }]}>{o.name}</Text>
         </Pressable>
@@ -348,6 +353,8 @@ function Why(p: StepProps & { v: CorrectionValue }) {
   const point = usePointWords();
   const [titled] = useState(() => !st.problem && !st.reasonIssue);
   const reasonField = useRef<ComponentRef<typeof View>>(null);
+  const reasonInput = useRef<ComponentRef<typeof TextInput>>(null);
+  const focusReason = useFocusOnOpen(reasonInput, st.reasonCode === 'other');
   const words: Record<ReasonCode, string> = { read_wrong: t('changes.reason.read_wrong'), typed_wrong: t('changes.reason.typed_wrong'), lab_corrected: t('changes.reason.lab_corrected'), other: t('changes.reason.other') };
   const after = afterCorrection({ markerCode: v.markerCode, value: v.valueOriginal ?? '', unit: v.unitOriginal ?? '' }, st.fields);
   const next = saidValue(after.value, after.unit, point);
@@ -381,7 +388,7 @@ function Why(p: StepProps & { v: CorrectionValue }) {
         <View ref={reasonField} testID="reason-text-group" collapsable={false}>
           <Text style={[sc.body, { color: c.onSurface, marginTop: space[3], marginBottom: space[1], fontWeight: '700' }]}>{t('changes.reasonText')}</Text>
           <TextInput
-            testID="reason-text" accessibilityLabel={t('changes.reasonText')} value={st.reasonText} onChangeText={(x) => store.setReasonText(x)} autoFocus multiline editable={!st.saving} autoComplete="off" importantForAutofill="no"
+            testID="reason-text" accessibilityLabel={t('changes.reasonText')} value={st.reasonText} onChangeText={(x) => store.setReasonText(x)} ref={reasonInput} onLayout={focusReason} multiline editable={!st.saving} autoComplete="off" importantForAutofill="no"
             style={{ minHeight: sc.calm ? size.targetCalm : size.targetMain, maxHeight: 4 * sc.body.lineHeight, fontSize: sc.body.fontSize, color: c.onSurface, borderRadius: radius.sm, borderWidth: 2, borderColor: issue && issue.kind !== 'missing' ? c.error : c.outline, paddingHorizontal: space[3], textAlignVertical: 'top' }}
           />
           <Text testID="reason-text-note" style={[sc.body, { color: c.onSurfaceVariant, marginTop: space[1] }]}>{t('changes.reasonNote')}</Text>
