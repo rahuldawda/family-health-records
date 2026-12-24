@@ -279,6 +279,10 @@ run_flow() { # $1: flow name, then any extra maestro arguments (for example -e I
     # early with the launcher in front never launched the app, whatever message Maestro gave).
     [ "${rc}" -ne 124 ] || echo "::error title=Flow timed out::${name} (${MODE} boot) was still running after ${FLOW_TIMEOUT:-120} s and was killed (exit 124)"
     fg="$(adb shell dumpsys activity activities 2> /dev/null | grep -E 'topResumedActivity|mResumedActivity' | head -n 1 | tr -d '\r' || true)"
+    # This attempt's own log, found before the diagnostics: they run "maestro hierarchy", whose newer maestro.log hid the lost connection, so
+    # maestro_driver_lost never said yes (job 159411540487: UNAVAILABLE, "Command failed (tcp:42719): closed" after 172 ms, not retried).
+    mlog="$(find "${dbg}" "${HOME}/.maestro/tests" -name maestro.log -newer "${attempt_marker}" -printf '%T@ %p\n' 2> /dev/null | sort -rn | head -n 1 | cut -d' ' -f2- || true)"
+    rm -f "${attempt_marker}"
     dump_diagnostics "${name}"
     # Retry only a flow whose driver never started: the JUnit file is missing, or its <failure> has no message, and the flow ran under
     # 10 s (scripts/ci/maestro-start-failure.sh, self-test test-maestro-start-failure.sh). A flow that failed with a reason, for example
@@ -291,7 +295,6 @@ run_flow() { # $1: flow name, then any extra maestro arguments (for example -e I
         printf '\n**Maestro did not start for %s (%s boot): retried once. Not a clean run for the issue #3 count.**\n' "${name}" "${MODE}" >> "${GITHUB_STEP_SUMMARY}"
       fi
       rm -rf "${dbg}"
-      rm -f "${attempt_marker}"
       adb_recover "Maestro did not start for ${name}"
       [ -z "${RETRY_SEED:-}" ] || "${RETRY_SEED}"
       continue
@@ -299,8 +302,6 @@ run_flow() { # $1: flow name, then any extra maestro arguments (for example -e I
     # Second kind of retry: the connection between Maestro and the device dropped (gRPC UNAVAILABLE caused by an adb transport error, "device offline"
     # or "Command failed (tcp:...): closed"). Never a flow's own failure: maestro_driver_lost refuses anything that reads like an assertion, and the
     # retry is bounded (once per flow, MAESTRO_DRIVER_LOST_MAX per job). The device is brought back and the driver warmed up again first.
-    mlog="$(find "${dbg}" "${HOME}/.maestro/tests" -name maestro.log -newer "${attempt_marker}" -printf '%T@ %p\n' 2> /dev/null | sort -rn | head -n 1 | cut -d' ' -f2- || true)"
-    rm -f "${attempt_marker}"
     if [ "${attempt}" = "1" ] && [ "${DRIVER_LOST_COUNT}" -lt "${MAESTRO_DRIVER_LOST_MAX:-3}" ] && maestro_driver_lost "${MAESTRO_OUT}/${name}.xml" "${mlog}"; then
       DRIVER_LOST_COUNT=$((DRIVER_LOST_COUNT + 1))
       echo "::warning title=Maestro driver connection lost::${name} (${MODE} boot): gRPC UNAVAILABLE from an adb transport error, not an assertion; restoring the device and retrying once (${DRIVER_LOST_COUNT} of ${MAESTRO_DRIVER_LOST_MAX:-3} for this job)"
