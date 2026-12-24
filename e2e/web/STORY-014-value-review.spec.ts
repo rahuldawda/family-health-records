@@ -387,6 +387,7 @@ test('STORY-014 AC-3 More is a menu button; Enter opens it, arrows move, Escape 
   await openValue(page, idOf(w, 'HBA1C'));
   const more = T(page, 'review-more');
   await expect(more).toHaveAttribute('aria-haspopup', 'menu');
+  await expect(more).not.toHaveAttribute('aria-disabled', 'true'); // the answers come on 700 ms after the value and its picture stand still (design 157)
   await more.focus(); await page.keyboard.press('Enter');
   await expect(T(page, 'review-more-menu')).toBeVisible();
   await expect(T(page, 'review-not-result')).toHaveText('Not a test result'); await expect(T(page, 'review-skip')).toHaveText('Skip for now');

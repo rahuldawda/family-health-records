@@ -91,6 +91,7 @@ for (const look of ['standard', 'calm'] as const) for (const width of [360, 768,
       expect(Math.abs(yes.x - no.x), 'one column of answers').toBeLessThan(2);
     } else if (width >= 768) expect(Math.abs(yes.y - no.y), 'one row').toBeLessThan(2);
     expect([Math.round(yes.width), Math.round(yes.height)]).toEqual([Math.round(no.width), Math.round(no.height)]);
+    await expect(page.getByTestId('review-no')).not.toHaveAttribute('aria-disabled', 'true'); // the answers come on 700 ms after the value and its picture stand still (design 157)
     expect(await page.getByTestId('review-no').evaluate((e) => getComputedStyle(e).borderTopWidth)).toBe('2px');
   });
 }
