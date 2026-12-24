@@ -202,30 +202,22 @@ jobs:
             exit 1
           fi
           echo "APK_PATH=${GITHUB_WORKSPACE}/${apks[0]}" >> "${GITHUB_ENV}"
-      - name: Hand over the base APK, then build the fix (app sources of fix_sha over the base)
-        timeout-minutes: 15
+      - name: Hand over the APK of fix_sha (this branch holds its app tree, so the prebuild above made its native code)
         env:
           FIX_SHA: ${{ inputs.fix_sha }}
-          BASE_SHA: 231f3c609b9e95c009453f811aa8e5acadc52c53
         run: |
           set -euo pipefail
           [[ "${FIX_SHA}" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::fix_sha must be a full 40 character SHA"; exit 1; }
+          git fetch --no-tags --depth=1 origin "${FIX_SHA}"
+          git diff --exit-code --stat "${FIX_SHA}" HEAD -- apps packages package.json pnpm-lock.yaml pnpm-workspace.yaml || { echo "::error::the app tree here is not fix_sha's"; exit 1; }
           mkdir -p "${RUNNER_TEMP}/android-e2e"
-          cp "${APK_PATH}" "${RUNNER_TEMP}/android-e2e/app-base.apk"
-          printf 'SUPABASE_PUBLISHABLE_KEY=%s\nE2E_STORAGE_HOST=%s\n' "${SUPABASE_PUBLISHABLE_KEY}" "${E2E_STORAGE_HOST}" > "${RUNNER_TEMP}/android-e2e/build-inputs.env"
-          git fetch --no-tags --depth=1 origin "${FIX_SHA}" "${BASE_SHA}"
-          git diff --name-status "${BASE_SHA}" "${FIX_SHA}" -- apps packages
-          # a change of the native project would need a new prebuild: refuse it rather than build half a fix
-          if git diff --name-only "${BASE_SHA}" "${FIX_SHA}" -- apps/mobile/app.config.ts apps/mobile/plugins apps/mobile/modules apps/mobile/package.json pnpm-lock.yaml | grep .; then echo "::error::the fix changes the native project"; exit 1; fi
-          mapfile -t files < <(git diff --name-only --diff-filter=d "${BASE_SHA}" "${FIX_SHA}" -- apps/mobile/app apps/mobile/src packages | grep -vE '(^|/)(test|tests|__tests__)/|\.test\.' || true)
-          [ "${#files[@]}" -gt 0 ] || { echo "::error::fix_sha changes no app source"; exit 1; }
-          printf 'taken from the fix: %s\n' "${files[@]}"
-          git checkout "${FIX_SHA}" -- "${files[@]}"
-          (cd apps/mobile/android && ./gradlew assembleRelease --no-daemon --build-cache --console=plain -PreactNativeArchitectures=x86_64 "-Ppdfium.archives=${RUNNER_TEMP}/pdfium")
           cp "${APK_PATH}" "${RUNNER_TEMP}/android-e2e/app-fix.apk"
-          apksigner verify "${RUNNER_TEMP}/android-e2e/app-base.apk"
+          printf 'SUPABASE_PUBLISHABLE_KEY=%s\nE2E_STORAGE_HOST=%s\n' "${SUPABASE_PUBLISHABLE_KEY}" "${E2E_STORAGE_HOST}" > "${RUNNER_TEMP}/android-e2e/build-inputs.env"
           apksigner verify "${RUNNER_TEMP}/android-e2e/app-fix.apk"
-          cmp -s <(unzip -p "${RUNNER_TEMP}/android-e2e/app-base.apk" assets/index.android.bundle) <(unzip -p "${RUNNER_TEMP}/android-e2e/app-fix.apk" assets/index.android.bundle) && { echo "::error::the two bundles are the same"; exit 1; } || echo "the bundles differ"
+          # the new native function must be in the APK, not only in the sources
+          n="$(unzip -p "${RUNNER_TEMP}/android-e2e/app-fix.apk" 'classes*.dex' | grep -a -c 'dev/fhr/keyboardinset/ShowKeyboardKt' || true)"
+          echo "dex lines naming ShowKeyboardKt: ${n}"
+          [ "${n}" -gt 0 ] || { echo "::error::ShowKeyboardKt is not in the APK"; exit 1; }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: android-e2e-apk
@@ -243,10 +235,8 @@ jobs:
       matrix:
         include:
           - { apk: fix, variant: kbd, scale: '1.0', look: standard, tries: 20, shard: 1 }
-          - { apk: fix, variant: reason, scale: '1.0', look: standard, tries: 30, shard: 1 }
-          - { apk: fix, variant: reason, scale: '2.0', look: standard, tries: 30, shard: 1 }
-          - { apk: base, variant: reason, scale: '1.0', look: standard, tries: 30, shard: 1 }
-          - { apk: base, variant: reason, scale: '2.0', look: standard, tries: 30, shard: 1 }
+          - { apk: fix, variant: kbd, scale: '2.0', look: standard, tries: 20, shard: 1 }
+          - { apk: fix, variant: reason-final, scale: '1.0', look: standard, tries: 20, shard: 1 }
     permissions:
       contents: read
     env:
