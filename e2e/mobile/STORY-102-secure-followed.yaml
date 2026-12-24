@@ -1,0 +1,17 @@
+# Layout C (security): after the dark mode switch with a report page open, back to Home, where the app must read the phone's colours (so the secure-window proof was not made on an app that ignored the switch). Env: EXPECT.
+appId: dev.fhr.app
+---
+- repeat:
+    times: 4
+    while:
+      notVisible:
+        id: home-title
+    commands:
+      - back
+- assertVisible:
+    id: home-title
+- extendedWaitUntil:
+    visible:
+      id: appearance-state
+      text: "${EXPECT}"
+    timeout: 15000
