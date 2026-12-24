@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import type { ReviewState, ReviewStore, ReviewValue } from '@fhr/core';
 import { BackButton, Screen, Title, useColors, useScale } from '../kit.tsx';
 import { Snack } from './Notices.tsx';
-import { AiChip, CropPicture, useCrop } from './parts.tsx';
+import { AiChip, CropPicture, useCrop, useStill } from './parts.tsx';
 import type { Pictures } from './pictures.ts';
 import { progressLine, reportTitle } from './words.ts';
 
@@ -13,6 +13,8 @@ import { progressLine, reportTitle } from './words.ts';
 export function ValueFrame(p: {
   state: ReviewState; store: ReviewStore; pictures: Pictures; value: ReviewValue; docDate: string | null; personName: string | null;
   title: string; titleId: string; children: ReactNode; /** The answer buttons, after the content. */ bar: ReactNode; /** The notices, under the buttons. */ after?: ReactNode; footer: ReactNode; onBack: () => void; onPicture?: (k: 'loading' | 'ready' | 'failed') => void;
+  /** Tells the parent whether the value and everything about its picture have stood still long enough for an answer (design section 157). */
+  onStill?: (still: boolean) => void;
   /** Given: the screen shows "Part of the row is hidden" itself, under what was read. */
   onHidden?: (hidden: boolean) => void;
 }) {
@@ -25,6 +27,10 @@ export function ValueFrame(p: {
   const [settled, setSettled] = useState(false);
   const kind = settled ? crop.k : 'loading';
   useEffect(() => { p.onPicture?.(kind); }, [kind]); // eslint-disable-line react-hooks/exhaustive-deps
+  // the value came on screen when this mounted; after that, every move of the picture, its buttons or the hidden-row line starts the wait again (design section 157)
+  const [place, setPlace] = useState('');
+  const still = useStill(place);
+  useEffect(() => { p.onStill?.(still); }, [still]); // eslint-disable-line react-hooks/exhaustive-deps
   const progress = useRef<ComponentRef<typeof Text>>(null);
   const seen = useRef(p.state.focusSeq);
   useEffect(() => {
@@ -45,7 +51,7 @@ export function ValueFrame(p: {
       <Title testID={p.titleId} focus>{p.title}</Title>
       <Text ref={progress} testID="review-check-progress" accessibilityLiveRegion="polite" style={[sc.body, { color: c.onSurfaceVariant, marginBottom: 8 }]}>{prog ? progressLine(t, prog) : ''}</Text>
       <Text testID="review-check-report" style={[sc.body, { color: c.onSurfaceVariant }]}>{p.personName ? t('review.check.report', { report: reportTitle(t, p.docDate), name }) : reportTitle(t, p.docDate)}</Text>
-      <CropPicture state={crop} alt={t('review.crop.alt', { text: p.value.rawText })} onHidden={p.onHidden} onSettled={setSettled} onRetry={() => setRetry((n) => n + 1)} />
+      <CropPicture state={crop} alt={t('review.crop.alt', { text: p.value.rawText })} onHidden={p.onHidden} onSettled={setSettled} onPlace={setPlace} onRetry={() => setRetry((n) => n + 1)} />
       <AiChip origin={p.value.origin} />
       {p.children}
       {p.bar}
