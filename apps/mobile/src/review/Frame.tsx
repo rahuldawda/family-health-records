@@ -21,7 +21,10 @@ export function ValueFrame(p: {
   const sc = useScale();
   const [retry, setRetry] = useState(0);
   const crop = useCrop(p.pictures, p.value, retry);
-  useEffect(() => { p.onPicture?.(crop.k); }, [crop.k]); // eslint-disable-line react-hooks/exhaustive-deps
+  // the picture counts as loading until it, its buttons and the hidden-row line stand in place (design section 155): the answers wait for that
+  const [settled, setSettled] = useState(false);
+  const kind = settled ? crop.k : 'loading';
+  useEffect(() => { p.onPicture?.(kind); }, [kind]); // eslint-disable-line react-hooks/exhaustive-deps
   const progress = useRef<ComponentRef<typeof Text>>(null);
   const seen = useRef(p.state.focusSeq);
   useEffect(() => {
@@ -42,7 +45,7 @@ export function ValueFrame(p: {
       <Title testID={p.titleId} focus>{p.title}</Title>
       <Text ref={progress} testID="review-check-progress" accessibilityLiveRegion="polite" style={[sc.body, { color: c.onSurfaceVariant, marginBottom: 8 }]}>{prog ? progressLine(t, prog) : ''}</Text>
       <Text testID="review-check-report" style={[sc.body, { color: c.onSurfaceVariant }]}>{p.personName ? t('review.check.report', { report: reportTitle(t, p.docDate), name }) : reportTitle(t, p.docDate)}</Text>
-      <CropPicture state={crop} alt={t('review.crop.alt', { text: p.value.rawText })} onHidden={p.onHidden} onRetry={() => setRetry((n) => n + 1)} />
+      <CropPicture state={crop} alt={t('review.crop.alt', { text: p.value.rawText })} onHidden={p.onHidden} onSettled={setSettled} onRetry={() => setRetry((n) => n + 1)} />
       <AiChip origin={p.value.origin} />
       {p.children}
       {p.bar}
