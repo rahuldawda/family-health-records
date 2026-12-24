@@ -231,7 +231,7 @@ export function TrendChart(p: TrendChartProps) {
               </View>
               {pt.sourceDeleted
                 ? <StatusChip kind="sourceDeleted" size={kind} testId={`trend-table-source-${pt.id}`} />
-                : p.onSee ? <Button kind="text" label={p.online === false ? t('trends.offline') : t('trends.table.see')} disabled={p.online === false} testID={`trend-row-see-${pt.id}`} focusRef={(node) => { seeNodes.current.set(pt.id, node); }} onPress={() => p.onSee?.(pt.id, seeNodes.current.get(pt.id))} /> : null}
+                : p.onSee ? <Button kind="outlined" label={p.online === false ? t('trends.offline') : t('trends.table.see')} disabled={p.online === false} testID={`trend-row-see-${pt.id}`} focusRef={(node) => { seeNodes.current.set(pt.id, node); }} onPress={() => p.onSee?.(pt.id, seeNodes.current.get(pt.id))} /> : null}
               {offer ? <CorrectButton id={pt.id} testID={`trend-row-change-${pt.id}`} test={p.names[s.markerCode] ?? s.markerCode} value={isSigned(pt) ? spokenSigned(pt.text, words, unitW(pt.unit)) : `${valueOf(pt)} ${pt.unit}`} date={dayMonthYear(pt.date)} online={p.online !== false} onPress={offer} /> : null}
             </View>
           ))}

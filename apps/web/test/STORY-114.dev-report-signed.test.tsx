@@ -135,3 +135,10 @@ describe('STORY-114 correcting a result in words to another (web)', () => {
     expect(out).toContain('From Nil to Trace');
   });
 });
+
+describe('STORY-114 the two buttons of a row in "Show as list" (CORRECTIONS section 1, web)', () => {
+  it('STORY-114 "See on report" is outlined, as "Correct" under it', () => {
+    const out = html(<TrendChart n={1} personName={null} series={buildSeries([row])} names={{ LDL_C: 'LDL cholesterol' }} valueTexts={{}} unitWords={{}} selected="LDL_C" view="table" scale="standard" width={360} onSelect={noop} onOpen={noop} onToggleView={noop} onSee={noop} onCorrect={noop} correctLabel={() => 'Correct it'} />);
+    expect(out).toMatch(/class="btn btn-outlined trend-see" data-testid="trend-row-see-s-1"/);
+  });
+});
