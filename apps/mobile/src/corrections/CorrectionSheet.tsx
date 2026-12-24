@@ -170,8 +170,8 @@ function Picture(p: StepProps & { v: CorrectionValue; testID: string }) {
   if (p.v.noReport) return <Text testID="value-no-picture" style={[sc.body, { color: c.onSurface, marginBottom: space[3] }]}>{t('changes.noPicture')}</Text>;
   return (
     <View testID={p.testID}>
-      <CropPicture state={p.crop} alt={t('review.crop.alt', { text: p.v.rawText })} onRetry={p.onRetryCrop} />
-      {p.crop.k === 'ready' ? <Button kind="text" testID={`${p.testID}-whole`} label={t('changes.wholePage')} focusRef={(node) => { button.current = node; }} onPress={p.onWhole} /> : null}
+      <CropPicture state={p.crop} alt={t('review.crop.alt', { text: p.v.rawText })} onRetry={p.onRetryCrop}
+        extra={<Button kind="text" testID={`${p.testID}-whole`} label={t('changes.wholePage')} focusRef={(node) => { button.current = node; }} onPress={p.onWhole} />} />
     </View>
   );
 }

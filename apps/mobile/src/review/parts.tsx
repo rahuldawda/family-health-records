@@ -101,7 +101,7 @@ export function useCrop(pictures: Pictures, value: ReviewValue | null, retry: nu
 
 const STEPS = REVIEW_CONFIG.zoomSteps;
 /** The row from the paper: the page picture clipped to the crop in a view, at least 140 dp high (Calm 200), with Bigger and Smaller (the same steps as DF-4). */
-export function CropPicture({ state, alt, onRetry }: { state: CropState; alt: string; onRetry: () => void }) {
+export function CropPicture({ state, alt, onRetry, extra }: { state: CropState; alt: string; onRetry: () => void; /** A button of the screen's own, under "Bigger" and "Smaller". */ extra?: ReactNode }) {
   const { t } = useTranslation();
   const c = useColors();
   const sc = useScale();
@@ -168,11 +168,13 @@ export function CropPicture({ state, alt, onRetry }: { state: CropState; alt: st
           </ScrollView>
         ),
       )}
-      {hidden ? <Text testID="review-crop-hidden" style={[sc.body, { color: c.onSurface, marginTop: space[2] }]}>{t('review.crop.hidden')}</Text> : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: space[2] }}>
         {small(t('review.crop.bigger'), 'review-crop-bigger', step >= STEPS.length - 1, () => setStep((s) => Math.min(STEPS.length - 1, s + 1)))}
         {small(t('review.crop.smaller'), 'review-crop-smaller', step <= 0, () => setStep((s) => Math.max(0, s - 1)))}
       </View>
+      {extra}
+      {/* under all the buttons (design 140): it comes and goes without moving them */}
+      {hidden ? <Text testID="review-crop-hidden" style={[sc.body, { color: c.onSurface, marginTop: space[2] }]}>{t('review.crop.hidden')}</Text> : null}
     </View>
   );
 }

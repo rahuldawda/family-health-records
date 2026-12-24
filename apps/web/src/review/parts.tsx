@@ -141,7 +141,6 @@ export function CropPicture({ state, alt, onRetry, extra, plain = false }: { sta
           </div>
         ) : null}
       </div>
-      {state.k === 'ready' && hidden ? <p className="review-row-hidden" data-testid="review-crop-hidden">{t('review.crop.hidden')}</p> : null}
       {state.k === 'ready' ? (
         <div className="review-zoom">
           <button type="button" className="btn btn-outlined review-small" data-testid="review-crop-bigger" aria-disabled={step >= STEPS.length - 1 || undefined} onClick={() => setStep((s) => Math.min(STEPS.length - 1, s + 1))}>{t('review.crop.bigger')}</button>
@@ -149,6 +148,8 @@ export function CropPicture({ state, alt, onRetry, extra, plain = false }: { sta
           {extra}
         </div>
       ) : null}
+      {/* under all the buttons (design 140): it comes and goes without moving them */}
+      {state.k === 'ready' && hidden ? <p className="review-row-hidden" data-testid="review-crop-hidden">{t('review.crop.hidden')}</p> : null}
     </div>
   );
 }
