@@ -867,6 +867,7 @@ for (const mode of ['standard', 'calm'] as const) {
       await expectBox(T(page, `review-report-${docOf(w, 'A')}`), 72, `report row ${vp.name} ${mode}`);
       await expectBox(T(page, 'review-start'), big, `Start ${vp.name} ${mode}`);
       await openValue(page, idOf(w, 'LDL'));
+      await expect(T(page, 'review-yes')).not.toHaveAttribute('aria-disabled', 'true'); // axe leaves out the contrast of a disabled control
       await expectNoAxe(page, `VR-2 ${vp.name} ${mode}`);
       for (const id of ['review-yes', 'review-no']) await expectBox(T(page, id), big, `${id} ${vp.name} ${mode}`);
       for (const id of ['review-more', 'review-crop-bigger', 'review-crop-smaller']) await expectBox(T(page, id), small, `${id} ${vp.name} ${mode}`);
@@ -882,6 +883,7 @@ for (const mode of ['standard', 'calm'] as const) {
     await page.emulateMedia({ forcedColors: 'active' });
     await openValue(page, idOf(w, 'AI'));
     await expect(T(page, 'review-ai')).toBeVisible(); await expect(T(page, 'review-read-unverified')).toBeVisible(); await expect(T(page, 'review-read-status')).toBeVisible();
+    await expect(T(page, 'review-yes')).not.toHaveAttribute('aria-disabled', 'true'); // axe leaves out the contrast of a disabled control
     const r = await new AxeBuilder({ page }).withTags(['wcag2aa']).analyze();
     expect(r.violations.map((v) => v.id)).toEqual([]);
   });
