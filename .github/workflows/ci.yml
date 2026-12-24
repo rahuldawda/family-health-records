@@ -1208,8 +1208,9 @@ jobs:
           path: |
             ~/.android/avd/*
             ~/.android/adb*
-          key: avd-${{ runner.os }}-api${{ env.ANDROID_API_LEVEL }}-google_apis-x86_64-v1
+          key: avd-${{ runner.os }}-api${{ env.ANDROID_API_LEVEL }}-google_apis-x86_64-v2
       - name: Create the AVD and a snapshot (cache miss only)
+        id: avd-create
         if: steps.avd-cache.outputs.cache-hit != 'true'
         timeout-minutes: 8
         uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
@@ -1220,15 +1221,17 @@ jobs:
           force-avd-creation: false
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: false
-          script: echo "AVD snapshot generated for the cache"
+          # This boot is the AVD's first boot, which the read-only test boots then do not repeat. The script stops the emulator with a limit.
+          script: bash scripts/ci/avd-shutdown.sh
       - name: Save the AVD snapshot cache
-        if: always() && steps.avd-cache.outputs.cache-hit != 'true'
+        # Only an AVD whose set-up boot succeeded and shut down by itself: a half-made one would stay under this key.
+        if: steps.avd-cache.outputs.cache-hit != 'true' && steps.avd-create.outcome == 'success' && env.AVD_FORCED_STOP != '1'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.android/avd/*
             ~/.android/adb*
-          key: avd-${{ runner.os }}-api${{ env.ANDROID_API_LEVEL }}-google_apis-x86_64-v1
+          key: avd-${{ runner.os }}-api${{ env.ANDROID_API_LEVEL }}-google_apis-x86_64-v2
       - run: bash scripts/ci/timing.sh mark "AVD create or restore"
       - name: Boot the emulator and run the flows of this part
         # A safety net, not the budget: the parts were planned at under 20 min of flows each on a pull request (docs/CI.md, "Android in parallel parts").
