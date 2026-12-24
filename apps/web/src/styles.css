@@ -634,7 +634,10 @@ a.summary-card { cursor: pointer; }
    side space is 8 px, and the Calm name steps down to the Calm body size (never below). Only a word still wider than the card then breaks.
    No @container (max-width: 17rem) here: Chromium can keep the old answer when only the root font size changes and the section's width does not, and the words stay split. Each value is computed from the
    section's width instead: (100cqi - 17rem) * 999 is far below the smaller value when the section is narrower than 17rem, and far above the larger one when it is wider. */
-.summary-section { container-type: inline-size; }
+/* A narrow card also gives the name the lighter weight, at the same size: the bold one splits long names at large text (design, section 146). A weight cannot be computed from a length, so this one is a
+   @container rule. The 1 px of padding makes the section's content width change when the answer should change, so Chromium asks again when only the text size changes. */
+.summary-section { container-type: inline-size; padding-inline-end: clamp(0px, (17rem - 100%) * 999, 1px); }
+@container (max-width: 17rem) { .summary-name { font-weight: 500; } }
 .summary-grid { margin-inline: clamp(-8px, (100cqi - 17rem) * 999, 0px); }
 .summary-grid .summary-card { padding-inline: clamp(8px, (100cqi - 17rem) * 999, var(--space-4)); }
 .summary--calm .summary-grid .summary-card { padding-inline: clamp(8px, (100cqi - 17rem) * 999, var(--space-5)); }
