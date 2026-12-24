@@ -13,7 +13,13 @@ sh e2e/mobile/STORY-001-upload-device-checks.sh perms
 $(node e2e/support/seed-duplicates.ts duplicates-env)
 WORDS
 export FILE=fhr-fixture-dup.pdf
+export FHR_KEEP_LOGCAT=1 # the maestro shim must not clear the log that is being recorded
 adb logcat -c || true
+log=$(mktemp)
+stream=$(bash -c '. scripts/ci/logcat-proof.sh && logcat_stream_start "$@"' logcat "$log")
+trap 'bash -c '\''. scripts/ci/logcat-proof.sh && logcat_stream_stop "$@"'\'' logcat "$stream"; rm -f "$log" "$log.err"' EXIT
+trap 'exit 1' HUP INT TERM
+bash -c '. scripts/ci/logcat-proof.sh && logcat_stream_mark "$@"' logcat "$log" "s009-start-$$" || fail "the recorded log has no start mark"
 
 # ---- standard look
 eval "$(node e2e/support/seed-duplicates.ts seed-duplicates | sed 's/^/export /')"
@@ -44,15 +50,12 @@ eval "$(node e2e/support/seed-duplicates.ts duplicates-trash "$PARENT")"
 maestro test e2e/mobile/STORY-009-trash.yaml -e WHO="$WHO" -e PARENT="$PARENT" -e FILE="$FILE" -e TRASH_RE="$TRASH_RE" -e SKIP="$SKIP" -e SAVE_ANYWAY="$SAVE_ANYWAY" -e REASON="$REASON"
 
 # ---- logcat: no hash of the fixture (the stored copy's and the original's) anywhere in it
-lines=$(adb logcat -d | wc -l | tr -d ' ')
-if [ "$lines" -gt 0 ]; then
+bash -c '. scripts/ci/logcat-proof.sh && logcat_stream_mark "$@"' logcat "$log" "s009-end-$$" || fail "the recorded log has no end mark"
+bash -c '. scripts/ci/logcat-proof.sh && logcat_stream_check "$@"' logcat "$log" "$stream" || fail "the log was not recorded whole"
   for h in $($PSQL -At -c "select sha256 from public.documents where profile_id = '$PARENT' union select source_sha256 from public.documents where profile_id = '$PARENT'"); do
-    adb logcat -d | grep -q "$h" && fail "a hash of the fixture is in logcat"
+    grep -qF -- "$h" "$log" && fail "a hash of the fixture is in logcat"
   done
   echo "ok: no hash of the fixture in logcat"
-else
-  echo "NOTE: logcat could not be read on this runner; the grep for the fixture's hashes did not run (say so in the PR)"
-fi
 
 # ---- Calm look
 eval "$(node e2e/support/seed-duplicates.ts seed-duplicates calm | sed 's/^/export /')"
