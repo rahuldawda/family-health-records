@@ -2,13 +2,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderSettled, resetRender, type Node } from './helpers/mini-render.ts';
 
+const { announced } = vi.hoisted(() => ({ announced: vi.fn() }));
 vi.mock('react', async (original) => ({ ...(await original<typeof import('react')>()), ...(await import('./helpers/mini-render.ts')).hooks }));
 vi.mock('react-i18next', async (original) => ({ ...(await original<typeof import('react-i18next')>()), useTranslation: () => ({ t: (k: string) => k }) }));
 // every react-native component is a plain host element, so its handlers can be called
 vi.mock('react-native', () => new Proxy({
   StyleSheet: { create: <T,>(s: T) => s, flatten: (s: unknown) => s }, Platform: { OS: 'android', select: (o: Record<string, unknown>) => o['android'] ?? o['default'] },
   useColorScheme: () => 'light', useWindowDimensions: () => ({ width: 360, height: 800, scale: 1, fontScale: 1 }), findNodeHandle: () => null,
-  AccessibilityInfo: { announceForAccessibility: () => {}, setAccessibilityFocus: () => {} }, Keyboard: { dismiss: () => {}, addListener: () => ({ remove: () => {} }) }, __esModule: true,
+  AccessibilityInfo: { announceForAccessibility: (words: string) => announced(words), setAccessibilityFocus: () => {} }, Keyboard: { dismiss: () => {}, addListener: () => ({ remove: () => {} }) }, __esModule: true,
 } as Record<string, unknown>, { get: (t, k: string) => (k in t ? t[k] : typeof k !== 'string' || k === 'then' || k === 'default' ? undefined : k), has: () => true }));
 vi.mock('react-native-safe-area-context', async () => (await import('./helpers/upload-rn.tsx')).safeAreaStub);
 
@@ -31,10 +32,10 @@ function screen(check: typeof match | typeof none | { ok: false }, extra: Record
   const draw = () => renderSettled(el);
   const node = async (id: string) => find(await draw(), id);
   const call = async (id: string, prop: string, ...args: unknown[]) => { (((await node(id))!.props[prop]) as (...a: unknown[]) => void)(...args); };
-  return { node, call };
+  return { node, call, tree: draw };
 }
 
-beforeEach(() => { resetRender(); sameContent.mockReset().mockResolvedValue(match); onSave.mockReset(); });
+beforeEach(() => { resetRender(); announced.mockReset(); sameContent.mockReset().mockResolvedValue(match); onSave.mockReset(); });
 
 describe('STORY-010 AC-4 Android: the check screen', () => {
   it('STORY-010 opens with the warning found while reading, asks nothing again, and holds Save', async () => {
@@ -121,5 +122,21 @@ describe('STORY-010 AC-4 Android: one press on Save is enough', () => {
     await s.call('upload-lab', 'onChangeText', 'Third Lab');
     await s.answer(none);
     expect(onSave).not.toHaveBeenCalled();
+  });
+});
+
+const shown = (tree: (Node | string)[]): number => tree.reduce<number>((n, c) => n + (typeof c === 'string' ? (c.includes('upload.repeat.checking') ? 1 : 0) : shown(c.children)), 0);
+
+describe('STORY-010 AC-4 Android: "Checking for repeats..." stands once', () => {
+  it('STORY-010 while a press is kept: once on screen, announced once', async () => {
+    const s = await changed();
+    await s.call('upload-save', 'onPress');
+    await s.call('upload-save', 'onPress');
+    expect(shown(await s.tree())).toBe(1);
+    expect(announced.mock.calls.filter((c) => c[0] === 'upload.repeat.checking')).toHaveLength(1);
+  });
+  it('STORY-010 while the same-file check runs again: once on screen', async () => {
+    const s = screen(none, { checking: true });
+    expect(shown(await s.tree())).toBe(1);
   });
 });
