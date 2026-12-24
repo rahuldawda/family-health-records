@@ -10,6 +10,7 @@ import { RangeLine } from '../RangeLine.tsx';
 import { RangeStatus, StatusChip } from '../RangeStatus.tsx';
 import type { PagePicture, Pictures } from './pictures.ts';
 import { readLabel, readModel } from './words.ts';
+import { wordSplit } from './word-split.ts';
 
 const SPARK = '\u2726'; // the mark of the AI chip; the words beside it carry the meaning
 
@@ -37,9 +38,13 @@ export function ReadBlock({ value }: { value: ReviewValue }) {
   const t2 = sc.calm ? typeCalm : type;
   const label = readLabel(t, m, word);
   const sizeName = sc.calm ? 'calm' : 'standard';
+  // Design, sections 146 and 148: a name the phone had to cut inside a word (large text, narrow screen) is drawn again at the body size, medium, with less side space.
+  const [cut, setCut] = useState<string | null>(null);
+  const tight = cut === m.name;
+  const nameSize = tight ? t2.body : t2.title;
   return (
-    <View testID="review-read" accessible accessibilityLabel={label} style={{ marginVertical: space[3], padding: space[4], borderRadius: radius.md, backgroundColor: c.surfaceContainer }}>
-      <Text testID="review-read-name" style={{ fontSize: t2.title.size, lineHeight: t2.title.lineHeight, fontWeight: '700', color: c.onSurface }}>{m.name}</Text>
+    <View testID="review-read" accessible accessibilityLabel={label} style={{ marginVertical: space[3], padding: space[4], ...(tight ? { paddingHorizontal: space[2] } : null), borderRadius: radius.md, backgroundColor: c.surfaceContainer }}>
+      <Text testID="review-read-name" onTextLayout={(e) => { if (wordSplit(e.nativeEvent.lines)) setCut(m.name); }} style={{ fontSize: nameSize.size, lineHeight: nameSize.lineHeight, fontWeight: tight ? '500' : '700', color: c.onSurface }}>{m.name}</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline' }}>
         <Text testID="review-read-value" style={{ fontSize: sc.calm ? 44 : 36, lineHeight: sc.calm ? 52 : 44, fontWeight: '700', fontVariant: ['tabular-nums'], color: c.onSurface }}>{m.value}</Text>
         <Text testID="review-read-unit" style={[sc.body, { marginLeft: space[2], color: c.onSurface }]}>{m.unit}</Text>

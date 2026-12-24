@@ -720,6 +720,14 @@ html[data-ui-mode='calm'] .btn.review-more-button { min-height: 64px; }
 .review-more-menu .btn { margin: 0; text-align: start; text-decoration: none; }
 .review-notices > * { margin: var(--space-2) 0; }
 .review-dialog { padding: var(--space-5); }
+/* "Check this value" and "No, change it" keep a marker name and its unit whole in a narrow window (design, sections 146 and 148): the same sizes, less side space (none of its own inside the Calm page, which has
+   some), and the lighter weight. Lengths are computed from the window, as for the summary cards: below 17rem the first value wins, above it the second. */
+.review { padding-inline: clamp(8px, (100vw - 17rem) * 999, var(--space-4)); }
+.calm-main > .review-main > .review { padding-inline: clamp(0px, (100vw - 17rem) * 999, var(--space-4)); }
+.review-read { padding-inline: clamp(8px, (100vw - 17rem) * 999, var(--space-4)); container-type: inline-size; }
+@container (max-width: 17rem) { .review-read-name { font-weight: 500; } }
+.review-read-unit { display: inline-block; }
+.review-dialog { width: calc(100% - 2 * clamp(8px, (100vw - 17rem) * 999, var(--space-4))); padding-inline: clamp(8px, (100vw - 17rem) * 999, var(--space-5)); }
 @media (min-width: 80rem) { html:not([data-ui-mode='calm']) .review-dialog { position: fixed; inset-block: 0; inset-inline: auto 0; margin: 0; width: 28rem; max-width: 28rem; height: 100%; max-height: 100%; border-radius: 0; } }
 .review-listbox { list-style: none; margin: 0; padding: 0; max-height: 14rem; overflow: auto; border: 1px solid var(--color-outline); border-radius: var(--radius-md); background: var(--color-surface); }
 .review-option { min-height: 48px; display: flex; align-items: center; padding: 0 var(--space-3); cursor: pointer; }
