@@ -1,10 +1,11 @@
 import { useEffect, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CONSENT_VERSIONS, wrappableVersion } from '@fhr/core';
+import { CONSENT_VERSIONS } from '@fhr/core';
 import { policySections, policyShort, roleKeys, type PolicyBlock } from '@fhr/ui';
 import { PageTitle } from './Heading.tsx';
 import { PrivacyContact } from './PrivacyContact.tsx';
 import { hasInAppHistory, navigate, onLinkClick } from './router.ts';
+import { withVersion } from './version.tsx';
 
 /** Header and footer of the public pages. No app shell, no script from anyone else, no request to Google. */
 function PublicFrame({ title, children }: { title: string; children: ReactNode }) {
@@ -48,7 +49,7 @@ export function PolicyPage() {
     <PublicFrame title={t('policy.title')}>
       <PageTitle>{t('policy.title')}</PageTitle>
       <p>{t('policy.updated')}</p>
-      <p>{t('policy.version', { version: wrappableVersion(CONSENT_VERSIONS.privacy_notice) })}</p>
+      <p>{withVersion(t('policy.version', { version: CONSENT_VERSIONS.privacy_notice }), CONSENT_VERSIONS.privacy_notice)}</p>
       <section className="block" aria-labelledby="short-h">
         <h2 id="short-h" className="block-title">{t('policy.short.title')}</h2>
         <ul className="list">{policyShort.map((k) => <li key={k}>{t(k)}</li>)}</ul>

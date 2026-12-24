@@ -1,5 +1,6 @@
 import { Text } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { wrappableVersion } from '@fhr/core';
 import { Body, Button, Heading, ScaleProvider, Screen, Title, useColors, useScale } from '../kit.tsx';
 import { indiaDate } from '../indiaDate.ts';
 import { UpdateSlot } from '../update/UpdateSlot.tsx';
@@ -33,7 +34,7 @@ function AboutContent({ agreedOn, version, appName, licences, look, onBack }: Ab
       <Text testID="aboutapp-bold" style={[sc.body, { color: c.onSurface, fontWeight: '700', marginBottom: 16 }]}>{t('consent.read.bold')}</Text>
       {day ? <Body testID="aboutapp-agreed">{t('disclaimer.agreedOn', { date: day })}</Body> : null}
       <Body testID="aboutapp-name">{appName}</Body>
-      <Body testID="aboutapp-version">{t('disclaimer.version', { version })}</Body>
+      <Body testID="aboutapp-version">{t('disclaimer.version', { version: wrappableVersion(version) })}</Body>
       <UpdateSlot look={look} place="about" />
       <Heading>{t('disclaimer.licences')}</Heading>
       <Text testID="aboutapp-licences" style={[sc.body, { color: c.onSurfaceVariant }]}>{licences}</Text>
