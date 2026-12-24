@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { formatDate } from '@fhr/i18n';
 import type { WarningView } from '@fhr/core';
+import { stay, take } from './press.ts';
 
 type T = ReturnType<typeof useTranslation>['t'];
 /** The sentence of one warning. Each key is written out, so the key check can see it is used. */
@@ -55,8 +56,8 @@ export function RepeatWarning(p: RepeatWarningProps) {
   return (
     <section className={calm ? 'upload-repeat upload-repeat--calm' : 'upload-repeat'} data-testid="upload-repeat" aria-labelledby="upload-repeat-text">
       <p id="upload-repeat-text"><span aria-hidden="true" className="upload-repeat-icon">{t('common.iconInfo')}</span> <span data-testid={`upload-repeat-${v.id}`}>{sentenceOf(t, v)}</span></p>
-      <button type="button" className={`btn btn-primary upload-save${big}`} data-testid="upload-repeat-skip" onMouseDown={(e) => e.preventDefault()} aria-disabled={off ? true : undefined} onClick={() => { if (!off) p.onSkip(); }}>{t('upload.repeat.skip')}</button>
-      <button type="button" className={`btn btn-text upload-text-button${big}`} data-testid="upload-repeat-save" onMouseDown={(e) => e.preventDefault()} aria-disabled={off || p.blocked ? true : undefined} aria-busy={p.saving && p.pressed === 'anyway' ? true : undefined} aria-describedby={p.describedBy} onClick={p.onSaveAnyway}>{anyway}</button>
+      <button type="button" className={`btn btn-primary upload-save${big}`} data-testid="upload-repeat-skip" onMouseDown={stay} aria-disabled={off ? true : undefined} onClick={(e) => { take(e); if (!off) p.onSkip(); }}>{t('upload.repeat.skip')}</button>
+      <button type="button" className={`btn btn-text upload-text-button${big}`} data-testid="upload-repeat-save" onMouseDown={stay} aria-disabled={off || p.blocked ? true : undefined} aria-busy={p.saving && p.pressed === 'anyway' ? true : undefined} aria-describedby={p.describedBy} onClick={(e) => { take(e); p.onSaveAnyway(); }}>{anyway}</button>
     </section>
   );
 }

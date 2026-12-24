@@ -17,7 +17,7 @@ export const NANI = '00000000-0000-0000-0000-0000000000c5';
 const namedAdultSql = (creator: string, name: string) => managedAdultSql(creator).replaceAll(S3.rajRao, NANI).replace('Raj Rao', name);
 
 const reportSql = (profile: string, uploader: string, n: number) =>
-  `insert into public.documents (profile_id, uploaded_by, sha256, source_sha256, mime_type, size_bytes) values ('${profile}', '${uploader}', repeat('${n}', 64), repeat('${n + 1}', 64), 'application/pdf', 100);`;
+  `insert into public.documents (profile_id, uploaded_by, sha256, source_sha256, mime_type, size_bytes, status) values ('${profile}', '${uploader}', repeat('${n}', 64), repeat('${n + 1}', 64), 'application/pdf', 100, 'ready');`;
 
 export async function run(cmd: string, db: Db, arg = '', waitMs = 90_000): Promise<string> {
   if (cmd === 'seed-leave-family') {
