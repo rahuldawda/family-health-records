@@ -43,7 +43,7 @@ tags:
     timeout: 8000
     optional: true
 - repeat:
-    times: 6
+    times: 10
     while:
       notVisible:
         id: trend-point-7e000000-0000-4000-8000-00000000040d
@@ -54,14 +54,18 @@ tags:
           direction: DOWN
           timeout: 8000
           optional: true
+      - scrollUntilVisible:
+          element:
+            id: trend-earlier-1
+          direction: UP
+          timeout: 30000
       - tapOn:
           id: trend-earlier-1
-          optional: true
       - scrollUntilVisible:
           element:
             id: trend-point-7e000000-0000-4000-8000-00000000040d
           direction: UP
-          timeout: 8000
+          timeout: 3000
           optional: true
 - assertVisible:
     id: trend-point-7e000000-0000-4000-8000-00000000040d
@@ -92,14 +96,9 @@ tags:
       id: trend-details
     timeout: 15000
 # the chart opens at the latest years and, on a narrow screen, scrolls: go back through them with "Earlier" until the point is in view
-- scrollUntilVisible:
-    element:
-      id: trend-point-7e000000-0000-4000-8000-0000000003ef
-    direction: DOWN
-    timeout: 8000
-    optional: true
+# at 200% text one view holds two years, so 2016 is five taps away: every round must tap, so the button is looked for both ways, and the look up for the point is short (job 159271130776)
 - repeat:
-    times: 6
+    times: 10
     while:
       notVisible:
         id: trend-point-7e000000-0000-4000-8000-0000000003ef
@@ -110,14 +109,18 @@ tags:
           direction: DOWN
           timeout: 8000
           optional: true
+      - scrollUntilVisible:
+          element:
+            id: trend-earlier-1
+          direction: UP
+          timeout: 30000
       - tapOn:
           id: trend-earlier-1
-          optional: true
       - scrollUntilVisible:
           element:
             id: trend-point-7e000000-0000-4000-8000-0000000003ef
           direction: UP
-          timeout: 8000
+          timeout: 3000
           optional: true
 - assertVisible:
     id: trend-point-7e000000-0000-4000-8000-0000000003ef
