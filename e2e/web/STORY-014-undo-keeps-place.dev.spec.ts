@@ -11,13 +11,14 @@ const ready = (page: Page) => expect(T(page, 'review-yes')).not.toHaveAttribute(
 const places = async (page: Page) => ({ yes: Math.round((await T(page, 'review-yes').boundingBox())!.y), no: Math.round((await T(page, 'review-no').boundingBox())!.y) });
 /** "Yes" in the middle of the window, as far as the page can scroll: not at the end, where a shorter page would hide the move by scrolling back the same way. */
 const middle = (page: Page) => T(page, 'review-yes').evaluate((e) => e.scrollIntoView({ block: 'center' }));
-/** Measures with the message, waits for it to go, measures again. */
+/** Measures with the message, lets its time on the screen pass (the page clock moves forward; the test does not sit out the 15 s), measures again. */
 async function stays(page: Page, label: string) {
   await expect(T(page, 'review-snackbar')).toBeVisible();
   await ready(page);
   await middle(page);
   const before = await places(page);
-  await expect(T(page, 'review-snackbar')).toHaveCount(0, { timeout: 20_000 });
+  await page.clock.fastForward(16_000);
+  await expect(T(page, 'review-snackbar')).toHaveCount(0);
   const after = await places(page);
   console.log(`PLACES ${label}: yes ${before.yes} -> ${after.yes}, no ${before.no} -> ${after.no}`);
   expect(after).toEqual(before);
@@ -25,6 +26,7 @@ async function stays(page: Page, label: string) {
 async function open(page: Page, look: 'standard' | 'calm', width: number, percent: number) {
   await page.setViewportSize({ width, height: width === 320 ? 640 : 740 });
   const w = await seedReviewWorld(db(), { calm: look === 'calm' });
+  await page.clock.install(); // runs on at normal speed until stays() moves it
   await signInAs(page, 'owner');
   await openValue(page, idOf(w, 'LDL'));
   await page.evaluate((size) => { document.documentElement.style.fontSize = `${size}%`; }, percent);

@@ -38,6 +38,37 @@ async function arrives(page: Page, from: number) {
   return Math.round((await T(page, 'review-undo').boundingBox())!.y - from);
 }
 
+/**
+ * A finger on the page. Chromium takes real touches (its debugging protocol). Playwright has no such way into Firefox and WebKit, so there the page gets
+ * the pointer events a browser makes of a touch: down, then up where the finger lifts, or cancel once the browser takes the touch over to scroll.
+ */
+async function finger(page: Page, browserName: string) {
+  if (browserName === 'chromium') {
+    const touch = await page.context().newCDPSession(page);
+    const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', x = 0, y?: number) => touch.send('Input.dispatchTouchEvent', { type, touchPoints: y === undefined ? [] : [{ x, y }] });
+    return {
+      down: async (x: number, y: number) => { await send('touchStart', x, y); },
+      up: async () => { await send('touchEnd'); },
+      swipeUp: async (x: number, y: number) => {
+        const top = await page.evaluate(() => scrollY);
+        await send('touchStart', x, y);
+        for (let i = 1; i <= 8; i++) await send('touchMove', x, y - i * 20);
+        await send('touchEnd');
+        await expect.poll(() => page.evaluate(() => scrollY), 'the swipe scrolled').toBeGreaterThan(top);
+      },
+    };
+  }
+  let at = { x: 0, y: 0 };
+  const send = (type: 'pointerdown' | 'pointerup' | 'pointercancel') => page.evaluate(([kind, x, y]) => {
+    document.elementFromPoint(x, y)!.dispatchEvent(new PointerEvent(kind, { bubbles: true, cancelable: true, composed: true, pointerId: 7, pointerType: 'touch', isPrimary: true, button: 0, clientX: x, clientY: y }));
+  }, [type, at.x, at.y] as const);
+  return {
+    down: async (x: number, y: number) => { at = { x, y }; await send('pointerdown'); },
+    up: async () => { await send('pointerup'); },
+    swipeUp: async (x: number, y: number) => { at = { x, y }; await send('pointerdown'); await send('pointercancel'); },
+  };
+}
+
 for (const [width, height, percent] of [[320, 640, 200], [360, 740, 100], [1280, 900, 100]] as const) {
   test(`STORY-014 ${width} at ${percent}%: a press begun on "Undo" undoes although the picture moves the message during it (web)`, async ({ page }) => {
     await page.setViewportSize({ width, height });
@@ -67,22 +98,18 @@ test('STORY-014 320 at 200%: a press that slides off "Undo" on purpose does not 
 
 test.describe('by touch', () => {
   test.use({ hasTouch: true });
-  test('STORY-014 360: a finger held on "Undo" while the picture arrives still undoes; a swipe that starts on it scrolls and does not (web)', async ({ page }) => {
+  test('STORY-014 360: a finger held on "Undo" while the picture arrives still undoes; a swipe that starts on it scrolls and does not (web)', async ({ page, browserName }) => {
     await page.setViewportSize({ width: 360, height: 740 });
     const a = await answered(page, 100);
-    const touch = await page.context().newCDPSession(page);
-    const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', y?: number) => touch.send('Input.dispatchTouchEvent', { type, touchPoints: y === undefined ? [] : [{ x: a.x, y }] });
-    const top = await page.evaluate(() => scrollY);
-    await send('touchStart', a.y);
-    for (let i = 1; i <= 8; i++) await send('touchMove', a.y - i * 20);
-    await send('touchEnd');
-    await expect.poll(() => page.evaluate(() => scrollY), 'the swipe scrolled').toBeGreaterThan(top);
+    const touch = await finger(page, browserName);
+    await touch.swipeUp(a.x, a.y);
+    await page.waitForTimeout(100); // time in which a wrong Undo would show; nothing on the page marks "no Undo came"
     await expect(a.undo).toBeVisible();
     await a.undo.evaluate((e) => e.scrollIntoView({ block: 'center' }));
     const at = (await a.undo.boundingBox())!;
-    await send('touchStart', at.y + at.height / 2);
+    await touch.down(at.x + at.width / 2, at.y + at.height / 2);
     await arrives(page, at.y);
-    await send('touchEnd');
+    await touch.up();
     await expect(a.undo).toHaveCount(0);
     await expect.poll(() => statusOf(db(), a.id)).toBe('pending');
   });
