@@ -3,6 +3,9 @@ import { markerDictionary } from '../markers/index.ts';
 import { ungrouped } from '../extraction/parse.ts';
 import { normaliseValue, parseUnit, sixDecimals } from '../extraction/units.ts';
 import { allowedUnits, validateChange } from '../review/answer.ts';
+import { SIGN_TYPED, correctedValue, splitSign, type ValueSign } from '../review/sign.ts';
+
+export { correctedValue, sameResult, signChoices, splitSign, type ValueSign } from '../review/sign.ts';
 
 export const REASON_CODES = ['read_wrong', 'typed_wrong', 'lab_corrected', 'other'] as const;
 export type ReasonCode = (typeof REASON_CODES)[number];
@@ -27,34 +30,6 @@ export function reasonIssue(code: ReasonCode | null, text: string): ReasonIssue 
   return n > REASON_MAX ? { kind: 'long', over: n - REASON_MAX } : null;
 }
 
-/** The sign before a result ("< 5"); "" is a plain number. "≤" and "<=" are one. */
-export type ValueSign = '' | '<' | '<=' | '>' | '>=';
-const SIGN_ORDER: readonly ValueSign[] = ['', '<', '<=', '>', '>='];
-/** Whatever in a typed number belongs in the sign's own field. */
-const SIGN_TYPED = /[<>≤≥]/;
-
-/** A printed value as its sign and its number; `printed` is the sign as the paper wrote it. A text that is not a sign and a number is all "number". */
-export function splitSign(text: string): { sign: ValueSign; printed: string; number: string } {
-  const s = text.trim();
-  const printed = /^(?:<=|>=|[≤≥<>])/.exec(s)?.[0] ?? '';
-  const number = s.slice(printed.length).trim();
-  // split off whatever number follows the sign, readable or not: the check below refuses one that is not
-  if (!printed || !/^[-.]?\d[\d.,]*$/.test(number)) return { sign: '', printed: '', number: text };
-  return { sign: printed === '≤' ? '<=' : printed === '≥' ? '>=' : (printed as ValueSign), printed, number };
-}
-
-/** The signs to choose from: "or equal" is offered only when the stored value has it, and stays offered while the sheet is open (`before`). */
-export function signChoices(stored: string, before: readonly ValueSign[] = []): ValueSign[] {
-  const has = splitSign(stored).sign;
-  return SIGN_ORDER.filter((s) => s === '' || s === '<' || s === '>' || s === has || before.includes(s));
-}
-
-/** The same result: the same sign and the same number, however they are written. */
-export function sameResult(a: string, b: string): boolean {
-  const x = splitSign(a); const y = splitSign(b);
-  return x.sign === y.sign && x.number.trim() !== '' && Number(ungrouped(x.number)) === Number(ungrouped(y.number));
-}
-
 /** What a value holds now: the three things that can be corrected. `value` is as printed, a sign included. */
 export interface Content { markerCode: string | null; value: string; unit: string }
 /** What is typed. `value` is the number only, `sign` the choice beside it (absent: none). `unit` is null until one that fits the test is chosen: never one the person did not pick. */
@@ -75,16 +50,6 @@ export interface CorrectionBody {
 }
 export type CorrectionIssue = 'number' | 'numberOnly' | 'unit' | 'test' | 'nothing';
 export type CorrectionCheck = { ok: true; body: CorrectionBody } | { ok: false; issue: CorrectionIssue };
-
-/** The value as the fields make it: as printed when neither the sign nor the number changed; else the sign (as printed, when it was not touched) and the number, with no space. */
-export function correctedValue(now: string, f: Pick<CorrectionFields, 'value' | 'sign'>): string {
-  const before = splitSign(now);
-  const sign = f.sign ?? '';
-  const number = f.value.trim();
-  const sameNumber = before.number.trim() !== '' && Number(ungrouped(before.number)) === Number(ungrouped(number));
-  if (sign === before.sign && sameNumber) return now;
-  return `${sign === before.sign ? before.printed : sign}${number}`;
-}
 
 /** STORY-114 AC4: no number, a unit that does not fit, or nothing changed: nothing is sent. The same number written another way is no change of the number. */
 export function checkCorrection(now: Content, f: CorrectionFields): CorrectionCheck {

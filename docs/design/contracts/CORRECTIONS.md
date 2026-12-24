@@ -132,7 +132,7 @@ One question: is this value right?
 
 Test cases (made-up values): 412 marked High, range up to 200, corrected to 142: "In range"; the same corrected to 242: "High", from the range. 412 marked High, no range, corrected to 142: "No range on report". 3.7 mg/dL, range up to 4.1, only the unit corrected to mmol/L: "In range" before and after. 142 marked High, range up to 200, "Yes, it matches": still "High".
 
-**A result with a sign ("< 5"; OD-037; design-manager, 23 Dec 2026).** It is corrected like any value. Web and Android, Standard and Calm. The rule and the words are meant to be reused by "Change this value" in Values to check.
+**A result with a sign ("< 5"; OD-037; design-manager, 23 Dec 2026).** It is corrected like any value. Web and Android, Standard and Calm. "Change this value" and the unreadable row in Values to check have the same control and words (ids `review-change-sign`, `unreadable-sign` and their choices; design-manager, 23 Dec 2026).
 1. `correct-sign`, label "Sign before the number", stands after `correct-field` and its error and before `correct-unit`. It is the same control as Unit on each platform (web `select`, Android choice rows). The number keyboard stays.
 2. Choices, ids `correct-sign-none`, `-lt`, `-lte`, `-gt`, `-gte`, in this order: "No sign", "Less than (<)", "Less than or equal to (≤)", "More than (>)", "More than or equal to (≥)". A plain value starts on "No sign". "Or equal" is offered only when the stored value has it ("<=" and "≤" are one choice), and stays offered while the sheet is open. Android speaks a choice without the bracket.
 3. `correct-field` holds the number only. A sign typed or pasted there: `correct-field-error` "Enter only the number. Choose the sign below." The sign is not moved by the app.
