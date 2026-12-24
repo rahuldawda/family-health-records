@@ -11,12 +11,14 @@ const found = readdirSync(src, { recursive: true, encoding: 'utf8' }).filter((f)
 /** Probed on 24 Dec 2026 in Chromium, 50 loads at CPU 1x and 4x, none stale. reports.css was probed with layout C, 100% to 200% and back, at 900, 1184 and 1280 (at 1184 its box keeps 864 px while the
  *  text grows); the others before layout C. */
 const PROBED = [
+  'corrections/corrections.css: (max-width: 17rem)', // the same mechanism, on the value sheet's title; STORY-014-words-whole draws it at 200%
   'reports/reports.css: (max-width: 51.99rem)',
   'styles.css: calm (inline-size >= 48rem)',
   'styles.css: calm (inline-size < 20rem)',
   'styles.css: calm (inline-size < 48rem)',
   'styles.css: (max-width: 25rem)',
   'styles.css: (max-width: 12.5rem)',
+  'styles.css: (max-width: 17rem)', // marker names on "Check this value": 50 loads at 1x and 4x at 360, 100 to 200% and back, none stale
   'styles.css: (max-width: 25rem)',
 ];
 
