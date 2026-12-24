@@ -157,6 +157,17 @@ test('STORY-114 AC15 the report page says who can remove a report, to those who 
   }
 });
 
+/** A message that fits the window is wholly inside it. A taller one (large text, a wide font) cannot be: it starts at the window's top, uncovered, and fills the window. */
+async function expectOnScreen(page: Page, id: string, what: string): Promise<void> {
+  const size = () => T(page, id).evaluate((e) => ({ height: e.getBoundingClientRect().height, window: window.innerHeight }));
+  const { height, window: tall } = await size();
+  if (height <= tall) return expect(T(page, id), what).toBeInViewport({ ratio: 1 });
+  await expect.poll(() => T(page, id).evaluate((e) => {
+    const b = e.getBoundingClientRect();
+    const seen = e.contains(document.elementFromPoint(b.left + b.width / 2, Math.max(b.top, 0) + 2));
+    return b.top >= -0.5 && b.top <= 8 && b.bottom >= window.innerHeight - 0.5 && seen ? 'from the top, filling the window' : `top ${b.top}, bottom ${b.bottom}, window ${window.innerHeight}, seen ${seen}`;
+  }), what).toBe('from the top, filling the window');
+}
 // design review of 2c6ffb96: after every "Save" the words that say what happened are inside the window, on a phone, also at 200% text
 for (const look of ['standard', 'calm'] as const) for (const [width, height] of [[360, 640], [320, 568]] as const) for (const big of [false, true]) {
   test(`STORY-114 AC7, AC9 after "Save" what happened is on screen (${look}, ${width} by ${height}, ${big ? '200%' : '100%'} text) (web)`, async ({ page }) => {
@@ -175,7 +186,7 @@ for (const look of ['standard', 'calm'] as const) for (const [width, height] of 
     const RPC = '**/rest/v1/rpc/correct_reading';
     const READ = '**/rest/v1/lab_values?*';
     const answer = async (status: number, message: string) => { await page.unroute(RPC); await page.route(RPC, (route) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify({ message }) })); };
-    const saveShows = async (id: string) => { await T(page, 'reason-save').click(); await expect(T(page, id)).toBeVisible(); await expect(T(page, id), `${id} is inside the window`).toBeInViewport({ ratio: 1 }); };
+    const saveShows = async (id: string) => { await T(page, 'reason-save').click(); await expect(T(page, id)).toBeVisible(); await expectOnScreen(page, id, `${id} is on screen`); };
     await answer(400, 'rate_limited');
     await saveShows('reason-limit');
     await answer(500, '');
@@ -188,7 +199,7 @@ for (const look of ['standard', 'calm'] as const) for (const [width, height] of 
     await T(page, 'correct-next').click();
     await T(page, 'reason-save').click();
     await expect(T(page, 'changes-done')).toHaveText('Value corrected.');
-    await expect(T(page, 'changes-done'), 'the saved message is inside the window').toBeInViewport({ ratio: 1 });
+    await expectOnScreen(page, 'changes-done', 'the saved message is on screen');
     await T(page, 'value-correct').click();
     await T(page, 'correct-field').fill('88');
     await T(page, 'correct-next').click();

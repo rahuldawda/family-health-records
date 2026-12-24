@@ -27,18 +27,22 @@ The repository is public, so open findings are described only as far as the fix 
 | The same branch, drafts shared with the web | `f360816e`, then `cb468275` | Approved. Closes A1. Its Android flows must be green first |
 | Saved emergency card stays when the server fails | `698c0936`, then `6867495b` | Approved, no open point. A refused session (401, 403) shows no card |
 | #155 combined app update | `02401df3`, `867e5082` (with #125), then `b1f75521` | Approved: every part and the merges. CQ1 and S1 are closed |
-| STORY-098 deletions replayed after a restore; markers for removed profiles and under-18 refusals (PR #158) | `08f10328`, `09e57fce`, then `1d9ec46d` | Approved, R1 to R7 are closed. R8 below is Low |
+| STORY-098 deletions replayed after a restore; markers for removed profiles and under-18 refusals (PR #158) | `08f10328`, `09e57fce`, then `1d9ec46d` | Approved, R1 to R7 are closed. R8 is closed in `820758bb` |
+| STORY-001 duplicate check quotes no hash; STORY-098 restore checks before it saves (`fix/story-098-leftovers`) | `820758bb` | Approved, no finding. `amend-001-find-duplicates-text.mjs` must be applied first, or two database test files are red. No CI run was found for this commit |
 | Emergency card: a kept draft never writes over a newer card | `bc7373fa`, then `12c58131` | Approved, no open point. The draft is carried over to the newer card, the contact as one unit, and a save changes only the version that was shown. A rule of the app, not of the server |
-| Emergency card: way out of the form, "Undo" after Cancel or "Delete what I typed" | `8af67977` | Approved, U2 below is Low. The dropped draft is kept in memory only, one at a time, and every save still checks the version. No CI run was found for this commit |
+| Emergency card: way out of the form, "Undo" after Cancel or "Delete what I typed" | `8af67977`, then `7ef590f5` | Approved, U2 is closed in `ac103f56`. The dropped draft is kept in memory only, one at a time, and every save still checks the version. No CI run was found for either commit |
+| Signed results ("<50") listed and counted on Trends and Home; ranges printed in words (STORY-026, 028, 074, 108) | `2a522bb6` | Approved, SV1 below is Low. Reviewed on top of `94d2346a`. No CI run was found for this commit |
+| The same branch, a range that goes on to a second line | `02bd90c4` | Approved, no new finding. Only the parser was read. The change only takes limits away, so it can hide a flag but not make one. SV1 stays open, Low |
 | STORY-014 a corrected number clears the printed flag | `eea8fb02`, then `4deefe51` | Approved, F1 is closed. Its CI must run first: none was found for this commit |
 | Removal on request, `docs/ops/REMOVAL.md` | `59d88f60`, then `2345e3c7` | Approved, RM1 to RM4 are closed. Not yet run on the hosted project |
 | Overflow store: lifecycle rule in the guides, daily check of hidden versions and of public access; with the removal guide | `b53bd037`, then `fa761a01` | Approved, HV1 and HV2 are closed. Its CI must run first: none was found for this commit |
-| STORY-113 and STORY-114 v1, corrections with a reason (server) | `10cc3983` | Approved with two conditions, CH1 and CH2 below, before the family release and best in the same change. Not ready to merge: 14 of 111 database test files are red together with #158 |
+| STORY-113 and STORY-114 v1, corrections with a reason (server) | `10cc3983`, then `a7892572` | Approved. CH1 and CH2 are closed, CH3 is closed in the documents and its hosted checks stay open for the family release. Not ready to merge: see the state below |
+| STORY-114 v1, correct a value (web and shared code) | `2c6ffb96` | Approved for security. CV1 (Medium, a function fault) should be fixed before the family uses it; CV2 at the merge with `main`. No CI run was found for this commit |
 | ADR-012 change history (design) | `90b5cad4`, then `b3298526` | The build may start, with the five conditions below. Signed-in users may keep their UPDATE grant in v1 |
 | #136 start without an answering network | `98a7ff03` | Approved after one fix (first look at `e784c0d8`) |
 | #144 unitless markers | `b94d69f9` | Approved |
 | #145 Android flows checkout | `f1fec152` | Approved |
-| S5-A12 saving read values | `edd70b2e`, `437fbfc6`, then `f1834807` | Approved with automatic acceptance **off on the server**; the device switch is on since this head. Conditions before the server switch goes on, see the decision note |
+| S5-A12 saving read values | `edd70b2e`, `437fbfc6`, `f1834807`, `09d5b255`, then `bf56bbe7` | Approved with automatic acceptance **off on the server**; the device switch is on since `f1834807`. Merge STORY-110 first, see V1. Conditions before the server switch goes on, see the decision note |
 | STORY-051 emergency card with an expired session | `47ed548d` | Approved. The owner decides how long saved cards stay readable offline |
 | STORY-058 people after an offline start | `d3f4a1df`, `1f49c7c1`, then `9d025904` | Approved, no open point |
 | STORY-058 "Everyone" leaves out unconfirmed people, on #113 | `52275813` | Approved, two Low points below |
@@ -62,6 +66,7 @@ The repository is public, so open findings are described only as far as the fix 
 | The same branch, fix for CR1 | `ec7af463` | Approved, no open point |
 | STORY-110 agree again, server part | `475c5cee`, then `994360be` | Approved. T1 and T2 are fixed: with its two amendments applied, all 3758 database tests pass on an empty database |
 | STORY-110 agree again, server and apps | `d7fe6c49` | Approved, A1 to A3 below are Low. It is not ready to merge: see "STORY-110, before the merge" |
+| STORY-110 agree again, final head | `f133352d`, then `c29cf967` | Approved. A1 to A3 are fixed. 30 affected database test files pass on an empty database (1065 tests, run on `f133352d`; `c29cf967` changes only the Android app and one test). No CI run was found for this commit: merge only when CI is green |
 | STORY-112 a release or deployment that lacks a setting stops | `71845b8a` | Approved, no open point |
 | CI: fewer queued jobs | `bdcac1f4`, `0574128f`, `0fafff5e` | Approved. The Low point is closed in `0fafff5e`: the release check judges only the newest full run of the commit. No live run was seen |
 | First real backup and restore test | `800287ff`, `def7c00c` | Approved. The Low point is closed in `def7c00c`: the two sign-in tables are compared too. Its two amendments are applied together |
@@ -70,6 +75,13 @@ The repository is public, so open findings are described only as far as the fix 
 | STORY-101 dates that arrive late | `62b581e4` | Approved, better than main, but it closes only the first of two answers: P2 below |
 | Combined app batch (export on Android, writes whose answer is lost, STORY-067, STORY-101, person button) | `f643791d` | Approved. Closes P2. P1, P3 and P4 are not in it |
 | ADR-012, change history with reasons (design only) | `e78f0fec` | Direction approved. H1 to H3 must be in the design before the build |
+| S5-B10 web, a report's values, the page view and "See on report" | `0463c0af`, then `912867fb` | Approved, SR1 to SR3 are closed. SR4 stays open: two faults in the new browser test, below. No CI run was found for this commit |
+| S5-B10 Android, the same three | `97bd3868`, `fbc4ac59`, then `19117c69` (joined with STORY-110) | Approved, SA1 and SA2 are closed. In `19117c69` the page view opens only behind the agree-again step and closes with it, the lock and sign-out. Read in the code; the window over the chart was not tried on a phone. No CI run was found for this commit |
+| Layout C, colours and mode (C1, C2): native module, start-up plugin, web start-up script | `4f9bc622` | Approved for these parts, LC1 and LC2 below are Low. Read in the code; the Kotlin code was not compiled. No CI run was found for this commit |
+| STORY-110 with main and four approved branches, `App.tsx` only | `d2349114` | Approved. The page view and the new Home reads come after the "agree again" step on both apps. No CI run was found for this commit |
+| STORY-114 Android, correcting a charted value, with See on report and STORY-113 | `9cc44556`, then `fa7d74ff` | Approved, CA1 and CA3 are closed, CA2 is open (Low). The window over the chart was not tried on a phone. No CI run was found for this commit |
+| STORY-112 removal on request | `2fe6ca27`, then `34d5b78a` | Approved, RQ1 and RQ2 are closed. Merge after STORY-113: the migration is `20261222109000`. No CI run was found for this commit |
+| STORY-067 verified App Link, prepared and off | `f0f77c7c`, then `8bdc1d80` | Approved, AL1 and AL2 are closed |
 
 ## To do
 
@@ -90,16 +102,16 @@ The repository is public, so open findings are described only as far as the fix 
 - **STORY-087 contains "writes whose answer is lost"** since `f689e732`; the one conflict between them is solved right (both notes over Home are kept).
 - **Web "Download file": #121 merges first.** Since `599e0606` this branch contains #121 with its migration `20261222075000`, S5-A8 and design changes for the charts, so merging it earlier would release those too. The migration is the
   approved one, byte for byte.
-- **V1, solved.** S5-A12 used the same migration version as the consent records; `feat/s5-a12-save-values` now has `20261222098000`. Merge in the order of the numbers: #119, consent records with CR1, S5-A12, STORY-110.
+- **V1, solved.** S5-A12 used the same migration version as the consent records; `feat/s5-a12-save-values` now has `20261222098000`. Merge in the order of the numbers: #119, consent records with CR1, then STORY-110 (`20261222106100` to `106300`), S5-A12 (now `20261222107000`), STORY-113 (`20261222108000`).
   Another order needs new numbers, because the deploy refuses a migration older than the newest one on main.
 - **T1 (STORY-110), test fault, fixed in `994360be`.** `STORY-110_join_current_text.test.sql` stops before its first check: `pg_temp.join_with` is created before `pg_temp.err`, which it uses. Swap the two. Run with that change: 9 of 9 pass.
 - **T2 (STORY-110), test fault, fixed in `994360be`.** With `amend-110-join-current-text.mjs` applied, `STORY-091_consent_record.test.sql` fails: the first person joins with a text that the amendment has just made an older one. Make each pair of texts the current one
   before the join that uses it. This is a change to a protected test, so it needs the qa-lead.
 - **STORY-110, both parts together.** The server refuses "Undo withdrawal" from an app that does not send the text version. The app part must merge right after the server part.
-- **STORY-110, before the merge.** (1) #158 first: its migration number is lower, and a lower number that arrives after a higher one stops the deployment (from the workflow's command, not tried). (2) `amend-110-join-current-text.mjs` is not applied, and it stops at `e2e/support/seed.ts`, which another amendment has already changed; until then ten database test files fail. (3) The STORY-098 database test of the claims calls the undo function without the text version: three checks fail, and "a claim is final" passes for the wrong reason. Run with the text version on the combined database, both rules hold: an undone withdrawal is never claimed, and a claim cannot be undone.
-- **A1, Low (STORY-110, Android).** An invite link opened while the agree-again screen shows leads to "already a member", and "Back" there goes to Home, not back to that screen (`apps/mobile/src/AppRoot.tsx`, `InviteProblemScreen`). The next start asks again. Use `fromCard()` there. Read in the code, not tried on a phone.
-- **A2, Low (STORY-110).** `showAgreeAgain` does not check after its reads that the same person is still signed in (web: not at all; Android: only that somebody is). Keep the check object of the start and compare it before the screen is set.
-- **A3, Low (STORY-110, Android).** `deletedHere` leaves the agree-again state of the deleted account in memory until the next sign-in. Clear it there, as `signOut` does.
+- **STORY-110, before the merge.** (1) #158 first: its migration number is lower, and a lower number that arrives after a higher one stops the deployment (from the workflow's command, not tried). (2) `amend-110-join-current-text.mjs` is not applied, and it stops at `e2e/support/seed.ts`, which another amendment has already changed; until then ten database test files fail. (3) The STORY-098 database test of the claims calls the undo function without the text version: three checks fail, and "a claim is final" passes for the wrong reason. Run with the text version on the combined database, both rules hold: an undone withdrawal is never claimed, and a claim cannot be undone. **On `f133352d` all three are done:** #158 is on `main`, both amendments are applied, and the claims test names the text version, so "a claim is final" is refused by the claim itself again.
+- **A1, Low (STORY-110, Android).** An invite link opened while the agree-again screen shows leads to "already a member", and "Back" there goes to Home, not back to that screen (`apps/mobile/src/AppRoot.tsx`, `InviteProblemScreen`). The next start asks again. Use `fromCard()` there. Read in the code, not tried on a phone. **Fixed in `83599ff6`.**
+- **A2, Low (STORY-110).** `showAgreeAgain` does not check after its reads that the same person is still signed in (web: not at all; Android: only that somebody is). Keep the check object of the start and compare it before the screen is set. **Fixed on the web in `83599ff6` and on Android in `c29cf967`.**
+- **A3, Low (STORY-110, Android).** `deletedHere` leaves the agree-again state of the deleted account in memory until the next sign-in. Clear it there, as `signOut` does. **Fixed in `83599ff6`.**
 - **STORY-109.** #119 merges first, and the E2E build step of `ci.yml` needs the two made-up contact values, or its browser tests fail.
 
 ### STORY-098 replay
@@ -110,7 +122,7 @@ The repository is public, so open findings are described only as far as the fix 
 - **R5, Low, fixed in `1d9ec46d`.** Step 1 disables `purge.yml`, and step 6 asks to run it. GitHub does not run a disabled workflow by hand (not tried here): say to enable it first, and only after the check of R4.
 - **R6, Low, fixed in `1d9ec46d`.** `docs/compliance/DATA_INVENTORY.md` (row 30) and `docs/OWNER_SETUP.md` know only the account marker. Add `profile-<id>` and `refused-<id>`; the second says that an account was refused as under 18. Without the three marker secrets an under-18 answer now ends in an error and waits for the nightly job.
 - **R7, Low, fixed in `1d9ec46d`.** The script does not refuse a copy older than its markers: stop when the date in `RESTORE_DUMP_KEY` is more than 30 days ago.
-- **R8, Low.** The list of decided deletions without a marker is read after the replay is saved. If that read fails, the script says `database_failed` and the guide says that nothing was changed, which is then not so. Running it again is safe. Read the list before the save, or say "run it again".
+- **R8, Low, fixed in `820758bb`:** the list is read inside the same transaction, before the save. Was: The list of decided deletions without a marker is read after the replay is saved. If that read fails, the script says `database_failed` and the guide says that nothing was changed, which is then not so. Running it again is safe. Read the list before the save, or say "run it again".
 - **Accepted.** The marker key (`writeFiles`, that prefix only) and the backup key (the whole bucket) can both write under `tombstones/`, so whoever holds one could add a marker. Before a replay, look in the Backblaze console whether the number of markers is plausible.
 
 ### Removal on request
@@ -149,6 +161,62 @@ guard is enough for them. Tests to add: a bulk PATCH, an upsert on the same id, 
 | 3 `details_checked_at` | Met |
 | 4 no message quotes a value | Met for the function and its guards, also with a no-break space and a number too large. Left: a normalised value that is not a number is refused by the database's own conversion, which quotes it. The apps must send a JSON number |
 | 5 hosted checks | **Open**, see CH3 |
+
+### STORY-113 at `a7892572`
+- **CH1 and CH2, closed.** `erase_reading` and `erase_report_readings` can be called with the server's rights only; the shared part can't be called at all. Run on a local database with marked made-up data: after one call no table holds the old value, the printed line or the reason, `anon` and
+  `authenticated` are refused, the emptied value can't be corrected back, and ids that don't belong together change nothing. It also works after the purge.
+- **CH3.** The steps are in `docs/OWNER_SETUP.md` 4a and the inventory row is as built. The checks on the hosted project itself are **not done**: before the family release.
+- **Before the merge.** (1) #158 first, or with it. (2) Database tests: 111 of 112 files green. The red one, `STORY-098_deletion_claims` (5, 6, 12), calls the undo without the text version; with it all 25 pass, so only the test is old. It needs its amendment. (3) `docs/compliance/DATA_INVENTORY.md` conflicts
+  with main: row 31 from this branch, rows 30 and 32 from main (corrected: row 30 on main is newer). (4) A CI run: none was found.
+
+### STORY-114 web
+
+- **CV1, Medium, function, not a leak, closed in `97d00771`.** The database refuses a converted number with more than six decimals; the apps round to 12 digits, not to six decimals. Creatinine and uric acid in µmol/L then cannot be saved, and the person is told that the number is wrong. The same line is in the check of new values, already on `main` (`packages/core/src/corrections/check.ts`, `packages/core/src/review/answer.ts`). Round to six decimals in one shared function and test every test and unit.
+- **CV2, Low, at the merge.** `main` already shows the line "who can remove this report", with its own `mayChange` and `contactName`. The branch adds the line again. Keep one. Six files conflict, so the merged head needs a short second look.
+- **CV3, Low.** An expired session (401) is shown as "you may not change this any more". Say so only for the server's own `not_allowed`.
+
+### S5-B10 Android
+
+- **SA1, Low, closed in `fbc4ac59`** (30 seconds, and the native call stops when the page is left). Drawing a page has no time limit in the app (`apps/mobile/src/review/pictures.ts`, `page()`); the native call gives up only after 10 minutes, and later pages wait for it. Uploads already have a limit. Give the drawing one too, and stop the native call when it passes or when the page is left.
+- **SA2, Low, closed in `fbc4ac59`** ("Try again" makes a new one). When the session cannot be read, the held file is dropped, which is right, but the visit stays closed: "Try again" keeps failing until the person leaves the report (`apps/mobile/src/reports/ReportPageHost.tsx`). Make a new `createPictures` for the next try.
+- **To check on the emulator.** With the page open over a chart and over a report, the window list must show the secure flag on both windows. In the code of React Native 0.88.2 the window copies the flag from the app window when it opens.
+
+### STORY-114 Android
+
+- **CA1, Low, closed in `5fdb3a7a`.** Row 30 of `docs/compliance/DATA_INVENTORY.md` (deletion markers) went back to an older text in this branch. Take the row from main.
+- **CA2, Low.** The correction sheet takes the secure flag from the window under it (read in React Native 0.88.2). The emulator check covers the page view, not this sheet: open the sheet in a flow and run `assert-secure-windows.sh 2`.
+- **CA3, Low, closed in `021a2338`** (a 401 now says that nothing was changed, and the buttons stay). CV3 applies here too: after an expired session the "Correct" buttons go away until the screen is opened again.
+- **Accepted.** When the check for "agree again" fails at the start and answers later, the step waits for Home, as STORY-110 AC1 asks. Reports, trends and a correction stay possible until then. The person sees nothing beyond their rights, the server checks each write, and a withdrawn consent is handled by the server.
+
+### STORY-112 removal on request
+
+- **RQ1, Medium, closed in `34d5b78a`.** Blocks A and B on a report that is already in the Trash write a false "restore" entry in Activity and take the "source deleted" label off the kept values until the purge. The trigger `documents_trash_effects` (`20261221126000_slice4_trash_purge.sql`) treats a new time in the Trash as a restore.
+  Shown on a throwaway database. Fix: a new migration in which the trigger runs only when the report goes into or out of the Trash; with it the entry is gone and 9 test files (245 tests) pass.
+- **RQ2, Low, closed in `34d5b78a`.** The download leaves out rejected rows with an empty `raw_text`, but a signed-in writer may store such a row too. Require value, marker and date to be empty as well (`packages/core/src/export/index.ts`).
+
+### STORY-067 verified App Link, before it is switched on
+
+- **AL1, Low, closed in `8bdc1d80`.** Compare `ANDROID_APP_LINK_CERT_SHA256` with the certificate of the signed APK in `release.yml` and fail when they differ.
+- **AL2, Low, closed in `8bdc1d80`.** Refuse a host with `*` in `apps/mobile/app-link.ts`.
+
+### Layout C, colours and mode
+
+Read at `4f9bc622`. The choice is two fixed words in the app's own preferences file or under one browser key; it holds no account, person or health data, is not sent or logged, and stays after sign-out on purpose. Anything else found there
+is read as the default. The phone's file is left out of backup and device transfer by the existing rules. The module asks for no permission and exports nothing. The web script is a file of our own, so the content security policy is unchanged.
+The test-only text `appearance-state` is written only in the test build, and the release scan fails when it finds the word.
+
+- **LC1, Low.** The choice that stays after sign-out is not in the list of what the apps keep on a device. Add colours and mode (`fhr.appearance` on the web, `fhr_appearance` on Android) to row 19 of `docs/compliance/DATA_INVENTORY.md`. The notice needs no change: it promises to wipe records and cards, not settings.
+- **LC2, Low.** The Kotlin module and the lines the plugin adds to `MainActivity.kt` run before anything else at start and were never compiled. A green Android build and one cold start on Android 12 or newer are needed before the merge.
+
+### S5-B10 web
+- **SR1, Low, fixed in `e61a10ec`, before the merge** (plan R4.3). `apps/web/src/reports/ReportPageHost.tsx`: a page number past the end is not checked. The file is asked for and the last page is shown under the wrong number. Fix: when the report is read and the number is above its page count, show "not available" and ask for no
+  file. Test: page 9999 of 3 makes no `sign-download` and shows no picture.
+- **SR2, Low, fixed in `e61a10ec`, before the merge** (plan R3.1). The held file is dropped on leaving and on "Sign out", but not when the session is refused or ended in another tab: the app then stays on the screen, and other pages of that report can still be opened from memory. Fix: `apps/web/src/main.tsx`, `wipeCache`, also calls
+  `endReportVisit()`; and `ReportPageHost` asks for the token before each page and, with none, ends the visit and shows the error. Test both.
+- **SR3, Low, fixed in `e61a10ec`, can follow.** `apps/web/src/App.tsx`, the effect with no dependency list: when the app draws again while the page lies over a chart (for example the connection drops), the held file goes and the next page makes a second link and a second "viewed" entry. Read in the code, not run. It fails to the safe side.
+- **SR4, Low, before CI can be green.** `e2e/web/STORY-015-report-page-privacy.spec.ts` is there, with two faults. (1) `/page/0` is not a page address: the app shows Home, and the test waits for "not available". (2) The prepared PDF is offered at an address our storage does not use (`/object/sign/`), so it is never opened and the test proves nothing. Match `X-Amz-Signature=`, also in the list of words looked for, and check that the prepared file was served once.
+- Run in Chromium on the production build with a stand-in server: one link and one download for a visit; address and history hold ids and a page number only; the tab title says "Page 3 of 3"; the signed link is nowhere in the page; session storage, cookies, history and the names of the other stores hold no link, name or value; no address asked of our server holds a name or value; no console line and no policy
+  violation. A PDF with an open action and links opens nothing. Another family's id, an id that is not one, a report of an unknown version: no link is asked for. The role is not looked at in the app: the database decides who reads a value.
 
 ### STORY-113 and STORY-114 v1
 - **CH1, Medium, before the family release, best in the same change.** The removal guide (`docs/ops/REMOVAL.md` in #157) works with the server's rights, and this migration takes away the rights its blocks B and C need. Both were run: permission denied. Block A still works. In v1 this guide is
@@ -204,7 +272,7 @@ guard is enough for them. Tests to add: a bulk PATCH, an upsert on the same id, 
 - **Environment `production`.** Deploys run without an approval today. The owner sets a required reviewer **and** limits deployment branches to `main` before more secrets go in. The branch setting could not be read from here.
 
 ### Later, all Low
-- **U2, Low (emergency card, both apps, `8af67977`).** When the server refuses the card (lost access, ended session) while "Undo" is still on screen, Undo opens the form again with the old text for up to 15 seconds, longer on the web while the pointer or focus is on it. Nothing can be saved. Call `forget()` where the card read answers `refused`
+- **U2, Low (emergency card, both apps, `8af67977`), fixed in `ac103f56`.** When the server refuses the card (lost access, ended session) while "Undo" is still on screen, Undo opens the form again with the old text for up to 15 seconds, longer on the web while the pointer or focus is on it. Nothing can be saved. Call `forget()` where the card read answers `refused`
   (`EmergencyFlow.tsx` in both apps), with a test.
 - **H1, Low (#114, web, Calm), fixed in `956a8f99`.** A session that ended elsewhere now removes the values from the screen.
 - **H2, Low (#114, web), fixed in `71e1e5b7`.** While a finger or mouse button is down, new content on Home waits. A person who has lost access gets no rows, so the summary goes from values to "empty", and that waits too: if the release is never reported, the values stay until the next press ends or Home is left.
@@ -268,6 +336,25 @@ The **server switch stays off** until all of this is done:
 2. Installed apps keep the rules they shipped with. So the first release with the device switch on already has the fixes of point 1, or the app sends the version of its rules and the server accepts only from a minimum version.
 3. A doctor has reviewed the possible ranges. They are wider now, so they no longer catch another kind of sample.
 4. Correcting a value works (OD-037), and section 6 of `docs/architecture/auto-accept-floors.md` is met.
+5. **SV1 (`2a522bb6`).** A range printed in words ("below 200") now counts as read, so the device accepts such a value by itself where it waited before (score 0.85 before, 1.0 now, limit 0.99). While the server switch is off it is still stored as waiting. Measure these
+   rows again for the floors document. A value exactly on a strict limit without a printed flag (200 against "below 200" or "< 200") is accepted too, although the app shows it as High: let it wait.
+
+### Read again at `09d5b255`: other samples and persons wait, server switch off
+
+- Database: with all migrations of this head in a throwaway database the switch is off, the checks and rights are those approved before, and 18 pgTAP files (755 tests) pass.
+- Upload: when sending the file fails, the document never becomes ready, so its values are shown nowhere and go with the nightly cleanup. Values are read from the file as it is stored, so nothing of a removed page is sent.
+- The holds asked for earlier, and SV1, are in with tests. In my own trials other samples, earlier results and a labelled second person wait. **Still accepted on the device, so point 1 above stays open:** a second person named without a
+  colon after the label or without a label, a page headed as a trend, and two different dates printed without a colon. Let the labels in `metadata.ts` match without a colon and add the heading in `parse.ts`, or let the page wait as a whole.
+- **CV1, Medium,** applies here too: `packages/core/src/review/answer.ts` keeps 12 significant digits, the database takes six decimals. Some converted values can't be changed by a person. Use one shared rounding to six decimals.
+- Not run: integration tests, browser and Android flows, a phone, the hosted project. No CI run was found for this commit.
+
+### Read again at `bf56bbe7`: the difference only
+
+- The forms listed above now wait, with tests; an ordinary report with one name and one date is still accepted. The new patterns stay fast on very long lines (at most 14 ms in my trial).
+- "Check them" on the Saved screen shows only when values wait and the signed-in person may check for that person; until the role is known there is no button, and the server still decides. The note after Cancel names nobody.
+- **Still accepted on the device, only of importance once the server switch goes on:** a second person with an age but no sex, with an age in months, or with the sex before the age; "Patient" without a colon; two dates under "Drawn"; the headings "Trends" and "Comparative report". Single words will not end this list: let a file wait as a
+  whole unless its one name and one date are certain. Point 1 above stays open.
+- CV1 is still open in this branch; the fix is in STORY-114 (`97d00771`).
 
 ## Decision note: consent records go with the person
 
