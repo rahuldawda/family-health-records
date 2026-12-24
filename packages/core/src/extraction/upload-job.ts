@@ -54,7 +54,8 @@ export interface UploadPorts {
   engines: {
     strip(bytes: Uint8Array): Promise<{ ok: true; bytes: Uint8Array; pageCount: number } | { ok: false; reason: StripFailure }>;
     /** `picked` is the file as picked: what is blank is judged on it (STORY-007). Without it no page is removed. */
-    optimise(cleaned: Uint8Array, picked?: Uint8Array): Promise<{ ok: true; bytes: Uint8Array; pageCount: number; removedPages: number } | { ok: false; reason?: string }>;
+    /** "Not optimised" (OD-013) means something failed: `label` on a result whose removal failed, or `ok: false` with any reason but `'nothing_to_remove'`, which is the one answer that says nothing went wrong. */
+    optimise(cleaned: Uint8Array, picked?: Uint8Array): Promise<{ ok: true; bytes: Uint8Array; pageCount: number; removedPages: number; label?: 'not_optimised' | null } | { ok: false; reason?: string }>;
     cleanImage(bytes: Uint8Array, mime: string): Promise<{ ok: true; bytes: Uint8Array } | { ok: false; reason?: string }>;
     pageTexts(finalBytes: Uint8Array): Promise<string[]>;
     /** S5-A12: the pages of the stored PDF with their text in place and their images, and the metadata of the file as picked. Null when it cannot be read. Missing: no value is read. */
@@ -100,7 +101,9 @@ class Stop extends Error {
 const failure = (e: unknown): Stop => (e instanceof Stop ? e : new Stop(e instanceof TypeError ? 'offline' : 'save_failed'));
 
 /** What the check screen shows before anything is stored (UP-7): the sizes, the pages and which of the three result lines applies. */
-export interface UploadPreview { kind: 'made_smaller' | 'not_optimised' | 'photo'; beforeBytes: number; afterBytes: number; keptPages: number; removedPages: number; /** False for a photo and for a PDF with no text layer: the app has not read values from it. */ hasText: boolean; /** Set when lab values were read from the file (they are saved unless the type chosen is one that is not read). */ hasValues?: boolean }
+export interface UploadPreview { kind: 'made_smaller' | 'same_size' | 'not_optimised' | 'photo'; beforeBytes: number; afterBytes: number; keptPages: number; removedPages: number; /** False for a photo and for a PDF with no text layer: the app has not read values from it. */ hasText: boolean; /** Set when lab values were read from the file (they are saved unless the type chosen is one that is not read). */ hasValues?: boolean }
+/** "Made smaller" is said of a file that lost no page only when it is more than a tenth smaller than the one picked. */
+const madeSmaller = (before: number, after: number): boolean => (before - after) * 10 > before;
 /** What the person confirmed on the check screen. When given to `commit`, it replaces the person, type, date, lab and doctor of the input. */
 export interface ConfirmedValues { personId: string; docType: string; docDate: string | null; lab: string | null; doctor: string | null }
 export type Prepared = { ok: true; preview: UploadPreview; commit(values?: ConfirmedValues): Promise<UploadOutcome>; /** The same-file check made before anything is created (S5-A9); `{ ok: false }` when it could not run or there is no port. */ duplicates: DuplicateCheck; /** Runs the same check again (the connection came back on UP-7). Never throws. */ recheck(): Promise<DuplicateCheck>; /** The person has left the check screen: an upload whose answer is unknown is given up, now or when its last request ends. Never throws. */ leave?(): void } | { ok: false; code: UploadCode };
@@ -125,7 +128,7 @@ export async function prepareUpload(input: UploadInput, ports: UploadPorts, hook
     };
     try { hooks?.onChecking?.(); } catch { /* a screen's callback never breaks the job */ }
     const duplicates = await check();
-    const preview: UploadPreview = { kind: p.photosAsIs ? 'photo' : p.notOptimised ? 'not_optimised' : 'made_smaller', beforeBytes: p.picked.length, afterBytes: p.stored.length, keptPages: p.pageCount, removedPages: p.removedPages, hasText: p.texts.some((x) => typeof x === 'string' && x.trim() !== ''), ...(p.read !== null && p.read !== 'unreadable' && p.read.values.length > 0 ? { hasValues: true } : {}) };
+    const preview: UploadPreview = { kind: p.photosAsIs ? 'photo' : p.notOptimised ? 'not_optimised' : p.removedPages > 0 || madeSmaller(p.picked.length, p.stored.length) ? 'made_smaller' : 'same_size', beforeBytes: p.picked.length, afterBytes: p.stored.length, keptPages: p.pageCount, removedPages: p.removedPages, hasText: p.texts.some((x) => typeof x === 'string' && x.trim() !== ''), ...(p.read !== null && p.read !== 'unreadable' && p.read.values.length > 0 ? { hasValues: true } : {}) };
     const sent: Sent = { created: null, unsure: false, left: false, busy: false };
     return {
       ok: true, preview, duplicates, recheck: check,
@@ -170,7 +173,10 @@ async function prepare(input: UploadInput, ports: UploadPorts): Promise<Prepared
     if (!cleaned.ok) throw new Stop(cleaned.reason);
     stored = cleaned.bytes; pageCount = cleaned.pageCount;
     const better = await Promise.resolve().then(() => ports.engines.optimise(cleaned.bytes, picked)).catch(() => null);
-    if (better && better.ok && better.bytes.length < cleaned.bytes.length) { stored = better.bytes; pageCount = better.pageCount; removedPages = better.removedPages; } else notOptimised = true;
+    if (better?.ok) {
+      if (better.bytes.length < cleaned.bytes.length) { stored = better.bytes; pageCount = better.pageCount; removedPages = better.removedPages; }
+      notOptimised = better.label === 'not_optimised';
+    } else notOptimised = better?.reason !== 'nothing_to_remove'; // anything not positively known as fine is a failure
     // the text of the kept pages, read from the bytes that will be stored (security R5.1)
     try { texts = await ports.engines.pageTexts(stored); } catch { texts = []; }
     if (texts.some((t) => typeof t === 'string' && t.length > MAX_PAGE_TEXT)) throw new Stop('page_too_long');

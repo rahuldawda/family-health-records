@@ -81,14 +81,14 @@ export function processFile(input: Uint8Array): Promise<Processed> {
   );
 }
 
-export type Optimised = { ok: true; bytes: Uint8Array; pageCount: number; removedPageCount: number } | { ok: false; reason: string };
+export type Optimised = { ok: true; bytes: Uint8Array; pageCount: number; removedPageCount: number; label: 'not_optimised' | null } | { ok: false; reason: string };
 /** Page removal and compression of an already cleaned PDF, in the editor worker. The plan says which pages (1-based, ascending) go. */
 export function optimiseFile(cleaned: Uint8Array, plan: { remove: number[]; kinds: string[] }): Promise<Optimised> {
   return editorJob<Optimised>(
     (id, bytes) => ({ type: 'optimise', id, bytes, plan }), cleaned,
     (m) => {
       if (m.type !== 'optimised') return null;
-      return m.ok ? { ok: true, bytes: new Uint8Array(m.bytes), pageCount: m.pageCount, removedPageCount: m.removedPageCount } : { ok: false, reason: m.reason };
+      return m.ok ? { ok: true, bytes: new Uint8Array(m.bytes), pageCount: m.pageCount, removedPageCount: m.removedPageCount, label: m.label } : { ok: false, reason: m.reason };
     },
     (reason) => ({ ok: false, reason }),
   );

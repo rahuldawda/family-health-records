@@ -11,7 +11,7 @@ export type EditorReply =
   | { type: 'inspect'; id: number; bytes: ArrayBuffer }
   | { type: 'stripped'; id: number; ok: true; bytes: ArrayBuffer; pageCount: number }
   | { type: 'stripped'; id: number; ok: false; reason: string }
-  | { type: 'optimised'; id: number; ok: true; bytes: ArrayBuffer; pageCount: number; removedPageCount: number }
+  | { type: 'optimised'; id: number; ok: true; bytes: ArrayBuffer; pageCount: number; removedPageCount: number; label: 'not_optimised' | null }
   | { type: 'optimised'; id: number; ok: false; reason: string }
   | { type: 'imaged'; id: number; result: PageImages }
   | { type: 'blanked'; id: number; blank: boolean[] | null };
