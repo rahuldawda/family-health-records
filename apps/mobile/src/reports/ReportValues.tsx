@@ -67,7 +67,7 @@ export function ReportValues(p: ReportValuesProps) {
             {range ? <Body testID={`report-value-range-${v.id}`}>{range}</Body> : null}
             {p.inTrash ? null : (
               <Button
-                kind="text" testID={`report-value-see-${v.id}`} label={t('trends.details.see')}
+                kind="outlined" testID={`report-value-see-${v.id}`} label={t('trends.details.see')}
                 hint={p.date ? t('reports.values.seeName', { test: v.name, date: p.date }) : t('reports.values.seeNameUndated', { test: v.name })}
                 focusRef={(node) => { nodes.current.set(v.id, node); }} onPress={() => p.onSee(v, nodes.current.get(v.id))}
               />

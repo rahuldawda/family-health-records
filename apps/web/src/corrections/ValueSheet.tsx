@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  REASON_CODES, REASON_COUNT_FROM, REASON_MAX, allowedUnits, cleanTyped, correctedValue, createCorrection, markerName, shownStatus, reasonLength, testOptions,
+  REASON_CODES, REASON_COUNT_FROM, REASON_MAX, allowedUnits, cleanTyped, correctedValue, createCorrection, isTextResult, unitAfter, markerName, shownStatus, reasonLength, testOptions,
   type CorrectionState, type CorrectionStore, type CorrectionValue, type ValueSign,
 } from '@fhr/core';
 import { DisclaimerFooter } from '../DisclaimerFooter.tsx';
@@ -104,8 +104,10 @@ export function EditStep({ state, store, value, personName, online, picture }: S
   const units = allowedUnits(f.markerCode);
   const test = f.markerCode ? markerName(f.markerCode) : value.rawText;
   const issue = state.fieldIssue;
+  // a result in words ("Nil") is corrected to another: no sign, and a unit only where one is printed
+  const inWords = isTextResult(value.valueOriginal ?? '');
   const now = saidValue(value.valueOriginal ?? '', value.unitOriginal ?? '', usePointWords());
-  const words = issue === 'number' ? t('review.change.number') : issue === 'numberOnly' ? t('changes.numberOnly') : issue === 'nothing' ? t('changes.nothingChanged') : issue === 'test' ? t('review.change.test') : null;
+  const words = issue === 'number' ? t('review.change.number') : issue === 'numberOnly' ? t('changes.numberOnly') : issue === 'nothing' ? t('changes.nothingChanged') : issue === 'test' ? t('review.change.test') : issue === 'word' ? t('changes.wordOnly') : null;
   return (
     <>
       <Title id="correct-title">{t('changes.correctThis')}</Title>
@@ -114,20 +116,28 @@ export function EditStep({ state, store, value, personName, online, picture }: S
       <p data-testid="correct-now"><Spoken spoken={now.signed ? tidy(t('changes.appHas', now.said)) : null}>{t('changes.appHas', now.shown)}</Spoken><br />{rangeLine(t, value)}</p>
       <Problem state={state} value={value} />
       <label className="field-label" htmlFor="correct-field">{t('changes.field')}</label>
-      <input id="correct-field" data-testid="correct-field" className="field" type="text" inputMode="decimal" autoComplete="off" spellCheck={false} value={f.value}
+      <input id="correct-field" data-testid="correct-field" className="field" type="text" inputMode={inWords ? 'text' : 'decimal'} autoComplete="off" spellCheck={false} value={f.value}
         aria-invalid={words ? true : undefined} aria-describedby={words ? 'correct-field-error' : undefined} onChange={(e) => store.setValue(cleanTyped(e.target.value))} />
       {words ? <p role="alert" id="correct-field-error" data-sheet-message className="error-text" data-testid="correct-field-error">{words}</p> : null}
-      <label className="field-label" htmlFor="correct-sign">{t('changes.sign.label')}</label>
-      <select id="correct-sign" data-testid="correct-sign" className="field" value={f.sign ?? ''} onChange={(e) => store.setSign(e.target.value as ValueSign)}>
-        {state.signs.map((s) => <option key={s} value={s} data-testid={`correct-sign-${signId(s)}`}>{signWord(t, s)}</option>)}
-      </select>
-      <label className="field-label" htmlFor="correct-unit">{t('changes.unit')}</label>
+      {inWords ? null : (
+        <>
+          <label className="field-label" htmlFor="correct-sign">{t('changes.sign.label')}</label>
+          <select id="correct-sign" data-testid="correct-sign" className="field" value={f.sign ?? ''} onChange={(e) => store.setSign(e.target.value as ValueSign)}>
+            {state.signs.map((s) => <option key={s} value={s} data-testid={`correct-sign-${signId(s)}`}>{signWord(t, s)}</option>)}
+          </select>
+        </>
+      )}
+      {inWords && !value.unitOriginal ? null : (
+        <>
+          <label className="field-label" htmlFor="correct-unit">{t('changes.unit')}</label>
       <select id="correct-unit" data-testid="correct-unit" className="field" value={f.unit ?? '\u0000'} aria-invalid={issue === 'unit' ? true : undefined} aria-describedby={issue === 'unit' ? 'correct-unit-error' : undefined}
         onChange={(e) => store.setUnit(e.target.value)}>
         {f.unit === null ? <option value={'\u0000'} disabled>{t('changes.chooseUnit')}</option> : null}
         {units.map((u) => <option key={u} value={u}>{u}</option>)}
       </select>
       {issue === 'unit' ? <p role="alert" id="correct-unit-error" className="error-text" data-testid="correct-unit-error">{t('review.change.unitMismatch', { test })}</p> : null}
+        </>
+      )}
       <span className="field-label" id="correct-test-label">{t('changes.test')}</span>
       <button type="button" className="btn btn-outlined" data-testid="correct-test" aria-describedby="correct-test-label" onClick={() => store.openTests()}>{test}</button>
       <p className="note" data-testid="correct-range-note">{t('changes.rangeNote')}</p>
@@ -161,7 +171,7 @@ export function WhyStep({ state, store, value, personName, online }: StepProps) 
   const f = state.fields;
   const point = usePointWords();
   const was = saidValue(value.valueOriginal ?? '', value.unitOriginal ?? '', point);
-  const next = saidValue(correctedValue(value.valueOriginal ?? '', f), f.unit ?? '', point);
+  const next = saidValue(correctedValue(value.valueOriginal ?? '', f), unitAfter({ markerCode: value.markerCode, value: value.valueOriginal ?? '', unit: value.unitOriginal ?? '' }, f), point);
   const line = (x: { value: string; unit: string }) => [x.value, x.unit].filter(Boolean).join(' ');
   const from = line(was.shown);
   const to = line(next.shown);

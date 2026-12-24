@@ -1,5 +1,6 @@
 // STORY-114: the one sheet "value -> correct -> why", as a store both apps draw. What is typed and what was read are held in memory only; `dispose` forgets them.
 // Lost answers follow STORY-051: with no answer the value is read again and what is there is shown; when that cannot be done, nothing is claimed either way.
+import { isTextResult } from '../extraction/parse.ts';
 import type { CorrectionRequest, CorrectionsApi, CorrectionValue } from './api.ts';
 import { checkCorrection, reasonIssue, reasonTextOf, sameResult, signChoices, startFields, withTest, type Content, type CorrectionFields, type CorrectionIssue, type ReasonCode, type ReasonIssue, type ValueSign } from './check.ts';
 
@@ -153,7 +154,7 @@ export function createCorrection(deps: CorrectionDeps) {
         case 'changed_meanwhile': return readBack(mine, token, req, true);
         case 'rate_limited': move({ saving: false, problem: 'limit' }); return;
         case 'not_allowed': move({ step: 'value', saving: false, problem: 'refused' }); return;
-        case 'invalid_value': move({ step: 'edit', saving: false, fieldIssue: 'number' }); return;
+        case 'invalid_value': move({ step: 'edit', saving: false, fieldIssue: isTextResult(v.valueOriginal ?? '') ? 'word' : 'number' }); return;
         default: move({ saving: false, problem: 'failed' });
       }
     },

@@ -101,3 +101,44 @@ describe('STORY-114 a number printed with commas (web)', () => {
     expect(out).toMatch(new RegExp(`data-testid="correct-sign-${sign}"[^>]*selected=""`));
   });
 });
+
+describe('STORY-114 a result in words beside a printed reference, on the Correct screen (design section 125, web)', () => {
+  it('STORY-114 "Nil" with "Nil" shows no status chip and says none', () => {
+    const v = value({ valueOriginal: 'Nil', unitOriginal: null, refRangeText: 'Nil', refLow: null, refHigh: null, flag: null, markerCode: null });
+    const out = html(<ValueStep state={state(v, { step: 'value' })} store={{} as CorrectionStore} value={v} online calm={false} personName="Asha" corrected={false} picture={null} />);
+    expect(out).toContain('Nil');
+    expect(out).not.toContain('value-status');
+    expect(out).not.toMatch(/No range on report|In range|>High<|>Low<|Can.t tell/);
+  });
+});
+
+describe('STORY-114 correcting a result in words to another (web)', () => {
+  const nil = (o: Partial<CorrectionValue> = {}) => value({ valueOriginal: 'Nil', unitOriginal: null, refRangeText: 'Nil', refLow: null, refHigh: null, markerCode: 'URINE_PROTEIN', ...o });
+  it('STORY-114 the field holds the word, with a keyboard for letters; no sign, and no unit where none is printed', () => {
+    const out = step(EditStep, nil());
+    expect(out).toMatch(/data-testid="correct-field"[^>]*value="Nil"/);
+    expect(out).toMatch(/inputMode="text"[^>]*value="Nil"|inputmode="text"[^>]*value="Nil"/i);
+    expect(out).not.toContain('correct-sign');
+    expect(out).not.toContain('correct-unit');
+  });
+  it('STORY-114 a printed unit can still be changed', () => {
+    expect(step(EditStep, nil({ markerCode: 'URINE_PUS_CELLS', valueOriginal: '2-4', unitOriginal: '/HPF' }))).toContain('data-testid="correct-unit"');
+  });
+  it('STORY-114 what is not read as a result in words is named as that, not as a number', () => {
+    const out = step(EditStep, nil(), { fieldIssue: 'word' });
+    expect(out).toContain('Enter a result in words as your paper prints it, for example Nil or Trace.');
+    expect(out).not.toContain('Enter a number');
+    expect(out).toMatch(/data-testid="correct-field"[^>]*aria-invalid="true"/);
+  });
+  it('STORY-114 "Why?" says from which word to which', () => {
+    const out = step(WhyStep, nil(), { fields: { markerCode: 'URINE_PROTEIN', value: 'Trace', unit: null } });
+    expect(out).toContain('From Nil to Trace');
+  });
+});
+
+describe('STORY-114 the two buttons of a row in "Show as list" (CORRECTIONS section 1, web)', () => {
+  it('STORY-114 "See on report" is outlined, as "Correct" under it', () => {
+    const out = html(<TrendChart n={1} personName={null} series={buildSeries([row])} names={{ LDL_C: 'LDL cholesterol' }} valueTexts={{}} unitWords={{}} selected="LDL_C" view="table" scale="standard" width={360} onSelect={noop} onOpen={noop} onToggleView={noop} onSee={noop} onCorrect={noop} correctLabel={() => 'Correct it'} />);
+    expect(out).toMatch(/class="btn btn-outlined trend-see" data-testid="trend-row-see-s-1"/);
+  });
+});

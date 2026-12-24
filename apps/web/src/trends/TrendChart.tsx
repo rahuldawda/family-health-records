@@ -292,7 +292,7 @@ export function TrendChart(p: TrendChartProps) {
                         <td className="trend-source" data-label={t('trends.table.source')}>
                           {/* one box for both, so that in a card they stand under each other in the value's place */}
                           <div className="trend-source-acts">
-                            {pt.sourceDeleted ? null : p.onSee ? <button type="button" className="btn btn-text trend-see" data-testid={`trend-row-see-${pt.id}`} aria-disabled={p.online === false ? 'true' : undefined} aria-label={p.online === false ? undefined : t('reports.values.seeName', { test: p.names[s.markerCode] ?? s.markerCode, date: dayMonthYear(pt.date) })} onClick={() => { if (p.online !== false) p.onSee?.(pt.id); }}>{p.online === false ? t('trends.offline') : t('trends.table.see')}</button> : null}
+                            {pt.sourceDeleted ? null : p.onSee ? <button type="button" className="btn btn-outlined trend-see" data-testid={`trend-row-see-${pt.id}`} aria-disabled={p.online === false ? 'true' : undefined} aria-label={p.online === false ? undefined : t('reports.values.seeName', { test: p.names[s.markerCode] ?? s.markerCode, date: dayMonthYear(pt.date) })} onClick={() => { if (p.online !== false) p.onSee?.(pt.id); }}>{p.online === false ? t('trends.offline') : t('trends.table.see')}</button> : null}
                             {correctOf(pt.id)}
                           </div>
                         </td>

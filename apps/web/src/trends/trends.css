@@ -111,6 +111,10 @@ html[data-ui-mode='calm'] .trend-legend-entry { min-height: 56px; font-size: var
 .trend-table th, .trend-table td { text-align: start; padding: var(--space-2); border-bottom: 1px solid var(--color-outline-variant); vertical-align: top; }
 .trend-table:focus { outline: var(--focus-width) solid var(--color-primary); outline-offset: var(--focus-offset); }
 .btn.trend-see { width: auto; margin: 0; min-height: 48px; }
+/* "See on report" stays on one line in the table; a table that then no longer fits is drawn as cards (useTableFit) */
+.trend-table-wrap:not(.trend-table-wrap--cards) .btn.trend-see { white-space: nowrap; }
+/* the status and its chips never touch */
+.trend-table-wrap:not(.trend-table-wrap--cards) .range-chip { margin-inline-start: var(--space-2); }
 
 /* TR-3 and TR-4 */
 .trend-details { box-sizing: border-box; color: var(--color-on-surface); background: var(--color-surface); }

@@ -24,7 +24,7 @@ runs:
     # The images depend on the CLI version (it pins them) and on config.toml (db.major_version picks the postgres image). `v1` forces a rebuild.
     - id: key
       shell: bash
-      run: echo "key=supabase-images-v1-cli${SUPABASE_CLI_VERSION}-${{ hashFiles('backend/supabase/config.toml') }}" >> "${GITHUB_OUTPUT}"
+      run: echo "key=supabase-images-v1-cli${SUPABASE_CLI_VERSION}-${{ hashFiles('backend/supabase/config.toml') }}-node${{ hashFiles('scripts/ci/node-image.txt') }}" >> "${GITHUB_OUTPUT}"
     - id: restore
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:

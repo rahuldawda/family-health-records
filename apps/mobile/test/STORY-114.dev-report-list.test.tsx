@@ -77,3 +77,10 @@ describe('STORY-114 AC1, AC8 who has "Correct" in a report\'s list (Android)', (
     expect(has('report-value-change-v-1')).toBe(false);
   });
 });
+
+describe('STORY-114 the two buttons of a row look alike (CORRECTIONS section 1, Android)', () => {
+  it('STORY-114 "See on report" is outlined, as "Correct" under it', async () => {
+    await draw();
+    expect(el('report-value-see-v-1').props.kind).toBe('outlined');
+  });
+});

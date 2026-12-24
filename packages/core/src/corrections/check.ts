@@ -1,8 +1,9 @@
 // STORY-114: the rules of the correct and reason steps, shared by both apps. Pure: no I/O, nothing logged.
 import { markerDictionary } from '../markers/index.ts';
-import { ungrouped } from '../extraction/parse.ts';
+import { isTextResult, ungrouped } from '../extraction/parse.ts';
 import { normaliseValue, parseUnit, sixDecimals } from '../extraction/units.ts';
 import { allowedUnits, validateChange } from '../review/answer.ts';
+import config from '../review/review-config.json' with { type: 'json' };
 import { SIGN_TYPED, correctedValue, splitSign, type ValueSign } from '../review/sign.ts';
 
 export { correctedValue, sameResult, signChoices, splitSign, type ValueSign } from '../review/sign.ts';
@@ -46,13 +47,29 @@ export function withTest(f: CorrectionFields, markerCode: string, currentUnit: s
 }
 
 export interface CorrectionBody {
-  p_value_original: string; p_unit_original: string; p_value_normalised: number | null; p_unit_normalised: string | null; p_marker_code: string;
+  p_value_original: string; p_unit_original: string; p_value_normalised: number | null; p_unit_normalised: string | null;
+  /** null only for a result in words whose test the dictionary does not know. */
+  p_marker_code: string | null;
 }
-export type CorrectionIssue = 'number' | 'numberOnly' | 'unit' | 'test' | 'nothing';
+export type CorrectionIssue = 'number' | 'numberOnly' | 'unit' | 'test' | 'nothing' | 'word';
 export type CorrectionCheck = { ok: true; body: CorrectionBody } | { ok: false; issue: CorrectionIssue };
+
+/** The unit a correction would leave: a result in words keeps the printed one unless another was chosen. */
+export const unitAfter = (now: Content, f: CorrectionFields): string => f.unit ?? (isTextResult(now.value) ? now.unit : '');
+
+/** STORY-114: a result in words is corrected to another the parser reads as words. No number is drawn or computed from it, and no unit is asked for. */
+function checkWords(now: Content, f: CorrectionFields): CorrectionCheck {
+  const value = f.value.trim();
+  if (value.length > config.maxValueChars || !isTextResult(value)) return { ok: false, issue: 'word' };
+  const chosen = f.unit !== null && (now.markerCode === null || f.markerCode !== now.markerCode || parseUnit(now.unit, now.markerCode) !== f.unit);
+  const unit = chosen ? f.unit as string : now.unit;
+  if (f.markerCode === now.markerCode && unit === now.unit && value === now.value) return { ok: false, issue: 'nothing' };
+  return { ok: true, body: { p_value_original: value, p_unit_original: unit, p_value_normalised: null, p_unit_normalised: null, p_marker_code: f.markerCode } };
+}
 
 /** STORY-114 AC4: no number, a unit that does not fit, or nothing changed: nothing is sent. The same number written another way is no change of the number. */
 export function checkCorrection(now: Content, f: CorrectionFields): CorrectionCheck {
+  if (isTextResult(now.value)) return checkWords(now, f);
   if (SIGN_TYPED.test(f.value)) return { ok: false, issue: 'numberOnly' };
   // commas are read by the report parser's rule; what is stored is what was typed
   const typed = f.value.trim();
