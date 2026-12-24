@@ -986,6 +986,9 @@ Groups in brackets do nothing on an ordinary pull request. Each group seeds what
 - **Concurrency:** GitHub Free allows 20 standard hosted runners at once ([Actions limits](https://docs.github.com/en/actions/reference/limits), read 23 Dec 2026 from the page's source, `github/docs` `content/actions/reference/limits.md`). A pull request run now needs up to about 11 jobs at once before the parts and 6 parts after, so two busy pull requests fill the limit and further runs queue.
 - If `suggestions` is over 30 min when measured, the STORY-011 driver (protected) needs a switch for running half of its flows; that is an amendment for the qa-lead.
 
+### Instrumented tests of the intake module
+`android-build` builds their test APK (`:fhr-intake:assembleDebugAndroidTest`, up to three tries, 60 s then 120 s apart) and hands it over in `android-e2e-apk`; the part that lists `a7_instrumented` installs it and runs `am instrument` ([Android Developers, "Test from the command line"](https://developer.android.com/studio/test/command-line), read 24 Dec 2026). That part runs no Gradle and no Expo prebuild, so it downloads no Maven dependency (job 159214883101: 429 from Maven Central for `junit` and `hamcrest`). `am instrument` exits 0 on a failed test, so the step passes only on `OK (n tests)` with n at least the number of `@Test` in the sources (`scripts/ci/instrumented-tests.test.mjs`). Without `A7_TEST_APK` (the fast loop, a local run) Gradle runs them as before. The added build time in `android-build` is not measured yet.
+
 ### Failure output
 Each part keeps what the one job had: the redacted diagnostics of a failed flow, the functions log report, the `fhr-flake` and device annotations (the flake ledger reads every job), a timings table, and its own artifact `maestro-output-and-screens-<part>`.
 
