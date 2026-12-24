@@ -56,6 +56,8 @@ html[data-ui-mode='calm'] .report-added-by { font-size: var(--type-calm-body-sma
 .report-remove-ask::before { content: '\2139' / ''; }
 .report-open { display: block; box-sizing: border-box; width: 100%; min-height: 56px; margin: var(--space-4) 0 0; padding: var(--space-3) var(--space-5); border: 1.5px solid transparent; border-radius: var(--radius-full); background: var(--color-primary); color: var(--color-on-primary); font: inherit; font-weight: var(--type-label-weight); text-align: center; cursor: pointer; }
 html[data-ui-mode='calm'] .report-open { min-height: 64px; }
+/* "Check values" under the values line keeps its distance from the list below */
+.report-values + .report-open { margin-bottom: var(--space-4); }
 /* one filled button: with "Check values" on the screen, "Download file" is outlined */
 .report-open--outlined { background: transparent; color: var(--color-primary); border: 1px solid var(--color-primary); }
 /* STORY-103 AC11 (tokens.md 2.2): disabled keeps opacity 1 and uses the disabled colours. */
