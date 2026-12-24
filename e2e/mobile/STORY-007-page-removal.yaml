@@ -45,9 +45,14 @@ tags:
 - assertVisible:
     id: upload-kept-pages
     text: "${KEPT} pages kept\\."
-# removing pages makes the file smaller: the review says so (the qa-lead's condition for the sizes expectation of STORY-006)
+# the sizes line (STORY-006): this small file reads 6 KB before and after the blank page goes, so the review says it stays about the same, never "Made smaller: 6 KB to 6 KB."
 - assertVisible:
+    id: upload-same-size
+    text: "File size: 6 KB\\. It stays about the same\\."
+- assertNotVisible:
     id: upload-made-smaller
+- assertNotVisible:
+    id: upload-not-optimised
 - assertNotVisible: "Keep this page"
 - assertNotVisible: "Show removed pages"
 - tapOn:
