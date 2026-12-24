@@ -4,6 +4,7 @@ import { CalmShell, type CalmTabName } from './CalmShell.tsx';
 import { CalmTab } from './CalmTab.tsx';
 import { setReviewAccess } from './review/access.ts';
 import { ValuesToCheckSlot } from './home/ValuesToCheckSlot.tsx';
+import { forgetList } from './reports/hooks.ts';
 import { PersonBar, PersonLoadState, WhoseLoaded } from './person/PersonBar.tsx';
 import { useOptionalPersonChoice } from './person/usePersonChoice.ts';
 // loaded only when the Trends tab opens: the chart's drawing library (react-native-svg) is not read for the other tabs
@@ -42,8 +43,10 @@ export function CalmHost(p: { api: FamilyApi; token: () => Promise<string>; tab:
     const fam = r && r.ok && me ? buildFamily(r, me, todayInIndia(new Date())) : null;
     if (fam) setReviewAccess({ role: fam.role as Role, ownPersonId: fam.people.find((x) => x.isYou)?.id ?? null }); // the card and Trends use this one read, none of their own
     if (fam && choice) roles.set(choice, fam.role);
-    // a read that fails after a Back keeps what is shown: the list says for itself when it cannot be read
-    setState((prev) => (fam ? { k: 'ok', role: fam.role } : prev.k === 'ok' ? prev : { k: 'error' }));
+    // The server answered and the reader may not see the family (401, 403, no membership): what was kept goes. No connection or a server fault leaves what is drawn.
+    const refused = r !== null && (r.ok ? !fam : r.status >= 400 && r.status < 500);
+    if (refused && choice) { roles.delete(choice); forgetList(choice); }
+    setState((prev) => (fam ? { k: 'ok', role: fam.role } : prev.k === 'ok' && !refused ? prev : { k: 'error' }));
   }, [api, getToken, choice]);
   // Loads once when the shell opens; the first state is "loading".
   useEffect(() => { void load(); }, [load]); // eslint-disable-line react-hooks/set-state-in-effect
@@ -69,7 +72,7 @@ export function CalmHost(p: { api: FamilyApi; token: () => Promise<string>; tab:
         tab={p.tab} onTab={p.onTab} onSettings={p.onSettings} online={p.online} offlineWords="page"
         loaded={p.choice ? <WhoseLoaded choice={p.choice} /> : undefined} personBar={p.choice ? <PersonBar choice={p.choice} tab={p.tab} online={p.online !== false} calm part="button" /> : undefined}
       >
-        <Suspense fallback={null}><TrendsPage look="calm" reportApi={api} onLeave={() => p.onTab('home')} choice={p.choice} token={getToken} addReport={p.addReport} online={p.online !== false} notices={p.choice ? <PersonBar choice={p.choice} tab={p.tab} online={p.online !== false} calm part="notices" /> : undefined} /></Suspense>
+        <Suspense fallback={null}><TrendsPage look="calm" family={api} reportApi={api} onLeave={() => p.onTab('home')} choice={p.choice} token={getToken} addReport={p.addReport} online={p.online !== false} notices={p.choice ? <PersonBar choice={p.choice} tab={p.tab} online={p.online !== false} calm part="notices" /> : undefined} /></Suspense>
       </CalmShell>
     );
   }

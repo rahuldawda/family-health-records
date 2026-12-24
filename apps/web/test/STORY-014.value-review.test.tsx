@@ -326,7 +326,7 @@ describe('STORY-014 AC-2 VR-3 Change this value', () => {
     const { html } = await sheet();
     for (const id of ['review-change-low', 'review-change-high', 'unreadable-low', 'unreadable-high']) expect(byId(html, id), id).toBeNull();
     const inputs = all(html, (e) => e.tag === 'input' || e.tag === 'select' || e.tag === 'textarea');
-    expect(inputs.map((i) => i.attrs.id)).toEqual(['review-change-value', 'review-change-unit']);
+    expect(inputs.map((i) => i.attrs.id)).toEqual(['review-change-value', 'review-change-sign', 'review-change-unit']);
     expect(pageText(html)).not.toMatch(/\b(low|high|range)\b/i);
     const row = val('d1'); const { store } = await world([row]); store.start();
     expect(all(check(store.state(), store, row), (e) => e.tag === 'input').length).toBe(0);

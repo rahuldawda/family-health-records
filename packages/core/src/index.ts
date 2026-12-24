@@ -93,3 +93,4 @@ export { firstReadableStep, padHighlight } from './review/geometry.ts';
 export type { CropView, PageSize } from './extraction/crop.ts';
 export { APPEARANCE_KEY, DEFAULT_APPEARANCE, parseAppearance, resolveMode, storedAppearance } from './appearance.ts'; // STORY-102
 export type { Appearance, ColourMode, PaletteChoice } from './appearance.ts';
+export * from './corrections/index.ts';

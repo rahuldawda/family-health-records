@@ -5,6 +5,8 @@ import { dayMonthYear, type Point } from '@fhr/core';
 import { radius, size, space, type, typeCalm } from '@fhr/ui';
 import { DisclaimerFooter } from '../DisclaimerFooter.tsx';
 import { RangeStatus, StatusChip } from '../RangeStatus.tsx';
+import { isCorrected } from '../corrections/marked.ts';
+import { CorrectButton } from '../corrections/CorrectButton.tsx';
 import { Button, useColors } from '../kit.tsx';
 
 /** One result: what the card shows (the host builds it from the series and the report row). */
@@ -15,7 +17,7 @@ export interface DetailCard {
 }
 
 /** TR-3: a bottom sheet over the trend. System Back and "Close" close it; "See on report" (v1.1, only when the host passes `onSee`: no button leads nowhere) is the main action unless the source is deleted. */
-export function PointDetails(p: { cards: DetailCard[]; calm?: boolean; online: boolean; onClose: () => void; onSee?: (pointId: string, node?: unknown) => void }) {
+export function PointDetails(p: { cards: DetailCard[]; calm?: boolean; online: boolean; onClose: () => void; onSee?: (pointId: string, node?: unknown) => void; /** STORY-114: given only to a person who may correct. */ onCorrect?: (pointId: string) => void }) {
   const nodes = useRef(new Map<string, unknown>()); // the pressed button, for TalkBack focus on the way back
   const { t } = useTranslation();
   const c = useColors();
@@ -52,10 +54,13 @@ export function PointDetails(p: { cards: DetailCard[]; calm?: boolean; online: b
                   ) : null}
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2], marginTop: space[1] }}>
                     {!pt.verified ? <View testID={`trend-detail-unverified-${pt.id}`}><StatusChip kind="unverified" size={kind} testId={`trend-detail-status-${pt.id}`} /></View> : null}
+                    {isCorrected(pt) ? <StatusChip kind="corrected" size={kind} testId={`trend-detail-corrected-${pt.id}`} /> : null}
                   </View>
                   {pt.sourceDeleted
                     ? <Text testID={`trend-deleted-note-${pt.id}`} style={body}>{t('trends.details.deletedNote')}</Text>
                     : p.onSee ? <Button kind="primary" label={p.online ? t('trends.details.see') : t('trends.offline')} disabled={!p.online} testID={`trend-see-${pt.id}`} focusRef={(node) => { nodes.current.set(pt.id, node); }} onPress={() => p.onSee?.(pt.id, nodes.current.get(pt.id))} /> : null}
+                  {/* also for a deleted source (AC11): the value can still be corrected */}
+                  {p.onCorrect ? <CorrectButton id={pt.id} testID={`trend-change-${pt.id}`} test={cd.markerName} value={`${cd.valueText} ${cd.unit}`} date={dayMonthYear(pt.date)} online={p.online} onPress={p.onCorrect} /> : null}
                 </View>
               );
             })}

@@ -1,5 +1,6 @@
 // STORY-108 (S5-A12), and the safety gap found on it: a scan with an OCR layer must never count as born-digital, however the scanner cut up its picture. Real PDFs made here (pdf-lib), read by the harness's PDF.js
 // text layer and by `pageImages`, then routed by `readLayouts`: the whole device path except the platform adapters. Synthetic strings only.
+import { withIdentity } from './helpers/identity.ts';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -46,7 +47,7 @@ async function read(bytes: Uint8Array) {
   const pages = await textLayer({ pdf: path } as never);
   const found = await pageImages(bytes); if (!found.ok) throw new Error(found.reason);
   const layouts = pages.map((p, i) => ({ ...p, images: found.pages[i]?.images, invisibleText: found.pages[i]?.invisibleText }));
-  const r = await readLayouts({ pages: layouts }, ON);
+  const r = await readLayouts({ pages: withIdentity(layouts) }, ON);
   if (!r) throw new Error('unreadable');
   return { sources: r.sources, auto: r.values.filter((v) => v.verification_status === 'auto_accepted').length, count: r.values.length };
 }

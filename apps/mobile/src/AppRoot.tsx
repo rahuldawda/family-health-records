@@ -34,7 +34,8 @@ import { UploadHost } from './upload/UploadHost.tsx';
 import { DroppedNote } from './upload/UploadNotes.tsx';
 import { useFamilyRole } from './useFamilyRole.ts';
 import { AddReportFab } from './home/AddReportFab.tsx';
-import { ReportHost } from './reports/ReportHost.tsx';
+import { ReportHost, SeeOnReport } from './reports/ReportHost.tsx';
+import { forgetReport } from './reports/hooks.ts';
 import { ReportsTab } from './reports/ReportsTab.tsx';
 import { useOnline } from './useOnline.ts';
 import { phoneOnline } from './online.ts';
@@ -44,7 +45,7 @@ import { showLookSetup } from './lookFlow.ts';
 import { FamilyFlow } from './FamilyFlow.tsx';
 import { GateWaiting } from './GateScreens.tsx';
 import { HomeScreen } from './HomeScreen.tsx';
-import { SummaryProvider } from './summary/SummaryProvider.tsx';
+import { SummaryProvider, type SummaryPage } from './summary/SummaryProvider.tsx';
 import { openTrendFromHome, resetTrendHop } from './summary/trend-entry.ts';
 import { InviteOnlyScreen } from './InviteOnlyScreen.tsx';
 import { InviteProblemScreen, InviteScreen, UseInviteScreen, type ProblemKind } from './InviteScreens.tsx';
@@ -845,7 +846,7 @@ export function AppRoot() {
   } else if (screen === 'reports') {
     body = <UploadHost api={familyApi} token={accessToken} online={online} look="standard" onActive={(a, maybeSaved) => { flowActive.current = a; flowMaybeSaved.current = maybeSaved; setUploading(a); }}>{(entry) => <WithTabs current="reports" go={setScreen} online={online}><ReportsTab addReport={<AddReportFab canAdd={entry?.canAdd} unavailable={entry?.unavailable} onOpen={entry?.onOpen} focusKey={entry?.focusKey} look="standard" />} api={familyApi} token={accessToken} online={online} choice={choice} role={reportsRole} returnTo={returning && report?.from === 'reports' ? report.id : null} onReturned={() => setReturning(false)} onOpenReport={(id) => { setReturning(false); setReport({ id, from: 'reports' }); setScreen('report'); }} /></WithTabs>}</UploadHost>;
   } else if (screen === 'report' && report) {
-    body = <ReportHost key={report.id} documentId={report.id} api={familyApi} token={accessToken} online={online} onBack={() => { setReturning(true); setScreen(report.from === 'activity' ? 'activity' : report.from === 'home' ? 'home' : 'reports'); }} />;
+    body = <ReportHost key={report.id} documentId={report.id} api={familyApi} token={accessToken} online={online} onGone={(gone) => forgetReport(choice, gone)} onBack={() => { setReturning(true); setScreen(report.from === 'activity' ? 'activity' : report.from === 'home' ? 'home' : 'reports'); }} />;
   } else if (screen === 'family' || screen === 'activity') {
     body = <FamilyFlow key={`${screen}:${leaveFromSettings}`} returnEntry={returning && report?.from === 'activity' ? report.entry ?? null : null} onOpenReport={(id, entry) => { setReturning(false); setReport({ id, from: 'activity', entry }); setScreen('report'); }} onFamilyRows={dropStaleCards} online={online} api={familyApi} token={accessToken} start={leaveFromSettings ? 'leave' : transferFirst && screen === 'family' ? 'transfer' : screen} onExit={() => { if (leaveFromSettings) { setLeaveFromSettings(false); setScreen('settings'); } else if (look.mode === 'calm') { setScreen('settingsPrivacy'); setDeleteOpen(true); } else setScreen('more'); }} />;
   } else if (screen === 'settings' && lookOpen) {
@@ -883,7 +884,9 @@ export function AppRoot() {
       />
     ) : <HomeBlank onBack={() => setScreen('settings')} failed={consentRec === 'failed'} onRetry={() => { setConsentRec(null); setConsentTry((n) => n + 1); }} />;
   } else {
-    const withSummary = (node: ReactNode) => <SummaryProvider choice={choice} read={summaryRead} family={familyApi} getToken={async () => (await accessToken()) || null} online={online} onOpenTrend={(_person, code) => { openTrendFromHome(code); if (look.mode === 'calm') setCalmTab('trends'); else setScreen('trends'); }}>{node}</SummaryProvider>;
+    // "See on report" on a Home card (STORY-028 AC-8): DF-4 over Home, as over a chart
+    const summaryPage: SummaryPage = (source, o) => <SeeOnReport documentId={source.documentId} pageNo={source.pageNo ?? 1} valueId={source.valueId} api={familyApi} token={accessToken} online={o.online} returnTo={o.opener} onClose={o.close} />;
+    const withSummary = (node: ReactNode) => <SummaryProvider page={summaryPage} choice={choice} read={summaryRead} family={familyApi} getToken={async () => (await accessToken()) || null} online={online} onOpenTrend={(_person, code) => { openTrendFromHome(code); if (look.mode === 'calm') setCalmTab('trends'); else setScreen('trends'); }}>{node}</SummaryProvider>;
     // "Add a report" (S5-A7): the host owns the whole flow (picker, copies, screens) and hands the page its way in; a viewer gets none. The flow replaces the page while it is open.
     body = (
       <UploadHost api={familyApi} token={accessToken} online={online} look={look.mode} onActive={(a, maybeSaved) => { flowActive.current = a; flowMaybeSaved.current = maybeSaved; setUploading(a); }}>

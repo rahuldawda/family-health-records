@@ -56,6 +56,10 @@ html[data-ui-mode='calm'] .report-added-by { font-size: var(--type-calm-body-sma
 .report-remove-ask::before { content: '\2139' / ''; }
 .report-open { display: block; box-sizing: border-box; width: 100%; min-height: 56px; margin: var(--space-4) 0 0; padding: var(--space-3) var(--space-5); border: 1.5px solid transparent; border-radius: var(--radius-full); background: var(--color-primary); color: var(--color-on-primary); font: inherit; font-weight: var(--type-label-weight); text-align: center; cursor: pointer; }
 html[data-ui-mode='calm'] .report-open { min-height: 64px; }
+/* "Check values" under the values line keeps its distance from the list below */
+.report-values + .report-open { margin-bottom: var(--space-4); }
+/* one filled button: with "Check values" on the screen, "Download file" is outlined */
+.report-open--outlined { background: transparent; color: var(--color-primary); border: 1px solid var(--color-primary); }
 /* STORY-103 AC11 (tokens.md 2.2): disabled keeps opacity 1 and uses the disabled colours. */
 .report-open[aria-disabled='true'] { background: var(--color-surface-container-high); border-color: var(--color-outline-variant); color: var(--color-on-surface-variant); cursor: default; }
 .report-open-line { font-size: var(--type-body-small-size); line-height: var(--type-body-small-line); }
@@ -131,3 +135,6 @@ html[data-ui-mode='calm'] .report-page-buttons .report-page-btn { min-height: 64
 .report-page-region { overflow: auto; max-height: 75vh; border: 1px solid var(--color-outline-variant); }
 .report-page-region .page-highlight { color: var(--color-primary); }
 .see-on-report { box-sizing: border-box; inset: 0; width: 100%; max-width: 100%; height: 100%; max-height: 100%; margin: 0; padding: 0; border: 0; overflow: auto; background: var(--color-surface); color: var(--color-on-surface); }
+/* STORY-114: "Correct" stands under "See on report" */
+.report-value-table .report-correct { display: block; margin-top: var(--space-2); }
+.report-correct-offline { display: block; }

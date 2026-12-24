@@ -4,7 +4,7 @@
 import { entryOf, foldUnit, normaliseValue } from '../extraction/units.ts';
 import { formatDisplay, roundHalfAway } from './display-unit.ts';
 import { statusOf, type Status } from './status.ts';
-import { printedValue } from './printed-status.ts';
+import { printedValue, shownValue } from './printed-status.ts';
 
 /** Exactly the columns of `public.chart_values`, in the function's order (security note S5-B6 2.4). */
 export interface ChartRow {
@@ -61,6 +61,8 @@ export interface Point {
 export interface LegendEntry { kind: 'confirmed' | 'unverified' | 'source_deleted'; shape: string; /** The confirmed entry has no word: solid is the plain case (TL decision, 22 Dec 2026). */ wordKey?: string }
 /** A result printed with a sign and a number ("<50", ">= 100"): listed, counted and possibly the newest, never plotted and never computed with (SIGNED-VALUES.md). */
 export interface SignedResult {
+  /** STORY-114: the value was corrected after it was in the chart. */
+  corrected?: boolean;
   id: string;
   /** 'YYYY-MM-DD' */
   date: string;
@@ -138,12 +140,9 @@ export function canBeDrawn<T extends { marker_code: string | null; value_normali
   return !!v.marker_code && finite(v.value_normalised) && !!v.unit_normalised;
 }
 
-/** "< 50" as printed, with the space between sign and number made a no-break one. Trimmed first and split at the sign: no pattern runs over a stretch of spaces. */
-function signedText(printed: string): string {
-  const s = printed.trim();
-  const sign = /^(?:<=|>=|[≤≥<>])/.exec(s)?.[0] ?? '';
-  const rest = s.slice(sign.length);
-  return `${sign}${rest === rest.trimStart() ? '' : '\u00a0'}${rest.trimStart()}`;
+/** What Trends shows of a value itself (S5-A12 rule 8, SIGNED-VALUES): it needs its test, and then either a sign and a number (listed, not drawn) or what a point needs. The date is asked for on top. */
+export function showsInTrends(v: { marker_code: string | null; value_normalised: number | null; unit_normalised: string | null; value_original: string | null }): boolean {
+  return !!v.marker_code && (!!printedValue(v.value_original)?.bound || canBeDrawn(v));
 }
 
 /**
@@ -157,10 +156,9 @@ export function buildSeries(rows: readonly ChartRow[], onCode?: (code: string) =
   const of = (code: string) => { let e = byMarker.get(code); if (!e) byMarker.set(code, (e = { points: [], signed: [] })); return e; };
   for (const r of rows) {
     if (r.verification_status !== 'confirmed' && r.verification_status !== 'auto_accepted') continue;
-    if (!r.marker_code || !r.taken_on || !DATE.test(r.taken_on)) continue;
-    const printed = printedValue(r.value_original);
+    if (!r.marker_code || !r.taken_on || !DATE.test(r.taken_on) || !showsInTrends(r)) continue;
     // a value printed with a sign is listed, not drawn, so it needs no number or unit of its own
-    if (!printed?.bound && !canBeDrawn(r)) continue;
+    const printed = printedValue(r.value_original);
     // ref_low and ref_high are stored as printed, in unit_original. The status compares the printed value with the printed bounds (one unit); the band is converted
     // to the unit of the point with the dictionary, and is left out when that cannot be done: units are never mixed.
     const rawLow = finite(r.ref_low) ? r.ref_low : null;
@@ -169,7 +167,7 @@ export function buildSeries(rows: readonly ChartRow[], onCode?: (code: string) =
     const verified = r.verification_status === 'confirmed';
     if (printed?.bound) {
       of(r.marker_code).signed.push({
-        id: r.id, date: r.taken_on.slice(0, 10), text: signedText(r.value_original!), unit: r.unit_original ?? '', status, mark: STATUS_MARKS[status],
+        id: r.id, date: r.taken_on.slice(0, 10), text: shownValue(r.value_original!), unit: r.unit_original ?? '', status, mark: STATUS_MARKS[status],
         verified, sourceDeleted: r.source_deleted === true, refLow: rawLow, refHigh: rawHigh, refText: r.ref_range_text,
       });
       continue;

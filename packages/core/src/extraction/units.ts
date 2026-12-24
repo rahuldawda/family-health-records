@@ -77,6 +77,9 @@ function converter(u: AcceptedUnit): ((v: number) => number) | null {
 const canonicalRow = (e: DictEntry): AcceptedUnit | undefined =>
   e.accepted_units.find((u) => u.factor_to_canonical === 1 && /^canonical/.test(u.derivation)) ?? e.accepted_units.find((u) => u.unit === e.canonical_unit && u.factor_to_canonical === 1);
 
+/** A converted value as it may be sent: the database refuses more than six decimals. */
+export const sixDecimals = (n: number): number => Math.round(n * 1e6) / 1e6;
+
 const sameScale = (a: AcceptedUnit, b: AcceptedUnit): boolean => a.factor_to_canonical === b.factor_to_canonical && a.formula === b.formula;
 /** The marker's unit a printed range ends with ("150000 - 410000 /cumm"): the longest listed spelling, so "lakhs/cumm" is not read as "/cumm". */
 function ownUnit(e: DictEntry, refText: string): AcceptedUnit | null {

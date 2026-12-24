@@ -1,0 +1,7 @@
+# STORY-007 blank pages, result guard, look-alikes (qa-lead)
+packages/core/test/STORY-007.blank-page.test.ts
+packages/core/test/STORY-007.result-guard.test.ts
+packages/core/test/STORY-007.parser-candidates.test.ts
+packages/core/test/golden/STORY-007.lookalikes.test.ts
+apps/web/test/STORY-007.browser-ports.test.ts
+apps/mobile/test/STORY-007.phone-graphics-area.test.ts

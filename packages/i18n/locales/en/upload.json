@@ -20,6 +20,7 @@
     "removedPages_one": "1 page removed (a blank or graph page).",
     "removedPages_other": "{{count}} pages removed (blank or graph pages).",
     "madeSmaller": "Made smaller: {{before}} to {{after}}.",
+    "sameSize": "File size: {{size}}. It stays about the same.",
     "sizeMb": "{{n}} MB",
     "sizeKb": "{{n}} KB",
     "notOptimised": "It will be saved as it was. We could not make this file smaller.",

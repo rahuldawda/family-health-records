@@ -11,6 +11,7 @@ export const WRITE_ENDPOINTS: ReadonlySet<string> = new Set([
   'abandon_upload', 'save-about-you', 'create-upload', 'complete-upload', 'change-role', 'transfer-ownership', 'create-invite', 'create-profile', 'approve-child-profile', 'decline-child-profile',
   'request-leave', 'cancel-leave', 'decide-leave', 'remove-member', 'withdraw-consent', 'undo-consent-withdrawal', 'request-account-deletion', 'prepare-invite', 'redeem-invite',
   'set_my_ui_mode', 'set_my_person_choice', 'set_my_reports_everyone', 'clear_my_unavailable_choices', 'record_export', 'cancel_my_deletion', 'record_my_consent_again', 'record_my_disclaimer_ack',
+  'correct_reading',
 ]);
 
 /** `complete-upload` hashes the whole stored file before it answers; asking again with the same id is safe. */
@@ -40,7 +41,7 @@ const WRITE_LIMITS: ReadonlyMap<string, number | null> = new Map([
   ['functions/create-upload', null], ['rest/document_pages', PAGES_TIMEOUT_MS], ['rest/rpc/record_export', null], ['rest/rpc/set_my_ui_mode', null], ['rest/rpc/clear_my_unavailable_choices', null],
   ['auth/logout', null],
   ['rest/rpc/cancel_my_deletion', WRITE_TIMEOUT_MS], ['rest/rpc/record_my_consent_again', WRITE_TIMEOUT_MS],
-  ['rest/rpc/abandon_upload', WRITE_TIMEOUT_MS], ['rest/rpc/set_my_person_choice', WRITE_TIMEOUT_MS], ['rest/rpc/set_my_reports_everyone', WRITE_TIMEOUT_MS], ['rest/emergency_cards', WRITE_TIMEOUT_MS],
+  ['rest/rpc/abandon_upload', WRITE_TIMEOUT_MS], ['rest/rpc/set_my_person_choice', WRITE_TIMEOUT_MS], ['rest/rpc/correct_reading', WRITE_TIMEOUT_MS], ['rest/rpc/set_my_reports_everyone', WRITE_TIMEOUT_MS], ['rest/emergency_cards', WRITE_TIMEOUT_MS],
   ['functions/complete-upload', COMPLETE_TIMEOUT_MS],
   ...READ_BACK.map((name): [string, number] => [`functions/${name}`, WRITE_TIMEOUT_MS]),
 ]);

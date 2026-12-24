@@ -1,5 +1,6 @@
 // STORY-108 (S5-A12): the upload job with values. The order of the writes, what a failure at each step leaves and says, a lost answer to the last step, the person changing their answers after one,
 // the types that are never read, the one auto-accept switch, and that nothing about the report is logged. Synthetic data only.
+import { withIdentity } from './helpers/identity.ts';
 import { describe, expect, it, vi } from 'vitest';
 import raw from '../src/extraction/thresholds.json' with { type: 'json' };
 import { parseThresholds } from '../src/extraction/route.ts';
@@ -20,7 +21,7 @@ function build(o: { docType?: string; docDate?: string | null; handwritten?: boo
       optimise: vi.fn(async () => ({ ok: false as const })),
       cleanImage: vi.fn(async (bytes: Uint8Array) => ({ ok: true as const, bytes })),
       pageTexts: vi.fn(async () => o.texts ?? pages.map(() => 'synthetic page text')),
-      layouts: vi.fn(async () => ({ pages })),
+      layouts: vi.fn(async () => ({ pages: withIdentity(pages) })),
     },
     // the switch on, as these cases are about what would be accepted
     thresholds: parseThresholds({ ...raw, autoAcceptOn: true }),
@@ -170,11 +171,11 @@ describe('STORY-108 AC14 what the check screen and the saved screen are given', 
 
 describe('STORY-108 AC4 the one auto-accept switch in core', () => {
   it('STORY-108 AC4 shipped on (OD-036): a clear value is proposed as accepted and the server switch decides; a file that says off keeps every value waiting', async () => {
-    const shipped = await readLayouts({ pages: [page()] });
+    const shipped = await readLayouts({ pages: withIdentity([page()]) });
     expect(shipped!.values.some((v) => v.verification_status === 'auto_accepted')).toBe(true);
-    const on = await readLayouts({ pages: [page()] }, parseThresholds({ ...raw, autoAcceptOn: true }));
+    const on = await readLayouts({ pages: withIdentity([page()]) }, parseThresholds({ ...raw, autoAcceptOn: true }));
     expect(on!.values.some((v) => v.verification_status === 'auto_accepted')).toBe(true);
-    const off = await readLayouts({ pages: [page()] }, parseThresholds({ ...raw, autoAcceptOn: false }));
+    const off = await readLayouts({ pages: withIdentity([page()]) }, parseThresholds({ ...raw, autoAcceptOn: false }));
     expect(off!.values.length).toBe(on!.values.length);
     expect(off!.values.every((v) => v.verification_status === 'pending')).toBe(true);
   });

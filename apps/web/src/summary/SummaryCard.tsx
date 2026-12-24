@@ -22,7 +22,7 @@ export function useTextEnv(): TextEnv {
  * One test on Home (STORY-028 AC-1 to AC-4, AC-7): name, value and unit, "Reported as", status (icon, colour, word), chips, range, date, change. The whole card is one target
  * when the trend screen exists (`href`), else plain text; the card is read once, by its label, so the inner texts are hidden from screen readers.
  */
-export const SummaryCardView = forwardRef<HTMLElement, { card: Card; look: 'standard' | 'calm'; href?: string; onOpen?: () => void }>(function SummaryCardView({ card, look, href, onOpen }, ref) {
+export const SummaryCardView = forwardRef<HTMLElement, { card: Card; look: 'standard' | 'calm'; href?: string; onOpen?: () => void; /** "See on report" (AC-8): a second target under the card, never inside it. */ onSee?: () => void; online?: boolean }>(function SummaryCardView({ card, look, href, onOpen, onSee, online = true }, ref) {
   const env = useTextEnv();
   const { t } = useTranslation();
   const k = card.code;
@@ -66,8 +66,16 @@ export const SummaryCardView = forwardRef<HTMLElement, { card: Card; look: 'stan
   const className = `summary-card summary-card--${look}`;
   const id = `summary-card-${k}`;
   // one target: a link when the card has an address, else a button; with no way to open it, plain text (never a dead link)
-  if (href !== undefined) return <a ref={ref as React.Ref<HTMLAnchorElement>} className={className} href={href} data-testid={id} aria-label={nameOfControl} onClick={onOpen ? (e) => { e.preventDefault(); onOpen(); } : undefined}>{inner}</a>;
-  if (onOpen) return <button ref={ref as React.Ref<HTMLButtonElement>} type="button" className={`${className} summary-card--button`} data-testid={id} aria-label={nameOfControl} onClick={onOpen}>{inner}</button>;
+  const see = (el: React.ReactElement) => (!onSee || !card.source ? el : (
+    <div className={`summary-panel summary-panel--${look}`}>
+      {el}
+      {/* offline the button stays, off, and says why (as on the charts) */}
+      <button type="button" className="btn btn-text summary-see" data-testid={`summary-see-${k}`} aria-label={t('reports.values.seeName', { test: card.name, date: env.formatDate(card.date) })} aria-disabled={online ? undefined : true} aria-describedby={online ? undefined : `summary-see-${k}-offline`} onClick={online ? onSee : undefined}>{t('trends.details.see')}</button>
+      {online ? null : <span className="summary-small summary-see-offline" id={`summary-see-${k}-offline`}>{t('family.needsConnection')}</span>}
+    </div>
+  ));
+  if (href !== undefined) return see(<a ref={ref as React.Ref<HTMLAnchorElement>} className={className} href={href} data-testid={id} aria-label={nameOfControl} onClick={onOpen ? (e) => { e.preventDefault(); onOpen(); } : undefined}>{inner}</a>);
+  if (onOpen) return see(<button ref={ref as React.Ref<HTMLButtonElement>} type="button" className={`${className} summary-card--button`} data-testid={id} aria-label={nameOfControl} onClick={onOpen}>{inner}</button>);
   // plain text: the label is real text inside the card, so browse mode reads it; the visual copy is hidden so nothing is read twice (the group role makes the aria-label allowed ARIA; the text span is what browse mode reads)
-  return <div ref={ref as React.Ref<HTMLDivElement>} className={className} data-testid={id} role="group" aria-label={label} tabIndex={-1}><span className="summary-sr">{label}</span>{inner}</div>;
+  return see(<div ref={ref as React.Ref<HTMLDivElement>} className={className} data-testid={id} role="group" aria-label={label} tabIndex={-1}><span className="summary-sr">{label}</span>{inner}</div>);
 });

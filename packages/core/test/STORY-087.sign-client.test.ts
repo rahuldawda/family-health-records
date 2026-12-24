@@ -22,7 +22,7 @@ function fakeFetch(opts: { failRecord?: boolean } = {}) {
     if (url.includes('/rest/v1/accounts')) return j([{ display_name: 'Olive Owner' }]);
     if (url.includes('/rest/v1/profiles')) return j([{ id: PROFILE, group_id: GROUP, account_id: OWNER, full_name: 'Olive Owner', date_of_birth: '1975-04-01', managed_by: null }]);
     if (url.includes('/rest/v1/documents')) return j([{ id: DOC, profile_id: PROFILE, uploaded_by: OWNER, doc_type: 'lab_report', doc_date: '2026-11-20', mime_type: 'application/pdf', deleted_at: null, status: 'ready' }]);
-    if (url.includes('/rest/v1/lab_values') || url.includes('/rest/v1/activity_log')) return j([]);
+    if (url.includes('/rest/v1/lab_values') || url.includes('/rest/v1/activity_log') || url.includes('/rest/v1/change_history')) return j([]);
     if (url.includes('/rest/v1/rpc/record_export')) return opts.failRecord ? j({ message: 'x' }, 500) : new Response(null, { status: 204 });
     if (url.includes('/functions/v1/sign-export')) return j({ links: [{ document_id: DOC, url: 'https://files.example.test/obj?sig=1' }], expires_in: 300 });
     if (url.includes('/functions/v1/sign-download')) return j({ url: 'https://files.example.test/obj?sig=1', expires_in: 300 });

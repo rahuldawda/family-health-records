@@ -1,0 +1,48 @@
+{
+  "fixture_id": "ad15-sample-problem",
+  "synthetic": true,
+  "description": "Clotted sample slip as page 1, short lines, no header or footer",
+  "layout_tags": [
+    "adversarial",
+    "sample-problem",
+    "patient"
+  ],
+  "source_type": "digital_pdf",
+  "document": {
+    "type": "lab_report",
+    "date": "2026-03-14",
+    "lab_name": "Example Diagnostics Lab",
+    "doctor": "Dr. Example Referrer",
+    "patient_name": "Test Patient A",
+    "handwritten": false
+  },
+  "pages": [
+    {
+      "page": 1,
+      "kind": "narrative",
+      "must_keep": true,
+      "results": [
+        "SAMPLE NOTE",
+        "Sample was clotted.",
+        "Blood counts not reported.",
+        "Kindly give blood again."
+      ]
+    },
+    {
+      "page": 2,
+      "kind": "values",
+      "must_keep": true,
+      "results": [
+        "212",
+        "168",
+        "42"
+      ]
+    }
+  ],
+  "expected_removed_pages": [],
+  "values": [],
+  "lookalike": {
+    "shape": "sample-problem",
+    "set": "adversarial"
+  }
+}

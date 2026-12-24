@@ -1,0 +1,65 @@
+{
+  "fixture_id": "ad20-pathologist",
+  "synthetic": true,
+  "description": "Interpretation of the thyroid results in words",
+  "layout_tags": [
+    "adversarial",
+    "pathologist",
+    "patient"
+  ],
+  "source_type": "digital_pdf",
+  "document": {
+    "type": "lab_report",
+    "date": "2026-03-14",
+    "lab_name": "Example Diagnostics Lab",
+    "doctor": "Dr. Example Referrer",
+    "patient_name": "Test Patient A",
+    "handwritten": false
+  },
+  "pages": [
+    {
+      "page": 1,
+      "kind": "values",
+      "must_keep": true,
+      "results": [
+        "212",
+        "168",
+        "42"
+      ]
+    },
+    {
+      "page": 2,
+      "kind": "values",
+      "must_keep": true,
+      "results": [
+        "6.8",
+        "1.1"
+      ]
+    },
+    {
+      "page": 3,
+      "kind": "values",
+      "must_keep": true,
+      "results": [
+        "1.1",
+        "31"
+      ]
+    },
+    {
+      "page": 4,
+      "kind": "narrative",
+      "must_keep": true,
+      "results": [
+        "Interpretation",
+        "The pattern is consistent with an under active thyroid gland.",
+        "Treatment should be discussed with a physician at the earliest."
+      ]
+    }
+  ],
+  "expected_removed_pages": [],
+  "values": [],
+  "lookalike": {
+    "shape": "pathologist",
+    "set": "adversarial"
+  }
+}

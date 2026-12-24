@@ -26,17 +26,17 @@ export function AiChip({ origin }: { origin: string }) {
 export function ReadBlock({ value, calm }: { value: ReviewValue; calm: boolean }) {
   const { t } = useTranslation();
   const m = readModel(t, value);
-  const word = m.state === 'high' ? t('status.high') : m.state === 'low' ? t('status.low') : m.state === 'in_range' ? t('status.inRange') : m.state === 'unclear' ? t('status.unclear') : t('status.noRange');
+  const word = m.state === null ? null : m.state === 'high' ? t('status.high') : m.state === 'low' ? t('status.low') : m.state === 'in_range' ? t('status.inRange') : m.state === 'unclear' ? t('status.unclear') : t('status.noRange');
   return (
     <div className="review-read" data-testid="review-read" role="group" aria-label={readLabel(t, m, word)}>
       <div aria-hidden="true">
         <p className="review-read-name" data-testid="review-read-name">{m.name}</p>
         <p className="review-read-line"><span className={calm ? 'review-read-value review-read-value--calm' : 'review-read-value'} data-testid="review-read-value">{m.value}</span><span className="review-read-unit" data-testid="review-read-unit">{m.unit}</span></p>
-        <p className="review-read-chips" data-testid="review-read-status">
-          <RangeStatus state={m.state} testId="review-read-pill" size={calm ? 'calm' : 'standard'} />
+        <p className="review-read-chips" data-testid={m.state ? 'review-read-status' : undefined}>
+          {m.state ? <RangeStatus state={m.state} testId="review-read-pill" size={calm ? 'calm' : 'standard'} /> : null}
           <span data-testid="review-read-unverified"><StatusChip kind="unverified" testId="review-read-unv" size={calm ? 'calm' : 'standard'} /></span>
         </p>
-        <RangeLine {...m.line} unverified look={calm ? 'calm' : 'standard'} testId="review-read-rangeline" />
+        {m.line ? <RangeLine {...m.line} unverified look={calm ? 'calm' : 'standard'} testId="review-read-rangeline" /> : null}
         {m.range ? <p className="review-read-range" data-testid="review-read-range">{m.range}</p> : null}
       </div>
     </div>

@@ -22,6 +22,8 @@ function Glyph({ name, color, size, testID, cut }: { name: string; color: string
     parts = (<><View style={abs(2, 2, 20, 20, { borderWidth: bw, borderColor: color, borderRadius: n(10) })} /><View style={abs(9, 6, 6, 6, { borderWidth: bw, borderColor: color, borderRadius: n(3) })} /><View style={abs(11, 14, 2.5, 3, { backgroundColor: color })} /><View style={abs(11, 18, 2.5, 2.5, { backgroundColor: color, borderRadius: n(1.5) })} /></>);
   } else if (name === 'link_off') {
     parts = (<><View style={abs(2, 8, 9, 8, { borderWidth: bw, borderColor: color, borderRadius: n(4) })} /><View style={abs(13, 8, 9, 8, { borderWidth: bw, borderColor: color, borderRadius: n(4) })} /><View style={abs(1, 11, 22, 2.5, { backgroundColor: color, transform: [{ rotate: '-45deg' }] })} /></>);
+  } else if (name === 'edit') {
+    parts = (<><View style={abs(9, 3, 6, 15, { borderWidth: bw, borderColor: color, transform: [{ rotate: '45deg' }] })} /><View style={abs(3, 20, 18, 2.5, { backgroundColor: color })} /></>);
   } else {
     parts = <View style={abs(4, 11, 16, 2.5, { backgroundColor: color })} />;
   }
@@ -81,14 +83,15 @@ export function RangeStatus({ state, marker, value, unit, low, high, label, size
 }
 
 /** The "Unverified" and "Source deleted" chips (contract OPEN-1: same file). */
-export function StatusChip({ kind, testId = 'range-status', size = 'standard' }: { kind: 'unverified' | 'sourceDeleted'; testId?: string; size?: 'standard' | 'calm' | 'doctor' }) {
+export function StatusChip({ kind, testId = 'range-status', size = 'standard' }: { kind: 'unverified' | 'sourceDeleted' | 'corrected'; testId?: string; size?: 'standard' | 'calm' | 'doctor' }) {
   const { t } = useTranslation();
   const c = useColors();
-  const spec = STATUS_CHIPS[kind];
+  // STORY-114: "Corrected" is drawn in the neutral style of "Unverified", with the edit mark
+  const spec = kind === 'corrected' ? { ...STATUS_CHIPS.unverified, icon: 'edit' } : STATUS_CHIPS[kind];
   return (
-    <View testID={`${testId}-chip-${kind}`} style={pillBox(size, c[spec.containerRole])}>
+    <View testID={kind === 'corrected' ? testId : `${testId}-chip-${kind}`} style={pillBox(size, c[spec.containerRole])}>
       <Glyph name={spec.icon} color={c[spec.colorRole]} cut={c[spec.containerRole]} size={PILL[size].icon} testID={`${testId}-chip-${kind}-icon-${spec.icon}`} />
-      <Text style={wordStyle(size, c[spec.onContainerRole])}>{kind === 'unverified' ? t('status.unverified') : t('status.sourceDeleted')}</Text>
+      <Text style={wordStyle(size, c[spec.onContainerRole])}>{kind === 'unverified' ? t('status.unverified') : kind === 'corrected' ? t('changes.corrected') : t('status.sourceDeleted')}</Text>
     </View>
   );
 }

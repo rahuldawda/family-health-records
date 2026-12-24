@@ -39,7 +39,7 @@ tags:
       id: upload-kept-pages
     direction: DOWN
     timeout: 15000
-# the review of the fx21 scan says either how much smaller it is, or that it is saved as it was (the on-device optimise step may not make this file smaller): exactly one of the two
+# the review of the fx21 scan says either how much smaller it is, or that it stays about the same; nothing failed, so never "Not optimised"
 - runFlow:
     when:
       visible:
@@ -54,7 +54,9 @@ tags:
         id: upload-made-smaller
     commands:
       - assertVisible:
-          id: upload-not-optimised
+          id: upload-same-size
+- assertNotVisible:
+    id: upload-not-optimised
 - assertNotVisible:
     id: upload-save-failed
 - tapOn:

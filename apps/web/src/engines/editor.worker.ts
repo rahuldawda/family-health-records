@@ -3,6 +3,7 @@
 // The strip asks "what does the engine see?" through the page, which forwards the question to the inspector worker; this worker has no PDF.js, no session and no network.
 import { optimiseDigital } from '@fhr/core/extraction/optimise';
 import { stripActiveContent, type Inspected } from '@fhr/core/pdf';
+import { blankPages } from '@fhr/core/pdf/blank';
 import { pageImages, pdfMetadata } from '@fhr/core/pdf/graphics';
 import type { EditorReply, EditorRequest } from './messages.ts';
 
@@ -23,9 +24,13 @@ self.addEventListener('message', (e: MessageEvent<EditorRequest | { __fhr_e2e?: 
     void Promise.all([pageImages(new Uint8Array(m.bytes)), pdfMetadata(m.picked)]).then(([r, metadata]) => self.postMessage({ type: 'imaged', id: m.id, result: { pages: r.ok ? r.pages : [], metadata } } satisfies EditorReply));
     return;
   }
+  if (m.type === 'blank') {
+    void blankPages(new Uint8Array(m.bytes)).then((r) => self.postMessage({ type: 'blanked', id: m.id, blank: r.ok ? r.blank : null } satisfies EditorReply));
+    return;
+  }
   if (m.type === 'optimise') {
     void optimiseDigital(new Uint8Array(m.bytes), { inspect, plan: m.plan }).then((r) => {
-      if (r.ok) { const out = r.bytes.slice().buffer; self.postMessage({ type: 'optimised', id: m.id, ok: true, bytes: out, pageCount: r.pageCount, removedPageCount: r.removedPageCount } satisfies EditorReply, { transfer: [out] }); }
+      if (r.ok) { const out = r.bytes.slice().buffer; self.postMessage({ type: 'optimised', id: m.id, ok: true, bytes: out, pageCount: r.pageCount, removedPageCount: r.removedPageCount, label: r.label } satisfies EditorReply, { transfer: [out] }); }
       else self.postMessage({ type: 'optimised', id: m.id, ok: false, reason: r.reason } satisfies EditorReply);
     });
     return;

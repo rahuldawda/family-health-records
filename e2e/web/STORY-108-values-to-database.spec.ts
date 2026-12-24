@@ -6,7 +6,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { db, requireEnv } from './support/app.ts';
 import { FX, fxFolder, reviewOf, save, seedWorld, word } from './support/suggestions.ts';
 
-interface Fixture { document: { date: string }; expected_removed_pages: number[]; values: { marker_code: string; value_text: string; page: number }[] }
+interface Fixture { document: { date: string }; expected_removed_pages: number[]; pages: { page: number; kind: string }[]; values: { marker_code: string; value_text: string; page: number }[] }
 const fixture = (short: string): Fixture => JSON.parse(readFileSync(join(import.meta.dirname, '../../fixtures/reports', fxFolder(short), 'expected.json'), 'utf8')) as Fixture;
 const stored = () => db().rows('select marker_code, value_original, page_no, verification_status from public.lab_values order by marker_code, value_original');
 /** The Trends read path, `rpc/chart_values` by POST with the signed-in person's own token (the function answers nothing without one). Call it before signing in. */
@@ -71,8 +71,10 @@ test('STORY-108 AC2 pages removed before storing: each value is on its page of t
   await reviewOf(page, FX(fxFolder('fx18')), w.patientA);
   await save(page);
   const removed = Number((await db().rows('select removed_page_count from public.documents'))[0]![0]);
-  expect(removed).toBeGreaterThan(0);
-  const newPage = (old: number) => old - e.expected_removed_pages.filter((p) => p < old).length;
+  const blank = e.expected_removed_pages.filter((n) => e.pages.find((x) => x.page === n)!.kind === 'blank');
+  expect(blank.length).toBe(1);
+  expect(removed).toBe(blank.length);
+  const newPage = (old: number) => old - blank.filter((p) => p < old).length;
   const got = (await stored()).map((r) => `${r[0]} ${r[1]} ${r[2]}`).sort();
   expect(got).toEqual(e.values.map((v) => `${v.marker_code} ${v.value_text} ${newPage(v.page)}`).sort());
 });

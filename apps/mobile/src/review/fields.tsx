@@ -21,19 +21,19 @@ export function ReviewField(p: { label: string; value: string; onChangeText: (v:
 }
 
 /** One choice of a list (the units), 56 dp (Calm 64), with its tick as a word-less mark and the state for TalkBack. */
-export function ChoiceRow({ label, selected, onPress, testID }: { label: string; selected: boolean; onPress: () => void; testID: string }) {
+export function ChoiceRow({ label, selected, onPress, testID, spoken }: { label: string; selected: boolean; onPress: () => void; testID: string; /** What TalkBack reads instead of the label. */ spoken?: string }) {
   const c = useColors();
   const sc = useScale();
   return (
-    <Pressable accessibilityRole="radio" accessibilityState={{ selected }} accessibilityLabel={label} testID={testID} onPress={onPress}
+    <Pressable accessibilityRole="radio" accessibilityState={{ selected }} accessibilityLabel={spoken ?? label} testID={testID} onPress={onPress}
       style={{ minHeight: sc.calm ? size.targetCalm : size.targetMain, justifyContent: 'center', paddingHorizontal: space[3], marginTop: space[1], borderWidth: 2, borderRadius: radius.md, borderColor: selected ? c.primary : c.outlineVariant, backgroundColor: selected ? c.primaryContainer : 'transparent' }}>
       <Text style={[sc.body, { color: c.onSurface }]}>{label}</Text>
     </Pressable>
   );
 }
 
-export function ErrorLine({ children, testID }: { children: ReactNode; testID: string }) {
+export function ErrorLine({ children, testID, quiet }: { children: ReactNode; testID: string; /** TalkBack is moved to it instead. */ quiet?: boolean }) {
   const c = useColors();
   const sc = useScale();
-  return <Text testID={testID} accessibilityRole="alert" accessibilityLiveRegion="polite" style={[sc.body, { color: c.error, marginTop: space[1] }]}>{children}</Text>;
+  return <Text testID={testID} accessibilityRole={quiet ? undefined : 'alert'} accessibilityLiveRegion={quiet ? 'none' : 'polite'} style={[sc.body, { color: c.error, marginTop: space[1] }]}>{children}</Text>;
 }

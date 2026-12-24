@@ -1,7 +1,9 @@
 import { createContext, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { accountIdFromToken, createSummaryController, waitingActors, type FamilyApi, type PersonChoiceController, type SummaryController, type SummaryRead, type SummaryView } from '@fhr/core';
+import { accountIdFromToken, createSummaryController, waitingActors, type FamilyApi, type PersonChoiceController, type SummaryController, type SummaryRead, type SummarySource, type SummaryView } from '@fhr/core';
 import { useOptionalPersonChoice } from '../person/usePersonChoice.ts';
 import { openValuesToCheck } from '../review/access.ts';
+
+export type SummaryPage = (source: SummarySource, o: { close: () => void; opener: unknown; look: 'standard' | 'calm'; online: boolean }) => ReactNode;
 
 /** What the Home summary slot needs (STORY-028). It is mounted by the app around Home; with no provider the slot draws nothing (the S5-0b seam). */
 export interface SummaryContextValue {
@@ -17,12 +19,14 @@ export interface SummaryContextValue {
   waiting: { by: string | null; canConfirm: boolean; onCheck?: () => void };
   /** Where a card opens its trend (S5-B7, TR-2). Absent until that screen exists: the card is then plain text, never a dead link. */
   trendHref?: (personId: string, code: string) => string;
+  /** DF-4 over Home for "See on report" (AC-8). The app supplies it; without it no card offers the button. */
+  page?: SummaryPage;
 }
 const Ctx = createContext<SummaryContextValue | null>(null);
 export const useSummary = (): SummaryContextValue | null => useContext(Ctx);
 
 /** Reads the summary of the Home person (S5-B4's choice) and keeps it in step: a new person starts a new load at once, and the connection returning retries once. */
-export function SummaryProvider({ choice, read, family, getToken, online, trendHref, children }: { choice: PersonChoiceController; read: SummaryRead; family: FamilyApi; getToken: () => Promise<string | null>; online: boolean; trendHref?: SummaryContextValue['trendHref']; children: ReactNode }) {
+export function SummaryProvider({ choice, read, family, getToken, online, trendHref, page, children }: { choice: PersonChoiceController; read: SummaryRead; family: FamilyApi; getToken: () => Promise<string | null>; online: boolean; trendHref?: SummaryContextValue['trendHref']; page?: SummaryPage; children: ReactNode }) {
   const pc = useOptionalPersonChoice(choice);
   const controller: SummaryController = useMemo(() => createSummaryController(read), [read]);
   const st = useSyncExternalStore(controller.subscribe, controller.state, controller.state);
@@ -54,6 +58,7 @@ export function SummaryProvider({ choice, read, family, getToken, online, trendH
     online,
     waiting: actors && actors.personId === personId ? { by: actors.by, canConfirm: actors.canConfirm, onCheck: () => openValuesToCheck(actors.personId) } : { by: null, canConfirm: false },
     trendHref,
-  }), [personId, st, controller, actors, online, trendHref]);
+    page,
+  }), [personId, st, controller, actors, online, trendHref, page]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

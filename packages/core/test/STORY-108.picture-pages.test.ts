@@ -14,8 +14,8 @@ const plan = (second: ReturnType<typeof bare>, pictures: boolean | null, cfg: Re
   planRemoval(classifyPages([values(), second].map((text, i) => evidenceOf({ text, graphicsAreaFraction: 0, inkCoverage: null, textState: 'ok', pictures: i === 0 ? false : pictures })), cfg), cfg).remove;
 
 describe('STORY-108 the release build', () => {
-  it('STORY-108 STORY-007 the shipped thresholds are all unset, and an image-only page is not removed', () => {
-    expect(Object.values(removalThresholds).every((v) => v === null)).toBe(true);
+  it('STORY-108 STORY-007 the shipped thresholds remove only provably blank pages, and an image-only page is not removed', () => {
+    expect(removalThresholds).toEqual({ blankOnly: true, blankInkMax: null, blankTextItemsMax: null, graphAreaMin: null, graphTextItemsMax: null, minSignals: 2, maxRemovedFraction: 0.5, removalRateTarget: 0.5 });
     for (const pictures of [true, false, null]) expect(plan(bare(2), pictures, removalThresholds)).toEqual([]);
   });
 });

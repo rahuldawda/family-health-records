@@ -1,16 +1,20 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { PRESETS, addSeries, log, buildSeries, chartOfTest, chartsOfPreset, dayMonthYear, markerName, isSigned, rowsById, selectBand, seriesInfo, spokenSigned, testGroups, unitWords, type Chart, type ChartReadResult, type ChartRow, type DocumentInfo, type PointInfo, type PresetKey, type Series } from '@fhr/core';
+import { PRESETS, addSeries, log, buildSeries, chartOfTest, chartsOfPreset, dayMonthYear, markerName, rowsById, selectBand, seriesInfo, spokenSigned, testGroups, unitWords, isSigned, resultsOf, type Chart, type ChartReadResult, type ChartRow, type DocumentInfo, type PointInfo, type PresetKey, type Series } from '@fhr/core';
 import { space } from '@fhr/ui';
 import { DisclaimerFooter } from '../DisclaimerFooter.tsx';
 import { PageTitle } from '../Heading.tsx';
+import { invalidateCounts } from '../review/access.ts';
+import { ValueSheet } from '../corrections/ValueSheet.tsx';
+import { useValueSheet } from '../corrections/useValueSheet.ts';
+import { saidValue } from '../corrections/words.ts';
+import { usePointWords } from './words.ts';
 import { AddTest } from './AddTest.tsx';
 import { PointDetails, type DetailCard } from './PointDetails.tsx';
 import { TrendChart } from './TrendChart.tsx';
 import { presetLabel } from './labels.ts';
 import { Spoken } from '../Spoken.tsx';
 import { wholeUnits } from '../Units.tsx';
-import { usePointWords } from './words.ts';
 import { useWidth } from './useSize.ts';
 
 export type TrendPlan = { kind: 'test'; code: string } | { kind: 'preset'; key: PresetKey };
@@ -23,6 +27,8 @@ export interface TrendScreenProps {
   read: (markers: string[]) => Promise<ChartReadResult>;
   /** "For Ravi" (own person: "For Asha (you)"); null with one person. The summary line starts with the name only then. */
   person: { name: string; isYou: boolean } | null;
+  /** The person's name, also when there is only one (the sheet of a value names them). */
+  personName: string;
   calm: boolean; online: boolean; wide: boolean;
   /** Values that wait to be checked, for this test or preset; the S5-A11 flow supplies the button. */
   waiting?: { count: number; canConfirm: boolean; onCheck?: () => void };
@@ -31,6 +37,12 @@ export interface TrendScreenProps {
   loadDocs?: (documentIds: string[]) => Promise<DocumentInfo[]>;
   /** Opens the report page at the value (S5-B10 supplies it). */
   onSee?: (p: PointInfo) => void;
+  /** STORY-114: present for a person who may correct this person's values. */
+  correct?: { token: () => Promise<string | null> };
+  /** STORY-114: the ids of values that were corrected, for the "Corrected" mark. */
+  loadCorrected?: () => Promise<ReadonlySet<string>>;
+  /** STORY-114: a value was corrected: whatever else shows this person's values reads them again. */
+  onChanged?: () => void;
 }
 
 type Loaded = { k: 'loading' } | { k: 'error' } | { k: 'offline' } | { k: 'ready'; series: Series[]; rows: ChartRow[] };
@@ -40,16 +52,23 @@ export function TrendScreen(p: TrendScreenProps) {
   const { t } = useTranslation();
   const [data, setData] = useState<Loaded>({ k: 'loading' });
   const markers = useMemo(() => (p.plan.kind === 'preset' ? PRESETS[p.plan.key].filter((c) => p.series.some((s) => s.markerCode === c)) : [p.plan.code]), [p.plan, p.series]);
-  const { read, personId, online } = p;
-  const run = useCallback(async () => {
-    setData({ k: 'loading' });
+  const { read, personId, online, loadCorrected } = p;
+  const [corrected, setCorrected] = useState<ReadonlySet<string>>(new Set());
+  // `quiet`: after a correction, what is drawn stays until the new values are there
+  const run = useCallback(async (quiet?: boolean) => {
+    if (!quiet) setData({ k: 'loading' });
+    void loadCorrected?.().then(setCorrected);
     const r = await read(markers);
     if (!r.ok) { setData({ k: r.code === 'offline' || !online ? 'offline' : 'error' }); return; }
     const own = r.rows.filter((x) => x.profile_id === personId);
     if (own.length !== r.rows.length) log('trends_foreign_row');
     setData({ k: 'ready', series: buildSeries(own), rows: own });
-  }, [read, markers, personId, online]);
+  }, [read, markers, personId, online, loadCorrected]);
   useEffect(() => { void run(); }, []); // eslint-disable-line react-hooks/exhaustive-deps, react-hooks/set-state-in-effect
+  // the sheet of one value: it lives here, so reading the values again does not close it; when its value left this chart, focus goes to the chart's title
+  const { sheet, open: openSheet, close: closeSheet } = useValueSheet('[data-testid="trend-title"]');
+  const [refused, setRefused] = useState(false);
+  const saved = useCallback(() => { invalidateCounts(); void run(true); p.onChanged?.(); }, [run, p.onChanged]); // eslint-disable-line react-hooks/exhaustive-deps
   const title = p.plan.kind === 'preset' ? presetLabel(t, p.plan.key) : markerName(p.plan.code);
   const personLine = p.person ? (p.person.isYou ? t('trends.personYou', { name: p.person.name }) : t('trends.person', { name: p.person.name })) : null;
   return (
@@ -64,14 +83,28 @@ export function TrendScreen(p: TrendScreenProps) {
           <button type="button" className="btn btn-primary" data-testid="trend-retry" onClick={() => void run()}>{t('common.tryAgain')}</button>
         </div>
       ) : null}
-      {data.k === 'ready' ? <TrendCharts {...p} title={title} fresh={data.series} freshRows={data.rows} /> : null}
+      {data.k === 'ready' ? <TrendCharts {...p} title={title} markers={markers} fresh={data.series} freshRows={data.rows} corrected={corrected} onCorrect={p.correct && !refused ? openSheet : undefined} /> : null}
+      {sheet && p.correct ? <ValueSheet valueId={sheet.valueId} token={p.correct.token} personName={p.person?.name ?? p.personName} online={p.online} calm={p.calm} corrected={corrected.has(sheet.valueId)} onClose={closeSheet} onSaved={saved} onRefused={() => setRefused(true)} /> : null}
       <DisclaimerFooter mode={p.calm ? 'calm' : 'standard'} />
     </div>
   );
 }
 
-function TrendCharts(p: TrendScreenProps & { title: string; fresh: Series[]; freshRows: ChartRow[] }) {
+type ChartsProps = TrendScreenProps & {
+  title: string; markers: string[]; fresh: Series[]; freshRows: ChartRow[]; corrected: ReadonlySet<string>;
+  /** Opens the sheet of one value; `from` finds what focus goes back to. Absent for a person who may not correct. */
+  onCorrect?: (valueId: string, from: string) => void;
+};
+
+/** The charts over the values as read last. A test whose last result was moved to another test has no points any more: it is never drawn from what was read before. */
+function chartsNow(charts: readonly Chart[], fresh: readonly Series[], tab: readonly Series[], markers: readonly string[]): Chart[] {
+  const now = (s: Series): Series => fresh.find((x) => x.markerCode === s.markerCode) ?? (markers.includes(s.markerCode) ? undefined : tab.find((x) => x.markerCode === s.markerCode)) ?? { ...s, points: [] };
+  return charts.map((c) => ({ ...c, series: c.series.map(now) }));
+}
+
+function TrendCharts(p: ChartsProps) {
   const { t } = useTranslation();
+  const words = usePointWords();
   const initial = useMemo<Chart[]>(() => (p.plan.kind === 'preset' ? chartsOfPreset(p.plan.key, p.fresh) : [chartOfTest(p.plan.code, p.fresh)].filter((c): c is Chart => c !== null)), [p.plan, p.fresh]);
   const [charts, setCharts] = useState<Chart[]>(initial);
   const [table, setTable] = useState<Record<number, boolean>>({});
@@ -83,11 +116,17 @@ function TrendCharts(p: TrendScreenProps & { title: string; fresh: Series[]; fre
   const [boxRef, boxWidth] = useWidth<HTMLDivElement>();
   const byId = useMemo(() => rowsById([...p.rows, ...p.freshRows]), [p.rows, p.freshRows]);
   // the charts follow the data when it is read again (Try again)
-  const current = useMemo(() => charts.map((c) => ({ ...c, series: c.series.map((s) => p.fresh.find((x) => x.markerCode === s.markerCode) ?? p.series.find((x) => x.markerCode === s.markerCode) ?? s) })), [charts, p.series, p.fresh]);
+  const current = useMemo(() => chartsNow(charts, p.fresh, p.series, p.markers), [charts, p.series, p.fresh, p.markers]);
+  const empty = current.every((c) => c.series.every((s) => resultsOf(s).length === 0));
+  const correctLabel = (id: string): string => {
+    const i = infoById.get(id); const r = current.flatMap((c) => c.series).flatMap((s) => resultsOf(s)).find((x) => x.id === id);
+    if (!i || !r) return t('changes.correct');
+    const said = isSigned(r) ? saidValue(r.text, r.unit, words).said.value : `${i.valueText} ${i.unit}`;
+    return t('changes.correctLabel', { test: i.seriesName, value: said, date: dayMonthYear(r.date) });
+  };
   const title = p.title;
-  const words = usePointWords();
   const latest = p.plan.kind === 'test' ? testGroups(p.fresh, '').flatMap((g) => g.tests).find((e) => e.code === (p.plan as { code: string }).code) : undefined;
-  const infoById = useMemo(() => { const m = new Map<string, PointInfo>(); for (const c of current) for (const s of c.series) for (const [k, v] of seriesInfo(s, byId)) m.set(k, v); return m; }, [current, byId]);
+  const infoById = (() => { const m = new Map<string, PointInfo>(); for (const c of current) for (const s of c.series) for (const [k, v] of seriesInfo(s, byId)) m.set(k, v); return m; })();
   const pointOf = (id: string) => current.flatMap((c) => c.series).flatMap((s) => s.points).find((x) => x.id === id);
   const asPrintedWord = t('trends.words.asPrinted');
   const aboutWord = t('trends.words.about');
@@ -96,7 +135,7 @@ function TrendCharts(p: TrendScreenProps & { title: string; fresh: Series[]; fre
     if (!pt || !i) return null;
     const d = i.documentId ? docs[i.documentId] : undefined;
     const lab = d ? [d.lab, d.docDate ? dayMonthYear(d.docDate) : null].filter((x): x is string => !!x).join(', ') : '';
-    return { point: pt, markerName: i.seriesName, valueText: i.valueText, unit: i.unit, lab: lab || null, docDate: d?.docDate ?? null, reported: i.reported ? { text: i.reported.text, unit: i.reported.unit, printedRange: i.printedRange ? `${i.printedRange.text} ${i.printedRange.unit}` : null } : null, rangeText: i.printedRange && i.rangeText ? [t('trends.details.range', { range: [i.printedRange.text, i.printedRange.unit, asPrintedWord].join(' ') }), i.approxRange ? [aboutWord, i.approxRange].join(' ') : ''].filter(Boolean).join(', ') : i.rangeText ? t('trends.details.range', { range: `${i.rangeText} ${i.unit}` }) : null };
+    return { corrected: p.corrected.has(id), correctLabel: correctLabel(id), point: pt, markerName: i.seriesName, valueText: i.valueText, unit: i.unit, lab: lab || null, docDate: d?.docDate ?? null, reported: i.reported ? { text: i.reported.text, unit: i.reported.unit, printedRange: i.printedRange ? `${i.printedRange.text} ${i.printedRange.unit}` : null } : null, rangeText: i.printedRange && i.rangeText ? [t('trends.details.range', { range: [i.printedRange.text, i.printedRange.unit, asPrintedWord].join(' ') }), i.approxRange ? [aboutWord, i.approxRange].join(' ') : ''].filter(Boolean).join(', ') : i.rangeText ? t('trends.details.range', { range: `${i.rangeText} ${i.unit}` }) : null };
   };
   // without a host that can open the report there is no "See on report" anywhere
   const see = p.onSee ? (id: string) => { const i = infoById.get(id); if (i) p.onSee?.(i); } : undefined;
@@ -118,6 +157,10 @@ function TrendCharts(p: TrendScreenProps & { title: string; fresh: Series[]; fre
     setAddOpen(false);
   };
   const wideDetails = p.wide && !p.calm;
+  const onCorrect = p.onCorrect;
+  // the sheet takes the place of the details: the two are never on top of each other
+  const fromPoint = onCorrect ? (id: string) => { setDetails(null); onCorrect(id, `[data-point="${CSS.escape(id)}"]`); } : undefined;
+  const fromRow = onCorrect ? (id: string) => { setDetails(null); onCorrect(id, `[data-testid="trend-row-change-${CSS.escape(id)}"]`); } : undefined;
 
   return (
     <div ref={boxRef}>
@@ -128,9 +171,10 @@ function TrendCharts(p: TrendScreenProps & { title: string; fresh: Series[]; fre
           </Spoken>
         </p>
       ) : null}
-      {current.length === 0 ? <p data-testid="trend-empty">{t('trends.chart.empty', { test: title })}</p> : null}
+      {empty ? <p data-testid="trend-empty">{t('trends.chart.empty', { test: title })}</p> : null}
       {current.map((chart, idx) => {
         const n = idx + 1;
+        if (chart.series.every((s) => resultsOf(s).length === 0)) return null;
         const names: Record<string, string> = {}; const valueTexts: Record<string, string> = {}; const uw: Record<string, string> = {}; const printed: Record<string, { text: string; unit: string; approx: string | null }> = {};
         for (const s of chart.series) {
           names[s.markerCode] = markerName(s.markerCode); uw[s.unit] = unitWords(s.unit);
@@ -139,7 +183,7 @@ function TrendCharts(p: TrendScreenProps & { title: string; fresh: Series[]; fre
         const reportedTexts: Record<string, string> = {};
         for (const s of chart.series) for (const pt of s.points) { const i = infoById.get(pt.id); if (i?.reported) reportedTexts[pt.id] = [t('trends.details.reported', { value: i.reported.text, unit: i.reported.unit }), i.printedRange ? t('trends.details.printed', { range: `${i.printedRange.text} ${i.printedRange.unit}` }) : ''].filter(Boolean).join('. '); }
         const cards = details && details.n === n ? details.ids.map(cardOf).filter((c): c is DetailCard => c !== null) : [];
-        const panel = cards.length > 0 && wideDetails ? <PointDetails cards={cards} online={p.online} panel onClose={closeDetails} onSee={see} /> : null;
+        const panel = cards.length > 0 && wideDetails ? <PointDetails cards={cards} online={p.online} panel onClose={closeDetails} onSee={see} onCorrect={fromPoint} /> : null;
         return (
           <div key={n}>
             {current.length > 1 ? <h2 data-testid={`trend-heading-${n}`}>{chart.series.map((s) => names[s.markerCode]).join(', ')}</h2> : null}
@@ -150,13 +194,14 @@ function TrendCharts(p: TrendScreenProps & { title: string; fresh: Series[]; fre
               onSelect={(code) => setCharts((cs) => cs.map((c, ci) => (ci === idx ? selectBand(c, code) : c)))}
               onOpen={(ids) => { lastFocus.current = ids[0] ?? null; setReturnFocus(null); setDetails({ ids, n, focusId: ids[0] ?? '' }); wantDocs(ids); }}
               onToggleView={() => setTable((tb) => ({ ...tb, [n]: !tb[n] }))} onSee={see} panel={panel}
+              corrected={p.corrected} onCorrect={fromRow} correctLabel={correctLabel}
               actions={idx === drawn ? (p.calm
                 ? <button type="button" className="btn btn-outlined" data-testid="trend-more" onClick={() => setMoreOpen(true)}>{t('trends.chart.moreMenu')}</button>
                 : <button type="button" className="btn btn-outlined" data-testid="trend-add" aria-disabled={p.online ? undefined : 'true'} onClick={() => { if (p.online) setAddOpen(true); }}>{p.online ? t('trends.chart.add') : t('trends.offline')}</button>) : null}
             />
             </div>
             {p.waiting && p.waiting.count > 0 ? <p className="trend-waiting" data-testid={`trend-waiting-${n}`}>{t('trends.chart.waitingMore', { count: p.waiting.count })}</p> : null}
-            {cards.length > 0 && !wideDetails ? <PointDetails cards={cards} calm={p.calm} online={p.online} onClose={closeDetails} onSee={see} /> : null}
+            {cards.length > 0 && !wideDetails ? <PointDetails cards={cards} calm={p.calm} online={p.online} onClose={closeDetails} onSee={see} onCorrect={fromPoint} /> : null}
           </div>
         );
       })}

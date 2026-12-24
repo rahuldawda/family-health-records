@@ -1,0 +1,145 @@
+# STORY-114 AC-10 on Android: the stored file is gone (seed-s114.ts lose-picture). The screen says so, offers "Try again" and "Check against your paper", and the value can still be corrected.
+# Words: CORRECTIONS.md section 3, as VR-2. Env: HDL_ID.
+appId: dev.fhr.app
+name: STORY-114 the page cannot be loaded
+tags:
+  - slice5
+  - nightly
+---
+- runFlow:
+    file: subflows/sign-in-as.yaml
+    env:
+      WHO: owner
+- runFlow:
+    file: subflows/open-trends.yaml
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: trends-row-HDL_C
+- tapOn:
+    id: trends-row-HDL_C
+- extendedWaitUntil:
+    visible:
+      id: trend-chart-1
+    timeout: 30000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: trend-point-${HDL_ID}
+- tapOn:
+    id: trend-point-${HDL_ID}
+- extendedWaitUntil:
+    visible:
+      id: trend-details
+    timeout: 15000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: trend-change-${HDL_ID}
+- tapOn:
+    id: trend-change-${HDL_ID}
+- extendedWaitUntil:
+    visible:
+      id: value-sheet
+    timeout: 15000
+- extendedWaitUntil:
+    notVisible:
+      id: value-loading
+    timeout: 30000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: review-crop-failed
+- extendedWaitUntil:
+    visible:
+      id: review-crop-failed
+    timeout: 60000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: review-crop-failed
+- assertVisible:
+    id: review-crop-failed
+    text: "We could not show the picture"
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: review-crop-paper
+- assertVisible:
+    id: review-crop-paper
+    text: "Check against your paper"
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: review-crop-retry
+- assertVisible:
+    id: review-crop-retry
+    text: "Try again"
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: review-crop-retry
+- tapOn:
+    id: review-crop-retry
+- extendedWaitUntil:
+    visible:
+      id: review-crop-failed
+    timeout: 60000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: value-correct
+- tapOn:
+    id: value-correct
+- extendedWaitUntil:
+    visible:
+      id: correct-title
+    timeout: 15000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: correct-field
+- tapOn:
+    id: correct-field
+- eraseText: 20
+- inputText: "38"
+- runFlow:
+    file: subflows/find-in-sheet.yaml
+    env:
+      ID: correct-next
+- tapOn:
+    id: correct-next
+- extendedWaitUntil:
+    visible:
+      id: reason-title
+    timeout: 15000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: reason-option-read_wrong
+- tapOn:
+    id: reason-option-read_wrong
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: reason-save
+- tapOn:
+    id: reason-save
+- extendedWaitUntil:
+    visible:
+      id: changes-done
+      text: "Value corrected."
+    timeout: 30000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: value-read-value
+- assertVisible:
+    id: value-read-value
+    text: "38"
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: value-read-corrected-${HDL_ID}
+- assertVisible:
+    id: value-read-corrected-${HDL_ID}

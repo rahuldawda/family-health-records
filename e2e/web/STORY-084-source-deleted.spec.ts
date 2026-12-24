@@ -75,7 +75,7 @@ test('STORY-084 AC1 AC2 the details of the deleted-source point say "Source dele
   const live = HGB().find((p) => p.id !== id)!;
   await openDetails(page, live.id);
   await expect(T(page, `trend-see-${live.id}`)).toHaveText('See on report');
-  await expect(T(page, 'trend-details').getByRole('button')).toHaveText(['Close', 'See on report']);
+  await expect(T(page, 'trend-details').getByRole('button')).toHaveText(['Close', 'See on report', 'Correct']);
   await expectOpensReport(page, `trend-see-${live.id}`, { valueId: live.id, page: 1, pages: 1, date: dmy(live.date), person: NAMES.other });
   await expect(T(page, `trend-detail-deleted-${live.id}`)).toHaveCount(0);
   await expect(T(page, `trend-deleted-note-${live.id}`)).toHaveCount(0);
@@ -94,7 +94,7 @@ test('STORY-084 AC3 the accessible name of the deleted-source point contains "so
   await expect(T(page, `trend-row-see-${id}`)).toHaveCount(0);
   const others = HGB().filter((x) => x.id !== id);
   for (const p of others) await expect(T(page, `trend-row-see-${p.id}`), p.date).toHaveAccessibleName(new RegExp(`^See on report: .+, ${dmy(p.date)}$`));
-  await expect(T(page, 'trend-table-1').getByRole('button'), 'one button for each row whose report is still there, and no other').toHaveCount(others.length);
+  await expect(T(page, 'trend-table-1').locator('button:not([data-testid^="trend-row-change-"])'), 'one button for each row whose report is still there, and no other').toHaveCount(others.length);
   await expect(T(page, 'trend-table-1').locator('th').last()).toHaveText('Source');
   await expectOpensReport(page, `trend-row-see-${others[0]!.id}`, { valueId: others[0]!.id, page: 1, pages: 1, date: dmy(others[0]!.date), person: NAMES.other });
 });

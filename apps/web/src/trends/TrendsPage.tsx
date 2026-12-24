@@ -9,6 +9,7 @@ import { chartApi, documentApi } from '../chart-api.ts';
 import { SeeOnReport } from '../reports/SeeOnReport.tsx';
 import { mayAnswer, openValuesToCheck, useReviewAccess } from '../review/access.ts';
 import { TestList, TrendsTab, type WaitingInfo } from './TrendsTab.tsx';
+import { correctionsApi } from '../corrections/api.ts';
 import { TrendScreen, type TrendPlan } from './TrendScreen.tsx';
 import { useWidth } from './useSize.ts';
 import { clearTrendEntry, peekTrendEntry } from '../summary/trend-entry.ts';
@@ -43,7 +44,9 @@ export function TrendsPage(p: TrendsPageProps) {
   const [sizeRef, , win] = useWidth<HTMLDivElement>();
   const resolved = p.choice && pc?.status === 'ready' ? p.choice.resolve('trends') : null;
   const personId = resolved?.personId ?? null;
-  const role = useReviewAccess(p.family, p.token, !!p.family);
+  // Calm brings its family reads as `reportApi`: the role that decides who may correct is read from either
+  const family = p.family ?? p.reportApi;
+  const role = useReviewAccess(family, p.token, !!family);
   const getToken = p.token;
   const store = useMemo(() => createTrends({
     read: async (pid) => {
@@ -117,6 +120,13 @@ export function TrendsPage(p: TrendsPageProps) {
   const me = people.find((x) => x.id === personId);
   const person = several && me ? { name: me.name, isYou: me.isYou === true } : null;
   const retry = () => { if (personId) void store.load(personId); };
+  // STORY-114: who may correct, and which values were corrected (ids only)
+  const mayCorrect = !!data && role !== 'loading' && role !== null && mayAnswer(data.personId);
+  const correctedFor = data?.personId ?? null;
+  const loadCorrected = useCallback(async (): Promise<ReadonlySet<string>> => {
+    const tk = correctedFor ? await getToken() : null;
+    return tk && correctedFor ? correctionsApi.correctedIds(tk) : new Set<string>();
+  }, [correctedFor, getToken]);
   const wide = win >= 1280;
 
   const header = !calm && p.choice ? <header className="home-bar trends-bar"><PersonBar choice={p.choice} tab="trends" online={p.online} /></header> : null;
@@ -131,7 +141,8 @@ export function TrendsPage(p: TrendsPageProps) {
     return wrap(<>
       <TrendScreen
         key={nav.plan.kind === 'test' ? nav.plan.code : nav.plan.key} plan={nav.plan} series={data.series} rows={data.rows} personId={data.personId} person={person} calm={calm}
-        online={p.online} wide={wide} onBack={back} read={async (markers) => { const tk = await getToken(); return tk ? chartApi.chartValues(tk, data.personId, markers) : { ok: false as const, status: 401, code: 'forbidden' as const, messageKey: 'chart.forbidden' }; }} loadDocs={async (ids) => { const tk = await getToken(); const r = tk ? await documentApi.documentInfo(tk, ids) : null; return r && r.ok ? r.docs : []; }} onSee={onSee}
+        online={p.online} wide={wide} onBack={back}
+        personName={me?.name ?? ''} correct={mayCorrect ? { token: getToken } : undefined} loadCorrected={loadCorrected} onChanged={() => void store.refresh()} read={async (markers) => { const tk = await getToken(); return tk ? chartApi.chartValues(tk, data.personId, markers) : { ok: false as const, status: 401, code: 'forbidden' as const, messageKey: 'chart.forbidden' }; }} loadDocs={async (ids) => { const tk = await getToken(); const r = tk ? await documentApi.documentInfo(tk, ids) : null; return r && r.ok ? r.docs : []; }} onSee={onSee}
         onOpenOwn={(code) => { stack.current[stack.current.length - 1] = { k: 'trend', plan: { kind: 'test', code } }; history.replaceState({ fhrTrends: stack.current.length - 1 }, ''); setNav({ k: 'trend', plan: { kind: 'test', code } }); }}
       />
       {seeing && reportApi && seeing.documentId ? <SeeOnReport documentId={seeing.documentId} pageNo={seeing.pageNo ?? 1} valueId={seeing.id} api={reportApi} token={getToken} online={p.online} look={calm ? 'calm' : 'standard'} onClose={() => setSeeing(null)} /> : null}

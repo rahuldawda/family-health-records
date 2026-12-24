@@ -15,11 +15,11 @@ const DB_TABLE: Record<string, { status: number; error: string }> = {
 /** The codes our own `raise exception '<code>'` statements use (P0001), the keys of DB_STATUS in authed.ts and the words the migrations raise. Only these pass to a client and a log: any other P0001 text is `server_error`.
  *  A test reads the migrations and fails when one raises a word that is not here, so the list cannot drift. */
 export const OWN_CODES: ReadonlySet<string> = new Set([
-  'adult_not_confirmed', 'already_member', 'already_saved', 'bad_request', 'cancel_window_closed', 'claim_expired', 'claim_mismatch', 'consent_missing', 'consent_outdated',
+  'adult_not_confirmed', 'already_member', 'already_saved', 'append_only', 'bad_request', 'cancel_window_closed', 'changed_meanwhile', 'claim_expired', 'claim_mismatch', 'consent_missing', 'consent_outdated',
   'contact_tick_needed', 'date_of_birth_in_future', 'deletion_open', 'deployment_full', 'disclaimer_version', 'forbidden', 'handover_invalid', 'invalid_choice', 'invalid_date', 'invalid_doc_date', 'invalid_doc_type', 'invalid_doctor', 'invalid_email', 'invalid_lab', 'invalid_markers', 'invalid_name',
-  'invalid_now', 'invalid_provider', 'invalid_relationship', 'invalid_role', 'invalid_target', 'invalid_transition', 'invalid_ui_mode', 'invalid_value', 'invite_expired', 'invite_not_allowed',
+  'invalid_now', 'invalid_provider', 'invalid_reason', 'invalid_relationship', 'invalid_role', 'invalid_target', 'invalid_transition', 'invalid_ui_mode', 'invalid_value', 'invite_expired', 'invite_not_allowed',
   'invite_unusable', 'invite_used', 'labels_not_system', 'managed_profiles_remain', 'method_not_allowed', 'move_failed', 'not_allowed', 'not_found', 'not_pending', 'not_withdrawn', 'owner_exists',
-  'owner_must_transfer', 'rate_limited', 'refusal_incomplete', 'refused', 'relationship_not_allowed', 'restore_expired', 'too_many_open_invites', 'too_many_profiles', 'unauthorized', 'under_18',
+  'owner_must_transfer', 'rate_limited', 'reason_required', 'refusal_incomplete', 'refused', 'relationship_not_allowed', 'restore_expired', 'too_many_open_invites', 'too_many_profiles', 'unauthorized', 'under_18',
   'undo_expired', 'values_without_source',
 ]);
 const SERVER_ERROR = { status: 500, body: { error: 'server_error' } } as const;

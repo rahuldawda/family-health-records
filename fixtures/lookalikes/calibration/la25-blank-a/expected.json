@@ -1,0 +1,46 @@
+{
+  "fixture_id": "la25-blank-a",
+  "synthetic": true,
+  "description": "Truly blank page",
+  "layout_tags": [
+    "lookalike",
+    "blank",
+    "calibration"
+  ],
+  "source_type": "digital_pdf",
+  "document": {
+    "type": "lab_report",
+    "date": "2026-03-14",
+    "lab_name": "Example Diagnostics Lab",
+    "doctor": "Dr. Example Referrer",
+    "patient_name": "Test Patient A",
+    "handwritten": false
+  },
+  "pages": [
+    {
+      "page": 1,
+      "kind": "values",
+      "must_keep": true,
+      "results": [
+        "212",
+        "168",
+        "42",
+        "136"
+      ]
+    },
+    {
+      "page": 2,
+      "kind": "blank",
+      "must_keep": false,
+      "results": []
+    }
+  ],
+  "expected_removed_pages": [
+    2
+  ],
+  "values": [],
+  "lookalike": {
+    "shape": "blank",
+    "set": "calibration"
+  }
+}

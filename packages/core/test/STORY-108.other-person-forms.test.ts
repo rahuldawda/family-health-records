@@ -29,6 +29,7 @@ async function auto(...pages: (string | string[])[][]) {
   return r.values.filter((v) => v.verification_status === 'auto_accepted').length;
 }
 const one = 'Patient Name: Asha Rao';
+const day = 'Sample Date: 12-01-2026';
 
 describe('STORY-108 another person, old results or another day, printed loosely, wait', () => {
   it.each(['Name of the patient Ravi Kumar', 'Name of Patient Ravi Kumar', 'Patient Name Ravi Kumar', 'Pt. Name Ravi Kumar', 'Ravi Kumar (45Y/M)', 'Ravi Kumar (45 Yrs / Male)', 'Ravi Kumar, 45/M', 'Ravi Kumar (M/45)'])('STORY-108 a second person as "%s" holds the file', async (line) => {
@@ -52,6 +53,7 @@ describe('STORY-108 control: an ordinary report is not held', () => {
     ['a date of birth and a date', [one, 'Date of Birth 01/01/1980', 'Date 12/01/2026']],
     ['a column header', [one, ['Patient Name', 'Age', 'Sex']]],
   ] as const)('STORY-108 %s', async (_n, top) => {
-    expect(await auto([...top.map((t) => (Array.isArray(t) ? [...t] : (t as string))), head, chol])).toBe(1);
+    const lines = top.map((t) => (Array.isArray(t) ? [...t] : (t as string)));
+    expect(await auto([...lines, ...(lines.some((l) => String(l).includes('2026')) ? [] : [day]), head, chol])).toBe(1);
   });
 });

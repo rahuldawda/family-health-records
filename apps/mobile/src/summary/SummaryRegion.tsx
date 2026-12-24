@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, findNodeHandle, Pressable, Text, View, type TextStyle } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import type { Summary, SummaryCard as Card, SummaryView } from '@fhr/core';
+import type { Summary, SummaryCard as Card, SummarySource, SummaryView } from '@fhr/core';
 import { radius, size as targets, space, type, typeCalm } from '@fhr/ui';
 import { useColors } from '../kit.tsx';
 import { SummaryGlyph } from './Glyph.tsx';
 import { SummaryCardView, type CardNode } from './SummaryCard.tsx';
 import { scrollHomeTo } from '../home/home-scroll.ts';
 import { takeReturnFocus } from './trend-entry.ts';
+import type { SummaryPage } from './SummaryProvider.tsx';
 
 type Look = 'standard' | 'calm';
 export interface SummaryRegionProps {
@@ -21,6 +22,10 @@ export interface SummaryRegionProps {
   waiting?: { by?: string | null; canConfirm?: boolean; onCheck?: () => void };
   /** Opens a card's trend. With it a card is one button; without it a card is plain text. */
   onOpenCard?: (code: string) => void;
+  /** DF-4 for the value a card shows (AC-8); without it no card offers "See on report". */
+  page?: SummaryPage;
+  /** Set by the region itself: a card's "See on report" was pressed; `node` takes TalkBack focus back. */
+  onSee?: (source: SummarySource, node: unknown) => void;
   onRetry?: () => void;
   /** True when the phone says it is online. Calm then offers "Try again" after a failed read (a weak signal: nothing else would start a new one). */
   online?: boolean;
@@ -74,7 +79,7 @@ function Section({ focusCode, id, title, shown, all, hidden, more, look, props, 
       <Text accessibilityRole="header" testID={`summary-${id}-title`} style={{ color: c.onSurface, fontSize: ts.title.size, lineHeight: ts.title.lineHeight, fontWeight: weight(ts.title.weight), marginBottom: space[2] }}>{title}</Text>
       {cards.map((card, i) => {
         const named = props.names?.[card.code] !== undefined ? { ...card, name: props.names[card.code]! } : card;
-        return <SummaryCardView key={card.code} card={named} look={look} onOpen={props.onOpenCard && !card.noTrend ? () => props.onOpenCard?.(card.code) : undefined} cardRef={card.code === focusCode ? back : i === shown.length ? firstAdded : undefined} onLayout={card.code === focusCode ? onReturnLayout : undefined} />;
+        return <SummaryCardView key={card.code} card={named} look={look} onOpen={props.onOpenCard && !card.noTrend ? () => props.onOpenCard?.(card.code) : undefined} cardRef={card.code === focusCode ? back : i === shown.length ? firstAdded : undefined} onLayout={card.code === focusCode ? onReturnLayout : undefined} online={props.online !== false} onSee={props.onSee && card.source ? (node) => props.onSee?.(card.source!, node) : undefined} />;
       })}
       {!open && hidden > 0 ? <ActionButton label={more} testID={`summary-${id}-more`} look={look} onPress={() => { pressed.current = true; setOpen(true); }} /> : null}
     </View>
@@ -128,8 +133,11 @@ export function SummaryRegion(props: SummaryRegionProps) {
   const c = useColors();
   const { view: v, look = 'standard', waiting } = props;
   const [focusCode] = useState(() => takeReturnFocus());
+  // DF-4 lies over Home, which stays as it was; it is held here so that a new read of the values does not close it
+  const [seeing, setSeeing] = useState<{ source: SummarySource; node: unknown } | null>(null);
   const panel = { padding: space[4], borderRadius: radius.md, backgroundColor: c.surfaceContainer, marginBottom: space[3] } as const;
   return (
+    <>
     <View testID="summary" style={{ marginBottom: space[4] }}>
       {v.kind === 'loading' ? <Body testID="summary-loading" look={look} live="polite">{t('summary.loading')}</Body> : null}
       {v.kind === 'error' ? (
@@ -164,7 +172,9 @@ export function SummaryRegion(props: SummaryRegionProps) {
           {!waiting?.canConfirm && waiting?.by ? <Body testID="summary-waiting-by" look={look}>{t('summary.waitingBy', { name: waiting.by })}</Body> : null}
         </View>
       ) : null}
-      {v.kind === 'content' ? <Content summary={v.summary} look={look} props={props} focusCode={focusCode} /> : null}
+      {v.kind === 'content' ? <Content summary={v.summary} look={look} props={{ ...props, onSee: props.page ? (source, node) => setSeeing({ source, node }) : undefined }} focusCode={focusCode} /> : null}
     </View>
+    {seeing && props.page ? props.page(seeing.source, { close: () => setSeeing(null), opener: seeing.node, look, online: props.online !== false }) : null}
+    </>
   );
 }

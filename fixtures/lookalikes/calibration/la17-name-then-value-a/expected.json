@@ -1,0 +1,47 @@
+{
+  "fixture_id": "la17-name-then-value-a",
+  "synthetic": true,
+  "description": "Test name on one line and the value on the next",
+  "layout_tags": [
+    "lookalike",
+    "name-then-value",
+    "calibration"
+  ],
+  "source_type": "digital_pdf",
+  "document": {
+    "type": "lab_report",
+    "date": "2026-03-14",
+    "lab_name": "Example Diagnostics Lab",
+    "doctor": "Dr. Example Referrer",
+    "patient_name": "Test Patient A",
+    "handwritten": false
+  },
+  "pages": [
+    {
+      "page": 1,
+      "kind": "values",
+      "must_keep": true,
+      "results": [
+        "212",
+        "168",
+        "42",
+        "136"
+      ]
+    },
+    {
+      "page": 2,
+      "kind": "values",
+      "must_keep": true,
+      "results": [
+        "132",
+        "7.1"
+      ]
+    }
+  ],
+  "expected_removed_pages": [],
+  "values": [],
+  "lookalike": {
+    "shape": "name-then-value",
+    "set": "calibration"
+  }
+}

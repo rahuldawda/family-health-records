@@ -84,10 +84,10 @@ test.describe('STORY-057 AC-6 the report screen (web)', () => {
   test('STORY-057 AC-6 the values line, five cases from the seed: waiting, mixed, all checked, none read, with the counts of the seed', async ({ page }) => {
     await signInAs(page, 'owner');
     const cases: Array<[string, Array<{ status: 'pending' | 'confirmed' }>, RegExp]> = [
-      ['v1', [{ status: 'pending' }, { status: 'pending' }, { status: 'pending' }], /3 values were read from this report\. They are not on the charts yet\./],
-      ['v2', [{ status: 'confirmed' }, { status: 'confirmed' }, { status: 'pending' }], /2 values are on the charts\. 1 are waiting to be checked\.|2 values are on the charts\. 1 is waiting to be checked\./],
-      ['v3', [{ status: 'confirmed' }, { status: 'confirmed' }], /2 values are on the charts\./],
-      ['v4', [], /No values were read from this report\. You can open it any time\./],
+      ['v1', [{ status: 'pending' }, { status: 'pending' }, { status: 'pending' }], /3 values were read from this report\. They are waiting to be checked\./],
+      ['v2', [{ status: 'confirmed' }, { status: 'confirmed' }, { status: 'pending' }], /2 values are in Trends\. 1 value is waiting to be checked\./],
+      ['v3', [{ status: 'confirmed' }, { status: 'confirmed' }], /2 values are in Trends\./],
+      ['v4', [], /The app has no values from this report\. If it has test results, check them on your own copy\./],
     ];
     for (const [key, values] of cases) {
       await db().exec(reportSql({ key, profile: lit(fam.owner.profileId), uploader: lit(fam.owner.userId), date: '2026-06-14', addedAt: '2026-06-15T05:00:00Z', values }));
@@ -103,7 +103,7 @@ test.describe('STORY-057 AC-6 the report screen (web)', () => {
     }
   });
 
-  test('STORY-057 AC-6 no control that opens something that does not exist yet (no search, filter, edit, change type, check values, thumbnails, Move to Trash); the values are listed with "See on report", which opens the value\'s page (STORY-015 AC3)', async ({ page }) => {
+  test('STORY-057 AC-6 no control that opens something that does not exist yet (no search, filter, edit, change type, thumbnails, Move to Trash); the values are listed with "See on report", which opens the value\'s page (STORY-015 AC3)', async ({ page }) => {
     await signInAs(page, 'owner');
     const signed: unknown[] = [];
     page.on('request', (r) => { if (r.url().includes('/functions/v1/sign-download') && r.method() === 'POST') signed.push(r.postDataJSON()); });
@@ -112,7 +112,7 @@ test.describe('STORY-057 AC-6 the report screen (web)', () => {
     await db().exec(`update public.lab_values set page_no = 2 where document_id = '${reportId('a6')}'`);
     const valueId = (await db().rows(`select id from public.lab_values where document_id = '${reportId('a6')}'`))[0]![0]!;
     await page.reload();
-    for (const name of [/edit/i, /change type/i, /check (values|them)/i, /move to trash/i, /^search/i, /filter/i]) await expect(page.getByRole('button', { name }), String(name)).toHaveCount(0);
+    for (const name of [/edit/i, /change type/i, /move to trash/i, /^search/i, /filter/i]) await expect(page.getByRole('button', { name }), String(name)).toHaveCount(0);
     await expect(page.getByTestId('report-values-title')).toHaveText('Values in this report');
     const see = page.getByTestId(`report-value-see-${valueId}`);
     await expect(see).toHaveText('See on report');
@@ -131,7 +131,8 @@ test.describe('STORY-057 AC-6 the report screen (web)', () => {
     // from Back to the end of the screen, in order; where the browser goes after the last control (the wrap back to Back) is not part of the claim
     const wrap = stops.indexOf('report-back');
     const interactive = stops.slice(0, wrap < 0 ? stops.length : wrap).filter((s) => s.startsWith('report-'));
-    expect(interactive).toEqual(['report-page-link-1', 'report-page-link-2', 'report-page-link-3', `report-value-see-${valueId}`, 'report-open']);
+    expect(interactive).toEqual(['report-page-link-1', 'report-page-link-2', 'report-page-link-3', 'report-check', `report-value-see-${valueId}`, 'report-open']);
+    await expect(page.getByRole('button', { name: 'Check values' })).toHaveCount(1);
     expect(await page.getByTestId('disclaimer-footer').count()).toBe(1);
     expect(await page.evaluate(() => { const f = document.querySelector('[data-testid="disclaimer-footer"]')!; const main = f.closest('main') ?? document.body; const all = [...main.querySelectorAll('*')]; return all[all.length - 1] === f || f.contains(all[all.length - 1]!); }), 'the footer is the last element').toBe(true);
     await see.click();

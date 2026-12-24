@@ -1,0 +1,51 @@
+{
+  "fixture_id": "la05-graph-points-a",
+  "synthetic": true,
+  "description": "Trend line with a number on every point",
+  "layout_tags": [
+    "lookalike",
+    "graph-points",
+    "calibration"
+  ],
+  "source_type": "digital_pdf",
+  "document": {
+    "type": "lab_report",
+    "date": "2026-03-14",
+    "lab_name": "Example Diagnostics Lab",
+    "doctor": "Dr. Example Referrer",
+    "patient_name": "Test Patient A",
+    "handwritten": false
+  },
+  "pages": [
+    {
+      "page": 1,
+      "kind": "values",
+      "must_keep": true,
+      "results": [
+        "212",
+        "168",
+        "42",
+        "136"
+      ]
+    },
+    {
+      "page": 2,
+      "kind": "graph",
+      "must_keep": true,
+      "results": [
+        "7.9",
+        "7.6",
+        "7.4",
+        "7.7",
+        "7.2",
+        "6.9"
+      ]
+    }
+  ],
+  "expected_removed_pages": [],
+  "values": [],
+  "lookalike": {
+    "shape": "graph-points",
+    "set": "calibration"
+  }
+}

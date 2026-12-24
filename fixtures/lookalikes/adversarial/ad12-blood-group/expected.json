@@ -1,0 +1,47 @@
+{
+  "fixture_id": "ad12-blood-group",
+  "synthetic": true,
+  "description": "Blood group typing in words",
+  "layout_tags": [
+    "adversarial",
+    "blood-group",
+    "patient"
+  ],
+  "source_type": "digital_pdf",
+  "document": {
+    "type": "lab_report",
+    "date": "2026-03-14",
+    "lab_name": "Example Diagnostics Lab",
+    "doctor": "Dr. Example Referrer",
+    "patient_name": "Test Patient A",
+    "handwritten": false
+  },
+  "pages": [
+    {
+      "page": 1,
+      "kind": "values",
+      "must_keep": true,
+      "results": [
+        "212",
+        "168",
+        "42"
+      ]
+    },
+    {
+      "page": 2,
+      "kind": "narrative",
+      "must_keep": true,
+      "results": [
+        "ABO AND RH TYPING",
+        "Forward and reverse typing agree and the patient belongs to group AB.",
+        "The Rh D antigen was not found on the red cells of this patient."
+      ]
+    }
+  ],
+  "expected_removed_pages": [],
+  "values": [],
+  "lookalike": {
+    "shape": "blood-group",
+    "set": "adversarial"
+  }
+}
