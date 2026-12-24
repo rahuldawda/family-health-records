@@ -933,7 +933,10 @@ for a in "$@"; do case "$a" in *.yaml) name="$(basename "$a" .yaml)" ;; esac; do
 rc=0
 timeout "${FLOW_TIMEOUT:-240}" "${real}" test --format junit --output "${MAESTRO_OUT}/${name}.xml" --debug-output "${MAESTRO_OUT}/${name}-debug" "$@" || rc=$?
 # `sh` does not pass exported bash functions on, so the shim cannot call dump_diagnostics: it records the failed flow, and run-maestro.sh dumps the diagnostics when the driver script has returned
-if [ "${rc}" -ne 0 ]; then echo "${name}" >> "${MAESTRO_OUT}/driver-failed.txt"; echo "::error title=Flow failed in a driver script::${name} (maestro exit ${rc})"; fi
+if [ "${rc}" -ne 0 ]; then
+  echo "${name}" >> "${MAESTRO_OUT}/driver-failed.txt"; echo "::error title=Flow failed in a driver script::${name} (maestro exit ${rc})"
+  bash "${FHR_REPO_ROOT}/scripts/ci/failed-flow-snapshot.sh" "${name}" || true # now, before the driver's next flow
+fi
 # after a STORY-080 flow, before the driver script's next step (the disk check): the app's code-only offline_* lifecycle lines, in order
 case "${name}" in STORY-080-*) echo "--- offline_* codes of the app after ${name}"; bash "${FHR_REPO_ROOT}/scripts/ci/print-offline-codes.sh" ;; esac
 exit "${rc}"
