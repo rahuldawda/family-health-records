@@ -49,12 +49,37 @@ for look in standard calm server-off; do
 done
 adb shell settings put system font_scale 1.0
 
-lines=$(adb logcat -d | wc -l | tr -d ' ')
-if [ "$lines" -gt 0 ]; then
-  for marker in 'Total Cholesterol' CHOL_TOTAL NON_HDL_C 'Test Patient A' 'Example Diagnostics Lab'; do
-    if adb logcat -d | grep -q "$marker"; then fail "text of the report is in logcat"; fi
+# One capture, then the same five markers as before, each a failure. A hit says what was found and who wrote it (the fixture is synthetic, so the line may be printed; 10 lines a marker).
+log=$(mktemp)
+adb logcat -d -v threadtime > "$log" || true
+who() { # $1: pid. The process name and uid: from the system's "Start proc <pid>:<name>/<uid>" line, else from ps (a process that still lives)
+  w=$(grep -o "Start proc $1:[^ ]*" "$log" | head -n 1 | cut -d: -f2 || true)
+  [ -n "$w" ] || w=$(adb shell ps -A -o PID,UID,NAME 2>/dev/null | tr -d '\r' | awk -v p="$1" '$1 == p { print $3 "/" $2 }' || true)
+  echo "${w:-unknown (the process has ended and no Start proc line is in the buffer)}"
+}
+report_marker() { # $1: marker
+  echo "--- marker found: $1 ($(grep -c -e "$1" "$log") lines; the first 10 follow)"
+  grep -e "$1" "$log" | grep -v -e 'eyJ' -e 'Bearer' | head -n 10 | while read -r day time pid tid level rest; do
+    echo "time=$day $time pid=$pid process=$(who "$pid" </dev/null) level=$level"
+    printf '  %s\n' "$rest" | cut -c1-600
   done
+}
+
+lines=$(wc -l < "$log" | tr -d ' ')
+if [ "$lines" -gt 0 ]; then
+  found=''
+  for marker in 'Total Cholesterol' CHOL_TOTAL NON_HDL_C 'Test Patient A' 'Example Diagnostics Lab'; do
+    if grep -q -e "$marker" "$log"; then report_marker "$marker"; found="$found [$marker]"; fi
+  done
+  if [ -n "$found" ]; then
+    echo "--- uids of the app and of the test driver"
+    adb shell pm list packages -U 2>/dev/null | tr -d '\r' | grep -e 'dev\.fhr\.app' -e 'dev\.mobile\.maestro' || true
+    rm -f "$log"
+    fail "text of the report is in logcat:$found"
+  fi
+  rm -f "$log"
   echo "ok: nothing of the report in logcat"
 else
+  rm -f "$log"
   echo "NOTE: logcat could not be read on this runner; the grep for the report's text did not run (say so in the PR)"
 fi
