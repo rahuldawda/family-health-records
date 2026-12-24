@@ -12,7 +12,7 @@
 | ID | Level | Given / When / Then | Planned test |
 | --- | --- | --- | --- |
 | AC-1 | pgTAP | Given the lab_values table, When a row is inserted without source page number or document id, Then the insert is rejected (NOT NULL / check constraint) | `backend/supabase/tests/STORY-015_value_source_required.test.sql` |
-| AC-2 | UI-mobile | Given a confirmed value on a trend chart, When the user taps the point and then "See on report", Then the source document opens at the source page with the row highlighted | `e2e/mobile/STORY-015-source-link.yaml` |
+| AC-2 | UI-mobile | Given a confirmed value on a trend chart, When the user taps the point and then "See on report", Then the source document opens at the source page with the row highlighted | `e2e/mobile/STORY-015-source-link.yaml`; from the report's own list and pages: `e2e/mobile/STORY-015-source-link-report.yaml` |
 | AC-3 | UI-web | Given a value in the document's values list, When the user clicks "See on report", Then the page opens with the row highlighted | `e2e/web/STORY-015-source-link.spec.ts` |
 | AC-4 | golden | Given every fixture, When values are extracted, Then each value's page number and bounding box overlap the expected row box in `expected.json` (overlap target in golden config) | `packages/core/test/golden/STORY-015.source-location.test.ts` |
 | AC-5 | unit | Given pages were removed during optimisation (STORY-007), When page numbers are stored, Then they refer to the stored (optimised) copy | `packages/core/test/STORY-015.page-mapping.test.ts` |
