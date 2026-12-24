@@ -46,3 +46,12 @@ export function printedStatus(r: PrintedRow, onCode?: (code: string) => void): S
   const v = printedValue(r.valueOriginal);
   return statusOf({ flag: r.flag, value: v?.value ?? null, bound: v?.bound ?? null, refLow: r.refLow, refHigh: r.refHigh, refText: r.refText ?? null, unit: r.unit ?? null }, onCode);
 }
+
+/** The status a screen shows, or null for none at all (design section 125): the result is neither a number nor a sign with a number ("Nil", "Trace", "2-4"), no H or L is printed and the report prints a range
+ *  or reference. High and Low are not words for it, and "No range on report" would not be true; the result and the printed reference are left to say it. */
+export function shownStatus(r: PrintedRow, onCode?: (code: string) => void): Status | null {
+  const s = printedStatus(r, onCode);
+  const inWords = (r.valueOriginal ?? '').trim() !== '' && printedValue(r.valueOriginal) === null;
+  const reference = typeof r.refLow === 'number' || typeof r.refHigh === 'number' || (r.refText ?? '').trim() !== '';
+  return s === 'no_range' && inWords && reference ? null : s;
+}
