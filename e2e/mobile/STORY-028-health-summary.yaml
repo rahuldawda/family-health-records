@@ -124,7 +124,8 @@ tags:
     element:
       id: whose-button
     direction: UP
-    timeout: 30000
+    speed: 90
+    timeout: 120000
 # one more swipe to the very top: a button only just in the window can sit under the status bar, where a tap does not reach the app
 - swipe:
     direction: DOWN

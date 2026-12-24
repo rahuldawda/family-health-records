@@ -1,0 +1,26 @@
+// STORY-073 AC3 (developer test): Chromium can keep the old answer of a @container query with a rem length when only the root font size changes and the container's width does not. Two were seen to:
+// the summary cards (17rem) and the initials in the person sheet (14rem). Both are now clamp() on cqi. A new rem container query has to be probed in a real page first (100% to 200% text and back,
+// with the element already on screen) and then listed here with what was found.
+import { readFileSync, readdirSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+
+const src = new URL('../src/', import.meta.url);
+const found = readdirSync(src, { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.css')).sort().flatMap((f) =>
+  [...readFileSync(new URL(f.replaceAll('\\', '/'), src), 'utf8').matchAll(/^\s*@container\s+([^{]*\drem[^{]*?)\s*\{/gm)].map((m) => `${f.replaceAll('\\', '/')}: ${m[1]}`));
+
+/** Probed on 24 Dec 2026 in Chromium, before layout C, 50 loads at CPU 1x and 4x, none stale. In reports.css the container's width changed with the text size, so the stale condition did not arise. */
+const PROBED = [
+  'reports/reports.css: (max-width: 35.99rem)',
+  'styles.css: calm (inline-size >= 48rem)',
+  'styles.css: calm (inline-size < 20rem)',
+  'styles.css: calm (inline-size < 48rem)',
+  'styles.css: (max-width: 25rem)',
+  'styles.css: (max-width: 12.5rem)',
+  'styles.css: (max-width: 25rem)',
+];
+
+describe('STORY-073 rem container queries', () => {
+  it('STORY-073 AC3 there is no rem @container query that was not probed for a stale answer', () => {
+    expect([...found].sort()).toEqual([...PROBED].sort());
+  });
+});

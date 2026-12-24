@@ -153,7 +153,8 @@ describe('STORY-010 AC-4 web: one press on Save is enough', () => {
     await s.answer(none);
     expect(onSave).toHaveBeenCalledTimes(1);
   });
-  it('STORY-010 the room for the checking line is there before the check, and pressing a button does not leave the field first', async () => {
+  it('STORY-010 the room for the checking line is there before the check, and pressing a button does not leave a field being typed in', async () => {
+    vi.stubGlobal('document', { querySelector: () => null, activeElement: { tagName: 'INPUT' } });
     const s = screen(none);
     expect(byId(await s.draw(), 'upload-check-room')).toBeDefined();
     expect(byId(await s.draw(), 'upload-repeat-checking')).toBeUndefined();
@@ -161,6 +162,17 @@ describe('STORY-010 AC-4 web: one press on Save is enough', () => {
       const preventDefault = vi.fn();
       (await s.el(id))['onMouseDown']({ preventDefault });
       expect(preventDefault, id).toHaveBeenCalled();
+    }
+  });
+  it('STORY-010 STORY-009 with no field being typed in the press is left alone, and the pressed button takes the focus', async () => {
+    const s = screen(match);
+    for (const id of ['upload-save', 'upload-cancel']) {
+      const preventDefault = vi.fn();
+      (await s.el(id))['onMouseDown']({ preventDefault });
+      expect(preventDefault, id).not.toHaveBeenCalled();
+      const focus = vi.fn();
+      (await s.el(id))['onClick']({ currentTarget: { focus } });
+      expect(focus, id).toHaveBeenCalled();
     }
   });
 });

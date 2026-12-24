@@ -39,9 +39,10 @@ logcat_leaks() { # $1: file, then pids. Prints "line N tag T" per leaking line; 
 
 # STORY-108 (S5-A12): text of a synthetic report in the WHOLE of logcat. Every line that holds a marker fails, unless the process that wrote it is Maestro's on-device driver (it prints the nodes of the screen it reads).
 #   logcat_marked <logcat-file> <start-mark> <end-mark> <ps-file> <marker>...
-# <logcat-file>: `adb logcat -d -v threadtime`; <start-mark>, <end-mark>: lines the caller wrote with `log` right after clearing and right before the dump (neither inside the other); <ps-file>: `adb shell ps -A -o PID,UID,NAME`; markers are fixed strings.
-# A writer is told by its pid alone, never by the tag or the text of its line: it is the driver only when the system logged `Start proc <pid>:dev.mobile.maestro[.test]/u0a<n>` before the line (with no such line in the log: ps lists the pid
-# under that exact name), the log starts no other package under that pid, and it is no pid of the app. Exit 0: no hit but the driver's; 1: a hit by anyone else; 2: nothing was checked (empty log, start mark gone
+# <logcat-file>: `adb logcat -d -v threadtime`; <start-mark>, <end-mark>: lines the caller wrote with `log` right after clearing and right before the dump (neither inside the other); <ps-file>: the output of
+# `adb shell ps -A -o PID,UID,NAME`, appended again and again while the test ran (Maestro removes its driver when it closes, so one look afterwards no longer lists it); markers are fixed strings.
+# A writer is told by its pid alone, never by the tag or the text of its line: it is the driver only when the system logged `Start proc <pid>:dev.mobile.maestro[.test]/u0a<n>` before the line (with no such line in the log: ps listed the pid
+# under that exact name), the log starts no other package under that pid, ps never listed the pid under a second name, and it is no pid of the app. With no ps sample at all nothing passes (exit 2). Exit 0: no hit but the driver's; 1: a hit by anyone else; 2: nothing was checked (empty log, start mark gone
 # because the buffer rotated, end mark missing, or no process of the app in the log). Prints the failing lines themselves: use it for synthetic fixtures only.
 logcat_marked() {
   local f="$1" mark="$2" end="$3" ps="$4"; shift 4
@@ -51,12 +52,23 @@ logcat_marked() {
     function app(n) { return n == "dev.fhr.app" || index(n, "dev.fhr.app:") == 1 }
     function shape(msg,   i, p) { for (i = 1; i <= nm; i++) while ((p = index(msg, m[i]))) msg = substr(msg, 1, p - 1) "<HIT>" substr(msg, p + length(m[i])); gsub(/[0-9]/, "#", msg); return substr(msg, 1, 200) }
     BEGIN { nm = split(ENVIRON["MARKERS"], m, "\n"); while (nm && m[nm] == "") nm--; mark = ENVIRON["MARK"]; endmark = ENVIRON["END_MARK"] }
-    part == 1 { if ($1 ~ /^[0-9]+$/) { live[$1] = $3; uid[$1] = $2; if (app($3)) isapp[$1] = 1 } next }
+    part == 1 {
+      if ($1 ~ /^[0-9]+$/ && NF >= 3) {
+        sampled = 1
+        # a process just forked and not yet named by the system: it is nobody yet, and the next sample names it (same pid, so nothing is excused by this)
+        if ($3 ~ /^(zygote|zygote64|usap32|usap64|<pre-initialized>)$/) next
+        if (($1 in live) && live[$1] != $3) two[$1] = 1
+        if (!($1 in live)) { live[$1] = $3; uid[$1] = $2; names[$1] = $3 } else if (index(" " names[$1] " ", " " $3 " ") == 0) names[$1] = names[$1] " " $3
+        if (app($3)) isapp[$1] = 1
+      }
+      next
+    }
     part == 2 {
       if (index($0, mark)) marked = 1
       if (marked && index($0, endmark)) ended = 1
       if ($3 ~ /^[0-9]+$/) wrote[$3] = 1
       if (match($0, /Start proc [0-9]+:[^ \/]+\/[^ ]+/)) {
+        starts++; t = substr($0, RSTART, RLENGTH); sub(/^Start proc [0-9]+:/, "", t); sub(/\/.*/, "", t); if (!(t in startname)) { startname[t] = 1; if (++nstart <= 20) startlist = startlist " " t }
         s = substr($0, RSTART + 11, RLENGTH - 11); pid = s; sub(/:.*/, "", pid); s = substr(s, length(pid) + 2); name = s; sub(/\/.*/, "", name); u = s; sub(/^[^\/]*\//, "", u)
         if (app(name)) { isapp[pid] = 1; appstarted = 1 }
         if (driver(name) && u ~ /^u0a[0-9]+$/ && $6 ~ /^ActivityManager:?$/) { if (!(pid in from)) from[pid] = FNR } else if (!driver(name)) other[pid] = 1
@@ -68,12 +80,14 @@ logcat_marked() {
       hit = ""; for (i = 1; i <= nm; i++) if (index($0, m[i])) hit = hit " [" m[i] "]"
       if (hit == "") next
       pid = ($3 ~ /^[0-9]+$/) ? $3 : ""
-      ok = pid != "" && !(pid in other) && !(pid in isapp) && ((pid in from) ? from[pid] < FNR : (pid in live && driver(live[pid])))
+      ok = pid != "" && !(pid in other) && !(pid in isapp) && !(pid in two) && (!(pid in live) || driver(live[pid])) && ((pid in from) ? from[pid] < FNR : (pid in live))
       tag = $6; sub(/:$/, "", tag)
       if (ok) { excused++; if (sample == "") { msg = $0; sub(/^[^:]*:[^:]*:[^:]*:/, "", msg); sample = "tag " tag " shape:" shape(msg) } next }
       bad++
       if (++shown <= 10) {
-        name = (pid in who) ? who[pid] : (pid in live) ? live[pid] "/" uid[pid] : "unknown"
+        name = (pid in who) ? who[pid] : (pid in live) ? names[pid] "/" uid[pid] : "unknown"
+        if ((pid in who) && (pid in two)) name = name " (ps: " names[pid] ")"
+        if (name == "unknown") unknown = 1
         print "hit" hit " time=" $1 " " $2 " pid=" (pid == "" ? "?" : pid) " process=" name " tag=" tag
         if ($0 !~ /eyJ|Bearer/) print "  " substr($0, 1, 600)
       }
@@ -81,7 +95,10 @@ logcat_marked() {
     END {
       found = appstarted; for (p in live) if (app(live[p]) && (p in wrote)) found = 1
       if (excused) print "NOTE: " excused " lines by the test driver (dev.mobile.maestro) hold report text; " (bad ? bad " by other processes" : "none by any other process") ". One of them: " sample
+      # an unproven writer: say what the log and the samples held, so the next run explains itself
+      if (unknown) print "logcat-proof: the log holds " starts + 0 " Start proc line(s), for:" (nstart ? startlist : " none") "; start mark " (marked ? "present" : "not in the log") "; ps samples " (sampled ? "were taken" : "are empty")
       if (bad) { print "logcat-proof: " bad " line(s) with report text were not written by the test driver"; exit 1 }
+      if (!sampled) { print "logcat-proof: no ps sample was taken, so who wrote the log could not be checked"; exit 2 }
       if (!marked) { print "logcat-proof: the start mark is not in the log (the buffer rotated), so the whole look was not checked"; exit 2 }
       if (!ended) { print "logcat-proof: the end mark is not in the log (it was cut off), so the whole look was not checked"; exit 2 }
       if (!found) { print "logcat-proof: no process of dev.fhr.app in the log, so nothing was checked"; exit 2 }
