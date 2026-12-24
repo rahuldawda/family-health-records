@@ -548,14 +548,16 @@ a.summary-card { cursor: pointer; }
 .summary--calm .summary-more { min-height: 64px; }
 .summary--calm .summary-note, .summary--calm .summary-state, .summary--calm .summary-waiting { font-size: var(--type-calm-body-size); line-height: var(--type-calm-body-line); }
 /* A marker name wraps between words only (STORY-073 AC3). Cards narrower than 17rem, which is large text on a phone, give the name room: the cards reach 8 px into the page's side space, their own
-   side space is 8 px, and the Calm name steps down to the Calm body size (never below). Only a word still wider than the card then breaks. */
+   side space is 8 px, and the Calm name steps down to the Calm body size (never below). Only a word still wider than the card then breaks.
+   No @container (max-width: 17rem) here: Chromium can keep the old answer when only the root font size changes and the section's width does not, and the words stay split. Each value is computed from the
+   section's width instead: (100cqi - 17rem) * 999 is far below the smaller value when the section is narrower than 17rem, and far above the larger one when it is wider. */
 .summary-section { container-type: inline-size; }
-@container (max-width: 17rem) {
-  .summary-grid { margin-inline: -8px; }
-  .summary-grid .summary-card { padding-inline: 8px; }
-  .summary-grid .summary-panel > .summary-see, .summary-grid .summary-see-offline { margin-inline: 8px; }
-  .summary--calm .summary-name { font-size: var(--type-calm-body-size); line-height: var(--type-calm-body-line); }
-}
+.summary-grid { margin-inline: clamp(-8px, (100cqi - 17rem) * 999, 0px); }
+.summary-grid .summary-card { padding-inline: clamp(8px, (100cqi - 17rem) * 999, var(--space-4)); }
+.summary--calm .summary-grid .summary-card { padding-inline: clamp(8px, (100cqi - 17rem) * 999, var(--space-5)); }
+.summary-grid .summary-panel > .summary-see, .summary-grid .summary-see-offline { margin-inline: clamp(8px, (100cqi - 17rem) * 999, var(--space-4)); }
+.summary-grid .summary-panel--calm > .summary-see, .summary-grid .summary-panel--calm .summary-see-offline { margin-inline: clamp(8px, (100cqi - 17rem) * 999, var(--space-5)); }
+.summary--calm .summary-name { font-size: clamp(var(--type-calm-body-size), (100cqi - 17rem) * 999, var(--type-calm-title-size)); line-height: clamp(var(--type-calm-body-line), (100cqi - 17rem) * 999, var(--type-calm-title-line)); }
 @media (forced-colors: active) { .summary-card, .summary-state, .summary-waiting { border: 1px solid CanvasText; } }
 /* S5-B8 Home widths (contract section 2): from 768 the summary needs room for two columns of cards; from 1280 Home is two columns, regions 1 to 4 on the left and the rest beside them. DOM order is unchanged. */
 /* STORY-120: the results sit in `.home-results`, which takes no box (so they are items of the page's own layout), but selectors still see it. The wider layout hangs on that wrapper,
