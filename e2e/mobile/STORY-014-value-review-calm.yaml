@@ -82,6 +82,11 @@ tags:
     direction: DOWN
     centerElement: true
     timeout: 20000
+- extendedWaitUntil:
+    visible:
+      id: review-more
+      enabled: true
+    timeout: 60000
 - tapOn:
     id: review-more
 - extendedWaitUntil:
