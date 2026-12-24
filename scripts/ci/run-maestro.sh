@@ -177,6 +177,9 @@ dump_diagnostics() { # $1: flow name
     adb shell cat /sdcard/ui.xml 2> /dev/null | tr -d '\r' | grep -o '<node [^>]*>' \
       | sed -E 's/.* text="([^"]*)".* resource-id="([^"]*)".* bounds="([^"]*)".*/id=\2 bounds=\3 text=\1/' | grep -E '^id=' | grep -v -E '^id= bounds=[][0-9,-]* text=$' \
       | grep -v -E 'eyJ|Bearer' | head -n 60
+    # Where typed keys would go (job 159452516093: Maestro reported the typing done, the field stayed empty). Ids, classes and state names only, no text of any field.
+    echo "input focus: $(adb shell dumpsys window 2> /dev/null | tr -d '\r' | grep -o -m 1 'mCurrentFocus=.*' | cut -c1-160); node: $(adb shell cat /sdcard/ui.xml 2> /dev/null | tr -d '\r' | grep -o '<node [^>]*focused="true"[^>]*>' | sed -E 's/.* resource-id="([^"]*)" class="([^"]*)".*/id=\1 class=\2/' | grep -E '^id=' | head -n 3 | paste -sd ';' -)"
+    echo "keyboard: $({ adb shell dumpsys input_method; adb shell dumpsys activity top; } 2> /dev/null | tr -d '\r' | grep -o -E '(mCurFocusedWindow|mServedView|mInputShown|mInputStarted|mInputViewStarted|mServedInputConnection)=([A-Za-z0-9_.$]*\{[^}]*\}|[^ ,]*)' | sort -u | head -n 8 | cut -c1-120 | paste -sd ' ' -)"
     # Maestro reads the screen through its own driver, and it can miss a node that uiautomator lists (job 159271130782: the Calm footer and the summary). Ids and bounds only, no text.
     echo "--- screen contents as Maestro sees them (maestro hierarchy): resource-id and bounds, at most 200 lines"
     timeout 60 maestro hierarchy 2> /dev/null | tr -d '\r' | grep -E '"(resource-id|bounds)" *:' | grep -v -E '"resource-id" *: *""' | head -n 200
