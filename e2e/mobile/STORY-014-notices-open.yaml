@@ -1,0 +1,42 @@
+# STORY-014 (design section 154), 1 of 4: the first value on "Check this value", "Yes" in the middle of the screen. run-maestro.sh (s154_checks) then reads where "Yes" and "No" are, and again after each
+# of the next two flows. Seed: seed-review.ts seed-review or seed-review-calm; 320x640, both font sizes.
+appId: dev.fhr.app
+name: STORY-014 check notices, open
+tags:
+  - slice5
+---
+- runFlow:
+    file: subflows/sign-in-as.yaml
+    env:
+      WHO: owner
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: review-card-check
+- tapOn:
+    id: review-card-check
+- extendedWaitUntil:
+    visible:
+      id: review-title
+    timeout: 30000
+- runFlow:
+    file: subflows/find-on-screen.yaml
+    env:
+      ID: review-start
+- tapOn:
+    id: review-start
+- extendedWaitUntil:
+    notVisible:
+      id: review-crop-loading
+    timeout: 60000
+- scrollUntilVisible:
+    element:
+      id: review-yes
+    direction: DOWN
+    centerElement: true
+    timeout: 30000
+- extendedWaitUntil:
+    visible:
+      id: review-yes
+      enabled: true
+    timeout: 30000

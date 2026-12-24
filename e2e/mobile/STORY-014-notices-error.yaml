@@ -1,0 +1,34 @@
+# STORY-014 (design section 154), 3 of 4: back online, the database refuses the save (review-fault.ts). "No, change it", Save, the error, Cancel: the screen under the sheet now shows the save error.
+# The screen itself is not scrolled. The keyboard is never hidden with hideKeyboard.
+appId: dev.fhr.app
+name: STORY-014 check notices, save error
+tags:
+  - slice5
+---
+- extendedWaitUntil:
+    visible:
+      id: review-yes
+      enabled: true
+    timeout: 60000
+- tapOn:
+    id: review-no
+- extendedWaitUntil:
+    visible:
+      id: review-change
+    timeout: 15000
+- tapOn:
+    id: review-change-save
+- runFlow:
+    file: subflows/find-in-sheet.yaml
+    env:
+      ID: review-save-error
+- tapOn:
+    id: review-change-cancel
+- extendedWaitUntil:
+    notVisible:
+      id: review-change
+    timeout: 15000
+- extendedWaitUntil:
+    visible:
+      id: review-yes
+    timeout: 15000

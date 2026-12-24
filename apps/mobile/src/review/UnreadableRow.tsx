@@ -57,7 +57,7 @@ export function UnreadableRow(p: {
     </View>
   ) : null;
   return (
-    <ValueFrame state={p.state} store={p.store} pictures={p.pictures} value={p.value} docDate={p.docDate} personName={p.personName} title={t('review.unread.title')} titleId="unreadable-title" onBack={p.onBack} footer={p.footer} bar={bar}>
+    <ValueFrame state={p.state} store={p.store} pictures={p.pictures} value={p.value} docDate={p.docDate} personName={p.personName} title={t('review.unread.title')} titleId="unreadable-title" onBack={p.onBack} footer={p.footer} bar={bar} after={<SaveNotices state={p.state} store={p.store} online={p.online || !may} below />}>
       <Body testID="unreadable-line">{t('review.unread.line')}</Body>
       {may ? (
         <>
@@ -83,7 +83,6 @@ export function UnreadableRow(p: {
           {error === 'unit' ? <ErrorLine testID="unreadable-unit-error">{t('review.change.unitMismatch', { test: chosen?.name ?? '' })}</ErrorLine> : null}
         </>
       ) : <Body testID="review-readonly" muted>{t('review.onlyThese', { name: p.forName })}</Body>}
-      <SaveNotices state={p.state} store={p.store} online={p.online || !may} />
     </ValueFrame>
   );
 }

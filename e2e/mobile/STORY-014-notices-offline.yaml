@@ -1,0 +1,11 @@
+# STORY-014 (design section 154), 2 of 4: flight mode is on (run-maestro.sh). "Yes" goes grey, which is when the offline note is drawn. Nothing is scrolled: the positions are read next.
+appId: dev.fhr.app
+name: STORY-014 check notices, offline
+tags:
+  - slice5
+---
+- extendedWaitUntil:
+    visible:
+      id: review-yes
+      enabled: false
+    timeout: 60000

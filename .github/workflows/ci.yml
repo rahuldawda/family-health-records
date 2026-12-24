@@ -253,6 +253,7 @@ jobs:
           node --test scripts/ci/assert-export-corrections.test.mjs scripts/ci/summary-hierarchy.test.mjs scripts/ci/telemetry-trap.test.mjs
           node --test scripts/ci/instrumented-tests.test.mjs
           node --test scripts/ci/local-font.test.mjs
+          node --test scripts/ci/review-places.test.mjs
           node scripts/ci/consent-signoffs.mjs check
       - name: Expo-pinned packages match the Expo SDK (docs/CI.md, "Expo-pinned packages")
         if: needs.changes.outputs.lint_types != 'false'
@@ -1052,7 +1053,7 @@ jobs:
       fail-fast: false
       matrix:
         # the parts of scripts/ci/android-parts.sh (scripts/ci/android-parts.test.mjs keeps the two lists equal)
-        part: [core, records, source, source-font200, upload, suggestions, duplicates, device, corrections, corrections-rest, appearance]
+        part: [core, records, source, source-font200, upload, suggestions, duplicates, device, corrections, corrections-rest, appearance, check-notices]
     permissions:
       contents: read
     env:

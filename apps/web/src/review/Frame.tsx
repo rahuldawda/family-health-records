@@ -27,7 +27,9 @@ export function ValueFrame(p: {
   useEffect(() => { setPageNo(p.value.pageNo); }, [p.value.id, p.value.pageNo]); // eslint-disable-line react-hooks/set-state-in-effect
   const whole = useWholePage(p.pictures, p.value, p.wide, pageNo, retry);
   const [step, setStep] = useState(0);
-  const kind = p.wide ? whole.k : crop.k;
+  // the crop counts as loading until it, its buttons and the hidden-row line stand in place (design section 155): the answers wait for that
+  const [settled, setSettled] = useState(false);
+  const kind = p.wide ? whole.k : settled ? crop.k : 'loading';
   useEffect(() => { p.onPicture?.(kind); }, [kind]); // eslint-disable-line react-hooks/exhaustive-deps
   // focus moves to the progress line after an answer, Undo or a new value (the title has it on arrival)
   const progress = useRef<HTMLParagraphElement>(null);
@@ -111,7 +113,7 @@ export function ValueFrame(p: {
       {titleNode}
       {progressNode}
       {report}
-      <CropPicture state={crop} alt={alt} plain={p.calm} onHidden={p.onHidden} onRetry={() => setRetry((n) => n + 1)} />
+      <CropPicture state={crop} alt={alt} plain={p.calm} onHidden={p.onHidden} onSettled={setSettled} onRetry={() => setRetry((n) => n + 1)} />
       {p.ai}
       {p.children}
       {p.footer}
