@@ -135,7 +135,7 @@ test('STORY-026 AC-8 "Show as list": the table has the same sentences, the colum
   const head = (await table.locator('th').allInnerTexts()).map(words);
   expect(head, 'the "Source" column holds "See on report"').toEqual(['Date', 'Value', 'Unit', 'Status', 'Report range', 'Source']);
   const want = LDL();
-  const rowIds = await table.locator('[data-testid^="trend-row-"]').evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')!).filter((id) => !id.startsWith('trend-row-see-')));
+  const rowIds = await table.locator('[data-testid^="trend-row-"]').evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')!).filter((id) => !id.startsWith('trend-row-see-') && !id.startsWith('trend-row-change-')));
   expect(rowIds, 'one row per point').toHaveLength(want.length);
   for (const p of want) {
     const row = T(page, `trend-row-${p.id}`);
@@ -151,7 +151,7 @@ test('STORY-026 AC-8 "Show as list": the table has the same sentences, the colum
       await expect(see, 'the spoken name tells the rows apart').toHaveAccessibleName(`See on report: LDL cholesterol, ${dmy(p.date)}`);
     }
   }
-  await expect(table.getByRole('button'), 'one button for each row with a report, and no other').toHaveCount(want.filter((p) => !p.deleted).length);
+  await expect(table.locator('button:not([data-testid^="trend-row-change-"])'), 'one button for each row with a report, and no other').toHaveCount(want.filter((p) => !p.deleted).length);
   await expect(table.getByRole('link')).toHaveCount(0);
   const newest = want.at(-1)!;
   await expectOpensReport(page, `trend-row-see-${newest.id}`, { valueId: newest.id, page: 1, pages: 1, date: dmy(newest.date), person: w.mainName });
@@ -188,7 +188,7 @@ test('STORY-026 AC-4 two values on one day: the day is a stack, tapping it lists
   // each value shows where it came from: the two reports are told apart by their lab
   await expect(T(page, `trend-detail-lab-${same[0]!.id}`)).toContainText('Sample Path Labs');
   await expect(T(page, `trend-detail-lab-${same[1]!.id}`)).toContainText('Second Lab');
-  await expect(T(page, 'trend-details').getByRole('button'), 'one "See on report" for each of the two values').toHaveText(['Close', 'See on report', 'See on report']);
+  await expect(T(page, 'trend-details').getByRole('button'), 'one "See on report" for each of the two values').toHaveText(['Close', 'See on report', 'Correct', 'See on report', 'Correct']);
   await expect(T(page, 'trend-details').getByRole('link')).toHaveCount(0);
   expect(await reportOf(same[0]!.id), 'the two values come from two reports').not.toBe(await reportOf(same[1]!.id));
   for (const p of same) await expectOpensReport(page, `trend-see-${p.id}`, { valueId: p.id, page: 1, pages: 1, date: dmy(day), person: w.mainName });
@@ -232,7 +232,7 @@ test('STORY-026 AC-6 the details: unverified and no-range points carry their wor
   await expect(T(page, `trend-detail-deleted-${unv.id}`)).toHaveCount(0);
   await expect(T(page, `trend-see-${unv.id}`)).toHaveText('See on report');
   await expect(T(page, `trend-see-${unv.id}`)).toHaveAccessibleName(`See on report: HDL cholesterol, ${dmy(unv.date)}`);
-  await expect(T(page, 'trend-details').getByRole('button')).toHaveText(['Close', 'See on report']);
+  await expect(T(page, 'trend-details').getByRole('button')).toHaveText(['Close', 'See on report', 'Correct']);
   await expectOpensReport(page, `trend-see-${unv.id}`, { valueId: unv.id, page: 2, pages: 3, date: dmy(unv.date), person: w.mainName });
   await expect(T(page, `trend-detail-${unv.id}`), 'the details are as they were').toBeVisible();
   await closeDetails(page);
