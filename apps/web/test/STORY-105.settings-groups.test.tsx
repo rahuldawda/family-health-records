@@ -12,22 +12,17 @@ const rowsIn = (html: string) => all(html, (e) => (e.attrs['class'] ?? '').split
 
 describe('STORY-105 Settings and More', () => {
   // showLeave is true for Caregiver, Member and Viewer, false for the Owner (who transfers first)
-  it.each([['owner', false, ['settings-look', 'settings-your-privacy', 'settings-about', 'signout-button']], ['caregiver, member or viewer', true, ['settings-look', 'settings-your-privacy', 'settings-leave', 'settings-about', 'signout-button']]] as const)(
+  it.each([['owner', false, ['settings-look', 'settings-your-privacy', 'settings-about']], ['caregiver, member or viewer', true, ['settings-look', 'settings-your-privacy', 'settings-leave', 'settings-about']]] as const)(
     'STORY-105 AC1 AC3 %s: the same rows in the same order, in one group', (_role, showLeave, want) => {
       const html = render(<SettingsScreen uiMode="calm" showLeave={showLeave} onSignOut={noop} />);
       expect(rowsIn(html)).toEqual([...want]);
-      // a chevron on each row that opens a page ("Sign out" opens none), hidden from screen readers
-      expect(all(html, (e) => (e.attrs['class'] ?? '').split(' ').includes('row-chevron') && e.attrs['aria-hidden'] === 'true')).toHaveLength(want.length - 1);
+      // a chevron on each row, hidden from screen readers
+      expect(all(html, (e) => (e.attrs['class'] ?? '').split(' ').includes('row-chevron') && e.attrs['aria-hidden'] === 'true')).toHaveLength(want.length);
     });
-  it('STORY-105 AC1 STORY-120 AC2 "Sign out" is there once, a button the keyboard reaches, the last row of the group', () => {
+  it('STORY-105 AC1 "Sign out" is a text button under the group, not a row', () => {
     const html = render(<SettingsScreen onSignOut={noop} />);
-    expect(all(html, (e) => e.attrs['data-testid'] === 'signout-button')).toHaveLength(1);
-    expect(rowsIn(html).at(-1)).toBe('signout-button');
-    const out = byId(html, 'signout-button')!;
-    expect(out.tag).toBe('button');
-    expect(out.attrs['tabindex']).toBeUndefined();
-    expect(out.attrs['disabled']).toBeUndefined();
-    expect(all(out, (e) => (e.attrs['class'] ?? '').split(' ').includes('row-chevron'))).toEqual([]);
+    expect(rowsIn(html)).not.toContain('signout-button');
+    expect(byId(html, 'signout-button')!.attrs['class']!.split(' ')).toContain('btn-text');
   });
   it('STORY-105 AC3 More keeps Family, Activity, Settings', () => {
     expect(rowsIn(render(<MoreScreen />))).toEqual(['more-family', 'more-activity', 'more-settings']);
