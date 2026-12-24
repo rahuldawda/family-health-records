@@ -21,12 +21,28 @@ const pagesOf = (id: string) => dump[id]!.map((p) => {
 });
 
 describe('STORY-108 a range on more than one line (Android)', () => {
-  it('STORY-108 every fixture has its characters', () => { expect(Object.keys(dump).sort()).toHaveLength(17); });
+  it('STORY-108 every fixture has its characters', () => { expect(Object.keys(dump).sort()).toHaveLength(18); });
 
   it.each(Object.keys(dump).sort())('STORY-108 %s', async (id) => {
     const got = (await readLayouts({ pages: pagesOf(id) }, ON))!.values.map((v) => ({
       marker_code: v.marker_code, value_text: v.value_original, ref_range_text: v.ref_range_text?.replace(/\s+/g, ' ') ?? null, ref_low: v.ref_low, ref_high: v.ref_high, routing: v.verification_status,
     }));
     expect(got).toEqual(expectedOf(id).map(({ marker_code, value_text, ref_range_text, ref_low, ref_high, routing }) => ({ marker_code, value_text, ref_range_text, ref_low, ref_high, routing })));
+  });
+
+  it('STORY-108 a "*" gives no letter where the page break takes the limits away', async () => {
+    expect((await readLayouts({ pages: pagesOf('rl14-page-break-star') }, ON))!.values[0]).toMatchObject({ flag: null, ref_low: null });
+  });
+
+  // the shipped floor also keeps a value with an unread range back by its confidence: with the floor out of the way only the hold does (rl13 also waits by a rule about the whole file)
+  const LOW = parseThresholds({ ...raw, autoAcceptOn: true, autoAccept: { ...raw.autoAccept, digital: 0.01 } });
+  const gate = async (id: string) => (await readLayouts({ pages: pagesOf(id) }, LOW))!.values[0];
+
+  it('STORY-108 control: a one-line range passes that gate', async () => {
+    expect(await gate('rc02-one-line-limits')).toMatchObject({ hold: null, verification_status: 'auto_accepted' });
+  });
+
+  it.each(['rl01-two-sex-lines', 'rl13-band-above', 'rl05-page-break', 'rl12-word-in-value-column'])('STORY-108 %s: held as range_second_line', async (id) => {
+    expect(await gate(id)).toMatchObject({ hold: 'range_second_line', verification_status: 'pending' });
   });
 });

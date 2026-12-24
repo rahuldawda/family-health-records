@@ -1,8 +1,10 @@
 // STORY-108: a result's stored range words come only from its own value line. Where anything says the printed range goes on, above or below, the words end in "…", there are no limits
 // and no status, and the value is held. No text of another line is ever stored.
 import { describe, expect, it } from 'vitest';
-import { parsePage, type TextItem } from '../src/extraction/parse.ts';
+import { parsePage, type PositionedText, type TextItem } from '../src/extraction/parse.ts';
 import { extractValues } from '../src/extraction/extract.ts';
+import { parseThresholds } from '../src/extraction/route.ts';
+import raw from '../src/extraction/thresholds.json' with { type: 'json' };
 import { cells, pageOf, type Row } from './helpers/page.ts';
 
 const under = (text: string): Row => cells('', '', '', text);
@@ -92,6 +94,16 @@ describe('STORY-108 a range that may go on over a page break', () => {
     expect(two(cells('', 'CLIA', '', 'Female: 12.0 - 15.0'))).toMatchObject({ ref_low: null, verification_status: 'pending' });
   });
 
+  it.each([['*', null], ['L', 'L'], ['H', 'H']])('STORY-108 a "%s" beside the value: only the laboratory\'s own letter is kept over the break', (mark, flag) => {
+    const starred = pageOf([cells('Haemoglobin', '12.5', 'g/dL', '13.0 - 17.0', mark)]);
+    const [v] = extractValues([starred, pageOf([under('Female: 12.0 - 15.0')], { page: 2 })], { source: 'digital' });
+    expect(v).toMatchObject({ flag, ref_low: null, ref_range_text: '13.0 - 17.0\u2026' });
+  });
+
+  it('STORY-108 control: with no page break the "*" still reads against the limits', () => {
+    expect(extractValues([pageOf([cells('Haemoglobin', '12.5', 'g/dL', '13.0 - 17.0', '*')])], { source: 'digital' })[0]).toMatchObject({ flag: 'L', ref_low: 13 });
+  });
+
   it.each([
     ['another result', cells('HDL Cholesterol', '45', 'mg/dL', '> 40')],
     ['a comment', cells('End of report')],
@@ -100,6 +112,25 @@ describe('STORY-108 a range that may go on over a page break', () => {
     ['a fasting note', under('Fasting: 10-12 hrs')],
   ])('STORY-108 control: the next page opens with %s', (_what, row) => {
     expect(two(row)).toMatchObject({ ref_range_text: '13.0 - 17.0', ref_low: 13, ref_high: 17 });
+  });
+});
+
+// At the shipped floor a range that is not read also lowers the confidence below it, so only a floor out of the way shows that the hold alone keeps the value back.
+describe('STORY-108 a cut range is held for that reason', () => {
+  const LOW = parseThresholds({ ...raw, autoAcceptOn: true, autoAccept: { ...raw.autoAccept, digital: 0.01 } });
+  const gate = (...pages: PositionedText[]) => extractValues(pages, { source: 'digital', thresholds: LOW })[0];
+  const hb = cells('Haemoglobin', '13.5', 'g/dL', '13.0 - 17.0');
+
+  it('STORY-108 control: the same row uncut passes the gate', () => {
+    expect(gate(pageOf([hb]))).toMatchObject({ hold: null, verification_status: 'auto_accepted' });
+  });
+
+  it.each([
+    ['a band below', [pageOf([hb, under('Female: 12.0 - 15.0')])]],
+    ['a band above', [pageOf([under('Male:'), hb])]],
+    ['a page break', [pageOf([hb]), pageOf([under('Female: 12.0 - 15.0')], { page: 2 })]],
+  ])('STORY-108 with everything else right, %s holds it as range_second_line', (_what, pages) => {
+    expect(gate(...pages)).toMatchObject({ hold: 'range_second_line', verification_status: 'pending', chart_eligible: false });
   });
 });
 

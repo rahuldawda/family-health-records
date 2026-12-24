@@ -44,6 +44,10 @@ export const CASES = [
     values: [v('HGB', '13.5', '13.0 - 17.0\u2026', true)],
   },
   {
+    id: 'rl14-page-break-star', what: 'a "*" read against limits that the page break takes away gives no letter', pages: [[row(760, 'Hemoglobin', '12.5 *', 'g/dL', '13.0 - 17.0')], [under(172, 'Female: 12.0 - 15.0')]],
+    values: [v('HGB', '12.5', '13.0 - 17.0\u2026', true)],
+  },
+  {
     id: 'rl06-longer-than-200', what: 'more lines than the stored text can hold', pages: [[row(172, 'Total Cholesterol', '210', 'mg/dL', LONG[0]), ...LONG.slice(1).map((t, i) => under(185 + i * 13, t))]],
     values: [v('CHOL_TOTAL', '210', `${LONG[0]}\u2026`, true)],
   },

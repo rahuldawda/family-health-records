@@ -445,7 +445,7 @@ const cut = (words: string): string => `${words.slice(0, MAX_RANGE_TEXT - 1)}\u2
 const hasLimits = (text: string | null, low: number | null, high: number | null): boolean => low !== null || high !== null || (text !== null && ((RE_LIMIT.test(text) && !RE_DATE.test(text)) || isBandLabel(text)));
 
 /** A result at the foot of a page whose range may go on over the break, and where its value and range columns start. */
-export interface OpenRange { row: ParsedRow; valueLeft: number; rangeX: number }
+export interface OpenRange { row: ParsedRow; valueLeft: number; rangeX: number; /** The mark printed beside the value is "*": a High or Low worked out from it and the limits goes with the limits. */ starred: boolean }
 
 /** True when the page opens, before its first result, with a band in that range column: the range at the foot of the page before may go on there. */
 export function rangeRunsOnTop(page: unknown, { valueLeft, rangeX }: Pick<OpenRange, 'valueLeft' | 'rangeX'>): boolean {
@@ -458,9 +458,9 @@ export function rangeRunsOnTop(page: unknown, { valueLeft, rangeX }: Pick<OpenRa
 }
 
 /** The same row when its range goes on over a page break: no bounds, and the words end in "…". */
-export function cutAtPageBreak(row: ParsedRow): ParsedRow {
+export function cutAtPageBreak({ row, starred }: Pick<OpenRange, 'row' | 'starred'>): ParsedRow {
   const words = row.ref_range_text?.replace(/\u2026$/, '') ?? null;
-  return { ...row, ref_range_text: words === null || words.length > MAX_RANGE_TEXT ? words : cut(words), ref_low: null, ref_high: null, range_scale_mismatch: false, range_continues: true };
+  return { ...row, flag_printed: starred ? null : row.flag_printed, ref_range_text: words === null || words.length > MAX_RANGE_TEXT ? words : cut(words), ref_low: null, ref_high: null, range_scale_mismatch: false, range_continues: true };
 }
 
 /** The rows of a page and the state the next page continues from; null when the page cannot be read (not an object, items not a list, a bad box). Never throws. */
@@ -606,7 +606,7 @@ export function readPage(page: unknown, carry?: PageState): { rows: ParsedRow[];
         held: r.held || otherNamed || beside !== null,
       };
       rows.push(row);
-      foot.set(r.seg, s.rangeX !== null && !s.reversed && hasLimits(s.ref_range_text, row.ref_low, row.ref_high) ? { row, valueLeft: Math.min(...s.valueRects.map((v) => v.x)), rangeX: s.rangeX } : null);
+      foot.set(r.seg, s.rangeX !== null && !s.reversed && hasLimits(s.ref_range_text, row.ref_low, row.ref_high) ? { row, valueLeft: Math.min(...s.valueRects.map((v) => v.x)), rangeX: s.rangeX, starred: s.flag === '*' } : null);
     }
     rows.sort((a, b) => a.bbox[1] - b.bbox[1] || a.bbox[0] - b.bbox[0]);
     state.reportNames = names;
