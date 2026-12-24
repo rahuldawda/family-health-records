@@ -101,7 +101,7 @@ html[data-ui-mode='calm'] .report-page-entry { min-height: 64px; }
 .report-value-table .report-value-number { white-space: nowrap; }
 .report-value-table .report-see { width: auto; white-space: nowrap; margin: 0; padding-inline: var(--space-3); }
 .report-value-state { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
-.report-value-table .range-chip, .report-value-table .report-chip { flex-wrap: nowrap; white-space: nowrap; }
+.report-value-table .range-status, .report-value-table .range-chip, .report-value-table .report-chip { flex-wrap: nowrap; white-space: nowrap; }
 /* the table is stacked where its own box is too narrow for it (200% text, a narrow column); rem follows the text size */
 .report-value-wrap { container-type: inline-size; }
 @container (max-width: 35.99rem) {
@@ -110,7 +110,7 @@ html[data-ui-mode='calm'] .report-page-entry { min-height: 64px; }
   .report-value-table tr { border: 1px solid var(--color-outline-variant); border-radius: var(--radius-md); margin-bottom: var(--space-3); padding: var(--space-2); }
   .report-value-table th, .report-value-table td { border-bottom: 0; overflow-wrap: break-word; }
   .report-value-table td:empty { display: none; }
-  .report-value-table .report-value-number, .report-value-table .report-see, .report-value-table .range-chip, .report-value-table .report-chip { white-space: normal; }
+  .report-value-table .report-value-number, .report-value-table .report-see, .report-value-table .range-status, .report-value-table .range-chip, .report-value-table .report-chip { white-space: normal; }
   .report-value-table td[data-label]:not(:empty)::before { content: attr(data-label) ': '; }
   .report-value-table .report-see { width: 100%; }
 }

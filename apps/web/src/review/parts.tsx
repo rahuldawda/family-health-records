@@ -121,7 +121,7 @@ export function CropPicture({ state, alt, onRetry, extra, plain = false }: { sta
       <div className="review-crop" data-testid="review-crop" role="group" aria-label={t('review.crop.label')}>
         {state.k === 'loading' ? <p role="status" className="review-crop-loading" data-testid="review-crop-loading">{t('review.crop.loading')}</p> : null}
         {state.k === 'ready' ? (
-          <div className="review-crop-scroll" tabIndex={0} role="region" aria-label={t('review.crop.label')}><PageImage eager src={state.crop.src} alt={alt} highlight={plain ? null : padHighlight(state.crop.row)} scale={STEPS[step] ?? 1} /></div>
+          <div className="review-crop-scroll" tabIndex={0} role="region" aria-label={t('review.crop.label')}><PageImage eager src={state.crop.src} alt={alt} highlight={plain ? null : padHighlight(state.crop.row)} width={`${(STEPS[step] ?? 1) * 100}%`} /></div>
         ) : null}
         {state.k === 'failed' ? (
           <div className="review-crop-failed">

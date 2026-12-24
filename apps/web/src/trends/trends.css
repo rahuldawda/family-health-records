@@ -169,3 +169,6 @@ html[data-ui-mode='calm'] .trend-value { font-size: 44px; line-height: 52px; }
 /* as a table, the test's name and its value are one line: a box too narrow for that makes card rows (useTableFit) */
 .trend-table-wrap:not(.trend-table-wrap--cards) .trend-valuecell { white-space: nowrap; }
 .trend-nochart-note { display: block; }
+/* the hover colour keeps the card's corners */
+.trends-rows li:first-child .trends-row { border-start-start-radius: var(--radius-md); border-start-end-radius: var(--radius-md); }
+.trends-rows li:last-child .trends-row { border-end-start-radius: var(--radius-md); border-end-end-radius: var(--radius-md); }
