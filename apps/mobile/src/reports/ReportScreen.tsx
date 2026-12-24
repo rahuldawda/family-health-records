@@ -70,11 +70,15 @@ export function ReportScreen(p: ReportScreenProps) {
   const lineText = valuesParts(r.values, { isPdf: !r.photo, dated: !!r.documentDate }).map((x) => words[x.key](x.n)).join(' ');
   const askName = contactName(process.env.EXPO_PUBLIC_PRIVACY_CONTACT_NAME);
   const ask = !r.mayChange ? null : askName ? t('changes.reportRemoveAskNamed', { name: askName }) : t('changes.reportRemoveAsk');
+  // "Check values" stands directly under the line, above the list, however long the list is (DF-3 region 3)
   const valuesLineEl = (
-    <View style={{ flexDirection: 'row', gap: space[2], padding: space[3], borderRadius: 12, backgroundColor: c.surfaceContainer, marginBottom: space[4] }}>
-      <Text importantForAccessibility="no" accessibilityElementsHidden style={[sc.body, { color: c.onSurface }]}>{INFO}</Text>
-      <Text testID="report-values-line" style={[sc.body, { flex: 1, color: c.onSurface }]}>{lineText}</Text>
-    </View>
+    <>
+      <View style={{ flexDirection: 'row', gap: space[2], padding: space[3], borderRadius: 12, backgroundColor: c.surfaceContainer, marginBottom: space[4] }}>
+        <Text importantForAccessibility="no" accessibilityElementsHidden style={[sc.body, { color: c.onSurface }]}>{INFO}</Text>
+        <Text testID="report-values-line" style={[sc.body, { flex: 1, color: c.onSurface }]}>{lineText}</Text>
+      </View>
+      {p.onCheck && !r.inTrash ? <Button kind="primary" testID="report-check" label={t('reports.report.checkValues')} onPress={p.onCheck} /> : null}
+    </>
   );
   // a report in Trash opens no page
   const entries = !!p.onPage && !r.inTrash && r.pages !== null && r.pages > 0;
@@ -97,7 +101,6 @@ export function ReportScreen(p: ReportScreenProps) {
       {r.removedPages > 0 ? <Body testID="report-removed-pages">{t('reports.report.removed', { count: r.removedPages })}</Body> : null}
       {p.values ? p.values(valuesLineEl) : valuesLineEl}
       {r.inTrash ? <IconLine icon={CROSS} testID="report-in-trash" style={[sc.body, { color: c.onSurface }]}>{t('reports.report.inTrash', { count: r.inTrash.daysLeft })}</IconLine> : null}
-      {p.onCheck && !r.inTrash ? <Button kind="primary" testID="report-check" label={t('reports.report.checkValues')} onPress={p.onCheck} /> : null}
       {ask ? (
         <View style={{ flexDirection: 'row', gap: space[2], marginBottom: space[4] }}>
           <Text importantForAccessibility="no" accessibilityElementsHidden style={[sc.body, { color: c.onSurface }]}>{INFO}</Text>

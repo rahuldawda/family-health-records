@@ -22,7 +22,7 @@ export function ReportHost(p: { documentId: string; api: FamilyApi; token: () =>
   // "Check values": the one entry into Values to check, for this report's person, at this report, only for who may answer (the role is read once per sign-in)
   const role = useReviewAccess(p.api, p.token, st.view !== null && st.view.counts.waiting > 0);
   const view = st.view;
-  const check = view && view.counts.waiting > 0 && view.trashDays === null && !view.report.unknownVersion && role !== 'loading' && role !== null && mayAnswer(view.report.profileId)
+  const check = view && view.counts.waiting > 0 && view.trashDays === null && view.mayChange && !view.report.unknownVersion && role !== 'loading' && role !== null && mayAnswer(view.report.profileId)
     ? () => openValuesToCheck(view.report.profileId, view.report.id) : undefined;
   useEffect(() => { clearReturning(); }, []);
   useEffect(() => { void load(p.documentId); }, [load, p.documentId]);

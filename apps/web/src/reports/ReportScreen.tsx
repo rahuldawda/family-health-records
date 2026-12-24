@@ -63,7 +63,13 @@ export function ReportScreen(p: ReportScreenProps) {
     noDate: () => t('upload.values.noDate'),
   };
   const lineText = valuesParts(r.values, { isPdf: !r.photo, dated: !!r.documentDate }).map((x) => words[x.key](x.n)).join(' ');
-  const valuesLineEl = <p className="report-values" data-testid="report-values-line">{lineText}</p>;
+  // "Check values" stands directly under the line, above the list, however long the list is (DF-3 region 3)
+  const valuesLineEl = (
+    <>
+      <p className="report-values" data-testid="report-values-line">{lineText}</p>
+      {p.onCheck && !r.inTrash ? <button type="button" className="report-open" data-testid="report-check" onClick={p.onCheck}>{t('reports.report.checkValues')}</button> : null}
+    </>
+  );
   const pagesLine = r.pages !== null ? <p data-testid="report-pages">{t('common.pages', { count: r.pages })}</p> : null;
   const removedLine = r.removedPages > 0 ? <p data-testid="report-removed-pages">{t('reports.report.removed', { count: r.removedPages })}</p> : null;
   // a report in Trash opens no page
@@ -100,7 +106,6 @@ export function ReportScreen(p: ReportScreenProps) {
       {p.values ? p.values(valuesLineEl) : valuesLineEl}
       {r.inTrash ? <p className="report-trash" data-testid="report-in-trash">{t('reports.report.inTrash', { count: r.inTrash.daysLeft })}</p> : (
         <>
-          {p.onCheck ? <button type="button" className="report-open" data-testid="report-check" onClick={p.onCheck}>{t('reports.report.checkValues')}</button> : null}
           <button
             type="button" className={p.onCheck ? 'report-open report-open--outlined' : 'report-open'} data-testid="report-open" aria-disabled={disabled || undefined}
             aria-describedby={!online ? 'report-open-copy report-open-offline' : 'report-open-copy'} onClick={() => { if (!disabled) p.onOpen(); }}

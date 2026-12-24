@@ -93,6 +93,22 @@ describe('STORY-014 the ways from Reports into Values to check (web)', () => {
     expect(b.path()).toBe('/');
   });
 
+  it('STORY-014 AC-7 no "Check values" when the report\'s own fresh read says the role may no longer change it (the kept role is older)', async () => {
+    browser('/reports/d1');
+    const before = await host('owner', [value('pending')]);
+    expect(before().onCheck).toBeDefined();
+    h.cells.length = 0; h.effects.length = 0;
+    const after = await host('viewer', [value('pending')]);
+    expect(after().onCheck).toBeUndefined();
+  });
+
+  it('STORY-014 "Check values" stands directly under the values line, before the list, whatever the list is doing', () => {
+    for (const listed of [<ul data-testid="report-values" />, <p data-testid="report-values-loading" />, <div data-testid="report-values-error" />]) {
+      const out = draw(<ReportScreen {...screen} onCheck={() => {}} values={(line) => <section>{line}{listed}</section>} />);
+      expect(out).toMatch(/data-testid="report-values-line">[^<]*<\/p><button type="button" class="report-open" data-testid="report-check">Check values<\/button><(ul|p|div) data-testid="report-values/);
+    }
+  });
+
   for (const [who, role, values] of [['a viewer', 'viewer', [value('pending')]], ['a member, on another person', 'member', [value('pending')]], ['anyone, with nothing waiting', 'owner', [value('confirmed')]]] as const) {
     it(`STORY-014 AC-7 no "Check values" for ${who}`, async () => {
       browser('/reports/d1');

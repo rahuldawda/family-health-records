@@ -74,6 +74,17 @@ export function createReportsList(port: ReportsPort, pageSize: number = PAGE_SIZ
     return { ok: true, rows: p.docs.map((d) => ({ ...d, counts: counts.get(d.id) ?? NO_VALUES })), hasMore: p.hasMore };
   }
 
+  /** Pages from the top until at least `count` reports are read, or there are no more. */
+  async function readAgain(mine: number, count: number): Promise<PortResult<{ rows: ReportRowView[]; hasMore: boolean }>> {
+    const rows: ReportRowView[] = [];
+    for (let after: TimelineCursor | undefined; ; after = cursorOf(rows.at(-1)!)) {
+      const r = await readPage(mine, after);
+      if (!r.ok) return r;
+      rows.push(...r.rows);
+      if (!r.hasMore || rows.length >= count || r.rows.length === 0) return { ok: true, rows, hasMore: r.hasMore };
+    }
+  }
+
   /** Starts over for a person (or Everyone): the old rows are gone at once, `loading` shows, then the first page. */
   async function load(next: ReportsScope, force = false): Promise<void> {
     // The same person, already loaded (or loading): keep the list as it is, so coming Back from a report finds every page the person had loaded.
@@ -100,14 +111,16 @@ export function createReportsList(port: ReportsPort, pageSize: number = PAGE_SIZ
   }
 
   /**
-   * The kept list against the server, quietly (nothing shows while it runs): the first page is read again and rows the server no longer returns are dropped. A refusal, or no
-   * membership, removes every row and shows the error; no connection or a server fault leaves what is drawn.
+   * The kept list against the server, quietly (nothing shows while it runs): as many reports as are kept are read again, and a kept row that this read does not hold is dropped
+   * (one pushed past it by newer reports comes back with "Show older reports"). A refusal, or no membership, removes every row and shows the error; no connection or a server fault
+   * leaves what is drawn.
    */
   async function recheck(): Promise<void> {
     const s = scope;
     if (!s || !port.member || (state.status !== 'ready' && state.status !== 'empty')) return;
     const mine = seq;
-    const [who, page, years] = await Promise.all([safe(() => port.member!()), readPage(mine, undefined), safe(() => port.years({ profileIds: s.profileIds }))]);
+    const kept = new Set(state.rows.map((r) => r.id));
+    const [who, page, years] = await Promise.all([safe(() => port.member!()), readAgain(mine, kept.size), safe(() => port.years({ profileIds: s.profileIds }))]);
     if (mine !== seq) return;
     if ((!who.ok && who.refused) || (who.ok && !who.member) || (!page.ok && page.refused) || (!years.ok && years.refused)) {
       seq++;
@@ -117,11 +130,8 @@ export function createReportsList(port: ReportsPort, pageSize: number = PAGE_SIZ
     }
     if (!page.ok || !years.ok) return;
     const fresh = new Map(page.rows.map((r) => [r.id, r]));
-    // the last kept row the fresh first page reaches: a kept row up to there that the page does not hold is gone
-    let edge = state.rows.reduce((n, r, i) => (fresh.has(r.id) ? i : n), -1);
-    if (!page.hasMore) edge = state.rows.length - 1;
-    else if (edge < 0) edge = Math.min(pageSize, state.rows.length) - 1;
-    let rows = state.rows.flatMap((r, i) => { const now = fresh.get(r.id); return now ? [now] : i <= edge ? [] : [r]; });
+    // a row added while this ran ("Show older reports") was read just now, so it stays
+    let rows = state.rows.flatMap((r) => { const now = fresh.get(r.id); return now ? [now] : kept.has(r.id) ? [] : [r]; });
     if (rows.length === 0) rows = page.rows;
     total = Math.max(years.years.length, rows.length);
     keep(rows, years.years);

@@ -38,6 +38,22 @@ describe('STORY-025 AC-5 the kept list after Back', () => {
     expect(t.ids()).toEqual(['b', 'c', 'd']);
     expect(t.list.state().status).toBe('ready');
   });
+  it('STORY-025 AC-5 a report on an older page that the server no longer returns is dropped too, and nothing not yet shown is added', async () => {
+    const t = await kept();
+    t.w.docs = ALL.filter((d) => d.id !== 'd');
+    await t.back();
+    expect(t.ids()).toEqual(['a', 'b', 'c']);
+    expect(t.list.state().status).toBe('ready');
+    expect(t.list.state().hasMore).toBe(true);
+  });
+  it('STORY-025 AC-5 a kept row pushed past what was read again (a newer report arrived) comes back with "Show older reports"', async () => {
+    const t = await kept();
+    t.w.docs = [doc('z', '2026-06-01'), ...ALL];
+    await t.back();
+    expect(t.ids()).toEqual(['a', 'b', 'c']);
+    await t.list.showOlder();
+    expect(t.ids()).toEqual(['a', 'b', 'c', 'd', 'e']);
+  });
   it('STORY-025 AC-5 nothing left to read (removed from the family by the server\'s rules): the list is empty', async () => {
     const t = await kept();
     t.w.docs = [];

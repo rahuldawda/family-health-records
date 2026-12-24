@@ -39,6 +39,8 @@ vi.mock('../src/reports/hooks.ts', async (original) => ({ ...(await original<typ
 vi.mock('../src/review/index.ts', async (original) => ({ ...(await original<typeof import('../src/review/index.ts')>()), openValuesToCheck: (...a: string[]) => { h.opened.push(a); } }));
 const { ReportsContent } = await import('../src/reports/ReportsTab.tsx');
 const { ReportHost } = await import('../src/reports/ReportHost.tsx');
+const { ReportScreen } = await import('../src/reports/ReportScreen.tsx');
+const { View } = await import('react-native');
 const { clearReviewAccess } = await import('../src/review/access.ts');
 
 type Role = 'owner' | 'caregiver' | 'member' | 'viewer';
@@ -89,6 +91,22 @@ describe('STORY-014 the ways from Reports into Values to check (Android)', () =>
       expect(h.opened).toEqual([[person, 'd1']]);
     });
   }
+  it('STORY-014 AC-7 no "Check values" when the report\'s own fresh read says the role may no longer change it (the kept role is older)', async () => {
+    expect(await report('owner', 'p2')).toContain('data-testid="report-check"');
+    h.cells.length = 0; h.effects.length = 0;
+    expect(await report('viewer', 'p2')).not.toContain('report-check');
+  });
+
+  it('STORY-014 "Check values" stands directly under the values line, before the list, whatever the list is doing', () => {
+    const view = { id: 'd1', type: 'lab_report', documentDate: '2026-06-14', lab: null, doctor: null, personName: 'Asha Synthetic', adder: { kind: 'you' as const }, addedOn: '2026-06-15', pages: 1, removedPages: 0, labels: [], handwritten: false, values: { read: 2, checked: 0, waiting: 2 } };
+    for (const id of ['report-values', 'report-values-loading', 'report-values-error']) {
+      const out = draw(<ReportScreen report={view} online onBack={() => {}} onRetry={() => {}} status="idle" onCheck={() => {}} values={(line) => <>{line}<View testID={id} /></>} />);
+      const at = (testid: string) => out.indexOf(`data-testid="${testid}"`);
+      expect(at('report-check')).toBeGreaterThan(at('report-values-line'));
+      expect(at('report-check')).toBeLessThan(at(id));
+    }
+  });
+
   for (const [role, person, status] of [['viewer', 'p1', 'pending'], ['member', 'p2', 'pending'], ['owner', 'p1', 'confirmed']] as const) {
     it(`STORY-014 AC-7 no "Check values" for ${role} on ${person} with a ${status} value`, async () => {
       expect(await report(role, person, status)).not.toContain('report-check');
