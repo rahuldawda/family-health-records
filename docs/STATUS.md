@@ -1,4 +1,4 @@
-# Status (24 Dec 2026, after #174)
+# Status (24 Dec 2026, after #176)
 
 The team merges each open PR once it is green and reviewed (owner's go-ahead, 23 Dec 2026), reports progress every day, asks when a requirement
 is unclear, and assumes nothing. Older history (slices 0 to 3, deploys 1 to 3): [archive/STATUS-2026-12-20.md](archive/STATUS-2026-12-20.md).
@@ -10,7 +10,7 @@ is unclear, and assumes nothing. Older history (slices 0 to 3, deploys 1 to 3): 
 | --- | --- | --- | --- | --- |
 | with #170 | 43, 75% | 47, 75% | 46, 92% | **136, 80%** |
 | with #171 | 47, 82% | 51, 81% | 49, 98% | **147, 86%** |
-| **`main` with #174** | 53, 93% | 57, 90% | 49, 98% | **159, 94%** |
+| **`main` with #174 and #176** | 53, 93% | 57, 90% | 49, 98% | **159, 94%** |
 
 - **v1** is OD-026 plus OD-036 to OD-039: digital PDFs only; confident values go into charts from the first release, doubtful ones to "Values to
   check"; a charted value can be corrected, with a reason. Deleting a reading or a report and the screen of changes are v1.1 (OD-039).
@@ -22,16 +22,17 @@ is unclear, and assumes nothing. Older history (slices 0 to 3, deploys 1 to 3): 
 ## Deploys: read before merging anything
 - A merge to `main` that touches `backend/supabase/**` or `.github/workflows/deploy-backend.yml` **deploys to the hosted Supabase project at once**
   (`deploy-backend.yml`; no approval step was seen). Last one: run 51548038339 on 6d06f16d (#171), success.
-- **#171 deployed two migrations:** `20261222108000` (STORY-113 and 114) and `109000` (STORY-112). #174 has none and deploys nothing. No migration is waiting.
+- **#171 deployed two migrations:** `20261222108000` (STORY-113 and 114) and `109000` (STORY-112). #174 and #176 have none and deploy nothing. No migration is waiting.
 - The web app and the APK deploy only by hand (`deploy-web.yml` and `release.yml`, `workflow_dispatch`; production web needs the owner's approval).
   Docs-only merges deploy nothing. No release has been made.
 - **After a restore, don't run `purge.yml`** before the open deletion requests are settled with the owner (`docs/ops/RESTORE.md`). No restore has been run on the hosted project.
 
-## Merged since the last status (24 Dec, 05:20 UTC)
+## Merged on 24 Dec
 "CI" is the run on the last commit of the PR.
 
 | PR | What | CI | New migration |
 | --- | --- | --- | --- |
+| [#176](https://github.com/rahuldawda/family-health-records/pull/176) | on "Check this value" a quick second press can no longer confirm the next value unseen, the answers keep their place, and a save error stands straight under them (014); names, units and "Undo" stay whole and in view at large text (014, 026, 114); a swipe is not a press on Android (009, 014); an unread printed range shows its words and no status, and more forms are read (012, 015, 026, 028, 108); reload and Back in Trends (026); words typed under "Something else" are no longer lost on Android (114; on an emulator, before: 15 of 36 and 2 of 10 tries at 200% text, 2 of 9 at 100%; after: 0 of 41, run 51663953987). **Merged 24 Dec, 22:04 UTC** (d71c58d7) | 51663791403 on its head af736047, green | none |
 | [#174](https://github.com/rahuldawda/family-health-records/pull/174) | the new page layout and the choice of Cool or Warm, light or dark (102 to 107); a trend opens at its top and Back returns to the pressed row (026); the picture of the row opens readable (014); the values table does not scroll sideways (015). Holds #173 (Android test dependencies without Maven downloads). **Merged 24 Dec, 12:41 UTC** (c7321be8) | 51574790312, one Android part on its second attempt (Maestro lost the emulator before the first step) | none |
 | [#171](https://github.com/rahuldawda/family-health-records/pull/171) | correcting a charted value with a reason, and its record (113, 114, 059, 087 AC10); the same report as another file (010); removal on request in the database and the runbook (112 AC7); "Not optimised" only after a real failure (006); no High or Low for a result in words (014). **Merged 24 Dec, 08:42 UTC** (6d06f16d) | 51541031314, green | `108000`, `109000` |
 
@@ -40,15 +41,14 @@ Before that: [#172](https://github.com/rahuldawda/family-health-records/pull/172
 
 **CI on `main`:** 6d06f16d (#171, run 51548038379) is complete and green.
 - Before it, ccc9f262 (#170) and 7130985f (#172) were red in one Android part each, not because of an app test: Maven Central answered "429 Too Many Requests" (fixed with #174), and
-  the creation of the emulator hung for 8 minutes (fixed in the follow-up update).
+  the creation of the emulator hung for 8 minutes (fixed with #176).
 
 ## In review, in merge order
 Every required check green on the head that merges, and the reviews of docs/team/TEAM_LEAD.md recorded against that head. A claim in this file is not a review.
 
-| # | What | Branch | Waits for |
-| --- | --- | --- | --- |
-| 1 | **Follow-up update** to the new layout: names and units stay whole at large text (014, 114, 026); the message with "Undo" wraps at large text, so the button stays in the window (014); a pressed Calm tab opens its page at the page's own top (073); reload and Back in Trends (026); no status beside a printed range that was not read, and its words shown, on every screen (012, 015, 026, 028); more forms of a range are read; a range over several lines ends in "…" and waits in "Values to check" (108). For the team: local web tests in CI's font, and a safer creation of the Android emulator. No migration | `lead/polish`, no PR yet | the last design look; its checks |
-| 2 | **"Check this value":** Yes and No stay in their place when a picture, a notice or a message comes or goes (014), web and Android | on top of row 1, no PR yet | row 1; design; its first run on an emulator |
+Only the pull request that holds this text: the test tools refuse a database that is not on this computer, the released app has no link scheme for developers (STORY-095), and this status.
+
+Then: `fix/change-value-keyboard`, needed before the first release: on Android the keyboard opens by itself every time in "No, change it" (014; never so far) and in the reason field (114; 41 of 44 tries). Waits for its proof on an emulator (design sections 162 to 165).
 
 Then: the switch for values without a check (117, not started, waits for the owner).
 Waiting for the owner: `feat/story-067-invite-scanner`, `fix/story-051-offline-expired-session`.
@@ -56,9 +56,9 @@ Waiting for the owner: `feat/story-067-invite-scanner`, `fix/story-051-offline-e
 ## Known limits of what is built
 - **Values without a check** (switch off): with the rules now built, on the synthetic set of 160 expected values, 107 are accepted on the web and 102 on Android, none of them wrong. The agreed floor is 120.
 - **Page removal:** only pages that are provably blank are removed. REQ-004 also names graph and summary pages, and the app and the privacy text still do too.
-- **Large text** (in the follow-up update): on the web, on a small phone at 150% text or more, the "Undo" button after "Yes, it matches" can lie outside the window; at 200% on 320 px a long name or a unit breaks inside the word on "Check this value".
-- **A printed range that the app cannot read,** such as "< 150 / > 499": the app says "No range on report" beside it. The follow-up update shows the printed words and no status instead;
-  the key of the chart keeps "No range on report" until the owner has chosen other words.
+- **A printed range that the app cannot read,** such as "< 150 / > 499": the app shows the printed words and no status; the key of the chart keeps "No range on report" until the owner has chosen other words.
+- **A "Yes" that could not be saved** is reported on the next value's screen, under its answers, so someone at the top of it does not see it at once. The value stays in "Values to check" (accepted for v1, design section 159).
+- **The keyboard on Android** does not open by itself in "No, change it", and in the reason field now and then not (3 of 44 tries). A tap opens it and nothing typed is lost. The fix is under "In review".
 - **A misread printed range** cannot be corrected in the app in v1; the number can.
 - **Photos and scans** are stored, their values are not read (v1.1, OD-026).
 - **A report uploaded by mistake** can be removed only on request to the owner until v1.1 (OD-039).
