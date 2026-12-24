@@ -3,6 +3,7 @@
 // fictional; example.test is a reserved test domain.
 import { createHash, randomBytes } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
+import { assertLocalDatabase } from './local-only.ts';
 import { CONSENT_VERSIONS } from '../../packages/core/src/consent-versions.ts';
 
 export const IDS = {
@@ -114,6 +115,7 @@ export function psqlWhy(stderr: string | null | undefined): string {
 
 /** A Db that shells out to psql (the e2e package has no Node Postgres driver; psql is on the CI runner). */
 export function psqlDb(url: string): Db {
+  assertLocalDatabase(url); // every seeder and the specs connect here; resetSql empties the family tables
   const run = (sql: string) => {
     const r = spawnSync('psql', [url, '-X', '-q', '-t', '-A', '-F', '\t', '-v', 'ON_ERROR_STOP=1', '-c', sql], { encoding: 'utf8' });
     if (r.status !== 0) throw new Error(`psql failed: ${psqlWhy(r.stderr)}`);

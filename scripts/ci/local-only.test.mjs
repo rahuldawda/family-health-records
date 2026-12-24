@@ -9,7 +9,7 @@ import { assertLocalDatabase, assertLocalEnv, assertLocalHttp, RULE } from '../.
 
 const ROOT = resolve(import.meta.dirname, '../..');
 // The amendment amend-local-db-guard.mjs sets this to true when it puts the guard into the protected connectors.
-const PROTECTED_CONNECTORS_GUARDED = false;
+const PROTECTED_CONNECTORS_GUARDED = true;
 
 const machine = {
   env: {},
