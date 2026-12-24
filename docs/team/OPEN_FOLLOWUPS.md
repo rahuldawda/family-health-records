@@ -24,7 +24,6 @@ and the team lead's working notes when the project moved to new models. Rows tha
 | The core no-network lint for `extraction/`, `insights/` and `pdf/` (owed since S5-0a) is not in `eslint.config.mjs` on main. | security, ci | S5-0a, #66 |
 | CI check: a protected test may change only together with an amendment script in the same PR. The pre-guard hook reads only main's protected lists, so a protected file on an unmerged branch is unguarded. | ci | general |
 | Unanswered: why CI on #92 missed the STORY-085 M5 failure that later broke main (do the ops tests run when only `apps/mobile` changes?). | ci | #92, #109 (merged) |
-| The e2e harness (`resetSql()` in `e2e/support/seed.ts` and the seeders) truncates account and family tables and refuses no non-local database. Add a guard in the DB connector that allows only loopback or the Docker gateway, with a test. | ci, security | #104 (merged) |
 | Local only: the shared web seed helper collides on `groups_pkey` at `--workers` above 1, and hooks time out at high load. `--workers 1` is the reference. | ci | #113 (merged) |
 | The protected helper `signInAs` uses the 5 s default expect and flaked on a loaded machine. Suggested: a global expect timeout in the Playwright config. | ci, web | #114 S5-B8 |
 | Protect `e2e/web/STORY-073-calm-bar-settings.spec.ts` (came with #124) in the next amendments batch. | ci, web | STORY-073 |
