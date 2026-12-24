@@ -106,3 +106,26 @@ describe('STORY-114 a result in words beside a printed reference, on the Correct
     expect(spoken).not.toContain('status.');
   });
 });
+
+describe('STORY-114 correcting a result in words to another (Android)', () => {
+  const nil = { ...stored, markerCode: 'URINE_PROTEIN', valueOriginal: 'Nil', unitOriginal: null, valueNormalised: null, unitNormalised: null, refText: 'Nil', refLow: null, refHigh: null, flag: null };
+  const open = async () => { server.value = nil; await draw(); await press('value-correct'); };
+  it('STORY-114 the field holds the word, with a keyboard for letters; no sign, and no unit where none is printed', async () => {
+    await open();
+    expect(el('correct-field').props.value).toBe('Nil');
+    expect(el('correct-field').props.numeric).toBe(false);
+    expect(has('correct-sign')).toBe(false);
+    expect(has('correct-unit')).toBe(false);
+  });
+  it('STORY-114 "Nil" to "Trace" is sent with the reason, with no number', async () => {
+    await open();
+    await type('correct-field', 'Trace'); await press('correct-next'); await pick('reason-option-read_wrong'); await press('reason-save');
+    expect(server.sent as CorrectionRequest[]).toEqual([expect.objectContaining({ p_value_original: 'Trace', p_unit_original: '', p_value_normalised: null, p_unit_normalised: null, p_marker_code: 'URINE_PROTEIN', p_reason_code: 'read_wrong' })]);
+  });
+  it('STORY-114 a number is refused, and is not asked for', async () => {
+    await open();
+    await type('correct-field', '12'); await press('correct-next');
+    expect(textOf(el('correct-field-error').children)).toBe('changes.wordOnly');
+    expect(server.sent).toEqual([]);
+  });
+});

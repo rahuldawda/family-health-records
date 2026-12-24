@@ -4,7 +4,7 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState, useSyn
 import { AccessibilityInfo, findNodeHandle, Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
-import { REASON_CODES, REASON_COUNT_FROM, REASON_MAX, allowedUnits, correctedValue, createCorrection, markerName, reasonLength, testOptions, type CorrectionState, type CorrectionStore, type CorrectionValue, type ReasonCode } from '@fhr/core';
+import { REASON_CODES, REASON_COUNT_FROM, REASON_MAX, allowedUnits, correctedValue, createCorrection, isTextResult, markerName, reasonLength, testOptions, unitAfter, type CorrectionState, type CorrectionStore, type CorrectionValue, type ReasonCode } from '@fhr/core';
 import { radius, size, space } from '@fhr/ui';
 import { DisclaimerFooter } from '../DisclaimerFooter.tsx';
 import { KeyboardSafe } from '../keyboard-safe.tsx';
@@ -258,9 +258,11 @@ function Edit(p: StepProps & { v: CorrectionValue }) {
   const test = st.fields.markerCode ? markerName(st.fields.markerCode) : testName(v);
   const label = { color: c.onSurface, marginTop: space[3], fontWeight: '600' } as const;
   const stored = useNow(v);
+  // a result in words ("Nil") is corrected to another: no sign, and a unit only where one is printed
+  const inWords = isTextResult(v.valueOriginal ?? '');
   const range = m.range ?? t('status.noRange');
   const appHas = [t('changes.appHas', stored.shown), range].join('\n');
-  const error = st.fieldIssue === 'number' ? t('review.change.number') : st.fieldIssue === 'numberOnly' ? t('changes.numberOnly') : st.fieldIssue === 'nothing' ? t('changes.nothingChanged') : st.fieldIssue === 'test' ? t('review.change.test') : st.fieldIssue === 'unit' ? t('review.change.unitMismatch', { test }) : null;
+  const error = st.fieldIssue === 'number' ? t('review.change.number') : st.fieldIssue === 'numberOnly' ? t('changes.numberOnly') : st.fieldIssue === 'nothing' ? t('changes.nothingChanged') : st.fieldIssue === 'test' ? t('review.change.test') : st.fieldIssue === 'word' ? t('changes.wordOnly') : st.fieldIssue === 'unit' ? t('review.change.unitMismatch', { test }) : null;
   return (
     <View>
       <Title testID="correct-title" focus={titled}>{t('changes.correctThis')}</Title>
@@ -270,18 +272,26 @@ function Edit(p: StepProps & { v: CorrectionValue }) {
       <Body testID="correct-now" spoken={stored.signed ? [tidy(t('changes.appHas', stored.said)), range].join('\n') : undefined}>{appHas}</Body>
       {/* no autoFocus: the keyboard would cover the picture (contract section 3) */}
       <View ref={field} testID="correct-field-group" collapsable={false}>
-        <ReviewField label={t('changes.field')} value={st.fields.value} testID="correct-field" numeric invalid={st.fieldIssue === 'number' || st.fieldIssue === 'numberOnly'} onChangeText={(x) => store.setValue(x)} />
+        <ReviewField label={t('changes.field')} value={st.fields.value} testID="correct-field" numeric={!inWords} invalid={st.fieldIssue === 'number' || st.fieldIssue === 'numberOnly' || st.fieldIssue === 'word'} onChangeText={(x) => store.setValue(x)} />
         {error ? <Shown seq={st.focusSeq} from={field}><ErrorLine quiet testID="correct-field-error">{error}</ErrorLine></Shown> : null}
       </View>
-      <Text style={[sc.body, label]}>{t('changes.sign.label')}</Text>
-      <View testID="correct-sign" accessibilityRole="radiogroup" accessibilityLabel={t('changes.sign.label')}>
-        {st.signs.map((s) => <ChoiceRow key={s} label={signWord(t, s)} spoken={signSpoken(t, s)} selected={s === (st.fields.sign ?? '')} testID={`correct-sign-${signId(s)}`} onPress={() => store.setSign(s)} />)}
-      </View>
-      <Text style={[sc.body, label]}>{t('changes.unit')}</Text>
-      <View testID="correct-unit" accessibilityRole="radiogroup" accessibilityLabel={t('changes.unit')}>
-        {st.fields.unit === null && units.length > 0 ? <Body muted testID="correct-unit-choose">{t('changes.chooseUnit')}</Body> : null}
-        {units.map((u) => <ChoiceRow key={u} label={u} selected={u === st.fields.unit} testID={`correct-unit-${u}`} onPress={() => store.setUnit(u)} />)}
-      </View>
+      {inWords ? null : (
+        <>
+          <Text style={[sc.body, label]}>{t('changes.sign.label')}</Text>
+          <View testID="correct-sign" accessibilityRole="radiogroup" accessibilityLabel={t('changes.sign.label')}>
+            {st.signs.map((s) => <ChoiceRow key={s} label={signWord(t, s)} spoken={signSpoken(t, s)} selected={s === (st.fields.sign ?? '')} testID={`correct-sign-${signId(s)}`} onPress={() => store.setSign(s)} />)}
+          </View>
+        </>
+      )}
+      {inWords && !v.unitOriginal ? null : (
+        <>
+          <Text style={[sc.body, label]}>{t('changes.unit')}</Text>
+          <View testID="correct-unit" accessibilityRole="radiogroup" accessibilityLabel={t('changes.unit')}>
+            {st.fields.unit === null && units.length > 0 ? <Body muted testID="correct-unit-choose">{t('changes.chooseUnit')}</Body> : null}
+            {units.map((u) => <ChoiceRow key={u} label={u} selected={u === st.fields.unit} testID={`correct-unit-${u}`} onPress={() => store.setUnit(u)} />)}
+          </View>
+        </>
+      )}
       <Text style={[sc.body, label]}>{t('changes.test')}</Text>
       <Button kind="outlined" testID="correct-test" label={test} hint={t('changes.test')} onPress={() => store.openTests()} />
       <Body muted testID="correct-range-note">{t('changes.rangeNote')}</Body>
@@ -322,7 +332,7 @@ function Why(p: StepProps & { v: CorrectionValue }) {
   const [titled] = useState(() => !st.problem && !st.reasonIssue);
   const reasonField = useRef<ComponentRef<typeof View>>(null);
   const words: Record<ReasonCode, string> = { read_wrong: t('changes.reason.read_wrong'), typed_wrong: t('changes.reason.typed_wrong'), lab_corrected: t('changes.reason.lab_corrected'), other: t('changes.reason.other') };
-  const next = saidValue(correctedValue(v.valueOriginal ?? '', st.fields), st.fields.unit ?? '', point);
+  const next = saidValue(correctedValue(v.valueOriginal ?? '', st.fields), unitAfter({ markerCode: v.markerCode, value: v.valueOriginal ?? '', unit: v.unitOriginal ?? '' }, st.fields), point);
   const line = (x: { value: string; unit: string }) => `${x.value} ${x.unit}`.trim();
   const from = line(n.shown);
   const to = line(next.shown);
