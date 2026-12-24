@@ -22,8 +22,8 @@ export function CheckValue(p: CheckProps) {
   const c = useColors();
   const sc = useScale();
   const { width, fontScale } = useWindowDimensions();
-  // STORY-107 (tokens.md 6.0b): from 768 wide at normal text size the two answers stand in one row
-  const row = width >= 768 && fontScale <= 1;
+  // STORY-107 (tokens.md 6.0b): in Standard, from 768 wide at normal text size, the two answers stand in one row; in Calm they are always stacked
+  const row = !sc.calm && width >= 768 && fontScale <= 1;
   const half = row ? { flex: 1 } : null;
   const [pic, setPic] = useState<'loading' | 'ready' | 'failed'>('loading');
   const [changing, setChanging] = useState(false);

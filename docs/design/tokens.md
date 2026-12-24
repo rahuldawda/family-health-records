@@ -477,11 +477,14 @@ on web, and keep the bottom action bar out of scrolling content on Android.
   pill, the range line, the range text. No change line.
 - "Yes, it matches" is filled. "No, change it" is outlined with a **2 dp `primary`** border, the same width and height.
 - **One column up to 1279 px, two columns from 1280 (web, Standard).** Below 1280: the row strip at the full content
-  width (from 768 at least 220 px high), then the card, the question and the buttons. From 768 up at normal text size,
-  "Yes, it matches" and "No, change it" **stand in one row** (STORY-014 AC-1); at larger text sizes, or below 768, they may
-  stack. From 1280: the whole page left (about 58%), card, question and buttons right (about 42%). Reading and focus order
-  are picture first in both layouts.
-- **Android: one column at every width in v1. Calm: one column everywhere.** 200% zoom gives the narrower layout.
+  width (from 768 at least 220 px high), then the card, the question and the buttons. From 1280: the
+  whole page left (about 58%), card, question and buttons right (about 42%). Reading and focus order are picture first in
+  both layouts.
+- **Answer buttons, web and Android:** in Standard, from 768 up at normal text size, "Yes, it matches" and "No, change it"
+  stand in one row; below 768 or at larger text sizes they may stack. In Calm, "No, change it" always stands under "Yes,
+  it matches", both the full width of the column, at every width and text size.
+- **Android: one page column at every width in v1 (the answer buttons follow the rule above). Calm: one column everywhere,
+  the answer buttons included.** 200% zoom gives the narrower layout.
 
 ### 6.1 Additional size tokens (web proposals T-4 and T-5, approved by design-manager)
 
