@@ -1,0 +1,2 @@
+# amendment script amend-089-banner-first.mjs
+docs/testing/s5-protected-amendments/amend-089-banner-first.mjs

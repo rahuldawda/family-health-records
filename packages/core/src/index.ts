@@ -20,6 +20,7 @@ export type { GoogleIdTokenOptions, NonceDeps, RandomBytes, Sha256Hex } from './
 export { createBackend } from './backend-api.ts';
 export type { Backend, BackendOptions, ConsentRecord, PreviewResult } from './backend-api.ts';
 export { CONSENT_VERSIONS } from './consent-versions.ts';
+export { wrappableVersion } from './wrappable-version.ts';
 export { createFamilyApi } from './family-api.ts';
 export { noteUndone, noteWithdrawn, withdrawnAfterRead } from './withdrawn-known.ts';
 export { limitRefresh } from './api-fetch.ts';

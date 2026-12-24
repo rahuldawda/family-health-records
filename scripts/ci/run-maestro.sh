@@ -479,6 +479,7 @@ s015_checks() {
     s015_seed node e2e/support/seed-review.ts seed-review
     adb shell settings put system font_scale "${scale}"
     run_flow "STORY-015-source-link" -e "HDL_ID=${HDL_ID}" || failed="${failed} STORY-015-font${scale}"
+    run_flow "STORY-015-source-link-report" -e "HDL_ID=${HDL_ID}" || failed="${failed} STORY-015-report-font${scale}"
     seed_b seed-trends
     run_flow "STORY-084-source-deleted" || failed="${failed} STORY-084-font${scale}"
   done
