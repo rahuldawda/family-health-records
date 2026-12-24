@@ -10,8 +10,8 @@ WORK="${RUNNER_TEMP:-${FHR_SANDBOX_TMP:-}}"; : "${WORK:?RUNNER_TEMP (GitHub Acti
 PKI=$(mktemp -d "$WORK/standin-pki.XXXXXX"); chmod 755 "$PKI"
 GATEWAY=$(docker network inspect "$NETWORK" -f '{{range .IPAM.Config}}{{.Gateway}}{{end}}')
 PROXY_CONTAINER=${PROXY_CONTAINER:-fhr-standin-tls}
-# node:22-alpine pinned by digest (the multi-arch index, from Docker Hub on 19 Dec 2026; update it on purpose, not by tag drift)
-NODE_IMAGE=node:22-alpine@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400
+# The pinned Node image, from the CI image cache; pulled only when it is not there (scripts/ci/node-image.sh and node-image.txt).
+NODE_IMAGE=$(bash "$HERE/../../../../scripts/ci/node-image.sh")
 
 openssl req -x509 -newkey rsa:2048 -nodes -keyout "$PKI/ca.key" -out "$PKI/ca.pem" -days 1 -subj "/CN=fhr-standin-test-ca" \
   -addext "basicConstraints=critical,CA:TRUE,pathlen:0" -addext "nameConstraints=critical,permitted;DNS:accounts.google.com" 2>/dev/null

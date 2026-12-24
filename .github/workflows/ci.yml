@@ -237,6 +237,7 @@ jobs:
           bash scripts/ci/test-retry.sh
           bash scripts/ci/test-adb-bounded.sh
           bash scripts/ci/test-run-groups.sh
+          bash scripts/ci/test-node-image.sh
           bash scripts/ci/test-apt-deb-cache.sh
           bash scripts/ci/test-functions-log-report.sh
           node --test scripts/ci/flow-env.test.mjs
@@ -339,6 +340,8 @@ jobs:
           SEED: ${{ steps.seed.outcome }}
         run: |
           if [ "${HIT}" = "true" ]; then echo "image cache hit"; else echo "::warning title=Supabase image cache not saved::seeding ended with ${SEED}; the other jobs pull for themselves"; fi
+      # The MinIO image (Docker Hub) is put in its cache here, before the jobs that use it start: on a miss they would otherwise all pull it at once.
+      - uses: ./.github/actions/minio-image
 
   db:
     name: db
