@@ -14,6 +14,6 @@ export function BigButton({ label, onPress, testID }: { label: string; onPress: 
 }
 
 const styles = StyleSheet.create({
-  button: { minHeight: 64, justifyContent: 'center', alignItems: 'center', borderRadius: radius.full, borderWidth: 2, paddingHorizontal: space[5], marginTop: space[4] },
+  button: { minHeight: 64, justifyContent: 'center', alignItems: 'center', borderRadius: radius.lg, borderWidth: 2, paddingHorizontal: space[5], marginTop: space[4] },
   text: { fontWeight: '500', textAlign: 'center' },
 });

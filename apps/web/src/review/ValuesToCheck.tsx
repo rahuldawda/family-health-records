@@ -6,6 +6,7 @@ import { useWidth } from '../trends/useSize.ts';
 import { CheckCircle } from './parts.tsx';
 import { Snack } from './Notices.tsx';
 import { checkedLine, reportTitle, sizeLine } from './words.ts';
+import { RowChevron } from '../RowChevron.tsx';
 
 export interface ValuesToCheckProps {
   state: ReviewState; store: ReviewStore;
@@ -64,12 +65,12 @@ export function ValuesToCheck(p: ValuesToCheckProps) {
           ) : (
             <ul className="rows review-rows" data-testid="review-list" aria-label={t('review.list')}>
               {q.reports.map((r) => (
-                <li key={r.documentId}><a href="/values-to-check" className="row review-row" data-testid={`review-report-${r.documentId}`} onClick={(e) => { e.preventDefault(); p.store.start(r.documentId); }}><span>{reportTitle(t, r.date)}<br /><span className="note">{checkedLine(t, r)}</span></span></a></li>
+                <li key={r.documentId}><a href="/values-to-check" className="row review-row" data-testid={`review-report-${r.documentId}`} onClick={(e) => { e.preventDefault(); p.store.start(r.documentId); }}><span>{reportTitle(t, r.date)}<br /><span className="note">{checkedLine(t, r)}</span></span><RowChevron /></a></li>
               ))}
             </ul>
           )}
-          {skipped > 0 ? <a href="/values-to-check" className="row review-row" data-testid="review-skipped" onClick={(e) => { e.preventDefault(); p.store.openSkipped(); }}><span>{t('review.skipped', { count: skipped })}<br /><span className="note">{t('review.skippedLine')}</span></span></a> : null}
-          {q.counts.unreadable > 0 ? <a href="/values-to-check" className="row review-row" data-testid="review-unreadable" onClick={(e) => { e.preventDefault(); p.store.openUnreadable(); }}>{t('review.unreadable', { count: q.counts.unreadable })}</a> : null}
+          {skipped > 0 ? <a href="/values-to-check" className="row review-row" data-testid="review-skipped" onClick={(e) => { e.preventDefault(); p.store.openSkipped(); }}><span>{t('review.skipped', { count: skipped })}<br /><span className="note">{t('review.skippedLine')}</span></span><RowChevron /></a> : null}
+          {q.counts.unreadable > 0 ? <a href="/values-to-check" className="row review-row" data-testid="review-unreadable" onClick={(e) => { e.preventDefault(); p.store.openUnreadable(); }}>{t('review.unreadable', { count: q.counts.unreadable })}<RowChevron /></a> : null}
           {checkedAny ? <p className="note" data-testid="review-progress">{t('review.progress', { checked: q.counts.checked, left: q.counts.waiting })}</p> : null}
           {start}
         </>

@@ -1,10 +1,11 @@
 import { useRef, type ComponentRef, type Ref } from 'react';
 import { Pressable, Text, View, type TextStyle } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { cardLabel, changeSentence, newerSentence, rangeLine, type SummaryCard as Card, type TextEnv } from '@fhr/core';
+import { keepSign, cardLabel, changeSentence, lineRowOf, newerSentence, rangeLine, type SummaryCard as Card, type TextEnv } from '@fhr/core';
 import { formatDate } from '@fhr/i18n';
 import { radius, size as targets, space, summaryWords, type, typeCalm } from '@fhr/ui';
 import { Button, useColors } from '../kit.tsx';
+import { RangeLine } from '../RangeLine.tsx';
 import { RangeStatus, StatusChip } from '../RangeStatus.tsx';
 import { SummaryGlyph } from './Glyph.tsx';
 
@@ -30,8 +31,10 @@ export function SummaryCardView({ card, look, onOpen, onSee, online = true, card
   const k = card.code;
   const calm = look === 'calm';
   const ts = calm ? typeCalm : type;
-  const range = rangeLine(card, env);
+  const words = rangeLine(card, env);
+  const range = words === null ? null : keepSign(words);
   const change = changeSentence(card, env);
+  const line = lineRowOf(card);
   const label = cardLabel(card, env);
   const newer = newerSentence(card, env);
   const small = { color: c.onSurface, fontSize: ts.bodySmall.size, lineHeight: ts.bodySmall.lineHeight, fontWeight: weight(ts.bodySmall.weight) } as const;
@@ -46,10 +49,10 @@ export function SummaryCardView({ card, look, onOpen, onSee, online = true, card
       </View>
       {card.reportedText !== null ? <Text testID={`summary-reported-${k}`} style={[small, { marginTop: space[1] }]}>{t('summary.reportedAs', { value: card.reportedText, unit: card.reportedUnit ?? '' })}</Text> : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', marginTop: space[2], gap: space[2] }}>
-        <RangeStatus state={card.status} size={calm ? 'calm' : 'standard'} testId={`summary-status-${k}`} />
+        <RangeStatus state={card.status} size={calm ? 'calm' : 'standard'} testId={`summary-status-${k}`} sourceDeleted={card.sourceDeleted} deletedIds={{ words: `summary-deleted-${k}`, chip: `summary-chip-${k}-chip-sourceDeleted` }} />
         {card.unverified ? <View testID={`summary-unverified-${k}`}><StatusChip kind="unverified" size={calm ? 'calm' : 'standard'} testId={`summary-chip-${k}`} /></View> : null}
-        {card.sourceDeleted ? <View testID={`summary-deleted-${k}`}><StatusChip kind="sourceDeleted" size={calm ? 'calm' : 'standard'} testId={`summary-chip-${k}`} /></View> : null}
       </View>
+      {line !== null ? <View style={{ alignSelf: 'stretch', marginTop: space[2] }}><RangeLine {...line} unverified={card.unverified} look={look} testId={`summary-rangeline-${k}`} /></View> : null}
       {range !== null && card.status !== 'no_range' ? <Text testID={`summary-range-${k}`} style={[body, { marginTop: space[2] }]}>{range}</Text> : null}
       <Text testID={`summary-date-${k}`} style={[small, { marginTop: space[1] }]}>{env.formatDate(card.date)}</Text>
       {change !== null ? (

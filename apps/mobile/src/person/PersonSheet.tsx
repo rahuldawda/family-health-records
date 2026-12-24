@@ -3,7 +3,7 @@ import { AccessibilityInfo, Modal, Pressable, ScrollView, Text, View } from 'rea
 import { useTranslation } from 'react-i18next';
 import { goneDismissMs, type ChoicePerson } from '@fhr/core';
 import { radius, space, size } from '@fhr/ui';
-import { useColors } from '../kit.tsx';
+import { Group, useColors } from '../kit.tsx';
 import { usePersonButtonHeight } from './button-height.ts';
 
 export interface PersonSheetProps {
@@ -39,7 +39,7 @@ function Row(r: { testID: string; selected: boolean; disabled: boolean; onPress:
       onPress={r.onPress}
       style={{ minHeight: ROW_MIN, flexDirection: 'row', alignItems: 'center', paddingVertical: space[2], paddingHorizontal: space[3], borderRadius: radius.md, backgroundColor: r.selected ? c.primaryContainer : 'transparent' }}
     >
-      <View importantForAccessibility="no" accessibilityElementsHidden style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: c.surfaceContainer, alignItems: 'center', justifyContent: 'center', marginRight: space[3] }}>
+      <View importantForAccessibility="no" accessibilityElementsHidden style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: c.surfaceContainerHigh, alignItems: 'center', justifyContent: 'center', marginRight: space[3] }}>
         <Text style={{ color: c.onSurface, fontWeight: '700', fontSize: 18 }}>{r.mark}</Text>
       </View>
       <View style={{ flex: 1 }}>{r.children}</View>
@@ -65,7 +65,7 @@ export function PersonSheet(p: PersonSheetProps) {
   const body = useBody();
   return (
     <Modal transparent animationType="slide" visible onRequestClose={p.onClose}>
-      <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.4)' }}>
+      <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: c.scrim }}>
         <View testID="whose-sheet" accessibilityViewIsModal accessibilityLabel={t('person.sheet.title')} style={{ backgroundColor: c.surface, padding: space[4], borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, maxHeight: '90%' }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
             <Text accessibilityRole="header" testID="whose-title" style={[body, { flex: 1, fontSize: 22, lineHeight: 30, fontWeight: '700' }]}>{t('person.sheet.title')}</Text>
@@ -98,6 +98,7 @@ export function PersonSheet(p: PersonSheetProps) {
                   </Row>
                 </View>
               ) : null}
+              <Group>
               {p.people.map((x) => {
                 const selected = !p.everyone && x.id === p.selectedId;
                 const blocked = x.waiting === true || x.withdrawn === true;
@@ -117,6 +118,7 @@ export function PersonSheet(p: PersonSheetProps) {
                   </Row>
                 );
               })}
+              </Group>
             </ScrollView>
           ) : null}
         </View>

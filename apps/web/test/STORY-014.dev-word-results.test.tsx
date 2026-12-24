@@ -20,7 +20,7 @@ describe('STORY-014 the read-as block of a result in words', () => {
     expect(byId(html, 'review-read')!.attrs['aria-label']).toMatch(/^.+ Nil ?, report range Nil, unverified$/);
   });
   it('STORY-014 with no reference printed it says "No range on report"; a printed H shows High', () => {
-    expect(text(byId(render({ refRangeText: null }), 'review-read-status'))).toBe('No range on report');
-    expect(text(byId(render({ valueOriginal: 'Positive', flag: 'H' }), 'review-read-status'))).toBe('High');
+    expect(text(byId(render({ refRangeText: null }), 'review-read-pill'))).toBe('No range on report');
+    expect(text(byId(render({ valueOriginal: 'Positive', flag: 'H' }), 'review-read-pill'))).toBe('High');
   });
 });

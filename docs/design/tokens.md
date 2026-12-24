@@ -420,7 +420,7 @@ Spacing (dp on Android = CSS px on web; base unit 4):
 | space.5 | 24 | Between sections |
 | space.6 | 32 | Around the one main action |
 | space.7 | 48 | Large separations, bottom bar padding |
-| space.8 | 64 | Web page gutters at 1280 px |
+| space.8 | 64 | Very large separations. Not the web page's side padding, which is `space.4` at every width |
 
 Radius: radius.xs 4, radius.sm 8 (document crops), radius.md **16** (groups and cards; was 12), radius.lg 16
 (buttons, inputs), radius.xl 24 (sheet top corners), radius.full 999 (pills, tab indicator).
@@ -468,6 +468,7 @@ on web, and keep the bottom action bar out of scrolling content on Android.
   button, `primary` / `onPrimary`, `radius.lg`, 56 high (Calm 64), icon plus words, no shadow.
 - **Focus in a group**: rows are clipped by the rounded corners, so their focus ring is **inset** (3 px inside the
   row edge).
+- **Back above a title** (web): an outlined "Back" keeps `space.3` below it, so its border never touches the title. Android's "Back" has no border and needs none.
 - **Buttons**: `radius.lg`. Filled, outlined (1.5 dp `outline`; VR-2 "No, change it" keeps its 2 dp `primary`
   border) and text, as in section 10.
 
@@ -477,11 +478,14 @@ on web, and keep the bottom action bar out of scrolling content on Android.
   pill, the range line, the range text. No change line.
 - "Yes, it matches" is filled. "No, change it" is outlined with a **2 dp `primary`** border, the same width and height.
 - **One column up to 1279 px, two columns from 1280 (web, Standard).** Below 1280: the row strip at the full content
-  width (from 768 at least 220 px high), then the card, the question and the buttons. From 768 up at normal text size,
-  "Yes, it matches" and "No, change it" **stand in one row** (STORY-014 AC-1); at larger text sizes, or below 768, they may
-  stack. From 1280: the whole page left (about 58%), card, question and buttons right (about 42%). Reading and focus order
-  are picture first in both layouts.
-- **Android: one column at every width in v1. Calm: one column everywhere.** 200% zoom gives the narrower layout.
+  width (from 768 at least 220 px high), then the card, the question and the buttons. From 1280: the
+  whole page left (about 58%), card, question and buttons right (about 42%). Reading and focus order are picture first in
+  both layouts.
+- **Answer buttons, web and Android:** in Standard, from 768 up at normal text size, "Yes, it matches" and "No, change it"
+  stand in one row; below 768 or at larger text sizes they may stack. In Calm, "No, change it" always stands under "Yes,
+  it matches", both the full width of the column, at every width and text size.
+- **Android: one page column at every width in v1 (the answer buttons follow the rule above). Calm: one column everywhere,
+  the answer buttons included.** 200% zoom gives the narrower layout.
 
 ### 6.1 Additional size tokens (web proposals T-4 and T-5, approved by design-manager)
 

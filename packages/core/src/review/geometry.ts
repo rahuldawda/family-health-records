@@ -13,3 +13,23 @@ export function firstReadableStep(rowPx: number, steps: readonly number[], minPx
   const i = steps.findIndex((s) => rowPx * s >= minPx);
   return i < 0 ? Math.max(0, steps.length - 1) : i;
 }
+
+/** Design section 139: a row picture opens at the first step at which the row's box is this tall (px on the web, dp on Android), at the largest step when none is. */
+export const ROW_MIN_PX = 16;
+export function openingStep(rowPx: number, steps: readonly number[]): number {
+  return firstReadableStep(rowPx, steps, ROW_MIN_PX);
+}
+
+/**
+ * Where a row picture stands sideways, in pixels: the left end below 200 percent (the test's name), else the middle of the row in the middle. Only the row's box is stored, not where the number
+ * stands in it; on most reports it is near the row's middle. `row` is in fractions of the picture, `content` its drawn width, `viewport` the box it moves in. The 1280 page pane always centres (no `zoom`).
+ */
+export function rowScrollLeft(row: { x: number; w: number }, viewport: number, content: number, zoom = 2): number {
+  if (zoom < 2) return 0;
+  return Math.min(Math.max(0, (row.x + row.w / 2) * content - viewport / 2), Math.max(0, content - viewport));
+}
+
+/** Is part of the row outside the box (more than a pixel)? */
+export function rowHidden(row: { x: number; w: number }, viewport: number, content: number, scrollLeft: number): boolean {
+  return viewport > 0 && (row.x * content < scrollLeft - 1 || (row.x + row.w) * content > scrollLeft + viewport + 1);
+}

@@ -1,0 +1,30 @@
+# STORY-102 step used by STORY-102-appearance.sh: on a signed-in app at Home, choose PALETTE (cool, warm) and MODE (system, light, dark). UNRUN.
+appId: dev.fhr.app
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: home-title
+    timeout: 30000
+- runFlow: subflows/open-settings.yaml
+- scrollUntilVisible:
+    element:
+      id: settings-look
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: settings-look
+- scrollUntilVisible:
+    element:
+      id: appearance-palette-${PALETTE}
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: appearance-palette-${PALETTE}
+- scrollUntilVisible:
+    element:
+      id: appearance-mode-${MODE}
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: appearance-mode-${MODE}

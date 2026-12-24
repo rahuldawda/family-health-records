@@ -87,9 +87,10 @@ describe('STORY-073 the drawn icons (mobile)', () => {
 describe('STORY-072 Settings follows the current look (mobile; design P4)', () => {
   const lock = { enabled: false, explain: null, onToggle: noop, onOpenSystemSettings: noop };
   const settings = () => <SettingsScreen {...lock} uiMode="calm" onBack={noop} onOpenPrivacy={noop} onOpenLook={noop} />;
-  it('STORY-072 P4 with the look Calm, Settings buttons are 64 dp and the look row text is the Calm body size', () => {
+  it('STORY-072 P4 with the look Calm, Settings rows are at least 72 dp, Back stays 64 dp and the look row text is the Calm body size', () => {
     const html = render(<ScaleProvider scale="calm">{settings()}</ScaleProvider>);
-    expect(parseFloat(css(byId(html, 'settings-privacy'))['min-height']!)).toBe(64);
+    // STORY-105 AC4: "Your privacy" is a row of a group now (72), no longer a button (size.targetCalm, 64, the minimum for a Calm button)
+    expect(parseFloat(css(byId(html, 'settings-privacy'))['min-height']!)).toBeGreaterThanOrEqual(72);
     expect(parseFloat(css(byId(html, 'settings-back'))['min-height']!)).toBe(64);
     expect(parseFloat(css(byId(html, 'settings-look-current'))['font-size']!)).toBe(22);
   });

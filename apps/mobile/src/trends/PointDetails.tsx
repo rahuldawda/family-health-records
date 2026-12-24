@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { dayMonthYear, type Point } from '@fhr/core';
+import { keepSign, dayMonthYear, type Point } from '@fhr/core';
 import { radius, size, space, type, typeCalm } from '@fhr/ui';
 import { DisclaimerFooter } from '../DisclaimerFooter.tsx';
 import { RangeStatus, StatusChip } from '../RangeStatus.tsx';
@@ -26,7 +26,7 @@ export function PointDetails(p: { cards: DetailCard[]; calm?: boolean; online: b
   const kind = p.calm ? 'calm' : 'standard';
   return (
     <Modal transparent animationType="slide" visible onRequestClose={p.onClose}>
-      <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.4)' }}>
+      <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: c.scrim }}>
         <View testID="trend-details" accessibilityViewIsModal style={{ backgroundColor: c.surface, padding: space[4], borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, maxHeight: '90%' }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
             <Text accessibilityRole="header" testID="trend-details-title" style={{ ...body, flex: 1, fontSize: 22, lineHeight: 30, fontWeight: '700' }}>{t('trends.details.title')}</Text>
@@ -43,8 +43,8 @@ export function PointDetails(p: { cards: DetailCard[]; calm?: boolean; online: b
                   <Text style={{ ...body, fontWeight: '700' }}>{cd.markerName}</Text>
                   <Text testID={`trend-detail-date-${pt.id}`} style={{ ...body, color: c.onSurfaceVariant }}>{dayMonthYear(pt.date)}</Text>
                   <Text testID={`trend-detail-value-${pt.id}`} style={{ ...body, fontSize: p.calm ? 44 : type.title.size, lineHeight: p.calm ? 52 : type.title.lineHeight, fontWeight: '700' }}>{`${cd.valueText} ${cd.unit}`}</Text>
-                  <RangeStatus state={pt.status} size={kind} testId={`trend-detail-status-${pt.id}`} />
-                  {cd.rangeText ? <Text testID={`trend-detail-range-${pt.id}`} style={body}>{cd.rangeText}</Text> : null}
+                  <RangeStatus state={pt.status} size={kind} testId={`trend-detail-status-${pt.id}`} sourceDeleted={pt.sourceDeleted} deletedIds={{ words: `trend-detail-deleted-${pt.id}` }} />
+                  {cd.rangeText ? <Text testID={`trend-detail-range-${pt.id}`} style={body}>{keepSign(cd.rangeText)}</Text> : null}
                   {cd.lab ? <Text testID={`trend-detail-lab-${pt.id}`} style={body}>{cd.lab}</Text> : null}
                   {cd.reported ? (
                     <View testID={`trend-detail-reported-${pt.id}`}>
@@ -55,7 +55,6 @@ export function PointDetails(p: { cards: DetailCard[]; calm?: boolean; online: b
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2], marginTop: space[1] }}>
                     {!pt.verified ? <View testID={`trend-detail-unverified-${pt.id}`}><StatusChip kind="unverified" size={kind} testId={`trend-detail-status-${pt.id}`} /></View> : null}
                     {isCorrected(pt) ? <StatusChip kind="corrected" size={kind} testId={`trend-detail-corrected-${pt.id}`} /> : null}
-                    {pt.sourceDeleted ? <View testID={`trend-detail-deleted-${pt.id}`}><StatusChip kind="sourceDeleted" size={kind} testId={`trend-detail-status-${pt.id}`} /></View> : null}
                   </View>
                   {pt.sourceDeleted
                     ? <Text testID={`trend-deleted-note-${pt.id}`} style={body}>{t('trends.details.deletedNote')}</Text>

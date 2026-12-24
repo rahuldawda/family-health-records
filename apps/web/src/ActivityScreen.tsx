@@ -5,6 +5,7 @@ import { REPORT_A_REPORT_KEY, REPORT_SENTENCE_KEY, REPORT_TYPE_PHRASE_KEY } from
 import { formatDate } from '@fhr/i18n';
 import { PageTitle } from './Heading.tsx';
 import { onLinkClick } from './router.ts';
+import { RowChevron } from './RowChevron.tsx';
 import { rememberFocus, restoreFocus } from './reports/focus.ts';
 import './reports/reports.css';
 
@@ -62,6 +63,7 @@ export function ActivityScreen(p: ActivityScreenProps) {
       return (
         <li key={e.id} className="person-row" data-testid={`activity-entry-${e.id}`}>
           <a className="activity-link" href={path} data-testid={`activity-link-${e.id}`} onClick={(ev) => { rememberFocus(`activity-link-${e.id}`); if (p.onOpenReport) { ev.preventDefault(); p.onOpenReport(doc.id, e.id); } else onLinkClick(path)(ev); }}>{r.text}</a> <span className="note">{date}</span>
+          <RowChevron />
         </li>
       );
     }

@@ -1,0 +1,74 @@
+# STORY-102 AC5, AC9, AC10, AC21 on Android: choose Warm and Dark, cold start, sign out, sign in as someone else.
+# UNRUN (no emulator in the QA container). Driven by STORY-102-appearance.sh. Test-build-only state: id `appearance-state`, text "<colours>-<mode>-<resolved mode>" (AC6).
+# NOT COVERED here: AC17 (typed text in a form further back survives a mode change): the path to it is for the builder of C2 to name.
+appId: dev.fhr.app
+name: STORY-102 colours and mode apply at once and are kept
+tags:
+  - slice5
+  - nightly
+---
+- runFlow:
+    file: subflows/sign-in-as.yaml
+    env:
+      WHO: owner
+- runFlow: subflows/open-settings.yaml
+- scrollUntilVisible:
+    element:
+      id: settings-look
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: settings-look
+- scrollUntilVisible:
+    element:
+      id: appearance-palette-warm
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: appearance-palette-warm
+- scrollUntilVisible:
+    element:
+      id: appearance-mode-dark
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: appearance-mode-dark
+- assertVisible:
+    id: appearance-state
+    text: "warm-dark-dark"
+# cold start keeps it
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: home-title
+    timeout: 30000
+- assertVisible:
+    id: appearance-state
+    text: "warm-dark-dark"
+# sign out: the sign-in screen keeps it, and so does the next account (no clearState)
+- runFlow: subflows/open-settings.yaml
+- scrollUntilVisible:
+    element:
+      id: signout-button
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: signout-button
+- extendedWaitUntil:
+    visible:
+      id: signin-google
+    timeout: 30000
+- assertVisible:
+    id: appearance-state
+    text: "warm-dark-dark"
+- openLink: "fhr-e2e://identity?name=sister"
+- tapOn:
+    id: signin-google
+- extendedWaitUntil:
+    visible:
+      id: home-title
+    timeout: 30000
+- assertVisible:
+    id: appearance-state
+    text: "warm-dark-dark"

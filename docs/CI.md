@@ -969,7 +969,7 @@ A failed group does not stop its part (`scripts/ci/run-groups.sh`, self-test `te
 | Part | Groups | Job, minutes (PR), expected |
 |---|---|---|
 | `core` | sign_in, about_you, error_boundary, whose_reports, values_to_check, account_rights, (nightly_lock5), (design) | 27 |
-| `records` | emergency (cards, sign-out wipe, locked link), trends | 27 |
+| `records` | emergency (cards, sign-out wipe, locked link), trends | 26 (groups measured at 11.9 and 8.0 min, job 159136939120) |
 | `source` | source_links (STORY-015, STORY-084 at the normal font size; secure windows, Calm, viewer) | 27 |
 | `source-font200` | source_links_font200 (the same owner's flows at 200% font), reports, update_check | 27 |
 | `upload` | a7_upload (driver, kill, stages, canary, lock across the picker) | 20 |
@@ -978,6 +978,7 @@ A failed group does not stop its part (`scripts/ci/run-groups.sh`, self-test `te
 | `device` | calm_first_run, disclaimer, family_exits, a7_instrumented, pseudo-locale boot (quarantined), engine self-test | 23 |
 | `corrections` | corrections (STORY-114: correct a value at both font sizes, Calm, secure window, viewer) | 22, not measured |
 | `corrections-rest` | corrections_rest (STORY-114: conflicts, failed save, missing source, remove report) | 20, not measured |
+| `appearance` | appearance (STORY-102 live checks; nightly also the night-mode and cold-start matrix), value_rows (STORY-107) | 20, a guess: neither group has run in CI |
 
 A part's job is about 6 min of setup and emulator boot, then its flows. The figures come from the flow timestamps of the part jobs of commit c081718d (24 Dec 2026), some of which stopped early at a failure; the STORY-114 figures are guesses from the flow lengths. The step limit is unchanged (45 min). The aim is 30 min or less per part: check the timings tables of the first run.
 
@@ -985,9 +986,30 @@ Groups in brackets do nothing on an ordinary pull request. Each group seeds what
 
 ### Time and runner minutes (estimates until a run measures them)
 - **Wall clock per pull request, without queueing:** about 1 min (`changes`, images) + 11 (build) + the longest part (about 27) = about 39 min. In one job the flows step alone passed its 40 min limit with no failing test (job 158379287114).
-- **Runner minutes per pull request:** each part repeats about 6.5 min of setup and 2 min of boot; ten parts and the build are about 270 runner minutes, estimated.
-- **Concurrency:** GitHub Free allows 20 standard hosted runners at once ([Actions limits](https://docs.github.com/en/actions/reference/limits), read 23 Dec 2026 from the page's source, `github/docs` `content/actions/reference/limits.md`). A pull request run now needs up to about 20 jobs before the parts (12 of them web shards) and 10 parts after, so one pull request can already queue for a few minutes, and a second one will.
+- **Runner minutes per pull request:** each part repeats about 6.5 min of setup and 2 min of boot; eleven parts and the build are about 290 runner minutes, estimated.
+- **Concurrency:** GitHub Free allows 20 standard hosted runners at once ([Actions limits](https://docs.github.com/en/actions/reference/limits), read 23 Dec 2026 from the page's source, `github/docs` `content/actions/reference/limits.md`). A pull request run now needs up to about 20 jobs before the parts (12 of them web shards) and 11 parts after, so one pull request can already queue for a few minutes, and a second one will.
 - If `suggestions` is over 30 min when measured, the STORY-011 driver (protected) needs a switch for running half of its flows; that is an amendment for the qa-lead.
+
+### Instrumented tests of the intake module
+`android-build` builds their test APK (`:fhr-intake:assembleDebugAndroidTest`, one retry after 60 s) and hands it over in `android-e2e-apk`; the part that lists `a7_instrumented` installs it and runs `am instrument` ([Android Developers, "Test from the command line"](https://developer.android.com/studio/test/command-line), read 24 Dec 2026). That part runs no Gradle and no Expo prebuild, so it downloads no Maven dependency (job 159214883101: 429 from Maven Central for `junit` and `hamcrest`). `am instrument` exits 0 on a failed test, so the step passes only on `OK (n tests)` with n at least the number of `@Test` in the sources (`scripts/ci/instrumented-tests.test.mjs`). Without `A7_TEST_APK` (the fast loop, a local run) Gradle runs them as before. The added build time in `android-build` is not measured yet.
+
+### Maven Central mirror in CI
+**Problem.** Maven Central answered the runners with 429 for `junit`, `hamcrest-core` and the debug `hermes-android` AAR, three tries in a row (PR #173). Gradle does not go on to another repository after a 429, and more retries do not help: Sonatype describes the 429 as a limit on the aggregate traffic of a network or platform and advises a cache or repository manager instead of retrying ([central.sonatype.org/faq/429-error](https://central.sonatype.org/faq/429-error/), known from a search summary of 24 Dec 2026: the page itself is not reachable from the authoring machine).
+
+**Change.** `scripts/ci/gradle-central-mirror.init.gradle`, copied into `~/.gradle/init.d` by `android-build` and `android-flows.yml`, points every Maven Central repository at `https://maven-central.storage-download.googleapis.com/maven2/`, Google's hosted copy ([its index page](https://storage-download.googleapis.com/maven-central/index.html), read 24 Dec 2026: mirrored 12 times a day; "This is not an officially supported Google product"; no account and no terms stated). Central is not kept behind it, because a lookup that fell back to Central could meet the 429 again. So a version published in the last hours may be missing from the mirror; our versions are pinned.
+
+**Trust.** The project has **no Gradle dependency verification** (no `verification-metadata.xml`): Gradle accepts the bytes the repository serves over HTTPS, and the osv audit checks names and versions, not bytes. The mirror is therefore used only for builds that are never shipped (CI and `android-flows.yml`). Its files, and the Gradle cache made from them, do not reach `release.yml`.
+
+**Checked 24 Dec 2026** (Gradle 8.14.3; CI uses 9.4.1): `junit-4.13.2.jar`, `hamcrest-core-1.3.jar` and `hermes-android-260318099.0.5-debug.aar` have the same SHA-256 from the mirror, `repo.maven.apache.org` and `repo1.maven.org`, and their published `.sha1` (and the AAR's `.sha256`) match. `release.yml` does not use the mirror: it builds from Central with no cache, so it has the same exposure (next heading).
+
+**Cache.** `setup-gradle` saves on `main` (also after a failed step) and is read-only on pull requests. No job on `main` had ever downloaded the debug variant or the test dependencies for `android-build`; with the test APK built there, `main` saves them.
+
+### Release day: Maven Central answers 429
+`release.yml` takes every Maven Central file from Central itself, with no mirror and no restored cache (security: no path from either into a shipped APK while nothing checks checksums). The Gradle release build therefore tries up to 4 times, 5, 10 and 20 minutes apart (`retry.sh --tries 4 --delay 300`; only network errors are retried). Files downloaded by one try stay on the runner for the next. The step allows 90 minutes and the job 120; this has not been run.
+
+**If it still fails** (the log says `Received status code 429`): nothing was signed and no draft exists, so the same version number can be used again. Wait until the next day, then open the run and choose **Re-run failed jobs** (a new runner; do not repeat it several times in a row, which may extend the block). If the second day fails too, stop and tell the team lead. Do not add the mirror or a cache to `release.yml` to get past it.
+
+**Why not dependency verification yet.** It would make the mirror safe for releases: `gradle/verification-metadata.xml` with SHA-256 values, copied into the generated `android/` folder by a config plugin. The file has to be written by a real resolution of every configuration of the release build (`--write-verification-metadata sha256`), which needs the Android SDK: not available where this is written, so a CI job would have to write it from Central, a person would have to review it, and every dependency change would need a new one. None of that is proven, so it is not in the first release.
 
 ### Failure output
 Each part keeps what the one job had: the redacted diagnostics of a failed flow, the functions log report, the `fhr-flake` and device annotations (the flake ledger reads every job), a timings table, and its own artifact `maestro-output-and-screens-<part>`.

@@ -43,8 +43,14 @@ describe('STORY-120 the order of Home (web)', () => {
   it('STORY-120 AC2 More has Settings', () => {
     expect(ids(render(<MoreScreen />))).toContain('more-settings');
   });
-  it.each([['standard', false], ['standard', true], ['calm', false], ['calm', true]] as const)('STORY-120 AC2 Sign out is the last row of Settings (%s, may leave: %s)', (uiMode, showLeave) => {
-    const list = render(<SettingsScreen uiMode={uiMode} showLeave={showLeave} onSignOut={noop} />).split('</ul>')[0]!;
-    expect(ids(list).at(-1)).toBe('signout-button');
+  it.each([['standard', false], ['standard', true], ['calm', false], ['calm', true]] as const)('STORY-120 AC2 Sign out is there once, under the group of Settings rows and last before Back (%s, may leave: %s)', (uiMode, showLeave) => {
+    const html = render(<SettingsScreen uiMode={uiMode} showLeave={showLeave} onSignOut={noop} />);
+    const [list, after] = html.split('</ul>');
+    expect(ids(html).filter((id) => id === 'signout-button')).toHaveLength(1);
+    expect(ids(list!)).not.toContain('signout-button');
+    expect(ids(after!)).toEqual(['signout-button', 'settings-back']);
+    const button = /<button[^>]*data-testid="signout-button"[^>]*>/.exec(html)?.[0];
+    expect(button).toBeDefined();
+    expect(button).not.toMatch(/tabindex|disabled/);
   });
 });

@@ -1,9 +1,10 @@
 import { forwardRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { cardLabel, changeSentence, newerSentence, rangeLine, unitInWords, type SummaryCard as Card, type TextEnv } from '@fhr/core';
+import { keepSign, cardLabel, changeSentence, lineRowOf, newerSentence, rangeLine, unitInWords, type SummaryCard as Card, type TextEnv } from '@fhr/core';
 import { formatDate } from '@fhr/i18n';
 import { summaryWords } from '@fhr/ui';
 import { RangeStatus, StatusChip } from '../RangeStatus.tsx';
+import { RangeLine } from '../RangeLine.tsx';
 import { SummaryIcon } from './Icons.tsx';
 import { wholeUnits } from '../Units.tsx';
 
@@ -26,13 +27,15 @@ export const SummaryCardView = forwardRef<HTMLElement, { card: Card; look: 'stan
   const { t } = useTranslation();
   const k = card.code;
   const size = look === 'calm' ? 'calm' : 'standard';
-  const range = rangeLine(card, env);
+  const words = rangeLine(card, env);
+  const range = words === null ? null : keepSign(words);
   const change = changeSentence(card, env);
+  const line = lineRowOf(card);
   const label = cardLabel(card, env);
   const newer = newerSentence(card, env);
   // a link or button is named by its visible text first (WCAG 2.5.3 Label in Name), then the context a listener needs: units in words, "unverified", "source deleted"
   const statusWord = card.status === 'high' ? t('status.high') : card.status === 'low' ? t('status.low') : card.status === 'in_range' ? t('status.inRange') : card.status === 'unclear' ? t('status.unclear') : t('status.noRange');
-  const visible = [card.name, card.valueText, card.unit, card.reportedText !== null ? t('summary.reportedAs', { value: card.reportedText, unit: card.reportedUnit ?? '' }) : '', statusWord, card.unverified ? t('status.unverified') : '', card.sourceDeleted ? t('status.sourceDeleted') : '',
+  const visible = [card.name, card.valueText, card.unit, card.reportedText !== null ? t('summary.reportedAs', { value: card.reportedText, unit: card.reportedUnit ?? '' }) : '', statusWord, card.sourceDeleted ? t('status.sourceDeleted') : '', card.unverified ? t('status.unverified') : '',
     card.status !== 'no_range' && range !== null ? range : '', env.formatDate(card.date), change ?? ''].filter((x) => x !== '').join(' ');
   // the name is the visible text plus only what is not visible: the unit in words, then "unverified" and "source deleted" (the card is read once, not twice)
   // with a sign in it, or a newer result beside it, the name is core's card sentence: it says the sign in words
@@ -46,10 +49,10 @@ export const SummaryCardView = forwardRef<HTMLElement, { card: Card; look: 'stan
       </span>{SP}
       {card.reportedText !== null ? <span className="summary-small" data-testid={`summary-reported-${k}`}>{wholeUnits(t('summary.reportedAs', { value: card.reportedText, unit: card.reportedUnit ?? '' }))}</span> : null}{SP}
       <span className="summary-badges">
-        <RangeStatus state={card.status} size={size} testId={`summary-status-${k}`} />{SP}
-        {card.unverified ? <span data-testid={`summary-unverified-${k}`}><StatusChip kind="unverified" size={size} testId={`summary-chip-${k}`} /></span> : null}{SP}
-        {card.sourceDeleted ? <span data-testid={`summary-deleted-${k}`}><StatusChip kind="sourceDeleted" size={size} testId={`summary-chip-${k}`} /></span> : null}
+        <RangeStatus state={card.status} size={size} testId={`summary-status-${k}`} sourceDeleted={card.sourceDeleted} deletedIds={{ words: `summary-deleted-${k}`, chip: `summary-chip-${k}-chip-sourceDeleted` }} />{SP}
+        {card.unverified ? <span data-testid={`summary-unverified-${k}`}><StatusChip kind="unverified" size={size} testId={`summary-chip-${k}`} /></span> : null}
       </span>{SP}
+      {line !== null ? <RangeLine {...line} unverified={card.unverified} look={size} testId={`summary-rangeline-${k}`} /> : null}
       {range !== null && card.status !== 'no_range' ? <span className="summary-body" data-testid={`summary-range-${k}`}>{wholeUnits(range)}</span> : null}{SP}
       <span className="summary-small" data-testid={`summary-date-${k}`}>{env.formatDate(card.date)}</span>{SP}
       {change !== null ? (

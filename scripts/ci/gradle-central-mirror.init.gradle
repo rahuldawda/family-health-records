@@ -1,0 +1,23 @@
+// CI only (copied to $GRADLE_USER_HOME/init.d by .github/workflows/ci.yml and android-flows.yml; never by release.yml). Every repository that points at Maven Central is pointed at
+// Google's hosted copy of it instead, because Central answers the shared runners with 429 and Gradle does not go on to another repository after a 429
+// (docs/CI.md, "Maven Central mirror in CI", with sources). The repository keeps its place in the order and its content filters; no other repository changes.
+def mirrorUrl = System.getenv('FHR_MAVEN_CENTRAL_MIRROR') ?: 'https://maven-central.storage-download.googleapis.com/maven2/'
+def centralUrls = System.getenv('FHR_MAVEN_CENTRAL_PATTERN') ?: 'https?://(repo\\.maven\\.apache\\.org|repo1\\.maven\\.org|central\\.maven\\.org)/maven2/?'
+
+def useMirror = { repositories ->
+  repositories.configureEach { repo ->
+    if (repo instanceof org.gradle.api.artifacts.repositories.MavenArtifactRepository && repo.url.toString() ==~ centralUrls) {
+      repo.url = mirrorUrl
+    }
+  }
+}
+
+gradle.beforeSettings { settings ->
+  useMirror(settings.pluginManagement.repositories)
+  useMirror(settings.buildscript.repositories)
+  useMirror(settings.dependencyResolutionManagement.repositories)
+}
+gradle.beforeProject { project ->
+  useMirror(project.buildscript.repositories)
+  useMirror(project.repositories)
+}

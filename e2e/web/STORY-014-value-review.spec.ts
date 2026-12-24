@@ -3,7 +3,7 @@
 // Pinned decisions: Undo holds the answer on the device and sends it when the snackbar ends, or once on leaving or backgrounding; "Value changed." has no Undo; the range is read-only (no range fields); viewers are read-only;
 // the crop is never written to storage, address or console; the hold is released by Back or by the next answer here, so no spec waits 15 seconds.
 import { expect, test } from '@playwright/test';
-import { REVIEW_CONFIG, allowedUnits, cropView, firstReadableStep } from '../../packages/core/src/index.ts';
+import { REVIEW_CONFIG, allowedUnits, cropView, openingStep } from '../../packages/core/src/index.ts';
 import { db, requireEnv } from './support/app.ts';
 import { signInAs } from './support/family.ts';
 import { openSheet, pickPerson } from './support/person.ts';
@@ -721,19 +721,19 @@ test('STORY-014 AC-1 Bigger and Smaller step the picture 100, 150, 200 and 300 p
   const img = T(page, 'review-crop').locator('img').first();
   const first = (await img.boundingBox())!.width;
   // the width at 100 percent: step Smaller to the floor
-  for (let i = 0; i < 5; i++) await T(page, 'review-crop-smaller').click();
+  for (let i = 0; i < 5; i++) await T(page, 'review-crop-smaller').click({ force: true });
+  await expect(T(page, 'review-crop-smaller'), 'Smaller is off at the smallest step').toHaveAttribute('aria-disabled', 'true');
   // wait until the picture has stopped changing size (two readings in a row are the same), then that is the width at 100 percent
   let last = -1;
   await expect.poll(async () => { const x = (await img.boundingBox())!.width; const same = Math.abs(x - last) < 0.5; last = x; return same; }).toBe(true);
   const base = (await img.boundingBox())!.width;
   const steps = REVIEW_CONFIG.zoomSteps;
   const ratio = (x: number) => Math.round((x / base) * 100) / 100;
-  // it OPENED at the first readable step: the row at least 32 px tall (design's condition, PR #125), at 768 as at 360
+  // it OPENED at the first step at which the row is at least 16 px tall (design section 139), at 768 as at 360
   const view = cropView(rowBy('LDL').box)!;
   const natural = await img.evaluate((e) => ({ w: (e as HTMLImageElement).naturalWidth, h: (e as HTMLImageElement).naturalHeight }));
-  const open = firstReadableStep(base * (natural.h / natural.w) * view.row.h, steps);
+  const open = openingStep(base * (natural.h / natural.w) * view.row.h, steps);
   expect(ratio(first), 'the opening step').toBe(steps[open]);
-  expect(open, 'at 768 the picture does not open at 100 percent').toBeGreaterThan(0);
   const ratioNow = async () => ratio((await img.boundingBox())!.width);
   // measuring the 100 percent width left the picture at 100 percent: press Bigger back up to the opening step first (`open` presses), then walk up
   for (let i = 0; i < open; i++) await T(page, 'review-crop-bigger').click();
@@ -744,9 +744,10 @@ test('STORY-014 AC-1 Bigger and Smaller step the picture 100, 150, 200 and 300 p
     widths.push(await ratioNow());
   }
   expect(widths).toEqual(steps.slice(open));
-  await T(page, 'review-crop-bigger').click();
+  await expect(T(page, 'review-crop-bigger'), 'Bigger is off at the largest step').toHaveAttribute('aria-disabled', 'true');
+  await T(page, 'review-crop-bigger').click({ force: true });
   await expect.poll(ratioNow, { message: 'Bigger at the last step stays there' }).toBe(steps[steps.length - 1]);
-  for (let i = 0; i < 5; i++) await T(page, 'review-crop-smaller').click();
+  for (let i = 0; i < 5; i++) await T(page, 'review-crop-smaller').click({ force: true });
   await expect.poll(ratioNow, { message: 'Smaller reaches 100 percent' }).toBe(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1)).toBe(false);
 });

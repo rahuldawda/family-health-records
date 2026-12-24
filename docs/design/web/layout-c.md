@@ -10,9 +10,9 @@ No token is forked; proposals are in section 9. Stories: STORY-103 to STORY-107.
 
 | | 360 (360 to 767) | 768 (768 to 1279) | 1280 and up |
 |---|---|---|---|
-| Side padding | `space.4` | `space.5` | `space.8` |
+| Side padding | `space.4` | `space.4` | `space.4` |
 | Content | one column | one column up to 48rem (forms and lists 38rem) | container 80rem; two columns only where section 5 says; text at most 38rem |
-| Navigation | bottom bar | left rail 14rem | left rail 14rem |
+| Navigation | bottom bar | left rail 9rem (Calm 14rem) | left rail 9rem (Calm 14rem) |
 
 Page `color.surface`; content sits on it in groups. Font: `system-ui, -apple-system, "Segoe UI", Roboto,
 "Helvetica Neue", Arial, sans-serif`; no font file. Root size is never set in px. Smallest text 16 px, body 18 px (Calm and
@@ -174,8 +174,8 @@ out" is a text button under the group, not a row. Same in Calm with 72 px rows.
 | UP-6 Getting ready, UP-8 Import many | Card with words, count and bar (`primary` on `outlineVariant`; the words carry it) | Column | UP-8 failed list in a right card |
 | UP-7 Check before saving (`UploadReview`) | Each region a group; result card; neutral notices; filled "Save report" last. Page thumbnails have `radius.sm`. A value that shows a status uses the pill; **no range line** | Column | Two columns as upload-and-share, right one sticky |
 | UP-9 Saved, refused, not allowed | Title with icon and words, one card, one main button | Column | Column |
-| Values to check (VR-1 to VR-4) | List groups by report; VR-2 picture, "Read as" card with pill, range line and range text (`type.value`), buttons | One column, row strip full width; "Yes" and "No, change it" in one row (tokens 6.0b) | Two columns: whole page left, card right; Calm one column |
-| Trends (TR-1 to TR-4) | Preset buttons, test groups with pill, range line and range text (no change line); TR-2 `type.hero` latest value above the chart (TR-2 only), chart in a card | Table and larger chart | Chart with legend card beside it |
+| Values to check (VR-1 to VR-4) | List groups by report; VR-2 picture, "Read as" card with pill, range line and range text (`type.value`), buttons | One column, row strip full width; "Yes" and "No, change it" in one row in Standard, stacked in Calm (tokens 6.0b) | Two columns: whole page left, card right; Calm one column |
+| Trends (TR-1 to TR-4) | Preset buttons, test groups with pill, range line and range text (no change line); TR-2 `type.hero` latest value above the chart (TR-2 only), beside it the same pills as that test's TR-1 row (range status with "Source deleted", plus "Unverified" when unverified), `space.2` after the unit and wrapping below when they do not fit, no range line there; chart in a card | Table and larger chart | Chart with legend card beside it |
 
 The TR-2 chart sits on a `color.surface` plot area inside its card, because series colours were checked on `surface`.
 Legend swatches keep the line patterns.

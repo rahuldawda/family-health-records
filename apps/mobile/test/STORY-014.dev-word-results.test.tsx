@@ -24,6 +24,6 @@ describe('STORY-014 the read-as block of a result in words', () => {
     expect(JSON.stringify(byId(html, 'review-read')!.attrs)).not.toMatch(/No range on report/);
   });
   it('STORY-014 with no reference printed it says "No range on report"', () => {
-    expect(text(byId(render({ refRangeText: null }), 'review-read-status'))).toBe('No range on report');
+    expect(text(byId(render({ refRangeText: null }), 'review-read-pill'))).toBe('No range on report');
   });
 });

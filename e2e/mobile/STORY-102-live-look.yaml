@@ -1,0 +1,31 @@
+# STORY-102 AC5, AC6: from wherever the app is, open "How the app looks", choose MODE (system, light, dark) and read the state (EXPECT). No launch. UNRUN.
+appId: dev.fhr.app
+---
+# Back until Home. Home is drawn afresh at the top, so its title shows; Back is never pressed once it does.
+- repeat:
+    times: 4
+    while:
+      notVisible:
+        id: home-title
+    commands:
+      - back
+- assertVisible:
+    id: home-title
+- runFlow: subflows/open-settings.yaml
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: settings-look
+- tapOn:
+    id: settings-look
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: appearance-mode-${MODE}
+- tapOn:
+    id: appearance-mode-${MODE}
+- extendedWaitUntil:
+    visible:
+      id: appearance-state
+      text: "${EXPECT}"
+    timeout: 15000

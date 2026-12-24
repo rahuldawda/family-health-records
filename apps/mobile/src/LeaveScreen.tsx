@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { Banner, Body, BackButton, Button, Heading, Screen, Title } from './kit.tsx';
+import { Banner, Body, BackButton, Button, Group, Heading, Screen, Title } from './kit.tsx';
 
 export interface LeaveScreenProps {
   /** The owner cannot leave until ownership moves (STORY-068 AC8). */
@@ -68,10 +68,14 @@ export function LeaveScreen(p: LeaveScreenProps) {
     >
       <Title testID="leave-title">{t('family.leave.title')}</Title>
       {p.declined ? <Banner testID="leave-declined">{t('family.leave.declined')}</Banner> : null}
-      <Heading>{t('family.leave.goesHeading')}</Heading>
-      <Body testID="leave-goes">{goes === 0 ? t('family.leave.goesNone') : t('family.leave.goes', { count: goes })}</Body>
-      <Heading>{t('family.leave.staysHeading')}</Heading>
-      <Body testID="leave-stays">{stays === 0 ? t('family.leave.staysNone') : t('family.leave.stays', { count: stays })}</Body>
+      <Group padded>
+        <Heading>{t('family.leave.goesHeading')}</Heading>
+        <Body testID="leave-goes">{goes === 0 ? t('family.leave.goesNone') : t('family.leave.goes', { count: goes })}</Body>
+      </Group>
+      <Group padded>
+        <Heading>{t('family.leave.staysHeading')}</Heading>
+        <Body testID="leave-stays">{stays === 0 ? t('family.leave.staysNone') : t('family.leave.stays', { count: stays })}</Body>
+      </Group>
       <Body>{t('family.leave.newFamily')}</Body>
       {busy === 'failed' ? <Banner testID="leave-banner" error>{t('family.nothingChanged')}</Banner> : null}
     </Screen>

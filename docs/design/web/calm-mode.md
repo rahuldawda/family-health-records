@@ -15,8 +15,8 @@ Three named widths, measured in CSS px of the viewport. Layout is chosen by widt
 | Name | Range | Navigation | Page |
 |---|---|---|---|
 | 360 | 360 to 767 | Bottom bar (Standard 4 destinations, Calm 3), top bar with person button and account menu | One column, side padding `space.4` |
-| 768 | 768 to 1279 | Left rail with labels (NAVIGATION section 4: "same four destinations as a left rail with labels"), rail 14rem wide | One column of up to 48rem, or two columns where a spec says so; side padding `space.5` |
-| 1280 | 1280 and up | Left rail 14rem | Page container `max-width: 80rem`, gutters `space.8` (64 px, tokens section 6), content may use two columns, text lines never longer than `38rem` (about 60 characters, tokens 5.2) |
+| 768 | 768 to 1279 | Left rail with labels (NAVIGATION section 4: "same four destinations as a left rail with labels"), rail 9rem wide (Calm 14rem) | One column of up to 48rem, or two columns where a spec says so; side padding `space.4` |
+| 1280 | 1280 and up | Left rail 9rem (Calm 14rem) | Page container `max-width: 80rem`, side padding `space.4` (tokens section 6), content may use two columns, text lines never longer than `38rem` (about 60 characters, tokens 5.2) |
 
 Below 360: not supported by tokens (minimum 360); content still reflows to 320 px (WCAG reflow) without loss, but no layout is designed for it.
 Zoom: rem units for type and widths, so 200% browser zoom of a 1280 window is a 640 px viewport and uses the 360 layout. Required result at 200%: no horizontal scroll (except the chart, see `trends.md`, and the tables that scroll inside a labelled region), no clipped text, no overlap, every function still works (WCAG 1.4.4, 1.4.10). The root font size is never set in px.

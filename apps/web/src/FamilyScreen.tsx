@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { PageTitle } from './Heading.tsx';
+import { RowChevron } from './RowChevron.tsx';
 
 export type FamilyRole = 'owner' | 'caregiver' | 'member' | 'viewer';
 export interface FamilyPerson { id: string; name: string; age: number; isYou?: boolean; hasSignIn: boolean; waiting?: boolean; withdrawn?: boolean }
@@ -51,17 +52,18 @@ export function FamilyScreen(p: FamilyScreenProps) {
                 <span className="chip">{x.hasSignIn ? t('family.list.signIn') : t('family.list.noPhone')}</span>
                 {x.withdrawn ? <span className="chip" data-testid={`family-withdrawn-${x.id}`}>{t('family.withdraw.chip')}</span> : null}
                 {x.waiting ? <span className="chip" data-testid={`family-waiting-${x.id}`}>{t('family.list.waiting')}</span> : null}
+                <RowChevron />
               </button>
             </li>
           );
         })}
       </ul>
       {owner ? (
-        <>
-          <button type="button" className="btn btn-outlined" data-testid="family-invite" aria-disabled={!online} onClick={act(p.onInvite)}>{t('family.list.invite')}</button>
-          <button type="button" className="btn btn-outlined" data-testid="family-roles" onClick={p.onRoles}>{t('family.list.roles')}</button>
-          <button type="button" className="btn btn-outlined" data-testid="family-requests" onClick={p.onRequests}>{p.leaveRequests === undefined ? t('family.list.leaveRequests.label') : t('family.list.leaveRequests.withCount', { n: p.leaveRequests })}</button>
-        </>
+        <ul className="rows">
+          <li><button type="button" className="row row-button" data-testid="family-invite" aria-disabled={!online} onClick={act(p.onInvite)}>{t('family.list.invite')}<RowChevron /></button></li>
+          <li><button type="button" className="row row-button" data-testid="family-roles" onClick={p.onRoles}>{t('family.list.roles')}<RowChevron /></button></li>
+          <li><button type="button" className="row row-button" data-testid="family-requests" onClick={p.onRequests}>{p.leaveRequests === undefined ? t('family.list.leaveRequests.label') : t('family.list.leaveRequests.withCount', { n: p.leaveRequests })}<RowChevron /></button></li>
+        </ul>
       ) : null}
       {canAdd ? <button type="button" className="btn btn-primary" data-testid="family-add" aria-disabled={!online} onClick={act(p.onAdd)}>{t('family.list.add')}</button> : null}
       {!online && (owner || canAdd) ? <p className="note">{t('family.needsConnection')}</p> : null}

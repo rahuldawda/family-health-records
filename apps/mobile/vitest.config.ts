@@ -4,5 +4,7 @@ import { defineConfig } from 'vitest/config';
 // (docs/testing/SLICE2_ACCEPTANCE.md section 8).
 export default defineConfig({
   oxc: { jsx: { runtime: 'automatic' } },
+  // react-native-svg's sources cannot be loaded under Node, and the Home card now draws with it: screen tests that do not mock it get a drawing double.
+  resolve: { alias: { 'expo-status-bar': new URL('./test-stubs/expo-status-bar.ts', import.meta.url).pathname, 'react-native-svg': new URL('./test-stubs/react-native-svg.tsx', import.meta.url).pathname } },
   test: { include: ['test/**/*.test.{ts,tsx}'] },
 });

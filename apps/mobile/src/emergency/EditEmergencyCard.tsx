@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
-import { AccessibilityInfo, Pressable, Text, TextInput, useColorScheme, View } from 'react-native';
+import { AccessibilityInfo, Pressable, Text, TextInput, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { BLOOD_GROUPS, LIST_MAX_ITEMS, addTyped, emptyCard, foldTyped, whySaveStopped, type SaveStop, type EmergencyCardErrors, type CardField, type EmergencyCardInput, type ListKey, type Typed } from '@fhr/core';
 import { disabledBox } from '../disabled-look.ts';
-import { color, radius, size, space, type } from '@fhr/ui';
+import { radius, size, space, type } from '@fhr/ui';
+import { useColors } from '../appearance.tsx';
 
 /** The server's limits (security review of S5-B2): names and relationships 100 characters, a phone 20, 30 items to a list, each 200 characters. */
 export const EC_LIMITS = { text: 100, phone: 20, items: LIST_MAX_ITEMS, item: 200 } as const;
@@ -59,7 +60,7 @@ const focusTitle = (node: ComponentRef<typeof View> | null): void => { if (node)
 /** The emergency card (STORY-050): read-only for everyone, with an edit form (EC-3, a Standard screen: 56 dp main controls, 48 dp at least) for those who may edit. An empty field says "Not recorded". */
 export function EditEmergencyCard(p: EditEmergencyCardProps) {
   const { t } = useTranslation();
-  const c = color[useColorScheme() === 'dark' ? 'dark' : 'light'];
+  const c = useColors();
   const [typing, setTypingState] = useState<Typed>(p.typing ?? { allergies: '', conditions: '', medicines: '' });
   const setTyping = (next: Typed) => { setTypingState(next); p.onTyping?.(next); };
   const [fullKey, setFullKey] = useState<ListKey | null>(null);
@@ -105,9 +106,9 @@ export function EditEmergencyCard(p: EditEmergencyCardProps) {
   const label = { color: c.onSurface, fontSize: type.label.size, lineHeight: type.label.lineHeight, fontWeight: '500', marginTop: space[4], marginBottom: space[1] } as const;
   const note = { color: c.onSurfaceVariant, fontSize: type.body.size, lineHeight: type.body.lineHeight, marginBottom: space[2] } as const;
   const err = { color: c.error, fontSize: type.body.size, lineHeight: type.body.lineHeight, marginBottom: space[2] } as const;
-  const button = (primary: boolean) => ({ minHeight: size.targetMain, justifyContent: 'center', alignItems: 'center', borderRadius: radius.full, borderWidth: 2, borderColor: c.primary, backgroundColor: primary ? c.primary : 'transparent', paddingHorizontal: space[5], marginTop: space[3] }) as const;
+  const button = (primary: boolean) => ({ minHeight: size.targetMain, justifyContent: 'center', alignItems: 'center', borderRadius: radius.lg, borderWidth: 1.5, borderColor: primary ? c.primary : c.outline, backgroundColor: primary ? c.primary : 'transparent', paddingHorizontal: space[5], marginTop: space[3] }) as const;
   const buttonText = (primary: boolean) => ({ color: primary ? c.onPrimary : c.primary, fontSize: type.label.size, lineHeight: type.label.lineHeight, fontWeight: '500', textAlign: 'center' }) as const;
-  const input = { minHeight: size.targetMain, fontSize: type.body.size, color: c.onSurface, borderWidth: 2, borderColor: c.outline, borderRadius: radius.sm, paddingHorizontal: space[3] } as const;
+  const input = { minHeight: size.targetMain, fontSize: type.body.size, color: c.onSurface, borderWidth: 1, borderColor: c.outline, borderRadius: radius.lg, backgroundColor: c.surfaceContainer, paddingHorizontal: space[3] } as const;
   const small = { minHeight: size.target, justifyContent: 'center', paddingHorizontal: space[3] } as const;
 
   if (p.editing && p.canEdit) {

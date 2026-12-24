@@ -1,10 +1,12 @@
-import { useEffect, useState, type ReactNode } from 'react';
-import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import { useEffect, useState, type ComponentRef, type ReactNode } from 'react';
+import { Modal, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { REVIEW_CONFIG, firstReadableStep, log, padHighlight, type ReviewValue } from '@fhr/core';
+import { REVIEW_CONFIG, log, openingStep, padHighlight, rowHidden, rowScrollLeft, type ReviewValue } from '@fhr/core';
 import { radius, size, space, type, typeCalm } from '@fhr/ui';
 import { Button, useColors, useScale } from '../kit.tsx';
+import { disabledBox } from '../disabled-look.ts';
 import { PageImage } from '../pages/PageImage.tsx';
+import { RangeLine } from '../RangeLine.tsx';
 import { RangeStatus, StatusChip } from '../RangeStatus.tsx';
 import type { PagePicture, Pictures } from './pictures.ts';
 import { readLabel, readModel } from './words.ts';
@@ -37,16 +39,17 @@ export function ReadBlock({ value }: { value: ReviewValue }) {
   const sizeName = sc.calm ? 'calm' : 'standard';
   return (
     <View testID="review-read" accessible accessibilityLabel={label} style={{ marginVertical: space[3], padding: space[4], borderRadius: radius.md, backgroundColor: c.surfaceContainer }}>
-      <Text testID="review-read-name" style={{ fontSize: t2.title.size, lineHeight: t2.title.lineHeight, fontWeight: '600', color: c.onSurface }}>{m.name}</Text>
+      <Text testID="review-read-name" style={{ fontSize: t2.title.size, lineHeight: t2.title.lineHeight, fontWeight: '700', color: c.onSurface }}>{m.name}</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline' }}>
-        <Text testID="review-read-value" style={{ fontSize: sc.calm ? 44 : 36, lineHeight: sc.calm ? 52 : 44, fontWeight: '700', color: c.onSurface }}>{m.value}</Text>
+        <Text testID="review-read-value" style={{ fontSize: sc.calm ? 44 : 36, lineHeight: sc.calm ? 52 : 44, fontWeight: '700', fontVariant: ['tabular-nums'], color: c.onSurface }}>{m.value}</Text>
         <Text testID="review-read-unit" style={[sc.body, { marginLeft: space[2], color: c.onSurface }]}>{m.unit}</Text>
       </View>
-      {m.range ? <Text testID="review-read-range" style={[sc.body, { color: c.onSurfaceVariant }]}>{m.range}</Text> : null}
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', marginTop: space[2] }}>
-        {m.state ? <View style={{ marginRight: space[3] }}><RangeStatus state={m.state} testId="review-read-status" size={sizeName} /></View> : null}
+      <View testID={m.state ? 'review-read-status' : undefined} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', marginTop: space[2] }}>
+        {m.state ? <View style={{ marginRight: space[3] }}><RangeStatus state={m.state} testId="review-read-pill" size={sizeName} /></View> : null}
         <View testID="review-read-unverified"><StatusChip kind="unverified" testId="review-read-unv" size={sizeName} /></View>
       </View>
+      {m.line ? <RangeLine {...m.line} unverified look={sizeName} testId="review-read-rangeline" /> : null}
+      {m.range ? <Text testID="review-read-range" style={[sc.body, { color: c.onSurfaceVariant }]}>{m.range}</Text> : null}
     </View>
   );
 }
@@ -60,13 +63,13 @@ export function MoreMenu({ disabled, onNotResult, onSkip, buttonId = 'review-mor
   return (
     <>
       <Pressable accessibilityRole="button" accessibilityLabel={t('review.more')} accessibilityState={{ disabled, expanded: open }} testID={buttonId} onPress={() => { if (!disabled) setOpen(true); }}
-        style={{ minHeight: sc.calm ? size.targetCalm : size.target, justifyContent: 'center', alignItems: 'center', marginTop: space[2], opacity: disabled ? 0.7 : 1 }}>
-        <Text style={[sc.label, { color: c.primary, fontWeight: '600' }]}>{t('review.more')}</Text>
+        style={{ minHeight: sc.calm ? size.targetCalm : size.target, justifyContent: 'center', alignItems: 'center', marginTop: space[2] }}>
+        <Text style={[sc.label, { color: disabled ? c.onSurfaceVariant : c.primary, fontWeight: '700' }]}>{t('review.more')}</Text>
       </Pressable>
       {open ? (
         <Modal transparent animationType="fade" visible onRequestClose={() => setOpen(false)}>
-          <Pressable style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.4)' }} onPress={() => setOpen(false)}>
-            <View testID="review-more-menu" accessibilityViewIsModal style={{ backgroundColor: c.surface, padding: space[4], borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg }}>
+          <Pressable style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: c.scrim }} onPress={() => setOpen(false)}>
+            <View testID="review-more-menu" accessibilityViewIsModal style={{ backgroundColor: c.surfaceContainerHigh, padding: space[4], borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl }}>
               <Button kind="text" testID="review-not-result" label={t('review.notResult')} onPress={() => { setOpen(false); onNotResult(); }} />
               {onSkip ? <Button kind="text" testID="review-skip" label={t('review.skip')} onPress={() => { setOpen(false); onSkip(); }} /> : null}
             </View>
@@ -97,26 +100,44 @@ export function useCrop(pictures: Pictures, value: ReviewValue | null, retry: nu
 }
 
 const STEPS = REVIEW_CONFIG.zoomSteps;
-/** The row from the paper: the page picture clipped to the crop in a view, at least 140 dp high (Calm 200), with Bigger and Smaller (the same steps as DF-4). */
-export function CropPicture({ state, alt, onRetry }: { state: CropState; alt: string; onRetry: () => void }) {
+/** The row from the paper: the page picture clipped to the crop in a view, at least 140 dp high (Calm 200; 80 on a short, narrow window), with Bigger and Smaller (the same steps as DF-4). */
+export function CropPicture({ state, alt, onRetry, extra, onHidden }: { state: CropState; alt: string; onRetry: () => void; /** A button of the screen's own, under "Bigger" and "Smaller". */ extra?: ReactNode; /** The screen says "Part of the row is hidden" itself, under what was read (design section 147); without it the line stands under the buttons. */ onHidden?: (hidden: boolean) => void }) {
   const { t } = useTranslation();
   const c = useColors();
   const sc = useScale();
   const [step, setStep] = useState(0);
   const [w, setW] = useState(0);
-  const min = sc.calm ? 200 : 140;
-  // opens at the first step where the row is at least 32 dp tall, not at fit-width
+  // on a short, narrow window a lower least height in both looks, so that what was read is on screen under the picture (design section 149)
+  const { width, height } = useWindowDimensions();
+  const min = height < 760 && width < 768 ? 80 : sc.calm ? 200 : 140;
+  // opens at the first step at which the row is readable (openingStep); where it stands sideways follows the step (rowScrollLeft)
   const uri = state.k === 'ready' ? state.pic.uri : '';
-  const open = state.k === 'ready' && w > 0 ? firstReadableStep((w / state.pic.view.crop.w) * (state.pic.height / state.pic.width) * state.pic.row.h, STEPS) : 0;
+  const open = state.k === 'ready' && w > 0 ? openingStep((w / state.pic.view.crop.w) * (state.pic.height / state.pic.width) * state.pic.row.h, STEPS) : 0;
   useEffect(() => { setStep(open); }, [uri, open]); // eslint-disable-line react-hooks/set-state-in-effect
+  // the box and its content as laid out: the scroll is set from these, never from a guess of the width
+  const [scroller, setScroller] = useState<ComponentRef<typeof ScrollView> | null>(null);
+  const [view, setView] = useState(0);
+  const [content, setContent] = useState(0);
+  const [hidden, setHidden] = useState(false);
+  const row = state.k === 'ready' ? state.pic.view.row : null;
+  useEffect(() => {
+    const zoom = STEPS[step] ?? 1;
+    // wait until the content has the size of this step
+    if (!scroller || !row || view <= 0 || Math.abs(content - Math.max(view, w * zoom)) > 2) return;
+    const x = rowScrollLeft(row, view, content, zoom);
+    scroller.scrollTo({ x, animated: false });
+    setHidden(rowHidden(row, view, content, x)); // eslint-disable-line react-hooks/set-state-in-effect
+  }, [scroller, uri, step, view, content, w, row?.x, row?.w]); // eslint-disable-line react-hooks/exhaustive-deps
+  const partHidden = state.k === 'ready' && hidden;
+  useEffect(() => { onHidden?.(partHidden); }, [partHidden]); // eslint-disable-line react-hooks/exhaustive-deps
   const box = (children: ReactNode) => (
     <View testID="review-crop" accessibilityLabel={t('review.crop.label')} onLayout={(e) => setW(Math.floor(e.nativeEvent.layout.width))}
       style={{ minHeight: min, justifyContent: 'center', borderRadius: radius.md, backgroundColor: c.surfaceContainer, overflow: 'hidden' }}>{children}</View>
   );
   const small = (label: string, testID: string, off: boolean, onPress: () => void) => (
     <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: off }} testID={testID} onPress={() => { if (!off) onPress(); }}
-      style={{ minHeight: sc.calm ? size.targetCalm : size.target, justifyContent: 'center', paddingHorizontal: space[4], marginRight: space[3], borderWidth: 2, borderRadius: radius.full, borderColor: c.primary, opacity: off ? 0.5 : 1 }}>
-      <Text style={[sc.label, { color: c.primary }]}>{label}</Text>
+      style={{ minHeight: sc.calm ? size.targetCalm : size.target, justifyContent: 'center', paddingHorizontal: space[4], marginRight: space[3], borderWidth: 2, borderRadius: radius.lg, borderColor: c.primary, ...(off ? disabledBox(c, false) : null) }}>
+      <Text style={[sc.label, { color: off ? c.onSurfaceVariant : c.primary }]}>{label}</Text>
     </Pressable>
   );
   if (state.k === 'loading') return box(<Text testID="review-crop-loading" accessibilityLiveRegion="polite" style={[sc.body, { color: c.onSurface, padding: space[4] }]}>{t('review.crop.loading')}</Text>);
@@ -140,7 +161,9 @@ export function CropPicture({ state, alt, onRetry }: { state: CropState; alt: st
     <View>
       {box(
         w === 0 ? null : (
-          <ScrollView horizontal showsHorizontalScrollIndicator={scale > 1} contentContainerStyle={{ alignItems: 'center' }}>
+          <ScrollView ref={setScroller} horizontal showsHorizontalScrollIndicator={scale > 1} contentContainerStyle={{ alignItems: 'center' }}
+            onLayout={(e) => setView(e.nativeEvent.layout.width)} onContentSizeChange={(cw) => setContent(cw)} scrollEventThrottle={64}
+            onScroll={(e) => setHidden(rowHidden(pic.view.row, view, content, e.nativeEvent.contentOffset.x))}>
             <View style={{ width: cropW, height: cropH, overflow: 'hidden' }}>
               <View style={{ position: 'absolute', left: -pic.view.crop.x * pageW, top: -pic.view.crop.y * pageH, width: pageW }}>
                 <PageImage uri={pic.uri} privateDir={pic.privateDir} alt={alt} highlight={padHighlight(pic.row)} />
@@ -153,6 +176,9 @@ export function CropPicture({ state, alt, onRetry }: { state: CropState; alt: st
         {small(t('review.crop.bigger'), 'review-crop-bigger', step >= STEPS.length - 1, () => setStep((s) => Math.min(STEPS.length - 1, s + 1)))}
         {small(t('review.crop.smaller'), 'review-crop-smaller', step <= 0, () => setStep((s) => Math.max(0, s - 1)))}
       </View>
+      {extra}
+      {/* under all the buttons (design 140): it comes and goes without moving them */}
+      {!onHidden && hidden ? <Text testID="review-crop-hidden" style={[sc.body, { color: c.onSurface, marginTop: space[2] }]}>{t('review.crop.hidden')}</Text> : null}
     </View>
   );
 }

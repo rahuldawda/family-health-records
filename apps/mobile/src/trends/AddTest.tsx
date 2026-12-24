@@ -21,7 +21,7 @@ export function AddTest(p: { chart: Chart; series: Series[]; online: boolean; on
   const refusedName = refused ? options.find((o) => o.code === refused)?.name ?? '' : '';
   return (
     <Modal transparent animationType="slide" visible onRequestClose={p.onClose}>
-      <KeyboardSafe style={{ backgroundColor: 'rgba(0,0,0,0.4)' }} contentStyle={{ justifyContent: 'flex-end' }}>
+      <KeyboardSafe style={{ backgroundColor: c.scrim }} contentStyle={{ justifyContent: 'flex-end' }}>
         <View testID="trend-add-sheet" accessibilityViewIsModal style={{ backgroundColor: c.surface, padding: space[4], borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, maxHeight: '90%' }}>
           <ScrollView style={{ flexGrow: 0 }} keyboardShouldPersistTaps="handled">
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>

@@ -10,6 +10,7 @@ import { emergencyDrafts, clearEmergencyDrafts,
   CONSENT_VERSIONS, accountIdFromToken, afterKeep, agreeAgain, keepDeletedAccount, saveAboutReadBack, afterSignIn, syncGroupMembership, createPersonChoice, createUiMode, personChoicePort, todayInIndia, type UiMode, clearInvite, createAppLock, inviteView, noInvite, openInvite, retryInvite, withPreview, type InviteState, type PreviewValue, decideLockToggleWithReason, joinWithInvite, parseInviteLink, signInWithGoogle,
   type AppLock, type AuthPort, type SummaryRead, type ConsentRecord, type ConsentResult, type LockExplain, createAgreeAgainCheck, type AgreeAgainCheck, type AgreeAgainResult,
 } from '@fhr/core';
+import { color } from '@fhr/ui';
 import { log, staleOfflineIds } from '@fhr/core';
 import { sweepEngineTemps, sweepSettledWithin } from './engine-temps.ts';
 import { purgeHttpCache } from '../modules/fhr-http-cache/index.ts';
@@ -912,7 +913,7 @@ export function AppRoot() {
       <ScaleProvider scale={(offlineOnly ? offlineOnly.look : look.mode) === 'calm' ? 'calm' : 'standard'}>
         <ExportLeftoverNotice note={exportLeftover} show={signedIn && !locked && !(screen === 'gate' && look.status === 'loading' && !offlineOnly && !deletion && !gate.failed)} />
       </ScaleProvider>
-      {process.env.EXPO_PUBLIC_E2E_STANDIN === '1' && selfCheck ? <View testID={`db-selfcheck-${selfCheck}`} accessible accessibilityLabel={selfCheck} style={{ position: 'absolute', top: 80, left: 0, width: 96, height: 48, backgroundColor: selfCheck === 'pass' ? '#2e7d32' : '#c62828' }} /> : null}
+      {process.env.EXPO_PUBLIC_E2E_STANDIN === '1' && selfCheck ? <View testID={`db-selfcheck-${selfCheck}`} accessible accessibilityLabel={selfCheck} style={{ position: 'absolute', top: 80, left: 0, width: 96, height: 48, backgroundColor: selfCheck === 'pass' ? color.light.statusInRange : color.light.error }} /> : null}
     </>
   );
 }

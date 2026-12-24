@@ -19,7 +19,7 @@ export function YearSheet({ years, current, onPick, onClose }: { years: string[]
   const focusAt = years.includes(current ?? '') ? current : years[0];
   return (
     <Modal transparent animationType="none" visible onRequestClose={onClose}>
-      <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.4)' }}>
+      <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: c.scrim }}>
         <View testID="reports-years-sheet" accessibilityViewIsModal accessibilityLabel={t('reports.yearsTitle')} style={{ backgroundColor: c.surface, padding: space[4], borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, maxHeight: '90%' }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
             <Text accessibilityRole="header" testID="reports-years-title" style={[sc.heading, { flex: 1, color: c.onSurface }]}>{t('reports.yearsTitle')}</Text>

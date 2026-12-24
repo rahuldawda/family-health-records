@@ -31,7 +31,7 @@ export function EmergencyCardView(p: EmergencyCardViewProps) {
   const body = { color: c.onSurface, fontSize: ty.body.size, lineHeight: ty.body.lineHeight, marginBottom: space[2] } as const;
   const note = { color: c.onSurfaceVariant, fontSize: ty.body.size, lineHeight: ty.body.lineHeight, marginBottom: space[2] } as const;
   const label = { color: c.onSurface, fontSize: ty.title.size, lineHeight: ty.title.lineHeight, fontWeight: '500', marginTop: space[4], marginBottom: space[1] } as const;
-  const btn = (primary: boolean) => ({ minHeight: target, justifyContent: 'center', alignItems: 'center', borderRadius: radius.full, borderWidth: 2, borderColor: c.primary, backgroundColor: primary ? c.primary : 'transparent', paddingHorizontal: space[5], marginTop: space[2] }) as const;
+  const btn = (primary: boolean) => ({ minHeight: target, justifyContent: 'center', alignItems: 'center', borderRadius: radius.lg, borderWidth: 1.5, borderColor: primary ? c.primary : c.outline, backgroundColor: primary ? c.primary : 'transparent', paddingHorizontal: space[5], marginTop: space[2] }) as const;
   const btnText = (primary: boolean) => ({ color: primary ? c.onPrimary : c.primary, fontSize: ty.label.size, lineHeight: ty.label.lineHeight, fontWeight: '500', textAlign: 'center' }) as const;
   const small = { minHeight: size.target, justifyContent: 'center', alignItems: 'center', paddingHorizontal: space[3] } as const;
 
@@ -43,25 +43,27 @@ export function EmergencyCardView(p: EmergencyCardViewProps) {
   // one condition for the button and for the words that name it
   const showEdit = p.canEdit && p.look === 'standard' && !!card;
   const one = (heading: string, id: string, value: string, big = false, sub = false) => (
-    <View>
+    <View style={sub ? undefined : group}>
       <Text accessibilityRole={sub ? undefined : 'header'} style={label}>{heading}</Text>
       <Text testID={id} style={big && value !== '' ? { color: c.onSurface, fontSize: p.look === 'calm' ? typeCalm.value.size : type.value.size, lineHeight: p.look === 'calm' ? typeCalm.value.lineHeight : type.value.lineHeight, fontWeight: '700', marginBottom: space[2] } : body}>{value === '' ? notRecorded : value}</Text>
     </View>
   );
   const list = (heading: string, id: string, items: string[]) => (
-    <View>
+    <View style={group}>
       <Text accessibilityRole="header" style={label}>{heading}</Text>
       {items.length === 0 ? <Text testID={id} style={body}>{notRecorded}</Text> : <View testID={id}>{items.map((x, n) => <Text key={`${n}-${x}`} style={body}>{x}</Text>)}</View>}
     </View>
   );
   // the prop `entry` is recorded on the root (how the card was reached; Back from a direct card returns to Home)
+  // STORY-104: each section of the card is a group
+  const group = { backgroundColor: c.surfaceContainer, borderRadius: radius.md, paddingHorizontal: space[4], paddingBottom: space[2], marginTop: space[4] } as const;
   const rootProps = { entry: p.entry } as Record<string, unknown>;
 
   return (
     <View testID="ec-card" {...rootProps} style={{ flex: 1, backgroundColor: c.surface }}>
       <View style={{ paddingTop: space[6], paddingHorizontal: space[4] }}><BackButton testID="ec-back" onPress={p.onBack} /></View>
       <ScrollView contentContainerStyle={{ padding: space[4], paddingBottom: showCall ? target + space[8] : space[4] }}>
-        <Text testID="ec-title" accessibilityRole="header" maxFontSizeMultiplier={title.maxFontSizeMultiplier} style={{ color: c.onSurface, ...title.style, fontWeight: '500' }}>{p.name}</Text>
+        <Text testID="ec-title" accessibilityRole="header" maxFontSizeMultiplier={title.maxFontSizeMultiplier} style={{ color: c.onSurface, ...title.style, fontWeight: String(type.headline.weight) as '700' }}>{p.name}</Text>
         {p.age !== null ? <Text style={note}>{t('family.list.age', { age: p.age })}</Text> : null}
         {card && p.updatedAt ? <Text testID="ec-last-updated" style={note}>{t('emergency.lastUpdated', { date: formatDate(p.updatedAt) })}</Text> : null}
         {p.saveProblem && p.look === 'standard' ? <Text testID="ec-save-problem" accessibilityLiveRegion="polite" style={note}>{p.saveProblem === 'changed' ? (showEdit ? t('emergency.saveChangedOnCard') : t('emergency.saveChangedNoEdit')) : p.saveProblem === 'failed' ? (showEdit ? t('emergency.saveFailedOnCard') : t('emergency.saveFailedNoEdit')) : (showEdit ? t('emergency.saveUnsureOnCard') : t('emergency.saveUnsureNoEdit'))}</Text> : null}
@@ -96,11 +98,13 @@ export function EmergencyCardView(p: EmergencyCardViewProps) {
             {list(t('emergency.allergies'), 'ec-allergies', card.allergies)}
             {list(t('emergency.conditions'), 'ec-conditions', card.conditions)}
             {list(t('emergency.medicines'), 'ec-medicines', card.medicines)}
+            <View style={group}>
             <Text testID="ec-contact" accessibilityRole="header" style={label}>{t('emergency.contactLabel')}</Text>
             {one(t('emergency.contactName'), 'ec-contact-name', card.contact.name, false, true)}
             {one(t('emergency.relationship'), 'ec-contact-relationship', card.contact.relationship, false, true)}
             {one(t('emergency.phone'), 'ec-contact-phone', card.contact.phone, false, true)}
             {phone && !p.canDial ? <Text testID="ec-no-dialler" style={body}>{t('emergency.noDialler', { number: phone })}</Text> : null}
+            </View>
           </View>
         ) : null}
         {p.canEdit && p.look === 'standard' && p.status === 'online' && !card ? <Pressable testID="ec-add" accessibilityRole="button" accessibilityLabel={t('emergency.addCard')} onPress={p.onEdit} style={btn(true)}><Text style={btnText(true)}>{t('emergency.addCard')}</Text></Pressable> : null}

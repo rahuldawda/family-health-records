@@ -22,7 +22,7 @@ test('STORY-073 the tab words are whole and nothing hides behind the bar, at 320
       await page.setViewportSize({ width, height: 700 });
       await page.evaluate((s) => { document.documentElement.style.fontSize = `${s}%`; window.scrollTo(0, document.documentElement.scrollHeight); }, size);
       const items = await page.locator('.appnav-item').evaluateAll((els) => els.map((el) => {
-        const range = document.createRange(); range.selectNodeContents(el);
+        const range = document.createRange(); range.selectNodeContents(el.lastElementChild!); // the word, under the icon
         const lines = new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size;
         const b = el.getBoundingClientRect();
         return { word: el.textContent, lines, cut: el.scrollWidth > el.clientWidth + 1, height: b.height, top: Math.round(b.top) };

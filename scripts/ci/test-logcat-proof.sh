@@ -74,6 +74,10 @@ ps_ ps-two '  777 10300 dev.mobile.maestro' '  777 10301 com.android.other'
 ps_ ps-forked '  777 0 zygote64' '  777 10300 dev.mobile.maestro'
 ps_ ps-only-forked '  777 0 zygote64'
 ps_ ps-forked-app '  777 0 zygote64' '  777 10255 dev.fhr.app'
+ps_ ps-short '  777 10300 dev.mobile.maestro' '  777 10300 .mobile.maestro'
+ps_ ps-only-short '  777 10300 .mobile.maestro'
+ps_ ps-short-app '  777 10255 .mobile.maestro' '  777 10255 dev.fhr.app'
+ps_ ps-short-other '  777 10300 .mobile.maestro' '  777 10300 dev.mobile.maestro' '  777 10301 com.android.other'
 ps_ ps-was-app '  777 10255 dev.fhr.app' '  777 10300 dev.mobile.maestro'
 ps_ ps-both-drivers '  777 10300 dev.mobile.maestro' '  777 10300 dev.mobile.maestro.test'
 ps_ ps-app-pid '  777 10300 dev.mobile.maestro' '11422 10255 dev.fhr.app'
@@ -108,6 +112,10 @@ marked "leak: a pid sampled under two names"              1 "${d}/m-live" "${d}/
 marked "a driver sampled once before it had its name"      0 "${d}/m-live" "${d}/ps-forked"
 marked "leak: a pid that never got a name"                1 "${d}/m-live" "${d}/ps-only-forked"
 marked "leak: the app, sampled once before it had its name" 1 "${d}/m-live" "${d}/ps-forked-app"
+marked "a driver sampled once by its short kernel name"    0 "${d}/m-live" "${d}/ps-short"
+marked "leak: a pid known only by the short kernel name"  1 "${d}/m-live" "${d}/ps-only-short"
+marked "leak: the app, sampled once by that short name"   1 "${d}/m-live" "${d}/ps-short-app"
+marked "leak: the driver, its short name and a third one" 1 "${d}/m-live" "${d}/ps-short-other"
 marked "leak: a pid sampled as the app, then the driver"  1 "${d}/m-live" "${d}/ps-was-app"
 marked "leak: two names, though the log started the driver" 1 "${d}/m-driver" "${d}/ps-two"
 marked "leak: both driver names on one pid"               1 "${d}/m-live" "${d}/ps-both-drivers"

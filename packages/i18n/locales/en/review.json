@@ -63,6 +63,7 @@
       "alt": "Row from the paper: {{text}}",
       "bigger": "Bigger",
       "smaller": "Smaller",
+      "hidden": "Part of the row is hidden. Move the picture sideways, or press Smaller.",
       "loading": "Loading the picture...",
       "loadingReason": "Loading",
       "failed": "We could not show the picture",

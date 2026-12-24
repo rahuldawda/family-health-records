@@ -1,6 +1,6 @@
-import { Pressable, Text } from 'react-native';
+import { Text } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { Banner, Body, Button, Chip, Screen, Title, useColors, useScale, BackButton } from './kit.tsx';
+import { Banner, Body, Button, Chip, Group, NavRow, Screen, Title, useColors, useScale, BackButton } from './kit.tsx';
 
 export type FamilyRole = 'owner' | 'caregiver' | 'member' | 'viewer';
 export interface FamilyPerson { id: string; name: string; age: number; isYou?: boolean; hasSignIn: boolean; waiting?: boolean; withdrawn?: boolean }
@@ -46,27 +46,26 @@ export function FamilyScreen(p: FamilyScreenProps) {
       <Title testID="family-title">{t('family.list.title')}</Title>
       {p.leaveDeclined ? <Banner testID="leave-declined">{t('family.leave.declined')}</Banner> : null}
       {people.length === 1 ? <Body testID="family-empty" muted>{t('family.list.empty')}</Body> : null}
-      {people.map((x) => {
-        const approve = owner && x.waiting === true;
-        return (
-          <Pressable
-            key={x.id} accessibilityRole="button" testID={approve ? `family-approve-${x.id}` : `family-person-${x.id}`}
-            onPress={() => (approve ? p.onApprove(x.id) : p.onOpenPerson(x.id))} style={{ minHeight: sc.rowMin, justifyContent: 'center', paddingVertical: sc.calm ? 12 : 8 }}
-          >
-            <Text style={{ color: c.onSurface, fontSize: sc.calm ? sc.heading.fontSize : 18, fontWeight: '500' }}>{[x.name, x.isYou ? t('family.list.you') : null].filter(Boolean).join(' ')}</Text>
-            <Text style={{ color: c.onSurfaceVariant, fontSize: sc.calm ? sc.small.fontSize : 16 }}>{t('family.list.age', { age: x.age })}</Text>
-            <Chip>{x.hasSignIn ? t('family.list.signIn') : t('family.list.noPhone')}</Chip>
-            {x.withdrawn ? <Chip testID={`family-withdrawn-${x.id}`}>{t('family.withdraw.chip')}</Chip> : null}
-            {x.waiting ? <Chip testID={`family-waiting-${x.id}`}>{t('family.list.waiting')}</Chip> : null}
-          </Pressable>
-        );
-      })}
+      <Group>
+        {people.map((x) => {
+          const approve = owner && x.waiting === true;
+          return (
+            <NavRow key={x.id} testID={approve ? `family-approve-${x.id}` : `family-person-${x.id}`} onPress={() => (approve ? p.onApprove(x.id) : p.onOpenPerson(x.id))}>
+              <Text style={{ color: c.onSurface, fontSize: sc.calm ? sc.heading.fontSize : 18, fontWeight: '500' }}>{[x.name, x.isYou ? t('family.list.you') : null].filter(Boolean).join(' ')}</Text>
+              <Text style={{ color: c.onSurfaceVariant, fontSize: sc.calm ? sc.small.fontSize : 16 }}>{t('family.list.age', { age: x.age })}</Text>
+              <Chip>{x.hasSignIn ? t('family.list.signIn') : t('family.list.noPhone')}</Chip>
+              {x.withdrawn ? <Chip testID={`family-withdrawn-${x.id}`}>{t('family.withdraw.chip')}</Chip> : null}
+              {x.waiting ? <Chip testID={`family-waiting-${x.id}`}>{t('family.list.waiting')}</Chip> : null}
+            </NavRow>
+          );
+        })}
+      </Group>
       {owner ? (
-        <>
-          <Button kind="outlined" testID="family-invite" label={t('family.list.invite')} disabled={!online} onPress={needsOnline(p.onInvite)} />
-          <Button kind="outlined" testID="family-roles" label={t('family.list.roles')} onPress={p.onRoles} />
-          <Button kind="outlined" testID="family-requests" label={p.leaveRequests === undefined ? t('family.list.leaveRequests.label') : t('family.list.leaveRequests.withCount', { n: p.leaveRequests })} onPress={p.onRequests} />
-        </>
+        <Group>
+          <NavRow testID="family-invite" label={t('family.list.invite')} disabled={!online} onPress={needsOnline(p.onInvite)} />
+          <NavRow testID="family-roles" label={t('family.list.roles')} onPress={p.onRoles} />
+          <NavRow testID="family-requests" label={p.leaveRequests === undefined ? t('family.list.leaveRequests.label') : t('family.list.leaveRequests.withCount', { n: p.leaveRequests })} onPress={p.onRequests} />
+        </Group>
       ) : null}
       {!owner ? <Button kind="text" testID="family-leave" label={t('family.list.leave.label')} onPress={p.onLeave} /> : null}
     </Screen>

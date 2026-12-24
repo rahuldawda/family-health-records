@@ -165,15 +165,22 @@ dump_diagnostics() { # $1: flow name
     else
       echo "(jq not available)"
     fi
-    echo "--- Maestro's own log, last 40 lines"
+    # 400, not 40: a scroll that fails after 13 swipes fills 40 lines with the swipes alone, and the steps that led there are lost (job 159271130782)
+    echo "--- Maestro's own log, last 400 lines (cut at 600 characters)"
     local f
     f="$(find "${MAESTRO_OUT}/${1}-debug" "${HOME}/.maestro/tests" -name maestro.log -printf '%T@ %p\n' 2> /dev/null | sort -rn | head -n 1 | cut -d' ' -f2- || true)"
-    if [ -n "${f}" ]; then tail -n 40 "${f}" | tr -d '\r' | sed -E 's/t=[A-Za-z0-9_-]{20,}/t=<redacted>/g' | grep -v -E 'eyJ|Bearer'; else echo "(no maestro.log found)"; fi
-    echo "--- screen contents (uiautomator): resource-id and text of each node, at most 60"
+    if [ -n "${f}" ]; then tail -n 400 "${f}" | cut -c1-600 | tr -d '\r' | sed -E 's/t=[A-Za-z0-9_-]{20,}/t=<redacted>/g' | grep -v -E 'eyJ|Bearer'; else echo "(no maestro.log found)"; fi
+    echo "--- screen contents (uiautomator): resource-id, bounds and text of each node, at most 60"
     adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 || true
     adb shell cat /sdcard/ui.xml 2> /dev/null | tr -d '\r' | grep -o '<node [^>]*>' \
-      | sed -E 's/.* text="([^"]*)".* resource-id="([^"]*)".*/id=\2 text=\1/' | grep -E '^id=' | grep -v -E '^id= text=$' \
+      | sed -E 's/.* text="([^"]*)".* resource-id="([^"]*)".* bounds="([^"]*)".*/id=\2 bounds=\3 text=\1/' | grep -E '^id=' | grep -v -E '^id= bounds=[][0-9,-]* text=$' \
       | grep -v -E 'eyJ|Bearer' | head -n 60
+    # Maestro reads the screen through its own driver, and it can miss a node that uiautomator lists (job 159271130782: the Calm footer and the summary). Ids and bounds only, no text.
+    echo "--- screen contents as Maestro sees them (maestro hierarchy): resource-id and bounds, at most 200 lines"
+    timeout 60 maestro hierarchy 2> /dev/null | tr -d '\r' | grep -E '"(resource-id|bounds)" *:' | grep -v -E '"resource-id" *: *""' | head -n 200
+    # Maestro drops a node that lies wholly under another window, so list the windows and their frames (window titles are component names)
+    echo "--- windows on screen (dumpsys window), at most 80 lines"
+    adb shell dumpsys window windows 2> /dev/null | tr -d '\r' | grep -E 'Window #[0-9]+|mFrame=| frame=\[|isVisible|mViewVisibility' | cut -c1-200 | head -n 80
     echo "::endgroup::"
   } || true
 }
@@ -609,7 +616,8 @@ s5b7_checks() {
   seed_b seed-trends
   run_flow "STORY-027-multi-marker" || failed="${failed} STORY-027"
   seed_b seed-trends-calm
-  run_flow "STORY-026-trend-chart-calm" || failed="${failed} STORY-026-calm"
+  # 56 s on PR 171. On layout C the flow had three more look-ups and was about 108 s in, with the title, "More tests" and a list scroll of up to 60 s still to run, when 120 s killed it (job 159271130782)
+  FLOW_TIMEOUT=240 run_flow "STORY-026-trend-chart-calm" || failed="${failed} STORY-026-calm"
   bash scripts/ci/timing.sh mark "S5-B7 flows"
   if [ -n "${failed}" ]; then
     echo "::error title=S5-B7 checks failed::${failed}"
@@ -820,7 +828,8 @@ s5b3_checks() {
   adb shell settings put system font_scale 1.0 > /dev/null 2>&1 || true
   seed_b seed-summary-calm
   summary_args
-  run_flow "STORY-028-health-summary-calm" "${SUMMARY_ARGS[@]}" || failed="${failed} summary-calm"
+  # 102 s when it passed on layout C, with the footer search now allowed 30 s longer: the usual 120 s would kill it
+  FLOW_TIMEOUT=240 run_flow "STORY-028-health-summary-calm" "${SUMMARY_ARGS[@]}" || failed="${failed} summary-calm"
   airplane_off
   run_flow "STORY-028-calm-home-for-hierarchy" || echo "::warning title=Calm Home for the hierarchy::could not return to Calm Home; the hierarchy below may be of another tab"
   summary_hierarchy calm calm
@@ -1074,11 +1083,131 @@ group_account_rights() { # STORY-088 as the owner (refused, nothing is deleted),
   seed_s3 seed-account-rights
   bash scripts/ci/check-saved-export.sh clean
   run_flow "STORY-087-export"
-  bash scripts/ci/check-saved-export.sh
+  # AC10: first a person with no corrections (an empty list), then the same download once there are some
+  local expected="${RUNNER_TEMP:-/tmp}/export-corrections.json"
+  echo '[]' > "${expected}"
+  bash scripts/ci/check-saved-export.sh "${expected}"
+  node e2e/support/export-corrections.ts "${expected}"
+  adb shell pm clear com.google.android.documentsui > /dev/null 2>&1 || true # the picker opens as it did the first time
+  run_flow "STORY-087-export"
+  bash scripts/ci/check-saved-export.sh "${expected}"
+  rm -f "${expected}"
   run_flow "STORY-088-delete-account"
 }
 group_emergency() { s5b3_checks; }
 group_trends() { s5b7_checks; s110_checks; }
+# STORY-102 AC6, AC17: the phone's light or dark is switched with adb between flows that never relaunch the app. The command answers "Night mode: yes|no", which is read back.
+s102_night() {
+  adb shell cmd uimode night "$1" > /dev/null
+  adb shell cmd uimode night | tr -d '\r' | grep -qx "Night mode: $1" || { echo "::error title=Night mode not set::asked for '$1'"; return 1; }
+  sleep 3 # so that a change the app wrongly follows has had time to show before "it did not change" is read
+}
+# How often the activity was created since the events log was cleared. The caller first needs one to be counted, so that a tag that is not there cannot pass for "not recreated".
+s102_creates() { adb logcat -b events -d | grep -c "wm_on_create_called.*${APP_ID}\.MainActivity" || true; }
+s102_step() { # $1: a label, the rest: a command. Failures are collected in s102_failed; the later steps still run.
+  local label="$1"; shift
+  "$@" || s102_failed="${s102_failed} ${label}"
+}
+s102_reads() { run_flow "STORY-102-open-state" -e "EXPECT=$1"; }
+s102_choose() { run_flow "STORY-102-live-look" -e "MODE=$1" -e "EXPECT=$2"; }
+s102_live() {
+  local s102_failed="" scale
+  if [ ! -f apps/mobile/src/appearance.tsx ] || [ ! -f e2e/mobile/STORY-102-live-form.yaml ]; then
+    echo "::error title=STORY-102 live checks cannot run::apps/mobile/src/appearance.tsx or e2e/mobile/STORY-102-live-form.yaml is missing."
+    return 1
+  fi
+  for scale in 1.0 2.0; do
+    seed_b seed-emergency-alone
+    s102_step "night-no-${scale}" s102_night no
+    adb shell settings put system font_scale "${scale}"
+    adb logcat -b events -c
+    s102_step "form-${scale}" run_flow "STORY-102-live-form"
+    [ "$(s102_creates)" -ge 1 ] || s102_failed="${s102_failed} no-create-event-seen-${scale}"
+    adb logcat -b events -c
+    # same as device: the phone turns dark while the form is open
+    s102_step "night-yes-${scale}" s102_night yes
+    s102_step "follows-dark-${scale}" s102_reads cool-system-dark
+    s102_step "form-kept-device-${scale}" run_flow "STORY-102-live-field"
+    # Light ignores the phone, which is dark now and then changes twice
+    s102_step "light-${scale}" s102_choose light cool-light-light
+    s102_step "night-no-${scale}" s102_night no
+    s102_step "light-ignores-light-${scale}" s102_reads cool-light-light
+    s102_step "night-yes-${scale}" s102_night yes
+    s102_step "light-ignores-dark-${scale}" s102_reads cool-light-light
+    s102_step "form-kept-mode-${scale}" run_flow "STORY-102-live-form-again"
+    # back to "same as device" after a forced mode: it must read the phone as it is now, and follow it again
+    s102_step "system-again-${scale}" s102_choose system cool-system-dark
+    s102_step "night-no-${scale}" s102_night no
+    s102_step "follows-light-${scale}" s102_reads cool-system-light
+    s102_step "dark-${scale}" s102_choose dark cool-dark-dark
+    s102_step "night-yes-${scale}" s102_night yes
+    s102_step "dark-ignores-dark-${scale}" s102_reads cool-dark-dark
+    s102_step "night-no-${scale}" s102_night no
+    s102_step "dark-ignores-light-${scale}" s102_reads cool-dark-dark
+    [ "$(s102_creates)" -eq 0 ] || s102_failed="${s102_failed} activity-recreated-${scale}"
+  done
+  adb shell settings put system font_scale 1.0
+  seed_s3 seed-calm-family
+  s102_step "calm-night-no" s102_night no
+  s102_step "calm" run_flow "STORY-102-live-calm" -e "MODE=system" -e "EXPECT=cool-system-light"
+  s102_step "calm-night-yes" s102_night yes
+  s102_step "calm-follows-dark" s102_reads cool-system-dark
+  s102_step "calm-night-no" s102_night no
+  s102_step "calm-follows-light" s102_reads cool-system-light
+  bash scripts/ci/timing.sh mark "STORY-102 live checks"
+  if [ -n "${s102_failed}" ]; then
+    echo "::error title=STORY-102 checks failed::${s102_failed}"
+    return 1
+  fi
+}
+# Security (layout C): the phone turns dark and light again with a report page open, over a report (2 windows) and over a chart (3), while the app's mode is "Same as device" (the default after the flow's
+# clearState sign-in). Every window of the app stays FLAG_SECURE; too few windows fails (assert-secure-windows.sh). Then the app is shown to have followed the phone, and one cold start reads the dark colours.
+s102_secure_switch() { # $1: a label, $2: the flow that leaves the page open, $3: how many windows that state has
+  run_flow "$2" -e "HDL_ID=${HDL_ID}" || return 1
+  local night
+  for night in "" yes no yes; do
+    [ -z "${night}" ] || s102_night "${night}" || return 1
+    echo "secure windows, $1, phone switched to: ${night:-nothing yet (light)}"
+    bash scripts/ci/assert-secure-windows.sh "$3" || return 1
+  done
+  run_flow "STORY-102-secure-followed" -e "EXPECT=cool-system-dark"
+}
+s102_secure() {
+  local s102_failed="" HDL_ID=""
+  s015_seed node e2e/support/seed-review.ts seed-review
+  s102_step "secure-night-no" s102_night no
+  s102_step "secure-report" s102_secure_switch "report page over a report" "STORY-015-secure-report" 2
+  s102_step "secure-night-no" s102_night no
+  s102_step "secure-chart" s102_secure_switch "report page over a chart" "STORY-015-secure-chart" 3
+  s102_step "cold-start-dark" run_flow "STORY-102-cold-start" -e "EXPECT=cool-system-dark"
+  s102_step "secure-night-no" s102_night no
+  if [ -n "${s102_failed}" ]; then
+    echo "::error title=Secure window after a dark mode switch::${s102_failed}"
+    return 1
+  fi
+}
+group_appearance() { # STORY-102: the live checks on every run; on nightly runs also colours and mode, then the night-mode and cold-start matrix (the driver runs those flows).
+  local -x FLOW_TIMEOUT=240
+  local rc102=0
+  s102_live || rc102=1
+  s102_secure || rc102=1
+  if [ "${RUN_NIGHTLY:-}" = "1" ]; then
+    seed_s3 seed-owner-family # the owner, and sister as the second account
+    set_identity owner
+    STANDIN_URL="${STANDIN_URL:-}" sh e2e/mobile/STORY-102-appearance.sh || { echo "::error title=Flows failed::STORY-102-appearance"; exit 1; }
+    adb shell cmd uimode night no > /dev/null 2>&1 || true
+  fi
+  return "${rc102}"
+}
+group_value_rows() { # STORY-107 AC7, AC10. Skipped with a notice until the range line is in the tree.
+  local -x FLOW_TIMEOUT=240
+  if [ ! -f apps/mobile/src/RangeLine.tsx ]; then
+    echo "::notice title=STORY-107 flow skipped::apps/mobile/src/RangeLine.tsx is not in this tree; nothing to run."
+    return 0
+  fi
+  seed_b seed-trends
+  run_flow "STORY-107-value-rows"
+}
 group_update_check() { local -x FLOW_TIMEOUT=240; s089_checks; }
 group_values_to_check() { local -x FLOW_TIMEOUT=240; s5a11_checks; }
 group_corrections() { local -x FLOW_TIMEOUT=360; s114_checks; }

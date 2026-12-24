@@ -15,7 +15,7 @@ export * from './activity-load.ts';
 export type { ActivityDocumentView, ActivityReportContext } from '../family-view.ts';
 export { statusOf, UNKNOWN_STATUS_CODE } from './status.ts';
 export type { Bound, Status, StatusInput } from './status.ts';
-export { printedNumber, printedStatus, printedValue, shownStatus, shownValue } from './printed-status.ts';
+export { keepSign, printedNumber, printedStatus, printedValue, shownStatus, shownValue } from './printed-status.ts';
 export type { PrintedRow } from './printed-status.ts';
 export { displayUnitOf, displayValue, formatDisplay, roundHalfAway, significantFigures } from './display-unit.ts';
 export type { DisplayInput, DisplayValue } from './display-unit.ts';
@@ -28,7 +28,7 @@ export type { ChartValuesRequest } from './chart-request.ts';
 export { CHART_ERROR_KEYS, createChartApi, toChartRow } from './chart-api.ts';
 export type { ChartApi, ChartReadResult } from './chart-api.ts';
 // S5-B8 (STORY-028): the Home health summary.
-export { buildSummary, outOfRangeCodes, summaryConfig, trendsEmptyKind } from './summary.ts';
+export { buildSummary, cardForRow, lineRowOf, outOfRangeCodes, summaryConfig, trendsEmptyKind } from './summary.ts';
 export type { ChartValue, Summary, SummaryCard, SummaryChange, SummaryOptions, SummarySource } from './summary.ts';
 export { cardLabel, changeSentence, englishEnv, newerSentence, newerSpoken, rangeLine, unitInWords } from './summary-text.ts';
 export type { TextEnv, Translate as SummaryTranslate } from './summary-text.ts';
@@ -48,3 +48,4 @@ export { TRENDS_FOREIGN_ROW_CODE, TRENDS_LOAD_FAILED_CODE, createTrends } from '
 export type { TrendsDeps, TrendsState, TrendsStore } from './trends-store.ts';
 export { createDocumentInfoApi } from './document-info.ts';
 export type { WaitingResult, DocumentInfo, DocumentInfoApi, DocumentInfoResult } from './document-info.ts';
+export * from './range-line.ts';

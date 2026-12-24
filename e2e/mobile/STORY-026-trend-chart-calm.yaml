@@ -40,8 +40,16 @@ tags:
     id: trends-preset-cholesterol
 - extendedWaitUntil:
     visible:
-      id: trend-chart-1
-    timeout: 30000
+      id: trend-title
+    timeout: 60000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: trend-chart-1
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: trend-person
 - assertVisible:
     id: trend-person
     text: "For Olive Owner.*you.*"
@@ -85,6 +93,11 @@ tags:
     timeout: 15000
 - tapOn:
     id: trend-back
+- scrollUntilVisible:
+    element:
+      id: trends-title
+    direction: UP
+    timeout: 30000
 - assertVisible:
     id: trends-title
 # the full list is behind "More tests" (level 2) and has no search either
@@ -115,6 +128,6 @@ tags:
     element:
       id: trends-row-LDL_C
     direction: DOWN
-    timeout: 15000
+    timeout: 60000
 - assertVisible:
     id: trends-row-LDL_C

@@ -76,7 +76,7 @@ Waiting for the owner: `feat/story-067-invite-scanner`, `fix/story-051-offline-e
 1. **The owner's settings,** next section.
 2. **Stories:** the cells marked `N` in V1_PROGRESS.md.
 3. **There is no backup of the hosted database from this project yet, and a restore has never been tried.** `backup.yml` and `usage.yml` are skipped every day because their settings are missing.
-4. **Gates G1 to G26** ([testing/RELEASE_GATES.md](testing/RELEASE_GATES.md)). Gate G25 reads the "done" lines below this list. STORY-087 has none yet: it waits for the corrections in the download (AC10).
+4. **Gates G1 to G27** ([testing/RELEASE_GATES.md](testing/RELEASE_GATES.md)). Gate G25 reads the "done" lines below this list. STORY-087 has none yet: it waits for the corrections in the download (AC10).
 5. **By hand:** a real sign-in and a check on real phones; page removal and reading tried on the owner's own reports, on the owner's computer, before the first family build.
 
 Stories marked done for gate G25:

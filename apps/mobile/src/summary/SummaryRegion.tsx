@@ -39,7 +39,7 @@ function ActionButton({ label, onPress, testID, look, primary = false }: { label
   const c = useColors();
   const ts = look === 'calm' ? typeCalm : type;
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} testID={testID} onPress={onPress} style={{ minHeight: look === 'calm' ? targets.targetCalm : targets.targetMain, justifyContent: 'center', alignItems: 'center', borderRadius: radius.full, borderWidth: 2, borderColor: c.primary, backgroundColor: primary ? c.primary : 'transparent', paddingHorizontal: space[5], marginTop: space[2], alignSelf: 'flex-start' }}>
+    <Pressable accessibilityRole="button" accessibilityLabel={label} testID={testID} onPress={onPress} style={{ minHeight: look === 'calm' ? targets.targetCalm : targets.targetMain, justifyContent: 'center', alignItems: 'center', borderRadius: radius.lg, borderWidth: 2, borderColor: c.primary, backgroundColor: primary ? c.primary : 'transparent', paddingHorizontal: space[5], marginTop: space[2], alignSelf: 'flex-start' }}>
       <Text style={{ color: primary ? c.onPrimary : c.primary, fontSize: ts.label.size, lineHeight: ts.label.lineHeight, fontWeight: weight(ts.label.weight), textAlign: 'center' }}>{label}</Text>
     </Pressable>
   );

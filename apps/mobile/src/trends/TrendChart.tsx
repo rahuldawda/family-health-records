@@ -204,7 +204,7 @@ export function TrendChart(p: TrendChartProps) {
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[3] }}>
         <Pressable
           testID={`trend-list-toggle-${p.n}`} accessibilityRole="button" accessibilityLabel={calm ? t('trends.chart.chartToggleCalm') : t('trends.chart.chartToggle')} onPress={p.onToggleView}
-          style={{ flex: 1, minWidth: 140, minHeight: sc.buttonMin, justifyContent: 'center', alignItems: 'center', borderRadius: radius.full, borderWidth: 2, borderColor: c.primary, paddingHorizontal: space[5], marginTop: space[4] }}
+          style={{ flex: 1, minWidth: 140, minHeight: sc.buttonMin, justifyContent: 'center', alignItems: 'center', borderRadius: radius.lg, borderWidth: 2, borderColor: c.primary, paddingHorizontal: space[5], marginTop: space[4] }}
         >
           <Text style={{ color: c.primary, fontSize: sc.label.fontSize, lineHeight: sc.label.lineHeight, fontWeight: '500', textAlign: 'center' }}>{calm ? t('trends.chart.chartToggleCalm') : t('trends.chart.chartToggle')}</Text>
         </Pressable>
@@ -224,14 +224,12 @@ export function TrendChart(p: TrendChartProps) {
               <Text style={{ ...body, marginBottom: 0 }}>{many ? [p.names[s.markerCode] ?? s.markerCode, isSigned(pt) ? pt.text : valueOf(pt)].join(' ') : isSigned(pt) ? pt.text : valueOf(pt)}</Text>
               {isSigned(pt) ? <Text testID={`trend-row-nochart-${pt.id}`} style={{ ...body, color: c.onSurfaceVariant, marginBottom: 0 }}>{t('trends.table.notDrawn')}</Text> : null}
               <Text style={{ ...body, marginBottom: 0 }}>{pt.unit}</Text>
-              <RangeStatus state={pt.status} size={kind} testId={`trend-table-status-${pt.id}`} />
+              <RangeStatus state={pt.status} size={kind} testId={`trend-table-status-${pt.id}`} sourceDeleted={pt.sourceDeleted} deletedIds={{ chip: `trend-table-source-${pt.id}-chip-sourceDeleted` }} />
               {pt.status !== 'no_range' ? <Text style={{ ...body, marginBottom: 0 }}>{isSigned(pt) ? signedRange(pt, words) : p.printed?.[pt.id] ? `${p.printed[pt.id]!.text} ${p.printed[pt.id]!.unit}` : bandText(pt, words)}</Text> : null}
               {!pt.verified ? <StatusChip kind="unverified" size={kind} testId={`trend-table-status-${pt.id}`} /> : null}
               {(isSigned(pt) ? pt.corrected : isCorrected(pt)) ? <StatusChip kind="corrected" size={kind} testId={`trend-table-corrected-${pt.id}`} /> : null}
               </View>
-              {pt.sourceDeleted
-                ? <StatusChip kind="sourceDeleted" size={kind} testId={`trend-table-source-${pt.id}`} />
-                : p.onSee ? <Button kind="outlined" label={p.online === false ? t('trends.offline') : t('trends.table.see')} disabled={p.online === false} testID={`trend-row-see-${pt.id}`} focusRef={(node) => { seeNodes.current.set(pt.id, node); }} onPress={() => p.onSee?.(pt.id, seeNodes.current.get(pt.id))} /> : null}
+              {pt.sourceDeleted ? null : p.onSee ? <Button kind="outlined" label={p.online === false ? t('trends.offline') : t('trends.table.see')} disabled={p.online === false} testID={`trend-row-see-${pt.id}`} focusRef={(node) => { seeNodes.current.set(pt.id, node); }} onPress={() => p.onSee?.(pt.id, seeNodes.current.get(pt.id))} /> : null}
               {offer ? <CorrectButton id={pt.id} testID={`trend-row-change-${pt.id}`} test={p.names[s.markerCode] ?? s.markerCode} value={isSigned(pt) ? spokenSigned(pt.text, words, unitW(pt.unit)) : `${valueOf(pt)} ${pt.unit}`} date={dayMonthYear(pt.date)} online={p.online !== false} onPress={offer} /> : null}
             </View>
           ))}
@@ -252,7 +250,7 @@ export function TrendChart(p: TrendChartProps) {
                     {layout.axis.ticks.map((tk) => <Rect key={tk.value} x={-pad} y={tk.y} width={fullWidth} height={1} fill={c.outlineVariant} />)}
                     {layout.bands.filter((b) => b.low !== null || b.high !== null).map((b, i) => (
                       <G key={b.fromDate}>
-                        <Rect x={b.x} y={Math.min(b.top, b.bottom)} width={b.width} height={Math.abs(b.bottom - b.top)} fill={c.statusInRangeContainer} opacity={0.7} testID={`trend-band-step-${p.n}-${i}`} />
+                        <Rect x={b.x} y={Math.min(b.top, b.bottom)} width={b.width} height={Math.abs(b.bottom - b.top)} fill={c.chartBandFill} testID={`trend-band-step-${p.n}-${i}`} />
                         {b.yHigh !== null ? <Path d={`M${b.x} ${b.yHigh}H${b.x + b.width}`} stroke={c.outline} strokeWidth={1} strokeDasharray="4 3" /> : null}
                         {b.yLow !== null ? <Path d={`M${b.x} ${b.yLow}H${b.x + b.width}`} stroke={c.outline} strokeWidth={1} strokeDasharray="4 3" /> : null}
                       </G>
@@ -278,7 +276,7 @@ export function TrendChart(p: TrendChartProps) {
                       const col = q.kind === 'diamond' ? c.statusNoRange : seriesColor(c, q.seriesIndex);
                       return (
                         <G key={q.id}>
-                          <Path d={markerPath(q.kind, q.x, q.y, sizes.marker)} fill={q.hollow ? c.surface : col} stroke={q.hollow ? col : c.surface} strokeWidth={2} />
+                          <Path d={markerPath(q.kind, q.x, q.y, sizes.marker)} fill={q.hollow ? c.surfaceContainer : col} stroke={q.hollow ? col : c.surfaceContainer} strokeWidth={2} />
                           {q.badge ? <G transform={`translate(${q.x + half - 2} ${q.y - half - 14}) scale(${sizes.badge / 24})`}><Path d={LINK_OFF} fill={c.statusSourceDeleted} /></G> : null}
                           {q.kind === 'diamond' ? <SvgText x={q.x + half + 6} y={q.y + textPx / 3} fontSize={textPx} fill={text}>{words.noRange}</SvgText> : null}
                         </G>
@@ -342,7 +340,7 @@ export function TrendChart(p: TrendChartProps) {
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[3] }}>
         <Pressable
           testID={`trend-list-toggle-${p.n}`} accessibilityRole="button" accessibilityState={{ selected: showTable }} accessibilityLabel={calm ? t('trends.chart.listToggleCalm') : t('trends.chart.listToggle')} onPress={p.onToggleView}
-          style={{ flex: 1, minWidth: 140, minHeight: sc.buttonMin, justifyContent: 'center', alignItems: 'center', borderRadius: radius.full, borderWidth: 2, borderColor: c.primary, paddingHorizontal: space[5], marginTop: space[4], backgroundColor: showTable ? c.primaryContainer : 'transparent' }}
+          style={{ flex: 1, minWidth: 140, minHeight: sc.buttonMin, justifyContent: 'center', alignItems: 'center', borderRadius: radius.lg, borderWidth: 2, borderColor: c.primary, paddingHorizontal: space[5], marginTop: space[4], backgroundColor: showTable ? c.primaryContainer : 'transparent' }}
         >
           <Text style={{ color: c.primary, fontSize: sc.label.fontSize, lineHeight: sc.label.lineHeight, fontWeight: '500', textAlign: 'center' }}>{calm ? t('trends.chart.listToggleCalm') : t('trends.chart.listToggle')}</Text>
         </Pressable>

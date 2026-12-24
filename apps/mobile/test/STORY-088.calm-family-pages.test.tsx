@@ -5,6 +5,7 @@ import { renderToString } from 'react-dom/server';
 import { I18nextProvider } from 'react-i18next';
 import { describe, expect, it, vi } from 'vitest';
 import { createI18n } from '@fhr/i18n';
+import { size } from '@fhr/ui';
 import { by, elements } from './helpers/recording-rn.tsx';
 
 vi.mock('react-native', async () => (await import('./helpers/recording-rn.tsx')).recordingReactNative);
@@ -19,13 +20,17 @@ const sizeOf = (html: string, words: string) => elements(html).find((e) => e.kin
 
 describe('STORY-088 AC13 AC14 Calm sizes on the Family pages (design contract STORY-110 3c)', () => {
   const list = () => calm(<FamilyScreen role="owner" people={[{ id: 'p', name: 'Nani', age: 76, hasSignIn: false }]} onBack={noop} onOpenPerson={noop} onApprove={noop} onAdd={noop} onInvite={noop} onRoles={noop} onRequests={noop} onLeave={noop} />);
-  it('STORY-088 AC14 the Family list: rows at least 80, name 26, age and chips 20, buttons 64', () => {
+  it('STORY-088 AC14 the Family list: rows at least 80, name 26, age and chips 20, action rows 80, Add button 64', () => {
     const html = list();
     expect(by(html, 'family-person-p')?.props.style.minHeight).toBe(80);
     expect(sizeOf(html, 'Nani')).toBe(26);
     expect(sizeOf(html, 'Age 76')).toBe(20);
     expect(sizeOf(html, 'No phone')).toBe(20);
-    for (const id of ['family-invite', 'family-roles', 'family-requests', 'family-add']) expect(by(html, id)?.props.style.minHeight, id).toBe(64);
+    for (const id of ['family-invite', 'family-roles', 'family-requests']) {
+      expect(by(html, id)?.props.style.minHeight, id).toBeGreaterThanOrEqual(size.targetCalm);
+      expect(by(html, id)?.props.style.minHeight, id).toBe(size.rowCalm);
+    }
+    expect(by(html, 'family-add')?.props.style.minHeight).toBe(size.targetCalm);
   });
   it('STORY-088 AC13 ticks and radio rows are at least 80 with text 22, a field is 64', () => {
     const html = calm(<><CheckRow testID="tick" label="I agree" checked={false} onPress={noop} /><RadioRow testID="radio" title="Sita" checked={false} onPress={noop} /><Field testID="field" label="Name" value="" onChangeText={noop} /></>);

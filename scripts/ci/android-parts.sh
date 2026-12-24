@@ -2,8 +2,8 @@
 # Which Android flows run in which parallel part of the `android` check (docs/CI.md, "Android in parallel parts"). A GROUP is a function `group_<name>` in scripts/ci/run-maestro.sh;
 # a PART is one emulator job that runs its groups in the order written here. scripts/ci/android-parts.test.mjs fails when a group is in no part (or in two), when a flow or driver in
 # e2e/mobile is reached by no group, or when the matrix in ci.yml is not this list of parts. A new flow goes into a group; a new group goes onto one line below.
-# The three boot_* groups and a7_instrumented are not flows of the English boot alone: ci.yml turns on the pseudo boot, the engine self-test and Gradle for the part that lists them (`flags`).
-ANDROID_PARTS="core records source source-font200 upload suggestions duplicates device corrections corrections-rest"
+# The three boot_* groups and a7_instrumented are not flows of the English boot alone: ci.yml turns on the pseudo boot and the engine self-test for the part that lists them (`flags`).
+ANDROID_PARTS="core records source source-font200 upload suggestions duplicates device corrections corrections-rest appearance"
 
 android_part_groups() { # $1: part name, or all
   case "$1" in
@@ -20,6 +20,8 @@ android_part_groups() { # $1: part name, or all
     # STORY-114: one part cannot hold all of it under 30 min
     corrections) echo "corrections" ;;
     corrections-rest) echo "corrections_rest" ;;
+    # STORY-102 (29 flow runs on a pull request) and STORY-107: with them `records` would pass 30 min
+    appearance) echo "appearance value_rows" ;;
     all) local p; for p in ${ANDROID_PARTS}; do android_part_groups "${p}"; done | tr '\n' ' '; echo ;;
     *) echo "::error::unknown Android part '$1' (known: ${ANDROID_PARTS})" >&2; return 2 ;;
   esac
@@ -30,7 +32,7 @@ if [ "${BASH_SOURCE[0]}" = "$0" ]; then
   set -euo pipefail
   [ "${1:-}" = "flags" ] || { echo "usage: android-parts.sh flags <part>" >&2; exit 2; }
   groups=" $(android_part_groups "${2:?part required}") "
-  for pair in "pseudo boot_pseudo" "engines boot_engines" "gradle a7_instrumented"; do
+  for pair in "pseudo boot_pseudo" "engines boot_engines"; do
     read -r flag group <<< "${pair}"
     case "${groups}" in *" ${group} "*) echo "${flag}=true" ;; *) echo "${flag}=false" ;; esac
   done

@@ -42,6 +42,11 @@ export function shownValue(text: string): string {
   return `${sign}${rest === rest.trimStart() ? '' : '\u00a0'}${rest.trimStart()}`;
 }
 
+/** Words of a printed range with each comparison sign kept with its number ("< 130"): the space between them is made a no-break one, so a line never ends on the sign. */
+export function keepSign(text: string): string {
+  return text.replace(/(<=|>=|[<>≤≥]) (?=\d)/g, '$1\u00a0');
+}
+
 export function printedStatus(r: PrintedRow, onCode?: (code: string) => void): Status {
   const v = printedValue(r.valueOriginal);
   return statusOf({ flag: r.flag, value: v?.value ?? null, bound: v?.bound ?? null, refLow: r.refLow, refHigh: r.refHigh, refText: r.refText ?? null, unit: r.unit ?? null }, onCode);

@@ -1,0 +1,2 @@
+# amendment script amend-row-picture-opening-step.mjs
+docs/testing/s5-protected-amendments/amend-row-picture-opening-step.mjs
