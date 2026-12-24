@@ -20,5 +20,6 @@ size="$(stat -c %s "${tmp}/export.zip")"
 if [ "${size}" -le 0 ]; then echo "::error title=STORY-087 AC3::the archive is empty (0 bytes): ${found}"; exit 1; fi
 if ! unzip -tqq "${tmp}/export.zip" > /dev/null 2>&1; then echo "::error title=STORY-087 AC3::the archive is not a readable zip (${size} bytes): ${found}"; exit 1; fi
 if ! unzip -Z1 "${tmp}/export.zip" | grep -qi 'readme'; then echo "::error title=STORY-087 AC3::the archive has no README (${size} bytes)"; exit 1; fi
+if ! unzip -Z1 "${tmp}/export.zip" | grep -qx 'corrections.json'; then echo "::error title=STORY-087 AC10::the archive has no corrections.json (${size} bytes)"; exit 1; fi
 echo "STORY-087 AC3: saved ${found} (${size} bytes)"
 clean
