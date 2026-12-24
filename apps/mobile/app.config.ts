@@ -65,7 +65,8 @@ const config: ExpoConfig = {
   },
   plugins: [
     'expo-router',
-    'expo-dev-client',
+    // No `exp+family-health-records` link in the app that ships (security DC1). The package applies its plugin by itself, so it is listed here with the option, not left out. A development build is opened with `fhr`.
+    ['expo-dev-client', { addGeneratedScheme: false }],
     // The pinned PDFium library, not the binding's own, ships (ADR-010 D3.1; proved on the APK by scripts/ci/check-apk-pdfium.mjs). A function entry, so no `mods` appear on the exported config.
     withPdfiumPackaging as unknown as string, // Expo accepts a plugin function here; the cast is only for the narrow type of ExpoConfig.plugins
 

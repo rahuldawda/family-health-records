@@ -1,5 +1,5 @@
-// Checks a built APK: targetSdkVersion must be 36 and every permission must be on the allowlist in
-// docs/compliance/DATA_INVENTORY.md. Node built-ins only, so it runs before `pnpm install` finishes.
+// Checks a built APK: targetSdkVersion must be 36, every permission must be on the allowlist in
+// docs/compliance/DATA_INVENTORY.md, no cleartext, only the app's own link schemes and no development-client component. Node built-ins only, so it runs before `pnpm install` finishes.
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -59,6 +59,50 @@ export function checkNoCleartext(manifestTree: string, o: { allowE2eConfig?: boo
   } else if (attr('networkSecurityConfig')) errors.push('the manifest declares a networkSecurityConfig; release builds declare none (test-build cleartext rules must not ship)');
   if (/cleartextTrafficPermitted/.test(manifestTree)) errors.push('cleartextTrafficPermitted appears in the manifest');
   return { ok: errors.length === 0, errors };
+}
+
+/** The link schemes the app itself declares: `scheme` in app.config.ts and the https App Link (app-link.ts). The test build adds those of its E2E plugins. */
+export const RELEASE_SCHEMES = ['fhr', 'https'];
+export const E2E_ONLY_SCHEMES = ['http', 'fhr-e2e'];
+const DEV_CLIENT_PACKAGES = ['expo.modules.devlauncher.', 'expo.modules.devmenu.'];
+const COMPONENTS = ['activity', 'activity-alias', 'service', 'receiver', 'provider'];
+
+/**
+ * Only our link schemes, and nothing of the development launcher or menu. `manifestTree` is `aapt2 dump xmltree <apk> --file AndroidManifest.xml`: an element's attributes and children are the lines indented under it.
+ * A scheme counts inside an intent-filter only (a `queries` entry opens nothing of ours). A manifest that cannot be read, or one with no scheme at all, fails: our own `fhr` must be there.
+ */
+export function checkComponents(manifestTree: string, o: { e2e?: boolean } = {}): { ok: boolean; errors: string[] } {
+  const allowed = o.e2e ? [...RELEASE_SCHEMES, ...E2E_ONLY_SCHEMES] : RELEASE_SCHEMES;
+  const errors = new Set<string>();
+  const open: { indent: number; name: string }[] = [];
+  const elements = new Set<string>();
+  let schemes = 0;
+  for (const line of manifestTree.split(/\r?\n/)) {
+    const m = /^( *)([EA]): (.*)$/.exec(line);
+    if (!m) continue;
+    const [indent, kind, rest] = [m[1]!.length, m[2], m[3]!];
+    while (open.length > 0 && open[open.length - 1]!.indent >= indent) open.pop();
+    if (kind === 'E') {
+      const name = /^[^\s(]+/.exec(rest)?.[0] ?? '';
+      open.push({ indent, name });
+      elements.add(name);
+      continue;
+    }
+    const element = open[open.length - 1]?.name ?? '';
+    const attr = /^(?:http:\/\/schemas\.android\.com\/apk\/res\/android:|android:)(\w+)(?:\(0x[0-9a-fA-F]+\))?=(.*)$/.exec(rest);
+    if (!attr) continue;
+    const [, key, raw] = attr;
+    const value = /^"([^"]*)"/.exec(raw!)?.[1];
+    if (key === 'scheme' && element === 'data' && open.some((e) => e.name === 'intent-filter')) {
+      schemes += 1;
+      if (value === undefined) errors.add(`an intent-filter scheme cannot be read from the manifest: ${raw!.trim()}`);
+      else if (!allowed.includes(value)) errors.add(`intent-filter scheme "${value}" is not one of ours (${allowed.join(', ')})`);
+    }
+    if ((key === 'name' || key === 'targetActivity') && COMPONENTS.includes(element) && DEV_CLIENT_PACKAGES.some((p) => value?.startsWith(p))) errors.add(`the manifest declares the development component ${value}`);
+  }
+  if (!elements.has('manifest') || !elements.has('application')) errors.add('the manifest could not be read: no manifest or application element');
+  else if (schemes === 0) errors.add('no intent-filter scheme found in the manifest; the app declares its own');
+  return { ok: errors.size === 0, errors: [...errors] };
 }
 
 export const E2E_NSC_FILE = 'res/xml/fhr_e2e_network_security_config.xml';
@@ -198,6 +242,7 @@ function main(argv: string[]): number {
   const clear = x.error || x.status !== 0
     ? { ok: false, errors: [`aapt2 dump xmltree failed: ${x.error?.message ?? (x.stderr.trim() || `exit ${x.status}`)}`] }
     : checkNoCleartext(x.stdout, { allowE2eConfig: e2e });
+  const links = x.error || x.status !== 0 ? [] : checkComponents(x.stdout, { e2e }).errors; // a failed dump is already an error above
   let nscRes: { ok: boolean; errors: string[] } = { ok: true, errors: [] };
   if (e2e && !x.error && x.status === 0) {
     // Resolve the file the manifest really references (release builds shorten and obfuscate paths), then check its content.
@@ -210,7 +255,7 @@ function main(argv: string[]): number {
     const failed = errs.length > 0 || results.some((r) => !r.ok);
     nscRes = { ok: !failed, errors: failed ? [...errs, ...nscDiagnostics(x.stdout, dump)] : [] };
   }
-  const errors = [...res.errors, ...clear.errors, ...nscRes.errors];
+  const errors = [...res.errors, ...clear.errors, ...links, ...nscRes.errors];
   console.log(errors.length === 0 ? 'ok' : errors.join('\n'));
   return errors.length === 0 ? 0 : 1;
 }
