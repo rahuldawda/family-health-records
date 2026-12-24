@@ -69,11 +69,14 @@ export function AppearanceStatusBar() {
   return <StatusBar style={resolved === 'dark' ? 'light' : 'dark'} />;
 }
 
-/** For the test build only (app/_layout.tsx renders it behind that switch and passes the id, so a release bundle holds neither): what is in effect, as "warm-system-dark" (AC6). */
-export function AppearanceState({ id }: { id: string }) {
+/**
+ * For the test build only (app/_layout.tsx renders it behind that switch and passes the id, so a release bundle holds neither): what is in effect, as "warm-system-dark" (AC6).
+ * `top` is the status bar's height. Android tells a test driver that a view lying wholly under another window is not visible, so under the status bar the driver never sees this one (job 159271130815).
+ */
+export function AppearanceState({ id, top }: { id: string; top: number }) {
   const { palette, mode, resolved } = useAppearance();
   return (
-    <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0 }}>
+    <View pointerEvents="none" style={{ position: 'absolute', top, left: 0 }}>
       <Text testID={id} style={{ fontSize: 8 }}>{`${palette}-${mode}-${resolved}`}</Text>
     </View>
   );
