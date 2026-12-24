@@ -23,7 +23,7 @@ describe('STORY-108 a range that goes on to a second line gives no bound', () =>
   it.each(CASES)('STORY-108 %s %s %s "%s" then "%s"', (name, value, unit, range, second) => {
     const out = rows(cells(name, value, unit, range), under(second));
     expect(out).toHaveLength(1);
-    expect(out[0]).toMatchObject({ raw_name: name, ref_low: null, ref_high: null, ref_range_text: range });
+    expect(out[0]).toMatchObject({ raw_name: name, ref_low: null, ref_high: null, ref_range_text: `${range}\u2026` });
     expect(statusOfRow(out[0]!)).toBe('no_range');
     expect(statusOfRow(out[0]!, `<${value}`)).toBe('unclear');
   });
@@ -38,7 +38,7 @@ describe('STORY-108 a range that goes on to a second line gives no bound', () =>
 
   it.each([['above 40', 'Female: above 50'], ['> 40', 'Female: > 50']])('STORY-108 a method note under the name does not hide the second band ("%s" then "%s")', (range, second) => {
     const out = rows(cells('HDL Cholesterol', '45', 'mg/dL', range), cells('Method: Direct', '', '', second));
-    expect(out[0]).toMatchObject({ ref_range_text: range, ref_low: null, ref_high: null });
+    expect(out[0]).toMatchObject({ ref_range_text: `${range}\u2026`, ref_low: null, ref_high: null });
   });
   it('STORY-108 control: a method note with nothing under the range leaves the limit', () => {
     expect(rows(cells('HDL Cholesterol', '45', 'mg/dL', '> 40'), cells('Method: Direct'))[0]?.ref_low).toBe(40);
