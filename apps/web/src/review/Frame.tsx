@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { REVIEW_CONFIG, dayMonthYear, padHighlight, type ReviewState, type ReviewStore, type ReviewValue } from '@fhr/core';
+import { REVIEW_CONFIG, dayMonthYear, openingStep, padHighlight, rowHidden, type ReviewState, type ReviewStore, type ReviewValue } from '@fhr/core';
 import { PageImage } from '../pages/PageImage.tsx';
 import { PageTitle } from '../Heading.tsx';
 import { CropPicture, useCrop, useWholePage } from './parts.tsx';
@@ -42,7 +42,24 @@ export function ValueFrame(p: {
     const r = row.getBoundingClientRect(), b = box.getBoundingClientRect();
     box.scrollTo?.({ top: box.scrollTop + r.top - b.top - (box.clientHeight - r.height) / 2, left: box.scrollLeft + r.left - b.left - (box.clientWidth - r.width) / 2, behavior: still ? 'auto' : 'smooth' });
   };
-  useEffect(() => { if (whole.k === 'ready') showRow(); }, [whole.k, pageNo, p.value.id]);
+  // part of the row outside the pane's box: said in a line under it
+  const [hidden, setHidden] = useState(false);
+  const look = () => {
+    const box = pageBox.current;
+    const img = box?.querySelector('img');
+    const row = whole.k === 'ready' && pageNo === p.value.pageNo ? whole.page.row : null;
+    setHidden(!!(box && img && row && rowHidden(row, box.clientWidth, img.getBoundingClientRect().width, box.scrollLeft)));
+  };
+  // each value opens at the first step at which its row is readable, once the page has its size
+  const opened = useRef<string | null>(null);
+  const openRow = () => {
+    const box = pageBox.current;
+    const img = box?.querySelector('img');
+    if (!box || !img?.naturalWidth || whole.k !== 'ready' || !whole.page.row || pageNo !== p.value.pageNo || opened.current === p.value.id) return;
+    opened.current = p.value.id;
+    setStep(openingStep(box.clientWidth * (img.naturalHeight / img.naturalWidth) * whole.page.row.h, STEPS));
+  };
+  useEffect(() => { if (whole.k === 'ready') { openRow(); showRow(); look(); } }, [whole.k, pageNo, p.value.id, step]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const alt = t('review.crop.alt', { text: p.value.rawText });
   const name = p.personName ?? '';
@@ -63,16 +80,17 @@ export function ValueFrame(p: {
         {back}
         {titleNode}
         <div className="review-wide">
-          <section ref={pageBox} onLoadCapture={showRow} className="review-page" data-testid="review-crop" role="region" aria-label={total ? t('review.page.region', { n: pageNo ?? 1, total }) : t('review.crop.label')} tabIndex={0}>
+          <section ref={pageBox} onLoadCapture={() => { openRow(); showRow(); look(); }} onScroll={look} className="review-page" data-testid="review-crop" role="region" aria-label={total ? t('review.page.region', { n: pageNo ?? 1, total }) : t('review.crop.label')} tabIndex={0}>
             {whole.k === 'loading' ? <p role="status" data-testid="review-crop-loading">{t('review.crop.loading')}</p> : null}
             {whole.k === 'ready' ? <PageImage eager src={whole.page.src} alt={pageAlt} highlight={pageNo === p.value.pageNo && whole.page.row ? padHighlight(whole.page.row, 0.3, 0.005) : null} width={`${(STEPS[step] ?? 1) * 100}%`} /> : null}
             {whole.k === 'failed' ? <div><p role="status" data-testid="review-crop-failed">{t('review.crop.failed')}</p><p data-testid="review-crop-paper">{t('review.crop.paper')}</p><button type="button" className="btn btn-outlined review-small" data-testid="review-crop-retry" onClick={() => setRetry((n) => n + 1)}>{t('common.tryAgain')}</button></div> : null}
           </section>
           <div className="review-page-buttons">
-            <button type="button" className="btn btn-outlined review-small" data-testid="review-crop-bigger" onClick={() => setStep((s) => Math.min(STEPS.length - 1, s + 1))}>{t('review.crop.bigger')}</button>
-            <button type="button" className="btn btn-outlined review-small" data-testid="review-crop-smaller" onClick={() => setStep((s) => Math.max(0, s - 1))}>{t('review.crop.smaller')}</button>
+            <button type="button" className="btn btn-outlined review-small" data-testid="review-crop-bigger" aria-disabled={step >= STEPS.length - 1 || undefined} onClick={() => setStep((s) => Math.min(STEPS.length - 1, s + 1))}>{t('review.crop.bigger')}</button>
+            <button type="button" className="btn btn-outlined review-small" data-testid="review-crop-smaller" aria-disabled={step <= 0 || undefined} onClick={() => setStep((s) => Math.max(0, s - 1))}>{t('review.crop.smaller')}</button>
             <button type="button" className="btn btn-outlined review-small" data-testid="review-page-prev" aria-disabled={(pageNo ?? 1) <= 1 || undefined} onClick={() => setPageNo((n) => Math.max(1, (n ?? 1) - 1))}>{t('review.page.prev')}</button>
             <button type="button" className="btn btn-outlined review-small" data-testid="review-page-next" aria-disabled={total === null || (pageNo ?? 1) >= total || undefined} onClick={() => setPageNo((n) => (n ?? 1) + 1)}>{t('review.page.next')}</button>
+            {hidden ? <p className="review-row-hidden" data-testid="review-crop-hidden">{t('review.crop.hidden')}</p> : null}
           </div>
           <div className="review-pane">
             {progressNode}

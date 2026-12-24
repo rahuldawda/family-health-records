@@ -22,7 +22,8 @@ vi.mock('../src/DisclaimerFooter.tsx', () => ({ DisclaimerFooter: 'View' }));
 vi.mock('../src/pages/PageImage.tsx', () => ({ PageImage: 'View' }));
 vi.mock('../src/RangeStatus.tsx', () => ({ RangeStatus: 'View', StatusChip: 'View' }));
 vi.mock('../src/review/fields.tsx', () => ({ ChoiceRow: 'View', ErrorLine: 'Text', ReviewField: 'TextInput' }));
-vi.mock('../src/review/parts.tsx', () => ({ CropPicture: 'View', useCrop: () => ({ k: 'ready', pic: { uri: 'file://made-up', privateDir: 'd', row: null } }) }));
+// "Open full page" is handed to CropPicture (`extra`), so the stand-in draws it
+vi.mock('../src/review/parts.tsx', () => ({ CropPicture: (p: { extra?: unknown }) => p.extra ?? null, useCrop: () => ({ k: 'ready', pic: { uri: 'file://made-up', privateDir: 'd', row: null } }) }));
 vi.mock('../src/review/pictures.ts', () => ({ createPictures: () => ({ dispose: async () => {} }) }));
 vi.mock('../src/review/api.ts', () => ({ reviewApi: {} }));
 vi.mock('../src/upload/focus.ts', () => ({ focusNode: (_d: unknown, node: { name?: string }) => { server.focused++; server.to.push(node?.name); } }));

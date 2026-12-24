@@ -1,7 +1,7 @@
 import { useRef, type ComponentRef, type Ref } from 'react';
 import { Pressable, Text, View, type TextStyle } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { cardLabel, changeSentence, lineRowOf, newerSentence, rangeLine, type SummaryCard as Card, type TextEnv } from '@fhr/core';
+import { keepSign, cardLabel, changeSentence, lineRowOf, newerSentence, rangeLine, type SummaryCard as Card, type TextEnv } from '@fhr/core';
 import { formatDate } from '@fhr/i18n';
 import { radius, size as targets, space, summaryWords, type, typeCalm } from '@fhr/ui';
 import { Button, useColors } from '../kit.tsx';
@@ -31,7 +31,8 @@ export function SummaryCardView({ card, look, onOpen, onSee, online = true, card
   const k = card.code;
   const calm = look === 'calm';
   const ts = calm ? typeCalm : type;
-  const range = rangeLine(card, env);
+  const words = rangeLine(card, env);
+  const range = words === null ? null : keepSign(words);
   const change = changeSentence(card, env);
   const line = lineRowOf(card);
   const label = cardLabel(card, env);

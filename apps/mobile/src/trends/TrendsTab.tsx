@@ -1,6 +1,6 @@
 import { Text, TextInput, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { cardForRow, dayMonthYear, isSigned, lineRowOf, markerName, rangeLine, rowsById, presetsWithResults, signedOf, spokenSigned, testGroups, unitWords, type ChartRow, type PresetKey, type Series, type TestEntry } from '@fhr/core';
+import { keepSign, cardForRow, dayMonthYear, isSigned, lineRowOf, markerName, rangeLine, rowsById, presetsWithResults, signedOf, spokenSigned, testGroups, unitWords, type ChartRow, type PresetKey, type Series, type TestEntry } from '@fhr/core';
 import { radius, space } from '@fhr/ui';
 import { AddReportFab } from '../home/AddReportFab.tsx';
 import { RangeLine } from '../RangeLine.tsx';
@@ -35,7 +35,7 @@ function Row({ e, calm, row, onOpen }: { e: TestEntry; calm: boolean; row: Chart
   const env = useTextEnv();
   const card = row ? cardForRow(row) : null;
   const rangeRow = card ? lineRowOf(card) : null;
-  const range = card && card.status !== 'no_range' ? rangeLine(card, env) : null;
+  const range = card && card.status !== 'no_range' ? keepSign(rangeLine(card, env) ?? '') || null : null;
   const size = calm ? 'calm' : 'standard';
   // a sign is said in words
   const latestSaid = isSigned(e.latest) ? spokenSigned(e.latestText, words, unitWords(e.unit)) : t('trends.row.latest', { value: e.latestText, unit: e.unit });

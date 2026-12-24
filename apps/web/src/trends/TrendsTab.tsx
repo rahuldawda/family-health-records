@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { cardForRow, dayMonthYear, isSigned, lineRowOf, markerName, rangeLine, rowsById, presetsWithResults, signedOf, spokenSigned, testGroups, unitWords, type ChartRow, type PresetKey, type Series, type TestEntry } from '@fhr/core';
+import { keepSign, cardForRow, dayMonthYear, isSigned, lineRowOf, markerName, rangeLine, rowsById, presetsWithResults, signedOf, spokenSigned, testGroups, unitWords, type ChartRow, type PresetKey, type Series, type TestEntry } from '@fhr/core';
 import { RangeLine } from '../RangeLine.tsx';
 import { RowChevron } from '../RowChevron.tsx';
 import { useTextEnv } from '../summary/SummaryCard.tsx';
@@ -27,7 +27,7 @@ function Row({ e, calm, row }: { e: TestEntry; calm: boolean; row: ChartRow | un
   const env = useTextEnv();
   const card = row ? cardForRow(row) : null;
   const line = card ? lineRowOf(card) : null;
-  const range = card && card.status !== 'no_range' ? rangeLine(card, env) : null;
+  const range = card && card.status !== 'no_range' ? keepSign(rangeLine(card, env) ?? '') || null : null;
   const size = calm ? 'calm' : 'standard';
   const spoken = isSigned(e.latest) ? spokenSigned(e.latestText, words, unitWords(e.unit)) : null;
   return (

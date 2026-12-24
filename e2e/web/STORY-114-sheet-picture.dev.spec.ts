@@ -10,7 +10,7 @@ test.beforeEach(async () => { requireEnv(); });
 async function biggerWidens(page: Page, bigger: string, smaller: string) {
   const img = page.locator('.value-sheet .page-image img');
   await expect(img).toBeVisible();
-  for (let i = 0; i < 3; i += 1) await page.getByTestId(smaller).click();
+  for (let i = 0; i < 3; i += 1) await page.getByTestId(smaller).click({ force: true });
   const before = (await img.boundingBox())!.width;
   await page.getByTestId(bigger).click();
   await expect.poll(async () => (await img.boundingBox())!.width / before).toBeGreaterThan(1.3);

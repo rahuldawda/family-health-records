@@ -27,6 +27,24 @@ for (const width of [360, 768, 1280] as const) {
       return { border: parseFloat(s.borderTopWidth), offset: parseFloat(s.outlineOffset), outline: parseFloat(s.outlineWidth), inset: s.boxShadow.includes('inset'), x: (b.x - img.x) / img.width, y: (b.y - img.y) / img.height, w: b.width / img.width, h: b.height / img.height, imgWidth: img.width };
     });
     const first = await read();
+    // design 139: below 200 percent the picture shows its left end, from 200 the row's middle is in its middle (the 1280 pane always centres); the line says when part is hidden
+    const placed = () => mark.evaluate((e) => {
+      const box = (e.closest('.review-crop-scroll') ?? e.closest('.review-page'))!;
+      const [r, b, img] = [e.getBoundingClientRect(), box.getBoundingClientRect(), e.parentElement!.querySelector('img')!.getBoundingClientRect()];
+      return { zoom: img.width / box.clientWidth, left: box.scrollLeft, off: r.x + r.width / 2 - (b.x + box.clientWidth / 2), room: img.width - box.clientWidth, out: r.left < b.left - 2 || r.right > b.left + box.clientWidth + 2, rowPx: r.height };
+    });
+    const stands = async (when: string) => {
+      await expect.poll(async () => {
+        const n = await placed();
+        const centred = width >= 1280 || n.zoom > 1.9;
+        // at either end of the travel the middle cannot be reached
+        const ok = centred ? Math.abs(n.off) < 4 || n.left < 1 || Math.abs(n.left - n.room) < 2 : n.left < 1;
+        return ok && (await page.getByTestId('review-crop-hidden').count()) === (n.out ? 1 : 0);
+      }, { message: when }).toBe(true);
+    };
+    await stands('on opening');
+    const opening = await placed();
+    expect(opening.rowPx >= 16 || opening.zoom > 2.9, `row ${opening.rowPx} px at ${opening.zoom}`).toBe(true);
     expect([first.border, first.offset >= 0, first.outline, first.inset]).toEqual([0, true, 4, false]);
     // from 1280 the whole page is shown: the box inside the frame holds the whole printed row (on a phone the picture is a cut-out, placed by the same rule)
     if (width >= 1280) {
@@ -34,7 +52,8 @@ for (const width of [360, 768, 1280] as const) {
       expect([first.x <= x, first.y <= y, first.x + first.w >= x + rw, first.y + first.h >= y + rh]).toEqual([true, true, true, true]);
     }
     for (const id of ['review-crop-bigger', 'review-crop-smaller']) {
-      await page.getByTestId(id).click();
+      await page.getByTestId(id).click({ force: true });
+      await stands(`after ${id}`);
       const now = await read();
       for (const k of ['x', 'y', 'w', 'h'] as const) expect(Math.abs(now[k] - first[k]), `${k} after ${id}`).toBeLessThan(0.01);
     }

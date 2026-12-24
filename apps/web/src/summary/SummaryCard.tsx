@@ -1,6 +1,6 @@
 import { forwardRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { cardLabel, changeSentence, lineRowOf, newerSentence, rangeLine, unitInWords, type SummaryCard as Card, type TextEnv } from '@fhr/core';
+import { keepSign, cardLabel, changeSentence, lineRowOf, newerSentence, rangeLine, unitInWords, type SummaryCard as Card, type TextEnv } from '@fhr/core';
 import { formatDate } from '@fhr/i18n';
 import { summaryWords } from '@fhr/ui';
 import { RangeStatus, StatusChip } from '../RangeStatus.tsx';
@@ -27,7 +27,8 @@ export const SummaryCardView = forwardRef<HTMLElement, { card: Card; look: 'stan
   const { t } = useTranslation();
   const k = card.code;
   const size = look === 'calm' ? 'calm' : 'standard';
-  const range = rangeLine(card, env);
+  const words = rangeLine(card, env);
+  const range = words === null ? null : keepSign(words);
   const change = changeSentence(card, env);
   const line = lineRowOf(card);
   const label = cardLabel(card, env);
