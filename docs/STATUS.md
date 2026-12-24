@@ -1,4 +1,4 @@
-# Status (24 Dec 2026, about 02:20 UTC)
+# Status (24 Dec 2026, about 05:20 UTC)
 
 The team merges each open PR once it is green and reviewed (owner's go-ahead, 23 Dec 2026), reports progress every day, asks when a requirement
 is unclear, and assumes nothing. Older history (slices 0 to 3, deploys 1 to 3): [archive/STATUS-2026-12-20.md](archive/STATUS-2026-12-20.md).
@@ -21,8 +21,8 @@ is unclear, and assumes nothing. Older history (slices 0 to 3, deploys 1 to 3): 
 
 ## Deploys: read before merging anything
 - A merge to `main` that touches `backend/supabase/**` or `.github/workflows/deploy-backend.yml` **deploys to the hosted Supabase project at once**
-  (`deploy-backend.yml`; no approval step was seen). Last one before #170: run 51464881006 on d9007ba1, success.
-- **#170 deploys four migrations:** `20261222106100`, `106200`, `106300` (STORY-110) and `107000` (STORY-108). Check that its deploy run succeeded.
+  (`deploy-backend.yml`; no approval step was seen). Last one: run 51515772144 on ccc9f262 (#170), success.
+- **#170 deployed four migrations:** `20261222106100`, `106200`, `106300` (STORY-110) and `107000` (STORY-108). Its deploy run 51515772144 succeeded.
 - **Merge the next migrations in this order:** `108000` (STORY-113 and 114), then `109000` (STORY-112).
 - The web app and the APK deploy only by hand (`deploy-web.yml` and `release.yml`, `workflow_dispatch`; production web needs the owner's approval).
   Docs-only merges deploy nothing. No release has been made.
@@ -33,7 +33,7 @@ is unclear, and assumes nothing. Older history (slices 0 to 3, deploys 1 to 3): 
 
 | PR | What | CI | New migration |
 | --- | --- | --- | --- |
-| [#170](https://github.com/rahuldawda/family-health-records/pull/170) | values saved with a report (STORY-108), agree again (110, 101), "See on report" on Android (015, 084) and on Home (028 AC8), true report lists (025, 014, 057), numbers with separators (014, 026, 028), blank pages only (007), the rules for values without a check. Holds #167, #168 and #169. **Merged @@170@@** | @@170-CI-RUN@@ | four, see above |
+| [#170](https://github.com/rahuldawda/family-health-records/pull/170) | values saved with a report (STORY-108), agree again (110, 101), "See on report" on Android (015, 084) and on Home (028 AC8), true report lists (025, 014, 057), numbers with separators (014, 026, 028), blank pages only (007), the rules for values without a check. Holds #167, #168 and #169. **Merged 24 Dec, 05:13 UTC** (ccc9f262) | 51508151164 | four, see above |
 | [#166](https://github.com/rahuldawda/family-health-records/pull/166) | the order of Home, nothing moves when an answer arrives (STORY-120) | 51456458382 | none (a test file started a deploy) |
 | [#165](https://github.com/rahuldawda/family-health-records/pull/165) | results printed with a sign ("<50") show in Trends and on Home | 51446967989 | none |
 | [#164](https://github.com/rahuldawda/family-health-records/pull/164) | web: values of a report, the page view, "See on report" (015); "update the app" (057) | 51440006502 | none |
@@ -53,12 +53,12 @@ Earlier on 23 Dec: [#155](https://github.com/rahuldawda/family-health-records/pu
 
 ## In review, in merge order
 Every required check green on the head that merges, and the reviews of docs/team/TEAM_LEAD.md recorded against that head. A claim in this file is not a review.
-Neither has a PR yet.
+Row 1 has its PR; row 2 gets one after it.
 
 | # | What | Branch | Waits for |
 | --- | --- | --- | --- |
-| 1 | **Bundle 3:** correcting a charted value with a reason, and its record (113, 114, 059, 087 AC10); removal on request in the database and the runbook (112 AC7); the same report as another file (010); "Not optimised" only after a real failure (006); no High or Low for a result in words. **Deploys** `108000` and `109000` | `lead/bundle-3` (not pushed yet) | #170; correcting a result in words (`fix/bundle-3-tests`: today "Correct" asks for a number); the suites; its first Android run |
-| 2 | **Layout C** and the Cool or Warm choice (102 to 107), approved by design at 51d7d358 | `feat/layout-c-on-bundle-3` (not pushed yet) | bundle 3; design's look at the merged screens (the picture on the Correct screen); its first Android run |
+| 1 | **Bundle 3:** correcting a charted value with a reason, and its record (113, 114, 059, 087 AC10); removal on request in the database and the runbook (112 AC7); the same report as another file (010); "Not optimised" only after a real failure (006); no High or Low for a result in words. **Deploys** `108000` and `109000` | `feat/bundle-3`, [#171](https://github.com/rahuldawda/family-health-records/pull/171) | its checks, with its first Android run |
+| 2 | **Layout C** and the Cool or Warm choice (102 to 107), approved by design at 454082c6 | `lead/layout-c`, no PR yet | bundle 3; two last fixes and design's look at them; its first Android run |
 
 Then: the test that the Android download holds the corrections (087, not started), and the switch for values without a check (117, not started, waits for the owner).
 Waiting for the owner: `feat/story-067-invite-scanner`, `fix/story-051-offline-expired-session`.
@@ -76,9 +76,11 @@ Waiting for the owner: `feat/story-067-invite-scanner`, `fix/story-051-offline-e
 1. **The owner's settings,** next section.
 2. **Stories:** the cells marked `N` in V1_PROGRESS.md.
 3. **There is no backup of the hosted database from this project yet, and a restore has never been tried.** `backup.yml` and `usage.yml` are skipped every day because their settings are missing.
-4. **Gates G1 to G26** ([testing/RELEASE_GATES.md](testing/RELEASE_GATES.md)). Gate G25 reads "done" lines for STORY-087 and STORY-088 in this file. Neither is written:
-   STORY-087 waits for the corrections in the download (AC10); for STORY-088 every criterion is on `main`, and the team lead writes its line.
+4. **Gates G1 to G26** ([testing/RELEASE_GATES.md](testing/RELEASE_GATES.md)). Gate G25 reads the "done" lines below this list. STORY-087 has none yet: it waits for the corrections in the download (AC10).
 5. **By hand:** a real sign-in and a check on real phones; page removal and reading tried on the owner's own reports, on the owner's computer, before the first family build.
+
+Stories marked done for gate G25:
+- STORY-088: done (#161, and #170 for "agree again" after "Keep my account"; web, Android and server tests green in CI run 51508151164)
 
 ## Settings that only the owner can make
 Step by step: [OWNER_RELEASE_SETUP.md](OWNER_RELEASE_SETUP.md). No agent can do these.
