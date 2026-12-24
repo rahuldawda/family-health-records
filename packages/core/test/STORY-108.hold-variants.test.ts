@@ -1,5 +1,6 @@
 // STORY-108, security re-review of S5-A12 @437fbfc6: the close variants of H-A, H-B, M-A and M-B that still passed with the switch forced on (docs/architecture/auto-accept-floors.md, section 6).
 // Each case is a real PDF made here (pdf-lib) and read by PDF.js, with the auto-accept switch ON. Synthetic strings only.
+import { withIdentity } from './helpers/identity.ts';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -30,7 +31,7 @@ async function read(...pages: Line[][]) {
   const path = join(mkdtempSync(join(tmpdir(), 'fhr-variants-')), 'r.pdf');
   writeFileSync(path, await doc.save());
   const layouts = (await textLayer({ pdf: path } as never)).map((p) => ({ ...p, images: [], invisibleText: false }));
-  const r = await readLayouts({ pages: layouts }, ON);
+  const r = await readLayouts({ pages: withIdentity(layouts) }, ON);
   if (!r) throw new Error('unreadable');
   return r;
 }

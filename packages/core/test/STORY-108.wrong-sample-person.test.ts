@@ -1,5 +1,6 @@
 // STORY-108, security findings N1 to N4 (23 Dec 2026): values that were still accepted by themselves although they belong to another sample, another patient, or old or QC results.
 // Each case is a real PDF made here (pdf-lib) and read by PDF.js, with the auto-accept switch ON. Synthetic strings only. A hold costs a tap; the other mistake is a wrong value in a chart.
+import { withIdentity } from './helpers/identity.ts';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -29,7 +30,7 @@ async function read(...pages: Line[][]) {
   const path = join(mkdtempSync(join(tmpdir(), 'fhr-wrong-')), 'r.pdf');
   writeFileSync(path, await doc.save());
   const layouts = (await textLayer({ pdf: path } as never)).map((p) => ({ ...p, images: [], invisibleText: false }));
-  const r = await readLayouts({ pages: layouts }, ON);
+  const r = await readLayouts({ pages: withIdentity(layouts) }, ON);
   if (!r) throw new Error('unreadable');
   return r;
 }

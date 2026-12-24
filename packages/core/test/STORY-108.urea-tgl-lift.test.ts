@@ -1,4 +1,5 @@
 // STORY-108: the holds on "Urea" and on the label "TGL" are lifted (clinical sources, 23 Dec 2026), on these conditions (team lead). Synthetic values only, the auto-accept switch on.
+import { withIdentity } from './helpers/identity.ts';
 import { describe, expect, it } from 'vitest';
 import raw from '../src/extraction/thresholds.json' with { type: 'json' };
 import { parseThresholds } from '../src/extraction/route.ts';
@@ -10,7 +11,7 @@ const ON = parseThresholds({ ...raw, autoAcceptOn: true });
 const FLOOR_0 = parseThresholds({ ...raw, autoAcceptOn: true, autoAccept: { ...raw.autoAccept, digital: 0 } });
 async function read(...row: Parameters<typeof cells>) {
   const page = { ...pageOf([cells('Test', 'Result', 'Unit', 'Reference Range'), cells(...row)]), images: [], invisibleText: false };
-  const r = await readLayouts({ pages: [page] }, ON);
+  const r = await readLayouts({ pages: withIdentity([page]) }, ON);
   if (!r) throw new Error('unreadable');
   return r.values;
 }
