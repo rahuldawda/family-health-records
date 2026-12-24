@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState, type ComponentRef } from 'react';
 import { Modal, ScrollView, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { allowedUnits, cleanTyped, hasSign, signChoices, splitSign, ungrouped, parseUnit, validateChange, type ReviewState, type ReviewStore, type ReviewValue, type ValueSign } from '@fhr/core';
@@ -18,6 +18,11 @@ export function ChangeValue(p: { state: ReviewState; store: ReviewStore; value: 
   const units = allowedUnits(p.value.markerCode);
   // the sign and the number are two fields (OD-037): the number field never holds the sign
   const stored = p.value.valueOriginal ?? '';
+  // when the keyboard takes room from the sheet, it scrolls only as far as "Value" and its field need to be in view, never past their top, so the test's name stays where it can (design sections 162, 163); Save is pinned below
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const room = useRef(0);
+  const fieldAt = useRef({ y: 0, height: 0 });
+  const fit = (height: number) => { const { y, height: tall } = fieldAt.current; if (height < room.current) scroll.current?.scrollTo({ y: Math.min(y, Math.max(0, y + tall - height)), animated: false }); room.current = height; };
   const [value, setValue] = useState(() => splitSign(stored).number);
   const [sign, setSign] = useState<ValueSign>(() => splitSign(stored).sign);
   const [unit, setUnit] = useState((p.value.unitOriginal ? parseUnit(p.value.unitOriginal, p.value.markerCode ?? '') : null) ?? units[0] ?? '');
@@ -37,11 +42,13 @@ export function ChangeValue(p: { state: ReviewState; store: ReviewStore; value: 
     <Modal transparent animationType="slide" visible onRequestClose={p.onClose}>
       <KeyboardSafe style={{ backgroundColor: c.scrim }} contentStyle={{ justifyContent: 'flex-end' }}>
         <View testID="review-change" accessibilityViewIsModal style={{ backgroundColor: c.surface, padding: space[4], borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, maxHeight: '100%' }}>
-          <ScrollView keyboardShouldPersistTaps="handled" style={{ flexShrink: 1 }}>
+          <ScrollView ref={scroll} onLayout={(e) => fit(e.nativeEvent.layout.height)} keyboardShouldPersistTaps="handled" style={{ flexShrink: 1 }}>
             <Heading testID="review-change-title">{t('review.change.title')}</Heading>
             <Text testID="review-change-test" style={[sc.body, { color: c.onSurface }]}>{name}</Text>
-            <ReviewField label={t('review.change.value')} value={value} onChangeText={(v) => { setValue(cleanTyped(v)); setError(null); }} testID="review-change-value" numeric invalid={fieldError} autoFocus
-              hint={t('review.change.hint')} hintTestID="review-change-hint" error={fieldError ? <ErrorLine testID="review-change-value-error">{error === 'numberOnly' ? t('changes.numberOnly') : t('review.change.number')}</ErrorLine> : null} />
+            <View collapsable={false} onLayout={(e) => { fieldAt.current = e.nativeEvent.layout; }}>
+              <ReviewField label={t('review.change.value')} value={value} onChangeText={(v) => { setValue(cleanTyped(v)); setError(null); }} testID="review-change-value" numeric invalid={fieldError} focusOnOpen
+                hint={t('review.change.hint')} hintTestID="review-change-hint" error={fieldError ? <ErrorLine testID="review-change-value-error">{error === 'numberOnly' ? t('changes.numberOnly') : t('review.change.number')}</ErrorLine> : null} />
+            </View>
             <Text style={[sc.body, { color: c.onSurface, marginTop: space[3], fontWeight: '700' }]}>{t('changes.sign.label')}</Text>
             <View testID="review-change-sign" accessibilityRole="radiogroup" accessibilityLabel={t('changes.sign.label')}>
               {signChoices(stored).map((s) => <ChoiceRow key={s} label={signWord(t, s)} spoken={signSpoken(t, s)} selected={s === sign} testID={`review-change-sign-${signId(s)}`} onPress={() => { setSign(s); setError(null); }} />)}
