@@ -1,6 +1,6 @@
 # Progress towards v1
 
-Owner: requirements-analyst. The daily report uses the numbers from this file. Last check: **24 Dec 2026, about 02:20 UTC**, `main` with PR #170 (3a6d83ec).
+Owner: requirements-analyst. The daily report uses the numbers from this file. Last check: **24 Dec 2026, about 10:40 UTC**, `main` with PR #171 (6d06f16d) and the code of PR #174 (dbf0eb39).
 The full check was at c67b2425; since then only the cells of the merged PRs were checked.
 v1 is what OD-026 says, plus OD-036 to OD-039. The states come from reading code, tests and CI results; nobody ran the app for this count.
 
@@ -30,7 +30,7 @@ are on `main`. Then run the count, and update the table of counts and the date.
 007 N N M
 008 M M M
 009 M M M
-010 N N -
+010 M M -
 011 M M -
 012 M M -
 013 N N M
@@ -48,7 +48,7 @@ are on `main`. Then run the count, and update the table of counts and the date.
 056 - - M
 057 M M M
 058 M M M
-059 N N M
+059 M M M
 060 - - M
 061 - - M
 062 M M M
@@ -71,7 +71,7 @@ are on `main`. Then run the count, and update the table of counts and the date.
 084 M M -
 085 M M M
 086 - - M
-087 N N M
+087 M M M
 088 M M M
 089 - M M
 090 M M M
@@ -86,19 +86,19 @@ are on `main`. Then run the count, and update the table of counts and the date.
 099 - - M
 100 M M M
 101 M M M
-102 N N -
-103 N N -
-104 N N -
-105 N N -
-106 N N -
-107 N N -
+102 M M -
+103 M M -
+104 M M -
+105 M M -
+106 M M -
+107 M M -
 108 M M M
 109 M M -
 110 M M M
 111 - N -
-112 - - N
-113 - - N
-114 N N N
+112 - - M
+113 - - M
+114 M M M
 117 N N N
 120 M M -
 ```
@@ -109,51 +109,34 @@ awk '/^```v1cells/{f=1;next}/^```/{f=0} f&&!/^#/{n++;for(i=2;i<=4;i++)if($i!="-"
 END{print n" stories";split("x web android backend",p," ");for(i=2;i<=4;i++)printf "%s cells=%d M=%d P=%d T=%d N=%d done=%.0f%% reachable=%.0f%%\n",p[i],t[i],c[i,"M"],c[i,"P"],c[i,"T"],c[i,"N"],100*c[i,"M"]/t[i],100*(c[i,"M"]+c[i,"P"])/t[i]}' docs/stories/V1_PROGRESS.md
 ```
 
-## Counts on 24 Dec 2026, about 02:20 UTC
+## Counts on 24 Dec 2026, about 10:40 UTC
 **v1, 76 stories:** with correcting and auto-accept (OD-036, OD-037), without deleting and the screen of changes (OD-039), with STORY-120.
-| Platform | Cells | Done before #170 (d9007ba1) | **Done with #170** | Test missing | Not built or not met |
-| --- | --- | --- | --- | --- | --- |
-| Web | 57 | 32, 56% | **43, 75%** | 0 | 14 |
-| Android | 63 | 35, 56% | **47, 75%** | 0 | 16 |
-| Backend | 50 | 43, 86% | **46, 92%** | 0 | 4 |
-| All | 170 | 110, 65% | **136, 80%** | 0 | 34 |
+| Platform | Cells | With #170 (ccc9f262) | With #171 (6d06f16d) | **Done with #174** | Test missing | Not built or not met |
+| --- | --- | --- | --- | --- | --- | --- |
+| Web | 57 | 43, 75% | 47, 82% | **53, 93%** | 0 | 4 |
+| Android | 63 | 47, 75% | 51, 81% | **57, 90%** | 0 | 6 |
+| Backend | 50 | 46, 92% | 49, 98% | **49, 98%** | 0 | 1 |
+| All | 170 | 136, 80% | 147, 86% | **159, 94%** | 0 | 11 |
 
-**Since the count of 23 Dec** (`main` at 6905dba1: 104):
-- **Before #170, 8 cells more:** 014 backend (#156), 057 web and Android (#164), 088 web and Android (#161), 098 backend (#158, #163), 120 web and Android (#166).
-  **Two fewer:** 026 web and Android. A number printed with separators, such as "1,20,000", got no High or Low from the printed range. The fault is older than that count, which did not know it.
-- **With #170, 26 cells more:** 108, 110 and 101 on all three; 012, 015, 016, 017 and 018 on web and Android, because the apps now read and save values; 084 Android;
-  and 014, 026 and 028 on web and Android, because the fault with separators is fixed.
-- **0 cells, also in #170:** STORY-028 AC8 (a v1.1 criterion, built early); only blank pages are removed (007, see below); the rules for values without a check (needed by 117).
-
-**What the open work gives.** Read on the branches, nothing of it is merged. **90% is 153 cells.**
-| Step | Web | Android | Backend | All |
-| --- | --- | --- | --- | --- |
-| Bundle 3 (`lead/bundle-3`): 113, 114, 059, 087 web, 010, 112 | 47, 82% | 50, 79% | 49, 98% | 146, 86% |
-| Layout C (102 to 107) | 53, 93% | 56, 89% | 49, 98% | **158, 93%** |
-
-After both, 12 cells stay open: 087 Android (one test, not started) and 11 that wait for the owner: 007 (2), 117 (3) with 013 (2), 091 (2), 067 (1), 111 (1).
-
-- **Android flows** of 015, 084, 110 and 108 passed on an emulator in run 51480769286 on an earlier commit of #170, except one: "every value in a report links to its page" at 200% text
-  (the picture started below the screen; the flow now scrolls to it). The check of the system log after the flow of 108 failed and was changed too. Look at the final run of #170 for both.
+- **With #171, 11 cells more:** 114 on all three; 059, 010 and 087 on web and Android; 113 and 112 backend.
+- **With #174, 12 cells more:** 102 to 107 on web and Android.
+- **All 11 cells that are left wait for an answer or a setting of the owner.** The follow-up update (`lead/polish`, see STATUS.md) moves no cell.
+- **Android flows** of 010, 087, 102, 107 and 114 have passed on an emulator (run 51574790312 on 150e51b6, the head of #174, all parts green).
 - STORY-118 (v1.1 at the earliest) and STORY-119 wait for the owner and are not counted.
-- The table for the scope before OD-036 and OD-037 is no longer kept; its last version came to `main` with #159.
 
 ## Why a cell is N
-| Story | Cell | What is missing |
-| --- | --- | --- |
-| 007 page removal | web, Android | AC3, AC7: only pages that are provably blank are removed (#170). AC3 and REQ-004 also name graph and summary pages. Waits for the owner; then the story and the privacy text follow the answer |
-| 010 same date, lab and values | web, Android | AC1, 2, 5: the comparison has no caller. Built, in bundle 3 |
-| 013 confident or doubtful | web, Android | AC1 needs the server switch, STORY-117. The routing and the saving are there (#170) |
-| 059 edit controls | web, Android | No screen lets a person edit a charted value. Comes with STORY-114, in bundle 3 |
-| 067 join | Android | AC10: the App Link is built (#170) but off until the release settings exist, and needs a try on a phone; the scanner inside the app is on `feat/story-067-invite-scanner` and waits for the owner |
-| 087 export | web, Android | AC10: the corrections in the download. Built, in bundle 3. For Android the test that the app passes them on (`apps/mobile/test/STORY-087.export-corrections.test.tsx`) is not written |
-| 091 consent | web, Android | AC9: the texts for a managed adult and for a child still have places to fill in. Waits for the owner |
-| 102 to 107 layout C | web, Android | Built on `feat/layout-c-2`, being merged with bundle 3 |
-| 111 install guide | Android | AC7: three marked places wait for the app name, the web address and the pictures |
-| 112 checks before a release | backend | AC7 (removal on request): built, in bundle 3. AC1 to AC6 are on `main` (#160) |
-| 113 (v1 part), 114 correct and record | as in the table | Built, in bundle 3 |
-| 117 auto-accept on | all | The switch is off, and the change that turns it on and its tests are not started. It waits for the owner (floor of 120 not reached), for STORY-114, and for every installed app to have the rules of #170 |
+| Story | Cells | What is missing | Waits for |
+| --- | --- | --- | --- |
+| 007 page removal | web, Android (2) | AC3, AC7: only pages that are provably blank are removed. AC3 and REQ-004 also name graph and summary pages. After the answer the story, the app's words and the privacy text follow it | Owner: blank pages only, or the others too |
+| 117 auto-accept on | web, Android, backend (3) | The switch is off; the change that turns it on and its tests are not started | Owner: 107 (web) and 102 (Android) of 160 test values are accepted, none wrong; the agreed floor is 120. Then: every installed app has the rules of #170 |
+| 013 confident or doubtful | web, Android (2) | AC1 needs the switch. The routing and the saving are there | The same answer (117) |
+| 067 join | Android (1) | AC10: the App Link is built but off, and needs a try on a phone; the scanner inside the app is on `feat/story-067-invite-scanner` | Owner: the scanner. Release settings: package id, signing key, web address |
+| 091 consent | web, Android (2) | AC9: the texts for a managed adult and for a child have places to fill in | Owner: those texts and the privacy contact |
+| 111 install guide | Android (1) | AC7: three marked places | Owner: app name, web address. Then pictures of the real app |
 
 **Checked and not held against a cell:** shared functions that no app calls, where the app does the same job with other tested code (for example
 the chart layout of STORY-026 and the emergency card of STORY-051); and STORY-099, whose storage routing runs in the backend.
+**Known faults that no v1 criterion names,** so no cell is lost for them (STATUS.md, "Known limits"): large text on "Check this value" and the Undo message.
+**One open reading:** STORY-028 AC1 asks for "the printed range" on Home. For a range that the app could not read, such as "< 150 / > 499", Home shows
+"No range on report" and not the printed words. The design contract (S5-B8) allows it, so the two cells count; read strictly they do not, and the total is 157 (92%). The follow-up update shows the printed words there.
 **Not checked:** owner settings, provider accounts, and how anything behaves on a real phone.

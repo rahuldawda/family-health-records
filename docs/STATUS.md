@@ -1,4 +1,4 @@
-# Status (24 Dec 2026, about 05:20 UTC)
+# Status (24 Dec 2026, after #174)
 
 The team merges each open PR once it is green and reviewed (owner's go-ahead, 23 Dec 2026), reports progress every day, asks when a requirement
 is unclear, and assumes nothing. Older history (slices 0 to 3, deploys 1 to 3): [archive/STATUS-2026-12-20.md](archive/STATUS-2026-12-20.md).
@@ -8,78 +8,72 @@ is unclear, and assumes nothing. Older history (slices 0 to 3, deploys 1 to 3): 
 
 | | Web (57) | Android (63) | Backend (50) | All (170) |
 | --- | --- | --- | --- | --- |
-| before #170 (d9007ba1) | 32, 56% | 35, 56% | 43, 86% | **110, 65%** |
-| **`main` with #170** | 43, 75% | 47, 75% | 46, 92% | **136, 80%** |
+| with #170 | 43, 75% | 47, 75% | 46, 92% | **136, 80%** |
+| with #171 | 47, 82% | 51, 81% | 49, 98% | **147, 86%** |
+| **`main` with #174** | 53, 93% | 57, 90% | 49, 98% | **159, 94%** |
 
 - **v1** is OD-026 plus OD-036 to OD-039: digital PDFs only; confident values go into charts from the first release, doubtful ones to "Values to
   check"; a charted value can be corrected, with a reason. Deleting a reading or a report and the screen of changes are v1.1 (OD-039).
-- **What #170 changes most:** both apps read the values of a digital lab PDF on the device and save them with the report. Before it, an uploaded report showed no values.
-  It also brings report lists that say only what is true, High and Low for numbers printed with separators, "See on report" on Home, removal of blank pages only.
-- **Auto-accept is off on the server,** so every value read waits in "Values to check". What it needs is under "In review" and "Open owner decisions".
-- **On `main` with #170:** slices 1 to 4, and from slice 5: S5-0a, S5-0b, S5-A1 to A12, S5-B1 to B10 except correcting a value (STORY-113, 114), the order of Home
-  (STORY-120), asking people to agree again (STORY-110), the update check (089) and the contact line (109). Layout C (STORY-102 to 107) is built on a branch.
+- **On `main`:** slices 1 to 5 of v1, with the new page layout (STORY-102 to 107), correcting a charted value (113, 114) and the repeat warning (010).
+- **The 11 cells that are left all wait for the owner:** page removal (007, 2), values without a check (117 and 013, 5), texts for a managed adult and a child (091, 2),
+  invites (067, 1), the install guide (111, 1). The table in V1_PROGRESS.md says what each needs.
+- **Auto-accept is off on the server,** so every value read waits in "Values to check". See "Open owner decisions".
 
 ## Deploys: read before merging anything
 - A merge to `main` that touches `backend/supabase/**` or `.github/workflows/deploy-backend.yml` **deploys to the hosted Supabase project at once**
-  (`deploy-backend.yml`; no approval step was seen). Last one: run 51515772144 on ccc9f262 (#170), success.
-- **#170 deployed four migrations:** `20261222106100`, `106200`, `106300` (STORY-110) and `107000` (STORY-108). Its deploy run 51515772144 succeeded.
-- **Merge the next migrations in this order:** `108000` (STORY-113 and 114), then `109000` (STORY-112).
+  (`deploy-backend.yml`; no approval step was seen). Last one: run 51548038339 on 6d06f16d (#171), success.
+- **#171 deployed two migrations:** `20261222108000` (STORY-113 and 114) and `109000` (STORY-112). #174 has none and deploys nothing. No migration is waiting.
 - The web app and the APK deploy only by hand (`deploy-web.yml` and `release.yml`, `workflow_dispatch`; production web needs the owner's approval).
   Docs-only merges deploy nothing. No release has been made.
 - **After a restore, don't run `purge.yml`** before the open deletion requests are settled with the owner (`docs/ops/RESTORE.md`). No restore has been run on the hosted project.
 
-## Merged since the last status (23 Dec, 17:45 UTC)
-"CI" is the run on the last commit of the PR; all ended green, #157 and #165 on the second attempt. For #170 see its row.
+## Merged since the last status (24 Dec, 05:20 UTC)
+"CI" is the run on the last commit of the PR.
 
 | PR | What | CI | New migration |
 | --- | --- | --- | --- |
-| [#170](https://github.com/rahuldawda/family-health-records/pull/170) | values saved with a report (STORY-108), agree again (110, 101), "See on report" on Android (015, 084) and on Home (028 AC8), true report lists (025, 014, 057), numbers with separators (014, 026, 028), blank pages only (007), the rules for values without a check. Holds #167, #168 and #169. **Merged 24 Dec, 05:13 UTC** (ccc9f262) | 51508151164 | four, see above |
-| [#166](https://github.com/rahuldawda/family-health-records/pull/166) | the order of Home, nothing moves when an answer arrives (STORY-120) | 51456458382 | none (a test file started a deploy) |
-| [#165](https://github.com/rahuldawda/family-health-records/pull/165) | results printed with a sign ("<50") show in Trends and on Home | 51446967989 | none |
-| [#164](https://github.com/rahuldawda/family-health-records/pull/164) | web: values of a report, the page view, "See on report" (015); "update the app" (057) | 51440006502 | none |
-| [#163](https://github.com/rahuldawda/family-health-records/pull/163) | the duplicate check puts no hash into the log; restore checks before it commits | 51430918197 | `105100` |
-| [#161](https://github.com/rahuldawda/family-health-records/pull/161) with [#114](https://github.com/rahuldawda/family-health-records/pull/114) | health summary on Home (028), delete account (088), emergency card, whom to ask to remove a report | 51430619728 | none |
-| [#158](https://github.com/rahuldawda/family-health-records/pull/158) | deletions are replayed after a restore (098) | 51412533405 | `105000` |
-| [#162](https://github.com/rahuldawda/family-health-records/pull/162), [#159](https://github.com/rahuldawda/family-health-records/pull/159) | docs | 51414734064, 51397859617 | none |
-| [#160](https://github.com/rahuldawda/family-health-records/pull/160) | release settings and gates (112 AC1 to AC6) | 51401831878 | none |
-| [#157](https://github.com/rahuldawda/family-health-records/pull/157) | removal on request; deleted files really leave Backblaze | 51392599734 | none |
-| [#156](https://github.com/rahuldawda/family-health-records/pull/156) | a corrected number clears the misread High or Low (014) | 51388714115 | `097000` |
+| [#174](https://github.com/rahuldawda/family-health-records/pull/174) | the new page layout and the choice of Cool or Warm, light or dark (102 to 107); a trend opens at its top and Back returns to the pressed row (026); the picture of the row opens readable (014); the values table does not scroll sideways (015). Holds #173 (Android test dependencies without Maven downloads). **Merged 24 Dec, 12:41 UTC** (c7321be8) | 51574790312, one Android part on its second attempt (Maestro lost the emulator before the first step) | none |
+| [#171](https://github.com/rahuldawda/family-health-records/pull/171) | correcting a charted value with a reason, and its record (113, 114, 059, 087 AC10); the same report as another file (010); removal on request in the database and the runbook (112 AC7); "Not optimised" only after a real failure (006); no High or Low for a result in words (014). **Merged 24 Dec, 08:42 UTC** (6d06f16d) | 51541031314, green | `108000`, `109000` |
 
-Earlier on 23 Dec: [#155](https://github.com/rahuldawda/family-health-records/pull/155) (large app update, CI 51384196736), #125, #154, #153, #138 and the PRs before them.
+Before that: [#172](https://github.com/rahuldawda/family-health-records/pull/172) (docs), [#170](https://github.com/rahuldawda/family-health-records/pull/170) (values saved with a report, with #167, #168 and #169) on 24 Dec;
+[#166](https://github.com/rahuldawda/family-health-records/pull/166) (the order of Home) and all PRs before it by 23 Dec. Their rows are in the history of this file (7130985f).
 
-**CI on `main`:** d9007ba1 (#166, run 51464881037) is complete and green, as is ed994ff0 (#164, run 51452961542).
-- d9ac605c (#165, run 51462502647) was red: web shards 2 and 10 and Android `device`. The nightly run on the same commit (51464502757) was red in web shard 2 and Android `core` and `duplicates`.
-- #170 holds the fixes for the causes found. For the trend's tooltip in WebKit (shard 10) a possible cause is fixed, not proven to be the one.
+**CI on `main`:** 6d06f16d (#171, run 51548038379) is complete and green.
+- Before it, ccc9f262 (#170) and 7130985f (#172) were red in one Android part each, not because of an app test: Maven Central answered "429 Too Many Requests" (fixed with #174), and
+  the creation of the emulator hung for 8 minutes (fixed in the follow-up update).
 
 ## In review, in merge order
 Every required check green on the head that merges, and the reviews of docs/team/TEAM_LEAD.md recorded against that head. A claim in this file is not a review.
-Row 1 has its PR; row 2 gets one after it.
 
 | # | What | Branch | Waits for |
 | --- | --- | --- | --- |
-| 1 | **Bundle 3:** correcting a charted value with a reason, and its record (113, 114, 059, 087 AC10); removal on request in the database and the runbook (112 AC7); the same report as another file (010); "Not optimised" only after a real failure (006); no High or Low for a result in words. **Deploys** `108000` and `109000` | `feat/bundle-3`, [#171](https://github.com/rahuldawda/family-health-records/pull/171) | its checks, with its first Android run |
-| 2 | **Layout C** and the Cool or Warm choice (102 to 107), approved by design at 454082c6 | `lead/layout-c`, no PR yet | bundle 3; two last fixes and design's look at them; its first Android run |
+| 1 | **Follow-up update** to the new layout: names and units stay whole at large text (014, 114, 026); the message with "Undo" wraps at large text, so the button stays in the window (014); a pressed Calm tab opens its page at the page's own top (073); reload and Back in Trends (026); no status beside a printed range that was not read, and its words shown, on every screen (012, 015, 026, 028); more forms of a range are read; a range over several lines ends in "…" and waits in "Values to check" (108). For the team: local web tests in CI's font, and a safer creation of the Android emulator. No migration | `lead/polish`, no PR yet | the last design look; its checks |
+| 2 | **"Check this value":** Yes and No stay in their place when a picture, a notice or a message comes or goes (014), web and Android | on top of row 1, no PR yet | row 1; design; its first run on an emulator |
 
-Then: the test that the Android download holds the corrections (087, not started), and the switch for values without a check (117, not started, waits for the owner).
+Then: the switch for values without a check (117, not started, waits for the owner).
 Waiting for the owner: `feat/story-067-invite-scanner`, `fix/story-051-offline-expired-session`.
 
 ## Known limits of what is built
 - **Values without a check** (switch off): with the rules now built, on the synthetic set of 160 expected values, 107 are accepted on the web and 102 on Android, none of them wrong. The agreed floor is 120.
 - **Page removal:** only pages that are provably blank are removed. REQ-004 also names graph and summary pages, and the app and the privacy text still do too.
-- **"Not optimised"** also stands on ordinary PDFs where nothing failed. Fixed in bundle 3.
+- **Large text** (in the follow-up update): on the web, on a small phone at 150% text or more, the "Undo" button after "Yes, it matches" can lie outside the window; at 200% on 320 px a long name or a unit breaks inside the word on "Check this value".
+- **A printed range that the app cannot read,** such as "< 150 / > 499": the app says "No range on report" beside it. The follow-up update shows the printed words and no status instead;
+  the key of the chart keeps "No range on report" until the owner has chosen other words.
+- **A misread printed range** cannot be corrected in the app in v1; the number can.
 - **Photos and scans** are stored, their values are not read (v1.1, OD-026).
 - **A report uploaded by mistake** can be removed only on request to the owner until v1.1 (OD-039).
-- **The same report as another file** (bundle 3) is not flagged when the first one was saved in Calm, because no lab name is saved there.
-- **Not tried by anyone:** a real sign-in, a real phone, TalkBack on a device, a release, a backup, a restore.
+- **The same report as another file** is not flagged when the first one was saved in Calm, because no lab name is saved there.
+- **Not tried by anyone:** a real sign-in, a real phone, TalkBack on a device, a release, a backup, a restore. CI has one Android version (API 36), so older phones are tried nowhere yet.
 
 ## What blocks a release
 1. **The owner's settings,** next section.
 2. **Stories:** the cells marked `N` in V1_PROGRESS.md.
 3. **There is no backup of the hosted database from this project yet, and a restore has never been tried.** `backup.yml` and `usage.yml` are skipped every day because their settings are missing.
-4. **Gates G1 to G27** ([testing/RELEASE_GATES.md](testing/RELEASE_GATES.md)). Gate G25 reads the "done" lines below this list. STORY-087 has none yet: it waits for the corrections in the download (AC10).
+4. **Gates G1 to G27** ([testing/RELEASE_GATES.md](testing/RELEASE_GATES.md)). Gate G25 reads the "done" lines below this list. G27 is new: "Same as device" on two real phones.
 5. **By hand:** a real sign-in and a check on real phones; page removal and reading tried on the owner's own reports, on the owner's computer, before the first family build.
 
 Stories marked done for gate G25:
+- STORY-087: done (#171, with the check of the saved Android file from #174; web, Android and server tests green on `main` in CI run 51548038379; the Android file holds the corrections, AC10: job `android (core)` of CI run 51574790312)
 - STORY-088: done (#161, and #170 for "agree again" after "Keep my account"; web, Android and server tests green in CI run 51508151164)
 
 ## Settings that only the owner can make
@@ -93,15 +87,16 @@ Step by step: [OWNER_RELEASE_SETUP.md](OWNER_RELEASE_SETUP.md). No agent can do 
 | Supabase | function secrets, Google provider, the sign-up hook, the sign-in settings of gate G26 (refresh-token rotation on, reuse interval 10 s); whether pg_graphql is off; what the database log keeps | sign-in, privacy |
 | Own computer | backup key and Android signing key, both kept offline | nobody else can restore or sign |
 | GitHub | variables and secrets for backup, usage, web deploy and release; confirm that the signing secrets are only in the environment `production` | the daily jobs, the first release |
-| Later | app name and package id (OD-022: ask again at 90% and less than 24 hours of work left), with them the App Link for invites and the install guide's pictures; the privacy contact; approval and publishing of the consent texts | the first release |
+| Later | app name and package id (OD-022: ask again at 90%, which is reached, and less than 24 hours of work left), with them the App Link for invites and the install guide's pictures; the privacy contact; approval and publishing of the consent texts | the first release |
 
 ## Open owner decisions
 - **Automatic acceptance:** the floor of 120 of 160 is not reached with the safe rules (above). Keep the switch off until reading improves, or accept the lower share?
-  OD-006 says floors are only ever raised. The switch also needs correcting (bundle 3) and every installed app on a version with these rules.
+  OD-006 says floors are only ever raised. Correcting is on `main` (#171); every installed app also needs a version with these rules.
 - **Page removal:** only blank pages (built), or graph and summary pages too, as REQ-004 says? Every rule tried for those also removed pages with patient information.
   The sentences in the app and the privacy text change with the answer.
 - **Invite scanner inside the app:** Google's scanner sends technical data to Google, which the rule against third-party analytics may not allow. Allow it, build our own with
   camera permission, or leave it to v1.1 (the phone's camera app reads the same code)?
+- **Words for a printed range that was not read** (the key of the chart): "Range not compared" instead of "No range on report"? And is a range such as "Desirable < 200" to be compared, so that 210 is High?
 - **Values:** three medical source sites for the clinical limits; a doctor to check the key tests, the WBC unit rule and the possible ranges; what to show for a printed High or Low without a range after a correction.
 - **Correcting:** whether emergency card and profile edits need a reason (CD-Q6); the date of a report (CD-Q9, STORY-119); STORY-118 (CD-Q13); a reason when restoring (v1.1).
 - **People:** cancelling an invite; the family's oldest phones; how long saved emergency cards stay readable offline; whether the date shown at the deletion request is enough.
@@ -109,10 +104,10 @@ Step by step: [OWNER_RELEASE_SETUP.md](OWNER_RELEASE_SETUP.md). No agent can do 
 - **Working method:** the CI split; the pre-guard rule for `>`. **Counsel (OD-030, OD-031):** transfers abroad and the 12-month deletion record are UNVERIFIED.
 
 ## Daily and nightly runs
-`purge` and `keep-alive` last succeeded on 23 Dec. `backup` and `usage` are skipped (settings). The nightly `ci` of 23 Dec was the first since 20 Dec that was not cut off; it was red (above).
+`purge` and `keep-alive` last succeeded on 23 Dec. `backup` and `usage` are skipped (settings). The nightly `ci` of 23 Dec (51464502757, on d9ac605c) was red; #170 holds the fixes for the causes found. The next one had not run when this was written.
 
 ## Unapplied test amendments
-Scripts in `docs/testing/s*-protected-amendments/` (docs/team/TEAM_LEAD.md). These eight were checked again with `--check` on 24 Dec; read each before applying:
+Scripts in `docs/testing/s*-protected-amendments/` (docs/team/TEAM_LEAD.md). These eight were checked again with `--check` on the code of #174, 24 Dec; read each before applying:
 - **Would still apply:** `s3` `amend-handover-email`, `amend-ui-contract-nav`, `amend-web-run-2`; `s4` `amend-age-gate-live-consent`; `s5` `amend-b3-db-selfcheck-host`.
 - **No longer apply:** `s5` `amend-001-csp-source`, `amend-067-065-wait-for-signin-before-link`, `amend-a3-dist-scan-parser`.
 
