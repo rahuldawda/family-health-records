@@ -1,0 +1,2 @@
+# amendment script amend-013-scroll-to-point.mjs
+docs/testing/s5-protected-amendments/amend-013-scroll-to-point.mjs

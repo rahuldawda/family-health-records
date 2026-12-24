@@ -55,6 +55,11 @@ tags:
     visible:
       id: trend-chart-1
     timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: trend-point-${LDL_ID}
+    direction: DOWN
+    timeout: 15000
 - assertVisible:
     id: trend-point-${LDL_ID}
 - assertNotVisible:
