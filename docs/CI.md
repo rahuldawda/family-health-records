@@ -326,7 +326,7 @@ that as unverified); the first run answers it.
 | pnpm store | `actions/setup-node` with `cache: pnpm` | lockfile hash |
 | Turborepo (typecheck and build only; tests are never replayed from the cache, `turbo.json`: a package's hash does not see changes in the packages it tests with) | `actions/cache` on `.turbo` | `turbo-<os>-<job>-<sha>`, restore by job prefix |
 | Gradle | `gradle/actions/setup-gradle` | managed by the action; read-write on `main`, read-only on PRs |
-| AVD snapshot | `actions/cache` on `~/.android/avd/*` and `~/.android/adb*`, built by a first emulator run on a miss | `avd-<os>-api<level>-google_apis-x86_64-v1` (bump `v1` to force a rebuild) |
+| AVD snapshot | `actions/cache` on `~/.android/avd/*` and `~/.android/adb*`, built by a first emulator run on a miss; saved only when that run succeeded and shut down by itself ("The AVD set-up boot") | `avd-<os>-api<level>-google_apis-x86_64-v2` (bump `v2` to force a rebuild) |
 | Playwright browsers | `actions/cache` on `~/.cache/ms-playwright` | Playwright version from `pnpm-lock.yaml` plus the browser list (see "Playwright browser cache") |
 | Supabase images | `actions/cache/restore` and `/save` on a `docker save` tarball, written by the `supabase-images` job and restored by `.github/actions/supabase-images` | `supabase-images-v1-cli<CLI version>-<hash of backend/supabase/config.toml>-node<hash of scripts/ci/node-image.txt>` (bump `v1` to force a rebuild) |
 
@@ -1439,4 +1439,11 @@ Without Maestro (run 51286124667) there was no drop in 26 snapshot boots that on
 **Not known:** why the guest's write fails after a snapshot restore. The drop on PR #147 (job 158454914080, STORY-100 under 18, about 6.5 min after the boot) was not measured and is not proven to be the same fault. The existing restore-and-retry rules in `run-maestro.sh` stay.
 
 A retry of STORY-100 under 18 seeds her account again first (`RETRY_SEED`): the flow deletes the account, so on PR #147 the retry could not pass.
+
+### The AVD set-up boot (devops-release, 24 Dec 2026)
+On a cache miss one boot makes the AVD. It is kept although the test boots load no snapshot: they are `-read-only`, so without it every test boot would be a factory first boot (how long that takes was not measured).
+
+In job 159245971491 the emulator booted in 50 s, `adb emu kill` answered OK and the step then printed nothing more until its 8 min limit; no test ran. A good run of the same step (job 159245971385) goes on to "Saving snapshot 'default_boot' took 5588 ms"; the hung one never printed it. Why it hung is **not known**. The emulator action sends the kill and then waits for as long as the emulator holds its output open, so the limit is in the step's own script, `scripts/ci/avd-shutdown.sh`: `emu kill`, up to 90 s for the process to go, then a `::warning`, kill, remove the lock files and do not cache that AVD. A boot that fails never reaches the script and still fails the job.
+
+Read 24 Dec 2026: the action's [README](https://github.com/ReactiveCircus/android-emulator-runner/blob/a421e43855164a8197daf9d8d40fe71c6996bb0d/README.md) (create step, then test steps with `-no-snapshot-save`; "Kill the Emulator and finish the action"; the only limit it describes is the boot timeout) and the emulator's [command-line options](https://developer.android.com/studio/run/emulator-commandline) and [snapshots](https://developer.android.com/studio/run/emulator-snapshots) pages (a snapshot is saved on exit by default; nothing about a shutdown that hangs).
 
