@@ -22,6 +22,8 @@ tags:
 - assertVisible:
     id: upload-repeat-content
     text: ${CONTENT_RE}
+- assertNotVisible:
+    id: upload-repeat-same
 - assertVisible:
     id: upload-repeat-skip
     text: ${SKIP}
