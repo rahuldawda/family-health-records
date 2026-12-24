@@ -1,9 +1,8 @@
 #!/usr/bin/env node
 // Amendment (react-developer, 24 Dec 2026). It CHANGES AN ASSERTION, so it needs the qa-lead. It is pushed unapplied; the team lead applies it.
 // The file: the protected web e2e spec of STORY-014, value review ("Bigger and Smaller step the picture").
-// design-manager-dec23.md section 136: the row picture must open with the printed number in view, and "Bigger" and "Smaller" are off at their last step.
-// Only the row's box is stored, so the picture opens at the first readable step only while the whole row still fits (core openingStep); the "not 100 percent at 768"
-// assertion goes. The presses past an end use `force`, because Playwright waits for an aria-disabled button to be enabled; the step must still not move.
+// design-manager-dec23.md sections 136 and 139: "Bigger" and "Smaller" are off at their last step, and the row picture opens at the first step at which the row's box is
+// at least 16 px tall (core openingStep, 300 percent if none; it was 32 px), so "not 100 percent at 768" no longer holds and that assertion goes. The presses past an end use `force`, because Playwright waits for an aria-disabled button to be enabled; the step must still not move.
 //
 //   node docs/testing/s5-protected-amendments/amend-row-picture-opening-step.mjs --check
 //   node docs/testing/s5-protected-amendments/amend-row-picture-opening-step.mjs
@@ -18,9 +17,9 @@ const changes = [
   ["for (let i = 0; i < 5; i++) await T(page, 'review-crop-smaller').click();\n  // wait until",
     "for (let i = 0; i < 5; i++) await T(page, 'review-crop-smaller').click({ force: true });\n  await expect(T(page, 'review-crop-smaller'), 'Smaller is off at the smallest step').toHaveAttribute('aria-disabled', 'true');\n  // wait until"],
   ["// it OPENED at the first readable step: the row at least 32 px tall (design's condition, PR #125), at 768 as at 360",
-    "// it OPENED at the first readable step (the row at least 32 px tall), cut back to the largest step at which the whole row is still in view (design section 136)"],
+    "// it OPENED at the first step at which the row is at least 16 px tall (design section 139), at 768 as at 360"],
   ["const open = firstReadableStep(base * (natural.h / natural.w) * view.row.h, steps);",
-    "const open = openingStep(view.row.w, base * (natural.h / natural.w) * view.row.h, steps);"],
+    "const open = openingStep(base * (natural.h / natural.w) * view.row.h, steps);"],
   ["\n  expect(open, 'at 768 the picture does not open at 100 percent').toBeGreaterThan(0);", ''],
   ["await T(page, 'review-crop-bigger').click();\n  await expect.poll(ratioNow, { message: 'Bigger at the last step stays there' })",
     "await expect(T(page, 'review-crop-bigger'), 'Bigger is off at the largest step').toHaveAttribute('aria-disabled', 'true');\n  await T(page, 'review-crop-bigger').click({ force: true });\n  await expect.poll(ratioNow, { message: 'Bigger at the last step stays there' })"],

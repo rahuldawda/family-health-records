@@ -1,7 +1,7 @@
 import { useEffect, useState, type ComponentRef, type ReactNode } from 'react';
 import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { REVIEW_CONFIG, log, openingStep, padHighlight, rowScrollLeft, type ReviewValue } from '@fhr/core';
+import { REVIEW_CONFIG, log, openingStep, padHighlight, rowHidden, rowScrollLeft, type ReviewValue } from '@fhr/core';
 import { radius, size, space, type, typeCalm } from '@fhr/ui';
 import { Button, useColors, useScale } from '../kit.tsx';
 import { disabledBox } from '../disabled-look.ts';
@@ -108,11 +108,24 @@ export function CropPicture({ state, alt, onRetry }: { state: CropState; alt: st
   const [step, setStep] = useState(0);
   const [w, setW] = useState(0);
   const min = sc.calm ? 200 : 140;
-  // opens as large as the whole row still fits (openingStep), on the row
+  // opens at the first step at which the row is readable (openingStep); where it stands sideways follows the step (rowScrollLeft)
   const uri = state.k === 'ready' ? state.pic.uri : '';
-  const open = state.k === 'ready' && w > 0 ? openingStep(state.pic.view.row.w, (w / state.pic.view.crop.w) * (state.pic.height / state.pic.width) * state.pic.row.h, STEPS) : 0;
+  const open = state.k === 'ready' && w > 0 ? openingStep((w / state.pic.view.crop.w) * (state.pic.height / state.pic.width) * state.pic.row.h, STEPS) : 0;
   useEffect(() => { setStep(open); }, [uri, open]); // eslint-disable-line react-hooks/set-state-in-effect
+  // the box and its content as laid out: the scroll is set from these, never from a guess of the width
   const [scroller, setScroller] = useState<ComponentRef<typeof ScrollView> | null>(null);
+  const [view, setView] = useState(0);
+  const [content, setContent] = useState(0);
+  const [hidden, setHidden] = useState(false);
+  const row = state.k === 'ready' ? state.pic.view.row : null;
+  useEffect(() => {
+    const zoom = STEPS[step] ?? 1;
+    // wait until the content has the size of this step
+    if (!scroller || !row || view <= 0 || Math.abs(content - Math.max(view, w * zoom)) > 2) return;
+    const x = rowScrollLeft(row, view, content, zoom);
+    scroller.scrollTo({ x, animated: false });
+    setHidden(rowHidden(row, view, content, x)); // eslint-disable-line react-hooks/set-state-in-effect
+  }, [scroller, uri, step, view, content, w, row?.x, row?.w]); // eslint-disable-line react-hooks/exhaustive-deps
   const box = (children: ReactNode) => (
     <View testID="review-crop" accessibilityLabel={t('review.crop.label')} onLayout={(e) => setW(Math.floor(e.nativeEvent.layout.width))}
       style={{ minHeight: min, justifyContent: 'center', borderRadius: radius.md, backgroundColor: c.surfaceContainer, overflow: 'hidden' }}>{children}</View>
@@ -145,7 +158,8 @@ export function CropPicture({ state, alt, onRetry }: { state: CropState; alt: st
       {box(
         w === 0 ? null : (
           <ScrollView ref={setScroller} horizontal showsHorizontalScrollIndicator={scale > 1} contentContainerStyle={{ alignItems: 'center' }}
-            onContentSizeChange={() => { if (step === open) scroller?.scrollTo({ x: rowScrollLeft(pic.view.row, w, cropW), animated: false }); }}>
+            onLayout={(e) => setView(e.nativeEvent.layout.width)} onContentSizeChange={(cw) => setContent(cw)} scrollEventThrottle={64}
+            onScroll={(e) => setHidden(rowHidden(pic.view.row, view, content, e.nativeEvent.contentOffset.x))}>
             <View style={{ width: cropW, height: cropH, overflow: 'hidden' }}>
               <View style={{ position: 'absolute', left: -pic.view.crop.x * pageW, top: -pic.view.crop.y * pageH, width: pageW }}>
                 <PageImage uri={pic.uri} privateDir={pic.privateDir} alt={alt} highlight={padHighlight(pic.row)} />
@@ -154,6 +168,7 @@ export function CropPicture({ state, alt, onRetry }: { state: CropState; alt: st
           </ScrollView>
         ),
       )}
+      {hidden ? <Text testID="review-crop-hidden" style={[sc.body, { color: c.onSurface, marginTop: space[2] }]}>{t('review.crop.hidden')}</Text> : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: space[2] }}>
         {small(t('review.crop.bigger'), 'review-crop-bigger', step >= STEPS.length - 1, () => setStep((s) => Math.min(STEPS.length - 1, s + 1)))}
         {small(t('review.crop.smaller'), 'review-crop-smaller', step <= 0, () => setStep((s) => Math.max(0, s - 1)))}
