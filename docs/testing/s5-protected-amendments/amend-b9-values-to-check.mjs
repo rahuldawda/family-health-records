@@ -2,7 +2,7 @@
 // Amendment to TWO PROTECTED web tests (STORY-025 timeline, STORY-057 report screen). CHANGED ASSERTIONS: needs qa-lead.
 // S5-A11 mounts the ways from Reports into Values to check (QA plan S5-A11; docs/design/contracts/S5-B9.md, the "Values waiting chip" row):
 //  - STORY-025: someone who can answer the check now reads "<n> to check" on the row instead of "Values waiting" (the owner; one value of that report waits).
-//  - STORY-057: a report with a waiting value now has "Check values" (report-check) for someone who can answer, so it is no longer a control "that does not exist yet" and it is a Tab stop.
+//  - STORY-057: a report with a waiting value now has "Check values" (report-check) for someone who can answer, so it is no longer a control "that does not exist yet" and it is a Tab stop, after "See on report" and before the download button.
 // Apply together with that product change (commit b9515eb9 or later on feat/s5-b9-followups); it fails without it.
 //
 //   node docs/testing/s5-protected-amendments/amend-b9-values-to-check.mjs --check
@@ -20,8 +20,8 @@ const files = {
   ],
   'e2e/web/STORY-057-report-screen.spec.ts': [
     ['edit, change type, check values, thumbnails', 'edit, change type, thumbnails'],
-    ['/change type/i, /check (values|them)/i, /see on report/i', '/change type/i, /see on report/i'],
-    ["new Set(['report-back', 'report-open']));", "new Set(['report-back', 'report-check', 'report-open']));\n    await expect(page.getByRole('button', { name: 'Check values' })).toHaveCount(1);"],
+    ['/change type/i, /check (values|them)/i, /move to trash/i', '/change type/i, /move to trash/i'],
+    ["`report-value-see-${valueId}`, 'report-open']);", "`report-value-see-${valueId}`, 'report-check', 'report-open']);\n    await expect(page.getByRole('button', { name: 'Check values' })).toHaveCount(1);"],
   ],
 };
 const problems = [];
