@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Test-data fix to seven PROTECTED files (STORY-108): a file's values are now accepted only when it names one patient and one date (packages/core/src/extraction/certain-file.ts). These tests build
 // pages without either, so their controls would wait for that reason and their hold cases could no longer fail for their own reason. Each call now goes through test/helpers/identity.ts,
-// which adds the two lines when the file has none. No assertion changes.
+// which adds the two lines to every page when the file has none. No assertion changes.
 //
 //   node docs/testing/s5-protected-amendments/amend-108-certain-file-identity.mjs --check
 //   node docs/testing/s5-protected-amendments/amend-108-certain-file-identity.mjs

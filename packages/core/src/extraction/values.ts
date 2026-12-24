@@ -2,7 +2,7 @@
 // The database limits each column; a field is never cut to fit (only the source line `raw_text`, which is context): a row that does not fit is left out and counted, so the person is told.
 import { parseDocumentYielding, type ExtractedValue } from './extract.ts';
 import { namesThatHold, twoDatesOfOneKind } from './metadata.ts';
-import { certainFile } from './certain-file.ts';
+import { certainPages } from './certain-file.ts';
 import type { Thresholds } from './route.ts';
 import type { DocumentMetadata } from './text-source.ts';
 import type { PositionedText } from './parse.ts';
@@ -46,7 +46,10 @@ const linesText = (p: PositionedText): string => {
 /** What only the whole file shows (security M-A, M-B): two patients hold everything; one test printed with two different values holds each of them. */
 function heldByTheFile(values: ExtractedValue[], pages: PositionedText[], unreadPages: number): ExtractedValue[] {
   const texts = pages.map(linesText);
-  if (certainFile(texts, unreadPages) !== null || namesThatHold(texts).length > 1 || twoDatesOfOneKind(texts)) return values.map(waits);
+  if (namesThatHold(texts).length > 1 || twoDatesOfOneKind(texts)) return values.map(waits);
+  // whose and of which day, for the file and then for each page (certain-file.ts)
+  const certain = certainPages(pages.map((p, i) => ({ page: p.page, text: texts[i]!, rows: values.filter((v) => v.page === p.page && v.marker_code !== null).map((v) => v.raw_text) })), unreadPages);
+  values = values.map((v) => (certain.has(v.page) ? v : waits(v)));
   const seen = new Map<string, Set<string>>();
   for (const v of values) if (v.marker_code) (seen.get(v.marker_code) ?? seen.set(v.marker_code, new Set()).get(v.marker_code)!).add(`${v.value_normalised ?? v.value_original} ${v.unit_normalised ?? v.unit_original ?? ''}`);
   return values.map((v) => (v.marker_code && seen.get(v.marker_code)!.size > 1 ? waits(v) : v));

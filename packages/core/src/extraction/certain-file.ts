@@ -1,16 +1,25 @@
-// STORY-108 (security, 23 Dec 2026): a file's values are accepted without a check only when the app is CERTAIN whose report it is and of which day. Lists of odd forms never end, so the rule
-// asks for what must be there and makes everything else wait. Only ever a reason to wait. On the device only; no name or date is logged.
+// STORY-108 (security, 23 Dec 2026): a value is accepted without a check only when the app is CERTAIN whose report it is and of which day, for the whole file AND for the page it stands on.
+// Lists of odd forms never end, so the rule asks for what must be there and makes everything else wait. Only ever a reason to wait. On the device only; no name or date is logged.
 //
-// A file is certain when all of this is true of the whole file:
+// The file is certain when all of this is true:
 //  1. Every page was read (no page that is only a picture or could not be read).
 //  2. Exactly one patient name, found behind a patient label, after a title, or before an age and sex.
 //  3. No other line that looks like a person: an age or sex on a line that is not labelled Age, Sex or Gender and does not carry the patient's name; ages or sexes that differ; the word
 //     "patient" before something other than that name; a line that is only two to four capitalised words and is not a known heading, test, organisation or member of staff.
-//  4. At least one date. At most one sample day, one report or approval day and one print day (a date of birth is left out). A date with no known label must be one of those, or the only
-//     date of the file. A date that cannot be read is not certain.
-//  5. No heading that says trends or comparison, and no table head with two years.
+//  4. One day (a date of birth is left out). With a collection date (collected, sample, drawn, specimen) there is only one, and no received, registered, reported or printed date is before
+//     it; later ones are the laboratory's. Without one, the received, registered and reported days (a bare "Date" counts) are one day. A print date alone is no sample date. At most one
+//     print day. A date with no known label must be one of those. A date that cannot be read is not certain.
+//  5. No heading that says trends, comparison, serial results, progress or a numbered visit, and no table head with two years.
+//
+// A page's values are accepted only when, besides that,
+//  a. the page itself names that patient AND shows that day (the collection day, or without one the report day); or
+//  b. every line of it is accounted for: a result row the parser knows (its test is in the dictionary), a heading or note of the closed list below, or a line repeated word for word from
+//     a page of (a) (a page number apart). One line that is not accounted for makes the page wait.
+// Known limits: under (a) the other lines of the page are held only by the file rules; under (b) a page of another report made of nothing but result rows and these headings is not told
+// apart. In the file rules a name of one word alone on a line is not seen (holding every such line costs 7 of 121 accepted synthetic values).
 import { namesThatHold, parseDate } from './metadata.ts';
 import { isPanelHeading, matchMarker } from './matching.ts';
+import { isListedPanel } from './parse.ts';
 import data from './suggest-data.json' with { type: 'json' };
 
 export type Uncertain = 'unread_page' | 'name' | 'person_like' | 'date' | 'trend';
@@ -18,15 +27,17 @@ export type Uncertain = 'unread_page' | 'name' | 'person_like' | 'date' | 'trend
 const MONTH = '(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*';
 const DATE = new RegExp(`(?<![\\d/.-])(?:\\d{1,2}[-/.]\\d{1,2}[-/.]\\d{2,4}|\\d{4}-\\d{2}-\\d{2}|\\d{1,2}(?:st|nd|rd|th)?[-\\s/]?${MONTH}\\.?[-\\s,/']*\\d{2,4}|${MONTH}\\.?\\s+\\d{1,2}(?:st|nd|rd|th)?,?\\s+\\d{4})(?![\\d/])`, 'gi');
 const BIRTH = /\b(?:dob|d\.o\.b|birth)\b/i;
-const PRINTED = /\b(?:print(?:ed)?|generat(?:ed|ion))\b/i;
-const REPORTED = /\b(?:report(?:ed|ing)?|approv(?:ed|al)|releas(?:ed|e)|authori[sz]ed|verified)\b/i;
-const SAMPLED = /\b(?:sampl(?:e|ed|ing)|collect(?:ed|ion)|regist(?:ered|ration)|receiv(?:ed)|drawn|specimen)\b/i;
+// what a date is of: the label word nearest before it decides ("Sample Received" is a receipt, "Received by: x  Collected:" a collection)
+const DATE_KIND = /\b(?:(receiv|regist)|(report|approv|releas|authori[sz]|verified)|(print|generat)|(sampl|collect|drawn|specimen))\w*/gi;
 const AGE = /(?<![\d.<>\u2264\u2265-])\b(\d{1,3})\s*(years?|yrs?|y|months?|mths?|days?)\b(?!\s*[-\u2013])/i;
 const AGE_LABEL = /\b(?:age|sex|gender)\b/i;
 const LABELLED_AGE = /\bage\b[^\d]{0,15}(\d{1,3})(?![\d-])/i;
 const SEX = /\b(male|female)\b|\/\s*(m|f)\b/i;
 const BAND = /\b(?:male|female)s?\b\s*[:\u2013-]?\s*(?:[<>\u2264\u2265]|\d+(?:\.\d+)?\s*(?:-|\u2013|to\b)|up ?to\b|below\b|above\b|less\b|more\b)/i;
-const TREND = /^(?:trends?|comparative|comparison|cumulative)\b/i;
+const TREND = /\b(?:trends?|comparative|comparison|cumulative|results? over time|compare|serial results?|progress report|visit \d+)\b|^(?:result |test )?history$/i;
+/** "14 / 03 / 2026" is a date too. */
+const SPACED_DATE = /(\d)[ \t]*([/.-])[ \t]*(\d{1,2})[ \t]*\2[ \t]*(\d{4})(?!\d)/g;
+const BARE_DATE = /\b(?:date|dated)\s*[:-]?\s*$/i;
 const NAME_SHAPE = /^\p{Lu}[\p{L}'.]*(?:\s+\p{Lu}[\p{L}'.]*){1,3}$/u;
 const AFTER_PATIENT = new Set(['id', 'no', 'number', 'name', 'information', 'info', 'details', 'detail', 'copy', 'report', 'type', 'age', 'sex']);
 /** Words that make a line of capitalised words a heading, a column head, an organisation or a member of staff, not a person. */
@@ -37,8 +48,50 @@ const NOT_A_NAME = new Set([...data.orgWords, ...(
   'electrolytes differential glucose cholesterol studies analysis level levels screening package dr prof doctor consultant pathologist technician referred verified approved signed md mbbs dnb phd ' +
   'biochemist signatory laboratory colour color appearance clear pale yellow trace nil negative positive absent present protein ketones name age sex gender quality control internal external previous past old history').split(' ')]);
 
+// The closed list of (b): the headings and notes as the parser defines them, each the WHOLE line. Add a form here only with its tests.
+const CLOSED_LIST: readonly RegExp[] = [
+  // the head of a result table, made of column words only
+  /^(?:(?:test name|test|tests|investigation|parameter|observed value|result|results|value|units?|(?:biological )?ref(?:erence|\.)?(?: range| interval)?|flag|method) ?)+$/i,
+  /^(?:interpretation|interpretive|interpretative|guidelines?) ?:?$/i,
+  /^(?:sample|specimen)(?: type)? ?[:-]? ?(?:whole blood|blood|serum|plasma|edta)(?: blood)?$/i,
+  /^page \d+ ?(?:of|\/) ?\d+$/i,
+  /^\W*end of (?:the )?report\W*$/i,
+  // one more band of a reference range
+  /^(?:male|female|pregnancy|borderline|high|desirable|optimal|normal) ?[:-]? ?(?:(?:[<>\u2264\u2265]|below|less than|up ?to|above|more than) ?\d+(?:\.\d+)?|\d+(?:\.\d+)? ?(?:-|\u2013|to) ?\d+(?:\.\d+)?)(?: ?[\w\u00b5\u03bc]+\/[\w\u00b5\u03bc^]+| ?%)?$/i,
+];
+
 const prose = (line: string): boolean => (line.match(/(?<![\p{L}])\p{Ll}{2,}/gu)?.length ?? 0) >= 4;
 const tokens = (s: string): string[] => s.toLowerCase().split(/[^\p{L}]+/u).filter(Boolean);
+
+interface Days { sampled: Set<string>; received: Set<string>; reported: Set<string>; printed: Set<string>; unlabelled: Set<string> }
+const noDays = (): Days => ({ sampled: new Set(), received: new Set(), reported: new Set(), printed: new Set(), unlabelled: new Set() });
+const tidy = (raw: string): string => raw.replace(/\s+/g, ' ').trim();
+
+/** Adds the dates of a line to `days` by what each is of; false when one cannot be read. A date of birth is left out. */
+function readDays(line: string, days: Days): boolean {
+  let from = 0;
+  for (const m of line.matchAll(DATE)) {
+    const label = line.slice(from, m.index);
+    from = m.index + m[0].length;
+    if (BIRTH.test(label)) continue;
+    const day = parseDate(m[0]);
+    if (day === null) return false;
+    const kind = [...label.matchAll(DATE_KIND)].at(-1);
+    const to = kind === undefined ? (BARE_DATE.test(label) ? days.reported : days.unlabelled) : kind[1] ? days.received : kind[2] ? days.reported : kind[3] ? days.printed : days.sampled;
+    to.add(day);
+  }
+  return true;
+}
+
+/** The one day of the values: the collection day, else the one day of the laboratory. Null when there is none or more than one. */
+function theDay({ sampled, received, reported, printed, unlabelled }: Days): string | null {
+  const lab = new Set([...received, ...reported]);
+  if (sampled.size > 1 || printed.size > 1) return null;
+  const [taken] = sampled;
+  const known = [...sampled, ...lab, ...printed];
+  if (taken === undefined ? lab.size !== 1 : known.some((d) => d < taken)) return null;
+  return [...unlabelled].every((d) => known.includes(d)) ? (taken ?? [...lab][0]!) : null;
+}
 
 export function certainFile(pageTexts: readonly string[], unreadPages = 0): Uncertain | null {
   if (unreadPages > 0) return 'unread_page';
@@ -46,22 +99,14 @@ export function certainFile(pageTexts: readonly string[], unreadPages = 0): Unce
   if (names.length !== 1) return 'name';
   const own = tokens(names[0]!);
   const carriesName = (words: readonly string[]): boolean => own.every((w) => words.includes(w));
-  const ages = new Set<string>(), sexes = new Set<string>(), sampled = new Set<string>(), reported = new Set<string>(), printed = new Set<string>(), unlabelled = new Set<string>();
+  const ages = new Set<string>(), sexes = new Set<string>(), days = noDays();
   for (const page of pageTexts) {
     for (const raw of page.split('\n')) {
-      const line = raw.replace(/\s+/g, ' ').trim();
+      const line = tidy(raw).replace(SPACED_DATE, '$1$2$3$2$4');
       if (line === '') continue;
       const words = tokens(line);
       // dates first, so that their numbers are not read as ages or years
-      let from = 0;
-      for (const m of line.matchAll(DATE)) {
-        const label = line.slice(from, m.index);
-        from = m.index + m[0].length;
-        if (BIRTH.test(label)) continue;
-        const day = parseDate(m[0]);
-        if (day === null) return 'date';
-        (SAMPLED.test(label) ? sampled : PRINTED.test(label) ? printed : REPORTED.test(label) ? reported : unlabelled).add(day);
-      }
+      if (!readDays(line, days)) return 'date';
       const rest = line.replace(DATE, ' ');
       if (prose(line)) continue;
       if (line.length <= 60 && TREND.test(line)) return 'trend';
@@ -80,8 +125,41 @@ export function certainFile(pageTexts: readonly string[], unreadPages = 0): Unce
     }
   }
   if (ages.size > 1 || sexes.size > 1) return 'person_like';
-  const known = new Set([...sampled, ...reported, ...printed]);
-  if (sampled.size > 1 || reported.size > 1 || printed.size > 1) return 'date';
-  if (known.size === 0) return unlabelled.size === 1 ? null : 'date';
-  return [...unlabelled].every((d) => known.has(d)) ? null : 'date';
+  return theDay(days) === null ? 'date' : null;
+}
+
+/** A line made of nothing but rows the parser knows on this page (two columns share a line). */
+function onlyRows(line: string, rows: readonly string[]): boolean {
+  const left = line.toLowerCase().split(' ');
+  let used = false;
+  for (const row of rows) {
+    const words = tidy(row).toLowerCase().split(' ');
+    const rest = [...left];
+    if (words.every((w) => { const at = rest.indexOf(w); if (at >= 0) rest.splice(at, 1); return at >= 0; })) { left.splice(0, left.length, ...rest); used = true; }
+  }
+  return used && left.length === 0;
+}
+
+export interface CertainPage { page: number; text: string; /** `raw_text` of each row on this page whose test the dictionary knows. */ rows: readonly string[] }
+
+/** The pages whose values may be accepted (the rules above). */
+export function certainPages(pages: readonly CertainPage[], unreadPages = 0): Set<number> {
+  const texts = pages.map((p) => p.text);
+  if (certainFile(texts, unreadPages) !== null) return new Set();
+  const key = (name: string): string => tokens(name).sort().join(' ');
+  const patient = key(namesThatHold(texts)[0]!);
+  const linesOf = (text: string): string[] => text.split('\n').map(tidy).filter(Boolean);
+  const daysOf = (lines: readonly string[]): Days => { const d = noDays(); for (const l of lines) readDays(l.replace(SPACED_DATE, '$1$2$3$2$4'), d); return d; };
+  const all = daysOf(texts.flatMap(linesOf));
+  const day = theDay(all)!;
+  const own = pages.filter((p) => {
+    const names = namesThatHold([p.text]);
+    const d = daysOf(linesOf(p.text));
+    return names.length === 1 && key(names[0]!) === patient && (all.sampled.size > 0 ? d.sampled.has(day) : d.received.has(day) || d.reported.has(day));
+  });
+  // a running header or footer is the same on every page but for its page number
+  const unnumbered = (line: string): string => line.replace(/\bpage \d+ ?(?:of|\/) ?\d+\b/i, 'page');
+  const repeated = new Set(own.flatMap((p) => linesOf(p.text).map(unnumbered)));
+  const accounted = (line: string, rows: readonly string[]): boolean => repeated.has(unnumbered(line)) || isPanelHeading(line) || isListedPanel(line) || CLOSED_LIST.some((re) => re.test(line)) || onlyRows(line, rows);
+  return new Set(pages.filter((p) => own.includes(p) || (own.length > 0 && linesOf(p.text).every((l) => accounted(l, p.rows)))).map((p) => p.page));
 }
