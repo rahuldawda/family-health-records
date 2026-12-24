@@ -720,16 +720,18 @@ s5a11_checks() {
   fi
 }
 # STORY-014 (design section 154): on "Check this value" at 320x640, "Yes" and "No" keep their place when the offline note and then the save error appear; both looks, both font sizes. The places come from
-# `maestro hierarchy` between the flows (scripts/ci/review-places.mjs). At the normal size the error's first line must be in view with "Yes": if that fails, it goes back to design.
+# `maestro hierarchy` between the flows (scripts/ci/review-places.mjs). At the normal size the offline note's and the error's first line must be in view with "Yes": if the error's is not, it goes back to design.
+# 616: where the emulator's 24 dp taskbar starts over the app at 320x640 (dumpsys window, run 51548859000).
 s154_places() { timeout 90 maestro hierarchy > "$1" 2> "$1.err" || { echo "::error title=no hierarchy dump::maestro hierarchy failed"; return 1; }; }
 s154_case() { # $1: a name for the dumps, $2: the font scale
   local d="${MAESTRO_OUT}/check-notices"
   run_flow "STORY-014-notices-open" && s154_places "${d}/$1-open.json" &&
     adb shell cmd connectivity airplane-mode enable && run_flow "STORY-014-notices-offline" && s154_places "${d}/$1-offline.json" &&
     node scripts/ci/review-places.mjs same "${d}/$1-open.json" "${d}/$1-offline.json" &&
+    { [ "$2" != "1.0" ] || node scripts/ci/review-places.mjs in-view "${d}/$1-offline.json" review-offline-reason 24 616; } &&
     adb shell cmd connectivity airplane-mode disable && node e2e/support/review-fault.ts on && run_flow "STORY-014-notices-error" && s154_places "${d}/$1-error.json" &&
     node scripts/ci/review-places.mjs same "${d}/$1-open.json" "${d}/$1-error.json" &&
-    { [ "$2" != "1.0" ] || node scripts/ci/review-places.mjs in-view "${d}/$1-error.json" review-save-error 24; } &&
+    { [ "$2" != "1.0" ] || node scripts/ci/review-places.mjs in-view "${d}/$1-error.json" review-save-error 24 616; } &&
     run_flow "STORY-014-notices-see"
 }
 s154_checks() {
@@ -748,6 +750,7 @@ s154_checks() {
       # whatever happened: the next case, and the next group, start online and with a database that saves
       adb shell cmd connectivity airplane-mode disable > /dev/null 2>&1 || true
       node e2e/support/review-fault.ts off || failed="${failed} fault-off"
+      sleep 5 # the emulator's network is not back at once, and the next case starts with a sign-in
     done
   done
   adb shell wm size reset; adb shell wm density reset; adb shell settings put system font_scale 1.0

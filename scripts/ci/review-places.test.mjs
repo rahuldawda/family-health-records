@@ -17,4 +17,7 @@ test('a notice is in view when at least its first line shows with "Yes"', () => 
   assert.equal(inView(screen('[16,328][304,384]', node('review-save-error', '[32,560][288,592]')), 'review-save-error', 24).ok, true);
   assert.equal(inView(screen('[16,328][304,384]', node('review-save-error', '[32,632][288,640]')), 'review-save-error', 24).ok, false);
   assert.equal(inView(a, 'review-save-error', 24).ok, false);
+  // under the 24 dp bar at the bottom of a 640 dp screen: on the screen, not seen
+  assert.equal(inView(screen('[16,328][304,384]', node('review-save-error', '[32,600][288,640]')), 'review-save-error', 24, 616).ok, false);
+  assert.equal(inView(screen('[16,328][304,384]', node('review-save-error', '[32,590][288,640]')), 'review-save-error', 24, 616).ok, true);
 });
