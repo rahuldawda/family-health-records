@@ -433,7 +433,8 @@ tags:
       ID: reason-text
 - tapOn:
     id: reason-text
-- inputText: "made up test words"
+# the field starts a sentence with a capital, as a keyboard does, so the words are typed that way
+- inputText: "Made up test words"
 - runFlow:
     file: subflows/find-in-sheet.yaml
     env:

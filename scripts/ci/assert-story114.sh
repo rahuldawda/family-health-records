@@ -6,7 +6,7 @@ set -euo pipefail
 id="${1:?usage: assert-story114.sh <lab_value_id> owner|calm}"
 case "${2:-}" in
   owner)
-    history='correct_reading|read_wrong||48|38;correct_reading|other|made up test words|38|39'
+    history='correct_reading|read_wrong||48|38;correct_reading|other|Made up test words|38|39'
     stored='39|confirmed'
     ;;
   calm)
@@ -30,7 +30,17 @@ if [ "${got}" != "${history}" ]; then
 select coalesce(string_agg(coalesce(reason_code, 'none'), ',' order by at, id), 'no rows') from public.change_history where lab_value_id = :'id';
 SQL
 )"
-  echo "::error title=STORY-114 history::lab_value ${id}: not the expected changes (reason codes found: ${codes})"
+  # which change and which field, by name: enough to find the cause without printing a value or a reason
+  IFS=';' read -ra want_rows <<< "${history}"
+  IFS=';' read -ra got_rows <<< "${got}"
+  names=(action reason_code reason before after)
+  differ=""
+  for i in "${!want_rows[@]}"; do
+    IFS='|' read -ra w <<< "${want_rows[$i]}"
+    IFS='|' read -ra g <<< "${got_rows[$i]:-}"
+    for j in "${!names[@]}"; do [ "${w[$j]:-}" = "${g[$j]:-}" ] || differ="${differ} change$((i + 1)).${names[$j]}"; done
+  done
+  echo "::error title=STORY-114 history::lab_value ${id}: not the expected changes (reason codes found: ${codes}; changes: ${#got_rows[@]} of ${#want_rows[@]}; differing:${differ:- none})"
   exit 1
 fi
 

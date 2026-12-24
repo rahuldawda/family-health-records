@@ -128,7 +128,6 @@ tags:
     element:
       id: trends-row-LDL_C
     direction: DOWN
-    speed: 90
     timeout: 60000
 - assertVisible:
     id: trends-row-LDL_C

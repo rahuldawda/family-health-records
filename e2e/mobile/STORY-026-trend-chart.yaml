@@ -21,7 +21,6 @@ tags:
     element:
       id: trends-row-GLU_FASTING
     direction: DOWN
-    speed: 90
     timeout: 60000
 - tapOn:
     id: trends-row-GLU_FASTING
