@@ -23,8 +23,9 @@ export function SaveNotices({ state, store, online, inDialog = false }: { state:
   );
 }
 
-/** "Marked as matching. Undo": Undo only for the two held answers; "Value changed." has none. Sits above the buttons, never over them. */
-export function Snack({ state, store }: { state: ReviewState; store: ReviewStore }) {
+/** "Marked as matching. Undo": Undo only for the two held answers; "Value changed." has none. Sits above the buttons, never over them.
+ * `kept`: the message this screen showed last. When it goes, a copy that is neither seen, read nor pressable holds its size, so nothing above the pinned bar moves (design section 152). */
+export function Snack({ state, store, kept }: { state: ReviewState; store: ReviewStore; kept?: ReviewState['snackbar'] }) {
   const { t } = useTranslation();
   const c = useColors();
   const sc = useScale();
@@ -32,15 +33,17 @@ export function Snack({ state, store }: { state: ReviewState; store: ReviewStore
   const spoken = s ? [snackWords(t, s.kind), s.undo ? t('common.undo') : ''].filter(Boolean).join(' ') : '';
   // "Marked as matching. Undo" is spoken when it appears (a live region added with its text is not read)
   useEffect(() => { if (spoken) AccessibilityInfo.announceForAccessibility(spoken); }, [s?.seq, spoken]);
-  if (!s) return null;
+  const shown = s ?? kept;
+  if (!shown) return null;
+  const gone = !s;
+  const press = { minHeight: sc.calm ? size.targetCalm : size.target, justifyContent: 'center' as const, paddingHorizontal: space[3] };
+  const undo = <Text style={[sc.label, { color: c.surface, fontWeight: '700' }]}>{t('common.undo')}</Text>;
   return (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', alignItems: 'center', marginBottom: space[2], padding: space[3], borderRadius: radius.md, backgroundColor: c.onSurface }}>
-      <Text testID="review-snackbar" accessibilityLiveRegion="polite" style={[sc.body, { flex: 1, flexBasis: type.body.size * 10, color: c.surface }]}>{snackWords(t, s.kind)}</Text>
-      {s.undo ? (
-        <Pressable accessibilityRole="button" accessibilityLabel={t('common.undo')} testID="review-undo" onPress={() => store.undo()} style={{ minHeight: sc.calm ? size.targetCalm : size.target, justifyContent: 'center', paddingHorizontal: space[3] }}>
-          <Text style={[sc.label, { color: c.surface, fontWeight: '700' }]}>{t('common.undo')}</Text>
-        </Pressable>
-      ) : null}
+    <View accessibilityElementsHidden={gone} importantForAccessibility={gone ? 'no-hide-descendants' : 'auto'} pointerEvents={gone ? 'none' : 'auto'} style={{ opacity: gone ? 0 : 1, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', alignItems: 'center', marginBottom: space[2], padding: space[3], borderRadius: radius.md, backgroundColor: c.onSurface }}>
+      <Text testID={gone ? undefined : 'review-snackbar'} accessibilityLiveRegion={gone ? 'none' : 'polite'} style={[sc.body, { flex: 1, flexBasis: type.body.size * 10, color: c.surface }]}>{snackWords(t, shown.kind)}</Text>
+      {!shown.undo ? null : gone ? <View style={press}>{undo}</View> : (
+        <Pressable accessibilityRole="button" accessibilityLabel={t('common.undo')} testID="review-undo" onPress={() => store.undo()} style={press}>{undo}</Pressable>
+      )}
     </View>
   );
 }
