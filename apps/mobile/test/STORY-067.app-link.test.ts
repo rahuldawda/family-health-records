@@ -24,7 +24,6 @@ describe('STORY-067 AC10 App Link build settings', () => {
     ['one good and one bad fingerprint', { ...env, ANDROID_APP_LINK_CERT_SHA256: `${FP},nope` }, pkg],
     ['the placeholder package (OD-022 open)', env, PLACEHOLDER_PACKAGE],
     ['no package', env, undefined],
-    ['the E2E build', { ...env, EXPO_PUBLIC_E2E_STANDIN: '1' }, pkg],
   ] as const)('STORY-067 AC10 off with %s', (_n, e, p) => {
     expect(appLinkSettings(e, p)).toBeNull();
   });
@@ -50,5 +49,15 @@ describe('STORY-067 AC10 App Link build settings', () => {
     const config = (await import('../app.config.ts')).default;
     expect(config.android?.package).toBe(PLACEHOLDER_PACKAGE);
     expect(config.android?.intentFilters).toBeUndefined();
+  });
+  it('STORY-067 AC10 off in the test APK, even with the settings set: its package id is pinned to the placeholder', async () => {
+    vi.stubEnv('EXPO_PUBLIC_WEB_ORIGIN', env.EXPO_PUBLIC_WEB_ORIGIN);
+    vi.stubEnv('ANDROID_APP_LINK_CERT_SHA256', FP);
+    vi.stubEnv('EXPO_PUBLIC_E2E_STANDIN', '1');
+    vi.resetModules();
+    const config = (await import('../app.config.ts')).default;
+    expect(config.name).toBe('FHR TEST BUILD');
+    expect(appLinkSettings(process.env, config.android?.package)).toBeNull();
+    expect(JSON.stringify(config.android?.intentFilters ?? [])).not.toContain('/join');
   });
 });
