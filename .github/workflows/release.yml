@@ -8,6 +8,7 @@
 #
 # Secrets (environment `production`, exact names): ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD.
 # Repository variables: SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, WEB_ORIGIN, GOOGLE_WEB_CLIENT_ID (public values baked into the app).
+# Optional: ANDROID_APP_LINK_CERT_SHA256 (public) switches the invite App Link on; `sign` fails if it is not the signing certificate (ADR-013).
 # Repository secrets: PRIVACY_CONTACT_NAME, PRIVACY_CONTACT_EMAIL. They end up in the app; they are secrets only so that this public log masks them.
 # A missing value fails `build` by name (scripts/ci/check-build-values.mjs). `build` also runs the release-only text gates (FHR_RELEASE_GATES=1).
 # No cache is restored in any job (no pnpm store, Turborepo or Gradle cache): a release is built from scratch.
@@ -140,6 +141,7 @@ jobs:
       - name: Expo prebuild (Android), production values
         timeout-minutes: 8
         env:
+          ANDROID_APP_LINK_CERT_SHA256: ${{ vars.ANDROID_APP_LINK_CERT_SHA256 }}
           EXPO_PUBLIC_SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
           EXPO_PUBLIC_WEB_ORIGIN: ${{ vars.WEB_ORIGIN }}
@@ -296,6 +298,27 @@ jobs:
           cp handover/sbom.cdx.json release/sbom.cdx.json
           (cd release && sha256sum "family-health-records-${VERSION}.apk" > SHA256SUMS && cat SHA256SUMS)
           { echo "### Release ${VERSION}"; echo; echo "SHA-256 of the signed APK:"; echo '```'; cat release/SHA256SUMS; echo '```'; } >> "${GITHUB_STEP_SUMMARY}"
+      # The fingerprint the app and assetlinks.json are told about must be the certificate that signed this APK. The downloaded, not yet re-signed APK carries the
+      # template's public test key: that fingerprint would let anyone's app with our package id pass as ours, so it is refused (security AL1, ADR-013).
+      - name: The App Link fingerprint is the signing certificate
+        env:
+          ANDROID_APP_LINK_CERT_SHA256: ${{ vars.ANDROID_APP_LINK_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+          if [ -z "${ANDROID_APP_LINK_CERT_SHA256:-}" ]; then echo "ANDROID_APP_LINK_CERT_SHA256 is not set: the App Link is off, nothing to compare"; exit 0; fi
+          norm() { tr -d ': \t\r\n' | tr 'A-F' 'a-f'; }
+          digest() { apksigner verify --print-certs "$1" | sed -n 's/^Signer #1 certificate SHA-256 digest://p' | norm; }
+          signed="$(digest "release/family-health-records-${VERSION}.apk")"
+          testkey="$(digest handover/unsigned.apk)"
+          if [ -z "${signed}" ] || [ -z "${testkey}" ]; then echo "::error title=App Link fingerprint::could not read a signing certificate to compare with"; exit 1; fi
+          wanted="$(printf '%s' "${ANDROID_APP_LINK_CERT_SHA256}" | norm)"
+          match=0
+          set -f
+          for f in ${wanted//,/ }; do
+            if [ "${f}" = "${testkey}" ]; then echo "::error title=App Link fingerprint::ANDROID_APP_LINK_CERT_SHA256 holds the public test key's fingerprint"; exit 1; fi
+            if [ "${f}" = "${signed}" ]; then match=1; fi
+          done
+          if [ "${match}" != "1" ]; then echo "::error title=App Link fingerprint::ANDROID_APP_LINK_CERT_SHA256 is not the certificate that signed this APK"; exit 1; fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-${{ needs.build.outputs.version }}

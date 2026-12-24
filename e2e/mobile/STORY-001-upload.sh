@@ -15,7 +15,7 @@ maestro test e2e/mobile/STORY-006-optimise.yaml -e WHO="$WHO" -e PERSON_ID="$PER
 sh e2e/mobile/STORY-001-upload-device-checks.sh inbox
 maestro test e2e/mobile/STORY-007-page-removal.yaml -e WHO="$WHO" -e PERSON_ID="$PERSON_ID" -e REMOVED="$REMOVED" -e KEPT="$KEPT"
 sh e2e/mobile/STORY-001-upload-device-checks.sh inbox
-$PSQL -c "delete from public.documents where profile_id = '$OWNER_PROFILE'" >/dev/null # AC3 is judged on a clean profile: exactly one document of three pages
+$PSQL -c "delete from public.lab_values where profile_id = '$OWNER_PROFILE'; delete from public.documents where profile_id = '$OWNER_PROFILE'" >/dev/null # AC3 is judged on a clean profile: exactly one document of three pages
 maestro test e2e/mobile/STORY-001-upload-photos.yaml -e WHO="$WHO" -e PERSON_ID="$PERSON_ID"
 sh e2e/mobile/STORY-001-upload-device-checks.sh rows
 sh e2e/mobile/STORY-001-upload-device-checks.sh inbox

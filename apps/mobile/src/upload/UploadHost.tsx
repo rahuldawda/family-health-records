@@ -10,7 +10,7 @@ import { Body, Button, Sheet, Title, type Scale } from '../kit.tsx';
 import { UploadFrame } from './frame.tsx';
 import { afterPicker, pickFiles, uploadScreenFor, type UploadPhase } from './picker.ts';
 import { removeAt, restore, type Removed } from './page-undo.ts';
-import { PageRemovedNote, SkippedNote } from './UploadNotes.tsx';
+import { DroppedNote, PageRemovedNote, SkippedNote } from './UploadNotes.tsx';
 import { phoneNative, type PhoneNative } from './nativeUpload.ts';
 import { copyMany, type IntakeFile } from './intake.ts';
 import { UploadPages, type UploadPage } from './UploadPages.tsx';
@@ -72,6 +72,8 @@ export function UploadHost(p: UploadHostProps) {
   const { api, token, online, onScreen, onActive } = p;
   const [focusKey, setFocusKey] = useState(0);
   const [skipped, setSkipped] = useState(false);
+  // Cancel or Back while a save was running or had no answer: the report may be there, so it is said (as after the app lock)
+  const [mayBeSaved, setMayBeSaved] = useState(false);
   const [step, setStep] = useState<'reading' | 'checking'>('reading');
   const [moved, setMoved] = useState<{ n: number; key: number } | null>(null);
   const [undo, setUndo] = useState<{ removed: Removed<Copy>; n: number } | null>(null);
@@ -124,15 +126,21 @@ export function UploadHost(p: UploadHostProps) {
   /** A refusal: the copies are gone before the screen shows (security R3). */
   const refuse = useCallback((reason: string) => { void cleanup().then(() => { if (alive.current) { setCopies([]); setPhase({ k: 'refused', reason }); } }); }, [cleanup]);
 
+  /** Cancel and Back. While the report may be saved, the note says so; TalkBack hears it and is not pulled to the button, as after "Skip". */
+  const cancel = useCallback(() => {
+    if (!maybeSaved) { close(); return; }
+    setMayBeSaved(true); close(false); void AccessibilityInfo.announceForAccessibility(t('upload.droppedUnsure'));
+  }, [close, maybeSaved, t]);
+
   // hardware Back is Cancel and asks nothing
   const active = phase.k !== 'closed' && phase.k !== 'picking';
   useEffect(() => {
     if (!active) return;
-    const sub = BackHandler.addEventListener('hardwareBackPress', () => { close(); return true; });
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => { cancel(); return true; });
     return () => sub.remove();
-  }, [active, close]);
+  }, [active, cancel]);
 
-  const openSheet = useCallback(() => { cancelled.current = false; setSkipped(false); setPhase({ k: 'sheet' }); }, []);
+  const openSheet = useCallback(() => { cancelled.current = false; setSkipped(false); setMayBeSaved(false); setPhase({ k: 'sheet' }); }, []);
   const canAdd = native !== null && fam !== null && fam.role !== 'viewer';
   const pool = uploadPool(loaded);
   const people = pool.people;
@@ -269,7 +277,7 @@ export function UploadHost(p: UploadHostProps) {
     const cur = phase;
     return (
       <UploadReview
-        person={who} result={cur.preview} online={online} saving={cur.saving} failed={cur.failed} unsure={cur.unsure} failure={cur.failure} look={p.look} onSave={(v) => save(cur, v)} onCancel={close} duplicates={cur.duplicates} checking={cur.checking} onSkip={skip}
+        person={who} result={cur.preview} online={online} saving={cur.saving} failed={cur.failed} unsure={cur.unsure} failure={cur.failure} look={p.look} onSave={(v) => save(cur, v)} onCancel={cancel} duplicates={cur.duplicates} checking={cur.checking} onSkip={skip}
         suggestions={cur.suggestions} people={people.map((x) => ({ id: x.id, name: x.name, isYou: x.isYou, waiting: x.waiting }))} personId={chosen ?? undefined} onlyId={onlyId} types={DOCUMENT_TYPES.map((x) => x.key)} today={todayInIndia(new Date())}
       />
     );
@@ -282,6 +290,7 @@ export function UploadHost(p: UploadHostProps) {
     <>
       <Page render={p.children} entry={entry} />
       {skipped && phase.k === 'closed' ? <SkippedNote onDismiss={() => setSkipped(false)} /> : null}
+      {mayBeSaved && phase.k === 'closed' ? <DroppedNote unsure onDismiss={() => setMayBeSaved(false)} /> : null}
       {phase.k === 'sheet' ? (
         <Sheet onClose={close}>
           <UploadSourceSheet look={p.look} onChooseFile={() => void pick('file', [])} onChoosePhotos={() => void pick('photos', [])} onCancel={close} />
