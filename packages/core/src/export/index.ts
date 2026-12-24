@@ -87,6 +87,10 @@ function readme(scope: ExportScope, date: string, missing: number): string {
   return lines.join('\n') + '\n';
 }
 
+// STORY-112 AC7: a value removed on request (docs/ops/REMOVAL.md) is left as an empty `rejected` row, and is in no download. A signed-in writer can insert
+// a row with empty text, so the value, marker and date must be empty too. A person's own "Not a test result" keeps what was read and stays.
+const removedOnRequest = (v: Value) => v['verification_status'] === 'rejected' && v['raw_text'] === '' && [v['value_original'], v['marker_code'], v['taken_on']].every((x) => x == null);
+
 const isOffline = (e: unknown) => e instanceof TypeError;
 
 export async function runExport(scope: ExportScope, ports: ExportPorts): Promise<ExportResult> {
@@ -110,7 +114,7 @@ export async function runExport(scope: ExportScope, ports: ExportPorts): Promise
   const unfinished = new Set(allDocs.filter((d) => d['status'] === 'uploading').map((d) => d.id));
   const live = allDocs.filter((d) => inGroup.has(d.profile_id) && !d.deleted_at && !unfinished.has(d.id));
   const docs = scope === 'family' ? live : live.filter((d) => d.profile_id === own);
-  const values = allValues.filter((v) => inGroup.has(v.profile_id) && (scope === 'family' || v.profile_id === own) && !(typeof v['document_id'] === 'string' && unfinished.has(v['document_id'])));
+  const values = allValues.filter((v) => !removedOnRequest(v) && inGroup.has(v.profile_id) && (scope === 'family' || v.profile_id === own) && !(typeof v['document_id'] === 'string' && unfinished.has(v['document_id'])));
   const activity = allActivity.filter((a) => a.group_id === me.groupId && (scope === 'family' || a.actor_account_id === me.accountId));
   const names = new Map(profiles.map((p) => [p.id, p.full_name]));
   // the card of each person in scope, only the listed fields; the contact is labelled and the account that saved the card is not named (compliance 5)

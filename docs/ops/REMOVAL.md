@@ -19,8 +19,14 @@ Times our texts promise: reply within 7 days, fix or explain within 30. Backups 
 - Nothing from this goes into GitHub (issues, pull requests, commits). The repository is public.
 
 ## 1. Take the request, then confirm it with the person who decides
-Reply to the asker within 7 days of the day the request arrived. Within 30 days of that day, remove it, or write why not (for
-example: the person who decides did not confirm).
+Reply to the asker within 7 days of the day the request arrived, and **do the removal within those 7 days**. **Day 22 is the last
+day** (the request arrives on day 0): everything must be gone by day 30 after the request, and backups keep a copy for 7 more days
+after a removal, so day 22 + 7 is still inside day 30. Do steps 3 and 4 the same day; nothing waits out the 30 days of the Trash.
+If it is not to be removed (for example: the person who decides did not confirm), write why not.
+
+**Later than day 22** (also when you start late): remove it at once all the same. There is no safe step that takes it out of the
+backups already made, so don't delete or edit backup copies: **day 30 is missed**. Tell the person so, with the date the last copy
+is gone (the day of the removal + 8), and write it in the note.
 
 The app tells anyone who may change a report (a caregiver too) to ask you, so take the request from anyone. **Remove nothing yet.**
 Only the person the records are about decides:
@@ -98,7 +104,7 @@ declare
   n integer;
 begin
   update public.documents set deleted_at = now() - interval '30 days 1 hour'
-   where id = v_report and profile_id = v_profile and status = 'ready' and deleted_at is null;
+   where id = v_report and profile_id = v_profile and status = 'ready' and (deleted_at is null or deleted_at > now() - interval '30 days');
   get diagnostics n = row_count;
   if n <> 1 then raise exception 'nothing changed: check the ids'; end if;
   perform public.erase_reading(id, v_profile, v_code) from public.lab_values
@@ -106,7 +112,7 @@ begin
 end $$;
 commit;
 ```
-It must end without an error. A report already in the Trash is refused (tell the team lead). The back-dated time puts it past the
+It must end without an error. A and B also take a report that is already in the Trash. The back-dated time puts it past the
 30-day Trash, so nobody can restore it and the next purge takes it.
 Then run the purge (step 4).
 
@@ -123,7 +129,7 @@ declare
   n integer;
 begin
   update public.documents set deleted_at = now() - interval '30 days 1 hour'
-   where id = v_report and profile_id = v_profile and status = 'ready' and deleted_at is null;
+   where id = v_report and profile_id = v_profile and status = 'ready' and (deleted_at is null or deleted_at > now() - interval '30 days');
   get diagnostics n = row_count;
   if n <> 1 then raise exception 'nothing changed: check the ids'; end if;
   n := public.erase_report_readings(v_report, v_profile, v_code);
@@ -392,3 +398,134 @@ purge had deleted, `emptied 0`.
 **Not rehearsed:** the hosted SQL Editor and whether it allows `set local role service_role` and `do` blocks; the Run workflow
 button (the same script, `node ops/purge.ts`, was run); real R2 and Backblaze; a report stored in Backblaze; doing a removal
 again after a restore.
+
+### STORY-112 AC7, following the page again (23 Dec 2026)
+
+Local stack, made-up data: a made-up family, the person `..p1` (`..p2` is another person), three reports `..d1` to `..d3` uploaded
+through the app's upload functions, each with one page row and two values `..e1` to `..e6`, each corrected once. The SQL was read
+from this page and run through `psql -U postgres`; step 4 was `node ops/purge.ts`; the files were asked for through signed links
+(404 gone, 206 there). Done: A on `..d1`, B on `..d2` (already in the Trash), C on `..e5`. The history of `..e1`, `..e2` stays
+because A keeps those values; `..e6` was not asked for. Random ids that do not matter are shown as `<random id>`.
+
+```
+$ step 2 report R=..d1
+                  id                  | status | storage_provider |              object_key              |              profile_id              |             uploaded_by              |          created_at           | page_count | deleted_at
+--------------------------------------+--------+------------------+--------------------------------------+--------------------------------------+--------------------------------------+-------------------------------+------------+------------
+ ..d1 | ready  | r2               | <random id> | ..p1 | <random id> | 2026-12-23 22:02:04.686884+00 |            |
+(1 row)
+
+$ step 2 values R=..d1
+                  id                  |              profile_id              | page_no | from_top | from_left | verification_status | source_deleted
+--------------------------------------+--------------------------------------+---------+----------+-----------+---------------------+----------------
+ ..e1 | ..p1 |       1 |    0.200 |     0.100 | confirmed           | f
+ ..e2 | ..p1 |       1 |    0.400 |     0.100 | confirmed           | f
+(2 rows)
+
+$ step 5 history V=..e1,..e2 R=..d1
+ count
+-------
+     2
+(1 row)
+
+$ step 3 A R=..d1 P=..p2 data_request   (wrong person)
+BEGIN
+SET
+ERROR:  nothing changed: check the ids
+
+$ step 3 B R=..d2 P=..p1 N=1 data_request   (wrong count)
+BEGIN
+SET
+ERROR:  nothing changed: another number of values
+
+$ step 3 C V=..e5 P=..p2 wrong_person   (wrong person)
+BEGIN
+SET
+ERROR:  not_found
+
+$ step 3 A R=..d1 P=..p1 data_request
+BEGIN
+SET
+DO
+COMMIT
+
+$ step 3 B R=..d2 P=..p1 N=2 data_request   (the report was already in the Trash)
+BEGIN
+SET
+DO
+COMMIT
+
+$ step 3 C V=..e5 P=..p1 wrong_person
+BEGIN
+SET
+ emptied
+---------
+       1
+(1 row)
+
+COMMIT
+
+$ step 4 node ops/purge.ts
+ok
+
+$ step 5 R=..d1 V=..e1,..e2
+ report | pages
+--------+-------
+      0 |     0
+(1 row)
+
+                  id                  | verification_status | source_deleted | report_gone
+--------------------------------------+---------------------+----------------+-------------
+ ..e1 | confirmed           | t              | t
+ ..e2 | confirmed           | t              | t
+(2 rows)
+
+$ step 5 R=..d2 V=..e3,..e4
+ report | pages
+--------+-------
+      0 |     0
+(1 row)
+
+ id | verification_status | source_deleted | report_gone
+----+---------------------+----------------+-------------
+(0 rows)
+
+$ step 5 R=..d3 V=..e5,..e6
+ report | pages
+--------+-------
+      1 |     1
+(1 row)
+
+                  id                  | verification_status | source_deleted | report_gone
+--------------------------------------+---------------------+----------------+-------------
+ ..e6 | confirmed           | f              | f
+ ..e5 | rejected            | f              | f
+(2 rows)
+
+$ step 5 history V=..e1,..e2 R=(left out)
+ count
+-------
+     2
+(1 row)
+
+$ step 5 history V=..e3,..e4 R=..d2
+ count
+-------
+     0
+(1 row)
+
+$ step 5 history V=..e5 R=(left out)
+ count
+-------
+     0
+(1 row)
+
+$ step 5 history V=..e6 R=(left out)
+ count
+-------
+     1
+(1 row)
+
+file of ..d1: HTTP 404
+file of ..d2: HTTP 404
+file of ..d3: HTTP 206
+```
