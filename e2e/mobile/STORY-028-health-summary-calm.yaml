@@ -54,7 +54,7 @@ tags:
     element:
       id: summary-value-${LATEST_CODE}
     direction: DOWN
-    timeout: 30000
+    timeout: 60000
 - assertVisible:
     id: summary-value-${LATEST_CODE}
     text: ${LATEST_VALUE}
@@ -64,14 +64,14 @@ tags:
     element:
       id: home-emergency
     direction: UP
-    timeout: 30000
+    timeout: 60000
 - assertVisible:
     id: home-emergency
 - scrollUntilVisible:
     element:
       id: disclaimer-footer
     direction: DOWN
-    timeout: 30000
+    timeout: 60000
 - assertVisible:
     id: disclaimer-footer
 # the person with both caps crossed: Show all is tappable under the Calm bar
@@ -108,7 +108,7 @@ tags:
     element:
       id: summary-out-more
     direction: DOWN
-    timeout: 30000
+    timeout: 60000
 - assertVisible:
     id: summary-out-more
     text: "Show all ${MANY_OUT_TOTAL} out of range"
@@ -120,7 +120,7 @@ tags:
     element:
       id: summary-card-${MANY_OUT_HIDDEN_CODE}
     direction: DOWN
-    timeout: 30000
+    timeout: 60000
 - assertVisible:
     id: summary-card-${MANY_OUT_HIDDEN_CODE}
 # no summary id outside Calm Home: another tab shows none

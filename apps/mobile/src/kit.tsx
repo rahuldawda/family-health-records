@@ -2,7 +2,7 @@
 // Standard scale (18 sp text, 56 dp main buttons) until a person has chosen a look (owner decision 20 Dec 2026, option B). The Calm scale applies only after Calm is chosen at setup (CM-1).
 import { Children, createContext, Fragment, useContext, useEffect, useRef, useState, type ComponentRef, type ReactNode, type Ref } from 'react';
 import { CalmIcon, type CalmIconName } from './CalmIcons.tsx';
-import { AccessibilityInfo, findNodeHandle, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, TouchableWithoutFeedback, useWindowDimensions, View, type ScrollViewInstance, type TextStyle } from 'react-native';
+import { AccessibilityInfo, findNodeHandle, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, TouchableWithoutFeedback, View, type ScrollViewInstance, type TextProps, type TextStyle } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { radius, size, space, type, typeCalm } from '@fhr/ui';
@@ -11,8 +11,7 @@ import { KeyboardSafe } from './keyboard-safe.tsx';
 import { focusNode } from './upload/focus.ts';
 import { useLargeText } from './large-text.ts';
 import { disabledBox } from './disabled-look.ts';
-import { markerTitleCap, useTitleCap } from './title-cap.ts';
-import { wordSplit } from './review/word-split.ts';
+import { useTitleCap } from './title-cap.ts';
 
 /** The colours in effect: the saved palette and mode (STORY-102). */
 export { useColors };
@@ -84,19 +83,17 @@ export function Screen({ children, footer, header, toEnd, showY, scrollRef }: { 
   );
 }
 
-export function Title({ children, testID, error, focus, focusKey, marker }: { children: ReactNode; testID?: string; error?: boolean; /** Put TalkBack focus on this title when it appears (each new step of a flow). */ focus?: boolean; /** Each new number above 0 puts TalkBack focus on it again. */ focusKey?: number; /** The title is a marker's or a chart's name: a word the phone had to cut draws it smaller and medium. */ marker?: boolean }) {
+export function Title({ children, testID, error, focus, focusKey, tight, onTextLayout }: { children: ReactNode; testID?: string; error?: boolean; /** The phone cut a word of the title: draw it at the body size, medium. */ tight?: boolean; onTextLayout?: TextProps['onTextLayout']; /** Put TalkBack focus on this title when it appears (each new step of a flow). */ focus?: boolean; /** Each new number above 0 puts TalkBack focus on it again. */ focusKey?: number }) {
   const c = useColors();
   const sc = useScale();
   const ref = useRef<ComponentRef<typeof Text>>(null);
-  const usual = useTitleCap(sc.title.fontSize, sc.title.lineHeight);
-  const { width, fontScale } = useWindowDimensions();
-  const [cut, setCut] = useState<ReactNode>(null);
-  const cap = marker && cut === children ? markerTitleCap(sc.title.fontSize, sc.title.lineHeight, sc.body.fontSize, width, fontScale) : usual;
+  const look = tight ? sc.body : sc.title;
+  const cap = useTitleCap(look.fontSize, look.lineHeight);
   useEffect(() => { if (focus || focusKey) focusNode({ handleOf: (n) => findNodeHandle(n as never) ?? null, setFocus: (h) => AccessibilityInfo.setAccessibilityFocus(h) }, ref.current); }, [focus, focusKey]);
   return (
     <View style={styles.titleRow}>
       {error ? <ErrorIcon /> : null}
-      <Text ref={ref} accessibilityRole="header" testID={testID} {...(marker ? { onTextLayout: (e: { nativeEvent: { lines: { text: string }[] } }) => { if (wordSplit(e.nativeEvent.lines)) setCut(children); } } : null)} maxFontSizeMultiplier={cap.maxFontSizeMultiplier} style={[styles.title, styles.flex, cap.style, { color: error ? c.error : c.onSurface }]}>{children}</Text>
+      <Text ref={ref} accessibilityRole="header" testID={testID} maxFontSizeMultiplier={cap.maxFontSizeMultiplier} onTextLayout={onTextLayout} style={[styles.title, styles.flex, cap.style, tight ? { fontWeight: '500' } : null, { color: error ? c.error : c.onSurface }]}>{children}</Text>
     </View>
   );
 }
@@ -302,7 +299,7 @@ export function useSnackbarMs(): number {
   useEffect(() => { let live = true; void AccessibilityInfo.isScreenReaderEnabled().then((on) => { if (live) setReader(on); }).catch(() => undefined); return () => { live = false; }; }, []);
   return reader ? 15000 : 8000;
 }
-export function Snackbar({ message, undoLabel, onUndo, onDismiss, testID, undoTestID, wraps, durationMs = 8000, inline, lift = 0 }: { message: string; undoLabel?: string; onUndo?: () => void; onDismiss: () => void; testID?: string; undoTestID?: string; /** At large text the words take the full width and Undo goes under them. */ wraps?: boolean; durationMs?: number; /** Extra distance from the bottom edge, to clear a bar and a button. */ lift?: number; /** Drawn in the flow of its parent (above a pinned button) instead of floating over the screen. */ inline?: boolean }) {
+export function Snackbar({ message, undoLabel, onUndo, onDismiss, testID, undoTestID, durationMs = 8000, inline, lift = 0 }: { message: string; undoLabel?: string; onUndo?: () => void; onDismiss: () => void; testID?: string; undoTestID?: string; durationMs?: number; /** Extra distance from the bottom edge, to clear a bar and a button. */ lift?: number; /** Drawn in the flow of its parent (above a pinned button) instead of floating over the screen. */ inline?: boolean }) {
   const c = useColors();
   const done = useRef(onDismiss);
   useEffect(() => { done.current = onDismiss; });
@@ -310,6 +307,8 @@ export function Snackbar({ message, undoLabel, onUndo, onDismiss, testID, undoTe
     const id = setTimeout(() => done.current(), durationMs);
     return () => clearTimeout(id);
   }, [message, durationMs]);
+  // With Undo, at large text the words take the full width and Undo goes under them (design section 151).
+  const wraps = !!(onUndo && undoLabel);
   return (
     <View style={{ ...(inline ? { marginTop: space[2] } : { position: 'absolute', left: space[4], right: space[4], bottom: space[4] + lift }), flexDirection: 'row', flexWrap: wraps ? 'wrap' : 'nowrap', justifyContent: 'flex-end', alignItems: 'center', padding: space[3], borderRadius: radius.md, backgroundColor: c.surfaceContainerHigh }}>
       <Text testID={testID} accessibilityLiveRegion="polite" style={[styles.body, styles.flex, wraps ? { flexBasis: type.body.size * 10 } : null, { color: c.onSurface, marginBottom: 0 }]}>{message}</Text>

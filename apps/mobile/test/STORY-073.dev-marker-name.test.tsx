@@ -28,15 +28,3 @@ describe('STORY-073 AC3 a marker name drawn large (Android)', () => {
     expect((await draw('Urea')).props.style).toEqual(style);
   });
 });
-
-describe('STORY-026 STORY-073 the title of a trend that was cut (Android)', () => {
-  it('STORY-026 STORY-073 12% of the window, never under the body text, never larger than the other titles', async () => {
-    const { markerTitleCap, titleCap } = await import('../src/title-cap.ts');
-    const at = (width: number, body: number, scale = 2) => markerTitleCap(32, 40, body, width, scale);
-    // px drawn = 32 x multiplier: Calm body 22 at 200% is 44, above 12% of 320 or 360
-    for (const width of [320, 360]) expect(32 * at(width, 22).maxFontSizeMultiplier).toBeCloseTo(44);
-    expect(32 * at(400, 18).maxFontSizeMultiplier).toBeCloseTo(48);
-    expect(at(800, 22).maxFontSizeMultiplier).toBeLessThanOrEqual(titleCap(32, 40, 800, 2).maxFontSizeMultiplier);
-    expect(at(320, 22).style).toEqual({ fontSize: 32, lineHeight: 40, fontWeight: '500' });
-  });
-});

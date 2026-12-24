@@ -22,6 +22,8 @@ function Icon({ name, id }: { name: string; id: string }) {
 }
 
 export interface RangeStatusProps {
+  /** The report prints a range that decides nothing (core `unreadRange`): no status at all, drawn or spoken; only "Source deleted" stays when it is true. */
+  none?: boolean;
   /** 'high' | 'low' | 'in_range' | 'no_range' | 'unclear'. Any other value draws "No range on report" (never in range). */
   state: string;
   marker?: string; value?: string; unit?: string; low?: string | null; high?: string | null;
@@ -36,7 +38,7 @@ export interface RangeStatusProps {
 }
 
 /** The range status (STORY-074): icon, colour and word together, one text group. No state, no network, nothing logged; the caller prints any range text. */
-export function RangeStatus({ state, marker, value, unit, low, high, label, size = 'standard', testId = 'range-status', sourceDeleted, deletedIds }: RangeStatusProps) {
+export function RangeStatus({ state, marker, value, unit, low, high, label, size = 'standard', testId = 'range-status', sourceDeleted, deletedIds, none }: RangeStatusProps) {
   const { t } = useTranslation();
   const spec = rangeStatusSpec(state);
   // one literal t() call per sentence, so the key checker sees each key
@@ -46,6 +48,7 @@ export function RangeStatus({ state, marker, value, unit, low, high, label, size
   const word = spec.state === 'high' ? t('status.high') : spec.state === 'low' ? t('status.low') : spec.state === 'in_range' ? t('status.inRange') : spec.state === 'unclear' ? t('status.unclear') : t('status.noRange');
   const name = label ?? (marker !== undefined && value !== undefined && unit !== undefined ? rangeStatusLabel({ marker, value, unit, word, low, high }, sentence) : undefined);
   const chipId = deletedIds?.chip ?? `${testId}-chip-sourceDeleted`;
+  if (none) return sourceDeleted ? <StatusChip kind="sourceDeleted" size={size} testId={chipId.replace(/-chip-sourceDeleted$/, '')} /> : null;
   const deleted = sourceDeleted ? (
     <span className="range-status__deleted" data-testid={chipId}>
       <Icon name={STATUS_CHIPS.sourceDeleted.icon} id={`${chipId}-icon-${STATUS_CHIPS.sourceDeleted.icon}`} />

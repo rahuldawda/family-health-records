@@ -6,7 +6,7 @@ import { dictEntries, foldUnit, isPlainNumber } from '../extraction/units.ts';
 import config from './summary-config.json' with { type: 'json' };
 import { displayValue, displayUnitOf } from './display-unit.ts';
 import { buildSeries, newestOf, type ChartRow } from './series.ts';
-import { printedStatus, printedValue } from './printed-status.ts';
+import { printedStatus, printedValue, unreadRange, type UnreadRange } from './printed-status.ts';
 import type { RangeLineRow } from './range-line.ts';
 import type { Status } from './status.ts';
 
@@ -44,10 +44,12 @@ export interface SummaryCard {
   signed?: true;
   /** A signed result whose report printed a range in words only (no stored bound): that text. */
   rangeText?: string;
+  /** Set when the report prints a range that decides nothing (`unreadRange`): no status is shown or spoken, these words are. `status` stays 'no_range' (the lists use it). */
+  unread?: UnreadRange;
   /** The report's range in words, as printed: the range line is drawn only when it agrees with the stored bounds. */
   refText?: string;
   /** A High or Low that stays because nothing newer is judged: the newer result, which the card says (SIGNED-VALUES.md section 5). */
-  newer?: { valueText: string; unit: string; date: string; status: Status; signed?: true };
+  newer?: { valueText: string; unit: string; date: string; status: Status; signed?: true; unread?: UnreadRange };
   /** Set when Trends can draw none of this test's values (no stored number or unit): the card is then plain text, never a way to an empty trend. */
   noTrend?: true;
   /** Where the shown value was read (STORY-028 AC-8, "See on report"). Absent when its report was deleted or it has none. */
@@ -187,13 +189,18 @@ function statusAndBand(row: ChartRow, onCode?: (code: string) => void): { status
   return { status: printedStatus({ flag: row.flag, valueOriginal: row.value_original, refLow, refHigh, refText: row.ref_range_text, unit: row.unit_original }, onCode), low: null, high: null, unit: null };
 }
 
+function unreadOf(status: Status, p: Prepared): { unread?: UnreadRange } {
+  const words = unreadRange(status, p.row.ref_range_text);
+  return words ? { unread: { words, converted: p.shown.converted } } : {};
+}
+
 /** Behind a High or Low that stays: the newest result of the test, when its date is later than the card's. */
 function newerThan(status: Status, date: string, every: Prepared[]): Pick<SummaryCard, 'newer'> {
   if (status !== 'high' && status !== 'low') return {};
   const last = every[every.length - 1]!.date;
   if (last <= date) return {};
   const x = newestOf(every.filter((p) => p.date === last).map((p) => ({ p, date: p.date, id: p.row.id, status: statusAndBand(p.row).status })))!;
-  return { newer: { valueText: x.p.shown.text, unit: x.p.shown.unit, date: x.date, status: x.status, ...(x.p.signed ? { signed: true as const } : {}) } };
+  return { newer: { valueText: x.p.shown.text, unit: x.p.shown.unit, date: x.date, status: x.status, ...(x.p.signed ? { signed: true as const } : {}), ...unreadOf(x.status, x.p) } };
 }
 
 function cardOf(code: string, every: Prepared[], list: Prepared[], onCode?: (code: string) => void): SummaryCard {
@@ -225,6 +232,7 @@ function cardOf(code: string, every: Prepared[], list: Prepared[], onCode?: (cod
     ...(row.source_deleted !== true && row.document_id ? { source: { valueId: row.id, documentId: row.document_id, pageNo: row.page_no } } : {}),
     ...(latest.signed && sb.low === null && sb.high === null && row.ref_range_text?.trim() ? { rangeText: row.ref_range_text.trim() } : {}),
     ...(row.ref_range_text?.trim() ? { refText: row.ref_range_text.trim() } : {}),
+    ...unreadOf(sb.status, latest),
     ...newerThan(sb.status, latest.date, every),
     ...(every.some((p) => buildSeries([p.row]).length > 0) ? {} : { noTrend: true as const }),
   };

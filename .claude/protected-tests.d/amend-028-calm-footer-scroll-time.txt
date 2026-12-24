@@ -1,0 +1,2 @@
+# amendment script amend-028-calm-footer-scroll-time.mjs
+docs/testing/s5-protected-amendments/amend-028-calm-footer-scroll-time.mjs

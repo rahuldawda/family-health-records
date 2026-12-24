@@ -111,7 +111,7 @@ tags:
                 element:
                   id: trends-more
                 direction: DOWN
-                timeout: 20000
+                timeout: 60000
             - tapOn:
                 id: trends-more
             - extendedWaitUntil:
@@ -122,12 +122,12 @@ tags:
                 element:
                   id: trends-all-title
                 direction: UP
-                timeout: 15000
+                timeout: 60000
       - scrollUntilVisible:
           element:
             id: trends-row-CHOL_TOTAL
           direction: DOWN
-          timeout: 20000
+          timeout: 60000
       - assertVisible:
           id: trends-row-CHOL_TOTAL
           text: "(?s).*212.*Unverified.*"

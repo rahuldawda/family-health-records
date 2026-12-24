@@ -42,7 +42,7 @@ function Card({ c, calm, online, onSee, onCorrect }: { c: DetailCard; calm: bool
       <p className="trend-card-name"><strong>{wholeUnits(c.markerName)}</strong></p>
       <p className="note" data-testid={`trend-detail-date-${p.id}`}>{dayMonthYear(p.date)}</p>
       <p className="trend-value" data-testid={`trend-detail-value-${p.id}`}>{c.valueText} {wholeUnits(c.unit)}</p>
-      <p><RangeStatus state={p.status} size={size} testId={`trend-detail-status-${p.id}`} sourceDeleted={p.sourceDeleted} deletedIds={{ words: `trend-detail-deleted-${p.id}` }} /></p>
+      <p><RangeStatus none={!!p.unread} state={p.status} size={size} testId={`trend-detail-status-${p.id}`} sourceDeleted={p.sourceDeleted} deletedIds={{ words: `trend-detail-deleted-${p.id}` }} /></p>
       {c.rangeText ? <p data-testid={`trend-detail-range-${p.id}`}>{wholeUnits(keepSign(c.rangeText))}</p> : null}
       {c.lab ? <p data-testid={`trend-detail-lab-${p.id}`}>{c.lab}</p> : null}
       {c.reported ? (

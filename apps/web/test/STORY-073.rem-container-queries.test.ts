@@ -14,6 +14,7 @@ const PROBED = [
   // marker names in the trends and on report cards: the same mechanism; STORY-073-marker-names draws them after the text size changes with the page open
   'reports/reports.css: (max-width: 17rem)',
   'trends/trends.css: (max-width: 17rem)',
+  'styles.css: (max-width: 13.5rem)', // marker names on "Check this value": 50 loads at 1x and 4x, both looks at 360, 100 to 200% and back, none stale
   'corrections/corrections.css: (max-width: 17rem)', // the same mechanism, on the value sheet's title; STORY-014-words-whole draws it at 200%
   'reports/reports.css: (max-width: 53.99rem)',
   'styles.css: calm (inline-size >= 48rem)',
@@ -22,7 +23,6 @@ const PROBED = [
   'styles.css: (max-width: 25rem)',
   'styles.css: (max-width: 12.5rem)',
   'styles.css: (max-width: 17rem)',
-  'styles.css: (max-width: 17rem)', // marker names on "Check this value": 50 loads at 1x and 4x at 360, 100 to 200% and back, none stale
   'styles.css: (max-width: 25rem)',
 ];
 

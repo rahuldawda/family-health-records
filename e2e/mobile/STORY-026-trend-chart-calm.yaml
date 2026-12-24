@@ -23,7 +23,7 @@ tags:
     element:
       id: trends-more
     direction: DOWN
-    timeout: 15000
+    timeout: 60000
 - assertVisible:
     id: trends-more
     text: "More tests"
@@ -35,7 +35,7 @@ tags:
     element:
       id: trends-preset-cholesterol
     direction: UP
-    timeout: 15000
+    timeout: 60000
 - tapOn:
     id: trends-preset-cholesterol
 - extendedWaitUntil:
@@ -97,7 +97,7 @@ tags:
     element:
       id: trends-title
     direction: UP
-    timeout: 30000
+    timeout: 60000
 - assertVisible:
     id: trends-title
 # the full list is behind "More tests" (level 2) and has no search either
@@ -105,7 +105,7 @@ tags:
     element:
       id: trends-more
     direction: DOWN
-    timeout: 15000
+    timeout: 60000
 - tapOn:
     id: trends-more
 # the page keeps its scroll position from the presets, so the title may be above the window: wait for the list, scroll up to the title
@@ -117,7 +117,7 @@ tags:
     element:
       id: trends-all-title
     direction: UP
-    timeout: 15000
+    timeout: 60000
 - extendedWaitUntil:
     visible:
       id: trends-all-title

@@ -7,7 +7,7 @@ import { G, Path, Rect, Svg, Text as SvgText } from 'react-native-svg';
 import { useTranslation } from 'react-i18next';
 import {
   CHART_SIZES, bandLabel, convertedBandLabel, bandSteps, dashArrayOf, dayMonthYear, layoutChart, pointLabel, pointSentence, statusWord, summaryLine, unitWords as unitWordsOf, fitYearSlot,
-  chartNotes, isSigned, latestOf, resultsOf, signedRange, signedSentence, spokenSigned,
+  chartNotes, keepSign, unreadWords, isSigned, latestOf, resultsOf, signedRange, signedSentence, spokenSigned,
   type Layout, type PlacedPoint, type Point, type Result, type Series,
 } from '@fhr/core';
 import { newestLineTexts, notDrawnText, radius, space } from '@fhr/ui';
@@ -143,6 +143,8 @@ export function TrendChart(p: TrendChartProps) {
   const pointById = useMemo(() => new Map(p.series.flatMap((s) => resultsOf(s).map((pt) => [pt.id, { pt, s }] as const))), [p.series]);
   const valueOf = (pt: Point): string => p.valueTexts[pt.id] ?? String(pt.value);
   const unitW = (u: string): string => p.unitWords[u] ?? unitWordsOf(u);
+  // a printed range that decides nothing: "No range on report" would not be true beside its diamond (the point's sentence says the printed words)
+  const unreadPoint = (id: string): boolean => { const e = pointById.get(id); return !!e && !isSigned(e.pt) && !!e.pt.unread; };
   const sentenceOf = (id: string): string => {
     const e = pointById.get(id);
     if (!e) return '';
@@ -157,7 +159,7 @@ export function TrendChart(p: TrendChartProps) {
     if (count === 0) return '';
     const latest: Result = latestOf(s);
     const value = !isSigned(latest) ? { latest: valueOf(latest), unit: s.unit } : spoken ? { latest: spokenSigned(latest.text, words, unitW(latest.unit)), unit: '' } : { latest: latest.text, unit: latest.unit };
-    return summaryLine({ personName: si === 0 ? p.personName : null, markerName: p.names[s.markerCode] ?? s.markerCode, count, ...value, statusWord: statusWord(latest.status, words), words });
+    return summaryLine({ personName: si === 0 ? p.personName : null, markerName: p.names[s.markerCode] ?? s.markerCode, count, ...value, statusWord: !isSigned(latest) && latest.unread ? '' : statusWord(latest.status, words), words });
   }).join('; ');
   const summary = summaryText(false);
   const summarySpoken = p.series.some((s) => resultsOf(s).length > 0 && isSigned(latestOf(s))) ? summaryText(true) : null;
@@ -173,7 +175,7 @@ export function TrendChart(p: TrendChartProps) {
   const sel = p.series.find((s) => s.markerCode === p.selected) ?? p.series[0];
   const lastPt = sel?.points[sel.points.length - 1];
   const lastPrinted = lastPt ? p.printed?.[lastPt.id] : undefined;
-  const selLabel = sel && lastPt ? (lastPrinted && lastPt.status !== 'no_range' ? convertedBandLabel({ markerName: p.names[sel.markerCode] ?? sel.markerCode, printed: lastPrinted, approx: lastPrinted.approx ?? null, words }) : bandLabel({ markerName: p.names[sel.markerCode] ?? sel.markerCode, band: lastPt.band, unit: sel.unit, words })) : '';
+  const selLabel = sel && lastPt ? (lastPrinted && lastPt.status !== 'no_range' ? convertedBandLabel({ markerName: p.names[sel.markerCode] ?? sel.markerCode, printed: lastPrinted, approx: lastPrinted.approx ?? null, words }) : bandLabel({ markerName: p.names[sel.markerCode] ?? sel.markerCode, band: lastPt.band, unit: sel.unit, words, ...(lastPt.unread ? { unread: lastPt.unread } : {}) })) : '';
   const steps = bandSteps(sel);
   const changed = steps.length > 1 ? steps[steps.length - 1] : undefined;
   // with nothing to draw the table is the chart: no toggle, legend or key
@@ -225,8 +227,8 @@ export function TrendChart(p: TrendChartProps) {
               <Text style={{ ...body, marginBottom: 0 }}>{many ? [p.names[s.markerCode] ?? s.markerCode, isSigned(pt) ? pt.text : valueOf(pt)].join(' ') : isSigned(pt) ? pt.text : valueOf(pt)}</Text>
               {isSigned(pt) ? <Text testID={`trend-row-nochart-${pt.id}`} style={{ ...body, color: c.onSurfaceVariant, marginBottom: 0 }}>{t('trends.table.notDrawn')}</Text> : null}
               <Text style={{ ...body, marginBottom: 0 }}>{pt.unit}</Text>
-              <RangeStatus state={pt.status} size={kind} testId={`trend-table-status-${pt.id}`} sourceDeleted={pt.sourceDeleted} deletedIds={{ chip: `trend-table-source-${pt.id}-chip-sourceDeleted` }} />
-              {pt.status !== 'no_range' ? <Text style={{ ...body, marginBottom: 0 }}>{isSigned(pt) ? signedRange(pt, words) : p.printed?.[pt.id] ? `${p.printed[pt.id]!.text} ${p.printed[pt.id]!.unit}` : bandText(pt, words)}</Text> : null}
+              <RangeStatus none={!isSigned(pt) && !!pt.unread} state={pt.status} size={kind} testId={`trend-table-status-${pt.id}`} sourceDeleted={pt.sourceDeleted} deletedIds={{ chip: `trend-table-source-${pt.id}-chip-sourceDeleted` }} />
+              {!isSigned(pt) && pt.unread ? <Text style={{ ...body, marginBottom: 0 }}>{keepSign(unreadWords(pt.unread, words.asPrinted))}</Text> : pt.status !== 'no_range' ? <Text style={{ ...body, marginBottom: 0 }}>{isSigned(pt) ? signedRange(pt, words) : p.printed?.[pt.id] ? `${p.printed[pt.id]!.text} ${p.printed[pt.id]!.unit}` : bandText(pt, words)}</Text> : null}
               {!pt.verified ? <StatusChip kind="unverified" size={kind} testId={`trend-table-status-${pt.id}`} /> : null}
               {(isSigned(pt) ? pt.corrected : isCorrected(pt)) ? <StatusChip kind="corrected" size={kind} testId={`trend-table-corrected-${pt.id}`} /> : null}
               </View>
@@ -279,7 +281,7 @@ export function TrendChart(p: TrendChartProps) {
                         <G key={q.id}>
                           <Path d={markerPath(q.kind, q.x, q.y, sizes.marker)} fill={q.hollow ? c.surfaceContainer : col} stroke={q.hollow ? col : c.surfaceContainer} strokeWidth={2} />
                           {q.badge ? <G transform={`translate(${q.x + half - 2} ${q.y - half - 14}) scale(${sizes.badge / 24})`}><Path d={LINK_OFF} fill={c.statusSourceDeleted} /></G> : null}
-                          {q.kind === 'diamond' ? <SvgText x={q.x + half + 6} y={q.y + textPx / 3} fontSize={textPx} fill={text}>{words.noRange}</SvgText> : null}
+                          {q.kind === 'diamond' && !unreadPoint(q.id) ? <SvgText x={q.x + half + 6} y={q.y + textPx / 3} fontSize={textPx} fill={text}>{words.noRange}</SvgText> : null}
                         </G>
                       );
                     })}
@@ -298,7 +300,7 @@ export function TrendChart(p: TrendChartProps) {
                     style={{ position: 'absolute', left: q.hit.x + pad, top: q.hit.y, width: q.hit.w, height: q.hit.h }}
                   >
                     <Text testID={`trend-shape-${q.id}`} importantForAccessibility="no" accessibilityElementsHidden style={{ position: 'absolute', width: 1, height: 1, opacity: 0, fontSize: 1 }}>{shapeText(q)}</Text>
-                    {q.kind === 'diamond' ? <Text testID={`trend-norange-${q.id}`} importantForAccessibility="no" accessibilityElementsHidden style={{ position: 'absolute', width: 1, height: 1, opacity: 0, fontSize: 1 }}>{words.noRange}</Text> : null}
+                    {q.kind === 'diamond' && !unreadPoint(q.id) ? <Text testID={`trend-norange-${q.id}`} importantForAccessibility="no" accessibilityElementsHidden style={{ position: 'absolute', width: 1, height: 1, opacity: 0, fontSize: 1 }}>{words.noRange}</Text> : null}
                   </Pressable>
                 ))}
                 {layout.stacks.map((st) => (

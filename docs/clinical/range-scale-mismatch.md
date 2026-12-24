@@ -91,7 +91,11 @@ No High or Low from a range with no unit of its own, even when the range is the 
   on report" would not be true beside a printed range. The range line uses the existing "Report range {{text}}", so the person
   still sees what was printed. A printed H or L still shows; a signed result still reads "Can't tell if High or Low". The same
   holds for any printed range the parser does not read as limits (core `shownStatus`).
-- Trends draws no band. Trends and Home still say "No range on report" for these values; their wording is the owner's to decide.
+- Home and Trends do the same (STORY-028, STORY-026): no status shown or spoken, no range line, the printed words with the existing
+  range string, followed by "as printed" when the value is shown in another unit. In the "Newer result" sentence the words stand
+  where the status word would.
+- Trends draws no band. The diamond stays, with no words beside it. Its key entry ("Diamond: No range on report") is fixed text,
+  shown on every chart, also when no diamond on it is of that kind; new wording is the owner's to decide.
 
 ## Controls that must stay
 Severe results in the same scale keep their range: platelets 0.05 lakhs against `1.5 - 4.1` reads Low and waits (no printed

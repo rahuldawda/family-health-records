@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { AccessibilityInfo, Pressable, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { ReviewState, ReviewStore } from '@fhr/core';
-import { radius, size, space } from '@fhr/ui';
+import { radius, size, space, type } from '@fhr/ui';
 import { Banner, Body, Button, useColors, useScale } from '../kit.tsx';
 import { snackWords } from './words.ts';
 
@@ -34,8 +34,8 @@ export function Snack({ state, store }: { state: ReviewState; store: ReviewStore
   useEffect(() => { if (spoken) AccessibilityInfo.announceForAccessibility(spoken); }, [s?.seq, spoken]);
   if (!s) return null;
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: space[2], padding: space[3], borderRadius: radius.md, backgroundColor: c.onSurface }}>
-      <Text testID="review-snackbar" accessibilityLiveRegion="polite" style={[sc.body, { flex: 1, color: c.surface }]}>{snackWords(t, s.kind)}</Text>
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', alignItems: 'center', marginBottom: space[2], padding: space[3], borderRadius: radius.md, backgroundColor: c.onSurface }}>
+      <Text testID="review-snackbar" accessibilityLiveRegion="polite" style={[sc.body, { flex: 1, flexBasis: type.body.size * 10, color: c.surface }]}>{snackWords(t, s.kind)}</Text>
       {s.undo ? (
         <Pressable accessibilityRole="button" accessibilityLabel={t('common.undo')} testID="review-undo" onPress={() => store.undo()} style={{ minHeight: sc.calm ? size.targetCalm : size.target, justifyContent: 'center', paddingHorizontal: space[3] }}>
           <Text style={[sc.label, { color: c.surface, fontWeight: '700' }]}>{t('common.undo')}</Text>

@@ -207,15 +207,15 @@ a.btn-link { display: flex; align-items: center; justify-content: center; text-d
   .has-nav { padding-bottom: 0; padding-inline-start: 9rem; }
 }
 .qr-svg { display: block; width: 15rem; max-width: 100%; height: auto; }
-.snackbar { position: fixed; z-index: 20; inset-inline: var(--space-4); bottom: calc(var(--space-4) + 56px); max-width: 32rem; margin-inline: auto; display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-2) var(--space-4); border-radius: var(--radius-md); background: var(--color-on-surface); color: var(--color-surface); }
+/* A message with a button wraps: at large text Undo goes under the words instead of out of the window (design section 151). */
+.snackbar { flex-wrap: wrap; position: fixed; z-index: 20; inset-inline: var(--space-4); bottom: calc(var(--space-4) + 56px); max-width: 32rem; margin-inline: auto; display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-2) var(--space-4); border-radius: var(--radius-md); background: var(--color-on-surface); color: var(--color-surface); }
 .has-nav .snackbar { bottom: calc(var(--space-4) + clamp(56px, (20rem - 100vw) * 999, var(--nav-two-rows))); }
 @media (min-width: 48rem) { .has-nav .snackbar { bottom: calc(var(--space-4) + 56px); } }
-.snackbar-undo { flex: none; white-space: nowrap; width: auto; margin: 0; min-height: var(--size-target); color: inherit; }
-.snackbar.snackbar-flow { position: sticky; box-sizing: border-box; width: calc(100% - 2 * var(--space-4)); margin-block: var(--space-2); margin-inline: auto; flex-wrap: wrap; }
+.snackbar > span { flex: 1 1 10em; min-width: 0; overflow-wrap: break-word; }
+.snackbar-undo { flex: none; white-space: nowrap; width: auto; margin: 0; margin-inline-start: auto; min-height: var(--size-target); color: inherit; }
+.snackbar.snackbar-flow { position: sticky; box-sizing: border-box; width: calc(100% - 2 * var(--space-4)); margin-block: var(--space-2); margin-inline: auto; }
 /* a title or message the form goes to is not flush with the top edge */
 .ec-form .block-title, .ec-form .banner { scroll-margin-block-start: var(--space-4); }
-.snackbar-flow > span { flex: 1 1 10em; min-width: 0; }
-.snackbar-flow .snackbar-undo { margin-inline-start: auto; }
 /* the emergency form under the notice: the added end button follows its warning line (EMERGENCY-FORM-END section 4) */
 .ec-end { display: flex; flex-direction: column; gap: var(--space-4); }
 /* a field the form goes to stops above the bottom bar, not behind it */
@@ -385,7 +385,9 @@ html[data-ui-mode='calm'] .look-name { font-size: var(--type-calm-body-size); li
 .ec-item > span { flex: 1 1 8em; min-width: 0; overflow-wrap: break-word; }
 .ec-item .ec-button { width: auto; margin: 0; flex: none; overflow-wrap: normal; word-break: keep-all; }
 h2.ec-label { font-size: inherit; line-height: inherit; }
-.snackbar-inline { display: flex; align-items: center; gap: var(--space-3); }
+.snackbar-inline { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+.snackbar-inline > span { flex: 1 1 10em; min-width: 0; overflow-wrap: break-word; }
+.snackbar-inline > .btn { flex: none; width: auto; margin: 0; margin-inline-start: auto; }
 
 /* S5-B3: the Home entry "Emergency card" and the "Call <name>" link, 56 high in Standard and 64 in Calm (OD-023), from the tokens; they grow with the text, never a fixed height */
 .licences { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; margin: 0; }
@@ -725,7 +727,14 @@ html[data-ui-mode='calm'] .btn.review-more-button { min-height: 64px; }
 .review { padding-inline: clamp(8px, (100vw - 17rem) * 999, var(--space-4)); }
 .calm-main > .review-main > .review { padding-inline: clamp(0px, (100vw - 17rem) * 999, var(--space-4)); }
 .review-read { padding-inline: clamp(8px, (100vw - 17rem) * 999, var(--space-4)); container-type: inline-size; }
-@container (max-width: 17rem) { .review-read-name { font-weight: 500; } }
+/* Calm: the Calm title size (never under the 22 px floor). The limit is on the read block's own content, 14rem and more at 100% text and 8.5 to 13rem where large text needs the step (section 152). */
+html[data-ui-mode='calm'] .review-read-name { font-size: var(--type-calm-title-size); line-height: var(--type-calm-title-line); }
+@container (max-width: 13.5rem) {
+  .review-read-name { font-weight: 500; }
+  html[data-ui-mode='calm'] .review-read-name { font-size: var(--type-calm-body-size); line-height: var(--type-calm-body-line); }
+}
+/* At the Calm sizes that is not enough on a 320 px phone at 200% ("Triglycerides" needs 277 px of 272): the block also reaches 8 px into the page's side space, as the summary cards do. */
+html[data-ui-mode='calm'] .review-read { margin-inline: clamp(-8px, (100vw - 17rem) * 999, 0px); }
 .review-read-unit { display: inline-block; }
 .review-dialog { width: calc(100% - 2 * clamp(8px, (100vw - 17rem) * 999, var(--space-4))); padding-inline: clamp(8px, (100vw - 17rem) * 999, var(--space-5)); }
 @media (min-width: 80rem) { html:not([data-ui-mode='calm']) .review-dialog { position: fixed; inset-block: 0; inset-inline: auto 0; margin: 0; width: 28rem; max-width: 28rem; height: 100%; max-height: 100%; border-radius: 0; } }

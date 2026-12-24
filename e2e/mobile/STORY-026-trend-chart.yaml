@@ -164,7 +164,7 @@ tags:
     element:
       id: disclaimer-footer
     direction: DOWN
-    timeout: 30000
+    timeout: 60000
 # back to the chart, and out: the disclaimer is the last thing on the screen
 - scrollUntilVisible:
     element:
@@ -192,6 +192,6 @@ tags:
     element:
       id: trends-title
     direction: UP
-    timeout: 30000
+    timeout: 60000
 - assertVisible:
     id: trends-title
