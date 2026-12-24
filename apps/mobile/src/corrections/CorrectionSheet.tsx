@@ -192,7 +192,7 @@ function Value(p: StepProps & { v: CorrectionValue }) {
   const stored = useNow(v);
   // the title takes focus when the step opens, unless something else is to be spoken
   const [titled] = useState(() => !st.problem && !p.returning);
-  const spoken = [readLabel(t, m, word), unverified ? t('status.unverified') : null, corrected ? t('changes.corrected') : null].filter(Boolean).join(', ');
+  const spoken = [readLabel(t, m, word, unverified), corrected ? t('changes.corrected') : null].filter(Boolean).join(', ');
   return (
     <View>
       <Title testID="value-title" focus={titled && !st.done}>{m.name}</Title>

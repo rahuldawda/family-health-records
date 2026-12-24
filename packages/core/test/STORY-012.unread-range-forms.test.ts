@@ -61,6 +61,10 @@ describe('STORY-012 traps: everything else stays unread, with the printed words 
     const r = parsed([cells('Total Cholesterol', '182', '', range)])[0];
     expect([r?.ref_low ?? null, r?.ref_high ?? null]).toEqual([null, null]);
   });
+  // rows the parser keeps with no unit at all, so that a unit on the range has nothing to agree with
+  it.each([['A/G Ratio', '1.4'], ['Urine pH', '6.0'], ['Cholesterol/HDL Ratio', '4.2']])('STORY-012 %s %s with no unit takes no limit from "3 - 5 mg/dL"', (name, v) => {
+    expect(row(name, v, '', '3 - 5 mg/dL')).toMatchObject({ unit_text: null, ref_range_text: '3 - 5 mg/dL', ref_low: null, ref_high: null });
+  });
   it('STORY-012 a second band under a range with its unit still leaves both unread', () => {
     const r = parsed([cells('Haemoglobin', '13.2', 'g/dL', '13 - 17 g/dL'), cells('', '', '', 'Female: 12 - 15 g/dL')])[0];
     expect(r).toMatchObject({ ref_low: null, ref_high: null, range_continues: true });

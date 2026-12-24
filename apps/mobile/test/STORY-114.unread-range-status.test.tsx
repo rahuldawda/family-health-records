@@ -37,7 +37,7 @@ describe('STORY-114 a number beside a printed range the app cannot read, on the 
     expect(textOf(el('value-read-range').children)).toContain('Desirable');
     expect(byTestId(tree, 'value-read-status')).toBeNull();
     const spoken = String(el('value-read').props.accessibilityLabel);
-    expect(spoken).toContain('review.read.labelNoStatus');
+    expect(spoken).toContain('review.read.checkedNoStatus');
     expect(spoken).not.toMatch(/status\.noRange/);
   });
 });
