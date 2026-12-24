@@ -36,7 +36,7 @@ function dump() {
 }
 const byId = (d, id) => d.app.find((n) => n.id === id);
 const valueLabel = (d) => d.app.find((n) => n.text === 'Value');
-const shown = () => /mInputShown=true/.test(sh('dumpsys input_method | grep -m1 mInputShown'));
+const shown = () => sh('dumpsys input_method | grep -o "mInputShown=[a-z]*"').split('\n')[0] === 'mInputShown=true';
 const tap = (n) => sh(`input tap ${Math.round((n.box.l + n.box.r) / 2)} ${Math.round((n.box.t + n.box.b) / 2)}`);
 const swipe = (from, to) => { sh(`input swipe 160 ${from} 160 ${to} 400`); sleep(1); };
 
@@ -46,18 +46,18 @@ function find(id) {
   for (let i = 0; i < 16; i += 1) {
     const d = dump(); const n = byId(d, id); const limit = d.kbdTop ?? 640;
     if (n && n.box.h >= 30 && n.box.b <= limit) return n;
-    const low = limit - 20; const high = Math.max(60, low - 160);
+    const low = Math.min(limit, 600) - 20; const high = Math.max(60, low - 160);
     if (i < 8) swipe(low, high); else swipe(high, low);
   }
   throw new Error(`${id} not found`);
 }
 
-const TAGS = 'input_focus InputMethodManager InputMethodManagerService ImeTracker InsetsController ImeBackDispatcher RemoteInputConnectionImpl InputConnectionWrapper GoogleInputMethodService ReactEditText ViewRootImpl';
+const TAGS = 'input_focus InputMethodManager InputMethodManagerService ImeTracker InsetsController WindowManager InputMethodService GoogleInputMethodService ImeBackDispatcher ReactEditText RemoteInputConnectionImpl';
 function evidence(name, raw, log) {
   const group = (n, text) => out(`::group::DIAG ${label} ${name}: ${n}\n${text}\n::endgroup::`);
   group('logcat of the opening', log);
   group('device samples of mInputShown', raw);
-  group('window focus', sh("dumpsys window | grep -E 'mCurrentFocus|mFocusedApp|mImeInputTarget|mImeLayeringTarget|mImeControlTarget|type=ime|InputMethod' | head -60"));
+  group('window focus', sh("dumpsys window | grep -E 'mCurrentFocus|mFocusedApp|mImeInputTarget|mImeLayeringTarget|mImeControlTarget|type=ime|InputMethod' || true"));
   group('dumpsys input_method', sh('dumpsys input_method'));
 }
 
@@ -65,7 +65,7 @@ function evidence(name, raw, log) {
 function open(option) {
   sh('logcat -b all -c');
   const x = Math.round((option.box.l + option.box.r) / 2); const y = Math.round((option.box.t + option.box.b) / 2);
-  const raw = sh(`date +%s.%N; input tap ${x} ${y}; i=0; while [ $i -lt 40 ]; do echo "S $(date +%s.%N) $(dumpsys input_method | grep -m1 -o 'mInputShown=[a-z]*')"; i=$((i+1)); done`);
+  const raw = sh(`date +%s.%N; input tap ${x} ${y}; i=0; while [ $i -lt 40 ]; do echo "S $(date +%s.%N) $(dumpsys input_method | grep -o 'mInputShown=[a-z]*' | tr '\\n' ' ')"; i=$((i+1)); done`);
   const lines = raw.split('\n');
   const tapAt = Number(lines[0]);
   const samples = lines.filter((l) => l.startsWith('S ')).map((l) => { const [, t, s] = l.split(' '); return { t: Number(t), on: s === 'mInputShown=true' }; });
@@ -73,7 +73,8 @@ function open(option) {
   const log = sh(`logcat -d -v epoch -b events,main,system -s ${TAGS}`);
   const first = samples.find((s) => s.on);
   const step = samples.length > 1 ? Math.round(((samples.at(-1).t - samples[0].t) / (samples.length - 1)) * 1000) : null;
-  return { tapToShownMs: first ? Math.round((first.t - tapAt) * 1000) : null, step, raw, log };
+  const window2s = log.split('\n').filter((l) => { const t = Number(/^\s*(\d+\.\d+)/.exec(l)?.[1]); return t >= tapAt - 0.1 && t <= tapAt + 2; });
+  return { tapToShownMs: first ? Math.round((first.t - tapAt) * 1000) : null, step, raw, log: `tap at ${tapAt}, ${window2s.length} lines to 2 s later\n${window2s.join('\n')}` };
 }
 
 const results = [];
@@ -81,7 +82,7 @@ let compared = false;
 out(`DIAG REASON ${label}: screen ${sh('wm size').trim()}, font_scale ${sh('settings get system font_scale').trim()}`);
 const started = Date.now();
 for (let n = 1; n <= tries && Date.now() - started < 45 * 60_000; n += 1) {
-  const r = { n, saveFirst: n % 2 === 0, fails: [] };
+  const r = { n, saveFirst: process.env.DIAG_SAVEFIRST !== 'no' && n % 2 === 0, fails: [] };
   results.push(r);
   try {
     tap(find('value-correct')); sleep(1);
@@ -93,6 +94,7 @@ for (let n = 1; n <= tries && Date.now() - started < 45 * 60_000; n += 1) {
     const o = open(option);
     r.tapToShownMs = o.tapToShownMs; r.step = o.step;
     r.open = shown();
+    if (r.open && !(r.tapToShownMs <= 1000)) r.fails.push(`keyboard later than 1 s after the tap: ${r.tapToShownMs} ms`);
     if (!r.open) { r.fails.push('keyboard did not open by itself'); out(`DIAG REASON ${label} try ${n}: KEYBOARD NO`); evidence(`try ${n} NO keyboard`, o.raw, o.log); } else if (!compared) { compared = true; evidence(`try ${n} good, to compare`, o.raw, o.log); }
     out(`DIAG LINES ${label} try ${n}: ${o.log.split('\n').filter((l) => /not served|Ignoring|onRequestShow|onRequestHide|onShown|onHidden|onCancelled|onFailed/.test(l) && /dev\.fhr\.app|showSoftInput|not served/.test(l)).map((l) => l.replace(/^\s*\d+\.(\d+)\s+\d+\s+\d+\s+/, '.$1 ').trim()).join(' | ').slice(0, 700)}`);
     if (r.saveFirst) { tap(find('reason-save')); sleep(1.5); tap(find('reason-text')); sleep(1); }

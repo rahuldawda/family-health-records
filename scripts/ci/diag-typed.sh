@@ -270,6 +270,7 @@ group_diag_typed() {
   case "${DIAG_VARIANT}" in
     kbd) diag_kbd; return $? ;;
     reason) diag_reason; return $? ;;
+    reason-final) export DIAG_SAVEFIRST=no; diag_reason; return $? ;;
   esac
   node scripts/ci/diag-typed-server.mjs &
   local server=$!

@@ -37,7 +37,7 @@ function dump() {
 }
 const byId = (d, id) => d.app.find((n) => n.id === id);
 const valueLabel = (d) => d.app.find((n) => n.text === 'Value');
-const shown = () => /mInputShown=true/.test(sh('dumpsys input_method | grep -m1 mInputShown'));
+const shown = () => sh('dumpsys input_method | grep -o "mInputShown=[a-z]*"').split('\n')[0] === 'mInputShown=true';
 const tap = (n) => sh(`input tap ${Math.round((n.box.l + n.box.r) / 2)} ${Math.round((n.box.t + n.box.b) / 2)}`);
 const swipe = (from, to) => { sh(`input swipe 160 ${from} 160 ${to} 400`); sleep(1); };
 
@@ -62,15 +62,26 @@ function screenshot(name) {
   for (const [kind, png] of [['emulator', emu], ['screencap', cap]]) out(`::group::DIAG SHOT ${label} ${name} ${kind} (base64 png, ${png.length} bytes)\n${png.toString('base64').replace(/.{200}/g, '$&\n')}\n::endgroup::`);
 }
 
+const evidenceOf = { hit: false, miss: 0 };
+const TAGS = 'input_focus InputMethodManager InputMethodManagerService ImeTracker InsetsController WindowManager InputMethodService GoogleInputMethodService ImeBackDispatcher ReactEditText RemoteInputConnectionImpl';
+function evidence(name, o) {
+  const group = (n, text) => out(`::group::DIAG ${label} ${name}: ${n}\n${text}\n::endgroup::`);
+  group('logcat, tap to 2 s later', o.window2s);
+  group('device samples of mInputShown', o.raw);
+  group('window focus', sh("dumpsys window | grep -E 'mCurrentFocus|mFocusedApp|mImeInputTarget|mImeLayeringTarget|mImeControlTarget|type=ime|InputMethod' || true"));
+  group('dumpsys input_method', sh('dumpsys input_method'));
+}
+
 // One opening: tap "No, change it", then sample mInputShown on the device, and read the sheet's window focus and the keyboard's own events from logcat
 function open(no) {
   sh('logcat -b all -c');
   const x = Math.round((no.box.l + no.box.r) / 2); const y = Math.round((no.box.t + no.box.b) / 2);
-  const raw = sh(`date +%s.%N; input tap ${x} ${y}; i=0; while [ $i -lt 40 ]; do echo "S $(date +%s.%N) $(dumpsys input_method | grep -m1 -o 'mInputShown=[a-z]*')"; i=$((i+1)); done`).split('\n');
+  const raw = sh(`date +%s.%N; input tap ${x} ${y}; i=0; while [ $i -lt 40 ]; do echo "S $(date +%s.%N) $(dumpsys input_method | grep -o 'mInputShown=[a-z]*' | tr '\\n' ' ')"; i=$((i+1)); done`).split('\n');
   const tapAt = Number(raw[0]);
   const samples = raw.filter((l) => l.startsWith('S ')).map((l) => { const [, t, s] = l.split(' '); return { t: Number(t), on: s === 'mInputShown=true' }; });
   sleep(1);
-  const log = sh('logcat -d -v epoch -b events,main,system -s input_focus ImeTracker').split('\n');
+  const log = sh(`logcat -d -v epoch -b events,main,system -s ${TAGS}`).split('\n');
+  const window2s = log.filter((l) => { const t = Number(/^\s*(\d+\.\d+)/.exec(l)?.[1]); return t >= tapAt - 0.1 && t <= tapAt + 2; }).join('\n');
   const at = (l) => Number(/^\s*(\d+\.\d+)/.exec(l)?.[1]);
   const focusLine = log.find((l) => /Focus entering \S+ dev\.fhr\.app/.test(l) && at(l) >= tapAt);
   const request = log.find((l) => /dev\.fhr\.app:\w+: onRequestShow/.test(l) && at(l) >= tapAt);
@@ -80,7 +91,7 @@ function open(no) {
   const sheet = focusLine ? at(focusLine) : null;
   const ms = (t) => (t && sheet ? Math.round((t - sheet) * 1000) : null);
   const step = samples.length > 1 ? Math.round(((samples.at(-1).t - samples[0].t) / (samples.length - 1)) * 1000) : null;
-  return { polledMs: ms(first?.t), onShownMs: ms(done ? at(done) : null), tapToSheetMs: sheet ? Math.round((sheet - tapAt) * 1000) : null, tapToShownMs: first ? Math.round((first.t - tapAt) * 1000) : null, step, lines: [focusLine, request, done].filter(Boolean) };
+  return { polledMs: ms(first?.t), onShownMs: ms(done ? at(done) : null), tapToSheetMs: sheet ? Math.round((sheet - tapAt) * 1000) : null, tapToShownMs: first ? Math.round((first.t - tapAt) * 1000) : null, step, lines: [focusLine, request, done].filter(Boolean), raw: raw.join('\n'), window2s: `tap at ${tapAt}\n${window2s}` };
 }
 
 const results = []; const ref = { label: 0, field: 0, test: 0 };
@@ -97,6 +108,9 @@ for (let n = 1; n <= tries; n += 1) {
     Object.assign(r, open(no));
     if (n === 1) { for (const l of r.lines) out(`DIAG KBD log: ${l.trim()}`); }
     r.open = shown();
+    if (!r.open && evidenceOf.miss < 3) { evidenceOf.miss += 1; evidence(`try ${n} NO keyboard`, r); }
+    else if (r.open && !evidenceOf.hit) { evidenceOf.hit = true; evidence(`try ${n} good, to compare`, r); }
+    delete r.raw; delete r.window2s;
     if (!r.open) { fail(r, 'keyboard did not open by itself'); screenshot(`try${n}-no-keyboard`); }
     let d = dump();
     r.kbdTop = d.kbdTop; r.at = note(d);
@@ -124,7 +138,7 @@ for (let n = 1; n <= tries; n += 1) {
       // reachable by scrolling: swipe inside the sheet, above the keyboard
       const top = byId(d, 'review-change')?.box.t ?? 40;
       for (let i = 0; i < 4 && !r.save; i += 1) {
-        const bottom = (d.kbdTop ?? 640) - 20;
+        const bottom = Math.min(d.kbdTop ?? 640, 600) - 20;
         swipe(bottom, Math.max(top + 10, bottom - 160));
         d = dump(); save = byId(d, 'review-change-save');
         if (save && save.box.b <= (d.kbdTop ?? 640) && save.box.h >= 40) r.save = 'by scrolling';
@@ -145,7 +159,7 @@ for (let n = 1; n <= tries; n += 1) {
     } else d = dump();
     let cancel = byId(d, 'review-change-cancel');
     for (let i = 0; i < 4 && !(cancel && cancel.box.h >= 40 && cancel.box.b <= (d.kbdTop ?? 640)); i += 1) {
-      const bottom = (d.kbdTop ?? 640) - 20;
+      const bottom = Math.min(d.kbdTop ?? 640, 600) - 20;
       swipe(bottom, Math.max(60, bottom - 160));
       d = dump(); cancel = byId(d, 'review-change-cancel');
     }

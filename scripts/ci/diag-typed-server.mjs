@@ -48,7 +48,7 @@ let openings = 0;
 function opening(name) {
   const group = (n, text) => out(`::group::DIAG ${label} ${name}: ${n}\n${text}\n::endgroup::`);
   group('logcat', adb('shell', 'logcat -d -v threadtime -b events,main,system -s input_focus InputMethodManager InputMethodManagerService ImeTracker InsetsController ImeBackDispatcher RemoteInputConnectionImpl InputConnectionWrapper GoogleInputMethodService ReactEditText ViewRootImpl'));
-  group('window focus', adb('shell', "dumpsys window | grep -E 'mCurrentFocus|mFocusedApp|mImeInputTarget|mImeLayeringTarget|mImeControlTarget|type=ime|InputMethod' | head -60"));
+  group('window focus', adb('shell', "dumpsys window | grep -E 'mCurrentFocus|mFocusedApp|mImeInputTarget|mImeLayeringTarget|mImeControlTarget|type=ime|InputMethod' || true"));
   group('dumpsys input_method', adb('shell', 'dumpsys', 'input_method'));
 }
 
