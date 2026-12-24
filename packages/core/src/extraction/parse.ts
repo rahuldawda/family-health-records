@@ -42,10 +42,11 @@ const RE_QUALIFIER_TOKEN = /^(?:<=|>=|<|>|\u2264|\u2265)$/;
 const RE_NUM = new RegExp(`^${NUM}$`);
 const RE_QUALIFIED = new RegExp(`^(<=|>=|<|>|\u2264|\u2265)\\s?(${NUM})$`);
 const RE_TEXT_RANGE = new RegExp(`^\\d+(?:\\.\\d+)?\\s?-\\s?\\d+(?:\\.\\d+)?$`);
-const RE_RANGE_BETWEEN = new RegExp(`^(${NUM})\\s*(?:-|\u2013|\u2014|to)\\s*(${NUM})$`, 'i');
-const RE_RANGE_ONE_SIDED = new RegExp(`^(<=|>=|<|>|\u2264|\u2265)\\s*(${NUM})$`);
+/** A range between two numbers or behind a sign, then nothing or a space and the row's own unit. */
+const RE_RANGE_BETWEEN = new RegExp(`^(${NUM})\\s*(?:-|\u2013|\u2014|to)\\s*(${NUM})(?: (\\S.*))?$`, 'i');
+const RE_RANGE_ONE_SIDED = new RegExp(`^(<=|>=|<|>|\u2264|\u2265)\\s*(${NUM})(?: (\\S.*))?$`);
 /** The whole printed range in words (clinical ruling, 23 Dec 2026): a plain number, then nothing or the row's own unit. As with the signs, a bound does not record whether it includes its number. */
-const RE_RANGE_WORDS = /^(below|less than|up to|above|more than) (\d+(?:\.\d+)?)(?: (\S.*))?$/i;
+const RE_RANGE_WORDS = /^(below|less than|up ?to|above|more than) (\d+(?:\.\d+)?)(?: (\S.*))?$/i;
 const RE_UNIT_SHAPE = /^[\w.\u00b5\u03bc%*^]*\/[\w.\u00b5\u03bc^*]+$|^%$/;
 const RE_FLAG = /^(?:H|L|HH|LL|High|Low|HIGH|LOW|\(H\)|\(L\)|\*|\u2191|\u2193)$/;
 const RE_PAGE_FOOTER = /\bpage\s+\d+\s*(?:of|\/)\s*\d+\b/i;
@@ -145,12 +146,19 @@ interface Tail { flag: string | null; unit: [number, number] | null; range: { a:
 
 function parseRange(text: string, unitText: string | null): { low: number | null; high: number | null; reversed?: boolean } | null {
   const t = text.trim();
+  // a unit at the end of a range must be the value's own, or the range is not read
+  const own = (unit: string | undefined): boolean => unit === undefined || (unitText !== null && foldUnit(unit) === foldUnit(unitText));
   let m = RE_RANGE_BETWEEN.exec(t);
-  if (m) { const lo = num(m[1]!); const hi = num(m[2]!); return lo <= hi ? { low: lo, high: hi } : { low: null, high: null, reversed: true }; } // a reversed range is kept as printed, with no bounds, and shown for review
+  if (m && own(m[3])) {
+    const lo = num(m[1]!); const hi = num(m[2]!);
+    if (lo <= hi) return { low: lo, high: hi };
+    // a reversed range is kept as printed, with no bounds, and shown for review; one with a unit stays unread, so its printed words are not dropped
+    if (m[3] === undefined) return { low: null, high: null, reversed: true };
+  }
   m = RE_RANGE_ONE_SIDED.exec(t);
-  if (m) return m[1] === '<' || m[1] === '<=' || m[1] === '\u2264' ? { low: null, high: num(m[2]!) } : { low: num(m[2]!), high: null };
+  if (m && own(m[3])) return m[1] === '<' || m[1] === '<=' || m[1] === '\u2264' ? { low: null, high: num(m[2]!) } : { low: num(m[2]!), high: null };
   const w = RE_RANGE_WORDS.exec(t);
-  if (w && (w[3] === undefined || (unitText !== null && foldUnit(w[3]) === foldUnit(unitText)))) return /^(?:above|more than)$/i.test(w[1]!) ? { low: num(w[2]!), high: null } : { low: null, high: num(w[2]!) };
+  if (w && own(w[3])) return /^(?:above|more than)$/i.test(w[1]!) ? { low: num(w[2]!), high: null } : { low: null, high: num(w[2]!) };
   if (isOrdinal(t)) return { low: null, high: null };
   return null;
 }
