@@ -108,18 +108,24 @@ export function UploadReview(p: UploadReviewProps) {
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
   const warningY = useRef(0);
   const onWarningLayout = (e: LayoutChangeEvent) => { warningY.current = e.nativeEvent.layout.y; };
+  const toNote = () => scroller.current?.scrollTo?.({ y: Math.max(0, warningY.current - space[4]), animated: true });
   // one press is enough: a press that finds the check unfinished is kept, and acted on when it ends; a field changed or Cancel drops it
   const kept = gate.kept();
   const send = () => p.onSave(values());
+  // what a kept press was made against: the warning on screen then, and which check it waits for
+  const pressedAt = useRef({ warning: '', content: false, file: false });
   const act = (by: 'report' | 'anyway') => {
     if (off || kept !== null) return;
     setPressed(by);
-    // "Save anyway" answers the warning that is on screen, so it asks nothing new
-    if (by === 'report') askContent(form);
+    // a field typed in and not yet left is checked first, for both buttons
+    askContent(form);
     if (reason !== null) { setTouched(true); return; }
     const answered = gate.answer();
     if (by === 'report' && fileView !== null) { toWarning(); return; }
-    if (p.checking === true || (fileView === null && gate.running())) { gate.keep(by); AccessibilityInfo.announceForAccessibility(t('upload.repeat.checking')); return; }
+    if (p.checking === true || (fileView === null && gate.running())) {
+      pressedAt.current = { warning: JSON.stringify([chosenId, view]), content: gate.running(), file: p.checking === true };
+      gate.keep(by); AccessibilityInfo.announceForAccessibility(t('upload.repeat.checking')); return;
+    }
     if (by === 'report' && answered?.ok && answered.match !== null) { toWarning(); return; }
     send();
   };
@@ -130,7 +136,11 @@ export function UploadReview(p: UploadReviewProps) {
     if (kept === null || checking) return;
     gate.drop();
     if (off || reason !== null) return;
-    if (view !== null && (kept === 'report' || fileView === null && sameAs !== null)) { toWarning(); return; }
+    // never saved on a check that failed: the note is shown, and the next press saves
+    const at = pressedAt.current;
+    if ((at.content && fileView === null && content?.ok === false) || (at.file && p.duplicates?.ok === false)) { toNote(); return; }
+    // "Save anyway" counts only for the warning it was pressed on
+    if (view !== null && (kept === 'report' || JSON.stringify([chosenId, view]) !== at.warning)) { toWarning(); return; }
     send();
   });
   const anywayHint = [!p.online ? t('upload.offlineSavePhone') : null, reason !== null || checking ? reasonText : null].filter(Boolean).join('. ') || undefined;
@@ -141,10 +151,12 @@ export function UploadReview(p: UploadReviewProps) {
   // a warning that appears after a re-check is not on screen when the page opens, so it is said once (contract section 6)
   const wasChecking = useRef(false);
   const sentence = view ? sentenceOf(t, view) : '';
+  // a check that failed after the page opened is said too
+  const said = sentence || (checkFailed ? t('upload.repeat.failed') : '');
   useEffect(() => {
-    if (wasChecking.current && !checking && sentence !== '') void AccessibilityInfo.announceForAccessibility(sentence);
+    if (wasChecking.current && !checking && said !== '') void AccessibilityInfo.announceForAccessibility(said);
     wasChecking.current = checking;
-  }, [checking, sentence]);
+  }, [checking, said]);
 
   const pickPerson = (id: string) => {
     if (!form || locked) return;

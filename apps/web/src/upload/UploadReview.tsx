@@ -92,18 +92,24 @@ export function UploadReview(p: UploadReviewProps) {
   const values = () => (form ? valuesOf(form, today, !calm) : undefined);
   // only the warning is in the way: the pinned Save report takes the person to it (it may be far above), with the focus on "Skip"
   const toWarning = () => { const b = document.querySelector<HTMLElement>('[data-testid="upload-repeat-skip"]'); if (b) { b.scrollIntoView({ block: 'center' }); b.focus(); } };
+  const toNote = () => document.querySelector<HTMLElement>('[data-testid="upload-repeat"]')?.scrollIntoView?.({ block: 'center' });
   // one press is enough: a press that finds the check unfinished is kept, and acted on when it ends; a field changed or Cancel drops it
   const kept = gate.kept();
   const send = () => p.onSave(values());
+  // what a kept press was made against: the warning on screen then, and which check it waits for
+  const pressedAt = useRef({ warning: '', content: false, file: false });
   const act = (by: 'report' | 'anyway') => {
     if (off || kept !== null) return;
     setPressed(by);
-    // "Save anyway" answers the warning that is on screen, so it asks nothing new
-    if (by === 'report') askContent(form);
+    // a field typed in and not yet left is checked first, for both buttons
+    askContent(form);
     if (reason !== null) { setTouched(true); return; }
     const answered = gate.answer();
     if (by === 'report' && fileView !== null) { toWarning(); return; }
-    if (p.checking === true || (fileView === null && gate.running())) { gate.keep(by); return; }
+    if (p.checking === true || (fileView === null && gate.running())) {
+      pressedAt.current = { warning: JSON.stringify([chosenId, view]), content: gate.running(), file: p.checking === true };
+      gate.keep(by); return;
+    }
     if (by === 'report' && answered?.ok && answered.match !== null) { toWarning(); return; }
     send();
   };
@@ -114,7 +120,11 @@ export function UploadReview(p: UploadReviewProps) {
     if (kept === null || checking) return;
     gate.drop();
     if (off || reason !== null) return;
-    if (view !== null && (kept === 'report' || fileView === null && sameAs !== null)) { toWarning(); return; }
+    // never saved on a check that failed: the note is shown, and the next press saves
+    const at = pressedAt.current;
+    if ((at.content && fileView === null && content?.ok === false) || (at.file && p.duplicates?.ok === false)) { toNote(); return; }
+    // "Save anyway" counts only for the warning it was pressed on
+    if (view !== null && (kept === 'report' || JSON.stringify([chosenId, view]) !== at.warning)) { toWarning(); return; }
     send();
   });
   const reasonText = reason === 'type' ? t('upload.type.reason') : reason === 'date' ? t('upload.date.reason') : reason === 'name' ? t('upload.nameAnswer') : view !== null && !checking ? t('upload.repeat.reason') : null;
@@ -124,10 +134,12 @@ export function UploadReview(p: UploadReviewProps) {
   const wasChecking = useRef(false);
   const [repeatNote, setRepeatNote] = useState('');
   const sentence = view ? sentenceOf(t, view) : '';
+  // a check that failed after the page opened is said too
+  const said = sentence || (checkFailed ? t('upload.repeat.failed') : '');
   useEffect(() => {
-    if (wasChecking.current && !checking) setRepeatNote(sentence);
+    if (wasChecking.current && !checking) setRepeatNote(said);
     wasChecking.current = checking;
-  }, [checking, sentence]);
+  }, [checking, said]);
 
   const pickPerson = (id: string) => {
     if (!form || locked) return;
@@ -229,7 +241,7 @@ export function UploadReview(p: UploadReviewProps) {
       ) : null}
       {!form ? lines : null}
       <RepeatWarning view={view} failed={checkFailed && p.checking !== true} checking={p.checking === true && !p.unsure} who={who} saving={p.saving} pressed={pressed} blocked={reason !== null || p.checking === true || !p.online} describedBy={[!p.online ? 'upload-offline-reason' : null, reason !== null ? 'upload-save-reason' : null].filter(Boolean).join(' ') || undefined} look={p.look} onSkip={() => p.onSkip?.()} onSaveAnyway={clickAnyway} />
-      <div role="status" aria-live="polite" className="visually-hidden">{(sentence !== '' && repeatNote) || (form && announce && bannerOpen(form) ? t('upload.nameMismatch', { named: personName(form.namedId!), chosen: who }) : '')}</div>
+      <div role="status" aria-live="polite" className="visually-hidden">{(said !== '' && repeatNote) || (form && announce && bannerOpen(form) ? t('upload.nameMismatch', { named: personName(form.namedId!), chosen: who }) : '')}</div>
       {p.failed ? <p className="banner banner-error" role="alert" data-testid="upload-save-failed">{p.failure === 'limit' ? t('upload.saveLimit') : t('upload.saveFailed')}</p> : null}
       {unsureShown ? <p id="upload-save-unsure" className="banner" role="status" data-testid="upload-save-unsure">{t('upload.saveUnsure')}</p> : null}
       {/* not with the sentence above: choosing the file again could then make a second copy */}

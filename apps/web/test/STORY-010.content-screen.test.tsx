@@ -93,7 +93,7 @@ async function changed(first: typeof match | typeof none = none) {
 }
 
 describe('STORY-010 AC-4 web: one press on Save is enough', () => {
-  it.each([['no repeat', none], ['a failed check', { ok: false }]])('STORY-010 pressed during the check, then %s: saved once, without a second press', async (_n, result) => {
+  it.each([['no repeat', none]])('STORY-010 pressed during the check, then %s: saved once, without a second press', async (_n, result) => {
     const s = await changed();
     (await s.el('upload-save'))['onClick']();
     expect((await s.el('upload-save'))['aria-busy']).toBe(true);
@@ -117,6 +117,34 @@ describe('STORY-010 AC-4 web: one press on Save is enough', () => {
     (await s.el('upload-lab'))['onChange']({ target: { value: 'Third Lab' } });
     await s.answer(none);
     expect(onSave).not.toHaveBeenCalled();
+  });
+  it('STORY-010 pressed during the check, then a failed check: nothing saved, the note shows, the second press saves', async () => {
+    const s = await changed();
+    (await s.el('upload-save'))['onClick']();
+    await s.answer({ ok: false });
+    expect(onSave).not.toHaveBeenCalled();
+    expect((await s.warning())['failed']).toBe(true);
+    (await s.el('upload-save'))['onClick']();
+    expect(onSave).toHaveBeenCalledTimes(1);
+  });
+  it.each([['another report', { ok: true, match: { lab: 'Other Lab', date: '2026-06-14' } }], ['a failed check', { ok: false }]])('STORY-010 a kept "Save anyway" does not count for %s', async (_n, result) => {
+    const s = await changed(match);
+    (await s.warning())['onSaveAnyway']();
+    await s.answer(result);
+    expect(onSave).not.toHaveBeenCalled();
+  });
+  it('STORY-010 "Save anyway" with the lab retyped and not left: checked first, and another report is shown instead of saving', async () => {
+    let answer!: (c: unknown) => void;
+    sameContent.mockImplementation(() => new Promise((r) => { answer = r; }));
+    const s = screen(match);
+    (await s.el('upload-lab'))['onChange']({ target: { value: 'Other Lab' } });
+    (await s.warning())['onSaveAnyway']();
+    expect(sameContent).toHaveBeenCalledTimes(1);
+    expect(onSave).not.toHaveBeenCalled();
+    answer({ ok: true, match: { lab: 'Other Lab', date: '2026-06-14' } }); await new Promise((r) => setTimeout(r, 0)); await s.draw(); await s.draw();
+    expect(onSave).not.toHaveBeenCalled();
+    (await s.warning())['onSaveAnyway']();
+    expect(onSave).toHaveBeenCalledTimes(1);
   });
   it('STORY-010 a warning on screen stays while its fields are checked again, and "Save anyway" pressed then is kept', async () => {
     const s = await changed(match);
