@@ -80,6 +80,8 @@ export function TrendsPage(p: TrendsPageProps) {
     stack.current = [...stack.current.slice(0, stack.current.length), n];
     history.pushState({ fhrTrends: stack.current.length - 1 }, '');
     setNav(n);
+    // A new step opens at its top. The push above has kept the list's own place, which the browser gives back on Back.
+    window.scrollTo?.(0, 0);
   }, []);
   useEffect(() => {
     const on = () => { const d = (history.state as { fhrTrends?: number } | null)?.fhrTrends ?? 0; setNav(stack.current[d] ?? first); stack.current = stack.current.slice(0, d + 1); };
@@ -143,7 +145,7 @@ export function TrendsPage(p: TrendsPageProps) {
         key={nav.plan.kind === 'test' ? nav.plan.code : nav.plan.key} plan={nav.plan} series={data.series} rows={data.rows} personId={data.personId} person={person} calm={calm}
         online={p.online} wide={wide} onBack={back}
         personName={me?.name ?? ''} correct={mayCorrect ? { token: getToken } : undefined} loadCorrected={loadCorrected} onChanged={() => void store.refresh()} read={async (markers) => { const tk = await getToken(); return tk ? chartApi.chartValues(tk, data.personId, markers) : { ok: false as const, status: 401, code: 'forbidden' as const, messageKey: 'chart.forbidden' }; }} loadDocs={async (ids) => { const tk = await getToken(); const r = tk ? await documentApi.documentInfo(tk, ids) : null; return r && r.ok ? r.docs : []; }} onSee={onSee}
-        onOpenOwn={(code) => { stack.current[stack.current.length - 1] = { k: 'trend', plan: { kind: 'test', code } }; history.replaceState({ fhrTrends: stack.current.length - 1 }, ''); setNav({ k: 'trend', plan: { kind: 'test', code } }); }}
+        onOpenOwn={(code) => { stack.current[stack.current.length - 1] = { k: 'trend', plan: { kind: 'test', code } }; history.replaceState({ fhrTrends: stack.current.length - 1 }, ''); setNav({ k: 'trend', plan: { kind: 'test', code } }); window.scrollTo?.(0, 0); }}
       />
       {seeing && reportApi && seeing.documentId ? <SeeOnReport documentId={seeing.documentId} pageNo={seeing.pageNo ?? 1} valueId={seeing.id} api={reportApi} token={getToken} online={p.online} look={calm ? 'calm' : 'standard'} onClose={() => setSeeing(null)} /> : null}
     </>);
