@@ -110,6 +110,9 @@ jobs:
           java-version: ${{ env.JAVA_VERSION }}
       # Read-only on pull requests and read-write on main (the action's default), so PRs reuse main's cache.
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      # Maven Central answers the shared runners with 429 and Gradle goes to no other repository after one: its artifacts come from Google's hosted copy in CI (docs/CI.md, "Maven Central mirror in CI").
+      - name: Maven Central mirror for every Gradle call of this job
+        run: mkdir -p "${HOME}/.gradle/init.d" && cp scripts/ci/gradle-central-mirror.init.gradle "${HOME}/.gradle/init.d/"
       - name: Android SDK platform and build tools
         timeout-minutes: 10
         run: |

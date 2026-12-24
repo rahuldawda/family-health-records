@@ -251,6 +251,7 @@ jobs:
           node --test scripts/ci/check-build-values.test.mjs scripts/ci/workflow-checkout-order.test.mjs
           node --test scripts/ci/consent-signoffs.test.mjs
           node --test scripts/ci/assert-export-corrections.test.mjs scripts/ci/summary-hierarchy.test.mjs scripts/ci/telemetry-trap.test.mjs
+          node --test scripts/ci/instrumented-tests.test.mjs
           node scripts/ci/consent-signoffs.mjs check
       - name: Expo-pinned packages match the Expo SDK (docs/CI.md, "Expo-pinned packages")
         if: needs.changes.outputs.lint_types != 'false'
@@ -882,6 +883,9 @@ jobs:
           java-version: ${{ env.JAVA_VERSION }}
       # Read-only on pull requests and read-write on main (the action's default), so PRs reuse main's cache.
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      # Maven Central answers the shared runners with 429 and Gradle goes to no other repository after one: its artifacts come from Google's hosted copy in CI (docs/CI.md, "Maven Central mirror in CI").
+      - name: Maven Central mirror for every Gradle call of this job
+        run: mkdir -p "${HOME}/.gradle/init.d" && cp scripts/ci/gradle-central-mirror.init.gradle "${HOME}/.gradle/init.d/"
       - name: Android SDK platform and build tools
         timeout-minutes: 10
         run: |
@@ -961,6 +965,17 @@ jobs:
       - name: Audit Gradle dependencies (osv-scanner)
         timeout-minutes: 6
         run: bash scripts/ci/gradle-audit.sh
+      # The test APK of the intake module's instrumented tests, built here so that the android part which runs them needs no Gradle and no download (Maven Central answered it with 429:
+      # job 159214883101). Its test-only dependencies are not shipped; the APK goes into the hand-over artifact.
+      - name: Instrumented test APK of the intake module
+        timeout-minutes: 15
+        run: |
+          set -euo pipefail
+          cd apps/mobile/android
+          bash "${GITHUB_WORKSPACE}/scripts/ci/retry.sh" --label gradle-androidtest --class network --delay 60 -- ./gradlew :fhr-intake:assembleDebugAndroidTest --no-daemon --build-cache --console=plain -Dorg.gradle.internal.repository.max.tentatives=6 -Dorg.gradle.internal.repository.initial.backoff=2000 -PreactNativeArchitectures=x86_64 "-Ppdfium.archives=${RUNNER_TEMP}/pdfium"
+          mapfile -t apks < <(find "${GITHUB_WORKSPACE}/apps/mobile/modules/fhr-intake/android/build/outputs/apk/androidTest" -name '*.apk' -type f)
+          [ "${#apks[@]}" -eq 1 ] || { echo "::error::expected exactly one instrumented test APK, found ${#apks[@]}"; exit 1; }
+          echo "INTAKE_TEST_APK=${apks[0]}" >> "${GITHUB_ENV}"
       - name: Locate the APK
         run: |
           set -euo pipefail
@@ -1012,6 +1027,7 @@ jobs:
           set -euo pipefail
           mkdir -p "${RUNNER_TEMP}/android-e2e"
           cp "${APK_PATH}" "${RUNNER_TEMP}/android-e2e/app-e2e.apk"
+          cp "${INTAKE_TEST_APK}" "${RUNNER_TEMP}/android-e2e/intake-androidTest.apk"
           cp "${RUNNER_TEMP}/web-decisions.json" "${RUNNER_TEMP}/android-e2e/web-decisions.json"
           printf 'SUPABASE_PUBLISHABLE_KEY=%s\nE2E_STORAGE_HOST=%s\n' "${SUPABASE_PUBLISHABLE_KEY}" "${E2E_STORAGE_HOST}" > "${RUNNER_TEMP}/android-e2e/build-inputs.env"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -1063,9 +1079,6 @@ jobs:
         with:
           distribution: temurin
           java-version: ${{ env.JAVA_VERSION }}
-      # Read-only on pull requests and read-write on main (the action's default), so PRs reuse main's cache.
-      - if: steps.part.outputs.gradle == 'true'
-        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
       - name: Android SDK platform and build tools
         timeout-minutes: 10
         run: |
@@ -1174,23 +1187,7 @@ jobs:
             exit 1
           fi
           echo "APK_PATH=${RUNNER_TEMP}/android-e2e/app-e2e.apk" >> "${GITHUB_ENV}"
-      - if: steps.part.outputs.gradle == 'true'
-        name: PDFium archives for the Gradle build (same check as the build job)
-        timeout-minutes: 5
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: node scripts/ci/verify-pdfium.mjs --lock apps/mobile/modules/fhr-pdf/pdfium.lock.json --dir "${RUNNER_TEMP}/pdfium" --download
-      # The engine self-test of the E2E build runs these synthetic files; the web code's decisions for the same files are what its report is compared with (gate 3).
-      - if: steps.part.outputs.gradle == 'true'
-        name: Engine fixtures for the generated project
-        run: |
-          set -euo pipefail
-          node scripts/ci/write-engine-fixtures.mjs
-          node scripts/ci/engine-decisions.mjs --out "${RUNNER_TEMP}/web-decisions.json"
-      - if: steps.part.outputs.gradle == 'true'
-        name: Expo prebuild (Android)
-        timeout-minutes: 8
-        run: pnpm --filter @fhr/mobile run prebuild:android
+          echo "A7_TEST_APK=${RUNNER_TEMP}/android-e2e/intake-androidTest.apk" >> "${GITHUB_ENV}"
       - name: Install Maestro (pinned version, checksum verified)
         timeout-minutes: 5
         run: |
