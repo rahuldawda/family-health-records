@@ -8,9 +8,10 @@ const src = new URL('../src/', import.meta.url);
 const found = readdirSync(src, { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.css')).sort().flatMap((f) =>
   [...readFileSync(new URL(f.replaceAll('\\', '/'), src), 'utf8').matchAll(/^\s*@container\s+([^{]*\drem[^{]*?)\s*\{/gm)].map((m) => `${f.replaceAll('\\', '/')}: ${m[1]}`));
 
-/** Probed on 24 Dec 2026 in Chromium, before layout C, 50 loads at CPU 1x and 4x, none stale. In reports.css the container's width changed with the text size, so the stale condition did not arise. */
+/** Probed on 24 Dec 2026 in Chromium, 50 loads at CPU 1x and 4x, none stale. reports.css was probed with layout C, 100% to 200% and back, at 900, 1184 and 1280 (at 1184 its box keeps 864 px while the
+ *  text grows); the others before layout C. */
 const PROBED = [
-  'reports/reports.css: (max-width: 35.99rem)',
+  'reports/reports.css: (max-width: 51.99rem)',
   'styles.css: calm (inline-size >= 48rem)',
   'styles.css: calm (inline-size < 20rem)',
   'styles.css: calm (inline-size < 48rem)',

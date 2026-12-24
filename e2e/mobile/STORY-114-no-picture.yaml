@@ -85,10 +85,10 @@ tags:
       ID: review-crop-retry
 - tapOn:
     id: review-crop-retry
-- extendedWaitUntil:
-    visible:
-      id: review-crop-failed
-    timeout: 60000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: review-crop-failed
 - runFlow:
     file: subflows/find-on-home.yaml
     env:

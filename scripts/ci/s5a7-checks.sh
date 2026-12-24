@@ -193,8 +193,33 @@ a7_canary_check() { # $1: the canary
 
 # R2.4 and L-A7-3: the instrumented tests of IntakeEngine (apps/mobile/modules/fhr-intake/android/src/androidTest, STORY001CopyIntakeTest) on this emulator. A debug build of the module and its test APK: it takes
 # a few minutes, so it runs last. Prints the count of tests, failures and errors from the result files (names of failing tests only, never their messages' contents beyond the assertion text).
+# The test APK that android-build made (A7_TEST_APK, ci.yml): install it and run it with `am instrument`, so the part runs no Gradle and downloads no dependency
+# (docs/CI.md, "Instrumented tests of the intake module"). Command form: https://developer.android.com/studio/test/command-line, "Run tests with adb", read 24 Dec 2026.
+# `am instrument` exits 0 also when a test fails, so only its "OK (n tests)" line passes, with n at least the number of @Test in the sources.
+a7_instrumented_prebuilt() {
+  local apk="${A7_TEST_APK}" src="${A7_TEST_SOURCES:-apps/mobile/modules/fhr-intake/android/src/androidTest}" pkg out want got rc=0
+  echo "--- am instrument of the :fhr-intake test APK (STORY-001.copyIntake)"
+  [ -f "${apk}" ] || { echo "::error title=Instrumented tests::no test APK at ${apk}"; return 1; }
+  pkg="$(aapt2 dump packagename "${apk}")" && [ -n "${pkg}" ] || { echo "::error title=Instrumented tests::could not read the package name of the test APK"; return 1; }
+  want="$(grep -rhE '^[[:space:]]*@Test' "${src}" | wc -l | tr -d ' ')"
+  [ "${want}" -gt 0 ] || { echo "::error title=Instrumented tests::no @Test found under ${src}"; return 1; }
+  adb install -r -t "${apk}" || { echo "::error title=Instrumented tests::the test APK did not install"; return 1; }
+  # the adb shim of adb-bounded.sh limits a shell call to 45 s by default: this one runs every test
+  out="$(ADB_CALL_TIMEOUT="${A7_INSTRUMENT_TIMEOUT:-600}" a7_run "${A7_INSTRUMENT_TIMEOUT:-600}" "am instrument" adb shell am instrument -w "${pkg}/androidx.test.runner.AndroidJUnitRunner")" || rc=$?
+  printf '%s\n' "${out}" | tr -d '\r' | tail -n 80
+  adb uninstall "${pkg}" > /dev/null 2>&1 || true
+  got="$(printf '%s\n' "${out}" | tr -d '\r' | sed -nE 's/^OK \(([0-9]+) tests?\)$/\1/p' | tail -n 1)"
+  if [ "${rc}" -ne 0 ] || [ -z "${got}" ] || [ "${got}" -lt "${want}" ] || grep -qE 'FAILURES!!!|Process crashed|INSTRUMENTATION_(FAILED|ABORTED)' <<< "${out}"; then
+    echo "::error title=Instrumented tests failed::exit ${rc}, tests passed: ${got:-none}, expected at least ${want}"
+    return 1
+  fi
+  echo "instrumented result: ${got} tests passed (${want} in the sources)"
+}
+
 a7_instrumented() {
   local rc=0 n f
+  if [ -n "${A7_TEST_APK:-}" ]; then a7_instrumented_prebuilt; return; fi
+  # no prebuilt APK (the fast loop and a local run, which have the generated project): Gradle builds and runs them
   echo "--- connectedDebugAndroidTest of :fhr-intake (STORY-001.copyIntake)"
   ( cd apps/mobile/android && a7_run "${A7_GRADLE_TIMEOUT:-900}" "gradle connectedDebugAndroidTest of :fhr-intake" bash "${GITHUB_WORKSPACE:-$(git rev-parse --show-toplevel)}/scripts/ci/retry.sh" --label gradle-androidtest -- ./gradlew :fhr-intake:connectedDebugAndroidTest --no-daemon --console=plain ) || rc=$?
   # the result files have spaces in their names ("TEST-emulator-5554 - 16_...xml"): read them NUL-separated and never from stdin (an unquoted loop once read the script's stdin and hung the step for 26 minutes)
@@ -321,7 +346,7 @@ s5a7_checks() {
   fi
 }
 
-# The instrumented tests of the intake module: a Gradle debug build of the module and its test APK, so the part that runs this needs the generated Android project (ci.yml, flag `gradle`).
+# The instrumented tests of the intake module: ci.yml's parts run the test APK of android-build; without it, Gradle and the generated Android project are needed.
 s5a7_instrumented_checks() {
   if [ ! -f e2e/mobile/STORY-001-upload.sh ] || [ ! -d apps/mobile/src/upload ]; then
     echo "::notice title=S5-A7 flows skipped::apps/mobile/src/upload or e2e/mobile/STORY-001-upload.sh is not in this tree; nothing to run."
