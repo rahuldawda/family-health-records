@@ -43,7 +43,7 @@ tags:
     timeout: 8000
     optional: true
 - repeat:
-    times: 6
+    times: 10
     while:
       notVisible:
         id: trend-point-7e000000-0000-4000-8000-00000000040d
@@ -54,14 +54,18 @@ tags:
           direction: DOWN
           timeout: 8000
           optional: true
+      - scrollUntilVisible:
+          element:
+            id: trend-earlier-1
+          direction: UP
+          timeout: 30000
       - tapOn:
           id: trend-earlier-1
-          optional: true
       - scrollUntilVisible:
           element:
             id: trend-point-7e000000-0000-4000-8000-00000000040d
           direction: UP
-          timeout: 8000
+          timeout: 3000
           optional: true
 - assertVisible:
     id: trend-point-7e000000-0000-4000-8000-00000000040d
@@ -92,14 +96,9 @@ tags:
       id: trend-details
     timeout: 15000
 # the chart opens at the latest years and, on a narrow screen, scrolls: go back through them with "Earlier" until the point is in view
-- scrollUntilVisible:
-    element:
-      id: trend-point-7e000000-0000-4000-8000-0000000003ef
-    direction: DOWN
-    timeout: 8000
-    optional: true
+# at 200% text one view holds two years, so 2016 is five taps away: every round must tap, so the button is looked for both ways, and the look up for the point is short (job 159271130776)
 - repeat:
-    times: 6
+    times: 10
     while:
       notVisible:
         id: trend-point-7e000000-0000-4000-8000-0000000003ef
@@ -110,14 +109,18 @@ tags:
           direction: DOWN
           timeout: 8000
           optional: true
+      - scrollUntilVisible:
+          element:
+            id: trend-earlier-1
+          direction: UP
+          timeout: 30000
       - tapOn:
           id: trend-earlier-1
-          optional: true
       - scrollUntilVisible:
           element:
             id: trend-point-7e000000-0000-4000-8000-0000000003ef
           direction: UP
-          timeout: 8000
+          timeout: 3000
           optional: true
 - assertVisible:
     id: trend-point-7e000000-0000-4000-8000-0000000003ef
@@ -178,17 +181,12 @@ tags:
     visible:
       id: trend-table-1
     timeout: 15000
+# at the default speed: a swipe at 90 is a fling of more than one screen of a 320x640 phone, and it went past the place (job 159271130826)
 - scrollUntilVisible:
     element:
       id: trend-table-source-7e000000-0000-4000-8000-0000000003ef-chip-sourceDeleted
     direction: DOWN
-    speed: 90
     timeout: 120000
-    optional: true
-- runFlow:
-    file: subflows/find-on-home.yaml
-    env:
-      ID: trend-table-source-7e000000-0000-4000-8000-0000000003ef-chip-sourceDeleted
 - assertVisible:
     id: trend-table-source-7e000000-0000-4000-8000-0000000003ef-chip-sourceDeleted
 # look where it would be, both ways, before saying it is not there
@@ -206,17 +204,19 @@ tags:
     optional: true
 - assertNotVisible:
     id: trend-row-see-7e000000-0000-4000-8000-0000000003ef
+# the last row of the list: fast to the key under the list, then up at the default speed
+- scrollUntilVisible:
+    element:
+      id: trend-key-1
+    direction: DOWN
+    speed: 90
+    timeout: 60000
+    optional: true
 - scrollUntilVisible:
     element:
       id: trend-row-see-7e000000-0000-4000-8000-00000000040d
-    direction: DOWN
-    speed: 90
-    timeout: 120000
-    optional: true
-- runFlow:
-    file: subflows/find-on-home.yaml
-    env:
-      ID: trend-row-see-7e000000-0000-4000-8000-00000000040d
+    direction: UP
+    timeout: 60000
 - assertVisible:
     id: trend-row-see-7e000000-0000-4000-8000-00000000040d
     text: "See on report.*"

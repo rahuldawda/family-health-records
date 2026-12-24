@@ -55,7 +55,7 @@ test('STORY-103 AC8 system font, only weights 400 500 700, tabular lab values, a
     for (const w of await page.evaluate(() => [...document.querySelectorAll('body *')].filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent?.trim())).map((e) => getComputedStyle(e).fontWeight))) weights.add(w);
   }
   expect([...weights].filter((w) => !['400', '500', '700'].includes(w))).toEqual([]);
-  expect(await page.evaluate(() => getComputedStyle(document.documentElement).fontFamily)).toBe('system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif');
+  expect(await page.evaluate(() => getComputedStyle(document.documentElement).fontFamily.replaceAll('"', ''))).toBe('system-ui, -apple-system, Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif');
   await page.goto('/trends');
   await expect(page.getByTestId('trends-row-latest-LDL_C')).toBeVisible();
   expect(await page.getByTestId('trends-row-latest-LDL_C').evaluate((e) => getComputedStyle(e).fontVariantNumeric)).toContain('tabular-nums');
