@@ -1,5 +1,6 @@
 // STORY-014 and STORY-114 (developer test, design section 148): at 200% text a marker name and a unit stay whole on "Check this value" and in the correction sheet. 200% text is the root font size at 200%.
 // Synthetic people only.
+import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { db, requireEnv } from './support/app.ts';
 import { signInAs } from './support/family.ts';
@@ -7,6 +8,7 @@ import { openValue, seedReviewWorld, T } from './support/review.ts';
 import { ROWS } from '../support/seed-review-data.ts';
 
 test.beforeEach(async () => { requireEnv(); });
+const names = (JSON.parse(readFileSync(new URL('../../packages/core/src/markers/dictionary-v0.json', import.meta.url), 'utf8')) as { entries: { name: string }[] }).entries.map((e) => e.name);
 
 /** Every word of `root` that is drawn on two lines, with where it is. A word split at a hyphen or a slash of its own is not one. */
 const split = (page: Page, root: string) => page.evaluate((sel) => {
@@ -43,20 +45,41 @@ for (const calm of [false, true]) for (const width of [320, 360]) {
     await openValue(page, w.data.ids.TG!);
     await large();
     await expect(T(page, 'review-read-name')).toHaveText('Triglycerides');
-    // nothing is made smaller to fit: the name keeps the title size (20 px at 100%), the unit the body size
-    expect(await size(page, 'review-read-name')).toBe(40);
+    // Standard keeps the title size (20 px at 100%). Calm: its title size, and its body size in a narrow read block at large text (design, section 152), never under 22 px at 100%.
+    expect(await size(page, 'review-read-name')).toBe(calm ? 44 : 40);
     expect(await size(page, 'review-read-unit')).toBe(calm ? 44 : 36);
     await whole('[data-testid="review-read"]', 'Check this value: what was read');
     await whole('main, .calm-main', 'Check this value');
-    // STORY-073: a rem container query must follow the text size with the page open, both ways
+    // STORY-073: a rem container query must follow the text size with the page open, both ways. At 100% the name is bold.
     const weight = () => T(page, 'review-read-name').evaluate((e) => getComputedStyle(e).fontWeight);
     await expect.poll(weight).toBe('500');
-    if (width === 360 && !calm) { // a Calm card is under 17rem at 100% too
-      await page.evaluate(() => { document.documentElement.style.fontSize = ''; });
-      await expect.poll(weight).toBe('700');
-      await large();
-      await expect.poll(weight).toBe('500');
-    }
+    await page.evaluate(() => { document.documentElement.style.fontSize = ''; });
+    await expect.poll(weight).toBe('700');
+    expect(await size(page, 'review-read-name')).toBe(calm ? 26 : 20);
+    await large();
+    await expect.poll(weight).toBe('500');
+    // every name of the marker dictionary, drawn where this one is: a word is split only when it is wider than the block
+    const out = await T(page, 'review-read-name').evaluate((el, list) => {
+      const ctx = document.createElement('canvas').getContext('2d')!; const cs = getComputedStyle(el); ctx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+      const before = el.textContent; const bad: string[] = []; const wider = new Set<string>();
+      for (const name of list) {
+        el.textContent = name;
+        const node = el.firstChild as Text;
+        // a word with "/" is measured as one: it has no place to wrap in
+        for (const m of name.matchAll(/[^\s-]+/g)) {
+          const r = document.createRange(); r.setStart(node, m.index!); r.setEnd(node, m.index! + m[0].length);
+          const tops = [...r.getClientRects()].filter((b) => b.width > 0).map((b) => b.top);
+          if (!tops.length || Math.max(...tops) - Math.min(...tops) <= 4) continue;
+          if (ctx.measureText(m[0]).width <= el.clientWidth) bad.push(`${m[0]} in "${name}"`); else wider.add(m[0]);
+        }
+      }
+      el.textContent = before;
+      ctx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+      return { bad, wider: [...wider], room: el.clientWidth, tg: Math.ceil(ctx.measureText('Triglycerides').width) };
+    }, names);
+    console.log(`CHECK-NAME ${calm ? 'calm' : 'standard'} ${width}px: room ${out.room}, Triglycerides ${out.tg}, wider than the block: ${out.wider.join(' ') || 'none'}`);
+    expect(out.bad).toEqual([]);
+    expect(out.tg).toBeLessThanOrEqual(out.room);
     await T(page, 'review-no').click();
     await expect(page.locator('dialog[open]')).toContainText('Triglycerides');
     await whole('dialog[open]', 'No, change it');
@@ -69,5 +92,29 @@ for (const calm of [false, true]) for (const width of [320, 360]) {
     await T(page, 'value-correct').click();
     await expect(T(page, 'correct-field')).toBeVisible();
     await whole('dialog[open]', 'Correct this value');
+  });
+}
+
+// the longest marker name a report can show in the sheet's title, over the report page (design, section 152 finding 2)
+for (const calm of [false, true]) for (const width of [320, 360]) {
+  test(`STORY-114 ${calm ? 'Calm' : 'Standard'} at ${width} px: "Triglycerides" is whole in the value's sheet, at 200% text and back (web)`, async ({ page }) => {
+    test.setTimeout(120_000);
+    const w = await seedReviewWorld(db(), { calm });
+    await page.setViewportSize({ width, height: 740 });
+    await signInAs(page, 'owner');
+    await page.goto(`/reports/${w.data.docs.A.id}`);
+    await T(page, `report-value-change-${w.data.ids.TG!}`).click();
+    const title = page.locator('dialog[open] h2');
+    await expect(title).toHaveText('Triglycerides');
+    for (const text of [100, 200, 100]) {
+      await page.evaluate((t) => { document.documentElement.style.fontSize = `${t}%`; }, text);
+      // Calm at 200% on a phone: the Calm body size (44 px); otherwise the title size
+      const want = calm ? (text === 200 ? 44 : 26) : 20 * text / 100;
+      await expect.poll(() => title.evaluate((e) => parseFloat(getComputedStyle(e).fontSize)), { message: `${text}%` }).toBe(want);
+      expect(await title.evaluate((e) => getComputedStyle(e).fontWeight), `${text}%`).toBe(text === 200 ? '500' : '700');
+      await expect.soft.poll(() => split(page, 'dialog[open]'), { message: `${text}%`, timeout: 3_000 }).toEqual([]);
+      expect.soft(await sideways(page), `${text}%: nothing sideways`).toBeLessThanOrEqual(1);
+    }
+    console.log(`SHEET-TITLE ${calm ? 'calm' : 'standard'} ${width}px`, await title.evaluate((e) => { document.documentElement.style.fontSize = '200%'; const cs = getComputedStyle(e); const c = document.createElement('canvas').getContext('2d')!; c.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`; return `room ${e.clientWidth}, Triglycerides ${Math.ceil(c.measureText('Triglycerides').width)} at ${cs.fontSize}`; }));
   });
 }

@@ -55,6 +55,13 @@ describe('STORY-114 the sheet of a correction on Android', () => {
     expect(el('correct-field').props.autoFocus).toBeUndefined();
     expect(has('correct-range-note')).toBe(true);
   });
+  it('STORY-114 a test name the phone cut inside a word is drawn again smaller (design, section 152)', async () => {
+    await draw();
+    expect(el('value-title').props.tight).toBe(false);
+    (el('value-title').props.onTextLayout as (e: unknown) => void)({ nativeEvent: { lines: [{ text: 'Triglycerid' }, { text: 'es' }] } });
+    await draw();
+    expect(el('value-title').props.tight).toBe(true);
+  });
   it('STORY-114 AC6 nothing changed, or no reason, stops before anything is sent', async () => {
     await draw(); await press('value-correct'); await press('correct-next');
     expect(has('correct-field-error')).toBe(true);
