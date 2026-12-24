@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { CONSENT_VERSIONS } from '@fhr/core';
+import { CONSENT_VERSIONS, wrappableVersion } from '@fhr/core';
 import { policySections, policyShort, roleKeys, type PolicyBlock } from '@fhr/ui';
 import type { ReactNode } from 'react';
 import { PrivacyContact } from './PrivacyContact.tsx';
@@ -23,7 +23,7 @@ export function PolicyScreen({ onBack, onDeleteAccount }: { onBack: () => void; 
     <Screen header={<BackButton testID="policy-back" onPress={onBack} />}>
       <Title testID="privacy-policy-title">{t('policy.title')}</Title>
       <Body>{t('policy.updated')}</Body>
-      <Body>{t('policy.version', { version: CONSENT_VERSIONS.privacy_notice })}</Body>
+      <Body>{t('policy.version', { version: wrappableVersion(CONSENT_VERSIONS.privacy_notice) })}</Body>
       <Heading>{t('policy.short.title')}</Heading>
       {policyShort.map((k) => <Body key={k}>{t(k)}</Body>)}
       {policySections.map((s) => (

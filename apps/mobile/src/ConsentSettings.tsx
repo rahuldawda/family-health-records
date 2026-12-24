@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { formatDate } from '@fhr/i18n';
+import { wrappableVersion } from '@fhr/core';
 import { PrivacyContact } from './PrivacyContact.tsx';
 import { BackButton, Body, Button, Heading, Screen, Title } from './kit.tsx';
 
@@ -21,7 +22,7 @@ export function ConsentSettings({ agreedAt, policyVersion, role, onDownloadMine,
   return (
     <Screen header={onBack ? <BackButton testID="settings-back" onPress={onBack} /> : undefined}>
       <Title>{t('privacy.title')}</Title>
-      <Body testID="consent-agreed">{t('privacy.agreed', { date: formatDate(agreedAt), version: policyVersion })}</Body>
+      <Body testID="consent-agreed">{t('privacy.agreed', { date: formatDate(agreedAt), version: wrappableVersion(policyVersion) })}</Body>
       <Button kind="outlined" testID="consent-open-policy" onPress={onOpenPolicy} icon={t('common.iconInfo')} label={t('privacy.read')} />
       {onDownloadMine ? <Button kind="outlined" testID="export-mine" onPress={onDownloadMine} icon={t('common.iconDownload')} label={t('privacy.exportMine')} /> : null}
       {onExportFamily && role === 'owner' ? <Button kind="outlined" testID="export-family" onPress={onExportFamily} icon={t('common.iconDownload')} label={t('privacy.exportFamily')} /> : null}
