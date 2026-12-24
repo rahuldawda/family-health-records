@@ -84,10 +84,10 @@ test.describe('STORY-057 AC-6 the report screen (web)', () => {
   test('STORY-057 AC-6 the values line, five cases from the seed: waiting, mixed, all checked, none read, with the counts of the seed', async ({ page }) => {
     await signInAs(page, 'owner');
     const cases: Array<[string, Array<{ status: 'pending' | 'confirmed' }>, RegExp]> = [
-      ['v1', [{ status: 'pending' }, { status: 'pending' }, { status: 'pending' }], /3 values were read from this report\. They are not on the charts yet\./],
-      ['v2', [{ status: 'confirmed' }, { status: 'confirmed' }, { status: 'pending' }], /2 values are on the charts\. 1 are waiting to be checked\.|2 values are on the charts\. 1 is waiting to be checked\./],
-      ['v3', [{ status: 'confirmed' }, { status: 'confirmed' }], /2 values are on the charts\./],
-      ['v4', [], /No values were read from this report\. You can open it any time\./],
+      ['v1', [{ status: 'pending' }, { status: 'pending' }, { status: 'pending' }], /3 values were read from this report\. They are waiting to be checked\./],
+      ['v2', [{ status: 'confirmed' }, { status: 'confirmed' }, { status: 'pending' }], /2 values are in Trends\. 1 value is waiting to be checked\./],
+      ['v3', [{ status: 'confirmed' }, { status: 'confirmed' }], /2 values are in Trends\./],
+      ['v4', [], /The app has no values from this report\. If it has test results, check them on your own copy\./],
     ];
     for (const [key, values] of cases) {
       await db().exec(reportSql({ key, profile: lit(fam.owner.profileId), uploader: lit(fam.owner.userId), date: '2026-06-14', addedAt: '2026-06-15T05:00:00Z', values }));
