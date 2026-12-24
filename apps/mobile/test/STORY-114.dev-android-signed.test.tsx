@@ -122,10 +122,28 @@ describe('STORY-114 correcting a result in words to another (Android)', () => {
     await type('correct-field', 'Trace'); await press('correct-next'); await pick('reason-option-read_wrong'); await press('reason-save');
     expect(server.sent as CorrectionRequest[]).toEqual([expect.objectContaining({ p_value_original: 'Trace', p_unit_original: '', p_value_normalised: null, p_unit_normalised: null, p_marker_code: 'URINE_PROTEIN', p_reason_code: 'read_wrong' })]);
   });
-  it('STORY-114 a number is refused, and is not asked for', async () => {
+  it('STORY-114 what is neither a word nor a number is refused', async () => {
     await open();
-    await type('correct-field', '12'); await press('correct-next');
+    await type('correct-field', 'maybe'); await press('correct-next');
     expect(textOf(el('correct-field-error').children)).toBe('changes.wordOnly');
     expect(server.sent).toEqual([]);
+  });
+  it('STORY-114 "Nil" to a number: the sign and unit appear, the unit is required, and the number is sent', async () => {
+    await open();
+    await type('correct-field', '0.5');
+    expect(has('correct-sign')).toBe(true);
+    expect(has('correct-unit')).toBe(true);
+    await press('correct-next');
+    expect(textOf(el('correct-field-error').children)).toContain('review.change.unitMismatch');
+    await pick('correct-unit-mg/dL'); await press('correct-next'); await pick('reason-option-read_wrong'); await press('reason-save');
+    expect(server.sent as CorrectionRequest[]).toEqual([expect.objectContaining({ p_value_original: '0.5', p_unit_original: 'mg/dL', p_value_normalised: 0.5, p_unit_normalised: 'mg/dL' })]);
+  });
+  it('STORY-114 a number read as "0" to "Nil"', async () => {
+    server.value = { ...nil, valueOriginal: '0', unitOriginal: 'mg/dL', valueNormalised: 0, unitNormalised: 'mg/dL' }; await draw(); await press('value-correct');
+    expect(el('correct-field').props.numeric).toBe(false);
+    await type('correct-field', 'Nil');
+    expect(has('correct-sign')).toBe(false);
+    await press('correct-next'); await pick('reason-option-read_wrong'); await press('reason-save');
+    expect(server.sent as CorrectionRequest[]).toEqual([expect.objectContaining({ p_value_original: 'Nil', p_unit_original: 'mg/dL', p_value_normalised: null, p_unit_normalised: null })]);
   });
 });

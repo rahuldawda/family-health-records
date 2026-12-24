@@ -55,7 +55,7 @@
     "offline": "Needs a connection",
     "correctLabelUndated": "Correct {{test}}, {{value}}",
     "numberOnly": "Enter only the number. Choose the sign below.",
-    "wordOnly": "Enter a result in words as your paper prints it, for example Nil or Trace.",
+    "wordOnly": "Enter the result as your paper prints it, a number or a word such as Nil or Trace.",
     "sign": {
       "label": "Sign before the number",
       "none": "No sign",

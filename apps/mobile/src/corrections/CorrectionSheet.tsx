@@ -4,7 +4,7 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState, useSyn
 import { AccessibilityInfo, findNodeHandle, Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
-import { REASON_CODES, REASON_COUNT_FROM, REASON_MAX, allowedUnits, correctedValue, createCorrection, isTextResult, markerName, reasonLength, testOptions, unitAfter, type CorrectionState, type CorrectionStore, type CorrectionValue, type ReasonCode } from '@fhr/core';
+import { REASON_CODES, REASON_COUNT_FROM, REASON_MAX, afterCorrection, allowedUnits, createCorrection, markerName, reasonLength, testOptions, wordForm, type CorrectionState, type CorrectionStore, type CorrectionValue, type ReasonCode } from '@fhr/core';
 import { radius, size, space } from '@fhr/ui';
 import { DisclaimerFooter } from '../DisclaimerFooter.tsx';
 import { KeyboardSafe } from '../keyboard-safe.tsx';
@@ -258,8 +258,8 @@ function Edit(p: StepProps & { v: CorrectionValue }) {
   const test = st.fields.markerCode ? markerName(st.fields.markerCode) : testName(v);
   const label = { color: c.onSurface, marginTop: space[3], fontWeight: '600' } as const;
   const stored = useNow(v);
-  // a result in words ("Nil") is corrected to another: no sign, and a unit only where one is printed
-  const inWords = isTextResult(v.valueOriginal ?? '');
+  // while words are typed ("Nil"): no sign, and a unit only where one is printed
+  const inWords = wordForm({ markerCode: v.markerCode, value: v.valueOriginal ?? '', unit: v.unitOriginal ?? '' }, st.fields.value);
   const range = m.range ?? t('status.noRange');
   const appHas = [t('changes.appHas', stored.shown), range].join('\n');
   const error = st.fieldIssue === 'number' ? t('review.change.number') : st.fieldIssue === 'numberOnly' ? t('changes.numberOnly') : st.fieldIssue === 'nothing' ? t('changes.nothingChanged') : st.fieldIssue === 'test' ? t('review.change.test') : st.fieldIssue === 'word' ? t('changes.wordOnly') : st.fieldIssue === 'unit' ? t('review.change.unitMismatch', { test }) : null;
@@ -272,7 +272,7 @@ function Edit(p: StepProps & { v: CorrectionValue }) {
       <Body testID="correct-now" spoken={stored.signed ? [tidy(t('changes.appHas', stored.said)), range].join('\n') : undefined}>{appHas}</Body>
       {/* no autoFocus: the keyboard would cover the picture (contract section 3) */}
       <View ref={field} testID="correct-field-group" collapsable={false}>
-        <ReviewField label={t('changes.field')} value={st.fields.value} testID="correct-field" numeric={!inWords} invalid={st.fieldIssue === 'number' || st.fieldIssue === 'numberOnly' || st.fieldIssue === 'word'} onChangeText={(x) => store.setValue(x)} />
+        <ReviewField label={t('changes.field')} value={st.fields.value} testID="correct-field" numeric={false} invalid={st.fieldIssue === 'number' || st.fieldIssue === 'numberOnly' || st.fieldIssue === 'word'} onChangeText={(x) => store.setValue(x)} />
         {error ? <Shown seq={st.focusSeq} from={field}><ErrorLine quiet testID="correct-field-error">{error}</ErrorLine></Shown> : null}
       </View>
       {inWords ? null : (
@@ -332,7 +332,8 @@ function Why(p: StepProps & { v: CorrectionValue }) {
   const [titled] = useState(() => !st.problem && !st.reasonIssue);
   const reasonField = useRef<ComponentRef<typeof View>>(null);
   const words: Record<ReasonCode, string> = { read_wrong: t('changes.reason.read_wrong'), typed_wrong: t('changes.reason.typed_wrong'), lab_corrected: t('changes.reason.lab_corrected'), other: t('changes.reason.other') };
-  const next = saidValue(correctedValue(v.valueOriginal ?? '', st.fields), unitAfter({ markerCode: v.markerCode, value: v.valueOriginal ?? '', unit: v.unitOriginal ?? '' }, st.fields), point);
+  const after = afterCorrection({ markerCode: v.markerCode, value: v.valueOriginal ?? '', unit: v.unitOriginal ?? '' }, st.fields);
+  const next = saidValue(after.value, after.unit, point);
   const line = (x: { value: string; unit: string }) => `${x.value} ${x.unit}`.trim();
   const from = line(n.shown);
   const to = line(next.shown);
@@ -349,7 +350,7 @@ function Why(p: StepProps & { v: CorrectionValue }) {
     <View>
       <Title testID="reason-title" focus={titled}>{t('changes.why')}</Title>
       <Problem st={st} v={v} />
-      <Body testID="reason-what" spoken={n.signed ? tidy(t('changes.what', { ...n.said, ...what })) : undefined}>{t('changes.what', { ...n.shown, ...what })}</Body>
+      <Body testID="reason-what" spoken={n.signed ? tidy(t('changes.what', { ...n.said, ...what })) : undefined}>{tidy(t('changes.what', { ...n.shown, ...what }))}</Body>
       <View testID="reason-effect" accessibilityLiveRegion="polite">
         {from !== to ? <Body spoken={n.signed || next.signed ? t('changes.fromTo', { from: line(n.said), to: line(next.said) }) : undefined}>{t('changes.fromTo', { from, to })}</Body> : null}
         {st.fields.markerCode && st.fields.markerCode !== v.markerCode ? <Body>{t('changes.fromToTest', { from: n.shown.test, to: markerName(st.fields.markerCode) })}</Body> : null}

@@ -126,13 +126,43 @@ describe('STORY-114 correcting a result in words to another (web)', () => {
   });
   it('STORY-114 what is not read as a result in words is named as that, not as a number', () => {
     const out = step(EditStep, nil(), { fieldIssue: 'word' });
-    expect(out).toContain('Enter a result in words as your paper prints it, for example Nil or Trace.');
+    expect(out).toContain('Enter the result as your paper prints it, a number or a word such as Nil or Trace.');
     expect(out).not.toContain('Enter a number');
     expect(out).toMatch(/data-testid="correct-field"[^>]*aria-invalid="true"/);
   });
   it('STORY-114 "Why?" says from which word to which', () => {
     const out = step(WhyStep, nil(), { fields: { markerCode: 'URINE_PROTEIN', value: 'Trace', unit: null } });
     expect(out).toContain('From Nil to Trace');
+  });
+});
+
+describe('STORY-114 between a word and a number (web)', () => {
+  const nil = (o: Partial<CorrectionValue> = {}) => value({ valueOriginal: 'Nil', unitOriginal: null, refRangeText: 'Nil', refLow: null, refHigh: null, markerCode: 'URINE_PROTEIN', ...o });
+  it('STORY-114 "Nil" with a number typed shows the sign and unit of the number form', () => {
+    const out = step(EditStep, nil(), { fields: { markerCode: 'URINE_PROTEIN', value: '0.5', unit: null } });
+    expect(out).toContain('correct-sign');
+    expect(out).toContain('data-testid="correct-unit"');
+    expect(out).toContain('Choose');
+  });
+  it('STORY-114 a number with a word typed shows the word form, and the keyboard has letters from the start', () => {
+    const n = nil({ valueOriginal: '0', unitOriginal: 'mg/dL' });
+    expect(step(EditStep, n)).toMatch(/inputmode="text"/i);
+    const out = step(EditStep, n, { fields: { markerCode: 'URINE_PROTEIN', value: 'Nil', unit: 'mg/dL' } });
+    expect(out).not.toContain('correct-sign');
+    expect(out).toContain('data-testid="correct-unit"');
+  });
+  it('STORY-114 "Why?" for a signed number to a word puts no sign before it', () => {
+    const out = step(WhyStep, nil({ valueOriginal: '<5', unitOriginal: 'mg/dL' }), { fields: { markerCode: 'URINE_PROTEIN', value: 'Trace', unit: 'mg/dL', sign: '<' } });
+    expect(out).toContain('to Trace mg/dL');
+  });
+  it('STORY-114 a result with no unit leaves no space before the full stop', () => {
+    const out = step(WhyStep, nil(), { fields: { markerCode: 'URINE_PROTEIN', value: 'Trace', unit: null } });
+    expect(out).toContain('Nil. ');
+    expect(out).not.toContain('Nil .');
+  });
+  it('STORY-114 the chips of a row in "Show as list" stand in one spaced group', () => {
+    const out = html(<TrendChart n={1} personName={null} series={buildSeries([row])} names={{ LDL_C: 'LDL cholesterol' }} valueTexts={{}} unitWords={{}} selected="LDL_C" view="table" scale="standard" width={360} onSelect={noop} onOpen={noop} onToggleView={noop} />);
+    expect(out).toContain('class="trend-statuses"');
   });
 });
 
