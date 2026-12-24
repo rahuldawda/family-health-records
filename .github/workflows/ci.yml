@@ -250,6 +250,7 @@ jobs:
           node --test scripts/ci/engines-diagnostics.test.mjs scripts/ci/engines-wait.test.mjs scripts/ci/emulator-cold-boot.test.mjs
           node --test scripts/ci/check-build-values.test.mjs scripts/ci/workflow-checkout-order.test.mjs
           node --test scripts/ci/consent-signoffs.test.mjs
+          node --test scripts/ci/assert-export-corrections.test.mjs scripts/ci/summary-hierarchy.test.mjs scripts/ci/telemetry-trap.test.mjs
           node scripts/ci/consent-signoffs.mjs check
       - name: Expo-pinned packages match the Expo SDK (docs/CI.md, "Expo-pinned packages")
         if: needs.changes.outputs.lint_types != 'false'
