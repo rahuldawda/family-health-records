@@ -1141,10 +1141,37 @@ s102_live() {
     return 1
   fi
 }
+# Security (layout C): the phone turns dark and light again with a report page open, over a report (2 windows) and over a chart (3), while the app's mode is "Same as device" (the default after the flow's
+# clearState sign-in). Every window of the app stays FLAG_SECURE; too few windows fails (assert-secure-windows.sh). Then the app is shown to have followed the phone, and one cold start reads the dark colours.
+s102_secure_switch() { # $1: a label, $2: the flow that leaves the page open, $3: how many windows that state has
+  run_flow "$2" -e "HDL_ID=${HDL_ID}" || return 1
+  local night
+  for night in "" yes no yes; do
+    [ -z "${night}" ] || s102_night "${night}" || return 1
+    echo "secure windows, $1, phone switched to: ${night:-nothing yet (light)}"
+    bash scripts/ci/assert-secure-windows.sh "$3" || return 1
+  done
+  run_flow "STORY-102-secure-followed" -e "EXPECT=cool-system-dark"
+}
+s102_secure() {
+  local s102_failed="" HDL_ID=""
+  s015_seed node e2e/support/seed-review.ts seed-review
+  s102_step "secure-night-no" s102_night no
+  s102_step "secure-report" s102_secure_switch "report page over a report" "STORY-015-secure-report" 2
+  s102_step "secure-night-no" s102_night no
+  s102_step "secure-chart" s102_secure_switch "report page over a chart" "STORY-015-secure-chart" 3
+  s102_step "cold-start-dark" run_flow "STORY-102-cold-start" -e "EXPECT=cool-system-dark"
+  s102_step "secure-night-no" s102_night no
+  if [ -n "${s102_failed}" ]; then
+    echo "::error title=Secure window after a dark mode switch::${s102_failed}"
+    return 1
+  fi
+}
 group_appearance() { # STORY-102: the live checks on every run; on nightly runs also colours and mode, then the night-mode and cold-start matrix (the driver runs those flows).
   local -x FLOW_TIMEOUT=240
   local rc102=0
   s102_live || rc102=1
+  s102_secure || rc102=1
   if [ "${RUN_NIGHTLY:-}" = "1" ]; then
     seed_s3 seed-owner-family # the owner, and sister as the second account
     set_identity owner
