@@ -62,7 +62,7 @@ export function TrendScreen(p: TrendScreenProps) {
     setData({ k: 'ready', series: buildSeries(own), rows: own });
   }, [read, markers, personId, online, loadCorrected]);
   useEffect(() => { void run(); }, []); // eslint-disable-line react-hooks/exhaustive-deps, react-hooks/set-state-in-effect
-  // the sheet of one value: it lives here, so reading the values again does not close it. When the value is not in this chart any more, focus goes to the chart's title.
+  // the sheet of one value: it lives here, so reading the values again does not close it; when its value left this chart, focus goes to the chart's title
   const { sheet, open: openSheet, close: closeSheet } = useValueSheet('[data-testid="trend-title"]');
   const [refused, setRefused] = useState(false);
   const saved = useCallback(() => { invalidateCounts(); void run(true); p.onChanged?.(); }, [run, p.onChanged]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -163,7 +163,6 @@ function TrendCharts(p: ChartsProps) {
       {empty ? <p data-testid="trend-empty">{t('trends.chart.empty', { test: title })}</p> : null}
       {current.map((chart, idx) => {
         const n = idx + 1;
-        // a test corrected to another test leaves nothing here; a test whose results all have a sign is a list, and stays
         if (chart.series.every((s) => resultsOf(s).length === 0)) return null;
         const names: Record<string, string> = {}; const valueTexts: Record<string, string> = {}; const uw: Record<string, string> = {}; const printed: Record<string, { text: string; unit: string; approx: string | null }> = {};
         for (const s of chart.series) {

@@ -55,19 +55,22 @@ export function createReportValues(read: ReportValuesLoad) {
   let seq = 0;
   const listeners = new Set<() => void>();
   const set = (next: ReportValuesState) => { state = next; for (const l of [...listeners]) l(); };
-  async function readInto(documentId: string, quiet: boolean): Promise<void> {
-    const mine = ++seq;
-    if (!quiet) set({ status: 'loading', values: [] });
-    const r = await read(documentId).catch(() => ({ ok: false as const }));
-    if (mine !== seq) return;
-    set(r.ok ? { status: 'ready', values: listReportValues(r.values) } : { status: 'error', values: [] });
-  }
   return {
     state: (): ReportValuesState => state,
     subscribe(fn: () => void): () => void { listeners.add(fn); return () => { listeners.delete(fn); }; },
-    load: (documentId: string): Promise<void> => readInto(documentId, false),
-    /** STORY-114 AC6: after a correction, what is listed stays until the new values are there. */
-    refresh: (documentId: string): Promise<void> => readInto(documentId, true),
+    async load(documentId: string): Promise<void> {
+      const mine = ++seq;
+      set({ status: 'loading', values: [] });
+      const r = await read(documentId).catch(() => ({ ok: false as const }));
+      if (mine !== seq) return;
+      set(r.ok ? { status: 'ready', values: listReportValues(r.values) } : { status: 'error', values: [] });
+    },
+    /** A quiet re-read after a correction: what is drawn stays until the new values are there, and stays when they cannot be read. */
+    async refresh(documentId: string): Promise<void> {
+      const mine = ++seq;
+      const r = await read(documentId).catch(() => ({ ok: false as const }));
+      if (mine === seq && r.ok) set({ status: 'ready', values: listReportValues(r.values) });
+    },
   };
 }
 export type ReportValuesController = ReturnType<typeof createReportValues>;

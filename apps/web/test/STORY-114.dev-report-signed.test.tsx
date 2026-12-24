@@ -14,7 +14,7 @@ const html = (node: ReactNode) => renderToString(<I18nextProvider i18n={createI1
 
 const review = (o: Partial<ReviewValue> = {}): ReviewValue => ({ id: 'v-1', documentId: 'd-1', profileId: 'p-1', pageNo: 1, bbox: null, rawText: 'LDL', markerCode: 'LDL_C', valueOriginal: '142', unitOriginal: 'mg/dL', valueNormalised: 142, unitNormalised: 'mg/dL', refRangeText: null, refLow: null, refHigh: 100, flag: null, origin: 'parser', status: 'confirmed', ...o });
 const values = listReportValues([review(), review({ id: 'v-2', status: 'pending', markerCode: 'HDL_C' }), review({ id: 'v-3', markerCode: 'CHOL_TOTAL', valueOriginal: '< 5', valueNormalised: null, unitNormalised: null })]);
-const list = (o: Partial<ReportValuesProps> = {}) => html(<ReportValues status="ready" values={values} date="14 Jun 2026" inTrash={false} online calm={false} onSee={noop} onRetry={noop} correct={{ corrected: new Set<string>(), open: noop }} {...o} />);
+const list = (o: Partial<ReportValuesProps> = {}) => html(<ReportValues status="ready" values={values} date="14 Jun 2026" inTrash={false} online calm={false} onSee={noop} onRetry={noop} corrected={new Set<string>()} onCorrect={noop} {...o} />);
 
 describe('STORY-114 AC1 "Correct" on a value in a report\'s list (web)', () => {
   it('STORY-114 each checked value has it under "See on report", named with the test, value and date; a waiting one has none', () => {
@@ -31,13 +31,13 @@ describe('STORY-114 AC1 "Correct" on a value in a report\'s list (web)', () => {
     expect(list({ date: null })).toContain('aria-label="Correct LDL cholesterol, 142 mg/dL"');
   });
   it('STORY-114 AC8 without the right to correct there is no button', () => {
-    expect(list({ correct: undefined })).not.toContain('report-value-change-');
+    expect(list({ onCorrect: undefined })).not.toContain('report-value-change-');
   });
   it('STORY-114 offline it is off and says "Needs a connection"', () => {
-    expect(list({ online: false })).toMatch(/data-testid="report-value-change-v-1"[^>]*aria-disabled="true"[^>]*>Correct<\/button><p[^>]*>Needs a connection/);
+    expect(list({ online: false })).toMatch(/data-testid="report-value-change-v-1"[^>]*aria-disabled="true"[^>]*>Correct<\/button><span[^>]*>Needs a connection/);
   });
   it('STORY-114 AC6 a corrected value has the chip', () => {
-    expect(list({ correct: { corrected: new Set(['v-1']), open: noop } })).toContain('report-value-status-v-1-chip-corrected');
+    expect(list({ corrected: new Set(['v-1']) })).toContain('report-value-status-v-1-chip-corrected');
     expect(list()).not.toContain('chip-corrected');
   });
   it('STORY-114 AC11 the report is deleted: "Source deleted", and the value can still be corrected', () => {

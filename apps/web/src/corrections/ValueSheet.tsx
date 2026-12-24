@@ -91,7 +91,7 @@ export function ValueStep({ state, store, value, online, calm, corrected, person
         <>
           <button type="button" className="btn btn-primary" data-testid="value-correct" aria-disabled={online ? undefined : 'true'} onClick={() => { if (online) store.edit(); }}>{t('changes.correctThis')}</button>
           {online ? null : <p className="note">{t('changes.offline')}</p>}
-          <RemoveLine about="value" />
+          <RemoveLine />
         </>
       )}
     </>
