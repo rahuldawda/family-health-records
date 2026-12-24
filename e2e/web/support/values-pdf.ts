@@ -15,6 +15,7 @@ export function valuesPdf(pages: PdfPage[], o: { date?: string; producer?: strin
     if (p.rows) {
       ops.push(text(50, 800, 'Synthetic test report'));
       if (n === 0 && o.date) ops.push(text(50, 780, `Report Date: ${o.date}`));
+      ops.push(text(50, 762, 'Patient Name: Alpha Synthetic')); // without a name every value waits (certain-file.ts)
       [['Test', 'Result', 'Unit', 'Reference Range'], ...p.rows].forEach((r, i) => r.forEach((c, k) => ops.push(text([50, 250, 340, 440][k]!, 740 - i * 22, c))));
     }
     const content = ops.join('\n');
