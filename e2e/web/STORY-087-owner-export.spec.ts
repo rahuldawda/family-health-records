@@ -51,9 +51,26 @@ test.describe('STORY-087 who is offered what (AC8)', () => {
   }
 });
 
+/** Two corrections, written as the database keeps them: an older one on the owner's LDL value and a newer one on the caregiver's own profile. Synthetic. */
+async function seedCorrections(w: ExportWorld): Promise<void> {
+  const row = (profile: string, doc: string, code: string, reason: string | null, at: string) => `('${profile}', '${doc}', 'correct_reading',
+    '{"marker_code":"LDL_C","value_original":"182","unit_original":"mg/dL","flag":"H","verification_status":"pending"}',
+    '{"marker_code":"LDL_C","value_original":"128","unit_original":"mg/dL","flag":null,"verification_status":"confirmed","doc_type":"lab_report","doc_date":"2026-03-14"}',
+    '${w.fam.owner.userId}', '${code}', ${reason === null ? 'null' : `'${reason}'`}, '${at}')`;
+  await db().exec(`insert into public.change_history (profile_id, document_id, action, before, after, actor_account_id, reason_code, reason, at) values
+    ${row(w.own.profileId, w.own.id, 'typed_wrong', null, '2026-12-20T06:00:00Z')},
+    ${row(w.sita.profileId, w.sita.id, 'other', 'The lab reprinted it', '2026-12-21T06:00:00Z')}`);
+}
+/** One entry of corrections.json: these keys and no others. */
+const entry = (date: string, person: string, reason: string) => ({
+  date, at: expect.any(String), person, changed_by: WHO.owner.name, change: 'Value corrected', report: { type: 'lab_report', date: '2026-03-14' },
+  before: { test: 'LDL cholesterol', value: '182', unit: 'mg/dL', marked: 'High' }, after: { test: 'LDL cholesterol', value: '128', unit: 'mg/dL', marked: null }, reason,
+});
+
 test.describe('STORY-087 the owner export (AC4, AC7, SR-17)', () => {
   test('STORY-087 AC7 the owner downloads one ZIP with every person, every stored report and its values and the family log, and nothing from the Trash', async ({ page }, testInfo) => {
     const w = await seedExportWorld(db());
+    await seedCorrections(w);
     await signInAs(page, 'owner');
     await openPrivacy(page);
     await openExport(page, 'family');
@@ -66,9 +83,13 @@ test.describe('STORY-087 the owner export (AC4, AC7, SR-17)', () => {
 
     // the manifest: every entry of the layout, one stored file per live report, nothing else
     expect(names(zip)).toEqual([
-      'README.txt', 'account.json', 'activity.json', 'documents.json', 'emergency_cards.json', 'lab_values.json', 'membership.json', 'missing.json', 'profiles.json',
+      'README.txt', 'account.json', 'activity.json', 'corrections.json', 'documents.json', 'emergency_cards.json', 'lab_values.json', 'membership.json', 'missing.json', 'profiles.json',
       ...w.live.map(docPath),
     ].sort());
+    expect(jsonEntry(zip, 'corrections.json'), 'AC10: every correction of the family, newest first').toEqual([
+      entry('2026-12-21', WHO.caregiver.name, 'The lab reprinted it'), entry('2026-12-20', WHO.owner.name, 'It was typed wrong before'),
+    ]);
+    expect(zip.get('README.txt')!.toString('utf8')).toContain('- corrections.json: every correction of a result in the family');
     // the stored files are the uploaded bytes, whole
     for (const d of w.live) expect(zip.get(docPath(d))!.equals(d.bytes), `the file of ${d.type} on ${d.date}`).toBe(true);
     // nothing from the Trash: no file, no row in the document list, and its id is nowhere in the entry names
@@ -198,6 +219,7 @@ test.describe('STORY-087 a caregiver\'s own download (AC1, AC2, AC4)', () => {
   test('STORY-087 AC1 AC2 a caregiver gets her own profile and her own reports, only the type, date and person of what she added for others, nothing of other people, and no log entry', async ({ page }, testInfo) => {
     const w: ExportWorld = await seedExportWorld(db());
     const sita = must(w.fam, 'caregiver');
+    await seedCorrections(w);
     await signInAs(page, 'caregiver');
     await openPrivacy(page);
     await openExport(page, 'mine');
@@ -208,8 +230,10 @@ test.describe('STORY-087 a caregiver\'s own download (AC1, AC2, AC4)', () => {
     expect(download.suggestedFilename()).toMatch(/^fhr-my-data-\d{4}-\d{2}-\d{2}\.zip$/);
     const zip = await saved(download, testInfo.outputPath('mine.zip'));
     expect(names(zip)).toEqual([
-      'README.txt', 'account.json', 'activity.json', 'documents-for-others.json', 'documents.json', 'emergency_cards.json', 'lab_values.json', 'membership.json', 'missing.json', 'profile.json', docPath(w.sita),
+      'README.txt', 'account.json', 'activity.json', 'corrections.json', 'documents-for-others.json', 'documents.json', 'emergency_cards.json', 'lab_values.json', 'membership.json', 'missing.json', 'profile.json', docPath(w.sita),
     ].sort());
+    expect(jsonEntry(zip, 'corrections.json'), 'AC10: only the corrections of her own values').toEqual([entry('2026-12-21', WHO.caregiver.name, 'The lab reprinted it')]);
+    expect(zip.get('README.txt')!.toString('utf8')).toContain('- corrections.json: every correction of your results');
     expect(zip.get(docPath(w.sita))!.equals(w.sita.bytes), 'a report someone else added on her own profile is hers').toBe(true);
     expect(rows(zip, 'documents.json').map((d) => d.id)).toEqual([w.sita.id]);
     // AC2: what she added for someone else is three words and a date, with no file, no id and no storage detail
