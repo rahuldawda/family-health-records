@@ -477,11 +477,12 @@ s114_checks() {
     echo "::notice title=STORY-114 flows skipped::apps/mobile/src/corrections or the STORY-114 flows are not in this tree; nothing to run."
     return 0
   fi
+  # the longest flow of the group: two corrections by two ways, about 40 look-ups (stopped at 360 s with four fifths done, job 159238012083)
   s114_seed seed-review
-  run_flow "STORY-114-correct-value" -e "HDL_ID=${HDL_ID}" && bash scripts/ci/assert-story114.sh "${HDL_ID}" owner || failed="${failed} STORY-114"
+  FLOW_TIMEOUT=600 run_flow "STORY-114-correct-value" -e "HDL_ID=${HDL_ID}" && bash scripts/ci/assert-story114.sh "${HDL_ID}" owner || failed="${failed} STORY-114"
   s114_seed seed-review
   adb shell settings put system font_scale 2.0
-  run_flow "STORY-114-correct-value" -e "HDL_ID=${HDL_ID}" && bash scripts/ci/assert-story114.sh "${HDL_ID}" owner || failed="${failed} STORY-114-font2"
+  FLOW_TIMEOUT=600 run_flow "STORY-114-correct-value" -e "HDL_ID=${HDL_ID}" && bash scripts/ci/assert-story114.sh "${HDL_ID}" owner || failed="${failed} STORY-114-font2"
   adb shell settings put system font_scale 1.0
   s114_seed seed-review-calm
   run_flow "STORY-114-correct-value-calm" -e "HDL_ID=${HDL_ID}" && bash scripts/ci/assert-story114.sh "${HDL_ID}" calm || failed="${failed} STORY-114-calm"
