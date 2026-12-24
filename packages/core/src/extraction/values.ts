@@ -48,7 +48,7 @@ function heldByTheFile(values: ExtractedValue[], pages: PositionedText[], unread
   const texts = pages.map(linesText);
   if (namesThatHold(texts).length > 1 || twoDatesOfOneKind(texts)) return values.map(waits);
   // whose and of which day, for the file and then for each page (certain-file.ts)
-  const certain = certainPages(pages.map((p, i) => ({ page: p.page, text: texts[i]!, rows: values.filter((v) => v.page === p.page && v.marker_code !== null).map((v) => v.raw_text) })), unreadPages);
+  const certain = certainPages(pages.map((p, i) => ({ page: p.page, text: texts[i]!, rows: values.filter((v) => v.page === p.page && v.marker_code !== null).map((v) => v.raw_text), pictures: p.images === undefined || p.images.length > 0 })), unreadPages);
   values = values.map((v) => (certain.has(v.page) ? v : waits(v)));
   const seen = new Map<string, Set<string>>();
   for (const v of values) if (v.marker_code) (seen.get(v.marker_code) ?? seen.set(v.marker_code, new Set()).get(v.marker_code)!).add(`${v.value_normalised ?? v.value_original} ${v.unit_normalised ?? v.unit_original ?? ''}`);

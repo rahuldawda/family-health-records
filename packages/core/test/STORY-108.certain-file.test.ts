@@ -106,14 +106,14 @@ describe('STORY-108 a second page is accepted', () => {
   it('STORY-108 when it names the patient and shows the sample day', async () => {
     expect(await page2(...top)).toBe(1);
   });
-  it('STORY-108 when it is nothing but a result table', async () => {
-    expect(await page2()).toBe(1);
+  it('STORY-108 when it is a result table that goes on from the first page by its number', async () => {
+    expect(await second([...first, 'Page 1 of 2'], [head, trig, 'Page 2 of 2'])).toBe(1);
   });
-  it.each(['LIPID PROFILE', 'Liver Function Test', 'Biochemistry', 'Sample Type: Serum', 'Specimen: Whole Blood', 'Page 2 of 2', '*** End of Report ***', 'Female: 40 - 150', 'Desirable: < 150 mg/dL', 'Investigation Result Units Biological Reference Interval'])('STORY-108 when its only other line is "%s"', async (line) => {
-    expect(await page2(line)).toBe(1);
+  it.each(['LIPID PROFILE', 'Liver Function Test', 'Biochemistry', 'Sample Type: Serum', 'Specimen: Whole Blood', '*** End of Report ***', 'Female: 40 - 150', 'Desirable: < 150 mg/dL', 'Investigation Result Units Biological Reference Interval'])('STORY-108 when its only other line is "%s"', async (line) => {
+    expect(await page2(one, line)).toBe(1);
   });
   it.each(['Interpretation', 'Guidelines:'])('STORY-108 when "%s" stands under its table', async (line) => {
-    expect(await second(first, [head, trig, '', '', line])).toBe(1);
+    expect(await second(first, [one, head, trig, '', '', line])).toBe(1);
   });
   it('STORY-108 when its running header and footer are those of the first page, the page number apart', async () => {
     const header = 'Example Diagnostics Lab';
@@ -155,5 +155,81 @@ describe('STORY-108 CF1: a page with a line nobody accounts for waits', () => {
     expect(await auto([one, 'Printed: 12-01-2026', head, chol])).toBe(0);
     expect(await auto([one, '12-01-2026', head, chol])).toBe(0);
     expect(await auto([one, 'Date: 12-01-2026', head, chol])).toBe(1);
+  });
+});
+
+// A continuation page often says only "Patient: <name>": that line alone, with the whole name and nothing else, is accounted for.
+describe('STORY-108 a continuation page that names the patient and no date', () => {
+  it.each(['Patient: Asha Rao', 'Patient : ASHA RAO', 'Patient Name: Asha Rao', 'Name of Patient: Asha Rao', 'Patient: Mrs. Asha Rao'])('STORY-108 "%s" is accepted', async (line) => {
+    expect(await page2(line)).toBe(1);
+  });
+  it.each([
+    'Patient: Asha Rai', 'Patient: Isha Rao', 'Patient: Asha Rao Iyer', 'Patient: Asha', 'Patient: Rao', 'Patient: Rao Asha', 'Patient: A. Rao', 'Patient: Asha R.', 'Patient: Asha K Rao', 'Patient: Ashaa Rao',
+    "Patient: Asha Rao's mother", 'Patient: Mother of Asha Rao', 'Patient: Asha Rao (Mother)', 'Patient: Asha Rao W/O Ravi Rao', 'Patient: Baby of Asha Rao', 'Patient: B/O Asha Rao', 'Patient: Asha Rao and Ravi Rao',
+    'Patient: Asha Rao 2', 'Patient: Asha Rao, 45 Y', 'Patient: Asha Rao 14-03-2026', 'Patient: Asha Rao Collected 14 March', 'Patient: Asha Rao March', 'Guardian: Asha Rao', 'Ref By: Asha Rao', 'Patient Asha Rao',
+  ])('STORY-108 "%s" waits', async (line) => {
+    expect(await page2(line)).toBe(0);
+  });
+  it.each([
+    ['another date', 'Report Date: 14-03-2026'], ['a date in words', '14 March 2026'], ['another person', 'Beta Synthetic'], ['a line nobody accounts for', 'Seen at home'],
+  ])('STORY-108 the right name with %s waits', async (_n, extra) => {
+    expect(await page2('Patient: Asha Rao', extra)).toBe(0);
+  });
+  it('STORY-108 the right name does not count when the first page never shows the day', async () => {
+    expect(await second([one, head, chol], ['Patient: Asha Rao', 'Sample Date: 12-01-2026', head, trig])).toBe(1);
+    expect(await second([one, head, chol], ['Patient: Asha Rao', head, trig])).toBe(0);
+  });
+});
+
+// A trend part can print earlier results: it keeps waiting.
+describe('STORY-108 a trend part', () => {
+  it.each([
+    ['an old value', ['HbA1c trend (last 6 results)', 'Total Cholesterol 240 mg/dL 125 - 200']],
+    ['a date in words', ['LIPID TREND', 'Fourteenth of March last year']],
+    ['a day and month in words', ['LIPID TREND', '14 March 2025 240']],
+    ['an axis of months', ['HbA1c trend (last 6 results)', 'Jan Mar May Jul Sep Oct']],
+    ['an axis of years', ['LIPID TREND', '2020 2021 2022 2023 2024 2025']],
+  ] as const)('STORY-108 on a continuation page with %s', async (_n, lines) => {
+    expect(await page2('Patient: Asha Rao', ...lines)).toBe(0);
+  });
+});
+
+describe('STORY-108 CF1-1 a page of (b) is tied to the first page', () => {
+  const lab = 'Example Diagnostics Lab';
+  it.each([
+    ['nothing but a table', [head, trig]],
+    ['a table and the same letterhead', [lab, head, trig]],
+    ['the number of a report of one page', [head, trig, 'Page 1 of 1']],
+    ['the number of the first page', [head, trig, 'Page 1 of 2']],
+    ['another total, with the patient line', [one, head, trig, 'Page 2 of 3']],
+  ] as const)('STORY-108 waits: %s', async (_n, lines) => {
+    expect(await second([lab, ...first, 'Page 1 of 2'], [...lines])).toBe(0);
+  });
+});
+
+describe('STORY-108 CF1-2 a page of (b) has no picture', () => {
+  const item = (text: string, x: number, y: number) => ({ text, x, y, w: text.length * 5, h: 10 });
+  const table = (row: string[]) => [...head.map((t, i) => item(t, X[i]!, 150)), ...row.map((t, i) => item(t, X[i]!, 174))];
+  const page = (n: number, items: ReturnType<typeof item>[], images: unknown) => ({ page: n, width: 600, height: 800, items, images, invisibleText: false });
+  it.each([['none', [], 1], ['one', [{ x: 0, y: 0, w: 1, h: 0.1 }], 0], ['not known', undefined, 0]] as const)('STORY-108 pictures: %s', async (_n, pictures, accepted) => {
+    const r = await readLayouts({ pages: [page(1, [item(one, 40, 80), item('Sample Date: 12-01-2026', 40, 104), ...table(chol)], []), page(2, [item(one, 40, 80), ...table(trig)], pictures)] as never }, ON);
+    expect(r!.values.filter((v) => v.page === 2 && v.verification_status === 'auto_accepted')).toHaveLength(accepted);
+  });
+});
+
+describe('STORY-108 CF1-3 one name under two titles is two people', () => {
+  const day = 'Sample Date: 12-01-2026';
+  it.each([['Mrs. Asha Rao', 'Baby Asha Rao'], ['Asha Rao', 'Baby Asha Rao'], ['Asha Rao', 'Master Asha Rao'], ['Mr. Asha Rao', 'Mrs. Asha Rao']])('STORY-108 "%s" and "%s"', async (a, b) => {
+    expect(await auto([`Patient Name: ${a}`, day, head, chol], [`Patient: ${b}`, head, trig])).toBe(0);
+    expect(await auto([`Patient Name: ${a}`, day, head, chol], [`Patient Name: ${b}`, day, head, trig])).toBe(0);
+  });
+  it('STORY-108 a title in one place and none in another is one patient', async () => {
+    expect(await auto([...top, head, chol], ['Patient: Mr. Asha Rao', head, trig])).toBe(2);
+  });
+});
+
+describe('STORY-108 CF1-4 headings of an earlier report hold', () => {
+  it.each(['Earlier Report', 'Old Report', 'Last Report', 'Baseline', 'Follow up', 'Follow-up:'])('STORY-108 "%s" on a page that names the patient and the day', async (heading) => {
+    expect(await second([...top, head, chol], [...top, heading, head, trig])).toBe(0);
   });
 });

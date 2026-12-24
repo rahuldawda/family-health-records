@@ -3,7 +3,7 @@
 //
 // The file is certain when all of this is true:
 //  1. Every page was read (no page that is only a picture or could not be read).
-//  2. Exactly one patient name, found behind a patient label, after a title, or before an age and sex.
+//  2. Exactly one patient name, found behind a patient label, after a title, or before an age and sex, and never under two titles (nor under Baby or Master in one place and none in another).
 //  3. No other line that looks like a person: an age or sex on a line that is not labelled Age, Sex or Gender and does not carry the patient's name; ages or sexes that differ; the word
 //     "patient" before something other than that name; a line that is only two to four capitalised words and is not a known heading, test, organisation or member of staff.
 //  4. One day (a date of birth is left out). With a collection date (collected, sample, drawn, specimen) there is only one, and no received, registered, reported or printed date is before
@@ -13,10 +13,10 @@
 //
 // A page's values are accepted only when, besides that,
 //  a. the page itself names that patient AND shows that day (the collection day, or without one the report day); or
-//  b. every line of it is accounted for: a result row the parser knows (its test is in the dictionary), a heading or note of the closed list below, or a line repeated word for word from
+//  b. the page has no picture, is tied to a page of (a) (its "Page k of m" goes on from that page; without a number it carries the patient's line) and every line of it is accounted for: a result row the parser knows (its test is in the dictionary), a line that is only the patient's label and full name, a heading or note of the closed list below, or a line repeated word for word from
 //     a page of (a) (a page number apart). One line that is not accounted for makes the page wait.
 // Known limits: under (a) the other lines of the page are held only by the file rules; under (b) a page of another report made of nothing but result rows and these headings is not told
-// apart. In the file rules a name of one word alone on a line is not seen (holding every such line costs 7 of 121 accepted synthetic values).
+// apart if its printed page number happens to go on from a page of (a). In the file rules a name of one word alone on a line is not seen (holding every such line costs 7 of 121 accepted synthetic values).
 import { namesThatHold, parseDate } from './metadata.ts';
 import { isPanelHeading, matchMarker } from './matching.ts';
 import { isListedPanel } from './parse.ts';
@@ -34,7 +34,7 @@ const AGE_LABEL = /\b(?:age|sex|gender)\b/i;
 const LABELLED_AGE = /\bage\b[^\d]{0,15}(\d{1,3})(?![\d-])/i;
 const SEX = /\b(male|female)\b|\/\s*(m|f)\b/i;
 const BAND = /\b(?:male|female)s?\b\s*[:\u2013-]?\s*(?:[<>\u2264\u2265]|\d+(?:\.\d+)?\s*(?:-|\u2013|to\b)|up ?to\b|below\b|above\b|less\b|more\b)/i;
-const TREND = /\b(?:trends?|comparative|comparison|cumulative|results? over time|compare|serial results?|progress report|visit \d+)\b|^(?:result |test )?history$/i;
+const TREND = /\b(?:trends?|comparative|comparison|cumulative|results? over time|compare|serial results?|progress report|visit \d+)\b|^(?:result |test )?history$|^(?:earlier|old|last) reports?\b|^baseline(?: (?:report|results?|values?))? ?:?$|^follow[ -]?up(?: (?:report|results?|values?))? ?:?$/i;
 /** "14 / 03 / 2026" is a date too. */
 const SPACED_DATE = /(\d)[ \t]*([/.-])[ \t]*(\d{1,2})[ \t]*\2[ \t]*(\d{4})(?!\d)/g;
 const BARE_DATE = /\b(?:date|dated)\s*[:-]?\s*$/i;
@@ -60,6 +60,8 @@ const CLOSED_LIST: readonly RegExp[] = [
   /^(?:male|female|pregnancy|borderline|high|desirable|optimal|normal) ?[:-]? ?(?:(?:[<>\u2264\u2265]|below|less than|up ?to|above|more than) ?\d+(?:\.\d+)?|\d+(?:\.\d+)? ?(?:-|\u2013|to) ?\d+(?:\.\d+)?)(?: ?[\w\u00b5\u03bc]+\/[\w\u00b5\u03bc^]+| ?%)?$/i,
 ];
 
+// a title changes who is meant: Mrs. and Baby of one name are two people
+const TITLES = 'mr|mrs|ms|miss|master|baby|shri|smt|sri|shrimati|kumari|mx';
 const prose = (line: string): boolean => (line.match(/(?<![\p{L}])\p{Ll}{2,}/gu)?.length ?? 0) >= 4;
 const tokens = (s: string): string[] => s.toLowerCase().split(/[^\p{L}]+/u).filter(Boolean);
 
@@ -98,6 +100,10 @@ export function certainFile(pageTexts: readonly string[], unreadPages = 0): Unce
   const names = namesThatHold([...pageTexts]);
   if (names.length !== 1) return 'name';
   const own = tokens(names[0]!);
+  // every place the name stands, with the title before it: two titles, or Baby or Master in one place and none in another, are two people
+  const titled = new RegExp(`(?:(?<![\\p{L}])(${TITLES})(?![\\p{L}])\\.?[ \\t]*)?(?<![\\p{L}])${own.join('[^\\p{L}\\n]+')}(?![\\p{L}])`, 'giu');
+  const titles = new Set([...pageTexts.join('\n').matchAll(titled)].map((m) => (m[1] ?? '').toLowerCase()));
+  if ([...titles].filter(Boolean).length > 1 || (titles.size > 1 && (titles.has('baby') || titles.has('master')))) return 'name';
   const carriesName = (words: readonly string[]): boolean => own.every((w) => words.includes(w));
   const ages = new Set<string>(), sexes = new Set<string>(), days = noDays();
   for (const page of pageTexts) {
@@ -140,7 +146,10 @@ function onlyRows(line: string, rows: readonly string[]): boolean {
   return used && left.length === 0;
 }
 
-export interface CertainPage { page: number; text: string; /** `raw_text` of each row on this page whose test the dictionary knows. */ rows: readonly string[] }
+// "Patient: <the name>" and nothing else, as a continuation page prints it: the label, at most a title, then every word of the name in its order. A digit, another word or a missing one fails.
+const PATIENT_ONLY = /^(?:patient name|name of (?:the )?patient|patient) ?[:-] ?(?:(?:mr|mrs|ms|miss|master|baby|shri|smt|sri|shrimati|kumari|mx)\b\.? ?)?([\p{L} .'-]+)$/iu;
+
+export interface CertainPage { page: number; text: string; /** `raw_text` of each row on this page whose test the dictionary knows. */ rows: readonly string[]; /** The page has a picture, or it is not known: (b) cannot read what it says. */ pictures: boolean }
 
 /** The pages whose values may be accepted (the rules above). */
 export function certainPages(pages: readonly CertainPage[], unreadPages = 0): Set<number> {
@@ -160,6 +169,15 @@ export function certainPages(pages: readonly CertainPage[], unreadPages = 0): Se
   // a running header or footer is the same on every page but for its page number
   const unnumbered = (line: string): string => line.replace(/\bpage \d+ ?(?:of|\/) ?\d+\b/i, 'page');
   const repeated = new Set(own.flatMap((p) => linesOf(p.text).map(unnumbered)));
-  const accounted = (line: string, rows: readonly string[]): boolean => repeated.has(unnumbered(line)) || isPanelHeading(line) || isListedPanel(line) || CLOSED_LIST.some((re) => re.test(line)) || onlyRows(line, rows);
-  return new Set(pages.filter((p) => own.includes(p) || (own.length > 0 && linesOf(p.text).every((l) => accounted(l, p.rows)))).map((p) => p.page));
+  const name = tokens(namesThatHold(texts)[0]!).join(' ');
+  const isPatient = (line: string): boolean => { const said = PATIENT_ONLY.exec(line)?.[1]; return said !== undefined && tokens(said).join(' ') === name; };
+  const accounted = (line: string, rows: readonly string[]): boolean => isPatient(line) || repeated.has(unnumbered(line)) || isPanelHeading(line) || isListedPanel(line) || CLOSED_LIST.some((re) => re.test(line)) || onlyRows(line, rows);
+  // (b) needs a tie to a page of (a): a printed "Page k of m" goes on from it (same m, k moved as the page is in the file); a page with no number needs the patient's line
+  const numbers = (p: CertainPage): [number, number][] => [...p.text.matchAll(/\bpage (\d+) ?(?:of|\/) ?(\d+)\b/gi)].map((m) => [Number(m[1]), Number(m[2])]);
+  const tied = (p: CertainPage): boolean => {
+    const mine = numbers(p);
+    if (mine.length === 0) return linesOf(p.text).some(isPatient);
+    return own.some((o) => numbers(o).some(([k, m]) => mine.every(([j, n]) => n === m && j - k === p.page - o.page)));
+  };
+  return new Set(pages.filter((p) => own.includes(p) || (!p.pictures && tied(p) && linesOf(p.text).every((l) => accounted(l, p.rows)))).map((p) => p.page));
 }
