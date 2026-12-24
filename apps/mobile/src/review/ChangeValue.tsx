@@ -4,7 +4,6 @@ import { useTranslation } from 'react-i18next';
 import { allowedUnits, cleanTyped, hasSign, signChoices, splitSign, ungrouped, parseUnit, validateChange, type ReviewState, type ReviewStore, type ReviewValue, type ValueSign } from '@fhr/core';
 import { signId, signSpoken, signWord } from '../corrections/words.ts';
 import { radius, space } from '@fhr/ui';
-import { useSheetHasFocus } from '../focus-on-open.ts';
 import { KeyboardSafe } from '../keyboard-safe.tsx';
 import { Button, Heading, useColors, useScale } from '../kit.tsx';
 import { ChoiceRow, ErrorLine, ReviewField } from './fields.tsx';
@@ -19,7 +18,6 @@ export function ChangeValue(p: { state: ReviewState; store: ReviewStore; value: 
   const units = allowedUnits(p.value.markerCode);
   // the sign and the number are two fields (OD-037): the number field never holds the sign
   const stored = p.value.valueOriginal ?? '';
-  const sheetHasFocus = useSheetHasFocus();
   // when the keyboard takes room from the sheet, it scrolls only as far as "Value" and its field need to be in view, never past their top, so the test's name stays where it can (design sections 162, 163); Save is pinned below
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const room = useRef(0);
@@ -48,7 +46,7 @@ export function ChangeValue(p: { state: ReviewState; store: ReviewStore; value: 
             <Heading testID="review-change-title">{t('review.change.title')}</Heading>
             <Text testID="review-change-test" style={[sc.body, { color: c.onSurface }]}>{name}</Text>
             <View collapsable={false} onLayout={(e) => { fieldAt.current = e.nativeEvent.layout; }}>
-              <ReviewField label={t('review.change.value')} value={value} onChangeText={(v) => { setValue(cleanTyped(v)); setError(null); }} testID="review-change-value" numeric invalid={fieldError} focusOnOpen sheetHasFocus={sheetHasFocus}
+              <ReviewField label={t('review.change.value')} value={value} onChangeText={(v) => { setValue(cleanTyped(v)); setError(null); }} testID="review-change-value" numeric invalid={fieldError} focusOnOpen
                 hint={t('review.change.hint')} hintTestID="review-change-hint" error={fieldError ? <ErrorLine testID="review-change-value-error">{error === 'numberOnly' ? t('changes.numberOnly') : t('review.change.number')}</ErrorLine> : null} />
             </View>
             <Text style={[sc.body, { color: c.onSurface, marginTop: space[3], fontWeight: '700' }]}>{t('changes.sign.label')}</Text>
