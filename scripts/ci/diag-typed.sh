@@ -187,7 +187,7 @@ diag_run() { # $1: font scale, $2: variant, $3: tries wanted
   adb shell settings put system font_scale "$1"
   curl -fsS "http://127.0.0.1:8790/label/${label}" > /dev/null
   while [ "${left}" -gt 0 ] && [ "${round}" -lt 12 ] && [ $((SECONDS - started + last)) -lt "${DIAG_BUDGET:-2700}" ]; do
-    round=$((round + 1)); want=$((left < 5 ? left : 5)); t0=${SECONDS}
+    round=$((round + 1)); want=$((left < 3 ? left : 3)); t0=${SECONDS}
     case "$2" in
       review-*) seed_review seed-review; diag_review_flow "$2" "${want}" > e2e/mobile/DIAG-loop.yaml ;;
       type-word) s114_seed seed-review; diag_word_flow "${want}" > e2e/mobile/DIAG-loop.yaml ;;
@@ -253,8 +253,24 @@ YAML
   return "${rc}"
 }
 
+# The reason field's keyboard: Maestro only opens a value's sheet; diag-reason.mjs does the rest with adb alone.
+diag_reason() {
+  local rc=0
+  adb shell settings put system font_scale "${DIAG_SCALE}"
+  s114_seed seed-review
+  diag_prefix > e2e/mobile/DIAG-open.yaml
+  FLOW_TIMEOUT=600 run_flow "DIAG-open" -e "HDL_ID=${HDL_ID}" || { echo "::error title=DIAG reason::the flow to the value sheet failed"; return 1; }
+  timeout 3000 node scripts/ci/diag-reason.mjs || rc=1
+  adb shell settings put system font_scale 1.0
+  return "${rc}"
+}
+
 group_diag_typed() {
   export DIAG_DIR="${MAESTRO_OUT}/diag"; mkdir -p "${DIAG_DIR}"; : > "${DIAG_DIR}/counts.txt"
+  case "${DIAG_VARIANT}" in
+    kbd) diag_kbd; return $? ;;
+    reason) diag_reason; return $? ;;
+  esac
   node scripts/ci/diag-typed-server.mjs &
   local server=$!
   sleep 2

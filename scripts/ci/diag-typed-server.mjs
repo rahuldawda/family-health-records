@@ -42,6 +42,16 @@ function keyboard(kind) {
   return { ok: false, shown, type };
 }
 
+// The evidence of an opening: taken for every one without a keyboard, and for the first good one to compare
+let compared = false;
+let openings = 0;
+function opening(name) {
+  const group = (n, text) => out(`::group::DIAG ${label} ${name}: ${n}\n${text}\n::endgroup::`);
+  group('logcat', adb('shell', 'logcat -d -v threadtime -b events,main,system -s input_focus InputMethodManager InputMethodManagerService ImeTracker InsetsController ImeBackDispatcher RemoteInputConnectionImpl InputConnectionWrapper GoogleInputMethodService ReactEditText ViewRootImpl'));
+  group('window focus', adb('shell', "dumpsys window | grep -E 'mCurrentFocus|mFocusedApp|mImeInputTarget|mImeLayeringTarget|mImeControlTarget|type=ime|InputMethod' | head -60"));
+  group('dumpsys input_method', adb('shell', 'dumpsys', 'input_method'));
+}
+
 function softKeys(letters) {
   let keys;
   try { keys = JSON.parse(readFileSync(`${dir}/keys.json`, 'utf8')); } catch { out('DIAG soft keys: no key bounds were found, not tapped'); return false; }
@@ -52,8 +62,8 @@ function softKeys(letters) {
 createServer((req, res) => {
   const [, verb, arg = ''] = decodeURIComponent(req.url).split('/');
   if (verb === 'label') { label = arg; losses = 0; } else if (verb === 'lost') { appendFileSync(`${dir}/counts.txt`, `${label} lost\n`); out(`DIAG ${label}: LOST`); capture(arg); } else if (verb === 'ok') appendFileSync(`${dir}/counts.txt`, `${label} ok\n`);
-  else if (verb === 'kbdbefore') out(`DIAG KEYBOARD ${label} before: ${state().match(/mInputShown=\w+/)?.[0] ?? 'mInputShown unknown'}`);
-  else if (verb === 'kbd') { const k = keyboard(arg); appendFileSync(`${dir}/counts.txt`, `${label} kbd-${k.ok ? 'yes' : 'no'}\n`); out(`DIAG KEYBOARD ${label} opened by itself: ${k.ok ? 'yes' : 'NO'} (mInputShown=${k.shown} inputType=0x${k.type})`); }
+  else if (verb === 'kbdbefore') adb('shell', 'logcat -b all -c'), out(`DIAG KEYBOARD ${label} before: ${state().match(/mInputShown=\w+/)?.[0] ?? 'mInputShown unknown'}`);
+  else if (verb === 'kbd') { const k = keyboard(arg); appendFileSync(`${dir}/counts.txt`, `${label} kbd-${k.ok ? 'yes' : 'no'}\n`); out(`DIAG KEYBOARD ${label} opened by itself: ${k.ok ? 'yes' : 'NO'} (mInputShown=${k.shown} inputType=0x${k.type})`); openings += 1; if (!k.ok) opening(`opening ${openings} NO keyboard`); else if (!compared) { compared = true; opening(`opening ${openings} good, to compare`); } }
   else if (verb === 'softkeys') { softKeys(['x', 'y', 'z']); execFileSync('sleep', ['3']); out(`DIAG STATE ${label} after soft taps: ${state()}`); }
   else if (verb === 'adbtext') { adb('shell', 'input', 'text', label.includes('review') ? '99' : 'qqq'); execFileSync('sleep', ['3']); }
   else if (verb === 'hidekeyboard') { const s = state(); if (/mInputShown=true/.test(s)) adb('shell', 'input', 'keyevent', '4'); else out(`DIAG ${label}: keyboard not shown, Back not sent (${s})`); execFileSync('sleep', ['2']); }

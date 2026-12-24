@@ -246,6 +246,13 @@ jobs:
           - { apk: fix, variant: kbd, scale: '1.0', look: calm, tries: 20, shard: 1 }
           - { apk: fix, variant: kbd, scale: '2.0', look: standard, tries: 20, shard: 1 }
           - { apk: fix, variant: kbd, scale: '2.0', look: calm, tries: 20, shard: 1 }
+          - { apk: fix, variant: reason, scale: '1.0', look: standard, tries: 40, shard: 1 }
+          - { apk: fix, variant: reason, scale: '2.0', look: standard, tries: 40, shard: 1 }
+          - { apk: base, variant: reason, scale: '1.0', look: standard, tries: 40, shard: 1 }
+          - { apk: base, variant: reason, scale: '2.0', look: standard, tries: 40, shard: 1 }
+          - { apk: fix, variant: wait, scale: '2.0', look: standard, tries: 15, shard: 1 }
+          - { apk: fix, variant: wait, scale: '2.0', look: standard, tries: 15, shard: 2 }
+          - { apk: fix, variant: save-first, scale: '1.0', look: standard, tries: 15, shard: 1 }
     permissions:
       contents: read
     env:
