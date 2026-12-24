@@ -140,4 +140,5 @@ Start each from GitHub, Actions, the workflow, **Run workflow** on `main`. A gre
 7. Phone check, before you publish the first release: install the draft release's APK on two phones, one with Android 12 or newer and
    one older. In Settings, "How the app looks", choose "Same as device". Switch the phone from light to dark and back, once with the app
    open and once with it closed and reopened: the app must follow each time. On the older phone the very first moment of opening may
-   show the phone's own light or dark; that is accepted. Note both phone models, Android versions and results on the release checklist.
+   show the phone's own light or dark; that is accepted. Then open a report, switch light and dark once more and try a screenshot: it must be
+   blocked, and the list of recent apps must not show the report. Note both phone models, Android versions and results on the release checklist.

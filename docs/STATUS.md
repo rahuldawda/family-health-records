@@ -68,7 +68,7 @@ Every required check green on the head that merges, and the reviews of docs/team
    from this project yet, and a restore has never been tried.** Steps: [OWNER_RELEASE_SETUP.md](OWNER_RELEASE_SETUP.md).
 4. **Before the first real report:** set "Keep only the last version of the file" on the bucket `documents-overflow` (step in #157).
 5. **Install guide:** three marked places: app name, web address, pictures. **Hosted project:** the sign-in settings of G26; whether pg_graphql is on; what the log keeps.
-6. **Gates G1 to G26** ([testing/RELEASE_GATES.md](testing/RELEASE_GATES.md)). Gate G25 reads "done" lines for STORY-087 and STORY-088 in this file. They are left
+6. **Gates G1 to G27** ([testing/RELEASE_GATES.md](testing/RELEASE_GATES.md)). Gate G25 reads "done" lines for STORY-087 and STORY-088 in this file. They are left
    out on purpose: neither story is complete.
 7. **By hand:** a real sign-in and a check on real phones; the signing secrets exist only in the GitHub environment `production`.
 
