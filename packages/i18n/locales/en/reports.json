@@ -124,6 +124,7 @@
       "nobox": "The row is not marked on this page.",
       "size": "Size: {{percent}}%",
       "loading": "Loading the page...",
+      "notInReport": "This page is not in this report.",
       "failed": "We could not open this page. Try again.",
       "altLab": "Page {{n}} of {{total}} of a lab report from {{date}}",
       "altOther": "Page {{n}} of {{total}} of the report from {{date}}",

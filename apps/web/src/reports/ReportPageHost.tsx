@@ -79,7 +79,8 @@ export function ReportPageHost(p: ReportPageHostProps) {
     typeWord: t(REPORT_TYPE_WORD_KEY[data.type as keyof typeof REPORT_TYPE_WORD_KEY] ?? REPORT_TYPE_WORD_KEY.other),
     isLab: data.type === 'lab_report', date: data.documentDate ? formatDate(data.documentDate) : null, person: data.personName,
   } : null;
-  const state: PageState = unknown ? { k: 'update' } : st.status === 'gone' || pastEnd || (view !== null && view.trashDays !== null) ? { k: 'gone' }
+  const state: PageState = unknown ? { k: 'update' } : st.status === 'gone' || (view !== null && view.trashDays !== null) ? { k: 'gone' }
+    : pastEnd ? { k: 'no_page' }
     : st.status === 'offline' ? { k: 'offline' }
       : st.status === 'error' ? { k: 'error' }
         : !ready || drawn.key !== key ? { k: 'loading' } : drawn.state;
