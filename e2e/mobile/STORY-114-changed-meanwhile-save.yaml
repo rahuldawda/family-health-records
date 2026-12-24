@@ -1,0 +1,73 @@
+# STORY-114 AC-7, part 2: no launch, it goes on where part 1 stopped. "Save" overwrites nothing: the screen shows the value as it is now (55), what was typed stays, and it can be saved again.
+# Words: CORRECTIONS.md "Value changed meanwhile". Env: HDL_ID.
+appId: dev.fhr.app
+name: STORY-114 someone else changed the value (2 of 2)
+tags:
+  - slice5
+  - nightly
+---
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: reason-save
+- tapOn:
+    id: reason-save
+- extendedWaitUntil:
+    visible:
+      id: reason-conflict
+    timeout: 30000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: reason-conflict
+- assertVisible:
+    id: reason-conflict
+    text: "Someone else changed this value. It is now HDL cholesterol, 55 mg/dL."
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: correct-now
+- assertVisible:
+    id: correct-now
+    text: "(?s).*55 mg/dL.*"
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: correct-field
+- assertVisible:
+    id: correct-field
+    text: "38"
+- runFlow:
+    file: subflows/find-in-sheet.yaml
+    env:
+      ID: correct-next
+- tapOn:
+    id: correct-next
+- extendedWaitUntil:
+    visible:
+      id: reason-title
+    timeout: 15000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: reason-save
+- tapOn:
+    id: reason-save
+- extendedWaitUntil:
+    visible:
+      id: changes-done
+      text: "Value corrected."
+    timeout: 30000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: value-read-value
+- assertVisible:
+    id: value-read-value
+    text: "38"
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: value-read-corrected-${HDL_ID}
+- assertVisible:
+    id: value-read-corrected-${HDL_ID}

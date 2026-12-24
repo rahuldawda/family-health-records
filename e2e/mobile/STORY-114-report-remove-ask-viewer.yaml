@@ -1,0 +1,64 @@
+# STORY-114 AC-15 on Android: a viewer reaches the foot of the same report and no such line is there. The owner flow asserts the id as visible, so its absence here means something.
+# Seed: `seed-review-viewer.ts`. Env: DOC_A_ID.
+appId: dev.fhr.app
+name: STORY-114 a viewer is not told to remove a report
+tags:
+  - slice5
+  - nightly
+---
+- runFlow:
+    file: subflows/sign-in-as.yaml
+    env:
+      WHO: sister
+- runFlow:
+    when:
+      visible:
+        id: tab-reports
+    commands:
+      - tapOn:
+          id: tab-reports
+- runFlow:
+    when:
+      visible:
+        id: calm-tab-reports
+    commands:
+      - tapOn:
+          id: calm-tab-reports
+- extendedWaitUntil:
+    visible:
+      id: reports-title
+    timeout: 30000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: whose-button
+- tapOn:
+    id: whose-button
+- extendedWaitUntil:
+    visible:
+      id: whose-list
+    timeout: 15000
+- tapOn: "Olive Owner.*"
+- extendedWaitUntil:
+    visible:
+      id: whose-button
+      text: "Showing: Olive Owner.*"
+    timeout: 30000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: reports-row-${DOC_A_ID}
+- tapOn:
+    id: reports-row-${DOC_A_ID}
+- extendedWaitUntil:
+    visible:
+      id: report-title
+    timeout: 30000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: disclaimer-footer
+- assertVisible:
+    id: disclaimer-footer
+- assertNotVisible:
+    id: report-remove-ask

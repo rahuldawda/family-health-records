@@ -1,0 +1,60 @@
+# STORY-114 AC-15 on Android: the owner sees the line at the foot of the report, with the contact name the CI build is given (ci.yml EXPO_PUBLIC_PRIVACY_CONTACT_NAME, long on purpose). run-maestro.sh runs it in Standard at
+# font 1.0 and 2.0 and in Calm. At 1.0 the line is also checked to stand above the disclaimer; at 2.0 the two may not fit one screen. Seed: `seed-review.ts seed-review[-calm]`. Env: DOC_A_ID, FONT_SCALE.
+appId: dev.fhr.app
+name: STORY-114 the line about removing a report
+tags:
+  - slice5
+  - nightly
+---
+- runFlow:
+    file: subflows/sign-in-as.yaml
+    env:
+      WHO: owner
+- runFlow:
+    when:
+      visible:
+        id: tab-reports
+    commands:
+      - tapOn:
+          id: tab-reports
+- runFlow:
+    when:
+      visible:
+        id: calm-tab-reports
+    commands:
+      - tapOn:
+          id: calm-tab-reports
+- extendedWaitUntil:
+    visible:
+      id: reports-title
+    timeout: 30000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: reports-row-${DOC_A_ID}
+- tapOn:
+    id: reports-row-${DOC_A_ID}
+- extendedWaitUntil:
+    visible:
+      id: report-title
+    timeout: 30000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: report-remove-ask
+- assertVisible:
+    id: report-remove-ask
+    text: "If this report does not belong here, ask Example Contact Person With A Very Long Name To Wrap, who runs this app, to remove it."
+- runFlow:
+    when:
+      true: ${FONT_SCALE == '1.0'}
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: disclaimer-footer
+          direction: DOWN
+          timeout: 20000
+      - assertVisible:
+          id: report-remove-ask
+          above:
+            id: disclaimer-footer

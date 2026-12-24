@@ -1,0 +1,31 @@
+# STORY-114 AC-9, part 2: the fault is gone, no launch. The same "Save" with what was already typed and chosen now works. run-maestro.sh then checks for exactly one history entry, 48 to 38. Env: HDL_ID.
+appId: dev.fhr.app
+name: STORY-114 the save fails (2 of 2)
+tags:
+  - slice5
+  - nightly
+---
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: reason-save
+- tapOn:
+    id: reason-save
+- extendedWaitUntil:
+    visible:
+      id: changes-done
+      text: "Value corrected."
+    timeout: 30000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: value-read-value
+- assertVisible:
+    id: value-read-value
+    text: "38"
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: value-read-corrected-${HDL_ID}
+- assertVisible:
+    id: value-read-corrected-${HDL_ID}

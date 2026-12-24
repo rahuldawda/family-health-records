@@ -15,3 +15,4 @@ const f = await ownerFamily(db, true, 'member');
 const w = await seedReviewData(db, { identity: 'owner', verifier: f.owner, profile: IDS.ownerProfile });
 await db.exec(`update public.memberships set role = 'viewer' where account_id = '${f.sister}'`);
 console.log(`HDL_ID=${w.ids.HDL}`);
+console.log(`DOC_A_ID=${w.docs.A.id}`);
