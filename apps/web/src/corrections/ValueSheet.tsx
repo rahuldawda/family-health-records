@@ -7,6 +7,7 @@ import {
 } from '@fhr/core';
 import { DisclaimerFooter } from '../DisclaimerFooter.tsx';
 import { RadioRows } from '../RadioRows.tsx';
+import { HiddenLine } from '../review/HiddenLine.tsx';
 import { RangeStatus, StatusChip } from '../RangeStatus.tsx';
 import { createPictures, type Pictures } from '../review/pictures.ts';
 import { reviewApi } from '../review/api.ts';
@@ -64,7 +65,7 @@ function Problem({ state, value }: { state: CorrectionState; value: CorrectionVa
   }
 }
 
-export function ValueStep({ state, store, value, online, calm, corrected, personName, picture }: StepProps & { corrected: boolean; picture: React.ReactNode }) {
+export function ValueStep({ state, store, value, online, calm, corrected, personName, picture, rowHidden = false }: StepProps & { corrected: boolean; picture: React.ReactNode; rowHidden?: boolean }) {
   const { t } = useTranslation();
   const size = calm ? 'calm' : 'standard';
   const status = shownStatus({ flag: value.flag, valueOriginal: value.valueOriginal, refLow: value.refLow, refHigh: value.refHigh, refText: value.refRangeText, unit: value.unitOriginal });
@@ -86,6 +87,7 @@ export function ValueStep({ state, store, value, online, calm, corrected, person
           {value.noReport ? <StatusChip kind="sourceDeleted" size={size} testId="value-chip" /> : null}
         </p>
       </div>
+      <HiddenLine hidden={rowHidden} />
       <p role="status" className="value-done" data-testid="changes-done" tabIndex={-1} data-sheet-message={state.done || undefined}>{state.done ? t('changes.done') : ''}</p>
       <Problem state={state} value={value} />
       {refused ? null : (
@@ -234,6 +236,8 @@ export function ValueSheet(p: ValueSheetProps) {
   const state = useSyncExternalStore(store.subscribe, store.state, store.state);
   const [pictures, setPictures] = useState<Pictures | null>(null);
   const [whole, setWhole] = useState(false);
+  // said under the value on the first step; on "Correct this value" under the picture's buttons
+  const [rowHidden, setRowHidden] = useState(false);
   useEffect(() => {
     const made = createPictures(reviewApi, token);
     setPictures(made); // eslint-disable-line react-hooks/set-state-in-effect
@@ -296,7 +300,7 @@ export function ValueSheet(p: ValueSheetProps) {
   };
   const v = state.value;
   const props = v ? { state, store, value: v, online: p.online, calm: p.calm, personName: p.personName } : null;
-  const picture = v && pictures ? <Picture pictures={pictures} value={v} calm={p.calm} whole={whole} onWhole={showWhole} takeReturn={takeReturn} /> : null;
+  const picture = v && pictures ? <Picture pictures={pictures} value={v} calm={p.calm} whole={whole} onWhole={showWhole} takeReturn={takeReturn} onHidden={state.step === 'value' ? setRowHidden : undefined} /> : null;
   return (
     <dialog ref={ref} className="value-sheet" data-testid="value-sheet" aria-labelledby="value-sheet-title" onCancel={(e) => { e.preventDefault(); goBack(); }}
       onPointerDownCapture={release} onWheelCapture={release} onTouchStartCapture={release} onKeyDownCapture={release}>
@@ -313,7 +317,7 @@ export function ValueSheet(p: ValueSheetProps) {
             </>
           ) : null}
           {state.status === 'ready' && props ? (
-            state.step === 'value' ? <ValueStep {...props} corrected={p.corrected} picture={picture} />
+            state.step === 'value' ? <ValueStep {...props} corrected={p.corrected} picture={picture} rowHidden={rowHidden} />
               : state.step === 'edit' ? <EditStep {...props} picture={picture} />
                 : state.step === 'test' ? <TestStep store={store} />
                   : <WhyStep {...props} />

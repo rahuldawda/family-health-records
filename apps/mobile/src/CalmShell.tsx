@@ -1,4 +1,4 @@
-import { createContext, useRef, type ComponentRef, type ReactNode, type RefObject } from 'react';
+import { createContext, useEffect, useRef, useState, type ComponentRef, type ReactNode, type RefObject } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
@@ -37,6 +37,17 @@ export function CalmShell(p: { tab: CalmTabName; onTab: (t: CalmTabName) => void
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   // one scroll area, two readers: the Reports list (`scroll`) and Back from a trend to its card (`setHomeScroller`)
   const shellScroller = (s: ComponentRef<typeof ScrollView> | null) => { scroll.current = s; setHomeScroller(s); };
+  // Large text: the tab rows stand above the page, so a pressed tab opens its page at the page's own top, as on the web (design, section 148). The room under that top is at
+  // least a screen, so that a short or still loading page can be scrolled there. Back and a page that leaves by itself press nothing and keep their place.
+  const [pageStart, setPageStart] = useState<number | null>(null);
+  const [viewHeight, setViewHeight] = useState<number | null>(null);
+  const pressed = useRef(false);
+  useEffect(() => {
+    if (!pressed.current) return;
+    pressed.current = false;
+    scroll.current?.scrollTo({ y: pageStart ?? 0, animated: false });
+  }, [p.tab]); // eslint-disable-line react-hooks/exhaustive-deps
+  const onTab = (tab: CalmTabName) => { if (tab !== p.tab) pressed.current = true; p.onTab(tab); };
   const tabs: Array<[CalmTabName, string]> = [['home', t('calm.tab.home')], ['reports', t('calm.tab.reports')], ['trends', t('calm.tab.trends')]];
   return (
     <View style={{ flex: 1, backgroundColor: c.surface }}>
@@ -54,24 +65,29 @@ export function CalmShell(p: { tab: CalmTabName; onTab: (t: CalmTabName) => void
       </View>
       {p.online === false ? <View style={{ paddingHorizontal: space[4] }}><Banner testID="offline-banner" icon={<View style={{ marginRight: space[2] }}><CalmIcon name="cloud_off" color={c.onPrimaryContainer} /></View>}>{p.offlineWords === 'page' ? t('common.offlineBanner') : t('common.offlineBannerPhone')}</Banner></View> : null}
       {large ? (
-        <ScrollView ref={shellScroller} keyboardShouldPersistTaps="handled" style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, paddingBottom: insets.bottom }}>
-          <View accessibilityRole="tablist" accessibilityLabel={t('calm.tab.nav')} style={{ paddingTop: space[2], paddingBottom: space[4], paddingHorizontal: space[4] }}>
-            {tabs.map(([tab, label]) => {
-              const on = p.tab === tab;
-              return (
-                <Pressable
-                  key={tab} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: on }} testID={`calm-tab-${tab}`} onPress={() => p.onTab(tab)}
-                  style={{ flexDirection: 'row', alignItems: 'center', minHeight: TAB_MIN_HEIGHT, marginBottom: space[2], paddingHorizontal: space[4], paddingVertical: space[2], borderRadius: radius.full, borderWidth: 1, borderColor: on ? 'transparent' : c.outline, backgroundColor: on ? c.primaryContainer : 'transparent' }}
-                >
-                  <TabIcon tab={tab} on={on} />
-                  <Text android_hyphenationFrequency="none" style={{ flex: 1, marginHorizontal: space[4], color: on ? c.primary : c.onSurfaceVariant, fontSize: typeCalm.label.size, lineHeight: typeCalm.label.lineHeight, fontWeight: on ? '700' : '400' }}>{label}</Text>
-                  <View style={{ width: 24, height: 24 }}>{on ? <CalmIcon name="tick" color={c.onPrimaryContainer} /> : null}</View>
-                </Pressable>
-              );
-            })}
+        <ScrollView ref={shellScroller} keyboardShouldPersistTaps="handled" style={{ flex: 1 }} onLayout={(e) => setViewHeight(e.nativeEvent.layout.height)} contentContainerStyle={{ flexGrow: 1, paddingBottom: insets.bottom, ...(pageStart !== null && viewHeight !== null ? { minHeight: pageStart + viewHeight } : null) }}>
+          {/* What stands above the page, measured for where the page starts. The box around it keeps that measure out of the scroll area's own children. */}
+          <View>
+            <View testID="calm-above-page" onLayout={(e) => setPageStart(e.nativeEvent.layout.height)}>
+              <View accessibilityRole="tablist" accessibilityLabel={t('calm.tab.nav')} style={{ paddingTop: space[2], paddingBottom: space[4], paddingHorizontal: space[4] }}>
+                {tabs.map(([tab, label]) => {
+                  const on = p.tab === tab;
+                  return (
+                    <Pressable
+                      key={tab} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: on }} testID={`calm-tab-${tab}`} onPress={() => onTab(tab)}
+                      style={{ flexDirection: 'row', alignItems: 'center', minHeight: TAB_MIN_HEIGHT, marginBottom: space[2], paddingHorizontal: space[4], paddingVertical: space[2], borderRadius: radius.full, borderWidth: 1, borderColor: on ? 'transparent' : c.outline, backgroundColor: on ? c.primaryContainer : 'transparent' }}
+                    >
+                      <TabIcon tab={tab} on={on} />
+                      <Text android_hyphenationFrequency="none" style={{ flex: 1, marginHorizontal: space[4], color: on ? c.primary : c.onSurfaceVariant, fontSize: typeCalm.label.size, lineHeight: typeCalm.label.lineHeight, fontWeight: on ? '700' : '400' }}>{label}</Text>
+                      <View style={{ width: 24, height: 24 }}>{on ? <CalmIcon name="tick" color={c.onPrimaryContainer} /> : null}</View>
+                    </Pressable>
+                  );
+                })}
+              </View>
+              {/* Beside Settings the button would be a few dp wide at large text and as tall as the screen (calm-mode.md, "Shell: large text and icons"). */}
+              {p.personBar ? <View style={{ paddingHorizontal: space[4] }}>{p.personBar}</View> : null}
+            </View>
           </View>
-          {/* Beside Settings the button would be a few dp wide at large text and as tall as the screen (calm-mode.md, "Shell: large text and icons"). */}
-          {p.personBar ? <View style={{ paddingHorizontal: space[4] }}>{p.personBar}</View> : null}
           <ShellScrollRef.Provider value={scroll}><InShellScroll.Provider value>{p.children}</InShellScroll.Provider></ShellScrollRef.Provider>
         </ScrollView>
       ) : (

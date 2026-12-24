@@ -7,6 +7,7 @@ import { Body, Button, useColors, useScale } from '../kit.tsx';
 import { focusNode } from '../upload/focus.ts';
 import { ChangeValue } from './ChangeValue.tsx';
 import { ValueFrame } from './Frame.tsx';
+import { HiddenLine } from './HiddenLine.tsx';
 import { SaveNotices } from './Notices.tsx';
 import { MoreMenu, ReadBlock } from './parts.tsx';
 import type { Pictures } from './pictures.ts';
@@ -27,6 +28,7 @@ export function CheckValue(p: CheckProps) {
   const half = row ? { flex: 1 } : null;
   const [pic, setPic] = useState<'loading' | 'ready' | 'failed'>('loading');
   const [changing, setChanging] = useState(false);
+  const [rowHidden, setRowHidden] = useState(false);
   const noRef = useRef<ComponentRef<typeof View>>(null);
   // closing the sheet without a save returns TalkBack focus to "No, change it"
   const closeSheet = () => { setChanging(false); setTimeout(() => focusNode({ handleOf: (n) => findNodeHandle(n as never) ?? null, setFocus: (h) => AccessibilityInfo.setAccessibilityFocus(h) }, noRef.current), 0); };
@@ -45,8 +47,9 @@ export function CheckValue(p: CheckProps) {
   ) : null;
   return (
     <>
-      <ValueFrame state={p.state} store={p.store} pictures={p.pictures} value={p.value} docDate={p.docDate} personName={p.personName} title={t('review.check.title')} titleId="review-check-title" onBack={p.onBack} onPicture={setPic} footer={p.footer} bar={bar}>
+      <ValueFrame state={p.state} store={p.store} pictures={p.pictures} value={p.value} docDate={p.docDate} personName={p.personName} title={t('review.check.title')} titleId="review-check-title" onBack={p.onBack} onPicture={setPic} onHidden={setRowHidden} footer={p.footer} bar={bar}>
         <ReadBlock value={p.value} />
+        <HiddenLine hidden={rowHidden} />
         {may ? (
           <>
             <Text testID="review-question" style={[sc.body, { color: c.onSurface, fontWeight: '700' }]}>{t('review.check.question')}</Text>

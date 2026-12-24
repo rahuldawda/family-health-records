@@ -108,7 +108,7 @@ export function useWholePage(pictures: Pictures, value: ReviewValue | null, acti
 
 const STEPS = REVIEW_CONFIG.zoomSteps;
 /** The picture with "Bigger" and "Smaller" (the same steps as DF-4: 100, 150, 200, 300 percent). The picture scrolls inside its own region when it is bigger. */
-export function CropPicture({ state, alt, onRetry, extra, plain = false }: { state: CropState; alt: string; onRetry: () => void; extra?: ReactNode; /** Calm: the strip is the row itself, so no frame is drawn on it. */ plain?: boolean }) {
+export function CropPicture({ state, alt, onRetry, extra, plain = false, onHidden }: { state: CropState; alt: string; onRetry: () => void; extra?: ReactNode; /** Calm: the strip is the row itself, so no frame is drawn on it. */ plain?: boolean; /** The screen says "Part of the row is hidden" itself, under what was read (design section 147); without it the line stands under the buttons. */ onHidden?: (hidden: boolean) => void }) {
   const { t } = useTranslation();
   const [step, setStep] = useState(0);
   const [ref, w] = useWidth<HTMLDivElement>();
@@ -126,6 +126,8 @@ export function CropPicture({ state, alt, onRetry, extra, plain = false }: { sta
     look();
   };
   useEffect(place, [src, step, w, row?.x, row?.w]); // eslint-disable-line react-hooks/exhaustive-deps
+  const partHidden = state.k === 'ready' && hidden;
+  useEffect(() => { onHidden?.(partHidden); }, [partHidden]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="review-crop-block" ref={ref}>
       <div className="review-crop" data-testid="review-crop" role="group" aria-label={t('review.crop.label')}>
@@ -149,7 +151,7 @@ export function CropPicture({ state, alt, onRetry, extra, plain = false }: { sta
         </div>
       ) : null}
       {/* under all the buttons (design 140): it comes and goes without moving them */}
-      {state.k === 'ready' && hidden ? <p className="review-row-hidden" data-testid="review-crop-hidden">{t('review.crop.hidden')}</p> : null}
+      {!onHidden && partHidden ? <p className="review-row-hidden" data-testid="review-crop-hidden">{t('review.crop.hidden')}</p> : null}
     </div>
   );
 }
