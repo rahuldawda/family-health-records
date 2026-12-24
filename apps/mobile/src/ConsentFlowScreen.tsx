@@ -6,6 +6,7 @@ import { roleKeys, space, radius } from '@fhr/ui';
 import { EmergencySlot } from './home/EmergencySlot.tsx';
 import { BackButton, Banner, Body, Button, Heading, Screen, Title, useColors, useScale } from './kit.tsx';
 import { YourData, type YourDataProps } from './YourData.tsx';
+import { stillPress } from './still-press.ts';
 
 export interface ConsentFlowScreenProps {
   textVersions: ConsentTextVersions;
@@ -86,7 +87,7 @@ export function ConsentFlowScreen(p: ConsentFlowScreenProps) {
         <>
           <Pressable
             testID="consent-understood" accessibilityRole="checkbox" accessibilityState={{ checked: ticked }} accessibilityLabel={t('consent.family.understood')}
-            onPress={() => act(() => flow.setUnderstood(!ticked))}
+            {...stillPress(() => act(() => flow.setUnderstood(!ticked)))}
             style={{ flexDirection: 'row', alignItems: 'center', minHeight: 56, padding: space[3], borderRadius: radius.md, backgroundColor: c.surfaceContainer }}
           >
             <View style={{ width: 32, height: 32, marginRight: space[3], borderWidth: 3, borderRadius: radius.xs, borderColor: c.primary, backgroundColor: ticked ? c.primary : 'transparent', alignItems: 'center', justifyContent: 'center' }}>{ticked ? <Text importantForAccessibility="no" style={{ color: c.onPrimary, fontSize: 22, fontWeight: '700' }}>{t('common.iconTick')}</Text> : null}</View>

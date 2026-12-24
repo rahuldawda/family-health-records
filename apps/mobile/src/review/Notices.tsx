@@ -5,6 +5,7 @@ import type { ReviewState, ReviewStore } from '@fhr/core';
 import { radius, size, space, type } from '@fhr/ui';
 import { Banner, Body, Button, useColors, useScale } from '../kit.tsx';
 import { snackWords } from './words.ts';
+import { stillPress } from '../still-press.ts';
 
 /** What the person is told about the save: saving, offline, failed (with Try again), not waiting any more, not allowed, too many. Fixed words only.
  * `below`: they stand under the answer buttons, as on the web, so they never push those down (design section 154); `first` is shown ahead of them. The sheet keeps its own layout. */
@@ -42,7 +43,7 @@ export function Snack({ state, store }: { state: ReviewState; store: ReviewStore
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', alignItems: 'center', marginBottom: space[2], padding: space[3], borderRadius: radius.md, backgroundColor: c.onSurface }}>
       <Text testID="review-snackbar" accessibilityLiveRegion="polite" style={[sc.body, { flex: 1, flexBasis: type.body.size * 10, color: c.surface }]}>{snackWords(t, s.kind)}</Text>
       {s.undo ? (
-        <Pressable accessibilityRole="button" accessibilityLabel={t('common.undo')} testID="review-undo" onPress={() => store.undo()} style={{ minHeight: sc.calm ? size.targetCalm : size.target, justifyContent: 'center', paddingHorizontal: space[3] }}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('common.undo')} testID="review-undo" {...stillPress(() => store.undo())} style={{ minHeight: sc.calm ? size.targetCalm : size.target, justifyContent: 'center', paddingHorizontal: space[3] }}>
           <Text style={[sc.label, { color: c.surface, fontWeight: '700' }]}>{t('common.undo')}</Text>
         </Pressable>
       ) : null}

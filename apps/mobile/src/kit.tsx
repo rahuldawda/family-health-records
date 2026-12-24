@@ -12,6 +12,7 @@ import { focusNode } from './upload/focus.ts';
 import { useLargeText } from './large-text.ts';
 import { disabledBox } from './disabled-look.ts';
 import { useTitleCap } from './title-cap.ts';
+import { stillPress } from './still-press.ts';
 
 /** The colours in effect: the saved palette and mode (STORY-102). */
 export { useColors };
@@ -204,7 +205,7 @@ export function RadioRow({ title, meaning, checked, onPress, testID }: { title: 
   const flat = useInGroup();
   const sc = useScale();
   return (
-    <TouchableWithoutFeedback accessibilityRole="radio" accessibilityLabel={meaning ? [title, meaning].join('. ') : title} accessibilityState={{ checked }} testID={testID} onPress={onPress}>
+    <TouchableWithoutFeedback accessibilityRole="radio" accessibilityLabel={meaning ? [title, meaning].join('. ') : title} accessibilityState={{ checked }} testID={testID} {...stillPress(onPress)}>
       <View style={[styles.rowBox, sc.calm && styles.rowCalm, { borderColor: checked ? c.primary : c.outlineVariant, backgroundColor: checked ? c.primaryContainer : 'transparent' }, flat && styles.flatRow]}>
         <View importantForAccessibility="no" style={[styles.mark, sc.calm && styles.markCalm, { borderRadius: sc.calm ? 14 : 12, borderColor: c.primary, backgroundColor: checked ? c.primary : 'transparent' }]} />
         <View style={styles.flex}>
@@ -222,7 +223,7 @@ export function CheckRow({ label, checked, onPress, testID, kind = 'checkbox' }:
   const flat = useInGroup();
   const sc = useScale();
   return (
-    <TouchableWithoutFeedback accessibilityRole={kind} accessibilityLabel={label} accessibilityState={{ checked }} testID={testID} onPress={onPress}>
+    <TouchableWithoutFeedback accessibilityRole={kind} accessibilityLabel={label} accessibilityState={{ checked }} testID={testID} {...stillPress(onPress)}>
       <View style={[styles.rowBox, { minHeight: sc.calm ? size.rowCalm : STANDARD_SCALE.fieldMinHeight, borderColor: c.outlineVariant, backgroundColor: c.surfaceContainer }, flat && styles.flatRow]}>
         <View importantForAccessibility="no" style={[styles.mark, sc.calm && styles.markCalm, { borderRadius: radius.xs, borderColor: c.primary, backgroundColor: checked ? c.primary : 'transparent' }]} />
         <Text style={[styles.body, sc.body, styles.flex, { color: c.onSurface, marginBottom: 0 }]}>{label}</Text>
@@ -264,7 +265,7 @@ export function Button({ kind, label, onPress, testID, disabled, icon, danger, h
   return (
     <Pressable
       ref={(node) => { ref.current = node; focusRef?.(node); }} accessibilityRole="button" accessibilityLabel={spoken ?? label} accessibilityHint={hint} accessibilityState={{ disabled: disabled ?? false }} testID={testID}
-      onPress={disabled && !pressWhenDisabled ? undefined : onPress}
+      {...stillPress(disabled && !pressWhenDisabled ? undefined : onPress)}
       style={[styles.button, { minHeight: row ? sc.rowMin : compact && !sc.calm ? size.target : sc.buttonMin, flexDirection: 'row', backgroundColor: bg, borderColor: kind === 'text' ? 'transparent' : kind === 'outlined' && !danger ? c.outline : accent }, kind === 'outlined' ? { borderWidth: strong ? 2 : 1.5, ...(strong ? { borderColor: accent } : null) } : null, flush ? { paddingHorizontal: 0 } : null, tight ? { marginTop: 0 } : null, off]}
     >
       {icon ? <Text importantForAccessibility="no" accessibilityElementsHidden style={[styles.buttonText, sc.label, { color: fg, marginRight: space[2] }]}>{icon}</Text> : null}
@@ -315,7 +316,7 @@ export function Snackbar({ message, undoLabel, onUndo, onDismiss, testID, undoTe
     <View style={{ ...(inline ? { marginTop: space[2] } : { position: 'absolute', left: space[4], right: space[4], bottom: space[4] + lift }), flexDirection: 'row', flexWrap: wraps ? 'wrap' : 'nowrap', justifyContent: 'flex-end', alignItems: 'center', padding: space[3], borderRadius: radius.md, backgroundColor: c.surfaceContainerHigh }}>
       <Text testID={testID} accessibilityLiveRegion="polite" style={[styles.body, styles.flex, wraps ? { flexBasis: type.body.size * 10 } : null, { color: c.onSurface, marginBottom: 0 }]}>{message}</Text>
       {onUndo && undoLabel ? (
-        <Pressable accessibilityRole="button" accessibilityLabel={undoLabel} testID={undoTestID ?? (testID ? `${testID}-undo` : undefined)} onPress={onUndo} style={{ minHeight: size.target, justifyContent: 'center', paddingHorizontal: space[3] }}>
+        <Pressable accessibilityRole="button" accessibilityLabel={undoLabel} testID={undoTestID ?? (testID ? `${testID}-undo` : undefined)} {...stillPress(onUndo)} style={{ minHeight: size.target, justifyContent: 'center', paddingHorizontal: space[3] }}>
           <Text style={[styles.buttonText, { color: c.primary }]}>{undoLabel}</Text>
         </Pressable>
       ) : null}
@@ -365,7 +366,7 @@ export function NavRow({ label, onPress, testID, icon, children, disabled, acces
   const sc = useScale();
   const fg = disabled ? c.onSurfaceVariant : c.onSurface;
   return (
-    <Pressable ref={focusRef} accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? label} accessibilityState={{ disabled: disabled ?? false }} testID={testID} onPress={disabled ? undefined : onPress} style={{ minHeight: sc.calm ? sc.rowMin : STANDARD_SCALE.mainButtonMinHeight, flexDirection: 'row', alignItems: 'center', paddingVertical: space[3], paddingHorizontal: space[4] }}>
+    <Pressable ref={focusRef} accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? label} accessibilityState={{ disabled: disabled ?? false }} testID={testID} {...stillPress(disabled ? undefined : onPress)} style={{ minHeight: sc.calm ? sc.rowMin : STANDARD_SCALE.mainButtonMinHeight, flexDirection: 'row', alignItems: 'center', paddingVertical: space[3], paddingHorizontal: space[4] }}>
       {icon ? <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ marginRight: space[3] }}>{typeof icon === 'string' ? <Text style={[sc.body, { color: fg }]}>{icon}</Text> : icon}</View> : null}
       <View style={styles.flex}>{label ? <Text style={[styles.body, sc.body, { color: fg, marginBottom: 0 }]}>{label}</Text> : null}{children}</View>
       <View testID="row-chevron" importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ width: 10, height: 10, marginLeft: space[3], borderTopWidth: 2, borderRightWidth: 2, borderColor: c.onSurfaceVariant, transform: [{ rotate: '45deg' }] }} />

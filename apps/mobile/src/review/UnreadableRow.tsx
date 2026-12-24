@@ -10,6 +10,7 @@ import { ValueFrame } from './Frame.tsx';
 import { SaveNotices } from './Notices.tsx';
 import { MoreMenu } from './parts.tsx';
 import type { Pictures } from './pictures.ts';
+import { stillPress } from '../still-press.ts';
 
 interface Option { code: string; name: string; hay: string }
 const OPTIONS: Option[] = markerDictionary.entries.map((e) => {
@@ -65,7 +66,7 @@ export function UnreadableRow(p: {
             error={error === 'test' ? <ErrorLine testID="unreadable-test-error">{t('review.change.test')}</ErrorLine> : null} />
           {matches.length === 0 && q !== '' && !chosen ? <Body muted>{t('review.unread.noMatch')}</Body> : null}
           {matches.map((o) => (
-            <Pressable key={o.code} accessibilityRole="button" accessibilityLabel={o.name} testID={`unreadable-test-option-${o.code}`} onPress={() => choose(o)}
+            <Pressable key={o.code} accessibilityRole="button" accessibilityLabel={o.name} testID={`unreadable-test-option-${o.code}`} {...stillPress(() => choose(o))}
               style={{ minHeight: sc.calm ? size.targetCalm : size.target, justifyContent: 'center', paddingHorizontal: space[3], marginTop: space[1], borderRadius: radius.md, backgroundColor: c.surfaceContainer }}>
               <Text style={[sc.body, { color: c.onSurface }]}>{o.name}</Text>
             </Pressable>
