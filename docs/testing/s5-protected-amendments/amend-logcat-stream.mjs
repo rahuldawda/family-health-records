@@ -53,6 +53,9 @@ const S108 = [
     "",
   ],
   ["-e LOOK=\"$look\"\n  stop_sampling\n", "-e LOOK=\"$look\"\n"],
+  // the list of processes is not written while it is read: a line cut in half would give a process a second name
+  ["  checks=$((checks + 1))\n", "  checks=$((checks + 1))\n  stop_sampling\n"],
+  ["  [ \"$rc\" = 0 ] || fail \"the logcat check could not run\"\n", "  [ \"$rc\" = 0 ] || fail \"the logcat check could not run\"\n  start_sampling\n"],
 ];
 
 const S009 = [
