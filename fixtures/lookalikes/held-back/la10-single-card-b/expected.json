@@ -1,0 +1,48 @@
+{
+  "fixture_id": "la10-single-card-b",
+  "synthetic": true,
+  "description": "Page 1 card with weight, blood pressure and pulse",
+  "layout_tags": [
+    "lookalike",
+    "single-card",
+    "held-back"
+  ],
+  "source_type": "digital_pdf",
+  "document": {
+    "type": "lab_report",
+    "date": "2026-03-14",
+    "lab_name": "Example Diagnostics Lab",
+    "doctor": "Dr. Example Referrer",
+    "patient_name": "Test Patient A",
+    "handwritten": false
+  },
+  "pages": [
+    {
+      "page": 1,
+      "kind": "values",
+      "must_keep": true,
+      "results": [
+        "68 kg",
+        "128/84 mmHg",
+        "76 /min"
+      ]
+    },
+    {
+      "page": 2,
+      "kind": "values",
+      "must_keep": true,
+      "results": [
+        "212",
+        "168",
+        "42",
+        "136"
+      ]
+    }
+  ],
+  "expected_removed_pages": [],
+  "values": [],
+  "lookalike": {
+    "shape": "single-card",
+    "set": "held-back"
+  }
+}

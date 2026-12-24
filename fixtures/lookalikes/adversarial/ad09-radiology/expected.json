@@ -1,0 +1,47 @@
+{
+  "fixture_id": "ad09-radiology",
+  "synthetic": true,
+  "description": "Ultrasound narrative carried over, shaded box",
+  "layout_tags": [
+    "adversarial",
+    "radiology",
+    "patient"
+  ],
+  "source_type": "digital_pdf",
+  "document": {
+    "type": "lab_report",
+    "date": "2026-03-14",
+    "lab_name": "Example Diagnostics Lab",
+    "doctor": "Dr. Example Referrer",
+    "patient_name": "Test Patient A",
+    "handwritten": false
+  },
+  "pages": [
+    {
+      "page": 1,
+      "kind": "values",
+      "must_keep": true,
+      "results": [
+        "212",
+        "168",
+        "42"
+      ]
+    },
+    {
+      "page": 2,
+      "kind": "narrative",
+      "must_keep": true,
+      "results": [
+        "ULTRASOUND ABDOMEN (continued)",
+        "The liver is enlarged with bright echoes in keeping with fatty change.",
+        "A calculus is seen in the gall bladder without thickening of its wall."
+      ]
+    }
+  ],
+  "expected_removed_pages": [],
+  "values": [],
+  "lookalike": {
+    "shape": "radiology",
+    "set": "adversarial"
+  }
+}

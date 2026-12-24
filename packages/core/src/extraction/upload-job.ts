@@ -53,7 +53,8 @@ export interface UploadPorts {
   limits: { maxUploadBytes: number | null };
   engines: {
     strip(bytes: Uint8Array): Promise<{ ok: true; bytes: Uint8Array; pageCount: number } | { ok: false; reason: StripFailure }>;
-    optimise(cleaned: Uint8Array): Promise<{ ok: true; bytes: Uint8Array; pageCount: number; removedPages: number } | { ok: false; reason?: string }>;
+    /** `picked` is the file as picked: what is blank is judged on it (STORY-007). Without it no page is removed. */
+    optimise(cleaned: Uint8Array, picked?: Uint8Array): Promise<{ ok: true; bytes: Uint8Array; pageCount: number; removedPages: number } | { ok: false; reason?: string }>;
     cleanImage(bytes: Uint8Array, mime: string): Promise<{ ok: true; bytes: Uint8Array } | { ok: false; reason?: string }>;
     pageTexts(finalBytes: Uint8Array): Promise<string[]>;
     /** S5-A12: the pages of the stored PDF with their text in place and their images, and the metadata of the file as picked. Null when it cannot be read. Missing: no value is read. */
@@ -168,7 +169,7 @@ async function prepare(input: UploadInput, ports: UploadPorts): Promise<Prepared
     try { cleaned = await ports.engines.strip(picked); } catch { throw new Stop('unreadable'); }
     if (!cleaned.ok) throw new Stop(cleaned.reason);
     stored = cleaned.bytes; pageCount = cleaned.pageCount;
-    const better = await Promise.resolve().then(() => ports.engines.optimise(cleaned.bytes)).catch(() => null);
+    const better = await Promise.resolve().then(() => ports.engines.optimise(cleaned.bytes, picked)).catch(() => null);
     if (better && better.ok && better.bytes.length < cleaned.bytes.length) { stored = better.bytes; pageCount = better.pageCount; removedPages = better.removedPages; } else notOptimised = true;
     // the text of the kept pages, read from the bytes that will be stored (security R5.1)
     try { texts = await ports.engines.pageTexts(stored); } catch { texts = []; }

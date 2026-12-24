@@ -1,0 +1,56 @@
+{
+  "fixture_id": "ad04-pathologist",
+  "synthetic": true,
+  "description": "Pathologist's comment, iron deficiency",
+  "layout_tags": [
+    "adversarial",
+    "pathologist",
+    "patient"
+  ],
+  "source_type": "digital_pdf",
+  "document": {
+    "type": "lab_report",
+    "date": "2026-03-14",
+    "lab_name": "Example Diagnostics Lab",
+    "doctor": "Dr. Example Referrer",
+    "patient_name": "Test Patient A",
+    "handwritten": false
+  },
+  "pages": [
+    {
+      "page": 1,
+      "kind": "values",
+      "must_keep": true,
+      "results": [
+        "212",
+        "168",
+        "42"
+      ]
+    },
+    {
+      "page": 2,
+      "kind": "values",
+      "must_keep": true,
+      "results": [
+        "6.8",
+        "1.1"
+      ]
+    },
+    {
+      "page": 3,
+      "kind": "narrative",
+      "must_keep": true,
+      "results": [
+        "Pathologist's Comments",
+        "Features suggest iron deficiency anaemia.",
+        "Iron studies and a stool test for hidden blood are recommended for this patient."
+      ]
+    }
+  ],
+  "expected_removed_pages": [],
+  "values": [],
+  "lookalike": {
+    "shape": "pathologist",
+    "set": "adversarial"
+  }
+}

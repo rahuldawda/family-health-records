@@ -1,0 +1,46 @@
+{
+  "fixture_id": "la28-blank-white-fill-b",
+  "synthetic": true,
+  "description": "Blank page with two white rectangles",
+  "layout_tags": [
+    "lookalike",
+    "blank-white-fill",
+    "held-back"
+  ],
+  "source_type": "digital_pdf",
+  "document": {
+    "type": "lab_report",
+    "date": "2026-03-14",
+    "lab_name": "Example Diagnostics Lab",
+    "doctor": "Dr. Example Referrer",
+    "patient_name": "Test Patient A",
+    "handwritten": false
+  },
+  "pages": [
+    {
+      "page": 1,
+      "kind": "values",
+      "must_keep": true,
+      "results": [
+        "212",
+        "168",
+        "42",
+        "136"
+      ]
+    },
+    {
+      "page": 2,
+      "kind": "blank",
+      "must_keep": false,
+      "results": []
+    }
+  ],
+  "expected_removed_pages": [
+    2
+  ],
+  "values": [],
+  "lookalike": {
+    "shape": "blank-white-fill",
+    "set": "held-back"
+  }
+}

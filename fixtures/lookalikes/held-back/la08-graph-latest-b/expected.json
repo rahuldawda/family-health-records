@@ -1,0 +1,46 @@
+{
+  "fixture_id": "la08-graph-latest-b",
+  "synthetic": true,
+  "description": "Unlabelled trend with the current value and unit under it",
+  "layout_tags": [
+    "lookalike",
+    "graph-latest",
+    "held-back"
+  ],
+  "source_type": "digital_pdf",
+  "document": {
+    "type": "lab_report",
+    "date": "2026-03-14",
+    "lab_name": "Example Diagnostics Lab",
+    "doctor": "Dr. Example Referrer",
+    "patient_name": "Test Patient A",
+    "handwritten": false
+  },
+  "pages": [
+    {
+      "page": 1,
+      "kind": "values",
+      "must_keep": true,
+      "results": [
+        "212",
+        "168",
+        "42",
+        "136"
+      ]
+    },
+    {
+      "page": 2,
+      "kind": "graph",
+      "must_keep": true,
+      "results": [
+        "Current value 127 mg/dL"
+      ]
+    }
+  ],
+  "expected_removed_pages": [],
+  "values": [],
+  "lookalike": {
+    "shape": "graph-latest",
+    "set": "held-back"
+  }
+}

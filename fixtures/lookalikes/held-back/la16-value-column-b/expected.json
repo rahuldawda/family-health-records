@@ -1,0 +1,48 @@
+{
+  "fixture_id": "la16-value-column-b",
+  "synthetic": true,
+  "description": "Result and unit columns only, without a title",
+  "layout_tags": [
+    "lookalike",
+    "value-column",
+    "held-back"
+  ],
+  "source_type": "digital_pdf",
+  "document": {
+    "type": "lab_report",
+    "date": "2026-03-14",
+    "lab_name": "Example Diagnostics Lab",
+    "doctor": "Dr. Example Referrer",
+    "patient_name": "Test Patient A",
+    "handwritten": false
+  },
+  "pages": [
+    {
+      "page": 1,
+      "kind": "values",
+      "must_keep": true,
+      "results": [
+        "212",
+        "168",
+        "42",
+        "136"
+      ]
+    },
+    {
+      "page": 2,
+      "kind": "values",
+      "must_keep": true,
+      "results": [
+        "104",
+        "6.1",
+        "1.0"
+      ]
+    }
+  ],
+  "expected_removed_pages": [],
+  "values": [],
+  "lookalike": {
+    "shape": "value-column",
+    "set": "held-back"
+  }
+}

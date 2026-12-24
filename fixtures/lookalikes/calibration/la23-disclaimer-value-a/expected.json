@@ -1,0 +1,46 @@
+{
+  "fixture_id": "la23-disclaimer-value-a",
+  "synthetic": true,
+  "description": "Disclaimer page that also states a result",
+  "layout_tags": [
+    "lookalike",
+    "disclaimer-value",
+    "calibration"
+  ],
+  "source_type": "digital_pdf",
+  "document": {
+    "type": "lab_report",
+    "date": "2026-03-14",
+    "lab_name": "Example Diagnostics Lab",
+    "doctor": "Dr. Example Referrer",
+    "patient_name": "Test Patient A",
+    "handwritten": false
+  },
+  "pages": [
+    {
+      "page": 1,
+      "kind": "values",
+      "must_keep": true,
+      "results": [
+        "212",
+        "168",
+        "42",
+        "136"
+      ]
+    },
+    {
+      "page": 2,
+      "kind": "disclaimer",
+      "must_keep": true,
+      "results": [
+        "38"
+      ]
+    }
+  ],
+  "expected_removed_pages": [],
+  "values": [],
+  "lookalike": {
+    "shape": "disclaimer-value",
+    "set": "calibration"
+  }
+}
