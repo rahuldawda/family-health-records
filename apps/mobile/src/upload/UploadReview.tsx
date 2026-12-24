@@ -153,6 +153,7 @@ export function UploadReview(p: UploadReviewProps) {
   const lines = (
     <>
       {r.kind === 'made_smaller' ? <Body testID="upload-made-smaller">{t('upload.madeSmaller', { before: size(before), after: size(after) })}</Body> : null}
+      {r.kind === 'same_size' ? <Body testID="upload-same-size">{t('upload.sameSize', { size: size(after) })}</Body> : null}
       {r.kind === 'not_optimised' ? <View style={{ flexDirection: 'row' }}><Text importantForAccessibility="no" accessibilityElementsHidden style={{ marginRight: space[2] }}>{t('common.iconInfo')}</Text><View style={{ flex: 1 }}><Body testID="upload-not-optimised">{t('upload.notOptimised')}</Body></View></View> : null}
       {r.kind === 'photo' ? <><Body testID="upload-photos-as-is">{t('upload.photosAsIs')}</Body><Body testID="upload-no-ocr" muted>{t('upload.noOcrYet')}</Body></> : null}
       {r.removedPages > 0 ? <Body testID="upload-removed-pages">{t('upload.removedPages', { count: r.removedPages })}</Body> : null}

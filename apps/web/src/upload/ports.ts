@@ -86,19 +86,23 @@ export function browserPorts(o: { api: FamilyApi; token: () => Promise<string | 
         // STORY-007: only a page proven blank, in the file as picked, is removed; with none the cleaned copy is the one stored
         const layouts = await analyseFile(cleaned);
         seen = { bytes: cleaned, layouts };
-        if (!layouts) return { ok: false };
+        // "nothing_to_remove" only when every check answered; a check that could not be made is a failure ("Not optimised", OD-013)
+        const failed = { ok: false as const, reason: 'unreadable' }; const nothing = { ok: false as const, reason: 'nothing_to_remove' };
+        if (!layouts) return failed;
         const cfg = { ...thresholds(), blankOnly: true }; // the E2E override cannot turn the other kinds back on
         const blank = picked ? await readBlank(picked) : null;
-        if (blank === null || blank.length !== layouts.length || !blank.includes(true)) return { ok: false };
+        if (blank === null || blank.length !== layouts.length) return failed;
+        if (!blank.includes(true)) return nothing;
         const hasText = layouts.some((p) => p.items.length > 0);
         // second locks, each from another reader: the engine sees no text, no drawn shape and no picture on the page either
         const seenImages = await readImages(cleaned, cleaned);
-        const pictures = (i: number): boolean | null => paintsPicture(seenImages !== null && seenImages.pages.length === layouts.length ? seenImages.pages[i] : null);
+        if (seenImages === null || seenImages.pages.length !== layouts.length) return failed;
+        const pictures = (i: number): boolean | null => paintsPicture(seenImages.pages[i]);
         const evidence = layouts.map((p, i) => evidenceOf({ text: { page: p.page, width: p.width, height: p.height, items: p.items }, graphicsAreaFraction: p.graphicsAreaFraction, inkCoverage: null, textState: hasText ? 'ok' : 'too_little', pictures: pictures(i), provablyBlank: blank[i] === true }));
         const plan = planRemoval(classifyPages(evidence, cfg), cfg);
-        if (plan.remove.length === 0) return { ok: false };
+        if (plan.remove.length === 0) return plan.note === 'no_thresholds' ? failed : nothing;
         const r = await optimiseFile(cleaned, plan);
-        return r.ok ? { ok: true, bytes: r.bytes, pageCount: r.pageCount, removedPages: r.removedPageCount } : { ok: false, reason: r.reason };
+        return r.ok ? { ok: true, bytes: r.bytes, pageCount: r.pageCount, removedPages: r.removedPageCount, label: r.label } : { ok: false, reason: r.reason };
       },
       async cleanImage(bytes, mime) {
         const lossless = cleanImageBytes(bytes, mime);

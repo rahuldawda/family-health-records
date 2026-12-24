@@ -9,7 +9,7 @@ import { RepeatWarning, sentenceOf } from './RepeatWarning.tsx';
 import { mayAddFor, pickWarning, warningView, type DuplicateCheck, bannerKept, bannerOpen, dateIssue, firstReason, initialForm, valuesOf, withDate, withDoctor, withLab, withPerson, withType, type ReviewForm, type ReviewValues, type SuggestionInput, type ValuesOutcome, readsValues } from '@fhr/core';
 import type { UploadPerson } from './UploadPerson.tsx';
 
-export interface UploadResult { kind: 'made_smaller' | 'not_optimised' | 'photo'; beforeBytes: number; afterBytes: number; keptPages: number; removedPages: number; /** S5-A12: set once saved. */ values?: ValuesOutcome; /** S5-A12: lab values were read from the file. */ hasValues?: boolean; /** False when no text was read (a photo, a scanned PDF). Missing is read as true. */ hasText?: boolean }
+export interface UploadResult { kind: 'made_smaller' | 'same_size' | 'not_optimised' | 'photo'; beforeBytes: number; afterBytes: number; keptPages: number; removedPages: number; /** S5-A12: set once saved. */ values?: ValuesOutcome; /** S5-A12: lab values were read from the file. */ hasValues?: boolean; /** False when no text was read (a photo, a scanned PDF). Missing is read as true. */ hasText?: boolean }
 export interface UploadReviewProps {
   person: string; result: UploadResult; online: boolean; saving: boolean; failed: boolean;
   /** The save got no answer: it may be saved. Stays set while it is asked about again. */
@@ -127,6 +127,7 @@ export function UploadReview(p: UploadReviewProps) {
   const lines = (
     <>
       {p.result.kind === 'made_smaller' ? <p className="upload-line" data-testid="upload-made-smaller">{t('upload.madeSmaller', { before: size(before), after: size(after) })}</p> : null}
+      {p.result.kind === 'same_size' ? <p className="upload-line" data-testid="upload-same-size">{t('upload.sameSize', { size: size(after) })}</p> : null}
       {p.result.kind === 'not_optimised' ? <p className="upload-line"><span aria-hidden="true">{t('common.iconInfo')}</span> <span data-testid="upload-not-optimised">{t('upload.notOptimised')}</span></p> : null}
       {p.result.kind === 'photo' ? <><p className="upload-line" data-testid="upload-photos-as-is">{t('upload.photosAsIs')}</p><p className="note" data-testid="upload-no-ocr">{t('upload.noOcrYet')}</p></> : null}
       {p.result.removedPages > 0 ? <p className="upload-line" data-testid="upload-removed-pages">{t('upload.removedPages', { count: p.result.removedPages })}</p> : null}
