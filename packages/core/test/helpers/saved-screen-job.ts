@@ -6,6 +6,7 @@ import { shippedThresholds } from '../../src/extraction/route.ts';
 import type { PositionedText } from '../../src/extraction/parse.ts';
 import { buildSeries, type ChartRow } from '../../src/insights/series.ts';
 import { cells, pageOf } from './page.ts';
+import { withIdentity } from './identity.ts';
 
 export const twoRows = () => pageOf([cells('Total Cholesterol', '212', 'mg/dL', '< 200', 'H'), cells('Hemoglobin', '13.2', 'g/dL', '13.0 - 17.0')]);
 /** A scanned page inside a digital file: nothing to read on it. */
@@ -22,7 +23,7 @@ export async function savedResult(c: Case) {
     thresholds: { ...shippedThresholds, autoAcceptOn: true },
     engines: {
       strip: async (bytes: Uint8Array) => ({ ok: true, bytes, pageCount: pages.length }), optimise: async () => ({ ok: false }), cleanImage: async () => ({ ok: false }),
-      pageTexts: async () => pages.map(() => 'synthetic page'), layouts: async () => { if (c.layoutsFail) throw new Error('synthetic'); return { pages }; },
+      pageTexts: async () => pages.map(() => 'synthetic page'), layouts: async () => { if (c.layoutsFail) throw new Error('synthetic'); return { pages: withIdentity(pages) }; },
     },
     hash: async () => 'a'.repeat(64),
     api: {
