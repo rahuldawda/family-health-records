@@ -8,7 +8,7 @@ const src = new URL('../src/', import.meta.url);
 const found = readdirSync(src, { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.css')).sort().flatMap((f) =>
   [...readFileSync(new URL(f.replaceAll('\\', '/'), src), 'utf8').matchAll(/^\s*@container\s+([^{]*\drem[^{]*?)\s*\{/gm)].map((m) => `${f.replaceAll('\\', '/')}: ${m[1]}`));
 
-/** Probed on 24 Dec 2026 in Chromium, 50 loads at CPU 1x and 4x, none stale. In the last two the container's width changed with the text size, so the stale condition did not arise. */
+/** Probed on 24 Dec 2026 in Chromium, before layout C, 50 loads at CPU 1x and 4x, none stale. In reports.css the container's width changed with the text size, so the stale condition did not arise. */
 const PROBED = [
   'reports/reports.css: (max-width: 35.99rem)',
   'styles.css: calm (inline-size >= 48rem)',
@@ -17,7 +17,6 @@ const PROBED = [
   'styles.css: (max-width: 25rem)',
   'styles.css: (max-width: 12.5rem)',
   'styles.css: (max-width: 25rem)',
-  'trends/trends.css: trends-list (min-width: 32rem)',
 ];
 
 describe('STORY-073 rem container queries', () => {
