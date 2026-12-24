@@ -30,4 +30,5 @@ html[data-ui-mode='calm'] .value-sheet .field { min-height: 64px; }
 .trend-table .btn.trend-correct { min-width: 0; margin: 0; }
 .trend-table .trend-source .btn.trend-correct { margin-top: var(--space-2); }
 .trend-correct-offline { display: block; width: 100%; }
+.trend-source-acts { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; }
 html[data-ui-mode='calm'] .btn.trend-correct { min-height: 64px; }

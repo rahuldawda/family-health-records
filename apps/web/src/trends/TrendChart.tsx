@@ -283,10 +283,13 @@ export function TrendChart(p: TrendChartProps) {
                       <td data-label={t('trends.table.range')}>{pt.status === 'no_range' ? '' : <span>{wholeUnits(isSigned(pt) ? signedRange(pt, words) ?? '' : p.printed?.[pt.id] ? `${p.printed[pt.id]!.text} ${p.printed[pt.id]!.unit}` : bandText(pt, words))}</span>}</td>
                       {sourceColumn ? (
                         <td className="trend-source" data-label={t('trends.table.source')}>
-                          {pt.sourceDeleted
-                            ? <StatusChip kind="sourceDeleted" size={calm ? 'calm' : 'standard'} testId={`trend-table-source-${pt.id}`} />
-                            : p.onSee ? <button type="button" className="btn btn-text trend-see" data-testid={`trend-row-see-${pt.id}`} aria-disabled={p.online === false ? 'true' : undefined} aria-label={p.online === false ? undefined : t('reports.values.seeName', { test: p.names[s.markerCode] ?? s.markerCode, date: dayMonthYear(pt.date) })} onClick={() => { if (p.online !== false) p.onSee?.(pt.id); }}>{p.online === false ? t('trends.offline') : t('trends.table.see')}</button> : null}
-                          {correctOf(pt.id)}
+                          {/* one box for both, so that in a card they stand under each other in the value's place */}
+                          <div className="trend-source-acts">
+                            {pt.sourceDeleted
+                              ? <StatusChip kind="sourceDeleted" size={calm ? 'calm' : 'standard'} testId={`trend-table-source-${pt.id}`} />
+                              : p.onSee ? <button type="button" className="btn btn-text trend-see" data-testid={`trend-row-see-${pt.id}`} aria-disabled={p.online === false ? 'true' : undefined} aria-label={p.online === false ? undefined : t('reports.values.seeName', { test: p.names[s.markerCode] ?? s.markerCode, date: dayMonthYear(pt.date) })} onClick={() => { if (p.online !== false) p.onSee?.(pt.id); }}>{p.online === false ? t('trends.offline') : t('trends.table.see')}</button> : null}
+                            {correctOf(pt.id)}
+                          </div>
                         </td>
                       ) : p.onCorrect ? <td className="trend-change">{correctOf(pt.id)}</td> : null}
                     </tr>
