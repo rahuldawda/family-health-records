@@ -31,6 +31,11 @@ describe('STORY-014 a changed result keeps its sign', () => {
   it('STORY-014 the unreadable row too', async () => {
     expect(await body({ markerCode: null, valueOriginal: '<50' }, { value: '60', sign: '<' })).toEqual(expect.objectContaining({ value_original: '<60', value_normalised: null, marker_code: 'LDL_C' }));
   });
+  it('STORY-014 numbers with commas keep the form typed, with and without a sign', async () => {
+    expect(await body({ valueOriginal: '1,50,000', valueNormalised: 150000 }, { value: '1,60,000', sign: '' })).toEqual(expect.objectContaining({ value_original: '1,60,000', value_normalised: 160000 }));
+    expect(await body({ valueOriginal: '> 1,000', valueNormalised: null }, { value: '1,000', sign: '>' })).toEqual(signedBody('> 1,000'));
+    expect(await change({}, { value: '1,5', sign: '<' })).toEqual({ ok: false, sent: [], problem: 'field' });
+  });
   it('STORY-014 a sign typed with the number sends nothing', async () => {
     const r = await change({}, { value: '<60', sign: '<' });
     expect(r).toEqual({ ok: false, sent: [], problem: 'field' });

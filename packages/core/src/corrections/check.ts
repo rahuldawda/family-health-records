@@ -1,5 +1,6 @@
 // STORY-114: the rules of the correct and reason steps, shared by both apps. Pure: no I/O, nothing logged.
 import { markerDictionary } from '../markers/index.ts';
+import { ungrouped } from '../extraction/parse.ts';
 import { normaliseValue, parseUnit, sixDecimals } from '../extraction/units.ts';
 import { allowedUnits, validateChange } from '../review/answer.ts';
 import { SIGN_TYPED, correctedValue, splitSign, type ValueSign } from '../review/sign.ts';
@@ -53,14 +54,16 @@ export type CorrectionCheck = { ok: true; body: CorrectionBody } | { ok: false; 
 /** STORY-114 AC4: no number, a unit that does not fit, or nothing changed: nothing is sent. The same number written another way is no change of the number. */
 export function checkCorrection(now: Content, f: CorrectionFields): CorrectionCheck {
   if (SIGN_TYPED.test(f.value)) return { ok: false, issue: 'numberOnly' };
-  const checked = validateChange({ markerCode: f.markerCode, value: f.value.trim(), unit: f.unit ?? '' });
+  // commas are read by the report parser's rule; what is stored is what was typed
+  const typed = f.value.trim();
+  const checked = validateChange({ markerCode: f.markerCode, value: ungrouped(typed), unit: f.unit ?? '' });
   const unitless = f.unit === null && f.markerCode !== null && allowedUnits(f.markerCode).length > 0;
   if (!checked.ok) return { ok: false, issue: checked.messageKey === 'review.change.number' ? 'number' : checked.messageKey === 'review.change.test' ? 'test' : 'unit' };
   if (unitless) return { ok: false, issue: 'unit' };
   const markerCode = f.markerCode as string;
   const sameTest = markerCode === now.markerCode;
   const sameUnit = sameTest && now.markerCode !== null && parseUnit(now.unit, now.markerCode) === checked.unit;
-  const value = correctedValue(now.value, { value: checked.value, sign: f.sign });
+  const value = correctedValue(now.value, { value: typed, sign: f.sign });
   if (sameTest && sameUnit && value === now.value) return { ok: false, issue: 'nothing' };
   // a unit that was not touched is sent as it is printed
   const unit = sameUnit ? now.unit : checked.unit;

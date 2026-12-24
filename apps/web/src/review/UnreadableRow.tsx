@@ -1,6 +1,6 @@
 import { useMemo, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { allowedUnits, cleanTyped, hasSign, signChoices, splitSign, markerDictionary, validateChange, type ReviewState, type ReviewStore, type ReviewValue, type ValueSign } from '@fhr/core';
+import { allowedUnits, cleanTyped, hasSign, signChoices, splitSign, ungrouped, markerDictionary, validateChange, type ReviewState, type ReviewStore, type ReviewValue, type ValueSign } from '@fhr/core';
 import { signId, signWord } from '../corrections/words.ts';
 import { ValueFrame } from './Frame.tsx';
 import { SaveNotices, Snack } from './Notices.tsx';
@@ -45,10 +45,10 @@ export function UnreadableRow(p: {
   };
   const save = async () => {
     if (hasSign(value)) { setError('numberOnly'); return; }
-    const check = validateChange({ markerCode: chosen?.code ?? null, value, unit });
+    const check = validateChange({ markerCode: chosen?.code ?? null, value: ungrouped(value), unit });
     if (!check.ok) { setError(check.messageKey === 'review.change.number' ? 'number' : check.messageKey === 'review.change.test' ? 'test' : 'unit'); return; }
     setError(null);
-    await p.store.change({ value: check.value, sign, unit: check.unit, markerCode: chosen?.code });
+    await p.store.change({ value, sign, unit: check.unit, markerCode: chosen?.code });
   };
   const fieldError = error === 'number' || error === 'numberOnly' || p.state.problem === 'field';
   return (

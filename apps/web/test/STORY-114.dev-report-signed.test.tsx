@@ -93,3 +93,11 @@ describe('STORY-114 correcting a signed result (web)', () => {
     expect(out).toContain('From under 5 mg/dL to 8 mg/dL');
   });
 });
+
+describe('STORY-114 a number printed with commas (web)', () => {
+  it.each([['> 1,000', '1,000', 'gt'], ['1,50,000', '1,50,000', 'none']])('STORY-114 "%s" opens with the sign chosen and the number alone in the field', (printed, number, sign) => {
+    const out = step(EditStep, value({ valueOriginal: printed }));
+    expect(out).toMatch(new RegExp(`data-testid="correct-field"[^>]*value="${number}"`));
+    expect(out).toMatch(new RegExp(`data-testid="correct-sign-${sign}"[^>]*selected=""`));
+  });
+});

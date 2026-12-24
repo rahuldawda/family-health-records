@@ -1,12 +1,12 @@
 // The words of a correction: a value with a sign ("< 5") is written as printed and said in words. One literal t() call per sentence, so the key checker sees each key.
 import type { useTranslation } from 'react-i18next';
-import { printedValue, shownValue, spokenSigned, type PointWords, type ValueSign } from '@fhr/core';
+import { splitSign, shownValue, spokenSigned, type PointWords, type ValueSign } from '@fhr/core';
 
 type TFunction = ReturnType<typeof useTranslation>['t'];
 
 /** A value and its unit as they are written, and as TalkBack says them: a sign is said in words ("under 5 mg/dL"), and then the unit is part of `said`. */
 export function saidValue(text: string, unit: string, words: PointWords): { signed: boolean; shown: { value: string; unit: string }; said: { value: string; unit: string } } {
-  const signed = !!printedValue(text)?.bound;
+  const signed = splitSign(text).sign !== '';
   const shown = { value: shownValue(text), unit };
   return { signed, shown, said: signed ? { value: spokenSigned(text, words, unit), unit: '' } : shown };
 }

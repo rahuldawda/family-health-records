@@ -1,5 +1,6 @@
 // S5-A11 (STORY-014 AC2, AC3, AC8): the body of each write, the check of what the person types, and the meaning of each answer of the server (contract section 8).
 // Business rules only: no I/O. The bodies hold exactly the columns S5-A10 grants; `raw_text`, `origin`, `confidence`, `bbox` and `page_no` are never sent.
+import { ungrouped } from '../extraction/parse.ts';
 import config from './review-config.json' with { type: 'json' };
 import { entryOf, foldUnit, isPlainNumber, normaliseValue, parseUnit, sixDecimals } from '../extraction/units.ts';
 import { SIGN_TYPED, correctedValue, splitSign, type ValueSign } from './sign.ts';
@@ -47,11 +48,12 @@ export function answerPatch(kind: AnswerKind, fields?: ChangeFields): AnswerBody
   if (kind === 'matches') return { verification_status: 'confirmed' };
   if (kind === 'notResult') return { verification_status: 'rejected' };
   if (!fields || !fields.markerCode) return null;
-  const check = validateChange({ markerCode: fields.markerCode, value: fields.value, unit: fields.unit });
+  // commas are read by the report parser's rule; what is stored is what was typed
+  const check = validateChange({ markerCode: fields.markerCode, value: ungrouped(fields.value), unit: fields.unit });
   if (!check.ok) return null;
   const sign = fields.sign ?? '';
   const printed = fields.printed ?? '';
-  const value = sign || splitSign(printed).sign ? correctedValue(printed, { value: check.value, sign }) : check.value;
+  const value = sign || splitSign(printed).sign ? correctedValue(printed, { value: fields.value, sign }) : fields.value;
   // a result with a sign has no number to draw or compute with (as the parser stores it)
   const n = sign ? null : normaliseValue({ markerCode: fields.markerCode, value: check.value, unit: check.unit });
   if (n && (n.value_normalised === null || n.unit_normalised === null)) return null;

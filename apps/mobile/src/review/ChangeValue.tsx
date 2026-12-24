@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Modal, ScrollView, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { allowedUnits, cleanTyped, hasSign, signChoices, splitSign, parseUnit, validateChange, type ReviewState, type ReviewStore, type ReviewValue, type ValueSign } from '@fhr/core';
+import { allowedUnits, cleanTyped, hasSign, signChoices, splitSign, ungrouped, parseUnit, validateChange, type ReviewState, type ReviewStore, type ReviewValue, type ValueSign } from '@fhr/core';
 import { signId, signSpoken, signWord } from '../corrections/words.ts';
 import { radius, space } from '@fhr/ui';
 import { KeyboardSafe } from '../keyboard-safe.tsx';
@@ -25,10 +25,10 @@ export function ChangeValue(p: { state: ReviewState; store: ReviewStore; value: 
   const name = testName(p.value);
   const save = async () => {
     if (hasSign(value)) { setError('numberOnly'); return; }
-    const check = validateChange({ markerCode: p.value.markerCode, value, unit });
+    const check = validateChange({ markerCode: p.value.markerCode, value: ungrouped(value), unit });
     if (!check.ok) { setError(check.messageKey === 'review.change.number' ? 'number' : 'unit'); return; }
     setError(null);
-    const ok = await p.store.change({ value: check.value, sign, unit: check.unit });
+    const ok = await p.store.change({ value, sign, unit: check.unit });
     if (ok) p.onClose();
   };
   const fieldError = error === 'number' || error === 'numberOnly' || p.state.problem === 'field';

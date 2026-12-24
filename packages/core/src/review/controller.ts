@@ -3,6 +3,7 @@
 // Nothing here is stored or logged: `onCode` gets registered codes only, never a marker, value, name, id or date.
 import { accountIdFromToken } from '../account-id.ts';
 import config from './review-config.json' with { type: 'json' };
+import { ungrouped } from '../extraction/parse.ts';
 import { splitSign, type ValueSign } from './sign.ts';
 import { afterRecheck, answerPatch, hasSign, outcomeOf, validateChange, type AnswerBody, type ServerAnswer } from './answer.ts';
 import type { CheckedCounts } from './done.ts';
@@ -223,9 +224,9 @@ export function createReview(deps: ReviewDeps) {
     const markerCode = fields.markerCode ?? v.markerCode;
     // a result with a sign is never made a plain number by leaving the sign out
     if (hasSign(fields.value) || (fields.sign === undefined && splitSign(v.valueOriginal ?? '').sign)) { set({ problem: 'field' }); return false; }
-    const check = validateChange({ markerCode, value: fields.value, unit: fields.unit });
+    const check = validateChange({ markerCode, value: ungrouped(fields.value), unit: fields.unit });
     if (!check.ok || !markerCode) { set({ problem: 'field' }); return false; }
-    const typed = { markerCode, value: check.value, unit: check.unit, sign: fields.sign, printed: v.valueOriginal };
+    const typed = { markerCode, value: fields.value, unit: check.unit, sign: fields.sign, printed: v.valueOriginal };
     const body = unreadable ? answerPatch('unreadable', typed) : answerPatch('change', typed);
     if (!body) { set({ problem: 'field' }); return false; }
     const run = async (): Promise<boolean> => {

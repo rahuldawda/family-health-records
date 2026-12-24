@@ -74,3 +74,24 @@ describe('STORY-114 correcting a signed result (Android)', () => {
     expect(server.sent as CorrectionRequest[]).toEqual([expect.objectContaining({ p_value_original: '<5', p_value_normalised: null })]);
   });
 });
+
+describe('STORY-114 a number printed with commas (Android)', () => {
+  const save = async () => { await press('correct-next'); await pick('reason-option-read_wrong'); await press('reason-save'); };
+  it.each([['> 1,000', '1,000', 'gt'], ['1,50,000', '1,50,000', 'none']])('STORY-114 "%s" opens with sign and number apart, and saved untouched says nothing changed', async (printed, number, sign) => {
+    server.value = { ...stored, valueOriginal: printed, valueNormalised: sign === 'none' ? 150000 : null }; await draw(); await press('value-correct');
+    expect(el('correct-field').props.value).toBe(number);
+    expect(el(`correct-sign-${sign}`).props.selected).toBe(true);
+    await press('correct-next');
+    expect(textOf(el('correct-field-error').children)).toBe('changes.nothingChanged');
+  });
+  it.each([['1,50,000', '1,60,000', 160000], ['> 1,50,000', '>1,60,000', null]])('STORY-114 "%s" edited is sent as typed', async (printed, sentText, plain) => {
+    server.value = { ...stored, valueOriginal: printed }; await draw(); await press('value-correct');
+    await type('correct-field', '1,60,000'); await save();
+    expect(server.sent as CorrectionRequest[]).toEqual([expect.objectContaining({ p_value_original: sentText, p_value_normalised: plain })]);
+  });
+  it('STORY-114 "1,5" is refused', async () => {
+    await draw(); await press('value-correct'); await type('correct-field', '1,5'); await press('correct-next');
+    expect(textOf(el('correct-field-error').children)).toBe('review.change.number');
+    expect(server.sent).toEqual([]);
+  });
+});

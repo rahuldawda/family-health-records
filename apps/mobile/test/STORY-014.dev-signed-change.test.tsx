@@ -40,6 +40,11 @@ describe('STORY-014 the sign of a changed result (Android)', () => {
     await type('review-change-value', '60'); await press('review-change-save');
     expect(sent).toEqual([expect.objectContaining({ value: '60', sign: '<' })]);
   });
+  it('STORY-014 a number with commas is saved as typed, on both forms', async () => {
+    screen = change; await draw(); await type('review-change-value', '1,60,000'); await press('review-change-save');
+    screen = unreadable; resetRender(); await draw(); await type('unreadable-value', '1,60,000'); await type('unreadable-test', 'ldl'); await press('unreadable-test-option-LDL_C'); await press('unreadable-save');
+    expect(sent).toEqual([expect.objectContaining({ value: '1,60,000', sign: '<' }), expect.objectContaining({ value: '1,60,000', sign: '<' })]);
+  });
   it('STORY-014 a sign typed in the field is named, and nothing is saved', async () => {
     screen = change; await draw();
     await type('review-change-value', '<60'); await press('review-change-save');

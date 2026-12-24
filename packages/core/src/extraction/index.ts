@@ -5,7 +5,7 @@ export { matchRows } from './context.ts';
 export type { ReportItem, RowMatch } from './context.ts';
 export { normaliseValue, parseUnit } from './units.ts';
 export type { NormaliseInput, NormalisedValue } from './units.ts';
-export { parsePage } from './parse.ts';
+export { parsePage, ungrouped } from './parse.ts';
 export type { Box, ParsedRow, PositionedText, TextItem } from './parse.ts';
 export { confidenceOf } from './confidence.ts';
 export type { ConfidenceFeatures } from './confidence.ts';

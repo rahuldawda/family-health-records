@@ -1,7 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { allowedUnits, cleanTyped, hasSign, signChoices, splitSign, markerDictionary, validateChange, type ReviewState, type ReviewStore, type ReviewValue, type ValueSign } from '@fhr/core';
+import { allowedUnits, cleanTyped, hasSign, signChoices, splitSign, ungrouped, markerDictionary, validateChange, type ReviewState, type ReviewStore, type ReviewValue, type ValueSign } from '@fhr/core';
 import { signId, signSpoken, signWord } from '../corrections/words.ts';
 import { radius, size, space } from '@fhr/ui';
 import { Body, Button, useColors, useScale } from '../kit.tsx';
@@ -41,10 +41,10 @@ export function UnreadableRow(p: {
   const choose = (o: Option) => { setChosen(o); setQuery(o.name); setUnit(allowedUnits(o.code)[0] ?? ''); setError(null); };
   const save = async () => {
     if (hasSign(value)) { setError('numberOnly'); return; }
-    const check = validateChange({ markerCode: chosen?.code ?? null, value, unit });
+    const check = validateChange({ markerCode: chosen?.code ?? null, value: ungrouped(value), unit });
     if (!check.ok) { setError(check.messageKey === 'review.change.number' ? 'number' : check.messageKey === 'review.change.test' ? 'test' : 'unit'); return; }
     setError(null);
-    await p.store.change({ value: check.value, sign, unit: check.unit, markerCode: chosen?.code });
+    await p.store.change({ value, sign, unit: check.unit, markerCode: chosen?.code });
   };
   const fieldError = error === 'number' || error === 'numberOnly' || p.state.problem === 'field';
   const bar = may ? (

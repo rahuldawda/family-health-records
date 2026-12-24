@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { allowedUnits, cleanTyped, hasSign, signChoices, splitSign, parseUnit, validateChange, type ReviewState, type ReviewStore, type ReviewValue, type ValueSign } from '@fhr/core';
+import { allowedUnits, cleanTyped, hasSign, signChoices, splitSign, ungrouped, parseUnit, validateChange, type ReviewState, type ReviewStore, type ReviewValue, type ValueSign } from '@fhr/core';
 import { signId, signWord } from '../corrections/words.ts';
 import { SaveNotices } from './Notices.tsx';
 import { testName } from './words.ts';
@@ -27,10 +27,10 @@ export function ChangeValue(p: { state: ReviewState; store: ReviewStore; value: 
   }, []);
   const save = async () => {
     if (hasSign(value)) { setError('numberOnly'); return; }
-    const check = validateChange({ markerCode: p.value.markerCode, value, unit });
+    const check = validateChange({ markerCode: p.value.markerCode, value: ungrouped(value), unit });
     if (!check.ok) { setError(check.messageKey === 'review.change.number' ? 'number' : 'unit'); return; }
     setError(null);
-    const ok = await p.store.change({ value: check.value, sign, unit: check.unit });
+    const ok = await p.store.change({ value, sign, unit: check.unit });
     if (ok) p.onClose();
   };
   // Tab stays inside the sheet: from the last control it goes to the first, and back

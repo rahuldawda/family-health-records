@@ -1,6 +1,6 @@
 // The sentences of a correction: one literal t() call per sentence, so the key checker sees each key.
 import type { useTranslation } from 'react-i18next';
-import { dayMonthYear, markerName, printedValue, shownValue, spokenSigned, type CorrectionValue, type PointWords, type ReasonCode, type ValueSign } from '@fhr/core';
+import { dayMonthYear, markerName, splitSign, shownValue, spokenSigned, type CorrectionValue, type PointWords, type ReasonCode, type ValueSign } from '@fhr/core';
 
 type TFunction = ReturnType<typeof useTranslation>['t'];
 
@@ -11,7 +11,7 @@ export const reasonWord = (t: TFunction, code: ReasonCode): string =>
 
 /** A value and its unit as they are written, and as a screen reader says them: a sign is said in words ("under 5 mg/dL"), and then the unit is part of `said`. */
 export function saidValue(text: string, unit: string, words: PointWords): { signed: boolean; shown: { value: string; unit: string }; said: { value: string; unit: string } } {
-  const signed = !!printedValue(text)?.bound;
+  const signed = splitSign(text).sign !== '';
   const shown = { value: shownValue(text), unit };
   return { signed, shown, said: signed ? { value: spokenSigned(text, words, unit), unit: '' } : shown };
 }
