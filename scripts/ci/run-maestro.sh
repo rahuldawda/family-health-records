@@ -1363,6 +1363,7 @@ group_design() {
 group_boot_pseudo() { echo "boot_pseudo is an emulator boot of its own (run-maestro.sh pseudo): ci.yml starts it, nothing to do in this one"; }
 group_boot_engines() { echo "boot_engines is an emulator boot of its own (run-engines-selftest.sh): ci.yml starts it, nothing to do in this one"; }
 
+. scripts/ci/diag-calm-home.sh
 if [ "${MODE}" = "english" ]; then
   # ANDROID_GROUPS (android-flows.yml driver mode) wins over ANDROID_PART (the matrix of ci.yml). With neither, every group runs, part by part.
   groups="${ANDROID_GROUPS:-$(android_part_groups "${ANDROID_PART:-all}")}"

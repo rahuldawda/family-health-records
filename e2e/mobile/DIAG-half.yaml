@@ -1,0 +1,15 @@
+# DIAGNOSIS ONLY (never merged): Calm Home scrolled about half way.
+appId: dev.fhr.app
+---
+- runFlow:
+    file: subflows/sign-in-as.yaml
+    env:
+      WHO: owner
+- extendedWaitUntil:
+    visible:
+      id: summary
+    timeout: 30000
+- swipe:
+    start: 50%, 70%
+    end: 50%, 35%
+    duration: 800
