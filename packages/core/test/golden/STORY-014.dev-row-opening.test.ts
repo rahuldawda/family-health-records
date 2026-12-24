@@ -19,12 +19,14 @@ describe('STORY-014 the number is in view when a row picture opens (golden)', ()
     }
     expect(values.length).toBeGreaterThanOrEqual(160);
     const misses = values.length - FLOOR;
+    const small: string[] = []; // opened too small to read (design 139: 16 px or more, else the last step); the numbers are written here, not read from the app
     const inView = (width: number, pane: boolean) => values.filter((v) => {
       const [x, y, w, h] = v.row as [number, number, number, number];
       // the picture is the crop round the row, or in the pane the whole page
       const view = pane ? { crop: { x: 0, y: 0, w: 1, h: 1 }, row: { x, y, w, h } } : cropView(v.row)!;
       const rowPx = width * ((view.crop.h * v.aspect) / view.crop.w) * view.row.h;
       const zoom = STEPS[openingStep(rowPx, STEPS)]!;
+      if (!(rowPx * zoom >= 16 || zoom === STEPS[STEPS.length - 1])) small.push(`${width}: ${(rowPx * zoom).toFixed(1)} px at ${zoom}`);
       const content = width * zoom;
       const left = rowScrollLeft(view.row, width, content, pane ? undefined : zoom);
       const from = ((v.value[0]! - view.crop.x) / view.crop.w) * content;
@@ -33,5 +35,6 @@ describe('STORY-014 the number is in view when a row picture opens (golden)', ()
     }).length;
     const got = [...[294, 334, 574, 734, 1182].map((width) => ({ width, n: inView(width, false) })), { width: 629, n: inView(629, true) }];
     expect(got.filter((g) => values.length - g.n > misses), JSON.stringify({ total: values.length, got })).toEqual([]);
+    expect(small).toEqual([]);
   });
 });
