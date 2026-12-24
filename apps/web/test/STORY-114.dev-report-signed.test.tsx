@@ -183,3 +183,12 @@ describe('STORY-114 the two buttons of a row in "Show as list" (CORRECTIONS sect
     expect(out).toMatch(/class="btn btn-outlined trend-see" data-testid="trend-row-see-s-1"/);
   });
 });
+
+describe('STORY-014 "Part of the row is hidden" on the Correct screen (design section 147, web)', () => {
+  it('STORY-014 on the first step it stands under the value block, above "Correct this value"', () => {
+    const v = value();
+    const out = html(<ValueStep state={state(v, { step: 'value' })} store={{} as CorrectionStore} value={v} online calm={false} personName="Asha" corrected={false} picture={null} rowHidden />);
+    expect(out.indexOf('review-crop-hidden')).toBeGreaterThan(out.indexOf('data-testid="value-read"'));
+    expect(out.indexOf('review-crop-hidden')).toBeLessThan(out.indexOf('value-correct'));
+  });
+});

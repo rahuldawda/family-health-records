@@ -17,6 +17,8 @@ export function ValueFrame(p: {
   children: ReactNode; ai?: ReactNode; onBack: () => void;
   /** Tells the parent whether the picture is still loading (the answer buttons then say "Loading"). */
   onPicture?: (k: 'loading' | 'ready' | 'failed') => void;
+  /** Given: the screen shows "Part of the row is hidden" itself (not in the wide layout, where the line stays under the page buttons). */
+  onHidden?: (hidden: boolean) => void;
 }) {
   const { t } = useTranslation();
   const [retry, setRetry] = useState(0);
@@ -109,7 +111,7 @@ export function ValueFrame(p: {
       {titleNode}
       {progressNode}
       {report}
-      <CropPicture state={crop} alt={alt} plain={p.calm} onRetry={() => setRetry((n) => n + 1)} />
+      <CropPicture state={crop} alt={alt} plain={p.calm} onHidden={p.onHidden} onRetry={() => setRetry((n) => n + 1)} />
       {p.ai}
       {p.children}
       {p.footer}

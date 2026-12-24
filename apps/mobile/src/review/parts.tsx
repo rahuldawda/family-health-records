@@ -1,5 +1,5 @@
 import { useEffect, useState, type ComponentRef, type ReactNode } from 'react';
-import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { REVIEW_CONFIG, log, openingStep, padHighlight, rowHidden, rowScrollLeft, type ReviewValue } from '@fhr/core';
 import { radius, size, space, type, typeCalm } from '@fhr/ui';
@@ -100,14 +100,16 @@ export function useCrop(pictures: Pictures, value: ReviewValue | null, retry: nu
 }
 
 const STEPS = REVIEW_CONFIG.zoomSteps;
-/** The row from the paper: the page picture clipped to the crop in a view, at least 140 dp high (Calm 200), with Bigger and Smaller (the same steps as DF-4). */
-export function CropPicture({ state, alt, onRetry, extra }: { state: CropState; alt: string; onRetry: () => void; /** A button of the screen's own, under "Bigger" and "Smaller". */ extra?: ReactNode }) {
+/** The row from the paper: the page picture clipped to the crop in a view, at least 140 dp high (Calm 200; 80 on a short, narrow window), with Bigger and Smaller (the same steps as DF-4). */
+export function CropPicture({ state, alt, onRetry, extra, onHidden }: { state: CropState; alt: string; onRetry: () => void; /** A button of the screen's own, under "Bigger" and "Smaller". */ extra?: ReactNode; /** The screen says "Part of the row is hidden" itself, under what was read (design section 147); without it the line stands under the buttons. */ onHidden?: (hidden: boolean) => void }) {
   const { t } = useTranslation();
   const c = useColors();
   const sc = useScale();
   const [step, setStep] = useState(0);
   const [w, setW] = useState(0);
-  const min = sc.calm ? 200 : 140;
+  // on a short, narrow window a lower least height in both looks, so that what was read is on screen under the picture (design section 149)
+  const { width, height } = useWindowDimensions();
+  const min = height < 760 && width < 768 ? 80 : sc.calm ? 200 : 140;
   // opens at the first step at which the row is readable (openingStep); where it stands sideways follows the step (rowScrollLeft)
   const uri = state.k === 'ready' ? state.pic.uri : '';
   const open = state.k === 'ready' && w > 0 ? openingStep((w / state.pic.view.crop.w) * (state.pic.height / state.pic.width) * state.pic.row.h, STEPS) : 0;
@@ -126,6 +128,8 @@ export function CropPicture({ state, alt, onRetry, extra }: { state: CropState; 
     scroller.scrollTo({ x, animated: false });
     setHidden(rowHidden(row, view, content, x)); // eslint-disable-line react-hooks/set-state-in-effect
   }, [scroller, uri, step, view, content, w, row?.x, row?.w]); // eslint-disable-line react-hooks/exhaustive-deps
+  const partHidden = state.k === 'ready' && hidden;
+  useEffect(() => { onHidden?.(partHidden); }, [partHidden]); // eslint-disable-line react-hooks/exhaustive-deps
   const box = (children: ReactNode) => (
     <View testID="review-crop" accessibilityLabel={t('review.crop.label')} onLayout={(e) => setW(Math.floor(e.nativeEvent.layout.width))}
       style={{ minHeight: min, justifyContent: 'center', borderRadius: radius.md, backgroundColor: c.surfaceContainer, overflow: 'hidden' }}>{children}</View>
@@ -174,7 +178,7 @@ export function CropPicture({ state, alt, onRetry, extra }: { state: CropState; 
       </View>
       {extra}
       {/* under all the buttons (design 140): it comes and goes without moving them */}
-      {hidden ? <Text testID="review-crop-hidden" style={[sc.body, { color: c.onSurface, marginTop: space[2] }]}>{t('review.crop.hidden')}</Text> : null}
+      {!onHidden && hidden ? <Text testID="review-crop-hidden" style={[sc.body, { color: c.onSurface, marginTop: space[2] }]}>{t('review.crop.hidden')}</Text> : null}
     </View>
   );
 }
