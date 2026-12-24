@@ -9,13 +9,13 @@ android_part_groups() { # $1: part name, or all
   case "$1" in
     # values_to_check (STORY-013, STORY-014): seeds its own family and passes the seeded values to each flow
     core) echo "sign_in about_you error_boundary whose_reports values_to_check account_rights nightly_lock5 design" ;;
-    records) echo "emergency trends corrections reports update_check" ;;
+    records) echo "emergency trends reports update_check" ;;
     # about 27 min of flows: with them `records` ran into its 45 min limit (job 158992959894)
     source) echo "source_links" ;;
     upload) echo "a7_upload" ;;
     suggestions) echo "a8_suggestions" ;;
     duplicates) echo "a9_duplicates a12_save_values nightly_slice3 family_exits" ;;
-    device) echo "calm_first_run disclaimer a7_instrumented boot_pseudo boot_engines" ;;
+    device) echo "calm_first_run disclaimer corrections a7_instrumented boot_pseudo boot_engines" ;;
     all) local p; for p in ${ANDROID_PARTS}; do android_part_groups "${p}"; done | tr '\n' ' '; echo ;;
     *) echo "::error::unknown Android part '$1' (known: ${ANDROID_PARTS})" >&2; return 2 ;;
   esac

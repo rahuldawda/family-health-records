@@ -496,6 +496,49 @@ s114_checks() {
     return 1
   fi
 }
+# STORY-114 AC-7, 9, 10, 11 and 15. Each case starts from a fresh review world; e2e/support/seed-s114.ts then breaks or changes one thing and reads it back.
+s114_world() { # $1...: the seed command
+  local out
+  out="$("$@")" || { echo "::error title=Seed failed::$* exited non-zero"; exit 1; }
+  HDL_ID="$(sed -n 's/^HDL_ID=//p' <<< "${out}")"
+  DOC_A_ID="$(sed -n 's/^DOC_A_ID=//p' <<< "${out}")"
+  [ -n "${HDL_ID}" ] && [ -n "${DOC_A_ID}" ] || { echo "::error title=Seed failed::$* printed no HDL_ID or DOC_A_ID"; exit 1; }
+}
+s114_step() { node e2e/support/seed-s114.ts "$@" || { echo "::error title=STORY-114 step failed::seed-s114.ts $1"; return 1; }; }
+s114_rest() {
+  local failed="" HDL_ID="" DOC_A_ID="" scale
+  if [ ! -d apps/mobile/src/corrections ] || [ ! -f e2e/mobile/STORY-114-changed-meanwhile.yaml ]; then
+    echo "::notice title=STORY-114 flows skipped::apps/mobile/src/corrections or the STORY-114 flows are not in this tree; nothing to run."
+    return 0
+  fi
+  s114_world node e2e/support/seed-review.ts seed-review
+  run_flow "STORY-114-changed-meanwhile" -e "HDL_ID=${HDL_ID}" && s114_step change-elsewhere "${HDL_ID}" &&
+    run_flow "STORY-114-changed-meanwhile-save" -e "HDL_ID=${HDL_ID}" && s114_step check "${HDL_ID}" 55:38 38 false || failed="${failed} AC7"
+  s114_world node e2e/support/seed-review.ts seed-review
+  s114_step fault-on && run_flow "STORY-114-save-fails" -e "HDL_ID=${HDL_ID}" && s114_step fault-off &&
+    run_flow "STORY-114-save-fails-retry" -e "HDL_ID=${HDL_ID}" && s114_step check "${HDL_ID}" 48:38 38 false || failed="${failed} AC9"
+  s114_step fault-off || failed="${failed} AC9-cleanup" # also when the flow failed before it: the fault must not reach a later flow
+  adb shell cmd connectivity airplane-mode disable > /dev/null 2>&1 || true
+  s114_world node e2e/support/seed-review.ts seed-review
+  s114_step lose-picture "${DOC_A_ID}" && run_flow "STORY-114-no-picture" -e "HDL_ID=${HDL_ID}" && s114_step check "${HDL_ID}" 48:38 38 false || failed="${failed} AC10"
+  s114_world node e2e/support/seed-review.ts seed-review
+  s114_step trash-report "${DOC_A_ID}" && run_flow "STORY-114-source-deleted" -e "HDL_ID=${HDL_ID}" && s114_step check "${HDL_ID}" 48:38 38 true || failed="${failed} AC11"
+  for scale in 1.0 2.0; do
+    s114_world node e2e/support/seed-review.ts seed-review
+    adb shell settings put system font_scale "${scale}"
+    run_flow "STORY-114-report-remove-ask" -e "DOC_A_ID=${DOC_A_ID}" -e "FONT_SCALE=${scale}" || failed="${failed} AC15-font${scale}"
+  done
+  adb shell settings put system font_scale 1.0
+  s114_world node e2e/support/seed-review.ts seed-review-calm
+  run_flow "STORY-114-report-remove-ask" -e "DOC_A_ID=${DOC_A_ID}" -e "FONT_SCALE=1.0" || failed="${failed} AC15-calm"
+  s114_world node e2e/support/seed-review-viewer.ts
+  run_flow "STORY-114-report-remove-ask-viewer" -e "DOC_A_ID=${DOC_A_ID}" || failed="${failed} AC15-viewer"
+  bash scripts/ci/timing.sh mark "STORY-114 flows, part 2"
+  if [ -n "${failed}" ]; then
+    echo "::error title=STORY-114 checks failed::${failed}"
+    return 1
+  fi
+}
 # S5-B10 (STORY-015, STORY-084): "See on report", and values whose report is gone. The Standard owner's two flows also run at font scale 2.0.
 s015_seed() {
   local out
@@ -1017,7 +1060,13 @@ group_emergency() { s5b3_checks; }
 group_trends() { s5b7_checks; s110_checks; }
 group_update_check() { local -x FLOW_TIMEOUT=240; s089_checks; }
 group_values_to_check() { local -x FLOW_TIMEOUT=240; s5a11_checks; }
-group_corrections() { local -x FLOW_TIMEOUT=600; s114_checks; }
+group_corrections() {
+  local -x FLOW_TIMEOUT=360
+  local rc=0
+  s114_checks || rc=1
+  s114_rest || rc=1
+  return "${rc}"
+}
 group_reports() {
   local -x FLOW_TIMEOUT=240
   # S5-B9 (STORY-025, STORY-057, STORY-071): Reports timeline, report screen, report rows in Activity. Seeds: e2e/support/seed-s5b.ts (seed_b exports the ids they print).
