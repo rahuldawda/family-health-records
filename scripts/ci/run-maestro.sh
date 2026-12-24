@@ -190,6 +190,8 @@ dump_diagnostics() { # $1: flow name
 . scripts/ci/logcat-proof.sh
 # shellcheck source=scripts/ci/android-parts.sh
 . scripts/ci/android-parts.sh
+# shellcheck source=scripts/ci/run-groups.sh
+. scripts/ci/run-groups.sh
 DRIVER_LOST_COUNT=0
 # Before every flow attempt: the device must be in state "device". After a snapshot load the emulator's adbd can drop to "offline" a few seconds after
 # the boot check and the warm-up passed (job 157362276136: warm-up ok at 04:45:40, first flow "device offline" at 04:46:05). `adb reconnect offline`
@@ -1142,11 +1144,9 @@ if [ "${MODE}" = "english" ]; then
   for g in ${groups}; do
     declare -F "group_${g}" > /dev/null || { echo "::error::no group_${g} in run-maestro.sh"; exit 2; }
   done
-  for g in ${groups}; do
-    echo "--- group ${g} (part ${ANDROID_PART:-all})"
-    "group_${g}"
-    bash scripts/ci/timing.sh mark "group ${g}"
-  done
+  # every group runs even when one fails; the part then ends red and names them (scripts/ci/run-groups.sh)
+  # shellcheck disable=SC2086
+  run_groups ${groups}
   exit 0
 fi
 
