@@ -257,7 +257,7 @@ export function UploadReview(p: UploadReviewProps) {
         </div>
       ) : null}
       <button type="button" className={calm ? 'btn btn-primary upload-save upload-save--calm' : 'btn btn-primary upload-save'} data-testid="upload-save" aria-disabled={off || blocked ? true : undefined} aria-busy={p.saving || kept !== null ? true : undefined} onMouseDown={stay} aria-describedby={unsureShown ? 'upload-save-unsure' : describedBy} onClick={click}>
-        {p.saving ? t('upload.saving') : kept !== null ? t('upload.repeat.checking') : t('upload.saveReport')}
+        {p.saving ? t('upload.saving') : t('upload.saveReport')}
       </button>
       <button type="button" className={calm ? 'btn btn-text upload-text-button upload-text-button--calm' : 'btn btn-text upload-text-button'} data-testid="upload-cancel" onMouseDown={stay} onClick={p.onCancel}>{t('upload.cancel')}</button>
       {form && sheet?.k === 'type' ? <TypeSheet types={types} chosen={form.typeKey} onClose={() => setSheet(null)} onPick={(k) => { update(withType(form, k)); askContent(withType(form, k)); setSheet(null); }} /> : null}

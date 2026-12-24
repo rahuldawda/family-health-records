@@ -209,7 +209,9 @@ export function UploadReview(p: UploadReviewProps) {
     </>
   );
 
-  const describedBy = [!p.online ? t('upload.offlineSavePhone') : null, reasonText].filter(Boolean).join('. ') || undefined;
+  // "Checking for repeats..." stands once: on the button while a press is kept, or in the repeat section while the same-file check runs again
+  const checkingSaidElsewhere = reason === null && view === null && checking && (kept !== null || p.checking === true);
+  const describedBy = [!p.online ? t('upload.offlineSavePhone') : null, checkingSaidElsewhere && kept !== null ? null : reasonText].filter(Boolean).join('. ') || undefined;
   return (
     <UploadFrame
       look={p.look} scrollRef={scroller}
@@ -268,7 +270,7 @@ export function UploadReview(p: UploadReviewProps) {
       <View accessibilityLiveRegion="polite" importantForAccessibility="yes"><Text style={{ height: 0, opacity: 0 }}>{announce}</Text></View>
       {/* not with the unsure sentence: choosing the file again could then make a second copy */}
       {!p.online && !p.unsure ? <Body testID="upload-offline-reason" muted>{t('upload.offlineSavePhone')}</Body> : null}
-      {reasonText ? <Body testID="upload-save-reason" muted>{reasonText}</Body> : null}
+      {reasonText && !checkingSaidElsewhere ? <Body testID="upload-save-reason" muted>{reasonText}</Body> : null}
       {form && sheet === 'type' ? <TypeSheet types={p.types ?? DEFAULT_TYPES} chosen={form.typeKey} onClose={closeSheet} onPick={(k) => { edit(withType(form, k)); askContent(withType(form, k)); closeSheet(); }} /> : null}
       {form && sheet === 'people' ? <PeopleSheet people={p.people ?? []} onlyId={p.onlyId ?? null} current={form.personId} onClose={closeSheet} onPick={pickPerson} /> : null}
       {form && sheet === 'date' ? <CalmDateSheet raw={raw} issueOf={issueOf} onClose={closeSheet} onDone={(v) => { setRaw(v); edit(withDate(form, parseTypedDate(v))); askContent(withDate(form, parseTypedDate(v))); closeSheet(); }} /> : null}
