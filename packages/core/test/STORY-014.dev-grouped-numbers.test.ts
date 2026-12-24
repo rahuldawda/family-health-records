@@ -1,5 +1,5 @@
 // STORY-014, STORY-025, STORY-026, STORY-028: a result printed with digit separators ("1,50,000", "150,000") is judged against the report's range like any other number, by the report parser's own number
-// rule, from the parsed line to every place that shows it. A result that cannot be read while the report prints a range is "Can't tell", not "No range on report". Synthetic lines only.
+// rule, from the parsed line to every place that shows it. Synthetic lines only.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -101,26 +101,10 @@ describe('STORY-014 only what the report parser reads is a number', () => {
   });
   it.each(['1,5', '1,50', '0,200', '1,,000', '1,0000', '-1,000', '1,50,000 /cumm', '1.50.000'])('STORY-014 "%s" stays undecided', (text) => {
     expect(printedNumber(text)).toBeNull();
-    expect(printedStatus({ flag: null, valueOriginal: text, refLow: 1, refHigh: 2 })).toBe('unclear');
+    expect(printedStatus({ flag: null, valueOriginal: text, refLow: 1, refHigh: 2 })).toBe('no_range');
   });
   it('STORY-026 a sign and a grouped number', () => {
     expect(printedValue('> 1,000')).toEqual({ value: 1000, bound: '>' });
     expect(printedValue('≤1,50,000')).toEqual({ value: 150000, bound: '<=' });
-  });
-});
-
-describe("STORY-014 a result that cannot be read while a range is printed is \"Can't tell\"", () => {
-  const judge = (valueOriginal: string | null, o: { flag?: string | null; refLow?: number | null; refHigh?: number | null; refText?: string | null } = {}) =>
-    printedStatus({ flag: null, valueOriginal, refLow: null, refHigh: null, ...o });
-  it('STORY-014 with a range of numbers or of words', () => {
-    expect(judge('trace', { refLow: 1, refHigh: 2 })).toBe('unclear');
-    expect(judge('Positive', { refText: 'Negative' })).toBe('unclear');
-  });
-  it('STORY-014 with no range it stays "No range on report"; with no result at all too; a flag wins', () => {
-    expect(judge('trace')).toBe('no_range');
-    expect(judge('trace', { refText: '  ' })).toBe('no_range');
-    expect(judge(null, { refLow: 1, refHigh: 2 })).toBe('no_range');
-    expect(judge('  ', { refLow: 1, refHigh: 2 })).toBe('no_range');
-    expect(judge('trace', { flag: 'L', refLow: 1, refHigh: 2 })).toBe('low');
   });
 });

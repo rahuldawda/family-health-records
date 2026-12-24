@@ -34,8 +34,5 @@ export function printedValue(text: string | null): { value: number; bound: Bound
 
 export function printedStatus(r: PrintedRow, onCode?: (code: string) => void): Status {
   const v = printedValue(r.valueOriginal);
-  const s = statusOf({ flag: r.flag, value: v?.value ?? null, bound: v?.bound ?? null, refLow: r.refLow, refHigh: r.refHigh, refText: r.refText ?? null, unit: r.unit ?? null }, onCode);
-  // a result is printed and cannot be read as a number ("trace" against 1 to 2): where the report prints a range, "No range on report" would not be true
-  const printed = typeof r.refLow === 'number' || typeof r.refHigh === 'number' || (r.refText ?? '').trim() !== '';
-  return s === 'no_range' && v === null && (r.valueOriginal ?? '').trim() !== '' && printed ? 'unclear' : s;
+  return statusOf({ flag: r.flag, value: v?.value ?? null, bound: v?.bound ?? null, refLow: r.refLow, refHigh: r.refHigh, refText: r.refText ?? null, unit: r.unit ?? null }, onCode);
 }
