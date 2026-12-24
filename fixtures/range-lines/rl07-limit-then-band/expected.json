@@ -1,0 +1,17 @@
+{
+  "fixture_id": "rl07-limit-then-band",
+  "synthetic": true,
+  "description": "a first line read as a limit, then a band",
+  "values": [
+    {
+      "marker_code": "CHOL_TOTAL",
+      "value_text": "210",
+      "ref_range_text": "below 200; 200 - 239 Borderline high; 240 and above High",
+      "ref_low": null,
+      "ref_high": null,
+      "range_continues": true,
+      "status": "no_range",
+      "routing": "pending"
+    }
+  ]
+}

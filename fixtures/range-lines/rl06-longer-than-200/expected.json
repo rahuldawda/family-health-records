@@ -1,0 +1,17 @@
+{
+  "fixture_id": "rl06-longer-than-200",
+  "synthetic": true,
+  "description": "more lines than the stored text can hold",
+  "values": [
+    {
+      "marker_code": "CHOL_TOTAL",
+      "value_text": "210",
+      "ref_range_text": "Desirable: below 200 mg/dL…",
+      "ref_low": null,
+      "ref_high": null,
+      "range_continues": true,
+      "status": "no_range",
+      "routing": "pending"
+    }
+  ]
+}

@@ -101,6 +101,17 @@ No High or Low from a range with no unit of its own, even when the range is the 
 Severe results in the same scale keep their range: platelets 0.05 lakhs against `1.5 - 4.1` reads Low and waits (no printed
 flag); 5000 /cumm with a printed L against `150000 - 410000` reads Low; WBC 100000 /cumm reads High.
 
+## A range on more than one line
+Proposed by document-processing, 24 Dec 2026; the "…" below waits for the clinical review.
+- A range with limits (read as bounds, or only printed, as "Desirable: < 200") that goes on to the next line gives no bounds and no
+  status, and the value goes to "Values to check".
+- The lines under it are joined with "; " in the page's order when each holds only limits, a unit and band words (sex, age,
+  pregnancy, cycle phase, tier names), up to the next result, column header, page footer or gap. At most 200 characters.
+- When they cannot all be joined, the first line is stored alone and ends with "…", so that it does not look complete.
+- Not seen: a range cut by a page break (each page is read alone). Its first line stays as printed, without "…".
+- Tests: `fixtures/range-lines/` (generator `fixtures/generator/range-lines.mjs`), `STORY-108.range-lines.test.ts` (web and
+  Android), `packages/core/test/STORY-108.range-join.test.ts`.
+
 ## Not covered
 - A range taken from a neighbouring row or column that happens to be in the same scale.
 - A unit corrected by a person after extraction: bounds judged "ok" against the misread unit stay. Running the same check where

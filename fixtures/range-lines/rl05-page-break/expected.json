@@ -1,0 +1,17 @@
+{
+  "fixture_id": "rl05-page-break",
+  "synthetic": true,
+  "description": "the second line is on the next page: a page is read alone, so the first line stays as it is (a known limit)",
+  "values": [
+    {
+      "marker_code": "HGB",
+      "value_text": "13.5",
+      "ref_range_text": "Male: 13.0 - 17.0",
+      "ref_low": null,
+      "ref_high": null,
+      "range_continues": false,
+      "status": "no_range",
+      "routing": "pending"
+    }
+  ]
+}
