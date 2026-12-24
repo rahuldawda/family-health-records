@@ -95,8 +95,9 @@ html[data-ui-mode='calm'] .report-page-entry { min-height: 64px; }
 .report-value-card p { margin: var(--space-2) 0 0; }
 .report-value-card .report-value-head { margin-top: 0; }
 .report-value-number { font-variant-numeric: tabular-nums; }
-/* STORY-107: in the table's range column the line stays as long as it is on a phone's card. */
-.report-value-table .range-line { min-width: 12rem; }
+/* STORY-107: in the table's range column the line stays as long as it is on a phone's card: 12rem where there is room. It gives way down to 8rem before the table gets wider than the page (900). */
+.report-value-table .range-line { min-width: 8rem; }
+.report-value-table td:has(.range-line) { width: 13rem; }
 .report-value-card .range-line { margin-top: var(--space-2); }
 .report-see { min-height: 48px; }
 .report-value-card .report-see { width: 100%; }
@@ -104,6 +105,8 @@ html[data-ui-mode='calm'] .report-page-entry { min-height: 64px; }
 .report-value-table th, .report-value-table td { padding: var(--space-2); text-align: start; vertical-align: middle; border-bottom: 1px solid var(--color-outline-variant); overflow-wrap: normal; word-break: normal; }
 .report-value-table .report-value-number { white-space: nowrap; }
 .report-value-table .report-see { width: auto; white-space: nowrap; margin: 0; padding-inline: var(--space-3); }
+/* offline the words are longer ("Needs a connection") and may take a second line */
+.report-value-table .report-see[aria-disabled='true'] { white-space: normal; }
 .report-value-state { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .report-value-table .range-status, .report-value-table .range-chip, .report-value-table .report-chip { flex-wrap: nowrap; white-space: nowrap; }
 /* the table is stacked where its own box is too narrow for it (200% text, a narrow column); rem follows the text size */
