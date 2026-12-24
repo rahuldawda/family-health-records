@@ -70,6 +70,9 @@ test.describe('STORY-073 AC3 large text (web)', () => {
   test('STORY-073 AC3 in the bar the last line of the page ends above the bar at the end of the scroll; in rows the list is not pinned', async ({ page }) => {
     await calmAs(page, 360, 800, 100);
     expect(await modeOf(page)).toBe('bar');
+    // the summary and "Add a report" arrive with later reads and make the page longer: wait for them before scrolling to its end
+    await expect(page.getByTestId('summary-loading')).toHaveCount(0);
+    await expect(page.getByTestId('add-report')).toBeVisible();
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     const gap = await page.evaluate(() => {
       const bar = document.querySelector('nav')!.getBoundingClientRect().top;
