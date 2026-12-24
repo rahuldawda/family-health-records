@@ -15,21 +15,34 @@ tags:
     env:
       FILE: ${FILE}
       PERSON_ID: ${PARENT}
+# At 320x640 with 200% text the card is longer than the screen: each element is brought into view, down or up, before it is read or pressed.
 - runFlow:
-    file: subflows/scroll-to.yaml
+    file: subflows/find-on-screen.yaml
     env:
-      ID: upload-repeat-save
+      ID: upload-repeat-content
 - assertVisible:
     id: upload-repeat-content
     text: ${CONTENT_RE}
 - assertNotVisible:
     id: upload-repeat-same
+- runFlow:
+    file: subflows/find-on-screen.yaml
+    env:
+      ID: upload-repeat-skip
 - assertVisible:
     id: upload-repeat-skip
     text: ${SKIP}
+- runFlow:
+    file: subflows/find-on-screen.yaml
+    env:
+      ID: upload-repeat-save
 - assertVisible:
     id: upload-repeat-save
     text: ${SAVE_ANYWAY}
+- runFlow:
+    file: subflows/find-on-screen.yaml
+    env:
+      ID: ${CHOICE}
 - tapOn:
     id: ${CHOICE}
 - extendedWaitUntil:
