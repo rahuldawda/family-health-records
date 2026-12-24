@@ -146,6 +146,9 @@ dd { margin-inline-start: 0; }
 /* The arrow is part of the line, not a column beside it, so a long word gets the whole row. */
 .row.row-download, .row.row-info { display: block; position: relative; align-content: center; padding-inline-end: var(--space-7); }
 .row-download .row-chevron, .row-info .row-chevron { position: absolute; inset-inline-end: var(--space-5); top: calc(50% - 5px); }
+/* "Export everything I can see" keeps its words whole at large text in a narrow window: less room beside the chevron, the left edge stays (design ruling, 24 Dec 2026). */
+.row.row-download, .row.row-info { padding-inline-end: clamp(28px, (100vw - 17rem) * 999, var(--space-7)); }
+.row-download .row-chevron, .row-info .row-chevron { inset-inline-end: clamp(var(--space-2), (100vw - 17rem) * 999, var(--space-5)); }
 
 /* A word is broken only when it cannot fit a line of its own (WCAG 1.4.10 reflow; also the en-XA padding). `break-word`, not `anywhere`: `anywhere` lets a flex or grid
    item shrink below its longest word, which split words that had room on the next line. Buttons and tabs never break a word; their rows wrap. */
