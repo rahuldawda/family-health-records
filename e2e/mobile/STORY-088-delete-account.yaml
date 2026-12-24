@@ -222,13 +222,7 @@ tags:
     timeout: 20000
 - tapOn:
     id: consent-next
-- scrollUntilVisible:
-    element:
-      id: consent-acknowledge
-    direction: DOWN
-    timeout: 20000
-- tapOn:
-    id: consent-acknowledge
+# agreeing again has three steps (STORY-110): this "Continue" records it and opens Home
 - extendedWaitUntil:
     visible:
       id: home-title

@@ -12,6 +12,22 @@ log=$(mktemp)
 procs=$(mktemp)
 checks=0
 mark=''
+sampler=''
+
+# who is who while the flow runs: Maestro removes its driver when it closes, so a list taken afterwards cannot name the pid that wrote the log
+start_sampling() {
+  : >"$log.sampling"
+  (while [ -e "$log.sampling" ] && kill -0 $$ 2>/dev/null; do
+    adb shell ps -A -o PID,UID,NAME </dev/null 2>/dev/null | tr -d '\r' >>"$procs" || true
+    sleep 2
+  done) &
+  sampler=$!
+}
+stop_sampling() {
+  rm -f "$log.sampling"
+  [ -z "$sampler" ] || wait "$sampler" 2>/dev/null || true
+  sampler=''
+}
 
 # after each look: nothing of the report is in logcat, but for what Maestro's own process printed (scripts/ci/logcat-proof.sh, logcat_marked)
 check_log() { # $1: the start mark of this look
@@ -19,7 +35,7 @@ check_log() { # $1: the start mark of this look
   end="s108-end-$checks-$$"
   adb shell log -t FhrCheck "$end"
   adb logcat -d -v threadtime >"$log" || fail "logcat could not be read"
-  adb shell ps -A -o PID,UID,NAME 2>/dev/null | tr -d '\r' >"$procs" || true
+  adb shell ps -A -o PID,UID,NAME 2>/dev/null | tr -d '\r' >>"$procs" || true
   rc=0
   bash -c '. scripts/ci/logcat-proof.sh && logcat_marked "$@"' logcat "$log" "$1" "$end" "$procs" 'Total Cholesterol' CHOL_TOTAL NON_HDL_C 'Test Patient A' 'Example Diagnostics Lab' || rc=$?
   [ "$rc" != 1 ] || fail "text of the report is in logcat"
@@ -42,7 +58,7 @@ VLDL_C,33.6,auto_accepted,1,2026-03-14'
 }
 
 # the stored switch ships off: leave it off for whatever runs next on this database, pass or fail
-trap 'rm -f "$log" "$procs"; $PSQL -q -c "update app.settings set auto_accept_enabled = false"' EXIT
+trap 'stop_sampling; rm -f "$log" "$procs"; $PSQL -q -c "update app.settings set auto_accept_enabled = false"' EXIT
 
 DEVICE=$SURE
 for look in standard calm server-off; do
@@ -62,9 +78,12 @@ for look in standard calm server-off; do
   fi
   [ -z "$mark" ] || check_log "$mark" # what was written after the last look's check, before it is cleared away
   mark="s108-start-$look-$$"
+  : >"$procs" # the samples of this look only
   adb logcat -c || true
   adb shell log -t FhrCheck "$mark"
+  start_sampling
   maestro test e2e/mobile/STORY-108-save-values.yaml -e WHO="$WHO" -e PERSON_ID="$OWNER_PROFILE" -e FILE="$FILE" -e AUTO="$SURE" -e LOOK="$look"
+  stop_sampling
   check_rows "$OWNER_PROFILE"
   check_log "$mark"
   echo "ok: nothing of the report in logcat ($look)"

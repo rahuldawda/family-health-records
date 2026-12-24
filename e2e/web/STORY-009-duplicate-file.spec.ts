@@ -24,6 +24,8 @@ test.beforeEach(async () => {
 });
 const id = (page: Page, t: string) => page.getByTestId(t);
 const saveOff = async (page: Page) => expect(id(page, 'upload-save')).toHaveAttribute('aria-disabled', 'true');
+/** STORY-010: so that only the same-file check could find the saved copy (the content check compares date, lab and values) */
+const otherContent = () => db().exec(`update public.documents set lab_or_hospital = 'Another Synthetic Lab' where profile_id = '${parent}'`);
 /** the owner saves fx01 for the parent, then picks it again for the parent: UP-7 with the warning */
 async function secondTime(page: Page, who: string = parent) { await signInAs(page, 'owner'); await saveFirst(page, fx01(), parent); await again(page, fx01(), who); }
 
@@ -168,7 +170,7 @@ test.describe('STORY-009 AC-4 another person, the Trash, and a file that is new'
 
 test.describe('STORY-009 edge: the check failed, offline and the re-check', () => {
   test('STORY-009 AC-4 the check fails (500 with a PostgREST body): "We could not check for repeats. You can still save."; no buttons; Save report enabled; none of the server\'s words in the page; saving works', async ({ page }) => {
-    await signInAs(page, 'owner'); await saveFirst(page, fx01(), parent);
+    await signInAs(page, 'owner'); await saveFirst(page, fx01(), parent); await otherContent();
     await page.route('**/rest/v1/rpc/find_duplicate_documents', (route) => route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ code: 'P0001', message: 'CANARY-PGRST-MESSAGE', details: 'CANARY-DETAILS', hint: 'CANARY-HINT' }) }));
     await again(page, fx01(), parent);
     await expect(id(page, 'upload-repeat-failed')).toHaveText(new RegExp(T.failed.replace(/[.]/g, '\\.'))); await expect(page.locator('[data-testid="upload-repeat"] button')).toHaveCount(0); await expect(page.locator('body')).not.toContainText('CANARY');
@@ -176,7 +178,7 @@ test.describe('STORY-009 edge: the check failed, offline and the re-check', () =
     await id(page, 'upload-save').click(); await expect(id(page, 'upload-saved')).toBeVisible({ timeout: 40_000 });
   });
   test('STORY-009 AC-4 offline at UP-7: the failed line and the offline line; when the connection returns the check runs once more ("Checking for repeats..." as a status, Save report aria-disabled meanwhile), then the warning', async ({ page, context }) => {
-    await signInAs(page, 'owner'); await saveFirst(page, fx01(), parent);
+    await signInAs(page, 'owner'); await saveFirst(page, fx01(), parent); await otherContent();
     await page.route('**/rest/v1/rpc/find_duplicate_documents', (route) => route.abort('internetdisconnected')); await again(page, fx01(), parent);
     await expect(id(page, 'upload-repeat-failed')).toBeVisible(); await expect(id(page, 'upload-repeat-skip')).toHaveCount(0);
     await context.setOffline(true); await expect(id(page, 'upload-offline-reason')).toBeVisible(); await saveOff(page);
@@ -187,7 +189,7 @@ test.describe('STORY-009 edge: the check failed, offline and the re-check', () =
     release(); await expect(id(page, 'upload-repeat-same')).toBeVisible(); await expect(id(page, 'upload-repeat-checking')).toHaveCount(0); await saveOff(page); await expect(id(page, 'upload-save-reason')).toHaveText(T.reason);
   });
   test('STORY-009 AC-4 the re-check fails again: the failed line, Save report enabled (online)', async ({ page, context }) => {
-    await signInAs(page, 'owner'); await saveFirst(page, fx01(), parent);
+    await signInAs(page, 'owner'); await saveFirst(page, fx01(), parent); await otherContent();
     await page.route('**/rest/v1/rpc/find_duplicate_documents', (route) => route.abort('internetdisconnected')); await again(page, fx01(), parent); await expect(id(page, 'upload-repeat-failed')).toBeVisible();
     await context.setOffline(true); await expect(id(page, 'upload-offline-reason')).toBeVisible(); await context.setOffline(false);
     await expect(id(page, 'upload-offline-reason')).toHaveCount(0); await expect(id(page, 'upload-repeat-checking')).toHaveCount(0); await expect(id(page, 'upload-repeat-failed')).toBeVisible(); await expect(id(page, 'upload-save')).not.toHaveAttribute('aria-disabled', 'true');
@@ -215,7 +217,7 @@ test.describe('STORY-009 Calm shows the same warning in plain words', () => {
 test.describe('STORY-009 accessibility at three widths (Standard)', () => {
   for (const [name, setup] of [
     ['same file for the same person', async (page: Page) => { await secondTime(page); }],
-    ['the check failed', async (page: Page) => { await signInAs(page, 'owner'); await saveFirst(page, fx01(), parent); await page.route('**/rest/v1/rpc/find_duplicate_documents', (r) => r.fulfill({ status: 500, body: '{}' })); await again(page, fx01(), parent); }],
+    ['the check failed', async (page: Page) => { await signInAs(page, 'owner'); await saveFirst(page, fx01(), parent); await otherContent(); await page.route('**/rest/v1/rpc/find_duplicate_documents', (r) => r.fulfill({ status: 500, body: '{}' })); await again(page, fx01(), parent); }],
     ['a file in the Trash', async (page: Page) => { await signInAs(page, 'owner'); await saveFirst(page, fx01(), parent); await db().exec(`update public.documents set deleted_at = now(), deleted_by = '${fam.owner.userId}' where profile_id = '${parent}'`); await again(page, fx01(), parent); }],
   ] as const) {
     test(`STORY-009 AC-4 axe finds nothing at 360, 768 and 1280; the targets are at least 56 (Skip) and 48 (Save anyway) px; the buttons are full width at 360 (${name})`, async ({ page }) => {

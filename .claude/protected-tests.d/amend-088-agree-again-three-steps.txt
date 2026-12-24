@@ -1,0 +1,2 @@
+# amendment script amend-088-agree-again-three-steps.mjs
+docs/testing/s5-protected-amendments/amend-088-agree-again-three-steps.mjs
