@@ -36,8 +36,8 @@ export function Picture({ pictures, value, calm, whole, onWhole, takeReturn }: {
               <PageImage eager src={page.page.src} alt={value.docDate ? t('review.page.alt', { n: value.pageNo ?? 1, date: value.docDate }) : t('review.page.altUndated', { n: value.pageNo ?? 1 })} highlight={page.page.row ? padHighlight(page.page.row, 0.3, 0.005) : null} width={`${(STEPS[step] ?? 1) * 100}%`} />
             </div>
             <div className="review-zoom">
-              <button type="button" className="btn btn-outlined review-small" data-testid="value-page-bigger" onClick={() => setStep((s) => Math.min(STEPS.length - 1, s + 1))}>{t('review.crop.bigger')}</button>
-              <button type="button" className="btn btn-outlined review-small" data-testid="value-page-smaller" onClick={() => setStep((s) => Math.max(0, s - 1))}>{t('review.crop.smaller')}</button>
+              <button type="button" className="btn btn-outlined review-small" data-testid="value-page-bigger" aria-disabled={step >= STEPS.length - 1 || undefined} onClick={() => setStep((s) => Math.min(STEPS.length - 1, s + 1))}>{t('review.crop.bigger')}</button>
+              <button type="button" className="btn btn-outlined review-small" data-testid="value-page-smaller" aria-disabled={step <= 0 || undefined} onClick={() => setStep((s) => Math.max(0, s - 1))}>{t('review.crop.smaller')}</button>
             </div>
           </>
         ) : null}

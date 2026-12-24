@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  REASON_CODES, REASON_COUNT_FROM, REASON_MAX, allowedUnits, cleanTyped, correctedValue, createCorrection, isTextResult, unitAfter, markerName, shownStatus, reasonLength, testOptions,
+  REASON_CODES, REASON_COUNT_FROM, REASON_MAX, allowedUnits, cleanTyped, correctedValue, createCorrection, isTextResult, unitAfter, keepSign, markerName, shownStatus, reasonLength, testOptions,
   type CorrectionState, type CorrectionStore, type CorrectionValue, type ValueSign,
 } from '@fhr/core';
 import { DisclaimerFooter } from '../DisclaimerFooter.tsx';
@@ -38,7 +38,7 @@ interface StepProps { state: CorrectionState; store: CorrectionStore; value: Cor
 
 const rangeLine = (t: ReturnType<typeof useTranslation>['t'], v: CorrectionValue): string =>
   v.refLow !== null && v.refHigh !== null ? t('review.read.rangeBetween', { low: v.refLow, high: v.refHigh, unit: v.unitOriginal ?? '' }).trim()
-    : v.refRangeText ? t('review.read.rangeText', { text: v.refRangeText }) : t('status.noRange');
+    : v.refRangeText ? keepSign(t('review.read.rangeText', { text: v.refRangeText })) : t('status.noRange');
 
 function Title({ id, children }: { id: string; children: string }) {
   return <h2 id="value-sheet-title" data-testid={id} tabIndex={-1} data-sheet-title>{children}</h2>;

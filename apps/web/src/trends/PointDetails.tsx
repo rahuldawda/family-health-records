@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { dayMonthYear, type Point } from '@fhr/core';
+import { keepSign, dayMonthYear, type Point } from '@fhr/core';
 import { DisclaimerFooter } from '../DisclaimerFooter.tsx';
 import { RangeStatus, StatusChip } from '../RangeStatus.tsx';
 import { wholeUnits } from '../Units.tsx';
@@ -43,7 +43,7 @@ function Card({ c, calm, online, onSee, onCorrect }: { c: DetailCard; calm: bool
       <p className="note" data-testid={`trend-detail-date-${p.id}`}>{dayMonthYear(p.date)}</p>
       <p className="trend-value" data-testid={`trend-detail-value-${p.id}`}>{c.valueText} {wholeUnits(c.unit)}</p>
       <p><RangeStatus state={p.status} size={size} testId={`trend-detail-status-${p.id}`} sourceDeleted={p.sourceDeleted} deletedIds={{ words: `trend-detail-deleted-${p.id}` }} /></p>
-      {c.rangeText ? <p data-testid={`trend-detail-range-${p.id}`}>{wholeUnits(c.rangeText)}</p> : null}
+      {c.rangeText ? <p data-testid={`trend-detail-range-${p.id}`}>{wholeUnits(keepSign(c.rangeText))}</p> : null}
       {c.lab ? <p data-testid={`trend-detail-lab-${p.id}`}>{c.lab}</p> : null}
       {c.reported ? (
         <p data-testid={`trend-detail-reported-${p.id}`}>

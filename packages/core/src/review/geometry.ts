@@ -13,3 +13,19 @@ export function firstReadableStep(rowPx: number, steps: readonly number[], minPx
   const i = steps.findIndex((s) => rowPx * s >= minPx);
   return i < 0 ? Math.max(0, steps.length - 1) : i;
 }
+
+/**
+ * The step a row picture opens at. Only the row's own box is stored (`lab_values.bbox`), not where in it the number stands, and no position is guessed: the picture opens at the
+ * first readable step only while the whole row, test name to last word, still fits its width; else at the largest step at which it does, so the printed number is in view.
+ * `rowWidth` is the row's width as a fraction of the picture.
+ */
+export function openingStep(rowWidth: number, rowPx: number, steps: readonly number[]): number {
+  let fits = 0;
+  steps.forEach((s, i) => { if (rowWidth * s <= 1) fits = i; });
+  return Math.min(firstReadableStep(rowPx, steps), fits);
+}
+
+/** How far to scroll a picture `content` wide in a box `viewport` wide so that the row stands in the middle. All in pixels but the row, in fractions of the picture. */
+export function rowScrollLeft(row: { x: number; w: number }, viewport: number, content: number): number {
+  return Math.min(Math.max(0, (row.x + row.w / 2) * content - viewport / 2), Math.max(0, content - viewport));
+}

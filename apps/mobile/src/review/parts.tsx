@@ -1,7 +1,7 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ComponentRef, type ReactNode } from 'react';
 import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { REVIEW_CONFIG, firstReadableStep, log, padHighlight, type ReviewValue } from '@fhr/core';
+import { REVIEW_CONFIG, log, openingStep, padHighlight, rowScrollLeft, type ReviewValue } from '@fhr/core';
 import { radius, size, space, type, typeCalm } from '@fhr/ui';
 import { Button, useColors, useScale } from '../kit.tsx';
 import { disabledBox } from '../disabled-look.ts';
@@ -108,10 +108,11 @@ export function CropPicture({ state, alt, onRetry }: { state: CropState; alt: st
   const [step, setStep] = useState(0);
   const [w, setW] = useState(0);
   const min = sc.calm ? 200 : 140;
-  // opens at the first step where the row is at least 32 dp tall, not at fit-width
+  // opens as large as the whole row still fits (openingStep), on the row
   const uri = state.k === 'ready' ? state.pic.uri : '';
-  const open = state.k === 'ready' && w > 0 ? firstReadableStep((w / state.pic.view.crop.w) * (state.pic.height / state.pic.width) * state.pic.row.h, STEPS) : 0;
+  const open = state.k === 'ready' && w > 0 ? openingStep(state.pic.view.row.w, (w / state.pic.view.crop.w) * (state.pic.height / state.pic.width) * state.pic.row.h, STEPS) : 0;
   useEffect(() => { setStep(open); }, [uri, open]); // eslint-disable-line react-hooks/set-state-in-effect
+  const [scroller, setScroller] = useState<ComponentRef<typeof ScrollView> | null>(null);
   const box = (children: ReactNode) => (
     <View testID="review-crop" accessibilityLabel={t('review.crop.label')} onLayout={(e) => setW(Math.floor(e.nativeEvent.layout.width))}
       style={{ minHeight: min, justifyContent: 'center', borderRadius: radius.md, backgroundColor: c.surfaceContainer, overflow: 'hidden' }}>{children}</View>
@@ -143,7 +144,8 @@ export function CropPicture({ state, alt, onRetry }: { state: CropState; alt: st
     <View>
       {box(
         w === 0 ? null : (
-          <ScrollView horizontal showsHorizontalScrollIndicator={scale > 1} contentContainerStyle={{ alignItems: 'center' }}>
+          <ScrollView ref={setScroller} horizontal showsHorizontalScrollIndicator={scale > 1} contentContainerStyle={{ alignItems: 'center' }}
+            onContentSizeChange={() => { if (step === open) scroller?.scrollTo({ x: rowScrollLeft(pic.view.row, w, cropW), animated: false }); }}>
             <View style={{ width: cropW, height: cropH, overflow: 'hidden' }}>
               <View style={{ position: 'absolute', left: -pic.view.crop.x * pageW, top: -pic.view.crop.y * pageH, width: pageW }}>
                 <PageImage uri={pic.uri} privateDir={pic.privateDir} alt={alt} highlight={padHighlight(pic.row)} />

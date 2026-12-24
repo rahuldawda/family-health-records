@@ -27,6 +27,14 @@ for (const width of [360, 768, 1280] as const) {
       return { border: parseFloat(s.borderTopWidth), offset: parseFloat(s.outlineOffset), outline: parseFloat(s.outlineWidth), inset: s.boxShadow.includes('inset'), x: (b.x - img.x) / img.width, y: (b.y - img.y) / img.height, w: b.width / img.width, h: b.height / img.height, imgWidth: img.width };
     });
     const first = await read();
+    // on opening the whole row, so the printed number, is inside the picture's own box
+    const out = await mark.evaluate((e) => {
+      const box = e.closest('.review-crop-scroll');
+      if (!box) return 0;
+      const [r, b] = [e.getBoundingClientRect(), box.getBoundingClientRect()];
+      return Math.max(b.left - r.left, r.right - b.right);
+    });
+    expect(out).toBeLessThanOrEqual(1);
     expect([first.border, first.offset >= 0, first.outline, first.inset]).toEqual([0, true, 4, false]);
     // from 1280 the whole page is shown: the box inside the frame holds the whole printed row (on a phone the picture is a cut-out, placed by the same rule)
     if (width >= 1280) {
@@ -34,7 +42,7 @@ for (const width of [360, 768, 1280] as const) {
       expect([first.x <= x, first.y <= y, first.x + first.w >= x + rw, first.y + first.h >= y + rh]).toEqual([true, true, true, true]);
     }
     for (const id of ['review-crop-bigger', 'review-crop-smaller']) {
-      await page.getByTestId(id).click();
+      await page.getByTestId(id).click({ force: true });
       const now = await read();
       for (const k of ['x', 'y', 'w', 'h'] as const) expect(Math.abs(now[k] - first[k]), `${k} after ${id}`).toBeLessThan(0.01);
     }

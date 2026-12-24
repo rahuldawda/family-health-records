@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { lineRowOfListed, type ListedValue } from '@fhr/core';
+import { keepSign, lineRowOfListed, type ListedValue } from '@fhr/core';
 import { RangeLine } from '../RangeLine.tsx';
 import { saidValue } from '../corrections/words.ts';
 import { usePointWords } from '../trends/words.ts';
@@ -48,10 +48,10 @@ export function ReportValues(p: ReportValuesProps) {
   if (p.values.length === 0) return null;
   const size = p.calm ? 'calm' : 'standard';
   const parts = (v: ListedValue) => {
-    const range = v.range === null ? null : v.range.kind === 'between' ? t('review.read.rangeBetween', { low: v.range.low, high: v.range.high, unit: v.range.unit }).trim() : t('review.read.rangeText', { text: v.range.text });
+    const range = v.range === null ? null : v.range.kind === 'between' ? t('review.read.rangeBetween', { low: v.range.low, high: v.range.high, unit: v.range.unit }).trim() : keepSign(t('review.read.rangeText', { text: v.range.text }));
     // the table's column is headed "Report range", so its cells hold the numbers alone
     const between = v.range?.kind === 'between' ? t('review.read.rangeValue', { low: v.range.low, high: v.range.high }) : null;
-    const bare = v.range === null ? null : v.range.kind === 'between' ? [between, v.range.unit].filter(Boolean).join(' ') : v.range.text;
+    const bare = v.range === null ? null : v.range.kind === 'between' ? [between, v.range.unit].filter(Boolean).join(' ') : keepSign(v.range.text);
     const offlineNow = !p.online;
     const row = lineRowOfListed(v);
     // a sign is said in words ("under 5 mg/dL")

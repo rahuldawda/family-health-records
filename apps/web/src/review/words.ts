@@ -1,7 +1,7 @@
 // The review's sentences. One literal t() call per sentence, so the key checker sees each key; the numbers come from core, the words from the catalogue.
 import type { useTranslation } from 'react-i18next';
 type TFunction = ReturnType<typeof useTranslation>['t'];
-import { dayMonthYear, getMarker, printedValue, shownStatus, spokenSigned, type RangeLineRow, type ReportRow, type ReviewValue, type Status } from '@fhr/core';
+import { dayMonthYear, getMarker, keepSign, printedValue, shownStatus, spokenSigned, type RangeLineRow, type ReportRow, type ReviewValue, type Status } from '@fhr/core';
 
 export const reportTitle = (t: TFunction, date: string | null): string => (date ? t('review.report.title', { date: dayMonthYear(date) }) : t('review.report.undated'));
 export const sizeLine = (t: TFunction, values: number, reports: number): string => t('review.size', { count: values, reports: t('review.reportCount', { count: reports }) });
@@ -21,7 +21,7 @@ export function readModel(t: TFunction, v: ReviewValue): ReadModel {
   // the range is stored as printed, so it is compared with the printed number and named with the printed unit
   const state = shownStatus({ flag: v.flag, valueOriginal: v.valueOriginal, refLow: v.refLow, refHigh: v.refHigh, refText: v.refRangeText, unit: v.unitOriginal });
   const both = v.refLow !== null && v.refHigh !== null;
-  const range = both ? t('review.read.rangeBetween', { low: v.refLow, high: v.refHigh, unit }).trim() : v.refRangeText ? t('review.read.rangeText', { text: v.refRangeText }) : null;
+  const range = both ? t('review.read.rangeBetween', { low: v.refLow, high: v.refHigh, unit }).trim() : v.refRangeText ? keepSign(t('review.read.rangeText', { text: v.refRangeText })) : null;
   const line = state === null ? null : { valueText: v.valueOriginal ?? '', unit, low: v.refLow, high: v.refHigh, rangeUnit: unit, refText: v.refRangeText, status: state };
   return { name: testName(v), value: v.valueOriginal ?? '', unit, range, state, line, low: v.refLow === null ? null : String(v.refLow), high: v.refHigh === null ? null : String(v.refHigh), refText: v.refRangeText };
 }
