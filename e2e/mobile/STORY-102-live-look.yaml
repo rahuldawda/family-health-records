@@ -11,12 +11,7 @@ appId: dev.fhr.app
       - back
 - assertVisible:
     id: home-title
-- runFlow:
-    file: subflows/find-on-home.yaml
-    env:
-      ID: settings-open
-- tapOn:
-    id: settings-open
+- runFlow: subflows/open-settings.yaml
 - runFlow:
     file: subflows/find-on-home.yaml
     env:

@@ -6,12 +6,7 @@ appId: dev.fhr.app
     visible:
       id: home-title
     timeout: 30000
-- runFlow:
-    file: subflows/find-on-home.yaml
-    env:
-      ID: settings-open
-- tapOn:
-    id: settings-open
+- runFlow: subflows/open-settings.yaml
 - scrollUntilVisible:
     element:
       id: settings-look

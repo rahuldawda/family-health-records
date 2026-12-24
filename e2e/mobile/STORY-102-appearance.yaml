@@ -11,12 +11,7 @@ tags:
     file: subflows/sign-in-as.yaml
     env:
       WHO: owner
-- runFlow:
-    file: subflows/find-on-home.yaml
-    env:
-      ID: settings-open
-- tapOn:
-    id: settings-open
+- runFlow: subflows/open-settings.yaml
 - scrollUntilVisible:
     element:
       id: settings-look
@@ -52,12 +47,7 @@ tags:
     id: appearance-state
     text: "warm-dark-dark"
 # sign out: the sign-in screen keeps it, and so does the next account (no clearState)
-- runFlow:
-    file: subflows/find-on-home.yaml
-    env:
-      ID: settings-open
-- tapOn:
-    id: settings-open
+- runFlow: subflows/open-settings.yaml
 - scrollUntilVisible:
     element:
       id: signout-button
