@@ -71,7 +71,7 @@ test('STORY-107 AC7 print and the emergency card draw no range line (web)', asyn
   await expect(page.locator('[data-testid*="rangeline"]')).toHaveCount(0);
 });
 
-// VR-2 as ruled on 23 Dec 2026 (tokens 6.0b): one column up to 1279, two from 1280 (Standard); Calm one column everywhere; from 768 Yes and No in one row.
+// VR-2 as ruled on 23 Dec 2026 (tokens 6.0b): one column up to 1279, two from 1280 (Standard); Calm one column everywhere; from 768 Yes and No in one row in Standard; in Calm "No" stands under "Yes" at every width.
 for (const look of ['standard', 'calm'] as const) for (const width of [360, 768, 1279, 1280] as const) {
   test(`STORY-107 AC8 VR-2 ${look} at ${width}: pill and line in "Read as", the "No" border, and the columns (web)`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
@@ -86,7 +86,10 @@ for (const look of ['standard', 'calm'] as const) for (const width of [360, 768,
     if (look === 'standard' && width >= 1280) expect(read.x, 'picture left, values right').toBeGreaterThanOrEqual(picture.x + picture.width);
     else expect(read.y, 'one column, picture first').toBeGreaterThanOrEqual(picture.y + picture.height);
     if (look === 'standard' && width >= 768 && width < 1280) expect(picture.height).toBeGreaterThanOrEqual(220);
-    if (width >= 768) expect(Math.abs(yes.y - no.y), 'one row').toBeLessThan(2);
+    if (look === 'calm') {
+      expect(no.y, 'No under Yes').toBeGreaterThanOrEqual(yes.y + yes.height);
+      expect(Math.abs(yes.x - no.x), 'one column of answers').toBeLessThan(2);
+    } else if (width >= 768) expect(Math.abs(yes.y - no.y), 'one row').toBeLessThan(2);
     expect([Math.round(yes.width), Math.round(yes.height)]).toEqual([Math.round(no.width), Math.round(no.height)]);
     expect(await page.getByTestId('review-no').evaluate((e) => getComputedStyle(e).borderTopWidth)).toBe('2px');
   });
