@@ -10,6 +10,11 @@ name: ci
 
 on:
   workflow_dispatch:
+    inputs:
+      fix_sha:
+        description: "full SHA of the reviewed fix (app sources are taken from it for the second APK)"
+        required: true
+        type: string
 
 permissions: {}
 
@@ -197,15 +202,25 @@ jobs:
             exit 1
           fi
           echo "APK_PATH=${GITHUB_WORKSPACE}/${apks[0]}" >> "${GITHUB_ENV}"
-      - name: Hand over the base APK, then build the candidate fix (autoFocus off, focus once the field is laid out)
+      - name: Hand over the base APK, then build the fix (app sources of fix_sha over the base)
         timeout-minutes: 15
+        env:
+          FIX_SHA: ${{ inputs.fix_sha }}
+          BASE_SHA: 231f3c609b9e95c009453f811aa8e5acadc52c53
         run: |
           set -euo pipefail
+          [[ "${FIX_SHA}" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::fix_sha must be a full 40 character SHA"; exit 1; }
           mkdir -p "${RUNNER_TEMP}/android-e2e"
           cp "${APK_PATH}" "${RUNNER_TEMP}/android-e2e/app-base.apk"
           printf 'SUPABASE_PUBLISHABLE_KEY=%s\nE2E_STORAGE_HOST=%s\n' "${SUPABASE_PUBLISHABLE_KEY}" "${E2E_STORAGE_HOST}" > "${RUNNER_TEMP}/android-e2e/build-inputs.env"
-          node scripts/ci/diag-typed-candidate.mjs
-          git diff --stat apps/mobile/src/corrections/CorrectionSheet.tsx
+          git fetch --no-tags --depth=1 origin "${FIX_SHA}" "${BASE_SHA}"
+          git diff --name-status "${BASE_SHA}" "${FIX_SHA}" -- apps packages
+          # a change of the native project would need a new prebuild: refuse it rather than build half a fix
+          if git diff --name-only "${BASE_SHA}" "${FIX_SHA}" -- apps/mobile/app.config.ts apps/mobile/plugins apps/mobile/modules apps/mobile/package.json pnpm-lock.yaml | grep .; then echo "::error::the fix changes the native project"; exit 1; fi
+          mapfile -t files < <(git diff --name-only --diff-filter=d "${BASE_SHA}" "${FIX_SHA}" -- apps/mobile/app apps/mobile/src packages | grep -vE '(^|/)(test|tests|__tests__)/|\.test\.' || true)
+          [ "${#files[@]}" -gt 0 ] || { echo "::error::fix_sha changes no app source"; exit 1; }
+          printf 'taken from the fix: %s\n' "${files[@]}"
+          git checkout "${FIX_SHA}" -- "${files[@]}"
           (cd apps/mobile/android && ./gradlew assembleRelease --no-daemon --build-cache --console=plain -PreactNativeArchitectures=x86_64 "-Ppdfium.archives=${RUNNER_TEMP}/pdfium")
           cp "${APK_PATH}" "${RUNNER_TEMP}/android-e2e/app-fix.apk"
           apksigner verify "${RUNNER_TEMP}/android-e2e/app-base.apk"
@@ -219,14 +234,25 @@ jobs:
           retention-days: 1
 
   android-part:
-    name: android (diag ${{ matrix.apk }})
+    name: android (diag ${{ matrix.apk }} ${{ matrix.variant }} ${{ matrix.scale }} #${{ matrix.shard }})
     needs: [supabase-images, android-build]
     runs-on: ubuntu-latest
-    timeout-minutes: 240
+    timeout-minutes: 100
     strategy:
       fail-fast: false
       matrix:
-        apk: [base, fix]
+        include:
+          - { apk: fix, variant: save-first, scale: '2.0', tries: 14, shard: 1 }
+          - { apk: fix, variant: save-first, scale: '2.0', tries: 14, shard: 2 }
+          - { apk: fix, variant: save-first, scale: '2.0', tries: 14, shard: 3 }
+          - { apk: base, variant: wait, scale: '2.0', tries: 16, shard: 1 }
+          - { apk: base, variant: save-first, scale: '1.0', tries: 16, shard: 1 }
+          - { apk: base, variant: review-at-once, scale: '2.0', tries: 20, shard: 1 }
+          - { apk: base, variant: review-tap, scale: '2.0', tries: 20, shard: 1 }
+          - { apk: fix, variant: wait, scale: '2.0', tries: 16, shard: 1 }
+          - { apk: fix, variant: save-first, scale: '1.0', tries: 16, shard: 1 }
+          - { apk: fix, variant: review-at-once, scale: '2.0', tries: 20, shard: 1 }
+          - { apk: fix, variant: review-tap, scale: '2.0', tries: 20, shard: 1 }
     permissions:
       contents: read
     env:
@@ -236,6 +262,9 @@ jobs:
       ANDROID_PART: diag
       ANDROID_GROUPS: diag_typed
       APK_LABEL: ${{ matrix.apk }}
+      DIAG_VARIANT: ${{ matrix.variant }}
+      DIAG_SCALE: ${{ matrix.scale }}
+      DIAG_TRIES: ${{ matrix.tries }}
     steps:
       - name: Reserve the stack's ports from the ephemeral range
         run: sudo -n sysctl -w "net.ipv4.ip_local_reserved_ports=${FHR_RESERVED_PORTS}" || echo "::warning title=Ports not reserved::sysctl failed; scripts/ci/check-ports.sh tries again"
@@ -403,7 +432,7 @@ jobs:
       - run: bash scripts/ci/timing.sh mark "AVD create or restore"
       - name: Boot the emulator and run the loops
         # A safety net, not the budget: the parts were planned at under 20 min of flows each on a pull request (docs/CI.md, "Android in parallel parts").
-        timeout-minutes: 230
+        timeout-minutes: 75
         env:
           # The emulator reaches the host as 10.0.2.2; the harness (run-maestro.sh) talks to the stand-in and the database on the host.
           INVITE_ORIGIN: http://10.0.2.2:4173

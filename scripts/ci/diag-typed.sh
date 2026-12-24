@@ -21,20 +21,12 @@ YAML
 }
 
 diag_to_other() { # from the value view to "Something else", as the STORY-114 flow goes
-  cat << 'YAML'
-- runFlow: { file: subflows/find-on-home.yaml, env: { ID: value-correct } }
-- tapOn: { id: value-correct }
-- extendedWaitUntil: { visible: { id: correct-title }, timeout: 15000 }
-- runFlow: { file: subflows/find-on-home.yaml, env: { ID: correct-field } }
-- tapOn: { id: correct-field }
-- eraseText: 20
-- inputText: "39"
-- runFlow: { file: subflows/find-in-sheet.yaml, env: { ID: correct-next } }
-- tapOn: { id: correct-next }
-- extendedWaitUntil: { visible: { id: reason-title }, timeout: 15000 }
-- runFlow: { file: subflows/find-on-home.yaml, env: { ID: reason-option-other } }
-- tapOn: { id: reason-option-other }
-YAML
+  down value-correct; echo '- tapOn: { id: value-correct }'
+  echo '- extendedWaitUntil: { visible: { id: correct-title }, timeout: 15000 }'
+  down correct-field; echo '- tapOn: { id: correct-field }'; echo '- eraseText: 20'; echo '- inputText: "39"'
+  down correct-next; echo '- tapOn: { id: correct-next }'
+  echo '- extendedWaitUntil: { visible: { id: reason-title }, timeout: 15000 }'
+  down reason-option-other; echo '- tapOn: { id: reason-option-other }'
 }
 
 diag_check() { # $1: regex the field must hold, $2: commands (indented YAML list) when it does, $3: when it does not
@@ -56,6 +48,8 @@ $3
 YAML
 }
 
+down() { printf -- '- repeat: { times: 8, while: { notVisible: { id: %s } }, commands: [ { swipe: { start: "50%%, 28%%", end: "50%%, 14%%" } } ] }\n' "$1"; find_sheet "$1"; }
+up() { printf -- '- repeat: { times: 8, while: { notVisible: { id: %s } }, commands: [ { swipe: { start: "50%%, 24%%", end: "50%%, 38%%" } } ] }\n' "$1"; find_sheet "$1"; }
 diag_hit() { printf '      - runScript: { file: diag/hit.js, env: { WHAT: "%s" } }\n' "$1"; }
 find_sheet() { printf -- '- runFlow: { file: subflows/find-in-sheet.yaml, env: { ID: %s } }\n' "$1"; }
 indent() { sed 's/^/      /'; }
@@ -85,19 +79,19 @@ diag_flow() { # $1: variant (at-once, wait, save-first), $2: times
     case "$1" in
       wait) echo '- extendedWaitUntil: { visible: { id: diag-nothing }, timeout: 5000, optional: true }' ;;
       save-first)
-        find_sheet reason-text; find_sheet reason-text-note; find_sheet reason-save
+        down reason-text; down reason-text-note; down reason-save
         echo '- tapOn: { id: reason-save }'
-        find_sheet reason-text-error
+        up reason-text-error
         echo '- assertVisible: { id: reason-text-error, text: "Write a few words." }'
-        find_sheet reason-text
+        up reason-text
         echo '- tapOn: { id: reason-text }' ;;
     esac
     echo "- inputText: \"${DIAG_WORDS}\""
     find_sheet reason-text
     diag_check "${DIAG_WORDS}" "$(diag_hit ok)" "$(diag_on_loss "$1")"
-    find_sheet reason-cancel
+    down reason-cancel
     echo '- tapOn: { id: reason-cancel }'
-    find_sheet correct-cancel
+    down correct-cancel
     echo '- tapOn: { id: correct-cancel }'
     echo '- extendedWaitUntil: { visible: { id: value-title }, timeout: 15000 }'
   } | indent
@@ -105,20 +99,74 @@ diag_flow() { # $1: variant (at-once, wait, save-first), $2: times
 
 diag_count() { grep -c "^$1 $2\$" "${DIAG_DIR}/counts.txt" 2> /dev/null || true; }
 
+# The review screen's "Change this value" field (ReviewField, autoFocus, number keyboard). at-once: type into the field as it comes up. tap: scroll the sheet, tap the field, erase, type, as STORY-014 does.
+diag_review_flow() { # $1: review-at-once or review-tap, $2: times
+  cat << 'YAML'
+appId: dev.fhr.app
+---
+- runFlow: { file: subflows/sign-in-as.yaml, env: { WHO: owner } }
+- runFlow: { file: subflows/find-on-home.yaml, env: { ID: review-card-check } }
+- tapOn: { id: review-card-check }
+- extendedWaitUntil: { visible: { id: review-title }, timeout: 30000 }
+- extendedWaitUntil: { notVisible: { id: review-loading }, timeout: 30000 }
+- runFlow: { file: subflows/find-on-screen.yaml, env: { ID: review-start } }
+- tapOn: { id: review-start }
+- extendedWaitUntil: { visible: { id: review-check-title }, timeout: 30000 }
+- extendedWaitUntil: { notVisible: { id: review-crop-loading }, timeout: 60000 }
+YAML
+  echo "- repeat:"
+  echo "    times: $2"
+  echo "    commands:"
+  {
+    cat << 'YAML'
+- scrollUntilVisible: { element: { id: review-no }, direction: DOWN, centerElement: true, timeout: 20000 }
+- extendedWaitUntil: { visible: { id: review-no, enabled: true }, timeout: 60000 }
+- tapOn: { id: review-no }
+- extendedWaitUntil: { visible: { id: review-change }, timeout: 15000 }
+YAML
+    if [ "$1" = review-tap ]; then
+      for id in review-change-title review-change-value; do printf -- '- runFlow: { file: subflows/find-above-keyboard.yaml, env: { ID: %s } }\n' "${id}"; done
+      echo '- tapOn: { id: review-change-value }'
+      echo '- eraseText: 20'
+    fi
+    echo '- inputText: "77"'
+    echo '- runFlow: { file: subflows/find-above-keyboard.yaml, env: { ID: review-change-value } }'
+    local want='.*77.*'
+    [ "$1" = review-tap ] && want='77'
+    printf '%s\n' '- evalScript: ${output.has = false}' "- extendedWaitUntil: { visible: { id: review-change-value, text: \"${want}\" }, timeout: 6000, optional: true }" \
+      "- runFlow:" "    when: { visible: { id: review-change-value, text: \"${want}\" } }" "    commands:" '      - evalScript: ${output.has = true}' \
+      "- runFlow:" '    when: { true: "${output.has}" }' "    commands:"
+    diag_hit ok
+    printf '%s\n' "- runFlow:" '    when: { true: "${!output.has}" }' "    commands:"
+    diag_hit "lost/$1"
+    diag_hit adbtext
+    printf '%s\n' '      - evalScript: ${output.has = false}' '      - runFlow:' '          when: { visible: { id: review-change-value, text: ".*99.*" } }' '          commands:' '            - evalScript: ${output.has = true}'
+    printf '%s\n' '      - runFlow:' '          when: { true: "${output.has}" }' '          commands:'; diag_hit result/adbtext-arrived | indent
+    printf '%s\n' '      - runFlow:' '          when: { true: "${!output.has}" }' '          commands:'; diag_hit result/adbtext-LOST | indent
+    echo '- tapOn: { id: review-change-cancel }'
+    echo '- extendedWaitUntil: { notVisible: { id: review-change }, timeout: 15000 }'
+  } | indent
+}
+
+# One variant of one APK. Rounds of a few tries, so that a stopped step costs little; no new round when the time budget would be passed, so no job comes near a limit.
 diag_run() { # $1: font scale, $2: variant, $3: tries wanted
-  local label="${APK_LABEL}-font$1-$2" left="$3" round done_n
+  local label="${APK_LABEL}-font$1-$2" left="$3" round=0 done_n=0 started=${SECONDS} last=0 want t0
   adb shell settings put system font_scale "$1"
   curl -fsS "http://127.0.0.1:8790/label/${label}" > /dev/null
-  for round in 1 2 3 4; do
-    [ "${left}" -gt 0 ] || break
-    s114_seed seed-review
-    diag_flow "$2" "${left}" > "e2e/mobile/DIAG-loop.yaml"
-    FLOW_TIMEOUT=4500 run_flow "DIAG-loop" -e "HDL_ID=${HDL_ID}" || echo "DIAG ${label}: the loop stopped on a step (round ${round})"
+  while [ "${left}" -gt 0 ] && [ "${round}" -lt 12 ] && [ $((SECONDS - started + last)) -lt "${DIAG_BUDGET:-2700}" ]; do
+    round=$((round + 1)); want=$((left < 5 ? left : 5)); t0=${SECONDS}
+    case "$2" in
+      review-*) seed_review seed-review; diag_review_flow "$2" "${want}" > e2e/mobile/DIAG-loop.yaml ;;
+      *) s114_seed seed-review; diag_flow "$2" "${want}" > e2e/mobile/DIAG-loop.yaml ;;
+    esac
+    FLOW_TIMEOUT=1200 run_flow "DIAG-loop" -e "HDL_ID=${HDL_ID:-}" || echo "DIAG ${label}: the loop stopped on a step (round ${round})"
+    last=$((SECONDS - t0))
     done_n=$(($(diag_count "${label}" ok) + $(diag_count "${label}" lost)))
     left=$(($3 - done_n))
-    echo "DIAG PROGRESS ${label}: tries ${done_n}, lost $(diag_count "${label}" lost)"
+    echo "::notice title=DIAG RESULT ${label}::round ${round}: tries ${done_n} of $3, lost $(diag_count "${label}" lost), $((SECONDS - started)) s"
+    echo "DIAG RESULT ${label}: tries ${done_n} of $3, lost $(diag_count "${label}" lost) (round ${round})"
   done
-  echo "DIAG RESULT ${label}: tries $(($(diag_count "${label}" ok) + $(diag_count "${label}" lost))) of $3, lost $(diag_count "${label}" lost)"
+  [ -z "${GITHUB_STEP_SUMMARY:-}" ] || echo "DIAG RESULT ${label}: tries ${done_n} of $3, lost $(diag_count "${label}" lost)" >> "${GITHUB_STEP_SUMMARY}"
 }
 
 # Where Gboard's letter keys are, and the positive control: taps on them reach a healthy field. Without it "soft keys lost" would mean nothing.
@@ -151,12 +199,10 @@ group_diag_typed() {
   node scripts/ci/diag-typed-server.mjs &
   local server=$!
   sleep 2
-  adb shell settings put system font_scale 2.0
-  diag_keys
-  diag_run 2.0 save-first 36
-  diag_run 2.0 at-once 16
-  diag_run 2.0 wait 16
-  diag_run 1.0 save-first 12
+  adb shell settings put system font_scale "${DIAG_SCALE}"
+  # the letter keys are only needed where the soft-key check runs (the reason field)
+  case "${DIAG_VARIANT}" in review-*) ;; *) diag_keys ;; esac
+  diag_run "${DIAG_SCALE}" "${DIAG_VARIANT}" "${DIAG_TRIES}"
   adb shell settings put system font_scale 1.0
   kill "${server}" 2> /dev/null || true
   echo "::group::DIAG counts"; sort "${DIAG_DIR}/counts.txt" | uniq -c; echo "::endgroup::"

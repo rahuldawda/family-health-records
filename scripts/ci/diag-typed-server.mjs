@@ -16,13 +16,16 @@ function capture(what) {
   const group = (name, text) => out(`::group::DIAG ${id}: ${name}\n${text}\n::endgroup::`);
   const png = (() => { try { return execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 64e6 }); } catch { return Buffer.alloc(0); } })();
   const im = adb('shell', 'dumpsys', 'input_method');
-  const log = adb('logcat', '-d', '-v', 'threadtime').split('\n').filter((l) => /InputMethod|InputConnection|ImeTracker|ImeBack|LatinIME|GoogleInputMethod|InputAttribute|ReactEditText|EditText|InputDispatcher.*(Drop|drop)|InputTransport/i.test(l));
+  // filtered on the device: reading all of logcat on the host came back empty on most losses of run 51623598360
+  const log = adb('shell', 'logcat -d -v threadtime -s RemoteInputConnectionImpl InputMethodManager InputMethodManagerService ImeTracker ImeBackDispatcher GoogleInputMethodService InputConnectionWrapper ReactEditText InputDispatcher').split('\n').filter((l) => l.trim() !== '');
+  out(`DIAG MISMATCH ${id}: ${log.filter((l) => /Session id mismatch/.test(l)).length} "Session id mismatch" lines; first: ${log.find((l) => /Session id mismatch/.test(l)) ?? 'none'}`);
   out(`DIAG STATE ${id}: ${state()}`);
   group('screencap (base64 png)', png.toString('base64').replace(/.{200}/g, '$&\n'));
   group('dumpsys input_method', im);
   group(`logcat, input method and view tags (${log.length} lines, last 600)`, log.slice(-600).join('\n'));
   group('dumpsys window focus and IME', adb('shell', 'dumpsys', 'window').split('\n').filter((l) => /mCurrentFocus|mFocusedApp|mImeInputTarget|mImeLayeringTarget|mInputMethodWindow|mImeControlTarget/.test(l)).join('\n'));
   group('view hierarchy lines of EditText (dumpsys activity top)', adb('shell', 'dumpsys', 'activity', 'top').split('\n').filter((l) => /EditText/.test(l)).join('\n'));
+  adb('logcat', '-c'); // the next loss has its own lines
 }
 
 function softKeys(letters) {
@@ -36,7 +39,7 @@ createServer((req, res) => {
   const [, verb, arg = ''] = decodeURIComponent(req.url).split('/');
   if (verb === 'label') { label = arg; losses = 0; } else if (verb === 'lost') { appendFileSync(`${dir}/counts.txt`, `${label} lost\n`); out(`DIAG ${label}: LOST`); capture(arg); } else if (verb === 'ok') appendFileSync(`${dir}/counts.txt`, `${label} ok\n`);
   else if (verb === 'softkeys') { softKeys(['x', 'y', 'z']); execFileSync('sleep', ['3']); out(`DIAG STATE ${label} after soft taps: ${state()}`); }
-  else if (verb === 'adbtext') { adb('shell', 'input', 'text', 'qqq'); execFileSync('sleep', ['3']); }
+  else if (verb === 'adbtext') { adb('shell', 'input', 'text', label.includes('review') ? '99' : 'qqq'); execFileSync('sleep', ['3']); }
   else if (verb === 'hidekeyboard') { const s = state(); if (/mInputShown=true/.test(s)) adb('shell', 'input', 'keyevent', '4'); else out(`DIAG ${label}: keyboard not shown, Back not sent (${s})`); execFileSync('sleep', ['2']); }
   else if (verb === 'result') { appendFileSync(`${dir}/counts.txt`, `${label} ${arg}\n`); out(`DIAG RECOVERY ${label}: ${arg}`); }
   res.end('ok');
