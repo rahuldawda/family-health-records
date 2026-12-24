@@ -14,7 +14,14 @@ tags:
     file: subflows/sign-in-as.yaml
     env:
       WHO: owner
-- runFlow: subflows/open-settings.yaml
+# seed-calm-family puts this person in the Calm look: no More tab there, "Settings" is in the top bar (not subflows/open-settings.yaml).
+- scrollUntilVisible:
+    element:
+      id: settings-open
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: settings-open
 - scrollUntilVisible:
     element:
       id: settings-privacy
