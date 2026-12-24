@@ -256,7 +256,7 @@ function Edit(p: StepProps & { v: CorrectionValue }) {
   const field = useRef<ComponentRef<typeof View>>(null);
   const units = allowedUnits(st.fields.markerCode ?? undefined);
   const test = st.fields.markerCode ? markerName(st.fields.markerCode) : testName(v);
-  const label = { color: c.onSurface, marginTop: space[3], fontWeight: '600' } as const;
+  const label = { color: c.onSurface, marginTop: space[3], fontWeight: '700' } as const;
   const stored = useNow(v);
   const range = m.range ?? t('status.noRange');
   const appHas = [t('changes.appHas', stored.shown), range].join('\n');
@@ -351,7 +351,7 @@ function Why(p: StepProps & { v: CorrectionValue }) {
       </View>
       {st.reasonCode === 'other' ? (
         <View ref={reasonField} testID="reason-text-group" collapsable={false}>
-          <Text style={[sc.body, { color: c.onSurface, marginTop: space[3], marginBottom: space[1], fontWeight: '600' }]}>{t('changes.reasonText')}</Text>
+          <Text style={[sc.body, { color: c.onSurface, marginTop: space[3], marginBottom: space[1], fontWeight: '700' }]}>{t('changes.reasonText')}</Text>
           <TextInput
             testID="reason-text" accessibilityLabel={t('changes.reasonText')} value={st.reasonText} onChangeText={(x) => store.setReasonText(x)} autoFocus multiline editable={!st.saving} autoComplete="off" importantForAutofill="no"
             style={{ minHeight: sc.calm ? size.targetCalm : size.targetMain, maxHeight: 4 * sc.body.lineHeight, fontSize: sc.body.fontSize, color: c.onSurface, borderRadius: radius.sm, borderWidth: 2, borderColor: issue && issue.kind !== 'missing' ? c.error : c.outline, paddingHorizontal: space[3], textAlignVertical: 'top' }}

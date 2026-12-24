@@ -1,7 +1,7 @@
 /* STORY-114: the sheet of one value. Full window below 48rem, 38rem from there; one column, everything scrolls as one, nothing pinned. */
 .value-sheet { box-sizing: border-box; width: 100%; max-width: 100%; height: 100%; max-height: 100%; margin: 0; padding: var(--space-4); border: 0; overflow: auto; overflow-wrap: anywhere; color: var(--color-on-surface); background: var(--color-surface); }
 @media (min-width: 48rem) { .value-sheet { width: 38rem; height: auto; max-height: 90vh; margin: auto; border-radius: var(--radius-lg); } }
-.value-sheet::backdrop { background: rgba(0, 0, 0, 0.4); }
+.value-sheet::backdrop { background: var(--color-scrim); }
 .value-sheet h2 { margin: var(--space-3) 0 var(--space-2); font-size: var(--type-title-size); line-height: var(--type-title-line); font-weight: var(--type-title-weight); }
 html[data-ui-mode='calm'] .value-sheet h2 { font-size: var(--type-calm-title-size); line-height: var(--type-calm-title-line); }
 .value-sheet h2:focus, .value-sheet [data-sheet-message]:focus { outline: none; }
