@@ -65,7 +65,7 @@ export function UploadHost(p: UploadHostProps) {
   const [skipped, setSkipped] = useState(false);
   const [step, setStep] = useState<'reading' | 'checking'>('reading');
   const cancelled = useRef(false);
-  // Cancel while the save had no answer: the report may be there, so it is said (design, S5-A12)
+  // Cancel while a save was running or had no answer: the report may be there, so it is said (design, S5-A12)
   const [mayBeSaved, setMayBeSaved] = useState(false);
   // who may check values is read only when Saved is on screen; until it is known there is no "Check them"
   const role = useReviewAccess(p.api, p.token, phase.k === 'saved');
@@ -194,7 +194,7 @@ export function UploadHost(p: UploadHostProps) {
   const typeKeys = DOCUMENT_TYPES.map((x) => x.key);
 
   const onDrop = (e: DragEvent<HTMLElement>) => {
-    e.preventDefault(); setOver(false);
+    e.preventDefault(); setOver(false); setMayBeSaved(false);
     const items = [...e.dataTransfer.items];
     const entries = items.map((i) => ({ kind: (i as DataTransferItem & { webkitGetAsEntry?: () => { isDirectory: boolean } | null }).webkitGetAsEntry?.()?.isDirectory ? 'directory' : 'file' }));
     if (entries.some((x) => x.kind === 'directory')) { setPhase({ k: 'refused', reason: 'folder' }); return; }
@@ -243,7 +243,7 @@ export function UploadHost(p: UploadHostProps) {
     const who = people.find((x) => x.id === chosen)?.name ?? '';
     return (
       <UploadReview
-        person={who} result={cur.preview} online={p.online} saving={cur.saving} failed={cur.failed} unsure={cur.unsure} failure={cur.failure} look={p.look} onSave={(v) => save(cur, v)} onCancel={() => { back(); if (cur.unsure) setMayBeSaved(true); }} duplicates={cur.duplicates} checking={cur.checking} sameContent={cur.sameContent} firstContent={cur.firstContent} onSkip={skip}
+        person={who} result={cur.preview} online={p.online} saving={cur.saving} failed={cur.failed} unsure={cur.unsure} failure={cur.failure} look={p.look} onSave={(v) => save(cur, v)} onCancel={() => { back(); if (cur.unsure || cur.saving) setMayBeSaved(true); }} duplicates={cur.duplicates} checking={cur.checking} sameContent={cur.sameContent} firstContent={cur.firstContent} onSkip={skip}
         suggestions={cur.suggestions} people={people.map((x) => ({ id: x.id, name: x.name, isYou: x.isYou, waiting: x.waiting }))} personId={chosen ?? undefined} onlyId={fam && fam.role === 'member' ? fam.ownProfileId : null} types={typeKeys} today={todayInIndia(new Date())}
       />
     );

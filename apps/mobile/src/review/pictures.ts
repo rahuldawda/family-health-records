@@ -19,6 +19,8 @@ interface Native {
   createTemp(base64: string): Promise<string>;
   render(path: string, pageIndex: number, width: number): Promise<{ width: number; height: number; path: string }>;
   removeTemp(path: string): Promise<void>;
+  /** Absent only in the older test doubles; the native module has it. */
+  stop?(): Promise<void>;
 }
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const loadNative = (): Native => (require('../../modules/fhr-pdf/native.ts') as { native: () => Native }).native();
@@ -31,6 +33,8 @@ function realCacheDir(): string {
 }
 
 const FILE_MS = 20_000;
+/** The upload engines' limit (modules/fhr-pdf/index.ts). The native side alone would wait 10 minutes, and its one worker thread makes every later page wait too. */
+export const RENDER_MS = 30_000;
 
 export function createPictures(api: ReviewApi, getToken: () => Promise<string | null>, load: () => Native = loadNative, cacheDir: () => string = realCacheDir) {
   const files = new Map<string, Promise<string>>();
@@ -38,6 +42,7 @@ export function createPictures(api: ReviewApi, getToken: () => Promise<string | 
   const owned = new Map<string, string[]>(); // report id -> its files
   let disposed = false;
   const downloads = new Set<AbortController>();
+  const running = new Map<string, () => void>(); // page key -> give up the render in hand
   const own = (doc: string, path: string): void => { owned.set(doc, [...(owned.get(doc) ?? []), path]); };
   async function remove(paths: string[]): Promise<void> {
     let native: Native | null = null;
@@ -91,6 +96,26 @@ export function createPictures(api: ReviewApi, getToken: () => Promise<string | 
     p.catch(() => { if (files.get(documentId) === p) files.delete(documentId); });
     return p;
   }
+  /** One page drawn by the isolated service. Given up after `RENDER_MS`, when the page is left, or at `dispose()`: the service is then stopped, and a late picture is removed. */
+  function render(key: string, path: string, pageIndex: number): Promise<{ width: number; height: number; path: string }> {
+    const native = load();
+    return new Promise((resolve, reject) => {
+      let over = false;
+      const end = (): void => { over = true; clearTimeout(timer); running.delete(key); };
+      const giveUp = (): void => {
+        end();
+        pages.delete(key);
+        void native.stop?.().catch(() => undefined);
+        reject(new PictureError('failed'));
+      };
+      const timer = setTimeout(giveUp, RENDER_MS);
+      running.set(key, giveUp);
+      native.render(path, pageIndex, REVIEW_CONFIG.pageRenderWidth).then(
+        (r) => { if (over) { void remove([r.path]); return; } end(); resolve(r); },
+        (e: unknown) => { if (over) return; end(); reject(e); },
+      );
+    });
+  }
   function page(documentId: string, pageNo: number) {
     if (disposed) return Promise.reject(new PictureError('failed'));
     const key = `${documentId}:${pageNo}`;
@@ -100,7 +125,7 @@ export function createPictures(api: ReviewApi, getToken: () => Promise<string | 
       const path = await file(documentId);
       if (disposed) throw new PictureError('failed');
       try {
-        const r = await load().render(path, Math.max(0, pageNo - 1), REVIEW_CONFIG.pageRenderWidth);
+        const r = await render(key, path, Math.max(0, pageNo - 1));
         if (disposed) { await remove([r.path]); throw new PictureError('failed'); }
         own(documentId, r.path);
         return { path: r.path, width: r.width, height: r.height };
@@ -110,7 +135,20 @@ export function createPictures(api: ReviewApi, getToken: () => Promise<string | 
     p.catch(() => { if (pages.get(key) === p) pages.delete(key); });
     return p;
   }
+  /** A page picture must sit directly in the app's own cache folder, which comes from the file system, never from the picture's own path. */
+  function shown(path: string): { uri: string; privateDir: string } {
+    const dir = cacheDir();
+    if (!dir.startsWith('/') || !path.startsWith(`${dir}/`) || path.slice(dir.length + 1).includes('/')) throw new PictureError('failed');
+    return { uri: `file://${path}`, privateDir: dir };
+  }
   return {
+    /** One whole page of the report (DF-4, S5-B10). The same copy and pages as the crops, so one visit is one `sign-download`. */
+    async wholePage(documentId: string, pageNo: number): Promise<{ uri: string; privateDir: string }> {
+      await dropOthers(documentId);
+      const pg = await page(documentId, pageNo);
+      if (disposed) throw new PictureError('failed');
+      return shown(pg.path);
+    },
     /** The page picture with the crop rectangle and the row inside it. A value with no usable box has no crop. */
     async crop(documentId: string, pageNo: number, bbox: readonly number[] | null): Promise<PagePicture> {
       const view = cropView(bbox);
@@ -119,16 +157,16 @@ export function createPictures(api: ReviewApi, getToken: () => Promise<string | 
       await dropOthers(documentId);
       const pg = await page(documentId, pageNo);
       if (disposed) throw new PictureError('failed');
-      const dir = cacheDir();
-      // the picture must sit directly in the app's own cache folder, which comes from the file system, never from the picture's own path
-      if (!dir.startsWith('/') || !pg.path.startsWith(`${dir}/`) || pg.path.slice(dir.length + 1).includes('/')) throw new PictureError('failed');
-      return { uri: `file://${pg.path}`, privateDir: dir, width: pg.width, height: pg.height, view, row: { x: row[0], y: row[1], w: row[2] - row[0], h: row[3] - row[1] } };
+      return { ...shown(pg.path), width: pg.width, height: pg.height, view, row: { x: row[0], y: row[1], w: row[2] - row[0], h: row[3] - row[1] } };
     },
+    /** The page is no longer looked at: a render still running for it is stopped. A finished picture stays for the visit. */
+    leave(documentId: string, pageNo: number): void { running.get(`${documentId}:${pageNo}`)?.(); },
     /** Removes the copy and every page picture of this visit. */
     async dispose(): Promise<void> {
       disposed = true;
       for (const ctl of downloads) ctl.abort();
       downloads.clear();
+      for (const giveUp of [...running.values()]) giveUp();
       const mine = [...owned.values()].flat();
       owned.clear(); pages.clear(); files.clear();
       await remove(mine);

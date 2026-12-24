@@ -1,0 +1,81 @@
+# STORY-015 in Calm (older user): "See on report" is a button with words on the list row, and opens the page. Seed: `node e2e/support/seed-review.ts seed-review-calm`. Env: HDL_ID. UNRUN when written.
+appId: dev.fhr.app
+name: STORY-015 See on report, Calm
+tags:
+  - slice5
+  - nightly
+---
+- runFlow:
+    file: subflows/sign-in-as.yaml
+    env:
+      WHO: owner
+- runFlow:
+    file: subflows/open-trends.yaml
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: trends-preset-cholesterol
+- tapOn:
+    id: trends-preset-cholesterol
+- extendedWaitUntil:
+    visible:
+      id: trend-chart-1
+    timeout: 30000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: trend-list-toggle-1
+- tapOn:
+    id: trend-list-toggle-1
+- extendedWaitUntil:
+    visible:
+      id: trend-table-1
+    timeout: 15000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: trend-row-see-${HDL_ID}
+- assertVisible:
+    id: trend-row-see-${HDL_ID}
+    text: "See on report.*"
+- tapOn:
+    id: trend-row-see-${HDL_ID}
+- extendedWaitUntil:
+    visible:
+      id: report-page-back
+    timeout: 30000
+# the picture is in: its spoken words name the framed row (the frame itself is hidden from accessibility, so Maestro cannot see it)
+- extendedWaitUntil:
+    visible: ".*Page 1 of 2 .*14 Jun 2026; the highlighted row is HDL cholesterol.*"
+    timeout: 60000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: report-page-title
+- assertVisible:
+    id: report-page-title
+    text: "Page 1 of 2"
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: report-page-report
+- assertVisible:
+    id: report-page-report
+    text: "Lab report, 14 Jun 2026\\. For Olive Owner.*"
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: report-page-row
+- assertVisible:
+    id: report-page-row
+    text: ".*Row for HDL cholesterol.*"
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: report-page-back
+- tapOn:
+    id: report-page-back
+- extendedWaitUntil:
+    visible:
+      id: trend-table-1
+    timeout: 15000
