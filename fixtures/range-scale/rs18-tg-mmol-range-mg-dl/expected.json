@@ -1,0 +1,17 @@
+{
+  "fixture_id": "rs18-tg-mmol-range-mg-dl",
+  "synthetic": true,
+  "control": false,
+  "value": {
+    "printed_name": "Triglycerides",
+    "value_text": "1.5",
+    "unit": "mmol/L",
+    "flag": null,
+    "ref_range_text": "< 150",
+    "marker_code": "TG",
+    "ref_low": null,
+    "ref_high": null,
+    "status": "no_range",
+    "routing": "pending"
+  }
+}

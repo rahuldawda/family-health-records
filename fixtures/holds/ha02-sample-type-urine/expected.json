@@ -1,0 +1,16 @@
+{
+  "fixture_id": "ha02-sample-type-urine",
+  "synthetic": true,
+  "finding": "H-A",
+  "control": false,
+  "heading": "Sample Type: Urine",
+  "values": [
+    {
+      "printed_name": "Creatinine",
+      "value_text": "1.2",
+      "unit": "mg/dL",
+      "marker_code": "CREAT",
+      "outcome": "wait"
+    }
+  ]
+}

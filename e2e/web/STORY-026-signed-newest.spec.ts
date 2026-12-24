@@ -98,10 +98,16 @@ test('STORY-027 in the wide list with two tests, a signed value stands on the li
   await T(page, 'trend-list-toggle-1').click();
   for (const width of [768, 800, 1280]) {
     await page.setViewportSize({ width, height: 800 });
-    const cell = T(page, `trend-row-${idOf('new')}`).locator('td').nth(1);
-    const name = (await cell.locator(':scope > span.note').boundingBox())!;
-    const shown = (await cell.locator('.trend-signed [aria-hidden="true"]').boundingBox())!;
-    const note = (await T(page, `trend-row-nochart-${idOf('new')}`).boundingBox())!;
+    // The table turns into card rows, or back, from a ResizeObserver: a frame after the new width has laid out. So the three boxes are read
+    // together, in one task two frames on, until two readings agree; boxes read one by one can come from both layouts.
+    const boxes = () => T(page, `trend-row-${idOf('new')}`).evaluate((row) => new Promise<string>((done) => requestAnimationFrame(() => requestAnimationFrame(() => {
+      const cell = row.querySelectorAll('td')[1]!;
+      const box = (el: Element) => { const { x, y, width, height } = el.getBoundingClientRect(); return { x, y, width, height }; };
+      done(JSON.stringify({ name: box(cell.querySelector(':scope > span.note')!), shown: box(cell.querySelector('.trend-signed [aria-hidden="true"]')!), note: box(row.querySelector('[data-testid^="trend-row-nochart-"]')!) }));
+    }))));
+    let settled = '';
+    await expect.poll(async () => { const now = await boxes(); const same = now === settled; settled = now; return same; }, `${width}: the layout settles`).toBe(true);
+    const { name, shown, note } = JSON.parse(settled) as Record<'name' | 'shown' | 'note', { x: number; y: number; width: number; height: number }>;
     // tops, not bottoms: in card rows the name's box is as tall as the value with the note under it
     expect(Math.abs(name.y - shown.y), `${width}: name and value on one line`).toBeLessThan(6);
     expect(note.y, `${width}: the note is under them`).toBeGreaterThanOrEqual(shown.y + shown.height - 2);

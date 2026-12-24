@@ -19,7 +19,7 @@ export { printedNumber, printedStatus, printedValue, shownValue } from './printe
 export type { PrintedRow } from './printed-status.ts';
 export { displayUnitOf, displayValue, formatDisplay, roundHalfAway, significantFigures } from './display-unit.ts';
 export type { DisplayInput, DisplayValue } from './display-unit.ts';
-export { buildSeries, CHART_COLUMNS, STATUS_MARKS, isSigned, newestOf, resultsOf, signedOf } from './series.ts';
+export { buildSeries, canBeDrawn, CHART_COLUMNS, STATUS_MARKS, isSigned, newestOf, resultsOf, signedOf } from './series.ts';
 export type { ChartRow, LegendEntry, Point, Result, Series, SignedResult, StatusMark } from './series.ts';
 export { addSeries, bandsToDraw, chartConfig, emptyChart, seriesStyle, xAxis } from './chart.ts';
 export type { AddResult, Chart, SeriesStyle } from './chart.ts';

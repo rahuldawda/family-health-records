@@ -217,7 +217,12 @@ test.describe('STORY-062 roles and ownership (web)', () => {
     await page.keyboard.press('Enter');
     await expect(page.getByTestId('role-sheet-title')).toBeVisible();
     await page.getByTestId('role-option-viewer').focus();
-    await page.keyboard.press('ArrowUp'); // radio pattern: arrows move and select
+    await page.keyboard.press('ArrowUp'); // a role applies at once, so an arrow only moves focus
+    await expect(page.getByTestId('role-option-member')).toBeFocused();
+    await page.waitForTimeout(1500); // nothing should happen: give a wrong write the time to reach the database
+    expect(await roleOf(must(fam, 'viewer').userId), 'an arrow key changes nobody\'s rights').toBe('viewer');
+    await expect(page.getByTestId('role-option-viewer')).toBeChecked();
+    await page.keyboard.press('Space');
     await expect.poll(() => roleOf(must(fam, 'viewer').userId)).toBe('member');
     await page.keyboard.press('Escape');
     await expect(page.getByTestId('role-sheet-title')).toHaveCount(0);

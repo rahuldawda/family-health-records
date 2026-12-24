@@ -1,0 +1,17 @@
+{
+  "fixture_id": "rc11-plt-lakh-grouping",
+  "synthetic": true,
+  "control": true,
+  "value": {
+    "printed_name": "Platelet Count",
+    "value_text": "250000",
+    "unit": "/cumm",
+    "flag": null,
+    "ref_range_text": "1,50,000 - 4,10,000",
+    "marker_code": "PLT",
+    "ref_low": 150000,
+    "ref_high": 410000,
+    "status": "in_range",
+    "routing": "auto_accepted"
+  }
+}

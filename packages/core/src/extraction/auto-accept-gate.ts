@@ -11,17 +11,17 @@
 import { markerDictionary, getMarker } from '../markers/index.ts';
 import { entryOf, foldUnit } from './units.ts';
 
-export type HoldReason = 'lookalike' | 'review_context' | 'ambiguous_label' | 'match_review' | 'fuzzy' | 'unit' | 'inequality' | 'unverified_entry' | 'unverified_label' | 'unverified_unit' | 'timing' | 'unitless';
+export type HoldReason = 'range_scale' | 'lookalike' | 'review_context' | 'ambiguous_label' | 'match_review' | 'fuzzy' | 'unit' | 'inequality' | 'unverified_entry' | 'unverified_label' | 'unverified_unit' | 'urea_no_range' | 'on_strict_limit' | 'range_in_words' | 'range_second_line' | 'timing' | 'unitless' | 'row_context' | 'no_possible_range' | 'outside_possible_range';
 
 interface Rule { type?: string; id?: string }
 interface Ctx { target?: string; review?: boolean }
 const reviewTargets = new Set(((markerDictionary.context_rules as Ctx[] | undefined) ?? []).filter((r) => r.review === true && typeof r.target === 'string').map((r) => r.target!));
 
 /** The entry's mapping is unverified for every row of it (clinical classification, hold d). */
-const WHOLE_ENTRY: ReadonlySet<string> = new Set(['UREA', 'T3_TOTAL', 'URINE_PROTEIN']);
+const WHOLE_ENTRY: ReadonlySet<string> = new Set(['T3_TOTAL', 'URINE_PROTEIN']);
 /** Printed labels the dictionary lists without a source, per marker; compared lower-case with spaces and punctuation removed. */
 const UNVERIFIED_LABELS: Readonly<Record<string, readonly string[]>> = {
-  TG: ['TGL'], HDL_C: ['Good Cholesterol'], LDL_C: ['Bad Cholesterol'], WBC: ['TLC'], NEUT_PCT: ['Polymorphs', 'DLC-N'],
+  HDL_C: ['Good Cholesterol'], LDL_C: ['Bad Cholesterol'], WBC: ['TLC'], NEUT_PCT: ['Polymorphs', 'DLC-N'],
 };
 /** Units whose conversion is ours or flagged: 'converted' is every accepted unit of the entry whose factor is not 1; others are named units. */
 const UNVERIFIED_UNITS: Readonly<Record<string, 'converted' | readonly string[]>> = { URIC_ACID: 'converted', FT3: 'converted', TSH: ['mIU/mL'] };
@@ -48,10 +48,22 @@ function timingHeld(code: string, label: string): boolean {
   return false;
 }
 
+/** A limit the report words as strict ("< 200", "below 200", "> 40", "more than 40"): a value printed exactly on it, with no printed flag, needs a person to say which side it is. */
+const STRICT_LIMIT = /^\s*(?:<(?!=)|>(?!=)|below\b|less than\b|above\b|more than\b)/i;
+export function onStrictLimit(r: { value: number | null; ref_range_text: string | null; ref_low: number | null; ref_high: number | null; flag_printed: string | null }): boolean {
+  return r.flag_printed === null && r.value !== null && STRICT_LIMIT.test(r.ref_range_text ?? '') && (r.value === r.ref_low || r.value === r.ref_high);
+}
+
+/** A limit read from words ("below 200", "up to 40"). The golden set has no such row, so their error rate is not measured: they wait (security SV1). */
+export const rangeInWords = (r: { ref_range_text: string | null; ref_low: number | null; ref_high: number | null }): boolean =>
+  (r.ref_low !== null || r.ref_high !== null) && /^\s*(?:below|less than|up to|above|more than)\b/i.test(r.ref_range_text ?? '');
+
 export interface GateInput {
   marker_code: string | null; unit_recognised: boolean; value_text: string;
   /** the printed label and unit of the row; when the label is not given, the whole entry is held for the markers that have an unverified label */
   label?: string | null; unit_text?: string | null;
+  /** the printed upper limit of the row, null when none was read */
+  ref_high?: number | null;
   /** how the marker was matched: a fuzzy suggestion, or a match the dictionary flags for review */
   match?: { review: boolean; suggestion: string | null };
 }
@@ -67,6 +79,8 @@ export function holdReason(i: GateInput): HoldReason | null {
   if (i.match?.review === true) return 'match_review';
   if (e.unitless === true) return 'unitless';
   if (i.unit_recognised !== true) return 'unit';
+  // Without a printed upper limit, urea and BUN can't be told apart.
+  if (e.code === 'UREA' && i.ref_high === null) return 'urea_no_range';
   if (/^\s*[<>\u2264\u2265]/.test(i.value_text)) return 'inequality';
   if (WHOLE_ENTRY.has(e.code)) return 'unverified_entry';
   if (UNVERIFIED_LABELS[e.code] && (i.label === undefined || i.label === null || labelHeld(e.code, i.label))) return 'unverified_label';

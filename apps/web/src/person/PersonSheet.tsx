@@ -56,6 +56,12 @@ export function PersonSheet(p: PersonSheetProps) {
     const d = ref.current;
     if (!d) return;
     if (!d.open) d.showModal();
+    // STORY-058: the head's height, for the rows' scroll margin (styles.css). It changes when the text size or the width does.
+    const head = d.querySelector<HTMLElement>('.whose-head');
+    const measure = () => { if (head) d.style.setProperty('--whose-head-h', `${head.offsetHeight}px`); };
+    measure();
+    const heights = head && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
+    if (head) heights?.observe(head);
     // From 48 rem the sheet is a popover under the button (set through the CSSOM, which the page's CSP allows; no inline style attribute in the markup).
     const btn = document.querySelector<HTMLElement>('[data-testid="whose-button"]');
     if (btn && window.matchMedia('(min-width: 48rem)').matches) {
@@ -65,6 +71,7 @@ export function PersonSheet(p: PersonSheetProps) {
       d.style.insetInlineStart = `${Math.max(8, Math.round(Math.min(r.left, window.innerWidth - d.offsetWidth - 8)))}px`;
     }
     return () => {
+      heights?.disconnect();
       if (d.open) d.close();
       document.querySelector<HTMLElement>('[data-testid="whose-button"]')?.focus();
     };
@@ -89,7 +96,7 @@ export function PersonSheet(p: PersonSheetProps) {
     reveal(e.currentTarget.closest('dialog')!, next);
   };
   const disabledOffline = (selected: boolean) => !online && !selected;
-  // Tab: the browser has moved the focus and done its own scrolling by the time the key comes up.
+  // Tab: the browser has moved the focus by the time the key comes up. Its own scroll may come before or after (WebKit: from a timer); the rows' scroll margin keeps both clear of the head.
   const onKeyUp = (e: KeyboardEvent<HTMLDialogElement>) => {
     if (e.key === 'Tab' && (e.target as Element).matches('[data-whose-row]')) reveal(e.currentTarget, e.target as HTMLElement);
   };

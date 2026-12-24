@@ -1,0 +1,17 @@
+{
+  "fixture_id": "rc20-creatinine-very-high",
+  "synthetic": true,
+  "control": true,
+  "value": {
+    "printed_name": "Creatinine",
+    "value_text": "12.0",
+    "unit": "mg/dL",
+    "flag": "H",
+    "ref_range_text": "0.7 - 1.3",
+    "marker_code": "CREAT",
+    "ref_low": 0.7,
+    "ref_high": 1.3,
+    "status": "high",
+    "routing": "auto_accepted"
+  }
+}

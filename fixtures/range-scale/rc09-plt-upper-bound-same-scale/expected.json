@@ -1,0 +1,17 @@
+{
+  "fixture_id": "rc09-plt-upper-bound-same-scale",
+  "synthetic": true,
+  "control": true,
+  "value": {
+    "printed_name": "Platelet Count",
+    "value_text": "250000",
+    "unit": "/cumm",
+    "flag": null,
+    "ref_range_text": "< 450000",
+    "marker_code": "PLT",
+    "ref_low": null,
+    "ref_high": 450000,
+    "status": "in_range",
+    "routing": "auto_accepted"
+  }
+}

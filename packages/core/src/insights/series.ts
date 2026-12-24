@@ -134,6 +134,12 @@ function bandOf(r: ChartRow, low: number | null, high: number | null): Point['ba
 const DATE = /^\d{4}-\d{2}-\d{2}/;
 const finite = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n);
 
+/** Design contract S5-A12 rule 8 (STORY-108 AC14): a value can be drawn only when its test (marker), its number and its unit are known. The one rule for the chart and for every sentence
+ *  that says a value is, or will be, in Trends. The date is a matter of the report and the status a matter of the person checking: `buildSeries` asks for both on top of this. */
+export function canBeDrawn<T extends { marker_code: string | null; value_normalised: number | null; unit_normalised: string | null }>(v: T): v is T & { marker_code: string; value_normalised: number; unit_normalised: string } {
+  return !!v.marker_code && finite(v.value_normalised) && !!v.unit_normalised;
+}
+
 /**
  * One series per marker, in order of first appearance. Only `auto_accepted` and `confirmed` rows are used, whatever the caller passed in; a row without a marker or date is
  * left out. A sign and a number goes to `signed`, whatever normalised number was stored for it; any other row needs a stored value and unit to become a point, else it is
@@ -147,7 +153,8 @@ export function buildSeries(rows: readonly ChartRow[], onCode?: (code: string) =
     if (r.verification_status !== 'confirmed' && r.verification_status !== 'auto_accepted') continue;
     if (!r.marker_code || !r.taken_on || !DATE.test(r.taken_on)) continue;
     const printed = printedValue(r.value_original);
-    if (!printed?.bound && (!finite(r.value_normalised) || !r.unit_normalised)) continue;
+    // a value printed with a sign is listed, not drawn, so it needs no number or unit of its own
+    if (!printed?.bound && !canBeDrawn(r)) continue;
     // ref_low and ref_high are stored as printed, in unit_original. The status compares the printed value with the printed bounds (one unit); the band is converted
     // to the unit of the point with the dictionary, and is left out when that cannot be done: units are never mixed.
     const rawLow = finite(r.ref_low) ? r.ref_low : null;

@@ -1,0 +1,17 @@
+{
+  "fixture_id": "rc30-t4-high-same-scale",
+  "synthetic": true,
+  "control": true,
+  "value": {
+    "printed_name": "Total T4",
+    "value_text": "14",
+    "unit": "ug/dL",
+    "flag": "H",
+    "ref_range_text": "5 - 12",
+    "marker_code": "T4_TOTAL",
+    "ref_low": 5,
+    "ref_high": 12,
+    "status": "high",
+    "routing": "pending"
+  }
+}

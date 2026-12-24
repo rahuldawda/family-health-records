@@ -1,0 +1,17 @@
+{
+  "fixture_id": "rc26-bilirubin-same-scale",
+  "synthetic": true,
+  "control": true,
+  "value": {
+    "printed_name": "Bilirubin Total",
+    "value_text": "1.0",
+    "unit": "mg/dL",
+    "flag": null,
+    "ref_range_text": "0.2 - 1.2",
+    "marker_code": "BILI_TOTAL",
+    "ref_low": 0.2,
+    "ref_high": 1.2,
+    "status": "in_range",
+    "routing": "auto_accepted"
+  }
+}

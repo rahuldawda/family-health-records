@@ -1,0 +1,17 @@
+{
+  "fixture_id": "rs11-plt-no-unit",
+  "synthetic": true,
+  "control": false,
+  "value": {
+    "printed_name": "Platelet Count",
+    "value_text": "2.5",
+    "unit": "",
+    "flag": null,
+    "ref_range_text": "150000 - 410000",
+    "marker_code": "PLT",
+    "ref_low": null,
+    "ref_high": null,
+    "status": "no_range",
+    "routing": "pending"
+  }
+}

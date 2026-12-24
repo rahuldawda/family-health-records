@@ -1,0 +1,17 @@
+{
+  "fixture_id": "rc03-plt-very-high-lakhs",
+  "synthetic": true,
+  "control": true,
+  "value": {
+    "printed_name": "Platelet Count",
+    "value_text": "20.0",
+    "unit": "lakhs/cumm",
+    "flag": "H",
+    "ref_range_text": "1.5 - 4.5",
+    "marker_code": "PLT",
+    "ref_low": 1.5,
+    "ref_high": 4.5,
+    "status": "high",
+    "routing": "auto_accepted"
+  }
+}

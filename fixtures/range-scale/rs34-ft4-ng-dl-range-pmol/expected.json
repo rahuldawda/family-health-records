@@ -1,0 +1,17 @@
+{
+  "fixture_id": "rs34-ft4-ng-dl-range-pmol",
+  "synthetic": true,
+  "control": false,
+  "value": {
+    "printed_name": "Free T4",
+    "value_text": "1.2",
+    "unit": "ng/dL",
+    "flag": null,
+    "ref_range_text": "12 - 22",
+    "marker_code": "FT4",
+    "ref_low": null,
+    "ref_high": null,
+    "status": "no_range",
+    "routing": "pending"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "fixture_id": "rs16-chol-mmol-range-mg-dl",
+  "synthetic": true,
+  "control": false,
+  "value": {
+    "printed_name": "Total Cholesterol",
+    "value_text": "5.0",
+    "unit": "mmol/L",
+    "flag": null,
+    "ref_range_text": "< 200",
+    "marker_code": "CHOL_TOTAL",
+    "ref_low": null,
+    "ref_high": null,
+    "status": "no_range",
+    "routing": "pending"
+  }
+}

@@ -5,6 +5,7 @@ import type { AndroidEngines, PrepareResult } from './index.ts';
 import { bigFile, manyObjects } from './many-objects.ts';
 import { decodeBase64, encodeBase64, encodeBase64Async } from './base64.ts';
 import { createNativeEngines, native, nativeService } from './native.ts';
+import { timedPrepare } from './timed-prepare.ts';
 
 type Fixture = { b64: string; keepPages?: number[] };
 interface FixtureEntry { name: string; decision: 'accept' | 'refuse'; reason: string | null; pageCount: number; pageKeys: string[]; forbiddenNames: string[]; canaryPresent: boolean; longestJsBlockMs: number }
@@ -89,8 +90,9 @@ export async function runSelfTest(): Promise<EnginesReport> {
   // H2: the decision of the engines for every fixture of engine-decisions.mjs, with what the output holds.
   const fixtures: FixtureEntry[] = [];
   const run = async (name: string, bytes: Uint8Array, keepPages?: number[], limits?: { timeoutMs?: number }): Promise<{ r: PrepareResult; ms: number }> => {
-    meter.lap(); const t0 = now(); const r = await withFile(bytes, (path) => engines.prepare(path, { keepPages, limits })); const ms = Math.round(now() - t0);
-    blocksMs[name] = Math.max(blocksMs[name] ?? 0, meter.lap()); return { r, ms };
+    const file = { write: (b64: string) => native().createTemp(b64), remove: (path: string) => native().removeTemp(path) };
+    const { r, ms, blockMs } = await timedPrepare(meter, file, bytes, (path) => engines.prepare(path, { keepPages, limits }));
+    blocksMs[name] = Math.max(blocksMs[name] ?? 0, blockMs); return { r, ms };
   };
   // Test files that are built here are built first and the thread is given a pause, so the gate times only the engines, not the test's own setup (many-objects took 2423 ms with its build inside the timed call).
   const manyObjectsBytes = manyObjects(100_500);
