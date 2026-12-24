@@ -962,6 +962,8 @@ Not affected: the build and the parts are skipped (no runner is taken) and `andr
 ### Parts, and how to add a flow
 `scripts/ci/android-parts.sh` is the list. A **group** is a function `group_<name>` in `scripts/ci/run-maestro.sh`; a **part** is a list of groups. To add a flow, put it in a group; to add a group, write the function and name it in one part (and in the matrix of `ci.yml` if the part is new). `scripts/ci/android-parts.test.mjs` (job `lint-types`) fails when a flow or driver in `e2e/mobile` is run by no part, when a group is in no part or in two, when the matrix differs from the list, or when `android` could pass without all of them. The test's `NOT_RUN` list is empty: every flow runs.
 
+A failed group does not stop its part (`scripts/ci/run-groups.sh`, self-test `test-run-groups.sh`): every group runs, each in its own subshell, the device is reset after a failed one, and the part ends red with one "Android groups failed" line naming them all. It stops early only if the emulator no longer answers ("Emulator gone").
+
 | Part | Groups | Job, minutes (PR), estimated |
 |---|---|---|
 | `core` | sign_in, about_you, error_boundary, whose_reports, account_rights, values_to_check, (nightly_lock5), (design) | about 30, not measured |
