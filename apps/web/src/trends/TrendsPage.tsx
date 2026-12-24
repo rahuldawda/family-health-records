@@ -83,8 +83,24 @@ export function TrendsPage(p: TrendsPageProps) {
     // A new step opens at its top. The push above has kept the list's own place, which the browser gives back on Back.
     window.scrollTo?.(0, 0);
   }, []);
+  // The steps are memory only, but the browser's history keeps their entries. After a reload, or on coming back to a step from another screen, the Trends tab is shown while history still stands on the step
+  // (and on "See on report" or a value opened over it): go down to the tab's own entry, so that the next Back does something.
+  const settled = useRef(false);
   useEffect(() => {
-    const on = () => { const d = (history.state as { fhrTrends?: number } | null)?.fhrTrends ?? 0; setNav(stack.current[d] ?? first); stack.current = stack.current.slice(0, d + 1); };
+    if (settled.current) return;
+    settled.current = true;
+    const s = history.state as { fhrTrends?: number; fhrSee?: boolean; fhrValue?: boolean } | null;
+    const over = (s?.fhrTrends ?? 0) + (s?.fhrSee ? 1 : 0) + (s?.fhrValue ? 1 : 0);
+    if (over > 0) history.go(-over);
+  }, []);
+  useEffect(() => {
+    const on = () => {
+      const d = (history.state as { fhrTrends?: number } | null)?.fhrTrends ?? 0;
+      // Forward to a step this page no longer knows: stay on the shown one.
+      const unknown = d - (stack.current.length - 1);
+      if (unknown > 0) { history.go(-unknown); return; }
+      setNav(stack.current[d] ?? first); stack.current = stack.current.slice(0, d + 1);
+    };
     window.addEventListener('popstate', on);
     return () => window.removeEventListener('popstate', on);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
