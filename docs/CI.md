@@ -328,7 +328,7 @@ that as unverified); the first run answers it.
 | Gradle | `gradle/actions/setup-gradle` | managed by the action; read-write on `main`, read-only on PRs |
 | AVD snapshot | `actions/cache` on `~/.android/avd/*` and `~/.android/adb*`, built by a first emulator run on a miss | `avd-<os>-api<level>-google_apis-x86_64-v1` (bump `v1` to force a rebuild) |
 | Playwright browsers | `actions/cache` on `~/.cache/ms-playwright` | Playwright version from `pnpm-lock.yaml` plus the browser list (see "Playwright browser cache") |
-| Supabase images | `actions/cache/restore` and `/save` on a `docker save` tarball, written by the `supabase-images` job and restored by `.github/actions/supabase-images` | `supabase-images-v1-cli<CLI version>-<hash of backend/supabase/config.toml>` (bump `v1` to force a rebuild) |
+| Supabase images | `actions/cache/restore` and `/save` on a `docker save` tarball, written by the `supabase-images` job and restored by `.github/actions/supabase-images` | `supabase-images-v1-cli<CLI version>-<hash of backend/supabase/config.toml>-node<hash of scripts/ci/node-image.txt>` (bump `v1` to force a rebuild) |
 
 Turborepo results are not reused: `test`, `typecheck` and `test:int` set `"cache": false` in `turbo.json`, and
 `scripts/ci/changes.test.mjs` fails if a task with a verdict does not. Turborepo hashes a package's own files and its
@@ -352,6 +352,8 @@ the image tags) and the hash of `config.toml` (`db.major_version` picks the post
 what the excluded starts (`-x studio,...`) need; extra images only cost load time. The consumers keep `if: ${{ !cancelled() }}`, so a failed or skipped
 `supabase-images` job never blocks them: the seeding step has `continue-on-error`, a cache miss is not an error, and the consumer then pulls as before.
 It adds the seeding job's start-up (about half a minute on a hit) to each consumer's critical path; a cold run adds the one pull.
+
+**No pulls from Docker Hub in the jobs (job 159136939119, `auth.docker.io/token: 403`).** The one Node image a job runs a container from (`scripts/ci/node-image.txt`, pinned by digest) is saved in the same tarball and run by a local tag, and the `supabase-images` job also fills the MinIO image cache before the jobs that use it start. Only on a cache miss does a job pull (`scripts/ci/node-image.sh`, `minio.sh`), with up to four tries and a doubling delay (`retry.sh --tries`); self-test `test-node-image.sh`. Still pulled from Docker Hub each run: the `postgres:17` service of the monthly `restore-test.yml`.
 
 **Retry.** `scripts/ci/start-supabase.sh` retries up to twice, after 60 s and then 180 s, only when the output has `error from registry: Data limit exceeded`
 (it stops and removes the half-started containers first; layers already pulled stay). Any other error is not retried. The existing single retry for a port bind error is unchanged.

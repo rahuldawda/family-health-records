@@ -7,23 +7,46 @@ fail() { echo "FAIL: $*" >&2; exit 1; }
 adb push fixtures/reports/fx01-lipid-single-column-digital/report.pdf /sdcard/Download/fhr-fixture-values.pdf >/dev/null
 sh e2e/mobile/STORY-001-upload-device-checks.sh perms
 export FILE=fhr-fixture-values.pdf
-adb logcat -G 16M >/dev/null 2>&1 || true
+export FHR_KEEP_LOGCAT=1 # the maestro shim must not clear the log that is being recorded
+resized=$(adb logcat -G 16M 2>&1) && echo "logcat -G 16M: accepted $resized" || echo "logcat -G 16M: refused $resized"
+adb logcat -g 2>&1 || true
 log=$(mktemp)
 procs=$(mktemp)
 checks=0
 mark=''
+sampler=''
+stream=''
 
-# after each look: nothing of the report is in logcat, but for what Maestro's own process printed (scripts/ci/logcat-proof.sh, logcat_marked)
+# who is who while the flow runs: Maestro removes its driver when it closes, so a list taken afterwards cannot name the pid that wrote the log
+start_sampling() {
+  : >"$log.sampling"
+  (while [ -e "$log.sampling" ] && kill -0 $$ 2>/dev/null; do
+    adb shell ps -A -o PID,UID,NAME </dev/null 2>/dev/null | tr -d '\r' >>"$procs" || true
+    sleep 2
+  done) &
+  sampler=$!
+}
+stop_sampling() {
+  rm -f "$log.sampling"
+  [ -z "$sampler" ] || wait "$sampler" 2>/dev/null || true
+  sampler=''
+}
+
+# after each look: nothing of the report is in the log recorded since the driver started, but for what Maestro's own process printed (scripts/ci/logcat-proof.sh, logcat_marked)
 check_log() { # $1: the start mark of this look
   checks=$((checks + 1))
+  stop_sampling
   end="s108-end-$checks-$$"
   adb shell log -t FhrCheck "$end"
-  adb logcat -d -v threadtime >"$log" || fail "logcat could not be read"
-  adb shell ps -A -o PID,UID,NAME 2>/dev/null | tr -d '\r' >"$procs" || true
+  bash -c '. scripts/ci/logcat-proof.sh && logcat_stream_mark "$@"' logcat "$log" "$end" || fail "the recorded log has no end mark"
+  bash -c '. scripts/ci/logcat-proof.sh && logcat_stream_check "$@"' logcat "$log" "$stream" || fail "the log was not recorded whole"
+  cp "$log" "$log.seen" # the stream keeps writing while the copy is read
+  adb shell ps -A -o PID,UID,NAME 2>/dev/null | tr -d '\r' >>"$procs" || true
   rc=0
-  bash -c '. scripts/ci/logcat-proof.sh && logcat_marked "$@"' logcat "$log" "$1" "$end" "$procs" 'Total Cholesterol' CHOL_TOTAL NON_HDL_C 'Test Patient A' 'Example Diagnostics Lab' || rc=$?
+  bash -c '. scripts/ci/logcat-proof.sh && logcat_marked "$@"' logcat "$log.seen" "$1" "$end" "$procs" 'Total Cholesterol' CHOL_TOTAL NON_HDL_C 'Test Patient A' 'Example Diagnostics Lab' || rc=$?
   [ "$rc" != 1 ] || fail "text of the report is in logcat"
   [ "$rc" = 0 ] || fail "the logcat check could not run"
+  start_sampling
 }
 
 # the device's auto-accept switch as shipped: off, every value waits
@@ -42,7 +65,15 @@ VLDL_C,33.6,auto_accepted,1,2026-03-14'
 }
 
 # the stored switch ships off: leave it off for whatever runs next on this database, pass or fail
-trap 'rm -f "$log" "$procs"; $PSQL -q -c "update app.settings set auto_accept_enabled = false"' EXIT
+trap 'stop_sampling; bash -c '\''. scripts/ci/logcat-proof.sh && logcat_stream_stop "$@"'\'' logcat "$stream"; rm -f "$log" "$log.err" "$log.seen" "$procs"; $PSQL -q -c "update app.settings set auto_accept_enabled = false"' EXIT
+trap 'exit 1' HUP INT TERM
+
+# one recording for all three looks, so no line between two looks is lost
+adb logcat -c || true
+stream=$(bash -c '. scripts/ci/logcat-proof.sh && logcat_stream_start "$@"' logcat "$log")
+mark="s108-start-$$"
+bash -c '. scripts/ci/logcat-proof.sh && logcat_stream_mark "$@"' logcat "$log" "$mark" || fail "the recorded log has no start mark"
+start_sampling
 
 DEVICE=$SURE
 for look in standard calm server-off; do
@@ -60,10 +91,6 @@ for look in standard calm server-off; do
   else
     $PSQL -q -c "update app.settings set auto_accept_enabled = true"
   fi
-  [ -z "$mark" ] || check_log "$mark" # what was written after the last look's check, before it is cleared away
-  mark="s108-start-$look-$$"
-  adb logcat -c || true
-  adb shell log -t FhrCheck "$mark"
   maestro test e2e/mobile/STORY-108-save-values.yaml -e WHO="$WHO" -e PERSON_ID="$OWNER_PROFILE" -e FILE="$FILE" -e AUTO="$SURE" -e LOOK="$look"
   check_rows "$OWNER_PROFILE"
   check_log "$mark"
