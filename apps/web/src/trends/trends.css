@@ -54,6 +54,11 @@ html[data-ui-mode='calm'] .trend-buttons .btn, html[data-ui-mode='calm'] .trend-
 @media (min-width: 80rem) {
   .trend-layout { display: grid; grid-template-columns: minmax(0, 1fr) 14rem; gap: var(--space-4); align-items: start; }
   html[data-ui-mode='calm'] .trend-layout { display: block; }
+  /* STORY-026 AC-8: 2014 to 2026 (13 years at 56 px at least) stands without scrolling at 1280. Beside the legend the card's side space leaves the plot 2 px short, so the chart itself, not the card's words,
+     reaches into it: all of it on the left, 8 px on the right (8 px stay to the legend). That leaves 18 px over, room for a desktop scrollbar. The chart is measured by its column (TrendChart.tsx), so the
+     column takes the room and everything else in it gives it back. */
+  html:not([data-ui-mode='calm']) .trend-group .trend-main { margin-inline: calc(-1 * var(--space-3)) calc(-1 * var(--space-2)); max-width: none; }
+  html:not([data-ui-mode='calm']) .trend-group .trend-main > :not(.trend-chart) { margin-inline: var(--space-3) var(--space-2); }
 }
 .trend-chart { position: relative; margin: var(--space-2) 0; }
 .trend-plot { display: flex; align-items: flex-start; }
