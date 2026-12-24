@@ -5,6 +5,7 @@ import { BLOOD_GROUPS, LIST_MAX_ITEMS, addTyped, emptyCard, foldTyped, whySaveSt
 import { disabledBox } from '../disabled-look.ts';
 import { radius, size, space, type } from '@fhr/ui';
 import { useColors } from '../appearance.tsx';
+import { notePress, stillPress, swiped } from '../still-press.ts';
 
 /** The server's limits (security review of S5-B2): names and relationships 100 characters, a phone 20, 30 items to a list, each 200 characters. */
 export const EC_LIMITS = { text: 100, phone: 20, items: LIST_MAX_ITEMS, item: 200 } as const;
@@ -153,14 +154,14 @@ export function EditEmergencyCard(p: EditEmergencyCardProps) {
         </Pressable>
       );
       const discard = (
-        <Pressable testID="ec-discard" accessibilityRole="button" accessibilityLabel={t('emergency.changedDiscard')} onPress={p.onDiscardTyped} style={[button(false), flat]}>
+        <Pressable testID="ec-discard" accessibilityRole="button" accessibilityLabel={t('emergency.changedDiscard')} {...stillPress(p.onDiscardTyped)} style={[button(false), flat]}>
           <Text style={buttonText(false)}>{t('emergency.changedDiscard')}</Text>
         </Pressable>
       );
       const saveWith = (testID: string, words: string, primary: boolean, warned: boolean) => {
         const ink = saveOff ? c.onSurfaceVariant : warned ? c.error : primary ? c.onPrimary : c.primary;
         return (
-          <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={saving ? t('emergency.saving') : words} accessibilityState={{ disabled: saveOff, busy: saving }} disabled={saveOff} onPress={save}
+          <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={saving ? t('emergency.saving') : words} accessibilityState={{ disabled: saveOff, busy: saving }} disabled={saveOff} onPressIn={notePress} onPress={(e) => { if (!swiped(e)) save(); }}
             style={[button(primary), flat, { flexDirection: 'row' }, warned ? { borderColor: c.error } : null, saveOff ? disabledBox(c, primary) : null]}>
             {warned && !saving ? <Text importantForAccessibility="no" accessibilityElementsHidden style={[buttonText(false), { color: ink, marginRight: space[2] }]}>{t('common.iconError')}</Text> : null}
             <Text style={[buttonText(primary), { color: ink, flexShrink: 1 }]}>{saving ? t('emergency.saving') : words}</Text>
@@ -210,7 +211,7 @@ export function EditEmergencyCard(p: EditEmergencyCardProps) {
         {[null, ...BLOOD_GROUPS].map((g) => {
           const on = d.bloodGroup === g;
           return (
-            <Pressable key={g ?? 'none'} testID={g === null ? 'ec-bg-none' : `ec-bg-option-${g}`} ref={g === null ? ref('ec-bg-none') : undefined} accessibilityRole="radio" accessibilityLabel={g === null ? `${notRecorded}` : t('emergency.bloodGroupOption', { value: g })} accessibilityState={{ selected: on }} onPress={() => set({ bloodGroup: g })}
+            <Pressable key={g ?? 'none'} testID={g === null ? 'ec-bg-none' : `ec-bg-option-${g}`} ref={g === null ? ref('ec-bg-none') : undefined} accessibilityRole="radio" accessibilityLabel={g === null ? `${notRecorded}` : t('emergency.bloodGroupOption', { value: g })} accessibilityState={{ selected: on }} {...stillPress(() => set({ bloodGroup: g }))}
               style={{ minHeight: size.target, justifyContent: 'center', paddingHorizontal: space[4], marginBottom: space[1], borderWidth: 2, borderRadius: radius.md, borderColor: on ? c.primary : c.outlineVariant, backgroundColor: on ? c.primaryContainer : 'transparent' }}>
               <Text style={body}>{g ?? notRecorded}</Text>
             </Pressable>
@@ -226,7 +227,7 @@ export function EditEmergencyCard(p: EditEmergencyCardProps) {
                 <View key={`${n}-${item}`} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' }}>
                   <Text style={[body, { flexGrow: 1, flexShrink: 1, flexBasis: type.body.size * 8, minWidth: 0 }]}>{item}</Text>
                   <Pressable testID={`ec-remove-${k.kind}-${n}`} accessibilityRole="button" accessibilityLabel={t('emergency.removeItem', { item })} style={small}
-                    onPress={() => { set({ [k.key]: d[k.key].filter((_, i) => i !== n) }); setUndo({ key: k.key, at: n, item }); }}>
+                    {...stillPress(() => { set({ [k.key]: d[k.key].filter((_, i) => i !== n) }); setUndo({ key: k.key, at: n, item }); })}>
                     <Text style={buttonText(false)}>{t('emergency.remove')}</Text>
                   </Pressable>
                 </View>
@@ -235,7 +236,7 @@ export function EditEmergencyCard(p: EditEmergencyCardProps) {
                 <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                   <Text testID={`ec-undo-${k.kind}`} accessibilityLiveRegion="polite" style={[note, { flex: 1 }]}>{t('emergency.removed', { item: undo.item })}</Text>
                   <Pressable testID={`ec-undo-button-${k.kind}`} accessibilityRole="button" accessibilityLabel={t('common.undo')} style={small}
-                    onPress={() => { const list = [...d[k.key]]; list.splice(Math.min(undo.at, list.length), 0, undo.item); set({ [k.key]: list }); setUndo(null); }}>
+                    {...stillPress(() => { const list = [...d[k.key]]; list.splice(Math.min(undo.at, list.length), 0, undo.item); set({ [k.key]: list }); setUndo(null); })}>
                     <Text style={buttonText(false)}>{t('common.undo')}</Text>
                   </Pressable>
                 </View>
@@ -258,7 +259,7 @@ export function EditEmergencyCard(p: EditEmergencyCardProps) {
         {p.errors?.phone ? <Text testID="ec-error-phone" ref={ref('ec-error-phone')} accessibilityRole="alert" style={err}>{t('emergency.errorPhone')}</Text> : null}
         <Text testID="ec-c7-body" style={body}>{t('emergency.c7Body')}</Text>
         <Text testID="ec-label-told" ref={ref('ec-label-told')} style={label}>{asked}</Text>
-        <Pressable testID="ec-told" ref={ref('ec-told')} accessibilityRole="checkbox" accessibilityLabel={t('emergency.told')} accessibilityState={{ checked: d.contact.told }} onPress={() => setContact({ told: !d.contact.told })}
+        <Pressable testID="ec-told" ref={ref('ec-told')} accessibilityRole="checkbox" accessibilityLabel={t('emergency.told')} accessibilityState={{ checked: d.contact.told }} {...stillPress(() => setContact({ told: !d.contact.told }))}
           style={{ minHeight: size.targetMain, flexDirection: 'row', alignItems: 'center', paddingHorizontal: space[3], borderWidth: 2, borderRadius: radius.md, borderColor: d.contact.told ? c.primary : c.outlineVariant }}>
           <View importantForAccessibility="no" style={{ width: 28, height: 28, marginRight: space[3], borderWidth: 2, borderRadius: radius.xs, borderColor: c.primary, alignItems: 'center', justifyContent: 'center' }}>
             {d.contact.told ? <Text style={{ color: c.primary, fontSize: type.label.size, fontWeight: '700' }}>{t('common.iconTick')}</Text> : null}
@@ -275,7 +276,7 @@ export function EditEmergencyCard(p: EditEmergencyCardProps) {
         {!p.online && !p.changed ? <Text testID="ec-offline" accessibilityLiveRegion="polite" style={note}>{t('emergency.offline')}</Text> : null}
         {p.status === 'failed' && !p.changed ? <Text testID="ec-save-failed" ref={ref('ec-save-failed')} accessibilityRole="alert" style={err}>{t('emergency.saveFailed')}</Text> : null}
         {p.changed ? null : (
-          <Pressable testID="ec-save" accessibilityRole="button" accessibilityLabel={saving ? t('emergency.saving') : t('emergency.save')} accessibilityState={{ disabled: saveOff, busy: saving }} disabled={saveOff} onPress={save} style={[button(true), saveOff ? disabledBox(c, true) : null]}>
+          <Pressable testID="ec-save" accessibilityRole="button" accessibilityLabel={saving ? t('emergency.saving') : t('emergency.save')} accessibilityState={{ disabled: saveOff, busy: saving }} disabled={saveOff} onPressIn={notePress} onPress={(e) => { if (!swiped(e)) save(); }} style={[button(true), saveOff ? disabledBox(c, true) : null]}>
             <Text style={[buttonText(true), saveOff ? { color: c.onSurfaceVariant } : null]}>{saving ? t('emergency.saving') : t('emergency.save')}</Text>
           </Pressable>
         )}
@@ -283,7 +284,7 @@ export function EditEmergencyCard(p: EditEmergencyCardProps) {
         {p.changed && p.changed.conflicts.length === 0 ? (
           <View style={{ gap: space[4], marginTop: space[4] }}>
             <Text style={[body, { marginBottom: 0 }]}>{t('emergency.changedKeepWarn')}</Text>
-            <Pressable testID="ec-save-end" accessibilityRole="button" accessibilityLabel={saving ? t('emergency.saving') : t('emergency.changedSave')} accessibilityState={{ disabled: saveOff, busy: saving }} disabled={saveOff} onPress={save} style={[button(false), { marginTop: 0 }, saveOff ? disabledBox(c, false) : null]}>
+            <Pressable testID="ec-save-end" accessibilityRole="button" accessibilityLabel={saving ? t('emergency.saving') : t('emergency.changedSave')} accessibilityState={{ disabled: saveOff, busy: saving }} disabled={saveOff} onPressIn={notePress} onPress={(e) => { if (!swiped(e)) save(); }} style={[button(false), { marginTop: 0 }, saveOff ? disabledBox(c, false) : null]}>
               <Text style={[buttonText(false), saveOff ? { color: c.onSurfaceVariant } : null]}>{saving ? t('emergency.saving') : t('emergency.changedSave')}</Text>
             </Pressable>
             {!p.online ? <Text testID="ec-offline-end" style={[note, { marginBottom: 0 }]}>{t('emergency.offline')}</Text> : null}

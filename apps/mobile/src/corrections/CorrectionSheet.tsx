@@ -22,6 +22,7 @@ import { focusNode } from '../upload/focus.ts';
 import { usePointWords } from '../trends/words.ts';
 import { correctionsApi } from './api.ts';
 import { saidValue, signId, signSpoken, signWord, tidy } from './words.ts';
+import { stillPress } from '../still-press.ts';
 
 export interface CorrectionSheetProps {
   valueId: string;
@@ -332,7 +333,7 @@ function Tests({ store }: { store: CorrectionStore }) {
       <ReviewField label={t('changes.testSearch')} value={query} testID="correct-test-search" onChangeText={setQuery} />
       {query.trim() !== '' && testOptions(query).length === 0 ? <Body muted testID="correct-test-none">{t('review.unread.noMatch')}</Body> : null}
       {testOptions(query).map((o) => (
-        <Pressable key={o.code} accessibilityRole="button" accessibilityLabel={o.name} testID={`correct-test-option-${o.code}`} onPress={() => store.chooseTest(o.code)}
+        <Pressable key={o.code} accessibilityRole="button" accessibilityLabel={o.name} testID={`correct-test-option-${o.code}`} {...stillPress(() => store.chooseTest(o.code))}
           style={{ minHeight: sc.calm ? size.targetCalm : size.target, justifyContent: 'center', paddingHorizontal: space[3], marginTop: space[1], borderRadius: radius.md, backgroundColor: c.surfaceContainer }}>
           <Text style={[sc.body, { color: c.onSurface }]}>{o.name}</Text>
         </Pressable>

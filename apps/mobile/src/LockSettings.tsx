@@ -3,6 +3,7 @@ import { Pressable, Switch, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { radius, space } from '@fhr/ui';
 import { Banner, Body, Button, Heading, Screen, useColors, useScale } from './kit.tsx';
+import { stillPress } from './still-press.ts';
 
 export interface LockSettingsProps {
   enabled: boolean;
@@ -32,7 +33,7 @@ export function LockSettings({ enabled, explain, onToggle, onOpenSystemSettings,
       <Heading>{t('lock.setting')}</Heading>
       <Body muted>{t('lock.desc')}</Body>
       <Pressable
-        testID="lock-toggle" accessibilityRole="switch" accessibilityLabel={t('lock.setting')} accessibilityState={{ checked: enabled }} onPress={() => onToggle(!enabled)}
+        testID="lock-toggle" accessibilityRole="switch" accessibilityLabel={t('lock.setting')} accessibilityState={{ checked: enabled }} {...stillPress(() => onToggle(!enabled))}
         style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: Math.max(72, sc.buttonMin), marginBottom: space[4], paddingHorizontal: space[4], borderRadius: radius.md, backgroundColor: c.surfaceContainer }}
       >
         <Text style={{ ...sc.body, color: c.onSurface }}>{enabled ? t('lock.on') : t('lock.off')}</Text>

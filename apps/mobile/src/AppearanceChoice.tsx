@@ -6,6 +6,7 @@ import type { ColourMode, PaletteChoice } from '@fhr/core';
 import { palettes, radius, space, type, typeCalm } from '@fhr/ui';
 import { useAppearance } from './appearance.tsx';
 import { useColors } from './kit.tsx';
+import { stillPress } from './still-press.ts';
 
 /** A drawn sample of one palette in the mode now in effect: no words, no data, hidden from TalkBack. */
 function Preview({ palette, big }: { palette: PaletteChoice; big: boolean }) {
@@ -35,7 +36,7 @@ export function AppearanceGroups({ calm }: { calm: boolean }) {
 
   const row = (value: string, words: string, on: boolean, pick: () => void, group: 'palette' | 'mode', first: boolean, preview?: PaletteChoice) => (
     <Pressable
-      key={value} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={words} testID={`appearance-${group}-${value}`} onPress={pick}
+      key={value} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={words} testID={`appearance-${group}-${value}`} {...stillPress(pick)}
       // the preview moves under the words when the text is large
       style={{ minHeight: calm ? 72 : 56, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', paddingVertical: space[3], borderTopWidth: first ? 0 : 1, borderTopColor: c.outlineVariant }}
     >

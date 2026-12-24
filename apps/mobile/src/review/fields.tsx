@@ -2,6 +2,7 @@ import type { ComponentRef, ReactNode, Ref } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 import { radius, size, space } from '@fhr/ui';
 import { useColors, useScale } from '../kit.tsx';
+import { stillPress } from '../still-press.ts';
 
 /** A labelled number or text field. No autofill service is offered the numbers; a numeric keyboard for values. */
 export function ReviewField({ inputRef, ...p }: { label: string; value: string; onChangeText: (v: string) => void; testID: string; numeric?: boolean; invalid?: boolean; hint?: string; hintTestID?: string; autoFocus?: boolean; error?: ReactNode; inputRef?: Ref<ComponentRef<typeof TextInput>> }) {
@@ -25,7 +26,7 @@ export function ChoiceRow({ label, selected, onPress, testID, spoken }: { label:
   const c = useColors();
   const sc = useScale();
   return (
-    <Pressable accessibilityRole="radio" accessibilityState={{ selected }} accessibilityLabel={spoken ?? label} testID={testID} onPress={onPress}
+    <Pressable accessibilityRole="radio" accessibilityState={{ selected }} accessibilityLabel={spoken ?? label} testID={testID} {...stillPress(onPress)}
       style={{ minHeight: sc.calm ? size.targetCalm : size.targetMain, justifyContent: 'center', paddingHorizontal: space[3], marginTop: space[1], borderWidth: 2, borderRadius: radius.md, borderColor: selected ? c.primary : c.outlineVariant, backgroundColor: selected ? c.primaryContainer : 'transparent' }}>
       <Text style={[sc.body, { color: c.onSurface }]}>{label}</Text>
     </Pressable>
