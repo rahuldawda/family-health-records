@@ -62,15 +62,15 @@ export function ReviewHost(p: ReviewHostProps) {
   useEffect(() => { gone.current = false; return () => { gone.current = true; }; }, []);
   const leaveThen = (go: () => void) => () => { const then = () => { if (!gone.current) go(); }; void store.leave().then(then, then); };
   // the system Back: a value goes back to the list (the held answer is sent first), the list goes back to where it was opened
-  const { backRef } = p;
+  const { backRef, onClose } = p;
   useEffect(() => {
     if (!backRef) return;
     backRef.current = () => { if (state.view !== 'list') { void store.back(); return true; }
       // OD-046: an answer still held goes first, as with the Back on the screen, so that Home is drawn with the count the server has
-      if (store.held()) { const then = () => { if (!gone.current) p.onClose(); }; void store.leave().then(then, then); return true; }
+      if (store.held()) { const then = () => { if (!gone.current) onClose(); }; void store.leave().then(then, then); return true; }
       return false; };
     return () => { backRef.current = null; };
-  }, [backRef, state.view, store, p.onClose]);
+  }, [backRef, state.view, store, onClose]);
 
   const canAnswer = person !== undefined && role !== 'loading' && role !== null && mayAnswer(person.id);
   if (!personId || state.status === 'idle') return <ValuesToCheck state={{ ...state, status: 'loading' }} store={store} personName={personName} forName={forName} canAnswer={false} online={p.online} onBack={leaveThen(p.onClose)} onDone={leaveThen(p.onClose)} onSeeTrends={leaveThen(p.onSeeTrends)} footer={p.footer} />;

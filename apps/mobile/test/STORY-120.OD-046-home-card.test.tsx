@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { byTestId, renderSettled, resetRender, type Node } from './helpers/mini-render.ts';
 
 const world = vi.hoisted(() => {
-  return { counts: null as { waiting: number; checked: number } | null, asked: 0, reply: (async () => ({ ok: true })) as () => Promise<unknown>, waiting: 1, cleanups: [] as (() => void)[], store: null as any };
+  return { counts: null as { waiting: number; checked: number } | null, asked: 0, reply: (async () => ({ ok: true })) as () => Promise<unknown>, waiting: 1, cleanups: [] as (() => void)[], store: null as any, read: null as null | (() => Promise<unknown>) };
 });
 vi.mock('react', async (load) => {
   const { hooks } = await import('./helpers/mini-render.ts');
@@ -15,7 +15,7 @@ vi.mock('react', async (load) => {
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string, o?: { count?: number }) => (o?.count === undefined ? k : `${k} ${o.count}`) }) }));
 vi.mock('../src/review/api.ts', () => ({
   reviewApi: {
-    counts: () => { world.asked += 1; return world.counts ? Promise.resolve({ ok: true, ...world.counts }) : new Promise(() => {}); },
+    counts: () => { world.asked += 1; if (world.read) return world.read(); return world.counts ? Promise.resolve({ ok: true, ...world.counts }) : new Promise(() => {}); },
     load: async () => ({ ok: true, docs: [{ id: 'd1', status: 'ready', deletedAt: null, docDate: null, createdAt: '2026-01-01' }], values: Array.from({ length: world.waiting }, (_, i) => ({ id: `v${i}`, documentId: 'd1', profileId: 'A', pageNo: 1, bbox: null, rawText: '', markerCode: 'LDL_C', valueOriginal: '142', unitOriginal: 'mg/dL', valueNormalised: null, unitNormalised: null, refRangeText: null, refLow: null, refHigh: null, flag: null, origin: 'parser', status: 'pending' })) }),
     answer: () => world.reply(),
   },
@@ -30,7 +30,7 @@ vi.mock('../src/DisclaimerFooter.tsx', () => ({ DisclaimerFooter: () => null }))
 vi.mock('../src/reports/ReportsTab.tsx', () => ({ ReportsContent: () => null }));
 vi.mock('react-native', () => ({ View: 'View', Text: 'Text', ScrollView: 'ScrollView', Pressable: 'Pressable', StyleSheet: { create: <T,>(s: T) => s }, useColorScheme: () => 'light', useWindowDimensions: () => ({ width: 360, fontScale: 1 }), AccessibilityInfo: {}, findNodeHandle: () => null, Linking: {}, AppState: { addEventListener: () => ({ remove: () => {} }) } }));
 vi.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
-vi.mock('../src/kit.tsx', () => ({ useColors: () => ({}), useScale: () => ({ body: {}, heading: {} }), useSnackbarMs: () => 8000, Button: () => null, Banner: () => null }));
+vi.mock('../src/kit.tsx', () => ({ useColors: () => ({}), useScale: () => ({ body: {}, heading: {} }), useSnackbarMs: () => 8000, Button: 'Button', Banner: 'Banner' }));
 vi.mock('../src/title-cap.ts', () => ({ useTitleCap: () => ({ style: {} }) }));
 vi.mock('../src/home/home-scroll.ts', () => ({ setHomeScroller: () => {} }));
 vi.mock('../src/update/UpdateSlot.tsx', () => ({ UpdateSlot: () => null }));
@@ -76,7 +76,7 @@ async function intoReview(look: 'standard' | 'calm', waiting: number) {
   return { open, clean, leave: () => { clean(); open(); } };
 }
 
-beforeEach(() => { resetRender(); clearReviewAccess(); setReviewAccess({ role: 'owner', ownPersonId: 'A' }); world.reply = async () => ({ ok: true }); world.cleanups.length = 0; });
+beforeEach(() => { resetRender(); clearReviewAccess(); setReviewAccess({ role: 'owner', ownPersonId: 'A' }); world.reply = async () => ({ ok: true }); world.read = null; world.cleanups.length = 0; });
 
 describe.each(['standard', 'calm'] as const)('STORY-120 OD-046 "Values to check" above the results (Android, %s)', (look) => {
   it('STORY-120 OD-046 after the last value is checked, the first drawing of Home has no card and no loading line, before any count comes back', async () => {
@@ -115,5 +115,34 @@ describe.each(['standard', 'calm'] as const)('STORY-120 OD-046 "Values to check"
     await world.store.leave();
     leave();
     expect(await drawHome(look)).toEqual({ parts: ['emergency', 'review-card', 'summary'], count: 'review.card.count 1' });
+  });
+});
+
+describe.each(['standard', 'calm'] as const)('STORY-120 OD-046 "Try again" keeps its box until the answer (Android, %s)', (look) => {
+  const answers = [
+    ['the card', { ok: true, waiting: 1, checked: 1 }, ['emergency', 'review-card', 'summary'], false],
+    ['nothing', { ok: true, waiting: 0, checked: 2 }, ['emergency', 'summary'], false],
+    ['the same box again', { ok: false, code: 'failed' }, ['emergency', 'review-card', 'summary'], true],
+  ] as const;
+  it.each(answers)('STORY-120 OD-046 while it reads, the box stays and the button is off; then %s', async (_, answer, parts, failed) => {
+    world.read = async () => ({ ok: false, code: 'failed' });
+    const box = async () => {
+      const tree = await renderSettled(home(look));
+      const button = byTestId(tree, 'review-card-retry');
+      return { parts: seen(tree).filter((id) => ['emergency', 'review-card', 'home-results-loading', 'summary'].includes(id)), failed: byTestId(tree, 'review-card-error') !== null, busy: !!button && button.props.disabled === true, button };
+    };
+    const before = await box();
+    expect(before).toMatchObject({ parts: ['emergency', 'review-card', 'summary'], failed: true, busy: false });
+    let end!: () => void;
+    world.read = () => new Promise((r) => { end = () => r(answer); });
+    world.asked = 0;
+    (before.button!.props.onPress as () => void)();
+    const during = await box();
+    expect(during).toMatchObject({ parts: ['emergency', 'review-card', 'summary'], failed: true, busy: true });
+    (during.button!.props.onPress as () => void)(); // a second press asks nothing more
+    await box();
+    expect(world.asked).toBe(1);
+    end(); await later(); await later();
+    expect(await box()).toMatchObject({ parts: [...parts], failed, busy: false });
   });
 });
