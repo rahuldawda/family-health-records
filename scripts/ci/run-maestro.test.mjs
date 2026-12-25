@@ -20,7 +20,7 @@ test('a limit set with `local -x` reaches child scripts and ends with the functi
 test('a flow killed by its time limit says so', () => assert.match(functions.find((f) => f.name === 'run_flow').body, /title=Flow timed out::/));
 
 // Job 159411540487: the diagnostics run "maestro hierarchy", which writes a newer maestro.log; run_flow then judged that one and never retried a lost connection.
-const flowRun = (failure) => {
+const flowRun = (failure, code = 1) => {
   const dir = mkdtempSync(join(tmpdir(), 'run-flow-'));
   try {
     const sh = `set -uo pipefail
@@ -39,7 +39,7 @@ maestro() {
   mkdir -p "\${MAESTRO_OUT}/F-debug/.maestro/tests/a"
   printf '%s\\n' '<testsuites><testsuite><testcase time="0"><failure>${failure.junit}</failure></testcase></testsuite></testsuites>' > "\${MAESTRO_OUT}/F.xml"
   printf '%b' '${failure.log}' > "\${MAESTRO_OUT}/F-debug/.maestro/tests/a/maestro.log"
-  return 1
+  return ${code}
 }
 dump_diagnostics() { maestro hierarchy; }
 run_flow() {
@@ -66,7 +66,7 @@ test('a flow that failed on an assertion does not run again', () => {
 // Job 160083071779: "Maestro Android driver did not start up in time" after Maestro's 15 s wait, no JUnit file, the message on the console only. The start-only
 // rule needs under 10 s, so the stand-in runs one attempt with a clock that is past it.
 const STARTUP = 'maestro.MaestroDriverStartupException$AndroidDriverTimeoutException: Maestro Android driver did not start up in time';
-const startupRun = ({ junit = '', print = STARTUP, code = 1, used = 0, always = false }) => {
+const startupRun = ({ junit = '', print = STARTUP, code = 1, used = 0, always = false, secs = 30 }) => {
   const dir = mkdtempSync(join(tmpdir(), 'run-flow-'));
   try {
     const sh = `set -uo pipefail
@@ -81,7 +81,7 @@ seed() { echo seeded; }; RETRY_SEED=seed
 maestro() {
   echo run >> '${dir}/runs'
   ${always ? '' : `[ "$(wc -l < '${dir}/runs')" -eq 1 ] || { echo "second attempt passed"; return 0; }`}
-  SECONDS=$((SECONDS + 30))
+  SECONDS=$((SECONDS + ${secs}))
   ${junit ? `echo '<testsuites><testsuite><testcase time="20"><failure message="${junit}"/></testcase></testsuite></testsuites>' > "\${MAESTRO_OUT}/F.xml"` : ':'}
   printf '%s\\n' '${print}' >&2
   return ${code}
@@ -116,7 +116,7 @@ test('it runs again only once per flow', () => {
 test('with the job\'s driver retries used up it does not run again, and says so', () => {
   const r = startupRun({ used: 3 });
   assert.equal(r.runs, 1, r.all);
-  assert.match(r.out, /::error title=Maestro driver did not start up::F .*not retried/);
+  assert.match(r.out, /::error title=Maestro driver retries used up::F .*not retried/);
   assert.match(r.out, /exit 1/);
 });
 for (const [what, how] of [
@@ -128,5 +128,28 @@ for (const [what, how] of [
     const r = startupRun(how);
     assert.equal(r.runs, 1, r.all);
     assert.match(r.out, new RegExp(`exit ${how.code ?? 1}`));
+  });
+}
+
+// qa-lead, 25 Dec 2026: the under-10-s retry draws on the same per-job budget, and a lost connection never re-runs a flow that exited 124 or above.
+const neverStarted = { secs: 2, print: 'no driver' }; // under 10 s, no JUnit file
+test('the under-10-s retry counts against the per-job budget', () => {
+  const r = startupRun({ ...neverStarted, used: 2 });
+  assert.equal(r.runs, 2, r.all);
+  assert.match(r.out, /::warning title=Maestro did not start::retrying F once \(3 of 3 /);
+  assert.match(r.out, /exit 0\ncount 3\nstart-retry: F /);
+});
+test('with the budget used up the under-10-s case does not run again, and says so', () => {
+  const r = startupRun({ ...neverStarted, used: 3 });
+  assert.equal(r.runs, 1, r.all);
+  assert.match(r.out, /::error title=Maestro driver retries used up::F .*Maestro did not start; not retried/);
+  assert.doesNotMatch(r.out, /::warning title=Maestro did not start/);
+  assert.match(r.out, /exit 1\ncount 3/);
+});
+for (const code of [124, 137]) {
+  test(`a lost connection does not re-run a flow that exited ${code}`, () => {
+    const r = flowRun({ junit: 'Device server died', log: 'Caused by: io.grpc.StatusRuntimeException: UNAVAILABLE\\nCaused by: java.io.IOException: Command failed (tcp:42719): closed\\n' }, code);
+    assert.equal(r.runs, 1, r.out);
+    assert.match(r.out, new RegExp(`exit ${code}`));
   });
 }

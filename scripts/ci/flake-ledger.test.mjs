@@ -109,5 +109,9 @@ test('a server error is retried once; a refused annotation read fails the ledger
 test('a Maestro driver start-up retry is counted under its own label, and one that could not be retried is infrastructure', () => {
   const r = summarise([{ id: 9, event: 'pull_request', jobs: [{ name: 'android', conclusion: 'success', annotations: [{ title: 'Maestro driver did not start up', message: 'F', level: 'warning' }] }] }]);
   assert.equal(r.retries.get('maestro driver-startup retry'), 1);
-  assert.equal(classifyFailure('Maestro driver did not start up F (english boot): not retried'), 'maestro-driver');
+  const refused = { title: 'Maestro driver retries used up', message: 'F (english boot): Maestro did not start; not retried', level: 'failure' };
+  const spent = summarise([{ id: 10, event: 'pull_request', jobs: [{ name: 'android', conclusion: 'failure', annotations: [refused] }] }]);
+  assert.equal(spent.retries.size, 0); // a flow that was not run again is not counted as a retry
+  assert.deepEqual([...spent.infra.keys()], ['maestro-driver']);
+  assert.equal(classifyFailure('Maestro driver retries used up F (english boot): not retried'), 'maestro-driver');
 });

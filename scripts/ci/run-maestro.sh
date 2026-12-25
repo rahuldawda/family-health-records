@@ -305,7 +305,13 @@ run_flow() { # $1: flow name, then any extra maestro arguments (for example -e I
     # 10 s (scripts/ci/maestro-start-failure.sh, self-test test-maestro-start-failure.sh). A flow that failed with a reason, for example
     # an assertion, is never retried (TEST_STRATEGY 14), so a real failure cannot be hidden by this. Unclear means no retry.
     if [ "${attempt}" = "1" ] && maestro_never_started "${MAESTRO_OUT}/${name}.xml" "$((SECONDS - started))" "${fg}"; then
-      echo "::warning title=Maestro did not start::retrying ${name} once"
+      # One per-job budget for all three kinds of retry, so a sick device ends red. The title differs from the retry warnings: the ledger counts those as retries.
+      if [ "${DRIVER_LOST_COUNT}" -ge "${MAESTRO_DRIVER_LOST_MAX:-3}" ]; then
+        echo "::error title=Maestro driver retries used up::${name} (${MODE} boot): Maestro did not start; not retried, this job has used its ${MAESTRO_DRIVER_LOST_MAX:-3} driver retries"
+        return "${rc}"
+      fi
+      DRIVER_LOST_COUNT=$((DRIVER_LOST_COUNT + 1))
+      echo "::warning title=Maestro did not start::retrying ${name} once (${DRIVER_LOST_COUNT} of ${MAESTRO_DRIVER_LOST_MAX:-3} driver retries for this job)"
       START_RETRIES="${START_RETRIES} ${name}"
       echo "start-retry: ${name} (${MODE} boot)" >> "${MAESTRO_OUT}/start-retries.txt"
       if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
@@ -332,12 +338,13 @@ run_flow() { # $1: flow name, then any extra maestro arguments (for example -e I
         [ -z "${RETRY_SEED:-}" ] || "${RETRY_SEED}"
         continue
       fi
-      echo "::error title=Maestro driver did not start up::${name} (${MODE} boot): not retried, this job has used its ${MAESTRO_DRIVER_LOST_MAX:-3} driver retries"
+      echo "::error title=Maestro driver retries used up::${name} (${MODE} boot): the Maestro driver did not start up; not retried, this job has used its ${MAESTRO_DRIVER_LOST_MAX:-3} driver retries"
     fi
     # Second kind of retry: the connection between Maestro and the device dropped (gRPC UNAVAILABLE caused by an adb transport error, "device offline"
     # or "Command failed (tcp:...): closed"). Never a flow's own failure: maestro_driver_lost refuses anything that reads like an assertion, and the
     # retry is bounded (once per flow, MAESTRO_DRIVER_LOST_MAX per job). The device is brought back and the driver warmed up again first.
-    if [ "${attempt}" = "1" ] && [ "${DRIVER_LOST_COUNT}" -lt "${MAESTRO_DRIVER_LOST_MAX:-3}" ] && maestro_driver_lost "${MAESTRO_OUT}/${name}.xml" "${mlog}"; then
+    # Never after exit 124 or above: a flow that hung to its limit (or was killed) can be a hang of the app, whatever an earlier line of the log says.
+    if [ "${attempt}" = "1" ] && [ "${rc}" -lt 124 ] && [ "${DRIVER_LOST_COUNT}" -lt "${MAESTRO_DRIVER_LOST_MAX:-3}" ] && maestro_driver_lost "${MAESTRO_OUT}/${name}.xml" "${mlog}"; then
       DRIVER_LOST_COUNT=$((DRIVER_LOST_COUNT + 1))
       echo "::warning title=Maestro driver connection lost::${name} (${MODE} boot): gRPC UNAVAILABLE from an adb transport error, not an assertion; restoring the device and retrying once (${DRIVER_LOST_COUNT} of ${MAESTRO_DRIVER_LOST_MAX:-3} for this job)"
       START_RETRIES="${START_RETRIES} ${name}"
