@@ -7,7 +7,7 @@ import { AppState, BackHandler, Linking as NativeLinking, View } from 'react-nat
 import Constants from 'expo-constants';
 import { useTranslation } from 'react-i18next';
 import { emergencyDrafts, clearEmergencyDrafts,
-  CONSENT_VERSIONS, accountIdFromToken, afterKeep, agreeAgain, keepDeletedAccount, saveAboutReadBack, afterSignIn, syncGroupMembership, createPersonChoice, createUiMode, personChoicePort, todayInIndia, type UiMode, clearInvite, createAppLock, inviteView, noInvite, openInvite, retryInvite, withPreview, type InviteState, type PreviewValue, decideLockToggleWithReason, joinWithInvite, parseInviteLink, signInWithGoogle,
+  CONSENT_VERSIONS, accountIdFromToken, afterKeep, agreeAgain, keepDeletedAccount, saveAboutReadBack, afterSignIn, heldInviteStep, type HeldInvite, syncGroupMembership, createPersonChoice, createUiMode, personChoicePort, todayInIndia, type UiMode, clearInvite, createAppLock, inviteView, noInvite, openInvite, retryInvite, withPreview, type InviteState, type PreviewValue, decideLockToggleWithReason, joinWithInvite, parseInviteLink, signInWithGoogle,
   type AppLock, type AuthPort, type SummaryRead, type ConsentRecord, type ConsentResult, type LockExplain, createAgreeAgainCheck, type AgreeAgainCheck, type AgreeAgainResult,
 } from '@fhr/core';
 import { color } from '@fhr/ui';
@@ -184,6 +184,8 @@ export function AppRoot() {
   // Every opened link and every retry is a new `seq`; a preview is never reused across links, even for the same token.
   const [invite, setInvite] = useState<InviteState>(noInvite);
   const inviteToken = invite.token;
+  // STORY-067: a tapped invite link waits here until the step in hand is finished (core: heldInviteStep). Memory only, the newest one only, never logged.
+  const [held, setHeld] = useState<HeldInvite | null>(null);
   const [problem, setProblem] = useState<ProblemKind>('unknown');
   const [joinBusy, setJoinBusy] = useState(false);
   const [joinError, setJoinError] = useState<'offline' | 'failed' | null>(null);
@@ -273,7 +275,11 @@ export function AppRoot() {
     void (async () => { const tk = await accessToken(); const me = tk ? accountIdFromToken(tk) : null; if (live && me) await offlineLocal.save(me, { look: look.mode }); })();
     return () => { live = false; };
   }, [signedIn, look.status, look.chosen, look.mode]);
-  const setIn = useCallback((v: boolean) => { signedInRef.current = v; setSignedIn(v); if (v) setStatus('idle'); }, []);
+  const setIn = useCallback((v: boolean) => {
+    signedInRef.current = v; setSignedIn(v); if (v) setStatus('idle');
+    // a link that waited while an account was signed in ends with that sign-in
+    setHeld((x) => (!x ? x : v ? { ...x, bound: true } : x.bound ? null : x));
+  }, []);
   // STORY-069 AC2: asks the server which family this person is in. If it is no longer the one this phone knew (the owner removed them), the phone wipes what
   // it stores, signs out and draws SI-6. An approved leave of their own (STORY-068) only updates what the phone knows. Offline changes nothing.
   const syncGroup = useCallback(async () => {
@@ -326,8 +332,7 @@ export function AppRoot() {
     if (url.replace(/\/+$/, '') === 'fhr://emergency') { if (signedInRef.current) setScreen('emergencyWho'); return; }
     const parsed = parseInviteLink(url, { allowedOrigins: inviteOrigins });
     if (!parsed) return;
-    if (signedInRef.current) { setProblem('member'); setScreen('problem'); return; }
-    setInvite((cur) => openInvite(cur, parsed.token)); setJoinError(null); setScreen('invite');
+    setHeld({ token: parsed.token, bound: signedInRef.current });
   }, []);
   // A link that arrives while the app is booting is kept and acted on once boot is done (an invite tapped in WhatsApp cold-starts the app with it).
   // eslint-disable-next-line react-hooks/refs -- the callback reads a ref only when a link is acted on (after render), never while rendering
@@ -576,6 +581,16 @@ export function AppRoot() {
     void (async () => { const me = accountIdFromToken(await accessToken()); const r = me ? await disclaimerAck.check(me) : null; if (live && r) setAgreedAt(r.agreedAt); })();
     return () => { live = false; };
   }, [screen]);
+
+  // STORY-067: the held link is acted on, once, as soon as nothing before Home is left to finish.
+  useEffect(() => {
+    if (!held) return;
+    const step = heldInviteStep({ signedIn, screen, signingIn: status === 'busy', joining: joinBusy, savedCopy: offlineOnly !== null, accountDeleted: deleted !== null, sameInvite: held.token === inviteToken });
+    if (step === 'wait') return;
+    setHeld(null); // eslint-disable-line react-hooks/set-state-in-effect
+    if (step === 'member') { setProblem('member'); setScreen('problem'); }
+    else if (step === 'invite') { setInvite((cur) => openInvite(cur, held.token)); setJoinError(null); setScreen('invite'); }
+  }, [held, signedIn, screen, status, joinBusy, offlineOnly, deleted, inviteToken]);
 
   // The invite preview, once per token.
   useEffect(() => {
