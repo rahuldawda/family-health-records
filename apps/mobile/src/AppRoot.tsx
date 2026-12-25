@@ -608,12 +608,12 @@ export function AppRoot() {
   // STORY-067: the held link is acted on, once, as soon as nothing before Home is left to finish.
   useEffect(() => {
     if (!held) return;
-    const step = heldInviteStep({ signedIn, screen, signingIn: status === 'busy', joining: joinBusy, savedCopy: offlineOnly !== null, accountDeleted: deleted !== null, sameInvite: held.token === inviteToken });
+    const step = heldInviteStep({ signedIn, screen, signingIn: status === 'busy', joining: joinBusy, savedCopy: offlineOnly !== null, addingReport: uploading, accountDeleted: deleted !== null, sameInvite: held.token === inviteToken });
     if (step === 'wait') return;
     setHeld((x) => (x === held ? null : x)); // eslint-disable-line react-hooks/set-state-in-effect -- a newer link may have arrived since this render: it stays
     if (step === 'member') { setProblem('member'); setScreen('problem'); }
     else if (step === 'invite') { setInvite((cur) => openInvite(cur, held.token)); setJoinError(null); setScreen('invite'); }
-  }, [held, signedIn, screen, status, joinBusy, offlineOnly, deleted, inviteToken]);
+  }, [held, signedIn, screen, status, joinBusy, offlineOnly, uploading, deleted, inviteToken]);
 
   // The invite preview, once per token.
   useEffect(() => {

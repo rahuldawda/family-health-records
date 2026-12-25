@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { heldInviteStep, type HeldInviteAt } from '../src/index.ts';
 
-const out: HeldInviteAt = { signedIn: false, screen: 'signin', signingIn: false, joining: false, savedCopy: false, accountDeleted: false, sameInvite: false };
+const out: HeldInviteAt = { signedIn: false, screen: 'signin', signingIn: false, joining: false, savedCopy: false, addingReport: false, accountDeleted: false, sameInvite: false };
 const home: HeldInviteAt = { ...out, signedIn: true, screen: 'home' };
 
 describe('STORY-067 a held invite link', () => {
@@ -16,7 +16,7 @@ describe('STORY-067 a held invite link', () => {
     expect(heldInviteStep({ ...out, screen: 'consent', sameInvite: true })).toBe('drop');
   });
   it('STORY-067 a signed-in person is told they are a member only past every step before Home', () => {
-    for (const at of [{ screen: 'boot' }, { screen: 'gate' }, { screen: 'aboutYou' }, { screen: 'emergencyWho' }, { screen: 'consent' }, { screen: 'signin' }, { screen: 'removed' }, { savedCopy: true }]) expect(heldInviteStep({ ...home, ...at }), JSON.stringify(at)).toBe('wait');
+    for (const at of [{ screen: 'boot' }, { screen: 'gate' }, { screen: 'aboutYou' }, { screen: 'emergencyWho' }, { screen: 'consent' }, { screen: 'signin' }, { screen: 'removed' }, { savedCopy: true }, { addingReport: true }]) expect(heldInviteStep({ ...home, ...at }), JSON.stringify(at)).toBe('wait');
     for (const screen of ['home', 'settings', 'reports', 'trends', 'problem']) expect(heldInviteStep({ ...home, screen }), screen).toBe('member');
   });
 });

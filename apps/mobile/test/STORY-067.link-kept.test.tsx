@@ -16,7 +16,7 @@ const h = vi.hoisted(() => {
     join: null as null | Promise<void>, joinAnswer: { ok: true } as unknown, owesStep: false, asked: 0, exchangeError: null as null | { message: string }, ack: null as null | Promise<void>,
     // one step the server or the phone has not answered: only the first call of it waits, and it answers with what was true when it was asked
     slow: {} as Record<string, Promise<void> | undefined>, statusAsked: 0, statusLost: false,
-    prepare: { ok: true } as unknown, saved: 'saved', record: null as null | { ok: false; code: string },
+    mode: 'standard', prepare: { ok: true } as unknown, saved: 'saved', record: null as null | { ok: false; code: string },
   };
   const take = async (step: string) => { const w = server.slow[step]; delete server.slow[step]; await w; };
   const net = { online: true };
@@ -83,7 +83,7 @@ vi.mock('../src/services.ts', () => {
       writeUiMode: async () => true,
       cancelDeletion: async () => { await h.take('cancel'); h.server.deletion = 'none'; return 'ok'; },
       loadGroupState: async () => { const group = h.server.group; await h.server.held; return { ok: true, state: { groupId: group, approvedLeaves: [] } }; },
-      loadFamilyRows: async () => { await h.take('rows'); return { ok: false }; }, readPersonChoice: nothing, readUiMode: async () => { const chosen = h.server.lookChosen; await h.take('look'); return { mode: 'standard', chosen }; }, offlineEmergencyCards: async () => ({ ok: false }),
+      loadFamilyRows: async () => { await h.take('rows'); return { ok: false }; }, readPersonChoice: nothing, readUiMode: async () => { const chosen = h.server.lookChosen; await h.take('look'); return { mode: h.server.mode, chosen }; }, offlineEmergencyCards: async () => ({ ok: false }),
     },
     deviceAuth: () => ({ screenLockState: async () => 'secure', authenticate: async () => 'success' }),
     lockPreference: { load: async () => false, save: async () => {} },
@@ -171,7 +171,7 @@ const AGREE = { familyCanSee: true, withdrewBefore: false, privacyNotice: { need
 
 beforeEach(() => {
   Object.assign(h.rt, { cells: [], at: 0, dirty: false, effects: [], between: null }); h.auth.event = null; h.links.open = null; h.net.online = true; h.back.press = null; h.previews.length = 0;
-  Object.assign(h.server, { group: 'g1', held: null, deletion: 'none', session: true, confirmed: true, lookChosen: true, savedCopy: 'ready', aboutFails: false, consent: null, aboutHeld: null, google: null, googleAnswer: { ok: true, idToken: 'id', nonce: 'n' }, join: null, joinAnswer: { ok: true }, owesStep: false, asked: 0, exchangeError: null, ack: null, slow: {}, statusAsked: 0, statusLost: false, prepare: { ok: true }, saved: 'saved', record: null });
+  Object.assign(h.server, { group: 'g1', held: null, deletion: 'none', session: true, confirmed: true, lookChosen: true, savedCopy: 'ready', aboutFails: false, consent: null, aboutHeld: null, google: null, googleAnswer: { ok: true, idToken: 'id', nonce: 'n' }, join: null, joinAnswer: { ok: true }, owesStep: false, asked: 0, exchangeError: null, ack: null, slow: {}, statusAsked: 0, statusLost: false, prepare: { ok: true }, saved: 'saved', record: null, mode: 'standard' });
 });
 
 describe('STORY-067 a member who opens an invite link before Home', () => {
@@ -774,5 +774,31 @@ describe('STORY-067 a join that fails while someone is signed in', () => {
     await overtakenJoin(OK);
     expect(h.server.session).toBe(false);
     expect(shown()).toBe('SignInScreen');
+  });
+});
+
+describe('STORY-067 a link tapped while a report is being added', () => {
+  /** What the upload flow tells the app (UploadHost): open or closed, and whether a save may have happened. */
+  const adding = async (open: boolean) => { await call('UploadHost', 'onActive', open, false); };
+
+  it.each(['standard', 'calm'])('STORY-067 waits for the flow (%s look), and is answered once when it ends', async (look) => {
+    h.server.mode = look;
+    await start(); await adding(true);
+    await tap();
+    expect(find('InviteProblemScreen')).toBeUndefined();
+    expect(find('UploadHost')).toBeDefined();
+    await adding(false);
+    member();
+    await call('InviteProblemScreen', 'onBack');
+    expect(find('InviteProblemScreen')).toBeUndefined();
+    expect(find('UploadHost')).toBeDefined();
+  });
+
+  it('STORY-067 the session ends while it waits: the next account does not meet it', async () => {
+    await start(); await adding(true); await tap();
+    await serverSignsOut();
+    await call('SignInScreen', 'onContinueWithGoogle');
+    await adding(false);
+    expect(shown()).toBe('HomeScreen');
   });
 });
