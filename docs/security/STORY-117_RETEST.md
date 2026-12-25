@@ -2,12 +2,16 @@
 
 Security engineer, 25 Dec 2026. Asked for by `docs/architecture/auto-accept-floors.md` section 6. Synthetic data only.
 
-**Result: APPROVED, once both branches below are merged with the switch.** No open finding blocks. What is left is written under "Known limits" and "To fix, not blocking".
+**Result: APPROVED. The whole set of holds is approved at aa644354, and the way back at fd18571c.** Nothing open blocks the switch. My first approval of the holds, at e2566c19, missed M-B2 and was withdrawn; aa644354 closes
+it. What is left is under "Known limits" and "To fix, not blocking".
 
 | Tested | SHA | Verdict |
 |---|---|---|
 | The switch, `feat/story-117-switch-on` | e50b5be4 | CHANGES at that commit: H-A, H-B and M-B had new variants |
-| The holds, `fix/s117-holds` | e09e15fa, then e2566c19 | **APPROVED** |
+| The holds, `fix/s117-holds` | e09e15fa, then e2566c19 | CHANGES: M-B2 is in these commits. Use them only with aa644354 |
+| Ordinary lines and patient numbers, `fix/s117-ordinary-lines` | 21bcce8a, 3541765c | CHANGES: M-B2, which 3541765c makes a little wider |
+| The same branch with everything above and below, `fix/s117-ordinary-lines` | aa644354 | **APPROVED**: this is the code to switch on |
+| More specimen words | 37035f9f | **APPROVED**, read and run together with 3541765c: it only adds holds |
 | The way back, `fix/s117-way-back` | fae6d05c, then fd18571c | **APPROVED** |
 
 Order: the holds and the way back go in before the switch or together with it. Merging the switch migration turns it on in the hosted database. The holds run on the device, so they must be in before the first release.
@@ -28,7 +32,7 @@ person, and can be sent back in bulk by the operator. A limit becomes a finding 
 "Device" = synthetic PDFs read through PDF.js and `readLayouts` with the shipped `thresholds.json`, counting what is proposed as `auto_accepted`. "First set" = the variants made for e50b5be4. "Fresh set" = written for
 e09e15fa and not seen by its author; both sets were run again on e2566c19 with the same counts. "Database" = my own local stack with all migrations.
 
-| Finding | First set: e50b5be4, then e2566c19 | Fresh set on e2566c19 | State |
+| Finding | First set: e50b5be4, then e2566c19 (again on aa644354: the same or fewer) | Fresh set on e2566c19 (again on aa644354: the same or fewer) | State |
 |---|---|---|---|
 | H-A, another sample read as blood | 20 of 54 accepted, then 0 | heading, label or cover: 1 of 83 ("Sample: Random", which can be blood). In or under a row: 0 of 40. Below the table: 1 of 11. Only on the next page, without the words sample, specimen or material: 11 of 11 | Closed; the last two are limits |
 | H-B, half of a test name on another line | 3 of 35 on e2566c19, each a different row that is right | 0 of 60 wrong | Closed |
@@ -46,6 +50,27 @@ materials accepted, all of them below the table or on a later page, never above 
 **Divider pages.** A divider with unknown words holds the pages after it until one prints a known heading or a blood sample above its own table. That is enough. When the old page prints its own, different date, the whole
 file waits, in 12 of 12 tests. What passes is an old page that has a known heading **and** no date, or the same date: two departures, so a limit.
 
+## M-B2, Medium: closed at aa644354
+
+One known part made a whole line known. An old or control heading on the same line as a blood sample label was therefore not seen, above the table and between two tables: 80 of 80 such lines were accepted on e2566c19 and
+3541765c. Many reports print the heading at the left and the sample at the right, so it blocked. aa644354 changes this for every recogniser, not only the sample label.
+
+| Test | e2566c19 | 3541765c | aa644354 |
+|---|---|---|---|
+| Old or control heading beside a blood label | 80 of 80 accepted | 80 of 80 | **0 of 80** |
+| 30 known lines, each with 32 new additions (old, control, person, sample), 8 ways to join them, 6 places | 7363 of 46080 | not run | **767 of 46080** |
+| The new additions in the head of a table, in a row's name or beside its value | 34 of 315 | not run | **0 of 315** |
+| The new additions alone on a line | 0 of 192 | not run | 0 of 192 |
+| The ordinary forms of 3541765c with something added, above, under a heading or between tables | 30 of 6699 | 161 of 6699 | **0 of 6699** |
+
+The 767 come from three kinds of text that are free by nature: words after "received at ..." in a sentence about the sample (368), words after a doctor's name (243), words before the laboratory's name, only above the first
+table (135); and 21 are "Mar-25" beside a full date. They are limits, for the reasons below.
+
+## The ordinary lines
+
+2 of 21 ordinary additions wait instead of 12. 54 lines of that test are accepted at aa644354 and waited at e2566c19. None meets the blocking test: 50 are harmless as they stand (a method, a barcode number or an empty barcode label, an ISO
+year, "Reference Path Labs" as the place of processing), and 4 are the "Prev." beside a long sentence at the foot of a page or on a page without results, which is a limit.
+
 ## Known limits
 
 - A sample other than blood that is named only on a later page, or only below the table, in words that no rule reads as a label or a sample sentence, when the printed range is also possible for blood.
@@ -53,18 +78,22 @@ file waits, in 12 of 12 tests. What passes is an old page that has a known headi
 - An old or control page behind a divider page, or announced in a full sentence on a page without results or at the foot of a page, when it prints no other date.
 - "Outside Lab" and similar as the first line of a page, over the patient's block, is taken as the laboratory's name.
 - The same name with and without a title, or with a different sex and nothing else; two telephone numbers.
-- "Referred by: Dr. <word>" is not checked. It names no sample, so it does no harm.
+- Free words inside an address, a laboratory's name or a doctor's name, or after "received at". Words for old results, control material, titles and body materials are refused there. What is left needs an unusual word **and** an unusual
+  place for it: two departures.
+- Text in the range column right under a row is refused by a word list only. It would have to be a heading printed in the range column, close under a row: two departures.
+- A long sentence at the foot of a page or on a page without results is not read, also with "Prev." beside it. The old page behind it would have to print no other date: two departures.
+- A letter in a barcode number, such as "U1234". A barcode is where a laboratory states a number, not the sample.
 
 ## To fix, not blocking
 
-- **Low.** Patient numbers written with a second word or a dot ("UHID No: ...", "MRN No: ...", "Patient ID No: ...", "UHID/IP No: ...") are not compared, so two of them in one file do not hold it. Let `PATIENT_NUMBER` in
-  `certain-file.ts` take an optional "/IP" and "no", "number" or "id" after the label. Before the first release.
+- **Low, new in aa644354.** "Sample Date: Jan 2025" (a month without a day) between two tables is taken as a number and no longer waits; it did at e2566c19. 1 of 48 date lines. It needs an old table **and** a sample date without its day. In
+  `AFTER_WHEN` (`known-context.ts`), do not let a month's name be the letters before a number.
 - **Low, optional.** On a page without result rows, let "previous", "prev.", "old", "past", "earlier", "last year", "QC" and "EQAS" hold to the end of the file, as `RE_PREVIOUS_OR_CONTROL` does. Not a month and year, "Annexure" or
   other unknown words: covers print those.
 
 ## Cost, for the team lead and the owner
 
-Real reports will be accepted less often than the golden set shows. 12 of 21 ordinary additions made both values wait, for example "Final Report", "Processed At", "NABL Accredited", a bill line, a method line, "Collection Site: ..." or "Source: OPD"; a urine
+Real reports will be accepted less often than the golden set shows. On e2566c19, 12 of 21 ordinary additions made both values wait; on aa644354 2 do (a slogan, "Centre: ..."), and so do "Collection Site: ..." and "Source: OPD"; a urine
 page with a sample label holds the blood pages of the same file. That is safe: the values go to "Values to check". A method line made them wait before these rules too. Measure on real reports, on the owner's computer, before promising a share.
 
 ## The switch itself
