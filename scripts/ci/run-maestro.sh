@@ -471,7 +471,7 @@ logcat_proof() {
   case "${rc}" in
     0) echo "logcat proof (M-86-1): no health-like text from the app's process" ;;
     1) echo "::error title=Health-like text in the app log (M-86-1)::the app wrote the synthetic crash text to logcat (lines above: number and tag only)" ;;
-    *) echo "::error title=Logcat proof could not run (M-86-1)::no process id for ${APP_ID}; nothing was checked" ;;
+    *) echo "::error title=Logcat proof could not run (M-86-1)::no process id for ${APP_ID}, or no line of it in the log; nothing was checked" ;;
   esac
   return "${rc}"
 }

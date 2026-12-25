@@ -3,6 +3,9 @@
 # health-like text, the app's own log lines must not hold that text. Sourced by run-maestro.sh (defines functions only).
 #   logcat_app_pids <logcat-file> <live-pids>   the process ids of the app: the live ones plus every "Start proc <pid>:dev.fhr.app" the system logged
 #   logcat_leaks <logcat-file> <pid>...         counts the app's lines that hold the text; prints the line number, the tag and a masked shape of the line (hits replaced by <HIT>, digits by #), never the line itself
+#   logcat_app_holds <logcat-file> <live-pids> <string>...   counts the app's lines that hold any of the strings (fixed strings); prints the count only
+#   logcat_hashes <logcat-file> <list-file>...   no line of the log holds any hash of the lists (one 64-hex hash per line); a hash is never printed
+# A check that had nothing to look for or nothing to look at is not a pass (exit 2): no pid, an empty log, no line of the app, an empty or malformed list.
 # Only lines written BY the app's process count: the system logs the deep link itself (ActivityTaskManager "START ... dat=fhr-e2e://crash?message=Hemoglobin..."),
 # and that line is not a leak. Needs `adb logcat -d -v threadtime` format: "MM-DD HH:MM:SS.mmm PID TID L TAG: message".
 # Patterns (extended regex): the words of the synthetic text, the unit, and a number next to them. A bare "182" or "13.2" is not searched for on its own
@@ -16,10 +19,11 @@ logcat_app_pids() { # $1: file, $2: space-separated live pids (may be empty)
     grep -oE 'Start proc [0-9]+:dev\.fhr\.app' "$1" | grep -oE '[0-9]+' || true; } | sort -un
 }
 
-logcat_leaks() { # $1: file, then pids. Prints "line N tag T" per leaking line; exit 0 when there are none, 1 when any, 2 when it had no pid to look at
+logcat_leaks() { # $1: file, then pids. Prints "line N tag T" per leaking line; exit 0 when there are none, 1 when any, 2 when it had no pid or no line of the app to look at
   local f="$1"; shift
   [ "$#" -gt 0 ] || { echo "logcat-proof: no pid for dev.fhr.app, so nothing was checked" >&2; return 2; }
   local pids; pids="$(printf '%s\n' "$@" | paste -sd, -)"
+  logcat_has_app_line "${f}" "${pids}" || { echo "logcat-proof: the log holds no line of dev.fhr.app, so nothing was checked" >&2; return 2; }
   local hits
   hits="$(awk -v pids="${pids}" -v pat="${LOGCAT_LEAK_PATTERN}" '
     function hexrun(t,   r) { r = t; while (match(r, /[0-9a-fA-F]+/)) { if (RLENGTH >= 64) return 1; r = substr(r, RSTART + RLENGTH) } return 0 }
@@ -35,6 +39,39 @@ logcat_leaks() { # $1: file, then pids. Prints "line N tag T" per leaking line; 
       gsub(/[0-9]/, "#", m); print "line " NR " tag " tag " shape: " substr(m, 1, 200) }' "${f}")"
   if [ -n "${hits}" ]; then printf '%s\n' "${hits}"; return 1; fi
   return 0
+}
+
+logcat_has_app_line() { # $1: file, $2: comma-separated pids
+  awk -v pids="$2" 'BEGIN { n = split(pids, a, ","); for (i = 1; i <= n; i++) ok[a[i]] = 1 } ($3 in ok) { found = 1; exit } END { exit !found }' "$1" 2> /dev/null
+}
+
+logcat_app_holds() { # $1: file, $2: space-separated live pids (may be empty), then the strings. Exit 0: no line of the app holds one; 1: some do; 2: nothing was checked
+  local f="$1" live="$2" s pids n; shift 2
+  [ "$#" -gt 0 ] || { echo "logcat-proof: no string to look for, so nothing was checked"; return 2; }
+  for s in "$@"; do [ -n "${s}" ] || { echo "logcat-proof: an empty string to look for, so nothing was checked"; return 2; }; done
+  [ -s "${f}" ] || { echo "logcat-proof: the log is empty, so nothing was checked"; return 2; }
+  pids="$(logcat_app_pids "${f}" "${live}" | paste -sd, -)"
+  [ -n "${pids}" ] && logcat_has_app_line "${f}" "${pids}" || { echo "logcat-proof: the log holds no line of dev.fhr.app, so nothing was checked"; return 2; }
+  n="$(STRINGS="$(printf '%s\n' "$@")" awk -v pids="${pids}" '
+    BEGIN { nm = split(ENVIRON["STRINGS"], m, "\n"); n = split(pids, a, ","); for (i = 1; i <= n; i++) ok[a[i]] = 1 }
+    ($3 in ok) { for (i = 1; i <= nm; i++) if (m[i] != "" && index($0, m[i])) { k++; break } }
+    END { print k + 0 }' "${f}")"
+  echo "logcat-proof: app process id(s) ${pids}; lines from the app that hold one of the strings: ${n}"
+  [ "${n}" = 0 ]
+}
+
+logcat_hashes() { # $1: file, then list files. Exit 0: no hash in the log; 1: one is; 2: nothing was checked
+  local f="$1" list; shift
+  [ -s "${f}" ] || { echo "::error title=The hash check could not run::the recorded log is empty, so nothing was checked"; return 2; }
+  [ "$#" -gt 0 ] || { echo "::error title=The hash check could not run::no list of hashes, so nothing was checked"; return 2; }
+  for list in "$@"; do
+    if [ ! -s "${list}" ] || grep -qvE '^[0-9a-f]{64}$' "${list}"; then
+      echo "::error title=The hash check could not run::a list of hashes is empty or malformed, so nothing was checked"; return 2
+    fi
+  done
+  for list in "$@"; do
+    if grep -qiF -f "${list}" "${f}"; then echo "::error title=A file hash is in the log::a hash of the fixture is in logcat (not printed)"; return 1; fi
+  done
 }
 
 # STORY-108 (S5-A12): text of a synthetic report in the WHOLE of logcat. Every line that holds a marker fails, unless the process that wrote it is Maestro's on-device driver (it prints the nodes of the screen it reads).
@@ -96,6 +133,7 @@ logcat_marked() {
       }
     }
     END {
+      if (!nm) { print "logcat-proof: every marker was empty, so nothing was checked"; exit 2 }
       found = appstarted; for (p in live) if (app(live[p]) && (p in wrote)) found = 1
       if (excused) print "NOTE: " excused " lines by the test driver (dev.mobile.maestro) hold report text; " (bad ? bad " by other processes" : "none by any other process") ". One of them: " sample
       # an unproven writer: say what the log and the samples held, so the next run explains itself

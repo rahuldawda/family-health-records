@@ -180,16 +180,16 @@ a7_page_counts() { # prints REMOVED then KEPT
 # R4: the display name of a picked file must not be in the app's log. Counts the canary in the app's own process lines (a failure) and, for information, in the rest of logcat (the system and the
 # picker may log names: not ours, and not a failure). Prints counts and pids only, never a line.
 a7_canary_check() { # $1: the canary
-  local canary="$1" f="${RUNNER_TEMP:-/tmp}/logcat-canary.txt" live pids ours all rc=0
+  local canary="$1" f="${RUNNER_TEMP:-/tmp}/logcat-canary.txt" live all rc=0
   adb logcat -d -v threadtime > "${f}" 2> /dev/null || true
   live="$(adb shell pidof "${APP_ID}" 2> /dev/null | tr -d '\r' || true)"
-  pids="$(logcat_app_pids "${f}" "${live}" | tr '\n' ' ')"
-  if [ -z "${pids// /}" ]; then echo "::error title=Canary check could not run::no process id for ${APP_ID}"; rm -f "${f}"; return 2; fi
-  # shellcheck disable=SC2086
-  ours="$(awk -v pids="$(printf '%s\n' ${pids} | paste -sd, -)" -v c="${canary}" 'BEGIN { n = split(pids, a, ","); for (i = 1; i <= n; i++) ok[a[i]] = 1 } ($3 in ok) && index($0, c) { k++ } END { print k + 0 }' "${f}")"
-  all="$(grep -c -F "${canary}" "${f}" || true)"
-  echo "canary check (R4): app process id(s) ${pids}; canary lines from the app: ${ours}; in all of logcat (information only): ${all}"
-  [ "${ours}" = "0" ] || { echo "::error title=The file name is in the app's log (R4)::${ours} line(s) of the app's process hold the canary file name"; rc=1; }
+  all="$(grep -c -F -- "${canary}" "${f}" || true)"
+  echo "canary check (R4): canary lines in all of logcat (information only): ${all}"
+  logcat_app_holds "${f}" "${live}" "${canary}" || rc=$?
+  case "${rc}" in
+    1) echo "::error title=The file name is in the app's log (R4)::line(s) of the app's process hold the canary file name" ;;
+    2) echo "::error title=Canary check could not run::nothing was checked for ${APP_ID} (the reason is the line above)" ;;
+  esac
   rm -f "${f}"
   return "${rc}"
 }

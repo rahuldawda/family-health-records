@@ -224,7 +224,10 @@ jobs:
         run: bash scripts/ci/test-maestro-start-failure.sh
       - name: Logcat proof self-test (M-86-1)
         if: needs.changes.outputs.lint_types != 'false'
-        run: bash scripts/ci/test-logcat-proof.sh
+        run: |
+          set -euo pipefail
+          bash scripts/ci/test-logcat-proof.sh
+          node --test scripts/ci/log-check-scripts.test.mjs
       - name: supabase start retry self-test
         if: needs.changes.outputs.lint_types != 'false'
         run: bash scripts/ci/test-start-supabase.sh
