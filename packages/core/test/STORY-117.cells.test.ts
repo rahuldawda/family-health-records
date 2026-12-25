@@ -104,3 +104,14 @@ describe('STORY-117 one rule, one line that needs it', () => {
     expect(await accepted(page(twin))).toEqual(BOTH);
   });
 });
+
+describe('STORY-117 a year beside the page number is not dropped', () => {
+  it.each(['2024 Page 1 of 2', 'Page 1 of 2 2019', '1999 | Page 1 of 2', '12-01-2024 Page 1 of 2'])('STORY-117 "%s" holds', async (line) => {
+    expect(await accepted(above(line))).not.toContain('CHOL_TOTAL');
+    expect(await accepted(between(line))).not.toContain('TG');
+  });
+  it.each(['Page 1 of 2', 'City Diagnostics Lab | Page 1 of 2'])('STORY-117 "%s" is accepted', async (line) => {
+    expect(await accepted(above(line))).toEqual(BOTH);
+    expect(await accepted(between(line))).toEqual(BOTH);
+  });
+});

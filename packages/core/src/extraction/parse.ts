@@ -50,6 +50,8 @@ const RE_RANGE_ONE_SIDED = new RegExp(`^(<=|>=|<|>|\u2264|\u2265)\\s*(${NUM})(?:
 const RE_RANGE_WORDS = /^(below|less than|up ?to|above|more than) (\d+(?:\.\d+)?)(?: (\S.*))?$/i;
 const RE_UNIT_SHAPE = /^[\w.\u00b5\u03bc%*^]*\/[\w.\u00b5\u03bc^*]+$|^%$/;
 const RE_FLAG = /^(?:H|L|HH|LL|High|Low|HIGH|LOW|\(H\)|\(L\)|\*|\u2191|\u2193)$/;
+/** A year, 1900 to 2099, standing on its own or in a date. */
+const RE_YEAR = /(?<!\d)(?:19|20)\d\d(?!\d)/;
 const RE_PAGE_FOOTER = /\bpage\s+\d+\s*(?:of|\/)\s*\d+\b/i;
 const HEADER_TEST = /^(?:test|tests|test name|investigation|parameter)$/i;
 const HEADER_RESULT = /^(?:result|results|value|observed value)$/i;
@@ -502,7 +504,7 @@ function holdUnderUnknown(raws: RawRow[], plain: readonly { y: number; seg: numb
   const lines = plain.map((line) => { const items = line.items.filter((i) => !wrapped.has(i)); return { ...line, items, text: textOf(items) }; }).filter((l) => l.items.length > 0);
   const block = (text: string): boolean => isPatientLine(text, patient) || isContactLine(text);
   // a page number is known only with nothing beside it that is not
-  const footer = (text: string): boolean => RE_PAGE_FOOTER.test(text) && text.replace(RE_PAGE_FOOTER, '|').split('|').map((p) => p.replace(/^[^\p{L}]+|[^\p{L}]+$/gu, ''))
+  const footer = (text: string): boolean => RE_PAGE_FOOTER.test(text) && !RE_YEAR.test(text.replace(RE_PAGE_FOOTER, '|')) && text.replace(RE_PAGE_FOOTER, '|').split('|').map((p) => p.replace(/^[^\p{L}]+|[^\p{L}]+$/gu, ''))
     .every((p) => p === '' || isSignature(p) || isContactLine(p) || isLaboratoryName(p) || isPlaceName(p) || isOrdinaryLine(p));
   // the laboratory's name: two words of an organisation, or at the top of the page over its address or the patient's block; a lone "... Lab" right over a table is a section
   const letterhead = (text: string, index: number): boolean => isLaboratoryName(text)
