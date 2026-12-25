@@ -983,7 +983,7 @@ A failed group does not stop its part (`scripts/ci/run-groups.sh`, self-test `te
 | `upload` | a7_upload (driver, kill, stages, canary, lock across the picker) | 20 |
 | `suggestions` | a8_suggestions | 25 |
 | `duplicates` | a9_duplicates, a12_save_values, (nightly_slice3) | 27 |
-| `device` | calm_first_run, disclaimer, family_exits, a7_instrumented, pseudo-locale boot (quarantined), engine self-test | 23 |
+| `device` | calm_first_run, disclaimer, family_exits, guide_pictures (STORY-111, the pictures of the install guide), a7_instrumented, pseudo-locale boot (quarantined), engine self-test | 23, before guide_pictures (about 2 more, a guess) |
 | `corrections` | corrections (STORY-114: correct a value at both font sizes, Calm, secure window, viewer) | 22, not measured |
 | `corrections-rest` | corrections_rest (STORY-114: conflicts, failed save, missing source, remove report) | 20, not measured |
 | `appearance` | appearance (STORY-102 live checks; nightly also the night-mode and cold-start matrix), value_rows (STORY-107) | 20, a guess: neither group has run in CI |
