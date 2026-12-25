@@ -19,9 +19,10 @@ import { seedStorageWorld, storageEnv, type StorageWorld } from './helpers/stora
 let db: Awaited<ReturnType<typeof openDb>>; let w: World; let s: StorageWorld;
 beforeAll(async () => { requireEnv(); db = await openDb(); await db.exec(resetSql()); w = await buildWorld(db); s = await seedStorageWorld(db, w); storageEnv(); }, 180_000);
 beforeEach(async () => { await db.exec('delete from public.rate_limit_hits'); });
-// both switches ship off; this file proves the path with them on (the server's here, the device's in portsOf) and leaves the stored one off for the suites that follow on the same stack
-beforeAll(async () => { await db.exec('update app.settings set auto_accept_enabled = true'); });
-afterAll(async () => { await db?.exec('update app.settings set auto_accept_enabled = false'); await db?.close(); });
+// this file proves the path with both switches on (the server's here, the device's in portsOf) and sets the server's both ways; the value it found is put back afterwards, also when a test fails
+let found = '';
+beforeAll(async () => { found = (await db.rows('select auto_accept_enabled::text from app.settings'))[0]![0]!; await db.exec('update app.settings set auto_accept_enabled = true'); });
+afterAll(async () => { if (found) await db.exec(`update app.settings set auto_accept_enabled = ${found}`); await db?.close(); });
 
 const sha = (b: Uint8Array) => createHash('sha256').update(b).digest('hex');
 const api = createFamilyApi({ url: SUPABASE_URL, publishableKey: PUBLISHABLE_KEY });
