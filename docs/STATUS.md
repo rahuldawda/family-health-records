@@ -20,9 +20,9 @@ is unclear, and assumes nothing. Older history (slices 0 to 3, deploys 1 to 3): 
 - **Auto-accept is off on the server,** so every value read waits in "Values to check". See "Open owner decisions".
 
 ## Must be fixed before the first release (found 24 and 25 Dec)
-- **A scroll can still save a repeated report (009, 010, Android).** In the nightly run 51684946866 on d71c58d7, job 159775084030 (`android (duplicates)`),
-  STORY-009-font-scale only scrolled and the screen still ended on "Saved to ...". The same commit passed in run 51675146662, so it happens now and then.
-  #176 did not end it. The cause is not proven yet.
+- **At large text the report check screen could not be scrolled back to its top (009, Android).** Nightly run 51684946866 on d71c58d7, job 159775084030 (`android (duplicates)`),
+  STORY-009-font-scale: 22 swipes that start on the "Doctor" field did not bring the top into view. The same commit passed in run 51675146662. Nothing was saved. The cause is not proven yet;
+  if a swipe that starts on a text field does not scroll, a person meets it too.
 - **The keyboard does not always open by itself (014, 114, Android)** in "Change value" and under "Something else"; a tap opens it. Fix in work on `fix/change-value-keyboard`.
 
 ## Deploys: read before merging anything
@@ -38,7 +38,7 @@ is unclear, and assumes nothing. Older history (slices 0 to 3, deploys 1 to 3): 
 
 | PR | What | CI | New migration |
 | --- | --- | --- | --- |
-| [#176](https://github.com/rahuldawda/family-health-records/pull/176) | on "Check this value" a quick second press can no longer confirm the next value unseen, the answers keep their place, and a save error stands straight under them (014); names, units and "Undo" stay whole and in view at large text (014, 026, 114); most swipes that pressed a button on Android no longer do (009, 014; not all, see "Must be fixed before the first release"); an unread printed range shows its words and no status, and more forms are read (012, 015, 026, 028, 108); reload and Back in Trends (026); words typed under "Something else" are no longer lost on Android (114; on an emulator, before: 15 of 36 and 2 of 10 tries at 200% text, 2 of 9 at 100%; after: 0 of 41, run 51663953987). **Merged 24 Dec, 22:04 UTC** (d71c58d7) | 51663791403 on its head af736047, green | none |
+| [#176](https://github.com/rahuldawda/family-health-records/pull/176) | on "Check this value" a quick second press can no longer confirm the next value unseen, the answers keep their place, and a save error stands straight under them (014); names, units and "Undo" stay whole and in view at large text (014, 026, 114); a swipe is not a press on Android (009, 014); an unread printed range shows its words and no status, and more forms are read (012, 015, 026, 028, 108); reload and Back in Trends (026); words typed under "Something else" are no longer lost on Android (114; on an emulator, before: 15 of 36 and 2 of 10 tries at 200% text, 2 of 9 at 100%; after: 0 of 41, run 51663953987). **Merged 24 Dec, 22:04 UTC** (d71c58d7) | 51663791403 on its head af736047, green | none |
 | [#174](https://github.com/rahuldawda/family-health-records/pull/174) | the new page layout and the choice of Cool or Warm, light or dark (102 to 107); a trend opens at its top and Back returns to the pressed row (026); the picture of the row opens readable (014); the values table does not scroll sideways (015). Holds #173 (Android test dependencies without Maven downloads). **Merged 24 Dec, 12:41 UTC** (c7321be8) | 51574790312, one Android part on its second attempt (Maestro lost the emulator before the first step) | none |
 | [#171](https://github.com/rahuldawda/family-health-records/pull/171) | correcting a charted value with a reason, and its record (113, 114, 059, 087 AC10); the same report as another file (010); removal on request in the database and the runbook (112 AC7); "Not optimised" only after a real failure (006); no High or Low for a result in words (014). **Merged 24 Dec, 08:42 UTC** (6d06f16d) | 51541031314, green | `108000`, `109000` |
 
