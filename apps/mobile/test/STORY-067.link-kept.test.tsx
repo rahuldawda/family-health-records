@@ -14,10 +14,14 @@ const h = vi.hoisted(() => {
     group: 'g1', held: null as null | Promise<void>, deletion: 'none', session: true, confirmed: true, lookChosen: true,
     savedCopy: 'ready', aboutFails: false, consent: null as unknown, aboutHeld: null as null | Promise<void>, google: null as null | Promise<void>, googleAnswer: { ok: true, idToken: 'id', nonce: 'n' } as unknown,
     join: null as null | Promise<void>, joinAnswer: { ok: true } as unknown, owesStep: false, asked: 0, exchangeError: null as null | { message: string }, ack: null as null | Promise<void>,
+    // one step the server or the phone has not answered: only the first call of it waits, and it answers with what was true when it was asked
+    slow: {} as Record<string, Promise<void> | undefined>, statusAsked: 0, statusLost: false,
+    prepare: { ok: true } as unknown, saved: 'saved', record: null as null | { ok: false; code: string },
   };
+  const take = async (step: string) => { const w = server.slow[step]; delete server.slow[step]; await w; };
   const net = { online: true };
   const links = { open: null as null | ((url: string, source: string) => void) };
-  return { ME, rt, stubs, auth, server, net, links, back, previews };
+  return { ME, rt, stubs, auth, server, net, links, back, previews, take };
 });
 
 vi.mock('react', async (real) => {
@@ -52,7 +56,7 @@ vi.mock('react-i18next', () => { const t = (k: string) => k; return { useTransla
 vi.mock('expo-constants', () => ({ default: { expoConfig: {} } }));
 vi.mock('expo-linking', () => ({ addEventListener: () => ({ remove() {} }), getInitialURL: async () => null, getLinkingURL: () => null }));
 vi.mock('../src/useOnline.ts', () => ({ useOnline: () => h.net.online }));
-vi.mock('../src/online.ts', () => ({ phoneOnline: async () => h.net.online }));
+vi.mock('../src/online.ts', () => ({ phoneOnline: async () => { const online = h.net.online; await h.take('phone'); return online; } }));
 vi.mock('../src/engine-temps.ts', () => ({ sweepEngineTemps: () => {}, sweepSettledWithin: async () => {} }));
 vi.mock('../modules/fhr-http-cache/index.ts', () => ({ purgeHttpCache: () => {} }));
 vi.mock('../src/useFamilyRole.ts', () => ({ useFamilyRole: () => null }));
@@ -61,7 +65,7 @@ vi.mock('../src/services.ts', () => {
   const nothing = async () => null;
   return {
     DELETE_PAGE_URL: null, inviteOrigins: ['https://x.test'], saf: {}, backend: { myPrivacyConsent: async () => ({ textVersion: (await import('@fhr/core')).CONSENT_VERSIONS.privacy_notice, grantedAt: '2026-01-01T00:00:00Z' }), invitePreviewDetailed: async (token: string) => (h.previews.push(token[0]!), { result: { ok: true, familyName: 'F', inviterFirstName: 'A', memberCount: 2 }, status: 200 }) },
-    google: { getIdToken: async () => { h.server.asked++; await h.server.google; return h.server.googleAnswer; } }, exportSource: () => ({}), exportLeftover: {}, secureWindow: { enter: async () => true, leave: async () => {} },
+    google: { getIdToken: async () => { h.server.asked++; const answer = h.server.googleAnswer; await h.take('google'); await h.server.google; return answer; } }, exportSource: () => ({}), exportLeftover: {}, secureWindow: { enter: async () => true, leave: async () => {} },
     supabase: {
       auth: {
         getSession: async () => ({ data: { session: h.server.session ? { access_token: token } : null } }),
@@ -72,22 +76,22 @@ vi.mock('../src/services.ts', () => {
       },
     },
     familyApi: {
-      deletionStatus: async () => (h.net.online ? { state: h.server.deletion } : null),
-      getAboutYou: async () => { await h.server.aboutHeld; if (h.server.aboutFails) return { ok: false, status: 500, code: 'failed' }; return { ok: true, about: { confirmed: h.server.confirmed, fullName: '', dateOfBirth: null } }; },
-      consentState: async () => h.server.consent,
-      recordConsentAgain: async () => { h.server.consent = null; return { ok: true }; },
+      deletionStatus: async () => { h.server.statusAsked++; const st = h.net.online && !h.server.statusLost ? { state: h.server.deletion } : null; await h.take('status'); return st; },
+      getAboutYou: async () => { const { confirmed, aboutFails } = h.server; await h.take('about'); await h.server.aboutHeld; if (aboutFails) return { ok: false, status: 500, code: 'failed' }; return { ok: true, about: { confirmed, fullName: '', dateOfBirth: null } }; },
+      consentState: async () => { const c = h.server.consent; await h.take('consent'); return c; },
+      recordConsentAgain: async () => { const no = h.server.record; await h.take('record'); if (no) return no; h.server.consent = null; return { ok: true }; },
       writeUiMode: async () => true,
-      cancelDeletion: async () => { h.server.deletion = 'none'; return 'ok'; },
+      cancelDeletion: async () => { await h.take('cancel'); h.server.deletion = 'none'; return 'ok'; },
       loadGroupState: async () => { const group = h.server.group; await h.server.held; return { ok: true, state: { groupId: group, approvedLeaves: [] } }; },
-      loadFamilyRows: async () => ({ ok: false }), readPersonChoice: nothing, readUiMode: async () => ({ mode: 'standard', chosen: h.server.lookChosen }), offlineEmergencyCards: async () => ({ ok: false }),
+      loadFamilyRows: async () => { await h.take('rows'); return { ok: false }; }, readPersonChoice: nothing, readUiMode: async () => { const chosen = h.server.lookChosen; await h.take('look'); return { mode: 'standard', chosen }; }, offlineEmergencyCards: async () => ({ ok: false }),
     },
     deviceAuth: () => ({ screenLockState: async () => 'secure', authenticate: async () => 'success' }),
     lockPreference: { load: async () => false, save: async () => {} },
     groupStore: { load: async () => ({ accountId: h.ME, groupId: 'g1', since: '2026-01-01T00:00:00Z' }), save: async () => {}, clear: async () => {} },
-    offlineLocal: { load: async () => ({ look: 'standard', ownProfileId: 'own' }), save: async () => {}, clear: async () => {} },
+    offlineLocal: { load: async () => { await h.take('saved'); return { look: 'standard', ownProfileId: 'own' }; }, save: async () => {}, clear: async () => {} },
     ackLocal: { clear: async () => {} },
     disclaimerAck: { due: async () => h.server.owesStep, flush: async () => {}, check: nothing, acknowledge: async () => { await h.server.ack; return 'done'; } },
-    offlineRuntime: Promise.resolve({ store: { ids: async () => [], sync: async () => {} }, session: { generation: () => 1, start: async () => h.server.savedCopy, profileLeft: async () => {}, end: async (_reason: string, next: () => void) => { next(); } } }),
+    offlineRuntime: Promise.resolve({ store: { ids: async () => [], sync: async () => {} }, session: { generation: () => 1, start: async () => { await h.take('start'); return h.server.savedCopy; }, profileLeft: async () => {}, end: async (_reason: string, next: () => void) => { next(); } } }),
   };
 });
 vi.mock('../src/AboutYouScreen.tsx', () => h.stubs('AboutYouScreen'));
@@ -129,8 +133,8 @@ vi.mock('../src/review/ReviewHost.tsx', () => h.stubs('ReviewHost'));
 vi.mock('../src/review/useReview.ts', () => ({ dropReviewHold: () => {}, flushReviewForSignOut: async () => {} }));
 
 vi.mock('../src/early-links.ts', () => ({ subscribeLinks: (fn: (url: string, source: string) => void) => { h.links.open = fn; return () => { h.links.open = null; }; } }));
-vi.mock('../src/join-ports.ts', () => ({ mobileJoinPorts: () => ({ prepareInvite: async () => ({ ok: true }), redeemInvite: async () => { await h.server.join; return h.server.joinAnswer; }, discardSession: async () => { h.auth.event?.('SIGNED_OUT'); } }) }));
-vi.mock('@fhr/core', async (real) => ({ ...(await real<typeof import('@fhr/core')>()), saveAboutReadBack: async () => { h.server.confirmed = true; return { ok: true, status: 'saved' }; } }));
+vi.mock('../src/join-ports.ts', () => ({ mobileJoinPorts: () => ({ prepareInvite: async () => h.server.prepare, redeemInvite: async () => { await h.server.join; return h.server.joinAnswer; }, discardSession: async () => { h.server.session = false; h.auth.event?.('SIGNED_OUT'); } }) }));
+vi.mock('@fhr/core', async (real) => ({ ...(await real<typeof import('@fhr/core')>()), saveAboutReadBack: async () => { const status = h.server.saved; await h.take('save'); h.server.confirmed = true; return { ok: true, status }; } }));
 const { AppRoot } = await import('../src/AppRoot.tsx');
 
 type El = { type: unknown; props: Record<string, unknown> };
@@ -167,7 +171,7 @@ const AGREE = { familyCanSee: true, withdrewBefore: false, privacyNotice: { need
 
 beforeEach(() => {
   Object.assign(h.rt, { cells: [], at: 0, dirty: false, effects: [], between: null }); h.auth.event = null; h.links.open = null; h.net.online = true; h.back.press = null; h.previews.length = 0;
-  Object.assign(h.server, { group: 'g1', held: null, deletion: 'none', session: true, confirmed: true, lookChosen: true, savedCopy: 'ready', aboutFails: false, consent: null, aboutHeld: null, google: null, googleAnswer: { ok: true, idToken: 'id', nonce: 'n' }, join: null, joinAnswer: { ok: true }, owesStep: false, asked: 0, exchangeError: null, ack: null });
+  Object.assign(h.server, { group: 'g1', held: null, deletion: 'none', session: true, confirmed: true, lookChosen: true, savedCopy: 'ready', aboutFails: false, consent: null, aboutHeld: null, google: null, googleAnswer: { ok: true, idToken: 'id', nonce: 'n' }, join: null, joinAnswer: { ok: true }, owesStep: false, asked: 0, exchangeError: null, ack: null, slow: {}, statusAsked: 0, statusLost: false, prepare: { ok: true }, saved: 'saved', record: null });
 });
 
 describe('STORY-067 a member who opens an invite link before Home', () => {
@@ -637,5 +641,138 @@ describe('STORY-067 a sign-in never carries one account into another', () => {
     expect(shown()).toBe('ConsentFlowScreen');
     await ack.done();
     expect(shown()).toBe('HomeScreen');
+  });
+});
+
+/** Holds one step of account A, so it answers only after the next account is on the phone. */
+const slow = (step: string) => { const x = hold(); h.server.slow[step] = x.wait; return x; };
+/** A's session ends; B signs in and stops at "About you", or on the waiting screen with its check still running. */
+const nextAccount = async (at: 'aboutYou' | 'waiting') => {
+  await serverSignsOut();
+  Object.assign(h.server, { confirmed: at !== 'aboutYou', deletion: 'none', consent: null, lookChosen: true, aboutFails: false, statusLost: false });
+  h.net.online = true;
+  if (at === 'waiting') h.server.slow.about = hold().wait;
+  await call('SignInScreen', 'onContinueWithGoogle');
+  expect(shown()).toBe(at === 'aboutYou' ? 'AboutYouScreen' : 'GateWaiting');
+};
+const stillWaiting = () => { expect(shown()).toBe('GateWaiting'); expect(find('GateWaiting')!.props.failed).toBe(false); };
+
+describe('STORY-067 a late answer for an earlier account chooses nothing for the next one', () => {
+  const cases: [string, string, Partial<typeof h.server> & { online?: boolean }, 'aboutYou' | 'waiting'][] = [
+    ['the deletion status (a deletion pending)', 'status', { deletion: 'cancellable' }, 'waiting'],
+    ['the deletion status (unreadable)', 'status', { statusLost: true }, 'waiting'],
+    ['"is the phone online" after an unreadable status', 'phone', { statusLost: true }, 'waiting'],
+    ['the saved copy, read with no connection', 'saved', { online: false }, 'aboutYou'],
+    ['About you (confirmed)', 'about', {}, 'aboutYou'],
+    ['About you (failed)', 'about', { aboutFails: true }, 'waiting'],
+    ['the consent check', 'consent', { consent: AGREE }, 'aboutYou'],
+    ['the family rows for "agree again"', 'rows', { consent: AGREE }, 'aboutYou'],
+    ['the look', 'look', {}, 'aboutYou'],
+  ];
+  it.each(cases)('STORY-067 late: %s', async (_name, step, a, b) => {
+    const { online = true, ...server } = a;
+    h.net.online = online; Object.assign(h.server, server);
+    const late = slow(step);
+    await start();
+    await nextAccount(b);
+    await late.done();
+    if (b === 'waiting') stillWaiting(); else expect(shown()).toBe('AboutYouScreen');
+  });
+
+  it('STORY-067 late: the saved cards being made ready; the older run asks nothing more', async () => {
+    const late = slow('start');
+    await start();
+    await nextAccount('aboutYou');
+    const asked = h.server.statusAsked;
+    await late.done();
+    expect(h.server.statusAsked).toBe(asked);
+    expect(shown()).toBe('AboutYouScreen');
+  });
+
+  it('STORY-067 late: the check of the joined account, after a slow sign-in has ended as another', async () => {
+    h.server.session = false;
+    const google = slow('google');
+    await start();
+    await call('SignInScreen', 'onContinueWithGoogle');
+    await call('SignInScreen', 'onUseInvite');
+    await call('UseInviteScreen', 'onToken', 'B'.repeat(43));
+    await call('InviteScreen', 'onJoin');
+    const late = slow('about');
+    await call('ConsentFlowScreen', 'onAcknowledged', {});
+    h.server.confirmed = false;
+    await google.done();
+    expect(shown()).toBe('AboutYouScreen');
+    await late.done();
+    expect(shown()).toBe('AboutYouScreen');
+  });
+
+  it.each(['saved', 'under_18'])('STORY-067 late: "About you" of the earlier account answered "%s"', async (answer) => {
+    h.server.confirmed = false; h.server.saved = answer;
+    await start();
+    const late = slow('save');
+    await call('AboutYouScreen', 'onContinue', { full_name: 'Asha', date_of_birth: '1990-01-01' });
+    await nextAccount('aboutYou');
+    await late.done();
+    expect(shown()).toBe('AboutYouScreen');
+    expect(find('AboutYouScreen')!.props.status).toBe('idle');
+    expect(h.server.session).toBe(true);
+  });
+
+  it('STORY-067 late: "Keep my account" of the earlier account', async () => {
+    h.server.deletion = 'cancellable';
+    await start();
+    const late = slow('cancel');
+    await call('DeletionPendingScreen', 'onKeep');
+    await nextAccount('waiting');
+    await late.done();
+    stillWaiting();
+  });
+
+  it('STORY-067 late: "agree again" of the earlier account, answered with a newer text', async () => {
+    h.server.consent = AGREE; h.server.record = { ok: false, code: 'consent_outdated' };
+    await start();
+    const late = slow('record');
+    await agreeNow();
+    await nextAccount('waiting');
+    await late.done();
+    stillWaiting();
+  });
+});
+
+describe('STORY-067 a join that fails while someone is signed in', () => {
+  /** The first Google sign-in ends while the join still waits for Google. */
+  const overtakenJoin = async (joinAnswer: unknown) => {
+    h.server.session = false;
+    const first = slow('google');
+    await start();
+    await call('SignInScreen', 'onContinueWithGoogle');
+    await call('SignInScreen', 'onUseInvite');
+    await call('UseInviteScreen', 'onToken', 'B'.repeat(43));
+    await call('InviteScreen', 'onJoin');
+    const second = slow('google');
+    h.server.googleAnswer = joinAnswer;
+    await call('ConsentFlowScreen', 'onAcknowledged', {});
+    await first.done();
+    expect(shown()).toBe('HomeScreen');
+    await second.done();
+  };
+  const OK = { ok: true, idToken: 'id', nonce: 'n' };
+
+  it.each(['no_network', 'cancelled', 'failed'])('STORY-067 Google answers "%s": the person stays where they are', async (reason) => {
+    await overtakenJoin({ ok: false, reason });
+    expect(shown()).toBe('HomeScreen');
+  });
+
+  it('STORY-067 the invite is refused before the join signs in: the same', async () => {
+    h.server.prepare = { ok: false, status: 409, code: 'invite_used' };
+    await overtakenJoin(OK);
+    expect(shown()).toBe('HomeScreen');
+  });
+
+  it('STORY-067 refused after the join signed in: that session is ended, and the sign-in screen shows', async () => {
+    h.server.joinAnswer = { ok: false, status: 409, code: 'invite_used' };
+    await overtakenJoin(OK);
+    expect(h.server.session).toBe(false);
+    expect(shown()).toBe('SignInScreen');
   });
 });
