@@ -195,8 +195,8 @@ export function namesAnotherSample(lines: readonly string[]): boolean {
 /** A label about the material, at the start of a line or cell (a reference's "source:" further in is not one). */
 const MATERIAL_LABEL = new RegExp('(?:^|[,;|]\\s*)(?:(?:sample|specimen|material|collection|body) )?(?:(?:source|fluid|site)(?: (?:type|name))?(?: of (?:the )?(?:sample|specimen|material|fluid|collection))?'
   + '|(?:type|nature|source|kind|site) of (?:the )?(?:body )?(?:sample|specimen|material|fluid|collection))\\s*[:=|(\\u2013\\u2014-]', 'i');
-const materialWords = specimenWords.specimens.flatMap((s) => s.words.map(nameKey)).sort((a, b) => b.length - a.length);
-/** The whole line is made of the specimen list's words ("Pleural Fluid", "CSF"): no heading says more, so the file holds. Running text that mentions one does not count. */
+const materialWords = [...specimenWords.specimens.flatMap((s) => s.words), ...specimenWords.aloneWords].map(nameKey).sort((a, b) => b.length - a.length);
+/** The whole line is made of the specimen list's words and its `aloneWords` ("Pleural Fluid", "CSF", "Bile"): no heading says more, so the file holds. Running text that mentions one does not count. */
 function isMaterialAlone(line: string): boolean {
   let rest = ` ${nameKey(line)} `;
   if (rest.trim() === '' || IGNORED.has(rest.trim())) return false;
