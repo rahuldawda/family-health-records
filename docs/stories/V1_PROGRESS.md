@@ -3,7 +3,7 @@
 Owner: requirements-analyst. The daily report uses the numbers from this file. Last count: **24 Dec 2026, about 10:40 UTC**, `main` with PR #171 (6d06f16d) and the code of PR #174 (dbf0eb39).
 The full check was at c67b2425; since then only the cells of the merged PRs were checked. On **25 Dec 2026** (`main` f2641491, with #174 to #178) no cell
 changed; only the reasons below were rewritten after the owner's decisions OD-040 to OD-044. **Later on 25 Dec 2026:** 007 with #179 (merged), 091 with #180, 117 and 013
-with #181. The table holds from the merge of #181 on (its CI must be green and its backend deploy must pass).
+with #181. #181 is merged and its backend deploy passed (run 51770966224), so the table holds. #182 to #185 change no cell.
 v1 is what OD-026 says, plus OD-036 to OD-044. The states come from reading code, tests and CI results; nobody ran the app for this count.
 
 ## Counting rule
@@ -136,7 +136,7 @@ The first four rows are done with #179, #180 and #181. **The two cells left, 111
 | 117 confident values | web, Android, backend (3) | AC1 to AC6: the switch is off | One PR with the migration that turns the switch on, the pgTAP file, the web and Android flows, the changed tests that expect "off", the floor of G28 (107 and 102, none wrong) with its output, and security's confirmation | After the merge: see that the backend deploy passed. No release is needed | 164 |
 | 013 confident or doubtful | web, Android (2) | AC1: accepted without a person | Nothing of its own: the PR of 117 | Nothing | 166 |
 | 091 consent | web, Android (2) | AC9: open places in the texts for a managed adult and for a child (the region of the file storage; the name and email of the contact) | New text versions without an open place. The contact itself is never in git (OD-044): the text says where the app shows it. The check with `FHR_RELEASE_GATES=1` passes | **Owner:** approves the texts before the merge, and confirms the storage region | 168 |
-| 111 install guide | Android (1) | AC7: two marked places | The web address and the pictures in the guide. The check with `FHR_RELEASE_GATES=1` passes | **Owner:** gives the web address (it comes with the Cloudflare project). **Team:** pictures of the finished app on an emulator, with invented names | 169 |
+| 111 install guide | Android (1) | AC7: two marked places | The web address and the pictures in the guide. The check with `FHR_RELEASE_GATES=1` passes | **Owner:** gives the web address (it comes with the Cloudflare project). **Team:** pictures of the finished app on an emulator, with invented names (the flow that takes them is merged with #182) | 169 |
 | 067 join | Android (1) | AC10, v1 part: the App Link is built but off | The package id of OD-043, and a step in `deploy-web.yml` that publishes `/.well-known/assetlinks.json` | **Owner:** makes the Cloudflare project and the signing key, and sets `WEB_ORIGIN` and `ANDROID_APP_LINK_CERT_SHA256`. **Then:** the web app is deployed and `release.yml` makes the signed APK, which needs every release setting, the sign-offs of compliance and rows 091 and 111. On a real phone a link tapped in WhatsApp opens the invite screen | 170 |
 
 "Then" is the total if the rows are finished in this order. 067 is last for a reason: the release run stops while 091 or 111 is not finished.

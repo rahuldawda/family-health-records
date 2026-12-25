@@ -1,4 +1,4 @@
-# Status (25 Dec 2026, after #181 and #183)
+# Status (25 Dec 2026, after #185: no PR is open)
 
 The team merges each open PR once it is green and reviewed (owner's go-ahead, 23 Dec 2026), reports progress every day, asks when a requirement
 is unclear, and assumes nothing. Older history (slices 0 to 3, deploys 1 to 3): [archive/STATUS-2026-12-20.md](archive/STATUS-2026-12-20.md).
@@ -21,8 +21,8 @@ is unclear, and assumes nothing. Older history (slices 0 to 3, deploys 1 to 3): 
   signed app, then a tap in WhatsApp on a real phone.
 - **Values without a check are on** from the merge of #181 (STORY-117, OD-036, OD-040): the server switch goes on with migration `20261222110000`. How to turn it off, and how to send
   accepted values back to be checked: `docs/architecture/auto-accept-floors.md` section 6.
-- **The privacy and consent words of version 1** are approved by the owner (OD-045) and in the code with #180. They are not published: the sign-off lines follow when #181 is live, the
-  contact is set as a build value and the hosted set-up is checked.
+- **The privacy and consent words of version 1** are approved by the owner (OD-045) and in the code with #180. They are not published: #181 is live, and the sign-off lines follow when the
+  contact is set as a build value and the hosted set-up is checked (both need the owner).
 - **"Values to check" stands above the results on Home while a value waits** (OD-046, web and Android, Standard and Calm; beside the results on a wide Standard web page). With it: a refused save no longer
   makes the card vanish from Home, a slow save no longer pulls a person back to Home from another screen, and "Try again" on the count no longer moves the results.
 - **Common report titles** ("Lab Report", "Diagnostic Report", ...) no longer make a report's values wait (#183). Measured on test reports only; real reports still have to be tried on a phone.
@@ -35,8 +35,8 @@ is unclear, and assumes nothing. Older history (slices 0 to 3, deploys 1 to 3): 
 
 ## Deploys: read before merging anything
 - A merge to `main` that touches `backend/supabase/**` or `.github/workflows/deploy-backend.yml` **deploys to the hosted Supabase project at once**
-  (`deploy-backend.yml`; no approval step was seen). Last one: run 51759244895 on 0cbe23ed (#179), success.
-- **#171 deployed two migrations:** `20261222108000` (STORY-113 and 114) and `109000` (STORY-112). #174 and #176 have none and deploy nothing; #177 has none but put the same functions out again; #179 has none either. **#181 deploys two:** `20261222110000` (the switch) and `20261222111000` (the way back). #180 has none.
+  (`deploy-backend.yml`; no approval step was seen). Last one: run 51770966224 on 848b9610 (#181), success; #182 to #185 deploy nothing.
+- **#171 deployed two migrations:** `20261222108000` (STORY-113 and 114) and `109000` (STORY-112). #174 and #176 have none and deploy nothing; #177 has none but put the same functions out again; #179 has none either. **#181 deployed two:** `20261222110000` (the switch) and `20261222111000` (the way back). #180 has none.
 - The web app and the APK deploy only by hand (`deploy-web.yml` and `release.yml`, `workflow_dispatch`; production web needs the owner's approval).
   Docs-only merges deploy nothing. No release has been made.
 - **After a restore, don't run `purge.yml`** before the open deletion requests are settled with the owner (`docs/ops/RESTORE.md`). No restore has been run on the hosted project.
@@ -46,6 +46,12 @@ is unclear, and assumes nothing. Older history (slices 0 to 3, deploys 1 to 3): 
 
 | PR | What | CI | New migration |
 | --- | --- | --- | --- |
+| [#185](https://github.com/rahuldawda/family-health-records/pull/185) | "Values to check" stands above the results on Home while a value waits (OD-046; 120, 028, 117, web and Android); a refused save keeps the card, a slow save no longer pulls a person back to Home, "Try again" no longer moves the results. **Merged 25 Dec, 17:06 UTC** (912409d5) | 51808091973 on its head 8f5f1eff, green | none |
+| [#182](https://github.com/rahuldawda/family-health-records/pull/182) | the install guide's pictures are taken on the emulator, with made-up data, and checked for cut edges (111). The web address and the last pictures are still to come. **Merged 25 Dec, 16:42 UTC** (627f765d) | 51806009628 on its head 58a3b453, green | none |
+| [#184](https://github.com/rahuldawda/family-health-records/pull/184) | CI only: one more try when the Android test driver does not start; longer time limits for two groups of flows; the security scan no longer uploads the copy of its database it does not need, which had hung. **Merged 25 Dec, 15:18 UTC** (251e641c) | 51799063041 on its head f33be543, green | none |
+| [#183](https://github.com/rahuldawda/family-health-records/pull/183) | common report titles no longer make a report's values wait; long lines are read cell by cell (117). **Merged 25 Dec, 13:10 UTC** (7a0d8331) | 51780243822 on its head b858d89f, green | none |
+| [#181](https://github.com/rahuldawda/family-health-records/pull/181) | values the app is sure of go into the charts without a check (117, 013; OD-036, OD-040). **Merged 25 Dec, 10:31 UTC** (848b9610); its merge turned the switch on in the hosted database | 51764116954 on its head 225bc709, green | `110000`, `111000` |
+| [#180](https://github.com/rahuldawda/family-health-records/pull/180) | the privacy and consent words of version 1, approved by the owner (091; OD-045). **Merged 25 Dec, 09:17 UTC** (38937eeb) | 51751518549 on its head 2c797322, green | none |
 | [#179](https://github.com/rahuldawda/family-health-records/pull/179) | the owner's decisions OD-040 to OD-044; the real package id; only blank pages are removed (007); an invite link waits while a screen holds unsaved work, and the release publishes the file that lets a link open the app (067); true words in an empty health summary (028) and small web faults (014, 015); three tests that failed by chance. **Merged 25 Dec, 08:59 UTC** (0cbe23ed) | 51751411619 on its head 3ceae770, green | none |
 | [#178](https://github.com/rahuldawda/family-health-records/pull/178) | Android text fields: a swipe that starts on a field with long text scrolls the page, and the keyboard opens by itself in "Change value" and "Something else" (009, 014, 114); the test set-up closes the app before it empties the database (a deadlock stopped one Android part); 24 more Android flows are protected. **Merged 25 Dec, 04:10 UTC** (f2641491) | 51715372642 on its head e7a0354b, green | none |
 | [#176](https://github.com/rahuldawda/family-health-records/pull/176) | on "Check this value" a quick second press can no longer confirm the next value unseen, the answers keep their place, and a save error stands straight under them (014); names, units and "Undo" stay whole and in view at large text (014, 026, 114); buttons that save, confirm or delete ignore a press that ends far from where it began, as a precaution (009, 014, Android; the test failure behind it, job log of 24 Dec, turned out to be a screen that did not scroll); an unread printed range shows its words and no status, and more forms are read (012, 015, 026, 028, 108); reload and Back in Trends (026); words typed under "Something else" are no longer lost on Android (114; on an emulator, before: 15 of 36 and 2 of 10 tries at 200% text, 2 of 9 at 100%; after: 0 of 41, run 51663953987). **Merged 24 Dec, 22:04 UTC** (d71c58d7) | 51663791403 on its head af736047, green | none |
@@ -56,13 +62,12 @@ is unclear, and assumes nothing. Older history (slices 0 to 3, deploys 1 to 3): 
 Before that: [#172](https://github.com/rahuldawda/family-health-records/pull/172) (docs), [#170](https://github.com/rahuldawda/family-health-records/pull/170) (values saved with a report, with #167, #168 and #169) on 24 Dec;
 [#166](https://github.com/rahuldawda/family-health-records/pull/166) (the order of Home) and all PRs before it by 23 Dec. Their rows are in the history of this file (7130985f).
 
-**CI on `main`:** f2641491 (#178, run 51722382899) is complete and green.
+**CI on `main`:** 251e641c (#184, run 51805979389) is complete and green. Two runs before it were not. On 7a0d8331 (#183, run 51790259496) the security scan hung and one Android flow ran into its time limit; both fixed with #184.
+On 848b9610 (#181, run 51770966210) an Android flow had too little time to scroll to the "Values to check" card at 200% text (job 160065962349); fixed with #183.
+The runs on 627f765d (#182, 51816342268) and 912409d5 (#185, 51819276239) had not finished when this was written.
 
-## In review, in merge order
-Every required check green on the head that merges, and the reviews of docs/team/TEAM_LEAD.md recorded against that head. A claim in this file is not a review.
-
-1. [#180](https://github.com/rahuldawda/family-health-records/pull/180): the privacy and consent words of version 1.
-2. [#181](https://github.com/rahuldawda/family-health-records/pull/181), which holds this text: values without a check. **Its merge turns the switch on in the hosted database at once.**
+## In review
+Nothing. A PR merges when every required check is green on the head that merges, and the reviews of docs/team/TEAM_LEAD.md are recorded against that head. A claim in this file is not a review.
 
 Left to v1.1 (OD-042): `feat/story-067-invite-scanner`. Waiting for the owner: `fix/story-051-offline-expired-session`.
 
@@ -113,7 +118,7 @@ Answered on 25 Dec: the floor for values without a check (OD-040), which pages a
 - **Working method:** the CI split; the pre-guard rule for `>`. **Counsel (OD-030, OD-031):** transfers abroad and the 12-month deletion record are UNVERIFIED.
 
 ## Daily and nightly runs
-`purge` (51578487063) and `keep-alive` (51566919023) last succeeded on 24 Dec. `backup` and `usage` are skipped (settings). The nightly `ci` of 24 Dec (51684946866, on d71c58d7) was red: the swipe
+`purge` (51779465015) and `keep-alive` (51772496263) last succeeded on 25 Dec. `backup` and `usage` are skipped (settings). The nightly `ci` of 24 Dec (51684946866, on d71c58d7) was red: the swipe
 that did not scroll, fixed with #178. The full run on `main` after #178 (51722382899, f2641491) is green. The next nightly run had not started when this was written.
 
 ## Unapplied test amendments
