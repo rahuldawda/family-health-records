@@ -34,6 +34,11 @@ const PLAN = [
     "replace('-', '-\\u200b')",
     "replace(/-(?=\\d)/, '-\\u200b')",
     1
+   ],
+   [
+    "    expect(render(<ConsentSettings agreedAt=\"2026-12-19T10:00:00Z\" policyVersion={CONSENT_VERSIONS.privacy_notice} onOpenPolicy={noop} onDeleteAccount={noop} />)).toContain(drawn);",
+    "    expect(render(<ConsentSettings agreedAt=\"2026-12-19T10:00:00Z\" policyVersion=\"privacy-8bec595e\" onOpenPolicy={noop} onDeleteAccount={noop} />)).toContain('privacy-8bec595e'.replace('-', \"-\\u200b\"));",
+    1
    ]
   ]
  ],
@@ -98,6 +103,11 @@ const PLAN = [
    [
     "replace('-', '-<wbr/>')",
     "replace(/-(?=\\d)/, '-<wbr/>')",
+    1
+   ],
+   [
+    "    expect(render(<ConsentSettings agreedAt=\"2026-12-19T10:00:00Z\" policyVersion={CONSENT_VERSIONS.privacy_notice} onDeleteAccount={() => {}} />)).toContain(drawn);",
+    "    expect(render(<ConsentSettings agreedAt=\"2026-12-19T10:00:00Z\" policyVersion=\"privacy-8bec595e\" onDeleteAccount={() => {}} />)).toContain('privacy-8bec595e'.replace('-', \"-<wbr/>\"));",
     1
    ]
   ]
@@ -679,6 +689,16 @@ const PLAN = [
     "managed-985a8bdb",
     "managed-7fd51e33",
     3
+   ]
+  ]
+ ],
+ [
+  "packages/i18n/test/STORY-006.upload-keys.test.ts",
+  [
+   [
+    "blank or graph",
+    "blank",
+    1
    ]
   ]
  ]
