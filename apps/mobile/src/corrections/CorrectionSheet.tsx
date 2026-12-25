@@ -24,6 +24,7 @@ import { usePointWords } from '../trends/words.ts';
 import { correctionsApi } from './api.ts';
 import { saidValue, signId, signSpoken, signWord, tidy } from './words.ts';
 import { stillPress } from '../still-press.ts';
+import { ScrollOverField } from '../scroll-over-field.ts';
 
 export interface CorrectionSheetProps {
   valueId: string;
@@ -385,12 +386,14 @@ function Why(p: StepProps & { v: CorrectionValue }) {
       {st.reasonCode === 'other' ? (
         <View ref={reasonField} testID="reason-text-group" collapsable={false}>
           <Text style={[sc.body, { color: c.onSurface, marginTop: space[3], marginBottom: space[1], fontWeight: '700' }]}>{t('changes.reasonText')}</Text>
-          <FocusOnOpen open>
-            <TextInput
-              testID="reason-text" accessibilityLabel={t('changes.reasonText')} value={st.reasonText} onChangeText={(x) => store.setReasonText(x)} multiline editable={!st.saving} autoComplete="off" importantForAutofill="no"
-              style={{ minHeight: sc.calm ? size.targetCalm : size.targetMain, maxHeight: 4 * sc.body.lineHeight, fontSize: sc.body.fontSize, color: c.onSurface, borderRadius: radius.sm, borderWidth: 2, borderColor: issue && issue.kind !== 'missing' ? c.error : c.outline, paddingHorizontal: space[3], textAlignVertical: 'top' }}
-            />
-          </FocusOnOpen>
+          <ScrollOverField>
+            <FocusOnOpen open>
+              <TextInput
+                testID="reason-text" accessibilityLabel={t('changes.reasonText')} value={st.reasonText} onChangeText={(x) => store.setReasonText(x)} multiline editable={!st.saving} autoComplete="off" importantForAutofill="no"
+                style={{ minHeight: sc.calm ? size.targetCalm : size.targetMain, maxHeight: 4 * sc.body.lineHeight, fontSize: sc.body.fontSize, color: c.onSurface, borderRadius: radius.sm, borderWidth: 2, borderColor: issue && issue.kind !== 'missing' ? c.error : c.outline, paddingHorizontal: space[3], textAlignVertical: 'top' }}
+              />
+            </FocusOnOpen>
+          </ScrollOverField>
           <Text testID="reason-text-note" style={[sc.body, { color: c.onSurfaceVariant, marginTop: space[1] }]}>{t('changes.reasonNote')}</Text>
           {counting ? <Text testID="reason-text-left" style={[sc.body, { color: c.onSurfaceVariant }]}>{leftWords}</Text> : null}
           {error && issue?.kind !== 'missing' ? <Shown seq={st.focusSeq} from={reasonField}><ErrorLine quiet testID="reason-text-error">{error}</ErrorLine></Shown> : null}

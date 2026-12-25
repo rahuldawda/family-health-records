@@ -11,6 +11,7 @@ import { groupLabel, presetLabel } from './labels.ts';
 import { usePointWords } from './words.ts';
 import type { RowRef } from './scroll.ts';
 import { MarkerName } from '../MarkerName.tsx';
+import { ScrollOverField } from '../scroll-over-field.ts';
 
 /** What the host's "Add a report" flow hands a page (the same as the Home entry). */
 export interface TrendsAddReport { canAdd: boolean; unavailable?: boolean; onOpen: () => void; focusKey?: number }
@@ -123,7 +124,9 @@ export function TrendsTab(p: TrendsTabProps) {
     <>
       {presetCards}
       <Text style={{ ...body, marginTop: space[3] }}>{t('trends.search')}</Text>
-      <TextInput testID="trends-search" accessibilityLabel={t('trends.search')} value={p.query} onChangeText={p.onQuery} autoCorrect={false} style={{ ...body, minHeight: 56, borderWidth: 2, borderColor: c.outline, borderRadius: radius.md, paddingHorizontal: space[3], marginBottom: space[2] }} />
+      <ScrollOverField>
+        <TextInput testID="trends-search" accessibilityLabel={t('trends.search')} value={p.query} onChangeText={p.onQuery} autoCorrect={false} style={{ ...body, minHeight: 56, borderWidth: 2, borderColor: c.outline, borderRadius: radius.md, paddingHorizontal: space[3], marginBottom: space[2] }} />
+      </ScrollOverField>
       <TestList series={p.series} rows={p.rows} query={p.query} calm={false} onOpenTest={p.onOpenTest} rowRef={p.rowRef} />
       {more}
     </>

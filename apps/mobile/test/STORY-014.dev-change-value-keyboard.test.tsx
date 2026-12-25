@@ -7,7 +7,7 @@ import { byTestId, renderSettled, resetRender, type Node } from './helpers/mini-
 vi.mock('react', async (load) => ({ ...(await load<typeof import('react')>()), ...(await import('./helpers/mini-render.ts')).hooks }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k, i18n: { language: 'en-IN' } }) }));
 vi.mock('react-native', () => ({ View: 'View', Text: 'Text', TextInput: 'TextInput', ScrollView: 'ScrollView', Pressable: 'Pressable', Modal: 'Modal' }));
-vi.mock('../modules/fhr-keyboard-inset/index.ts', () => ({ KeyboardInsetView: 'keyboard-measure', FocusOnOpenView: 'focus-on-open-view' }));
+vi.mock('../modules/fhr-keyboard-inset/index.ts', () => ({ KeyboardInsetView: 'keyboard-measure', FocusOnOpenView: 'focus-on-open-view', ScrollOverFieldView: 'View' }));
 vi.mock('../src/AppRoot.tsx', () => ({ AppRoot: 'View' }));
 vi.mock('../src/update/useUpdateCheck.ts', () => ({ useUpdateCheck: () => {} }));
 vi.mock('../src/keyboard-safe.tsx', () => ({ KeyboardSafe: 'View', attachKeyboardMeasure: () => {} }));
