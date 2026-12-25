@@ -64,8 +64,10 @@ VLDL_C,33.6,auto_accepted,1,2026-03-14'
   [ "$got" = "$want" ] || fail "the stored rows are not the values of the fixture (synthetic): $got"
 }
 
-# the stored switch ships off: leave it off for whatever runs next on this database, pass or fail
-trap 'stop_sampling; bash -c '\''. scripts/ci/logcat-proof.sh && logcat_stream_stop "$@"'\'' logcat "$stream"; rm -f "$log" "$log.err" "$log.seen" "$procs"; $PSQL -q -c "update app.settings set auto_accept_enabled = false"' EXIT
+# the looks below set the server's switch both ways: leave it as it was found (the migrations turn it on, STORY-117) for whatever runs next on this database, pass or fail
+found=$($PSQL -At -c "select auto_accept_enabled from app.settings")
+case "$found" in t | f) ;; *) fail "the stored switch could not be read" ;; esac
+trap 'stop_sampling; bash -c '\''. scripts/ci/logcat-proof.sh && logcat_stream_stop "$@"'\'' logcat "$stream"; rm -f "$log" "$log.err" "$log.seen" "$procs"; $PSQL -q -c "update app.settings set auto_accept_enabled = '\''$found'\''"' EXIT
 trap 'exit 1' HUP INT TERM
 
 # one recording for all three looks, so no line between two looks is lost

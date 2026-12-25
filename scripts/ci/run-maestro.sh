@@ -1138,6 +1138,28 @@ s5a12_checks() {
   fi
 }
 group_a12_save_values() { a7_prepare; s5a12_checks; }
+# STORY-117 (values the app is sure of go into the chart without a check): the driver e2e/mobile/STORY-117-auto-accept.sh; only the environment around it is here. It adds through the picker too.
+s117_checks() {
+  local failed="" ashim mshim dname
+  local -x FLOW_TIMEOUT=360
+  ashim="$(a7_adb_shim)"; mshim="$(a7_maestro_shim)"
+  export MAESTRO_OUT APP_ID FHR_REPO_ROOT="$(pwd)" PKG="${APP_ID}"
+  export PSQL="psql ${SUPABASE_DB_URL}"
+  rm -f "${MAESTRO_OUT}/a7-driver-failed.txt"
+  echo "--- STORY-117-auto-accept.sh (Standard, then Calm at font scale 2.0)"
+  PATH="${ashim}:${mshim}:${PATH}" sh e2e/mobile/STORY-117-auto-accept.sh || failed="auto-accept-script"
+  if [ -r "${MAESTRO_OUT}/a7-driver-failed.txt" ]; then
+    while read -r dname; do [ -z "${dname}" ] || dump_diagnostics "${dname}"; done < "${MAESTRO_OUT}/a7-driver-failed.txt"
+  fi
+  adb shell settings put system font_scale 1.0 > /dev/null 2>&1 || true
+  adb shell rm -f /sdcard/Download/fhr-fixture-values.pdf > /dev/null 2>&1 || true
+  bash scripts/ci/timing.sh mark "STORY-117 flow and device checks"
+  if [ -n "${failed}" ]; then
+    echo "::error title=STORY-117 checks failed::${failed}"
+    return 1
+  fi
+}
+group_a117_auto_accept() { a7_prepare; s117_checks; }
 group_error_boundary() {
   local -x FLOW_TIMEOUT=240
   # STORY-096 (S5-0b): the crash proof runs on every run, although the flow is tagged nightly (the tag is not used here). The logcat proof follows it

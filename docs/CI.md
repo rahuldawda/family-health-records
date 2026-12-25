@@ -984,7 +984,7 @@ A failed group does not stop its part (`scripts/ci/run-groups.sh`, self-test `te
 | `corrections` | corrections (STORY-114: correct a value at both font sizes, Calm, secure window, viewer) | 22, not measured |
 | `corrections-rest` | corrections_rest (STORY-114: conflicts, failed save, missing source, remove report) | 20, not measured |
 | `appearance` | appearance (STORY-102 live checks; nightly also the night-mode and cold-start matrix), value_rows (STORY-107) | 20, a guess: neither group has run in CI |
-| `check-notices` | check_notices (STORY-014: Yes and No keep their place when the offline note and the save error appear; both looks, both font sizes, 320x640) | 25, a guess: not run in CI |
+| `check-notices` | check_notices (STORY-014: Yes and No keep their place when the offline note and the save error appear; both looks, both font sizes, 320x640), a117_auto_accept (STORY-117: a sure value goes into Trends without a check and is corrected; Standard, then Calm at font scale 2.0) | 16 before STORY-117 (run of 25 Dec); 24, a guess, with it |
 
 A part's job is about 6 min of setup and emulator boot, then its flows. The figures come from the flow timestamps of the part jobs of commit c081718d (24 Dec 2026), some of which stopped early at a failure; the STORY-114 figures are guesses from the flow lengths. The step limit is unchanged (45 min). The aim is 30 min or less per part: check the timings tables of the first run.
 

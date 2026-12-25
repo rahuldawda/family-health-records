@@ -22,8 +22,8 @@ android_part_groups() { # $1: part name, or all
     corrections-rest) echo "corrections_rest" ;;
     # STORY-102 (29 flow runs on a pull request) and STORY-107: with them `records` would pass 30 min
     appearance) echo "appearance value_rows" ;;
-    # STORY-014 (design section 154): 16 flow runs on a 320x640 screen; a part of its own, so no other part grows past 30 min
-    check-notices) echo "check_notices" ;;
+    # STORY-014 (design section 154): 16 flow runs on a 320x640 screen. STORY-117 (2 runs) is here because this part was the shortest with room (16 min) and no group in it sets the server switch
+    check-notices) echo "check_notices a117_auto_accept" ;;
     all) local p; for p in ${ANDROID_PARTS}; do android_part_groups "${p}"; done | tr '\n' ' '; echo ;;
     *) echo "::error::unknown Android part '$1' (known: ${ANDROID_PARTS})" >&2; return 2 ;;
   esac
