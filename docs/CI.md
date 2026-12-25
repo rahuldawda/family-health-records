@@ -291,6 +291,9 @@ Gradle and AVD caches.
   re-run it.
 - CodeQL is skipped on pull requests from forks and from Dependabot (their token is read-only, the upload
   would fail) and runs on `main` and on same-repository PRs.
+- CodeQL does not send its database to GitHub (`upload-database: false`). On 25 Dec 2026 the `security` job on `main` (job 160109907544) had its results uploaded after about 80 s, then hung in that optional
+  step until the 8 min job limit. The step runs only on `main` and nothing here reads the copy (it is for queries run from outside, over the API). Read in the action's source at the pinned commit: the input is
+  used in one place, after the results are uploaded and the scan cache for pull requests is saved, so alerts, a failing scan and that cache are unchanged. Check this again when the action is updated.
 
 ## Pinned actions (looked up 19 Dec 2026 with the GitHub API, annotated tags dereferenced)
 | Action | Version | Commit SHA |
