@@ -40,7 +40,7 @@ const TREND = /\b(?:trends?|comparative|comparison|cumulative|results? over time
 const SPACED_DATE = /(\d)[ \t]*([/.-])[ \t]*(\d{1,2})[ \t]*\2[ \t]*(\d{4})(?!\d)/g;
 // "UHID No:", "MRN No.", "Patient ID No:" and "UHID/IP No:" are the same labels. The number is compared without its spaces and marks, so "AB-1001" and "AB 1001" are one; digits that
 // follow after a space belong to it unless they begin a date or an age.
-const PATIENT_NUMBER = /\b(?:patient ?(?:id|no|number)|pat\.? ?id|pid|uhid|mrn)\b(?:\s*\/\s*(?:ip|op)\b)?(?:\s*\.?\s*(?:no|number|id)\b)?\W*([a-z]{0,6}\s?[-./]?\s?\d[\w/-]*(?:[.]\d+)*(?: \d+(?![-./:\d\w])(?! ?(?:y|yrs|years|months)\b))*)/gi;
+const PATIENT_NUMBER = /\b(?:patient ?(?:id|no|number)|pat\.? ?id|pid|uhid|mrn)\b(?:\s*\/\s*(?:ip|op)\b)?(?:\s*\.?\s*(?:no|number|id)\b)?\W*((?:[a-z]{1,4} )?[a-z]*\s?[-./]?\s?\d[\w/-]*(?:[.]\d+)*(?: \d+(?![-./:\d\w])(?! ?(?:y|yrs|years|months)\b))*)/gi;
 const BARE_DATE = /\b(?:date|dated)\s*[:-]?\s*$/i;
 const NAME_SHAPE = /^\p{Lu}[\p{L}'.]*(?:\s+\p{Lu}[\p{L}'.]*){1,3}$/u;
 const AFTER_PATIENT = new Set(['id', 'no', 'number', 'name', 'information', 'info', 'details', 'detail', 'copy', 'report', 'type', 'age', 'sex']);

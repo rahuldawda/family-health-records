@@ -1,7 +1,7 @@
 // S5-A2 (STORY-012, STORY-015, STORY-016, STORY-018): the rows of one text-layer page, as printed. Pure: no I/O, no logging, nothing read from outside the page it is given.
 // A row is kept only with a dictionary marker, or with a recognised unit and a printed range (DOCUMENT_PIPELINE 6.6). Nothing is guessed: a range that is not printed stays null,
 // "Nil" is text and never 0, and a name the dictionary does not print is kept with marker_code null. Contract: docs/testing/s5/S5-A2.md.
-import { isColumnLine, isContactLine, isCoverNotice, isExplainedHeading, isIgnoredPhrase, isKnownHeading, isKnownSampleLine, isLaboratoryName, isMethodLine, isOrdinaryLine, isOrganisationLine, isPatientLine, isSignature, namesTests, saysBloodSample } from './known-context.ts';
+import { WHEN, hasUnreadLetters, isColumnLine, isContactLine, isCoverNotice, isExplainedHeading, isIgnoredPhrase, isKnownHeading, isKnownSampleLine, isLaboratoryName, isMethodLine, isOrdinaryLine, isOrganisationLine, isPatientLine, isPlaceName, isSignature, namesTests, saysBloodSample } from './known-context.ts';
 import { isPanelHeading, matchMarker, mayBePartOfName, nameKey, otherSpecimens } from './matching.ts';
 import { dictEntries, entryOf, foldUnit, rangeScaleMismatch } from './units.ts';
 
@@ -362,6 +362,10 @@ const BAND_WORDS = new Set(('male males female females men women adult adults ch
 const onlyBandWords = (text: string): boolean => text.replace(RE_LIMITS, ' ').replace(/\b\d{1,3} ?(?=(?:years|yrs|months)\b)/gi, '').split(/[\s:;,()|=]+/)
   .every((t) => isUnitSpan(t) || t.toLowerCase().split('-').every((w) => w === '' || w === '&' || BAND_WORDS.has(w.replace(/\.$/, ''))));
 const isBandShaped = (text: string): boolean => RE_LIMIT.test(text) && onlyBandWords(text);
+/** STORY-117: as known context, a unit must be one the dictionary lists: "Old/Control" has the shape of a unit. */
+const isKnownBand = (text: string): boolean => isBandShaped(text) && !WHEN.test(text) && !/(?<!\b(?:good|fair|poor|excellent) )\bcontrol\b/i.test(text) && text.split(/\s+/).every((t) => !/[a-z]{3,}\/[a-z]{3,}/i.test(t) || KNOWN_UNITS.has(foldUnit(t)));
+/** STORY-117: words under a row that say nothing of whose, or of when, a result is. */
+const isPlainNote = (text: string): boolean => !hasUnreadLetters(text) && !WHEN.test(text) && !/\b(?:results?|reports?|values?|controls?|qc|patient|sample)\b/i.test(text);
 /** A band's name, with or without its limit: "Male:", "Adult female". */
 const isBandLabel = (text: string): boolean => /[a-z]/i.test(text) && onlyBandWords(text);
 /** A note under the test name ("Method: Direct", "(2 hours after meal)"). */
@@ -484,11 +488,14 @@ function holdUnderUnknown(raws: RawRow[], plain: readonly { y: number; seg: numb
   const first = Math.min(...raws.map(rowTop));
   const lines = plain.map((line) => { const items = line.items.filter((i) => !wrapped.has(i)); return { ...line, items, text: textOf(items) }; }).filter((l) => l.items.length > 0);
   const block = (text: string): boolean => isPatientLine(text, patient) || isContactLine(text);
+  // a page number is known only with nothing beside it that is not
+  const footer = (text: string): boolean => RE_PAGE_FOOTER.test(text) && text.replace(RE_PAGE_FOOTER, '|').split('|').map((p) => p.replace(/^[^\p{L}]+|[^\p{L}]+$/gu, ''))
+    .every((p) => p === '' || isSignature(p) || isContactLine(p) || isLaboratoryName(p) || isPlaceName(p) || isOrdinaryLine(p));
   // the laboratory's name: two words of an organisation, or at the top of the page over its address or the patient's block; a lone "... Lab" right over a table is a section
   const letterhead = (text: string, index: number): boolean => isLaboratoryName(text)
     || (index < 3 && isOrganisationLine(text) && lines.slice(index).some((l) => l.y <= first && (block(l.text) || l.items.some((i) => block(i.text)))));
-  const known = (l: (typeof lines)[number], index: number): boolean => RE_PAGE_FOOTER.test(l.text) || isColumnLine(l.text) || isKnownSampleLine(l.text) || isSignature(l.text) || isIgnoredPhrase(l.text) || isOrdinaryLine(l.text) || isMethodLine(l.text)
-    || (/[a-z]/i.test(l.text) && isBandShaped(l.text))
+  const known = (l: (typeof lines)[number], index: number): boolean => footer(l.text) || isColumnLine(l.text) || isKnownSampleLine(l.text, (p) => footer(p) || (l.y < first && block(p))) || isSignature(l.text) || isIgnoredPhrase(l.text) || isOrdinaryLine(l.text) || isMethodLine(l.text)
+    || (/[a-z]/i.test(l.text) && isKnownBand(l.text))
     || (l.y < first && (block(l.text) || letterhead(l.text, index) || l.items.every((i) => block(i.text) || letterhead(i.text, index))));
   const short = (text: string): boolean => text.length <= 60 && (!/[.]$/.test(text) || text.split(/\s+/).length <= 4);
   const foot = (y: number): boolean => y > page.height * 0.9;
@@ -498,7 +505,7 @@ function holdUnderUnknown(raws: RawRow[], plain: readonly { y: number; seg: numb
     return;
   }
   // the hold of an earlier page ends at this page's own heading of tests or blood sample, above its first table
-  if (state.unknown && lines.some((l) => l.y < first && (namesTests(l.text) || saysBloodSample(l.text)))) state.unknown = false;
+  if (state.unknown && lines.some((l) => l.y < first && (namesTests(l.text) || saysBloodSample(l.text, (p) => footer(p) || block(p))))) state.unknown = false;
   if (state.unknown) for (const r of raws) r.held = true;
   for (const [index, line] of lines.entries()) {
     const { items, text } = line;
@@ -512,7 +519,7 @@ function holdUnderUnknown(raws: RawRow[], plain: readonly { y: number; seg: numb
     const above = raws.filter((r) => r.lastY <= line.y + 1 && (line.seg === null || r.seg === line.seg)).sort((a, b) => b.lastY - a.lastY)[0];
     if (above !== undefined) {
       const near = line.y - above.lastY <= RANGE_NEXT_LINE && otherSpecimens(text).length === 0;
-      if (near && (isBandShaped(text) || items.every(finishes) || RE_NAME_NOTE.test(text) || (above.s.rangeX !== null && items.every((i) => i.x >= above.s.rangeX! - 3)))) continue;
+      if (near && (isKnownBand(text) || items.every(finishes) || (RE_NAME_NOTE.test(text) && isPlainNote(text)) || (above.s.rangeX !== null && items.every((i) => i.x >= above.s.rangeX! - 3) && isPlainNote(text)))) continue;
     }
     const under = raws.filter((r) => rowTop(r) > line.y && (line.seg === null || r.seg === line.seg));
     for (const r of under) r.held = true;
@@ -554,7 +561,11 @@ export function readPage(page: unknown, carry?: PageState, /** The apps' read (v
     const panels: (string | null)[] = [state.panel];
     const lastRow: (RawRow | null)[] = [];
     for (const line of lines) {
-      if (isHeader(line)) continue;
+      if (isHeader(line)) {
+        // STORY-117: a table's head is skipped as a row, but a cell of it that is no column word ("Previous Result") is read like any other line
+        if (!isColumnLine(line.items.map((i) => i.text).join(' '))) plain.push({ y: line.y, seg: null, items: line.items });
+        continue;
+      }
       const starts = line.virtual ? [] : startsFor(line.y);
       const segs: TextItem[][] = starts.length >= 2 ? starts.map(() => []) : [[]];
       for (const it of line.items) {
