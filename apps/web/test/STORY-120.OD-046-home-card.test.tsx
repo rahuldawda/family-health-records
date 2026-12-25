@@ -5,7 +5,7 @@ import { byTestId, renderSettled, resetRender, type Node } from './helpers/mini-
 
 const world = vi.hoisted(() => {
   Object.assign(globalThis, { window: new EventTarget(), document: Object.assign(new EventTarget(), { title: '', visibilityState: 'visible' }) });
-  return { counts: null as { waiting: number; checked: number } | null, asked: 0, reply: (async () => ({ ok: true })) as () => Promise<unknown>, waiting: 1, cleanups: [] as (() => void)[], store: null as any, read: null as null | (() => Promise<unknown>) };
+  return { counts: null as { waiting: number; checked: number } | null, asked: 0, reply: (async () => ({ ok: true })) as () => Promise<unknown>, waiting: 1, cleanups: [] as (() => void)[], store: null as any, read: null as null | (() => Promise<unknown>), box: null as any, said: [] as string[] };
 });
 vi.mock('react', async (load) => {
   const { hooks } = await import('./helpers/mini-render.ts');
@@ -38,6 +38,7 @@ const { CalmTab } = await import('../src/CalmTab.tsx');
 const { ValuesToCheckSlot } = await import('../src/home/ValuesToCheckSlot.tsx');
 const { useReviewStore } = await import('../src/review/useReview.ts');
 const { clearReviewAccess, setReviewAccess } = await import('../src/review/access.ts');
+const { ReviewCard } = await import('../src/review/ReviewCard.tsx');
 
 const token = async () => `x.${btoa(JSON.stringify({ sub: 'me' }))}.y`;
 const later = () => new Promise((r) => setTimeout(r, 0));
@@ -138,5 +139,37 @@ describe.each(['standard', 'calm'] as const)('STORY-120 OD-046 "Try again" keeps
     expect(world.asked).toBe(1);
     end(); await later(); await later();
     expect(await box()).toMatchObject({ parts: [...parts], failed, busy: false });
+  });
+});
+
+describe('STORY-120 OD-046 a "Try again" that fails too is said again (web)', () => {
+  const parts = () => {
+    const [, alert] = world.box.props.children;
+    const [text, button] = alert.props.children;
+    return { alert, text, button };
+  };
+
+  /** The card's own element tree, keys and all: React keeps a node whose place and key are the same, and makes a new one for a new key. */
+  function Probe() { world.box = ReviewCard({ look: 'standard', choice, token, online: true }); return null; }
+  const draw = async () => { await renderSettled(<Probe />); return parts(); };
+  async function failTwice(check: (now: ReturnType<typeof parts>, before: ReturnType<typeof parts>, failures: number) => void) {
+    world.read = async () => ({ ok: false, code: 'failed' });
+    let before = await draw();
+    check(before, before, 1);
+    for (const failures of [2, 3]) {
+      (before.button.props.onClick as () => void)();
+      await draw(); await later();
+      const now = await draw();
+      check(now, before, failures);
+      before = now;
+    }
+  }
+  it('STORY-120 OD-046 each failed answer puts a new error text into the alert; the alert and the button stay the nodes they were, so focus stays', async () => {
+    await failTwice((now, before, failures) => {
+      expect([now.alert.props.role, now.text.type, now.button.type]).toEqual(['alert', 'p', 'button']);
+      expect([now.alert.key, now.button.key, now.button.props['data-testid']]).toEqual([before.alert.key, before.button.key, 'review-card-retry']);
+      expect(now.text.props.children).toBe('common.loadFailed');
+      if (failures > 1) expect(now.text.key).not.toBe(before.text.key);
+    });
   });
 });

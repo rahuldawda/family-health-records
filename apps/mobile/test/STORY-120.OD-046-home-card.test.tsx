@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { byTestId, renderSettled, resetRender, type Node } from './helpers/mini-render.ts';
 
 const world = vi.hoisted(() => {
-  return { counts: null as { waiting: number; checked: number } | null, asked: 0, reply: (async () => ({ ok: true })) as () => Promise<unknown>, waiting: 1, cleanups: [] as (() => void)[], store: null as any, read: null as null | (() => Promise<unknown>) };
+  return { counts: null as { waiting: number; checked: number } | null, asked: 0, reply: (async () => ({ ok: true })) as () => Promise<unknown>, waiting: 1, cleanups: [] as (() => void)[], store: null as any, read: null as null | (() => Promise<unknown>), box: null as any, said: [] as string[] };
 });
 vi.mock('react', async (load) => {
   const { hooks } = await import('./helpers/mini-render.ts');
@@ -28,7 +28,7 @@ vi.mock('../src/home/EmergencySlot.tsx', () => ({ EmergencySlot: () => <View tes
 vi.mock('../src/home/ShowDoctorSlot.tsx', () => ({ ShowDoctorSlot: () => null }));
 vi.mock('../src/DisclaimerFooter.tsx', () => ({ DisclaimerFooter: () => null }));
 vi.mock('../src/reports/ReportsTab.tsx', () => ({ ReportsContent: () => null }));
-vi.mock('react-native', () => ({ View: 'View', Text: 'Text', ScrollView: 'ScrollView', Pressable: 'Pressable', StyleSheet: { create: <T,>(s: T) => s }, useColorScheme: () => 'light', useWindowDimensions: () => ({ width: 360, fontScale: 1 }), AccessibilityInfo: {}, findNodeHandle: () => null, Linking: {}, AppState: { addEventListener: () => ({ remove: () => {} }) } }));
+vi.mock('react-native', () => ({ View: 'View', Text: 'Text', ScrollView: 'ScrollView', Pressable: 'Pressable', StyleSheet: { create: <T,>(s: T) => s }, useColorScheme: () => 'light', useWindowDimensions: () => ({ width: 360, fontScale: 1 }), AccessibilityInfo: { announceForAccessibility: (words: string) => { world.said.push(words); } }, findNodeHandle: () => null, Linking: {}, AppState: { addEventListener: () => ({ remove: () => {} }) } }));
 vi.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 vi.mock('../src/kit.tsx', () => ({ useColors: () => ({}), useScale: () => ({ body: {}, heading: {} }), useSnackbarMs: () => 8000, Button: 'Button', Banner: 'Banner' }));
 vi.mock('../src/title-cap.ts', () => ({ useTitleCap: () => ({ style: {} }) }));
@@ -44,6 +44,7 @@ const { CalmTab } = await import('../src/CalmTab.tsx');
 const { ValuesToCheckSlot } = await import('../src/home/ValuesToCheckSlot.tsx');
 const { useReviewStore } = await import('../src/review/useReview.ts');
 const { clearReviewAccess, setReviewAccess } = await import('../src/review/access.ts');
+const { ReviewCard } = await import('../src/review/ReviewCard.tsx');
 
 const token = async () => `x.${btoa(JSON.stringify({ sub: 'me' }))}.y`;
 const later = () => new Promise((r) => setTimeout(r, 0));
@@ -144,5 +145,35 @@ describe.each(['standard', 'calm'] as const)('STORY-120 OD-046 "Try again" keeps
     expect(world.asked).toBe(1);
     end(); await later(); await later();
     expect(await box()).toMatchObject({ parts: [...parts], failed, busy: false });
+  });
+});
+
+describe('STORY-120 OD-046 a "Try again" that fails too is said again (Android)', () => {
+  const parts = () => {
+    const [, error, button] = world.box.props.children;
+    return { error, banner: error.props.children, button };
+  };
+
+  /** The card's own element tree, keys and all: React keeps a node whose place and key are the same, and makes a new one for a new key. */
+  function Probe() { world.box = ReviewCard({ look: 'standard', choice, token, online: true }); return null; }
+  const draw = async () => { await renderSettled(<Probe />); return parts(); };
+  async function failTwice(check: (now: ReturnType<typeof parts>, before: ReturnType<typeof parts>, failures: number) => void) {
+    world.read = async () => ({ ok: false, code: 'failed' });
+    let before = await draw();
+    check(before, before, 1);
+    for (const failures of [2, 3]) {
+      (before.button.props.onPress as () => void)();
+      await draw(); await later();
+      const now = await draw();
+      check(now, before, failures);
+      before = now;
+    }
+  }
+  it('STORY-120 OD-046 the first failure is the live region\'s to say; each later one is announced, and nothing is drawn anew, so focus stays', async () => {
+    world.said.length = 0;
+    await failTwice((now, before, failures) => {
+      expect(world.said).toEqual(Array.from({ length: failures - 1 }, () => 'common.loadFailed'));
+      expect([now.error.key, now.banner.key, now.button.key, now.button.props.testID]).toEqual([before.error.key, before.banner.key, before.button.key, 'review-card-retry']);
+    });
   });
 });

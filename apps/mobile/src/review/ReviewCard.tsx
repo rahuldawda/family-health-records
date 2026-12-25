@@ -1,5 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { Text, View } from 'react-native';
+import { AccessibilityInfo, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { countCardMayWait, countsSending, log, type FamilyApi, type PersonChoiceController } from '@fhr/core';
 import { radius, space } from '@fhr/ui';
@@ -32,6 +32,9 @@ export function ReviewCard(p: { look: 'standard' | 'calm'; choice?: PersonChoice
   // "Try again" on its way, for this person: the box stays until the answer, so that nothing below it moves twice
   const [retrying, setRetrying] = useState<string | null>(null);
   const busy = retrying === personId && p.online;
+  // failed answers for this person: the box does not change when one more fails, so each is said again
+  const [failures, setFailures] = useState<{ personId: string; times: number } | null>(null);
+  const times = failures && failures.personId === personId ? failures.times : 0;
   const getToken = p.token;
   // a read made while an answer is on its way could be counted twice with it: it waits for the answer (the kept count is drawn meanwhile)
   const sending = useSyncExternalStore(countsSending.subscribe, countsSending.sending, countsSending.sending);
@@ -39,14 +42,15 @@ export function ReviewCard(p: { look: 'standard' | 'calm'; choice?: PersonChoice
   useEffect(() => {
     if (!personId || !p.online || countsSending.sending()) return;
     let live = true;
+    const failed = () => { setCounts({ personId, failed: true }); setFailures((f) => ({ personId, times: f && f.personId === personId ? f.times + 1 : 1 })); };
     void (async () => {
       const token = await getToken();
       const r = token ? await reviewApi.counts(token, personId) : null;
       if (!live) return;
       setRetrying(null);
       if (r && r.ok) { cacheCounts(personId, { waiting: r.waiting, checked: r.checked }); setCounts({ personId, waiting: r.waiting, checked: r.checked }); }
-      else { log('review_load_failed'); if (!cachedCounts(personId)) setCounts({ personId, failed: true }); } // a read that could not be made changes nothing already drawn
-    })().catch(() => { if (!live) return; setRetrying(null); if (!cachedCounts(personId)) setCounts({ personId, failed: true }); });
+      else { log('review_load_failed'); if (!cachedCounts(personId)) failed(); } // a read that could not be made changes nothing already drawn
+    })().catch(() => { if (!live) return; setRetrying(null); if (!cachedCounts(personId)) failed(); });
     return () => { live = false; };
   }, [personId, getToken, p.online, again, sending]);
   const emptyFor = counts && !('failed' in counts) && counts.waiting + counts.checked === 0 ? counts.personId : null;
@@ -64,6 +68,10 @@ export function ReviewCard(p: { look: 'standard' | 'calm'; choice?: PersonChoice
   const [drawnFor, drawn] = parse(useSteady(`${personId ?? ''}|${due}`, (d, n) => countCardMayWait(d, n, answers)));
   const showsFor = drawn > 0 ? drawnFor : null;
   useEffect(() => { setCardShown(showsFor); return () => setCardShown(null); }, [showsFor]);
+  // the first failure is said by the banner's live region as it appears; TalkBack hears nothing when the same words stay, so later ones are announced
+  const failedShown = drawn === FAILED && drawnFor === personId;
+  const said = failedShown ? t('common.loadFailed') : '';
+  useEffect(() => { if (said !== '' && times > 1) AccessibilityInfo.announceForAccessibility(said); }, [said, times]);
   if (!personId || drawnFor !== personId || drawn === NOTHING) return null;
   const frame = { marginVertical: space[4], padding: space[4], borderRadius: radius.md, backgroundColor: c.surfaceContainer } as const;
   if (drawn === FAILED) {
