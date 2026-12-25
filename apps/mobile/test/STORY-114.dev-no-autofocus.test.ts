@@ -1,4 +1,4 @@
-// STORY-114: `autoFocus` must not come back into the app: on Android typed letters could be lost with it (run 51623598360). Use `useFocusOnOpen` (src/focus-on-open.ts).
+// STORY-114: `autoFocus` must not come back into the app: on Android typed letters could be lost with it (run 51623598360). Use `FocusOnOpen` (src/focus-on-open.ts).
 import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
@@ -10,7 +10,7 @@ const sources = ['../src/', '../app/'].flatMap((dir) => {
 const code = (text: string) => text.replace(/\/\*[\s\S]*?\*\/|(?<![:'"`])\/\/.*$/gm, '');
 
 describe('STORY-114 no autoFocus in the Android app', () => {
-  it('STORY-114 no source file uses it (it loses typed letters on Android: use useFocusOnOpen)', () => {
+  it('STORY-114 no source file uses it (it loses typed letters on Android: use FocusOnOpen)', () => {
     expect(sources.length).toBeGreaterThan(50);
     expect(sources.filter((s) => /\bautoFocus\b/.test(code(s.text))).map((s) => s.name)).toEqual([]);
   });

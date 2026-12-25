@@ -1,0 +1,15 @@
+# STORY-084 and STORY-114 Android flows
+e2e/mobile/STORY-084-source-deleted.yaml
+e2e/mobile/STORY-084-source-deleted-calm.yaml
+e2e/mobile/STORY-114-changed-meanwhile-save.yaml
+e2e/mobile/STORY-114-changed-meanwhile.yaml
+e2e/mobile/STORY-114-correct-value-calm.yaml
+e2e/mobile/STORY-114-correct-value-viewer.yaml
+e2e/mobile/STORY-114-correct-value.yaml
+e2e/mobile/STORY-114-no-picture.yaml
+e2e/mobile/STORY-114-report-remove-ask-viewer.yaml
+e2e/mobile/STORY-114-report-remove-ask.yaml
+e2e/mobile/STORY-114-save-fails-retry.yaml
+e2e/mobile/STORY-114-save-fails.yaml
+e2e/mobile/STORY-114-secure-sheet.yaml
+e2e/mobile/STORY-114-source-deleted.yaml

@@ -1,4 +1,4 @@
-# Status (24 Dec 2026, after #176)
+# Status (25 Dec 2026, after #177)
 
 The team merges each open PR once it is green and reviewed (owner's go-ahead, 23 Dec 2026), reports progress every day, asks when a requirement
 is unclear, and assumes nothing. Older history (slices 0 to 3, deploys 1 to 3): [archive/STATUS-2026-12-20.md](archive/STATUS-2026-12-20.md).
@@ -19,20 +19,27 @@ is unclear, and assumes nothing. Older history (slices 0 to 3, deploys 1 to 3): 
   invites (067, 1), the install guide (111, 1). The table in V1_PROGRESS.md says what each needs.
 - **Auto-accept is off on the server,** so every value read waits in "Values to check". See "Open owner decisions".
 
+## Two Android faults in text fields, fixed in the PR after #177 (found 24 and 25 Dec)
+- **A swipe that started on a text field did not scroll the page** when the field's text was longer than its box (009, 014, 114). It stopped the nightly run 51684946866 (job 159775084030, on d71c58d7).
+  On `main`, emulator, run 51693917124: "Doctor" with a long name at 200% text 0 of 20 on the field, 20 of 20 beside it; a long reason 0 of 120 and 120 of 120. Now such a swipe scrolls the page.
+- **The keyboard did not always open by itself** in "Change value" and under "Something else" (014, 114); a tap opened it. Now the native side asks for it when the sheet is ready.
+- Still to do by hand before the first release: one TalkBack pass on a phone through the check of a report and the reason step.
+
 ## Deploys: read before merging anything
 - A merge to `main` that touches `backend/supabase/**` or `.github/workflows/deploy-backend.yml` **deploys to the hosted Supabase project at once**
-  (`deploy-backend.yml`; no approval step was seen). Last one: run 51548038339 on 6d06f16d (#171), success.
-- **#171 deployed two migrations:** `20261222108000` (STORY-113 and 114) and `109000` (STORY-112). #174 and #176 have none and deploy nothing. No migration is waiting.
+  (`deploy-backend.yml`; no approval step was seen). Last one: run 51696724668 on 5a4d361e (#177), success.
+- **#171 deployed two migrations:** `20261222108000` (STORY-113 and 114) and `109000` (STORY-112). #174 and #176 have none and deploy nothing; #177 has none but put the same functions out again. No migration is waiting.
 - The web app and the APK deploy only by hand (`deploy-web.yml` and `release.yml`, `workflow_dispatch`; production web needs the owner's approval).
   Docs-only merges deploy nothing. No release has been made.
 - **After a restore, don't run `purge.yml`** before the open deletion requests are settled with the owner (`docs/ops/RESTORE.md`). No restore has been run on the hosted project.
 
-## Merged on 24 Dec
+## Merged on 24 and 25 Dec
 "CI" is the run on the last commit of the PR.
 
 | PR | What | CI | New migration |
 | --- | --- | --- | --- |
-| [#176](https://github.com/rahuldawda/family-health-records/pull/176) | on "Check this value" a quick second press can no longer confirm the next value unseen, the answers keep their place, and a save error stands straight under them (014); names, units and "Undo" stay whole and in view at large text (014, 026, 114); a swipe is not a press on Android (009, 014); an unread printed range shows its words and no status, and more forms are read (012, 015, 026, 028, 108); reload and Back in Trends (026); words typed under "Something else" are no longer lost on Android (114; on an emulator, before: 15 of 36 and 2 of 10 tries at 200% text, 2 of 9 at 100%; after: 0 of 41, run 51663953987). **Merged 24 Dec, 22:04 UTC** (d71c58d7) | 51663791403 on its head af736047, green | none |
+| [#176](https://github.com/rahuldawda/family-health-records/pull/176) | on "Check this value" a quick second press can no longer confirm the next value unseen, the answers keep their place, and a save error stands straight under them (014); names, units and "Undo" stay whole and in view at large text (014, 026, 114); buttons that save, confirm or delete ignore a press that ends far from where it began, as a precaution (009, 014, Android; the test failure behind it, job log of 24 Dec, turned out to be a screen that did not scroll); an unread printed range shows its words and no status, and more forms are read (012, 015, 026, 028, 108); reload and Back in Trends (026); words typed under "Something else" are no longer lost on Android (114; on an emulator, before: 15 of 36 and 2 of 10 tries at 200% text, 2 of 9 at 100%; after: 0 of 41, run 51663953987). **Merged 24 Dec, 22:04 UTC** (d71c58d7) | 51663791403 on its head af736047, green | none |
+| [#177](https://github.com/rahuldawda/family-health-records/pull/177) | release safety: the scripts that fill or empty a test database refuse one that is not on this machine; the release app no longer answers to the developer link scheme; the log check in CI no longer takes the test driver for an unknown program. **Merged 25 Dec** (5a4d361e) | 51686129604 on its head 5a51cf65, green | none |
 | [#174](https://github.com/rahuldawda/family-health-records/pull/174) | the new page layout and the choice of Cool or Warm, light or dark (102 to 107); a trend opens at its top and Back returns to the pressed row (026); the picture of the row opens readable (014); the values table does not scroll sideways (015). Holds #173 (Android test dependencies without Maven downloads). **Merged 24 Dec, 12:41 UTC** (c7321be8) | 51574790312, one Android part on its second attempt (Maestro lost the emulator before the first step) | none |
 | [#171](https://github.com/rahuldawda/family-health-records/pull/171) | correcting a charted value with a reason, and its record (113, 114, 059, 087 AC10); the same report as another file (010); removal on request in the database and the runbook (112 AC7); "Not optimised" only after a real failure (006); no High or Low for a result in words (014). **Merged 24 Dec, 08:42 UTC** (6d06f16d) | 51541031314, green | `108000`, `109000` |
 

@@ -5,6 +5,7 @@ import { MAX_SERIES, addOptions, type Chart, type Series } from '@fhr/core';
 import { radius, size, space } from '@fhr/ui';
 import { KeyboardSafe } from '../keyboard-safe.tsx';
 import { Button, useColors, useScale } from '../kit.tsx';
+import { ScrollOverField } from '../scroll-over-field.ts';
 
 /** TR-4: the "Add a test" sheet. Only tests with results for this person; another unit is listed with its reason and refused with the way out (A-Q13). One outer live region holds the messages. */
 export function AddTest(p: { chart: Chart; series: Series[]; online: boolean; onAdd: (code: string) => void; onOpenOwn: (code: string) => void; onClose: () => void }) {
@@ -31,7 +32,9 @@ export function AddTest(p: { chart: Chart; series: Series[]; online: boolean; on
             </Pressable>
           </View>
           <Text style={{ ...body, marginTop: space[2] }}>{t('trends.search')}</Text>
-          <TextInput testID="trend-add-search" accessibilityLabel={t('trends.search')} value={query} onChangeText={setQuery} style={{ ...body, minHeight: 56, borderWidth: 2, borderColor: c.outline, borderRadius: radius.md, paddingHorizontal: space[3] }} />
+          <ScrollOverField>
+            <TextInput testID="trend-add-search" accessibilityLabel={t('trends.search')} value={query} onChangeText={setQuery} style={{ ...body, minHeight: 56, borderWidth: 2, borderColor: c.outline, borderRadius: radius.md, paddingHorizontal: space[3] }} />
+          </ScrollOverField>
           <View testID="trend-add-live" accessibilityLiveRegion="polite">
             {full ? <Text testID="trend-limit" style={body}>{t('trends.add.limit', { max: MAX_SERIES })}</Text> : null}
             {refused ? <Text testID="trend-unit-refused" style={body}>{t('trends.add.refused', { test: refusedName })}</Text> : null}

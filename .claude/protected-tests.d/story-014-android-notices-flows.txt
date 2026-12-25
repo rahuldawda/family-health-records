@@ -1,0 +1,5 @@
+# STORY-014 Android notices flows
+e2e/mobile/STORY-014-notices-error.yaml
+e2e/mobile/STORY-014-notices-offline.yaml
+e2e/mobile/STORY-014-notices-open.yaml
+e2e/mobile/STORY-014-notices-see.yaml

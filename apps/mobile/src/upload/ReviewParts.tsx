@@ -9,6 +9,7 @@ import { disabledBox } from '../disabled-look.ts';
 import { PersonRow, type UploadPerson } from './UploadPersonScreen.tsx';
 import type { DateIssue } from '@fhr/core';
 import { stillPress } from '../still-press.ts';
+import { ScrollOverField } from '../scroll-over-field.ts';
 
 /** The nine types' words, with literal keys so the key checker sees each one. */
 export function useTypeWord() {
@@ -68,10 +69,12 @@ export function ReviewField({ label, value, onChangeText, testID, suggestedId, s
         {suggestedWord ? <Chip testID={suggestedId}>{suggestedWord}</Chip> : null}
       </View>
       {hintText ? <Text style={[sc.body, { color: c.onSurfaceVariant, marginBottom: space[1] }]}>{hintText}</Text> : null}
-      <TextInput
-        testID={testID} editable={!locked} accessibilityState={{ disabled: locked ?? false }} accessibilityLabel={suggestedWord ? `${label}, ${suggestedWord}` : label} accessibilityHint={[hintText, error, describedBy].filter(Boolean).join('. ') || undefined} value={value} onChangeText={onChangeText} onBlur={onBlur} keyboardType={keyboardType} maxLength={maxLength} autoCorrect={false} autoCapitalize="none" autoComplete="off"
-        style={[{ minHeight: 56, fontSize: sc.body.fontSize, color: locked ? c.onSurfaceVariant : c.onSurface, borderRadius: radius.lg, borderWidth: 2, borderColor: invalid ? c.error : c.outline, paddingHorizontal: space[3] }, locked ? disabledBox(c, false) : null]}
-      />
+      <ScrollOverField>
+        <TextInput
+          testID={testID} editable={!locked} accessibilityState={{ disabled: locked ?? false }} accessibilityLabel={suggestedWord ? `${label}, ${suggestedWord}` : label} accessibilityHint={[hintText, error, describedBy].filter(Boolean).join('. ') || undefined} value={value} onChangeText={onChangeText} onBlur={onBlur} keyboardType={keyboardType} maxLength={maxLength} autoCorrect={false} autoCapitalize="none" autoComplete="off"
+          style={[{ minHeight: 56, fontSize: sc.body.fontSize, color: locked ? c.onSurfaceVariant : c.onSurface, borderRadius: radius.lg, borderWidth: 2, borderColor: invalid ? c.error : c.outline, paddingHorizontal: space[3] }, locked ? disabledBox(c, false) : null]}
+        />
+      </ScrollOverField>
     </View>
   );
 }
