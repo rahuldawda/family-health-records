@@ -119,7 +119,7 @@ Patient Test Report, which the second-person check stops anyway. Online Report: 
 ## To fix, not blocking
 
 - **Low, closed at 3861a4d5.** At the foot of a page and on a page without results, the limit of 60 characters was measured on the whole line, so short cells that add up to more were not read. Each cell is now measured. It only adds holds:
-  0 of 398241 earlier cases newly accepted on the change alone. One cell of more than 60 characters is still not read (the limit about long sentences).
+  0 of 438241 earlier cases newly accepted on the change alone. One cell of more than 60 characters is still not read (the limit about long sentences).
 - **Low, closed at d79cf155.** "Sample Date: Jan 2025" (a month without a day) between two tables was taken as a number at aa644354. It waits again.
 - **Low, closed at 0bef3c0f.** A year beside the page number ("2024 Page 1 of 2") was dropped before the rest of that line was checked. The line now waits.
 - **Low, optional.** On a page without result rows, let "previous", "prev.", "old", "past", "earlier", "last year", "QC" and "EQAS" hold to the end of the file, as `RE_PREVIOUS_OR_CONTROL` does. Not a month and year, "Annexure" or
