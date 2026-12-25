@@ -29,10 +29,10 @@ tags:
       - openLink: ${INVITE_LINK}
       - extendedWaitUntil:
           visible:
-            id: invite-preview
+            id: invite-preview-not-there
           timeout: 30000
       - assertVisible:
-          id: invite-preview
+          id: invite-preview-not-there
           text: ".*Olive.*Test family.*"
       - assertVisible:
           id: invite-join
