@@ -25,8 +25,8 @@ export interface HeldInviteAt {
   joining: boolean;
   /** Home drawn from the saved copy with no connection: the checks before Home have not run. */
   savedCopy: boolean;
-  /** A report is being added: its screens hold what was chosen and typed. */
-  addingReport: boolean;
+  /** A screen holds work or an answer the person has not finished with: a report being added, a value being typed, a download running, a family form. */
+  unsavedWork: boolean;
   /** The "your account is deleted" screen is up. */
   accountDeleted: boolean;
   /** The held link is the invite already on screen. */
@@ -38,7 +38,7 @@ const BEFORE_HOME: readonly string[] = ['boot', 'gate', 'aboutYou', 'emergencyWh
 /** What to do with a held invite link now. Every step before Home (sign-in, consent, age, agree again, look) is finished first; a member is then told so, anyone else sees the invite. */
 export function heldInviteStep(s: HeldInviteAt): HeldInviteStep {
   if (s.screen === 'boot' || s.accountDeleted) return 'wait';
-  if (s.signedIn) return s.savedCopy || s.addingReport || BEFORE_HOME.includes(s.screen) ? 'wait' : 'member';
+  if (s.signedIn) return s.savedCopy || s.unsavedWork || BEFORE_HOME.includes(s.screen) ? 'wait' : 'member';
   if (s.screen === 'consent') return s.sameInvite ? 'drop' : 'wait';
   // 'aboutYou' signed out is the under-18 refusal, 'removed' the removed-member screen: each is read first
   return s.signingIn || s.joining || s.screen === 'gate' || s.screen === 'aboutYou' || s.screen === 'removed' ? 'wait' : 'invite';

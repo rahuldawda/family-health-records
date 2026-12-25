@@ -9,9 +9,11 @@ import { Button, Heading, useColors, useScale } from '../kit.tsx';
 import { ChoiceRow, ErrorLine, ReviewField } from './fields.tsx';
 import { SaveNotices } from './Notices.tsx';
 import { testName } from './words.ts';
+import { useUnsavedWork } from '../unsaved-work.ts';
 
 /** VR-3 Change this value: a sheet with the value (numeric keyboard) and the units the dictionary allows for the test. Saved at once as `confirmed`, never held; no range fields. The typed text is kept while offline or after a failed save. */
 export function ChangeValue(p: { state: ReviewState; store: ReviewStore; value: ReviewValue; online: boolean; onClose: () => void }) {
+  useUnsavedWork(true); // open means a value is being typed
   const { t } = useTranslation();
   const c = useColors();
   const sc = useScale();

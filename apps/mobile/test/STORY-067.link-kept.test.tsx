@@ -1,6 +1,6 @@
 // STORY-067: an invite link that arrives at any moment before Home is kept, and acted on once, after the step in hand is finished; the age and consent steps stay first.
 // The real AppRoot and @fhr/core run, as in STORY-069.removed-screen.test.tsx: hooks are plain cells and every screen is a named stand-in. Made-up values only.
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const h = vi.hoisted(() => {
   const ME = '00000000-0000-4000-8000-000000000001';
@@ -137,6 +137,7 @@ vi.mock('../src/early-links.ts', () => ({ subscribeLinks: (fn: (url: string, sou
 vi.mock('../src/join-ports.ts', () => ({ mobileJoinPorts: () => ({ prepareInvite: async () => h.server.prepare, redeemInvite: async () => { await h.server.join; return h.server.joinAnswer; }, discardSession: async () => { h.server.session = false; h.auth.event?.('SIGNED_OUT'); } }) }));
 vi.mock('@fhr/core', async (real) => ({ ...(await real<typeof import('@fhr/core')>()), saveAboutReadBack: async () => { const status = h.server.saved; await h.take('save'); h.server.confirmed = true; return status === 'already_saved' ? { ok: false, status: 409, code: status } : { ok: true, status }; } }));
 const { AppRoot } = await import('../src/AppRoot.tsx');
+const { holdUnsaved } = await import('../src/unsaved-work.ts');
 
 type El = { type: unknown; props: Record<string, unknown> };
 /** Every element AppRoot drew, by name, with its props. */
@@ -779,17 +780,20 @@ describe('STORY-067 a join that fails while someone is signed in', () => {
   });
 });
 
-describe('STORY-067 a link tapped while a report is being added', () => {
-  /** What the upload flow tells the app (UploadHost): open or closed, and whether a save may have happened. */
-  const adding = async (open: boolean) => { await call('UploadHost', 'onActive', open, false); };
+describe('STORY-067 a link tapped while a screen holds unsaved work', () => {
+  /** A screen says it holds work (the screens themselves are stand-ins here; what each one holds is in STORY-067.unsaved-work). */
+  let release = () => {};
+  const holding = async () => { release = holdUnsaved(); h.rt.dirty = true; await settle(); };
+  const letGo = async () => { release(); await settle(); };
+  afterEach(() => release());
 
-  it.each(['standard', 'calm'])('STORY-067 waits for the flow (%s look), and is answered once when it ends', async (look) => {
+  it.each(['standard', 'calm'])('STORY-067 waits (%s look), and is answered once when the work is finished', async (look) => {
     h.server.mode = look;
-    await start(); await adding(true);
+    await start(); await holding();
     await tap();
     expect(find('InviteProblemScreen')).toBeUndefined();
     expect(find('UploadHost')).toBeDefined();
-    await adding(false);
+    await letGo();
     member();
     await call('InviteProblemScreen', 'onBack');
     expect(find('InviteProblemScreen')).toBeUndefined();
@@ -797,11 +801,31 @@ describe('STORY-067 a link tapped while a report is being added', () => {
   });
 
   it('STORY-067 the session ends while it waits: the next account does not meet it', async () => {
-    await start(); await adding(true); await tap();
+    await start(); await holding(); await tap();
     await serverSignsOut();
+    await letGo();
     await call('SignInScreen', 'onContinueWithGoogle');
-    await adding(false);
     expect(shown()).toBe('HomeScreen');
+  });
+
+  it('STORY-067 a signed-out person is not kept waiting by it', async () => {
+    h.server.session = false;
+    await start(); await holding(); await tap();
+    expect(shown()).toBe('InviteScreen');
+  });
+
+  it('STORY-110 AC1 STORY-067 "agree again" from a repeated check waits for it too', async () => {
+    h.server.consentFails = true;
+    let clock = Date.now();
+    vi.spyOn(Date, 'now').mockImplementation(() => clock);
+    await start();
+    Object.assign(h.server, { consentFails: false, consent: AGREE });
+    clock += 3_600_000;
+    await holding();
+    h.app.listeners.forEach((l) => l('active')); await settle();
+    expect(shown()).toBe('HomeScreen');
+    await letGo();
+    expect(shown()).toBe('ConsentFlowScreen');
   });
 });
 
