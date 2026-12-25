@@ -8,6 +8,8 @@ import type { ExpoConfig } from 'expo/config';
 
 export const PLACEHOLDER_PACKAGE = 'dev.fhr.app';
 const FINGERPRINT = /^[0-9A-F]{2}(:[0-9A-F]{2}){31}$/;
+/** The certificate of the Expo template's debug.keystore: its private key is public, so anyone could sign an app that takes our links (ADR-013, AL1). */
+const PUBLIC_TEST_KEY = 'FA:C6:17:45:DC:09:03:78:6F:B9:ED:E6:2A:96:2B:39:9F:73:48:F0:BB:6F:89:9B:83:32:66:75:91:03:3B:9C';
 
 export interface AppLinkSettings { host: string; packageName: string; fingerprints: string[] }
 
@@ -27,6 +29,7 @@ export function appLinkProblem(env: Record<string, string | undefined>, packageN
   if (fingerprints.length === 0 || !fingerprints.every((f) => FINGERPRINT.test(f))) {
     return 'ANDROID_APP_LINK_CERT_SHA256 is not a SHA-256 certificate fingerprint as keytool prints it (32 pairs, AA:BB:...; comma between two)';
   }
+  if (fingerprints.includes(PUBLIC_TEST_KEY)) return 'ANDROID_APP_LINK_CERT_SHA256 holds the public test key; use the release certificate';
   if (packageName && packageName !== PLACEHOLDER_PACKAGE && linkHost(env.EXPO_PUBLIC_WEB_ORIGIN) === null) {
     return 'ANDROID_APP_LINK_CERT_SHA256 is set but the web origin (WEB_ORIGIN) is not an https address without a port';
   }

@@ -46,6 +46,17 @@ describe('STORY-067 AC10 deploy-web.yml publishes the App Link file', () => {
     expect(JSON.stringify(deploy[i]!.env)).not.toContain('secrets.');
     expect(deploy[i]!['continue-on-error'] ?? false).toBe(false);
   });
+  it('STORY-067 AC10 the public test key fails the deploy (security AS1)', () => {
+    const testKey = 'FA:C6:17:45:DC:09:03:78:6F:B9:ED:E6:2A:96:2B:39:9F:73:48:F0:BB:6F:89:9B:83:32:66:75:91:03:3B:9C';
+    const r = write({ [NAME]: testKey, EXPO_PUBLIC_WEB_ORIGIN: 'https://fhr.example.test' });
+    expect(r.status).not.toBe(0);
+    expect(r.written).toBe(false);
+    expect(r.stderr).toContain('public test key');
+  });
+  it('STORY-067 AC10 with the link off, a production deploy checks that the old file is gone', () => {
+    const run = deploy[at(deploy, 'node ops/check-assetlinks.ts --off')]!.run!;
+    expect(run.indexOf('!= "production"')).toBeLessThan(run.indexOf('--off'));
+  });
   it('STORY-067 AC10 not set: nothing is written and the log says the link is off', () => {
     const r = write({});
     expect(r.status).toBe(0);
@@ -89,5 +100,25 @@ describe('STORY-067 AC10 the live file check', () => {
   });
   it('STORY-067 AC10 an origin that is not https is refused', async () => {
     expect(await checkAssetlinks({ origin: 'http://fhr.example.test', expected })).toContain('https');
+  });
+});
+
+describe('STORY-067 AC10 with the App Link off, no earlier file stays live', () => {
+  const check = (body: string, status = 200, type = 'application/json') =>
+    checkAssetlinks({ origin: 'https://fhr.example.test', expected: null, tries: 1, fetchImpl: async () => new Response(body, { status, headers: { 'content-type': type } }) });
+
+  it.each([
+    ['not found', '', 404, 'text/plain'],
+    ['the app page', '<!doctype html><title>x</title>', 200, 'text/html; charset=utf-8'],
+  ] as const)('STORY-067 AC10 %s is fine', async (_n, body, status, type) => {
+    expect(await check(body, status, type)).toBeNull();
+  });
+  it.each([
+    ['the old file', '[{"relation":[]}]', 200, 'application/json', 'still served'],
+    ['the old file with a wrong content type', '[]', 200, 'text/html', 'still served'],
+    ['an error answer', '', 500, 'text/plain', '500'],
+    ['a redirect', '', 308, 'text/plain', '308'],
+  ] as const)('STORY-067 AC10 %s fails', async (_n, body, status, type, says) => {
+    expect(await check(body, status, type)).toContain(says);
   });
 });

@@ -201,6 +201,12 @@ jobs:
           WEB_ORIGIN: ${{ vars.WEB_ORIGIN }}
         run: |
           set -euo pipefail
-          if [ "${APP_LINK}" != "on" ]; then echo "The App Link is off (see the build job): nothing to check."; exit 0; fi
           if [ "${TARGET}" != "production" ]; then echo "Preview: the live check runs on a production deploy only."; exit 0; fi
-          node ops/check-assetlinks.ts dist/.well-known/assetlinks.json "${WEB_ORIGIN}"
+          case "${APP_LINK}" in
+            on) node ops/check-assetlinks.ts dist/.well-known/assetlinks.json "${WEB_ORIGIN}" ;;
+            off)
+              # off: an assetlinks.json from an earlier deploy must be gone
+              if [ -z "${WEB_ORIGIN}" ]; then echo "The App Link is off and WEB_ORIGIN is not set: there is no address to check."; exit 0; fi
+              node ops/check-assetlinks.ts --off "${WEB_ORIGIN}" ;;
+            *) echo "::error title=App Link file::the build job did not say whether the link is on or off"; exit 1 ;;
+          esac
