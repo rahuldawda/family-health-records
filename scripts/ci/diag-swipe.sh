@@ -145,7 +145,7 @@ YAML
 
 group_diag_swipe() {
   export DIAG_DIR="${MAESTRO_OUT}/diag"; mkdir -p "${DIAG_DIR}"
-  local rc=0
+  local rc=0 side apk
   adb shell settings put system font_scale "${DIAG_SCALE}"
   if [ "${DIAG_PART}" = story009 ]; then diag_story009; return $?; fi
   if [ "${DIAG_PART}" = positions ]; then diag_positions; return $?; fi
@@ -164,7 +164,16 @@ YAML
     diag_open_value_sheet
     FLOW_TIMEOUT=600 run_flow "DIAG-open" -e "HDL_ID=${HDL_ID}" || { echo "::error title=DIAG swipe::the flow to the value sheet failed"; return 1; }
   fi
-  if [ "${DIAG_PART}" = behaviour ]; then
+  if [ "${DIAG_PART}" = wayback ]; then
+    # the same trials on main's APK and then on the fix's: the flow to the screen runs again after each install
+    for side in main fix; do
+      apk="${RUNNER_TEMP}/android-e2e/app-fix.apk"; [ "${side}" = fix ] || apk="${RUNNER_TEMP}/android-e2e-main/app-fix.apk"
+      adb install -r -d "${apk}" || { echo "::error::install of ${side} failed"; return 1; }
+      eval "$(node e2e/support/seed-duplicates.ts seed-duplicates | sed 's/^/export /')"
+      FLOW_TIMEOUT=600 run_flow "DIAG-open" -e "WHO=${WHO}" -e "PARENT=${PARENT}" || { echo "::error title=DIAG swipe::the flow to the review screen failed (${side})"; return 1; }
+      DIAG_APK="${side}" timeout 1500 node scripts/ci/diag-swipe.mjs || rc=1
+    done
+  elif [ "${DIAG_PART}" = behaviour ]; then
     timeout 3000 node scripts/ci/diag-swipe.mjs || rc=1
     # the value sheet, for the reason field
     s114_seed seed-review

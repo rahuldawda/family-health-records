@@ -17,7 +17,7 @@ function dump() {
   for (let i = 0; i < 4; i += 1) {
     try {
       sh('rm -f /sdcard/s.xml; uiautomator dump /sdcard/s.xml');
-      const nodes = (sh('cat /sdcard/s.xml').match(/<node [^>]*>/g) ?? []).map(attrs).map((a) => ({ id: a['resource-id'], text: a.text, focused: a.focused === 'true', box: box(a.bounds) })).filter((n) => n.id);
+      const nodes = (sh('cat /sdcard/s.xml').match(/<node [^>]*>/g) ?? []).map(attrs).map((a) => ({ id: a['resource-id'], text: a.text, cls: (a.class ?? '').split('.').at(-1), focused: a.focused === 'true', box: box(a.bounds) }));
       if (nodes.length) return nodes;
     } catch { /* again */ }
     sleep(1);
@@ -64,47 +64,101 @@ function setText(id, text, cursor) {
 }
 
 const results = [];
+// what is under a point: the smallest element there, and any text field that holds the point
+function under(x, y, d) {
+  const hit = d.filter((n) => n.box && n.box.l <= x && x < n.box.r && n.box.t <= y && y < n.box.b);
+  const size = (n) => (n.box.r - n.box.l) * (n.box.b - n.box.t);
+  const name = (n) => `${n.cls}${n.id ? ` ${n.id}` : ''}${n.text ? ` (${n.text.length} chars)` : ''}${n.focused ? ' focused' : ''}`;
+  const field = hit.find((n) => n.cls === 'EditText');
+  return field ? name(field) : hit.length ? name(hit.sort((p, q) => size(p) - size(q))[0]) : 'nothing';
+}
+const focusedField = (d = dump()) => d.find((n) => n.cls === 'EditText' && n.focused);
+// keyboard closed and no field focused: a tap on plain page drops the focus only while the keyboard is up
+function unfocus() {
+  for (let i = 0; i < 4; i += 1) {
+    const f = focusedField(); const up = shown();
+    if (!f && !up) return true;
+    if (!f) { sh('input keyevent 4'); sleep(1.5); continue; }
+    if (!up) { tapAt(Math.round((f.box.l + f.box.r) / 2), Math.round((f.box.t + f.box.b) / 2)); sleep(1.5); continue; }
+    tapAt(8, Math.max(40, f.box.t - 12)); sleep(1.5);
+  }
+  return !focusedField() && !shown();
+}
+
 function swipes(name, id, target) {
   for (const where of ['on the field', 'beside it']) {
     for (const dir of ['down', 'up']) {
-      let moved = 0; let done = 0; let opened = 0; let closedBefore = 0; let kept = 0; let compared = 0; const seen = [];
+      let moved = 0; let done = 0; let opened = 0; let kept = 0; let compared = 0; let notMet = 0; const seen = []; const underSeen = {};
       for (let i = 1; i <= N; i += 1) {
+        unfocus();
         const n = place(id, target);
         if (!n) break;
+        const d = dump(); const f = focusedField(d);
+        if (f || shown()) { notMet += 1; seen.push(`not-counted(keyboard ${shown() ? 'shown' : 'closed'}, focused ${f?.id ?? 'none'})`); continue; }
         const yc = Math.round((n.box.t + n.box.b) / 2);
         const x = where === 'on the field' ? Math.round((n.box.l + n.box.r) / 2) : 8;
-        const was = shown();
+        const u = under(x, yc, d); underSeen[u] = (underSeen[u] ?? 0) + 1;
         swipe(x, yc, dir === 'down' ? yc + 150 : yc - 150, 601); sleep(1.2);
-        if (!was) { closedBefore += 1; if (shown()) opened += 1; }
+        if (shown()) opened += 1;
         const after = find(id);
         if (after) { compared += 1; if (after.text === n.text) kept += 1; }
         const m = !after || Math.abs(after.box.t - n.box.t) >= 3 || Math.abs(after.box.b - n.box.b) >= 3;
         done += 1; if (m) moved += 1;
         seen.push(`${at(n)}>${at(after)}`);
-        if (i === 1) out(`DIAG ${label} ${name}: ${where} ${dir}: field x${n.box.l}-${n.box.r} ${at(n)}, finger ${x},${yc}, focused ${n.focused}, keyboard ${shown() ? 'shown' : 'closed'}`);
+        if (i === 1) out(`DIAG ${label} ${name}: ${where} ${dir}: field x${n.box.l}-${n.box.r} ${at(n)}, finger ${x},${yc}, under it: ${u}`);
       }
-      results.push(`${name} | ${where} | swipe ${dir}: moved ${moved}/${done}, did not move ${done - moved}/${done}, keyboard opened by the swipe ${opened}/${closedBefore}, value unchanged ${kept}/${compared}`);
+      results.push(`${name} | ${where} | swipe ${dir}, keyboard closed and nothing focused: moved ${moved}/${done}, did not move ${done - moved}/${done}, keyboard opened by the swipe ${opened}/${done}, value unchanged ${kept}/${compared}, not counted ${notMet}; under the finger ${Object.entries(underSeen).map(([k, v]) => `${v}x ${k}`).join(', ')}`);
       out(`DIAG RESULT ${label} ${results.at(-1)} [${seen.join(' ')}]`);
     }
   }
 }
 
+// the field being edited: keyboard open before the swipe
+function editedSwipes(name, id) {
+  for (const dir of ['down', 'up']) {
+    let moved = 0; let done = 0; let kept = 0; let compared = 0; let notMet = 0; const seen = []; const underSeen = {};
+    for (let i = 0; i < 10; i += 1) {
+      unfocus();
+      let n = place(id, 200); if (!n) break;
+      tapAt(Math.round((n.box.l + n.box.r) / 2), Math.round((n.box.t + n.box.b) / 2)); sleep(2);
+      const d = dump(); n = find(id, d);
+      // a field whose middle is not on the page (behind the keyboard) is not swiped
+      if (!n || !shown() || !n.focused || n.box.b - n.box.t < 20) { notMet += 1; seen.push(`not-counted(keyboard ${shown() ? 'shown' : 'closed'}, field ${at(n)})`); continue; }
+      const x = Math.round((n.box.l + n.box.r) / 2); const y = Math.round((n.box.t + n.box.b) / 2);
+      const u = under(x, y, d); underSeen[u] = (underSeen[u] ?? 0) + 1;
+      swipe(x, y, dir === 'down' ? y + 150 : y - 150, 601); sleep(1.2);
+      const after = find(id);
+      const m = !after || Math.abs(after.box.t - n.box.t) >= 3;
+      done += 1; if (m) moved += 1;
+      if (after) { compared += 1; if (after.text === n.text) kept += 1; }
+      seen.push(`${at(n)}>${at(after)}`);
+    }
+    results.push(`${name} | being edited, swipe ${dir} on the field: moved ${moved}/${done}, value unchanged ${kept}/${compared}, not counted ${notMet}; under the finger ${Object.entries(underSeen).map(([k, v]) => `${v}x ${k}`).join(', ')}`);
+    out(`DIAG RESULT ${label} ${results.at(-1)} [${seen.join(' ')}]`);
+  }
+  unfocus();
+}
+
 // the nightly's way back: from the end of the page, swipes down that start in the middle of the screen (160,320)
 function wayBack(name, id) {
   for (let trial = 1; trial <= 5; trial += 1) {
+    const ready = unfocus();
     for (let i = 0; i < 6; i += 1) { swipe(8, 420, 150, 300); sleep(0.5); }
     sleep(1);
     const trail = []; let stuck = false; let before = '';
     for (let i = 0; i < 8; i += 1) {
+      const start = dump(); const u = under(160, 320, start); const up = shown();
       swipe(160, 320, 576, 601); sleep(1.2);
       const d = dump(); const n = find(id, d); const title = find('upload-review-title', d);
       const state = n ? at(n) : 'gone';
-      trail.push(state);
+      trail.push(`[under finger: ${u}; keyboard ${up ? 'SHOWN' : 'closed'}] doctor ${state}`);
       if (title && title.box.b - title.box.t > 20) break;
       if (state !== 'gone' && state === before) { stuck = true; break; }
       before = state;
     }
-    out(`DIAG WAYBACK ${label} ${name} trial ${trial}: field after each swipe down at (160,320): ${trail.join(' ')}; ${stuck ? 'STUCK' : 'not stuck'}`);
+    let beside = '';
+    if (stuck) { swipe(8, 320, 576, 601); sleep(1.2); beside = `; then the same swipe at x=8: doctor ${at(find(id))}`; }
+    out(`DIAG WAYBACK ${label} ${name} trial ${trial} (start ${ready ? 'unfocused' : 'NOT unfocused'}): ${trail.join(' > ')}; ${stuck ? 'STUCK' : 'not stuck'}${beside}`);
     results.push(`${name} | way back ${trial}: ${stuck ? `STUCK with the field at ${before}` : 'reached the top'}`);
   }
 }
@@ -115,7 +169,7 @@ const centre = (n) => [Math.round((n.box.l + n.box.r) / 2), Math.round((n.box.t 
 const value = (id) => find(id)?.text ?? '';
 const type = (text) => { sh(`input text '${text.replace(/ /g, '%s')}'`); sleep(0.8); };
 const result = (s) => { results.push(s); out(`DIAG RESULT ${label} ${s}`); };
-const blur = (id) => { if (shown()) { sh('input keyevent 4'); sleep(1.5); } const n = find(id); if (n?.focused) { tapAt(8, Math.max(100, n.box.t - 10)); sleep(1); } };
+const blur = () => { unfocus(); };
 
 function tapOpens(id) {
   let opened = 0; let done = 0;
@@ -353,6 +407,11 @@ try {
     longPress('reason-text', false); longPress('reason-text', true);
     scrollsInside('reason-text');
     focusedSwipes('reason-text', 'Short words');
+  } else if (part === 'wayback') {
+    out(`DIAG ${label}: apk ${process.env.DIAG_APK}`);
+    wayBack(`${process.env.DIAG_APK} as suggested`, 'upload-doctor');
+    setText('upload-doctor', 'Dr Test', 'end');
+    wayBack(`${process.env.DIAG_APK} short text`, 'upload-doctor');
   } else if (part === 'doctor') {
     const untouched = place('upload-doctor', 300);
     out(`DIAG ${label}: the suggested Doctor text has ${untouched?.text?.length ?? 'no'} characters, field x${untouched?.box.l}-${untouched?.box.r} ${at(untouched)}`);
@@ -363,6 +422,7 @@ try {
       out(`DIAG ${label} ${name}: field holds ${find('upload-doctor')?.text?.length} characters`);
       swipes(name, 'upload-doctor', 300);
       wayBack(name, 'upload-doctor');
+      if (name !== 'short text') editedSwipes(name, 'upload-doctor');
     }
   } else {
     // the value sheet is open: correct the value, then "Something else"

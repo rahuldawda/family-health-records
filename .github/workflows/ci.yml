@@ -88,133 +88,9 @@ jobs:
       # The MinIO image (Docker Hub) is put in its cache here, before the jobs that use it start: on a miss they would otherwise all pull it at once.
       - uses: ./.github/actions/minio-image
 
-  android-build:
-    name: android (build)
-    needs: [supabase-images]
-    runs-on: ubuntu-latest
-    # Measured before the split: about 11 min from job start to the signed APK on a pull request (job 158245020727). main and nightly build both ABIs (about 7 min more).
-    timeout-minutes: 35
-    permissions:
-      contents: read
-    steps:
-      - name: Reserve the stack's ports from the ephemeral range
-        run: sudo -n sysctl -w "net.ipv4.ip_local_reserved_ports=${FHR_RESERVED_PORTS}" || echo "::warning title=Ports not reserved::sysctl failed; scripts/ci/check-ports.sh tries again"
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - run: bash scripts/ci/timing.sh mark "job start"
-      - uses: ./.github/actions/setup
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          distribution: temurin
-          java-version: ${{ env.JAVA_VERSION }}
-      # Read-only on pull requests and read-write on main (the action's default), so PRs reuse main's cache.
-      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
-      # Maven Central answers the shared runners with 429 and Gradle goes to no other repository after one: its artifacts come from Google's hosted copy in CI (docs/CI.md, "Maven Central mirror in CI").
-      - name: Maven Central mirror for every Gradle call of this job
-        run: mkdir -p "${HOME}/.gradle/init.d" && cp scripts/ci/gradle-central-mirror.init.gradle "${HOME}/.gradle/init.d/"
-      - name: Android SDK platform and build tools
-        timeout-minutes: 10
-        run: |
-          set -euo pipefail
-          yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
-          sdk="${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager"
-          # Newer platforms carry a minor version in the package name (e.g. android-37.0): take the listed one.
-          compile_pkg="$("${sdk}" --list 2>/dev/null | grep -oE "platforms;android-${ANDROID_COMPILE_SDK}(\.[0-9]+)?\b" | sort -u | head -1 || true)"
-          echo "compile platform package: ${compile_pkg:-not listed, Gradle installs it}"
-          bash scripts/ci/retry.sh --label sdkmanager-install -- "${sdk}" --install "platforms;android-${ANDROID_API_LEVEL}" ${compile_pkg:+"${compile_pkg}"} "build-tools;${ANDROID_BUILD_TOOLS}"
-          echo "${ANDROID_HOME}/build-tools/${ANDROID_BUILD_TOOLS}" >> "${GITHUB_PATH}"
-      - run: bash scripts/ci/timing.sh mark "setup, SDK"
-      # Slice 2 Maestro flows sign in against the local backend and the stand-in, which the emulator reaches at 10.0.2.2. The E2E build
-      # flags are build-time only; this APK is for the emulator, never a release. Its secret-free job rules are in docs/CI.md.
-      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
-        with:
-          version: ${{ env.SUPABASE_CLI_VERSION }}
-      # Restores the cached Supabase images so the start below pulls nothing (docs/CI.md, "Supabase image cache"). A miss is fine.
-      - uses: ./.github/actions/supabase-images
-      - name: Start local Supabase
-        timeout-minutes: 10
-        run: bash scripts/ci/start-supabase.sh --workdir backend -x studio,mailpit,imgproxy,realtime,postgres-meta
-      - name: Export local stack settings
-        run: bash scripts/ci/export-stack-env.sh
-      # The E2E build holds the address of the object store (the stack network's gateway); the parts below check that theirs is the same one.
-      - name: Object store address for the E2E build
-        run: echo "E2E_STORAGE_HOST=$(docker network inspect supabase_network_family-health-records -f '{{range .IPAM.Config}}{{.Gateway}}{{end}}')" >> "${GITHUB_ENV}"
-      - name: E2E build flags (emulator address of the local backend)
-        run: |
-          set -euo pipefail
-          {
-            echo "EXPO_PUBLIC_E2E_STANDIN=1"
-            echo 'EXPO_PUBLIC_E2E_REMOVAL_THRESHOLDS={"blankInkMax":0.2,"blankTextItemsMax":20,"graphAreaMin":0.01,"graphTextItemsMax":100,"minSignals":2,"maxRemovedFraction":0.75,"removalRateTarget":0}'
-            echo "EXPO_PUBLIC_SUPABASE_URL=http://10.0.2.2:54321"
-            echo "EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=${SUPABASE_PUBLISHABLE_KEY}"
-            echo "EXPO_PUBLIC_PRIVACY_CONTACT_NAME=Example Contact Person With A Very Long Name To Wrap"
-            echo "EXPO_PUBLIC_PRIVACY_CONTACT_EMAIL=example-person-who-answers-privacy-questions@family-health-records.invalid"
-          } >> "${GITHUB_ENV}"
-      - run: bash scripts/ci/timing.sh mark "local backend (keys and address for the build)"
-      # S5-A5 (ADR-010 D3.1). The lock must be complete and the four pinned PDFium archives must be the locked bytes with a valid build attestation from the upstream project, before anything is built from them.
-      - name: PDFium lock check (S5-A5 gate 4)
-        run: node scripts/ci/check-pdfium-lock.mjs apps/mobile/modules/fhr-pdf/pdfium.lock.json
-      - name: Verify the four PDFium archives and their attestations (S5-A5 gate 1)
-        timeout-minutes: 5
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: node scripts/ci/verify-pdfium.mjs --lock apps/mobile/modules/fhr-pdf/pdfium.lock.json --dir "${RUNNER_TEMP}/pdfium" --download
-      # The engine self-test of the E2E build runs these synthetic files; the web code's decisions for the same files are what its report is compared with (gate 3).
-      - name: Engine self-test fixtures and the web decisions (S5-A5 gate 3)
-        run: |
-          set -euo pipefail
-          node scripts/ci/write-engine-fixtures.mjs
-          node scripts/ci/engine-decisions.mjs --out "${RUNNER_TEMP}/web-decisions.json"
-      - name: Expo prebuild (Android)
-        timeout-minutes: 8
-        run: pnpm --filter @fhr/mobile run prebuild:android
-      - run: bash scripts/ci/timing.sh mark "prebuild"
-      # ABIs (owner decision 20 Dec 2026, ADR-008 update): on pull requests only x86_64, the emulator's ABI; on main, nightly and manual
-      # runs x86_64 and arm64-v8a (phones, the 16 KB check on the ABI that matters). The other two ABIs are skipped everywhere.
-      # This is the same command as `build:apk` in apps/mobile/package.json with the ABI list taken from the event; keep them in step.
-      # A safety net, not the budget: a cold build took 11.6 to 15+ min on PR runs (the Gradle cache is
-      # written on main only, so a PR branch is cold until main has run).
-      - name: Gradle release build
-        timeout-minutes: 20
-        env:
-          NATIVE_ARCHITECTURES: ${{ github.event_name == 'pull_request' && 'x86_64' || 'x86_64,arm64-v8a' }}
-        run: |
-          set -euo pipefail
-          echo "native architectures: ${NATIVE_ARCHITECTURES}"
-          cd apps/mobile/android
-          # Maven Central answers 429 now and then (io.legere:pdfiumandroid, okio). Gradle retries a repository request 3 times with a short backoff by
-          # default; these two Gradle properties (not in the user guide, found in Gradle 8.14.3 and measured there, docs/CI.md "Maven Central 429") make it
-          # 6 tries with a 2 s doubling backoff (about 60 s in all) before the failure reaches retry.sh, which then waits 60 s and runs the build once more.
-          bash "${GITHUB_WORKSPACE}/scripts/ci/retry.sh" --label gradle-build --delay 60 -- ./gradlew assembleRelease --no-daemon --build-cache --console=plain -Dorg.gradle.internal.repository.max.tentatives=6 -Dorg.gradle.internal.repository.initial.backoff=2000 "-PreactNativeArchitectures=${NATIVE_ARCHITECTURES}" "-Ppdfium.archives=${RUNNER_TEMP}/pdfium"
-      - name: Locate the APK
-        run: |
-          set -euo pipefail
-          mapfile -t apks < <(find apps/mobile/android/app/build/outputs/apk -name '*.apk' -type f)
-          if [ "${#apks[@]}" -ne 1 ]; then
-            echo "::error::expected exactly one APK under apps/mobile/android/app/build/outputs/apk, found ${#apks[@]}"
-            printf '%s\n' "${apks[@]}"
-            exit 1
-          fi
-          echo "APK_PATH=${GITHUB_WORKSPACE}/${apks[0]}" >> "${GITHUB_ENV}"
-      - name: Hand over the APK (f0cedc76, app sources unchanged)
-        run: |
-          set -euo pipefail
-          git fetch --no-tags --depth=1 origin f0cedc76cc3a0d25f305653b20d10392db25d837
-          git diff --exit-code --stat f0cedc76cc3a0d25f305653b20d10392db25d837 HEAD -- apps packages package.json pnpm-lock.yaml pnpm-workspace.yaml || { echo "::error::the app tree here is not f0cedc76"; exit 1; }
-          mkdir -p "${RUNNER_TEMP}/android-e2e"
-          cp "${APK_PATH}" "${RUNNER_TEMP}/android-e2e/app-fix.apk"
-          printf 'SUPABASE_PUBLISHABLE_KEY=%s\nE2E_STORAGE_HOST=%s\n' "${SUPABASE_PUBLISHABLE_KEY}" "${E2E_STORAGE_HOST}" > "${RUNNER_TEMP}/android-e2e/build-inputs.env"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: android-e2e-apk
-          path: ${{ runner.temp }}/android-e2e
-          if-no-files-found: error
-          retention-days: 1
-
   android-part:
     name: android (swipe ${{ matrix.part }} ${{ matrix.scale }} ${{ matrix.look }})
-    needs: [supabase-images, android-build]
+    needs: [supabase-images]
     runs-on: ubuntu-latest
     timeout-minutes: 100
     strategy:
@@ -224,21 +100,12 @@ jobs:
           - { apk: fix, part: doctor, scale: '1.0', look: standard }
           - { apk: fix, part: doctor, scale: '1.3', look: standard }
           - { apk: fix, part: doctor, scale: '2.0', look: standard }
-          - { apk: fix, part: reason, scale: '1.0', look: standard }
-          - { apk: fix, part: reason, scale: '1.3', look: standard }
-          - { apk: fix, part: reason, scale: '2.0', look: standard }
-          - { apk: fix, part: sec166, scale: '1.0', look: standard }
-          - { apk: fix, part: sec166, scale: '2.0', look: standard }
+          - { apk: fix, part: wayback, scale: '2.0', look: standard }
           - { apk: fix, part: behaviour, scale: '1.0', look: standard }
           - { apk: fix, part: behaviour, scale: '2.0', look: standard }
-          - { apk: fix, part: story009, scale: '1.0', look: standard }
-          - { apk: fix, part: positions, scale: '1.0', look: standard }
-          - { apk: fix, part: positions, scale: '1.0', look: calm }
-          - { apk: fix, part: positions, scale: '2.0', look: standard }
-          - { apk: fix, part: positions, scale: '2.0', look: calm }
     permissions:
       contents: read
-      actions: read # the APK of main, built by run 51693917124
+      actions: read # APKs of runs 51699261805 (f0cedc76) and 51693917124 (main)
     env:
       MAESTRO_OUT: ${{ github.workspace }}/maestro-out
       DESIGN_SCREENS: '0'
@@ -359,8 +226,10 @@ jobs:
         with:
           name: android-e2e-apk
           path: ${{ runner.temp }}/android-e2e
+          run-id: "51699261805"
+          github-token: ${{ github.token }}
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        if: matrix.part == 'positions'
+        if: matrix.part == 'wayback'
         with:
           name: android-e2e-apk
           path: ${{ runner.temp }}/android-e2e-main
