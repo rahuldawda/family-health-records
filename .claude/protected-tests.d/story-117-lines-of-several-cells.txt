@@ -1,0 +1,2 @@
+# STORY-117 lines of several cells
+packages/core/test/STORY-117.cells.test.ts
