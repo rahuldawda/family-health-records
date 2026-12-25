@@ -50,8 +50,9 @@ export function InviteProblemScreen({ kind, onBack }: { kind: ProblemKind; onBac
   const title = kind === 'expired' ? t('signin.problem.expired') : kind === 'used' ? t('signin.problem.used') : kind === 'member' ? t('signin.problem.member') : t('signin.problem.unknown');
   return (
     <Screen footer={<Button kind="primary" onPress={onBack} label={t('common.back')} />}>
-      <Title testID="invite-problem" error>{title}</Title>
-      {kind === 'member' ? null : <Body>{t('signin.problem.ask')}</Body>}
+      {/* "already a member" is not a failure: it can arrive right after set-up (design section 171) */}
+      <Title testID="invite-problem" error={kind !== 'member'}>{title}</Title>
+      <Body>{kind === 'member' ? t('signin.problem.memberNote') : t('signin.problem.ask')}</Body>
       {kind === 'used' ? <Body testID="invite-problem-joined">{t('signin.problem.usedJoined')}</Body> : null}
     </Screen>
   );

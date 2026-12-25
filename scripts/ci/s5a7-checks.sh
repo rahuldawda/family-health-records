@@ -169,10 +169,10 @@ a7_stage() {
   a7_cache_leftovers "${label}" "${base}" || failed="${failed} stage-${label}-leftovers"
 }
 
-# "Removed" and "kept" pages of fx18 come from its expected.json: only blank pages are removed (STORY-007, 23 Dec 2026), every other page is kept.
+# "Removed" and "kept" pages of pr01 come from its expected.json: only blank pages are removed (STORY-007, 23 Dec 2026), every other page is kept.
 a7_page_counts() { # prints REMOVED then KEPT
   node -e '
-    const d = JSON.parse(require("fs").readFileSync("fixtures/reports/fx18-cover-summary-blank-removed-digital/expected.json", "utf8"));
+    const d = JSON.parse(require("fs").readFileSync("fixtures/page-removal/pr01-two-blank-pages-digital/expected.json", "utf8"));
     const gone = d.pages.filter((p) => !p.must_keep && p.kind === "blank").length;
     console.log(gone); console.log(d.pages.length - gone);'
 }
@@ -249,7 +249,7 @@ a7_prepare() {
   echo "adb shim for run-as installed; su answers: $(adb shell 'su 0 id' 2> /dev/null | tr -d '\r' | cut -c1-40 || true)"
   a7_seed seed-upload-roles
   local counts
-  a7_step "page counts of fx18"
+  a7_step "page counts of pr01"
   mapfile -t counts < <(timeout 30 bash -c "$(declare -f a7_page_counts); a7_page_counts" < /dev/null)
   export REMOVED="${counts[0]}" KEPT="${counts[1]}" SIZES; SIZES="$(a7_sizes_regex)"
   export PSQL="timeout 60 psql ${SUPABASE_DB_URL}" # the driver script runs `$PSQL -c ...` unquoted: every database call has a limit
@@ -259,7 +259,7 @@ a7_prepare() {
   PATH="${ashim}:${PATH}" adb push fixtures/reports/fx22-digital-pdf-text-layer/report.pdf /sdcard/Download/fhr-warmup.pdf > /dev/null
   PATH="${ashim}:${PATH}" adb push fixtures/reports/fx22-digital-pdf-text-layer/report.pdf "/sdcard/Download/${A7_CANARY}.pdf" > /dev/null
   PATH="${ashim}:${PATH}" adb push fixtures/reports/fx21-scanned-pdf-no-text-layer/report.pdf /sdcard/Download/fhr-fixture-scan.pdf > /dev/null
-  PATH="${ashim}:${PATH}" adb push fixtures/reports/fx18-cover-summary-blank-removed-digital/report.pdf /sdcard/Download/fhr-fixture-removal.pdf > /dev/null
+  PATH="${ashim}:${PATH}" adb push fixtures/page-removal/pr01-two-blank-pages-digital/report.pdf /sdcard/Download/fhr-fixture-removal.pdf > /dev/null
   PATH="${ashim}:${PATH}" adb push fixtures/reports/fx22-digital-pdf-text-layer/report.pdf /sdcard/Download/fhr-fixture-report.pdf > /dev/null
   PATH="${ashim}:${PATH}" adb push fixtures/reports/fx20-phone-photo-jpeg/report.jpg /sdcard/Pictures/fhr-photo-1.jpg > /dev/null
   PATH="${ashim}:${PATH}" adb push fixtures/reports/fx20-phone-photo-jpeg/degraded/dim-photo.jpg /sdcard/Pictures/fhr-photo-2.jpg > /dev/null

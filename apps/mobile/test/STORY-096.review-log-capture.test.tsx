@@ -27,7 +27,7 @@ const canary = (o: Partial<ReviewValue> = {}): ReviewValue => ({ id: `00000000-0
 const PICTURES = { crop: vi.fn(), wholePage: vi.fn(), dispose: vi.fn() } as unknown as Pictures;
 afterEach(() => { vi.restoreAllMocks(); });
 
-async function run(answer: ServerAnswer) {
+async function run(answer: ServerAnswer, screens = true) {
   const spies = (['log', 'info', 'warn', 'error', 'debug', 'trace'] as const).map((m) => vi.spyOn(console, m).mockImplementation(() => {}));
   const codes: string[] = [];
   const values = [canary(), canary(), canary({ markerCode: null, valueOriginal: null }), canary({ documentId: 'd2' })];
@@ -36,6 +36,7 @@ async function run(answer: ServerAnswer) {
   await store.load('p1');
   const footer = <footer data-testid="disclaimer-footer">footer</footer>;
   const draw = (s: ReviewState) => {
+    if (!screens) return [];
     const v = (s.currentId && s.visit.find((x) => x.id === s.currentId)) || values[0]!;
     return [
       render(<ValuesToCheck state={s} store={store} personName="CANARY-NAME" forName="CANARY-NAME" canAnswer online onBack={noop} onDone={noop} onSeeTrends={noop} footer={footer} />),
@@ -56,17 +57,15 @@ async function run(answer: ServerAnswer) {
 }
 
 describe('STORY-096 AC-3 the review flow with log capture (mobile)', () => {
-  it('STORY-096 AC-3 every screen and state, with failures of every kind, writes nothing to the console (no React warning either)', async () => {
-    for (const answer of [{ ok: true }, { ok: false, kind: 'network' }, { ok: false, kind: 'server' }, { ok: false, kind: 'rate_limited' }, { ok: false, kind: 'invalid_value' }, { ok: false, kind: 'invalid_transition' }, { ok: false, kind: 'not_allowed' }] as ServerAnswer[]) {
-      const r = await run(answer);
-      expect(r.pages.length).toBeGreaterThan(30);
-      for (const s of r.spies) expect(s, JSON.stringify(answer)).not.toHaveBeenCalled();
-    }
+  it.each(([{ ok: true }, { ok: false, kind: 'network' }, { ok: false, kind: 'server' }, { ok: false, kind: 'rate_limited' }, { ok: false, kind: 'invalid_value' }, { ok: false, kind: 'invalid_transition' }, { ok: false, kind: 'not_allowed' }] as ServerAnswer[]).map((a) => [a.ok ? 'saved' : a.kind, a] as const))('STORY-096 AC-3 every screen and state, with failures of every kind, writes nothing to the console (no React warning either): answer %s', async (_name, answer) => {
+    const r = await run(answer);
+    expect(r.pages.length).toBeGreaterThan(30);
+    for (const s of r.spies) expect(s, JSON.stringify(answer)).not.toHaveBeenCalled();
   });
   it('STORY-096 AC-3 the codes the store reports are registered codes and carry no data', async () => {
     const registered = new Set((JSON.parse(readFileSync(resolve(import.meta.dirname, '../../../packages/core/src/log-codes.json'), 'utf8')) as { events: string[] }).events);
     const all: string[] = [];
-    for (const answer of [{ ok: false, kind: 'network' }, { ok: false, kind: 'server' }, { ok: false, kind: 'rate_limited' }] as ServerAnswer[]) all.push(...(await run(answer)).codes);
+    for (const answer of [{ ok: false, kind: 'network' }, { ok: false, kind: 'server' }, { ok: false, kind: 'rate_limited' }] as ServerAnswer[]) all.push(...(await run(answer, false)).codes);
     expect(all.length).toBeGreaterThan(0);
     for (const c of all) { expect(registered.has(c), c).toBe(true); for (const k of CANARIES) expect(c).not.toContain(k); }
   });

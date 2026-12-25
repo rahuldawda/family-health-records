@@ -264,7 +264,7 @@ Offline banner shows words, never only an icon. Update banner appears only for a
 | Entry button | "Show Doctor"; screen "Doctor Mode" | no change |
 | Owner-only additions | "Transfer ownership" (FS-10), "Export everything I can see" (SC-6) | add both under Family and Your privacy, same words |
 
-OD-022 (app name and Android package id) is still open; the working name is used in all copy.
+The app name is decided: "Family Health Records" (OD-043, 25 Dec 2026), as used in all copy.
 
 ## 11. Interim rules for slices 5 and 6 (Android; added 20 Dec 2026)
 
@@ -311,7 +311,7 @@ The web is unaffected: it caches nothing and keeps its own "Needs a connection" 
 ### 11.4 "Values waiting" state (O1: every value waits for a person)
 With null thresholds nothing is auto-accepted, so after the first upload every value is `pending` and nothing reaches Trends, Home, Doctor Mode or a report's value list as a checked value. No screen may then say "No results yet", "No results recorded" or "0 values added". The order of states for any person is:
 1. No reports at all: "No reports yet" (existing).
-2. Reports saved, but no values read from any of them (photos, handwritten, nothing found): "Your reports are saved. The app has not read any values from them." No button except "Add a report" for those who may add.
+2. Reports saved, but no values read from any of them (photos, handwritten, nothing found): "Your reports are saved. There are no results to show here." No button except "Add a report" for those who may add.
 3. Values read, none checked yet (the waiting state): "<n> values from your reports are waiting to be checked." For people who may confirm: main button "Check them" (VR-1; hidden until S5-A11). For others: "Waiting for <name> to check them." where <name> is the person the reports are for if they have an account and may confirm, otherwise the family's owner. No button.
 4. Some values checked: the normal screen, plus the "Values to check" card (Home region 6) while any still wait. On TR-2, under the legend, the line "<n> more values are waiting to be checked." (one string with the web).
 Plural keys use ICU plural rules ("1 value ... is waiting"). The waiting line uses `type.body` (Calm `type.calm.body`) with an icon `pending_actions` and the words; it is a plain panel on `color.surfaceContainer`, not an error and not a warning.

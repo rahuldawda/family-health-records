@@ -1,5 +1,5 @@
-# STORY-007 AC7 on Android (S5-A7): a fixture with a blank page shows "1 page removed (a blank or graph page)." before saving, then the pages kept. Only provably blank pages are removed (23 Dec 2026).
-# Harness: fx18-cover-summary-blank-removed-digital (only its blank page 3 is removed) pushed as /sdcard/Download/fhr-fixture-removal.pdf; env WHO, PERSON_ID, REMOVED = the number of removed pages (1), KEPT = pages kept (3).
+# STORY-007 AC7 on Android (S5-A7): a fixture with two blank pages shows "2 pages removed (blank pages)." before saving, then the pages kept. Only provably blank pages are removed (23 Dec 2026).
+# Harness: fixtures/page-removal/pr01-two-blank-pages-digital (only its blank pages 2 and 5 are removed) pushed as /sdcard/Download/fhr-fixture-removal.pdf; env WHO, PERSON_ID, REMOVED = the number of removed pages (2), KEPT = pages kept (3).
 # Per the team lead there is no removed-page preview in this slice: the count line only.
 appId: dev.fhr.app
 name: STORY-007 removed pages note (Android)
@@ -41,16 +41,16 @@ tags:
     timeout: 15000
 - assertVisible:
     id: upload-removed-pages
-    text: "${REMOVED} page removed \\(a blank or graph page\\)\\."
+    text: "${REMOVED} pages removed \\(blank pages\\)\\."
 - assertVisible:
     id: upload-kept-pages
     text: "${KEPT} pages kept\\."
-# the sizes line (STORY-006): this small file reads 6 KB before and after the blank page goes, so the review says it stays about the same, never "Made smaller: 6 KB to 6 KB."
+# the sizes line (STORY-006): this small file reads 6 KB before and 5 KB after the two blank pages go
 - assertVisible:
-    id: upload-same-size
-    text: "File size: 6 KB\\. It stays about the same\\."
-- assertNotVisible:
     id: upload-made-smaller
+    text: "Made smaller: 6 KB to 5 KB\\."
+- assertNotVisible:
+    id: upload-same-size
 - assertNotVisible:
     id: upload-not-optimised
 - assertNotVisible: "Keep this page"

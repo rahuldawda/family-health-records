@@ -19,8 +19,8 @@ describe('STORY-006 the upload keys exist, are filled in, and use only their pla
     for (const x of vars) expect(s, `${key} has {{${x}}}`).toContain(`{{${x}}}`); for (const m of s.matchAll(/\{\{(\w+)\}\}/g)) expect(vars, `${key} uses only its placeholders`).toContain(m[1]);
     expect(s, key).not.toMatch(/undefined|null|\[object|TODO/);
   });
-  it('STORY-007 AC7 the removed pages sentence is the story\'s: "2 pages removed (blank or graph pages)" and one page the singular', () => {
-    expect((get('removedPages_other') as string).replace('{{count}}', '2')).toBe('2 pages removed (blank or graph pages).'); expect(get('removedPages_one')).toMatch(/^1 page removed/);
+  it('STORY-007 AC7 the removed pages sentence is the story\'s: "2 pages removed (blank pages)" and one page the singular', () => {
+    expect((get('removedPages_other') as string).replace('{{count}}', '2')).toBe('2 pages removed (blank pages).'); expect(get('removedPages_one')).toMatch(/^1 page removed/);
   });
   it('STORY-006 design B5 no refusal says "safe", and the progress line does not either: a person\'s own report is not dangerous', () => {
     for (const k of Object.keys(NEEDED).filter((x) => x.startsWith('refused.') || x === 'working')) expect(get(k) as string, k).not.toMatch(/\bsafe\b|\bdanger|\bvirus|\bmalicious/i);

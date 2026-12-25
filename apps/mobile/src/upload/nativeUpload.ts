@@ -6,9 +6,6 @@ import { logSaveStep, phoneUpload, putStepOf, type PhoneDeps, type PhoneUpload }
 import type { PickerPort } from './picker.ts';
 import { DEFAULT_LIMITS } from '@fhr/core/pdf/limits';
 
-/** The package of the app: our own authorities are refused as a source (a confused deputy). */
-export const PACKAGE_NAME = 'dev.fhr.app';
-
 export interface PhoneNative {
   intake: Intake;
   picker: PickerPort;
@@ -27,12 +24,14 @@ export function phoneNative(): PhoneNative {
   const n = require('../../modules/fhr-pdf/native.ts') as typeof import('../../modules/fhr-pdf/native.ts');
   const picker = require('expo-document-picker') as typeof import('expo-document-picker');
   const { fhrIntake } = require('../../modules/fhr-intake/index.ts') as typeof import('../../modules/fhr-intake/index.ts');
+  const { appInfo } = require('../../modules/fhr-app-info/index.ts') as typeof import('../../modules/fhr-app-info/index.ts');
   /* eslint-enable @typescript-eslint/no-require-imports */
   const mod = n.native();
   const deps = n.nativeDeps();
   const engines = n.createNativeEngines();
   cached = {
-    intake: createIntake({ native: fhrIntake, packageName: PACKAGE_NAME, maxInputBytes: DEFAULT_LIMITS.maxInputBytes }),
+    // our own authorities are refused as a source (a confused deputy), so the id is the running app's, not a constant
+    intake: createIntake({ native: fhrIntake, packageName: appInfo.packageName(), maxInputBytes: DEFAULT_LIMITS.maxInputBytes }),
     picker: { getDocumentAsync: (o) => picker.getDocumentAsync(o) },
     upload: (d) => phoneUpload({
       ...d,

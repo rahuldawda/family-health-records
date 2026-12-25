@@ -192,7 +192,7 @@ describe('STORY-028 the states (Android)', () => {
   it('STORY-028 loading, empty, empty_read each draw only their own id', () => {
     expect(text(byId(only({ kind: 'loading' }, ['summary', 'summary-loading']), 'summary-loading'))).toBe('Loading results...');
     expect(text(byId(only({ kind: 'empty' }, ['summary', 'summary-empty']), 'summary-empty'))).toBe('No reports yet');
-    expect(text(byId(only({ kind: 'empty_read' }, ['summary', 'summary-empty-read']), 'summary-empty-read'))).toBe('Your reports are saved. The app has not read any values from them.');
+    expect(text(byId(only({ kind: 'empty_read' }, ['summary', 'summary-empty-read']), 'summary-empty-read'))).toBe('Your reports are saved. There are no results to show here.');
   });
   it('STORY-028 AC-7 waiting: the panel with plural words and its icon; "Check them" only with the right and the action; "Waiting for <name> to check them." otherwise', () => {
     const h = only({ kind: 'waiting', count: 3 }, ['summary', 'summary-waiting']);

@@ -33,8 +33,16 @@ describe('STORY-114 AC1 "Correct" on a value in a report\'s list (web)', () => {
   it('STORY-114 AC8 without the right to correct there is no button', () => {
     expect(list({ onCorrect: undefined })).not.toContain('report-value-change-');
   });
-  it('STORY-114 offline it is off and says "Needs a connection"', () => {
-    expect(list({ online: false })).toMatch(/data-testid="report-value-change-v-1"[^>]*aria-disabled="true"[^>]*>Correct<\/button><span[^>]*>Needs a connection/);
+  it('STORY-114 STORY-015 offline it is off, and the row says "Needs a connection" once, which the button points to', () => {
+    const out = list({ online: false, values: values.slice(0, 1) });
+    expect(out.match(/Needs a connection/g)).toHaveLength(1);
+    expect(out).toMatch(/aria-disabled="true" id="report-value-offline-v-1">Needs a connection<\/button>/);
+    expect(out).toMatch(/data-testid="report-value-change-v-1" aria-disabled="true" aria-describedby="report-value-offline-v-1"/);
+  });
+  it('STORY-015 offline with the report in Trash there is no "See on report": the reason stands under "Correct"', () => {
+    const out = list({ online: false, inTrash: true, values: values.slice(0, 1) });
+    expect(out.match(/Needs a connection/g)).toHaveLength(1);
+    expect(out).toMatch(/<span class="note report-correct-offline" id="report-value-offline-v-1">Needs a connection/);
   });
   it('STORY-114 AC6 a corrected value has the chip', () => {
     expect(list({ corrected: new Set(['v-1']) })).toContain('report-value-status-v-1-chip-corrected');

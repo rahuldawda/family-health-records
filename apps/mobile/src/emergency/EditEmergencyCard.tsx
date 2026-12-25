@@ -304,7 +304,7 @@ export function EditEmergencyCard(p: EditEmergencyCardProps) {
             <Text style={buttonText(false)}>{t('emergency.toChoices')}</Text>
           </Pressable>
         ) : null}
-        <Pressable testID="ec-cancel" accessibilityRole="button" accessibilityLabel={t('common.cancel')} onPress={p.onCancel} style={button(false)}>
+        <Pressable testID="ec-cancel" accessibilityRole="button" accessibilityLabel={t('common.cancel')} {...stillPress(p.onCancel)} style={button(false)}>
           <Text style={buttonText(false)}>{t('common.cancel')}</Text>
         </Pressable>
       </View>

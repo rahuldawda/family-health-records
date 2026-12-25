@@ -1,10 +1,10 @@
 <!-- STORY-111. Checked by ops/test/STORY-111.install-guide.test.ts, which also lists the sources for what this guide says about Android.
-Three marked places, each written as "[TO ADD BEFORE RELEASE: ...]", must be filled in before a release: the app name, the web address and the pictures.
+Two marked places, each written as "[TO ADD BEFORE RELEASE: ...]", must be filled in before a release: the web address and the pictures.
 Words in quotation marks after "Tap" or "Tick" are the app's own words. Phone wording is not checked on a family phone yet. -->
 
 # How to install the app on your Android phone
 
-The app is called [TO ADD BEFORE RELEASE: app name].
+The app is called Family Health Records.
 
 This guide helps you install it, join your family and update it later. Take one step at a time.
 You can do every step without the pictures.
@@ -72,7 +72,11 @@ Your invite is a link in a message. It works once, and only for 7 days.
 1. Open the message with your invite.
 2. Tap the link.
 
-   It opens in your web browser. That is right. You use the browser to join, and the app after that.
+   It should open in the new app. On an iPhone or a computer it opens in your web browser.
+
+   If your phone asks which app to use, choose Family Health Records.
+
+   Does it open in the browser on your Android phone? That is fine. You can join there too.
 
 3. Check that you know the person who invited you.
 4. Tap "Join".
@@ -94,11 +98,15 @@ Your invite is a link in a message. It works once, and only for 7 days.
 
     "Calm (simple, large)" has large writing and three big buttons. You can change it later in Settings.
 
+    On an Android phone, look in the new app. Does it show "Continue with Google"? Then do the three steps below. If not, you are done.
+
     On an iPhone or a computer you are done. Stay in your browser.
 
-14. Open the new app on your phone.
-15. Tap "Continue with Google".
-16. Choose the same Google account again.
+### Only if the new app shows "Continue with Google"
+
+1. Open the new app on your phone.
+2. Tap "Continue with Google".
+3. Choose the same Google account again.
 
 You are in. You can now close the page in your browser.
 
@@ -111,6 +119,8 @@ You are in. You can now close the page in your browser.
 **There is not enough space.** Remove an app that you never use.
 
 **Your phone has Android 7 and has no page called "Install unknown apps".** Look for "Unknown sources" in Settings, under Security.
+
+**"This invite can't be used".** If you joined before, open the app and tap "Continue with Google". If not, ask the person who invited you for a new invite.
 
 **"This invite has expired; ask for a new one".** Ask the person who invited you for a new invite.
 

@@ -1045,6 +1045,11 @@ jobs:
           if-no-files-found: error
           retention-days: 1
       - run: bash scripts/ci/timing.sh mark "APK checks and hand-over"
+      # Last, because it replaces apps/mobile/android. The APK above has the test id; this compiles the release variant under the real one (docs/CI.md).
+      - name: The release package id compiles
+        timeout-minutes: 12
+        run: bash scripts/ci/check-release-id.sh
+      - run: bash scripts/ci/timing.sh mark "release package id"
       - if: always()
         run: bash scripts/ci/timing.sh summary
 
