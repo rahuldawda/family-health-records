@@ -11,7 +11,7 @@ it. What is left is under "Known limits" and "To fix, not blocking".
 | The holds, `fix/s117-holds` | e09e15fa, then e2566c19 | CHANGES: M-B2 is in these commits. Use them only with aa644354 |
 | Ordinary lines and patient numbers, `fix/s117-ordinary-lines` | 21bcce8a, 3541765c | CHANGES: M-B2, which 3541765c makes a little wider |
 | The same branch with everything above and below, `fix/s117-ordinary-lines` | aa644354 | **APPROVED**: this is the code to switch on |
-| Two columns, and a month without a day, `fix/s117-before-release` (its own PR, after the switch) | d79cf155 | **APPROVED** |
+| Two columns, and a month without a day, `fix/s117-before-release` (its own PR, after the switch) | d79cf155, then 0bef3c0f | **APPROVED**; the second only adds tests and makes a line with a year beside the page number wait |
 | More specimen words | 37035f9f | **APPROVED**, read and run together with 3541765c: it only adds holds |
 | The way back, `fix/s117-way-back` | fae6d05c, then fd18571c | **APPROVED** |
 
@@ -88,6 +88,9 @@ One unknown cell always holds the line, so only phrases whose every piece is kno
 laboratory, not an old result, a person or a sample. 11 are a year printed close before the page number, which a page number already covered. 4 are a name run together with the laboratory's name. Cells known only above the first table
 still hold between tables. The earlier probes accept nothing new.
 
+**"Previous: 10 - 20" under a row** is never stored as the limits of the row and never makes it High or Low: 0 of 180 lines (five wordings, six positions, with and without a range of its own) on 0bef3c0f. In some positions the row loses its own
+limits instead, which is safe.
+
 ## Known limits
 
 - A sample other than blood that is named only on a later page, or only below the table, in words that no rule reads as a label or a sample sentence, when the printed range is also possible for blood.
@@ -104,7 +107,7 @@ still hold between tables. The earlier probes accept nothing new.
 ## To fix, not blocking
 
 - **Low, closed at d79cf155.** "Sample Date: Jan 2025" (a month without a day) between two tables was taken as a number at aa644354. It waits again.
-- **Low, optional.** A year close before the page number ("2024 Page 1 of 2") is dropped before the rest of that line is checked. Let `footer` in `parse.ts` keep a year from 1900 to 2099, so that the line is not known.
+- **Low, closed at 0bef3c0f.** A year beside the page number ("2024 Page 1 of 2") was dropped before the rest of that line was checked. The line now waits.
 - **Low, optional.** On a page without result rows, let "previous", "prev.", "old", "past", "earlier", "last year", "QC" and "EQAS" hold to the end of the file, as `RE_PREVIOUS_OR_CONTROL` does. Not a month and year, "Annexure" or
   other unknown words: covers print those.
 
