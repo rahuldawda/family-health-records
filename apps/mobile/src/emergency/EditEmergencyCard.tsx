@@ -6,6 +6,7 @@ import { disabledBox } from '../disabled-look.ts';
 import { radius, size, space, type } from '@fhr/ui';
 import { useColors } from '../appearance.tsx';
 import { notePress, stillPress, swiped } from '../still-press.ts';
+import { ScrollOverField } from '../scroll-over-field.ts';
 
 /** The server's limits (security review of S5-B2): names and relationships 100 characters, a phone 20, 30 items to a list, each 200 characters. */
 export const EC_LIMITS = { text: 100, phone: 20, items: LIST_MAX_ITEMS, item: 200 } as const;
@@ -241,7 +242,9 @@ export function EditEmergencyCard(p: EditEmergencyCardProps) {
                   </Pressable>
                 </View>
               ) : null}
-              <TextInput testID={`ec-input-${k.kind}`} ref={ref(`ec-input-${k.kind}`)} maxLength={EC_LIMITS.item} accessibilityLabel={k.heading} returnKeyType="done" blurOnSubmit={false} value={typing[k.key]} onChangeText={(v) => setTyping({ ...typing, [k.key]: v })} onSubmitEditing={() => add(k.key)} style={input} />
+              <ScrollOverField>
+                <TextInput testID={`ec-input-${k.kind}`} ref={ref(`ec-input-${k.kind}`)} maxLength={EC_LIMITS.item} accessibilityLabel={k.heading} returnKeyType="done" blurOnSubmit={false} value={typing[k.key]} onChangeText={(v) => setTyping({ ...typing, [k.key]: v })} onSubmitEditing={() => add(k.key)} style={input} />
+              </ScrollOverField>
               {fullKey === k.key || full ? <Text testID={`ec-full-${k.kind}`} ref={ref(`ec-full-${k.kind}`)} accessibilityLiveRegion="polite" style={note}>{t('emergency.listFull', { count: EC_LIMITS.items })}</Text> : null}
               <Pressable testID={`ec-add-${k.kind}`} accessibilityRole="button" accessibilityLabel={k.add} accessibilityState={{ disabled: full }} disabled={full} style={[button(false), full ? disabledBox(c, false) : null]} onPress={() => add(k.key)}>
                 <Text style={[buttonText(false), full ? { color: c.onSurfaceVariant } : null]}>{k.add}</Text>
@@ -251,11 +254,17 @@ export function EditEmergencyCard(p: EditEmergencyCardProps) {
         })}
         <Text accessibilityRole="header" style={label}>{t('emergency.contactLabel')}</Text>
         <Text style={label}>{t('emergency.contactName')}</Text>
-        <TextInput testID="ec-input-contact-name" maxLength={EC_LIMITS.text} accessibilityLabel={t('emergency.contactName')} autoComplete="off" value={d.contact.name} onChangeText={(v) => setContact({ name: v })} style={input} />
+        <ScrollOverField>
+          <TextInput testID="ec-input-contact-name" maxLength={EC_LIMITS.text} accessibilityLabel={t('emergency.contactName')} autoComplete="off" value={d.contact.name} onChangeText={(v) => setContact({ name: v })} style={input} />
+        </ScrollOverField>
         <Text style={label}>{t('emergency.relationship')}</Text>
-        <TextInput testID="ec-input-contact-relationship" maxLength={EC_LIMITS.text} accessibilityLabel={t('emergency.relationship')} autoComplete="off" value={d.contact.relationship} onChangeText={(v) => setContact({ relationship: v })} style={input} />
+        <ScrollOverField>
+          <TextInput testID="ec-input-contact-relationship" maxLength={EC_LIMITS.text} accessibilityLabel={t('emergency.relationship')} autoComplete="off" value={d.contact.relationship} onChangeText={(v) => setContact({ relationship: v })} style={input} />
+        </ScrollOverField>
         <Text testID="ec-label-phone" ref={ref('ec-label-phone')} style={label}>{t('emergency.phone')}</Text>
-        <TextInput testID="ec-input-contact-phone" ref={ref('ec-input-contact-phone')} maxLength={EC_LIMITS.phone} accessibilityLabel={t('emergency.phone')} keyboardType="phone-pad" autoComplete="off" value={d.contact.phone} onChangeText={(v) => setContact({ phone: v })} style={[input, p.errors?.phone ? { borderColor: c.error } : null]} {...invalid} />
+        <ScrollOverField>
+          <TextInput testID="ec-input-contact-phone" ref={ref('ec-input-contact-phone')} maxLength={EC_LIMITS.phone} accessibilityLabel={t('emergency.phone')} keyboardType="phone-pad" autoComplete="off" value={d.contact.phone} onChangeText={(v) => setContact({ phone: v })} style={[input, p.errors?.phone ? { borderColor: c.error } : null]} {...invalid} />
+        </ScrollOverField>
         {p.errors?.phone ? <Text testID="ec-error-phone" ref={ref('ec-error-phone')} accessibilityRole="alert" style={err}>{t('emergency.errorPhone')}</Text> : null}
         <Text testID="ec-c7-body" style={body}>{t('emergency.c7Body')}</Text>
         <Text testID="ec-label-told" ref={ref('ec-label-told')} style={label}>{asked}</Text>

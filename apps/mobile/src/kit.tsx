@@ -13,6 +13,7 @@ import { useLargeText } from './large-text.ts';
 import { disabledBox } from './disabled-look.ts';
 import { useTitleCap } from './title-cap.ts';
 import { stillPress } from './still-press.ts';
+import { ScrollOverField } from './scroll-over-field.ts';
 
 /** The colours in effect: the saved palette and mode (STORY-102). */
 export { useColors };
@@ -188,13 +189,15 @@ export function Field(p: {
   return (
     <View>
       <Text style={[styles.body, sc.body, { color: c.onSurface, marginBottom: space[1], marginTop: space[3], fontWeight: weight(type.label.weight) }]}>{p.label}</Text>
-      <TextInput
-        testID={p.testID} accessibilityLabel={p.label} value={p.value} onChangeText={p.onChangeText} keyboardType={p.keyboardType} autoComplete={p.autoComplete} maxLength={p.maxLength} onFocus={() => setFocused(true)} onBlur={() => { setFocused(false); p.onBlur?.(); }} autoCapitalize="none" autoCorrect={false}
-        style={{
-          minHeight: sc.calm ? size.targetCalm : STANDARD_SCALE.fieldMinHeight, fontSize: sc.body.fontSize, color: c.onSurface, backgroundColor: c.surfaceContainer, borderRadius: radius.lg, borderWidth: focused || p.invalid ? 2 : 1,
-          borderColor: p.invalid ? c.error : focused ? c.primary : c.outline, paddingHorizontal: space[3],
-        }}
-      />
+      <ScrollOverField>
+        <TextInput
+          testID={p.testID} accessibilityLabel={p.label} value={p.value} onChangeText={p.onChangeText} keyboardType={p.keyboardType} autoComplete={p.autoComplete} maxLength={p.maxLength} onFocus={() => setFocused(true)} onBlur={() => { setFocused(false); p.onBlur?.(); }} autoCapitalize="none" autoCorrect={false}
+          style={{
+            minHeight: sc.calm ? size.targetCalm : STANDARD_SCALE.fieldMinHeight, fontSize: sc.body.fontSize, color: c.onSurface, backgroundColor: c.surfaceContainer, borderRadius: radius.lg, borderWidth: focused || p.invalid ? 2 : 1,
+            borderColor: p.invalid ? c.error : focused ? c.primary : c.outline, paddingHorizontal: space[3],
+          }}
+        />
+      </ScrollOverField>
     </View>
   );
 }

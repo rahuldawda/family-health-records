@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { parsePastedInvite } from '@fhr/core';
 import { Banner, BackButton, Body, Button, Screen, Title, useColors } from './kit.tsx';
 import { radius, space, type } from '@fhr/ui';
+import { ScrollOverField } from './scroll-over-field.ts';
 
 export interface InvitePreview { familyName: string; inviterFirstName: string; memberCount: number }
 
@@ -75,11 +76,13 @@ export function UseInviteScreen({ allowedOrigins, onToken, onBack }: { allowedOr
       <Title>{t('signin.use.title')}</Title>
       <Body>{t('signin.paste.body')}</Body>
       <Body>{t('signin.paste.label')}</Body>
-      <TextInput
-        testID="invite-link-input" value={value} autoCapitalize="none" autoCorrect={false} accessibilityLabel={t('signin.paste.label')}
-        onChangeText={(v) => { setValue(v); setInvalid(false); }}
-        style={{ minHeight: 56, padding: space[3], borderWidth: 2, borderColor: c.outline, borderRadius: radius.lg, fontSize: type.body.size, color: c.onSurface, backgroundColor: c.surface }}
-      />
+      <ScrollOverField>
+        <TextInput
+          testID="invite-link-input" value={value} autoCapitalize="none" autoCorrect={false} accessibilityLabel={t('signin.paste.label')}
+          onChangeText={(v) => { setValue(v); setInvalid(false); }}
+          style={{ minHeight: 56, padding: space[3], borderWidth: 2, borderColor: c.outline, borderRadius: radius.lg, fontSize: type.body.size, color: c.onSurface, backgroundColor: c.surface }}
+        />
+      </ScrollOverField>
       {invalid ? <Banner error testID="invite-link-error">{t('signin.paste.invalid')}</Banner> : null}
       <Body muted>{t('signin.paste.none')}</Body>
     </Screen>

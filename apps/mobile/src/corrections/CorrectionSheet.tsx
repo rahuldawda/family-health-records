@@ -19,11 +19,12 @@ import { createPictures } from '../review/pictures.ts';
 import { readLabel, readModel, reportTitle, testName } from '../review/words.ts';
 import { wordSplit } from '../review/word-split.ts';
 import { focusNode } from '../upload/focus.ts';
-import { useFocusOnOpen } from '../focus-on-open.ts';
+import { FocusOnOpen } from '../focus-on-open.ts';
 import { usePointWords } from '../trends/words.ts';
 import { correctionsApi } from './api.ts';
 import { saidValue, signId, signSpoken, signWord, tidy } from './words.ts';
 import { stillPress } from '../still-press.ts';
+import { ScrollOverField } from '../scroll-over-field.ts';
 
 export interface CorrectionSheetProps {
   valueId: string;
@@ -353,8 +354,6 @@ function Why(p: StepProps & { v: CorrectionValue }) {
   const point = usePointWords();
   const [titled] = useState(() => !st.problem && !st.reasonIssue);
   const reasonField = useRef<ComponentRef<typeof View>>(null);
-  const reasonInput = useRef<ComponentRef<typeof TextInput>>(null);
-  const focusReason = useFocusOnOpen(reasonInput, st.reasonCode === 'other');
   const words: Record<ReasonCode, string> = { read_wrong: t('changes.reason.read_wrong'), typed_wrong: t('changes.reason.typed_wrong'), lab_corrected: t('changes.reason.lab_corrected'), other: t('changes.reason.other') };
   const after = afterCorrection({ markerCode: v.markerCode, value: v.valueOriginal ?? '', unit: v.unitOriginal ?? '' }, st.fields);
   const next = saidValue(after.value, after.unit, point);
@@ -387,10 +386,14 @@ function Why(p: StepProps & { v: CorrectionValue }) {
       {st.reasonCode === 'other' ? (
         <View ref={reasonField} testID="reason-text-group" collapsable={false}>
           <Text style={[sc.body, { color: c.onSurface, marginTop: space[3], marginBottom: space[1], fontWeight: '700' }]}>{t('changes.reasonText')}</Text>
-          <TextInput
-            testID="reason-text" accessibilityLabel={t('changes.reasonText')} value={st.reasonText} onChangeText={(x) => store.setReasonText(x)} ref={reasonInput} onLayout={focusReason} multiline editable={!st.saving} autoComplete="off" importantForAutofill="no"
-            style={{ minHeight: sc.calm ? size.targetCalm : size.targetMain, maxHeight: 4 * sc.body.lineHeight, fontSize: sc.body.fontSize, color: c.onSurface, borderRadius: radius.sm, borderWidth: 2, borderColor: issue && issue.kind !== 'missing' ? c.error : c.outline, paddingHorizontal: space[3], textAlignVertical: 'top' }}
-          />
+          <ScrollOverField>
+            <FocusOnOpen open>
+              <TextInput
+                testID="reason-text" accessibilityLabel={t('changes.reasonText')} value={st.reasonText} onChangeText={(x) => store.setReasonText(x)} multiline editable={!st.saving} autoComplete="off" importantForAutofill="no"
+                style={{ minHeight: sc.calm ? size.targetCalm : size.targetMain, maxHeight: 4 * sc.body.lineHeight, fontSize: sc.body.fontSize, color: c.onSurface, borderRadius: radius.sm, borderWidth: 2, borderColor: issue && issue.kind !== 'missing' ? c.error : c.outline, paddingHorizontal: space[3], textAlignVertical: 'top' }}
+              />
+            </FocusOnOpen>
+          </ScrollOverField>
           <Text testID="reason-text-note" style={[sc.body, { color: c.onSurfaceVariant, marginTop: space[1] }]}>{t('changes.reasonNote')}</Text>
           {counting ? <Text testID="reason-text-left" style={[sc.body, { color: c.onSurfaceVariant }]}>{leftWords}</Text> : null}
           {error && issue?.kind !== 'missing' ? <Shown seq={st.focusSeq} from={reasonField}><ErrorLine quiet testID="reason-text-error">{error}</ErrorLine></Shown> : null}
