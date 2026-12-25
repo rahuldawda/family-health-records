@@ -2,12 +2,15 @@
 
 Security engineer, 25 Dec 2026. Asked for by `docs/architecture/auto-accept-floors.md` section 6. Synthetic data only.
 
-**Result: APPROVED, once both branches below are merged with the switch.** No open finding blocks. What is left is written under "Known limits" and "To fix, not blocking".
+**Result: CHANGES. The switch waits for one fix, M-B2 below.** My approval of e2566c19 earlier the same day missed it and is withdrawn on that point. The way back stays approved. What does not block is written
+under "Known limits" and "To fix, not blocking".
 
 | Tested | SHA | Verdict |
 |---|---|---|
 | The switch, `feat/story-117-switch-on` | e50b5be4 | CHANGES at that commit: H-A, H-B and M-B had new variants |
-| The holds, `fix/s117-holds` | e09e15fa, then e2566c19 | **APPROVED** |
+| The holds, `fix/s117-holds` | e09e15fa, then e2566c19 | CHANGES: M-B2, found on 3541765c, is in these commits too |
+| Ordinary lines and patient numbers, `fix/s117-ordinary-lines` | 21bcce8a, 3541765c | CHANGES: M-B2, which 3541765c makes a little wider |
+| More specimen words | 37035f9f | **APPROVED**, read and run together with 3541765c: it only adds holds |
 | The way back, `fix/s117-way-back` | fae6d05c, then fd18571c | **APPROVED** |
 
 Order: the holds and the way back go in before the switch or together with it. Merging the switch migration turns it on in the hosted database. The holds run on the device, so they must be in before the first release.
@@ -46,6 +49,21 @@ materials accepted, all of them below the table or on a later page, never above 
 **Divider pages.** A divider with unknown words holds the pages after it until one prints a known heading or a blood sample above its own table. That is enough. When the old page prints its own, different date, the whole
 file waits, in 12 of 12 tests. What passes is an old page that has a known heading **and** no date, or the same date: two departures, so a limit.
 
+## M-B2, Medium, blocks the switch
+
+A line that names a blood sample counts as known as a whole, whatever else it says. An old or control heading on the same line as the sample label is therefore not seen, above the table and between two tables. Many
+reports print the heading at the left and the sample at the right, so this needs one departure, and nothing else stops the value when no second date is printed. Test: five such headings, four blood labels, two layouts, two
+places: 80 of 80 accepted, on e2566c19 and on 3541765c. A standard sentence about samples hides the words beside it in the same way; 3541765c adds one such sentence.
+
+Fix: in `known-context.ts` and `parse.ts` (`isKnownSampleLine`), everything on the line besides the sample must be known on its own: the words before the label, the next cell, and each sentence that mentions no sample.
+I tried it on 3541765c: 0 of 80 accepted; a panel heading, a date or an age beside the sample still passes; 107 (web) and 102 (Android) stay, none wrong.
+
+## The ordinary lines (3541765c)
+
+2 of 21 ordinary additions wait instead of 12. Each new form was tried with a sample, a person, a period and a word for old results before, inside, after and beside it. Above the table, under a heading and between two tables, 161
+of 6699 were accepted, against 30 before the change. Apart from M-B2 they come from the forms that take free text, and are limits: a barcode or bill number with a word after it, a laboratory name behind
+"Processed At", and an address. A page with results that names another person only in an address still waits, in 20 of 20 tests.
+
 ## Known limits
 
 - A sample other than blood that is named only on a later page, or only below the table, in words that no rule reads as a label or a sample sentence, when the printed range is also possible for blood.
@@ -57,14 +75,15 @@ file waits, in 12 of 12 tests. What passes is an old page that has a known headi
 
 ## To fix, not blocking
 
-- **Low.** Patient numbers written with a second word or a dot ("UHID No: ...", "MRN No: ...", "Patient ID No: ...", "UHID/IP No: ...") are not compared, so two of them in one file do not hold it. Let `PATIENT_NUMBER` in
-  `certain-file.ts` take an optional "/IP" and "no", "number" or "id" after the label. Before the first release.
+- **Low.** Patient numbers: closed by 21bcce8a for "UHID No", "MRN No", "Patient ID No", "UHID/IP No" and "PID". The new pattern no longer reads a number that starts with seven letters or more, which was read before: put
+  `[a-z]*` back in place of `[a-z]{0,6}`.
+- **Low.** Let an address start only with a number or a word such as "Plot", "Flat" or "Shop", so that a name or a heading in front of it is not taken for a part of it.
 - **Low, optional.** On a page without result rows, let "previous", "prev.", "old", "past", "earlier", "last year", "QC" and "EQAS" hold to the end of the file, as `RE_PREVIOUS_OR_CONTROL` does. Not a month and year, "Annexure" or
   other unknown words: covers print those.
 
 ## Cost, for the team lead and the owner
 
-Real reports will be accepted less often than the golden set shows. 12 of 21 ordinary additions made both values wait, for example "Final Report", "Processed At", "NABL Accredited", a bill line, a method line, "Collection Site: ..." or "Source: OPD"; a urine
+Real reports will be accepted less often than the golden set shows. On e2566c19, 12 of 21 ordinary additions made both values wait; on 3541765c 2 do (a slogan, "Centre: ..."), and so do "Collection Site: ..." and "Source: OPD"; a urine
 page with a sample label holds the blood pages of the same file. That is safe: the values go to "Values to check". A method line made them wait before these rules too. Measure on real reports, on the owner's computer, before promising a share.
 
 ## The switch itself
