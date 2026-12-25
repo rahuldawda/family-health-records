@@ -72,7 +72,7 @@ Your invite is a link in a message. It works once, and only for 7 days.
 1. Open the message with your invite.
 2. Tap the link.
 
-   It opens in the new app. On an iPhone or a computer it opens in your web browser.
+   It should open in the new app. On an iPhone or a computer it opens in your web browser.
 
    Does it open in the browser on your Android phone? You can join there too. Then do the three steps at the end of this part.
 
