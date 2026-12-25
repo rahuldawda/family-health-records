@@ -41,9 +41,9 @@ Top bar: title "Home", Settings icon button (Calm) or nothing extra (Standard, w
 1. Person button "Showing: Asha (you)" (56 dp; opens CM-4). Its room is kept from the first draw and stays empty when the family has one person. Messages about the person choice stand below the Emergency card button (NAVIGATION rule 11).
 2. Show Doctor button (standard: inline, 72 dp; Calm: pinned above the tab bar, see shell).
 3. "Emergency card" button (outlined, 64 dp, icon emergency): EC-1/EC-2. Right after Show Doctor, above everything that arrives after loading; it is drawn at once and never waits (design-manager, 23 Dec 2026).
-4. "Out of range" section first (STORY-028): cards, each: test name (`type.calm.title`), value (`type.calm.value`, 44 sp), unit, then the status triple (icon 32 dp + colour + word, e.g. arrow_upward "High"), then "Report range 150 to 199 mg/dL", date. Tap opens the trend (TR-2). Under it the "See on report" text button (min 48 dp).
-5. "Latest results" (key values, same card, "In range" with check_circle). Calm shows only sections 4 and 5 of the summary.
-6. "Values to check" card, "<n> values to check" with main-style outlined button "Check them" (VR-1). Only for people who may confirm (STORY-013 edge): hidden for Viewers and for Members on other people. Calm: shown only when the user is on a person they may confirm.
+4. "Values to check" card, "<n> values to check" with main-style outlined button "Check them" (VR-1). Above the results, only while a value waits (OD-046: below the results it was several screens down and nothing near the top said that a value waits). Only for people who may confirm (STORY-013 edge): hidden for Viewers and for Members on other people. Calm: shown only when the user is on a person they may confirm. Home knows the new count before it is drawn, so it never shows and then goes (NAVIGATION, Home region order; v1.1: a shorter line, if the family finds the card heavy).
+5. "Out of range" section first (STORY-028): cards, each: test name (`type.calm.title`), value (`type.calm.value`, 44 sp), unit, then the status triple (icon 32 dp + colour + word, e.g. arrow_upward "High"), then "Report range 150 to 199 mg/dL", date. Tap opens the trend (TR-2). Under it the "See on report" text button (min 48 dp).
+6. "Latest results" (key values, same card, "In range" with check_circle). Calm shows only sections 5 and 6 of the summary.
 7. Standard only: "Visit summary" row, "Medicines" card, extended button "Add a report". Calm: "Add a report" appears as an outlined 64 dp button at the bottom when the role permits (STORY-073 permissions), "Print visit summary" as a text link at the very end (level 2).
 8. Disclaimer footer (`disclaimer.footer`).
 Change since last test uses words: "Up 12 since 14 Jun 2026" with an arrow icon, never "better" or "worse" (STORY-028 AC-2). First value: "First result".
@@ -164,8 +164,8 @@ Home is built as fixed slots; each renders nothing until its PR (NAVIGATION 11.1
 2. Person button.
 3. Show Doctor (S6-B1).
 4. Emergency card button (S5-B3).
-5. Out of range and Latest results (S5-B8) or the waiting panel (NAVIGATION 11.4).
-6. Values to check card (S5-A11).
+5. Values to check card (S5-A11), only while a value waits (above the results, OD-046).
+6. Out of range and Latest results (S5-B8) or the waiting panel (NAVIGATION 11.4).
 7. Unfinished scan card slot (S6-A2): "Unfinished scan: 3 pages", "Continue", "Discard".
 8. Standard: Add a report. Calm: Add a report outlined, 64 dp. "Visit summary" and "Medicines" are not shown before slice 7.
 9. Footer (NAVIGATION 11.3).
