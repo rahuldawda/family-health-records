@@ -81,3 +81,26 @@ describe('STORY-117 a month and a year behind a sample label is no sample number
     expect(await accepted(between(line))).toEqual(BOTH);
   });
 });
+
+// qa-lead (25 Dec 2026): rules that no test pinned. Each line holds, and its twin, an ordinary line of the same kind, is accepted.
+describe('STORY-117 one rule, one line that needs it', () => {
+  const top = (line: string): Line[] => above(line);
+  const address = (line: string): Line[] => ['City Diagnostics Lab', line, ...ID, HEAD, CHOL, TG];
+  it.each<[string, (line: string) => Line[], string, string]>([
+    ['what follows a sample value is asked too', top, 'Sample: Serum | Before values', 'Sample: Serum | Final Report'],
+    ['no time word in a laboratory name', address, 'Last Year Diagnostics Lab', 'Metro Diagnostics Lab'],
+    ['no time word in an address', address, '12 June Road, Pune 411001', '12 Hill Road, Pune 411001'],
+    ['no time word in a patient number', top, 'Patient ID: OLD 1234', 'Patient ID: AB 1234'],
+    ['the words after Referred By are a name', top, 'Referred By: Dr. Last Week', 'Referred By: Dr. Meena Iyer'],
+    ['no material in an address', address, '12 Bile Road, Pune 411001', '12 Hill Road, Pune 411001'],
+    ['no heading word in an address', address, '12 Summary Road, Pune 411001', '12 Hill Road, Pune 411001'],
+    ['one month behind one date label', top, 'Collected: Jan Feb 2026', 'Collected: 12 Jan 2026'],
+    ['the words after Lab Name are a laboratory', top, 'Lab Name: same as before', 'Lab Name: City Diagnostics Lab'],
+    ['only a doctor follows Checked by', top, 'Checked by same as before', 'Checked by Dr. Meena Iyer'],
+    ['only a name stands between Dr. and MD', top, 'Dr. Values From Before, MD', 'Dr. Meena Iyer, MD'],
+    ['nothing follows a qualification', top, 'Dr. Example, MD same as before', 'Dr. Example, MD'],
+  ])('STORY-117 %s', async (_, page, held, twin) => {
+    expect(await accepted(page(held))).not.toContain('CHOL_TOTAL');
+    expect(await accepted(page(twin))).toEqual(BOTH);
+  });
+});
