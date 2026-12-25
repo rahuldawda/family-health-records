@@ -1,0 +1,4 @@
+# STORY-120 values to check above the results (OD-046)
+apps/web/test/STORY-120.home-check-card.test.tsx
+apps/mobile/test/STORY-120.home-check-card.test.tsx
+e2e/web/STORY-120-home-check-card.spec.ts

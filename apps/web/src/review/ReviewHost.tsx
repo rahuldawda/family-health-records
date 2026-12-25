@@ -64,7 +64,10 @@ function ReviewScreens(p: ReviewHostProps & { store: ReviewStore; state: ReviewS
   const { store, state } = p;
   useOpensAtTop(state.view, state.currentId);
   // the held answer is written before the next screen reads the counts (the Home card)
-  const leaveThen = (go: () => void) => () => { void store.leave().then(go, go); };
+  // a slow save can end after the review was left another way (Back again, a tab): the close it was waiting to make is then nobody's (OD-046)
+  const gone = useRef(false);
+  useEffect(() => { gone.current = false; return () => { gone.current = true; }; }, []);
+  const leaveThen = (go: () => void) => () => { const then = () => { if (!gone.current) go(); }; void store.leave().then(then, then); };
   const pc = useOptionalPersonChoice(p.choice);
   const role = useReviewAccess(p.family, p.token);
   const { w: win, h: winHeight } = useWindowSize();

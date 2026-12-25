@@ -6,7 +6,7 @@ const h = vi.hoisted(() => ({
   m: null as null | ReturnType<typeof import('./helpers/mount.ts').mounter>,
   picked: { ok: true, uris: ['u'] } as unknown, copied: null as unknown,
   review: { status: 'ready', view: 'list', visit: [], currentId: null, rest: null, snackbar: null as null | { undo: boolean } },
-  run: null as null | Promise<unknown>,
+  run: null as null | Promise<unknown>, held: false, left: null as null | (() => void),
   sink: 'ok' as 'ok' | 'cancelled',
 }));
 vi.mock('react', async (original) => {
@@ -41,7 +41,7 @@ vi.mock('../src/upload/intake.ts', async (original) => ({ ...(await original<typ
 vi.mock('../src/export-sink.ts', () => ({
   createSafSink: async () => ({ k: h.sink, writer: { write: async () => {}, close: async () => {}, abort: async () => {}, leftover: () => false, fileName: () => 'f.zip' } }),
 }));
-vi.mock('../src/review/useReview.ts', () => ({ useReviewStore: () => ({ load: async () => {}, retry: async () => {}, start: () => {}, back: async () => {}, leave: async () => {} }), useReviewState: () => h.review, dropReviewHold: () => {}, flushReviewForSignOut: async () => {} }));
+vi.mock('../src/review/useReview.ts', () => ({ useReviewStore: () => ({ load: async () => {}, retry: async () => {}, start: () => {}, back: async () => {}, held: () => h.held, leave: () => new Promise<void>((r) => { h.left = r; }) }), useReviewState: () => h.review, dropReviewHold: () => {}, flushReviewForSignOut: async () => {} }));
 vi.mock('../src/review/access.ts', () => ({ mayAnswer: () => true, openValuesToCheck: () => {}, reviewTarget: () => ({ personId: 'a' }), useReviewAccess: () => 'owner' }));
 vi.mock('../src/review/pictures.ts', () => ({ createPictures: () => ({ crop: async () => null, wholePage: async () => null, dispose: async () => {} }) }));
 vi.mock('../src/review/api.ts', () => ({ reviewApi: {} }));
@@ -197,5 +197,24 @@ describe('STORY-067 the family forms hold a link', () => {
       await s.draw();
       expect(held()).toBe(false);
     }
+  });
+});
+
+describe('STORY-120 OD-046 Android Back from the list of values', () => {
+  it('STORY-120 OD-046 an answer still held is sent before Home is drawn, as with the Back on the screen; nothing held: Back is the app\'s', async () => {
+    const { ReviewHost } = await import('../src/review/ReviewHost.tsx');
+    const backRef = { current: null as null | (() => boolean) };
+    const onClose = vi.fn();
+    const s = screen(ReviewHost, { token: async () => 't', online: true, family: {}, footer: null, onScreen: () => {}, onClose, onSeeTrends: () => {}, backRef } as never);
+    await s.draw();
+    h.held = false;
+    expect(backRef.current!()).toBe(false);
+    h.held = true;
+    expect(backRef.current!()).toBe(true);
+    expect(onClose).not.toHaveBeenCalled();
+    h.left!();
+    await tick();
+    expect(onClose).toHaveBeenCalledTimes(1);
+    h.held = false;
   });
 });

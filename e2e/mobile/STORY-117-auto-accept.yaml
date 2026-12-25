@@ -56,6 +56,24 @@ tags:
 - assertVisible:
     id: review-card-count
     text: "1 value to check"
+# OD-046: the card stands above the results. From the card a search downwards reaches the summary's first heading; it could not if the card came after the results
+- scrollUntilVisible:
+    element:
+      id: summary-out-title
+    direction: DOWN
+    timeout: 60000
+# first to the title of Home: a search upwards for the card itself can swipe past it, and then never comes back down (job 160152871051)
+- scrollUntilVisible:
+    element:
+      id: home-title
+    direction: UP
+    speed: 90
+    timeout: 120000
+- scrollUntilVisible:
+    element:
+      id: review-card-check
+    direction: DOWN
+    timeout: 60000
 - tapOn:
     id: review-card-check
 - extendedWaitUntil:

@@ -27,13 +27,13 @@ const noop = () => {};
 const choice = { resolve: () => ({ personId: null }) } as never;
 
 describe('STORY-120 the order of Home (web)', () => {
-  it('STORY-120 AC1 AC5 Standard: person button, Show Doctor, emergency card, what is said about the person, then the results', () => {
+  it('STORY-120 AC1 AC5 Standard: person button, Show Doctor, emergency card, what is said about the person, Values to check, then the results', () => {
     const html = render(<HomeScreen choice={choice} upload={<div data-slot="drop" />} />);
-    expect(marks(html)).toEqual(['person-button', 'show-doctor', 'emergency', 'person-notices', 'people-failed', 'summary', 'values-to-check', 'fab', 'drop']);
+    expect(marks(html)).toEqual(['person-button', 'show-doctor', 'emergency', 'person-notices', 'people-failed', 'values-to-check', 'summary', 'fab', 'drop']);
   });
-  it('STORY-120 AC1 AC5 Calm: the emergency card first, then what is said, then the results', () => {
+  it('STORY-120 AC1 AC5 Calm: the emergency card first, then what is said, Values to check, then the results', () => {
     const html = render(<CalmTab tab="home" status="empty" role="owner" choice={choice} personState={<div data-slot="people-failed" />} notices={<div data-slot="person-notices" />} review={() => <div data-slot="values-to-check" />} addReport={<div data-slot="fab" />} />);
-    expect(marks(html)).toEqual(['emergency', 'person-notices', 'people-failed', 'summary', 'values-to-check', 'fab', 'footer']);
+    expect(marks(html)).toEqual(['emergency', 'person-notices', 'people-failed', 'values-to-check', 'summary', 'fab', 'footer']);
   });
   it('STORY-120 AC2 Standard Home has no Settings and no Sign out, also when the handlers are given', () => {
     const html = render(<HomeScreen onSignOut={noop} onOpenSettings={noop} />);

@@ -4,7 +4,6 @@ import { keepSign, PRESETS, addSeries, log, buildSeries, chartOfTest, chartsOfPr
 import { space } from '@fhr/ui';
 import { DisclaimerFooter } from '../DisclaimerFooter.tsx';
 import { PageTitle } from '../Heading.tsx';
-import { invalidateCounts } from '../review/access.ts';
 import { ValueSheet } from '../corrections/ValueSheet.tsx';
 import { useValueSheet } from '../corrections/useValueSheet.ts';
 import { saidValue } from '../corrections/words.ts';
@@ -69,7 +68,7 @@ export function TrendScreen(p: TrendScreenProps) {
   // the sheet of one value: it lives here, so reading the values again does not close it; when its value left this chart, focus goes to the chart's title
   const { sheet, open: openSheet, close: closeSheet } = useValueSheet('[data-testid="trend-title"]');
   const [refused, setRefused] = useState(false);
-  const saved = useCallback(() => { invalidateCounts(); void run(true); p.onChanged?.(); }, [run, p.onChanged]); // eslint-disable-line react-hooks/exhaustive-deps
+  const saved = useCallback(() => { void run(true); p.onChanged?.(); }, [run, p.onChanged]); // eslint-disable-line react-hooks/exhaustive-deps
   const title = p.plan.kind === 'preset' ? presetLabel(t, p.plan.key) : markerName(p.plan.code);
   const personLine = p.person ? (p.person.isYou ? t('trends.personYou', { name: p.person.name }) : t('trends.person', { name: p.person.name })) : null;
   return (

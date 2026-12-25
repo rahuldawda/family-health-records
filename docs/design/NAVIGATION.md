@@ -23,7 +23,7 @@ UNVERIFIED: react-developer / android-developer confirm each name exists at buil
 11. Nothing moves under a finger (design-manager, 23 Dec 2026). Nothing that arrives after loading may stand above something that can be pressed, unless its room is kept from the first draw. On Home, web and Android, both looks:
     - Update banner (Android; none on the web): it has no kept room. It is drawn only if the offer was known before Home was drawn. Found later, it waits until Home is opened again or the app returns to the front.
     - Person button: its room is kept from the first draw and stays empty with one person. The "not saved" line, the "person no longer available" message and the "could not load" box for people stand below the Emergency card button, before the results, never above it.
-    - Results (everything in the flow after the Emergency card button: the summary or the waiting panel, "Values to check", and "Add a report" where it does not float, which is the web in both looks and Calm on Android) are drawn once, together, when the summary, the count and "who may add" have each answered or failed (each read has its time limit). Until then there is one line, "Loading results...", and nothing to press below it. A part that failed shows its own error in its own place; the others show as usual. The web drop area comes with the button. Standard on Android keeps the floating button, which does not wait.
+    - Results (everything in the flow after the Emergency card button: "Values to check", the summary or the waiting panel, and "Add a report" where it does not float, which is the web in both looks and Calm on Android) are drawn once, together, when the summary, the count and "who may add" have each answered or failed (each read has its time limit). Until then there is one line, "Loading results...", and nothing to press below it. A part that failed shows its own error in its own place; the others show as usual. The web drop area comes with the button. Standard on Android keeps the floating button, which does not wait.
     - A later read behind a drawn Home changes the results only while no finger or mouse button is down.
 
 
@@ -165,8 +165,27 @@ marked "(you)"). It opens the sheet CM-4 "Whose reports?". The choice is stored 
 "More" tab contents, in this order (rows 56 dp, icon + word): Family (icon group; FS-2), Activity (history), Changes (edit; HC-1; v1.1, OD-039), Trash
 (delete; v1.1), Settings (settings), Help and about (info). A Medicines card appears on Home (icon medication) and on the person page (approved by design-manager). Insurance has no Home card: it is the Reports tab filtered by type "Insurance policy".
 
-Home region order, both looks, web and Android (design-manager, 23 Dec 2026): person button; Show Doctor button; Emergency card button; out-of-range and key values summary (or the waiting panel); "Values to check" card
-(only if the user may confirm); Standard: Visit summary row, Medicines card, Add a report FAB (Calm: see CM-3). Focus order is the same. A region that is not built or not allowed is left out and the next one moves up; until Show Doctor is built, Emergency card follows the person button.
+Home region order, both looks, web and Android (design-manager, 23 Dec 2026): person button; Show Doctor button; Emergency card button; "Values to check" card (only while a value waits and only if the user may confirm);
+out-of-range and key values summary (or the waiting panel); Standard: Visit summary row, Medicines card, Add a report FAB (Calm: see CM-3). Focus order is the same. A region that is not built or not allowed is left out and the next one moves up; until Show Doctor is built, Emergency card follows the person button.
+
+Why "Values to check" is above the results (OD-046, owner, 25 Dec 2026): most reports now have some values accepted
+and some waiting, and below the results the only way in was several screens down, with nothing near the top to say that a
+value waits. The card is as before (no warning colour or icon, no new words) and results start lower while it shows.
+- It shows only while something waits. With nothing waiting it is not there and leaves no room. One other case: when the
+  number could not be read, the box with "Try again" stands in the same place. After "Try again" is pressed the box stays
+  in place until the new answer comes, so the results do not move up and down again.
+- Home knows the new count before it is drawn: the kept count changes only after the server has accepted an answer, and
+  only for the person the value belongs to; a failed save changes nothing. So after the last answer the card does not
+  show first and then go, moving every result up. The re-read that follows stays the truth.
+- The one exception (web, Standard; design-manager, 25 Dec 2026): "Home" is pressed while "Undo" still shows. The answer is
+  then sent on leaving, and Home is drawn at once with the old count. When the server accepts, the card goes and the results
+  move up once, never while something is pressed. Home does not wait for the answer.
+- A later read (a value checked on another device, new values) can still add or remove it, under rule 11 unchanged (only
+  while nothing is pressed). v1 keeps no room for it and does not hold it back.
+- In the waiting state (11.4 state 3) the waiting panel takes the summary's place and there is no card.
+- Web, Standard, 1280 px and wider: the card stands beside the results, level with the top of the summary. Focus order
+  is still Emergency card, "Values to check", results. Calm web is one column, card above the results.
+- v1.1, only if the family finds the card heavy: one shorter line in place of the card.
 Home has no Settings button in Standard and no "Sign out" in either look. Standard: More, Settings; "Sign out" is the last row of Settings. Calm is unchanged: "Settings" in the top bar, "Sign out" last in Settings.
 
 Web (>= 768 px): the same four destinations as a left rail with labels; below 768 px a bottom bar. Top bar shows the
@@ -313,6 +332,6 @@ With null thresholds nothing is auto-accepted, so after the first upload every v
 1. No reports at all: "No reports yet" (existing).
 2. Reports saved, but no values read from any of them (photos, handwritten, nothing found): "Your reports are saved. There are no results to show here." No button except "Add a report" for those who may add.
 3. Values read, none checked yet (the waiting state): "<n> values from your reports are waiting to be checked." For people who may confirm: main button "Check them" (VR-1; hidden until S5-A11). For others: "Waiting for <name> to check them." where <name> is the person the reports are for if they have an account and may confirm, otherwise the family's owner. No button.
-4. Some values checked: the normal screen, plus the "Values to check" card (Home region 6) while any still wait. On TR-2, under the legend, the line "<n> more values are waiting to be checked." (one string with the web).
+4. Some values checked: the normal screen, plus the "Values to check" card (Home region 4, above the results) while any still wait. On TR-2, under the legend, the line "<n> more values are waiting to be checked." (one string with the web).
 Plural keys use ICU plural rules ("1 value ... is waiting"). The waiting line uses `type.body` (Calm `type.calm.body`) with an icon `pending_actions` and the words; it is a plain panel on `color.surfaceContainer`, not an error and not a warning.
-Applies to: Home (CM-3 regions 4, 5), TR-1 and TR-2, UP-9, DF-3 (existing banner), DM-1 (own wording, `doctor-mode.md`).
+Applies to: Home (CM-3 regions 5, 6), TR-1 and TR-2, UP-9, DF-3 (existing banner), DM-1 (own wording, `doctor-mode.md`).

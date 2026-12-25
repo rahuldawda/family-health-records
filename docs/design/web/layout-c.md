@@ -130,7 +130,7 @@ session is Google sign-in: SI-5 "Sign in again" (also the Doctor Mode idle close
 
 | Screen | 360 | 768 | 1280 |
 |---|---|---|---|
-| Home (calm-mode CM-3) | Person button, large title, "Show Doctor" (filled, 56; Calm 72), "Emergency card" outlined button, value rows in one group per section ("Out of range", "Latest results") with `h2` headings, "Values to check" card, "Add a report", disclaimer | Value groups in two columns, DOM order | Left two thirds: title, Show Doctor, Emergency card, value groups. Right third (sticky): Values to check, later rows. DOM order unchanged |
+| Home (calm-mode CM-3) | Person button, large title, "Show Doctor" (filled, 56; Calm 72), "Emergency card" outlined button, "Values to check" card while a value waits (above the results, OD-046), value rows in one group per section ("Out of range", "Latest results") with `h2` headings, "Add a report", disclaimer | Value groups in two columns, DOM order | Standard: left two thirds title, Show Doctor, Emergency card, value groups; right third "Values to check", level with the summary, and later rows. DOM order unchanged. Calm: one column |
 | Home slots not yet built | `ShowDoctorSlot` (v1.1, OD-026), summary and values-to-check draw nothing: no empty group or heading | same | same |
 | Person button and "Whose reports?" | Text button with initials and name; sheet of group rows, selected row "Selected" plus tick | Popover 22rem | Popover 22rem |
 | More | Large title, one group: Family, Activity, Trash (when built), Settings, each icon, word, chevron | Column | Column |

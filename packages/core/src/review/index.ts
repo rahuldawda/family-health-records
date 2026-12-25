@@ -14,3 +14,4 @@ export type { AnswerKind, ReviewDoc, ReviewValue, Role, ValueStatus } from './ty
 export { default as REVIEW_CONFIG } from './review-config.json' with { type: 'json' };
 export * from './done.ts';
 export * from './settle.ts';
+export * from './kept-counts.ts';
