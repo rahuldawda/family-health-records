@@ -2,7 +2,8 @@
 
 Owner: requirements-analyst. The daily report uses the numbers from this file. Last count: **24 Dec 2026, about 10:40 UTC**, `main` with PR #171 (6d06f16d) and the code of PR #174 (dbf0eb39).
 The full check was at c67b2425; since then only the cells of the merged PRs were checked. On **25 Dec 2026** (`main` f2641491, with #174 to #178) no cell
-changed; only the reasons below were rewritten after the owner's decisions OD-040 to OD-044.
+changed; only the reasons below were rewritten after the owner's decisions OD-040 to OD-044. **Later on 25 Dec 2026:** 007 with #179 (merged), 091 with #180, 117 and 013
+with #181. The table holds from the merge of #181 on (its CI must be green and its backend deploy must pass).
 v1 is what OD-026 says, plus OD-036 to OD-044. The states come from reading code, tests and CI results; nobody ran the app for this count.
 
 ## Counting rule
@@ -28,13 +29,13 @@ are on `main`. Then run the count, and update the table of counts and the date.
 #story web android backend
 001 M M M
 006 M M M
-007 N N M
+007 M M M
 008 M M M
 009 M M M
 010 M M -
 011 M M -
 012 M M -
-013 N N M
+013 M M M
 014 M M M
 015 M M M
 016 M M -
@@ -76,7 +77,7 @@ are on `main`. Then run the count, and update the table of counts and the date.
 088 M M M
 089 - M M
 090 M M M
-091 N N M
+091 M M M
 092 M M M
 093 M M -
 094 M M -
@@ -100,7 +101,7 @@ are on `main`. Then run the count, and update the table of counts and the date.
 112 - - M
 113 - - M
 114 M M M
-117 N N N
+117 M M M
 120 M M -
 ```
 
@@ -112,21 +113,22 @@ END{print n" stories";split("x web android backend",p," ");for(i=2;i<=4;i++)prin
 
 ## Counts on 24 Dec 2026, about 10:40 UTC
 **v1, 76 stories:** with correcting and auto-accept (OD-036, OD-037), without deleting and the screen of changes (OD-039), with STORY-120.
-| Platform | Cells | With #170 (ccc9f262) | With #171 (6d06f16d) | **Done with #174** | Test missing | Not built or not met |
-| --- | --- | --- | --- | --- | --- | --- |
-| Web | 57 | 43, 75% | 47, 82% | **53, 93%** | 0 | 4 |
-| Android | 63 | 47, 75% | 51, 81% | **57, 90%** | 0 | 6 |
-| Backend | 50 | 46, 92% | 49, 98% | **49, 98%** | 0 | 1 |
-| All | 170 | 136, 80% | 147, 86% | **159, 94%** | 0 | 11 |
+| Platform | Cells | With #170 (ccc9f262) | With #171 (6d06f16d) | With #174 | With #179 | **With #180 and #181** | Test missing | Not built or not met |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Web | 57 | 43, 75% | 47, 82% | 53, 93% | 54, 95% | **57, 100%** | 0 | 0 |
+| Android | 63 | 47, 75% | 51, 81% | 57, 90% | 58, 92% | **61, 97%** | 0 | 2 |
+| Backend | 50 | 46, 92% | 49, 98% | 49, 98% | 49, 98% | **50, 100%** | 0 | 0 |
+| All | 170 | 136, 80% | 147, 86% | 159, 94% | 161, 95% | **168, 99%** | 0 | 2 |
 
 - **With #171, 11 cells more:** 114 on all three; 059, 010 and 087 on web and Android; 113 and 112 backend.
 - **With #174, 12 cells more:** 102 to 107 on web and Android.
 - **#175 to #178 move no cell.** The answers of 25 Dec 2026 move none either: a cell changes when the code is merged, not when the question is answered.
+- **With #179, 2 cells more:** 007. **With #180, 2 more:** 091 (the owner approved the texts, OD-045; the release-only check for open places passes, the sign-off lines are for the release). **With #181, 5 more:** 117 on all three, 013 on web and Android.
 - **Android flows** of 010, 087, 102, 107 and 114 have passed on an emulator (run 51574790312 on 150e51b6, the head of #174, all parts green).
 - STORY-118 (v1.1 at the earliest) and STORY-119 wait for the owner and are not counted.
 
 ## Why a cell is N, and what makes it count (25 Dec 2026)
-The owner's answers are in (OD-040 to OD-044). **7 of the 11 cells now wait only for work of the team; 4 also need something from the owner.**
+The first four rows are done with #179, #180 and #181. **The two cells left, 111 and 067, both need something from the owner first.**
 
 | Story | Cells | Missing criterion | Must be merged | Must be done by hand | Then |
 | --- | --- | --- | --- | --- | --- |
