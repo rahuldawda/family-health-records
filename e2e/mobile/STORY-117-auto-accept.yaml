@@ -1,0 +1,348 @@
+# STORY-117 AC3 AC4 (Android): a made-up digital report (fx01) is added with the real phone engines. Its sure values are in Trends at once, marked "Unverified"; the doubtful one (non-HDL cholesterol)
+# waits in "Values to check" and is in no chart; then a sure value is corrected with a reason and "Unverified" is gone. The server's switch is what the migrations left: nothing here or in the driver sets it.
+# Run by STORY-117-auto-accept.sh in the Standard look at 1.0 and in Calm at font scale 2.0 (320x640), so every line is scrolled to before it is read. Env: WHO, PERSON_ID (the owner's own), FILE, LOOK (standard or calm).
+# Never hideKeyboard here: on the upload screens it sends Back, which cancels the upload. No preset chart holds non-HDL cholesterol, so "in no chart" is its absence from the list of tests (the driver reads the rows back too).
+appId: dev.fhr.app
+name: STORY-117 sure values go into the chart without a check (Android)
+tags:
+  - slice5
+  - nightly
+---
+- runFlow:
+    file: subflows/sign-in-as.yaml
+    env:
+      WHO: ${WHO}
+- runFlow:
+    file: subflows/open-review.yaml
+    env:
+      FILE: ${FILE}
+      PERSON_ID: ${PERSON_ID}
+- runFlow:
+    file: subflows/scroll-to.yaml
+    env:
+      ID: upload-save
+- tapOn:
+    id: upload-save
+- extendedWaitUntil:
+    visible:
+      id: upload-saved
+    timeout: 60000
+- runFlow:
+    file: subflows/scroll-to.yaml
+    env:
+      ID: upload-values-trends
+- assertVisible:
+    id: upload-values-trends
+    text: "5 of them are in Trends, marked \"Unverified\"\\. Compare them with your own copy\\."
+- runFlow:
+    file: subflows/scroll-to.yaml
+    env:
+      ID: upload-values-waiting
+- assertVisible:
+    id: upload-values-waiting
+    text: "1 value is waiting to be checked\\..*"
+- tapOn:
+    id: upload-done
+- extendedWaitUntil:
+    visible:
+      id: home-title
+    timeout: 20000
+# the doubtful value waits: Home counts one, and the one in "Values to check" is non-HDL cholesterol
+- scrollUntilVisible:
+    element:
+      id: review-card-check
+    direction: DOWN
+    timeout: 30000
+- assertVisible:
+    id: review-card-count
+    text: "1 value to check"
+- tapOn:
+    id: review-card-check
+- extendedWaitUntil:
+    visible:
+      id: review-start
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: review-size
+    direction: DOWN
+    timeout: 30000
+- assertVisible:
+    id: review-size
+    text: "1 value to check in 1 report"
+- tapOn:
+    id: review-start
+- extendedWaitUntil:
+    visible:
+      id: review-check-title
+    timeout: 30000
+- runFlow:
+    file: subflows/find-on-screen.yaml
+    env:
+      ID: review-read-name
+- assertVisible:
+    id: review-read-name
+    text: "Non-HDL cholesterol"
+- scrollUntilVisible:
+    element:
+      id: review-read-value
+    direction: DOWN
+    timeout: 30000
+- assertVisible:
+    id: review-read-value
+    text: "170"
+# looked at, not answered
+- tapOn:
+    id: review-check-back
+- extendedWaitUntil:
+    visible:
+      id: review-title
+    timeout: 20000
+- tapOn:
+    id: review-back
+- extendedWaitUntil:
+    visible:
+      id: home-title
+    timeout: 20000
+# the five sure values are in the list of tests; the doubtful one is not
+- runFlow:
+    file: subflows/open-trends.yaml
+# Calm shows the ready-made charts first; the list of tests is behind "More tests". The page keeps its scroll position, so go up to the title.
+- runFlow:
+    when:
+      true: ${LOOK == 'calm'}
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: trends-more
+          direction: DOWN
+          timeout: 60000
+      - tapOn:
+          id: trends-more
+      - extendedWaitUntil:
+          visible:
+            id: trends-list
+          timeout: 15000
+      - scrollUntilVisible:
+          element:
+            id: trends-all-title
+          direction: UP
+          timeout: 60000
+# one pass down the list in the order it is drawn (by name): non-HDL cholesterol would stand between LDL and total cholesterol, so it is looked for around that place. The driver reads the rows too.
+- scrollUntilVisible:
+    element:
+      id: trends-row-HDL_C
+    direction: DOWN
+    timeout: 30000
+- assertNotVisible:
+    id: trends-row-NON_HDL_C
+- scrollUntilVisible:
+    element:
+      id: trends-row-LDL_C
+    direction: DOWN
+    timeout: 30000
+- assertNotVisible:
+    id: trends-row-NON_HDL_C
+# Centred before the tap: a row with only its lower edge on screen stands under the status bar, where the tap does not reach the app (run 51728448837: bounds [16,0][304,34], no chart opened).
+- scrollUntilVisible:
+    element:
+      id: trends-row-CHOL_TOTAL
+    direction: DOWN
+    timeout: 30000
+    centerElement: true
+- assertNotVisible:
+    id: trends-row-NON_HDL_C
+- assertVisible:
+    id: trends-row-CHOL_TOTAL
+    text: "(?s).*212.*Unverified.*"
+- tapOn:
+    id: trends-row-CHOL_TOTAL
+- extendedWaitUntil:
+    visible:
+      id: trend-title
+    timeout: 60000
+- scrollUntilVisible:
+    element:
+      id: trend-latest-chip-unverified
+    direction: DOWN
+    timeout: 30000
+- assertVisible:
+    id: trend-latest-chip-unverified
+- scrollUntilVisible:
+    element:
+      id: trend-point-.*
+    direction: DOWN
+    timeout: 30000
+    centerElement: true
+- assertVisible:
+    id: trend-point-.*
+    text: ".*212.*unverified.*"
+# AC4: corrected with a reason from the chart point
+- tapOn:
+    id: trend-point-.*
+- extendedWaitUntil:
+    visible:
+      id: trend-details
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: trend-detail-unverified-.*
+    direction: DOWN
+    timeout: 30000
+- assertVisible:
+    id: trend-detail-unverified-.*
+- scrollUntilVisible:
+    element:
+      id: trend-change-.*
+    direction: DOWN
+    timeout: 30000
+- assertVisible:
+    id: trend-change-.*
+    text: ".*212 mg/dL.*"
+- tapOn:
+    id: trend-change-.*
+- extendedWaitUntil:
+    visible:
+      id: value-sheet
+    timeout: 15000
+- extendedWaitUntil:
+    notVisible:
+      id: value-loading
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: value-read-value
+    direction: DOWN
+    timeout: 30000
+- assertVisible:
+    id: value-read-value
+    text: "212"
+- scrollUntilVisible:
+    element:
+      id: value-read-unverified-chip-unverified
+    direction: DOWN
+    timeout: 30000
+- assertVisible:
+    id: value-read-unverified-chip-unverified
+- scrollUntilVisible:
+    element:
+      id: value-correct
+    direction: DOWN
+    timeout: 30000
+- tapOn:
+    id: value-correct
+- extendedWaitUntil:
+    visible:
+      id: correct-title
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: correct-field
+    direction: DOWN
+    timeout: 30000
+- tapOn:
+    id: correct-field
+- eraseText: 20
+- inputText: "207.35"
+- runFlow:
+    file: subflows/find-in-sheet.yaml
+    env:
+      ID: correct-next
+- tapOn:
+    id: correct-next
+- extendedWaitUntil:
+    visible:
+      id: reason-title
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: reason-option-other
+    direction: DOWN
+    timeout: 30000
+- tapOn:
+    id: reason-option-other
+- runFlow:
+    file: subflows/find-in-sheet.yaml
+    env:
+      ID: reason-text
+- tapOn:
+    id: reason-text
+- inputText: "Made up test words"
+# the words are in the field, checked at once: Maestro reports typing as done even when no letter arrived. Never typed again: that would hide a fault.
+- extendedWaitUntil:
+    visible:
+      id: reason-text
+      text: "Made up test words"
+    timeout: 10000
+- runFlow:
+    file: subflows/find-in-sheet.yaml
+    env:
+      ID: reason-save
+- tapOn:
+    id: reason-save
+- extendedWaitUntil:
+    visible:
+      id: changes-done
+      text: "Value corrected."
+    timeout: 30000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: value-read-value
+- assertVisible:
+    id: value-read-value
+    text: "207\\.35"
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: value-read-corrected-.*
+- assertVisible:
+    id: value-read-corrected-.*
+- assertNotVisible:
+    id: value-read-unverified-chip-unverified
+- tapOn:
+    id: value-back
+- extendedWaitUntil:
+    notVisible:
+      id: value-sheet
+    timeout: 30000
+# the chart, its heading and the list show the new value, no longer "Unverified"
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: trend-point-.*
+- extendedWaitUntil:
+    visible:
+      id: trend-point-.*
+      text: ".*207\\.35.*corrected.*"
+    timeout: 30000
+- assertNotVisible:
+    id: trend-point-.*
+    text: ".*unverified.*"
+- scrollUntilVisible:
+    element:
+      id: trend-latest
+    direction: UP
+    timeout: 30000
+- assertVisible:
+    id: trend-latest
+    text: ".*207\\.35.*"
+- assertNotVisible:
+    id: trend-latest-chip-unverified
+- scrollUntilVisible:
+    element:
+      id: trend-back
+    direction: UP
+    timeout: 30000
+- tapOn:
+    id: trend-back
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: trends-row-CHOL_TOTAL
+- assertVisible:
+    id: trends-row-CHOL_TOTAL
+    text: "(?s).*207\\.35.*"
+- assertNotVisible:
+    id: trends-row-CHOL_TOTAL
+    text: "(?s).*Unverified.*"

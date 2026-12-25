@@ -24,7 +24,7 @@ end $f$;
 \set ok ', marker_code, value_original, value_normalised, unit_normalised'
 \set okv ', ''13457-7'', ''187'', 187, ''mg/dL'''
 
-select is((select auto_accept_enabled from app.settings), false, 'STORY-013 setup: the switch is off after migration 20261222080000');
+select is((select auto_accept_enabled from app.settings), true, 'STORY-013 setup: the switch is on after migration 20261222110000');
 -- the gate is proved with the switch on: this test turns it on, inside its own transaction
 update app.settings set auto_accept_enabled = true;
 -- only a lab report's values stay accepted (20261222107000)

@@ -21,7 +21,7 @@ export interface ExtractedValue {
   hold: HoldReason | null;
   source: Source; origin: 'parser'; verification_status: 'auto_accepted' | 'pending'; chart_eligible: boolean; review: boolean; loinc: string | null;
 }
-export interface ExtractOptions { thresholds?: Thresholds; source?: Source; metadata?: DocumentMetadata }
+export interface ExtractOptions { thresholds?: Thresholds; source?: Source; metadata?: DocumentMetadata; /** STORY-117: a line above a row that is not positively known holds it. The apps' read sets this. */ knownContext?: readonly string[] }
 
 // plausibility.json names the markers whose unit can be a unit slip, and the unit that counts single cells. The cut-off is not written anywhere in this repository's code or data: it is the
 // dictionary's own largest conversion factor for the marker (how many single cells one printed thousand is), so a value below it printed with a single-cell unit is probably a count in
@@ -50,6 +50,16 @@ function rangeHold(code: string | null, value: number | null | undefined, unit: 
   if (!r || value === null || value === undefined || unit !== r.unit) return 'no_possible_range';
   return value < r.low || value > r.high ? 'outside_possible_range' : null;
 }
+/** The tests whose printed blood range the possible limits can tell from another sample's (clinical specialist, 25 Dec 2026, clinical-s117-other-samples; figures UNVERIFIED). One constant. */
+const IN_OTHER_SAMPLES: ReadonlySet<string> = new Set(['NA', 'K', 'CL', 'CREAT', 'UREA', 'URIC_ACID', 'GLU_FASTING', 'PROTEIN_TOTAL']);
+/**
+ * A second line only (STORY-117 H-A): a printed limit that is not possible for this marker in blood is the range of another sample (urine sodium 40 - 220). It cannot tell CSF sodium,
+ * glucose or urea, urine or sweat chloride, urine glucose or a one-sided "< 3" fluid range: the sample and heading rules (known-context.ts, parse.ts) carry those.
+ */
+function printedRangeHold(code: string | null, low: number | null | undefined, high: number | null | undefined): 'outside_possible_range' | null {
+  const r = code === null || !IN_OTHER_SAMPLES.has(code) ? undefined : RANGES[code];
+  return r && ((typeof low === 'number' && low > 0 && low < r.low) || (typeof high === 'number' && high > r.high)) ? 'outside_possible_range' : null;
+}
 
 function unitFeature(row: ParsedRow): ConfidenceFeatures['unit'] {
   const e = row.marker_code ? entryOf(row.marker_code) : undefined;
@@ -72,7 +82,7 @@ function valueOf(row: ParsedRow, source: Source, thresholds: Thresholds): Extrac
   const slip = implausibleByRule(row);
   const implausible = slip || row.value_unreadable || row.range_reversed;
   const unit = unitFeature(row);
-  const hold = row.held ? 'row_context' as const : row.range_continues ? 'range_second_line' as const : row.range_scale_mismatch ? 'range_scale' as const : holdReason({ marker_code: code, unit_recognised: unit === 'recognised', value_text: row.value_text, label: row.raw_name, unit_text: row.unit_text, ref_high: row.ref_high, match: row.match }) ?? (onStrictLimit(row) ? 'on_strict_limit' as const : null) ?? (rangeInWords(row) ? 'range_in_words' as const : null) ?? (rangeWithUnit(row) ? 'range_with_unit' as const : null) ?? rangeHold(code, norm?.value_normalised, norm?.unit_normalised);
+  const hold = row.held ? 'row_context' as const : row.range_continues ? 'range_second_line' as const : row.range_scale_mismatch ? 'range_scale' as const : holdReason({ marker_code: code, unit_recognised: unit === 'recognised', value_text: row.value_text, label: row.raw_name, unit_text: row.unit_text, ref_high: row.ref_high, match: row.match }) ?? (onStrictLimit(row) ? 'on_strict_limit' as const : null) ?? (rangeInWords(row) ? 'range_in_words' as const : null) ?? (rangeWithUnit(row) ? 'range_with_unit' as const : null) ?? rangeHold(code, norm?.value_normalised, norm?.unit_normalised) ?? printedRangeHold(code, norm?.ref_low_normalised, norm?.ref_high_normalised);
   const reviewReason: ExtractedValue['review_reason'] = row.value_unreadable ? 'value_unreadable' : row.range_reversed ? 'range_reversed' : slip ? 'unit_plausibility' : row.qualifier !== null ? 'qualifier' : null;
   const dict: ConfidenceFeatures['dict'] = code === null ? (row.match.suggestion !== null ? 'fuzzy' : 'none')
     : row.match.reason === 'printed_name' ? (row.match.misspelling ? 'misspelling' : 'exact') : 'context';
@@ -103,7 +113,7 @@ function reader(opts: ExtractOptions) {
   const page = (page: PositionedText, index: number): void => {
     for (const o of foot) if (rangeRunsOnTop(page, o)) values[o.at] = valueOf(cutAtPageBreak(o), o.source, thresholds);
     foot = [];
-    const read = readPage(page, state);
+    const read = readPage(page, state, opts.knownContext ?? null);
     if (!read) { sources.push(source === 'digital' ? 'embedded-ocr' : source); unreadable.push(page && typeof page === 'object' && Number.isFinite((page as PositionedText).page) ? (page as PositionedText).page : index + 1); return; }
     state = read.state;
     // a digital claim is made stricter per page (text-source.ts): page pictures, invisible text, a scanner in the metadata, or a row lying on a picture mean an OCR layer, for every row of the page

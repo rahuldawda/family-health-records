@@ -8,6 +8,7 @@ Data: `packages/core/src/extraction/specimen-words.json`. Shape:
 ```
 { "match": string,                                  // the rule, in words
   "specimens": [{ "specimen": string, "words": string[] }],
+  "aloneWords": string[],                           // STORY-117: count only when a line is nothing but specimen words
   "ignore": string[],                               // phrases deleted before the words are tested
   "panelHeadings": string[] }                       // whole-line headings (compare nameKey of the whole line)
 ```
@@ -19,6 +20,15 @@ Hold when any named `specimen` is not in the marker's dictionary `specimen` list
 - "24 hour", "spot" and "timed" are read as urine: a blood marker under them waits.
 - Serum, plasma, whole blood, blood and EDTA are not words: they never hold. A blood marker printed under the wrong blood tube is not this finding.
 - A wrongly held value costs one tap; a wrongly accepted one is a wrong chart. So "fluid", "drain" and "tissue" are broad on purpose.
+
+**Materials added for STORY-117 (25 Dec 2026).** Bile, gastric juice and vitreous were missing. A word that is also in ordinary
+comments on a blood report, or is a short form, is in `aloneWords` (bile, gastric juice, MSU, BAL, motion, sweat, bone marrow and
+so on): it holds the file only when a line is that word and no more. A comment wrapped so that its last word stands alone
+("... lost in / sweat.") also holds; that costs a tap.
+Left out: smear (peripheral smear is blood), discharge, secretion, aspiration, marrow and washing as single words, biliary,
+gastric, vomiting, sweating (comment words); stone, hair, nail (names and package headings); plural and ascetic (English words,
+though they are misspellings of pleural and ascitic); U, Ur, EPS, PD, ET (units or other things); cord blood (blood; a label
+that says it already holds). None of these spellings or short forms is verified as printed by Indian laboratories (UNVERIFIED).
 
 **Must not trigger** (`ignore`, or no word matches): letterhead "24 Hours Service", "Open 24 Hours", "24 Hour Home Collection"; "Spot Registration"; "Tissue Transglutaminase" (a serum antibody); "G-CSF"; "Fluoride" plasma; "Balance" (so "BAL" alone is not a word); "Urea", "Uric Acid".
 

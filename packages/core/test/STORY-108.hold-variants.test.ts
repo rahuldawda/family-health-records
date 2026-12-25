@@ -79,13 +79,15 @@ describe('STORY-108 H-A variants: a urine result is never accepted as a blood re
     expect(r.values.length).toBe(3);
     expect(auto(r.values)).toEqual(['CHOL_TOTAL']);
   });
-  it('STORY-108 H-A control: a sample line that names blood ends it', async () => {
+  it('STORY-108 STORY-117 H-A a urine sample named anywhere holds the file, also before a page that names blood', async () => {
     const r = await read(['Sample Type: Urine', head, creat], ['Sample Type: Serum', head, chol]);
-    expect(auto(r.values)).toEqual(['CHOL_TOTAL']);
+    expect(r.values.length).toBe(2);
+    expect(auto(r.values)).toEqual([]);
   });
-  it('STORY-108 H-A control: a blood page before a urine page stays accepted', async () => {
+  it('STORY-108 STORY-117 H-A a urine sample named anywhere holds the file, also after a page that names blood', async () => {
     const r = await read(['Sample Type: Serum', head, chol], ['Sample Type: Urine', head, creat]);
-    expect(auto(r.values)).toEqual(['CHOL_TOTAL']);
+    expect(r.values.length).toBe(2);
+    expect(auto(r.values)).toEqual([]);
   });
   // security N1: a page that names two specimens cannot be told apart for certain, so all of it waits
   it('STORY-108 H-A blood rows above a urine section on the same page wait', async () => {

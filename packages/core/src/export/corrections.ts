@@ -24,12 +24,14 @@ const content = (c: Record<string, unknown>) => {
 };
 
 export function correctionEntry(row: ChangeRow, person: string, actor: string | undefined): Record<string, unknown> {
-  const head = { date: todayInIndia(new Date(row.at)), at: row.at, person, changed_by: actor ?? 'a former member' };
+  // a recall (STORY-117) has no account: the administrator ran it
+  const recall = row.action === 'recall_reading';
+  const head = { date: todayInIndia(new Date(row.at)), at: row.at, person, changed_by: recall ? 'the app administrator' : (actor ?? 'a former member') };
   if (row.erased_at || !row.before || !row.after) return { ...head, note: 'The details were removed by the app administrator.' };
-  const reason = row.reason_code === null ? 'No reason was asked.' : row.reason_code === 'other' && row.reason ? row.reason : (REASONS[row.reason_code] ?? row.reason_code);
+  const reason = recall ? 'No person had checked it.' : row.reason_code === null ? 'No reason was asked.' : row.reason_code === 'other' && row.reason ? row.reason : (REASONS[row.reason_code] ?? row.reason_code);
   return {
     ...head,
-    change: row.after.verification_status === 'rejected' ? 'Marked as not a test result' : 'Value corrected',
+    change: recall ? 'Sent back to "Values to check"' : row.after.verification_status === 'rejected' ? 'Marked as not a test result' : 'Value corrected',
     report: { type: text(row.after.doc_type), date: text(row.after.doc_date) },
     before: content(row.before), after: content(row.after),
     reason,

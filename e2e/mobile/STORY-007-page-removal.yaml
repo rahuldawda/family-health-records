@@ -61,5 +61,9 @@ tags:
     visible:
       id: upload-saved
     timeout: 60000
+- runFlow:
+    file: subflows/scroll-to.yaml
+    env:
+      ID: upload-removed-pages
 - assertVisible:
     id: upload-removed-pages

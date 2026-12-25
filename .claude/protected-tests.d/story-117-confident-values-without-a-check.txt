@@ -1,0 +1,9 @@
+# STORY-117 confident values without a check
+backend/supabase/tests/STORY-117_auto_accept_on.test.sql
+backend/supabase/tests/STORY-117_recall.test.sql
+packages/core/test/STORY-117.known-context.test.ts
+packages/core/test/STORY-117.specimen-materials.test.ts
+packages/core/test/STORY-117.export-recall.test.ts
+e2e/web/STORY-117-auto-accept.spec.ts
+e2e/mobile/STORY-117-auto-accept.yaml
+e2e/mobile/STORY-117-auto-accept.sh

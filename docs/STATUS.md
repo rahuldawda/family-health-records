@@ -1,4 +1,4 @@
-# Status (25 Dec 2026, after #178 and the owner's answers OD-040 to OD-044)
+# Status (25 Dec 2026, after #179; written to hold once #180 and #181 are merged)
 
 The team merges each open PR once it is green and reviewed (owner's go-ahead, 23 Dec 2026), reports progress every day, asks when a requirement
 is unclear, and assumes nothing. Older history (slices 0 to 3, deploys 1 to 3): [archive/STATUS-2026-12-20.md](archive/STATUS-2026-12-20.md).
@@ -10,14 +10,19 @@ is unclear, and assumes nothing. Older history (slices 0 to 3, deploys 1 to 3): 
 | --- | --- | --- | --- | --- |
 | with #170 | 43, 75% | 47, 75% | 46, 92% | **136, 80%** |
 | with #171 | 47, 82% | 51, 81% | 49, 98% | **147, 86%** |
-| **`main` with #174 and #176** | 53, 93% | 57, 90% | 49, 98% | **159, 94%** |
+| with #174 and #176 | 53, 93% | 57, 90% | 49, 98% | **159, 94%** |
+| with #179 | 54, 95% | 58, 92% | 49, 98% | **161, 95%** |
+| **with #180 and #181** | 57, 100% | 61, 97% | 50, 100% | **168, 99%** |
 
 - **v1** is OD-026 plus OD-036 to OD-039: digital PDFs only; confident values go into charts from the first release, doubtful ones to "Values to
   check"; a charted value can be corrected, with a reason. Deleting a reading or a report and the screen of changes are v1.1 (OD-039).
 - **On `main`:** slices 1 to 5 of v1, with the new page layout (STORY-102 to 107), correcting a charted value (113, 114) and the repeat warning (010).
-- **The 11 cells that are left** (the owner answered on 25 Dec, OD-040 to OD-044): seven need only the team's work: page removal (007, 2), values without a check (117 and 013, 5).
-  The other four: texts for a managed adult and a child (091, 2) wait for the owner's approval; the install guide (111, 1) for the web address and pictures; invites (067, 1) for a tap in WhatsApp on a real phone.
-- **Auto-accept is off on the server,** so every value read waits in "Values to check" until the pull request of STORY-117 merges.
+- **The 2 cells that are left** both need the owner first: the install guide (111) needs the web address of the Cloudflare project, then pictures; invites (067) need the
+  signed app, then a tap in WhatsApp on a real phone.
+- **Values without a check are on** from the merge of #181 (STORY-117, OD-036, OD-040): the server switch goes on with migration `20261222110000`. How to turn it off, and how to send
+  accepted values back to be checked: `docs/architecture/auto-accept-floors.md` section 6.
+- **The privacy and consent words of version 1** are approved by the owner (OD-045) and in the code with #180. They are not published: the sign-off lines follow when #181 is live, the
+  contact is set as a build value and the hosted set-up is checked.
 
 ## Two Android faults in text fields, fixed with #178 (found 24 and 25 Dec)
 - **A swipe that started on a text field did not scroll the page** when the field's text was longer than its box (009, 014, 114). It stopped the nightly run 51684946866 (job 159775084030, on d71c58d7).
@@ -27,8 +32,8 @@ is unclear, and assumes nothing. Older history (slices 0 to 3, deploys 1 to 3): 
 
 ## Deploys: read before merging anything
 - A merge to `main` that touches `backend/supabase/**` or `.github/workflows/deploy-backend.yml` **deploys to the hosted Supabase project at once**
-  (`deploy-backend.yml`; no approval step was seen). Last one: run 51696724668 on 5a4d361e (#177), success.
-- **#171 deployed two migrations:** `20261222108000` (STORY-113 and 114) and `109000` (STORY-112). #174 and #176 have none and deploy nothing; #177 has none but put the same functions out again. No migration is waiting.
+  (`deploy-backend.yml`; no approval step was seen). Last one: run 51759244895 on 0cbe23ed (#179), success.
+- **#171 deployed two migrations:** `20261222108000` (STORY-113 and 114) and `109000` (STORY-112). #174 and #176 have none and deploy nothing; #177 has none but put the same functions out again; #179 has none either. **#181 deploys two:** `20261222110000` (the switch) and `20261222111000` (the way back). #180 has none.
 - The web app and the APK deploy only by hand (`deploy-web.yml` and `release.yml`, `workflow_dispatch`; production web needs the owner's approval).
   Docs-only merges deploy nothing. No release has been made.
 - **After a restore, don't run `purge.yml`** before the open deletion requests are settled with the owner (`docs/ops/RESTORE.md`). No restore has been run on the hosted project.
@@ -38,6 +43,7 @@ is unclear, and assumes nothing. Older history (slices 0 to 3, deploys 1 to 3): 
 
 | PR | What | CI | New migration |
 | --- | --- | --- | --- |
+| [#179](https://github.com/rahuldawda/family-health-records/pull/179) | the owner's decisions OD-040 to OD-044; the real package id; only blank pages are removed (007); an invite link waits while a screen holds unsaved work, and the release publishes the file that lets a link open the app (067); true words in an empty health summary (028) and small web faults (014, 015); three tests that failed by chance. **Merged 25 Dec, 08:59 UTC** (0cbe23ed) | 51751411619 on its head 3ceae770, green | none |
 | [#178](https://github.com/rahuldawda/family-health-records/pull/178) | Android text fields: a swipe that starts on a field with long text scrolls the page, and the keyboard opens by itself in "Change value" and "Something else" (009, 014, 114); the test set-up closes the app before it empties the database (a deadlock stopped one Android part); 24 more Android flows are protected. **Merged 25 Dec, 04:10 UTC** (f2641491) | 51715372642 on its head e7a0354b, green | none |
 | [#176](https://github.com/rahuldawda/family-health-records/pull/176) | on "Check this value" a quick second press can no longer confirm the next value unseen, the answers keep their place, and a save error stands straight under them (014); names, units and "Undo" stay whole and in view at large text (014, 026, 114); buttons that save, confirm or delete ignore a press that ends far from where it began, as a precaution (009, 014, Android; the test failure behind it, job log of 24 Dec, turned out to be a screen that did not scroll); an unread printed range shows its words and no status, and more forms are read (012, 015, 026, 028, 108); reload and Back in Trends (026); words typed under "Something else" are no longer lost on Android (114; on an emulator, before: 15 of 36 and 2 of 10 tries at 200% text, 2 of 9 at 100%; after: 0 of 41, run 51663953987). **Merged 24 Dec, 22:04 UTC** (d71c58d7) | 51663791403 on its head af736047, green | none |
 | [#177](https://github.com/rahuldawda/family-health-records/pull/177) | release safety: the scripts that fill or empty a test database refuse one that is not on this machine; the release app no longer answers to the developer link scheme; the log check in CI no longer takes the test driver for an unknown program. **Merged 25 Dec** (5a4d361e) | 51686129604 on its head 5a51cf65, green | none |
@@ -52,15 +58,14 @@ Before that: [#172](https://github.com/rahuldawda/family-health-records/pull/172
 ## In review, in merge order
 Every required check green on the head that merges, and the reviews of docs/team/TEAM_LEAD.md recorded against that head. A claim in this file is not a review.
 
-Only the pull request that holds this text: small rests that need no decision (see its description).
+1. [#180](https://github.com/rahuldawda/family-health-records/pull/180): the privacy and consent words of version 1.
+2. [#181](https://github.com/rahuldawda/family-health-records/pull/181), which holds this text: values without a check. **Its merge turns the switch on in the hosted database at once.**
 
-Then: the switch for values without a check (STORY-117, branch `feat/story-117-switch-on`; OD-040). **Its merge turns the switch on in the hosted database at once,** so it merges only with
-the approval of the qa-lead and of security, and every gate in `docs/architecture/auto-accept-floors.md` section 6 closed.
 Left to v1.1 (OD-042): `feat/story-067-invite-scanner`. Waiting for the owner: `fix/story-051-offline-expired-session`.
 
 ## Known limits of what is built
-- **Values without a check** (switch off): with the rules now built, on the synthetic set of 160 expected values, 107 are accepted on the web and 102 on Android, none of them wrong. The owner accepted these two numbers as the floor (OD-040); they are only ever raised.
-- **Page removal:** only pages that are provably blank are removed; graph and summary pages stay (OD-041). The privacy text still names graph and summary pages until compliance's new version is approved.
+- **Values without a check:** a value goes in only when its sample, its person and the lines around it are known; anything else waits. No real report has been measured, so real ones may wait more often. With these rules, on the synthetic set of 160 expected values, 107 are accepted on the web and 102 on Android, none of them wrong. The owner accepted these two numbers as the floor (OD-040); they are only ever raised.
+- **Page removal:** only pages that are provably blank are removed; graph and summary pages stay (OD-041).
 - **A printed range that the app cannot read,** such as "< 150 / > 499": the app shows the printed words and no status; the key of the chart keeps "No range on report" until the owner has chosen other words.
 - **A "Yes" that could not be saved** is reported on the next value's screen, under its answers, so someone at the top of it does not see it at once. The value stays in "Values to check" (accepted for v1, design section 159).
 - **A misread printed range** cannot be corrected in the app in v1; the number can.
@@ -92,10 +97,10 @@ Step by step: [OWNER_RELEASE_SETUP.md](OWNER_RELEASE_SETUP.md). No agent can do 
 | Own computer | backup key and Android signing key, both kept offline | nobody else can restore or sign |
 | GitHub | variables and secrets for backup, usage, web deploy and release; confirm that the signing secrets are only in the environment `production` | the daily jobs, the first release |
 | GitHub | the secrets `PRIVACY_CONTACT_NAME` and `PRIVACY_CONTACT_EMAIL` (OD-044; the values are never written into this repository) | the privacy contact in both apps |
-| Later | the signing key's fingerprint for the App Link of invites; the install guide's pictures; approval and publishing of the consent texts. App name and package id are chosen (OD-043) | the first release |
+| Later | the signing key's fingerprint for the App Link of invites; the install guide's pictures; publishing of the consent texts. App name and package id are chosen (OD-043) | the first release |
 
 ## Open owner decisions
-Answered on 25 Dec: the floor for values without a check (OD-040), which pages are removed (OD-041), the invite scanner (OD-042), app name and package id (OD-043), the privacy contact (OD-044). Still open:
+Answered on 25 Dec: the floor for values without a check (OD-040), which pages are removed (OD-041), the invite scanner (OD-042), app name and package id (OD-043), the privacy contact (OD-044), the privacy and consent words (OD-045). Still open:
 
 - **Words for a printed range that was not read** (the key of the chart): "Range not compared" instead of "No range on report"? And is a range such as "Desirable < 200" to be compared, so that 210 is High?
 - **Values:** three medical source sites for the clinical limits; a doctor to check the key tests, the WBC unit rule and the possible ranges; what to show for a printed High or Low without a range after a correction.

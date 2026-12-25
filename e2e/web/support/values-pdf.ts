@@ -13,7 +13,7 @@ export function valuesPdf(pages: PdfPage[], o: { date?: string; producer?: strin
     const ops: string[] = [];
     for (let i = 0; i < (p.strips ?? 0); i++) ops.push(`q 595 0 0 ${842 / p.strips!} 0 ${i * (842 / p.strips!)} cm /Im Do Q`);
     if (p.rows) {
-      ops.push(text(50, 800, 'Synthetic test report'));
+      ops.push(text(50, 800, 'Laboratory Report')); // a title the app does not know makes every value under it wait (parse.ts, holdUnderUnknown)
       if (n === 0 && o.date) ops.push(text(50, 780, `Report Date: ${o.date}`));
       ops.push(text(50, 762, 'Patient Name: Alpha Synthetic')); // without a name every value waits (certain-file.ts)
       [['Test', 'Result', 'Unit', 'Reference Range'], ...p.rows].forEach((r, i) => r.forEach((c, k) => ops.push(text([50, 250, 340, 440][k]!, 740 - i * 22, c))));
