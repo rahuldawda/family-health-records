@@ -7,6 +7,7 @@ const h = vi.hoisted(() => ({
   picked: { ok: true, uris: ['u'] } as unknown, copied: null as unknown,
   review: { status: 'ready', view: 'list', visit: [], currentId: null, rest: null, snackbar: null as null | { undo: boolean } },
   run: null as null | Promise<unknown>,
+  sink: 'ok' as 'ok' | 'cancelled',
 }));
 vi.mock('react', async (original) => {
   const { mounter } = await import('./helpers/mount.ts');
@@ -37,6 +38,9 @@ vi.mock('@fhr/core', async (original) => ({
 }));
 vi.mock('../src/upload/picker.ts', async (original) => ({ ...(await original<typeof import('../src/upload/picker.ts')>()), pickFiles: async () => h.picked }));
 vi.mock('../src/upload/intake.ts', async (original) => ({ ...(await original<typeof import('../src/upload/intake.ts')>()), copyMany: async () => h.copied }));
+vi.mock('../src/export-sink.ts', () => ({
+  createSafSink: async () => ({ k: h.sink, writer: { write: async () => {}, close: async () => {}, abort: async () => {}, leftover: () => false, fileName: () => 'f.zip' } }),
+}));
 vi.mock('../src/review/useReview.ts', () => ({ useReviewStore: () => ({ load: async () => {}, retry: async () => {}, start: () => {}, back: async () => {}, leave: async () => {} }), useReviewState: () => h.review, dropReviewHold: () => {}, flushReviewForSignOut: async () => {} }));
 vi.mock('../src/review/access.ts', () => ({ mayAnswer: () => true, openValuesToCheck: () => {}, reviewTarget: () => ({ personId: 'a' }), useReviewAccess: () => 'owner' }));
 vi.mock('../src/review/pictures.ts', () => ({ createPictures: () => ({ crop: async () => null, wholePage: async () => null, dispose: async () => {} }) }));
@@ -56,7 +60,7 @@ function screen<P>(component: (p: P) => unknown, props: P) {
 const state = { saving: false, problem: null, lastFailed: false, snackbar: null, progress: null, docDates: {} };
 const value = { id: 'v1', documentId: 'd1', profileId: 'a', pageNo: 1, bbox: null, rawText: '', markerCode: 'LDL_C', valueOriginal: '142', unitOriginal: 'mg/dL', refRangeText: '', refLow: null, refHigh: null, flag: null, origin: 'parser', status: 'pending' };
 
-beforeEach(() => { h.m!.reset(); h.run = null; h.picked = { ok: true, uris: ['u'] }; h.review.snackbar = null; });
+beforeEach(() => { h.m!.reset(); h.run = null; h.sink = 'ok'; h.picked = { ok: true, uris: ['u'] }; h.review.snackbar = null; });
 
 describe('STORY-067 adding a report holds a link until the last screen is closed', () => {
   const host = async () => {
@@ -88,26 +92,40 @@ describe('STORY-067 adding a report holds a link until the last screen is closed
   });
 });
 
-describe('STORY-067 a download holds a link while it runs', () => {
+describe('STORY-067 a download holds a link until its result is put away', () => {
   const flow = async (pick: () => Promise<unknown>) => {
     const { ExportFlow } = await import('../src/ExportFlow.tsx');
-    const writer = { write: async () => {}, close: async () => {}, abort: async () => {}, leftover: () => false, fileName: () => 'f.zip' };
-    vi.doMock('../src/export-sink.ts', () => ({ createSafSink: async () => ({ k: 'ok', writer }) }));
     const source = () => ({ source: { me: async () => { await pick(); }, documents: async () => [] }, lastFamilyExport: async () => null });
     return screen(ExportFlow, { scope: 'mine', source, family: {}, token: async () => 't', saf: { pickDirectory: async () => { throw new Error('cancelled'); } }, note: { write: async () => {}, clear: async () => {} }, onBack: () => {} } as never);
   };
 
-  it('STORY-067 from the press until it ends, not before and not after', async () => {
-    let go!: () => void; h.run = null;
-    const wait = new Promise<void>((r) => { go = r; });
-    const s = await flow(() => wait);
+  /** Presses the button; `end` lets the export finish, well or badly. */
+  const press = async () => {
+    let end!: { ok: () => void; fail: () => void };
+    h.run = new Promise<void>((ok, fail) => { end = { ok: () => ok(), fail: () => fail(new Error('x')) }; });
+    h.run.catch(() => {});
+    const s = await flow(async () => {});
     await s.draw();
     expect(held()).toBe(false);
     (await s.first('ExportScreen'))['onStart']();
     await s.draw();
+    return { s, end };
+  };
+
+  it.each([['done', 'ok'], ['failed', 'fail']] as const)('STORY-067 held while it runs and while the result (%s) is on screen, released on leaving', async (k, how) => {
+    const { s, end } = await press();
     expect(held()).toBe(true);
-    go();
-    await s.draw();
+    end[how]();
+    expect((await s.first('ExportScreen'))['view'].k).toBe(k);
+    expect(held()).toBe(true);
+    s.leave(); // "Done" or "Back": the screen goes
+    expect(held()).toBe(false);
+  });
+
+  it('STORY-067 a cancelled folder picker leaves nothing held', async () => {
+    h.sink = 'cancelled';
+    const { s } = await press();
+    expect((await s.first('ExportScreen'))['view'].k).toBe('idle');
     expect(held()).toBe(false);
   });
 });

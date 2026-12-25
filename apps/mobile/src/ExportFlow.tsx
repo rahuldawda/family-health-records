@@ -20,8 +20,8 @@ export function ExportFlow({ scope, source, family, token, saf, note, online, ba
   const [last, setLast] = useState<string | null>(null);
   const [asking, setAsking] = useState(false);
   const running = useRef(false);
-  const [inHand, setInHand] = useState(false); // from the press until it ends: a screen in its place would throw the file away unasked
-  useUnsavedWork(inHand);
+  const [inHand, setInHand] = useState(false); // from the press: a screen in its place would throw the file away unasked, and later the result unread
+  useUnsavedWork(inHand || view.k !== 'idle');
   const stopped = useRef(false);
   const made = useRef<SafWriter | null>(null);
   const fresh = useRef(source);
