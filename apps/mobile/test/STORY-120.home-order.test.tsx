@@ -30,12 +30,12 @@ const noop = () => {};
 const choice = { resolve: () => ({ personId: null }) } as never;
 
 describe('STORY-120 the order of Home (Android)', () => {
-  it('STORY-120 AC1 AC5 Standard: update offer, person button, Show Doctor, emergency card, what is said about the person, the results, and the floating button last', () => {
-    expect(marks(render(<HomeScreen choice={choice} />))).toEqual(['update', 'person-button', 'show-doctor', 'emergency', 'person-notices', 'people-failed', 'summary', 'values-to-check', 'fab']);
+  it('STORY-120 AC1 AC5 Standard: update offer, person button, Show Doctor, emergency card, what is said about the person, Values to check, the results, and the floating button last', () => {
+    expect(marks(render(<HomeScreen choice={choice} />))).toEqual(['update', 'person-button', 'show-doctor', 'emergency', 'person-notices', 'people-failed', 'values-to-check', 'summary', 'fab']);
   });
-  it('STORY-120 AC1 AC5 Calm: the emergency card first, then what is said, the results and "Add a report"', () => {
+  it('STORY-120 AC1 AC5 Calm: the emergency card first, then what is said, Values to check, the results and "Add a report"', () => {
     const html = render(<CalmTab tab="home" status="empty" role="owner" choice={choice} personState={<span data-slot="people-failed" />} notices={<span data-slot="person-notices" />} review={() => <span data-slot="values-to-check" />} />);
-    expect(marks(html)).toEqual(['update', 'emergency', 'person-notices', 'people-failed', 'summary', 'values-to-check', 'fab', 'footer']);
+    expect(marks(html)).toEqual(['update', 'emergency', 'person-notices', 'people-failed', 'values-to-check', 'summary', 'fab', 'footer']);
   });
   it('STORY-120 AC2 Standard Home has no Settings and no Sign out, also when the handlers are given', () => {
     const html = render(<HomeScreen onSignOut={noop} onOpenSettings={noop} />);
