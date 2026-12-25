@@ -3,6 +3,7 @@
 // fictional; example.test is a reserved test domain.
 import { createHash, randomBytes } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
+import { assertLocalDatabase } from './local-only.ts';
 import { CONSENT_VERSIONS } from '../../packages/core/src/consent-versions.ts';
 
 export const IDS = {
@@ -31,6 +32,8 @@ export interface Db {
 
 /** Remove everything the tests created, in dependency order. Never touches data outside example.test users. */
 export const resetSql = () => `
+  do $$ begin if exists (select 1 from auth.users where email is null or lower(email) not like '%@example.test') then
+    raise exception 'reset refused: this database holds accounts that are not test accounts'; end if; end $$;
   truncate public.consent_records, public.invite_claims, public.invites, public.memberships, public.profiles, public.groups, public.accounts cascade;
   delete from auth.users where email like '%@example.test';
   do $$ begin if to_regclass('public.rate_limit_hits') is not null then delete from public.rate_limit_hits; end if; end $$;
@@ -114,6 +117,7 @@ export function psqlWhy(stderr: string | null | undefined): string {
 
 /** A Db that shells out to psql (the e2e package has no Node Postgres driver; psql is on the CI runner). */
 export function psqlDb(url: string): Db {
+  assertLocalDatabase(url); // every seeder and the specs connect here; resetSql empties the family tables
   const run = (sql: string) => {
     const r = spawnSync('psql', [url, '-X', '-q', '-t', '-A', '-F', '\t', '-v', 'ON_ERROR_STOP=1', '-c', sql], { encoding: 'utf8' });
     if (r.status !== 0) throw new Error(`psql failed: ${psqlWhy(r.stderr)}`);

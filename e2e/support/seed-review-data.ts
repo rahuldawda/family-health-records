@@ -9,6 +9,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { shippedThresholds, routeValue } from '../../packages/core/src/extraction/route.ts';
 import { fn, idToken, signIn } from './flow.ts';
+import { assertLocalHttp } from './local-only.ts';
 import { IDS, randomToken, type Db } from './seed.ts';
 import { sendSetup } from './setup-retry.ts';
 
@@ -90,6 +91,7 @@ export async function uploadStored(db: Db, identity: string, profileId: string, 
   const created = await sendSetup('create-upload', () => fn('create-upload', { profile_id: profileId, size: bytes.length, sha256: sha(bytes), source_sha256: sha(bytes), mime: 'application/pdf' }, auth));
   if (created.status !== 200) throw new Error(`create-upload answered ${created.status}`);
   const c = (await created.json()) as { document_id: string; url: string; headers?: Record<string, string> };
+  assertLocalHttp(c.url, 'the upload address');
   const put = await fetch(c.url, { method: 'PUT', body: new Uint8Array(bytes), headers: c.headers ?? {} });
   if (!put.ok) throw new Error(`the storage stand-in refused the file: ${put.status}`);
   const done = await sendSetup('complete-upload', () => fn('complete-upload', { document_id: c.document_id }, auth));

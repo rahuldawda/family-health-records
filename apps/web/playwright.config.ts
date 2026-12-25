@@ -1,7 +1,14 @@
 import { resolve } from 'node:path';
 import { defineConfig, devices } from '@playwright/test';
+import { loadEnv } from 'vite';
+import { assertLocalEnv } from '../../e2e/support/local-only.ts';
 import { readTimings, shardOf, specFiles } from './e2e-shards/plan.mjs';
 import { applyCiFont } from './local-font/local-font.mjs';
+
+// The specs empty the family tables: a database or API that is not on this computer stops the run here (docs/CI.md, "Local databases only").
+assertLocalEnv();
+// The build below also reads the web app's own settings files, so what it would take from them is checked too.
+assertLocalEnv(loadEnv('production', import.meta.dirname, 'VITE_'));
 
 const PORT = 4173;
 // FHR_PREVIEW_PORT: scripts/ci/test-local.sh gives each worktree its own preview port; CI leaves it unset.

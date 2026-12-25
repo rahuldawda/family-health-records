@@ -8,6 +8,7 @@
 // Auth compares sha256hex(request nonce) with the token's nonce claim; the Google issuer is hard-coded, so CI runs the stand-in as
 // https://accounts.google.com behind a per-run CA and DNS shim (backend-engineer owns the shim).
 import { createHash } from 'node:crypto';
+import { assertLocalHttp } from './local-only.ts';
 import { sendSetup } from './setup-retry.ts';
 import { IDENTITIES, mintViaHttp, type MintOptions } from './standin-oidc.ts';
 import { TEXT_VERSIONS, confirmAboutYouSql, countsSql, randomToken, resetSql, seedFamilySql, seedInviteSql, type Db, type InviteSeed } from './seed.ts';
@@ -37,8 +38,10 @@ export const idToken = (who: keyof typeof IDENTITIES, rawNonce: string, extra: P
   mint({ email: IDENTITIES[who]!.email, name: IDENTITIES[who]!.name, sub: IDENTITIES[who]!.sub, nonce: sha256hex(rawNonce), ...extra });
 
 const json = { 'content-type': 'application/json' };
-export const fn = (name: string, body: unknown, headers: Record<string, string> = {}) =>
-  fetch(`${SUPABASE_URL}/functions/v1/${name}`, { method: 'POST', headers: { ...json, ...headers }, body: typeof body === 'string' ? body : JSON.stringify(body) });
+export const fn = (name: string, body: unknown, headers: Record<string, string> = {}) => {
+  assertLocalHttp(SUPABASE_URL);
+  return fetch(`${SUPABASE_URL}/functions/v1/${name}`, { method: 'POST', headers: { ...json, ...headers }, body: typeof body === 'string' ? body : JSON.stringify(body) });
+};
 export const preview = (token: string) => fn('invite-preview', { token });
 export const prepare = (token: string, google_id_token: string, nonce: string) => fn('prepare-invite', { token, google_id_token, nonce });
 export const redeem = (
@@ -48,12 +51,14 @@ export const redeem = (
 ) => fn('redeem-invite', { token, consent, method: 'button' }, accessToken ? { authorization: `Bearer ${accessToken}` } : {});
 
 /** What the app does after Google returns an ID token: Supabase Auth signInWithIdToken. */
-export const signIn = (idTokenValue: string, nonce: string) =>
-  fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=id_token`, {
+export const signIn = (idTokenValue: string, nonce: string) => {
+  assertLocalHttp(SUPABASE_URL);
+  return fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=id_token`, {
     method: 'POST',
     headers: { ...json, apikey: PUBLISHABLE_KEY },
     body: JSON.stringify({ provider: 'google', id_token: idTokenValue, nonce }),
   });
+};
 
 export interface Joined { accessToken: string; refreshToken: string; userId: string; token: string }
 export async function joinThroughFlow(db: Db, who: keyof typeof IDENTITIES, role: InviteSeed['role'] = 'member'): Promise<Joined> {

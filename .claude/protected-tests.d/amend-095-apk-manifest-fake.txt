@@ -1,0 +1,2 @@
+# amendment script amend-095-apk-manifest-fake.mjs
+docs/testing/s5-protected-amendments/amend-095-apk-manifest-fake.mjs

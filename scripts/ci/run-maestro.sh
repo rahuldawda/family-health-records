@@ -15,6 +15,9 @@
 # also clears a per-app locale (CI run 50491455295: the app showed English).
 set -euo pipefail
 
+# The seeds and drivers below empty the family tables: refuse a database or API that is not on this computer (docs/CI.md, "Local databases only").
+node e2e/support/local-only.ts
+
 MODE="${1:?usage: run-maestro.sh english|pseudo}"
 APP_ID="dev.fhr.app" # placeholder package name until OD-022
 FLOW_DIR="e2e/mobile"

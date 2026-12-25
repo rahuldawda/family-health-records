@@ -1,8 +1,8 @@
 # Open follow-ups (from the reviews and the team lead's notes, collected 23 Dec, brought up to date 24 Dec 2026)
 
 Items that are still open and are not recorded elsewhere in the repo, gathered from the agents' review and build reports
-and the team lead's working notes when the project moved to new models. Rows that PRs #119 to #174 fixed were removed, last on
-24 Dec 2026 after a check on the code of #174 (dbf0eb39; merged at 150e51b6); rows marked UNVERIFIED or "check" were not tried again. "Follow-up update" is `lead/polish`, see STATUS.md. The PR-by-PR next steps are in
+and the team lead's working notes when the project moved to new models. Rows that PRs #119 to #176 fixed were removed, last on
+24 Dec 2026 after a check on the code of #174 (dbf0eb39; merged at 150e51b6); rows marked UNVERIFIED or "check" were not tried again. The PR-by-PR next steps are in
 [../STATUS.md](../STATUS.md). When an item is done or moves into a story, PR or review doc, delete its row here.
 
 | Item | Area | PR or story |
@@ -20,11 +20,9 @@ and the team lead's working notes when the project moved to new models. Rows tha
 | The Trends e2e no-leak check does not look for the profile id, marker display names, the lab canary or `history.state`. The spec is protected, so this needs an amendment script. | security, web | #105 S5-B7 (merged) |
 | `trends_counts` also answers a GET (optional hardening: refuse when `request.method` is GET), and it returns per-marker counts where the client only uses the pending total (minimise). | backend | #105 S5-B7 (merged) |
 | Release residual: the signing job signs whatever the build job produced, so a compromised build could swap the APK and its hash. The owner's approval in `production` is the real control, because agents push as the owner. Record this in CI.md or the threat model. | security, ci | #118 (merged), STORY-089 |
-| Before the first release, check that `expo-dev-client`, which is in the release build's plugin list, adds no dev menu, launcher or network surface to the shipped APK (docs site was blocked; read the package source). | security, android | release, STORY-089 |
 | The core no-network lint for `extraction/`, `insights/` and `pdf/` (owed since S5-0a) is not in `eslint.config.mjs` on main. | security, ci | S5-0a, #66 |
 | CI check: a protected test may change only together with an amendment script in the same PR. The pre-guard hook reads only main's protected lists, so a protected file on an unmerged branch is unguarded. | ci | general |
 | Unanswered: why CI on #92 missed the STORY-085 M5 failure that later broke main (do the ops tests run when only `apps/mobile` changes?). | ci | #92, #109 (merged) |
-| The e2e harness (`resetSql()` in `e2e/support/seed.ts` and the seeders) truncates account and family tables and refuses no non-local database. Add a guard in the DB connector that allows only loopback or the Docker gateway, with a test. | ci, security | #104 (merged) |
 | Local only: the shared web seed helper collides on `groups_pkey` at `--workers` above 1, and hooks time out at high load. `--workers 1` is the reference. | ci | #113 (merged) |
 | The protected helper `signInAs` uses the 5 s default expect and flaked on a loaded machine. Suggested: a global expect timeout in the Playwright config. | ci, web | #114 S5-B8 |
 | Protect `e2e/web/STORY-073-calm-bar-settings.spec.ts` (came with #124) in the next amendments batch. | ci, web | STORY-073 |
@@ -88,7 +86,6 @@ and the team lead's working notes when the project moved to new models. Rows tha
 | "After it is checked, it shows in Trends if the app can put it on a chart" still stands (`upload.json`); keep room for "Check values" while the role is first read (Low). S5-A12 rule 8 needs a note that a signed value counts as "in Trends". | design, web, android | #170 |
 | Before the first family build, page removal and reading are tried on the owner's own reports, on the owner's computer only. | owner, document processing | STORY-007, STORY-108 |
 | If graph and summary pages stay (owner decision open): the app's "pages removed (blank or graph pages)" and the privacy text have to say "blank pages"; for the privacy text that is a new version that people agree to again. Correct addendum A-1 on the "Not optimised" chip too. | compliance, design | STORY-007, STORY-110 |
-| Names on Home's cards at 200% browser text and 768 or 1280 px split inside a word (Low). #174 fixed 320 to 640 px; the wider ones were not tried again. | web, design | STORY-073 |
 | A printed range that the app cannot read ("< 150 / > 499"): the app shows the printed words and no status. Left for the owner: the key of the chart still says "No range on report" for such a point ("Range not compared"?). | clinical, design, owner | STORY-026, STORY-028 |
 | Ranges that carry their unit ("13 - 17 g/dL") and "Upto 100" are read, but such values always wait for a person, because the golden set has no row of this kind. Add rows, then decide. Values saved earlier are not read again. | document processing, qa, clinical | STORY-012, STORY-108 |
 | Privacy text: the sentence on what stays on the phone must name the choice of colours and light or dark, which also stays after sign-out (TEXT_CHANGES_FOR_OWNER.md, row 10). It goes with the next version that the owner approves. | compliance, owner | #174, STORY-102 |
@@ -96,6 +93,9 @@ and the team lead's working notes when the project moved to new models. Rows tha
 | By hand on a phone before the release: "Correct", then "Type a word instead", opens the letters keyboard; "Change value" in Calm and at 200% text; with TalkBack on, the focus stays on the colour or mode that was chosen. | android, design | STORY-114, STORY-014, STORY-102 |
 | The Android builds take Maven Central files from a second address in CI; the files are not checked against a list of known checksums (Low). | security, ci | #174 |
 | The log check after the STORY-009 flows runs before their Calm flows, and it would pass if its list of hashes were empty. `STORY-001-upload-device-checks.sh` reads the log only since it was last cleared. | ci, android | STORY-009, STORY-001 |
+| "Cancel" on "Edit emergency card" can be pressed by a swipe on Android and drops what was typed; the guard against that (`still-press.ts`) is on the buttons that save, confirm or delete. | design, android | #176, STORY-050 |
+| A "Yes" that could not be saved is reported on the next value's screen, where someone at the top does not see it at once. Find a better place (design section 159). | design, web, android | #176, STORY-014 |
+| Web forms, two Lows: a field's focus border makes it 2 px higher, so what stands below moves (`.field:focus`, every form); in Standard at 1280 px the answers go up 12 px once when "Change value" closes after a failed save. | web, design | #176, STORY-014 |
 | Report values on the web, two Lows: offline, each row says "Needs a connection" twice; at 1040 px in a wide system font a long unit can run 16 px past its box. | web, design | #174, STORY-015 |
 
 ## Traps not written down elsewhere
