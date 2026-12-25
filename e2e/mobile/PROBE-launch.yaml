@@ -1,0 +1,10 @@
+# Throwaway (probe/s111-launch, never merge): the launch step of STORY-111-guide-pictures.yaml alone.
+appId: dev.fhr.app
+name: PROBE launch with clear state
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: signin-google
+    timeout: 30000

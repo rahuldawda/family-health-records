@@ -1,50 +1,60 @@
 #!/bin/sh
-# STORY-111: the driver of STORY-111-guide-pictures.yaml. Run from the repo root. Leaves the three pictures, without the status and navigation bars, in ${MAESTRO_OUT}/screens/guide.
-# Env: MAESTRO_OUT, INVITE_ORIGIN, SUPABASE_DB_URL (scripts/ci/maestro-seed.ts), PKG (default dev.fhr.app).
-set -e
-fail() { echo "FAIL: $*" >&2; exit 1; }
+# Throwaway probe (probe/s111-launch, never merge): the driver's set-up and launch step many times in one run.
+# A = set-up as in the driver; B = the same, then a wait for a readiness signal; R = A after a reinstall of the APK (run 1 failed right after an install).
 PKG=${PKG:-dev.fhr.app}
-out="${MAESTRO_OUT:?}/screens/guide"
-mkdir -p "$out"
-stamp=$(mktemp); xml=$(mktemp); windows=$(mktemp)
-# a phone of 360x720 dp at 320 dpi: sharper than the CI screen, and the shape of a small phone
-trap 'adb shell wm size reset </dev/null || true; adb shell wm density reset </dev/null || true; rm -f "$stamp" "$xml" "$windows"' EXIT
-trap 'exit 1' HUP INT TERM
-adb shell wm size 720x1440
-adb shell wm density 320
-adb shell cmd uimode night no
-adb shell settings put system font_scale 1.0
-adb shell am force-stop "$PKG" </dev/null || true # a seed empties the family tables: the app of the flow before must not be reading them
-INVITE_LINK=$(node scripts/ci/maestro-seed.ts seed | sed -n 's/^INVITE_LINK=//p')
-[ -n "$INVITE_LINK" ] || fail "the seed gave no invite link"
-# off the top: the status bar and the E2E build's own test text under it (40 dp); off the bottom: the navigation bar (24 dp); 2 pixels to a dp
-TOP=80
-BOTTOM=48
-size() { node -e 'const b=require("fs").readFileSync(process.argv[1]); console.log(b.readUInt32BE(16)+"x"+b.readUInt32BE(20))' "$1"; }
-# why a step failed: Maestro's own error lines and the screen's ids (invite token and any sign-in token taken out)
-why() {
-  log=$(find "$HOME/.maestro/tests" -name maestro.log -newer "$stamp" 2>/dev/null | sort | tail -n 1)
-  [ -n "$log" ] && grep -E 'ERROR|Exception|Caused by|FAILED|Unable' "$log" | grep -v -E 'eyJ|Bearer' | sed -E 's/#t=[A-Za-z0-9_-]+/#t=REDACTED/g' | cut -c1-300 | head -n 30
-  bash scripts/ci/failed-flow-snapshot.sh STORY-111-guide-pictures || true
+log=$(mktemp); dbg=$(mktemp -d); stamp=$(mktemp)
+trap 'adb shell wm size reset </dev/null || true; adb shell wm density reset </dev/null || true' EXIT
+q() { adb shell "$@" </dev/null 2>/dev/null | tr -d '\r'; }
+focus() { q dumpsys window | grep -o -m 1 'mCurrentFocus=.*' | cut -c1-160; }
+resumed() { q dumpsys activity activities | grep -E -m 1 'topResumedActivity=|mResumedActivity' | sed -E 's/^ +//' | cut -c1-160; }
+state() { echo "size [$(q wm size | paste -sd ';' -)] density [$(q wm density | paste -sd ';' -)] $(focus) $(resumed)"; }
+ready() {
+  t0=$(date +%s); ok=0; n=0
+  echo "wait-for-broadcast-idle: $(timeout 40 adb shell am wait-for-broadcast-idle </dev/null 2>&1 | tr -d '\r' | tail -n 1)"
+  while [ $(($(date +%s) - t0)) -lt 60 ]; do
+    case "$(q wm size) $(q wm density)" in *"Override size: 720x1440"*"Override density: 320"*)
+      if focus | grep -qi launcher && resumed | grep -qi launcher; then n=$((n + 1)); else n=0; fi ;;
+    *) n=0 ;;
+    esac
+    [ "$n" -ge 3 ] && { ok=1; break; }
+    sleep 1
+  done
+  echo "ready=$ok after $(($(date +%s) - t0)) s"
 }
-step=0
-bad=''
-for n in guide-1-sign-in guide-2-invite guide-3-agree; do
-  step=$((step + 1))
-  maestro test e2e/mobile/STORY-111-guide-pictures.yaml -e STEP="$step" -e INVITE_LINK="$INVITE_LINK" || { why; fail "STORY-111 flow, step $step"; }
-  f=$(find . "$MAESTRO_OUT" "$HOME/.maestro" -name "$n.png" -newer "$stamp" -not -path "$out/*" 2>/dev/null | head -n 1)
-  [ -n "$f" ] || fail "no picture $n.png was written"
-  echo "$n: written by takeScreenshot as $f, $(size "$f"), $(wc -c <"$f") bytes"
-  adb shell rm -f /sdcard/guide-ui.xml </dev/null >/dev/null 2>&1 || true
-  adb shell uiautomator dump /sdcard/guide-ui.xml </dev/null >/dev/null 2>&1 || fail "the screen of $n could not be dumped"
-  adb exec-out cat /sdcard/guide-ui.xml </dev/null >"$xml"
-  adb shell dumpsys window </dev/null | tr -d '\r' >"$windows"
-  height=$(size "$f"); height=${height#*x}
-  node scripts/ci/guide-cut-check.mjs "$xml" "$windows" "$height" "$TOP" "$BOTTOM" "$n" || bad="$bad $n"
-  node scripts/ci/crop-png.mjs "$f" "$out/$n.png" "$TOP" "$BOTTOM" || fail "$n.png could not be cut"
-  echo "$n: cut to $(size "$out/$n.png"), $(wc -c <"$out/$n.png") bytes"
-  rm -f "$f"
+why() {
+  echo "--- maestro output, last 40 lines"; grep -v -E 'eyJ|Bearer' "$log" | tail -n 40 | cut -c1-300
+  m=$(find "$dbg" "$HOME/.maestro/tests" -name maestro.log -newer "$stamp" 2>/dev/null | sort | tail -n 1)
+  echo "--- maestro.log: $m"
+  [ -n "$m" ] && grep -E -A3 'ERROR|Exception|Caused by|FAILED|Unable' "$m" | grep -v -E 'eyJ|Bearer' | cut -c1-300 | head -n 60
+  echo "--- adb state: $(adb get-state 2>&1 </dev/null)"
+  echo "--- crash buffer, last 40"; adb logcat -d -b crash </dev/null 2>/dev/null | grep -v -E 'eyJ|Bearer' | tail -n 40 | cut -c1-300
+  echo "--- system lines on the app and the driver, last 40"
+  adb logcat -d </dev/null 2>/dev/null | grep -E 'ActivityManager|ActivityTaskManager|PackageManager|AndroidRuntime|dev\.mobile\.maestro|lowmemorykiller|Zygote' | grep -E 'dev\.fhr\.app|maestro|FATAL|died|Kill|kill' | grep -v -E 'eyJ|Bearer|#t=' | tail -n 40 | cut -c1-300
+  bash scripts/ci/failed-flow-snapshot.sh PROBE-launch || true
+}
+i=0; fa=0; fb=0; fr=0; na=0; nb=0; nr=0
+for v in A B A B A B A B A B A B A B R R R R R R; do
+  i=$((i + 1))
+  adb shell wm size reset </dev/null || true; adb shell wm density reset </dev/null || true
+  [ "$v" = R ] && echo "reinstall: $(adb install -r "${APK_PATH}" </dev/null 2>&1 | tail -n 1)"
+  adb logcat -c </dev/null 2>/dev/null || true; adb logcat -b crash -c </dev/null 2>/dev/null || true
+  adb shell wm size 720x1440 </dev/null
+  adb shell wm density 320 </dev/null
+  adb shell cmd uimode night no </dev/null
+  adb shell settings put system font_scale 1.0 </dev/null
+  adb shell am force-stop "$PKG" </dev/null || true
+  changed=$(date +%s)
+  [ "$v" = B ] && ready
+  node scripts/ci/maestro-seed.ts seed >/dev/null || echo "seed failed"
+  echo "round $i $v before launch ($(($(date +%s) - changed)) s after the changes): $(state)"
+  touch "$stamp"; t=$(date +%s); rc=0
+  timeout 150 maestro test --debug-output "$dbg/$i" e2e/mobile/PROBE-launch.yaml >"$log" 2>&1 </dev/null || rc=$?
+  echo "round $i $v: exit $rc, $(($(date +%s) - t)) s: $(grep -E 'Launch app|signin-google' "$log" | sed -E 's/^ +//' | paste -sd ';' -)"
+  eval "n$(echo $v | tr ABR abr)=\$((n$(echo $v | tr ABR abr) + 1))"
+  if [ "$rc" != 0 ]; then
+    eval "f$(echo $v | tr ABR abr)=\$((f$(echo $v | tr ABR abr) + 1))"
+    echo "PROBE FAILURE round $i $v"; why
+  fi
 done
-adb shell rm -f /sdcard/guide-ui.xml </dev/null >/dev/null 2>&1 || true
-[ -z "$bad" ] || fail "the cut is wrong for:$bad (the FAULT lines above say how)"
-echo "ok: STORY-111 pictures in screens/guide"
+echo "PROBE RESULT: A (as now) $fa failed of $na; B (waits for readiness) $fb failed of $nb; R (reinstall, then as now) $fr failed of $nr"
+[ $((fa + fb + fr)) = 0 ]
