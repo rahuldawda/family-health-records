@@ -1,0 +1,203 @@
+# THROWAWAY probe (never merged): the one spec STORY-014-focus-no-move, WebKit, 40 repeats, with measurements in the log. Set-up steps copied from ci.yml web-e2e-shard.
+name: probe-focus-move-webkit
+on:
+  push:
+    branches: [probe/focus-move-webkit]
+permissions:
+  contents: read
+env:
+  # Emulator API level and target (OD-017: fall back to 34 only if Maestro cannot drive 36).
+  ANDROID_API_LEVEL: "36"
+  # The platform Gradle compiles against: Expo SDK 58 libraries need 37. Not the target, which stays 36.
+  ANDROID_COMPILE_SDK: "37"
+  ANDROID_BUILD_TOOLS: "36.0.0"
+  JAVA_VERSION: "17"
+  # Every boot that runs tests starts cold (-no-snapshot-load): after a snapshot load the adb link died in 22 of 55 boots, after a cold boot in 0 of 53
+  # (docs/CI.md, "Why the emulator boots cold"). -read-only: without a snapshot load the disk keeps what the last boot wrote (the en-XA locale too).
+  # scripts/ci/emulator-cold-boot.test.mjs holds every such boot to this value.
+  EMULATOR_BOOT_OPTIONS: "-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot-save -no-snapshot-load -read-only"
+  MAESTRO_VERSION: "2.14.0"
+  # sha256 of maestro.zip for cli-2.14.0, from the GitHub release asset digest (checked 19 Dec 2026).
+  MAESTRO_ZIP_SHA256: "8ec4d45b57d8fe1cabac5063fba93fe8badd1b0768a01918be2c192b28b96500"
+  SUPABASE_CLI_VERSION: "3.7.0"
+  # Every TCP port a stack job binds (scripts/ci/check-ports.sh PORTS is checked against this by scripts/ci/reserved-ports.test.mjs). The first step of each
+  # job that starts the stack reserves them from the kernel's ephemeral range (docs/CI.md, "Reserved ports"), so no outgoing connection takes one as its source port.
+  FHR_RESERVED_PORTS: "4173,8083,19000,54320-54329,54399,54990-54992"
+  # Local Supabase Auth (backend/supabase/config.toml reads both with env()). CI-only dummy values, not secrets: the local
+  # stack is thrown away with the runner. The client id is the audience the stand-in provider puts in its tokens (OD-019).
+  GOOGLE_WEB_CLIENT_ID: "fhr-standin-client"
+  # The origin create-invite puts in invite links (the functions env file, scripts/ci/serve-functions.sh) and the .int tests read.
+  # The same origin the e2e web app is served on (apps/web/playwright.config.ts: 127.0.0.1:4173). Not a secret.
+  WEB_ORIGIN: "http://127.0.0.1:4173"
+  SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET: "ci-dummy-not-a-secret"
+  CI: "true"
+  TURBO_TELEMETRY_DISABLED: "1"
+  DO_NOT_TRACK: "1"
+  # The Supabase CLI 3.7.0 bundles posthog-node; this switches its usage reporting off (same as deploy-backend.yml).
+  SUPABASE_TELEMETRY_DISABLED: "1"
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    steps:
+      - name: Reserve the stack's ports from the ephemeral range
+        run: sudo -n sysctl -w "net.ipv4.ip_local_reserved_ports=${FHR_RESERVED_PORTS}" || echo "::warning title=Ports not reserved::sysctl failed; scripts/ci/check-ports.sh tries again"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: bash scripts/ci/timing.sh mark "job start"
+      - uses: ./.github/actions/setup
+      - run: bash scripts/ci/timing.sh mark "setup and install"
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        with:
+          version: ${{ env.SUPABASE_CLI_VERSION }}
+      # The slice 2 specs sign in for real against the local stack: Supabase Auth, the invite Edge Functions, the database, and
+      # the stand-in standing in for Google. Services the specs never touch are excluded to save image pulls.
+      # Restores the cached Supabase images so the start below pulls nothing (docs/CI.md, "Supabase image cache"). A miss is fine.
+      - uses: ./.github/actions/supabase-images
+      - name: Start local Supabase
+        timeout-minutes: 10
+        run: bash scripts/ci/start-supabase.sh --workdir backend -x studio,mailpit,imgproxy,realtime,postgres-meta
+      - name: Export local stack settings
+        run: bash scripts/ci/export-stack-env.sh
+      # CI-only Google stand-in (OD-019, ADR-003 addendum): plays Google in the sign-in tests. It binds 0.0.0.0 because the trust shim's
+      # container and (android job) the emulator reach it through the host; the runner is a throwaway VM. No job that runs this has
+      # an environment, a secret or more than contents: read (guard test ops/test/STORY-085.standin-not-in-prod.test.ts).
+      - name: Start the CI-only stand-in OIDC provider
+        timeout-minutes: 2
+        env:
+          STANDIN_ISSUER: https://accounts.google.com
+          STANDIN_HOST: "0.0.0.0"
+        run: |
+          set -euo pipefail
+          nohup node e2e/support/standin-oidc.ts > "${RUNNER_TEMP}/standin-oidc.log" 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -fsS --max-time 2 -o /dev/null http://127.0.0.1:54990/.well-known/openid-configuration; then
+              echo "STANDIN_URL=http://127.0.0.1:54990" >> "${GITHUB_ENV}"
+              echo "stand-in up after ${i} tries"
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "::error::the stand-in provider did not start"; cat "${RUNNER_TEMP}/standin-oidc.log" || true; exit 1
+      # CI-only shim (owned by backend-engineer): a throwaway CA under $RUNNER_TEMP that is valid for accounts.google.com only, trusted by
+      # the local Auth container, plus a container that answers that name. Runs after supabase start and before functions serve. Auth
+      # restarts, so wait for it. The Edge Functions reach the stand-in's key set directly (a private address; the function refuses
+      # any other host), so FHR_TEST_OIDC_JWKS_URL points at the Docker network gateway.
+      - name: Trust the stand-in in the local Auth container (CI-only shim)
+        timeout-minutes: 4
+        run: |
+          set -euo pipefail
+          bash backend/supabase/scripts/ci-only/trust-standin.sh
+          gateway="$(docker network inspect supabase_network_family-health-records -f '{{range .IPAM.Config}}{{.Gateway}}{{end}}')"
+          echo "FHR_TEST_OIDC_JWKS_URL=http://${gateway}:54990/jwks.json" >> "${GITHUB_ENV}"
+      - name: Wait for Auth to be healthy after its restart
+        timeout-minutes: 4
+        run: bash scripts/ci/wait-for-auth.sh
+      # S3 stand-in (docs/CI.md, "web-e2e: MinIO and storage origins"): the specs that export or upload (STORY-087) need record_export, sign-export and real
+      # object storage. Same action and script as the functions job. It listens on the Supabase network's gateway, so the E2E build's CSP must allow that
+      # exact origin: VITE_STORAGE_ORIGINS goes to GITHUB_ENV here and the build step below reads it (do not hard-code it there).
+      - uses: ./.github/actions/minio-image
+      - name: Start MinIO (S3 stand-in for R2 and B2)
+        timeout-minutes: 3
+        run: |
+          set -euo pipefail
+          bash scripts/ci/minio.sh start --functions-env "${RUNNER_TEMP}/minio-functions.env" --test-env "${RUNNER_TEMP}/minio-test.env"
+          cat "${RUNNER_TEMP}/minio-test.env" >> "${GITHUB_ENV}"
+          gateway="$(docker network inspect supabase_network_family-health-records -f '{{range .IPAM.Config}}{{.Gateway}}{{end}}')"
+          echo "VITE_STORAGE_ORIGINS=http://${gateway}:54991" >> "${GITHUB_ENV}"
+          # S5-A6: one upload cap for the functions, the E2E build and the specs, and provisional page-removal thresholds for the E2E build only (production thresholds are not calibrated yet)
+          echo "E2E_MAX_UPLOAD_BYTES=5000000" >> "${GITHUB_ENV}"
+          echo "VITE_E2E_MAX_UPLOAD_BYTES=5000000" >> "${GITHUB_ENV}"
+          echo 'VITE_E2E_REMOVAL_THRESHOLDS={"blankInkMax":0.2,"blankTextItemsMax":20,"graphAreaMin":0.01,"graphTextItemsMax":100,"minSignals":2,"maxRemovedFraction":0.75,"removalRateTarget":0}' >> "${GITHUB_ENV}"
+      - name: Serve Edge Functions in the background
+        timeout-minutes: 4
+        env:
+          FUNCTIONS_ENV_FILE: ${{ runner.temp }}/functions.env
+          MINIO_ENV_FILE: ${{ runner.temp }}/minio-functions.env
+        run: |
+          set -euo pipefail
+          echo "FUNCTIONS_LOG_FILE=${RUNNER_TEMP}/functions-serve.log" >> "${GITHUB_ENV}"
+          FUNCTIONS_LOG_FILE="${RUNNER_TEMP}/functions-serve.log" bash scripts/ci/serve-functions.sh
+      - run: bash scripts/ci/timing.sh mark "local backend, stand-in, shim, minio, functions"
+      # The E2E build flag (VITE_E2E_STANDIN) makes the Google step call window.__FHR_E2E_GOOGLE__, which the specs define.
+      # This build is for the specs only and is never deployed; the production build is checked in the security job.
+      - name: Build the web app (E2E build)
+        timeout-minutes: 5
+        env:
+          VITE_E2E_STANDIN: "1"
+          VITE_SUPABASE_URL: ${{ env.SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ env.SUPABASE_PUBLISHABLE_KEY }}
+          # STORY-109: a made-up contact, the same words as apps/web/playwright.config.ts. check-build-values.mjs refuses it in a production build.
+          VITE_PRIVACY_CONTACT_NAME: "Example Contact Person With A Very Long Name To Wrap"
+          VITE_PRIVACY_CONTACT_EMAIL: "example-person-who-answers-privacy-questions@family-health-records.invalid"
+        run: pnpm --filter @fhr/web build
+      - name: Positive control, the E2E web build holds the test switch the release check looks for
+        run: node scripts/ci/check-release-artefacts.mjs --expect-found --web apps/web/dist
+      - run: bash scripts/ci/timing.sh mark "web build"
+      # Browser binaries are cached against the Playwright version (the one @playwright/test resolves to in pnpm-lock.yaml) and the browser list, as the
+      # Playwright CI docs describe (https://playwright.dev/docs/ci#caching-browsers, read 21 Dec 2026). The old key hashed the whole lockfile, so almost every
+      # PR missed, and the install step then timed out at 8 min three times on 21 Dec 2026 waiting on the browser CDN. The system libraries are not part of
+      # the cache: `playwright install-deps` runs on every run (apt; the Microsoft source is already disabled by the setup action).
+      - name: Playwright version from the lockfile
+        id: pwver
+        run: |
+          set -euo pipefail
+          v="$(grep -m1 -oE "^  '@playwright/test@[0-9][^']*'" pnpm-lock.yaml | sed -E "s/.*@([0-9][^']*)'/\1/")"
+          [[ "${v}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::could not read the @playwright/test version from pnpm-lock.yaml (got '${v}')"; exit 1; }
+          echo "version=${v}" >> "${GITHUB_OUTPUT}"
+      - name: Cache Playwright browsers
+        id: pwcache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.pwver.outputs.version }}-chromium-firefox-webkit
+      # System libraries (22 Dec 2026, jobs 157358420458 and 157537057807): `playwright install-deps` fetches about 187 packages (140 MB) from the Ubuntu mirror on
+      # every run, and the mirror stalled or crawled twice that day (8 and 10 min), whatever the apt timeouts and per-try limits said. So apt is off the hot path:
+      # the .deb files are cached against the runner image version (the `ImageVersion` variable the runner image sets,
+      # https://github.com/actions/runner-images/blob/main/images/ubuntu/scripts/build/configure-environment.sh, read 22 Dec 2026) and the Playwright version,
+      # and a hit installs them with dpkg and no network (scripts/ci/apt-deb-cache.sh). A miss, or a failed dpkg, uses apt as before (apt timeouts, one
+      # counted retry) and then saves the files. PRs read the cache that main saved, like the browser cache. docs/CI.md, "Playwright system libraries from a .deb cache".
+      - name: Cache key of the system libraries
+        id: debkey
+        env:
+          PWVER: ${{ steps.pwver.outputs.version }}
+        run: echo "key=apt-debs-v1-${ImageVersion:-unknown}-playwright-${PWVER}" >> "${GITHUB_OUTPUT}"
+      - name: Restore the system libraries (.deb files)
+        id: debs
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/fhr-apt-debs
+          key: ${{ steps.debkey.outputs.key }}
+      - name: Install Playwright browsers (miss) and system libraries (cached .deb files, else apt)
+        id: pwinstall
+        timeout-minutes: 12
+        env:
+          CACHE_HIT: ${{ steps.pwcache.outputs.cache-hit }}
+          DEBS_HIT: ${{ steps.debs.outputs.cache-hit }}
+        run: |
+          set -euo pipefail
+          bash scripts/ci/apt-network-limits.sh
+          bash scripts/ci/apt-deb-cache.sh prepare
+          if [ "${CACHE_HIT}" != "true" ]; then
+            bash scripts/ci/retry.sh --label playwright-install --attempt-timeout 240 -- pnpm --filter @fhr/web exec playwright install chromium firefox webkit
+          else
+            echo "Playwright browsers restored from the cache"
+          fi
+          if [ "${DEBS_HIT}" = "true" ] && bash scripts/ci/apt-deb-cache.sh install; then
+            echo "system libraries installed from the .deb cache, no apt"
+          else
+            bash scripts/ci/retry.sh --label playwright-install-deps --attempt-timeout 150 -- pnpm --filter @fhr/web exec playwright install-deps chromium firefox webkit
+            if bash scripts/ci/apt-deb-cache.sh finalize; then echo "debs_ready=true" >> "${GITHUB_OUTPUT}"; fi
+          fi
+      - name: Probe (WebKit, this spec only, 40 repeats, no retries)
+        timeout-minutes: 25
+        run: |
+          set -o pipefail
+          pnpm --filter @fhr/web exec playwright test --project=webkit --repeat-each 40 --retries 0 STORY-014-focus-no-move 2>&1 | tee "${RUNNER_TEMP}/probe.log"
+      - name: Summary of the measurements (annotation, readable without the log)
+        if: always()
+        run: node scripts/probe-summary.mjs "${RUNNER_TEMP}/probe.log"
