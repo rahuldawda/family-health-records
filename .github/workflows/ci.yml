@@ -103,6 +103,8 @@ jobs:
           - { apk: fix, part: wayback, scale: '2.0', look: standard }
           - { apk: fix, part: behaviour, scale: '1.0', look: standard }
           - { apk: fix, part: behaviour, scale: '2.0', look: standard }
+          - { apk: fix, part: moves, scale: '1.0', look: standard }
+          - { apk: fix, part: moves, scale: '2.0', look: standard }
     permissions:
       contents: read
       actions: read # APKs of runs 51699261805 (f0cedc76) and 51693917124 (main)

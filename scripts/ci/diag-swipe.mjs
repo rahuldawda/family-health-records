@@ -292,26 +292,24 @@ function focusedSwipes(id, text) {
   blur(id);
 }
 
-const gesture = () => (sh('logcat -d -s FHRDIAGSWIPE:I').trim().split('\n').filter((l) => l.includes('gesture')).at(-1) ?? '').replace(/^.*gesture /, '');
+// the Doctor field with a long value, not being edited: what each swipe duration does (section 168)
 function moves() {
-  blur('upload-doctor');
-  const runs = [['on the field', 601], ['on the field', 400], ['on the field', 100], ['on the field', 50], ['on the field', 30], ['on the field', 17], ['on the field', 8], ['beside it', 100], ['beside it', 50], ['beside it', 30], ['beside it', 17], ['beside it', 8]];
-  const one = (where, i, go) => {
+  setText('upload-doctor', LONG_NAME, 'end');
+  out(`DIAG ${label}: field holds ${value('upload-doctor').length} characters`);
+  const one = (i, ms) => {
+    unfocus();
     const n = place('upload-doctor', 300);
-    const x = where === 'on the field' ? centre(n)[0] : 8;
-    const y = centre(n)[1];
-    sh('logcat -c');
-    go(x, y, i % 2 ? y - 150 : y + 150); sleep(1.5);
+    if (!n || focusedField() || shown()) return null;
+    const [x, y] = centre(n);
+    swipe(x, y, i % 2 ? y - 150 : y + 150, ms); sleep(1.5);
+    const opened = shown();
     const after = find('upload-doctor');
-    return { g: gesture(), m: !after || Math.abs(after.box.t - n.box.t) >= 3 };
+    return { moved: !after || Math.abs(after.box.t - n.box.t) >= 3, same: after ? after.text === n.text : null, opened };
   };
-  const report = (name, rows) => result(`${name}: the page moved ${rows.filter((r) => r.m).length}/${rows.length}; per swipe [${rows.map((r) => `${r.g.replace(/moves=(\d+) samples=(\d+) ms=(\d+)/, '$1mv/$2smp/$3ms')}:${r.m ? 'moved' : 'STILL'}`).join(', ')}]`);
-  for (const [where, ms] of runs) report(`adb input swipe ${ms} ms, ${where}`, Array.from({ length: 10 }, (_, i) => one(where, i, (x, y, to) => swipe(x, y, to, ms))));
-  for (const where of ['on the field', 'beside it']) {
-    report(`Maestro swipe (default duration), ${where}`, Array.from({ length: 10 }, (_, i) => one(where, i, (x, y, to) => {
-      writeFileSync('e2e/mobile/DIAG-swipe-one.yaml', `appId: dev.fhr.app\n---\n- swipe: { start: "${x}, ${y}", end: "${x}, ${to}" }\n`);
-      execFileSync('maestro', ['test', 'e2e/mobile/DIAG-swipe-one.yaml'], { stdio: 'ignore', timeout: 180_000 });
-    })));
+  for (const ms of [400, 100, 50, 30, 17, 8]) {
+    const rows = Array.from({ length: 10 }, (_, i) => one(i, ms));
+    const ok = rows.filter(Boolean); const read = ok.filter((r) => r.same !== null);
+    result(`adb input swipe ${ms} ms on the long-value Doctor field, not being edited: the page moved ${ok.filter((r) => r.moved).length}/${ok.length}, value unchanged ${read.filter((r) => r.same).length}/${read.length} read, keyboard opened ${ok.filter((r) => r.opened).length}/${ok.length}, not counted ${rows.length - ok.length}`);
   }
 }
 
