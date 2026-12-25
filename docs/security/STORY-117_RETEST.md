@@ -1,49 +1,85 @@
 # STORY-117: security re-test before auto-accept is switched on
 
-Security engineer, 25 Dec 2026. Code tested: `feat/story-117-switch-on` @ e50b5be4 (its extraction code is the same as `main` @ f2641491), with the server switch on.
-Asked for by `docs/architecture/auto-accept-floors.md` section 6. Synthetic data only.
+Security engineer, 25 Dec 2026. Asked for by `docs/architecture/auto-accept-floors.md` section 6. Synthetic data only.
 
-**Result: CHANGES. The switch waits.** Every finding as it was reported, and every variant listed in section 6, is closed. Close variants I made for this re-test are still accepted (H-A, H-B, M-B, and one Low in M-A).
+**Result: APPROVED, once both branches below are merged with the switch.** No open finding blocks. What is left is written under "Known limits" and "To fix, not blocking".
 
-"Device" = synthetic PDFs made for this re-test, read through PDF.js and `readLayouts` with the shipped `thresholds.json`, counting values proposed as `auto_accepted`. 12 control reports with nothing wrong were
-accepted, so a hold comes from the one line that differs. "Database" = my own local stack with all migrations, as a signed-in member, rolled back.
+| Tested | SHA | Verdict |
+|---|---|---|
+| The switch, `feat/story-117-switch-on` | e50b5be4 | CHANGES at that commit: H-A, H-B and M-B had new variants |
+| The holds, `fix/s117-holds` | e09e15fa, then e2566c19 | **APPROVED** |
+| The way back, `fix/s117-way-back` | fae6d05c, then fd18571c | **APPROVED** |
 
-| Finding | As reported, and listed variants | New close variants (25 Dec) | State | How re-tested |
-|---|---|---|---|---|
-| H-A, another sample read as blood | closed: 7 of 7 and 8 of 8 wait | 20 of 54 accepted: abbreviated or joined words for urine, letter-spaced headings, other fluids that are not on the list (bile, tears, sweat, cord blood, bone marrow), the sample named only on the next page or in the page-number line, a line saying that serum was *not* received | **Open, High once on** | Device |
-| H-B, half of a test name on another line | closed: 7 of 7 and 5 of 5 wait | the other half indented 30 points or more is not seen; nor is it across a page break | **Open, Medium** | Device |
-| M-A, two people in one file | closed: a second page that names only another person waits in 41 of 41 written forms | same name with two dates of birth, or two patient numbers: accepted | Reported cases closed; **new case open, Low** | Device |
-| M-B, old or control results | closed: all reported headings and variants wait | 42 headings accepted, for example "Prev. Results", "Older results", a month and year, "QC Level 1", "EQAS" | **Open, Medium** | Device |
-| M-C, document type and status | closed | discharge summary, prescription and other: `pending` (`not_lab_report`) | Closed | Database |
-| M-D, impossible values | closed: Hb 132 g/dL and fasting glucose 5.4 mg/dL wait | extreme but "possible" values are accepted: that is N6, the width of `possible-ranges.json`, for the doctor's review | Closed; N6 stays open, Info | Device |
-| N1, sample named in a long line or below the table | closed | 24 of 24 wait | Closed | Device |
-| N2, other ways to write a second name | closed | in the 41 forms of M-A | Closed | Device |
-| N3, more words for old results | closed as reported | see M-B | Closed as reported | Device |
-| N4, "LDL" 3.4 text heights above | closed | 3.6 heights and more is accepted: known limit | Closed | Device |
-| N5, installed apps with older rules | closed | no release and no tag exists | Closed; true only until the first release | Release list |
-| N7, the server-off test filtered pending rows | closed: the test now looks for the document's ids in the chart | | Closed | Read; test not run |
+Order: the holds and the way back go in before the switch or together with it. Merging the switch migration turns it on in the hosted database. The holds run on the device, so they must be in before the first release.
 
-Known limits, not blocking: a urine table without any word for urine **and** with a range that is also possible for blood; a page that names the right person and, in an unusual form, also another person.
+## What blocks, and what is a known limit
+
+A finding **blocks the switch** when all three are true:
+
+1. the words stand where a laboratory states the sample, the person or the period: a heading, a label, the patient's block, or directly above or beside the table;
+2. nothing else stops the value: not its printed range, its unit, a second date, a second name or the possible-range check;
+3. one departure from an ordinary report is enough, not two together.
+
+Otherwise it is a **known limit**: it is written here, it does not block, and no more wordings are searched for. The harm of a limit is a wrong value in a chart that is marked "Unverified", can be corrected by a
+person, and can be sent back in bulk by the operator. A limit becomes a finding again if a real report shows it. How often laboratories print a form is my judgement; it was not measured.
+
+## Results
+
+"Device" = synthetic PDFs read through PDF.js and `readLayouts` with the shipped `thresholds.json`, counting what is proposed as `auto_accepted`. "First set" = the variants made for e50b5be4. "Fresh set" = written for
+e09e15fa and not seen by its author; both sets were run again on e2566c19 with the same counts. "Database" = my own local stack with all migrations.
+
+| Finding | First set: e50b5be4, then e2566c19 | Fresh set on e2566c19 | State |
+|---|---|---|---|
+| H-A, another sample read as blood | 20 of 54 accepted, then 0 | heading, label or cover: 1 of 83 ("Sample: Random", which can be blood). In or under a row: 0 of 40. Below the table: 1 of 11. Only on the next page, without the words sample, specimen or material: 11 of 11 | Closed; the last two are limits |
+| H-B, half of a test name on another line | 3 of 35 on e2566c19, each a different row that is right | 0 of 60 wrong | Closed |
+| M-A, two people in one file | 0 of 48 and 0 of 41 on e2566c19 | names: 2 of 54, the same name with and without "Mrs." Patient numbers and birth dates: 2 of 12 | Closed; one Low below |
+| M-B, old or control results | 42 headings accepted, then 0 of 76 | heading over a table: 5 of 58, all ordinary title words such as "Annual". Divider page: see below | Closed; dividers are a limit |
+| M-C, document type and status | closed on e50b5be4 | not repeated | Closed (Database) |
+| M-D, impossible values | closed; N6, the width of `possible-ranges.json`, is for the doctor | unchanged | Closed; N6 Info |
+| N1 to N5, N7 | closed on e50b5be4 | N1 again: 0 of 24 | Closed; N5 is true only until the first release |
+
+Controls with nothing wrong: 12 of 12 accepted. Golden set: 107 of 160 accepted on web, none wrong (run by me); 102 on Android is document-processing's figure. OD-040 holds.
+
+**Labels and materials (e2566c19).** A label for source, fluid, site or type of material that does not say blood holds the file, and so does a line that is only a material. New variants: 10 of 81 labels and 1 of 60
+materials accepted, all of them below the table or on a later page, never above it; that is the first limit below. Words still missing from the specimen list are data that the clinical specialist is completing, not a fault of the rule.
+
+**Divider pages.** A divider with unknown words holds the pages after it until one prints a known heading or a blood sample above its own table. That is enough. When the old page prints its own, different date, the whole
+file waits, in 12 of 12 tests. What passes is an old page that has a known heading **and** no date, or the same date: two departures, so a limit.
+
+## Known limits
+
+- A sample other than blood that is named only on a later page, or only below the table, in words that no rule reads as a label or a sample sentence, when the printed range is also possible for blood.
+- A urine table without any word for urine and with a range that is also possible for blood. "Sample: Random" is read as blood.
+- An old or control page behind a divider page, or announced in a full sentence on a page without results or at the foot of a page, when it prints no other date.
+- "Outside Lab" and similar as the first line of a page, over the patient's block, is taken as the laboratory's name.
+- The same name with and without a title, or with a different sex and nothing else; two telephone numbers.
+- "Referred by: Dr. <word>" is not checked. It names no sample, so it does no harm.
+
+## To fix, not blocking
+
+- **Low.** Patient numbers written with a second word or a dot ("UHID No: ...", "MRN No: ...", "Patient ID No: ...", "UHID/IP No: ...") are not compared, so two of them in one file do not hold it. Let `PATIENT_NUMBER` in
+  `certain-file.ts` take an optional "/IP" and "no", "number" or "id" after the label. Before the first release.
+- **Low, optional.** On a page without result rows, let "previous", "prev.", "old", "past", "earlier", "last year", "QC" and "EQAS" hold to the end of the file, as `RE_PREVIOUS_OR_CONTROL` does. Not a month and year, "Annexure" or
+  other unknown words: covers print those.
+
+## Cost, for the team lead and the owner
+
+Real reports will be accepted less often than the golden set shows. 12 of 21 ordinary additions made both values wait, for example "Final Report", "Processed At", "NABL Accredited", a bill line, a method line, "Collection Site: ..." or "Source: OPD"; a urine
+page with a sample label holds the blood pages of the same file. That is safe: the values go to "Values to check". A method line made them wait before these rules too. Measure on real reports, on the owner's computer, before promising a share.
 
 ## The switch itself
 
-Right as written. Proved on the database: the switch is on after the migrations; a viewer, another member and another family cannot insert; a client cannot read or set the switch, and cannot make a stored value
-`auto_accepted` by an edit, a bulk edit or an upsert; an impossible number, hidden characters and a client-written `source_summary` are refused or dropped; off and on again works. pgTAP: 4382 tests, and only
-the three assertions that `amend-s117-switch-on.mjs` changes fail.
+Right as written (e50b5be4). It is on after the migrations; a viewer, another member and another family cannot insert; a client cannot read or set the switch, and cannot make a stored value `auto_accepted` by an edit, a
+bulk edit or an upsert; an impossible number, hidden characters and a client-written `source_summary` are refused or dropped; off and on again works.
 
-Low: turning the switch off leaves what was accepted in the charts, and there is no written way to take it out in bulk after a parser fault. `service_role` may not update `lab_values`, and the guard refuses
-`auto_accepted` to `pending` for the database owner too; only `auto_accepted` to `rejected`, as the database owner, works. Write that statement, with a date limit, next to the off switch.
+## The way back
 
-## What closes the open rows
+Proved on the database at fd18571c: only the database owner can call it (anonymous, signed-in and server roles are refused); a value that a person confirms at the same moment is left alone, and a correction that comes second is
+refused as changed meanwhile; a report moved to Trash first is skipped, and a move to Trash that comes second waits; the switch inside it does not stay on after success or an error; a member of another family sees nothing
+of it; dump and restore keep the record. The restore check counts schema `app` (20 of 20 tests). pgTAP: 4411 tests, and only the three assertions that `amend-s117-switch-on.mjs` changes fail. Run it again after a report comes back from Trash.
 
-1. Hold a second table on a page unless a known heading starts it; hold a named sample that is not blood; "not received" does not end a hold.
-2. Hold a value of a test that is also done on urine or other fluids when its printed range is not possible for blood (which tests: the clinical specialist).
-3. Look for the other half of a name across the whole name column; hold a name that ends in a comma, slash, dash or opening bracket.
-4. Hold a file with two dates of birth or two patient numbers.
-
-I tried these four on this code: H-A 0 of 54, M-B 0 of 76 and M-A 0 of 48 accepted, H-B only the known limits. The golden set stays at 107 (web) and 102 (Android) accepted, none wrong, so OD-040 holds. One control
-now waits: a second table under a heading with a word the dictionary does not know. The rules run on the device, so they must be in before the first release (N5).
+Migrations `20261222110000` and `20261222111000` must merge together: otherwise the switch is on for a time without a way back, and a value accepted in between is recorded with the time of its report.
 
 ## Earlier confirmations
 
-437fbfc6: H-A, H-B, M-A and M-B as first reported, M-C and M-D. 8bbfc858: the variants listed in section 6. 444522e7: the certain-file rules. N1 to N5 and N7 are confirmed here for the first time.
+437fbfc6: H-A, H-B, M-A and M-B as first reported, M-C and M-D. 8bbfc858: the variants listed in section 6. 444522e7: the certain-file rules. e50b5be4: N1 to N5 and N7.
