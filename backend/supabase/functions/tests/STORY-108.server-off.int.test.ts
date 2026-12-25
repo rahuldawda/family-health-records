@@ -17,9 +17,11 @@ import { buildWorld, type World } from './helpers/slice3.ts';
 import { seedStorageWorld, storageEnv, type StorageWorld } from './helpers/storage.ts';
 
 let db: Awaited<ReturnType<typeof openDb>>; let w: World; let s: StorageWorld;
-beforeAll(async () => { requireEnv(); db = await openDb(); await db.exec(resetSql()); w = await buildWorld(db); s = await seedStorageWorld(db, w); storageEnv(); await db.exec('update app.settings set auto_accept_enabled = false'); }, 180_000);
+// the server switch as this file found it, put back afterwards (also when a test fails) for the suites that follow on the same stack
+let found = '';
+beforeAll(async () => { requireEnv(); db = await openDb(); await db.exec(resetSql()); w = await buildWorld(db); s = await seedStorageWorld(db, w); storageEnv(); found = (await db.rows('select auto_accept_enabled::text from app.settings'))[0]![0]!; await db.exec('update app.settings set auto_accept_enabled = false'); }, 180_000);
 beforeEach(async () => { await db.exec('delete from public.rate_limit_hits'); });
-afterAll(async () => { await db?.close(); });
+afterAll(async () => { if (found) await db.exec(`update app.settings set auto_accept_enabled = ${found}`); await db?.close(); });
 
 const api = createFamilyApi({ url: SUPABASE_URL, publishableKey: PUBLISHABLE_KEY });
 const review = createReviewApi({ url: SUPABASE_URL, publishableKey: PUBLISHABLE_KEY });
