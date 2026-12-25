@@ -1,10 +1,10 @@
 <!-- STORY-111. Checked by ops/test/STORY-111.install-guide.test.ts, which also lists the sources for what this guide says about Android.
-Three marked places, each written as "[TO ADD BEFORE RELEASE: ...]", must be filled in before a release: the app name, the web address and the pictures.
+Two marked places, each written as "[TO ADD BEFORE RELEASE: ...]", must be filled in before a release: the web address and the pictures.
 Words in quotation marks after "Tap" or "Tick" are the app's own words. Phone wording is not checked on a family phone yet. -->
 
 # How to install the app on your Android phone
 
-The app is called [TO ADD BEFORE RELEASE: app name].
+The app is called Family Health Records.
 
 This guide helps you install it, join your family and update it later. Take one step at a time.
 You can do every step without the pictures.
