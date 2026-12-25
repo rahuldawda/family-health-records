@@ -14,7 +14,7 @@ The file is served over HTTPS at `/.well-known/assetlinks.json`, as `application
 `apps/mobile/app-link.ts` adds an `autoVerify` intent filter for `https://<web origin>/join` only when the build has all three of
 - `EXPO_PUBLIC_WEB_ORIGIN` (https, default port),
 - `ANDROID_APP_LINK_CERT_SHA256` (public, not a secret),
-- a package id that is not the placeholder `dev.fhr.app`;
+- a package id that is not the test build's `dev.fhr.app`;
 
 and never in the E2E build. `apps/mobile/scripts/write-assetlinks.ts <dir>` writes the matching `.well-known/assetlinks.json` from the same values. The link's parser is unchanged: exact origin, path `/join`, token in the fragment.
 No new permission, dependency or data flow.
@@ -25,6 +25,6 @@ public test key's (read from the APK as it was before re-signing). A second entr
 
 ## Left for release
 1. Done: the package id is in `apps/mobile/package-id.ts`, which `app.config.ts` reads.
-2. Set the repository variable `ANDROID_APP_LINK_CERT_SHA256` to the release certificate's SHA-256 **in the AA:BB:... form**: without colons the signing check passes but the app leaves the link off (step 4 catches it).
-3. In `deploy-web.yml`, run `write-assetlinks.ts` on the built web folder with the same values, and check the live file: 200, `application/json`, no redirect, not replaced by the app's fallback page (Cloudflare Pages behaviour not verified).
+2. Set the repository variable `ANDROID_APP_LINK_CERT_SHA256` to the release certificate's SHA-256 **in the AA:BB:... form**: without colons the app build and the web deploy now fail.
+3. Done (25 Dec 2026): `deploy-web.yml` runs `write-assetlinks.ts` on the built web folder with the same values and, after a production upload, `ops/check-assetlinks.ts` checks the live file (docs/CI.md). A set but unusable fingerprint now fails the app build and the web deploy. Owner steps: OWNER_RELEASE_SETUP.md group 7 step 3.
 4. On the signed release APK: its manifest has exactly this one https filter; on a real phone `adb shell pm get-app-links <package>` shows the host verified, and a link tapped in WhatsApp opens the invite screen.
