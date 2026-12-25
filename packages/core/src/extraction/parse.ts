@@ -1,7 +1,7 @@
 // S5-A2 (STORY-012, STORY-015, STORY-016, STORY-018): the rows of one text-layer page, as printed. Pure: no I/O, no logging, nothing read from outside the page it is given.
 // A row is kept only with a dictionary marker, or with a recognised unit and a printed range (DOCUMENT_PIPELINE 6.6). Nothing is guessed: a range that is not printed stays null,
 // "Nil" is text and never 0, and a name the dictionary does not print is kept with marker_code null. Contract: docs/testing/s5/S5-A2.md.
-import { isColumnLine, isExplainedHeading, isIgnoredPhrase, isKnownHeading, isKnownSampleLine, isLetterhead, isPatientLine, isSignature } from './known-context.ts';
+import { isColumnLine, isContactLine, isCoverNotice, isExplainedHeading, isIgnoredPhrase, isKnownHeading, isKnownSampleLine, isLaboratoryName, isOrganisationLine, isPatientLine, isSignature, namesTests, saysBloodSample } from './known-context.ts';
 import { isPanelHeading, matchMarker, mayBePartOfName, nameKey, otherSpecimens } from './matching.ts';
 import { dictEntries, entryOf, foldUnit, rangeScaleMismatch } from './units.ts';
 
@@ -30,8 +30,8 @@ export interface ParsedRow {
   held: boolean;
 }
 /** What one page hands to the next: the document title, the panel a table continues under, and the names of the rows seen so far (the report's other names). */
-export interface PageState { title: string | null; panel: string | null; reportNames: string[]; /** The last line that named another specimen; only a sample line naming blood ends it, never a heading. */ sample: string | null; /** Under a "previous" or "control" heading. */ held: boolean }
-export const emptyState = (): PageState => ({ title: null, panel: null, reportNames: [], sample: null, held: false });
+export interface PageState { title: string | null; panel: string | null; reportNames: string[]; /** The last line that named another specimen; only a sample line naming blood ends it, never a heading. */ sample: string | null; /** Under a "previous" or "control" heading. */ held: boolean; /** A page with no result row carried a line that is not known (the apps' read). */ unknown: boolean }
+export const emptyState = (): PageState => ({ title: null, panel: null, reportNames: [], sample: null, held: false, unknown: false });
 
 // ---------- shapes (formatting only: no medical value is written here)
 // digit grouping: Western (120,000) or Indian lakh and crore (1,20,000, 12,34,567); the first group never starts with 0 (so "0,200" is a decimal comma, not 200), and a comma anywhere
@@ -475,22 +475,38 @@ export function cutAtPageBreak({ row, starred }: Pick<OpenRange, 'row' | 'starre
 /**
  * STORY-117: a line above a row that is not positively known holds the rows under it. Known: a heading of panels, tests and title words; a column head; the laboratory's name or address at
  * the top of the page and the patient's block, both only above the first row; a band or a note that belongs to the row just above; a footer. A line below the last row holds the next page.
+ * A page with no row at all (a divider, a cover) with such a line holds the pages after it, until one prints a heading of tests or a blood sample above its own table.
  */
 function holdUnderUnknown(raws: RawRow[], plain: readonly { y: number; seg: number | null; items: TextItem[] }[], wrapped: ReadonlySet<TextItem>, page: PositionedText, state: PageState, patient: readonly string[]): void {
-  if (raws.length === 0) return;
   const rowTop = (r: RawRow): number => Math.min(...r.s.items.map(bottom));
   const first = Math.min(...raws.map(rowTop));
-  for (const line of plain) {
-    const items = line.items.filter((i) => !wrapped.has(i));
-    const text = textOf(items);
-    if (items.length === 0 || RE_PAGE_FOOTER.test(text) || isColumnLine(text) || isKnownSampleLine(text) || isSignature(text) || isIgnoredPhrase(text) || (/[a-z]/i.test(text) && isBandShaped(text))) continue;
-    const trailing = !raws.some((r) => rowTop(r) > line.y) && line.y <= page.height * 0.9;
+  const lines = plain.map((line) => { const items = line.items.filter((i) => !wrapped.has(i)); return { ...line, items, text: textOf(items) }; }).filter((l) => l.items.length > 0);
+  const block = (text: string): boolean => isPatientLine(text, patient) || isContactLine(text);
+  // the laboratory's name: two words of an organisation, or at the top of the page over its address or the patient's block; a lone "... Lab" right over a table is a section
+  const letterhead = (text: string, index: number): boolean => isLaboratoryName(text)
+    || (index < 3 && isOrganisationLine(text) && lines.slice(index).some((l) => l.y <= first && (block(l.text) || l.items.some((i) => block(i.text)))));
+  const known = (l: (typeof lines)[number], index: number): boolean => RE_PAGE_FOOTER.test(l.text) || isColumnLine(l.text) || isKnownSampleLine(l.text) || isSignature(l.text) || isIgnoredPhrase(l.text)
+    || (/[a-z]/i.test(l.text) && isBandShaped(l.text))
+    || (l.y < first && (block(l.text) || letterhead(l.text, index) || l.items.every((i) => block(i.text) || letterhead(i.text, index))));
+  const short = (text: string): boolean => text.length <= 60 && (!/[.]$/.test(text) || text.split(/\s+/).length <= 4);
+  const foot = (y: number): boolean => y > page.height * 0.9;
+
+  if (raws.length === 0) {
+    if (lines.some((l, index) => short(l.text) && !foot(l.y) && !known(l, index) && !isKnownHeading(l.text) && !isCoverNotice(l.text))) state.unknown = true;
+    return;
+  }
+  // the hold of an earlier page ends at this page's own heading of tests or blood sample, above its first table
+  if (state.unknown && lines.some((l) => l.y < first && (namesTests(l.text) || saysBloodSample(l.text)))) state.unknown = false;
+  if (state.unknown) for (const r of raws) r.held = true;
+  for (const [index, line] of lines.entries()) {
+    const { items, text } = line;
+    if (known(line, index)) continue;
+    const trailing = !raws.some((r) => rowTop(r) > line.y) && !foot(line.y);
     if (isKnownHeading(text)) {
       // a test's name alone below the last row may be the first half of a name on the next page
       if (trailing && !isExplainedHeading(text)) state.held = true;
       continue;
     }
-    if (line.y < first && (isPatientLine(text, patient) || isLetterhead(text) || items.every((i) => isPatientLine(i.text, patient) || isLetterhead(i.text)))) continue;
     const above = raws.filter((r) => r.lastY <= line.y + 1 && (line.seg === null || r.seg === line.seg)).sort((a, b) => b.lastY - a.lastY)[0];
     if (above !== undefined) {
       const near = line.y - above.lastY <= RANGE_NEXT_LINE && otherSpecimens(text).length === 0;
@@ -498,8 +514,7 @@ function holdUnderUnknown(raws: RawRow[], plain: readonly { y: number; seg: numb
     }
     const under = raws.filter((r) => rowTop(r) > line.y && (line.seg === null || r.seg === line.seg));
     for (const r of under) r.held = true;
-    const short = text.length <= 60 && (!/[.]$/.test(text) || text.split(/\s+/).length <= 4);
-    if (under.length === 0 && trailing && short) state.held = true;
+    if (under.length === 0 && trailing && short(text)) state.held = true;
   }
 }
 
@@ -507,7 +522,7 @@ function holdUnderUnknown(raws: RawRow[], plain: readonly { y: number; seg: numb
 export function readPage(page: unknown, carry?: PageState, /** The apps' read (values.ts) gives the patient's name, as `nameKey` words: every line above a row must then be known. */ knownContext: readonly string[] | null = null): { rows: ParsedRow[]; state: PageState; open: OpenRange[] } | null {
   try {
     if (!valid(page)) return null;
-    const state: PageState = { title: carry?.title ?? null, panel: carry?.panel ?? null, reportNames: [...(carry?.reportNames ?? [])], sample: carry?.sample ?? null, held: carry?.held === true };
+    const state: PageState = { title: carry?.title ?? null, panel: carry?.panel ?? null, reportNames: [...(carry?.reportNames ?? [])], sample: carry?.sample ?? null, held: carry?.held === true, unknown: carry?.unknown === true };
     const orphans: Orphan[] = [];
     // a sample named below the table (H-A): the rows above it with no sample stated for them are of that sample
     let bloodStated = false; let namedLater: string | null = null;

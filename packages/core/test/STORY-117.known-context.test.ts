@@ -158,6 +158,53 @@ describe('STORY-117 M-A a second person named beside the patient holds: a line t
   });
 });
 
+describe('STORY-117 M-B a page with no result row holds the pages after it, when its line is not known', () => {
+  const table = (...above: Line[]) => P(...above, HEAD, TG);
+  it.each(['Prev. Results', 'Older results', 'QC Level 1', 'January 2025', 'Baseline'])('STORY-117 STORY-108 a divider page "%s" between two tables, and before the first', async (line) => {
+    await waits([P(HEAD, CHOL), [line], table()], ['TG']);
+    await waits([[line], table()]);
+    await waits([P(HEAD, CHOL), [line], P({ at: HEAD, gap: 40 }, TG), table()], ['TG']);
+  });
+  it.each(['Lipid Profile', 'Sample Type: Serum'])('STORY-117 the hold ends where "%s" is printed above the page\'s own table (the lead\'s rule)', async (heading) => {
+    expect((await read(P(HEAD, CHOL), ['Prev. Results'], table(heading))).accepted).toContain('TG');
+  });
+  it('STORY-117 a heading that names no tests does not end it', async () => {
+    await waits([P(HEAD, CHOL), ['Prev. Results'], table('Test Report')], ['TG']);
+  });
+  it('STORY-117 a cover page keeps working, also when the next table has no heading', async () => {
+    const cover: Line[] = ['Example Diagnostics Lab', '12 Sample Road, Example City - 000000 | Phone 000-000-0000', 'Annual Health Check Report', 'Prepared for: Alpha Synthetic', 'Confidential'];
+    expect((await read(cover, table())).accepted).toEqual(['TG']);
+  });
+});
+
+describe('STORY-117 H-A a sentence that says what the sample is or was of', () => {
+  const OTHER = ['This sample was gastric juice from the ward', 'This sample was gastric juice from the ward.', 'The specimen was MSU.', 'The material examined was synovial.', 'Specimen received: Bile', 'Sample of MSU received in the laboratory',
+    'The sample received was not blood.', 'The sample received at the laboratory was gastric juice.', 'Sample collected at the ward from a gastric tube', 'This report is for the sample that was', 'Sample: received from the ward'];
+  it.each(OTHER)('STORY-117 STORY-108 "%s", below the table and on another page', async (line) => {
+    await waits([P(HEAD, NA, { at: line, gap: 40 })]);
+    await waits([P(HEAD, NA), P(line)]);
+  });
+  // the standard sentences of Indian laboratory reports that name no sample (shapes authored from ordinary wording; how often each is printed is not verified)
+  const STANDARD = ['Results relate only to the sample received.', 'The results relate only to the sample(s) tested.', 'Results pertain to the samples received only.', 'Sample collected at: Andheri Collection Centre',
+    'Sample collected at home', 'Sample processed at: Central Laboratory, Pune', 'Samples were received and processed by the laboratory.', 'Sample stability, transport and collection notes apply.',
+    'Test results depend on the quality of the sample received.', 'Sample not collected by our laboratory.', 'Sample received in good condition', 'Please send a repeat sample if results are unexpected.', 'The serum sample was processed by the laboratory.'];
+  it.each(STANDARD)('STORY-117 "%s" holds nothing, below the table or on another page', async (line) => {
+    expect((await read(P(HEAD, NA, { at: line, gap: 40 }))).accepted).toEqual(['NA']);
+    expect((await read(P(HEAD, NA), P(line))).accepted).toEqual(['NA']);
+  });
+});
+
+describe('STORY-117 H-A M-B a label or a laboratory name carries no heading of another section past the rule', () => {
+  it.each(['Report ID: Urine Lab', 'Date: Prev. Results Lab', 'Report ID: Prev Results', 'Age: Previous', 'Date: last year', 'Sex: QC', 'Referred by: Prev Results', 'Lab No: Older values', 'Collected: Before treatment',
+    'Patient Name: Older Results', 'Previous Lab', 'Reference Lab', 'Outside Lab', 'Prev. Results Lab', 'Old Records Clinic'])('STORY-117 STORY-108 "%s" right above a table', async (line) => {
+    await waits([P(line, HEAD, NA)]);
+    await waits([P(HEAD, CHOL, { at: line, gap: 40 }, { at: HEAD, gap: 20 }, TG)], ['TG']);
+  });
+  it.each(['Report ID: SYN-0001 Date: 12-01-2026', 'Age / Sex: 45 Y / Male', 'Referred By: Dr. Example Referrer', 'Collected on 12/01/2026'])('STORY-117 "%s" is still the patient block', async (line) => {
+    expect((await read(P(line, HEAD, NA))).accepted).toEqual(['NA']);
+  });
+});
+
 // The principle, not the list: words nobody wrote down. A seeded generator, so a failure names a case that can be run again.
 describe('STORY-117 generated: no unknown sample word and no unknown heading is accepted', () => {
   let seed = 117;

@@ -37,81 +37,154 @@ export const isKnownHeading = (text: string): boolean => isPanelHeading(text) ||
 /** A known heading that cannot be the other half of a test's name: a test name alone ("LDL") is not one. */
 export const isExplainedHeading = (text: string): boolean => isPanelHeading(text) || readHeading(text).titled;
 
-// ---------- other known lines
+// ---------- the head of a table
 const COLUMN_WORDS = new Set('test tests name investigation parameter observed value values result results unit units biological ref reference range interval flag method sr s no'.split(' '));
 /** The head of a result table, made of column words only. */
-export const isColumnLine = (text: string): boolean => { const w = nameKey(text).split(' '); return w.every((x) => COLUMN_WORDS.has(x)); };
+export const isColumnLine = (text: string): boolean => nameKey(text).split(' ').every((x) => COLUMN_WORDS.has(x));
 
-const PATIENT_LABEL = new RegExp('^(?:' + [
-  'age(?: ?/ ?(?:sex|gender))?', 'sex', 'gender', 'referred by', 'ref\\.? ?(?:by|doctor)', '(?:report|lab|patient|visit|bill|order) ?(?:id|no\\.?|number)', 'uhid', 'mrn',
-  '(?:sample )?(?:collected|collection|received|registered|reported|printed)(?: (?:on|at|date))?', 'sample (?:date|id|no\\.?)', '(?:report|registration|collection) date', 'date of birth', 'dob', 'date',
-].join('|') + ')\\s*[:-]', 'i');
-/** The words a patient's block is made of, beside the patient's own name and numbers. */
-const BLOCK_WORDS = new Set(('patient s pt client name of the age sex gender referred ref by date dob birth collected collection drawn received registered reported approved printed on at time id no number uhid mrn lab report ' +
-  'mr mrs ms miss master baby shri smt sri shrimati kumari mx male female m f y yr yrs year years month months').split(' '));
-const MONTHS = /^(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*$/;
-// a number behind its label, and the words for when a sample was taken: taken out before the words of a line are read
-const NUMBERED = /\b(?:id|no\.?|number|uhid|mrn)\s*[:-]?\s*\S*\d\S*/gi;
-const SAMPLE_WHEN = /\bsample (?=(?:date|time|collected|received|drawn)\b)/gi;
+// ---------- the patient's block
+// A line of the block is labels, each with a value that FITS it: a heading of another section behind "Date:" or "Report ID:" is not a date and not a number. Read as `nameKey` words.
+type Kind = 'date' | 'id' | 'age' | 'doctor' | 'test' | 'name' | 'lab';
+const LABELS: [string, Kind][] = ([
+  ['date', 'date of birth|dob|birth date|sample date|sample collected|sample received|sample collection date|sample collected on|sample received on|collected|collected on|collected at|collection date|received|received on|registered|registered on|reported|reported on|printed|printed on|approved on|drawn|report date|registration date|date'],
+  ['id', 'report id|report no|report number|lab id|lab no|lab number|patient id|patient no|patient number|visit id|visit no|bill no|order id|uhid|mrn|sample id|sample no'],
+  ['age', 'age sex|age gender|age|sex|gender'],
+  ['doctor', 'referred by|ref by|ref doctor|referring doctor'],
+  ['test', 'test name'],
+  ['lab', 'lab name|laboratory name|centre name|center name'],
+  ['name', 'patient s name|patient name|name of the patient|name of patient|client name|pt name|prepared for|name|patient|client|pt'],
+] as [Kind, string][]).flatMap(([kind, list]) => list.split('|').map((l): [string, Kind] => [l, kind])).sort((a, b) => b[0].length - a[0].length);
+/** Stands for the patient's whole name, so that a label word inside it ("Test Patient A") is not read as a label. */
+const NAME = '\u00a7';
+const MONTH_WORD = /^(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)$|^(?:january|february|march|april|june|july|august|september|october|november|december)$/;
+const TITLE = new Set('mr mrs ms miss master baby shri smt sri shrimati kumari mx'.split(' '));
+const AGE_WORD = /^(?:\d{1,3}(?:y|yr|yrs|years|m|f)?|y|yr|yrs|year|years|month|months|days|m|f|o|male|female)$/;
+const fits: Record<Exclude<Kind, 'test'>, (w: string[]) => boolean> = {
+  date: (w) => w.every((x) => /^\d+(?:st|nd|rd|th)?$|^t\d+$|^\d+t\d+$|^(?:am|pm|at|on|time|hrs|hours|ist)$/.test(x) || /^\d{1,2}[a-z]{3}\d{2,4}$/.test(x) || MONTH_WORD.test(x)),
+  id: (w) => w.length === 0 || (w.length <= 4 && w.some((x) => /\d/.test(x)) && w.every((x) => /\d/.test(x) || x.length <= 4)),
+  age: (w) => w.every((x) => AGE_WORD.test(x)),
+  // "Dr." and a name, or no doctor; a qualification may follow
+  doctor: (w) => w.length === 0 || /^(?:self|n a|na|nil)$/.test(w.join(' ')) || (w[0] === 'dr' && w.length >= 2 && w.length <= 6 && w.slice(1).every((x) => /^\p{L}+$/u.test(x) && !headingWord(x))),
+  lab: (w) => w.length === 0 || isOrganisationLine(w.join(' ')),
+  name: (w) => w.every((x) => x === NAME || TITLE.has(x) || AGE_WORD.test(x)),
+};
 /**
- * A line of the patient's block, asked only above the first row of a page: it starts with a label that is not the name's, or it is made of block words, the patient's own name (`patient`, as
- * `nameKey` words) and numbers. A date or a number alone is not one.
+ * A line of the patient's block, asked only above the first row of a page: labels with values that fit them, before them at most the patient's own name (`patient`, as `nameKey`
+ * words), title, age and sex. Another person's name fits no label. A date or a number alone is not one.
  */
 export function isPatientLine(text: string, patient: readonly string[]): boolean {
   if (otherSpecimens(text).length > 0) return false;
-  const test = /^test name\s*[:-](.*)$/i.exec(text);
-  if (test) return isKnownHeading(test[1]!);
-  if (PATIENT_LABEL.test(text) || /^(?:referred|ref\.?) by\b/i.test(text)) return true;
-  // whose name follows "Name", "Pt" or "Client" is read word by word: another person's is not the patient's block
-  const words = nameKey(text.replace(NUMBERED, ' id ').replace(SAMPLE_WHEN, ' ')).split(' ').filter(Boolean);
-  return words.some((w) => BLOCK_WORDS.has(w) || patient.includes(w)) && words.every((w) => BLOCK_WORDS.has(w) || patient.includes(w) || MONTHS.test(w) || /^\d+[a-z]{0,2}$/.test(w));
+  let line = ` ${nameKey(text)} `;
+  if (patient.length > 0) line = line.split(` ${patient.join(' ')} `).join(` ${NAME} `);
+  const words = line.split(' ').filter(Boolean);
+  const parts: { kind: Kind; value: string[] }[] = [{ kind: 'name', value: [] }];
+  for (let i = 0; i < words.length;) {
+    const label = LABELS.find(([l]) => { const n = l.split(' '); return n.every((x, j) => words[i + j] === x); });
+    if (label) { parts.push({ kind: label[1], value: [] }); i += label[0].split(' ').length; } else parts.at(-1)!.value.push(words[i++]!);
+  }
+  if (parts.length === 1 && !words.some((w) => w === NAME || /^(?:male|female|yrs?|years)$/.test(w))) return false;
+  return parts.every((p) => (p.kind === 'test' ? isKnownHeading(p.value.join(' ')) : fits[p.kind](p.value)));
 }
 
+// ---------- the laboratory
 const ORGANISATION = /\b(?:lab|labs|laboratory|laboratories|diagnostics?|centre|center|clinic|hospitals?|pathology|healthcare)\s*(?:\||$)/i;
-const CONTACT = /\b(?:phone|tel|mobile|email)\b|www\.|@/i;
-/** The laboratory's own name or address. Asked only above the first row of a page. */
-export const isLetterhead = (text: string): boolean => (ORGANISATION.test(text) || CONTACT.test(text)) && otherSpecimens(text).length === 0;
+/** Two words of an organisation ("Diagnostics Lab", "Path Labs"): no section of a report is called that. */
+const ORGANISATION_TWICE = /\b(?:diagnostics?|path|pathology|health|healthcare|medical)\s+(?:lab|labs|laboratory|laboratories|centre|center|clinic)\s*(?:\||$)/i;
+const CONTACT = /www\.|@|\b(?:phone|tel|mobile|email)\b.*\d{3}|\b\d{6}\b.*\b(?:phone|tel)\b/i;
+const headingWord = (w: string): boolean => (titleWords ??= new Set(TITLE_WORDS.filter((t) => t !== 'laboratory' && t !== 'health'))).has(w);
+let titleWords: Set<string> | undefined;
+const nameable = (text: string): boolean => !/[:=]/.test(text) && otherSpecimens(text).length === 0 && !nameKey(text).split(' ').some(headingWord);
+/** An address or a way to reach someone, with its number. */
+export const isContactLine = (text: string): boolean => CONTACT.test(text) && otherSpecimens(text).length === 0;
+/** The laboratory's own name, by its words alone. */
+export const isLaboratoryName = (text: string): boolean => ORGANISATION_TWICE.test(text) && nameable(text);
+/** A line that may be the laboratory's name; the caller also asks where it stands (at the top of the page, over the address or the patient's block, never right over a table). */
+export const isOrganisationLine = (text: string): boolean => ORGANISATION.test(text) && nameable(text);
 
-const SIGNATURE = /^\W*end of (?:the )?report\W*$|\b(?:md|mbbs|dnb|phd|pathologist|biochemist|technician)\W*$|^(?:checked|verified|approved) by\b/i;
+const SIGNATURE = new RegExp('^\\W*end of (?:the )?report\\W*$|^(?:consultant |senior |chief |lab )?(?:pathologist|biochemist|(?:lab )?technician)\\W*$|'
+  + '^dr\\.? [\\p{L} .\'-]{2,40}\\W*\\b(?:md|mbbs|dnb|phd|pathologist|biochemist)\\b[\\p{L} ,()]{0,20}$|^(?:checked|verified|approved) by\\W*(?:dr\\.? [\\p{L} .]{2,40})?$', 'iu');
 const ADVICE = /^(?:(?:the patient should|please|kindly) )?(?:consult|see) (?:a|your) (?:doctor|physician)\.?$/i;
 /** A signature, the end of the report or the plain advice to see a doctor. */
 export const isSignature = (text: string): boolean => (SIGNATURE.test(text) || ADVICE.test(text)) && otherSpecimens(text).length === 0;
+/** A cover's own notice. */
+export const isCoverNotice = (text: string): boolean => /^(?:strictly )?(?:private and )?confidential(?: medical)?(?: report| document)?$/.test(nameKey(text));
 /** Only words that name no specimen although they look like one ("Open 24 Hours": specimen-words.json `ignore`). */
 export const isIgnoredPhrase = (text: string): boolean => IGNORED.has(nameKey(text));
+/** A heading that says which tests follow: more than "Report" or "Test results", which any page may carry. */
+export const namesTests = (text: string): boolean => isKnownHeading(text) && !/^(?:(?:test|tests|report|reports|laboratory|investigation|investigations|result|results|summary|and|of|page|annual|health|check|checkup) ?)+$/.test(nameKey(text));
 
 // ---------- the sample
 /** A sample is blood only when what names it is made of these words and nothing else. */
 const BLOOD_SAMPLE = new Set('whole blood serum plasma edta fluoride citrate heparin venous fasting random and'.split(' '));
+/**
+ * The words of the standard sentences that mention a sample and name none ("Results relate only to the sample received."). None of them says what a sample is made of, so a
+ * sentence made of these, and of the blood words, cannot say it is something else. A noun for anything a body gives is never added.
+ */
+const SENTENCE_WORDS = new Set(('results result test tests relate relates related relating pertain pertains pertaining only to the a an this these that our your sample samples specimen specimens material materials s ' +
+  'received receipt receiving collected collection processed processing tested testing analysed analyzed submitted provided reported examined by at in on of for with is are was were be been being has have had and or not no ' +
+  'will shall may can must should if as above mentioned stated information laboratory lab labs centre center home visit time date quality condition integrity stability transport storage temperature handling timing ' +
+  'notes note apply applies vary varies depend depends dependent upon outside inside good adequate proper properly improper conditions please kindly send repeat fresh unexpected patient client us we you it its ' +
+  'accepted rejected disposed discarded retained after before days report reports confidential post prandial').split(' '));
 const SAMPLE = '(?:(?:type|nature|source|kind) of (?:the )?(?:sample|specimen|material)|(?:sample|specimen|material)s?(?:\\(s\\))?(?: (?:type|name|nature|source))?)';
-/** With a separator it names a sample wherever it stands; without one, only at the start of a line or cell. */
-const SAMPLE_LABELLED = new RegExp(`\\b${SAMPLE}\\s*[:=;|(\\u2013\\u2014-]`, 'i');
+/** With a separator it names a sample wherever it stands. */
+const SAMPLE_LABELLED = new RegExp(`\\b${SAMPLE}\\s*[:=;|(\\u2013\\u2014-](?!s\\))`, 'i');
 const SAMPLE_AT_START = new RegExp(`^${SAMPLE}\\b(?!['\\u2019])`, 'i');
+const SAMPLE_WORD = /\b(?:sample|specimen|material)s?\b/i;
+/** A laboratory or a road called "Sample ..." is no sample. */
+const SAMPLE_IN_A_NAME = /\b(?:Sample|Specimen) (?:[A-Z]\w+ ){0,2}(?:Labs?|Laboratory|Road|Street|Diagnostics)\b/g;
 /** After these the line says when or under what number, not what the sample is. */
-const NOT_THE_SAMPLE = /^(?:(?:date|time|id|no|number|code|barcode|collected|collection|received|drawn|registered|registration|reported)\b[\s.:=#&/-]*)+(?:(?:on|at)\b[\s:-]*)?/i;
+const NOT_THE_SAMPLE = /^(?:(?:date|time|id|no|number|code|barcode|collected|collection|received|drawn|taken|registered|registration|reported)\b[\s.:=#&/-]*)+(?:(?:on|at)\b[\s:-]*)?/i;
 const NEXT_LABEL = /\s(?:patient|name|age|sex|gender|ref\.?|referred|report|collected|received|reported|registered|printed|date|uhid|page)\b[^:]{0,15}:.*$|\s*\|.*$/i;
-const prose = (text: string): boolean => (text.match(/(?<![\p{L}])\p{Ll}{2,}/gu)?.length ?? 0) >= 4;
 
-/** True when this line or cell names a sample that is not read as blood, serum or plasma. */
-function namesUnknownSample(text: string): boolean {
-  const labelled = SAMPLE_LABELLED.exec(text);
-  let at = labelled;
-  if (at === null) {
-    at = SAMPLE_AT_START.exec(text);
-    // running words ("Samples were received and processed by the laboratory.") label nothing
-    if (at === null || prose(text)) return false;
-  }
-  let said = text.slice(at.index + at[0].length).replace(/^[\s:=;|(\u2013\u2014-]+/, '').replace(NEXT_LABEL, '').trim();
+/** What stands behind a sample label is blood, or a date or a number. */
+function labelSaysBlood(said: string, needsValue: boolean): boolean {
+  said = said.replace(/^[\s:=;|(\u2013\u2014-]+/, '').replace(NEXT_LABEL, '').trim();
   const after = NOT_THE_SAMPLE.exec(said);
   // a date, a time or a number with a digit in it
-  if (after !== null) return !/^(?:$|\d|[\w/-]*\d)/.test(said.slice(after[0].length));
-  // a laboratory called "Sample ... Labs"
-  if (labelled === null && ORGANISATION.test(said)) return false;
+  if (after !== null) return /^(?:$|\d|[\w/-]*\d)/.test(said.slice(after[0].length));
   said = said.replace(/[^\p{L}\p{N}]+/gu, ' ').trim().toLowerCase();
-  return said === '' ? labelled !== null : !said.split(' ').every((w) => BLOOD_SAMPLE.has(w));
+  return said === '' ? !needsValue : said.split(' ').every((w) => BLOOD_SAMPLE.has(w));
 }
 
-/** A sample line that says blood, serum or plasma, or only when or under what number: a known line above a table. */
-export const isKnownSampleLine = (text: string): boolean => SAMPLE_AT_START.test(text) && !prose(text) && !namesUnknownSample(text) && otherSpecimens(text).length === 0;
+/** A clause of running words that mentions a sample says nothing of another one. */
+function sentenceNamesNone(clause: string): boolean {
+  // "collected at <a place>": the place is not the sample, unless the words go on to say what it was
+  const placed = clause.replace(/\b(collected|received|processed|drawn) at\b.*$/i, (all, verb: string) => (/\b(?:from|of|is|was|are|were)\b/i.test(all) || otherSpecimens(all).length > 0 ? all : verb));
+  const words = nameKey(placed).split(' ').filter(Boolean);
+  // a line that stops at "the sample was" goes on where it cannot be read
+  if (/^(?:is|was|are|were|of|a|an|the)$/.test(words.at(-1) ?? '')) return false;
+  // "the sample was not blood", and the head of a specimen column
+  if (words.some((w) => w === 'not' || w === 'no') && words.some((w) => w !== 'and' && BLOOD_SAMPLE.has(w) && w !== 'fasting' && w !== 'random')) return false;
+  if (words.length > 1 && words.every((w) => COLUMN_WORDS.has(w) || SAMPLE_WORD.test(w))) return false;
+  return words.every((w) => SENTENCE_WORDS.has(w) || BLOOD_SAMPLE.has(w) || /^\d+$/.test(w));
+}
+
+/** True when this line or cell names a sample that is not read as blood, serum or plasma, or speaks of one in words that are not the standard ones. */
+function namesUnknownSample(text: string): boolean {
+  const line = text.replace(SAMPLE_IN_A_NAME, ' ');
+  if (!SAMPLE_WORD.test(line)) return false;
+  const labelled = SAMPLE_LABELLED.exec(line);
+  if (labelled !== null && !labelSaysBlood(line.slice(labelled.index + labelled[0].length), true)) return true;
+  return line.split(/[.;!?|](?=\s|$)/).some((clause) => {
+    if (!SAMPLE_WORD.test(clause) || SAMPLE_LABELLED.test(clause)) return false;
+    const at = SAMPLE_AT_START.exec(clause.trim());
+    if (at !== null && labelSaysBlood(clause.trim().slice(at[0].length), false)) return false;
+    return !sentenceNamesNone(clause);
+  });
+}
+
+/**
+ * A line about the sample that may stand above a table: a label that says blood, a date or a number, or a whole standard sentence. A few words such as "Repeat sample" are
+ * a heading, not a sentence.
+ */
+export function isKnownSampleLine(text: string): boolean {
+  if (!SAMPLE_WORD.test(text) || namesUnknownSample(text) || otherSpecimens(text).length > 0) return false;
+  const at = SAMPLE_AT_START.exec(text) ?? SAMPLE_LABELLED.exec(text);
+  if (at !== null && labelSaysBlood(text.slice(at.index + at[0].length), false)) return true;
+  return nameKey(text).split(' ').length >= 5 && !/\b(?:repeat|fresh)\b/i.test(text);
+}
+/** A sample line that says blood, serum or plasma, not only a date or a number. */
+export const saysBloodSample = (text: string): boolean => isKnownSampleLine(text) && /\b(?:blood|serum|plasma|edta)\b/i.test(text);
 
 /** True when any line or cell of the file names a sample that is not known to be blood: then nothing in the file is accepted (a sample named on a later page speaks of the earlier ones too). */
 export function namesAnotherSample(lines: readonly string[]): boolean {
