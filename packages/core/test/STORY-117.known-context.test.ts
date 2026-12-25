@@ -47,9 +47,9 @@ const CR = row('Creatinine', '0.9', 'mg/dL', '0.6 - 1.2');
 const CHOL = row('Total Cholesterol', '182', 'mg/dL', '125 - 200');
 const TG = row('Triglycerides', '120', 'mg/dL', '40 - 150');
 /** Values were read, and none of `markers` (or none at all) went in without a check. */
-async function waits(pages: Line[][], markers?: string[]) {
+async function waits(pages: Line[][], markers?: string[], rows = 1) {
   const got = await read(...pages);
-  expect(got.read, 'the case is read').toBeGreaterThan(0);
+  expect(got.read, 'the case is read').toBeGreaterThanOrEqual(rows);
   expect(markers ? got.accepted.filter((a) => markers.includes(a)) : got.accepted).toEqual([]);
 }
 
@@ -109,7 +109,7 @@ describe('STORY-117 M-B a line above a table that is not a known heading holds t
     'Results as on 01/01/2025', '01/01/2025', 'January 2025', 'Jan-25', 'Year 2025', '2025', 'QC', 'QC Level 1', 'EQAS', 'Calibrator', 'Standard', 'Proficiency testing', 'Reference sample', 'Specimen report', 'Example',
     'Sample report', '2024-2025', 'Typical values', 'Target values', 'Demo', 'Dummy values', 'Repeat', 'Duplicate', 'Father', 'Wife', 'Results of the family member', 'Goals', 'Ideal values'];
   it.each(OLD)('STORY-117 STORY-108 between two tables: "%s"', async (line) => {
-    await waits([P(HEAD, CHOL, { at: line, gap: 40 }, { at: HEAD, gap: 20 }, TG)], ['TG']);
+    await waits([P(HEAD, CHOL, { at: line, gap: 40 }, { at: HEAD, gap: 20 }, TG)], ['TG'], 2);
   });
   it.each(['Prev. Results', 'QC Level 1', 'January 2025', 'Older results'])('STORY-117 STORY-108 above the first table: "%s"', async (line) => {
     await waits([P(line, HEAD, TG)]);
@@ -133,7 +133,8 @@ describe('STORY-117 H-B a neighbouring text that may be part of the name, and is
     await waits([P(HEAD, { at: half, gap: 30 }, { at: chol, gap: 12 })]);
   });
   it('STORY-117 STORY-108 across a page break, in both orders', async () => {
-    await waits([P(HEAD, CHOL, { at: 'LDL', gap: 550 }), P({ at: chol, gap: 30 })], ['CHOL_TOTAL', 'LDL_C'].slice(1));
+    // the second page has its own table head and no other line, so only the name at the foot of page 1 can hold it
+    expect((await read(P(HEAD, TG, { at: 'LDL', gap: 550 }), P(HEAD, row('Cholesterol', '110')))).accepted).toEqual(['TG']);
     const got = await read(P(HEAD, { at: row('Cholesterol,', '52', 'mg/dL', '40 - 60'), gap: 600 }), P('HDL', HEAD, TG));
     expect(got.accepted.filter((a) => a !== 'TG')).toEqual([]);
   });
@@ -198,10 +199,44 @@ describe('STORY-117 H-A M-B a label or a laboratory name carries no heading of a
   it.each(['Report ID: Urine Lab', 'Date: Prev. Results Lab', 'Report ID: Prev Results', 'Age: Previous', 'Date: last year', 'Sex: QC', 'Referred by: Prev Results', 'Lab No: Older values', 'Collected: Before treatment',
     'Patient Name: Older Results', 'Previous Lab', 'Reference Lab', 'Outside Lab', 'Prev. Results Lab', 'Old Records Clinic'])('STORY-117 STORY-108 "%s" right above a table', async (line) => {
     await waits([P(line, HEAD, NA)]);
-    await waits([P(HEAD, CHOL, { at: line, gap: 40 }, { at: HEAD, gap: 20 }, TG)], ['TG']);
+    await waits([P(HEAD, CHOL, { at: line, gap: 40 }, { at: HEAD, gap: 20 }, TG)], ['TG'], 2);
   });
   it.each(['Report ID: SYN-0001 Date: 12-01-2026', 'Age / Sex: 45 Y / Male', 'Referred By: Dr. Example Referrer', 'Collected on 12/01/2026'])('STORY-117 "%s" is still the patient block', async (line) => {
     expect((await read(P(line, HEAD, NA))).accepted).toEqual(['NA']);
+  });
+});
+
+describe('STORY-117 controls for the exemptions (qa-lead)', () => {
+  it('STORY-117 a titled heading of no panel, far above a row, holds nothing', async () => {
+    expect((await read(P(HEAD, { at: 'Kidney Investigations Summary', gap: 40 }, { at: CHOL, gap: 60 }))).accepted).toEqual(['CHOL_TOTAL']);
+  });
+  it('STORY-117 a long footer sentence holds no later page', async () => {
+    const footer = 'This report is an electronically generated document and needs no signature of any person.';
+    expect((await read(P(HEAD, CHOL, { at: footer, gap: 40 }), P(HEAD, TG))).accepted.sort()).toEqual(['CHOL_TOTAL', 'TG']);
+  });
+  it('STORY-117 dashboard cards with nothing odd are accepted', async () => {
+    const cards = P({ at: [{ t: 'Total Cholesterol', x: 40 }, { t: 'Triglycerides', x: 300 }], gap: 40 }, { at: [{ t: '182', x: 40 }, { t: '120', x: 300 }], gap: 14 },
+      { at: [{ t: 'mg/dL', x: 40 }, { t: 'mg/dL', x: 300 }], gap: 12 }, { at: [{ t: 'Ref:', x: 40 }, { t: '125 - 200', x: 70 }, { t: 'Ref:', x: 300 }, { t: '40 - 150', x: 330 }], gap: 12 });
+    expect((await read(cards)).accepted.sort()).toEqual(['CHOL_TOTAL', 'TG']);
+  });
+  it('STORY-117 a line in the range column under a row does not hold the next row', async () => {
+    expect((await read(P(HEAD, CHOL, { at: [{ t: 'Adults', x: 420 }], gap: 12 }, { at: TG, gap: 30 }))).accepted).toContain('TG');
+  });
+});
+
+describe('STORY-117 H-A a material named by another label, or alone on a line', () => {
+  it.each(['Source: Bile', 'Fluid: Bile', 'Body Fluid: Bile', 'Fluid Type: Bile', 'Type of fluid: Bile', 'Nature of material: Bile', 'Source of sample: Bile', 'Sample Source: Bile', 'Site: Stomach', 'Site of collection: Knee joint',
+    'Source - Bile', 'CSF', 'Urine', 'Pleural Fluid', 'ASCITIC FLUID', 'Synovial Fluid', 'Stool'])('STORY-117 STORY-108 "%s" below the table and on the next page', async (line) => {
+    await waits([P(HEAD, NA, { at: line, gap: 40 })]);
+    await waits([P(HEAD, NA), P(line)]);
+  });
+  it.each(['Source: Serum', 'Reference source: national guideline', 'Website: www.example.test', 'Open 24 Hours'])('STORY-117 "%s" holds nothing below the table or on the next page', async (line) => {
+    expect((await read(P(HEAD, NA, { at: line, gap: 40 }))).accepted).toEqual(['NA']);
+    expect((await read(P(HEAD, NA), P(line))).accepted).toEqual(['NA']);
+  });
+  // on the table's own page such a comment holds as before (security N1); it does not hold the file
+  it.each(['Urine culture advised.', 'Please repeat with a urine examination if symptoms persist.'])('STORY-117 the comment "%s" on another page holds nothing', async (line) => {
+    expect((await read(P(HEAD, NA), P(line))).accepted).toEqual(['NA']);
   });
 });
 
@@ -222,6 +257,6 @@ describe('STORY-117 generated: no unknown sample word and no unknown heading is 
   });
   it.each(Array.from({ length: 40 }, phrase))('STORY-117 STORY-108 heading "%s", above the first table and between two', async (line) => {
     await waits([P(line, HEAD, NA_URINE_RANGE.slice(0, 3).concat('136 - 145'))]);
-    await waits([P(HEAD, CHOL, { at: line, gap: 40 }, { at: HEAD, gap: 20 }, TG)], ['TG']);
+    await waits([P(HEAD, CHOL, { at: line, gap: 40 }, { at: HEAD, gap: 20 }, TG)], ['TG'], 2);
   });
 });

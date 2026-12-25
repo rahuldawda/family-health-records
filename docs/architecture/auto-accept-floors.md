@@ -162,6 +162,8 @@ Before it goes on, all of these must be true. State on 25 Dec 2026 (branch `feat
 `parse.ts` `holdUnderUnknown`, `certain-file.ts`; tests `STORY-117.known-context`). This is what the code and its tests do; security's re-test of it is not recorded here.
 
 - **Sample.** A label that names anything but blood, serum or plasma, or a sentence about a sample in words other than the standard ones, anywhere in the file, holds the file.
+  So does a line labelled source, fluid, site or type/nature of the material that does not say blood, and a line that is only words of the specimen list (`specimen-words.json`). That list
+  holds no bile or gastric juice: alone on a line, those are not caught.
 - **Lines above a row.** Only a heading of panels and tests, a column head, the laboratory's name or address, the patient's block with values that fit their labels, a band or note of the row above,
   a signature or a footer. A line at the foot of a page holds the next page. A page with no result row and such a line holds the later pages until one prints a heading of tests or a blood sample
   above its own table (team lead's rule).

@@ -2,7 +2,7 @@
 // The database limits each column; a field is never cut to fit (only the source line `raw_text`, which is context): a row that does not fit is left out and counted, so the person is told.
 import { parseDocumentYielding, type ExtractedValue } from './extract.ts';
 import { nameKey } from './matching.ts';
-import { namesAnotherSample } from './known-context.ts';
+import { namesAnotherMaterial, namesAnotherSample } from './known-context.ts';
 import { namesThatHold, twoDatesOfOneKind } from './metadata.ts';
 import { certainPages } from './certain-file.ts';
 import type { Thresholds } from './route.ts';
@@ -53,7 +53,7 @@ function heldByTheFile(values: ExtractedValue[], pages: PositionedText[], unread
   const texts = pages.map(linesText);
   // STORY-117: a sample named anywhere in the file that is not read as blood, serum or plasma (a line, or one of its cells)
   const said = [...texts.flatMap((t) => t.split('\n')), ...pages.flatMap((p) => p.items.map((i) => i.text))];
-  if (namesThatHold(texts).length > 1 || twoDatesOfOneKind(texts) || namesAnotherSample(said)) return values.map(waits);
+  if (namesThatHold(texts).length > 1 || twoDatesOfOneKind(texts) || namesAnotherSample(said) || namesAnotherMaterial(texts.flatMap((t) => t.split('\n')))) return values.map(waits);
   // whose and of which day, for the file and then for each page (certain-file.ts)
   const certain = certainPages(pages.map((p, i) => ({ page: p.page, text: texts[i]!, rows: values.filter((v) => v.page === p.page && v.marker_code !== null).map((v) => v.raw_text), pictures: p.images === undefined || p.images.length > 0 })), unreadPages);
   values = values.map((v) => (certain.has(v.page) ? v : waits(v)));

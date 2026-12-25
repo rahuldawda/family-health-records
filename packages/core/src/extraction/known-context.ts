@@ -190,3 +190,24 @@ export const saysBloodSample = (text: string): boolean => isKnownSampleLine(text
 export function namesAnotherSample(lines: readonly string[]): boolean {
   return lines.some((line) => namesUnknownSample(line.replace(/\s+/g, ' ').trim()));
 }
+
+// ---------- a sample named by another label, or by the material alone
+/** A label about the material, at the start of a line or cell (a reference's "source:" further in is not one). */
+const MATERIAL_LABEL = new RegExp('(?:^|[,;|]\\s*)(?:(?:sample|specimen|material|collection|body) )?(?:(?:source|fluid|site)(?: (?:type|name))?(?: of (?:the )?(?:sample|specimen|material|fluid|collection))?'
+  + '|(?:type|nature|source|kind|site) of (?:the )?(?:body )?(?:sample|specimen|material|fluid|collection))\\s*[:=|(\\u2013\\u2014-]', 'i');
+const materialWords = specimenWords.specimens.flatMap((s) => s.words.map(nameKey)).sort((a, b) => b.length - a.length);
+/** The whole line is made of the specimen list's words ("Pleural Fluid", "CSF"): no heading says more, so the file holds. Running text that mentions one does not count. */
+function isMaterialAlone(line: string): boolean {
+  let rest = ` ${nameKey(line)} `;
+  if (rest.trim() === '' || IGNORED.has(rest.trim())) return false;
+  for (const w of materialWords) rest = rest.split(` ${w} `).join(' ');
+  return rest.trim() === '';
+}
+/** True when a line labelled as source, fluid, site or type of material does not say blood, or a line is a body material and nothing else: then nothing in the file is accepted. */
+export function namesAnotherMaterial(lines: readonly string[]): boolean {
+  return lines.some((raw) => {
+    const line = raw.replace(/\s+/g, ' ').trim();
+    const label = MATERIAL_LABEL.exec(line);
+    return isMaterialAlone(line) || (label !== null && !labelSaysBlood(line.slice(label.index + label[0].length), true));
+  });
+}
