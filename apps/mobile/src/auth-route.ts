@@ -10,6 +10,12 @@ export function screenAfterSignedOut(current: ScreenName, refusalShown: boolean,
   return isSecureScreen(current) ? 'signin' : current;
 }
 
+/** STORY-067: where the emergency card leads back to. A step before Home it was opened from is returned to, never stepped over; anywhere else, Home. */
+export function screenAfterCard(from: ScreenName, agreeAgainOpen: boolean): ScreenName {
+  if (agreeAgainOpen || from === 'gate') return 'gate';
+  return from === 'aboutYou' ? from : 'home';
+}
+
 /** STORY-100: who ended the session. Every sign-out the app makes itself is a call of `auth.signOut` (each has its own screen or words); the library ends a refused session without calling it,
  *  so a sign-out event outside such a call is the server's, and the sign-in screen says so. Counted on the client itself: a new way out needs nothing here. */
 export function markOwnSignOuts<A extends unknown[], R>(auth: { signOut: (...a: A) => Promise<R> }): { endedByServer(): boolean } {
