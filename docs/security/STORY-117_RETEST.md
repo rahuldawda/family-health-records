@@ -94,7 +94,7 @@ limits instead, which is safe.
 
 ## Report titles (669b4009)
 
-The four titles behave as "Laboratory Report" already did, and no more. With 41 phrases for old results, another person or another sample beside, above or under them, in 11 places: 0 of 32766 newly accepted. The earlier probes accept nothing new.
+The four titles behave as "Laboratory Report" already did, and no more. With 43 phrases for old results, another person or another sample beside, above or under them, in 11 places: 0 of 32766 newly accepted. The earlier probes accept nothing new.
 
 Other titles, for a later change, only as a whole line above the first table. Safe: Lab Test, Medical Test, Diagnostic Test, Diagnostics, Diagnostic Lab, Medical Lab, Medical Laboratory, Clinical Laboratory, Pathology Lab, Lab Investigation,
 Clinical and Health Check-up Report, Lab Results, (Department of) Laboratory Medicine. Not safe: Consolidated Report (several days or samples may be in one table) and Original Report (another version exists). Not useful: Patient Lab Report and
