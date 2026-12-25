@@ -13,7 +13,7 @@ const h = vi.hoisted(() => {
   const server = {
     group: 'g1', held: null as null | Promise<void>, deletion: 'none', session: true, confirmed: true, lookChosen: true,
     savedCopy: 'ready', aboutFails: false, consent: null as unknown, aboutHeld: null as null | Promise<void>, google: null as null | Promise<void>, googleAnswer: { ok: true, idToken: 'id', nonce: 'n' } as unknown,
-    join: null as null | Promise<void>, joinAnswer: { ok: true } as unknown, owesStep: false,
+    join: null as null | Promise<void>, joinAnswer: { ok: true } as unknown, owesStep: false, asked: 0, exchangeError: null as null | { message: string }, ack: null as null | Promise<void>,
   };
   const net = { online: true };
   const links = { open: null as null | ((url: string, source: string) => void) };
@@ -61,12 +61,12 @@ vi.mock('../src/services.ts', () => {
   const nothing = async () => null;
   return {
     DELETE_PAGE_URL: null, inviteOrigins: ['https://x.test'], saf: {}, backend: { myPrivacyConsent: async () => ({ textVersion: (await import('@fhr/core')).CONSENT_VERSIONS.privacy_notice, grantedAt: '2026-01-01T00:00:00Z' }), invitePreviewDetailed: async (token: string) => (h.previews.push(token[0]!), { result: { ok: true, familyName: 'F', inviterFirstName: 'A', memberCount: 2 }, status: 200 }) },
-    google: { getIdToken: async () => { await h.server.google; return h.server.googleAnswer; } }, exportSource: () => ({}), exportLeftover: {}, secureWindow: { enter: async () => true, leave: async () => {} },
+    google: { getIdToken: async () => { h.server.asked++; await h.server.google; return h.server.googleAnswer; } }, exportSource: () => ({}), exportLeftover: {}, secureWindow: { enter: async () => true, leave: async () => {} },
     supabase: {
       auth: {
         getSession: async () => ({ data: { session: h.server.session ? { access_token: token } : null } }),
         // as the auth library does it: the session goes, and the event is sent before `signOut` resolves
-        signInWithIdToken: async () => { h.server.session = true; return { error: null }; },
+        signInWithIdToken: async () => { if (h.server.exchangeError) return { error: h.server.exchangeError }; h.server.session = true; return { error: null }; },
         signOut: async () => { h.server.session = false; h.auth.event?.('SIGNED_OUT'); return {}; },
         onAuthStateChange: (fn: (e: string) => void) => { h.auth.event = fn; return { data: { subscription: { unsubscribe() {} } } }; },
       },
@@ -86,7 +86,7 @@ vi.mock('../src/services.ts', () => {
     groupStore: { load: async () => ({ accountId: h.ME, groupId: 'g1', since: '2026-01-01T00:00:00Z' }), save: async () => {}, clear: async () => {} },
     offlineLocal: { load: async () => ({ look: 'standard', ownProfileId: 'own' }), save: async () => {}, clear: async () => {} },
     ackLocal: { clear: async () => {} },
-    disclaimerAck: { due: async () => h.server.owesStep, flush: async () => {}, check: nothing, acknowledge: async () => 'done' },
+    disclaimerAck: { due: async () => h.server.owesStep, flush: async () => {}, check: nothing, acknowledge: async () => { await h.server.ack; return 'done'; } },
     offlineRuntime: Promise.resolve({ store: { ids: async () => [], sync: async () => {} }, session: { generation: () => 1, start: async () => h.server.savedCopy, profileLeft: async () => {}, end: async (_reason: string, next: () => void) => { next(); } } }),
   };
 });
@@ -167,7 +167,7 @@ const AGREE = { familyCanSee: true, withdrewBefore: false, privacyNotice: { need
 
 beforeEach(() => {
   Object.assign(h.rt, { cells: [], at: 0, dirty: false, effects: [], between: null }); h.auth.event = null; h.links.open = null; h.net.online = true; h.back.press = null; h.previews.length = 0;
-  Object.assign(h.server, { group: 'g1', held: null, deletion: 'none', session: true, confirmed: true, lookChosen: true, savedCopy: 'ready', aboutFails: false, consent: null, aboutHeld: null, google: null, googleAnswer: { ok: true, idToken: 'id', nonce: 'n' }, join: null, joinAnswer: { ok: true }, owesStep: false });
+  Object.assign(h.server, { group: 'g1', held: null, deletion: 'none', session: true, confirmed: true, lookChosen: true, savedCopy: 'ready', aboutFails: false, consent: null, aboutHeld: null, google: null, googleAnswer: { ok: true, idToken: 'id', nonce: 'n' }, join: null, joinAnswer: { ok: true }, owesStep: false, asked: 0, exchangeError: null, ack: null });
 });
 
 describe('STORY-067 a member who opens an invite link before Home', () => {
@@ -528,5 +528,114 @@ describe('STORY-067 a newer link that arrives just as the kept one is acted on',
     await settle();
     expect(shown()).toBe('InviteScreen');
     expect(h.previews.at(-1)).toBe('B');
+  });
+});
+
+/** "Already a member" left by Android Back, and by the screen's own button. */
+const memberWays: [string, () => Promise<unknown>][] = [['Android Back', systemBack], ['the button', () => call('InviteProblemScreen', 'onBack')]];
+const finishAbout = () => call('AboutYouScreen', 'onContinue', { full_name: 'Asha', date_of_birth: '1990-01-01' });
+const agreeNow = async () => { (find('ConsentFlowScreen')!.props.again as { onAgree: () => void }).onAgree(); await settle(); };
+const serverSignsOut = async () => { h.server.session = false; h.auth.event!('SIGNED_OUT'); await settle(); };
+
+describe.each(memberWays)('STORY-067 "already a member" left with %s never uses the step the card was once opened from', (_name, leave) => {
+  /** Home, and it stays; then the next account on this phone comes to Home with a "Whose reports?" of its own. */
+  const homeThenNextAccount = async () => {
+    await leave(); await settle();
+    expect(shown()).toBe('HomeScreen');
+    const first = find('HomeScreen')!.props.choice;
+    await serverSignsOut();
+    await call('SignInScreen', 'onContinueWithGoogle');
+    expect(shown()).toBe('HomeScreen');
+    expect(find('HomeScreen')!.props.choice).not.toBe(first);
+    await tap('C'); member(); await leave(); await settle();
+    expect(shown()).toBe('HomeScreen');
+  };
+
+  it('STORY-067 the card during "About you"', async () => {
+    h.server.confirmed = false;
+    await start(); await tap(); await emergency(); await systemBack(); await finishAbout(); member();
+    await homeThenNextAccount();
+  });
+
+  it('STORY-067 the card during the account check, which ends while it is open', async () => {
+    const about = hold(); h.server.aboutHeld = about.wait;
+    await start(); await emergency(); await about.done(); await tap(); member();
+    await homeThenNextAccount();
+  });
+
+  it('STORY-067 the card during "agree again"', async () => {
+    h.server.consent = AGREE;
+    await start(); await emergency(); await systemBack(); await agreeNow(); await tap(); member();
+    await homeThenNextAccount();
+  });
+
+  it('STORY-067 the card at "About you", the session ended by the server, another account', async () => {
+    h.server.confirmed = false;
+    await start(); await emergency(); await serverSignsOut();
+    h.server.confirmed = true;
+    await call('SignInScreen', 'onContinueWithGoogle');
+    await tap(); member();
+    await homeThenNextAccount();
+  });
+});
+
+describe('STORY-067 a sign-in never carries one account into another', () => {
+  it('STORY-067 a sign-in pressed over a live session asks Google nothing and runs the checks again', async () => {
+    h.server.session = false;
+    await start();
+    const press = find('SignInScreen')!.props.onContinueWithGoogle as () => void;
+    press(); await settle();
+    expect(h.server.asked).toBe(1);
+    h.server.confirmed = false;
+    press(); await settle();
+    expect(h.server.asked).toBe(1);
+    expect(shown()).toBe('AboutYouScreen');
+  });
+
+  /** A Google sign-in that has not answered; meanwhile the person joins with an invite link and reaches Home. */
+  const joinedWhileGoogleIsSlow = async () => {
+    h.server.session = false;
+    const google = hold(); h.server.google = google.wait;
+    await start();
+    await call('SignInScreen', 'onContinueWithGoogle');
+    h.server.google = null;
+    await call('SignInScreen', 'onUseInvite');
+    await call('UseInviteScreen', 'onToken', 'B'.repeat(43));
+    await call('InviteScreen', 'onJoin');
+    await call('ConsentFlowScreen', 'onAcknowledged', {});
+    expect(shown()).toBe('HomeScreen');
+    return google;
+  };
+
+  it('STORY-067 the slow sign-in that ends after the join starts afresh: nothing of the first is kept', async () => {
+    const google = await joinedWhileGoogleIsSlow();
+    const first = find('HomeScreen')!.props.choice;
+    h.server.owesStep = true;
+    await google.done();
+    expect(shown()).toBe('DisclaimerStep');
+    await call('DisclaimerStep', 'onUnderstand');
+    expect(find('HomeScreen')!.props.choice).not.toBe(first);
+  });
+
+  it('STORY-067 a slow sign-in that is refused after the join takes the person nowhere', async () => {
+    const google = await joinedWhileGoogleIsSlow();
+    h.server.exchangeError = { message: 'invite_only' };
+    await google.done();
+    expect(shown()).toBe('HomeScreen');
+  });
+
+  it('STORY-067 while the join saves "Please read", Back does not leave the consent screens', async () => {
+    h.server.session = false;
+    await start(); await tap('A');
+    await call('InviteScreen', 'onJoin');
+    const ack = hold(); h.server.ack = ack.wait;
+    // as the real screen: its Back ends in onClosed
+    const screen = find('ConsentFlowScreen')!.props as { backRef: { current: (() => void) | null }; onClosed: () => void };
+    screen.backRef.current = screen.onClosed;
+    await call('ConsentFlowScreen', 'onAcknowledged', {});
+    await systemBack();
+    expect(shown()).toBe('ConsentFlowScreen');
+    await ack.done();
+    expect(shown()).toBe('HomeScreen');
   });
 });
