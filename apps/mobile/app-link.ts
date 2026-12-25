@@ -1,17 +1,19 @@
 // The verified App Link for invites (STORY-067 AC10, SR-31): https://<web origin>/join#t=... opens the app without a browser.
-// It needs the final package id and the release certificate's fingerprint, which do not exist yet (OD-022), so it is OFF unless the build has all of:
+// It needs the release certificate's fingerprint, which does not exist until the owner makes the release key, so it is OFF unless the build has all of:
 //   EXPO_PUBLIC_WEB_ORIGIN         https origin of the web app, default port
 //   ANDROID_APP_LINK_CERT_SHA256   SHA-256 of the release signing certificate, AA:BB:... (comma separated if more than one). Public, not a secret.
-// and `android.package` in app.config.ts is no longer the placeholder. The same values write assetlinks.json (scripts/write-assetlinks.ts).
+// and a package id that is not the test build's (package-id.ts). The same values write assetlinks.json (scripts/write-assetlinks.ts).
 import type { ExpoConfig } from 'expo/config';
+import { E2E_PACKAGE_ID } from './package-id.ts';
 
-export const PLACEHOLDER_PACKAGE = 'dev.fhr.app';
+/** The development id the test build keeps: no App Link ever names it. */
+export const PLACEHOLDER_PACKAGE = E2E_PACKAGE_ID;
 const FINGERPRINT = /^[0-9A-F]{2}(:[0-9A-F]{2}){31}$/;
 
 export interface AppLinkSettings { host: string; packageName: string; fingerprints: string[] }
 
 export function appLinkSettings(env: Record<string, string | undefined>, packageName: string | undefined): AppLinkSettings | null {
-  // the test APK keeps the placeholder id for good (app.config.ts), so it is always off there
+  // the test APK keeps the development id for good (package-id.ts), so it is always off there
   if (!packageName || packageName === PLACEHOLDER_PACKAGE) return null;
   let url: URL;
   try { url = new URL(env.EXPO_PUBLIC_WEB_ORIGIN ?? ''); } catch { return null; }
