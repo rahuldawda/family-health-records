@@ -8,7 +8,7 @@ export function countsAfterAnswer(c: KeptCounts, answer: 'confirmed' | 'rejected
   return { waiting: c.waiting - 1, checked: answer === 'confirmed' ? c.checked + 1 : c.checked };
 }
 
-/** Answers still on their way when the review is left (Back or a tab while "Undo" shows): Home waits for them, as the kept count is moved only once the server has accepted. */
+/** Answers still on their way when the review is left ("Home" tapped while "Undo" shows): the card reads the count only after them, so that the server's count and the kept one never take the same answer off twice. */
 export function createSendingTracker() {
   const open = new Set<Promise<unknown>>();
   const listeners = new Set<() => void>();

@@ -25,11 +25,11 @@ export function ReviewCard(p: { look: 'standard' | 'calm'; choice?: PersonChoice
   const counts: Counts = counts0 && counts0.personId === personId ? counts0 : personId && known ? { personId, ...known } : null;
   const [again, setAgain] = useState(0);
   const getToken = p.token;
-  // a read made while an answer is on its way would bring the old count back: it is made once the answer is in
+  // a read made while an answer is on its way could be counted twice with it: it waits for the answer (the kept count is drawn meanwhile)
   const sending = useSyncExternalStore(countsSending.subscribe, countsSending.sending, countsSending.sending);
   // read every time the card comes on screen: a value checked elsewhere or a new report changes the numbers. The kept ones are drawn meanwhile.
   useEffect(() => {
-    if (!personId || !p.online || sending) return;
+    if (!personId || !p.online || countsSending.sending()) return;
     let live = true;
     void (async () => {
       const token = await getToken();
@@ -50,7 +50,7 @@ export function ReviewCard(p: { look: 'standard' | 'calm'; choice?: PersonChoice
   useEffect(() => { if (answeredFor) onAnswered?.(answeredFor); }, [answeredFor, onAnswered]);
   // the summary's waiting panel says the same and has its own "Check them"
   const panelShown = useWaitingPanel(personId);
-  const due = !personId || !answers || panelShown || sending || !counts ? NOTHING : 'failed' in counts ? FAILED : counts.waiting >= 1 && counts.checked >= 1 ? counts.waiting : NOTHING;
+  const due = !personId || !answers || panelShown || !counts ? NOTHING : 'failed' in counts ? FAILED : counts.waiting >= 1 && counts.checked >= 1 ? counts.waiting : NOTHING;
   // it arrives above other buttons: while a press lasts what is drawn stays, for the same person and only while they may still answer
   const [drawnFor, drawn] = parse(useSteady(`${personId ?? ''}|${due}`, (d, n) => countCardMayWait(d, n, answers)));
   const showsFor = drawn > 0 ? drawnFor : null;

@@ -96,16 +96,17 @@ describe.each(['standard', 'calm'] as const)('STORY-120 OD-046 "Values to check"
     leave();
     expect(await drawHome(look)).toEqual({ parts: ['emergency', 'review-card', 'summary'], count: 'review.card.count 1' });
   });
-  it('STORY-120 OD-046 left by Back or a tab while "Undo" shows: the results wait for that answer, and no count is read meanwhile', async () => {
+  it('STORY-120 OD-046 left while "Undo" still shows ("Home" tapped): Home is drawn at once with the kept count, the card goes once the server accepts, and the count is read only then', async () => {
     let accept!: () => void;
     world.reply = () => new Promise((r) => { accept = () => r({ ok: true }); });
     const { leave } = await intoReview(look, 1);
     world.store.answer('matches');
     leave();
-    expect(await drawHome(look)).toEqual({ parts: ['emergency', 'home-results-loading'], count: null });
+    expect(await drawHome(look)).toEqual({ parts: ['emergency', 'review-card', 'summary'], count: 'review.card.count 1' });
     expect(world.asked).toBe(0);
     accept(); await later(); await later();
     expect(await drawHome(look)).toEqual({ parts: ['emergency', 'summary'], count: null });
+    expect(world.asked).toBe(1);
   });
   it('STORY-120 OD-046 an answer that is not saved changes nothing: the card says what it said', async () => {
     world.reply = async () => ({ ok: false, kind: 'server' });
