@@ -373,6 +373,19 @@ const RE_NAME_NOTE = /^(?:method\b|\()/i;
 /** As long as a stored range can be (the database's check). */
 const MAX_RANGE_TEXT = 200;
 const textOf = (items: TextItem[]): string => items.map((i) => i.text).join(' ');
+/** A column gap. Items closer than this are words of one cell. */
+const CELL_GAP = 20;
+const RE_UNFINISHED = /(?:[:=(\u2013\u2014-]|\b(?:sample|specimen|material|type|source|nature|by|at|of|no))\s*$/i;
+/** The cells of a line: what a column gap or a "|" sets apart. */
+function cellsOf(items: readonly TextItem[]): TextItem[][] {
+  const runs: TextItem[][] = [];
+  for (const i of [...items].sort((a, b) => a.x - b.x)) {
+    const last = runs.at(-1)?.at(-1);
+    if (last !== undefined && i.x - (last.x + last.w) < CELL_GAP) runs.at(-1)!.push(i);
+    else runs.push([i]);
+  }
+  return runs.flatMap((run) => textOf(run).split('|').map((t) => t.trim()).filter((t) => t !== '').map((text) => [{ ...run[0]!, text }]));
+}
 const finishes = (i: TextItem): boolean => RE_FLAG.test(i.text) || isUnitSpan(i.text.replace(/^\(|\)$/g, ''));
 /** The name column ends this far before the value column. */
 const NAME_GAP = 40;
@@ -497,11 +510,20 @@ function holdUnderUnknown(raws: RawRow[], plain: readonly { y: number; seg: numb
   const known = (l: (typeof lines)[number], index: number): boolean => footer(l.text) || isColumnLine(l.text) || isKnownSampleLine(l.text, (p) => footer(p) || (l.y < first && block(p))) || isSignature(l.text) || isIgnoredPhrase(l.text) || isOrdinaryLine(l.text) || isMethodLine(l.text)
     || (/[a-z]/i.test(l.text) && isKnownBand(l.text))
     || (l.y < first && (block(l.text) || letterhead(l.text, index) || l.items.every((i) => block(i.text) || letterhead(i.text, index))));
+  // two columns side by side: the line is known when EVERY cell is known on its own, for where it stands. A heading in a cell must be one that cannot be half of a test's name,
+  // and a cell that ends in a label or a joining word is completed by the next one, so it does not stand alone.
+  const inCells = (l: (typeof lines)[number], index: number): boolean => {
+    const cells = cellsOf(l.items);
+    return cells.length > 1 && cells.every((items) => {
+      const text = textOf(items);
+      return !RE_UNFINISHED.test(text) && (known({ ...l, items, text }, index) || isExplainedHeading(text));
+    });
+  };
   const short = (text: string): boolean => text.length <= 60 && (!/[.]$/.test(text) || text.split(/\s+/).length <= 4);
   const foot = (y: number): boolean => y > page.height * 0.9;
 
   if (raws.length === 0) {
-    if (lines.some((l, index) => short(l.text) && !foot(l.y) && !known(l, index) && !isKnownHeading(l.text) && !isCoverNotice(l.text))) state.unknown = true;
+    if (lines.some((l, index) => short(l.text) && !foot(l.y) && !known(l, index) && !inCells(l, index) && !isKnownHeading(l.text) && !isCoverNotice(l.text))) state.unknown = true;
     return;
   }
   // the hold of an earlier page ends at this page's own heading of tests or blood sample, above its first table
@@ -509,7 +531,7 @@ function holdUnderUnknown(raws: RawRow[], plain: readonly { y: number; seg: numb
   if (state.unknown) for (const r of raws) r.held = true;
   for (const [index, line] of lines.entries()) {
     const { items, text } = line;
-    if (known(line, index)) continue;
+    if (known(line, index) || inCells(line, index)) continue;
     const trailing = !raws.some((r) => rowTop(r) > line.y) && !foot(line.y);
     if (isKnownHeading(text)) {
       // a test's name alone below the last row may be the first half of a name on the next page
