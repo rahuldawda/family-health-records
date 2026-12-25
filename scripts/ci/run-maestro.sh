@@ -346,13 +346,18 @@ seed_invites() { # exports INVITE_LINK and USED_INVITE_LINK; the script prints n
   [ -n "${INVITE_LINK:-}" ] && [ -n "${USED_INVITE_LINK:-}" ]
 }
 
+# A seed empties the family tables. The app of the flow before is still open and still asks the server, and its reads and the seed's TRUNCATE can lock each other out
+# ("deadlock detected", job 159848706723). So the app is stopped first; every flow after a seed starts it again.
+stop_app() { adb shell am force-stop "${APP_ID}" || true; }
+
 # Slice 3 flows (family setup). Seeds come from e2e/support/seed-slice3.ts (needs the same environment as maestro-seed.ts, plus INVITE_ORIGIN for
 # the handover). Order per flow: seed, then set_identity (only where the flow does not sign in itself), then run_flow. The owner-family flows
 # and the activity flow sign in themselves (subflows/sign-in-as.yaml), so no set_identity for them.
-seed_s3() { node e2e/support/seed-slice3.ts "$1"; } # prints nothing for the seeds below except seed-handover
-seed_person_choice() { node e2e/support/seed-person-choice.ts "$1"; } # S5-B4: seed-family-people = seed-owner-family plus the managed adult "Xavier Xtra" (prints nothing)
+seed_s3() { stop_app; node e2e/support/seed-slice3.ts "$1"; } # prints nothing for the seeds below except seed-handover
+seed_person_choice() { stop_app; node e2e/support/seed-person-choice.ts "$1"; } # S5-B4: seed-family-people = seed-owner-family plus the managed adult "Xavier Xtra" (prints nothing)
 seed_handover() { # exports HANDOVER_LINK; the seed prints nothing else on stdout
   local k v out
+  stop_app
   # captured first: a failed seed inside <(...) is silent, and the link of an earlier seed would still be set
   out="$(node e2e/support/seed-slice3.ts seed-handover)" || { echo "::error title=Seed failed::seed-slice3.ts seed-handover exited non-zero"; exit 1; }
   while IFS='=' read -r k v; do
@@ -422,6 +427,7 @@ font_scale_shots() {
     echo "::notice title=STORY-087 export screenshot skipped::apps/mobile/src/ExportScreen.tsx is not in this tree (PR #49 has not merged); STORY-087-font-scale-export is not run."
   fi
   mkdir -p "${MAESTRO_OUT}/screens"
+  stop_app
   if ! node e2e/support/seed-slice3.ts seed-calm-family; then
     echo "::error title=Font-scale flows not run::seed-calm-family failed"
     return 1
@@ -474,6 +480,7 @@ logcat_proof() {
 # Seeds: e2e/support/seed-s5b.ts. Each seed prints NAME=value lines (ids and synthetic names the flows need); seed_b exports them, so no name is written here.
 seed_b() {
   local k v out
+  stop_app
   # captured first: a failed seed inside <(...) is silent, and the flow then runs against a database nobody seeded (run 51338399973)
   out="$(node e2e/support/seed-s5b.ts "$1")" || { echo "::error title=Seed failed::seed-s5b.ts $1 exited non-zero"; exit 1; }
   while IFS='=' read -r k v; do
@@ -483,6 +490,7 @@ seed_b() {
 # STORY-114 (correct a charted value with a reason). Seeds: e2e/support/seed-review.ts (made-up values; HDL_ID is the value the flows correct). The owner's flow runs at font scale 1.0 and again at 2.0 (AC-12).
 s114_seed() {
   local out
+  stop_app
   out="$(node e2e/support/seed-review.ts "$1")" || { echo "::error title=Seed failed::seed-review.ts $1 exited non-zero"; exit 1; }
   HDL_ID="$(sed -n 's/^HDL_ID=//p' <<< "${out}")"
   [ -n "${HDL_ID}" ] || { echo "::error title=Seed failed::seed-review.ts $1 printed no HDL_ID"; exit 1; }
@@ -506,6 +514,7 @@ s114_checks() {
   # security (CA2): with "Correct" open over a chart (the activity and the sheet's own window: 2), every window of the app is FLAG_SECURE
   s114_seed seed-review
   run_flow "STORY-114-secure-sheet" -e "HDL_ID=${HDL_ID}" && bash scripts/ci/assert-secure-windows.sh 2 || failed="${failed} STORY-114-secure-sheet"
+  stop_app
   out="$(node e2e/support/seed-review-viewer.ts)" || { echo "::error title=Seed failed::seed-review-viewer.ts exited non-zero"; exit 1; }
   HDL_ID="$(sed -n 's/^HDL_ID=//p' <<< "${out}")"
   [ -n "${HDL_ID}" ] || { echo "::error title=Seed failed::seed-review-viewer.ts printed no HDL_ID"; exit 1; }
@@ -519,6 +528,7 @@ s114_checks() {
 # STORY-114 AC-7, 9, 10, 11 and 15. Each case starts from a fresh review world; e2e/support/seed-s114.ts then breaks or changes one thing and reads it back.
 s114_world() { # $1...: the seed command
   local out
+  stop_app
   out="$("$@")" || { echo "::error title=Seed failed::$* exited non-zero"; exit 1; }
   HDL_ID="$(sed -n 's/^HDL_ID=//p' <<< "${out}")"
   DOC_A_ID="$(sed -n 's/^DOC_A_ID=//p' <<< "${out}")"
@@ -562,6 +572,7 @@ s114_rest() {
 # S5-B10 (STORY-015, STORY-084): "See on report", and values whose report is gone. The Standard owner's two flows also run at font scale 2.0.
 s015_seed() {
   local out
+  stop_app
   out="$("$@")" || { echo "::error title=Seed failed::$* exited non-zero"; exit 1; }
   HDL_ID="$(sed -n 's/^HDL_ID=//p' <<< "${out}")"
   [ -n "${HDL_ID}" ] || { echo "::error title=Seed failed::$* printed no HDL_ID"; exit 1; }
@@ -697,6 +708,7 @@ s089_checks() {
 # A Maestro flow does not see exported variables: each name a flow uses is passed with -e below (scripts/ci/flow-env.test.mjs fails when one is missing).
 seed_review() {
   local k v
+  stop_app
   # nothing of the seed before may be passed for this one: with set -u a name this seed did not print stops the script
   unset DOC_A_ID LDL_ID PENDING_COUNT PENDING_LEFT_AFTER_ONE SIZE_LINE A_CHECKED_LINE PROGRESS_LINE PROGRESS_LINE_AFTER_ONE START_WORDS WAITING_COUNT
   while IFS='=' read -r k v; do
@@ -1005,6 +1017,7 @@ relaunch() {
 
 dup_seed() { # exports what e2e/support/seed-duplicates.ts printed
   local k v
+  stop_app
   while IFS='=' read -r k v; do case "$k" in WHO | PARENT | OWNER_PROFILE) export "$k=$v" ;; esac; done < <(node e2e/support/seed-duplicates.ts "$1")
 }
 split_flow_env() { # one pair per line; ";" separates when present (values may then hold spaces), else spaces
