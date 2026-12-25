@@ -172,9 +172,11 @@ Why "Values to check" is above the results (OD-046, owner, 25 Dec 2026): most re
 and some waiting, and below the results the only way in was several screens down, with nothing near the top to say that a
 value waits. The card is as before (no warning colour or icon, no new words) and results start lower while it shows.
 - It shows only while something waits. With nothing waiting it is not there and leaves no room.
-- Home knows the new count before it is drawn: each saved answer updates the kept count, so the card never shows first
-  and then goes, moving every result up.
-- A later read can still add or remove it, under rule 11 (only while nothing is pressed).
+- Home knows the new count before it is drawn: the kept count changes only after the server has accepted an answer, and
+  only for the person the value belongs to; a failed save changes nothing. So after the last answer the card does not
+  show first and then go, moving every result up. The re-read that follows stays the truth.
+- A later read (a value checked on another device, new values) can still add or remove it, under rule 11 unchanged (only
+  while nothing is pressed). v1 keeps no room for it and does not hold it back.
 - In the waiting state (11.4 state 3) the waiting panel takes the summary's place and there is no card.
 - Web, Standard, 1280 px and wider: the card stands beside the results, level with the top of the summary. Focus order
   is still Emergency card, "Values to check", results. Calm web is one column, card above the results.
