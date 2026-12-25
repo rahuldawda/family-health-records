@@ -2,7 +2,7 @@
 # STORY-001, STORY-006 and security S5-A7 R1, R2, R3, R4, R7 (Android): the checks only a device can make, through adb and run-as. UNRUN until the build exists. They print what they saw and exit 1 on the first failure.
 #   sh e2e/mobile/STORY-001-upload-device-checks.sh <step>      steps: perms | inbox | secure | rows | logs
 # Needs an emulator or device with an E2E or DEBUG build of dev.fhr.app (run-as). The copies live in files/inbox (security R2); the engines' temporary files are files/engine-* (S5-A5).
-# Env: PKG (default dev.fhr.app); for `rows`: PSQL (a psql command line to the local database) and OWNER_PROFILE (the person the flow added for); for `logs`: CANARY (a name the flow's fixture had, default CANARY-name).
+# Env: PKG (default dev.fhr.app); for `rows`: PSQL (a psql command line to the local database) and OWNER_PROFILE (the person the flow added for); for `logs`: LOG (the log recorded as a stream over the flows), CANARY (a name the flow's fixture had, default CANARY-name).
 PKG="${PKG:-dev.fhr.app}"
 fail() { echo "FAIL: $*" >&2; exit 1; }
 as_app() { adb shell run-as "$PKG" "$@"; }
@@ -37,7 +37,10 @@ case "$1" in
     case "$row" in "3|0|application/pdf") : ;; *) fail "expected 3 pages, none removed, one PDF: $row" ;; esac
     echo "ok: one document of three pages" ;;
   logs)     # R4: the file name and the uri folder of the fixture are not in logcat
-    adb logcat -d | grep -q "${CANARY:-CANARY-name}" && fail "the fixture's name is in logcat"
+    [ -s "${LOG:-}" ] || { echo "::error title=The file name check could not run::no recorded log, so nothing was checked"; fail "no recorded log"; }
+    grep -q -- "${CANARY:-CANARY-name}" "$LOG" && fail "the fixture's name is in logcat"
+    live=$(adb shell pidof "$PKG" 2>/dev/null | tr -d '\r')
+    bash -c '. scripts/ci/logcat-proof.sh && logcat_app_holds "$@"' logcat "$LOG" "$live" fhr-fixture-report fhr-fixture-scan fhr-fixture-removal fhr-photo || fail "the app's log holds a file name of the fixtures, or could not be checked"
     echo "ok: no file name in logcat" ;;
   *) echo "usage: $0 perms|inbox|secure|rows|logs" >&2; exit 2 ;;
 esac

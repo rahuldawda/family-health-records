@@ -28,7 +28,7 @@ Per-app locales are enabled for `en-US`, `en-IN`, `en-XA`, `hi`.
 | `pnpm check:ios-prebuild` | iOS prebuild in a temporary copy; nothing is written into the repo |
 | `pnpm e2e` | `maestro test --include-tags=pr-smoke ../../e2e/mobile` |
 
-With `EXPO_PUBLIC_E2E_STANDIN=1` the app is a test build: launcher name "FHR TEST BUILD" and the pinned package id `E2E_PACKAGE_ID` (`app.config.ts`), which the Maestro flows launch. It keeps that id when OD-022 changes `android.package`. Never install it for a family member.
+With `EXPO_PUBLIC_E2E_STANDIN=1` the app is a test build: launcher name "FHR TEST BUILD" and the pinned package id `E2E_PACKAGE_ID` (`app.config.ts`), which the Maestro flows launch. It keeps that id; a release build is `in.rahuldawda.familyhealth` (`package-id.ts`, OD-043). Never install it for a family member.
 
 ## CI sequence (ubuntu-latest). Not yet run end to end: the first CI run is the real test.
 1. Node 26, pnpm 12.30.1, `pnpm install --frozen-lockfile`.
@@ -48,7 +48,7 @@ With `EXPO_PUBLIC_E2E_STANDIN=1` the app is a test build: launcher name "FHR TES
 10. Linux smoke for iOS: `pnpm --filter @fhr/mobile check:ios-prebuild`.
 
 ## Invites: verified App Link (STORY-067 AC10, ADR-013)
-The verified App Link for `https://<web origin>/join` is off until the build has `EXPO_PUBLIC_WEB_ORIGIN`, `ANDROID_APP_LINK_CERT_SHA256` and a final package id (`app-link.ts`), and is never in the E2E build;
+The verified App Link for `https://<web origin>/join` is off until the build has `EXPO_PUBLIC_WEB_ORIGIN`, `ANDROID_APP_LINK_CERT_SHA256` and a package id other than the test one (`app-link.ts`), and is never in the E2E build;
 `node apps/mobile/scripts/write-assetlinks.ts <web folder>` writes the matching `assetlinks.json`. What is left for release is listed in ADR-013.
 
 ## PDF engines on Android (S5-A5, ADR-010 D3)

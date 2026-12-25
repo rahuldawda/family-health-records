@@ -1,0 +1,80 @@
+{
+  "fixture_id": "pr01-two-blank-pages-digital",
+  "synthetic": true,
+  "description": "Five pages: values, blank, a trend chart with no result table, a text-only overview, blank. Only the two blank pages (2 and 5) are removed.",
+  "layout_tags": [
+    "blank-page",
+    "graph-only",
+    "summary-no-values",
+    "multi-page",
+    "digital-text-layer"
+  ],
+  "source_type": "digital_pdf",
+  "document": {
+    "type": "lab_report",
+    "date": "2026-03-02",
+    "lab_name": "Sample Path Labs",
+    "doctor": "Dr. Example Referrer",
+    "patient_name": "Test Patient A",
+    "handwritten": false
+  },
+  "pages": [
+    {
+      "page": 1,
+      "kind": "values",
+      "must_keep": true
+    },
+    {
+      "page": 2,
+      "kind": "blank",
+      "must_keep": false
+    },
+    {
+      "page": 3,
+      "kind": "graph",
+      "must_keep": true
+    },
+    {
+      "page": 4,
+      "kind": "summary",
+      "must_keep": true
+    },
+    {
+      "page": 5,
+      "kind": "blank",
+      "must_keep": false
+    }
+  ],
+  "expected_removed_pages": [
+    2,
+    5
+  ],
+  "values": [
+    {
+      "marker_code": "GLU_FASTING",
+      "raw_name": "Glucose Fasting",
+      "value_text": "104",
+      "value": 104,
+      "unit": "mg/dL",
+      "ref_range_text": "70 - 100",
+      "ref_low": 70,
+      "ref_high": 100,
+      "flag": "H",
+      "page": 1,
+      "panel": "Blood Sugar"
+    },
+    {
+      "marker_code": "HBA1C",
+      "raw_name": "HbA1c",
+      "value_text": "6.0",
+      "value": 6,
+      "unit": "%",
+      "ref_range_text": "4.0 - 5.6",
+      "ref_low": 4,
+      "ref_high": 5.6,
+      "flag": "H",
+      "page": 1,
+      "panel": "Blood Sugar"
+    }
+  ]
+}

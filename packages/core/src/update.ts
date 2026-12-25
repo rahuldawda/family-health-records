@@ -11,6 +11,12 @@ export interface AppInfoPort {
   versionName(): string | null;
 }
 
+/** The id of the running app (Android package name). The release build and the test build have different ones, so no code assumes it. */
+export interface AppIdentityPort {
+  /** Null when it cannot be read. */
+  packageName(): string | null;
+}
+
 export interface UpdateOffer {
   version: string;
   downloadUrl: string;

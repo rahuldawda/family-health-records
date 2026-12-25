@@ -78,7 +78,7 @@ As mobile. Not before S6-B5 (v1.1, OD-039): the "Saved. Undo" snackbar (W-4), wh
 | No permission | Viewer: no "Add a report", no drop zone, no UP-1. Member: only own person enabled in UP-2. Caregiver and Owner: any person. Under 18 without recorded parental consent: listed disabled "Consent needed first". Hidden, not greyed (disabled only inside the person list) |
 
 ## Calm Mode on web
-UP-1 shows "Choose a file" and "Choose photos" only (no "Import many"); the drop zone is not shown (Calm is for the first-time 70-year-old: one big button per screen). UP-7 shows only person, "Save report" and plain messages ("2 pages removed (blank or graph pages)"); "Skip" is the default for repeats. Buttons 64 px, `type.calm.*`.
+UP-1 shows "Choose a file" and "Choose photos" only (no "Import many"); the drop zone is not shown (Calm is for the first-time 70-year-old: one big button per screen). UP-7 shows only person, "Save report" and plain messages ("2 pages removed (blank pages)"); "Skip" is the default for repeats. Buttons 64 px, `type.calm.*`.
 
 ## Zoom, motion
 200% zoom: all layouts fall back to the 360 column; thumbnails wrap; no fixed bottom bar. Reduced motion: progress bar is static, the drag-over state changes the words only. Alt text for thumbnails: "Page 2 of the file <name>" (the page picture has no text of ours baked in).

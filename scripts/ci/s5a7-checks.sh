@@ -169,10 +169,10 @@ a7_stage() {
   a7_cache_leftovers "${label}" "${base}" || failed="${failed} stage-${label}-leftovers"
 }
 
-# "Removed" and "kept" pages of fx18 come from its expected.json: only blank pages are removed (STORY-007, 23 Dec 2026), every other page is kept.
+# "Removed" and "kept" pages of pr01 come from its expected.json: only blank pages are removed (STORY-007, 23 Dec 2026), every other page is kept.
 a7_page_counts() { # prints REMOVED then KEPT
   node -e '
-    const d = JSON.parse(require("fs").readFileSync("fixtures/reports/fx18-cover-summary-blank-removed-digital/expected.json", "utf8"));
+    const d = JSON.parse(require("fs").readFileSync("fixtures/page-removal/pr01-two-blank-pages-digital/expected.json", "utf8"));
     const gone = d.pages.filter((p) => !p.must_keep && p.kind === "blank").length;
     console.log(gone); console.log(d.pages.length - gone);'
 }
@@ -180,16 +180,16 @@ a7_page_counts() { # prints REMOVED then KEPT
 # R4: the display name of a picked file must not be in the app's log. Counts the canary in the app's own process lines (a failure) and, for information, in the rest of logcat (the system and the
 # picker may log names: not ours, and not a failure). Prints counts and pids only, never a line.
 a7_canary_check() { # $1: the canary
-  local canary="$1" f="${RUNNER_TEMP:-/tmp}/logcat-canary.txt" live pids ours all rc=0
+  local canary="$1" f="${RUNNER_TEMP:-/tmp}/logcat-canary.txt" live all rc=0
   adb logcat -d -v threadtime > "${f}" 2> /dev/null || true
   live="$(adb shell pidof "${APP_ID}" 2> /dev/null | tr -d '\r' || true)"
-  pids="$(logcat_app_pids "${f}" "${live}" | tr '\n' ' ')"
-  if [ -z "${pids// /}" ]; then echo "::error title=Canary check could not run::no process id for ${APP_ID}"; rm -f "${f}"; return 2; fi
-  # shellcheck disable=SC2086
-  ours="$(awk -v pids="$(printf '%s\n' ${pids} | paste -sd, -)" -v c="${canary}" 'BEGIN { n = split(pids, a, ","); for (i = 1; i <= n; i++) ok[a[i]] = 1 } ($3 in ok) && index($0, c) { k++ } END { print k + 0 }' "${f}")"
-  all="$(grep -c -F "${canary}" "${f}" || true)"
-  echo "canary check (R4): app process id(s) ${pids}; canary lines from the app: ${ours}; in all of logcat (information only): ${all}"
-  [ "${ours}" = "0" ] || { echo "::error title=The file name is in the app's log (R4)::${ours} line(s) of the app's process hold the canary file name"; rc=1; }
+  all="$(grep -c -F -- "${canary}" "${f}" || true)"
+  echo "canary check (R4): canary lines in all of logcat (information only): ${all}"
+  logcat_app_holds "${f}" "${live}" "${canary}" || rc=$?
+  case "${rc}" in
+    1) echo "::error title=The file name is in the app's log (R4)::line(s) of the app's process hold the canary file name" ;;
+    2) echo "::error title=Canary check could not run::nothing was checked for ${APP_ID} (the reason is the line above)" ;;
+  esac
   rm -f "${f}"
   return "${rc}"
 }
@@ -249,7 +249,7 @@ a7_prepare() {
   echo "adb shim for run-as installed; su answers: $(adb shell 'su 0 id' 2> /dev/null | tr -d '\r' | cut -c1-40 || true)"
   a7_seed seed-upload-roles
   local counts
-  a7_step "page counts of fx18"
+  a7_step "page counts of pr01"
   mapfile -t counts < <(timeout 30 bash -c "$(declare -f a7_page_counts); a7_page_counts" < /dev/null)
   export REMOVED="${counts[0]}" KEPT="${counts[1]}" SIZES; SIZES="$(a7_sizes_regex)"
   export PSQL="timeout 60 psql ${SUPABASE_DB_URL}" # the driver script runs `$PSQL -c ...` unquoted: every database call has a limit
@@ -259,7 +259,7 @@ a7_prepare() {
   PATH="${ashim}:${PATH}" adb push fixtures/reports/fx22-digital-pdf-text-layer/report.pdf /sdcard/Download/fhr-warmup.pdf > /dev/null
   PATH="${ashim}:${PATH}" adb push fixtures/reports/fx22-digital-pdf-text-layer/report.pdf "/sdcard/Download/${A7_CANARY}.pdf" > /dev/null
   PATH="${ashim}:${PATH}" adb push fixtures/reports/fx21-scanned-pdf-no-text-layer/report.pdf /sdcard/Download/fhr-fixture-scan.pdf > /dev/null
-  PATH="${ashim}:${PATH}" adb push fixtures/reports/fx18-cover-summary-blank-removed-digital/report.pdf /sdcard/Download/fhr-fixture-removal.pdf > /dev/null
+  PATH="${ashim}:${PATH}" adb push fixtures/page-removal/pr01-two-blank-pages-digital/report.pdf /sdcard/Download/fhr-fixture-removal.pdf > /dev/null
   PATH="${ashim}:${PATH}" adb push fixtures/reports/fx22-digital-pdf-text-layer/report.pdf /sdcard/Download/fhr-fixture-report.pdf > /dev/null
   PATH="${ashim}:${PATH}" adb push fixtures/reports/fx20-phone-photo-jpeg/report.jpg /sdcard/Pictures/fhr-photo-1.jpg > /dev/null
   PATH="${ashim}:${PATH}" adb push fixtures/reports/fx20-phone-photo-jpeg/degraded/dim-photo.jpg /sdcard/Pictures/fhr-photo-2.jpg > /dev/null

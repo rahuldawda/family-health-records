@@ -35,11 +35,11 @@ Wording (all `w.waiting.*`, plain words, no score):
 ### S5-A6 Add a report on the web (UP-1, UP-2, UP-6 to UP-9)
 Layouts at 360, 768 and 1280 are those in `upload-and-share.md`. The plan's "UP-5" does not exist on web; UP-3 to UP-5 are Android only. Changes:
 
-**A-1. Not optimised (re-review N1, N2).** UP-7 line: "It will be saved as it was. We could not make this file smaller." Key `m.upload.notOptimised` (shared). After saving, UP-9 shows the chip "Not optimised" (word only, with `info` icon). The chip means the file was not made smaller; it is neutral, not an error.
+**A-1. Not optimised (re-review N1, N2).** UP-7 line: "It will be saved as it was. We could not make this file smaller." Key `m.upload.notOptimised` (shared). After saving, UP-9 shows the chip "Not optimised" (word only, with `info` icon). The line and the chip show only when a step failed (making the file smaller or removing blank pages): the file is then saved as it was, after active content is taken out (STORY-006 AC-10, OD-013). A file that could not get smaller without any failure says "File size: <size>. It stays about the same." and gets no chip. The chip is neutral, not an error.
 
 **A-2. Sizes and removed pages (UP-7 result card).** Three exact variants, same card at all widths:
-- Made smaller: "Made smaller: 4.2 MB to 1.1 MB." (+ "Removed 2 pages (1 blank, 1 chart). 3 pages kept." with "Show removed pages" and, per page, "Keep this page").
-- Not made smaller (a file that is already small, or the output would be larger; STORY-006 AC2): "It will be saved as it was. We could not make this file smaller." (A-1). The card is the same neutral style.
+- Made smaller: "Made smaller: 4.2 MB to 1.1 MB." (+ "2 pages removed (blank pages)." and "3 pages kept."). Only blank pages are removed (OD-041); there is no preview and no "Keep this page".
+- Not made smaller with nothing wrong (a file that is already small, or the output would be larger; STORY-006 AC2): "File size: <size>. It stays about the same." The card is the same neutral style. After a failure: the A-1 line.
 - Photos (no PDF edit): "Saved at its original size." (one string with Android, O2-B; `w.upload.photosAsIs`). No "Removed pages" line. Not an error and no chip.
 
 **A-3. File too large (TL-7).** The limit is read from config; the number is not chosen here (TL-7 sets it from measured sizes). Copy, `w.upload.tooLarge`: heading "This file is too large to add." Body "The limit is <limit> MB and this file is <size> MB. Choose a smaller file, or split it into parts and add each part." The check runs before reading (on choosing or dropping): no UP-6, nothing created. In a many-files choice the large file is listed with the same two lines and the rest continue. Actions: "Choose another file" (main), "Cancel". Icon `error` with the words; `role="alert"`; focus moves to the heading. If the limit is not known (config not loaded) the text drops the numbers: "This file is too large to add."

@@ -6,7 +6,7 @@ Pipeline facts come from `docs/architecture/DOCUMENT_PIPELINE.md` sections 4.6 (
 
 Purpose: get a paper or file into the app for the right person in as few steps as possible, show what the app did to it (smaller file, pages removed), and ask the person to confirm only what the app is unsure of.
 
-Stories: STORY-001 (file or photo), STORY-002 (camera scan, several pages), STORY-003 (share to the app), STORY-004 (many files, progress), STORY-005 (resume), STORY-006 (optimise, keep only the optimised copy), STORY-007 (remove blank, graph and summary pages, count recorded), STORY-008 (type suggested), STORY-009 and STORY-010 (duplicates), STORY-011 (date, person, lab, doctor suggestions), STORY-020 (handwritten: stored, labelled, not read), STORY-059 (who may add for whom), STORY-013 (what happens to values after saving).
+Stories: STORY-001 (file or photo), STORY-002 (camera scan, several pages), STORY-003 (share to the app), STORY-004 (many files, progress), STORY-005 (resume), STORY-006 (optimise, keep only the optimised copy), STORY-007 (remove blank pages, count recorded; graph and summary pages stay, OD-041), STORY-008 (type suggested), STORY-009 and STORY-010 (duplicates), STORY-011 (date, person, lab, doctor suggestions), STORY-020 (handwritten: stored, labelled, not read), STORY-059 (who may add for whom), STORY-013 (what happens to values after saving).
 
 ## Screens
 
@@ -85,7 +85,7 @@ Opened by the system share (ACTION_SEND or SEND_MULTIPLE). Shows "<n> file(s) re
 | No permission | Viewer: no Add button, nothing here. Member: only own person is enabled in UP-2. Caregiver and Owner: any person. A person under 18 without recorded parental consent: listed disabled "Consent needed first" (STORY-092) |
 
 ## Calm Mode variant
-Three source rows, no Import many; large shutter and "Page 3" in words; "Done" clearly labelled; UP-7 hides everything but person, "Save report", and the plain messages (removed pages are told, no decision asked: "2 pages removed (blank or graph pages)", STORY-007 AC-7); "Skip" is the default for repeats; no type chip row unless the suggestion is "Other" (then one question "What kind of report is this?" with large buttons).
+Three source rows, no Import many; large shutter and "Page 3" in words; "Done" clearly labelled; UP-7 hides everything but person, "Save report", and the plain messages (removed pages are told, no decision asked: "2 pages removed (blank pages)", STORY-007 AC-7); "Skip" is the default for repeats; no type chip row unless the suggestion is "Other" (then one question "What kind of report is this?" with large buttons).
 
 ## Accessibility
 Camera screen: the shutter, retake, use and cancel are 48 dp or larger with spoken labels; guidance is spoken once ("Page found. Hold still."); a live region announces "Page 3 captured". All counts and progress are plain text for TalkBack. File names are read in full. Focus order on UP-7: person, type, suggestions, result card, warnings, Save. At 200% font the pinned Save button never overlaps fields (scroll padding equals button height + `space.4`). No gesture-only actions (page reorder has Move earlier and Move later).

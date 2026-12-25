@@ -1,9 +1,9 @@
-# STORY-007: Remove blank, graph and summary pages automatically, never a page with lab values
+# STORY-007: Remove blank pages automatically, never a page with lab values
 
-- Requirements: REQ-004 (auto-remove blank, graph and summary pages; removed page count recorded)
+- Requirements: REQ-004 (auto-remove blank pages; graph and summary pages stay, OD-041; removed page count recorded)
 - Platforms: Android app, web app (on device)
-- Role: caregiver uploading lab PDFs that carry cover pages, blank backs and graph pages
-- Goal: unneeded pages are dropped automatically and the count is recorded
+- Role: caregiver uploading lab PDFs that carry blank backs
+- Goal: blank pages are dropped automatically and the count is recorded
 - Reason: saves storage and makes reports quicker to read, without ever losing a result
 
 ## Acceptance criteria
@@ -13,11 +13,11 @@
 | --- | --- | --- | --- |
 | AC-1 | golden | Given every fixture in `fixtures/reports/` whose `expected.json` lists pages with lab values, When page removal runs, Then every one of those pages is kept (zero tolerance: one removed value page fails the suite) | `packages/core/test/golden/STORY-007.page-removal-keeps-values.test.ts` |
 | AC-2 | golden | Given fixtures that include pages that look like summaries or graphs but hold values (marked in `expected.json`), When page removal runs, Then those pages are kept | `packages/core/test/golden/STORY-007.page-removal-keeps-values.test.ts` |
-| AC-3 | golden | Given fixtures with pages marked in `expected.json` as blank, graph-only or summary-only, When page removal runs, Then those pages are removed, and the removal rate is at least the target recorded in the pipeline config (target set from golden tests) | `packages/core/test/golden/STORY-007.page-removal-drops.test.ts` |
+| AC-3 | golden | Given fixtures with pages marked in `expected.json` as blank, graph-only or summary-only, When page removal runs, Then the blank pages are removed, at a rate of at least the target recorded in the pipeline config (target set from golden tests), and the graph-only and summary-only pages are kept (OD-041) | `packages/core/test/golden/STORY-007.page-removal-drops.test.ts`, `packages/core/test/golden/STORY-007.blank-pages-only.test.ts` |
 | AC-4 | unit | Given the page classifier cannot decide (score between the removal thresholds in `packages/core/src/extraction/thresholds.json`), When it runs, Then the page is kept | `packages/core/test/STORY-007.page-classifier.test.ts` |
 | AC-5 | unit | Given a page on which the parser finds at least one lab-value candidate (any confidence), When page removal runs, Then the page is kept regardless of its classification | `packages/core/test/STORY-007.page-classifier.test.ts` |
 | AC-6 | pgTAP | Given a document saved after 2 pages were removed, When the row is read, Then `documents.removed_page_count` = 2; for a document with no removal it is 0 | `backend/supabase/tests/STORY-007_removed_page_count.test.sql` |
-| AC-7 | UI-mobile | Given a fixture with 2 removable pages, When uploaded, Then the user sees "2 pages removed (blank or graph pages)" before saving | `e2e/mobile/STORY-007-page-removal.yaml` |
+| AC-7 | UI-mobile | Given a fixture with 2 blank pages, When uploaded, Then the user sees "2 pages removed (blank pages)" before saving (OD-041) | `e2e/mobile/STORY-007-page-removal.yaml` |
 | AC-8 | unit | Given a document where every page would be removed, When page removal runs, Then no page is removed and the document is kept whole | `packages/core/test/STORY-007.page-classifier.test.ts` |
 
 ## Edge cases

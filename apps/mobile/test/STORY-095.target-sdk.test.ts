@@ -22,8 +22,8 @@ describe('STORY-095 AC1 Android target', () => {
     expect(buildProperties().android?.compileSdkVersion).toBeGreaterThanOrEqual(36);
   });
 
-  it('STORY-095 AC1 the Android package is the placeholder dev.fhr.app that the Maestro flows use (OD-022 open)', () => {
-    expect(exp.android?.package).toBe('dev.fhr.app');
+  it('STORY-095 AC1 the Android package of the release build is the real id (OD-043)', () => {
+    expect(exp.android?.package).toBe('in.rahuldawda.familyhealth');
   });
 
   it('STORY-095 AC1 the app declares no READ_MEDIA_*, READ_EXTERNAL_STORAGE or MANAGE_EXTERNAL_STORAGE permission in the config', () => {

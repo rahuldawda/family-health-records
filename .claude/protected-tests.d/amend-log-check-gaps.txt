@@ -1,0 +1,2 @@
+# amendment script amend-log-check-gaps.mjs
+docs/testing/s5-protected-amendments/amend-log-check-gaps.mjs

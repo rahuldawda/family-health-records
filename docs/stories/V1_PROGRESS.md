@@ -1,8 +1,9 @@
 # Progress towards v1
 
-Owner: requirements-analyst. The daily report uses the numbers from this file. Last check: **24 Dec 2026, about 10:40 UTC**, `main` with PR #171 (6d06f16d) and the code of PR #174 (dbf0eb39).
-The full check was at c67b2425; since then only the cells of the merged PRs were checked.
-v1 is what OD-026 says, plus OD-036 to OD-039. The states come from reading code, tests and CI results; nobody ran the app for this count.
+Owner: requirements-analyst. The daily report uses the numbers from this file. Last count: **24 Dec 2026, about 10:40 UTC**, `main` with PR #171 (6d06f16d) and the code of PR #174 (dbf0eb39).
+The full check was at c67b2425; since then only the cells of the merged PRs were checked. On **25 Dec 2026** (`main` f2641491, with #174 to #178) no cell
+changed; only the reasons below were rewritten after the owner's decisions OD-040 to OD-044.
+v1 is what OD-026 says, plus OD-036 to OD-044. The states come from reading code, tests and CI results; nobody ran the app for this count.
 
 ## Counting rule
 - **Unit:** one story on one platform is one cell. Every cell counts 1; no weights.
@@ -120,23 +121,33 @@ END{print n" stories";split("x web android backend",p," ");for(i=2;i<=4;i++)prin
 
 - **With #171, 11 cells more:** 114 on all three; 059, 010 and 087 on web and Android; 113 and 112 backend.
 - **With #174, 12 cells more:** 102 to 107 on web and Android.
-- **All 11 cells that are left wait for an answer or a setting of the owner.** #176 (the follow-up to the layout) moves no cell.
+- **#175 to #178 move no cell.** The answers of 25 Dec 2026 move none either: a cell changes when the code is merged, not when the question is answered.
 - **Android flows** of 010, 087, 102, 107 and 114 have passed on an emulator (run 51574790312 on 150e51b6, the head of #174, all parts green).
 - STORY-118 (v1.1 at the earliest) and STORY-119 wait for the owner and are not counted.
 
-## Why a cell is N
-| Story | Cells | What is missing | Waits for |
-| --- | --- | --- | --- |
-| 007 page removal | web, Android (2) | AC3, AC7: only pages that are provably blank are removed. AC3 and REQ-004 also name graph and summary pages. After the answer the story, the app's words and the privacy text follow it | Owner: blank pages only, or the others too |
-| 117 auto-accept on | web, Android, backend (3) | The switch is off; the change that turns it on and its tests are not started | Owner: 107 (web) and 102 (Android) of 160 test values are accepted, none wrong; the agreed floor is 120. Then: every installed app has the rules of #170 |
-| 013 confident or doubtful | web, Android (2) | AC1 needs the switch. The routing and the saving are there | The same answer (117) |
-| 067 join | Android (1) | AC10: the App Link is built but off, and needs a try on a phone; the scanner inside the app is on `feat/story-067-invite-scanner` | Owner: the scanner. Release settings: package id, signing key, web address |
-| 091 consent | web, Android (2) | AC9: the texts for a managed adult and for a child have places to fill in | Owner: those texts and the privacy contact |
-| 111 install guide | Android (1) | AC7: three marked places | Owner: app name, web address. Then pictures of the real app |
+## Why a cell is N, and what makes it count (25 Dec 2026)
+The owner's answers are in (OD-040 to OD-044). **7 of the 11 cells now wait only for work of the team; 4 also need something from the owner.**
+
+| Story | Cells | Missing criterion | Must be merged | Must be done by hand | Then |
+| --- | --- | --- | --- | --- | --- |
+| 007 page removal | web, Android (2) | AC3, AC7 | OD-041 in REQ-004, the story, the app's words and the tests: only blank pages are removed, and nothing says "graph pages" | Nothing | 161 |
+| 117 confident values | web, Android, backend (3) | AC1 to AC6: the switch is off | One PR with the migration that turns the switch on, the pgTAP file, the web and Android flows, the changed tests that expect "off", the floor of G28 (107 and 102, none wrong) with its output, and security's confirmation | After the merge: see that the backend deploy passed. No release is needed | 164 |
+| 013 confident or doubtful | web, Android (2) | AC1: accepted without a person | Nothing of its own: the PR of 117 | Nothing | 166 |
+| 091 consent | web, Android (2) | AC9: open places in the texts for a managed adult and for a child (the region of the file storage; the name and email of the contact) | New text versions without an open place. The contact itself is never in git (OD-044): the text says where the app shows it. The check with `FHR_RELEASE_GATES=1` passes | **Owner:** approves the texts before the merge, and confirms the storage region | 168 |
+| 111 install guide | Android (1) | AC7: two marked places | The web address and the pictures in the guide. The check with `FHR_RELEASE_GATES=1` passes | **Owner:** gives the web address (it comes with the Cloudflare project). **Team:** pictures of the finished app on an emulator, with invented names | 169 |
+| 067 join | Android (1) | AC10, v1 part: the App Link is built but off | The package id of OD-043, and a step in `deploy-web.yml` that publishes `/.well-known/assetlinks.json` | **Owner:** makes the Cloudflare project and the signing key, and sets `WEB_ORIGIN` and `ANDROID_APP_LINK_CERT_SHA256`. **Then:** the web app is deployed and `release.yml` makes the signed APK, which needs every release setting, the sign-offs of compliance and rows 091 and 111. On a real phone a link tapped in WhatsApp opens the invite screen | 170 |
+
+"Then" is the total if the rows are finished in this order. 067 is last for a reason: the release run stops while 091 or 111 is not finished.
+For the same reason the pictures cannot come from the APK of that run; they come from a build of the same code on an emulator.
+
+**How the rule is read for these cells**
+- 091 and 111 count when the text is merged and the release-only check passes on `main`. The sign-off lines of compliance, the two contact secrets and
+  the publishing of the texts are needed for the release, not for the cell.
+- 067 counts only after the try on a phone (team lead, 25 Dec 2026). The setting is part of what ships, and no automated test shows a tap in WhatsApp.
+- 007: the privacy text must say the same as the app before the release. No criterion of STORY-007 names it, so it does not hold the cell.
+- The scanner inside the app (OD-042, v1.1) no longer holds a cell. The share of v1 does not change by that: the App Link holds the same cell.
 
 **Checked and not held against a cell:** shared functions that no app calls, where the app does the same job with other tested code (for example
 the chart layout of STORY-026 and the emergency card of STORY-051); and STORY-099, whose storage routing runs in the backend.
-**Known faults that no v1 criterion names,** so no cell is lost for them (STATUS.md, "Known limits"): large text on "Check this value" and the Undo message.
-**One open reading:** STORY-028 AC1 asks for "the printed range" on Home. For a range that the app could not read, such as "< 150 / > 499", Home shows
-"No range on report" and not the printed words. The design contract (S5-B8) allows it, so the two cells count; read strictly they do not, and the total is 157 (92%). Since #176 the printed words are shown there, so this reservation is gone.
+**Known faults that no v1 criterion names,** so no cell is lost for them: see STATUS.md, "Known limits". The two about large text were fixed by #176.
 **Not checked:** owner settings, provider accounts, and how anything behaves on a real phone.

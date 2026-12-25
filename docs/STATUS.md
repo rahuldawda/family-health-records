@@ -61,7 +61,7 @@ Waiting for the owner: `feat/story-067-invite-scanner`, `fix/story-051-offline-e
 
 ## Known limits of what is built
 - **Values without a check** (switch off): with the rules now built, on the synthetic set of 160 expected values, 107 are accepted on the web and 102 on Android, none of them wrong. The agreed floor is 120.
-- **Page removal:** only pages that are provably blank are removed. REQ-004 also names graph and summary pages, and the app and the privacy text still do too.
+- **Page removal:** only pages that are provably blank are removed; graph and summary pages stay (OD-041). The privacy text still names graph and summary pages until compliance's new version is approved.
 - **A printed range that the app cannot read,** such as "< 150 / > 499": the app shows the printed words and no status; the key of the chart keeps "No range on report" until the owner has chosen other words.
 - **A "Yes" that could not be saved** is reported on the next value's screen, under its answers, so someone at the top of it does not see it at once. The value stays in "Values to check" (accepted for v1, design section 159).
 - **A misread printed range** cannot be corrected in the app in v1; the number can.
@@ -97,7 +97,6 @@ Step by step: [OWNER_RELEASE_SETUP.md](OWNER_RELEASE_SETUP.md). No agent can do 
 ## Open owner decisions
 - **Automatic acceptance:** the floor of 120 of 160 is not reached with the safe rules (above). Keep the switch off until reading improves, or accept the lower share?
   OD-006 says floors are only ever raised. Correcting is on `main` (#171); every installed app also needs a version with these rules.
-- **Page removal:** only blank pages (built), or graph and summary pages too, as REQ-004 says? Every rule tried for those also removed pages with patient information.
   The sentences in the app and the privacy text change with the answer.
 - **Invite scanner inside the app:** Google's scanner sends technical data to Google, which the rule against third-party analytics may not allow. Allow it, build our own with
   camera permission, or leave it to v1.1 (the phone's camera app reads the same code)?

@@ -55,6 +55,7 @@ Variants: expired "This invite has expired; ask for a new one"; used "This invit
 After a Google sign-in that has no invite or membership. Title "This app is invite-only". Body "Ask your family for an invite link" (STORY-086). Main button "Back" returns to SI-1. No account was created; say so: "We did not save anything about you." Add a short how-to under the body: "Have a link? Open the link in the message your family sent you, or choose I have an invite link or QR code on the first screen." (button "I have an invite link" opens SI-10). "How do I get an invite?" expandable text: "Ask the owner of your family to make one: they open More, Family, Invite someone, and send you the link or show you the QR code." Nothing else offered (no "request invite").
 
 ### SI-10 Use an invite (scan or paste)
+**v1: paste only (OD-042, owner, 25 Dec 2026).** The scanner inside the app and its camera permission are v1.1; in v1 the phone's own camera app reads the code. So in v1 the button on SI-1 and SI-4 says "I have an invite link", as built. What follows about scanning is for v1.1.
 Reached from SI-1 and SI-4. Regions: title "Use an invite"; main button "Scan the QR code" (56 dp, icon qr_code_scanner; opens the in-app scanner with the camera permission shown first as in UP-3 copy, and a live label "Point the camera at the QR code"); outlined button "Paste the link" which shows a field "Invite link" (label above, 56 dp) with the Paste action from the clipboard and a button "Continue"; helper text "Your family's owner can show you the QR code or send you the link." Both paths end at SI-2. A link that is not an invite: "This is not an invite link." If the camera is denied: "The camera is off for this app. You can paste the link instead." with "Open phone settings".
 Keys `m.signin.use.*`. Standard sizes as SI-1.
 
@@ -98,4 +99,4 @@ Focus order follows reading order; first focus is the screen title. Buttons 56 d
 - OD-019 (decided 19 Dec 2026): real Google sign-in is checked by the owner each release; CI uses a stand-in provider. No design impact.
 - OD-010 (decided 19 Dec 2026): owner transfer, FS-10 (reached from the leave and delete screens).
 - Cancelling an open invite is not in the PRD and not designed; invites expire after 7 days (O3).
-- OD-022 (app name and package id) is still OPEN: SI-1 uses the working name.
+- The app name is decided: "Family Health Records" (OD-043, 25 Dec 2026). SI-1 already uses it.
