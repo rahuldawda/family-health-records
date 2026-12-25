@@ -142,6 +142,8 @@ export function otherSpecimens(text: string): string[] {
 /** The whole line is a panel heading the clinical list knows. */
 export const isPanelHeading = (text: string): boolean => panelHeadingKeys.has(nameKey(text));
 let nameWords: Set<string> | undefined;
+/** Every printed test name the dictionary and the context rules know, as `nameKey` writes it. */
+export const testNameKeys = (): string[] => [...vocabularyList, ...rulesByName.keys()];
 /** A line that shares a word with any test name may be the other half of one. */
 export function mayBePartOfName(text: string): boolean {
   nameWords ??= new Set([...vocabularyList, ...rulesByName.keys()].flatMap((n) => n.split(' ')).filter((w) => w.length >= 2));

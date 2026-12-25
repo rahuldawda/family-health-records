@@ -1,6 +1,7 @@
 // S5-A2 (STORY-012, STORY-015, STORY-016, STORY-018): the rows of one text-layer page, as printed. Pure: no I/O, no logging, nothing read from outside the page it is given.
 // A row is kept only with a dictionary marker, or with a recognised unit and a printed range (DOCUMENT_PIPELINE 6.6). Nothing is guessed: a range that is not printed stays null,
 // "Nil" is text and never 0, and a name the dictionary does not print is kept with marker_code null. Contract: docs/testing/s5/S5-A2.md.
+import { isColumnLine, isContactLine, isCoverNotice, isExplainedHeading, isIgnoredPhrase, isKnownHeading, isKnownSampleLine, isLaboratoryName, isOrganisationLine, isPatientLine, isSignature, namesTests, saysBloodSample } from './known-context.ts';
 import { isPanelHeading, matchMarker, mayBePartOfName, nameKey, otherSpecimens } from './matching.ts';
 import { dictEntries, entryOf, foldUnit, rangeScaleMismatch } from './units.ts';
 
@@ -29,8 +30,8 @@ export interface ParsedRow {
   held: boolean;
 }
 /** What one page hands to the next: the document title, the panel a table continues under, and the names of the rows seen so far (the report's other names). */
-export interface PageState { title: string | null; panel: string | null; reportNames: string[]; /** The last line that named another specimen; only a sample line naming blood ends it, never a heading. */ sample: string | null; /** Under a "previous" or "control" heading. */ held: boolean }
-export const emptyState = (): PageState => ({ title: null, panel: null, reportNames: [], sample: null, held: false });
+export interface PageState { title: string | null; panel: string | null; reportNames: string[]; /** The last line that named another specimen; only a sample line naming blood ends it, never a heading. */ sample: string | null; /** Under a "previous" or "control" heading. */ held: boolean; /** A page with no result row carried a line that is not known (the apps' read). */ unknown: boolean }
+export const emptyState = (): PageState => ({ title: null, panel: null, reportNames: [], sample: null, held: false, unknown: false });
 
 // ---------- shapes (formatting only: no medical value is written here)
 // digit grouping: Western (120,000) or Indian lakh and crore (1,20,000, 12,34,567); the first group never starts with 0 (so "0,200" is a decimal comma, not 200), and a comma anywhere
@@ -53,6 +54,8 @@ const RE_PAGE_FOOTER = /\bpage\s+\d+\s*(?:of|\/)\s*\d+\b/i;
 const HEADER_TEST = /^(?:test|tests|test name|investigation|parameter)$/i;
 const HEADER_RESULT = /^(?:result|results|value|observed value)$/i;
 const RE_REF_LABEL = /^ref(?:erence)?\.?:?$/i;
+/** A name that ends here goes on somewhere else. */
+const RE_HALF_NAME = /[,/&(\u2013-]\s*$/;
 const RE_SAMPLE_LINE = /^(?:sample|specimen)(?:\s+type)?\s*[:-]?(?:\s|$)/i;
 const RE_PREVIOUS_OR_CONTROL = /\b(?:previous|control|last visit|(?:last|past|prior|earlier) results?)\b/i;
 /** Old, historical or QC results said in any line, however long (security N3). "previous reports" alone is a footer's advice and is not one of them. */
@@ -238,7 +241,7 @@ function structureOf(items: TextItem[]): Structure | null {
 }
 
 // ---------- the page
-interface Line { y: number; items: TextItem[]; virtual: boolean }
+interface Line { y: number; items: TextItem[]; virtual: boolean; /** A card with a line that is neither its name, value nor unit. */ odd?: boolean }
 interface HeaderLine { y: number; starts: number[] }
 
 const bottom = (i: TextItem): number => i.y + i.h;
@@ -283,7 +286,7 @@ function cardLines(items: TextItem[]): { lines: Line[]; used: Set<TextItem> } {
       const unit = rest.filter((i) => i !== value);
       const ordered = [name, value, ...(flag ? [flag] : []), ...unit.sort((a, b) => a.y - b.y), ...sameRow.sort((a, b) => a.x - b.x)];
       for (const i of [...inCard, ref, ...sameRow]) used.add(i);
-      lines.push({ y: name.y + name.h, items: ordered, virtual: true });
+      lines.push({ y: name.y + name.h, items: ordered, virtual: true, odd: unit.some((i) => !isUnitSpan(i.text.trim())) });
     }
   }
   return { lines, used };
@@ -302,7 +305,7 @@ interface Orphan { text: string; x: number; y: number }
 
 /** A line about one line above or below the row, in its name column, that may be the rest of its name (security H-B): 'split' when it shares a word with a test name, 'beside' otherwise.
  *  A known panel heading with a clear gap is only a heading. */
-function neighbour(r: RawRow, orphans: readonly Orphan[], headers: readonly HeaderLine[]): 'split' | 'beside' | null {
+function neighbour(r: RawRow, orphans: readonly Orphan[], headers: readonly HeaderLine[], rows: readonly RawRow[]): 'split' | 'beside' | null {
   if (r.virtual) return null;
   const name = r.s.items[0]!;
   const h = name.h > 0 ? name.h : 10;
@@ -312,7 +315,13 @@ function neighbour(r: RawRow, orphans: readonly Orphan[], headers: readonly Head
     // about three text heights: the halves of a name are not always set close (security re-review, H-B).
     // Inside the same table, above the name, a little more (N4, 3.4 heights); below it, or above the column header, that far is a section's heading.
     const sameTable = o.y < name.y && !headers.some((l) => l.y > o.y + 1 && l.y < name.y);
-    if (Math.abs(o.x - name.x) > 25 || dy > (sameTable ? 3.5 : 3) * h) continue;
+    // STORY-117: a half may also be indented as far as the name column goes, or stand any distance above with no other row between; there, only a known panel or title explains it
+    const near = Math.abs(o.x - name.x) <= 25 && dy <= (sameTable ? 3.5 : 3) * h;
+    if (!near) {
+      const column = o.x >= name.x - 25 && o.x <= Math.max(name.x + 25, Math.min(...r.s.valueRects.map((v) => v.x)) - NAME_GAP);
+      const alone = sameTable && !rows.some((x) => x !== r && x.seg === r.seg && x.lastY > o.y + 1 && x.lastY < bottom(name) - 1);
+      if (!column || !(dy <= 3 * h || alone) || isExplainedHeading(o.text)) continue;
+    }
     const heading = isPanelHeading(o.text);
     if (heading && dy >= 1.5 * h) continue;
     if (!heading && mayBePartOfName(o.text)) return 'split';
@@ -463,11 +472,57 @@ export function cutAtPageBreak({ row, starred }: Pick<OpenRange, 'row' | 'starre
   return { ...row, flag_printed: starred ? null : row.flag_printed, ref_range_text: words === null || words.length > MAX_RANGE_TEXT ? words : cut(words), ref_low: null, ref_high: null, range_scale_mismatch: false, range_continues: true };
 }
 
+/**
+ * STORY-117: a line above a row that is not positively known holds the rows under it. Known: a heading of panels, tests and title words; a column head; the laboratory's name or address at
+ * the top of the page and the patient's block, both only above the first row; a band or a note that belongs to the row just above; a footer. A line below the last row holds the next page.
+ * A page with no row at all (a divider, a cover) with such a line holds the pages after it, until one prints a heading of tests or a blood sample above its own table.
+ */
+function holdUnderUnknown(raws: RawRow[], plain: readonly { y: number; seg: number | null; items: TextItem[] }[], wrapped: ReadonlySet<TextItem>, page: PositionedText, state: PageState, patient: readonly string[]): void {
+  const rowTop = (r: RawRow): number => Math.min(...r.s.items.map(bottom));
+  const first = Math.min(...raws.map(rowTop));
+  const lines = plain.map((line) => { const items = line.items.filter((i) => !wrapped.has(i)); return { ...line, items, text: textOf(items) }; }).filter((l) => l.items.length > 0);
+  const block = (text: string): boolean => isPatientLine(text, patient) || isContactLine(text);
+  // the laboratory's name: two words of an organisation, or at the top of the page over its address or the patient's block; a lone "... Lab" right over a table is a section
+  const letterhead = (text: string, index: number): boolean => isLaboratoryName(text)
+    || (index < 3 && isOrganisationLine(text) && lines.slice(index).some((l) => l.y <= first && (block(l.text) || l.items.some((i) => block(i.text)))));
+  const known = (l: (typeof lines)[number], index: number): boolean => RE_PAGE_FOOTER.test(l.text) || isColumnLine(l.text) || isKnownSampleLine(l.text) || isSignature(l.text) || isIgnoredPhrase(l.text)
+    || (/[a-z]/i.test(l.text) && isBandShaped(l.text))
+    || (l.y < first && (block(l.text) || letterhead(l.text, index) || l.items.every((i) => block(i.text) || letterhead(i.text, index))));
+  const short = (text: string): boolean => text.length <= 60 && (!/[.]$/.test(text) || text.split(/\s+/).length <= 4);
+  const foot = (y: number): boolean => y > page.height * 0.9;
+
+  if (raws.length === 0) {
+    if (lines.some((l, index) => short(l.text) && !foot(l.y) && !known(l, index) && !isKnownHeading(l.text) && !isCoverNotice(l.text))) state.unknown = true;
+    return;
+  }
+  // the hold of an earlier page ends at this page's own heading of tests or blood sample, above its first table
+  if (state.unknown && lines.some((l) => l.y < first && (namesTests(l.text) || saysBloodSample(l.text)))) state.unknown = false;
+  if (state.unknown) for (const r of raws) r.held = true;
+  for (const [index, line] of lines.entries()) {
+    const { items, text } = line;
+    if (known(line, index)) continue;
+    const trailing = !raws.some((r) => rowTop(r) > line.y) && !foot(line.y);
+    if (isKnownHeading(text)) {
+      // a test's name alone below the last row may be the first half of a name on the next page
+      if (trailing && !isExplainedHeading(text)) state.held = true;
+      continue;
+    }
+    const above = raws.filter((r) => r.lastY <= line.y + 1 && (line.seg === null || r.seg === line.seg)).sort((a, b) => b.lastY - a.lastY)[0];
+    if (above !== undefined) {
+      const near = line.y - above.lastY <= RANGE_NEXT_LINE && otherSpecimens(text).length === 0;
+      if (near && (isBandShaped(text) || items.every(finishes) || RE_NAME_NOTE.test(text) || (above.s.rangeX !== null && items.every((i) => i.x >= above.s.rangeX! - 3)))) continue;
+    }
+    const under = raws.filter((r) => rowTop(r) > line.y && (line.seg === null || r.seg === line.seg));
+    for (const r of under) r.held = true;
+    if (under.length === 0 && trailing && short(text)) state.held = true;
+  }
+}
+
 /** The rows of a page and the state the next page continues from; null when the page cannot be read (not an object, items not a list, a bad box). Never throws. */
-export function readPage(page: unknown, carry?: PageState): { rows: ParsedRow[]; state: PageState; open: OpenRange[] } | null {
+export function readPage(page: unknown, carry?: PageState, /** The apps' read (values.ts) gives the patient's name, as `nameKey` words: every line above a row must then be known. */ knownContext: readonly string[] | null = null): { rows: ParsedRow[]; state: PageState; open: OpenRange[] } | null {
   try {
     if (!valid(page)) return null;
-    const state: PageState = { title: carry?.title ?? null, panel: carry?.panel ?? null, reportNames: [...(carry?.reportNames ?? [])], sample: carry?.sample ?? null, held: carry?.held === true };
+    const state: PageState = { title: carry?.title ?? null, panel: carry?.panel ?? null, reportNames: [...(carry?.reportNames ?? [])], sample: carry?.sample ?? null, held: carry?.held === true, unknown: carry?.unknown === true };
     const orphans: Orphan[] = [];
     // a sample named below the table (H-A): the rows above it with no sample stated for them are of that sample
     let bloodStated = false; let namedLater: string | null = null;
@@ -491,6 +546,9 @@ export function readPage(page: unknown, carry?: PageState): { rows: ParsedRow[];
     };
 
     const raws: RawRow[] = [];
+    // STORY-117: every part of a line that is no row, to ask below whether it is known
+    const plain: { y: number; seg: number | null; items: TextItem[] }[] = [];
+    const wrapped = new Set<TextItem>();
     const panels: (string | null)[] = [state.panel];
     const lastRow: (RawRow | null)[] = [];
     for (const line of lines) {
@@ -524,6 +582,10 @@ export function readPage(page: unknown, carry?: PageState): { rows: ParsedRow[];
         // old and control results stay held to the end of the file: no heading ends them
         if (short && RE_PREVIOUS_OR_CONTROL.test(whole)) state.held = true;
       }
+      if (!line.virtual) {
+        if (structures.every((x) => x === null)) plain.push({ y: line.y, seg: null, items: line.items });
+        else segs.forEach((seg, s) => { if (seg.length > 0 && !structures[s]) plain.push({ y: line.y, seg: s, items: seg }); });
+      }
       segs.forEach((seg, s) => {
         if (seg.length === 0) return;
         const st = structures[s];
@@ -531,7 +593,7 @@ export function readPage(page: unknown, carry?: PageState): { rows: ParsedRow[];
           const panel = panels[s] ?? panels[0] ?? null;
           const section = [...new Set([state.title, panel].filter((x): x is string => !!x))].join(' ');
           const headings = [state.sample, state.title, panel].filter((x): x is string => !!x);
-          const raw: RawRow = { s: st, section, panel, lastY: line.y, seg: s, headings, held: state.held || explained, virtual: line.virtual };
+          const raw: RawRow = { s: st, section, panel, lastY: line.y, seg: s, headings, held: state.held || explained || line.odd === true, virtual: line.virtual };
           raws.push(raw); lastRow[s] = raw;
           if (state.sample === null && !bloodStated) unstated.push(raw);
           return;
@@ -541,6 +603,7 @@ export function readPage(page: unknown, carry?: PageState): { rows: ParsedRow[];
         const text = seg[0]!.text;
         const prev = lastRow[s] ?? null;
         if (prev && line.y - prev.lastY <= 13 && isNameWrap(seg[0]!, prev.s)) {
+          wrapped.add(seg[0]!);
           prev.s.name = `${prev.s.name} ${text}`; prev.s.rects.push({ x: seg[0]!.x, y: seg[0]!.y, w: seg[0]!.w, h: seg[0]!.h }); prev.lastY = line.y;
           return;
         }
@@ -575,21 +638,29 @@ export function readPage(page: unknown, carry?: PageState): { rows: ParsedRow[];
     }
 
     const names = [...state.reportNames, ...raws.map((r) => r.s.name)];
+    // the gate (DOCUMENT_PIPELINE 6.6): a marker, or a unit with a printed range; a numeric marker also needs a unit or a range. A name the dictionary knows but cannot decide (a bare
+    // "Glucose" with no section cue, "Neut" with no unit) is kept with marker_code null, so it reaches review and does not vanish.
+    const gated = raws.map((r) => {
+      const s = r.s;
+      const beside = neighbour(r, orphans, headers, raws);
+      const matched = matchMarker(s.name, { section: r.section, unit: s.unit_text, reportNames: names, headings: r.headings });
+      const m = beside === 'split' && matched.marker_code !== null ? { marker_code: null, review: true, suggestion: null, reason: 'split_name' } : matched;
+      const entry = m.marker_code ? entryOf(m.marker_code) : undefined;
+      const undecided = m.marker_code === null && /^(?:no_context|context_conflict|ambiguous_name|unit_conflict|split_name)$/.test(m.reason);
+      const kept = !(m.marker_code === null && !undecided && !(s.unit_text !== null && s.ref_range_text !== null))
+        && !(entry && entry.value_type === 'numeric' && s.unit_text === null && s.ref_range_text === null && !s.unreadable);
+      return { r, beside, m, entry, kept };
+    });
+    // STORY-117: a line that yields no value is a line like any other ("Day 1", "January 2025")
+    const dropped = gated.filter((g) => !g.kept && !g.r.virtual).map((g) => ({ y: g.r.lastY, seg: g.r.seg, items: g.r.s.items }));
+    if (knownContext !== null) holdUnderUnknown(gated.filter((g) => g.kept).map((g) => g.r), [...plain, ...dropped].sort((a, b) => a.y - b.y), wrapped, page, state, knownContext);
     const rows: ParsedRow[] = [];
     // the lowest result of each column, when its range has limits
     const foot = new Map<number, OpenRange | null>();
-    for (const r of raws) {
+    for (const { r, beside, m, entry, kept } of gated) {
+      if (!kept) continue;
       const s = r.s;
-      const beside = neighbour(r, orphans, headers);
-      const matched = matchMarker(s.name, { section: r.section, unit: s.unit_text, reportNames: names, headings: r.headings });
-      const m = beside === 'split' && matched.marker_code !== null ? { marker_code: null, review: true, suggestion: null, reason: 'split_name' } : matched;
       const code = m.marker_code;
-      const entry = code ? entryOf(code) : undefined;
-      // the gate (DOCUMENT_PIPELINE 6.6): a marker, or a unit with a printed range; a numeric marker also needs a unit or a range. A name the dictionary knows but cannot decide (a bare
-      // "Glucose" with no section cue, "Neut" with no unit) is kept with marker_code null, so it reaches review and does not vanish.
-      const undecided = code === null && /^(?:no_context|context_conflict|ambiguous_name|unit_conflict|split_name)$/.test(m.reason);
-      if (code === null && !undecided && !(s.unit_text !== null && s.ref_range_text !== null)) continue;
-      if (entry && entry.value_type === 'numeric' && s.unit_text === null && s.ref_range_text === null && !s.unreadable) continue;
       // a range in another scale than the value: no bounds, so no High or Low comes from it; the printed words stay, and so does the laboratory's own letter
       const scaled = rangeScaleMismatch(code, s.unit_text, s.ref_range_text, s.ref_low, s.ref_high);
       const low = scaled ? null : s.ref_low; const high = scaled ? null : s.ref_high;
@@ -603,7 +674,7 @@ export function readPage(page: unknown, carry?: PageState): { rows: ParsedRow[];
         unit_text: s.unit_text, ref_range_text: s.reversed ? null : s.ref_range_text, ref_low: low, ref_high: high, range_scale_mismatch: scaled, range_continues: r.rangeContinues === true, flag_printed: flag, value_unreadable: s.unreadable, range_reversed: s.reversed, page: page.page,
         bbox: toBox(s.rects, page), value_bbox: toBox(s.valueRects, page), panel: r.panel,
         match: { reason: m.reason, review: m.review, misspelling, suggestion: m.suggestion },
-        held: r.held || otherNamed || beside !== null,
+        held: r.held || otherNamed || beside !== null || RE_HALF_NAME.test(s.name),
       };
       rows.push(row);
       foot.set(r.seg, s.rangeX !== null && !s.reversed && hasLimits(s.ref_range_text, row.ref_low, row.ref_high) ? { row, valueLeft: Math.min(...s.valueRects.map((v) => v.x)), rangeX: s.rangeX, starred: s.flag === '*' } : null);

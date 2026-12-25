@@ -158,6 +158,27 @@ Before it goes on, all of these must be true. State on 25 Dec 2026 (branch `feat
    **M-B, Medium if switched on.** Under "PREVIOUS RESULTS" a sub-heading such as "ELECTROLYTES" ends the hold (`parse.ts:329`). "LAST VISIT RESULTS" is not on the list.
    Fix: a panel heading must not end a "previous" or "control" hold; add the wording.
 
+**The "positively known" rules (security re-test of STORY-117, 25 Dec 2026).** A value goes in without a check only when its context is known; anything unknown waits (`known-context.ts`,
+`parse.ts` `holdUnderUnknown`, `certain-file.ts`; tests `STORY-117.known-context`). This is what the code and its tests do; security's re-test of it is not recorded here.
+
+- **Sample.** A label that names anything but blood, serum or plasma, or a sentence about a sample in words other than the standard ones, anywhere in the file, holds the file.
+  So does a line labelled source, fluid, site or type/nature of the material that does not say blood, and a line that is only words of the specimen list (`specimen-words.json`). That list
+  holds no bile or gastric juice: alone on a line, those are not caught.
+- **Lines above a row.** Only a heading of panels and tests, a column head, the laboratory's name or address, the patient's block with values that fit their labels, a band or note of the row above,
+  a signature or a footer. A line at the foot of a page holds the next page. A page with no result row and such a line holds the later pages until one prints a heading of tests or a blood sample
+  above its own table (team lead's rule).
+- **Name and patient.** A neighbouring text that may be half of the name and is not explained holds; so do two dates of birth or two patient numbers.
+
+**Why the rule on lines above a row runs in the apps' read only** (`readLayouts`, which both apps use; team lead's decision, 25 Dec 2026). It is a whole-read rule like `certain-file.ts`: it needs
+the patient's name from the whole file, and nothing in the apps saves a value by any other read. **The STORY-013 golden floor (`extractValues`, at least 75 percent of the expected values) does not
+see this rule.** Run for every caller of the parser, an earlier build of it accepted 115 of 160 there, under that floor of 120: two rows of `fx14` page 2 (a summary under a sentence) and four of
+`fx16` (a trend page), rows the apps' read holds or does not count for other reasons, so the app path kept 107 and 102. What guards this rule's accepted count is `STORY-117.auto-accept-app-path`
+(web and Android).
+
+**Known limits, not closed.** Above the first table, "... Lab" or "... Clinic" at the very top of a page over the patient's block is taken as the laboratory's name; a "Dr." and a name after
+"Referred by" is not checked against anything; "Sample collected at <words>" takes the words as a place unless they name a specimen. A sentence that names a body material without the words sample,
+specimen or material, below the table or on a later page, is not read. No real report has been measured; such reports will wait more often than the fixtures.
+
 The other conditions of STORY-117 ("Before this PR may merge"):
 
 - STORY-108 is on `main` and the apps read and save values; the other-sample and other-person cases N1 to N5 and N7 have tests that pass (`STORY-108.wrong-sample-person`,

@@ -1,6 +1,8 @@
 // S5-A12 (STORY-108): from the pages of a report to the rows of `lab_values`. Pure: nothing is logged (a line here could carry a name or a value) and nothing is kept.
 // The database limits each column; a field is never cut to fit (only the source line `raw_text`, which is context): a row that does not fit is left out and counted, so the person is told.
 import { parseDocumentYielding, type ExtractedValue } from './extract.ts';
+import { nameKey } from './matching.ts';
+import { namesAnotherMaterial, namesAnotherSample } from './known-context.ts';
 import { namesThatHold, twoDatesOfOneKind } from './metadata.ts';
 import { certainPages } from './certain-file.ts';
 import type { Thresholds } from './route.ts';
@@ -43,10 +45,15 @@ const linesText = (p: PositionedText): string => {
   }).join('\n');
 };
 
+/** STORY-117: the words of the one patient name the file holds, so that a line of the patient's block can be told from a heading. */
+const patientWords = (pages: PositionedText[]): string[] => { const names = namesThatHold(pages.map(linesText)); return names.length === 1 ? nameKey(names[0]!).split(' ') : []; };
+
 /** What only the whole file shows (security M-A, M-B): two patients hold everything; one test printed with two different values holds each of them. */
 function heldByTheFile(values: ExtractedValue[], pages: PositionedText[], unreadPages: number): ExtractedValue[] {
   const texts = pages.map(linesText);
-  if (namesThatHold(texts).length > 1 || twoDatesOfOneKind(texts)) return values.map(waits);
+  // STORY-117: a sample named anywhere in the file that is not read as blood, serum or plasma (a line, or one of its cells)
+  const said = [...texts.flatMap((t) => t.split('\n')), ...pages.flatMap((p) => p.items.map((i) => i.text))];
+  if (namesThatHold(texts).length > 1 || twoDatesOfOneKind(texts) || namesAnotherSample(said) || namesAnotherMaterial(texts.flatMap((t) => t.split('\n')))) return values.map(waits);
   // whose and of which day, for the file and then for each page (certain-file.ts)
   const certain = certainPages(pages.map((p, i) => ({ page: p.page, text: texts[i]!, rows: values.filter((v) => v.page === p.page && v.marker_code !== null).map((v) => v.raw_text), pictures: p.images === undefined || p.images.length > 0 })), unreadPages);
   values = values.map((v) => (certain.has(v.page) ? v : waits(v)));
@@ -59,7 +66,7 @@ function heldByTheFile(values: ExtractedValue[], pages: PositionedText[], unread
 export async function readLayouts(layouts: PageLayouts, thresholds?: Thresholds): Promise<ReadResult | null> {
   const { pages, metadata } = layouts;
   if (pages.length === 0) return null;
-  const parsed = await parseDocumentYielding(pages, { source: 'digital', metadata, thresholds });
+  const parsed = await parseDocumentYielding(pages, { source: 'digital', metadata, thresholds, knownContext: patientWords(pages) });
   if (parsed.unreadable.length >= pages.length) return null;
   const sources = parsed.sources.map((s): PageTextSource => (s === 'digital' ? 'text_layer' : 'embedded_ocr'));
   const scanned = pages.filter((p) => !parsed.unreadable.includes(p.page) && p.items.every((i) => i.text.trim() === '') && (p.images === undefined || p.images.length > 0)).length;

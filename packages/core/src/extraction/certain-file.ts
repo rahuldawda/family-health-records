@@ -37,6 +37,7 @@ const BAND = /\b(?:male|female)s?\b\s*[:\u2013-]?\s*(?:[<>\u2264\u2265]|\d+(?:\.
 const TREND = /\b(?:trends?|comparative|comparison|cumulative|results? over time|compare|serial results?|progress report|visit \d+)\b|^(?:result |test )?history$|^(?:earlier|old|last) reports?\b|^baseline(?: (?:report|results?|values?))? ?:?$|^follow[ -]?up(?: (?:report|results?|values?))? ?:?$/i;
 /** "14 / 03 / 2026" is a date too. */
 const SPACED_DATE = /(\d)[ \t]*([/.-])[ \t]*(\d{1,2})[ \t]*\2[ \t]*(\d{4})(?!\d)/g;
+const PATIENT_NUMBER = /\b(?:patient (?:id|no|number)|uhid|mrn)\b\W*([a-z]*[-/]?\d[\w/-]*)/gi;
 const BARE_DATE = /\b(?:date|dated)\s*[:-]?\s*$/i;
 const NAME_SHAPE = /^\p{Lu}[\p{L}'.]*(?:\s+\p{Lu}[\p{L}'.]*){1,3}$/u;
 const AFTER_PATIENT = new Set(['id', 'no', 'number', 'name', 'information', 'info', 'details', 'detail', 'copy', 'report', 'type', 'age', 'sex']);
@@ -109,12 +110,15 @@ export function certainFile(pageTexts: readonly string[], unreadPages = 0): Unce
   // a word for a child anywhere on a line with the name, in one place and not in another
   const child = new Set(pageTexts.flatMap((t) => t.split('\n')).filter((l) => carriesName(tokens(l)) && !prose(l)).map((l) => CHILD.test(l)));
   if (child.size > 1) return 'name';
-  const ages = new Set<string>(), sexes = new Set<string>(), days = noDays();
+  // STORY-117 M-A: one name with two dates of birth or two patient numbers is two people
+  const ages = new Set<string>(), sexes = new Set<string>(), births = new Set<string>(), ids = new Set<string>(), days = noDays();
   for (const page of pageTexts) {
     for (const raw of page.split('\n')) {
       const line = tidy(raw).replace(SPACED_DATE, '$1$2$3$2$4');
       if (line === '') continue;
       const words = tokens(line);
+      for (const m of line.matchAll(DATE)) if (BIRTH.test(line.slice(Math.max(0, m.index - 20), m.index))) births.add(parseDate(m[0]) ?? m[0]);
+      for (const m of line.matchAll(PATIENT_NUMBER)) ids.add(m[1]!.toLowerCase());
       // dates first, so that their numbers are not read as ages or years
       if (!readDays(line, days)) return 'date';
       const rest = line.replace(DATE, ' ');
@@ -134,7 +138,7 @@ export function certainFile(pageTexts: readonly string[], unreadPages = 0): Unce
       if (NAME_SHAPE.test(bare) && words.some((w) => w.length > 2) && !carriesName(words) && !words.some((w) => NOT_A_NAME.has(w)) && !isPanelHeading(bare) && matchMarker(bare, { section: '', unit: null, reportNames: [] }).marker_code === null) return 'person_like';
     }
   }
-  if (ages.size > 1 || sexes.size > 1) return 'person_like';
+  if (ages.size > 1 || sexes.size > 1 || births.size > 1 || ids.size > 1) return 'person_like';
   return theDay(days) === null ? 'date' : null;
 }
 
