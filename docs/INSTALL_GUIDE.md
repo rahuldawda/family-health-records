@@ -74,7 +74,9 @@ Your invite is a link in a message. It works once, and only for 7 days.
 
    It should open in the new app. On an iPhone or a computer it opens in your web browser.
 
-   Does it open in the browser on your Android phone? You can join there too. Then do the three steps at the end of this part.
+   If your phone asks which app to use, choose Family Health Records.
+
+   Does it open in the browser on your Android phone? That is fine. You can join there too.
 
 3. Check that you know the person who invited you.
 4. Tap "Join".
@@ -96,11 +98,11 @@ Your invite is a link in a message. It works once, and only for 7 days.
 
     "Calm (simple, large)" has large writing and three big buttons. You can change it later in Settings.
 
-    If you joined in the new app, you are done.
+    On an Android phone, look in the new app. Does it show "Continue with Google"? Then do the three steps below. If not, you are done.
 
     On an iPhone or a computer you are done. Stay in your browser.
 
-### Only if you joined in the browser on your Android phone
+### Only if the new app shows "Continue with Google"
 
 1. Open the new app on your phone.
 2. Tap "Continue with Google".
@@ -117,6 +119,8 @@ You are in. You can now close the page in your browser.
 **There is not enough space.** Remove an app that you never use.
 
 **Your phone has Android 7 and has no page called "Install unknown apps".** Look for "Unknown sources" in Settings, under Security.
+
+**"This invite can't be used".** If you joined before, open the app and tap "Continue with Google". If not, ask the person who invited you for a new invite.
 
 **"This invite has expired; ask for a new one".** Ask the person who invited you for a new invite.
 
