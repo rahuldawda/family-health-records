@@ -127,7 +127,7 @@ END{print n" stories";split("x web android backend",p," ");for(i=2;i<=4;i++)prin
 ## Why a cell is N
 | Story | Cells | What is missing | Waits for |
 | --- | --- | --- | --- |
-| 007 page removal | web, Android (2) | Blank pages only (OD-041); AC3 is met. AC7: the words are changed and their protected tests wait for `amend-007-blank-words.mjs`; on Android the flow removes one blank page, AC7 asks two | qa (the amendment), a fixture with two blank pages |
+| 007 page removal | web, Android (2) | Blank pages only (OD-041); AC3 is met. AC7: a fixture with two blank pages (`fixtures/page-removal`) is added; the words, the web spec and the Android flow wait for `amend-007-blank-words.mjs`, then a green CI run | qa (the amendment) |
 | 117 auto-accept on | web, Android, backend (3) | The switch is off; the change that turns it on and its tests are not started | Owner: 107 (web) and 102 (Android) of 160 test values are accepted, none wrong; the agreed floor is 120. Then: every installed app has the rules of #170 |
 | 013 confident or doubtful | web, Android (2) | AC1 needs the switch. The routing and the saving are there | The same answer (117) |
 | 067 join | Android (1) | AC10: the App Link is built but off, and needs a try on a phone; the scanner inside the app is on `feat/story-067-invite-scanner` | Owner: the scanner. Release settings: package id, signing key, web address |
