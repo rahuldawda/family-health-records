@@ -1,6 +1,6 @@
 -- STORY-117: the way back after a fault (migration 20261222111000). One test per limit of public.recall_auto_accepted. Synthetic data only.
 begin;
-select plan(28);
+select plan(29);
 \ir fixtures/rls_fixture.psql
 \ir fixtures/rls_documents.psql
 create function pg_temp.id(p text) returns uuid language sql immutable as $f$ select ('00000000-0000-0000-0000-0000000000' || p)::uuid $f$;
@@ -50,19 +50,20 @@ update public.documents set deleted_at = now() where id = pg_temp.id('d1'); -- i
 -- ---------- no client role, and nobody with a signed-in caller
 select is(pg_temp.recall('anon', '2026-12-25+00', '2026-12-28+00'), '42501:permission denied for function recall_auto_accepted', 'STORY-117 recall: anon cannot call it');
 select is(pg_temp.recall('authenticated', '2026-12-25+00', '2026-12-28+00', null, 'a1'), '42501:permission denied for function recall_auto_accepted', 'STORY-117 recall: a signed-in owner cannot call it');
-select is(pg_temp.recall('service_role', '2026-12-25+00', '2026-12-28+00', null, 'a1'), '42501:not_allowed', 'STORY-117 recall: refused when a signed-in caller is named');
+select is(pg_temp.recall('postgres', '2026-12-25+00', '2026-12-28+00', null, 'a1'), '42501:not_allowed', 'STORY-117 recall: refused when a signed-in caller is named');
+select is(pg_temp.recall('service_role', '2026-12-25+00', '2026-12-28+00'), '42501:permission denied for function recall_auto_accepted', 'STORY-117 recall: the server role (a server key) cannot call it');
 select ok(not has_function_privilege('public', 'public.recall_auto_accepted(timestamptz, timestamptz, text)', 'execute'), 'STORY-117 recall: PUBLIC has no execute');
 -- ---------- the period is required
-select is(pg_temp.recall('service_role', null, '2026-12-28+00'), 'P0001:bad_request', 'STORY-117 recall: no start is refused');
-select is(pg_temp.recall('service_role', '2026-12-25+00', null), 'P0001:bad_request', 'STORY-117 recall: no end is refused');
-select is(pg_temp.recall('service_role', '-infinity', 'infinity'), 'P0001:bad_request', 'STORY-117 recall: an endless period is refused');
-select is(pg_temp.recall('service_role', '2026-12-28+00', '2026-12-25+00'), 'P0001:bad_request', 'STORY-117 recall: a period backwards is refused');
+select is(pg_temp.recall('postgres', null, '2026-12-28+00'), 'P0001:bad_request', 'STORY-117 recall: no start is refused');
+select is(pg_temp.recall('postgres', '2026-12-25+00', null), 'P0001:bad_request', 'STORY-117 recall: no end is refused');
+select is(pg_temp.recall('postgres', '-infinity', 'infinity'), 'P0001:bad_request', 'STORY-117 recall: an endless period is refused');
+select is(pg_temp.recall('postgres', '2026-12-28+00', '2026-12-25+00'), 'P0001:bad_request', 'STORY-117 recall: a period backwards is refused');
 select is((select count(*)::int from public.lab_values where verification_status = 'pending' and id::text like '%a00_'), 0, 'STORY-117 recall: a refused call moved nothing');
 -- ---------- one test only
-select is(pg_temp.recall('service_role', '2026-12-25+00', '2026-12-28+00', '2093-3'), '1', 'STORY-117 recall: with a marker, only that test; a count comes back');
+select is(pg_temp.recall('postgres', '2026-12-25+00', '2026-12-28+00', '2093-3'), '1', 'STORY-117 recall: with a marker, only that test; a count comes back');
 select is(pg_temp.st('a002') || '|' || pg_temp.st('a001'), 'pending|auto_accepted', 'STORY-117 recall: the other test stays');
 -- ---------- the whole period
-select is(pg_temp.recall('service_role', '2026-12-25+00', '2026-12-28+00'), '1', 'STORY-117 recall: the accepted value of the period goes back');
+select is(pg_temp.recall('postgres', '2026-12-25+00', '2026-12-28+00'), '1', 'STORY-117 recall: the accepted value of the period goes back');
 select is(pg_temp.st('a001'), 'pending', 'STORY-117 recall: it is in Values to check');
 select is(pg_temp.st('a003'), 'confirmed', 'STORY-117 recall: a value a person confirmed or changed is not touched');
 select is(pg_temp.st('a004'), 'rejected', 'STORY-117 recall: a value a person set aside is not touched');
@@ -73,7 +74,7 @@ select is((select value_original || ' ' || value_normalised || ' ' || taken_on |
 select is((select count(*)::int from public.change_history where action = 'recall_reading'), 2, 'STORY-117 recall: one history entry per value');
 select is((select (before->>'verification_status') || '|' || (after->>'verification_status') || '|' || (after->>'value_original') || '|' || coalesce(actor_account_id::text, '-') || '|' || coalesce(reason_code, '-')
              from public.change_history where lab_value_id = pg_temp.v('a001')), 'auto_accepted|pending|187|-|-', 'STORY-117 recall: the entry says from, to and the value; no person, no reason');
-select is(pg_temp.recall('service_role', '2026-12-25+00', '2026-12-28+00'), '0', 'STORY-117 recall: a second call finds nothing');
+select is(pg_temp.recall('postgres', '2026-12-25+00', '2026-12-28+00'), '0', 'STORY-117 recall: a second call finds nothing');
 -- ---------- the way back stays shut for everything else
 select throws_ok($$update public.lab_values set verification_status = 'pending' where id = pg_temp.v('a005')$$, '42501', 'invalid_transition', 'STORY-117 recall: by hand, even the database owner cannot move one back');
 select set_config('app.recalling', 'on', true);

@@ -174,8 +174,8 @@ of the gate still holds, and that turning it off and on again works.
 as `pending`. Values already stored as `auto_accepted` stay in the charts, marked "Unverified"; each can be corrected. No app update is needed. Turning it on again (`= true`) moves no value: what was
 saved while it was off stays in "Values to check". Tested by `STORY-117_auto_accept_on.test.sql` (AC5, AC6).
 
-**The way back after a fault (STORY-117).** When values were accepted that should not have been, send those of the period back to "Values to check" (SQL editor; times with their zone, the end is
-not included; the test code is optional):
+**The way back after a fault (STORY-117).** When values were accepted that should not have been, send those of the period back to "Values to check" (SQL editor, as the database owner; no client role and
+not the server role can call it. Times with their zone, the end is not included; the test code is optional):
 
 1. Switch off first: `update app.settings set auto_accept_enabled = false;`
 2. `select public.recall_auto_accepted('2026-12-26 00:00+05:30', '2026-12-28 00:00+05:30');` or with a third argument, such as `'2093-3'`, for one test. It returns how many moved.

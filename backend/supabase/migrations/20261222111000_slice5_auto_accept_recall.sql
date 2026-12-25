@@ -1,5 +1,5 @@
 -- STORY-117, security Low: the way back after a fault. Values that were accepted without a person in a given period go back to "Values to check", where a person decides.
--- Forward-only. Server only: no client role can call it. It returns a count and nothing else. Steps: docs/architecture/auto-accept-floors.md section 6.
+-- Forward-only. Database owner only (the SQL editor): no client role and not the server role can call it, so a leaked server key cannot empty the charts. It returns a count and nothing else. Steps: docs/architecture/auto-accept-floors.md section 6.
 -- It is the ONE exception to "no way back to Values to check" (ADR-012, lab_values_never_back_to_pending), and only for a value no person has confirmed or changed
 -- (`auto_accepted`: a confirmation or a correction makes it `confirmed`).
 
@@ -67,6 +67,11 @@ begin
   if p_from is null or p_to is null or not isfinite(p_from) or not isfinite(p_to) or p_from >= p_to or p_marker_code = '' then
     raise exception 'bad_request' using errcode = 'P0001';
   end if;
+  -- the reports are held first: a move to Trash at the same moment either commits before (and its values are left) or waits for this call
+  perform 1 from public.documents d
+   where d.deleted_at is null and d.id in (select v.document_id from public.lab_values v join app.auto_accepted a on a.lab_value_id = v.id
+                                            where v.verification_status = 'auto_accepted' and a.accepted_at >= p_from and a.accepted_at < p_to)
+   order by d.id for share;
   perform set_config('app.recalling', 'on', true);
   with moved as (
     -- the status is checked again on the locked row: a person's confirmation that commits first wins
@@ -90,5 +95,4 @@ begin
   return v_count;
 end
 $$;
-revoke all on function public.recall_auto_accepted(timestamptz, timestamptz, text) from public, anon, authenticated;
-grant execute on function public.recall_auto_accepted(timestamptz, timestamptz, text) to service_role;
+revoke all on function public.recall_auto_accepted(timestamptz, timestamptz, text) from public, anon, authenticated, service_role;
