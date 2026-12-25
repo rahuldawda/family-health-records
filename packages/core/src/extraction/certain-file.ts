@@ -37,7 +37,9 @@ const BAND = /\b(?:male|female)s?\b\s*[:\u2013-]?\s*(?:[<>\u2264\u2265]|\d+(?:\.
 const TREND = /\b(?:trends?|comparative|comparison|cumulative|results? over time|compare|serial results?|progress report|visit \d+)\b|^(?:result |test )?history$|^(?:earlier|old|last) reports?\b|^baseline(?: (?:report|results?|values?))? ?:?$|^follow[ -]?up(?: (?:report|results?|values?))? ?:?$/i;
 /** "14 / 03 / 2026" is a date too. */
 const SPACED_DATE = /(\d)[ \t]*([/.-])[ \t]*(\d{1,2})[ \t]*\2[ \t]*(\d{4})(?!\d)/g;
-const PATIENT_NUMBER = /\b(?:patient (?:id|no|number)|uhid|mrn)\b\W*([a-z]*[-/]?\d[\w/-]*)/gi;
+// "UHID No:", "MRN No.", "Patient ID No:" and "UHID/IP No:" are the same labels. The number is compared without its spaces and marks, so "AB-1001" and "AB 1001" are one; digits that
+// follow after a space belong to it unless they begin a date or an age.
+const PATIENT_NUMBER = /\b(?:patient ?(?:id|no|number)|pat\.? ?id|pid|uhid|mrn)\b(?:\s*\/\s*(?:ip|op)\b)?(?:\s*\.?\s*(?:no|number|id)\b)?\W*([a-z]{0,6}\s?[-./]?\s?\d[\w/-]*(?:[.]\d+)*(?: \d+(?![-./:\d\w])(?! ?(?:y|yrs|years|months)\b))*)/gi;
 const BARE_DATE = /\b(?:date|dated)\s*[:-]?\s*$/i;
 const NAME_SHAPE = /^\p{Lu}[\p{L}'.]*(?:\s+\p{Lu}[\p{L}'.]*){1,3}$/u;
 const AFTER_PATIENT = new Set(['id', 'no', 'number', 'name', 'information', 'info', 'details', 'detail', 'copy', 'report', 'type', 'age', 'sex']);
@@ -118,7 +120,7 @@ export function certainFile(pageTexts: readonly string[], unreadPages = 0): Unce
       if (line === '') continue;
       const words = tokens(line);
       for (const m of line.matchAll(DATE)) if (BIRTH.test(line.slice(Math.max(0, m.index - 20), m.index))) births.add(parseDate(m[0]) ?? m[0]);
-      for (const m of line.matchAll(PATIENT_NUMBER)) ids.add(m[1]!.toLowerCase());
+      for (const m of line.matchAll(PATIENT_NUMBER)) ids.add(m[1]!.toLowerCase().replace(/[^a-z0-9]/g, ''));
       // dates first, so that their numbers are not read as ages or years
       if (!readDays(line, days)) return 'date';
       const rest = line.replace(DATE, ' ');

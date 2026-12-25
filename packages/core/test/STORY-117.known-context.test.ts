@@ -240,6 +240,19 @@ describe('STORY-117 H-A a material named by another label, or alone on a line', 
   });
 });
 
+describe('STORY-117 M-A every way a patient number is labelled is compared', () => {
+  const two = (a: string, b: string) => read(P(a, HEAD, CHOL), P(b, HEAD, TG));
+  it.each([['UHID No: 1001', 'UHID No: 1002'], ['UHID No. 1001', 'UHID No. 1002'], ['UHID/IP No: 1001', 'UHID/IP No: 1002'], ['Patient ID No: 1001', 'Patient ID No: 1002'], ['MRN No: 1001', 'MRN No: 1002'],
+    ['UHID : AB.1001', 'UHID : AB.1002'], ['PID: 1001', 'PID: 1002'], ['Pat. ID: 1001', 'Pat. ID: 1002'], ['UHID: 100 001', 'UHID: 100 002'], ['UHID No: 1001', 'MRN: 1002']])(
+    'STORY-117 STORY-108 "%s" then "%s": nothing accepted', async (a, b) => {
+      await waits([P(a, HEAD, CHOL), P(b, HEAD, TG)], undefined, 2);
+    });
+  it.each([['UHID No: 1001', 'UHID No: 1001'], ['UHID/IP No: 1001', 'UHID No. 1001'], ['UHID: AB-1001', 'UHID No: AB 1001'], ['MRN No:1001', 'MRN No : 1001'], ['Patient ID No: AB/1001', 'Patient ID: AB1001']])(
+    'STORY-117 one number, "%s" and "%s", holds nothing', async (a, b) => {
+      expect((await two(a, b)).accepted.sort()).toEqual(['CHOL_TOTAL', 'TG']);
+    });
+});
+
 // The principle, not the list: words nobody wrote down. A seeded generator, so a failure names a case that can be run again.
 describe('STORY-117 generated: no unknown sample word and no unknown heading is accepted', () => {
   let seed = 117;
