@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 // Amendment for the v1 texts (compliance-reviewer; branch docs/v1-texts-for-approval). Apply only after the owner approved the words:
 // the four consent texts have new versions (test data), and some sentences that tests pin were changed (CHANGED ASSERTIONS: needs the qa-lead).
+//   Sign-ins that never joined are removed "within 3 days", not "up to 24 hours".
+//   The version-wrap tests assumed a hash that starts with a digit.
 //   OD-041 "blank or graph pages" is now "blank pages"; OD-044 the named "ask <name>" lines; "Your family will see that you have left" (nothing is
 //   sent to the family); "anything saved on this phone is removed" (the saved look stays).
 //
@@ -22,6 +24,16 @@ const PLAN = [
     "managed-985a8bdb",
     "managed-7fd51e33",
     2
+   ]
+  ]
+ ],
+ [
+  "apps/mobile/test/STORY-091.dev-version-wrap.test.tsx",
+  [
+   [
+    "replace('-', '-\\u200b')",
+    "replace(/-(?=\\d)/, '-\\u200b')",
+    1
    ]
   ]
  ],
@@ -77,6 +89,16 @@ const PLAN = [
     "managed-985a8bdb",
     "managed-7fd51e33",
     2
+   ]
+  ]
+ ],
+ [
+  "apps/web/test/STORY-091.dev-version-wrap.test.tsx",
+  [
+   [
+    "replace('-', '-<wbr/>')",
+    "replace(/-(?=\\d)/, '-<wbr/>')",
+    1
    ]
   ]
  ],
@@ -637,6 +659,16 @@ const PLAN = [
     "blank or graph",
     "blank",
     2
+   ]
+  ]
+ ],
+ [
+  "e2e/web/STORY-091-privacy-policy.spec.ts",
+  [
+   [
+    "toMatch(/(24 hours|24 h)/i); // sign-ins that never joined are purged after 24 hours",
+    "toMatch(/within 3 days/i); // sign-ins that never joined are removed by the daily job",
+    1
    ]
   ]
  ],
