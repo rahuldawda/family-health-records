@@ -103,17 +103,24 @@ tags:
 - assertNotVisible: ".*(…|\\.\\.\\.)"
 # no interpretation words anywhere on the page
 - assertNotVisible: ".*(better|worse|improving|normal for you).*"
-# the values still waiting are said on the Values to check card (S5-A11), not shown; the summary does not say it a second time
+# the values still waiting are said on the Values to check card (S5-A11), not shown; the summary does not say it a second time. Its line would end the summary, so look there: at the box that follows it
+- scrollUntilVisible:
+    element:
+      id: home-pages
+    direction: DOWN
+    timeout: 120000
+- assertNotVisible:
+    id: summary-waiting-more
+# OD-046: the card stands above the results
 - scrollUntilVisible:
     element:
       id: review-card-count
-    direction: DOWN
+    direction: UP
+    speed: 90
     timeout: 120000
 - assertVisible:
     id: review-card-count
     text: "1 value to check"
-- assertNotVisible:
-    id: summary-waiting-more
 - scrollUntilVisible:
     element:
       id: review-card-check
