@@ -74,6 +74,9 @@ These keep the same acceptance tests, reviewers and protected-test rules for eve
   its acceptance contract in its own file (`docs/testing/s<slice>/S<slice>-<n>.md`). Shared fixtures change in their own
   small PR, run against the full pgTAP suite and merged first; a fix to shared behaviour (RLS, a trigger, a definer
   function) runs `pnpm test:local db` in full before it is pushed.
+- **After any change to extraction or its holds**, run every web test that uploads a report before pushing (the whole web suite does not fit
+  the 20 minutes of one local run; CI runs it): `pnpm test:local web $(grep -lE "support/(upload|values-pdf|suggestions|duplicates?)|setInputFiles|fixtures/reports" e2e/web/*.spec.ts)`.
+  On 25 Dec this was left out and six tests failed in CI, in all three browsers.
 - **One agent per worktree and per local branch name**, reviewers included (docs/team/BUILDER_BRIEF.md). Before merging
   `main` into a branch or committing on it, check the worktree is not a stale copy: `docs/team/tools/find-stale-worktrees.sh`.
 - **A fresh agent per feature**, with a short brief (paths, not pasted contents) plus docs/team/BUILDER_BRIEF.md.
