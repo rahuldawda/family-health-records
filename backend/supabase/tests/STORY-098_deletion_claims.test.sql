@@ -23,7 +23,7 @@ select is((select relrowsecurity and relforcerowsecurity from pg_class where oid
 -- ---------- a withdrawn profile: withdraw, undo within the period, and no claim can exist
 select pg_temp.svc($$select public.withdraw_managed_consent('00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-0000000000c7', '2026-12-10 10:00:00+00')$$);
 select is(pg_temp.svc($$select public.claim_profile_purge('00000000-0000-0000-0000-0000000000c7', '2026-12-17 09:59:00+00')$$), 'false', 'STORY-098 AC8 inside the undo period nothing is claimed, so no marker is written');
-select pg_temp.svc($$select public.undo_managed_consent_withdrawal('00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-0000000000c7', 'oral', true, 'managed-985a8bdb', '2026-12-12 10:00:00+00')$$);
+select pg_temp.svc($$select public.undo_managed_consent_withdrawal('00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-0000000000c7', 'oral', true, 'managed-7fd51e33', '2026-12-12 10:00:00+00')$$);
 select is(pg_temp.svc($$select public.claim_profile_purge('00000000-0000-0000-0000-0000000000c7', '2027-12-10 10:00:00+00')$$), 'false', 'STORY-098 AC8 an undone withdrawal is never claimed');
 select is(pg_temp.claims('profile', 'c7'), 0, 'STORY-098 AC8 and no claim is left that could remove the restored profile');
 
@@ -33,7 +33,7 @@ select is(pg_temp.svc($$select public.claim_profile_purge('00000000-0000-0000-00
 select is(pg_temp.svc($$select public.claim_profile_purge('00000000-0000-0000-0000-0000000000c7', '2026-12-20 11:00:00+00')$$), 'true', 'STORY-098 AC8 claiming again is the same claim');
 select is(pg_temp.claims('profile', 'c7'), 1, 'STORY-098 AC8 one claim');
 -- a clock that lags would still allow the undo by date: the claim refuses it
-select is(pg_temp.svc($$select public.undo_managed_consent_withdrawal('00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-0000000000c7', 'oral', true, 'managed-985a8bdb', '2026-12-19 10:00:00+00')$$),
+select is(pg_temp.svc($$select public.undo_managed_consent_withdrawal('00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-0000000000c7', 'oral', true, 'managed-7fd51e33', '2026-12-19 10:00:00+00')$$),
   'err:undo_expired', 'STORY-098 AC8 a claim is final: no undo, whatever the clock says');
 select is(pg_temp.svc($$select public.deletions_overdue('2026-12-20 12:00:00+00')$$)::int, 0, 'STORY-098 AC8 a fresh claim is not overdue');
 select is(pg_temp.svc($$select public.deletions_overdue('2026-12-21 12:00:00+00')$$)::int - pg_temp.svc($$select public.deletions_overdue('2026-12-20 12:00:00+00')$$)::int, 1, 'STORY-098 AC8 a claim that waited more than a day is counted');

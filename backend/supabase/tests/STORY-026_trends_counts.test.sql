@@ -53,7 +53,7 @@ update public.lab_values set profile_id = pg_temp.id('c8'), document_id = pg_tem
 select is((select string_agg(pg_temp.tc(a, pg_temp.id('c8')), ',' order by a) from unnest(array['a1', 'a2', 'a3', 'a4']) a), 'none,none,none,none', 'STORY-026 P_Y (consent withdrawn) gives nothing to every role, the owner too');
 select is(pg_temp.tc('a1', pg_temp.id('c9')), 'none', 'STORY-026 P_K (child waiting for approval) gives nothing');
 insert into public.consent_records (account_id, subject_profile_id, kind, capacity, text_version, method, granted_at) values
-  (pg_temp.id('a2'), pg_temp.id('c8'), 'managed_adult', 'caregiver_on_behalf', 'managed-985a8bdb', 'oral', '2026-12-10 10:00:00+00');
+  (pg_temp.id('a2'), pg_temp.id('c8'), 'managed_adult', 'caregiver_on_behalf', 'managed-7fd51e33', 'oral', '2026-12-10 10:00:00+00');
 select isnt(pg_temp.tc('a1', pg_temp.id('c8')), 'none', 'STORY-026 control: with a live record the same profile answers');
 -- ---------- the report count: ready, non-trashed documents of the person, the same number on every row
 create function pg_temp.rc(p_acct text, p_profile uuid) returns text language plpgsql as $f$

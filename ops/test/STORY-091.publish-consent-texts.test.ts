@@ -123,7 +123,7 @@ describe('STORY-091 publish-consent-texts: this repository', () => {
   it('STORY-091 CLI dry run with no database: exits 1 and writes nothing while a chosen text is blocked, exits 0 for the clean ones', () => {
     const blocked = run();
     const ok = run('--kinds', 'family_visibility,disclaimer');
-    expect(ok.stdout).toMatch(/ok\s+family_visibility family-2f7d3c75/);
+    expect(ok.stdout).toMatch(/ok\s+family_visibility family-0f3fc767/);
     expect(ok.stdout).toMatch(/ok\s+disclaimer disclaimer-ca2e694a/);
     if (dirty()) return; // a working copy with unstaged text changes is refused by design (the next test)
     expect(ok.status).toBe(0);

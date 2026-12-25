@@ -44,7 +44,7 @@ describe('STORY-065 handover over the real flow', () => {
 
   it('STORY-065 AC3 AC7 the profile id and the records that point to it are unchanged, and one handover entry (ids only) is written', async () => {
     const x = await managed();
-    const consentBefore = await db.rows(`insert into public.consent_records (account_id, subject_profile_id, kind, capacity, text_version, method) values ('${w.C.userId}', '${x}', 'managed_adult', 'caregiver_on_behalf', 'managed-985a8bdb', 'oral') returning id`);
+    const consentBefore = await db.rows(`insert into public.consent_records (account_id, subject_profile_id, kind, capacity, text_version, method) values ('${w.C.userId}', '${x}', 'managed_adult', 'caregiver_on_behalf', 'managed-7fd51e33', 'oral') returning id`);
     const body = (await (await handoverInvite(w.O, x)).json()) as { link: string; invite_id: string };
     const joined = await joinWithToken(person(), tokenOf(body.link), w.g1);
     expect(await db.rows(`select id from public.consent_records where subject_profile_id = '${x}'`)).toEqual(consentBefore);

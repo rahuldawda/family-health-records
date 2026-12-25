@@ -34,8 +34,8 @@ insert into public.profiles (id, group_id, account_id, full_name, date_of_birth,
   (pg_temp.id('d1'), pg_temp.id('b3'), null, 'Dora Dependant', '1948-02-02', pg_temp.id('a7'), 'parent', null, null),
   (pg_temp.id('d2'), pg_temp.id('b3'), null, 'Dev Dependant', '2017-03-03', pg_temp.id('a7'), 'child', '2026-12-02 10:00:00+00', pg_temp.id('a7'));
 insert into public.consent_records (account_id, subject_profile_id, kind, capacity, text_version, method, granted_at) values
-  (pg_temp.id('a7'), pg_temp.id('d1'), 'managed_adult', 'caregiver_on_behalf', 'managed-985a8bdb', 'oral', '2026-12-01 10:00:00+00'),
-  (pg_temp.id('a7'), pg_temp.id('d2'), 'parental', 'parent', 'parental-2ce4c48d', 'button', '2026-12-01 10:00:00+00');
+  (pg_temp.id('a7'), pg_temp.id('d1'), 'managed_adult', 'caregiver_on_behalf', 'managed-7fd51e33', 'oral', '2026-12-01 10:00:00+00'),
+  (pg_temp.id('a7'), pg_temp.id('d2'), 'parental', 'parent', 'parental-a8bb4b97', 'button', '2026-12-01 10:00:00+00');
 do $f$ begin if exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'accounts' and column_name = 'age_confirmed_at') then
   update public.accounts set age_confirmed_at = '2026-12-01 09:00:00+00' where id in (pg_temp.id('a7'), pg_temp.id('a8')); end if; end $f$;
 insert into public.invites (group_id, token_hash, role, created_by) values (pg_temp.id('b3'), decode(md5('s410-a') || md5('s410-b'), 'hex'), 'member', pg_temp.id('a7'));
@@ -50,7 +50,7 @@ select is(pg_temp.as_call('a7', $$select public.my_deletion_status()->>'state'$$
 select is((pg_temp.svc($$select public.withdraw_managed_consent(pg_temp.id('a7'), pg_temp.id('d1'), now())$$)) like 'err:%', false, 'STORY-101 one person is withdrawn (7-day undo starts)');
 select is(pg_temp.detail_of('a7', $$select public.request_account_deletion('app')$$), '1', 'STORY-088 AC10 one person left: still refused, and the count follows');
 select is(pg_temp.as_call('a7', $$select public.request_account_deletion('app')$$), 'err:P0001:managed_profiles_remain', 'STORY-088 AC10 still managed_profiles_remain');
-select is((pg_temp.svc($$select public.undo_managed_consent_withdrawal(pg_temp.id('a7'), pg_temp.id('d1'), 'oral', true, 'managed-985a8bdb', now())$$)) like 'err:%', false, 'STORY-101 the withdrawal of the first person is undone');
+select is((pg_temp.svc($$select public.undo_managed_consent_withdrawal(pg_temp.id('a7'), pg_temp.id('d1'), 'oral', true, 'managed-7fd51e33', now())$$)) like 'err:%', false, 'STORY-101 the withdrawal of the first person is undone');
 select is(pg_temp.detail_of('a7', $$select public.request_account_deletion('app')$$), '2', 'STORY-088 AC10 an undone withdrawal blocks again: two people');
 
 -- ---------- owner_must_transfer comes first when someone else has an account (the hand-over happened)

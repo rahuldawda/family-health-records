@@ -32,8 +32,8 @@ insert into public.profiles (id, group_id, full_name, date_of_birth, managed_by,
   ('00000000-0000-0000-0000-0000000000d1', '00000000-0000-0000-0000-0000000000b2', 'Elsewhere Adult', '1950-01-01', '00000000-0000-0000-0000-0000000000a5', 'parent'),
   ('00000000-0000-0000-0000-0000000000d2', '00000000-0000-0000-0000-0000000000b2', 'Elsewhere Child', '2016-01-01', '00000000-0000-0000-0000-0000000000a5', 'child');
 insert into public.consent_records (account_id, subject_profile_id, kind, capacity, text_version, method, granted_at) values
-  ('00000000-0000-0000-0000-0000000000a5', '00000000-0000-0000-0000-0000000000d1', 'managed_adult', 'caregiver_on_behalf', 'managed-985a8bdb', 'oral', '2026-12-01 10:00:00+00'),
-  ('00000000-0000-0000-0000-0000000000a5', '00000000-0000-0000-0000-0000000000d2', 'parental', 'parent', 'parental-2ce4c48d', 'button', '2026-12-01 10:00:00+00');
+  ('00000000-0000-0000-0000-0000000000a5', '00000000-0000-0000-0000-0000000000d1', 'managed_adult', 'caregiver_on_behalf', 'managed-7fd51e33', 'oral', '2026-12-01 10:00:00+00'),
+  ('00000000-0000-0000-0000-0000000000a5', '00000000-0000-0000-0000-0000000000d2', 'parental', 'parent', 'parental-a8bb4b97', 'button', '2026-12-01 10:00:00+00');
 update public.profiles set approved_at = '2026-12-02 10:00:00+00', approved_by = '00000000-0000-0000-0000-0000000000a5' where id = '00000000-0000-0000-0000-0000000000d2';
 
 -- ---------- the helper takes only a profile id and answers only for the caller's own family

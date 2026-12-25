@@ -5,7 +5,7 @@ import { openDb, requireEnv } from './helpers/flow.ts';
 import { resetSql } from '../../../../e2e/support/seed.ts';
 import { buildWorld, call, type World } from './helpers/slice3.ts';
 
-const OLD = 'managed-985a8bdb';
+const OLD = 'managed-7fd51e33';
 const NEW = 'managed-10100002';
 
 let db: Awaited<ReturnType<typeof openDb>>;

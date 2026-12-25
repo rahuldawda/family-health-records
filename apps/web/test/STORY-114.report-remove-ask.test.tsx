@@ -1,4 +1,4 @@
-// STORY-114 AC15: the report page's line "If this report does not belong here, ask <name>, who runs this app, to remove it." Only for people who may change the report
+// STORY-114 AC15: the report page's line "If this report does not belong here, write to <name>, the contact for this app, to have it removed." Only for people who may change the report
 // (owner and caregiver on any person, a member on their own). Contract: docs/design/contracts/CORRECTIONS.md, `report-remove-ask`. Synthetic values only.
 import { renderToString } from 'react-dom/server';
 import { I18nextProvider } from 'react-i18next';
@@ -9,7 +9,7 @@ import { byId, text } from './helpers/html.ts';
 import { ReportScreen, type ReportScreenProps } from '../src/reports/ReportScreen.tsx';
 
 const ASK = 'If this report does not belong here, ask the person who runs this app to remove it.';
-const NAMED = 'If this report does not belong here, ask Example Person, who runs this app, to remove it.';
+const NAMED = 'If this report does not belong here, write to Example Person, the contact for this app, to have it removed.';
 type Role = 'owner' | 'caregiver' | 'member' | 'viewer';
 const token = `x.${btoa(JSON.stringify({ sub: 'me' }))}.x`;
 const doc = (profileId: string) => ({ id: 'd1', profileId, typeKey: 'lab_report', documentDate: null, lab: null, doctor: null, uploadedBy: 'me', createdAt: '2026-06-15T00:00:00Z', deletedAt: null, pageCount: 1, removedPageCount: 0, notOptimised: false, handwritten: false, isPdf: true });

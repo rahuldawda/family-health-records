@@ -13,7 +13,7 @@ Every file here is the exact text a person saw when they agreed. `consent_record
 | `managed_adult` | `managed-<8 hex>` | FS-6: the caregiver reads it aloud to a managed adult (C2, C3, C4, C6 in one script); keys `consent.managed.*` |
 | `parental` | `parental-<8 hex>` | FS-4 / C10: the parent's two ticks for a child profile; keys `consent.parental.*` |
 
-Slice 3 drafts (20 Dec 2026): `managed-985a8bdb` and `parental-2ce4c48d`. Both contain `[OPEN: ...]` placeholders (grievance contact, bucket regions), so the release gate fails on them on purpose, and both need counsel review. They are not yet in `CONSENT_VERSIONS` or the catalogue: the catalogue key checker fails on unused keys, so the frontend adds the `consent.managed.*` and `consent.parental.*` keys (string equal to the file, `{{name}}` is the person's name) in the PR that uses them. Seed rows go in `backend/supabase/seed.sql` only, never a migration, until the placeholders are filled.
+The managed and parental texts (`consent.managed.*`, `consent.parental.*`; `{{name}}` is the person's name) need counsel review. Publish them with `--kinds all`. Seed rows go in `backend/supabase/seed.sql` only, never a migration.
 
 The disclaimer (CN-4, STORY-090) is an acknowledgement, not a consent record, and has its own catalogue text. It is not in these files.
 
@@ -51,36 +51,16 @@ People are asked to agree again before a change that affects what we keep or who
 
 ## When each promise becomes true
 
-The texts describe the finished product, and several of their sentences are not true yet. No real person may agree until every row below is closed: the promise is built, or the sentence is reworded and published as a new version. `publish-consent-texts.ts --apply` refuses a version without a compliance sign-off (`docs/compliance/consent-signoffs.txt`), and the compliance-reviewer signs only then. The release test checks two of these promises (download and deletion); it is not enough on its own.
+State read on `lead/polish-2` (f2a5bf31) on 25 Dec 2026, with the versions on branch `docs/v1-texts-for-approval`. Each changed sentence and the code behind it is listed in
+`../TEXT_CHANGES_FOR_OWNER.md`. No real person may agree until these are closed:
 
-State read on main on 23 Dec 2026.
+1. Auto-accept is live: the switch-on migration (`20261222110000`, branch `fix/s117-way-back`) is merged and applied to the hosted project. Until then the last two sentences of `policy.what.p4` are not true. If v1 ships without it, those two sentences come out, which makes a new privacy version that needs the owner again.
+2. The two contact values are set as build values (OD-044), and the web page and the app show them.
+3. On the hosted project: the backup has run once; the file stores are in Europe; the 30-day rule for the deletion markers is set; Backblaze keeps only the last version of a file.
+4. The test amendment `docs/testing/s5-protected-amendments/amend-v1-texts.mjs` is applied and CI is green.
 
-| Text key | Promise | State | Story |
-| --- | --- | --- | --- |
-| `policy.changes.body` | Agree again before a change (OD-032) | Not built | STORY-110 |
-| `privacy.complainBody`, `policy.who.body`, `policy.choices.complain`, `deleteAccount.ask` | The administrator's name and email are shown in the app (OD-029) | Not built | STORY-109 |
-| `policy.what.p3` | Blank, graph and summary pages are removed | Not true: removal thresholds are not set | STORY-007 |
-| `consent.what.b3`, `policy.what.p4` | Test results are read from reports | Not on main | STORY-108 |
-| `consent.where.noAi.body` | Gemini Nano helps on some phones | Not built (v1.1) | STORY-019 |
-| `consent.where.backup.body`, `policy.keep.p2` | Trash for 30 days | No delete or Trash in the app | STORY-081 |
-| `consent.where.phone.body` | A locked copy of your own records | Only emergency cards | STORY-079 |
-| `consent.what.b2`, `policy.what.p5`, `policy.family.body`, `consent.family.body` | Medicines and insurance | Not built, apart from emergency-card medicines | STORY-052 to 055 |
-| `consent.what.why`, `policy.what.why` | Show results to a doctor | No Doctor Mode or visit summary | STORY-029 to 032 |
-| `policy.choices.c1` | See or download everything | Download lacks consent records, page text, picture link | STORY-087 |
-| `policy.choices.c2`, `consent.role.member.meaning` | Correct anything; members change their own | Emergency card only; values in PR 125 | STORY-059, 014 |
-| `consent.where.backup.body`, `policy.keep.p4` | Nightly backup kept 7 days | Job skipped: settings missing | STORY-098 |
-| `policy.keep.p3` | Unfinished sign-ins removed after 24 hours | Daily job: can take about 48 hours | STORY-091 |
-| `policy.keep.p5` | Activity record kept 12 months | Built | STORY-070 |
-| `policy.keep.p6`, `deleteAccount.kept` | Deletion record holds only dates and a number, 12 months | Also holds the channel; marker with account id (DATA_INVENTORY row 30); purge in migration `20261222090000` | STORY-088 |
-| `deleteAccount.body`, `deleteAccount.told`, `policy.keep.p1`, `consent.family.withdraw`, `policy.choices.c3` | Delete in the app, 7 days to change your mind, gone in 30 days | Built; needs the marker secrets and lifecycle rule on the hosted project | STORY-088 |
-| `deleteAccount.b4` | Your family will see that you have left | The person disappears; no notice | STORY-088 |
-| `policy.children.adult` | A managed adult has heard these texts | The caregiver reads the managed script | STORY-064 |
-| `consent.family.leave` | The Activity list shows who looked | Screen built; story finishes in PR 113 | STORY-071 |
-| `consent.where.regions` | Files kept in Europe | Owner set-up | OD-030 |
-| `consent.managed.withdraw`, `consent.parental.withdraw` | Profile hidden and information deleted on withdrawal | Built; these two texts still hold placeholders | STORY-101 |
-
-If a feature slips, replace the sentence with wording that is true and publish a new version before anyone agrees.
+Two purposes are stated that the app only partly helps with: "show them to a doctor" (there is no Doctor Mode; the person shows their own screen) and the legal sentence in `consent.parental.body` (counsel to confirm).
 
 ## Status of the drafts
 
-The privacy and family texts have no placeholder but are not signed off (table above). `managed-985a8bdb.md` and `parental-2ce4c48d.md` still hold placeholders, so they cannot be published.
+No file holds a placeholder. The owner approved the words on 25 Dec 2026 (OD-045). None of the four is signed off: they wait for the conditions above.

@@ -34,7 +34,7 @@ export async function seedStorageWorld(db: Db, w: World): Promise<StorageWorld> 
   const pX = randomUUID();
   await db.exec(`delete from public.documents;
     insert into public.profiles (id, group_id, full_name, date_of_birth, managed_by, relationship) values ('${pX}', '${w.g1}', 'Storage Nani', '1950-03-12', '${w.C.userId}', 'parent');
-    insert into public.consent_records (account_id, subject_profile_id, kind, capacity, text_version, method) values ('${w.C.userId}', '${pX}', 'managed_adult', 'caregiver_on_behalf', 'managed-985a8bdb', 'oral');`);
+    insert into public.consent_records (account_id, subject_profile_id, kind, capacity, text_version, method) values ('${w.C.userId}', '${pX}', 'managed_adult', 'caregiver_on_behalf', 'managed-7fd51e33', 'oral');`);
   const s: StorageWorld = { pO: await own(w.O), pC: await own(w.C), pM: await own(w.M), pV: await own(w.V), pX, pO2: await own(w.O2), dXC: randomUUID(), dMM: randomUUID(), d2: randomUUID() };
   await seedDoc(db, { id: s.dXC, profile: pX, by: w.C.userId });
   await seedDoc(db, { id: s.dMM, profile: s.pM, by: w.M.userId });

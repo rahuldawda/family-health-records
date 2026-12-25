@@ -15,6 +15,6 @@ test('STORY-114 AC15 the owner reads whom to ask on the report page, above the d
   await openReports(page);
   await page.getByTestId(`reports-row-${reportId('ra1')}`).click();
   const line = page.getByTestId('report-remove-ask');
-  await expect(line).toHaveText(`If this report does not belong here, ask ${NAME}, who runs this app, to remove it.`);
+  await expect(line).toHaveText(`If this report does not belong here, write to ${NAME}, the contact for this app, to have it removed.`);
   await expect(line.locator('a, button')).toHaveCount(0);
 });

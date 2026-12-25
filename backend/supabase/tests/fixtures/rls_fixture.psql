@@ -33,7 +33,7 @@ insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000000a6', 'm2@example.test');
 insert into public.consent_text_versions (kind, text_version) values
   ('privacy_notice', 'privacy-0a1b2c3d'), ('family_visibility', 'family-4e5f6a7b'),
-  ('managed_adult', 'managed-985a8bdb'), ('parental', 'parental-2ce4c48d') on conflict (kind, text_version) do update set published_at = now();
+  ('managed_adult', 'managed-7fd51e33'), ('parental', 'parental-a8bb4b97') on conflict (kind, text_version) do update set published_at = now();
 insert into public.accounts (id, display_name) values
   ('00000000-0000-0000-0000-0000000000a1', 'Olive Owner'), ('00000000-0000-0000-0000-0000000000a2', 'Carol Caregiver'),
   ('00000000-0000-0000-0000-0000000000a3', 'Mina Member'), ('00000000-0000-0000-0000-0000000000a4', 'Vik Viewer'),
@@ -65,10 +65,10 @@ insert into public.profiles (id, group_id, account_id, full_name, date_of_birth,
   ('00000000-0000-0000-0000-0000000000c9', '00000000-0000-0000-0000-0000000000b1', null, 'Kiran Kid', '2016-05-05', '00000000-0000-0000-0000-0000000000a2', 'child', null, null),
   ('00000000-0000-0000-0000-0000000000ca', '00000000-0000-0000-0000-0000000000b1', null, 'Kavi Kid', '2018-06-06', '00000000-0000-0000-0000-0000000000a2', 'child', '2026-12-02 10:00:00+00', '00000000-0000-0000-0000-0000000000a1');
 insert into public.consent_records (account_id, subject_profile_id, kind, capacity, text_version, method, granted_at, withdrawn_at) values
-  ('00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-0000000000c7', 'managed_adult', 'caregiver_on_behalf', 'managed-985a8bdb', 'oral', '2026-12-01 10:00:00+00', null),
-  ('00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-0000000000c8', 'managed_adult', 'caregiver_on_behalf', 'managed-985a8bdb', 'oral', '2026-12-01 10:00:00+00', '2026-12-05 10:00:00+00'),
-  ('00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-0000000000c9', 'parental', 'parent', 'parental-2ce4c48d', 'button', '2026-12-01 10:00:00+00', null),
-  ('00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-0000000000ca', 'parental', 'parent', 'parental-2ce4c48d', 'button', '2026-12-01 10:00:00+00', null);
+  ('00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-0000000000c7', 'managed_adult', 'caregiver_on_behalf', 'managed-7fd51e33', 'oral', '2026-12-01 10:00:00+00', null),
+  ('00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-0000000000c8', 'managed_adult', 'caregiver_on_behalf', 'managed-7fd51e33', 'oral', '2026-12-01 10:00:00+00', '2026-12-05 10:00:00+00'),
+  ('00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-0000000000c9', 'parental', 'parent', 'parental-a8bb4b97', 'button', '2026-12-01 10:00:00+00', null),
+  ('00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-0000000000ca', 'parental', 'parent', 'parental-a8bb4b97', 'button', '2026-12-01 10:00:00+00', null);
 -- STORY-100: from the age gate on, an account sees nothing until it has confirmed an adult date of birth (accounts.age_confirmed_at).
 -- The column does not exist before STORY-100's migration, so this is conditional and the same fixture serves every PR.
 do $f$ begin

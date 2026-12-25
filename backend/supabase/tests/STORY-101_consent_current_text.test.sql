@@ -32,7 +32,7 @@ select is((select has_function_privilege('authenticated', p.oid, 'execute') or h
 create function pg_temp.can_undo(p_actor text, p_managed text default null, p_parental text default null, p_now timestamptz default now()) returns text language sql as
   $f$ select coalesce((select e ->> 'can_undo' from jsonb_array_elements(public.list_withdrawn_managed_profiles(pg_temp.id(p_actor), p_now, p_managed, p_parental) -> 'profiles') e where e ->> 'profile_id' = pg_temp.id('c7')::text), 'not listed') $f$;
 select is(pg_temp.can_undo('a1', 'managed-10100002', 'parental-10100002'), 'true', 'STORY-101 AC10 the owner, with the current words: undo is offered');
-select is(pg_temp.can_undo('a1', 'managed-985a8bdb', 'parental-10100002'), 'false', 'STORY-101 AC10 an app with older words is not offered it');
+select is(pg_temp.can_undo('a1', 'managed-7fd51e33', 'parental-10100002'), 'false', 'STORY-101 AC10 an app with older words is not offered it');
 select is(pg_temp.can_undo('a1', '', ''), 'false', 'STORY-101 AC10 nor an app that names no text of the kind');
 select is(pg_temp.can_undo('a1'), 'true', 'STORY-101 AC10 without the versions the other rules alone decide');
 select is(pg_temp.can_undo('a2', 'managed-10100002'), 'true', 'STORY-101 AC10 the caregiver who created the profile');
@@ -46,18 +46,18 @@ select is(pg_temp.undo('managed-10100002'), 'forbidden', 'STORY-101 AC10 and the
 delete from public.activity_log;
 select is((select has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute') from pg_proc p where p.proname = 'list_withdrawn_managed_profiles'), false, 'STORY-101 only the server reads the list');
 
-select is(pg_temp.undo('managed-985a8bdb'), 'consent_outdated', 'STORY-101 AC10 the older version, the one the withdrawn record has, is refused');
+select is(pg_temp.undo('managed-7fd51e33'), 'consent_outdated', 'STORY-101 AC10 the older version, the one the withdrawn record has, is refused');
 select is(pg_temp.undo(null), 'consent_missing', 'STORY-101 AC10 no version is refused');
 select is(pg_temp.undo('managed-10100003'), 'consent_missing', 'STORY-101 AC10 a version not published yet is refused');
 select is(pg_temp.undo('managed-deadbeef'), 'consent_missing', 'STORY-101 AC10 an unknown version is refused');
 select is(pg_temp.undo('parental-10100002'), 'consent_missing', 'STORY-101 AC10 the current version of the other kind is refused');
-select is(pg_temp.records(), 'managed-985a8bdb withdrawn', 'STORY-101 AC10 and none of those wrote anything');
+select is(pg_temp.records(), 'managed-7fd51e33 withdrawn', 'STORY-101 AC10 and none of those wrote anything');
 select is(pg_temp.undo('managed-10100002'), 'ok', 'STORY-101 AC10 the current version is taken; the one dated tomorrow does not make it stale');
-select is(pg_temp.records(), 'managed-985a8bdb withdrawn, managed-10100002 live', 'STORY-101 AC10 the new record names what was shown; the old record keeps its version');
+select is(pg_temp.records(), 'managed-7fd51e33 withdrawn, managed-10100002 live', 'STORY-101 AC10 the new record names what was shown; the old record keeps its version');
 
-select is(pg_temp.create_person('1950-01-01', 'managed-985a8bdb', 'oral'), 'consent_outdated', 'STORY-064 a new adult needs the current text: an older published one is refused');
+select is(pg_temp.create_person('1950-01-01', 'managed-7fd51e33', 'oral'), 'consent_outdated', 'STORY-064 a new adult needs the current text: an older published one is refused');
 select is(pg_temp.create_person('1950-01-01', 'managed-10100003', 'oral'), 'consent_missing', 'STORY-064 and so is one not published yet');
-select is(pg_temp.create_person('2016-01-01', 'parental-2ce4c48d', 'button'), 'consent_outdated', 'STORY-064 a new child needs the current parental text');
+select is(pg_temp.create_person('2016-01-01', 'parental-a8bb4b97', 'button'), 'consent_outdated', 'STORY-064 a new child needs the current parental text');
 select is(pg_temp.create_person('2016-01-01', 'parental-deadbeef', 'button'), 'consent_missing', 'STORY-064 a parental text that was never published is consent_missing, not consent_outdated');
 select is((select count(*)::int from public.profiles where full_name = 'Nani New'), 0, 'STORY-064 nothing was written by a refused call');
 select is(pg_temp.create_person('1950-01-01', 'managed-10100002', 'oral'), 'ok', 'STORY-064 with the current text the person is added');

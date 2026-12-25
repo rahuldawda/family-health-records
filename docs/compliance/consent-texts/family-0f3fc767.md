@@ -2,7 +2,7 @@
 Everyone in your family sees everyone's reports
 
 ## consent.family.body
-In this app, everyone in your family can see every person's details, reports, test results, medicines, insurance and emergency card. This is how families share. It is not possible to hide one report from one person.
+In this app, everyone in your family can see every person's details, reports, test results and emergency card, and what a result was before someone corrected it, with any reason they typed. This is how families share. It is not possible to hide one report from one person.
 
 ## consent.family.count_one
 Your family has {{count}} person.
@@ -20,7 +20,7 @@ Sees and manages everything, and can save a copy of everything the family can se
 Caregiver
 
 ## consent.role.caregiver.meaning
-Sees everything and adds reports for anyone.
+Sees everything, and adds reports and corrects results for anyone.
 
 ## consent.role.member.name
 Member
@@ -35,10 +35,10 @@ Viewer
 Can only look.
 
 ## consent.family.leave
-If you do not want a certain person to see your reports, do not join this family, or ask the owner to remove that person. You can see who looked at what in the Activity list.
+If you do not want a certain person to see your reports, do not join this family, or ask the owner to remove that person. If you are already in the family, you can also ask to leave it, or delete your account. You can see who looked at what in the Activity list.
 
 ## consent.family.withdraw
-You can change your mind at any time: Settings, Your privacy, Delete my account. That means leaving the family and deleting your data.
+You can change your mind at any time: Settings, Your privacy, Delete my account. That means leaving the family and deleting your data. If you are the family owner and others are in the family, first make someone else the owner. If you look after someone's profile, first hand it over or withdraw consent.
 
 ## consent.family.understood
 I understand that everyone in my family can see my reports

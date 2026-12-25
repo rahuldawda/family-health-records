@@ -37,7 +37,7 @@ exception when others then get stacked diagnostics m = message_text; reset role;
 -- ---------- setup: a managed adult with a live agreement, handed over, and the person types an under-18 date at FS-1
 insert into public.profiles (id, group_id, full_name, date_of_birth, managed_by, relationship) values ('00000000-0000-0000-0000-0000000000f5', '00000000-0000-0000-0000-0000000000b1', 'Zed Elder', '1949-01-01', '00000000-0000-0000-0000-0000000000a2', 'grandparent');
 insert into public.consent_records (id, account_id, subject_profile_id, kind, capacity, text_version, method, granted_at) values
-  ('00000000-0000-0000-0000-0000000003c5', '00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-0000000000f5', 'managed_adult', 'caregiver_on_behalf', 'managed-985a8bdb', 'oral', '2026-12-02 10:00:00+00');
+  ('00000000-0000-0000-0000-0000000003c5', '00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-0000000000f5', 'managed_adult', 'caregiver_on_behalf', 'managed-7fd51e33', 'oral', '2026-12-02 10:00:00+00');
 select is(pg_temp.sees('00000000-0000-0000-0000-0000000000a3', '00000000-0000-0000-0000-0000000000f5'), 1, 'STORY-100 setup: a member reads the managed adult before the handover');
 create temp table _profile_before as select row_to_json(p)::text as j from public.profiles p where id = '00000000-0000-0000-0000-0000000000f5';
 create temp table _consent_before as select row_to_json(c)::text as j from public.consent_records c where id = '00000000-0000-0000-0000-0000000003c5';
@@ -86,22 +86,22 @@ select is(pg_temp.invite_msg('ho-again', '00000000-0000-0000-0000-0000000000f5',
 
 -- ---------- the leap-day rule at 28 February and 1 March (compliance, 20 Dec 2026)
 -- create_managed_profile: a 29 February 2008 birth is a child on 28 February 2026 (needs the parental path) and an adult on 1 March 2026
-select is(pg_temp.mk_msg('00000000-0000-0000-0000-0000000000a1', 'Leap Child', '2008-02-29', 'managed-985a8bdb', 'oral', '2026-02-28 12:00:00+00'), 'consent_missing', 'STORY-064 / STORY-092 leap day: on 28 February 2026 a 29 February 2008 birth is still a child, so the adult path (oral, managed text) is refused');
-select is(pg_temp.mk_msg('00000000-0000-0000-0000-0000000000a1', 'Leap Child', '2008-02-29', 'parental-2ce4c48d', 'button', '2026-02-28 12:00:00+00'), 'no error', 'STORY-092 leap day: and the parental path works on 28 February');
+select is(pg_temp.mk_msg('00000000-0000-0000-0000-0000000000a1', 'Leap Child', '2008-02-29', 'managed-7fd51e33', 'oral', '2026-02-28 12:00:00+00'), 'consent_missing', 'STORY-064 / STORY-092 leap day: on 28 February 2026 a 29 February 2008 birth is still a child, so the adult path (oral, managed text) is refused');
+select is(pg_temp.mk_msg('00000000-0000-0000-0000-0000000000a1', 'Leap Child', '2008-02-29', 'parental-a8bb4b97', 'button', '2026-02-28 12:00:00+00'), 'no error', 'STORY-092 leap day: and the parental path works on 28 February');
 select is((select kind from public.consent_records where subject_profile_id = (select id from public.profiles where full_name = 'Leap Child')), 'parental', 'STORY-092 leap day: its record is parental');
-select is(pg_temp.mk_msg('00000000-0000-0000-0000-0000000000a1', 'Leap Adult', '2008-02-29', 'parental-2ce4c48d', 'button', '2026-03-01 12:00:00+00'), 'consent_missing', 'STORY-064 leap day: on 1 March 2026 the same birth is an adult, so the parental path is refused');
-select is(pg_temp.mk_msg('00000000-0000-0000-0000-0000000000a1', 'Leap Adult', '2008-02-29', 'managed-985a8bdb', 'oral', '2026-03-01 12:00:00+00'), 'no error', 'STORY-064 leap day: and the adult path works');
+select is(pg_temp.mk_msg('00000000-0000-0000-0000-0000000000a1', 'Leap Adult', '2008-02-29', 'parental-a8bb4b97', 'button', '2026-03-01 12:00:00+00'), 'consent_missing', 'STORY-064 leap day: on 1 March 2026 the same birth is an adult, so the parental path is refused');
+select is(pg_temp.mk_msg('00000000-0000-0000-0000-0000000000a1', 'Leap Adult', '2008-02-29', 'managed-7fd51e33', 'oral', '2026-03-01 12:00:00+00'), 'no error', 'STORY-064 leap day: and the adult path works');
 -- the India boundary of the same day: 28 February 2026 18:30 UTC is already 1 March in India
-select is(pg_temp.mk_msg('00000000-0000-0000-0000-0000000000a1', 'Leap India', '2008-02-29', 'managed-985a8bdb', 'oral', '2026-02-28 18:30:00+00'), 'no error', 'STORY-064 leap day with S3-Q2: at 18:30 UTC on 28 February it is 1 March in India, so the person is an adult');
-select is(pg_temp.mk_msg('00000000-0000-0000-0000-0000000000a1', 'Leap India Early', '2008-02-29', 'managed-985a8bdb', 'oral', '2026-02-28 18:29:59+00'), 'consent_missing', 'STORY-064 leap day with S3-Q2: one second earlier it is 28 February in India, still a child');
+select is(pg_temp.mk_msg('00000000-0000-0000-0000-0000000000a1', 'Leap India', '2008-02-29', 'managed-7fd51e33', 'oral', '2026-02-28 18:30:00+00'), 'no error', 'STORY-064 leap day with S3-Q2: at 18:30 UTC on 28 February it is 1 March in India, so the person is an adult');
+select is(pg_temp.mk_msg('00000000-0000-0000-0000-0000000000a1', 'Leap India Early', '2008-02-29', 'managed-7fd51e33', 'oral', '2026-02-28 18:29:59+00'), 'consent_missing', 'STORY-064 leap day with S3-Q2: one second earlier it is 28 February in India, still a child');
 -- create_invite for a handover: the same profile is refused on 28 February (under_18) and accepted on 1 March
 insert into public.profiles (id, group_id, full_name, date_of_birth, managed_by, relationship) values ('00000000-0000-0000-0000-0000000000f6', '00000000-0000-0000-0000-0000000000b1', 'Leap Handover', '2008-02-29', '00000000-0000-0000-0000-0000000000a2', 'other');
 select is(pg_temp.invite_msg('leap-1', '00000000-0000-0000-0000-0000000000f6', '2026-02-28 12:00:00+00'), 'under_18', 'STORY-065 AC9 leap day: a handover invite on 28 February 2026 for a 29 February 2008 birth is refused');
 select is(pg_temp.invite_msg('leap-2', '00000000-0000-0000-0000-0000000000f6', '2026-03-01 12:00:00+00'), 'no error', 'STORY-065 AC9 leap day: and accepted on 1 March');
 select is(pg_temp.invite_msg('leap-3', '00000000-0000-0000-0000-0000000000f6', '2026-02-28 18:30:00+00'), 'no error', 'STORY-065 AC9 leap day with S3-Q2: at 18:30 UTC on 28 February (1 March in India) it is accepted');
 -- and a non-leap-year control, so the rule is not "always the 1st": a 28 February birth turns 18 on 28 February
-select is(pg_temp.mk_msg('00000000-0000-0000-0000-0000000000a1', 'Feb Twentyeight', '2008-02-28', 'managed-985a8bdb', 'oral', '2026-02-28 12:00:00+00'), 'no error', 'STORY-064 control: a 28 February 2008 birth is an adult on 28 February 2026');
-select is(pg_temp.mk_msg('00000000-0000-0000-0000-0000000000a1', 'Feb Twentyeight Early', '2008-02-28', 'managed-985a8bdb', 'oral', '2026-02-27 12:00:00+00'), 'consent_missing', 'STORY-064 control: and still a child on 27 February');
+select is(pg_temp.mk_msg('00000000-0000-0000-0000-0000000000a1', 'Feb Twentyeight', '2008-02-28', 'managed-7fd51e33', 'oral', '2026-02-28 12:00:00+00'), 'no error', 'STORY-064 control: a 28 February 2008 birth is an adult on 28 February 2026');
+select is(pg_temp.mk_msg('00000000-0000-0000-0000-0000000000a1', 'Feb Twentyeight Early', '2008-02-28', 'managed-7fd51e33', 'oral', '2026-02-27 12:00:00+00'), 'consent_missing', 'STORY-064 control: and still a child on 27 February');
 
 select * from finish();
 rollback;

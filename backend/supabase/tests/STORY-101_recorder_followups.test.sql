@@ -10,7 +10,7 @@ begin set local role service_role; r := public.withdraw_managed_consent(p_actor,
 exception when others then get stacked diagnostics m = message_text; reset role; return m; end $$;
 create function pg_temp.undo(p_actor uuid, p_profile uuid, p_method text default 'oral') returns text language plpgsql as $$
 declare m text;
-begin set local role service_role; perform public.undo_managed_consent_withdrawal(p_actor, p_profile, p_method, true, case when p_profile::text like '%c9' or p_profile::text like '%ca' then 'parental-2ce4c48d' else 'managed-985a8bdb' end, '2026-12-20 12:00:00+00'); reset role; return 'ok';
+begin set local role service_role; perform public.undo_managed_consent_withdrawal(p_actor, p_profile, p_method, true, case when p_profile::text like '%c9' or p_profile::text like '%ca' then 'parental-a8bb4b97' else 'managed-7fd51e33' end, '2026-12-20 12:00:00+00'); reset role; return 'ok';
 exception when others then get stacked diagnostics m = message_text; reset role; return m; end $$;
 create function pg_temp.lst(p_actor uuid) returns text language plpgsql as $$
 declare r text; begin set local role service_role; select coalesce(string_agg(right(profile_id::text, 2) || ':' || kind || ':' || coalesce(first_name, '-'), ',' order by profile_id), 'none') into r from public.list_my_consents_elsewhere(p_actor); reset role; return r; end $$;
@@ -20,8 +20,8 @@ insert into public.profiles (id, group_id, account_id, full_name, date_of_birth,
   ('00000000-0000-0000-0000-0000000000cc', '00000000-0000-0000-0000-0000000000b1', null, 'Cleo Kid', '2019-01-01', '00000000-0000-0000-0000-0000000000a2', 'child'),
   ('00000000-0000-0000-0000-0000000000cd', '00000000-0000-0000-0000-0000000000b1', null, 'Dev Kid', '2019-02-02', '00000000-0000-0000-0000-0000000000a2', 'child');
 insert into public.consent_records (account_id, subject_profile_id, kind, capacity, text_version, method, granted_at) values
-  ('00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-0000000000cc', 'parental', 'parent', 'parental-2ce4c48d', 'button', '2026-12-01 10:00:00+00'),
-  ('00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-0000000000cd', 'parental', 'parent', 'parental-2ce4c48d', 'button', '2026-12-01 10:00:00+00');
+  ('00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-0000000000cc', 'parental', 'parent', 'parental-a8bb4b97', 'button', '2026-12-01 10:00:00+00'),
+  ('00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-0000000000cd', 'parental', 'parent', 'parental-a8bb4b97', 'button', '2026-12-01 10:00:00+00');
 -- the documents table comes with S4-3: where it exists, Dev has a document
 do $f$ begin
   if to_regclass('public.documents') is not null then

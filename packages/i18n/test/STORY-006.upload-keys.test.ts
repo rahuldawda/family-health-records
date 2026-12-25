@@ -1,5 +1,5 @@
 // STORY-006, STORY-007, STORY-001 (S5-A6): the catalogue holds every string of "Add a report" on the web, with the placeholders the screens fill (docs/design/reviews/s5-a6-web-upload.md, B). The wording belongs to design and
-// compliance, so this test checks that each key exists, is filled in and uses only its placeholders; it pins only what the stories name or the rules need: the sentence of the removed pages (STORY-007 AC7: "2 pages removed (blank or graph pages)"),
+// compliance, so this test checks that each key exists, is filled in and uses only its placeholders; it pins only what the stories name or the rules need: the sentence of the removed pages (STORY-007 AC7: "2 pages removed (blank pages)"),
 // that "safe" is gone from the refusals (design B5), and that the old key `upload.working` no longer says "safe to keep". Contract: docs/testing/s5/S5-A6.md.
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
