@@ -7,6 +7,10 @@
 # `production` secret CLOUDFLARE_API_TOKEN (docs/PROD_SETUP.md step 6): without a variable the build job fails before building and
 # names it (STORY-112 AC3); without the secret the deploy job says so and stops, green.
 #
+# Invite App Link (ADR-013): after the build, .well-known/assetlinks.json is written from the app config's package id and the repository variable
+# ANDROID_APP_LINK_CERT_SHA256 (public; release.yml builds the app with the same one). Not set: the link is off and the log says so. After a
+# production upload the live file is fetched and compared (ops/check-assetlinks.ts).
+#
 # The build job has no environment and no deploy token; its two repository secrets (PRIVACY_CONTACT_NAME, PRIVACY_CONTACT_EMAIL) are public values,
 # kept as secrets so this public log masks them. A missing value fails it by name (scripts/ci/check-build-values.mjs). It never sets a test flag, and fails if one is present, if a dotenv file is in an app
 # folder, or if the dist holds a test switch. The deploy job runs a pinned wrangler installed with `npm ci --ignore-scripts` from the
@@ -46,6 +50,8 @@ jobs:
     timeout-minutes: 20
     permissions:
       contents: read
+    outputs:
+      app_link: ${{ steps.applink.outputs.app_link }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -95,6 +101,15 @@ jobs:
           PAGES_PROJECT_NAME: ${{ vars.PAGES_PROJECT_NAME }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
         run: pnpm --filter @fhr/web build
+      - name: The invite App Link file (assetlinks.json)
+        id: applink
+        env:
+          ANDROID_APP_LINK_CERT_SHA256: ${{ vars.ANDROID_APP_LINK_CERT_SHA256 }}
+          EXPO_PUBLIC_WEB_ORIGIN: ${{ vars.WEB_ORIGIN }}
+        run: |
+          set -euo pipefail
+          node apps/mobile/scripts/write-assetlinks.ts apps/web/dist
+          if [ -s apps/web/dist/.well-known/assetlinks.json ]; then echo "app_link=on" >> "${GITHUB_OUTPUT}"; else echo "app_link=off" >> "${GITHUB_OUTPUT}"; fi
       - name: Dist scan, no test switch in the web build (security review M5)
         run: |
           set -euo pipefail
@@ -103,10 +118,14 @@ jobs:
           test -s apps/web/dist/index.html
           test -s apps/web/dist/_headers
           grep -q "Content-Security-Policy" apps/web/dist/_headers
+          hidden="$(cd apps/web/dist && find . -name '.*' ! -name . ! -path ./.well-known)"
+          if [ -n "${hidden}" ]; then echo "::error title=hidden file in the web build::${hidden}"; exit 1; fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: web-dist
           path: apps/web/dist
+          # .well-known/ is a hidden folder: left out by default, and the App Link file with it.
+          include-hidden-files: true
           if-no-files-found: error
           retention-days: 7
 
@@ -122,6 +141,7 @@ jobs:
       TARGET: ${{ inputs.target }}
       PAGES_PROJECT_NAME: ${{ vars.PAGES_PROJECT_NAME }}
       CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      APP_LINK: ${{ needs.build.outputs.app_link }}
       WRANGLER_SEND_METRICS: "false"
     steps:
       # The token is read in this one step only, to learn whether it exists; it is not exported to later steps.
@@ -142,7 +162,9 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          sparse-checkout: deploy/wrangler
+          sparse-checkout: |
+            deploy/wrangler
+            ops
       - if: steps.gate.outputs.go == 'true'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -172,3 +194,13 @@ jobs:
           if [ "${TARGET}" = "production" ]; then branch=main; else branch=preview; fi
           deploy/wrangler/node_modules/.bin/wrangler pages deploy dist --project-name "${PAGES_PROJECT_NAME}" --branch "${branch}" --commit-hash "${GITHUB_SHA}" --commit-dirty=false
           echo "Deployed ${GITHUB_SHA} as ${TARGET} (branch ${branch}) to Pages project ${PAGES_PROJECT_NAME}." >> "${GITHUB_STEP_SUMMARY}"
+      # Production only: WEB_ORIGIN is the production address, the one the app is built for. A preview is served from another one.
+      - name: The live App Link file is the one just built
+        if: steps.gate.outputs.go == 'true'
+        env:
+          WEB_ORIGIN: ${{ vars.WEB_ORIGIN }}
+        run: |
+          set -euo pipefail
+          if [ "${APP_LINK}" != "on" ]; then echo "The App Link is off (see the build job): nothing to check."; exit 0; fi
+          if [ "${TARGET}" != "production" ]; then echo "Preview: the live check runs on a production deploy only."; exit 0; fi
+          node ops/check-assetlinks.ts dist/.well-known/assetlinks.json "${WEB_ORIGIN}"
