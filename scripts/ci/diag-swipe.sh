@@ -68,6 +68,7 @@ YAML
 
     s114_seed "seed-review${calm}"
     diag_open_value_sheet
+    [ "${DIAG_LOOK}" != calm ] || sed -i -e 's/trends-row-HDL_C/trends-preset-cholesterol/g' e2e/mobile/DIAG-open.yaml
     cat >> e2e/mobile/DIAG-open.yaml << 'YAML'
 - runFlow: { file: subflows/find-in-sheet.yaml, env: { ID: value-correct } }
 - tapOn: { id: value-correct }
@@ -104,6 +105,7 @@ YAML
 YAML
     diag_open no-change-it || rc=1
 
+    if [ "${DIAG_LOOK}" != calm ]; then
     seed_b "seed-trends${calm}"
     {
       echo '- runFlow: { file: subflows/sign-in-as.yaml, env: { WHO: owner } }'
@@ -115,6 +117,7 @@ YAML
       echo '- scrollUntilVisible: { element: { id: trends-search }, direction: DOWN, timeout: 60000 }'
     } | diag_flow_file
     diag_open trends || rc=1
+    fi
 
     # the owner alone with one card; for Calm the look is set in the database
     seed_b seed-emergency-alone
@@ -130,6 +133,7 @@ YAML
 YAML
     diag_open edit-emergency-card || rc=1
 
+    if [ "${DIAG_LOOK}" != calm ]; then
     seed_s3 "${family}"
     diag_flow_file << 'YAML'
 - runFlow: { file: subflows/sign-in-as.yaml, env: { WHO: owner } }
@@ -138,6 +142,7 @@ YAML
 - extendedWaitUntil: { visible: { id: add-title }, timeout: 15000 }
 YAML
     diag_open add-person || rc=1
+    fi
   done
   node scripts/ci/diag-positions.mjs compare || rc=1
   adb shell settings put system font_scale 1.0

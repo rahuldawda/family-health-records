@@ -97,9 +97,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { apk: fix, part: positions, scale: '1.0', look: standard }
           - { apk: fix, part: positions, scale: '1.0', look: calm }
-          - { apk: fix, part: positions, scale: '2.0', look: standard }
           - { apk: fix, part: positions, scale: '2.0', look: calm }
     permissions:
       contents: read

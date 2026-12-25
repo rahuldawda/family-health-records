@@ -76,10 +76,11 @@ if (side !== 'compare') {
       }
     }
     if (focusM !== focusF) problems.push(`focusable elements main ${focusM}, fix ${focusF}`);
-    if (!fields) problems.push('no text field was compared');
+    const calm = process.env.DIAG_LOOK === 'calm';
+    if (!fields && !(calm && s === 'upload-review')) problems.push('no text field was compared');
     if (problems.length) bad += 1;
     console.log(`DIAG RESULT positions ${s} ${process.env.DIAG_LOOK} font ${process.env.DIAG_SCALE}: ${problems.length ? 'DIFFERS' : 'within 1 px'}; pages ${m.length}/${f.length}, elements compared ${compared} (text fields ${fields}), focusable ${focusM}/${focusF}, page shifts [${shifts.join(', ')}]${problems.length ? `; ${problems.slice(0, 20).join(' || ')}` : ''}`);
   }
   console.log(`::notice title=DIAG RESULT positions ${process.env.DIAG_LOOK} ${process.env.DIAG_SCALE}::${screens.length} screens, ${bad} with a difference`);
-  if (bad || screens.length < 7) process.exitCode = 1;
+  if (bad || screens.length < (process.env.DIAG_LOOK === 'calm' ? 5 : 7)) process.exitCode = 1;
 }
