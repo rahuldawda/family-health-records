@@ -44,14 +44,15 @@ export const isColumnLine = (text: string): boolean => nameKey(text).split(' ').
 
 // ---------- the patient's block
 // A line of the block is labels, each with a value that FITS it: a heading of another section behind "Date:" or "Report ID:" is not a date and not a number. Read as `nameKey` words.
-type Kind = 'date' | 'id' | 'age' | 'doctor' | 'test' | 'name' | 'lab';
+type Kind = 'date' | 'id' | 'age' | 'doctor' | 'test' | 'name' | 'lab' | 'processed';
 const LABELS: [string, Kind][] = ([
   ['date', 'date of birth|dob|birth date|sample date|sample collected|sample received|sample collection date|sample collected on|sample received on|collected|collected on|collected at|collection date|received|received on|registered|registered on|reported|reported on|printed|printed on|approved on|drawn|report date|registration date|date'],
-  ['id', 'report id|report no|report number|lab id|lab no|lab number|patient id|patient no|patient number|visit id|visit no|bill no|order id|uhid|mrn|sample id|sample no'],
+  ['id', 'barcode no|barcode|report id|report no|report number|lab id|lab no|lab number|patient id|patient no|patient number|visit id|visit no|bill no|order id|uhid|mrn|sample id|sample no'],
   ['age', 'age sex|age gender|age|sex|gender'],
   ['doctor', 'referred by|ref by|ref doctor|referring doctor'],
   ['test', 'test name'],
   ['lab', 'lab name|laboratory name|centre name|center name'],
+  ['processed', 'processed at'],
   ['name', 'patient s name|patient name|name of the patient|name of patient|client name|pt name|prepared for|name|patient|client|pt'],
 ] as [Kind, string][]).flatMap(([kind, list]) => list.split('|').map((l): [string, Kind] => [l, kind])).sort((a, b) => b[0].length - a[0].length);
 /** Stands for the patient's whole name, so that a label word inside it ("Test Patient A") is not read as a label. */
@@ -66,6 +67,7 @@ const fits: Record<Exclude<Kind, 'test'>, (w: string[]) => boolean> = {
   // "Dr." and a name, or no doctor; a qualification may follow
   doctor: (w) => w.length === 0 || /^(?:self|n a|na|nil)$/.test(w.join(' ')) || (w[0] === 'dr' && w.length >= 2 && w.length <= 6 && w.slice(1).every((x) => /^\p{L}+$/u.test(x) && !headingWord(x))),
   lab: (w) => w.length === 0 || isOrganisationLine(w.join(' ')),
+  processed: (w) => isLaboratoryName(w.join(' ')),
   name: (w) => w.every((x) => x === NAME || TITLE.has(x) || AGE_WORD.test(x)),
 };
 /**
@@ -90,12 +92,15 @@ export function isPatientLine(text: string, patient: readonly string[]): boolean
 const ORGANISATION = /\b(?:lab|labs|laboratory|laboratories|diagnostics?|centre|center|clinic|hospitals?|pathology|healthcare)\s*(?:\||$)/i;
 /** Two words of an organisation ("Diagnostics Lab", "Path Labs"): no section of a report is called that. */
 const ORGANISATION_TWICE = /\b(?:diagnostics?|path|pathology|health|healthcare|medical)\s+(?:lab|labs|laboratory|laboratories|centre|center|clinic)\s*(?:\||$)/i;
+/** An Indian postal address: a word of an address, a comma and a six-figure PIN at its end. No label, date word or title word in it. */
+const ADDRESS = /^(?=[^:=]*,)(?=.*\b(?:road|rd|street|marg|lane|nagar|colony|sector|floor|plot|building|complex|chowk|cross|main|opp|near)\b)[\p{L}\p{N} ,.'#/()-]+?[ ,-]\s?[1-9]\d{2}\s?\d{3}\.?$/iu;
+const WHEN = /\b(?:previous|last|old|year|month|week|day|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\b/i;
 const CONTACT = /www\.|@|\b(?:phone|tel|mobile|email)\b.*\d{3}|\b\d{6}\b.*\b(?:phone|tel)\b/i;
 const headingWord = (w: string): boolean => (titleWords ??= new Set(TITLE_WORDS.filter((t) => t !== 'laboratory' && t !== 'health'))).has(w);
 let titleWords: Set<string> | undefined;
 const nameable = (text: string): boolean => !/[:=]/.test(text) && otherSpecimens(text).length === 0 && !nameKey(text).split(' ').some(headingWord);
 /** An address or a way to reach someone, with its number. */
-export const isContactLine = (text: string): boolean => CONTACT.test(text) && otherSpecimens(text).length === 0;
+export const isContactLine = (text: string): boolean => (CONTACT.test(text) || (ADDRESS.test(text) && !WHEN.test(text) && !nameKey(text).split(' ').some(headingWord))) && otherSpecimens(text).length === 0;
 /** The laboratory's own name, by its words alone. */
 export const isLaboratoryName = (text: string): boolean => ORGANISATION_TWICE.test(text) && nameable(text);
 /** A line that may be the laboratory's name; the caller also asks where it stands (at the top of the page, over the address or the patient's block, never right over a table). */
@@ -169,7 +174,7 @@ function namesUnknownSample(text: string): boolean {
     if (!SAMPLE_WORD.test(clause) || SAMPLE_LABELLED.test(clause)) return false;
     const at = SAMPLE_AT_START.exec(clause.trim());
     if (at !== null && labelSaysBlood(clause.trim().slice(at[0].length), false)) return false;
-    return !sentenceNamesNone(clause);
+    return !isOrdinaryLine(clause) && !sentenceNamesNone(clause);
   });
 }
 
@@ -210,4 +215,33 @@ export function namesAnotherMaterial(lines: readonly string[]): boolean {
     const label = MATERIAL_LABEL.exec(line);
     return isMaterialAlone(line) || (label !== null && !labelSaysBlood(line.slice(label.index + label[0].length), true));
   });
+}
+
+// ---------- the ordinary lines of a report
+// Closed, whole-line forms: a line is one of these or it is not, so a word more ("Previous Final Report") leaves it unknown. None names a sample, a person, a period or a date.
+// HOW OFTEN AND HOW EXACTLY LABS PRINT THEM IS UNVERIFIED: the fixtures print none of them and the public sample reports could not be opened from the build session.
+const ORDINARY: readonly RegExp[] = [
+  /^final(?: test| lab| laboratory)? report$/i,
+  /^(?:report )?status ?: ?final$/i,
+  /^(?:an? )?(?:nabl|cap) ?-? ?accredited(?: lab| laboratory)?$/i,
+  /^(?:an? )?iso \d{4,5}(?: ?: ?\d{4})? certified(?: lab| laboratory)?$/i,
+  /^this is an? (?:computer|electronically|system)[ -]generated report\.?$/i,
+  /^partial reproduction of this report is not permitted\.?$/i,
+  /^(?:kindly|please) correlate clinically\.?$/i,
+  // about the state of a sample, never about what it is
+  /^(?:ha?emolys[ei]d|lip[a]?emic|icteric|clotted)(?: (?:or|and) (?:ha?emolys[ei]d|lip[a]?emic|icteric|clotted))? samples? (?:may|can) (?:affect|interfere with) (?:the )?(?:test )?results?\.?$/i,
+];
+export const isOrdinaryLine = (text: string): boolean => ORDINARY.some((form) => form.test(text.trim()));
+
+// A method line: the words of an assay and nothing else. Without the label "Method:" it must carry a word that only a method has, and none that can be half of a test's name
+// ("Direct", "Calculated", "Free").
+const METHOD_WORDS = 'chod|pap|pod|gpo|god|enzymatic|colou?rimetric|photometry|photometric|spectrophotometry|spectrophotometric|immunoturbidimetry|immunoturbidimetric|turbidimetry|turbidimetric|nephelometry|nephelometric|' +
+  'hexokinase|urease|uricase|jaffe|ifcc|biuret|bcg|arsenazo|hplc|clia|eclia|elisa|immunoassay|chemiluminescence|electrochemiluminescence|potentiometry|potentiometric|ise|impedance|cytometry|westergren';
+const METHOD_ONLY = new RegExp(`^(?:${METHOD_WORDS})$`);
+const METHOD_MORE = /^(?:direct|indirect|calculated|end|point|kinetic|rate|uv|flow|method|assay|sandwich|competitive|modified|ion|selective|electrode)$/;
+export function isMethodLine(text: string): boolean {
+  const labelled = /^\(?\s*method(?:ology)?\s*[:-]/i.test(text);
+  const words = nameKey(labelled ? text.replace(/^\(?\s*method(?:ology)?\s*[:-]/i, '') : text).split(' ').filter(Boolean);
+  if (words.length === 0 || words.length > 8) return false;
+  return labelled ? words.every((w) => METHOD_ONLY.test(w) || METHOD_MORE.test(w)) : words.some((w) => METHOD_ONLY.test(w)) && words.every((w) => METHOD_ONLY.test(w) || /^(?:end|point|method|assay|uv)$/.test(w));
 }

@@ -253,6 +253,50 @@ describe('STORY-117 M-A every way a patient number is labelled is compared', () 
     });
 });
 
+// What an ordinary report prints (security re-test, 25 Dec 2026). Each form is a whole line; its twin says one thing more and still holds. The forms are UNVERIFIED (known-context.ts).
+describe('STORY-117 the ordinary lines of a report hold nothing, and their twins still hold', () => {
+  const both = async (pages: Line[][]) => expect((await read(...pages)).accepted.sort()).toEqual(['CHOL_TOTAL', 'TG']);
+  const above = (line: string): Line[][] => [P(line, HEAD, CHOL, TG)];
+  const between = (line: string): Line[][] => [P(HEAD, CHOL, { at: line, gap: 40 }, { at: HEAD, gap: 20 }, TG)];
+  it.each<[string, string]>([
+    ['Final Report', 'Previous Final Report'], ['FINAL TEST REPORT', 'Old Final Report'], ['Report Status: Final', 'Report Status: Previous'], ['Status : Final', 'Status: Final Urine'],
+    ['NABL Accredited', 'NABL Accredited Urine Lab'], ['NABL Accredited Laboratory', 'NABL Accredited Previous'], ['ISO 9001:2015 Certified', 'ISO 9001:2015 Certified Fluid Lab'],
+    
+    ['This is a computer generated report.', 'This is a computer generated report of last year.'], ['Partial reproduction of this report is not permitted.', 'Partial reproduction of the previous report is not permitted.'],
+    ['Kindly correlate clinically.', 'Kindly correlate with the previous report.'], ['Haemolysed samples may affect results.', 'Haemolysed urine samples may affect results.'],
+    ['Haemolysed or lipaemic samples may interfere with the result.', 'Haemolysed fluid samples may interfere with the result.'],
+    ['Method: CHOD-PAP', 'Method: Urine CHOD-PAP'], ['Method : Enzymatic', 'Method: Fluid'], ['(Method: GPO-PAP)', '(Method: GPO-PAP, old)'], ['Enzymatic Colorimetric', 'Enzymatic Urine'], ['CHOD-PAP', 'CHOD-PAP 2025'],
+  ])('STORY-117 "%s" holds nothing, "%s" holds', async (line, twin) => {
+    await both(above(line));
+    await both(between(line));
+    await waits(above(twin), ['CHOL_TOTAL']);
+    await waits(between(twin), ['TG'], 2);
+  });
+  // labels of the patient block are read above the first table only: between two panels a new number may be a new sample
+  it.each<[string, string]>([['Barcode No: 100001', 'Barcode No: Urine'], ['Bill No: 2001', 'Bill No: Previous'], ['Processed At: City Diagnostics Lab', 'Processed At: Previous Results Lab']])(
+    'STORY-117 "%s" above the table holds nothing, "%s" holds', async (line, twin) => {
+      await both(above(line));
+      await waits(above(twin), ['CHOL_TOTAL']);
+      await waits(between(line), ['TG'], 2);
+    });
+  it.each(['CHOD-PAP', 'Method: Enzymatic', '(Method: CHOD-PAP)', 'Photometry'])('STORY-117 the method line "%s" under each row holds neither', async (line) => {
+    await both([P(HEAD, CHOL, { at: [{ t: line, x: 46 }], gap: 14 }, { at: TG, gap: 22 }, { at: [{ t: line, x: 46 }], gap: 14 })]);
+  });
+  it.each(['Direct', 'Calculated', 'Free', 'Indirect'])('STORY-117 "%s" alone is no method line: it may be half of a name, and holds', async (half) => {
+    await waits([P(HEAD, { at: half, gap: 30 }, { at: row('Bilirubin', '0.8', 'mg/dL', '0.3 - 1.2'), gap: 12 })]);
+  });
+  it('STORY-117 an address with its PIN under the laboratory holds nothing; one with a date word does', async () => {
+    const at = (address: string): Line[][] => [['City Diagnostics', address, ...ID, HEAD, CHOL, TG]];
+    await both(at('12 Example Road, Pune 411001'));
+    await waits(at('Last year, Example Road, Pune 411001'));
+    await waits(at('Urine counter, Example Road, Pune 411001'));
+  });
+  // left holding on purpose: a slogan can say anything, and the word behind "Centre:" can be anything
+  it.each(['Care you can trust', 'Centre: Example'])('STORY-117 "%s" is not a known line and holds', async (line) => {
+    await waits([P(line, HEAD, CHOL, TG)]);
+  });
+});
+
 // The principle, not the list: words nobody wrote down. A seeded generator, so a failure names a case that can be run again.
 describe('STORY-117 generated: no unknown sample word and no unknown heading is accepted', () => {
   let seed = 117;

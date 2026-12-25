@@ -169,6 +169,10 @@ Before it goes on, all of these must be true. State on 25 Dec 2026 (branch `feat
   above its own table (team lead's rule).
 - **Name and patient.** A neighbouring text that may be half of the name and is not explained holds; so do two dates of birth or two patient numbers.
 
+- **Ordinary lines.** "Final Report", "Report Status: Final", NABL/CAP/ISO accreditation, barcode and "Processed At" labels, an address ending in a PIN, method lines and four standard
+  sentences hold nothing, each only as a whole line. These forms are UNVERIFIED: the fixtures print none and no public sample report could be opened. A slogan, "Centre: <name>", a method printed
+  inside the test-name column and free prose between panels still hold.
+
 **Why the rule on lines above a row runs in the apps' read only** (`readLayouts`, which both apps use; team lead's decision, 25 Dec 2026). It is a whole-read rule like `certain-file.ts`: it needs
 the patient's name from the whole file, and nothing in the apps saves a value by any other read. **The STORY-013 golden floor (`extractValues`, at least 75 percent of the expected values) does not
 see this rule.** Run for every caller of the parser, an earlier build of it accepted 115 of 160 there, under that floor of 120: two rows of `fx14` page 2 (a summary under a sentence) and four of

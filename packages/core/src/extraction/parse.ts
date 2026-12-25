@@ -1,7 +1,7 @@
 // S5-A2 (STORY-012, STORY-015, STORY-016, STORY-018): the rows of one text-layer page, as printed. Pure: no I/O, no logging, nothing read from outside the page it is given.
 // A row is kept only with a dictionary marker, or with a recognised unit and a printed range (DOCUMENT_PIPELINE 6.6). Nothing is guessed: a range that is not printed stays null,
 // "Nil" is text and never 0, and a name the dictionary does not print is kept with marker_code null. Contract: docs/testing/s5/S5-A2.md.
-import { isColumnLine, isContactLine, isCoverNotice, isExplainedHeading, isIgnoredPhrase, isKnownHeading, isKnownSampleLine, isLaboratoryName, isOrganisationLine, isPatientLine, isSignature, namesTests, saysBloodSample } from './known-context.ts';
+import { isColumnLine, isContactLine, isCoverNotice, isExplainedHeading, isIgnoredPhrase, isKnownHeading, isKnownSampleLine, isLaboratoryName, isMethodLine, isOrdinaryLine, isOrganisationLine, isPatientLine, isSignature, namesTests, saysBloodSample } from './known-context.ts';
 import { isPanelHeading, matchMarker, mayBePartOfName, nameKey, otherSpecimens } from './matching.ts';
 import { dictEntries, entryOf, foldUnit, rangeScaleMismatch } from './units.ts';
 
@@ -322,6 +322,8 @@ function neighbour(r: RawRow, orphans: readonly Orphan[], headers: readonly Head
       const alone = sameTable && !rows.some((x) => x !== r && x.seg === r.seg && x.lastY > o.y + 1 && x.lastY < bottom(name) - 1);
       if (!column || !(dy <= 3 * h || alone) || isExplainedHeading(o.text)) continue;
     }
+    // a method line is no half of a name
+    if (isMethodLine(o.text)) continue;
     const heading = isPanelHeading(o.text);
     if (heading && dy >= 1.5 * h) continue;
     if (!heading && mayBePartOfName(o.text)) return 'split';
@@ -485,7 +487,7 @@ function holdUnderUnknown(raws: RawRow[], plain: readonly { y: number; seg: numb
   // the laboratory's name: two words of an organisation, or at the top of the page over its address or the patient's block; a lone "... Lab" right over a table is a section
   const letterhead = (text: string, index: number): boolean => isLaboratoryName(text)
     || (index < 3 && isOrganisationLine(text) && lines.slice(index).some((l) => l.y <= first && (block(l.text) || l.items.some((i) => block(i.text)))));
-  const known = (l: (typeof lines)[number], index: number): boolean => RE_PAGE_FOOTER.test(l.text) || isColumnLine(l.text) || isKnownSampleLine(l.text) || isSignature(l.text) || isIgnoredPhrase(l.text)
+  const known = (l: (typeof lines)[number], index: number): boolean => RE_PAGE_FOOTER.test(l.text) || isColumnLine(l.text) || isKnownSampleLine(l.text) || isSignature(l.text) || isIgnoredPhrase(l.text) || isOrdinaryLine(l.text) || isMethodLine(l.text)
     || (/[a-z]/i.test(l.text) && isBandShaped(l.text))
     || (l.y < first && (block(l.text) || letterhead(l.text, index) || l.items.every((i) => block(i.text) || letterhead(i.text, index))));
   const short = (text: string): boolean => text.length <= 60 && (!/[.]$/.test(text) || text.split(/\s+/).length <= 4);

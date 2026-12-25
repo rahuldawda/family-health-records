@@ -17,6 +17,7 @@
 //     a page of (a) (a page number apart). One line that is not accounted for makes the page wait.
 // Known limits: under (a) the other lines of the page are held only by the file rules; under (b) a page of another report made of nothing but result rows and these headings is not told
 // apart if its printed page number happens to go on from a page of (a). In the file rules a name of one word alone on a line is not seen (holding every such line costs 7 of 121 accepted synthetic values).
+import { isMethodLine, isOrdinaryLine } from './known-context.ts';
 import { namesThatHold, parseDate } from './metadata.ts';
 import { isPanelHeading, matchMarker } from './matching.ts';
 import { isListedPanel } from './parse.ts';
@@ -137,7 +138,7 @@ export function certainFile(pageTexts: readonly string[], unreadPages = 0): Unce
       const patient = /\bpatient\b(?!['\u2019])\s*[:-]?\s*(\p{Lu}[\p{L}'.]*)/iu.exec(rest);
       if (patient && /^\p{Lu}/u.test(patient[1]!) && !AFTER_PATIENT.has(patient[1]!.toLowerCase().replace(/\.$/, '')) && !carriesName(words)) return 'person_like';
       const bare = rest.replace(/\([^)]*\)\s*$/, '').trim();
-      if (NAME_SHAPE.test(bare) && words.some((w) => w.length > 2) && !carriesName(words) && !words.some((w) => NOT_A_NAME.has(w)) && !isPanelHeading(bare) && matchMarker(bare, { section: '', unit: null, reportNames: [] }).marker_code === null) return 'person_like';
+      if (NAME_SHAPE.test(bare) && words.some((w) => w.length > 2) && !carriesName(words) && !words.some((w) => NOT_A_NAME.has(w)) && !isOrdinaryLine(line) && !isMethodLine(line) && !isPanelHeading(bare) && matchMarker(bare, { section: '', unit: null, reportNames: [] }).marker_code === null) return 'person_like';
     }
   }
   if (ages.size > 1 || sexes.size > 1 || births.size > 1 || ids.size > 1) return 'person_like';
@@ -181,7 +182,7 @@ export function certainPages(pages: readonly CertainPage[], unreadPages = 0): Se
   const repeated = new Set(own.flatMap((p) => linesOf(p.text).map(unnumbered)));
   const name = tokens(namesThatHold(texts)[0]!).join(' ');
   const isPatient = (line: string): boolean => { const said = PATIENT_ONLY.exec(line)?.[1]; return said !== undefined && tokens(said).join(' ') === name; };
-  const accounted = (line: string, rows: readonly string[]): boolean => isPatient(line) || repeated.has(unnumbered(line)) || isPanelHeading(line) || isListedPanel(line) || CLOSED_LIST.some((re) => re.test(line)) || onlyRows(line, rows);
+  const accounted = (line: string, rows: readonly string[]): boolean => isPatient(line) || repeated.has(unnumbered(line)) || isOrdinaryLine(line) || isMethodLine(line) || isPanelHeading(line) || isListedPanel(line) || CLOSED_LIST.some((re) => re.test(line)) || onlyRows(line, rows);
   // (b) needs a tie to a page of (a): a printed "Page k of m" goes on from it (same m, k moved as the page is in the file); a page with no number needs the patient's line
   const numbers = (p: CertainPage): [number, number][] => [...p.text.matchAll(/\bpage ?(?:no\b\.?|number)? ?[:.-]? ?(\d+) ?(?:of|\/) ?(\d+)\b/gi)].map((m) => [Number(m[1]), Number(m[2])]);
   const tied = (p: CertainPage): boolean => {
