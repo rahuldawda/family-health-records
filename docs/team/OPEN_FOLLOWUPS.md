@@ -97,6 +97,7 @@ and the team lead's working notes when the project moved to new models. Rows tha
 | Web forms, two Lows: a field's focus border makes it 2 px higher, so what stands below moves (`.field:focus`, every form); in Standard at 1280 px the answers go up 12 px once when "Change value" closes after a failed save. | web, design | #176, STORY-014 |
 | Report values on the web, two Lows: offline, each row says "Needs a connection" twice; at 1040 px in a wide system font a long unit can run 16 px past its box. | web, design | #174, STORY-015 |
 | STORY-089.update-wiring (mobile unit): when its AC3 test times out on a loaded machine, the abandoned body adds a request to the count of AC6 ("2 to be 1"). The app sends one. Give each test its own fetch counter and listeners (protected test). | android, qa | STORY-089 |
+| Download of my data (Android, IL12, info): if Stop leaves a file behind and one more progress call arrives, the screen shows "working" again without a Back button; only the phone's Back leaves it. In `ExportFlow.tsx`, ignore `announce` and `onTotal` once `stopped.current` is true. | android | STORY-087 |
 
 ## Traps not written down elsewhere
 
