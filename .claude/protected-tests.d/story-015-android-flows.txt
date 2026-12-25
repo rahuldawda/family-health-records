@@ -1,0 +1,7 @@
+# STORY-015 Android flows
+e2e/mobile/STORY-015-secure-chart.yaml
+e2e/mobile/STORY-015-secure-report.yaml
+e2e/mobile/STORY-015-source-link-calm.yaml
+e2e/mobile/STORY-015-source-link-report.yaml
+e2e/mobile/STORY-015-source-link-viewer.yaml
+e2e/mobile/STORY-015-source-link.yaml
