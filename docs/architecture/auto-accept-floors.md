@@ -168,6 +168,15 @@ Before it goes on, all of these must be true. State on 25 Dec 2026 (branch `feat
   above its own table (team lead's rule).
 - **Name and patient.** A neighbouring text that may be half of the name and is not explained holds; so do two dates of birth or two patient numbers.
 
+- **Ordinary lines.** "Final Report", "Report Status: Final", NABL/CAP/ISO accreditation, barcode and "Processed At" labels, an address ending in a PIN, method lines and four standard
+  sentences hold nothing, each only as a whole line. These forms are UNVERIFIED: the fixtures print none and no public sample report could be opened. A slogan, "Centre: <name>", a method printed
+  inside the test-name column and free prose between panels still hold.
+
+**One known part never makes the line known** (security M-B2, 25 Dec 2026). Every recogniser reads the whole line: beside a sample label, a page number, a telephone number or web address, a
+laboratory's name or a signature, everything else must be known too, and a line with a letter other than A to Z is not known. Still free by their nature, and so not closed: the other words of an
+address, of a laboratory's name and of a doctor's name (a person, material or old-paper word is refused where listed), the note under a row (refused only when it speaks of time, results, control
+or patient), and long sentences at the foot of a page or on a page without rows, which are not looked at.
+
 **Why the rule on lines above a row runs in the apps' read only** (`readLayouts`, which both apps use; team lead's decision, 25 Dec 2026). It is a whole-read rule like `certain-file.ts`: it needs
 the patient's name from the whole file, and nothing in the apps saves a value by any other read. **The STORY-013 golden floor (`extractValues`, at least 75 percent of the expected values) does not
 see this rule.** Run for every caller of the parser, an earlier build of it accepted 115 of 160 there, under that floor of 120: two rows of `fx14` page 2 (a summary under a sentence) and four of

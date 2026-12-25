@@ -7,6 +7,7 @@ import { PDFDocument, StandardFonts } from '@cantoo/pdf-lib';
 import { describe, expect, it } from 'vitest';
 import raw from '../src/extraction/thresholds.json' with { type: 'json' };
 import { parseThresholds } from '../src/extraction/route.ts';
+import { isColumnLine, isKnownHeading, isMethodLine, isPatientLine } from '../src/extraction/known-context.ts';
 import { readLayouts } from '../src/extraction/values.ts';
 import { textLayer } from './golden/harness.ts';
 
@@ -237,6 +238,169 @@ describe('STORY-117 H-A a material named by another label, or alone on a line', 
   // on the table's own page such a comment holds as before (security N1); it does not hold the file
   it.each(['Urine culture advised.', 'Please repeat with a urine examination if symptoms persist.'])('STORY-117 the comment "%s" on another page holds nothing', async (line) => {
     expect((await read(P(HEAD, NA), P(line))).accepted).toEqual(['NA']);
+  });
+});
+
+describe('STORY-117 M-A every way a patient number is labelled is compared', () => {
+  const two = (a: string, b: string) => read(P(a, HEAD, CHOL), P(b, HEAD, TG));
+  it.each([['UHID No: 1001', 'UHID No: 1002'], ['UHID No. 1001', 'UHID No. 1002'], ['UHID/IP No: 1001', 'UHID/IP No: 1002'], ['Patient ID No: 1001', 'Patient ID No: 1002'], ['MRN No: 1001', 'MRN No: 1002'],
+    ['UHID : AB.1001', 'UHID : AB.1002'], ['PID: 1001', 'PID: 1002'], ['Pat. ID: 1001', 'Pat. ID: 1002'], ['UHID: 100 001', 'UHID: 100 002'], ['UHID No: 1001', 'MRN: 1002']])(
+    'STORY-117 STORY-108 "%s" then "%s": nothing accepted', async (a, b) => {
+      await waits([P(a, HEAD, CHOL), P(b, HEAD, TG)], undefined, 2);
+    });
+  it.each([['UHID No: 1001', 'UHID No: 1001'], ['UHID/IP No: 1001', 'UHID No. 1001'], ['UHID: AB-1001', 'UHID No: AB 1001'], ['MRN No:1001', 'MRN No : 1001'], ['Patient ID No: AB/1001', 'Patient ID: AB1001']])(
+    'STORY-117 one number, "%s" and "%s", holds nothing', async (a, b) => {
+      expect((await two(a, b)).accepted.sort()).toEqual(['CHOL_TOTAL', 'TG']);
+    });
+});
+
+// What an ordinary report prints (security re-test, 25 Dec 2026). Each form is a whole line; its twin says one thing more and still holds. The forms are UNVERIFIED (known-context.ts).
+describe('STORY-117 the ordinary lines of a report hold nothing, and their twins still hold', () => {
+  const both = async (pages: Line[][]) => expect((await read(...pages)).accepted.sort()).toEqual(['CHOL_TOTAL', 'TG']);
+  const above = (line: string): Line[][] => [P(line, HEAD, CHOL, TG)];
+  const between = (line: string): Line[][] => [P(HEAD, CHOL, { at: line, gap: 40 }, { at: HEAD, gap: 20 }, TG)];
+  it.each<[string, string]>([
+    ['Final Report', 'Previous Final Report'], ['FINAL TEST REPORT', 'Old Final Report'], ['Report Status: Final', 'Report Status: Previous'], ['Status : Final', 'Status: Final Urine'],
+    ['NABL Accredited', 'NABL Accredited Urine Lab'], ['NABL Accredited Laboratory', 'NABL Accredited Previous'], ['ISO 9001:2015 Certified', 'ISO 9001:2015 Certified Fluid Lab'],
+    
+    ['This is a computer generated report.', 'This is a computer generated report of last year.'], ['Partial reproduction of this report is not permitted.', 'Partial reproduction of the previous report is not permitted.'],
+    ['Kindly correlate clinically.', 'Kindly correlate with the previous report.'], ['Haemolysed samples may affect results.', 'Haemolysed urine samples may affect results.'],
+    ['Haemolysed or lipaemic samples may interfere with the result.', 'Haemolysed fluid samples may interfere with the result.'],
+    ['Method: CHOD-PAP', 'Method: Urine CHOD-PAP'], ['Method : Enzymatic', 'Method: Fluid'], ['(Method: GPO-PAP)', '(Method: GPO-PAP, old)'], ['Enzymatic Colorimetric', 'Enzymatic Urine'], ['CHOD-PAP', 'CHOD-PAP 2025'],
+  ])('STORY-117 "%s" holds nothing, "%s" holds', async (line, twin) => {
+    await both(above(line));
+    await both(between(line));
+    await waits(above(twin), ['CHOL_TOTAL']);
+    await waits(between(twin), ['TG'], 2);
+  });
+  // labels of the patient block are read above the first table only: between two panels a new number may be a new sample
+  it.each<[string, string]>([['Barcode No: 100001', 'Barcode No: Urine'], ['Bill No: 2001', 'Bill No: Previous'], ['Processed At: City Diagnostics Lab', 'Processed At: Previous Results Lab']])(
+    'STORY-117 "%s" above the table holds nothing, "%s" holds', async (line, twin) => {
+      await both(above(line));
+      await waits(above(twin), ['CHOL_TOTAL']);
+      await waits(between(line), ['TG'], 2);
+    });
+  it.each(['CHOD-PAP', 'Method: Enzymatic', '(Method: CHOD-PAP)', 'Photometry'])('STORY-117 the method line "%s" under each row holds neither', async (line) => {
+    await both([P(HEAD, CHOL, { at: [{ t: line, x: 46 }], gap: 14 }, { at: TG, gap: 22 }, { at: [{ t: line, x: 46 }], gap: 14 })]);
+  });
+  it.each(['Direct', 'Calculated', 'Free', 'Indirect'])('STORY-117 "%s" alone is no method line: it may be half of a name, and holds', async (half) => {
+    await waits([P(HEAD, { at: half, gap: 30 }, { at: row('Bilirubin', '0.8', 'mg/dL', '0.3 - 1.2'), gap: 12 })]);
+  });
+  it('STORY-117 an address with its PIN under the laboratory holds nothing; one with a date word does', async () => {
+    const at = (address: string): Line[][] => [['City Diagnostics', address, ...ID, HEAD, CHOL, TG]];
+    await both(at('12 Example Road, Pune 411001'));
+    await waits(at('Last year, Example Road, Pune 411001'));
+    await waits(at('Urine counter, Example Road, Pune 411001'));
+  });
+  // left holding on purpose: a slogan can say anything, and the word behind "Centre:" can be anything
+  it.each(['Care you can trust', 'Centre: Example'])('STORY-117 "%s" is not a known line and holds', async (line) => {
+    await waits([P(line, HEAD, CHOL, TG)]);
+  });
+});
+
+// Security M-B2 (25 Dec 2026): ONE KNOWN PART NEVER MAKES THE WHOLE LINE KNOWN. For every recogniser: a line with something unknown in it holds, and its twin without it is accepted.
+describe('STORY-117 a line is known only when everything on it is known', () => {
+  const both = async (pages: Line[][]) => expect((await read(...pages)).accepted.sort()).toEqual(['CHOL_TOTAL', 'TG']);
+  const above = (line: string | Cell[]): Line[][] => [[line, ...ID, HEAD, CHOL, TG]];
+  const patient = (line: string | Cell[]): Line[][] => [P(line, HEAD, CHOL, TG)];
+  const between = (line: string | Cell[]): Line[][] => [P(HEAD, CHOL, { at: line, gap: 40 }, { at: HEAD, gap: 20 }, TG)];
+
+  it('STORY-117 a known heading beside a blood label holds nothing', async () => {
+    await both(patient([{ t: 'Lipid Profile', x: 40 }, { t: 'Sample: Serum', x: 300 }]));
+  });
+  describe('STORY-117 M-B2 a blood sample label beside a heading that is not known', () => {
+    const HEADINGS = ['Prev. Results', 'QC Level 1', 'January 2025', 'Earlier values', 'Old record'];
+    const LABELS_SAID = ['Sample: Serum', 'Specimen: Whole Blood', 'Sample Type: Plasma', 'Sample Date: 12-01-2026'];
+    it.each(HEADINGS)('STORY-117 "%s" beside or before any blood label holds', async (heading) => {
+      for (const label of LABELS_SAID) {
+        for (const line of [[{ t: heading, x: 40 }, { t: label, x: 300 }], `${heading}     ${label}`, `${label}     ${heading}`, `${label}. ${heading}`]) {
+          await waits(patient(line), ['CHOL_TOTAL']);
+          await waits(between(line), ['TG'], 2);
+        }
+      }
+    }, 60000);
+    it.each(LABELS_SAID)('STORY-117 "%s" alone is accepted', async (label) => {
+      await both(patient(label));
+      await both(between(label));
+    });
+  });
+
+  it.each<[string, string]>([
+    // a standard sentence with a second sentence or cell
+    ['Haemolysed samples may affect results.', 'Haemolysed samples may affect results. Previous results'],
+    ['Results relate only to the sample received.', 'Prev. Results. Results relate only to the sample received.'],
+    ['Results relate only to the sample received.', 'Results relate only to the sample received. | QC Level 1'],
+    ['Results relate only to the sample received.', 'Prev results Sample: Serum. Results relate only to the sample received.'],
+    ['Sample collected at the lab.', 'Sample collected at the previous visit.'],
+    ['Sample Date: 12-01-2026', 'Sample Date: 2 years old results'],
+    ['Sample ID: AB 1001', 'Sample ID: 1001 old results'],
+    ['Results relate only to the sample received.', '2019  Results relate only to the sample received.'],
+    ['Results relate only to the sample received.', 'Visit 1  Results relate only to the sample received.'],
+    ['Barcode No: AB123', 'Barcode No: BILE123'],
+    ['12 MG Road, Pune 411001', '2019, Main Road, Pune 411001'],
+    ['12 MG Road, Pune 411001', '12, MG Road, Pune Mrs. Beta Synthetic 411001'],
+    ['12 MG Road, Pune 411001', '12, MG Road, Pune Bile juice 411001'],
+    ['12 MG Road, Pune 411001', '12, MG Road, Pune for Beta Synthetic 411001'],
+    ['Barcode No: 12345678', 'Barcode No: 12345678 2019'],
+    ['Processed At: City Path Lab', 'Processed At: QC Path Lab'],
+    // a page number
+    ['City Diagnostics Lab | Page 1 of 1', 'Prev. Results Page 1 of 1'],
+    ['Page 1 of 1', 'QC Level 1 | Page 1 of 1'],
+    // a way to reach someone
+    ['City Diagnostics Lab | www.citylab.example', 'Prev. Results www.citylab.example'],
+    ['help@citylab.example', 'Prev. Results help@citylab.example'],
+    ['Phone: 020 12345678', 'QC Level 1 Phone: 020 12345678'],
+    // an address
+    ['12 MG Road, Pune 411001', 'Earlier visit, MG Road, Pune 411001'],
+    ['Shop 4, MG Road, Pune 411001', 'Beta Synthetic, 12 MG Road, Pune 411001'],
+    // a signature
+    ['Dr. Asha Rao, MD Pathology', 'Dr. Previous Results MD'],
+    ['Dr. Asha Rao MD', 'Dr. Asha Rao MD Old Values'],
+    // the laboratory's name
+    ['City Diagnostics Lab', 'Prev. Results | City Diagnostics Lab'],
+    ['City Diagnostics Lab', 'City Diagnostics Lab | Prev. Results'],
+    ['City Diagnostics Lab', 'January 2025 City Diagnostics Lab'],
+    ['City Diagnostics Lab', 'QC Level 1 City Diagnostics Lab'],
+    ['Desirable: < 150 mg/dL', 'Control Desirable: < 150 mg/dL'],
+    // the patient's block
+    ['Barcode No: AB 12345678', 'Barcode No: 12345678 Last year'],
+    ['Lab Name: City Diagnostics Lab', 'Lab Name: Previous Results Lab'],
+    ['Referred by: Dr. Meena Iyer', 'Referred by: Dr. Last Visit'],
+    // letters no recogniser reads
+    ['Lipid Profile', 'Lipid Profile \u00e9ski'],
+    ['Method: Enzymatic', 'Method: Enzymatic \u00e9ski'],
+    ['Final Report', 'Final Report \u00e9ski'],
+  ])('STORY-117 "%s" holds nothing above the table, "%s" holds', async (line, twin) => {
+    await both(patient(line));
+    await waits(patient(twin), ['CHOL_TOTAL']);
+  }, 30000);
+  it('STORY-117 the laboratory, its address and its telephone on one line above the patient hold nothing', async () => {
+    await both(above('City Diagnostics Lab | 12 MG Road, Pune 411001 | Phone: 020 12345678'));
+    await waits(above('Old record | 12 MG Road, Pune 411001 | Phone: 020 12345678'), ['CHOL_TOTAL']);
+  });
+  it('STORY-117 words in another script are unread: isKnownHeading, the column head, the method and the patient block refuse them', () => {
+    const hindi = '\u092a\u0941\u0930\u093e\u0928\u093e';
+    for (const [known, line] of [[isKnownHeading, 'Lipid Profile'], [isColumnLine, 'Test Result Unit'], [isMethodLine, 'Method: CHOD'], [(t: string) => isPatientLine(t, []), 'Age: 45 Years']] as const) {
+      expect(known(line)).toBe(true);
+      expect(known(`${line} ${hindi}`)).toBe(false);
+    }
+  });
+  it('STORY-117 a table head is read cell by cell: a column of an earlier result holds, the usual heads do not', async () => {
+    await both([P(['Test', 'Result', 'Unit', 'Bio. Ref. Range'], CHOL, TG)]);
+    await waits([P(['Test', 'Result', 'Unit', 'Reference Range', 'Prev. Result'].map((t, i) => ({ t, x: [40, 260, 340, 420, 520][i]! })), CHOL, TG)], ['CHOL_TOTAL']);
+  });
+  it('STORY-117 a note under a row holds nothing; one that speaks of other results holds the rows below', async () => {
+    const note = (t: string): Line[][] => [P(HEAD, CHOL, { at: [{ t, x: 46 }], gap: 12 }, { at: TG, gap: 22 })];
+    await both(note('Method: Direct'));
+    await waits(note('(previous results below)'), ['TG'], 2);
+  });
+  it('STORY-117 patient numbers behind two groups of letters are compared', async () => {
+    await waits([P('UHID No: AB CD 1001', HEAD, CHOL), P('UHID No: AB CD 1002', HEAD, TG)], undefined, 2);
+    await both([P('UHID No: AB CD 1001', HEAD, CHOL), P('UHID No: AB CD 1001', HEAD, TG)]);
+  });
+  it.each(['HOSPITAL', 'CITYLABS'])('STORY-117 patient numbers that start with %s are compared', async (prefix) => {
+    await waits([P(`UHID: ${prefix}1001`, HEAD, CHOL), P(`UHID: ${prefix}1002`, HEAD, TG)], undefined, 2);
+    await both([P(`UHID: ${prefix}1001`, HEAD, CHOL), P(`UHID: ${prefix}1001`, HEAD, TG)]);
   });
 });
 
