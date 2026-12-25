@@ -1,56 +1,68 @@
 # STORY-111 AC8: takes the three pictures of docs/INSTALL_GUIDE.md: the first screen, the invite, and the agreement. Only screens of this app that are NOT behind FLAG_SECURE
 # (apps/mobile/src/secure-screens.ts): Home and every screen after joining are secure, so they are left out; nothing here changes that. Invented names only (the seed's "Olive" and "Test family").
-# Run by STORY-111-guide-pictures.sh (Standard look, light, font scale 1.0, 360x720 dp), which cuts the bars off the pictures. It stops before joining: no account is made.
-# Env: INVITE_LINK = the invite link the driver seeded.
+# Run by STORY-111-guide-pictures.sh (Standard look, light, font scale 1.0, 360x720 dp), once per picture so that the driver can measure each screen while it is up; each run goes on from where the one
+# before stopped. It stops before joining: no account is made. Env: STEP (1, 2 or 3), INVITE_LINK = the invite link the driver seeded.
 appId: dev.fhr.app
 name: STORY-111 the pictures of the install guide (Android)
 tags:
   - slice5
   - nightly
 ---
-- launchApp:
-    clearState: true
-- extendedWaitUntil:
-    visible:
-      id: signin-google
-    timeout: 30000
-- assertVisible:
-    id: signin-use-invite
-- waitForAnimationToEnd
-- takeScreenshot: guide-1-sign-in
-- openLink: ${INVITE_LINK}
-- extendedWaitUntil:
-    visible:
-      id: invite-preview
-    timeout: 30000
-- assertVisible:
-    id: invite-preview
-    text: ".*Olive.*Test family.*"
-- assertVisible:
-    id: invite-join
-- waitForAnimationToEnd
-- takeScreenshot: guide-2-invite
-- tapOn:
-    id: invite-join
-- tapOn:
-    id: consent-next
-- assertVisible:
-    id: consent-step
-    text: ".*Step 2 of 4.*"
-- scrollUntilVisible:
-    element:
-      id: consent-understood
-    direction: DOWN
-    timeout: 20000
-- tapOn:
-    id: consent-understood
-- assertVisible:
-    id: consent-agree
-    enabled: true
-- assertVisible:
-    id: consent-understood
-    checked: true
-- assertVisible:
-    id: consent-decline
-- waitForAnimationToEnd
-- takeScreenshot: guide-3-agree
+- runFlow:
+    when:
+      true: ${STEP == '1'}
+    commands:
+      - launchApp:
+          clearState: true
+      - extendedWaitUntil:
+          visible:
+            id: signin-google
+          timeout: 30000
+      - assertVisible:
+          id: signin-use-invite
+      - waitForAnimationToEnd
+      - takeScreenshot: guide-1-sign-in
+- runFlow:
+    when:
+      true: ${STEP == '2'}
+    commands:
+      - openLink: ${INVITE_LINK}
+      - extendedWaitUntil:
+          visible:
+            id: invite-preview
+          timeout: 30000
+      - assertVisible:
+          id: invite-preview
+          text: ".*Olive.*Test family.*"
+      - assertVisible:
+          id: invite-join
+      - waitForAnimationToEnd
+      - takeScreenshot: guide-2-invite
+- runFlow:
+    when:
+      true: ${STEP == '3'}
+    commands:
+      - tapOn:
+          id: invite-join
+      - tapOn:
+          id: consent-next
+      - assertVisible:
+          id: consent-step
+          text: ".*Step 2 of 4.*"
+      - scrollUntilVisible:
+          element:
+            id: consent-understood
+          direction: DOWN
+          timeout: 20000
+      - tapOn:
+          id: consent-understood
+      - assertVisible:
+          id: consent-agree
+          enabled: true
+      - assertVisible:
+          id: consent-understood
+          checked: true
+      - assertVisible:
+          id: consent-decline
+      - waitForAnimationToEnd
+      - takeScreenshot: guide-3-agree

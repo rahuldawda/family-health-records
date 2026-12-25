@@ -237,7 +237,7 @@ jobs:
           set -euo pipefail
           node --test scripts/ci/setup-retry.test.mjs
           node --test scripts/ci/android-parts.test.mjs
-          node --test scripts/ci/crop-png.test.mjs
+          node --test scripts/ci/crop-png.test.mjs scripts/ci/guide-cut-check.test.mjs
           bash scripts/ci/test-retry.sh
           bash scripts/ci/test-adb-bounded.sh
           bash scripts/ci/test-run-groups.sh
