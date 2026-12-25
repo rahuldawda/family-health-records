@@ -111,12 +111,17 @@ tags:
     timeout: 120000
 - assertNotVisible:
     id: summary-waiting-more
-# OD-046: the card stands above the results
+# first to the title of Home: a search upwards for the card itself can swipe past it, and then never comes back down (job 160152871051)
+- scrollUntilVisible:
+    element:
+      id: home-title
+    direction: UP
+    speed: 90
+    timeout: 120000
 - scrollUntilVisible:
     element:
       id: review-card-count
-    direction: UP
-    speed: 90
+    direction: DOWN
     timeout: 120000
 - assertVisible:
     id: review-card-count
@@ -126,6 +131,12 @@ tags:
       id: review-card-check
     direction: DOWN
     timeout: 120000
+# OD-046: the card stands above the results. From the card a search downwards reaches the summary's first heading; it could not if the card came after the results
+- scrollUntilVisible:
+    element:
+      id: summary-out-title
+    direction: DOWN
+    timeout: 60000
 # SC-11: pick the person with seven out-of-range and eight latest cards (the caps are crossed)
 - scrollUntilVisible:
     element:

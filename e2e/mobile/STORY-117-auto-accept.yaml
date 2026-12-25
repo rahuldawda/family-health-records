@@ -62,10 +62,17 @@ tags:
       id: summary-out-title
     direction: DOWN
     timeout: 60000
+# first to the title of Home: a search upwards for the card itself can swipe past it, and then never comes back down (job 160152871051)
+- scrollUntilVisible:
+    element:
+      id: home-title
+    direction: UP
+    speed: 90
+    timeout: 120000
 - scrollUntilVisible:
     element:
       id: review-card-check
-    direction: UP
+    direction: DOWN
     timeout: 60000
 - tapOn:
     id: review-card-check
