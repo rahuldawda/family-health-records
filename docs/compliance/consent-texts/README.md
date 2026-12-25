@@ -54,7 +54,7 @@ People are asked to agree again before a change that affects what we keep or who
 State read on `lead/polish-2` (f2a5bf31) on 25 Dec 2026, with the versions on branch `docs/v1-texts-for-approval`. Each changed sentence and the code behind it is listed in
 `../TEXT_CHANGES_FOR_OWNER.md`. No real person may agree until these are closed:
 
-1. Auto-accept is switched on. Today it is off (migration `20261222080000` does not turn it on, and no later migration does), so the last two sentences of `policy.what.p4` are not yet true. If v1 ships without the switch, those two sentences come out and the privacy text gets a new version.
+1. Auto-accept is live: the switch-on migration (`20261222110000`, branch `fix/s117-way-back`) is merged and applied to the hosted project. Until then the last two sentences of `policy.what.p4` are not true. If v1 ships without it, those two sentences come out, which makes a new privacy version that needs the owner again.
 2. The two contact values are set as build values (OD-044), and the web page and the app show them.
 3. On the hosted project: the backup has run once; the file stores are in Europe; the 30-day rule for the deletion markers is set; Backblaze keeps only the last version of a file.
 4. The test amendment `docs/testing/s5-protected-amendments/amend-v1-texts.mjs` is applied and CI is green.
@@ -63,4 +63,4 @@ Two purposes are stated that the app only partly helps with: "show them to a doc
 
 ## Status of the drafts
 
-No file holds a placeholder. None of the four is signed off: they wait for the owner's yes and the conditions above.
+No file holds a placeholder. The owner approved the words on 25 Dec 2026 (OD-045). None of the four is signed off: they wait for the conditions above.

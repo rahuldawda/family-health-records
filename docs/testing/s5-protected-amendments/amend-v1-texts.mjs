@@ -3,7 +3,7 @@
 // the four consent texts have new versions (test data), and some sentences that tests pin were changed (CHANGED ASSERTIONS: needs the qa-lead).
 //   Sign-ins that never joined are removed "within 3 days", not "up to 24 hours".
 //   The version-wrap tests assumed a hash that starts with a digit.
-//   OD-041 "blank or graph pages" is now "blank pages"; OD-044 the named "ask <name>" lines; "Your family will see that you have left" (nothing is
+//   OD-044 the named "ask <name>" lines; "Your family will see that you have left" (nothing is
 //   sent to the family); "anything saved on this phone is removed" (the saved look stays).
 //
 //   node docs/testing/s5-protected-amendments/amend-v1-texts.mjs --check [--root <dir>]
@@ -588,16 +588,6 @@ const PLAN = [
   ]
  ],
  [
-  "e2e/mobile/STORY-007-page-removal.yaml",
-  [
-   [
-    "a blank or graph page",
-    "a blank page",
-    2
-   ]
-  ]
- ],
- [
   "e2e/mobile/STORY-088-delete-account.yaml",
   [
    [
@@ -653,16 +643,6 @@ const PLAN = [
   ]
  ],
  [
-  "e2e/web/STORY-006-optimise.spec.ts",
-  [
-   [
-    "blank or graph",
-    "blank",
-    2
-   ]
-  ]
- ],
- [
   "e2e/web/STORY-091-privacy-policy.spec.ts",
   [
    [
@@ -698,26 +678,6 @@ const PLAN = [
    [
     "managed-985a8bdb",
     "managed-7fd51e33",
-    3
-   ]
-  ]
- ],
- [
-  "packages/i18n/test/STORY-001.upload-android-keys.test.ts",
-  [
-   [
-    "blank or graph",
-    "blank",
-    1
-   ]
-  ]
- ],
- [
-  "packages/i18n/test/STORY-006.upload-keys.test.ts",
-  [
-   [
-    "blank or graph",
-    "blank",
     3
    ]
   ]

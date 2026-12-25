@@ -1,7 +1,7 @@
 # The words v1 ships, for one approval (25 Dec 2026)
 
 Compliance guidance, not legal advice. A privacy lawyer should review these texts before anyone outside your family joins.
-Nothing here is signed off or published. This replaces the earlier lists of 23 and 24 Dec.
+The owner approved these words on 25 Dec 2026 (OD-045). Nothing here is signed off or published: see "Before the sign-off". This replaces the earlier lists of 23 and 24 Dec.
 
 New versions on this branch: `privacy-ccac321e`, `family-0f3fc767`, `managed-7fd51e33`, `parental-a8bb4b97`. The disclaimer (`disclaimer-ca2e694a`) does not change.
 The full files are in `docs/compliance/consent-texts/`. Sentences not listed below are unchanged.
@@ -92,7 +92,7 @@ The full files are in `docs/compliance/consent-texts/`. Sentences not listed bel
 
 ## Before the sign-off
 
-1. Auto-accept is switched on. Today it is off (migration `20261222080000` does not turn it on, and no later migration does), so the last two sentences of `policy.what.p4` are not yet true. If v1 ships without the switch, those two sentences come out and the privacy text gets a new version.
+1. Auto-accept is live: the switch-on migration (`20261222110000`, branch `fix/s117-way-back`) is merged and applied to the hosted project. Until then the last two sentences of `policy.what.p4` are not true. If v1 ships without it, those two sentences come out, which makes a new privacy version that needs the owner again.
 2. The two contact values are set as build values (OD-044), and the web page and the app show them.
 3. On the hosted project: the backup has run once; the file stores are in Europe; the 30-day rule for the deletion markers is set; Backblaze keeps only the last version of a file.
 4. The test amendment `docs/testing/s5-protected-amendments/amend-v1-texts.mjs` is applied and CI is green.

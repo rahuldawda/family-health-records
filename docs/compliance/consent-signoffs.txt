@@ -10,3 +10,16 @@
 #
 # Only the versions listed below are signed off.
 signed-off disclaimer-ca2e694a compliance-reviewer 2026-12-23
+
+# OWNER APPROVAL OF THE WORDS (not a sign-off; the publish script ignores these lines).
+# 25 Dec 2026, OD-045: the owner answered "Yes to all 3." to "Do you approve the words, with yes to all three?" (relayed by the team lead).
+# approved-words privacy-ccac321e
+# approved-words family-0f3fc767
+# approved-words managed-7fd51e33
+# approved-words parental-a8bb4b97
+# NOT SIGNED OFF. Each gets its "signed-off" line only when all of these are checked:
+#   1. auto-accept is live (two sentences of policy.what.p4 are untrue until then);
+#   2. the contact build values are set and both apps and the web page show them;
+#   3. the hosted set-up is checked: a backup has run, the file stores are in Europe, the 30-day rule for deletion markers is set,
+#      Backblaze keeps only the last version of a file;
+#   4. docs/testing/s5-protected-amendments/amend-v1-texts.mjs is applied and CI is green.
