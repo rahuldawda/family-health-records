@@ -49,9 +49,10 @@ export function CalmTab(p: { /** The Reports tab's list (S5-B9); set with the si
         <HomeResults choice={p.choice} hasCard={!!(p.review && p.choice)} addAnswered={p.addAnswered} otherAnswered={p.status !== 'loading'}>
           {(onCounts) => (
             <>
+              {/* OD-046: while a value waits, "Values to check" stands above the results */}
+              {p.review?.(onCounts)}
               <SummarySlot look="calm" />
               {nothing}
-              {p.review?.(onCounts)}
               {p.addReport}
             </>
           )}

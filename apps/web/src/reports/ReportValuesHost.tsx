@@ -5,7 +5,6 @@ import { correctionsApi } from '../corrections/api.ts';
 import { useValueSheet } from '../corrections/useValueSheet.ts';
 import { ValueSheet } from '../corrections/ValueSheet.tsx';
 import { reviewApi } from '../review/api.ts';
-import { invalidateCounts } from '../review/access.ts';
 import { ReportValues, type ReportValuesProps } from './ReportValues.tsx';
 
 /** Reads the values of one report and draws "Values in this report" around the report's values line: the heading shows only when there is a value. */
@@ -22,7 +21,7 @@ export function ReportValuesHost(p: Pick<ReportValuesProps, 'date' | 'inTrash' |
   useEffect(() => { if (hasValues) readCorrected(); }, [hasValues, readCorrected]);
   const { sheet, open, close } = useValueSheet('[data-testid="report-values-title"]');
   const [refused, setRefused] = useState(false);
-  const saved = useCallback(() => { invalidateCounts(); void ctl.refresh(p.documentId); readCorrected(); }, [ctl, p.documentId, readCorrected]);
+  const saved = useCallback(() => { void ctl.refresh(p.documentId); readCorrected(); }, [ctl, p.documentId, readCorrected]);
   return (
     <section className="report-values-section">
       {st.status === 'ready' && st.values.length > 0 ? <h2 id="report-values-title" tabIndex={-1} data-testid="report-values-title">{t('reports.values.title')}</h2> : null}

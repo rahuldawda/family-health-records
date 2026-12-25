@@ -37,8 +37,9 @@ export function HomeScreen({ onOpenEmergency, upload, uploadAnswered, choice, on
       <HomeResults choice={choice} hasCard={!!(choice && token)} addAnswered={uploadAnswered}>
         {(onCounts) => (
           <>
-            <SummarySlot />
+            {/* OD-046: while a value waits, "Values to check" stands above the results; when nothing waits it draws nothing */}
             <ValuesToCheckSlot look="standard" choice={choice} token={token} online={online} family={family} onAnswered={onCounts} />
+            <SummarySlot />
             <AddReportFab />
             {upload}
           </>

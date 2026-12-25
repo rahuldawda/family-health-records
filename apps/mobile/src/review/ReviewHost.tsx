@@ -61,9 +61,12 @@ export function ReviewHost(p: ReviewHostProps) {
   const { backRef } = p;
   useEffect(() => {
     if (!backRef) return;
-    backRef.current = () => { if (state.view !== 'list') { void store.back(); return true; } return false; };
+    backRef.current = () => { if (state.view !== 'list') { void store.back(); return true; }
+      // OD-046: an answer still held goes first, as with the Back on the screen, so that Home is drawn with the count the server has
+      if (store.held()) { void store.leave().then(p.onClose, p.onClose); return true; }
+      return false; };
     return () => { backRef.current = null; };
-  }, [backRef, state.view, store]);
+  }, [backRef, state.view, store, p.onClose]);
 
   const leaveThen = (go: () => void) => () => { void store.leave().then(go, go); };
   const canAnswer = person !== undefined && role !== 'loading' && role !== null && mayAnswer(person.id);

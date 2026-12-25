@@ -54,6 +54,8 @@ export interface ReviewDeps {
   durationMs: () => number;
   /** A write that must outlive a closing page (web: fetch keepalive). */
   keepaliveOnLeave?: boolean;
+  /** Told each answer the server has accepted, with the person the value belongs to (OD-046: the kept count of Home's card). Never told of a failed or undone one. */
+  onAccepted?: (profileId: string, answer: 'confirmed' | 'rejected') => void;
   startTimer?: (fn: () => void, ms: number) => unknown;
   clearTimer?: (h: unknown) => void;
   onCode?: (code: string) => void;
@@ -62,7 +64,7 @@ export interface ReviewDeps {
 const EMPTY_QUEUE: Queue = { reports: [], items: [], counts: { waiting: 0, checked: 0, reports: 0, unreadable: 0 } };
 const initial = (): ReviewState => ({ status: 'idle', personId: null, queue: EMPTY_QUEUE, checked: { confirmed: 0, rejected: 0 }, visit: [], skipped: [], view: 'list', currentId: null, progress: null, rest: null, snackbar: null, saving: false, problem: null, lastFailed: false, focusSeq: 0, focus: 'title', answered: 0, docDates: {} });
 
-interface Held { accountId: string; valueId: string; body: AnswerBody; kind: 'matches' | 'removed' }
+interface Held { accountId: string; profileId: string; valueId: string; body: AnswerBody; kind: 'matches' | 'removed' }
 
 export function createReview(deps: ReviewDeps) {
   let state: ReviewState = initial();
@@ -103,7 +105,7 @@ export function createReview(deps: ReviewDeps) {
     if (!token || accountIdFromToken(token) !== h.accountId) return;
     const r = await deps.api.answer(token, h.valueId, h.body, { keepalive: !!deps.keepaliveOnLeave && (reason === 'leave' || reason === 'background'), timeoutMs: config.saveTimeoutMs });
     if (state.snackbar && state.snackbar.valueId === h.valueId && state.snackbar.undo) set({ snackbar: null });
-    if (r.ok) return;
+    if (r.ok) { deps.onAccepted?.(h.profileId, h.kind === 'matches' ? 'confirmed' : 'rejected'); return; }
     await heldFailed(h, r, token);
   }
   async function heldFailed(h: Held, r: Extract<ServerAnswer, { ok: false }>, token: string): Promise<void> {
@@ -120,8 +122,16 @@ export function createReview(deps: ReviewDeps) {
     restore(h.valueId);
     if (out.screen === 'limit' && open) set({ problem: 'limit' }); else set({ lastFailed: true });
   }
+  /** The writes on their way, held answers and typed ones. */
+  const writes = new Set<Promise<unknown>>();
+  function writing<T>(w: Promise<T>): Promise<T> {
+    writes.add(w);
+    const done = (): void => { writes.delete(w); };
+    void w.then(done, done);
+    return w;
+  }
   const hold = createAnswerHold<Held>({
-    send: (h, reason) => sendHeld(h, reason), durationMs: () => deps.durationMs(), startTimer, clearTimer,
+    send: (h, reason) => writing(sendHeld(h, reason)), durationMs: () => deps.durationMs(), startTimer, clearTimer,
   });
   function restore(id: string): void {
     setStatus(id, 'pending');
@@ -193,7 +203,7 @@ export function createReview(deps: ReviewDeps) {
     const v = find(state.currentId);
     if (!v || state.saving || !me) return;
     const body = answerPatch(kind);
-    const h: Held = { accountId: me, valueId: v.id, body, kind: kind === 'matches' ? 'matches' : 'removed' };
+    const h: Held = { accountId: me, profileId: v.profileId, valueId: v.id, body, kind: kind === 'matches' ? 'matches' : 'removed' };
     hold.hold(h);
     setStatus(v.id, kind === 'matches' ? 'confirmed' : 'rejected');
     const seq = (state.snackbar?.seq ?? 0) + 1;
@@ -236,6 +246,7 @@ export function createReview(deps: ReviewDeps) {
       if (!token) { set({ saving: false, problem: 'saveError' }); return false; }
       const r = await deps.api.answer(token, v.id, body, { timeoutMs: config.saveTimeoutMs });
       if (r.ok) {
+        deps.onAccepted?.(v.profileId, 'confirmed');
         values = values.map((x) => (x.id === v.id ? { ...x, status: 'confirmed', markerCode, valueOriginal: body.value_original as string, unitOriginal: check.unit } : x));
         const seq = (state.snackbar?.seq ?? 0) + 1;
         apply({ snackbar: { kind: 'changed', valueId: v.id, undo: false, seq }, answered: state.answered + 1, saving: false, lastFailed: false });
@@ -259,8 +270,8 @@ export function createReview(deps: ReviewDeps) {
       set({ saving: false, problem: out.screen === 'field' ? 'field' : out.screen === 'limit' ? 'limit' : 'saveError' });
       return false;
     };
-    lastAttempt = run;
-    return run();
+    lastAttempt = () => writing(run());
+    return lastAttempt();
   }
   async function retrySave(): Promise<void> { const f = lastAttempt; if (f) await f(); }
 
@@ -291,6 +302,8 @@ export function createReview(deps: ReviewDeps) {
     load, retry, start, openSkipped, openUnreadable, openById, knows, carryOn, back, answer, undo, skip: skipCurrent, change, retrySave, gone,
     leave, background, signOut, endSession, clear, pauseSnackbar: () => hold.pause(), resumeSnackbar: () => hold.resume(),
     held: (): boolean => hold.pending() !== null,
+    /** The answers still on their way, or null when there is none. */
+    unsent: (): Promise<unknown> | null => (writes.size ? Promise.allSettled([...writes]) : null),
     dismissLastFailed: (): void => set({ lastFailed: false }),
     clearProblem: (): void => set({ problem: null }),
   };
