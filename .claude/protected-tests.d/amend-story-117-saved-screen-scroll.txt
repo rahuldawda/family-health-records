@@ -1,0 +1,2 @@
+# amendment script amend-story-117-saved-screen-scroll.mjs
+docs/testing/s5-protected-amendments/amend-story-117-saved-screen-scroll.mjs
