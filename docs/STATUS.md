@@ -19,11 +19,11 @@ is unclear, and assumes nothing. Older history (slices 0 to 3, deploys 1 to 3): 
   invites (067, 1), the install guide (111, 1). The table in V1_PROGRESS.md says what each needs.
 - **Auto-accept is off on the server,** so every value read waits in "Values to check". See "Open owner decisions".
 
-## Must be fixed before the first release (found 24 and 25 Dec)
-- **At large text the report check screen could not be scrolled back to its top (009, Android).** Nightly run 51684946866 on d71c58d7, job 159775084030 (`android (duplicates)`),
-  STORY-009-font-scale: 22 swipes that start on the "Doctor" field did not bring the top into view. The same commit passed in run 51675146662. Nothing was saved. The cause is not proven yet;
-  if a swipe that starts on a text field does not scroll, a person meets it too.
-- **The keyboard does not always open by itself (014, 114, Android)** in "Change value" and under "Something else"; a tap opens it. Fix in work on `fix/change-value-keyboard`.
+## Two Android faults in text fields, fixed in the PR after #177 (found 24 and 25 Dec)
+- **A swipe that started on a text field did not scroll the page** when the field's text was longer than its box (009, 014, 114). It stopped the nightly run 51684946866 (job 159775084030, on d71c58d7).
+  On `main`, emulator, run 51693917124: "Doctor" with a long name at 200% text 0 of 20 on the field, 20 of 20 beside it; a long reason 0 of 120 and 120 of 120. Now such a swipe scrolls the page.
+- **The keyboard did not always open by itself** in "Change value" and under "Something else" (014, 114); a tap opened it. Now the native side asks for it when the sheet is ready.
+- Still to do by hand before the first release: one TalkBack pass on a phone through the check of a report and the reason step.
 
 ## Deploys: read before merging anything
 - A merge to `main` that touches `backend/supabase/**` or `.github/workflows/deploy-backend.yml` **deploys to the hosted Supabase project at once**
