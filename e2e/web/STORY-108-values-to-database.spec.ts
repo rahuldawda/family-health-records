@@ -27,9 +27,10 @@ const DEVICE_AUTO = (JSON.parse(readFileSync(join(import.meta.dirname, '../../pa
 const serverSwitch = (on: boolean) => db().exec(`update app.settings set auto_accept_enabled = ${on}`);
 const pairs = (rows: string[][]) => rows.map((r) => `${r[0]} ${r[1]}`).sort();
 
-test.beforeEach(() => { requireEnv(); test.setTimeout(240_000); });
-// the stored switch ships off (migration 20261222080000): leave it so for the specs that follow
-test.afterEach(async () => { await serverSwitch(false); });
+// put the server switch back as it was, for the specs that follow
+let serverWas = '';
+test.beforeEach(async () => { requireEnv(); test.setTimeout(240_000); serverWas = (await db().rows('select auto_accept_enabled from app.settings'))[0]![0]!; });
+test.afterEach(async () => { await db().exec(`update app.settings set auto_accept_enabled = '${serverWas}'::boolean`); });
 
 test('STORY-108 AC1 AC4 AC14 a digital report: its values are stored on their pages, the screen counts them, and Trends reads the accepted ones', async ({ page }) => {
   const w = await seedWorld(); await serverSwitch(true);

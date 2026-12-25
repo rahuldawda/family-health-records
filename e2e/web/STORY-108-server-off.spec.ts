@@ -9,7 +9,10 @@ import { FX, fxFolder, reviewOf, save, seedWorld, word } from './support/suggest
 
 const shipped = JSON.parse(readFileSync(resolve(import.meta.dirname, '../../packages/core/src/extraction/thresholds.json'), 'utf8')) as { autoAcceptOn?: boolean };
 
-test.beforeEach(async () => { requireEnv(); test.setTimeout(240_000); });
+// put the server switch back as it was, for the specs that follow
+let serverWas = '';
+test.beforeEach(async () => { requireEnv(); test.setTimeout(240_000); serverWas = (await db().rows('select auto_accept_enabled from app.settings'))[0]![0]!; });
+test.afterEach(async () => { await db().exec(`update app.settings set auto_accept_enabled = '${serverWas}'::boolean`); });
 
 test('STORY-108 AC4 with the server switch off every value of a digital report is in Values to check, no chart draws one, and no screen says one is in Trends', async ({ page }) => {
   // the control: with the device off too, this would prove nothing about the server
