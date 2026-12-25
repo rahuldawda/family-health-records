@@ -5,6 +5,7 @@ import { ExportScreen } from './ExportScreen.tsx';
 import { Button, Heading, Sheet } from './kit.tsx';
 import { createSafSink, type SafApi, type SafWriter } from './export-sink.ts';
 import { NO_NAME, type LeftoverNote } from './export-leftover.ts';
+import { useUnsavedWork } from './unsaved-work.ts';
 
 const dayOf = (d: Date) => d.toISOString().slice(0, 10);
 
@@ -19,6 +20,8 @@ export function ExportFlow({ scope, source, family, token, saf, note, online, ba
   const [last, setLast] = useState<string | null>(null);
   const [asking, setAsking] = useState(false);
   const running = useRef(false);
+  const [inHand, setInHand] = useState(false); // from the press until it ends: a screen in its place would throw the file away unasked
+  useUnsavedWork(inHand);
   const stopped = useRef(false);
   const made = useRef<SafWriter | null>(null);
   const fresh = useRef(source);
@@ -61,6 +64,7 @@ export function ExportFlow({ scope, source, family, token, saf, note, online, ba
     if (running.current) return;
     running.current = true;
     stopped.current = false;
+    setInHand(true);
     setView({ k: 'idle' }); // the last notice goes at the next press
     const name = `family-health-records-${scope}-${dayOf(new Date())}.zip`;
     let out: SafWriter | null = null;
@@ -97,7 +101,7 @@ export function ExportFlow({ scope, source, family, token, saf, note, online, ba
       // a stopped export leaves the note to `discard`: it can end late, when the note is already the next export's
       if (out && !leftover && !stopped.current) await note.clear().catch(() => {});
       if (!stopped.current) setView({ k: 'failed', code: e instanceof ExportError ? e.code : 'failed', ...(leftover ? { leftover } : {}) });
-    } finally { running.current = false; made.current = null; }
+    } finally { running.current = false; made.current = null; setInHand(false); }
   }, [scope, source, family, token, saf, note, discard]);
 
   return (

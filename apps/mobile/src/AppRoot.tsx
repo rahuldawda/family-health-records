@@ -57,6 +57,7 @@ import { PrivacyContact } from './PrivacyContact.tsx';
 import { RemovedScreen } from './RemovedScreen.tsx';
 import { authResultFromError } from './auth-error.ts';
 import { markOwnSignOuts, screenAfterCard, screenAfterSignedOut } from './auth-route.ts';
+import { unsavedWork } from './unsaved-work.ts';
 import { createScreenSecurity, isSecureScreen, type ScreenName } from './secure-screens.ts';
 import { SettingsScreen } from './SettingsScreen.tsx';
 import { SignInScreen, type SignInStatus } from './SignInScreen.tsx';
@@ -230,7 +231,8 @@ export function AppRoot() {
   const [newOwner, setNewOwner] = useState<string | null>(null);
   const [canDelete, setCanDelete] = useState(false);
   const ownerBack = useRef<(() => void) | null>(null);
-  const [uploading, setUploading] = useState(false);
+  // a screen holds unsaved work (unsaved-work.ts): neither a tapped link nor "agree again" takes its place
+  const unsaved = useSyncExternalStore(unsavedWork.subscribe, unsavedWork.held);
   const [deletion, setDeletion] = useState<{ keep: 'idle' | 'busy' | 'failed' | 'offline'; canKeep: boolean; deleteBy: string; cancelUntil: string; backupsGoneBy: string } | null>(null);
   const [consentTry, setConsentTry] = useState(0);
   const [windowSecure, setWindowSecure] = useState(false);
@@ -432,10 +434,10 @@ export function AppRoot() {
   useEffect(() => { if (online) recheckConsent(); }, [online, recheckConsent]);
   // Never over an unfinished upload or form (AC1): it waits for Home with no report being added.
   useEffect(() => {
-    if (!askLater || !signedIn || screen !== 'home' || uploading) return;
+    if (!askLater || !signedIn || screen !== 'home' || unsavedWork.held()) return; // read now: a screen drawn in this pass has already said so
     setAskLater(null); // eslint-disable-line react-hooks/set-state-in-effect
     void showAgreeAgain(askLater, uiRef.current);
-  }, [askLater, signedIn, screen, uploading, showAgreeAgain]);
+  }, [askLater, signedIn, screen, unsaved, showAgreeAgain]);
   // The emergency card leads back to a step before Home, never past it.
   const leaveCard = () => {
     const to = screenAfterCard(beforeCard.current, !!(reconsent || updateNeeded));
@@ -615,12 +617,12 @@ export function AppRoot() {
   // STORY-067: the held link is acted on, once, as soon as nothing before Home is left to finish.
   useEffect(() => {
     if (!held) return;
-    const step = heldInviteStep({ signedIn, screen, signingIn: status === 'busy', joining: joinBusy, savedCopy: offlineOnly !== null, addingReport: uploading, accountDeleted: deleted !== null, sameInvite: held.token === inviteToken });
+    const step = heldInviteStep({ signedIn, screen, signingIn: status === 'busy', joining: joinBusy, savedCopy: offlineOnly !== null, unsavedWork: unsavedWork.held(), accountDeleted: deleted !== null, sameInvite: held.token === inviteToken });
     if (step === 'wait') return;
     setHeld((x) => (x === held ? null : x)); // eslint-disable-line react-hooks/set-state-in-effect -- a newer link may have arrived since this render: it stays
     if (step === 'member') { setProblem('member'); setScreen('problem'); }
     else if (step === 'invite') { setInvite((cur) => openInvite(cur, held.token)); setJoinError(null); setScreen('invite'); }
-  }, [held, signedIn, screen, status, joinBusy, offlineOnly, uploading, deleted, inviteToken]);
+  }, [held, signedIn, screen, status, joinBusy, offlineOnly, unsaved, deleted, inviteToken]);
 
   // The invite preview, once per token.
   useEffect(() => {
@@ -914,7 +916,7 @@ export function AppRoot() {
   } else if (screen === 'more') {
     body = <WithTabs current="more" go={setScreen} online={online}><MoreScreen onFamily={() => { setTransferFirst(false); setScreen('family'); }} onActivity={() => setScreen('activity')} onSettings={() => { setExplain(null); setScreen('settings'); }} /></WithTabs>;
   } else if (screen === 'reports') {
-    body = <UploadHost api={familyApi} token={accessToken} online={online} look="standard" onActive={(a, maybeSaved) => { flowActive.current = a; flowMaybeSaved.current = maybeSaved; setUploading(a); }}>{(entry) => <WithTabs current="reports" go={setScreen} online={online}><ReportsTab addReport={<AddReportFab canAdd={entry?.canAdd} unavailable={entry?.unavailable} onOpen={entry?.onOpen} focusKey={entry?.focusKey} look="standard" />} api={familyApi} token={accessToken} online={online} choice={choice} role={reportsRole} returnTo={returning && report?.from === 'reports' ? report.id : null} onReturned={() => setReturning(false)} onOpenReport={(id) => { setReturning(false); setReport({ id, from: 'reports' }); setScreen('report'); }} /></WithTabs>}</UploadHost>;
+    body = <UploadHost api={familyApi} token={accessToken} online={online} look="standard" onActive={(a, maybeSaved) => { flowActive.current = a; flowMaybeSaved.current = maybeSaved; }}>{(entry) => <WithTabs current="reports" go={setScreen} online={online}><ReportsTab addReport={<AddReportFab canAdd={entry?.canAdd} unavailable={entry?.unavailable} onOpen={entry?.onOpen} focusKey={entry?.focusKey} look="standard" />} api={familyApi} token={accessToken} online={online} choice={choice} role={reportsRole} returnTo={returning && report?.from === 'reports' ? report.id : null} onReturned={() => setReturning(false)} onOpenReport={(id) => { setReturning(false); setReport({ id, from: 'reports' }); setScreen('report'); }} /></WithTabs>}</UploadHost>;
   } else if (screen === 'report' && report) {
     body = <ReportHost key={report.id} documentId={report.id} api={familyApi} token={accessToken} online={online} onGone={(gone) => forgetReport(choice, gone)} onBack={() => { setReturning(true); setScreen(report.from === 'activity' ? 'activity' : report.from === 'home' ? 'home' : 'reports'); }} />;
   } else if (screen === 'family' || screen === 'activity') {
@@ -959,7 +961,7 @@ export function AppRoot() {
     const withSummary = (node: ReactNode) => <SummaryProvider page={summaryPage} choice={choice} read={summaryRead} family={familyApi} getToken={async () => (await accessToken()) || null} online={online} onOpenTrend={(_person, code) => { openTrendFromHome(code); if (look.mode === 'calm') setCalmTab('trends'); else setScreen('trends'); }}>{node}</SummaryProvider>;
     // "Add a report" (S5-A7): the host owns the whole flow (picker, copies, screens) and hands the page its way in; a viewer gets none. The flow replaces the page while it is open.
     body = (
-      <UploadHost api={familyApi} token={accessToken} online={online} look={look.mode} onActive={(a, maybeSaved) => { flowActive.current = a; flowMaybeSaved.current = maybeSaved; setUploading(a); }}>
+      <UploadHost api={familyApi} token={accessToken} online={online} look={look.mode} onActive={(a, maybeSaved) => { flowActive.current = a; flowMaybeSaved.current = maybeSaved; }}>
         {(entry) => look.mode === 'calm'
           ? withSummary(<CalmHost choice={choice} online={online} api={familyApi} token={accessToken} tab={calmTab} onTab={setCalmTab} onOpenReport={(id) => { setReturning(false); setReport({ id, from: 'home' }); setScreen('report'); }} returnReport={returning && report?.from === 'home' ? report.id : null} onReturned={() => setReturning(false)} onSettings={() => { setExplain(null); setScreen('settings'); }} onOpenEmergency={openCard} addReport={entry} />)
           : screen === 'trends'
