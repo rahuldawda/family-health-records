@@ -76,7 +76,6 @@ and the team lead's working notes when the project moved to new models. Rows tha
 | Hosted project: check that pg_graphql is off and what the Postgres log keeps (statements, DETAIL text), before the release. pg_graphql is off in the local image; the hosted state is not known. | security, owner | ADR-012, STORY-113 |
 | Removal on request (`docs/ops/REMOVAL.md`): link it from RESTORE.md. | backend, compliance | #171 (merged), STORY-112 AC7 |
 | The first real `usage` run after the settings exist must be read by a person: the answer of Backblaze to the listing of hidden versions, and what the usage key may do, were tested on stand-ins only. | ci, security | #157, STORY-099 |
-| Health summary: "Your reports are saved. The app has not read any values from them." can be untrue now that values are read (a checked value that cannot be drawn). Design's words, already used in Trends: "Your reports are saved. There are no results to show here." | design, web, android | #170, STORY-028, STORY-108 |
 | Before the switch for values without a check goes on: every installed app must have the rules of #170 (`certain-file.ts`); the rows whose range is printed in words ("below 200", since #165) are measured for `auto-accept-floors.md`; and the owner answers on the floor. | core, clinical, security | STORY-117 |
 | Known limits of those rules: a name of one word alone on a line is not seen; a page of another report made only of result rows, known headings and a page number that happens to fit is not told apart. | core, security | STORY-108, STORY-117 |
 | Protect the Android flows `STORY-015-source-link*.yaml` and `STORY-015-secure-*.yaml` and those of STORY-114 (all green on `main`, run 51548038379), and show the two secure-window flows red without FLAG_SECURE. | ci, qa | STORY-015, STORY-114 |
@@ -96,8 +95,8 @@ and the team lead's working notes when the project moved to new models. Rows tha
 | The log check after the STORY-009 flows runs before their Calm flows, and it would pass if its list of hashes were empty. `STORY-001-upload-device-checks.sh` reads the log only since it was last cleared. | ci, android | STORY-009, STORY-001 |
 | "Cancel" on "Edit emergency card" can be pressed by a swipe on Android and drops what was typed; the guard against that (`still-press.ts`) is on the buttons that save, confirm or delete. | design, android | #176, STORY-050 |
 | A "Yes" that could not be saved is reported on the next value's screen, where someone at the top does not see it at once. Find a better place (design section 159). | design, web, android | #176, STORY-014 |
-| Web forms, two Lows: a field's focus border makes it 2 px higher, so what stands below moves (`.field:focus`, every form); in Standard at 1280 px the answers go up 12 px once when "Change value" closes after a failed save. | web, design | #176, STORY-014 |
-| Report values on the web, two Lows: offline, each row says "Needs a connection" twice; at 1040 px in a wide system font a long unit can run 16 px past its box. | web, design | #174, STORY-015 |
+| Web, Low: in Standard at 1280 px the answers go up 12 px once when "Change value" closes after a failed save (design measured it with mocked data; not reproduced in Chromium with the seeded values at 640 to 1000 px high, so not fixed). | web, design | #176, STORY-014 |
+| Report values on the web, Low: at 1040 px in a wide system font a long unit can run 16 px past its box. | web, design | #174, STORY-015 |
 
 ## Traps not written down elsewhere
 

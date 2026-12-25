@@ -41,16 +41,16 @@ beforeEach(() => resetRender());
 
 describe('STORY-028 Home and checked values it cannot draw (web)', () => {
   for (const look of ['standard', 'calm'] as const) {
-    it(`STORY-028 ${look}: an undated High, all checked: the count of High or Low values alone, never "has not read any values"`, async () => {
+    it(`STORY-028 ${look}: an undated High, all checked: the count of High or Low values alone, never "no results to show"`, async () => {
       const t = await home([undatedHigh()], 0, look);
       expect(textOf([byTestId(t, 'summary-not-shown-flagged')!]).trim()).toBe(FLAGGED_1);
-      expect(textOf(t)).not.toContain('has not read any values');
+      expect(textOf(t)).not.toContain('no results to show');
       expect(byTestId(t, 'summary-not-shown')).toBeNull();
     });
     it(`STORY-028 ${look}: an undated value in range, all checked: the sentence that the values cannot be shown here`, async () => {
       const t = await home([undatedFine()], 0, look);
       expect(textOf([byTestId(t, 'summary-not-shown')!]).trim()).toBe(NOT_SHOWN);
-      expect(textOf(t)).not.toContain('has not read any values');
+      expect(textOf(t)).not.toContain('no results to show');
     });
     it(`STORY-028 ${look}: an undated High with others waiting: one panel, one "Check them", and the High or Low line above it`, async () => {
       const t = await home([undatedHigh()], 3, look);

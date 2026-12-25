@@ -95,7 +95,9 @@ html[data-ui-mode='calm'] .page-title.page-title--long { font-size: clamp(var(--
   box-sizing: border-box; width: 100%; min-height: 56px; padding: var(--space-3); font: inherit; border-radius: var(--radius-lg);
   border: 1px solid var(--color-outline); background: var(--color-surface-container); color: var(--color-on-surface);
 }
-.field:focus { border-color: var(--color-primary); border-width: 2px; }
+/* the focus mark is 2 px: the border's 1 px and 1 px inside it, so the field keeps its size and nothing below moves */
+.field:focus { border-color: var(--color-primary); box-shadow: inset 0 0 0 1px var(--color-primary); }
+.field:focus-visible { box-shadow: inset 0 0 0 1px var(--color-primary), 0 0 0 1px var(--color-surface); }
 .check-row {
   display: flex; align-items: center; gap: var(--space-3); min-height: 56px; margin-top: var(--space-4); padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-md); background: var(--color-surface-container); cursor: pointer;
@@ -174,6 +176,8 @@ a.btn-link { display: flex; align-items: center; justify-content: center; text-d
 .date-day, .date-month { width: 4rem; }
 .date-year { width: 6rem; }
 .field[aria-invalid='true'] { border-color: var(--color-error); }
+.field[aria-invalid='true']:focus { box-shadow: inset 0 0 0 1px var(--color-error); }
+.field[aria-invalid='true']:focus-visible { box-shadow: inset 0 0 0 1px var(--color-error), 0 0 0 1px var(--color-surface); }
 @media (min-width: 48rem) { .page form, .page .form-col { max-width: 38rem; } }
 
 /* Slice 3 lists and radio rows. */
@@ -380,7 +384,8 @@ html[data-ui-mode='calm'] .look-name { font-size: var(--type-calm-body-size); li
 
 .ec-input, .ec-select, .ec-button { min-height: var(--size-target-main); border-radius: var(--radius-lg); } /* STORY-050 EC-3, OD-023: Standard screen, the main size 56, never the Calm 64 */
 .ec-input, .ec-select { box-sizing: border-box; width: 100%; padding: var(--space-3); font: inherit; border: 1px solid var(--color-outline); background: var(--color-surface-container); color: var(--color-on-surface); }
-.ec-input:focus, .ec-select:focus { border-color: var(--color-primary); border-width: 2px; }
+.ec-input:focus, .ec-select:focus { border-color: var(--color-primary); box-shadow: inset 0 0 0 1px var(--color-primary); }
+.ec-input:focus-visible, .ec-select:focus-visible { box-shadow: inset 0 0 0 1px var(--color-primary), 0 0 0 1px var(--color-surface); }
 .ec-field { margin: var(--space-4) 0; border: 0; padding: 0; }
 .ec-label { display: block; margin: var(--space-3) 0 var(--space-1); font-weight: 500; }
 .ec-items { list-style: none; margin: 0; padding: 0; border-radius: var(--radius-md); background: var(--color-surface-container); }
@@ -800,6 +805,7 @@ html[data-ui-mode='calm'] .review-actions .btn { width: 100%; }
 .btn-text[aria-disabled='true'] { background: transparent; border-color: transparent; }
 /* The same look for a field or a type row that is off (the check screen while a save runs or got no answer). */
 .upload-page .field[readonly] { color: var(--color-on-surface-variant); border-color: var(--color-outline-variant); border-width: 1.5px; }
+.upload-page .field[readonly]:focus { box-shadow: 0 0 0 1px var(--color-surface); }
 .upload-row[aria-disabled='true'] { color: var(--color-on-surface-variant); background: transparent; border-color: var(--color-outline-variant); border-width: 1.5px; }
 .upload-row--on[aria-disabled='true'] { background: var(--color-surface-container-high); }
 .upload-row[aria-disabled='true'] .upload-radio { border-color: var(--color-on-surface-variant); }
