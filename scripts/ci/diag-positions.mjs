@@ -12,18 +12,26 @@ const nodes = () => { sh('rm -f /sdcard/p.xml; uiautomator dump /sdcard/p.xml');
 const [side, screen] = process.argv.slice(2);
 if (side !== 'compare') {
   sleep(3);
-  if (sh('dumpsys input_method | grep -o "mInputShown=[a-z]*"').startsWith('mInputShown=true')) { sh('input keyevent 4'); sleep(2); }
+  const up = () => sh('dumpsys input_method | grep -o "mInputShown=[a-z]*"').startsWith('mInputShown=true');
+  if (up()) {
+    const all = nodes();
+    const at = all.findIndex((n) => n.class === 'android.widget.EditText' && n.focused === 'true');
+    const title = all.slice(0, Math.max(0, at)).reverse().find((n) => n.class === 'android.widget.TextView' && n.text);
+    if (title) { const [l, t, r, b] = /\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]/.exec(title.bounds).slice(1).map(Number); sh(`input tap ${Math.round((l + r) / 2)} ${Math.round((t + b) / 2)}`); sleep(2); }
+  }
+  console.log(`DIAG position ${side} ${screen}: keyboard ${up() ? 'STILL SHOWN' : 'closed'}`);
   let last = '';
   let fields = 0;
   for (let page = 0; page < 14; page += 1) {
     const all = nodes();
     const list = all.filter((n) => n['resource-id'] || n.text || n.focusable === 'true').map((n) => ({
-      key: n['resource-id'] || n.class, field: n.class === 'android.widget.EditText', focusable: n.focusable === 'true', b: /\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]/.exec(n.bounds).slice(1).map(Number),
+      key: n['resource-id'] || n.class, type: n.class.split('.').at(-1), len: (n.text ?? '').length, field: n.class === 'android.widget.EditText', focusable: n.focusable === 'true', b: /\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]/.exec(n.bounds).slice(1).map(Number),
     }));
     const now = JSON.stringify(list.map((n) => n.b));
     if (now === last) break;
     last = now;
     fields += list.filter((n) => n.field).length;
+    console.log(`DIAG page ${side} ${screen} ${page}: ${list.map((n) => `${n.key.replace('android.widget.', '')} ${n.b.join(',')}`).join(' | ')}`);
     appendFileSync(file, `${JSON.stringify({ side, screen, page, list })}\n`);
     for (const n of list.filter((x) => x.field)) console.log(`DIAG field ${side} ${screen} page ${page} ${n.key} ${JSON.stringify(n.b)}`);
     sh('input swipe 8 400 8 220 900'); sleep(1.5);
@@ -48,7 +56,12 @@ if (side !== 'compare') {
         const inB = a[i] ? b.findIndex((n, k) => k >= j && n.key === a[i].key) : -1;
         if (a[i] && inB < 0) { only.main.push(a[i]); i += 1; } else if (b[j]) { only.fix.push(b[j]); j += 1; } else { only.main.push(a[i]); i += 1; }
       }
-      for (const side_ of ['main', 'fix']) for (const n of only[side_]) problems.push(`page ${p}: only on ${side_}: ${n.key} ${JSON.stringify(n.b)}`);
+      for (const side_ of ['main', 'fix']) for (const n of only[side_]) {
+        // is the same element (type and length of words, same left, right and height or cut by an edge) on any page of the other side?
+        const others = (side_ === 'main' ? f : m).flatMap((q) => q.list.map((o) => ({ page: q.page, o })));
+        const same = others.filter(({ o }) => o.key === n.key && o.len === n.len && Math.abs(o.b[0] - n.b[0]) <= 1 && Math.abs(o.b[2] - n.b[2]) <= 1);
+        problems.push(`page ${p}: only on ${side_}: ${n.type} ${n.key} ${JSON.stringify(n.b)} textLen ${n.len} focusable ${n.focusable}; on the other side at ${same.length ? same.map(({ page, o }) => `page ${page} ${JSON.stringify(o.b)}`).join(', ') : 'no page'}`);
+      }
       // after a scroll, or a keyboard that was closed, the whole page may sit a few px off: take that one shift out, and report it
       const d = pairs.map(([n, o]) => o.b[1] - n.b[1]).sort((x, y) => x - y);
       const shift = p === 0 && s !== 'no-change-it' ? 0 : d[Math.floor(d.length / 2)] ?? 0;
@@ -65,7 +78,7 @@ if (side !== 'compare') {
     if (focusM !== focusF) problems.push(`focusable elements main ${focusM}, fix ${focusF}`);
     if (!fields) problems.push('no text field was compared');
     if (problems.length) bad += 1;
-    console.log(`DIAG RESULT positions ${s} ${process.env.DIAG_LOOK} font ${process.env.DIAG_SCALE}: ${problems.length ? 'DIFFERS' : 'within 1 px'}; pages ${m.length}/${f.length}, elements compared ${compared} (text fields ${fields}), focusable ${focusM}/${focusF}, page shifts [${shifts.join(', ')}]${problems.length ? `; ${problems.slice(0, 8).join(' || ')}` : ''}`);
+    console.log(`DIAG RESULT positions ${s} ${process.env.DIAG_LOOK} font ${process.env.DIAG_SCALE}: ${problems.length ? 'DIFFERS' : 'within 1 px'}; pages ${m.length}/${f.length}, elements compared ${compared} (text fields ${fields}), focusable ${focusM}/${focusF}, page shifts [${shifts.join(', ')}]${problems.length ? `; ${problems.slice(0, 20).join(' || ')}` : ''}`);
   }
   console.log(`::notice title=DIAG RESULT positions ${process.env.DIAG_LOOK} ${process.env.DIAG_SCALE}::${screens.length} screens, ${bad} with a difference`);
   if (bad || screens.length < 7) process.exitCode = 1;

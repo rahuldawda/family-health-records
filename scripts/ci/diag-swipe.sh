@@ -79,12 +79,10 @@ YAML
 - tapOn: { id: correct-field }
 - eraseText: 20
 - inputText: "39"
-- hideKeyboard
 - runFlow: { file: subflows/find-in-sheet.yaml, env: { ID: correct-next } }
 - tapOn: { id: correct-next }
 - runFlow: { file: subflows/find-on-home.yaml, env: { ID: reason-option-other } }
 - tapOn: { id: reason-option-other }
-- hideKeyboard
 YAML
     diag_open reason-step || rc=1
 
