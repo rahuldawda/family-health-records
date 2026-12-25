@@ -1472,6 +1472,8 @@ jobs:
         uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           category: /language:javascript-typescript
+          # The copy of the database sent to GitHub is not used here, and it hung a main run until the job limit (docs/CI.md, "Why these choices in security"). Alerts and the scan cache do not need it.
+          upload-database: false
       - if: needs.changes.outputs.security != 'false'
         run: bash scripts/ci/timing.sh mark "CodeQL"
       - if: always() && needs.changes.outputs.security != 'false'

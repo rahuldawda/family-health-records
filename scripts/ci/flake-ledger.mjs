@@ -10,6 +10,7 @@ export const RETRY_TITLES = {
   'Port bind failed in supabase start': 'supabase-start port bind',
   'Maestro did not start': 'maestro start-retry',
   'Maestro driver connection lost': 'maestro driver-lost retry',
+  'Maestro driver did not start up': 'maestro driver-startup retry',
   'adb device recovered': 'adb device recovery',
 };
 /** Infrastructure failure classes, first match wins. Test assertion failures never match these. */
@@ -23,7 +24,7 @@ export const FAILURE_CLASSES = [
   ['edge-runtime-stall', /WorkerAlreadyRetired=[1-9]/],
   ['function-cold-start', /did not answer within|worker boot error|HTTP 50[234]/i],
   ['stand-in-or-auth-start', /stand-in provider did not start|stand-in not reachable|Auth did not become healthy/i],
-  ['maestro-driver', /Maestro did not start|Maestro driver connection lost|driver never started|adb: device offline|adb device not recovered/i],
+  ['maestro-driver', /Maestro did not start|Maestro driver connection lost|Maestro driver did not start up|Maestro driver retries used up|driver never started|adb: device offline|adb device not recovered/i],
   ['emulator-boot', /sys\.boot_completed|emulator.*(timed out|did not boot)/i],
 ];
 

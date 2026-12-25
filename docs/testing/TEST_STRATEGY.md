@@ -294,6 +294,18 @@ plus path filters. No option here needs a paid service. Escalate if the free run
 ## 14. Flake policy
 - A flaky test is a bug. No blanket retry-until-green. Playwright and Maestro retries are 0 on PRs; at
   most one retry on main/nightly and every retried pass is reported as "flaky" and counted.
+- **A failed test is never retried on PRs. The only exceptions are these Maestro infrastructure retries** (rules:
+  `scripts/ci/maestro-start-failure.sh`; unclear means no retry; a new one needs the qa-lead):
+  - *Never started:* the flow ran under 10 s, and there is no JUnit file, or its failure has no reason, or the app
+    was not in front.
+  - *Connection lost:* exit below 124, this attempt's log shows gRPC UNAVAILABLE from an adb transport error, and
+    no JUnit failure that reads as an assertion.
+  - *Driver did not start up:* exit 1 to 123, no JUnit file, and this attempt's output names
+    `maestro.MaestroDriverStartupException`.
+
+  Each runs a flow once more at most, and the three share a budget of 3 per `run-maestro.sh`
+  run (one emulator boot). Each is recorded as a warning
+  annotation (read by the flake ledger), in `start-retries.txt` and in the job summary, and is not a clean run.
 - A test that fails then passes without a code change is quarantined within 1 working day: moved to a
   `quarantine` tag with an issue linked in the test name, excluded from the required set, and listed in
   the monthly review. Quarantine over 14 days blocks the next release unless the owner accepts the risk.
