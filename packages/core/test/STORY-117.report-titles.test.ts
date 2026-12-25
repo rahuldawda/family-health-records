@@ -64,7 +64,7 @@ describe('STORY-117 a whole report title above the first table holds nothing', (
 describe('STORY-117 anything more or less than the whole title still holds', () => {
   it.each(['Urine Report', 'Smart Report', 'Urine Lab Report', 'Lab Report - Urine', 'Lab Report: Urine', 'Lab Report (Urine)', 'Stool Diagnostic Report', 'Medical Report Semen', 'Patient Report CSF',
     'Lab Report of Beta Synthetic', 'Patient Report Beta Synthetic', 'Previous Lab Report', 'Old Medical Report', 'Lab Report Previous', 'Patient Report 2024', 'Diagnostic Report January 2025', 'Lab Reports',
-    'Lab Report Copy', 'Medical Lab Report', 'Lab Report:', 'Medical', 'Report of Lab', 'Report Patient'])('STORY-117 "%s"', async (t) => {
+    'Lab Report Copy', 'Lab Report:', 'Medical', 'Report of Lab', 'Report Patient'])('STORY-117 "%s"', async (t) => {
     expect(await accepted(title(t))).not.toContain('CHOL_TOTAL');
     expect(await accepted(above(t))).not.toContain('CHOL_TOTAL');
   });
@@ -77,6 +77,23 @@ describe('STORY-117 anything more or less than the whole title still holds', () 
     const first: Line[] = [...ID, HEAD, CHOL];
     expect(await acceptedOf(first, [t, 'Patient Name: Beta Synthetic', 'Collected: 12-01-2026', HEAD, TG])).not.toContain('TG');
     expect(await acceptedOf(first, [t, 'Patient Name: Alpha Synthetic', 'Collected: 14-03-2025', HEAD, TG])).not.toContain('TG');
+  });
+});
+
+// clinical and security, 25 Dec 2026: the second closed list, form by form
+describe('STORY-117 the reviewed titles hold nothing above the first table, and only there', () => {
+  const REVIEWED = ['Lab Test Report', 'Medical Test Report', 'Diagnostic Test Report', 'Diagnostics Report', 'Diagnostic Lab Report', 'Medical Lab Report', 'Medical Laboratory Report', 'Clinical Laboratory Report',
+    'Pathology Lab Report', 'Lab Investigation Report', 'Health Check-up Report', 'Lab Results', 'Laboratory Medicine', 'Department of Laboratory Medicine'];
+  it.each(REVIEWED)('STORY-117 "%s"', async (t) => {
+    expect(await accepted(title(t))).toEqual(BOTH);
+    expect(await accepted(above(t.toUpperCase()))).toEqual(BOTH);
+    expect(await accepted(second(t))).not.toContain('TG');
+    for (const more of [`Previous ${t}`, `Urine ${t}`, `${t} 2024`, `${t} of Beta Synthetic`]) expect(await accepted(above(more)), more).not.toContain('CHOL_TOTAL');
+    expect(await accepted(above([{ t, x: 40 }, { t: 'Sample Type: Urine', x: 380 }])), 'urine').not.toContain('CHOL_TOTAL');
+  }, 60000);
+  it.each(['Clinical Report', 'Consolidated Report', 'Consolidated Lab Report', 'Original Report', 'Online Report', 'Patient Lab Report', 'Patient Test Report', 'Urine Report'])('STORY-117 "%s" was not added and still holds', async (t) => {
+    expect(await accepted(title(t))).not.toContain('CHOL_TOTAL');
+    expect(await accepted(above(t))).not.toContain('CHOL_TOTAL');
   });
 });
 

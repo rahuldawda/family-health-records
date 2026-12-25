@@ -297,8 +297,28 @@ const ORDINARY: readonly RegExp[] = [
 ];
 export const isOrdinaryLine = (text: string): boolean => ORDINARY.some((form) => form.test(text.trim()));
 // The plain titles of a report: a closed list of WHOLE lines, asked only above the first table of a page. They end no hold and say nothing of the sample, which holds by its own line.
-const REPORT_TITLE = /^(?:lab|diagnostic|medical|patient) report$/i;
-export const isReportTitle = (text: string): boolean => REPORT_TITLE.test(text.trim());
+// Every form is written out: nothing is combined, so nothing that nobody reviewed is known (security and clinical, 25 Dec 2026).
+const REPORT_TITLES = new Set([
+  'lab report',
+  'diagnostic report',
+  'medical report',
+  'patient report',
+  'lab test report',
+  'medical test report',
+  'diagnostic test report',
+  'diagnostics report',
+  'diagnostic lab report',
+  'medical lab report',
+  'medical laboratory report',
+  'clinical laboratory report',
+  'pathology lab report',
+  'lab investigation report',
+  'health check-up report',
+  'lab results',
+  'laboratory medicine',
+  'department of laboratory medicine',
+]);
+export const isReportTitle = (text: string): boolean => REPORT_TITLES.has(text.trim().toLowerCase());
 
 // A method line: the words of an assay and nothing else. Without the label "Method:" it must carry a word that only a method has, and none that can be half of a test's name
 // ("Direct", "Calculated", "Free").
