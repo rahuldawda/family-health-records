@@ -14,3 +14,30 @@ export const clearInvite = (s: InviteState): InviteState => ({ seq: s.seq + 1, t
 export const withPreview = (s: InviteState, seq: number, value: PreviewValue): InviteState => (seq === s.seq ? { ...s, value } : s);
 export const inviteView = (s: InviteState): InviteView =>
   !s.token ? 'none' : s.value === null ? 'loading' : s.value.kind === 'ok' ? 'ok' : s.value.kind === 'failed' ? 'failed' : 'problem';
+
+/** An invite link that was opened and not yet acted on (STORY-067). Memory only. `bound`: an account was signed in while it waited, so it ends with that sign-in. */
+export interface HeldInvite { token: string; bound: boolean }
+export interface HeldInviteAt {
+  signedIn: boolean;
+  /** The screen the app is on (its state, not what a lock or a disclaimer step draws over it). */
+  screen: string;
+  signingIn: boolean;
+  joining: boolean;
+  /** Home drawn from the saved copy with no connection: the checks before Home have not run. */
+  savedCopy: boolean;
+  /** The "your account is deleted" screen is up. */
+  accountDeleted: boolean;
+  /** The held link is the invite already on screen. */
+  sameInvite: boolean;
+}
+export type HeldInviteStep = 'wait' | 'drop' | 'member' | 'invite';
+// signed in: a step before Home, a screen that leads back to one (the emergency card), or a sign-in still being set up
+const BEFORE_HOME: readonly string[] = ['boot', 'gate', 'aboutYou', 'emergencyWho', 'signin', 'consent', 'removed'];
+/** What to do with a held invite link now. Every step before Home (sign-in, consent, age, agree again, look) is finished first; a member is then told so, anyone else sees the invite. */
+export function heldInviteStep(s: HeldInviteAt): HeldInviteStep {
+  if (s.screen === 'boot' || s.accountDeleted) return 'wait';
+  if (s.signedIn) return s.savedCopy || BEFORE_HOME.includes(s.screen) ? 'wait' : 'member';
+  if (s.screen === 'consent') return s.sameInvite ? 'drop' : 'wait';
+  // 'aboutYou' signed out is the under-18 refusal, 'removed' the removed-member screen: each is read first
+  return s.signingIn || s.joining || s.screen === 'gate' || s.screen === 'aboutYou' || s.screen === 'removed' ? 'wait' : 'invite';
+}

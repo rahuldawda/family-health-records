@@ -7,7 +7,7 @@ import { AppState, BackHandler, Linking as NativeLinking, View } from 'react-nat
 import Constants from 'expo-constants';
 import { useTranslation } from 'react-i18next';
 import { emergencyDrafts, clearEmergencyDrafts,
-  CONSENT_VERSIONS, accountIdFromToken, afterKeep, agreeAgain, keepDeletedAccount, saveAboutReadBack, afterSignIn, syncGroupMembership, createPersonChoice, createUiMode, personChoicePort, todayInIndia, type UiMode, clearInvite, createAppLock, inviteView, noInvite, openInvite, retryInvite, withPreview, type InviteState, type PreviewValue, decideLockToggleWithReason, joinWithInvite, parseInviteLink, signInWithGoogle,
+  CONSENT_VERSIONS, accountIdFromToken, afterKeep, agreeAgain, keepDeletedAccount, saveAboutReadBack, afterSignIn, heldInviteStep, type HeldInvite, syncGroupMembership, createPersonChoice, createUiMode, personChoicePort, todayInIndia, type UiMode, clearInvite, createAppLock, inviteView, noInvite, openInvite, retryInvite, withPreview, type InviteState, type PreviewValue, decideLockToggleWithReason, joinWithInvite, parseInviteLink, signInWithGoogle,
   type AppLock, type AuthPort, type SummaryRead, type ConsentRecord, type ConsentResult, type LockExplain, createAgreeAgainCheck, type AgreeAgainCheck, type AgreeAgainResult,
 } from '@fhr/core';
 import { color } from '@fhr/ui';
@@ -56,7 +56,7 @@ import { PolicyScreen } from './PolicyScreen.tsx';
 import { PrivacyContact } from './PrivacyContact.tsx';
 import { RemovedScreen } from './RemovedScreen.tsx';
 import { authResultFromError } from './auth-error.ts';
-import { markOwnSignOuts, screenAfterSignedOut } from './auth-route.ts';
+import { markOwnSignOuts, screenAfterCard, screenAfterSignedOut } from './auth-route.ts';
 import { createScreenSecurity, isSecureScreen, type ScreenName } from './secure-screens.ts';
 import { SettingsScreen } from './SettingsScreen.tsx';
 import { SignInScreen, type SignInStatus } from './SignInScreen.tsx';
@@ -184,6 +184,8 @@ export function AppRoot() {
   // Every opened link and every retry is a new `seq`; a preview is never reused across links, even for the same token.
   const [invite, setInvite] = useState<InviteState>(noInvite);
   const inviteToken = invite.token;
+  // STORY-067: a tapped invite link waits here until the step in hand is finished (core: heldInviteStep). Memory only, the newest one only, never logged.
+  const [held, setHeld] = useState<HeldInvite | null>(null);
   const [problem, setProblem] = useState<ProblemKind>('unknown');
   const [joinBusy, setJoinBusy] = useState(false);
   const [joinError, setJoinError] = useState<'offline' | 'failed' | null>(null);
@@ -273,7 +275,15 @@ export function AppRoot() {
     void (async () => { const tk = await accessToken(); const me = tk ? accountIdFromToken(tk) : null; if (live && me) await offlineLocal.save(me, { look: look.mode }); })();
     return () => { live = false; };
   }, [signedIn, look.status, look.chosen, look.mode]);
-  const setIn = useCallback((v: boolean) => { signedInRef.current = v; setSignedIn(v); if (v) setStatus('idle'); }, []);
+  // The screen the emergency card was opened from; it is the card's alone, and is forgotten when the card is left or the sign-in ends.
+  // Read from the pending state, not from a render: a link that starts the app arrives before 'gate' is drawn.
+  const beforeCard = useRef<ScreenName>('home');
+  const setIn = useCallback((v: boolean) => {
+    if (!v) beforeCard.current = 'home';
+    signedInRef.current = v; setSignedIn(v); if (v) setStatus('idle');
+    // a link that waited while an account was signed in ends with that sign-in
+    setHeld((x) => (!x ? x : v ? { ...x, bound: true } : x.bound ? null : x));
+  }, []);
   // STORY-069 AC2: asks the server which family this person is in. If it is no longer the one this phone knew (the owner removed them), the phone wipes what
   // it stores, signs out and draws SI-6. An approved leave of their own (STORY-068) only updates what the phone knows. Offline changes nothing.
   const syncGroup = useCallback(async () => {
@@ -295,6 +305,8 @@ export function AppRoot() {
 
   // A link that arrives while the app is still starting (a `url` event before boot has chosen the first screen) is kept and handled once the
   // first screen is set; handling it earlier let boot overwrite the invite screen with sign-in.
+
+  const openCard = useCallback(() => setScreen((s) => { if (s !== 'emergencyWho') beforeCard.current = s; return 'emergencyWho'; }), []);
 
   const actOnLink = useCallback((url: string, kind: 'initial' | 'event') => {
     // The literal flag lets Metro drop these branches, and the stand-in code with them, from every build that is not the E2E build.
@@ -323,12 +335,11 @@ export function AppRoot() {
       return;
     }
     // STORY-051 R7.2: `fhr://emergency` asks for the emergency card list when signed in. It only asks: the app lock still comes first (`effective` shows the lock screen while locked), and a signed-out person is not taken anywhere.
-    if (url.replace(/\/+$/, '') === 'fhr://emergency') { if (signedInRef.current) setScreen('emergencyWho'); return; }
+    if (url.replace(/\/+$/, '') === 'fhr://emergency') { if (signedInRef.current) openCard(); return; }
     const parsed = parseInviteLink(url, { allowedOrigins: inviteOrigins });
     if (!parsed) return;
-    if (signedInRef.current) { setProblem('member'); setScreen('problem'); return; }
-    setInvite((cur) => openInvite(cur, parsed.token)); setJoinError(null); setScreen('invite');
-  }, []);
+    setHeld({ token: parsed.token, bound: signedInRef.current });
+  }, [openCard]);
   // A link that arrives while the app is booting is kept and acted on once boot is done (an invite tapped in WhatsApp cold-starts the app with it).
   // eslint-disable-next-line react-hooks/refs -- the callback reads a ref only when a link is acted on (after render), never while rendering
   const [inbox] = useState(() => createLinkInbox(actOnLink));
@@ -411,7 +422,13 @@ export function AppRoot() {
     setAskLater(null); // eslint-disable-line react-hooks/set-state-in-effect
     void showAgreeAgain(askLater, uiRef.current);
   }, [askLater, signedIn, screen, uploading, showAgreeAgain]);
-  // The emergency card opened from these screens leads back to them, never past them.
+  // The emergency card leads back to a step before Home, never past it.
+  const leaveCard = () => {
+    const to = screenAfterCard(beforeCard.current, !!(reconsent || updateNeeded));
+    beforeCard.current = 'home';
+    setScreen((s) => (s === 'emergencyWho' ? to : s)); // a second Back before the next render changes nothing
+  };
+  // "Already a member" comes only after every step before Home: it never uses the step the card was once opened from.
   const fromCard = () => setScreen(reconsent || updateNeeded ? 'gate' : 'home');
 
   // The phone is back online: the deletion and About you checks run again, in the background, before any online data shows (security condition c). A check that cannot be made now keeps the saved copy and is asked again; only a definite no wipes it and signs out.
@@ -577,6 +594,16 @@ export function AppRoot() {
     return () => { live = false; };
   }, [screen]);
 
+  // STORY-067: the held link is acted on, once, as soon as nothing before Home is left to finish.
+  useEffect(() => {
+    if (!held) return;
+    const step = heldInviteStep({ signedIn, screen, signingIn: status === 'busy', joining: joinBusy, savedCopy: offlineOnly !== null, accountDeleted: deleted !== null, sameInvite: held.token === inviteToken });
+    if (step === 'wait') return;
+    setHeld((x) => (x === held ? null : x)); // eslint-disable-line react-hooks/set-state-in-effect -- a newer link may have arrived since this render: it stays
+    if (step === 'member') { setProblem('member'); setScreen('problem'); }
+    else if (step === 'invite') { setInvite((cur) => openInvite(cur, held.token)); setJoinError(null); setScreen('invite'); }
+  }, [held, signedIn, screen, status, joinBusy, offlineOnly, deleted, inviteToken]);
+
   // The invite preview, once per token.
   useEffect(() => {
     if (screen !== 'invite' || !inviteToken || inviteView(invite) !== 'loading') return;
@@ -620,7 +647,7 @@ export function AppRoot() {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       if (locked) return true; // the lock screen has no way back
       if (policyOpen) { setPolicyOpen(false); return true; }
-      if (screen === 'emergencyWho') { if (!emergencyBack.current?.()) fromCard(); return true; }
+      if (screen === 'emergencyWho') { if (!emergencyBack.current?.()) leaveCard(); return true; }
       if (screen === 'gate' && aside && (reconsent || updateNeeded)) { // STORY-110 AC12: Back leads to the screen the person came from
         if (aside === 'delete') closeAside('delete');
         else if (aside === 'transfer' || aside === 'people') ownerBack.current?.();
@@ -640,16 +667,30 @@ export function AppRoot() {
       if (screen === 'reports') { setScreen('home'); return true; }
       if (screen === 'home' && look.mode === 'calm' && calmTab !== 'home') { setCalmTab('home'); return true; }
       if (screen === 'consent') { if (!joinBusy) consentBack.current?.(); return true; } // no step back while the join runs (design R1)
+      // signed in ("already a member"), Back does what the screen's button does: the sign-in screen is never shown over a live session
+      if (screen === 'problem' && signedInRef.current) { fromCard(); return true; }
       if (['useInvite', 'inviteOnly', 'invite', 'problem', 'joining'].includes(screen)) { leaveInvite(); return true; }
       return false;
     });
     return () => sub.remove();
   }, [locked, policyOpen, screen, leaveInvite, joinBusy, lookOpen, look.mode, calmTab, exportScope, deleteOpen, reconsent, updateNeeded, report, aside, closeAside]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Where a sign-in or a join ends. If another ended first (two that overlapped), the session may now be another account's: nothing already loaded is kept.
+  function signedInNow() {
+    if (signedInRef.current) {
+      const next = newUiMode(); uiRef.current = next; setUi(next);
+      choiceStarted.current = false; setChoice(newChoice());
+      discRun.current++; setDisc({ k: 'idle' });
+    }
+    setIn(true); void enterApp();
+  }
+
   async function doSignIn() {
+    if (signedInRef.current) { void enterApp(); return; } // a sign-in never starts over a live one: its checks run again
     setStatus('busy');
     const r = await signInWithGoogle({ google, auth: authPort });
-    if (r.status === 'signed_in') { setStatus('idle'); setLockOffNotice(false); setIn(true); void enterApp(); }
+    if (r.status === 'signed_in') { setStatus('idle'); setLockOffNotice(false); signedInNow(); }
+    else if (signedInRef.current) setStatus('idle'); // a join ended first: a late refusal or cancel moves nobody
     else if (r.status === 'invite_only') { setStatus('idle'); setScreen('inviteOnly'); }
     else setStatus(r.status === 'cancelled' ? 'idle' : r.status);
   }
@@ -664,10 +705,13 @@ export function AppRoot() {
       token, consent, google, auth: authPort,
       ...mobileJoinPorts({ backend, accessToken, signOutHere: () => supabase.auth.signOut({ scope: 'local' }) }),
     });
-    setJoinBusy(false);
     // The person has just read the same text in CN-4: it is recorded as their acknowledgement, queued like any other (S5-B5), before the gate looks.
-    if (r.status === 'joined') { await acknowledgeAfterJoin(); setInvite(clearInvite); setIn(true); void enterApp(); }
-    else if (r.status === 'member') { setIn(true); setProblem('member'); setScreen('problem'); }
+    // Still busy while it is saved, so Back cannot leave the consent screens.
+    if (r.status === 'joined') await acknowledgeAfterJoin();
+    setJoinBusy(false);
+    if (r.status === 'joined') { setInvite(clearInvite); signedInNow(); }
+    // signed in, and no step before Home has run yet: the same path as any sign-in, and "already a member" waits for it like a tapped link
+    else if (r.status === 'member') { setInvite(clearInvite); setHeld({ token, bound: true }); signedInNow(); }
     else if (r.status === 'unknown' || r.status === 'used' || r.status === 'expired') { setProblem(r.status); setScreen('problem'); }
     else if (r.status === 'offline' || r.status === 'failed') { setJoinError(r.status); setScreen('consent'); }
     else if (r.status === 'outdated') setScreen('joining'); // STORY-110 2b: in place of the joining step
@@ -764,18 +808,18 @@ export function AppRoot() {
   } else if (locked) {
     body = <LockScreen onUnlock={() => void unlock()} problem={lockProblem} onOpenSystemSettings={() => void NativeLinking.openSettings()} onSignInAgain={() => void signInAgain()} />;
   } else if (offlineBody({ offlineOnly: offlineOnly !== null, locked, screen }) === 'emergency') {
-    body = <EmergencyFlow key="ec-offline" api={familyApi} token={accessToken} store={emergencyStore} online={false} look={offlineOnly?.look ?? 'standard'} offlineOwn={offlineOnly?.own ?? null} canOpen={(url) => NativeLinking.canOpenURL(url)} onCall={(url) => { void NativeLinking.openURL(url).catch(() => {}); }} backRef={emergencyBack} onExit={fromCard} />;
+    body = <EmergencyFlow key="ec-offline" api={familyApi} token={accessToken} store={emergencyStore} online={false} look={offlineOnly?.look ?? 'standard'} offlineOwn={offlineOnly?.own ?? null} canOpen={(url) => NativeLinking.canOpenURL(url)} onCall={(url) => { void NativeLinking.openURL(url).catch(() => {}); }} backRef={emergencyBack} onExit={leaveCard} />;
   } else if (stepNow && disc.k !== 'done') {
     // The step (or the check before it): Home is not drawn. The card is reachable from both, and Back from the card returns here.
     const status = disc.k !== 'needed' || (offlineOnly === null && ui.state().status === 'loading') ? 'checking' : disc.status;
     body = (
       <DisclaimerStep
         status={status} look={offlineOnly ? offlineOnly.look : look.mode} offline={!online}
-        onUnderstand={() => void understand()} onSignOut={() => void signOut()} onEmergency={() => setScreen('emergencyWho')}
+        onUnderstand={() => void understand()} onSignOut={() => void signOut()} onEmergency={openCard}
       />
     );
   } else if (offlineBody({ offlineOnly: offlineOnly !== null, locked, screen }) === 'home') {
-    body = <HomeScreen onOpenEmergency={() => setScreen('emergencyWho')} />;
+    body = <HomeScreen onOpenEmergency={openCard} />;
   } else if (screen === 'signin') {
     body = <SignInScreen status={status} notice={lockOffNotice} onContinueWithGoogle={() => void doSignIn()} onUseInvite={() => setScreen('useInvite')} onOpenPrivacy={() => setPolicyOpen(true)} />;
   } else if (screen === 'removed') {
@@ -821,8 +865,8 @@ export function AppRoot() {
       <ExportFlow scope="mine" source={exportSource} family={familyApi} token={accessToken} saf={saf} note={exportLeftover} online={online} backRef={exportBack} onBack={() => { if (aside === 'download-first') setAside('delete'); else closeAside('download'); }} />
     ) : null;
     body = <ScaleProvider scale={look.mode}>{updateNeeded
-      ? other ?? <UpdateNeededScreen {...data} familyCanSee={updateNeeded.familyCanSee} isOwner={updateNeeded.isOwner} onSignOut={() => void signOut()} onEmergency={() => setScreen('emergencyWho')} />
-      : reconsent ? <ConsentFlowScreen key={reconsent.seq} textVersions={TEXT_VERSIONS} note={reconsent.kept || reconsent.withdrewBefore ? t('del.keptAgree') : undefined} memberCount={reconsent.memberCount} onClosed={() => { setReconsent(null); void signOut(); }} onAcknowledged={() => {}} onOpenPolicy={() => setPolicyOpen(true)} backRef={consentBack} again={{ ...data, aside: other, familyCanSee: reconsent.familyCanSee, withdrewBefore: reconsent.withdrewBefore, saving: reconsent.busy, error: reconsent.error, onAgree: () => void recordAgain(), onEmergency: () => setScreen('emergencyWho') }} /> : null}</ScaleProvider>;
+      ? other ?? <UpdateNeededScreen {...data} familyCanSee={updateNeeded.familyCanSee} isOwner={updateNeeded.isOwner} onSignOut={() => void signOut()} onEmergency={openCard} />
+      : reconsent ? <ConsentFlowScreen key={reconsent.seq} textVersions={TEXT_VERSIONS} note={reconsent.kept || reconsent.withdrewBefore ? t('del.keptAgree') : undefined} memberCount={reconsent.memberCount} onClosed={() => { setReconsent(null); void signOut(); }} onAcknowledged={() => {}} onOpenPolicy={() => setPolicyOpen(true)} backRef={consentBack} again={{ ...data, aside: other, familyCanSee: reconsent.familyCanSee, withdrewBefore: reconsent.withdrewBefore, saving: reconsent.busy, error: reconsent.error, onAgree: () => void recordAgain(), onEmergency: openCard }} /> : null}</ScaleProvider>;
   } else if (screen === 'gate' && deletion) {
     body = <DeletionPendingScreen {...deletion} keepState={deletion.keep} onKeep={() => void keepAccount()} onSignOut={() => void signOut()} />;
   } else if (screen === 'gate') {
@@ -867,7 +911,7 @@ export function AppRoot() {
   } else if (screen === 'settingsAbout') {
     body = <AboutScreen agreedOn={agreedAt} version={shownVersion(Constants.expoConfig?.version)} appName={t('home.title')} licences={LICENCES} look={look.mode} onBack={() => setScreen('settings')} />;
   } else if (screen === 'emergencyWho') {
-    body = <EmergencyFlow key="ec" api={familyApi} token={accessToken} store={emergencyStore} online={online} look={look.mode} canOpen={(url) => NativeLinking.canOpenURL(url)} onFamilyRows={dropStaleCards} onCall={(url) => { void NativeLinking.openURL(url).catch(() => {}); }} backRef={emergencyBack} onExit={fromCard} />;
+    body = <EmergencyFlow key="ec" api={familyApi} token={accessToken} store={emergencyStore} online={online} look={look.mode} canOpen={(url) => NativeLinking.canOpenURL(url)} onFamilyRows={dropStaleCards} onCall={(url) => { void NativeLinking.openURL(url).catch(() => {}); }} backRef={emergencyBack} onExit={leaveCard} />;
   } else if (screen === 'settingsPrivacy') {
     body = deleteOpen ? (
       <DeleteFlow
@@ -891,10 +935,10 @@ export function AppRoot() {
     body = (
       <UploadHost api={familyApi} token={accessToken} online={online} look={look.mode} onActive={(a, maybeSaved) => { flowActive.current = a; flowMaybeSaved.current = maybeSaved; setUploading(a); }}>
         {(entry) => look.mode === 'calm'
-          ? withSummary(<CalmHost choice={choice} online={online} api={familyApi} token={accessToken} tab={calmTab} onTab={setCalmTab} onOpenReport={(id) => { setReturning(false); setReport({ id, from: 'home' }); setScreen('report'); }} returnReport={returning && report?.from === 'home' ? report.id : null} onReturned={() => setReturning(false)} onSettings={() => { setExplain(null); setScreen('settings'); }} onOpenEmergency={() => setScreen('emergencyWho')} addReport={entry} />)
+          ? withSummary(<CalmHost choice={choice} online={online} api={familyApi} token={accessToken} tab={calmTab} onTab={setCalmTab} onOpenReport={(id) => { setReturning(false); setReport({ id, from: 'home' }); setScreen('report'); }} returnReport={returning && report?.from === 'home' ? report.id : null} onReturned={() => setReturning(false)} onSettings={() => { setExplain(null); setScreen('settings'); }} onOpenEmergency={openCard} addReport={entry} />)
           : screen === 'trends'
             ? <WithTabs current="trends" go={setScreen} online={online}><TrendsPage look="standard" onLeave={() => setScreen('home')} family={familyApi} choice={choice} token={accessToken} online={online} addReport={entry} /></WithTabs>
-            : <WithTabs current="home" go={setScreen} online={online}>{withSummary(<HomeScreen choice={choice} token={accessToken} family={familyApi} online={online} addReport={entry} footer={<DisclaimerFooter />} onOpenEmergency={() => setScreen('emergencyWho')} />)}</WithTabs>}
+            : <WithTabs current="home" go={setScreen} online={online}>{withSummary(<HomeScreen choice={choice} token={accessToken} family={familyApi} online={online} addReport={entry} footer={<DisclaimerFooter />} onOpenEmergency={openCard} />)}</WithTabs>}
       </UploadHost>
     );
   }
