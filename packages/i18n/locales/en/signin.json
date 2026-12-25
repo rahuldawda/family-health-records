@@ -42,6 +42,7 @@
       "used": "This invite has already been used",
       "usedJoined": "If you have already joined, go back and sign in with Google.",
       "member": "You're already in a family",
+      "memberNote": "If this invite is from your own family, you do not need it. Nothing has changed.",
       "ask": "Ask the person who invited you to send a new one."
     },
     "inviteOnly": {
