@@ -12,6 +12,7 @@ it. What is left is under "Known limits" and "To fix, not blocking".
 | Ordinary lines and patient numbers, `fix/s117-ordinary-lines` | 21bcce8a, 3541765c | CHANGES: M-B2, which 3541765c makes a little wider |
 | The same branch with everything above and below, `fix/s117-ordinary-lines` | aa644354 | **APPROVED**: this is the code to switch on |
 | Two columns, and a month without a day, `fix/s117-before-release` (its own PR, after the switch) | d79cf155, then 0bef3c0f | **APPROVED**; the second only adds tests and makes a line with a year beside the page number wait |
+| Report titles, `fix/s117-report-titles` (its own PR, after the holds) | 669b4009 | **APPROVED**: "Lab / Diagnostic / Medical / Patient Report" as a whole line above the first table |
 | More specimen words | 37035f9f | **APPROVED**, read and run together with 3541765c: it only adds holds |
 | The way back, `fix/s117-way-back` | fae6d05c, then fd18571c | **APPROVED** |
 
@@ -91,6 +92,14 @@ still hold between tables. The earlier probes accept nothing new.
 **"Previous: 10 - 20" under a row** is never stored as the limits of the row and never makes it High or Low: 0 of 180 lines (five wordings, six positions, with and without a range of its own) on 0bef3c0f. In some positions the row loses its own
 limits instead, which is safe.
 
+## Report titles (669b4009)
+
+The four titles behave as "Laboratory Report" already did, and no more. With 43 phrases for old results, another person or another sample beside, above or under them, in 11 places: 0 of 32766 newly accepted. The earlier probes accept nothing new.
+
+Other titles, for a later change, only as a whole line above the first table. Safe: Lab Test, Medical Test, Diagnostic Test, Diagnostics, Diagnostic Lab, Medical Lab, Medical Laboratory, Clinical Laboratory, Pathology Lab, Lab Investigation,
+Clinical and Health Check-up Report, Lab Results, (Department of) Laboratory Medicine. Not safe: Consolidated Report (several days or samples may be in one table) and Original Report (another version exists). Not useful: Patient Lab Report and
+Patient Test Report, which the second-person check stops anyway. Online Report: only if a real report needs it.
+
 ## Known limits
 
 - A sample other than blood that is named only on a later page, or only below the table, in words that no rule reads as a label or a sample sentence, when the printed range is also possible for blood.
@@ -106,6 +115,8 @@ limits instead, which is safe.
 
 ## To fix, not blocking
 
+- **Low, open.** At the foot of a page and on a page without results, the limit of 60 characters is measured on the whole line, so short cells that add up to more are not read. Measure each cell. Three departures: such a place, such a long
+  line, and a next page without its own date.
 - **Low, closed at d79cf155.** "Sample Date: Jan 2025" (a month without a day) between two tables was taken as a number at aa644354. It waits again.
 - **Low, closed at 0bef3c0f.** A year beside the page number ("2024 Page 1 of 2") was dropped before the rest of that line was checked. The line now waits.
 - **Low, optional.** On a page without result rows, let "previous", "prev.", "old", "past", "earlier", "last year", "QC" and "EQAS" hold to the end of the file, as `RE_PREVIOUS_OR_CONTROL` does. Not a month and year, "Annexure" or
