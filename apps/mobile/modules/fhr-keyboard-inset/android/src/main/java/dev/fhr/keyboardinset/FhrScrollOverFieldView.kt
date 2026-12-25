@@ -12,7 +12,8 @@ import kotlin.math.abs
  * STORY-009, STORY-014: the box around a text field, so that a swipe up or down that starts on the field scrolls the page.
  * React Native's ReactEditText asks every parent, on DOWN, not to take the gesture, and takes that back only when the text can
  * scroll in no direction: a one-line field with words wider than itself kept every swipe. This box takes it back for a swipe
- * that is more up-down than sideways, unless the field is being edited and its own text can scroll up or down. A sideways
+ * that is more up-down than sideways, unless the field is being edited and its own text can still move the way of the
+ * swipe: at the end of a long text a swipe up scrolls the page, at its start a swipe down does (design section 166). A sideways
  * drag, a tap, a long press and what follows it stay with the field. It draws nothing and is not a stop for TalkBack.
  */
 class FhrScrollOverFieldView(context: Context, appContext: AppContext) : ExpoView(context, appContext) {
@@ -36,11 +37,12 @@ class FhrScrollOverFieldView(context: Context, appContext: AppContext) : ExpoVie
       }
       MotionEvent.ACTION_MOVE -> if (!decided) {
         val dx = abs(ev.x - downX)
-        val dy = abs(ev.y - downY)
+        val rise = ev.y - downY // below 0: the finger moves up
+        val dy = abs(rise)
         if (dx > slop || dy > slop) {
           decided = true
           // after a long press the finger is selecting words
-          toPage = dy > dx && ev.eventTime - ev.downTime < ViewConfiguration.getLongPressTimeout() && !fieldScrolls()
+          toPage = dy > dx && ev.eventTime - ev.downTime < ViewConfiguration.getLongPressTimeout() && !fieldScrolls(rise)
           if (toPage) super.requestDisallowInterceptTouchEvent(false)
         }
       }
@@ -54,10 +56,10 @@ class FhrScrollOverFieldView(context: Context, appContext: AppContext) : ExpoVie
     super.requestDisallowInterceptTouchEvent(disallowIntercept)
   }
 
-  /** The field is being edited and has more lines than it shows. */
-  private fun fieldScrolls(): Boolean {
+  /** The field is being edited and its text can still move the way the finger goes (a finger going up moves the text on towards its end). */
+  private fun fieldScrolls(rise: Float): Boolean {
     val field = findFocus() ?: return false
-    return field.canScrollVertically(-1) || field.canScrollVertically(1)
+    return field.canScrollVertically(if (rise < 0) 1 else -1)
   }
 
   // ExpoView is a LinearLayout, which would measure and place the children itself
