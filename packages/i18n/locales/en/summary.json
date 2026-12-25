@@ -25,7 +25,7 @@
     "labelUnverified": "unverified",
     "labelSourceDeleted": "source deleted",
     "empty": "No reports yet",
-    "emptyRead": "Your reports are saved. The app has not read any values from them.",
+    "emptyRead": "Your reports are saved. There are no results to show here.",
     "notShown": "Your reports are saved, but their values can't be shown here. Open Reports to see them.",
     "notShownFlagged_one": "{{count}} High or Low value is not shown here. Open Reports to see it.",
     "notShownFlagged_other": "{{count}} High or Low values are not shown here. Open Reports to see them.",
