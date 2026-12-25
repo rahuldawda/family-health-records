@@ -65,7 +65,7 @@ below, linked in the release checklist issue. Numbers marked "proposed after the
 
 ## Open items
 - G5 floor numbers: proposed after the first golden run, then owner approval (OD-006).
-- App name and package id (OD-022) are open; gates read them from config.
+- App name and package id are decided (OD-043, 25 Dec 2026); gates read them from config.
 - G14 to G16 were restated for v1 on 23 Dec 2026: Doctor Mode, own records offline and STORY-075 to 077 are v1.1 (`docs/stories/TRACEABILITY.md`). Zero violations and zero open findings still apply to everything v1 ships.
 - G12 and G13 depend on the slice 1 spikes (Maestro on API 36; KVM on the runner) described in TEST_STRATEGY.
 - G16 also checks FLAG_SECURE on record screens (OD-020) and Doctor Mode exit behaviour (OD-004).

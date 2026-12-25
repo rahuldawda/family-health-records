@@ -1,10 +1,11 @@
 # STORY-067: Accept an invite: expires after 7 days and works once
 
 - **Role:** the invited sister opening the link.
-- **Goal:** join the family by tapping the link or scanning the QR code.
+- **Goal:** join the family by tapping the link, or by scanning the QR code with the phone's own camera app (a scanner inside the app is v1.1, OD-042).
 - **Reason:** "Invite expires after 7 days and works once" (REQ-025).
 - **Linked:** REQ-025, REQ-034, REQ-033, XC-consent
 - **Slice:** 2 (PR #11) for AC1-9, AC11 and AC13-17; contract `docs/testing/SLICE2_ACCEPTANCE.md`. **AC12 is slice 3**, PR 1, with STORY-070. AC10 is slice 10 (S3-Q5, team lead, 20 Dec 2026).
+- **Release:** v1, except the scanner inside the app, which is v1.1 (OD-042, owner, 25 Dec 2026).
 - **Size:** one PR (Edge Functions `invite-preview`, `prepare-invite` and `redeem-invite`, `invite_claims`, web route `/join`; verified App Link later).
 
 Flow (ADR-003, claim then sign-in; as built in slice 2): 1 open link `/join#t=<token>` (token in the URL fragment) -> 2 `invite-preview(token)` (pre-auth, rate-limited) -> 3 consent screens CN-1 to CN-4 (STORY-091; nothing stored, "Not now" closes the screen) -> 4 Google sign-in on the device (ID token with the hashed nonce) -> 5 `prepare-invite(token, google_id_token, nonce)` checks the body, then the ID token, then the invite, and writes an `invite_claims` row (email, Google subject `google_sub`, invite, valid 10 minutes) -> `signInWithIdToken` -> 6 the Before User Created hook allows only an email with a live claim whose `google_sub` matches (STORY-086) -> 7 `redeem-invite` takes the account and email only from the verified session and creates the account, own profile (unless handover), membership and consent records in one transaction, and marks the invite used -> 8 (slice 3) FS-1 "About you" (STORY-100): no family data until an adult date of birth is saved.
@@ -19,7 +20,9 @@ Flow (ADR-003, claim then sign-in; as built in slice 2): 1 open link `/join#t=<t
 7. **Given** a token that matches no hash, **then** it fails with the generic "This invite can't be used" (no hint whether it existed). *(contract: same file)*
 8. **Given** a claim older than 10 minutes, **then** `redeem-invite` refuses it and the user starts again from the link. *(contract: same file)*
 9. **Given** an already signed-in account with a membership (one group per person), **when** it tries to redeem an invite, **then** it fails with "You're already in a family". *(contract: same file)*
-10. **Given** the Android app installed, **when** the link is opened from WhatsApp, **then** the verified App Link opens the app at the invite screen; the in-app QR scanner does the same. *(UI-mobile: `e2e/mobile/STORY-067-accept-invite.yaml`)* **(Slice 10.)** Both the App Link, which needs the release signing key (OD-022), and the in-app QR scanner are built in slice 10 (S3-Q5, team lead, 20 Dec 2026).
+10. **Given** the Android app installed, **when** the link is opened from WhatsApp, **then** the verified App Link opens the app at the invite screen. **(Slice 10, v1.)** *(unit: `apps/mobile/test/STORY-067.app-link.test.ts`, `ops/test/STORY-067.release-app-link.test.ts`. By hand, on the signed release APK and a real phone: Android shows the host as verified, and a link tapped in WhatsApp opens the invite screen; ADR-013, "Left for release", step 4. The flow `e2e/mobile/STORY-067-accept-invite.yaml` opens the link on a debug build, so it does not prove this.)*
+    - **What v1 still waits for:** the package id of OD-043 in `app.config.ts`; a step in `deploy-web.yml` that publishes `/.well-known/assetlinks.json` (ADR-013, step 3; not there yet); the web address and the signing key from the owner, as the repository variables `WEB_ORIGIN` and `ANDROID_APP_LINK_CERT_SHA256`; then the check by hand.
+    - **v1.1 part (OD-042):** the QR scanner inside the app opens the same invite screen. In v1 the phone's own camera app reads the same code. The branch `feat/story-067-invite-scanner` is kept for v1.1 and is not merged for v1.
 11. **Given** the web app, **when** the link is opened, **then** the same order (preview, consent, Google, claim, hook, redeem) lands the user in the family. From slice 3, "lands in the family" means FS-1 first (STORY-100). *(UI-web: `e2e/web/STORY-067-accept-invite.spec.ts`)*
 12. **(Slice 3.) Given** redemption, **then** one `activity_log` entry `join` is written in the same transaction, holding ids only: the new account, the group and the invite. No email or name (STORY-070 AC12). *(pgTAP: `backend/supabase/tests/STORY-067_join_activity.test.sql`, a new slice 3 file; the protected slice 2 redeem-invite file is not changed for this)*
 13. **Given** the invite token, **then** it never appears in server logs: it travels in the URL fragment and the functions do not log it. *(contract: `STORY-067.no-token-in-logs.int.test.ts`; unit: `packages/core/test/STORY-067.invite-link.test.ts`)*
@@ -39,3 +42,4 @@ Flow (ADR-003, claim then sign-in; as built in slice 2): 1 open link `/join#t=<t
 
 ## Out of scope
 - Joining a second family (REQ-207).
+- In v1: the QR scanner inside the app (v1.1 part of AC10, OD-042).
