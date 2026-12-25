@@ -10,3 +10,6 @@ export const KeyboardInsetView: ComponentType<KeyboardInsetProps> = requireNativ
 
 /** STORY-014: put around a text field, it focuses the field and opens its keyboard once per opening (`open` going false ends one), when the field's own window (a sheet's too) is ready. */
 export const FocusOnOpenView: ComponentType<{ open: boolean; children?: ReactNode }> = requireNativeView<{ open: boolean; children?: ReactNode }>('FhrFocusOnOpen');
+
+/** STORY-009, STORY-014: put around a text field, a swipe up or down that starts on it scrolls the page. */
+export const ScrollOverFieldView: ComponentType<{ children?: ReactNode }> = requireNativeView<{ children?: ReactNode }>('FhrScrollOverField');
