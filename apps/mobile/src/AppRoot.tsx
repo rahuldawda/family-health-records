@@ -56,7 +56,7 @@ import { PolicyScreen } from './PolicyScreen.tsx';
 import { PrivacyContact } from './PrivacyContact.tsx';
 import { RemovedScreen } from './RemovedScreen.tsx';
 import { authResultFromError } from './auth-error.ts';
-import { markOwnSignOuts, screenAfterSignedOut } from './auth-route.ts';
+import { markOwnSignOuts, screenAfterCard, screenAfterSignedOut } from './auth-route.ts';
 import { createScreenSecurity, isSecureScreen, type ScreenName } from './secure-screens.ts';
 import { SettingsScreen } from './SettingsScreen.tsx';
 import { SignInScreen, type SignInStatus } from './SignInScreen.tsx';
@@ -302,6 +302,10 @@ export function AppRoot() {
   // A link that arrives while the app is still starting (a `url` event before boot has chosen the first screen) is kept and handled once the
   // first screen is set; handling it earlier let boot overwrite the invite screen with sign-in.
 
+  // The screen the emergency card was opened from. Read from the pending state, not from a render: a link that starts the app arrives before 'gate' is drawn.
+  const beforeCard = useRef<ScreenName>('home');
+  const openCard = useCallback(() => setScreen((s) => { if (s !== 'emergencyWho') beforeCard.current = s; return 'emergencyWho'; }), []);
+
   const actOnLink = useCallback((url: string, kind: 'initial' | 'event') => {
     // The literal flag lets Metro drop these branches, and the stand-in code with them, from every build that is not the E2E build.
     if (process.env.EXPO_PUBLIC_E2E_STANDIN === '1') {
@@ -329,11 +333,11 @@ export function AppRoot() {
       return;
     }
     // STORY-051 R7.2: `fhr://emergency` asks for the emergency card list when signed in. It only asks: the app lock still comes first (`effective` shows the lock screen while locked), and a signed-out person is not taken anywhere.
-    if (url.replace(/\/+$/, '') === 'fhr://emergency') { if (signedInRef.current) setScreen('emergencyWho'); return; }
+    if (url.replace(/\/+$/, '') === 'fhr://emergency') { if (signedInRef.current) openCard(); return; }
     const parsed = parseInviteLink(url, { allowedOrigins: inviteOrigins });
     if (!parsed) return;
     setHeld({ token: parsed.token, bound: signedInRef.current });
-  }, []);
+  }, [openCard]);
   // A link that arrives while the app is booting is kept and acted on once boot is done (an invite tapped in WhatsApp cold-starts the app with it).
   // eslint-disable-next-line react-hooks/refs -- the callback reads a ref only when a link is acted on (after render), never while rendering
   const [inbox] = useState(() => createLinkInbox(actOnLink));
@@ -416,8 +420,8 @@ export function AppRoot() {
     setAskLater(null); // eslint-disable-line react-hooks/set-state-in-effect
     void showAgreeAgain(askLater, uiRef.current);
   }, [askLater, signedIn, screen, uploading, showAgreeAgain]);
-  // The emergency card opened from these screens leads back to them, never past them.
-  const fromCard = () => setScreen(reconsent || updateNeeded ? 'gate' : 'home');
+  // The emergency card leads back to a step before Home, never past it.
+  const fromCard = () => setScreen(screenAfterCard(beforeCard.current, !!(reconsent || updateNeeded)));
 
   // The phone is back online: the deletion and About you checks run again, in the background, before any online data shows (security condition c). A check that cannot be made now keeps the saved copy and is asked again; only a definite no wipes it and signs out.
   useEffect(() => {
@@ -587,7 +591,7 @@ export function AppRoot() {
     if (!held) return;
     const step = heldInviteStep({ signedIn, screen, signingIn: status === 'busy', joining: joinBusy, savedCopy: offlineOnly !== null, accountDeleted: deleted !== null, sameInvite: held.token === inviteToken });
     if (step === 'wait') return;
-    setHeld(null); // eslint-disable-line react-hooks/set-state-in-effect
+    setHeld((x) => (x === held ? null : x)); // eslint-disable-line react-hooks/set-state-in-effect -- a newer link may have arrived since this render: it stays
     if (step === 'member') { setProblem('member'); setScreen('problem'); }
     else if (step === 'invite') { setInvite((cur) => openInvite(cur, held.token)); setJoinError(null); setScreen('invite'); }
   }, [held, signedIn, screen, status, joinBusy, offlineOnly, deleted, inviteToken]);
@@ -655,6 +659,8 @@ export function AppRoot() {
       if (screen === 'reports') { setScreen('home'); return true; }
       if (screen === 'home' && look.mode === 'calm' && calmTab !== 'home') { setCalmTab('home'); return true; }
       if (screen === 'consent') { if (!joinBusy) consentBack.current?.(); return true; } // no step back while the join runs (design R1)
+      // signed in ("already a member"), Back does what the screen's button does: the sign-in screen is never shown over a live session
+      if (screen === 'problem' && signedInRef.current) { fromCard(); return true; }
       if (['useInvite', 'inviteOnly', 'invite', 'problem', 'joining'].includes(screen)) { leaveInvite(); return true; }
       return false;
     });
@@ -787,11 +793,11 @@ export function AppRoot() {
     body = (
       <DisclaimerStep
         status={status} look={offlineOnly ? offlineOnly.look : look.mode} offline={!online}
-        onUnderstand={() => void understand()} onSignOut={() => void signOut()} onEmergency={() => setScreen('emergencyWho')}
+        onUnderstand={() => void understand()} onSignOut={() => void signOut()} onEmergency={openCard}
       />
     );
   } else if (offlineBody({ offlineOnly: offlineOnly !== null, locked, screen }) === 'home') {
-    body = <HomeScreen onOpenEmergency={() => setScreen('emergencyWho')} />;
+    body = <HomeScreen onOpenEmergency={openCard} />;
   } else if (screen === 'signin') {
     body = <SignInScreen status={status} notice={lockOffNotice} onContinueWithGoogle={() => void doSignIn()} onUseInvite={() => setScreen('useInvite')} onOpenPrivacy={() => setPolicyOpen(true)} />;
   } else if (screen === 'removed') {
@@ -837,8 +843,8 @@ export function AppRoot() {
       <ExportFlow scope="mine" source={exportSource} family={familyApi} token={accessToken} saf={saf} note={exportLeftover} online={online} backRef={exportBack} onBack={() => { if (aside === 'download-first') setAside('delete'); else closeAside('download'); }} />
     ) : null;
     body = <ScaleProvider scale={look.mode}>{updateNeeded
-      ? other ?? <UpdateNeededScreen {...data} familyCanSee={updateNeeded.familyCanSee} isOwner={updateNeeded.isOwner} onSignOut={() => void signOut()} onEmergency={() => setScreen('emergencyWho')} />
-      : reconsent ? <ConsentFlowScreen key={reconsent.seq} textVersions={TEXT_VERSIONS} note={reconsent.kept || reconsent.withdrewBefore ? t('del.keptAgree') : undefined} memberCount={reconsent.memberCount} onClosed={() => { setReconsent(null); void signOut(); }} onAcknowledged={() => {}} onOpenPolicy={() => setPolicyOpen(true)} backRef={consentBack} again={{ ...data, aside: other, familyCanSee: reconsent.familyCanSee, withdrewBefore: reconsent.withdrewBefore, saving: reconsent.busy, error: reconsent.error, onAgree: () => void recordAgain(), onEmergency: () => setScreen('emergencyWho') }} /> : null}</ScaleProvider>;
+      ? other ?? <UpdateNeededScreen {...data} familyCanSee={updateNeeded.familyCanSee} isOwner={updateNeeded.isOwner} onSignOut={() => void signOut()} onEmergency={openCard} />
+      : reconsent ? <ConsentFlowScreen key={reconsent.seq} textVersions={TEXT_VERSIONS} note={reconsent.kept || reconsent.withdrewBefore ? t('del.keptAgree') : undefined} memberCount={reconsent.memberCount} onClosed={() => { setReconsent(null); void signOut(); }} onAcknowledged={() => {}} onOpenPolicy={() => setPolicyOpen(true)} backRef={consentBack} again={{ ...data, aside: other, familyCanSee: reconsent.familyCanSee, withdrewBefore: reconsent.withdrewBefore, saving: reconsent.busy, error: reconsent.error, onAgree: () => void recordAgain(), onEmergency: openCard }} /> : null}</ScaleProvider>;
   } else if (screen === 'gate' && deletion) {
     body = <DeletionPendingScreen {...deletion} keepState={deletion.keep} onKeep={() => void keepAccount()} onSignOut={() => void signOut()} />;
   } else if (screen === 'gate') {
@@ -907,10 +913,10 @@ export function AppRoot() {
     body = (
       <UploadHost api={familyApi} token={accessToken} online={online} look={look.mode} onActive={(a, maybeSaved) => { flowActive.current = a; flowMaybeSaved.current = maybeSaved; setUploading(a); }}>
         {(entry) => look.mode === 'calm'
-          ? withSummary(<CalmHost choice={choice} online={online} api={familyApi} token={accessToken} tab={calmTab} onTab={setCalmTab} onOpenReport={(id) => { setReturning(false); setReport({ id, from: 'home' }); setScreen('report'); }} returnReport={returning && report?.from === 'home' ? report.id : null} onReturned={() => setReturning(false)} onSettings={() => { setExplain(null); setScreen('settings'); }} onOpenEmergency={() => setScreen('emergencyWho')} addReport={entry} />)
+          ? withSummary(<CalmHost choice={choice} online={online} api={familyApi} token={accessToken} tab={calmTab} onTab={setCalmTab} onOpenReport={(id) => { setReturning(false); setReport({ id, from: 'home' }); setScreen('report'); }} returnReport={returning && report?.from === 'home' ? report.id : null} onReturned={() => setReturning(false)} onSettings={() => { setExplain(null); setScreen('settings'); }} onOpenEmergency={openCard} addReport={entry} />)
           : screen === 'trends'
             ? <WithTabs current="trends" go={setScreen} online={online}><TrendsPage look="standard" onLeave={() => setScreen('home')} family={familyApi} choice={choice} token={accessToken} online={online} addReport={entry} /></WithTabs>
-            : <WithTabs current="home" go={setScreen} online={online}>{withSummary(<HomeScreen choice={choice} token={accessToken} family={familyApi} online={online} addReport={entry} footer={<DisclaimerFooter />} onOpenEmergency={() => setScreen('emergencyWho')} />)}</WithTabs>}
+            : <WithTabs current="home" go={setScreen} online={online}>{withSummary(<HomeScreen choice={choice} token={accessToken} family={familyApi} online={online} addReport={entry} footer={<DisclaimerFooter />} onOpenEmergency={openCard} />)}</WithTabs>}
       </UploadHost>
     );
   }
