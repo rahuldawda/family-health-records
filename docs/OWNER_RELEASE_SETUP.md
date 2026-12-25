@@ -113,6 +113,14 @@ the repository. Run the commands below in PowerShell 7, in the repository folder
    for its report: releasing without it needs your written waiver in docs/OWNER_DECISIONS.md. Until then, look at storage sizes on the two sites.
 7. Check: `gh variable list --repo $R`, `gh secret list --repo $R`, and the same with `--env ops` and `--env production` show the names.
 
+8. **Lock the release tags** (once, before the first release), so a published version number can never be moved or removed.
+   GitHub menu words here are **UNVERIFIED** (GitHub's help pages could not be opened on 25 Dec 2026); if yours differ, send the team lead a picture.
+   1. In the repository: **Settings**, then **Rules**, **Rulesets**, **New ruleset**, **New tag ruleset**.
+   2. Name it `release tags`. Set **Enforcement status** to **Active**. Leave the bypass list empty.
+   3. Under **Target tags**: **Add target**, **Include by pattern**, type `v*`.
+   4. Tick **Restrict updates** and **Restrict deletions**. Leave **Restrict creations** unticked, or publishing a release stops working.
+   5. **Create**.
+
 Optional, no release gate asks for it: the **watchdog**, which opens an issue when a nightly job stops. Add Supabase secret
 `WATCHDOG_SECRET` (random, 40 characters). Run `npx wrangler@4.176.2 deploy --config ops/watchdog/wrangler.toml --keep-vars`, then
 `npx wrangler@4.176.2 secret put NAME --config ops/watchdog/wrangler.toml` for `WATCHDOG_SECRET` and `GITHUB_WATCHDOG_TOKEN` (GitHub
@@ -140,6 +148,20 @@ fine-grained token: this repository, Issues and Actions read and write). In the 
    6. After installing the APK, tap an invite link in WhatsApp: the app must open. If the browser opens instead, tell the team lead.
    Without the variable both runs still succeed and invite links open in the browser.
 4. After the consent texts are final, signed off and merged: publish them, then create the first owner (docs/PROD_SETUP.md step 13).
+
+## 8. Each release: the pictures of the install guide
+The guide for the family (docs/INSTALL_GUIDE.md) has three pictures of our app. A test phone in GitHub takes them; you move them into
+the repository by hand, once per release. The words on GitHub's download and upload pages are **UNVERIFIED**.
+1. GitHub, **Actions**, **android-flows**, **Run workflow**. In "Branch (or tag or commit) to build and test" type the branch the team
+   lead names. In "Driver mode: groups" type `guide_pictures`. Leave the rest. Press **Run workflow** and wait for the green tick.
+2. Open that run. At the bottom, under **Artifacts**, click `maestro-output-and-screens`. A zip file downloads. It is kept 7 days.
+3. Unzip it. Open the folder `screens`, then `guide`. There must be three pictures: `guide-1-sign-in`, `guide-2-invite`, `guide-3-agree`.
+4. Look at each one. Only the made-up names "Olive" and "Test family" may appear. No real name, email, address or health detail, no
+   clock or battery bar, no small grey test words in a corner, and no button or text cut off. If anything is wrong, stop and tell the team lead.
+5. Put the three pictures into a new folder named `install-guide`. On GitHub open the folder `docs`, then **Add file**, **Upload files**,
+   drag the `install-guide` folder in, choose **Create a new branch for this commit**, and press **Propose changes**.
+   Or attach the three pictures to the team's session instead and let the team upload them.
+6. Tell the team lead the branch name. The team makes the pictures show in the guide.
 
 ## How we test it together
 Start each from GitHub, Actions, the workflow, **Run workflow** on `main`. A grey "skipped" means a setting is missing: it is not a pass.

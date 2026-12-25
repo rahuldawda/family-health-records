@@ -1109,6 +1109,12 @@ group_about_you() {
 }
 group_a7_upload() { s5a7_checks; }
 group_a7_instrumented() { s5a7_instrumented_checks; }
+# STORY-111: the three pictures of docs/INSTALL_GUIDE.md (screens that are not behind FLAG_SECURE), taken by its driver into ${MAESTRO_OUT}/screens/guide; also keeps their flow from going stale.
+group_guide_pictures() {
+  local -x FLOW_TIMEOUT=240
+  export MAESTRO_OUT PKG="${APP_ID}"
+  sh e2e/mobile/STORY-111-guide-pictures.sh
+}
 # S5-A8 (suggestions) and S5-A9 (duplicates) use the picker: a7_prepare does the pushes and the one warm-up pick from Downloads that the upload flows did before them when all ran on one emulator.
 group_a8_suggestions() { a7_prepare; s5a8_checks; }
 group_a9_duplicates() { a7_prepare; s5a9_checks; }
