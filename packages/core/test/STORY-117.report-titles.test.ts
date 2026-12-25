@@ -46,6 +46,10 @@ const above = (line: string | Cell[]): Line[] => [...ID, line, HEAD, CHOL, TG];
 const BOTH = ['CHOL_TOTAL', 'TG'];
 
 const TITLES = ['Lab Report', 'Diagnostic Report', 'Medical Report', 'Patient Report'];
+const REVIEWED = ['Lab Test Report', 'Medical Test Report', 'Diagnostic Test Report', 'Diagnostics Report', 'Diagnostic Lab Report', 'Medical Lab Report', 'Medical Laboratory Report', 'Clinical Laboratory Report',
+  'Pathology Lab Report', 'Lab Investigation Report', 'Health Check-up Report', 'Lab Results', 'Laboratory Medicine', 'Department of Laboratory Medicine'];
+/** Every known title: what is asked of one is asked of all (clinical, 25 Dec 2026). */
+const ALL = [...TITLES, ...REVIEWED];
 const title = (t: string): Line[] => [t, ...ID, HEAD, CHOL, TG];
 /** A second report half way down the page: what stands above its own table. */
 const second = (...lines: Line[]): Line[] => [...ID, HEAD, CHOL, ...lines, HEAD, TG];
@@ -68,12 +72,12 @@ describe('STORY-117 anything more or less than the whole title still holds', () 
     expect(await accepted(title(t))).not.toContain('CHOL_TOTAL');
     expect(await accepted(above(t))).not.toContain('CHOL_TOTAL');
   });
-  it.each(TITLES)('STORY-117 "%s" above a second table holds its rows', async (t) => {
+  it.each(ALL)('STORY-117 "%s" above a second table holds its rows', async (t) => {
     expect(await accepted(second(t))).not.toContain('TG');
     expect(await accepted(second(t, 'Patient Name: Beta Synthetic'))).not.toContain('TG');
     expect(await accepted(second(t, 'Collected: 14-03-2025'))).not.toContain('TG');
   });
-  it.each(TITLES)('STORY-117 "%s" on page 2 with another name or date', async (t) => {
+  it.each(ALL)('STORY-117 "%s" on page 2 with another name or date', async (t) => {
     const first: Line[] = [...ID, HEAD, CHOL];
     expect(await acceptedOf(first, [t, 'Patient Name: Beta Synthetic', 'Collected: 12-01-2026', HEAD, TG])).not.toContain('TG');
     expect(await acceptedOf(first, [t, 'Patient Name: Alpha Synthetic', 'Collected: 14-03-2025', HEAD, TG])).not.toContain('TG');
@@ -82,8 +86,6 @@ describe('STORY-117 anything more or less than the whole title still holds', () 
 
 // clinical and security, 25 Dec 2026: the second closed list, form by form
 describe('STORY-117 the reviewed titles hold nothing above the first table, and only there', () => {
-  const REVIEWED = ['Lab Test Report', 'Medical Test Report', 'Diagnostic Test Report', 'Diagnostics Report', 'Diagnostic Lab Report', 'Medical Lab Report', 'Medical Laboratory Report', 'Clinical Laboratory Report',
-    'Pathology Lab Report', 'Lab Investigation Report', 'Health Check-up Report', 'Lab Results', 'Laboratory Medicine', 'Department of Laboratory Medicine'];
   it.each(REVIEWED)('STORY-117 "%s"', async (t) => {
     expect(await accepted(title(t))).toEqual(BOTH);
     expect(await accepted(above(t.toUpperCase()))).toEqual(BOTH);
@@ -100,16 +102,26 @@ describe('STORY-117 the reviewed titles hold nothing above the first table, and 
 // the title says nothing of the sample: the sample's own line, heading or cell must still hold
 describe('STORY-117 a report title over another sample still holds', () => {
   const OTHERS = ['Sample Type: Urine', 'Specimen: Stool', 'Sample: CSF', 'Sample Type: Semen', 'Specimen: Pleural Fluid', 'Urine Routine Examination', 'Stool Examination', 'CSF Analysis', 'Semen Analysis', 'Ascitic Fluid', 'Urine', 'Fluid'];
-  it.each(TITLES)('STORY-117 "%s": the sample on its own line, above the first table', async (t) => {
+  it.each(ALL)('STORY-117 "%s": the sample on its own line, above the first table', async (t) => {
     for (const other of OTHERS) expect(await accepted([t, ...ID, other, HEAD, CHOL, TG]), other).not.toContain('CHOL_TOTAL');
   }, 60000);
-  it.each(TITLES)('STORY-117 "%s": the sample in a cell beside the title', async (t) => {
+  it.each(ALL)('STORY-117 "%s": the sample in a cell beside the title', async (t) => {
     for (const other of OTHERS) expect(await accepted(above([{ t, x: 40 }, { t: other, x: 380 }])), other).not.toContain('CHOL_TOTAL');
   }, 60000);
-  it.each(TITLES)('STORY-117 "%s": a second report half way down the page, and on page 2', async (t) => {
+  it.each(ALL)('STORY-117 "%s": a second report half way down the page, and on page 2', async (t) => {
     for (const other of OTHERS) {
       expect(await accepted(second(t, other)), other).not.toContain('TG');
       expect(await acceptedOf([...ID, HEAD, CHOL], [t, ...ID, other, HEAD, TG]), other).not.toContain('TG');
     }
   }, 120000);
+});
+
+// qa-lead (25 Dec 2026): a title on a page without results, and a title after a page that holds
+describe('STORY-117 a report title and the pages around it', () => {
+  it.each(ALL)('STORY-117 "%s" on a cover page without results holds nothing', async (t) => {
+    expect(await acceptedOf([t], [...ID, HEAD, CHOL, TG])).toEqual(BOTH);
+  });
+  it.each(ALL)('STORY-117 "%s" ends no hold from an earlier page', async (t) => {
+    expect(await acceptedOf(['Results From Last Year'], title(t))).not.toContain('CHOL_TOTAL');
+  });
 });

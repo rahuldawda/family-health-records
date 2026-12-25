@@ -61,8 +61,26 @@ describe('STORY-117 a long line that is known, or a long sentence, holds no page
     ['known cells', ['NABL Accredited Laboratory', 'This is a computer generated report.', 'Page 1 of 2']],
     ['one long sentence', 'Our collection centres are open on all days of the week for your convenience and comfort.'],
     ['two long sentences side by side', ['Our collection centres are open on all days of the week.', 'Home visits can be booked on any day of the week.']],
+    ['a known line beside a long sentence', ['NABL Accredited Laboratory', 'Home visits can be booked on any day of the week.']],
+    ['a known heading beside a long sentence', ['Lipid Profile', 'Home visits can be booked on any day of the week.']],
+    ['a cover notice beside a long sentence', ['Strictly Confidential', 'Home visits can be booked on any day of the week.']],
   ])('STORY-117 %s', async (_, line) => {
     expect(await cover(line)).toEqual(['TG']);
     expect(await under(line)).toEqual(['CHOL_TOTAL', 'TG']);
   });
 });
+
+// qa-lead (25 Dec 2026): every other cell of these lines is known, so the last cell or the place alone makes the line wait
+describe('STORY-117 one cell of a long line, or where it stands, holds the next page', () => {
+  const KNOWN = ['NABL Accredited Laboratory', 'This is a computer generated report.'];
+  it.each(['Checked by', 'Referred By:', 'LDL'])('STORY-117 "%s" beside two known cells, under the last table', async (cell) => {
+    expect([...KNOWN, cell].join(' ').length).toBeGreaterThan(60);
+    expect(await under([...KNOWN, cell])).not.toContain('TG');
+  });
+  it('STORY-117 the patient\'s block is known above a table and not under the last one', async () => {
+    const block = ['Referred By: Dr. Meena Iyer', 'Patient ID: SYN-0001', 'Age: 45 Years'];
+    expect(await cover(block)).toEqual(['TG']);
+    expect(await under(block)).not.toContain('TG');
+  });
+});
+
