@@ -69,21 +69,27 @@ async function intoReview(look: 'standard' | 'calm', waiting: number) {
   await world.store.load('A');
   world.store.start();
   const cleanups = world.cleanups.splice(0);
-  return () => { for (const c of cleanups) c(); resetRender(); world.asked = 0; world.counts = null; }; // from here the server is slow: no count comes back
+  // React draws the next screen first and only then cleans up after the review: `open` then `clean`. From here the server is slow: no count comes back.
+  const open = () => { resetRender(); world.asked = 0; world.counts = null; };
+  const clean = () => { for (const c of cleanups) c(); };
+  return { open, clean, leave: () => { clean(); open(); } };
 }
 
 beforeEach(() => { resetRender(); clearReviewAccess(); setReviewAccess({ role: 'owner', ownPersonId: 'A' }); world.reply = async () => ({ ok: true }); world.cleanups.length = 0; });
 
 describe.each(['standard', 'calm'] as const)('STORY-120 OD-046 "Values to check" above the results (Android, %s)', (look) => {
   it('STORY-120 OD-046 after the last value is checked, the first drawing of Home has no card and no loading line, before any count comes back', async () => {
-    const leave = await intoReview(look, 1);
+    const { open, clean } = await intoReview(look, 1);
     world.store.answer('matches');
     await world.store.leave(); // "Done": the answer is in before Home is drawn
-    leave();
-    expect(await drawHome(look)).toEqual({ parts: ['emergency', 'summary'], count: null });
+    open();
+    const first = { parts: ['emergency', 'summary'], count: null };
+    expect(await drawHome(look)).toEqual(first);
+    clean();
+    expect(await drawHome(look)).toEqual(first);
   });
   it('STORY-120 OD-046 one of two checked: the first drawing says one', async () => {
-    const leave = await intoReview(look, 2);
+    const { leave } = await intoReview(look, 2);
     world.store.answer('notResult');
     await world.store.leave();
     leave();
@@ -92,7 +98,7 @@ describe.each(['standard', 'calm'] as const)('STORY-120 OD-046 "Values to check"
   it('STORY-120 OD-046 left by Back or a tab while "Undo" shows: the results wait for that answer, and no count is read meanwhile', async () => {
     let accept!: () => void;
     world.reply = () => new Promise((r) => { accept = () => r({ ok: true }); });
-    const leave = await intoReview(look, 1);
+    const { leave } = await intoReview(look, 1);
     world.store.answer('matches');
     leave();
     expect(await drawHome(look)).toEqual({ parts: ['emergency', 'home-results-loading'], count: null });
@@ -102,7 +108,7 @@ describe.each(['standard', 'calm'] as const)('STORY-120 OD-046 "Values to check"
   });
   it('STORY-120 OD-046 an answer that is not saved changes nothing: the card says what it said', async () => {
     world.reply = async () => ({ ok: false, kind: 'server' });
-    const leave = await intoReview(look, 1);
+    const { leave } = await intoReview(look, 1);
     world.store.answer('matches');
     await world.store.leave();
     leave();
