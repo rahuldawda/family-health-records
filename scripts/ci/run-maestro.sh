@@ -759,7 +759,7 @@ s5a11_checks() {
   fi
   seed_review seed-review
   # The longest flow (about 115 steps). At 320x640 a step that has to scroll takes about 7 s more, and with 240 s it was killed on its way, at about 85% of its steps with none failed (job 158658090541).
-  FLOW_TIMEOUT=480 run_flow "STORY-014-value-review" -e "DOC_A_ID=${DOC_A_ID}" -e "PENDING_COUNT=${PENDING_COUNT}" -e "PENDING_LEFT_AFTER_ONE=${PENDING_LEFT_AFTER_ONE}" \
+  FLOW_TIMEOUT=600 run_flow "STORY-014-value-review" -e "DOC_A_ID=${DOC_A_ID}" -e "PENDING_COUNT=${PENDING_COUNT}" -e "PENDING_LEFT_AFTER_ONE=${PENDING_LEFT_AFTER_ONE}" \
     -e "SIZE_LINE=${SIZE_LINE}" -e "A_CHECKED_LINE=${A_CHECKED_LINE}" -e "PROGRESS_LINE=${PROGRESS_LINE}" -e "PROGRESS_LINE_AFTER_ONE=${PROGRESS_LINE_AFTER_ONE}" \
     -e "START_WORDS=${START_WORDS}" || failed="${failed} STORY-014"
   seed_review seed-review-ai
@@ -1225,7 +1225,9 @@ group_account_rights() { # STORY-088 as the owner (refused, nothing is deleted),
   run_flow "STORY-088-delete-account"
 }
 group_emergency() { s5b3_checks; }
-group_trends() { s5b7_checks; s110_checks; }
+# 240 s as in the other groups. With the default of 120 s, STORY-110-agree-again (108 to 112 s in every run, and Maestro needs some 8 s more to start) was killed at the limit
+# in jobs 160117727156 (after its last step had passed) and 160119156646; STORY-026 and STORY-027 take up to 107 and 102 s.
+group_trends() { local -x FLOW_TIMEOUT=240; s5b7_checks; s110_checks; }
 # STORY-102 AC6, AC17: the phone's light or dark is switched with adb between flows that never relaunch the app. The command answers "Night mode: yes|no", which is read back.
 s102_night() {
   adb shell cmd uimode night "$1" > /dev/null
