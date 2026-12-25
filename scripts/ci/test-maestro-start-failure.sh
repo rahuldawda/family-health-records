@@ -67,5 +67,26 @@ expect_lost "adb error without the gRPC status"                        no-retry 
 expect_lost "log of a plain assertion failure"                         no-retry "${d}/lost.xml" "${d}/assertion.log"
 expect_lost "no maestro.log"                                           no-retry "${d}/lost.xml" ""
 expect_lost "maestro.log path that does not exist"                     no-retry "${d}/lost.xml" "${d}/nope.log"
+# fifth rule: Maestro gave up waiting for its on-device driver (maestro_driver_startup_failed; job 160083071779, 25 Dec 2026)
+expect_startup() { # $1 label, $2 expected (retry|no-retry), $3 xml, $4 console output, $5 exit code
+  local got="no-retry"
+  if maestro_driver_startup_failed "$3" "$4" "$5"; then got="retry"; fi
+  if [ "${got}" = "$2" ]; then echo "ok   $1: ${got}"; else echo "FAIL $1: wanted $2, got ${got}"; fails=$((fails + 1)); fi
+}
+printf 'Maestro Android driver did not start up in time on emulator [ emulator-5554 ] (driver port 33271)\n\nThe stack trace was:\nmaestro.MaestroDriverStartupException$AndroidDriverTimeoutException: Maestro Android driver did not start up in time\n\tat maestro.drivers.AndroidDriver.awaitLaunch(AndroidDriver.kt:168)\n' > "${d}/startup.out"
+printf 'Maestro Android driver did not start up in time on emulator [ emulator-5554 ]\n' > "${d}/words-only.out"
+printf 'maestro.MaestroDriverStartupExceptionHandler: something else\n' > "${d}/longer-name.out"
+printf '[Failed] STORY-091 consent (20s) (Element not found)\n' > "${d}/flow-failed.out"
+expect_startup "the job's output, no JUnit file"                  retry    "${d}/missing.xml" "${d}/startup.out" 1
+expect_startup "exit 124 (the flow's time limit)"                 no-retry "${d}/missing.xml" "${d}/startup.out" 124
+expect_startup "killed (exit 137)"                                no-retry "${d}/missing.xml" "${d}/startup.out" 137
+expect_startup "exit 0"                                           no-retry "${d}/missing.xml" "${d}/startup.out" 0
+expect_startup "unreadable exit code"                             no-retry "${d}/missing.xml" "${d}/startup.out" x
+expect_startup "a JUnit file with an assertion"                   no-retry "${d}/assert.xml" "${d}/startup.out" 1
+expect_startup "a JUnit file with no message"                     no-retry "${d}/empty-body.xml" "${d}/startup.out" 1
+expect_startup "the words without the exception class"            no-retry "${d}/missing.xml" "${d}/words-only.out" 1
+expect_startup "another class that starts with the same name"     no-retry "${d}/missing.xml" "${d}/longer-name.out" 1
+expect_startup "a plain flow failure without a JUnit file"        no-retry "${d}/missing.xml" "${d}/flow-failed.out" 1
+expect_startup "no console output"                                no-retry "${d}/missing.xml" "" 1
 [ "${fails}" -eq 0 ] && echo "maestro start-failure decision: all cases pass"
 exit "${fails}"
