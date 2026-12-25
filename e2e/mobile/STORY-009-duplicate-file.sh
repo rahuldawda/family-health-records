@@ -16,8 +16,9 @@ export FILE=fhr-fixture-dup.pdf
 export FHR_KEEP_LOGCAT=1 # the maestro shim must not clear the log that is being recorded
 adb logcat -c || true
 log=$(mktemp)
+std_hashes=$(mktemp); calm_hashes=$(mktemp)
 stream=$(bash -c '. scripts/ci/logcat-proof.sh && logcat_stream_start "$@"' logcat "$log")
-trap 'bash -c '\''. scripts/ci/logcat-proof.sh && logcat_stream_stop "$@"'\'' logcat "$stream"; rm -f "$log" "$log.err"' EXIT
+trap 'bash -c '\''. scripts/ci/logcat-proof.sh && logcat_stream_stop "$@"'\'' logcat "$stream"; rm -f "$log" "$log.err" "$std_hashes" "$calm_hashes"' EXIT
 trap 'exit 1' HUP INT TERM
 bash -c '. scripts/ci/logcat-proof.sh && logcat_stream_mark "$@"' logcat "$log" "s009-start-$$" || fail "the recorded log has no start mark"
 
@@ -49,17 +50,20 @@ maestro test e2e/mobile/STORY-009-save-anyway.yaml -e WHO="$WHO" -e PARENT="$PAR
 eval "$(node e2e/support/seed-duplicates.ts duplicates-trash "$PARENT")"
 maestro test e2e/mobile/STORY-009-trash.yaml -e WHO="$WHO" -e PARENT="$PARENT" -e FILE="$FILE" -e TRASH_RE="$TRASH_RE" -e SKIP="$SKIP" -e SAVE_ANYWAY="$SAVE_ANYWAY" -e REASON="$REASON"
 
-# ---- logcat: no hash of the fixture (the stored copy's and the original's) anywhere in it
-bash -c '. scripts/ci/logcat-proof.sh && logcat_stream_mark "$@"' logcat "$log" "s009-end-$$" || fail "the recorded log has no end mark"
-bash -c '. scripts/ci/logcat-proof.sh && logcat_stream_check "$@"' logcat "$log" "$stream" || fail "the log was not recorded whole"
-  for h in $($PSQL -At -c "select sha256 from public.documents where profile_id = '$PARENT' union select source_sha256 from public.documents where profile_id = '$PARENT'"); do
-    grep -qF -- "$h" "$log" && fail "a hash of the fixture is in logcat"
-  done
-  echo "ok: no hash of the fixture in logcat"
+# the hashes of the standard family's documents (the stored copy's and the original's), read before the Calm seed wipes them; the log is checked at the end
+hashes() { $PSQL -At -c "select sha256 from public.documents where profile_id = '$PARENT' union select source_sha256 from public.documents where profile_id = '$PARENT'" > "$1" || fail "the fixture's hashes could not be read"; }
+hashes "$std_hashes"
 
 # ---- Calm look
 eval "$(node e2e/support/seed-duplicates.ts seed-duplicates calm | sed 's/^/export /')"
 maestro test e2e/mobile/STORY-009-first-save.yaml -e WHO="$WHO" -e PARENT="$PARENT" -e FILE="$FILE"
 eval "$(node e2e/support/seed-duplicates.ts duplicates-sentence "$PARENT")"
 maestro test e2e/mobile/STORY-009-calm.yaml -e WHO="$WHO" -e PARENT="$PARENT" -e FILE="$FILE" -e SAME_RE="$SAME_RE" -e SKIP="$SKIP" -e SAVE_ANYWAY="$SAVE_ANYWAY" -e REASON="$REASON" -e SKIPPED="$SKIPPED"
+
+# ---- logcat: no hash of the fixture anywhere in the log of ALL the flows above, standard and Calm
+hashes "$calm_hashes"
+bash -c '. scripts/ci/logcat-proof.sh && logcat_stream_mark "$@"' logcat "$log" "s009-end-$$" || fail "the recorded log has no end mark"
+bash -c '. scripts/ci/logcat-proof.sh && logcat_stream_check "$@"' logcat "$log" "$stream" || fail "the log was not recorded whole"
+bash -c '. scripts/ci/logcat-proof.sh && logcat_hashes "$@"' logcat "$log" "$std_hashes" "$calm_hashes" || fail "the hash check of logcat did not pass"
+echo "ok: no hash of the fixture in logcat"
 echo "ok: STORY-009 duplicate flows"
