@@ -244,6 +244,35 @@ function sideways(id, text) {
   result(`sideways drag in focused ${id}: earlier text came into view ${moved}/${done} (index of a letter typed at the left edge, without and after the drag: ${seen.join(' ')})`);
 }
 
+// A sideways drag in a field being edited, both finger directions, with the cursor at the end and at the start of a text
+// wider than the box. The index is that of a letter typed at the field's left edge: it changes only when the text moved.
+function sidewaysBoth(side, id, text) {
+  for (const cursor of ['end', 'start']) {
+    setText(id, text, cursor);
+    for (const finger of ['right', 'left']) {
+      let moved = 0; let done = 0; let still = 0; let editing = 0; const seen = [];
+      for (let i = 0; i < 10; i += 1) {
+        let n = place(id, 200); if (!n) break;
+        if (!n.focused || !shown()) { tapAt(...centre(n)); sleep(1.5); n = find(id); }
+        const key = `input keycombination 113 ${cursor === 'start' ? 122 : 123}`;
+        sh(key); sleep(1); n = find(id);
+        const y = centre(n)[1]; const x = n.box.l + 16;
+        const before = indexAt(id, x, y);
+        sh(key); sleep(1);
+        const held = find(id); if (held.focused && shown()) editing += 1;
+        sh(finger === 'right' ? `input swipe ${n.box.l + 20} ${y} 318 ${y} 600` : `input swipe ${n.box.r - 20} ${y} 2 ${y} 600`); sleep(1.5);
+        const end = find(id);
+        if (end && Math.abs(end.box.t - held.box.t) < 3) still += 1;
+        const after = indexAt(id, x, y);
+        done += 1; if (before >= 0 && after >= 0 && after !== before) moved += 1;
+        seen.push(`${before}>${after}`);
+      }
+      result(`${side} sideways, cursor at ${cursor}, finger to the ${finger}: text moved ${moved}/${done}, page still ${still}/${done}, edited with keyboard open before the drag ${editing}/${done} (index at the left edge ${seen.join(' ')})`);
+    }
+    blur(id);
+  }
+}
+
 function scrollsInside(id) {
   const words = Array.from({ length: 48 }, (_, i) => `w${String(i + 1).padStart(2, '0')}`).join(' ');
   let inside = 0; let still = 0; let done = 0; const seen = [];
@@ -405,6 +434,8 @@ try {
     longPress('reason-text', false); longPress('reason-text', true);
     scrollsInside('reason-text');
     focusedSwipes('reason-text', 'Short words');
+  } else if (part === 'sideways') {
+    sidewaysBoth(process.env.DIAG_APK, 'upload-doctor', LONG_NAME);
   } else if (part === 'wayback') {
     out(`DIAG ${label}: apk ${process.env.DIAG_APK}`);
     wayBack(`${process.env.DIAG_APK} as suggested`, 'upload-doctor');

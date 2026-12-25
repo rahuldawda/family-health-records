@@ -170,7 +170,7 @@ YAML
     diag_open_value_sheet
     FLOW_TIMEOUT=600 run_flow "DIAG-open" -e "HDL_ID=${HDL_ID}" || { echo "::error title=DIAG swipe::the flow to the value sheet failed"; return 1; }
   fi
-  if [ "${DIAG_PART}" = wayback ]; then
+  if [ "${DIAG_PART}" = wayback ] || [ "${DIAG_PART}" = sideways ]; then
     # the same trials on main's APK and then on the fix's: the flow to the screen runs again after each install
     for side in main fix; do
       apk="${RUNNER_TEMP}/android-e2e/app-fix.apk"; [ "${side}" = fix ] || apk="${RUNNER_TEMP}/android-e2e-main/app-fix.apk"
