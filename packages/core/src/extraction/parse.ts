@@ -50,7 +50,7 @@ const RE_RANGE_ONE_SIDED = new RegExp(`^(<=|>=|<|>|\u2264|\u2265)\\s*(${NUM})(?:
 const RE_RANGE_WORDS = /^(below|less than|up ?to|above|more than) (\d+(?:\.\d+)?)(?: (\S.*))?$/i;
 const RE_UNIT_SHAPE = /^[\w.\u00b5\u03bc%*^]*\/[\w.\u00b5\u03bc^*]+$|^%$/;
 const RE_FLAG = /^(?:H|L|HH|LL|High|Low|HIGH|LOW|\(H\)|\(L\)|\*|\u2191|\u2193)$/;
-/** A year, 1900 to 2099, standing on its own or in a date. */
+/** A year, 1900 to 2099, by itself or in a date. */
 const RE_YEAR = /(?<!\d)(?:19|20)\d\d(?!\d)/;
 const RE_PAGE_FOOTER = /\bpage\s+\d+\s*(?:of|\/)\s*\d+\b/i;
 const HEADER_TEST = /^(?:test|tests|test name|investigation|parameter)$/i;
