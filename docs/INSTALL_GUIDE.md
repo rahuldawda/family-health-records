@@ -80,6 +80,8 @@ Your invite is a link in a message. It works once, and only for 7 days.
 
 3. Check that you know the person who invited you.
 4. Tap "Join".
+
+   <!-- picture: ![The invite screen says who invited you and to which family. The button "Join" is at the bottom. The names are made up.](install-guide/guide-2-invite.png) -->
 5. Read the first page about your privacy.
 6. Tap "Continue".
 7. Tick "I understand that everyone in my family can see my reports".
@@ -87,6 +89,8 @@ Your invite is a link in a message. It works once, and only for 7 days.
    If you do not want this, tap "No, do not join".
 
 8. Tap "I agree".
+
+   <!-- picture: ![The box "I understand that everyone in my family can see my reports" is ticked, and then the button "I agree" works.](install-guide/guide-3-agree.png) -->
 9. Tap "Continue" on the next page.
 10. Tap "I understand" on the last page.
 11. Choose your own Google account.
@@ -106,6 +110,8 @@ Your invite is a link in a message. It works once, and only for 7 days.
 
 1. Open the new app on your phone.
 2. Tap "Continue with Google".
+
+   <!-- picture: ![The first screen of the app, with the button "Continue with Google" near the bottom.](install-guide/guide-1-sign-in.png) -->
 3. Choose the same Google account again.
 
 You are in. You can now close the page in your browser.

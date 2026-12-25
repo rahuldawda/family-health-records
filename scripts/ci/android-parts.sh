@@ -16,7 +16,7 @@ android_part_groups() { # $1: part name, or all
     upload) echo "a7_upload" ;;
     suggestions) echo "a8_suggestions" ;;
     duplicates) echo "a9_duplicates a12_save_values nightly_slice3" ;;
-    device) echo "calm_first_run disclaimer family_exits a7_instrumented boot_pseudo boot_engines" ;;
+    device) echo "calm_first_run disclaimer family_exits guide_pictures a7_instrumented boot_pseudo boot_engines" ;;
     # STORY-114: one part cannot hold all of it under 30 min
     corrections) echo "corrections" ;;
     corrections-rest) echo "corrections_rest" ;;
