@@ -372,6 +372,7 @@ export function AppRoot() {
   }, []);
 
   const enterApp = useCallback(async () => {
+    if (!signedInRef.current) return; // an answer that arrives after the sign-out starts no checks: the waiting screen would have no way out
     const run = ++enterRun.current;
     const over = () => !signedInRef.current || run !== enterRun.current; // asked after every wait below
     setLookSetup(false); setLookOpen(false); setPick(null);
@@ -419,7 +420,11 @@ export function AppRoot() {
   }, [afterAbout, showAgreeAgain, syncGroup]);
 
   // After a failed check: again when the app comes back to the front or the connection returns (at most once a minute, core).
-  const recheckConsent = useCallback(() => { if (signedInRef.current) void agreeCheck.current?.recheck().then((c) => { if (c && c.decision !== 'none') setAskLater(c); }); }, []);
+  // A late answer belongs to the run that asked: after a sign-out, or newer checks, it is dropped, so it can never ask the next account to agree again.
+  const recheckConsent = useCallback(() => {
+    const run = enterRun.current;
+    if (signedInRef.current) void agreeCheck.current?.recheck().then((c) => { if (c && c.decision !== 'none' && signedInRef.current && run === enterRun.current) setAskLater(c); });
+  }, []);
   useEffect(() => {
     const sub = AppState.addEventListener('change', (st) => { if (st === 'active') recheckConsent(); });
     return () => sub.remove();
@@ -470,7 +475,9 @@ export function AppRoot() {
     const token = await accessToken();
     const r = token ? await saveAboutReadBack(familyApi, token, v) : { ok: false as const, status: 0, code: 'offline' as const };
     if (run !== enterRun.current) return;
-    if (r.ok && r.status === 'saved') { setScreen('gate'); await afterAbout(uiRef.current); return; }
+    // saved, but the session has ended meanwhile: the sign-in screen stays
+    const passed = async () => { if (!signedInRef.current) return; setScreen('gate'); await afterAbout(uiRef.current); };
+    if (r.ok && r.status === 'saved') { await passed(); return; }
     if (r.ok) {
       // Under 18: the server has already deleted the account. Clear the sign-in on the phone first, then draw the refusal (nothing typed is kept).
       // The flag goes up first, so the sign-out event below cannot carry the person away from the refusal; only OK goes to sign-in.
@@ -482,7 +489,7 @@ export function AppRoot() {
     }
     // the account no longer exists (a lost answer): signed out, with no claim why
     if (r.code === 'gone') { await supabase.auth.signOut({ scope: 'local' }); setStatus('signed_out'); setIn(false); setAbout({ name: '', handover: false, status: 'idle' }); setScreen('signin'); return; }
-    if (r.code === 'already_saved') { setScreen('gate'); await afterAbout(uiRef.current); return; }
+    if (r.code === 'already_saved') { await passed(); return; }
     setAbout((a) => ({ ...a, status: r.code === 'unread' ? 'unsure' : 'failed' }));
   }
 
