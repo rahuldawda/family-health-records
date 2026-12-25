@@ -1,7 +1,7 @@
 // S5-A2 (STORY-012, STORY-015, STORY-016, STORY-018): the rows of one text-layer page, as printed. Pure: no I/O, no logging, nothing read from outside the page it is given.
 // A row is kept only with a dictionary marker, or with a recognised unit and a printed range (DOCUMENT_PIPELINE 6.6). Nothing is guessed: a range that is not printed stays null,
 // "Nil" is text and never 0, and a name the dictionary does not print is kept with marker_code null. Contract: docs/testing/s5/S5-A2.md.
-import { WHEN, hasUnreadLetters, isColumnLine, isContactLine, isCoverNotice, isExplainedHeading, isIgnoredPhrase, isKnownHeading, isKnownSampleLine, isLaboratoryName, isMethodLine, isOrdinaryLine, isOrganisationLine, isPatientLine, isPlaceName, isSignature, namesTests, saysBloodSample } from './known-context.ts';
+import { WHEN, hasUnreadLetters, isColumnLine, isContactLine, isCoverNotice, isExplainedHeading, isIgnoredPhrase, isKnownHeading, isKnownSampleLine, isLaboratoryName, isMethodLine, isOrdinaryLine, isOrganisationLine, isPatientLine, isPlaceName, isReportTitle, isSignature, namesTests, saysBloodSample } from './known-context.ts';
 import { isPanelHeading, matchMarker, mayBePartOfName, nameKey, otherSpecimens } from './matching.ts';
 import { dictEntries, entryOf, foldUnit, rangeScaleMismatch } from './units.ts';
 
@@ -511,7 +511,7 @@ function holdUnderUnknown(raws: RawRow[], plain: readonly { y: number; seg: numb
     || (index < 3 && isOrganisationLine(text) && lines.slice(index).some((l) => l.y <= first && (block(l.text) || l.items.some((i) => block(i.text)))));
   const known = (l: (typeof lines)[number], index: number): boolean => footer(l.text) || isColumnLine(l.text) || isKnownSampleLine(l.text, (p) => footer(p) || (l.y < first && block(p))) || isSignature(l.text) || isIgnoredPhrase(l.text) || isOrdinaryLine(l.text) || isMethodLine(l.text)
     || (/[a-z]/i.test(l.text) && isKnownBand(l.text))
-    || (l.y < first && (block(l.text) || letterhead(l.text, index) || l.items.every((i) => block(i.text) || letterhead(i.text, index))));
+    || (l.y < first && (isReportTitle(l.text) || block(l.text) || letterhead(l.text, index) || l.items.every((i) => block(i.text) || letterhead(i.text, index))));
   // two columns side by side: the line is known when EVERY cell is known on its own, for where it stands. A heading in a cell must be one that cannot be half of a test's name,
   // and a cell that ends in a label or a joining word is completed by the next one, so it does not stand alone.
   const inCells = (l: (typeof lines)[number], index: number): boolean => {
@@ -523,9 +523,14 @@ function holdUnderUnknown(raws: RawRow[], plain: readonly { y: number; seg: numb
   };
   const short = (text: string): boolean => text.length <= 60 && (!/[.]$/.test(text) || text.split(/\s+/).length <= 4);
   const foot = (y: number): boolean => y > page.height * 0.9;
+  // the limit is for a long sentence: a line of several short cells is read, unless every short cell of it is known
+  const read = (l: (typeof lines)[number], index: number): boolean => short(l.text) || cellsOf(l.items).some((items) => {
+    const text = textOf(items);
+    return short(text) && (RE_UNFINISHED.test(text) || !(known({ ...l, items, text }, index) || isExplainedHeading(text) || isCoverNotice(text)));
+  });
 
   if (raws.length === 0) {
-    if (lines.some((l, index) => short(l.text) && !foot(l.y) && !known(l, index) && !inCells(l, index) && !isKnownHeading(l.text) && !isCoverNotice(l.text))) state.unknown = true;
+    if (lines.some((l, index) => read(l, index) && !foot(l.y) && !known(l, index) && !inCells(l, index) && !isKnownHeading(l.text) && !isCoverNotice(l.text))) state.unknown = true;
     return;
   }
   // the hold of an earlier page ends at this page's own heading of tests or blood sample, above its first table
@@ -547,7 +552,7 @@ function holdUnderUnknown(raws: RawRow[], plain: readonly { y: number; seg: numb
     }
     const under = raws.filter((r) => rowTop(r) > line.y && (line.seg === null || r.seg === line.seg));
     for (const r of under) r.held = true;
-    if (under.length === 0 && trailing && short(text)) state.held = true;
+    if (under.length === 0 && trailing && read(line, index)) state.held = true;
   }
 }
 

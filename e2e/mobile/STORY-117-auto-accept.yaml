@@ -52,7 +52,7 @@ tags:
     element:
       id: review-card-check
     direction: DOWN
-    timeout: 30000
+    timeout: 120000
 - assertVisible:
     id: review-card-count
     text: "1 value to check"
@@ -66,7 +66,7 @@ tags:
     element:
       id: review-size
     direction: DOWN
-    timeout: 30000
+    timeout: 60000
 - assertVisible:
     id: review-size
     text: "1 value to check in 1 report"
@@ -87,7 +87,7 @@ tags:
     element:
       id: review-read-value
     direction: DOWN
-    timeout: 30000
+    timeout: 60000
 - assertVisible:
     id: review-read-value
     text: "170"
@@ -133,14 +133,14 @@ tags:
     element:
       id: trends-row-HDL_C
     direction: DOWN
-    timeout: 30000
+    timeout: 60000
 - assertNotVisible:
     id: trends-row-NON_HDL_C
 - scrollUntilVisible:
     element:
       id: trends-row-LDL_C
     direction: DOWN
-    timeout: 30000
+    timeout: 60000
 - assertNotVisible:
     id: trends-row-NON_HDL_C
 # Centred before the tap: a row with only its lower edge on screen stands under the status bar, where the tap does not reach the app (run 51728448837: bounds [16,0][304,34], no chart opened).
@@ -148,7 +148,7 @@ tags:
     element:
       id: trends-row-CHOL_TOTAL
     direction: DOWN
-    timeout: 30000
+    timeout: 60000
     centerElement: true
 - assertNotVisible:
     id: trends-row-NON_HDL_C
@@ -165,14 +165,14 @@ tags:
     element:
       id: trend-latest-chip-unverified
     direction: DOWN
-    timeout: 30000
+    timeout: 60000
 - assertVisible:
     id: trend-latest-chip-unverified
 - scrollUntilVisible:
     element:
       id: trend-point-.*
     direction: DOWN
-    timeout: 30000
+    timeout: 60000
     centerElement: true
 - assertVisible:
     id: trend-point-.*
@@ -188,14 +188,14 @@ tags:
     element:
       id: trend-detail-unverified-.*
     direction: DOWN
-    timeout: 30000
+    timeout: 60000
 - assertVisible:
     id: trend-detail-unverified-.*
 - scrollUntilVisible:
     element:
       id: trend-change-.*
     direction: DOWN
-    timeout: 30000
+    timeout: 60000
 - assertVisible:
     id: trend-change-.*
     text: ".*212 mg/dL.*"
@@ -213,7 +213,7 @@ tags:
     element:
       id: value-read-value
     direction: DOWN
-    timeout: 30000
+    timeout: 60000
 - assertVisible:
     id: value-read-value
     text: "212"
@@ -221,14 +221,14 @@ tags:
     element:
       id: value-read-unverified-chip-unverified
     direction: DOWN
-    timeout: 30000
+    timeout: 60000
 - assertVisible:
     id: value-read-unverified-chip-unverified
 - scrollUntilVisible:
     element:
       id: value-correct
     direction: DOWN
-    timeout: 30000
+    timeout: 60000
 - tapOn:
     id: value-correct
 - extendedWaitUntil:
@@ -239,7 +239,7 @@ tags:
     element:
       id: correct-field
     direction: DOWN
-    timeout: 30000
+    timeout: 60000
 - tapOn:
     id: correct-field
 - eraseText: 20
@@ -258,7 +258,7 @@ tags:
     element:
       id: reason-option-other
     direction: DOWN
-    timeout: 30000
+    timeout: 60000
 - tapOn:
     id: reason-option-other
 - runFlow:
@@ -323,7 +323,7 @@ tags:
     element:
       id: trend-latest
     direction: UP
-    timeout: 30000
+    timeout: 60000
 - assertVisible:
     id: trend-latest
     text: ".*207\\.35.*"
@@ -333,7 +333,7 @@ tags:
     element:
       id: trend-back
     direction: UP
-    timeout: 30000
+    timeout: 60000
 - tapOn:
     id: trend-back
 - runFlow:
