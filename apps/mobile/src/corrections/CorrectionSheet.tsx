@@ -25,6 +25,7 @@ import { correctionsApi } from './api.ts';
 import { saidValue, signId, signSpoken, signWord, tidy } from './words.ts';
 import { stillPress } from '../still-press.ts';
 import { ScrollOverField } from '../scroll-over-field.ts';
+import { useUnsavedWork } from '../unsaved-work.ts';
 
 export interface CorrectionSheetProps {
   valueId: string;
@@ -89,6 +90,7 @@ function Shown({ children, seq, from }: { children: ReactNode; seq: number; from
 }
 
 export function CorrectionSheet(p: CorrectionSheetProps) {
+  useUnsavedWork(true); // open over a report or a trend: a test, a value or a reason may be typed
   const c = useColors();
   const insets = useSafeAreaInsets();
   const store = useMemo(() => createCorrection({ api: correctionsApi, token: p.token }), [p.token]);

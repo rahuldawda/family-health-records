@@ -4,7 +4,7 @@
 - **Goal:** install the app, join the family and update later by following short written steps.
 - **Reason:** release gate G22 "Install guide present for the release"; ADR-009: the guide "covers it in plain words with screenshots"; TEAM_LEAD.md delivery order 10.
 - **Linked:** REQ-036, REQ-025; ADR-009; STORY-089 (release and update check), STORY-067 (joining), `docs/compliance/STORE_CHECKLIST.md` A5.
-- **Slice:** 10 (release), proposed; the team lead places it. The words can be written now. The app name (OD-022) and the screenshots come last, from the release candidate. **Release:** v1.
+- **Slice:** 10 (release), proposed; the team lead places it. The words and the app name (OD-043) are in the guide. The web address and the pictures come last. The pictures show the finished app on an emulator: the release run checks that they are there, so they cannot come from its APK. **Release:** v1.
 - **Size:** one PR: one guide in English, its pictures, and a check that keeps it complete.
 
 ## Acceptance criteria
@@ -31,6 +31,18 @@ Checked by `ops/test/STORY-111.install-guide.test.ts` (unit, reads the guide), u
 ## Out of scope
 A video, Hindi (v1.1), Play Store steps, and any change to the app.
 
-## Questions for the team lead
-- **IG-Q1 Which way of installing?** ADR-009 says "allow installs from this browser". STORE_CHECKLIST.md A5 says that the guide describes the Android Developer Console invitation. The second needs an account that the owner may choose not to create (PROD_SETUP.md step 11, optional). A) browser. B) console invitation. Recommendation: A, which works without the account. AC3 is written for A.
-- **IG-Q2 Where does the guide live?** A) a file in the repository, `docs/INSTALL_GUIDE.md`, linked from the release notes. B) a public page of the web app, easier to open from WhatsApp. No document asks for B. Recommendation: A now.
+## Still open (25 Dec 2026)
+The app name is answered: "Family Health Records" (OD-043).
+
+| What | Who | Needed for |
+| --- | --- | --- |
+| The web address | Owner: Cloudflare shows it when the project is made (`docs/OWNER_RELEASE_SETUP.md`, part 1). It is not a secret; the team writes it into the guide | AC6, AC7 |
+| Pictures of the finished app, with invented names only | Team, on an emulator, before the release run | AC7, AC8 |
+| Following the guide once on a family phone, and noting the exact Android words | Owner or a relative, by hand | G22; no criterion of this story |
+
+**Joining, since 25 Dec 2026:** the app is installed in part 2, so the invite opens the app (STORY-067 AC10). Part 3 says so, and has a short
+end for a phone on which the invite opens in the browser all the same. The words are right with the App Link on or off.
+
+## Questions for the team lead (answered)
+- **IG-Q1 Which way of installing?** ADR-009 says "allow installs from this browser". STORE_CHECKLIST.md A5 says that the guide describes the Android Developer Console invitation. The second needs an account that the owner may choose not to create (PROD_SETUP.md step 11, optional). A) browser. B) console invitation. Recommendation: A, which works without the account. AC3 is written for A. **Decided: A** (team lead, 25 Dec 2026; ADR-009 is the accepted decision).
+- **IG-Q2 Where does the guide live?** A) a file in the repository, `docs/INSTALL_GUIDE.md`, linked from the release notes. B) a public page of the web app, easier to open from WhatsApp. No document asks for B. Recommendation: A now. **Decided: A** (team lead, 25 Dec 2026).

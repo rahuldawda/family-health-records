@@ -37,7 +37,7 @@ Calm: the sheet offers only Person, Year and Type as large radio lists plus "Out
 ### DF-3 Report (level 2; title "<Type>, <date>", e.g. "Lab report, 14 Jun 2026")
 Regions:
 1. Header: person, type chip ("Change type" for editors), date, lab, doctor (suggestions confirmed at save; editable by those who may edit through a text button "Edit details").
-2. Page strip: thumbnails of pages with page numbers in words ("Page 1 of 3"), tap opens DF-4. Line "2 pages were removed when this was saved (blank or graph pages)" when `removed_page_count` is above 0.
+2. Page strip: thumbnails of pages with page numbers in words ("Page 1 of 3"), tap opens DF-4. Line "2 pages were removed when this was saved (blank pages)" when `removed_page_count` is above 0.
 3. "Values in this report": the read-only list defined in `value-review.md`. If values wait: banner "3 values to check" with the button "Check them" (editors) or text without button (others). Out-of-range values come first, each with the status triple and "Report range 150 to 199 mg/dL".
 4. "Open file" outlined button (issues a 5-minute link; opening is the logged "viewed" event; the footnote under it: "Opening a report is saved in Activity", STORY-070).
 5. "Move to Trash" outlined button (error style text and icon delete) for those allowed. Behaviour (DISCOVERY_SUMMARY D11): the report disappears at once with snackbar "Moved to Trash. Undo" when the person doing it can restore it (they uploaded it, or they are the owner). When they cannot restore it (a Member trashing another person's upload on their own person), a plain dialog first says "Move to Trash? Only <uploader> or the owner can bring it back." with "Move to Trash" and "Cancel".

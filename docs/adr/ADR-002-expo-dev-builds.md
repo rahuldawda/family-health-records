@@ -28,10 +28,13 @@ The budget is $0. The public repository must hold no signing keys.
    runs `zipalign -c -P 16` on the APK, and a failure fails the build.
 5. **New Architecture.** It is mandatory from SDK 55 (https://docs.expo.dev/guides/new-architecture/,
    read 19 Dec 2026). Every native module is written for it.
-6. **Application id.** The package name is chosen once the owner picks the app name (OD-022, open until slice 10).
-   Until then it is the development placeholder `dev.fhr.app` (slice 1): never registered in the
-   Android Developer Console and never signed with the release key. The final package name must be
-   registered with the Android Developer Console (ADR-009).
+6. **Application id.** The release build (Android package and iOS bundle identifier) is
+   `in.rahuldawda.familyhealth` (OD-043, 25 Dec 2026). It is fixed forever once an APK is signed with the
+   release key and registered with the Android Developer Console (ADR-009). The E2E test build keeps
+   `dev.fhr.app`, which is never signed with that key. Both are written once, in
+   `apps/mobile/package-id.ts`; code that needs the running app's id asks the system for it. `in` is
+   a Kotlin keyword, so prebuild writes ``package `in`.rahuldawda.familyhealth`` in the generated
+   Kotlin files; the `android (build)` CI job compiles them (`scripts/ci/check-release-id.sh`).
 7. **Build variants.** `development` (dev client, local Supabase), `preview` (test
    Supabase project, if the owner creates one; otherwise local), and `production`. Each
    variant has its own application id suffix, so they can be installed side by side.

@@ -11,6 +11,7 @@ import { SaveNotices } from './Notices.tsx';
 import { MoreMenu } from './parts.tsx';
 import type { Pictures } from './pictures.ts';
 import { stillPress } from '../still-press.ts';
+import { useUnsavedWork } from '../unsaved-work.ts';
 
 interface Option { code: string; name: string; hay: string }
 const OPTIONS: Option[] = markerDictionary.entries.map((e) => {
@@ -34,6 +35,7 @@ export function UnreadableRow(p: {
   const [sign, setSign] = useState<ValueSign>(() => splitSign(stored).sign);
   const [unit, setUnit] = useState('');
   const [error, setError] = useState<'number' | 'numberOnly' | 'unit' | 'test' | null>(null);
+  useUnsavedWork(query !== '' || value !== splitSign(stored).number || sign !== splitSign(stored).sign || unit !== '');
   const q = query.trim().toLowerCase();
   const matches = useMemo(() => (q === '' || chosen ? [] : OPTIONS.filter((o) => o.hay.includes(q)).slice(0, 12)), [q, chosen]);
   const units = allowedUnits(chosen?.code);

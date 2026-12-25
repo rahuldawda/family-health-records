@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { choosablePeople, type FamilyApi, type PersonChoiceController } from '@fhr/core';
 import { useOptionalPersonChoice } from '../person/usePersonChoice.ts';
 import type { ScreenName } from '../secure-screens.ts';
+import { useUnsavedWork } from '../unsaved-work.ts';
 import { mayAnswer, reviewTarget, useReviewAccess } from './access.ts';
 import { reviewApi } from './api.ts';
 import { CheckValue } from './CheckValue.tsx';
@@ -27,6 +28,7 @@ export interface ReviewHostProps {
 export function ReviewHost(p: ReviewHostProps) {
   const store = useReviewStore(p.token);
   const state = useReviewState(store);
+  useUnsavedWork(state.snackbar?.undo === true); // an answer still waiting with "Undo": another screen would send it and take the Undo away
   const pc = useOptionalPersonChoice(p.choice);
   const role = useReviewAccess(p.family, p.token);
   const pictures = useMemo(() => createPictures(reviewApi, p.token), [p.token]);

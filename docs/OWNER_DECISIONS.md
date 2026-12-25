@@ -133,3 +133,15 @@ change and that be logged so it can retrieved and reviewing in the future if req
 | OD-039 | Deleting moves to v1.1 | Owner, 23 Dec 2026: "Move 11,12,13 to v1.1", which on the list they were given were: delete one reading (STORY-115), delete a report with the 30-day Trash (STORY-081) and the screen that shows who changed what and why (STORY-116). This changes OD-037: v1 has correcting a charted value with a reason, and records it (STORY-113, STORY-114); deleting and the screen follow in v1.1. Known effect, told to the owner: until v1.1 a report uploaded by mistake cannot be removed in the app. Auto-accept (OD-036, STORY-117) stays in v1, the owner said the same day ("Keep 14 in MVP"), after hearing that a misread value can then be corrected but not removed until v1.1. Team lead, not yet told to the owner in these words: this also holds for a result of another person that lands in the wrong chart. Until v1.1 the operator removes it on request (runbook, STORY-109 contact), and recorded corrections are visible in "Download my data" |
 
 Still open with the owner (asked 23 Dec 2026): whether restoring a deleted report needs a reason. Recommended: no.
+
+## Decided 25 Dec 2026 (the answers that v1 waited for)
+Owner, 25 Dec 2026: "Accept the lower number, blank pages only, scanner to v1.1. The app name can simply be Family Health Records. Let's go with package id
+you suggested." The privacy contact was given in the same message and stays out of git (OD-029).
+
+| ID | Decision | Choice |
+| --- | --- | --- |
+| OD-040 | Floor for values without a check | The owner accepts what the app path reaches with the safe rules: **107 of 160 test values on the web and 102 on Android, none wrong**, in place of the 120 agreed earlier (OD-027, OD-036). These two numbers are the new floor of gate G28 and, as before, are only ever raised (OD-006); "none wrong" is unchanged. The confidence floors in `thresholds.json` are not touched. The other conditions for the switch (STORY-117, auto-accept-floors.md section 6) stay |
+| OD-041 | Page removal | **Only blank pages are removed.** Graph and summary pages stay in the saved report. Reason told to the owner: every rule tried for those also removed pages with patient information. This changes REQ-004 and STORY-007 AC3 and AC7, the app's words and the privacy text |
+| OD-042 | Invite scanner inside the app | v1.1. In v1 the phone's own camera app reads the same code. The App Link (the other half of STORY-067 AC10) stays in v1 |
+| OD-043 | App name and package id (closes OD-022) | Name: **Family Health Records**. Package id: **`in.rahuldawda.familyhealth`** (exact spelling confirmed by the owner on 25 Dec 2026). It can never change after the first release |
+| OD-044 | Privacy contact (changes OD-029) | A contact name and a mailbox made for this app, in place of the owner's own name and personal email. The owner adds both as repository secrets; they are never written in this repository |

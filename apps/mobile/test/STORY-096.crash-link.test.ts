@@ -28,7 +28,7 @@ describe('STORY-096 AC4 the crash link', () => {
     const t = src('src/AppRoot.tsx');
     const crash = t.indexOf("url.startsWith('fhr-e2e://crash')");
     expect(crash).toBeGreaterThan(-1);
-    expect(crash).toBeLessThan(t.indexOf('signedInRef.current) { setProblem'));
+    expect(crash).toBeLessThan(t.indexOf('setHeld({ token: parsed.token, bound: signedInRef.current })'));
     expect(crash).toBeLessThan(t.indexOf('parseInviteLink(url'));
     expect(t).toContain('subscribeLinks(');          // every link of the run comes from early-links.ts (STORY-067)
     expect(t).toContain("else handleUrl(url, 'event');");

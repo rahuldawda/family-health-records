@@ -8,7 +8,7 @@ External facts were checked on 19 Dec 2026 and are listed with URL and date in s
 ## 0. Principles (fixed by the owner or CLAUDE.md)
 
 - All reading happens on the device. No cloud AI, no server-side processing of health content. Only these leave the device: the optimised file (to storage through a signed URL), and the structured values (pending and confirmed) plus per-page text (`document_pages.text`) to Supabase. The per-page text and pending values are stored server-side so review works across devices and REQ-012 search works; this is decided (OD-005, 19 Dec 2026), and it widens what the provider holds. No other images, crops or OCR intermediates leave the device.
-- Automatic PDF optimisation; blank, graph and summary pages removed automatically; only the optimised copy is kept (REQ-004).
+- Automatic PDF optimisation; only blank pages are removed automatically (graph and summary pages stay, OD-041); only the optimised copy is kept (REQ-004).
 - A page that holds any candidate lab value is never removed.
 - Confidence decides: auto-accept, review or reject. Thresholds live in one file and come from golden-test results, not guesses.
 - Handwriting is stored and labelled, never read (REQ-011).
@@ -198,6 +198,8 @@ A page with any candidate lab value is kept. Candidate = any of:
 The candidate detector is deliberately more permissive than the parser. It exists to protect pages: its false-positive rate does not matter, its false-negative rate must be zero on the golden set.
 
 ### 4.3 Signals for removable pages (at least two independent signals AND zero candidates)
+
+Not used in the product (OD-041): only a page proven blank is removed (`packages/core/src/pdf/blank.ts`, `removal.blankOnly`). The table below is what was tried; every rule for the other kinds also removed pages with patient information.
 
 | Kind | Signals |
 |---|---|

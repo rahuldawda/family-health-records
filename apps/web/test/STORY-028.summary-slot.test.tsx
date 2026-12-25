@@ -248,7 +248,7 @@ describe('STORY-028 the states (contract section 4)', () => {
   });
   it('STORY-028 reports but nothing read: summary-empty-read with the S5-B7 English', () => {
     const h = only({ kind: 'empty_read' }, ['summary', 'summary-empty-read']);
-    expect(text(byId(h, 'summary-empty-read'))).toBe('Your reports are saved. The app has not read any values from them.');
+    expect(text(byId(h, 'summary-empty-read'))).toBe('Your reports are saved. There are no results to show here.');
   });
   it('STORY-028 AC-7 values waiting and none checked: the waiting panel with the plural words, no card, never "No results yet"; "Check them" only when the person may and the host gives the action', () => {
     const h = only({ kind: 'waiting', count: 3 }, ['summary', 'summary-waiting']);

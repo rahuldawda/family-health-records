@@ -1,0 +1,2 @@
+# amendment script amend-s070-log-pattern.mjs
+docs/testing/s5-protected-amendments/amend-s070-log-pattern.mjs

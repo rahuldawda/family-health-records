@@ -11,6 +11,7 @@ import { UploadFrame } from './frame.tsx';
 import { afterPicker, pickFiles, uploadScreenFor, type UploadPhase } from './picker.ts';
 import { removeAt, restore, type Removed } from './page-undo.ts';
 import { DroppedNote, PageRemovedNote, SkippedNote } from './UploadNotes.tsx';
+import { useUnsavedWork } from '../unsaved-work.ts';
 import { phoneNative, type PhoneNative } from './nativeUpload.ts';
 import { copyMany, type IntakeFile } from './intake.ts';
 import { UploadPages, type UploadPage } from './UploadPages.tsx';
@@ -96,6 +97,8 @@ export function UploadHost(p: UploadHostProps) {
   const cleanup = useCallback(async () => { if (!native) return; await native.intake.endJob(); await native.sweepEngineTemps(); }, [native]);
   useEffect(() => { alive.current = true; return () => { alive.current = false; cancelled.current = true; void cleanup(); void native?.stopEngines().catch(() => undefined); }; }, [cleanup, native]);
   const flowOpen = phase.k !== 'closed' && phase.k !== 'saved' && phase.k !== 'refused';
+  // wider than `flowOpen`: "Saved", the refusal and "it may be saved" are answers the person has not put away yet, and another screen in their place loses them
+  useUnsavedWork(phase.k !== 'closed' || mayBeSaved);
   // who may check values is read only when Saved is on screen; until it is known there is no "Check them"
   const role = useReviewAccess(api, token, phase.k === 'saved');
   const maybeSaved = phase.k === 'review' && (phase.saving || phase.unsure === true);

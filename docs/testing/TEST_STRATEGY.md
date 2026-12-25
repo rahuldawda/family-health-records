@@ -161,7 +161,7 @@ Owner: security-engineer defines; qa-lead makes them gates. Specific scanner pro
     Reason: a wrong auto-accepted value is the harmful failure; a missed value just goes to review.
   - Never-merge assertions: HDL/LDL/total cholesterol, D2/D3, free T3/T4 each produce distinct codes.
   - Decoy assertions: graph and summary pages that look like values but are not (and the reverse)
-    behave as `expected.json` says.
+    are kept (only blank pages are removed, OD-041).
 - Report: a table per field is printed and attached as a CI artefact. No fixture content in logs
   beyond fixture IDs (they are synthetic, but the habit matters).
 - Thresholds: confidence thresholds live in ONE file, `packages/core/src/extraction/thresholds.json`
@@ -184,8 +184,8 @@ Owner: security-engineer defines; qa-lead makes them gates. Specific scanner pro
   owner provides one Gemini Nano phone; which model qualifies is checked in slice 5).
 
 ## 9. PDF page-removal tests (REQ-004)
-- Rule under test: no page that holds lab values is removed; blank, graph and summary pages that
-  hold no values are removed; removed page count recorded.
+- Rule under test: no page that holds lab values is removed; provably blank pages are removed;
+  graph and summary pages stay (OD-041); removed page count recorded.
 - Cases (fixtures from clinical-data-specialist): blank page; near-blank page with a scanner
   speck; page with only a graph; summary page with no values; SUMMARY-LOOKING PAGES THAT HOLD VALUES
   (e.g. "Summary of results" tables, "Key findings" boxes with numbers, graph pages with a value

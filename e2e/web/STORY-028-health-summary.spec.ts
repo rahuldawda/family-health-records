@@ -185,7 +185,7 @@ test('STORY-028 the empty states: no reports gives "No reports yet" (and no butt
   await expect(T(page, 'summary').locator('button, a')).toHaveCount(0);
   await openSheet(page); await pickPerson(page, w.people.reportsOnly!, NAMES.reportsOnly);
   await expectSummaryState(page, 'empty-read');
-  await expect(T(page, 'summary-empty-read')).toHaveText('Your reports are saved. The app has not read any values from them.');
+  await expect(T(page, 'summary-empty-read')).toHaveText('Your reports are saved. There are no results to show here.');
 });
 
 test('STORY-028 "No High or Low in the latest results." shows with no icon when values exist and none is High or Low, and is absent when something is out of range', async ({ page }) => {
