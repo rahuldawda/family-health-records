@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 
 const read = (f) => readFileSync(new URL(`../../.github/workflows/${f}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 const ci = read('ci.yml');
@@ -56,4 +56,10 @@ test('the required web-e2e check always reports and passes only for green shards
   for (const [c, a, s] of [['success', 'true', 'failure'], ['success', 'true', 'skipped'], ['success', 'true', 'cancelled'], ['failure', 'false', 'skipped'], ['cancelled', '', 'skipped'], ['success', '', 'skipped']]) {
     assert.notEqual(exit(c, a, s), 0, `${c} ${a} ${s}`);
   }
+});
+
+test('no CodeQL analyze step sends its database to GitHub: that optional step hung a main run', () => {
+  const steps = readdirSync(new URL('../../.github/workflows/', import.meta.url)).filter((f) => /\.ya?ml$/.test(f)).flatMap((f) => read(f).split(/\n {6}- /)).filter((s) => s.includes('uses: github/codeql-action/analyze@'));
+  assert.ok(steps.length > 0);
+  for (const step of steps) assert.match(step, /\n {8}with:\n(?: {10}.*\n)*? {10}upload-database: false(?:\n|$)/);
 });
