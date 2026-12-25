@@ -35,9 +35,9 @@ select is(has_function_privilege('service_role', 'public.approve_child_profile(u
 select is((select bool_and(prosecdef and proconfig = array['search_path=""']) from pg_proc where proname in ('approve_child_profile', 'decline_child_profile') and pronamespace = 'public'::regnamespace), true, 'STORY-092 both are SECURITY DEFINER with an empty search_path');
 
 -- ---------- AC1 / AC2 a child created by the owner: the parental record, approved at once
-create temp table _k1 as select pg_temp.mk('00000000-0000-0000-0000-0000000000a1', 'Kala Kid', '2016-03-03', 'parental-2ce4c48d', 'button', true) as id;
+create temp table _k1 as select pg_temp.mk('00000000-0000-0000-0000-0000000000a1', 'Kala Kid', '2016-03-03', 'parental-a8bb4b97', 'button', true) as id;
 select is((select count(*)::int from public.profiles where id = (select id from _k1) and account_id is null and managed_by = '00000000-0000-0000-0000-0000000000a1' and relationship = 'child' and date_of_birth = '2016-03-03'), 1, 'STORY-092 AC2 the child profile is created: no account, managed by the adult, the date of birth');
-select is((select count(*)::int from public.consent_records where subject_profile_id = (select id from _k1) and kind = 'parental' and capacity = 'parent' and method = 'button' and account_id = '00000000-0000-0000-0000-0000000000a1' and text_version = 'parental-2ce4c48d' and granted_at = '2026-12-20 10:00:00+00' and withdrawn_at is null and evidence_document_id is null), 1, 'STORY-092 AC2 with one parental record: kind parental, capacity parent, method button, subject the child, account the signed-in adult, the C10 text version, granted_at, no evidence');
+select is((select count(*)::int from public.consent_records where subject_profile_id = (select id from _k1) and kind = 'parental' and capacity = 'parent' and method = 'button' and account_id = '00000000-0000-0000-0000-0000000000a1' and text_version = 'parental-a8bb4b97' and granted_at = '2026-12-20 10:00:00+00' and withdrawn_at is null and evidence_document_id is null), 1, 'STORY-092 AC2 with one parental record: kind parental, capacity parent, method button, subject the child, account the signed-in adult, the C10 text version, granted_at, no evidence');
 select is((select count(*)::int from public.consent_records where subject_profile_id = (select id from _k1)), 1, 'STORY-092 AC2 exactly one');
 select is((select approved_at from public.profiles where id = (select id from _k1)), '2026-12-20 10:00:00+00'::timestamptz, 'STORY-092 AC7 a child created by the owner is approved at once (the time of creation)');
 select is((select approved_by from public.profiles where id = (select id from _k1)), '00000000-0000-0000-0000-0000000000a1'::uuid, 'STORY-092 AC7 approved by the owner');
@@ -48,36 +48,36 @@ select is((select count(*)::int from public.activity_log), 0, 'STORY-092 out of 
 select is((select count(*)::int from public.accounts), 6, 'STORY-092 AC10 no account exists for the child (OD-009)');
 
 -- the day before, the day of and the day after the 18th birthday (India time at p_now)
-select is(pg_temp.mk_msg('00000000-0000-0000-0000-0000000000a1', 'Day Before', '2008-12-21', 'managed-985a8bdb', 'oral', true), 'consent_missing', 'STORY-092 AC1 a person whose 18th birthday is tomorrow is a child: the adult method and text are refused');
-select lives_ok($$select pg_temp.mk('00000000-0000-0000-0000-0000000000a1', 'Day Before', '2008-12-21', 'parental-2ce4c48d', 'button', true, '00000000-0000-0000-0000-0000000000b1', '2026-12-20 10:00:00+00')$$, 'STORY-092 AC1 the parental step is the one that works for them');
+select is(pg_temp.mk_msg('00000000-0000-0000-0000-0000000000a1', 'Day Before', '2008-12-21', 'managed-7fd51e33', 'oral', true), 'consent_missing', 'STORY-092 AC1 a person whose 18th birthday is tomorrow is a child: the adult method and text are refused');
+select lives_ok($$select pg_temp.mk('00000000-0000-0000-0000-0000000000a1', 'Day Before', '2008-12-21', 'parental-a8bb4b97', 'button', true, '00000000-0000-0000-0000-0000000000b1', '2026-12-20 10:00:00+00')$$, 'STORY-092 AC1 the parental step is the one that works for them');
 select is((select kind from public.consent_records where subject_profile_id = (select id from public.profiles where full_name = 'Day Before')), 'parental', 'STORY-092 AC1 and the record is parental');
-select is(pg_temp.mk_msg('00000000-0000-0000-0000-0000000000a1', 'Day Of', '2008-12-20', 'parental-2ce4c48d', 'button', true), 'consent_missing', 'STORY-092 AC1 on the 18th birthday the person is an adult: the parental step is refused');
-select lives_ok($$select pg_temp.mk('00000000-0000-0000-0000-0000000000a1', 'Day Of', '2008-12-20', 'managed-985a8bdb', 'oral', true)$$, 'STORY-092 AC1 and the adult path works');
-select lives_ok($$select pg_temp.mk('00000000-0000-0000-0000-0000000000a1', 'Day After', '2008-12-19', 'managed-985a8bdb', 'signed_form', true)$$, 'STORY-092 AC1 the day after too');
-select is(pg_temp.mk_msg('00000000-0000-0000-0000-0000000000a1', 'Day After', '2008-12-19', 'parental-2ce4c48d', 'button', true), 'consent_missing', 'STORY-092 AC1 and the parental step is refused for them');
-select lives_ok($$select pg_temp.mk('00000000-0000-0000-0000-0000000000a1', 'Midnight India', '2008-12-21', 'managed-985a8bdb', 'oral', true, '00000000-0000-0000-0000-0000000000b1', '2026-12-20 18:30:00+00')$$, 'STORY-092 S3-Q2 at 18:30 UTC on the 20th it is the 21st in India: the person is 18 today, the adult path works');
-select is(pg_temp.mk_msg('00000000-0000-0000-0000-0000000000a1', 'Day Before', '2008-12-21', 'parental-2ce4c48d', 'button', false), 'consent_missing', 'STORY-092 AC1 the parental step also needs the attestation ("I am the parent or legal guardian" and "I agree")');
+select is(pg_temp.mk_msg('00000000-0000-0000-0000-0000000000a1', 'Day Of', '2008-12-20', 'parental-a8bb4b97', 'button', true), 'consent_missing', 'STORY-092 AC1 on the 18th birthday the person is an adult: the parental step is refused');
+select lives_ok($$select pg_temp.mk('00000000-0000-0000-0000-0000000000a1', 'Day Of', '2008-12-20', 'managed-7fd51e33', 'oral', true)$$, 'STORY-092 AC1 and the adult path works');
+select lives_ok($$select pg_temp.mk('00000000-0000-0000-0000-0000000000a1', 'Day After', '2008-12-19', 'managed-7fd51e33', 'signed_form', true)$$, 'STORY-092 AC1 the day after too');
+select is(pg_temp.mk_msg('00000000-0000-0000-0000-0000000000a1', 'Day After', '2008-12-19', 'parental-a8bb4b97', 'button', true), 'consent_missing', 'STORY-092 AC1 and the parental step is refused for them');
+select lives_ok($$select pg_temp.mk('00000000-0000-0000-0000-0000000000a1', 'Midnight India', '2008-12-21', 'managed-7fd51e33', 'oral', true, '00000000-0000-0000-0000-0000000000b1', '2026-12-20 18:30:00+00')$$, 'STORY-092 S3-Q2 at 18:30 UTC on the 20th it is the 21st in India: the person is 18 today, the adult path works');
+select is(pg_temp.mk_msg('00000000-0000-0000-0000-0000000000a1', 'Day Before', '2008-12-21', 'parental-a8bb4b97', 'button', false), 'consent_missing', 'STORY-092 AC1 the parental step also needs the attestation ("I am the parent or legal guardian" and "I agree")');
 select is((select count(*)::int from public.profiles where full_name = 'Day Before'), 1, 'STORY-092 AC1 and nothing was saved for the refused attempt (still one, from the earlier success)');
 
 -- ---------- AC4 the date of birth cannot be skipped
-select is(pg_temp.mk_msg('00000000-0000-0000-0000-0000000000a1', 'No Date Kid', null, 'parental-2ce4c48d', 'button', true), 'invalid_date', 'STORY-092 AC4 a request without a date of birth is refused');
+select is(pg_temp.mk_msg('00000000-0000-0000-0000-0000000000a1', 'No Date Kid', null, 'parental-a8bb4b97', 'button', true), 'invalid_date', 'STORY-092 AC4 a request without a date of birth is refused');
 select is((select count(*)::int from public.profiles where full_name = 'No Date Kid'), 0, 'STORY-092 AC4 and nothing is saved');
 
 -- ---------- AC5 only the owner or a caregiver; AC6 consent shape
 create temp table _n3 as select (select count(*)::int from public.profiles) as profiles, (select count(*)::int from public.consent_records) as consents;
-select is(pg_temp.mk_msg('00000000-0000-0000-0000-0000000000a3', 'Member Kid', '2016-01-01', 'parental-2ce4c48d', 'button', true), 'forbidden', 'STORY-092 AC5 / A3 a member cannot add a child');
-select is(pg_temp.mk_msg('00000000-0000-0000-0000-0000000000a4', 'Viewer Kid', '2016-01-01', 'parental-2ce4c48d', 'button', true), 'forbidden', 'STORY-092 AC5 / A3 a viewer cannot');
-select is(pg_temp.mk_msg('00000000-0000-0000-0000-0000000000a5', 'Cross Kid', '2016-01-01', 'parental-2ce4c48d', 'button', true), 'not_found', 'STORY-092 AC5 someone from another family gets not_found');
-select is(pg_temp.mk_msg('00000000-0000-0000-0000-0000000000a2', 'Oral Kid', '2016-01-01', 'parental-2ce4c48d', 'oral', true), 'consent_missing', 'STORY-092 AC6 a child with the method oral is refused');
-select is(pg_temp.mk_msg('00000000-0000-0000-0000-0000000000a2', 'Signed Kid', '2016-01-01', 'parental-2ce4c48d', 'signed_form', true), 'consent_missing', 'STORY-092 AC6 signed_form too');
-select is(pg_temp.mk_msg('00000000-0000-0000-0000-0000000000a2', 'No Method Kid', '2016-01-01', 'parental-2ce4c48d', null, true), 'consent_missing', 'STORY-092 AC6 no method too');
-select is(pg_temp.mk_msg('00000000-0000-0000-0000-0000000000a2', 'Wrong Text Kid', '2016-01-01', 'managed-985a8bdb', 'button', true), 'consent_missing', 'STORY-092 AC6 the managed-adult text does not count as the parental text');
+select is(pg_temp.mk_msg('00000000-0000-0000-0000-0000000000a3', 'Member Kid', '2016-01-01', 'parental-a8bb4b97', 'button', true), 'forbidden', 'STORY-092 AC5 / A3 a member cannot add a child');
+select is(pg_temp.mk_msg('00000000-0000-0000-0000-0000000000a4', 'Viewer Kid', '2016-01-01', 'parental-a8bb4b97', 'button', true), 'forbidden', 'STORY-092 AC5 / A3 a viewer cannot');
+select is(pg_temp.mk_msg('00000000-0000-0000-0000-0000000000a5', 'Cross Kid', '2016-01-01', 'parental-a8bb4b97', 'button', true), 'not_found', 'STORY-092 AC5 someone from another family gets not_found');
+select is(pg_temp.mk_msg('00000000-0000-0000-0000-0000000000a2', 'Oral Kid', '2016-01-01', 'parental-a8bb4b97', 'oral', true), 'consent_missing', 'STORY-092 AC6 a child with the method oral is refused');
+select is(pg_temp.mk_msg('00000000-0000-0000-0000-0000000000a2', 'Signed Kid', '2016-01-01', 'parental-a8bb4b97', 'signed_form', true), 'consent_missing', 'STORY-092 AC6 signed_form too');
+select is(pg_temp.mk_msg('00000000-0000-0000-0000-0000000000a2', 'No Method Kid', '2016-01-01', 'parental-a8bb4b97', null, true), 'consent_missing', 'STORY-092 AC6 no method too');
+select is(pg_temp.mk_msg('00000000-0000-0000-0000-0000000000a2', 'Wrong Text Kid', '2016-01-01', 'managed-7fd51e33', 'button', true), 'consent_missing', 'STORY-092 AC6 the managed-adult text does not count as the parental text');
 select is(pg_temp.mk_msg('00000000-0000-0000-0000-0000000000a2', 'Unpublished Kid', '2016-01-01', 'parental-ffffffff', 'button', true), 'consent_missing', 'STORY-092 AC6 an unpublished text_version is refused');
 select is(pg_temp.mk_msg('00000000-0000-0000-0000-0000000000a2', 'Null Text Kid', '2016-01-01', null, 'button', true), 'consent_missing', 'STORY-092 AC6 a missing text_version is refused');
 select is((select count(*)::int from public.profiles) = (select profiles from _n3) and (select count(*)::int from public.consent_records) = (select consents from _n3), true, 'STORY-092 AC5 AC6 no profile and no consent row exists after any of those refusals');
 
 -- ---------- AC7 a child added by a caregiver waits for the owner
-create temp table _k2 as select pg_temp.mk('00000000-0000-0000-0000-0000000000a2', 'Wait Wanda Kid', '2017-07-07', 'parental-2ce4c48d', 'button', true) as id;
+create temp table _k2 as select pg_temp.mk('00000000-0000-0000-0000-0000000000a2', 'Wait Wanda Kid', '2017-07-07', 'parental-a8bb4b97', 'button', true) as id;
 select is((select approved_at is null and approved_by is null from public.profiles where id = (select id from _k2)), true, 'STORY-092 AC7 a child created by a caregiver is waiting: no approval yet');
 select is((select managed_by from public.profiles where id = (select id from _k2)), '00000000-0000-0000-0000-0000000000a2'::uuid, 'STORY-092 AC7 managed by the caregiver, who is the creator');
 select is(pg_temp.sees('00000000-0000-0000-0000-0000000000a2', (select id from _k2)), 1, 'STORY-092 AC7 the creator can read it');
@@ -121,7 +121,7 @@ select is(pg_temp.sees('00000000-0000-0000-0000-0000000000a1', (select id from _
 update public.consent_records set withdrawn_at = null where subject_profile_id = (select id from _k2);
 
 -- ---------- AC9 decline: the profile and its consent record are deleted, nothing about the child is kept, nobody is told
-create temp table _k3 as select pg_temp.mk('00000000-0000-0000-0000-0000000000a2', 'Decline Dev Kid', '2015-09-09', 'parental-2ce4c48d', 'button', true) as id;
+create temp table _k3 as select pg_temp.mk('00000000-0000-0000-0000-0000000000a2', 'Decline Dev Kid', '2015-09-09', 'parental-a8bb4b97', 'button', true) as id;
 create temp table _before as select pg_temp.counts() as c;
 select is(pg_temp.decline_msg('00000000-0000-0000-0000-0000000000a2', (select id from _k3)), 'forbidden', 'STORY-092 AC9 the creating caregiver cannot decline (only the owner decides)');
 select is(pg_temp.decline_msg('00000000-0000-0000-0000-0000000000a3', (select id from _k3)), 'forbidden', 'STORY-092 AC9 a member cannot');

@@ -22,7 +22,7 @@ describe('STORY-110 agree again, CN-1 (Android)', () => {
     expect(id(html, 'consent-step')).toBe('Step 1 of 3');
     expect(id(html, 'consent-again-title')).toBe('We changed our privacy policy');
     expect(id(html, 'consent-again-family')).toBe('Your family can still see your reports and details, as you agreed before.');
-    expect(id(html, 'consent-again-not-now-line')).toBe('If you choose "Not now", you are signed out, and anything saved on this phone is removed. We ask again when you sign in.');
+    expect(id(html, 'consent-again-not-now-line')).toBe('If you choose "Not now", you are signed out, and your records saved on this phone are removed. We ask again when you sign in.');
     expect(byId(html, 'consent-again-emergency')).not.toBeNull();
     expect(byId(html, 'consent-decline')).toBeNull();
   });

@@ -44,7 +44,7 @@ tags:
       ID: report-remove-ask
 - assertVisible:
     id: report-remove-ask
-    text: "If this report does not belong here, ask Example Contact Person With A Very Long Name To Wrap, who runs this app, to remove it."
+    text: "If this report does not belong here, write to Example Contact Person With A Very Long Name To Wrap, the contact for this app, to have it removed."
 - runFlow:
     when:
       true: ${FONT_SCALE == '1.0'}

@@ -12,12 +12,12 @@ const { AboutScreen } = await import('../src/disclaimer/AboutScreen.tsx');
 const { PolicyScreen } = await import('../src/PolicyScreen.tsx');
 
 const render = (el: React.ReactElement) => renderToString(<I18nextProvider i18n={createI18n({ locale: 'en-IN' }).instance}>{el}</I18nextProvider>);
-const drawn = CONSENT_VERSIONS.privacy_notice.replace('-', '-\u200b');
+const drawn = CONSENT_VERSIONS.privacy_notice.replace(/-(?=\d)/, '-\u200b');
 const noop = () => {};
 
 describe('STORY-091 AC7 the drawn policy version on Android', () => {
   it('STORY-091 AC7 "Your privacy" may wrap the version after its hyphen', () => {
-    expect(render(<ConsentSettings agreedAt="2026-12-19T10:00:00Z" policyVersion={CONSENT_VERSIONS.privacy_notice} onOpenPolicy={noop} onDeleteAccount={noop} />)).toContain(drawn);
+    expect(render(<ConsentSettings agreedAt="2026-12-19T10:00:00Z" policyVersion="privacy-8bec595e" onOpenPolicy={noop} onDeleteAccount={noop} />)).toContain('privacy-8bec595e'.replace('-', "-\u200b"));
   });
   it('STORY-091 AC7 the policy screen may wrap the version after its hyphen', () => {
     expect(render(<PolicyScreen onBack={noop} onDeleteAccount={noop} />)).toContain(drawn);

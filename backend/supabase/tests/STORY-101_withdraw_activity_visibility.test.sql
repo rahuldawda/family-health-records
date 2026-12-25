@@ -35,7 +35,7 @@ end $$;
 -- the creator withdraws P_X's consent and undoes it; one ordinary entry (a join) in the same family and one in the other family
 select is((select count(*)::int from public.activity_log), 0, 'STORY-101 AC14 (setup) the log starts empty');
 select lives_ok($$select public.withdraw_managed_consent('00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-0000000000c7', '2026-12-20 10:00:00+00')$$, 'STORY-101 AC14 (setup) the creator withdraws');
-select lives_ok($$select public.undo_managed_consent_withdrawal('00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-0000000000c7', 'oral', true, 'managed-985a8bdb', '2026-12-20 11:00:00+00')$$, 'STORY-101 AC14 (setup) the creator undoes it');
+select lives_ok($$select public.undo_managed_consent_withdrawal('00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-0000000000c7', 'oral', true, 'managed-7fd51e33', '2026-12-20 11:00:00+00')$$, 'STORY-101 AC14 (setup) the creator undoes it');
 insert into public.activity_log (group_id, actor_account_id, action, at) values
   ('00000000-0000-0000-0000-0000000000b1', :'m', 'join', '2026-12-20 09:00:00+00'),
   ('00000000-0000-0000-0000-0000000000b2', :'m2', 'join', '2026-12-20 09:00:00+00');

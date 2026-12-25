@@ -41,7 +41,7 @@ test.describe('STORY-091 privacy policy page (web)', () => {
     expect(text).toMatch(/why|purpose/i);
     expect(text).toMatch(/\b7 days\b/);
     expect(text).toMatch(/\b30 days\b/);
-    expect(text).toMatch(/(24 hours|24 h)/i); // sign-ins that never joined are purged after 24 hours
+    expect(text).toMatch(/within 3 days/i); // sign-ins that never joined are removed by the daily job
     await expect(page.getByRole('link', { name: /delete/i }).first()).toHaveAttribute('href', '/delete-account');
   });
 

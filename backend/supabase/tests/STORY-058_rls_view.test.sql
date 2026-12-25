@@ -99,7 +99,7 @@ select is(pg_temp.n('00000000-0000-0000-0000-0000000000a1', $$select 1 from publ
 select is(pg_temp.n('00000000-0000-0000-0000-0000000000a3', $$select 1 from public.profiles where id = '00000000-0000-0000-0000-0000000000ca'$$), 1, 'STORY-058 cell 15 positive control: P_K2 (approved) is read by a member');
 -- ---------- cell 16: consent restored inside the test's transaction
 insert into public.consent_records (account_id, subject_profile_id, kind, capacity, text_version, method, granted_at) values
-  ('00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-0000000000c8', 'managed_adult', 'caregiver_on_behalf', 'managed-985a8bdb', 'oral', '2026-12-10 10:00:00+00');
+  ('00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-0000000000c8', 'managed_adult', 'caregiver_on_behalf', 'managed-7fd51e33', 'oral', '2026-12-10 10:00:00+00');
 select is(pg_temp.n('00000000-0000-0000-0000-0000000000a3', $$select 1 from public.profiles where id = '00000000-0000-0000-0000-0000000000c8'$$), 1, 'STORY-058 cell 16 with a new live managed_adult record a member reads P_Y again');
 select is(pg_temp.n('00000000-0000-0000-0000-0000000000a4', $$select 1 from public.profiles where id = '00000000-0000-0000-0000-0000000000c8'$$), 1, 'STORY-058 cell 16 and a viewer too');
 update public.profiles set approved_at = '2026-12-11 10:00:00+00', approved_by = '00000000-0000-0000-0000-0000000000a1' where id = '00000000-0000-0000-0000-0000000000c9';

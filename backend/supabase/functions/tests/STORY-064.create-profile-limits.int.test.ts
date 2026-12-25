@@ -9,8 +9,8 @@ import { openDb, requireEnv } from './helpers/flow.ts';
 import { resetSql } from '../../../../e2e/support/seed.ts';
 import { buildWorld, call, restoreWorld, type World } from './helpers/slice3.ts';
 
-const ADULT_TEXT = 'managed-985a8bdb';
-const PARENTAL_TEXT = 'parental-2ce4c48d';
+const ADULT_TEXT = 'managed-7fd51e33';
+const PARENTAL_TEXT = 'parental-a8bb4b97';
 let db: Awaited<ReturnType<typeof openDb>>;
 let w: World;
 beforeAll(async () => {

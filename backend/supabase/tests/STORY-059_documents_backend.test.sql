@@ -117,7 +117,7 @@ reset role;
 -- ---------- cells 14-16: a hidden profile hides its rows; restoring consent shows them again
 select is(pg_temp.seen('documents', '00000000-0000-0000-0000-0000000000a3'), 'c1,c2,c3,c4,c7,ca', 'STORY-058 cell 14 before: the member does not see P_Y''s or P_K''s documents');
 insert into public.consent_records (account_id, subject_profile_id, kind, capacity, text_version, method)
-  values ('00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-0000000000c8', 'managed_adult', 'caregiver_on_behalf', 'managed-985a8bdb', 'oral');
+  values ('00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-0000000000c8', 'managed_adult', 'caregiver_on_behalf', 'managed-7fd51e33', 'oral');
 select is(pg_temp.seen('documents', '00000000-0000-0000-0000-0000000000a3'), 'c1,c2,c3,c4,c7,c8,ca', 'STORY-058 cell 16 after P_Y gets a live consent record the member sees its documents');
 select is(pg_temp.seen('lab_values', '00000000-0000-0000-0000-0000000000a4'), 'c1,c2,c3,c4,c7,c8,ca', 'STORY-058 cell 16 and the viewer sees its values');
 select is(pg_temp.matrix('documents', '00000000-0000-0000-0000-0000000000a2', 8), 'c1,c2,c3,c4,c7,c8,ca|42501', 'STORY-092 CONSENT 4.1: with the consent restored the caregiver can upload for P_Y again');

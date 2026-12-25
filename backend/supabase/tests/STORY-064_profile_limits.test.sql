@@ -6,7 +6,7 @@ begin;
 select plan(31);
 \ir fixtures/rls_fixture.psql
 
-create function pg_temp.mk(p_actor uuid, p_group uuid, p_name text, p_now timestamptz, p_method text default 'oral', p_tv text default 'managed-985a8bdb', p_dob date default '1948-08-08', p_att boolean default true) returns text language plpgsql as $$
+create function pg_temp.mk(p_actor uuid, p_group uuid, p_name text, p_now timestamptz, p_method text default 'oral', p_tv text default 'managed-7fd51e33', p_dob date default '1948-08-08', p_att boolean default true) returns text language plpgsql as $$
 declare m text;
 begin
   set local role service_role;
@@ -57,7 +57,7 @@ select is(pg_temp.mk('00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000
 select is((select count(*)::int from public.profiles where full_name in ('Number Fifty One', 'Caregiver Fifty One')), 0, 'L10 and nothing was written');
 select is(pg_temp.n_managed('00000000-0000-0000-0000-0000000000b1'), 50, 'L10 still 50');
 select is(pg_temp.mk('00000000-0000-0000-0000-0000000000a5', '00000000-0000-0000-0000-0000000000b2', 'Other Family Two', '2026-12-20 20:00:00+00'), 'no error', 'L10 the other family is not affected by the cap');
-select is(pg_temp.mk('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b1', 'Child At Cap', '2026-12-20 20:00:00+00', 'button', 'parental-2ce4c48d', '2016-05-05'), 'too_many_profiles', 'L10 a child profile counts and is refused at the cap like an adult');
+select is(pg_temp.mk('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b1', 'Child At Cap', '2026-12-20 20:00:00+00', 'button', 'parental-a8bb4b97', '2016-05-05'), 'too_many_profiles', 'L10 a child profile counts and is refused at the cap like an adult');
 -- people with a sign-in do not count: the family has 4 own profiles and the cap still reads 50 people without an account
 select is((select count(*)::int from public.profiles where group_id = '00000000-0000-0000-0000-0000000000b1' and account_id is not null), 4, 'L10 the four members'' own profiles are not part of the 50');
 

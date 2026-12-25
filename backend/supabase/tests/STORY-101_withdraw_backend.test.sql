@@ -17,7 +17,7 @@ declare m text;
 begin perform public.withdraw_managed_consent(p_actor, p_profile, p_now); return 'ok'; exception when others then get stacked diagnostics m = message_text; return m; end $$;
 create function pg_temp.u(p_actor uuid, p_profile uuid, p_method text, p_attested boolean, p_now timestamptz) returns text language plpgsql as $$
 declare m text;
-begin perform public.undo_managed_consent_withdrawal(p_actor, p_profile, p_method, p_attested, case when p_profile::text like '%c9' or p_profile::text like '%ca' then 'parental-2ce4c48d' else 'managed-985a8bdb' end, p_now); return 'ok'; exception when others then get stacked diagnostics m = message_text; return m; end $$;
+begin perform public.undo_managed_consent_withdrawal(p_actor, p_profile, p_method, p_attested, case when p_profile::text like '%c9' or p_profile::text like '%ca' then 'parental-a8bb4b97' else 'managed-7fd51e33' end, p_now); return 'ok'; exception when others then get stacked diagnostics m = message_text; return m; end $$;
 create function pg_temp.seen(p_actor uuid, p_profile uuid) returns int language plpgsql as $$
 declare r int;
 begin perform pg_temp.act(p_actor); select count(*)::int into r from public.profiles where id = p_profile; reset role; return r; end $$;

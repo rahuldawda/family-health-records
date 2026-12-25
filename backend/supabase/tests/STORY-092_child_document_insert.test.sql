@@ -41,7 +41,7 @@ select is(pg_temp.add_doc('00000000-0000-0000-0000-0000000000a1', '00000000-0000
 select is(pg_temp.add_val('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000ea', '00000000-0000-0000-0000-0000000000c9', '00000000-0000-0000-0000-00000000cc21'), '42501', 'STORY-092 AC3 and a value on the document that was added before the withdrawal');
 -- a new live parental record restores it
 insert into public.consent_records (account_id, subject_profile_id, kind, capacity, text_version, method, granted_at)
-  values ('00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-0000000000c9', 'parental', 'parent', 'parental-2ce4c48d', 'button', '2026-12-17 10:00:00+00');
+  values ('00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-0000000000c9', 'parental', 'parent', 'parental-a8bb4b97', 'button', '2026-12-17 10:00:00+00');
 select is(pg_temp.add_doc('00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-00000000cc41', '00000000-0000-0000-0000-0000000000c9'), 'ok', 'STORY-092 AC3 a fresh live parental record, with the earlier approval standing, allows it again');
 
 -- ---------- a child with no parental record at all

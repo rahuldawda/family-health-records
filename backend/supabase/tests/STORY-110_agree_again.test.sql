@@ -116,7 +116,7 @@ select is(pg_temp.before('a2'), 'false', 'STORY-110 withdrew_before: false while
 update public.consent_text_versions set published_at = now() - interval '2 days' where kind = 'managed_adult';
 insert into public.consent_text_versions (kind, text_version, published_at) values ('managed_adult', 'managed-1100cccc', now() - interval '1 minute');
 insert into public.profiles (id, group_id, account_id, full_name, date_of_birth, managed_by, relationship) values (pg_temp.id('d5'), pg_temp.id('b2'), null, 'Nana Held', '1950-01-01', pg_temp.id('a5'), 'parent');
-insert into public.consent_records (account_id, subject_profile_id, kind, capacity, text_version, method, granted_at) values (pg_temp.id('a5'), pg_temp.id('d5'), 'managed_adult', 'caregiver_on_behalf', 'managed-985a8bdb', 'oral', now() - interval '1 day');
+insert into public.consent_records (account_id, subject_profile_id, kind, capacity, text_version, method, granted_at) values (pg_temp.id('a5'), pg_temp.id('d5'), 'managed_adult', 'caregiver_on_behalf', 'managed-7fd51e33', 'oral', now() - interval '1 day');
 create function pg_temp.held() returns text language sql as
   $f$ select string_agg(text_version || case when withdrawn_at is null then ' live' else ' withdrawn' end, ', ' order by (withdrawn_at is null), text_version) from public.consent_records where subject_profile_id = pg_temp.id('d5') $f$;
 create function pg_temp.undo_held(p_version text) returns text language sql as
@@ -124,10 +124,10 @@ create function pg_temp.undo_held(p_version text) returns text language sql as
 create temp table owner_before as select * from public.consent_records where account_id = pg_temp.id('a5') and subject_profile_id is null;
 select is(pg_temp.state_of('a5'), 'true/current true/current', 'STORY-110 AC16 (setup) the owner has not agreed to the newer texts');
 select is(pg_temp.err(format('select public.withdraw_managed_consent(%L, %L)', pg_temp.id('a5'), pg_temp.id('d5'))), null, 'STORY-110 AC16 the withdrawal is accepted from that owner');
-select is(pg_temp.undo_held('managed-985a8bdb'), 'consent_outdated', 'STORY-110 AC16 the same owner with an older text of that person is refused with consent_outdated, and nothing is written (the answer)');
-select is(pg_temp.held(), 'managed-985a8bdb withdrawn', 'STORY-110 AC16 the same owner with an older text of that person is refused with consent_outdated, and nothing is written (the records)');
+select is(pg_temp.undo_held('managed-7fd51e33'), 'consent_outdated', 'STORY-110 AC16 the same owner with an older text of that person is refused with consent_outdated, and nothing is written (the answer)');
+select is(pg_temp.held(), 'managed-7fd51e33 withdrawn', 'STORY-110 AC16 the same owner with an older text of that person is refused with consent_outdated, and nothing is written (the records)');
 select is(pg_temp.undo_held('managed-1100cccc'), 'ok', 'STORY-110 AC16 an owner who has not agreed to the newer texts can undo a withdrawal with the current text of that person, and nothing is recorded for the owner (the undo)');
-select is(pg_temp.held(), 'managed-985a8bdb withdrawn, managed-1100cccc live', 'STORY-110 AC16 the person holds up the deletion again, under the text that was shown');
+select is(pg_temp.held(), 'managed-7fd51e33 withdrawn, managed-1100cccc live', 'STORY-110 AC16 the person holds up the deletion again, under the text that was shown');
 select results_eq($$select * from public.consent_records where account_id = pg_temp.id('a5') and subject_profile_id is null order by kind$$, $$select * from owner_before order by kind$$,
                   'STORY-110 AC16 an owner who has not agreed to the newer texts can undo a withdrawal with the current text of that person, and nothing is recorded for the owner (the owner''s records)');
 -- ---------- AC15: an owner with other members transfers first, then deletes, without agreeing (a5 and a6 of family two; the older texts only)
@@ -154,8 +154,8 @@ insert into public.profiles (id, group_id, account_id, full_name, date_of_birth,
   (pg_temp.id('e4'), pg_temp.id('b7'), null, 'Held Four', (now() - interval '6 years')::date, pg_temp.id('a8'), 'child', null, null);
 insert into public.consent_records (account_id, subject_profile_id, kind, capacity, text_version, method, granted_at)
   select pg_temp.id('a8'), pg_temp.id(d), k, c, v, 'button', now() - interval '1 day'
-    from (values ('e1', 'managed_adult', 'caregiver_on_behalf', 'managed-985a8bdb'), ('e2', 'managed_adult', 'caregiver_on_behalf', 'managed-985a8bdb'),
-                 ('e3', 'parental', 'parent', 'parental-2ce4c48d'), ('e4', 'parental', 'parent', 'parental-2ce4c48d')) t(d, k, c, v)
+    from (values ('e1', 'managed_adult', 'caregiver_on_behalf', 'managed-7fd51e33'), ('e2', 'managed_adult', 'caregiver_on_behalf', 'managed-7fd51e33'),
+                 ('e3', 'parental', 'parent', 'parental-a8bb4b97'), ('e4', 'parental', 'parent', 'parental-a8bb4b97')) t(d, k, c, v)
   union all select pg_temp.id('a8'), null, k, 'self', v, 'button', now() - interval '1 day'
     from (values ('privacy_notice', 'privacy-0a1b2c3d'), ('family_visibility', 'family-4e5f6a7b')) s(k, v);
 create function pg_temp.ask_delete() returns text language sql as

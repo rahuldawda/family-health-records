@@ -62,7 +62,7 @@ select is(pg_temp.all3('00000000-0000-0000-0000-0000000000a1') ~ '8.*\|.*8.*\|.*
 select is(pg_temp.docs('00000000-0000-0000-0000-0000000000a3') ~ '9' and pg_temp.docs('00000000-0000-0000-0000-0000000000a4') ~ '9', true, 'STORY-058 cell 15 (control) the approved child P_K2''s document is visible to M and V');
 -- ---------- cell 16: consent restored, inside this transaction, a new live managed_adult record for P_Y
 insert into public.consent_records (account_id, subject_profile_id, kind, capacity, text_version, method, granted_at)
-  values ('00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-0000000000c8', 'managed_adult', 'caregiver_on_behalf', 'managed-985a8bdb', 'oral', '2026-12-10 10:00:00+00');
+  values ('00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-0000000000c8', 'managed_adult', 'caregiver_on_behalf', 'managed-7fd51e33', 'oral', '2026-12-10 10:00:00+00');
 select is(pg_temp.all3('00000000-0000-0000-0000-0000000000a3'), '1234579|1234579|1234579', 'STORY-058 cell 16 M now reads P_Y''s document, page and value as well');
 select is(pg_temp.docs('00000000-0000-0000-0000-0000000000a4'), '1234579', 'STORY-058 cell 16 and V');
 select is(pg_temp.docs('00000000-0000-0000-0000-0000000000a3') ~ '8', false, 'STORY-058 cell 16 P_K''s document stays hidden: only P_Y was restored');

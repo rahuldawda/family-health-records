@@ -32,7 +32,7 @@ select is(pg_temp.trystate('00000000-0000-0000-0000-0000000000a1', format('selec
 
 -- 4 to 7: consent comes back, goes again; a stored id stays harmless
 insert into public.consent_records (account_id, subject_profile_id, kind, capacity, text_version, method, granted_at)
-  values ('00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-0000000000c8', 'managed_adult', 'caregiver_on_behalf', 'managed-985a8bdb', 'oral', '2026-12-10 10:00:00+00');
+  values ('00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-0000000000c8', 'managed_adult', 'caregiver_on_behalf', 'managed-7fd51e33', 'oral', '2026-12-10 10:00:00+00');
 select is(pg_temp.pick('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000c8'), 'ok', 'STORY-058 person choice: with a live consent restored the owner may choose P_Y (cell 16)');
 select is(pg_temp.pick('00000000-0000-0000-0000-0000000000a3', '00000000-0000-0000-0000-0000000000c8'), 'ok', 'STORY-058 person choice: and so may a member, who sees P_Y again');
 update public.consent_records set withdrawn_at = '2026-12-11 10:00:00+00' where subject_profile_id = '00000000-0000-0000-0000-0000000000c8' and withdrawn_at is null;

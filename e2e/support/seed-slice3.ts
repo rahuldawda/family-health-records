@@ -28,7 +28,7 @@ export const S3 = {
   kiranKid: '00000000-0000-0000-0000-0000000000c9',
   rajRao: '00000000-0000-0000-0000-0000000000c7',
 } as const;
-export const TEXT = { managed: 'managed-985a8bdb', parental: 'parental-2ce4c48d' } as const;
+export const TEXT = { managed: 'managed-7fd51e33', parental: 'parental-a8bb4b97' } as const;
 
 /** The two consent texts FS-4 and FS-6 record against must be published (seedFamilySql publishes only the two sign-in texts). */
 export const publishManagedTextsSql = () => `

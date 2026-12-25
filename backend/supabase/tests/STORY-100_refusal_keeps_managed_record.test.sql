@@ -16,7 +16,7 @@ begin
   insert into public.invites (id, group_id, token_hash, role, claim_profile_id, created_by, expires_at, used_at, used_by)
   values (pg_temp.id(p_invite), pg_temp.id('b1'), sha256(convert_to(p_email, 'UTF8')), 'member', pg_temp.id(p_profile), pg_temp.id('a1'), now() + interval '1 day', now(), pg_temp.id(p_acct));
   insert into public.consent_records (account_id, subject_profile_id, kind, capacity, text_version, method)
-  values (null, pg_temp.id(p_profile), 'managed_adult', 'caregiver_on_behalf', 'managed-985a8bdb', 'oral');
+  values (null, pg_temp.id(p_profile), 'managed_adult', 'caregiver_on_behalf', 'managed-7fd51e33', 'oral');
 end $f$;
 create function pg_temp.say(p_acct text) returns text language sql as $f$ select public.save_about_you(pg_temp.id(p_acct), 'Handed Over', (now() - interval '10 years')::date) $f$;
 create function pg_temp.left_of(p_profile text) returns text language sql as

@@ -103,8 +103,8 @@ async function seed(): Promise<void> {
   // about the deleted person, recorded by somebody else; and by the deleted person about somebody else
   await db.query(
     `insert into public.consent_records (account_id, subject_profile_id, kind, capacity, text_version, method) values
-       ($1, $2, 'managed_adult', 'caregiver_on_behalf', 'managed-985a8bdb', 'oral'),
-       ($3, $4, 'managed_adult', 'caregiver_on_behalf', 'managed-985a8bdb', 'signed_form')`,
+       ($1, $2, 'managed_adult', 'caregiver_on_behalf', 'managed-7fd51e33', 'oral'),
+       ($3, $4, 'managed_adult', 'caregiver_on_behalf', 'managed-7fd51e33', 'signed_form')`,
     [OWNER, P_GONE, GONE, P_MANAGED],
   );
 }
@@ -184,7 +184,7 @@ describe('STORY-098 AC8 withdrawn profiles and under-18 refusals do not come bac
 
   it('STORY-098 AC8 one person with both markers: refused at a handover, the caregiver\'s record later withdrawn and removed', async () => {
     await db.query(
-      `insert into public.consent_records (account_id, subject_profile_id, kind, capacity, text_version, method) values ($1, $2, 'managed_adult', 'caregiver_on_behalf', 'managed-985a8bdb', 'oral')`,
+      `insert into public.consent_records (account_id, subject_profile_id, kind, capacity, text_version, method) values ($1, $2, 'managed_adult', 'caregiver_on_behalf', 'managed-7fd51e33', 'oral')`,
       [OWNER, P_OTHER],
     );
     await db.query(`insert into public.invites (group_id, token_hash, role, claim_profile_id, created_by, used_by, used_at) values ($1, sha256('story098'), 'member', $2, $3, $4, now())`, [GROUP, P_OTHER, OWNER, OTHER]);

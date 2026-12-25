@@ -75,7 +75,7 @@ select is(pg_temp.svc($$select public.purge_profile('00000000-0000-0000-0000-000
 
 -- ---------- an undone withdrawal is not purged: P_K2 is withdrawn and undone within 7 days
 select pg_temp.svc($$select public.withdraw_managed_consent('00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-0000000000ca', '2026-12-10 10:00:00+00')$$);
-select pg_temp.svc($$select public.undo_managed_consent_withdrawal('00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-0000000000ca', 'button', true, 'parental-2ce4c48d', '2026-12-12 10:00:00+00')$$);
+select pg_temp.svc($$select public.undo_managed_consent_withdrawal('00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-0000000000ca', 'button', true, 'parental-a8bb4b97', '2026-12-12 10:00:00+00')$$);
 select is(pg_temp.svc($$select count(*) from public.list_profile_deletions_due('2027-12-10 10:00:00+00') where profile_id = '00000000-0000-0000-0000-0000000000ca'$$), '0', 'STORY-101 AC12 a withdrawal that was undone within 7 days is never due');
 select is(pg_temp.svc($$select public.purge_profile('00000000-0000-0000-0000-0000000000ca', '2027-12-10 10:00:00+00')$$), 'false', 'STORY-101 AC12 and never purged');
 select is(pg_temp.n($$select count(*)::int from public.profiles where id = '00000000-0000-0000-0000-0000000000ca'$$) + pg_temp.n($$select count(*)::int from public.documents where profile_id = '00000000-0000-0000-0000-0000000000ca'$$), 2, 'STORY-101 AC12 P_K2 and its document are still there');

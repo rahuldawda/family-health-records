@@ -1,6 +1,6 @@
 // STORY-092 AC1 (FS-4 screen), AC7, AC9, AC12 (UI, web): the parental consent screen C10 with its two ticks, and the owner's approval dialog with the confirmed
 // Decline. Server render. Contract: docs/testing/SLICE3_ACCEPTANCE.md section 6; copy: docs/design/web/family-setup.md FS-3/FS-4 and
-// docs/design/mobile/family-setup.md FS-4; text: docs/compliance/consent-texts/parental-2ce4c48d.md (every entry, in file order, name filled in).
+// docs/design/mobile/family-setup.md FS-4; text: docs/compliance/consent-texts/parental-a8bb4b97.md (every entry, in file order, name filled in).
 //   ChildConsentScreen  apps/web/src/ChildConsentScreen.tsx  { childName, parentTicked?, agreeTicked?, notParent?, status?: 'idle'|'saving'|'failed', online?,
 //                         onTickParent, onTickAgree, onAgree, onCancel, onOk }
 //   ChildApprovalDialog apps/web/src/ChildApprovalDialog.tsx { name, age, addedBy ('Carol Caregiver'), confirming?, status?: 'idle'|'approving'|'declining'|'failed',
@@ -21,7 +21,7 @@ const render = (el: React.ReactElement, locale = 'en-IN') => renderToString(<I18
 const noop = () => {};
 const fs4 = (o: Record<string, unknown> = {}) => render(<ChildConsentScreen childName="Kiran Kid" onTickParent={noop} onTickAgree={noop} onAgree={noop} onCancel={noop} onOk={noop} {...o} />);
 const dialog = (o: Record<string, unknown> = {}) => render(<ChildApprovalDialog name="Kiran Kid" age={10} addedBy="Carol Caregiver" onApprove={noop} onDecline={noop} onConfirmDecline={noop} onCancel={noop} {...o} />);
-const entries = consentEntries('parental-2ce4c48d', 'Kiran Kid');
+const entries = consentEntries('parental-a8bb4b97', 'Kiran Kid');
 const E = (k: string) => entries.find((e) => e.key === `consent.parental.${k}`)!.text;
 
 describe('STORY-092 AC1 FS-4 shows the parental text, all of it, once', () => {

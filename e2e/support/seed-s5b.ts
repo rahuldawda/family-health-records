@@ -151,7 +151,7 @@ async function runSummary(cmd: string, db: Db): Promise<void> {
     insert into public.profiles (id, group_id, account_id, full_name, date_of_birth, managed_by, relationship, approved_at, approved_by)
     values ('${many}', '${IDS.group}', null, '${NAMES.many}', '1950-03-12', '${f.owner}', 'parent', null, null);
     insert into public.consent_records (account_id, subject_profile_id, kind, capacity, text_version, method, granted_at)
-    values ('${f.owner}', '${many}', 'managed_adult', 'caregiver_on_behalf', 'managed-985a8bdb', 'oral', now());
+    values ('${f.owner}', '${many}', 'managed_adult', 'caregiver_on_behalf', 'managed-7fd51e33', 'oral', now());
     update public.accounts set ui_mode = '${cmd === 'seed-summary-calm' ? 'calm' : 'standard'}', ui_mode_chosen_at = now() where id = '${f.owner}';`);
   await db.exec(dataSql(DATA.main(), { profile: IDS.ownerProfile, uploader: f.owner, ns: SUMMARY_NS.main }));
   await db.exec(dataSql(DATA.many(), { profile: many, uploader: f.owner, ns: SUMMARY_NS.many }));
