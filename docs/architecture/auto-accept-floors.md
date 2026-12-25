@@ -132,11 +132,10 @@ stored as `pending` (reason `switch_off`). The server's gate (migration `2026122
 Before it goes on, all of these must be true. State on 25 Dec 2026 (branch `feat/story-117-switch-on`):
 
 1. The security findings H-A, H-B and M-A to M-D of the S5-A12 review are fixed. **State: the fixes are on `main`** and their tests pass (`STORY-108.hold-variants`, `STORY-108.section-holds` and the
-   rest of the core suite: 253 files, 4440 tests). **Security's confirmation is not recorded in this repository**; the security review of this change has to give it.
+   rest of the core suite: 253 files, 4440 tests). **Security's confirmation:** `docs/security/STORY-117_RETEST.md`, 25 Dec 2026, approved with written limits.
 2. The owner has decided to turn it on. **State: met.** OD-036 (23 Dec 2026) decides it; OD-040 (25 Dec 2026) accepts 107 web and 102 Android on the app path as the floor.
 3. ~~The owner has checked it on real reports, kept locally.~~ **Replaced by OD-036, 23 Dec 2026.** No check on real reports has been made; limit 5 above stands as a later check.
-4. The variants of H-A, H-B, M-A and M-B below are closed too. **State: the fixes and their tests (`STORY-108.hold-variants`) are on `main` and pass; security's re-test is not recorded in this
-   repository.** A variant counts as closed when security has re-tested it, and condition 1 is not met while any is open. They are stated as the security re-review wrote them
+4. The variants of H-A, H-B, M-A and M-B below are closed too. **State: the fixes and their tests (`STORY-108.hold-variants`) are on `main` and pass, with the rules below; security re-tested them (`docs/security/STORY-117_RETEST.md`, 25 Dec 2026).** A variant counts as closed when security has re-tested it, and condition 1 is not met while any is open. They are stated as the security re-review wrote them
    (`feat/s5-a12-save-values` @437fbfc6, 23 Dec 2026; line numbers are of that commit). No heading ends a specimen hold: see the H-A row in `S5-A12-plan.md`.
 
    **The variants as the re-review wrote them, on 23 Dec 2026 (synthetic data).** All in `packages/core/src/extraction/`. With the switch off they wait for a person.
@@ -159,11 +158,11 @@ Before it goes on, all of these must be true. State on 25 Dec 2026 (branch `feat
    Fix: a panel heading must not end a "previous" or "control" hold; add the wording.
 
 **The "positively known" rules (security re-test of STORY-117, 25 Dec 2026).** A value goes in without a check only when its context is known; anything unknown waits (`known-context.ts`,
-`parse.ts` `holdUnderUnknown`, `certain-file.ts`; tests `STORY-117.known-context`). This is what the code and its tests do; security's re-test of it is not recorded here.
+`parse.ts` `holdUnderUnknown`, `certain-file.ts`; tests `STORY-117.known-context`). Security re-tested and approved it (`docs/security/STORY-117_RETEST.md`, 25 Dec 2026).
 
 - **Sample.** A label that names anything but blood, serum or plasma, or a sentence about a sample in words other than the standard ones, anywhere in the file, holds the file.
-  So does a line labelled source, fluid, site or type/nature of the material that does not say blood, and a line that is only words of the specimen list (`specimen-words.json`). That list
-  holds no bile or gastric juice: alone on a line, those are not caught.
+  So does a line labelled source, fluid, site or type/nature of the material that does not say blood, and a line that is only words of the specimen list (`specimen-words.json`). Words that
+  ordinary comments use too (bile, gastric juice, sweat, pus: `aloneWords`) count only when they are the whole line.
 - **Lines above a row.** Only a heading of panels and tests, a column head, the laboratory's name or address, the patient's block with values that fit their labels, a band or note of the row above,
   a signature or a footer. A line at the foot of a page holds the next page. A page with no result row and such a line holds the later pages until one prints a heading of tests or a blood sample
   above its own table (team lead's rule).
@@ -182,7 +181,7 @@ specimen or material, below the table or on a later page, is not read. No real r
 The other conditions of STORY-117 ("Before this PR may merge"):
 
 - STORY-108 is on `main` and the apps read and save values; the other-sample and other-person cases N1 to N5 and N7 have tests that pass (`STORY-108.wrong-sample-person`,
-  `STORY-108.other-person-forms`, `STORY-108.certain-file`). Security's confirmation is not recorded in this repository.
+  `STORY-108.other-person-forms`, `STORY-108.certain-file`). Security's confirmation: `docs/security/STORY-117_RETEST.md`, 25 Dec 2026.
 - Correcting a charted value (STORY-113, STORY-114 v1) is on `main` (#171, migration `20261222108000`), in both apps.
 - The floors in `thresholds.json` are those of the golden run; this change does not touch the file.
 - Every installed app has the rules of #170 (`certain-file.ts`): no release has been made (`docs/STATUS.md`), so no released app lacks them. A test build from before #170 on a phone would; it must
@@ -227,7 +226,7 @@ A value a person has confirmed or corrected is never moved. Each moved value has
 - New tests: `packages/core/test/STORY-013.auto-accept-floor.test.ts`, `packages/core/test/STORY-013.auto-accept-hold.test.ts` and `packages/core/test/golden/STORY-013.auto-accept-floor.test.ts`.
 - The pgTAP file for the edit guard backend (not protected) now starts its off-state block by turning the switch off.
 - The switch on (STORY-117): `docs/testing/s5-protected-amendments/amend-s117-switch-on.mjs` changes three pgTAP assertions ("off after the migrations" becomes "on") and the two app-path golden tests and their
-  helper (floors 107 and 102, no environment variable). It waits for the qa-lead and the team lead; until then those three pgTAP assertions fail.
+  helper (floors 107 and 102, no environment variable). Approved by the qa-lead and applied (25 Dec 2026).
 
 ## 8. Adapter contract: when a page may count as born-digital
 
