@@ -42,12 +42,114 @@ diag_story009() {
   return "${rc}"
 }
 
+# Where every element of the screens with text fields sits, on main's APK and on the fix's, in one emulator. DIAG_LOOK: standard or calm.
+diag_open() { # $1: screen name, the rest: run_flow args. The flow is in e2e/mobile/DIAG-open.yaml.
+  local screen="$1"; shift
+  FLOW_TIMEOUT=600 run_flow "DIAG-open" "$@" || { echo "::error title=DIAG positions::the flow to ${screen} (${side}) failed"; return 1; }
+  node scripts/ci/diag-positions.mjs "${side}" "${screen}"
+}
+diag_flow_file() { { printf 'appId: dev.fhr.app\n---\n'; cat; } > e2e/mobile/DIAG-open.yaml; }
+diag_positions() {
+  local rc=0 side apk calm="" family=seed-owner-family
+  [ "${DIAG_LOOK}" != calm ] || { calm=-calm; family=seed-calm-family; }
+  rm -f "${DIAG_DIR}/positions.jsonl"
+  for side in main fix; do
+    apk="${RUNNER_TEMP}/android-e2e/app-fix.apk"; [ "${side}" = fix ] || apk="${RUNNER_TEMP}/android-e2e-main/app-fix.apk"
+    echo "DIAG positions ${side}: apk sha256 $(sha256sum "${apk}" | cut -c1-16)"
+    adb install -r -d "${apk}" || { echo "::error::install of ${side} failed"; return 1; }
+
+    adb push fixtures/reports/fx01-lipid-single-column-digital/report.pdf /sdcard/Download/fhr-fixture-dup.pdf > /dev/null
+    eval "$(node e2e/support/seed-duplicates.ts seed-duplicates ${calm:+calm} | sed 's/^/export /')"
+    diag_flow_file << 'YAML'
+- runFlow: { file: subflows/sign-in-as.yaml, env: { WHO: "${WHO}" } }
+- runFlow: { file: subflows/open-review.yaml, env: { FILE: fhr-fixture-dup.pdf, PERSON_ID: "${PARENT}" } }
+YAML
+    diag_open upload-review -e "WHO=${WHO}" -e "PARENT=${PARENT}" || rc=1
+
+    s114_seed "seed-review${calm}"
+    diag_open_value_sheet
+    cat >> e2e/mobile/DIAG-open.yaml << 'YAML'
+- runFlow: { file: subflows/find-in-sheet.yaml, env: { ID: value-correct } }
+- tapOn: { id: value-correct }
+- runFlow: { file: subflows/find-in-sheet.yaml, env: { ID: correct-field } }
+YAML
+    diag_open correct-value -e "HDL_ID=${HDL_ID}" || rc=1
+    diag_flow_file << 'YAML'
+- runFlow: { file: subflows/find-in-sheet.yaml, env: { ID: correct-field } }
+- tapOn: { id: correct-field }
+- eraseText: 20
+- inputText: "39"
+- hideKeyboard
+- runFlow: { file: subflows/find-in-sheet.yaml, env: { ID: correct-next } }
+- tapOn: { id: correct-next }
+- runFlow: { file: subflows/find-on-home.yaml, env: { ID: reason-option-other } }
+- tapOn: { id: reason-option-other }
+- hideKeyboard
+YAML
+    diag_open reason-step || rc=1
+
+    seed_review "seed-review${calm}"
+    diag_flow_file << 'YAML'
+- runFlow: { file: subflows/sign-in-as.yaml, env: { WHO: owner } }
+- runFlow: { file: subflows/find-on-home.yaml, env: { ID: review-card-check } }
+- tapOn: { id: review-card-check }
+- extendedWaitUntil: { visible: { id: review-title }, timeout: 30000 }
+- extendedWaitUntil: { notVisible: { id: review-loading }, timeout: 30000 }
+- runFlow: { file: subflows/find-on-screen.yaml, env: { ID: review-start } }
+- tapOn: { id: review-start }
+- extendedWaitUntil: { visible: { id: review-check-title }, timeout: 30000 }
+- extendedWaitUntil: { notVisible: { id: review-crop-loading }, timeout: 60000 }
+- scrollUntilVisible: { element: { id: review-no }, direction: DOWN, centerElement: true, timeout: 20000 }
+- extendedWaitUntil: { visible: { id: review-no, enabled: true }, timeout: 60000 }
+- tapOn: { id: review-no }
+- extendedWaitUntil: { visible: { id: review-change }, timeout: 15000 }
+- hideKeyboard
+YAML
+    diag_open no-change-it || rc=1
+
+    seed_b "seed-trends${calm}"
+    diag_flow_file << 'YAML'
+- runFlow: { file: subflows/sign-in-as.yaml, env: { WHO: owner } }
+- runFlow: { file: subflows/open-trends.yaml }
+- scrollUntilVisible: { element: { id: trends-more }, direction: DOWN, timeout: 60000 }
+- tapOn: { id: trends-more }
+- scrollUntilVisible: { element: { id: trends-search }, direction: DOWN, timeout: 30000 }
+YAML
+    diag_open trends || rc=1
+
+    seed_b "seed-emergency-${DIAG_LOOK}"
+    diag_flow_file << 'YAML'
+- runFlow: { file: subflows/sign-in-as.yaml, env: { WHO: brother } }
+- runFlow: { file: subflows/find-on-home.yaml, env: { ID: home-emergency } }
+- tapOn: { id: home-emergency }
+- runFlow: { file: subflows/find-on-home.yaml, env: { ID: ec-edit } }
+- tapOn: { id: ec-edit }
+- extendedWaitUntil: { visible: { id: ec-form }, timeout: 15000 }
+YAML
+    diag_open edit-emergency-card || rc=1
+
+    seed_s3 "${family}"
+    diag_flow_file << 'YAML'
+- runFlow: { file: subflows/sign-in-as.yaml, env: { WHO: owner } }
+- runFlow: subflows/open-family.yaml
+- tapOn: { id: family-add }
+- extendedWaitUntil: { visible: { id: add-title }, timeout: 15000 }
+- hideKeyboard
+YAML
+    diag_open add-person || rc=1
+  done
+  node scripts/ci/diag-positions.mjs compare || rc=1
+  adb shell settings put system font_scale 1.0
+  return "${rc}"
+}
+
 group_diag_swipe() {
   export DIAG_DIR="${MAESTRO_OUT}/diag"; mkdir -p "${DIAG_DIR}"
   local rc=0
   adb shell settings put system font_scale "${DIAG_SCALE}"
   if [ "${DIAG_PART}" = story009 ]; then diag_story009; return $?; fi
-  if [ "${DIAG_PART}" != reason ]; then
+  if [ "${DIAG_PART}" = positions ]; then diag_positions; return $?; fi
+  if [ "${DIAG_PART}" != reason ] && [ "${DIAG_PART}" != sec166 ]; then
     adb push fixtures/reports/fx01-lipid-single-column-digital/report.pdf /sdcard/Download/fhr-fixture-dup.pdf > /dev/null
     eval "$(node e2e/support/seed-duplicates.ts seed-duplicates | sed 's/^/export /')"
     cat > e2e/mobile/DIAG-open.yaml << 'YAML'

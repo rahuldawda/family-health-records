@@ -52,10 +52,10 @@ function setText(id, text, cursor) {
   let n = place(id, 300);
   if (!n) throw new Error(`${id} not found`);
   tapAt(Math.round((n.box.l + n.box.r) / 2), Math.round((n.box.t + n.box.b) / 2)); sleep(1);
-  sh(`input keyevent 123; input keyevent ${Array(260).fill(67).join(' ')}`);
+  sh(`input keycombination 113 123; input keyevent ${Array(260).fill(67).join(' ')}`);
   if (text) sh(`input text '${text.replace(/ /g, '%s')}'`);
   sleep(1);
-  if (cursor === 'start') sh('input keyevent 122');
+  sh(`input keycombination 113 ${cursor === 'start' ? 122 : 123}`);
   sleep(0.5);
   if (shown()) { sh('input keyevent 4'); sleep(1.5); }
   n = find(id);
@@ -67,20 +67,23 @@ const results = [];
 function swipes(name, id, target) {
   for (const where of ['on the field', 'beside it']) {
     for (const dir of ['down', 'up']) {
-      let moved = 0; let done = 0; const seen = [];
+      let moved = 0; let done = 0; let opened = 0; let closedBefore = 0; let kept = 0; let compared = 0; const seen = [];
       for (let i = 1; i <= N; i += 1) {
         const n = place(id, target);
         if (!n) break;
         const yc = Math.round((n.box.t + n.box.b) / 2);
         const x = where === 'on the field' ? Math.round((n.box.l + n.box.r) / 2) : 8;
+        const was = shown();
         swipe(x, yc, dir === 'down' ? yc + 150 : yc - 150, 601); sleep(1.2);
+        if (!was) { closedBefore += 1; if (shown()) opened += 1; }
         const after = find(id);
+        if (after) { compared += 1; if (after.text === n.text) kept += 1; }
         const m = !after || Math.abs(after.box.t - n.box.t) >= 3 || Math.abs(after.box.b - n.box.b) >= 3;
         done += 1; if (m) moved += 1;
         seen.push(`${at(n)}>${at(after)}`);
         if (i === 1) out(`DIAG ${label} ${name}: ${where} ${dir}: field x${n.box.l}-${n.box.r} ${at(n)}, finger ${x},${yc}, focused ${n.focused}, keyboard ${shown() ? 'shown' : 'closed'}`);
       }
-      results.push(`${name} | ${where} | swipe ${dir}: moved ${moved}/${done}, did not move ${done - moved}/${done}`);
+      results.push(`${name} | ${where} | swipe ${dir}: moved ${moved}/${done}, did not move ${done - moved}/${done}, keyboard opened by the swipe ${opened}/${closedBefore}, value unchanged ${kept}/${compared}`);
       out(`DIAG RESULT ${label} ${results.at(-1)} [${seen.join(' ')}]`);
     }
   }
@@ -210,23 +213,29 @@ function scrollsInside(id) {
   result(`focused ${id} with more than 4 lines, two swipes down on it: earlier lines came into view ${inside}/${done}, the page stayed still ${still}/${done} (${seen.join('; ')})`);
 }
 
-// a focused field whose text does not scroll up or down: the swipe still scrolls the page
+// a field being edited (keyboard open) whose text cannot scroll up or down: the swipe still moves the page, the value stays
 function focusedSwipes(id, text) {
   for (const dir of ['down', 'up']) {
-    let moved = 0; let done = 0; let focused = 0;
+    let moved = 0; let done = 0; let editing = 0; let kept = 0; let compared = 0; const seen = [];
+    setText(id, text, 'end');
     for (let i = 0; i < 10; i += 1) {
-      setText(id, text, 'end');
-      let n = place(id, 300); if (!n) break;
-      tapAt(...centre(n)); sleep(1.5); if (shown()) { sh('input keyevent 4'); sleep(1.5); }
-      n = find(id); if (n.focused) focused += 1;
+      blur(id);
+      let n = place(id, 200); if (!n) break;
+      tapAt(...centre(n)); sleep(1.5);
+      n = find(id); if (n.focused && shown()) editing += 1;
       const [x, y] = centre(n);
       swipe(x, y, dir === 'down' ? y + 150 : y - 150, 601); sleep(1.2);
       const after = find(id);
-      done += 1; if (!after || Math.abs(after.box.t - n.box.t) >= 3) moved += 1;
-      blur(id);
+      const m = !after || Math.abs(after.box.t - n.box.t) >= 3;
+      done += 1; if (m) moved += 1;
+      if (after) { compared += 1; if (after.text === n.text) kept += 1; }
+      let note = `${at(n)}>${at(after)}`;
+      if (!m) { swipe(8, y, dir === 'down' ? y + 150 : y - 150, 601); sleep(1.2); note += ` then beside it ${at(find(id))}`; }
+      seen.push(note);
     }
-    result(`focused ${id} (keyboard closed), swipe ${dir} on it: the page moved ${moved}/${done} (field focused ${focused}/${done})`);
+    result(`${id} being edited (keyboard open), swipe ${dir} on it: the page moved ${moved}/${done}, value unchanged ${kept}/${compared}, keyboard was open before the swipe ${editing}/${done} (${seen.join('; ')})`);
   }
+  blur(id);
 }
 
 const gesture = () => (sh('logcat -d -s FHRDIAGSWIPE:I').trim().split('\n').filter((l) => l.includes('gesture')).at(-1) ?? '').replace(/^.*gesture /, '');
@@ -252,11 +261,82 @@ function moves() {
   }
 }
 
+// ---- design sections 166 and 167: a reason longer than the field shows, while it is edited (keyboard open).
+function sec166() {
+  const words = Array.from({ length: 48 }, (_, i) => `w${String(i + 1).padStart(2, '0')}`).join(' ');
+  setText('reason-text', words, 'end');
+  out(`DIAG ${label}: field holds ${value('reason-text').length} of ${words.length} characters`);
+  const cursorTo = (where) => {
+    sh(`input keycombination 113 ${where === 'end' ? 123 : 122}`);
+    if (where === 'middle') sh('input keyevent 20 20 20 20 20');
+    sleep(1);
+  };
+  const edit = (where) => {
+    blur('reason-text');
+    const n = place('reason-text', 200);
+    if (!n) return null;
+    tapAt(...centre(n)); sleep(1.5);
+    cursorTo(where);
+    return find('reason-text');
+  };
+  const vis = (id) => { const x = find(id); return x ? at(x) : 'gone'; };
+  // the text is at the end the swipe goes past: the page must move
+  for (const [name, where, dir] of [['text at its END, swipe up', 'end', -1], ['text at its START, swipe down', 'start', 1]]) {
+    let moved = 0; let done = 0; let save = 0; let kept = 0; const seen = [];
+    for (let i = 0; i < 10; i += 1) {
+      const n = edit(where); if (!n) break;
+      const [x, y] = centre(n);
+      const savedBefore = vis('reason-save');
+      swipe(x, y, y + dir * 110, 601); sleep(1.2);
+      const after = find('reason-text');
+      const m = !after || Math.abs(after.box.t - n.box.t) >= 3;
+      done += 1; if (m) moved += 1;
+      if (!after || after.text === n.text) kept += 1;
+      let note = `${at(n)}>${at(after)} save ${savedBefore}>${vis('reason-save')}`;
+      if (!m) { swipe(8, y, y + dir * 110, 601); sleep(1.2); note += ` then beside it ${at(find('reason-text'))}`; }
+      else if (dir < 0) {
+        for (let k = 0; k < 4 && !find('reason-save'); k += 1) { const f = find('reason-text'); if (!f) break; const [fx, fy] = centre(f); swipe(fx, fy, fy - 110, 601); sleep(1.2); }
+        if (find('reason-save')) save += 1;
+      }
+      seen.push(note);
+    }
+    result(`edited reason-text, ${name} on the field: the page moved ${moved}/${done}, value unchanged ${kept}/${done}${dir < 0 ? `, Save on screen after swipes on the field ${save}/${done}` : ''} (${seen.join('; ')})`);
+  }
+  // the text is not at that end: the text moves, the page stays
+  for (const [name, where, dir] of [['text in the MIDDLE, swipe up', 'middle', -1], ['text in the MIDDLE, swipe down', 'middle', 1], ['text at its START, swipe up', 'start', -1], ['text at its END, swipe down', 'end', 1]]) {
+    let text = 0; let still = 0; let done = 0; const seen = [];
+    for (let i = 0; i < 10; i += 1) {
+      let n = edit(where); if (!n) break;
+      const x = n.box.l + 16; const y = n.box.t + 18;
+      const before = indexAt('reason-text', x, y);
+      cursorTo(where);
+      n = find('reason-text');
+      const cx = centre(n)[0];
+      if (dir < 0) swipe(cx, n.box.b - 8, n.box.t + 8, 601); else swipe(cx, n.box.t + 8, n.box.b - 8, 601);
+      sleep(1.2);
+      const after = find('reason-text');
+      const page = after && Math.abs(after.box.t - n.box.t) < 3;
+      const then = indexAt('reason-text', x, y);
+      done += 1; if (page) still += 1;
+      if (before >= 0 && then >= 0 && (dir < 0 ? then > before : then < before)) text += 1;
+      seen.push(`${before}>${then} ${at(n)}>${at(after)}`);
+    }
+    result(`edited reason-text, ${name} on the field: the text moved ${text}/${done}, the page stayed still ${still}/${done} (${seen.join('; ')})`);
+  }
+}
+
 const LONG_NAME = 'Doctor Alexandra Testperson Madeupname Of The Sample Diagnostic Clinic';
 const LONG_TEXT = 'made up words '.repeat(16).trim();
 out(`DIAG ${label}: screen ${sh('wm size').trim()}, density ${sh('wm density').trim()}, font_scale ${sh('settings get system font_scale').trim()}`);
 try {
-  if (part === 'moves') moves();
+  if (part === 'sec166') {
+    const step = (id) => { const n = place(id, 300); if (!n) throw new Error(`${id} not found`); tapAt(...centre(n)); sleep(1.5); };
+    step('value-correct'); step('correct-field');
+    sh('input keyevent 123; input keyevent 67 67 67 67 67 67 67 67; input text 39'); sleep(1);
+    if (shown()) { sh('input keyevent 4'); sleep(1.5); }
+    step('correct-next'); step('reason-option-other');
+    sec166();
+  } else if (part === 'moves') moves();
   else if (part === 'behaviour') {
     tapOpens('upload-doctor');
     longPress('upload-doctor', false); longPress('upload-doctor', true);

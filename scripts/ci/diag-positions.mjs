@@ -1,0 +1,64 @@
+// DIAGNOSIS ONLY (never merged). Records the bounds of every named, worded or focusable element of the screen that is up, page by page; `compare` sets main against the fix.
+import { execFileSync } from 'node:child_process';
+import { appendFileSync, readFileSync } from 'node:fs';
+
+process.stdout._handle?.setBlocking(true);
+const file = `${process.env.DIAG_DIR}/positions.jsonl`;
+const sh = (cmd) => execFileSync('adb', ['shell', cmd], { encoding: 'utf8', maxBuffer: 64e6, timeout: 90_000 });
+const sleep = (s) => execFileSync('sleep', [String(s)]);
+const attrs = (tag) => Object.fromEntries([...tag.matchAll(/ ([\w-]+)="([^"]*)"/g)].map((m) => [m[1], m[2]]));
+const nodes = () => { sh('rm -f /sdcard/p.xml; uiautomator dump /sdcard/p.xml'); return (sh('cat /sdcard/p.xml').match(/<node [^>]*>/g) ?? []).map(attrs); };
+
+const [side, screen] = process.argv.slice(2);
+if (side !== 'compare') {
+  sleep(3);
+  let last = '';
+  let fields = 0;
+  for (let page = 0; page < 14; page += 1) {
+    const all = nodes();
+    const list = all.filter((n) => n['resource-id'] || n.text || n.focusable === 'true').map((n) => ({
+      key: n['resource-id'] || n.class, field: n.class === 'android.widget.EditText', focusable: n.focusable === 'true', b: /\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]/.exec(n.bounds).slice(1).map(Number),
+    }));
+    const now = JSON.stringify(list.map((n) => n.b));
+    if (now === last) break;
+    last = now;
+    fields += list.filter((n) => n.field).length;
+    appendFileSync(file, `${JSON.stringify({ side, screen, page, list })}\n`);
+    for (const n of list.filter((x) => x.field)) console.log(`DIAG field ${side} ${screen} page ${page} ${n.key} ${JSON.stringify(n.b)}`);
+    sh('input swipe 8 400 8 220 900'); sleep(1.5);
+  }
+  console.log(`DIAG position ${side} ${screen}: field sightings ${fields}`);
+} else {
+  const rows = readFileSync(file, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
+  const screens = [...new Set(rows.map((r) => r.screen))];
+  let bad = 0;
+  for (const s of screens) {
+    const pages = (side_) => rows.filter((r) => r.screen === s && r.side === side_);
+    const m = pages('main'); const f = pages('fix');
+    const problems = []; const shifts = []; let compared = 0; let fields = 0; let focusM = 0; let focusF = 0;
+    if (m.length !== f.length) problems.push(`pages main ${m.length}, fix ${f.length}`);
+    for (let p = 0; p < Math.min(m.length, f.length); p += 1) {
+      const a = m[p].list; const b = f[p].list;
+      focusM += a.filter((n) => n.focusable).length; focusF += b.filter((n) => n.focusable).length;
+      if (a.map((n) => n.key).join() !== b.map((n) => n.key).join()) { problems.push(`page ${p}: elements differ; main ${a.map((n) => n.key).join(' ')}; fix ${b.map((n) => n.key).join(' ')}`); continue; }
+      // after a scroll the whole page may sit a few px off: take that one shift out (from the elements' top edges), and report it
+      const d = a.map((n, i) => b[i].b[1] - n.b[1]).sort((x, y) => x - y);
+      const shift = p === 0 ? 0 : d[Math.floor(d.length / 2)] ?? 0;
+      if (shift) shifts.push(`page ${p}: ${shift}`);
+      a.forEach((n, i) => {
+        compared += 1; if (n.field) fields += 1;
+        const o = b[i].b;
+        const off = [o[0] - n.b[0], o[1] - n.b[1] - shift, o[2] - n.b[2], o[3] - n.b[3] - shift];
+        // an element cut by the edge of the scroll area keeps that edge: compare its other edge only
+        const cut = p > 0 && shift && (off[1] === -shift || off[3] === -shift);
+        if (!cut && off.some((v) => Math.abs(v) > 1)) problems.push(`page ${p} ${n.key}: main ${JSON.stringify(n.b)} fix ${JSON.stringify(o)} (page shift ${shift})`);
+      });
+    }
+    if (focusM !== focusF) problems.push(`focusable elements main ${focusM}, fix ${focusF}`);
+    if (!fields) problems.push('no text field was compared');
+    if (problems.length) bad += 1;
+    console.log(`DIAG RESULT positions ${s} ${process.env.DIAG_LOOK} font ${process.env.DIAG_SCALE}: ${problems.length ? 'DIFFERS' : 'within 1 px'}; pages ${m.length}/${f.length}, elements compared ${compared} (text fields ${fields}), focusable ${focusM}/${focusF}, page shifts [${shifts.join(', ')}]${problems.length ? `; ${problems.slice(0, 8).join(' || ')}` : ''}`);
+  }
+  console.log(`::notice title=DIAG RESULT positions ${process.env.DIAG_LOOK} ${process.env.DIAG_SCALE}::${screens.length} screens, ${bad} with a difference`);
+  if (bad || screens.length < 7) process.exitCode = 1;
+}
