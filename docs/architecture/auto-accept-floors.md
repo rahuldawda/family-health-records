@@ -132,7 +132,7 @@ stored as `pending` (reason `switch_off`). The server's gate (migration `2026122
 Before it goes on, all of these must be true. State on 25 Dec 2026 (branch `feat/story-117-switch-on`):
 
 1. The security findings H-A, H-B and M-A to M-D of the S5-A12 review are fixed. **State: the fixes are on `main`** and their tests pass (`STORY-108.hold-variants`, `STORY-108.section-holds` and the
-   rest of the core suite: 253 files, 4440 tests). **Security's confirmation:** `docs/security/STORY-117_RETEST.md`, 25 Dec 2026, approved with written limits.
+   rest of the core suite: 253 files, 4440 tests). **Security's confirmation:** **OPEN.** `docs/security/STORY-117_RETEST.md`, 25 Dec 2026: approved, then withdrawn for one finding (M-B2, a sample label hides other words on its line). The switch stays off until security approves the fix.
 2. The owner has decided to turn it on. **State: met.** OD-036 (23 Dec 2026) decides it; OD-040 (25 Dec 2026) accepts 107 web and 102 Android on the app path as the floor.
 3. ~~The owner has checked it on real reports, kept locally.~~ **Replaced by OD-036, 23 Dec 2026.** No check on real reports has been made; limit 5 above stands as a later check.
 4. The variants of H-A, H-B, M-A and M-B below are closed too. **State: the fixes and their tests (`STORY-108.hold-variants`) are on `main` and pass, with the rules below; security re-tested them (`docs/security/STORY-117_RETEST.md`, 25 Dec 2026).** A variant counts as closed when security has re-tested it, and condition 1 is not met while any is open. They are stated as the security re-review wrote them
@@ -158,7 +158,7 @@ Before it goes on, all of these must be true. State on 25 Dec 2026 (branch `feat
    Fix: a panel heading must not end a "previous" or "control" hold; add the wording.
 
 **The "positively known" rules (security re-test of STORY-117, 25 Dec 2026).** A value goes in without a check only when its context is known; anything unknown waits (`known-context.ts`,
-`parse.ts` `holdUnderUnknown`, `certain-file.ts`; tests `STORY-117.known-context`). Security re-tested and approved it (`docs/security/STORY-117_RETEST.md`, 25 Dec 2026).
+`parse.ts` `holdUnderUnknown`, `certain-file.ts`; tests `STORY-117.known-context`). Security's re-test and what is open: `docs/security/STORY-117_RETEST.md`, 25 Dec 2026.
 
 - **Sample.** A label that names anything but blood, serum or plasma, or a sentence about a sample in words other than the standard ones, anywhere in the file, holds the file.
   So does a line labelled source, fluid, site or type/nature of the material that does not say blood, and a line that is only words of the specimen list (`specimen-words.json`). Words that
