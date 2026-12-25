@@ -37,9 +37,9 @@ function authorityOf(uri: unknown): string | null {
   return a === '' ? null : a;
 }
 
-export function createIntake(o: { native: IntakeNative; packageName: string; maxInputBytes: number }): Intake {
+export function createIntake(o: { native: IntakeNative; /** The running app's own id; null when it cannot be read, and then nothing is copied: our own files could not be told apart. */ packageName: string | null; maxInputBytes: number }): Intake {
   const { native } = o;
-  const own = o.packageName.toLowerCase();
+  const own = o.packageName?.toLowerCase() ?? null;
   const held = new Set<string>();
   const paths = new WeakMap<IntakeFile, string>();
   const removeOne = async (path: string): Promise<void> => {
@@ -48,7 +48,7 @@ export function createIntake(o: { native: IntakeNative; packageName: string; max
   return {
     async copy(uri: string, cap: number | null): Promise<IntakeAnswer> {
       const authority = authorityOf(uri);
-      if (authority === null || authority === own || authority.startsWith(`${own}.`)) return UNREADABLE;
+      if (own === null || authority === null || authority === own || authority.startsWith(`${own}.`)) return UNREADABLE;
       const max = cap === null || !Number.isFinite(cap) ? o.maxInputBytes : Math.min(Math.max(1, Math.floor(cap)), o.maxInputBytes);
       let r: unknown;
       try { r = await native.copyIntake(uri, max); } catch { return UNREADABLE; }

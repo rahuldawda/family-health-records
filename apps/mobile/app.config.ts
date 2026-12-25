@@ -9,6 +9,9 @@ import withAppearance from './plugins/with-appearance.ts';
 
 import withGradleDependencyPins from './plugins/with-gradle-dependency-pins.ts';
 import { withAppLink } from './app-link.ts';
+import { E2E_PACKAGE_ID, RELEASE_PACKAGE_ID } from './package-id.ts';
+
+export { E2E_PACKAGE_ID };
 
 // The release APK must request only the permissions on the allowlist (INTERNET and USE_BIOMETRIC; docs/compliance/DATA_INVENTORY.md,
 // "Android permissions"). Everything the Expo template or libraries merge in is blocked here, and
@@ -51,9 +54,7 @@ const config: ExpoConfig = {
   orientation: 'portrait',
   userInterfaceStyle: 'automatic',
   android: {
-    // DEVELOPMENT PLACEHOLDER (OD-022 open). Never register it in the Android Developer Console and
-    // never sign it with the release key; the real id replaces it before slice 10.
-    package: 'dev.fhr.app',
+    package: RELEASE_PACKAGE_ID, // OD-043; the test build overrides it below
     allowBackup: false,
     // INTERNET, USE_BIOMETRIC for the app lock, and ACCESS_NETWORK_STATE for the offline banner (docs/compliance/DATA_INVENTORY.md,
     // "Android permissions"; USE_FINGERPRINT stays blocked).
@@ -61,7 +62,7 @@ const config: ExpoConfig = {
     blockedPermissions: BLOCKED_PERMISSIONS,
   },
   ios: {
-    bundleIdentifier: 'dev.fhr.app', // placeholder until OD-022; lets `expo prebuild --platform ios` run on Linux
+    bundleIdentifier: RELEASE_PACKAGE_ID,
   },
   plugins: [
     'expo-router',
@@ -97,11 +98,9 @@ const config: ExpoConfig = {
   ],
 };
 
-// The E2E build is a TEST APK, signed with a public key (docs/CI.md). It has its own launcher name, and its package id is pinned here, apart from `android.package` above: when OD-022
-// sets the real id there, the test APK keeps this one, so it cannot block the install of the real app. The Maestro flows and the harness use this id. release.yml refuses to sign it.
-export const E2E_PACKAGE_ID = 'dev.fhr.app';
+// The E2E build is a TEST APK with its own launcher name and package id (package-id.ts). release.yml refuses to sign it.
 const testBuild: ExpoConfig = { ...config, name: 'FHR TEST BUILD', android: { ...config.android, package: E2E_PACKAGE_ID } };
 
 // Test build only: cleartext to 10.0.2.2 and the test intent filters. The release APK check fails any cleartext allowance.
 // The E2E-only links: the engine self-test (S5-A5) and the database self-check (S5-B3); the pinned PDFium packaging is in `plugins` above and ships in every build.
-export default process.env.EXPO_PUBLIC_E2E_STANDIN === '1' ? withEnginesSelfTestLink(withE2eDbSelfcheck(withE2eNetwork(testBuild))) : withAppLink(config, process.env); // the verified invite App Link: off until OD-022 and the release settings (app-link.ts)
+export default process.env.EXPO_PUBLIC_E2E_STANDIN === '1' ? withEnginesSelfTestLink(withE2eDbSelfcheck(withE2eNetwork(testBuild))) : withAppLink(config, process.env); // the verified invite App Link: off until the release settings are there (app-link.ts)
