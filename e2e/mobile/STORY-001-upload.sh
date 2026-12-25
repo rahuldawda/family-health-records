@@ -4,7 +4,7 @@
 set -e
 adb push fixtures/reports/fx22-digital-pdf-text-layer/report.pdf /sdcard/Download/fhr-fixture-report.pdf >/dev/null
 adb push fixtures/reports/fx21-scanned-pdf-no-text-layer/report.pdf /sdcard/Download/fhr-fixture-scan.pdf >/dev/null
-adb push fixtures/reports/fx18-cover-summary-blank-removed-digital/report.pdf /sdcard/Download/fhr-fixture-removal.pdf >/dev/null
+adb push fixtures/page-removal/pr01-two-blank-pages-digital/report.pdf /sdcard/Download/fhr-fixture-removal.pdf >/dev/null
 adb push fixtures/reports/fx20-phone-photo-jpeg/report.jpg /sdcard/Pictures/fhr-photo-1.jpg >/dev/null
 adb push fixtures/reports/fx20-phone-photo-jpeg/degraded/dim-photo.jpg /sdcard/Pictures/fhr-photo-2.jpg >/dev/null
 adb push fixtures/reports/fx20-phone-photo-jpeg/degraded/low-dpi.jpg /sdcard/Pictures/fhr-photo-3.jpg >/dev/null

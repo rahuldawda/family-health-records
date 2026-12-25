@@ -36,11 +36,11 @@ test.describe('STORY-006 AC5 the sizes before and after', () => {
     } else { await expect(same).toContainText('stays about the same'); await expect(page.getByTestId('upload-made-smaller')).toHaveCount(0); }
     await expect(page.getByTestId('upload-refused')).toHaveCount(0);
   });
-  test('STORY-007 AC7 a fixture with pages that hold nothing: the note "N pages removed (blank or graph pages)" and the kept pages are on the check screen and again after saving', async ({ page }) => {
-    await signInAs(page, 'owner'); expect(await startUpload(page, FX('fx18-cover-summary-blank-removed-digital/report.pdf'), fam.owner.profileId)).toBe('review');
-    const removed = page.getByTestId('upload-removed-pages'); await expect(removed).toContainText(/\d+ pages? removed \(a? ?blank or graph pages?\)/); await expect(page.getByTestId('upload-kept-pages')).toContainText(/\d+ pages? kept/);
+  test('STORY-007 AC7 a fixture with two blank pages: the note "2 pages removed (blank pages)" and the kept pages are on the check screen and again after saving', async ({ page }) => {
+    await signInAs(page, 'owner'); expect(await startUpload(page, FX('../page-removal/pr01-two-blank-pages-digital/report.pdf'), fam.owner.profileId)).toBe('review');
+    const removed = page.getByTestId('upload-removed-pages'); await expect(removed).toContainText('2 pages removed (blank pages).'); await expect(page.getByTestId('upload-kept-pages')).toContainText('3 pages kept.');
     await page.getByTestId('upload-save').click(); await expect(page.getByTestId('upload-saved')).toBeVisible({ timeout: 40_000 }); await expect(page.getByTestId('upload-removed-pages')).toBeVisible();
-    const row = (await db().rows(`select removed_page_count, page_count from public.documents where profile_id = '${fam.owner.profileId}'`))[0]!; expect(Number(row[0])).toBeGreaterThan(0); expect(Number(row[1])).toBeGreaterThan(0);
+    const row = (await db().rows(`select removed_page_count, page_count from public.documents where profile_id = '${fam.owner.profileId}'`))[0]!; expect(Number(row[0])).toBe(2); expect(Number(row[1])).toBe(3);
   });
 });
 
