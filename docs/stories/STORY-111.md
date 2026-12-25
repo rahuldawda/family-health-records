@@ -38,10 +38,11 @@ The app name is answered: "Family Health Records" (OD-043).
 | --- | --- | --- |
 | The web address | Owner: Cloudflare shows it when the project is made (`docs/OWNER_RELEASE_SETUP.md`, part 1). It is not a secret; the team writes it into the guide | AC6, AC7 |
 | Pictures of the finished app, with invented names only | Team, on an emulator, before the release run | AC7, AC8 |
-| Part 3, step 2 says that the invite "opens in your web browser". With the App Link on (STORY-067 AC10) and the app installed in part 2, the link opens the app, and steps 14 to 16 are not needed | Team: new words before the release that turns the App Link on | A correct guide; no criterion names it |
 | Following the guide once on a family phone, and noting the exact Android words | Owner or a relative, by hand | G22; no criterion of this story |
 
-## Questions for the team lead
-Neither is a question for the owner. The guide is built as recommended in both; the team lead's confirmation is missing.
-- **IG-Q1 Which way of installing?** ADR-009 says "allow installs from this browser". STORE_CHECKLIST.md A5 says that the guide describes the Android Developer Console invitation. The second needs an account that the owner may choose not to create (PROD_SETUP.md step 11, optional). A) browser. B) console invitation. Recommendation: A, which works without the account. AC3 is written for A.
-- **IG-Q2 Where does the guide live?** A) a file in the repository, `docs/INSTALL_GUIDE.md`, linked from the release notes. B) a public page of the web app, easier to open from WhatsApp. No document asks for B. Recommendation: A now.
+**Joining, since 25 Dec 2026:** the app is installed in part 2, so the invite opens the app (STORY-067 AC10). Part 3 says so, and has a short
+end for a phone on which the invite opens in the browser all the same. The words are right with the App Link on or off.
+
+## Questions for the team lead (answered)
+- **IG-Q1 Which way of installing?** ADR-009 says "allow installs from this browser". STORE_CHECKLIST.md A5 says that the guide describes the Android Developer Console invitation. The second needs an account that the owner may choose not to create (PROD_SETUP.md step 11, optional). A) browser. B) console invitation. Recommendation: A, which works without the account. AC3 is written for A. **Decided: A** (team lead, 25 Dec 2026; ADR-009 is the accepted decision).
+- **IG-Q2 Where does the guide live?** A) a file in the repository, `docs/INSTALL_GUIDE.md`, linked from the release notes. B) a public page of the web app, easier to open from WhatsApp. No document asks for B. Recommendation: A now. **Decided: A** (team lead, 25 Dec 2026).

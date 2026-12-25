@@ -143,12 +143,11 @@ For the same reason the pictures cannot come from the APK of that run; they come
 **How the rule is read for these cells**
 - 091 and 111 count when the text is merged and the release-only check passes on `main`. The sign-off lines of compliance, the two contact secrets and
   the publishing of the texts are needed for the release, not for the cell.
-- 067 counts only after the try on a phone. The setting is part of what ships, and no automated test shows a tap in WhatsApp.
+- 067 counts only after the try on a phone (team lead, 25 Dec 2026). The setting is part of what ships, and no automated test shows a tap in WhatsApp.
 - 007: the privacy text must say the same as the app before the release. No criterion of STORY-007 names it, so it does not hold the cell.
 - The scanner inside the app (OD-042, v1.1) no longer holds a cell. The share of v1 does not change by that: the App Link holds the same cell.
 
 **Checked and not held against a cell:** shared functions that no app calls, where the app does the same job with other tested code (for example
 the chart layout of STORY-026 and the emergency card of STORY-051); and STORY-099, whose storage routing runs in the backend.
 **Known faults that no v1 criterion names,** so no cell is lost for them: see STATUS.md, "Known limits". The two about large text were fixed by #176.
-**A guide that will be wrong:** once the App Link is on, the invite opens the app and not the browser, as part 3 of the install guide says. No criterion of STORY-111 names it; the words must change before that release.
 **Not checked:** owner settings, provider accounts, and how anything behaves on a real phone.

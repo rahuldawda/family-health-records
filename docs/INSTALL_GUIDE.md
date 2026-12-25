@@ -72,7 +72,9 @@ Your invite is a link in a message. It works once, and only for 7 days.
 1. Open the message with your invite.
 2. Tap the link.
 
-   It opens in your web browser. That is right. You use the browser to join, and the app after that.
+   It opens in the new app. On an iPhone or a computer it opens in your web browser.
+
+   Does it open in the browser on your Android phone? You can join there too. Then do the three steps at the end of this part.
 
 3. Check that you know the person who invited you.
 4. Tap "Join".
@@ -94,11 +96,15 @@ Your invite is a link in a message. It works once, and only for 7 days.
 
     "Calm (simple, large)" has large writing and three big buttons. You can change it later in Settings.
 
+    If you joined in the new app, you are done.
+
     On an iPhone or a computer you are done. Stay in your browser.
 
-14. Open the new app on your phone.
-15. Tap "Continue with Google".
-16. Choose the same Google account again.
+### Only if you joined in the browser on your Android phone
+
+1. Open the new app on your phone.
+2. Tap "Continue with Google".
+3. Choose the same Google account again.
 
 You are in. You can now close the page in your browser.
 

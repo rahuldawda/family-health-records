@@ -264,7 +264,7 @@ Offline banner shows words, never only an icon. Update banner appears only for a
 | Entry button | "Show Doctor"; screen "Doctor Mode" | no change |
 | Owner-only additions | "Transfer ownership" (FS-10), "Export everything I can see" (SC-6) | add both under Family and Your privacy, same words |
 
-OD-022 (app name and Android package id) is still open; the working name is used in all copy.
+The app name is decided: "Family Health Records" (OD-043, 25 Dec 2026), as used in all copy.
 
 ## 11. Interim rules for slices 5 and 6 (Android; added 20 Dec 2026)
 
