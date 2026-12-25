@@ -201,3 +201,12 @@ jobs:
       - name: Summary of the measurements (annotation, readable without the log)
         if: always()
         run: node scripts/probe-summary.mjs "${RUNNER_TEMP}/probe.log"
+      - name: The same spec in Firefox, both cases, 5 repeats
+        if: always()
+        timeout-minutes: 8
+        run: |
+          set -o pipefail
+          pnpm --filter @fhr/web exec playwright test --project=firefox --repeat-each 5 --retries 0 STORY-014-focus-no-move 2>&1 | tee "${RUNNER_TEMP}/probe-firefox.log"
+      - name: Summary of the Firefox run
+        if: always()
+        run: node scripts/probe-summary.mjs "${RUNNER_TEMP}/probe-firefox.log"

@@ -6,13 +6,15 @@ import { T, idOf, openValue, seedReviewWorld } from './support/review.ts';
 
 test.beforeEach(() => { requireEnv(); });
 
+// `below` is measured from the dialog's heading, not from the window. The dialog scrolls inside itself, and after a failed save focus() scrolls it to show the field. CI's WebKit did that
+// only after the focused measurement (the hint 51 px apart, run 51743661963), which is a scroll, not a movement. Both rects are read in one task, so a scroll cannot come between them.
 const look = (page: Page) => page.evaluate(() => {
   const field = document.querySelector('[data-testid="review-change-value"]')!;
   const s = getComputedStyle(field);
   const d = document.querySelector('[data-testid="review-change"]')!;
   const top = (id: string) => document.querySelector(`[data-testid="${id}"]`)?.getBoundingClientRect().top ?? null;
   const at = { winY: window.scrollY, docH: document.documentElement.scrollHeight, dlgScroll: d.scrollTop, dlgH: d.scrollHeight, dlg: top('review-change'), title: top('review-change-title'), test: top('review-change-test'), label: document.querySelector('label[for="review-change-value"]')!.getBoundingClientRect().top, field: top('review-change-value'), hint: top('review-change-hint'), err: top('review-change-value-error'), active: (document.activeElement as HTMLElement | null)?.dataset.testid ?? document.activeElement?.tagName };
-  return { at, height: field.getBoundingClientRect().height, below: document.querySelector('[data-testid="review-change-hint"]')!.getBoundingClientRect().top, border: s.borderTopWidth, shadow: s.boxShadow, colour: s.borderTopColor };
+  return { at, height: field.getBoundingClientRect().height, below: document.querySelector('[data-testid="review-change-hint"]')!.getBoundingClientRect().top - document.querySelector('[data-testid="review-change-title"]')!.getBoundingClientRect().top, border: s.borderTopWidth, shadow: s.boxShadow, colour: s.borderTopColor };
 });
 
 for (const calm of [false, true]) {
@@ -33,7 +35,7 @@ for (const calm of [false, true]) {
       const rest = await look(page);
       await page.waitForTimeout(500);
       const later = await look(page);
-      console.log(`PROBE ${calm ? 'calm' : 'standard'} wrong=${wrong} rep=${test.info().repeatEachIndex} belowDiff=${focused.below - rest.below} focused=${JSON.stringify(Object.values(focused.at))} rest=${JSON.stringify(Object.values(rest.at))} later=${JSON.stringify(Object.values(later.at))}`);
+      console.log(`PROBE ${calm ? 'calm' : 'standard'} wrong=${wrong} rep=${test.info().repeatEachIndex} belowDiff=${focused.below - rest.below} winDiff=${focused.at.hint! - rest.at.hint!} focused=${JSON.stringify(Object.values(focused.at))} rest=${JSON.stringify(Object.values(rest.at))} later=${JSON.stringify(Object.values(later.at))}`);
       expect(focused.height, 'the field is as high focused as not').toBe(rest.height);
       expect(focused.below, 'what stands below does not move').toBe(rest.below);
       expect(focused.border).toBe('1px');
