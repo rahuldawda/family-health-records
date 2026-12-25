@@ -53,7 +53,8 @@ async function drawHome(look: 'standard' | 'calm') {
   const count = byTestId(tree, 'review-card-count');
   return { parts: seen(tree).filter((id) => ['emergency', 'review-card', 'home-results-loading', 'summary'].includes(id)), count: count ? String(count.children[0]) : null };
 }
-function Review() { world.store = useReviewStore(token); return null; }
+const keep = (store: unknown) => { world.store = store; };
+function Review() { keep(useReviewStore(token)); return null; }
 /** Home first (it keeps the count), then the review with `waiting` values, the first of them open. */
 async function intoReview(look: 'standard' | 'calm', waiting: number) {
   world.waiting = waiting; world.counts = { waiting, checked: 1 };

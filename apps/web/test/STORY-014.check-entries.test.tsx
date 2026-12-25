@@ -41,7 +41,7 @@ const tap = (tree: (Node | string)[], id: string) => (byTestId(tree, id)!.props.
 beforeEach(() => { resetRender(); clearReviewAccess(); world.person = 'p1'; world.fail = false; world.role = 'owner'; world.counts = { waiting: 0, checked: 0 }; world.went = []; });
 
 describe('STORY-014 Home when the health summary and Values to check are both there (web)', () => {
-  it('STORY-014 STORY-028 STORY-120 OD-046 Calm Home order: Emergency card, Values to check, summary, Add a report', async () => {
+  it('STORY-014 STORY-028 STORY-120 Calm Home order: Emergency card, Values to check, summary, Add a report (OD-046)', async () => {
     world.counts = { waiting: 2, checked: 1 };
     const got = ids(await renderSettled(home({ ok: true, rows: [row()], pending: 2, reports: 1 })));
     const at = ['home-emergency', 'review-card', 'summary', 'add-report'].map((id) => got.indexOf(id));
@@ -71,11 +71,9 @@ describe('STORY-014 Home when the health summary and Values to check are both th
     expect(app).toMatch(/const signOut = async \(\) => \{[^\n]*resetTrendHop\(\);[^\n]*setAuth\('out'\)/);
     expect(app).toMatch(/if \(auth !== 'in' && auth !== 'loading'\) clearReviewAccess\(\);/);
   });
-  it('STORY-014 STORY-028 STORY-120 AC1 OD-046 at 1280 the Values to check card is in the right column, level with the summary, and the emergency card stays left, above it (contract S5-B8 section 2)', () => {
+  it('STORY-014 STORY-028 STORY-120 AC1 at 1280 the Values to check card is in the right column, level with the summary, and the emergency card stays left, above it (contract S5-B8 section 2)', () => {
     const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
-    expect(css).toContain('.home > .home-results > .review-card { grid-column: 2; margin-top: 0; align-self: start; order: -1; }');
-    // OD-046: the card comes before the summary on the page; here what leads to the results is placed first, so that the card still lands beside the top of the summary
-    expect(css).toContain('.home:has(> .home-results) > :has(~ .home-results), .home > .home-results > .summary { order: -2; }');
+    expect(css).toContain('.home > .home-results > .review-card { grid-column: 2; margin-top: 0; align-self: start; }');
     expect(css).toContain('.home:has(> .home-results) > .ec-home { grid-column: 1; justify-self: start; width: auto; }');
   });
 });
