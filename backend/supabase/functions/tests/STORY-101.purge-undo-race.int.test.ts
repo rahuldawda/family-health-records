@@ -22,7 +22,7 @@ let seq = 0;
 async function newPerson(): Promise<string> {
   const p = randomUUID(); seq++;
   await admin.query(`insert into public.profiles (id, group_id, account_id, full_name, date_of_birth, managed_by, relationship) values ($1, $2, null, $3, '1950-03-12', $4, 'parent')`, [p, ids.group, `Synthetic Person ${seq}`, ids.owner]);
-  await admin.query(`insert into public.consent_records (account_id, subject_profile_id, kind, capacity, text_version, method, granted_at, withdrawn_at) values ($1, $2, 'managed_adult', 'caregiver_on_behalf', 'managed-985a8bdb', 'oral', '2026-11-20 10:00:00+00', $3)`, [ids.owner, p, WITHDRAWN_AT]);
+  await admin.query(`insert into public.consent_records (account_id, subject_profile_id, kind, capacity, text_version, method, granted_at, withdrawn_at) values ($1, $2, 'managed_adult', 'caregiver_on_behalf', 'managed-7fd51e33', 'oral', '2026-11-20 10:00:00+00', $3)`, [ids.owner, p, WITHDRAWN_AT]);
   return p;
 }
 /** The backend of this connection (its own pid), so the test can ask about THIS call and not about whoever else waits in the database. */
@@ -40,7 +40,7 @@ async function until(cond: () => Promise<boolean>, what: string) {
 beforeAll(async () => {
   admin = await connect();
   await admin.query(`insert into auth.users (id, email) values ($1, $2)`, [ids.owner, `race-${ids.owner}@example.test`]);
-  await admin.query(`insert into public.consent_text_versions (kind, text_version) values ('privacy_notice', 'privacy-0a1b2c3d'), ('family_visibility', 'family-4e5f6a7b'), ('managed_adult', 'managed-985a8bdb') on conflict do nothing`);
+  await admin.query(`insert into public.consent_text_versions (kind, text_version) values ('privacy_notice', 'privacy-0a1b2c3d'), ('family_visibility', 'family-4e5f6a7b'), ('managed_adult', 'managed-7fd51e33') on conflict do nothing`);
   await admin.query(`insert into public.accounts (id, display_name) values ($1, 'Race Owner')`, [ids.owner]);
   await admin.query(`insert into public.groups (id, name, created_by) values ($1, 'Race family', $2)`, [ids.group, ids.owner]);
   await admin.query(`insert into public.profiles (id, group_id, account_id, full_name, date_of_birth) values ($1, $2, $3, 'Race Owner', '1975-04-01')`, [ids.ownerProfile, ids.group, ids.owner]);
@@ -74,7 +74,7 @@ async function race(first: 'purge' | 'undo'): Promise<Outcome> {
     await holder.query('begin');
     await holder.query(`select id from public.profiles where id = $1 for update`, [person]);
     const purge = () => purger.query(`select public.purge_profile($1, $2::timestamptz) as r`, [person, PURGE_NOW]).then((r) => r.rows[0].r as boolean);
-    const undo = () => undoer.query(`select public.undo_managed_consent_withdrawal($1, $2, 'oral', true, 'managed-985a8bdb', $3::timestamptz)`, [ids.owner, person, UNDO_NOW]).then(() => true, () => false);
+    const undo = () => undoer.query(`select public.undo_managed_consent_withdrawal($1, $2, 'oral', true, 'managed-7fd51e33', $3::timestamptz)`, [ids.owner, person, UNDO_NOW]).then(() => true, () => false);
     let pP: Promise<boolean>; let pU: Promise<boolean>;
     if (first === 'purge') {
       pP = purge(); await until(() => isWaiting(purgerPid), 'the purge to wait for the row');
@@ -113,7 +113,7 @@ describe('STORY-101 AC12 and L-62-2 the undo and the purge meet at the 7-day bou
 
   it('STORY-101 AC11 an undo that arrives after the boundary is refused and the purge goes ahead (no race: the clock decides)', async () => {
     const person = await newPerson();
-    const r = await admin.query(`select public.undo_managed_consent_withdrawal($1, $2, 'oral', true, 'managed-985a8bdb', $3::timestamptz)`, [ids.owner, person, PURGE_NOW]).then(() => 'ok', (e: Error) => e.message);
+    const r = await admin.query(`select public.undo_managed_consent_withdrawal($1, $2, 'oral', true, 'managed-7fd51e33', $3::timestamptz)`, [ids.owner, person, PURGE_NOW]).then(() => 'ok', (e: Error) => e.message);
     expect(r).toBe('undo_expired');
     expect((await admin.query(`select public.purge_profile($1, $2::timestamptz) as r`, [person, PURGE_NOW])).rows[0].r).toBe(true);
   }, 30_000);

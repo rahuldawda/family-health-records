@@ -17,11 +17,11 @@ end $f$;
 
 -- M (c3) and V (c4) had no login once: C recorded their consent then (for V as a child), and they have taken their profiles over since
 insert into public.consent_records (account_id, subject_profile_id, kind, capacity, text_version, method) values
-  (pg_temp.id('a2'), pg_temp.id('c3'), 'managed_adult', 'caregiver_on_behalf', 'managed-985a8bdb', 'oral'),
-  (pg_temp.id('a2'), pg_temp.id('c4'), 'parental', 'parent', 'parental-2ce4c48d', 'button');
+  (pg_temp.id('a2'), pg_temp.id('c3'), 'managed_adult', 'caregiver_on_behalf', 'managed-7fd51e33', 'oral'),
+  (pg_temp.id('a2'), pg_temp.id('c4'), 'parental', 'parent', 'parental-a8bb4b97', 'button');
 -- M also recorded one for somebody else (P_X)
 insert into public.consent_records (account_id, subject_profile_id, kind, capacity, text_version, method) values
-  (pg_temp.id('a3'), pg_temp.id('c7'), 'managed_adult', 'caregiver_on_behalf', 'managed-985a8bdb', 'signed_form');
+  (pg_temp.id('a3'), pg_temp.id('c7'), 'managed_adult', 'caregiver_on_behalf', 'managed-7fd51e33', 'signed_form');
 
 select is(pg_temp.purge('a3'), true, 'STORY-088 (setup) M''s account is purged');
 select is(pg_temp.orphans(), 0, 'STORY-088 OD-031 the record C made about M before the handover goes with M');
@@ -45,8 +45,8 @@ select is((select count(*)::int from kept where subject_profile_id is null and k
 -- two orphans as the old purge_account left them: a profile deleted under a record that somebody else made (one recorder still here, one already gone)
 insert into public.profiles (id, group_id, full_name) values (pg_temp.id('d9'), pg_temp.id('b1'), 'Gone Person');
 insert into public.consent_records (account_id, subject_profile_id, kind, capacity, text_version, method) values
-  (pg_temp.id('a1'), pg_temp.id('d9'), 'managed_adult', 'caregiver_on_behalf', 'managed-985a8bdb', 'oral'),
-  (null, pg_temp.id('d9'), 'parental', 'parent', 'parental-2ce4c48d', 'button');
+  (pg_temp.id('a1'), pg_temp.id('d9'), 'managed_adult', 'caregiver_on_behalf', 'managed-7fd51e33', 'oral'),
+  (null, pg_temp.id('d9'), 'parental', 'parent', 'parental-a8bb4b97', 'button');
 delete from public.profiles where id = pg_temp.id('d9');
 select is(pg_temp.orphans(), 2, 'STORY-088 (setup) two orphaned rows');
 select is(app.delete_orphaned_consent_rows(), 2, 'STORY-088 OD-031 the clean-up removes both and answers only the count');

@@ -22,7 +22,7 @@ export async function seedFamilyPeople(): Promise<void> {
     insert into public.profiles (id, group_id, account_id, full_name, date_of_birth, managed_by, relationship, approved_at, approved_by)
     values ('${XAVIER}', '${IDS.group}', null, 'Xavier Xtra', '1950-03-12', '${brother}', 'parent', null, null);
     insert into public.consent_records (account_id, subject_profile_id, kind, capacity, text_version, method, granted_at)
-    values ('${brother}', '${XAVIER}', 'managed_adult', 'caregiver_on_behalf', 'managed-985a8bdb', 'oral', now());`);
+    values ('${brother}', '${XAVIER}', 'managed_adult', 'caregiver_on_behalf', 'managed-7fd51e33', 'oral', now());`);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

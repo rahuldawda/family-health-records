@@ -103,9 +103,9 @@ describe('STORY-088 AC1, AC2 the request', () => {
 
   it('STORY-088 AC10 a sole owner who still looks after a person with a live consent is refused: 409 managed_profiles_remain with the count only, no request, consent untouched (decision Q3)', async () => {
     await db.exec(`delete from public.memberships where group_id = '${w.g2}' and account_id = '${w.M2.userId}'`);
-    await db.exec(`insert into public.consent_text_versions (kind, text_version) values ('managed_adult', 'managed-985a8bdb') on conflict do nothing`);
+    await db.exec(`insert into public.consent_text_versions (kind, text_version) values ('managed_adult', 'managed-7fd51e33') on conflict do nothing`);
     await db.exec(`insert into public.profiles (id, group_id, account_id, full_name, date_of_birth, managed_by, relationship) values ('00000000-0000-0000-0000-0000000000d1', '${w.g2}', null, 'Dora Dependant', '1948-02-02', '${w.O2.userId}', 'parent')`);
-    await db.exec(`insert into public.consent_records (account_id, subject_profile_id, kind, capacity, text_version, method, granted_at) values ('${w.O2.userId}', '00000000-0000-0000-0000-0000000000d1', 'managed_adult', 'caregiver_on_behalf', 'managed-985a8bdb', 'oral', now())`);
+    await db.exec(`insert into public.consent_records (account_id, subject_profile_id, kind, capacity, text_version, method, granted_at) values ('${w.O2.userId}', '00000000-0000-0000-0000-0000000000d1', 'managed_adult', 'caregiver_on_behalf', 'managed-7fd51e33', 'oral', now())`);
     const r = await request(w.O2, { channel: 'web' });
     expect([r.status, await r.json()]).toEqual([409, { error: 'managed_profiles_remain', count: 1 }]);
     expect(await count(`select count(*) from public.deletion_requests where account_id = '${w.O2.userId}'`)).toBe(0);
@@ -225,7 +225,7 @@ describe('STORY-088 AC4, AC5, AC11 the job', () => {
 
   it('STORY-101 AC12, AC13 a withdrawn managed adult is deleted by the job at 8 days: profile, documents, the entries about it; and not before 7 days', async () => {
     const pX = (await db.rows(`insert into public.profiles (id, group_id, full_name, date_of_birth, managed_by, relationship) values (gen_random_uuid(), '${w.g1}', 'Synthetic Nani', '1950-03-12', '${w.C.userId}', 'parent') returning id`))[0]![0]!;
-    await db.exec(`insert into public.consent_records (account_id, subject_profile_id, kind, capacity, text_version, method) values ('${w.C.userId}', '${pX}', 'managed_adult', 'caregiver_on_behalf', 'managed-985a8bdb', 'oral')`);
+    await db.exec(`insert into public.consent_records (account_id, subject_profile_id, kind, capacity, text_version, method) values ('${w.C.userId}', '${pX}', 'managed_adult', 'caregiver_on_behalf', 'managed-7fd51e33', 'oral')`);
     const doc = await realDoc(w.C, pX);
     expect((await call('withdraw-consent', w.C, { profile_id: pX })).status).toBeLessThan(300);
     await db.exec(`update public.consent_records set granted_at = now() - interval '9 days', withdrawn_at = now() - interval '7 days' + interval '1 minute' where subject_profile_id = '${pX}'; update public.activity_log set at = now() - interval '7 days' + interval '1 minute' where profile_id = '${pX}'`);

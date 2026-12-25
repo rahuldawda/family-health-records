@@ -26,16 +26,16 @@ afterEach(async () => {
 const DAY = 86_400_000;
 const managedAdult = async (name = 'Withdraw Nani') => {
   const id = (await db.rows(`insert into public.profiles (group_id, full_name, date_of_birth, managed_by, relationship) values ('${w.g1}', '${name}', '1950-03-12', '${w.C.userId}', 'parent') returning id`))[0]![0]!;
-  await db.exec(`insert into public.consent_records (account_id, subject_profile_id, kind, capacity, text_version, method) values ('${w.C.userId}', '${id}', 'managed_adult', 'caregiver_on_behalf', 'managed-985a8bdb', 'oral')`);
+  await db.exec(`insert into public.consent_records (account_id, subject_profile_id, kind, capacity, text_version, method) values ('${w.C.userId}', '${id}', 'managed_adult', 'caregiver_on_behalf', 'managed-7fd51e33', 'oral')`);
   return id;
 };
 const child = async (name = 'Withdraw Kid') => {
   const id = (await db.rows(`insert into public.profiles (group_id, full_name, date_of_birth, managed_by, relationship, approved_at, approved_by) values ('${w.g1}', '${name}', '2016-05-05', '${w.C.userId}', 'child', now(), '${w.O.userId}') returning id`))[0]![0]!;
-  await db.exec(`insert into public.consent_records (account_id, subject_profile_id, kind, capacity, text_version, method) values ('${w.C.userId}', '${id}', 'parental', 'parent', 'parental-2ce4c48d', 'button')`);
+  await db.exec(`insert into public.consent_records (account_id, subject_profile_id, kind, capacity, text_version, method) values ('${w.C.userId}', '${id}', 'parental', 'parent', 'parental-a8bb4b97', 'button')`);
   return id;
 };
 const withdraw = (who: Pick<Actor, 'accessToken'> | null, profile: unknown) => call('withdraw-consent', who, { profile_id: profile });
-const undo = (who: Pick<Actor, 'accessToken'> | null, profile: unknown, method: unknown = 'oral', attested: unknown = true, version = 'managed-985a8bdb') => call('undo-consent-withdrawal', who, { profile_id: profile, method, attested, text_version: version });
+const undo = (who: Pick<Actor, 'accessToken'> | null, profile: unknown, method: unknown = 'oral', attested: unknown = true, version = 'managed-7fd51e33') => call('undo-consent-withdrawal', who, { profile_id: profile, method, attested, text_version: version });
 const body = async (r: Response) => (await r.json()) as Record<string, string>;
 
 describe('STORY-101 withdraw over the real API', () => {
@@ -88,7 +88,7 @@ describe('STORY-101 withdraw over the real API', () => {
     expect(own.status).toBe(400);
     expect(await own.json()).toEqual({ error: 'invalid_target' });
     const waiting = (await db.rows(`insert into public.profiles (group_id, full_name, date_of_birth, managed_by, relationship) values ('${w.g1}', 'Withdraw Waiting', '2016-05-05', '${w.C.userId}', 'child') returning id`))[0]![0]!;
-    await db.exec(`insert into public.consent_records (account_id, subject_profile_id, kind, capacity, text_version, method) values ('${w.C.userId}', '${waiting}', 'parental', 'parent', 'parental-2ce4c48d', 'button')`);
+    await db.exec(`insert into public.consent_records (account_id, subject_profile_id, kind, capacity, text_version, method) values ('${w.C.userId}', '${waiting}', 'parental', 'parent', 'parental-a8bb4b97', 'button')`);
     expect((await withdraw(w.O, waiting)).status).toBe(400);
   });
 });
@@ -151,8 +151,8 @@ describe('STORY-101 AC10 undo over the real API', () => {
     const k = await child();
     const before = await db.rows(`select approved_at, approved_by from public.profiles where id = '${k}'`);
     await withdraw(w.O, k);
-    expect((await undo(w.O, k, 'oral', true, 'parental-2ce4c48d')).status, 'the adult method is wrong for a child').toBe(400);
-    expect((await undo(w.O, k, 'button', true, 'parental-2ce4c48d')).status).toBe(200);
+    expect((await undo(w.O, k, 'oral', true, 'parental-a8bb4b97')).status, 'the adult method is wrong for a child').toBe(400);
+    expect((await undo(w.O, k, 'button', true, 'parental-a8bb4b97')).status).toBe(200);
     expect(await db.rows(`select approved_at, approved_by from public.profiles where id = '${k}'`)).toEqual(before);
   });
 });

@@ -10,9 +10,9 @@ create function pg_temp.jid(n int) returns uuid language sql as $$ select ('0000
 create function pg_temp.w(p_actor uuid, p_profile uuid, p_now timestamptz) returns text language plpgsql as $$
 declare m text; begin perform public.withdraw_managed_consent(p_actor, p_profile, p_now); return 'ok'; exception when others then get stacked diagnostics m = message_text; return m; end $$;
 create function pg_temp.u(p_actor uuid, p_profile uuid, p_now timestamptz) returns text language plpgsql as $$
-declare m text; begin perform public.undo_managed_consent_withdrawal(p_actor, p_profile, 'oral', true, 'managed-985a8bdb', p_now); return 'ok'; exception when others then get stacked diagnostics m = message_text; return m; end $$;
+declare m text; begin perform public.undo_managed_consent_withdrawal(p_actor, p_profile, 'oral', true, 'managed-7fd51e33', p_now); return 'ok'; exception when others then get stacked diagnostics m = message_text; return m; end $$;
 create function pg_temp.uk(p_actor uuid, p_profile uuid, p_now timestamptz) returns text language plpgsql as $$
-declare m text; begin perform public.undo_managed_consent_withdrawal(p_actor, p_profile, 'button', true, 'parental-2ce4c48d', p_now); return 'ok'; exception when others then get stacked diagnostics m = message_text; return m; end $$;
+declare m text; begin perform public.undo_managed_consent_withdrawal(p_actor, p_profile, 'button', true, 'parental-a8bb4b97', p_now); return 'ok'; exception when others then get stacked diagnostics m = message_text; return m; end $$;
 create function pg_temp.inv(p_tok text, p_profile uuid, p_now timestamptz) returns text language plpgsql as $$
 declare m text; begin perform public.create_invite('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b1', pg_temp.h(p_tok), 'member', true, p_profile, p_now); return 'ok';
 exception when others then get stacked diagnostics m = message_text; return m; end $$;
@@ -69,7 +69,7 @@ select is((select account_id from public.profiles where id = :'px'), pg_temp.jid
 insert into public.profiles (id, group_id, account_id, full_name, date_of_birth, managed_by, relationship) values
   ('00000000-0000-0000-0000-0000000000f3', '00000000-0000-0000-0000-0000000000b1', null, 'Clamp Test', '1950-01-01', '00000000-0000-0000-0000-0000000000a2', 'parent');
 insert into public.consent_records (account_id, subject_profile_id, kind, capacity, text_version, method, granted_at) values
-  ('00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-0000000000f3', 'managed_adult', 'caregiver_on_behalf', 'managed-985a8bdb', 'oral', '2026-12-01 10:00:00+00');
+  ('00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-0000000000f3', 'managed_adult', 'caregiver_on_behalf', 'managed-7fd51e33', 'oral', '2026-12-01 10:00:00+00');
 select is(pg_temp.w(:'o', '00000000-0000-0000-0000-0000000000f3', '2026-11-01 00:00:00+00'), 'ok', 'STORY-101 L15 a withdrawal with a time before the record''s granted_at raises no constraint error');
 select is((select withdrawn_at from public.consent_records where subject_profile_id = '00000000-0000-0000-0000-0000000000f3'), '2026-12-01 10:00:00+00'::timestamptz, 'STORY-101 L15 withdrawn_at is clamped to granted_at');
 select is((select at from public.activity_log where action = 'consent_withdraw' and profile_id = '00000000-0000-0000-0000-0000000000f3'), '2026-12-01 10:00:00+00'::timestamptz, 'STORY-101 L15 and the entry carries the stored time');
@@ -101,7 +101,7 @@ select is(pg_temp.uk(:'o', :'pk2', '2026-12-20 12:10:00+00'), 'ok', 'STORY-101 L
 insert into public.profiles (id, group_id, account_id, full_name, date_of_birth, managed_by, relationship) values
   ('00000000-0000-0000-0000-0000000000f2', '00000000-0000-0000-0000-0000000000b1', null, 'Rate Test', '1950-01-01', '00000000-0000-0000-0000-0000000000a2', 'parent');
 insert into public.consent_records (account_id, subject_profile_id, kind, capacity, text_version, method, granted_at) values
-  ('00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-0000000000f2', 'managed_adult', 'caregiver_on_behalf', 'managed-985a8bdb', 'oral', '2026-12-01 10:00:00+00');
+  ('00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-0000000000f2', 'managed_adult', 'caregiver_on_behalf', 'managed-7fd51e33', 'oral', '2026-12-01 10:00:00+00');
 create function pg_temp.cycles(p_n int) returns text language plpgsql as $$
 declare i int; r text; base timestamptz := '2026-12-22 05:00:00+00';
 begin

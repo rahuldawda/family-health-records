@@ -26,7 +26,7 @@ afterEach(async () => {
 const DAY = 86_400_000;
 const adult = async (name = 'Preview Nani', by: Actor = w.C) => {
   const id = (await db.rows(`insert into public.profiles (group_id, full_name, date_of_birth, managed_by, relationship) values ('${w.g1}', '${name}', '1950-03-12', '${by.userId}', 'parent') returning id`))[0]![0]!;
-  await db.exec(`insert into public.consent_records (account_id, subject_profile_id, kind, capacity, text_version, method) values ('${by.userId}', '${id}', 'managed_adult', 'caregiver_on_behalf', 'managed-985a8bdb', 'oral')`);
+  await db.exec(`insert into public.consent_records (account_id, subject_profile_id, kind, capacity, text_version, method) values ('${by.userId}', '${id}', 'managed_adult', 'caregiver_on_behalf', 'managed-7fd51e33', 'oral')`);
   return id;
 };
 const preview = (who: Pick<Actor, 'accessToken'> | null, profile: unknown) => call('withdraw-consent-preview', who, { profile_id: profile });
@@ -133,7 +133,7 @@ describe('STORY-101 AC10 the list of withdrawn profiles', () => {
     expect(await listed(w.O)).toEqual([]);
     await withdraw(w.O, x);
     expect(await listed(w.O)).toHaveLength(1);
-    expect((await call('undo-consent-withdrawal', w.O, { profile_id: x, method: 'oral', attested: true, text_version: 'managed-985a8bdb' })).status).toBe(200);
+    expect((await call('undo-consent-withdrawal', w.O, { profile_id: x, method: 'oral', attested: true, text_version: 'managed-7fd51e33' })).status).toBe(200);
     expect(await listed(w.O)).toEqual([]);
   });
 

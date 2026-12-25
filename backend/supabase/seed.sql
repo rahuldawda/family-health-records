@@ -2,10 +2,10 @@
 -- Compliance's DRAFT consent text versions, so a local join can complete. They must NOT be published on the hosted project:
 -- the final versions arrive in a later migration, once the owner has filled the placeholders in the texts.
 insert into public.consent_text_versions (kind, text_version) values
-  ('privacy_notice', 'privacy-8bec595e'),
-  ('family_visibility', 'family-2f7d3c75'),
-  ('managed_adult', 'managed-985a8bdb'),
-  ('parental', 'parental-2ce4c48d')
+  ('privacy_notice', 'privacy-ccac321e'),
+  ('family_visibility', 'family-0f3fc767'),
+  ('managed_adult', 'managed-7fd51e33'),
+  ('parental', 'parental-a8bb4b97')
 on conflict do nothing;
 
 -- Older privacy and family-visibility versions that pgTAP and a few integration tests name. Published a day BEFORE the drafts above, never tied with them: a join is accepted only with the

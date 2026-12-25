@@ -1,7 +1,7 @@
 // STORY-064 AC5, AC9 and the FS-3 / FS-6 screens (UI, web). Server render. FS-3 "Add a person" collects name, date of birth and relationship and
 // SAVES NOTHING (its button is "Continue"); FS-6 "Record agreement" is where the profile and the person's consent are saved together, and only with the
 // capacity and agreement boxes ticked and a method chosen. Contract: docs/testing/SLICE3_ACCEPTANCE.md section 6; copy: docs/design/web/family-setup.md
-// FS-3, FS-6 and docs/design/mobile/family-setup.md FS-3, FS-6; text: docs/compliance/consent-texts/managed-985a8bdb.md.
+// FS-3, FS-6 and docs/design/mobile/family-setup.md FS-3, FS-6; text: docs/compliance/consent-texts/managed-7fd51e33.md.
 //   AddPersonScreen       apps/web/src/AddPersonScreen.tsx       { initialName?, initialDate?, relationship?, showErrors?, online?, today, onContinue, onBack }
 //   RecordAgreementScreen apps/web/src/RecordAgreementScreen.tsx { name, capacityTicked?, agreedTicked?, method?: 'oral'|'signed_form'|null, showText?,
 //                          notSaved?: 'capacity' | 'other' | null, status?: 'idle'|'saving'|'failed', online?, onRead, onCapacity, onAgreed, onMethod, onSave, onBack, onOk }
@@ -138,7 +138,7 @@ describe('STORY-064 AC5 FS-6 Save waits for both boxes and a method', () => {
 });
 
 describe('STORY-064 FS-6 the text read aloud is the whole shipped text', () => {
-  const entries = consentEntries('managed-985a8bdb', 'Gita');
+  const entries = consentEntries('managed-7fd51e33', 'Gita');
   const body = entries.filter((e) => /^consent\.managed\.(intro|keep|promise|family|where|notDevice|withdraw|grievance)$/.test(e.key));
   it('STORY-064 FS-6 the file really has the entries intro, keep, promise, family, where, notDevice, withdraw, grievance in this order (guard against a changed text)', () => {
     expect(body.map((e) => e.key.replace('consent.managed.', ''))).toEqual(['intro', 'keep', 'promise', 'family', 'where', 'notDevice', 'withdraw', 'grievance']);

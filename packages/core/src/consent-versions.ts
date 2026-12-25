@@ -3,9 +3,9 @@
 //
 // Texts: docs/compliance/consent-texts/ (compliance-reviewer).
 export const CONSENT_VERSIONS = {
-  privacy_notice: 'privacy-8bec595e',
-  family_visibility: 'family-2f7d3c75',
-  managed_adult: 'managed-985a8bdb',
-  parental: 'parental-2ce4c48d',
+  privacy_notice: 'privacy-ccac321e',
+  family_visibility: 'family-0f3fc767',
+  managed_adult: 'managed-7fd51e33',
+  parental: 'parental-a8bb4b97',
   disclaimer: 'disclaimer-ca2e694a',
 } as const;

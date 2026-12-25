@@ -57,7 +57,7 @@ tags:
     timeout: 20000
 - scrollUntilVisible:
     element:
-      text: "Your family will see that you have left."
+      text: "You will no longer be shown in your family."
     direction: DOWN
     timeout: 20000
 - scrollUntilVisible:

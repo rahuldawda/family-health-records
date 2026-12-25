@@ -14,7 +14,7 @@ Postgres 17 (as `supabase init` set it), `deno_version = 2` in `[edge_runtime]`.
   empty `search_path`; `anon` can execute only `public.ping()`. `consent_text_versions` is empty on purpose: the release step that
   publishes the consent texts (`docs/compliance/consent-texts/`) fills it, and until then `redeem_invite` answers `consent_missing`.
   **`consent_text_versions` is empty on hosted until the final texts are published; joins answer `consent_missing` until then.**
-  `seed.sql` (local and CI only, never a migration) inserts compliance's draft versions `privacy-8bec595e` and `family-2f7d3c75`.
+  `seed.sql` (local and CI only, never a migration) inserts compliance's draft versions `privacy-ccac321e` and `family-0f3fc767`.
 - Rate-limit keys are HMACs made with the function secret `RATE_LIMIT_HMAC_KEY` (at least 32 characters; a random value in the local and CI
   env file, generated and set by the owner on hosted, `docs/OWNER_SETUP.md` section 1). Without it `invite-preview` and `prepare-invite` answer 503.
 - Slice 3 (PR 1): `profiles` loses `sex` and gains `relationship`, `approved_at`, `approved_by` (column list pinned by
@@ -38,7 +38,7 @@ Postgres 17 (as `supabase init` set it), `deno_version = 2` in `[edge_runtime]`.
   `approve_child_profile`, `decline_child_profile` (deletes the profile and its consent record, nothing else), `managed_profile_status`; the
   `profiles` SELECT policy through `app.managed_profile_visible` (creator and owner always; others while a live consent exists, a child also needs
   approval). Edge Functions `create-profile`, `approve-child-profile`, `decline-child-profile`. `seed.sql` now also holds the two draft texts
-  `managed-985a8bdb` and `parental-2ce4c48d` (local and CI only).
+  `managed-7fd51e33` and `parental-a8bb4b97` (local and CI only).
 - Slice 3 (PR 5): handover. `create_invite` takes a `claim_profile_id` (`handover_invalid` for a profile that does not exist, is in another family or has an
   account; `under_18` for a date of birth under 18 in India; no date of birth is allowed, FS-1 asks for it). `redeem_invite` refuses a claimed profile that
   is now under 18 (403 `under_18`, nothing created) and writes a `handover` entry besides `join`. A handed-over person who types an under-18 date at FS-1

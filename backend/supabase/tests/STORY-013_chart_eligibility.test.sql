@@ -124,7 +124,7 @@ select is(pg_temp.cv('a3', null), '0', 'STORY-013 a null profile gives 0 rows, n
 select is((select string_agg(pg_temp.cv(a, pg_temp.id(c)), ',' order by a, c) from unnest(array['a1','a2','a3','a4']) a, unnest(array['c8','c9']) c), '0,0,0,0,0,0,0,0',
           'STORY-013 D1 P_Y (withdrawn) and P_K (waiting) give 0 rows to M and V and to O and C (the owner and the creator too)');
 insert into public.consent_records (account_id, subject_profile_id, kind, capacity, text_version, method, granted_at) values
-  (pg_temp.id('a2'), pg_temp.id('c8'), 'managed_adult', 'caregiver_on_behalf', 'managed-985a8bdb', 'oral', '2026-12-10 10:00:00+00');
+  (pg_temp.id('a2'), pg_temp.id('c8'), 'managed_adult', 'caregiver_on_behalf', 'managed-7fd51e33', 'oral', '2026-12-10 10:00:00+00');
 select is((select string_agg(pg_temp.cv(a, pg_temp.id('c8')), ',' order by a) from unnest(array['a1','a2','a3','a4']) a), '1,1,1,1', 'STORY-013 D1 cell 16 P_Y with a live managed_adult record: all four now get its rows');
 select is(pg_temp.cv('a1', pg_temp.id('c9')), '0', 'STORY-013 D1 P_K is still waiting for approval: 0 rows');
 
