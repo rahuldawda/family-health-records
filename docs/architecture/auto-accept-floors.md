@@ -132,7 +132,7 @@ stored as `pending` (reason `switch_off`). The server's gate (migration `2026122
 Before it goes on, all of these must be true. State on 25 Dec 2026 (branch `feat/story-117-switch-on`):
 
 1. The security findings H-A, H-B and M-A to M-D of the S5-A12 review are fixed. **State: the fixes are on `main`** and their tests pass (`STORY-108.hold-variants`, `STORY-108.section-holds` and the
-   rest of the core suite: 253 files, 4440 tests). **Security's confirmation:** **OPEN.** `docs/security/STORY-117_RETEST.md`, 25 Dec 2026: approved, then withdrawn for one finding (M-B2, a sample label hides other words on its line). The switch stays off until security approves the fix.
+   rest of the core suite: 253 files, 4440 tests). **Security's confirmation:** **given** in `docs/security/STORY-117_RETEST.md`, 25 Dec 2026, for the holds at aa644354 (an earlier approval was withdrawn for M-B2, a sample label that hid other words on its line; now closed) and the way back at fd18571c, with written limits.
 2. The owner has decided to turn it on. **State: met.** OD-036 (23 Dec 2026) decides it; OD-040 (25 Dec 2026) accepts 107 web and 102 Android on the app path as the floor.
 3. ~~The owner has checked it on real reports, kept locally.~~ **Replaced by OD-036, 23 Dec 2026.** No check on real reports has been made; limit 5 above stands as a later check.
 4. The variants of H-A, H-B, M-A and M-B below are closed too. **State: the fixes and their tests (`STORY-108.hold-variants`) are on `main` and pass, with the rules below; security re-tested them (`docs/security/STORY-117_RETEST.md`, 25 Dec 2026).** A variant counts as closed when security has re-tested it, and condition 1 is not met while any is open. They are stated as the security re-review wrote them
