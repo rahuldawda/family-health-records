@@ -347,17 +347,23 @@ export function AppRoot() {
 
   // FS-1 gate (STORY-100): a signed-in person whose age is not confirmed lands on "About you" before anything else. If the check fails the person stays
   // on the waiting screen with a retry; nothing of the family is drawn.
+  // Each run of the checks has a number. An answer that comes back after a newer run began, or after the sign-out, chooses no screen: it can be another account's.
+  const enterRun = useRef(0);
   // After About you: read the look; a person who has not chosen one meets CM-1 (on the gate screen, in the Standard scale) before Home.
   const afterAbout = useCallback(async (u: ReturnType<typeof newUiMode>) => {
+    const run = enterRun.current;
     await u.load();
+    if (!signedInRef.current || run !== enterRun.current) return;
     if (u.state().needsSetup) { setPick(null); setLookSetup(true); setScreen('gate'); } else { setLookSetup(false); setScreen('home'); }
   }, []);
 
   const showAgreeAgain = useCallback(async (c: AgreeAgainResult, u: ReturnType<typeof newUiMode>) => {
     const check = agreeCheck.current;
+    const run = enterRun.current;
     await u.load(); // the consent screens come in the look the person chose (STORY-110 AC1)
     const tk = await accessToken();
     const fam = tk ? await familyApi.loadFamilyRows(tk).catch(() => null) : null;
+    if (run !== enterRun.current) return; // newer checks have begun, maybe another account's
     if (!signedInRef.current || agreeCheck.current !== check) return; // the session ended meanwhile: its step is not set up for the next one
     const isOwner = !!(fam && fam.ok && fam.memberships.find((m) => m.account_id === accountIdFromToken(tk ?? ''))?.role === 'owner');
     if (c.decision === 'update') setUpdateNeeded({ familyCanSee: c.familyCanSee, isOwner });
@@ -366,38 +372,41 @@ export function AppRoot() {
   }, []);
 
   const enterApp = useCallback(async () => {
+    const run = ++enterRun.current;
+    const over = () => !signedInRef.current || run !== enterRun.current; // asked after every wait below
     setLookSetup(false); setLookOpen(false); setPick(null);
     setGate({ failed: false }); setDeletion(null); setReconsent(null); setUpdateNeeded(null); setAskLater(null); setAside(null); setDataRow(null); setNewOwner(null); setCanDelete(false); setScreen('gate');
     // the generation of the saved copy when this sign-in began: a sign-out (a wipe) meanwhile makes this start stale, so it opens nothing and sets no account (STORY-080)
     const rt0 = await offlineRuntime; const seen = rt0?.session.generation();
     const token = await accessToken();
-    if (!signedInRef.current) return;
+    if (over()) return;
     // The saved emergency cards: a pending wipe is finished, a different account's copy is wiped, before anything of the account is drawn (STORY-080 AC4, AC6).
     const me = token ? accountIdFromToken(token) : null;
     let savedCopy: 'ready' | 'empty' | 'unavailable' | null = null;
-    if (me) { const rt = await offlineRuntime; if (rt) savedCopy = await rt.session.start(me, seen).catch(() => 'empty' as const); }
-    if (!signedInRef.current) return;
+    if (me) { const rt = await offlineRuntime; if (over()) return; if (rt) savedCopy = await rt.session.start(me, seen).catch(() => 'empty' as const); }
+    if (over()) return;
     // No connection and a saved copy: Home with the emergency card from that copy; nothing of the gate can be read (design EC-1, offline cold start).
     const reachHomeOffline = async () => {
       if (!me || !mayEnterOffline({ phoneOnline: await phoneOnline(), savedCopy })) return false;
       const local = await offlineLocal.load(me);
+      if (over()) return true;
       setOfflineOnly({ look: local.look ?? 'standard', own: local.ownProfileId }); setLookSetup(false); setScreen('home'); return true;
     };
     // A deletion request under way comes first (STORY-088 AC12): nothing of the family is drawn, and a status that cannot be read never opens the family.
     const st = token ? await familyApi.deletionStatus(token) : null;
-    if (!signedInRef.current) return;
+    if (over()) return;
     const after = afterSignIn(st);
-    if (after === 'retry') { if (!(await reachHomeOffline())) setGate({ failed: true }); return; }
+    if (after === 'retry') { if (!(await reachHomeOffline()) && !over()) setGate({ failed: true }); return; }
     if (after !== 'family' && st) { setDeletion({ keep: 'idle', canKeep: after === 'pending', deleteBy: st.delete_by ?? '', cancelUntil: st.cancel_until ?? '', backupsGoneBy: st.backups_gone_by ?? '' }); return; }
     const r = token ? await familyApi.getAboutYou(token) : null;
-    if (!signedInRef.current) return;
-    if (!r || !r.ok) { if (!(await reachHomeOffline())) setGate({ failed: true }); return; }
+    if (over()) return;
+    if (!r || !r.ok) { if (!(await reachHomeOffline()) && !over()) setGate({ failed: true }); return; }
     if (r.about.confirmed) {
       // STORY-110 AC1: asked before Home. A check that fails (an error, or no answer in time) opens the app as it does offline; it records nothing and is made again later.
       const check = createAgreeAgainCheck({ read: async () => { const tk = await accessToken(); return tk ? familyApi.consentState(tk) : null; } });
       agreeCheck.current = check;
       const c = await check.start();
-      if (!signedInRef.current) return;
+      if (over()) return;
       if (c && c.decision !== 'none') await showAgreeAgain(c, uiRef.current); else await afterAbout(uiRef.current);
       void syncGroup(); return;
     }
@@ -456,9 +465,11 @@ export function AppRoot() {
 
   async function saveAbout(v: { full_name: string; date_of_birth: string }) {
     setAbout((a) => ({ ...a, status: 'saving' }));
+    const run = enterRun.current; // an answer that arrives after the next account's checks began is nobody's: it neither moves them nor signs them out
     // '' when the token expired and could not be refreshed: nothing is sent (the server's 401 would read as "the account is gone")
     const token = await accessToken();
     const r = token ? await saveAboutReadBack(familyApi, token, v) : { ok: false as const, status: 0, code: 'offline' as const };
+    if (run !== enterRun.current) return;
     if (r.ok && r.status === 'saved') { setScreen('gate'); await afterAbout(uiRef.current); return; }
     if (r.ok) {
       // Under 18: the server has already deleted the account. Clear the sign-in on the phone first, then draw the refusal (nothing typed is kept).
@@ -709,6 +720,8 @@ export function AppRoot() {
     // Still busy while it is saved, so Back cannot leave the consent screens.
     if (r.status === 'joined') await acknowledgeAfterJoin();
     setJoinBusy(false);
+    // a slower sign-in ended first: a join that fails moves nobody and opens nothing over the live session
+    if (signedInRef.current && r.status !== 'joined' && r.status !== 'member') { setInvite(clearInvite); return; }
     if (r.status === 'joined') { setInvite(clearInvite); signedInNow(); }
     // signed in, and no step before Home has run yet: the same path as any sign-in, and "already a member" waits for it like a tapped link
     else if (r.status === 'member') { setInvite(clearInvite); setHeld({ token, bound: true }); signedInNow(); }
@@ -721,12 +734,15 @@ export function AppRoot() {
   async function keepAccount() {
     if (keeping.current) return;
     keeping.current = true;
+    const run = enterRun.current;
     setDeletion((d) => (d ? { ...d, keep: 'busy' } : d));
     try {
       const token = await accessToken();
       const r = token ? await keepDeletedAccount({ cancel: () => familyApi.cancelDeletion(token), status: () => familyApi.deletionStatus(token) }) : 'failed';
+      if (run !== enterRun.current) return;
       if (r !== 'ok' || afterKeep() !== 'consent') { setDeletion((d) => (d ? { ...d, keep: r === 'offline' ? 'offline' : 'failed' } : d)); return; }
       const fam = await familyApi.loadFamilyRows(token).catch(() => null);
+      if (run !== enterRun.current) return;
       const isOwner = !!(fam && fam.ok && fam.memberships.find((m) => m.account_id === accountIdFromToken(token ?? ''))?.role === 'owner');
       setDeletion(null); setReconsent({ isOwner, memberCount: fam && fam.ok ? fam.memberships.length : 0, familyCanSee: false, withdrewBefore: true, kept: true, busy: false, error: null, seq: 0 });
     } finally { keeping.current = false; }
@@ -734,13 +750,16 @@ export function AppRoot() {
   // The person agrees again (CN-1 to CN-3); the server records both consents, then the gate runs as for any sign-in. `consent_missing`: the texts changed, so the check is made again.
   async function recordAgain() {
     setReconsent((g) => (g ? { ...g, busy: true, error: null } : g));
+    const run = enterRun.current;
     const token = await accessToken().catch(() => '');
     const r = token
       ? await agreeAgain({ record: () => familyApi.recordConsentAgain(token, { privacyTextVersion: TEXT_VERSIONS.privacy_notice, familyTextVersion: TEXT_VERSIONS.family_visibility }), consent: () => backend.myPrivacyConsent(token) }, TEXT_VERSIONS.privacy_notice)
       : { ok: false as const, code: 'failed' as const };
+    if (run !== enterRun.current) return;
     if (r.ok) { setReconsent(null); void enterApp(); return; }
     if (r.code === 'consent_missing' || r.code === 'consent_outdated') {
       const c = await agreeCheck.current?.recheckNow();
+      if (run !== enterRun.current) return;
       // `consent_outdated`: a newer text replaced this app's, whether or not the check gets an answer.
       if (c?.decision === 'update' || r.code === 'consent_outdated') { const familyCanSee = c ? c.familyCanSee : reconsent?.familyCanSee ?? false; setReconsent(null); setUpdateNeeded({ familyCanSee, isOwner: reconsent?.isOwner ?? false }); return; }
     }
