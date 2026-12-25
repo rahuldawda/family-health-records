@@ -1,10 +1,11 @@
 // STORY-067 AC10: the web deploy publishes /.well-known/assetlinks.json and checks the live file. Reads the workflows, runs the writer and runs the check
 // against made-up answers. No deploy and no network. The fingerprint is made up.
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
+import { RELEASE_PACKAGE_ID } from '../../apps/mobile/package-id.ts';
 import { checkAssetlinks } from '../check-assetlinks.ts';
 import { loadWorkflow, repoRoot, type Step } from './helpers/workflow.ts';
 
@@ -25,7 +26,8 @@ function write(env: Record<string, string>) {
   const dir = mkdtempSync(join(tmpdir(), 'story067-al-'));
   temps.push(dir);
   const r = spawnSync(process.execPath, [resolve(repoRoot, 'apps/mobile/scripts/write-assetlinks.ts'), dir], { env: { PATH: process.env['PATH'] ?? '', ...env }, encoding: 'utf8' });
-  return { ...r, written: existsSync(join(dir, '.well-known/assetlinks.json')) };
+  const file = join(dir, '.well-known/assetlinks.json');
+  return { ...r, written: existsSync(file), text: existsSync(file) ? readFileSync(file, 'utf8') : '' };
 }
 
 describe('STORY-067 AC10 deploy-web.yml publishes the App Link file', () => {
@@ -56,6 +58,11 @@ describe('STORY-067 AC10 deploy-web.yml publishes the App Link file', () => {
   it('STORY-067 AC10 with the link off, a production deploy checks that the old file is gone', () => {
     const run = deploy[at(deploy, 'node ops/check-assetlinks.ts --off')]!.run!;
     expect(run.indexOf('!= "production"')).toBeLessThan(run.indexOf('--off'));
+  });
+  it('STORY-067 AC10 with the settings, the file names the release package id from the app config', () => {
+    const r = write({ [NAME]: FP, EXPO_PUBLIC_WEB_ORIGIN: 'https://fhr.example.test' });
+    expect(r.status, r.stderr).toBe(0);
+    expect(JSON.parse(r.text)[0].target).toMatchObject({ package_name: RELEASE_PACKAGE_ID, sha256_cert_fingerprints: [FP] });
   });
   it('STORY-067 AC10 not set: nothing is written and the log says the link is off', () => {
     const r = write({});
