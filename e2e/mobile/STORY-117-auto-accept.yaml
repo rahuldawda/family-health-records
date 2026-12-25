@@ -165,10 +165,14 @@ tags:
       ID: disclaimer-footer
 - assertNotVisible:
     id: trends-row-NON_HDL_C
-- runFlow:
-    file: subflows/find-on-home.yaml
-    env:
-      ID: trends-row-CHOL_TOTAL
+# Centred before the tap: the search above ends at the foot of the list, and a row found on the way back up can stand with only its lower edge on screen, under the status bar,
+# where the tap does not reach the app (run 51728448837: the row's bounds were [16,0][304,34] and no chart opened).
+- scrollUntilVisible:
+    element:
+      id: trends-row-CHOL_TOTAL
+    direction: UP
+    timeout: 60000
+    centerElement: true
 - assertVisible:
     id: trends-row-CHOL_TOTAL
     text: "(?s).*212.*Unverified.*"
