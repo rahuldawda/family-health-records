@@ -29,6 +29,9 @@ export function ReviewCard(p: { look: 'standard' | 'calm'; choice?: PersonChoice
   // after a change of person, what was kept for the last one is not used
   const counts: Counts = counts0 && counts0.personId === personId ? counts0 : personId && known ? { personId, ...known } : null;
   const [again, setAgain] = useState(0);
+  // "Try again" on its way, for this person: the box stays until the answer, so that nothing below it moves twice
+  const [retrying, setRetrying] = useState<string | null>(null);
+  const busy = retrying === personId && p.online;
   const getToken = p.token;
   // a read made while an answer is on its way could be counted twice with it: it waits for the answer (the kept count is drawn meanwhile)
   const sending = useSyncExternalStore(countsSending.subscribe, countsSending.sending, countsSending.sending);
@@ -40,9 +43,10 @@ export function ReviewCard(p: { look: 'standard' | 'calm'; choice?: PersonChoice
       const token = await getToken();
       const r = token ? await reviewApi.counts(token, personId) : null;
       if (!live) return;
+      setRetrying(null);
       if (r && r.ok) { cacheCounts(personId, { waiting: r.waiting, checked: r.checked }); setCounts({ personId, waiting: r.waiting, checked: r.checked }); }
       else { log('review_load_failed'); if (!cachedCounts(personId)) setCounts({ personId, failed: true }); } // a read that could not be made changes nothing already drawn
-    })().catch(() => { if (live && !cachedCounts(personId)) setCounts({ personId, failed: true }); });
+    })().catch(() => { if (!live) return; setRetrying(null); if (!cachedCounts(personId)) setCounts({ personId, failed: true }); });
     return () => { live = false; };
   }, [personId, getToken, p.online, again, sending]);
   const emptyFor = counts && !('failed' in counts) && counts.waiting + counts.checked === 0 ? counts.personId : null;
@@ -67,7 +71,7 @@ export function ReviewCard(p: { look: 'standard' | 'calm'; choice?: PersonChoice
       <View testID="review-card" accessibilityRole="summary" style={frame}>
         <Text testID="review-card-title" accessibilityRole="header" style={[sc.heading, { color: c.onSurface }]}>{t('review.card.title')}</Text>
         <View testID="review-card-error"><Banner error>{t('common.loadFailed')}</Banner></View>
-        <Button kind="outlined" testID="review-card-retry" label={t('common.tryAgain')} onPress={() => { setCounts(null); setAgain((n) => n + 1); }} />
+        <Button kind="outlined" testID="review-card-retry" label={t('common.tryAgain')} disabled={busy} onPress={() => { if (!busy) { setRetrying(personId); setAgain((n) => n + 1); } }} />
       </View>
     );
   }

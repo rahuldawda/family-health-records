@@ -57,18 +57,21 @@ export function ReviewHost(p: ReviewHostProps) {
   const screen: ScreenName = state.view === 'rest' && state.rest ? 'reportChecked' : (state.view === 'check' || state.view === 'unreadable') && current ? (state.view === 'unreadable' && person && mayAnswer(person.id) ? 'unreadableRow' : 'checkValue') : 'valuesToCheck';
   const { onScreen } = p;
   useEffect(() => { onScreen(screen); }, [screen, onScreen]);
+  // A slow save can end after the review was left another way (Back again, a tab): the close it was waiting to make is then nobody's (OD-046)
+  const gone = useRef(false);
+  useEffect(() => { gone.current = false; return () => { gone.current = true; }; }, []);
+  const leaveThen = (go: () => void) => () => { const then = () => { if (!gone.current) go(); }; void store.leave().then(then, then); };
   // the system Back: a value goes back to the list (the held answer is sent first), the list goes back to where it was opened
-  const { backRef } = p;
+  const { backRef, onClose } = p;
   useEffect(() => {
     if (!backRef) return;
     backRef.current = () => { if (state.view !== 'list') { void store.back(); return true; }
       // OD-046: an answer still held goes first, as with the Back on the screen, so that Home is drawn with the count the server has
-      if (store.held()) { void store.leave().then(p.onClose, p.onClose); return true; }
+      if (store.held()) { const then = () => { if (!gone.current) onClose(); }; void store.leave().then(then, then); return true; }
       return false; };
     return () => { backRef.current = null; };
-  }, [backRef, state.view, store, p.onClose]);
+  }, [backRef, state.view, store, onClose]);
 
-  const leaveThen = (go: () => void) => () => { void store.leave().then(go, go); };
   const canAnswer = person !== undefined && role !== 'loading' && role !== null && mayAnswer(person.id);
   if (!personId || state.status === 'idle') return <ValuesToCheck state={{ ...state, status: 'loading' }} store={store} personName={personName} forName={forName} canAnswer={false} online={p.online} onBack={leaveThen(p.onClose)} onDone={leaveThen(p.onClose)} onSeeTrends={leaveThen(p.onSeeTrends)} footer={p.footer} />;
   if (state.view === 'rest' && state.rest) return <ReportChecked state={state} store={store} footer={p.footer} />;
