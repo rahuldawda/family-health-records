@@ -172,6 +172,9 @@ Before it goes on, all of these must be true. State on 25 Dec 2026 (branch `feat
   sentences hold nothing, each only as a whole line. These forms are UNVERIFIED: the fixtures print none and no public sample report could be opened. A slogan, "Centre: <name>", a method printed
   inside the test-name column and free prose between panels still hold.
 
+**Report titles.** The titles written out in `REPORT_TITLES` (known-context.ts; "Lab Report", "Diagnostic Report", "Medical Report", "Patient Report" and fourteen more) hold nothing as a whole line above the first table of a page, and only there. A closed list: a
+word more holds. They end no hold from an earlier page and say nothing of the sample, which holds by its own line, heading or cell.
+
 **One known part never makes the line known** (security M-B2, 25 Dec 2026). Every recogniser reads the whole line: beside a sample label, a page number, a telephone number or web address, a
 laboratory's name or a signature, everything else must be known too, and a line with a letter other than A to Z is not known. Still free by their nature, and so not closed: the other words of an
 address, of a laboratory's name and of a doctor's name (a person, material or old-paper word is refused where listed), the note under a row (refused only when it speaks of time, results, control
