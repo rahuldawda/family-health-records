@@ -1141,7 +1141,7 @@ group_a12_save_values() { a7_prepare; s5a12_checks; }
 # STORY-117 (values the app is sure of go into the chart without a check): the driver e2e/mobile/STORY-117-auto-accept.sh; only the environment around it is here. It adds through the picker too.
 s117_checks() {
   local failed="" ashim mshim dname
-  local -x FLOW_TIMEOUT=360
+  local -x FLOW_TIMEOUT=600 # one flow adds a report and corrects a value: past 360 s at font scale 1.0 (run 51735556961, exit 124 at its last save)
   ashim="$(a7_adb_shim)"; mshim="$(a7_maestro_shim)"
   export MAESTRO_OUT APP_ID FHR_REPO_ROOT="$(pwd)" PKG="${APP_ID}"
   export PSQL="psql ${SUPABASE_DB_URL}"

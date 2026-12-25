@@ -48,27 +48,25 @@ tags:
       id: home-title
     timeout: 20000
 # the doubtful value waits: Home counts one, and the one in "Values to check" is non-HDL cholesterol
-- runFlow:
-    file: subflows/find-on-home.yaml
-    env:
-      ID: review-card-count
+- scrollUntilVisible:
+    element:
+      id: review-card-check
+    direction: DOWN
+    timeout: 30000
 - assertVisible:
     id: review-card-count
     text: "1 value to check"
-- runFlow:
-    file: subflows/find-on-home.yaml
-    env:
-      ID: review-card-check
 - tapOn:
     id: review-card-check
 - extendedWaitUntil:
     visible:
       id: review-start
     timeout: 30000
-- runFlow:
-    file: subflows/find-on-home.yaml
-    env:
-      ID: review-size
+- scrollUntilVisible:
+    element:
+      id: review-size
+    direction: DOWN
+    timeout: 30000
 - assertVisible:
     id: review-size
     text: "1 value to check in 1 report"
@@ -85,10 +83,11 @@ tags:
 - assertVisible:
     id: review-read-name
     text: "Non-HDL cholesterol"
-- runFlow:
-    file: subflows/find-on-screen.yaml
-    env:
-      ID: review-read-value
+- scrollUntilVisible:
+    element:
+      id: review-read-value
+    direction: DOWN
+    timeout: 30000
 - assertVisible:
     id: review-read-value
     text: "170"
@@ -129,46 +128,30 @@ tags:
             id: trends-all-title
           direction: UP
           timeout: 60000
-- runFlow:
-    file: subflows/find-on-home.yaml
-    env:
-      ID: trends-row-TG
+# one pass down the list in the order it is drawn (by name): non-HDL cholesterol would stand between LDL and total cholesterol, so it is looked for around that place. The driver reads the rows too.
+- scrollUntilVisible:
+    element:
+      id: trends-row-HDL_C
+    direction: DOWN
+    timeout: 30000
 - assertNotVisible:
     id: trends-row-NON_HDL_C
-- runFlow:
-    file: subflows/find-on-home.yaml
-    env:
-      ID: trends-row-HDL_C
+- scrollUntilVisible:
+    element:
+      id: trends-row-LDL_C
+    direction: DOWN
+    timeout: 30000
 - assertNotVisible:
     id: trends-row-NON_HDL_C
-- runFlow:
-    file: subflows/find-on-home.yaml
-    env:
-      ID: trends-row-LDL_C
+# Centred before the tap: a row with only its lower edge on screen stands under the status bar, where the tap does not reach the app (run 51728448837: bounds [16,0][304,34], no chart opened).
+- scrollUntilVisible:
+    element:
+      id: trends-row-CHOL_TOTAL
+    direction: DOWN
+    timeout: 30000
+    centerElement: true
 - assertNotVisible:
     id: trends-row-NON_HDL_C
-- runFlow:
-    file: subflows/find-on-home.yaml
-    env:
-      ID: trends-row-VLDL_C
-- assertNotVisible:
-    id: trends-row-NON_HDL_C
-- runFlow:
-    file: subflows/find-on-home.yaml
-    env:
-      ID: trends-row-CHOL_TOTAL
-- assertNotVisible:
-    id: trends-row-NON_HDL_C
-- runFlow:
-    file: subflows/find-on-home.yaml
-    env:
-      ID: disclaimer-footer
-- assertNotVisible:
-    id: trends-row-NON_HDL_C
-- runFlow:
-    file: subflows/find-on-home.yaml
-    env:
-      ID: trends-row-CHOL_TOTAL
 - assertVisible:
     id: trends-row-CHOL_TOTAL
     text: "(?s).*212.*Unverified.*"
@@ -178,44 +161,41 @@ tags:
     visible:
       id: trend-title
     timeout: 60000
-- runFlow:
-    file: subflows/find-on-home.yaml
-    env:
-      ID: trend-latest-chip-unverified
+- scrollUntilVisible:
+    element:
+      id: trend-latest-chip-unverified
+    direction: DOWN
+    timeout: 30000
 - assertVisible:
     id: trend-latest-chip-unverified
-- runFlow:
-    file: subflows/find-on-home.yaml
-    env:
-      ID: trend-chart-1
-- runFlow:
-    file: subflows/find-on-home.yaml
-    env:
-      ID: trend-point-.*
+- scrollUntilVisible:
+    element:
+      id: trend-point-.*
+    direction: DOWN
+    timeout: 30000
+    centerElement: true
 - assertVisible:
     id: trend-point-.*
     text: ".*212.*unverified.*"
 # AC4: corrected with a reason from the chart point
-- runFlow:
-    file: subflows/find-on-home.yaml
-    env:
-      ID: trend-point-.*
 - tapOn:
     id: trend-point-.*
 - extendedWaitUntil:
     visible:
       id: trend-details
     timeout: 15000
-- runFlow:
-    file: subflows/find-on-home.yaml
-    env:
-      ID: trend-detail-unverified-.*
+- scrollUntilVisible:
+    element:
+      id: trend-detail-unverified-.*
+    direction: DOWN
+    timeout: 30000
 - assertVisible:
     id: trend-detail-unverified-.*
-- runFlow:
-    file: subflows/find-on-home.yaml
-    env:
-      ID: trend-change-.*
+- scrollUntilVisible:
+    element:
+      id: trend-change-.*
+    direction: DOWN
+    timeout: 30000
 - assertVisible:
     id: trend-change-.*
     text: ".*212 mg/dL.*"
@@ -229,33 +209,37 @@ tags:
     notVisible:
       id: value-loading
     timeout: 30000
-- runFlow:
-    file: subflows/find-on-home.yaml
-    env:
-      ID: value-read-value
+- scrollUntilVisible:
+    element:
+      id: value-read-value
+    direction: DOWN
+    timeout: 30000
 - assertVisible:
     id: value-read-value
     text: "212"
-- runFlow:
-    file: subflows/find-on-home.yaml
-    env:
-      ID: value-read-unverified-chip-unverified
+- scrollUntilVisible:
+    element:
+      id: value-read-unverified-chip-unverified
+    direction: DOWN
+    timeout: 30000
 - assertVisible:
     id: value-read-unverified-chip-unverified
-- runFlow:
-    file: subflows/find-on-home.yaml
-    env:
-      ID: value-correct
+- scrollUntilVisible:
+    element:
+      id: value-correct
+    direction: DOWN
+    timeout: 30000
 - tapOn:
     id: value-correct
 - extendedWaitUntil:
     visible:
       id: correct-title
     timeout: 15000
-- runFlow:
-    file: subflows/find-on-home.yaml
-    env:
-      ID: correct-field
+- scrollUntilVisible:
+    element:
+      id: correct-field
+    direction: DOWN
+    timeout: 30000
 - tapOn:
     id: correct-field
 - eraseText: 20
@@ -270,10 +254,11 @@ tags:
     visible:
       id: reason-title
     timeout: 15000
-- runFlow:
-    file: subflows/find-on-home.yaml
-    env:
-      ID: reason-option-other
+- scrollUntilVisible:
+    element:
+      id: reason-option-other
+    direction: DOWN
+    timeout: 30000
 - tapOn:
     id: reason-option-other
 - runFlow:
@@ -334,19 +319,21 @@ tags:
 - assertNotVisible:
     id: trend-point-.*
     text: ".*unverified.*"
-- runFlow:
-    file: subflows/find-on-home.yaml
-    env:
-      ID: trend-latest
+- scrollUntilVisible:
+    element:
+      id: trend-latest
+    direction: UP
+    timeout: 30000
 - assertVisible:
     id: trend-latest
     text: ".*207\\.35.*"
 - assertNotVisible:
     id: trend-latest-chip-unverified
-- runFlow:
-    file: subflows/find-on-home.yaml
-    env:
-      ID: trend-back
+- scrollUntilVisible:
+    element:
+      id: trend-back
+    direction: UP
+    timeout: 30000
 - tapOn:
     id: trend-back
 - runFlow:
