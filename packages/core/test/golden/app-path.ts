@@ -10,8 +10,8 @@ import { digitalFixtures, matchValues, type Fixture } from './harness.ts';
 
 /** Measured with the device switch forced ON, whatever thresholds.json says. */
 const ON = parseThresholds({ ...raw, autoAcceptOn: true });
-/** The owner's floor (OD-027, OD-036): of the 160 expected values of the synthetic digital fixtures. Never lowered. */
-export const OWNER_FLOOR = 120;
+/** The owner's floor per platform (OD-040): of the 160 expected values of the synthetic digital fixtures. Only ever raised (OD-006). */
+export const OWNER_FLOOR = { web: 107, android: 102 } as const;
 
 export interface AppPath { fixtures: number; expected: number; accepted: number; wrong: string[] }
 

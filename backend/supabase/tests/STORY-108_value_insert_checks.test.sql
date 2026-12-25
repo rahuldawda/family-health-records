@@ -4,7 +4,7 @@ select plan(20);
 \ir fixtures/rls_fixture.psql
 \ir fixtures/rls_documents.psql
 create function pg_temp.id(p text) returns uuid language sql immutable as $f$ select ('00000000-0000-0000-0000-0000000000' || p)::uuid $f$;
-select is((select auto_accept_enabled from app.settings), false, 'STORY-108 auto-accept ships off until the owner has answered');
+select is((select auto_accept_enabled from app.settings), true, 'STORY-117 OD-040 the switch is on after migration 20261222110000');
 -- the switch on for the rest of this file, so that each check is proved by itself
 update app.settings set auto_accept_enabled = true;
 update public.documents set doc_type = 'lab_report', doc_date = date '2026-03-12' where id = pg_temp.id('d3');

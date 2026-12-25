@@ -273,7 +273,7 @@ select pg_temp.unmark('d3');
 select is(pg_temp.as_upd('a1', $$update public.documents set doc_type = 'bill' where id = '00000000-0000-0000-0000-0000000000d3'$$) || '|' || (select count(*)::int from public.lab_values where document_id = pg_temp.id('d3') and taken_on is not null), 'rows:1|0', 'STORY-059 date: an edit that does not touch the date does not touch taken_on');
 -- ---------- P-M1: the server switch for auto_accepted values
 select pg_temp.seed_doc('d3'); update public.documents set status = 'uploading' where id in (pg_temp.id('d3'), pg_temp.id('d1'), pg_temp.id('d5'));
-select is(pg_temp.svc('select auto_accept_enabled::text from app.settings'), 'false', 'STORY-059 P-M1: after migration 20261222080000 the stored switch is off');
+select is(pg_temp.svc('select auto_accept_enabled::text from app.settings'), 'true', 'STORY-059 P-M1: after migration 20261222110000 the stored switch is on');
 update app.settings set auto_accept_enabled = false; -- this block tests the off state, so it starts there
 select is(pg_temp.svc('select auto_accept_enabled::text from app.settings'), 'false', 'STORY-059 P-M1: the switch reads off once the service role has turned it off');
 select is((select count(*)::int from app.settings), 1, 'STORY-059 P-M1: app.settings holds one row');
