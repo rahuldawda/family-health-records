@@ -103,25 +103,29 @@ YAML
 - extendedWaitUntil: { visible: { id: review-no, enabled: true }, timeout: 60000 }
 - tapOn: { id: review-no }
 - extendedWaitUntil: { visible: { id: review-change }, timeout: 15000 }
-- hideKeyboard
 YAML
     diag_open no-change-it || rc=1
 
     seed_b "seed-trends${calm}"
-    diag_flow_file << 'YAML'
-- runFlow: { file: subflows/sign-in-as.yaml, env: { WHO: owner } }
-- runFlow: { file: subflows/open-trends.yaml }
-- scrollUntilVisible: { element: { id: trends-more }, direction: DOWN, timeout: 60000 }
-- tapOn: { id: trends-more }
-- scrollUntilVisible: { element: { id: trends-search }, direction: DOWN, timeout: 30000 }
-YAML
+    {
+      echo '- runFlow: { file: subflows/sign-in-as.yaml, env: { WHO: owner } }'
+      echo '- runFlow: { file: subflows/open-trends.yaml }'
+      if [ "${DIAG_LOOK}" = calm ]; then
+        echo '- scrollUntilVisible: { element: { id: trends-more }, direction: DOWN, timeout: 60000 }'
+        echo '- tapOn: { id: trends-more }'
+      fi
+      echo '- scrollUntilVisible: { element: { id: trends-search }, direction: DOWN, timeout: 60000 }'
+    } | diag_flow_file
     diag_open trends || rc=1
 
-    seed_b "seed-emergency-${DIAG_LOOK}"
+    # the owner alone with one card; for Calm the look is set in the database
+    seed_b seed-emergency-alone
+    [ "${DIAG_LOOK}" != calm ] || psql "${SUPABASE_DB_URL}" -q -c "update public.accounts set ui_mode = 'calm', ui_mode_chosen_at = now()"
     diag_flow_file << 'YAML'
-- runFlow: { file: subflows/sign-in-as.yaml, env: { WHO: brother } }
+- runFlow: { file: subflows/sign-in-as.yaml, env: { WHO: owner } }
 - runFlow: { file: subflows/find-on-home.yaml, env: { ID: home-emergency } }
 - tapOn: { id: home-emergency }
+- extendedWaitUntil: { visible: { id: ec-card }, timeout: 15000 }
 - runFlow: { file: subflows/find-on-home.yaml, env: { ID: ec-edit } }
 - tapOn: { id: ec-edit }
 - extendedWaitUntil: { visible: { id: ec-form }, timeout: 15000 }
@@ -134,7 +138,6 @@ YAML
 - runFlow: subflows/open-family.yaml
 - tapOn: { id: family-add }
 - extendedWaitUntil: { visible: { id: add-title }, timeout: 15000 }
-- hideKeyboard
 YAML
     diag_open add-person || rc=1
   done

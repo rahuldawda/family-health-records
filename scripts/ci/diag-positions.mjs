@@ -12,6 +12,7 @@ const nodes = () => { sh('rm -f /sdcard/p.xml; uiautomator dump /sdcard/p.xml');
 const [side, screen] = process.argv.slice(2);
 if (side !== 'compare') {
   sleep(3);
+  if (sh('dumpsys input_method | grep -o "mInputShown=[a-z]*"').startsWith('mInputShown=true')) { sh('input keyevent 4'); sleep(2); }
   let last = '';
   let fields = 0;
   for (let page = 0; page < 14; page += 1) {
@@ -40,19 +41,26 @@ if (side !== 'compare') {
     for (let p = 0; p < Math.min(m.length, f.length); p += 1) {
       const a = m[p].list; const b = f[p].list;
       focusM += a.filter((n) => n.focusable).length; focusF += b.filter((n) => n.focusable).length;
-      if (a.map((n) => n.key).join() !== b.map((n) => n.key).join()) { problems.push(`page ${p}: elements differ; main ${a.map((n) => n.key).join(' ')}; fix ${b.map((n) => n.key).join(' ')}`); continue; }
-      // after a scroll the whole page may sit a few px off: take that one shift out (from the elements' top edges), and report it
-      const d = a.map((n, i) => b[i].b[1] - n.b[1]).sort((x, y) => x - y);
-      const shift = p === 0 ? 0 : d[Math.floor(d.length / 2)] ?? 0;
+      // pair the elements by name, in order; what has no partner is listed with its bounds
+      const pairs = []; const only = { main: [], fix: [] };
+      for (let i = 0, j = 0; i < a.length || j < b.length;) {
+        if (a[i] && b[j] && a[i].key === b[j].key) { pairs.push([a[i], b[j]]); i += 1; j += 1; continue; }
+        const inB = a[i] ? b.findIndex((n, k) => k >= j && n.key === a[i].key) : -1;
+        if (a[i] && inB < 0) { only.main.push(a[i]); i += 1; } else if (b[j]) { only.fix.push(b[j]); j += 1; } else { only.main.push(a[i]); i += 1; }
+      }
+      for (const side_ of ['main', 'fix']) for (const n of only[side_]) problems.push(`page ${p}: only on ${side_}: ${n.key} ${JSON.stringify(n.b)}`);
+      // after a scroll, or a keyboard that was closed, the whole page may sit a few px off: take that one shift out, and report it
+      const d = pairs.map(([n, o]) => o.b[1] - n.b[1]).sort((x, y) => x - y);
+      const shift = p === 0 && s !== 'no-change-it' ? 0 : d[Math.floor(d.length / 2)] ?? 0;
       if (shift) shifts.push(`page ${p}: ${shift}`);
-      a.forEach((n, i) => {
+      for (const [n, other] of pairs) {
         compared += 1; if (n.field) fields += 1;
-        const o = b[i].b;
+        const o = other.b;
         const off = [o[0] - n.b[0], o[1] - n.b[1] - shift, o[2] - n.b[2], o[3] - n.b[3] - shift];
         // an element cut by the edge of the scroll area keeps that edge: compare its other edge only
-        const cut = p > 0 && shift && (off[1] === -shift || off[3] === -shift);
+        const cut = shift && (off[1] === -shift || off[3] === -shift);
         if (!cut && off.some((v) => Math.abs(v) > 1)) problems.push(`page ${p} ${n.key}: main ${JSON.stringify(n.b)} fix ${JSON.stringify(o)} (page shift ${shift})`);
-      });
+      }
     }
     if (focusM !== focusF) problems.push(`focusable elements main ${focusM}, fix ${focusF}`);
     if (!fields) problems.push('no text field was compared');
