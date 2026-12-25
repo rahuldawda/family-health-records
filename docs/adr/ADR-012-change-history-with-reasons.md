@@ -64,6 +64,10 @@ else `reason_required`. A code outside the action's list is `invalid_reason`.
 build: for each role, `auto_accepted`, `confirmed` and `rejected` to `pending` is refused by PATCH, by upsert on the same id and as the service role (the one exception is `restore_reading` of a value deleted while still `pending`, tested too); after each refusal a correction without a reason still
 answers `reason_required`. A client can still *add* a new `pending` value to its own open upload; that is a new row, and the value already in the chart still needs a reason to change.
 
+**One exception (STORY-117, 25 Dec 2026; approved by the team lead and security, 25 Dec 2026).** After a fault in accepting values by itself, the administrator can send values that are still
+`auto_accepted` (no person has confirmed or changed them) back to `pending` with `recall_auto_accepted`, database owner only (not the server role), for a period. Each gets a `recall_reading` history entry. From then on the value
+is a waiting one, so a person decides it with no reason. Every other way back stays refused.
+
 A `rejected` value can become `pending` only through `restore_reading`, and only when its history entry says it was `pending` when deleted, so it was never in a chart. The further trigger checks that entry.
 
 **A value whose report is in Trash or purged** (`source_deleted`): a value in a chart can still be corrected, deleted and restored. Today's guard refuses this, so it changes for the functions only; a direct

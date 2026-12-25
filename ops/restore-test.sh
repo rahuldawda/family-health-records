@@ -4,7 +4,7 @@
 # Takes a fresh dump through the same pipeline as the nightly backup, encrypts it to a THROWAWAY key generated here
 # (never BACKUP_AGE_RECIPIENTS, and no key that can decrypt stored dumps exists in CI), decrypts it, restores it
 # into RESTORE_TARGET_URL (a throwaway local Postgres) and checks two things:
-#   1. schema public has the same tables, with the same row count each, as the source the dump was taken from (an empty
+#   1. schemas public and app have the same tables, with the same row count each, as the source the dump was taken from (an empty
 #      table is fine; no table at all is not), and so have auth.users and auth.identities (the sign-ins: without them the
 #      restored rows belong to nobody who can sign in);
 #   2. the newest applied migration equals the newest migration file in main.
@@ -42,12 +42,12 @@ age-keygen -o "$key" > /dev/null || fail
 pub="$(age-keygen -y "$key")" || fail
 [ -n "$pub" ] || fail
 
-# One line "<table> <rows>" per table in schema public, and for auth.users and auth.identities. query_to_xml runs in the caller's transaction, so in the source
+# One line "<table> <rows>" per table in schema public, per table in schema app (as app.<table>), and for auth.users and auth.identities. query_to_xml runs in the caller's transaction, so in the source
 # session it counts in the exported snapshot.
 counts_sql="/* fhr:table-counts */
 select case n.nspname when 'public' then '' else n.nspname || '.' end || c.relname || ' ' || (xpath('/row/c/text()', query_to_xml(format('select count(*) as c from %I.%I', n.nspname, c.relname), false, true, '')))[1]::text
   from pg_class c join pg_namespace n on n.oid = c.relnamespace
- where (n.nspname = 'public' or (n.nspname = 'auth' and c.relname in ('users', 'identities')))
+ where (n.nspname in ('public', 'app') or (n.nspname = 'auth' and c.relname in ('users', 'identities')))
    and c.relkind in ('r', 'p') and not c.relispartition
  order by 1;"
 
@@ -94,13 +94,13 @@ st=("${PIPESTATUS[@]}")
 
 sql "$counts_sql" > "$work/restored.counts" || fail
 # The source must have at least one public table and both sign-in tables: a list that lacks them on both sides would compare equal.
-grep -qv '^auth\.' "$work/source.counts" || fail
+grep -qvE '^(auth|app)\.' "$work/source.counts" || fail
 grep -q '^auth\.users ' "$work/source.counts" && grep -q '^auth\.identities ' "$work/source.counts" || fail
 # A line found in only one of the two lists is a table that is missing, extra or has another row count. Only its name is printed.
 differing="$(sort "$work/source.counts" "$work/restored.counts" | uniq -u | sed 's/ [0-9]*$//' | sort -u)"
 if [ -n "$differing" ]; then
   printf 'FAIL\n'
-  printf '%s\n' "$differing" | sed -n 's/^\(\(auth\.\)\{0,1\}[A-Za-z0-9_]\{1,63\}\)$/table: \1/p'
+  printf '%s\n' "$differing" | sed -n 's/^\(\(auth\.\)\{0,1\}\(app\.\)\{0,1\}[A-Za-z0-9_]\{1,63\}\)$/table: \1/p'
   exit 1
 fi
 

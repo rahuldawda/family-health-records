@@ -174,6 +174,25 @@ of the gate still holds, and that turning it off and on again works.
 as `pending`. Values already stored as `auto_accepted` stay in the charts, marked "Unverified"; each can be corrected. No app update is needed. Turning it on again (`= true`) moves no value: what was
 saved while it was off stays in "Values to check". Tested by `STORY-117_auto_accept_on.test.sql` (AC5, AC6).
 
+**The way back after a fault (STORY-117).** When values were accepted that should not have been, send those of the period back to "Values to check" (SQL editor, as the database owner; no client role and
+not the server role can call it. Times with their zone, the end is not included; the test code is optional):
+
+1. Switch off first: `update app.settings set auto_accept_enabled = false;`
+2. `select public.recall_auto_accepted('2026-12-26 00:00+05:30', '2026-12-28 00:00+05:30');` or with a third argument, such as `'2093-3'`, for one test. It returns how many moved.
+3. Check what is still accepted from that period (the same two times; with a test code add `and v.marker_code = '...'`):
+
+   ```sql
+   select count(*) from public.lab_values v join app.auto_accepted a on a.lab_value_id = v.id
+    where v.verification_status = 'auto_accepted' and a.accepted_at >= '2026-12-26 00:00+05:30' and a.accepted_at < '2026-12-28 00:00+05:30';
+   ```
+
+   What is left belongs to a report in Trash or already purged: a waiting value there would be shown nowhere and would go with the report. Run step 2 again after a report is restored. For a purged
+   report, a person can still correct the value; only if it has to leave the charts, `update public.lab_values set verification_status = 'rejected' where id = '...';` (nobody is asked again and the
+   history gets no entry).
+
+A value a person has confirmed or corrected is never moved. Each moved value has a `recall_reading` entry in the change history, which "Download my data" shows; the family's activity log gets none
+(it would name "a former member"). Migration `20261222111000`; tested by `STORY-117_recall.test.sql`.
+
 ## 7. What changed in code, and the protected tests
 
 - `packages/core/src/extraction/thresholds.json`: floors above. No code constant.
