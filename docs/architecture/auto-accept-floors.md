@@ -177,6 +177,9 @@ laboratory's name or a signature, everything else must be known too, and a line 
 address, of a laboratory's name and of a doctor's name (a person, material or old-paper word is refused where listed), the note under a row (refused only when it speaks of time, results, control
 or patient), and long sentences at the foot of a page or on a page without rows, which are not looked at.
 
+**Two columns.** A line that is not known as a whole is known when every cell of it (set apart by a column gap or a "|") is known on its own, for where it stands. A cell that ends in a label
+or a joining word does not stand alone, and a test's name that could be half of another is no heading here. "Sample: Serum" with words in a second column still holds the whole file.
+
 **Why the rule on lines above a row runs in the apps' read only** (`readLayouts`, which both apps use; team lead's decision, 25 Dec 2026). It is a whole-read rule like `certain-file.ts`: it needs
 the patient's name from the whole file, and nothing in the apps saves a value by any other read. **The STORY-013 golden floor (`extractValues`, at least 75 percent of the expected values) does not
 see this rule.** Run for every caller of the parser, an earlier build of it accepted 115 of 160 there, under that floor of 120: two rows of `fx14` page 2 (a summary under a sentence) and four of

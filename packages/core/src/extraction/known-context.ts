@@ -186,7 +186,7 @@ const NEXT_LABEL = /\s(?:patient|name|age|sex|gender|ref\.?|referred|report|coll
 const MONTH_NAME = '(?:jan|feb|mar|apr|may|june?|july?|aug|sep|sept|oct|nov|dec|january|february|march|april|august|september|october|november|december)';
 const ONE_DATE = `(?:\\d{1,4}[-/.]\\d{1,2}[-/.]\\d{2,4}|\\d{1,2}(?:st|nd|rd|th)?[- /]?${MONTH_NAME}[-, /]*\\d{2,4}|${MONTH_NAME} \\d{1,2},? \\d{4})`;
 const ONE_TIME = '(?:\\d{1,2}[:.]\\d{2}(?::\\d{2})?(?: ?(?:am|pm|hrs|hours|ist))*)';
-const AFTER_WHEN = new RegExp(`^(?:$|${ONE_DATE}(?:(?:\\s*[,|/-]?\\s*(?:at |time ?:? ?)?|T)${ONE_TIME})?|${ONE_TIME}|(?:[a-z]{1,4}[ /-]?)?\\d[\\w/-]*)\\.?$`, 'i');
+const AFTER_WHEN = new RegExp(`^(?:$|${ONE_DATE}(?:(?:\\s*[,|/-]?\\s*(?:at |time ?:? ?)?|T)${ONE_TIME})?|${ONE_TIME}|(?:(?!(?:${MONTH_NAME}|old|last|prev|year|week|day)(?![a-z]))[a-z]{1,4}[ /-]?)?\\d[\\w/-]*)\\.?$`, 'i');
 /** What stands behind a sample label is blood, or a date or a number. */
 function labelSaysBlood(said: string, needsValue: boolean): boolean {
   said = said.replace(/^[\s:=;|(\u2013\u2014-]+/, '').replace(NEXT_LABEL, '').trim();
