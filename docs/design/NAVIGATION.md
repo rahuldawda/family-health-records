@@ -171,10 +171,15 @@ out-of-range and key values summary (or the waiting panel); Standard: Visit summ
 Why "Values to check" is above the results (OD-046, owner, 25 Dec 2026): most reports now have some values accepted
 and some waiting, and below the results the only way in was several screens down, with nothing near the top to say that a
 value waits. The card is as before (no warning colour or icon, no new words) and results start lower while it shows.
-- It shows only while something waits. With nothing waiting it is not there and leaves no room.
+- It shows only while something waits. With nothing waiting it is not there and leaves no room. One other case: when the
+  number could not be read, the box with "Try again" stands in the same place. After "Try again" is pressed the box stays
+  in place until the new answer comes, so the results do not move up and down again.
 - Home knows the new count before it is drawn: the kept count changes only after the server has accepted an answer, and
   only for the person the value belongs to; a failed save changes nothing. So after the last answer the card does not
   show first and then go, moving every result up. The re-read that follows stays the truth.
+- The one exception (web, Standard; design-manager, 25 Dec 2026): "Home" is pressed while "Undo" still shows. The answer is
+  then sent on leaving, and Home is drawn at once with the old count. When the server accepts, the card goes and the results
+  move up once, never while something is pressed. Home does not wait for the answer.
 - A later read (a value checked on another device, new values) can still add or remove it, under rule 11 unchanged (only
   while nothing is pressed). v1 keeps no room for it and does not hold it back.
 - In the waiting state (11.4 state 3) the waiting panel takes the summary's place and there is no card.
