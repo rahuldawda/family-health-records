@@ -26,10 +26,16 @@ unverified and can be confirmed or rejected at any time. **That reading is a dec
 ### What the apps accept (the app path, qa-lead, 24 Dec 2026)
 
 The counts above come from `extractValues`. The apps read a report with `readLayouts`, which adds the whole-file rules (patient, date and page certainty), and accept less. With the switch forced on,
-over the same 160 expected values: **web 107, Android 102, none wrong**. **The owner's floor of 120 of 160 (OD-027, OD-036) stands, is not met on the app path, and blocks switching auto-accept on.**
+over the same 160 expected values: **web 107, Android 102, none wrong**. The owner accepted these two numbers as the floor on the app path (**OD-040**, 25 Dec 2026), in place of 120 of 160
+(OD-027, OD-036). They are only ever raised (OD-006); "none wrong" is unchanged and the floors in `thresholds.json` are not touched.
 
-`STORY-117.auto-accept-app-path.test.ts` (`packages/core/test/golden/` for the web, `apps/mobile/test/` for Android) fails on any wrong value and when a count falls below 107 or 102. **It only guards
-against a fall**: a green run does not mean the floor is met. The floor itself is release gate G28 (`docs/testing/RELEASE_GATES.md`), run with `FHR_AUTO_ACCEPT_GATE=1`; it fails today.
+`STORY-117.auto-accept-app-path.test.ts` (`packages/core/test/golden/` for the web, `apps/mobile/test/` for Android) fails on any wrong value and when a count falls below 107 or 102. That is release
+gate G28 (`docs/testing/RELEASE_GATES.md`), in every golden run (web) and unit run (Android), with no environment variable, once `amend-s117-switch-on.mjs` is applied.
+
+**Ranges printed in words** ("below 200", read since #165), measured 25 Dec 2026 on both app paths with the device switch on. No fixture prints a range in words, so as printed the number of such rows is
+0. For the measurement the sign ranges of the digital fixtures ("< 200", "> 40") were rewritten in memory into words (63 text items; "below"/"above", "Up to"/"More than", "less than", "upto"):
+each wording gave 58 rows with a limit read from words, **0 of them accepted** (hold `range_in_words`), and 0 wrong values among the 60 accepted, on the web and on Android. The cost: such a report has
+more values waiting (60 accepted instead of 107 and 102). The server's gate does not look at the range; this hold is on the device.
 
 ## 2. Method (reproducible)
 
@@ -118,20 +124,22 @@ is therefore taken from the model: 0.99 sits inside the gap, away from both neig
 
 ## 6. The switch, and how to turn it off
 
-The device decides with `thresholds.json` (`routeValue`), and since OD-036 its switch `autoAcceptOn` is **on**: the apps propose, the server decides. **The server switch is the one real switch**, so turning auto-accept on or off needs no new APK or web deploy. The server has its own switch, `app.settings.auto_accept_enabled` (S5-A10, migration `20261222050000`), and **it is off**. Migration
-`20261222080000_slice5_auto_accept_on.sql` adds the server's gate and floor checks but no longer turns the switch on: merging a migration applies it to the hosted project, and security (review of
-PR #125, C1) found open ways for a wrong value to be accepted without a person. While it is off, a signed-in client's `auto_accepted` insert is stored as `pending` (reason `switch_off`).
+The device decides with `thresholds.json` (`routeValue`), and since OD-036 its switch `autoAcceptOn` is **on**: the apps propose, the server decides. **The server switch is the one real switch**,
+`app.settings.auto_accept_enabled` (S5-A10, migration `20261222050000`), so turning auto-accept on or off needs no new APK or web deploy. Migration `20261222110000_slice5_auto_accept_switch_on.sql`
+(STORY-117) **turns it on**. Merging it applies it to the hosted project at once, so everything below must hold before that merge. While it is off, a signed-in client's `auto_accepted` insert is
+stored as `pending` (reason `switch_off`). The server's gate (migration `20261222080000`, client checks `20261222107000`) is not changed.
 
-Before it goes on, all of these must be true:
+Before it goes on, all of these must be true. State on 25 Dec 2026 (branch `feat/story-117-switch-on`):
 
-1. The security findings H-A, H-B and M-A to M-D of the S5-A12 review are fixed.
-2. The owner has decided to turn it on.
-3. The owner has checked it on real reports, kept locally.
-4. The variants of H-A, H-B, M-A and M-B below are closed too. **Condition 1 is not met while any of them is open**: the reported cases are closed, these close ones are not. They are stated as
-   the security re-review wrote them (`feat/s5-a12-save-values` @437fbfc6, 23 Dec 2026; line numbers are of that commit). Fixes are on `feat/s5-a12-hold-variants` (tests `STORY-108.hold-variants`);
-   they count as closed when security has re-tested them. No heading ends a specimen hold: see the H-A row in `S5-A12-plan.md`.
+1. The security findings H-A, H-B and M-A to M-D of the S5-A12 review are fixed. **State: the fixes are on `main`** and their tests pass (`STORY-108.hold-variants`, `STORY-108.section-holds` and the
+   rest of the core suite: 253 files, 4440 tests). **Security's confirmation is not recorded in this repository**; the security review of this change has to give it.
+2. The owner has decided to turn it on. **State: met.** OD-036 (23 Dec 2026) decides it; OD-040 (25 Dec 2026) accepts 107 web and 102 Android on the app path as the floor.
+3. ~~The owner has checked it on real reports, kept locally.~~ **Replaced by OD-036, 23 Dec 2026.** No check on real reports has been made; limit 5 above stands as a later check.
+4. The variants of H-A, H-B, M-A and M-B below are closed too. **State: the fixes and their tests (`STORY-108.hold-variants`) are on `main` and pass; security's re-test is not recorded in this
+   repository.** A variant counts as closed when security has re-tested it, and condition 1 is not met while any is open. They are stated as the security re-review wrote them
+   (`feat/s5-a12-save-values` @437fbfc6, 23 Dec 2026; line numbers are of that commit). No heading ends a specimen hold: see the H-A row in `S5-A12-plan.md`.
 
-   **Variants still accepted with the switch forced on (synthetic data).** All in `packages/core/src/extraction/`. With the switch off they wait for a person.
+   **The variants as the re-review wrote them, on 23 Dec 2026 (synthetic data).** All in `packages/core/src/extraction/`. With the switch off they wait for a person.
 
    **H-A, High if switched on.** A urine sodium of 140 is stored as blood sodium when:
    1. page 2 begins with a running header on the panel list ("LABORATORY REPORT", "Biochemistry"), and the sample was named on page 1 only;
@@ -150,11 +158,21 @@ Before it goes on, all of these must be true:
    **M-B, Medium if switched on.** Under "PREVIOUS RESULTS" a sub-heading such as "ELECTROLYTES" ends the hold (`parse.ts:329`). "LAST VISIT RESULTS" is not on the list.
    Fix: a panel heading must not end a "previous" or "control" hold; add the wording.
 
-It is then turned on by a new migration holding `update app.settings set auto_accept_enabled = true;`, reviewed in its own PR. The pgTAP tests prove the gate with the switch both ways; the "on"
-cases turn it on inside the test.
+The other conditions of STORY-117 ("Before this PR may merge"):
 
-To turn auto-accept off in production without a deploy: the service role runs `update app.settings set auto_accept_enabled = false;`. Values already stored as `auto_accepted` stay, drawn as
-unverified; a person can confirm or reject each.
+- STORY-108 is on `main` and the apps read and save values; the other-sample and other-person cases N1 to N5 and N7 have tests that pass (`STORY-108.wrong-sample-person`,
+  `STORY-108.other-person-forms`, `STORY-108.certain-file`). Security's confirmation is not recorded in this repository.
+- Correcting a charted value (STORY-113, STORY-114 v1) is on `main` (#171, migration `20261222108000`), in both apps.
+- The floors in `thresholds.json` are those of the golden run; this change does not touch the file.
+- Every installed app has the rules of #170 (`certain-file.ts`): no release has been made (`docs/STATUS.md`), so no released app lacks them. A test build from before #170 on a phone would; it must
+  be replaced before it saves values.
+
+The switch is turned on by migration `20261222110000` (`update app.settings set auto_accept_enabled = true;`). `STORY-117_auto_accept_on.test.sql` proves it is on after all migrations, that each check
+of the gate still holds, and that turning it off and on again works.
+
+**To turn auto-accept off in production without a deploy:** the service role runs `update app.settings set auto_accept_enabled = false;` (Supabase dashboard, SQL editor). The next value saved is stored
+as `pending`. Values already stored as `auto_accepted` stay in the charts, marked "Unverified"; each can be corrected. No app update is needed. Turning it on again (`= true`) moves no value: what was
+saved while it was off stays in "Values to check". Tested by `STORY-117_auto_accept_on.test.sql` (AC5, AC6).
 
 ## 7. What changed in code, and the protected tests
 
@@ -168,6 +186,8 @@ unverified; a person can confirm or reject each.
 - Embedded OCR layers (security Low): see section 8. `text-source.ts` fails closed. `amend-o1-pages-report-images.mjs` (two protected test helpers, one edit each: `images: []` on the pages they build) carries the test data.
 - New tests: `packages/core/test/STORY-013.auto-accept-floor.test.ts`, `packages/core/test/STORY-013.auto-accept-hold.test.ts` and `packages/core/test/golden/STORY-013.auto-accept-floor.test.ts`.
 - The pgTAP file for the edit guard backend (not protected) now starts its off-state block by turning the switch off.
+- The switch on (STORY-117): `docs/testing/s5-protected-amendments/amend-s117-switch-on.mjs` changes three pgTAP assertions ("off after the migrations" becomes "on") and the two app-path golden tests and their
+  helper (floors 107 and 102, no environment variable). It waits for the qa-lead and the team lead; until then those three pgTAP assertions fail.
 
 ## 8. Adapter contract: when a page may count as born-digital
 
