@@ -856,11 +856,11 @@ test('SEC-A11-04 every answer is one PATCH to lab_values?id=eq.<uuid> with only 
 
 // ----------------------------------------------------------------------------------------------------------------------------------- Standard and Calm, accessibility
 for (const mode of ['standard', 'calm'] as const) {
-  test(`STORY-014 AC-1 axe on VR-1, VR-2, VR-3 open, VR-4, VR-5 and the targets at 360, 768 and 1280 in ${mode}: no violation, rows 72, buttons 56 (Calm 64), small controls 48 (Calm 64), status in icon and words`, async ({ page }) => {
-    if (mode === 'calm') { await db().exec(`update public.accounts set ui_mode = 'calm', ui_mode_chosen_at = now() where id = '${w.fam.owner.userId}'`); }
-    await signInAs(page, 'owner');
-    const big = mode === 'calm' ? 64 : 56; const small = mode === 'calm' ? 64 : 48;
-    for (const vp of VIEWPORTS) {
+  for (const vp of VIEWPORTS) {
+    test(`STORY-014 AC-1 axe on VR-1, VR-2, VR-3 open, VR-4 and the targets at ${vp.width} in ${mode}: no violation, rows 72, buttons 56 (Calm 64), small controls 48 (Calm 64), status in icon and words`, async ({ page }) => {
+      if (mode === 'calm') { await db().exec(`update public.accounts set ui_mode = 'calm', ui_mode_chosen_at = now() where id = '${w.fam.owner.userId}'`); }
+      await signInAs(page, 'owner');
+      const big = mode === 'calm' ? 64 : 56; const small = mode === 'calm' ? 64 : 48;
       await page.setViewportSize({ width: vp.width, height: vp.height });
       await openList(page);
       await expectNoAxe(page, `VR-1 ${vp.name} ${mode}`);
@@ -878,7 +878,13 @@ for (const mode of ['standard', 'calm'] as const) {
       await openValue(page, idOf(w, 'UNREAD'));
       await expectNoAxe(page, `VR-4 ${vp.name} ${mode}`);
       await expectBox(T(page, 'unreadable-save'), big, `Save value ${vp.name} ${mode}`);
-    }
+    });
+  }
+  test(`STORY-014 AC-1 axe on VR-5 in forced colours in ${mode}: no violation, the chips and the status visible`, async ({ page }) => {
+    if (mode === 'calm') { await db().exec(`update public.accounts set ui_mode = 'calm', ui_mode_chosen_at = now() where id = '${w.fam.owner.userId}'`); }
+    await signInAs(page, 'owner');
+    const vp = VIEWPORTS[VIEWPORTS.length - 1]!;
+    await page.setViewportSize({ width: vp.width, height: vp.height });
     // forced colours keep the frame, the chips and the status visible
     await page.emulateMedia({ forcedColors: 'active' });
     await openValue(page, idOf(w, 'AI'));
