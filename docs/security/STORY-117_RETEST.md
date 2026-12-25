@@ -11,6 +11,7 @@ it. What is left is under "Known limits" and "To fix, not blocking".
 | The holds, `fix/s117-holds` | e09e15fa, then e2566c19 | CHANGES: M-B2 is in these commits. Use them only with aa644354 |
 | Ordinary lines and patient numbers, `fix/s117-ordinary-lines` | 21bcce8a, 3541765c | CHANGES: M-B2, which 3541765c makes a little wider |
 | The same branch with everything above and below, `fix/s117-ordinary-lines` | aa644354 | **APPROVED**: this is the code to switch on |
+| Two columns, and a month without a day, `fix/s117-before-release` (its own PR, after the switch) | d79cf155 | **APPROVED** |
 | More specimen words | 37035f9f | **APPROVED**, read and run together with 3541765c: it only adds holds |
 | The way back, `fix/s117-way-back` | fae6d05c, then fd18571c | **APPROVED** |
 
@@ -71,6 +72,22 @@ table (135); and 21 are "Mar-25" beside a full date. They are limits, for the re
 2 of 21 ordinary additions wait instead of 12. 54 lines of that test are accepted at aa644354 and waited at e2566c19. None meets the blocking test: 50 are harmless as they stand (a method, a barcode number or an empty barcode label, an ISO
 year, "Reference Path Labs" as the place of processing), and 4 are the "Prev." beside a long sentence at the foot of a page or on a page without results, which is a limit.
 
+## Lines of two or more cells (d79cf155)
+
+A line is now also known when every cell of it, set apart by a gap of 20 points or more or by a "|", is known on its own where it stands. It loosens one thing, so I attacked the way cells are cut: 52 phrases for old results, control
+material, another person or another sample, cut at each word, with gaps of 12 to 60 points and with bars, alone and mixed with 12 known cells, in seven places; labels with their value in the next cell; and two tables side by side.
+
+| | aa644354 | d79cf155 |
+|---|---|---|
+| Attack lines accepted, of 95540 | 294 | 355: 97 new, 36 closed |
+| Same, for a phrase about old results or another sample cut into cells and nothing else on the line | 0 of 2926 | 0 of 2926 |
+| Two tables side by side, an unknown heading over one | 0 of 156 | 0 of 156 |
+| Plain pairs of ordinary lines that wait, in the test of 3541765c | 357 | 0 |
+
+One unknown cell always holds the line, so only phrases whose every piece is known can pass. None of the 97 meets the blocking test. 82 are "Reference Laboratory Results" or "Outside Laboratory Report" pulled apart by a column gap: they name a
+laboratory, not an old result, a person or a sample. 11 are a year printed close before the page number, which a page number already covered. 4 are a name run together with the laboratory's name. Cells known only above the first table
+still hold between tables. The earlier probes accept nothing new.
+
 ## Known limits
 
 - A sample other than blood that is named only on a later page, or only below the table, in words that no rule reads as a label or a sample sentence, when the printed range is also possible for blood.
@@ -86,8 +103,8 @@ year, "Reference Path Labs" as the place of processing), and 4 are the "Prev." b
 
 ## To fix, not blocking
 
-- **Low, new in aa644354.** "Sample Date: Jan 2025" (a month without a day) between two tables is taken as a number and no longer waits; it did at e2566c19. 1 of 48 date lines. It needs an old table **and** a sample date without its day. In
-  `AFTER_WHEN` (`known-context.ts`), do not let a month's name be the letters before a number.
+- **Low, closed at d79cf155.** "Sample Date: Jan 2025" (a month without a day) between two tables was taken as a number at aa644354. It waits again.
+- **Low, optional.** A year close before the page number ("2024 Page 1 of 2") is dropped before the rest of that line is checked. Let `footer` in `parse.ts` keep a year from 1900 to 2099, so that the line is not known.
 - **Low, optional.** On a page without result rows, let "previous", "prev.", "old", "past", "earlier", "last year", "QC" and "EQAS" hold to the end of the file, as `RE_PREVIOUS_OR_CONTROL` does. Not a month and year, "Annexure" or
   other unknown words: covers print those.
 
