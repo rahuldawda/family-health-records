@@ -232,7 +232,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { apk: fix, variant: kbd, scale: '1.0', look: standard, tries: 20, shard: 1 }
+          - { apk: fix, variant: kbd, scale: '1.0', look: standard, tries: 40, shard: 1 }
           - { apk: fix, variant: kbd, scale: '2.0', look: standard, tries: 20, shard: 1 }
           - { apk: fix, variant: reason-final, scale: '1.0', look: standard, tries: 20, shard: 1 }
     permissions:

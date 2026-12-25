@@ -13,6 +13,7 @@ const WORDS = 'Made up test words';
 const adb = (...a) => execFileSync('adb', a, { encoding: 'utf8', maxBuffer: 64e6, timeout: 90_000 });
 const sh = (cmd) => adb('shell', cmd);
 const sleep = (s) => execFileSync('sleep', [String(s)]);
+process.stdout._handle?.setBlocking(true);
 const out = (s) => process.stdout.write(`${s}\n`);
 
 const attrs = (tag) => Object.fromEntries([...tag.matchAll(/ ([\w-]+)="([^"]*)"/g)].map((m) => [m[1], m[2]]));
