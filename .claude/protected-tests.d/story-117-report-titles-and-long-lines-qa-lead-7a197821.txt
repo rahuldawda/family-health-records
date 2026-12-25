@@ -1,0 +1,3 @@
+# STORY-117 report titles and long lines (qa-lead, 7a197821)
+packages/core/test/STORY-117.report-titles.test.ts
+packages/core/test/STORY-117.long-lines.test.ts
