@@ -6,10 +6,12 @@ import { T, idOf, openValue, seedReviewWorld } from './support/review.ts';
 
 test.beforeEach(() => { requireEnv(); });
 
+// `below` is measured from the dialog's heading, not from the window. The dialog scrolls inside itself, and after a failed save focus() scrolls it to show the field. CI's WebKit did that
+// only after the focused measurement (the hint 51 px apart, run 51743661963), which is a scroll, not a movement. Both rects are read in one task, so a scroll cannot come between them.
 const look = (page: Page) => page.evaluate(() => {
   const field = document.querySelector('[data-testid="review-change-value"]')!;
   const s = getComputedStyle(field);
-  return { height: field.getBoundingClientRect().height, below: document.querySelector('[data-testid="review-change-hint"]')!.getBoundingClientRect().top, border: s.borderTopWidth, shadow: s.boxShadow, colour: s.borderTopColor };
+  return { height: field.getBoundingClientRect().height, below: document.querySelector('[data-testid="review-change-hint"]')!.getBoundingClientRect().top - document.querySelector('[data-testid="review-change-title"]')!.getBoundingClientRect().top, border: s.borderTopWidth, shadow: s.boxShadow, colour: s.borderTopColor };
 });
 
 for (const calm of [false, true]) {
