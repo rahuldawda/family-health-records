@@ -1,4 +1,4 @@
-// STORY-114, STORY-014: a field that opens ready to type asks for the focus itself after it is laid out, exactly once per opening (typed words were lost with `autoFocus`). Made-up values only.
+// STORY-114, STORY-014: a field that opens ready to type stands in the native box that opens its keyboard, one box per opening; JavaScript never focuses it (typed words were lost with `autoFocus`). Made-up values only.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CorrectionAnswer, CorrectionValue } from '@fhr/core';
 import { byTestId, renderSettled, resetRender, type Node } from './helpers/mini-render.ts';
@@ -24,6 +24,7 @@ vi.mock('../src/corrections/api.ts', () => ({ correctionsApi: {
 
 const { ReviewField } = await import('../src/review/fields.tsx');
 const { CorrectionSheet } = await import('../src/corrections/CorrectionSheet.tsx');
+const { attachFocusOnOpen } = await import('../src/focus-on-open.ts');
 
 const stored: CorrectionValue = {
   id: '11111111-1111-4111-8111-111111111111', documentId: 'd-1', profileId: 'p-1', page: 1, bbox: null, rawText: 'LDL 142', markerCode: 'LDL_C', valueOriginal: '142', unitOriginal: 'mg/dL', valueNormalised: 142, unitNormalised: 'mg/dL',
@@ -42,48 +43,41 @@ const toWhy = async () => { await press('value-correct'); await type('correct-fi
 
 beforeEach(() => { resetRender(); server.value = stored; server.answer = { ok: true, version: 4 } satisfies CorrectionAnswer; server.sent = []; server.read = null; calls.closed = 0; calls.saved = 0; calls.refused = 0; });
 
-/** What the phone does: the field is attached (here: a stand-in that counts), then it is laid out, again and again (it grows, the font or the keyboard changes, the phone is turned). */
-function layOut(id: string, times: number, focus: () => void) {
-  (el(id).props.ref as { current: unknown }).current = { focus };
-  for (let k = 0; k < times; k++) (el(id).props.onLayout as () => void)();
-}
+/** The native box, as a stand-in. */
+const boxes = (nodes: (Node | string)[]): Node[] => nodes.flatMap((n) => (typeof n === 'string' ? [] : [...(n.type === 'focus-on-open' ? [n] : []), ...boxes(n.children)]));
+/** what the one box holds */
+const held = (): string[] => boxes(tree).map((b) => { expect(b.props.open).toBe(true); return String((b.children[0] as Node).props.testID); });
+const field = () => <ReviewField label="Value" value="1" onChangeText={() => {}} testID="review-change-value" numeric focusOnOpen />;
+const plain = (id: string) => { for (const prop of ['autoFocus', 'onLayout']) expect(el(id).props[prop], prop).toBeUndefined(); };
 
-describe('STORY-114 the field asks for the focus itself, once per opening', () => {
-  it('STORY-114 "Something else": once when it opens, not on a later layout, and once again when it is opened again', async () => {
-    const focus = vi.fn();
+beforeEach(() => { attachFocusOnOpen('focus-on-open' as never); });
+
+describe('STORY-114 the field that opens ready to type', () => {
+  it('STORY-114 "Something else": the reason field is in the box only while it is shown, so each opening has its own', async () => {
     await draw();
     await toWhy();
+    expect(held()).toEqual([]);
     await press('reason-option-other');
-    expect(el('reason-text').props.autoFocus).toBeUndefined();
-    expect(focus).not.toHaveBeenCalled(); // not before the field is laid out
-    layOut('reason-text', 1, focus);
-    expect(focus).toHaveBeenCalledTimes(1);
+    plain('reason-text');
+    expect(held()).toEqual(['reason-text']);
     await type('reason-text', 'two');
-    layOut('reason-text', 2, focus);
-    expect(focus).toHaveBeenCalledTimes(1);
+    expect(held()).toEqual(['reason-text']);
     await press('reason-option-read_wrong');
-    await press('reason-option-other');
-    layOut('reason-text', 2, focus);
-    expect(focus).toHaveBeenCalledTimes(2);
+    expect(held()).toEqual([]);
   });
-  it('STORY-014 the value field of "No, change it": once per opening, not on a second layout', async () => {
-    const focus = vi.fn();
-    const field = () => <ReviewField label="Value" value="1" onChangeText={() => {}} testID="review-change-value" numeric focusOnOpen />;
+  it('STORY-014 the value field of "No, change it" is in the box', async () => {
     tree = await renderSettled(field());
-    expect(el('review-change-value').props.autoFocus).toBeUndefined();
-    layOut('review-change-value', 2, focus);
-    tree = await renderSettled(field());
-    layOut('review-change-value', 1, focus);
-    expect(focus).toHaveBeenCalledTimes(1);
-    resetRender(); // the sheet was closed and opened again
-    tree = await renderSettled(field());
-    layOut('review-change-value', 1, focus);
-    expect(focus).toHaveBeenCalledTimes(2);
+    plain('review-change-value');
+    expect(held()).toEqual(['review-change-value']);
   });
-  it('STORY-114 a field that was not asked to open the keyboard never takes the focus', async () => {
-    const focus = vi.fn();
+  it('STORY-114 a field that was not asked to open the keyboard has no box', async () => {
     tree = await renderSettled(<ReviewField label="Value" value="1" onChangeText={() => {}} testID="correct-field" />);
-    layOut('correct-field', 2, focus);
-    expect(focus).not.toHaveBeenCalled();
+    expect(held()).toEqual([]);
+  });
+  it('STORY-014 without the native box the field is drawn as it is', async () => {
+    attachFocusOnOpen(null);
+    tree = await renderSettled(field());
+    expect(el('review-change-value')).toBeDefined();
+    expect(held()).toEqual([]);
   });
 });

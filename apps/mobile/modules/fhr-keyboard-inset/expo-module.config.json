@@ -1,6 +1,6 @@
 {
   "platforms": ["android"],
   "android": {
-    "modules": ["dev.fhr.keyboardinset.FhrKeyboardInsetModule"]
+    "modules": ["dev.fhr.keyboardinset.FhrKeyboardInsetModule", "dev.fhr.keyboardinset.FhrFocusOnOpenModule"]
   }
 }
