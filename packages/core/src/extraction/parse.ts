@@ -523,9 +523,14 @@ function holdUnderUnknown(raws: RawRow[], plain: readonly { y: number; seg: numb
   };
   const short = (text: string): boolean => text.length <= 60 && (!/[.]$/.test(text) || text.split(/\s+/).length <= 4);
   const foot = (y: number): boolean => y > page.height * 0.9;
+  // the limit is for a long sentence: a line of several short cells is read, unless every short cell of it is known
+  const read = (l: (typeof lines)[number], index: number): boolean => short(l.text) || cellsOf(l.items).some((items) => {
+    const text = textOf(items);
+    return short(text) && (RE_UNFINISHED.test(text) || !(known({ ...l, items, text }, index) || isExplainedHeading(text) || isCoverNotice(text)));
+  });
 
   if (raws.length === 0) {
-    if (lines.some((l, index) => short(l.text) && !foot(l.y) && !known(l, index) && !inCells(l, index) && !isKnownHeading(l.text) && !isCoverNotice(l.text))) state.unknown = true;
+    if (lines.some((l, index) => read(l, index) && !foot(l.y) && !known(l, index) && !inCells(l, index) && !isKnownHeading(l.text) && !isCoverNotice(l.text))) state.unknown = true;
     return;
   }
   // the hold of an earlier page ends at this page's own heading of tests or blood sample, above its first table
@@ -547,7 +552,7 @@ function holdUnderUnknown(raws: RawRow[], plain: readonly { y: number; seg: numb
     }
     const under = raws.filter((r) => rowTop(r) > line.y && (line.seg === null || r.seg === line.seg));
     for (const r of under) r.held = true;
-    if (under.length === 0 && trailing && short(text)) state.held = true;
+    if (under.length === 0 && trailing && read(line, index)) state.held = true;
   }
 }
 
