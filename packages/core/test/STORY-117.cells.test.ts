@@ -16,16 +16,19 @@ type Line = string | Cell[] | { at: string | Cell[]; gap: number };
 const X = [40, 260, 340, 420, 500];
 const dir = mkdtempSync(join(tmpdir(), 'fhr-cells-'));
 let files = 0;
-async function accepted(lines: Line[]) {
+const accepted = (lines: Line[]) => acceptedOf(lines);
+async function acceptedOf(...pages: Line[][]) {
   const doc = await PDFDocument.create();
   const font = await doc.embedFont(StandardFonts.Helvetica);
-  const page = doc.addPage([600, 800]);
-  let y = 30;
-  for (const line of lines) {
-    const spaced = typeof line === 'object' && !Array.isArray(line);
-    const at = spaced ? line.at : line;
-    y += spaced ? line.gap : 24;
-    (Array.isArray(at) ? at : [at]).forEach((c, i) => page.drawText(typeof c === 'string' ? c : c.t, { x: typeof c === 'string' ? X[i]! : c.x, y: 800 - y, size: 10, font }));
+  for (const lines of pages) {
+    const page = doc.addPage([600, 800]);
+    let y = 30;
+    for (const line of lines) {
+      const spaced = typeof line === 'object' && !Array.isArray(line);
+      const at = spaced ? line.at : line;
+      y += spaced ? line.gap : 24;
+      (Array.isArray(at) ? at : [at]).forEach((c, i) => page.drawText(typeof c === 'string' ? c : c.t, { x: typeof c === 'string' ? X[i]! : c.x, y: 800 - y, size: 10, font }));
+    }
   }
   const path = join(dir, `${files++}.pdf`);
   writeFileSync(path, await doc.save());
@@ -74,7 +77,8 @@ describe('STORY-117 one cell that is not known on its own holds the line', () =>
 });
 
 describe('STORY-117 a month and a year behind a sample label is no sample number', () => {
-  it.each(['Sample Date: Jan 2025', 'Sample Date: Jan2025', 'Sample Date: Sept 2025', 'Sample Date: Mar-2025', 'Sample Date: May 2025', 'Sample ID: Old 12'])('STORY-117 "%s" between two tables holds', async (line) => {
+  it.each(['Sample Date: Jan 2025', 'Sample Date: Jan2025', 'Sample Date: Sept 2025', 'Sample Date: Mar-2025', 'Sample Date: May 2025', 'Sample ID: Old 12',
+    'Sample ID: Last 12', 'Sample ID: Prev 12', 'Sample ID: Year 12', 'Sample ID: Week 12', 'Sample ID: Day 12'])('STORY-117 "%s" between two tables holds', async (line) => {
     expect(await accepted(between(line))).not.toContain('TG');
   });
   it.each(['Sample Date: 12-01-2026', 'Sample Date: 12 Jan 2026', 'Sample Date: Jan 12, 2026', 'Sample ID: LAB 1001', 'Sample ID: AB-1001'])('STORY-117 "%s" between two tables is accepted', async (line) => {
@@ -106,12 +110,34 @@ describe('STORY-117 one rule, one line that needs it', () => {
 });
 
 describe('STORY-117 a year beside the page number is not dropped', () => {
-  it.each(['2024 Page 1 of 2', 'Page 1 of 2 2019', '1999 | Page 1 of 2', '12-01-2024 Page 1 of 2'])('STORY-117 "%s" holds', async (line) => {
+  it.each(['2024 Page 1 of 2', 'Page 1 of 2 2019', '1999 | Page 1 of 2', '12-01-2024 Page 1 of 2', 'Page 1 of 2 01-2024', '2024-25 Page 1 of 2'])('STORY-117 "%s" holds', async (line) => {
     expect(await accepted(above(line))).not.toContain('CHOL_TOTAL');
     expect(await accepted(between(line))).not.toContain('TG');
   });
   it.each(['Page 1 of 2', 'City Diagnostics Lab | Page 1 of 2'])('STORY-117 "%s" is accepted', async (line) => {
     expect(await accepted(above(line))).toEqual(BOTH);
     expect(await accepted(between(line))).toEqual(BOTH);
+  });
+});
+
+// qa-lead (25 Dec 2026): the parts of the cell rule that no line pinned
+describe('STORY-117 the edges of the cell rule', () => {
+  const side = (a: string, b: string, x = 380): Cell[] => [{ t: a, x: 40 }, { t: b, x }];
+  it.each(['Name:', 'Checked by'])('STORY-117 a cell that ends in "%s" does not stand alone', async (unfinished) => {
+    expect(await accepted(above(side('Final Report', unfinished)))).not.toContain('CHOL_TOTAL');
+  });
+  it('STORY-117 a cell is known for where it stands: the patient block counts above the first table only', async () => {
+    const line = side('Age: 45 Years', 'Final Report');
+    expect(await accepted(between(line))).not.toContain('TG');
+    expect(await accepted(above(line))).toEqual(BOTH);
+  });
+  it('STORY-117 two known forms set close together are one cell, and it is not known', async () => {
+    expect(await accepted(above(side('Final Report', 'NABL Accredited Lab', 105)))).not.toContain('CHOL_TOTAL');
+    expect(await accepted(above(side('Final Report', 'NABL Accredited Lab')))).toEqual(BOTH);
+  });
+  it('STORY-117 the cell rule holds on a page without rows too', async () => {
+    const table: Line[] = [...ID, HEAD, CHOL, TG];
+    expect(await acceptedOf([side('Final Report', 'NABL Accredited Lab')], table)).toEqual(BOTH);
+    expect(await acceptedOf([side('Final Report', 'Prev. Results')], table)).toEqual([]);
   });
 });
