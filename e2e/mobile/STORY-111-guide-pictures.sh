@@ -21,11 +21,17 @@ INVITE_LINK=$(node scripts/ci/maestro-seed.ts seed | sed -n 's/^INVITE_LINK=//p'
 TOP=80
 BOTTOM=48
 size() { node -e 'const b=require("fs").readFileSync(process.argv[1]); console.log(b.readUInt32BE(16)+"x"+b.readUInt32BE(20))' "$1"; }
+# why a step failed: Maestro's own error lines and the screen's ids (invite token and any sign-in token taken out)
+why() {
+  log=$(find "$HOME/.maestro/tests" -name maestro.log -newer "$stamp" 2>/dev/null | sort | tail -n 1)
+  [ -n "$log" ] && grep -E 'ERROR|Exception|Caused by|FAILED|Unable' "$log" | grep -v -E 'eyJ|Bearer' | sed -E 's/#t=[A-Za-z0-9_-]+/#t=REDACTED/g' | cut -c1-300 | head -n 30
+  bash scripts/ci/failed-flow-snapshot.sh STORY-111-guide-pictures || true
+}
 step=0
 bad=''
 for n in guide-1-sign-in guide-2-invite guide-3-agree; do
   step=$((step + 1))
-  maestro test e2e/mobile/STORY-111-guide-pictures.yaml -e STEP="$step" -e INVITE_LINK="$INVITE_LINK" || fail "STORY-111 flow, step $step"
+  maestro test e2e/mobile/STORY-111-guide-pictures.yaml -e STEP="$step" -e INVITE_LINK="$INVITE_LINK" || { why; fail "STORY-111 flow, step $step"; }
   f=$(find . "$MAESTRO_OUT" "$HOME/.maestro" -name "$n.png" -newer "$stamp" -not -path "$out/*" 2>/dev/null | head -n 1)
   [ -n "$f" ] || fail "no picture $n.png was written"
   echo "$n: written by takeScreenshot as $f, $(size "$f"), $(wc -c <"$f") bytes"
