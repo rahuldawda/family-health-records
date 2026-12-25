@@ -44,10 +44,10 @@ const tap = (tree: (Node | string)[], id: string) => (byTestId(tree, id)!.props.
 beforeEach(() => { resetRender(); clearReviewAccess(); world.person = 'p1'; world.fail = false; world.role = 'owner'; world.counts = { waiting: 0, checked: 0 }; world.opened = 0; registerReviewOpener(() => { world.opened += 1; }); });
 
 describe('STORY-014 Home when the health summary and Values to check are both there (Android)', () => {
-  it('STORY-014 STORY-028 STORY-120 Calm Home order: Emergency card, summary, Values to check, Add a report', async () => {
+  it('STORY-014 STORY-028 STORY-120 OD-046 Calm Home order: Emergency card, Values to check, summary, Add a report', async () => {
     world.counts = { waiting: 2, checked: 1 };
     const got = ids(await renderSettled(home({ ok: true, rows: [row()], pending: 2, reports: 1 })));
-    const at = ['home-emergency', 'summary', 'review-card', 'add-report'].map((id) => got.indexOf(id));
+    const at = ['home-emergency', 'review-card', 'summary', 'add-report'].map((id) => got.indexOf(id));
     expect(at.every((i) => i >= 0), got.join(' ')).toBe(true);
     expect(at).toEqual([...at].sort((a, b) => a - b));
   });

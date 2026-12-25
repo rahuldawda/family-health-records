@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { countCardMayWait, log, type FamilyApi, type PersonChoiceController } from '@fhr/core';
+import { countCardMayWait, countsSending, log, type FamilyApi, type PersonChoiceController } from '@fhr/core';
 import { radius, space } from '@fhr/ui';
 import { Banner, Button, useColors, useScale } from '../kit.tsx';
 import { useSteady } from '../home/steady.ts';
@@ -30,9 +30,11 @@ export function ReviewCard(p: { look: 'standard' | 'calm'; choice?: PersonChoice
   const counts: Counts = counts0 && counts0.personId === personId ? counts0 : personId && known ? { personId, ...known } : null;
   const [again, setAgain] = useState(0);
   const getToken = p.token;
+  // a read made while an answer is on its way would bring the old count back: it is made once the answer is in
+  const sending = useSyncExternalStore(countsSending.subscribe, countsSending.sending, countsSending.sending);
   // read every time the card comes on screen: a value checked elsewhere or a new report changes the numbers. The kept ones are drawn meanwhile.
   useEffect(() => {
-    if (!personId || !p.online) return;
+    if (!personId || !p.online || sending) return;
     let live = true;
     void (async () => {
       const token = await getToken();
@@ -42,7 +44,7 @@ export function ReviewCard(p: { look: 'standard' | 'calm'; choice?: PersonChoice
       else { log('review_load_failed'); if (!cachedCounts(personId)) setCounts({ personId, failed: true }); } // a read that could not be made changes nothing already drawn
     })().catch(() => { if (live && !cachedCounts(personId)) setCounts({ personId, failed: true }); });
     return () => { live = false; };
-  }, [personId, getToken, p.online, again]);
+  }, [personId, getToken, p.online, again, sending]);
   const emptyFor = counts && !('failed' in counts) && counts.waiting + counts.checked === 0 ? counts.personId : null;
   const { onEmptyFor } = p;
   useEffect(() => { onEmptyFor?.(emptyFor); }, [emptyFor, onEmptyFor]);
@@ -53,7 +55,7 @@ export function ReviewCard(p: { look: 'standard' | 'calm'; choice?: PersonChoice
   useEffect(() => { if (answeredFor) onAnswered?.(answeredFor); }, [answeredFor, onAnswered]);
   // the summary's waiting panel says the same and has its own "Check them"
   const panelShown = useWaitingPanel(personId);
-  const due = !personId || !answers || panelShown || !counts ? NOTHING : 'failed' in counts ? FAILED : counts.waiting >= 1 && counts.checked >= 1 ? counts.waiting : NOTHING;
+  const due = !personId || !answers || panelShown || sending || !counts ? NOTHING : 'failed' in counts ? FAILED : counts.waiting >= 1 && counts.checked >= 1 ? counts.waiting : NOTHING;
   // it arrives above other buttons: while a press lasts what is drawn stays, for the same person and only while they may still answer
   const [drawnFor, drawn] = parse(useSteady(`${personId ?? ''}|${due}`, (d, n) => countCardMayWait(d, n, answers)));
   const showsFor = drawn > 0 ? drawnFor : null;

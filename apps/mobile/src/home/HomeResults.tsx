@@ -1,7 +1,7 @@
-import { useState, type ReactNode } from 'react';
+import { useState, useSyncExternalStore, type ReactNode } from 'react';
 import { Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { homeResultsReady, type PersonChoiceController } from '@fhr/core';
+import { countsSending, homeResultsReady, type PersonChoiceController } from '@fhr/core';
 import { space } from '@fhr/ui';
 import { useColors, useScale } from '../kit.tsx';
 import { useOptionalPersonChoice } from '../person/usePersonChoice.ts';
@@ -24,7 +24,9 @@ export function HomeResults(p: { choice?: PersonChoiceController; hasCard: boole
   const personId = p.choice && pc?.status === 'ready' ? p.choice.resolve('home').personId : null;
   const ready = homeResultsReady({ people: p.choice ? pc?.status : undefined, personId, summary, hasCard: p.hasCard, countsFor, addAnswered: p.addAnswered ?? true, otherAnswered: p.otherAnswered });
   if (ready && p.choice && personId) drawnFor.set(p.choice, personId);
-  const open = ready || (!!p.choice && personId !== null && drawnFor.get(p.choice) === personId);
+  // OD-046: an answer still on its way decides whether "Values to check" stands above the results: they wait for it
+  const sending = useSyncExternalStore(countsSending.subscribe, countsSending.sending, countsSending.sending);
+  const open = !(sending && p.hasCard) && (ready || (!!p.choice && personId !== null && drawnFor.get(p.choice) === personId));
   return (
     <>
       {open ? null : <Text testID="home-results-loading" accessibilityLiveRegion="polite" style={[sc.body, { color: c.onSurface, marginVertical: space[4] }]}>{t('summary.loading')}</Text>}

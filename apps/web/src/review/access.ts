@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { accountIdFromToken, buildFamily, mayAnswerFor, todayInIndia, type FamilyApi, type Role } from '@fhr/core';
+import { accountIdFromToken, buildFamily, countsAfterAnswer, mayAnswerFor, todayInIndia, type FamilyApi, type Role } from '@fhr/core';
 import { navigate, reportIdOf, routeOf } from '../router.ts';
 import { stopRasteriser } from './pictures.ts';
 
@@ -11,11 +11,11 @@ let reviewDocument: string | null = null;
 /** True when the review was opened from a report screen: leaving it goes back there, not to Home. */
 let fromReport = false;
 const listeners = new Set<() => void>();
-/** The Home card's counts, per person, kept until the review changes something: a tab change does not read them again. */
+/** The Home card's counts, per person: a tab change does not read them again, and each answer the server accepts moves them at once (OD-046). */
 const countsCache = new Map<string, { waiting: number; checked: number }>();
 export const cachedCounts = (personId: string): { waiting: number; checked: number } | undefined => countsCache.get(personId);
 export const cacheCounts = (personId: string, c: { waiting: number; checked: number }): void => { countsCache.set(personId, c); };
-export const invalidateCounts = (): void => { countsCache.clear(); };
+export const countAnswered = (personId: string, answer: 'confirmed' | 'rejected'): void => { const c = countsCache.get(personId); if (c) countsCache.set(personId, countsAfterAnswer(c, answer)); };
 export function setReviewAccess(a: Access): void { access = a; for (const l of [...listeners]) l(); }
 export const clearReviewAccess = (): void => { stopRasteriser(); access = { role: null, ownPersonId: null }; countsCache.clear(); reviewPerson = null; reviewDocument = null; fromReport = false; };
 

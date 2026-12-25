@@ -5,7 +5,7 @@ import { AccessibilityInfo, findNodeHandle, Text } from 'react-native';
 import { useColors, useScale } from '../kit.tsx';
 import { CorrectionSheet } from '../corrections/CorrectionSheet.tsx';
 import { useCorrectedIds } from '../corrections/useCorrected.ts';
-import { invalidateCounts, mayAnswer, useReviewAccess } from '../review/access.ts';
+import { mayAnswer, useReviewAccess } from '../review/access.ts';
 import { reviewApi } from '../review/api.ts';
 import { ReportValues, type ReportValuesProps } from './ReportValues.tsx';
 
@@ -30,7 +30,7 @@ export function ReportValuesHost(p: Pick<ReportValuesProps, 'date' | 'inTrash' |
     const h = opener.current ? findNodeHandle(opener.current as never) : null;
     if (h) setTimeout(() => AccessibilityInfo.setAccessibilityFocus(h), 100);
   };
-  const saved = () => { invalidateCounts(); corrected.reload(); void ctl.refresh(p.documentId); };
+  const saved = () => { corrected.reload(); void ctl.refresh(p.documentId); };
   return (
     <>
       {st.status === 'ready' && st.values.length > 0 ? <Text testID="report-values-title" accessibilityRole="header" style={[sc.heading, { color: c.onSurface }]}>{t('reports.values.title')}</Text> : null}

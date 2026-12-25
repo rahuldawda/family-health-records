@@ -687,7 +687,9 @@ a.summary-card { cursor: pointer; }
   .home:has(> .home-results) > *, .home > .home-results > * { grid-column: 1 / -1; }
   .home:has(> .home-results) > .home-title, .home:has(> .home-results) > .home-tagline, .home > .home-results > .summary { grid-column: 1; }
   .home:has(> .home-results) > .ec-home { grid-column: 1; justify-self: start; width: auto; }
-  .home > .home-results > .review-card { grid-column: 2; margin-top: 0; align-self: start; }
+  /* OD-046: the card comes before the summary on the page (reading and focus order, one column). Here it stays beside it, level with its top: what leads to the results is placed first, then the card. */
+  .home:has(> .home-results) > :has(~ .home-results), .home > .home-results > .summary { order: -2; }
+  .home > .home-results > .review-card { grid-column: 2; margin-top: 0; align-self: start; order: -1; }
 }
 .summary-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } /* screen-reader text of a card (no nowrap: a long label must wrap, not overflow) */
 

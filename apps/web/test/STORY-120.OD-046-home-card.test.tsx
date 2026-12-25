@@ -1,0 +1,105 @@
+// STORY-120, OD-046 (web): "Values to check" stands above the results while a value waits, and Home is drawn with the count already right after the last check, so nothing jumps up.
+// Home, the card, the kept counts and the review's own store are the real ones; only the server's answers are faked. Synthetic data only.
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { byTestId, renderSettled, resetRender, type Node } from './helpers/mini-render.ts';
+
+const world = vi.hoisted(() => {
+  Object.assign(globalThis, { window: new EventTarget(), document: Object.assign(new EventTarget(), { title: '', visibilityState: 'visible' }) });
+  return { counts: null as { waiting: number; checked: number } | null, asked: 0, reply: (async () => ({ ok: true })) as () => Promise<unknown>, waiting: 1, cleanups: [] as (() => void)[], store: null as any };
+});
+vi.mock('react', async (load) => {
+  const { hooks } = await import('./helpers/mini-render.ts');
+  // the renderer runs no clean-ups: they are kept, so that "the review goes off the screen" can be played
+  const useEffect = (fn: () => unknown, deps?: unknown[]) => hooks.useEffect(() => { const c = fn(); if (typeof c === 'function') world.cleanups.push(c as () => void); }, deps);
+  return { ...(await load<typeof import('react')>()), ...hooks, useEffect };
+});
+vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string, o?: { count?: number }) => (o?.count === undefined ? k : `${k} ${o.count}`) }) }));
+vi.mock('../src/review/api.ts', () => ({
+  reviewApi: {
+    counts: () => { world.asked += 1; return world.counts ? Promise.resolve({ ok: true, ...world.counts }) : new Promise(() => {}); },
+    load: async () => ({ ok: true, docs: [{ id: 'd1', status: 'ready', deletedAt: null, docDate: null, createdAt: '2026-01-01' }], values: Array.from({ length: world.waiting }, (_, i) => ({ id: `v${i}`, documentId: 'd1', profileId: 'A', pageNo: 1, bbox: null, rawText: '', markerCode: 'LDL_C', valueOriginal: '142', unitOriginal: 'mg/dL', valueNormalised: null, unitNormalised: null, refRangeText: null, refLow: null, refHigh: null, flag: null, origin: 'parser', status: 'pending' })) }),
+    answer: () => world.reply(),
+  },
+}));
+vi.mock('../src/review/pictures.ts', () => ({ stopRasteriser: () => {} }));
+vi.mock('../src/person/usePersonChoice.ts', () => ({ useOptionalPersonChoice: () => ({ status: 'ready' }) }));
+vi.mock('../src/summary/SummaryProvider.tsx', () => ({ useSummary: () => ({ personId: 'A', view: { kind: 'empty' }, online: true, waiting: { by: null, canConfirm: false }, retry: () => {}, refresh: () => {} }) }));
+vi.mock('../src/summary/SummaryRegion.tsx', () => ({ SummaryRegion: () => <div data-testid="summary" /> }));
+vi.mock('../src/home/EmergencySlot.tsx', () => ({ EmergencySlot: () => <div data-testid="emergency" /> }));
+vi.mock('../src/home/ShowDoctorSlot.tsx', () => ({ ShowDoctorSlot: () => null }));
+vi.mock('../src/DisclaimerFooter.tsx', () => ({ DisclaimerFooter: () => null }));
+vi.mock('../src/reports/ReportsTab.tsx', () => ({ ReportsContent: () => null }));
+vi.mock('../src/home/title-focus.ts', () => ({ takeHomeTitleFocus: () => false }));
+vi.mock('../src/home/AddReportFab.tsx', () => ({ AddReportFab: () => null }));
+vi.mock('../src/person/PersonBar.tsx', () => ({ PersonBar: () => null, PersonLoadState: () => null }));
+vi.mock('../src/Heading.tsx', () => ({ PageTitle: () => null }));
+const { HomeScreen } = await import('../src/HomeScreen.tsx');
+const { CalmTab } = await import('../src/CalmTab.tsx');
+const { ValuesToCheckSlot } = await import('../src/home/ValuesToCheckSlot.tsx');
+const { useReviewStore } = await import('../src/review/useReview.ts');
+const { clearReviewAccess, setReviewAccess } = await import('../src/review/access.ts');
+
+const token = async () => `x.${btoa(JSON.stringify({ sub: 'me' }))}.y`;
+const later = () => new Promise((r) => setTimeout(r, 0));
+const choice = { resolve: () => ({ personId: 'A' }) } as never;
+const home = (look: 'standard' | 'calm') => (look === 'standard'
+  ? <HomeScreen choice={choice} token={token} online />
+  : <CalmTab tab="home" status="empty" role="owner" choice={choice} review={(onCounts) => <ValuesToCheckSlot look="calm" choice={choice} token={token} onAnswered={onCounts} />} />);
+const hidden = (n: Node) => n.props.hidden === true;
+const seen = (nodes: (Node | string)[]): string[] => nodes.flatMap((n) => (typeof n === 'string' || hidden(n) ? [] : [...(typeof n.props['data-testid'] === 'string' ? [n.props['data-testid'] as string] : []), ...seen(n.children)]));
+/** What a person sees of Home's results, in page order, and the count the card says. */
+async function drawHome(look: 'standard' | 'calm') {
+  const tree = await renderSettled(home(look));
+  const count = byTestId(tree, 'review-card-count');
+  return { parts: seen(tree).filter((id) => ['emergency', 'review-card', 'home-results-loading', 'summary'].includes(id)), count: count ? String(count.children[0]) : null };
+}
+function Review() { world.store = useReviewStore(token); return null; }
+/** Home first (it keeps the count), then the review with `waiting` values, the first of them open. */
+async function intoReview(look: 'standard' | 'calm', waiting: number) {
+  world.waiting = waiting; world.counts = { waiting, checked: 1 };
+  expect(await drawHome(look)).toEqual({ parts: ['emergency', 'review-card', 'summary'], count: `review.card.count ${waiting}` });
+  resetRender(); world.cleanups.length = 0;
+  await renderSettled(<Review />);
+  await world.store.load('A');
+  world.store.start();
+  const cleanups = world.cleanups.splice(0);
+  return () => { for (const c of cleanups) c(); resetRender(); world.asked = 0; world.counts = null; }; // from here the server is slow: no count comes back
+}
+
+beforeEach(() => { resetRender(); clearReviewAccess(); setReviewAccess({ role: 'owner', ownPersonId: 'A' }); world.reply = async () => ({ ok: true }); world.cleanups.length = 0; });
+
+describe.each(['standard', 'calm'] as const)('STORY-120 OD-046 "Values to check" above the results (web, %s)', (look) => {
+  it('STORY-120 OD-046 after the last value is checked, the first drawing of Home has no card and no loading line, before any count comes back', async () => {
+    const leave = await intoReview(look, 1);
+    world.store.answer('matches');
+    await world.store.leave(); // "Done": the answer is in before Home is drawn
+    leave();
+    expect(await drawHome(look)).toEqual({ parts: ['emergency', 'summary'], count: null });
+  });
+  it('STORY-120 OD-046 one of two checked: the first drawing says one', async () => {
+    const leave = await intoReview(look, 2);
+    world.store.answer('notResult');
+    await world.store.leave();
+    leave();
+    expect(await drawHome(look)).toEqual({ parts: ['emergency', 'review-card', 'summary'], count: 'review.card.count 1' });
+  });
+  it('STORY-120 OD-046 left by Back or a tab while "Undo" shows: the results wait for that answer, and no count is read meanwhile', async () => {
+    let accept!: () => void;
+    world.reply = () => new Promise((r) => { accept = () => r({ ok: true }); });
+    const leave = await intoReview(look, 1);
+    world.store.answer('matches');
+    leave();
+    expect(await drawHome(look)).toEqual({ parts: ['emergency', 'home-results-loading'], count: null });
+    expect(world.asked).toBe(0);
+    accept(); await later(); await later();
+    expect(await drawHome(look)).toEqual({ parts: ['emergency', 'summary'], count: null });
+  });
+  it('STORY-120 OD-046 an answer that is not saved changes nothing: the card says what it said', async () => {
+    world.reply = async () => ({ ok: false, kind: 'server' });
+    const leave = await intoReview(look, 1);
+    world.store.answer('matches');
+    await world.store.leave();
+    leave();
+    expect(await drawHome(look)).toEqual({ parts: ['emergency', 'review-card', 'summary'], count: 'review.card.count 1' });
+  });
+});
