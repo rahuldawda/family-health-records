@@ -682,7 +682,8 @@ export function AppRoot() {
     setJoinBusy(false);
     // The person has just read the same text in CN-4: it is recorded as their acknowledgement, queued like any other (S5-B5), before the gate looks.
     if (r.status === 'joined') { await acknowledgeAfterJoin(); setInvite(clearInvite); setIn(true); void enterApp(); }
-    else if (r.status === 'member') { setIn(true); setProblem('member'); setScreen('problem'); }
+    // signed in, and no step before Home has run yet: the same path as any sign-in, and "already a member" waits for it like a tapped link
+    else if (r.status === 'member') { setInvite(clearInvite); setHeld({ token, bound: true }); setIn(true); void enterApp(); }
     else if (r.status === 'unknown' || r.status === 'used' || r.status === 'expired') { setProblem(r.status); setScreen('problem'); }
     else if (r.status === 'offline' || r.status === 'failed') { setJoinError(r.status); setScreen('consent'); }
     else if (r.status === 'outdated') setScreen('joining'); // STORY-110 2b: in place of the joining step

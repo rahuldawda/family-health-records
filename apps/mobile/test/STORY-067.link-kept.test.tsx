@@ -9,7 +9,7 @@ const h = vi.hoisted(() => {
   const auth = { event: null as null | ((e: string) => void) };
   const server = {
     group: 'g1', held: null as null | Promise<void>, deletion: 'none', session: true, confirmed: true, lookChosen: true,
-    consent: null as unknown, aboutHeld: null as null | Promise<void>, google: null as null | Promise<void>, googleAnswer: { ok: true, idToken: 'id', nonce: 'n' } as unknown,
+    savedCopy: 'ready', aboutFails: false, consent: null as unknown, aboutHeld: null as null | Promise<void>, google: null as null | Promise<void>, googleAnswer: { ok: true, idToken: 'id', nonce: 'n' } as unknown,
     join: null as null | Promise<void>, joinAnswer: { ok: true } as unknown,
   };
   const net = { online: true };
@@ -70,10 +70,11 @@ vi.mock('../src/services.ts', () => {
     },
     familyApi: {
       deletionStatus: async () => (h.net.online ? { state: h.server.deletion } : null),
-      getAboutYou: async () => { await h.server.aboutHeld; return { ok: true, about: { confirmed: h.server.confirmed, fullName: '', dateOfBirth: null } }; },
+      getAboutYou: async () => { await h.server.aboutHeld; if (h.server.aboutFails) return { ok: false, status: 500, code: 'failed' }; return { ok: true, about: { confirmed: h.server.confirmed, fullName: '', dateOfBirth: null } }; },
       consentState: async () => h.server.consent,
       recordConsentAgain: async () => { h.server.consent = null; return { ok: true }; },
       writeUiMode: async () => true,
+      cancelDeletion: async () => { h.server.deletion = 'none'; return 'ok'; },
       loadGroupState: async () => { const group = h.server.group; await h.server.held; return { ok: true, state: { groupId: group, approvedLeaves: [] } }; },
       loadFamilyRows: async () => ({ ok: false }), readPersonChoice: nothing, readUiMode: async () => ({ mode: 'standard', chosen: h.server.lookChosen }), offlineEmergencyCards: async () => ({ ok: false }),
     },
@@ -83,7 +84,7 @@ vi.mock('../src/services.ts', () => {
     offlineLocal: { load: async () => ({ look: 'standard', ownProfileId: 'own' }), save: async () => {}, clear: async () => {} },
     ackLocal: { clear: async () => {} },
     disclaimerAck: { due: async () => false, flush: async () => {}, check: nothing, acknowledge: async () => 'done' },
-    offlineRuntime: Promise.resolve({ store: { ids: async () => [], sync: async () => {} }, session: { generation: () => 1, start: async () => 'ready', profileLeft: async () => {}, end: async (_reason: string, next: () => void) => { next(); } } }),
+    offlineRuntime: Promise.resolve({ store: { ids: async () => [], sync: async () => {} }, session: { generation: () => 1, start: async () => h.server.savedCopy, profileLeft: async () => {}, end: async (_reason: string, next: () => void) => { next(); } } }),
   };
 });
 vi.mock('../src/AboutYouScreen.tsx', () => h.stubs('AboutYouScreen'));
@@ -154,7 +155,7 @@ const tap = async (t = 'A') => { h.links.open!(`https://x.test/join#t=${t.repeat
 /** A step the server has not answered yet. */
 const hold = () => { let done!: () => void; return { wait: new Promise<void>((r) => { done = r; }), done: async () => { done(); await settle(); } }; };
 /** Which of the screens that matter here is drawn. */
-const shown = () => ['InviteProblemScreen', 'InviteScreen', 'ConsentFlowScreen', 'AboutYouScreen', 'LookChoiceScreen', 'GateWaiting', 'SignInScreen', 'HomeScreen'].filter((n) => find(n) !== undefined).join(',');
+const shown = () => ['DeletionPendingScreen', 'InviteProblemScreen', 'InviteScreen', 'ConsentFlowScreen', 'AboutYouScreen', 'LookChoiceScreen', 'GateWaiting', 'SignInScreen', 'HomeScreen'].filter((n) => find(n) !== undefined).join(',');
 const member = () => { expect(shown()).toBe('InviteProblemScreen'); expect(find('InviteProblemScreen')!.props.kind).toBe('member'); };
 /** "Back" on "already a member" leads to Home, and the link is not acted on a second time. */
 const backToHome = async () => { await call('InviteProblemScreen', 'onBack'); expect(shown()).toBe('HomeScreen'); h.rt.dirty = true; await settle(); expect(shown()).toBe('HomeScreen'); };
@@ -162,7 +163,7 @@ const AGREE = { familyCanSee: true, withdrewBefore: false, privacyNotice: { need
 
 beforeEach(() => {
   Object.assign(h.rt, { cells: [], at: 0, dirty: false, effects: [] }); h.auth.event = null; h.links.open = null; h.net.online = true;
-  Object.assign(h.server, { group: 'g1', held: null, deletion: 'none', session: true, confirmed: true, lookChosen: true, consent: null, aboutHeld: null, google: null, googleAnswer: { ok: true, idToken: 'id', nonce: 'n' }, join: null, joinAnswer: { ok: true } });
+  Object.assign(h.server, { group: 'g1', held: null, deletion: 'none', session: true, confirmed: true, lookChosen: true, savedCopy: 'ready', aboutFails: false, consent: null, aboutHeld: null, google: null, googleAnswer: { ok: true, idToken: 'id', nonce: 'n' }, join: null, joinAnswer: { ok: true } });
 });
 
 describe('STORY-067 a member who opens an invite link before Home', () => {
@@ -300,6 +301,94 @@ describe('STORY-067 a kept link does not outlive the account it was tapped under
     await google.done();
     expect(shown()).toBe('AboutYouScreen');
     h.auth.event!('SIGNED_OUT'); await settle();
+    expect(shown()).toBe('SignInScreen');
+  });
+});
+
+describe('STORY-067 the join itself answers "already a member": every step before Home comes first', () => {
+  const ALREADY = { ok: false, status: 409, code: 'already_member' };
+  /** Signed out, on the invite's consent screens, agreeing; the server then says this account is already a member. */
+  const join = async (before: () => void = () => {}) => {
+    h.server.session = false; h.server.joinAnswer = ALREADY;
+    await start(); await tap('A');
+    await call('InviteScreen', 'onJoin');
+    before();
+    await call('ConsentFlowScreen', 'onAcknowledged', {});
+  };
+
+  it('STORY-067 nothing outstanding: "already a member", and Back goes to Home', async () => {
+    await join();
+    member(); await backToHome();
+  });
+
+  it('STORY-067 the age is not confirmed: "About you" first', async () => {
+    h.server.confirmed = false;
+    await join();
+    expect(shown()).toBe('AboutYouScreen');
+    await call('AboutYouScreen', 'onContinue', { full_name: 'Asha', date_of_birth: '1990-01-01' });
+    member(); await backToHome();
+  });
+
+  it('STORY-067 a deletion is pending: that screen first; after "Keep my account" and agreeing again, the message', async () => {
+    h.server.deletion = 'cancellable';
+    await join();
+    expect(shown()).toBe('DeletionPendingScreen');
+    await call('DeletionPendingScreen', 'onKeep');
+    expect(shown()).toBe('ConsentFlowScreen');
+    (find('ConsentFlowScreen')!.props.again as { onAgree: () => void }).onAgree(); await settle();
+    member(); await backToHome();
+  });
+
+  it('STORY-067 a new privacy text: "agree again" first', async () => {
+    h.server.consent = AGREE;
+    await join();
+    expect(shown()).toBe('ConsentFlowScreen');
+    (find('ConsentFlowScreen')!.props.again as { onAgree: () => void }).onAgree(); await settle();
+    member(); await backToHome();
+  });
+
+  it('STORY-067 no look chosen yet: the choice first', async () => {
+    h.server.lookChosen = false;
+    await join();
+    expect(shown()).toBe('LookChoiceScreen');
+    await call('LookChoiceScreen', 'onSelect', 'standard');
+    await call('LookChoiceScreen', 'onSubmit');
+    member(); await backToHome();
+  });
+
+  it('STORY-067 the account check fails: the waiting screen with "Retry", as after any sign-in; then the message', async () => {
+    h.server.aboutFails = true;
+    await join();
+    expect(shown()).toBe('GateWaiting');
+    expect(find('GateWaiting')!.props.failed).toBe(true);
+    h.server.aboutFails = false;
+    await call('GateWaiting', 'onRetry');
+    member(); await backToHome();
+  });
+
+  /** A normal sign-in (the Google button) with no connection: what the join must match. */
+  const plainSignIn = async () => { h.server.session = false; await start(); h.net.online = false; await call('SignInScreen', 'onContinueWithGoogle'); };
+  const reconnect = async () => { h.net.online = true; h.rt.dirty = true; await settle(); };
+
+  it('STORY-067 no connection: Home from the phone, exactly as after a normal sign-in; the message after the checks on reconnect', async () => {
+    await plainSignIn();
+    expect(shown()).toBe('HomeScreen');
+    Object.assign(h.rt, { cells: [], at: 0, dirty: false, effects: [] }); h.net.online = true;
+    await join(() => { h.net.online = false; });
+    expect(shown()).toBe('HomeScreen');
+    await reconnect();
+    member(); await backToHome();
+  });
+
+  it('STORY-067 no connection and an age not confirmed: the reconnect check signs out, as after a normal sign-in, and no message follows', async () => {
+    h.server.confirmed = false;
+    await plainSignIn();
+    await reconnect();
+    expect(shown()).toBe('SignInScreen');
+    Object.assign(h.rt, { cells: [], at: 0, dirty: false, effects: [] }); h.net.online = true;
+    await join(() => { h.net.online = false; });
+    expect(shown()).toBe('HomeScreen');
+    await reconnect();
     expect(shown()).toBe('SignInScreen');
   });
 });
