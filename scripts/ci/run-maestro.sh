@@ -646,11 +646,13 @@ s5b7_checks() {
 }
 # STORY-110 (agree again): three flows, each with its own seed (e2e/support/seed-s110.ts). Each flow is named in its own call, so that the parts and names checks see it.
 s110_seed() { # $1: seed command; sets S110_WHO, S110_NEW_OWNER and S110_MANAGED_ID from the printed NAME=value lines
-  local k v
+  local k v out
   S110_WHO="" S110_NEW_OWNER="" S110_MANAGED_ID=""
+  stop_app
+  out="$(node e2e/support/seed-s110.ts "$1")" || { echo "::error title=Seed failed::seed-s110.ts $1 exited non-zero"; return 1; } # a failed seed inside <(...) is silent
   while IFS='=' read -r k v; do
     case "$k" in WHO) S110_WHO="$v" ;; NEW_OWNER) S110_NEW_OWNER="$v" ;; MANAGED_ID) S110_MANAGED_ID="$v" ;; esac
-  done < <(node e2e/support/seed-s110.ts "$1")
+  done <<< "${out}"
   [ -n "${S110_WHO}" ]
 }
 s110_checks() {

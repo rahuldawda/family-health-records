@@ -1,4 +1,4 @@
-# Status (25 Dec 2026, after #177)
+# Status (25 Dec 2026, after #178)
 
 The team merges each open PR once it is green and reviewed (owner's go-ahead, 23 Dec 2026), reports progress every day, asks when a requirement
 is unclear, and assumes nothing. Older history (slices 0 to 3, deploys 1 to 3): [archive/STATUS-2026-12-20.md](archive/STATUS-2026-12-20.md).
@@ -19,7 +19,7 @@ is unclear, and assumes nothing. Older history (slices 0 to 3, deploys 1 to 3): 
   invites (067, 1), the install guide (111, 1). The table in V1_PROGRESS.md says what each needs.
 - **Auto-accept is off on the server,** so every value read waits in "Values to check". See "Open owner decisions".
 
-## Two Android faults in text fields, fixed in the PR after #177 (found 24 and 25 Dec)
+## Two Android faults in text fields, fixed with #178 (found 24 and 25 Dec)
 - **A swipe that started on a text field did not scroll the page** when the field's text was longer than its box (009, 014, 114). It stopped the nightly run 51684946866 (job 159775084030, on d71c58d7).
   On `main`, emulator, run 51693917124: "Doctor" with a long name at 200% text 0 of 20 on the field, 20 of 20 beside it; a long reason 0 of 120 and 120 of 120. Now such a swipe scrolls the page.
 - **The keyboard did not always open by itself** in "Change value" and under "Something else" (014, 114); a tap opened it. Now the native side asks for it when the sheet is ready.
@@ -38,6 +38,7 @@ is unclear, and assumes nothing. Older history (slices 0 to 3, deploys 1 to 3): 
 
 | PR | What | CI | New migration |
 | --- | --- | --- | --- |
+| [#178](https://github.com/rahuldawda/family-health-records/pull/178) | Android text fields: a swipe that starts on a field with long text scrolls the page, and the keyboard opens by itself in "Change value" and "Something else" (009, 014, 114); the test set-up closes the app before it empties the database (a deadlock stopped one Android part); 24 more Android flows are protected. **Merged 25 Dec, 04:10 UTC** (f2641491) | 51715372642 on its head e7a0354b, green | none |
 | [#176](https://github.com/rahuldawda/family-health-records/pull/176) | on "Check this value" a quick second press can no longer confirm the next value unseen, the answers keep their place, and a save error stands straight under them (014); names, units and "Undo" stay whole and in view at large text (014, 026, 114); buttons that save, confirm or delete ignore a press that ends far from where it began, as a precaution (009, 014, Android; the test failure behind it, job log of 24 Dec, turned out to be a screen that did not scroll); an unread printed range shows its words and no status, and more forms are read (012, 015, 026, 028, 108); reload and Back in Trends (026); words typed under "Something else" are no longer lost on Android (114; on an emulator, before: 15 of 36 and 2 of 10 tries at 200% text, 2 of 9 at 100%; after: 0 of 41, run 51663953987). **Merged 24 Dec, 22:04 UTC** (d71c58d7) | 51663791403 on its head af736047, green | none |
 | [#177](https://github.com/rahuldawda/family-health-records/pull/177) | release safety: the scripts that fill or empty a test database refuse one that is not on this machine; the release app no longer answers to the developer link scheme; the log check in CI no longer takes the test driver for an unknown program. **Merged 25 Dec** (5a4d361e) | 51686129604 on its head 5a51cf65, green | none |
 | [#174](https://github.com/rahuldawda/family-health-records/pull/174) | the new page layout and the choice of Cool or Warm, light or dark (102 to 107); a trend opens at its top and Back returns to the pressed row (026); the picture of the row opens readable (014); the values table does not scroll sideways (015). Holds #173 (Android test dependencies without Maven downloads). **Merged 24 Dec, 12:41 UTC** (c7321be8) | 51574790312, one Android part on its second attempt (Maestro lost the emulator before the first step) | none |
@@ -53,9 +54,7 @@ Before that: [#172](https://github.com/rahuldawda/family-health-records/pull/172
 ## In review, in merge order
 Every required check green on the head that merges, and the reviews of docs/team/TEAM_LEAD.md recorded against that head. A claim in this file is not a review.
 
-Only the pull request that holds this text: the test tools refuse a database that is not on this computer, the released app has no link scheme for developers (STORY-095), and this status.
-
-Then: `fix/change-value-keyboard`, needed before the first release: on Android the keyboard opens by itself every time in "No, change it" (014; never so far) and in the reason field (114; 41 of 44 tries). Waits for its proof on an emulator (design sections 162 to 165).
+Only the pull request that holds this text: small rests that need no decision (see its description).
 
 Then: the switch for values without a check (117, not started, waits for the owner).
 Waiting for the owner: `feat/story-067-invite-scanner`, `fix/story-051-offline-expired-session`.
@@ -65,7 +64,6 @@ Waiting for the owner: `feat/story-067-invite-scanner`, `fix/story-051-offline-e
 - **Page removal:** only pages that are provably blank are removed. REQ-004 also names graph and summary pages, and the app and the privacy text still do too.
 - **A printed range that the app cannot read,** such as "< 150 / > 499": the app shows the printed words and no status; the key of the chart keeps "No range on report" until the owner has chosen other words.
 - **A "Yes" that could not be saved** is reported on the next value's screen, under its answers, so someone at the top of it does not see it at once. The value stays in "Values to check" (accepted for v1, design section 159).
-- **The keyboard on Android** does not open by itself in "No, change it", and in the reason field now and then not (3 of 44 tries). A tap opens it and nothing typed is lost. The fix is under "In review".
 - **A misread printed range** cannot be corrected in the app in v1; the number can.
 - **Photos and scans** are stored, their values are not read (v1.1, OD-026).
 - **A report uploaded by mistake** can be removed only on request to the owner until v1.1 (OD-039).
