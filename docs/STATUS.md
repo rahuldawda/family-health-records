@@ -1,4 +1,4 @@
-# Status (25 Dec 2026, after #179; written to hold once #180 and #181 are merged)
+# Status (25 Dec 2026, after #181 and #183)
 
 The team merges each open PR once it is green and reviewed (owner's go-ahead, 23 Dec 2026), reports progress every day, asks when a requirement
 is unclear, and assumes nothing. Older history (slices 0 to 3, deploys 1 to 3): [archive/STATUS-2026-12-20.md](archive/STATUS-2026-12-20.md).
@@ -23,6 +23,9 @@ is unclear, and assumes nothing. Older history (slices 0 to 3, deploys 1 to 3): 
   accepted values back to be checked: `docs/architecture/auto-accept-floors.md` section 6.
 - **The privacy and consent words of version 1** are approved by the owner (OD-045) and in the code with #180. They are not published: the sign-off lines follow when #181 is live, the
   contact is set as a build value and the hosted set-up is checked.
+- **"Values to check" stands above the results on Home while a value waits** (OD-046, web and Android, Standard and Calm; beside the results on a wide Standard web page). With it: a refused save no longer
+  makes the card vanish from Home, a slow save no longer pulls a person back to Home from another screen, and "Try again" on the count no longer moves the results.
+- **Common report titles** ("Lab Report", "Diagnostic Report", ...) no longer make a report's values wait (#183). Measured on test reports only; real reports still have to be tried on a phone.
 
 ## Two Android faults in text fields, fixed with #178 (found 24 and 25 Dec)
 - **A swipe that started on a text field did not scroll the page** when the field's text was longer than its box (009, 014, 114). It stopped the nightly run 51684946866 (job 159775084030, on d71c58d7).
