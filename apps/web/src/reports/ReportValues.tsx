@@ -53,6 +53,8 @@ export function ReportValues(p: ReportValuesProps) {
     const between = v.range?.kind === 'between' ? t('review.read.rangeValue', { low: v.range.low, high: v.range.high }) : null;
     const bare = v.range === null ? null : v.range.kind === 'between' ? [between, v.range.unit].filter(Boolean).join(' ') : keepSign(v.range.text);
     const offlineNow = !p.online;
+    // offline each row says why once: in "See on report" itself, which "Correct" then points to; a row without that button (a report in Trash) says it under "Correct"
+    const reasonId = `report-value-offline-${v.id}`;
     const row = lineRowOfListed(v);
     // a sign is said in words ("under 5 mg/dL")
     const said = saidValue(v.value, v.unit, words).said;
@@ -75,20 +77,20 @@ export function ReportValues(p: ReportValuesProps) {
       correct: p.onCorrect && !v.waiting ? (
         <>
           <button
-            type="button" className="btn btn-outlined report-see report-correct" data-testid={`report-value-change-${v.id}`} aria-disabled={offlineNow || undefined}
+            type="button" className="btn btn-outlined report-see report-correct" data-testid={`report-value-change-${v.id}`} aria-disabled={offlineNow || undefined} aria-describedby={offlineNow ? reasonId : undefined}
             aria-label={p.date ? t('changes.correctLabel', { test: v.name, value: spoken, date: p.date }) : t('changes.correctLabelUndated', { test: v.name, value: spoken })}
             onClick={() => { if (!offlineNow) p.onCorrect?.(v, `[data-testid="report-value-change-${CSS.escape(v.id)}"]`); }}
           >
             {t('changes.correct')}
           </button>
-          {offlineNow ? <span className="note report-correct-offline">{t('changes.offline')}</span> : null}
+          {offlineNow && p.inTrash ? <span className="note report-correct-offline" id={reasonId}>{t('changes.offline')}</span> : null}
         </>
       ) : null,
       see: p.inTrash
         ? <span data-testid={`report-value-deleted-${v.id}`}><StatusChip kind="sourceDeleted" size={size} testId={`report-value-status-${v.id}`} /></span>
         : (
           <button
-            type="button" className="btn btn-outlined report-see" data-testid={`report-value-see-${v.id}`} aria-disabled={offlineNow || undefined}
+            type="button" className="btn btn-outlined report-see" data-testid={`report-value-see-${v.id}`} aria-disabled={offlineNow || undefined} id={offlineNow ? reasonId : undefined}
             aria-label={offlineNow ? undefined : p.date ? t('reports.values.seeName', { test: v.name, date: p.date }) : t('reports.values.seeNameUndated', { test: v.name })}
             onClick={() => { if (!offlineNow) p.onSee(v); }}
           >

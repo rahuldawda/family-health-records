@@ -16,7 +16,7 @@ price to pay now or a paid plan, stop and ask. B2's free amount and card rule co
 | --- | --- | --- |
 | 1 Cloudflare | web address, file storage, deploy token | Yes |
 | 2 Backblaze | second storage, backup keys | Yes |
-| 3 Google Cloud | sign-in | Web client yes; Android client waits for the **package id** (OD-022) |
+| 3 Google Cloud | sign-in | Web client yes; Android client needs the signing key from group 5 (section 7 step 1) |
 | 4 Supabase | function secrets, sign-in settings | Yes |
 | 5 Your PC | backup key, Android signing key | Yes; keep both offline |
 | 6 GitHub | lock, variables, secrets | Yes, except the two privacy contact secrets (**which address?**) |
@@ -120,13 +120,26 @@ fine-grained token: this repository, Issues and Actions read and write). In the 
 `SUPABASE_PUBLISHABLE_KEY`, `GITHUB_REPO` (`rahuldawda/family-health-records`).
 
 ## 7. Later, when the team lead says
-1. After you choose the package id: Google, Clients, create an **Android** client (package id, plus the certificate fingerprint from
+1. After you have made the signing key: Google, Clients, create an **Android** client (package name `in.rahuldawda.familyhealth`, the final id
+   of OD-043, plus the certificate fingerprint from
    `keytool -list -v -keystore fhr-release.jks -alias fhr`; use the SHA-1 if the form asks for SHA-1, not verified). Add its ID after
    the web ID in Supabase's Google "Client IDs", with a comma.
 2. Android Developer Console (android.google.com/developerconsole/developers, optional for India today): free limited account, up to 50
-   devices; needs 2-Step Verification and a payments profile. Packages: package id and the **SHA-256** fingerprint, then the console asks
+   devices; needs 2-Step Verification and a payments profile. Packages: package id `in.rahuldawda.familyhealth` and the **SHA-256** fingerprint, then the console asks
    for a signed APK (developer.android.com/developer-verification, read 23 Dec 2026).
-3. After the consent texts are final, signed off and merged: publish them, then create the first owner (docs/PROD_SETUP.md step 13).
+3. **The invite link that opens the app** (the app already has the package id `in.rahuldawda.familyhealth`). In this order:
+   1. Signing key: group 5 step 2 (`fhr-release.jks`). Make it once; never a second one.
+   2. Read its fingerprint: `keytool -list -v -keystore fhr-release.jks -alias fhr`, the line starting `SHA256:`. Copy only the
+      value after it, with the colons (`AA:BB:...`, 32 pairs). It is public, not a secret.
+   3. `gh variable set ANDROID_APP_LINK_CERT_SHA256 --repo $R`, then paste. A repository variable, not a secret and not in an
+      environment. `WEB_ORIGIN` (group 6 step 2) must be set too.
+   4. Run `deploy-web`, target **production**, on `main`, and approve. The last step must say "The live assetlinks.json matches the
+      build." A preview does not check it.
+   5. Only then run `release` (the APK). It stops if the fingerprint is not the one of the key that signed the APK: then fix the
+      variable, run step 4 again, then the release again.
+   6. After installing the APK, tap an invite link in WhatsApp: the app must open. If the browser opens instead, tell the team lead.
+   Without the variable both runs still succeed and invite links open in the browser.
+4. After the consent texts are final, signed off and merged: publish them, then create the first owner (docs/PROD_SETUP.md step 13).
 
 ## How we test it together
 Start each from GitHub, Actions, the workflow, **Run workflow** on `main`. A grey "skipped" means a setting is missing: it is not a pass.
@@ -135,8 +148,8 @@ Start each from GitHub, Actions, the workflow, **Run workflow** on `main`. A gre
 3. `backup`: green, `ok`, and `db-backups` holds `db-<today>.dump.age`.
 4. `deploy-web`, target `preview` (needs group 6 step 5): approve; summary says "Deployed". Then `production` (needs final texts);
    open your address: the sign-in page loads.
-5. After group 7 step 3: sign in, upload a made-up PDF, open it. "Blocked by CORS" in the browser console means a rule in 1 or 2 is wrong.
-6. `restore-test`, after `backup` has run: green, `PASS`. `release` (the APK): only after groups 7 and the package id change.
+5. After group 7 step 4: sign in, upload a made-up PDF, open it. "Blocked by CORS" in the browser console means a rule in 1 or 2 is wrong.
+6. `restore-test`, after `backup` has run: green, `PASS`. `release` (the APK): only after group 7 (the package id is already in the app).
    If it fails with `Received status code 429`, the library server is refusing us for a while. Nothing was signed or published. Wait until the
    next day, then use **Re-run failed jobs** once; if it fails again, tell the team lead (docs/CI.md, "Release day").
 7. Phone check, before you publish the first release: install the draft release's APK on two phones, one with Android 12 or newer and

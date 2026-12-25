@@ -31,6 +31,7 @@ import { QrCode } from './QrCode.tsx';
 import { roleNameKey } from '@fhr/ui';
 import { TransferOwnershipScreen } from './TransferOwnershipScreen.tsx';
 import { PersonNotAddedScreen } from './PersonNotAddedScreen.tsx';
+import { useUnsavedWork } from './unsaved-work.ts';
 import { NewVersionButton, NoticeBack } from './update/GetNewVersion.tsx';
 
 type Draft = { full_name: string; date_of_birth: string; relationship: Relationship };
@@ -68,6 +69,8 @@ export function FamilyFlow(p: FamilyFlowProps) {
   const [fam, setFam] = useState<FamilyView | null | 'loading' | 'failed'>('loading');
   const [step, setStep] = useState<Step>(p.start === 'activity' ? { k: 'activity' } : p.start === 'leave' ? { k: 'leave' } : p.start === 'transfer' ? { k: 'transfer' } : { k: 'list' });
   const [busy, setBusy] = useState<'idle' | 'working' | 'failed'>('idle');
+  // "Add person" with its agreement steps, "Invite someone", and the new link (it is shown only here)
+  useUnsavedWork(step.k === 'add' || step.k === 'agree' || step.k === 'child' || step.k === 'invite' || step.k === 'inviteReady');
   const [leftWithout, setLeftWithout] = useState<'capacity' | 'other' | null>(null);
   const [notParent, setNotParent] = useState(false);
   const [ticks, setTicks] = useState({ capacity: false, agreed: false, parent: false, agree: false });

@@ -52,8 +52,9 @@ export function InviteProblemScreen({ kind, onBack }: { kind: ProblemKind; onBac
   return (
     <main className="page">
       <div data-testid="invite-problem">
-        <PageTitle className="page-title page-title-error">{title}</PageTitle>
-        {kind === 'member' ? null : <p>{t('signin.problem.ask')}</p>}
+        {/* "already a member" is not a failure: it can arrive right after set-up (design section 171) */}
+        <PageTitle className={kind === 'member' ? 'page-title' : 'page-title page-title-error'}>{title}</PageTitle>
+        <p>{kind === 'member' ? t('signin.problem.memberNote') : t('signin.problem.ask')}</p>
         {kind === 'used' ? <p data-testid="invite-problem-joined">{t('signin.problem.usedJoined')}</p> : null}
       </div>
       <button type="button" className="btn btn-primary" onClick={onBack}>{t('common.back')}</button>

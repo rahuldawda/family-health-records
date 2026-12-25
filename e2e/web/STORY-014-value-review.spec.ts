@@ -267,7 +267,7 @@ test('STORY-014 AC-2 hold: the answer is memory only: nothing in the four storag
     return [dumpOf(localStorage), dumpOf(sessionStorage), idb, caches2, document.cookie, JSON.stringify(history.state), document.title].join('\n');
   });
   expect(dump).not.toContain(idOf(w, 'LDL').slice(0, 13) + idOf(w, 'LDL').slice(13, 24)); // the value id
-  expect(dump.replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, '').replace(/20[2-9]\d-\d\d-\d\d[T ]\d\d:\d\d:\d\d(\.\d+)?(Z|[+-]\d\d(:?\d\d)?)?/g, '').replace(/eyJ[\w-]+\.[\w-]+\.[\w-]+/g, '').replace(/expires_at\\*"?:\d{10}/g, '')).not.toMatch(/confirmed|rejected|verification_status|LDL|142|Synthetic/); // without ids, times and tokens, which are random
+  expect(dump.replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, '').replace(/20[2-9]\d-\d\d-\d\d[T ]\d\d:\d\d:\d\d(\.\d+)?(Z|[+-]\d\d(:?\d\d)?)?/g, '').replace(/eyJ[\w-]+\.[\w-]+\.[\w-]+/g, '').replace(/expires_at\\*"?:\d{10}/g, '').replace(/"expiresAt":\d{10}(?=[,}])/g, '').replace(/"refreshToken":"[\w-]+"/g, '')).not.toMatch(/confirmed|rejected|verification_status|LDL|142|Synthetic/); // without ids, times and tokens, which are random
 });
 
 test('STORY-014 AC-2 a value answered by someone else while it is held: the held answer is sent on leaving and is silent (the value is not waiting any more)', async ({ page }) => {

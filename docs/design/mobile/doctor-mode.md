@@ -78,7 +78,7 @@ Only checked values are shown (plus any Unverified one, with its chip). "No resu
 1. Reports exist, no value checked yet: name and age, then `type.doctor.headline` "No checked results yet", then `type.doctor.body` "<n> reports are saved for <Asha>. Their values have not been checked by a person yet." The emergency card row and footer follow.
 2. Some checked, some waiting: cards show checked values only; after the cards, "<n> more values have not been checked yet and are not shown."
 3. No reports at all: "No reports saved yet."
-4. Reports saved but no values read (photos, handwritten): "<n> reports are saved. The app has not read any values from them."
+4. Reports saved but no values read (photos, handwritten): "<n> reports are saved. There are no results to show here."
 5. Out of range first (newest date, then test group, then name; no ranking by how far). At 1.3x on 360 x 640 dp: above a scale of 1.15 on a window under 700 dp the title "Latest results" is not drawn as a line (it stays as the accessibility title) and the age sits on the name's line; test name, value, unit and status word of the first card must be above the fold. Device screenshots at 1.0, 1.3 and 2.0 (capped) go in the PR. NOT RUN here.
 6. "Other key results" until the key list (A-Q14) is accepted: checked values not out of range, newest first, up to 8.
 7. Footer per NAVIGATION 11.3 (`type.doctor.label`).

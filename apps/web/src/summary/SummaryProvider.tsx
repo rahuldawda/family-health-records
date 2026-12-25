@@ -34,31 +34,46 @@ export function SummaryProvider({ choice, read, family, getToken, online, trendH
   useEffect(() => { controller.show(personId); }, [controller, personId]);
   // the connection returns: one retry of a summary that was not loaded
   const kind = st.view.kind;
-  useEffect(() => { if (online && kind === 'offline') controller.retry(); }, [online]); // eslint-disable-line react-hooks/exhaustive-deps
-  // who may check the waiting values: read once when the waiting panel is due; unknown means no "Check them" and no "Waiting for ..." line
+  // who may check the waiting values: read once when the waiting panel is due; unknown means no "Check them" and no "Waiting for ..." line. A read that failed is made again as the summary's own is: back on Home,
+  // "Try again", or the connection returning.
   const [actors, setActors] = useState<{ personId: string; canConfirm: boolean; by: string | null } | null>(null);
   const needActors = personId !== null && kind === 'waiting' && st.personId === personId;
+  const [missedRef] = useState(() => ({ current: false }));
+  const [attempt, setAttempt] = useState(0);
+  const again = useMemo(() => {
+    const actorsAgain = () => { if (missedRef.current) { missedRef.current = false; setAttempt((n) => n + 1); } };
+    return { actors: actorsAgain, retry: () => { actorsAgain(); controller.retry(); }, refresh: () => { actorsAgain(); controller.refresh(); } };
+  }, [controller, missedRef]);
+  // the connection returns: one retry of a summary that was not loaded
+  useEffect(() => {
+    if (!online) return;
+    if (kind === 'offline') controller.retry();
+    again.actors();
+  }, [online]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!needActors || personId === null) return;
     let live = true;
+    missedRef.current = false;
     void (async () => {
       const token = await getToken();
       const me = token ? accountIdFromToken(token) : null;
       const rows = token && me ? await family.loadFamilyRows(token) : null;
-      if (live && rows && rows.ok && me) setActors({ personId, ...waitingActors(rows, me, personId) });
-    })().catch(() => { /* unknown: nothing extra is drawn */ });
+      if (!live) return;
+      if (rows && rows.ok && me) setActors({ personId, ...waitingActors(rows, me, personId) });
+      else missedRef.current = true;
+    })().catch(() => { if (live) missedRef.current = true; /* unknown: nothing extra is drawn */ });
     return () => { live = false; };
-  }, [needActors, personId, family, getToken]);
+  }, [needActors, personId, family, getToken, attempt, missedRef]);
   const value = useMemo<SummaryContextValue>(() => ({
     personId,
     // until the controller has answered for this person the view is loading: a card of another person is never left on screen
     view: personId !== null && st.personId === personId ? st.view : { kind: 'loading' },
-    retry: controller.retry,
-    refresh: controller.refresh,
+    retry: again.retry,
+    refresh: again.refresh,
     online,
     waiting: actors && actors.personId === personId ? { by: actors.by, canConfirm: actors.canConfirm, onCheck: () => openValuesToCheck(actors.personId) } : { by: null, canConfirm: false },
     trendHref,
     page,
-  }), [personId, st, controller, actors, online, trendHref, page]);
+  }), [personId, st, again, actors, online, trendHref, page]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

@@ -5,7 +5,7 @@ import { cropView } from '../../src/extraction/crop.ts';
 import { extractValues } from '../../src/extraction/extract.ts';
 import { openingStep, rowScrollLeft } from '../../src/review/geometry.ts';
 import config from '../../src/review/review-config.json' with { type: 'json' };
-import { goldenRuns, textLayer } from './harness.ts';
+import { goldenRuns } from './harness.ts';
 
 const STEPS = config.zoomSteps;
 const FLOOR = 158;
@@ -14,7 +14,7 @@ describe('STORY-014 the number is in view when a row picture opens (golden)', ()
   it('STORY-014 at every width, for at least 158 of the golden values', async () => {
     const values: { row: number[]; value: number[]; aspect: number }[] = [];
     for (const r of await goldenRuns((pages) => extractValues(pages))) {
-      const pages = await textLayer(r.fx);
+      const pages = r.pages;
       for (const v of r.values) { const pg = pages[v.page - 1]!; values.push({ row: v.bbox, value: v.value_bbox, aspect: pg.height / pg.width }); }
     }
     expect(values.length).toBeGreaterThanOrEqual(160);

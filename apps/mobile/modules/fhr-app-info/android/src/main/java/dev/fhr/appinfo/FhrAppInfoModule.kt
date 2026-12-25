@@ -9,6 +9,11 @@ class FhrAppInfoModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("FhrAppInfo")
 
+    // The id of this installed app: the release build and the test build differ (apps/mobile/package-id.ts).
+    Function("packageName") {
+      appContext.reactContext?.packageName
+    }
+
     Function("versionName") {
       appContext.reactContext?.let { it.packageManager.getPackageInfo(it.packageName, 0).versionName }
     }

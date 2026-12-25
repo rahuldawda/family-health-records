@@ -23,5 +23,5 @@ describe('STORY-001 the phone\'s upload keys exist, are filled in, and use only 
   it('STORY-001 design E the offline text says the file must be chosen again if the person leaves the screen', () => { expect(get('offlineSavePhone')).toMatch(/connection/i); expect(get('offlineSavePhone')).toMatch(/choose the file again/i); });
   it('STORY-001 design B the photo row says the photos are saved and not read yet; the file row names WhatsApp', () => { expect(get('choosePhotosHintPhone')).toMatch(/not read|does not read|cannot read/i); expect(get('chooseHintPhone')).toMatch(/WhatsApp/); });
   it('STORY-001 design D the saved line is "Saved to <name>\'s reports."', () => { expect(get('savedTo').replace('{{name}}', 'Asha')).toBe("Saved to Asha's reports."); });
-  it('STORY-007 AC7 the removed pages sentence is the one of the story, on the phone too', () => { expect(get('removedPages_other').replace('{{count}}', '2')).toBe('2 pages removed (blank or graph pages).'); });
+  it('STORY-007 AC7 the removed pages sentence is the one of the story, on the phone too', () => { expect(get('removedPages_other').replace('{{count}}', '2')).toBe('2 pages removed (blank pages).'); });
 });

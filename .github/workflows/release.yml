@@ -191,7 +191,9 @@ jobs:
           vc="$(printf '%s\n' "${badging}" | sed -n "s/^package:.* versionCode='\([^']*\)'.*/\1/p")"
           vn="$(printf '%s\n' "${badging}" | sed -n "s/^package:.* versionName='\([^']*\)'.*/\1/p")"
           echo "package ${pkg}, versionCode ${vc}, versionName ${vn}"
-          if [ "${pkg}" = "dev.fhr.app" ]; then echo "::error title=Placeholder package id::dev.fhr.app is the development placeholder (OD-022 is open). Set the real package id in apps/mobile/app.config.ts first; it is fixed once signed and registered."; exit 1; fi
+          if [ "${pkg}" = "dev.fhr.app" ]; then echo "::error title=Placeholder package id::dev.fhr.app is the test build's id; a release has the id in apps/mobile/package-id.ts, which is fixed once signed and registered."; exit 1; fi
+          want="$(node -e "import('./apps/mobile/package-id.ts').then((m) => process.stdout.write(m.RELEASE_PACKAGE_ID))")"
+          if [ "${pkg}" != "${want}" ]; then echo "::error title=Wrong package id::the APK is ${pkg}, apps/mobile/package-id.ts says ${want}"; exit 1; fi
           if [ "${vc}" != "${VERSION_CODE}" ] || [ "${vn}" != "${VERSION_NAME}" ]; then echo "::error::the APK says versionCode ${vc} / versionName ${vn}, expected ${VERSION_CODE} / ${VERSION_NAME}"; exit 1; fi
           # check:apk without --e2e-network-config is the strict release mode: target SDK 36, the permission allowlist, and no cleartext
           # (usesCleartextTraffic, any networkSecurityConfig, cleartextTrafficPermitted).

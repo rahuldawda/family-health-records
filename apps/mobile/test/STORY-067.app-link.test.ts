@@ -41,14 +41,16 @@ describe('STORY-067 AC10 App Link build settings', () => {
       { relation: ['delegate_permission/common.handle_all_urls'], target: { namespace: 'android_app', package_name: pkg, sha256_cert_fingerprints: [FP] } },
     ]);
   });
-  it('STORY-067 AC10 today the app config has no App Link filter, even with the settings set: the package is still the placeholder', async () => {
-    vi.stubEnv('EXPO_PUBLIC_WEB_ORIGIN', env.EXPO_PUBLIC_WEB_ORIGIN);
-    vi.stubEnv('ANDROID_APP_LINK_CERT_SHA256', FP);
+  it('STORY-067 AC10 the release config has the filter for /join once the settings are set, and none without them (the certificate does not exist yet)', async () => {
+    const load = async () => { vi.resetModules(); return (await import('../app.config.ts')).default; };
     vi.stubEnv('EXPO_PUBLIC_E2E_STANDIN', '');
-    vi.resetModules();
-    const config = (await import('../app.config.ts')).default;
-    expect(config.android?.package).toBe(PLACEHOLDER_PACKAGE);
-    expect(config.android?.intentFilters).toBeUndefined();
+    vi.stubEnv('EXPO_PUBLIC_WEB_ORIGIN', env.EXPO_PUBLIC_WEB_ORIGIN);
+    vi.stubEnv('ANDROID_APP_LINK_CERT_SHA256', '');
+    expect((await load()).android?.intentFilters).toBeUndefined();
+    vi.stubEnv('ANDROID_APP_LINK_CERT_SHA256', FP);
+    const config = await load();
+    expect(config.android?.package).not.toBe(PLACEHOLDER_PACKAGE);
+    expect(JSON.stringify(config.android?.intentFilters)).toContain('"path":"/join"');
   });
   it('STORY-067 AC10 off in the test APK, even with the settings set: its package id is pinned to the placeholder', async () => {
     vi.stubEnv('EXPO_PUBLIC_WEB_ORIGIN', env.EXPO_PUBLIC_WEB_ORIGIN);

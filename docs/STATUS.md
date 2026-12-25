@@ -1,4 +1,4 @@
-# Status (25 Dec 2026, after #178)
+# Status (25 Dec 2026, after #178 and the owner's answers OD-040 to OD-044)
 
 The team merges each open PR once it is green and reviewed (owner's go-ahead, 23 Dec 2026), reports progress every day, asks when a requirement
 is unclear, and assumes nothing. Older history (slices 0 to 3, deploys 1 to 3): [archive/STATUS-2026-12-20.md](archive/STATUS-2026-12-20.md).
@@ -15,9 +15,9 @@ is unclear, and assumes nothing. Older history (slices 0 to 3, deploys 1 to 3): 
 - **v1** is OD-026 plus OD-036 to OD-039: digital PDFs only; confident values go into charts from the first release, doubtful ones to "Values to
   check"; a charted value can be corrected, with a reason. Deleting a reading or a report and the screen of changes are v1.1 (OD-039).
 - **On `main`:** slices 1 to 5 of v1, with the new page layout (STORY-102 to 107), correcting a charted value (113, 114) and the repeat warning (010).
-- **The 11 cells that are left all wait for the owner:** page removal (007, 2), values without a check (117 and 013, 5), texts for a managed adult and a child (091, 2),
-  invites (067, 1), the install guide (111, 1). The table in V1_PROGRESS.md says what each needs.
-- **Auto-accept is off on the server,** so every value read waits in "Values to check". See "Open owner decisions".
+- **The 11 cells that are left** (the owner answered on 25 Dec, OD-040 to OD-044): seven need only the team's work: page removal (007, 2), values without a check (117 and 013, 5).
+  The other four: texts for a managed adult and a child (091, 2) wait for the owner's approval; the install guide (111, 1) for the web address and pictures; invites (067, 1) for a tap in WhatsApp on a real phone.
+- **Auto-accept is off on the server,** so every value read waits in "Values to check" until the pull request of STORY-117 merges.
 
 ## Two Android faults in text fields, fixed with #178 (found 24 and 25 Dec)
 - **A swipe that started on a text field did not scroll the page** when the field's text was longer than its box (009, 014, 114). It stopped the nightly run 51684946866 (job 159775084030, on d71c58d7).
@@ -47,21 +47,20 @@ is unclear, and assumes nothing. Older history (slices 0 to 3, deploys 1 to 3): 
 Before that: [#172](https://github.com/rahuldawda/family-health-records/pull/172) (docs), [#170](https://github.com/rahuldawda/family-health-records/pull/170) (values saved with a report, with #167, #168 and #169) on 24 Dec;
 [#166](https://github.com/rahuldawda/family-health-records/pull/166) (the order of Home) and all PRs before it by 23 Dec. Their rows are in the history of this file (7130985f).
 
-**CI on `main`:** 6d06f16d (#171, run 51548038379) is complete and green.
-- Before it, ccc9f262 (#170) and 7130985f (#172) were red in one Android part each, not because of an app test: Maven Central answered "429 Too Many Requests" (fixed with #174), and
-  the creation of the emulator hung for 8 minutes (fixed with #176).
+**CI on `main`:** f2641491 (#178, run 51722382899) is complete and green.
 
 ## In review, in merge order
 Every required check green on the head that merges, and the reviews of docs/team/TEAM_LEAD.md recorded against that head. A claim in this file is not a review.
 
 Only the pull request that holds this text: small rests that need no decision (see its description).
 
-Then: the switch for values without a check (117, not started, waits for the owner).
-Waiting for the owner: `feat/story-067-invite-scanner`, `fix/story-051-offline-expired-session`.
+Then: the switch for values without a check (STORY-117, branch `feat/story-117-switch-on`; OD-040). **Its merge turns the switch on in the hosted database at once,** so it merges only with
+the approval of the qa-lead and of security, and every gate in `docs/architecture/auto-accept-floors.md` section 6 closed.
+Left to v1.1 (OD-042): `feat/story-067-invite-scanner`. Waiting for the owner: `fix/story-051-offline-expired-session`.
 
 ## Known limits of what is built
-- **Values without a check** (switch off): with the rules now built, on the synthetic set of 160 expected values, 107 are accepted on the web and 102 on Android, none of them wrong. The agreed floor is 120.
-- **Page removal:** only pages that are provably blank are removed. REQ-004 also names graph and summary pages, and the app and the privacy text still do too.
+- **Values without a check** (switch off): with the rules now built, on the synthetic set of 160 expected values, 107 are accepted on the web and 102 on Android, none of them wrong. The owner accepted these two numbers as the floor (OD-040); they are only ever raised.
+- **Page removal:** only pages that are provably blank are removed; graph and summary pages stay (OD-041). The privacy text still names graph and summary pages until compliance's new version is approved.
 - **A printed range that the app cannot read,** such as "< 150 / > 499": the app shows the printed words and no status; the key of the chart keeps "No range on report" until the owner has chosen other words.
 - **A "Yes" that could not be saved** is reported on the next value's screen, under its answers, so someone at the top of it does not see it at once. The value stays in "Values to check" (accepted for v1, design section 159).
 - **A misread printed range** cannot be corrected in the app in v1; the number can.
@@ -88,19 +87,16 @@ Step by step: [OWNER_RELEASE_SETUP.md](OWNER_RELEASE_SETUP.md). No agent can do 
 | --- | --- | --- |
 | Cloudflare | web project and address, document bucket, deploy token | the web app and new uploads |
 | Backblaze | two private buckets, narrow keys, deletion rules; on `documents-overflow` "Keep only the last version of the file" **before the first real report** | backups; deleted reports really leave |
-| Google Cloud | web client now; Android client once the package id is chosen | sign-in |
+| Google Cloud | web client now; Android client with the package id of OD-043 and the fingerprint of the signing key | sign-in |
 | Supabase | function secrets, Google provider, the sign-up hook, the sign-in settings of gate G26 (refresh-token rotation on, reuse interval 10 s); whether pg_graphql is off; what the database log keeps | sign-in, privacy |
 | Own computer | backup key and Android signing key, both kept offline | nobody else can restore or sign |
 | GitHub | variables and secrets for backup, usage, web deploy and release; confirm that the signing secrets are only in the environment `production` | the daily jobs, the first release |
-| Later | app name and package id (OD-022: ask again at 90%, which is reached, and less than 24 hours of work left), with them the App Link for invites and the install guide's pictures; the privacy contact; approval and publishing of the consent texts | the first release |
+| GitHub | the secrets `PRIVACY_CONTACT_NAME` and `PRIVACY_CONTACT_EMAIL` (OD-044; the values are never written into this repository) | the privacy contact in both apps |
+| Later | the signing key's fingerprint for the App Link of invites; the install guide's pictures; approval and publishing of the consent texts. App name and package id are chosen (OD-043) | the first release |
 
 ## Open owner decisions
-- **Automatic acceptance:** the floor of 120 of 160 is not reached with the safe rules (above). Keep the switch off until reading improves, or accept the lower share?
-  OD-006 says floors are only ever raised. Correcting is on `main` (#171); every installed app also needs a version with these rules.
-- **Page removal:** only blank pages (built), or graph and summary pages too, as REQ-004 says? Every rule tried for those also removed pages with patient information.
-  The sentences in the app and the privacy text change with the answer.
-- **Invite scanner inside the app:** Google's scanner sends technical data to Google, which the rule against third-party analytics may not allow. Allow it, build our own with
-  camera permission, or leave it to v1.1 (the phone's camera app reads the same code)?
+Answered on 25 Dec: the floor for values without a check (OD-040), which pages are removed (OD-041), the invite scanner (OD-042), app name and package id (OD-043), the privacy contact (OD-044). Still open:
+
 - **Words for a printed range that was not read** (the key of the chart): "Range not compared" instead of "No range on report"? And is a range such as "Desirable < 200" to be compared, so that 210 is High?
 - **Values:** three medical source sites for the clinical limits; a doctor to check the key tests, the WBC unit rule and the possible ranges; what to show for a printed High or Low without a range after a correction.
 - **Correcting:** whether emergency card and profile edits need a reason (CD-Q6); the date of a report (CD-Q9, STORY-119); STORY-118 (CD-Q13); a reason when restoring (v1.1).
@@ -109,7 +105,8 @@ Step by step: [OWNER_RELEASE_SETUP.md](OWNER_RELEASE_SETUP.md). No agent can do 
 - **Working method:** the CI split; the pre-guard rule for `>`. **Counsel (OD-030, OD-031):** transfers abroad and the 12-month deletion record are UNVERIFIED.
 
 ## Daily and nightly runs
-`purge` and `keep-alive` last succeeded on 23 Dec. `backup` and `usage` are skipped (settings). The nightly `ci` of 23 Dec (51464502757, on d9ac605c) was red; #170 holds the fixes for the causes found. The next one had not run when this was written.
+`purge` (51578487063) and `keep-alive` (51566919023) last succeeded on 24 Dec. `backup` and `usage` are skipped (settings). The nightly `ci` of 24 Dec (51684946866, on d71c58d7) was red: the swipe
+that did not scroll, fixed with #178. The full run on `main` after #178 (51722382899, f2641491) is green. The next nightly run had not started when this was written.
 
 ## Unapplied test amendments
 Scripts in `docs/testing/s*-protected-amendments/` (docs/team/TEAM_LEAD.md). These eight were checked again with `--check` on the code of #174, 24 Dec; read each before applying:
