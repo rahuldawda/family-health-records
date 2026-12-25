@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Decision helper for run-maestro.sh (sourced, defines one function). Self-test: scripts/ci/test-maestro-start-failure.sh.
+# Decision helpers for run-maestro.sh (sourced, defines functions). Self-test: scripts/ci/test-maestro-start-failure.sh.
 #
 # maestro_never_started <junit-xml> <seconds>: exit 0 ("Maestro never started, retry once") only when BOTH hold:
 #   1. the flow ran for less than 10 s (the time in the JUnit file when it has one, else the seconds passed in), and
@@ -57,4 +57,20 @@ maestro_driver_lost() {
   grep -qE 'Command failed \((tcp:[0-9]+|host:transport:[^)]*)\): (closed|device offline)' "${log}" || return 1
   if [ -r "${xml}" ] && tr '\r\n' '  ' < "${xml}" | grep -qE 'Assertion is false|Element not found|No visible element|Text matching|not visible|Unable to launch'; then return 1; fi
   return 0
+}
+
+# maestro_driver_startup_failed <junit-xml> <console-output> <exit-code>: exit 0 ("Maestro's on-device driver did not start up, retry once") only when ALL hold:
+#   1. the exit code is a failure of Maestro's own: not 0, and below 124 (124 is the flow's time limit, above it a kill or a signal);
+#   2. there is no JUnit file for this attempt: no flow result was written;
+#   3. this attempt's console output names the class maestro.MaestroDriverStartupException (job 160083071779, STORY-091-consent:
+#      `...$AndroidDriverTimeoutException: Maestro Android driver did not start up in time`; it is printed on the console, the saved maestro.log ends at
+#      "Selected device"). maestro_never_started cannot see it: Maestro 2.14.0 waits 15 s for the driver (AndroidDriver.kt, SERVER_LAUNCH_TIMEOUT_MS), over its 10 s.
+# Unclear means no retry. run_flow counts it in the same per-job budget as a lost connection. Self-test: scripts/ci/test-maestro-start-failure.sh.
+maestro_driver_startup_failed() {
+  local xml="$1" out="${2:-}" rc="${3:-}"
+  case "${rc}" in '' | *[!0-9]*) return 1 ;; esac
+  [ "${rc}" -gt 0 ] && [ "${rc}" -lt 124 ] || return 1
+  [ ! -e "${xml}" ] || return 1
+  [ -n "${out}" ] && [ -r "${out}" ] || return 1
+  grep -qE 'maestro\.MaestroDriverStartupException([$:[:space:]]|$)' "${out}"
 }

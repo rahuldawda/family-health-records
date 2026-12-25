@@ -105,3 +105,9 @@ test('a server error is retried once; a refused annotation read fails the ledger
   assert.equal(summarise(once.runs).retries.get('apt-update'), 1);
   await assert.rejects(collect({ repo: 'o/r', token: 't', fetchImpl: fakeApi({ failAnnotations: 9 }).fetchImpl }), /GitHub API 403 .*check-runs/);
 });
+
+test('a Maestro driver start-up retry is counted under its own label, and one that could not be retried is infrastructure', () => {
+  const r = summarise([{ id: 9, event: 'pull_request', jobs: [{ name: 'android', conclusion: 'success', annotations: [{ title: 'Maestro driver did not start up', message: 'F', level: 'warning' }] }] }]);
+  assert.equal(r.retries.get('maestro driver-startup retry'), 1);
+  assert.equal(classifyFailure('Maestro driver did not start up F (english boot): not retried'), 'maestro-driver');
+});

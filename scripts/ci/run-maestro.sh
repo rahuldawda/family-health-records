@@ -268,20 +268,29 @@ summary_hierarchy() { # $1: mode (standard | standard-font200 | calm), $2: look 
 START_RETRIES="" # flows that were run a second time because Maestro never started (issue #3: such a run is not a clean run)
 run_flow() { # $1: flow name, then any extra maestro arguments (for example -e INVITE_LINK=...)
   local name="$1"; shift
-  local rc=0 attempt started attempt_marker mlog dbg="${MAESTRO_OUT}/${name}-debug"
+  local rc=0 attempt started attempt_marker mlog console console_fd tee_pid tries startup dbg="${MAESTRO_OUT}/${name}-debug"
   for attempt in 1 2; do
     rc=0
     ensure_device_online
     attempt_marker="$(mktemp)" # maestro.log files newer than this belong to this attempt (maestro_driver_lost)
     started=$SECONDS
     rm -f "${MAESTRO_OUT}/${name}.xml" # a stale file must not be read as this attempt's result
+    # The console output is also kept, for maestro_driver_startup_failed. It still appears as it comes, and the exit code and the time limit are Maestro's own.
+    console="$(mktemp)"
+    exec {console_fd}> >(tee "${console}")
+    tee_pid=$!
     timeout "${FLOW_TIMEOUT:-120}" maestro test \
       --format junit \
       --output "${MAESTRO_OUT}/${name}.xml" \
       --debug-output "${dbg}" \
       -e "STANDIN_URL=${STANDIN_URL:-}" \
       "$@" \
-      "${FLOW_DIR}/${name}.yaml" || rc=$?
+      "${FLOW_DIR}/${name}.yaml" >&"${console_fd}" 2>&1 || rc=$?
+    exec {console_fd}>&-
+    for tries in $(seq 1 50); do kill -0 "${tee_pid}" 2> /dev/null || break; sleep 0.1; done # at most 5 s: a process Maestro left behind may hold the pipe
+    startup=0
+    if maestro_driver_startup_failed "${MAESTRO_OUT}/${name}.xml" "${console}" "${rc}"; then startup=1; fi
+    rm -f "${console}"
     [ "${rc}" -eq 0 ] && break
     # The resumed activity at the moment of the failure, before the diagnostics change anything: the start-retry rule uses it (a flow that failed
     # early with the launcher in front never launched the app, whatever message Maestro gave).
@@ -306,6 +315,24 @@ run_flow() { # $1: flow name, then any extra maestro arguments (for example -e I
       adb_recover "Maestro did not start for ${name}"
       [ -z "${RETRY_SEED:-}" ] || "${RETRY_SEED}"
       continue
+    fi
+    # Maestro gave up waiting for its own on-device driver: no flow step ran. Same bounds as a lost connection, and the same per-job budget.
+    if [ "${attempt}" = "1" ] && [ "${startup}" = 1 ]; then
+      if [ "${DRIVER_LOST_COUNT}" -lt "${MAESTRO_DRIVER_LOST_MAX:-3}" ]; then
+        DRIVER_LOST_COUNT=$((DRIVER_LOST_COUNT + 1))
+        echo "::warning title=Maestro driver did not start up::${name} (${MODE} boot): MaestroDriverStartupException and no flow result; restoring the device and retrying once (${DRIVER_LOST_COUNT} of ${MAESTRO_DRIVER_LOST_MAX:-3} driver retries for this job)"
+        START_RETRIES="${START_RETRIES} ${name}"
+        echo "driver-startup-retry: ${name} (${MODE} boot)" >> "${MAESTRO_OUT}/start-retries.txt"
+        if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+          printf '\n**The Maestro driver did not start up for %s (%s boot): retried once. Not a clean run for the issue #3 count.**\n' "${name}" "${MODE}" >> "${GITHUB_STEP_SUMMARY}"
+        fi
+        rm -rf "${dbg}"
+        adb_recover "Maestro driver did not start up for ${name}"
+        warm_up_driver
+        [ -z "${RETRY_SEED:-}" ] || "${RETRY_SEED}"
+        continue
+      fi
+      echo "::error title=Maestro driver did not start up::${name} (${MODE} boot): not retried, this job has used its ${MAESTRO_DRIVER_LOST_MAX:-3} driver retries"
     fi
     # Second kind of retry: the connection between Maestro and the device dropped (gRPC UNAVAILABLE caused by an adb transport error, "device offline"
     # or "Command failed (tcp:...): closed"). Never a flow's own failure: maestro_driver_lost refuses anything that reads like an assertion, and the

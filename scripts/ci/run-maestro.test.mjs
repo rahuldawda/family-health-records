@@ -62,3 +62,71 @@ test('a flow that failed on an assertion does not run again', () => {
   assert.match(r.out, /exit 1/);
   assert.equal(r.runs, 1);
 });
+
+// Job 160083071779: "Maestro Android driver did not start up in time" after Maestro's 15 s wait, no JUnit file, the message on the console only. The start-only
+// rule needs under 10 s, so the stand-in runs one attempt with a clock that is past it.
+const STARTUP = 'maestro.MaestroDriverStartupException$AndroidDriverTimeoutException: Maestro Android driver did not start up in time';
+const startupRun = ({ junit = '', print = STARTUP, code = 1, used = 0, always = false }) => {
+  const dir = mkdtempSync(join(tmpdir(), 'run-flow-'));
+  try {
+    const sh = `set -uo pipefail
+MODE=english; MAESTRO_OUT='${dir}/out'; FLOW_DIR='${dir}'; HOME='${dir}/home'; START_RETRIES=""; DRIVER_LOST_COUNT=${used}; GITHUB_STEP_SUMMARY='${dir}/summary'
+mkdir -p "\${MAESTRO_OUT}" "\${HOME}/.maestro/tests"
+. scripts/ci/maestro-start-failure.sh
+timeout() { shift; "$@"; }
+bash() { :; }
+adb() { echo 'topResumedActivity=dev.fhr.app/.MainActivity'; }
+ensure_device_online() { :; }; adb_recover() { echo recovered; }; warm_up_driver() { echo warmed; }
+seed() { echo seeded; }; RETRY_SEED=seed
+maestro() {
+  echo run >> '${dir}/runs'
+  ${always ? '' : `[ "$(wc -l < '${dir}/runs')" -eq 1 ] || { echo "second attempt passed"; return 0; }`}
+  SECONDS=$((SECONDS + 30))
+  ${junit ? `echo '<testsuites><testsuite><testcase time="20"><failure message="${junit}"/></testcase></testsuite></testsuites>' > "\${MAESTRO_OUT}/F.xml"` : ':'}
+  printf '%s\\n' '${print}' >&2
+  return ${code}
+}
+dump_diagnostics() { :; }
+run_flow() {
+${functions.find((f) => f.name === 'run_flow').body}}
+run_flow F; echo "exit $?"
+echo "count \${DRIVER_LOST_COUNT}"; cat "\${MAESTRO_OUT}/start-retries.txt" 2> /dev/null; true`;
+    const out = spawnSync('bash', ['-c', sh], { encoding: 'utf8', cwd: new URL('../..', import.meta.url) });
+    let summary = '';
+    try { summary = readFileSync(join(dir, 'summary'), 'utf8'); } catch { /* none written */ }
+    return { out: out.stdout, all: out.stdout + out.stderr, summary, runs: readFileSync(join(dir, 'runs'), 'utf8').trim().split('\n').length };
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+};
+test('a flow whose Maestro driver did not start up runs once more, after recovery and the seed, and is counted', () => {
+  const r = startupRun({});
+  assert.equal(r.runs, 2, r.all);
+  assert.match(r.out, /MaestroDriverStartupException\$AndroidDriverTimeoutException/); // the console output is still shown
+  assert.match(r.out, /::warning title=Maestro driver did not start up::F /);
+  assert.match(r.out, /recovered\nwarmed\nseeded\n/);
+  assert.match(r.out, /exit 0\ncount 1\ndriver-startup-retry: F \(english boot\)/);
+  assert.match(r.summary, /driver did not start up for F/);
+});
+test('it runs again only once per flow', () => {
+  const r = startupRun({ always: true });
+  assert.equal(r.runs, 2, r.all);
+  assert.match(r.out, /exit 1/);
+});
+test('with the job\'s driver retries used up it does not run again, and says so', () => {
+  const r = startupRun({ used: 3 });
+  assert.equal(r.runs, 1, r.all);
+  assert.match(r.out, /::error title=Maestro driver did not start up::F .*not retried/);
+  assert.match(r.out, /exit 1/);
+});
+for (const [what, how] of [
+  ['the flow wrote a JUnit file with an assertion', { junit: 'Assertion is false: home-title is visible' }],
+  ['it was killed by the time limit (exit 124)', { code: 124 }],
+  ['the output does not name the exception', { print: 'Element not found: Text matching regex: x' }],
+]) {
+  test(`no second run when ${what}`, () => {
+    const r = startupRun(how);
+    assert.equal(r.runs, 1, r.all);
+    assert.match(r.out, new RegExp(`exit ${how.code ?? 1}`));
+  });
+}
