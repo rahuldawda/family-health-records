@@ -29,7 +29,7 @@ Two things only the owner can do, once the workflow has run on a PR (so the chec
 
 ## Rules every job follows
 - **In a script with `pipefail`, don't pipe a program that writes several lines into `grep -q`.** grep leaves at the first match, the program is stopped by SIGPIPE (141), and the script reads "not found". Read the output
-  into a variable first, then `grep -q ... <<< "${out}"`. `> /dev/null` instead of `-q` does not help: GNU grep leaves early there too. (Nightly 51862676138; `check-saved-export.sh`.)
+  into a variable first, then `grep -q ... <<< "${out}"`. (Nightly 51862676138; `check-saved-export.sh`.)
 - `permissions: {}` at the top of the workflow. Each job grants `contents: read` only; `security` also gets
   `security-events: write` (CodeQL upload). Checkout uses `persist-credentials: false`.
 - Every third-party action is pinned to a full commit SHA with its version in a comment (table below).
