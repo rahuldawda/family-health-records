@@ -1,4 +1,4 @@
-# Status (25 Dec 2026, after #185: no PR is open)
+# Status (26 Dec 2026, after #186)
 
 The team merges each open PR once it is green and reviewed (owner's go-ahead, 23 Dec 2026), reports progress every day, asks when a requirement
 is unclear, and assumes nothing. Older history (slices 0 to 3, deploys 1 to 3): [archive/STATUS-2026-12-20.md](archive/STATUS-2026-12-20.md).
@@ -62,9 +62,8 @@ is unclear, and assumes nothing. Older history (slices 0 to 3, deploys 1 to 3): 
 Before that: [#172](https://github.com/rahuldawda/family-health-records/pull/172) (docs), [#170](https://github.com/rahuldawda/family-health-records/pull/170) (values saved with a report, with #167, #168 and #169) on 24 Dec;
 [#166](https://github.com/rahuldawda/family-health-records/pull/166) (the order of Home) and all PRs before it by 23 Dec. Their rows are in the history of this file (7130985f).
 
-**CI on `main`:** 251e641c (#184, run 51805979389) is complete and green. Two runs before it were not. On 7a0d8331 (#183, run 51790259496) the security scan hung and one Android flow ran into its time limit; both fixed with #184.
+**CI on `main`:** 912409d5 (#185, run 51819276239), 627f765d (#182, run 51816342268) and 251e641c (#184, run 51805979389) are complete and green. Two runs before them were not. On 7a0d8331 (#183, run 51790259496) the security scan hung and one Android flow ran into its time limit; both fixed with #184.
 On 848b9610 (#181, run 51770966210) an Android flow had too little time to scroll to the "Values to check" card at 200% text (job 160065962349); fixed with #183.
-The runs on 627f765d (#182, 51816342268) and 912409d5 (#185, 51819276239) had not finished when this was written.
 
 ## In review
 Nothing. A PR merges when every required check is green on the head that merges, and the reviews of docs/team/TEAM_LEAD.md are recorded against that head. A claim in this file is not a review.
@@ -118,8 +117,9 @@ Answered on 25 Dec: the floor for values without a check (OD-040), which pages a
 - **Working method:** the CI split; the pre-guard rule for `>`. **Counsel (OD-030, OD-031):** transfers abroad and the 12-month deletion record are UNVERIFIED.
 
 ## Daily and nightly runs
-`purge` (51779465015) and `keep-alive` (51772496263) last succeeded on 25 Dec. `backup` and `usage` are skipped (settings). The nightly `ci` of 24 Dec (51684946866, on d71c58d7) was red: the swipe
-that did not scroll, fixed with #178. The full run on `main` after #178 (51722382899, f2641491) is green. The next nightly run had not started when this was written.
+`purge` (51779465015) and `keep-alive` (51772496263) last succeeded on 25 Dec. `backup` and `usage` are skipped (settings). The nightly `ci` of 25 Dec (51862676138, on 99bfd3b1) was
+red in one part, `android (core)` (job 160347620194): the check of a saved download said that `corrections.json` was missing. The app is right: the archive has the size it has in every green run. The script cut off
+`unzip` while it was still listing the names, which happens now and then on a busy machine; fixed on `lead/export-check-pipe`, with a test. All other parts were green.
 
 ## Unapplied test amendments
 Scripts in `docs/testing/s*-protected-amendments/` (docs/team/TEAM_LEAD.md). These eight were checked again with `--check` on the code of #174, 24 Dec; read each before applying:

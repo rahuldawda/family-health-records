@@ -1,0 +1,2 @@
+# STORY-087 saved export check
+scripts/ci/check-saved-export.test.mjs

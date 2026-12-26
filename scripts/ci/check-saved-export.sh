@@ -19,10 +19,13 @@ adb pull "${found}" "${tmp}/export.zip" > /dev/null
 size="$(stat -c %s "${tmp}/export.zip")"
 if [ "${size}" -le 0 ]; then echo "::error title=STORY-087 AC3::the archive is empty (0 bytes): ${found}"; exit 1; fi
 if ! unzip -tqq "${tmp}/export.zip" > /dev/null 2>&1; then echo "::error title=STORY-087 AC3::the archive is not a readable zip (${size} bytes): ${found}"; exit 1; fi
-if ! unzip -Z1 "${tmp}/export.zip" | grep -qi 'readme'; then echo "::error title=STORY-087 AC3::the archive has no README (${size} bytes)"; exit 1; fi
-if ! unzip -Z1 "${tmp}/export.zip" | grep -qx 'corrections.json'; then echo "::error title=STORY-087 AC10::the archive has no corrections.json (${size} bytes)"; exit 1; fi
+# unzip finishes before grep reads: piped into `grep -q`, unzip is cut off at the first match, and pipefail calls that "not found" (job 160347620194)
+names="$(unzip -Z1 "${tmp}/export.zip")"
+if ! grep -qi 'readme' <<< "${names}"; then echo "::error title=STORY-087 AC3::the archive has no README (${size} bytes)"; exit 1; fi
+if ! grep -qx 'corrections.json' <<< "${names}"; then echo "::error title=STORY-087 AC10::the archive has no corrections.json (${size} bytes)"; exit 1; fi
 if [ -n "${1:-}" ]; then
-  if ! unzip -p "${tmp}/export.zip" README.txt | grep -q '^- corrections.json: every correction of your results'; then echo "::error title=STORY-087 AC10::README.txt does not explain corrections.json"; exit 1; fi
+  readme="$(unzip -p "${tmp}/export.zip" README.txt)"
+  if ! grep -q '^- corrections.json: every correction of your results' <<< "${readme}"; then echo "::error title=STORY-087 AC10::README.txt does not explain corrections.json"; exit 1; fi
   unzip -p "${tmp}/export.zip" corrections.json > "${tmp}/corrections.json"
   node "$(dirname "${BASH_SOURCE[0]}")/assert-export-corrections.mjs" "$1" "${tmp}/corrections.json"
 fi

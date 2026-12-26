@@ -28,6 +28,8 @@ Two things only the owner can do, once the workflow has run on a PR (so the chec
 | `scripts/ci/` | `changes.mjs` and `changes.test.mjs` (which jobs run on a PR), `timing.sh` (job summary timings), `run-maestro.sh` (flows on the emulator), `secret-scan.mjs`, `check-licenses.mjs`, `check-repo-hygiene.mjs`, `telemetry-trap.sh` (CLI telemetry proof), `minio.sh`, `minio-image.txt` and `s3-sigv4.mjs` (the S3 stand-in). |
 
 ## Rules every job follows
+- **In a script with `pipefail`, don't pipe a program that writes several lines into `grep -q`.** grep leaves at the first match, the program is stopped by SIGPIPE (141), and the script reads "not found". Read the output
+  into a variable first, then `grep -q ... <<< "${out}"`. (Nightly 51862676138; `check-saved-export.sh`.)
 - `permissions: {}` at the top of the workflow. Each job grants `contents: read` only; `security` also gets
   `security-events: write` (CodeQL upload). Checkout uses `persist-credentials: false`.
 - Every third-party action is pinned to a full commit SHA with its version in a comment (table below).
