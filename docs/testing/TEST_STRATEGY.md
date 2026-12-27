@@ -290,6 +290,8 @@ plus path filters. No option here needs a paid service. Escalate if the free run
 - Test accounts exist only in local Supabase (CI) or the second free Supabase project used as staging (OD-018,
   decided 19 Dec 2026); never in production. The owner provides one test Google account for the manual check below.
 - Tests never assert on production URLs, keys or buckets.
+- A date that a test compares with the real clock is written from the run (`now() + interval '7 days'`), never as a fixed day; a fixed day is only for calls that are given a fixed clock too. Two database tests went red by
+  themselves on 26 Dec 2026, 10:00 UTC, because their invites expired then (nightly 52018224011). To look for more: move every date in a copy of the tests back by 40 or 365 days and run the copy.
 
 ## 14. Flake policy
 - A flaky test is a bug. No blanket retry-until-green. Playwright and Maestro retries are 0 on PRs; at

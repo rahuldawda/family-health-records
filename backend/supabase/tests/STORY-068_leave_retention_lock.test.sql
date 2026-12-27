@@ -20,7 +20,7 @@ insert into public.leave_requests (id, account_id, group_id, requested_at) value
   ('00000000-0000-0000-0000-0000000000e4', '00000000-0000-0000-0000-0000000000a4', '00000000-0000-0000-0000-0000000000b1', now() - interval '20 months');
 insert into public.activity_log (group_id, action, at) values ('00000000-0000-0000-0000-0000000000b1', 'join', now() - interval '20 months');
 
-select is(pg_temp.purge('2027-06-01 00:00:00+00'), 'invalid_now', 'STORY-068 L20 a clock in the future is refused, as before (the function keeps its guard)');
+select is(pg_temp.purge(now() + interval '1 year'),'invalid_now', 'STORY-068 L20 a clock in the future is refused, as before (the function keeps its guard)');
 select is((select count(*)::int from public.leave_requests), 4, 'STORY-068 L20 and nothing was deleted');
 select is(pg_temp.purge(now()), '3', 'STORY-068 L20 the job reports the sum: one old activity entry and the two decided requests older than 12 months');
 select is((select string_agg(right(id::text, 2), ',' order by id) from public.leave_requests), 'e2,e4', 'STORY-068 L20 the recent decided request and the open one are kept');
