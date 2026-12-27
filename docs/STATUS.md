@@ -1,4 +1,4 @@
-# Status (26 Dec 2026, after #186)
+# Status (27 Dec 2026, after #187)
 
 The team merges each open PR once it is green and reviewed (owner's go-ahead, 23 Dec 2026), reports progress every day, asks when a requirement
 is unclear, and assumes nothing. Older history (slices 0 to 3, deploys 1 to 3): [archive/STATUS-2026-12-20.md](archive/STATUS-2026-12-20.md).
@@ -117,9 +117,10 @@ Answered on 25 Dec: the floor for values without a check (OD-040), which pages a
 - **Working method:** the CI split; the pre-guard rule for `>`. **Counsel (OD-030, OD-031):** transfers abroad and the 12-month deletion record are UNVERIFIED.
 
 ## Daily and nightly runs
-`purge` (51779465015) and `keep-alive` (51772496263) last succeeded on 25 Dec. `backup` and `usage` are skipped (settings). The nightly `ci` of 25 Dec (51862676138, on 99bfd3b1) was
-red in one part, `android (core)` (job 160347620194): the check of a saved download said that `corrections.json` was missing. The app is right: the archive has the size it has in every green run. The script cut off
-`unzip` while it was still listing the names, which happens now and then on a busy machine; fixed on `lead/export-check-pipe`, with a test. All other parts were green.
+`purge` (51939239163) and `keep-alive` (51933125199) last succeeded on 26 Dec. `backup` and `usage` are skipped (settings).
+- Nightly `ci` of 26 Dec (52018224011, on 4753fe4e): red in one job, `db` (160836476475); the other 39 were green. Two tests (065, 086) use made-up invites that expired on 26 Dec, 10:00 UTC, by a fixed date. The database
+  was right to refuse them. Fixed on `lead/db-test-dates`: such invites now expire 7 days from the run. With all dates moved by 40 days and by a year, one more was found (068, from 1 June 2027) and fixed.
+- Nightly `ci` of 25 Dec (51862676138): red in `android (core)`; the check of a saved download cut off `unzip`. Fixed with #187; the full run on `main` after it (51894756778, 4753fe4e) was green.
 
 ## Unapplied test amendments
 Scripts in `docs/testing/s*-protected-amendments/` (docs/team/TEAM_LEAD.md). These eight were checked again with `--check` on the code of #174, 24 Dec; read each before applying:

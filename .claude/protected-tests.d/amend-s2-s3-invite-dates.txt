@@ -1,0 +1,2 @@
+# amendment script amend-s2-s3-invite-dates.mjs
+docs/testing/s5-protected-amendments/amend-s2-s3-invite-dates.mjs
