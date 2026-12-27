@@ -121,7 +121,7 @@ select is((select account_id from public.profiles where id = '00000000-0000-0000
 -- ---------- clear_expired_handover_emails
 insert into public.invites (group_id, token_hash, role, claim_profile_id, created_by, created_at, expires_at, handover_email_hmac) values
   ('00000000-0000-0000-0000-0000000000b1', pg_temp.h('exp-old'), 'member', '00000000-0000-0000-0000-0000000000c8', '00000000-0000-0000-0000-0000000000a1', '2026-12-01 10:00:00+00', '2026-12-08 10:00:00+00', pg_temp.e('old@example.test')),
-  ('00000000-0000-0000-0000-0000000000b1', pg_temp.h('exp-live'), 'member', '00000000-0000-0000-0000-0000000000c8', '00000000-0000-0000-0000-0000000000a1', '2026-12-19 10:00:00+00', '2026-12-26 10:00:00+00', pg_temp.e('live@example.test'));
+  ('00000000-0000-0000-0000-0000000000b1', pg_temp.h('exp-live'), 'member', '00000000-0000-0000-0000-0000000000c8', '00000000-0000-0000-0000-0000000000a1', '2026-12-19 10:00:00+00', now() + interval '7 days', pg_temp.e('live@example.test'));
 set local role service_role;
 select is(public.clear_expired_handover_emails('2026-12-19 12:00:00+00'), 1, 'R13 the nightly clean-up clears the hash of the one invite that expired unused');
 reset role;
