@@ -13,7 +13,7 @@
     "check-keys": "node src/check-keys.ts"
   },
   "dependencies": {
-    "i18next": "27.2.15"
+    "i18next": "27.2.16"
   },
   "devDependencies": {
     "@types/node": "26.6.12",
