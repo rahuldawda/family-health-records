@@ -282,9 +282,9 @@ Gradle and AVD caches.
   entropy detection and no history scan. If the owner wants more, add gitleaks as a pinned binary with a
   checksum (v8.30.1, linux_x64 sha256 `551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb`
   per the GitHub release asset digest, 19 Dec 2026) and expect to tune an allowlist for the fake URLs in `ops/test`.
-- Licences: `pnpm licenses list --prod --json`, every package must have an SPDX expression satisfied by the
+- Licences: `pnpm -r licenses list --prod --json` (without `-r` it listed only the root package, so the check passed on nothing until 28 Dec 2026; an empty list now fails), every package must have an SPDX expression satisfied by the
   allowlist in `scripts/ci/check-licenses.mjs` (MIT, ISC, BSD-2/3, Apache-2.0, 0BSD, BlueOak, CC0, Unlicense,
-  Zlib, Python-2.0, CC-BY-4.0, MIT-0). Anything else fails until the team lead adds a reviewed exception.
+  Zlib, Python-2.0, CC-BY-4.0, MIT-0). Anything else fails until the team lead adds a reviewed exception. The only one is `lightningcss` (MPL-2.0), a tool of the build computer that is in neither app.
 - Protected-test integrity: every path in the protected lists (`.claude/protected-tests.txt` and every `.claude/protected-tests.d/*.txt`, see "Protected list: one file per story") must exist and be tracked. The job
   also fails if anything under `private-fixtures/`, an environment file or a key file is tracked, or a
   `fixtures/**/expected.json` lacks `"synthetic": true` (TEST_STRATEGY section 13). It cannot detect an edited

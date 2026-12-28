@@ -1,0 +1,2 @@
+# Licence check self-test (security job), 28 Dec 2026
+scripts/ci/check-licenses.test.mjs
