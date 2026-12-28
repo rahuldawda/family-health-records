@@ -33,6 +33,8 @@ updates:
       # (12.0.1, Dependabot PR #78 wanted 12.1.2), the others as ~x.y.z, so a patch is fine and a minor or major is not.
       # scripts/ci/check-expo-pins.mjs fails CI when one of them drifts. Move them with an Expo SDK upgrade (docs/CI.md, "Expo-pinned packages").
       - dependency-name: "@react-native-community/netinfo"
+      # react-native-svg draws the Android charts and is pinned exactly too (15.16.0, ADR-011 and STORY-026); PR #189 wanted 15.16.2.
+      - dependency-name: "react-native-svg"
       - dependency-name: "react-native-safe-area-context"
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
       - dependency-name: "react-native-screens"
