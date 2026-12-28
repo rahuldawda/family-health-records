@@ -1,4 +1,4 @@
-# Status (27 Dec 2026, after #187)
+# Status (28 Dec 2026, after #188)
 
 The team merges each open PR once it is green and reviewed (owner's go-ahead, 23 Dec 2026), reports progress every day, asks when a requirement
 is unclear, and assumes nothing. Older history (slices 0 to 3, deploys 1 to 3): [archive/STATUS-2026-12-20.md](archive/STATUS-2026-12-20.md).
@@ -66,7 +66,7 @@ Before that: [#172](https://github.com/rahuldawda/family-health-records/pull/172
 On 848b9610 (#181, run 51770966210) an Android flow had too little time to scroll to the "Values to check" card at 200% text (job 160065962349); fixed with #183.
 
 ## In review
-Nothing. A PR merges when every required check is green on the head that merges, and the reviews of docs/team/TEAM_LEAD.md are recorded against that head. A claim in this file is not a review.
+Dependabot's #189 (14 package updates) is red and does not merge as it is: `react-native-svg` must stay at Expo's version. A PR merges when every required check is green on the head that merges, and the reviews of docs/team/TEAM_LEAD.md are recorded against that head. A claim in this file is not a review.
 
 Left to v1.1 (OD-042): `feat/story-067-invite-scanner`. Waiting for the owner: `fix/story-051-offline-expired-session`.
 
@@ -117,9 +117,10 @@ Answered on 25 Dec: the floor for values without a check (OD-040), which pages a
 - **Working method:** the CI split; the pre-guard rule for `>`. **Counsel (OD-030, OD-031):** transfers abroad and the 12-month deletion record are UNVERIFIED.
 
 ## Daily and nightly runs
-`purge` (51939239163) and `keep-alive` (51933125199) last succeeded on 26 Dec. `backup` and `usage` are skipped (settings).
-- Nightly `ci` of 26 Dec (52018224011, on 4753fe4e): red in one job, `db` (160836476475); the other 39 were green. Two tests (065, 086) use made-up invites that expired on 26 Dec, 10:00 UTC, by a fixed date. The database
-  was right to refuse them. Fixed on `lead/db-test-dates`: such invites now expire 7 days from the run. With all dates moved by 40 days and by a year, one more was found (068, from 1 June 2027) and fixed.
+`purge` (52100629441) and `keep-alive` (52094875346) last succeeded on 27 Dec. `backup` and `usage` are skipped (settings).
+- Nightly `ci` of 27 Dec (52182688205, on db735837): green, 39 jobs and 3 skipped.
+- Nightly `ci` of 26 Dec (52018224011): red in `db`: two tests (065, 086) used made-up invites with a fixed expiry date. Fixed with #188: they now expire 7 days from the run. With all dates moved by 40 days
+  and by a year, one more was found (068, from 1 June 2027) and fixed.
 - Nightly `ci` of 25 Dec (51862676138): red in `android (core)`; the check of a saved download cut off `unzip`. Fixed with #187; the full run on `main` after it (51894756778, 4753fe4e) was green.
 
 ## Unapplied test amendments
