@@ -1,5 +1,5 @@
 // Shared helpers for the ops Edge Functions. Responses carry codes only: never a record, a secret or a stack trace.
-import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2.120.1';
+import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2.121.0';
 
 export * from './respond.ts';
 

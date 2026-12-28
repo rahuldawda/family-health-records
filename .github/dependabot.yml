@@ -35,6 +35,9 @@ updates:
       - dependency-name: "@react-native-community/netinfo"
       # react-native-svg draws the Android charts and is pinned exactly too (15.16.0, ADR-011 and STORY-026); PR #189 wanted 15.16.2.
       - dependency-name: "react-native-svg"
+      # The Supabase CLI has one version everywhere: ci.yml, android-flows.yml, deploy-backend.yml (held at 3.7.0 by STORY-097) and backend/supabase.
+      # Dependabot moves only the last one (PR #191). Move them together, as its own change (docs/CI.md, "Expo-pinned packages").
+      - dependency-name: "supabase"
       - dependency-name: "react-native-safe-area-context"
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
       - dependency-name: "react-native-screens"
