@@ -1,6 +1,6 @@
 // Playwright helpers for STORY-058 "Whose reports?" (qa-lead, S5-B4). NEW file; the protected helpers are used, never edited. Ids: docs/design/contracts/S5-B4.md. Synthetic people only.
 import { randomUUID } from 'node:crypto';
-import { expect, type Page } from '@playwright/test';
+import { expect, type Page, type Request } from '@playwright/test';
 import type { Db } from '../../support/seed.ts';
 import type { Family } from './family.ts';
 
@@ -27,11 +27,18 @@ export async function rows(page: Page): Promise<Array<{ id: string; text: string
   return page.locator('[data-testid^="whose-row-"]').evaluateAll((els) =>
     els.map((e) => ({ id: e.getAttribute('data-testid')!.replace('whose-row-', ''), text: (e.textContent ?? '').replace(/\s+/g, ' ').trim(), disabled: e.getAttribute('aria-disabled') === 'true' || (e as HTMLButtonElement).disabled === true })));
 }
-/** Picks a person in the open sheet and waits for the sheet to close and the button to show the new name. */
+const isChoiceSave = (r: Request): boolean => r.method() === 'POST' && r.url().includes('/rest/v1/rpc/set_my_person_choice');
+/**
+ * Picks a person in the open sheet and waits for the sheet to close, the button to show the new name, and the save of the choice to end (answered or failed).
+ * The button changes before the save is answered: a test that opened a new address at once could cancel the save and see the earlier person again.
+ */
 export async function pickPerson(page: Page, profileId: string, name: string): Promise<void> {
+  const saveEnded = Promise.race([page.waitForEvent('requestfinished', isChoiceSave), page.waitForEvent('requestfailed', isChoiceSave)]);
+  saveEnded.catch(() => undefined); // a failure before the await below is reported there, or by the step that failed first
   await page.getByTestId(`whose-row-${profileId}`).click();
   await expect(page.getByTestId('whose-sheet')).toHaveCount(0);
   await expect(page.getByTestId('whose-button')).toContainText(`Showing: ${name}`);
+  await saveEnded;
 }
 /** The consent of a managed adult is withdrawn by the service role (STORY-058 cell 14: the fixture sets `withdrawn_at` directly). */
 export async function withdrawManaged(db: Db, profileId: string): Promise<void> {
