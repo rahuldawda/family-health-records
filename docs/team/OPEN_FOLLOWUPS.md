@@ -101,6 +101,8 @@ and the team lead's working notes when the project moved to new models. Rows tha
 | Report values on the web, Low: at 1040 px in a wide system font a long unit can run 16 px past its box. | web, design | #174, STORY-015 |
 | STORY-089.update-wiring (mobile unit): when its AC3 test times out on a loaded machine, the abandoned body adds a request to the count of AC6 ("2 to be 1"). The app sends one. Give each test its own fetch counter and listeners (protected test). | android, qa | STORY-089 |
 | Download of my data (Android, IL12, info): if Stop leaves a file behind and one more progress call arrives, the screen shows "working" again without a Back button; only the phone's Back leaves it. In `ExportFlow.tsx`, ignore `announce` and `onTotal` once `stopped.current` is true. | android | STORY-087 |
+| Corrections on the web, from the code only (check): the browser's Back while "Saving..." closes the sheet's store, so the chart or list behind it is not read again although the save may have gone through. | web, qa | #195, STORY-114 |
+| Trends, Low: when the first read of the "Corrected" marks fails three times, nothing says so; the marks come with the next read (opened again, back online, "Try again"). On Android the chart's first-load error text has a fixed size (18/26) in Calm, and "Try again" there gives TalkBack no new place. | android, web, design | #195, STORY-114 |
 
 ## Traps not written down elsewhere
 
