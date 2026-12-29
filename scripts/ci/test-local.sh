@@ -365,7 +365,10 @@ warm_functions_cache() {
   # Warm means: the volume itself holds the npm registry cache. A marker file in ${STATE} is not enough: `supabase stop --no-backup` (the database reset,
   # --fresh-stack) deletes the volume and `supabase start` makes an empty one with the same name, so the marker lied and every function answered 502
   # "UnknownIssuer" (seen in this sandbox on 21 Dec 2026: the volume was newer than warm.done and held an empty npm directory).
-  if docker run --rm --entrypoint ls -v "${vol}:/root/.cache/deno" "${image}" -A /root/.cache/deno/npm/registry.npmjs.org 2> /dev/null | grep -q .; then say "function cache already warm for this worktree"; return 0; fi
+  # And in the versions the functions name now: after an update the cache of the old version is no help (seen on 29 Dec 2026: 2.120.1 cached, 2.121.0 asked for).
+  local -a want=()
+  mapfile -t want < <(grep -rhoE --include='*.ts' "npm:(@[a-z0-9._-]+/)?[a-z0-9._-]+@[0-9][0-9A-Za-z.-]*" "${fdir}" | sed -E 's#^npm:(.+)@([^@]+)$#/root/.cache/deno/npm/registry.npmjs.org/\1/\2#' | sort -u)
+  if [ "${#want[@]}" -gt 0 ] && docker run --rm --entrypoint ls -v "${vol}:/root/.cache/deno" "${image}" -d "${want[@]}" > /dev/null 2>&1; then say "function cache already warm for this worktree"; return 0; fi
   say "warming the Edge Functions' dependency cache through the sandbox proxy CA"
   for d in "${fdir}"/*/; do
     n="$(basename "${d}")"; case "${n}" in _shared | tests) continue ;; esac

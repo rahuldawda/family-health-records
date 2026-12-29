@@ -118,6 +118,10 @@ describe('STORY-114 AC6 the chart after a saved correction (web)', () => {
     world.chart = 'fail'; world.held.splice(0).forEach((go) => go()); await draw();
     expect(find('trends-tab')).toBeNull();
     expect(seen('trends-error')).not.toBeNull();
+    online = false; await draw(); world.chart = 'hold'; online = true; await draw(); // the connection comes back: read again, and still not the old number
+    expect(seen('trends-loading')).not.toBeNull();
+    world.chart = 'fail'; world.held.splice(0).forEach((go) => go()); await draw();
+    expect(seen('trends-error')).not.toBeNull();
     world.chart = 'ok'; await tryAgain('trends-retry');
     expect((find('trends-tab')!.props.rows as ChartRow[])[0]!.value_original).toBe('38');
   });
