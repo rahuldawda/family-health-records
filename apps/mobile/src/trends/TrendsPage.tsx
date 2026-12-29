@@ -50,7 +50,7 @@ export function TrendsPage(p: TrendsPageProps) {
   const role = useReviewAccess(p.family, p.token, !!p.family);
   // STORY-114: who may correct is who may check (the database's rule); a refused save takes the buttons away until the screen is opened again
   const [refusedFor, setRefusedFor] = useState<string | null>(null);
-  const corrected = useCorrectedIds(personId, p.token);
+  const corrected = useCorrectedIds(personId, p.token, p.online);
   const getToken = p.token;
   const store = useMemo(() => createTrends({
     read: async (pid) => {
@@ -64,12 +64,14 @@ export function TrendsPage(p: TrendsPageProps) {
     if (personId && p.online) void store.load(personId);
     else if (!personId) store.clear();
   }, [personId, store]); // eslint-disable-line react-hooks/exhaustive-deps
+  const rereadFailed = st.status === 'ready' && (st.reread === 'failed' || st.reread === 'offline');
   const wasOnline = useRef(p.online);
   useEffect(() => {
     const returned = p.online && !wasOnline.current;
     wasOnline.current = p.online;
     if (returned && personId && (st.status === 'error' || st.status === 'idle')) void store.load(personId);
-  }, [p.online, personId, st.status, store]);
+    else if (returned && rereadFailed) void store.refresh();
+  }, [p.online, personId, st.status, rereadFailed, store]);
   useEffect(() => () => store.clear(), [store]);
 
   // opened from a Home card (S5-B8): the trend of that test is the first step, and Back leaves to Home
@@ -117,6 +119,8 @@ export function TrendsPage(p: TrendsPageProps) {
     ? (!p.online && (st.status === 'idle' || stale) && personId ? 'offline' : 'loading')
     : st.status === 'error' ? (st.code === 'offline' || !p.online ? 'offline' : 'error') : 'ready';
   const data = st.status === 'ready' && !stale ? st : null;
+  // STORY-114: after a correction the lists wait for the new rows, and say so when those cannot be read; a chart does the same itself (TrendScreen)
+  const listStatus = status !== 'ready' || !data?.reread ? status : data.reread === 'reading' || data.reread === 'again' ? 'loading' : data.reread === 'offline' || !p.online ? 'offline' : 'error';
   const mine = counts && counts !== 'failed' && counts.personId === data?.personId ? counts : null;
   // an empty tab waits for the counts (so "No reports yet" is never shown while values wait)
   const countsPending = !!data && data.series.length === 0 && counts === null || (!!data && data.series.length === 0 && counts !== 'failed' && counts !== null && counts.personId !== data.personId);
@@ -146,8 +150,8 @@ export function TrendsPage(p: TrendsPageProps) {
       <>
       <TrendScreen
         key={nav.plan.kind === 'test' ? nav.plan.code : nav.plan.key} plan={nav.plan} series={data.series} rows={data.rows} personId={data.personId} person={person} calm={calm}
-        online={p.online} onBack={back} onSee={onSee}
-        correct={{ may: role !== 'loading' && role !== null && mayAnswer(data.personId) && refusedFor !== data.personId, corrected: corrected.ids, token: getToken, personName: me?.name ?? '', onSaved: () => { corrected.reload(); void store.refresh(); }, onRefused: () => setRefusedFor(data.personId) }}
+        online={p.online} onBack={back} onSee={onSee} reread={data.reread} onReread={() => void store.refresh()}
+        correct={{ may: role !== 'loading' && role !== null && mayAnswer(data.personId) && refusedFor !== data.personId, corrected: corrected.ids, reload: corrected.load, token: getToken, personName: me?.name ?? '', onSaved: (valueId) => { void store.refresh().then(() => corrected.saved(valueId)); }, onRefused: () => setRefusedFor(data.personId) }}
         read={async (markers) => { const tk = await getToken(); return tk ? chartApi.chartValues(tk, data.personId, markers) : { ok: false as const, status: 401, code: 'forbidden' as const, messageKey: 'chart.forbidden' }; }} loadDocs={async (ids) => { const tk = await getToken(); const r = tk ? await documentApi.documentInfo(tk, ids) : null; return r && r.ok ? r.docs : []; }}
         onOpenOwn={(code) => { scroll.opened(); setStack((s) => [...s.slice(0, -1), { k: 'trend', plan: { kind: 'test', code }, from: nav.from }]); }}
       />
@@ -156,11 +160,11 @@ export function TrendsPage(p: TrendsPageProps) {
     );
   }
   const list = (() => {
-    if (status === 'loading' || countsPending) return <Body testID="trends-loading" live>{t('trends.loading')}</Body>;
-    if (status === 'error' || status === 'offline') {
+    if (listStatus === 'loading' || countsPending) return <Body testID="trends-loading" live>{t('trends.loading')}</Body>;
+    if (listStatus === 'error' || listStatus === 'offline') {
       return (
         <View>
-          <Text testID={status === 'offline' ? 'trends-offline' : 'trends-error'} accessibilityRole={status === 'offline' ? undefined : 'alert'} style={body}>{status === 'offline' ? t('trends.offline') : t('common.loadFailed')}</Text>
+          <Text testID={listStatus === 'offline' ? 'trends-offline' : 'trends-error'} accessibilityRole={listStatus === 'offline' ? undefined : 'alert'} style={body}>{listStatus === 'offline' ? t('trends.offline') : t('common.loadFailed')}</Text>
           <Button kind="primary" label={t('common.tryAgain')} testID="trends-retry" onPress={retry} />
         </View>
       );
@@ -180,7 +184,7 @@ export function TrendsPage(p: TrendsPageProps) {
     <>
       {allView ? <BackButton testID="trends-back" onPress={back} /> : null}
       <Title testID={allView ? 'trends-all-title' : 'trends-title'} focusKey={lost}>{allView ? t('trends.more') : t('trends.title')}</Title>
-      <View key={`${nav.k}:${!!data}`} onLayout={data ? scroll.onListLayout : undefined}>{list}</View>
+      <View key={`${nav.k}:${!!data && listStatus === 'ready'}`} onLayout={data && listStatus === 'ready' ? scroll.onListLayout : undefined}>{list}</View>
       {data ? <DisclaimerFooter mode={calm ? 'calm' : 'standard'} /> : null}
     </>,
   );

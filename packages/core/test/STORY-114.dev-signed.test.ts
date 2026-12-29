@@ -84,7 +84,7 @@ describe('STORY-114 AC1, AC6 the report list', () => {
     ctl.subscribe(() => seen.push(ctl.state().status));
     stored = '8';
     await ctl.refresh('d');
-    expect(seen).toEqual(['ready']);
+    expect(new Set(seen)).toEqual(new Set(['ready']));
     expect(ctl.state().values[0]!.value).toBe('8');
   });
 });

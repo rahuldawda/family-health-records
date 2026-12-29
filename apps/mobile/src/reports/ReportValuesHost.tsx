@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentRef, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { createReportValues, type FamilyApi } from '@fhr/core';
 import { AccessibilityInfo, findNodeHandle, Text } from 'react-native';
 import { useColors, useScale } from '../kit.tsx';
 import { CorrectionSheet } from '../corrections/CorrectionSheet.tsx';
+import { RereadFailed } from '../corrections/RereadFailed.tsx';
 import { useCorrectedIds } from '../corrections/useCorrected.ts';
 import { mayAnswer, useReviewAccess } from '../review/access.ts';
 import { reviewApi } from '../review/api.ts';
@@ -21,22 +22,32 @@ export function ReportValuesHost(p: Pick<ReportValuesProps, 'date' | 'inTrash' |
   const role = useReviewAccess(p.api, getToken);
   const [refused, setRefused] = useState(false);
   const may = !refused && !!p.personId && role !== 'loading' && role !== null && mayAnswer(p.personId);
-  const corrected = useCorrectedIds(p.personId, getToken);
+  const corrected = useCorrectedIds(p.personId, getToken, p.online);
   const [sheet, setSheet] = useState<string | null>(null);
   const opener = useRef<unknown>(null);
   const open = useCallback((valueId: string, node: unknown) => { opener.current = node; setSheet(valueId); }, []);
-  const close = () => {
-    setSheet(null);
-    const h = opener.current ? findNodeHandle(opener.current as never) : null;
+  const titleRef = useRef<ComponentRef<typeof Text>>(null);
+  const focusOn = (node: unknown) => {
+    const h = node ? findNodeHandle(node as never) : null;
     if (h) setTimeout(() => AccessibilityInfo.setAccessibilityFocus(h), 100);
   };
-  const saved = () => { corrected.reload(); void ctl.refresh(p.documentId); };
+  const close = () => {
+    setSheet(null);
+    // while the new number is read the list is not on the screen: the heading takes the focus. The words of a failed read take it themselves.
+    if (st.rereading) focusOn(titleRef.current); else if (st.status !== 'error') focusOn(opener.current);
+  };
+  // the button goes: the heading takes the focus
+  const retry = () => { if (st.afterChange) focusOn(titleRef.current); corrected.load(); void ctl.load(p.documentId); };
+  // the mark comes with the new number, never before it
+  const saved = (valueId: string) => { void ctl.refresh(p.documentId).then(() => corrected.saved(valueId)); };
   return (
     <>
-      {st.status === 'ready' && st.values.length > 0 ? <Text testID="report-values-title" accessibilityRole="header" style={[sc.heading, { color: c.onSurface }]}>{t('reports.values.title')}</Text> : null}
+      {(st.status === 'ready' && st.values.length > 0) || st.afterChange ? <Text ref={titleRef} testID="report-values-title" accessibilityRole="header" style={[sc.heading, { color: c.onSurface }]}>{t('reports.values.title')}</Text> : null}
       {p.line}
-      <ReportValues status={st.status} values={st.values} date={p.date} inTrash={p.inTrash} onSee={p.onSee} onRetry={() => void ctl.load(p.documentId)} correct={{ corrected: corrected.ids, online: p.online, ...(may ? { open } : {}) }} />
-      {sheet ? <CorrectionSheet valueId={sheet} personName={p.personName} token={getToken} online={p.online} corrected={corrected.ids.has(sheet)} onClose={close} onSaved={saved} onRefused={() => setRefused(true)} /> : null}
+      {st.status === 'error' && st.afterChange && (!st.rereading || !!sheet)
+        ? <RereadFailed words={t('common.loadFailed')} covered={!!sheet} onRetry={retry} testID="report-values-error" retryTestID="report-values-retry" kind="outlined" />
+        : <ReportValues status={st.rereading && !sheet ? 'loading' : st.status} values={st.values} date={p.date} inTrash={p.inTrash} onSee={p.onSee} onRetry={retry} correct={{ corrected: corrected.ids, online: p.online, ...(may ? { open } : {}) }} />}
+      {sheet ? <CorrectionSheet valueId={sheet} personName={p.personName} token={getToken} online={p.online} corrected={corrected.ids.has(sheet)} onClose={close} onSaved={() => saved(sheet)} onRefused={() => setRefused(true)} /> : null}
     </>
   );
 }

@@ -66,7 +66,7 @@ Before that: [#172](https://github.com/rahuldawda/family-health-records/pull/172
 On 848b9610 (#181, run 51770966210) an Android flow had too little time to scroll to the "Values to check" card at 200% text (job 160065962349); fixed with #183.
 
 ## In review
-Only the repair of the nightly run of 29 Dec (below). A PR merges when every required check is green on the head that merges, and the reviews of docs/team/TEAM_LEAD.md are recorded against that head. A claim in this file is not a review.
+The "Corrected" mark after a failed read (STORY-114, below). A PR merges when every required check is green on the head that merges, and the reviews of docs/team/TEAM_LEAD.md are recorded against that head. A claim in this file is not a review.
 
 Left to v1.1 (OD-042): `feat/story-067-invite-scanner`. Waiting for the owner: `fix/story-051-offline-expired-session`.
 
@@ -118,6 +118,10 @@ Answered on 25 Dec: the floor for values without a check (OD-040), which pages a
 
 ## Daily and nightly runs
 `purge` (52100629441) and `keep-alive` (52094875346) last succeeded on 27 Dec. `backup` and `usage` are skipped (settings).
+- `ci` on `main` of 29 Dec (52446285833, on 9cb3687d, with #194): red in `android (corrections)`: after a saved correction the chart showed 38, but the point was not spoken as "corrected" for 30 s. The app asked the
+  server a second time which values were corrected, and a read that failed counted as "none" (web and Android). The same symptom comes back in a test when that read fails; the log of that run cannot show that it did,
+  so a failed flow now prints the spoken words too. Fixed: the mark follows the save itself, failed reads are tried again,
+  and while the new number is read, or cannot be read, the screen says so in place of the old number (chart, Trends list and a report's list, web and Android).
 - Nightly `ci` of 29 Dec (52430362071, on 8082a9d0): red in two jobs, neither from the app's own code. `security`: two high advisories for `node-forge` 1.4.5 (GHSA-9qhm-wq3j-j774,
   GHSA-q5xr-2c22-5qfr), which comes only with Expo's command-line tool; fixed by moving the lockfile to 1.5.0. `android (check-notices)`: the download of the emulator's system image arrived damaged, so no flow of
   that part started; the download now has one counted retry. The full run on the same commit the day before (52238244247) was green.

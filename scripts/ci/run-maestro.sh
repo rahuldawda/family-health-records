@@ -175,10 +175,10 @@ dump_diagnostics() { # $1: flow name
     local f
     f="$(find "${MAESTRO_OUT}/${1}-debug" "${HOME}/.maestro/tests" -name maestro.log -printf '%T@ %p\n' 2> /dev/null | sort -rn | head -n 1 | cut -d' ' -f2- || true)"
     if [ -n "${f}" ]; then tail -n 400 "${f}" | cut -c1-600 | tr -d '\r' | sed -E 's/t=[A-Za-z0-9_-]{20,}/t=<redacted>/g' | grep -v -E 'eyJ|Bearer'; else echo "(no maestro.log found)"; fi
-    echo "--- screen contents (uiautomator): resource-id, bounds and text of each node, at most 60"
+    echo "--- screen contents (uiautomator): resource-id, bounds, text and spoken words (cut at 160) of each node, at most 60"
     adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 || true
     adb shell cat /sdcard/ui.xml 2> /dev/null | tr -d '\r' | grep -o '<node [^>]*>' \
-      | sed -E 's/.* text="([^"]*)".* resource-id="([^"]*)".* bounds="([^"]*)".*/id=\2 bounds=\3 text=\1/' | grep -E '^id=' | grep -v -E '^id= bounds=[][0-9,-]* text=$' \
+      | sed -E 's/.* text="([^"]*)".* resource-id="([^"]*)".* content-desc="([^"]{0,160})[^"]*".* bounds="([^"]*)".*/id=\2 bounds=\4 text=\1 said=\3/' | grep -E '^id=' | grep -v -E '^id= bounds=[][0-9,-]* text= said=$' \
       | grep -v -E 'eyJ|Bearer' | head -n 60
     # Where typed keys would go (job 159452516093: Maestro reported the typing done, the field stayed empty). Ids, classes and state names only, no text of any field.
     echo "input focus: $(adb shell dumpsys window 2> /dev/null | tr -d '\r' | grep -o -m 1 'mCurrentFocus=.*' | cut -c1-160); node: $(adb shell cat /sdcard/ui.xml 2> /dev/null | tr -d '\r' | grep -o '<node [^>]*focused="true"[^>]*>' | sed -E 's/.* resource-id="([^"]*)" class="([^"]*)".*/id=\1 class=\2/' | grep -E '^id=' | head -n 3 | paste -sd ';' -)"
