@@ -153,3 +153,36 @@ for (const code of [124, 137]) {
     assert.match(r.out, new RegExp(`exit ${code}`));
   });
 }
+
+// Job 162341141361 (29 Dec 2026): the warm-up before the one retry asked twice in 9 s, got no answer, and the retry ran on a driver that was not there. It answered 9 s later.
+const warmUp = (answersAt) => {
+  const dir = mkdtempSync(join(tmpdir(), 'warm-up-'));
+  try {
+    const sh = `set -euo pipefail
+MODE=english; RUNNER_TEMP='${dir}'; asks=0
+timeout() { shift; "$@"; }
+bash() { :; }
+sleep() { SECONDS=$((SECONDS + $1)); }
+adb() { echo 1; }
+maestro() { asks=$((asks + 1)); SECONDS=$((SECONDS + 4)); [ "\${asks}" -ge ${answersAt} ]; }
+warm_up_driver() {
+${functions.find((f) => f.name === 'warm_up_driver').body}}
+warm_up_driver; echo "asks \${asks}, \${SECONDS} s, exit $?"`;
+    const r = spawnSync('bash', ['-c', sh], { encoding: 'utf8', cwd: new URL('../..', import.meta.url) });
+    return r.stdout + r.stderr;
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+};
+test('the warm-up asks once when the driver answers', () => assert.match(warmUp(1), /maestro hierarchy ok in \d+ s \(round 1\)\nasks 1, /));
+test('the warm-up waits for a driver that answers later', () => {
+  const out = warmUp(5);
+  assert.match(out, /maestro hierarchy ok in \d+ s \(round 3\)\nasks 5, /);
+  assert.doesNotMatch(out, /::warning/);
+});
+test('the warm-up gives up on a driver that never answers, says so, and does not fail the job', () => {
+  const out = warmUp(1e6);
+  assert.match(out, /::warning title=Maestro warm-up failed::.* in \d+ rounds/);
+  const s = Number(/asks \d+, (\d+) s, exit 0/.exec(out)?.[1]);
+  assert.ok(s >= 150 && s < 200, out);
+});
