@@ -205,6 +205,10 @@ jobs:
           ls "${RUNNER_TEMP}/maestro"
           "${RUNNER_TEMP}/maestro/maestro/bin/maestro" --version
           echo "${RUNNER_TEMP}/maestro/maestro/bin" >> "${GITHUB_PATH}"
+      # The emulator action downloads these itself, without a second try: a damaged system image failed a whole part (job 162197102753). Installed here, the action finds them in place.
+      - name: Emulator and its system image
+        timeout-minutes: 10
+        run: bash scripts/ci/retry.sh --label emulator-image -- "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --install emulator "system-images;android-${ANDROID_API_LEVEL};google_apis;x86_64" --channel=0
       - name: Restore the AVD snapshot cache
         id: avd-cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0

@@ -1230,10 +1230,11 @@ Polling loops sleep between polls of a real endpoint. The only fixed sleeps left
 | GitHub release downloads: age, Maestro | `db`, `android` | `retry.sh`; Maestro's silent `curl --retry 3` is replaced so the retry is counted, and the SHA-256 check stays after it |
 | apt (PGDG key, `apt-get update`, install) | `db` | `retry.sh` per command; an apt `403 Forbidden` or "no longer signed" is retried once, after `disable-ms-apt.sh` (next section) |
 | Android SDK (`sdkmanager --install`) | `android` | `retry.sh --label sdkmanager-install` |
+| Emulator and system image | `android` parts, `android-flows` | `retry.sh --label emulator-image`, before the emulator action, which then finds them installed (29 Dec 2026: the action has no second try, and a damaged image, "Error reading Zip content", failed the part `check-notices` of nightly run 52430362071 before any flow started) |
 | Gradle and Maven dependencies | `android` | `retry.sh --label gradle-build`; only network patterns match, a compile error is never retried |
 | Playwright browser download | `web-e2e` shards | cache first; on a miss `retry.sh --label playwright-install`; on a hit `retry.sh --label playwright-install-deps` |
 | ECR and Docker Hub image pulls | `start-supabase.sh` | already: one retry for a port bind, two with backoff for the registry data limit; counted by their warning titles |
-| GitHub-hosted actions (`checkout`, `setup-*`, cache), `supabase/setup-cli`, the emulator-runner's own SDK download | all | not ours to wrap; GitHub's re-run is the remedy. The AVD, pnpm and Supabase image caches keep most runs off the network |
+| GitHub-hosted actions (`checkout`, `setup-*`, cache), `supabase/setup-cli`, what the emulator-runner itself still downloads (platform and build tools) | all | not ours to wrap; GitHub's re-run is the remedy. The AVD, pnpm and Supabase image caches keep most runs off the network |
 
 ### Microsoft apt source (20 Dec 2026, PR #28)
 

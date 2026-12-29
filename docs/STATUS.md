@@ -1,4 +1,4 @@
-# Status (28 Dec 2026, after #188)
+# Status (29 Dec 2026, after #193)
 
 The team merges each open PR once it is green and reviewed (owner's go-ahead, 23 Dec 2026), reports progress every day, asks when a requirement
 is unclear, and assumes nothing. Older history (slices 0 to 3, deploys 1 to 3): [archive/STATUS-2026-12-20.md](archive/STATUS-2026-12-20.md).
@@ -66,7 +66,7 @@ Before that: [#172](https://github.com/rahuldawda/family-health-records/pull/172
 On 848b9610 (#181, run 51770966210) an Android flow had too little time to scroll to the "Values to check" card at 200% text (job 160065962349); fixed with #183.
 
 ## In review
-Dependabot's #189 (14 package updates) is red and does not merge as it is: `react-native-svg` must stay at Expo's version. A PR merges when every required check is green on the head that merges, and the reviews of docs/team/TEAM_LEAD.md are recorded against that head. A claim in this file is not a review.
+Only the repair of the nightly run of 29 Dec (below). A PR merges when every required check is green on the head that merges, and the reviews of docs/team/TEAM_LEAD.md are recorded against that head. A claim in this file is not a review.
 
 Left to v1.1 (OD-042): `feat/story-067-invite-scanner`. Waiting for the owner: `fix/story-051-offline-expired-session`.
 
@@ -118,6 +118,10 @@ Answered on 25 Dec: the floor for values without a check (OD-040), which pages a
 
 ## Daily and nightly runs
 `purge` (52100629441) and `keep-alive` (52094875346) last succeeded on 27 Dec. `backup` and `usage` are skipped (settings).
+- Nightly `ci` of 29 Dec (52430362071, on 8082a9d0): red in two jobs, neither from the app's own code. `security`: two high advisories for `node-forge` 1.4.5 (GHSA-9qhm-wq3j-j774,
+  GHSA-q5xr-2c22-5qfr), which comes only with Expo's command-line tool; fixed by moving the lockfile to 1.5.0. `android (check-notices)`: the download of the emulator's system image arrived damaged, so no flow of
+  that part started; the download now has one counted retry. The full run on the same commit the day before (52238244247) was green.
+- 28 Dec: #190 (the web tests wait until a chosen person is saved), #192 (12 package updates) and #193 (the licence check had looked at an empty list; it now reads 490 packages, all allowed, one reviewed exception).
 - Nightly `ci` of 27 Dec (52182688205, on db735837): green, 39 jobs and 3 skipped.
 - Nightly `ci` of 26 Dec (52018224011): red in `db`: two tests (065, 086) used made-up invites with a fixed expiry date. Fixed with #188: they now expire 7 days from the run. With all dates moved by 40 days
   and by a year, one more was found (068, from 1 June 2027) and fixed.
