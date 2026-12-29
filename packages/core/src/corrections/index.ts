@@ -3,5 +3,7 @@ export { REASON_CODES, REASON_COUNT_FROM, REASON_MAX, REASON_MIN, afterCorrectio
 export type { Content, CorrectionBody, CorrectionCheck, CorrectionFields, CorrectionIssue, ReasonCode, ReasonIssue, TestOption, ValueSign } from './check.ts';
 export { createCorrectionsApi } from './api.ts';
 export type { CorrectionAnswer, CorrectionRead, CorrectionRequest, CorrectionsApi, CorrectionValue } from './api.ts';
+export { REREAD_PAUSES_MS, createCorrectedMarks, readAgain } from './marks.ts';
+export type { CorrectedMarks, CorrectedMarksDeps, Wait } from './marks.ts';
 export { contentOf, createCorrection } from './controller.ts';
 export type { CorrectionDeps, CorrectionProblem, CorrectionState, CorrectionStep, CorrectionStore } from './controller.ts';

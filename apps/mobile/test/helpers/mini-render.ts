@@ -19,7 +19,7 @@ export const hooks = {
   },
   useRef: (init: unknown) => cell(() => ({ v: { current: init } })).v,
   useMemo: (make: () => unknown, deps?: unknown[]) => { const c = cell(() => ({})); if (changed(c.deps, deps)) { c.v = make(); c.deps = deps; } return c.v; },
-  useCallback: (fn: unknown) => fn,
+  useCallback: (fn: unknown, deps?: unknown[]) => hooks.useMemo(() => fn, deps),
   useContext: (c: { _currentValue: unknown }) => (ctx.has(c) ? ctx.get(c) : c._currentValue),
   useSyncExternalStore: (subscribe: (on: () => void) => unknown, get: () => unknown) => { cell(() => ({ v: subscribe(() => { dirty = true; }) })); return get(); },
   useEffect: (fn: () => void, deps?: unknown[]) => { const c = cell(() => ({})); if (changed(c.deps, deps)) effects.push(fn); c.deps = deps; },

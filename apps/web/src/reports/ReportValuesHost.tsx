@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, type R
 import { useTranslation } from 'react-i18next';
 import { createReportValues, type ListedValue } from '@fhr/core';
 import { correctionsApi } from '../corrections/api.ts';
+import { useCorrectedMarks } from '../corrections/useCorrectedMarks.ts';
 import { useValueSheet } from '../corrections/useValueSheet.ts';
 import { ValueSheet } from '../corrections/ValueSheet.tsx';
 import { reviewApi } from '../review/api.ts';
@@ -15,13 +16,12 @@ export function ReportValuesHost(p: Pick<ReportValuesProps, 'date' | 'inTrash' |
   const st = useSyncExternalStore(ctl.subscribe, ctl.state, ctl.state);
   useEffect(() => { void ctl.load(p.documentId); }, [ctl, p.documentId]);
   // the "Corrected" mark: ids only, and only once there are values to mark
-  const [corrected, setCorrected] = useState<ReadonlySet<string>>(new Set());
-  const hasValues = st.values.length > 0;
-  const readCorrected = useCallback(() => { void getToken().then((tk) => (tk ? correctionsApi.correctedIds(tk) : new Set<string>())).then(setCorrected); }, [getToken]);
-  useEffect(() => { if (hasValues) readCorrected(); }, [hasValues, readCorrected]);
+  const readCorrected = useCallback(async () => { const tk = await getToken(); return tk ? correctionsApi.correctedIds(tk) : null; }, [getToken]);
+  const { ids: corrected, saved: markSaved } = useCorrectedMarks(readCorrected, p.online && st.values.length > 0);
   const { sheet, open, close } = useValueSheet('[data-testid="report-values-title"]');
   const [refused, setRefused] = useState(false);
-  const saved = useCallback(() => { void ctl.refresh(p.documentId); readCorrected(); }, [ctl, p.documentId, readCorrected]);
+  // the mark comes with the new number, never before it
+  const saved = useCallback((valueId: string) => { void ctl.refresh(p.documentId).then(() => markSaved(valueId)); }, [ctl, p.documentId, markSaved]);
   return (
     <section className="report-values-section">
       {st.status === 'ready' && st.values.length > 0 ? <h2 id="report-values-title" tabIndex={-1} data-testid="report-values-title">{t('reports.values.title')}</h2> : null}

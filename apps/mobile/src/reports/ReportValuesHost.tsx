@@ -21,7 +21,7 @@ export function ReportValuesHost(p: Pick<ReportValuesProps, 'date' | 'inTrash' |
   const role = useReviewAccess(p.api, getToken);
   const [refused, setRefused] = useState(false);
   const may = !refused && !!p.personId && role !== 'loading' && role !== null && mayAnswer(p.personId);
-  const corrected = useCorrectedIds(p.personId, getToken);
+  const corrected = useCorrectedIds(p.personId, getToken, p.online);
   const [sheet, setSheet] = useState<string | null>(null);
   const opener = useRef<unknown>(null);
   const open = useCallback((valueId: string, node: unknown) => { opener.current = node; setSheet(valueId); }, []);
@@ -30,13 +30,14 @@ export function ReportValuesHost(p: Pick<ReportValuesProps, 'date' | 'inTrash' |
     const h = opener.current ? findNodeHandle(opener.current as never) : null;
     if (h) setTimeout(() => AccessibilityInfo.setAccessibilityFocus(h), 100);
   };
-  const saved = () => { corrected.reload(); void ctl.refresh(p.documentId); };
+  // the mark comes with the new number, never before it
+  const saved = (valueId: string) => { void ctl.refresh(p.documentId).then(() => corrected.saved(valueId)); };
   return (
     <>
       {st.status === 'ready' && st.values.length > 0 ? <Text testID="report-values-title" accessibilityRole="header" style={[sc.heading, { color: c.onSurface }]}>{t('reports.values.title')}</Text> : null}
       {p.line}
-      <ReportValues status={st.status} values={st.values} date={p.date} inTrash={p.inTrash} onSee={p.onSee} onRetry={() => void ctl.load(p.documentId)} correct={{ corrected: corrected.ids, online: p.online, ...(may ? { open } : {}) }} />
-      {sheet ? <CorrectionSheet valueId={sheet} personName={p.personName} token={getToken} online={p.online} corrected={corrected.ids.has(sheet)} onClose={close} onSaved={saved} onRefused={() => setRefused(true)} /> : null}
+      <ReportValues status={st.status} values={st.values} date={p.date} inTrash={p.inTrash} onSee={p.onSee} onRetry={() => { corrected.load(); void ctl.load(p.documentId); }} correct={{ corrected: corrected.ids, online: p.online, ...(may ? { open } : {}) }} />
+      {sheet ? <CorrectionSheet valueId={sheet} personName={p.personName} token={getToken} online={p.online} corrected={corrected.ids.has(sheet)} onClose={close} onSaved={() => saved(sheet)} onRefused={() => setRefused(true)} /> : null}
     </>
   );
 }

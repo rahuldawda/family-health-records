@@ -50,7 +50,7 @@ export function TrendsPage(p: TrendsPageProps) {
   const role = useReviewAccess(p.family, p.token, !!p.family);
   // STORY-114: who may correct is who may check (the database's rule); a refused save takes the buttons away until the screen is opened again
   const [refusedFor, setRefusedFor] = useState<string | null>(null);
-  const corrected = useCorrectedIds(personId, p.token);
+  const corrected = useCorrectedIds(personId, p.token, p.online);
   const getToken = p.token;
   const store = useMemo(() => createTrends({
     read: async (pid) => {
@@ -77,6 +77,9 @@ export function TrendsPage(p: TrendsPageProps) {
   useEffect(() => { const id = setTimeout(clearTrendEntry, 0); return () => clearTimeout(id); }, []);
   const [stack, setStack] = useState<Nav[]>([fromHome ? { k: 'trend', plan: { kind: 'test', code: fromHome.code } } : { k: 'tab' }]);
   const nav = stack[stack.length - 1]!;
+  // STORY-114: a value was corrected and the new rows could not be read: the lists read them again before they show a result (a chart reads its own rows)
+  const outdated = st.status === 'ready' && st.outdated === true && nav.k !== 'trend';
+  useEffect(() => { if (outdated && personId) void store.load(personId); }, [outdated, personId, store]);
   const [lost, setLost] = useState(0); // above 0: the title takes TalkBack focus, as what was pressed is gone
   const scroll = useTrendsScroll(`${stack.length}:${nav.k}:${nav.k !== 'trend' ? '' : nav.plan.kind === 'test' ? nav.plan.code : nav.plan.key}`, !!fromHome, () => setLost((n) => n + 1));
   const go = (n: Nav) => { setLost(0); scroll.opened(); setStack((s) => [...s, n]); };
@@ -147,7 +150,7 @@ export function TrendsPage(p: TrendsPageProps) {
       <TrendScreen
         key={nav.plan.kind === 'test' ? nav.plan.code : nav.plan.key} plan={nav.plan} series={data.series} rows={data.rows} personId={data.personId} person={person} calm={calm}
         online={p.online} onBack={back} onSee={onSee}
-        correct={{ may: role !== 'loading' && role !== null && mayAnswer(data.personId) && refusedFor !== data.personId, corrected: corrected.ids, token: getToken, personName: me?.name ?? '', onSaved: () => { corrected.reload(); void store.refresh(); }, onRefused: () => setRefusedFor(data.personId) }}
+        correct={{ may: role !== 'loading' && role !== null && mayAnswer(data.personId) && refusedFor !== data.personId, corrected: corrected.ids, reload: corrected.load, token: getToken, personName: me?.name ?? '', onSaved: (valueId) => { corrected.saved(valueId); void store.refresh(); }, onRefused: () => setRefusedFor(data.personId) }}
         read={async (markers) => { const tk = await getToken(); return tk ? chartApi.chartValues(tk, data.personId, markers) : { ok: false as const, status: 401, code: 'forbidden' as const, messageKey: 'chart.forbidden' }; }} loadDocs={async (ids) => { const tk = await getToken(); const r = tk ? await documentApi.documentInfo(tk, ids) : null; return r && r.ok ? r.docs : []; }}
         onOpenOwn={(code) => { scroll.opened(); setStack((s) => [...s.slice(0, -1), { k: 'trend', plan: { kind: 'test', code }, from: nav.from }]); }}
       />

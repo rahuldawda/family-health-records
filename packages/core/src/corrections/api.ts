@@ -88,13 +88,13 @@ export function createCorrectionsApi(o: BackendOptions) {
     /**
      * The values that were corrected after they were in a chart (the "Corrected" mark), of everyone this account can see: no person is named, so no profile id is in the address.
      * Ids only are asked for: no old value and no reason is read.
-     * A change made inside "Values to check" is not counted (contract section 7). Empty when it cannot be read: the mark is then simply not drawn.
+     * A change made inside "Values to check" is not counted (contract section 7). Throws when they cannot all be read: that is not "none was corrected", and marks.ts then keeps the marks it has.
      */
     async correctedIds(token: string): Promise<ReadonlySet<string>> {
       const ids = new Set<string>();
       for (let from = 0; ; from += PAGE) {
         const rows = await get(token, `change_history?select=lab_value_id&action=eq.correct_reading&before->>verification_status=neq.pending&after->>verification_status=eq.confirmed&order=id&limit=${PAGE}&offset=${from}`);
-        if (typeof rows === 'string') return ids;
+        if (typeof rows === 'string') throw new Error('corrected_ids_not_read');
         for (const r of rows) if (typeof r.lab_value_id === 'string') ids.add(r.lab_value_id);
         if (rows.length < PAGE) return ids;
       }

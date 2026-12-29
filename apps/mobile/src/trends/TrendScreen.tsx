@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Modal, Text, View, useWindowDimensions } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { keepSign, PRESETS, addSeries, log, buildSeries, chartOfTest, chartsOfPreset, dayMonthYear, markerName, isSigned, rowsById, selectBand, seriesInfo, spokenSigned, testGroups, unitWords, unreadWords, type Chart, type ChartReadResult, type ChartRow, type DocumentInfo, type PointInfo, type PresetKey, type Series } from '@fhr/core';
+import { keepSign, PRESETS, addSeries, log, buildSeries, chartOfTest, chartsOfPreset, dayMonthYear, markerName, isSigned, readAgain, rowsById, selectBand, seriesInfo, spokenSigned, testGroups, unitWords, unreadWords, type Chart, type ChartReadResult, type ChartRow, type DocumentInfo, type PointInfo, type PresetKey, type Series } from '@fhr/core';
 import { radius, space, type, typeCalm } from '@fhr/ui';
 import { DisclaimerFooter } from '../DisclaimerFooter.tsx';
 import { RangeStatus, StatusChip } from '../RangeStatus.tsx';
@@ -31,7 +31,7 @@ export interface TrendScreenProps {
   /** Opens the report page at the value (S5-B10 supplies it). */
   onSee?: (p: PointInfo, node?: unknown) => void;
   /** STORY-114: correcting a value. `may` is the role's answer for this person; `corrected` are the values that carry the mark, for everyone. */
-  correct?: { may: boolean; corrected: ReadonlySet<string>; token: () => Promise<string | null>; personName: string; onSaved: () => void; onRefused: () => void };
+  correct?: { may: boolean; corrected: ReadonlySet<string>; reload?: () => void; token: () => Promise<string | null>; personName: string; onSaved: (valueId: string) => void; onRefused: () => void };
 }
 
 type Loaded = { k: 'loading' } | { k: 'error' } | { k: 'offline' } | { k: 'ready'; series: Series[]; rows: ChartRow[] };
@@ -54,13 +54,18 @@ export function TrendScreen(p: TrendScreenProps) {
   useEffect(() => { void run(); }, []); // eslint-disable-line react-hooks/exhaustive-deps, react-hooks/set-state-in-effect
   // STORY-114: after a correction the values are read again; what is drawn stays until the new rows are there, so the sheet over it stays too
   const [changed, setChanged] = useState(false);
+  // when they cannot be read, the screen says so: the number that is drawn is known to be wrong
+  const ticket = useRef(0);
   const again = useCallback(async () => {
-    const r = await read(markers);
-    if (!r.ok) return;
+    const mine = ++ticket.current;
+    const r = await readAgain(() => read(markers), (x) => x.ok, { live: () => mine === ticket.current });
+    if (mine !== ticket.current) return;
+    if (!r.ok) { setData({ k: r.code === 'offline' || !online ? 'offline' : 'error' }); return; }
     const own = r.rows.filter((x) => x.profile_id === personId);
     setChanged(true);
     setData({ k: 'ready', series: buildSeries(own), rows: own });
-  }, [read, markers, personId]);
+  }, [read, markers, personId, online]);
+  useEffect(() => () => { ticket.current++; }, []);
   const [sheet, setSheet] = useState<{ id: string; open: boolean; seq: number } | null>(null);
   // a corrected value can leave this chart (another test): TalkBack then goes to the chart's title
   const left = !!sheet && !sheet.open && data.k === 'ready' && !data.series.some((s) => s.points.some((pt) => pt.id === sheet.id));
@@ -76,7 +81,7 @@ export function TrendScreen(p: TrendScreenProps) {
       {data.k === 'error' || data.k === 'offline' ? (
         <View>
           <Text testID={data.k === 'offline' ? 'trend-offline' : 'trend-error'} accessibilityRole={data.k === 'offline' ? undefined : 'alert'} style={{ color: c.onSurface, fontSize: 18, lineHeight: 26, marginBottom: space[3] }}>{data.k === 'offline' ? t('trends.offline') : t('common.loadFailed')}</Text>
-          <Button kind="primary" label={t('common.tryAgain')} testID="trend-retry" onPress={() => void run()} />
+          <Button kind="primary" label={t('common.tryAgain')} testID="trend-retry" onPress={() => { p.correct?.reload?.(); void run(); }} />
         </View>
       ) : null}
       {data.k === 'ready' ? <TrendCharts {...p} title={title} fresh={data.series} freshRows={data.rows} changed={changed} returnFocus={sheet && !sheet.open ? sheet : null} onCorrect={p.correct?.may ? (id) => setSheet((s) => ({ id, open: true, seq: s?.seq ?? 0 })) : undefined} /> : null}
@@ -84,7 +89,8 @@ export function TrendScreen(p: TrendScreenProps) {
         <CorrectionSheet
           valueId={sheet.id} personName={p.correct.personName} token={p.correct.token} online={p.online} corrected={p.correct.corrected.has(sheet.id)}
           onClose={() => setSheet((s) => (s ? { ...s, open: false, seq: s.seq + 1 } : s))} onRefused={p.correct.onRefused}
-          onSaved={() => { void again(); p.correct?.onSaved(); }}
+          // the mark comes with the new number, never before it
+          onSaved={() => { void again().then(() => p.correct?.onSaved(sheet.id)); }}
         />
       ) : null}
       <DisclaimerFooter mode={p.calm ? 'calm' : 'standard'} />

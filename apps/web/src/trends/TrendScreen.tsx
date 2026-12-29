@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { keepSign, PRESETS, addSeries, log, buildSeries, chartOfTest, chartsOfPreset, dayMonthYear, markerName, rowsById, selectBand, seriesInfo, spokenSigned, testGroups, unitWords, unreadWords, isSigned, resultsOf, type Chart, type ChartReadResult, type ChartRow, type DocumentInfo, type PointInfo, type PresetKey, type Series } from '@fhr/core';
+import { keepSign, PRESETS, addSeries, log, buildSeries, chartOfTest, chartsOfPreset, dayMonthYear, markerName, rowsById, selectBand, seriesInfo, spokenSigned, testGroups, unitWords, unreadWords, isSigned, readAgain, resultsOf, type Chart, type ChartReadResult, type ChartRow, type DocumentInfo, type PointInfo, type PresetKey, type Series } from '@fhr/core';
 import { space } from '@fhr/ui';
 import { DisclaimerFooter } from '../DisclaimerFooter.tsx';
 import { PageTitle } from '../Heading.tsx';
 import { ValueSheet } from '../corrections/ValueSheet.tsx';
+import { useCorrectedMarks } from '../corrections/useCorrectedMarks.ts';
 import { useValueSheet } from '../corrections/useValueSheet.ts';
 import { saidValue } from '../corrections/words.ts';
 import { usePointWords } from './words.ts';
@@ -39,8 +40,8 @@ export interface TrendScreenProps {
   onSee?: (p: PointInfo) => void;
   /** STORY-114: present for a person who may correct this person's values. */
   correct?: { token: () => Promise<string | null> };
-  /** STORY-114: the ids of values that were corrected, for the "Corrected" mark. */
-  loadCorrected?: () => Promise<ReadonlySet<string>>;
+  /** STORY-114: the ids of values that were corrected, for the "Corrected" mark; null when they could not be read. */
+  loadCorrected?: () => Promise<ReadonlySet<string> | null>;
   /** STORY-114: a value was corrected: whatever else shows this person's values reads them again. */
   onChanged?: () => void;
 }
@@ -52,23 +53,26 @@ export function TrendScreen(p: TrendScreenProps) {
   const { t } = useTranslation();
   const [data, setData] = useState<Loaded>({ k: 'loading' });
   const markers = useMemo(() => (p.plan.kind === 'preset' ? PRESETS[p.plan.key].filter((c) => p.series.some((s) => s.markerCode === c)) : [p.plan.code]), [p.plan, p.series]);
-  const { read, personId, online, loadCorrected } = p;
-  const [corrected, setCorrected] = useState<ReadonlySet<string>>(new Set());
+  const { read, personId, online } = p;
+  const { ids: corrected, load: reloadMarks, saved: markSaved } = useCorrectedMarks(p.loadCorrected, online);
+  const ticket = useRef(0);
   // `quiet`: after a correction, what is drawn stays until the new values are there
   const run = useCallback(async (quiet?: boolean) => {
+    const mine = ++ticket.current;
     if (!quiet) setData({ k: 'loading' });
-    void loadCorrected?.().then(setCorrected);
-    const r = await read(markers);
+    const r = quiet ? await readAgain(() => read(markers), (x) => x.ok, { live: () => mine === ticket.current }) : await read(markers);
+    if (mine !== ticket.current) return;
     if (!r.ok) { setData({ k: r.code === 'offline' || !online ? 'offline' : 'error' }); return; }
     const own = r.rows.filter((x) => x.profile_id === personId);
     if (own.length !== r.rows.length) log('trends_foreign_row');
     setData({ k: 'ready', series: buildSeries(own), rows: own });
-  }, [read, markers, personId, online, loadCorrected]);
+  }, [read, markers, personId, online]);
   useEffect(() => { void run(); }, []); // eslint-disable-line react-hooks/exhaustive-deps, react-hooks/set-state-in-effect
   // the sheet of one value: it lives here, so reading the values again does not close it; when its value left this chart, focus goes to the chart's title
   const { sheet, open: openSheet, close: closeSheet } = useValueSheet('[data-testid="trend-title"]');
   const [refused, setRefused] = useState(false);
-  const saved = useCallback(() => { void run(true); p.onChanged?.(); }, [run, p.onChanged]); // eslint-disable-line react-hooks/exhaustive-deps
+  // the mark comes with the new number, never before it
+  const saved = useCallback((valueId: string) => { void run(true).then(() => markSaved(valueId)); p.onChanged?.(); }, [run, markSaved, p.onChanged]); // eslint-disable-line react-hooks/exhaustive-deps
   const title = p.plan.kind === 'preset' ? presetLabel(t, p.plan.key) : markerName(p.plan.code);
   const personLine = p.person ? (p.person.isYou ? t('trends.personYou', { name: p.person.name }) : t('trends.person', { name: p.person.name })) : null;
   return (
@@ -80,7 +84,7 @@ export function TrendScreen(p: TrendScreenProps) {
       {data.k === 'error' || data.k === 'offline' ? (
         <div>
           <p data-testid={data.k === 'offline' ? 'trend-offline' : 'trend-error'} role={data.k === 'offline' ? undefined : 'alert'}>{data.k === 'offline' ? t('trends.offline') : t('common.loadFailed')}</p>
-          <button type="button" className="btn btn-primary" data-testid="trend-retry" onClick={() => void run()}>{t('common.tryAgain')}</button>
+          <button type="button" className="btn btn-primary" data-testid="trend-retry" onClick={() => { reloadMarks(); void run(); }}>{t('common.tryAgain')}</button>
         </div>
       ) : null}
       {data.k === 'ready' ? <TrendCharts {...p} title={title} markers={markers} fresh={data.series} freshRows={data.rows} corrected={corrected} onCorrect={p.correct && !refused ? openSheet : undefined} /> : null}

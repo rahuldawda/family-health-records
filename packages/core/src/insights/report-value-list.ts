@@ -1,6 +1,7 @@
 // S5-B10 (STORY-015 AC3, AC7; contract S5-B10 questions 9 and 11): the values of one report as DF-3 lists them, and the sizes of the page view (DF-4). Pure but for the port.
 // Health data lives only in the state while a screen shows it; nothing here stores or logs.
 import { boxFromStored } from '../extraction/crop.ts';
+import { readAgain, type Wait } from '../corrections/marks.ts';
 import { getMarker } from '../markers/index.ts';
 import type { ReviewValue } from '../review/types.ts';
 import { shownStatus, shownValue } from './printed-status.ts';
@@ -63,7 +64,7 @@ export function listReportValues(values: readonly ReviewValue[]): ListedValue[] 
 export interface ReportValuesState { status: 'loading' | 'ready' | 'error'; values: ListedValue[] }
 export type ReportValuesLoad = (documentId: string) => Promise<{ ok: true; values: ReviewValue[] } | { ok: false }>;
 
-export function createReportValues(read: ReportValuesLoad) {
+export function createReportValues(read: ReportValuesLoad, wait?: Wait) {
   let state: ReportValuesState = { status: 'loading', values: [] };
   let seq = 0;
   const listeners = new Set<() => void>();
@@ -78,11 +79,12 @@ export function createReportValues(read: ReportValuesLoad) {
       if (mine !== seq) return;
       set(r.ok ? { status: 'ready', values: listReportValues(r.values) } : { status: 'error', values: [] });
     },
-    /** A quiet re-read after a correction: what is drawn stays until the new values are there, and stays when they cannot be read. */
+    /** A quiet re-read after a correction: what is drawn stays until the new values are there. When they cannot be read, the list says so: the number it shows is known to be wrong. */
     async refresh(documentId: string): Promise<void> {
       const mine = ++seq;
-      const r = await read(documentId).catch(() => ({ ok: false as const }));
-      if (mine === seq && r.ok) set({ status: 'ready', values: listReportValues(r.values) });
+      const r = await readAgain(() => read(documentId).catch(() => ({ ok: false as const })), (x) => x.ok, { live: () => mine === seq, ...(wait ? { wait } : {}) });
+      if (mine !== seq) return;
+      set(r.ok ? { status: 'ready', values: listReportValues(r.values) } : { status: 'error', values: [] });
     },
   };
 }

@@ -2,6 +2,7 @@
 // controller, so both apps read it with useSyncExternalStore. Changing the person clears the old person's rows BEFORE the new request starts, so two people's values are
 // never in memory together for one render; an answer for a person who is no longer the one asked for is dropped. Rows of another profile are left out and counted.
 // Nothing is stored or logged here; `onCode` receives registered codes only (never a marker, value, date or id).
+import { readAgain, type Wait } from '../corrections/marks.ts';
 import type { ChartReadResult } from './chart-api.ts';
 import { buildSeries, type ChartRow, type Series } from './series.ts';
 
@@ -11,13 +12,14 @@ export const TRENDS_LOAD_FAILED_CODE = 'trends_load_failed';
 export type TrendsState =
   | { status: 'idle' }
   | { status: 'loading'; personId: string }
-  | { status: 'ready'; personId: string; rows: ChartRow[]; series: Series[]; dropped: number }
+  | { status: 'ready'; personId: string; rows: ChartRow[]; series: Series[]; dropped: number; /** A value was changed and the new rows could not be read: read them before these are shown as results. */ outdated?: true }
   | { status: 'error'; personId: string; code: 'invalid_markers' | 'forbidden' | 'offline' | 'failed' };
 
 export interface TrendsDeps {
   /** One read of every marker of one person: `rpc/chart_values` by POST. */
   read: (profileId: string) => Promise<ChartReadResult>;
   onCode?: (code: string) => void;
+  wait?: Wait;
 }
 
 export function createTrends(deps: TrendsDeps) {
@@ -44,14 +46,15 @@ export function createTrends(deps: TrendsDeps) {
     state: (): TrendsState => state,
     subscribe(l: () => void): () => void { listeners.add(l); return () => { listeners.delete(l); }; },
     load,
-    /** STORY-114: read the same person again after a change. What is drawn stays until the new rows are there; a failed read keeps it. */
+    /** STORY-114: read the same person again after a change. What is drawn stays until the new rows are there; when they cannot be read, the rows are marked as outdated. */
     async refresh(): Promise<void> {
       if (state.status !== 'ready') return;
       const personId = state.personId;
       const mine = ++ticket;
       let r: ChartReadResult;
-      try { r = await deps.read(personId); } catch { return; }
-      if (mine !== ticket || !r.ok) return;
+      try { r = await readAgain(() => deps.read(personId), (x) => x.ok, { live: () => mine === ticket, ...(deps.wait ? { wait: deps.wait } : {}) }); } catch { r = { ok: false, status: 0, code: 'failed', messageKey: 'chart.loadFailed' }; }
+      if (mine !== ticket) return;
+      if (!r.ok) { code(TRENDS_LOAD_FAILED_CODE); set({ ...state, outdated: true }); return; }
       const own = r.rows.filter((x) => x.profile_id === personId);
       set({ status: 'ready', personId, rows: own, series: buildSeries(own), dropped: r.rows.length - own.length });
     },

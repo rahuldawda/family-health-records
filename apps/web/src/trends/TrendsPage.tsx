@@ -111,6 +111,9 @@ export function TrendsPage(p: TrendsPageProps) {
     return () => window.removeEventListener('popstate', on);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const back = () => { if (stack.current.length > 1 || fromHome) history.back(); else setNav({ k: 'tab' }); };
+  // STORY-114: a value was corrected and the new rows could not be read: the lists read them again before they show a result (a chart reads its own rows)
+  const outdated = st.status === 'ready' && st.outdated === true && nav.k !== 'trend';
+  useEffect(() => { if (outdated && personId) void store.load(personId); }, [outdated, personId, store]);
   const [query, setQuery] = useState('');
   // "See on report" (S5-B10): the page view lies over the chart; a host that brings its own way (`onSee`) keeps it.
   const reportApi = p.reportApi ?? p.family;
@@ -147,9 +150,9 @@ export function TrendsPage(p: TrendsPageProps) {
   // STORY-114: who may correct, and which values were corrected (ids only)
   const mayCorrect = !!data && role !== 'loading' && role !== null && mayAnswer(data.personId);
   const correctedFor = data?.personId ?? null;
-  const loadCorrected = useCallback(async (): Promise<ReadonlySet<string>> => {
+  const loadCorrected = useCallback(async (): Promise<ReadonlySet<string> | null> => {
     const tk = correctedFor ? await getToken() : null;
-    return tk && correctedFor ? correctionsApi.correctedIds(tk) : new Set<string>();
+    return tk && correctedFor ? correctionsApi.correctedIds(tk) : null;
   }, [correctedFor, getToken]);
   const wide = win >= 1280;
   // A new step opens at its top. Back gives the keyboard and the screen reader what was pressed; the list keeps its place, and a row that is gone leaves the focus on the title.
