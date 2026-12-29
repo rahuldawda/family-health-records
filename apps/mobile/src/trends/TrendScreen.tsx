@@ -32,8 +32,6 @@ export interface TrendScreenProps {
   /** Opens the report page at the value (S5-B10 supplies it). */
   onSee?: (p: PointInfo, node?: unknown) => void;
   /** STORY-114: correcting a value. `may` is the role's answer for this person; `corrected` are the values that carry the mark, for everyone. */
-  /** `series` and `rows` were read after a change, so they are newer than what this chart read for itself. */
-  changed?: boolean;
   /** A value was corrected and the new values are being read, or could not be. */
   reread?: Reread | undefined;
   onReread?: () => void;
@@ -61,12 +59,15 @@ export function TrendScreen(p: TrendScreenProps) {
   useEffect(() => { void run(); }, []); // eslint-disable-line react-hooks/exhaustive-deps, react-hooks/set-state-in-effect
   // STORY-114: after a correction the page reads every value of the person again, for its lists and for this chart. Until the new number is there the old one is not shown as a result; the charts stay mounted, so
   // the list view, an added test and the chosen band are as they were. Under the open sheet nothing moves.
-  const now = p.changed ? { series: p.series, rows: p.rows } : data.k === 'ready' ? data : null;
+  // the page's values are newer than this chart's own only when they were read again while it was open; a chart opened later has read the newest itself
+  const [atOpen] = useState(p.series);
+  const changed = p.series !== atOpen;
+  const now = changed ? { series: p.series, rows: p.rows } : data.k === 'ready' ? data : null;
   const [sheet, setSheet] = useState<{ id: string; open: boolean; seq: number; /** On Back TalkBack goes to what opened the sheet: it is on the screen. */ back: boolean } | null>(null);
   const failed = p.reread === 'failed' || p.reread === 'offline';
-  const hidden = failed || (p.reread === 'reading' && !sheet?.open);
-  // what opened the sheet is not on the screen, or the value left this chart (another test): TalkBack then goes to the chart's title
-  const left = !!sheet && !sheet.open && (!sheet.back || (!!now && !now.series.some((s) => s.points.some((pt) => pt.id === sheet.id))));
+  const hidden = failed || p.reread === 'again' || (p.reread === 'reading' && !sheet?.open);
+  // what opened the sheet is not on the screen, or the value left this chart (another test): TalkBack then goes to the chart's title, and again after "Try again"; the words of a failed read take it themselves
+  const left = !!sheet && !sheet.open && !failed && (!sheet.back || (!!now && !now.series.some((s) => s.points.some((pt) => pt.id === sheet.id))));
   const title = p.plan.kind === 'preset' ? presetLabel(t, p.plan.key) : markerName(p.plan.code);
   const [cut, setCut] = useState<string | null>(null); // a title the phone had to cut inside a word is drawn at the body size (design, sections 146 and 152)
   const personLine = p.person ? (p.person.isYou ? t('trends.personYou', { name: p.person.name }) : t('trends.person', { name: p.person.name })) : null;
@@ -85,7 +86,7 @@ export function TrendScreen(p: TrendScreenProps) {
       {failed ? <RereadFailed words={p.reread === 'offline' || !p.online ? t('trends.offline') : t('common.loadFailed')} covered={!!sheet?.open} onRetry={() => p.onReread?.()} testID={p.reread === 'offline' || !p.online ? 'trend-offline' : 'trend-error'} retryTestID="trend-retry" kind="primary" /> : null}
       {now ? (
         <View style={hidden ? { display: 'none' } : undefined}>
-          <TrendCharts {...p} title={title} fresh={now.series} freshRows={now.rows} returnFocus={sheet && !sheet.open && sheet.back ? sheet : null} onCorrect={p.correct?.may ? (id) => setSheet((s) => ({ id, open: true, seq: s?.seq ?? 0, back: true })) : undefined} />
+          <TrendCharts {...p} changed={changed} title={title} fresh={now.series} freshRows={now.rows} returnFocus={sheet && !sheet.open && sheet.back ? sheet : null} onCorrect={p.correct?.may ? (id) => setSheet((s) => ({ id, open: true, seq: s?.seq ?? 0, back: true })) : undefined} />
         </View>
       ) : null}
       {p.correct && sheet?.open ? (
@@ -100,7 +101,7 @@ export function TrendScreen(p: TrendScreenProps) {
   );
 }
 
-function TrendCharts(p: TrendScreenProps & { title: string; fresh: Series[]; freshRows: ChartRow[]; returnFocus: { id: string; seq: number } | null; onCorrect?: (pointId: string) => void }) {
+function TrendCharts(p: TrendScreenProps & { title: string; /** `fresh` is every test of the person: a test that is not in it has no value left. */ changed: boolean; fresh: Series[]; freshRows: ChartRow[]; returnFocus: { id: string; seq: number } | null; onCorrect?: (pointId: string) => void }) {
   const { t } = useTranslation();
   const c = useColors();
   const { width: winWidth } = useWindowDimensions();

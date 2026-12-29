@@ -9,12 +9,12 @@ import { buildSeries, type ChartRow, type Series } from './series.ts';
 export const TRENDS_FOREIGN_ROW_CODE = 'trends_foreign_row';
 export const TRENDS_LOAD_FAILED_CODE = 'trends_load_failed';
 
-/** The read after a saved correction: under way, or not possible. */
-export type Reread = 'reading' | 'failed' | 'offline';
+/** The read after a saved correction: under way, not possible, or under way `again` after one that was not possible (the old number was already taken off the screen, and stays off). */
+export type Reread = 'reading' | 'again' | 'failed' | 'offline';
 export type TrendsState =
   | { status: 'idle' }
   | { status: 'loading'; personId: string }
-  | { status: 'ready'; personId: string; rows: ChartRow[]; series: Series[]; dropped: number; /** Read after a change made on these screens: every marker of the person, newer than what a chart read for itself. */ changed?: true; /** A value was changed, and these rows are from before it: they are not shown as results. */ reread?: Reread }
+  | { status: 'ready'; personId: string; rows: ChartRow[]; series: Series[]; dropped: number; /** A value was changed, and these rows are from before it: they are not shown as results. */ reread?: Reread }
   | { status: 'error'; personId: string; code: 'invalid_markers' | 'forbidden' | 'offline' | 'failed' };
 
 export interface TrendsDeps {
@@ -58,14 +58,14 @@ export function createTrends(deps: TrendsDeps) {
       if (state.status !== 'ready') return Promise.resolve();
       const personId = state.personId;
       const mine = ++ticket;
-      set({ ...state, reread: 'reading' });
+      set({ ...state, reread: state.reread === undefined || state.reread === 'reading' ? 'reading' : 'again' });
       running = (async () => {
         const failed: ChartReadResult = { ok: false, status: 0, code: 'failed', messageKey: 'chart.loadFailed' };
         const r = await readAgain(() => deps.read(personId).catch(() => failed), (x) => x.ok, { live: () => mine === ticket, ...(deps.wait ? { wait: deps.wait } : {}) });
         if (mine !== ticket || state.status !== 'ready') return running;
         if (!r.ok) { code(TRENDS_LOAD_FAILED_CODE); set({ ...state, reread: r.code === 'offline' ? 'offline' : 'failed' }); return; }
         const own = r.rows.filter((x) => x.profile_id === personId);
-        set({ status: 'ready', personId, rows: own, series: buildSeries(own), dropped: r.rows.length - own.length, changed: true });
+        set({ status: 'ready', personId, rows: own, series: buildSeries(own), dropped: r.rows.length - own.length });
       })();
       return running;
     },

@@ -120,7 +120,7 @@ export function TrendsPage(p: TrendsPageProps) {
     : st.status === 'error' ? (st.code === 'offline' || !p.online ? 'offline' : 'error') : 'ready';
   const data = st.status === 'ready' && !stale ? st : null;
   // STORY-114: after a correction the lists wait for the new rows, and say so when those cannot be read; a chart does the same itself (TrendScreen)
-  const listStatus = status !== 'ready' || !data?.reread ? status : data.reread === 'reading' ? 'loading' : data.reread === 'offline' || !p.online ? 'offline' : 'error';
+  const listStatus = status !== 'ready' || !data?.reread ? status : data.reread === 'reading' || data.reread === 'again' ? 'loading' : data.reread === 'offline' || !p.online ? 'offline' : 'error';
   const mine = counts && counts !== 'failed' && counts.personId === data?.personId ? counts : null;
   // an empty tab waits for the counts (so "No reports yet" is never shown while values wait)
   const countsPending = !!data && data.series.length === 0 && counts === null || (!!data && data.series.length === 0 && counts !== 'failed' && counts !== null && counts.personId !== data.personId);
@@ -150,7 +150,7 @@ export function TrendsPage(p: TrendsPageProps) {
       <>
       <TrendScreen
         key={nav.plan.kind === 'test' ? nav.plan.code : nav.plan.key} plan={nav.plan} series={data.series} rows={data.rows} personId={data.personId} person={person} calm={calm}
-        online={p.online} onBack={back} onSee={onSee} changed={data.changed === true} reread={data.reread} onReread={() => void store.refresh()}
+        online={p.online} onBack={back} onSee={onSee} reread={data.reread} onReread={() => void store.refresh()}
         correct={{ may: role !== 'loading' && role !== null && mayAnswer(data.personId) && refusedFor !== data.personId, corrected: corrected.ids, reload: corrected.load, token: getToken, personName: me?.name ?? '', onSaved: (valueId) => { void store.refresh().then(() => corrected.saved(valueId)); }, onRefused: () => setRefusedFor(data.personId) }}
         read={async (markers) => { const tk = await getToken(); return tk ? chartApi.chartValues(tk, data.personId, markers) : { ok: false as const, status: 401, code: 'forbidden' as const, messageKey: 'chart.forbidden' }; }} loadDocs={async (ids) => { const tk = await getToken(); const r = tk ? await documentApi.documentInfo(tk, ids) : null; return r && r.ok ? r.docs : []; }}
         onOpenOwn={(code) => { scroll.opened(); setStack((s) => [...s.slice(0, -1), { k: 'trend', plan: { kind: 'test', code }, from: nav.from }]); }}

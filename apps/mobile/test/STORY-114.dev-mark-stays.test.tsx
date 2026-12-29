@@ -6,13 +6,15 @@ import type { ChartRow, Series } from '@fhr/core';
 import { renderSettled, resetRender, textOf, type Node } from './helpers/mini-render.ts';
 
 const ID = '11111111-1111-4111-8111-111111111111';
-const world = vi.hoisted(() => ({ value: '48', chart: 'ok' as 'ok' | 'fail' | 'hold', held: [] as (() => void)[], marks: 'ok' as 'ok' | 'fail', history: new Set<string>(), drawn: [] as string[], correct: undefined as ((id: string) => void) | undefined }));
+const world = vi.hoisted(() => ({ value: '48', chart: 'ok' as 'ok' | 'fail' | 'hold', held: [] as (() => void)[], marks: 'ok' as 'ok' | 'fail', history: new Set<string>(), rows: undefined as (() => unknown[]) | undefined, drawn: [] as string[], correct: undefined as ((id: string) => void) | undefined }));
 vi.mock('react', async (load) => ({ ...(await load<typeof import('react')>()), ...(await import('./helpers/mini-render.ts')).hooks }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }) }));
 vi.mock('react-native', () => ({ View: 'View', Text: 'Text', Modal: 'Modal', ScrollView: 'ScrollView', BackHandler: { addEventListener: () => ({ remove: () => {} }) }, useWindowDimensions: () => ({ width: 360, height: 640, scale: 1, fontScale: 1 }) }));
 vi.mock('../src/kit.tsx', () => ({ useColors: () => ({}), useScale: () => ({ body: { fontSize: 18, lineHeight: 26 } }), BackButton: 'BackButton', Body: 'Text', Button: 'Pressable', Group: 'View', Heading: 'Text', Title: 'Text', Icon: () => null }));
 vi.mock('../src/trends/TrendChart.tsx', () => ({ TrendChart: (p: { series: Series[]; onCorrect?: (id: string) => void }) => {
-  const pt = p.series[0]!.points[0] as { value: number; corrected?: boolean };
+  const s = p.series[0]!; const r = s.points[0] ?? s.signed?.[0];
+  if (!r) return null;
+  const pt = { id: r.id, value: 'value' in r ? r.value : r.text, corrected: (r as { corrected?: boolean }).corrected };
   world.drawn.push(`${pt.value}${pt.corrected ? ' corrected' : ''}`); world.correct = p.onCorrect; return createElement('Text', { testID: 'point' } as never, world.drawn.at(-1));
 } }));
 vi.mock('../src/trends/PointDetails.tsx', () => ({ PointDetails: () => null }));
@@ -32,7 +34,7 @@ const other = { ...row(), id: '22222222-2222-4222-8222-222222222222', marker_cod
 vi.mock('../src/trends/chart-api.ts', () => ({
   chartApi: { chartValues: async () => {
     if (world.chart === 'hold') await new Promise<void>((done) => { world.held.push(done); });
-    return world.chart === 'fail' ? { ok: false, status: 503, code: 'failed', messageKey: 'chart.loadFailed' } : { ok: true, rows: [row(), other] };
+    return world.chart === 'fail' ? { ok: false, status: 503, code: 'failed', messageKey: 'chart.loadFailed' } : { ok: true, rows: world.rows?.() ?? [row(), other] };
   } },
   documentApi: { waitingCount: async () => ({ ok: true, reports: 1, waiting: 0 }), documentInfo: async () => ({ ok: true, docs: [] }) },
 }));
@@ -64,7 +66,7 @@ async function correctTo38(after: { chart?: 'ok' | 'fail' | 'hold'; marks?: 'ok'
   Object.assign(world, { value: '38', history: new Set([ID]), drawn: [] }, after);
   (find('CorrectionSheet')!.props.onSaved as () => void)(); await draw();
 }
-beforeEach(() => { resetRender(); online = true; Object.assign(world, { value: '48', chart: 'ok', held: [], marks: 'ok', history: new Set(), drawn: [], correct: undefined }); });
+beforeEach(() => { resetRender(); online = true; Object.assign(world, { value: '48', chart: 'ok', held: [], marks: 'ok', history: new Set(), rows: undefined, drawn: [], correct: undefined }); });
 
 describe('STORY-114 AC6 the chart after a saved correction (Android)', () => {
   it.each(['ok', 'fail'] as const)('STORY-114 the point says 38 and "corrected"; the read of the marks: %s', async (marks) => {
@@ -80,7 +82,9 @@ describe('STORY-114 AC6 the chart after a saved correction (Android)', () => {
     expect(find('CorrectionSheet')).not.toBeNull(); // the sheet over it stays: it shows the saved value
     await closeSheet();
     expect(point()).toBeNull();
+    expect(seen('trend-title')!.props.focusKey).toBe(0); // the words take TalkBack's focus, not the title before them
     world.chart = 'hold'; await tryAgain('trend-retry');
+    expect(seen('trend-title')!.props.focusKey).toBeGreaterThan(0); // the button is gone
     expect(seen('trend-loading')).not.toBeNull();
     expect(point()).toBeNull(); // not the old number with the mark either
     world.chart = 'ok'; world.held.splice(0).forEach((go) => go()); await draw();
@@ -119,5 +123,35 @@ describe('STORY-114 AC6 the chart after a saved correction (Android)', () => {
     world.chart = 'ok'; online = true; await draw();
     expect(seen('trend-offline')).toBeNull();
     expect(point()).toBe('38 corrected');
+  });
+  it.each(['the connection comes back', 'a second save'])('STORY-114 the values could not be read, the sheet is still open, and they are read again (%s): the old number does not come back behind it', async (how) => {
+    await correctTo38({ chart: 'fail' });
+    expect(point()).toBeNull();
+    if (how === 'a second save') { world.chart = 'hold'; (find('CorrectionSheet')!.props.onSaved as () => void)(); await draw(); }
+    else { online = false; await draw(); world.chart = 'hold'; online = true; await draw(); }
+    expect(find('CorrectionSheet')).not.toBeNull();
+    expect(point()).toBeNull();
+    expect(seen('trend-latest')).toBeNull();
+    world.chart = 'ok'; world.held.splice(0).forEach((go) => go()); await draw();
+    expect(point()).toBe('38 corrected');
+  });
+  it('STORY-114 another chart opened after a correction shows what it read itself, not the values from the correction', async () => {
+    await correctTo38({});
+    await closeSheet();
+    (find('BackButton')!.props.onPress as () => void)(); await draw();
+    world.rows = () => [row(), { ...other, value_original: '101', value_normalised: 101 }]; // changed on another phone
+    (find('TrendsTab')!.props.onOpenTest as (c: string) => void)('LDL_C'); await draw();
+    expect(point()).toBe('101');
+    expect(latest()).toContain('101');
+  });
+  it('STORY-114 the only result of a test, "<5", is corrected to another test: it is gone from this chart', async () => {
+    world.rows = () => [{ ...row(), value_original: '<5', value_normalised: null, unit_normalised: null }, other];
+    await draw();
+    (find('TrendsTab')!.props.onOpenTest as (c: string) => void)('HDL_C'); await draw();
+    expect(point()).toContain('5');
+    world.correct!(ID); await draw();
+    world.rows = () => [{ ...row(), marker_code: 'TG', value_original: '150', value_normalised: 150 }, other]; world.history = new Set([ID]);
+    (find('CorrectionSheet')!.props.onSaved as () => void)(); await draw(); await closeSheet();
+    expect(point()).toBeNull();
   });
 });

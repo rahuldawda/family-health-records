@@ -107,8 +107,12 @@ describe('STORY-114 AC6 the re-read after a correction', () => {
     for (let i = 0; i < 3; i++) await h.answer(bad(code));
     expect(store.state()).toMatchObject({ status: 'ready', reread: code });
     expect(codes).toEqual(['trends_load_failed']);
-    void store.refresh(); await h.answer(good('38'));
-    expect(store.state()).toMatchObject({ status: 'ready', changed: true, rows: [{ value_original: '38' }] });
+    void store.refresh();
+    expect(store.state()).toMatchObject({ reread: 'again' }); // the old number is off the screen, and stays off
+    void store.refresh();
+    expect(store.state()).toMatchObject({ reread: 'again' });
+    await h.answer(good('48')); await h.answer(good('38'));
+    expect(store.state()).toMatchObject({ status: 'ready', rows: [{ value_original: '38' }] });
     expect(store.state()).not.toHaveProperty('reread');
   });
   it('STORY-114 two corrections one after the other: the first re-read ends only when the newest values are there', async () => {

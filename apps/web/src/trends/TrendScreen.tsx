@@ -44,8 +44,6 @@ export interface TrendScreenProps {
   loadCorrected?: () => Promise<ReadonlySet<string> | null>;
   /** STORY-114: a value was corrected: whatever else shows this person's values reads them again. It ends when the new values are there, or cannot be read. */
   onChanged?: () => Promise<void> | void;
-  /** `series` and `rows` were read after a change, so they are newer than what this chart read for itself. */
-  changed?: boolean;
   /** A value was corrected and the new values are being read, or could not be. */
   reread?: Reread | undefined;
 }
@@ -75,9 +73,12 @@ export function TrendScreen(p: TrendScreenProps) {
   const [refused, setRefused] = useState(false);
   // after a correction the page reads every value of the person again, for its lists and for this chart. Until the new number is there the old one is not shown as a result; the charts stay mounted, so the list view,
   // an added test and the chosen band are as they were. Behind the open sheet nothing moves.
-  const now = p.changed ? { series: p.series, rows: p.rows } : data.k === 'ready' ? data : null;
+  // the page's values are newer than this chart's own only when they were read again while it was open; a chart opened later has read the newest itself
+  const [atOpen] = useState(p.series);
+  const changed = p.series !== atOpen;
+  const now = changed ? { series: p.series, rows: p.rows } : data.k === 'ready' ? data : null;
   const failed = p.reread === 'failed' || p.reread === 'offline';
-  const hidden = failed || (p.reread === 'reading' && !sheet);
+  const hidden = failed || p.reread === 'again' || (p.reread === 'reading' && !sheet);
   const noLine = p.reread === 'offline' || !online;
   // the mark comes with the new number, never before it
   const saved = useCallback((valueId: string) => { void Promise.resolve(p.onChanged?.()).then(() => markSaved(valueId)); }, [markSaved, p.onChanged]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -117,7 +118,7 @@ type ChartsProps = TrendScreenProps & {
 
 /** The charts over the values as read last. A test whose last result was moved to another test has no points any more: it is never drawn from what was read before. */
 function chartsNow(charts: readonly Chart[], fresh: readonly Series[], tab: readonly Series[], markers: readonly string[]): Chart[] {
-  const now = (s: Series): Series => fresh.find((x) => x.markerCode === s.markerCode) ?? (markers.includes(s.markerCode) ? undefined : tab.find((x) => x.markerCode === s.markerCode)) ?? { ...s, points: [] };
+  const now = (s: Series): Series => fresh.find((x) => x.markerCode === s.markerCode) ?? (markers.includes(s.markerCode) ? undefined : tab.find((x) => x.markerCode === s.markerCode)) ?? { ...s, points: [], ...(s.signed ? { signed: [] } : {}) };
   return charts.map((c) => ({ ...c, series: c.series.map(now) }));
 }
 
