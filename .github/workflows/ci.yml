@@ -1213,6 +1213,11 @@ jobs:
           "${RUNNER_TEMP}/maestro/maestro/bin/maestro" --version
           echo "${RUNNER_TEMP}/maestro/maestro/bin" >> "${GITHUB_PATH}"
       - run: bash scripts/ci/timing.sh mark "APK and Maestro install"
+      # The emulator action downloads these itself, without a second try: a damaged system image failed a whole part (job 162197102753). Installed here, the action finds them in place.
+      - name: Emulator and its system image
+        timeout-minutes: 10
+        run: bash scripts/ci/retry.sh --label emulator-image -- "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --install emulator "system-images;android-${ANDROID_API_LEVEL};google_apis;x86_64" --channel=0
+      - run: bash scripts/ci/timing.sh mark "emulator and system image"
       # Restore and save are separate so a fresh AVD is cached even if a later step fails.
       - name: Restore the AVD snapshot cache
         id: avd-cache
