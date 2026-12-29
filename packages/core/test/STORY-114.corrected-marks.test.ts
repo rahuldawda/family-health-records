@@ -70,27 +70,75 @@ describe('STORY-114 AC6 the re-read after a correction', () => {
   });
 
   const value = (v: string): ReviewValue => ({ id: A, documentId: 'd', profileId: 'p', pageNo: 1, bbox: null, rawText: 'HDL', markerCode: 'HDL_C', valueOriginal: v, unitOriginal: 'mg/dL', valueNormalised: Number(v), unitNormalised: 'mg/dL', refRangeText: null, refLow: null, refHigh: null, flag: null, origin: 'digital_pdf', status: 'confirmed', confidence: null, sourceDeleted: false } as unknown as ReviewValue);
-  it('STORY-114 the report list: one failed read is made good, three say so, and the old number is gone', async () => {
-    const answers = [{ ok: true as const, values: [value('48')] }, { ok: false as const }, { ok: true as const, values: [value('38')] }];
-    const ctl = createReportValues(async () => answers.shift() ?? { ok: false }, now().wait);
-    await ctl.load('d');
-    await ctl.refresh('d');
-    expect([ctl.state().status, ctl.state().values[0]!.value]).toEqual(['ready', '38']);
-    await ctl.refresh('d');
-    expect(ctl.state()).toEqual({ status: 'error', values: [] });
+  /** A read that answers when the test says so. */
+  const held = <T,>() => { const open: ((v: T) => void)[] = []; return { read: () => new Promise<T>((done) => { open.push(done); }), answer: async (v: T) => { open.shift()!(v); await new Promise((done) => setTimeout(done, 0)); } }; };
+  type ListAnswer = { ok: true; values: ReviewValue[] } | { ok: false };
+  it('STORY-114 the report list: the old number is marked as being read again; one failed read is made good', async () => {
+    const h = held<ListAnswer>();
+    const ctl = createReportValues(h.read, now().wait);
+    void ctl.load('d'); await h.answer({ ok: true, values: [value('48')] });
+    void ctl.refresh('d');
+    expect(ctl.state()).toMatchObject({ status: 'ready', rereading: true });
+    await h.answer({ ok: false });
+    expect(ctl.state()).toMatchObject({ status: 'ready', rereading: true });
+    await h.answer({ ok: true, values: [value('38')] });
+    expect(ctl.state()).toEqual({ status: 'ready', values: [expect.objectContaining({ value: '38' })] });
   });
-  it('STORY-114 the Trends list: rows that could not be read again are marked as outdated until they are', async () => {
-    const good: ChartReadResult = { ok: true, rows: [] };
-    const bad: ChartReadResult = { ok: false, status: 503, code: 'failed', messageKey: 'chart.loadFailed' };
-    const answers = [good, bad, bad, bad, good];
-    const codes: string[] = [];
-    const store = createTrends({ read: async () => answers.shift()!, onCode: (c) => codes.push(c), wait: now().wait });
-    await store.load('p-1');
-    await store.refresh();
-    expect(store.state()).toMatchObject({ status: 'ready', outdated: true });
+  it('STORY-114 the report list: three failed reads say so, the old number is gone, and "Try again" ends it', async () => {
+    let ok = true;
+    const ctl = createReportValues(async () => (ok ? { ok: true, values: [value('48')] } : { ok: false }), now().wait);
+    await ctl.load('d');
+    ok = false; await ctl.refresh('d');
+    expect(ctl.state()).toEqual({ status: 'error', values: [], afterChange: true });
+    await ctl.load('d');
+    expect(ctl.state()).toEqual({ status: 'error', values: [], afterChange: true }); // the heading stays while it is tried again
+    ok = true; await ctl.load('d');
+    expect(ctl.state()).not.toHaveProperty('afterChange');
+  });
+  const good = (v = '48'): ChartReadResult => ({ ok: true, rows: [{ id: A, profile_id: 'p-1', marker_code: 'HDL_C', value_original: v, value_normalised: Number(v), unit_original: 'mg/dL', unit_normalised: 'mg/dL', taken_on: '2026-06-14' } as never] });
+  const bad = (code: 'failed' | 'offline'): ChartReadResult => ({ ok: false, status: code === 'offline' ? 0 : 503, code, messageKey: 'chart.loadFailed' });
+  it.each(['failed', 'offline'] as const)('STORY-114 the Trends values: marked while they are read again, and when that was not possible (%s)', async (code) => {
+    const h = held<ChartReadResult>(); const codes: string[] = [];
+    const store = createTrends({ read: h.read, onCode: (c) => codes.push(c), wait: now().wait });
+    void store.load('p-1'); await h.answer(good());
+    expect(store.state()).not.toHaveProperty('reread');
+    void store.refresh();
+    expect(store.state()).toMatchObject({ status: 'ready', reread: 'reading' });
+    for (let i = 0; i < 3; i++) await h.answer(bad(code));
+    expect(store.state()).toMatchObject({ status: 'ready', reread: code });
     expect(codes).toEqual(['trends_load_failed']);
-    await store.load('p-1');
-    expect(store.state()).toMatchObject({ status: 'ready' });
-    expect(store.state()).not.toHaveProperty('outdated');
+    void store.refresh(); await h.answer(good('38'));
+    expect(store.state()).toMatchObject({ status: 'ready', changed: true, rows: [{ value_original: '38' }] });
+    expect(store.state()).not.toHaveProperty('reread');
+  });
+  it('STORY-114 two corrections one after the other: the first re-read ends only when the newest values are there', async () => {
+    const h = held<ChartReadResult>(); const store = createTrends({ read: h.read, wait: now().wait });
+    void store.load('p-1'); await h.answer(good());
+    const ended: string[] = [];
+    void store.refresh().then(() => ended.push('first'));
+    void store.refresh().then(() => ended.push('second'));
+    await h.answer(good('48'));
+    expect(ended).toEqual([]);
+    expect(store.state()).toMatchObject({ reread: 'reading' });
+    await h.answer(good('38'));
+    expect(ended.sort()).toEqual(['first', 'second']);
+    expect(store.state()).toMatchObject({ rows: [{ value_original: '38' }] });
+
+    const l = held<ListAnswer>(); const ctl = createReportValues(l.read, now().wait);
+    void ctl.load('d'); await l.answer({ ok: true, values: [value('48')] });
+    void ctl.refresh('d').then(() => ended.push('list')); void ctl.refresh('d');
+    await l.answer({ ok: true, values: [value('48')] });
+    expect(ended).not.toContain('list');
+    await l.answer({ ok: true, values: [value('38')] });
+    expect(ended).toContain('list');
+  });
+  it('STORY-114 another person is chosen during the re-read: it ends, and nothing of the first person comes back', async () => {
+    const h = held<ChartReadResult>(); const store = createTrends({ read: h.read, wait: now().wait });
+    void store.load('p-1'); await h.answer(good());
+    const re = store.refresh();
+    void store.load('p-2');
+    await h.answer(good('38')); await h.answer({ ok: true, rows: [] });
+    await re;
+    expect(store.state()).toEqual({ status: 'ready', personId: 'p-2', rows: [], series: [], dropped: 0 });
   });
 });

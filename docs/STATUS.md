@@ -120,7 +120,8 @@ Answered on 25 Dec: the floor for values without a check (OD-040), which pages a
 `purge` (52100629441) and `keep-alive` (52094875346) last succeeded on 27 Dec. `backup` and `usage` are skipped (settings).
 - `ci` on `main` of 29 Dec (52446285833, on 9cb3687d, with #194): red in `android (corrections)`: after a saved correction the chart showed 38, but the point was not spoken as "corrected" for 30 s. The app asked the
   server a second time which values were corrected, and a read that failed counted as "none" (web and Android). The same symptom comes back in a test when that read fails; the log of that run cannot show that it did,
-  so a failed flow now prints the spoken words too. Fixed: the mark follows the save itself, failed reads are tried again, and an old number no longer stays on the screen without a word.
+  so a failed flow now prints the spoken words too. Fixed: the mark follows the save itself, failed reads are tried again,
+  and while the new number is read, or cannot be read, the screen says so in place of the old number (chart, Trends list and a report's list, web and Android).
 - Nightly `ci` of 29 Dec (52430362071, on 8082a9d0): red in two jobs, neither from the app's own code. `security`: two high advisories for `node-forge` 1.4.5 (GHSA-9qhm-wq3j-j774,
   GHSA-q5xr-2c22-5qfr), which comes only with Expo's command-line tool; fixed by moving the lockfile to 1.5.0. `android (check-notices)`: the download of the emulator's system image arrived damaged, so no flow of
   that part started; the download now has one counted retry. The full run on the same commit the day before (52238244247) was green.

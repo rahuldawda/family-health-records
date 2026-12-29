@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 type Entry = { fhrValue?: boolean } | null;
 
-/** `fallback` takes focus when the button that opened the sheet is gone (the value left this screen's list). */
+/** `fallback` takes focus when the button that opened the sheet is gone, or is not shown (the value left this screen's list, or its new number is still being read). */
 export function useValueSheet(fallback: string) {
   const [sheet, setSheet] = useState<{ valueId: string; from: string } | null>(null);
   const open = useCallback((valueId: string, from: string) => {
@@ -23,7 +23,9 @@ export function useValueSheet(fallback: string) {
   useEffect(() => {
     if (sheet) { openedFrom.current = sheet.from; return; }
     if (!openedFrom.current) return;
-    (document.querySelector<HTMLElement | SVGElement>(openedFrom.current) ?? document.querySelector<HTMLElement>(fallback))?.focus();
+    const from = document.querySelector<HTMLElement | SVGElement>(openedFrom.current);
+    from?.focus();
+    if (!from || document.activeElement !== from) document.querySelector<HTMLElement>(fallback)?.focus();
     openedFrom.current = null;
   }, [sheet, fallback]);
   return { sheet, open, close };

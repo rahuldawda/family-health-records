@@ -61,30 +61,46 @@ export function listReportValues(values: readonly ReviewValue[]): ListedValue[] 
     .sort((a, b) => group(a) - group(b) || (a.pageNo ?? last) - (b.pageNo ?? last) || (a.box?.y ?? last) - (b.box?.y ?? last));
 }
 
-export interface ReportValuesState { status: 'loading' | 'ready' | 'error'; values: ListedValue[] }
+export interface ReportValuesState {
+  status: 'loading' | 'ready' | 'error'; values: ListedValue[];
+  /** STORY-114: a value was corrected, and these are from before it: they are not shown as results. */
+  rereading?: true;
+  /** The read after a correction failed: the heading stays, and what is said takes the place of the old number. */
+  afterChange?: true;
+}
 export type ReportValuesLoad = (documentId: string) => Promise<{ ok: true; values: ReviewValue[] } | { ok: false }>;
 
 export function createReportValues(read: ReportValuesLoad, wait?: Wait) {
   let state: ReportValuesState = { status: 'loading', values: [] };
   let seq = 0;
+  let running: Promise<void> = Promise.resolve();
   const listeners = new Set<() => void>();
   const set = (next: ReportValuesState) => { state = next; for (const l of [...listeners]) l(); };
+  const readOnce = (documentId: string) => read(documentId).catch(() => ({ ok: false as const }));
+  const after = () => (state.afterChange ? { afterChange: true as const } : {});
   return {
     state: (): ReportValuesState => state,
     subscribe(fn: () => void): () => void { listeners.add(fn); return () => { listeners.delete(fn); }; },
-    async load(documentId: string): Promise<void> {
+    load(documentId: string): Promise<void> {
       const mine = ++seq;
-      set({ status: 'loading', values: [] });
-      const r = await read(documentId).catch(() => ({ ok: false as const }));
-      if (mine !== seq) return;
-      set(r.ok ? { status: 'ready', values: listReportValues(r.values) } : { status: 'error', values: [] });
+      set({ status: 'loading', values: [], ...after() });
+      running = (async () => {
+        const r = await readOnce(documentId);
+        if (mine !== seq) return;
+        set(r.ok ? { status: 'ready', values: listReportValues(r.values) } : { status: 'error', values: [], ...after() });
+      })();
+      return running;
     },
-    /** A quiet re-read after a correction: what is drawn stays until the new values are there. When they cannot be read, the list says so: the number it shows is known to be wrong. */
-    async refresh(documentId: string): Promise<void> {
+    /** The read after a correction. The values stay in the state, marked with `rereading`, until the new ones are there. It ends when the newest read ends (as in trends-store.ts). */
+    refresh(documentId: string): Promise<void> {
       const mine = ++seq;
-      const r = await readAgain(() => read(documentId).catch(() => ({ ok: false as const })), (x) => x.ok, { live: () => mine === seq, ...(wait ? { wait } : {}) });
-      if (mine !== seq) return;
-      set(r.ok ? { status: 'ready', values: listReportValues(r.values) } : { status: 'error', values: [] });
+      set({ ...state, rereading: true });
+      running = (async () => {
+        const r = await readAgain(() => readOnce(documentId), (x) => x.ok, { live: () => mine === seq, ...(wait ? { wait } : {}) });
+        if (mine !== seq) return running;
+        set(r.ok ? { status: 'ready', values: listReportValues(r.values) } : { status: 'error', values: [], afterChange: true });
+      })();
+      return running;
     },
   };
 }

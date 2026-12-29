@@ -8,6 +8,8 @@ import { ValueSheet } from '../corrections/ValueSheet.tsx';
 import { reviewApi } from '../review/api.ts';
 import { ReportValues, type ReportValuesProps } from './ReportValues.tsx';
 
+const TITLE = '[data-testid="report-values-title"]';
+
 /** Reads the values of one report and draws "Values in this report" around the report's values line: the heading shows only when there is a value. */
 export function ReportValuesHost(p: Pick<ReportValuesProps, 'date' | 'inTrash' | 'online' | 'calm'> & { documentId: string; token: () => Promise<string | null>; line: ReactNode; onSee: (value: ListedValue) => void; /** STORY-114: this person may change the report, so its values can be corrected. */ mayChange: boolean; personName: string }) {
   const { t } = useTranslation();
@@ -18,15 +20,15 @@ export function ReportValuesHost(p: Pick<ReportValuesProps, 'date' | 'inTrash' |
   // the "Corrected" mark: ids only, and only once there are values to mark
   const readCorrected = useCallback(async () => { const tk = await getToken(); return tk ? correctionsApi.correctedIds(tk) : null; }, [getToken]);
   const { ids: corrected, saved: markSaved } = useCorrectedMarks(readCorrected, p.online && st.values.length > 0);
-  const { sheet, open, close } = useValueSheet('[data-testid="report-values-title"]');
+  const { sheet, open, close } = useValueSheet(TITLE);
   const [refused, setRefused] = useState(false);
   // the mark comes with the new number, never before it
   const saved = useCallback((valueId: string) => { void ctl.refresh(p.documentId).then(() => markSaved(valueId)); }, [ctl, p.documentId, markSaved]);
   return (
     <section className="report-values-section">
-      {st.status === 'ready' && st.values.length > 0 ? <h2 id="report-values-title" tabIndex={-1} data-testid="report-values-title">{t('reports.values.title')}</h2> : null}
+      {(st.status === 'ready' && st.values.length > 0) || st.afterChange ? <h2 id="report-values-title" tabIndex={-1} data-testid="report-values-title">{t('reports.values.title')}</h2> : null}
       {p.line}
-      <ReportValues status={st.status} values={st.values} date={p.date} inTrash={p.inTrash} online={p.online} calm={p.calm} onSee={p.onSee} onRetry={() => void ctl.load(p.documentId)} corrected={corrected} onCorrect={p.mayChange && !refused ? (v, from) => open(v.id, from) : undefined} />
+      <ReportValues status={st.rereading && !sheet ? 'loading' : st.status} values={st.values} date={p.date} inTrash={p.inTrash} online={p.online} calm={p.calm} onSee={p.onSee} onRetry={() => { if (st.afterChange) document.querySelector<HTMLElement>(TITLE)?.focus(); void ctl.load(p.documentId); }} corrected={corrected} onCorrect={p.mayChange && !refused ? (v, from) => open(v.id, from) : undefined} />
       {sheet ? <ValueSheet valueId={sheet.valueId} token={getToken} personName={p.personName} online={p.online} calm={p.calm} corrected={corrected.has(sheet.valueId)} onClose={close} onSaved={saved} onRefused={() => setRefused(true)} /> : null}
     </section>
   );

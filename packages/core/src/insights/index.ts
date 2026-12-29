@@ -45,7 +45,7 @@ export type { PointWords, SentenceOptions, SentencePoint } from './point-text.ts
 export { GROUP_ORDER, MAX_SERIES, PRESETS, PRESET_ORDER, addOptions, chartNotes, chartOfTest, chartsOfPreset, groupOf, latestOf, markerName, matchesQuery, pointInfo, presetKeysFor, presetsWithResults, rowsById, selectBand, seriesInfo, testEntry, testGroups } from './trend-model.ts';
 export type { AddOption, ChartNotes, GroupKey, PointInfo, PresetKey, TestEntry, TestGroup } from './trend-model.ts';
 export { TRENDS_FOREIGN_ROW_CODE, TRENDS_LOAD_FAILED_CODE, createTrends } from './trends-store.ts';
-export type { TrendsDeps, TrendsState, TrendsStore } from './trends-store.ts';
+export type { Reread, TrendsDeps, TrendsState, TrendsStore } from './trends-store.ts';
 export { createDocumentInfoApi } from './document-info.ts';
 export type { WaitingResult, DocumentInfo, DocumentInfoApi, DocumentInfoResult } from './document-info.ts';
 export * from './range-line.ts';

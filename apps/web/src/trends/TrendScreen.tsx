@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { keepSign, PRESETS, addSeries, log, buildSeries, chartOfTest, chartsOfPreset, dayMonthYear, markerName, rowsById, selectBand, seriesInfo, spokenSigned, testGroups, unitWords, unreadWords, isSigned, readAgain, resultsOf, type Chart, type ChartReadResult, type ChartRow, type DocumentInfo, type PointInfo, type PresetKey, type Series } from '@fhr/core';
+import { keepSign, PRESETS, addSeries, log, buildSeries, chartOfTest, chartsOfPreset, dayMonthYear, markerName, rowsById, selectBand, seriesInfo, spokenSigned, testGroups, unitWords, unreadWords, isSigned, resultsOf, type Chart, type ChartReadResult, type ChartRow, type DocumentInfo, type PointInfo, type PresetKey, type Reread, type Series } from '@fhr/core';
 import { space } from '@fhr/ui';
 import { DisclaimerFooter } from '../DisclaimerFooter.tsx';
 import { PageTitle } from '../Heading.tsx';
@@ -42,11 +42,17 @@ export interface TrendScreenProps {
   correct?: { token: () => Promise<string | null> };
   /** STORY-114: the ids of values that were corrected, for the "Corrected" mark; null when they could not be read. */
   loadCorrected?: () => Promise<ReadonlySet<string> | null>;
-  /** STORY-114: a value was corrected: whatever else shows this person's values reads them again. */
-  onChanged?: () => void;
+  /** STORY-114: a value was corrected: whatever else shows this person's values reads them again. It ends when the new values are there, or cannot be read. */
+  onChanged?: () => Promise<void> | void;
+  /** `series` and `rows` were read after a change, so they are newer than what this chart read for itself. */
+  changed?: boolean;
+  /** A value was corrected and the new values are being read, or could not be. */
+  reread?: Reread | undefined;
 }
 
 type Loaded = { k: 'loading' } | { k: 'error' } | { k: 'offline' } | { k: 'ready'; series: Series[]; rows: ChartRow[] };
+
+const TITLE = '[data-testid="trend-title"]';
 
 /** TR-2 (and TR-3 and TR-4 from it): the chart of one test or one preset, read for this person only; the footer is last. A failed or offline read says so and offers "Try again"; a drawn chart stays. */
 export function TrendScreen(p: TrendScreenProps) {
@@ -55,24 +61,27 @@ export function TrendScreen(p: TrendScreenProps) {
   const markers = useMemo(() => (p.plan.kind === 'preset' ? PRESETS[p.plan.key].filter((c) => p.series.some((s) => s.markerCode === c)) : [p.plan.code]), [p.plan, p.series]);
   const { read, personId, online } = p;
   const { ids: corrected, load: reloadMarks, saved: markSaved } = useCorrectedMarks(p.loadCorrected, online);
-  const ticket = useRef(0);
-  // `quiet`: after a correction, what is drawn stays until the new values are there
-  const run = useCallback(async (quiet?: boolean) => {
-    const mine = ++ticket.current;
-    if (!quiet) setData({ k: 'loading' });
-    const r = quiet ? await readAgain(() => read(markers), (x) => x.ok, { live: () => mine === ticket.current }) : await read(markers);
-    if (mine !== ticket.current) return;
+  const run = useCallback(async () => {
+    setData({ k: 'loading' });
+    const r = await read(markers);
     if (!r.ok) { setData({ k: r.code === 'offline' || !online ? 'offline' : 'error' }); return; }
     const own = r.rows.filter((x) => x.profile_id === personId);
     if (own.length !== r.rows.length) log('trends_foreign_row');
     setData({ k: 'ready', series: buildSeries(own), rows: own });
   }, [read, markers, personId, online]);
   useEffect(() => { void run(); }, []); // eslint-disable-line react-hooks/exhaustive-deps, react-hooks/set-state-in-effect
-  // the sheet of one value: it lives here, so reading the values again does not close it; when its value left this chart, focus goes to the chart's title
-  const { sheet, open: openSheet, close: closeSheet } = useValueSheet('[data-testid="trend-title"]');
+  // the sheet of one value: it lives here, so reading the values again does not close it; when what opened it is not on the screen, focus goes to the chart's title
+  const { sheet, open: openSheet, close: closeSheet } = useValueSheet(TITLE);
   const [refused, setRefused] = useState(false);
+  // after a correction the page reads every value of the person again, for its lists and for this chart. Until the new number is there the old one is not shown as a result; the charts stay mounted, so the list view,
+  // an added test and the chosen band are as they were. Behind the open sheet nothing moves.
+  const now = p.changed ? { series: p.series, rows: p.rows } : data.k === 'ready' ? data : null;
+  const failed = p.reread === 'failed' || p.reread === 'offline';
+  const hidden = failed || (p.reread === 'reading' && !sheet);
+  const noLine = p.reread === 'offline' || !online;
   // the mark comes with the new number, never before it
-  const saved = useCallback((valueId: string) => { void run(true).then(() => markSaved(valueId)); p.onChanged?.(); }, [run, markSaved, p.onChanged]); // eslint-disable-line react-hooks/exhaustive-deps
+  const saved = useCallback((valueId: string) => { void Promise.resolve(p.onChanged?.()).then(() => markSaved(valueId)); }, [markSaved, p.onChanged]); // eslint-disable-line react-hooks/exhaustive-deps
+  const again = () => { document.querySelector<HTMLElement>(TITLE)?.focus(); void p.onChanged?.(); }; // the button goes: focus to the title first
   const title = p.plan.kind === 'preset' ? presetLabel(t, p.plan.key) : markerName(p.plan.code);
   const personLine = p.person ? (p.person.isYou ? t('trends.personYou', { name: p.person.name }) : t('trends.person', { name: p.person.name })) : null;
   return (
@@ -80,14 +89,20 @@ export function TrendScreen(p: TrendScreenProps) {
       <button type="button" className="btn btn-outlined btn-back trend-back" data-testid="trend-back" onClick={p.onBack}>{t('common.back')}</button>
       <PageTitle testId="trend-title" docTitle={t('trends.title')}>{title}</PageTitle>
       {personLine ? <p className="note" data-testid="trend-person">{personLine}</p> : null}
-      {data.k === 'loading' ? <p role="status" data-testid="trend-loading">{t('trends.loading')}</p> : null}
-      {data.k === 'error' || data.k === 'offline' ? (
+      {(data.k === 'loading' && !now) || (hidden && !failed) ? <p role="status" data-testid="trend-loading">{t('trends.loading')}</p> : null}
+      {!now && (data.k === 'error' || data.k === 'offline') ? (
         <div>
           <p data-testid={data.k === 'offline' ? 'trend-offline' : 'trend-error'} role={data.k === 'offline' ? undefined : 'alert'}>{data.k === 'offline' ? t('trends.offline') : t('common.loadFailed')}</p>
           <button type="button" className="btn btn-primary" data-testid="trend-retry" onClick={() => { reloadMarks(); void run(); }}>{t('common.tryAgain')}</button>
         </div>
       ) : null}
-      {data.k === 'ready' ? <TrendCharts {...p} title={title} markers={markers} fresh={data.series} freshRows={data.rows} corrected={corrected} onCorrect={p.correct && !refused ? openSheet : undefined} /> : null}
+      {failed ? (
+        <div role="alert">
+          <p data-testid={noLine ? 'trend-offline' : 'trend-error'}>{noLine ? t('trends.offline') : t('common.loadFailed')}</p>
+          <button type="button" className="btn btn-primary" data-testid="trend-retry" onClick={again}>{t('common.tryAgain')}</button>
+        </div>
+      ) : null}
+      {now ? <div hidden={hidden}><TrendCharts {...p} title={title} markers={markers} fresh={now.series} freshRows={now.rows} corrected={corrected} onCorrect={p.correct && !refused ? openSheet : undefined} /></div> : null}
       {sheet && p.correct ? <ValueSheet valueId={sheet.valueId} token={p.correct.token} personName={p.person?.name ?? p.personName} online={p.online} calm={p.calm} corrected={corrected.has(sheet.valueId)} onClose={closeSheet} onSaved={saved} onRefused={() => setRefused(true)} /> : null}
       <DisclaimerFooter mode={p.calm ? 'calm' : 'standard'} />
     </div>

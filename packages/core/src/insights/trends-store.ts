@@ -9,10 +9,12 @@ import { buildSeries, type ChartRow, type Series } from './series.ts';
 export const TRENDS_FOREIGN_ROW_CODE = 'trends_foreign_row';
 export const TRENDS_LOAD_FAILED_CODE = 'trends_load_failed';
 
+/** The read after a saved correction: under way, or not possible. */
+export type Reread = 'reading' | 'failed' | 'offline';
 export type TrendsState =
   | { status: 'idle' }
   | { status: 'loading'; personId: string }
-  | { status: 'ready'; personId: string; rows: ChartRow[]; series: Series[]; dropped: number; /** A value was changed and the new rows could not be read: read them before these are shown as results. */ outdated?: true }
+  | { status: 'ready'; personId: string; rows: ChartRow[]; series: Series[]; dropped: number; /** Read after a change made on these screens: every marker of the person, newer than what a chart read for itself. */ changed?: true; /** A value was changed, and these rows are from before it: they are not shown as results. */ reread?: Reread }
   | { status: 'error'; personId: string; code: 'invalid_markers' | 'forbidden' | 'offline' | 'failed' };
 
 export interface TrendsDeps {
@@ -25,11 +27,13 @@ export interface TrendsDeps {
 export function createTrends(deps: TrendsDeps) {
   let state: TrendsState = { status: 'idle' };
   let ticket = 0;
+  let running: Promise<void> = Promise.resolve();
   const listeners = new Set<() => void>();
   const set = (s: TrendsState): void => { state = s; for (const l of [...listeners]) l(); };
   const code = (c: string): void => { try { deps.onCode?.(c); } catch { /* a failing sink never breaks the screen */ } };
 
-  async function load(personId: string): Promise<void> {
+  const load = (personId: string): Promise<void> => (running = loadNow(personId));
+  async function loadNow(personId: string): Promise<void> {
     const mine = ++ticket;
     // the old person's rows are gone before the request starts
     set({ status: 'loading', personId });
@@ -46,22 +50,29 @@ export function createTrends(deps: TrendsDeps) {
     state: (): TrendsState => state,
     subscribe(l: () => void): () => void { listeners.add(l); return () => { listeners.delete(l); }; },
     load,
-    /** STORY-114: read the same person again after a change. What is drawn stays until the new rows are there; when they cannot be read, the rows are marked as outdated. */
-    async refresh(): Promise<void> {
-      if (state.status !== 'ready') return;
+    /**
+     * STORY-114: read the same person again after a change. The rows stay in the state, marked with `reread`, until the new ones are there. It ends when the newest read ends: a second
+     * correction does not end the first one early, so nobody marks a number as corrected before the new number is there.
+     */
+    refresh(): Promise<void> {
+      if (state.status !== 'ready') return Promise.resolve();
       const personId = state.personId;
       const mine = ++ticket;
-      let r: ChartReadResult;
-      try { r = await readAgain(() => deps.read(personId), (x) => x.ok, { live: () => mine === ticket, ...(deps.wait ? { wait: deps.wait } : {}) }); } catch { r = { ok: false, status: 0, code: 'failed', messageKey: 'chart.loadFailed' }; }
-      if (mine !== ticket) return;
-      if (!r.ok) { code(TRENDS_LOAD_FAILED_CODE); set({ ...state, outdated: true }); return; }
-      const own = r.rows.filter((x) => x.profile_id === personId);
-      set({ status: 'ready', personId, rows: own, series: buildSeries(own), dropped: r.rows.length - own.length });
+      set({ ...state, reread: 'reading' });
+      running = (async () => {
+        const failed: ChartReadResult = { ok: false, status: 0, code: 'failed', messageKey: 'chart.loadFailed' };
+        const r = await readAgain(() => deps.read(personId).catch(() => failed), (x) => x.ok, { live: () => mine === ticket, ...(deps.wait ? { wait: deps.wait } : {}) });
+        if (mine !== ticket || state.status !== 'ready') return running;
+        if (!r.ok) { code(TRENDS_LOAD_FAILED_CODE); set({ ...state, reread: r.code === 'offline' ? 'offline' : 'failed' }); return; }
+        const own = r.rows.filter((x) => x.profile_id === personId);
+        set({ status: 'ready', personId, rows: own, series: buildSeries(own), dropped: r.rows.length - own.length, changed: true });
+      })();
+      return running;
     },
     /** Same person again (Try again). */
     retry(): Promise<void> { return state.status === 'idle' ? Promise.resolve() : load(state.personId); },
     /** Forgets everything (sign out, or the person choice is not known). */
-    clear(): void { ticket++; set({ status: 'idle' }); },
+    clear(): void { ticket++; running = Promise.resolve(); set({ status: 'idle' }); },
   };
 }
 export type TrendsStore = ReturnType<typeof createTrends>;
