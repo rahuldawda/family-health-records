@@ -73,6 +73,8 @@ select_app_links
 # Maestro driver warm-up (both boots). Three runs in about 14 failed within 2 to 3 s with no maestro.log, no crash and the launcher in front,
 # some with "adb: device offline": the on-device driver never started. Start it once, harmlessly, before the first real flow, after
 # the device is online and has finished booting. This only warms up and REPORTS: a failure is a warning, never a job failure.
+# It asks again until the driver answers, for up to WARM_UP_FOR seconds: job 162341141361 asked twice in 9 s, had no answer, spent the flow's one retry at once on a
+# driver that was not there ("Device server died" after 141 ms), and the driver answered 9 s later.
 warm_up_driver() {
   local t0=$SECONDS up=0
   adb wait-for-device
@@ -81,18 +83,21 @@ warm_up_driver() {
     sleep 2
   done
   [ "${up}" = "1" ] || echo "::warning title=Maestro warm-up::sys.boot_completed was not 1 after 120 s; trying the warm-up anyway"
-  if timeout 60 maestro hierarchy > /dev/null 2>&1; then
-    echo "Maestro driver warm-up: maestro hierarchy ok in $((SECONDS - t0)) s"
+  # `maestro hierarchy` may not exist or may fail: a one-step flow that only opens the Settings app does the same job.
+  local flow="${RUNNER_TEMP:-/tmp}/maestro-warmup.yaml" asked=0 how="" t1=$SECONDS
+  printf 'appId: com.android.settings\n---\n- launchApp\n' > "${flow}"
+  while :; do
+    asked=$((asked + 1))
+    if timeout 60 maestro hierarchy > /dev/null 2>&1; then how="maestro hierarchy"; break; fi
+    if timeout 60 maestro test "${flow}" > /dev/null 2>&1; then how="inline flow"; break; fi
+    [ "$((SECONDS - t1))" -lt "${WARM_UP_FOR:-150}" ] || break
+    sleep 5
+  done
+  rm -f "${flow}"
+  if [ -n "${how}" ]; then
+    echo "Maestro driver warm-up: ${how} ok in $((SECONDS - t0)) s (round ${asked})"
   else
-    # `maestro hierarchy` may not exist or may fail: a one-step flow that only opens the Settings app does the same job.
-    local flow="${RUNNER_TEMP:-/tmp}/maestro-warmup.yaml"
-    printf 'appId: com.android.settings\n---\n- launchApp\n' > "${flow}"
-    if timeout 60 maestro test "${flow}" > /dev/null 2>&1; then
-      echo "Maestro driver warm-up: inline flow ok in $((SECONDS - t0)) s"
-    else
-      echo "::warning title=Maestro warm-up failed::neither maestro hierarchy nor a one-step flow worked within 60 s each (${MODE} boot, $((SECONDS - t0)) s)."
-    fi
-    rm -f "${flow}"
+    echo "::warning title=Maestro warm-up failed::neither maestro hierarchy nor a one-step flow worked in ${asked} rounds (${MODE} boot, $((SECONDS - t0)) s)."
   fi
   adb shell input keyevent 3 > /dev/null 2>&1 || true # back to the launcher, so the first flow starts from a known screen
   bash scripts/ci/timing.sh mark "maestro driver warm-up (${MODE}, $((SECONDS - t0)) s)"
