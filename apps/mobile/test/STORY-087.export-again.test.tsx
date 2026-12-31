@@ -49,7 +49,7 @@ function world(o: { stuck?: boolean; kept?: string } = {}) {
     expect(backRef.current!()).toBe(true);
     all(await draw(), 'Button').find((b) => b.props['testID'] === 'export-stop-yes')!.props['onPress'](); await ticks(5);
   };
-  return { w, s, note, backRef, screen, press, stop, release, view: async () => (await screen())['view'] };
+  return { w, s, note, props, backRef, screen, press, stop, release, view: async () => (await screen())['view'] };
 }
 beforeEach(() => { runner.current!.reset(); vi.spyOn(console, 'info').mockImplementation(() => undefined); });
 
@@ -138,6 +138,19 @@ describe('STORY-087 the note of files that may be half written', () => {
       answer(); await vi.advanceTimersByTimeAsync(1);
       expect(s.kept).toBe(kept);
     } finally { vi.useRealTimers(); }
+  });
+  it('STORY-087 a list that is read only after the export is over does not name the file that was saved', async () => {
+    const x = world(); x.release(); const read = x.note.read; let answer!: () => void; let reads = 0;
+    x.note.read = () => (++reads === 1 ? new Promise<string | null>((r) => { answer = () => { r(null); }; }) : read());
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      const drawn = runner.current!.settle(ExportFlow, x.props); await vi.advanceTimersByTimeAsync(10);
+      all(await drawn, 'ExportScreen')[0]!.props['onStart']();
+      await vi.advanceTimersByTimeAsync(NOTE_TIMEOUT_MS + 10);
+      answer(); await vi.advanceTimersByTimeAsync(10);
+    } finally { vi.useRealTimers(); }
+    expect(await x.view()).toMatchObject({ k: 'done' });
+    expect(reads).toBeGreaterThan(2); expect(x.s.kept).toBeNull();
   });
   it('STORY-087 at the next start every name is shown once, the count holds the files without a name too, and OK clears them', async () => {
     const { s, note } = store(`a.zip\n${NO_NAME}\nb.zip\na.zip`);

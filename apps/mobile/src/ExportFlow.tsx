@@ -97,7 +97,7 @@ export function ExportFlow({ scope, source, family, token, saf, note, online, ba
       if (run.stopped) { await sink.writer.abort(); return; }
       run.writer = sink.writer;
       run.noted = sink.writer.fileName() ?? NO_NAME;
-      await addLeftover(note, run.noted);
+      await addLeftover(note, run.noted, () => run.noted !== null);
       if (run.stopped) return; // `discard` has removed the file, or has said that it is left
       setView({ k: 'running', done: 0, total: 0 });
       const announce = throttleProgress((p) => { if (!run.stopped) setView({ k: 'running', ...p }); }); // after Stop the screen belongs to what Stop says

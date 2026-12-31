@@ -32,8 +32,9 @@ function inTurn(note: LeftoverNote, change: (names: string[]) => string[], unrea
   return next;
 }
 
-/** Never rejects: an export goes on without its note. A list that cannot be read counts as empty here, so that at least the new name is kept. */
-export const addLeftover = (note: LeftoverNote, name: string): Promise<void> => inTurn(note, (names) => [...names, name], []);
+/** Never rejects: an export goes on without its note. A list that cannot be read counts as empty here, so that at least the new name is kept.
+ *  `wanted` is asked at the moment of the change: one that comes late must not name a file that is whole by then. */
+export const addLeftover = (note: LeftoverNote, name: string, wanted: () => boolean = () => true): Promise<void> => inTurn(note, (names) => (wanted() ? [...names, name] : names), []);
 
 /** Takes each name out once. A list that cannot be read stays as it is. */
 export const removeLeftovers = (note: LeftoverNote, gone: readonly string[]): Promise<void> => inTurn(note, (names) => {
