@@ -3,7 +3,7 @@
 -- app.has_live_claim(email, now) is exact at the 10-minute boundary. Run with `supabase test db`.
 -- Seed columns used: only those named in SLICE2_ACCEPTANCE.md 4.0; every other column must be nullable or defaulted.
 begin;
-select plan(66);
+select plan(69);
 
 -- ---------- schema the tests rely on
 select has_table('public', 'accounts', 'STORY-086 accounts exists');
@@ -121,6 +121,10 @@ select is(public.hook_before_user_created(null) #>> '{error,http_code}', '403', 
 select is(public.hook_before_user_created('{"user":{"email":"usedlive@example.test","app_metadata":{"provider":"google"},"user_metadata":{"provider_id":"sub-usedlive"}}}'::jsonb) #>> '{error,http_code}', '403', 'STORY-086 AC4 the hook refuses a claim whose invite was used');
 select is(public.hook_before_user_created('{"user":{"email":"oldlive@example.test","app_metadata":{"provider":"google"},"user_metadata":{"provider_id":"sub-oldlive"}}}'::jsonb) #>> '{error,http_code}', '403', 'STORY-086 AC4 the hook refuses a claim whose invite expired');
 select is(public.hook_before_user_created('{"user":{"email":"lateclaim@example.test","app_metadata":{"provider":"google"},"user_metadata":{"provider_id":"sub-lateclaim"}}}'::jsonb) #>> '{error,http_code}', '403', 'STORY-086 AC3 the hook refuses a claim that has expired');
+select is(public.hook_before_user_created('{"user":{"email":"hookok@example.test","app_metadata":{"provider":"google"},"user_metadata":{"provider_id":"sub-lateclaim"}}}'::jsonb) #>> '{error,http_code}', '403', 'STORY-086 E a Google subject whose claim is for another email is rejected');
+insert into public.invite_claims (email, invite_id, expires_at, google_sub) values ('nosub@example.test', '00000000-0000-0000-0000-0000000000d1', now() + interval '10 minutes', '');
+select is(public.hook_before_user_created('{"user":{"email":"nosub@example.test","app_metadata":{"provider":"google"},"user_metadata":{"provider_id":""}}}'::jsonb) #>> '{error,http_code}', '403', 'STORY-086 E an empty subject is rejected, also when the claim has an empty one');
+select is(public.hook_before_user_created('{"user":{"email":"HookOK@Example.Test","app_metadata":{"provider":"google"},"user_metadata":{"provider_id":"sub-hookok"}}}'::jsonb), '{}'::jsonb, 'STORY-086 the hook finds the claim of an email written in capitals');
 select is(has_function_privilege('supabase_auth_admin', 'public.hook_before_user_created(jsonb)', 'EXECUTE'), true, 'STORY-086 Supabase Auth (supabase_auth_admin) can execute the hook');
 select is(has_table_privilege('supabase_auth_admin', 'public.invite_claims', 'SELECT, INSERT, UPDATE, DELETE'), false, 'STORY-086 supabase_auth_admin has no direct privilege on invite_claims (the hook is security definer)');
 select is(to_regclass('public.spike_hook_events'), null, 'STORY-086 the spike table spike_hook_events is not in the schema');
