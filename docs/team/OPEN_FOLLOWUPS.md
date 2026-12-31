@@ -7,7 +7,6 @@ and the team lead's working notes when the project moved to new models. Rows tha
 
 | Item | Area | PR or story |
 | --- | --- | --- |
-| `minimatch` is pinned to 11.0.20 for `@expo/fingerprint` (`pnpm-workspace.yaml`); three moderate advisories ask for 11.0.25 and `@isaacs/nonrecursive-glob-match` 1.1.11 (GHSA-p9q2-3w37-w9wr, GHSA-69rp-mmxg-f33g; `pnpm audit`, 31 Dec 2026). Build tool only, below the `high` limit of CI. Raise the pin with the next package update. | ci | #198 |
 | A9 Info items: pin "HEAD gives 200 and an empty body" in the STORY-010 int test; the protected STORY-009 request test is named "is not cached" but does not check `cache` (needs an amendment); add "PostgREST echoes query values in its errors" to the THREAT_MODEL S5-A6 R6 note. | security | #121 (merged) |
 | The value-size bound added to the review guard is not on the insert path. Add a check constraint `lab_values_value_normalised_range` in a later migration, after counting rows that would break it. | backend | #102 S5-A10 (merged) |
 | STORY-086 (protected): the two checks that the sign-up hook refuses a claim whose invite was used or has expired send no provider and no Google subject, so the hook refuses them for that alone. Send a complete event. The rule itself is tested on `app.has_live_claim`. A changed input of a sign-in check: qa-lead. | backend, qa | STORY-086 |
