@@ -4,6 +4,7 @@ import { loadUploadFamily, uploadPool, DOCUMENT_TYPES, prepareUpload, suggestion
 import { AddReportFab } from '../home/AddReportFab.tsx';
 import { PageTitle } from '../Heading.tsx';
 import { stopEngines } from '../engines/pipeline.ts';
+import { Snackbar } from '../Snackbar.tsx';
 import { browserPorts, uploadCap } from './ports.ts';
 import { megabytes } from './sizes.ts';
 
@@ -67,6 +68,8 @@ export function UploadHost(p: UploadHostProps) {
   const cancelled = useRef(false);
   // Cancel while a save was running or had no answer: the report may be there, so it is said (design, S5-A12)
   const [mayBeSaved, setMayBeSaved] = useState(false);
+  // any other Cancel on UP-7: the page says that the report was not saved (contract UPLOAD-LEAVE, part A)
+  const [notSaved, setNotSaved] = useState(false);
   // who may check values is read only when Saved is on screen; until it is known there is no "Check them"
   const role = useReviewAccess(p.api, p.token, phase.k === 'saved');
   const entry = useRef<HTMLDivElement>(null);
@@ -144,7 +147,7 @@ export function UploadHost(p: UploadHostProps) {
     if (!v.ok) { setPhase({ k: 'refused', reason: v.messageKey === 'upload.heic' ? 'heic' : 'unsupported_type' }); return; }
     const cap = uploadCap();
     if (file.size > cap) { setPhase({ k: 'refused', reason: 'too_large' }); return; } // before the file is read
-    cancelled.current = false; setChosen(null); setSkipped(false); setPhase({ k: 'person', file });
+    cancelled.current = false; setChosen(null); setSkipped(false); setNotSaved(false); setPhase({ k: 'person', file });
   };
 
   const prepare = async (file: File, profileId: string) => {
@@ -194,7 +197,7 @@ export function UploadHost(p: UploadHostProps) {
   const typeKeys = DOCUMENT_TYPES.map((x) => x.key);
 
   const onDrop = (e: DragEvent<HTMLElement>) => {
-    e.preventDefault(); setOver(false); setMayBeSaved(false);
+    e.preventDefault(); setOver(false); setMayBeSaved(false); setNotSaved(false);
     const items = [...e.dataTransfer.items];
     const entries = items.map((i) => ({ kind: (i as DataTransferItem & { webkitGetAsEntry?: () => { isDirectory: boolean } | null }).webkitGetAsEntry?.()?.isDirectory ? 'directory' : 'file' }));
     if (entries.some((x) => x.kind === 'directory')) { setPhase({ k: 'refused', reason: 'folder' }); return; }
@@ -209,7 +212,8 @@ export function UploadHost(p: UploadHostProps) {
     <div ref={entry}>
       {skipped ? <p role="status" className="note" data-testid="upload-skipped">{t('upload.repeat.skipped')}</p> : null}
       {mayBeSaved ? <p role="status" className="note" data-testid="upload-dropped-unsure">{t('upload.droppedUnsure')}</p> : null}
-      <AddReportFab canAdd onOpen={() => { setMayBeSaved(false); cancelled.current = false; setPhase({ k: 'dialog' }); }} look={p.look} />
+      <AddReportFab canAdd onOpen={() => { setMayBeSaved(false); setNotSaved(false); cancelled.current = false; setPhase({ k: 'dialog' }); }} look={p.look} />
+      {notSaved ? <Snackbar testId="upload-not-saved" message={t('upload.notSaved')} onDismiss={() => setNotSaved(false)} /> : null}
       {!calm ? (
         <section className={over ? 'upload-dropzone upload-dropzone--over' : 'upload-dropzone'} data-testid="upload-dropzone" aria-label={t('upload.dropRegion')} onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={onDrop}>
           <p>{t('upload.dropText')}</p>
@@ -243,7 +247,7 @@ export function UploadHost(p: UploadHostProps) {
     const who = people.find((x) => x.id === chosen)?.name ?? '';
     return (
       <UploadReview
-        person={who} result={cur.preview} online={p.online} saving={cur.saving} failed={cur.failed} unsure={cur.unsure} failure={cur.failure} look={p.look} onSave={(v) => save(cur, v)} onCancel={() => { back(); if (cur.unsure || cur.saving) setMayBeSaved(true); }} duplicates={cur.duplicates} checking={cur.checking} sameContent={cur.sameContent} firstContent={cur.firstContent} onSkip={skip}
+        person={who} result={cur.preview} online={p.online} saving={cur.saving} failed={cur.failed} unsure={cur.unsure} failure={cur.failure} look={p.look} onSave={(v) => save(cur, v)} onCancel={() => { back(); if (cur.unsure || cur.saving) setMayBeSaved(true); else setNotSaved(true); }} duplicates={cur.duplicates} checking={cur.checking} sameContent={cur.sameContent} firstContent={cur.firstContent} onSkip={skip}
         suggestions={cur.suggestions} people={people.map((x) => ({ id: x.id, name: x.name, isYou: x.isYou, waiting: x.waiting }))} personId={chosen ?? undefined} onlyId={fam && fam.role === 'member' ? fam.ownProfileId : null} types={typeKeys} today={todayInIndia(new Date())}
       />
     );

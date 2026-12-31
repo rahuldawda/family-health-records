@@ -98,6 +98,7 @@
     "offlineSavePhone": "Needs a connection to save. If you leave this screen, you will need to choose the file again.",
     "chooseFirst": "Choose a person to continue.",
     "pageRemoved": "Page {{n}} removed.",
+    "notSaved": "The report was not saved.",
     "droppedByLock": "The report you were adding was not saved. Add it again.",
     "suggested": "Suggested",
     "suggestedHelp": "Suggested. You can change it.",

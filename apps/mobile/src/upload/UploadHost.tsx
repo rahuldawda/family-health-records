@@ -10,7 +10,7 @@ import { Body, Button, Sheet, Title, type Scale } from '../kit.tsx';
 import { UploadFrame } from './frame.tsx';
 import { afterPicker, pickFiles, uploadScreenFor, type UploadPhase } from './picker.ts';
 import { removeAt, restore, type Removed } from './page-undo.ts';
-import { DroppedNote, PageRemovedNote, SkippedNote } from './UploadNotes.tsx';
+import { DroppedNote, NotSavedNote, PageRemovedNote, SkippedNote } from './UploadNotes.tsx';
 import { useUnsavedWork } from '../unsaved-work.ts';
 import { phoneNative, type PhoneNative } from './nativeUpload.ts';
 import { copyMany, type IntakeFile } from './intake.ts';
@@ -75,6 +75,8 @@ export function UploadHost(p: UploadHostProps) {
   const [skipped, setSkipped] = useState(false);
   // Cancel or Back while a save was running or had no answer: the report may be there, so it is said (as after the app lock)
   const [mayBeSaved, setMayBeSaved] = useState(false);
+  // any other Cancel or Back on UP-7: Home says that the report was not saved (contract UPLOAD-LEAVE, part A)
+  const [notSaved, setNotSaved] = useState(false);
   const [step, setStep] = useState<'reading' | 'checking'>('reading');
   const [moved, setMoved] = useState<{ n: number; key: number } | null>(null);
   const [undo, setUndo] = useState<{ removed: Removed<Copy>; n: number } | null>(null);
@@ -129,11 +131,14 @@ export function UploadHost(p: UploadHostProps) {
   /** A refusal: the copies are gone before the screen shows (security R3). */
   const refuse = useCallback((reason: string) => { void cleanup().then(() => { if (alive.current) { setCopies([]); setPhase({ k: 'refused', reason }); } }); }, [cleanup]);
 
-  /** Cancel and Back. While the report may be saved, the note says so; TalkBack hears it and is not pulled to the button, as after "Skip". */
+  /** Cancel and Back. On UP-7 a note says that the report was not saved, or that it may be; TalkBack hears it and is not pulled to the button, as after "Skip". Before UP-7 nobody was asked to save, so nothing is said. */
+  const onReview = phase.k === 'review';
   const cancel = useCallback(() => {
-    if (!maybeSaved) { close(); return; }
-    setMayBeSaved(true); close(false); void AccessibilityInfo.announceForAccessibility(t('upload.droppedUnsure'));
-  }, [close, maybeSaved, t]);
+    if (!onReview) { close(); return; }
+    if (cancelled.current) return; // a second Back while the copies are being removed: said once
+    if (maybeSaved) setMayBeSaved(true); else setNotSaved(true);
+    close(false); void AccessibilityInfo.announceForAccessibility(t(maybeSaved ? 'upload.droppedUnsure' : 'upload.notSaved'));
+  }, [close, maybeSaved, onReview, t]);
 
   // hardware Back is Cancel and asks nothing
   const active = phase.k !== 'closed' && phase.k !== 'picking';
@@ -143,7 +148,7 @@ export function UploadHost(p: UploadHostProps) {
     return () => sub.remove();
   }, [active, cancel]);
 
-  const openSheet = useCallback(() => { cancelled.current = false; setSkipped(false); setMayBeSaved(false); setPhase({ k: 'sheet' }); }, []);
+  const openSheet = useCallback(() => { cancelled.current = false; setSkipped(false); setMayBeSaved(false); setNotSaved(false); setPhase({ k: 'sheet' }); }, []);
   const canAdd = native !== null && fam !== null && fam.role !== 'viewer';
   const pool = uploadPool(loaded);
   const people = pool.people;
@@ -299,6 +304,7 @@ export function UploadHost(p: UploadHostProps) {
     <>
       <Page render={p.children} entry={entry} />
       {skipped && phase.k === 'closed' ? <SkippedNote onDismiss={() => setSkipped(false)} /> : null}
+      {notSaved && phase.k === 'closed' ? <NotSavedNote onDismiss={() => setNotSaved(false)} /> : null}
       {mayBeSaved && phase.k === 'closed' ? <DroppedNote unsure onDismiss={() => setMayBeSaved(false)} /> : null}
       {phase.k === 'sheet' ? (
         <Sheet onClose={close}>

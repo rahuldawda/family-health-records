@@ -58,7 +58,8 @@ describe('STORY-028 AC-6 keyboard focus stays clear of a bottom bar (WCAG 2.4.11
   const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
   it('STORY-028 the page scroll area ends the bar height plus space 4 above the window end, for both bars, below the rail width', () => {
     const block = css.slice(css.indexOf('@media not all and (min-width: 48rem)'));
-    expect(block).toContain('html:has(.appnav) { scroll-padding-bottom: calc(clamp(64px, (20rem - 100vw) * 999, var(--nav-two-rows)) + var(--space-4)); }');
+    expect(block).toContain('html:has(.appnav) { scroll-padding-bottom: calc(clamp(var(--nav-one-row), (20rem - 100vw) * 999, var(--nav-two-rows)) + var(--space-4)); }');
+    expect(css).toContain('--nav-one-row: calc(max(64px, 1.75rem + 36px) + 1px);');
     expect(block).toContain('html:has(.calm-tabs) { scroll-padding-bottom: calc(max(72px, 2 * 8px + 32px + 4px + 1.75rem) + var(--space-4)); }');
   });
 });
