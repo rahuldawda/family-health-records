@@ -73,12 +73,14 @@ const signDownload: SignLink = async (documentId, { base, token, publishableKey,
   return isRecord(body) && typeof body.url === 'string' ? body.url : null;
 };
 
-export function createExportSource(o: BackendOptions, getToken: () => Promise<string | null>, signLink: SignLink = signDownload): Pick<ExportPorts, 'source' | 'openFile'> & { lastFamilyExport(): Promise<string | null> } {
+/** `signal`: ends every request of this export, a download included (a download has no time limit), so that Stop leaves nothing running. */
+export function createExportSource(o: BackendOptions, getToken: () => Promise<string | null>, signLink: SignLink = signDownload, signal?: AbortSignal): Pick<ExportPorts, 'source' | 'openFile'> & { lastFamilyExport(): Promise<string | null> } {
   let end = o.url.length;
   while (end > 0 && o.url.charCodeAt(end - 1) === 47) end--;
   const base = o.url.slice(0, end);
   // an export reads whole tables, up to 1000 rows a request, and nothing on a screen is blocked by one: it waits longer than a screen's read
-  const doFetch = apiFetch({ fetchFn: o.fetchFn, readTimeoutMs: o.readTimeoutMs ?? EXPORT_READ_TIMEOUT_MS });
+  const limited = apiFetch({ fetchFn: o.fetchFn, readTimeoutMs: o.readTimeoutMs ?? EXPORT_READ_TIMEOUT_MS });
+  const doFetch: typeof fetch = signal ? (input, init) => limited(input, { ...init, signal }) : limited;
   let order: string[] = [];
   // a session that ended is a failed export, never a report listed as missing
   const token = async () => { const t = await getToken(); if (!t) throw new ExportError('failed'); return t; };

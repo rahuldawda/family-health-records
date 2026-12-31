@@ -1,0 +1,123 @@
+// STORY-087: after Stop, "Try again" works at once although the stopped export is still ending; the two do not touch each other's file, screen or note; and the note keeps the name of every file
+// that may be half written until somebody has been told.
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { all } from './helpers/mount.ts';
+
+const runner = vi.hoisted(() => ({ current: null as null | ReturnType<typeof import('./helpers/mount.ts').mounter> }));
+vi.mock('react', async (original) => {
+  const { mounter } = await import('./helpers/mount.ts');
+  runner.current = mounter();
+  return { ...(await original<typeof import('react')>()), ...runner.current.hooks };
+});
+vi.mock('react-i18next', async (original) => ({ ...(await original<typeof import('react-i18next')>()), useTranslation: () => ({ t: (k: string, o?: { file?: string }) => (o?.file ? `${k} ${o.file}` : k) }) }));
+vi.mock('react-native', async () => (await import('./helpers/rn-stub.tsx')).reactNativeStub);
+vi.mock('react-native-safe-area-context', async () => (await import('./helpers/rn-stub.tsx')).safeAreaStub);
+const { ExportFlow } = await import('../src/ExportFlow.tsx');
+const { ExportLeftoverNotice } = await import('../src/ExportLeftoverNotice.tsx');
+const { addLeftover, removeLeftovers, NO_NAME } = await import('../src/export-leftover.ts');
+
+const ticks = async (n = 30) => { for (let i = 0; i < n; i++) await new Promise((r) => setTimeout(r, 0)); };
+const PROFILE = '00000000-0000-4000-8000-000000000002';
+const DOC = { id: '00000000-0000-4000-8000-000000000003', profile_id: PROFILE, uploaded_by: 'a', doc_type: 'lab_report', doc_date: null, mime_type: 'application/pdf', deleted_at: null };
+const store = (first: string | null = null) => { const s = { kept: first }; return { s, note: { read: async () => s.kept, write: async (v: string) => { s.kept = v; }, clear: async () => { s.kept = null; } } }; };
+
+/** The first download hangs until `release`, and does not listen to the signal; later ones finish. Every file has a number: `deletes` holds the numbers. A file cannot be removed while `stuck`. */
+function world(o: { stuck?: boolean; kept?: string } = {}) {
+  let release!: () => void; const held = new Promise<void>((r) => { release = r; });
+  const w = { stuck: o.stuck ?? false, files: 0, downloads: 0, deletes: [] as number[], signals: [] as (AbortSignal | undefined)[] };
+  const { s, note } = store(o.kept ?? null);
+  const saf = { pickDirectory: async () => ({ createFile: (name: string) => {
+    const n = ++w.files;
+    return { uri: `content://picked/document/primary%3ADownload%2F${n === 1 ? name : name.replace('.zip', ` (${n - 1}).zip`)}`, open: () => ({ writeBytes: async () => {}, close: () => {} }),
+      delete: () => { if (w.stuck) throw new Error('UnableToDelete'); w.deletes.push(n); } };
+  } }) };
+  const source = (_scope: string, signal?: AbortSignal) => ({
+    source: {
+      me: async () => { w.signals.push(signal); return { accountId: 'a', role: 'member', groupId: 'g', ownProfileId: PROFILE, displayName: '', email: '' }; },
+      profiles: async () => [{ id: PROFILE, group_id: 'g', full_name: 'Asha' }], documents: async () => [DOC], labValues: async () => [], activity: async () => [], fileLink: async () => 'u',
+    },
+    openFile: async () => { const first = ++w.downloads === 1; return (async function* () { if (first) await held; yield new Uint8Array([1]); })(); },
+    lastFamilyExport: async () => null,
+  });
+  const backRef = { current: null as null | (() => boolean) };
+  const props = { scope: 'mine' as const, source: source as never, family: {} as never, token: async () => 't', saf: saf as never, note, backRef, onBack: vi.fn() };
+  const draw = () => runner.current!.settle(ExportFlow, props);
+  const screen = async () => all(await draw(), 'ExportScreen')[0]!.props;
+  const press = async () => { (await screen())['onStart'](); await ticks(); };
+  const stop = async () => {
+    expect(backRef.current!()).toBe(true);
+    all(await draw(), 'Button').find((b) => b.props['testID'] === 'export-stop-yes')!.props['onPress'](); await ticks(5);
+  };
+  return { w, s, note, backRef, screen, press, stop, release, view: async () => (await screen())['view'] };
+}
+beforeEach(() => { runner.current!.reset(); vi.spyOn(console, 'info').mockImplementation(() => undefined); });
+
+describe('STORY-087 "Try again" after Stop left a file', () => {
+  it('STORY-087 it makes a new file at once, although the stopped export has not ended', async () => {
+    const x = world({ stuck: true });
+    await x.press(); await x.stop();
+    expect(await x.view()).toMatchObject({ k: 'failed', leftover: { stopped: true } });
+    x.w.stuck = false;
+    await x.press();
+    expect(await x.view()).toMatchObject({ k: 'done', files: 1 });
+    expect(x.w.files).toBe(2);
+  });
+  it('STORY-087 the stopped export ends later: the finished file and its screen stay as they are', async () => {
+    const x = world({ stuck: true });
+    await x.press(); await x.stop(); x.w.stuck = false; await x.press();
+    x.release(); await ticks();
+    expect(await x.view()).toMatchObject({ k: 'done', files: 1 });
+    expect(x.w.deletes).not.toContain(2);
+  });
+  it('STORY-087 Stop ends the requests of its own export only', async () => {
+    const x = world({ stuck: true });
+    await x.press(); const first = x.w.signals[0]; expect(first?.aborted).toBe(false);
+    await x.stop(); expect(first?.aborted).toBe(true);
+    await x.press(); expect(x.w.signals.at(-1)?.aborted).toBe(false);
+  });
+  it('STORY-087 leaving the screen (app lock, sign-out) ends the requests too', async () => {
+    const x = world();
+    await x.press(); runner.current!.unmount(); await ticks(5);
+    expect(x.w.signals[0]?.aborted).toBe(true);
+  });
+});
+
+describe('STORY-087 the moment the file is complete', () => {
+  it('STORY-087 "Saved" shows at once, and Back asks nothing, although the note is still being cleared', async () => {
+    const x = world(); x.release(); x.note.clear = () => new Promise(() => {});
+    await x.press();
+    expect(await x.view()).toMatchObject({ k: 'done' });
+    expect(x.backRef.current!()).toBe(false);
+    runner.current!.unmount(); await ticks(5);
+    expect(x.w.deletes).toEqual([]);
+  });
+});
+
+describe('STORY-087 the note of files that may be half written', () => {
+  it('STORY-087 a new export keeps the name of an older file, while it runs and after it', async () => {
+    const x = world({ kept: 'older.zip' });
+    await x.press();
+    expect(x.s.kept).toMatch(/^older\.zip\nfamily-health-records-mine-.*\.zip$/);
+    x.release(); await ticks();
+    expect(await x.view()).toMatchObject({ k: 'done' });
+    expect(x.s.kept).toBe('older.zip');
+  });
+  it('STORY-087 the same name in two folders is two files', async () => {
+    const { s, note } = store();
+    await Promise.all([addLeftover(note, 'a.zip'), addLeftover(note, 'a.zip'), removeLeftovers(note, ['a.zip'])]);
+    expect(s.kept).toBe('a.zip');
+  });
+  it('STORY-087 a list that cannot be read: a new name is kept, and nothing is taken out', async () => {
+    const { s, note } = store('a.zip'); const broken = { ...note, read: async () => { throw new Error('x'); } };
+    await removeLeftovers(broken, ['a.zip']); expect(s.kept).toBe('a.zip');
+    await addLeftover(broken, 'b.zip'); expect(s.kept).toBe('b.zip');
+  });
+  it('STORY-087 at the next start every name is shown once, and OK clears them', async () => {
+    const { s, note } = store(`a.zip\n${NO_NAME}\nb.zip\na.zip`);
+    const draw = () => runner.current!.settle(ExportLeftoverNotice, { note, show: true });
+    const tree = await draw();
+    expect(all(tree, 'Body').filter((b) => b.props['testID'] === 'export-leftover-notice-name').map((b) => b.props['children'])).toEqual(['export.leftoverName a.zip', 'export.leftoverName b.zip']);
+    all(tree, 'Button')[0]!.props['onPress'](); await ticks(5);
+    expect(await draw()).toBeNull(); expect(s.kept).toBeNull();
+  });
+});

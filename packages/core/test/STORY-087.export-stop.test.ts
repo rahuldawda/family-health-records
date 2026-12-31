@@ -29,3 +29,23 @@ describe('STORY-087 the session ends during an export', () => {
     await expect(createExportSource(o(401), async () => 't', sign).source.fileLink('d')).rejects.toBeInstanceOf(ExportError);
   });
 });
+
+describe('STORY-087 Stop ends the requests of the export', () => {
+  /** Never answers; ends only when its signal says so, as `fetch` does. */
+  const hangs = ((_u: unknown, init?: RequestInit) => new Promise((_r, reject) => {
+    const end = () => { reject(new DOMException('stopped', 'AbortError')); };
+    if (init?.signal?.aborted) end(); else init?.signal?.addEventListener('abort', end);
+  })) as unknown as typeof fetch;
+  const o = { url: 'https://x.test', publishableKey: 'k', fetchFn: hangs };
+  it.each([
+    ['a download, which has no time limit', (s: ReturnType<typeof createExportSource>) => s.openFile('https://files.test/a')],
+    ['a read', (s: ReturnType<typeof createExportSource>) => s.source.documents()],
+    ['the link of one file', (s: ReturnType<typeof createExportSource>) => s.source.fileLink('d')],
+  ])('STORY-087 %s', async (_n, ask) => {
+    const stop = new AbortController();
+    const asked = Promise.resolve(ask(createExportSource(o, async () => 't', undefined, stop.signal))).then(() => 'answered', () => 'ended');
+    await new Promise((r) => setTimeout(r, 0));
+    stop.abort();
+    expect(await asked).toBe('ended');
+  });
+});

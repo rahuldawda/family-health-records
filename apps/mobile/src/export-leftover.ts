@@ -3,3 +3,27 @@
 export interface LeftoverNote { read(): Promise<string | null>; write(name: string): Promise<void>; clear(): Promise<void> }
 /** Noted when the file's name cannot be read. */
 export const NO_NAME = '-';
+
+/** One name a line: a new export must not write over the name of an older file that nobody has been told about. The same name can stand twice (two folders). */
+export const namesIn = (kept: string | null): string[] => (kept ?? '').split('\n').filter((n) => n !== '');
+
+// one change at a time for each store: a change reads the list first, and two exports can overlap for a moment
+const turns = new WeakMap<LeftoverNote, Promise<void>>();
+function inTurn(note: LeftoverNote, change: () => Promise<void>): Promise<void> {
+  const next = (turns.get(note) ?? Promise.resolve()).then(change).catch(() => {});
+  turns.set(note, next);
+  return next;
+}
+const keep = (note: LeftoverNote, names: string[]) => (names.length === 0 ? note.clear() : note.write(names.join('\n')));
+
+/** Never rejects: an export goes on without its note. A list that cannot be read counts as empty here, so that at least the new name is kept. */
+export const addLeftover = (note: LeftoverNote, name: string): Promise<void> => inTurn(note, async () => {
+  await keep(note, [...namesIn(await note.read().catch(() => null)), name]);
+});
+
+/** Takes each name out once. A list that cannot be read stays as it is. */
+export const removeLeftovers = (note: LeftoverNote, gone: readonly string[]): Promise<void> => inTurn(note, async () => {
+  const names = namesIn(await note.read());
+  for (const g of gone) { const at = names.indexOf(g); if (at >= 0) names.splice(at, 1); }
+  await keep(note, names);
+});
