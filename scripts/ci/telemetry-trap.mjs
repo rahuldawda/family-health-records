@@ -1,4 +1,4 @@
-// CI-only trap that proves the Supabase CLI sends no usage data (docs/CI.md, "CLI telemetry"). The CLI 3.7.0 bundles posthog-node; the
+// CI-only trap that proves the Supabase CLI sends no usage data (docs/CI.md, "CLI telemetry"). The CLI (3.8.0) bundles posthog-node; the
 // documented switches are DO_NOT_TRACK and SUPABASE_TELEMETRY_DISABLED, but a code path could still ignore them. So `start` maps the PostHog
 // hostnames to this machine (/etc/hosts) and listens on port 443 here; any connection attempt is counted. `check` fails if the count is above 0.
 // It records connection counts only, never the bytes sent. The job log shows how many attempts and from which local port: nothing else.
