@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # S5-A7 (STORY-001, STORY-006, STORY-007, security S5-A7 R1 to R8): the Android upload flows and device checks in the `android` job. Sourced by run-maestro.sh (defines functions only; it uses
-# run_flow, dump_diagnostics, redact_link_line, APP_ID and MAESTRO_OUT from there). Contract: docs/testing/s5/S5-A7.md. The protected flows and scripts are run as they are: only the
+# run_flow, stop_app, dump_diagnostics, redact_link_line, APP_ID and MAESTRO_OUT from there). Contract: docs/testing/s5/S5-A7.md. The protected flows and scripts are run as they are: only the
 # harness around them is here (env, seed, the shims they need, the kill-mid-job step and the lock-across-the-picker flow, which are ours: e2e/mobile/STORY-001-upload-killed-midjob.yaml and
 # STORY-001-lock-across-picker.yaml).
 
@@ -21,6 +21,7 @@ a7_run() { # $1: seconds, $2: step name, then the command
 # Each seed of e2e/support/seed-s5a.ts prints NAME=value lines; a7_seed exports the ones the flows need.
 a7_seed() {
   local k v out rc=0
+  stop_app # of run-maestro.sh: an open app and the reset can lock each other out
   out="$(a7_run "${A7_SEED_TIMEOUT:-120}" "seed $1" node e2e/support/seed-s5a.ts "$1")" || rc=$?
   [ "${rc}" -eq 0 ] || { echo "::error title=S5-A7 seed failed::seed $1 exited ${rc}"; return "${rc}"; }
   while IFS='=' read -r k v; do
