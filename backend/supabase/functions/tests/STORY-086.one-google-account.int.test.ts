@@ -128,9 +128,9 @@ describe('STORY-086 AC9 a login has exactly one Google account', () => {
     expect(await userOf(res)).toBe(userId);
   });
 
-  it('STORY-086 AC9 Auth does not take an address as confirmed by itself', async () => {
+  it('STORY-086 AC9 Auth does not take an address as confirmed by itself, and has no passkeys (the two names the deploy check reads)', async () => {
     const res = await fetch(`${SUPABASE_URL}/auth/v1/settings`, { headers: { apikey: PUBLISHABLE_KEY } });
-    expect(((await res.json()) as { mailer_autoconfirm?: boolean }).mailer_autoconfirm).toBe(false);
+    expect(await res.json()).toMatchObject({ mailer_autoconfirm: false, passkeys_enabled: false });
   });
 });
 
