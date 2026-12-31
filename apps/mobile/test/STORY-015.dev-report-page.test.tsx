@@ -39,6 +39,8 @@ const api = {
 const token = async () => world.token;
 const host = (pageNo: number) => <ReportPageHost documentId="d1" pageNo={pageNo} rowId={null} api={api} token={token} pictures={pictures} renew={() => {}} online onBack={() => {}} />;
 const page = (tree: (Node | string)[]) => tree[0] as Node;
+/** the page inside the window over a report or a chart */
+const theirPage = (tree: (Node | string)[]): Node => { const at = (n: Node | string): Node | undefined => (typeof n === 'string' ? undefined : n.type === 'report-page' ? n : n.children.map(at).find(Boolean)); return tree.map(at).find(Boolean)!; };
 const shown = async (root: ReturnType<typeof host>) => (page(await renderSettled(root)).props.state as { k: string }).k;
 
 describe('STORY-015 the Android page view asks for no more than it should', () => {
@@ -68,7 +70,7 @@ describe('STORY-015 the Android page view asks for no more than it should', () =
 
   it('STORY-015 after a missing session, "Try again" shows the page without leaving the report', async () => {
     const root = <SeeOnReport documentId="d1" pageNo={1} valueId={null} api={api} token={token} online onClose={() => {}} />;
-    const inside = async () => ((await renderSettled(root))[0] as Node).children[0] as Node;
+    const inside = async () => theirPage(await renderSettled(root));
     const first = await inside();
     world.token = null;
     (first.props.onPage as (n: number) => void)(2);
@@ -82,7 +84,7 @@ describe('STORY-015 the Android page view asks for no more than it should', () =
   it('STORY-015 closing the window over a chart puts TalkBack focus back on the pressed "See on report"', async () => {
     let closed = 0;
     const root = <SeeOnReport documentId="d1" pageNo={1} valueId={null} api={api} token={token} online onClose={() => { closed++; }} returnTo={{}} />;
-    const inside = ((await renderSettled(root))[0] as Node).children[0] as Node;
+    const inside = theirPage(await renderSettled(root));
     (inside.props.onBack as () => void)();
     await new Promise((done) => setTimeout(done, 150));
     expect([closed, talk.focused]).toEqual([1, [7]]);
