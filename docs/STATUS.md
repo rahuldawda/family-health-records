@@ -1,4 +1,4 @@
-# Status (31 Dec 2026, after #211)
+# Status (31 Dec 2026, after #212)
 
 The team merges each open PR once it is green and reviewed (owner's go-ahead, 23 Dec 2026), reports progress every day, asks when a requirement
 is unclear, and assumes nothing. Older history (slices 0 to 3, deploys 1 to 3): [archive/STATUS-2026-12-20.md](archive/STATUS-2026-12-20.md).
@@ -35,7 +35,7 @@ is unclear, and assumes nothing. Older history (slices 0 to 3, deploys 1 to 3): 
 
 ## Deploys: read before merging anything
 - A merge to `main` that touches `backend/supabase/**` or `.github/workflows/deploy-backend.yml` **deploys to the hosted Supabase project at once**
-  (`deploy-backend.yml`; no approval step was seen). Last one: run 52949093610 on e6b7aa8a (#204), success: migration `20261222112000`, and the quick check after it passed.
+  (`deploy-backend.yml`; no approval step was seen). Last one: run 53035349008 on 0ee41834 (#212), success: migration `20261222113000`, and the quick check after it passed.
 - **#171 deployed two migrations:** `20261222108000` (STORY-113 and 114) and `109000` (STORY-112). #174 and #176 have none and deploy nothing; #177 has none but put the same functions out again; #179 has none either. **#181 deployed two:** `20261222110000` (the switch) and `20261222111000` (the way back). #180 has none.
 - The web app and the APK deploy only by hand (`deploy-web.yml` and `release.yml`, `workflow_dispatch`; production web needs the owner's approval).
   Docs-only merges deploy nothing. No release has been made.
@@ -122,8 +122,10 @@ Answered on 25 Dec: the floor for values without a check (OD-040), which pages a
 - **Merged with #207:** Android export: the file's name holds the time, so two exports of one day have different names; the notice at the next start says how many files may be left; the web download is named after the day in India (STORY-087).
 - **Merged with #210:** the export screen says "Checking your last export..." until it knows, says so when it could not find out, and no longer claims "never" when the log simply keeps 12 months (STORY-087); Activity names a saved emergency card and an undone consent withdrawal (STORY-071); on Android the note of a leftover export file counts a name only once it is stored.
 - **Merged with #211:** on the web the browser's Back and Escape are off while a correction is saving. Back closed the sheet, and the old number stayed although the new one was saved; Chrome closed the sheet and the "Withdraw consent" dialog by itself on the third Escape in a row (STORY-114, STORY-101).
-- **In review:** a login accepts only the Google account it was made with (STORY-086 AC9). Supabase Auth lets another Google account with the same email address into a member's login by itself, and lets a session add one. A database rule refuses both (migration `20261222113000`,
-  **deploys on merge**), each deploy reads that "Confirm email" is on and passkeys are off, and `docs/ops/NEW_GOOGLE_ACCOUNT.md` says how to move a person to a new Google account. Nobody was exposed: the hosted project has no users yet. Not verified before the first deploy: that the hosted project allows this rule.
+- **Merged with #212:** a login accepts only the Google account it was made with (STORY-086 AC9). Supabase Auth lets another Google account with the same email address into a member's login by itself, and lets a session add one. A database rule refuses both (migration `20261222113000`,
+  on the hosted database), each deploy reads that "Confirm email" is on and passkeys are off, and `docs/ops/NEW_GOOGLE_ACCOUNT.md` says how to move a person to a new Google account. Nobody was exposed: the hosted project has no users yet. The first deploy
+  answered `ok`: the hosted project allows the rule, "Confirm email" is on, passkeys are off. Still to do there once the first owner has joined: the three checks at the end of that page (gate G26).
+- **`main` was red after #211** (run 53019883876, android (core), job 164183802410): the Android test of "About you" typed 1 January of next year as a date in the future, on an evening when that was already today in India. The app was right. Fixed with #212 (test data).
 - **Merged with #203:** Activity says that the owner started an export of the family's records; it said "made a change" (STORY-087, web and Android).
 - **Merged with #204:** "Last export" and the 3-month reminder count a saved export only (STORY-087 AC11). They read the entry of the start, so an export that failed looked like a copy that exists. One migration, `20261222112000`, is on the hosted database. Exports made before it do not count: "You have not exported yet." until the next saved one.
 - **Merged with #202:** two lint guards (STORY-096): the report code of core cannot reach the network, the disk or a process, and the apps cannot read PostgREST's `details` or `hint`.
