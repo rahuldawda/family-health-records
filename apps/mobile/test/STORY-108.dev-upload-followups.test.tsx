@@ -91,3 +91,15 @@ describe('STORY-108 AC11 Cancel on Android while the report may be saved', () =>
     expect(await s.notes()).toHaveLength(0);
   });
 });
+
+describe('STORY-011 Back right after "Skip" on Android', () => {
+  it('STORY-011 Back while the copies are still being removed adds no second note', async () => {
+    const s = await atReview();
+    (await s.review())['onSkip']();
+    await s.draw(); expect(phone.back!()).toBe(true);
+    await s.settle();
+    expect(all(await s.draw(), 'SkippedNote')).toHaveLength(1);
+    expect(all(await s.draw(), 'NotSavedNote')).toHaveLength(0);
+    expect(phone.said.mock.calls).toEqual([['upload.repeat.skipped']]);
+  });
+});

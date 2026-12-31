@@ -135,9 +135,9 @@ export function UploadHost(p: UploadHostProps) {
   const onReview = phase.k === 'review';
   const cancel = useCallback(() => {
     if (!onReview) { close(); return; }
-    const again = cancelled.current; // a second Back while the copies are being removed: it is tried again, and said once
+    if (cancelled.current) { close(false); return; } // Back while the copies are still being removed (after Cancel, Back or Skip): that is tried again, and its note was said
     if (maybeSaved) setMayBeSaved(true); else setNotSaved(true);
-    close(false); if (!again) void AccessibilityInfo.announceForAccessibility(t(maybeSaved ? 'upload.droppedUnsure' : 'upload.notSaved'));
+    close(false); void AccessibilityInfo.announceForAccessibility(t(maybeSaved ? 'upload.droppedUnsure' : 'upload.notSaved'));
   }, [close, maybeSaved, onReview, t]);
 
   // hardware Back is Cancel and asks nothing

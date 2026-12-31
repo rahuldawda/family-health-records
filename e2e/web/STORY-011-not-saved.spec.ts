@@ -3,7 +3,9 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { requireEnv } from './support/app.ts';
-import { FX, fxFolder, focusedId, reviewOf, rows, seedWorld, word } from './support/suggestions.ts';
+import { signInAs } from './support/family.ts';
+import { FX, fxFolder, focusedId, rows, seedWorld, word } from './support/suggestions.ts';
+import { startUpload } from './support/upload.ts';
 
 test.beforeEach(() => { requireEnv(); test.setTimeout(240_000); });
 
@@ -25,14 +27,20 @@ for (const calm of [false, true]) {
   const look = calm ? 'Calm' : 'Standard';
   test(`STORY-011 ${look}: Cancel on the check screen says that the report was not saved, and "Add a report" ends the note`, async ({ page }) => {
     const w = await seedWorld({ calm });
-    await page.setViewportSize({ width: 360, height: 740 });
-    await reviewOf(page, FX(fxFolder('fx22')), w.patientA);
+    await page.setViewportSize({ width: 360, height: 740 }); await signInAs(page, 'owner'); await expect(page.getByTestId('add-report')).toBeEnabled();
+    expect(await startUpload(page, FX(fxFolder('fx22')), w.patientA)).toBe('review');
     await page.getByTestId('upload-cancel').click();
     const note = page.getByTestId('upload-not-saved');
     await expect(note).toHaveText(word('upload.notSaved')); await expect(note).toHaveAttribute('role', 'status'); await expect(note.getByRole('button')).toHaveCount(0);
     await expect.poll(() => focusedId(page)).toBe('add-report');
     await note.hover(); // the pointer holds the note while the sizes are measured
-    expect((await clearOfTheBar(page, '360')).covers, '"Add a report", which has the focus, is not under the note').toBe(false);
+    // the worst place for "Add a report": just above the bar, where the note would cover it, and then something arrives on the page, as results do (the space goes on the body, which no screen draws)
+    await page.evaluate(() => {
+      window.scrollTo(0, 0);
+      const top = document.querySelector('.appnav, .calm-tabs')!.getBoundingClientRect().top; const add = document.querySelector('[data-testid="add-report"]')!.getBoundingClientRect().bottom;
+      document.body.style.paddingTop = `${Math.max(0, Math.floor(top - 4 - add))}px`; document.body.append(document.createElement('div'));
+    });
+    await expect.poll(async () => (await clearOfTheBar(page, '360')).covers, '"Add a report", which has the focus, is not under the note').toBe(false);
     expect((await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()).violations.map((v) => v.id)).toEqual([]);
     await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
     for (const [width, height] of [[320, 640], [700, 900], [1280, 800]] as const) {
