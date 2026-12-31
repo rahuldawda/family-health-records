@@ -18,6 +18,7 @@ describe('STORY-071 a saved emergency card in Activity', () => {
   ])('STORY-071 AC1 %s', (_who, e, words) => { expect(text(byId(html(e), 'activity-entry-x'))).toContain(words); expect(html(e)).not.toContain('activity-link-'); });
 });
 
+const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
 describe('STORY-071 the date of an entry', () => {
   it.each<[string, Partial<Entry>]>([
     ['a sentence', { action: 'join' }],
@@ -25,6 +26,10 @@ describe('STORY-071 the date of an entry', () => {
     ['a report that opens', { action: 'upload', subject: { name: 'Asha' }, document: { id: 'd', type: 'lab_report', state: 'present' } }],
   ])('STORY-071 has a line of its own, muted: %s', (_what, e) => {
     expect(html(e)).toContain('<span class="note activity-date">20 Dec 2026</span>');
-    expect(readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8')).toMatch(/^\.activity-date \{ display: block; \}$/m);
+    expect(css).toMatch(/^\.activity-date \{ display: block; \}$/m);
+  });
+  it('STORY-071 a link has the colour of the app, and "Deleted" stands at the left edge of the date', () => {
+    expect(css).toMatch(/^\.activity-link \{ color: var\(--color-primary\); \}$/m);
+    expect(css).toMatch(/^\.chip\.activity-deleted \{ padding-inline: 0; \}$/m);
   });
 });
