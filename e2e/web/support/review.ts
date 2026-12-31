@@ -65,7 +65,7 @@ export async function openList(page: Page): Promise<'list' | 'done' | 'error' | 
 /** VR-2 or VR-4 is ready: the title and the progress line, the picture's loading marker gone, and the picture or its failure shown. */
 export async function checkReady(page: Page): Promise<void> {
   await expect(T(page, 'review-check-title').or(T(page, 'unreadable-title'))).toBeVisible();
-  await expect(T(page, 'review-crop-loading')).toHaveCount(0);
+  await expect(T(page, 'review-crop-loading')).toHaveCount(0, { timeout: 20_000 }); // the app gives one picture up to 25 s (DRAW_MS in review/pictures.ts)
   await expect(T(page, 'review-crop').locator('img').or(T(page, 'review-crop-failed')).first()).toBeVisible();
 }
 /** Opens one value by address (the ids only are in it) and waits for it. */
