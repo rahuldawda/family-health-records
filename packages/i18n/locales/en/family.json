@@ -204,6 +204,7 @@
     "handover": "{{actor}} took over their own profile",
     "consentWithdraw": "{{actor}} withdrew consent for a person",
     "consentUndo": "{{actor}} undid a withdrawal",
+    "export": "{{actor}} started an export of the family's records",
     "other": "{{actor}} made a change",
     "role": {
       "owner": "{{actor}} made {{name}} an owner",

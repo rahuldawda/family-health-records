@@ -1,0 +1,19 @@
+// STORY-087 (UI, web): the owner's export has its own sentence in Activity. The entry is written before the file is made (record_export), so it says that the export was started, not that it is finished.
+import { renderToString } from 'react-dom/server';
+import { I18nextProvider } from 'react-i18next';
+import { describe, expect, it } from 'vitest';
+import { createI18n } from '@fhr/i18n';
+import { byId, text } from './helpers/html.ts';
+import { ActivityScreen } from '../src/ActivityScreen.tsx';
+
+const row = (actor: { kind: 'member'; name: string } | { kind: 'former' }) =>
+  text(byId(renderToString(<I18nextProvider i18n={createI18n({ locale: 'en-IN' }).instance}><ActivityScreen entries={[{ id: 'x', at: '2026-12-20T09:30:00Z', action: 'export', actor }]} onLoadMore={() => {}} onRetry={() => {}} /></I18nextProvider>), 'activity-entry-x'));
+
+describe('STORY-087 the export in Activity', () => {
+  it('STORY-087 names who started it, with the date', () => {
+    expect(row({ kind: 'member', name: 'Olive Owner' })).toMatch(/^Olive Owner started an export of the family's records\b.*20 Dec 2026/);
+  });
+  it('STORY-087 an owner whose account is gone is "Former member"', () => {
+    expect(row({ kind: 'former' })).toContain("Former member started an export of the family's records");
+  });
+});

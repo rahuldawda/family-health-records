@@ -1,4 +1,4 @@
-# Status (31 Dec 2026, after #201)
+# Status (31 Dec 2026, after #202)
 
 The team merges each open PR once it is green and reviewed (owner's go-ahead, 23 Dec 2026), reports progress every day, asks when a requirement
 is unclear, and assumes nothing. Older history (slices 0 to 3, deploys 1 to 3): [archive/STATUS-2026-12-20.md](archive/STATUS-2026-12-20.md).
@@ -117,7 +117,8 @@ Answered on 25 Dec: the floor for values without a check (OD-040), which pages a
 - **Working method:** the CI split; the pre-guard rule for `>`. **Counsel (OD-030, OD-031):** transfers abroad and the 12-month deletion record are UNVERIFIED.
 
 ## Daily and nightly runs
-- **In review:** two lint guards (STORY-096): the report code of core cannot reach the network, the disk or a process, and the apps cannot read PostgREST's `details` or `hint`.
+- **In review:** Activity says that the owner started an export of the family's records; it said "made a change" (STORY-087, web and Android).
+- **Merged with #202:** two lint guards (STORY-096): the report code of core cannot reach the network, the disk or a process, and the apps cannot read PostgREST's `details` or `hint`.
 - **Merged with #201:** i18next 27.2.17 (GHSA-w4q2-6pcp-m7vr) and react-i18next 18.0.5, with `minimatch` past its three moderate advisories; `pnpm audit` reports nothing. The update alone (#200) went red in one web test: the picture of a row
   was still loading after 5 s (job 163811197041). The app gives a picture up to 25 s before it says that it could not show it, so the test now waits 20 s. Why that one load was slow is not known.
 - `ci` on `main` of 31 Dec after #198 (52900593485) and after #199 (52911186935, Supabase CLI 3.8.0): complete and green.
