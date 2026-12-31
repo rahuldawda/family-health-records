@@ -1,7 +1,7 @@
 // Checks on scripts/ci/run-maestro.sh, which only runs on an emulator: static ones, and run_flow with a stand-in for Maestro and adb. Run: node --test scripts/ci/run-maestro.test.mjs
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -30,7 +30,7 @@ mkdir -p "\${MAESTRO_OUT}" "\${HOME}/.maestro/tests"
 timeout() { shift; "$@"; }
 bash() { :; }
 adb() { echo 'topResumedActivity=dev.fhr.app/.MainActivity'; }
-ensure_device_online() { :; }; adb_recover() { :; }; warm_up_driver() { :; }
+ensure_device_online() { :; }; adb_recover() { :; }; warm_up_driver() { :; }; flow_opens_app() { :; }
 maestro() {
   if [ "$1" = hierarchy ]; then mkdir -p "\${HOME}/.maestro/tests/b"; sleep 0.05; echo ok > "\${HOME}/.maestro/tests/b/maestro.log"; return 0; fi
   echo run >> '${dir}/runs'
@@ -76,7 +76,7 @@ mkdir -p "\${MAESTRO_OUT}" "\${HOME}/.maestro/tests"
 timeout() { shift; "$@"; }
 bash() { :; }
 adb() { echo 'topResumedActivity=dev.fhr.app/.MainActivity'; }
-ensure_device_online() { :; }; adb_recover() { echo recovered; }; warm_up_driver() { echo warmed; }
+ensure_device_online() { :; }; adb_recover() { echo recovered; }; warm_up_driver() { echo warmed; }; flow_opens_app() { :; }
 seed() { echo seeded; }; RETRY_SEED=seed
 maestro() {
   echo run >> '${dir}/runs'
@@ -185,4 +185,92 @@ test('the warm-up gives up on a driver that never answers, says so, and does not
   assert.match(out, /::warning title=Maestro warm-up failed::.* in \d+ rounds/);
   const s = Number(/asks \d+, (\d+) s, exit 0/.exec(out)?.[1]);
   assert.ok(s >= 150 && s < 200, out);
+});
+
+// Job 164032255184 (31 Dec 2026): the warm-up before a retry presses Home. STORY-014-notices-error goes on from the screen the flow before it left open, so its retry waited in front of the launcher.
+const body = (name) => `${name}() {\n${functions.find((f) => f.name === name).body}}\n`;
+const LOST = 'Caused by: io.grpc.StatusRuntimeException: UNAVAILABLE\\nCaused by: java.io.IOException: Command failed (tcp:42719): closed\\n';
+const started = (...steps) => ['Define variables', 'Apply configuration', ...steps].map((s) => `14:22:58 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: ${s} RUNNING\\n`).join('');
+// A phone that knows what is in front. `did` lists the flow's attempts and everything that changes what is in front; the second attempt passes with the app in front, or when the flow opens it.
+const lostRun = ({ yaml, steps = [], print = '', junit = 'Device server died', gone = false, answersAt = 1 }) => {
+  const dir = mkdtempSync(join(tmpdir(), 'open-screen-'));
+  try {
+    writeFileSync(join(dir, 'F.yaml'), yaml);
+    writeFileSync(join(dir, 'signs-in.yaml'), 'appId: x\n---\n- launchApp:\n    clearState: true\n');
+    writeFileSync(join(dir, 'finds.yaml'), 'appId: x\n---\n- scrollUntilVisible:\n    element: x\n');
+    writeFileSync(join(dir, 'front'), 'app');
+    const sh = `set -euo pipefail
+MODE=english; APP_ID=dev.fhr.app; MAESTRO_OUT='${dir}/out'; FLOW_DIR='${dir}'; HOME='${dir}/home'; RUNNER_TEMP='${dir}'; START_RETRIES=""; DRIVER_LOST_COUNT=0; GITHUB_STEP_SUMMARY=""; asks=0
+mkdir -p "\${MAESTRO_OUT}" "\${HOME}/.maestro/tests"
+. scripts/ci/maestro-start-failure.sh
+timeout() { shift; "$@"; }
+bash() { :; }
+sleep() { :; }
+adb() {
+  case "$*" in
+    *"dumpsys activity"*) echo 'topResumedActivity=dev.fhr.app/.MainActivity' ;;
+    *getprop*) echo 1 ;;
+    *keyevent*) echo launcher > '${dir}/front'; echo pressed-home >> '${dir}/did' ;;
+    *"am "* | *monkey*) echo "adb $*" >> '${dir}/did' ;;
+  esac
+}
+ensure_device_online() { :; }; adb_recover() { ${gone ? `echo launcher > '${dir}/front'` : ':'}; }; dump_diagnostics() { :; }
+maestro() {
+  if [ "$1" = hierarchy ]; then asks=$((asks + 1)); [ "\${asks}" -ge ${answersAt} ]; return; fi
+  case "$*" in *maestro-warmup.yaml*) echo settings > '${dir}/front'; echo opened-settings >> '${dir}/did'; return 0 ;; esac
+  echo run >> '${dir}/did'
+  if [ "$(grep -c '^run$' '${dir}/did')" -gt 1 ]; then grep -qE 'launchApp|signs-in' '${dir}/F.yaml' || [ "$(cat '${dir}/front')" = app ]; return; fi
+  command sleep 0.05
+  mkdir -p "\${MAESTRO_OUT}/F-debug/.maestro/tests/a"
+  printf '%b' '${started(...steps)}${print ? '' : LOST}' > "\${MAESTRO_OUT}/F-debug/.maestro/tests/a/maestro.log"
+  ${print ? `SECONDS=$((SECONDS + 30)); echo '${print}' >&2; return 1` : ''}
+  printf '%s\n' '<testsuites><testsuite><testcase time="0"><failure>${junit}</failure></testcase></testsuite></testsuites>' > "\${MAESTRO_OUT}/F.xml"
+  return 1
+}
+${['warm_up_driver', 'flow_opens_app', 'flow_acted', 'run_flow'].map(body).join('')}
+rc=0; run_flow F || rc=$?; echo "exit \${rc}"`;
+    const out = spawnSync('bash', ['-c', sh], { encoding: 'utf8', cwd: new URL('../..', import.meta.url) });
+    return { out: out.stdout + out.stderr, did: readFileSync(join(dir, 'did'), 'utf8').trim().split('\n') };
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+};
+const GOES_ON = 'appId: x\n---\n- tapOn:\n    id: review-no\n- runFlow:\n    file: finds.yaml\n';
+test('a flow that goes on from an open screen is retried with the app still in front: no Home, nothing opened, nothing started', () => {
+  for (const how of [{}, { print: STARTUP }, { answersAt: 4 }, { steps: ['Assert that id: review-yes, enabled is visible', 'Run subflows/find-on-screen.yaml when x', 'Run flow when id: x is visible'] }]) {
+    const r = lostRun({ yaml: GOES_ON, ...how });
+    assert.deepEqual(r.did, ['run', 'run'], r.out);
+    assert.match(r.out, /exit 0/);
+  }
+});
+test('it is not run again once it had acted on the screen', () => {
+  for (const step of ['Tap on id: review-no', 'Tap on (Optional) id: x', 'Input text 48', 'Swipe from (50%, 28%) to (50%, 14%) in 400 ms', 'Scrolling DOWN until id: x is visible.', 'Repeat while x', 'Press back', 'Enable airplane mode', 'A step Maestro adds later']) {
+    const r = lostRun({ yaml: GOES_ON, steps: ['Assert that id: review-yes is visible', step] });
+    assert.deepEqual(r.did, ['run'], `${step}\n${r.out}`);
+    assert.match(r.out, /had already acted on it: not run again\nexit 1/);
+  }
+});
+test('if its app is gone the retry fails: the app is not started for it', () => {
+  const r = lostRun({ yaml: GOES_ON, gone: true });
+  assert.deepEqual(r.did, ['run', 'run'], r.out);
+  assert.match(r.out, /exit 1/);
+});
+test('an assertion in such a flow is still not retried', () => {
+  const r = lostRun({ yaml: GOES_ON, junit: 'Assertion is false: id: review-yes, enabled is visible' });
+  assert.deepEqual(r.did, ['run'], r.out);
+  assert.match(r.out, /exit 1/);
+});
+test('a flow that opens the app itself, also in a subflow, is retried from the launcher as before, whatever it had done', () => {
+  for (const flow of ['- runFlow:\n    file: signs-in.yaml\n', '- launchApp:\n    stopApp: true\n', '- runFlow: signs-in.yaml\n', '- runFlow: signs-in.yaml # a comment\n', '- runFlow: "signs-in.yaml"\n']) {
+    const r = lostRun({ yaml: `appId: x\n---\n${flow}`, steps: ['Tap on id: x'] });
+    assert.deepEqual(r.did, ['run', 'pressed-home', 'run'], `${flow}\n${r.out}`);
+    assert.match(r.out, /exit 0/);
+  }
+});
+test('the flows that go on from an open screen are exactly these', () => {
+  const sh = `set -euo pipefail\n${body('flow_opens_app')}for f in "$@"; do if ! flow_opens_app "$f"; then basename "$f" .yaml; fi; done`;
+  const flows = readdirSync(new URL('../../e2e/mobile/', import.meta.url)).filter((f) => f.endsWith('.yaml')).map((f) => `e2e/mobile/${f}`);
+  const goOn = execFileSync('bash', ['-c', sh, 'bash', ...flows], { encoding: 'utf8', cwd: new URL('../..', import.meta.url) }).trim().split('\n').sort();
+  assert.deepEqual(goOn, ['STORY-014-notices-error', 'STORY-014-notices-offline', 'STORY-014-notices-see', 'STORY-028-calm-home-for-hierarchy', 'STORY-090-disclaimer-share-continue', 'STORY-102-live-field',
+    'STORY-102-live-form-again', 'STORY-102-live-look', 'STORY-102-open-state', 'STORY-102-secure-followed', 'STORY-114-changed-meanwhile-save', 'STORY-114-save-fails-retry']);
 });

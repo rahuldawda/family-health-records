@@ -75,7 +75,7 @@ select_app_links
 # the device is online and has finished booting. This only warms up and REPORTS: a failure is a warning, never a job failure.
 # It asks again until the driver answers, for up to WARM_UP_FOR seconds: job 162341141361 asked twice in 9 s, had no answer, spent the flow's one retry at once on a
 # driver that was not there ("Device server died" after 141 ms), and the driver answered 9 s later.
-warm_up_driver() {
+warm_up_driver() { # $1: "stay" before the retry of a flow that goes on from an open screen: nothing is opened and Home is not pressed
   local t0=$SECONDS up=0
   adb wait-for-device
   for _ in $(seq 1 60); do
@@ -89,7 +89,7 @@ warm_up_driver() {
   while :; do
     asked=$((asked + 1))
     if timeout 60 maestro hierarchy > /dev/null 2>&1; then how="maestro hierarchy"; break; fi
-    if timeout 60 maestro test "${flow}" > /dev/null 2>&1; then how="inline flow"; break; fi
+    if [ "${1:-}" != stay ] && timeout 60 maestro test "${flow}" > /dev/null 2>&1; then how="inline flow"; break; fi
     [ "$((SECONDS - t1))" -lt "${WARM_UP_FOR:-150}" ] || break
     sleep 5
   done
@@ -99,7 +99,7 @@ warm_up_driver() {
   else
     echo "::warning title=Maestro warm-up failed::neither maestro hierarchy nor a one-step flow worked in ${asked} rounds (${MODE} boot, $((SECONDS - t0)) s)."
   fi
-  adb shell input keyevent 3 > /dev/null 2>&1 || true # back to the launcher, so the first flow starts from a known screen
+  [ "${1:-}" = stay ] || adb shell input keyevent 3 > /dev/null 2>&1 || true # back to the launcher, so the first flow starts from a known screen
   bash scripts/ci/timing.sh mark "maestro driver warm-up (${MODE}, $((SECONDS - t0)) s)"
 }
 warm_up_driver
@@ -270,10 +270,28 @@ summary_hierarchy() { # $1: mode (standard | standard-font200 | calm), $2: look 
   rm -f "${raw}"
   echo "::group::summary hierarchy, mode $1"; cat "${dir}/summary-report.txt"; echo "::endgroup::"
 }
+# Job 164032255184 (31 Dec 2026): STORY-014-notices-error goes on from the screen the flow before it left open, and the warm-up before its one retry pressed Home: the retry waited 60 s in front of
+# the launcher. For a flow that never opens the app itself (no launchApp or openLink, in its own file or in a subflow) the warm-up now leaves the app where it is: it is never sent to the background
+# and never started, because an app that only catches up when it comes back would pass a retry it should fail (qa-lead). If the app is gone, the retry fails.
+flow_opens_app() { # $1: a flow file
+  local sub
+  grep -qE '^[[:space:]]*- (launchApp|openLink)' "$1" && return 0
+  while IFS= read -r sub; do
+    if flow_opens_app "$(dirname "$1")/${sub}"; then return 0; fi
+  done < <(sed -nE "s/^[[:space:]]*(- runFlow|(- )?file): *[\"']?([A-Za-z0-9_./-]+\.yaml)[\"']?[[:space:]]*(#.*)?\$/\\3/p" "$1")
+  return 1
+}
+# Did the attempt do anything but look? Only these steps leave the app as it was; any other step that started (a tap, typing, a swipe, a step added to Maestro later) counts as acting.
+flow_acted() { # $1: the attempt's maestro.log
+  [ -n "$1" ] && [ -r "$1" ] || return 1
+  [ "$(grep -E 'onCommandStart: ' "$1" | grep -cvE 'onCommandStart: (Define variables|Apply configuration|Assert that |Run flow when |Run [A-Za-z0-9_./-]+\.yaml )')" -gt 0 ] # counted, not grep -q: with pipefail a reader that stops early would turn a yes into a no
+}
 START_RETRIES="" # flows that were run a second time because Maestro never started (issue #3: such a run is not a clean run)
 run_flow() { # $1: flow name, then any extra maestro arguments (for example -e INVITE_LINK=...)
   local name="$1"; shift
   local rc=0 attempt started attempt_marker mlog console console_fd tee_pid tries startup dbg="${MAESTRO_OUT}/${name}-debug"
+  local goes_on=""
+  if ! flow_opens_app "${FLOW_DIR}/${name}.yaml"; then goes_on=1; fi
   for attempt in 1 2; do
     rc=0
     ensure_device_online
@@ -305,6 +323,12 @@ run_flow() { # $1: flow name, then any extra maestro arguments (for example -e I
     # maestro_driver_lost never said yes (job 159411540487: UNAVAILABLE, "Command failed (tcp:42719): closed" after 172 ms, not retried).
     mlog="$(find "${dbg}" "${HOME}/.maestro/tests" -name maestro.log -newer "${attempt_marker}" -printf '%T@ %p\n' 2> /dev/null | sort -rn | head -n 1 | cut -d' ' -f2- || true)"
     rm -f "${attempt_marker}"
+    # A flow that goes on from an open screen is only run again if it had not acted yet: a second run would start from what the first one left.
+    if [ -n "${goes_on}" ] && flow_acted "${mlog}"; then
+      dump_diagnostics "${name}"
+      echo "${name} goes on from an open screen and had already acted on it: not run again"
+      return "${rc}"
+    fi
     dump_diagnostics "${name}"
     # Retry only a flow whose driver never started: the JUnit file is missing, or its <failure> has no message, and the flow ran under
     # 10 s (scripts/ci/maestro-start-failure.sh, self-test test-maestro-start-failure.sh). A flow that failed with a reason, for example
@@ -339,7 +363,7 @@ run_flow() { # $1: flow name, then any extra maestro arguments (for example -e I
         fi
         rm -rf "${dbg}"
         adb_recover "Maestro driver did not start up for ${name}"
-        warm_up_driver
+        warm_up_driver ${goes_on:+stay}
         [ -z "${RETRY_SEED:-}" ] || "${RETRY_SEED}"
         continue
       fi
@@ -359,7 +383,7 @@ run_flow() { # $1: flow name, then any extra maestro arguments (for example -e I
       fi
       rm -rf "${dbg}"
       adb_recover "device offline during ${name}"
-      warm_up_driver
+      warm_up_driver ${goes_on:+stay}
       [ -z "${RETRY_SEED:-}" ] || "${RETRY_SEED}"
       continue
     fi
