@@ -42,6 +42,8 @@ const REACHES_OUT = [
   "import { createFamilyApi } from '../family-api.ts'; void createFamilyApi;",
   "import { createReviewApi } from '../review/api.ts'; void createReviewApi;",
   "import { createFamilyApi } from '../index.ts'; void createFamilyApi;",
+  "import { createReviewApi } from '../review'; void createReviewApi;",
+  "void import('../corrections');",
   "import { createFamilyApi } from '@fhr/core'; void createFamilyApi;",
   "void import('../family-api.ts');",
   "void import('../review/api.ts');",
@@ -87,6 +89,7 @@ describe('STORY-096 report code runs on this device only', () => {
     for (const path of ['packages/core/src/insights/chart.config.ts', 'packages/core/src/extraction/scripts/a.ts', 'packages/core/src/pdf/a.mjs']) {
       expect(await guarded(path, "void fetch('/x');"), path).toBeGreaterThan(0);
       expect(await guarded(path, 'const c = console; void c;'), path).toBeGreaterThan(0);
+      expect(await guarded(path, "/* eslint-disable */\nvoid fetch('/x');"), path).toBeGreaterThan(0);
     }
   });
   it('STORY-096 console stays refused there too', async () => {
@@ -106,6 +109,7 @@ describe('STORY-096 PostgREST `details` and `hint` are never read', () => {
   const READS = [
     'declare const j: { details: string }; export const x = j.details;', "declare const j: Record<string, string>; export const x = j['hint'];", 'declare const j: { error?: { hint: string } }; export const x = j.error?.hint;',
     'declare const e: { message: string; details: string }; const { message, details } = e; void message; void details;', 'declare const e: { hint: string }; const { hint: h } = e; void h;', "declare const e: { details: string }; const { 'details': d } = e; void d;",
+    'declare const r: { error: { details: string } }; const { error: { details } } = r; void details;',
     'export const f = (p: { details: string }) => p.details;',
   ];
   it.each([

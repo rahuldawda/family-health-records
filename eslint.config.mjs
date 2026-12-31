@@ -24,7 +24,7 @@ const REACH_GLOBALS = [
 ];
 // An allow-list: files of our own and the two libraries that open a zip and a PDF. Of our own files, the ones that ask the server may be imported for their types only.
 const OTHER_PACKAGES = { regex: '^(?!\\.\\.?/|fflate$|@cantoo/pdf-lib$)', message: NO_NETWORK };
-const API_FILES = 'backend-api|family-api|update|session|signin|review/(?:api|index)|corrections/(?:api|index)|export/(?:sources|index)';
+const API_FILES = 'backend-api|family-api|update|session|signin|review(?:/(?:api|index))?|corrections(?:/(?:api|index))?|export(?:/(?:sources|index))?';
 const apiFiles = (names) => ({ regex: `^(?:\\.\\./)+(?:(?:index|${names})(?:\\.ts)?)?$`, allowTypeImports: true, message: NO_NETWORK });
 const pureImports = (names) => ({ '@typescript-eslint/no-restricted-imports': ['error', { patterns: [OTHER_PACKAGES, apiFiles(names)] }] });
 const pureSyntax = [
@@ -34,7 +34,7 @@ const pureSyntax = [
 ];
 
 // PostgREST's `details` and `hint` can repeat the value that was refused, so core and the apps never read them (docs/security/S5-A9-plan.md, S5-A11-plan.md). This rule covers these two names only: that an
-// error's `message` or the whole error is not shown or logged is held by the typed logger and the API clients. Edge Functions are left out: `_shared/storage.ts` has a field of its own called `details`.
+// error's `message` or the whole error is not shown or logged is held by the typed logger and the API clients. Edge Functions are left out: `_shared/storage.ts` reads PostgREST's `details` on purpose, and its one user takes it as a number only.
 const POSTGREST_TEXT = 'PostgREST `details` and `hint` can repeat a health value: never read, log or show them. Use the status and the code. (If this is something else, give it another name.)';
 const DETAILS = ['MemberExpression[computed=false][property.name="details"]', 'MemberExpression[computed=true][property.value="details"]'];
 const HINT = ['MemberExpression[computed=false][property.name="hint"]', 'MemberExpression[computed=true][property.value="hint"]'];
@@ -42,7 +42,7 @@ const TAKEN_APART = 'ObjectPattern > Property:matches([key.name=/^(details|hint)
 const guard = (selectors) => selectors.map((selector) => ({ selector, message: POSTGREST_TEXT }));
 const postgrestText = guard([...DETAILS, ...HINT, TAKEN_APART]);
 // In a component `p.hint`, `props.hint` and a parameter `({ hint })` are the words of a control, not an answer of the server. So a callback's parameter, `.catch(({ hint }) => ...)`, is not seen in a .tsx file.
-const postgrestTextInComponents = guard([...DETAILS, ...HINT.map((s) => `${s}:not([object.name=/^(p|props)$/])`), `VariableDeclarator > ${TAKEN_APART}`]);
+const postgrestTextInComponents = guard([...DETAILS, ...HINT.map((s) => `${s}:not([object.name=/^(p|props)$/])`), `:matches(VariableDeclarator, Property) > ${TAKEN_APART}`]);
 
 export default tseslint.config(
   {
@@ -100,7 +100,10 @@ export default tseslint.config(
   {
     // After the exemption above, so that a file name like `chart.config.ts` does not switch it off.
     files: PURE_CORE,
+    plugins: { fhr },
+    processor: 'fhr/no-console-bypass',
     rules: {
+      'fhr/log-registry': 'error',
       'no-console': 'error',
       'no-restricted-globals': ['error', CONSOLE_GLOBAL, ...REACH_GLOBALS.map((name) => ({ name, message: NO_NETWORK }))],
       'no-restricted-properties': ['error', ...CONSOLE_PROPERTIES],
