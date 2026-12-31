@@ -26,8 +26,14 @@ describe('STORY-086 AC9 the hosted Auth setting is read after each deploy', () =
     expect(init.headers).toEqual({ apikey: 'sb_publishable_test' });
   });
 
+  it('STORY-086 AC9 passes when Auth also says that passkeys are off', async () => {
+    expect(await ask(async () => json({ mailer_autoconfirm: false, passkeys_enabled: false })).result).toEqual({ ok: true });
+  });
+
   it.each([
     ['true', () => json({ mailer_autoconfirm: true })],
+    ['passkeys switched on', () => json({ mailer_autoconfirm: false, passkeys_enabled: true })],
+    ['something else about passkeys', () => json({ mailer_autoconfirm: false, passkeys_enabled: 'no' })],
     ['nothing about it', () => json({})],
     ['a word for it', () => json({ mailer_autoconfirm: 'false' })],
     ['null', () => json(null)],

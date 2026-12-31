@@ -69,6 +69,7 @@ export async function runDeploySmoke(o: {
 /**
  * STORY-086 AC9: "Confirm email" is on in the hosted project (Auth reports that as mailer_autoconfirm: false). With it off, Auth takes an address
  * that Google has not verified for a verified one. A deploy never pushes config.toml, so the setting can only be read. Anything but a clear false fails.
+ * Passkeys are off too: with a stolen session one could be added, and it signs in for good. An older Auth that has no passkeys does not name them.
  */
 export async function checkAuthSettings(o: {
   baseUrl: string;
@@ -78,8 +79,8 @@ export async function checkAuthSettings(o: {
   try {
     const res = await o.fetch(`${o.baseUrl}/auth/v1/settings`, { headers: { apikey: o.publishableKey }, signal: AbortSignal.timeout(20_000) });
     if (res.status !== 200) return { ok: false, code: 'auth_settings' };
-    const body = (await res.json().catch(() => null)) as { mailer_autoconfirm?: unknown } | null;
-    return body?.mailer_autoconfirm === false ? { ok: true } : { ok: false, code: 'auth_settings' };
+    const body = (await res.json().catch(() => null)) as { mailer_autoconfirm?: unknown; passkeys_enabled?: unknown } | null;
+    return body?.mailer_autoconfirm === false && (body.passkeys_enabled ?? false) === false ? { ok: true } : { ok: false, code: 'auth_settings' };
   } catch {
     return { ok: false, code: 'network' };
   }
