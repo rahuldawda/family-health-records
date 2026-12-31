@@ -267,7 +267,7 @@ Gradle and AVD caches.
 | --- | --- | --- |
 | `lint-types` | `pnpm lint` (ESLint, `fhr/no-literal-strings`), `pnpm typecheck` (Turborepo, all packages), `node packages/i18n/src/check-keys.ts`, `pnpm --filter @fhr/mobile run check:ios-prebuild` (ADR-002 item 8; kept here so it stays out of the `android` long pole) | about 0.5 min |
 | `unit` | `pnpm test` (Turborepo `test` in every package: Vitest plain `*.test.ts`, no network, no Docker) | about 0.4 min |
-| `db` | Supabase CLI 3.7.0, `supabase start --workdir backend` (migrations applied; unused services excluded), `pnpm db:test` (`supabase test db`, pgTAP), then the real backup and restore run through the local session pooler ("End-to-end proof" below) | about 2.3 min |
+| `db` | Supabase CLI 3.8.0, `supabase start --workdir backend` (migrations applied; unused services excluded), `pnpm db:test` (`supabase test db`, pgTAP), then the real backup and restore run through the local session pooler ("End-to-end proof" below) | about 2.3 min |
 | `functions` | `supabase start`, random masked `JOB_SECRET` and `WATCHDOG_SECRET` in a temp env file outside the repo, `supabase functions serve --env-file` in the background, wait until it answers, export `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_DB_URL` from `supabase status -o env`, then `pnpm --filter @fhr/backend test:int` and `pnpm --filter @fhr/ops test:int` | 1.8 to 2.9 min |
 | `golden` | `pnpm test:golden` (`@fhr/core`, `vitest.golden.config.ts`). Slice 1 has no golden tests: the config sets `passWithNoTests` so the job passes; remove that flag when the first golden test lands | about 0.4 min |
 | `web-e2e` | (slice 2: local Supabase, stand-in, shim and functions first, see "Slice 2" below) build `@fhr/web` with the E2E flag, install Playwright Chromium, Firefox and WebKit with `--with-deps`, `playwright test` with `FHR_E2E_SHARD=i/14` (Playwright config in `apps/web`, tests in `e2e/web`, axe included). Fourteen shard jobs `web-e2e (shard i/14)` plus the required `web-e2e` job that needs them (see "web-e2e shards"). Report uploaded only on failure, one per shard | test step about 11 min per shard, job about 14 (from measured times, see "Shards balanced by time") |
@@ -315,7 +315,7 @@ ADR-001 versions re-checked: checkout, setup-node, pnpm/action-setup and the emu
 releases. For `github/codeql-action` the "latest release" endpoint returns a CodeQL bundle, so v4.39.7 is the
 newest tag by the tags list (not independently confirmed as the newest release).
 
-Other pinned tools: Supabase CLI 3.7.0 (ADR-001), Maestro CLI 2.14.0 (`maestro.zip` sha256
+Other pinned tools: Supabase CLI 3.8.0 (ADR-001), Maestro CLI 2.14.0 (`maestro.zip` sha256
 `8ec4d45b57d8fe1cabac5063fba93fe8badd1b0768a01918be2c192b28b96500`, the GitHub release asset digest; the job
 verifies it before unzipping), Temurin JDK 17, Android platform 36 and build tools 36.0.0 (until
 `apps/mobile/README.md` says otherwise). Maestro's own docs were not checked for emulator support (ADR-001 lists
@@ -328,7 +328,7 @@ that as unverified); the first run answers it.
 | `ANDROID_BUILD_TOOLS` | `36.0.0` | Must be 35.0.0 or newer for `zipalign -P 16`. |
 | `JAVA_VERSION` | `17` | |
 | `MAESTRO_VERSION`, `MAESTRO_ZIP_SHA256` | `2.14.0`, see above | Change both together. |
-| `SUPABASE_CLI_VERSION` | `3.7.0` | |
+| `SUPABASE_CLI_VERSION` | `3.8.0` | |
 
 ## Caches
 | Cache | How | Key |
@@ -369,7 +369,7 @@ It adds the seeding job's start-up (about half a minute on a hit) to each consum
 (it stops and removes the half-started containers first; layers already pulled stay). Any other error is not retried. The existing single retry for a port bind error is unchanged.
 Self-test: `scripts/ci/test-start-supabase.sh` (a fake `supabase` and `docker`; run in `lint-types`): 7 cases pass.
 
-**Size, and what is not verified.** The image list seen in earlier run logs is: postgres 17.12.0.009, gotrue v2.199.0, postgrest v16.8, storage-api v1.112.4,
+**Size, and what is not verified.** The image list seen in run logs with CLI 3.7.0 was (3.8.0 moves some of them, see "CLI 3.8.0"): postgres 17.12.0.009, gotrue v2.199.0, postgrest v16.8, storage-api v1.112.4,
 kong 2.8.1, supavisor 2.10.6, studio, logflare 1.50.15, vector 0.58.0-alpine, edge-runtime v1.82.0, realtime v2.191.0, mailpit v1.31.3, postgres-meta v1.1.1. I could
 not pull them or measure a tarball in this session (no registry access), so **the cache size is unmeasured**: the seeding job writes the image list and tarball size to its job summary on
 the first run; record the number here. The repository limit of "about 10 GB" and 7-day eviction quoted under "Caches" is **not re-verified**: docs.github.com is not
@@ -378,9 +378,11 @@ against the limit after the first run: an evicted entry is only a cache miss.
 `actions/cache/restore` and `actions/cache/save` are used at the same commit as `actions/cache` v6.1.0; that those sub-actions exist at that commit
 was not checked (GitHub was unreachable), so the first run is the proof.
 
-**Option (b), another official registry, is not used.** I looked for a documented way to point CLI 3.7.0 at a different registry and could not verify one:
-supabase.com and the CLI source on GitHub are both unreachable from this session. I did not guess an environment variable.
-**Proposal:** if the cache turns out too big or too fragile, check the CLI's configuration reference for an image-registry setting and re-evaluate.
+**The CLI falls back to other registries by itself (31 Dec 2026).** Read in the installed CLI 3.7.0: for each image it first looks for a local copy, then pulls from `public.ecr.aws/supabase`, then
+`ghcr.io/supabase`, then Docker Hub (`supabase/`, and five images under their own names, such as `kong`), each up to 3 times (4 s and 8 s apart). 3.8.0 is compiled; its log shows the first two in that order. On the first run with 3.8.0 (52902362662) the cache was
+empty and `public.ecr.aws` answered "Data limit exceeded", so two jobs got the images from `ghcr.io`: the seeding job then found "no public.ecr.aws/supabase images", and `guard.sh` refused the Auth container in
+`web-e2e` (job 163781200602). Both now know the three names (`scripts/ci/image-registries.test.mjs`), so a cache with images from any of them is saved and used. No setting is changed: the CLI's own order stays.
+**Open:** if the cache turns out too big or too fragile, check the CLI's configuration reference for an image-registry setting and re-evaluate.
 
 ## Timings (how to measure the 20-minute budget)
 Each job ends with a "Timings" table in its run summary (Actions run page, "Summary"). The `android` table
@@ -643,7 +645,7 @@ preference:
   already assumes for `web-e2e`. If it is missing, add the apt install used in the `db` job.
 - **Deploy workflows:** `deploy-backend.yml` runs `check-no-standin-in-artefacts.ts backend/supabase/functions --skip-dir=tests` before it links the project, so a deploy fails if function code carries a test switch. The guard test ignores that literal name (qa-lead, 477717f). A future web deploy or release workflow must do the same on its artefacts.
 
-## CLI telemetry (Supabase CLI 3.7.0)
+## CLI telemetry (Supabase CLI 3.8.0)
 
 The CLI bundles `posthog-node`. `DO_NOT_TRACK=1` and `SUPABASE_TELEMETRY_DISABLED=1` are set in `ci.yml` (top level) and `deploy-backend.yml`. A blocked
 connection to `eu.i.posthog.com` was seen in the agent sandbox while `supabase functions serve` ran with both set, so either another CLI call ran
@@ -703,7 +705,7 @@ approving.
 - `DO_NOT_TRACK=1` and `SUPABASE_TELEMETRY_DISABLED=1` (job-level here, top-level `env:` in `ci.yml`; `restore-test.yml` and the other scheduled workflows never run the CLI) switch the CLI's usage reporting off. Both names
   are read in the CLI 3.7.0 source (`shared/config/cli-settings.layer.ts`).
 
-**Steps, in order.** Checkout, Node (from `.nvmrc`), Supabase CLI 3.7.0, read the project ref, `supabase link`,
+**Steps, in order.** Checkout, Node (from `.nvmrc`), Supabase CLI 3.8.0, read the project ref, `supabase link`,
 `supabase db push --remote`, `supabase functions deploy --use-api` (no Docker needed), smoke check.
 
 **Concurrency.** Group `deploy-backend`, `cancel-in-progress: false`. A running deploy is never cancelled, because
@@ -1410,6 +1412,8 @@ A pin is removed when the module that brings the old version has moved past it a
 ### Expo-pinned packages, Maven Central 429, and the local function cache (devops-release, 21 Dec 2026)
 
 **Expo-pinned packages.** Expo SDK 58 lists the versions it was tested with in `node_modules/expo/bundledNativeModules.json`; `@react-native-community/netinfo` is exactly `12.0.1` there, and most `expo-*`, `react-native-screens` and `react-native-safe-area-context` are `~x.y.z`. Dependabot PR #78 wanted netinfo 12.1.2, which builds and passes the unit tests and was not caught. `scripts/ci/check-expo-pins.mjs` (step "Expo-pinned packages match the Expo SDK" in `lint-types`, offline, no `expo install --check`) fails when a dependency of `apps/mobile` named in that file is not accepted by Expo's version (exact must match; `~` accepts later patches; `^` later minors), with an `::error` naming the package. Self-test: `scripts/ci/check-expo-pins.test.mjs`. Dependabot now ignores netinfo and `react-native-svg` entirely (28 Dec 2026: PR #189 wanted svg 15.16.2, Expo SDK 58 bundles 15.16.0; `lint-types` and `STORY-026.chart-dependency` stopped it) and minor and major bumps of `expo*`, `react-native-screens` and `react-native-safe-area-context` (`.github/dependabot.yml`); an Expo SDK upgrade moves them (`npx expo install --fix` after the SDK bump), and then the check shows what is left. Dependabot also ignores `supabase`, the CLI: its version stands in `ci.yml`, `android-flows.yml`, `deploy-backend.yml` and `backend/supabase/package.json`, and Dependabot (PR #191) moves only the last. Move all four together, as a change of its own.
+
+**CLI 3.8.0 (31 Dec 2026;** release notes https://github.com/supabase/cli/releases/tag/v3.8.0 and PRs [8264](https://github.com/supabase/cli/pull/8264) and [8261](https://github.com/supabase/cli/pull/8261), read 31 Dec 2026**).** `functions deploy` now uploads only files inside the source root, which is the git root, so our `_shared` files still go up. Checked with both versions against a stand-in API on 127.0.0.1 (made-up project and token, the deploy command of `deploy-backend.yml`): the same 34 function uploads with the same files. 3.7.0 could skip a revert after a deploy of several functions and leave the wrong code live (8261); 3.8.0 fixes that. The local stack moves with the CLI: Postgres 17.12.0.012, GoTrue 2.200.0, storage-api 1.112.34, edge-runtime 1.83.0. Statements elsewhere in this file that name the 3.7.0 source were read in that version. `scripts/ci/supabase-cli-version.test.mjs` fails when the four places differ. A local stack kept from before needs `pnpm test:local <part> --fresh-stack` once: it is reused without a look at the image versions.
 
 **After an update of `@supabase/supabase-js` or another runtime dependency** (Dependabot does neither): set the same version in the `npm:` import of `backend/supabase/functions/_shared/http.ts`, and run `node ops/gen-licences.ts` so the licence lists in the apps name the version that ships.
 

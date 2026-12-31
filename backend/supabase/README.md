@@ -1,6 +1,6 @@
 # @fhr/backend (Supabase project)
 
-Supabase CLI 3.7.0 (npm `supabase`, pinned in this package). The CLI project root is `backend/`, so a CLI call is
+Supabase CLI 3.8.0 (npm `supabase`, pinned in this package). The CLI project root is `backend/`, so a CLI call is
 `pnpm --filter @fhr/backend exec supabase --workdir .. <cmd>`, or `supabase --workdir backend <cmd>` from the repo root.
 Config: `config.toml`. CLI 3.7.0 writes `config.jsonc` by default; this repo keeps TOML (made with `supabase config convert --to toml`).
 Postgres 17 (as `supabase init` set it), `deno_version = 2` in `[edge_runtime]`. Default local ports: API 54321, DB 54322.

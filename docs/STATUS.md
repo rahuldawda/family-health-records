@@ -1,4 +1,4 @@
-# Status (31 Dec 2026, after #197)
+# Status (31 Dec 2026, after #198)
 
 The team merges each open PR once it is green and reviewed (owner's go-ahead, 23 Dec 2026), reports progress every day, asks when a requirement
 is unclear, and assumes nothing. Older history (slices 0 to 3, deploys 1 to 3): [archive/STATUS-2026-12-20.md](archive/STATUS-2026-12-20.md).
@@ -117,6 +117,7 @@ Answered on 25 Dec: the floor for values without a check (OD-040), which pages a
 - **Working method:** the CI split; the pre-guard rule for `>`. **Counsel (OD-030, OD-031):** transfers abroad and the 12-month deletion record are UNVERIFIED.
 
 ## Daily and nightly runs
+- **In review:** Supabase CLI 3.8.0 in all four places (docs/CI.md, "CLI 3.8.0"). It touches `deploy-backend.yml`, so the merge deploys: no new migration, the same functions again.
 `purge` and `keep-alive` last succeeded on 30 Dec. `backup` and `usage` are skipped (settings).
 - Nightly `ci` of 31 Dec (52867928825, on 9ed627de): red in `android (check-notices)`, in the test set-up, not in the app: the reset of the test database before the 117 flow ended with "deadlock detected" (job
   163675110082). The app of the flow before was still open. Nine resets of the Android scripts did not close it first; now all do, a test checks it, and the reset runs again on exactly that error

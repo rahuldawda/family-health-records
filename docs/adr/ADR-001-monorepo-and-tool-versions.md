@@ -41,7 +41,7 @@ in the same minor.
 | React (web) | 19.3.x. React 19.3.1 is the latest, but the web app pins the same minor as Expo SDK 58 (19.3.0), so `packages/ui` has one React | https://registry.npmjs.org/react/latest |
 | Vite | 8.4.4 (Node ^20.19 or >=22.12) | https://registry.npmjs.org/vite/latest |
 | Vitest | 5.1.2 (Node ^22.12, ^24 or >=26) | https://registry.npmjs.org/vitest/latest |
-| Supabase CLI | 3.7.0 | https://registry.npmjs.org/supabase/latest |
+| Supabase CLI | 3.7.0; 3.8.0 since 31 Dec 2026 | https://registry.npmjs.org/supabase/latest |
 | supabase-js | 2.120.1 | https://registry.npmjs.org/@supabase/supabase-js/latest |
 | pgTAP | via `supabase test db` (CLI 1.11.4 or later) | https://supabase.com/docs/guides/database/testing |
 | Playwright | 1.66.1 | https://registry.npmjs.org/@playwright/test/latest |
