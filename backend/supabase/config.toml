@@ -236,7 +236,9 @@ enabled = false
 # addresses. If disabled, only the new email is required to confirm.
 double_confirm_changes = true
 # If enabled, users need to confirm their email address before signing in.
-enable_confirmations = false
+# FHR: true, although the email provider is off. With false, Auth takes an address that Google has NOT verified for a verified one when it
+# looks for the member a sign-in belongs to (STORY-086 AC9; docs/security/THREAT_MODEL.md, S5b). Nobody gets an email from this.
+enable_confirmations = true
 # If enabled, users will need to reauthenticate or have logged in recently to change their password.
 secure_password_change = false
 # If enabled, users will need to provide their current password to change their password, unless

@@ -721,7 +721,9 @@ without its secret (deployed and gated). Slice 3 adds `purge-activity-log`, `cha
 `create-invite`, `list-invites`, `save-about-you`, `get-about-you` and `purge-rate-limit-hits`, `create-profile`, `approve-child-profile` and `decline-child-profile` (`SLICE3_FUNCTIONS`, passed as a second argument so the protected STORY-097 test that pins
 the original seven still holds): the job function answers 401 without `x-job-secret`, the others 401 without a session token.
 `supabase functions deploy` has no `--only` list, so it deploys every function in `config.toml`. It prints `ok`, or `error:<code>` with `<code>` one of `config`, `ping`,
-`functions`, `network`. It sends no secret and prints no response body.
+`functions`, `auth_settings`, `network`. It sends no secret and prints no response body.
+`auth_settings`: Supabase Auth did not say that "Confirm email" is on (`mailer_autoconfirm: false` in `/auth/v1/settings`; STORY-086 AC9), or it said that passkeys are on. The deploy itself is done by then: put it right in
+Supabase (Authentication, the Email settings; `docs/OWNER_RELEASE_SETUP.md` section 4), then re-run the workflow. `checkAuthSettings` is separate from `runDeploySmoke`, whose calls a protected test counts.
 
 **Timeout.** `timeout-minutes: 15` can still cut a step off. After a timeout, read the run log to see which step
 stopped, then re-run the workflow. What a re-run does after a partial `db push` has not been tested yet.

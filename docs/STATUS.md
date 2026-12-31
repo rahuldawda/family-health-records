@@ -1,4 +1,4 @@
-# Status (31 Dec 2026, after #210)
+# Status (31 Dec 2026, after #211)
 
 The team merges each open PR once it is green and reviewed (owner's go-ahead, 23 Dec 2026), reports progress every day, asks when a requirement
 is unclear, and assumes nothing. Older history (slices 0 to 3, deploys 1 to 3): [archive/STATUS-2026-12-20.md](archive/STATUS-2026-12-20.md).
@@ -121,7 +121,9 @@ Answered on 25 Dec: the floor for values without a check (OD-040), which pages a
 - **Merged with #206:** Android export: after Stop left a file behind, "Try again" works at once (it waited for the stopped export, without a time limit); Stop also ends the download; the note for the next start keeps the name of every file that may be half written (STORY-087).
 - **Merged with #207:** Android export: the file's name holds the time, so two exports of one day have different names; the notice at the next start says how many files may be left; the web download is named after the day in India (STORY-087).
 - **Merged with #210:** the export screen says "Checking your last export..." until it knows, says so when it could not find out, and no longer claims "never" when the log simply keeps 12 months (STORY-087); Activity names a saved emergency card and an undone consent withdrawal (STORY-071); on Android the note of a leftover export file counts a name only once it is stored.
-- **In review:** on the web the browser's Back and Escape are off while a correction is saving. Back closed the sheet, and the old number stayed although the new one was saved; Chrome closed the sheet and the "Withdraw consent" dialog by itself on the third Escape in a row (STORY-114, STORY-101).
+- **Merged with #211:** on the web the browser's Back and Escape are off while a correction is saving. Back closed the sheet, and the old number stayed although the new one was saved; Chrome closed the sheet and the "Withdraw consent" dialog by itself on the third Escape in a row (STORY-114, STORY-101).
+- **In review:** a login accepts only the Google account it was made with (STORY-086 AC9). Supabase Auth lets another Google account with the same email address into a member's login by itself, and lets a session add one. A database rule refuses both (migration `20261222113000`,
+  **deploys on merge**), each deploy reads that "Confirm email" is on and passkeys are off, and `docs/ops/NEW_GOOGLE_ACCOUNT.md` says how to move a person to a new Google account. Nobody was exposed: the hosted project has no users yet. Not verified before the first deploy: that the hosted project allows this rule.
 - **Merged with #203:** Activity says that the owner started an export of the family's records; it said "made a change" (STORY-087, web and Android).
 - **Merged with #204:** "Last export" and the 3-month reminder count a saved export only (STORY-087 AC11). They read the entry of the start, so an export that failed looked like a copy that exists. One migration, `20261222112000`, is on the hosted database. Exports made before it do not count: "You have not exported yet." until the next saved one.
 - **Merged with #202:** two lint guards (STORY-096): the report code of core cannot reach the network, the disk or a process, and the apps cannot read PostgREST's `details` or `hint`.

@@ -116,12 +116,12 @@ tags:
 - assertVisible:
     id: about-error
     text: "Enter a year"
-# a date in the future: next year, computed on the runner's clock so the flow does not age
+# a date in the future: the last day of next year on the runner's clock, so the flow does not age (1 January can be today: the app counts in India's days, the runner in UTC)
 - evalScript: ${output.nextYear = String(new Date().getFullYear() + 1)}
 - tapOn:
     id: about-dob
 - eraseText
-- inputText: "1 1 ${output.nextYear}"
+- inputText: "31 12 ${output.nextYear}"
 - hideKeyboard
 - tapOn:
     id: about-continue

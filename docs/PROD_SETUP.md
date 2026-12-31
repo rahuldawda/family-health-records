@@ -177,7 +177,7 @@ Status on 22 Dec 2026 (checked by `node backend/supabase/scripts/publish-consent
   `SUPABASE_DB_URL=<admin connection, sslmode=verify-full> WEB_ORIGIN=https://<web origin> node backend/supabase/scripts/bootstrap-owner.ts --family-name "<family>" --display-name "<your name>"`
   The admin connection string is in Supabase, Connect (use the direct or session string and your database password; for a CA file, `SUPABASE_DB_CA_FILE`). It prints one line, the invite link. **That link is ownership of the family**: single-use, 7 days, treat it like a password; never paste it in an issue, PR, chat or log. Open it in a browser, read and tick the consent, sign in with the Google account you added as a test user. Then in the app: invite family members (QR or link); each joins with their own Google account.
 - **Then:** the Before User Created hook and `redeem_invite` create your account, profile, membership and consent records; the deployment is capped at 60 accounts (`app.deployment_limits()`).
-- **Check:** you see Home as owner; Family shows you; a second Google account that was never invited is refused; one invited relative can join and see the family. A second run of the script makes a separate family; withdraw an unused link by deleting its row in `public.invites`.
+- **Check:** you see Home as owner; Family shows you; a second Google account that was never invited is refused; one invited relative can join and see the family. **Before the first report goes in,** run the three checks at the end of `docs/ops/NEW_GOOGLE_ACCOUNT.md` (gate G26). A second run of the script makes a separate family; withdraw an unused link by deleting its row in `public.invites`.
 
 ---
 

@@ -1,0 +1,4 @@
+# STORY-086 AC9 one Google account per login
+backend/supabase/tests/STORY-086_one_google_account.test.sql
+backend/supabase/functions/tests/STORY-086.one-google-account.int.test.ts
+ops/test/STORY-086.auth-settings.test.ts
