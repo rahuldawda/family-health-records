@@ -124,6 +124,21 @@ describe('STORY-087 the note of files that may be half written', () => {
       expect(s.kept).toBe('b.zip');
     } finally { vi.useRealTimers(); }
   });
+  it.each([
+    ['add', (n: Parameters<typeof addLeftover>[0]) => addLeftover(n, 'first.zip'), 'old.zip\nnew.zip\nfirst.zip'],
+    ['remove', (n: Parameters<typeof addLeftover>[0]) => removeLeftovers(n, ['old.zip']), 'new.zip'],
+  ])('STORY-087 a list that is read too late (%s) does not write over a newer one: the change is made again on the new list', async (_n, change, kept) => {
+    vi.useFakeTimers();
+    try {
+      const { s, note } = store('old.zip'); let answer!: () => void; let reads = 0;
+      const slow = { ...note, read: () => { const was = s.kept; return ++reads === 1 ? new Promise<string | null>((r) => { answer = () => { r(was); }; }) : note.read(); } };
+      const late = change(slow);
+      await vi.advanceTimersByTimeAsync(NOTE_TIMEOUT_MS); await late;
+      await addLeftover(slow, 'new.zip');
+      answer(); await vi.advanceTimersByTimeAsync(1);
+      expect(s.kept).toBe(kept);
+    } finally { vi.useRealTimers(); }
+  });
   it('STORY-087 at the next start every name is shown once, the count holds the files without a name too, and OK clears them', async () => {
     const { s, note } = store(`a.zip\n${NO_NAME}\nb.zip\na.zip`);
     const draw = () => runner.current!.settle(ExportLeftoverNotice, { note, show: true });

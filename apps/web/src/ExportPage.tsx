@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ExportError, exportLog, isSavedCopy, runExport, throttleProgress, type ArchiveWriter, type ExportScope, type ExportView } from '@fhr/core';
+import { ExportError, exportLog, isSavedCopy, runExport, throttleProgress, todayInIndia, type ArchiveWriter, type ExportScope, type ExportView } from '@fhr/core';
 import { ExportScreen } from './ExportScreen.tsx';
 import { OwnerOnlyNotice } from './OwnerOnlyNotice.tsx';
 import { DISK_THRESHOLD_BYTES, canStreamToDisk, createBrowserSink } from './export-sink.ts';
@@ -9,8 +9,6 @@ import { loadRole, type Role } from './role.ts';
 import { navigate, pathOf, routeOf } from './router.ts';
 import { useOnline } from './useOnline.ts';
 import type { Services } from './App.tsx';
-
-const dayOf = (d: Date) => d.toISOString().slice(0, 10);
 
 /** Runs one export: reads, a streamed archive, one download. While it runs the browser asks before the page is left (the one place the web uses `beforeunload`), and the app keeps this screen. */
 export function ExportPage({ s, scope, onBack }: { s: Services; scope: ExportScope; /** Opened from the consent screens (STORY-110 AC12): Back and the end of the download return there, and the address stays. */ onBack?: () => void }) {
@@ -69,7 +67,7 @@ export function ExportPage({ s, scope, onBack }: { s: Services; scope: ExportSco
       const stored = rows ? live.reduce((n, x) => n + (typeof x['size_bytes'] === 'number' ? x['size_bytes'] : 0), 0) : Number.POSITIVE_INFINITY;
       info = Object.fromEntries(live.map((x) => [x.id, { docType: x.doc_type, docDate: x.doc_date }]));
       if (gone.current) return;
-      const sink = await createBrowserSink(`${scope === 'family' ? 'fhr-family' : 'fhr-my-data'}-${dayOf(new Date())}.zip`, { bigExport: stored > DISK_THRESHOLD_BYTES });
+      const sink = await createBrowserSink(`${scope === 'family' ? 'fhr-family' : 'fhr-my-data'}-${todayInIndia(new Date())}.zip`, { bigExport: stored > DISK_THRESHOLD_BYTES });
       if (sink.k === 'cancelled') return;
       if (gone.current) { await sink.writer.abort(); return; }
       writer.current = sink.writer;

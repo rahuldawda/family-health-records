@@ -1,5 +1,5 @@
 // STORY-087: the name of an export file that may be half written, kept on the phone from before its first byte until the file is whole or removed.
-// If Android ends the app during an export, or the file cannot be removed, the next start says so. The name holds the scope and the day: no name of a person, no health data.
+// If Android ends the app during an export, or the file cannot be removed, the next start says so. The name holds the scope, the day and the time: no name of a person, no health data.
 export interface LeftoverNote { read(): Promise<string | null>; write(name: string): Promise<void>; clear(): Promise<void> }
 /** Noted when the file's name cannot be read. */
 export const NO_NAME = '-';
@@ -11,25 +11,32 @@ export const namesIn = (kept: string | null): string[] => (kept ?? '').split('\n
 const turns = new WeakMap<LeftoverNote, Promise<void>>();
 /** A store that never answers holds up nothing for longer than this. */
 export const NOTE_TIMEOUT_MS = 5_000;
-function limited(work: Promise<void>): Promise<void> {
+
+/** `unread`: the list to go on with when it cannot be read; null leaves the store as it is. A list that is read after the limit is old by then: it is not written back, the change takes a new turn, once.
+ *  (A write the store already has cannot be called back.) */
+function inTurn(note: LeftoverNote, change: (names: string[]) => string[], unread: string[] | null, again = true): Promise<void> {
+  let late = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
-  return Promise.race([work, new Promise<void>((r) => { timer = setTimeout(r, NOTE_TIMEOUT_MS); })]).finally(() => { clearTimeout(timer); });
-}
-function inTurn(note: LeftoverNote, change: () => Promise<void>): Promise<void> {
-  const next = (turns.get(note) ?? Promise.resolve()).then(() => limited(change())).catch(() => {});
+  const work = async () => {
+    let names: string[];
+    try { names = namesIn(await note.read()); } catch { if (!unread) return; names = [...unread]; }
+    if (late) { if (again) void inTurn(note, change, unread, false); return; }
+    const now = change(names);
+    await (now.length === 0 ? note.clear() : note.write(now.join('\n')));
+  };
+  const next = (turns.get(note) ?? Promise.resolve())
+    .then(() => Promise.race([work(), new Promise<void>((r) => { timer = setTimeout(() => { late = true; r(); }, NOTE_TIMEOUT_MS); })]))
+    .catch(() => {})
+    .finally(() => { clearTimeout(timer); });
   turns.set(note, next);
   return next;
 }
-const keep = (note: LeftoverNote, names: string[]) => (names.length === 0 ? note.clear() : note.write(names.join('\n')));
 
 /** Never rejects: an export goes on without its note. A list that cannot be read counts as empty here, so that at least the new name is kept. */
-export const addLeftover = (note: LeftoverNote, name: string): Promise<void> => inTurn(note, async () => {
-  await keep(note, [...namesIn(await note.read().catch(() => null)), name]);
-});
+export const addLeftover = (note: LeftoverNote, name: string): Promise<void> => inTurn(note, (names) => [...names, name], []);
 
 /** Takes each name out once. A list that cannot be read stays as it is. */
-export const removeLeftovers = (note: LeftoverNote, gone: readonly string[]): Promise<void> => inTurn(note, async () => {
-  const names = namesIn(await note.read());
+export const removeLeftovers = (note: LeftoverNote, gone: readonly string[]): Promise<void> => inTurn(note, (names) => {
   for (const g of gone) { const at = names.indexOf(g); if (at >= 0) names.splice(at, 1); }
-  await keep(note, names);
-});
+  return names;
+}, null);
