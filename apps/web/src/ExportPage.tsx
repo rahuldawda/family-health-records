@@ -15,7 +15,8 @@ export function ExportPage({ s, scope, onBack }: { s: Services; scope: ExportSco
   const { t } = useTranslation();
   const online = useOnline();
   const [view, setView] = useState<ExportView>({ k: 'idle' });
-  const [last, setLast] = useState<string | null>(null);
+  const [last, setLast] = useState<string | null | undefined>(undefined); // undefined: not known (yet), which is not "none"
+  const [lastFailed, setLastFailed] = useState(false);
   // SC-6: only the owner. The role comes from the server; until it is known nothing owner-only is offered (a typed address shows the notice, never the button).
   const [role, setRole] = useState<Role | undefined | 'loading'>(scope === 'family' ? 'loading' : undefined);
   const running = useRef(false);
@@ -40,12 +41,18 @@ export function ExportPage({ s, scope, onBack }: { s: Services; scope: ExportSco
     return () => { live = false; };
   }, [scope, s]);
 
+  // Read again when the connection is back, as long as it is not known; the "could not check" line stays until the answer.
+  const known = last !== undefined;
   useEffect(() => {
-    if (scope !== 'family' || role !== 'owner') return;
+    if (scope !== 'family' || role !== 'owner' || known) return;
     let live = true;
-    void s.exportSource(scope).lastFamilyExport().then((at) => { if (live) setLast(at); });
+    void (!online ? Promise.resolve(undefined) : s.exportSource(scope).lastFamilyExport()).then((at) => {
+      if (!live) return;
+      if (at === undefined) setLastFailed(true);
+      else setLast((now) => now ?? at); // a slow answer does not take back the export that was saved meanwhile
+    });
     return () => { live = false; };
-  }, [scope, s, role]);
+  }, [scope, s, role, online, known]);
 
   useEffect(() => {
     if (view.k !== 'running') return;
@@ -105,5 +112,5 @@ export function ExportPage({ s, scope, onBack }: { s: Services; scope: ExportSco
 
   if (scope === 'family' && role === 'loading') return <div className="page"><p role="status">{t('common.loading')}</p></div>;
   if (scope === 'family' && role !== 'owner') return <OwnerOnlyNotice onBack={() => navigate(pathOf('settingsPrivacy'))} />;
-  return <ExportScreen scope={scope} view={view} online={online} lastExport={last} onStart={() => void start()} onBack={back} bufferWarning={!canStreamToDisk() || fellBack} />;
+  return <ExportScreen scope={scope} view={view} online={online} lastExport={last} lastFailed={lastFailed} onStart={() => void start()} onBack={back} bufferWarning={!canStreamToDisk() || fellBack} />;
 }

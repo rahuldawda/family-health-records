@@ -13,16 +13,17 @@ const turns = new WeakMap<LeftoverNote, Promise<void>>();
 export const NOTE_TIMEOUT_MS = 5_000;
 
 /** `unread`: the list to go on with when it cannot be read; null leaves the store as it is. A list that is read after the limit is old by then: it is not written back, the change takes a new turn, once.
- *  (A write the store already has cannot be called back.) */
-function inTurn(note: LeftoverNote, change: (names: string[]) => string[], unread: string[] | null, again = true): Promise<void> {
+ *  (A write the store already has cannot be called back.) `saved`: the store has taken the write, however long that took. */
+function inTurn(note: LeftoverNote, change: (names: string[]) => string[], unread: string[] | null, saved?: () => void, again = true): Promise<void> {
   let late = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
   const work = async () => {
     let names: string[];
     try { names = namesIn(await note.read()); } catch { if (!unread) return; names = [...unread]; }
-    if (late) { if (again) void inTurn(note, change, unread, false); return; }
+    if (late) { if (again) void inTurn(note, change, unread, saved, false); return; }
     const now = change(names);
     await (now.length === 0 ? note.clear() : note.write(now.join('\n')));
+    saved?.();
   };
   const next = (turns.get(note) ?? Promise.resolve())
     .then(() => Promise.race([work(), new Promise<void>((r) => { timer = setTimeout(() => { late = true; r(); }, NOTE_TIMEOUT_MS); })]))
@@ -45,7 +46,8 @@ export interface Noted { readonly added: Promise<void>; gone(): Promise<void> }
 export function noteLeftover(note: LeftoverNote, name: string): Noted {
   let over = false;
   let listed = false;
-  const added = inTurn(note, (names) => { if (over) return names; listed = true; return [...names, name]; }, []);
+  let put = false;
+  const added = inTurn(note, (names) => { if (over) return names; put = true; return [...names, name]; }, [], () => { listed = put; });
   return {
     added,
     gone: () => { if (over) return Promise.resolve(); over = true; return inTurn(note, (names) => (listed ? without(names, [name]) : names), null); },

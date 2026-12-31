@@ -18,6 +18,8 @@ export interface ActivityEntry {
   id: string; at: string; action: string; actor: ActivityActor; subject?: ActivitySubject; role?: 'owner' | 'caregiver' | 'member' | 'viewer';
   /** Set only on an entry that names a report (S5-B9): the report as the reader can read it now. The person is `subject`. */
   document?: ActivityDocumentView;
+  /** The actor's own emergency card. */
+  own?: true;
 }
 export interface ActivityScreenProps {
   /** Labelled Back, for a screen that is not a tab root. */
@@ -43,6 +45,7 @@ export function ActivityScreen(p: ActivityScreenProps) {
     if (e.action === 'join') return t('activity.join', { actor });
     if (e.action === 'consent_withdraw') return t('activity.consentWithdraw', { actor });
     if (e.action === 'consent_undo') return t('activity.consentUndo', { actor });
+    if (e.action === 'emergency_edit') return e.own ? t('activity.emergencySavedOwn', { actor }) : t('activity.emergencySaved', { actor, name: subject });
     if (e.action === 'export') return t('activity.export', { actor }); // written before the file is made, so it says "started" (STORY-087)
     if (e.action === 'export_saved') return t('activity.exportSaved', { actor });
     if (e.action === 'handover') return t('activity.handover', { actor });
@@ -64,14 +67,14 @@ export function ActivityScreen(p: ActivityScreenProps) {
     if (r.link === 'report') {
       return (
         <li key={e.id} className="person-row" data-testid={`activity-entry-${e.id}`}>
-          <a className="activity-link" href={path} data-testid={`activity-link-${e.id}`} onClick={(ev) => { rememberFocus(`activity-link-${e.id}`); if (p.onOpenReport) { ev.preventDefault(); p.onOpenReport(doc.id, e.id); } else onLinkClick(path)(ev); }}>{r.text}</a> <span className="note">{date}</span>
+          <a className="activity-link" href={path} data-testid={`activity-link-${e.id}`} onClick={(ev) => { rememberFocus(`activity-link-${e.id}`); if (p.onOpenReport) { ev.preventDefault(); p.onOpenReport(doc.id, e.id); } else onLinkClick(path)(ev); }}>{r.text}</a> <span className="note activity-date">{date}</span>
           <RowChevron />
         </li>
       );
     }
     return (
       <li key={e.id} className="person-row" data-testid={`activity-entry-${e.id}`}>
-        <span>{r.text}</span> <span className="note">{date}</span>
+        <span>{r.text}</span> <span className="note activity-date">{date}</span>
         {r.link === 'deleted' ? <> <span className="chip activity-deleted" data-testid={`activity-deleted-${e.id}`}><span aria-hidden="true">{CROSS}</span>{t('activity.deleted')}</span></> : null}
       </li>
     );
@@ -90,7 +93,7 @@ export function ActivityScreen(p: ActivityScreenProps) {
         <ul className="rows">
           {sorted.map((e) => e.document ? reportEntry(e, e.document) : (
             <li key={e.id} className="person-row" data-testid={`activity-entry-${e.id}`}>
-              <span>{sentence(e)}</span> <span className="note">{formatDate(todayInIndia(new Date(e.at)))}</span>
+              <span>{sentence(e)}</span> <span className="note activity-date">{formatDate(todayInIndia(new Date(e.at)))}</span>
             </li>
           ))}
         </ul>

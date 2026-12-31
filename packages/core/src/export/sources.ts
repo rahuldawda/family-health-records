@@ -74,7 +74,7 @@ const signDownload: SignLink = async (documentId, { base, token, publishableKey,
 };
 
 /** `signal`: ends every request of this export, a download included (a download has no time limit), so that Stop leaves nothing running. */
-export function createExportSource(o: BackendOptions, getToken: () => Promise<string | null>, signLink: SignLink = signDownload, signal?: AbortSignal): Pick<ExportPorts, 'source' | 'openFile'> & { lastFamilyExport(): Promise<string | null> } {
+export function createExportSource(o: BackendOptions, getToken: () => Promise<string | null>, signLink: SignLink = signDownload, signal?: AbortSignal): Pick<ExportPorts, 'source' | 'openFile'> & { lastFamilyExport(): Promise<string | null | undefined> } {
   let end = o.url.length;
   while (end > 0 && o.url.charCodeAt(end - 1) === 47) end--;
   const base = o.url.slice(0, end);
@@ -132,10 +132,14 @@ export function createExportSource(o: BackendOptions, getToken: () => Promise<st
       if (!res.ok) throw new Error('download_failed');
       return bodyChunks(res);
     },
-    /** When a family export was last saved, as the log shows it (ISO time), or null. An export that was only started (`export`) does not count (STORY-087 AC11). */
-    async lastFamilyExport(): Promise<string | null> {
-      const [r] = await rows('activity_log?select=at&action=eq.export_saved&order=at.desc&limit=1').catch(() => []);
-      return r && typeof r.at === 'string' ? r.at : null;
+    /** When a family export was last saved, as the log shows it (ISO time); null when the log has none (it keeps 12 months); undefined when that could not be read, which is never "none".
+     *  An export that was only started (`export`) does not count (STORY-087 AC11). */
+    async lastFamilyExport(): Promise<string | null | undefined> {
+      try {
+        const [r] = await rows('activity_log?select=at&action=eq.export_saved&order=at.desc&limit=1');
+        if (!r) return null;
+        return typeof r.at === 'string' ? r.at : undefined;
+      } catch { return undefined; }
     },
   };
 }
