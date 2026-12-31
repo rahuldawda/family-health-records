@@ -23,19 +23,27 @@ export function ExportFlow({ scope, source, family, token, saf, note, online, ba
 }) {
   const { t } = useTranslation();
   const [view, setView] = useState<ExportView>({ k: 'idle' });
-  const [last, setLast] = useState<string | null>(null);
+  const [last, setLast] = useState<string | null | undefined>(undefined); // undefined: not known (yet), which is not "none"
+  const [lastFailed, setLastFailed] = useState(false);
   const [asking, setAsking] = useState(false);
   const current = useRef<Run | null>(null);
   const [inHand, setInHand] = useState(false); // from the press: a screen in its place would throw the file away unasked, and later the result unread
   useUnsavedWork(inHand || view.k !== 'idle');
   const fresh = useRef(source);
 
+  // Read again when the connection is back, as long as it is not known; the "could not check" line stays until the answer.
+  const known = last !== undefined;
   useEffect(() => {
-    if (scope !== 'family') return;
+    if (scope !== 'family' || known) return;
+    if (online === false) { setLastFailed(true); return; }
     let live = true;
-    void fresh.current(scope).lastFamilyExport().then((at) => { if (live) setLast(at); });
+    void fresh.current(scope).lastFamilyExport().then((at) => {
+      if (!live) return;
+      if (at === undefined) setLastFailed(true);
+      else setLast((now) => now ?? at); // a slow answer does not take back the export that was saved meanwhile
+    });
     return () => { live = false; };
-  }, [scope]);
+  }, [scope, online, known]);
 
   useEffect(() => {
     if (!backRef) return;
@@ -124,7 +132,7 @@ export function ExportFlow({ scope, source, family, token, saf, note, online, ba
 
   return (
     <>
-      <ExportScreen scope={scope} view={view} lastExport={last} online={online} onStart={() => void start()} onBack={onBack} />
+      <ExportScreen scope={scope} view={view} lastExport={last} lastFailed={lastFailed} online={online} onStart={() => void start()} onBack={onBack} />
       {asking ? (
         <Sheet onClose={() => setAsking(false)}>
           <Heading testID="export-stop-title">{t('export.stopTitle')}</Heading>

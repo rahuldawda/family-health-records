@@ -80,6 +80,8 @@ export interface ActivityEntryView {
   id: string; at: string; action: string; actor: ActivityActorView; subject?: { name: string } | { hidden: true } | null; role?: RoleWord;
   /** Set only on an entry that names a report (`document_id`): the report as the reader can read it now (S5-B9). Absent on membership entries. */
   document?: ActivityDocumentView;
+  /** Set on a saved emergency card (`emergency_edit`) that is the actor's own: told by the person's id, never by the name. */
+  own?: true;
 }
 /** `present`: readable and not in Trash (its type is given). `deleted`: in Trash, purged, or not readable by this reader: the type is then null ("a report"). */
 export interface ActivityDocumentView { id: string; type: string | null; state: 'present' | 'deleted' }
@@ -87,6 +89,8 @@ export interface ActivityDocumentView { id: string; type: string | null; state: 
 export interface ActivityReportContext {
   personName: (profileId: string) => string | null;
   reports: ReadonlyMap<string, { typeKey: string; trashed: boolean }>;
+  /** The own profile of an account the reader can see. */
+  ownProfileOf?: (accountId: string) => string | null;
 }
 const ROLES: RoleWord[] = ['owner', 'caregiver', 'member', 'viewer'];
 
@@ -98,9 +102,10 @@ export function buildActivity(rows: ActivityRowRaw[], nameOfAccount: (accountId:
     const targetName = r.target_account_id ? nameOfAccount(r.target_account_id) : null;
     const doc = r.document_id && reports ? documentView(r.document_id, r.profile_id ?? null, reports) : undefined;
     // An entry about a report names the person the report is for (hidden when the reader cannot see them), not an account.
-    const subject = doc ? (doc.person ? { name: doc.person } : { hidden: true as const }) : r.target_account_id ? (targetName ? { name: targetName } : { hidden: true as const }) : null;
+    const card = r.action === 'emergency_edit' && r.profile_id ? { person: reports?.personName(r.profile_id) ?? null, own: actor.kind === 'member' && reports?.ownProfileOf?.(r.actor_account_id ?? '') === r.profile_id } : null;
+    const subject = card ? (card.person ? { name: card.person } : { hidden: true as const }) : doc ? (doc.person ? { name: doc.person } : { hidden: true as const }) : r.target_account_id ? (targetName ? { name: targetName } : { hidden: true as const }) : null;
     const role = ROLES.find((x) => x === r.new_role);
-    return { id: r.id, at: r.at, action: r.action, actor, subject, ...(role ? { role } : {}), ...(doc ? { document: doc.document } : {}) };
+    return { id: r.id, at: r.at, action: r.action, actor, subject, ...(role ? { role } : {}), ...(doc ? { document: doc.document } : {}), ...(card?.own ? { own: true as const } : {}) };
   });
 }
 

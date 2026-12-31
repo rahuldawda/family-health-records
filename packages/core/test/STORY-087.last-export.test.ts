@@ -15,6 +15,15 @@ describe('STORY-087 AC11 the last export', () => {
     const source = createExportSource(options((u) => Response.json(new URL(u).searchParams.get('action') === 'eq.export' ? [{ at: '2026-12-30T10:00:00Z' }] : []), []), async () => 't');
     expect(await source.lastFamilyExport()).toBeNull();
   });
+  it.each<[string, () => Response, string | null]>([
+    ['the server fails', () => new Response(null, { status: 500 }), 't'],
+    ['the phone is offline', () => { throw new TypeError('Failed to fetch'); }, 't'],
+    ['the session has ended', () => Response.json([]), null],
+    ['the answer is not a list', () => Response.json({}), 't'],
+    ['the row has no time', () => Response.json([{ at: null }]), 't'],
+  ])('STORY-087 AC11 when %s it is not known, which is not the same as none', async (_when, answer, token) => {
+    expect(await createExportSource(options(answer, []), async () => token).lastFamilyExport()).toBeUndefined();
+  });
   it.each([[3, 0, true], [2, 1, true], [0, 0, true], [0, 3, false]])('STORY-087 AC11 %i reports in the file and %i missing: a copy? %s', (files, missing, copy) => {
     expect(isSavedCopy({ files, missing: Array.from({ length: missing }, () => ({ document_id: 'd' })) })).toBe(copy);
   });

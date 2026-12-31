@@ -9,7 +9,9 @@ export interface ExportScreenProps {
   scope: 'mine' | 'family';
   view: ExportView;
   /** The owner's last family export, ISO time; null when there is none or it is not known. Family only. */
+  /** The time of the last saved family export; null: the server has none in the 12 months its log keeps; undefined: not known (`lastFailed` says whether it is still being read). */
   lastExport?: string | null;
+  lastFailed?: boolean;
   /** Whether the phone is online. Undefined counts as online. Offline: "Needs a connection" and the button is off, before the folder picker opens. */
   online?: boolean;
   onStart: () => void;
@@ -17,7 +19,7 @@ export interface ExportScreenProps {
 }
 
 /** CN-6 Download my data (scope "mine") and SC-6 Export everything I can see (scope "family"), Android. Words carry every state; the button is the main action. */
-export function ExportScreen({ scope, view, lastExport, online = true, onStart, onBack }: ExportScreenProps) {
+export function ExportScreen({ scope, view, lastExport, lastFailed, online = true, onStart, onBack }: ExportScreenProps) {
   const { t } = useTranslation();
   const running = view.k === 'running';
   const partial = view.k === 'done' && view.missing > 0;
@@ -58,7 +60,8 @@ export function ExportScreen({ scope, view, lastExport, online = true, onStart, 
       <Body>{scope === 'family' ? t('export.bodyFamilyPhone') : t('export.bodyMinePhone')}</Body>
       {scope === 'family' ? (
         <>
-          <Body testID="export-last">{lastExport ? t('export.last', { date: formatDate(lastExport) }) : t('export.lastNever')}</Body>
+          <Body testID="export-last">{lastExport ? t('export.last', { date: formatDate(lastExport) }) : lastExport === null ? t('export.lastNever') : lastFailed ? t('export.lastUnknown') : t('export.lastChecking')}</Body>
+          {lastExport === null ? <Body testID="export-habit">{t('export.habit')}</Body> : null}
           {exportIsDue(lastExport, new Date()) ? <Body testID="export-due">{t('export.due')}</Body> : null}
         </>
       ) : <Body muted>{t('export.noteMine')}</Body>}

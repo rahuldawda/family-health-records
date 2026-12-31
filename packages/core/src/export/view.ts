@@ -23,7 +23,7 @@ export function throttleProgress(emit: (p: { done: number; total: number }) => v
 const DAY_MS = 86_400_000;
 const days = (iso: string) => Date.parse(`${iso}T00:00:00Z`) / DAY_MS;
 
-/** SC-6: once a quarter (90 days, by the Indian calendar day) has passed since the owner's last family export, the screen says it is time again. No last export: no line (the "not yet" line covers it). */
+/** SC-6: once a quarter (90 days, by the Indian calendar day) has passed since the owner's last family export, the screen says it is time again. No last export: no such line, because it may never have been made; the screen asks for one every 3 months then. */
 export function exportIsDue(lastIso: string | null | undefined, now: Date): boolean {
   if (!lastIso) return false;
   const last = new Date(lastIso);

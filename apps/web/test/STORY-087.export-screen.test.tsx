@@ -18,7 +18,7 @@ describe('STORY-087 CN-6 and SC-6 export screen (web)', () => {
   });
   it('STORY-087 SC-6 family: Export button and the Last export line', () => {
     expect(render({ scope: 'family', lastExport: '2026-09-12T10:00:00Z' })).toMatch(/Last export: 12 Sep/);
-    expect(render({ scope: 'family', lastExport: null })).toContain('You have not exported yet.');
+    expect(render({ scope: 'family', lastExport: null })).toContain('No saved export in the last 12 months.');
   });
   it('STORY-087 AC6 progress in words and numbers, with the keep-open line; the main button says it is working and is aria-disabled, not disabled (focus stays)', () => {
     const html = render({ view: { k: 'running', done: 11, total: 200 } });

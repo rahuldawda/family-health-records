@@ -159,6 +159,14 @@ describe('STORY-087 the note of files that may be half written', () => {
     const next = noteLeftover(note, NO_NAME); await next.added; expect(s.kept).toBe(`${NO_NAME}\n${NO_NAME}`);
     await next.gone(); await next.gone(); expect(s.kept).toBe(NO_NAME);
   });
+  it('STORY-087 when the store refuses to add a name, the export that ends takes out no older file, also when both have no name', async () => {
+    const { s, note } = store(NO_NAME); const write = note.write;
+    note.write = async () => { throw new Error('refused'); };
+    const mine = noteLeftover(note, NO_NAME); await mine.added;
+    note.write = write;
+    await mine.gone();
+    expect(s.kept).toBe(NO_NAME);
+  });
   it('STORY-087 at the next start every name is shown once, the count holds the files without a name too, and OK clears them', async () => {
     const { s, note } = store(`a.zip\n${NO_NAME}\nb.zip\na.zip`);
     const draw = () => runner.current!.settle(ExportLeftoverNotice, { note, show: true });

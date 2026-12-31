@@ -14,8 +14,8 @@ describe('STORY-101 activity labels', () => {
   it('STORY-101 consent_withdraw reads "Olive Owner withdrew consent for a person" and does not name the profile', () => {
     expect(row('consent_withdraw', { hidden: true })).toContain('Olive Owner withdrew consent for a person');
   });
-  it('STORY-101 consent_undo reads "Olive Owner undid a withdrawal"', () => {
-    expect(row('consent_undo')).toContain('Olive Owner undid a withdrawal');
+  it('STORY-101 consent_undo reads "Olive Owner undid a consent withdrawal"', () => {
+    expect(row('consent_undo')).toContain('Olive Owner undid a consent withdrawal');
   });
   it('STORY-101 an unknown action is a plain sentence, not blank and not the raw word', () => {
     const r = row('some_future_action');

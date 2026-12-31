@@ -13,7 +13,7 @@ test('STORY-087 AC11 an export that failed leaves no "Last export" on the next v
   await signInAs(page, 'owner');
   await openPrivacy(page);
   await openExport(page, 'family');
-  await expect(page.getByText('You have not exported yet.')).toBeVisible();
+  await expect(page.getByText('No saved export in the last 12 months.')).toBeVisible();
 
   // the server refuses the links to the files: the export was started, and there is no file
   await page.route('**/functions/v1/sign-export', (route) => route.fulfill({ status: 503, contentType: 'application/json', body: '{}' }));
@@ -28,7 +28,7 @@ test('STORY-087 AC11 an export that failed leaves no "Last export" on the next v
   const lastRead = page.waitForResponse((r) => r.url().includes('/rest/v1/activity_log') && r.url().includes('export_saved'));
   await openExport(page, 'family');
   expect(await (await lastRead).json()).toEqual([]);
-  await expect(page.getByText('You have not exported yet.')).toBeVisible();
+  await expect(page.getByText('No saved export in the last 12 months.')).toBeVisible();
   await expect(page.getByTestId('export-last')).toHaveCount(0);
 
   await startAndDownload(page);

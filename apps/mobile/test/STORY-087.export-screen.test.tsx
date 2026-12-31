@@ -21,7 +21,7 @@ describe('STORY-087 CN-6 and SC-6 export screen (Android)', () => {
     expect(html).toMatch(/data-testid="export-start"/);
   });
   it('STORY-087 SC-6 family: Last export line', () => {
-    expect(render({ scope: 'family', lastExport: null })).toContain('You have not exported yet.');
+    expect(render({ scope: 'family', lastExport: null })).toContain('No saved export in the last 12 months.');
     expect(render({ scope: 'family', lastExport: '2026-09-12T10:00:00Z' })).toMatch(/Last export: 12 Sep/);
   });
   it('STORY-087 AC6 progress in words and numbers', () => {

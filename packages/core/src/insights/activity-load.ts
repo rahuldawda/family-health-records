@@ -10,6 +10,6 @@ export async function loadActivityPage(api: FamilyApi, token: string, f: FamilyV
   const states = ids.length > 0 ? await api.loadReportStates(token, ids) : null;
   if (states && !states.ok) return states;
   const names = new Map(f.people.map((p) => [p.id, p.name]));
-  const entries = buildActivity(r.rows, f.nameOfAccount, { personName: (id) => names.get(id) ?? null, reports: states?.states ?? new Map() });
+  const entries = buildActivity(r.rows, f.nameOfAccount, { personName: (id) => names.get(id) ?? null, reports: states?.states ?? new Map(), ownProfileOf: f.ownProfileOf });
   return { ok: true, entries, hasMore: r.hasMore, last: r.rows[r.rows.length - 1]?.at };
 }

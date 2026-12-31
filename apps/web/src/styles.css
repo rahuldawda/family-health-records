@@ -72,6 +72,8 @@ html[data-ui-mode='calm'] .page-title.page-title--long { font-size: clamp(var(--
 .block { margin-top: var(--space-5); padding: var(--space-4); border-radius: var(--radius-md); background: var(--color-surface-container); }
 .step { margin: 0 0 var(--space-2); color: var(--color-on-surface-variant); font-weight: 500; }
 .note { color: var(--color-on-surface-variant); }
+/* Activity: the date has a line of its own, so it never breaks after the day. */
+.activity-date { display: block; }
 .list { padding-inline-start: var(--space-5); }
 .list li { margin-bottom: var(--space-3); }
 .error-text { color: var(--color-error); }

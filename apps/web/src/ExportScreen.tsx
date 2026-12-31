@@ -9,7 +9,9 @@ export interface ExportScreenProps {
   view: ExportView;
   online: boolean;
   /** The owner's last family export, ISO time; null when there is none or it is not known. Family only. */
+  /** The time of the last saved family export; null: the server has none in the 12 months its log keeps; undefined: not known (`lastFailed` says whether it is still being read). */
   lastExport?: string | null;
+  lastFailed?: boolean;
   /** The browser cannot write straight to disk, so the whole file is held in memory until it is saved. */
   bufferWarning?: boolean;
   onStart: () => void;
@@ -17,7 +19,7 @@ export interface ExportScreenProps {
 }
 
 /** CN-6 Download my data (scope "mine") and SC-6 Export everything I can see (scope "family"), web. Words, not colour or motion, carry every state. */
-export function ExportScreen({ scope, view, online, lastExport, bufferWarning, onStart, onBack }: ExportScreenProps) {
+export function ExportScreen({ scope, view, online, lastExport, lastFailed, bufferWarning, onStart, onBack }: ExportScreenProps) {
   const { t } = useTranslation();
   const running = view.k === 'running';
   const partial = view.k === 'done' && view.missing > 0;
@@ -67,7 +69,8 @@ export function ExportScreen({ scope, view, online, lastExport, bufferWarning, o
       <p>{scope === 'family' ? t('export.bodyFamily') : t('export.bodyMine')}</p>
       {scope === 'family' ? (
         <>
-          {lastExport ? <p data-testid="export-last">{t('export.last', { date: formatDate(lastExport) })}</p> : <p>{t('export.lastNever')}</p>}
+          {lastExport ? <p data-testid="export-last">{t('export.last', { date: formatDate(lastExport) })}</p> : <p>{lastExport === null ? t('export.lastNever') : lastFailed ? t('export.lastUnknown') : t('export.lastChecking')}</p>}
+          {lastExport === null ? <p data-testid="export-habit">{t('export.habit')}</p> : null}
           {exportIsDue(lastExport, new Date()) ? <p data-testid="export-due">{t('export.due')}</p> : null}
         </>
       ) : <p className="note" data-testid="export-note-others">{t('export.noteMine')}</p>}

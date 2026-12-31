@@ -9,6 +9,7 @@ import { Body, Button, Group, Screen, Title, BackButton, useColors, useScale } f
 
 // Decorative marks; the words beside them carry the meaning.
 const CROSS = '\u2715';
+const NEWLINE = '\n';
 
 export type ActivityActor = { kind: 'member'; name: string } | { kind: 'former' } | { kind: 'system' };
 export type ActivitySubject = { name: string } | { hidden: true } | null;
@@ -16,6 +17,8 @@ export interface ActivityEntry {
   id: string; at: string; action: string; actor: ActivityActor; subject?: ActivitySubject; role?: 'owner' | 'caregiver' | 'member' | 'viewer';
   /** Set only on an entry that names a report (S5-B9): the report as the reader can read it now. The person is `subject`. */
   document?: ActivityDocumentView;
+  /** The actor's own emergency card. */
+  own?: true;
 }
 export interface ActivityScreenProps {
   /** Labelled Back, for a screen that is not a tab root. */
@@ -43,6 +46,7 @@ export function ActivityScreen(p: ActivityScreenProps) {
     if (e.action === 'join') return t('activity.join', { actor });
     if (e.action === 'consent_withdraw') return t('activity.consentWithdraw', { actor });
     if (e.action === 'consent_undo') return t('activity.consentUndo', { actor });
+    if (e.action === 'emergency_edit') return e.own ? t('activity.emergencySavedOwn', { actor }) : t('activity.emergencySaved', { actor, name: subject });
     if (e.action === 'export') return t('activity.export', { actor }); // written before the file is made, so it says "started" (STORY-087)
     if (e.action === 'export_saved') return t('activity.exportSaved', { actor });
     if (e.action === 'handover') return t('activity.handover', { actor });
@@ -64,6 +68,8 @@ export function ActivityScreen(p: ActivityScreenProps) {
     const h = n ? findNodeHandle(n) : null;
     if (h) setTimeout(() => AccessibilityInfo.setAccessibilityFocus(h), 100);
   }, [status, sorted.length]);
+  /** The date on a line of its own, muted, in the same Text as the sentence: TalkBack has one stop for the entry. */
+  const dated = (date: string) => <Text style={{ color: c.onSurfaceVariant }}>{NEWLINE}{date}</Text>;
   const actorOf = (e: ActivityEntry): string => (e.actor.kind === 'member' ? e.actor.name : e.actor.kind === 'former' ? t('activity.former') : t('activity.system'));
   const reportEntry = (e: ActivityEntry, doc: ActivityDocumentView) => {
     const person = e.subject && 'name' in e.subject ? e.subject.name : null;
@@ -76,7 +82,7 @@ export function ActivityScreen(p: ActivityScreenProps) {
       return (
         <View key={e.id} testID={`activity-entry-${e.id}`}>
           <Pressable ref={(n) => { links.current.set(e.id, n); }} testID={`activity-link-${e.id}`} accessibilityRole="button" accessibilityLabel={`${r.text} ${date}`} onPress={() => open(doc.id, e.id)} style={{ minHeight: 72, flexDirection: 'row', alignItems: 'center', paddingHorizontal: space[4], paddingVertical: space[3] }}>
-            <Text style={[sc.body, { flex: 1, color: c.primary, textDecorationLine: 'underline' }]}>{r.text} {date}</Text>
+            <Text style={[sc.body, { flex: 1 }]}><Text style={{ color: c.primary, textDecorationLine: 'underline' }}>{r.text}</Text>{dated(date)}</Text>
             <View testID="row-chevron" importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ width: 10, height: 10, marginLeft: space[3], borderTopWidth: 2, borderRightWidth: 2, borderColor: c.onSurfaceVariant, transform: [{ rotate: '45deg' }] }} />
           </Pressable>
         </View>
@@ -84,7 +90,7 @@ export function ActivityScreen(p: ActivityScreenProps) {
     }
     return (
       <View key={e.id} testID={`activity-entry-${e.id}`} style={{ minHeight: 72, justifyContent: 'center', paddingHorizontal: space[4], paddingTop: space[4] }}>
-        <Body>{r.text} {date}</Body>
+        <Body>{r.text}{dated(date)}</Body>
         {r.link === 'deleted' ? <IconLine icon={CROSS} testID={`activity-deleted-${e.id}`} style={[sc.body, { color: c.onSurfaceVariant, marginBottom: space[2] }]}>{t('activity.deleted')}</IconLine> : null}
       </View>
     );
@@ -98,7 +104,7 @@ export function ActivityScreen(p: ActivityScreenProps) {
       {status === 'idle' && sorted.length === 0 ? <Body testID="activity-empty" muted>{t('activity.empty')}</Body> : null}
       {status === 'idle' || status === 'loading' ? <Group>{sorted.map((e) => e.document ? reportEntry(e, e.document) : (
         <View key={e.id} testID={`activity-entry-${e.id}`} style={{ minHeight: 72, justifyContent: 'center', paddingHorizontal: space[4], paddingTop: space[4] }}>
-          <Body>{sentence(e)} {formatDate(todayInIndia(new Date(e.at)))}</Body>
+          <Body>{sentence(e)}{dated(formatDate(todayInIndia(new Date(e.at))))}</Body>
         </View>
       ))}</Group> : null}
       {p.hasMore ? <Button kind="outlined" testID="activity-more" label={t('activity.more')} onPress={p.onLoadMore} /> : null}
