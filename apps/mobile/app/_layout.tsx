@@ -7,6 +7,7 @@ import { I18nextProvider } from 'react-i18next';
 import { createI18n } from '@fhr/i18n';
 import { AppearanceProvider, AppearanceState, AppearanceStatusBar, useColors } from '../src/appearance.tsx';
 import { ErrorBoundary } from '../src/ErrorBoundary.tsx';
+import { StatusBarShade } from '../src/StatusBarShade.tsx';
 
 // Device language comes from expo-localization; en-XA (pseudo-locale) is set per app in the smoke test.
 const i18n = createI18n({ locale: getLocales()[0]?.languageTag ?? 'en', isDev: __DEV__ });
@@ -33,6 +34,7 @@ export default function RootLayout() {
           {/* The surface colour behind every screen avoids a light flash in dark mode. */}
           <Screens />
           </ErrorBoundary>
+          <StatusBarShade />
           {process.env.EXPO_PUBLIC_E2E_STANDIN === '1' ? <PlacedAppearanceState id="appearance-state" /> : null}
         </I18nextProvider>
       </SafeAreaProvider>

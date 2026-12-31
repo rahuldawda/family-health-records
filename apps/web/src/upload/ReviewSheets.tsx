@@ -90,19 +90,19 @@ export function PeopleSheet({ people, onlyId, current, onPick, onClose, skipRetu
   return (
     <Sheet testId="upload-person-sheet" labelledBy="upload-person-sheet-title" onClose={onClose} returnTo={returnTo} skipReturn={skipReturn}>
       <h2 id="upload-person-sheet-title">{t('upload.personTitle')}</h2>
-      <ul className="upload-people" role="radiogroup" aria-labelledby="upload-person-sheet-title">
+      <div className="upload-people" role="radiogroup" aria-labelledby="upload-person-sheet-title">
         {people.map((x) => {
           const off = x.waiting === true || (limited && x.id !== onlyId);
           return (
-            <li key={x.id}>
+            <div key={x.id}>
               <label className="upload-person">
                 <input type="radio" name="upload-person-sheet" data-testid={`upload-person-${x.id}`} checked={sel === x.id} disabled={off} aria-disabled={off ? true : undefined} onChange={() => setSel(x.id)} />
                 <span className="upload-person-text"><strong>{x.name}{x.isYou ? <> {t('family.list.you')}</> : null}</strong>{x.waiting ? <span className="note">{t('upload.personNeedsConsent')}</span> : null}</span>
               </label>
-            </li>
+            </div>
           );
         })}
-      </ul>
+      </div>
       {limited ? <p className="note">{t('upload.personOnlyYou')}</p> : null}
       <button type="button" className="btn btn-primary upload-save" data-testid="upload-continue" onClick={() => onPick(sel)}>{t('upload.personContinue')}</button>
       <button type="button" className="btn btn-text upload-text-button" data-testid="upload-people-close" onClick={onClose}>{t('upload.cancel')}</button>
