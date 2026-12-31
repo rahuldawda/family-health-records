@@ -51,10 +51,10 @@ AUTH_CONTAINER=${AUTH_CONTAINER:-supabase_auth_family-health-records}
 NETWORK=${NETWORK:-supabase_network_family-health-records}
 label=$(docker inspect -f '{{index .Config.Labels "com.supabase.cli.project"}}|{{.Config.Image}}' "$AUTH_CONTAINER" 2>/dev/null || true)
 case "$label" in
-  # the Supabase CLI pulls the Auth image from Docker Hub locally and from public.ecr.aws on GitHub runners; nothing broader is accepted
-  family-health-records\|supabase/gotrue:*|family-health-records\|public.ecr.aws/supabase/gotrue:*) ;;
+  # the three names the Supabase CLI has built in for the Auth image: public.ecr.aws first, ghcr.io/supabase when that refuses, Docker Hub last (job 163781200602); nothing broader is accepted
+  family-health-records\|supabase/gotrue:*|family-health-records\|public.ecr.aws/supabase/gotrue:*|family-health-records\|ghcr.io/supabase/gotrue:*) ;;
   # the local loop's per-worktree stack (scripts/ci/test-local.sh, project id family-health-records-l<8 hex>)
-  family-health-records-l[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]\|supabase/gotrue:*|family-health-records-l[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]\|public.ecr.aws/supabase/gotrue:*) ;;
+  family-health-records-l[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]\|supabase/gotrue:*|family-health-records-l[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]\|public.ecr.aws/supabase/gotrue:*|family-health-records-l[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]\|ghcr.io/supabase/gotrue:*) ;;
   *) echo "refused: $AUTH_CONTAINER is not the local Supabase CLI stack's Auth container" >&2; exit 78 ;;
 esac
 docker network inspect "$NETWORK" >/dev/null 2>&1 || { echo "refused: network $NETWORK not found" >&2; exit 78; }

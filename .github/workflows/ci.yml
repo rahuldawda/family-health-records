@@ -261,6 +261,7 @@ jobs:
           node --test scripts/ci/local-font.test.mjs
           node --test scripts/ci/test-reset.test.mjs
           node --test scripts/ci/supabase-cli-version.test.mjs
+          node --test scripts/ci/image-registries.test.mjs
           node --test scripts/ci/review-places.test.mjs
           node scripts/ci/consent-signoffs.mjs check
       - name: Expo-pinned packages match the Expo SDK (docs/CI.md, "Expo-pinned packages")

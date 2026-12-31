@@ -378,9 +378,11 @@ against the limit after the first run: an evicted entry is only a cache miss.
 `actions/cache/restore` and `actions/cache/save` are used at the same commit as `actions/cache` v6.1.0; that those sub-actions exist at that commit
 was not checked (GitHub was unreachable), so the first run is the proof.
 
-**Option (b), another official registry, is not used.** I looked for a documented way to point CLI 3.7.0 at a different registry and could not verify one:
-supabase.com and the CLI source on GitHub are both unreachable from this session. I did not guess an environment variable.
-**Proposal:** if the cache turns out too big or too fragile, check the CLI's configuration reference for an image-registry setting and re-evaluate.
+**The CLI falls back to other registries by itself (31 Dec 2026).** Read in the installed CLI 3.7.0: for each image it first looks for a local copy, then pulls from `public.ecr.aws/supabase`, then
+`ghcr.io/supabase`, then Docker Hub's `supabase/`, each up to 3 times (4 s and 8 s apart). 3.8.0 is compiled; its log shows the first two in that order. On the first run with 3.8.0 (52902362662) the cache was
+empty and `public.ecr.aws` answered "Data limit exceeded", so two jobs got the images from `ghcr.io`: the seeding job then found "no public.ecr.aws/supabase images", and `guard.sh` refused the Auth container in
+`web-e2e` (job 163781200602). Both now know the three names (`scripts/ci/image-registries.test.mjs`), so a cache with images from any of them is saved and used. No setting is changed: the CLI's own order stays.
+**Open:** if the cache turns out too big or too fragile, check the CLI's configuration reference for an image-registry setting and re-evaluate.
 
 ## Timings (how to measure the 20-minute budget)
 Each job ends with a "Timings" table in its run summary (Actions run page, "Summary"). The `android` table

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Supabase image cache helper (docs/CI.md, "Supabase image cache").
 #   supabase-images.sh seed <tar>   start the full local stack once (pulls every image, with the registry retry of start-supabase.sh), stop it,
-#                                   and `docker save` every public.ecr.aws/supabase/* image and the pinned Node image into <tar>. Prints the size.
+#                                   and `docker save` every supabase image (public.ecr.aws, ghcr.io or Docker Hub) and the pinned Node image into <tar>. Prints the size.
 #   supabase-images.sh load <tar>   `docker load` the tarball, then delete it. Prints the image count.
 # Needs the Supabase CLI on PATH and the job env that supabase start needs (GOOGLE_WEB_CLIENT_ID, SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET).
 set -euo pipefail
@@ -10,8 +10,10 @@ case "${cmd}" in
   seed)
     bash scripts/ci/start-supabase.sh --workdir backend
     supabase stop --no-backup --workdir backend
-    mapfile -t images < <(docker images --format '{{.Repository}}:{{.Tag}}' | grep '^public\.ecr\.aws/supabase/' | sort -u)
-    [ "${#images[@]}" -gt 0 ] || { echo "::error::no public.ecr.aws/supabase images found after supabase start"; exit 1; }
+    # The CLI pulls from public.ecr.aws and, when that fails, the same image from ghcr.io/supabase and then Docker Hub's supabase/ (its built-in list). It looks for a local image
+    # under all three names before it pulls, so an image saved under any of them is used (docs/CI.md, "Supabase image cache").
+    mapfile -t images < <(docker images --format '{{.Repository}}:{{.Tag}}' | grep -E '^((public\.ecr\.aws|ghcr\.io)/)?supabase/' | sort -u)
+    [ "${#images[@]}" -gt 0 ] || { echo "::error::no supabase images found after supabase start"; exit 1; }
     # the pinned Node image goes into the same tarball, so no later job pulls it from Docker Hub (scripts/ci/node-image.sh)
     if node_tag="$(bash "$(dirname "${BASH_SOURCE[0]}")/node-image.sh")"; then images+=("${node_tag}"); else echo "::warning title=Node image not cached::the jobs pull it themselves"; fi
     docker save -o "${tar}" "${images[@]}"
