@@ -120,7 +120,7 @@ Do this only with the team lead, after something has gone wrong with the live da
    - Never cancel a deletion by hand in the database from day 7 on: its marker stays, and a restore would delete that account. If it was done, delete every version of
      that marker in the Backblaze console before the replay.
    - **The replay does not redo everything.** Other changes made after the copy was taken come back undone: a consent withdrawal that had not yet reached day 7 (the
-     managed person looks consented again), a removed member, a revoked invite, an item deleted for good from Trash, a change of role or owner. The team lead asks the
+     managed person looks consented again), a login moved to a new Google account (`docs/ops/NEW_GOOGLE_ACCOUNT.md`), a removed member, a revoked invite, an item deleted for good from Trash, a change of role or owner. The team lead asks the
      owner what was changed since the date of the copy and redoes each one before reopening.
    - **Nothing closes the app by itself.** From step 3 until the restore is finished, the owner tells the family not to open it.
 7. **Rotate secrets:** change the database password, `JOB_SECRET`, and any key that might have

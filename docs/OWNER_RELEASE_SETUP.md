@@ -80,7 +80,8 @@ the repository. Run the commands below in PowerShell 7, in the repository folder
    - `R2_ROUTING_THRESHOLD_BYTES` = `9000000000`
    - `B2_TOMBSTONE_BUCKET` = `db-backups`, `B2_TOMBSTONE_KEY_ID`, `B2_TOMBSTONE_APPLICATION_KEY`
 2. Authentication, Providers, Google: on, paste the client ID and secret. Turn **off**: Email, Phone, Anonymous, "Skip nonce
-   checks", "Allow users without an email", manual linking. Keep sign-ups **on**.
+   checks", "Allow users without an email", manual linking. Keep sign-ups **on**, and keep "Confirm email" **on** (it is with the
+   Email settings; if you can only see it while Email is on, set it first, then turn Email off).
 3. Authentication, Hooks: **Before User Created** on, Postgres function `public.hook_before_user_created`.
    Take a screenshot of 2 and 3 with no keys visible (release gate G26).
 4. Copy for group 6: Connect, **Session pooler** string, with your database password in place of `[YOUR-PASSWORD]`

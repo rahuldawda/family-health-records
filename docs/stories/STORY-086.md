@@ -17,6 +17,7 @@ Mechanism (ADR-003): the Before User Created hook (listed for the Free plan on h
 6. **Given** an existing member signs in again, **then** no claim is needed (the hook only runs for new users). *(contract: same file)*
 7. **Given** the hook errors or times out, **then** sign-up fails closed (no user created). *(contract: same file)*
 8. **Given** the very first owner of a new family, **then** they are created by an admin bootstrap script run by the owner, not by a public sign-up path. *(integration: `backend/supabase/functions/tests/STORY-086.bootstrap.test.ts`)*
+9. **Given** a member, **when** another Google account signs in with the member's email address, or is added to the login from a session of the member, **then** it is refused and gets no session, and the member's login stays as it was; the same Google account with a new address still gets in. A person who moved to a new Google account is switched over by the operator (`docs/ops/NEW_GOOGLE_ACCOUNT.md`). *(contract: `backend/supabase/functions/tests/STORY-086.one-google-account.int.test.ts`; pgTAP: `backend/supabase/tests/STORY-086_one_google_account.test.sql`; the hosted setting: `ops/test/STORY-086.auth-settings.test.ts`)*
 
 ## Edge cases
 - Empty: not applicable.
