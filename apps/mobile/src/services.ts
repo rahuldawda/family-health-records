@@ -39,13 +39,13 @@ export const summaryApi = createSummaryApi({
   url: process.env.EXPO_PUBLIC_SUPABASE_URL ?? '',
   publishableKey: process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? '',
 });
-/** STORY-087: reads, signed links and file downloads of the data export, as the signed-in account. */
-export const exportSource = (scope: 'mine' | 'family') => createExportSource({
+/** STORY-087: reads, signed links and file downloads of the data export, as the signed-in account. `signal` ends them all (Stop). */
+export const exportSource = (scope: 'mine' | 'family', signal?: AbortSignal) => createExportSource({
   url: process.env.EXPO_PUBLIC_SUPABASE_URL ?? '',
   publishableKey: process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? '',
   // core asks for `cache: 'no-store'` on the file download; React Native's fetch would add `_=<time>` to the signed link and break its signature (plain-get-fetch.ts)
   fetchFn: withoutCacheOption((input, init) => fetch(input, init)),
-}, async () => (await supabase.auth.getSession()).data.session?.access_token ?? null, scope === 'family' ? createSignExport() : undefined);
+}, async () => (await supabase.auth.getSession()).data.session?.access_token ?? null, scope === 'family' ? createSignExport() : undefined, signal);
 /** The system "Save to" folder picker (Storage Access Framework): no default shared folder, no storage permission. */
 export const saf: SafApi = { pickDirectory: async () => Directory.pickDirectoryAsync() };
 export const google = createMobileGoogleAdapter();
