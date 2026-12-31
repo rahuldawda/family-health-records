@@ -14,21 +14,35 @@ const GLOBAL_OBJECTS = ['globalThis', 'window', 'self', 'global'];
 const CONSOLE_PROPERTIES = GLOBAL_OBJECTS.map((object) => ({ object, property: 'console', message: 'Log through the logger, never console (STORY-096).' }));
 
 // Reading, charting and rewriting a report happens on this device (security review of slices 5 and 6, S5-0a): these three folders of core cannot reach the network, the disk or a process.
-const PURE_CORE = ['packages/core/src/{extraction,insights,pdf}/**/*.ts'];
-// The only files there that ask the server, and only through `apiFetch` (our own origin, no cookie, no referrer). A new one needs the security review.
+const PURE_CORE = ['packages/core/src/{extraction,insights,pdf}/**/*.{ts,tsx,mts,js,mjs}'];
+// The only files there that ask the server, and only through `apiFetch`. It adds time limits; the address, `credentials` and `referrerPolicy` are the caller's. A new file here needs the security review.
 const PURE_CORE_ASKS_SERVER = ['packages/core/src/insights/chart-api.ts', 'packages/core/src/insights/document-info.ts'];
 const NO_NETWORK = 'Report code runs on the device only: no network, disk or process here (docs/security/reviews/slice-5-6-plan.md, S5-0a).';
-const NETWORK_GLOBALS = ['fetch', 'XMLHttpRequest', 'WebSocket', 'EventSource', 'WebTransport', 'RTCPeerConnection', 'navigator', 'importScripts', 'process', 'require'];
-const NODE_REACH = '^(?:node:)?(?:http|https|http2|net|tls|dgram|dns|fs|child_process|worker_threads|undici)(?:/.*)?$';
-// PostgREST's `details` and `hint` can repeat the value that was refused, so the apps never read them (docs/security/S5-A9-plan.md, S5-A11-plan.md).
-const POSTGREST_TEXT = 'PostgREST `details` and `hint` can repeat a health value: never read, log or show them. Use the status and the code. (If this is something else, give it another name.)';
-const postgrestText = [
-  { selector: 'MemberExpression[computed=false][property.name=/^(details|hint)$/]', message: POSTGREST_TEXT },
-  { selector: 'MemberExpression[computed=true][property.value=/^(details|hint)$/]', message: POSTGREST_TEXT },
+const REACH_GLOBALS = [
+  'fetch', 'XMLHttpRequest', 'WebSocket', 'EventSource', 'WebTransport', 'RTCPeerConnection', 'navigator', 'importScripts', 'Worker', 'SharedWorker', 'Image', 'location', 'document',
+  'localStorage', 'sessionStorage', 'indexedDB', 'caches', 'process', 'require', ...GLOBAL_OBJECTS,
 ];
-// In a component, `p.hint` and `props.hint` are the words of a control, not an answer of the server.
-const postgrestTextInComponents = postgrestText.map((r) => ({ ...r, selector: `${r.selector}:not([object.name=/^(p|props)$/])` }));
-const postgrestTextInCore = [...postgrestText, { selector: 'ObjectPattern > Property[key.name=/^(details|hint)$/]', message: POSTGREST_TEXT }];
+// An allow-list: files of our own and the two libraries that open a zip and a PDF. Of our own files, the ones that ask the server may be imported for their types only.
+const OTHER_PACKAGES = { regex: '^(?!\\.\\.?/|fflate$|@cantoo/pdf-lib$)', message: NO_NETWORK };
+const API_FILES = 'backend-api|family-api|update|session|signin|review/(?:api|index)|corrections/(?:api|index)|export/(?:sources|index)';
+const apiFiles = (names) => ({ regex: `^(?:\\.\\./)+(?:(?:index|${names})(?:\\.ts)?)?$`, allowTypeImports: true, message: NO_NETWORK });
+const pureImports = (names) => ({ '@typescript-eslint/no-restricted-imports': ['error', { patterns: [OTHER_PACKAGES, apiFiles(names)] }] });
+const pureSyntax = [
+  { selector: 'ImportExpression:not([source.value=/^[.][.]?[\\/]/])', message: NO_NETWORK },
+  { selector: `ImportExpression[source.value=/^([.][.][\\/])+((index|api-fetch|${API_FILES.replaceAll('?:', '').replaceAll('/', '\\/')})([.]ts)?)?$/]`, message: NO_NETWORK },
+  { selector: 'TSTypeQuery[exprName.name="fetch"]', message: NO_NETWORK }, // a caller's own fetch, handed in
+];
+
+// PostgREST's `details` and `hint` can repeat the value that was refused, so core and the apps never read them (docs/security/S5-A9-plan.md, S5-A11-plan.md). This rule covers these two names only: that an
+// error's `message` or the whole error is not shown or logged is held by the typed logger and the API clients. Edge Functions are left out: `_shared/storage.ts` has a field of its own called `details`.
+const POSTGREST_TEXT = 'PostgREST `details` and `hint` can repeat a health value: never read, log or show them. Use the status and the code. (If this is something else, give it another name.)';
+const DETAILS = ['MemberExpression[computed=false][property.name="details"]', 'MemberExpression[computed=true][property.value="details"]'];
+const HINT = ['MemberExpression[computed=false][property.name="hint"]', 'MemberExpression[computed=true][property.value="hint"]'];
+const TAKEN_APART = 'ObjectPattern > Property:matches([key.name=/^(details|hint)$/], [key.value=/^(details|hint)$/])';
+const guard = (selectors) => selectors.map((selector) => ({ selector, message: POSTGREST_TEXT }));
+const postgrestText = guard([...DETAILS, ...HINT, TAKEN_APART]);
+// In a component `p.hint`, `props.hint` and a parameter `({ hint })` are the words of a control, not an answer of the server. So a callback's parameter, `.catch(({ hint }) => ...)`, is not seen in a .tsx file.
+const postgrestTextInComponents = guard([...DETAILS, ...HINT.map((s) => `${s}:not([object.name=/^(p|props)$/])`), `VariableDeclarator > ${TAKEN_APART}`]);
 
 export default tseslint.config(
   {
@@ -75,31 +89,26 @@ export default tseslint.config(
     processor: 'fhr/no-console-bypass',
     rules: { 'fhr/log-registry': 'error' },
   },
-  { files: ['apps/*/src/**/*.ts'], rules: { 'no-restricted-syntax': ['error', ...postgrestText] } },
-  { files: ['apps/*/src/**/*.tsx', 'apps/mobile/app/**/*.tsx'], rules: { 'no-restricted-syntax': ['error', ...postgrestTextInComponents] } },
-  { files: ['packages/core/src/**/*.ts'], rules: { 'no-restricted-syntax': ['error', ...postgrestTextInCore] } },
-  {
-    files: PURE_CORE,
-    rules: {
-      'no-restricted-globals': ['error', CONSOLE_GLOBAL, ...NETWORK_GLOBALS.map((name) => ({ name, message: NO_NETWORK }))],
-      'no-restricted-properties': ['error', ...CONSOLE_PROPERTIES, ...GLOBAL_OBJECTS.flatMap((object) => NETWORK_GLOBALS.map((property) => ({ object, property, message: NO_NETWORK })))],
-      'no-restricted-syntax': ['error', ...postgrestTextInCore, { selector: `ImportExpression[source.value=/${NODE_REACH.replaceAll('/', '\\/')}/]`, message: NO_NETWORK }, { selector: 'ImportExpression[source.type!="Literal"]', message: NO_NETWORK }],
-      '@typescript-eslint/no-restricted-imports': ['error', { patterns: [
-        { regex: NODE_REACH, message: NO_NETWORK },
-        { regex: '^@supabase/|(?:^|/)(?:api-fetch|backend-api|family-api)(?:\\.ts)?$', allowTypeImports: true, message: NO_NETWORK },
-      ] }],
-    },
-  },
-  {
-    files: PURE_CORE_ASKS_SERVER,
-    rules: { '@typescript-eslint/no-restricted-imports': ['error', { patterns: [{ regex: NODE_REACH, message: NO_NETWORK }, { regex: '^@supabase/|(?:^|/)(?:backend-api|family-api)(?:\\.ts)?$', allowTypeImports: true, message: NO_NETWORK }] }] },
-  },
+  { files: ['apps/**/*.{ts,mts}', 'packages/{core,ui}/src/**/*.{ts,mts}'], ignores: PRINT_OK, rules: { 'no-restricted-syntax': ['error', ...postgrestText] } },
+  { files: ['{apps,packages}/**/*.tsx'], ignores: PRINT_OK, rules: { 'no-restricted-syntax': ['error', ...postgrestTextInComponents] } },
   {
     // Scripts, tests and CLIs may print, and so may the two logger modules (the only product files that do). Globs name code extensions so ESLint never
     // tries to parse the .sql, .yaml or .json files that sit in the same folders.
     files: [...PRINT_OK, ...LOGGER_FILES],
     rules: { 'no-console': 'off', 'no-restricted-globals': 'off', 'no-restricted-properties': 'off' },
   },
+  {
+    // After the exemption above, so that a file name like `chart.config.ts` does not switch it off.
+    files: PURE_CORE,
+    rules: {
+      'no-console': 'error',
+      'no-restricted-globals': ['error', CONSOLE_GLOBAL, ...REACH_GLOBALS.map((name) => ({ name, message: NO_NETWORK }))],
+      'no-restricted-properties': ['error', ...CONSOLE_PROPERTIES],
+      'no-restricted-syntax': ['error', ...postgrestText, ...pureSyntax],
+      ...pureImports(`api-fetch|${API_FILES}`),
+    },
+  },
+  { files: PURE_CORE_ASKS_SERVER, rules: pureImports(API_FILES) },
   {
     // Test doubles may use `any` for mocked shapes, and mocks keep the real signature's parameters.
     files: ['**/test/**/*.{ts,tsx}', '**/*.{test,spec}.{ts,tsx}', 'e2e/**/*.ts'],

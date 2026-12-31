@@ -40,16 +40,35 @@ const REACHES_OUT = [
   "import { apiFetch } from '../api-fetch.ts'; void apiFetch;",
   "import { createClient } from '@supabase/supabase-js'; void createClient;",
   "import { createFamilyApi } from '../family-api.ts'; void createFamilyApi;",
+  "import { createReviewApi } from '../review/api.ts'; void createReviewApi;",
+  "import { createFamilyApi } from '../index.ts'; void createFamilyApi;",
+  "import { createFamilyApi } from '@fhr/core'; void createFamilyApi;",
+  "void import('../family-api.ts');",
+  "void import('../review/api.ts');",
+  "void import('https://cdn.invalid/x.js');",
+  "import axios from 'axios'; void axios;",
+  "import * as FS from 'expo-file-system'; void FS;",
+  "import { env } from 'node:process'; void env;",
+  "const g = globalThis; void g;",
+  "void (globalThis as unknown as { fetch: (u: string) => void }).fetch('/x');",
+  "export const f = (fetchFn: typeof fetch) => fetchFn('/x');",
+  "new Worker('/x.js');",
+  "new Image().src = '/x';",
+  "location.href = '/x';",
+  "localStorage.setItem('a', 'b');",
 ];
 const STAYS_HERE = [
   "import type { FamilyApi } from '../family-api.ts'; export type A = FamilyApi;",
   "import { markers } from '../markers/index.ts'; void markers;",
   "void import('./report-doc.ts');",
   'export const file = { fetch: 1 }.fetch;',
+  "import { unzipSync } from 'fflate'; void unzipSync;",
+  "import { PDFDocument } from '@cantoo/pdf-lib'; void PDFDocument;",
+  'export const f = (document: { location: string }) => document.location;',
 ];
 
 describe('STORY-096 report code runs on this device only', () => {
-  it.each(PURE)('STORY-096 %s: every way out is a lint error', async (path) => {
+  it.each(PURE)('STORY-096 %s: the listed ways out are lint errors', async (path) => {
     for (const code of REACHES_OUT) expect(await guarded(path, code), code).toBeGreaterThan(0);
   });
   it.each(PURE)('STORY-096 %s: types, neighbours and own names are fine', async (path) => {
@@ -63,6 +82,12 @@ describe('STORY-096 report code runs on this device only', () => {
       "// eslint-disable-next-line @typescript-eslint/no-restricted-imports\nimport { apiFetch } from '../api-fetch.ts'; void apiFetch;",
       "void import('node:fs'); // eslint-disable-line no-restricted-syntax",
     ]) expect(await guarded(PURE[0]!, code), code).toBeGreaterThan(0);
+  });
+  it('STORY-096 a file name that sounds like a script or a configuration does not switch them off', async () => {
+    for (const path of ['packages/core/src/insights/chart.config.ts', 'packages/core/src/extraction/scripts/a.ts', 'packages/core/src/pdf/a.mjs']) {
+      expect(await guarded(path, "void fetch('/x');"), path).toBeGreaterThan(0);
+      expect(await guarded(path, 'const c = console; void c;'), path).toBeGreaterThan(0);
+    }
   });
   it('STORY-096 console stays refused there too', async () => {
     expect(await guarded(PURE[0]!, "const c = console; void c;")).toBeGreaterThan(0);
@@ -78,14 +103,21 @@ describe('STORY-096 report code runs on this device only', () => {
 });
 
 describe('STORY-096 PostgREST `details` and `hint` are never read', () => {
-  const READS = ['declare const j: { details: string; hint: string }; export const x = j.details;', "declare const j: Record<string, string>; export const x = j['hint'];", 'declare const j: { error?: { hint: string } }; export const x = j.error?.hint;'];
-  it.each(['packages/core/src/other.ts', 'packages/core/src/insights/other.ts', 'apps/web/src/other.ts', 'apps/mobile/src/other.ts', 'apps/web/src/Other.tsx', 'apps/mobile/src/Other.tsx', 'apps/mobile/app/other.tsx'])('STORY-096 %s: reading them is a lint error', async (path) => {
+  const READS = [
+    'declare const j: { details: string }; export const x = j.details;', "declare const j: Record<string, string>; export const x = j['hint'];", 'declare const j: { error?: { hint: string } }; export const x = j.error?.hint;',
+    'declare const e: { message: string; details: string }; const { message, details } = e; void message; void details;', 'declare const e: { hint: string }; const { hint: h } = e; void h;', "declare const e: { details: string }; const { 'details': d } = e; void d;",
+    'export const f = (p: { details: string }) => p.details;',
+  ];
+  it.each([
+    'packages/core/src/other.ts', 'packages/core/src/insights/other.ts', 'packages/ui/src/other.ts', 'packages/ui/src/Other.tsx', 'apps/web/src/other.ts', 'apps/web/src/Other.tsx', 'apps/mobile/src/other.ts', 'apps/mobile/src/Other.tsx',
+    'apps/mobile/app/other.tsx', 'apps/mobile/app/+native-intent.ts', 'apps/mobile/modules/fhr-pdf/index.ts',
+  ])('STORY-096 %s: reading them or taking them out of an error is a lint error', async (path) => {
     for (const code of READS) expect(await guarded(path, code), code).toBeGreaterThan(0);
   });
-  it('STORY-096 core may not take them apart either', async () => {
-    expect(await guarded('packages/core/src/other.ts', 'declare const j: { details: string }; const { details } = j; void details;')).toBeGreaterThan(0);
+  it('STORY-096 outside components a parameter may not take them out either', async () => {
+    for (const path of ['packages/core/src/other.ts', 'apps/web/src/other.ts', 'apps/mobile/src/other.ts']) expect(await guarded(path, 'export const f = ({ hint }: { hint: string }) => hint;'), path).toBeGreaterThan(0);
   });
   it('STORY-096 the words of a control in a component are fine', async () => {
-    expect(await guarded('apps/mobile/src/Other.tsx', 'export const F = (p: { hint: string }) => p.hint; export const G = (props: { hint: string }) => props.hint;')).toBe(0);
+    for (const code of ['export const F = (p: { hint: string }) => p.hint;', 'export const G = (props: { hint: string }) => props.hint;', 'export const H = ({ hint }: { hint: string }) => hint;']) expect(await guarded('apps/mobile/src/Other.tsx', code), code).toBe(0);
   });
 });
