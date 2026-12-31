@@ -47,14 +47,14 @@ describe('STORY-097 deploy-backend workflow shape (.github/workflows/deploy-back
     expect(cond).toMatch(/github\.ref\s*==\s*'refs\/heads\/main'/);
   });
 
-  it('STORY-097 deploy pins every action to a 40-hex commit and supabase/setup-cli to CLI 3.7.0', () => {
+  it('STORY-097 deploy pins every action to a 40-hex commit and supabase/setup-cli to CLI 3.8.0', () => {
     const all = steps();
     const uses = all.map((s) => s.uses).filter(Boolean) as string[];
     expect(uses.length).toBeGreaterThanOrEqual(1);
     for (const u of uses) expect(u, `unpinned action ${u}`).toMatch(/^[\w.-]+\/[\w./-]+@[0-9a-f]{40}$/);
     const setup = all.find((s) => s.uses?.startsWith('supabase/setup-cli@'));
     expect(setup, 'supabase/setup-cli step').toBeDefined();
-    expect(String((setup!.with as Record<string, unknown> | undefined)?.version)).toBe('3.7.0');
+    expect(String((setup!.with as Record<string, unknown> | undefined)?.version)).toBe('3.8.0');
   });
 
   it('STORY-097 deploy uploads no artifact, never echoes a secret and never turns on shell tracing', () => {
