@@ -1,0 +1,2 @@
+# STORY-001 STORY-011 axe on the upload screens (web)
+e2e/web/STORY-001-upload-axe.spec.ts
