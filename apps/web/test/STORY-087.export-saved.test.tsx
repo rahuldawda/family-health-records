@@ -14,11 +14,12 @@ vi.mock('../src/router.ts', async (original) => ({ ...(await original<typeof imp
 vi.mock('../src/useOnline.ts', () => ({ useOnline: () => true }));
 vi.mock('../src/role.ts', () => ({ loadRole: async () => 'owner' }));
 const events = vi.hoisted(() => [] as string[]);
+const names = vi.hoisted(() => [] as string[]);
 vi.mock('../src/export-sink.ts', async (original) => {
   const { createZipArchive } = await import('@fhr/core');
   return {
     ...(await original<typeof import('../src/export-sink.ts')>()),
-    createBrowserSink: async () => { const zip = createZipArchive(() => {}); return { k: 'ready', save: () => { events.push('saved'); }, writer: { add: zip.add, close: zip.close, abort: async () => { events.push('thrown away'); } } }; },
+    createBrowserSink: async (name: string) => { names.push(name); const zip = createZipArchive(() => {}); return { k: 'ready', save: () => { events.push('saved'); }, writer: { add: zip.add, close: zip.close, abort: async () => { events.push('thrown away'); } } }; },
   };
 });
 const { ExportPage } = await import('../src/ExportPage.tsx');
@@ -65,6 +66,10 @@ describe('STORY-087 AC11 the server is told that the family export was saved (we
     const p = page('family', { hold: wait }); await p.run();
     runner.current!.unmount(); go(); for (let i = 0; i < 30; i++) await tick();
     expect(events).toContain('started'); expect(events).not.toContain('saved'); expect(events).not.toContain('told t');
+  });
+  it.each([['mine', 'fhr-my-data-2027-01-01.zip'], ['family', 'fhr-family-2027-01-01.zip']] as const)('STORY-087 early in the morning in India the name (%s) holds the new day, as the README in the file does', async (scope, name) => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-31T19:00:00Z') }); // 00:30 on 1 January in India
+    try { names.length = 0; await page(scope).run(); expect(names).toEqual([name]); } finally { vi.useRealTimers(); }
   });
   it('STORY-087 AC11 not for "Download my data"', async () => {
     const p = page('mine'); await p.run();

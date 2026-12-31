@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # STORY-087 AC3, checked from the host after e2e/mobile/STORY-087-export.yaml: the archive the app wrote into the folder picked in the system file picker really is on the device.
-# Exactly one family-health-records-mine-<day>.zip under Download/fhr-export-*, larger than 0 bytes, readable as a zip, with its README. No archive anywhere else in shared storage.
+# Exactly one family-health-records-mine-<day>-<hhmmss>.zip under Download/fhr-export-*, larger than 0 bytes, readable as a zip, with its README. No archive anywhere else in shared storage.
 #   check-saved-export.sh [expected-corrections.json]   check, then remove the folder; with a file, corrections.json must hold exactly those entries (STORY-087 AC10)
 #   check-saved-export.sh clean    only remove folders left by an earlier run (call before the flow)
 # Prints names and sizes only, never file contents.
@@ -10,7 +10,7 @@ if [ "${1:-}" = "clean" ]; then clean; exit 0; fi
 # find exits non-zero on folders the shell may not read; the result decides, not its status
 found="$(adb shell 'find /sdcard/ -name "family-health-records-*.zip" 2> /dev/null; true' | tr -d '\r')"
 if [ -z "${found}" ]; then echo "::error title=STORY-087 AC3::no archive on the device"; exit 1; fi
-if [ "$(printf '%s\n' "${found}" | wc -l)" -ne 1 ] || ! printf '%s\n' "${found}" | grep -Eq '^/sdcard/+Download/fhr-export-[0-9]+/family-health-records-mine-[0-9]{4}-[0-9]{2}-[0-9]{2}\.zip$'; then
+if [ "$(printf '%s\n' "${found}" | wc -l)" -ne 1 ] || ! printf '%s\n' "${found}" | grep -Eq '^/sdcard/+Download/fhr-export-[0-9]+/family-health-records-mine-[0-9]{4}-[0-9]{2}-[0-9]{2}-[0-9]{6}\.zip$'; then
   echo "::error title=STORY-087 AC3::expected one archive, in the picked folder; found:"; printf '%s\n' "${found}"; exit 1
 fi
 tmp="$(mktemp -d)"

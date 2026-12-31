@@ -113,8 +113,10 @@ Used when the app tried to delete the half-written file and that failed: after a
 | Line 2 | `export-leftover` | `export.leftover` | Part of your file may still be in the folder you chose. It can hold health records, so please delete it. |
 | Line 3 | `export-leftover-name` | `export.leftoverName` | File name: {{file}} |
 
+- At the next start of the app a sheet says it again, until OK. One file: "Your download did not finish" (`export.leftoverTitle`), then lines 2 and 3. Two or more: "Some of your downloads did not finish", then
+  "Parts of {{count}} files may still be in the folders you chose. They can hold health records, so please delete them all.", and one "File name:" line for each different name that is known. The count includes files whose name is not known.
 - One error notice (`Banner error`), three lines, line 1 in `type.title` (Calm `type.calm.title`). Spoken as one message. "Nothing was saved" is never drawn with it, also not in "The export is not available right now. ...".
-- `{{file}}` is the name Android gave the file, which can end in " (1)". If the app cannot read that name, line 3 is left out. The name is shown, never logged.
+- `{{file}}` is the name Android gave the file, which can end in " (1)". It holds the day and the time of the export, to the second, so another export practically never has the same name. If the app cannot read that name, line 3 is left out. The name is shown, never logged.
 - After "Stop" the person stays on this screen to read it, instead of going back to "Your privacy". When the file was deleted, "Stop" goes back as today.
 - Main button "Try again", or "Back" where today's screen has "Back". The notice stays until the next press.
 

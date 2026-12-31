@@ -9,16 +9,17 @@ import { delimiter, join, resolve } from 'node:path';
 
 const SCRIPT = resolve(import.meta.dirname, 'check-saved-export.sh');
 const NAMES = ['account.json', 'documents.json', 'corrections.json', 'missing.json', 'README.txt', 'documents/a.pdf', 'documents/b.pdf'];
+const SAVED = '/sdcard/Download/fhr-export-1/family-health-records-mine-2026-12-26-154207.zip';
 const README = ['Your data', '- corrections.json: every correction of your results, newest first.', '- missing.json: files that could not be read.', 'End.'];
 
-function run({ names = NAMES, readme = README, corrections = '[]' } = {}) {
+function run({ names = NAMES, readme = README, corrections = '[]', found = SAVED } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'saved-export-'));
   try {
     const slow = (lines) => lines.map((l) => `printf '%s\\n' '${l}'; sleep 0.05`).join('\n');
     const tool = (name, body) => { const f = join(dir, name); writeFileSync(f, `#!/bin/sh\n${body}\n`); chmodSync(f, 0o755); };
     tool('adb', `case "$1 $2" in
   "pull "*) printf 'made-up' > "$3"; exit 0 ;;
-  "shell find "*) echo /sdcard/Download/fhr-export-1/family-health-records-mine-2026-12-26.zip ;;
+  "shell find "*) echo "${found}" ;;
 esac`);
     tool('unzip', `case "$1 $3" in
   "-tqq "*) exit 0 ;;
@@ -64,4 +65,18 @@ test('STORY-087 saved export: a README that does not explain corrections.json fa
 
 test('STORY-087 saved export: corrections that are not the expected ones fail', () => {
   assert.notEqual(run({ corrections: '[{"code":"X"}]' }).status, 0);
+});
+
+test('STORY-087 saved export: a file name that is not <day>-<hhmmss> fails', () => {
+  for (const end of ['', '-1542', '-1542071', '-154207 (1)']) {
+    const r = run({ found: SAVED.replace('-154207', end) });
+    assert.equal(r.status, 1, end);
+    assert.match(r.out, /expected one archive, in the picked folder; found:/);
+  }
+});
+
+test('STORY-087 saved export: a second archive fails, also with a good name', () => {
+  const r = run({ found: [SAVED, SAVED.replace('154207', '154208')].join('\n') });
+  assert.equal(r.status, 1);
+  assert.match(r.out, /expected one archive, in the picked folder; found:/);
 });

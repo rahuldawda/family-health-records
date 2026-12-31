@@ -64,7 +64,7 @@ export function ExportScreen({ scope, view, lastExport, online = true, onStart, 
       ) : <Body muted>{t('export.noteMine')}</Body>}
       {leftover ? (
         <Banner error testID="export-error" title={view.k === 'failed' && view.code === 'owner_only' ? t('export.ownerOnly') : view.k === 'failed' && view.code === 'archive_too_large' ? t('export.tooLarge') : leftover.stopped ? t('export.stopped') : t('export.failedTitle')}>
-          {t('export.leftover')}
+          {t('export.leftover', { count: 1 })}
           {leftover.file === null ? null : NEWLINE}
           {leftover.file === null ? null : t('export.leftoverName', { file: leftover.file })}
         </Banner>

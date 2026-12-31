@@ -4,13 +4,16 @@ import { ExportError, exportLog, isSavedCopy, runExport, throttleProgress, type 
 import { ExportScreen } from './ExportScreen.tsx';
 import { Button, Heading, Sheet } from './kit.tsx';
 import { createSafSink, type SafApi, type SafWriter } from './export-sink.ts';
-import { NO_NAME, addLeftover, removeLeftovers, type LeftoverNote } from './export-leftover.ts';
+import { NO_NAME, noteLeftover, type LeftoverNote, type Noted } from './export-leftover.ts';
 import { useUnsavedWork } from './unsaved-work.ts';
 
-const dayOf = (d: Date) => d.toISOString().slice(0, 10);
+const two = (n: number) => String(n).padStart(2, '0');
+/** Day and time on this phone. With the time, to the second, two exports practically never share a name, so "please delete this file" does not point at the copy of the same day that was saved. */
+export const exportName = (scope: ExportScope, d: Date): string =>
+  `family-health-records-${scope}-${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}-${two(d.getHours())}${two(d.getMinutes())}${two(d.getSeconds())}.zip`;
 
-/** One export. Each has its own state: a stopped one can end late, when the next is already running. `noted`: the name it put in the note for the next start, until its file is whole or gone. */
-interface Run { stopped: boolean; complete: boolean; writer: SafWriter | null; noted: string | null; readonly cancel: AbortController }
+/** One export. Each has its own state: a stopped one can end late, when the next is already running. `noted`: its file in the note for the next start. */
+interface Run { stopped: boolean; complete: boolean; writer: SafWriter | null; noted: Noted | null; readonly cancel: AbortController }
 
 /** Runs one export on the phone: the person picks a folder, the archive is written into it as it is built. The app lock rules apply: this screen sits under Your privacy.
  *  `backRef` is the hardware Back button's way in: while the export runs it asks "Stop making your file?" and returns true (Back consumed). */
@@ -40,13 +43,6 @@ export function ExportFlow({ scope, source, family, token, saf, note, online, ba
     return () => { backRef.current = null; };
   }, [backRef]);
 
-  /** The file is whole or gone: its name goes from the note, once. */
-  const unnote = useCallback(async (run: Run) => {
-    const name = run.noted;
-    run.noted = null;
-    if (name !== null) await removeLeftovers(note, [name]);
-  }, [note]);
-
   /** Stops the export, ends its requests and removes the file. The note for the next start stays only when the file could not be removed. */
   const discard = useCallback(async () => {
     const run = current.current;
@@ -57,9 +53,9 @@ export function ExportFlow({ scope, source, family, token, saf, note, online, ba
     if (!m) return null;
     try { await m.abort(); } catch { /* the sink reports what is left */ }
     if (m.leftover()) return { file: m.fileName(), stopped: true };
-    await unnote(run);
+    await run.noted?.gone();
     return null;
-  }, [unnote]);
+  }, []);
 
   // the screen can go away under a running export (the app lock, sign-out): the export goes with it
   useEffect(() => () => { void discard(); }, [discard]);
@@ -79,7 +75,7 @@ export function ExportFlow({ scope, source, family, token, saf, note, online, ba
     current.current = run;
     setInHand(true);
     setView({ k: 'idle' }); // the last notice goes at the next press
-    const name = `family-health-records-${scope}-${dayOf(new Date())}.zip`;
+    const name = exportName(scope, new Date());
     const from = () => source(scope, run.cancel.signal);
     try {
       // "Needs a connection" before the folder picker opens: a small read as the account, the same kind the export starts with.
@@ -93,8 +89,8 @@ export function ExportFlow({ scope, source, family, token, saf, note, online, ba
       // stopped while the picker was open: the new, still empty file goes
       if (run.stopped) { await sink.writer.abort(); return; }
       run.writer = sink.writer;
-      run.noted = sink.writer.fileName() ?? NO_NAME;
-      await addLeftover(note, run.noted);
+      run.noted = noteLeftover(note, sink.writer.fileName() ?? NO_NAME);
+      await run.noted.added;
       if (run.stopped) return; // `discard` has removed the file, or has said that it is left
       setView({ k: 'running', done: 0, total: 0 });
       const announce = throttleProgress((p) => { if (!run.stopped) setView({ k: 'running', ...p }); }); // after Stop the screen belongs to what Stop says
@@ -114,16 +110,17 @@ export function ExportFlow({ scope, source, family, token, saf, note, online, ba
         setLast(new Date().toISOString());
         void token().then((k) => family.recordExportSaved(k)).catch(() => false); // not waited for: the file is saved whatever the answer is
       }
-      await unnote(run);
+      await run.noted?.gone();
     } catch (e) {
       const leftover = run.writer?.leftover() ? { file: run.writer.fileName(), stopped: false } : undefined;
-      if (!leftover) await unnote(run);
+      if (!leftover) await run.noted?.gone();
       if (!run.stopped) setView({ k: 'failed', code: e instanceof ExportError ? e.code : 'failed', ...(leftover ? { leftover } : {}) });
     } finally {
+      run.cancel.abort(); // a failed export leaves no download running either
       // however it ended, there is nothing left to stop; a stopped export that ends late leaves the screen to the one after it
       if (current.current === run) { current.current = null; setInHand(false); setAsking(false); }
     }
-  }, [scope, source, family, token, saf, note, unnote]);
+  }, [scope, source, family, token, saf, note]);
 
   return (
     <>
