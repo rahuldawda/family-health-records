@@ -27,7 +27,7 @@ const gate = () => { let open!: () => void; const wait = new Promise<void>((r) =
 const PROFILE = '00000000-0000-4000-8000-000000000002';
 const DOC = { id: '00000000-0000-4000-8000-000000000003', profile_id: PROFILE, uploaded_by: 'a', doc_type: 'lab_report', doc_date: null, mime_type: 'application/pdf', deleted_at: null };
 
-interface Hold { me?: ReturnType<typeof gate>; file?: ReturnType<typeof gate>; picker?: ReturnType<typeof gate> }
+interface Hold { me?: ReturnType<typeof gate>; file?: ReturnType<typeof gate>; picker?: ReturnType<typeof gate>; link?: ReturnType<typeof gate> }
 function world(o: { fail?: 'write' | 'close'; keeps?: boolean; opaque?: boolean; numbered?: boolean; hold?: Hold } = {}) {
   const hold = o.hold ?? {};
   const disk = { file: false, bytes: 0, picks: 0, deletes: 0, note: null as string | null, noteAtFirstByte: undefined as string | null | undefined };
@@ -56,7 +56,7 @@ function world(o: { fail?: 'write' | 'close'; keeps?: boolean; opaque?: boolean;
     source: {
       me: async () => { await reads.me; return { accountId: 'a', role: 'member', groupId: 'g', ownProfileId: PROFILE, displayName: '', email: '' }; },
       profiles: async () => [{ id: PROFILE, group_id: 'g', full_name: 'Asha' }],
-      documents: async () => [DOC], labValues: async () => [], activity: async () => [], fileLink: async () => 'u',
+      documents: async () => [DOC], labValues: async () => [], activity: async () => [], fileLink: async () => { if (!hold.link) return 'u'; await hold.link.wait; return null; }, // held: the link comes late, and the report cannot be added
     },
     openFile: async () => (async function* () { await reads.file; yield new Uint8Array([1]); })(),
     lastFamilyExport: async () => null,
@@ -98,6 +98,17 @@ describe('STORY-087 E1 the half file could not be removed', () => {
     file.open();
     expect(await w.done()).toMatchObject({ k: 'failed', leftover: { file: expect.stringMatching(NAME), stopped: true } });
     expect(w.onBack).not.toHaveBeenCalled();
+  });
+  it('STORY-087 after Stop, what the export still reports does not bring "working" back over the name of the file', async () => {
+    const link = gate();
+    const w = world({ keeps: true, hold: { link } });
+    await w.draw(); await w.start(); for (let i = 0; i < 20; i++) await tick();
+    expect((await w.screen())['view']).toMatchObject({ k: 'running', total: 1 });
+    await w.stop();
+    expect((await w.screen())['view']).toMatchObject({ k: 'failed', leftover: { stopped: true } });
+    expect(w.backRef.current!()).toBe(false); // Back leaves: there is nothing more to stop
+    link.open();
+    expect(await w.done()).toMatchObject({ k: 'failed', leftover: { file: expect.stringMatching(NAME), stopped: true } });
   });
   it('STORY-087 Stop leaves the screen when the file is gone', async () => {
     const file = gate();

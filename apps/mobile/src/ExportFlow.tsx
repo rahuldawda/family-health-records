@@ -35,7 +35,7 @@ export function ExportFlow({ scope, source, family, token, saf, note, online, ba
 
   useEffect(() => {
     if (!backRef) return;
-    backRef.current = () => { if (!running.current) return false; setAsking(true); return true; };
+    backRef.current = () => { if (!running.current || stopped.current) return false; setAsking(true); return true; };
     return () => { backRef.current = null; };
   }, [backRef]);
 
@@ -84,18 +84,17 @@ export function ExportFlow({ scope, source, family, token, saf, note, online, ba
       await note.write(sink.writer.fileName() ?? NO_NAME).catch(() => {});
       if (stopped.current) { await discard(); return; }
       setView({ k: 'running', done: 0, total: 0 });
-      const announce = throttleProgress((p) => { setView({ k: 'running', ...p }); });
+      const announce = throttleProgress((p) => { if (!stopped.current) setView({ k: 'running', ...p }); }); // after Stop the screen belongs to what Stop says
       const result = await runExport(scope, {
         ...source(scope), writer: sink.writer, now: () => new Date(),
         onProgress: announce,
-        onTotal: (total) => { setView({ k: 'running', done: 0, total }); },
+        onTotal: (total) => { if (!stopped.current) setView({ k: 'running', done: 0, total }); },
         recordExport: async () => { if (!(await family.recordExport(await token()))) throw new Error('record_failed'); },
         log: exportLog,
       });
       if (stopped.current) return;
       made.current = null; // the file is the person's now: leaving the screen no longer throws it away
       await note.clear().catch(() => {});
-      setAsking(false); // the file is complete: "Stop making your file?" has nothing left to stop
       setView({ k: 'done', files: result.files, missing: result.missing.length, missingIds: result.missing.map((m) => m.document_id), missingInfo: info });
       if (scope === 'family' && isSavedCopy(result)) {
         setLast(new Date().toISOString());
@@ -106,7 +105,7 @@ export function ExportFlow({ scope, source, family, token, saf, note, online, ba
       // a stopped export leaves the note to `discard`: it can end late, when the note is already the next export's
       if (out && !leftover && !stopped.current) await note.clear().catch(() => {});
       if (!stopped.current) setView({ k: 'failed', code: e instanceof ExportError ? e.code : 'failed', ...(leftover ? { leftover } : {}) });
-    } finally { running.current = false; made.current = null; setInHand(false); }
+    } finally { running.current = false; made.current = null; setInHand(false); setAsking(false); } // however it ended, "Stop making your file?" has nothing left to stop
   }, [scope, source, family, token, saf, note, discard]);
 
   return (
