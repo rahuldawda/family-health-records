@@ -282,7 +282,7 @@ Standard: body 18, value 36, buttons 56. Calm: body 22, value 44, buttons 64, on
 ## 11. States
 | State | VC-1 | VC-2 and reason step | v1.1: HC-1 and Trash |
 |---|---|---|---|
-| Loading | "Loading value..." (`value-loading`); Back works | "Saving..." on the button; Cancel and Back are off while it saves; a second press does nothing | "Loading changes..." / as SC-1 |
+| Loading | "Loading value..." (`value-loading`); Back works | "Saving..." on the button; Cancel and Back are off while it saves, on the web also the browser's Back and Escape; a second press does nothing | "Loading changes..." / as SC-1 |
 | Empty | not applicable (v1.1: no "Changes to this value") | not applicable | "Nothing was changed." / as SC-1 |
 | Error | `common.loadFailed`, "Try again" | `reason-failed`: "We could not save. Nothing was changed. Try again." What was picked and typed stays. Only when the server refused or a read-back shows no change | as VC-1 |
 | No answer | | the app reads the value again and shows what is there; a second try makes no second entry. If that fails too: `reason-unsure`, "This change may not be saved. Check your internet, then look at the value again." (rules of `LOST-ANSWERS.md` section 0) | |

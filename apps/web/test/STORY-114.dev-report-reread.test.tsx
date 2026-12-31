@@ -25,6 +25,7 @@ let entries: unknown[] = [null];
 const pops = new Set<() => void>();
 vi.stubGlobal('history', { get state() { return entries.at(-1); }, pushState: (s: unknown) => { entries.push(s); }, back: () => { entries.pop(); for (const f of [...pops]) f(); } });
 vi.stubGlobal('window', { addEventListener: (_: string, f: () => void) => pops.add(f), removeEventListener: (_: string, f: () => void) => pops.delete(f) });
+vi.stubGlobal('location', { pathname: '/reports/d-1', search: '' });
 let tree: (Node | string)[] = [];
 const focused: string[] = [];
 /** Only what is drawn now can be found, as in a browser. */

@@ -15,6 +15,7 @@ import { correctionsApi } from './api.ts';
 import { Picture } from './Picture.tsx';
 import { RemoveLine } from './RemoveLine.tsx';
 import { Spoken } from '../Spoken.tsx';
+import { keepEscape, stayOpen } from '../stay-open.ts';
 import { usePointWords } from '../trends/words.ts';
 import { reasonWord, reportOf, saidValue, signId, signWord, testOf, tidy } from './words.ts';
 import './corrections.css';
@@ -30,6 +31,8 @@ export interface ValueSheetProps {
   corrected: boolean;
   /** "Back" on the value, Escape. The host takes the sheet away. */
   onClose: () => void;
+  /** "Saving..." begins and ends: the host keeps the sheet while it lasts. */
+  onSaving: (saving: boolean) => void;
   /** A change was found saved: the screens behind read again. */
   onSaved: (valueId: string) => void;
   /** The server says this account may not change this person's records any more. */
@@ -288,7 +291,8 @@ export function ValueSheet(p: ValueSheetProps) {
     d.scrollTop = 0;
   }, [state.focusSeq, state.status, state.saving]); // eslint-disable-line react-hooks/exhaustive-deps
   const saved = useRef(state.saved);
-  const { onSaved, onRefused, valueId } = p;
+  const { onSaved, onRefused, onSaving, valueId } = p;
+  useEffect(() => { if (!state.saving) return; onSaving(true); return () => onSaving(false); }, [state.saving, onSaving]);
   useEffect(() => { if (state.saved !== saved.current) { saved.current = state.saved; onSaved(valueId); } }, [state.saved, onSaved, valueId]);
   useEffect(() => { if (state.problem === 'refused') onRefused(); }, [state.problem, onRefused]);
   const fromPage = useRef(false);
@@ -302,8 +306,8 @@ export function ValueSheet(p: ValueSheetProps) {
   const props = v ? { state, store, value: v, online: p.online, calm: p.calm, personName: p.personName } : null;
   const picture = v && pictures ? <Picture pictures={pictures} value={v} calm={p.calm} whole={whole} onWhole={showWhole} takeReturn={takeReturn} onHidden={state.step === 'value' ? setRowHidden : undefined} /> : null;
   return (
-    <dialog ref={ref} className="value-sheet" data-testid="value-sheet" aria-labelledby="value-sheet-title" onCancel={(e) => { e.preventDefault(); goBack(); }}
-      onPointerDownCapture={release} onWheelCapture={release} onTouchStartCapture={release} onKeyDownCapture={release}>
+    <dialog ref={ref} className="value-sheet" data-testid="value-sheet" aria-labelledby="value-sheet-title" onCancel={(e) => { e.preventDefault(); goBack(); }} onClose={stayOpen}
+      onPointerDownCapture={release} onWheelCapture={release} onTouchStartCapture={release} onKeyDownCapture={(e) => { release(); if (state.saving) keepEscape(e); }}>
       <div ref={content}>
       {whole ? <><h2 id="value-sheet-title" className="visually-hidden">{v ? testOf(v) : ''}</h2>{picture}</> : (
         <>
