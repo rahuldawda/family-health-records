@@ -16,7 +16,7 @@ vi.stubGlobal('document', { activeElement: null, querySelector: () => null });
 
 const { useValueSheet } = await import('../src/corrections/useValueSheet.ts');
 type Host = ReturnType<typeof useValueSheet>;
-const Page = () => useValueSheet('h1'); // eslint-disable-line react-hooks/rules-of-hooks
+const Page = () => useValueSheet('h1');
 const draw = async () => (await m.settle(Page, {})) as Host;
 
 beforeEach(() => { m.unmount(); pops.clear(); entries = [{ path: '/reports', state: null }, { path: '/reports/d-1', state: null }]; at = 1; });
