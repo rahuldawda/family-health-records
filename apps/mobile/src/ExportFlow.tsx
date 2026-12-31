@@ -7,7 +7,10 @@ import { createSafSink, type SafApi, type SafWriter } from './export-sink.ts';
 import { NO_NAME, addLeftover, removeLeftovers, type LeftoverNote } from './export-leftover.ts';
 import { useUnsavedWork } from './unsaved-work.ts';
 
-const dayOf = (d: Date) => d.toISOString().slice(0, 10);
+const two = (n: number) => String(n).padStart(2, '0');
+/** Day and time on this phone. With the time no two exports share a name, so "please delete this file" can never point at the copy of the same day that was saved. */
+export const exportName = (scope: ExportScope, d: Date): string =>
+  `family-health-records-${scope}-${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}-${two(d.getHours())}${two(d.getMinutes())}${two(d.getSeconds())}.zip`;
 
 /** One export. Each has its own state: a stopped one can end late, when the next is already running. `noted`: the name it put in the note for the next start, until its file is whole or gone. */
 interface Run { stopped: boolean; complete: boolean; writer: SafWriter | null; noted: string | null; readonly cancel: AbortController }
@@ -79,7 +82,7 @@ export function ExportFlow({ scope, source, family, token, saf, note, online, ba
     current.current = run;
     setInHand(true);
     setView({ k: 'idle' }); // the last notice goes at the next press
-    const name = `family-health-records-${scope}-${dayOf(new Date())}.zip`;
+    const name = exportName(scope, new Date());
     const from = () => source(scope, run.cancel.signal);
     try {
       // "Needs a connection" before the folder picker opens: a small read as the account, the same kind the export starts with.
@@ -120,6 +123,7 @@ export function ExportFlow({ scope, source, family, token, saf, note, online, ba
       if (!leftover) await unnote(run);
       if (!run.stopped) setView({ k: 'failed', code: e instanceof ExportError ? e.code : 'failed', ...(leftover ? { leftover } : {}) });
     } finally {
+      run.cancel.abort(); // a failed export leaves no download running either
       // however it ended, there is nothing left to stop; a stopped export that ends late leaves the screen to the one after it
       if (current.current === run) { current.current = null; setInHand(false); setAsking(false); }
     }

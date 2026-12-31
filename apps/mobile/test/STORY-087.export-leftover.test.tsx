@@ -75,7 +75,7 @@ function world(o: { fail?: 'write' | 'close'; keeps?: boolean; opaque?: boolean;
   const done = async () => { for (let i = 0; i < 20; i++) await tick(); return (await screen())['view']; };
   return { disk, saf, note, onBack, backRef, draw, screen, start, stop, done };
 }
-const NAME = /^family-health-records-mine-\d{4}-\d{2}-\d{2}\.zip$/;
+const NAME = /^family-health-records-mine-\d{4}-\d{2}-\d{2}-\d{6}\.zip$/;
 
 beforeEach(() => { runner.current!.reset(); vi.spyOn(console, 'info').mockImplementation(() => undefined); });
 

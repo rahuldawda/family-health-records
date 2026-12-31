@@ -9,8 +9,14 @@ export const namesIn = (kept: string | null): string[] => (kept ?? '').split('\n
 
 // one change at a time for each store: a change reads the list first, and two exports can overlap for a moment
 const turns = new WeakMap<LeftoverNote, Promise<void>>();
+/** A store that never answers holds up nothing for longer than this. */
+export const NOTE_TIMEOUT_MS = 5_000;
+function limited(work: Promise<void>): Promise<void> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  return Promise.race([work, new Promise<void>((r) => { timer = setTimeout(r, NOTE_TIMEOUT_MS); })]).finally(() => { clearTimeout(timer); });
+}
 function inTurn(note: LeftoverNote, change: () => Promise<void>): Promise<void> {
-  const next = (turns.get(note) ?? Promise.resolve()).then(change).catch(() => {});
+  const next = (turns.get(note) ?? Promise.resolve()).then(() => limited(change())).catch(() => {});
   turns.set(note, next);
   return next;
 }

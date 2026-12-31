@@ -119,6 +119,7 @@ Answered on 25 Dec: the floor for values without a check (OD-040), which pages a
 ## Daily and nightly runs
 - **In review:** Android export: when an export fails behind the question "Stop making your file?", the question closes; after Stop, a late report of progress no longer covers the name of the file that is left, and Back leaves (STORY-087).
 - **In review:** Android export: after Stop left a file behind, "Try again" works at once (it waited for the stopped export, without a time limit); Stop also ends the download; the note for the next start keeps the name of every file that may be half written (STORY-087).
+- **In review:** Android export: the file's name holds the time, so no two exports share a name; the notice at the next start says how many files may be left (STORY-087).
 - **Merged with #203:** Activity says that the owner started an export of the family's records; it said "made a change" (STORY-087, web and Android).
 - **Merged with #204:** "Last export" and the 3-month reminder count a saved export only (STORY-087 AC11). They read the entry of the start, so an export that failed looked like a copy that exists. One migration, `20261222112000`, is on the hosted database. Exports made before it do not count: "You have not exported yet." until the next saved one.
 - **Merged with #202:** two lint guards (STORY-096): the report code of core cannot reach the network, the disk or a process, and the apps cannot read PostgREST's `details` or `hint`.

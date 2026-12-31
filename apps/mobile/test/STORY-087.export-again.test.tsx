@@ -1,6 +1,7 @@
 // STORY-087: after Stop, "Try again" works at once although the stopped export is still ending; the two do not touch each other's file, screen or note; and the note keeps the name of every file
 // that may be half written until somebody has been told.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createI18n } from '@fhr/i18n';
 import { all } from './helpers/mount.ts';
 
 const runner = vi.hoisted(() => ({ current: null as null | ReturnType<typeof import('./helpers/mount.ts').mounter> }));
@@ -9,12 +10,12 @@ vi.mock('react', async (original) => {
   runner.current = mounter();
   return { ...(await original<typeof import('react')>()), ...runner.current.hooks };
 });
-vi.mock('react-i18next', async (original) => ({ ...(await original<typeof import('react-i18next')>()), useTranslation: () => ({ t: (k: string, o?: { file?: string }) => (o?.file ? `${k} ${o.file}` : k) }) }));
+vi.mock('react-i18next', async (original) => ({ ...(await original<typeof import('react-i18next')>()), useTranslation: () => ({ t: (k: string, o?: { file?: string; count?: number }) => [k, o?.file ?? o?.count].filter((v) => v !== undefined).join(' ') }) }));
 vi.mock('react-native', async () => (await import('./helpers/rn-stub.tsx')).reactNativeStub);
 vi.mock('react-native-safe-area-context', async () => (await import('./helpers/rn-stub.tsx')).safeAreaStub);
-const { ExportFlow } = await import('../src/ExportFlow.tsx');
+const { ExportFlow, exportName } = await import('../src/ExportFlow.tsx');
 const { ExportLeftoverNotice } = await import('../src/ExportLeftoverNotice.tsx');
-const { addLeftover, removeLeftovers, NO_NAME } = await import('../src/export-leftover.ts');
+const { addLeftover, removeLeftovers, NO_NAME, NOTE_TIMEOUT_MS } = await import('../src/export-leftover.ts');
 
 const ticks = async (n = 30) => { for (let i = 0; i < n; i++) await new Promise((r) => setTimeout(r, 0)); };
 const PROFILE = '00000000-0000-4000-8000-000000000002';
@@ -24,11 +25,11 @@ const store = (first: string | null = null) => { const s = { kept: first }; retu
 /** The first download hangs until `release`, and does not listen to the signal; later ones finish. Every file has a number: `deletes` holds the numbers. A file cannot be removed while `stuck`. */
 function world(o: { stuck?: boolean; kept?: string } = {}) {
   let release!: () => void; const held = new Promise<void>((r) => { release = r; });
-  const w = { stuck: o.stuck ?? false, files: 0, downloads: 0, deletes: [] as number[], signals: [] as (AbortSignal | undefined)[] };
+  const w = { stuck: o.stuck ?? false, failWrites: false, files: 0, downloads: 0, deletes: [] as number[], signals: [] as (AbortSignal | undefined)[] };
   const { s, note } = store(o.kept ?? null);
   const saf = { pickDirectory: async () => ({ createFile: (name: string) => {
     const n = ++w.files;
-    return { uri: `content://picked/document/primary%3ADownload%2F${n === 1 ? name : name.replace('.zip', ` (${n - 1}).zip`)}`, open: () => ({ writeBytes: async () => {}, close: () => {} }),
+    return { uri: `content://picked/document/primary%3ADownload%2F${n === 1 ? name : name.replace('.zip', ` (${n - 1}).zip`)}`, open: () => ({ writeBytes: async () => { if (w.failWrites) throw new Error('ENOSPC'); }, close: () => {} }),
       delete: () => { if (w.stuck) throw new Error('UnableToDelete'); w.deletes.push(n); } };
   } }) };
   const source = (_scope: string, signal?: AbortSignal) => ({
@@ -73,7 +74,7 @@ describe('STORY-087 "Try again" after Stop left a file', () => {
     const x = world({ stuck: true });
     await x.press(); const first = x.w.signals[0]; expect(first?.aborted).toBe(false);
     await x.stop(); expect(first?.aborted).toBe(true);
-    await x.press(); expect(x.w.signals.at(-1)?.aborted).toBe(false);
+    x.w.stuck = false; await x.press(); expect(x.w.signals.at(-1)).not.toBe(first); expect(await x.view()).toMatchObject({ k: 'done', files: 1 });
   });
   it('STORY-087 leaving the screen (app lock, sign-out) ends the requests too', async () => {
     const x = world();
@@ -112,12 +113,45 @@ describe('STORY-087 the note of files that may be half written', () => {
     await removeLeftovers(broken, ['a.zip']); expect(s.kept).toBe('a.zip');
     await addLeftover(broken, 'b.zip'); expect(s.kept).toBe('b.zip');
   });
-  it('STORY-087 at the next start every name is shown once, and OK clears them', async () => {
+  it('STORY-087 a store that never answers does not hold up the exports after it', async () => {
+    vi.useFakeTimers();
+    try {
+      const { s, note } = store(); let hangs = true;
+      const slow = { ...note, read: () => (hangs ? new Promise<null>(() => {}) : note.read()) };
+      const first = addLeftover(slow, 'a.zip');
+      await vi.advanceTimersByTimeAsync(NOTE_TIMEOUT_MS); await first;
+      hangs = false; await addLeftover(slow, 'b.zip');
+      expect(s.kept).toBe('b.zip');
+    } finally { vi.useRealTimers(); }
+  });
+  it('STORY-087 at the next start every name is shown once, the count holds the files without a name too, and OK clears them', async () => {
     const { s, note } = store(`a.zip\n${NO_NAME}\nb.zip\na.zip`);
     const draw = () => runner.current!.settle(ExportLeftoverNotice, { note, show: true });
     const tree = await draw();
     expect(all(tree, 'Body').filter((b) => b.props['testID'] === 'export-leftover-notice-name').map((b) => b.props['children'])).toEqual(['export.leftoverName a.zip', 'export.leftoverName b.zip']);
+    expect(all(tree, 'Body')[0]!.props['children']).toBe('export.leftover 4');
+    expect(all(tree, 'Heading')[0]!.props['children']).toBe('export.leftoverTitle 4');
     all(tree, 'Button')[0]!.props['onPress'](); await ticks(5);
     expect(await draw()).toBeNull(); expect(s.kept).toBeNull();
+  });
+});
+
+describe('STORY-087 names and words', () => {
+  it('STORY-087 the name holds the day and the time on this phone, so two exports of one day differ', () => {
+    expect(exportName('mine', new Date(2026, 11, 31, 9, 5, 7))).toBe('family-health-records-mine-2026-12-31-090507.zip');
+    expect(exportName('family', new Date(2026, 0, 1, 23, 59, 59))).toBe('family-health-records-family-2026-01-01-235959.zip');
+  });
+  it('STORY-087 a failed export ends its requests', async () => {
+    const x = world(); x.release(); x.w.failWrites = true;
+    await x.press();
+    expect(await x.view()).toMatchObject({ k: 'failed' });
+    expect(x.w.signals[0]?.aborted).toBe(true);
+  });
+  it('STORY-087 the words for one file and for more', () => {
+    const { t } = createI18n({ locale: 'en-IN' }).instance;
+    expect(t('export.leftoverTitle', { count: 1 })).toBe('Your download did not finish');
+    expect(t('export.leftover', { count: 1 })).toBe('Part of your file may still be in the folder you chose. It can hold health records, so please delete it.');
+    expect(t('export.leftoverTitle', { count: 2 })).toBe('Some of your downloads did not finish');
+    expect(t('export.leftover', { count: 2 })).toBe('Parts of 2 files may still be in the folders you chose. They can hold health records, so please delete them all.');
   });
 });

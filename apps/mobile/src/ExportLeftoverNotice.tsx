@@ -16,8 +16,8 @@ export function ExportLeftoverNotice({ note, show }: { note: LeftoverNote; show:
   const ok = () => { setNames([]); void removeLeftovers(note, names); }; // only the names that were shown
   return (
     <Sheet onClose={ok}>
-      <Heading testID="export-leftover-title" focus>{t('export.leftoverTitle')}</Heading>
-      <Body testID="export-leftover-notice">{t('export.leftover')}</Body>
+      <Heading testID="export-leftover-title" focus>{t('export.leftoverTitle', { count: names.length })}</Heading>
+      <Body testID="export-leftover-notice">{t('export.leftover', { count: names.length })}</Body>
       {[...new Set(names)].filter((n) => n !== NO_NAME).map((n) => <Body key={n} testID="export-leftover-notice-name">{t('export.leftoverName', { file: n })}</Body>)}
       <Button kind="primary" testID="export-leftover-ok" label={t('common.ok')} onPress={ok} />
     </Sheet>
