@@ -43,6 +43,7 @@ let entries: unknown[] = [null];
 const pops = new Set<() => void>();
 vi.stubGlobal('history', { get state() { return entries.at(-1); }, pushState: (s: unknown) => { entries.push(s); }, replaceState: (s: unknown) => { entries[entries.length - 1] = s; }, back: () => { entries.pop(); for (const f of [...pops]) f(); }, go: () => {} });
 vi.stubGlobal('window', { addEventListener: (_: string, f: () => void) => pops.add(f), removeEventListener: (_: string, f: () => void) => pops.delete(f), scrollTo: () => {} });
+vi.stubGlobal('location', { pathname: '/trends', search: '' });
 /** What takes focus, in order; the button behind a hidden box is found but cannot take it. */
 const focused: string[] = [];
 const doc = { activeElement: null as unknown, querySelector: (q: string) => { const el = { focus: () => { if (q.includes('trend-row-change') && world.pointHidden) return; focused.push(q); doc.activeElement = el; } }; return el; } };

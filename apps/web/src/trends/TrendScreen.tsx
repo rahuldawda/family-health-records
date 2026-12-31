@@ -69,7 +69,7 @@ export function TrendScreen(p: TrendScreenProps) {
   }, [read, markers, personId, online]);
   useEffect(() => { void run(); }, []); // eslint-disable-line react-hooks/exhaustive-deps, react-hooks/set-state-in-effect
   // the sheet of one value: it lives here, so reading the values again does not close it; when what opened it is not on the screen, focus goes to the chart's title
-  const { sheet, open: openSheet, close: closeSheet } = useValueSheet(TITLE);
+  const { sheet, open: openSheet, close: closeSheet, onSaving } = useValueSheet(TITLE);
   const [refused, setRefused] = useState(false);
   // after a correction the page reads every value of the person again, for its lists and for this chart. Until the new number is there the old one is not shown as a result; the charts stay mounted, so the list view,
   // an added test and the chosen band are as they were. Behind the open sheet nothing moves.
@@ -104,7 +104,7 @@ export function TrendScreen(p: TrendScreenProps) {
         </div>
       ) : null}
       {now ? <div hidden={hidden}><TrendCharts {...p} title={title} markers={markers} fresh={now.series} freshRows={now.rows} corrected={corrected} onCorrect={p.correct && !refused ? openSheet : undefined} /></div> : null}
-      {sheet && p.correct ? <ValueSheet valueId={sheet.valueId} token={p.correct.token} personName={p.person?.name ?? p.personName} online={p.online} calm={p.calm} corrected={corrected.has(sheet.valueId)} onClose={closeSheet} onSaved={saved} onRefused={() => setRefused(true)} /> : null}
+      {sheet && p.correct ? <ValueSheet valueId={sheet.valueId} token={p.correct.token} personName={p.person?.name ?? p.personName} online={p.online} calm={p.calm} corrected={corrected.has(sheet.valueId)} onClose={closeSheet} onSaving={onSaving} onSaved={saved} onRefused={() => setRefused(true)} /> : null}
       <DisclaimerFooter mode={p.calm ? 'calm' : 'standard'} />
     </div>
   );

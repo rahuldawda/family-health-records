@@ -55,10 +55,13 @@ export function createCorrection(deps: CorrectionDeps) {
   const set = (p: Partial<CorrectionState>): void => { state = { ...state, ...p }; for (const l of [...listeners]) l(); };
   const move = (p: Partial<CorrectionState>): void => set({ ...p, focusSeq: state.focusSeq + 1 });
 
+  /** A sign-in that cannot be read or renewed counts as none: nothing is sent, and the sheet says so. It must never stay on "Saving...", where Back is off. */
+  const tokenOrNull = async (): Promise<string | null> => { try { return await deps.token(); } catch { return null; } };
+
   async function read(): Promise<void> {
     const mine = ++ticket;
     set({ status: 'loading' });
-    const token = await deps.token();
+    const token = await tokenOrNull();
     const r = token ? await deps.api.read(token, valueId) : null;
     if (mine !== ticket) return;
     if (r?.ok) set({ status: 'ready', value: r.value });
@@ -138,7 +141,7 @@ export function createCorrection(deps: CorrectionDeps) {
       const req: CorrectionRequest = { p_value_id: v.id, p_expected_version: v.version, ...c.body, p_reason_code: state.reasonCode, p_reason: state.reasonCode === 'other' ? reasonTextOf(state.reasonText) : null };
       const mine = ++ticket;
       set({ saving: true, problem: null, reasonIssue: null });
-      const token = await deps.token();
+      const token = await tokenOrNull();
       if (mine !== ticket) return;
       if (!token) { move({ saving: false, problem: 'failed' }); return; } // nothing was sent
       const a = await deps.api.correct(token, req);

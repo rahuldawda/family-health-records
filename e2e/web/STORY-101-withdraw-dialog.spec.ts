@@ -64,3 +64,21 @@ for (const how of ['Cancel', 'Escape'] as const) {
     await expect(page.getByTestId('person-withdraw')).toBeFocused();
   });
 }
+
+test('STORY-101 AC9 Escape is off while the withdrawal is being saved: the dialog stays and says how it ended', async ({ page }) => {
+  let go = () => {};
+  const held = new Promise<void>((done) => { go = done; });
+  await page.route('**/functions/v1/withdraw-consent', async (route) => {
+    if (route.request().method() === 'POST') await held;
+    await route.continue();
+  });
+  await openDialog(page);
+  await expect(page.getByRole('dialog').getByText(/deleted by/)).toBeVisible();
+  await page.getByTestId('withdraw-confirm').click();
+  await expect(page.getByTestId('withdraw-cancel')).toHaveAttribute('aria-disabled', 'true');
+  // Chrome closes a dialog by itself on the third Escape in a row, unless the page keeps the key
+  for (let i = 0; i < 4; i += 1) await page.keyboard.press('Escape');
+  await expect(page.getByTestId('withdraw-confirm')).toBeVisible();
+  go();
+  await expect(page.getByTestId('withdraw-done')).toBeVisible();
+});

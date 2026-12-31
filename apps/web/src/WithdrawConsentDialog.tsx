@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { WithdrawalDates } from '@fhr/core';
 import { indiaDate, indiaDateTime } from './indiaDate.ts';
+import { keepEscape, stayOpen } from './stay-open.ts';
 
 export interface WithdrawConsentDialogProps {
   name: string;
@@ -47,7 +48,7 @@ export function WithdrawConsentDialog(p: WithdrawConsentDialogProps) {
   const reasonId = 'withdraw-offline-reason-text';
   const describedBy = p.state === 'ready' || p.state === 'saving' || p.state === 'error' ? 'withdraw-body' : p.state === 'done' ? 'withdraw-done' : undefined;
   const shell = (children: React.ReactNode) => (
-    <dialog ref={ref} className="dialog-card dialog-native dialog-bottom" aria-modal="true" aria-labelledby="withdraw-title" aria-describedby={describedBy} onCancel={(e) => { e.preventDefault(); if (!saving) (p.state === 'done' || p.state === 'not_allowed' ? p.onDone : p.onCancel)(); }}>
+    <dialog ref={ref} className="dialog-card dialog-native dialog-bottom" aria-modal="true" aria-labelledby="withdraw-title" aria-describedby={describedBy} onCancel={(e) => { e.preventDefault(); if (!saving) (p.state === 'done' || p.state === 'not_allowed' ? p.onDone : p.onCancel)(); }} onClose={stayOpen} onKeyDown={saving ? keepEscape : undefined}>
       {children}
     </dialog>
   );
