@@ -22,18 +22,24 @@ before(async () => {
 });
 after(() => server.close());
 
-async function run(answers) {
-  queue = [...answers];
-  seen = 0;
+/** Runs `work` and keeps what it writes for the log: `lines` are the annotations, `said` the lines about a failed answer. */
+async function quiet(work) {
   const lines = [];
+  const said = [];
   const write = process.stderr.write.bind(process.stderr);
-  process.stderr.write = (s, ...rest) => (String(s).includes('::warning') ? (lines.push(String(s)), true) : write(s, ...rest));
+  process.stderr.write = (s, ...rest) => { const to = String(s).includes('::warning') ? lines : String(s).startsWith('\nset-up request ') ? said : null; return to ? (to.push(String(s)), true) : write(s, ...rest); };
   try {
-    const res = await sendSetup('redeem-invite', () => fetch(url, { method: 'POST', body: '{}' }));
-    return { res, lines, seen };
+    return { result: await work(), lines, said };
   } finally {
     process.stderr.write = write;
   }
+}
+
+async function run(answers) {
+  queue = [...answers];
+  seen = 0;
+  const { result: res, lines, said } = await quiet(() => sendSetup('redeem-invite', () => fetch(url, { method: 'POST', body: '{}' })));
+  return { res, lines, said, seen };
 }
 
 test('the runtime 500 is repeated once, annotated once, and the ledger counts it', async () => {
@@ -71,4 +77,19 @@ test('every other answer fails at once: our own 500, a 503 (the function may hav
     assert.equal(n, 1, JSON.stringify(answer));
     assert.equal(lines.length, 0);
   }
+});
+
+test('a failed set-up request says what the answer held, never the body', async () => {
+  for (const [answer, words] of [
+    [[503, null], '503 with an empty body'],
+    [[503, { error: 'try_again_later' }], '503 with the code try_again_later'],
+    [[500, { code: 'WORKER_ERROR', message: 'made-up detail' }], '500 with the runtime code WORKER_ERROR'],
+    [[400, { error: 'Made-up Person 1980' }], '400 with a body of 31 characters without a fixed code'],
+    [[502, '<p>made-up detail</p>'], '502 with a body of 21 characters without a fixed code'],
+  ]) {
+    const { said, res } = await run([answer]);
+    assert.deepEqual(said, [`\nset-up request redeem-invite answered ${words}\n`]);
+    assert.equal(await res.text(), answer[1] === null ? '' : typeof answer[1] === 'string' ? answer[1] : JSON.stringify(answer[1])); // the caller can still read it
+  }
+  assert.deepEqual((await run([RETIRED, RETIRED])).said, ["\nset-up request redeem-invite answered 500 with the runtime's own 500\n"]);
 });
