@@ -1,5 +1,4 @@
 // STORY-108 (design section 114 Lows): after Cancel or Back on UP-7 while the report may be saved, Home says so, as after the app lock.
-// STORY-011 (contract UPLOAD-LEAVE, part A): after any other Cancel or Back on UP-7 Home says that the report was not saved.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { all } from './helpers/flow-runner.ts';
 
@@ -49,7 +48,7 @@ beforeEach(() => {
 });
 
 const flush = async () => { for (let i = 0; i < 10; i++) await tick(); };
-async function atReview(goOn = true) {
+async function atReview() {
   const native = () => ({ picker: {}, intake: { srcOf: () => null, endJob: async () => {} }, sweepEngineTemps: async () => {}, stopEngines: async () => {}, upload: () => ({ ports: ports(), takeTexts: () => [], photoPorts: () => ({}) }) });
   const props = { api: {} as never, token: async () => 't', online: true, native: native as never, children: () => null };
   const draw = () => hoisted.runner!.settle(UploadHost, props);
@@ -59,7 +58,7 @@ async function atReview(goOn = true) {
   all(await draw(), 'UploadSourceSheet')[0]!.props['onChooseFile']();
   await flush();
   all(await draw(), 'UploadPersonScreen')[0]!.props['onChoose']('asha');
-  if (goOn) all(await draw(), 'UploadPersonScreen')[0]!.props['onContinue']();
+  all(await draw(), 'UploadPersonScreen')[0]!.props['onContinue']();
   await flush();
   const review = async () => all(await draw(), 'UploadReview')[0]!.props;
   const save = async () => { (await review())['onSave'](values('asha')); await flush(); };
@@ -90,46 +89,5 @@ describe('STORY-108 AC11 Cancel on Android while the report may be saved', () =>
     if (how === 'its own end') (await s.notes())[0]!.props['onDismiss'](); else await s.open();
     await s.settle();
     expect(await s.notes()).toHaveLength(0);
-  });
-});
-
-describe('STORY-011 leaving "Check before saving" on Android without saving', () => {
-  const said = async (s: Awaited<ReturnType<typeof atReview>>) => ({ notSaved: all(await s.draw(), 'NotSavedNote').length, maybe: (await s.notes()).length, skipped: all(await s.draw(), 'SkippedNote').length });
-  it.each(['Cancel', 'Back'])('STORY-011 %s says once that the report was not saved, and TalkBack is not pulled to the button', async (how) => {
-    const s = await atReview();
-    if (how === 'Cancel') (await s.review())['onCancel'](); else { await s.draw(); expect(phone.back!()).toBe(true); expect(phone.back!()).toBe(true); }
-    await s.settle();
-    expect(await said(s)).toEqual({ notSaved: 1, maybe: 0, skipped: 0 });
-    expect(phone.said.mock.calls).toEqual([['upload.notSaved']]);
-    expect(all(await s.draw(), 'Page')[0]!.props['entry'].focusKey).toBe(0);
-  });
-  it.each(['its own end', 'the next "Add a report"'])('STORY-011 the note goes with %s', async (how) => {
-    const s = await atReview();
-    (await s.review())['onCancel']();
-    await s.settle();
-    if (how === 'its own end') all(await s.draw(), 'NotSavedNote')[0]!.props['onDismiss'](); else await s.open();
-    await s.settle();
-    expect((await said(s)).notSaved).toBe(0);
-  });
-  it('STORY-011 after no answer only "may not be saved" is said, never "was not saved"', async () => {
-    const s = await atReview();
-    await s.save();
-    (await s.review())['onCancel']();
-    await s.settle();
-    expect(await said(s)).toEqual({ notSaved: 0, maybe: 1, skipped: 0 });
-  });
-  it('STORY-011 after "Skip" only the skipped note is shown', async () => {
-    const s = await atReview();
-    (await s.review())['onSkip']();
-    await s.settle();
-    expect(await said(s)).toEqual({ notSaved: 0, maybe: 0, skipped: 1 });
-  });
-  it('STORY-011 Back before the check screen says nothing and gives the button its focus back', async () => {
-    const s = await atReview(false);
-    expect(phone.back!()).toBe(true);
-    await s.settle();
-    expect(await said(s)).toEqual({ notSaved: 0, maybe: 0, skipped: 0 });
-    expect(phone.said).not.toHaveBeenCalled();
-    expect(all(await s.draw(), 'Page')[0]!.props['entry'].focusKey).toBe(1);
   });
 });

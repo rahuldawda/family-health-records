@@ -20,7 +20,7 @@ Read at 0ee41834 (code read, no test or browser run). "Not tried" marks what a b
 - The real harm is silence. A 70-year-old lands on Home and may believe that the report is saved. Part A cures that.
   Part B only saves retyping.
 
-## What happens today
+## Before part A
 | Way out of UP-7 | Android | Web |
 |---|---|---|
 | Cancel | ends at once, no word | ends at once, no word |

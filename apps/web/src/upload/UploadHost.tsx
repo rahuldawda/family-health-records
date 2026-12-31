@@ -4,11 +4,10 @@ import { loadUploadFamily, uploadPool, DOCUMENT_TYPES, prepareUpload, suggestion
 import { AddReportFab } from '../home/AddReportFab.tsx';
 import { PageTitle } from '../Heading.tsx';
 import { stopEngines } from '../engines/pipeline.ts';
-import { Snackbar } from '../Snackbar.tsx';
 import { browserPorts, uploadCap } from './ports.ts';
 import { megabytes } from './sizes.ts';
 
-
+import { NotSavedNote } from './NotSavedNote.tsx';
 import { UploadDialog } from './UploadDialog.tsx';
 import { UploadPersonScreen } from './UploadPerson.tsx';
 import { UploadRefused } from './UploadRefused.tsx';
@@ -213,7 +212,7 @@ export function UploadHost(p: UploadHostProps) {
       {skipped ? <p role="status" className="note" data-testid="upload-skipped">{t('upload.repeat.skipped')}</p> : null}
       {mayBeSaved ? <p role="status" className="note" data-testid="upload-dropped-unsure">{t('upload.droppedUnsure')}</p> : null}
       <AddReportFab canAdd onOpen={() => { setMayBeSaved(false); setNotSaved(false); cancelled.current = false; setPhase({ k: 'dialog' }); }} look={p.look} />
-      {notSaved ? <Snackbar testId="upload-not-saved" message={t('upload.notSaved')} onDismiss={() => setNotSaved(false)} /> : null}
+      {notSaved ? <NotSavedNote onDismiss={() => setNotSaved(false)} /> : null}
       {!calm ? (
         <section className={over ? 'upload-dropzone upload-dropzone--over' : 'upload-dropzone'} data-testid="upload-dropzone" aria-label={t('upload.dropRegion')} onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={onDrop}>
           <p>{t('upload.dropText')}</p>

@@ -8,15 +8,17 @@ import { FX, fxFolder, focusedId, reviewOf, rows, seedWorld, word } from './supp
 test.beforeEach(() => { requireEnv(); test.setTimeout(240_000); });
 
 /** The note is whole in the window and does not touch the pinned bar; `bar` is null where the tabs are rows in the page or a rail. */
-async function clearOfTheBar(page: Page, label: string): Promise<void> {
+async function clearOfTheBar(page: Page, label: string): Promise<{ covers: boolean }> {
   const at = await page.evaluate(() => {
     const note = document.querySelector('[data-testid="upload-not-saved"]')!.getBoundingClientRect();
     const nav = document.querySelector('.appnav, .calm-tabs')!; const b = nav.getBoundingClientRect();
     const pinned = getComputedStyle(nav).position === 'fixed' && b.width > window.innerWidth - 2;
-    return { left: note.left, right: note.right, top: note.top, bottom: note.bottom, bar: pinned ? b.top : null, w: window.innerWidth, h: window.innerHeight, scroll: document.documentElement.scrollWidth };
+    const add = document.querySelector('[data-testid="add-report"]')!.getBoundingClientRect();
+    return { covers: note.top < add.bottom && note.bottom > add.top && note.left < add.right && note.right > add.left, left: note.left, right: note.right, top: note.top, bottom: note.bottom, bar: pinned ? b.top : null, w: window.innerWidth, h: window.innerHeight, scroll: document.documentElement.scrollWidth };
   });
   expect(at.left, label).toBeGreaterThanOrEqual(0); expect(at.right, label).toBeLessThanOrEqual(at.w); expect(at.top, label).toBeGreaterThanOrEqual(0);
   expect(at.bottom, `${label}: above the bar`).toBeLessThanOrEqual(at.bar ?? at.h); expect(at.scroll, `${label}: no sideways scroll`).toBeLessThanOrEqual(at.w + 1);
+  return at;
 }
 
 for (const calm of [false, true]) {
@@ -30,12 +32,15 @@ for (const calm of [false, true]) {
     await expect(note).toHaveText(word('upload.notSaved')); await expect(note).toHaveAttribute('role', 'status'); await expect(note.getByRole('button')).toHaveCount(0);
     await expect.poll(() => focusedId(page)).toBe('add-report');
     await note.hover(); // the pointer holds the note while the sizes are measured
-    await clearOfTheBar(page, '360');
+    expect((await clearOfTheBar(page, '360')).covers, '"Add a report", which has the focus, is not under the note').toBe(false);
     expect((await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()).violations.map((v) => v.id)).toEqual([]);
     await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
-    for (const [width, height] of [[320, 640], [700, 900], [1280, 800]] as const) { await page.setViewportSize({ width, height }); await clearOfTheBar(page, `200 percent at ${width}`); }
+    for (const [width, height] of [[320, 640], [700, 900], [1280, 800]] as const) {
+      await page.setViewportSize({ width, height });
+      await expect.poll(async () => (await clearOfTheBar(page, `200 percent at ${width}`)).covers, `200 percent at ${width}: "Add a report" is not under the note`).toBe(false);
+    }
     await page.evaluate(() => { document.documentElement.style.fontSize = ''; }); await page.setViewportSize({ width: 360, height: 740 });
-    await page.getByTestId('add-report').click(); await expect(page.getByTestId('upload-dialog')).toBeVisible();
+    await page.getByTestId('add-report').click({ timeout: 5_000 }); await expect(page.getByTestId('upload-dialog')).toBeVisible();
     await expect(note).toHaveCount(0);
     expect(await rows(), 'nothing was saved').toEqual([]);
   });
