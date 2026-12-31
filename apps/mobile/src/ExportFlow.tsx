@@ -8,7 +8,7 @@ import { NO_NAME, addLeftover, removeLeftovers, type LeftoverNote } from './expo
 import { useUnsavedWork } from './unsaved-work.ts';
 
 const two = (n: number) => String(n).padStart(2, '0');
-/** Day and time on this phone. With the time no two exports share a name, so "please delete this file" can never point at the copy of the same day that was saved. */
+/** Day and time on this phone. With the time, to the second, two exports practically never share a name, so "please delete this file" does not point at the copy of the same day that was saved. */
 export const exportName = (scope: ExportScope, d: Date): string =>
   `family-health-records-${scope}-${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}-${two(d.getHours())}${two(d.getMinutes())}${two(d.getSeconds())}.zip`;
 
