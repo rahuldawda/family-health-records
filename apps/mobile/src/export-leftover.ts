@@ -32,12 +32,25 @@ function inTurn(note: LeftoverNote, change: (names: string[]) => string[], unrea
   return next;
 }
 
-/** Never rejects: an export goes on without its note. A list that cannot be read counts as empty here, so that at least the new name is kept.
- *  `wanted` is asked at the moment of the change: one that comes late must not name a file that is whole by then. */
-export const addLeftover = (note: LeftoverNote, name: string, wanted: () => boolean = () => true): Promise<void> => inTurn(note, (names) => (wanted() ? [...names, name] : names), []);
-
-/** Takes each name out once. A list that cannot be read stays as it is. */
-export const removeLeftovers = (note: LeftoverNote, gone: readonly string[]): Promise<void> => inTurn(note, (names) => {
+const without = (names: string[], gone: readonly string[]): string[] => {
   for (const g of gone) { const at = names.indexOf(g); if (at >= 0) names.splice(at, 1); }
   return names;
-}, null);
+};
+
+/** What one export has in the note. `gone()`: its file is whole or removed, so its name goes. */
+export interface Noted { readonly added: Promise<void>; gone(): Promise<void> }
+/** Never rejects: an export goes on without its note. A list that cannot be read counts as empty when the name is added, so that at least the new name is kept.
+ *  Both changes look at the state at the moment they are made, because each can come late: a file that is whole by then is not named, and a name that never went in takes no other file's name out
+ *  (two files without a readable name look the same). */
+export function noteLeftover(note: LeftoverNote, name: string): Noted {
+  let over = false;
+  let listed = false;
+  const added = inTurn(note, (names) => { if (over) return names; listed = true; return [...names, name]; }, []);
+  return {
+    added,
+    gone: () => { if (over) return Promise.resolve(); over = true; return inTurn(note, (names) => (listed ? without(names, [name]) : names), null); },
+  };
+}
+
+/** Takes each name out once. A list that cannot be read stays as it is. */
+export const removeLeftovers = (note: LeftoverNote, gone: readonly string[]): Promise<void> => inTurn(note, (names) => without(names, gone), null);

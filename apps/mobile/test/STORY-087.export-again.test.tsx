@@ -15,7 +15,7 @@ vi.mock('react-native', async () => (await import('./helpers/rn-stub.tsx')).reac
 vi.mock('react-native-safe-area-context', async () => (await import('./helpers/rn-stub.tsx')).safeAreaStub);
 const { ExportFlow, exportName } = await import('../src/ExportFlow.tsx');
 const { ExportLeftoverNotice } = await import('../src/ExportLeftoverNotice.tsx');
-const { addLeftover, removeLeftovers, NO_NAME, NOTE_TIMEOUT_MS } = await import('../src/export-leftover.ts');
+const { noteLeftover, removeLeftovers, NO_NAME, NOTE_TIMEOUT_MS } = await import('../src/export-leftover.ts');
 
 const ticks = async (n = 30) => { for (let i = 0; i < n; i++) await new Promise((r) => setTimeout(r, 0)); };
 const PROFILE = '00000000-0000-4000-8000-000000000002';
@@ -105,28 +105,28 @@ describe('STORY-087 the note of files that may be half written', () => {
   });
   it('STORY-087 the same name in two folders is two files', async () => {
     const { s, note } = store();
-    await Promise.all([addLeftover(note, 'a.zip'), addLeftover(note, 'a.zip'), removeLeftovers(note, ['a.zip'])]);
+    await Promise.all([noteLeftover(note, 'a.zip').added, noteLeftover(note, 'a.zip').added, removeLeftovers(note, ['a.zip'])]);
     expect(s.kept).toBe('a.zip');
   });
   it('STORY-087 a list that cannot be read: a new name is kept, and nothing is taken out', async () => {
     const { s, note } = store('a.zip'); const broken = { ...note, read: async () => { throw new Error('x'); } };
     await removeLeftovers(broken, ['a.zip']); expect(s.kept).toBe('a.zip');
-    await addLeftover(broken, 'b.zip'); expect(s.kept).toBe('b.zip');
+    await noteLeftover(broken, 'b.zip').added; expect(s.kept).toBe('b.zip');
   });
   it('STORY-087 a store that never answers does not hold up the exports after it', async () => {
     vi.useFakeTimers();
     try {
       const { s, note } = store(); let hangs = true;
       const slow = { ...note, read: () => (hangs ? new Promise<null>(() => {}) : note.read()) };
-      const first = addLeftover(slow, 'a.zip');
+      const first = noteLeftover(slow, 'a.zip').added;
       await vi.advanceTimersByTimeAsync(NOTE_TIMEOUT_MS); await first;
-      hangs = false; await addLeftover(slow, 'b.zip');
+      hangs = false; await noteLeftover(slow, 'b.zip').added;
       expect(s.kept).toBe('b.zip');
     } finally { vi.useRealTimers(); }
   });
   it.each([
-    ['add', (n: Parameters<typeof addLeftover>[0]) => addLeftover(n, 'first.zip'), 'old.zip\nnew.zip\nfirst.zip'],
-    ['remove', (n: Parameters<typeof addLeftover>[0]) => removeLeftovers(n, ['old.zip']), 'new.zip'],
+    ['add', (n: Parameters<typeof noteLeftover>[0]) => noteLeftover(n, 'first.zip').added, 'old.zip\nnew.zip\nfirst.zip'],
+    ['remove', (n: Parameters<typeof noteLeftover>[0]) => removeLeftovers(n, ['old.zip']), 'new.zip'],
   ])('STORY-087 a list that is read too late (%s) does not write over a newer one: the change is made again on the new list', async (_n, change, kept) => {
     vi.useFakeTimers();
     try {
@@ -134,7 +134,7 @@ describe('STORY-087 the note of files that may be half written', () => {
       const slow = { ...note, read: () => { const was = s.kept; return ++reads === 1 ? new Promise<string | null>((r) => { answer = () => { r(was); }; }) : note.read(); } };
       const late = change(slow);
       await vi.advanceTimersByTimeAsync(NOTE_TIMEOUT_MS); await late;
-      await addLeftover(slow, 'new.zip');
+      await noteLeftover(slow, 'new.zip').added;
       answer(); await vi.advanceTimersByTimeAsync(1);
       expect(s.kept).toBe(kept);
     } finally { vi.useRealTimers(); }
@@ -151,6 +151,13 @@ describe('STORY-087 the note of files that may be half written', () => {
     } finally { vi.useRealTimers(); }
     expect(await x.view()).toMatchObject({ k: 'done' });
     expect(reads).toBeGreaterThan(2); expect(x.s.kept).toBeNull();
+  });
+  it('STORY-087 an export that ends before its name is in the note takes out no older file, also when both have no name', async () => {
+    const { s, note } = store(NO_NAME);
+    const mine = noteLeftover(note, NO_NAME); await Promise.all([mine.gone(), mine.gone(), mine.added]);
+    expect(s.kept).toBe(NO_NAME);
+    const next = noteLeftover(note, NO_NAME); await next.added; expect(s.kept).toBe(`${NO_NAME}\n${NO_NAME}`);
+    await next.gone(); await next.gone(); expect(s.kept).toBe(NO_NAME);
   });
   it('STORY-087 at the next start every name is shown once, the count holds the files without a name too, and OK clears them', async () => {
     const { s, note } = store(`a.zip\n${NO_NAME}\nb.zip\na.zip`);
