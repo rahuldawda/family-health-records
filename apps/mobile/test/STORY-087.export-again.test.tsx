@@ -167,6 +167,18 @@ describe('STORY-087 the note of files that may be half written', () => {
     await mine.gone();
     expect(s.kept).toBe(NO_NAME);
   });
+  it('STORY-087 the same when the store refuses only after the export went on without it', async () => {
+    vi.useFakeTimers();
+    try {
+      const { s, note } = store(NO_NAME); const write = note.write; let refuse!: () => void;
+      note.write = () => new Promise<void>((_, no) => { refuse = () => { no(new Error('refused')); }; });
+      const mine = noteLeftover(note, NO_NAME); await vi.advanceTimersByTimeAsync(NOTE_TIMEOUT_MS); await mine.added;
+      note.write = write;
+      const gone = mine.gone(); await vi.advanceTimersByTimeAsync(1); await gone;
+      refuse(); await vi.advanceTimersByTimeAsync(1);
+      expect(s.kept).toBe(NO_NAME);
+    } finally { vi.useRealTimers(); }
+  });
   it('STORY-087 at the next start every name is shown once, the count holds the files without a name too, and OK clears them', async () => {
     const { s, note } = store(`a.zip\n${NO_NAME}\nb.zip\na.zip`);
     const draw = () => runner.current!.settle(ExportLeftoverNotice, { note, show: true });
