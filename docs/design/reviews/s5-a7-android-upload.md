@@ -89,7 +89,7 @@ Screens on Android in S5-A7: UP-1 (sheet), UP-2, UP-5 (only for "Choose photos")
 - **Save.**
   - "Save report" is pinned at the bottom, 56 dp (Calm 64), with "Saving..." while busy and no second press.
   - "Cancel" (text) sits under it in the same pinned area; at 200% font the two stack and the scroll padding follows.
-  - Hardware Back equals Cancel and asks nothing.
+  - Hardware Back equals Cancel and asks nothing, and the app says that the report was not saved (contract UPLOAD-LEAVE).
 - **UP-9.**
   - Title `upload.saved`.
   - Body `upload.savedTo` = "Saved to {{name}}'s reports." This is a new shared key; the web may add it later, and it is not a blocker there.

@@ -19,6 +19,14 @@ export function DroppedNote({ onDismiss, unsure }: { onDismiss: () => void; /** 
   // above the tab bar and the pinned button, which are drawn on Home
   return <Snackbar testID="upload-dropped" message={unsure ? t('upload.droppedUnsure') : t('upload.droppedByLock')} onDismiss={onDismiss} durationMs={ms} lift={size.targetMain + insets.bottom + fabReserve(fontScale)} />;
 }
+/** "The report was not saved." after Cancel or Back on UP-7 (contract UPLOAD-LEAVE, part A). */
+export function NotSavedNote({ onDismiss }: { onDismiss: () => void }) {
+  const { t } = useTranslation();
+  const ms = useSnackbarMs();
+  const { fontScale } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  return <Snackbar testID="upload-not-saved" message={t('upload.notSaved')} onDismiss={onDismiss} durationMs={ms} lift={size.targetMain + insets.bottom + fabReserve(fontScale)} />;
+}
 /** "Skipped. Nothing was added." after "Skip" on the repeat warning (S5-A9): nothing to undo, so no button. */
 export function SkippedNote({ onDismiss }: { onDismiss: () => void }) {
   const { t } = useTranslation();

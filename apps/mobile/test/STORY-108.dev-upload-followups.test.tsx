@@ -81,14 +81,6 @@ describe('STORY-108 AC11 Cancel on Android while the report may be saved', () =>
     // the button does not pull TalkBack off the note, as after "Skip"
     expect(all(await s.draw(), 'Page')[0]!.props['entry'].focusKey).toBe(0);
   });
-  it('STORY-108 AC11 Cancel before Save says nothing and gives the button its focus back', async () => {
-    const s = await atReview();
-    (await s.review())['onCancel']();
-    await s.settle();
-    expect(await s.notes()).toHaveLength(0);
-    expect(phone.said).not.toHaveBeenCalled();
-    expect(all(await s.draw(), 'Page')[0]!.props['entry'].focusKey).toBe(1);
-  });
   it.each(['its own end', 'the next "Add a report"'])('STORY-108 AC11 the note goes with %s', async (how) => {
     const s = await atReview();
     await s.save();
@@ -97,5 +89,17 @@ describe('STORY-108 AC11 Cancel on Android while the report may be saved', () =>
     if (how === 'its own end') (await s.notes())[0]!.props['onDismiss'](); else await s.open();
     await s.settle();
     expect(await s.notes()).toHaveLength(0);
+  });
+});
+
+describe('STORY-011 Back right after "Skip" on Android', () => {
+  it('STORY-011 Back while the copies are still being removed adds no second note', async () => {
+    const s = await atReview();
+    (await s.review())['onSkip']();
+    await s.draw(); expect(phone.back!()).toBe(true);
+    await s.settle();
+    expect(all(await s.draw(), 'SkippedNote')).toHaveLength(1);
+    expect(all(await s.draw(), 'NotSavedNote')).toHaveLength(0);
+    expect(phone.said.mock.calls).toEqual([['upload.repeat.skipped']]);
   });
 });

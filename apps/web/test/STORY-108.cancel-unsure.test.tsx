@@ -1,4 +1,4 @@
-// STORY-108 (design, S5-A12): Cancel while a save had no answer says the report may be there; an ordinary Cancel says nothing.
+// STORY-108 (design, S5-A12): Cancel while a save had no answer says the report may be there; an ordinary Cancel does not (STORY-011.not-saved).
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { all } from './helpers/flow-runner.ts';
 
