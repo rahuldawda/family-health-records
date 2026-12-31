@@ -10,9 +10,9 @@ case "${cmd}" in
   seed)
     bash scripts/ci/start-supabase.sh --workdir backend
     supabase stop --no-backup --workdir backend
-    # The CLI pulls from public.ecr.aws and, when that fails, the same image from ghcr.io/supabase and then Docker Hub's supabase/ (its built-in list). It looks for a local image
+    # The CLI pulls from public.ecr.aws and, when that fails, the same image from ghcr.io/supabase and then Docker Hub (its built-in list), where five have their own names. It looks for a local image
     # under all three names before it pulls, so an image saved under any of them is used (docs/CI.md, "Supabase image cache").
-    mapfile -t images < <(docker images --format '{{.Repository}}:{{.Tag}}' | grep -E '^((public\.ecr\.aws|ghcr\.io)/)?supabase/' | sort -u)
+    mapfile -t images < <(docker images --format '{{.Repository}}:{{.Tag}}' | grep -E '^(((public\.ecr\.aws|ghcr\.io)/)?supabase/|(kong|postgrest/postgrest|axllent/mailpit|darthsim/imgproxy|timberio/vector):)' | sort -u)
     [ "${#images[@]}" -gt 0 ] || { echo "::error::no supabase images found after supabase start"; exit 1; }
     # the pinned Node image goes into the same tarball, so no later job pulls it from Docker Hub (scripts/ci/node-image.sh)
     if node_tag="$(bash "$(dirname "${BASH_SOURCE[0]}")/node-image.sh")"; then images+=("${node_tag}"); else echo "::warning title=Node image not cached::the jobs pull it themselves"; fi

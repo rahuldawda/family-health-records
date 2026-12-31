@@ -379,7 +379,7 @@ against the limit after the first run: an evicted entry is only a cache miss.
 was not checked (GitHub was unreachable), so the first run is the proof.
 
 **The CLI falls back to other registries by itself (31 Dec 2026).** Read in the installed CLI 3.7.0: for each image it first looks for a local copy, then pulls from `public.ecr.aws/supabase`, then
-`ghcr.io/supabase`, then Docker Hub's `supabase/`, each up to 3 times (4 s and 8 s apart). 3.8.0 is compiled; its log shows the first two in that order. On the first run with 3.8.0 (52902362662) the cache was
+`ghcr.io/supabase`, then Docker Hub (`supabase/`, and five images under their own names, such as `kong`), each up to 3 times (4 s and 8 s apart). 3.8.0 is compiled; its log shows the first two in that order. On the first run with 3.8.0 (52902362662) the cache was
 empty and `public.ecr.aws` answered "Data limit exceeded", so two jobs got the images from `ghcr.io`: the seeding job then found "no public.ecr.aws/supabase images", and `guard.sh` refused the Auth container in
 `web-e2e` (job 163781200602). Both now know the three names (`scripts/ci/image-registries.test.mjs`), so a cache with images from any of them is saved and used. No setting is changed: the CLI's own order stays.
 **Open:** if the cache turns out too big or too fragile, check the CLI's configuration reference for an image-registry setting and re-evaluate.

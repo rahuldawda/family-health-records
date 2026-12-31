@@ -1,5 +1,5 @@
 // The Supabase CLI pulls its images from public.ecr.aws, and from ghcr.io/supabase or Docker Hub when that refuses ("Data limit exceeded", job 163781200602). The image cache and the guard of the CI-only
-// scripts must know the same three names, and nothing else. With stand-ins for docker, supabase and ss. Run: node --test scripts/ci/image-registries.test.mjs
+// scripts must know the same three names, and nothing else. With stand-ins for docker and supabase. Run: node --test scripts/ci/image-registries.test.mjs
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -49,16 +49,15 @@ for (const [project, image] of [
 const seed = (images) => withBin({
   docker: `case "$1" in images) printf '%s\\n' ${images.map((i) => `'${i}'`).join(' ')} ;; save) shift 2; tar="$1"; shift; printf '%s\\n' "$@" > "$tar" ;; image) exit 0 ;; *) exit 0 ;; esac`,
   supabase: 'exit 0',
-  ss: 'exit 0', // no port is taken (check-ports.sh)
 }, (dir) => {
   const tar = join(dir, 'images.tar');
-  const r = spawnSync('bash', ['scripts/ci/supabase-images.sh', 'seed', tar], { encoding: 'utf8', cwd: root, env: { PATH: `${dir}:${process.env.PATH}`, HOME: dir, RUNNER_TEMP: dir } });
+  const r = spawnSync('bash', ['scripts/ci/supabase-images.sh', 'seed', tar], { encoding: 'utf8', cwd: root, env: { PATH: `${dir}:${process.env.PATH}`, HOME: dir, RUNNER_TEMP: dir, START_SUPABASE_PORT_CHECK: 'true' } });
   return { status: r.status, out: r.stdout + r.stderr, saved: existsSync(tar) ? readFileSync(tar, 'utf8').trim().split('\n').filter((i) => !i.startsWith('fhr-node:')) : [] };
 });
 test('the image cache saves the images from every registry of the CLI, and no other image', () => {
-  const r = seed(['ghcr.io/supabase/postgres:17.12.0.012', 'public.ecr.aws/supabase/gotrue:v2.200.0', 'supabase/kong:2.8.1', 'postgres:17', 'ghcr.io/other/tool:1', 'example.test/supabase/x:1']);
+  const r = seed(['ghcr.io/supabase/postgres:17.12.0.012', 'public.ecr.aws/supabase/gotrue:v2.200.0', 'supabase/studio:2026.12.21', 'kong:2.8.1', 'postgrest/postgrest:v16.8', 'postgres:17', 'ghcr.io/other/tool:1', 'example.test/supabase/x:1', 'kong/other:1']);
   assert.equal(r.status, 0, r.out);
-  assert.deepEqual(r.saved, ['ghcr.io/supabase/postgres:17.12.0.012', 'public.ecr.aws/supabase/gotrue:v2.200.0', 'supabase/kong:2.8.1']);
+  assert.deepEqual(r.saved.sort(), ['ghcr.io/supabase/postgres:17.12.0.012', 'kong:2.8.1', 'postgrest/postgrest:v16.8', 'public.ecr.aws/supabase/gotrue:v2.200.0', 'supabase/studio:2026.12.21']);
 });
 test('without any image of the CLI the cache is not saved', () => {
   const r = seed(['postgres:17']);
