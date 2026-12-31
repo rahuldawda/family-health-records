@@ -51,7 +51,7 @@ env:
   MAESTRO_VERSION: "2.14.0"
   # sha256 of maestro.zip for cli-2.14.0, from the GitHub release asset digest (checked 19 Dec 2026).
   MAESTRO_ZIP_SHA256: "8ec4d45b57d8fe1cabac5063fba93fe8badd1b0768a01918be2c192b28b96500"
-  SUPABASE_CLI_VERSION: "3.7.0"
+  SUPABASE_CLI_VERSION: "3.8.0"
   # Every TCP port a stack job binds (scripts/ci/check-ports.sh PORTS is checked against this by scripts/ci/reserved-ports.test.mjs). The first step of each
   # job that starts the stack reserves them from the kernel's ephemeral range (docs/CI.md, "Reserved ports"), so no outgoing connection takes one as its source port.
   FHR_RESERVED_PORTS: "4173,8083,19000,54320-54329,54399,54990-54992"
@@ -65,7 +65,7 @@ env:
   CI: "true"
   TURBO_TELEMETRY_DISABLED: "1"
   DO_NOT_TRACK: "1"
-  # The Supabase CLI 3.7.0 bundles posthog-node; this switches its usage reporting off (same as deploy-backend.yml).
+  # The Supabase CLI 3.8.0 bundles posthog-node; this switches its usage reporting off (same as deploy-backend.yml).
   SUPABASE_TELEMETRY_DISABLED: "1"
 
 jobs:
