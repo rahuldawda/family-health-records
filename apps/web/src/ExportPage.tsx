@@ -86,6 +86,8 @@ export function ExportPage({ s, scope, onBack }: { s: Services; scope: ExportSco
       });
       if (gone.current) return;
       sink.save();
+      writer.current = null; // the file is the person's now: leaving the page no longer throws it away
+      if (scope === 'family') await s.manager.getAccessToken().then((k) => s.family.recordExportSaved(k ?? '')).catch(() => false);
       setView({ k: 'done', files: result.files, missing: result.missing.length, missingIds: result.missing.map((m) => m.document_id), missingInfo: info });
       if (scope === 'family') setLast(new Date().toISOString());
     } catch (e) {

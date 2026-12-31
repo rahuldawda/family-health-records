@@ -93,7 +93,9 @@ export function ExportFlow({ scope, source, family, token, saf, note, online, ba
         log: exportLog,
       });
       if (stopped.current) return;
+      made.current = null; // the file is the person's now: leaving the screen no longer throws it away
       await note.clear().catch(() => {});
+      if (scope === 'family') void token().then((k) => family.recordExportSaved(k)).catch(() => false);
       setView({ k: 'done', files: result.files, missing: result.missing.length, missingIds: result.missing.map((m) => m.document_id), missingInfo: info });
       if (scope === 'family') setLast(new Date().toISOString());
     } catch (e) {

@@ -130,9 +130,9 @@ export function createExportSource(o: BackendOptions, getToken: () => Promise<st
       if (!res.ok) throw new Error('download_failed');
       return bodyChunks(res);
     },
-    /** When the owner last exported the family, as the log shows it (ISO time), or null. */
+    /** When a family export was last saved, as the log shows it (ISO time), or null. An export that was only started (`export`) does not count (STORY-087 AC11). */
     async lastFamilyExport(): Promise<string | null> {
-      const [r] = await rows('activity_log?select=at&action=eq.export&order=at.desc&limit=1').catch(() => []);
+      const [r] = await rows('activity_log?select=at&action=eq.export_saved&order=at.desc&limit=1').catch(() => []);
       return r && typeof r.at === 'string' ? r.at : null;
     },
   };

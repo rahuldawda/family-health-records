@@ -44,6 +44,7 @@ export function ActivityScreen(p: ActivityScreenProps) {
     if (e.action === 'consent_withdraw') return t('activity.consentWithdraw', { actor });
     if (e.action === 'consent_undo') return t('activity.consentUndo', { actor });
     if (e.action === 'export') return t('activity.export', { actor }); // written before the file is made, so it says "started" (STORY-087)
+    if (e.action === 'export_saved') return t('activity.exportSaved', { actor });
     if (e.action === 'handover') return t('activity.handover', { actor });
     if (e.action === 'leave') return t('activity.leave', { actor });
     if (e.action === 'remove') return t('activity.remove', { actor });

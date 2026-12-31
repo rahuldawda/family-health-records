@@ -483,6 +483,11 @@ export function createFamilyApi(o: BackendOptions & { startupTimeoutMs?: number 
       const r = await post('rest/v1/rpc/record_export', accessToken, {});
       return r.ok;
     },
+    /** `record_export_saved` (STORY-087 AC11): called once the owner's family export is saved; "Last export" and the reminder read this entry. Best effort: `false` when it did not go through, and the file is there all the same. */
+    async recordExportSaved(accessToken: string): Promise<boolean> {
+      const r = await post('rest/v1/rpc/record_export_saved', accessToken, {});
+      return r.ok;
+    },
     /** `request-account-deletion` (STORY-088): the Edge Function's status and body as they are. A network failure rejects (the flow reads that as offline). The server has already signed every device out when it answers 200. */
     async requestDeletion(accessToken: string, channel: 'app' | 'web'): Promise<{ status: number; body: unknown }> {
       const res = await doFetch(`${base}/functions/v1/request-account-deletion`, {
