@@ -1,4 +1,4 @@
-# Status (31 Dec 2026, after #204)
+# Status (31 Dec 2026, after #207)
 
 The team merges each open PR once it is green and reviewed (owner's go-ahead, 23 Dec 2026), reports progress every day, asks when a requirement
 is unclear, and assumes nothing. Older history (slices 0 to 3, deploys 1 to 3): [archive/STATUS-2026-12-20.md](archive/STATUS-2026-12-20.md).
@@ -117,16 +117,16 @@ Answered on 25 Dec: the floor for values without a check (OD-040), which pages a
 - **Working method:** the CI split; the pre-guard rule for `>`. **Counsel (OD-030, OD-031):** transfers abroad and the 12-month deletion record are UNVERIFIED.
 
 ## Daily and nightly runs
-- **In review:** Android export: when an export fails behind the question "Stop making your file?", the question closes; after Stop, a late report of progress no longer covers the name of the file that is left, and Back leaves (STORY-087).
-- **In review:** Android export: after Stop left a file behind, "Try again" works at once (it waited for the stopped export, without a time limit); Stop also ends the download; the note for the next start keeps the name of every file that may be half written (STORY-087).
-- **In review:** Android export: the file's name holds the time, so two exports of one day have different names; the notice at the next start says how many files may be left (STORY-087).
+- **Merged with #205:** Android export: when an export fails behind the question "Stop making your file?", the question closes; after Stop, a late report of progress no longer covers the name of the file that is left, and Back leaves (STORY-087).
+- **Merged with #206:** Android export: after Stop left a file behind, "Try again" works at once (it waited for the stopped export, without a time limit); Stop also ends the download; the note for the next start keeps the name of every file that may be half written (STORY-087).
+- **Merged with #207:** Android export: the file's name holds the time, so two exports of one day have different names; the notice at the next start says how many files may be left; the web download is named after the day in India (STORY-087).
 - **Merged with #203:** Activity says that the owner started an export of the family's records; it said "made a change" (STORY-087, web and Android).
 - **Merged with #204:** "Last export" and the 3-month reminder count a saved export only (STORY-087 AC11). They read the entry of the start, so an export that failed looked like a copy that exists. One migration, `20261222112000`, is on the hosted database. Exports made before it do not count: "You have not exported yet." until the next saved one.
 - **Merged with #202:** two lint guards (STORY-096): the report code of core cannot reach the network, the disk or a process, and the apps cannot read PostgREST's `details` or `hint`.
 - **Merged with #201:** i18next 27.2.17 (GHSA-w4q2-6pcp-m7vr) and react-i18next 18.0.5, with `minimatch` past its three moderate advisories; `pnpm audit` reports nothing. The update alone (#200) went red in one web test: the picture of a row
   was still loading after 5 s (job 163811197041). The app gives a picture up to 25 s before it says that it could not show it, so the test now waits 20 s. Why that one load was slow is not known.
-- `ci` on `main` of 31 Dec: complete and green after each merge: #198 (52900593485), #199 (52911186935, Supabase CLI 3.8.0), #201 (52925374358), #202 (52935096397), #203 (52945460931) and #204 (52949093866).
-`purge` and `keep-alive` last succeeded on 30 Dec. `backup` and `usage` are skipped (settings).
+- `ci` on `main` of 31 Dec: complete and green after each merge: #198 (52900593485), #199 (52911186935, Supabase CLI 3.8.0), #201 (52925374358), #202 (52935096397), #203 (52945460931), #204 (52949093866) and #205 (52967020971). After #206 (52968993478) one web test failed in its set-up: `create-upload` answered 503 while the local functions server retired its workers (job 164022595323). The same test passed in the runs of #206 and #207. **In review:** the set-up helper says in the log what such an answer held, so that the cause can be proven. A second web test of that run reached its limit of 30 s (job 164022595388, WebKit, the report page): it loads five pages with pictures and is the first WebKit test of its shard, which starts cold (7 to 15 s in three other runs). **In review:** it is two tests now, with every check kept, and a picture may take 20 s as in the other picture tests.
+`purge` and `keep-alive` last succeeded on 31 Dec. `backup` and `usage` are skipped (settings).
 - Nightly `ci` of 31 Dec (52867928825, on 9ed627de): red in `android (check-notices)`, in the test set-up, not in the app: the reset of the test database before the 117 flow ended with "deadlock detected" (job
   163675110082). The app of the flow before was still open. Nine resets of the Android scripts did not close it first; now all do, a test checks it, and the reset runs again on exactly that error
   (docs/CI.md, "Resets and an open app"). The full runs on the same commit of 29 Dec (52487511751) and 30 Dec (52641286549) were green.

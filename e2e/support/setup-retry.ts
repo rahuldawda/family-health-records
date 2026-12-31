@@ -17,11 +17,31 @@ export async function neverReachedFunction(res: Response): Promise<boolean> {
   return Object.keys(b).length === 2 && b.code === RUNTIME_500.code && b.message === RUNTIME_500.message;
 }
 
+/** What an answer held, in words that are safe to print: that it was empty, a fixed code, or a size. Never the body itself. */
+export async function describeAnswer(res: Response): Promise<string> {
+  const text = await res.clone().text().catch(() => null);
+  if (text === null) return 'a body that could not be read';
+  if (text === '') return 'an empty body';
+  if (await neverReachedFunction(res)) return "the runtime's own 500";
+  let body: unknown = null;
+  try { body = JSON.parse(text); } catch { /* not JSON: only the size is said */ }
+  const b = (typeof body === 'object' && body !== null ? body : {}) as Record<string, unknown>;
+  if (typeof b.error === 'string' && /^[a-z][a-z_]{0,39}$/.test(b.error)) return `the code ${b.error}`; // ours: {"error": <code>}
+  if (typeof b.code === 'string' && /^[A-Z][A-Z_]{0,39}$/.test(b.code)) return `the runtime code ${b.code}`;
+  return `a body of ${text.length} characters without a fixed code`;
+}
+
+/** An answer that is not 2xx fails the set-up, and the caller names only its status: what it held is said here. */
+async function reported(name: string, res: Response): Promise<Response> {
+  if (!res.ok) process.stderr.write(`\nset-up request ${name} answered ${res.status} with ${await describeAnswer(res)}\n`);
+  return res;
+}
+
 /** Sends once, and once more only when the first answer proves our function never saw the request. Each repeat is one `fhr-flake` annotation (the flake ledger counts it). */
 export async function sendSetup(name: string, send: () => Promise<Response>): Promise<Response> {
   const first = await send();
-  if (!(await neverReachedFunction(first))) return first;
+  if (!(await neverReachedFunction(first))) return reported(name, first);
   // stderr, not stdout: run-maestro.sh reads the stdout of some seeds. The Actions runner reads workflow commands from both.
   process.stderr.write(`\n::warning title=fhr-flake::label=worker-retired-setup class=edge-runtime ${name} did not reach the function (runtime 500); repeating the set-up request once\n`);
-  return send();
+  return reported(name, await send());
 }
