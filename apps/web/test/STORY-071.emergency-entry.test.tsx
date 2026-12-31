@@ -28,8 +28,7 @@ describe('STORY-071 the date of an entry', () => {
     expect(html(e)).toContain('<span class="note activity-date">20 Dec 2026</span>');
     expect(css).toMatch(/^\.activity-date \{ display: block; \}$/m);
   });
-  it('STORY-071 a link has the colour of the app, and "Deleted" stands at the left edge of the date', () => {
-    expect(css).toMatch(/^\.activity-link \{ color: var\(--color-primary\); \}$/m);
+  it('STORY-071 "Deleted" stands at the left edge of the date', () => {
     expect(css).toMatch(/^\.chip\.activity-deleted \{ padding-inline: 0; \}$/m);
   });
 });

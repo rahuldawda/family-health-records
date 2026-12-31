@@ -8,7 +8,6 @@ const NEWLINE = '\n';
 export interface ExportScreenProps {
   scope: 'mine' | 'family';
   view: ExportView;
-  /** The owner's last family export, ISO time; null when there is none or it is not known. Family only. */
   /** The time of the last saved family export; null: the server has none in the 12 months its log keeps; undefined: not known (`lastFailed` says whether it is still being read). */
   lastExport?: string | null;
   lastFailed?: boolean;

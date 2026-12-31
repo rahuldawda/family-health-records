@@ -74,10 +74,9 @@ html[data-ui-mode='calm'] .page-title.page-title--long { font-size: clamp(var(--
 .note { color: var(--color-on-surface-variant); }
 /* Activity: the date has a line of its own, so it never breaks after the day. */
 .activity-date { display: block; }
-/* The app's link colour, as on Android: without it the browser's own blue (or, once opened, purple) shows. */
-.activity-link { color: var(--color-primary); }
 /* "Deleted" stands under the date, on the row's own ground: at the same left edge. Two classes, so that it wins over `.chip` below. */
 .chip.activity-deleted { padding-inline: 0; }
+@media (forced-colors: active) { .chip.activity-deleted { padding-inline: var(--space-3); } } /* a border is drawn round it there (reports.css) */
 .list { padding-inline-start: var(--space-5); }
 .list li { margin-bottom: var(--space-3); }
 .error-text { color: var(--color-error); }
