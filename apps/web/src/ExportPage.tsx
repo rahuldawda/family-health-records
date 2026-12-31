@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ExportError, exportLog, runExport, throttleProgress, type ArchiveWriter, type ExportScope, type ExportView } from '@fhr/core';
+import { ExportError, exportLog, isSavedCopy, runExport, throttleProgress, type ArchiveWriter, type ExportScope, type ExportView } from '@fhr/core';
 import { ExportScreen } from './ExportScreen.tsx';
 import { OwnerOnlyNotice } from './OwnerOnlyNotice.tsx';
 import { DISK_THRESHOLD_BYTES, canStreamToDisk, createBrowserSink } from './export-sink.ts';
@@ -86,8 +86,12 @@ export function ExportPage({ s, scope, onBack }: { s: Services; scope: ExportSco
       });
       if (gone.current) return;
       sink.save();
+      writer.current = null; // the file is the person's now: leaving the page no longer throws it away
       setView({ k: 'done', files: result.files, missing: result.missing.length, missingIds: result.missing.map((m) => m.document_id), missingInfo: info });
-      if (scope === 'family') setLast(new Date().toISOString());
+      if (scope === 'family' && isSavedCopy(result)) {
+        setLast(new Date().toISOString());
+        void s.manager.getAccessToken().then((k) => s.family.recordExportSaved(k ?? '')).catch(() => false); // not waited for: the file is saved whatever the answer is
+      }
     } catch (e) {
       setView({ k: 'failed', code: e instanceof ExportError ? e.code : 'failed' });
     } finally {

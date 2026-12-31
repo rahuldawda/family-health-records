@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type MutableRefObject } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ExportError, exportLog, runExport, throttleProgress, type ExportScope, type ExportView, type FamilyApi, type createExportSource } from '@fhr/core';
+import { ExportError, exportLog, isSavedCopy, runExport, throttleProgress, type ExportScope, type ExportView, type FamilyApi, type createExportSource } from '@fhr/core';
 import { ExportScreen } from './ExportScreen.tsx';
 import { Button, Heading, Sheet } from './kit.tsx';
 import { createSafSink, type SafApi, type SafWriter } from './export-sink.ts';
@@ -93,9 +93,14 @@ export function ExportFlow({ scope, source, family, token, saf, note, online, ba
         log: exportLog,
       });
       if (stopped.current) return;
+      made.current = null; // the file is the person's now: leaving the screen no longer throws it away
       await note.clear().catch(() => {});
+      setAsking(false); // the file is complete: "Stop making your file?" has nothing left to stop
       setView({ k: 'done', files: result.files, missing: result.missing.length, missingIds: result.missing.map((m) => m.document_id), missingInfo: info });
-      if (scope === 'family') setLast(new Date().toISOString());
+      if (scope === 'family' && isSavedCopy(result)) {
+        setLast(new Date().toISOString());
+        void token().then((k) => family.recordExportSaved(k)).catch(() => false); // not waited for: the file is saved whatever the answer is
+      }
     } catch (e) {
       const leftover = out?.leftover() ? { file: out.fileName(), stopped: false } : undefined;
       // a stopped export leaves the note to `discard`: it can end late, when the note is already the next export's

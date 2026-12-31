@@ -118,6 +118,7 @@ Answered on 25 Dec: the floor for values without a check (OD-040), which pages a
 
 ## Daily and nightly runs
 - **In review:** Activity says that the owner started an export of the family's records; it said "made a change" (STORY-087, web and Android).
+- **In review:** "Last export" and the 3-month reminder count a saved export only (STORY-087 AC11). They read the entry of the start, so an export that failed looked like a copy that exists. One migration, `20261222112000`: the merge deploys it.
 - **Merged with #202:** two lint guards (STORY-096): the report code of core cannot reach the network, the disk or a process, and the apps cannot read PostgREST's `details` or `hint`.
 - **Merged with #201:** i18next 27.2.17 (GHSA-w4q2-6pcp-m7vr) and react-i18next 18.0.5, with `minimatch` past its three moderate advisories; `pnpm audit` reports nothing. The update alone (#200) went red in one web test: the picture of a row
   was still loading after 5 s (job 163811197041). The app gives a picture up to 25 s before it says that it could not show it, so the test now waits 20 s. Why that one load was slow is not known.
