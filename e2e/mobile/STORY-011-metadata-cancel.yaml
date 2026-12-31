@@ -43,6 +43,12 @@ tags:
     id: upload-lab-suggested
 - tapOn:
     id: upload-cancel
+# the note stays 8 seconds, so it comes first
+- extendedWaitUntil:
+    visible:
+      id: upload-not-saved
+      text: The report was not saved\.
+    timeout: 20000
 - extendedWaitUntil:
     visible:
       id: add-report
