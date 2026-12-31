@@ -1,5 +1,6 @@
 import { FocusOnOpenView, KeyboardInsetView, ScrollOverFieldView } from '../modules/fhr-keyboard-inset/index.ts';
 import { AppRoot } from '../src/AppRoot.tsx';
+import { BelowStatusBar } from '../src/BelowStatusBar.tsx';
 import { attachFocusOnOpen, type OpenKeyboardView } from '../src/focus-on-open.ts';
 import { attachKeyboardMeasure, KeyboardSafe } from '../src/keyboard-safe.tsx';
 import { attachScrollOverField, type ScrollOverFieldNative } from '../src/scroll-over-field.ts';
@@ -17,7 +18,7 @@ export default function Index() {
   useUpdateCheck(); // STORY-089: on app start and on every return to the front
   return (
     <KeyboardSafe>
-      <AppRoot />
+      <BelowStatusBar><AppRoot /></BelowStatusBar>
     </KeyboardSafe>
   );
 }

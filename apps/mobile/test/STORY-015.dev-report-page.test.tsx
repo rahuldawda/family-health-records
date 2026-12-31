@@ -10,7 +10,7 @@ vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k, 
 vi.mock('../src/reports/ReportPage.tsx', () => ({ ReportPage: 'report-page' }));
 vi.mock('../src/review/api.ts', () => ({ reviewApi: { ofReport: async () => ({ ok: true, values: [] }) } }));
 const talk = vi.hoisted(() => ({ focused: [] as number[] }));
-vi.mock('react-native', () => ({ Modal: 'modal', findNodeHandle: () => 7, AccessibilityInfo: { setAccessibilityFocus: (h: number) => { talk.focused.push(h); } } }));
+vi.mock('react-native', () => ({ Modal: 'modal', View: 'View', useColorScheme: () => 'light', findNodeHandle: () => 7, AccessibilityInfo: { setAccessibilityFocus: (h: number) => { talk.focused.push(h); } } }));
 vi.mock('../src/review/pictures.ts', () => ({
   PictureError: class extends Error { kind = 'failed'; },
   // as the real one: nothing is drawn after dispose()

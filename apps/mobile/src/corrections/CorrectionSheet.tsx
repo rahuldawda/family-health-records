@@ -25,6 +25,7 @@ import { correctionsApi } from './api.ts';
 import { saidValue, signId, signSpoken, signWord, tidy } from './words.ts';
 import { stillPress } from '../still-press.ts';
 import { ScrollOverField } from '../scroll-over-field.ts';
+import { useStatusBarTop } from '../status-bar-top.ts';
 import { useUnsavedWork } from '../unsaved-work.ts';
 
 export interface CorrectionSheetProps {
@@ -93,6 +94,7 @@ export function CorrectionSheet(p: CorrectionSheetProps) {
   useUnsavedWork(true); // open over a report or a trend: a test, a value or a reason may be typed
   const c = useColors();
   const insets = useSafeAreaInsets();
+  const barTop = useStatusBarTop();
   const store = useMemo(() => createCorrection({ api: correctionsApi, token: p.token }), [p.token]);
   const pictures = useMemo(() => createPictures(reviewApi, p.token), [p.token]);
   const st = useSyncExternalStore(store.subscribe, store.state, store.state);
@@ -115,7 +117,7 @@ export function CorrectionSheet(p: CorrectionSheetProps) {
   return (
     <Modal transparent animationType="slide" visible onRequestClose={back}>
       <KeyboardSafe style={{ backgroundColor: c.surface }}>
-        <View testID="value-sheet" accessibilityViewIsModal style={{ flex: 1, paddingTop: insets.top + space[2], paddingLeft: insets.left, paddingRight: insets.right }}>
+        <View testID="value-sheet" accessibilityViewIsModal style={{ flex: 1, paddingTop: insets.top + barTop + space[2], paddingLeft: insets.left, paddingRight: insets.right }}>
           <View style={{ paddingHorizontal: space[4] }}>
             <BackButton testID={whole ? 'value-page-back' : 'value-back'} onPress={back} disabled={st.saving} />
           </View>

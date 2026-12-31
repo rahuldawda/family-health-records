@@ -68,7 +68,7 @@ On 848b9610 (#181, run 51770966210) an Android flow had too little time to scrol
 ## In review
 The lines marked "In review" under "Daily and nightly runs". A PR merges when every required check is green on the head that merges, and the reviews of docs/team/TEAM_LEAD.md are recorded against that head. A claim in this file is not a review.
 
-In review: `lead/after-213`: on Android, text that scrolls up no longer shows behind the clock and battery (every screen); on the web, the lists of people in "Add a report" are plain groups of choices for screen readers, and axe covers those screens.
+In review: `lead/after-213`: on Android, every screen now starts below the clock and battery, so nothing scrolls behind them (unit tests with a 48 dp bar; not seen on a phone yet); on the web, the lists of people in "Add a report" are plain groups of choices for screen readers, and axe covers those screens.
 
 Left to v1.1 (OD-042): `feat/story-067-invite-scanner`. Waiting for the owner: `fix/story-051-offline-expired-session`.
 
