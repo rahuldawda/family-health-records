@@ -1,4 +1,4 @@
-# Status (31 Dec 2026, after #212)
+# Status (31 Dec 2026, after #213)
 
 The team merges each open PR once it is green and reviewed (owner's go-ahead, 23 Dec 2026), reports progress every day, asks when a requirement
 is unclear, and assumes nothing. Older history (slices 0 to 3, deploys 1 to 3): [archive/STATUS-2026-12-20.md](archive/STATUS-2026-12-20.md).
@@ -68,8 +68,6 @@ On 848b9610 (#181, run 51770966210) an Android flow had too little time to scrol
 ## In review
 The lines marked "In review" under "Daily and nightly runs". A PR merges when every required check is green on the head that merges, and the reviews of docs/team/TEAM_LEAD.md are recorded against that head. A claim in this file is not a review.
 
-In review: `lead/signout-and-summary` (STORY-011): leaving the check screen without saving now says "The report was not saved." (docs/design/contracts/UPLOAD-LEAVE.md, part A), and web notes and page ends stay clear of the bottom bar at large text.
-
 Left to v1.1 (OD-042): `feat/story-067-invite-scanner`. Waiting for the owner: `fix/story-051-offline-expired-session`.
 
 ## Known limits of what is built
@@ -124,6 +122,7 @@ Answered on 25 Dec: the floor for values without a check (OD-040), which pages a
 - **Merged with #207:** Android export: the file's name holds the time, so two exports of one day have different names; the notice at the next start says how many files may be left; the web download is named after the day in India (STORY-087).
 - **Merged with #210:** the export screen says "Checking your last export..." until it knows, says so when it could not find out, and no longer claims "never" when the log simply keeps 12 months (STORY-087); Activity names a saved emergency card and an undone consent withdrawal (STORY-071); on Android the note of a leftover export file counts a name only once it is stored.
 - **Merged with #211:** on the web the browser's Back and Escape are off while a correction is saving. Back closed the sheet, and the old number stayed although the new one was saved; Chrome closed the sheet and the "Withdraw consent" dialog by itself on the third Escape in a row (STORY-114, STORY-101).
+- **Merged with #213:** leaving the check screen without saving says "The report was not saved." (STORY-011, docs/design/contracts/UPLOAD-LEAVE.md, part A; web and Android). On the web the note never covers "Add a report", and notes and the page's end stay clear of the bottom bar at large text. CI run 53043147622 on 3a5ce8c9 is green: the new web test passed in Chromium, Firefox and WebKit, and the Android cancel flow found the note. Not tried: Back on a real phone, TalkBack.
 - **Merged with #212:** a login accepts only the Google account it was made with (STORY-086 AC9). Supabase Auth lets another Google account with the same email address into a member's login by itself, and lets a session add one. A database rule refuses both (migration `20261222113000`,
   on the hosted database), each deploy reads that "Confirm email" is on and passkeys are off, and `docs/ops/NEW_GOOGLE_ACCOUNT.md` says how to move a person to a new Google account. Nobody was exposed: the hosted project has no users yet. The first deploy
   answered `ok`: the hosted project allows the rule, "Confirm email" is on, passkeys are off. Still to do there once the first owner has joined: the three checks at the end of that page (gate G26).
@@ -133,6 +132,7 @@ Answered on 25 Dec: the floor for values without a check (OD-040), which pages a
 - **Merged with #202:** two lint guards (STORY-096): the report code of core cannot reach the network, the disk or a process, and the apps cannot read PostgREST's `details` or `hint`.
 - **Merged with #201:** i18next 27.2.17 (GHSA-w4q2-6pcp-m7vr) and react-i18next 18.0.5, with `minimatch` past its three moderate advisories; `pnpm audit` reports nothing. The update alone (#200) went red in one web test: the picture of a row
   was still loading after 5 s (job 163811197041). The app gives a picture up to 25 s before it says that it could not show it, so the test now waits 20 s. Why that one load was slow is not known.
+- `ci` on `main` after #212 (53035349015, on 0ee41834): complete and green.
 - `ci` on `main` of 31 Dec: complete and green after each merge: #198 (52900593485), #199 (52911186935, Supabase CLI 3.8.0), #201 (52925374358), #202 (52935096397), #203 (52945460931), #204 (52949093866) and #205 (52967020971). After #206 (52968993478) two web tests and one Android flow failed. The first web test failed in its set-up: `create-upload` answered 503 while the local functions server retired its workers (job 164022595323). The same test passed in the runs of #206 and #207. Since #208 the set-up helper says in the log what such an answer held, so that the cause can be proven. A second web test of that run reached its limit of 30 s (job 164022595388, WebKit, the report page): it loads five pages with pictures and is the first WebKit test of its shard, which starts cold (7 to 15 s in three other runs). Since #208 it is two tests, with every check kept, and a picture may take 20 s as in the other picture tests. The Android flow (job 164032255184, `check-notices`): the connection to the emulator dropped before its first step, and the one retry began on the launcher because the warm-up pressed Home, while this flow goes on from an open screen. Since #209, before such a retry the app stays in front (docs/CI.md). None of the three points to a fault of the app; which page was slow in the second is not known. That run is not repeated: the run after #207 (52977728155) holds the same tests and is green, and so are those after #208 (52987572351) and #209 (53000219173).
 `purge` and `keep-alive` last succeeded on 31 Dec. `backup` and `usage` are skipped (settings).
 - Nightly `ci` of 31 Dec (52867928825, on 9ed627de): red in `android (check-notices)`, in the test set-up, not in the app: the reset of the test database before the 117 flow ended with "deadlock detected" (job
