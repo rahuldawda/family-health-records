@@ -19,7 +19,7 @@ price to pay now or a paid plan, stop and ask. B2's free amount and card rule co
 | 3 Google Cloud | sign-in | Web client yes; Android client needs the signing key from group 5 (section 7 step 1) |
 | 4 Supabase | function secrets, sign-in settings | Yes |
 | 5 Your PC | backup key, Android signing key | Yes; keep both offline |
-| 6 GitHub | lock, variables, secrets | Yes, except the two privacy contact secrets (**which address?**) |
+| 6 GitHub | lock, variables, secrets | Yes, all of it |
 | 7 Later | Android registration, consent texts, first sign-in | Waits (see the group) |
 
 Already working, do not redo: `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_PROJECT_REF`, `SUPABASE_ACCESS_TOKEN`,
@@ -106,7 +106,7 @@ the repository. Run the commands below in PowerShell 7, in the repository folder
    `B2_USAGE_KEY_ID`, `B2_USAGE_APPLICATION_KEY`.
 4. Secrets with `--env production`: `CLOUDFLARE_API_TOKEN`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` (`fhr`), `ANDROID_KEY_PASSWORD`, and
    `[Convert]::ToBase64String([IO.File]::ReadAllBytes((Resolve-Path "<folder>\fhr-release.jks"))) | gh secret set ANDROID_KEYSTORE_BASE64 --env production --repo $R`
-5. **Waits for your answer:** `gh secret set PRIVACY_CONTACT_NAME --repo $R` and the same for `PRIVACY_CONTACT_EMAIL` (no `--env`).
+5. The name and address you chose (OD-044; they are not written here, because this repository is public): `gh secret set PRIVACY_CONTACT_NAME --repo $R` and the same for `PRIVACY_CONTACT_EMAIL` (no `--env`).
    Both are visible to anyone who opens the web app or the APK.
 6. Do **not** set yet: variables `R2_ACCOUNT_ID`, `R2_BUCKET`, `B2_DOCS_BUCKET`, `R2_PUBLIC_BASE_URL`; secrets `R2_USAGE_ACCESS_KEY_ID`,
    `R2_USAGE_SECRET_ACCESS_KEY`. An R2 read key could download every document. So the storage-size part of the daily usage check stays off and R2 is not checked for public access (its Backblaze checks still run). Release gate G19 asks

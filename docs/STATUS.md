@@ -1,4 +1,4 @@
-# Status (31 Dec 2026, after #198)
+# Status (31 Dec 2026, after #199)
 
 The team merges each open PR once it is green and reviewed (owner's go-ahead, 23 Dec 2026), reports progress every day, asks when a requirement
 is unclear, and assumes nothing. Older history (slices 0 to 3, deploys 1 to 3): [archive/STATUS-2026-12-20.md](archive/STATUS-2026-12-20.md).
@@ -35,7 +35,7 @@ is unclear, and assumes nothing. Older history (slices 0 to 3, deploys 1 to 3): 
 
 ## Deploys: read before merging anything
 - A merge to `main` that touches `backend/supabase/**` or `.github/workflows/deploy-backend.yml` **deploys to the hosted Supabase project at once**
-  (`deploy-backend.yml`; no approval step was seen). Last one: run 51770966224 on 848b9610 (#181), success; #182 to #185 deploy nothing.
+  (`deploy-backend.yml`; no approval step was seen). Last one: run 52911186915 on fb12183b (#199), success: no migration, the same functions again.
 - **#171 deployed two migrations:** `20261222108000` (STORY-113 and 114) and `109000` (STORY-112). #174 and #176 have none and deploy nothing; #177 has none but put the same functions out again; #179 has none either. **#181 deployed two:** `20261222110000` (the switch) and `20261222111000` (the way back). #180 has none.
 - The web app and the APK deploy only by hand (`deploy-web.yml` and `release.yml`, `workflow_dispatch`; production web needs the owner's approval).
   Docs-only merges deploy nothing. No release has been made.
@@ -117,13 +117,15 @@ Answered on 25 Dec: the floor for values without a check (OD-040), which pages a
 - **Working method:** the CI split; the pre-guard rule for `>`. **Counsel (OD-030, OD-031):** transfers abroad and the 12-month deletion record are UNVERIFIED.
 
 ## Daily and nightly runs
-- **In review:** Supabase CLI 3.8.0 in all four places (docs/CI.md, "CLI 3.8.0"). It touches `deploy-backend.yml`, so the merge deploys: no new migration, the same functions again.
+- **In review:** i18next 27.2.17 (GHSA-w4q2-6pcp-m7vr) and react-i18next 18.0.5, with `minimatch` past its three moderate advisories; `pnpm audit` then reports nothing. The update alone (#200) went red in one web test: the picture of a row
+  was still loading after 5 s (job 163811197041). The app gives a picture up to 25 s before it says that it could not show it, so the test now waits 20 s. Why that one load was slow is not known.
+- `ci` on `main` of 31 Dec after #198 (52900593485) and after #199 (52911186935, Supabase CLI 3.8.0): complete and green.
 `purge` and `keep-alive` last succeeded on 30 Dec. `backup` and `usage` are skipped (settings).
 - Nightly `ci` of 31 Dec (52867928825, on 9ed627de): red in `android (check-notices)`, in the test set-up, not in the app: the reset of the test database before the 117 flow ended with "deadlock detected" (job
   163675110082). The app of the flow before was still open. Nine resets of the Android scripts did not close it first; now all do, a test checks it, and the reset runs again on exactly that error
   (docs/CI.md, "Resets and an open app"). The full runs on the same commit of 29 Dec (52487511751) and 30 Dec (52641286549) were green.
 - 31 Dec, on #198: `security` went red on two new high advisories for `ws` (GHSA-8862-65x6-997w, GHSA-25qv-j4h4-x525), which only the build and developer tools of Expo and React Native use. Fixed in the
-  lockfile: 7.5.16 and 8.23.4. Three moderate ones for `minimatch` stay open (docs/team/OPEN_FOLLOWUPS.md).
+  lockfile: 7.5.16 and 8.23.4.
 - `ci` on `main` of 29 Dec after #196 (52474676684, on 90dd97a8; no app code differs from b222cb7b, whose full run 52464167322 was green): red in `android (appearance)`. The test tool's helper on the
   emulator did not start, and the one retry ran before it was back (job 162341141361); no step of the flow had run. The retry now waits until the helper answers (docs/CI.md, fifth rule).
 - `ci` on `main` of 29 Dec (52446285833, on 9cb3687d, with #194): red in `android (corrections)`: after a saved correction the chart showed 38, but the point was not spoken as "corrected" for 30 s. The app asked the
