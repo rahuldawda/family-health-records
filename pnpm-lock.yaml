@@ -286,14 +286,14 @@ importers:
         specifier: 0.8.4
         version: 0.8.4
       i18next:
-        specifier: 27.2.16
-        version: 27.2.16(typescript@6.0.3)
+        specifier: 27.2.17
+        version: 27.2.17(typescript@6.0.3)
       react:
         specifier: 19.3.0
         version: 19.3.0
       react-i18next:
-        specifier: 18.0.4
-        version: 18.0.4(@types/react@19.3.0)(i18next@27.2.16(typescript@6.0.3))(react@19.3.0)(typescript@6.0.3)
+        specifier: 18.0.5
+        version: 18.0.5(@types/react@19.3.0)(i18next@27.2.17(typescript@6.0.3))(react@19.3.0)(typescript@6.0.3)
       react-native:
         specifier: 0.88.2
         version: 0.88.2(@babel/core@7.29.20(supports-color@8.1.1))(@react-native/metro-config@0.89.1(@babel/core@7.29.20(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.0)(supports-color@8.1.1)
@@ -353,8 +353,8 @@ importers:
         specifier: 19.3.0
         version: 19.3.0(react@19.3.0)
       react-i18next:
-        specifier: 18.0.4
-        version: 18.0.4(@types/react@19.3.0)(i18next@27.2.16(typescript@6.0.3))(react@19.3.0)(typescript@6.0.3)
+        specifier: 18.0.5
+        version: 18.0.5(@types/react@19.3.0)(i18next@27.2.17(typescript@6.0.3))(react@19.3.0)(typescript@6.0.3)
     devDependencies:
       '@axe-core/playwright':
         specifier: 4.14.1
@@ -469,8 +469,8 @@ importers:
   packages/i18n:
     dependencies:
       i18next:
-        specifier: 27.2.16
-        version: 27.2.16(typescript@6.0.3)
+        specifier: 27.2.17
+        version: 27.2.17(typescript@6.0.3)
     devDependencies:
       '@types/node':
         specifier: 26.6.12
@@ -2835,8 +2835,8 @@ packages:
     resolution: {integrity: sha512-vK9P5/iUfdl95AI+JVyUuIcVtd4ofvtrOr3HNtM2yxC9bnMbEdp3x01OhQNnjb8IJYi38VlTE3mBXwcfvywuSw==}
     engines: {node: '>= 14'}
 
-  i18next@27.2.16:
-    resolution: {integrity: sha512-eSnnyDZknNWxoqasLCZxf6VsDFwIjLKgLExelNWn74t6rR/EgSE1IJB+KulmXCp2x9AGjGhCBEGUXVfg2HkJYw==}
+  i18next@27.2.17:
+    resolution: {integrity: sha512-VZAEDI25uGsPVmOAeYk8a29XSGmTrJEP83ajqUNXWO301xSAV7/tWMcobE3nkPnI74dZtyo+f7qBLxHCQJYF1w==}
     engines: {node: '>=22'}
     peerDependencies:
       typescript: ^5 || ^6 || ^7
@@ -3487,8 +3487,8 @@ packages:
     peerDependencies:
       react: '>=17.0.0'
 
-  react-i18next@18.0.4:
-    resolution: {integrity: sha512-RxdUjIJJXFtPy1V431Nq3C8kyZ00X19QUDMrKio8BvsvzNS+D6AyIe2RdY3QVABf9r56yacqz5rTZq9uxW+dXw==}
+  react-i18next@18.0.5:
+    resolution: {integrity: sha512-XS4NF9IjE5BbQuRrK5kmcr+p3INDvUhOJZTYnrDx6R36onK61f142x9e3b/OmnAaD8c99n61fKe7guovi8Tjmg==}
     engines: {node: '>=22'}
     peerDependencies:
       '@types/react': '*'
@@ -6665,7 +6665,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  i18next@27.2.16(typescript@6.0.3):
+  i18next@27.2.17(typescript@6.0.3):
     optionalDependencies:
       typescript: 6.0.3
 
@@ -7460,10 +7460,10 @@ snapshots:
     dependencies:
       react: 19.3.0
 
-  react-i18next@18.0.4(@types/react@19.3.0)(i18next@27.2.16(typescript@6.0.3))(react@19.3.0)(typescript@6.0.3):
+  react-i18next@18.0.5(@types/react@19.3.0)(i18next@27.2.17(typescript@6.0.3))(react@19.3.0)(typescript@6.0.3):
     dependencies:
       html-parse-stringify: 4.0.1
-      i18next: 27.2.16(typescript@6.0.3)
+      i18next: 27.2.17(typescript@6.0.3)
       react: 19.3.0
     optionalDependencies:
       '@types/react': 19.3.0
