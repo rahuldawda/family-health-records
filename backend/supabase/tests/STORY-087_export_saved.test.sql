@@ -41,8 +41,8 @@ select is(pg_temp.saved('a5'), 'ok', 'STORY-087 AC11 control: the other family''
 select is(pg_temp.n('export_saved'), 1, 'STORY-087 AC11 and family one''s log has the one entry still');
 select is(pg_temp.try_insert(), '42501', 'STORY-070 AC7 an owner cannot insert the entry directly');
 
-select is((select count(*)::int from unnest(array['upload', 'view', 'edit', 'confirm', 'delete', 'restore', 'purge', 'invite', 'join', 'leave', 'remove', 'role_change', 'handover', 'consent_withdraw', 'consent_undo', 'export', 'export_saved']) a
-            where pg_temp.accepts(a) = 'ok'), 17, 'STORY-087 AC11 the table accepts every earlier action and `export_saved`');
+select is((select count(*)::int from unnest(array['upload', 'view', 'edit', 'confirm', 'delete', 'restore', 'purge', 'invite', 'join', 'leave', 'remove', 'role_change', 'handover', 'consent_withdraw', 'consent_undo', 'emergency_edit', 'export', 'export_saved']) a
+            where pg_temp.accepts(a) = 'ok'), 18, 'STORY-087 AC11 the table accepts every earlier action and `export_saved`');
 select is(pg_temp.accepts('export_done'), '23514', 'STORY-087 AC11 an action that is not on the list is still refused');
 
 select * from finish();

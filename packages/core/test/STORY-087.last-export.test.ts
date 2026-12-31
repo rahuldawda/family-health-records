@@ -1,6 +1,6 @@
 // STORY-087 AC11: "Last export" counts a family export whose file was saved, not one that was only started; and saying so to the server is best effort.
 import { describe, expect, it } from 'vitest';
-import { createExportSource, createFamilyApi } from '../src/index.ts';
+import { createExportSource, createFamilyApi, isSavedCopy } from '../src/index.ts';
 
 const options = (answer: (url: string) => Response, asked: string[]) => ({ url: 'https://x.test', publishableKey: 'k', fetchFn: (async (u: string) => { asked.push(String(u)); return answer(String(u)); }) as unknown as typeof fetch });
 
@@ -14,6 +14,9 @@ describe('STORY-087 AC11 the last export', () => {
   it('STORY-087 AC11 an export that was only started leaves no date', async () => {
     const source = createExportSource(options((u) => Response.json(new URL(u).searchParams.get('action') === 'eq.export' ? [{ at: '2026-12-30T10:00:00Z' }] : []), []), async () => 't');
     expect(await source.lastFamilyExport()).toBeNull();
+  });
+  it.each([[3, 0, true], [2, 1, true], [0, 0, true], [0, 3, false]])('STORY-087 AC11 %i reports in the file and %i missing: a copy? %s', (files, missing, copy) => {
+    expect(isSavedCopy({ files, missing: Array.from({ length: missing }, () => ({ document_id: 'd' })) })).toBe(copy);
   });
   it.each([[204, true], [403, false], [500, false]])('STORY-087 AC11 record_export_saved answers %s: %s, and never throws', async (status, ok) => {
     const asked: string[] = [];

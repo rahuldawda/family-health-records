@@ -33,7 +33,7 @@ test('STORY-087 AC11 an export that failed leaves no "Last export" on the next v
 
   await startAndDownload(page);
   await expect(page.getByTestId('export-done')).toBeVisible();
-  expect(await entries('export_saved')).toBe(1);
+  await expect.poll(() => entries('export_saved'), 'told after the file is saved; the page does not wait for it').toBe(1);
   await page.goto('/');
   await openPrivacy(page);
   await openExport(page, 'family');

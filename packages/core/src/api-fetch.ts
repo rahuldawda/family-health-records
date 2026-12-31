@@ -33,7 +33,7 @@ export const PAGES_TIMEOUT_MS = 60_000;
 
 /**
  * The POSTs that change something and still get a limit: what the screen says when they fail stays true if the change was in fact saved. Add one only when that holds.
- * `record_export`: "Nothing was saved" (no file is made). `record_export_saved` fails silently: the file is there, and the reminder comes too early rather than too late. The look, the unavailable choices and sign-out's revoke fail silently (sign-out
+ * `record_export`: "Nothing was saved" (no file is made). `record_export_saved` fails silently: the file is there, and "Last export" keeps the earlier date. The look, the unavailable choices and sign-out's revoke fail silently (sign-out
  * goes on and wipes the device). `create-upload` and the page text: "Nothing was added" (no report is finished; an
  * unfinished one is removed by the nightly job). A screen that reads the state again after no answer says nothing false either. Each keeps the read limit unless it says otherwise.
  */

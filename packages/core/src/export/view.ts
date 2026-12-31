@@ -30,3 +30,6 @@ export function exportIsDue(lastIso: string | null | undefined, now: Date): bool
   if (Number.isNaN(last.getTime())) return false;
   return days(todayInIndia(now)) - days(todayInIndia(last)) >= 90;
 }
+
+/** True when the saved file is a copy of the reports (STORY-087 AC11). One to which no report could be added, although there are reports, is not: it must not set "Last export" or quiet the reminder. */
+export const isSavedCopy = (r: { files: number; missing: readonly unknown[] }): boolean => r.files > 0 || r.missing.length === 0;
