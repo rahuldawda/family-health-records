@@ -1,4 +1,4 @@
-# Status (29 Dec 2026, after #196)
+# Status (31 Dec 2026, after #197)
 
 The team merges each open PR once it is green and reviewed (owner's go-ahead, 23 Dec 2026), reports progress every day, asks when a requirement
 is unclear, and assumes nothing. Older history (slices 0 to 3, deploys 1 to 3): [archive/STATUS-2026-12-20.md](archive/STATUS-2026-12-20.md).
@@ -117,7 +117,12 @@ Answered on 25 Dec: the floor for values without a check (OD-040), which pages a
 - **Working method:** the CI split; the pre-guard rule for `>`. **Counsel (OD-030, OD-031):** transfers abroad and the 12-month deletion record are UNVERIFIED.
 
 ## Daily and nightly runs
-`purge` (52100629441) and `keep-alive` (52094875346) last succeeded on 27 Dec. `backup` and `usage` are skipped (settings).
+`purge` and `keep-alive` last succeeded on 30 Dec. `backup` and `usage` are skipped (settings).
+- Nightly `ci` of 31 Dec (52867928825, on 9ed627de): red in `android (check-notices)`, in the test set-up, not in the app: the reset of the test database before the 117 flow ended with "deadlock detected" (job
+  163675110082). The app of the flow before was still open. Nine resets of the Android scripts did not close it first; now all do, a test checks it, and the reset runs again on exactly that error
+  (docs/CI.md, "Resets and an open app"). The full runs on the same commit of 29 Dec (52487511751) and 30 Dec (52641286549) were green.
+- 31 Dec, on #198: `security` went red on two new high advisories for `ws` (GHSA-8862-65x6-997w, GHSA-25qv-j4h4-x525), which only the build and developer tools of Expo and React Native use. Fixed in the
+  lockfile: 7.5.16 and 8.23.4. Three moderate ones for `minimatch` stay open (docs/team/OPEN_FOLLOWUPS.md).
 - `ci` on `main` of 29 Dec after #196 (52474676684, on 90dd97a8; no app code differs from b222cb7b, whose full run 52464167322 was green): red in `android (appearance)`. The test tool's helper on the
   emulator did not start, and the one retry ran before it was back (job 162341141361); no step of the flow had run. The retry now waits until the helper answers (docs/CI.md, fifth rule).
 - `ci` on `main` of 29 Dec (52446285833, on 9cb3687d, with #194): red in `android (corrections)`: after a saved correction the chart showed 38, but the point was not spoken as "corrected" for 30 s. The app asked the

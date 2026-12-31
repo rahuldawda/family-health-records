@@ -375,10 +375,12 @@ run_flow() { # $1: flow name, then any extra maestro arguments (for example -e I
 # (Switching inside a flow, between two sign-ins, is the part still done by the app link: see docs/CI.md "Identity switching".)
 set_identity() { curl -fsS --max-time 10 -X POST "${STANDIN_URL}/__identity" -d "{\"name\":\"$1\"}" | grep -q '"ok":true'; }
 seed_joined() { # sister is a joined member with consent records, made by the real join flow (nothing printed)
+  stop_app
   node scripts/ci/maestro-seed.ts seed-joined
 }
 seed_invites() { # exports INVITE_LINK and USED_INVITE_LINK; the script prints nothing else on stdout
   local k v
+  stop_app
   while IFS='=' read -r k v; do
     case "$k" in INVITE_LINK | USED_INVITE_LINK) export "$k=$v" ;; esac
   done < <(node scripts/ci/maestro-seed.ts seed)
@@ -386,7 +388,7 @@ seed_invites() { # exports INVITE_LINK and USED_INVITE_LINK; the script prints n
 }
 
 # A seed empties the family tables. The app of the flow before is still open and still asks the server, and its reads and the seed's TRUNCATE can lock each other out
-# ("deadlock detected", job 159848706723). So the app is stopped first; every flow after a seed starts it again.
+# ("deadlock detected", jobs 159848706723 and 163675110082). So the app is stopped before every seed (scripts/ci/test-reset.test.mjs checks it); every flow after a seed starts it again.
 stop_app() { adb shell am force-stop "${APP_ID}" || true; }
 
 # Slice 3 flows (family setup). Seeds come from e2e/support/seed-slice3.ts (needs the same environment as maestro-seed.ts, plus INVITE_ORIGIN for
@@ -1030,6 +1032,7 @@ ds16_share_while_step_due() {
     echo "::notice title=DS-16 skipped::the app's manifest declares no android.intent.action.SEND handler yet (the share intake, UP-10), so there is nothing to share to."
     return 0
   fi
+  stop_app
   node e2e/support/seed-disclaimer.ts seed-disclaimer-unacknowledged || return 1
   adb push fixtures/reports/fx01-lipid-single-column-digital/report.pdf /sdcard/Download/fhr-ds16-share.pdf > /dev/null
   adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d "file:///sdcard/Download/fhr-ds16-share.pdf" > /dev/null 2>&1 || true
@@ -1083,7 +1086,7 @@ if [ -n "${FLOWS_ONLY:-}" ]; then
     invites) seed_invites; set_identity sister; extra+=(-e "INVITE_LINK=${INVITE_LINK}" -e "USED_INVITE_LINK=${USED_INVITE_LINK}") ;;
     s3:*) seed_s3 "${SEED_GROUP#s3:}" ;;
     person:*) seed_person_choice "${SEED_GROUP#person:}" ;;
-    s110:*) while IFS='=' read -r k v; do case "$k" in WHO | NEW_OWNER | MANAGED_ID) extra+=(-e "${k}=${v}") ;; esac; done < <(node e2e/support/seed-s110.ts "${SEED_GROUP#s110:}") ;;
+    s110:*) stop_app; while IFS='=' read -r k v; do case "$k" in WHO | NEW_OWNER | MANAGED_ID) extra+=(-e "${k}=${v}") ;; esac; done < <(node e2e/support/seed-s110.ts "${SEED_GROUP#s110:}") ;;
     b:*) seed_b "${SEED_GROUP#b:}"; for v in MANAGED_ID OTHER_ID OTHER_NAME PERSON_ID WHO_A NAME_A WHO_B; do [ -z "${!v:-}" ] || extra+=(-e "${v}=${!v}"); done ;;
     s5a:*) a7_seed "${SEED_GROUP#s5a:}"; for v in WHO VIEWER PERSON_ID OWNER_PROFILE PATIENT_A PATIENT_B RAVI; do [ -z "${!v:-}" ] || extra+=(-e "${v}=${!v}"); done ;;
     dup:*) dup_seed "${SEED_GROUP#dup:}"; for v in WHO PARENT OWNER_PROFILE; do [ -z "${!v:-}" ] || extra+=(-e "${v}=${!v}"); done ;;
@@ -1439,12 +1442,14 @@ group_disclaimer() {
   local -x FLOW_TIMEOUT=300
   failed_unrun=""
   local since
+  stop_app
   node e2e/support/seed-disclaimer.ts seed-disclaimer-unacknowledged
   set_identity sister
   since="$(node e2e/support/seed-unrun-flows.ts db-now)"
   run_flow "STORY-090-disclaimer-onboarding" || failed_unrun="${failed_unrun} STORY-090-disclaimer-onboarding" # every run
   node e2e/support/seed-unrun-flows.ts check-ack "${since}" || failed_unrun="${failed_unrun} STORY-090-onboarding-server-record"
   if [ "${RUN_NIGHTLY:-}" = "1" ]; then
+    stop_app
     node e2e/support/seed-disclaimer.ts seed-disclaimer-unacknowledged
     set_identity sister
     since="$(node e2e/support/seed-unrun-flows.ts db-now)"
@@ -1457,9 +1462,11 @@ group_disclaimer() {
 group_family_exits() {
   local -x FLOW_TIMEOUT=240
   failed_unrun=""
+  stop_app
   node e2e/support/seed-unrun-flows.ts seed-leave-family
   set_identity sister
   run_flow "STORY-068-leave-group" || failed_unrun="${failed_unrun} STORY-068-leave-group"
+  stop_app
   node e2e/support/seed-unrun-flows.ts seed-family-managed
   set_identity owner
   run_flow "STORY-101-withdraw-consent" || failed_unrun="${failed_unrun} STORY-101-withdraw-consent"

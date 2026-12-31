@@ -119,7 +119,14 @@ export function psqlWhy(stderr: string | null | undefined): string {
 export function psqlDb(url: string): Db {
   assertLocalDatabase(url); // every seeder and the specs connect here; resetSql empties the family tables
   const run = (sql: string) => {
-    const r = spawnSync('psql', [url, '-X', '-q', '-t', '-A', '-F', '\t', '-v', 'ON_ERROR_STOP=1', '-c', sql], { encoding: 'utf8' });
+    const psql = () => spawnSync('psql', [url, '-X', '-q', '-t', '-A', '-F', '\t', '-v', 'ON_ERROR_STOP=1', '-c', sql], { encoding: 'utf8' });
+    let r = psql();
+    // Only the reset, and only this error: a request of the app that is still under way and the TRUNCATE can lock each other out. Postgres has undone the whole reset, so it can run again.
+    for (let n = 1; n < 3 && r.status !== 0 && /^\s*truncate public\./m.test(sql) && /^ERROR:\s+deadlock detected$/m.test(r.stderr ?? ''); n += 1) {
+      console.error(`::warning title=Test reset ran again::the reset and a request that was still under way locked each other out (deadlock detected); run ${n + 1} of 3`);
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, n * 1000);
+      r = psql();
+    }
     if (r.status !== 0) throw new Error(`psql failed: ${psqlWhy(r.stderr)}`);
     return r.stdout;
   };

@@ -1,0 +1,2 @@
+# amendment script amend-seed-reset-deadlock.mjs
+docs/testing/s5-protected-amendments/amend-seed-reset-deadlock.mjs
