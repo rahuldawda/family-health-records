@@ -1,5 +1,5 @@
-// STORY-001 (design review of the first version, a strip over the page): the phone's status bar covers nothing of the app. With a bar of 48 dp every screen starts below it, once, and so do the two windows that fill
-// the phone (a value to correct, a page of the report). Plain Node, no device: the places are the paddings from the top of the window down. Made-up values only.
+// STORY-001 (design review of the first version, a strip over the page): the phone's status bar covers nothing of the app. With a bar of 48 dp every screen starts below it, once, and so do the windows that can fill
+// the phone (a value to correct, a page of the report, "Change this value" with the keyboard open). Plain Node, no device: the places are the paddings from the top of the window down. Made-up values only.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createElement, type ReactElement, type ReactNode } from 'react';
 import { byTestId, renderSettled, resetRender, type Node } from './helpers/mini-render.ts';
@@ -37,6 +37,7 @@ const { Screen } = await import('../src/kit.tsx');
 const { UploadFrame } = await import('../src/upload/frame.tsx');
 const { WhoseCard } = await import('../src/emergency/WhoseCard.tsx');
 const { SeeOnReport } = await import('../src/reports/SeeOnReport.tsx');
+const { ChangeValue } = await import('../src/review/ChangeValue.tsx');
 const { CorrectionSheet } = await import('../src/corrections/CorrectionSheet.tsx');
 const { color, space } = await import('@fhr/ui');
 
@@ -89,5 +90,11 @@ describe('STORY-001 the app starts below the status bar (Android, edge to edge)'
   it('STORY-001 the value to correct, a window of its own, starts below the bar', async () => {
     const tree = await draw(<CorrectionSheet valueId="v" personName="Asha" token={async () => null} online corrected={false} onClose={() => {}} onSaved={() => {}} onRefused={() => {}} />);
     expect(flat(byTestId(tree, 'value-sheet')!.props.style).paddingTop).toBe(BAR + space[2]);
+  });
+  it('STORY-001 "Change this value", which takes all the room above the keyboard, ends below the bar', async () => {
+    const value = { id: 'v1', markerCode: 'LDL_C', valueOriginal: '142', unitOriginal: 'mg/dL', rawText: 'LDL 142' } as never;
+    const tree = await draw(<ChangeValue state={{ saving: false, problem: null } as never} store={{} as never} value={value} online onClose={() => {}} />);
+    expect(flat(byTestId(tree, 'review-change')!.props.style).maxHeight).toBe('100%'); // of the room its parent leaves
+    expect(startOf(tree, 'review-change').rest).toBe(BAR);
   });
 });
