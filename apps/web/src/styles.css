@@ -453,7 +453,7 @@ h2.ec-label { font-size: inherit; line-height: inherit; }
 .upload-dropzone { display: none; box-sizing: border-box; min-height: 12rem; margin: var(--space-4) 0; padding: var(--space-4); border: 2px dashed var(--color-outline); border-radius: var(--radius-md); text-align: center; }
 .upload-dropzone--over { border-color: var(--color-primary); }
 @media (min-width: 80rem) { .upload-dropzone { display: block; } }
-.upload-people { list-style: none; margin: var(--space-3) 0; padding: 0; }
+.upload-people { margin: var(--space-3) 0; }
 .upload-person { display: flex; align-items: center; gap: var(--space-3); min-height: 72px; padding: var(--space-2) var(--space-3); margin-bottom: var(--space-2); border: 2px solid var(--color-outline-variant); border-radius: var(--radius-md); }
 .upload-person input { width: 1.5rem; height: 1.5rem; flex: none; }
 .upload-person-text { display: flex; flex-direction: column; min-width: 0; overflow-wrap: break-word; }

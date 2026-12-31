@@ -9,6 +9,7 @@ import { Button, Heading, useColors, useScale } from '../kit.tsx';
 import { ChoiceRow, ErrorLine, ReviewField } from './fields.tsx';
 import { SaveNotices } from './Notices.tsx';
 import { testName } from './words.ts';
+import { useStatusBarTop } from '../status-bar-top.ts';
 import { useUnsavedWork } from '../unsaved-work.ts';
 
 /** VR-3 Change this value: a sheet with the value (numeric keyboard) and the units the dictionary allows for the test. Saved at once as `confirmed`, never held; no range fields. The typed text is kept while offline or after a failed save. */
@@ -17,6 +18,7 @@ export function ChangeValue(p: { state: ReviewState; store: ReviewStore; value: 
   const { t } = useTranslation();
   const c = useColors();
   const sc = useScale();
+  const barTop = useStatusBarTop(); // with the keyboard open the sheet can fill the window: it ends below the status bar
   const units = allowedUnits(p.value.markerCode);
   // the sign and the number are two fields (OD-037): the number field never holds the sign
   const stored = p.value.valueOriginal ?? '';
@@ -42,7 +44,7 @@ export function ChangeValue(p: { state: ReviewState; store: ReviewStore; value: 
   const blocked = !p.online || p.state.saving;
   return (
     <Modal transparent animationType="slide" visible onRequestClose={p.onClose}>
-      <KeyboardSafe style={{ backgroundColor: c.scrim }} contentStyle={{ justifyContent: 'flex-end' }}>
+      <KeyboardSafe style={{ backgroundColor: c.scrim }} contentStyle={{ justifyContent: 'flex-end', paddingTop: barTop }}>
         <View testID="review-change" accessibilityViewIsModal style={{ backgroundColor: c.surface, padding: space[4], borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, maxHeight: '100%' }}>
           <ScrollView ref={scroll} onLayout={(e) => fit(e.nativeEvent.layout.height)} keyboardShouldPersistTaps="handled" style={{ flexShrink: 1 }}>
             <Heading testID="review-change-title">{t('review.change.title')}</Heading>

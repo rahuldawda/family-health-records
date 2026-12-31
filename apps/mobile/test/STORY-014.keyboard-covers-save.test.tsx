@@ -11,7 +11,7 @@ vi.mock('react-native', () => ({
   View: 'View', Text: 'Text', TextInput: 'TextInput', ScrollView: 'ScrollView', Pressable: 'Pressable', Modal: 'Modal', TouchableWithoutFeedback: 'View',
   StyleSheet: { create: <T,>(s: T) => s, flatten: (s: unknown) => s, absoluteFill: {}, hairlineWidth: 1 }, useColorScheme: () => 'light', AccessibilityInfo: {}, findNodeHandle: () => null, Platform: { OS: 'android' },
 }));
-vi.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
+vi.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }), SafeAreaInsetsContext: { Provider: 'View' } }));
 vi.mock('../src/AppRoot.tsx', () => ({ AppRoot: () => createElement('app-root') }));
 vi.mock('../modules/fhr-keyboard-inset/index.ts', () => ({ KeyboardInsetView: 'keyboard-measure' }));
 vi.mock('../src/update/useUpdateCheck.ts', () => ({ useUpdateCheck: () => {} }));

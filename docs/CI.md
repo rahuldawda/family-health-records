@@ -214,6 +214,8 @@ so the queue is no longer than before.
 **Refresh the timings** when a shard passes about 11 min, or after large new specs: save the shard job logs of a few recent green runs as
 `<run id>-<job id>.log` (`gh api repos/<owner>/<repo>/actions/jobs/<job id>/logs`), run `node apps/web/e2e-shards/timings.mjs <logs>`, commit the JSON.
 
+**Timings refreshed 31 Dec 2026** from the runs 53035349015 (`main`) and 53043147622 (#213), both green: the longest of the fourteen shards is planned at about 11 min. With the old timings and one more spec file the check above 12 min had failed.
+
 **Fourteen shards, 24 Dec 2026, evening.** Run 51602280500 (PR #176): shards 6 and 8 were cut off at 16 min with 223 and 228 passed, 0 failed; the others took 9.5 to 15.1 min.
 32 spec files were not in `timings.json` yet and the plan was already 15 min a shard. Slowest new file: `STORY-014-undo-keeps-place`, 33 tests that each sat out the 15 s of a message
 (about 210 s in each browser); they now move the page clock instead (about 6 s each; left out of `timings.json` until measured in CI). The timings are rebuilt from this run and run 51589504876. Planned with them: 12.4 min on each of twelve shards

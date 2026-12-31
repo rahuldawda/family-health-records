@@ -13,19 +13,19 @@ export function UploadPersonScreen(p: UploadPersonProps) {
   return (
     <main className="page upload-page" data-testid="upload-person-screen">
       <PageTitle testId="upload-person-title">{t('upload.personTitle')}</PageTitle>
-      <ul className="upload-people" role="radiogroup" aria-label={t('upload.personTitle')}>
+      <div className="upload-people" role="radiogroup" aria-label={t('upload.personTitle')}>
         {p.people.map((x) => {
           const off = x.waiting === true || (limited && x.id !== p.onlyId);
           return (
-            <li key={x.id}>
+            <div key={x.id}>
               <label className="upload-person">
                 <input type="radio" name="upload-person" data-testid={`upload-person-${x.id}`} checked={p.chosen === x.id} disabled={off} onChange={() => p.onChoose(x.id)} />
                 <span className="upload-person-text"><strong>{x.name}{x.isYou ? <> {t('family.list.you')}</> : null}</strong>{x.waiting ? <span className="note">{t('upload.personNeedsConsent')}</span> : null}</span>
               </label>
-            </li>
+            </div>
           );
         })}
-      </ul>
+      </div>
       {limited ? <p className="note">{t('upload.personOnlyYou')}</p> : null}
       <button type="button" className={calm ? 'btn btn-primary upload-save upload-save--calm' : 'btn btn-primary upload-save'} data-testid="upload-continue" aria-disabled={p.chosen === null ? true : undefined} onClick={() => { if (p.chosen !== null) p.onContinue(); }}>{t('upload.personContinue')}</button>
       <button type="button" className={calm ? 'btn btn-text upload-text-button upload-text-button--calm' : 'btn btn-text upload-text-button'} data-testid="upload-cancel" onClick={p.onCancel}>{t('upload.cancel')}</button>
