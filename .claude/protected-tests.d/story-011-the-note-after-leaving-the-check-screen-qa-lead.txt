@@ -2,3 +2,4 @@
 apps/mobile/test/STORY-011.not-saved.test.tsx
 apps/web/test/STORY-011.not-saved.test.tsx
 apps/web/test/STORY-011.not-saved-note.test.tsx
+e2e/web/STORY-011-not-saved.spec.ts
