@@ -45,9 +45,8 @@ export function ExportPage({ s, scope, onBack }: { s: Services; scope: ExportSco
   const known = last !== undefined;
   useEffect(() => {
     if (scope !== 'family' || role !== 'owner' || known) return;
-    if (!online) { setLastFailed(true); return; }
     let live = true;
-    void s.exportSource(scope).lastFamilyExport().then((at) => {
+    void (!online ? Promise.resolve(undefined) : s.exportSource(scope).lastFamilyExport()).then((at) => {
       if (!live) return;
       if (at === undefined) setLastFailed(true);
       else setLast((now) => now ?? at); // a slow answer does not take back the export that was saved meanwhile

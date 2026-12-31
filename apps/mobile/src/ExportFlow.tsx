@@ -35,9 +35,8 @@ export function ExportFlow({ scope, source, family, token, saf, note, online, ba
   const known = last !== undefined;
   useEffect(() => {
     if (scope !== 'family' || known) return;
-    if (online === false) { setLastFailed(true); return; }
     let live = true;
-    void fresh.current(scope).lastFamilyExport().then((at) => {
+    void (online === false ? Promise.resolve(undefined) : fresh.current(scope).lastFamilyExport()).then((at) => {
       if (!live) return;
       if (at === undefined) setLastFailed(true);
       else setLast((now) => now ?? at); // a slow answer does not take back the export that was saved meanwhile
