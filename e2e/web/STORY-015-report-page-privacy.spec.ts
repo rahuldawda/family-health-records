@@ -26,7 +26,11 @@ const seenViolations = (page: Page) => page.evaluate(() => (window as unknown as
 /** Every place a browser keeps things, as one string. */
 const kept = (page: Page) => page.evaluate(async () => [JSON.stringify(localStorage), JSON.stringify(sessionStorage), document.cookie, JSON.stringify(history.state), JSON.stringify(await indexedDB.databases()), JSON.stringify(await caches.keys())].join(' '));
 
-test('STORY-015 SEC-B10-10: ids only in the address, no name in the title, nothing of the report kept, and no frame for a row or page that is not there', async ({ page }) => {
+/** The app gives one picture up to 25 s (DRAW_MS in review/pictures.ts), and the first WebKit test of a shard starts cold: 30 s for the whole test were too few (job 164022595388). */
+const PICTURE = { timeout: 20_000 };
+test.beforeEach(() => { test.setTimeout(60_000); });
+
+test('STORY-015 SEC-B10-10: ids only in the address, no name in the title, and nothing of the report kept', async ({ page }) => {
   requireEnv();
   const w = await seedReviewWorld(db());
   await violations(page);
@@ -34,16 +38,24 @@ test('STORY-015 SEC-B10-10: ids only in the address, no name in the title, nothi
   await page.goto(`/reports/${docOf(w, 'A')}`);
   const row = idOf(w, 'GLU');
   await T(page, `report-value-see-${row}`).click();
-  await expect(T(page, 'page-highlight')).toBeVisible();
+  await expect(T(page, 'page-highlight')).toBeVisible(PICTURE);
   expect(new URL(page.url()).pathname + new URL(page.url()).search).toBe(`/reports/${docOf(w, 'A')}/page/2?row=${row}`);
   expect(await page.title()).toMatch(/^Page 2 of 2 - /);
   expect(await page.title()).not.toContain('Glucose');
   const stored = await kept(page);
   for (const canary of ['Glucose', 'Lab report', 'X-Amz-Signature']) expect(stored, canary).not.toContain(canary);
   for (const src of await T(page, 'report-page-region').locator('img').evaluateAll((els) => els.map((e) => e.getAttribute('src') ?? ''))) expect(src.startsWith('data:image/')).toBe(true);
+  expect(await seenViolations(page)).toEqual([]);
+});
+
+test('STORY-015 SEC-B10-10: no frame for a row or page that is not there', async ({ page }) => {
+  requireEnv();
+  const w = await seedReviewWorld(db());
+  await violations(page);
+  await signInAs(page, 'owner');
   for (const other of ['00000000-0000-4000-8000-000000000000', 'not-an-id']) {
     await page.goto(`/reports/${docOf(w, 'A')}/page/2?row=${other}`);
-    await expect(T(page, 'report-page-region').locator('img')).toBeVisible();
+    await expect(T(page, 'report-page-region').locator('img')).toBeVisible(PICTURE);
     await expect(T(page, 'page-highlight')).toHaveCount(0);
     await expect(T(page, 'report-page')).not.toContainText(other);
   }
@@ -70,7 +82,7 @@ test('STORY-015 SEC-B10-11: a PDF with a script, a link and an attachment is onl
   });
   await signInAs(page, 'owner');
   await page.goto(`/reports/${docOf(w, 'A')}/page/1`);
-  await expect(T(page, 'report-page-region').locator('img')).toBeVisible();
+  await expect(T(page, 'report-page-region').locator('img')).toBeVisible(PICTURE);
   const url = page.url();
   await T(page, 'report-page-region').locator('img').click();
   await expect(T(page, 'report-page-region').locator('a')).toHaveCount(0);
