@@ -42,6 +42,16 @@ describe('STORY-087 AC13 a person whose consent is withdrawn is not in the famil
     expect(ids(jsonAt(x.trace, 'activity.json')).sort()).toEqual(ids(x.w.activity.filter((a) => a.profile_id !== P.managed && !docsOfX.includes(a.document_id ?? ''))).sort());
     expect(x.trace.closed).toBe(true);
   });
+  it('STORY-087 AC13 OD-050 README.txt says so in the words the owner approved, whether or not somebody is left out; a person\'s own file does not', async () => {
+    for (const gone of [[], [P.managed]]) {
+      const x = world(async () => gone);
+      await runExport('family', x.ports as never);
+      expect(x.trace.written.find((w) => w.path === 'README.txt')!.text!.split('\n')).toContain('People whose consent was withdrawn are not in this copy.');
+    }
+    const mine = world(async () => []);
+    await runExport('mine', mine.ports as never);
+    expect(mine.trace.written.find((w) => w.path === 'README.txt')!.text).not.toContain('withdrawn');
+  });
   it('STORY-087 AC13 their files are not asked for, not counted and not listed as missing', async () => {
     const x = world(async () => [P.managed]);
     const result = await runExport('family', x.ports as never);

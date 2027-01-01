@@ -4,6 +4,7 @@
     "titleFamily": "Export everything I can see",
     "bodyMine": "You will get one file with everything we keep about you: your details, your reports and your test results. It is made in this browser and not stored on our servers.",
     "bodyFamily": "One file with every person's reports and test results that you can see. Keep it somewhere private; it holds the whole family's health records. It is made in this browser and not stored on our servers.",
+    "withdrawn": "People whose consent was withdrawn are not in this copy.",
     "noteMine": "Reports you added for other people are not in your file; only their date, type and the person's name are listed.",
     "last": "Last export: {{date}}",
     "lastNever": "No saved export in the last 12 months.",

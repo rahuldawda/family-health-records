@@ -85,7 +85,7 @@ function readme(scope: ExportScope, date: string, missing: number): string {
     '- missing.json: reports whose file could not be fetched' + (missing > 0 ? ` (${missing} missing this time; try again).` : ' (none this time).'),
     '',
     'Not included: reports in the Trash, storage details, other families, and anything the app keeps only to run (sign-in sessions, settings).',
-    ...(scope === 'mine' ? ['Reports other people added for themselves are not in this file.'] : []),
+    scope === 'family' ? 'People whose consent was withdrawn are not in this copy.' : 'Reports other people added for themselves are not in this file.',
   ];
   return lines.join('\n') + '\n';
 }

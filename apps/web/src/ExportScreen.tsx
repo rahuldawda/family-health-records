@@ -68,6 +68,7 @@ export function ExportScreen({ scope, view, online, lastExport, lastFailed, buff
       <p>{scope === 'family' ? t('export.bodyFamily') : t('export.bodyMine')}</p>
       {scope === 'family' ? (
         <>
+          <p data-testid="export-withdrawn">{t('export.withdrawn')}</p>
           {lastExport ? <p data-testid="export-last">{t('export.last', { date: formatDate(lastExport) })}</p> : <p>{lastExport === null ? t('export.lastNever') : lastFailed ? t('export.lastUnknown') : t('export.lastChecking')}</p>}
           {lastExport === null ? <p data-testid="export-habit">{t('export.habit')}</p> : null}
           {exportIsDue(lastExport, new Date()) ? <p data-testid="export-due">{t('export.due')}</p> : null}
