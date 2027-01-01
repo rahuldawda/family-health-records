@@ -165,6 +165,9 @@ Required now so v1.1 is additive (backend-engineer implements; ADR-003 already h
   relative); (2) the passphrase in the owner's password manager; (3) optional: a printed copy of the
   identity in a sealed envelope with (1). Hardware-token option: `age-plugin-yubikey` [C13]
   (OPEN; costs a key, not $0 unless the owner already has one).
+- **Changed on 1 Jan 2027:** copy (1) needs no USB drive: the locked identity goes into the owner's own Google Drive and onto their phone, made with
+  `ops/setup/keys.mjs`, which can then delete it from the computer. The passphrase never goes into the same Drive. A real restore and every check with real
+  reports happen on a computer or phone that only the owner manages, never on one that an employer or anyone else manages.
 - Only the **public** recipient goes to GitHub (`BACKUP_AGE_RECIPIENTS`).
 - **OPEN:** a second custodian (same person as the v1.1 recovery custodian). Recommended.
 - Review once a year: can the owner still decrypt (proved by the quarterly real restore, B6)?

@@ -68,7 +68,7 @@ export function leave(io) {
   2. On the Backblaze page "Application Keys", click "Generate New Master Application Key" once more, and do not copy the new one. That ends the key you pasted here. The app's own keys keep working.`);
 }
 
-const yesOrNo = async (io, question) => {
+export const yesOrNo = async (io, question) => {
   for (;;) {
     const text = (await io.ask(question, { hidden: false })).trim().toLowerCase();
     if (text === 'yes' || text === 'no') return text === 'yes';

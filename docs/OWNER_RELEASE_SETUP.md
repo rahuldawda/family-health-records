@@ -73,23 +73,22 @@ the repository. Run the commands below in PowerShell 7, in the repository folder
    (write `@ : / ? # %` in a password as `%40 %3A %2F %3F %23 %25`).
 
 ## 5. Your PC (outside the repository folder)
-1. Backup key: install `age` (github.com/FiloSottile/age/releases, 1.4.0 or later). `age-keygen -o fhr-backup-key.txt`, then
-   `age -p -o fhr-backup-key.txt.age fhr-backup-key.txt`, delete the plain file, keep two offline copies. The `age1...` line it
-   printed is `BACKUP_AGE_RECIPIENTS`.
-2. Signing key: install a JDK 17, then
-   `keytool -genkeypair -v -keystore fhr-release.jks -alias fhr -keyalg RSA -keysize 4096 -validity 10000`.
-   Two offline copies and the password in your password manager. **Lose it and every phone must reinstall.** If it asked for only
-   one password, use it for both password secrets below.
+1. Install the two programs: `winget install --id FiloSottile.age -e`, then `winget install --id Microsoft.OpenJDK.17 -e`. Close PowerShell and open it again.
+2. In the repository folder: `git pull`, then `node ops/setup/keys.mjs`. It makes the backup key and the app's signing key, each locked with a password that you
+   make up. It leads you through two copies: your own Google Drive and your phone. It compares what comes back from Drive, asks for both passwords once more,
+   and then offers to delete the keys from the computer (on a computer that someone else manages: yes). It saves `BACKUP_AGE_RECIPIENTS` and the four `ANDROID_...`
+   secrets in GitHub. It shows no key and no password, and running it again never replaces a key.
+3. Keep both passwords on paper or in your password manager, never in the same Google Drive. **Lose the signing key and every phone must reinstall. Lose the
+   backup key or its password and no backup can be read.**
 
 ## 6. GitHub (the repository, Settings)
 1. **Do this first. Deploys currently run without your approval.** Environments, `production`: Required reviewers = you; Deployment
    branches = Selected, `main` only; untick "Allow administrators to bypass"; Save. Also check `ops` is limited to `main`.
 2. Set `$R = "rahuldawda/family-health-records"`. Variables, one command each (`gh variable set NAME --repo $R`, then paste):
-   `WEB_ORIGIN`, `GOOGLE_WEB_CLIENT_ID`, `PAGES_PROJECT_NAME` (`fhr-web`), `CLOUDFLARE_ACCOUNT_ID`, `BACKUP_AGE_RECIPIENTS`.
+   `WEB_ORIGIN`, `GOOGLE_WEB_CLIENT_ID`, `PAGES_PROJECT_NAME` (`fhr-web`), `CLOUDFLARE_ACCOUNT_ID`.
    The Backblaze helper (group 2) sets `B2_S3_ENDPOINT`, `B2_REGION`, `B2_BACKUP_BUCKET`, `B2_DOCS_BUCKET` and `VITE_STORAGE_ORIGINS`.
 3. Secrets (`gh secret set NAME --env ops --repo $R`): `SUPABASE_DB_POOLER_URL`. The Backblaze helper sets the four `B2_...` ones.
-4. Secrets with `--env production`: `CLOUDFLARE_API_TOKEN`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` (`fhr`), `ANDROID_KEY_PASSWORD`, and
-   `[Convert]::ToBase64String([IO.File]::ReadAllBytes((Resolve-Path "<folder>\fhr-release.jks"))) | gh secret set ANDROID_KEYSTORE_BASE64 --env production --repo $R`
+4. Secret with `--env production`: `CLOUDFLARE_API_TOKEN`. The key helper (group 5) sets `BACKUP_AGE_RECIPIENTS` and the four `ANDROID_...` ones.
 5. The name and address you chose (OD-044; they are not written here, because this repository is public): `gh secret set PRIVACY_CONTACT_NAME --repo $R` and the same for `PRIVACY_CONTACT_EMAIL` (no `--env`).
    Both are visible to anyone who opens the web app or the APK.
 6. Do **not** set yet: variables `R2_ACCOUNT_ID`, `R2_BUCKET`, `R2_PUBLIC_BASE_URL`; secrets `R2_USAGE_ACCESS_KEY_ID`,
@@ -117,15 +116,14 @@ fine-grained token: this repository, Issues and Actions read and write). In the 
 
 ## 7. Later, when the team lead says
 1. After you have made the signing key: Google, Clients, create an **Android** client (package name `in.rahuldawda.familyhealth`, the final id
-   of OD-043, plus the certificate fingerprint from
-   `keytool -list -v -keystore fhr-release.jks -alias fhr`; use the SHA-1 if the form asks for SHA-1, not verified). Add its ID after
+   of OD-043, plus the certificate fingerprint in `fhr-fingerprints.txt`; use the SHA-1 if the form asks for SHA-1, not verified). Add its ID after
    the web ID in Supabase's Google "Client IDs", with a comma.
 2. Android Developer Console (android.google.com/developerconsole/developers, optional for India today): free limited account, up to 50
    devices; needs 2-Step Verification and a payments profile. Packages: package id `in.rahuldawda.familyhealth` and the **SHA-256** fingerprint, then the console asks
    for a signed APK (developer.android.com/developer-verification, read 23 Dec 2026).
 3. **The invite link that opens the app** (the app already has the package id `in.rahuldawda.familyhealth`). In this order:
-   1. Signing key: group 5 step 2 (`fhr-release.jks`). Make it once; never a second one.
-   2. Read its fingerprint: `keytool -list -v -keystore fhr-release.jks -alias fhr`, the line starting `SHA256:`. Copy only the
+   1. Signing key: group 5 (`fhr-release.jks`). Make it once; never a second one.
+   2. Its fingerprint is in the file `fhr-fingerprints.txt` beside the key, the line starting `SHA-256:`. Copy only the
       value after it, with the colons (`AA:BB:...`, 32 pairs). It is public, not a secret.
    3. `gh variable set ANDROID_APP_LINK_CERT_SHA256 --repo $R`, then paste. A repository variable, not a secret and not in an
       environment. `WEB_ORIGIN` (group 6 step 2) must be set too.
