@@ -403,9 +403,19 @@ describe('STORY-006 AC8 and AC9 files made to be slow or to slip past', () => {
     expect(webp(10_001)).toEqual({ ok: false }); expect(webp(1000)).toMatchObject({ ok: true });
   });
   it('STORY-006 AC3 the look at the input for the "never larger" rule takes time in proportion to the size: many empty streams do not hold it up', async () => {
-    const clean = await pdfOf([[DCT(src)]]); const b = cat(clean, enc('\nstream\nendstream'.repeat(60_000)));
-    const t0 = Date.now(); const r = await optimiseDigital(b, { inspect, strip: (async () => ({ ok: true, bytes: cat(b, b), pageCount: 1, keptPages: [1] })) as never });
-    expect(r).toMatchObject({ ok: true, kept: 'original' }); expect(Date.now() - t0).toBeLessThan(4000);
+    // Four times the streams may take about four times as long; work that grows with the square would take sixteen times. The fastest of three runs each, so a busy machine does not decide.
+    const clean = await pdfOf([[DCT(src)]]);
+    const fastest = async (streams: number) => {
+      const b = cat(clean, enc('\nstream\nendstream'.repeat(streams))); let best = Infinity;
+      for (let i = 0; i < 3; i++) {
+        const t0 = performance.now(); const r = await optimiseDigital(b, { inspect, strip: (async () => ({ ok: true, bytes: cat(b, b), pageCount: 1, keptPages: [1] })) as never });
+        best = Math.min(best, performance.now() - t0); expect(r).toMatchObject({ ok: true, kept: 'original' });
+      }
+      return best;
+    };
+    await fastest(5_000); // warm up, so the small run is not measured cold
+    const small = await fastest(20_000); const large = await fastest(80_000);
+    expect(large / small).toBeLessThan(9);
   }, 60_000);
   it('STORY-006 AC8 a picture that says /F where /Filter belongs is cleaned; one that says two different things is refused', async () => {
     const swap = async (both: boolean) => { const d = await PDFDocument.load(await pdfOf([[DCT(withDetails(src, COMMENT))]]), { updateMetadata: false }); for (const [, o] of d.context.enumerateIndirectObjects()) { const x = o as PDFRawStream; if (x.dict?.get?.(PDFName.of('Filter')) !== PDFName.of('DCTDecode')) continue; x.dict.set(PDFName.of('F'), PDFName.of('DCTDecode')); if (both) x.dict.set(PDFName.of('Filter'), PDFName.of('FlateDecode')); else x.dict.delete(PDFName.of('Filter')); } return d.save({ useObjectStreams: false }); };
