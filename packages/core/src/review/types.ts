@@ -16,6 +16,10 @@ export interface ReviewValue {
   printedName?: string | null;
   printedHeading?: string | null;
   waitReason?: string | null;
+  /** How the row's page was read: `text_layer` (the text of the file itself), `embedded_ocr` or `ocr` (a scan). Null or absent: not known, which counts as a scan. Only `ofReport` reads it. */
+  textSource?: string | null;
+  /** The sample the paper names for the row: a code of extraction/sample.ts. Null or absent: not known. */
+  printedSample?: string | null;
   /** What a save must name, so that it never overwrites somebody else's. */
   version?: number;
   valueOriginal: string | null;

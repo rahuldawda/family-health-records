@@ -56,9 +56,9 @@ export function createChartApi(o: BackendOptions) {
     let json: unknown = null;
     try { json = await res.json(); } catch { /* an empty or non-JSON body */ }
     if (!res.ok || !Array.isArray(json)) return fail(res.status, res.status === 401 || res.status === 403 ? 'forbidden' : 'failed');
-    const names = new Map<string, string>();
-    for (const x of json) if (isRecord(x) && typeof x.id === 'string' && typeof x.own_test_name === 'string' && x.own_test_name !== '') names.set(x.id, x.own_test_name);
-    return { ok: true, rows: rows.map((r) => (!r.marker_code && names.has(r.id) ? { ...r, own_test_name: names.get(r.id)! } : r)) };
+    const names = new Map<string, { own_test_name: string; printed_sample: string | null }>();
+    for (const x of json) if (isRecord(x) && typeof x.id === 'string' && typeof x.own_test_name === 'string' && x.own_test_name !== '') names.set(x.id, { own_test_name: x.own_test_name, printed_sample: strOrNull(x.printed_sample) });
+    return { ok: true, rows: rows.map((r) => (!r.marker_code && names.has(r.id) ? { ...r, ...names.get(r.id)! } : r)) };
   }
   return {
     /** `markers` null or omitted: every marker of the profile. The key of an own trend (`own:...`) among them reads the person's own tests too; it is never sent. A profile whose records are not live, or one the caller may not view, gives no rows and no error. */

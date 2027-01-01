@@ -3,6 +3,7 @@
 import { boxFromStored } from '../extraction/crop.ts';
 import { readAgain, type Wait } from '../corrections/marks.ts';
 import { getMarker } from '../markers/index.ts';
+import { withSample } from './own-tests.ts';
 import type { ReviewValue } from '../review/types.ts';
 import { shownStatus, shownValue } from './printed-status.ts';
 import type { RangeLineRow } from './range-line.ts';
@@ -37,7 +38,7 @@ function listed(v: ReviewValue): ListedValue {
   const unit = v.unitOriginal ?? v.unitNormalised ?? '';
   const b = boxFromStored(v.bbox);
   return {
-    id: v.id, name: (v.markerCode ? getMarker(v.markerCode)?.name : undefined) ?? v.ownTestName ?? v.rawText, value: shownValue(v.valueOriginal ?? ''), unit,
+    id: v.id, name: (v.markerCode ? getMarker(v.markerCode)?.name : undefined) ?? (v.ownTestName ? withSample(v.ownTestName, v.printedSample) : v.rawText), value: shownValue(v.valueOriginal ?? ''), unit,
     range: v.refLow !== null && v.refHigh !== null ? { kind: 'between', low: v.refLow, high: v.refHigh, unit } : v.refRangeText ? { kind: 'text', text: v.refRangeText } : null,
     state: waiting ? null : shownStatus({ flag: v.flag, valueOriginal: v.valueOriginal, refLow: v.refLow, refHigh: v.refHigh, refText: v.refRangeText, unit: v.unitOriginal }),
     limits: { low: v.refLow, high: v.refHigh, refText: v.refRangeText },

@@ -103,6 +103,14 @@ describe('STORY-125 one call for many answers', () => {
     const r = await api.answerMany('t', DOC, Array.from({ length: 230 }, (_x, i) => same(i + 1)));
     expect([sent.length, r.filter((x) => x.ok).length, new Set(r.slice(100).map((x) => (x.ok ? 'ok' : x.kind)))]).toEqual([2, 100, new Set([kind])]);
   });
+  it('STORY-125 a check-up of 250 rows is one save on the screen: three calls, one result for each row, and one sum', async () => {
+    const second = okRows(101, 100).map((r, i) => (i === 7 ? { id: r.id, ok: false, code: 'changed_meanwhile' } : i === 8 ? { id: r.id, ok: false, code: 'invalid_value' } : r));
+    const { api, sent } = apiOf({ json: okRows(1, 100) }, { json: second }, { json: okRows(201, 50) });
+    const r = await api.answerMany('t', DOC, Array.from({ length: 250 }, (_, i) => same(i + 1)));
+    const t = tally(r);
+    expect([sent.map((s) => s.body.p_answers.length), r.map((x) => x.id)]).toEqual([[100, 100, 50], Array.from({ length: 250 }, (_, i) => id(i + 1))]);
+    expect([t.saved.length, t.gone, t.kept, t.why]).toEqual([248, [id(108)], [id(109)], 'invalid']);
+  });
   it('STORY-125 at the hourly limit nothing more is sent', async () => {
     const { api, sent } = apiOf({ json: [...okRows(1, 99), { id: id(100), ok: false, code: 'rate_limited' }] });
     const r = await api.answerMany('t', DOC, Array.from({ length: 120 }, (_, i) => same(i + 1)));

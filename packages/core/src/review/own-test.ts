@@ -3,7 +3,8 @@
 import { markerDictionary } from '../markers/index.ts';
 import { isTextResult, parseRange, ungrouped } from '../extraction/parse.ts';
 import { isPlainNumber } from '../extraction/units.ts';
-import { ownNameKey, ownUnitKey } from '../insights/own-tests.ts';
+import { withoutUnseen } from '../extraction/unseen.ts';
+import { ownNameKey, ownTestKey, ownUnitKey, withSample } from '../insights/own-tests.ts';
 import { cleanTyped } from './answer.ts';
 import config from './review-config.json' with { type: 'json' };
 
@@ -16,7 +17,7 @@ const MAX_ABS = 1e15;
 /** What is typed. `value` holds its sign, if any ("<0.5"); `unit` and `range` may be empty. */
 export interface OwnTestFields { name: string; value: string; unit: string; range: string }
 /** What a value holds now: its limits are kept when the printed range was not touched, and a save that changes nothing is found. */
-export interface OwnTestNow { ownTestName?: string | null; printedName?: string | null; valueOriginal: string | null; unitOriginal: string | null; refRangeText: string | null; refLow: number | null; refHigh: number | null }
+export interface OwnTestNow { ownTestName?: string | null; printedName?: string | null; printedSample?: string | null; valueOriginal: string | null; unitOriginal: string | null; refRangeText: string | null; refLow: number | null; refHigh: number | null }
 
 export interface OwnTestBody { p_own_test_name: string; p_value_original: string; p_unit_original: string; p_ref_range_text: string | null; p_ref_low: number | null; p_ref_high: number | null }
 /** One word per field. `nothing`: no field differs from what is stored. */
@@ -24,8 +25,9 @@ export interface OwnTestIssues { name?: 'missing' | 'long'; value?: 'missing' | 
 /** `inTrends` false: a result in words is kept and shown with its report, and there is nothing to draw. */
 export type OwnTestCheck = { ok: true; body: OwnTestBody; inTrends: boolean } | { ok: false; issues: OwnTestIssues };
 
-/** The form starts with what the paper prints, as far as it was read. */
-export const ownTestFields = (v: OwnTestNow): OwnTestFields => ({ name: v.ownTestName ?? v.printedName ?? '', value: v.valueOriginal ?? '', unit: v.unitOriginal ?? '', range: v.refRangeText ?? '' });
+const suggested = (name: string, sample: string | null | undefined): string => { const full = withSample(name, sample); return [...full].length <= OWN_NAME_MAX ? full : name; };
+/** The form starts with what the paper prints, as far as it was read. A name under a heading or sample line of urine (stool, ...) gets the sample: "Calcium, urine". Show this name on the row: a tick saves it. */
+export const ownTestFields = (v: OwnTestNow): OwnTestFields => ({ name: v.ownTestName ?? suggested(withoutUnseen(v.printedName ?? ''), v.printedSample), value: v.valueOriginal ?? '', unit: v.unitOriginal ?? '', range: v.refRangeText ?? '' });
 
 const tidy = (s: string): string => cleanTyped(s).normalize('NFC').trim();
 type Kind = 'number' | 'signed' | 'words' | null;
@@ -54,7 +56,7 @@ export function readTypedRange(typed: string, typedUnit: string, now?: Pick<OwnT
 
 /** The body of the save, or what to put right. `now` is the value as it is stored. */
 export function validateOwnTest(f: OwnTestFields, now?: OwnTestNow): OwnTestCheck {
-  const name = tidy(f.name); const unit = tidy(f.unit); const range = tidy(f.range);
+  const name = tidy(withoutUnseen(f.name)); const unit = tidy(f.unit); const range = tidy(f.range);
   const value = tidy(f.value);
   const issues: OwnTestIssues = {};
   if (!/\p{L}/u.test(name)) issues.name = 'missing';
@@ -73,15 +75,16 @@ export function validateOwnTest(f: OwnTestFields, now?: OwnTestNow): OwnTestChec
 
 export interface OwnTestOption { name: string; unit: string }
 /** The own tests THIS PERSON already has (never the family's: a name can itself be private), newest first, one per name and unit; `query` narrows them. Pass the person's chart rows, oldest first or not. */
-export function ownTestOptions(rows: ReadonlyArray<{ id: string; own_test_name?: string | null; unit_original: string | null; taken_on: string | null }>, query = ''): OwnTestOption[] {
+export function ownTestOptions(rows: ReadonlyArray<{ id: string; own_test_name?: string | null; printed_sample?: string | null; unit_original: string | null; taken_on: string | null }>, query = ''): OwnTestOption[] {
   const q = ownNameKey(query);
   const seen = new Set<string>(); const out: OwnTestOption[] = [];
   const at = (r: { taken_on: string | null }): string => r.taken_on ?? '';
   for (const r of [...rows].sort((a, b) => (at(a) < at(b) ? 1 : at(a) > at(b) ? -1 : a.id < b.id ? 1 : -1))) {
     if (!r.own_test_name) continue;
-    const key = `${ownNameKey(r.own_test_name)}\u0000${ownUnitKey(r.unit_original ?? '')}`;
-    if (seen.has(key) || !ownNameKey(r.own_test_name).includes(q)) continue;
-    seen.add(key); out.push({ name: r.own_test_name, unit: r.unit_original ?? '' });
+    const same = ownTestKey(r.own_test_name, r.printed_sample); const name = withSample(r.own_test_name, r.printed_sample);
+    const key = `${same.name}\u0000${ownUnitKey(r.unit_original ?? '')}\u0000${same.sample}`;
+    if (seen.has(key) || !ownNameKey(name).includes(q)) continue;
+    seen.add(key); out.push({ name, unit: r.unit_original ?? '' });
   }
   return out;
 }

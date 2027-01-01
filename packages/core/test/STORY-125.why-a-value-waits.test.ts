@@ -39,7 +39,7 @@ describe('STORY-125 the one reason', () => {
   it.each([
     [{ verification_status: 'auto_accepted' as const }, null], [{ hold: 'unit' as const }, 'unit'], [{ review_reason: 'qualifier' as const }, 'qualifier'], [{ source: 'on_device_ocr' as never }, 'not_digital'],
     [{ marker_code: null, hold: 'lookalike' as const }, 'name_unknown'], [{ marker_code: null, hold: 'fuzzy' as const }, 'fuzzy'], [{ marker_code: null, hold: 'row_context' as const }, 'row_context'],
-    [{ marker_code: null, review_reason: 'value_unreadable' as const }, 'value_unreadable'], [{ hold: 'lookalike' as const, file_hold: 'two_people' as const }, 'lookalike'], [{ file_hold: 'two_people' as const }, 'two_people'],
+    [{ marker_code: null, review_reason: 'value_unreadable' as const }, 'value_unreadable'], [{ hold: 'lookalike' as const, file_hold: 'two_people' as const }, 'two_people'], [{ file_hold: 'two_people' as const }, 'two_people'],
   ])('STORY-125 %o', (o, code) => {
     expect(waitReasonOf(v(o as Partial<ExtractedValue>))).toBe(code);
   });

@@ -3,7 +3,7 @@
 import { getMarker } from '../markers/index.ts';
 import { addSeries, chartConfig, emptyChart, type Chart } from './chart.ts';
 import { displayValue } from './display-unit.ts';
-import { findSeries, isOwnKey, ownNameKey, seriesName } from './own-tests.ts';
+import { findSeries, isOwnKey, ownNameKey, ownNameOf, seriesName } from './own-tests.ts';
 import { approxBound, rangeText, signedRange, statusWord } from './point-text.ts';
 import { isSigned, latestOf, resultsOf, signedOf, type ChartRow, type Point, type Result, type Series, type SignedResult } from './series.ts';
 import type { Status } from './status.ts';
@@ -177,7 +177,7 @@ export function printedBoundTexts(refText: string | null, low: number | null, hi
   return { low: low !== null ? one ?? String(low) : null, high: high !== null ? one ?? String(high) : null };
 }
 /** The name beside one result: an own test as its own report prints it. */
-const nameFor = (key: string, row: ChartRow | undefined): string => (isOwnKey(key) ? row?.own_test_name ?? '' : markerName(key));
+const nameFor = (key: string, row: ChartRow | undefined): string => (isOwnKey(key) ? (row && ownNameOf(row)) ?? '' : markerName(key));
 export function pointInfo(p: Point, row: ChartRow | undefined, markerCode: string, words?: Parameters<typeof statusWord>[1]): PointInfo {
   const shown = row ? displayValue(row) : null;
   const printedUnit = row?.unit_original ?? null;

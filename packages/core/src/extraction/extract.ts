@@ -4,7 +4,8 @@ import { onPicture, pageSource, type DocumentMetadata, tooMuchToLayOver } from '
 import { holdReason, onStrictLimit, rangeInWords, rangeWithUnit, type HoldReason } from './auto-accept-gate.ts';
 import { confidenceOf, type ConfidenceFeatures } from './confidence.ts';
 import { cutAtPageBreak, emptyState, rangeRunsOnTop, readPage, type Box, type OpenRange, type ParsedRow, type PositionedText } from './parse.ts';
-import type { FileHold } from './wait-reason.ts';
+import { sampleOfRow, type PrintedSample } from './sample.ts';
+import type { FileHold, WaitReason } from './wait-reason.ts';
 import { routeValue, shippedThresholds, type Source, type Thresholds } from './route.ts';
 import plausibility from './plausibility.json' with { type: 'json' };
 import possibleRanges from './possible-ranges.json' with { type: 'json' };
@@ -15,13 +16,15 @@ export interface ExtractedValue {
   value_original: string; value: number | null; qualifier: ParsedRow['qualifier'];
   unit_original: string | null; value_normalised: number | null; unit_normalised: string | null;
   ref_range_text: string | null; ref_low: number | null; ref_high: number | null; flag: 'H' | 'L' | null;
-  confidence: number; page: number; bbox: Box; value_bbox: Box; panel: string | null;
+  confidence: number; page: number; bbox: Box; value_bbox: Box; panel: string | null; /** sample.ts */ printed_sample?: PrintedSample;
   /** why a value needs a person even if its score is high: an unreadable number, a reversed range, a value that looks like a unit slip, or a bound; null otherwise */
   review_reason: 'value_unreadable' | 'range_reversed' | 'unit_plausibility' | 'qualifier' | null;
   /** set when the dictionary's own flags keep this value from auto-accept whatever its score (auto-accept-gate.ts); null otherwise */
   hold: HoldReason | null;
   /** set when only the whole file shows why the value waits (values.ts, wait-reason.ts) */
   file_hold?: FileHold;
+  /** what else speaks against the row when `hold` names something harmless; it changes the reason that is stored (wait-reason.ts) and never what is accepted */
+  doubts?: WaitReason[];
   source: Source; origin: 'parser'; verification_status: 'auto_accepted' | 'pending'; chart_eligible: boolean; review: boolean; loinc: string | null;
 }
 export interface ExtractOptions { thresholds?: Thresholds; source?: Source; metadata?: DocumentMetadata; /** STORY-117: a line above a row that is not positively known holds it. The apps' read sets this. */ knownContext?: readonly string[] }
@@ -77,6 +80,16 @@ function flagFeature(row: ParsedRow): ConfidenceFeatures['flag'] {
   return computed === row.flag_printed ? 'agree' : 'disagree';
 }
 
+/** STORY-125: the doubts that `hold` can hide, because it names the first reason only: a number or range that is not possible, a unit this test does not have, a misspelt name, a printed H or L the numbers contradict. */
+function hiddenDoubts(row: ParsedRow, norm: ReturnType<typeof normaliseValue> | null, unit: ConfidenceFeatures['unit']): WaitReason[] {
+  const code = row.marker_code; const out: WaitReason[] = [];
+  if (code === null) return out;
+  if (rangeHold(code, norm?.value_normalised, norm?.unit_normalised) === 'outside_possible_range' || printedRangeHold(code, norm?.ref_low_normalised, norm?.ref_high_normalised)) out.push('outside_possible_range');
+  if (unit !== 'recognised' && row.unit_text !== null) out.push('unit');
+  if (row.match.misspelling || (row.flag_printed !== null && flagFeature(row) === 'disagree')) out.push('low_confidence');
+  return out;
+}
+
 function valueOf(row: ParsedRow, source: Source, thresholds: Thresholds): ExtractedValue {
   const code = row.marker_code;
   const norm = code && !row.value_unreadable
@@ -99,8 +112,8 @@ function valueOf(row: ParsedRow, source: Source, thresholds: Thresholds): Extrac
   return {
     raw_text: row.raw_text, raw_name: row.raw_name, marker_code: code, value_original: row.value_text, value: row.value, qualifier: row.qualifier,
     unit_original: row.unit_text, value_normalised: row.qualifier === null && !slip ? norm?.value_normalised ?? null : null, unit_normalised: row.qualifier === null && !slip ? norm?.unit_normalised ?? null : null,
-    ref_range_text: row.ref_range_text, ref_low: row.ref_low, ref_high: row.ref_high, flag: row.flag_printed, confidence, page: row.page, bbox: row.bbox, value_bbox: row.value_bbox, panel: row.panel,
-    review_reason: reviewReason, hold, source, origin: 'parser', verification_status: accepted ? 'auto_accepted' : 'pending', chart_eligible: accepted, review: !accepted, loinc: norm?.loinc ?? (code ? entryOf(code)?.loinc[0]?.code ?? null : null),
+    ref_range_text: row.ref_range_text, ref_low: row.ref_low, ref_high: row.ref_high, flag: row.flag_printed, confidence, page: row.page, bbox: row.bbox, value_bbox: row.value_bbox, panel: row.panel, printed_sample: sampleOfRow(row.cues),
+    review_reason: reviewReason, hold, ...(accepted ? {} : { doubts: hiddenDoubts(row, norm, unit) }), source, origin: 'parser', verification_status: accepted ? 'auto_accepted' : 'pending', chart_eligible: accepted, review: !accepted, loinc: norm?.loinc ?? (code ? entryOf(code)?.loinc[0]?.code ?? null : null),
   };
 }
 

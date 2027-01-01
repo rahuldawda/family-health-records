@@ -9,6 +9,7 @@ import type { Thresholds } from './route.ts';
 import type { DocumentMetadata } from './text-source.ts';
 import type { PositionedText } from './parse.ts';
 import { waitReasonOf, type FileHold } from './wait-reason.ts';
+import { withoutUnseen } from './unseen.ts';
 
 /** How `document_pages.text_source` says how a page was read. */
 export type PageTextSource = 'text_layer' | 'embedded_ocr';
@@ -82,6 +83,7 @@ export interface ValueRow {
   confidence: number; origin: 'parser'; verification_status: 'auto_accepted' | 'pending'; taken_on: string | null;
   /** STORY-125, ADR-014 part 2: the test's name and the heading above the row, as printed, and why the value waits (wait-reason.ts). Null: not known, or too long to keep whole. */
   printed_name: string | null; printed_heading: string | null; wait_reason: string | null;
+  /** ADR-014 part 5: the sample the paper names for the row (sample.ts). Null: not known. */ printed_sample: string | null;
 }
 
 /** The hourly limit of value inserts for one account (migration 20261220185000): more rows than this in one report can never be stored in one write. */
@@ -93,7 +95,7 @@ const finite = (n: number | null): number | null => (n !== null && Number.isFini
 // eslint-disable-next-line no-control-regex -- matching control characters is the point of this line
 const text = <T extends string | null>(s: T): T => (s === null ? s : (s.replace(/[\u0000-\u001F\u007F-\u009F\u202A-\u202E\u2066-\u2069]+/g, ' ').trim() as T));
 /** A printed text that is kept whole or not at all. */
-const whole = (s: string | null | undefined): string | null => { const t = text(s ?? null); return t !== null && t !== '' && [...t].length <= 200 ? t : null; };
+const whole = (s: string | null | undefined): string | null => { const t = text(s == null ? null : withoutUnseen(s)); return t !== null && t !== '' && [...t].length <= 200 ? t : null; };
 const inUnit = (n: number): number => Math.min(1, Math.max(0, Number.isFinite(n) ? n : 0));
 
 export function valueRows(values: readonly ExtractedValue[], doc: { documentId: string; profileId: string; takenOn: string | null }): { rows: ValueRow[]; leftOut: number } {
@@ -104,7 +106,7 @@ export function valueRows(values: readonly ExtractedValue[], doc: { documentId: 
       document_id: doc.documentId, profile_id: doc.profileId, page_no: v.page, bbox: v.bbox.map(inUnit), raw_text: text(v.raw_text).slice(0, 1000), marker_code: v.marker_code, value_original: text(v.value_original), unit_original: text(v.unit_original),
       value_normalised: finite(v.value_normalised), unit_normalised: text(v.unit_normalised), ref_range_text: text(v.ref_range_text), ref_low: finite(v.ref_low), ref_high: finite(v.ref_high), flag: v.flag,
       confidence: inUnit(v.confidence), origin: 'parser', verification_status: v.verification_status, taken_on: doc.takenOn,
-      printed_name: whole(v.raw_name), printed_heading: whole(v.panel), wait_reason: waitReasonOf(v),
+      printed_name: whole(v.raw_name), printed_heading: whole(v.panel), wait_reason: waitReasonOf(v), printed_sample: v.printed_sample ?? null,
     });
   }
   return { rows, leftOut };

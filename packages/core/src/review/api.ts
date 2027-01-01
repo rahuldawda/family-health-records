@@ -20,7 +20,7 @@ const strOrNull = (v: unknown): string | null => (typeof v === 'string' ? v : nu
 const numOrNull = (v: unknown): number | null => { const n = typeof v === 'number' ? v : typeof v === 'string' && v.trim() !== '' ? Number(v) : Number.NaN; return Number.isFinite(n) ? n : null; };
 const STATUSES = new Set<string>(['pending', 'auto_accepted', 'confirmed', 'rejected']);
 
-const COLUMNS = 'id,document_id,profile_id,page_no,bbox,raw_text,marker_code,own_test_name,value_original,unit_original,value_normalised,unit_normalised,ref_range_text,ref_low,ref_high,flag,origin,verification_status,printed_name,printed_heading,wait_reason,version';
+const COLUMNS = 'id,document_id,profile_id,page_no,bbox,raw_text,marker_code,own_test_name,value_original,unit_original,value_normalised,unit_normalised,ref_range_text,ref_low,ref_high,flag,origin,verification_status,printed_name,printed_heading,wait_reason,printed_sample,version';
 
 export function toReviewValue(x: unknown): ReviewValue | null {
   if (!isRecord(x) || typeof x.id !== 'string' || typeof x.profile_id !== 'string' || typeof x.verification_status !== 'string' || !STATUSES.has(x.verification_status)) return null;
@@ -29,7 +29,7 @@ export function toReviewValue(x: unknown): ReviewValue | null {
     id: x.id, documentId: strOrNull(x.document_id), profileId: x.profile_id, pageNo: typeof x.page_no === 'number' ? x.page_no : null, bbox,
     rawText: typeof x.raw_text === 'string' ? x.raw_text : '', markerCode: strOrNull(x.marker_code), ownTestName: strOrNull(x.own_test_name), valueOriginal: strOrNull(x.value_original), unitOriginal: strOrNull(x.unit_original),
     valueNormalised: numOrNull(x.value_normalised), unitNormalised: strOrNull(x.unit_normalised), refRangeText: strOrNull(x.ref_range_text), refLow: numOrNull(x.ref_low), refHigh: numOrNull(x.ref_high),
-    printedName: strOrNull(x.printed_name), printedHeading: strOrNull(x.printed_heading), waitReason: strOrNull(x.wait_reason), ...(typeof x.version === 'number' ? { version: x.version } : {}),
+    printedName: strOrNull(x.printed_name), printedHeading: strOrNull(x.printed_heading), waitReason: strOrNull(x.wait_reason), printedSample: strOrNull(x.printed_sample), ...(typeof x.version === 'number' ? { version: x.version } : {}),
     flag: strOrNull(x.flag), origin: typeof x.origin === 'string' ? x.origin : 'parser', status: x.verification_status as ValueStatus,
   };
 }
@@ -126,7 +126,13 @@ export function createReviewApi(o: BackendOptions) {
     async ofReport(token: string, documentId: string): Promise<{ ok: true; values: ReviewValue[] } | { ok: false; code: 'offline' | 'failed' }> {
       if (!UUID.test(documentId)) return { ok: false, code: 'failed' };
       const rows = await get(token, `lab_values?select=${COLUMNS}&document_id=eq.${documentId}&verification_status=in.(pending,confirmed,auto_accepted)&limit=1000`);
-      return typeof rows === 'string' ? { ok: false, code: rows } : { ok: true, values: rows.map(toReviewValue).filter((v): v is ReviewValue => v !== null) };
+      if (typeof rows === 'string') return { ok: false, code: rows };
+      const values = rows.map(toReviewValue).filter((v): v is ReviewValue => v !== null);
+      if (!values.some((v) => v.status === 'pending')) return { ok: true, values };
+      // how each page was read: a waiting row of a scan is never "read clearly". Not the text of the page. When this read fails nothing is known, and the values are shown all the same
+      const pages = await get(token, `document_pages?select=page_no,text_source&document_id=eq.${documentId}&limit=1000`);
+      const sources = new Map(typeof pages === 'string' ? [] : pages.map((p) => [p.page_no, strOrNull(p.text_source)] as const));
+      return { ok: true, values: values.map((v) => ({ ...v, textSource: sources.get(v.pageNo) ?? null })) };
     },
 
     /** The Home card's two numbers from `rpc/trends_counts` (POST: the person is in the body; counts only, no value leaves it): values waiting, and values that are checked or accepted by the app. */

@@ -27,6 +27,8 @@ export interface ChartRow {
   source_deleted: boolean;
   /** STORY-125: the test as printed, when the dictionary has none (`rpc/own_test_names`, joined by id). Not a column of chart_values. */
   own_test_name?: string | null;
+  /** The sample the paper names at the row (extraction/sample.ts), read with the name. */
+  printed_sample?: string | null;
 }
 export const CHART_COLUMNS: readonly string[] = [
   'id', 'profile_id', 'document_id', 'page_no', 'marker_code', 'value_normalised', 'unit_normalised', 'value_original', 'unit_original',

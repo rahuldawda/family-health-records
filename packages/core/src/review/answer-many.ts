@@ -1,22 +1,25 @@
 // STORY-125, ADR-014 part 3 and 4: the page that checks a whole report: which rows stand where, what each tick or form saves, and a value that is typed in by hand. Pure: no I/O, nothing logged; what
 // is ticked lives in the screen's memory. Nothing here ticks a row: `answerOf` is asked for a row a person ticked.
 import { checkCorrection, type CorrectionBody, type CorrectionFields, type CorrectionIssue } from '../corrections/check.ts';
-import { doubtOf, type Doubt } from '../extraction/wait-reason.ts';
+import { doubtOf, type Doubt, type FileHold } from '../extraction/wait-reason.ts';
 import { entryOf } from '../extraction/units.ts';
-import { ownNameKey } from '../insights/own-tests.ts';
+import { ownTestKey, sampleNotKnown } from '../insights/own-tests.ts';
 import { ownTestFields, readTypedRange, validateOwnTest, type OwnTestBody, type OwnTestFields, type OwnTestIssues } from './own-test.ts';
 import { cmpValues } from './queue.ts';
 import type { ReviewValue } from './types.ts';
 
+/** What the file says about every row of it: a name that is not in the list waits with this reason, and still belongs to "New tests". */
+const FILE_WIDE: ReadonlySet<string> = new Set<FileHold>(['two_people', 'two_dates', 'other_sample', 'page_not_certain']);
 const noValue = (v: ReviewValue): boolean => (v.valueOriginal ?? '').trim() === '';
 const listed = (v: ReviewValue): boolean => v.markerCode !== null && entryOf(v.markerCode) !== undefined;
 
 // ---------- which rows stand where
 export interface ReportRows {
   /** "Look closely": what to check on each. `tick` false: there is no number, or no name, to agree with; only the form. */
-  closely: { value: ReviewValue; doubt: Doubt; tick: boolean }[];
-  /** "New tests": the app read the row and does not know the name. A tick keeps the printed name. */
-  newTests: { value: ReviewValue; tick: boolean }[];
+  closely: { value: ReviewValue; doubt: Doubt; tick: boolean; askSample?: true }[];
+  /** "New tests": the app read the row and does not know the name. A tick keeps the printed name, as `ownTestFields(value).name` says it. `askSample`: the paper does not say at this row whether it is blood or
+   *  urine, so the person should add it to the name; without it the value makes a trend of its own (or, for a value from before samples were kept, counts as blood). */
+  newTests: { value: ReviewValue; tick: boolean; askSample?: true; /** Said too: the file holds two people, two dates, another sample, or a page that may not be this person's. */ doubt?: Doubt }[];
   /** "Read clearly": nothing speaks against the row. */
   clear: { value: ReviewValue }[];
 }
@@ -25,9 +28,11 @@ export function rowsOfReport(values: readonly ReviewValue[]): ReportRows {
   const out: ReportRows = { closely: [], newTests: [], clear: [] };
   for (const value of values.filter((v) => v.status === 'pending').sort(cmpValues)) {
     const tick = answerOf(value, { kind: 'same' }).ok;
-    if (value.waitReason === 'name_unknown' && !noValue(value)) { out.newTests.push({ value, tick }); continue; }
+    const ask = !listed(value) && sampleNotKnown(value.printedName ?? '', value.printedSample) ? { askSample: true as const } : {};
+    const fileSays = value.markerCode === null && FILE_WIDE.has(value.waitReason ?? '');
+    if ((value.waitReason === 'name_unknown' || fileSays) && !noValue(value)) { out.newTests.push({ value, tick, ...ask, ...(fileSays ? { doubt: 'all' as const } : {}) }); continue; }
     const doubt = noValue(value) ? 'number' : doubtOf(value) ?? (listed(value) ? null : 'name');
-    if (doubt === null) out.clear.push({ value }); else out.closely.push({ value, doubt, tick });
+    if (doubt === null) out.clear.push({ value }); else out.closely.push({ value, doubt, tick, ...ask });
   }
   return out;
 }
@@ -112,10 +117,14 @@ export function readingOf(form: ReadingForm): { ok: true; reading: NewReading } 
   if (!check.ok || !range.ok) return { ok: false, issues: { ...(check.ok ? {} : { listed: check.issue }), ...(range.ok ? {} : { range: range.issue }) } };
   return { ok: true, reading: { p_own_test_name: null, ...check.body, p_ref_range_text: range.text, p_ref_low: range.low, p_ref_high: range.high } };
 }
-/** The values of this report that are the same test already, for "... is already on this report": the listed test, or the same name for an own test (in any unit). Waiting rows count by what the app read. */
+/** The values of this report that are the same test already, for "... is already on this report": the listed test, or the same name for an own test (in any unit, and not when both say another sample). Waiting rows count by what the app read. */
 export function alreadyOnReport(values: readonly ReviewValue[], reading: Pick<NewReading, 'p_marker_code' | 'p_own_test_name'>): ReviewValue[] {
-  const own = reading.p_own_test_name === null ? null : ownNameKey(reading.p_own_test_name);
-  return values.filter((v) => v.status !== 'rejected' && (own === null ? v.markerCode === reading.p_marker_code : v.markerCode === null && ownNameKey(v.ownTestName ?? v.printedName ?? '') === own)).sort(cmpValues);
+  const own = reading.p_own_test_name === null ? null : ownTestKey(reading.p_own_test_name);
+  const sameOwn = (v: ReviewValue): boolean => {
+    const k = ownTestKey(v.ownTestName ?? v.printedName ?? '', v.printedSample);
+    return k.name === own?.name && (k.sample === own.sample || own.sample === '');   // a name typed without a sample may be either: the person is asked
+  };
+  return values.filter((v) => v.status !== 'rejected' && (own === null ? v.markerCode === reading.p_marker_code : v.markerCode === null && sameOwn(v))).sort(cmpValues);
 }
 /** `gone`: the id is taken by something else than this same value; a new id is needed. */
 export type AddAnswer = { ok: true } | { ok: false; kind: Exclude<RowResult, { ok: true }>['kind'] };
