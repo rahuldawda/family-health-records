@@ -78,7 +78,7 @@ the repository. Run the commands below in PowerShell 7, in the repository folder
    make up. It leads you through two copies: your own Google Drive and your phone. It compares what comes back from Drive, asks for both passwords once more,
    and then offers to delete the keys from the computer (on a computer that someone else manages: yes). It saves `BACKUP_AGE_RECIPIENTS` and the four `ANDROID_...`
    secrets in GitHub. It shows no key and no password, and running it again never replaces a key.
-3. Keep both passwords on paper or in your password manager, never in the same Google Drive. **Lose the signing key and every phone must reinstall. Lose the
+3. Keep both passwords on paper, or in a password manager outside that Google account. **Lose the signing key and every phone must reinstall. Lose the
    backup key or its password and no backup can be read.**
 
 ## 6. GitHub (the repository, Settings)

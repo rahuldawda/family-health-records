@@ -17,7 +17,7 @@ const SIGNING_SECRETS = ['ANDROID_KEYSTORE_BASE64', 'ANDROID_KEYSTORE_PASSWORD',
 const MIN = 16;
 const REOPEN = 'Close PowerShell, open it again and run this again. If it says this a second time, send the team lead this line.';
 
-/** @param io { home, run(program, args, { input, env }) -> { ok, out, missing }, ask(question, { hidden }) -> text, say(text), show(folder), downloads() -> folders } */
+/** @param io { home, run(program, args, { input, env }) -> { ok, out, missing }, ask(question, { hidden }) -> text, say(text), show(folder), downloads() -> folders, fromGoogle(file) -> boolean } */
 export async function makeKeys(io) {
   for (const [program, args] of [['age', ['--version']], ['age-keygen', ['--version']], ['age-plugin-batchpass', ['--help']], ['keytool', ['-help']]]) {
     if (io.run(program, args, {}).missing) throw new Stop(`The program ${program} is not there yet. ${REOPEN}`);
@@ -36,10 +36,12 @@ export async function makeKeys(io) {
   const again = (name) => new Stop(`GitHub already has this key, but ${name} is not in ${dir}. Do not make a new one. Put the file from your Google Drive there and run this again, or tell the team lead.`);
   if (backupSaved && !here.backup) throw again(FILES.backup);
   if (inGitHub.secrets.some((n) => SIGNING_SECRETS.includes(n)) && !here.signing) throw again(FILES.signing);
+  io.say('If an employer manages this computer, its administrators may be able to see what you type here and to keep copies of files, also after they are deleted.\nYour employer must allow the two programs this needs, and your own Google Drive.');
+  if (!await yesOrNo(io, 'Do you want to go on, on this computer? Type yes or no: ')) { io.say('Nothing was made. Run this on another computer, or ask the team lead.'); return false; }
   mkdirSync(dir, { recursive: true, mode: 0o700 });
 
   io.say(here.backup && here.signing ? `Your two keys are already in ${dir} and stay as they are. Please type their passwords. You see nothing while you type: that is normal.\n` : `This makes two keys. Each gets its own password, which you make up now: at least ${MIN} characters, for example five words with spaces. Use none that you use elsewhere.
-Write both down first, on paper or in your password manager, as "FHR backup password" and "FHR signing password".
+Write both down first, on paper or in a password manager outside the Google account you will use, as "FHR backup password" and "FHR signing password".
 Nobody can get them back for you, and the team lead must never see them. You see nothing while you type: that is normal.\n`);
 
   const recipient = await backupKey(io, at(FILES.backup));
@@ -56,9 +58,9 @@ Nobody can get them back for you, and the team lead must never see them. You see
   }
   io.say('✔ GitHub has the signing key');
 
-  const copies = await copied(io, dir);
-  if (!copies) {
-    io.say(`\n✖ Not finished: the copies are missing. The keys are only in ${dir} now. Run this again when you can make the copies: it keeps the keys.`);
+  const copy = await copied(io, dir);
+  if (!copy) {
+    io.say(`\n✖ Not finished. ${backupSaved ? 'GitHub uses both keys already, but this run did not prove the copies.' : `The copies are missing: the keys are only in ${dir} now.`} Run this again when you can make the copies: it keeps the keys.`);
     return false;
   }
   // from now on backups are locked with this key, so not before a copy of it is proven
@@ -70,10 +72,11 @@ Nobody can get them back for you, and the team lead must never see them. You see
   await oldPassword(io, 'signing', openSigning(io, at(FILES.signing)));
   io.say('✔ both passwords are right');
 
-  if (await yesOrNo(io, '\nDelete the keys from this computer now? On a computer from work: yes. Type yes or no: ')) {
-    for (const file of [...copies, ...Object.values(FILES).map(at)]) rmSync(file, { force: true });
+  if (!copy.proven) io.say(`✖ I can't see that the files in your Downloads folder came from Google Drive, so nothing is deleted. The locked keys stay in ${dir}. Tell the team lead.`);
+  else if (await yesOrNo(io, '\nDelete the keys from this computer now? On a computer from work: yes. Type yes or no: ')) {
+    const left = [...copy.files, ...Object.values(FILES).map(at)].filter((file) => { try { rmSync(file, { force: true }); return false; } catch { return true; } });
     try { rmdirSync(dir); } catch { /* something else is in it: it stays */ }
-    io.say('✔ deleted here. The keys are in your Google Drive and on your phone.');
+    io.say(left.length ? `✖ These are open in another program. Close it and delete them yourself: ${left.join(', ')}` : '✔ deleted here. The keys are in your Google Drive and on your phone.');
   } else io.say(`The locked keys stay in ${dir}, and the files you downloaded stay too.`);
 
   io.say(`\n${note}\nSend the team lead a picture of these lines. They are not secret.\n\nDone.`);
@@ -168,25 +171,29 @@ async function copied(io, dir) {
   2. Make a folder "FHR keys" there and drag all three files into it. Wait until Drive says that they are uploaded.
   3. To prove the copy, download ${keys.join(' and ')} again from Drive, one at a time.`);
   io.show(dir);
+  const since = Date.now() - 100; // the clock of the file system can be a few hundredths of a second behind
   let back;
   for (;;) {
     if ((await io.ask('Press Enter when both are downloaded, or type later: ', { hidden: false })).trim().toLowerCase() === 'later') return undefined;
     const folders = io.downloads();
-    back = keys.map((name) => same(readFileSync(join(dir, name)), folders));
+    back = keys.map((name) => same(readFileSync(join(dir, name)), folders, since));
     const missing = keys.filter((_, i) => !back[i].length);
     if (!missing.length) break;
     io.say(`I can't find an exact copy of ${missing.join(' and ')} in your Downloads folder yet. Download it from Drive once more.`);
   }
-  io.say(`✔ the copies in Google Drive are exact\n\nNow on your phone: open the Google Drive app, the folder "FHR keys", and download both keys to the phone.`);
-  while (!await yesOrNo(io, 'Are both on your phone? Type yes or no: ')) io.say('Take your time. In the app, the three dots beside a file have "Download".');
-  return back.flat();
+  const files = back.flat(), proven = back.every((found) => found.some((file) => io.fromGoogle(file)));
+  io.say(`${proven ? '✔ the copies came back from Google Drive, and they are exact' : 'The files are exact.'}
+
+Now on your phone: open the Google Drive app and the folder "FHR keys", and download both keys to the phone.`);
+  while (!await yesOrNo(io, 'Do you see both keys in Drive on your phone, and are both downloaded there? Type yes or no: ')) io.say('Take your time. In the app, the three dots beside a file have "Download".');
+  return { files, proven };
 }
 
-/** Every file in these folders with exactly this content, whatever its name: a browser can add a number to it. */
-function same(content, folders) {
+/** Every new file in these folders with exactly this content, whatever its name: a browser can add a number to it. A file that was only copied there keeps its old time. */
+function same(content, folders, since) {
   return folders.flatMap((folder) => {
     try {
-      return readdirSync(folder).map((name) => join(folder, name)).filter((file) => { try { const s = statSync(file); return s.isFile() && s.size === content.length && readFileSync(file).equals(content); } catch { return false; } });
+      return readdirSync(folder).map((name) => join(folder, name)).filter((file) => { try { const s = statSync(file); return s.isFile() && s.mtimeMs >= since && s.size === content.length && readFileSync(file).equals(content); } catch { return false; } });
     } catch { return []; }
   });
 }
@@ -201,13 +208,18 @@ export function downloads() {
   const r = process.platform === 'win32' ? run('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', "(New-Object -ComObject Shell.Application).NameSpace('shell:Downloads').Self.Path"]) : { out: '' };
   return [...new Set([r.out.trim(), join(homedir(), 'Downloads')].filter(Boolean))];
 }
+/** Windows notes beside a download which address it came from: https://learn.microsoft.com/openspecs/windows_protocols/ms-fscc/6e3f7352-d11c-4d76-8c39-2516a9df36e8 */
+export function fromGoogle(file) {
+  if (process.platform !== 'win32') return false;
+  try { return /^(HostUrl|ReferrerUrl)=https:\/\/([a-z0-9-]+\.)*(google|googleusercontent)\.com(\/|\s|$)/im.test(readFileSync(`${file}:Zone.Identifier`, 'utf8')); } catch { return false; }
+}
 export function show(folder) { if (process.platform === 'win32') spawnSync('explorer.exe', [folder]); }
 
 if (import.meta.main ?? process.argv[1]?.endsWith('keys.mjs')) {
   try {
     // without a real terminal the window itself may show what is typed
     if (!process.stdin.isTTY) throw new Stop('Please run this in PowerShell, typed by hand.');
-    await makeKeys({ home: homedir(), run, show, downloads, ask, say: (t) => console.log(t) });
+    await makeKeys({ home: homedir(), run, show, downloads, fromGoogle, ask, say: (t) => console.log(t) });
   } catch (e) {
     console.error(`\n✖ ${e instanceof Stop ? e.message : `Something unexpected happened (${e?.name}). Send the team lead this line.`}`);
     process.exitCode = 1;
