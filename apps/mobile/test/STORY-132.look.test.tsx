@@ -236,6 +236,15 @@ describe('STORY-132 every result with a range keeps its bar (Android)', () => {
   });
 });
 
+describe('STORY-132 AC7 the large letters of the card (Android)', () => {
+  it.each([false, true])('STORY-132 AC7 the blood group is 92 high at normal text (Calm: %s), does not shrink, and stands in words under it', (calm) => {
+    const html = render(<EmergencyCard name="Asha Synthetic" about="Age 40" card={{ ...emptyCard(), bloodGroup: 'O+' }} calm={calm} />, calm);
+    const letter = all(html, (e) => text(e) === 'O' && css(e)['font-size'] === '92px');
+    expect(letter.length).toBeGreaterThan(0);
+    expect(text(byId(html, 'ec-blood-group'))).toContain('O positive');
+  });
+});
+
 describe('STORY-132 the app icon (Android)', () => {
   it('STORY-132 AC8 the ring of the card on the card\'s green, and a one-colour ring for a tinted icon; 1024 wide', async () => {
     const config = (await import('../app.config.ts')).default;

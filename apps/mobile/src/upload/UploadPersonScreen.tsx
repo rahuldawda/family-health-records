@@ -24,7 +24,7 @@ export function PersonRow({ person, chosen, off, reason, onChoose }: { person: U
       accessibilityRole="radio" accessibilityLabel={[person.name, you, reason].filter(Boolean).join(' ')} accessibilityState={{ checked: chosen, disabled: off }} testID={`upload-person-${person.id}`} {...stillPress(off ? undefined : onChoose)}
       style={{ minHeight: 64, flexDirection: 'row', alignItems: 'center', paddingVertical: space[2] }}
     >
-      <Avatar name={person.name} />
+      <Avatar name={person.name} off={off} />
       <View style={{ flexGrow: 1, flexShrink: 1 }}>
         <Text style={{ ...sc.body, color: off ? c.ink3 : c.ink }}>{person.name}{you ? <Text style={{ color: c.ink3 }}>{` ${you}`}</Text> : null}</Text>
         {reason ? <Text style={{ ...sc.small, color: c.ink2 }}>{reason}</Text> : null}

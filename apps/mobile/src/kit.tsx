@@ -241,12 +241,12 @@ export function ChoiceMark({ on, round, off, last }: { on: boolean; round?: bool
 }
 
 /** A person in a list: the initials in a grey circle. The name stands beside it, so TalkBack skips this. */
-export function Avatar({ name, mark }: { name: string; /** Another sign in place of the initials. */ mark?: string }) {
+export function Avatar({ name, mark, off }: { /** Of a person who cannot be chosen now. */ off?: boolean; name: string; /** Another sign in place of the initials. */ mark?: string }) {
   const c = useColors();
   const sc = useScale();
   return (
     <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ width: 40, height: 40, borderRadius: radius.full, marginRight: space[3], alignItems: 'center', justifyContent: 'center', backgroundColor: c.chip }}>
-      <Text maxFontSizeMultiplier={1.3} style={{ ...sc.label, fontWeight: '500', color: c.ink }}>{mark ?? initialsOf(name)}</Text>
+      <Text maxFontSizeMultiplier={1.3} style={{ ...sc.label, fontWeight: '500', color: off ? c.ink3 : c.ink }}>{mark ?? initialsOf(name)}</Text>
     </View>
   );
 }
@@ -383,11 +383,11 @@ export function Snackbar({ message, undoLabel, onUndo, onDismiss, testID, undoTe
   const sc = useScale();
   const room = useWordsRoom(sc.regular.body.size * 10);
   return (
-    <View style={{ ...(inline ? { marginTop: space[2] } : { position: 'absolute', left: space[4], right: space[4], bottom: space[4] + lift }), flexDirection: 'row', flexWrap: wraps ? 'wrap' : 'nowrap', justifyContent: 'flex-end', alignItems: 'center', padding: space[3], backgroundColor: c.surfaceContainerHigh }}>
-      <Text testID={testID} accessibilityLiveRegion="polite" style={[styles.body, asText(sc.regular.body), wraps ? room : { flexGrow: 1, width: 0 }, { color: c.onSurface, marginBottom: 0 }]}>{message}</Text>
+    <View style={{ ...(inline ? { marginTop: space[2] } : { position: 'absolute', left: space[4], right: space[4], bottom: space[4] + lift }), flexDirection: 'row', flexWrap: wraps ? 'wrap' : 'nowrap', justifyContent: 'flex-end', alignItems: 'center', padding: space[3], backgroundColor: c.surfaceContainerHigh, ...(sc.look ? { borderRadius: radius.control, backgroundColor: c.ink, paddingHorizontal: space[4] } : null) }}>
+      <Text testID={testID} accessibilityLiveRegion="polite" style={[styles.body, asText(sc.regular.body), wraps ? room : { flexGrow: 1, width: 0 }, { color: sc.look ? c.onInk : c.onSurface, marginBottom: 0 }]}>{message}</Text>
       {onUndo && undoLabel ? (
         <Pressable accessibilityRole="button" accessibilityLabel={undoLabel} testID={undoTestID ?? (testID ? `${testID}-undo` : undefined)} {...stillPress(onUndo)} style={{ minHeight: size.target, justifyContent: 'center', paddingHorizontal: space[3] }}>
-          <Text style={[styles.buttonText, asText(sc.regular.label), { color: c.primary }]}>{undoLabel}</Text>
+          <Text style={[styles.buttonText, asText(sc.regular.label), { color: sc.look ? c.onInk : c.primary }]}>{undoLabel}</Text>
         </Pressable>
       ) : null}
     </View>
