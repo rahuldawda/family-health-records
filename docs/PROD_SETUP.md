@@ -138,7 +138,7 @@ Steps 2 to 7 must be done first. Without a published privacy notice and family-v
 **All five texts are signed off** (`docs/compliance/consent-signoffs.txt`; the last four on 1 Jan 2027, in the same pull request as the fixes they need). **Keep this order:**
 1. That pull request is on `main`, with green CI.
 2. The backend of that same `main` is deployed (step 5): migrations and Edge Functions. **Not before:** until then some sentences are not true of the live app.
-3. Publish the texts (below).
+3. Publish the texts (below). **Shorter, for a first installation:** run `docs/ops/FIRST_OWNER.sql` once in the Supabase SQL Editor, after checking that its versions are the signed ones of the deployed `main`. It does 13a and 13b together, and needs no Node and no database password on the computer.
 4. Only then may anyone join, you included (13b), with the web app and the Android app built from that same `main` (steps 6 and 10).
 
 `--apply` refuses a text version without a committed sign-off, and so do the release workflow and a production web deploy. They need a line for **every** version in `CONSENT_VERSIONS`, the managed-adult and parental texts included (docs/CI.md, "Compliance sign-off gates"). No script checks that step 2 is done: that is up to you. Once a person has agreed, that wording cannot be edited. A changed text is a new version and needs a new sign-off.
@@ -162,6 +162,8 @@ Status on 1 Jan 2027 (from the repository and the GitHub runs; the hosted databa
 - **Check:** the second run (dry run or `--apply`) prints `already published` for every text; in Supabase, Table Editor, `consent_text_versions` has a privacy_notice, family_visibility, managed_adult, parental and disclaimer row. Once a person has agreed to a version its file is never edited (a change is a new version and a new publish).
 
 ### 13b. First owner
+(Already done if you used `docs/ops/FIRST_OWNER.sql`. Press Run once: a second run refuses, because a family exists. Then delete the saved query: it holds the two names, never the link.)
+
 - **You:** on **your own machine** (never CI), with the repository checked out and Node 26:
   `SUPABASE_DB_URL=<admin connection, sslmode=verify-full> WEB_ORIGIN=https://<web origin> node backend/supabase/scripts/bootstrap-owner.ts --family-name "<family>" --display-name "<your name>"`
   The admin connection string is in Supabase, Connect (use the direct or session string and your database password; for a CA file, `SUPABASE_DB_CA_FILE`). It prints one line, the invite link. **That link is ownership of the family**: single-use, 7 days, treat it like a password; never paste it in an issue, PR, chat or log. Open it in a browser, read and tick the consent, sign in with the Google account you added as a test user. Then in the app: invite family members (QR or link); each joins with their own Google account.
