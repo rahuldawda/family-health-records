@@ -5,13 +5,14 @@ import { AccessibilityInfo, findNodeHandle, Modal, Pressable, ScrollView, StyleS
 import { Text, TextInput } from './text.tsx';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { control, icon as iconSize, layout, radius, size, space, type, typeCalm } from '@fhr/ui';
+import { control, icon as iconSize, radius, size, space, type, typeCalm, typeLook } from '@fhr/ui';
 import { useColors } from './appearance.tsx';
 import { KeyboardSafe } from './keyboard-safe.tsx';
 import { focusNode } from './upload/focus.ts';
 import { useWordsRoom } from './text-scale.tsx';
 import { disabledBox } from './disabled-look.ts';
 import { useTitleCap } from './title-cap.ts';
+import { useSide } from './look.ts';
 import { asText, useInCalm, useRadius, useRegular } from './regular-sizes.tsx';
 import { Icon, type IconName } from './Icon.tsx';
 import { stillPress } from './still-press.ts';
@@ -28,11 +29,6 @@ export type Scale = 'standard' | 'calm';
 const ScaleContext = createContext<Scale>('standard');
 export function ScaleProvider({ scale, children }: { scale: Scale; children: ReactNode }) {
   return <ScaleContext.Provider value={scale}>{children}</ScaleContext.Provider>;
-}
-/** The room at the sides of a screen: 24 in the look, 16 on a narrow phone and for a person in Calm. */
-export function useSide(): number {
-  const { width } = useWindowDimensions();
-  return useScale().look && width >= 390 ? layout.phoneSide : space[4];
 }
 /** Text styles and the main button height for the current scale (Calm: type.calm, 64 dp buttons). A Standard screen seen by a person in Calm keeps the sizes it had (regular-sizes.tsx). */
 export function useScale() {
@@ -101,11 +97,12 @@ export function Screen({ children, footer, header, toEnd, showY, scrollRef, keep
   );
 }
 
-export function Title({ children, testID, error, focus, focusKey, tight, onTextLayout }: { children: ReactNode; testID?: string; error?: boolean; /** The phone cut a word of the title: draw it at the body size, medium. */ tight?: boolean; onTextLayout?: TextProps['onTextLayout']; /** Put TalkBack focus on this title when it appears (each new step of a flow). */ focus?: boolean; /** Each new number above 0 puts TalkBack focus on it again. */ focusKey?: number }) {
+export function Title({ root, children, testID, error, focus, focusKey, tight, onTextLayout }: { /** A page of the bottom bar, or Settings: the large title of the phone. */ root?: boolean; children: ReactNode; testID?: string; error?: boolean; /** The phone cut a word of the title: draw it at the body size, medium. */ tight?: boolean; onTextLayout?: TextProps['onTextLayout']; /** Put TalkBack focus on this title when it appears (each new step of a flow). */ focus?: boolean; /** Each new number above 0 puts TalkBack focus on it again. */ focusKey?: number }) {
   const c = useColors();
   const sc = useScale();
   const ref = useRef<ComponentRef<typeof Text>>(null);
-  const look = tight ? sc.body : sc.title;
+  const { width } = useWindowDimensions();
+  const look = tight ? sc.body : root && sc.look ? asText(width < 390 ? typeLook.titlePhoneNarrow : typeLook.titlePhone) : sc.title;
   const cap = useTitleCap(look.fontSize, look.lineHeight);
   useEffect(() => { if (focus || focusKey) focusNode({ handleOf: (n) => findNodeHandle(n as never) ?? null, setFocus: (h) => AccessibilityInfo.setAccessibilityFocus(h) }, ref.current); }, [focus, focusKey]);
   return (
@@ -156,7 +153,7 @@ function ErrorIcon() {
 }
 
 /** Labelled Back: arrow icon plus the word, as high as a main button (design-manager B3). */
-export function BackButton({ onPress, testID, disabled }: { onPress: () => void; testID?: string; disabled?: boolean }) {
+export function BackButton({ onPress, testID, disabled, page }: { /** The look: what stands beside the arrow, such as the page's name. TalkBack still says "Back". */ page?: string; onPress: () => void; testID?: string; disabled?: boolean }) {
   const radius = useRadius();
   const { t } = useTranslation();
   const c = useColors();
@@ -164,7 +161,7 @@ export function BackButton({ onPress, testID, disabled }: { onPress: () => void;
   if (sc.look) return (
     <Pressable accessibilityRole="button" accessibilityLabel={t('common.back')} accessibilityState={{ disabled: !!disabled }} testID={testID} onPress={() => { if (!disabled) onPress(); }} style={{ minHeight: size.target, flexDirection: 'row', alignSelf: 'flex-start', alignItems: 'center', gap: space[3], paddingRight: space[3] }}>
       <Icon name="back" color={disabled ? c.disabled : c.ink} />
-      <Text style={{ ...sc.body, color: disabled ? c.disabled : c.ink2 }}>{t('common.back')}</Text>
+      <Text style={{ ...sc.body, color: disabled ? c.disabled : c.ink2, flexShrink: 1 }}>{page ?? t('common.back')}</Text>
     </Pressable>
   );
   return (
@@ -180,14 +177,14 @@ const GroupContext = createContext(false);
 const useInGroup = () => useContext(GroupContext) === true;
 
 /** A grouped list or a card (STORY-104, tokens.md 6.0): one rounded surfaceContainer block, a line between rows and none after the last, an optional heading above. */
-export function Group({ heading, children, padded }: { heading?: string; children: ReactNode; /** A card: one block of words with room around them. */ padded?: boolean }) {
+export function Group({ heading, children, padded, tight }: { /** The look: a heading follows, which has its own room. */ tight?: boolean; heading?: string; children: ReactNode; /** A card: one block of words with room around them. */ padded?: boolean }) {
   const radius = useRadius();
   const c = useColors();
   const sc = useScale();
   const rows = Children.toArray(children);
   if (rows.length === 0) return null;
   if (sc.look && !padded) return (
-    <View style={{ marginBottom: sc.gap.section }}>
+    <View style={{ marginBottom: tight ? 0 : sc.gap.section }}>
       {heading ? <Text accessibilityRole="header" style={{ color: c.ink, ...sc.label, fontWeight: '500', marginBottom: space[1] }}>{heading}</Text> : null}
       <View testID="group"><GroupContext.Provider value>{rows}</GroupContext.Provider></View>
     </View>
@@ -242,6 +239,21 @@ export function ChoiceMark({ on, round, off }: { on: boolean; round?: boolean; o
     </View>
   );
 }
+
+/** A person in a list: the initials in a grey circle. The name stands beside it, so TalkBack skips this. */
+export function Avatar({ name, mark }: { name: string; /** Another sign in place of the initials. */ mark?: string }) {
+  const c = useColors();
+  const sc = useScale();
+  return (
+    <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ width: 40, height: 40, borderRadius: radius.full, marginRight: space[3], alignItems: 'center', justifyContent: 'center', backgroundColor: c.chip }}>
+      <Text maxFontSizeMultiplier={1.3} style={{ ...sc.label, fontWeight: '500', color: c.ink }}>{mark ?? initialsOf(name)}</Text>
+    </View>
+  );
+}
+export const initialsOf = (name: string): string => {
+  const w = name.trim().split(/\s+/).filter(Boolean);
+  return ((w[0]?.[0] ?? '') + (w.length > 1 ? (w[w.length - 1]?.[0] ?? '') : '')).toUpperCase();
+};
 
 /** One row of a radio list: bold title, optional one-line meaning. A press target that is not a button, so a screen reader reads it as a radio. */
 export function RadioRow({ title, meaning, checked, onPress, testID }: { title: string; meaning?: string; checked: boolean; onPress: () => void; testID?: string }) {
@@ -380,9 +392,9 @@ export function Snackbar({ message, undoLabel, onUndo, onDismiss, testID, undoTe
 }
 
 /** A tab's icon and word. The chosen tab has full ink and a stronger word; its state is also spoken (components.md section 9). */
-function TabFace({ icon, label, on, android_hyphenationFrequency }: { icon: IconName; label: string; on: boolean; /** Passed to the word: a tab word is never hyphenated (STORY-073). */ android_hyphenationFrequency: 'none' }) {
+function TabFace({ icon, label, on, off, android_hyphenationFrequency }: { icon: IconName; label: string; on: boolean; off?: boolean; /** Passed to the word: a tab word is never hyphenated (STORY-073). */ android_hyphenationFrequency: 'none' }) {
   const c = useColors();
-  const ink = on ? c.ink : c.ink2;
+  const ink = off ? c.ink3 : on ? c.ink : c.ink2;
   return (
     <>
       <Icon name={icon} color={ink} testID={on ? 'tab-on' : undefined} />
@@ -392,30 +404,28 @@ function TabFace({ icon, label, on, android_hyphenationFrequency }: { icon: Icon
   );
 }
 
-/** The bottom navigation bar of Standard mode (NAVIGATION section 4): labelled tabs, 56 dp. Only the destinations that exist in this build are passed in. */
-export function TabBar({ tabs, current }: { tabs: { id: string; label: string; onPress: () => void; testID: string }[]; current: string }) {
+export interface TabItem { id: IconName; label: string; onPress: () => void; testID: string; /** What TalkBack reads instead of the word. */ spoken?: string; /** Not a page but a button ("Add"). */ button?: boolean; disabled?: boolean; /** Why it is off, for TalkBack. */ reason?: string; nodeRef?: (node: unknown) => void }
+/** The bottom bar of Standard mode: an icon over a word, 56 dp, on the page's ground with a line above it. Only the destinations that exist for this person are passed in. */
+export function TabBar({ tabs, current }: { tabs: TabItem[]; current: string }) {
   const c = useColors();
   const insets = useSafeAreaInsets();
   // one row at every text size: the words stop growing at 17, and five of those fit 320 (STORY-132)
   return (
-    <View accessibilityRole="tablist" style={{ flexDirection: 'row', backgroundColor: c.ground, paddingBottom: insets.bottom, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.outlineVariant }}>
-      {tabs.map((x) => {
-        const on = x.id === current;
-        return (
-          <Pressable
-            key={x.id} accessibilityRole="tab" accessibilityLabel={x.label} accessibilityState={{ selected: on }} testID={x.testID} onPress={x.onPress}
-            style={{ flex: 1, minHeight: size.tab, paddingHorizontal: 0, paddingVertical: space[1], alignItems: 'center', justifyContent: 'center' }}
-          >
-            <TabFace icon={x.id as IconName} label={x.label} on={on} android_hyphenationFrequency="none" />
-          </Pressable>
-        );
-      })}
+    <View accessibilityRole="tablist" style={{ flexDirection: 'row', backgroundColor: c.ground, paddingBottom: insets.bottom, borderTopWidth: 1, borderTopColor: c.line }}>
+      {tabs.map((x) => (
+        <Pressable
+          key={x.id} ref={x.nodeRef} accessibilityRole={x.button ? 'button' : 'tab'} accessibilityLabel={x.spoken ?? x.label} accessibilityHint={x.reason} accessibilityState={x.button ? { disabled: x.disabled === true } : { selected: x.id === current }} testID={x.testID} onPress={x.onPress}
+          style={{ flex: 1, minHeight: size.tab, paddingHorizontal: 0, paddingVertical: space[1], alignItems: 'center', justifyContent: 'center' }}
+        >
+          <TabFace icon={x.id} label={x.label} on={x.id === current} off={x.disabled} android_hyphenationFrequency="none" />
+        </Pressable>
+      ))}
     </View>
   );
 }
 
 /** A labelled row that opens something: the words, then a chevron that TalkBack skips. */
-export function NavRow({ label, onPress, testID, icon, name, children, disabled, accessibilityLabel, focusRef }: { /** Receives the node, as `Button`'s does. */ focusRef?: (node: unknown) => void; /** The row's words. A row with more than one line passes them as children instead. */ label?: string; onPress: () => void; testID?: string; icon?: ReactNode; /** The look's icon at the start of the row; a person in Calm has none, as before. */ name?: IconName; children?: ReactNode; disabled?: boolean; accessibilityLabel?: string }) {
+export function NavRow({ label, onPress, testID, icon, name, plain, children, disabled, accessibilityLabel, focusRef }: { /** It does something here instead of opening a page: no chevron. */ plain?: boolean; /** Receives the node, as `Button`'s does. */ focusRef?: (node: unknown) => void; /** The row's words. A row with more than one line passes them as children instead. */ label?: string; onPress: () => void; testID?: string; icon?: ReactNode; /** The look's icon at the start of the row; a person in Calm has none, as before. */ name?: IconName; children?: ReactNode; disabled?: boolean; accessibilityLabel?: string }) {
   const c = useColors();
   const sc = useScale();
   const fg = disabled ? c.onSurfaceVariant : c.onSurface;
@@ -423,7 +433,7 @@ export function NavRow({ label, onPress, testID, icon, name, children, disabled,
     <Pressable ref={focusRef} accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? label} accessibilityState={{ disabled: disabled ?? false }} testID={testID} {...stillPress(disabled ? undefined : onPress)} style={{ minHeight: sc.calm ? sc.rowMin : Math.max(sc.buttonMin, sc.look ? size.row : 56), flexDirection: 'row', alignItems: 'center', paddingVertical: space[3], paddingHorizontal: sc.look ? 0 : space[4] }}>
       {icon ? <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ marginRight: space[3] }}>{typeof icon === 'string' ? <Text style={[sc.body, { color: fg }]}>{icon}</Text> : icon}</View> : name && sc.look ? <View style={{ marginRight: space[3] }}><Icon name={name} color={c.ink2} /></View> : null}
       <View style={styles.flex}>{label ? <Text style={[styles.body, sc.body, { color: fg, marginBottom: 0 }]}>{label}</Text> : null}{children}</View>
-      {sc.look ? <View testID="row-chevron" importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ marginLeft: space[3] }}><Icon name="next" small color={c.ink3} /></View> : <View testID="row-chevron" importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ width: 10, height: 10, marginLeft: space[3], borderTopWidth: 2, borderRightWidth: 2, borderColor: c.onSurfaceVariant, transform: [{ rotate: '45deg' }] }} />}
+      {sc.look && plain ? null : sc.look ? <View testID="row-chevron" importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ marginLeft: space[3] }}><Icon name="next" small color={c.ink3} /></View> : <View testID="row-chevron" importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ width: 10, height: 10, marginLeft: space[3], borderTopWidth: 2, borderRightWidth: 2, borderColor: c.onSurfaceVariant, transform: [{ rotate: '45deg' }] }} />}
     </Pressable>
   );
 }

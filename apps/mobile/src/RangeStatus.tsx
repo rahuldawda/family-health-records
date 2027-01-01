@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { radius, rangeStatusLabel, rangeStatusSpec, space, STATUS_CHIPS, typeCalm, typeDoctor, type ColorRole, type TypeStyle } from '@fhr/ui';
 import { useColors } from './kit.tsx';
 import { useRegular } from './regular-sizes.tsx';
+import { useLook } from './look.ts';
+import { StatusWord } from './StatusMark.tsx';
 
 /** Icons drawn from plain Views (no font glyph, no text), as the Calm icons are. One colour, hidden from TalkBack; the word beside them is the label. Names: contract S5-B6. */
 function Glyph({ name, color, size, testID, cut }: { name: string; color: string; size: number; testID: string; /** The colour behind the glyph: "help" is then a filled disc with the mark cut out ("help_outline" stays a ring). */ cut?: string }) {
@@ -53,12 +55,17 @@ export interface RangeStatusProps {
   testId?: string;
   /** The value's report was removed: said inside this pill, so there is no second one (STORY-106 AC1). */
   sourceDeleted?: boolean;
+  /** Nobody checked the value: the look draws its mark hollow. The word "Unverified" stands beside it (StatusChip). */
+  hollow?: boolean;
+  /** The look: at the reading size. */
+  large?: boolean;
   /** Test ids for those words, where a screen already has its own. */
   deletedIds?: { words?: string; chip?: string };
 }
 
 /** The range status (STORY-074): icon, colour and word together, one text group that wraps at any font scale (no line limit). No state, no network, nothing logged. */
-export function RangeStatus({ state, marker, value, unit, low, high, label, size = 'standard', testId = 'range-status', sourceDeleted, deletedIds, none }: RangeStatusProps) {
+export function RangeStatus({ state, marker, value, unit, low, high, label, size = 'standard', testId = 'range-status', sourceDeleted, deletedIds, none, hollow, large }: RangeStatusProps) {
+  const look = useLook();
   const { t } = useTranslation();
   const c = useColors();
   const text = useWord(size);
@@ -73,6 +80,15 @@ export function RangeStatus({ state, marker, value, unit, low, high, label, size
   const fill = c[`${spec.colorRole}Container` as ColorRole];
   const gone = STATUS_CHIPS.sourceDeleted;
   const chipId = deletedIds?.chip ?? `${testId}-chip-sourceDeleted`;
+  if (look && size === 'standard') {
+    if (none) return sourceDeleted ? <StatusChip kind="sourceDeleted" testId={chipId.replace(/-chip-sourceDeleted$/, '')} /> : null;
+    return (
+      <View testID={testId} accessible accessibilityLabel={sourceDeleted ? [name ?? word, t('status.sourceDeleted')].join(', ') : name ?? word} style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space[3] }}>
+        <StatusWord large={large} state={spec.state} hollow={hollow} word={word} testID={`${testId}-word`} markID={`${testId}-icon-${spec.icon}`} />
+        {sourceDeleted ? <View testID={chipId}><StatusWord state="" word={t('status.sourceDeleted')} testID={deletedIds?.words} /></View> : null}
+      </View>
+    );
+  }
   if (none) return sourceDeleted ? <StatusChip kind="sourceDeleted" size={size} testId={chipId.replace(/-chip-sourceDeleted$/, '')} /> : null;
   const deleted = sourceDeleted ? (
     <View testID={chipId} style={{ flexDirection: 'row', alignItems: 'flex-start', flexShrink: 1, marginLeft: space[2] }}>
@@ -90,16 +106,19 @@ export function RangeStatus({ state, marker, value, unit, low, high, label, size
 }
 
 /** The "Unverified" and "Source deleted" chips (contract OPEN-1: same file). */
-export function StatusChip({ kind, testId = 'range-status', size = 'standard' }: { kind: 'unverified' | 'sourceDeleted' | 'corrected'; testId?: string; size?: 'standard' | 'calm' | 'doctor' }) {
+export function StatusChip({ kind, testId = 'range-status', size = 'standard', large }: { large?: boolean; kind: 'unverified' | 'sourceDeleted' | 'corrected'; testId?: string; size?: 'standard' | 'calm' | 'doctor' }) {
   const { t } = useTranslation();
   const c = useColors();
   const text = useWord(size);
   // STORY-114: "Corrected" is drawn in the neutral style of "Unverified", with the edit mark
+  const look = useLook();
+  const said = kind === 'unverified' ? t('status.unverified') : kind === 'corrected' ? t('changes.corrected') : t('status.sourceDeleted');
+  if (look && size === 'standard') return <View testID={kind === 'corrected' ? testId : `${testId}-chip-${kind}`}><StatusWord large={large} state="" word={said} /></View>;
   const spec = kind === 'corrected' ? { ...STATUS_CHIPS.unverified, icon: 'edit' } : STATUS_CHIPS[kind];
   return (
     <View testID={kind === 'corrected' ? testId : `${testId}-chip-${kind}`} style={pillBox(size, c[spec.containerRole])}>
       <Glyph name={spec.icon} color={c[spec.colorRole]} cut={c[spec.containerRole]} size={PILL[size].icon} testID={`${testId}-chip-${kind}-icon-${spec.icon}`} />
-      <Text style={wordStyle(text, c[spec.onContainerRole])}>{kind === 'unverified' ? t('status.unverified') : kind === 'corrected' ? t('changes.corrected') : t('status.sourceDeleted')}</Text>
+      <Text style={wordStyle(text, c[spec.onContainerRole])}>{said}</Text>
     </View>
   );
 }

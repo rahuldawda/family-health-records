@@ -15,6 +15,16 @@
       "over": "over {{low}}"
     },
     "loading": "Getting the results...",
-    "chart": "{{test}}: {{results}}"
+    "chart": "{{test}}: {{results}}",
+    "phone": {
+      "toCheck_one": "{{count}} value to check",
+      "toCheck_other": "{{count}} values to check",
+      "add": "Add",
+      "bloodPositive": "{{group}} positive",
+      "bloodNegative": "{{group}} negative",
+      "counted": "{{heading}}, {{count}}",
+      "contact": "{{name}}, {{relationship}}",
+      "updated": "Updated {{date}}"
+    }
   }
 }
