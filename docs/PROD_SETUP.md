@@ -19,7 +19,7 @@ screen looks different, tell the team lead what you see.
 **Not built yet, so some steps cannot be completed today** (docs/CI.md "Not here yet", ADR-009):
 - `deploy-web.yml` and `release.yml` now exist (branch `ci/release-and-deploy`; this file assumes it is merged). Both stay idle until you set what steps 6, 8 and 10 list. The package id is `in.rahuldawda.familyhealth` (OD-043, set in `apps/mobile/package-id.ts`); the release workflow **refuses to sign** an APK with any other id.
 - **No email is sent after an account is deleted** (OD-033, option A): the app shows the completion date, and you send a follow-up message by hand. Step 12.
-- `consent_text_versions` is **empty on hosted** until the final consent texts are published; until then nobody can join, you included (`consent_missing`, backend/supabase/README.md). Step 13a publishes them with `backend/supabase/scripts/publish-consent-texts.ts`, but hold the privacy text until two promised features exist (contact line, asking again after a change) (docs/STATUS.md item 3).
+- `consent_text_versions` is **empty on hosted** until the final consent texts are published; until then nobody can join, you included (`consent_missing`, backend/supabase/README.md). Step 13a publishes them with `backend/supabase/scripts/publish-consent-texts.ts`, but not before the STOP list there is closed.
 
 ## Order at a glance
 1 GitHub settings, 2 Supabase project, 3 Google sign-in, 4 function secrets, 5 deploy migrations and functions, 6 Cloudflare Pages (web), 7 R2 and B2 buckets, 8 GitHub variables and secrets, 9 keep-alive and backup jobs (with the watchdog), 10 Android signing key and release APK, 11 Android Developer Console, 12 follow-up after a deletion, 13 first owner.
@@ -135,42 +135,35 @@ Read 22 Dec 2026 at https://developer.android.com/developer-verification/guides/
 Steps 2 to 7 must be done first. Without a published privacy notice and family-visibility text every join answers `consent_missing`, you included.
 
 ### 13a. Fill in the five owner details, then publish the texts
-**STOP. Do not run `--apply` yet (compliance, 23 Dec 2026).** The privacy and family texts promise things that are not true today. The script now refuses `--apply` until each text version has a committed compliance sign-off (`docs/compliance/consent-signoffs.txt`); only the disclaimer (`disclaimer-ca2e694a`, 23 Dec 2026) has one. The release workflow and a production web deploy refuse the same way, and they need a line for **every** version in `CONSENT_VERSIONS`, the managed-adult and parental texts included (docs/CI.md, "Compliance sign-off gates"). A web preview still deploys and lists what is not signed off in its job summary. Each row below must be built, or the words changed (a new version), before a sign-off. Once a person has agreed, that wording cannot be edited.
+**STOP. Do not run `--apply` yet (compliance, 1 Jan 2027).** Some sentences are not true yet. The script refuses `--apply` until each text version has a committed compliance sign-off (`docs/compliance/consent-signoffs.txt`); only the disclaimer (`disclaimer-ca2e694a`, 23 Dec 2026) has one. The release workflow and a production web deploy refuse the same way, and they need a line for **every** version in `CONSENT_VERSIONS`, the managed-adult and parental texts included (docs/CI.md, "Compliance sign-off gates"). A web preview still deploys and lists what is not signed off in its job summary. Once a person has agreed, that wording cannot be edited.
 
-| Open | What the text says | What is true on 23 Dec |
-| --- | --- | --- |
-| 1 | We ask you to agree again before a change | Not built (STORY-110) |
-| 2 | Your contact name and email are shown in the app | Not built (STORY-109) |
-| 3 | Blank, graph and summary pages are removed | No page is removed: the thresholds are not set (STORY-007) |
-| 4 | Test results are read from the reports | Values are not saved yet (STORY-108) |
-| 5 | Gemini Nano helps on some phones | Not built; v1.1 |
-| 6 | Deleted reports stay in the Trash for 30 days | The app cannot delete a report or show a Trash |
-| 7 | A locked copy of your own records is on the phone | Only emergency cards are stored |
-| 8 | Medicines and insurance policies are kept (privacy and family texts) | Not built, apart from medicines on the emergency card |
-| 9 | Results are shown to a doctor when you choose | No Doctor Mode or visit summary |
-| 10 | See or download everything we keep about you | The download has no consent records, page text or picture link |
-| 11 | Correct anything wrong in the app | Only the emergency card can be edited |
-| 12 | A member can change their own | Value review is not merged (PR 125) |
-| 13 | The database is copied every night | The backup job is skipped: settings missing (step 9) |
-| 14 | An unfinished sign-in is removed after 24 hours | The job runs once a day, so it can take about 48 hours |
-| 15 | The deletion record holds only dates and a number | It also holds the channel; a marker with the account id is kept too (DATA_INVENTORY row 30) |
-| 16 | The deletion record is removed after 12 months | True once the migration `20261222090000` is deployed |
-| 17 | Everything is gone within 30 days | Needs the three `B2_TOMBSTONE_*` secrets and the lifecycle rule (docs/OWNER_SETUP.md); without the secrets no account is deleted |
-| 18 | Your family will see that you have left | The person disappears from the family; there is no notice |
-| 19 | A managed adult has heard "these texts" | The caregiver reads a shorter script |
-| 20 | The Activity list shows who looked | The screen is there; its story is finished in PR 113 |
-| 21 | Report files are kept in Europe | True only if step 7 used Europe regions |
+The list of 23 Dec had 21 rows. Gone through again on 1 Jan 2027: 19 are closed (built, or the words were changed with OD-045, or set up). Rows 11 and 20 stay open in part, and the check found more:
 
-Status on 22 Dec 2026 (checked by `node backend/supabase/scripts/publish-consent-texts.ts`, which needs no database for the dry run):
-- `family-0f3fc767` (family visibility) and `disclaimer-ca2e694a` (the disclaimer; its migration `20261222045000_slice5_disclaimer_ack.sql` already publishes it when step 5 runs): **ready**, no placeholder, catalogue equals file.
-- `privacy-ccac321e` (privacy notice): the text itself is **complete** (no `[OPEN]`; OD-029 to OD-033; storage "outside India, in Europe", OD-030 option A). Do not publish it: see the STOP list above. Counsel review is still recommended (OD-009).
-- `managed-7fd51e33` and `parental-a8bb4b97` (people without a phone, children): drafts with the same kind of placeholders, and the app has no catalogue keys for them yet. **Not needed to join.** Publish them later with `--kinds all` once they are filled in and the app uses them.
-- **You:** your name and email are not typed into the repository: add them as the GitHub repository secrets `PRIVACY_CONTACT_NAME` and `PRIVACY_CONTACT_EMAIL` (Settings, Secrets and variables, Actions). The web deploy and release workflows pass them into the builds; the app does not show them yet (STORY-109). The team lead has the compliance reviewer fill the regions and date into the privacy file and catalogue, rename the file to its new hash ("How to change a text"), update `packages/core/src/consent-versions.ts` and merge. A privacy lawyer's review is still recommended before anyone outside your relatives is invited (OD-009); this is compliance guidance, not legal advice.
+| Open | What the text says | What is true on 1 Jan 2027 | Closed by |
+| --- | --- | --- | --- |
+| 1 (was 20) | You can see who looked at what in the Activity list (family) | It shows who opened a report's file, not who looked at results or a card | New words: owner |
+| 2 (was 11) | You can correct a test result or your emergency card in the app (privacy) | Not for the role Viewer | New words: owner |
+| 3 | If you look after someone's profile, first hand it over or withdraw consent (family, privacy) | Asked only of an owner who is alone in the family | New words: owner |
+| 4 | Your data, backup copies included, is gone within 30 days (privacy) | Not the copies that the owner or others saved themselves | New words: owner |
+| 5 | Under Indian law, a parent or legal guardian must agree (parental) | Not checked in an official text; the rule may start only between March and May 2027 | New words: owner |
+| 6 | The app removes hidden details, such as where a photo was taken (privacy) | Not from a photo inside a PDF | A fix in `packages/core/src/pdf/strip.ts` |
+| 7 | Private storage at Cloudflare (privacy, managed) | No job checks R2 | Owner looks: R2, `fhr-documents-eu`, Settings, public access is off |
+| 8 | Write to the contact; we reply in 7 days (privacy, managed, parental) | The address is set; nobody has said that mail arrives | Owner sends one test mail |
+
+Also before the first real data, though no sentence says it: the fix of 1 Jan 2027 that keeps rows out of the public log of the monthly `restore-test` must be on `main`, with one green run.
+The new sentences are in `docs/compliance/TEXT_CHANGES_FOR_OWNER.md`, "Waiting for the owner, 1 Jan 2027".
+
+Status on 1 Jan 2027 (from the repository and the GitHub runs; the hosted database was not looked at):
+- `disclaimer-ca2e694a`: **signed off**; its migration `20261222045000_slice5_disclaimer_ack.sql` publishes it when step 5 runs.
+- `managed-7fd51e33` (people without a phone): the words are true; waits for rows 7 and 8 only.
+- `privacy-ccac321e`, `family-0f3fc767`, `parental-a8bb4b97`: each needs a new version. None holds a placeholder. Counsel review is still recommended (OD-009).
+- The apps use all five texts. Publish with `--kinds all`: without the managed and parental texts, nobody can add an adult without a phone or a child.
+- **Done (1 Jan):** the contact's name and email are set as the repository secrets `PRIVACY_CONTACT_NAME` and `PRIVACY_CONTACT_EMAIL` (`settings-check`, run 53126258304). Both apps show them on the Privacy page and in Your privacy (STORY-109), and a deploy or release without them fails. They are never typed into the repository.
 - **Then, on your own machine** (never CI), with the merged `main` checked out (run `git fetch origin` first: `--apply` refuses a `HEAD` that is not in `origin/main`) and Node 26. Use the same admin connection as in 13b:
-  1. Dry run (writes nothing): `SUPABASE_DB_URL=<admin connection, sslmode=verify-full> node backend/supabase/scripts/publish-consent-texts.ts`
-  2. If it prints `ok` for all three texts and `would publish` for the ones not yet there, publish: `SUPABASE_DB_URL=... node backend/supabase/scripts/publish-consent-texts.ts --apply`
+  1. Dry run (writes nothing): `SUPABASE_DB_URL=<admin connection, sslmode=verify-full> node backend/supabase/scripts/publish-consent-texts.ts --kinds all`
+  2. If it prints `ok` for all five texts and `would publish` for the ones not yet there, publish: `SUPABASE_DB_URL=... node backend/supabase/scripts/publish-consent-texts.ts --kinds all --apply`
   The script checks the hash, the file format, that no placeholder is left, that the English catalogue equals the file word for word, and that the file is committed; `--apply` also needs the committed compliance sign-off for each version (the dry run prints `NO SIGN-OFF` for each one missing). If any check fails it writes nothing. It only inserts (never updates or deletes), in one transaction, and a second run says `already published`. It never prints the connection string.
-- **Check:** the second run (dry run or `--apply`) prints `already published` for every text; in Supabase, Table Editor, `consent_text_versions` has a privacy_notice, family_visibility and disclaimer row. Once a person has agreed to a version its file is never edited (a change is a new version and a new publish).
+- **Check:** the second run (dry run or `--apply`) prints `already published` for every text; in Supabase, Table Editor, `consent_text_versions` has a privacy_notice, family_visibility, managed_adult, parental and disclaimer row. Once a person has agreed to a version its file is never edited (a change is a new version and a new publish).
 
 ### 13b. First owner
 - **You:** on **your own machine** (never CI), with the repository checked out and Node 26:

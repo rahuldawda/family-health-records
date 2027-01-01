@@ -17,9 +17,15 @@ signed-off disclaimer-ca2e694a compliance-reviewer 2026-12-23
 # approved-words family-0f3fc767
 # approved-words managed-7fd51e33
 # approved-words parental-a8bb4b97
-# NOT SIGNED OFF. Each gets its "signed-off" line only when all of these are checked:
-#   1. auto-accept is live (two sentences of policy.what.p4 are untrue until then);
-#   2. the contact build values are set and both apps and the web page show them;
-#   3. the hosted set-up is checked: a backup has run, the file stores are in Europe, the 30-day rule for deletion markers is set,
-#      Backblaze keeps only the last version of a file;
-#   4. docs/testing/s5-protected-amendments/amend-v1-texts.mjs is applied and CI is green.
+# NOT SIGNED OFF (checked again 1 Jan 2027, main at 83e94a4e).
+# The four conditions of 25 Dec: 1. auto-accept is live: yes. 2. the contact values are set, and a build without them fails: yes.
+#   3. a backup and a restore test have run: yes. The stores are in Europe and the Backblaze rules are set (ops/setup/backblaze.mjs): yes, on the word of the set-up, not read here.
+#   4. amend-v1-texts.mjs is applied and CI is green (full run 53116188689): yes.
+# What is still missing, per text (PROD_SETUP.md 13a; the words are in TEXT_CHANGES_FOR_OWNER.md, "Waiting for the owner, 1 Jan 2027"):
+#   family-0f3fc767: two places are not true (the Activity list, and what comes before deleting an account). New words, new version.
+#   parental-a8bb4b97: "Under Indian law, ... must agree" could not be checked. New words, or a lawyer's confirmation.
+#   privacy-ccac321e: three places are not true for everyone (correcting, deleting, copies others saved). New words, new version.
+#     Also a fix in the app: hidden details of a photo inside a PDF are not removed (policy.what.p3). And the two checks below.
+#   managed-7fd51e33: the words are true. It waits only for two checks by the owner:
+#     a. R2, bucket fhr-documents-eu, Settings: public access is off (no r2.dev address, no custom domain). No job checks this.
+#     b. a test mail to the contact address arrives (the texts promise an answer within 7 days).
