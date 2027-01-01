@@ -107,7 +107,7 @@ The screen's side is `rowsOfReport`, `answerOf`, `answersOf`, `ReviewApi.answerM
 | Who | who may correct a value of that person today (`app.can_write_profile`) |
 | Report | stored and not in Trash. The insert policy is not opened: an app can still insert only its own reading, only while the upload is open |
 | What is stored | `origin = 'manual'`, `confirmed`, by whom and when, the day of the report, the page it stands on; no raw text, no box, no score, no reason for waiting. A listed test, or an own test of which the server works the number out itself; never both |
-| "Typed by hand" | follows from `origin`, which nothing changes, also not a correction: `ListedValue.typed`, and `ReviewApi.typedIds` for Trends (`chart_values` has no origin, and its columns are pinned) |
+| "Typed by hand" | follows from `origin`, which nothing changes, also not a correction: `ListedValue.typed`, and `ReviewApi.typedIds` for Trends, from the value's `add_reading` entry in the history (`chart_values` has no origin, its columns are pinned, and Trends reads `lab_values` in no other way) |
 | The page | required (`lab_values_source_required`): the page the person has in front of them |
 | Sent twice | the id is made once by the app and travels with the call. The same call again says ok and adds nothing; another content or person is `changed_meanwhile`, an id of another report `not_allowed` |
 | History | one entry, action `add_reading`, with what was typed. `before` is an empty object, because null there means "removed on request" in every installed app |

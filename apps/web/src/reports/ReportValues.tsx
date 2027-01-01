@@ -66,6 +66,7 @@ export function ReportValues(p: ReportValuesProps) {
         <span className="report-value-state">
           {v.state ? <RangeStatus state={v.state} size={size} testId={`report-value-status-${v.id}`} /> : null}
           {v.unverified ? <span data-testid={`report-value-unverified-${v.id}`}><StatusChip kind="unverified" size={size} testId={`report-value-status-${v.id}`} /></span> : null}
+          {v.typed ? <StatusChip kind="typed" size={size} testId={`report-value-status-${v.id}`} /> : null}
           {p.corrected?.has(v.id) ? <StatusChip kind="corrected" size={size} testId={`report-value-status-${v.id}`} /> : null}
           {v.waiting ? <span className="chip report-chip report-chip--waiting" data-testid={`report-value-tocheck-${v.id}`}>{t('reports.values.toCheck')}</span> : null}
         </span>

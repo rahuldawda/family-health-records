@@ -64,12 +64,12 @@ describe('STORY-125 always said to be typed by hand', () => {
   });
   it('STORY-125 in Trends, by ids that name nobody; a read that fails is not "none"', async () => {
     const urls: string[] = [];
-    const page = Array.from({ length: 1000 }, (_, i) => ({ id: `v${i}` }));
-    const answers: (unknown[] | null)[] = [page, [{ id: 'last' }], null];
+    const page = Array.from({ length: 1000 }, (_, i) => ({ lab_value_id: `v${i}` }));
+    const answers: (unknown[] | null)[] = [page, [{ lab_value_id: 'last' }], null];
     const fetchFn = async (url: string) => { const json = answers[urls.push(url) - 1]; return { ok: json !== null, status: json ? 200 : 500, headers: new Headers(), json: async () => json } as Response; };
     const api = createReviewApi({ url: 'https://x.invalid', publishableKey: 'k', fetchFn: fetchFn as unknown as typeof fetch });
     expect((await api.typedIds('t')).size).toBe(1001);
-    expect(urls[0]).toContain('origin=eq.manual&verification_status=eq.confirmed');
+    expect(urls[0]).toMatch(/\/change_history\?select=lab_value_id&action=eq\.add_reading&order=id&limit=1000&offset=0$/);
     await expect(api.typedIds('t')).rejects.toThrow('typed_ids_not_read');
   });
   it('STORY-125 in the file of changes', () => {

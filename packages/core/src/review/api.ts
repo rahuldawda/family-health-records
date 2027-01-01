@@ -132,7 +132,7 @@ export function createReviewApi(o: BackendOptions) {
       // how each page was read: a waiting row of a scan is never "read clearly". Not the text of the page. When this read fails nothing is known, and the values are shown all the same
       const pages = await get(token, `document_pages?select=page_no,text_source&document_id=eq.${documentId}&limit=1000`);
       const sources = new Map(typeof pages === 'string' ? [] : pages.map((p) => [p.page_no, strOrNull(p.text_source)] as const));
-      return { ok: true, values: values.map((v) => ({ ...v, textSource: sources.get(v.pageNo) ?? null })) };
+      return { ok: true, values: values.map((v) => { const textSource = sources.get(v.pageNo) ?? null; return { ...v, textSource, digital: textSource === 'text_layer' }; }) };
     },
 
     /** The Home card's two numbers from `rpc/trends_counts` (POST: the person is in the body; counts only, no value leaves it): values waiting, and values that are checked or accepted by the app. */
@@ -256,15 +256,15 @@ export function createReviewApi(o: BackendOptions) {
     },
 
     /**
-     * STORY-125: the values that were typed in by hand ("Typed by hand" in Trends), of everyone this account can see: no person is named, so no profile id is in the address. Ids only. Throws when they cannot
+     * STORY-125: the values that were typed in by hand ("Typed by hand" in Trends), of everyone this account can see: no person is named, so no profile id is in the address. Ids only, from the one history entry each of them has: Trends reads the table of values in no way but `chart_values` (STORY-026 AC-8). Throws when they cannot
      * all be read: that is not "none was typed". A `createCorrectedMarks({ read })` of its own keeps them, as it does the "Corrected" marks.
      */
     async typedIds(token: string): Promise<ReadonlySet<string>> {
       const ids = new Set<string>();
       for (let from = 0; ; from += PAGE) {
-        const rows = await get(token, `lab_values?select=id&origin=eq.manual&verification_status=eq.confirmed&order=id&limit=${PAGE}&offset=${from}`);
+        const rows = await get(token, `change_history?select=lab_value_id&action=eq.add_reading&order=id&limit=${PAGE}&offset=${from}`);
         if (typeof rows === 'string') throw new Error('typed_ids_not_read');
-        for (const r of rows) if (typeof r.id === 'string') ids.add(r.id);
+        for (const r of rows) if (typeof r.lab_value_id === 'string') ids.add(r.lab_value_id);
         if (rows.length < PAGE) return ids;
       }
     },

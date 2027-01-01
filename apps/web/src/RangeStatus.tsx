@@ -64,14 +64,14 @@ export function RangeStatus({ state, marker, value, unit, low, high, label, size
   );
 }
 
-/** The "Unverified", "Source deleted" and "Corrected" chips (contract OPEN-1: same file): container colour with its own text colour, icon and word. */
-export function StatusChip({ kind, testId = 'range-status', size = 'standard' }: { kind: 'unverified' | 'sourceDeleted' | 'corrected'; testId?: string; size?: 'standard' | 'calm' | 'doctor' }) {
+/** The "Unverified", "Source deleted", "Corrected" and "Typed by hand" chips (contract OPEN-1: same file): container colour with its own text colour, icon and word. */
+export function StatusChip({ kind, testId = 'range-status', size = 'standard' }: { kind: 'unverified' | 'sourceDeleted' | 'corrected' | 'typed'; testId?: string; size?: 'standard' | 'calm' | 'doctor' }) {
   const { t } = useTranslation();
   const spec = STATUS_CHIPS[kind];
   return (
     <span className={`range-chip range-chip--${kind} range-status--${size}`} data-testid={`${testId}-chip-${kind}`}>
       <Icon name={spec.icon} id={`${testId}-chip-${kind}-icon-${spec.icon}`} />
-      <span className="range-status__word">{kind === 'unverified' ? t('status.unverified') : kind === 'sourceDeleted' ? t('status.sourceDeleted') : t('changes.corrected')}</span>
+      <span className="range-status__word">{kind === 'unverified' ? t('status.unverified') : kind === 'sourceDeleted' ? t('status.sourceDeleted') : kind === 'typed' ? t('checkAll.typed') : t('changes.corrected')}</span>
     </span>
   );
 }

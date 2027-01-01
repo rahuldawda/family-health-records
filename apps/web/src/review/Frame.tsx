@@ -12,7 +12,7 @@ const STEPS = REVIEW_CONFIG.zoomSteps;
 /** What both VR-2 and VR-4 show around their own controls: back, title, progress, report line, the picture (a crop, or at 1280 the whole page with the row framed) and the footer. */
 export function ValueFrame(p: {
   state: ReviewState; store: ReviewStore; pictures: Pictures; value: ReviewValue; docDate: string | null; personName: string | null;
-  titleKey: 'check' | 'unreadable'; title: string; backId: string; titleId: string; wide: boolean; calm: boolean; footer: ReactNode;
+  titleKey: 'check' | 'unreadable'; /** The tab's title too: one fixed line. */ title: string; /** The heading, when it says more than the title. */ heading?: string; backId: string; titleId: string; wide: boolean; calm: boolean; footer: ReactNode;
   /** The chip and the controls, in order. `buttonsAnchor` is where the skip link lands. */
   children: ReactNode; ai?: ReactNode; onBack: () => void;
   /** Tells the parent whether the picture is still loading (the answer buttons then say "Loading"). */
@@ -84,7 +84,7 @@ export function ValueFrame(p: {
   const prog = p.state.progress;
   const progressNode = <p className="review-progress-line" data-testid="review-check-progress" tabIndex={-1} ref={progress}>{prog ? progressLine(t, prog) : ''}</p>;
   const report = <p className="note" data-testid="review-check-report">{p.personName ? t('review.check.report', { report: reportTitle(t, p.docDate), name }) : reportTitle(t, p.docDate)}</p>;
-  const titleNode = <PageTitle testId={p.titleId} docTitle={p.title}>{p.title}</PageTitle>;
+  const titleNode = <PageTitle testId={p.titleId} docTitle={p.title}>{p.heading ?? p.title}</PageTitle>;
   const back = <button type="button" className="btn btn-text btn-back" data-testid={p.backId} onClick={p.onBack}>{t('common.back')}</button>;
 
   if (p.wide) {

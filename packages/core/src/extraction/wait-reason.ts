@@ -2,6 +2,7 @@
 // The codes are the reader's own (`review_reason` and `hold` of extract.ts), and a few for what only the whole file shows or what holds without a word of its own.
 import type { HoldReason } from './auto-accept-gate.ts';
 import type { ExtractedValue } from './extract.ts';
+import { entryOf } from './units.ts';
 
 /** Only the whole file shows these (values.ts). */
 export type FileHold = 'two_people' | 'two_dates' | 'other_sample' | 'page_not_certain' | 'two_values';
@@ -37,19 +38,35 @@ export function waitReasonOf(v: Pick<ExtractedValue, 'verification_status' | 'ma
 
 /** What to check, one line per doubtful row (the words are the catalogue's; docs/design: "What to check"). `all`: every part of the row. */
 export type Doubt = 'name' | 'sign' | 'noUnit' | 'number' | 'range' | 'fit' | 'heading' | 'all';
-const DOUBTS: Record<WaitReason, Doubt | null> = {
-  value_unreadable: 'number', range_reversed: 'range', unit_plausibility: 'fit', qualifier: 'sign', inequality: 'sign',
-  range_scale: 'range', range_second_line: 'range', range_in_words: 'range', range_with_unit: 'range', on_strict_limit: 'range', urea_no_range: 'range',
-  lookalike: 'name', fuzzy: 'name', ambiguous_label: 'name', match_review: 'name', review_context: 'name', unverified_label: 'name',
-  unit: 'fit', outside_possible_range: 'fit', row_context: 'heading', heading_unknown: 'heading', two_people: 'all', two_dates: 'all', other_sample: 'all', page_not_certain: 'all', two_values: 'all',
-  unverified_entry: 'all', unverified_unit: 'all', timing: 'all', unitless: 'all', no_possible_range: 'all', name_unknown: 'all', low_confidence: 'all',
-  // the only code with nothing to look for whatever the page; the other CLEAR_REASONS are clear on a page with a text layer only (ReviewValue.textSource), which the check page decides
-  not_digital: null,
+/** The one list of what a reason means for the person who checks (clinical-data-specialist, 1 Jan 2027, docs/clinical/check-groups.md): what to check, and on which pages the reason leaves nothing to check. */
+const REASONS: Record<WaitReason, Doubt | { clearOn: 'any' } | { clearOn: 'digital'; else: Doubt }> = {
+  not_digital: { clearOn: 'any' },
+  // only our lists, or a check we cannot make, hold these. On a scan the letters may be misread too, so there they stay in doubt
+  no_possible_range: { clearOn: 'digital', else: 'all' }, unitless: { clearOn: 'digital', else: 'all' }, unverified_label: { clearOn: 'digital', else: 'name' },
+  on_strict_limit: { clearOn: 'digital', else: 'range' }, range_in_words: { clearOn: 'digital', else: 'range' }, range_with_unit: { clearOn: 'digital', else: 'range' },
+  name_unknown: 'all', // stands under "New tests"
+  unverified_entry: 'name', lookalike: 'name', fuzzy: 'name', ambiguous_label: 'name', match_review: 'name', review_context: 'name', timing: 'name', urea_no_range: 'name',
+  unit: 'fit', unit_plausibility: 'fit', outside_possible_range: 'fit', unverified_unit: 'all', value_unreadable: 'number', inequality: 'sign', qualifier: 'sign',
+  range_reversed: 'range', range_scale: 'range', range_second_line: 'range', row_context: 'heading',
+  heading_unknown: 'heading', // clear on a digital page only once the printed heading stands above the group (check-groups.md)
+  page_not_certain: 'all', low_confidence: 'all', two_people: 'all', two_dates: 'all', other_sample: 'all', two_values: 'all',
 };
-/** What to check on a waiting value, or null when the app has no doubt about it. A code this build does not know, or none (a value from before), is a doubt. */
-export function doubtOf(v: { waitReason?: string | null; unitOriginal: string | null }): Doubt | null {
+export interface Waiting { waitReason?: string | null; unitOriginal: string | null; valueOriginal?: string | null; markerCode?: string | null; /** The page's own text was read (`text_layer`). Absent: not known, which counts as a scan. */ digital?: boolean }
+
+/** A result in words that one lost word turns round ("Non-reactive", "Positive"): only words of a urine or a smear test may be ticked in a group. */
+function turnsRound(v: Waiting): boolean {
+  if (!v.markerCode || !/\p{L}/u.test(v.valueOriginal ?? '')) return false;
+  const specimen = entryOf(v.markerCode)?.specimen ?? [];
+  return !(v.markerCode.startsWith('SMEAR_') || (specimen.length > 0 && specimen.every((s) => s === 'urine')));
+}
+/** What to check on a waiting value, or null when it was read clearly. A code this build does not know, or none (a value from before), is a doubt. */
+export function doubtOf(v: Waiting): Doubt | null {
   const code = v.waitReason;
-  if (!code || !Object.hasOwn(DOUBTS, code)) return 'all';
+  if (!code || !Object.hasOwn(REASONS, code)) return 'all';
   if (code === 'unit' && (v.unitOriginal ?? '').trim() === '') return 'noUnit';
-  return DOUBTS[code as WaitReason];
+  const r = REASONS[code as WaitReason];
+  if (typeof r === 'string') return r;
+  if (r.clearOn === 'digital' && v.digital !== true) return r.else;
+  if (/^\s*[<>≤≥]/.test(v.valueOriginal ?? '')) return 'sign'; // one code is stored, and it may hide the sign
+  return turnsRound(v) ? 'all' : null;
 }

@@ -1,14 +1,20 @@
 // S5-A11: Values to check. Pure rules and one store, shared by both apps.
-export { buildQueue, firstOfReport, isUnreadable, progressOf, skip, withSkipped } from './queue.ts';
+export { buildQueue, firstOfReport, isUnreadable, needsForm, progressOf, skip, withSkipped } from './queue.ts';
 export type { Counts, Progress, Queue, QueueOptions, ReportRow } from './queue.ts';
 export { createAnswerHold } from './held-answer.ts';
 export type { AnswerHold, FlushReason, HoldDeps } from './held-answer.ts';
 export { afterRecheck, allowedUnits, answerPatch, cleanTyped, hasSign, outcomeOf, sameUnit, validateChange } from './answer.ts';
 export type { AnswerBody, ChangeCheck, ChangeFields, ChangeInput, Outcome, ServerAnswer } from './answer.ts';
-export { OWN_NAME_MAX, OWN_RANGE_MAX, OWN_UNIT_MAX, knownTestsNamed, ownTestFields, ownTestOptions, validateOwnTest } from './own-test.ts';
+export { OWN_NAME_MAX, OWN_RANGE_MAX, OWN_UNIT_MAX, knownTestsNamed, nameOfRow, ownTestFields, ownTestOptions, validateOwnTest } from './own-test.ts';
 export type { OwnTestBody, OwnTestCheck, OwnTestFields, OwnTestIssues, OwnTestNow, OwnTestOption } from './own-test.ts';
 export { alreadyOnReport, answerOf, answersOf, readingOf, rowsOfReport, tally } from './answer-many.ts';
 export type { AddAnswer, FormIssues, NewReading, ReadingForm, ReportRows, RowAnswer, RowAnswerKind, RowCheck, RowForm, RowResult, Tally } from './answer-many.ts';
+export { EMPTY_FORM, asksSample, checkForm, checkReading, formTitle, paperForm, rowFormOf, shownForm, unitChoices } from './row-form.ts';
+export type { FieldIssues, FormTitle, PaperForm } from './row-form.ts';
+export { fitStrip, lineAbove, lineAt, stripOf } from './strip.ts';
+export type { Pixels, StripCut } from './strip.ts';
+export { createCheckAll, groupButton, inGroups } from './check-all.ts';
+export type { CheckAllDeps, CheckAllNote, CheckAllState, CheckAllStore, GroupButton } from './check-all.ts';
 export { ANSWERS_PER_CALL, createReviewApi, toReviewValue } from './api.ts';
 export type { CountsResult as ReviewCountsResult, LoadResult, ReadValueResult, ReviewApi, SignResult } from './api.ts';
 export { REVIEW_LOAD_FAILED_CODE, REVIEW_SAVE_FAILED_CODE, createReview } from './controller.ts';

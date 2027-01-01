@@ -39,8 +39,9 @@ import { DisclaimerFooter } from './DisclaimerFooter.tsx';
 import { AboutScreen } from './disclaimer/index.ts';
 import { DisclaimerStep } from './disclaimer/index.ts';
 import { LICENCES } from './disclaimer/licences.generated.ts';
-import { emergencyIdOf, navigate, personIdOf, reportIdOf, reportPageOf, hasInAppHistory, useRoute } from './router.ts';
+import { emergencyIdOf, navigate, personIdOf, reportIdOf, reportAddOf, reportPageOf, hasInAppHistory, useRoute } from './router.ts';
 import { ReportHost } from './reports/ReportHost.tsx';
+import { AddValueHost } from './reports/AddValueHost.tsx';
 import { ReportPageHost } from './reports/ReportPageHost.tsx';
 import { endReportVisit, leaveReportVisit } from './reports/visit.ts';
 import { stopDownloads } from './reports/save-report.ts';
@@ -89,7 +90,7 @@ export function App({ s }: { s: Services }) {
   useEffect(() => { if (auth !== 'in' && auth !== 'loading') clearReviewAccess(); }, [auth]);
   useEffect(() => { if (auth !== 'in' && auth !== 'loading') endReportVisit(); }, [auth]);
   // the file of a report is held only while the person is in that report (S5-B10, security plan R3.1)
-  useEffect(() => { leaveReportVisit(route === 'report' ? reportIdOf(location.pathname) : route === 'reportPage' ? reportPageOf(location.pathname)?.documentId ?? null : null); });
+  useEffect(() => { leaveReportVisit(route === 'report' ? reportIdOf(location.pathname) : route === 'reportPage' ? reportPageOf(location.pathname)?.documentId ?? reportAddOf(location.pathname) : null); });
   const [status, setStatus] = useState<SignInStatus>('idle');
   const [inviteOnly, setInviteOnly] = useState(false);
   // Every opened link and every retry is a new `seq`; a preview is never reused across links, even for the same token.
@@ -521,6 +522,12 @@ export function App({ s }: { s: Services }) {
   }
   // The page view (DF-4) is one level under the report; ids and a page number only in the address.
   if (route === 'reportPage') {
+    const addTo = reportAddOf(location.pathname);
+    if (addTo) {
+      const done = () => { if (hasInAppHistory()) history.back(); else navigate(`/reports/${addTo}`, true); };
+      const add = <AddValueHost key={addTo} documentId={addTo} api={s.family} token={getToken} online={online} look={look.mode} onBack={done} />;
+      return look.mode === 'calm' ? add : <AppNav route={route} online={online}>{add}</AppNav>;
+    }
     const at = reportPageOf(location.pathname)!;
     const back = () => { if (hasInAppHistory()) history.back(); else navigate(`/reports/${at.documentId}`, true); };
     const screen = <ReportPageHost key={at.documentId + location.search} documentId={at.documentId} pageNo={at.pageNo} rowId={new URLSearchParams(location.search).get('row')} api={s.family} token={getToken} online={online} look={look.mode} onBack={back} />;

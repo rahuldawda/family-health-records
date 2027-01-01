@@ -1,6 +1,6 @@
 // STORY-125, ADR-014: the form of a test that is not in the dictionary: name, value, unit and range as the paper prints them. Pure: no I/O, nothing logged, a refusal carries words of a closed
 // set and never what was typed. Nothing is converted and no test is ever chosen for the person.
-import { markerDictionary } from '../markers/index.ts';
+import { getMarker, markerDictionary } from '../markers/index.ts';
 import { isTextResult, parseRange, ungrouped } from '../extraction/parse.ts';
 import { isPlainNumber } from '../extraction/units.ts';
 import { withoutUnseen } from '../extraction/unseen.ts';
@@ -28,6 +28,10 @@ export type OwnTestCheck = { ok: true; body: OwnTestBody; inTrends: boolean } | 
 const suggested = (name: string, sample: string | null | undefined): string => { const full = withSample(name, sample); return [...full].length <= OWN_NAME_MAX ? full : name; };
 /** The form starts with what the paper prints, as far as it was read. A name under a heading or sample line of urine (stool, ...) gets the sample: "Calcium, urine". Show this name on the row: a tick saves it. */
 export const ownTestFields = (v: OwnTestNow): OwnTestFields => ({ name: v.ownTestName ?? suggested(withoutUnseen(v.printedName ?? ''), v.printedSample), value: v.valueOriginal ?? '', unit: v.unitOriginal ?? '', range: v.refRangeText ?? '' });
+
+/** What a row is called on a screen: the test of the list, the name it was kept under (with its sample), the printed name (with its sample), and the whole line only when no name was read. */
+export const nameOfRow = (v: { markerCode: string | null; ownTestName?: string | null; printedName?: string | null; printedSample?: string | null; rawText: string }): string => (v.markerCode ? getMarker(v.markerCode)?.name : undefined)
+  ?? (v.ownTestName ? withSample(v.ownTestName, v.printedSample) : suggested(withoutUnseen(v.printedName ?? '').trim(), v.printedSample) || v.rawText);
 
 const tidy = (s: string): string => cleanTyped(s).normalize('NFC').trim();
 type Kind = 'number' | 'signed' | 'words' | null;
