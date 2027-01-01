@@ -18,15 +18,17 @@ export interface RangeLineRow {
   /** The limits as the row's words show them, when those are not `low` and `high` (a converted value): written under the band. */
   shownLimits?: { low: number | null; high: number | null };
 }
-export type RangeLineSize = 'table' | 'card' | 'calm';
+export type RangeLineSize = 'table' | 'small' | 'card' | 'calm';
 /**
- * The bar's own measures in px (web) or dp (Android); they do not follow the text size. A table row is 28 high, so its bar is 18.
+ * The bar's own measures in px (web) or dp (Android); they do not follow the text size. The big bar is 18, the small one 16.
  * `inside` and `outside`: the mark's width in the range and beyond it. `gap`: between the band and a mark beyond it. `arrow`: the room for the double arrow. `side` and `rest` (cards and Calm, which stand
  * alone and give the room to the side in use): the track beside the band when the value is in range, and on the side not in use when it is not.
  */
 interface Measures { inside: number; outside: number; gap: number; arrow: number; height: number; band: number; mark: number; track: number; side: number | null; rest: number; ring: number; hollow: number; arrowLine: number }
 export const RANGE_LINE_SIZES: Readonly<Record<RangeLineSize, Measures>> = {
-  table: { inside: 4, outside: 10, gap: 2, arrow: 11, height: 18, band: 10, mark: 16, track: 1.5, side: null, rest: 0, ring: 1, hollow: 1.25, arrowLine: 1.75 },
+  // the look (STORY-132; docs/design/look/components.md section 4): a grey band on a fine line. `table` is its big bar, for a result out of range; `small` the one of a row in range
+  table: { inside: 4, outside: 10, gap: 2, arrow: 11, height: 18, band: 4, mark: 13, track: 1, side: null, rest: 0, ring: 1, hollow: 1.5, arrowLine: 1.5 },
+  small: { inside: 3, outside: 8, gap: 2, arrow: 8, height: 16, band: 3, mark: 13, track: 1, side: 8, rest: 6, ring: 1, hollow: 1.25, arrowLine: 1.5 },
   card: { inside: 6, outside: 16, gap: 3, arrow: 18, height: 24, band: 14, mark: 24, track: 2, side: 40, rest: 16, ring: 1, hollow: 2, arrowLine: 2.5 },
   calm: { inside: 8, outside: 20, gap: 4, arrow: 22, height: 28, band: 18, mark: 28, track: 3, side: 40, rest: 16, ring: 1, hollow: 2.5, arrowLine: 2.5 },
 };
