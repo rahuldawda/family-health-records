@@ -11,11 +11,7 @@ tags:
     file: subflows/sign-in-as.yaml
     env:
       WHO: owner
-# Standard look: Settings is under More (STORY-120 AC2)
-- tapOn:
-    id: tab-more
-- tapOn:
-    id: more-settings
+- runFlow: subflows/open-settings.yaml
 - scrollUntilVisible:
     element:
       id: settings-privacy

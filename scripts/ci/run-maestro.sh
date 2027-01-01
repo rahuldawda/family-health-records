@@ -1348,34 +1348,34 @@ s102_live() {
     adb logcat -b events -c
     # same as device: the phone turns dark while the form is open
     s102_step "night-yes-${scale}" s102_night yes
-    s102_step "follows-dark-${scale}" s102_reads cool-system-dark
+    s102_step "follows-dark-${scale}" s102_reads green-system-dark
     s102_step "form-kept-device-${scale}" run_flow "STORY-102-live-field"
     # Light ignores the phone, which is dark now and then changes twice
-    s102_step "light-${scale}" s102_choose light cool-light-light
+    s102_step "light-${scale}" s102_choose light green-light-light
     s102_step "night-no-${scale}" s102_night no
-    s102_step "light-ignores-light-${scale}" s102_reads cool-light-light
+    s102_step "light-ignores-light-${scale}" s102_reads green-light-light
     s102_step "night-yes-${scale}" s102_night yes
-    s102_step "light-ignores-dark-${scale}" s102_reads cool-light-light
+    s102_step "light-ignores-dark-${scale}" s102_reads green-light-light
     s102_step "form-kept-mode-${scale}" run_flow "STORY-102-live-form-again"
     # back to "same as device" after a forced mode: it must read the phone as it is now, and follow it again
-    s102_step "system-again-${scale}" s102_choose system cool-system-dark
+    s102_step "system-again-${scale}" s102_choose system green-system-dark
     s102_step "night-no-${scale}" s102_night no
-    s102_step "follows-light-${scale}" s102_reads cool-system-light
-    s102_step "dark-${scale}" s102_choose dark cool-dark-dark
+    s102_step "follows-light-${scale}" s102_reads green-system-light
+    s102_step "dark-${scale}" s102_choose dark green-dark-dark
     s102_step "night-yes-${scale}" s102_night yes
-    s102_step "dark-ignores-dark-${scale}" s102_reads cool-dark-dark
+    s102_step "dark-ignores-dark-${scale}" s102_reads green-dark-dark
     s102_step "night-no-${scale}" s102_night no
-    s102_step "dark-ignores-light-${scale}" s102_reads cool-dark-dark
+    s102_step "dark-ignores-light-${scale}" s102_reads green-dark-dark
     [ "$(s102_creates)" -eq 0 ] || s102_failed="${s102_failed} activity-recreated-${scale}"
   done
   adb shell settings put system font_scale 1.0
   seed_s3 seed-calm-family
   s102_step "calm-night-no" s102_night no
-  s102_step "calm" run_flow "STORY-102-live-calm" -e "MODE=system" -e "EXPECT=cool-system-light"
+  s102_step "calm" run_flow "STORY-102-live-calm" -e "MODE=system" -e "EXPECT=green-system-light"
   s102_step "calm-night-yes" s102_night yes
-  s102_step "calm-follows-dark" s102_reads cool-system-dark
+  s102_step "calm-follows-dark" s102_reads green-system-dark
   s102_step "calm-night-no" s102_night no
-  s102_step "calm-follows-light" s102_reads cool-system-light
+  s102_step "calm-follows-light" s102_reads green-system-light
   bash scripts/ci/timing.sh mark "STORY-102 live checks"
   if [ -n "${s102_failed}" ]; then
     echo "::error title=STORY-102 checks failed::${s102_failed}"
@@ -1392,7 +1392,7 @@ s102_secure_switch() { # $1: a label, $2: the flow that leaves the page open, $3
     echo "secure windows, $1, phone switched to: ${night:-nothing yet (light)}"
     bash scripts/ci/assert-secure-windows.sh "$3" || return 1
   done
-  run_flow "STORY-102-secure-followed" -e "EXPECT=cool-system-dark"
+  run_flow "STORY-102-secure-followed" -e "EXPECT=green-system-dark"
 }
 s102_secure() {
   local s102_failed="" HDL_ID=""
@@ -1401,7 +1401,7 @@ s102_secure() {
   s102_step "secure-report" s102_secure_switch "report page over a report" "STORY-015-secure-report" 2
   s102_step "secure-night-no" s102_night no
   s102_step "secure-chart" s102_secure_switch "report page over a chart" "STORY-015-secure-chart" 3
-  s102_step "cold-start-dark" run_flow "STORY-102-cold-start" -e "EXPECT=cool-system-dark"
+  s102_step "cold-start-dark" run_flow "STORY-102-cold-start" -e "EXPECT=green-system-dark"
   s102_step "secure-night-no" s102_night no
   if [ -n "${s102_failed}" ]; then
     echo "::error title=Secure window after a dark mode switch::${s102_failed}"
