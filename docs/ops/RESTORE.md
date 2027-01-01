@@ -5,8 +5,8 @@ docs/adr/ADR-encryption-readiness.md (B2, B6, B7).
 
 Every night a GitHub job copies the database, locks the copy with your **public** backup key and
 puts it in the Backblaze bucket `db-backups` as `db-YYYY-MM-DD.dump.age`. Copies older than 7 days
-are deleted automatically. Only your **private** backup key (the file you made with `age-keygen`)
-can open a copy, and it never leaves your offline drives. GitHub can't open the copies, and
+are deleted automatically. Only your **private** backup key (the file `fhr-backup-key.txt.age`
+and its password) can open a copy. You keep both; the file is in your own Google Drive and on your phone. GitHub can't open the copies, and
 neither can we.
 
 This guide has two parts:
@@ -19,9 +19,8 @@ protected only by the 30-day trash (owner decision). Your quarterly "download al
 (OD-003) is their only other copy.
 
 ## What you need (set up once)
-1. **Your private backup key file** from docs/OWNER_SETUP.md section 6, on one of your
-   offline drives. If you protected it with a passphrase, you also need the passphrase from your
-   password manager.
+1. **Your private backup key file** `fhr-backup-key.txt.age`, downloaded from your Google Drive, and the "FHR backup password" that you wrote down.
+   Use a computer that only you or your family manage, never one from work: the opened copy holds everyone's health data.
 2. **age**, the tool that opens the copies: download it from the official releases page,
    https://github.com/FiloSottile/age/releases, version 1.4.0 or later, the file for your system
    (for Windows, the `windows-amd64` zip). Unzip it into a folder such as `C:\age`.
@@ -39,7 +38,7 @@ protected only by the 30-day trash (owner decision). Your quarterly "download al
    older than 2 days, the nightly job is failing: tell the team lead, but carry on with the check.
 2. **Open it with your key.** In PowerShell, in your restore folder:
    ```powershell
-   C:\age\age.exe -d -i E:\fhr-backup-key.txt.age -o restore.dump db-2027-03-01.dump.age
+   C:\age\age.exe -d -i D:\restore\fhr-backup-key.txt.age -o restore.dump db-2027-03-01.dump.age
    ```
    Use your own key path and file name. age asks for the passphrase that protects the key.
    Success: no message, and a new file `restore.dump`. "no identity matched any of the recipients"
