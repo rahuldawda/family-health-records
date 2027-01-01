@@ -25,7 +25,7 @@ describe('STORY-028 AC-4 nothing High or Low is not "all is well" (Android)', ()
       const ids = idsOf(html);
       expect(ids).not.toContain('summary-out-none-icon-check');
       expect(ids.indexOf('summary-waiting-more')).toBe(ids.indexOf('summary-out-none') + 1);
-      expect(ids.indexOf('summary-waiting-more')).toBeLessThan(ids.indexOf('summary-latest'));
+      expect(ids.indexOf('summary-waiting-more')).toBeLessThan(ids.indexOf(look === 'calm' ? 'summary-latest' : 'summary-other'));
       expect(ids.filter((i) => i === 'summary-waiting-more')).toHaveLength(1);
     });
   }

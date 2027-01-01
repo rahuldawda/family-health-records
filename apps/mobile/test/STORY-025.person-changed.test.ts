@@ -19,6 +19,7 @@ vi.mock('react', async (original) => {
 });
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }) }));
 vi.mock('react-native', () => ({
+  useWindowDimensions: () => ({ width: 360, height: 640, scale: 1, fontScale: 1 }),
   View: 'View', Text: 'Text', ScrollView: 'ScrollView', Pressable: 'Pressable', Modal: 'Modal',
   StyleSheet: { create: <T,>(s: T) => s, hairlineWidth: 1 },
   AccessibilityInfo: { setAccessibilityFocus() {} }, findNodeHandle: () => null,

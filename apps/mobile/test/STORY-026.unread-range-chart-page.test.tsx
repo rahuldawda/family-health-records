@@ -4,14 +4,15 @@ import { buildSeries, type ChartRow } from '@fhr/core';
 import { byTestId, renderSettled, resetRender, textOf } from './helpers/mini-render.ts';
 import { val } from './helpers/summary-fixtures.ts';
 
-const seen: { open?: (ids: string[]) => void; ranges: (string | null)[] } = { ranges: [] };
+const seen: { ranges: (string | null)[] } = { ranges: [] };
 vi.mock('react', async (load) => ({ ...(await load<typeof import('react')>()), ...(await import('./helpers/mini-render.ts')).hooks }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string, v?: { range?: string }) => (v?.range === undefined ? k : `${k}[${v.range}]`) }) }));
-vi.mock('../src/trends/TrendChart.tsx', () => ({ TrendChart: (p: { onOpen: (ids: string[]) => void }) => { seen.open = p.onOpen; return null; } }));
+vi.mock('../src/trends/LookChartView.tsx', () => ({ LookChartView: () => null }));
+vi.mock('../src/trends/TrendChart.tsx', () => ({ TrendChart: () => null }));
 vi.mock('../src/trends/PointDetails.tsx', () => ({ PointDetails: (p: { cards: { rangeText: string | null }[] }) => { seen.ranges = p.cards.map((c) => c.rangeText); return null; } }));
 vi.mock('../src/trends/AddTest.tsx', () => ({ AddTest: () => null }));
-vi.mock('react-native', () => ({ View: 'View', Text: 'Text', Modal: 'Modal', useWindowDimensions: () => ({ width: 360, height: 640, scale: 1, fontScale: 1 }) }));
-vi.mock('../src/kit.tsx', () => ({ useColors: () => ({}), BackButton: () => null, Body: 'Text', Button: 'Pressable', Group: 'View', Heading: 'Text', Title: 'Text' }));
+vi.mock('react-native', () => ({ View: 'View', Text: 'Text', Modal: 'Modal', Pressable: 'Pressable', AccessibilityInfo: {}, findNodeHandle: () => null, useWindowDimensions: () => ({ width: 360, height: 640, scale: 1, fontScale: 1 }) }));
+vi.mock('../src/kit.tsx', () => ({ useColors: () => ({}), useScale: () => ({ body: {}, label: {} }), BackButton: () => null, Body: 'Text', Button: 'Pressable', Group: 'View', Heading: 'Text', Title: 'Text' }));
 vi.mock('../src/trends/words.ts', () => ({ usePointWords: () => ({}), presetLabel: () => '' }));
 vi.mock('../src/corrections/CorrectionSheet.tsx', () => ({ CorrectionSheet: () => null }));
 vi.mock('../src/DisclaimerFooter.tsx', () => ({ DisclaimerFooter: () => null }));
@@ -26,8 +27,7 @@ async function screen(r: ChartRow) {
   resetRender();
   const el = <TrendScreen plan={{ kind: 'test', code: 'LDL_C' }} series={buildSeries([r])} rows={[r]} personId={r.profile_id} read={async () => ({ ok: true, rows: [r] })}
     person={null} calm={false} online onBack={() => {}} onOpenOwn={() => {}} />;
-  await renderSettled(el);
-  seen.open!(['a']);
+  (byTestId(await renderSettled(el), 'trend-latest')!.props.onPress as () => void)(); // a press on the newest result opens its details
   return renderSettled(el);
 }
 beforeEach(resetRender);

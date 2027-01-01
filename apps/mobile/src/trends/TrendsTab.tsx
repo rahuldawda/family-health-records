@@ -76,9 +76,10 @@ function LookRow({ e, series, label, printed, onOpen, focusRef }: { e: TestEntry
       <View style={{ flex: stacked ? undefined : 1 }}>
         <MarkerName name={markerName(e.code)} style={{ ...sc.body, color: c.ink }} />
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space[2] }}>
-          <RangeStatus none={!!e.unread} hollow={!e.verified} state={e.status} testId={`trends-row-status-${e.code}`} sourceDeleted={e.latest.sourceDeleted} />
+          {e.verified
+            ? <RangeStatus none={!!e.unread} state={e.status} testId={`trends-row-status-${e.code}`} sourceDeleted={e.latest.sourceDeleted} />
+            : <View testID={`trends-row-status-${e.code}`} style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space[2] }}><RangeStatus none={!!e.unread} hollow state={e.status} testId={`trends-row-pill-${e.code}`} sourceDeleted={e.latest.sourceDeleted} /><StatusChip kind="unverified" testId={`trends-row-status-${e.code}`} /></View>}
           {printed === null ? null : <Text testID={`trends-row-range-${e.code}`} style={quiet}>{printed}</Text>}
-          {e.verified ? null : <StatusChip kind="unverified" testId={`trends-row-status-${e.code}`} />}
           <Text testID={`trends-row-last-${e.code}`} style={quiet}>{dayMonthYear(e.lastDate)}</Text>
         </View>
       </View>

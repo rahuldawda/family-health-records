@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, type ReactNode } from 'react';
 import { AccessibilityInfo, findNodeHandle, Pressable, useWindowDimensions, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { cardForRow, chartNotes, dayMonthYear, grouped, isSigned, lookChart, pointSentence, resultsOf, signedSentence, unitWords, type ChartRow, type PointInfo, type Result, type Series } from '@fhr/core';
+import { cardForRow, chartNotes, dayMonthYear, grouped, isSigned, keepSign, lookChart, pointSentence, resultsOf, signedSentence, unitWords, unreadWords, type ChartRow, type PointInfo, type Result, type Series } from '@fhr/core';
 import { size, space, typeLook } from '@fhr/ui';
 import { Body, useColors, useScale } from '../kit.tsx';
 import { rangeWords, useStacked, useSide } from '../look.ts';
@@ -39,7 +39,8 @@ export function LookTest(p: LookTestProps) {
   const sentence = (r: Result): string => (isSigned(r) ? signedSentence(r, { unitWords: unitWords(r.unit), words }) : pointSentence(r, { valueText: p.info.get(r.id)?.valueText ?? String(r.value), unitWords: unitWords(r.unit), words }));
   const row = newest ? p.rows.get(newest.id) : undefined;
   const card = row ? cardForRow(row) : null;
-  const range = card ? rangeWords(t, card) : null;
+  // what the report printed where its range decides nothing; of a converted value the words are still the report's
+  const range = !card ? null : card.unread ? keepSign(t('trends.details.range', { range: unreadWords(card.unread, t('trends.words.asPrinted')) })) : rangeWords(t, card);
   const text = typeLook.quiet.size * Math.min(fontScale || 1, 1.6);
   const width = windowWidth - 2 * side;
   const chart = s.points.length > 0 ? lookChart(s.points, { width, height: Math.round(220 + 2 * text), text }) : null;

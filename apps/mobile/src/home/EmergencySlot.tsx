@@ -24,7 +24,7 @@ function EmergencyButton({ look, onOpen, testId }: { look: 'standard' | 'calm'; 
   if (look === 'calm' && testId === 'home-emergency') {
     const wide = width - 2 * space[4];
     return (
-      <Pressable testID={testId} accessibilityRole="button" accessibilityLabel={t('emergency.whoseTitle')} onPress={onOpen} style={{ marginBottom: space[4] }}>
+      <Pressable testID={testId} accessibilityRole="button" accessibilityLabel={t('emergency.whoseTitle')} onPress={onOpen} style={{ minHeight: size.targetCalm, marginBottom: space[4] }}>
         <CardFace small width={wide} drawn={size.targetCalm} at={[wide - 44, 10, 52]} radius={radius.lg}>
           <View style={{ minHeight: size.targetCalm - cardSize.sideCorner - 1, justifyContent: 'center', paddingHorizontal: space[5] }}>
             <Text style={{ color: c.cardInk, fontSize: ty.size, lineHeight: ty.lineHeight, fontWeight: '500' }}>{t('emergency.whoseTitle')}</Text>

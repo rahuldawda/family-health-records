@@ -8,7 +8,7 @@ import { createI18n } from '@fhr/i18n';
 import { emptyCard, homeGroups, type EmergencyCardInput } from '@fhr/core';
 import { fontFamily, paletteNames, palettes } from '@fhr/ui';
 import { all, byId, pageText, text, type El } from './helpers/html.ts';
-import { fine, high, lowv, noRange, row, summaryOf } from './helpers/summary-fixtures.ts';
+import { fine, high, lowv, noRange, summaryOf } from './helpers/summary-fixtures.ts';
 
 const win = vi.hoisted(() => ({ width: 412, height: 915, scale: 1, fontScale: 1 }));
 vi.mock('react-native', async () => Object.assign((await import('./helpers/rn-stub-s4.tsx')).makeReactNativeStub(), { useWindowDimensions: () => win }));
@@ -78,6 +78,12 @@ describe('STORY-132 AC6 the results of Home (Android)', () => {
     const html = render(<SummaryRegion view={{ kind: 'content', summary: summaryOf([fine('MCV', '86', '2026-06-14', 'fL')]) }} onOpenCard={noop} />);
     expect(byId(html, 'summary-out-none')).not.toBeNull();
     expect(byId(html, 'summary-bars-help')).toBeNull();
+  });
+  it('STORY-132 AC6 a High that cannot be shown: the notice, and no "No High or Low"', () => {
+    const html = render(<SummaryRegion view={{ kind: 'content', summary: summaryOf([{ ...high('LDL_C', '190', '2026-01-01'), taken_on: null }, fine('MCV', '86', '2026-06-14', 'fL')]) }} onOpenCard={noop} />);
+    expect(byId(html, 'summary-not-shown-flagged')).not.toBeNull();
+    expect(byId(html, 'summary-out-none')).toBeNull();
+    expect(byId(html, 'summary-card-MCV')).not.toBeNull();
   });
   it('STORY-132 AC3 at 200% text the parts of a row stand under each other', () => {
     win.fontScale = 2;

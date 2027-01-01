@@ -2,7 +2,7 @@
 import { useRef, useState, type ReactNode, type Ref } from 'react';
 import { AccessibilityInfo, findNodeHandle, Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { cardLabel, grouped, homeGroups, lineRowOf, newerSentence, type HomeRow, type Summary } from '@fhr/core';
+import { cardLabel, grouped, homeGroups, keepSign, lineRowOf, newerSentence, unreadWords, type HomeRow, type Summary } from '@fhr/core';
 import { size, space } from '@fhr/ui';
 import { Button, Heading, Sheet, useColors, useScale } from '../kit.tsx';
 import { Icon } from '../Icon.tsx';
@@ -14,7 +14,7 @@ import { scrollHomeTo } from '../home/home-scroll.ts';
 import { useColumns } from './columns.ts';
 import { useTextEnv, type CardNode } from './SummaryCard.tsx';
 
-interface RowsProps { onOpen?: (code: string) => void; names?: Readonly<Record<string, string>>; focusCode: string | null }
+interface RowsProps { /** "N values wait": with nothing High or Low it stands directly under that sentence, so that it does not sound like an all-clear. */ waiting?: ReactNode; onOpen?: (code: string) => void; names?: Readonly<Record<string, string>>; focusCode: string | null }
 
 export function HomeList({ summary, ...p }: { summary: Summary } & RowsProps) {
   const { t } = useTranslation();
@@ -26,7 +26,8 @@ export function HomeList({ summary, ...p }: { summary: Summary } & RowsProps) {
   const each = (rows: HomeRow[], draw: (r: RowProps) => ReactNode) => rows.map((row) => draw({ row, name: p.names?.[row.card.code], onOpen: p.onOpen && !row.card.noTrend ? () => p.onOpen?.(row.card.code) : undefined, ...(row.card.code === p.focusCode ? back : null) }));
   return (
     <>
-      <View testID="summary-out" style={{ marginTop: space[3] }}>
+      {/* a High or Low that cannot be drawn is said above this (the region's notice): "No High or Low" would then mislead, so the heading and that sentence go */}
+      {g.out.length === 0 && summary.notShownFlagged > 0 ? p.waiting : <View testID="summary-out" style={{ marginTop: space[3] }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: size.target }}>
           <Text accessibilityRole="header" testID="summary-out-title" style={{ ...sc.label, color: c.ink, fontWeight: '500', flexShrink: 1 }}>{t('summary.outTitle')}</Text>
           {g.out.length > 0 ? (
@@ -37,8 +38,9 @@ export function HomeList({ summary, ...p }: { summary: Summary } & RowsProps) {
         </View>
         {/* no tick: nothing here says all is well */}
         {g.out.length === 0 ? <Text testID="summary-out-none" style={{ ...sc.body, color: c.ink2 }}>{summary.unclear > 0 ? t('summary.outNoneUnclear', { count: summary.unclear }) : t('summary.outNone')}</Text> : null}
+        {g.out.length === 0 ? p.waiting : null}
         {each(g.out, (r) => <OutRow key={r.row.card.code} {...r} />)}
-      </View>
+      </View>}
       {g.inRange.length > 0 ? <View testID="summary-in-range"><Heading>{t('look.inRange')}</Heading>{each(g.inRange, (r) => <InRangeRow key={r.row.card.code} {...r} />)}</View> : null}
       {g.other.length > 0 ? <View testID="summary-other"><Heading>{t('look.other')}</Heading>{each(g.other, (r) => <OtherRow key={r.row.card.code} {...r} />)}</View> : null}
       {help ? (
@@ -184,6 +186,6 @@ function OtherRow(p: RowProps) {
   const { t } = useTranslation();
   const { card, reason } = p.row;
   const notes = useNotes(p.row);
-  const why = reason === 'printed_words' ? card.unread!.words : reason === 'unclear' ? t('look.notSure') : t('look.noRange');
+  const why = reason === 'printed_words' ? keepSign(unreadWords(card.unread!, t('trends.words.asPrinted'))) : reason === 'unclear' ? t('look.notSure') : t('look.noRange');
   return <SmallRow {...p} bar={null} under={[why, ...notes.short]} />;
 }

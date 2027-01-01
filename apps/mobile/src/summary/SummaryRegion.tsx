@@ -106,11 +106,12 @@ function Content(p: { summary: Summary; look: Look; props: SummaryRegionProps; f
   const { t } = useTranslation();
   if (!plain) return <CalmContent {...p} />;
   const { summary, props } = p;
+  const waiting = summary.waiting > 0 ? <View style={{ marginTop: space[2] }}><Body testID="summary-waiting-more" look="standard">{t('summary.waitingMore', { count: summary.waiting })}</Body></View> : null;
   return (
     <>
       <NotShownFlagged count={summary.notShownFlagged} look="standard" />
-      <HomeList summary={summary} onOpen={props.onOpenCard} names={props.names} focusCode={p.focusCode} />
-      {summary.waiting > 0 && !props.cardShowsCount ? <View style={{ marginTop: space[5] }}><Body testID="summary-waiting-more" look="standard">{t('summary.waitingMore', { count: summary.waiting })}</Body></View> : null}
+      <HomeList summary={summary} onOpen={props.onOpenCard} names={props.names} focusCode={p.focusCode} waiting={waiting} />
+      {summary.outAll.length > 0 && !props.cardShowsCount ? waiting : null}
     </>
   );
 }

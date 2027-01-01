@@ -17,7 +17,7 @@ const STATUS = { high: 'statusHigh', low: 'statusLow', in_range: 'statusInRange'
 function LookLimits({ p, at, width, words, both, line, style, id }: { p: RangeLineProps; at: RangeLineLayout; width: number; words: string; both: boolean; line: number; style: TextStyle; id: string | undefined }) {
   const shown = p.shownLimits ?? p;
   const mid = (at.segmentStart + at.segmentEnd) / 2;
-  const part = (key: string, text: string, place: TextStyle) => <Text key={key} testID={id && `${id}-${key}`} style={[style, { position: 'absolute' }, place]}>{text}</Text>;
+  const part = (key: string, text: string, place: TextStyle) => <Text key={key} testID={id && `${id.replace(/limits$/, 'limit')}-${key}`} style={[style, { position: 'absolute' }, place]}>{text}</Text>;
   const centred = (x: number): TextStyle => ({ left: x - 90, width: 180, textAlign: 'center' });
   return (
     <View testID={id} style={{ height: line, overflow: 'visible' }}>

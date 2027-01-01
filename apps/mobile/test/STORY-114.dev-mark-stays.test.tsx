@@ -6,18 +6,20 @@ import type { ChartRow, Series } from '@fhr/core';
 import { renderSettled, resetRender, textOf, type Node } from './helpers/mini-render.ts';
 
 const ID = '11111111-1111-4111-8111-111111111111';
-const world = vi.hoisted(() => ({ value: '48', chart: 'ok' as 'ok' | 'fail' | 'hold', held: [] as (() => void)[], marks: 'ok' as 'ok' | 'fail', history: new Set<string>(), rows: undefined as (() => unknown[]) | undefined, drawn: [] as string[], correct: undefined as ((id: string) => void) | undefined }));
+const world = vi.hoisted(() => ({ value: '48', chart: 'ok' as 'ok' | 'fail' | 'hold', held: [] as (() => void)[], marks: 'ok' as 'ok' | 'fail', history: new Set<string>(), rows: undefined as (() => unknown[]) | undefined, drawn: [] as string[], openPoint: undefined as (() => void) | undefined, correct: undefined as ((id: string) => void) | undefined }));
 vi.mock('react', async (load) => ({ ...(await load<typeof import('react')>()), ...(await import('./helpers/mini-render.ts')).hooks }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }) }));
-vi.mock('react-native', () => ({ View: 'View', Text: 'Text', Modal: 'Modal', ScrollView: 'ScrollView', BackHandler: { addEventListener: () => ({ remove: () => {} }) }, useWindowDimensions: () => ({ width: 360, height: 640, scale: 1, fontScale: 1 }) }));
+vi.mock('react-native', () => ({ View: 'View', Text: 'Text', Modal: 'Modal', Pressable: 'Pressable', AccessibilityInfo: {}, findNodeHandle: () => null, ScrollView: 'ScrollView', BackHandler: { addEventListener: () => ({ remove: () => {} }) }, useWindowDimensions: () => ({ width: 360, height: 640, scale: 1, fontScale: 1 }) }));
 vi.mock('../src/kit.tsx', () => ({ useColors: () => ({}), useScale: () => ({ body: { fontSize: 18, lineHeight: 26 } }), BackButton: 'BackButton', Body: 'Text', Button: 'Pressable', Group: 'View', Heading: 'Text', Title: 'Text', Icon: () => null }));
-vi.mock('../src/trends/TrendChart.tsx', () => ({ TrendChart: (p: { series: Series[]; onCorrect?: (id: string) => void }) => {
-  const s = p.series[0]!; const r = s.points[0] ?? s.signed?.[0];
+// one test has its own page (STORY-132); "Correct" is in the details that a press on a result opens
+vi.mock('../src/trends/TrendChart.tsx', () => ({ TrendChart: () => null }));
+vi.mock('../src/trends/LookTest.tsx', () => ({ LookTest: (p: { series: Series; onOpen: (id: string) => void }) => {
+  const s = p.series; const r = s.points[0] ?? s.signed?.[0];
   if (!r) return null;
   const pt = { id: r.id, value: 'value' in r ? r.value : r.text, corrected: (r as { corrected?: boolean }).corrected };
-  world.drawn.push(`${pt.value}${pt.corrected ? ' corrected' : ''}`); world.correct = p.onCorrect; return createElement('Text', { testID: 'point' } as never, world.drawn.at(-1));
+  world.drawn.push(`${pt.value}${pt.corrected ? ' corrected' : ''}`); world.openPoint = () => p.onOpen(r.id); return createElement('View', { testID: 'trend-latest' } as never, createElement('Text', { testID: 'point' } as never, world.drawn.at(-1)));
 } }));
-vi.mock('../src/trends/PointDetails.tsx', () => ({ PointDetails: () => null }));
+vi.mock('../src/trends/PointDetails.tsx', () => ({ PointDetails: (p: { onCorrect?: (id: string) => void }) => { world.correct = p.onCorrect; return null; } }));
 vi.mock('../src/trends/AddTest.tsx', () => ({ AddTest: () => null }));
 vi.mock('../src/trends/TrendsTab.tsx', () => ({ TrendsTab: 'TrendsTab', TestList: 'TestList' }));
 vi.mock('../src/trends/words.ts', () => ({ usePointWords: () => ({}), presetLabel: () => '' }));
@@ -61,6 +63,7 @@ async function correctTo38(after: { chart?: 'ok' | 'fail' | 'hold'; marks?: 'ok'
   await draw();
   (find('TrendsTab')!.props.onOpenTest as (c: string) => void)('HDL_C'); await draw();
   expect(world.drawn.at(-1)).toBe('48');
+  world.openPoint!(); await draw();
   world.correct!(ID); await draw();
   expect(find('CorrectionSheet')!.props.valueId).toBe(ID);
   Object.assign(world, { value: '38', history: new Set([ID]), drawn: [] }, after);
@@ -153,7 +156,8 @@ describe('STORY-114 AC6 the chart after a saved correction (Android)', () => {
     await draw();
     (find('TrendsTab')!.props.onOpenTest as (c: string) => void)('HDL_C'); await draw();
     expect(point()).toContain('5');
-    world.correct!(ID); await draw();
+    world.openPoint!(); await draw();
+  world.correct!(ID); await draw();
     world.rows = () => [{ ...row(), marker_code: 'TG', value_original: '150', value_normalised: 150 }, other]; world.history = new Set([ID]);
     (find('CorrectionSheet')!.props.onSaved as () => void)(); await draw(); await closeSheet();
     expect(point()).toBeNull();
