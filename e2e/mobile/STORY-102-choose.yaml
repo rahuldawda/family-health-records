@@ -1,4 +1,4 @@
-# STORY-102 step used by STORY-102-appearance.sh: on a signed-in app at Home, choose PALETTE (cool, warm) and MODE (system, light, dark). UNRUN.
+# STORY-102 step used by STORY-102-appearance.sh: on a signed-in app at Home, choose PALETTE (green, wine, blue, graphite) and MODE (system, light, dark). UNRUN.
 appId: dev.fhr.app
 ---
 - launchApp
@@ -7,13 +7,7 @@ appId: dev.fhr.app
       id: home-title
     timeout: 30000
 - runFlow: subflows/open-settings.yaml
-- scrollUntilVisible:
-    element:
-      id: settings-look
-    direction: DOWN
-    timeout: 20000
-- tapOn:
-    id: settings-look
+# Standard has the colours in Settings itself (STORY-132 AC4)
 - scrollUntilVisible:
     element:
       id: appearance-palette-${PALETTE}

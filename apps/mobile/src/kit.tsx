@@ -60,7 +60,7 @@ const weight = (w: number) => String(w) as TextStyle['fontWeight'];
  * phone or at 200% text. `header` is the same for Back: fixed above the text, so Back never scrolls away and sits in the same place on every screen. The footer keeps the bottom safe-area inset and scrolls on its own only if it ever outgrows 45% of the screen.
  */
 // keyboardShouldPersistTaps: with the keyboard open, the first press on a button does what it says instead of only closing the keyboard.
-export function Screen({ children, footer, header, toEnd, showY, scrollRef, keepBarRoom }: { children: ReactNode; footer?: ReactNode; /** When the footer goes, its height stays as room at the end of the scroll, so nothing moves (design section 154). */ keepBarRoom?: boolean; header?: ReactNode; /** Open at the end: the row that gets the focus is the last thing. Read once, as the screen appears. */ toEnd?: boolean; /** Scroll the body to this height, once it is known (a name that gets the focus). */ showY?: number | null; /** For a screen that scrolls its own content to a place (the report page's framed row); not with `toEnd` or `showY`. */ scrollRef?: Ref<ScrollViewInstance> }) {
+export function Screen({ children, footer, header, toEnd, showY, scrollRef, keepBarRoom, center }: { /** The content in the middle of the room above the buttons. */ center?: boolean; children: ReactNode; footer?: ReactNode; /** When the footer goes, its height stays as room at the end of the scroll, so nothing moves (design section 154). */ keepBarRoom?: boolean; header?: ReactNode; /** Open at the end: the row that gets the focus is the last thing. Read once, as the screen appears. */ toEnd?: boolean; /** Scroll the body to this height, once it is known (a name that gets the focus). */ showY?: number | null; /** For a screen that scrolls its own content to a place (the report page's framed row); not with `toEnd` or `showY`. */ scrollRef?: Ref<ScrollViewInstance> }) {
   const c = useColors();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const end = useRef(toEnd === true);
@@ -68,7 +68,7 @@ export function Screen({ children, footer, header, toEnd, showY, scrollRef, keep
   useEffect(() => { if (showY !== null && showY !== undefined) scroll.current?.scrollTo({ y: showY, animated: false }); }, [showY]);
   // targetSdk 36 draws edge to edge: keep content clear of the status and navigation bars.
   const insets = useSafeAreaInsets();
-  const { gap } = useScale();
+  const { gap, look } = useScale();
   const room = useSide();
   const side = { paddingLeft: insets.left + room, paddingRight: insets.right + room };
   return (
@@ -79,7 +79,7 @@ export function Screen({ children, footer, header, toEnd, showY, scrollRef, keep
         onContentSizeChange={() => { if (!end.current) return; end.current = false; scroll.current?.scrollToEnd({ animated: false }); }}
         keyboardShouldPersistTaps="handled"
         style={{ flex: 1 }}
-        contentContainerStyle={{ paddingTop: header ? space[2] : insets.top + gap.top, paddingBottom: footer ? space[3] : keepBarRoom && barHeight > 0 ? space[3] + barHeight : insets.bottom + space[4], ...side }}
+        contentContainerStyle={{ paddingTop: header ? space[2] : insets.top + gap.top, paddingBottom: footer ? space[3] : keepBarRoom && barHeight > 0 ? space[3] + barHeight : insets.bottom + space[4], ...(center ? { flexGrow: 1, justifyContent: 'center' } : null), ...side }}
       >
         {children}
       </ScrollView>
@@ -87,7 +87,7 @@ export function Screen({ children, footer, header, toEnd, showY, scrollRef, keep
         <ScrollView
           onLayout={keepBarRoom ? (e) => setBarHeight(e.nativeEvent.layout.height) : undefined}
           keyboardShouldPersistTaps="handled"
-          style={{ flexGrow: 0, maxHeight: '45%', backgroundColor: c.surface, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.outlineVariant }}
+          style={{ flexGrow: 0, maxHeight: '45%', backgroundColor: c.surface, borderTopWidth: look ? 0 : StyleSheet.hairlineWidth, borderTopColor: c.outlineVariant }}
           contentContainerStyle={{ paddingTop: space[1], paddingBottom: insets.bottom + space[3], ...side }}
         >
           {footer}
@@ -97,18 +97,18 @@ export function Screen({ children, footer, header, toEnd, showY, scrollRef, keep
   );
 }
 
-export function Title({ root, children, testID, error, focus, focusKey, tight, onTextLayout }: { /** A page of the bottom bar, or Settings: the large title of the phone. */ root?: boolean; children: ReactNode; testID?: string; error?: boolean; /** The phone cut a word of the title: draw it at the body size, medium. */ tight?: boolean; onTextLayout?: TextProps['onTextLayout']; /** Put TalkBack focus on this title when it appears (each new step of a flow). */ focus?: boolean; /** Each new number above 0 puts TalkBack focus on it again. */ focusKey?: number }) {
+export function Title({ root, outside, children, testID, error, focus, focusKey, tight, onTextLayout }: { /** A page of the bottom bar, or Settings: the large title of the phone. */ root?: boolean; /** The line of a page before the app opens: large, in the middle. */ outside?: boolean; children: ReactNode; testID?: string; error?: boolean; /** The phone cut a word of the title: draw it at the body size, medium. */ tight?: boolean; onTextLayout?: TextProps['onTextLayout']; /** Put TalkBack focus on this title when it appears (each new step of a flow). */ focus?: boolean; /** Each new number above 0 puts TalkBack focus on it again. */ focusKey?: number }) {
   const c = useColors();
   const sc = useScale();
   const ref = useRef<ComponentRef<typeof Text>>(null);
   const { width } = useWindowDimensions();
-  const look = tight ? sc.body : root && sc.look ? asText(width < 390 ? typeLook.titlePhoneNarrow : typeLook.titlePhone) : sc.title;
+  const look = tight ? sc.body : outside ? asText(typeLook.signInPhone) : root && sc.look ? asText(width < 390 ? typeLook.titlePhoneNarrow : typeLook.titlePhone) : sc.title;
   const cap = useTitleCap(look.fontSize, look.lineHeight);
   useEffect(() => { if (focus || focusKey) focusNode({ handleOf: (n) => findNodeHandle(n as never) ?? null, setFocus: (h) => AccessibilityInfo.setAccessibilityFocus(h) }, ref.current); }, [focus, focusKey]);
   return (
     <View style={styles.titleRow}>
       {error ? <ErrorIcon /> : null}
-      <Text ref={ref} accessibilityRole="header" testID={testID} maxFontSizeMultiplier={cap.maxFontSizeMultiplier} onTextLayout={onTextLayout} style={[styles.title, styles.flex, cap.style, tight ? { fontWeight: '500' } : null, { color: error ? c.error : c.onSurface }]}>{children}</Text>
+      <Text ref={ref} accessibilityRole="header" testID={testID} maxFontSizeMultiplier={cap.maxFontSizeMultiplier} onTextLayout={onTextLayout} style={[styles.title, styles.flex, cap.style, tight ? { fontWeight: '500' } : null, outside ? { textAlign: 'center' } : null, { color: error ? c.error : c.onSurface }]}>{children}</Text>
     </View>
   );
 }
@@ -215,7 +215,7 @@ export function Field(p: {
   const [focused, setFocused] = useState(false);
   const sc = useScale();
   return (
-    <View>
+    <View style={sc.look ? { marginBottom: space[2] } : null}>
       <Text style={sc.look ? { ...sc.small, color: c.ink2, marginTop: space[5], marginBottom: 6 } : [styles.body, sc.body, { color: c.onSurface, marginBottom: space[1], marginTop: space[3], fontWeight: weight(type.label.weight) }]}>{p.label}</Text>
       <ScrollOverField>
         <TextInput
@@ -231,22 +231,22 @@ export function Field(p: {
 }
 
 /** The box or dot of a choice in the look: 20, a line of 1, filled with the theme's colour when chosen. */
-export function ChoiceMark({ on, round, off }: { on: boolean; round?: boolean; off?: boolean }) {
+export function ChoiceMark({ on, round, off, last }: { on: boolean; round?: boolean; off?: boolean; /** It stands at the end of the row. */ last?: boolean }) {
   const c = useColors();
   return (
-    <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ width: control.choice, height: control.choice, marginRight: space[3], alignItems: 'center', justifyContent: 'center', borderRadius: round ? radius.full : radius.mark, borderWidth: on ? 0 : 1, borderColor: off ? c.line : c.edge, backgroundColor: on ? c.accent : 'transparent' }}>
+    <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ width: control.choice, height: control.choice, marginRight: last ? 0 : space[3], alignItems: 'center', justifyContent: 'center', borderRadius: round ? radius.full : radius.mark, borderWidth: on ? 0 : 1, borderColor: off ? c.line : c.edge, backgroundColor: on ? (off ? c.ink3 : c.accent) : 'transparent' }}>
       {!on ? null : round ? <View style={{ width: 8, height: 8, borderRadius: radius.full, backgroundColor: c.onAccent }} /> : <Icon name="check" small color={c.onAccent} />}
     </View>
   );
 }
 
 /** A person in a list: the initials in a grey circle. The name stands beside it, so TalkBack skips this. */
-export function Avatar({ name, mark }: { name: string; /** Another sign in place of the initials. */ mark?: string }) {
+export function Avatar({ name, mark, off }: { /** Of a person who cannot be chosen now. */ off?: boolean; name: string; /** Another sign in place of the initials. */ mark?: string }) {
   const c = useColors();
   const sc = useScale();
   return (
     <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ width: 40, height: 40, borderRadius: radius.full, marginRight: space[3], alignItems: 'center', justifyContent: 'center', backgroundColor: c.chip }}>
-      <Text maxFontSizeMultiplier={1.3} style={{ ...sc.label, fontWeight: '500', color: c.ink }}>{mark ?? initialsOf(name)}</Text>
+      <Text maxFontSizeMultiplier={1.3} style={{ ...sc.label, fontWeight: '500', color: off ? c.ink3 : c.ink }}>{mark ?? initialsOf(name)}</Text>
     </View>
   );
 }
@@ -266,7 +266,7 @@ export function RadioRow({ title, meaning, checked, onPress, testID }: { title: 
       <View style={[styles.rowBox, { borderRadius: radius.md }, { minHeight: sc.rowMin }, { borderColor: checked ? c.primary : c.outlineVariant, backgroundColor: checked ? c.primaryContainer : 'transparent' }, flat && styles.flatRow, sc.look && styles.lookRow]}>
         {sc.look ? <ChoiceMark on={checked} round /> : <View importantForAccessibility="no" style={[styles.mark, sc.calm && styles.markCalm, { borderRadius: sc.calm ? 14 : 12, borderColor: c.primary, backgroundColor: checked ? c.accent : 'transparent' }]} />}
         <View style={styles.flex}>
-          <Text style={[styles.body, sc.body, { color: c.onSurface, fontWeight: weight(type.label.weight), marginBottom: 0 }]}>{title}</Text>
+          <Text style={[styles.body, sc.body, { color: c.onSurface, fontWeight: sc.look ? '400' : weight(type.label.weight), marginBottom: 0 }]}>{title}</Text>
           {meaning ? <Text style={[styles.body, sc.body, { color: c.onSurfaceVariant, marginBottom: 0 }]}>{meaning}</Text> : null}
         </View>
       </View>
@@ -294,6 +294,7 @@ export function CheckRow({ label, checked, onPress, testID, kind = 'checkbox' }:
 export function Chip({ children, testID }: { children: ReactNode; testID?: string }) {
   const c = useColors();
   const sc = useScale();
+  if (sc.look) return <Text testID={testID} style={{ ...sc.small, color: c.ink2 }}>{children}</Text>;
   return <Text testID={testID} style={[styles.chip, sc.caption, { backgroundColor: c.surfaceContainer, color: c.onSurface }]}>{children}</Text>;
 }
 
@@ -313,7 +314,7 @@ export function Sheet({ children, onClose }: { children: ReactNode; onClose: () 
 }
 
 type Kind = 'primary' | 'outlined' | 'text';
-export function Button({ kind, label, onPress, testID, disabled, icon, danger, hint, focusRef, pressWhenDisabled, strong, row, focus, flush, spoken, compact, tight }: { /** No margin of its own: the parent sets the gap. */ tight?: boolean; /** 48 high (Calm 64) where the other buttons are taller. */ compact?: boolean; /** What TalkBack reads instead of the label. */ spoken?: string; /** No side padding, so the words line up with the text above. */ flush?: boolean; /** A row of a list (`size.row`, Calm 80). */ row?: boolean; /** Put TalkBack focus on this button when it appears. */ focus?: boolean; kind: Kind; /** An outlined button that weighs as much as the filled one beside it: a 2 dp primary border. */ strong?: boolean; /** Receives the node, so a screen can move TalkBack focus back to this button. */ focusRef?: (node: unknown) => void; /** The press handler still runs while the button is marked disabled (it shows why instead of doing nothing). */ pressWhenDisabled?: boolean; label: string; onPress: () => void; testID?: string; disabled?: boolean; icon?: string; danger?: boolean; /** Read after the label by TalkBack (who a button is about). */ hint?: string }) {
+export function Button({ kind, mark, ink, between, label, onPress, testID, disabled, icon, danger, hint, focusRef, pressWhenDisabled, strong, row, focus, flush, spoken, compact, tight }: { /** The look: it opens a page, so the words stand at the left and a chevron at the right. */ between?: boolean; /** A drawing before the words, skipped by TalkBack. */ mark?: ReactNode; /** Filled with the ink instead of the theme's colour: the button that leaves for Google. */ ink?: boolean; /** No margin of its own: the parent sets the gap. */ tight?: boolean; /** 48 high (Calm 64) where the other buttons are taller. */ compact?: boolean; /** What TalkBack reads instead of the label. */ spoken?: string; /** No side padding, so the words line up with the text above. */ flush?: boolean; /** A row of a list (`size.row`, Calm 80). */ row?: boolean; /** Put TalkBack focus on this button when it appears. */ focus?: boolean; kind: Kind; /** An outlined button that weighs as much as the filled one beside it: a 2 dp primary border. */ strong?: boolean; /** Receives the node, so a screen can move TalkBack focus back to this button. */ focusRef?: (node: unknown) => void; /** The press handler still runs while the button is marked disabled (it shows why instead of doing nothing). */ pressWhenDisabled?: boolean; label: string; onPress: () => void; testID?: string; disabled?: boolean; icon?: string; danger?: boolean; /** Read after the label by TalkBack (who a button is about). */ hint?: string }) {
   const radius = useRadius();
   const c = useColors();
   const sc = useScale();
@@ -322,8 +323,8 @@ export function Button({ kind, label, onPress, testID, disabled, icon, danger, h
   useEffect(() => { if (focus) focusNode({ handleOf: (n) => findNodeHandle(n as never) ?? null, setFocus: (h) => AccessibilityInfo.setAccessibilityFocus(h) }, ref.current); }, [focus]);
   // the look: one filled button a page in the theme's colour, a second one on a quiet grey, and danger in the error ink, never filled
   const filled = kind === 'primary' && !(sc.look && danger);
-  const bg = filled ? (danger ? c.error : c.accent) : sc.look && kind !== 'text' ? c.hover : 'transparent';
-  const fg = disabled ? (sc.look ? c.ink3 : c.onSurfaceVariant) : filled ? (danger ? c.surface : c.onAccent) : accent;
+  const bg = filled ? (danger ? c.error : ink && sc.look ? c.ink : c.accent) : sc.look && kind !== 'text' ? c.hover : 'transparent';
+  const fg = disabled ? (sc.look ? c.ink3 : c.onSurfaceVariant) : filled ? (danger ? c.surface : ink && sc.look ? c.onInk : c.onAccent) : accent;
   // disabled: no primary or error colour; a text button has neither fill nor border
   const off = disabled && kind !== 'text' ? disabledBox(c, kind === 'primary') : null;
   return (
@@ -332,8 +333,10 @@ export function Button({ kind, label, onPress, testID, disabled, icon, danger, h
       {...stillPress(disabled && !pressWhenDisabled ? undefined : onPress)}
       style={[styles.button, { borderRadius: radius.lg }, { minHeight: row ? sc.rowMin : compact && !sc.calm ? size.target : sc.buttonMin, flexDirection: 'row', backgroundColor: bg, borderColor: kind === 'text' ? 'transparent' : kind === 'outlined' && !danger ? c.outline : accent }, kind === 'outlined' ? { borderWidth: strong ? 2 : 1.5, ...(strong ? { borderColor: accent } : null) } : null, flush ? { paddingHorizontal: 0 } : null, tight ? { marginTop: 0 } : null, sc.look ? { borderWidth: 0, paddingHorizontal: flush ? 0 : space[4], ...(disabled && kind !== 'text' ? { backgroundColor: c.hover } : null) } : off]}
     >
+      {mark && sc.look ? <View style={{ marginRight: space[2] }}>{mark}</View> : null}
       {icon ? <Text importantForAccessibility="no" accessibilityElementsHidden style={[styles.buttonText, sc.label, { color: fg, marginRight: space[2] }]}>{icon}</Text> : null}
-      <Text style={[styles.buttonText, sc.label, { color: fg }]}>{label}</Text>
+      <Text style={[styles.buttonText, sc.label, { color: fg }, mark ? { flexShrink: 1 } : null, between && sc.look ? { flexGrow: 1, flexShrink: 1, textAlign: 'left', fontWeight: '400' } : null]}>{label}</Text>
+      {between && sc.look ? <Icon name="next" small color={fg} /> : null}
     </Pressable>
   );
 }
@@ -380,11 +383,11 @@ export function Snackbar({ message, undoLabel, onUndo, onDismiss, testID, undoTe
   const sc = useScale();
   const room = useWordsRoom(sc.regular.body.size * 10);
   return (
-    <View style={{ ...(inline ? { marginTop: space[2] } : { position: 'absolute', left: space[4], right: space[4], bottom: space[4] + lift }), flexDirection: 'row', flexWrap: wraps ? 'wrap' : 'nowrap', justifyContent: 'flex-end', alignItems: 'center', padding: space[3], backgroundColor: c.surfaceContainerHigh }}>
-      <Text testID={testID} accessibilityLiveRegion="polite" style={[styles.body, asText(sc.regular.body), wraps ? room : { flexGrow: 1, width: 0 }, { color: c.onSurface, marginBottom: 0 }]}>{message}</Text>
+    <View style={{ ...(inline ? { marginTop: space[2] } : { position: 'absolute', left: space[4], right: space[4], bottom: space[4] + lift }), flexDirection: 'row', flexWrap: wraps ? 'wrap' : 'nowrap', justifyContent: 'flex-end', alignItems: 'center', padding: space[3], backgroundColor: c.surfaceContainerHigh, ...(sc.look ? { borderRadius: radius.control, backgroundColor: c.ink, paddingHorizontal: space[4] } : null) }}>
+      <Text testID={testID} accessibilityLiveRegion="polite" style={[styles.body, asText(sc.regular.body), wraps ? room : { flexGrow: 1, width: 0 }, { color: sc.look ? c.onInk : c.onSurface, marginBottom: 0 }]}>{message}</Text>
       {onUndo && undoLabel ? (
         <Pressable accessibilityRole="button" accessibilityLabel={undoLabel} testID={undoTestID ?? (testID ? `${testID}-undo` : undefined)} {...stillPress(onUndo)} style={{ minHeight: size.target, justifyContent: 'center', paddingHorizontal: space[3] }}>
-          <Text style={[styles.buttonText, asText(sc.regular.label), { color: c.primary }]}>{undoLabel}</Text>
+          <Text style={[styles.buttonText, asText(sc.regular.label), { color: sc.look ? c.onInk : c.primary }]}>{undoLabel}</Text>
         </Pressable>
       ) : null}
     </View>
@@ -404,7 +407,7 @@ function TabFace({ icon, label, on, off, android_hyphenationFrequency }: { icon:
   );
 }
 
-export interface TabItem { id: IconName; label: string; onPress: () => void; testID: string; /** What TalkBack reads instead of the word. */ spoken?: string; /** Not a page but a button ("Add"). */ button?: boolean; disabled?: boolean; /** Why it is off, for TalkBack. */ reason?: string; nodeRef?: (node: unknown) => void }
+export interface TabItem { /** Also the name of its icon. */ id: string; label: string; onPress: () => void; testID: string; /** What TalkBack reads instead of the word. */ spoken?: string; /** Not a page but a button ("Add"). */ button?: boolean; disabled?: boolean; /** Why it is off, for TalkBack. */ reason?: string; nodeRef?: (node: unknown) => void }
 /** The bottom bar of Standard mode: an icon over a word, 56 dp, on the page's ground with a line above it. Only the destinations that exist for this person are passed in. */
 export function TabBar({ tabs, current }: { tabs: TabItem[]; current: string }) {
   const c = useColors();
@@ -417,7 +420,7 @@ export function TabBar({ tabs, current }: { tabs: TabItem[]; current: string }) 
           key={x.id} ref={x.nodeRef} accessibilityRole={x.button ? 'button' : 'tab'} accessibilityLabel={x.spoken ?? x.label} accessibilityHint={x.reason} accessibilityState={x.button ? { disabled: x.disabled === true } : { selected: x.id === current }} testID={x.testID} onPress={x.onPress}
           style={{ flex: 1, minHeight: size.tab, paddingHorizontal: 0, paddingVertical: space[1], alignItems: 'center', justifyContent: 'center' }}
         >
-          <TabFace icon={x.id} label={x.label} on={x.id === current} off={x.disabled} android_hyphenationFrequency="none" />
+          <TabFace icon={x.id as IconName} label={x.label} on={x.id === current} off={x.disabled} android_hyphenationFrequency="none" />
         </Pressable>
       ))}
     </View>

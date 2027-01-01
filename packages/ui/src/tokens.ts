@@ -196,6 +196,9 @@ export const radius = { mark: 4, control: 10, surface: 20, xs: 4, sm: 10, md: 20
 /** The corners a person in Calm keeps: the look changes Calm's colours and card, not its shapes. */
 export const radiusInCalm = { mark: 4, control: 16, surface: 16, xs: 4, sm: 8, md: 16, lg: 16, xl: 24, full: 999 } as const satisfies Record<keyof typeof radius, number>;
 
+/** The four colours of Google's own sign on "Continue with Google"; they belong to Google and do not change with a theme. */
+export const googleSign = { red: '#EA4335', blue: '#4285F4', yellow: '#FBBC05', green: '#34A853' } as const;
+
 export const stroke = { hairline: 1, icon: 1.5, iconSmall: 1.875, chart: 1.5 } as const;
 /** Lucide (ISC). */
 export const icon = { normal: 20, small: 16 } as const;

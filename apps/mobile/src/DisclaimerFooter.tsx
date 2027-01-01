@@ -1,4 +1,4 @@
-import { Text } from './text.tsx';
+import { Text, textFamily } from './text.tsx';
 import { useTranslation } from 'react-i18next';
 import { DISCLAIMER_KEY, disclaimerFooterSpec } from '@fhr/ui';
 import { useColors } from './kit.tsx';
@@ -11,7 +11,7 @@ export function DisclaimerFooter({ mode = 'standard' }: { mode?: 'standard' | 'c
   const spec = disclaimerFooterSpec(mode);
   const small = useRegular().type.bodySmall; // a screen with no Calm design keeps its words for a person in Calm (STORY-129)
   return (
-    <Text testID="disclaimer-footer" style={{ color: c[spec.colorRole], ...asText(mode === 'standard' ? small : spec.textStyle), fontWeight: String(spec.textStyle.weight) as '400', paddingTop: spec.spaceAbove, paddingBottom: spec.spaceBelow }}>
+    <Text testID="disclaimer-footer" style={{ color: c[spec.colorRole], ...asText(mode === 'standard' ? small : spec.textStyle), ...(mode === 'doctor' ? textFamily : null), fontWeight: String(spec.textStyle.weight) as '400', paddingTop: spec.spaceAbove, paddingBottom: spec.spaceBelow }}>
       {t(DISCLAIMER_KEY)}
     </Text>
   );

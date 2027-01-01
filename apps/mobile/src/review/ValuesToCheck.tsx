@@ -8,13 +8,21 @@ import { Banner, BackButton, Body, Button, Screen, Title, useColors, useScale } 
 import { Snack } from './Notices.tsx';
 import { checkedLine, reportTitle, sizeLine } from './words.ts';
 import { useRegular, useRadius } from '../regular-sizes.tsx';
+import { Icon } from '../Icon.tsx';
 
 const CHECK = '\u2713';
 
 function Row({ testID, children, onPress }: { testID: string; children: ReactNode; onPress: () => void }) {
   const radius = useRadius();
   const c = useColors();
-  const row = useRegular(useScale().calm).row;
+  const sc = useScale();
+  const row = useRegular(sc.calm).row;
+  if (sc.look) return (
+    <Pressable accessibilityRole="button" testID={testID} onPress={onPress} style={{ minHeight: 64, flexDirection: 'row', alignItems: 'center', paddingVertical: space[2] }}>
+      <View style={{ flexGrow: 1, flexShrink: 1 }}>{children}</View>
+      <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ marginLeft: space[3] }}><Icon name="next" small color={c.ink3} /></View>
+    </Pressable>
+  );
   return (
     <Pressable accessibilityRole="button" testID={testID} onPress={onPress} style={{ minHeight: row, justifyContent: 'center', paddingVertical: space[2], paddingHorizontal: space[3], marginBottom: space[2], borderWidth: 2, borderRadius: radius.md, borderColor: c.outlineVariant }}>
       {children}
@@ -56,13 +64,13 @@ export function ValuesToCheck(p: ValuesToCheckProps) {
       ) : null}
       {s.status === 'ready' && !done ? (
         <>
-          <Text testID="review-size" style={[sc.title, { color: c.onSurface, fontWeight: '700', marginBottom: space[2] }]}>{sizeLine(t, q.counts.waiting, q.counts.reports)}</Text>
+          <Text testID="review-size" style={[sc.look ? sc.body : sc.title, { color: c.onSurface, fontWeight: sc.look ? '500' : '700', marginBottom: space[2] }]}>{sizeLine(t, q.counts.waiting, q.counts.reports)}</Text>
           {p.personName ? <Body testID="review-person" muted>{t('review.person', { name: p.personName })}</Body> : null}
           {q.counts.waiting >= 5 ? <Body testID="review-explain" muted>{t('review.explain')}</Body> : null}
           <View testID="review-list">
             {q.reports.map((r) => (
               <Row key={r.documentId} testID={`review-report-${r.documentId}`} onPress={() => p.store.start(r.documentId)}>
-                <Text style={[sc.body, { color: c.onSurface, fontWeight: '700' }]}>{reportTitle(t, r.date)}</Text>
+                <Text style={[sc.body, { color: c.onSurface, fontWeight: sc.look ? '400' : '700' }]}>{reportTitle(t, r.date)}</Text>
                 <Text style={[sc.body, { color: c.onSurfaceVariant }]}>{checkedLine(t, r)}</Text>
               </Row>
             ))}

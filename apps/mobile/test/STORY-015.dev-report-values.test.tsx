@@ -17,9 +17,15 @@ const noop = () => {};
 const value = { id: 'v1', name: 'LDL cholesterol', value: '142', unit: 'mg/dL', range: null, state: null, unverified: false, waiting: true, pageNo: 1, box: null } as unknown as ListedValue;
 const list = (inTrash: boolean) => render(<ReportValues status="ready" values={[value]} date="14 Jun 2026" inTrash={inTrash} onSee={noop} onRetry={noop} />);
 
+/** STORY-132: a row opens a sheet with what can be done; drawn here with that sheet open. */
+const chosen = vi.hoisted(() => ({ id: null as string | null }));
+vi.mock('react', async (load) => { const real = await load<typeof import('react')>(); return { ...real, useState: (init: unknown) => (init === null && chosen.id ? [chosen.id, () => {}] : real.useState(init)) }; });
+
 describe('STORY-015 report values and page entries on Android', () => {
   it('STORY-015 each value has "See on report", its hint names the test and date', () => {
+    chosen.id = 'v1';
     const html = list(false);
+    chosen.id = null;
     expect(pageText(html)).toContain('LDL cholesterol');
     expect(by(html, 'report-value-tocheck-v1')).toBeDefined();
     expect(String(by(html, 'report-value-see-v1')!.props.accessibilityHint)).toContain('LDL cholesterol');
@@ -35,6 +41,6 @@ describe('STORY-015 report values and page entries on Android', () => {
   it('STORY-015 one entry a page, in words', () => {
     const html = render(<PageEntries pages={3} onPage={noop} />);
     expect(elements(html).filter((e) => e.id?.startsWith('report-page-link-')).map((e) => e.id)).toEqual(['report-page-link-1', 'report-page-link-2', 'report-page-link-3']);
-    expect(pageText(html)).toContain('Page 3 of 3');
+    expect(by(html, 'report-page-link-3')!.props.accessibilityLabel).toBe('Page 3 of 3');
   });
 });

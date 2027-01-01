@@ -17,10 +17,14 @@ const { SummaryRegion } = await import('../src/summary/SummaryRegion.tsx');
 const { EmergencyCard, CardLists } = await import('../src/emergency/EmergencyCard.tsx');
 const { LookSizes } = await import('../src/regular-sizes.tsx');
 const { Text, fontFor, textFamily } = await import('../src/text.tsx');
-const { Button, TabBar, Title } = await import('../src/kit.tsx');
+const { Button, ScaleProvider, TabBar, Title } = await import('../src/kit.tsx');
 const { WithTabs } = await import('../src/WithTabs.tsx');
 const { PersonSheet } = await import('../src/person/PersonSheet.tsx');
 const { SettingsScreen } = await import('../src/SettingsScreen.tsx');
+const { SignInScreen } = await import('../src/SignInScreen.tsx');
+const { InviteScreen } = await import('../src/InviteScreens.tsx');
+const { LockScreen } = await import('../src/LockScreen.tsx');
+const { ReportValues } = await import('../src/reports/ReportValues.tsx');
 const { FONT_FILES } = await import('../plugins/with-fonts.ts');
 
 const i18n = createI18n({ locale: 'en-IN' }).instance;
@@ -210,5 +214,69 @@ describe('STORY-132 AC4 AC5 Settings and the parts (Android)', () => {
   it('STORY-132 AC3 the large title is 36, and 28 on a narrow phone', () => {
     const at = (width: number) => { win.width = width; return css(byId(render(<Title root testID="t">Trends</Title>), 't'))['font-size']; };
     expect([at(412), at(360)]).toEqual(['36px', '28px']);
+  });
+});
+
+describe('STORY-132 every result with a range keeps its bar (Android)', () => {
+  const many = summaryOf([high('PLT', '490000', '2026-12-12', '/uL', { ref_low: 150000, ref_high: 410000, ref_range_text: '150000 - 410000' }), lowv('HGB', '9', '2026-12-12', 'g/dL')]);
+  it.each([320, 360, 390, 400, 412])('STORY-132 AC6 at %i wide the bar of a long number stands beside it or, with no room, under it, and is never left out', (width) => {
+    win.width = width;
+    const html = render(<SummaryRegion view={{ kind: 'content', summary: many }} onOpenCard={noop} />);
+    for (const code of ['PLT', 'HGB']) expect(byId(html, `summary-rangeline-${code}`), code).not.toBeNull();
+  });
+  it('STORY-132 AC6 one report: the groups and rows of the paper, High and Low not moved up, a bar for each value with a range and a way in for each', () => {
+    const v = (id: string, code: string, value: string, low: number, high: number, state: string, y: number) => ({ id, code, name: code, value, unit: 'mg/dL', range: { kind: 'between', low, high, unit: 'mg/dL' }, limits: { low, high, refText: `${low} - ${high}` }, state, unverified: false, waiting: false, pageNo: 1, box: { x: 0, y, w: 1, h: 0.01 } });
+    const values = [v('glu', 'GLU_FASTING', '140', 70, 100, 'high', 0.5), v('hgb', 'HGB', '13', 12, 15, 'in_range', 0.1), v('plt', 'PLT', '245000', 150000, 410000, 'in_range', 0.2)];
+    for (const width of [320, 360, 412]) {
+      win.width = width;
+      const html = render(<ReportValues status="ready" values={values as never} date="12 Dec 2026" inTrash={false} onSee={noop} onRetry={noop} />);
+      expect(all(html, (e) => /^report-value-(glu|hgb|plt)$/.test(e.attrs['data-testid'] ?? '')).map((e) => [e.attrs['data-testid'], e.tag])).toEqual([['report-value-hgb', 'button'], ['report-value-plt', 'button'], ['report-value-glu', 'button']]);
+      for (const id of ['hgb', 'plt', 'glu']) expect(byId(html, `report-value-rangeline-${id}`), `${id} ${width}`).not.toBeNull();
+    }
+  });
+});
+
+describe('STORY-132 AC7 the large letters of the card (Android)', () => {
+  it.each([false, true])('STORY-132 AC7 the blood group is 92 high at normal text (Calm: %s), does not shrink, and stands in words under it', (calm) => {
+    const html = render(<EmergencyCard name="Asha Synthetic" about="Age 40" card={{ ...emptyCard(), bloodGroup: 'O+' }} calm={calm} />, calm);
+    const letter = all(html, (e) => text(e) === 'O' && css(e)['font-size'] === '92px');
+    expect(letter.length).toBeGreaterThan(0);
+    expect(text(byId(html, 'ec-blood-group'))).toContain('O positive');
+  });
+});
+
+describe('STORY-132 the app icon (Android)', () => {
+  it('STORY-132 AC8 the ring of the card on the card\'s green, and a one-colour ring for a tinted icon; 1024 wide', async () => {
+    const config = (await import('../app.config.ts')).default;
+    expect(config.android?.adaptiveIcon).toMatchObject({ backgroundColor: palettes.green.light.card });
+    for (const f of [config.icon, config.android?.adaptiveIcon?.foregroundImage, config.android?.adaptiveIcon?.monochromeImage]) {
+      const png = readFileSync(join(import.meta.dirname, '..', String(f)));
+      expect([png.readUInt32BE(16), png.readUInt32BE(20)], String(f)).toEqual([1024, 1024]);
+    }
+  });
+});
+
+describe('STORY-132 AC7 the pages before the app opens (Android)', () => {
+  const signin = () => render(<SignInScreen onContinueWithGoogle={noop} onUseInvite={noop} onOpenPrivacy={noop} />);
+  it('STORY-132 AC7 sign-in: the line, what we ask for directly above the Google button, which is ink and not the theme', () => {
+    const html = signin();
+    expect(pageText(html)).toContain("Your family's medical reports in one place.");
+    expect(pageText(html)).toMatch(/We ask only for your name, email and profile picture link\.\s*Continue with Google/);
+    expect(css(byId(html, 'signin-google'))['background-color']).toBe(palettes.green.light.ink);
+    expect(byId(html, 'signin-privacy-link')!.attrs['aria-label']).toBe('Privacy. Read how your data is used');
+  });
+  it('STORY-132 AC7 the blank card says nothing about anyone, and goes when large text on a short phone needs the room', () => {
+    const card = (html: string) => JSON.stringify(html).includes(palettes.green.light.cardSide);
+    expect(card(signin())).toBe(true);
+    Object.assign(win, { width: 320, height: 640, fontScale: 2 });
+    expect(card(signin())).toBe(false);
+    expect(pageText(render(<LockScreen onUnlock={noop} />))).toBe('Locked Use your fingerprint, face or phone PIN. Unlock');
+  });
+  it('STORY-132 AC7 the invite names the family once, with "Join" and "Not now"; Calm keeps its own lock page', () => {
+    const html = render(<InviteScreen preview={{ familyName: 'Rao', inviterFirstName: 'Asha', memberCount: 4 }} onJoin={noop} onNotNow={noop} onRetry={noop} />);
+    expect(pageText(html).split('Rao')).toHaveLength(2);
+    for (const id of ['invite-join', 'invite-not-now', 'invite-preview', 'invite-adult-only']) expect(byId(html, id), id).not.toBeNull();
+    const calm = renderToString(<I18nextProvider i18n={i18n}><LookSizes calm><ScaleProvider scale="calm"><LockScreen onUnlock={noop} /></ScaleProvider></LookSizes></I18nextProvider>);
+    expect(calm).not.toContain(palettes.green.light.cardSide);
   });
 });

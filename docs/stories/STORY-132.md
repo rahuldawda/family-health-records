@@ -24,5 +24,6 @@ Builds on STORY-129 (sizes) and uses the rule of STORY-130 (range bar).
 | `packages/ui/test/STORY-132.look-tokens.test.ts` | 1, 2, 3, 8 |
 | `packages/core/test/STORY-132.theme-choice.test.ts` | 4 |
 | `apps/web/test/STORY-132.look-css.test.ts` | 1, 2, 4, 8, 9 |
+| `apps/mobile/test/STORY-132.look.test.tsx` | 3 to 10 |
 
-Changed protected assertions: `docs/testing/s5-protected-amendments/amend-s132-new-look.mjs`.
+Changed protected assertions: `docs/testing/s5-protected-amendments/amend-s132-new-look.mjs` (unit tests; after amend-s129 and amend-s130) and `amend-s132-flows.mjs` (Android flows). Each has `--check`; the team lead applies them.

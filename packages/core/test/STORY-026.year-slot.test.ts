@@ -32,7 +32,7 @@ describe('STORY-026 chart text at a larger text size', () => {
     const normal = layoutChart(series, o);
     expect(layoutChart(series, { ...o, textScale: 1 }).plot).toEqual(normal.plot);
     const big = layoutChart(series, { ...o, textScale: 2 });
-    expect(big.plot.bottom).toBe(400 - (32 + 16));
+    expect(big.plot.bottom).toBe(400 - (2 * 12 + 16)); // the words of a Standard chart are 12 (STORY-129)
     expect(big.axis.width).toBeGreaterThan(normal.axis.width);
   });
 });

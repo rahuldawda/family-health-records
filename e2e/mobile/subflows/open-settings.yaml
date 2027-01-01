@@ -1,11 +1,16 @@
-# Standard look: Home has no "Settings" button (STORY-120 AC2): it is More, then Settings. Ends on the Settings screen. Calm keeps "Settings" in its top bar and does not use this.
+# Standard look: Home has no "Settings" button (STORY-120 AC2): it is the person's name at the top, then Settings in the sheet (STORY-132 AC10). Ends on the Settings screen, whose first part is the colours. Calm keeps "Settings" in its top bar and does not use this.
 appId: dev.fhr.app
 ---
 - tapOn:
-    id: tab-more
+    id: whose-button
+- scrollUntilVisible:
+    element:
+      id: more-settings
+    direction: DOWN
+    timeout: 20000
 - tapOn:
     id: more-settings
 - extendedWaitUntil:
     visible:
-      id: settings-look
+      id: appearance-palette-green
     timeout: 30000

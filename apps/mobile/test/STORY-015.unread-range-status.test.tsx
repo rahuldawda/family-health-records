@@ -19,7 +19,7 @@ const value = (o: Partial<ReviewValue> = {}): ReviewValue => ({ id: 'v-1', docum
 describe('STORY-015 a number beside a printed range the app cannot read (Android)', () => {
   it('STORY-015 the report page shows the value and the printed range, with no status', () => {
     const out = html(<ReportValues status="ready" values={listReportValues([value()])} date="14 Jun 2026" inTrash={false} onSee={noop} onRetry={noop} />);
-    expect(text(byId(out, 'report-value-value-v-1'))).toBe('182 mg/dL');
+    expect(text(byId(out, 'report-value-v-1'))).toContain('182 mg/dL'); // the number and its unit stand under each other in the look (STORY-132)
     expect(text(byId(out, 'report-value-range-v-1'))).toContain('Desirable');
     expect(byId(out, 'report-value-status-v-1')).toBeNull();
     expect(out).not.toContain('No range on report');

@@ -10,7 +10,7 @@ vi.mock('react', async (real) => ({
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }) }));
 vi.mock('react-native', async () => (await import('./helpers/rn-stub-s4.tsx')).reactNativeStub);
 vi.mock('react-native-safe-area-context', async () => (await import('./helpers/rn-stub-s4.tsx')).safeAreaStub);
-vi.mock('../src/kit.tsx', () => ({ Screen: 'Screen', BackButton: 'BackButton', Button: 'Button', Title: 'Title', Body: 'Body', useColors: () => ({}) }));
+vi.mock('../src/kit.tsx', () => ({ Screen: 'Screen', BackButton: 'BackButton', Button: 'Button', Title: 'Title', Body: 'Body', useColors: () => ({}), useScale: () => ({}) }));
 const { UseInviteScreen } = await import('../src/InviteScreens.tsx');
 const { inviteShareText } = await import('../src/invite-share.ts');
 

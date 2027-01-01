@@ -1,4 +1,4 @@
-# STORY-102 AC5, AC9, AC10, AC21 on Android: choose Warm and Dark, cold start, sign out, sign in as someone else.
+# STORY-102 AC5, AC9, AC10, AC21 on Android: choose Wine and Dark, cold start, sign out, sign in as someone else.
 # UNRUN (no emulator in the QA container). Driven by STORY-102-appearance.sh. Test-build-only state: id `appearance-state`, text "<colours>-<mode>-<resolved mode>" (AC6).
 # NOT COVERED here: AC17 (typed text in a form further back survives a mode change): the path to it is for the builder of C2 to name.
 appId: dev.fhr.app
@@ -12,20 +12,14 @@ tags:
     env:
       WHO: owner
 - runFlow: subflows/open-settings.yaml
+# Standard has the colours in Settings itself (STORY-132 AC4)
 - scrollUntilVisible:
     element:
-      id: settings-look
+      id: appearance-palette-wine
     direction: DOWN
     timeout: 20000
 - tapOn:
-    id: settings-look
-- scrollUntilVisible:
-    element:
-      id: appearance-palette-warm
-    direction: DOWN
-    timeout: 20000
-- tapOn:
-    id: appearance-palette-warm
+    id: appearance-palette-wine
 - scrollUntilVisible:
     element:
       id: appearance-mode-dark
@@ -35,7 +29,7 @@ tags:
     id: appearance-mode-dark
 - assertVisible:
     id: appearance-state
-    text: "warm-dark-dark"
+    text: "wine-dark-dark"
 # cold start keeps it
 - stopApp
 - launchApp
@@ -45,7 +39,7 @@ tags:
     timeout: 30000
 - assertVisible:
     id: appearance-state
-    text: "warm-dark-dark"
+    text: "wine-dark-dark"
 # sign out: the sign-in screen keeps it, and so does the next account (no clearState)
 - runFlow: subflows/open-settings.yaml
 - scrollUntilVisible:
@@ -61,7 +55,7 @@ tags:
     timeout: 30000
 - assertVisible:
     id: appearance-state
-    text: "warm-dark-dark"
+    text: "wine-dark-dark"
 - openLink: "fhr-e2e://identity?name=sister"
 - tapOn:
     id: signin-google
@@ -71,4 +65,4 @@ tags:
     timeout: 30000
 - assertVisible:
     id: appearance-state
-    text: "warm-dark-dark"
+    text: "wine-dark-dark"
