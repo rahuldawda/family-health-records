@@ -22,15 +22,17 @@ const GOOD = {
   B2_REGION: 'eu-central-003', B2_BACKUP_BUCKET: 'db-backups', BACKUP_AGE_RECIPIENTS: 'age1sample', VITE_STORAGE_ORIGINS: 'https://sampleaccount.r2.cloudflarestorage.com https://s3.eu-central-003.backblazeb2.com',
 };
 const secretsOf = (place) => Object.fromEntries(Object.entries(SECRETS).filter(([, p]) => p === place).map(([n]) => [n, 'sample-value']));
+const EVERY = [...Object.keys(VARIABLES), ...Object.keys(SECRETS), ...LATER, ...Object.keys(UNSET)];
+const NONE = [...LATER, ...Object.keys(UNSET)];
 const bad = (all) => all.filter((r) => r.bad).map((r) => `${r.name}: ${r.state}`);
 
 test('every setting in its place and form is good, in all three places', () => {
   assert.deepEqual(bad(rows('repository', words('repository', GOOD, secretsOf('repository')))), []);
-  for (const place of ['ops', 'production']) assert.deepEqual(bad(rows(place, words(place, GOOD, { ...secretsOf('repository'), ...secretsOf(place) }))), []);
+  for (const place of ['ops', 'production']) assert.deepEqual(bad(rows(place, words(place, GOOD, { ...secretsOf('repository'), ...secretsOf(place) }), NONE)), []);
 });
 test('nothing set: every variable and secret is missing, each in one place only', () => {
   assert.deepEqual(bad(rows('repository', words('repository', {}))), [...Object.keys(VARIABLES), 'PRIVACY_CONTACT_NAME', 'PRIVACY_CONTACT_EMAIL'].map((n) => `${n}: missing`));
-  for (const place of ['ops', 'production']) assert.deepEqual(bad(rows(place, words(place, {}))), Object.keys(secretsOf(place)).map((n) => `${n}: missing`));
+  for (const place of ['ops', 'production']) assert.deepEqual(bad(rows(place, words(place, {}), EVERY)), Object.keys(secretsOf(place)).map((n) => `${n}: missing`));
 });
 test('a wrong form is named', () => {
   const wrong = {
@@ -50,8 +52,18 @@ test('a setting in the wrong place is named, with where it goes', () => {
   const open = rows('repository', words('repository', GOOD, { ...secretsOf('repository'), SUPABASE_DB_PASSWORD: 'x' }));
   assert.deepEqual(bad(open), ['SUPABASE_DB_PASSWORD: wrong place']);
   assert.match(open.find((r) => r.bad).hint, /environment production/);
-  assert.deepEqual(bad(rows('ops', words('ops', GOOD, secretsOf('ops')), ['B2_REGION'])), ['B2_REGION: wrong place']);
-  assert.deepEqual(bad(rows('ops', words('ops', { ...GOOD, B2_REGION: '' }, secretsOf('ops')), ['B2_REGION'])), []);
+});
+test('a setting inside an environment that belongs elsewhere, or replaces a good one, is named', () => {
+  const name = Object.fromEntries([['PRIVACY_CONTACT_NAME', 'x']]);
+  const ops = (vars, secrets, missing) => bad(rows('ops', words('ops', vars, { ...secretsOf('ops'), ...secrets }), missing));
+  assert.deepEqual(ops(GOOD, {}, ['B2_REGION']), ['B2_REGION: wrong place']);
+  assert.deepEqual(ops({ ...GOOD, B2_REGION: '' }, {}, ['B2_REGION']), []);
+  assert.deepEqual(ops(GOOD, { SUPABASE_DB_PASSWORD: 'x', ...name }, ['SUPABASE_DB_PASSWORD', 'PRIVACY_CONTACT_NAME']), ['PRIVACY_CONTACT_NAME', 'SUPABASE_DB_PASSWORD'].map((n) => `${n}: wrong place`));
+  assert.deepEqual(ops(GOOD, { R2_USAGE_ACCESS_KEY_ID: 'x' }, ['R2_USAGE_ACCESS_KEY_ID']), ['R2_USAGE_ACCESS_KEY_ID: must not be set']);
+  assert.deepEqual(ops({ ...GOOD, BACKUP_AGE_RECIPIENTS: 'AGE-SECRET-KEY-1SAMPLE' }, {}, []), ['BACKUP_AGE_RECIPIENTS: wrong place']);
+  // named once, by the first job, when it is a repository secret
+  assert.deepEqual(ops(GOOD, { SUPABASE_DB_PASSWORD: 'x' }, []), []);
+  assert.deepEqual(ops(GOOD, {}, undefined), ['the answer of the first job: not known']);
 });
 test('a setting that must stay unset is named', () => {
   for (const [name, kind] of Object.entries(UNSET)) {
@@ -60,7 +72,7 @@ test('a setting that must stay unset is named', () => {
   }
 });
 test('a name that the workflow did not check is never called good', () => {
-  assert.ok(rows('ops', {}).every((r) => r.bad && r.state === 'not checked'));
+  assert.ok(rows('ops', {}, []).every((r) => r.bad && r.state === 'not checked'));
   assert.ok(rows('repository', {}).filter((r) => !LATER.includes(r.name)).every((r) => r.bad));
 });
 test('every owner setting that a workflow reads is in the lists, and each secret in the environment of the job that reads it', () => {
@@ -77,24 +89,120 @@ test('every owner setting that a workflow reads is in the lists, and each secret
   }
   assert.deepEqual([...known.vars, ...known.secrets].filter((n) => !used.has(n)), []);
 });
-test('no value can reach the log: every setting stands inside an expression whose only answers are the three words', () => {
-  let seen = 0;
-  for (const line of WORKFLOW.split('\n').filter((l) => /\b(vars|secrets)\b/.test(l) && !/^ {6,8}(- )?name: [\w ,]+$/.test(l) && !l.trim().startsWith('#'))) {
-    const m = /^ {10}CHECK_([A-Z0-9_]+): \$\{\{ (.+) \}\}$/.exec(line);
-    assert.ok(m, line);
-    seen += 1;
-    if (/\bsecrets\b/.test(line)) assert.equal(m[2], `secrets.${m[1]} != '' && 'set' || 'missing'`);
-    else {
-      assert.ok(m[2] === `vars.${m[1]} != '' && 'set' || 'missing'` || (m[2].startsWith(`vars.${m[1]} == '' && 'missing' || `) && m[2].endsWith(` && 'set' || 'format'`)), line);
-      // between the first and the last word only true-or-false parts, joined by &&
-      if (m[2].endsWith("'format'")) for (const part of m[2].split(" && 'missing' || ")[1].split(" && 'set' || ")[0].split(' && ')) assert.match(part, /^(!?(startsWith|endsWith|contains)\(.+\)|vars\.\w+ == ('[^']+'|format\(.+\)|vars\.\w+))$/);
-    }
-  }
-  assert.ok(seen > 50);
+// What each form is, word for word. A change here needs the security review of the workflow.
+const FORMS = {
+  SUPABASE_URL: "startsWith(vars.SUPABASE_URL, 'https://') && endsWith(vars.SUPABASE_URL, '.supabase.co') && !contains(vars.SUPABASE_URL, ' ')",
+  SUPABASE_PUBLISHABLE_KEY: "startsWith(vars.SUPABASE_PUBLISHABLE_KEY, 'sb_publishable_') && !contains(vars.SUPABASE_PUBLISHABLE_KEY, ' ')",
+  SUPABASE_PROJECT_REF: "vars.SUPABASE_URL == format('https://{0}.supabase.co', vars.SUPABASE_PROJECT_REF) && !contains(vars.SUPABASE_PROJECT_REF, ' ')",
+  WEB_ORIGIN: "vars.WEB_ORIGIN == 'https://fhr-web.pages.dev'",
+  GOOGLE_WEB_CLIENT_ID: "endsWith(vars.GOOGLE_WEB_CLIENT_ID, '.apps.googleusercontent.com') && !contains(vars.GOOGLE_WEB_CLIENT_ID, '/') && !contains(vars.GOOGLE_WEB_CLIENT_ID, ' ')",
+  PAGES_PROJECT_NAME: "vars.PAGES_PROJECT_NAME == 'fhr-web'",
+  CLOUDFLARE_ACCOUNT_ID: "!contains(vars.CLOUDFLARE_ACCOUNT_ID, '/') && !contains(vars.CLOUDFLARE_ACCOUNT_ID, '.') && !contains(vars.CLOUDFLARE_ACCOUNT_ID, ' ')",
+  B2_S3_ENDPOINT: "startsWith(vars.B2_S3_ENDPOINT, 'https://s3.eu-') && endsWith(vars.B2_S3_ENDPOINT, '.backblazeb2.com') && !contains(vars.B2_S3_ENDPOINT, ' ')",
+  B2_REGION: "vars.B2_S3_ENDPOINT == format('https://s3.{0}.backblazeb2.com', vars.B2_REGION) && !contains(vars.B2_REGION, ' ')",
+  B2_BACKUP_BUCKET: "vars.B2_BACKUP_BUCKET == 'db-backups'",
+  BACKUP_AGE_RECIPIENTS: "startsWith(vars.BACKUP_AGE_RECIPIENTS, 'age1') && !contains(vars.BACKUP_AGE_RECIPIENTS, 'SECRET') && !contains(vars.BACKUP_AGE_RECIPIENTS, ' ')",
+  VITE_STORAGE_ORIGINS: "contains(vars.VITE_STORAGE_ORIGINS, format('https://{0}.r2.cloudflarestorage.com', vars.CLOUDFLARE_ACCOUNT_ID)) && contains(vars.VITE_STORAGE_ORIGINS, vars.B2_S3_ENDPOINT) && !contains(vars.VITE_STORAGE_ORIGINS, '.com/')",
+};
+// The workflow without its comment lines and its checks, word for word: triggers, permissions, environments, pinned actions, and what runs.
+const SKELETON = String.raw`name: settings-check
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: settings-check
+  cancel-in-progress: true
+
+jobs:
+  repository:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read # the rules of the environments
+    outputs:
+      missing: << steps.check.outputs.missing >>
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/ci
+            .nvmrc
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - id: check
+        name: Repository variables, repository secrets, locks
+        env:
+          GITHUB_TOKEN: << github.token >>
+<checks>
+        run: node scripts/ci/settings-check.mjs repository
+
+  ops:
+    needs: repository
+    if: << !cancelled() && github.ref == 'refs/heads/main' >>
+    environment: ops
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/ci
+            .nvmrc
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - name: Secrets of the environment ops
+        env:
+          REPOSITORY_MISSING: << needs.repository.outputs.missing >>
+<checks>
+        run: node scripts/ci/settings-check.mjs ops
+
+  production:
+    needs: repository
+    if: << !cancelled() && github.ref == 'refs/heads/main' >>
+    environment: production
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/ci
+            .nvmrc
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - name: Secrets of the environment production
+        env:
+          REPOSITORY_MISSING: << needs.repository.outputs.missing >>
+<checks>
+        run: node scripts/ci/settings-check.mjs production
+`.replaceAll('<<', '${{').replaceAll('>>', '}}');
+test('no value can reach the log: the workflow is exactly what was reviewed, and each setting gives one of three words', () => {
+  const plain = (name, kind) => `${kind}.${name} != '' && 'set' || 'missing'`;
+  const expected = [
+    ...Object.keys(VARIABLES).map((n) => [n, `vars.${n} == '' && 'missing' || ${FORMS[n]} && 'set' || 'format'`]),
+    ...LATER.map((n) => [n, plain(n, 'vars')]), ...Object.entries(UNSET).filter(([, k]) => k === 'variable').map(([n]) => [n, plain(n, 'vars')]),
+    ...Object.keys(SECRETS).map((n) => [n, plain(n, 'secrets')]), ...Object.entries(UNSET).filter(([, k]) => k === 'secret').map(([n]) => [n, plain(n, 'secrets')]),
+  ].map(([n, e]) => `          CHECK_${n}: $\u007b{ ${e} }}\n`).join('');
+  assert.equal(WORKFLOW.split('\n').filter((l) => !/^ *#/.test(l)).join('\n'), SKELETON.replaceAll('<checks>\n', () => expected));
+  assert.ok(WORKFLOW.split('\n').filter((l) => /^ *#/.test(l)).every((l) => !l.includes('${{')), 'an expression in a comment line');
+  // each part is true or false, so no part can itself be the answer
+  for (const form of Object.values(FORMS)) for (const part of form.split(' && ')) assert.match(part, /^(!?(startsWith|endsWith|contains)\(.+\)|vars\.\w+ == ('[^']+'|format\(.+\)))$/);
   for (const name of SIGNING) assert.ok(!WORKFLOW.includes(name), name);
-  assert.doesNotMatch(WORKFLOW, /toJSON|set -x|upload-artifact|pull_request|schedule/);
-  assert.match(WORKFLOW, /^on:\n {2}workflow_dispatch:\n\npermissions: \{\}$/m);
-  for (const name of ['repository', 'ops', 'production']) assert.match(job(name), /^ {4}if: .*github\.ref == 'refs\/heads\/main'/m);
 });
 test('the locks: only main, your approval, no skipping', () => {
   const policy = { deployment_branch_policy: { protected_branches: false, custom_branch_policies: true } };
@@ -107,7 +215,7 @@ test('the locks: only main, your approval, no skipping', () => {
   assert.equal(protection('production', { ...policy, ...reviewers }, main).at(-1).state, 'not known');
 });
 test('the script ends red with the names, and prints the table', () => {
-  const run = (env) => spawnSync(process.execPath, [new URL('settings-check.mjs', import.meta.url).pathname, 'ops'], { env: { PATH: process.env.PATH, ...env }, encoding: 'utf8' });
+  const run = (env) => spawnSync(process.execPath, [new URL('settings-check.mjs', import.meta.url).pathname, 'ops'], { env: { PATH: process.env.PATH, REPOSITORY_MISSING: `names:${NONE.join(' ')}`, ...env }, encoding: 'utf8' });
   const ok = run(words('ops', GOOD, secretsOf('ops')));
   assert.equal(ok.status, 0);
   assert.match(ok.stdout, /\| JOB_SECRET \| secret \| ✅ set \|/);

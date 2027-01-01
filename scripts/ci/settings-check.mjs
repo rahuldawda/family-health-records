@@ -19,31 +19,43 @@ export const VARIABLES = {
   VITE_STORAGE_ORIGINS: 'https://<account id>.r2.cloudflarestorage.com, one space, then the same text as B2_S3_ENDPOINT',
 };
 /** Secret -> the one place it belongs. */
-export const SECRETS = {
-  PRIVACY_CONTACT_NAME: 'repository', PRIVACY_CONTACT_EMAIL: 'repository',
-  JOB_SECRET: 'ops', SUPABASE_DB_POOLER_URL: 'ops', B2_BACKUP_KEY_ID: 'ops', B2_BACKUP_APPLICATION_KEY: 'ops', B2_USAGE_KEY_ID: 'ops', B2_USAGE_APPLICATION_KEY: 'ops',
-  SUPABASE_ACCESS_TOKEN: 'production', SUPABASE_DB_PASSWORD: 'production', CLOUDFLARE_API_TOKEN: 'production',
-};
+export const SECRETS = Object.fromEntries(Object.entries({
+  repository: ['PRIVACY_CONTACT_NAME', 'PRIVACY_CONTACT_EMAIL'],
+  ops: ['JOB_SECRET', 'SUPABASE_DB_POOLER_URL', 'B2_BACKUP_KEY_ID', 'B2_BACKUP_APPLICATION_KEY', 'B2_USAGE_KEY_ID', 'B2_USAGE_APPLICATION_KEY'],
+  production: ['SUPABASE_ACCESS_TOKEN', 'SUPABASE_DB_PASSWORD', 'CLOUDFLARE_API_TOKEN'],
+}).flatMap(([place, names]) => names.map((name) => [name, place])));
 /** The signing secrets: only release.yml may name them in a workflow (STORY-089 AC2), so `gh secret list --env production` shows those. */
 export const SIGNING = ['ANDROID_KEYSTORE_BASE64', 'ANDROID_KEYSTORE_PASSWORD', 'ANDROID_KEY_ALIAS', 'ANDROID_KEY_PASSWORD'];
 /** Not needed yet (group 7). */
 export const LATER = ['ANDROID_APP_LINK_CERT_SHA256'];
 /** Must stay unset (group 6 step 6): an R2 read key could download every report. */
 export const UNSET = { R2_ACCOUNT_ID: 'variable', R2_BUCKET: 'variable', B2_DOCS_BUCKET: 'variable', R2_PUBLIC_BASE_URL: 'variable', R2_USAGE_ACCESS_KEY_ID: 'secret', R2_USAGE_SECRET_ACCESS_KEY: 'secret' };
+const ALL = [...Object.keys(VARIABLES), ...Object.keys(SECRETS), ...LATER, ...Object.keys(UNSET)];
 export const SCOPES = ['repository', 'ops', 'production'];
 
-/** The rows of one place: { name, kind, state, bad, hint }. `missing`: the repository variables that the first job found missing. */
-export function rows(scope, env, missing = []) {
+const LEAKED = ' If a secret key was ever in it, it may have been shown in a log: make a new one.';
+
+/** The rows of one place: { name, kind, state, bad, hint }. `missing`: every name that the first job did not find; undefined when that job gave no answer. */
+export function rows(scope, env, missing) {
   const word = (name) => { const w = env[`CHECK_${name}`]; return w === 'set' || w === 'missing' || w === 'format' ? w : 'not checked'; };
   const row = (name, kind, state, bad, hint = '') => ({ name, kind, state, bad, hint });
   const wanted = (name, kind, hint) => {
     const w = word(name);
-    return w === 'set' ? row(name, kind, 'set', false) : w === 'format' ? row(name, kind, 'wrong format', true, `It should be: ${hint}`) : row(name, kind, w, true);
+    return w === 'set' ? row(name, kind, 'set', false) : w === 'format' ? row(name, kind, 'wrong format', true, `It should be: ${hint}.${LEAKED}`) : row(name, kind, w, true);
   };
   const secrets = Object.entries(SECRETS).filter(([, place]) => place === scope).map(([name]) => wanted(name, 'secret', ''));
   if (scope !== 'repository') {
-    const inside = missing.filter((name) => Object.hasOwn(VARIABLES, name) && word(name) !== 'missing');
-    return [...secrets, ...inside.map((name) => row(name, 'variable', 'wrong place', true, `It is in the environment ${scope}. Add it as a repository variable and delete it here.`))];
+    if (!missing) return [...secrets, row('the answer of the first job', 'job', 'not known', true, 'Look at the job "repository" first.')];
+    // found here but not by the first job: it stands in this environment
+    const inside = (name) => missing.includes(name) && word(name) !== 'missing';
+    const misplaced = (name, kind, place) => row(name, kind, word(name) === 'not checked' ? 'not checked' : 'wrong place', true, `It is in the environment ${scope}. Put it in ${place} and delete it here.`);
+    return [
+      ...secrets,
+      ...Object.entries(SECRETS).filter(([name, place]) => place !== scope && inside(name)).map(([name, place]) => misplaced(name, 'secret', place === 'repository' ? 'the repository secrets' : `the environment ${place}`)),
+      // one that the first job found good and that is not good here is replaced by one of this environment
+      ...[...Object.keys(VARIABLES), ...LATER].filter((name) => inside(name) || (!missing.includes(name) && word(name) === 'format')).map((name) => misplaced(name, 'variable', 'the repository variables')),
+      ...Object.entries(UNSET).filter(([name]) => inside(name)).map(([name, kind]) => row(name, kind, 'must not be set', true, `Delete it from the environment ${scope} (group 6 step 6).`)),
+    ];
   }
   return [
     ...Object.entries(VARIABLES).map(([name, hint]) => wanted(name, 'variable', hint)), ...secrets,
@@ -96,12 +108,12 @@ async function locks(env, get = fetch) {
 if (import.meta.main) {
   const scope = process.argv[2];
   if (!SCOPES.includes(scope)) { console.error(`usage: settings-check.mjs ${SCOPES.join('|')}`); process.exit(2); }
-  const all = [...rows(scope, process.env, (process.env.REPOSITORY_MISSING ?? '').split(' ').filter(Boolean)), ...(scope === 'repository' ? await locks(process.env) : [])];
+  const all = [...rows(scope, process.env, process.env.REPOSITORY_MISSING?.startsWith('names:') ? process.env.REPOSITORY_MISSING.slice(6).split(' ').filter(Boolean) : undefined), ...(scope === 'repository' ? await locks(process.env) : [])];
   const note = scope === 'production' ? `\nNot checked here: ${SIGNING.join(', ')}. See them with "gh secret list --env production".\n` : '';
   const text = table(scope === 'repository' ? 'The repository, and the locks of the environments' : `The environment ${scope}`, all) + note;
   console.log(text);
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, text);
-  if (scope === 'repository' && process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `missing=${all.filter((r) => r.kind === 'variable' && r.state === 'missing').map((r) => r.name).join(' ')}\n`);
+  if (scope === 'repository' && process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `missing=names:${ALL.filter((name) => process.env[`CHECK_${name}`] === 'missing').join(' ')}\n`);
   const bad = all.filter((r) => r.bad);
   if (bad.length) { console.error(`::error title=Settings still to do (${scope})::${bad.map((r) => `${r.name}: ${r.state}`).join('; ')}`); process.exit(1); }
 }
