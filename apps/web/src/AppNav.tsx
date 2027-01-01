@@ -14,7 +14,7 @@ const ICON = {
 const tabFace = (icon: keyof typeof ICON, label: string) => (
   <>
     <span className="appnav-icon"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path d={ICON[icon]} fill="currentColor" /></svg></span>
-    <span>{label}</span>
+    <span data-word={label}>{label}</span>
   </>
 );
 

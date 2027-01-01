@@ -107,6 +107,7 @@ for (const look of LOOKS) {
       const paths = ['/', '/reports', '/trends', '/family', '/emergency', '/values-to-check', '/settings', '/settings/privacy', '/settings/look', '/settings/about', '/settings/privacy/download', ...(look === 'standard' ? ['/more', '/activity', '/family/invite'] : [])];
       for (const icons of [false, true]) {
         if (icons) await T(page, 'sidebar-toggle').click();
+        const widths = new Set<number>(); // the current word is bold, and that changes nothing
         for (const path of paths) {
           await page.goto(path);
           await expect(T(page, 'sidebar-toggle')).toBeVisible();
@@ -117,7 +118,9 @@ for (const look of LOOKS) {
             return Math.round(words.getBoundingClientRect().left - document.querySelector('.sidebar')!.getBoundingClientRect().right);
           });
           await expect.poll(edge, { message: `${path} with ${icons ? 'icons' : 'words'}` }).toBe(16);
+          widths.add(Math.round((await page.locator('.sidebar').boundingBox())!.width));
         }
+        expect([...widths], 'one width on every page').toHaveLength(1);
       }
     });
   });

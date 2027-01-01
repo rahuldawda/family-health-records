@@ -39,9 +39,12 @@ export function Sidebar({ account, off = false, children }: { account?: SidebarA
     setTip({ words: at.getAttribute('data-tip') ?? at.textContent ?? '', top: Math.round(r.top - b.top + r.height / 2), left: Math.floor(r.right - b.left) - 1 }); // one pixel over the button: no gap between the two for the pointer
   };
   const overTip = (el: EventTarget | null) => el instanceof Element && el.closest('.side-tip') !== null;
-  const onPointerOver = (e: ReactPointerEvent) => { if (e.pointerType !== 'touch' && !overTip(e.target)) tipFor(e.target as Element); };
-  // The pointer has left the sidebar: a button that has the keyboard's focus keeps its tip.
+  // The pointer is on no button (it has left, or the sidebar has changed under it): a button that has the keyboard's focus keeps its tip.
   const onPointerLeave = () => { const at = document.activeElement; tipFor(at && box.current?.contains(at) && at.matches(':focus-visible') ? at : null); };
+  const onPointerOver = (e: ReactPointerEvent) => {
+    if (e.pointerType === 'touch' || overTip(e.target)) return;
+    if ((e.target as Element).closest(TIP_FOR)) tipFor(e.target as Element); else onPointerLeave();
+  };
   const onFocus = (e: FocusEvent) => { if (e.target.matches(':focus-visible')) tipFor(e.target); };
 
   useEffect(() => {

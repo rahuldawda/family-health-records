@@ -33,6 +33,8 @@ Tests: sidebar = `apps/web/test/STORY-121.sidebar.test.tsx`; words = `apps/web/t
 - "Hide words", not "Hide names": in this app "names" are people.
 - The sidebar has no fixed width. Standard: `@media (min-width: 48rem)`; Calm: `@container calm`, as the tabs. What only the sidebar needs is not in the page at all below 48 rem.
 - `apps/web/test/STORY-073.calm-shell.test.tsx` (protected) says that the Calm shell has no element with `aria-expanded`. It passes, because it draws the page without a window, as on a phone. On a wide screen there are now two (the button and the account), which the owner asked for; the navigation itself still has exactly three entries.
+- Two other protected browser tests need a change because of the sidebar: `docs/testing/s5-protected-amendments/amend-121-sidebar.mjs` has both (how the large-text test finds the sidebar; where the invite test looks for the owner's name).
+- Every word in the sidebar keeps the room it needs in bold, so the sidebar has the same width on every page.
 
 ## Out of scope
 Dropping "More" on wide screens (the owner decides); the steps of adding a report and the pages before Home, which have no sidebar; the sidebar on Android.

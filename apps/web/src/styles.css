@@ -222,7 +222,7 @@ a.btn-link { display: flex; align-items: center; justify-content: center; text-d
    navigation (or of the icon): no fixed number, so any font and text size fit. The account's name and the button's words wrap inside that width and never widen it. Nothing moves or fades. */
 .sidebar, .no-box { display: contents; }
 .side-toggle, .side-account, .side-tip { display: none; }
-.side-toggle, .side-account-button { box-sizing: border-box; align-items: center; gap: var(--space-2); width: calc(100% - 2 * var(--space-1)); margin: var(--space-1); padding: var(--space-1) var(--space-2); font: inherit; font-size: var(--type-body-small-size); line-height: var(--type-label-line); text-align: start; color: var(--color-on-surface-variant); background: transparent; border: 0; border-radius: var(--radius-md); cursor: pointer; }
+.side-toggle, .side-account-button { box-sizing: border-box; align-items: center; gap: var(--space-1); width: calc(100% - 2 * var(--space-1)); margin: var(--space-1); padding: var(--space-1); font: inherit; font-size: var(--type-body-small-size); line-height: var(--type-label-line); text-align: start; color: var(--color-on-surface-variant); background: transparent; border: 0; border-radius: var(--radius-md); cursor: pointer; }
 .side-toggle { flex: none; min-height: var(--size-target); }
 .side-icon { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 40px; }
 .side-words { flex: 1; width: 0; min-width: 0; overflow-wrap: anywhere; }
@@ -251,10 +251,13 @@ a.btn-link { display: flex; align-items: center; justify-content: center; text-d
   .has-nav .side-account, .has-nav .side-tip { display: block; }
   /* In a short window the four rows scroll; the button above and the account below stay. */
   .appnav { position: static; z-index: auto; flex: 1 1 auto; min-height: 0; overflow: hidden auto; scrollbar-width: thin; display: flex; flex-direction: column; padding: 0 var(--space-1); background: none; border-top: 0; }
-  .appnav-item { position: relative; flex: none; flex-direction: row; justify-content: flex-start; gap: var(--space-2); padding: var(--space-1) var(--space-2); border-radius: var(--radius-md); }
+  .appnav-item { position: relative; flex: none; flex-direction: row; justify-content: flex-start; gap: var(--space-1); padding: var(--space-1); border-radius: var(--radius-md); }
   .appnav-item:hover { background: var(--color-surface-container-high); }
   .appnav-item:focus-visible { outline-offset: calc(-1 * var(--focus-width)); }
   .appnav-icon { padding: var(--space-1) var(--space-2); }
+  /* The current word is bold: each word keeps the room of its bold form, so the sidebar is as wide on every page. */
+  .appnav-item > span:last-child::after { content: attr(data-word); content: attr(data-word) / ''; display: block; height: 0; overflow: hidden; visibility: hidden; font-weight: 700; }
+  .has-nav > .sidebar[data-small] .appnav-item, .has-nav > .sidebar[data-small] .side-toggle, .has-nav > .sidebar[data-small] .side-account-button { padding-inline: var(--space-2); }
   .has-nav > .sidebar[data-small] .appnav-item > span:last-child, .has-nav > .sidebar[data-small] .side-words { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   /* Without its word the current page also has a ring, so that it is not told by colour alone. */
   .has-nav > .sidebar[data-small] .appnav-item[aria-current='page'] .appnav-icon { box-shadow: inset 0 0 0 2px var(--color-primary); }
@@ -400,7 +403,7 @@ html[data-ui-mode='calm'] [data-ui-scale='standard'] .btn { min-height: 56px; fo
   .calm-frame > .sidebar[data-open] { z-index: 21; }
   .calm-frame .side-toggle { display: flex; }
   .calm-frame .side-account, .calm-frame .side-tip { display: block; }
-  .calm-frame .side-toggle, .calm-frame .side-account-button { min-height: 72px; padding-inline: var(--space-3); font-size: var(--type-calm-label-size); line-height: var(--type-calm-label-line); }
+  .calm-frame .side-toggle, .calm-frame .side-account-button { min-height: 72px; gap: var(--space-2); padding-inline: var(--space-3); font-size: var(--type-calm-label-size); line-height: var(--type-calm-label-line); }
   .calm-frame .side-account-button { min-height: max(72px, calc(2 * var(--type-calm-label-line) + 2 * var(--space-1))); }
   .calm-frame .side-icon { width: 32px; }
   .calm-frame .side-tip span { font-size: var(--type-calm-label-size); }
@@ -415,6 +418,7 @@ html[data-ui-mode='calm'] [data-ui-scale='standard'] .btn { min-height: 56px; fo
   .calm-tab-link::after { display: block; }
   .calm-tab-link[aria-current='page'] { border-color: transparent; background: var(--color-primary-container); font-weight: 700; }
   .calm-tab-link:focus-visible { outline-offset: calc(-1 * var(--focus-width)); }
+  .calm-tab-link span + span::after { content: attr(data-word); content: attr(data-word) / ''; display: block; height: 0; overflow: hidden; visibility: hidden; font-weight: 700; }
   .calm-frame > .sidebar[data-small] .calm-tab-link { justify-content: center; }
   .calm-frame > .sidebar[data-small] .calm-tab-link span + span, .calm-frame > .sidebar[data-small] .side-words { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   /* no room for the tick: the current page has a thick ring instead, so that it is not told by colour alone */

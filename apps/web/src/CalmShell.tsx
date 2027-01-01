@@ -25,7 +25,7 @@ function Tabs({ tab: on }: { tab?: CalmTabName | undefined }) {
     <nav className="calm-tabs" aria-label={t('calm.tab.nav')}>
       {tabs.map(([tab, label]) => (
         <a key={tab} className="calm-tab-link" href={PATH[tab]} data-testid={`calm-tab-${tab}`} aria-current={on === tab ? 'page' : undefined} onClick={onLinkClick(PATH[tab])}>
-          <span className="calm-tab-icon"><Icon d={ICON[tab]} /></span><span data-testid={tab === 'reports' ? 'nav-reports' : undefined}>{label}</span>
+          <span className="calm-tab-icon"><Icon d={ICON[tab]} /></span><span data-word={label} data-testid={tab === 'reports' ? 'nav-reports' : undefined}>{label}</span>
         </a>
       ))}
     </nav>

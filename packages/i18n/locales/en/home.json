@@ -10,7 +10,7 @@
     "show": "Show words",
     "account": "Your account",
     "accountOf": "{{name}}, your account",
-    "accountAfter": ", your account"
+    "accountAfter": "your account"
   },
   "settings": {
     "title": "Settings",
