@@ -1,7 +1,7 @@
 // The phone's text size for everything inside the app's window (app/index.tsx). A new text size no longer makes the screen anew (plugins/with-font-scale.ts), so what was decided from a drawn line has to follow it.
 // A context, so that a screen can be drawn without it in tests: then it is 1 (normal).
 import { createContext, useContext, useState, type ReactNode } from 'react';
-import { useWindowDimensions, type TextLayoutEvent } from 'react-native';
+import { Text, useWindowDimensions, type TextLayoutEvent, type TextProps } from 'react-native';
 import { wordSplit } from './review/word-split.ts';
 
 const TextScale = createContext(1);
@@ -27,4 +27,9 @@ export function useWordCut(text: string) {
  */
 export function useWordsRoom(points: number) {
   return { flexGrow: 1, width: points * useContext(TextScale), maxWidth: '100%' } as const;
+}
+
+/** A Text with that room, for a screen that cannot ask for it itself. */
+export function RoomyText({ points, style, ...rest }: TextProps & { points: number }) {
+  return <Text {...rest} style={[style, useWordsRoom(points)]} />;
 }

@@ -40,7 +40,7 @@ export function AppearanceGroups({ calm }: { calm: boolean }) {
     <Pressable
       key={value} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={words} testID={`appearance-${group}-${value}`} {...stillPress(pick)}
       // the preview moves under the words when the text is large
-      style={{ minHeight: calm ? 72 : 56, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', paddingVertical: space[3], borderTopWidth: first ? 0 : 1, borderTopColor: c.outlineVariant }}
+      style={{ minHeight: calm ? 72 : 56, flexDirection: 'row', flexWrap: 'wrap', rowGap: space[2], alignItems: 'center', paddingVertical: space[3], borderTopWidth: first ? 0 : 1, borderTopColor: c.outlineVariant }}
     >
       <View style={{ ...words120, width: words120.width + mark + space[3], flexDirection: 'row', alignItems: 'center' }}>
         <View importantForAccessibility="no" style={{ width: mark, height: mark, marginRight: space[3], borderRadius: radius.full, borderWidth: 2, borderColor: on ? c.primary : c.outline, alignItems: 'center', justifyContent: 'center' }}>

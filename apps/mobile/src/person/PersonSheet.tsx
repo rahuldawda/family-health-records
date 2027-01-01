@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { goneDismissMs, type ChoicePerson } from '@fhr/core';
 import { radius, space, size } from '@fhr/ui';
 import { Group, useColors } from '../kit.tsx';
+import { RoomyText } from '../text-scale.tsx';
 import { usePersonButtonHeight } from './button-height.ts';
 
 export interface PersonSheetProps {
@@ -67,8 +68,8 @@ export function PersonSheet(p: PersonSheetProps) {
     <Modal transparent animationType="slide" visible onRequestClose={p.onClose}>
       <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: c.scrim }}>
         <View testID="whose-sheet" accessibilityViewIsModal accessibilityLabel={t('person.sheet.title')} style={{ backgroundColor: c.surface, padding: space[4], borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, maxHeight: '90%' }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-            <Text accessibilityRole="header" testID="whose-title" style={[body, { flex: 1, fontSize: 22, lineHeight: 30, fontWeight: '700' }]}>{t('person.sheet.title')}</Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end' }}>
+            <RoomyText points={22 * 4.5} accessibilityRole="header" testID="whose-title" style={[body, { fontSize: 22, lineHeight: 30, fontWeight: '700' }]}>{t('person.sheet.title')}</RoomyText>
             <Pressable testID="whose-close" accessibilityRole="button" accessibilityLabel={t('person.sheet.close')} onPress={p.onClose} style={{ minHeight: size.target, minWidth: size.target, justifyContent: 'center', paddingHorizontal: space[3] }}>
               <Text style={[body, { color: c.primary }]}>{t('person.sheet.close')}</Text>
             </Pressable>
@@ -161,8 +162,8 @@ export function WhoseGone({ onDismiss, calm = false, ms }: { onDismiss: () => vo
     return () => { live = false; if (timer) clearTimeout(timer); };
   }, [ms]);
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', padding: space[3], borderRadius: radius.md, backgroundColor: c.primaryContainer }}>
-      <Text testID="whose-gone" accessibilityRole="alert" accessibilityLiveRegion="polite" style={{ flex: 1, color: c.onPrimaryContainer, fontSize: calm ? 22 : 18, lineHeight: calm ? 30 : 26 }}>{t('person.gone')}</Text>
+    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', flexWrap: 'wrap', padding: space[3], borderRadius: radius.md, backgroundColor: c.primaryContainer }}>
+      <RoomyText points={(calm ? 22 : 18) * 8} testID="whose-gone" accessibilityRole="alert" accessibilityLiveRegion="polite" style={{ color: c.onPrimaryContainer, fontSize: calm ? 22 : 18, lineHeight: calm ? 30 : 26 }}>{t('person.gone')}</RoomyText>
       <Pressable testID="whose-gone-dismiss" accessibilityRole="button" accessibilityLabel={t('common.dismiss')} onPress={onDismiss} style={{ minHeight: calm ? size.targetCalm : size.target, minWidth: size.target, justifyContent: 'center', paddingHorizontal: space[3] }}>
         <Text style={{ color: c.onPrimaryContainer, textDecorationLine: 'underline', fontSize: calm ? 22 : 18 }}>{t('common.dismiss')}</Text>
       </Pressable>
