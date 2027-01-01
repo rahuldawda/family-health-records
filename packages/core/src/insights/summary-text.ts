@@ -102,7 +102,20 @@ export function newerSpoken(card: Pick<SummaryCard, 'newer'>, env: TextEnv = eng
 
 export function cardLabel(card: SummaryCard, env: TextEnv = englishEnv): string {
   const { t } = env;
-  const parts: string[] = [`${card.name} ${spokenValue(card, t)}`, ...(card.unread ? [] : [statusWord(card.status, t)])];
+  return [`${card.name} ${spokenValue(card, t)}`, ...(card.unread ? [] : [statusWord(card.status, t)]), ...context(card, env, true)].join(', ');
+}
+
+/** The value of a card in words: "under 50 milligrams per decilitre". */
+export const valueInWords = (card: SummaryCard, env: TextEnv = englishEnv): string => spokenValue(card, env.t);
+
+/** What a listener still needs after the words that stand in a row (its name, value, unit and status; WCAG 2.5.3 wants those first): the full name where the row has a short one, the unit in words, the report's range, the date and the change (STORY-133). */
+export function rowContext(card: SummaryCard, shownName: string, env: TextEnv = englishEnv): string {
+  return [shownName === card.name ? '' : card.name, unitInWords(card.unit), ...context(card, env, false)].filter((x) => x !== '').join(', ');
+}
+
+function context(card: SummaryCard, env: TextEnv, marks: boolean): string[] {
+  const { t } = env;
+  const parts: string[] = [];
   if (card.low !== null && card.high !== null) parts.push(t('summary.labelRange', { low: num(card.low), high: num(card.high) }));
   else if (card.high !== null) parts.push(t('summary.labelUnder', { high: num(card.high) }));
   else if (card.low !== null) parts.push(t('summary.labelAbove', { low: num(card.low) }));
@@ -111,9 +124,9 @@ export function cardLabel(card: SummaryCard, env: TextEnv = englishEnv): string 
   parts.push(env.formatDate(card.date));
   const change = changeSentence(card, env);
   if (change) parts.push(change);
-  if (card.unverified) parts.push(t('summary.labelUnverified'));
-  if (card.sourceDeleted) parts.push(t('summary.labelSourceDeleted'));
+  if (card.unverified && marks) parts.push(t('summary.labelUnverified'));
+  if (card.sourceDeleted && marks) parts.push(t('summary.labelSourceDeleted'));
   // the newer result comes last: "unverified" and "source deleted" are about the value shown
   if (card.newer) parts.push(t('summary.labelNewer', { result: spokenValue(card.newer, t), date: env.formatDate(card.newer.date), status: newerStatus(card.newer, t) }));
-  return parts.join(', ');
+  return parts;
 }

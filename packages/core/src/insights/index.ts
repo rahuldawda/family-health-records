@@ -30,7 +30,7 @@ export type { ChartApi, ChartReadResult } from './chart-api.ts';
 // S5-B8 (STORY-028): the Home health summary.
 export { buildSummary, cardForRow, lineRowOf, outOfRangeCodes, summaryConfig, trendsEmptyKind } from './summary.ts';
 export type { ChartValue, Summary, SummaryCard, SummaryChange, SummaryOptions, SummarySource } from './summary.ts';
-export { cardLabel, changeSentence, englishEnv, newerSentence, newerSpoken, rangeLine, unitInWords } from './summary-text.ts';
+export { cardLabel, changeSentence, englishEnv, newerSentence, newerSpoken, rangeLine, rowContext, unitInWords, valueInWords } from './summary-text.ts';
 export type { TextEnv, Translate as SummaryTranslate } from './summary-text.ts';
 export { createSummaryApi } from './summary-api.ts';
 export type { SummaryApi, SummaryRead, SummaryReadResult } from './summary-api.ts';

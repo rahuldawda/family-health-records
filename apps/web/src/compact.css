@@ -14,7 +14,7 @@ html[data-compact] .nav-content :is(.home, .page, .home-bar, .review, .family-no
 html[data-compact] .nav-content .home-bar { padding-bottom: 0; }
 html[data-compact] .nav-content :is(.trends, .report-screen, .report-page) { max-width: none; }
 html[data-compact] .nav-content .home-bar.trends-bar { max-width: none; }
-html[data-compact] :is(.home, .page, .review) :is(p, form, .form-col, .list, dl, .banner, .field, .check-row, .radio-row, .radio-rows, .appearance-set, .look-cards) { max-width: var(--max-line-length); }
+html[data-compact] :is(.home, .page, .review, .look-reports) :is(p, form, .form-col, .list, dl, .banner, .field, .check-row, .radio-row, .radio-rows, .appearance-set, .look-cards) { max-width: var(--max-line-length); }
 /* A menu (Settings, More) keeps its arrow near its words; people and tests take the width. */
 html[data-compact] .nav-content .rows:not(.trends-rows):not(:has(.person-row)) { max-width: var(--max-line-length); }
 
@@ -91,3 +91,6 @@ html[data-compact] .value-sheet h2 { margin-block: var(--space-2); }
 html[data-compact] .dialog-native, html[data-compact] .upload-dialog, html[data-compact] .dialog-card { padding: var(--space-4); }
 html[data-compact] .dialog-actions { margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-4)) calc(-1 * var(--space-4)); padding: 0 var(--space-4) var(--space-4); bottom: calc(-1 * var(--space-4)); }
 
+/* two answers, one size */
+html[data-compact] .review-actions { grid-template-columns: repeat(2, minmax(0, 11rem)); gap: var(--space-3); }
+html[data-compact] .review-actions .btn { width: 100%; }

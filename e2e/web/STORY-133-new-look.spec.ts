@@ -1,0 +1,137 @@
+// STORY-133 on the web: the new look on a laptop and on a phone, in the real app: Home with its lists and the chosen test, the emergency card, one report with its paper, Trends, Family, Settings, and the bar of a phone. Made-up people only.
+import { resolve } from 'node:path';
+import { expect, test, type Page } from '@playwright/test';
+import { db, expectNoAxeViolations, requireEnv } from './support/app.ts';
+import { expectNoHorizontalOverflow, signInAs } from './support/family.ts';
+import { seedSummaryWorld } from './support/summary.ts';
+import { startUpload } from './support/upload.ts';
+
+let w: Awaited<ReturnType<typeof seedSummaryWorld>>;
+test.beforeEach(async () => { requireEnv(); w = await seedSummaryWorld(db(), { roles: ['viewer'] }); });
+test.setTimeout(240_000);
+
+const T = (page: Page, id: string) => page.getByTestId(id);
+const LAPTOP = { width: 1440, height: 900 }; const PHONE = { width: 390, height: 844 };
+async function open(page: Page, size: { width: number; height: number }, look: 'standard' | 'calm' = 'standard', who: 'owner' | 'viewer' = 'owner'): Promise<void> {
+  await page.setViewportSize(size);
+  await db().exec(`update public.accounts set ui_mode = '${look}', ui_mode_chosen_at = now();`);
+  await signInAs(page, who);
+  await expect(T(page, 'summary-loading')).toHaveCount(0); await expect(T(page, 'home-results-loading')).toHaveCount(0);
+}
+const rows = (page: Page) => page.locator('[data-testid^="summary-card-"]');
+
+test('STORY-133 AC1 AC3 AC4 Home on a laptop: the arrow keys go through all rows, the chosen one is large beside them, and its name leads to the test and back to the same row', async ({ page }) => {
+  await open(page, LAPTOP);
+  const all = rows(page); const n = await all.count(); expect(n).toBeGreaterThan(3);
+  for (const id of ['summary-out', 'summary-panel']) await expect(T(page, id)).toBeVisible();
+  await all.first().click(); await expect(all.first()).toHaveAttribute('aria-selected', 'true');
+  await page.keyboard.press('ArrowDown'); await expect(all.nth(1)).toBeFocused(); await expect(all.nth(1)).toHaveAttribute('aria-selected', 'true');
+  await page.keyboard.press('End'); await expect(all.nth(n - 1)).toBeFocused();
+  await page.keyboard.press('Home'); await expect(all.first()).toBeFocused();
+  const id = (await all.first().getAttribute('data-testid'))!;
+  await expect(T(page, 'summary-panel-value')).toHaveText((await T(page, id.replace('summary-card-', 'summary-value-')).innerText()).trim());
+  await expect(T(page, 'summary-panel-chart')).toBeVisible();
+  await expectNoAxeViolations(page, 'Home on a laptop');
+  await T(page, 'summary-panel-open').click(); await expect(T(page, 'trend-title')).toBeVisible();
+  await expectNoAxeViolations(page, 'one test on a laptop');
+  await T(page, 'trend-back').click(); await expect(T(page, id)).toBeFocused(); await expect(T(page, id)).toHaveAttribute('aria-selected', 'true');
+});
+
+test('STORY-133 AC2 "?" says what the bars mean, and Escape closes it with the focus back on it', async ({ page }) => {
+  await open(page, LAPTOP);
+  await T(page, 'about-bars').click(); await expect(T(page, 'about-bars-text')).toContainText('The grey part is the range on the report.');
+  await page.keyboard.press('Escape'); await expect(T(page, 'about-bars-text')).toHaveCount(0); await expect(T(page, 'about-bars')).toBeFocused();
+});
+
+test('STORY-133 AC9 AC10 AC12 the emergency card: one press from Home, all of a long one is there, and nothing scrolls inside it, on a laptop and on a phone', async ({ page }) => {
+  await open(page, LAPTOP);
+  const allergies = ['Penicillin', 'Sulfa drugs', 'Ibuprofen and other painkillers of the same kind', 'Iodine contrast, used for a CT scan', 'Peanuts'];
+  await db().exec(`delete from public.emergency_cards where profile_id = '${w.fam.owner.profileId}'; insert into public.emergency_cards (profile_id, blood_group, allergies, conditions, medicines) values ('${w.fam.owner.profileId}', 'AB-', array[${allergies.map((a) => `'${a}'`).join(', ')}], array['Type 2 diabetes'], array['Metformin 500 mg']);`);
+  for (const size of [LAPTOP, PHONE, { width: 320, height: 640 }]) {
+    await page.setViewportSize(size); await page.goto('/'); await T(page, 'home-emergency').click();
+    await expect(T(page, 'ec-blood-group')).toHaveText('AB negative');
+    await expect(T(page, 'ec-allergies').locator('li')).toHaveText(allergies.map((a) => a.replace(/(\d) /g, '$1 ')));
+    const card = T(page, 'ec-object'); await expect(card).toHaveAttribute('data-shape', 'long');
+    expect(await card.evaluate((e) => [e.scrollHeight - e.clientHeight, e.scrollWidth - e.clientWidth].every((x) => x <= 1)), `${size.width}: nothing is cut`).toBe(true);
+    await expectNoHorizontalOverflow(page, `the card at ${size.width}`); await expectNoAxeViolations(page, `the card at ${size.width}`);
+    await T(page, 'ec-back').click(); await expect(T(page, 'home-title')).toBeVisible();
+  }
+});
+
+test('STORY-133 AC21 AC22 AC14 AC15 on a laptop: the file is seen before it is saved, with its letters also when its fonts are in the file, and beside the values of the report afterwards', async ({ page }) => {
+  await open(page, LAPTOP);
+  const signs: string[] = []; page.on('request', (r) => { if (r.url().includes('/sign-download')) signs.push(r.url()); });
+  await T(page, 'add-report').click(); await expect(T(page, 'upload-dialog-title')).toBeVisible(); await expectNoAxeViolations(page, 'Add a report');
+  await page.keyboard.press('Escape'); await expect(T(page, 'add-report')).toBeFocused();
+  expect(await startUpload(page, resolve(import.meta.dirname, '../../fixtures/embedded-fonts/report.pdf'), w.fam.owner.profileId)).toBe('review');
+  /** How much of the row of a word is ink: a page without its letters has only the lines. */
+  const ink = (css: string) => page.locator(css).first().evaluate(async (img: HTMLImageElement) => {
+    await img.decode(); const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight; const x = c.getContext('2d')!; x.drawImage(img, 0, 0);
+    const d = x.getImageData(0, 0, c.width, c.height).data; let dark = 0; for (let i = 0; i < d.length; i += 4) if (d[i]! + d[i + 1]! + d[i + 2]! < 300) dark++; return dark / (c.width * c.height);
+  });
+  await expect(page.locator('[data-testid="upload-paper"] img')).toBeVisible({ timeout: 30_000 });
+  expect(await ink('[data-testid="upload-paper"] img'), 'the letters are drawn').toBeGreaterThan(0.002);
+  expect(signs, 'nothing is asked of the server for it').toEqual([]);
+  await expectNoAxeViolations(page, 'Check before saving');
+  await T(page, 'upload-save').click(); await expect(T(page, 'upload-saved')).toBeVisible({ timeout: 40_000 }); await T(page, 'upload-done').click();
+  await T(page, 'nav-reports').click(); await page.locator('[data-testid^="reports-row-"]').first().click();
+  await expect(page.locator('[data-testid="report-paper"] img')).toBeVisible({ timeout: 30_000 });
+  expect(await ink('[data-testid="report-paper"] img')).toBeGreaterThan(0.002);
+  const values = page.locator('[data-testid="report-values"] [role="option"]'); const box = page.locator('[data-testid="page-highlight"]');
+  await values.nth(0).click(); const first = (await box.boundingBox())!; await values.nth(1).click();
+  await expect.poll(async () => (await box.boundingBox())!.y, { message: 'the frame goes to the row of the chosen value' }).toBeGreaterThan(first.y);
+  expect(signs).toHaveLength(1);
+  await expectNoAxeViolations(page, 'one report on a laptop');
+});
+
+test('STORY-133 AC19 AC20 Family and Settings on a laptop: going to a person\'s results makes them the current one; a colour applies at once and stays', async ({ page }) => {
+  await open(page, LAPTOP);
+  await T(page, 'nav-family').click(); const people = page.getByRole('option'); await people.nth(1).click();
+  const name = (await T(page, 'family-chosen').getByRole('heading').innerText()).trim(); await expectNoAxeViolations(page, 'Family on a laptop');
+  await T(page, 'family-to-home').click(); await expect(T(page, 'home-title')).toContainText(name);
+  await T(page, 'account-open').click(); await T(page, 'account-settings').click();
+  await page.getByRole('radio', { name: 'Wine' }).check({ force: true }); await expect(page.locator('html')).toHaveAttribute('data-palette', 'wine');
+  await page.getByRole('radio', { name: 'Dark' }).check(); await expect(page.locator('html')).toHaveAttribute('data-mode', 'dark'); await expectNoAxeViolations(page, 'Settings in Wine, dark');
+  await page.reload(); await expect(page.locator('html')).toHaveAttribute('data-palette', 'wine');
+});
+
+test('STORY-133 AC25 AC27 a phone: rows that open their test, the bar with Add from every page, and Settings and Activity behind the name', async ({ page }) => {
+  await open(page, PHONE);
+  await expect(page.locator('.appnav-item')).toHaveText(['Home', 'Reports', 'Add', 'Trends', 'Family']);
+  await expectNoAxeViolations(page, 'Home on a phone');
+  const id = (await rows(page).first().getAttribute('data-testid'))!; await rows(page).first().click();
+  await expect(T(page, 'trend-title')).toBeVisible(); await T(page, 'trend-back').click(); await expect(T(page, id)).toBeFocused();
+  for (const [nav, title] of [['nav-family', 'family-title'], ['nav-reports', 'reports-title'], ['nav-trends', 'trends-title']] as const) {
+    await T(page, nav).click(); await expect(T(page, title)).toBeVisible(); await expectNoAxeViolations(page, `${title} on a phone`);
+    await T(page, 'add-report').click(); await expect(T(page, 'upload-choose-file')).toBeVisible(); await T(page, 'upload-dialog-close').click(); await expect(T(page, 'add-report')).toBeVisible();
+  }
+  await T(page, 'nav-home').click(); await T(page, 'whose-button').click(); await expectNoAxeViolations(page, 'the sheet behind the name');
+  await T(page, 'whose-settings').click(); await expect(T(page, 'settings-title')).toBeVisible(); await expectNoAxeViolations(page, 'Settings on a phone');
+  await T(page, 'settings-activity').click(); await expect(T(page, 'activity-title')).toBeVisible();
+});
+
+test('STORY-133 AC27 a viewer has no "Add" on a phone', async ({ page }) => {
+  await open(page, PHONE, 'standard', 'viewer');
+  await expect(page.locator('.appnav-item')).toHaveText(['Home', 'Reports', 'Trends', 'Family']);
+});
+
+test('STORY-133 AC28 a phone at 320, 360 and 390 px and with text at 200%: no page scrolls sideways, and every control of the page is at least 48 px high', async ({ page }) => {
+  await open(page, PHONE);
+  for (const path of ['/', '/reports', '/trends', '/family', `/family/person/${w.fam.owner.profileId}`, '/settings', '/activity', '/values-to-check']) {
+    await page.goto(path); await expect(page.locator('h1').first()).toBeVisible(); await page.waitForLoadState('networkidle');
+    for (const width of [320, 360, 390]) for (const size of ['100%', '200%']) {
+      await page.setViewportSize({ width, height: 700 }); await page.evaluate((s) => { document.documentElement.style.fontSize = s; }, size);
+      await expectNoHorizontalOverflow(page, `${path} at ${width}, text ${size}`);
+    }
+    await page.evaluate(() => { document.documentElement.style.fontSize = ''; });
+    const low = await page.locator('main :is(a, button), header :is(a, button), .appnav button').evaluateAll((els) => els.filter((e) => e.getClientRects().length && !e.matches('.look-disclaimer a, .look-icon-button, .look-disclaimer *')).filter((e) => e.getBoundingClientRect().height < 47.5).map((e) => `${e.getAttribute('data-testid') ?? e.textContent} ${e.getBoundingClientRect().height}`));
+    expect(low, path).toEqual([]);
+  }
+});
+
+test('STORY-133 AC8 Calm keeps its layout: no list, no bar with Add, the cards and the three tabs', async ({ page }) => {
+  await open(page, LAPTOP, 'calm');
+  await expect(page.locator('.look-results, .look-phone-results, .appnav')).toHaveCount(0); await expect(page.locator('.summary-card').first()).toBeVisible();
+  for (const id of ['calm-tab-home', 'calm-tab-reports', 'calm-tab-trends']) await expect(T(page, id)).toBeVisible();
+  expect(await page.evaluate(() => [document.documentElement.hasAttribute('data-compact'), document.documentElement.hasAttribute('data-phone')])).toEqual([false, false]);
+});

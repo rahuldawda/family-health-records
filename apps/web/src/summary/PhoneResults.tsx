@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { cardLabel, grouped, homeGroups, lineRowOf, type HomeRow, type Summary } from '@fhr/core';
+import { grouped, homeGroups, lineRowOf, rowContext, valueInWords, type HomeRow, type Summary } from '@fhr/core';
 import { AboutBars } from '../look/AboutBars.tsx';
 import { ResultRow } from '../look/ResultRow.tsx';
 import { useRangeWords } from '../look/range-words.ts';
@@ -22,14 +22,16 @@ export function PhoneResults(p: { summary: Summary; none: string; onOpen?: ((cod
     const c = r.card;
     const why = r.reason === 'unclear' ? t('look.notSure') : r.reason === 'printed_words' ? rangeWords(c) : t('look.noRange');
     const side = c.status === 'high' || c.status === 'low' ? c.status : null;
+    const notes = [r.older ? t('look.older', { date: env.formatDate(r.date) }) : '', c.sourceDeleted ? t('status.sourceDeleted') : ''].filter(Boolean);
+    const status = group === 'out' ? (side === 'high' ? t('status.high') : t('status.low')) : group === 'other' ? why : '';
     const face = (
       <ResultRow
         small={group !== 'out'} name={r.shortName} value={grouped(c.valueText)} unit={c.unit} bar={group === 'other' ? null : lineRowOfCard(r)} range={group === 'other' ? '' : rangeWords(c)}
-        status={group === 'out' ? (side === 'high' ? t('status.high') : t('status.low')) : group === 'other' ? why : ''} side={group === 'out' ? side : null} unverified={c.unverified ? t('status.unverified') : ''}
-        notes={[r.older ? t('look.older', { date: env.formatDate(r.date) }) : '', c.sourceDeleted ? t('status.sourceDeleted') : ''].filter(Boolean)} ids={(part) => `summary-${part}-${c.code}`}
+        status={status} side={group === 'out' ? side : null} unverified={c.unverified ? t('status.unverified') : ''}
+        notes={notes} said={c.signed ? valueInWords(c, env) : null} more={[group === 'in' ? t('status.inRange') : '', rowContext(c, r.shortName, env)].filter((x) => x !== '').join(', ')} ids={(part) => `summary-${part}-${c.code}`}
       />
     );
-    const shared = { className: 'look-tap', 'data-testid': `summary-card-${c.code}`, 'aria-label': cardLabel(c, env) } as const;
+    const shared = { className: 'look-tap', 'data-testid': `summary-card-${c.code}` } as const;
     return <li key={c.code}>{p.onOpen && !c.noTrend ? <a {...shared} href={p.hrefOf?.(c.code) ?? '/trends'} onClick={(e) => { e.preventDefault(); p.onOpen!(c.code); }}>{face}</a> : <div {...shared} role="group">{face}</div>}</li>;
   };
   return (

@@ -29,7 +29,7 @@ describe('STORY-133 the phone (web)', () => {
     const t = text(html);
     expect(t.indexOf('Out of range')).toBeLessThan(t.indexOf('In range')); expect(t.indexOf('In range')).toBeLessThan(t.indexOf('No range or not sure'));
     expect(t).toMatch(/Total cholesterol High Unverified .*under 200 .*212 mg\/dL/); expect(t).toContain('Older, 14 Jun 2026');
-    expect(html.match(/<a class="look-tap" data-testid="summary-card-/g)).toHaveLength(3); expect(html).toMatch(/aria-label="Total cholesterol[^"]*High[^"]*"/);
+    expect(html.match(/<a class="look-tap" data-testid="summary-card-/g)).toHaveLength(3); expect(t).toMatch(/212 mg\/dL , milligrams per decilitre, report range under 200, 12 Dec 2026/);
     expect(html).toContain('data-hollow="true"');
   });
   it('STORY-133 AC26 one report: a value is a button that says whether its two ways are open; one that waits has no status of the range', () => {
@@ -50,6 +50,6 @@ describe('STORY-133 the phone (web)', () => {
     const s = (phone: boolean) => draw(<LaptopSettings phone={phone} account={{ name: 'Asha Rao', email: null, onSignOut: noop }} uiMode="standard" onLook={noop} />);
     expect(s(true)).toContain('data-testid="settings-activity"'); expect(s(true)).toContain('data-testid="settings-back"'); expect(s(false)).not.toContain('settings-activity');
     const f = draw(<LaptopFamily phone role="owner" people={[{ id: 'a', name: 'Asha Rao', age: 46, isYou: true, hasSignIn: true, role: 'owner' }, { id: 'b', name: 'Dev Rao', age: 19, hasSignIn: true, role: 'member', relationship: 'child' }]} online onOpenPerson={noop} onApprove={noop} onAdd={noop} onInvite={noop} onRoles={noop} onRequests={noop} onLeave={noop} onShow={noop} />);
-    expect(f).toContain('href="/family/person/b"'); expect(f).toMatch(/aria-label="Settings"/); expect(f).not.toContain('role="option"');
+    expect(f).toContain('href="/family/person/b"'); expect(f).toMatch(/data-testid="family-settings"><span[^>]*aria-hidden="true">AR<\/span><span[^>]*>Settings</); expect(f).not.toContain('role="option"');
   });
 });

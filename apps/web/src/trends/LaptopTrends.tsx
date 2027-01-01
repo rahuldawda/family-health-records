@@ -7,6 +7,9 @@ import { wholeUnits } from '../Units.tsx';
 import { groupLabel } from './labels.ts';
 import { usePointWords } from './words.ts';
 
+// between the parts of a row, so that its own text reads as words
+const SP = ' ';
+
 /** Trends on a laptop (STORY-133; components.md section 9): every test at once, in groups, each with its newest result and its line. A test opens its page; a group's name opens its tests in one chart, where there is one. */
 export function LaptopTrends({ series, onOpenTest, onOpenPreset }: { series: Series[]; onOpenTest: (code: string) => void; onOpenPreset: (key: PresetKey) => void }) {
   const { t } = useTranslation();
@@ -22,17 +25,19 @@ export function LaptopTrends({ series, onOpenTest, onOpenPreset }: { series: Ser
           <h2 className="look-trends__name" data-testid={`trends-group-${g.key}`}>{g.preset ? <button type="button" className="look-trends__all" data-testid={`trends-preset-${g.preset}`} onClick={() => onOpenPreset(g.preset!)}>{groupLabel(t, g.key)}</button> : groupLabel(t, g.key)}</h2>
           <ul className="look-trends__cells">
             {g.cells.map((c) => {
-              const value = isSigned(c.latest) ? spokenSigned(c.latestText, words, unitWords(c.unit)) : `${c.latestText} ${unitWords(c.unit)}`;
+              // the words that stand in the cell, in their order, then the full name and the value in words (WCAG 2.5.3)
+              const spoken = isSigned(c.latest) ? spokenSigned(c.latestText, words, unitWords(c.unit)) : `${grouped(c.latestText)} ${unitWords(c.unit)}`;
+              const shown = [homeName(c), grouped(c.latestText), c.unit, word(c), notes(c).join(', ')].filter((x) => x !== '').join(' ');
               return (
                 <li key={c.code}>
-                  <button type="button" className="look-cell" data-testid={`trends-row-${c.code}`} aria-label={[`${c.name} ${value}`, word(c), ...notes(c), t('trends.row.count', { count: c.count })].filter((x) => x !== '').join(', ')} onClick={() => onOpenTest(c.code)}>
-                    <span className="look-cell__name">{homeName(c)}</span>
+                  <button type="button" className="look-cell" data-testid={`trends-row-${c.code}`} aria-label={[shown, homeName(c) === c.name ? '' : c.name, spoken === `${grouped(c.latestText)} ${c.unit}` ? '' : spoken, t('trends.row.count', { count: c.count })].filter((x) => x !== '').join(', ')} onClick={() => onOpenTest(c.code)}>
+                    <span className="look-cell__name">{homeName(c)}</span>{SP}
                     <span className="look-cell__line">
-                      <span className="look-cell__value" data-testid={`trends-row-latest-${c.code}`}>{grouped(c.latestText)}</span>
-                      <span className="look-unit">{wholeUnits(c.unit)}</span>
+                      <span className="look-cell__value" data-testid={`trends-row-latest-${c.code}`}>{grouped(c.latestText)}</span>{SP}
+                      <span className="look-unit">{wholeUnits(c.unit)}</span>{SP}
                       <span className={`look-cell__state look-status--${c.unread ? 'none' : c.status}`} data-testid={`trends-row-status-${c.code}`}>{c.status === 'high' || c.status === 'low' ? <Glyph status={c.status} hollow={!c.verified} /> : null}{word(c)}</span>
-                    </span>
-                    {c.series.points.length > 0 ? <Spark points={c.series.points} from={grid.from} to={grid.to} /> : null}
+                    </span>{SP}
+                    {c.series.points.length > 0 ? <Spark points={c.series.points} from={grid.from} to={grid.to} /> : null}{SP}
                     {notes(c).length > 0 ? <span className="look-note look-note--ink2 look-cell__note">{notes(c).join(', ')}</span> : null}
                   </button>
                 </li>

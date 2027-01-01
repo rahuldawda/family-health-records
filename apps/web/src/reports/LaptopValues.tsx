@@ -18,6 +18,9 @@ export interface LaptopValuesProps {
   onRetry: () => void; onCorrect?: ((value: ListedValue, from: string) => void) | undefined; onPage: (pageNo: number, valueId: string | null) => void;
 }
 
+// between the parts of a row, so that its own text reads as words
+const SP = ' ';
+
 /** One report on a laptop (STORY-133; components.md section 9): its values in groups, in the order of the paper, and the paper beside them with the chosen row framed. "Correct" stands above the paper. */
 export function LaptopValues(p: LaptopValuesProps) {
   const { t } = useTranslation();
@@ -43,11 +46,11 @@ export function LaptopValues(p: LaptopValuesProps) {
     const line = lineOf(v);
     return (
       <div key={v.id} className="look-row look-val" role="option" aria-selected={v === chosen} tabIndex={v === chosen ? 0 : -1} aria-label={label(v)} data-code={v.id} data-testid={`report-value-${v.id}`} onClick={() => choose(v.id)}>
-        <span className="look-val__name"><span data-testid={`report-value-name-${v.id}`}>{short(v)}</span>{notes(v).map((n) => <span key={n}> <span className="look-note look-note--ink2">{n}</span></span>)}</span>
-        <span className="look-val__value" data-testid={`report-value-value-${v.id}`}>{grouped(v.value)}</span>
-        <span className="look-unit">{wholeUnits(v.unit)}</span>
-        <span className="look-val__bar">{line ? <RangeLine {...line} look="table" width={156} /> : null}</span>
-        <span className="look-out__range" data-testid={`report-value-range-${v.id}`}>{range(v)}</span>
+        <span className="look-val__name"><span data-testid={`report-value-name-${v.id}`}>{short(v)}</span>{notes(v).map((n) => <span key={n}> <span className="look-note look-note--ink2">{n}</span></span>)}</span>{SP}
+        <span className="look-val__value" data-testid={`report-value-value-${v.id}`}>{grouped(v.value)}</span>{SP}
+        <span className="look-unit">{wholeUnits(v.unit)}</span>{SP}
+        <span className="look-val__bar">{line ? <RangeLine {...line} look="table" width={156} /> : null}</span>{SP}
+        <span className="look-out__range" data-testid={`report-value-range-${v.id}`}>{range(v)}</span>{SP}
         <span className={`look-val__state look-status--${v.state ?? 'none'}`} data-testid={v.waiting ? `report-value-tocheck-${v.id}` : `report-value-status-${v.id}`}>{state(v)}</span>
       </div>
     );

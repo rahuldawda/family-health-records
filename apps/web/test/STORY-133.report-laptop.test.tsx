@@ -32,7 +32,7 @@ describe('STORY-133 one report on a laptop (web)', () => {
     const html = list();
     expect(html.match(/aria-selected="true"/g)).toHaveLength(1);
     expect(html).toContain('data-testid="report-value-change-a"'); expect(html).not.toContain('report-value-change-b');
-    expect(html).toContain('aria-label="Neutrophils (percent of leukocytes) 58 %, To check, report range 12 to 15"');
+    expect(html).toContain('aria-label="Neutrophils % 58 % 12 to 15 To check, Neutrophils (percent of leukocytes), report range 12 to 15"');
     expect(list({ onCorrect: undefined })).not.toContain('report-value-change');
   });
   it('STORY-133 AC15 the paper: which page of how many, and words where it cannot be shown', () => {

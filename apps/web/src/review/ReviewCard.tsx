@@ -69,7 +69,7 @@ export function ReviewCard(p: { look: 'standard' | 'calm'; /** One text button i
   if (p.line) {
     return drawn === FAILED
       ? <span className="look-entry" role="alert" data-testid="review-card-error"><span key={times} className="look-note look-note--ink2">{t('common.loadFailed')}</span><button type="button" className="look-button look-button--text" data-testid="review-card-retry" aria-disabled={busy} onClick={tryAgain}>{t('common.tryAgain')}</button></span>
-      : <button type="button" className="look-button look-button--text" data-testid="review-card-check" onClick={() => openValuesToCheck(personId)}><span data-testid="review-card-count">{t('review.card.count', { count: drawn })}</span><Icon name="chevron-right" small /></button>;
+      : <span data-testid="review-card"><button type="button" className="look-button look-button--text" data-testid="review-card-check" onClick={() => openValuesToCheck(personId)}><span data-testid="review-card-count">{t('review.card.count', { count: drawn })}</span><Icon name="chevron-right" small /></button></span>;
   }
   if (drawn === FAILED) {
     return (

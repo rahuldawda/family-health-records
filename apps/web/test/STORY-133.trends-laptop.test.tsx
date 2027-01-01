@@ -23,7 +23,7 @@ describe('STORY-133 Trends on a laptop (web)', () => {
   it('STORY-133 AC16 each test is one button: name, newest number, unit and state; older and unchecked ones say so', () => {
     const html = draw(<LaptopTrends series={series} onOpenTest={noop} onOpenPreset={noop} />);
     expect(text(html)).toBe('Cholesterol Total cholesterol 212 mg/dL High Unverified Triglycerides 146 mg/dL In range Older, 14 Jun 2026');
-    expect(html).toContain('aria-label="Total cholesterol 212 milligrams per decilitre, High, Unverified, 3 results"');
+    expect(html).toContain('aria-label="Total cholesterol 212 mg/dL High Unverified, 212 milligrams per decilitre, 3 results"');
     expect(html).toContain('data-testid="trends-preset-cholesterol"');
     expect(html.match(/data-hollow="true"/g)!.length).toBeGreaterThanOrEqual(2);
   });

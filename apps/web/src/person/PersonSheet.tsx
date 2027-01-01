@@ -174,7 +174,12 @@ export function PersonSheet(p: PersonSheetProps) {
 export function WhoseButton(p: { name: string; isYou?: boolean; everyone?: boolean; /** The name alone: `page` is the page's title, `beside` stands beside one. The button is still named "Showing: <name>". */ place?: 'page' | 'beside' | undefined; expanded: boolean; onOpen: () => void }) {
   const { t } = useTranslation();
   const label = p.everyone ? t('person.showingEveryone') : p.isYou ? t('person.showingYou', { name: p.name }) : t('person.showing', { name: p.name });
-  if (p.place) return <button type="button" className={p.place === 'page' ? 'look-title look-title--button' : 'look-button look-button--text'} data-testid="whose-button" aria-label={label} aria-haspopup="dialog" aria-expanded={p.expanded} onClick={p.onOpen}>{p.everyone ? t('person.everyone') : p.name}<Icon name="chevron-down" small /></button>;
+  if (p.place) {
+    // the name alone for the eye; the words around it ("Showing: ... (you)") are there for a screen reader, in the button's own text
+    const shown = p.everyone ? t('person.everyone') : p.name;
+    const [before = '', after = ''] = p.everyone ? [] : label.split(p.name);
+    return <button type="button" className={p.place === 'page' ? 'look-title look-title--button' : 'look-button look-button--text'} data-testid="whose-button" aria-label={p.everyone ? label : undefined} aria-haspopup="dialog" aria-expanded={p.expanded} onClick={p.onOpen}>{before ? <span className="visually-hidden">{before}</span> : null}<span>{shown}</span>{after ? <span className="visually-hidden">{after}</span> : null}<Icon name="chevron-down" small /></button>;
+  }
   return <button type="button" className="btn btn-outlined whose-button" data-testid="whose-button" aria-haspopup="dialog" aria-expanded={p.expanded} onClick={p.onOpen}>{label}</button>;
 }
 

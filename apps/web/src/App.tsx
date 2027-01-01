@@ -44,7 +44,7 @@ import { DisclaimerStep } from './disclaimer/index.ts';
 import { Disclaimer } from './look/Disclaimer.tsx';
 import { LaptopSettings } from './LaptopSettings.tsx';
 import { LICENCES } from './disclaimer/licences.generated.ts';
-import { emergencyIdOf, navigate, personIdOf, reportIdOf, reportPageOf, hasInAppHistory, useRoute } from './router.ts';
+import { emergencyIdOf, navigate, navigatePast, personIdOf, reportIdOf, reportPageOf, hasInAppHistory, useRoute } from './router.ts';
 import { ReportHost } from './reports/ReportHost.tsx';
 import { ReportPageHost } from './reports/ReportPageHost.tsx';
 import { endReportVisit, leaveReportVisit } from './reports/visit.ts';
@@ -540,9 +540,9 @@ export function App({ s }: { s: Services }) {
   // a page of "Add a report" keeps the sidebar; once a file is chosen leaving would lose it, so the sidebar is seen, not used (STORY-133)
   const uploadFrame = (page: ReactNode, off: boolean) => <AppNav canAdd={navRole !== 'viewer'} sideOnly account={account} route="reports" off={off}>{page}</AppNav>;
   // from a person on the Family page to their results, reports or card: the person choice follows, as with the person button
-  const showPerson = (id: string, what: 'home' | 'reports' | 'emergency') => { if (what === 'emergency') { navigate(`/emergency/${id}`); return; } void choice.pick(id); navigate(what === 'home' ? '/' : '/reports'); };
-  // from Standard Home, which speaks of one person, straight to that person's card; the list of cards stays one step back (STORY-133)
-  const openEmergency = () => { const who = look.mode === 'standard' && choiceState.status === 'ready' ? choice.resolve('home').personId : null; navigate(who ? `/emergency/${who}` : '/emergency'); };
+  const showPerson = (id: string, what: 'home' | 'reports' | 'emergency') => { if (what === 'emergency') { navigatePast(`/emergency/${id}`); return; } void choice.pick(id); navigate(what === 'home' ? '/' : '/reports'); };
+  // from Standard Home, which speaks of one person, straight to that person's card, and Back returns to Home (STORY-133)
+  const openEmergency = () => { const who = look.mode === 'standard' && choiceState.status === 'ready' ? choice.resolve('home').personId : null; if (who) navigatePast(`/emergency/${who}`); else navigate('/emergency'); };
   // A report (DF-3) is a level-2 page: Calm has no frame around it, Standard keeps the bar with Reports current.
   if (route === 'report') {
     const id = reportIdOf(location.pathname);

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { buildSeries, cardLabel, grouped, homeGroups, lineRowOf, newerSentence, rangeLine, type ChartRow, type HomeRow, type Summary } from '@fhr/core';
+import { buildSeries, cardLabel, grouped, homeGroups, lineRowOf, newerSentence, rangeLine, rowContext, type ChartRow, type HomeRow, type Summary } from '@fhr/core';
 import { RangeLine } from '../RangeLine.tsx';
 import { wholeUnits } from '../Units.tsx';
 import { AboutBars } from '../look/AboutBars.tsx';
@@ -21,6 +21,9 @@ export interface LaptopResultsProps {
   /** Back from a test's page: that row is chosen and has the focus. */
   focusCode: string | null;
 }
+
+// between the parts of a row, so that its own text reads as words
+const SP = ' ';
 
 /**
  * Home's results on a laptop (STORY-133; components.md sections 3, 5 and 9): what is out of range as a list, the chosen test large beside it, and below them what is in range and what has no status.
@@ -47,10 +50,17 @@ export function LaptopResults(p: LaptopResultsProps) {
     const r = panel.current?.getBoundingClientRect();
     if (r && (r.bottom < 120 || r.top > window.innerHeight - 120)) panel.current?.scrollIntoView({ block: 'nearest' });
   };
+  /** The words that stand in the row, in their order, then what a listener needs besides (WCAG 2.5.3). A value with a sign is said by core, with the sign in words. */
+  const label = (r: HomeRow) => {
+    const c = r.card; if (c.signed) return cardLabel(c, env);
+    const out = g.out.includes(r); const other = g.other.includes(r);
+    const words = [r.shortName, r.older && (out || other) ? t('look.older', { date: env.formatDate(r.date) }) : '', c.unverified ? t('status.unverified') : '', c.sourceDeleted ? t('status.sourceDeleted') : '', value(r), c.unit, other ? why(r) : rangeWords(c), out ? word(r) : '', out || other ? '' : t('status.inRange')];
+    return [words.filter((x) => x !== '').join(' '), rowContext(c, r.shortName, env)].join(', ');
+  };
   /** One stop for Tab in each list: the chosen row, else its first. */
   const option = (r: HomeRow, list: readonly HomeRow[]) => ({
     role: 'option', 'aria-selected': r === chosen, tabIndex: r === chosen || (!list.includes(chosen) && r === list[0]) ? 0 : -1,
-    'data-testid': `summary-card-${r.card.code}`, 'data-code': r.card.code, 'aria-label': cardLabel(r.card, env), onClick: () => choose(r.card.code),
+    'data-testid': `summary-card-${r.card.code}`, 'data-code': r.card.code, 'aria-label': label(r), onClick: () => choose(r.card.code),
   } as const);
   const notes = (r: HomeRow, date = true) => (
     <>
@@ -65,9 +75,9 @@ export function LaptopResults(p: LaptopResultsProps) {
 
   const small = (r: HomeRow, list: readonly HomeRow[]) => (
     <div key={r.card.code} className="look-row look-small" {...option(r, list)}>
-      <span className="look-small__name"><span data-testid={`summary-name-${r.card.code}`}>{r.shortName}</span>{notes(r, false)}</span>
-      <span data-testid={`summary-value-${r.card.code}`}>{value(r)}</span>
-      <span className="look-unit" data-testid={`summary-unit-${r.card.code}`}>{wholeUnits(r.card.unit)}</span>
+      <span className="look-small__name"><span data-testid={`summary-name-${r.card.code}`}>{r.shortName}</span>{notes(r, false)}</span>{SP}
+      <span data-testid={`summary-value-${r.card.code}`}>{value(r)}</span>{SP}
+      <span className="look-unit" data-testid={`summary-unit-${r.card.code}`}>{wholeUnits(r.card.unit)}</span>{SP}
       <span className="look-small__bar">{bar(r, 'small')}<span className="look-tip">{rangeWords(r.card)}</span></span>
     </div>
   );
@@ -91,11 +101,11 @@ export function LaptopResults(p: LaptopResultsProps) {
             <div role="listbox" aria-labelledby="summary-out-title">
               {g.out.map((r) => (
                 <div key={r.card.code} className="look-row look-out" {...option(r, g.out)}>
-                  <span className="look-out__name"><span data-testid={`summary-name-${r.card.code}`}>{r.shortName}</span>{notes(r)}</span>
-                  <span className="look-out__value" data-testid={`summary-value-${r.card.code}`}>{value(r)}</span>
-                  <span className="look-unit" data-testid={`summary-unit-${r.card.code}`}>{wholeUnits(r.card.unit)}</span>
-                  <span className="look-out__bar">{bar(r, 'table')}</span>
-                  <span className="look-out__range" data-testid={`summary-range-${r.card.code}`}>{rangeWords(r.card)}</span>
+                  <span className="look-out__name"><span data-testid={`summary-name-${r.card.code}`}>{r.shortName}</span>{notes(r)}</span>{SP}
+                  <span className="look-out__value" data-testid={`summary-value-${r.card.code}`}>{value(r)}</span>{SP}
+                  <span className="look-unit" data-testid={`summary-unit-${r.card.code}`}>{wholeUnits(r.card.unit)}</span>{SP}
+                  <span className="look-out__bar">{bar(r, 'table')}</span>{SP}
+                  <span className="look-out__range" data-testid={`summary-range-${r.card.code}`}>{rangeWords(r.card)}</span>{SP}
                   <span className={`look-out__status look-status--${r.card.status}`} data-testid={`summary-status-${r.card.code}`}>{word(r)}</span>
                 </div>
               ))}
@@ -139,9 +149,9 @@ export function LaptopResults(p: LaptopResultsProps) {
                 <div role="listbox" aria-labelledby="summary-other-title">
                   {g.other.map((r) => (
                     <div key={r.card.code} className="look-row look-small look-small--other" {...option(r, g.other)}>
-                      <span className="look-small__name"><span data-testid={`summary-name-${r.card.code}`}>{r.shortName}</span>{notes(r)}</span>
-                      <span data-testid={`summary-value-${r.card.code}`}>{value(r)}</span>
-                      <span className="look-unit" data-testid={`summary-unit-${r.card.code}`}>{wholeUnits(r.card.unit)}</span>
+                      <span className="look-small__name"><span data-testid={`summary-name-${r.card.code}`}>{r.shortName}</span>{notes(r)}</span>{SP}
+                      <span data-testid={`summary-value-${r.card.code}`}>{value(r)}</span>{SP}
+                      <span className="look-unit" data-testid={`summary-unit-${r.card.code}`}>{wholeUnits(r.card.unit)}</span>{SP}
                       <span className="look-small__why" data-testid={`summary-status-${r.card.code}`}>{why(r)}</span>
                     </div>
                   ))}

@@ -69,7 +69,7 @@ export function LaptopFamily(p: Omit<FamilyScreenProps, 'people' | 'onBack'> & {
     const you = people.find((x) => x.isYou);
     return (
       <>
-        <PageTop heading={<PageTitle testId="family-title" className="look-top__title look-top__title--large">{t('family.list.title')}</PageTitle>} actions={you ? <button type="button" className="look-avatar" data-testid="family-settings" aria-label={t('home.settings')} onClick={() => navigate('/settings')}><span className="look-initials">{initials(you.name)}</span></button> : null} />
+        <PageTop heading={<PageTitle testId="family-title" className="look-top__title look-top__title--large">{t('family.list.title')}</PageTitle>} actions={you ? <button type="button" className="look-avatar" data-testid="family-settings" onClick={() => navigate('/settings')}><span className="look-initials" aria-hidden="true">{initials(you.name)}</span><span className="visually-hidden">{t('home.settings')}</span></button> : null} />
         <main className="look-page">
           {notices}
           <ul className="look-people">

@@ -49,7 +49,7 @@ describe('STORY-133 Home on a laptop (web)', () => {
   });
   it('STORY-133 AC3 a screen reader hears the full name, the status and the range of each row, and one row of a list takes Tab', () => {
     const html = region();
-    expect(option(html, 'GLU_PP')).toContain('aria-label="Glucose, post-prandial (2 hours after meal) 164 milligrams per decilitre, High, report range 70 to 100, 12 Dec 2026, First result, unverified"');
+    expect(option(html, 'GLU_PP')).toContain('aria-label="Glucose, after meal Unverified 164 mg/dL 70 to 100 High, Glucose, post-prandial (2 hours after meal), milligrams per decilitre, report range 70 to 100, 12 Dec 2026, First result"');
     expect(html.match(/tabindex="0"[^>]*data-testid="summary-card-/g)).toHaveLength(3);
     expect(html.match(/aria-selected="true"/g)).toHaveLength(1);
     expect(option(html, 'GLU_FASTING')).toContain('aria-selected="true"');

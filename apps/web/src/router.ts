@@ -49,6 +49,12 @@ export function navigate(path: string, replace = false): void {
   window.dispatchEvent(new Event(EVENT));
 }
 
+const SKIPS = 'fhrSkips';
+/** Opens a screen past the list it belongs to (a person's emergency card from Home or Family): its own Back then returns here, not to that list. The mark is in the history entry, so it is there after a reload. */
+export function navigatePast(path: string): void { navigate(path); history.replaceState({ ...(history.state as object | null), [SKIPS]: true }, ''); }
+/** Back from such a screen; false when it was not opened that way. */
+export function backPast(): boolean { if ((history.state as Record<string, unknown> | null)?.[SKIPS] !== true) return false; history.back(); return true; }
+
 /** Reads end after 10 s (core's api-fetch), so a page that is still too short then stays where it is. */
 const PLACE_WAIT_MS = 12_000;
 /** A page can be drawn from memory first, shrink to "Loading..." and grow again: the place is watched this long after it was reached. */

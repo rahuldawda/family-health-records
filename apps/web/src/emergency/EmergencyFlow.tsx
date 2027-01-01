@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { accountIdFromToken, ageInYears, canEditCard, emptyCard, planEmergencyEntry, rowToCard, saveDraftCard, todayInIndia, whoToAsk, type EmergencyCardInput, type EntryPerson, type EntryRow, type FamilyApi } from '@fhr/core';
 import { PageTitle } from '../Heading.tsx';
 import { Snackbar } from '../Snackbar.tsx';
-import { navigate } from '../router.ts';
+import { backPast, navigate } from '../router.ts';
 import { drafts } from './drafts.ts';
 import { EditEmergencyCard } from './EditEmergencyCard.tsx';
 import { EmergencyCardView } from './EmergencyCardView.tsx';
@@ -142,7 +142,7 @@ export function EmergencyFlow(p: { api: FamilyApi; token: () => Promise<string |
   return (
     <>
     <EmergencyCardView laptop={p.laptop} born={person?.born ?? null} saveProblem={edit?.newer ? 'changed' : edit && (edit.status === 'failed' || edit.status === 'unsure') ? edit.status : undefined} name={person?.name ?? ''} age={person?.age ?? null} look={p.look} entry={step.entry} card={v.card} updatedAt={v.updatedAt} status={v.status} canEdit={canEdit} ownerName={people?.asks.get(step.profileId) ?? undefined} onEdit={() => { if (key) drafts.open(key, v.card, v.updatedAt); }}
-      onRetry={() => setTick((n) => n + 1)} onBack={() => (step.entry === 'list' ? navigate('/emergency') : home())} />
+      onRetry={() => setTick((n) => n + 1)} onBack={() => { if (!backPast()) { if (step.entry === 'list') navigate('/emergency'); else home(); } }} />
     {undo(v.status === 'online' ? { card: v.card, since: v.updatedAt } : undefined)}
     </>
   );

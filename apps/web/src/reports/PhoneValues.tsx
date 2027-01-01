@@ -35,10 +35,10 @@ export function PhoneValues(p: PhoneValuesProps) {
     const s = w.state(v);
     return (
       <li key={v.id} data-testid={`report-value-${v.id}`}>
-        <button type="button" className="look-tap" aria-expanded={on} aria-label={w.label(v)} data-testid={`report-value-open-${v.id}`} onClick={() => setOpen(on ? null : v.id)}>
+        <button type="button" className="look-tap" aria-expanded={on} data-testid={`report-value-open-${v.id}`} onClick={() => setOpen(on ? null : v.id)}>
           <ResultRow
             name={w.short(v)} value={grouped(v.value)} unit={v.unit} bar={w.line(v)} range={w.range(v)} status={s} side={v.waiting ? null : v.state === 'high' || v.state === 'low' ? v.state : null}
-            unverified={v.unverified ? t('status.unverified') : ''} notes={w.notes(v, false)} ids={(part) => (part === 'status' && v.waiting ? `report-value-tocheck-${v.id}` : `report-value-${part}-${v.id}`)}
+            unverified={v.unverified ? t('status.unverified') : ''} notes={w.notes(v, false)} more={w.more(v)} ids={(part) => (part === 'status' && v.waiting ? `report-value-tocheck-${v.id}` : `report-value-${part}-${v.id}`)}
           />
         </button>
         {on ? (

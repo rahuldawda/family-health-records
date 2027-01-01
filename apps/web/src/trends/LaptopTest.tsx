@@ -30,7 +30,7 @@ export function LaptopTest({ name, series, rows, corrected, onOpenReport }: { na
         </p>
         <p className="look-test__line" data-testid="trend-latest-status">{state(e.latest)}{newest ? <span>{newest}</span> : null}{e.verified ? null : <span>{t('status.unverified')}</span>}{e.sourceDeleted ? <span>{t('status.sourceDeleted')}</span> : null}<span>{formatDate(e.lastDate)}</span></p>
         {card && card.reportedText !== null && lineRowOf(card) ? <p className="look-note look-note--ink2">{wholeUnits(t('summary.reportedAs', { value: card.reportedText, unit: card.reportedUnit ?? '' }))}</p> : null}
-        {series.points.length > 0 ? <LookChart name={name} points={series.points} numbers testId="trend-chart" /> : null}
+        {series.points.length > 0 ? <LookChart name={name} points={series.points} numbers testId="trend-chart-1" /> : null}
       </div>
       <ol className="look-history" data-testid="trend-results" aria-label={t('trends.table.caption', { test: name })}>
         {list.map((r) => {

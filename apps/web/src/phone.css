@@ -125,7 +125,9 @@ html[data-phone] .appnav-item[aria-current='page'] .look-icon { stroke-width: 2;
 
 /* The pages with their own markup */
 html[data-phone] :is(.page, .review) { padding-inline: var(--phone-side); }
-html[data-phone] .btn.btn-back:has(+ h1) { float: inline-start; display: grid; place-items: center; width: 48px; min-height: 48px; margin: 0 var(--space-1) 0 -14px; padding: 0; overflow: hidden; color: var(--color-ink); font-size: 0; }
-html[data-phone] .btn.btn-back:has(+ h1)::before { content: '' / ''; width: 20px; height: 20px; background: currentColor; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m12 19-7-7 7-7M19 12H5'/%3E%3C/svg%3E") center / contain no-repeat; }
+html[data-phone] .btn.btn-back:has(+ h1) { float: inline-start; display: grid; place-items: center; width: 48px; min-height: 48px; margin: -6px var(--space-1) -6px -14px; padding: 0; position: relative; overflow: hidden; color: var(--color-ink); text-indent: 6rem; white-space: nowrap; }
+html[data-phone] .btn.btn-back:has(+ h1)::before { content: '' / ''; position: absolute; inset: 0; margin: auto; width: 20px; height: 20px; background: currentColor; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m12 19-7-7 7-7M19 12H5'/%3E%3C/svg%3E") center / contain no-repeat; }
 html[data-phone] .btn-back + h1 { display: flow-root; padding-block: 3px; }
 html[data-phone] .btn-back + h1 + * { clear: inline-start; }
+html[data-phone] .rows .person-row { min-height: 3.5rem; padding-inline: var(--space-3); border: 0; }
+html[data-phone] .activity-link { display: inline-flex; align-items: center; min-height: 48px; }
