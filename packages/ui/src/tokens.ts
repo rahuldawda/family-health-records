@@ -251,6 +251,33 @@ export const typeDoctor = {
   value: { size: 56, lineHeight: 64, weight: 700 },
 } as const satisfies Record<string, TypeStyle>;
 
+/** Standard look from 768 px, signed in (STORY-128, tokens.md 5.3): a laptop page shows more results at once. Nothing is smaller than 13. */
+export const typeCompact = {
+  body: { size: 14, lineHeight: 20, weight: 400 },
+  bodySmall: { size: 13, lineHeight: 18, weight: 400 },
+  label: { size: 14, lineHeight: 20, weight: 500 },
+  title: { size: 14, lineHeight: 20, weight: 700 },
+  titleLarge: { size: 16, lineHeight: 24, weight: 700 },
+  headline: { size: 20, lineHeight: 28, weight: 700 },
+  value: { size: 14, lineHeight: 20, weight: 700 },
+  hero: { size: 24, lineHeight: 32, weight: 700 },
+} as const satisfies Record<keyof typeof type, TypeStyle>;
+
+/** Heights and widths of the same pages, in rem, so they grow with the text. `touch` is for a screen used with a finger (`pointer: coarse`). */
+export const compact = {
+  control: { mouse: 2, touch: 2.5 },
+  rowResult: { mouse: 1.75, touch: 2.5 },
+  rowList: { mouse: 2, touch: 2.5 },
+  rowGroup: { mouse: 1.625, touch: 2 },
+  rowSidebar: { mouse: 2.25, touch: 2.75 },
+  rowAccount: { mouse: 2.75, touch: 2.75 },
+  /** A button or link inside a table row. */
+  cellLink: { mouse: 1.625, touch: 2.5 },
+} as const;
+export const compactLayout = { sidebar: 11, sidebarIcons: 3.25, page: 90, pageSplit: 120 } as const;
+/** Corner of a box on these pages, px. */
+export const radiusCompact = 8;
+
 /** Base unit 4 (tokens.md 6). */
 export const space = { 1: 4, 2: 8, 3: 12, 4: 16, 5: 24, 6: 32, 7: 48, 8: 64 } as const;
 

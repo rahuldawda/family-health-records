@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FocusEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { navigate } from './router.ts';
-import { chooseSidebar, useSidebarSmall, useWide } from './sidebar-state.ts';
+import { chooseSidebar, useSidebarSmall } from './sidebar-state.ts';
 
 /** The signed-in person, from what the app already holds: the name on their own profile and the email in their access token. Neither is stored, logged or put in an address or a tab title. */
 export interface SidebarAccount { /** '' until the family has loaded. */ name: string; email: string | null; onSignOut: () => void }
@@ -22,10 +22,9 @@ interface Tip { words: string; top: number; left: number }
 
 /** The frame of the left sidebar (STORY-121): the button that hides or shows the words, the navigation given as `children`, and the account at the bottom. Below 48rem it adds
     nothing and takes no box, so the bar at the bottom is the navigation alone. */
-export function Sidebar({ account, off = false, children }: { account?: SidebarAccount | null; /** Something is running that leaving the page would not stop: the sidebar is seen, not used. */ off?: boolean; children: ReactNode }) {
+export function Sidebar({ account, off = false, wide, calm = false, children }: { account?: SidebarAccount | null; /** There is room for the sidebar. */ wide: boolean; calm?: boolean; /** Something is running that leaving the page would not stop: the sidebar is seen, not used. */ off?: boolean; children: ReactNode }) {
   const { t } = useTranslation();
-  const wide = useWide();
-  const small = useSidebarSmall() && wide;
+  const small = useSidebarSmall(calm) && wide;
   const [open, setOpen] = useState(false);
   const [tip, setTip] = useState<Tip | null>(null);
   const box = useRef<HTMLDivElement>(null);

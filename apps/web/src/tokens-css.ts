@@ -1,4 +1,4 @@
-import { focus, maxLineLengthRem, radius, size, space, type, typeCalm, typeDoctor } from '@fhr/ui';
+import { compact, compactLayout, focus, maxLineLengthRem, radius, radiusCompact, size, space, type, typeCalm, typeCompact, typeDoctor } from '@fhr/ui';
 
 const kebab = (s: string) => s.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
 
@@ -24,6 +24,14 @@ export function applyTokens(root: HTMLElement): void {
     set(`--type-doctor-${kebab(k)}-line`, `${v.lineHeight / 16}rem`);
     set(`--type-doctor-${kebab(k)}-weight`, String(v.weight));
   }
+  for (const [k, v] of Object.entries(typeCompact)) {
+    set(`--type-compact-${kebab(k)}-size`, `${v.size / 16}rem`);
+    set(`--type-compact-${kebab(k)}-line`, `${v.lineHeight / 16}rem`);
+    set(`--type-compact-${kebab(k)}-weight`, String(v.weight));
+  }
+  for (const [k, v] of Object.entries(compact)) { set(`--compact-${kebab(k)}-mouse`, `${v.mouse}rem`); set(`--compact-${kebab(k)}-touch`, `${v.touch}rem`); }
+  for (const [k, v] of Object.entries(compactLayout)) set(`--compact-${kebab(k)}`, `${v}rem`);
+  set('--radius-compact', `${radiusCompact}px`);
   set('--size-target', `${size.target}px`);
   set('--size-target-calm', `${size.targetCalm}px`);
   set('--size-target-main', `${size.targetMain}px`);

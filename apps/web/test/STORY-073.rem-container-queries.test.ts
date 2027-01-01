@@ -13,6 +13,12 @@ const found = readdirSync(src, { recursive: true, encoding: 'utf8' }).filter((f)
 const PROBED = [
   // marker names in the trends and on report cards: the same mechanism; STORY-073-marker-names draws them after the text size changes with the page open
   'reports/reports.css: (max-width: 13.5rem)', // probed with the trends one below at 320: 25 cycles of 100, 200, 100% at CPU 1x and 4x, none stale
+  // the laptop sizes (STORY-128): reports and trends at 1184, 1280 and 1440, 100 to 400% and back with the page open, CPU 1x and 4x, 1 Jan 2027: PROBE
+  'compact.css: (max-width: 33.99rem)',
+  'compact.css: (max-width: 33.99rem)',
+  'compact.css: (max-width: 55.99rem)',
+  'compact.css: (max-width: 57.99rem)',
+  'compact.css: (max-width: 69.99rem)',
   'trends/trends.css: (max-width: 13.5rem)', // the legend and the point details, apart from the list row and the title at 17rem
   'trends/trends.css: (max-width: 17rem)',
   'styles.css: (max-width: 13.5rem)', // marker names on "Check this value": 50 loads at 1x and 4x, both looks at 360, 100 to 200% and back, none stale

@@ -40,7 +40,7 @@ export function CalmSide({ tab, account, off, alone = 'no-box', children }: { ta
     <div className={wide ? 'calm calm-side' : alone}>
       <div className={wide ? 'calm-frame' : 'no-box'}>
         <div className={wide ? 'calm-page' : 'no-box'}>{children}</div>
-        {wide ? <Sidebar account={account ?? null} off={off ?? false}><Tabs tab={tab} /></Sidebar> : null}
+        {wide ? <Sidebar account={account ?? null} off={off ?? false} wide calm><Tabs tab={tab} /></Sidebar> : null}
       </div>
     </div>
   );
@@ -49,6 +49,7 @@ export function CalmSide({ tab, account, off, alone = 'no-box', children }: { ta
 /** The Calm shell (STORY-073): a top bar with Settings (icon and word), then exactly three tabs, Home, Reports and Trends, each with an icon and its word. No More, no drawer, no Show Doctor yet. */
 export function CalmShell(p: { tab: CalmTabName; online?: boolean; onSettings?: () => void; /** The person button with its messages (S5-B4); `loadedPeople` says the people and the stored choice have settled, so a test can tell "one person, no button" from "not loaded yet". */ personBar?: ReactNode; loadedPeople?: boolean; account?: SidebarAccount | null; children: ReactNode }) {
   const { t } = useTranslation();
+  const wide = useWide();
   // a tab (or the shell itself) that the person has just opened starts at its own top
   useEffect(() => { if (takeOpened()) scrollToPageTop(); }, [p.tab]);
   return (
@@ -59,7 +60,7 @@ export function CalmShell(p: { tab: CalmTabName; online?: boolean; onSettings?: 
           <Icon d={ICON.settings} /><span>{t('home.settings')}</span>
         </button>
       </header>
-      <Sidebar account={p.account}><Tabs tab={p.tab} /></Sidebar>
+      <Sidebar account={p.account} wide={wide} calm><Tabs tab={p.tab} /></Sidebar>
       {p.online === false ? <p className="banner banner-error calm-offline" role="status" data-testid="offline-banner">{t('common.offlineBanner')}</p> : null}
       <main className="calm-main">{p.children}</main>
     </div></div>

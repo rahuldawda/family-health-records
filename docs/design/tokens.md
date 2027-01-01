@@ -27,7 +27,7 @@ Related: the colour and mode setting, inside "How the app looks", is `docs/desig
 
 1. Information is never carried by colour alone [S1]. Status = icon + colour + word. Chart series = colour + direct label + line pattern. Android's own guidance says the same [S9].
 2. Text is at least 4.5:1 against its background; UI boundaries, icons and chart marks at least 3:1 [S2, S3]. Primary text is far above that in all four sets, because the main user is old and reads in sunlight.
-3. Smallest text anywhere is 16 sp. Body is 18 sp. Text follows the system font scale up to 200% without loss of content [S4].
+3. Smallest text anywhere is 16 sp. Body is 18 sp. One exception: the Standard look on the web from 768 px (section 5.3, the owner, 1 Jan 2027). Text follows the system font scale up to 200% without loss of content [S4].
 4. Restraint: calm neutral surfaces, one accent, grouped lists, large titles, no gradients, no shadows on content, no decorative colour. Colour is kept for meaning (status, chart series).
 5. The person picks a palette (Cool or Warm) and a mode. Status colours and chart series 2 to 8 are the same in both palettes, so a colour never changes its meaning between two family members' phones.
 
@@ -406,6 +406,36 @@ Rules:
 - Web body max line length about 60 characters (`max-width: 38rem`).
 - Letter-spacing 0 for body. No all-caps text (harder to read and to translate). No italics for values.
 - Body line height is at least 1.5 times the size (our readability rule, not a WCAG pass criterion).
+
+### 5.3 Laptop sizes (Standard look, web, from 768 px)
+
+The owner approved these on 1 Jan 2027 (STORY-128). They hold on signed-in pages in the Standard look in a window of 48 rem or more,
+not on a phone held sideways (`pointer: coarse` and at most 30 rem high), not in Calm, not on the pages before Home, not on Android.
+Everything is in rem. No colour changes, so Appendix A holds.
+
+| Role | Size / line | Weight | Used for |
+|---|---|---|---|
+| body | 14 / 20 | 400 | Text, table cells, fields |
+| bodySmall | 13 / 18 | 400 | Units, dates, column heads. Nothing is smaller |
+| label | 14 / 20 | 500 | Buttons, field labels |
+| title | 14 / 20 | 700 | Heading inside a page |
+| titleLarge | 16 / 24 | 700 | The name of a person or test |
+| headline | 20 / 28 | 700 | Page title |
+| value | 14 / 20 | 700 | A result in a row, tabular figures |
+| hero | 24 / 32 | 700 | The latest result beside its chart |
+
+| Height | Mouse | Finger (`pointer: coarse`) |
+|---|---|---|
+| Button, field | 2 rem (32) | 2.5 rem (40) |
+| Result row | 1.75 (28) | 2.5 (40) |
+| List row | 2 (32) | 2.5 (40) |
+| Group row | 1.625 (26) | 2 (32) |
+| Sidebar row / account row | 2.25 (36) / 2.75 (44) | 2.75 (44) / 2.75 (44) |
+| Link inside a table row | 1.625 (26) | 2.5 (40) |
+
+Widths: sidebar 11 rem with words, 3.25 with icons; a page up to 90 rem, a report and Trends up to 120; text, forms and short menus 38.
+Page edge 12 px at the top and 20 at the sides. Boxes: `surfaceContainer` with a 1 px `outlineVariant` line, corner 8, no shadow.
+In code: `typeCompact`, `compact`, `compactLayout`, `radiusCompact` in `packages/ui`.
 
 ## 6. Spacing, shape, elevation, touch targets, focus
 

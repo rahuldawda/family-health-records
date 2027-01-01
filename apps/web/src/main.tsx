@@ -19,6 +19,7 @@ import './colours.css';
 import { endReportVisit } from './reports/visit.ts';
 import './styles.css';
 import { stopDownloads } from './reports/save-report.ts';
+import './compact.css';
 
 applyTokens(document.documentElement);
 followOtherTabs();

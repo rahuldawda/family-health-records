@@ -25,7 +25,7 @@ for (const look of LOOKS) {
       await open(page, look);
       const toggle = T(page, 'sidebar-toggle');
       const wide = (await page.locator('.sidebar').boundingBox())!.width;
-      expect(wide, 'no wider than before (9rem, Calm 14rem)').toBeLessThan(look === 'calm' ? 224 : 144);
+      expect(wide, 'Calm: narrower than before (14rem); Standard: 11rem (STORY-128)').toBeLessThanOrEqual(look === 'calm' ? 223 : 176);
       await expect(toggle).toHaveText('Hide words');
       const starts = await page.locator('.sidebar [data-word]').evaluateAll((words) => words.map((w) => { const r = document.createRange(); r.selectNodeContents(w.firstChild!); return r.getBoundingClientRect().left; }));
       expect(starts.length).toBeGreaterThanOrEqual(3);
@@ -35,8 +35,8 @@ for (const look of LOOKS) {
       await expect(small(page)).toHaveCount(1);
       await expect(toggle).toBeFocused();
       await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-      expect((await page.locator('.sidebar').boundingBox())!.width).toBeLessThanOrEqual(look === 'calm' ? 82 : 66);
-      const least = look === 'calm' ? 72 : 48;
+      expect((await page.locator('.sidebar').boundingBox())!.width).toBeLessThanOrEqual(look === 'calm' ? 82 : 52);
+      const least = look === 'calm' ? 72 : 36; // Standard: the laptop size (STORY-128)
       for (const id of ['sidebar-toggle', home(look), 'account-open']) { const b = (await T(page, id).boundingBox())!; expect(Math.min(b.width, b.height), id).toBeGreaterThanOrEqual(least - 0.5); }
       await expectNoAxeViolations(page, `${look} sidebar with icons`);
       await page.reload();
@@ -49,7 +49,7 @@ for (const look of LOOKS) {
       await open(page, look);
       await T(page, 'sidebar-toggle').focus(); await page.keyboard.press('Enter');
       const tip = T(page, 'sidebar-tip');
-      for (const name of look === 'calm' ? ['Home', 'Reports', 'Trends'] : ['Home', 'Reports', 'Trends', 'More']) {
+      for (const name of look === 'calm' ? ['Home', 'Reports', 'Trends'] : ['Home', 'Reports', 'Trends', 'Family', 'Activity']) {
         await page.keyboard.press('Tab');
         await expect(page.getByRole(look === 'calm' ? 'link' : 'button', { name, exact: true })).toBeFocused();
         await expect(tip).toHaveText(name);
@@ -86,7 +86,7 @@ for (const look of LOOKS) {
     test(`STORY-121 AC5 ${look}: in a short window the pages scroll and the button and the account stay; large text cuts nothing`, async ({ page }) => {
       await open(page, look, 1280, 320);
       for (const id of ['sidebar-toggle', 'account-open']) await expect(T(page, id)).toBeInViewport({ ratio: 1 });
-      const last = T(page, look === 'calm' ? 'calm-tab-trends' : 'nav-more');
+      const last = T(page, look === 'calm' ? 'calm-tab-trends' : 'nav-activity');
       await last.focus(); await expect(last).toBeInViewport({ ratio: 1 });
       await page.setViewportSize({ width: 1280, height: 800 });
       await page.evaluate(() => { document.documentElement.style.fontSize = '130%'; });
@@ -121,7 +121,7 @@ for (const look of LOOKS) {
             const words = document.createRange(); words.selectNodeContents(h1);
             return Math.round(words.getBoundingClientRect().left - document.querySelector('.sidebar')!.getBoundingClientRect().right);
           });
-          await expect.poll(edge, { message: `${path} with ${icons ? 'icons' : 'words'}` }).toBe(16);
+          await expect.poll(edge, { message: `${path} with ${icons ? 'icons' : 'words'}` }).toBe(look === 'calm' ? 16 : 20);
           widths.add(Math.round((await page.locator('.sidebar').boundingBox())!.width));
         }
         expect([...widths], 'one width on every page').toHaveLength(1);

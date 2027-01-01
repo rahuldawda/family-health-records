@@ -49,7 +49,7 @@ describe.each(['standard', 'calm'] as const)('STORY-121 the sidebar (web), %s', 
       expect(sidebar(tree).props['data-small']).toBe('');
       const b = byTestId(tree, 'sidebar-toggle')!;
       expect(b.props['aria-expanded']).toBe(false); expect(words(b)).toBe('Show words');
-      for (const [id, name] of look === 'calm' ? [['calm-tab-home', 'Home'], ['calm-tab-reports', 'Reports'], ['calm-tab-trends', 'Trends']] : [['nav-home', 'Home'], ['nav-reports', 'Reports'], ['nav-trends', 'Trends'], ['nav-more', 'More']]) expect(words(byTestId(tree, id!)), id).toBe(name);
+      for (const [id, name] of look === 'calm' ? [['calm-tab-home', 'Home'], ['calm-tab-reports', 'Reports'], ['calm-tab-trends', 'Trends']] : [['nav-home', 'Home'], ['nav-reports', 'Reports'], ['nav-trends', 'Trends'], ['nav-family', 'Family'], ['nav-activity', 'Activity']]) expect(words(byTestId(tree, id!)), id).toBe(name);
     }
     expect([...store]).toEqual([['fhr.sidebar', 'icons']]); // one word, nothing about a person
   });

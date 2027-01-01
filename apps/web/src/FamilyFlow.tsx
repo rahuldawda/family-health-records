@@ -55,6 +55,8 @@ export interface FamilyFlowProps {
   online?: boolean;
   /** Calm look: the leave page is reached from Settings, so Back and Cancel return there. */
   calm?: boolean;
+  /** The laptop sidebar lists Family and Activity themselves (STORY-128), so neither has a Back to More. */
+  sidebar?: boolean;
   /** Calm has no Family entry: these pages are reached from "Delete my account", and "Back" on the list returns there (design contract STORY-110 3c). */
   fromDelete?: boolean;
   /** Draws a QR for exactly this value. Defaults to our own QrCode. */
@@ -188,7 +190,8 @@ export function FamilyFlow(p: FamilyFlowProps) {
   const isOwner = f.role === 'owner';
   const canAdd = isOwner || f.role === 'caregiver';
   const toList = () => { void load(); navigate(p.calm ? '/settings' : '/family'); };
-  const toMore = () => navigate('/more');
+  // in the sidebar Family and Activity are destinations of their own, so they have no Back
+  const toMore = p.sidebar ? undefined : () => navigate('/more');
   const toPerson = (id: string) => { void load(); setSub({ k: 'form' }); setBusy('idle'); setTicks({ capacity: false, agreed: false, parent: false, agree: false }); setMethod(null); setNotParent(false); setLeftWithout(null); navigate(`/family/person/${id}`); };
   const ownerRoute = route === 'familyRoles' || route === 'familyTransfer' || route === 'familyInvite' || route === 'familyInvites' || route === 'familyRequests';
   if (ownerRoute && !isOwner && !doneName) return <OwnerOnlyNotice onBack={toList} />;

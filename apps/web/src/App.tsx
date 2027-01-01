@@ -13,6 +13,7 @@ import { useOnline } from './useOnline.ts';
 import { CalmHost } from './CalmHost.tsx';
 import { CalmSide, type CalmTabName } from './CalmShell.tsx';
 import type { SidebarAccount } from './Sidebar.tsx';
+import { useCompactPages, useLaptop } from './sidebar-state.ts';
 import { useLookPick } from './useLookPick.ts';
 import { LookChoiceScreen } from './LookChoiceScreen.tsx';
 import { MoreScreen } from './MoreScreen.tsx';
@@ -243,6 +244,9 @@ export function App({ s }: { s: Services }) {
   const exportRunning = useExportRunning();
   const [pick, setPick] = useLookPick(ui, route === 'settingsLook');
   useEffect(() => { document.documentElement.dataset.uiMode = look.mode; }, [look.mode]);
+  // STORY-128: laptop sizes for the Standard look, only inside the app: signing in, the consent and first pages and the public pages keep the large ones
+  const laptop = useLaptop();
+  useCompactPages(laptop && look.mode === 'standard' && auth === 'in' && gate.k === 'ok' && disc.k === 'done' && aside === null && route !== 'privacy' && route !== 'deleteAccount');
   useEffect(() => {
     if (gate.k === 'ok' || gate.k === 'reconsent' || gate.k === 'update') void ui.load(); // the consent screens come in the look the person chose (STORY-110 AC1)
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -552,7 +556,7 @@ export function App({ s }: { s: Services }) {
   if (route === 'trends') return <UploadHost api={s.family} token={getToken} online={online} look="standard" onBusy={setUploading}>{(entry) => <AppNav account={account} route={route} online={online}><TrendsPage look="standard" family={s.family} choice={choice} token={getToken} online={online} addReport={entry} /></AppNav>}</UploadHost>;
   if (route === 'more') return <AppNav account={account} route={route} online={online}><MoreScreen /></AppNav>;
   if (route === 'family' || route === 'familyAdd' || route === 'familyRoles' || route === 'familyTransfer' || route === 'familyInvite' || route === 'familyInvites' || route === 'familyLeave' || route === 'familyRequests' || route === 'activity' || route === 'familyPerson') {
-    return <AppNav account={account} route={route} online={online}><FamilyFlow key={`${route}:${personIdOf(location.pathname) ?? ''}`} personId={personIdOf(location.pathname)} online={online} api={s.family} route={route} token={getToken} /></AppNav>;
+    return <AppNav account={account} route={route} online={online}><FamilyFlow key={`${route}:${personIdOf(location.pathname) ?? ''}`} sidebar={laptop} personId={personIdOf(location.pathname)} online={online} api={s.family} route={route} token={getToken} /></AppNav>;
   }
   if (route === 'settings') return beside(<SettingsScreen uiMode={look.mode} roleLoading={look.mode === 'calm' && settingsRole === 'loading'} showLeave={look.mode === 'calm' && settingsRole !== null && settingsRole !== 'loading' && settingsRole !== 'owner'} onSignOut={() => void signOut()} />);
   if (route === 'settingsPrivacy') return beside(<PrivacySettingsPage s={s} />);

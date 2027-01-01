@@ -188,17 +188,20 @@ value waits. The card is as before (no warning colour or icon, no new words) and
 - v1.1, only if the family finds the card heavy: one shorter line in place of the card.
 Home has no Settings button in Standard and no "Sign out" in either look. Standard: More, Settings; "Sign out" is the last row of Settings. Calm is unchanged: "Settings" in the top bar, "Sign out" last in Settings.
 
-Web (>= 768 px): the same four destinations (Calm: its three) in a left sidebar; below 768 px a bottom bar. Top bar shows the
-person button. Names and order are identical. The owner asked on 1 Jan 2027 for a narrower sidebar with two states and an
+Web (>= 768 px): a left sidebar; below 768 px a bottom bar with the same four destinations (Calm: its three). Top bar shows the
+person button. Names and order of the first three are identical. The owner asked on 1 Jan 2027 for a narrower sidebar with two states and an
 account entry (STORY-121):
-- **Words** (the start): one row each, icon then word; only as wide as the longest word. **Icons**: about 4 rem (Calm 5). A
+- From 768 px the Standard sidebar lists **Home, Reports, Trends, Family, Activity** (the owner, 1 Jan 2027, STORY-128). "More" is only on a
+  phone and on Android; on a laptop Settings and "Sign out" are in the account. Calm keeps its three. A phone held sideways keeps the bar.
+- **Words**: one row each, icon then word; 11 rem wide (Calm: as wide as the longest word). **Icons**: 3.25 rem (Calm about 5). Standard
+  starts with icons up to 1024 px and with words above; Calm starts with words. A
   button at the top, "Hide words" or "Show words", changes it; this browser remembers it (`fhr.sidebar`), like the colours.
 - With icons only, each button keeps its name for a screen reader and shows it beside the icon on hover and on keyboard focus
   (Escape hides it). The current page has its pill and a ring.
 - At the bottom, in both states: a circle with the person's initial, with the name beside it when words show. It opens the
   full name, the Google email, "Settings" and "Sign out". No picture from Google is loaded. The ways above stay as well.
 - The sidebar also stands beside the signed-in pages that have no tabs on a phone (Settings and the pages under it; in Calm
-  also a report, the emergency card and the Family pages). Every page then starts at one left edge, 16 px beside the sidebar;
+  also a report, the emergency card and the Family pages). Every page then starts at one left edge, 20 px beside the sidebar (Calm 16);
   the line length stays 38 rem. Not beside: the pages before Home (consent, "Please read", choosing a look) and the steps of
   adding a report. While an export runs the sidebar is seen and off.
 
