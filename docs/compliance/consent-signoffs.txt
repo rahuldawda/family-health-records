@@ -12,17 +12,19 @@
 signed-off disclaimer-ca2e694a compliance-reviewer 2026-12-23
 
 # OWNER APPROVAL OF THE WORDS (not a sign-off; the publish script ignores these lines).
-# 25 Dec 2026, OD-045; changed words 1 Jan 2027, OD-048 ("I aprove the privacy sentences.") and OD-049 ("I approve all 12 sentences, and yes, leave them out").
-# approved-words privacy-5a0eaba0
-# approved-words family-dfeb4538
+# 25 Dec 2026, OD-045; changed words 1 Jan 2027, OD-048 ("I aprove the privacy sentences.") and OD-049 ("I approve all 12 sentences, and yes, leave them out");
+# one more sentence each in privacy-6ea4c30d and family-2de4dd76, 1 Jan 2027, OD-051 ("I approve all 21").
+# approved-words privacy-6ea4c30d
+# approved-words family-2de4dd76
 # approved-words managed-086e0dea
 # approved-words parental-fab506db
 # They replace privacy-ccac321e, family-0f3fc767, managed-7fd51e33 and parental-a8bb4b97, which were never signed off.
+# privacy-6ea4c30d and family-2de4dd76 replace privacy-5a0eaba0 and family-dfeb4538 of the same day, also never signed off (policy.choices.c1, consent.role.owner.meaning).
 #
 # NOT SIGNED OFF YET (1 Jan 2027). Every sentence was checked: docs/compliance/SENTENCE_CHECK_2027-01-01.md. Before a line is added for a text:
 #   1. merged to main: the fixes of lead/pdf-photo-details (F1 photos inside a PDF, F2 expired invite claims, F3 browser memory), and F4 (the owner's new
-#      copy of the family leaves out people whose consent is withdrawn). F1 to F3 concern privacy-5a0eaba0; F4 concerns managed-086e0dea and parental-fab506db.
-#   2. amend-texts-jan1.mjs is applied and CI is green.
+#      copy of the family leaves out people whose consent is withdrawn). F1 to F3 concern privacy-6ea4c30d; F4 concerns managed-086e0dea and parental-fab506db.
+#   2. amend-texts-jan1.mjs and amend-words-round3.mjs are applied and CI is green.
 #   3. the compliance-reviewer has read the four final files once more against main.
 # Done by the owner on 1 Jan 2027: public access to the file store is off; its location reads "Western Europe"; a test mail to the contact arrived.
 # Not looked at on the hosted project: that Supabase Auth stores the kind of phone or browser (policy.keep.p7). If it does not, the sentence says too much, not too little.

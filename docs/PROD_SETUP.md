@@ -137,7 +137,7 @@ Steps 2 to 7 must be done first. Without a published privacy notice and family-v
 ### 13a. Fill in the five owner details, then publish the texts
 **STOP. Do not run `--apply` yet (compliance, 1 Jan 2027).** Some sentences are not true yet. The script refuses `--apply` until each text version has a committed compliance sign-off (`docs/compliance/consent-signoffs.txt`); only the disclaimer (`disclaimer-ca2e694a`, 23 Dec 2026) has one. The release workflow and a production web deploy refuse the same way, and they need a line for **every** version in `CONSENT_VERSIONS`, the managed-adult and parental texts included (docs/CI.md, "Compliance sign-off gates"). A web preview still deploys and lists what is not signed off in its job summary. Once a person has agreed, that wording cannot be edited.
 
-The list of 23 Dec had 21 rows; all are closed. On 1 Jan 2027 every sentence was checked against the app (`docs/compliance/SENTENCE_CHECK_2027-01-01.md`), the owner approved the new words (OD-048, OD-049), and they are in the texts. What is left:
+The list of 23 Dec had 21 rows; all are closed. On 1 Jan 2027 every sentence was checked against the app (`docs/compliance/SENTENCE_CHECK_2027-01-01.md`), the owner approved the new words (OD-048, OD-049, OD-051), and they are in the texts. What is left:
 
 | Open | What the text says | What is true on 1 Jan 2027 | Closed by |
 | --- | --- | --- | --- |
@@ -145,7 +145,7 @@ The list of 23 Dec had 21 rows; all are closed. On 1 Jan 2027 every sentence was
 | 2 | Name and email are removed within 3 days if you do not finish joining (privacy) | Not when the sign-in breaks off half-way | The same branch (migration `20261222114000`) |
 | 3 | Nothing about your records is saved in this browser (privacy) | The browser may remember allergies, conditions and medicines that were typed | The same branch |
 | 4 | The information is deleted after consent is withdrawn (managed, parental) | A new copy of the family by the owner still held that person | The change that leaves them out (OD-049) |
-| 5 | All four texts | The tests pin the old versions | `amend-texts-jan1.mjs` applied, CI green, then compliance reads the final texts once more and signs |
+| 5 | All four texts | The tests pin the old versions | `amend-texts-jan1.mjs` and `amend-words-round3.mjs` applied, CI green, then compliance reads the final texts once more and signs |
 
 Closed by the owner on 1 Jan 2027: the file store has no public address and is in "Western Europe"; a test mail to the privacy contact arrived.
 
@@ -154,7 +154,7 @@ All new sentences, old and new: `docs/compliance/TEXT_CHANGES_FOR_OWNER.md`.
 
 Status on 1 Jan 2027 (from the repository and the GitHub runs; the hosted database was not looked at):
 - `disclaimer-ca2e694a`: **signed off**; its migration `20261222045000_slice5_disclaimer_ack.sql` publishes it when step 5 runs.
-- `privacy-5a0eaba0`, `family-dfeb4538`, `managed-086e0dea`, `parental-fab506db`: **not signed off yet**, see the list above. None holds a placeholder. Counsel review is still recommended (OD-009).
+- `privacy-6ea4c30d`, `family-2de4dd76`, `managed-086e0dea`, `parental-fab506db`: **not signed off yet**, see the list above. None holds a placeholder. Counsel review is still recommended (OD-009).
 - The apps use all five texts. Publish with `--kinds all`: without the managed and parental texts, nobody can add an adult without a phone or a child.
 - **Done (1 Jan):** the contact's name and email are set as the repository secrets `PRIVACY_CONTACT_NAME` and `PRIVACY_CONTACT_EMAIL` (`settings-check`, run 53126258304). Both apps show them on the Privacy page and in Your privacy (STORY-109), and a deploy or release without them fails. They are never typed into the repository.
 - **Then, on your own machine** (never CI), with the merged `main` checked out (run `git fetch origin` first: `--apply` refuses a `HEAD` that is not in `origin/main`) and Node 26. Use the same admin connection as in 13b:

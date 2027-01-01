@@ -70,7 +70,7 @@ Design rules: one idea per screen; text size follows the device; every screen ha
 > In this app, every person in your family can see every person's details, reports and test results. This is how families share. It is not possible to hide one report from one person.
 >
 > Today your family has [N] people: [names, roles].
-> - **Owner:** can see and manage everything, and can save a copy of everything the family can see to an offline drive (OD-003).
+> - **Owner:** can see and manage everything, and can save a copy of the family's records to an offline drive (OD-003).
 > - **Caregiver:** can see everything and add reports for anyone.
 > - **Member:** can see everything, and add or change their own.
 > - **Viewer:** can only look.

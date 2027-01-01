@@ -28,7 +28,7 @@
     "role": {
       "owner": {
         "name": "Owner",
-        "meaning": "Sees and manages everything, and can save a copy of everything the family can see to an offline drive."
+        "meaning": "Sees and manages everything, and can save a copy of the family's records to an offline drive."
       },
       "caregiver": {
         "name": "Caregiver",

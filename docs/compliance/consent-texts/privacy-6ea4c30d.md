@@ -179,7 +179,7 @@ We use Supabase (database and sign-in), Cloudflare (file storage and this websit
 Your choices
 
 ## policy.choices.c1
-Download your reports, test results, details and emergency card in Settings, Your privacy. The download also lists the corrections made to your results. The family owner's copy of the whole family lists everyone's. For anything else we keep about you, ask the app administrator.
+Download your reports, test results, details and emergency card in Settings, Your privacy. The download also lists the corrections made to your results. The family owner's copy lists those of everyone in it. For anything else we keep about you, ask the app administrator.
 
 ## policy.choices.c2
 Correct anything wrong: you can correct your own test results and your emergency card in the app. If your role is Viewer, ask the owner or a caregiver of your family to do it. For anything else, or to have a report or a result removed, write to the app administrator.
