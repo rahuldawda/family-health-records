@@ -3,7 +3,7 @@
 Compliance guidance, not legal advice. A privacy lawyer should review these texts before anyone outside your family joins.
 The owner approved the words on 25 Dec 2026 (OD-045) and the changed ones on 1 Jan 2027 (OD-048, OD-049). Nothing here is signed off or published: see "Before the sign-off". This replaces the earlier lists of 23 and 24 Dec.
 
-Versions of 1 Jan 2027: `privacy-5a0eaba0`, `family-dfeb4538`, `managed-086e0dea`, `parental-fab506db`. They replace `privacy-ccac321e`, `family-0f3fc767`, `managed-7fd51e33` and `parental-a8bb4b97` of 25 Dec, which nobody had agreed to. The disclaimer (`disclaimer-ca2e694a`) does not change.
+Versions of 1 Jan 2027: `privacy-6ea4c30d`, `family-2de4dd76` (with part E; before it, the same day, `privacy-5a0eaba0` and `family-dfeb4538`), `managed-086e0dea`, `parental-fab506db`. They replace `privacy-ccac321e`, `family-0f3fc767`, `managed-7fd51e33` and `parental-a8bb4b97` of 25 Dec, which nobody had agreed to. The disclaimer (`disclaimer-ca2e694a`) does not change.
 The full files are in `docs/compliance/consent-texts/`. Sentences not listed below are unchanged. Where "1 Jan 2027" below and a table of 25 Dec give the same key, 1 Jan counts.
 
 ## The new sentences of 1 Jan 2027 (all approved)

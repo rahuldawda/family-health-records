@@ -2,7 +2,7 @@
 
 Owner: compliance-reviewer. Draft of 19 Dec 2026. This is compliance guidance, not legal advice. A qualified Indian privacy lawyer must review these texts before friends' families are invited or any public release.
 
-Every file here is the exact text a person saw when they agreed. `consent_records.text_version` points at one of them, so "what did this person see on that day" can always be answered (DPDP Act s.6(10), our reading; CONSENT.md section 6).
+Every file here is the exact text a person saw when they agreed. `consent_records.text_version` points at one of them, so "what did this person see on that day" can always be answered (DPDP Act s.6(10), our reading; CONSENT.md section 6). One exception: the line with the number of people (`consent.family.count_*`) shows only to a person who joins with an invite, not to a member who agrees again.
 
 ## Versions
 

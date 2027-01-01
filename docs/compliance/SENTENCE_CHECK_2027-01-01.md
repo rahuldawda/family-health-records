@@ -10,7 +10,7 @@ Verdicts: **true**; **part** (true for some people or cases only); **not true**;
 Migrations are named by their number, in `backend/supabase/migrations/`. "P1" and so on point to the proposals below.
 
 ## The owner's answer and what was built
-Owner, 1 Jan 2027: "I approve all 12 sentences, and yes, leave them out" (OD-049). P1 to P12 are in the versions `privacy-5a0eaba0`, `family-dfeb4538`, `managed-086e0dea`, `parental-fab506db`, on the screen Delete your account (P12) and in `TEXT_CHANGES_FOR_OWNER.md`, part D.
+Owner, 1 Jan 2027: "I approve all 12 sentences, and yes, leave them out" (OD-049). P1 to P12 are in the versions `privacy-5a0eaba0`, `family-dfeb4538`, `managed-086e0dea`, `parental-fab506db`, on the screen Delete your account (P12) and in `TEXT_CHANGES_FOR_OWNER.md`, part D. Later the same day two sentences were corrected (part E there, OD-051): the versions are now `privacy-6ea4c30d` and `family-2de4dd76`.
 The tables below are the check of the **old** texts, as it was done. They were not rewritten. A verdict with "P" or "approved" is answered by the new words; one with "F" waits for its fix.
 
 ## The proposals, all approved
@@ -226,7 +226,7 @@ The tables below are the check of the **old** texts, as it was done. They were n
 - If you are someone's emergency contact, deleting your account does not take you off their card. It is their card.
 - "You can change your mind for 7 days" closes 30 seconds early, so that a click at the last moment cannot be lost.
 - Requests to leave are kept for 12 months after the decision (inventory row 15).
-- The screen for leaving the family names "medicines, insurance", which version 1 does not have. Not part of OD-045; a small follow-up.
+- The screen for leaving the family names "medicines, insurance", which version 1 does not have. Not part of OD-045. Done the same day (OD-051, number 15).
 
 ## For the owner and the lead
 - **Closed 1 Jan 2027:** the owner read "Western Europe" as the location of the file store.

@@ -21,7 +21,7 @@ signed-off disclaimer-ca2e694a compliance-reviewer 2026-12-23
 # They replace privacy-ccac321e, family-0f3fc767, managed-7fd51e33 and parental-a8bb4b97, which were never signed off.
 # privacy-6ea4c30d and family-2de4dd76 replace privacy-5a0eaba0 and family-dfeb4538 of the same day, also never signed off (policy.choices.c1, consent.role.owner.meaning).
 #
-# NOT SIGNED OFF YET (1 Jan 2027). Every sentence was checked: docs/compliance/SENTENCE_CHECK_2027-01-01.md. Before a line is added for a text:
+# NOT SIGNED OFF YET (1 Jan 2027). Every sentence was checked: docs/compliance/SENTENCE_CHECK_2027-01-01.md, and TEXT_CHANGES_FOR_OWNER.md, part E, for the two corrected after it. Before a line is added for a text:
 #   1. merged to main: the fixes of lead/pdf-photo-details (F1 photos inside a PDF, F2 expired invite claims, F3 browser memory), and F4 (the owner's new
 #      copy of the family leaves out people whose consent is withdrawn). F1 to F3 concern privacy-6ea4c30d; F4 concerns managed-086e0dea and parental-fab506db.
 #   2. amend-texts-jan1.mjs and amend-words-round3.mjs are applied and CI is green.
