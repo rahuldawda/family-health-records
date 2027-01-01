@@ -7,14 +7,14 @@
       "heading": "Size and layout"
     },
     "colours": {
-      "heading": "Colours",
+      "heading": "Colour",
       "green": "Green",
       "wine": "Wine",
       "blue": "Blue",
       "graphite": "Graphite"
     },
     "mode": {
-      "heading": "Mode",
+      "heading": "Light or dark",
       "system": "Same as device",
       "systemInline": "same as device",
       "light": "Light",

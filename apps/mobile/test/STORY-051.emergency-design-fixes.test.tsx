@@ -22,7 +22,7 @@ describe('STORY-051 design review fixes (Android)', () => {
   });
   it('STORY-051 the contact sub-labels are not headings', () => {
     const html = view(); const headers = elements(html).filter((e) => e.props.accessibilityRole === 'header').map((e) => e.text);
-    expect(headers).toContain('Emergency contact (not a user of this app)'); expect(headers).not.toContain('Phone number'); expect(headers).not.toContain('Relationship');
+    expect(headers).toContain('Emergency contact'); expect(headers).not.toContain('Phone number'); expect(headers).not.toContain('Relationship');
   });
   it('STORY-051 a person with no age has no "Age" text in the row or its TalkBack label; the other-cards row reads as disabled', () => {
     const html = render(<WhoseCard rows={[{ profileId: 'p1', name: 'Kid', age: null, isYou: false, available: true }] as never} look="standard" onOpen={noop} onBack={noop} othersOnline />);

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Text } from 'react-native';
+import { Text } from '../text.tsx';
 import { useTranslation } from 'react-i18next';
 import { dayMonthYear, type ReviewState, type ReviewStore } from '@fhr/core';
 import { Body, Button, Screen, Title } from '../kit.tsx';

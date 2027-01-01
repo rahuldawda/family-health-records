@@ -17,7 +17,7 @@ const c = color.light as Record<string, string>;
 const NOTE = 'The shaded part is the range on that report. A double arrow means further out than the bar can show. The bar does not show how serious a result is, and bars of different tests or reports cannot be compared.';
 
 describe('STORY-130 the bar (Android)', () => {
-  it.each([['standard', '24'], ['calm', '28']] as const)('STORY-130 %s: %s dp high, with the limits under the band', async (look, height) => {
+  it.each([['standard', '18'], ['calm', '28']] as const)('STORY-130 %s: %s dp high, with the limits under the band', async (look, height) => {
     const html = await draw({ look });
     expect(byId(html, 'bar')!.attrs['height']).toBe(height);
     expect([text(byId(html, 'bar-limit-low')), text(byId(html, 'bar-limit-high'))]).toEqual(['70', '100']);
@@ -27,10 +27,10 @@ describe('STORY-130 the bar (Android)', () => {
     expect(byId(await draw({ status: 'high', valueText: '300' }), 'bar-beyond')!.attrs['stroke']).toBe(c['statusHigh']);
     expect(byId(await draw({ status: 'low', valueText: '1' }), 'bar-beyond')!.attrs['stroke']).toBe(c['statusLow']);
   });
-  it('STORY-130 Home: the explanation stands once, and not at all without a bar', async () => {
+  it('STORY-130 Calm Home: the explanation stands once, and not at all without a bar (in Standard it is behind the "?": STORY-132)', async () => {
     const { SummaryRegion } = await load<typeof import('../src/summary/SummaryRegion.tsx')>('../../src/summary/SummaryRegion.tsx');
     const card = (o: object = {}) => ({ code: 'LDL_C', name: 'LDL cholesterol', value: 162, valueText: '162', unit: 'mg/dL', reportedValue: null, reportedUnit: null, reportedText: null, status: 'high', unverified: false, sourceDeleted: false, date: '2026-06-14', low: null, high: 100, printedRange: null, change: null, ...o }) as unknown as SummaryCard;
-    const home = (cards: SummaryCard[]) => render(<SummaryRegion view={{ kind: 'content', summary: { out: cards, outAll: cards, outHidden: 0, latest: [], latestAll: [], latestHidden: 0, waiting: 0, unclear: 0, notShownFlagged: 0 } } as unknown as SummaryView} />);
+    const home = (cards: SummaryCard[]) => render(<SummaryRegion look="calm" view={{ kind: 'content', summary: { out: cards, outAll: cards, outHidden: 0, latest: [], latestAll: [], latestHidden: 0, waiting: 0, unclear: 0, notShownFlagged: 0 } } as unknown as SummaryView} />);
     expect(all(home([card(), card({ code: 'HDL_C' })]), (e) => e.attrs['data-testid'] === 'summary-bar-note').map((e) => text(e))).toEqual([NOTE]);
     expect(byId(home([card({ status: 'no_range', high: null })]), 'summary-bar-note')).toBeNull();
   });

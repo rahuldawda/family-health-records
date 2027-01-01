@@ -1,6 +1,7 @@
 // S5-A8 pieces of UP-7 on the phone: a focusable text, a labelled field with its "Suggested" word, the type sheet, the people sheet and the Calm date sheet. Same ids as the web.
 import { useState, type ReactNode } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { Text, TextInput } from '../text.tsx';
 import { useTranslation } from 'react-i18next';
 import { formatDate } from '@fhr/i18n';
 import { radius, space } from '@fhr/ui';
@@ -10,7 +11,7 @@ import { PersonRow, type UploadPerson } from './UploadPersonScreen.tsx';
 import type { DateIssue } from '@fhr/core';
 import { stillPress } from '../still-press.ts';
 import { ScrollOverField } from '../scroll-over-field.ts';
-import { useRegular } from '../regular-sizes.tsx';
+import { useRegular, useRadius } from '../regular-sizes.tsx';
 
 /** The nine types' words, with literal keys so the key checker sees each one. */
 export function useTypeWord() {
@@ -101,6 +102,7 @@ export function useTypeIcon() {
 
 /** One type row: a radio mark (filled when chosen), in Calm a picture, and the word. */
 function TypeRow({ k, chosen, icons, off, hint, onPick }: { k: string; chosen: boolean; icons?: boolean; off?: boolean; hint?: string; onPick: () => void }) {
+  const radius = useRadius();
   const word = useTypeWord();
   const icon = useTypeIcon();
   const c = useColors();

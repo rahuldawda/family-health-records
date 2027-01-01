@@ -183,6 +183,7 @@ team lead's slice 3 decisions of 20 Dec 2026.
 | REQ-015 to REQ-019, REQ-027 (owner, 1 Jan 2027) | STORY-132 The new look | `packages/ui/test/STORY-132.look-tokens.test.ts`; `packages/core/test/STORY-132.theme-choice.test.ts`; `apps/web/test/STORY-132.look-css.test.ts` | unit-core, UI-web | 5 (before the first family build) | v1 |
 | REQ-027, REQ-034 | STORY-121 A narrower sidebar with the account, and an invite that says each thing once | `apps/web/test/STORY-121.sidebar.test.tsx`; `apps/web/test/STORY-121.invite-words.test.tsx`; `apps/mobile/test/STORY-121.invite-words.test.tsx`; `packages/core/test/STORY-121.account-email.test.ts`; `e2e/web/STORY-121-sidebar.spec.ts` | UI-web, UI-mobile, unit | after 6 (1 Jan 2027, asked by the owner) | v1 |
 | REQ-027, REQ-034 | STORY-128 Laptop sizes and the full width | `apps/web/test/STORY-128.laptop.test.tsx`; `e2e/web/STORY-128-laptop-sizes.spec.ts` | UI-web | after 6 (1 Jan 2027, asked by the owner) | v1 |
+| REQ-015 to REQ-019, REQ-027, REQ-028 (owner, 1 Jan 2027) | STORY-133 The web app in the new look | `packages/core/test/STORY-133.*.test.ts`; `apps/web/test/STORY-133.*.test.tsx`; `e2e/web/STORY-133-new-look.spec.ts` | unit, UI-web | 5 (before the first family build) | v1 |
 
 ## Part A open questions (REQ-001..018)
 | Q | Requirement | Question | Options | Recommendation |

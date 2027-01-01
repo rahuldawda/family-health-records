@@ -11,7 +11,7 @@ vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k, 
 vi.mock('react-native', () => ({
   View: 'View', Text: 'Text', TextInput: 'TextInput', ScrollView: 'ScrollView', Pressable: 'Pressable', Modal: 'Modal', TouchableWithoutFeedback: 'View',
   StyleSheet: { create: <T,>(s: T) => s, flatten: (s: unknown) => s, absoluteFill: {}, hairlineWidth: 1 }, useColorScheme: () => 'light', useWindowDimensions: () => ({ width: 360, height: 640, scale: 2, fontScale: 1 }),
-  AccessibilityInfo: { announceForAccessibility: () => {}, setAccessibilityFocus: () => {} }, findNodeHandle: () => null, Platform: { OS: 'android' }, BackHandler: { addEventListener: () => ({ remove: () => {} }) },
+  AccessibilityInfo: { announceForAccessibility: () => {}, setAccessibilityFocus: () => {}, isScreenReaderEnabled: async () => false }, findNodeHandle: () => null, Platform: { OS: 'android' }, BackHandler: { addEventListener: () => ({ remove: () => {} }) },
 }));
 vi.mock('react-native-safe-area-context', async () => {
   const { createContext } = await vi.importActual<typeof import('react')>('react');

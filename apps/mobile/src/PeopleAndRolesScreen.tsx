@@ -1,4 +1,5 @@
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from './text.tsx';
 import { useTranslation } from 'react-i18next';
 import { roleNameKey, space, type RoleWord } from '@fhr/ui';
 import { Banner, Body, Group, NavRow, Screen, Title, useColors, useScale, BackButton } from './kit.tsx';

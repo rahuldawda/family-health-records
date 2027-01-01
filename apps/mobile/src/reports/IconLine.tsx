@@ -1,5 +1,6 @@
 import type { ComponentProps } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from '../text.tsx';
 import { space } from '@fhr/ui';
 
 /** A decorative mark beside words. The mark is its own element, hidden from TalkBack; the words carry the meaning and the test id. */

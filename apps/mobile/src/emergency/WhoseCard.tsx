@@ -1,16 +1,18 @@
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
+import { Text } from '../text.tsx';
 import { useTranslation } from 'react-i18next';
 import type { EntryRow } from '@fhr/core';
-import { radius, space, typeCalm } from '@fhr/ui';
+import { space, typeCalm } from '@fhr/ui';
 import { BackButton, useColors } from '../kit.tsx';
 import { disabledBox } from '../disabled-look.ts';
 import { useTitleCap } from '../title-cap.ts';
 import { useWordCut } from '../text-scale.tsx';
-import { regularSizes } from '../regular-sizes.tsx';
+import { regularSizes, useRadius } from '../regular-sizes.tsx';
 
 /** EC-1 "Whose card?" (STORY-051 AC1, AC3). One row per person, own person first; a row is one element for TalkBack ("Asha (you), Age 72"). Offline, a person whose card is not saved is faded, cannot be pressed
  *  and says "Available when online". No line limits and no fixed heights: at 200% text a name wraps at whole words. */
 export function WhoseCard({ rows, look, onOpen, onBack, othersOnline }: { rows: EntryRow[]; othersOnline?: boolean; look: 'standard' | 'calm'; onOpen: (profileId: string) => void; onBack: () => void }) {
+  const radius = useRadius();
   const { t } = useTranslation();
   const c = useColors();
   const reg = regularSizes(look === 'calm');
@@ -37,7 +39,7 @@ export function WhoseCard({ rows, look, onOpen, onBack, othersOnline }: { rows: 
                 onPress={() => onOpen(r.profileId)}
                 style={{ minHeight: reg.row, justifyContent: 'center', paddingVertical: space[3], paddingHorizontal: space[4], borderTopWidth: i > 0 ? 1 : 0, borderColor: c.outlineVariant, ...(r.available ? null : disabledBox(c, false)) }}
               >
-                {look === 'calm' ? <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: r.available ? c.primary : c.surfaceContainerHigh, alignItems: 'center', justifyContent: 'center', marginBottom: space[1] }}><Text style={{ color: r.available ? c.onPrimary : c.onSurfaceVariant, fontSize: ty.title.size, fontWeight: '700' }}>{r.name.trim().charAt(0).toUpperCase()}</Text></View> : null}
+                {look === 'calm' ? <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: r.available ? c.accent : c.surfaceContainerHigh, alignItems: 'center', justifyContent: 'center', marginBottom: space[1] }}><Text style={{ color: r.available ? c.onAccent : c.onSurfaceVariant, fontSize: ty.title.size, fontWeight: '700' }}>{r.name.trim().charAt(0).toUpperCase()}</Text></View> : null}
                 <Text style={{ color: r.available ? c.onSurface : c.onSurfaceVariant, fontSize: ty.title.size, lineHeight: ty.title.lineHeight, fontWeight: '500' }}>{name}</Text>
                 {age === null ? null : <Text style={{ color: c.onSurfaceVariant, fontSize: ty.body.size, lineHeight: ty.body.lineHeight }}>{age}</Text>}
                 {r.available ? null : <Text testID={`ec-person-${r.profileId}-offline`} style={{ color: c.onSurfaceVariant, fontSize: ty.body.size, lineHeight: ty.body.lineHeight }}>{t('emergency.availableOnline')}</Text>}

@@ -1,4 +1,4 @@
-import { Text } from 'react-native';
+import { Text } from './text.tsx';
 import { useTranslation } from 'react-i18next';
 import { hasRangeLine, type RangeLineRow } from '@fhr/core';
 import { space, type, typeCalm } from '@fhr/ui';

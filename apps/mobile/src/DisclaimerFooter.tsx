@@ -1,4 +1,4 @@
-import { Text } from 'react-native';
+import { Text } from './text.tsx';
 import { useTranslation } from 'react-i18next';
 import { DISCLAIMER_KEY, disclaimerFooterSpec } from '@fhr/ui';
 import { useColors } from './kit.tsx';

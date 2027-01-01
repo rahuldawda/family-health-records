@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { PersonChoiceController } from '@fhr/core';
 import { space as gap, type } from '@fhr/ui';
 
+vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }) }));
 vi.mock('react', async (original) => ({ ...(await original<typeof import('react')>()), useState: (v: unknown) => [v, () => {}], useRef: (v: unknown) => ({ current: v }), useSyncExternalStore: (_s: unknown, get: () => unknown) => get() }));
 const win = vi.hoisted(() => ({ width: 360, fontScale: 1 }));
 vi.mock('react-native', async () => {
@@ -35,7 +36,7 @@ describe('STORY-058 the person button\'s room (Android)', () => {
         const s = room(bar(choice(status), part, calm));
         expect(s, `${part} calm=${calm}`).not.toBeNull();
         expect(s!.props).toMatchObject({ accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants' });
-        expect((s!.props.style as { minHeight: number }).minHeight).toBe(calm ? 78 : 2 * type.body.lineHeight + 18); // STORY-120: two lines of the name at 360, as the button (STORY-120.person-room)
+        expect((s!.props.style as { minHeight: number }).minHeight).toBe(calm ? 78 : 2 * type.body.lineHeight + 18); // two lines of the name at 360
         expect(((s!.props.children as El).props.style as { lineHeight: number }).lineHeight).toBe(calm ? 30 : type.body.lineHeight);
       }
       expect(bar(choice(status), 'notices', calm)).toBeNull();

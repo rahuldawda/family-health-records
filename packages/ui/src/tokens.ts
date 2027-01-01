@@ -117,7 +117,14 @@ export const typeLook = {
   bloodAb: { size: 88, lineHeight: 88, weight: 400, family: 'display' },
   bloodPhone: { size: 92, lineHeight: 92, weight: 400, family: 'display' },
   bloodPhoneAb: { size: 72, lineHeight: 72, weight: 400, family: 'display' },
+  /** "B positive" under the letters. */
+  bloodWords: { size: 20, lineHeight: 28, weight: 500, family: 'text' },
+  bloodWordsPhone: { size: 17, lineHeight: 24, weight: 500, family: 'text' },
+  /** The letters in the small rosette of a long card. */
+  bloodTiny: { size: 30, lineHeight: 36, weight: 400, family: 'display' },
   bloodSmall: { size: 36, lineHeight: 40, weight: 400, family: 'display' },
+  /** The large title on a phone narrower than 390. */
+  titlePhoneNarrow: { size: 28, lineHeight: 36, weight: 400, family: 'display' },
   signIn: { size: 76, lineHeight: 80, weight: 400, family: 'display' },
   signInPhone: { size: 36, lineHeight: 44, weight: 400, family: 'display' },
 } as const satisfies Record<string, TypeStyle>;

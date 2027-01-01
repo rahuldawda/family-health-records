@@ -1,11 +1,12 @@
 import { useEffect, useReducer, useState, type ReactNode } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { Text } from './text.tsx';
 import { useTranslation } from 'react-i18next';
 import { createConsentFlow, type ConsentResult, type ConsentTextVersions } from '@fhr/core';
-import { radius, roleKeys, size, space } from '@fhr/ui';
+import { roleKeys, size, space } from '@fhr/ui';
 import { EmergencySlot } from './home/EmergencySlot.tsx';
 import { BackButton, Banner, Body, Button, Heading, Screen, Title, useColors, useScale } from './kit.tsx';
-import { useRegular } from './regular-sizes.tsx';
+import { useRegular, useRadius } from './regular-sizes.tsx';
 import { YourData, type YourDataProps } from './YourData.tsx';
 import { stillPress } from './still-press.ts';
 
@@ -37,7 +38,7 @@ function TickText({ children }: { children: ReactNode }) {
 function TickMark() {
   const { t } = useTranslation();
   const c = useColors();
-  return <Text importantForAccessibility="no" style={{ color: c.onPrimary, fontSize: useRegular().close.title.size, fontWeight: '700' }}>{t('common.iconTick')}</Text>;
+  return <Text importantForAccessibility="no" style={{ color: c.onAccent, fontSize: useRegular().close.title.size, fontWeight: '700' }}>{t('common.iconTick')}</Text>;
 }
 
 /** The title of a step takes TalkBack focus as the step appears; not on a return to a row, which has it. Decided once: the wish for the row is forgotten as soon as it has the focus. */
@@ -48,6 +49,7 @@ function StepTitle({ returning, testID, children }: { returning: boolean; testID
 
 /** CN-1 to CN-4, shown before Google sign-in. The state machine is core's; this draws it. No pre-ticked box. */
 export function ConsentFlowScreen(p: ConsentFlowScreenProps) {
+  const radius = useRadius();
   const { t } = useTranslation();
   const c = useColors();
   const [flow] = useState(() => createConsentFlow({ textVersions: p.textVersions }));
@@ -99,7 +101,7 @@ export function ConsentFlowScreen(p: ConsentFlowScreenProps) {
             {...stillPress(() => act(() => flow.setUnderstood(!ticked)))}
             style={{ flexDirection: 'row', alignItems: 'center', minHeight: size.target, padding: space[3], borderRadius: radius.md, backgroundColor: c.surfaceContainer }}
           >
-            <View style={{ width: 32, height: 32, marginRight: space[3], borderWidth: 3, borderRadius: radius.xs, borderColor: c.primary, backgroundColor: ticked ? c.primary : 'transparent', alignItems: 'center', justifyContent: 'center' }}>{ticked ? <TickMark /> : null}</View>
+            <View style={{ width: 32, height: 32, marginRight: space[3], borderWidth: 3, borderRadius: radius.xs, borderColor: c.primary, backgroundColor: ticked ? c.accent : 'transparent', alignItems: 'center', justifyContent: 'center' }}>{ticked ? <TickMark /> : null}</View>
             <TickText>{t('consent.family.understood')}</TickText>
           </Pressable>
           <Button kind="primary" testID="consent-agree" disabled={!ticked} onPress={() => act(() => { flow.agree(); })} label={t('consent.family.agree')} />

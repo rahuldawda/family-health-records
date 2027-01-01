@@ -1,11 +1,11 @@
-import { TextInput } from 'react-native';
+import { TextInput } from './text.tsx';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { parsePastedInvite } from '@fhr/core';
 import { Banner, BackButton, Body, Button, Screen, Title, useColors } from './kit.tsx';
-import { radius, space } from '@fhr/ui';
+import { space } from '@fhr/ui';
 import { ScrollOverField } from './scroll-over-field.ts';
-import { useRegular } from './regular-sizes.tsx';
+import { useRegular, useRadius } from './regular-sizes.tsx';
 
 export interface InvitePreview { familyName: string; inviterFirstName: string; memberCount: number }
 
@@ -64,6 +64,7 @@ export function InviteProblemScreen({ kind, onBack }: { kind: ProblemKind; onBac
 
 /** The box for the pasted invite. */
 function LinkField({ testID, value, label, onChangeText }: { testID: string; value: string; label: string; onChangeText: (v: string) => void }) {
+  const radius = useRadius();
   const c = useColors();
   const reg = useRegular();
   return (

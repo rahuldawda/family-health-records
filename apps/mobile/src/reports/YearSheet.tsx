@@ -1,13 +1,15 @@
 import { useEffect, useRef, type ComponentRef } from 'react';
-import { AccessibilityInfo, findNodeHandle, Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import { AccessibilityInfo, findNodeHandle, Modal, Pressable, ScrollView, View } from 'react-native';
+import { Text } from '../text.tsx';
 import { useTranslation } from 'react-i18next';
 import { UNDATED } from '@fhr/core';
-import { radius, size, space } from '@fhr/ui';
+import { size, space } from '@fhr/ui';
 import { useColors, useScale } from '../kit.tsx';
-import { useRegular } from '../regular-sizes.tsx';
+import { useRegular, useRadius } from '../regular-sizes.tsx';
 
 /** "Go to year": a bottom sheet listing every group the person has (the ones not loaded yet too), "Undated" last. System Back and Close both close it. */
 export function YearSheet({ years, current, onPick, onClose }: { years: string[]; current: string | null; onPick: (year: string) => void; onClose: () => void }) {
+  const radius = useRadius();
   const { t } = useTranslation();
   const c = useColors();
   const sc = useScale();

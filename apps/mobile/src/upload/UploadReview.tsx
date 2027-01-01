@@ -1,10 +1,12 @@
 // UP-7 Check before saving (STORY-006 AC4, AC10, STORY-007 AC7; S5-A8 STORY-008 AC3, STORY-011 AC5 to AC7): the same ids and keys as the web. Save and Cancel are pinned after the scroll content. Save is disabled through accessibilityState
 // (never the `disabled` prop), so it stays focusable and says why: offline, the sentence of the phone is read with it and shown directly above it; one more line names the first thing missing.
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
-import { AccessibilityInfo, findNodeHandle, ScrollView, Text, View, type LayoutChangeEvent } from 'react-native';
+import { AccessibilityInfo, findNodeHandle, ScrollView, View, type LayoutChangeEvent } from 'react-native';
+import { Text } from '../text.tsx';
 import { useTranslation } from 'react-i18next';
 import { parseTypedDate, type UploadPreview, type ValuesOutcome, contentAskOf, contentGate, contentWarning, type ContentAsk, type ContentCheck } from '@fhr/core';
-import { radius, space } from '@fhr/ui';
+import { space } from '@fhr/ui';
+import { useRadius } from '../regular-sizes.tsx';
 import { UploadFrame } from './frame.tsx';
 import { focusNode } from './focus.ts';
 import { sizePair, type SizeText } from './sizes.ts';
@@ -42,6 +44,7 @@ const DEFAULT_TYPES = ['lab_report', 'prescription', 'imaging_report', 'discharg
 const rawOf = (d: ReviewForm['date']): string => (d.day === '' && d.month === '' && d.year === '' ? '' : `${d.day} ${d.month} ${d.year}`);
 
 export function UploadReview(p: UploadReviewProps) {
+  const radius = useRadius();
   const { t } = useTranslation();
   const c = useColors();
   const sc = useScale();

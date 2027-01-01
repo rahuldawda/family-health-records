@@ -1,4 +1,5 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../text.tsx';
 import { radius, space, typeCalm } from '@fhr/ui';
 import { useColors, useScale } from '../kit.tsx';
 import { asText, useRegular } from '../regular-sizes.tsx';

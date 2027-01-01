@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ComponentRef } from 'react';
-import { AccessibilityInfo, findNodeHandle, Text, View } from 'react-native';
+import { AccessibilityInfo, findNodeHandle, View } from 'react-native';
+import { Text } from '../text.tsx';
 import { useTranslation } from 'react-i18next';
 import { space } from '@fhr/ui';
 import { Button, useColors, useScale } from '../kit.tsx';

@@ -1,12 +1,13 @@
 // UP-7 repeat warning on the phone (S5-A9, STORY-009 AC3 and AC4): the same ids and words as the web. Neutral style (surfaceContainerHigh, a 1 dp outline, an info mark), never an alert.
 // "Skip" is the default: first, filled. the second button saves at once. Both go inert while a save runs; the second button also waits for what Save report waits for besides the warning.
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from '../text.tsx';
 import { useTranslation } from 'react-i18next';
 import { formatDate } from '@fhr/i18n';
 import type { WarningView } from '@fhr/core';
-import { radius, space, typeInCalm } from '@fhr/ui';
+import { space, typeInCalm } from '@fhr/ui';
 import { Body, Button, useColors, useScale } from '../kit.tsx';
-import { asText } from '../regular-sizes.tsx';
+import { asText, useRadius } from '../regular-sizes.tsx';
 
 type T = ReturnType<typeof useTranslation>['t'];
 /** The sentence of one warning. Each key is written out, so the key check can see it is used. */
@@ -33,6 +34,7 @@ export interface RepeatWarningProps {
 }
 
 export function RepeatWarning(p: RepeatWarningProps) {
+  const radius = useRadius();
   const { t } = useTranslation();
   const c = useColors();
   const sc = useScale();

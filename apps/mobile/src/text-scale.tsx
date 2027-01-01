@@ -1,7 +1,8 @@
 // The phone's text size for everything inside the app's window (app/index.tsx). A new text size no longer makes the screen anew (plugins/with-font-scale.ts), so what was decided from a drawn line has to follow it.
 // A context, so that a screen can be drawn without it in tests: then it is 1 (normal).
 import { createContext, useContext, useState, type ReactNode } from 'react';
-import { Text, useWindowDimensions, type TextLayoutEvent, type TextProps } from 'react-native';
+import { useWindowDimensions, type TextLayoutEvent, type TextProps } from 'react-native';
+import { Text } from './text.tsx';
 import { wordSplit } from './review/word-split.ts';
 
 const TextScale = createContext(1);

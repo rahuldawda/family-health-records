@@ -33,7 +33,6 @@ import { dropReviewHold, flushReviewForSignOut } from './review/useReview.ts';
 import { UploadHost } from './upload/UploadHost.tsx';
 import { DroppedNote } from './upload/UploadNotes.tsx';
 import { useFamilyRole } from './useFamilyRole.ts';
-import { AddReportFab } from './home/AddReportFab.tsx';
 import { ReportHost, SeeOnReport } from './reports/ReportHost.tsx';
 import { forgetReport } from './reports/hooks.ts';
 import { ReportsTab } from './reports/ReportsTab.tsx';
@@ -51,7 +50,6 @@ import { InviteOnlyScreen } from './InviteOnlyScreen.tsx';
 import { InviteProblemScreen, InviteScreen, UseInviteScreen, type ProblemKind } from './InviteScreens.tsx';
 import { LockScreen } from './LockScreen.tsx';
 import { LookChoiceScreen } from './LookChoiceScreen.tsx';
-import { MoreScreen } from './MoreScreen.tsx';
 import { PolicyScreen } from './PolicyScreen.tsx';
 import { PrivacyContact } from './PrivacyContact.tsx';
 import { RemovedScreen } from './RemovedScreen.tsx';
@@ -63,7 +61,7 @@ import { SettingsScreen } from './SettingsScreen.tsx';
 import { SignInScreen, type SignInStatus } from './SignInScreen.tsx';
 import { Heading, ScaleProvider, SettingsLoading } from './kit.tsx';
 import { LookSizes } from './regular-sizes.tsx';
-import { WithTabs } from './WithTabs.tsx';
+import { WithTabs, type StandardTab } from './WithTabs.tsx';
 import { createForegroundSync, toServerCards } from './offline/foreground-sync.ts';
 import { DELETE_PAGE_URL, ackLocal, backend, disclaimerAck, deviceAuth, exportLeftover, exportSource, familyApi, summaryApi, google, groupStore, inviteOrigins, lockPreference, offlineLocal, offlineRuntime, saf, secureWindow, supabase } from './services.ts';
 import { EmergencyFlow } from './emergency/EmergencyFlow.tsx';
@@ -309,6 +307,7 @@ export function AppRoot() {
   // A link that arrives while the app is still starting (a `url` event before boot has chosen the first screen) is kept and handled once the
   // first screen is set; handling it earlier let boot overwrite the invite screen with sign-in.
 
+  const goTab = (to: StandardTab) => { if (to === 'family') setTransferFirst(false); setScreen(to); };
   const openCard = useCallback(() => setScreen((s) => { if (s !== 'emergencyWho') beforeCard.current = s; return 'emergencyWho'; }), []);
 
   const actOnLink = useCallback((url: string, kind: 'initial' | 'event') => {
@@ -681,9 +680,9 @@ export function AppRoot() {
       if (screen === 'settingsPrivacy') { setScreen('settings'); return true; }
       if (screen === 'settingsAbout') { setScreen('settings'); return true; }
       if (screen === 'settings' && lookOpen) { setLookOpen(false); return true; }
-      if (screen === 'settings') { setScreen(look.mode === 'calm' ? 'home' : 'more'); return true; }
+      if (screen === 'settings') { setScreen('home'); return true; }
       if (screen === 'valuesToCheck' || screen === 'checkValue' || screen === 'unreadableRow' || screen === 'reportChecked') { if (!reviewBack.current?.()) setScreen(reviewOpen.current); return true; }
-      if (screen === 'more' || screen === 'trends') { setScreen('home'); return true; }
+      if (screen === 'trends') { setScreen('home'); return true; }
       if (screen === 'report') { setReturning(true); setScreen(report?.from === 'activity' ? 'activity' : report?.from === 'home' ? 'home' : 'reports'); return true; }
       if (screen === 'reports') { setScreen('home'); return true; }
       if (screen === 'home' && look.mode === 'calm' && calmTab !== 'home') { setCalmTab('home'); return true; }
@@ -914,14 +913,13 @@ export function AppRoot() {
           onClose={() => setScreen(reviewOpen.current)} onSeeTrends={() => setScreen('trends')} />
       </ScaleProvider>
     );
-  } else if (screen === 'more') {
-    body = <WithTabs current="more" go={setScreen} online={online}><MoreScreen onFamily={() => { setTransferFirst(false); setScreen('family'); }} onActivity={() => setScreen('activity')} onSettings={() => { setExplain(null); setScreen('settings'); }} /></WithTabs>;
   } else if (screen === 'reports') {
-    body = <UploadHost api={familyApi} token={accessToken} online={online} look="standard" onActive={(a, maybeSaved) => { flowActive.current = a; flowMaybeSaved.current = maybeSaved; }}>{(entry) => <WithTabs current="reports" go={setScreen} online={online}><ReportsTab addReport={<AddReportFab canAdd={entry?.canAdd} unavailable={entry?.unavailable} onOpen={entry?.onOpen} focusKey={entry?.focusKey} look="standard" />} api={familyApi} token={accessToken} online={online} choice={choice} role={reportsRole} returnTo={returning && report?.from === 'reports' ? report.id : null} onReturned={() => setReturning(false)} onOpenReport={(id) => { setReturning(false); setReport({ id, from: 'reports' }); setScreen('report'); }} /></WithTabs>}</UploadHost>;
+    body = <UploadHost api={familyApi} token={accessToken} online={online} look="standard" onActive={(a, maybeSaved) => { flowActive.current = a; flowMaybeSaved.current = maybeSaved; }}>{(entry) => <WithTabs current="reports" go={goTab} online={online} add={entry}><ReportsTab api={familyApi} token={accessToken} online={online} choice={choice} role={reportsRole} returnTo={returning && report?.from === 'reports' ? report.id : null} onReturned={() => setReturning(false)} onOpenReport={(id) => { setReturning(false); setReport({ id, from: 'reports' }); setScreen('report'); }} /></WithTabs>}</UploadHost>;
   } else if (screen === 'report' && report) {
     body = <ReportHost key={report.id} documentId={report.id} api={familyApi} token={accessToken} online={online} onGone={(gone) => forgetReport(choice, gone)} onBack={() => { setReturning(true); setScreen(report.from === 'activity' ? 'activity' : report.from === 'home' ? 'home' : 'reports'); }} />;
   } else if (screen === 'family' || screen === 'activity') {
-    body = <FamilyFlow key={`${screen}:${leaveFromSettings}`} returnEntry={returning && report?.from === 'activity' ? report.entry ?? null : null} onOpenReport={(id, entry) => { setReturning(false); setReport({ id, from: 'activity', entry }); setScreen('report'); }} onFamilyRows={dropStaleCards} online={online} api={familyApi} token={accessToken} start={leaveFromSettings ? 'leave' : transferFirst && screen === 'family' ? 'transfer' : screen} onExit={() => { if (leaveFromSettings) { setLeaveFromSettings(false); setScreen('settings'); } else if (look.mode === 'calm') { setScreen('settingsPrivacy'); setDeleteOpen(true); } else setScreen('more'); }} />;
+    // the list of people is a page of the bottom bar, so "Add" must work there too; the steps behind it have no bar
+    body = <UploadHost api={familyApi} token={accessToken} online={online} look={look.mode} onActive={(a, maybeSaved) => { flowActive.current = a; flowMaybeSaved.current = maybeSaved; }}>{(entry) => <FamilyFlow key={`${screen}:${leaveFromSettings}`} returnEntry={returning && report?.from === 'activity' ? report.entry ?? null : null} onOpenReport={(id, entry) => { setReturning(false); setReport({ id, from: 'activity', entry }); setScreen('report'); }} onFamilyRows={dropStaleCards} online={online} api={familyApi} token={accessToken} start={leaveFromSettings ? 'leave' : transferFirst && screen === 'family' ? 'transfer' : screen} onExit={() => { if (leaveFromSettings) { setLeaveFromSettings(false); setScreen('settings'); } else if (look.mode === 'calm') { setScreen('settingsPrivacy'); setDeleteOpen(true); } else setScreen('home'); }} tabs={look.mode === 'calm' || leaveFromSettings ? undefined : (list) => <WithTabs current="family" go={goTab} online={online} add={entry}>{list}</WithTabs>} />}</UploadHost>;
   } else if (screen === 'settings' && lookOpen) {
     const chosen = pick ?? look.mode;
     body = (
@@ -934,7 +932,7 @@ export function AppRoot() {
     body = (
       <SettingsScreen uiMode={look.mode} onSignOut={() => void signOut()} onOpenLook={() => { setPick(null); setLookOpen(true); }} roleLoading={look.mode === 'calm' && settingsRole === 'loading'} onLeave={look.mode === 'calm' && settingsRole !== null && settingsRole !== 'loading' && settingsRole !== 'owner' ? () => { setLeaveFromSettings(true); setScreen('family'); } : undefined}
         enabled={snap?.enabled ?? false} explain={explain} onToggle={(on) => void toggleLock(on)} onOpenSystemSettings={() => void NativeLinking.openSettings()}
-        onOpenPrivacy={() => { setConsentRec(null); setExportScope(null); setDeleteOpen(false); setScreen('settingsPrivacy'); }} onOpenAbout={() => { setAgreedAt(null); setScreen('settingsAbout'); }} onBack={() => setScreen(look.mode === 'calm' ? 'home' : 'more')}
+        onOpenPrivacy={() => { setConsentRec(null); setExportScope(null); setDeleteOpen(false); setScreen('settingsPrivacy'); }} onOpenAbout={() => { setAgreedAt(null); setScreen('settingsAbout'); }} onBack={() => setScreen('home')}
       />
     );
   } else if (screen === 'settingsAbout') {
@@ -966,8 +964,8 @@ export function AppRoot() {
         {(entry) => look.mode === 'calm'
           ? withSummary(<CalmHost choice={choice} online={online} api={familyApi} token={accessToken} tab={calmTab} onTab={setCalmTab} onOpenReport={(id) => { setReturning(false); setReport({ id, from: 'home' }); setScreen('report'); }} returnReport={returning && report?.from === 'home' ? report.id : null} onReturned={() => setReturning(false)} onSettings={() => { setExplain(null); setScreen('settings'); }} onOpenEmergency={openCard} addReport={entry} />)
           : screen === 'trends'
-            ? <WithTabs current="trends" go={setScreen} online={online}><TrendsPage look="standard" onLeave={() => setScreen('home')} family={familyApi} choice={choice} token={accessToken} online={online} addReport={entry} /></WithTabs>
-            : <WithTabs current="home" go={setScreen} online={online}>{withSummary(<HomeScreen choice={choice} token={accessToken} family={familyApi} online={online} addReport={entry} footer={<DisclaimerFooter />} onOpenEmergency={openCard} />)}</WithTabs>}
+            ? <WithTabs current="trends" go={goTab} online={online} add={entry}><TrendsPage look="standard" onLeave={() => setScreen('home')} family={familyApi} choice={choice} token={accessToken} online={online} addReport={entry} /></WithTabs>
+            : <WithTabs current="home" go={goTab} online={online} add={entry}>{withSummary(<HomeScreen choice={choice} token={accessToken} family={familyApi} online={online} footer={<DisclaimerFooter />} onOpenEmergency={openCard} onOpenSettings={() => { setExplain(null); setScreen('settings'); }} onOpenActivity={() => setScreen('activity')} />)}</WithTabs>}
       </UploadHost>
     );
   }

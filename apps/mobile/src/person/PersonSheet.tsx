@@ -1,12 +1,16 @@
 import { useEffect, useRef, type ComponentRef, type Ref } from 'react';
-import { AccessibilityInfo, Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import { AccessibilityInfo, Modal, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
+import { Text } from '../text.tsx';
 import { useTranslation } from 'react-i18next';
 import { goneDismissMs, type ChoicePerson } from '@fhr/core';
-import { radius, space, size, typeCalmClose } from '@fhr/ui';
-import { Group, useColors } from '../kit.tsx';
+import { space, size, typeCalmClose, typeLook } from '@fhr/ui';
+import { Avatar, Group, initialsOf, NavRow, useColors } from '../kit.tsx';
+import { Icon } from '../Icon.tsx';
+import { useLook, useSide } from '../look.ts';
+import { useTitleCap } from '../title-cap.ts';
 import { RoomyText } from '../text-scale.tsx';
 import { usePersonButtonHeight } from './button-height.ts';
-import { asText, useRegular } from '../regular-sizes.tsx';
+import { asText, useRegular, useRadius } from '../regular-sizes.tsx';
 
 export interface PersonSheetProps {
   /** Exactly what the server listed, own person first. The sheet never adds or removes a row; a child waiting and a withdrawn adult are listed but cannot be chosen. */
@@ -22,19 +26,29 @@ export interface PersonSheetProps {
   onPickEveryone?: () => void;
   onClose: () => void;
   onRetry?: () => void;
+  /** Home only: the two pages that are reached from the name (STORY-132 AC10). */
+  menu?: PersonMenu;
 }
-
-const initialsOf = (name: string): string => {
-  const w = name.trim().split(/\s+/).filter(Boolean);
-  return ((w[0]?.[0] ?? '') + (w.length > 1 ? (w[w.length - 1]?.[0] ?? '') : '')).toUpperCase();
-};
+export interface PersonMenu { onSettings: () => void; onActivity: () => void }
 
 const useBody = () => ({ color: useColors().onSurface, ...asText(useRegular().close.body) }) as const;
 const useNote = () => ({ color: useColors().onSurfaceVariant, ...asText(useRegular().close.small) }) as const;
 
 function Row(r: { testID: string; selected: boolean; disabled: boolean; onPress: () => void; mark: string; children: React.ReactNode; label: string }) {
+  const radius = useRadius();
   const c = useColors();
   const reg = useRegular();
+  const look = useLook();
+  if (look) return (
+    <Pressable
+      testID={r.testID} accessibilityRole="button" accessibilityLabel={r.label} accessibilityState={{ selected: r.selected, disabled: r.disabled }} onPress={r.onPress}
+      style={{ minHeight: 64, flexDirection: 'row', alignItems: 'center', paddingVertical: space[2] }}
+    >
+      <Avatar name="" mark={r.mark} />
+      <View style={{ flex: 1 }}>{r.children}</View>
+      {r.selected ? <Icon name="check" /> : null}
+    </Pressable>
+  );
   return (
     <Pressable
       testID={r.testID} accessibilityRole="button" accessibilityLabel={r.label} accessibilityState={{ selected: r.selected, disabled: r.disabled }}
@@ -51,11 +65,15 @@ function Row(r: { testID: string; selected: boolean; disabled: boolean; onPress:
 function Selected({ id }: { id: string }) {
   const { t } = useTranslation();
   const body = useBody();
+  const look = useLook();
+  const c = useColors();
+  if (look) return <Text testID={`whose-selected-${id}`} style={{ ...asText(typeLook.quiet), color: c.ink2 }}>{t('person.selected')}</Text>;
   return <Text testID={`whose-selected-${id}`} style={[body, { fontWeight: '700' }]}><Text style={{ marginRight: space[1] }}>{t('common.iconTick')}</Text>{t('person.selected')}</Text>;
 }
 
 /** CM-4 "Whose reports?" (S5-B4, Android): a bottom sheet. System Back closes it; "Close" is there for TalkBack users. Selected is a check and the word. */
 export function PersonSheet(p: PersonSheetProps) {
+  const radius = useRadius();
   const { t } = useTranslation();
   const c = useColors();
   const online = !(p.offline ?? false);
@@ -66,11 +84,13 @@ export function PersonSheet(p: PersonSheetProps) {
   const note = useNote();
   const body = useBody();
   const reg = useRegular();
-  const title = reg.close.title;
+  const look = useLook();
+  const side = useSide();
+  const title = look ? { ...reg.type.title } : reg.close.title;
   return (
     <Modal transparent animationType="slide" visible onRequestClose={p.onClose}>
       <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: c.scrim }}>
-        <View testID="whose-sheet" accessibilityViewIsModal accessibilityLabel={t('person.sheet.title')} style={{ backgroundColor: c.surface, padding: space[4], borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, maxHeight: '90%' }}>
+        <View testID="whose-sheet" accessibilityViewIsModal accessibilityLabel={t('person.sheet.title')} style={{ backgroundColor: look ? c.surfaceContainer : c.surface, padding: space[4], paddingHorizontal: look ? side : space[4], borderTopLeftRadius: look ? radius.surface : radius.lg, borderTopRightRadius: look ? radius.surface : radius.lg, maxHeight: '90%' }}>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end' }}>
             <RoomyText points={title.size * 4.5} accessibilityRole="header" testID="whose-title" style={[body, { ...asText(title), fontWeight: '700' }]}>{t('person.sheet.title')}</RoomyText>
             <Pressable testID="whose-close" accessibilityRole="button" accessibilityLabel={t('person.sheet.close')} onPress={p.onClose} style={{ minHeight: size.target, minWidth: size.target, justifyContent: 'center', paddingHorizontal: space[3] }}>
@@ -81,8 +101,8 @@ export function PersonSheet(p: PersonSheetProps) {
           {status === 'error' ? (
             <View testID="whose-error" accessibilityRole="alert" accessibilityLiveRegion="polite">
               <Text style={body}>{t('person.loadFailed')}</Text>
-              <Pressable testID="whose-retry" accessibilityRole="button" accessibilityLabel={t('common.tryAgain')} onPress={p.onRetry} style={{ minHeight: reg.row, justifyContent: 'center', alignItems: 'center', borderRadius: 999, backgroundColor: c.primary, marginTop: space[3] }}>
-                <Text style={[body, { color: c.onPrimary }]}>{t('common.tryAgain')}</Text>
+              <Pressable testID="whose-retry" accessibilityRole="button" accessibilityLabel={t('common.tryAgain')} onPress={p.onRetry} style={{ minHeight: reg.row, justifyContent: 'center', alignItems: 'center', borderRadius: 999, backgroundColor: c.accent, marginTop: space[3] }}>
+                <Text style={[body, { color: c.onAccent }]}>{t('common.tryAgain')}</Text>
               </Pressable>
             </View>
           ) : null}
@@ -114,7 +134,7 @@ export function PersonSheet(p: PersonSheetProps) {
                     label={[x.isYou ? `${x.name} ${you}` : x.name, age(x.age), x.waiting ? t('family.list.waiting') : '', x.withdrawn ? t('family.withdraw.chip') : '', offline && !blocked ? t('family.needsConnection') : '', selected ? t('person.selected') : ''].filter(Boolean).join(', ')}
                     onPress={() => { if (selected) p.onClose(); else if (!disabled) p.onPick(x.id); }}
                   >
-                    <Text style={body}><Text style={{ fontWeight: '700' }}>{x.name}</Text>{x.isYou ? ` ${you}` : ''}<Text style={note}>{` ${age(x.age)}`}</Text></Text>
+                    <Text style={body}><Text style={{ fontWeight: look ? '400' : '700' }}>{x.name}</Text>{x.isYou ? ` ${you}` : ''}<Text style={note}>{` ${age(x.age)}`}</Text></Text>
                     {x.waiting ? <Text testID={`whose-waiting-${x.id}`} style={note}>{t('family.list.waiting')}</Text> : null}
                     {x.withdrawn ? <Text testID={`whose-withdrawn-${x.id}`} style={note}>{t('family.withdraw.chip')}</Text> : null}
                     {offline && !blocked ? <Text testID={`whose-offline-reason-${x.id}`} style={note}>{t('family.needsConnection')}</Text> : null}
@@ -125,19 +145,50 @@ export function PersonSheet(p: PersonSheetProps) {
               </Group>
             </ScrollView>
           ) : null}
+          {p.menu ? (
+            <View style={{ marginTop: space[2], paddingTop: space[2], borderTopWidth: 1, borderTopColor: c.line }}>
+              <NavRow testID="more-settings" name="settings" label={t('home.settings')} onPress={p.menu.onSettings} />
+              <NavRow testID="more-activity" name="activity" label={t('nav.activity')} onPress={p.menu.onActivity} />
+            </View>
+          ) : null}
         </View>
       </View>
     </Modal>
   );
 }
 
+/** The size and line of the page title on Home. */
+function useBigTitle(): [number, number] {
+  const { width } = useWindowDimensions();
+  const big = width < 390 ? typeLook.titlePhoneNarrow : typeLook.titlePhone;
+  return [big.size, big.lineHeight];
+}
+/** One line of the title at the person's text size, at least 56: the room kept while the names load and the least height of the button, so nothing below moves (STORY-120 AC5). */
+export function useTitleRoom(): number {
+  const { fontScale } = useWindowDimensions();
+  const [size, line] = useBigTitle();
+  const cap = useTitleCap(size, line);
+  return Math.max(56, cap.style.lineHeight * Math.min(fontScale, cap.maxFontSizeMultiplier));
+}
+
 /** The person button of Home, Reports and Trends: "Showing: <name> (you)" or "Showing: Everyone". At least as high as a main button; a long name wraps. */
-export function WhoseButton({ name, isYou, everyone, expanded, onOpen, calm, anchor }: { name: string; isYou?: boolean; everyone?: boolean; expanded: boolean; onOpen: () => void; calm?: boolean; anchor?: Ref<ComponentRef<typeof Pressable>> }) {
+export function WhoseButton({ name, isYou, everyone, expanded, onOpen, calm, anchor, title }: { /** Home: the name is the page's title, in the large size. */ title?: boolean; name: string; isYou?: boolean; everyone?: boolean; expanded: boolean; onOpen: () => void; calm?: boolean; anchor?: Ref<ComponentRef<typeof Pressable>> }) {
   const { t } = useTranslation();
   const c = useColors();
   const minHeight = usePersonButtonHeight(calm);
   const reg = useRegular(calm);
   const label = everyone ? t('person.showingEveryone') : isYou ? t('person.showingYou', { name: name }) : t('person.showing', { name: name });
+  const look = useLook() && !calm;
+  const cap = useTitleCap(...useBigTitle());
+  const titleHeight = useTitleRoom();
+  if (look) return (
+    <Pressable ref={anchor} testID="whose-button" accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ expanded: expanded }} onPress={onOpen} style={{ minHeight: title ? titleHeight : size.target, flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
+      {title
+        ? <Text testID="home-title" accessibilityRole="header" maxFontSizeMultiplier={cap.maxFontSizeMultiplier} style={{ ...cap.style, color: c.ink, flexShrink: 1 }}>{everyone ? t('person.everyone') : name}</Text>
+        : <Text style={{ ...asText(reg.type.body), color: c.ink2, flexShrink: 1 }}>{everyone ? t('person.everyone') : name}</Text>}
+      <Icon name="down" small={!title} color={c.ink3} />
+    </Pressable>
+  );
   return (
     <Pressable
       ref={anchor} testID="whose-button" accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ expanded: expanded }} onPress={onOpen}
@@ -150,6 +201,7 @@ export function WhoseButton({ name, isYou, everyone, expanded, onOpen, calm, anc
 
 /** The "person gone" message: one nameless string, announced, dismissible with a labelled text button, hidden by itself (15 s with a screen reader on). */
 export function WhoseGone({ onDismiss, calm = false, ms }: { onDismiss: () => void; calm?: boolean; ms?: number }) {
+  const radius = useRadius();
   const { t } = useTranslation();
   const c = useColors();
   const reg = useRegular(calm);

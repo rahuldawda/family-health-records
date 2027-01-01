@@ -1,5 +1,6 @@
 import { useContext, useEffect, useRef, useState, useSyncExternalStore, type ComponentRef, type ReactNode } from 'react';
-import { AccessibilityInfo, findNodeHandle, Pressable, ScrollView, Text, View } from 'react-native';
+import { AccessibilityInfo, findNodeHandle, Pressable, ScrollView, View } from 'react-native';
+import { Text } from '../text.tsx';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { choosablePeople, everyonePeople, mayAnswerFor, stateFor, UNDATED, type ChoicePerson, type FamilyApi, type PersonChoiceController, type RoleWord } from '@fhr/core';
@@ -7,6 +8,7 @@ import { space } from '@fhr/ui';
 import { PersonBar, PersonLoadState, WhoseLoaded } from '../person/PersonBar.tsx';
 import { usePersonChoice } from '../person/usePersonChoice.ts';
 import { Body, Button, Title, useColors, useScale } from '../kit.tsx';
+import { useSide } from '../look.ts';
 import { useRegular } from '../regular-sizes.tsx';
 import { IconLine } from './IconLine.tsx';
 import { BigButton } from './BigButton.tsx';
@@ -50,6 +52,7 @@ export function ReportsContent(p: ReportsContentProps) {
   const sc = useScale();
   const reg = useRegular(sc.calm);
   const insets = useSafeAreaInsets();
+  const side = useSide();
   const pc = usePersonChoice(p.choice);
   const list = useReportsList(p.api, p.token, p.choice);
   const kept = useSyncExternalStore(list.subscribe, list.state, list.state);
@@ -199,7 +202,7 @@ export function ReportsContent(p: ReportsContentProps) {
         <View key={`h-${g.year}`} testID={`reports-group-${g.year}`} onLayout={(e) => { groupY.current.set(g.year, { y: e.nativeEvent.layout.y, height: e.nativeEvent.layout.height }); tryBack(); tryJump(); }} style={{ backgroundColor: c.surface }}>
           <Text
             ref={(n) => { heads.current.set(g.year, { node: n }); }}
-            accessibilityRole="header" testID={`reports-year-${g.year}`} style={[sc.calm ? sc.title : sc.heading, { color: c.onSurface, fontWeight: '700', marginTop: space[3], marginBottom: space[1] }]}
+            accessibilityRole="header" testID={`reports-year-${g.year}`} style={sc.look ? { ...sc.small, color: c.ink3, marginTop: space[5], marginBottom: space[1] } : [sc.calm ? sc.title : sc.heading, { color: c.onSurface, fontWeight: '700', marginTop: space[3], marginBottom: space[1] }]}
           >{yearWord(g.year, undated)}</Text>
         </View>,
       );
@@ -236,7 +239,7 @@ export function ReportsContent(p: ReportsContentProps) {
     <View style={{ flex: 1, backgroundColor: c.surface, paddingTop: insets.top }}>
       <ScrollView
         ref={scroll} testID={listId} stickyHeaderIndices={sticky}
-        contentContainerStyle={{ paddingTop: reg.gap.top, paddingBottom: insets.bottom + space[4] + (p.addReport ? 96 : 0), paddingLeft: insets.left + space[4], paddingRight: insets.right + space[4] }}
+        contentContainerStyle={{ paddingTop: reg.gap.top, paddingBottom: insets.bottom + space[4] + (p.addReport ? 96 : 0), paddingLeft: insets.left + side, paddingRight: insets.right + side }}
       >
         {nodes}
       </ScrollView>
@@ -251,8 +254,8 @@ export function ReportsTab(p: Omit<ReportsContentProps, 'frame' | 'lead' | 'role
   const [titleFocus, setTitleFocus] = useState(0);
   const lead: ReactNode[] = [
     <WhoseLoaded key="loaded" choice={p.choice} />,
+    <Title key="title" root testID="reports-title" focusKey={titleFocus}>{t('reports.title')}</Title>,
     <PersonBar key="bar" choice={p.choice} tab="reports" everyone online={p.online} />,
-    <Title key="title" testID="reports-title" focusKey={titleFocus}>{t('reports.title')}</Title>,
   ];
   return <ReportsContent {...p} frame="scroll" lead={lead} onMissingGone={() => setTitleFocus((n) => n + 1)} />;
 }

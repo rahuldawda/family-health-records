@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ComponentRef } from 'react';
-import { AccessibilityInfo, findNodeHandle, Pressable, Text, View } from 'react-native';
+import { AccessibilityInfo, findNodeHandle, Pressable, View } from 'react-native';
+import { Text } from './text.tsx';
 import { useTranslation } from 'react-i18next';
 import { reportRow, todayInIndia, type ActivityDocumentView } from '@fhr/core';
 import { REPORT_A_REPORT_KEY, REPORT_SENTENCE_KEY, REPORT_TYPE_PHRASE_KEY, space } from '@fhr/ui';

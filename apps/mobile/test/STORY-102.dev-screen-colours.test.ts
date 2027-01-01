@@ -10,7 +10,7 @@ const files = (dir: string): string[] => readdirSync(dir, { withFileTypes: true 
 const BAD = /['"`]#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})['"`]|\b(?:rgba?|hsla?)\(|[cC]olor:\s*['"](?:white|black|red|green|blue|gr[ae]y)['"]|\bcolor\.(?:light|dark)\b|\bcolor\[|\buseColorScheme\b|\bpalettes\[/;
 const ALLOWED: Record<string, RegExp[]> = {
   // the provider of the chosen set itself
-  'appearance.tsx': [/useColorScheme/, /palettes\[provided\.palette\]/],
+  'appearance.tsx': [/useColorScheme/, /palettes\[provided\.palette\]/, /theme \? palettes\[theme\]\[resolved\]/],
   // the swatches show each set, not the chosen one
   'AppearanceChoice.tsx': [/palettes\[palette\]\[resolved\]/],
   // a QR code is black on white so that a camera can read it

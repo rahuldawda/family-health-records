@@ -1,8 +1,10 @@
 import { useRef } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from '../text.tsx';
 import { useTranslation } from 'react-i18next';
 import { keepSign, lineRowOfListed, type ListedValue } from '@fhr/core';
-import { radius, space } from '@fhr/ui';
+import { space } from '@fhr/ui';
+import { useRadius } from '../regular-sizes.tsx';
 import { Body, Button, useColors, useScale } from '../kit.tsx';
 import { RangeLine } from '../RangeLine.tsx';
 import { RangeLineNote } from '../RangeLineNote.tsx';
@@ -28,6 +30,7 @@ export interface ReportValuesProps {
 
 /** DF-3 "Values in this report" on Android (S5-B10, STORY-015 AC3): one card a value. Offline "See on report" stays and the page says it needs a connection (NAVIGATION 11.2 rule 2). */
 export function ReportValues(p: ReportValuesProps) {
+  const radius = useRadius();
   const { t } = useTranslation();
   const c = useColors();
   const sc = useScale();

@@ -1,6 +1,6 @@
 // The family screens wired to the server (FS-2 to FS-10, SI-7 to SI-9, SC-4). No decisions of its own: what a role may do, who is under 18, the
 // reasons and the messages are core's and the screens'. This holds which screen is open and calls the functions through core's family client.
-import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
+import { useCallback, useEffect, useReducer, useRef, useState, type ReactNode } from 'react';
 import { BackHandler, Share } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import {
@@ -47,6 +47,8 @@ export interface FamilyFlowProps {
   start: 'family' | 'activity' | 'leave' | 'transfer';
   /** Leaving the flow (Back from its first screen). */
   onExit: () => void;
+  /** Standard: the list of people is a page of the bottom bar, drawn inside it, and then has no Back (STORY-132 AC10). */
+  tabs?: (list: ReactNode) => ReactNode;
   /** Activity: opens the report an entry names (S5-B9). */
   onOpenReport?: (documentId: string, entryId: string) => void;
   /** The Activity entry whose report was open (focus returns to it). */
@@ -183,7 +185,8 @@ export function FamilyFlow(p: FamilyFlowProps) {
     return () => sub.remove();
   }, []);
 
-  if (fam === 'loading') return <Screen><Body muted live>{t('family.loading')}</Body></Screen>;
+  const framed = (node: ReactNode) => (p.tabs && step.k === 'list' ? p.tabs(node) : node);
+  if (fam === 'loading') return framed(<Screen><Body muted live>{t('family.loading')}</Body></Screen>);
   if (fam === 'failed' || fam === null) {
     // After an agreement that may have been saved, "Try again" opens the list: the filled form would add the same person twice.
     const again = () => { if (changeUnsure && (step.k === 'add' || step.k === 'agree' || step.k === 'child')) go({ k: 'list' }); setFam('loading'); void load(); };
@@ -514,10 +517,10 @@ export function FamilyFlow(p: FamilyFlowProps) {
     return <ActivityScreen entries={activity.entries} status={activity.status} hasMore={activity.hasMore} onLoadMore={() => void loadActivity(f, true)} onRetry={() => void loadActivity(f, false)} onBack={p.onExit} onOpenReport={p.onOpenReport} returnEntry={p.returnEntry} />;
   }
   const waitingChild = appr.id ? f.people.find((x) => x.id === appr.id) : undefined;
-  return (
+  const list = (
     <>
     <FamilyScreen
-      role={f.role} people={f.people} online={online} onBack={p.onExit}
+      role={f.role} people={f.people} online={online} onBack={p.tabs ? undefined : p.onExit}
       leaveRequests={isOwner && leave && leave !== 'failed' && leave.forOwner.length > 0 ? leave.forOwner.length : undefined} leaveDeclined={!isOwner && leave !== null && leave !== 'failed' && leave.mine.status === 'declined'}
       onOpenPerson={(id) => go({ k: 'person', id })} onApprove={(id) => dispatch({ t: 'open', id })} onAdd={() => go({ k: 'add' })} onInvite={() => go({ k: 'invite' })}
       onRoles={() => go({ k: 'roles' })} onRequests={() => go({ k: 'requests' })} onLeave={() => go({ k: 'leave' })}
@@ -535,5 +538,6 @@ export function FamilyFlow(p: FamilyFlowProps) {
     ) : null}
     </>
   );
+  return p.tabs ? p.tabs(list) : list;
 }
 

@@ -39,10 +39,9 @@ async function everyEntry(): Promise<string[]> {
   await draw();
   (every().find((n) => n.type === 'TrendsTab')!.props.onOpenTest as (c: string) => void)('LDL_C');
   await draw();
+  const page = ids(); // the newest result, its point in the chart and the list under it are on one page (STORY-132)
   await press('trend-point-v-1');
-  const seen = ids();
-  await press('trend-list-toggle-1');
-  return [...seen, ...ids()];
+  return [...page, ...ids()];
 }
 const correct = (list: string[]) => list.filter((x) => /^trend-(row-)?change-/.test(x));
 const answered = () => { world.family = async () => ({ ok: true }); };
@@ -52,17 +51,17 @@ beforeEach(() => { resetRender(); clearReviewAccess(); world.role = 'viewer'; wo
 describe('STORY-114 AC1 who sees "Correct" on Android', () => {
   it('STORY-114 AC1 while the role is still being read there is none', async () => {
     const seen = await everyEntry();
-    expect(seen).toContain('trend-row-v-1');
+    expect(seen).toContain('trend-latest');
     expect(correct(seen)).toEqual([]);
   });
   it('STORY-114 AC1 a viewer, once the role is known, has none', async () => {
     answered();
     const seen = await everyEntry();
-    expect(seen).toContain('trend-row-v-1');
+    expect(seen).toContain('trend-latest');
     expect(correct(seen)).toEqual([]);
   });
-  it('STORY-114 AC1 the owner has both, so the two tests above look in the right places', async () => {
+  it('STORY-114 AC1 the owner has it, so the two tests above look in the right places', async () => {
     answered(); world.role = 'owner';
-    expect(new Set(correct(await everyEntry()))).toEqual(new Set(['trend-change-v-1', 'trend-row-change-v-1']));
+    expect(new Set(correct(await everyEntry()))).toEqual(new Set(['trend-change-v-1']));
   });
 });

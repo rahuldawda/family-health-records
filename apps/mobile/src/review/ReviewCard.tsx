@@ -1,8 +1,12 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { AccessibilityInfo, Text, View } from 'react-native';
+import { AccessibilityInfo, Pressable, View } from 'react-native';
+import { Text } from '../text.tsx';
 import { useTranslation } from 'react-i18next';
 import { countCardMayWait, countsSending, log, type FamilyApi, type PersonChoiceController } from '@fhr/core';
-import { radius, space } from '@fhr/ui';
+import { size, space } from '@fhr/ui';
+import { Icon } from '../Icon.tsx';
+import { useLook } from '../look.ts';
+import { useRadius } from '../regular-sizes.tsx';
 import { Banner, Button, useColors, useScale } from '../kit.tsx';
 import { useSteady } from '../home/steady.ts';
 import { useOptionalPersonChoice } from '../person/usePersonChoice.ts';
@@ -18,6 +22,8 @@ const FAILED = -1;
 const parse = (key: string): [string, number] => { const at = key.lastIndexOf('|'); return [key.slice(0, at), Number(key.slice(at + 1))]; };
 /** Home's "Values to check" card (STORY-013 AC8, NAVIGATION 11.4 state 4): shown only when some of the Home person's values wait, some were checked, and the reader may answer for that person. Nothing is drawn until the counts are known. */
 export function ReviewCard(p: { look: 'standard' | 'calm'; choice?: PersonChoiceController; token: () => Promise<string | null>; online: boolean; family?: FamilyApi; /** Told the person whose counts say they have no value at all, else null. */ onEmptyFor?: (personId: string | null) => void; /** STORY-120: told the person whose count has answered or failed, so that Home draws its results together. */ onAnswered?: (personId: string) => void }) {
+  const radius = useRadius();
+  const look = useLook() && p.look === 'standard';
   const { t } = useTranslation();
   const c = useColors();
   const sc = useScale();
@@ -73,7 +79,7 @@ export function ReviewCard(p: { look: 'standard' | 'calm'; choice?: PersonChoice
   const said = failedShown ? t('common.loadFailed') : '';
   useEffect(() => { if (said !== '' && times > 1) AccessibilityInfo.announceForAccessibility(said); }, [said, times]);
   if (!personId || drawnFor !== personId || drawn === NOTHING) return null;
-  const frame = { marginVertical: space[4], padding: space[4], borderRadius: radius.md, backgroundColor: c.surfaceContainer } as const;
+  const frame = { marginVertical: space[4], padding: space[4], borderRadius: radius.md, backgroundColor: c.surfaceContainer, ...(look ? { width: '100%' } : null) } as const;
   if (drawn === FAILED) {
     return (
       <View testID="review-card" accessibilityRole="summary" style={frame}>
@@ -83,6 +89,14 @@ export function ReviewCard(p: { look: 'standard' | 'calm'; choice?: PersonChoice
       </View>
     );
   }
+  if (look) return (
+    <View testID="review-card" style={{ marginLeft: 'auto' }}>
+      <Pressable testID="review-card-check" accessibilityRole="button" accessibilityLabel={t('look.phone.toCheck', { count: drawn })} onPress={() => openValuesToCheck(personId)} style={{ minHeight: size.target, flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
+        <Text testID="review-card-count" style={{ ...sc.body, color: c.ink }}>{t('look.phone.toCheck', { count: drawn })}</Text>
+        <Icon name="next" small />
+      </Pressable>
+    </View>
+  );
   return (
     <View testID="review-card" accessibilityRole="summary" style={frame}>
       <Text testID="review-card-title" accessibilityRole="header" style={[sc.heading, { color: c.onSurface, marginTop: 0 }]}>{t('review.card.title')}</Text>

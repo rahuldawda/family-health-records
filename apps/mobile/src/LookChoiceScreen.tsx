@@ -1,10 +1,11 @@
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { Text } from './text.tsx';
 import { useTranslation } from 'react-i18next';
 import type { UiMode } from '@fhr/core';
-import { radius, space, typeCalm } from '@fhr/ui';
+import { space, typeCalm } from '@fhr/ui';
 import { AppearanceGroups } from './AppearanceChoice.tsx';
 import { BackButton, Body, Button, Screen, Title, useColors } from './kit.tsx';
-import { asText, useRegular } from './regular-sizes.tsx';
+import { asText, LookSizes, useRegular, useRadius } from './regular-sizes.tsx';
 import { useWordsRoom } from './text-scale.tsx';
 import { stillPress } from './still-press.ts';
 
@@ -27,6 +28,7 @@ const CARD_MIN_HEIGHT_CALM = 144;
 
 /** CM-1 How would you like the app to look? (STORY-072, Android). Two radio cards, each drawn in the sizes of its own look; nothing is chosen until the person chooses; it only changes their own look. */
 export function LookChoiceScreen(p: LookChoiceScreenProps) {
+  const radius = useRadius();
   const { t } = useTranslation();
   const c = useColors();
   const setup = p.variant === 'setup';
@@ -60,6 +62,8 @@ export function LookChoiceScreen(p: LookChoiceScreenProps) {
           </View>
         </View>
         <View style={room}>
+          {/* Calm keeps the phone's own font: its card shows that too */}
+          <LookSizes calm={big || mode === 'calm'}>
           <Text style={{ color: c.onSurface, ...asText(words), fontWeight: '700' }}>{name}</Text>
           <Text style={{ color: c.onSurfaceVariant, ...asText(line) }}>{hint}</Text>
           {on ? (
@@ -68,6 +72,7 @@ export function LookChoiceScreen(p: LookChoiceScreenProps) {
               <Text testID={`look-selected-${mode}`} importantForAccessibility="no" accessibilityElementsHidden style={{ color: c.primary, fontSize: line.size, fontWeight: '700' }}>{t('calm.look.selected')}</Text>
             </View>
           ) : null}
+          </LookSizes>
         </View>
       </Pressable>
     );
@@ -89,7 +94,7 @@ export function LookChoiceScreen(p: LookChoiceScreenProps) {
         {card('calm', t('calm.look.calm.name'), t('calm.look.calm.hint'))}
         {card('standard', t('calm.look.standard.name'), t('calm.look.standard.hint'))}
       </View>
-      {setup ? <Body testID="look-note" muted>{t('calm.look.note')}</Body> : <AppearanceGroups calm={big} />}
+      {setup ? <Body testID="look-note" muted>{t('calm.look.note')}</Body> : p.calm ? <AppearanceGroups calm={big} /> : null}
     </Screen>
   );
 }

@@ -2,10 +2,11 @@
 // screen already has it. The one place in the app that reads the phone's light or dark, and the one that reads or writes the stored choice:
 // no sign-out or wipe touches it.
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import { Appearance as PhoneAppearance, Text, useColorScheme, View } from 'react-native';
+import { Appearance as PhoneAppearance, useColorScheme, View } from 'react-native';
+import { Text } from './text.tsx';
 import { StatusBar } from 'expo-status-bar';
 import { parseAppearance, resolveMode, storedAppearance, type Appearance } from '@fhr/core';
-import { color, defaultPalette, palettes, type ColorScheme } from '@fhr/ui';
+import { color, defaultPalette, palettes, type ColorScheme, type Palette } from '@fhr/ui';
 import * as store from '../modules/fhr-appearance';
 
 export interface AppearanceValue extends Appearance {
@@ -58,6 +59,13 @@ export function useColors(): ColorScheme {
   const provided = useProvided();
   const phone = useColorScheme();
   return provided ? palettes[provided.palette][provided.resolved] : color[phone === 'dark' ? 'dark' : 'light'];
+}
+
+/** The colours of one theme in the light or dark in effect: the colour choice shows all four. */
+export function useThemeColors(theme: Palette | undefined): ColorScheme {
+  const own = useColors();
+  const { resolved } = useAppearance();
+  return theme ? palettes[theme][resolved] : own;
 }
 
 /** Status and navigation bar buttons follow the app's mode, not the phone's (AC16). */

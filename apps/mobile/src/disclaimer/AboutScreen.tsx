@@ -1,4 +1,4 @@
-import { Text } from 'react-native';
+import { Text } from '../text.tsx';
 import { useTranslation } from 'react-i18next';
 import { wrappableVersion } from '@fhr/core';
 import { Body, Button, Heading, ScaleProvider, Screen, Title, useColors, useScale } from '../kit.tsx';

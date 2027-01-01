@@ -1,10 +1,8 @@
 // The two short notes of the flow: "Page n removed." with Undo, and, on Home after the lock dropped a flow, "The report you were adding was not saved. Add it again." Both last 8 seconds, 15 with TalkBack on.
 import { useTranslation } from 'react-i18next';
-import { useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { size, sizeInCalm } from '@fhr/ui';
-import { fabReserve } from '../home/AddReportFab.tsx';
-import { useRegular, useInCalm } from '../regular-sizes.tsx';
+import { size, sizeInCalm, space } from '@fhr/ui';
+import { useInCalm } from '../regular-sizes.tsx';
 import { Snackbar, useSnackbarMs } from '../kit.tsx';
 
 export function PageRemovedNote({ n, onUndo, onDismiss, inline }: { n: number; onUndo: () => void; onDismiss: () => void; inline?: boolean }) {
@@ -12,13 +10,10 @@ export function PageRemovedNote({ n, onUndo, onDismiss, inline }: { n: number; o
   const ms = useSnackbarMs();
   return <Snackbar testID="upload-page-removed" message={t('upload.pageRemoved', { n })} undoLabel={t('common.undo')} onUndo={onUndo} onDismiss={onDismiss} durationMs={ms} inline={inline} />;
 }
-/** Above the tab bar and the pinned button, which are drawn on Home. */
+/** Above the bottom bar. In Calm also above "Add a report", which is at the end of its page. */
 function useLift(): number {
-  const { fontScale } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const reg = useRegular();
-  const calm = useInCalm();
-  return (calm ? sizeInCalm.targetMain : size.tab) + insets.bottom + fabReserve(fontScale, false, reg);
+  return insets.bottom + (useInCalm() ? 2 * sizeInCalm.targetMain + 2 * space[4] : size.tab);
 }
 export function DroppedNote({ onDismiss, unsure }: { onDismiss: () => void; /** A save was running or had no answer when the lock came: the report may be there. */ unsure?: boolean }) {
   const { t } = useTranslation();

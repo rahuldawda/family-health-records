@@ -1,14 +1,15 @@
 import { useRef, type ComponentRef, type Ref } from 'react';
-import { Pressable, Text, View, type TextStyle } from 'react-native';
+import { Pressable, View, type TextStyle } from 'react-native';
+import { Text } from '../text.tsx';
 import { useTranslation } from 'react-i18next';
 import { keepSign, cardLabel, changeSentence, lineRowOf, newerSentence, rangeLine, type SummaryCard as Card, type TextEnv } from '@fhr/core';
 import { formatDate } from '@fhr/i18n';
-import { radius, size as targets, space, summaryWords, typeCalm } from '@fhr/ui';
+import { size as targets, space, summaryWords, typeCalm } from '@fhr/ui';
 import { Button, useColors } from '../kit.tsx';
 import { RangeLine } from '../RangeLine.tsx';
 import { RangeStatus, StatusChip } from '../RangeStatus.tsx';
 import { SummaryGlyph } from './Glyph.tsx';
-import { asText, useRegular } from '../regular-sizes.tsx';
+import { asText, useRegular, useRadius } from '../regular-sizes.tsx';
 
 const CHANGE_ICON = { up: 'trending_up', down: 'trending_down', same: 'trending_flat' } as const;
 const weight = (w: number) => String(w) as TextStyle['fontWeight'];
@@ -25,6 +26,7 @@ export function useTextEnv(): TextEnv {
  */
 export type CardNode = ComponentRef<typeof View>;
 export function SummaryCardView({ card, look, onOpen, onSee, online = true, cardRef, onLayout }: { card: Card; look: 'standard' | 'calm'; onOpen?: () => void; /** "See on report" (AC-8): a second target under the card, never inside it; `node` takes TalkBack focus back. */ onSee?: (node: unknown) => void; online?: boolean; cardRef?: Ref<CardNode>; onLayout?: () => void }) {
+  const radius = useRadius();
   const seeNode = useRef<unknown>(null);
   const env = useTextEnv();
   const { t } = useTranslation();
