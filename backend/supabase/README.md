@@ -77,7 +77,8 @@ Postgres 17 (as `supabase init` set it), `deno_version = 2` in `[edge_runtime]`.
 - `functions/invite-preview`, `prepare-invite`, `redeem-invite`: the pre-auth and invite functions (contract in
   `docs/testing/SLICE2_ACCEPTANCE.md` section 5). They use `_shared/rest.ts` (fetch only, nothing to download at boot) and verify
   Google ID tokens themselves (`_shared/id-token.ts`). `remove-orphan-auth-users` is real: it deletes auth users with no `accounts` row
-  older than 24 hours, with their claim. The one test override is `FHR_TEST_OIDC_JWKS_URL`, honoured only if
+  older than 24 hours, with their claim, and every invite claim that expired more than 24 hours ago, whoever it belongs to (`processed`
+  counts the users only). The one test override is `FHR_TEST_OIDC_JWKS_URL`, honoured only if
   `_shared/oidc-override.ts` allows the URL.
 - `scripts/bootstrap-owner.ts`: creates the first family (see the warning below). `scripts/ci-only/`: the CI-only trust shim for the
   stand-in sign-in provider; every script there refuses to run outside a GitHub Actions job.
