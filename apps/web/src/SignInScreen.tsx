@@ -1,7 +1,10 @@
+import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PageTitle } from './Heading.tsx';
 import { InviteLinkField } from './InviteLinkField.tsx';
-import { onLinkClick } from './router.ts';
+import { GoogleMark } from './look/GoogleMark.tsx';
+import { Icon } from './look/Icon.tsx';
+import { Outside } from './look/Outside.tsx';
 
 export type SignInStatus = 'idle' | 'busy' | 'offline' | 'cancelled' | 'failed' | 'again';
 export interface SignInScreenProps {
@@ -10,25 +13,26 @@ export interface SignInScreenProps {
   status?: SignInStatus;
 }
 
-/** SI-1. One main action; no other sign-in method. A cancelled prompt looks exactly like idle (STORY-085 AC3). */
+/** SI-1 in the new look (STORY-133). One main action; no other sign-in method. A cancelled prompt looks exactly like idle (STORY-085 AC3). */
 export function SignInScreen({ onContinueWithGoogle, onUseInviteLink, status = 'idle' }: SignInScreenProps) {
   const { t } = useTranslation();
+  const [link, setLink] = useState(false);
+  const id = useId();
   const busy = status === 'busy';
+  const problem = status === 'offline' ? t('signin.status.offline') : status === 'failed' ? t('signin.status.failed') : null;
   return (
-    <main className="page">
-      <PageTitle>{t('signin.welcome.title')}</PageTitle>
-      {/* directly under the title: below three paragraphs it is off the screen at large text */}
-      {status === 'again' ? <p className="banner" role="status">{t('signin.status.again')}</p> : null}
-      <p>{t('signin.welcome.body1')}</p>
-      <p>{t('signin.welcome.body2')}</p>
-      <p>{t('signin.welcome.body3')}</p>
-      {status === 'offline' ? <p className="banner banner-error" role="alert">{t('signin.status.offline')}</p> : null}
-      {status === 'failed' ? <p className="banner banner-error" role="alert">{t('signin.status.failed')}</p> : null}
-      <button type="button" className="btn btn-primary" data-testid="signin-google" aria-disabled={busy} onClick={() => { if (!busy) onContinueWithGoogle(); }}>
-        {busy ? t('signin.status.loading') : t('signin.welcome.cta')}
-      </button>
-      <InviteLinkField onUseInviteLink={onUseInviteLink} />
-      <p><a className="link" href="/privacy" data-testid="signin-privacy-link" onClick={onLinkClick('/privacy')}>{t('signin.welcome.privacy')}</a></p>
-    </main>
+    <Outside>
+      <PageTitle className="look-line" docTitle={t('home.title')}>{t('look.outside.line')}</PageTitle>
+      {status === 'again' ? <p className="look-notice" role="status">{t('signin.status.again')}</p> : null}
+      {problem ? <p className="look-notice look-state--error" role="alert"><Icon name="circle-alert" />{problem}</p> : null}
+      <div className="look-acts">
+        <button type="button" className="look-button look-button--ink" data-testid="signin-google" aria-disabled={busy} onClick={() => { if (!busy) onContinueWithGoogle(); }}>
+          {busy ? t('signin.status.loading') : t('signin.welcome.cta')}<GoogleMark />
+        </button>
+        <button type="button" className="look-button look-button--text" data-testid="signin-use-invite" aria-expanded={link} aria-controls={id} onClick={() => { const open = !link; setLink(open); if (open) requestAnimationFrame(() => document.querySelector<HTMLElement>('[data-testid="invite-link-input"]')?.focus()); }}>{t('signin.welcome.useInvite')}</button>
+      </div>
+      <div className="look-small"><p>{t('look.outside.ask')}</p><p>{t('signin.welcome.body2')}</p></div>
+      <div id={id} className="look-outside__form" hidden={!link}><InviteLinkField onUseInviteLink={onUseInviteLink} /></div>
+    </Outside>
   );
 }

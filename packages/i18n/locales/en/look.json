@@ -25,6 +25,12 @@
       "positive": "{{group}} positive",
       "negative": "{{group}} negative"
     },
+    "outside": {
+      "line": "Your family's medical reports in one place.",
+      "ask": "We ask only for your name, email and profile picture link.",
+      "privacy": "Privacy",
+      "delete": "Delete account"
+    },
     "loading": "Getting the results...",
     "chart": "{{test}}: {{results}}"
   }

@@ -23,6 +23,7 @@ Tests: core = `packages/core/test/STORY-133.*.test.ts`; web = `apps/web/test/STO
 10. **Nothing is cut. Given** more than two allergies, a long entry, a long name or contact, or large text, **then** the card grows; every entry is there, as typed. From three entries on the heading counts them. *(core; web; browser)*
 11. **No card, a failed read, offline: then** the page says so and draws no card. *(web)*
 12. **One step. Given** Home, which speaks of one person, **then** "Emergency card" opens that person's card. *(browser)*
+13. **Before signing in.** Sign-in and the invite are one large line under the blank card, the main button, and what must be known in small words. The main button is ink in every theme. The field for an invite link opens with "I have an invite link". The words of STORY-121 and the text about Google stay. Nothing is loaded from Google before the button is pressed. *(web; browser)*
 
 ## Notes for the builders
 - The dictionary's order stands in for the order on the page: `chart_values` gives the page of a value but not its place on it. To have the paper's own order, that function needs one more column.
