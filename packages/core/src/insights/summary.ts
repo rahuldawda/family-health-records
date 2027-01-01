@@ -244,13 +244,13 @@ export function cardForRow(row: ChartRow): SummaryCard | null {
   return p ? cardOf(row.marker_code!, [p], [p]) : null;
 }
 
-/** What the range line is drawn from. A converted value is placed with the printed number against the printed range (nothing rounded); a signed result has no line. */
+/** What the range line is drawn from. A converted value is placed with the printed number against the printed range (nothing rounded), and the limits written under it are the card's own; a signed result has no line. */
 export function lineRowOf(card: SummaryCard): RangeLineRow | null {
   if (card.signed) return null;
   const refText = card.refText ?? null;
   if (card.reportedText !== null) {
     const r = card.printedRange;
-    return r && card.reportedUnit !== null ? { valueText: card.reportedText, unit: card.reportedUnit, low: r.low, high: r.high, rangeUnit: r.unit, refText, status: card.status } : null;
+    return r && card.reportedUnit !== null ? { valueText: card.reportedText, unit: card.reportedUnit, low: r.low, high: r.high, rangeUnit: r.unit, refText, status: card.status, shownLimits: { low: card.low, high: card.high } } : null;
   }
   return { valueText: card.valueText, unit: card.unit, low: card.low, high: card.high, rangeUnit: card.unit, refText, status: card.status };
 }
