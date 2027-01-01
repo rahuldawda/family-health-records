@@ -1,4 +1,4 @@
--- Security review of PR #24 (docs/security/reviews/slice-4-s4-7.md): M1 (size bound), L1 (who may complete), L2 (24-hour window). Backend-written, not protected. Run with `supabase test db`.
+-- Security review of PR #24 (docs/security/reviews/slice-4-s4-7.md): M1 (size bound), L1 (who may complete), L2 (24-hour window). Backend-written. Run with `supabase test db`.
 -- The function-level fixes (signed length and type, magic bytes, too_large, the sign-download limit, the endpoint rules) need the functions server: STORY-063.storage-hardening.int.test.ts.
 begin;
 select plan(16);

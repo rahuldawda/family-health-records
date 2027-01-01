@@ -1,5 +1,5 @@
 -- STORY-088 / OD-031: the deletion-request record (dates and channel only, no name or email) is removed 12 months after it was completed or cancelled,
--- by the nightly purge_activity_log. An open request is never removed. Not a protected test.
+-- by the nightly purge_activity_log. An open request is never removed.
 begin;
 select plan(6);
 

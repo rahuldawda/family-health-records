@@ -1,5 +1,5 @@
 // STORY-014 AC-1: every review screen opens at its top, so the picture of the paper is seen before anyone says it matches (design review, 23 Dec 2026).
-// Developer spec (not a protected one): 360x640 and 360x800, both looks, text at 100% and 200%. Synthetic people only.
+// Developer spec: 360x640 and 360x800, both looks, text at 100% and 200%. Synthetic people only.
 import { expect, test, type Page } from '@playwright/test';
 import { db, requireEnv } from './support/app.ts';
 import { signInAs } from './support/family.ts';

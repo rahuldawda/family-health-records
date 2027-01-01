@@ -1,5 +1,5 @@
 -- STORY-068, security review of PR #27: L20 (decided leave requests older than 12 months are purged with the activity log, DATA_INVENTORY row 15) and
--- L19 (a person removed while their request is pending: the request is gone and deciding it is not_found, not a deadlock or an approval). Not a protected test.
+-- L19 (a person removed while their request is pending: the request is gone and deciding it is not_found, not a deadlock or an approval).
 begin;
 select plan(11);
 \ir fixtures/rls_fixture.psql
