@@ -18,16 +18,21 @@ function nextMarker(b: Uint8Array, from: number): number {
 }
 /** A frame, a table or a scan. */
 const hasPictureSegment = (b: Uint8Array) => b.some((v, k) => v === 0xff && b[k + 1]! >= 0xc0 && b[k + 1]! <= 0xdd && !(b[k + 1]! >= 0xd0 && b[k + 1]! <= 0xd9));
+const DETAIL_WORDS = ['Exif\0\0', 'http://ns.adobe.com/', 'Photoshop 3.0'].map((w) => Uint8Array.from(w, (c) => c.charCodeAt(0)));
+/** The words that EXIF, XMP and IPTC start with, in bytes that belong to no segment: such a block whose marker is damaged. */
+const hasDetailStart = (b: Uint8Array) => b.some((v, k) => DETAIL_WORDS.some((w) => v === w[0] && w.every((c, n) => b[k + n] === c)));
+/** More pieces to cut out than any camera or scanner writes (a few dozen): each one costs memory, so a file made of them is not read. For PNG and WebP: more pieces to keep. */
+const MAX_CUTS = 10_000;
 /** The bytes of a JPEG that stay: from `from` to `end`, without `cuts`. */
 export interface JpegPlan { from: number; end: number; cuts: [number, number][] }
 /**
  * JPEG: drop every APPn but the three above and every comment, before the scan and between the scans of a progressive file. The image ends at its FIRST end-of-image marker: whatever follows (a second image of a
  * multi-picture file with its own EXIF, a gain map with XMP, a maker's trailer) is not kept. Inside the entropy-coded data every 0xFF is followed by 0x00, a restart marker or a fill byte, so the first 0xFFD9 outside
- * a segment is the end. null: not well formed. A generator, so a caller can hand control back between steps.
+ * a segment is the end. null: not well formed. 'crowded': over MAX_CUTS. A generator, so a caller can hand control back between steps.
  * `tolerant` is for a picture inside a PDF, which viewers show with small faults: bytes before the start or after a dropped segment are dropped, and a missing end is allowed. Whatever could make it drop a part of the
  * picture (a second start marker, no scan, a length that does not fit) is null: then the caller decides, and nothing is guessed.
  */
-export function* planJpeg(b: Uint8Array, tolerant = false): Generator<void, JpegPlan | null> {
+export function* planJpeg(b: Uint8Array, tolerant = false): Generator<void, JpegPlan | null | 'crowded'> {
   const sizeAt = (i: number) => (b[i + 2]! << 8) | b[i + 3]!;
   let from = 0; let steps = 0;
   if (tolerant) { from = b.indexOf(0xff); while (from >= 0 && b[from + 1] !== 0xd8) from = b.indexOf(0xff, from + 1); if (from < 0) return null; } else if (b.length < 4 || b[0] !== 0xff || b[1] !== 0xd8) return null;
@@ -41,11 +46,12 @@ export function* planJpeg(b: Uint8Array, tolerant = false): Generator<void, Jpeg
     if (tolerant) {
       at = nextMarker(b, i); if (at < 0) return null;
       // loose bytes: after a segment that stays they stay too (its length may be wrong, and they may be tables); after one that goes they go, unless a part of the picture is in there
-      if (at > i && hidden < 0) i = at; else if (at > i && hasPictureSegment(b.subarray(hidden, at))) return null;
+      if (at > i && hidden < 0) { if (hasDetailStart(b.subarray(i, at))) return null; i = at; } else if (at > i && hasPictureSegment(b.subarray(hidden, at))) return null;
     }
     if (at + 1 >= b.length || b[at] !== 0xff) return null;
     while (b[at + 1] === 0xff) at++; // fill bytes
     cut(i, at); i = at;
+    if (cuts.length > MAX_CUTS) return 'crowded';
     const m = b[i + 1]!;
     if (m === 0xd9) return tolerant ? null : { from, end: i + 2, cuts };
     if (m === 0x01 || (m >= 0xd0 && m <= 0xd8)) { if (tolerant && m === 0xd8) return null; i += 2; hidden = -1; continue; } // markers with no length
@@ -78,7 +84,7 @@ export function* planJpeg(b: Uint8Array, tolerant = false): Generator<void, Jpeg
     if (tolerant && m === 0xd8) return null;
     if (isHidden(b, j, m)) {
       if (tolerant && next < b.length && !(b[next] === 0xff && b[next + 1]! >= 0xc0)) return null; // no segment after all: damaged picture data that looks like one
-      cut(j, next);
+      cut(j, next); if (cuts.length > MAX_CUTS) return 'crowded';
     }
     if (m === 0xda) sosHeader = true; else j = next;
   }
@@ -93,7 +99,7 @@ export function applyJpegPlan(b: Uint8Array, p: JpegPlan): Uint8Array {
 export function cleanJpeg(b: Uint8Array): CleanedImage {
   const steps = planJpeg(b); let s = steps.next();
   while (!s.done) s = steps.next();
-  return s.value ? { ok: true, bytes: applyJpegPlan(b, s.value) } : FAIL;
+  return typeof s.value === 'object' && s.value ? { ok: true, bytes: applyJpegPlan(b, s.value) } : FAIL;
 }
 function joined(parts: Uint8Array[]): Uint8Array {
   const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0)); let at = 0;
@@ -108,18 +114,19 @@ const PNG_KEEP = new Set(['IHDR', 'PLTE', 'IDAT', 'IEND', 'tRNS', 'gAMA', 'cHRM'
 /** PNG: copy only the chunks of the allow-list (their CRCs go with them); nothing after IEND. */
 export function cleanPng(b: Uint8Array): CleanedImage {
   if (b.length < 20 || !PNG_SIG.every((v, i) => b[i] === v)) return FAIL;
-  const parts: Uint8Array[] = [b.subarray(0, 8)]; let i = 8; let sawEnd = false;
+  const keep: [number, number][] = [[0, 8]]; let i = 8; let sawEnd = false; // chunks that follow each other are one piece: a big photo has thousands of IDATs
   while (i + 12 <= b.length) {
     const len = ((b[i]! << 24) | (b[i + 1]! << 16) | (b[i + 2]! << 8) | b[i + 3]!) >>> 0;
     const type = String.fromCharCode(b[i + 4]!, b[i + 5]!, b[i + 6]!, b[i + 7]!);
     const end = i + 12 + len;
     if (end > b.length) return FAIL;
-    if (PNG_KEEP.has(type)) parts.push(b.subarray(i, end));
+    if (PNG_KEEP.has(type)) { const last = keep[keep.length - 1]!; if (last[1] === i) last[1] = end; else keep.push([i, end]); }
+    if (keep.length > MAX_CUTS) return FAIL;
     i = end;
     if (type === 'IEND') { sawEnd = true; break; }
   }
   if (!sawEnd) return FAIL;
-  return join(parts);
+  return join(keep.map(([a, z]) => b.subarray(a, z)));
 }
 
 /** The chunks a WebP keeps: the picture (lossy, lossless, alpha, animation frames) and its colour profile. EXIF, XMP and every unknown chunk are dropped. */
@@ -137,6 +144,7 @@ export function cleanWebp(b: Uint8Array): CleanedImage {
     const chunk = b.slice(i, end);
     if (type === 'VP8X' && chunk.length >= 18) chunk[8] = chunk[8]! & ~(0x08 | 0x04); // the EXIF (0x08) and XMP (0x04) flags
     parts.push(chunk); i = end;
+    if (parts.length > MAX_CUTS) return FAIL;
   }
   const size = 4 + parts.reduce((n, p) => n + p.length, 0);
   const head = new Uint8Array(12); head.set([0x52, 0x49, 0x46, 0x46, size & 255, (size >> 8) & 255, (size >> 16) & 255, (size >>> 24) & 255, 0x57, 0x45, 0x42, 0x50]);

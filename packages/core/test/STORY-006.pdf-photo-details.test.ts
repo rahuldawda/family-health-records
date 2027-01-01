@@ -2,10 +2,11 @@
 // pixels, the text, the pages and the rotation as they were. Modules under test: packages/core/src/pdf/strip.ts, pictures.ts, extraction/optimise.ts.
 // The pictures are synthetic: 24 by 16 pixels of two gradients, drawn by a script, encoded once and written here as text; the details are added below. The output is judged by this file's own JPEG reader and by PDF.js.
 import { resolve } from 'node:path';
-import { deflateSync } from 'node:zlib';
-import { PDFDocument, PDFName, degrees, type PDFRawStream, type PDFRef } from '@cantoo/pdf-lib';
+import { deflateSync, inflateSync } from 'node:zlib';
+import { PDFDocument, PDFHexString, PDFName, degrees, type PDFRawStream, type PDFRef } from '@cantoo/pdf-lib';
 import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { describe, expect, it } from 'vitest';
+import { cleanJpeg, cleanPng, cleanWebp } from '../src/extraction/image-clean.ts';
 import { optimiseDigital } from '../src/extraction/optimise.ts';
 import { stripActiveContent } from '../src/pdf/strip.ts';
 import { containsBytes, count, inspect, segments, stringsIn, view } from './helpers/pdf-scan.ts';
@@ -37,6 +38,8 @@ const MPF = seg(0xe2, enc('MPF\0MPF-CANARY'));
 const ICC = seg(0xe2, enc('ICC_PROFILE\0\x01\x01profile'));
 const CANARIES = ['GPS-CANARY', 'XMP-CANARY', 'IPTC-CANARY', 'COMMENT-CANARY', 'MAKER-CANARY', 'MPF-CANARY', 'TAIL-CANARY', 'HEAD-CANARY', 'MID-CANARY', 'Exif\0', 'xpacket'];
 const DETAILS = cat(EXIF, XMP, IPTC, COMMENT, MAKER, MPF);
+/** ASCII85 in lines of 60, as ReportLab writes it. */
+const a85 = (b: Uint8Array) => { let s = ''; for (let i = 0; i < b.length; i += 4) { const n = Math.min(4, b.length - i); let v = 0; for (let k = 0; k < 4; k++) v = v * 256 + (b[i + k] ?? 0); let g = ''; for (let k = 0; k < 5; k++) { g = String.fromCharCode(33 + (v % 85)) + g; v = Math.floor(v / 85); } s += g === '!!!!!' && n === 4 ? 'z' : g.slice(0, n + 1); } return enc(`${s.replace(/(.{60})/g, '$1\n').replace(/\/(?=[A-Z])/g, '/\n')}~>`); };
 /** The details straight after the start marker, as cameras put them. */
 const withDetails = (jpeg: Uint8Array, more: Uint8Array = DETAILS) => cat(jpeg.subarray(0, 2), more, jpeg.subarray(2));
 
@@ -89,9 +92,10 @@ async function pixels(pdf: Uint8Array): Promise<{ rotate: number; size: string; 
     for (let p = 1; p <= doc.numPages; p++) {
       const page = await doc.getPage(p); const ops = await page.getOperatorList(); const images: string[] = [];
       for (const [i, fn] of ops.fnArray.entries()) {
-        if (fn !== pdfjs.OPS.paintImageXObject) continue;
+        if (fn === pdfjs.OPS.paintFormXObjectBegin) images.push('form');
+        if (fn !== pdfjs.OPS.paintImageXObject && fn !== pdfjs.OPS.paintInlineImageXObject) continue;
         const id = ops.argsArray[i]![0] as string;
-        const img = await new Promise<{ width: number; height: number; data: Uint8Array } | null>((r) => (id.startsWith('g_') ? page.commonObjs : page.objs).get(id, r));
+        const img = typeof id !== 'string' ? id as { width: number; height: number; data: Uint8Array } : await new Promise<{ width: number; height: number; data: Uint8Array } | null>((r) => (id.startsWith('g_') ? page.commonObjs : page.objs).get(id, r));
         images.push(img?.data ? `${img.width}x${img.height} ${Buffer.from(img.data).toString('base64')}` : 'not drawn');
       }
       out.push({ rotate: page.rotate, size: page.view.join(' '), images });
@@ -140,7 +144,6 @@ describe('STORY-006 AC8 the hidden details of a JPEG inside a PDF are taken out 
     for (const k of ['/Decode [ 1 0 1 0 1 0 1 0 ]', '/ColorTransform 0', '/Intent /Perceptual', '/SMask ', '/Filter /DCTDecode']) expect(p.dict, k).toContain(k);
   });
 
-  const a85 = (b: Uint8Array) => { let s = ''; for (let i = 0; i < b.length; i += 4) { const n = Math.min(4, b.length - i); let v = 0; for (let k = 0; k < 4; k++) v = v * 256 + (b[i + k] ?? 0); let g = ''; for (let k = 0; k < 5; k++) { g = String.fromCharCode(33 + (v % 85)) + g; v = Math.floor(v / 85); } s += g === '!!!!!' && n === 4 ? 'z' : g.slice(0, n + 1); } return enc(`${s}~>`); };
   const dirty = withDetails(picture('BASELINE'));
   it.each<[string, Pic]>([
     ['[/FlateDecode /DCTDecode]', { bytes: deflateSync(dirty), filter: ['FlateDecode', 'DCTDecode'] }],
@@ -220,11 +223,6 @@ describe('STORY-006 AC8 the other places a picture can be', () => {
     }
   });
 
-  it('STORY-006 AC8 a JPEG drawn inside the page content (BI ID EI) is not rewritten: with a place in it the file is refused, never stored with it', async () => {
-    const inline = (b: Uint8Array) => cat(enc('\nq 24 0 0 16 10 10 cm BI /W 24 /H 16 /CS /RGB /BPC 8 /F /DCT ID '), b, enc('\nEI Q'));
-    expect(await strip(await pdfOf([[]], { content: inline(withDetails(src)) }))).toEqual({ ok: false, reason: 'verification_failed' });
-    expect((await strip(await pdfOf([[]], { content: inline(src) }))).ok).toBe(true);
-  });
   const src = picture('BASELINE');
 
   it('STORY-006 AC8 unpacking a picture counts against the inflate budget, the time limit holds, and slicing changes no byte', async () => {
@@ -239,6 +237,14 @@ describe('STORY-006 AC8 the other places a picture can be', () => {
     const stop = new AbortController(); let n = 0;
     expect(await strip(large, { signal: stop.signal, pace: { sliceMs: 0, yieldNow: async () => { if (++n === stops - 200) stop.abort(); } } })).toEqual({ ok: false, reason: 'timeout' });
   }, 60_000);
+});
+
+describe('STORY-006 AC8 a JPEG 2000 picture with a wrong length', () => {
+  it('STORY-006 AC8 the end marker of the picture stays when a wrong length leaves it outside its box', async () => {
+    const jp2 = picture('JP2'); const code = at(jp2, 'jp2c') - 4; const wrong = cat(jp2); wrong[code + 3] = wrong[code + 3]! - 2; // two bytes too short
+    expect([...jp2.subarray(-2)]).toEqual([0xff, 0xd9]);
+    const output = await ok(await pdfOf([[{ bytes: wrong, filter: 'JPXDecode' }]])); expect(containsBytes(output, wrong.subarray(-20))).toBe(true);
+  });
 });
 
 describe('STORY-006 AC3 and AC8 the "never larger" rule does not bring the details back', () => {
@@ -266,5 +272,151 @@ describe('STORY-006 AC8 the strip checks its own output for details', () => {
     expect(await strip(await pdfOf([[hidden]]))).toEqual({ ok: false, reason: 'verification_failed' });
     const output = await ok(await pdfOf([[DCT(withDetails(picture('BASELINE')))], [DCT(withDetails(picture('CMYK')), { ColorSpace: 'DeviceCMYK' })]]));
     for (const s of segments(output).streams) expect(/\xff[\xe1\xed][\s\S]{2}(Exif|http:\/\/ns\.adobe|Photoshop)/.test(s)).toBe(false);
+  });
+});
+
+describe('STORY-006 AC8 a picture drawn inside the content of a page (BI ID EI) is cleaned too', () => {
+  const src = picture('BASELINE'); const photo = withDetails(src); // the photo with everything a phone writes
+  const head = (filter: string, more = '') => enc(`q 240 0 0 160 30 100 cm\nBI /W 24 /H 16 /BPC 8 /CS /DeviceRGB /F ${filter}${more} ID\n`);
+  const inline = (filter: string, data: Uint8Array, more = '') => cat(head(filter, more), data, enc('\nEI\nQ\n'));
+  const text = (s: string, y: number) => enc(`BT /F1 12 Tf 30 ${y} Td (${s}) Tj ET\n`);
+  /** A page (or more) whose content is given as it is, packed or not, in one piece or in several. */
+  async function contentPdf(pieces: Uint8Array[], packed: 'no' | 'flate' | 'reportlab' = 'no', more: (d: PDFDocument, resources: Record<string, unknown>) => void = () => {}): Promise<Uint8Array> {
+    const d = await PDFDocument.create({ updateMetadata: false }); const page = d.addPage([300, 400]);
+    const resources: Record<string, unknown> = { Font: { F1: d.context.register(d.context.obj({ Type: 'Font', Subtype: 'Type1', BaseFont: 'Helvetica' })) } };
+    more(d, resources);
+    const streams = pieces.map((p) => d.context.register(d.context.stream(packed === 'no' ? p : packed === 'flate' ? deflateSync(p) : a85(deflateSync(p)), packed === 'no' ? {} : { Filter: packed === 'flate' ? 'FlateDecode' : ['ASCII85Decode', 'FlateDecode'] } as never)));
+    page.node.set(PDFName.of('Resources'), d.context.obj(resources as never)); page.node.set(PDFName.of('Contents'), streams.length === 1 ? streams[0]! : d.context.obj(streams));
+    return d.save({ useObjectStreams: false });
+  }
+  const unA85 = (b: Uint8Array) => { const out: number[] = []; let g: number[] = []; for (const c of b) { if (c === 0x7e) break; if (c <= 32) continue; if (c === 0x7a) { out.push(0, 0, 0, 0); continue; } g.push(c - 33); if (g.length === 5) { const v = g.reduce((a, x) => a * 85 + x, 0); out.push(v >>> 24, (v >>> 16) & 255, (v >>> 8) & 255, v & 255); g = []; } } if (g.length > 1) { const n = g.length - 1; while (g.length < 5) g.push(84); const v = g.reduce((a, x) => a * 85 + x, 0); out.push(...[v >>> 24, (v >>> 16) & 255, (v >>> 8) & 255, v & 255].slice(0, n)); } return Uint8Array.from(out); };
+  /** Every stream that is not a picture, opened by this file's own means. */
+  async function contents(pdf: Uint8Array): Promise<Uint8Array[]> {
+    const d = await PDFDocument.load(pdf, { updateMetadata: false });
+    return d.context.enumerateIndirectObjects().map(([, x]) => x as PDFRawStream).filter((x) => typeof x.getContents === 'function').map((x) => { const f = String(x.dict.get(PDFName.of('Filter')) ?? ''); let b = x.getContents(); if (f.includes('ASCII85')) b = unA85(b); return f.includes('Flate') ? Uint8Array.from(inflateSync(b)) : b; });
+  }
+  const has = (b: Uint8Array, needles: string[]) => needles.filter((n) => at(b, n) >= 0);
+
+  it('STORY-006 AC8 the page a ReportLab program writes (content in ASCII85 and Flate, the photo in ASCII85): camera, place and comment are gone, every other byte of the content is the same, and so are the text and the pixels', async () => {
+    const content = (jpeg: Uint8Array) => cat(text('Hemoglobin 13.2 g/dL', 350), inline('[/A85 /DCT]', a85(jpeg)), text('BI ID EI are letters here', 60), inline('[/A85 /DCT]', a85(jpeg)), text('after', 30));
+    const input = await contentPdf([content(cat(photo, enc('SEFH TAIL-CANARY')))], 'reportlab'); const output = await ok(input);
+    expect(same((await contents(output))[0]!, content(src))).toBe(true);
+    const before = await pixels(input); expect(before[0]!.images).toHaveLength(2); expect(before[0]!.images).not.toContain('not drawn'); expect(await pixels(output)).toEqual(before);
+    expect((await view(output)).pageTexts).toEqual((await view(input)).pageTexts); expect((await view(output)).pageTexts[0]).toContain('after');
+  });
+
+  const hexOf = (b: Uint8Array) => enc(`${Buffer.from(b).toString('hex')}>`);
+  it.each<[string, (jpeg: Uint8Array) => Uint8Array]>([
+    ['/DCT, plain', (j) => inline('/DCT', j)],
+    ['[/DCTDecode] with a colour parameter', (j) => inline('[/DCTDecode]', j, ' /DP [<< /ColorTransform 1 >>]')],
+    ['[/AHx /DCT]', (j) => inline('[/AHx /DCT]', hexOf(j))],
+    ['[/A85 /DCT] with the length of the data in it (PDF 2.0)', (j) => inline('[/A85 /DCT]', a85(j), ` /L ${String(a85(j).length).padStart(4, '0')}`)],
+  ])('STORY-006 AC8 an inline picture in %s is cleaned; the dictionary and the page around it stay', async (_n, make) => {
+    for (const packed of ['no', 'flate'] as const) {
+      const input = await contentPdf([cat(text('one', 350), make(photo), text('two', 30))], packed); const output = await ok(input);
+      expect(same((await contents(output))[0]!, cat(text('one', 350), make(src), text('two', 30)))).toBe(true);
+      const before = await pixels(input); expect(before[0]!.images.length).toBe(1); expect(before[0]!.images).not.toContain('not drawn'); expect(await pixels(output)).toEqual(before);
+    }
+  });
+
+  it('STORY-006 AC8 an inline picture with the tail a phone writes after it, and one packed in Flate, are cleaned', async () => {
+    const tail = await ok(await contentPdf([cat(inline('/DCT', cat(photo, enc('SEFH TAIL-CANARY'))), text('two', 30))]));
+    expect(same((await contents(tail))[0]!, cat(inline('/DCT', src), text('two', 30)))).toBe(true);
+    const input = await contentPdf([cat(inline('[/Fl /DCT]', deflateSync(cat(photo, enc('SEFH TAIL-CANARY')))), text('two', 30))]); const output = await ok(input);
+    const [c] = await contents(output); const from = at(c!, ' ID\n') + 4; const to = Buffer.from(c!).lastIndexOf('\nEI\n');
+    expect(same(Uint8Array.from(inflateSync(c!.subarray(from, to))), src)).toBe(true); expect(await pixels(output)).toEqual(await pixels(input));
+  });
+
+  it('STORY-006 AC8 the packed text of a cleaned picture never holds the name of an action by chance (`/AA`), which would refuse the file', async () => {
+    const word = unA85(enc('/AA!!~>')); expect(word).toHaveLength(4);
+    const icc = (pad: number) => withDetails(src, seg(0xe2, cat(enc('ICC_PROFILE\0\x01\x01'), new Uint8Array(pad), word, word)));
+    const pad = [0, 1, 2, 3].find((n) => Buffer.from(a85(icc(n))).toString().replace(/\n/g, '').includes('/AA!!'))!; const clean = icc(pad);
+    const output = await ok(await contentPdf([inline('[/A85 /DCT]', a85(withDetails(clean)))], 'flate'));
+    const [c] = await contents(output); expect(Buffer.from(c!).includes('/AA')).toBe(false); expect(same(unA85(c!.subarray(at(c!, ' ID\n') + 4)), clean)).toBe(true);
+    expect((await pixels(output))[0]!.images).not.toContain('not drawn');
+  });
+
+  it.each(['/DCT', '[/A85 /DCT]', 'an object of its own'])('STORY-006 AC8 and AC9 a picture (%s) with the place still in it behind a damaged marker: refused', async (filter) => {
+    const broken = withDetails(src, EXIF); broken[2] = 0xee; expect(at(broken, 'GPS-CANARY')).toBeGreaterThan(0);
+    expect(await strip(filter.startsWith('an') ? await pdfOf([[DCT(broken)]]) : await contentPdf([inline(filter, filter === '/DCT' ? broken : a85(broken))], 'flate'))).toEqual({ ok: false, reason: 'verification_failed' });
+  });
+
+  it('STORY-006 AC9 the pictures in the content count once against the inflate budget, with the content they are part of', async () => {
+    const content = cat(inline('[/A85 /DCT]', a85(photo)), inline('[/A85 /DCT]', a85(photo))); const input = await contentPdf([content], 'flate');
+    expect(await stripActiveContent(input, { inspect, limits: { maxInflatedBytes: content.length + 200 } })).toMatchObject({ ok: true });
+    expect(await stripActiveContent(input, { inspect, limits: { maxInflatedBytes: content.length - 1 } })).toEqual({ ok: false, reason: 'too_large' });
+  });
+
+  it.each<[string, (jpeg: Uint8Array) => Promise<Uint8Array>]>([
+    ['a form', (j) => contentPdf([enc('/Fm Do')], 'flate', (d, res) => { res.XObject = { Fm: d.context.register(d.context.stream(a85(deflateSync(inline('[/A85 /DCT]', a85(j)))), { Type: 'XObject', Subtype: 'Form', BBox: [0, 0, 300, 400], Filter: ['ASCII85Decode', 'FlateDecode'] } as never)) }; })],
+    ['a pattern', (j) => contentPdf([enc('/Pattern cs /P scn 0 0 300 400 re f')], 'flate', (d, res) => { res.Pattern = { P: d.context.register(d.context.stream(inline('[/A85 /DCT]', a85(j)), { Type: 'Pattern', PatternType: 1, PaintType: 1, TilingType: 1, BBox: [0, 0, 300, 400], XStep: 300, YStep: 400, Resources: {} } as never)) }; })],
+    ['a glyph of a font', (j) => contentPdf([enc('BT /T3 1 Tf 0 0 Td (a) Tj ET')], 'flate', (d, res) => { const glyph = d.context.register(d.context.stream(cat(enc('300 0 d0\n'), inline('[/A85 /DCT]', a85(j))))); (res.Font as Record<string, unknown>).T3 = { Type: 'Font', Subtype: 'Type3', FontBBox: [0, 0, 300, 400], FontMatrix: [1, 0, 0, 1, 0, 0], CharProcs: { a: glyph }, Encoding: { Type: 'Encoding', Differences: [97, 'a'] }, FirstChar: 97, LastChar: 97, Widths: [300], Resources: {} }; })],
+  ])('STORY-006 AC8 an inline picture in %s is cleaned', async (_n, make) => {
+    const output = await ok(await make(photo)); const clean = a85(src);
+    expect((await contents(output)).filter((c) => containsBytes(c, clean))).toHaveLength(1);
+    expect((await contents(output)).filter((c) => containsBytes(c, a85(photo)))).toHaveLength(0);
+    expect(await pixels(output)).toEqual(await pixels(await make(photo)));
+  });
+
+  it.each<[string, (jpeg: Uint8Array) => Uint8Array[]]>([
+    ['the letters EI in the bytes after the picture', (j) => [inline('/DCT', cat(j, enc('xEIx tail')))]],
+    ['a dictionary with two filters', (j) => [inline('[/A85 /DCT]', a85(j), ' /Filter [/A85 /DCT]')]],
+    ['no end of the picture data', (j) => [inline('[/A85 /DCT]', a85(j).subarray(0, -2))]],
+    ['a picture cut over two pieces of content', (j) => { const b = inline('[/A85 /DCT]', a85(j)); return [b.subarray(0, 300), b.subarray(300)]; }],
+    ['a length that is not a number', (j) => [inline('[/A85 /DCT]', a85(j), ' /L 14X.13')]],
+    ['a length that says another end', (j) => [inline('[/A85 /DCT]', a85(j), ' /L 40')]],
+    ['Flate data with no blank before EI, and more of the page after it', (j) => [cat(head('[/Fl /DCT]'), deflateSync(j), enc('75EI Q\n'), inline('/DCT', src), text('still here', 30))]],
+    ['a filter that this reader cannot write', (j) => [inline('[/RL /DCT]', cat(...Array.from({ length: Math.ceil(j.length / 128) }, (_, k) => j.subarray(k * 128, k * 128 + 128)).map((x) => cat(Uint8Array.of(x.length - 1), x)), Uint8Array.of(128)))]],
+  ])('STORY-006 AC8 and AC9 borders that are not certain (%s): the file is refused when the picture has details, by reason only, and kept as it is when it has none', async (_n, make) => {
+    for (const details of [DETAILS, COMMENT]) expect(await strip(await contentPdf(make(withDetails(src, details)), 'flate'))).toEqual({ ok: false, reason: 'verification_failed' });
+    const plain = await contentPdf(make(src), 'flate');
+    expect(await contents(await ok(plain))).toEqual(await contents(plain));
+  });
+
+  it.each<[string, Uint8Array]>([['[/A85 /DXT]', a85(photo)], ['[/A85T]', a85(photo)], ['[/ /DCT]', hexOf(photo)], ['/Fx', deflateSync(photo)]])('STORY-006 AC8 and AC9 a picture with details under a filter name that does not exist (%s): no viewer draws it, but anybody can unpack it, so the file is refused', async (name, data) => {
+    expect(await strip(await contentPdf([inline(name, data)], 'flate'))).toEqual({ ok: false, reason: 'verification_failed' });
+  });
+
+  it('STORY-006 AC3 and AC8 an input with such a picture is not kept by the "never larger" rule', async () => {
+    const padded = async (b: Uint8Array, o: never) => { const r = await stripActiveContent(b, o); return r.ok ? { ...r, bytes: cat(r.bytes, new Uint8Array(b.length * 2).fill(32)) } : r; };
+    for (const packed of ['no', 'flate', 'reportlab'] as const) {
+      const r = await optimiseDigital(await contentPdf([inline('[/A85 /DCT]', a85(photo))], packed), { inspect, strip: padded as never });
+      expect(r).toMatchObject({ ok: true, kept: 'optimised' }); if (r.ok) expect(has((await contents(r.bytes))[0]!, [Buffer.from(a85(src)).toString('latin1')])).toHaveLength(1);
+    }
+    expect(await optimiseDigital(await contentPdf([inline('[/A85 /DCT]', a85(src))], 'flate'), { inspect, strip: padded as never })).toMatchObject({ ok: true, kept: 'original' });
+  });
+});
+
+describe('STORY-006 AC8 and AC9 files made to be slow or to slip past', () => {
+  const src = picture('BASELINE');
+  const crowd = (n: number) => withDetails(src, Uint8Array.from(Buffer.concat(Array.from({ length: n }, () => Buffer.from([0xff, 0xfe, 0, 3, 0x78, 0xff, 0x01])))));
+  it('STORY-006 AC9 a JPEG made of more than 10,000 little comments is refused, in a PDF and as a photo, instead of taking the memory; 1,000 are cleaned', async () => {
+    expect(await strip(await pdfOf([[DCT(crowd(10_001))]]))).toEqual({ ok: false, reason: 'verification_failed' });
+    expect(cleanJpeg(crowd(10_001))).toEqual({ ok: false });
+    expect(cleanJpeg(crowd(1000)).ok).toBe(true); expect((await strip(await pdfOf([[DCT(crowd(1000))]]))).ok).toBe(true);
+  });
+  it('STORY-006 AC9 a PNG or WebP photo made of more than 10,000 pieces is refused too; a PNG with more data chunks than that, one after the other, is not', () => {
+    const chunk = (type: string) => cat(new Uint8Array(4), enc(type), new Uint8Array(4)); const many = (n: number, ...c: Uint8Array[]) => cat(...Array.from({ length: n }, () => cat(...c)));
+    const png = (body: Uint8Array) => cleanPng(cat(Uint8Array.of(0x89, 0x50, 0x4e, 0x47, 13, 10, 26, 10), body, chunk('IEND')));
+    expect(png(many(10_001, chunk('tEXt'), chunk('IDAT')))).toEqual({ ok: false }); expect(png(many(20_000, chunk('IDAT')))).toMatchObject({ ok: true }); expect(png(many(1000, chunk('tEXt'), chunk('IDAT')))).toMatchObject({ ok: true });
+    const webp = (n: number) => { const body = many(n, enc('VP8 \0\0\0\0')); const head = cat(enc('RIFF'), new Uint8Array(4), enc('WEBP')); new DataView(head.buffer).setUint32(4, body.length + 4, true); return cleanWebp(cat(head, body)); };
+    expect(webp(10_001)).toEqual({ ok: false }); expect(webp(1000)).toMatchObject({ ok: true });
+  });
+  it('STORY-006 AC3 the look at the input for the "never larger" rule takes time in proportion to the size: many empty streams do not hold it up', async () => {
+    const clean = await pdfOf([[DCT(src)]]); const b = cat(clean, enc('\nstream\nendstream'.repeat(60_000)));
+    const t0 = Date.now(); const r = await optimiseDigital(b, { inspect, strip: (async () => ({ ok: true, bytes: cat(b, b), pageCount: 1, keptPages: [1] })) as never });
+    expect(r).toMatchObject({ ok: true, kept: 'original' }); expect(Date.now() - t0).toBeLessThan(4000);
+  }, 60_000);
+  it('STORY-006 AC8 a picture that says /F where /Filter belongs is cleaned; one that says two different things is refused', async () => {
+    const swap = async (both: boolean) => { const d = await PDFDocument.load(await pdfOf([[DCT(withDetails(src, COMMENT))]]), { updateMetadata: false }); for (const [, o] of d.context.enumerateIndirectObjects()) { const x = o as PDFRawStream; if (x.dict?.get?.(PDFName.of('Filter')) !== PDFName.of('DCTDecode')) continue; x.dict.set(PDFName.of('F'), PDFName.of('DCTDecode')); if (both) x.dict.set(PDFName.of('Filter'), PDFName.of('FlateDecode')); else x.dict.delete(PDFName.of('Filter')); } return d.save({ useObjectStreams: false }); };
+    const input = await swap(false); const output = await ok(input); await expectClean(input, output, ['COMMENT-CANARY']);
+    expect(await strip(await swap(true))).toEqual({ ok: false, reason: 'verification_failed' });
+  });
+  it('STORY-006 AC8 keys of a picture that no viewer needs go (the print-shop file name in /OPI, a place on a map, a key of a program); what shows the picture stays', async () => {
+    const shown = { Interpolate: true, Intent: 'Perceptual', Name: 'Im0', Decode: [0, 1, 0, 1, 0, 1] };
+    const input = await pdfOf([[DCT(src, { ...shown, OPI: { '1.3': { Type: 'OPI', F: PDFHexString.fromText('OPI-CANARY') } }, PtData: { Names: ['GPS-CANARY'] }, MyCamera: { Serial: 'CAMERA-CANARY' } })]]); const output = await ok(input);
+    const [p] = await pictures(output);
+    expect(p!.dict).not.toMatch(/OPI|PtData|MyCamera|CANARY/); for (const k of Object.keys(shown)) expect(p!.dict).toContain(`/${k} `);
+    expect(stringsIn(output, ['GPS-CANARY', 'CAMERA-CANARY'])).toEqual([]); expect(await pixels(output)).toEqual(await pixels(input));
   });
 });

@@ -2,7 +2,7 @@
 // there is final: nothing is stored, not even as "Not optimised". (2) The pages of the plan are removed in the same pass. (3) The result is verified. (4) Never larger: when the result is not smaller than
 // the input, and the input itself holds no active name and no picture with hidden details (EXIF, XMP, GPS), the input bytes are kept and no page counts as removed. (5) When the removal fails or does not verify, the stripped copy of the whole file is the
 // result, labelled `not_optimised` (OD-013, AC10). A digital page is never rasterised and the text layer is never touched. Never throws; a result carries numbers, codes and kinds, no text of the file.
-import { hasPictureDetails } from '../pdf/pictures.ts';
+import { hasPictureDetails } from '../pdf/details.ts';
 import { stripActiveContent, type Inspect, type Limits, type StripReason } from '../pdf/strip.ts';
 import { findActiveNames, verifyOptimised } from './verify.ts';
 
