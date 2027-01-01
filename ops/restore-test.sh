@@ -79,7 +79,9 @@ st=("${PIPESTATUS[@]}")
 [ "$(head -c "${#AGE_HEADER}" "$dump")" = "$AGE_HEADER" ] || fail
 printf 'commit;\n\\q\n' >&"$source_in"
 
-sql() { psql "$target" -X -q -t -A -v ON_ERROR_STOP=1 -c "$1"; }
+# The workflow prints the target server's own log into the public job log. By default that server writes a row that fails a check, and the statement, into it: real data. So it logs nothing for these sessions.
+quiet='-c log_min_messages=panic -c log_min_error_statement=panic -c log_statement=none -c log_min_duration_statement=-1'
+sql() { PGOPTIONS="$quiet" psql "$target" -X -q -t -A -v ON_ERROR_STOP=1 -c "$1"; }
 
 # Roles that policies and grants in a Supabase dump refer to (a no-op where they already exist).
 sql "/* fhr:bootstrap-roles */ do \$\$ declare r text; begin
@@ -88,7 +90,7 @@ sql "/* fhr:bootstrap-roles */ do \$\$ declare r text; begin
   end loop; end \$\$" > /dev/null
 
 # Decrypt and restore.
-age -d -i "$key" "$dump" | pg_restore --no-owner --no-privileges --dbname "$target" > /dev/null
+age -d -i "$key" "$dump" | PGOPTIONS="$quiet" pg_restore --no-owner --no-privileges --dbname "$target" > /dev/null
 st=("${PIPESTATUS[@]}")
 [ "${st[0]}" -eq 0 ] || fail
 
