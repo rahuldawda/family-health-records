@@ -758,6 +758,11 @@ Design: ADR-005 (keep-alive, backups, restore tests, usage), ADR-encryption-read
 | `usage.yml` | `11 4 * * *` | `ops/usage.ts` (R2 + B2 buckets with hidden versions + database size from `ops-usage`; one issue at 70%) (only when `R2_ACCOUNT_ID` is set, else a warning); `ops/bucket-private.ts` (always: unsigned GET on the two B2 buckets, on R2 too when its usage settings are set, else a warning; red if a bucket cannot be listed or R2 is half set); `ops/hidden-versions.ts` (always; see "Hidden versions check") | `usage` | STORY-099 |
 | `purge.yml` | `27 4 * * *` | `ops/purge.ts`: the four purge Edge Functions, in order (stubs until slice 4), then `ops/purge.ts activity-log` (`purge-activity-log`, STORY-070 AC10) as its own step that runs even if the first failed, then `ops/purge.ts rate-limit` (`purge-rate-limit-hits`, security L9, behind `public.purge_rate_limit_hits(p_now)`) the same way; the heartbeat needs both to succeed | `purge` | STORY-082 |
 
+`settings-check.yml` is not scheduled: the owner or the team lead starts it by hand on `main`. It says for each GitHub variable and
+secret whether it is set, in the right place and in the right form, and whether the two environments are locked
+(`scripts/ci/settings-check.mjs`). Each expression in it gives a word, never a value, because the logs are public. Its `production`
+job waits for the owner's approval. A workflow that reads a new setting needs it in the script's lists (`settings-check.test.mjs` fails otherwise).
+
 Rules every one of them follows (checked by `ops/test/*workflow*.test.ts`): triggers are `schedule` and
 `workflow_dispatch` only; top-level `permissions: {}` and least privilege per job; `environment: ops`; a
 job-level `if: vars.SUPABASE_URL != ''` (plus the bucket variables a job needs), so until the owner sets those

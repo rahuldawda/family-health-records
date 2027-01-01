@@ -113,6 +113,8 @@ the repository. Run the commands below in PowerShell 7, in the repository folder
    `R2_USAGE_SECRET_ACCESS_KEY`. An R2 read key could download every document. So the storage-size part of the daily usage check stays off and R2 is not checked for public access (its Backblaze checks still run). Release gate G19 asks
    for its report: releasing without it needs your written waiver in docs/OWNER_DECISIONS.md. Until then, look at storage sizes on the two sites.
 7. Check: `gh variable list --repo $R`, `gh secret list --repo $R`, and the same with `--env ops` and `--env production` show the names.
+   Or on GitHub: **Actions**, **settings-check**, **Run workflow**, branch `main`. It says set, missing, wrong format or wrong place for each name, never
+   a value. Approve its `production` part when GitHub asks. Red means that something in its table is still to do.
 
 8. **Lock the release tags** (once, before the first release), so a published version number can never be moved or removed.
    GitHub menu words here are **UNVERIFIED** (GitHub's help pages could not be opened on 25 Dec 2026); if yours differ, send the team lead a picture.

@@ -17,7 +17,7 @@ is unclear, and assumes nothing. Older history (slices 0 to 3, deploys 1 to 3): 
 - **v1** is OD-026 plus OD-036 to OD-039: digital PDFs only; confident values go into charts from the first release, doubtful ones to "Values to
   check"; a charted value can be corrected, with a reason. Deleting a reading or a report and the screen of changes are v1.1 (OD-039).
 - **On `main`:** slices 1 to 5 of v1, with the new page layout (STORY-102 to 107), correcting a charted value (113, 114) and the repeat warning (010).
-- **The 2 cells that are left** both need the owner first: the install guide (111) needs the web address of the Cloudflare project, then pictures; invites (067) need the
+- **The 2 cells that are left** both need the owner first: the install guide (111) has the web address (1 Jan) and needs its pictures (docs/OWNER_RELEASE_SETUP.md, group 8); invites (067) need the
   signed app, then a tap in WhatsApp on a real phone.
 - **Values without a check are on** from the merge of #181 (STORY-117, OD-036, OD-040): the server switch goes on with migration `20261222110000`. How to turn it off, and how to send
   accepted values back to be checked: `docs/architecture/auto-accept-floors.md` section 6.

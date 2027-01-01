@@ -1,5 +1,5 @@
 <!-- STORY-111. Checked by ops/test/STORY-111.install-guide.test.ts, which also lists the sources for what this guide says about Android.
-Two marked places, each written as "[TO ADD BEFORE RELEASE: ...]", must be filled in before a release: the web address and the pictures.
+One marked place, written as "[TO ADD BEFORE RELEASE: ...]", must be filled in before a release: the pictures.
 Words in quotation marks after "Tap" or "Tick" are the app's own words. Phone wording is not checked on a family phone yet. -->
 
 # How to install the app on your Android phone
@@ -20,7 +20,7 @@ Phones differ. Your phone may use other words than this guide. If you are not su
 - Your own Google account.
 - An invite from your family. You must be 18 or older to join with it.
 
-**iPhone or computer:** there is no iPhone app yet. Use the app in your web browser: [TO ADD BEFORE RELEASE: web address].
+**iPhone or computer:** there is no iPhone app yet. Use the app in your web browser: https://fhr-web.pages.dev.
 Do part 3 first.
 
 ## 2. Download and install
