@@ -163,7 +163,11 @@ export function App({ s }: { s: Services }) {
   // After a failed check: again when the page comes back to the front or the connection returns (at most once a minute, core).
   useEffect(() => {
     if (auth !== 'in' || gate.k !== 'ok') return;
-    const again = () => { if (document.visibilityState !== 'hidden') void agreeCheck.current?.recheck().then((c) => { if (c && c.decision !== 'none') setAskLater(c); }); };
+    const again = () => {
+      const check = agreeCheck.current;
+      // a late answer counts only for the session that asked, never for the next person who signs in here
+      if (document.visibilityState !== 'hidden') void check?.recheck().then((c) => { if (c && c.decision !== 'none' && agreeCheck.current === check) setAskLater(c); });
+    };
     window.addEventListener('online', again); window.addEventListener('focus', again); document.addEventListener('visibilitychange', again);
     return () => { window.removeEventListener('online', again); window.removeEventListener('focus', again); document.removeEventListener('visibilitychange', again); };
   }, [auth, gate.k]);

@@ -13,4 +13,8 @@ describe('STORY-110 AC1 a late answer of an ended session (web)', () => {
     expect(app).toMatch(/if \(!live\) return;\n\s*if \(c && c\.decision !== 'none'\) showAgreeAgain\(c\);/);
     expect(app).toMatch(/if \(!askLater \|\| auth !== 'in' \|\| gate\.k !== 'ok'[^\n]*\) return;\n\s*setAskLater\(null\);[^\n]*\n\s*showAgreeAgain\(askLater\);/);
   });
+  it('STORY-110 AC1 the answer of a later check counts only for the session that asked', () => {
+    expect(app).toMatch(/const check = agreeCheck\.current;[\s\S]{0,200}check\?\.recheck\(\)\.then\(\(c\) => \{ if \(c && c\.decision !== 'none' && agreeCheck\.current === check\) setAskLater\(c\); \}\)/);
+    expect(app.match(/\.recheck\(\)/g)).toHaveLength(1);
+  });
 });
