@@ -391,6 +391,8 @@ job('e2e/web/STORY-026-trend-chart.spec.ts',
   ["toHaveText('Your reports are saved. There are no results to show here.')", "toHaveText('No results to show')"],
   ['toContainText(/^3 values from your reports are waiting to be checked\\./)', 'toContainText(/^3 values to check/)'],
   ["toContainText('We could not load this. Try again.')", "toContainText('This did not load.')"]);
+// T6: the button under it says "Open its chart"
+job('e2e/web/STORY-027-multi-marker.spec.ts', ["toMatch(/uses a different unit and cannot be drawn on this chart\\. Open it on its own\\.$/)", "toMatch(/ has a different unit\\.$/)"]);
 // H5, H7, H11, H14, H15, G1
 job('e2e/web/STORY-028-health-summary.spec.ts',
   ['a reload shows its card and "2 values are still waiting"', 'a reload shows its card and "2 more to check"'],
