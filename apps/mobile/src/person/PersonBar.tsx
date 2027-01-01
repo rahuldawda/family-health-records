@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { choosablePeople, showPersonButton, type PersonChoiceController } from '@fhr/core';
 import { size, space, typeCalmClose } from '@fhr/ui';
 import { useColors } from '../kit.tsx';
-import { PersonSheet, WhoseButton, WhoseGone, WhoseNotSaved } from './PersonSheet.tsx';
+import { PersonSheet, type PersonMenu, WhoseButton, WhoseGone, WhoseNotSaved } from './PersonSheet.tsx';
 import { usePersonChoice } from './usePersonChoice.ts';
 import { usePersonButtonHeight } from './button-height.ts';
 import { asText, regularSizes } from '../regular-sizes.tsx';
@@ -18,7 +18,8 @@ const NBSP = '\u00a0';
  * The person button of Home, Reports and Trends (S5-B4) with its sheet, "not saved" line and "person gone" message. The button is drawn only once the people and the stored
  * choice have loaded and at least two people can be chosen; until then, and with one person, its room stays empty, so nothing under it moves while someone is pressing it. `everyone` is Reports only (S5-B9 mounts it).
  */
-export function PersonBar({ choice, tab, online = true, calm = false, everyone = false, part = 'both' }: { choice: PersonChoiceController; tab: PersonTab; online?: boolean; calm?: boolean; everyone?: boolean; /** Calm keeps only the button in the fixed top bar; the "not saved" line and the "gone" message go at the top of the content. */ part?: 'button' | 'notices' | 'both' }) {
+export function PersonBar({ choice, tab, online = true, calm = false, everyone = false, part = 'both', menu }: { /** Home in the new look: the name is the page's title and is always there once the people have answered, because Settings and Activity are behind it. */ menu?: PersonMenu; choice: PersonChoiceController; tab: PersonTab; online?: boolean; calm?: boolean; everyone?: boolean; /** Calm keeps only the button in the fixed top bar; the "not saved" line and the "gone" message go at the top of the content. */ part?: 'button' | 'notices' | 'both' }) {
+  const { t } = useTranslation();
   const st = usePersonChoice(choice);
   const [open, setOpen] = useState(false);
   const { width, fontScale } = useWindowDimensions();
@@ -44,20 +45,24 @@ export function PersonBar({ choice, tab, online = true, calm = false, everyone =
     </View>
   ) : null;
   if (part === 'notices') return notices;
-  const hasButton = r !== null && showPersonButton(st.people) && (name || r.everyone);
+  const answered = ready || st.status === 'error';
+  const hasButton = menu ? answered : r !== null && showPersonButton(st.people) && (name || r.everyone);
   const showEveryone = everyone && tab === 'reports' && choosablePeople(st.people).length >= 2;
   const button = hasButton ? (
     <>
-      <WhoseButton anchor={ref} name={name?.name ?? ''} isYou={name?.isYou} everyone={r.everyone} expanded={open} calm={calm} onOpen={() => { setOpen(true); void choice.refreshPeople(); }} />
+      <WhoseButton anchor={ref} name={name?.name ?? (menu ? t('home.title') : '')} isYou={name?.isYou} everyone={r?.everyone} title={!!menu} expanded={open} calm={calm} onOpen={() => { setOpen(true); void choice.refreshPeople(); }} />
       {open ? (
         <PersonSheet
-          people={st.people} selectedId={r.personId} everyone={r.everyone} showEveryone={showEveryone} offline={!online}
+          people={st.people} selectedId={r?.personId ?? null} everyone={r?.everyone} menu={menu && { onSettings: () => { setOpen(false); menu.onSettings(); }, onActivity: () => { setOpen(false); menu.onActivity(); } }} showEveryone={showEveryone} offline={!online}
           status={st.people.length > 0 ? 'ready' : st.refresh === 'failed' ? 'error' : 'loading'}
           onPick={(id) => { close(); void choice.pick(id); }} onPickEveryone={() => { close(); void choice.pickEveryone(); }}
           onClose={close} onRetry={() => void choice.refreshPeople()}
         />
       ) : null}
     </>
+  ) : menu ? (
+    // the name has not come yet: its room, and the emergency card already stands beside it
+    <View testID="whose-space" importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ minHeight: 56, flexShrink: 1 }} />
   ) : (
     // The button's room (STORY-058), with nothing to see or hear.
     <View testID="whose-space" importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ minHeight: roomHeight, justifyContent: 'center', paddingVertical: space[2], borderWidth: 1, borderColor: 'transparent' }}>

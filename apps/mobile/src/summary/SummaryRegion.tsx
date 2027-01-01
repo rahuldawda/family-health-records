@@ -12,6 +12,8 @@ import { scrollHomeTo } from '../home/home-scroll.ts';
 import { takeReturnFocus } from './trend-entry.ts';
 import type { SummaryPage } from './SummaryProvider.tsx';
 import { useRegular, useRadius } from '../regular-sizes.tsx';
+import { useLook } from '../look.ts';
+import { HomeList } from './HomeList.tsx';
 
 type Look = 'standard' | 'calm';
 export interface SummaryRegionProps {
@@ -99,7 +101,22 @@ function Body({ children, testID, look, live }: { children: React.ReactNode; tes
   return <Text testID={testID} accessibilityLiveRegion={live} style={{ color: c.onSurface, fontSize: ts.body.size, lineHeight: ts.body.lineHeight, fontWeight: weight(ts.body.weight), marginBottom: space[2] }}>{children}</Text>;
 }
 
-function Content({ summary, look, props, focusCode }: { summary: Summary; look: Look; props: SummaryRegionProps; focusCode: string | null }) {
+function Content(p: { summary: Summary; look: Look; props: SummaryRegionProps; focusCode: string | null }) {
+  const plain = useLook() && p.look === 'standard';
+  const { t } = useTranslation();
+  if (!plain) return <CalmContent {...p} />;
+  const { summary, props } = p;
+  return (
+    <>
+      <NotShownFlagged count={summary.notShownFlagged} look="standard" />
+      <HomeList summary={summary} onOpen={props.onOpenCard} names={props.names} focusCode={p.focusCode} />
+      {summary.waiting > 0 && !props.cardShowsCount ? <View style={{ marginTop: space[5] }}><Body testID="summary-waiting-more" look="standard">{t('summary.waitingMore', { count: summary.waiting })}</Body></View> : null}
+    </>
+  );
+}
+
+/** Calm's cards (STORY-028), and what a person in Calm sees: unchanged by the new look. */
+function CalmContent({ summary, look, props, focusCode }: { summary: Summary; look: Look; props: SummaryRegionProps; focusCode: string | null }) {
   const { t } = useTranslation();
   const reg = useRegular(look === 'calm');
   const ts = look === 'calm' ? typeCalm : reg.type;
