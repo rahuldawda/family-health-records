@@ -9,7 +9,7 @@ import { readFileSync } from 'node:fs';
 import { createInterface } from 'node:readline';
 import { Writable } from 'node:stream';
 
-const REPO = 'rahuldawda/family-health-records';
+export const REPO = 'rahuldawda/family-health-records';
 export const WEB_ORIGIN = 'https://fhr-web.pages.dev';
 const AUTHORIZE = 'https://api.backblazeb2.com/b2api/v4/b2_authorize_account';
 /** Bucket names are shared by everyone at Backblaze, so each gets six random characters at the end. */
@@ -164,7 +164,7 @@ async function webRule(io, url) {
   return false;
 }
 
-function ask(question, { hidden }) {
+export function ask(question, { hidden }) {
   return new Promise((resolve, reject) => {
     let quiet = false, answered = false;
     const output = new Writable({ write(chunk, _, done) { if (!quiet) process.stdout.write(chunk); done(); } });
