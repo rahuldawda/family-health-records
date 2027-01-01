@@ -24,7 +24,10 @@ Tests: core = `packages/core/test/STORY-133.*.test.ts`; web = `apps/web/test/STO
 11. **No card, a failed read, offline: then** the page says so and draws no card. *(web)*
 12. **One step. Given** Home, which speaks of one person, **then** "Emergency card" opens that person's card. *(browser)*
 13. **Before signing in.** Sign-in and the invite are one large line under the blank card, the main button, and what must be known in small words. The main button is ink in every theme. The field for an invite link opens with "I have an invite link". The words of STORY-121 and the text about Google stay. Nothing is loaded from Google before the button is pressed. *(web; browser)*
+14. **One report.** One line says its type, whose it is, when and from where; what waits, "Download" and three dots with the rest stand at its end. The values stand in groups in the order of the paper; High, Low and waiting ones are not moved. *(core; web; browser)*
+15. **The paper beside the values** shows the page of the chosen value with its row framed; it stays while the list scrolls, can be turned, and opens large with a press. If it can't be shown it says why, and the values stay. *(web; browser)*
 
 ## Notes for the builders
+- The paper is asked for as soon as a report is opened on a laptop, so Activity says "opened" then, not only after "See on report". It is one of the 300 links an hour a person may use; the pages after the first ask for none.
 - The dictionary's order stands in for the order on the page: `chart_values` gives the page of a value but not its place on it. To have the paper's own order, that function needs one more column.
 - In the small sidebar the current page has a heavier line, not only darker ink: colour alone is not enough (WCAG 1.4.1).

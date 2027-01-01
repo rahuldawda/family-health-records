@@ -15,7 +15,7 @@ const goBack = (): void => { markReturning(); if (hasInAppHistory()) history.bac
 const NONE: ReportScreenData = { id: '', type: 'other', documentDate: null, lab: null, doctor: null, personName: '', adder: { kind: 'former' as const }, addedOn: '', pages: null, removedPages: 0, labels: [], handwritten: false, values: { read: 0, checked: 0, waiting: 0 } };
 
 /** Connects the report screen to core: loads the report, and saves the file (web). The signed link is never put in the page, the history or storage. */
-export function ReportHost(p: { documentId: string; api: FamilyApi; token: () => Promise<string | null>; online: boolean; look: 'standard' | 'calm'; /** The report is not there any more: the app drops it from the list it keeps. */ onGone?: (documentId: string) => void }) {
+export function ReportHost(p: { documentId: string; api: FamilyApi; token: () => Promise<string | null>; online: boolean; look: 'standard' | 'calm'; /** Standard on a laptop (STORY-133). */ laptop?: boolean; /** The report is not there any more: the app drops it from the list it keeps. */ onGone?: (documentId: string) => void }) {
   const ctl = useReportScreen(p.api, p.token);
   const st = useSyncExternalStore(ctl.subscribe, ctl.state, ctl.state);
   const { load } = ctl;
@@ -38,6 +38,10 @@ export function ReportHost(p: { documentId: string; api: FamilyApi; token: () =>
     rememberValueFocus(`report-value-see-${v.id}`);
     navigate(`/reports/${p.documentId}/page/${v.pageNo ?? 1}?row=${v.id}`);
   };
+  const openLarge = (n: number, valueId: string | null) => {
+    if (valueId) rememberValueFocus(`report-value-see-${valueId}`);
+    navigate(`/reports/${p.documentId}/page/${n}${valueId ? `?row=${valueId}` : ''}`);
+  };
   const openPage = (n: number) => {
     rememberValueFocus(`report-page-link-${n}`);
     navigate(`/reports/${p.documentId}/page/${n}`);
@@ -56,8 +60,8 @@ export function ReportHost(p: { documentId: string; api: FamilyApi; token: () =>
   const report = st.view ? reportScreenData(st.view) : NONE;
   return (
     <ReportScreen
-      report={report} status={status} online={p.online} look={p.look} onBack={goBack} onOpen={download} onRetry={() => void load(p.documentId)} onPage={openPage} onCheck={check}
-      values={(line) => <ReportValuesHost documentId={p.documentId} token={p.token} line={line} date={report.documentDate ? formatDate(report.documentDate) : null} inTrash={!!report.inTrash} mayChange={!!report.mayChange} personName={report.personName} online={p.online} calm={p.look === 'calm'} onSee={see} />}
+      report={report} status={status} online={p.online} look={p.look} laptop={p.laptop} onBack={goBack} onOpen={download} onRetry={() => void load(p.documentId)} onPage={openPage} onCheck={check}
+      values={(line) => <ReportValuesHost documentId={p.documentId} token={p.token} line={line} date={report.documentDate ? formatDate(report.documentDate) : null} inTrash={!!report.inTrash} mayChange={!!report.mayChange} personName={report.personName} online={p.online} calm={p.look === 'calm'} onSee={see} laptop={p.laptop ? { pages: report.pages, onPage: openLarge } : undefined} />}
     />
   );
 }

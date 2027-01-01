@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { buildSeries, cardLabel, grouped, homeGroups, lineRowOf, newerSentence, rangeLine, type ChartRow, type HomeRow, type Summary } from '@fhr/core';
 import { RangeLine } from '../RangeLine.tsx';
@@ -8,6 +8,7 @@ import { Icon } from '../look/Icon.tsx';
 import { LookChart } from '../look/LookChart.tsx';
 import { Glyph } from '../look/Mark.tsx';
 import { useRangeWords } from '../look/range-words.ts';
+import { useRows } from '../look/useRows.ts';
 import { useTextEnv } from './SummaryCard.tsx';
 
 export interface LaptopResultsProps {
@@ -37,18 +38,9 @@ export function LaptopResults(p: LaptopResultsProps) {
   const chosen = all.find((r) => r.card.code === picked) ?? all[0];
   const { focusCode } = p;
   useEffect(() => { if (focusCode) root.current?.querySelector<HTMLElement>(`[data-testid="summary-card-${CSS.escape(focusCode)}"]`)?.focus(); }, [focusCode]);
+  const onKeyDown = useRows(root, setPicked);
   if (!chosen) return null;
 
-  const rowsOnPage = () => [...(root.current?.querySelectorAll<HTMLElement>('[role="option"]') ?? [])];
-  const onKeyDown = (e: KeyboardEvent<HTMLElement>) => {
-    const list = rowsOnPage();
-    const at = list.indexOf(e.target as HTMLElement);
-    const to = e.key === 'ArrowDown' ? at + 1 : e.key === 'ArrowUp' ? at - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? list.length - 1 : -1;
-    if (at < 0 || !list[to]) return;
-    e.preventDefault();
-    list[to].focus();
-    setPicked(list[to].dataset.code!);
-  };
   const choose = (code: string) => {
     setPicked(code);
     // a low window: the large part may be above what is seen, and a press must show something

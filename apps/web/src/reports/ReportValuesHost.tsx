@@ -6,12 +6,13 @@ import { useCorrectedMarks } from '../corrections/useCorrectedMarks.ts';
 import { useValueSheet } from '../corrections/useValueSheet.ts';
 import { ValueSheet } from '../corrections/ValueSheet.tsx';
 import { reviewApi } from '../review/api.ts';
+import { LaptopValues } from './LaptopValues.tsx';
 import { ReportValues, type ReportValuesProps } from './ReportValues.tsx';
 
 const TITLE = '[data-testid="report-values-title"]';
 
 /** Reads the values of one report and draws "Values in this report" around the report's values line: the heading shows only when there is a value. */
-export function ReportValuesHost(p: Pick<ReportValuesProps, 'date' | 'inTrash' | 'online' | 'calm'> & { documentId: string; token: () => Promise<string | null>; line: ReactNode; onSee: (value: ListedValue) => void; /** STORY-114: this person may change the report, so its values can be corrected. */ mayChange: boolean; personName: string }) {
+export function ReportValuesHost(p: Pick<ReportValuesProps, 'date' | 'inTrash' | 'online' | 'calm'> & { documentId: string; token: () => Promise<string | null>; line: ReactNode; onSee: (value: ListedValue) => void; /** STORY-114: this person may change the report, so its values can be corrected. */ mayChange: boolean; personName: string; /** Standard on a laptop (STORY-133): the values as a list with the paper beside them. */ laptop?: { pages: number | null; onPage: (pageNo: number, valueId: string | null) => void } | undefined }) {
   const { t } = useTranslation();
   const getToken = p.token;
   const ctl = useMemo(() => createReportValues(async (id) => { const tk = await getToken(); return tk ? reviewApi.ofReport(tk, id) : { ok: false }; }), [getToken]);
@@ -24,12 +25,15 @@ export function ReportValuesHost(p: Pick<ReportValuesProps, 'date' | 'inTrash' |
   const [refused, setRefused] = useState(false);
   // the mark comes with the new number, never before it
   const saved = useCallback((valueId: string) => { void ctl.refresh(p.documentId).then(() => markSaved(valueId)); }, [ctl, p.documentId, markSaved]);
+  const list = { status: st.rereading && !sheet ? ('loading' as const) : st.status, values: st.values, onRetry: () => { if (st.afterChange) document.querySelector<HTMLElement>(TITLE)?.focus(); void ctl.load(p.documentId); }, onCorrect: p.mayChange && !refused ? (v: ListedValue, from: string) => open(v.id, from) : undefined };
+  const valueSheet = sheet ? <ValueSheet valueId={sheet.valueId} token={getToken} personName={p.personName} online={p.online} calm={p.calm} corrected={corrected.has(sheet.valueId)} onClose={close} onSaving={onSaving} onSaved={saved} onRefused={() => setRefused(true)} /> : null;
+  if (p.laptop) return <><LaptopValues {...list} documentId={p.documentId} token={getToken} date={p.date} inTrash={p.inTrash} online={p.online} corrected={corrected} line={p.line} pages={p.laptop.pages} onPage={p.laptop.onPage} />{valueSheet}</>;
   return (
     <section className="report-values-section">
       {(st.status === 'ready' && st.values.length > 0) || st.afterChange ? <h2 id="report-values-title" tabIndex={-1} data-testid="report-values-title">{t('reports.values.title')}</h2> : null}
       {p.line}
-      <ReportValues status={st.rereading && !sheet ? 'loading' : st.status} values={st.values} date={p.date} inTrash={p.inTrash} online={p.online} calm={p.calm} onSee={p.onSee} onRetry={() => { if (st.afterChange) document.querySelector<HTMLElement>(TITLE)?.focus(); void ctl.load(p.documentId); }} corrected={corrected} onCorrect={p.mayChange && !refused ? (v, from) => open(v.id, from) : undefined} />
-      {sheet ? <ValueSheet valueId={sheet.valueId} token={getToken} personName={p.personName} online={p.online} calm={p.calm} corrected={corrected.has(sheet.valueId)} onClose={close} onSaving={onSaving} onSaved={saved} onRefused={() => setRefused(true)} /> : null}
+      <ReportValues {...list} date={p.date} inTrash={p.inTrash} online={p.online} calm={p.calm} onSee={p.onSee} corrected={corrected} />
+      {valueSheet}
     </section>
   );
 }

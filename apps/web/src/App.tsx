@@ -536,7 +536,7 @@ export function App({ s }: { s: Services }) {
   // A report (DF-3) is a level-2 page: Calm has no frame around it, Standard keeps the bar with Reports current.
   if (route === 'report') {
     const id = reportIdOf(location.pathname);
-    const screen = id ? <ReportHost key={id} documentId={id} api={s.family} token={getToken} online={online} look={look.mode} onGone={(gone) => forgetReport(choice, gone)} /> : null;
+    const screen = id ? <ReportHost key={id} documentId={id} api={s.family} token={getToken} online={online} look={look.mode} laptop={laptop && look.mode === 'standard'} onGone={(gone) => forgetReport(choice, gone)} /> : null;
     return look.mode === 'calm' ? beside(screen, 'reports') : <AppNav account={account} route={route} online={online}>{screen}</AppNav>;
   }
   // The page view (DF-4) is one level under the report; ids and a page number only in the address.

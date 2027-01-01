@@ -9,7 +9,7 @@ import { SignInScreen } from '../src/SignInScreen.tsx';
 
 const i18n = createI18n({ locale: 'en-IN' });
 const draw = (el: ReactElement) => renderToStaticMarkup(<I18nextProvider i18n={i18n.instance}>{el}</I18nextProvider>);
-const text = (html: string) => html.replace(/<svg[\s\S]*?<\/svg>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+const text = (html: string) => html.replaceAll('&#x27;', "'").replace(/<svg[\s\S]*?<\/svg>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
 const noop = () => {};
 
 describe('STORY-133 before signing in (web)', () => {
