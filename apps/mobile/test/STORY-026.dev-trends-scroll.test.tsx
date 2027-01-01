@@ -113,7 +113,7 @@ const act = async (f: () => void) => { f(); await draw(); await layout(); };
 const PAGE_Y = 300; const VIEW_HEIGHT = 500;
 async function layout() {
   const each = (n: Node) => {
-    if (typeof n.props.onLayout === 'function') n.props.onLayout({ nativeEvent: { layout: { y: n.props.testID === 'trends-scroll' ? 0 : PAGE_Y, height: VIEW_HEIGHT } } });
+    if (typeof n.props.onLayout === 'function') n.props.onLayout({ nativeEvent: { layout: { y: n.props.testID === 'trends-scroll' && n.props.scrollEnabled !== false ? 0 : PAGE_Y, height: VIEW_HEIGHT } } });
     n.children.forEach(each);
   };
   tree.forEach(each);

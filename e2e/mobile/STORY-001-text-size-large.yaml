@@ -1,0 +1,19 @@
+# STORY-001 and STORY-073 AC3, at 200% text, set while the app was in front: Cancel leads to Home, whose tabs stand in two rows. The layout asks JavaScript's own text size (apps/mobile/src/large-text.ts), so two rows prove that
+# JavaScript was told. The form does not depend on that value, which is why Home is read. No launch. UNRUN.
+appId: dev.fhr.app
+name: STORY-001 the layout follows a larger text size (Android)
+tags:
+  - slice5
+---
+- tapOn:
+    id: upload-cancel
+- extendedWaitUntil:
+    visible:
+      id: tab-home
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      id: tab-more
+      below:
+        id: tab-home
+    timeout: 10000

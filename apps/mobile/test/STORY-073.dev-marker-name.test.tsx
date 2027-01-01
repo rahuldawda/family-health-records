@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { mounter } from './helpers/mount.ts';
 
 const m = mounter();
-vi.mock('react', async (real) => ({ ...(await real<Record<string, unknown>>()), useState: (v: unknown) => m.hooks.useState(v) }));
+vi.mock('react', async (real) => ({ ...(await real<Record<string, unknown>>()), useState: (v: unknown) => m.hooks.useState(v), useContext: (c: { _currentValue: unknown }) => c._currentValue }));
 vi.mock('react-native', async () => (await import('./helpers/rn-stub-s4.tsx')).reactNativeStub);
 const { MarkerName } = await import('../src/MarkerName.tsx');
 

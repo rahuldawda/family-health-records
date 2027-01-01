@@ -1,4 +1,4 @@
-# Status (31 Dec 2026, after #213)
+# Status (31 Dec 2026, after #214)
 
 The team merges each open PR once it is green and reviewed (owner's go-ahead, 23 Dec 2026), reports progress every day, asks when a requirement
 is unclear, and assumes nothing. Older history (slices 0 to 3, deploys 1 to 3): [archive/STATUS-2026-12-20.md](archive/STATUS-2026-12-20.md).
@@ -68,7 +68,7 @@ On 848b9610 (#181, run 51770966210) an Android flow had too little time to scrol
 ## In review
 The lines marked "In review" under "Daily and nightly runs". A PR merges when every required check is green on the head that merges, and the reviews of docs/team/TEAM_LEAD.md are recorded against that head. A claim in this file is not a review.
 
-In review: `lead/after-213`: on Android, every screen now starts below the clock and battery, so nothing scrolls behind them (unit tests with a 48 dp bar; not seen on a phone yet); on the web, the lists of people in "Add a report" are plain groups of choices for screen readers, and axe covers those screens.
+In review: `lead/after-214`: on Android a change of the phone's text size no longer re-opens the screen, so an upload in progress or typed words are kept (STORY-001); names drawn smaller at large text are large again at normal text (STORY-073).
 
 Left to v1.1 (OD-042): `feat/story-067-invite-scanner`. Waiting for the owner: `fix/story-051-offline-expired-session`.
 
@@ -124,6 +124,7 @@ Answered on 25 Dec: the floor for values without a check (OD-040), which pages a
 - **Merged with #207:** Android export: the file's name holds the time, so two exports of one day have different names; the notice at the next start says how many files may be left; the web download is named after the day in India (STORY-087).
 - **Merged with #210:** the export screen says "Checking your last export..." until it knows, says so when it could not find out, and no longer claims "never" when the log simply keeps 12 months (STORY-087); Activity names a saved emergency card and an undone consent withdrawal (STORY-071); on Android the note of a leftover export file counts a name only once it is stored.
 - **Merged with #211:** on the web the browser's Back and Escape are off while a correction is saving. Back closed the sheet, and the old number stayed although the new one was saved; Chrome closed the sheet and the "Withdraw consent" dialog by itself on the third Escape in a row (STORY-114, STORY-101).
+- **Merged with #214:** on Android every screen starts below the phone's clock and battery, so nothing starts or scrolls behind them (STORY-001; unit tests with a 48 dp bar; not seen on a phone yet, see OPEN_FOLLOWUPS.md). On the web the lists of people in "Add a report" are plain groups of choices for screen readers. CI run 53052781880 on a1e147c0 is green, all Android flows included; the new axe test of those screens passed in Chromium, Firefox and WebKit.
 - **Merged with #213:** leaving the check screen without saving says "The report was not saved." (STORY-011, docs/design/contracts/UPLOAD-LEAVE.md, part A; web and Android). On the web the note never covers "Add a report", and notes and the page's end stay clear of the bottom bar at large text. CI run 53043147622 on 3a5ce8c9 is green: the new web test passed in Chromium, Firefox and WebKit, and the Android cancel flow found the note. Not tried: Back on a real phone, TalkBack.
 - **Merged with #212:** a login accepts only the Google account it was made with (STORY-086 AC9). Supabase Auth lets another Google account with the same email address into a member's login by itself, and lets a session add one. A database rule refuses both (migration `20261222113000`,
   on the hosted database), each deploy reads that "Confirm email" is on and passkeys are off, and `docs/ops/NEW_GOOGLE_ACCOUNT.md` says how to move a person to a new Google account. Nobody was exposed: the hosted project has no users yet. The first deploy

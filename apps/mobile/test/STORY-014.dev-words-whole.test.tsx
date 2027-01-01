@@ -8,7 +8,7 @@ import { mounter } from './helpers/mount.ts';
 
 const m = mounter();
 const look = { calm: false };
-vi.mock('react', async (real) => ({ ...(await real<Record<string, unknown>>()), useState: (v: unknown) => m.hooks.useState(v) }));
+vi.mock('react', async (real) => ({ ...(await real<Record<string, unknown>>()), useState: (v: unknown) => m.hooks.useState(v), useContext: (c: { _currentValue: unknown }) => c._currentValue }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: createI18n({ locale: 'en-IN' }).instance.t }) }));
 vi.mock('react-native', async () => (await import('./helpers/rn-stub-s4.tsx')).reactNativeStub);
 vi.mock('react-native-safe-area-context', async () => (await import('./helpers/rn-stub-s4.tsx')).safeAreaStub);

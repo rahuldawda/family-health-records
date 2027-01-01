@@ -19,6 +19,7 @@ export type ScreenName =
   // emergency card, visit summary and the rest
   | 'emergencyWho' | 'emergencyCard' | 'emergencyEdit' | 'emergencyAbout' | 'visitSummary' | 'trash' | 'medicines' | 'insurance' | 'help';
 
+// 'boot' has to stay in this list: a change of display size or language makes a new activity without the flag, and the flag is set again because the app goes from a screen of this list to a secure one.
 const NOT_SECURE: ReadonlySet<ScreenName> = new Set<ScreenName>(['boot', 'signin', 'inviteOnly', 'useInvite', 'policy', 'invite', 'problem', 'consent', 'joining']);
 /** Every name of the type, once: `satisfies Record<ScreenName, true>` fails the type check when a name is added to the type and not here (and when a name here is not in the type). */
 const EVERY_SCREEN = {

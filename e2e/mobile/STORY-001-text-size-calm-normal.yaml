@@ -1,0 +1,21 @@
+# STORY-001 and STORY-073 AC3: Calm Home stayed open while the text went back from 200% to the normal size. The three tabs are in one bar again and the end of the page can be reached: when the page keeps its height from the larger
+# text, the area does not scroll and the disclaimer at its end cannot be seen. No launch. UNRUN.
+appId: dev.fhr.app
+name: STORY-001 Calm Home follows the normal text size again (Android)
+tags:
+  - slice5
+---
+- extendedWaitUntil:
+    visible:
+      id: calm-tab-trends
+    timeout: 10000
+- assertVisible:
+    id: calm-tab-home
+- assertNotVisible:
+    id: calm-tab-reports
+    below:
+      id: calm-tab-home
+- runFlow:
+    file: subflows/find-on-screen.yaml
+    env:
+      ID: disclaimer-footer

@@ -1,0 +1,16 @@
+# STORY-001 and STORY-073 AC3: Calm Home was open when the text went to 200%. Its tabs are rows at the top of the page now. No launch. UNRUN.
+appId: dev.fhr.app
+name: STORY-001 Calm Home follows a larger text size (Android)
+tags:
+  - slice5
+---
+- runFlow:
+    file: subflows/find-on-screen.yaml
+    env:
+      ID: calm-tab-home
+- extendedWaitUntil:
+    visible:
+      id: calm-tab-reports
+      below:
+        id: calm-tab-home
+    timeout: 10000

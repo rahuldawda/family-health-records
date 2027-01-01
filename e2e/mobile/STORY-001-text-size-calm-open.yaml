@@ -1,0 +1,31 @@
+# STORY-001 and STORY-073 AC3: from Standard Home, which STORY-001-text-size-normal leaves open, to Calm Home, for the two flows after it. No launch. UNRUN.
+appId: dev.fhr.app
+name: STORY-001 Calm Home for the text size checks (Android)
+tags:
+  - slice5
+---
+- runFlow: subflows/open-settings.yaml
+- runFlow:
+    file: subflows/find-on-screen.yaml
+    env:
+      ID: settings-look
+- tapOn:
+    id: settings-look
+- runFlow:
+    file: subflows/find-on-screen.yaml
+    env:
+      ID: look-choice-calm
+- tapOn:
+    id: look-choice-calm
+- tapOn:
+    id: look-submit
+- extendedWaitUntil:
+    visible:
+      id: calm-tab-home
+    timeout: 30000
+- tapOn:
+    id: calm-tab-home
+- extendedWaitUntil:
+    visible:
+      id: home-title
+    timeout: 20000

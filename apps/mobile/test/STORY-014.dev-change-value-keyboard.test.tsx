@@ -10,6 +10,7 @@ vi.mock('react-native', () => ({ View: 'View', Text: 'Text', TextInput: 'TextInp
 vi.mock('../modules/fhr-keyboard-inset/index.ts', () => ({ KeyboardInsetView: 'keyboard-measure', FocusOnOpenView: 'focus-on-open-view', ScrollOverFieldView: 'View' }));
 vi.mock('../src/AppRoot.tsx', () => ({ AppRoot: 'View' }));
 vi.mock('../src/BelowStatusBar.tsx', () => ({ BelowStatusBar: 'View' }));
+vi.mock('../src/text-scale.tsx', () => ({ TextScaleProvider: 'View' }));
 vi.mock('../src/update/useUpdateCheck.ts', () => ({ useUpdateCheck: () => {} }));
 vi.mock('../src/keyboard-safe.tsx', () => ({ KeyboardSafe: 'View', attachKeyboardMeasure: () => {} }));
 vi.mock('../src/kit.tsx', () => ({ useColors: () => ({}), useScale: () => ({ calm: false, body: { fontSize: 16, lineHeight: 24 } }), Button: 'Pressable', Heading: 'Text' }));

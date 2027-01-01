@@ -1,0 +1,16 @@
+# STORY-001 and STORY-073 AC3, back at the normal text size with Home open all the time: the tabs are in one row again, so a screen that is already drawn follows the change too. No launch. UNRUN.
+appId: dev.fhr.app
+name: STORY-001 the layout follows the normal text size again (Android)
+tags:
+  - slice5
+---
+- extendedWaitUntil:
+    notVisible:
+      id: tab-more
+      below:
+        id: tab-home
+    timeout: 10000
+- assertVisible:
+    id: tab-more
+- assertVisible:
+    id: tab-home

@@ -25,7 +25,7 @@ export function CheckValue(p: CheckProps) {
   const { width, fontScale } = useWindowDimensions();
   // STORY-107 (tokens.md 6.0b): in Standard, from 768 wide at normal text size, the two answers stand in one row; in Calm they are always stacked
   const row = !sc.calm && width >= 768 && fontScale <= 1;
-  const half = row ? { flex: 1 } : null;
+  const half = row ? { flexGrow: 1, width: 0 } : null; // not flex: see the tab bar in kit.tsx
   const [pic, setPic] = useState<'loading' | 'ready' | 'failed'>('loading');
   const [still, setStill] = useState(false);
   const [changing, setChanging] = useState(false);

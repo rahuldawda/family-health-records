@@ -17,7 +17,6 @@ import { ChoiceRow, ErrorLine, ReviewField } from '../review/fields.tsx';
 import { CropPicture, useCrop, type CropState } from '../review/parts.tsx';
 import { createPictures } from '../review/pictures.ts';
 import { readLabel, readModel, reportTitle, testName } from '../review/words.ts';
-import { wordSplit } from '../review/word-split.ts';
 import { focusNode } from '../upload/focus.ts';
 import { FocusOnOpen } from '../focus-on-open.ts';
 import { usePointWords } from '../trends/words.ts';
@@ -26,6 +25,7 @@ import { saidValue, signId, signSpoken, signWord, tidy } from './words.ts';
 import { stillPress } from '../still-press.ts';
 import { ScrollOverField } from '../scroll-over-field.ts';
 import { useStatusBarTop } from '../status-bar-top.ts';
+import { useWordCut } from '../text-scale.tsx';
 import { useUnsavedWork } from '../unsaved-work.ts';
 
 export interface CorrectionSheetProps {
@@ -197,7 +197,7 @@ function Value(p: StepProps & { v: CorrectionValue }) {
   const chipSize = sc.calm ? 'calm' : 'standard';
   const report = useReportLine(v);
   // a test name the phone had to cut inside a word (large text, narrow screen) is drawn again smaller (design, section 152)
-  const [cut, setCut] = useState<string | null>(null);
+  const { cut, onTextLayout } = useWordCut(m.name);
   const may = !p.refused && st.problem !== 'refused';
   const name = process.env.EXPO_PUBLIC_PRIVACY_CONTACT_NAME?.trim();
   const stored = useNow(v);
@@ -207,7 +207,7 @@ function Value(p: StepProps & { v: CorrectionValue }) {
   const spoken = [readLabel(t, m, word, unverified), corrected ? t('changes.corrected') : null].filter(Boolean).join(', ');
   return (
     <View>
-      <Title testID="value-title" focus={titled && !st.done} tight={cut === m.name} onTextLayout={(e) => { if (wordSplit(e.nativeEvent.lines)) setCut(m.name); }}>{m.name}</Title>
+      <Title testID="value-title" focus={titled && !st.done} tight={cut} onTextLayout={onTextLayout}>{m.name}</Title>
       {st.done ? <Shown seq={st.focusSeq}><Banner quiet testID="changes-done">{t('changes.done')}</Banner></Shown> : null}
       <Body testID="value-report">{t('changes.report', { report, name: p.personName })}</Body>
       <Picture {...p} testID="value-crop" onHidden={setRowHidden} />

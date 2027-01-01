@@ -346,8 +346,9 @@ export function TabBar({ tabs, current }: { tabs: { id: string; label: string; o
   const insets = useSafeAreaInsets();
   // large text: two rows of two, so that no word is split (NAVIGATION section 4); the order does not change
   const twoRows = useLargeText();
+  // The key draws the bar anew when the rows change: after `width` gives way to `flex`, React Native's layout keeps the old width, and half the tabs stood off the screen (STORY-001.STORY-073.text-size-change).
   return (
-    <View accessibilityRole="tablist" style={{ flexDirection: 'row', flexWrap: twoRows ? 'wrap' : 'nowrap', backgroundColor: c.surfaceContainer, paddingBottom: insets.bottom, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.outlineVariant }}>
+    <View key={twoRows ? 'two-rows' : 'one-row'} accessibilityRole="tablist" style={{ flexDirection: 'row', flexWrap: twoRows ? 'wrap' : 'nowrap', backgroundColor: c.surfaceContainer, paddingBottom: insets.bottom, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.outlineVariant }}>
       {tabs.map((x) => {
         const on = x.id === current;
         return (

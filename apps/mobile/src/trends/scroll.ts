@@ -3,6 +3,7 @@ import { useContext, useEffect, useRef, type ComponentRef } from 'react';
 import { AccessibilityInfo, findNodeHandle, type ScrollView, type View } from 'react-native';
 import { space } from '@fhr/ui';
 import { InShellScroll, ShellScrollRef } from '../CalmShell.tsx';
+import { useTopWhenStopped } from '../top-on-change.ts';
 import { focusNode } from '../upload/focus.ts';
 
 /** Gives a pressable row or button of the list its `focusRef`, by testID. */
@@ -17,6 +18,7 @@ export function useTrendsScroll(step: string, startsOnTrend: boolean, onGone: ()
   const inShell = useContext(InShellScroll);
   const shell = useContext(ShellScrollRef);
   const own = useRef<ComponentRef<typeof ScrollView>>(null);
+  useTopWhenStopped(own, !inShell);
   const viewHeight = useRef<number | null>(null); // of the page's own scroll area
   const pageTop = useRef<number | null>(null); // where the page starts in the shell's content
   const nodes = useRef(new Map<string, unknown>());

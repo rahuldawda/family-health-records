@@ -17,6 +17,7 @@ import { HostScrollContext } from './reports/hostScroll.ts';
 import { UpdateSlot } from './update/UpdateSlot.tsx';
 import { ReportsContent } from './reports/ReportsTab.tsx';
 import { useTitleCap } from './title-cap.ts';
+import { useTopWhenStopped } from './top-on-change.ts';
 
 /** One Calm tab's content until slice 5 fills it: its title and the design's empty, loading, offline or load-failure state, in Calm type. */
 export function CalmTab(p: { /** The Reports tab's list (S5-B9). Without it Reports keeps its empty state. */ reports?: { api: FamilyApi; token: () => Promise<string | null>; online: boolean; choice: PersonChoiceController; onOpenReport: (documentId: string) => void; returnTo: string | null; onReturned?: () => void }; tab: CalmTabName; /** The Values to check card (S5-A11), Home only; it is handed the way to say its count has answered. */ review?: (onCounts: (personId: string) => void) => ReactNode; choice?: PersonChoiceController; /** False unless the counts say the Home person has no value at all: "No results yet" is shown only then (NAVIGATION 11.4). Default true. */ homeEmpty?: boolean; status: 'empty' | 'loading' | 'error' | 'offline'; /** Set when the people or the stored choice could not load (S5-B4): shown in place of the content, with its own retry. */ personState?: ReactNode; /** The "not saved" line and the "person gone" message (S5-B4), at the top of the content. */ notices?: ReactNode; role: RoleWord; viewing?: 'own' | 'other'; online?: boolean; onRetry?: () => void; onOpenEmergency?: () => void; /** The way into "Add a report" (S5-A7), Home only: an outlined full-width button in the flow, never for a viewer. */ addReport?: { canAdd: boolean; unavailable?: boolean; onOpen: () => void; focusKey?: number; answered?: boolean } }) {
@@ -29,7 +30,8 @@ export function CalmTab(p: { /** The Reports tab's list (S5-B9). Without it Repo
   // where the Reports list lives: this tab's own scroll area, or (large text) the shell's, in which this content starts below the tab rows
   const shellScroll = useContext(ShellScrollRef);
   const ownScroll = useRef<ComponentRef<typeof ScrollView>>(null);
-  const tabScroller = (s: ComponentRef<typeof ScrollView> | null) => { ownScroll.current = s; setHomeScroller(s); };
+  const tabScroller = (s: ComponentRef<typeof ScrollView> | null) => { ownScroll.current = s; if (!inShell) setHomeScroller(s); };
+  useTopWhenStopped(ownScroll, !inShell);
   const [contentTop, setContentTop] = useState<number | null>(null);
   const titleRef = useRef<ComponentRef<typeof Text>>(null);
   const focusTitle = () => { const h = titleRef.current ? findNodeHandle(titleRef.current) : null; if (h) setTimeout(() => AccessibilityInfo.setAccessibilityFocus(h), 100); };
@@ -96,7 +98,8 @@ export function CalmTab(p: { /** The Reports tab's list (S5-B9). Without it Repo
       {home ? <><View style={{ flex: 1 }} /><DisclaimerFooter mode="calm" /></> : null}
     </>
   );
-  return inShell
-    ? <View {...touches} onLayout={(e) => setContentTop(e.nativeEvent.layout.y)} style={{ padding: space[4], flexGrow: 1 }}>{content}</View>
-    : <ScrollView {...touches} ref={tabScroller} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space[4], flexGrow: 1 }}>{content}</ScrollView>;
+  // the same element at every text size (see CalmShell): in the shell's scroll area it is as high as its content and does not scroll
+  return (
+    <ScrollView {...touches} ref={tabScroller} scrollEnabled={!inShell} keyboardShouldPersistTaps="handled" onLayout={(e) => setContentTop(e.nativeEvent.layout.y)} style={inShell ? { flexShrink: 0 } : undefined} contentContainerStyle={{ padding: space[4], flexGrow: 1 }}>{content}</ScrollView>
+  );
 }

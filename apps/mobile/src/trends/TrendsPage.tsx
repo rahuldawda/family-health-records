@@ -139,9 +139,13 @@ export function TrendsPage(p: TrendsPageProps) {
         {content}
       </>
     );
-    return scroll.inShell
-      ? <View onLayout={scroll.onPageLayout} style={{ padding: space[4], flexGrow: 1 }}>{inner}</View>
-      : <ScrollView ref={scroll.own} onLayout={scroll.onViewLayout} testID="trends-scroll" keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space[4], flexGrow: 1 }}>{inner}</ScrollView>;
+    // the same element at every text size (see CalmShell), so an open chart and a correction being typed are kept: in the shell's scroll area it is as high as its content and does not scroll
+    return (
+      <ScrollView
+        ref={scroll.own} onLayout={scroll.inShell ? scroll.onPageLayout : scroll.onViewLayout} testID="trends-scroll" scrollEnabled={!scroll.inShell} keyboardShouldPersistTaps="handled"
+        style={scroll.inShell ? { flexShrink: 0 } : undefined} contentContainerStyle={{ padding: space[4], flexGrow: 1 }}
+      >{inner}</ScrollView>
+    );
   };
 
   if (p.choice && pc?.status === 'error') return wrap(<><Title testID="trends-title">{t('trends.title')}</Title><PersonLoadState choice={p.choice} online={p.online} calm={calm} /></>);

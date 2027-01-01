@@ -51,6 +51,11 @@ With `EXPO_PUBLIC_E2E_STANDIN=1` the app is a test build: launcher name "FHR TES
 The verified App Link for `https://<web origin>/join` is off until the build has `EXPO_PUBLIC_WEB_ORIGIN`, `ANDROID_APP_LINK_CERT_SHA256` and a package id other than the test one (`app-link.ts`), and is never in the E2E build;
 `node apps/mobile/scripts/write-assetlinks.ts <web folder>` writes the matching `assetlinks.json`. What is left for release is listed in ADR-013.
 
+## Text size changed while the app is open (STORY-001)
+`plugins/with-font-scale.ts` adds `fontScale` to MainActivity's `configChanges`, so Android does not make the screen anew and an upload or typed words are kept; React Native lays the text out again. `modules/fhr-font-scale` (Kotlin only,
+JavaScript calls nothing) has React Native's `DeviceInfo` module read the scale again, so `useWindowDimensions` follows while the app stays in front. Display size (`density`) still makes the screen anew: React Native does not redraw for it.
+An update of React Native or Expo is checked against what both rely on by `test/STORY-001.STORY-073.text-size-change.test.ts`.
+
 ## PDF engines on Android (S5-A5, ADR-010 D3)
 `modules/fhr-pdf` is an Expo module: `index.ts` (the adapter, plain TypeScript, tested under Vitest), `native.ts` (the glue, loaded on first use), `android/` (Kotlin). PDFium runs in an `isolatedProcess` service
 (`PdfiumService`: no permission, not exported, no access to the app's files or keys; it gets file descriptors and writes only to the descriptor it is given). The SR-40 strip of `@fhr/core/pdf` runs in Hermes on the app's
