@@ -11,7 +11,7 @@ import { StatusWord } from '../StatusMark.tsx';
 import { Text } from '../text.tsx';
 import { rangeWords, useStacked } from '../look.ts';
 import { scrollHomeTo } from '../home/home-scroll.ts';
-import { useColumns } from './columns.ts';
+import { barGoesUnder, useColumns } from './columns.ts';
 import { useTextEnv, type CardNode } from './SummaryCard.tsx';
 
 interface RowsProps { /** "N values wait": with nothing High or Low it stands directly under that sentence, so that it does not sound like an all-clear. */ waiting?: ReactNode; onOpen?: (code: string) => void; names?: Readonly<Record<string, string>>; focusCode: string | null }
@@ -125,9 +125,10 @@ function OutRow(p: RowProps) {
   const at = useColumns(grouped(card.valueText), 'big');
   const notes = useNotes(row);
   const line = lineRowOf(card);
+  const under = !stacked && barGoesUnder(line, at.bar);
   const { t } = useTranslation();
   // a result with a sign ("<50") has no bar: its range stands there in words
-  const bar = line ? <RangeLine {...line} width={stacked ? undefined : at.bar} unverified={card.unverified} testId={`summary-rangeline-${card.code}`} /> : <Text testID={`summary-range-${card.code}`} style={{ ...sc.small, color: c.ink3, textAlign: stacked ? 'left' : 'center' }}>{rangeWords(t, card)}</Text>;
+  const bar = line ? <RangeLine {...line} width={stacked || under ? undefined : at.bar} unverified={card.unverified} testId={`summary-rangeline-${card.code}`} /> : <Text testID={`summary-range-${card.code}`} style={{ ...sc.small, color: c.ink3, textAlign: stacked ? 'left' : 'center' }}>{rangeWords(t, card)}</Text>;
   const words = (
     <View style={stacked ? null : { width: at.name, paddingRight: space[2] }}>
       <Text testID={`summary-name-${card.code}`} style={{ ...sc.body, color: c.ink }}>{name ?? row.shortName}</Text>
@@ -142,10 +143,11 @@ function OutRow(p: RowProps) {
       {stacked ? <View>{words}<Value row={row} width={0} stacked /><View style={{ marginTop: space[2] }}>{bar}</View></View> : (
         <View style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
           {words}
-          <View style={{ flex: 1, marginTop: 1 }}>{bar}</View>
+          <View style={{ flex: 1, marginTop: 1 }}>{under ? null : bar}</View>
           <Value row={row} width={at.value} stacked={false} />
         </View>
       )}
+      {under ? <View style={{ marginTop: space[2] }}>{bar}</View> : null}
       {notes.newer !== null ? <Note testID={`summary-newer-${card.code}`}>{notes.newer}</Note> : null}
     </Frame>
   );
@@ -179,7 +181,9 @@ function InRangeRow(p: RowProps) {
   const notes = useNotes(p.row);
   const line = lineRowOf(card);
   // the room stays when a row has no bar, so that the numbers of the list keep their column
-  return <SmallRow {...p} under={notes.short} bar={line ? <RangeLine {...line} small width={96} unverified={card.unverified} testId={`summary-rangeline-${card.code}`} /> : <View />} />;
+  // the first drawing already has the width of its column; the layout then says it again
+  const width = useColumns(grouped(p.row.card.valueText), 'small').bar;
+  return <SmallRow {...p} under={notes.short} bar={line ? <RangeLine {...line} small width={width} unverified={card.unverified} testId={`summary-rangeline-${card.code}`} /> : <View />} />;
 }
 
 function OtherRow(p: RowProps) {

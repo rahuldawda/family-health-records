@@ -14,6 +14,7 @@ import { RangeStatus, StatusChip } from '../RangeStatus.tsx';
 import { usePointWords } from '../trends/words.ts';
 import { Pill } from './Pill.tsx';
 import { MarkerName } from '../MarkerName.tsx';
+import { LookValues } from './LookValues.tsx';
 
 export interface ReportValuesProps {
   status: 'loading' | 'ready' | 'error';
@@ -47,6 +48,8 @@ export function ReportValues(p: ReportValuesProps) {
     );
   }
   if (p.values.length === 0) return null;
+  const rangeOf = (v: ListedValue) => (v.range === null ? null : v.range.kind === 'between' ? t('review.read.rangeBetween', { low: v.range.low, high: v.range.high, unit: v.range.unit }).trim() : keepSign(t('review.read.rangeText', { text: v.range.text })));
+  if (sc.look) return <LookValues {...p} rangeOf={rangeOf} />;
   const size = sc.calm ? 'calm' : 'standard';
   const head = sc.calm ? sc.heading : sc.body;
   return (
@@ -55,7 +58,7 @@ export function ReportValues(p: ReportValuesProps) {
         // a value still to check has its own way in, "Values to check"
         const open = v.waiting ? undefined : p.correct?.open;
         const said = saidValue(v.value, v.unit, words).said;
-        const range = v.range === null ? null : v.range.kind === 'between' ? t('review.read.rangeBetween', { low: v.range.low, high: v.range.high, unit: v.range.unit }).trim() : keepSign(t('review.read.rangeText', { text: v.range.text }));
+        const range = rangeOf(v);
         const row = lineRowOfListed(v);
         return (
           <View key={v.id} testID={`report-value-${v.id}`} style={{ borderWidth: sc.calm ? 2 : 1, borderColor: c.outlineVariant, borderRadius: radius.md, padding: space[3], marginBottom: space[3], minHeight: sc.calm ? 96 : undefined }}>

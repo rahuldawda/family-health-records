@@ -7,7 +7,7 @@ import { formatDate } from '@fhr/i18n';
 import { REPORT_TYPE_WORD_KEY, space } from '@fhr/ui';
 import { DisclaimerFooter } from '../DisclaimerFooter.tsx';
 import { DocumentUpdateApp } from '../DocumentUpdateApp.tsx';
-import { BackButton, Body, Button, Screen, Title, useColors, useScale } from '../kit.tsx';
+import { BackButton, Banner, Body, Button, Screen, Title, useColors, useScale } from '../kit.tsx';
 import { IconLine } from './IconLine.tsx';
 import { PageEntries } from './PageEntries.tsx';
 import { Pill } from './Pill.tsx';
@@ -83,6 +83,34 @@ export function ReportScreen(p: ReportScreenProps) {
   );
   // a report in Trash opens no page
   const entries = !!p.onPage && !r.inTrash && r.pages !== null && r.pages > 0;
+  if (sc.look) {
+    const quiet = { ...sc.body, color: c.ink2 };
+    const note = { ...sc.small, color: c.ink2, marginTop: space[1] };
+    const line = (
+      <>
+        <Text testID="report-values-line" style={note}>{lineText}</Text>
+        {p.onCheck && !r.inTrash ? <Button kind="outlined" between testID="report-check" label={r.values.waiting > 0 ? t('look.phone.toCheck', { count: r.values.waiting }) : t('reports.report.checkValues')} onPress={p.onCheck} /> : null}
+      </>
+    );
+    return (
+      <Screen header={<BackButton testID="report-back" onPress={p.onBack} page={r.personName} />}>
+        <Title testID="report-title">{type}</Title>
+        <Text testID="report-date" style={{ ...sc.body, color: c.ink }}>{date ?? t('reports.report.dateNone')}</Text>
+        {r.lab ? <Text testID="report-lab" style={quiet}>{r.lab}</Text> : null}
+        {r.doctor ? <Text testID="report-doctor" style={quiet}>{t('reports.report.doctor', { name: r.doctor })}</Text> : null}
+        <Text testID="report-added-by" style={note}>{t('reports.addedBy.line', { who, person: r.personName, date: formatDate(r.addedOn) })}</Text>
+        {r.labels.includes('not_optimised') ? <><Text testID="report-chip-not-optimised" style={{ ...note, color: c.ink }}>{t('reports.report.notOptimised')}</Text><Text testID="report-not-optimised-line" style={note}>{t('reports.report.notOptimisedLine')}</Text></> : null}
+        {r.handwritten ? <Text testID="report-chip-handwritten" style={{ ...note, color: c.ink }}>{t('reports.report.handwritten')}</Text> : null}
+        {r.inTrash ? <Banner testID="report-in-trash">{t('reports.report.inTrash', { count: r.inTrash.daysLeft })}</Banner> : null}
+        {entries ? <PageEntries pages={r.pages!} onPage={p.onPage!} /> : null}
+        {r.pages !== null ? <Text testID="report-pages" style={note}>{t('common.pages', { count: r.pages })}</Text> : null}
+        {r.removedPages > 0 ? <Text testID="report-removed-pages" style={note}>{t('reports.report.removed', { count: r.removedPages })}</Text> : null}
+        {p.values ? p.values(line) : line}
+        {ask ? <Text testID="report-remove-ask" style={{ ...quiet, marginTop: sc.gap.section }}>{ask}</Text> : null}
+        <DisclaimerFooter mode="standard" />
+      </Screen>
+    );
+  }
   const small = { fontSize: sc.body.fontSize - 2, lineHeight: sc.body.lineHeight - 2, color: c.onSurfaceVariant, marginBottom: space[2] };
   return (
     <Screen header={header}>

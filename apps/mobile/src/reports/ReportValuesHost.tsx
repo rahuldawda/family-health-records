@@ -43,7 +43,7 @@ export function ReportValuesHost(p: Pick<ReportValuesProps, 'date' | 'inTrash' |
   const saved = (valueId: string) => { void ctl.refresh(p.documentId).then(() => corrected.saved(valueId)); };
   return (
     <>
-      {(st.status === 'ready' && st.values.length > 0) || st.afterChange ? <Text ref={titleRef} testID="report-values-title" accessibilityRole="header" style={[sc.heading, { color: c.onSurface }]}>{t('reports.values.title')}</Text> : null}
+      {(st.status === 'ready' && st.values.length > 0) || st.afterChange ? <Text ref={titleRef} testID="report-values-title" accessibilityRole="header" style={sc.look ? { ...sc.label, fontWeight: '500', color: c.ink, marginTop: sc.gap.section } : [sc.heading, { color: c.onSurface }]}>{t('reports.values.title')}</Text> : null}
       {p.line}
       {st.status === 'error' && st.afterChange && (!st.rereading || !!sheet)
         ? <RereadFailed words={t('common.loadFailed')} covered={!!sheet} onRetry={retry} testID="report-values-error" retryTestID="report-values-retry" kind="outlined" />
