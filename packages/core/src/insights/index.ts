@@ -37,6 +37,11 @@ export type { SummaryApi, SummaryRead, SummaryReadResult } from './summary-api.t
 export { createSummaryController } from './summary-state.ts';
 export type { SummaryController, SummaryState, SummaryView } from './summary-state.ts';
 export { waitingActors } from './summary-waiting.ts';
+// STORY-133: the results of Home in three groups, and the chart beside them.
+export { grouped, homeGroups, homeName, rangeParts } from './home-groups.ts';
+export type { HomeGroups, HomeRow, NoStatusReason, RangeParts } from './home-groups.ts';
+export { lookChart } from './look-chart.ts';
+export type { LookChart, LookChartBand, LookChartLimit, LookChartPoint } from './look-chart.ts';
 export type { WaitingRows } from './summary-waiting.ts';
 export { CHART_SIZES, MIN_YEAR_SLOT, SAME_DAY_OFFSET, bandSteps, dashArrayOf, fitYearSlot, kindOf, latestScrollOffset, layoutChart, niceTicks, rowsOfPerson, scrolls, yearSlot } from './chart-geometry.ts';
 export type { BandRect, BandStep, ChartScale, EndLabel, Layout, LayoutOptions, MarkerKind, PlacedPoint, PlacedSegment } from './chart-geometry.ts';

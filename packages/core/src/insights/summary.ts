@@ -76,6 +76,8 @@ export interface Summary {
   latest: SummaryCard[];
   latestAll: SummaryCard[];
   latestHidden: number;
+  /** Every card, in report order: the newest report first, then by page, then in the dictionary's order (STORY-133, `homeGroups`). `buildSummary` always sets it. */
+  all?: SummaryCard[];
   /** Pending values (they are never shown as results). */
   waiting: number;
   /** How many "Latest results" tests have an unclear newest result: with nothing High or Low, Home must not sound like an all-clear. */
@@ -293,6 +295,8 @@ export function buildSummary(values: readonly ChartRow[], o: SummaryOptions, onC
   const all = [...cards.values()];
   const outAll = all.filter((c) => c.status === 'high' || c.status === 'low')
     .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : (order.get(a.code) ?? 0) - (order.get(b.code) ?? 0)));
+  const page = (c: SummaryCard) => c.source?.pageNo ?? Number.MAX_SAFE_INTEGER;
+  const byReport = [...all].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : page(a) - page(b) || (order.get(a.code) ?? 0) - (order.get(b.code) ?? 0)));
   const seen = new Set<string>();
   const latestAll: SummaryCard[] = [];
   for (const code of o.keyMarkers) {
@@ -303,6 +307,7 @@ export function buildSummary(values: readonly ChartRow[], o: SummaryOptions, onC
   return {
     out: outAll.slice(0, o.caps.out), outAll, outHidden: Math.max(0, outAll.length - o.caps.out),
     latest: latestAll.slice(0, o.caps.latest), latestAll, latestHidden: Math.max(0, latestAll.length - o.caps.latest),
+    all: byReport,
     unclear: latestAll.filter((c) => c.status === 'unclear').length,
     waiting: waiting + (o.pendingElsewhere ?? 0), hasKeyValues: all.length > 0, checked, notShownFlagged,
   };
