@@ -58,7 +58,7 @@ export function FamilyScreen(p: FamilyScreenProps) {
             <Pressable key={x.id} testID={approve ? `family-approve-${x.id}` : `family-person-${x.id}`} accessibilityRole="button" accessibilityLabel={[[x.name, x.isYou ? t('family.list.you') : null].filter(Boolean).join(' '), t('family.list.age', { age: x.age }), x.hasSignIn ? t('family.list.signIn') : t('family.list.noPhone'), x.withdrawn ? t('family.withdraw.chip') : null, x.waiting ? t('family.list.waiting') : null].filter(Boolean).join(', ')} {...stillPress(() => (approve ? p.onApprove(x.id) : p.onOpenPerson(x.id)))} style={{ minHeight: 64, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', paddingVertical: space[2] }}>
               <Avatar name={x.name} />
               <View style={{ flexGrow: 1, flexShrink: 1 }}>
-                <Text style={{ ...sc.body, color: c.ink }}>{x.name}{x.isYou ? <Text style={{ color: c.ink3 }}>{' '}{t('family.list.you')}</Text> : null}</Text>
+                <Text style={{ ...sc.body, color: c.ink }}>{x.name}{x.isYou ? <Text style={{ color: c.ink3 }}>{` ${t('family.list.you')}`}</Text> : null}</Text>
                 <Text style={{ ...sc.small, color: c.ink3 }}>{t('family.list.age', { age: x.age })}</Text>
                 {x.withdrawn ? <Text testID={`family-withdrawn-${x.id}`} style={{ ...sc.small, color: c.ink2 }}>{t('family.withdraw.chip')}</Text> : null}
                 {x.waiting ? <Text testID={`family-waiting-${x.id}`} style={{ ...sc.small, color: c.ink2 }}>{t('family.list.waiting')}</Text> : null}
