@@ -413,7 +413,7 @@ Run 50578273138 failed on fresh `ubuntu-latest` runners with "address already in
 ### Android: x86_64 only on pull requests
 - On `pull_request` the Gradle release build uses `-PreactNativeArchitectures=x86_64` (the emulator's ABI); on `main`, nightly and manual runs it keeps `x86_64,arm64-v8a`. The step calls `./gradlew assembleRelease ...` with the list taken from the event, the same command as `build:apk` in `apps/mobile/package.json`; keep them in step.
 - The 16 KB checks (`zipalign -c -P 16` and `check-elf-alignment.sh`) still run on whatever libraries are in the APK: on a PR the x86_64 ones, which also need 16 KB alignment, so the check stays meaningful. The arm64-v8a libraries are checked on `main` and nightly only. **arm64 problems now surface after merge, not on the PR (owner decision, 20 Dec 2026).**
-- Checked for pinned ABI lists or library counts: no test, `check-target-sdk` or script pins them. `check-elf-alignment.sh` counts the libraries it finds and fails only on zero or on a misaligned one; the "48 native libraries" figure appeared in a log line only. No protected test needed a change.
+- Checked for pinned ABI lists or library counts: no test, `check-target-sdk` or script pins them. `check-elf-alignment.sh` counts the libraries it finds and fails only on zero or on a misaligned one. Since 1 Jan 2027 it judges every folder but `armeabi-v7a`: only the release build has that one, its libraries are linked for 4 KB, and the 16 KB rule is for 64-bit devices (release run 53165378226 stopped there); the "48 native libraries" figure appeared in a log line only. No protected test needed a change.
 - Time saved: not measured; the next PR run gives it (Timings table, "gradle build").
 
 ## Budget risk (the `android` job)
