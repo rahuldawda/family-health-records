@@ -63,6 +63,10 @@ Nobody can get them back for you, and the team lead must never see them. You see
     io.say(`\n✖ Not finished. ${backupSaved ? 'GitHub uses both keys already, but this run did not prove the copies.' : `The copies are missing: the keys are only in ${dir} now.`} Run this again when you can make the copies: it keeps the keys.`);
     return false;
   }
+  if (!copy.proven) {
+    io.say(`\n✖ Not finished. I can't see that the files in your Downloads folder came from Google Drive, so I delete nothing. The locked keys stay in ${dir}. Send the team lead this line.`);
+    return false;
+  }
   // from now on backups are locked with this key, so not before a copy of it is proven
   if (!backupSaved) save(['variable', 'set', 'BACKUP_AGE_RECIPIENTS'], recipient.line, 'BACKUP_AGE_RECIPIENTS');
   io.say('✔ GitHub has the public half of the backup key');
@@ -72,9 +76,10 @@ Nobody can get them back for you, and the team lead must never see them. You see
   await oldPassword(io, 'signing', openSigning(io, at(FILES.signing)));
   io.say('✔ both passwords are right');
 
-  if (!copy.proven) io.say(`✖ I can't see that the files in your Downloads folder came from Google Drive, so nothing is deleted. The locked keys stay in ${dir}. Tell the team lead.`);
-  else if (await yesOrNo(io, '\nDelete the keys from this computer now? On a computer from work: yes. Type yes or no: ')) {
-    const left = [...copy.files, ...Object.values(FILES).map(at)].filter((file) => { try { rmSync(file, { force: true }); return false; } catch { return true; } });
+  if (await yesOrNo(io, '\nDelete the keys from this computer now? On a computer from work: yes. Type yes or no: ')) {
+    // downloads of an earlier run too, so without the time limit
+    const downloaded = [FILES.backup, FILES.signing].flatMap((name) => same(readFileSync(at(name)), io.downloads(), 0));
+    const left = [...downloaded, ...Object.values(FILES).map(at)].filter((file) => { try { rmSync(file, { force: true }); return false; } catch { return true; } });
     try { rmdirSync(dir); } catch { /* something else is in it: it stays */ }
     io.say(left.length ? `✖ These are open in another program. Close it and delete them yourself: ${left.join(', ')}` : '✔ deleted here. The keys are in your Google Drive and on your phone.');
   } else io.say(`The locked keys stay in ${dir}, and the files you downloaded stay too.`);
@@ -163,7 +168,7 @@ async function signingKey(io, file, backupPassword) {
   return { password, prints };
 }
 
-/** The owner puts the locked files in their own Google Drive, takes them out again to prove it, and puts them on their phone. Gives the files that came back. */
+/** The owner puts the locked files in their own Google Drive, takes them out again to prove it, and puts them on their phone. */
 async function copied(io, dir) {
   const keys = [FILES.backup, FILES.signing];
   io.say(`\nNow two copies, outside this computer. The folder with your keys opens: ${dir}
@@ -181,12 +186,12 @@ async function copied(io, dir) {
     if (!missing.length) break;
     io.say(`I can't find an exact copy of ${missing.join(' and ')} in your Downloads folder yet. Download it from Drive once more.`);
   }
-  const files = back.flat(), proven = back.every((found) => found.some((file) => io.fromGoogle(file)));
+  const proven = back.every((found) => found.some((file) => io.fromGoogle(file)));
   io.say(`${proven ? '✔ the copies came back from Google Drive, and they are exact' : 'The files are exact.'}
 
 Now on your phone: open the Google Drive app and the folder "FHR keys", and download both keys to the phone.`);
   while (!await yesOrNo(io, 'Do you see both keys in Drive on your phone, and are both downloaded there? Type yes or no: ')) io.say('Take your time. In the app, the three dots beside a file have "Download".');
-  return { files, proven };
+  return { proven };
 }
 
 /** Every new file in these folders with exactly this content, whatever its name: a browser can add a number to it. A file that was only copied there keeps its old time. */

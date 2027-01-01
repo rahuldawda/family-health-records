@@ -105,15 +105,21 @@ describe('the owner\'s key helper', () => {
   });
 
   it('deletes nothing when the files did not come from Google Drive, or were only copied into Downloads', async () => {
-    const w = world({ drive: false, answers: [...NEW, 'DOWNLOADED', 'yes', BACKUP, SIGNING] });
-    expect(await w.go()).toBe(true);
-    expect(w.said.join('\n')).toContain('nothing is deleted');
+    const w = world({ drive: false, answers: [...NEW, 'DOWNLOADED', 'yes'] });
+    expect(await w.go()).toBe(false);
+    expect(w.said.join('\n')).toMatch(/Not finished[\s\S]*I delete nothing/);
+    expect(w.set().map((c) => c.args[2])).toEqual(ALL_SECRETS);
     expect(readdirSync(w.folder)).toHaveLength(3);
     const copy = world({ home: w.home, answers: [BACKUP, SIGNING, '', 'later'], variables: { BACKUP_AGE_RECIPIENTS: PUBLIC }, secrets: ALL_SECRETS });
     for (const f of readdirSync(w.downloads)) utimesSync(join(w.downloads, f), 1, 1);
     expect(await copy.go()).toBe(false);
     expect(copy.said.join('\n')).toMatch(/can't find an exact copy[\s\S]*GitHub uses both keys already/);
     expect(readdirSync(w.folder)).toHaveLength(3);
+    // a later run that does delete takes the downloads of the earlier run along
+    const last = world({ home: w.home, answers: [BACKUP, SIGNING, 'DOWNLOADED', 'yes', BACKUP, SIGNING, 'yes'], secrets: ALL_SECRETS });
+    writeFileSync(join(w.downloads, 'older.age'), readFileSync(join(w.folder, FILES.backup))); utimesSync(join(w.downloads, 'older.age'), 1, 1);
+    expect(await last.go()).toBe(true);
+    expect([existsSync(w.folder), readdirSync(w.downloads)]).toEqual([false, []]);
   });
 
   it('makes nothing when the owner does not want to use this computer', async () => {
