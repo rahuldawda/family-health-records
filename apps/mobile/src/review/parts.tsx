@@ -6,7 +6,6 @@ import { radius, size, space, type, typeCalm } from '@fhr/ui';
 import { Button, useColors, useScale } from '../kit.tsx';
 import { disabledBox } from '../disabled-look.ts';
 import { PageImage } from '../pages/PageImage.tsx';
-import { RangeLine } from '../RangeLine.tsx';
 import { RangeStatus, StatusChip } from '../RangeStatus.tsx';
 import type { PagePicture, Pictures } from './pictures.ts';
 import { readLabel, readModel } from './words.ts';
@@ -52,7 +51,6 @@ export function ReadBlock({ value }: { value: ReviewValue }) {
         {m.state ? <View style={{ marginRight: space[3] }}><RangeStatus state={m.state} testId="review-read-pill" size={sizeName} /></View> : null}
         <View testID="review-read-unverified"><StatusChip kind="unverified" testId="review-read-unv" size={sizeName} /></View>
       </View>
-      {m.line ? <RangeLine {...m.line} unverified look={sizeName} testId="review-read-rangeline" /> : null}
       {m.range ? <Text testID="review-read-range" style={[sc.body, { color: c.onSurfaceVariant }]}>{m.range}</Text> : null}
     </View>
   );

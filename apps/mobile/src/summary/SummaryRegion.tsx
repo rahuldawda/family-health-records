@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, findNodeHandle, Pressable, Text, View, type TextStyle } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import type { Summary, SummaryCard as Card, SummarySource, SummaryView } from '@fhr/core';
+import { lineRowOf, type Summary, type SummaryCard as Card, type SummarySource, type SummaryView } from '@fhr/core';
 import { radius, size as targets, space, type, typeCalm } from '@fhr/ui';
 import { useColors } from '../kit.tsx';
+import { RangeLineNote } from '../RangeLine.tsx';
 import { SummaryGlyph } from './Glyph.tsx';
 import { SummaryCardView, type CardNode } from './SummaryCard.tsx';
 import { scrollHomeTo } from '../home/home-scroll.ts';
@@ -109,6 +110,7 @@ function Content({ summary, look, props, focusCode }: { summary: Summary; look: 
         </View>
       ) : <Section focusCode={focusCode} id="out" title={t('summary.outTitle')} shown={summary.out} all={summary.outAll} hidden={summary.outHidden} more={t('summary.outMore', { count: summary.outAll.length })} look={look} props={props} startOpen={props.initiallyExpanded?.out === true} />}
       {summary.latestAll.length > 0 ? <Section focusCode={focusCode} id="latest" title={t('summary.latestTitle')} shown={summary.latest} all={summary.latestAll} hidden={summary.latestHidden} more={t('summary.latestMore', { count: summary.latestAll.length })} look={look} props={props} startOpen={props.initiallyExpanded?.latest === true} /> : null}
+      <RangeLineNote rows={[...summary.outAll, ...summary.latestAll].map(lineRowOf)} look={look} testID="summary-bar-note" />
       {summary.outAll.length > 0 && !props.cardShowsCount ? waitingLine : null}
     </>
   );

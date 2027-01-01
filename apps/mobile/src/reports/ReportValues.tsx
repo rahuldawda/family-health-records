@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { keepSign, lineRowOfListed, type ListedValue } from '@fhr/core';
 import { radius, space } from '@fhr/ui';
 import { Body, Button, useColors, useScale } from '../kit.tsx';
-import { RangeLine } from '../RangeLine.tsx';
+import { RangeLine, RangeLineNote } from '../RangeLine.tsx';
 import { CorrectButton } from '../corrections/CorrectButton.tsx';
 import { saidValue } from '../corrections/words.ts';
 import { RangeStatus, StatusChip } from '../RangeStatus.tsx';
@@ -77,6 +77,7 @@ export function ReportValues(p: ReportValuesProps) {
           </View>
         );
       })}
+      <RangeLineNote rows={p.values.map(lineRowOfListed)} look={size} testID="report-values-bar-note" />
     </View>
   );
 }
