@@ -49,6 +49,7 @@
       "page": "Page {{n}} of the file"
     },
     "loading": "Getting the results...",
+    "failed": "We could not get the results.",
     "chart": "{{test}}: {{results}}",
     "phone": {
       "toCheck_one": "{{count}} value to check",

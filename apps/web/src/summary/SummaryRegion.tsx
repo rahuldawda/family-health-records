@@ -142,7 +142,7 @@ export function SummaryRegion(props: SummaryRegionProps) {
       {v.kind === 'loading' && modern ? <LoadingRows /> : null}
       {v.kind === 'error' ? (
         <div role="alert" className="summary-state" data-testid="summary-error">
-          <p>{modern ? <Icon name="circle-alert" /> : null}{t('common.loadFailed')}</p>
+          <p>{modern ? <Icon name="circle-alert" /> : null}{modern ? t('look.failed') : t('common.loadFailed')}</p>
           <button type="button" className="btn btn-outlined" data-testid="summary-retry" onClick={retry}>{t('common.tryAgain')}</button>
         </div>
       ) : null}
