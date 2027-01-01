@@ -1,25 +1,25 @@
-# Web flow: How the app looks (colours, light or dark, Calm or Standard)
+# Web flow: Appearance (colours, light or dark, Calm or Standard)
 
 Owner: web-designer. Status: DRAFT for design-manager review. Date: 22 Dec 2026. Owner decision: OD-035.
 Starting point: `docs/design/appearance.md` (strings `appearance.*`, stored values) and CM-1 in `calm-mode.md`. Tokens:
 `docs/design/tokens.md`. Shared layout C rules: `docs/design/web/layout-c.md`. Stories: STORY-102, STORY-072.
 
-**Name (team-lead ruling on PR #128, 22 Dec 2026):** the one user-facing name is the existing "How the app looks"
+**Name (team-lead ruling on PR #128, 22 Dec 2026):** the one user-facing name is the existing "Appearance"
 (`calm.look.row`). There is no "Appearance" row, title or label. This replaces that word in `docs/design/appearance.md`
 and STORY-102 for the web; file names and `appearance.*` key names stay (`appearance.title` is not used).
 
 ## 1. Where it is
 
-The existing screen at `/settings/look`, `document.title` "How the app looks - <app name>". Entry: the existing Settings row
-(`settings-look`), in Standard and Calm, for every role: icon `look`, "How the app looks", second line the look ("Calm" or
-"Standard", `settings-look-current`, unchanged), third line `appearance.row.value` ("Cool, same as device"), chevron.
-The setup step CM-1 ("How would you like the app to look?") is unchanged and has no colour choices. Signed-out pages use
+The existing screen at `/settings/look`, `document.title` "Appearance - <app name>". Entry: the existing Settings row
+(`settings-look`), in Standard and Calm, for every role: icon `look`, "Appearance", second line the look ("Calm" or
+"Standard", `settings-look-current`, unchanged), no third line (STORY-122), chevron.
+The setup step CM-1 ("Choose a look") is unchanged and has no colour choices. Signed-out pages use
 the saved colours but have no setting. Text size has no separate control: Calm is the larger size, and browser zoom and
 text settings apply.
 
 ## 2. Layout
 
-DOM, reading and Tab order, the same as Android: "Back", h1 "How the app looks", group "Size and layout"
+DOM, reading and Tab order, the same as Android: "Back", h1 "Appearance", group "Size and layout"
 (`appearance.look.heading`; the two CM-1 cards, Calm and Standard), group "Colours" (Cool, Warm), group "Mode" (Same as
 device, Light, Dark), note, "Save" last. A save-failed line, when shown, is directly under its group. The cards come first
 so they are on screen when it opens. "Save" is at the end so that nobody is sent Home before seeing Colours; it applies to
@@ -59,7 +59,7 @@ Colours and Mode apply when chosen: no Save, confirm, snackbar or transition. "S
 
 ## 5. Copy
 
-Title `calm.look.row` "How the app looks". Headings and rows: the `appearance.*` keys of `docs/design/appearance.md`
+Title `calm.look.row` "Appearance". Headings and rows: the `appearance.*` keys of `docs/design/appearance.md`
 section 2 ("Size and layout", "Colours", "Cool", "Warm", "Mode", "Same as device", "Light", "Dark", "Selected",
 `appearance.saveFailed`); cards and "Save": `calm.look.*`. Web note: `appearance.note.web` "Saved in this browser only.
 Signing out keeps it." It sits under Mode, so it is not read as covering Calm or Standard.

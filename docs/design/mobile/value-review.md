@@ -25,13 +25,13 @@ Three bands (pipeline 9.3) become three user experiences:
 | VR-4 | Unreadable row | Save value |
 
 ### VR-1 Values to check
-Entry points: Home card "<n> values to check" and the Saved screen (UP-9); also from a report (DF-3) banner "<n> values to check". Regions: the title is the number, "7 values to check" (STORY-122; no line repeats it); list grouped by report (report type, date, person), each row "<n> to check" with a chevron; main button "Start checking" (starts at the newest report, or the one the user came from). Unreadable rows are counted separately: "2 rows could not be read" with a row that opens VR-4. Order is by report date, newest first, on both platforms.
+Entry points: Home card "<n> values to check" and the Saved screen (UP-9); also from a report (DF-3) banner "<n> values to check". Regions: the title is the number, "7 values to check" (STORY-122; no line repeats it); list grouped by report (report type, date, person), each row "<n> to check" with a chevron; main button "Start checking" (starts at the newest report, or the one the user came from). Unreadable rows are counted separately: "2 unreadable rows" with a row that opens VR-4. Order is by report date, newest first, on both platforms.
 Done state: "Nothing to check" (plain words) and "All your values are on the charts" if every one was confirmed; main "Done".
 Keys `m.review.list.*`.
 
 ### VR-2 Check this value (one value per screen; same layout in both modes)
 Regions, top to bottom:
-1. Progress "Value 2 of 7" (words; `type.bodySmall`) and the report line "Lab report, 14 Jun 2026, Asha".
+1. Progress "2 of 7" (words; `type.bodySmall`) and the report line "Lab report, 14 Jun 2026, Asha".
 2. Picture: the crop of the source row from the stored page, using its box with a margin. Height at least 140 dp (80 dp in both looks on a window under 760 high and under 768 wide, design section 149), full width, pinch zoom plus buttons "Bigger" and "Smaller" (tap alternative). The picture is a document image, so no text of ours is baked in. A small text button "Open full page" opens DF-4 at that page (STORY-015).
 3. "Read as" block: test name (`type.title`), value (`type.value`, 36 sp; Calm 44 sp), unit, "Report range 150 to 199 mg/dL" (as printed; never ours), status triple (icon + colour + word) computed from the report's own flag or range; if none printed: "No range on report". Word "Unverified" chip with help icon on every value on this screen.
 4. For AI suggestions (STORY-019; `src = nano`): a chip above the block "Suggested by on-device AI - please check" (icon auto_awesome plus words; never colour only). AI values always come here.
@@ -46,7 +46,7 @@ Keys `m.review.check.progress|question|matches|changeIt|more|notResult|skip|ai|n
 Fields: "Value" (numeric keyboard; decimal point `.`), "Unit" (list limited to units valid for the test; typing an unknown unit shows "This unit does not fit <test>"), "Report range low" and "high" (optional, as printed). Main "Save" stores the typed value as confirmed and keeps the original read text in the record (STORY-014 AC-2). Validation messages are plain: "Enter a number", "This unit does not fit <test>". A hint line under value: "Type what is printed on your paper." Dismissing the sheet changes nothing.
 
 ### VR-4 Unreadable row (reject band)
-Picture of the row (same as VR-2) and the line "We could not read this row. You can type it in." Fields: test name (pick from the list; search allowed), value, unit, range as printed. Main "Save value", in the scroll after the fields and never pinned, as on VR-2 (saved as confirmed, the typed text is recorded as the person's entry). Secondary text "Skip". Handwritten pages never show here: a handwritten page shows "Handwritten pages are not read by the app" in the report (DF-3).
+Picture of the row (same as VR-2) and the line "Type it in from the paper." Fields: test name (pick from the list; search allowed), value, unit, range as printed. Main "Save value", in the scroll after the fields and never pinned, as on VR-2 (saved as confirmed, the typed text is recorded as the person's entry). Secondary text "Skip". Handwritten pages never show here: a handwritten page shows "Handwritten pages are not read by the app" in the report (DF-3).
 
 ### Values on a report (read-only list, in DF-3)
 Each value row shows test name, value, unit, status triple, "Report range ...", chip "Unverified" or none, chip "Source deleted" when relevant, and the text button "See on report". Rows still waiting for review show chip "To check" and open VR-2 when the user may confirm. Unverified auto-read values have a text button "Matches the paper" for people who may confirm (one tap, undo snackbar); bulk "Confirm all" is not in the PRD and not designed (later).
@@ -87,13 +87,13 @@ Under O1 (auto-accept off until the first golden run) every value read from a re
 Regions, top to bottom:
 1. Headline (`type.headline`; Calm `type.calm.title`): "25 values to check". Line under it: "in 2 reports". A sentence in `type.body`: "You can stop at any time. Your place is kept."
 2. List grouped by report, newest first, each row 72 dp and one target: report type and date ("Lab report, 14 Jun 2026"), person ("for Asha") and "3 of 18 checked" in words. A thin bar sits under the words with the same numbers as its text alternative. The row opens VR-2 at the first waiting value of that report. Rows for finished reports are not listed.
-3. "2 rows could not be read" row (VR-4), only when present.
+3. "2 unreadable rows" row (VR-4), only when present.
 4. Main button, pinned, 56 dp (Calm 64): "Start checking" on the first visit; "Carry on checking" when any value of the listed reports has been checked. No line above it: each report's row says how many are checked (STORY-122).
 5. Footer `disclaimer.footer` (NAVIGATION 11.3).
 Cases: one report only: the list has one row and the title says "18 values to check". Fewer than 5 values: no explanatory sentence, only the title, the list and the button. Skipped values at the end: a row "2 skipped" with the words "Still waiting" opens VR-2 at the first of them.
 
 ### VR-2 in S5-A11
-- Progress line (`type.bodySmall`, Calm `type.calm.bodySmall`): "Value 4 of 18. 37 left in all."; with one report waiting only "Value 4 of 18.", because the second count would say the same (STORY-122). Both numbers are text; the same sentence is the TalkBack summary.
+- Progress line (`type.bodySmall`, Calm `type.calm.bodySmall`): "4 of 18" (STORY-122: how many wait in other reports is not said). It is text, and the TalkBack summary.
 - Picture, read-as block, question: as above. Status triple from the report's own flag or printed range (O5-B), else "No range on report".
 - **Buttons stacked, same width and same height, so "No, change it" is as easy as "Yes, it matches":** "Yes, it matches" (filled) above "No, change it" (outlined, 2 dp `color.primary` border), both full width, 56 dp (Calm 64), `type.label` for both, 16 dp apart. "More" (text, 48 dp) below. Nothing about "No" is smaller, greyer or further away.
 - After "Yes, it matches": snackbar "Marked as matching. Undo" 8 s (15 s with TalkBack), with a 64 dp Undo button in Calm; the next value loads at once. The snackbar is pinned at the bottom of the window while it shows; nothing else is pinned there on VR-2 and VR-4 (design-manager, 23 Dec 2026). The scroll area ends above it, so it never covers a button. Undo restores the value to waiting and shows it again.

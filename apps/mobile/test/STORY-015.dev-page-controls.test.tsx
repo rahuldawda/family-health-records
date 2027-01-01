@@ -31,7 +31,8 @@ describe('STORY-015 the Android page controls', () => {
     (byTestId(tree, 'report-page-bigger')!.props.onPress as () => void)();
     laidOut(1800);
     expect(scrolled).toHaveBeenCalledTimes(2);
-    const size = byTestId(tree, 'report-page-size')!.props.style as object[];
-    expect(Object.assign({}, ...size)).toMatchObject({ marginTop: 16, marginBottom: 0 });
+    // the size is for TalkBack: the eye sees it in the picture (STORY-122)
+    const size = byTestId(tree, 'report-page-size')!;
+    expect(size.props.accessibilityLiveRegion).toBe('polite'); expect(size.props.style).toMatchObject({ position: 'absolute', width: 1, height: 1 });
   });
 });

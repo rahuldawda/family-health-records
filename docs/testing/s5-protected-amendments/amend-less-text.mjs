@@ -336,7 +336,7 @@ unit('mobile', 'STORY-102.appearance-screen.test.tsx',
   ['the groups in order, then the note, then Save', 'the groups in order, then Save, with no note'],
   ["    expect(text(byId(html, 'appearance-note'))).toBe('Saved on this device only. Signing out keeps it.');\n    expect(html.indexOf('appearance-note')).toBeLessThan(html.indexOf('look-submit'));", "    expect(byId(html, 'appearance-note')).toBeNull();\n    expect(html.indexOf('appearance-mode-dark')).toBeLessThan(html.indexOf('look-submit'));"],
   ['the Settings row gains "Cool, same as device" and says nothing called Appearance', 'the Settings row is named "Appearance" and says Calm or Standard, nothing more'],
-  ["    expect(text(byId(html, 'settings-look-appearance'))).toBe('Cool, same as device');\n    expect(byId(html, 'settings-look')!.attrs['aria-label']).toContain('Cool, same as device');\n    expect(pageText(html)).not.toMatch(/appearance/i);", "    expect(byId(html, 'settings-look-appearance')).toBeNull();\n    expect(byId(html, 'settings-look')!.attrs['aria-label']).toBe('Appearance, Standard');"]);
+  ["    expect(text(byId(html, 'settings-look-appearance'))).toBe('Cool, same as device');\n    expect(byId(html, 'settings-look')!.attrs['aria-label']).toContain('Cool, same as device');\n    expect(pageText(html)).not.toMatch(/appearance/i);", "    expect(byId(html, 'settings-look-appearance')).toBeNull();\n    expect(byId(html, 'settings-look')!.attrs['aria-label']).toBe('Appearance: Standard');"]);
 
 // ---------------------------------------------------------------------------------------------------------------------------- browser
 // H7: the button shows the name; what it is spoken as has not changed, so the helpers read that

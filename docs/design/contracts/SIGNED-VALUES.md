@@ -79,8 +79,8 @@ Visible text keeps the sign. Spoken text says it in words, on both platforms: `<
 | `status.unclear` | Can't tell if High or Low |
 | `trends.newest.notDrawn` | Newest result: {{result}} on {{date}}, {{status}}. It is not on the chart. |
 | `trends.newest.notDrawnFor` | {{test}}. Newest result: {{result}} on {{date}}, {{status}}. It is not on the chart. |
-| `trends.notDrawn.count_one` / `_other` | {{count}} result is not on the chart. To see it, press "{{list}}". / {{count}} results are not on the chart. To see them, press "{{list}}". |
-| `trends.notDrawn.other_one` / `_other` | {{count}} other result is not on the chart. To see it, press "{{list}}". / {{count}} other results are not on the chart. To see them, press "{{list}}". |
+| `trends.notDrawn.count_one` / `_other` | {{count}} result is not on the chart. / {{count}} results are not on the chart. |
+| `trends.notDrawn.other_one` / `_other` | {{count}} other result is not on the chart. / {{count}} other results are not on the chart. |
 | `trends.notDrawn.all` | These results can't be drawn on a chart. Here they are as a list. |
 | `trends.table.notDrawn` | Not on the chart |
 | `trends.add.notDrawn` | Nothing to draw on a chart |

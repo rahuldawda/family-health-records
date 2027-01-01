@@ -37,7 +37,7 @@ Header "Cholesterol 2014-2026" style: test name plus first and last year (STORY-
 Key `m.doctor.trend.*`.
 
 ### DM-3 Report page (two taps from DM-1)
-The saved page image full width with the source row highlighted by a frame plus the label "Row for LDL cholesterol"; buttons "Bigger", "Smaller" (zoom has a button alternative to pinch), "Previous page" and "Next page" of the same report; "Back" returns to the trend in one tap. Download or cache missing: "We could not open this page. Needs a connection" with Back. Source deleted: no link exists.
+The saved page image full width with the source row highlighted by a frame plus the label "LDL cholesterol"; buttons "Bigger", "Smaller" (zoom has a button alternative to pinch), "Previous page" and "Next page" of the same report; "Back" returns to the trend in one tap. Download or cache missing: "We could not open this page. Needs a connection" with Back. Source deleted: no link exists.
 
 ## States (all six)
 

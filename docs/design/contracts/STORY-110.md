@@ -199,7 +199,7 @@ The screens of 3a and 3b:
 | State | Behaviour |
 |---|---|
 | Loading | "Loading family..." under the title; "Back" works |
-| Load failed | "We could not load your family. Try again." with "Try again"; "Back" works |
+| Load failed | "This did not load." with "Try again"; "Back" works |
 | Offline | what is drawn stays; every action `aria-disabled` with "Needs a connection"; "Back" and "Done" work |
 | An action failed | the message of that screen ("Nothing was changed. Try again."); nothing moves |
 | Undo refused | too late, already undone or not allowed: the FS-11 words, then the list, read again |

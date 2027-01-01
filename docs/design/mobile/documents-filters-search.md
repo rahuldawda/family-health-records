@@ -37,8 +37,8 @@ Calm: the sheet offers only Person, Year and Type as large radio lists plus "Out
 ### DF-3 Report (level 2; title "<Type>, <date>", e.g. "Lab report, 14 Jun 2026")
 Regions:
 1. Header: person, type chip ("Change type" for editors), date, lab, doctor (suggestions confirmed at save; editable by those who may edit through a text button "Edit details").
-2. Page strip: thumbnails of pages with page numbers in words ("Page 1 of 3"), tap opens DF-4. Line "2 pages were removed when this was saved (blank pages)" when `removed_page_count` is above 0.
-3. "Values in this report": the read-only list defined in `value-review.md`. If values wait: banner "3 values to check" with the button "Check them" (editors) or text without button (others). Out-of-range values come first, each with the status triple and "Report range 150 to 199 mg/dL".
+2. Page strip: thumbnails of pages with page numbers in words ("Page 1 of 3"), tap opens DF-4. Line "2 blank pages removed" when `removed_page_count` is above 0.
+3. "Values": the read-only list defined in `value-review.md`. If values wait: banner "3 values to check" with the button "Check them" (editors) or text without button (others). Out-of-range values come first, each with the status triple and "Report range 150 to 199 mg/dL".
 4. "Open file" outlined button (issues a 5-minute link; opening is the logged "viewed" event; the footnote under it: "Opening a report is saved in Activity", STORY-070).
 5. "Move to Trash" outlined button (error style text and icon delete) for those allowed. Behaviour (DISCOVERY_SUMMARY D11): the report disappears at once with snackbar "Moved to Trash. Undo" when the person doing it can restore it (they uploaded it, or they are the owner). When they cannot restore it (a Member trashing another person's upload on their own person), a plain dialog first says "Move to Trash? Only <uploader> or the owner can bring it back." with "Move to Trash" and "Cancel".
    **v1.1 (OD-039): not drawn in v1.** **Changed on 23 Dec 2026 (OD-037):** the button reads "Move report to Trash" and opens the reason step instead of the plain dialog; see `../contracts/CORRECTIONS.md` sections 1, 4 and 5.
@@ -47,7 +47,7 @@ Main action: for people who may confirm and a report with values to check: "Chec
 Source deleted: when a report is in Trash the page shows "In Trash. Deleted permanently in 22 days." and its confirmed values elsewhere are labelled "Source deleted".
 
 ### DF-4 Report page (level 3; also reached from "See on report" anywhere)
-Shows one page image full width (zoomable; buttons "Bigger", "Smaller", "Previous page", "Next page"; no swipe-only). The source row is highlighted with a 4 dp frame in `color.primary` and a label chip "Row for LDL cholesterol" beside it (icon + words, not colour only). Top bar "Page 2 of 3" and "Back" (one tap returns to where the user came from). Download failure: "We could not open this page. Try again." Offline: from the saved copy if saved, else "Needs a connection". Value links whose source was deleted do not open this screen: the row shows "Source deleted" (STORY-084 AC-2). In Doctor Mode this same screen is read-only with no other controls (`doctor-mode.md` DM-3).
+Shows one page image full width (zoomable; buttons "Bigger", "Smaller", "Previous page", "Next page"; no swipe-only). The source row is highlighted with a 4 dp frame in `color.primary` and a label chip "LDL cholesterol" beside it (icon + words, not colour only). Top bar "Page 2 of 3" and "Back" (one tap returns to where the user came from). Download failure: "We could not open this page. Try again." Offline: from the saved copy if saved, else "Needs a connection". Value links whose source was deleted do not open this screen: the row shows "Source deleted" (STORY-084 AC-2). In Doctor Mode this same screen is read-only with no other controls (`doctor-mode.md` DM-3).
 Page numbers are those of the saved (optimised) copy (STORY-015 AC-5).
 
 ## States (all six)
@@ -96,7 +96,7 @@ Who: Owner and Caregiver for any person, Member for their own person. Viewers an
 Regions (56 dp fields, label above each, always visible):
 1. Person: "Report for Asha", plain text. Moving a report to another person is not offered.
 2. "Type": a row with the current type and chevron; opens the same nine-type sheet as UP-7 "Change type".
-3. "Date of report": system date picker; text button "No date" clears it (the report then sits under "Undated"). A future date: "The date cannot be in the future." (proposed rule; requirements-analyst to confirm).
+3. "Report date": system date picker; text button "No date" clears it (the report then sits under "Undated"). A future date: "The date cannot be in the future." (proposed rule; requirements-analyst to confirm).
 4. "Lab or hospital" and "Doctor": text fields with suggestions from names already in the family's reports; empty allowed.
 5. "Handwritten": switch with the words On or Off and the line "Handwritten reports are saved but not read by the app." ("Not optimised" is set by the app and is not editable, so it is not listed.)
 6. Main "Save" (pinned, 56 dp), text "Cancel". Under Save: "Changes are saved in Activity."

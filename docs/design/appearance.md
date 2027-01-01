@@ -1,10 +1,10 @@
-# How the app looks: colours and light or dark (web and Android)
+# Appearance: colours and light or dark (web and Android)
 
 Owner: mobile-designer. Status: DRAFT for design-manager review. Date: 22 Dec 2026. Owner decision: OD-035.
 Tokens: `docs/design/tokens.md` section 2. Story: STORY-102. ("appearance" is only the internal name: this file,
 string keys, storage key and module.)
 
-Purpose: one place for how the app looks. The single name people see is **"How the app looks"**, the row and
+Purpose: one place for how the app looks. The single name people see is **"Appearance"**, the row and
 screen that already exist (STORY-072; team-lead ruling, 22 Dec 2026). Colours (Cool / Warm) and Mode (Same as
 device / Light / Dark) are added inside that screen, under the Calm or Standard cards. There is no separate
 "Appearance" row, screen or label.
@@ -26,20 +26,20 @@ device / Light / Dark) are added inside that screen, under the Calm or Standard 
   and keeps the mode; an unknown or missing mode reads as `system` and keeps the palette. Only if the whole
   stored text cannot be parsed are both unreadable. It never causes an error screen.
 
-## 2. The "How the app looks" screen (the Settings form of CM-1; level 3 in Calm)
+## 2. The "Appearance" screen (the Settings form of CM-1; level 3 in Calm)
 
-Entry: the existing Settings row "How the app looks" (icon `look`, test id `settings-look`, web route
+Entry: the existing Settings row "Appearance" (icon `look`, test id `settings-look`, web route
 `/settings/look`). Line 2 stays the look, "Calm" or "Standard" (`settings-look-current`, that word only). A new
-line 3 gives colours and mode, "Cool, same as device". Every role has it. No new row anywhere.
+there is no third line (STORY-122). Every role has it. No new row anywhere.
 
 Regions, top to bottom:
 1. Back (existing).
-2. Title "How the app looks" (the existing `calm.look.row` string), so the screen is named like its row.
-3. Group heading "Size and layout": the two existing cards, "Calm (simple, large)" and "Standard".
+2. Title "Appearance" (the existing `calm.look.row` string), so the screen is named like its row.
+3. Group heading "Size and layout": the two existing cards, "Calm" and "Standard".
 4. Group heading "Colours": radio rows "Cool" then "Warm". Each: radio mark, the word, the word "Selected" on the
    chosen row (visible only; left out of the accessible name, so it is not read twice), and a preview.
 5. Group heading "Mode": radio rows "Same as device", "Light", "Dark".
-6. Note in `type.bodySmall`, under Mode: "Saved on this device only. Signing out keeps it."
+6. No note (STORY-122).
 7. "Save", last on both web and Android (on Android the pinned footer button, as today). It applies to the Calm or
    Standard cards only (saved on the account; needs a connection; states and behaviour as CM-1, unchanged).
 
@@ -49,7 +49,7 @@ the colours as chosen.
 The cards come first so that they are on screen when it opens: the approved Android Maestro flow (STORY-072) taps
 "Standard" without scrolling.
 
-The setup step CM-1 ("How would you like the app to look?") is unchanged and has no colour choices. The approved
+The setup step CM-1 ("Choose a look") is unchanged and has no colour choices. The approved
 STORY-072 tests that were read (setup variant, Settings variant, Settings row) do not conflict with this: the
 new groups exist only in the Settings form and the row keeps its name and its second line. Not run.
 
@@ -63,8 +63,7 @@ the undo. Focus stays on the chosen row. No crossfade.
 
 | Key | English |
 |---|---|
-| calm.look.row (existing, unchanged) | How the app looks |
-| appearance.row.value | {{palette}}, {{mode}} (third line of the row) |
+| calm.look.row | Appearance (STORY-122; "How the app looks" before) |
 | appearance.colours.heading | Colours |
 | appearance.colours.cool | Cool |
 | appearance.colours.warm | Warm |
@@ -74,10 +73,9 @@ the undo. Focus stays on the chosen row. No crossfade.
 | appearance.mode.light / .dark | Light / Dark |
 | appearance.look.heading | Size and layout |
 | appearance.selected | Selected |
-| appearance.note | Saved on this device only. Signing out keeps it. |
 | appearance.saveFailed | We could not save this choice. It will change back when you close the app. |
 
-Web string that differs: `appearance.note.web` "Saved in this browser only. Signing out keeps it." The mode label is
+The mode label is
 "Same as device" on both web and Android (team lead, 22 Dec 2026): it is also right on a tablet or a computer.
 
 ### States
