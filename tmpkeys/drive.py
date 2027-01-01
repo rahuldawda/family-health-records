@@ -1,5 +1,5 @@
 import sys,os,time,subprocess
-repo,home,out,one,two=sys.argv[1:6]; B='five made up backup words'; S='five made up "signing" & words %PATH%'
+repo,home,out=sys.argv[1:4]; B='five made up backup words'; S='five made up "signing" & words %PATH%'
 win=os.name=='nt'
 def session(cmd,steps,limit=150):
     buf=''; i=0; end=time.time()+limit
@@ -20,16 +20,17 @@ def session(cmd,steps,limit=150):
         while i<len(steps) and steps[i][0] in buf[pos:]:
             pos=buf.index(steps[i][0],pos)+len(steps[i][0]); time.sleep(.4); write(steps[i][1]+'\r'); i+=1
     return buf,i==len(steps)
-new=[('Make up the backup password','short'),('Make up the backup password',B),('Type the backup password once more',B),('Make up the signing password',S),('Type the signing password once more',S),('Put the first USB stick in',one),('Put the second USB stick in',one),('Put the second USB stick in',two)]
+new=[('Make up the backup password','short'),('Make up the backup password',B),('Type the backup password once more',B),('Make up the signing password',S),('Type the signing password once more',S),('Press Enter when both are downloaded','later')]
 buf,done=session(['node','driver.mjs',repo,home,out],new); print(buf); 
-bad=[x for x in (B,S,'AGE-SECRET') if x in buf]
+buf2,done2=session(['node','driver.mjs',repo,home,out],[('Your backup password','wrong words here ok'),('Your backup password',B),('Your signing password',S),('Press Enter when both are downloaded',''),('Are both on your phone','yes'),('Your backup password',B),('Your signing password',S),('Delete the keys from this computer','yes')]); print(buf2); print('AGAIN',done2)
+bad=[x for x in (B,S,'AGE-SECRET') if x in buf+buf2]
 print('ALL ANSWERED',done,'LEAKED',bad)
-buf2,done2=session(['node','driver.mjs',repo,home,out],[('Your backup password','wrong words here ok'),('Your backup password',B),('Your signing password',S),('Put the first USB stick in','later')]); print(buf2); print('AGAIN',done2)
-key=os.path.join(two if not win else two+':\\','fhr-keys','fhr-backup-key.txt.age')
+left=os.listdir(home)+os.listdir(os.path.join(home,'Downloads')); print('LEFT HERE',left)
+key=os.path.join(out,'drive','fhr-backup-key.txt.age')
 rec=open(os.path.join(out,'BACKUP_AGE_RECIPIENTS')).read(); print('recipient length',len(rec))
 open('plain.txt','w').write('made-up dump'); subprocess.run(['age','-r',rec,'-o','dump.age','plain.txt'],check=True)
 if os.path.exists('restored.txt'): os.remove('restored.txt')
 b3,d3=session(['age','-d','-i',key,'-o','restored.txt','dump.age'],[('Enter passphrase',B)],60)
-ok=os.path.exists('restored.txt') and open('restored.txt').read()=='made-up dump'; print('RESTORE WITH THE STICK (docs/ops/RESTORE.md command)',ok, '' if ok else b3)
+ok=os.path.exists('restored.txt') and open('restored.txt').read()=='made-up dump'; print('RESTORE WITH THE COPY (docs/ops/RESTORE.md command)',ok, '' if ok else b3)
 pw=open(os.path.join(out,'ANDROID_KEYSTORE_PASSWORD')).read(); print('password saved exactly',pw==S)
-sys.exit(0 if done and done2 and ok and not bad and pw==S and 'DRIVER OK' in buf else 1)
+sys.exit(0 if done and done2 and ok and not bad and pw==S and 'DRIVER OK' in buf and 'DRIVER OK' in buf2 and left==['Downloads'] else 1)

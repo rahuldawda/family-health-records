@@ -17,17 +17,10 @@ jobs:
         shell: pwsh
         run: |
           winget --version
-          winget install --id FiloSottile.age -e --accept-source-agreements --accept-package-agreements
+          winget install --id FiloSottile.age -e -s winget --accept-source-agreements --accept-package-agreements
           "age exit $LASTEXITCODE"
-          winget install --id Microsoft.OpenJDK.17 -e --accept-source-agreements --accept-package-agreements
+          winget install --id Microsoft.OpenJDK.17 -e -s winget --accept-source-agreements --accept-package-agreements
           "jdk exit $LASTEXITCODE"
-      - name: Two made-up sticks
-        shell: pwsh
-        run: |
-          foreach ($l in 'S','T') {
-            "create vdisk file=C:\stick$l.vhdx maximum=64 type=expandable`nselect vdisk file=C:\stick$l.vhdx`nattach vdisk`ncreate partition primary`nformat fs=fat32 quick`nassign letter=$l" | Set-Content "$l.txt"
-            diskpart /s "$l.txt" | Select-Object -Last 3
-          }
       - name: Run it in a real Windows terminal
         shell: pwsh
         run: |
@@ -36,8 +29,7 @@ jobs:
           pip install --quiet pywinpty
           cd tmpkeys; mkdir C:\fhrhome, out | Out-Null
           $env:PYTHONIOENCODING = 'utf-8'
-          python drive.py "$env:GITHUB_WORKSPACE" C:\fhrhome out S T
+          python drive.py "$env:GITHUB_WORKSPACE" C:\fhrhome out
           if ($LASTEXITCODE -ne 0) { exit 1 }
-          icacls C:\fhrhome\fhr-keys; dir C:\fhrhome\fhr-keys, S:\fhr-keys, T:\fhr-keys
           'x' | node ..\ops\setup\keys.mjs
           if ($LASTEXITCODE -ne 1) { exit 1 } else { exit 0 }
