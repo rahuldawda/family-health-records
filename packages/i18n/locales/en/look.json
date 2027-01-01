@@ -1,0 +1,20 @@
+{
+  "look": {
+    "latest": "Latest report, {{date}}",
+    "older": "Older, {{date}}",
+    "inRange": "In range",
+    "other": "No range or not sure",
+    "noRange": "No range on report",
+    "notSure": "Not sure, see the report",
+    "about": "About the bars",
+    "bars": "The grey part is the range on the report. A double arrow means further out than the bar can show. The bar does not show how serious a result is. Don't compare bars of different tests.",
+    "range": {
+      "between": "{{low}} to {{high}}",
+      "under": "under {{high}}",
+      "upTo": "up to {{high}}",
+      "over": "over {{low}}"
+    },
+    "loading": "Getting the results...",
+    "chart": "{{test}}: {{results}}"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "note": "STORY-133, clinical review of 1 Jan 2027 (docs/design/look/components.md section 5 rule 6): the names of tests on Home only. A test that is not here keeps its dictionary name.",
+  "names": {
+    "WBC": "WBC (TLC)", "HCT": "Hematocrit (PCV)", "MCV": "MCV", "NEUT_PCT": "Neutrophils %", "AST": "SGOT (AST)", "ALT": "SGPT (ALT)", "ALBUMIN": "Albumin",
+    "CREAT": "Creatinine", "UREA": "Urea", "URIC_ACID": "Uric acid", "TSH": "TSH", "FT4": "Free T4", "GLU_PP": "Glucose, after meal", "HBA1C": "HbA1c",
+    "VITD_25OH": "Vitamin D (25-OH)", "VITB12": "Vitamin B12", "NA": "Sodium", "K": "Potassium"
+  }
+}
