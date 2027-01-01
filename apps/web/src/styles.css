@@ -719,10 +719,10 @@ a.summary-card { cursor: pointer; }
 .range-line__limits { height: 1.25em; fill: var(--color-on-surface-variant); font-variant-numeric: tabular-nums; }
 .range-line__track { fill: none; stroke: var(--color-outline); stroke-width: 2px; }
 .range-line--calm .range-line__track { stroke-width: 3px; }
-.range-line--table .range-line__track { stroke-width: 1.5px; }
+.range-line--table .range-line__track { stroke-width: 1px; }
 .range-line__segment { fill: var(--color-chart-band-fill); stroke: var(--color-outline); stroke-width: 2px; }
 .range-line--calm .range-line__segment { stroke-width: 3px; }
-.range-line--table .range-line__segment { stroke-width: 1.5px; }
+.range-line--table .range-line__segment { stroke-width: 1px; }
 .range-line__marker { stroke: var(--color-surface-container); }
 .range-line__marker--high { fill: var(--color-status-high); }
 .range-line__marker--low { fill: var(--color-status-low); }

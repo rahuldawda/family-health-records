@@ -19,8 +19,6 @@
       "ask": "We ask only for your name, email and profile picture link.",
       "privacy": "Privacy"
     },
-    "loading": "Getting the results...",
-    "chart": "{{test}}: {{results}}",
     "phone": {
       "toCheck_one": "{{count}} value to check",
       "toCheck_other": "{{count}} values to check",
