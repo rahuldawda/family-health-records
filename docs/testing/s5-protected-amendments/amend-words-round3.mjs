@@ -83,7 +83,9 @@ const PLAN = [
   ]],
   ['e2e/web/STORY-088-delete-account.spec.ts', [[DELETE_OLD, DELETE, 2]]],
   ['e2e/web/STORY-092-parental-consent.spec.ts', [[DECLINE_OLD, DECLINE, 1], [DECLINED_OLD, DECLINED, 2]]],
-  ['e2e/web/STORY-101-withdraw-consent.spec.ts', [["Nani Withdraw\\'s page is hidden. You can undo", "Nani Withdraw\\'s consent is withdrawn. You can undo", 1]]],
+  ['e2e/web/STORY-101-withdraw-consent.spec.ts', [["Nani Withdraw\\'s page is hidden. You can undo", "Nani Withdraw\\'s consent is withdrawn. You can undo", 1],
+    // stricter, asked for by the qa-lead: the whole new sentence
+    ['/hidden from the family right now/', '/hidden from the family right now, except from the owner and the person who added Nani Withdraw\\./', 1]]],
 ];
 
 const out = [];
