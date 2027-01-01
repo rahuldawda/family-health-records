@@ -229,6 +229,14 @@ has been checked on the hosted project.
 - In the SQL Editor, `show log_statement;`, `show log_min_duration_statement;`, `show log_parameter_max_length;` and
   `show log_parameter_max_length_on_error;`, and write the answers down. The team lead confirms that they put no statement
   values into the logs.
+- The message of a failed database call can quote what someone typed. A migration (`20261222115000_quiet_postgres_log.sql`) therefore keeps error and
+  warning messages of the app, the Edge Functions and the nightly jobs out of the Postgres log; our own log lines and lost connections still appear.
+  Only new connections get it (PostgREST renews its own after 30 minutes at most by default, so wait that long after the deploy). Check it in the SQL Editor:
+  `select rolconfig from pg_roles where rolname = 'authenticator';` must show `log_min_messages=log`. If it does not, the project refused it (the
+  deploy then shows the warning `quiet_postgres_log`): tell the team lead. It belongs to the role, so a backup does not hold it: check again after a restore.
+  - To see the errors for a short time while looking for a fault: `alter role authenticator set log_min_messages = 'warning';`, wait for new
+    connections, and repeat the fault with made-up values only, because everyone's errors are logged meanwhile. Afterwards switch it back:
+    `alter role authenticator set log_min_messages = 'log';` and run the check again.
 
 ## 5. The Cloudflare Worker watchdog (optional; commands in OWNER_RELEASE_SETUP.md)
 This small daily job notices when the GitHub jobs stop running and opens an issue for you. Where: Cloudflare →
