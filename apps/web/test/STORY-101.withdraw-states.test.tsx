@@ -22,7 +22,7 @@ describe('STORY-101 B2 a caregiver who cannot undo is not promised an undo', () 
   });
   it('STORY-101 B2 the owner and the creator keep the existing lines', () => {
     expect(pageText(dlg({ mayUndo: true }))).toContain('You can undo this until 27 Dec 2026, 3:30 pm.');
-    expect(pageText(dlg({ state: 'done' }))).toContain("Nani's page is hidden. You can undo this until 27 Dec 2026, 3:30 pm.");
+    expect(pageText(dlg({ state: 'done' }))).toContain("Nani's consent is withdrawn. You can undo this until 27 Dec 2026, 3:30 pm.");
   });
 });
 

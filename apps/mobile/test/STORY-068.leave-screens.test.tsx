@@ -118,7 +118,7 @@ describe('STORY-069 AC2 the removed member\'s phone', () => {
   it('STORY-069 AC2 SI-6 says "You are no longer in this family", that the owner removed them, and has one OK button', () => {
     const html = render(<RemovedScreen onOk={noop} />);
     expect(text(byId(html, 'removed-title'))).toBe('You are no longer in this family');
-    expect(text(byId(html, 'removed-body'))).toBe('The owner removed you from this family. The reports saved on this phone have been removed.');
+    expect(text(byId(html, 'removed-body'))).toBe('The owner removed you from this family. Your records saved on this phone have been removed.');
     expect(text(byId(html, 'removed-ok'))).toBe('OK');
   });
 });

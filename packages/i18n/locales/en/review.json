@@ -11,7 +11,7 @@
     "reportCount_other": "{{count}} reports",
     "person": "For {{name}}",
     "explain": "You look at one value at a time, next to a picture of your paper. You can stop whenever you like and carry on later; the app remembers where you are.",
-    "onlyThese": "Only the owner, a caregiver or {{name}} can check these",
+    "onlyThese": "The owner and caregivers can check these. Members can check their own.",
     "skipped_one": "{{count}} skipped",
     "skipped_other": "{{count}} skipped",
     "skippedLine": "You skipped these. They are still waiting.",

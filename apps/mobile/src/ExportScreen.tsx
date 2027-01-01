@@ -17,7 +17,7 @@ export interface ExportScreenProps {
   onBack: () => void;
 }
 
-/** CN-6 Download my data (scope "mine") and SC-6 Export everything I can see (scope "family"), Android. Words carry every state; the button is the main action. */
+/** CN-6 Download my data (scope "mine") and SC-6 Export the family's records (scope "family"), Android. Words carry every state; the button is the main action. */
 export function ExportScreen({ scope, view, lastExport, lastFailed, online = true, onStart, onBack }: ExportScreenProps) {
   const { t } = useTranslation();
   const running = view.k === 'running';

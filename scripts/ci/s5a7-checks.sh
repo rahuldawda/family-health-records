@@ -104,7 +104,7 @@ SHIM
 # and the shape of both sizes and leaves the numbers to the app; the flow asserts the line before saving, from the fixture of fx21 (about 472 KB).
 a7_sizes_regex() { printf '%s' 'Made smaller: [0-9.,]+ (KB|MB) to [0-9.,]+ (KB|MB)\.'; }
 
-# Which line the STORY-006 flow saw on the fx21 scan (fixtures/reports/fx21-scanned-pdf-no-text-layer): "Made smaller" (upload-made-smaller) or "saved as it was" (upload-not-optimised). The flow accepts both
+# Which line the STORY-006 flow saw on the fx21 scan (fixtures/reports/fx21-scanned-pdf-no-text-layer): "Made smaller" (upload-made-smaller) or "could not make this file smaller" (upload-not-optimised). The flow accepts both
 # (amend-006-optimise-either), so a pass does not say which. Maestro keeps commands-*.json of its last runs under ~/.maestro/tests; the one of the STORY-006 flow is the newest that names both ids.
 # Prints ids, statuses and kinds only. Evidence for amend-a7-optimise-must-shrink.mjs; it never fails the job.
 a7_log_optimise_branch() {

@@ -63,7 +63,7 @@ Public part (no sign-in), top to bottom:
 6. Footer links.
 
 Signed-in part (after Google sign-in; the same page changes in place and focus moves to the new h1 or status heading):
-- Account found: the same two steps as CN-7. Step 1 shows "Download my data first" (outlined), main filled "Keep my account", outlined error-style "Delete". Step 2 dialog "Delete your account? This cannot be undone." with "Delete my account" and "Keep my account" (first focus "Keep my account"). Calm users see two plain confirmations (second: "Last check: your own reports will be removed for good. Delete?").
+- Account found: the same two steps as CN-7. Step 1 shows "Download my data first" (outlined), main filled "Keep my account", outlined error-style "Delete". Step 2 dialog "Delete your account? After 7 days this cannot be undone." with "Delete my account" and "Keep my account" (first focus "Keep my account"). Calm users see two plain confirmations (second: "Last check: your own reports will be removed for good. Delete?").
 - After confirm: "Request received on <date>. Your data, backup copies included, will be gone by <date + 30 days>." (OD-012: shown at request time; no email promised), "OK"; the person is signed out on all devices (STORY-088 AC-3).
 - Owner with other members remaining: "You are the owner. Choose a new owner first." No delete button (OD-010, decided).
 - Google identity with no account: "We have no account for this Google sign-in. There is nothing to delete." (The person has proved the Google identity, so this does not reveal anything to a third party.)
@@ -79,7 +79,7 @@ Keyboard and focus order: skip link; header link; h1 (focus on arrival after rou
 
 ## Download my data (`/download-my-data`)
 
-Public part: h1 "Download my data"; body (CN-6 text, web variant): "You will get one file with everything we keep about you: your details, your reports, your test results, medicines, insurance and emergency card. It is made in this browser and not stored on our servers." The note: "Reports you added for other people are not in your file; only their date, type and the person's name are listed." Main "Continue with Google" (when signed out). When signed in: the in-app CN-6 screen content in place (main "Download", progress "Adding report 12 of 200", "Keep this page open", "Saved. Look in your browser's downloads.", partial failure list, "Try again").
+Public part: h1 "Download my data"; body (CN-6 text, web variant): "You will get one file with your details, reports, test results and emergency card. For anything else we keep about you, ask the app administrator. It is made in this browser and not stored on our servers." The note: "Reports you added for other people are not in your file; only their date, type and the person's name are listed." Main "Continue with Google" (when signed out). When signed in: the in-app CN-6 screen content in place (main "Download", progress "Adding report 12 of 200", "Keep this page open", "Saved. Look in your browser's downloads.", partial failure list, "Try again").
 
 | Width | Layout |
 |---|---|

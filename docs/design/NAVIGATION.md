@@ -138,7 +138,7 @@ ID prefix = flow file. "Level" is the depth in Calm Mode (0 = full-screen step o
 | EC-4 | About the emergency card | standard | 3 | emergency-card |
 | VS-1 | Visit summary | both | 2 | visit-summary |
 
-Trash, Medicines, Insurance, Activity, the remaining Settings rows and "Export everything I can see" (Owner only, OD-003) have placement-level specs in `docs/design/mobile/secondary-screens.md` (IDs SC-1 to SC-6); full specs follow in the slice named there. Placement for each is fixed in sections 4 and 5.
+Trash, Medicines, Insurance, Activity, the remaining Settings rows and "Export the family's records" (Owner only, OD-003) have placement-level specs in `docs/design/mobile/secondary-screens.md` (IDs SC-1 to SC-6); full specs follow in the slice named there. Placement for each is fixed in sections 4 and 5.
 
 ## 4. Standard mode (default look)
 
@@ -243,7 +243,7 @@ System Back, the Back gesture and the edge swipe all behave exactly like the on-
 Role names with one-line meaning (used on invite and role screens): Owner: "Sees and manages everything." Caregiver: "Sees everything and adds reports for anyone." Member:
 "Sees everything; adds and changes their own." Viewer: "Can only look." (from `CONSENT.md` C3.)
 Rule: a control the person may not use is not shown (not greyed), except in pickers, where a person they may not act for is listed
-disabled with a reason line ("Only the owner or a caregiver can add reports for Asha").
+disabled with a reason line ("The owner and caregivers can add reports for Asha.").
 
 ## 8. Shell-level states and shared strings
 
@@ -277,11 +277,11 @@ Offline banner shows words, never only an icon. Update banner appears only for a
 
 | Item | Mobile name (final) | Web should change to |
 |---|---|---|
-| Optimisation failed, on UP-7 before saving | "It will be saved as it was. We could not make this file smaller." and the chip "Not optimised" afterwards | Replace "Saved as it was; we could not make it smaller." with the mobile sentence; chip name unchanged |
+| Optimisation failed, on UP-7 before saving | "It will be saved, but we could not make this file smaller." and the chip "Not optimised" afterwards | Replace "Saved as it was; we could not make it smaller." with the mobile sentence; chip name unchanged |
 | Last consent screen CN-4 button | "I understand", with the line below it "Next you sign in with Google." | Replace "I understand, continue with Google" with "I understand" plus the same line (the button still opens Google) |
 | Reports list paging | Button "Show older reports"; list-opening button "Go to year"; count line "Showing 2026 to 2022. 31 older reports" (pages of 50 reports) | Replace "Show more reports" with "Show older reports", "Jump to year" with "Go to year", and the "Showing 50 of 212 reports" line with the year-range count line (still in words) |
 | Entry button | "Show Doctor"; screen "Doctor Mode" | no change |
-| Owner-only additions | "Transfer ownership" (FS-10), "Export everything I can see" (SC-6) | add both under Family and Your privacy, same words |
+| Owner-only additions | "Transfer ownership" (FS-10), "Export the family's records" (SC-6) | add both under Family and Your privacy, same words |
 
 The app name is decided: "Family Health Records" (OD-043, 25 Dec 2026), as used in all copy.
 

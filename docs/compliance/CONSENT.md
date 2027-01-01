@@ -48,7 +48,7 @@ Design rules: one idea per screen; text size follows the device; every screen ha
 > **Family Health Records**
 > This app keeps your family's medical reports in one safe place, so you can see them and show a doctor.
 > To use it you need an invitation from someone in your family.
-> We use your Google account only to sign you in. We see your name and email. We do not see your emails, photos, contacts or anything else in Google.
+> We use your Google account to sign you in. We get your name, your email and the link to your profile picture. We ask Google for nothing else. We do not see your Google emails, photos or contacts.
 > [Continue with Google]  [Read how your data is used]
 
 ### 1.2 Screen C2: What we keep (Rule 3 itemised notice)
@@ -116,7 +116,7 @@ Rationale: owner decision "Visibility: every group member sees every profile" is
 ### 1.7 Screen C7: Emergency card and emergency contact
 
 > **Emergency card**
-> This card shows your blood group, allergies, conditions, medicines and one contact person. Anyone holding your unlocked phone can open it. It is saved on your phone so it works without internet. The saved copy, with your name and date of birth, is locked, and the app removes it when you sign out or leave the family.
+> This card shows your blood group, allergies, conditions, medicines and one contact person. Your own card, and the cards of people you look after, are saved on your phone so they work without internet. Anyone holding your unlocked phone may be able to open them. The saved copy is locked, and the app removes it when you sign out.
 > If you look after other people, their cards, with their names and dates of birth, are saved the same way on your phone. They are removed when you sign out, stop looking after that person, or that person's consent is withdrawn.
 > The contact person is someone you choose. Please tell them you have added their name and number. [ ] I have told them.
 > [Save]  [Skip for now]

@@ -1,4 +1,4 @@
-// STORY-087 AC7, AC9; SR-17, SR-21: signed download links for the owner's "Export everything I can see", in bulk. Body exactly {document_ids: [1 to 25 uuids]}, POST only, ids never in the URL.
+// STORY-087 AC7, AC9; SR-17, SR-21: signed download links for the owner's "Export the family's records", in bulk. Body exactly {document_ids: [1 to 25 uuids]}, POST only, ids never in the URL.
 // Rules (security design of 20 Dec 2026, docs/testing/s4/S4-9-sign.md):
 //   - the caller is the owner of their family (403 not_allowed otherwise) and has an `export` entry of their own younger than 60 minutes (the window opened by record_export(); 403 export_not_started);
 //   - at most three such entries in the last hour (429 rate_limited), and in one window at most 2 x the family's eligible documents + 25 links (429), taken atomically from rate_limit_hits as links signed (public.rate_limit_take);

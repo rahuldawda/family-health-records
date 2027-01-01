@@ -1,4 +1,4 @@
-// STORY-087 (S4-9): "Download my data" and the owner's "Export everything I can see". Built on the device from reads the account may already make (RLS decides what
+// STORY-087 (S4-9): "Download my data" and the owner's "Export the family's records". Built on the device from reads the account may already make (RLS decides what
 // the ports return; this module narrows further, never widens) and signed links, one file at a time, as a stream. It makes no request of its own: every read,
 // link, download, log entry and byte written goes through a port. Nothing here logs a name, id or value: only registered event codes. Contract: docs/testing/s4/S4-9.md.
 import { todayInIndia } from '../age.ts';
@@ -67,24 +67,24 @@ function readme(scope: ExportScope, date: string, missing: number): string {
     `Made on ${date}, on your own device. It was not stored on our servers.`,
     '',
     scope === 'family'
-      ? 'This file holds the whole family\'s health records, everything the owner can see. Keep it private: store it in a safe place, ideally encrypted, and share it with no one.'
+      ? 'This file holds your family\'s health records. Keep it private: store it in a safe place, ideally encrypted, and share it with no one.'
       : 'This file holds your own health records. Keep it private.',
     '',
     'Files',
     '- README.txt: this page.',
     '- account.json: your account details.',
     '- membership.json: your place in the family and your role.',
-    scope === 'family' ? '- profiles.json: every person of the family.' : '- profile.json: your own profile.',
+    scope === 'family' ? '- profiles.json: the people in this copy.' : '- profile.json: your own profile.',
     ...(scope === 'mine' ? ['- documents-for-others.json: reports you added for other people: only the type, the date and the person\'s name.'] : []),
     '- documents.json: the details of each report (type, date, lab or hospital, doctor).',
     '- documents/<profile id>/<document id>.<pdf|jpg|png|webp>: each report as it was stored.',
-    '- lab_values.json: every test result. verification_status says whether a person confirmed it. source_deleted is true when the report it came from was deleted; the result was kept.',
-    '- emergency_cards.json: ' + (scope === 'family' ? 'the emergency card of each person.' : 'your emergency card.') + ' A card may name an emergency contact, a person who is not a user of this app.',
-    '- activity.json: ' + (scope === 'family' ? 'the family\'s activity log.' : 'what you did in the app.'),
-    '- corrections.json: ' + (scope === 'family' ? 'every correction of a result in the family' : 'every correction of your results') + ', newest first: the old and the new value, who changed it, when and why.',
+    '- lab_values.json: the test results. verification_status says whether a person confirmed it. source_deleted is true when the report it came from was deleted; the result was kept.',
+    '- emergency_cards.json: ' + (scope === 'family' ? 'the emergency cards of the people in this copy.' : 'your emergency card.') + ' A card may name an emergency contact, a person who is not a user of this app.',
+    '- activity.json: ' + (scope === 'family' ? 'the family\'s activity log, at most the last 12 months.' : 'your entries in the activity log, at most the last 12 months.'),
+    '- corrections.json: ' + (scope === 'family' ? 'the corrections of results of the people in this copy' : 'every correction of your results') + ', newest first: the old and the new value, who changed it, when and why.',
     '- missing.json: reports whose file could not be fetched' + (missing > 0 ? ` (${missing} missing this time; try again).` : ' (none this time).'),
     '',
-    'Not included: reports in the Trash, storage details, other families, and anything the app keeps only to run (sign-in sessions, settings).',
+    'Not everything the app keeps is in this file. Not included are, for example: reports in the Trash, the words the app read from each page, the record of who agreed to what, storage details, other families, and what the app needs to run (sign-in details, settings).',
     scope === 'family' ? 'People whose consent was withdrawn are not in this copy.' : 'Reports other people added for themselves are not in this file.',
   ];
   return lines.join('\n') + '\n';

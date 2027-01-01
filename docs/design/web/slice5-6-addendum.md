@@ -35,7 +35,7 @@ Wording (all `w.waiting.*`, plain words, no score):
 ### S5-A6 Add a report on the web (UP-1, UP-2, UP-6 to UP-9)
 Layouts at 360, 768 and 1280 are those in `upload-and-share.md`. The plan's "UP-5" does not exist on web; UP-3 to UP-5 are Android only. Changes:
 
-**A-1. Not optimised (re-review N1, N2).** UP-7 line: "It will be saved as it was. We could not make this file smaller." Key `m.upload.notOptimised` (shared). After saving, UP-9 shows the chip "Not optimised" (word only, with `info` icon). The line and the chip show only when a step failed (making the file smaller or removing blank pages): the file is then saved as it was, after active content is taken out (STORY-006 AC-10, OD-013). A file that could not get smaller without any failure says "File size: <size>. It stays about the same." and gets no chip. The chip is neutral, not an error.
+**A-1. Not optimised (re-review N1, N2).** UP-7 line: "It will be saved, but we could not make this file smaller." Key `m.upload.notOptimised` (shared). After saving, UP-9 shows the chip "Not optimised" (word only, with `info` icon). The line and the chip show only when a step failed (making the file smaller or removing blank pages): the file is then saved as it was, after active content is taken out (STORY-006 AC-10, OD-013). A file that could not get smaller without any failure says "File size: <size>. It stays about the same." and gets no chip. The chip is neutral, not an error.
 
 **A-2. Sizes and removed pages (UP-7 result card).** Three exact variants, same card at all widths:
 - Made smaller: "Made smaller: 4.2 MB to 1.1 MB." (+ "2 pages removed (blank pages)." and "3 pages kept."). Only blank pages are removed (OD-041); there is no preview and no "Keep this page".
@@ -106,7 +106,7 @@ Nothing is auto-accepted, so a first lipid profile plus a blood count means 25 t
 - Finish (as Android VR-1 done state): check_circle plus "All done." and "Your checked values are on your charts." Main "See Trends", outlined "Done". Values marked "Not a test result" are not counted or mentioned.
 - "No, change it" is as easy as "Yes, it matches": same size, same row at 768 and 1280, same width at 360.
 - Offline (web, no saved copy): answers show "Needs a connection" and are disabled; what is on screen stays (as `value-review.md`). The Android interim rule (C1) is not relevant here.
-- Roles: unchanged: "Only the owner, a caregiver or <name> can check these" for Viewer. A Member sees the queue only for their own person; for others, the "waiting for" line.
+- Roles: unchanged: "The owner and caregivers can check these. Members can check their own." for Viewer. A Member sees the queue only for their own person; for others, the "waiting for" line.
 - Home card (CM-3 region 4): replaces "No results yet" with the waiting state; count and "Check them" (filled). Calm: card is the full width, button 64 px.
 - Keyboard: unchanged. After each answer focus goes to the new value's progress line; the live region reads "Marked as matching. Undo. Value 14 of 25." Undo reachable for 15 s (W-4).
 

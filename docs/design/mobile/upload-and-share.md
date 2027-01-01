@@ -29,7 +29,7 @@ Three rows, 72 dp, icon + words + one grey line each: "Scan with camera" (photo_
 Keys `m.upload.add.scan|file|photos|many`.
 
 ### UP-2 Who is this for?
-List of people, own person first marked "(you)". People the user may not add for are listed but disabled with the reason line "Only the owner or a caregiver can add reports for <name>" (Member sees only own person enabled; Viewer never reaches this screen, the Add button is not shown). In Calm Mode: large names with initials in a circle, own person first. Main "Continue" is disabled until one is picked, reason "Choose a person first". Skipped when the user came from a person's page (person preselected, shown in the top bar). Share path: first screen is UP-10.
+List of people, own person first marked "(you)". People the user may not add for are listed but disabled with the reason line "The owner and caregivers can add reports for <name>." (Member sees only own person enabled; Viewer never reaches this screen, the Add button is not shown). In Calm Mode: large names with initials in a circle, own person first. Main "Continue" is disabled until one is picked, reason "Choose a person first". Skipped when the user came from a person's page (person preselected, shown in the top bar). Share path: first screen is UP-10.
 One person per batch (STORY-004).
 
 ### UP-3 Camera access (CONSENT.md C5, verbatim)
@@ -60,7 +60,7 @@ Regions, top to bottom:
 Keys `m.upload.check.*`.
 
 ### UP-11 Not optimised (optimisation failed; DISCOVERY_SUMMARY D13)
-Decided (OD-013, decided 19 Dec 2026): if making the file smaller fails, the original is saved unmodified and labelled. On UP-7, before saving, the result card reads "It will be saved as it was. We could not make this file smaller." (the web adopts this exact wording); after saving, UP-9 and DF-3 show only the chip with a chip "Not optimised" (icon info + words); nothing else is asked. The same chip shows on UP-9 and on the report page (DF-3, header line "Not optimised: the file is saved as it was, so it may use more space"). Main action stays "Save report"; no extra step. Pages are not removed (page removal needs the optimiser), so the card says "No pages removed." Values are still read if reading works; if reading also fails the report is saved with "Not read by the app" and the person can add values by hand.
+Decided (OD-013, decided 19 Dec 2026): if making the file smaller fails, the original is saved unmodified and labelled. On UP-7, before saving, the result card reads "It will be saved, but we could not make this file smaller." (the web adopts this exact wording); after saving, UP-9 and DF-3 show only the chip with a chip "Not optimised" (icon info + words); nothing else is asked. The same chip shows on UP-9 and on the report page (DF-3, header line "Not optimised: we could not make this file smaller, so it may use more space"). Main action stays "Save report"; no extra step. Pages are not removed (page removal needs the optimiser), so the card says "No pages removed." Values are still read if reading works; if reading also fails the report is saved with "Not read by the app" and the person can add values by hand.
 Considered and not chosen: refusing the file, because a parent has no different file.
 Keys `m.upload.notOptimised.*`.
 

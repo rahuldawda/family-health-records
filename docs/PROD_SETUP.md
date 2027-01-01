@@ -180,7 +180,7 @@ No job does or checks these. Put the dates in your calendar.
 | A mail to the privacy contact | Answer within 7 days; fix or explain within 30 | Privacy text; a deletion: `docs/ops/DELETION_BY_MAIL.md`; a report or result to be removed: `docs/ops/REMOVAL.md` |
 | A request is done | Delete its mails, yours too, and empty the mailbox's Trash | `docs/ops/DELETION_BY_MAIL.md`, step 5 |
 | After a deletion | Tell the person that it is done | Step 12 |
-| Every 3 months | Save a new copy of the family's reports offline. When it opens, delete the copy before it: it can hold people who have left since (OD-003, OD-049) | In the app: Settings, Your privacy, Export everything I can see |
+| Every 3 months | Save a new copy of the family's reports offline. When it opens, delete the copy before it: it can hold people who have left since (OD-003, OD-049) | In the app: Settings, Your privacy, Export the family's records |
 | Every 3 months | Open a real backup with your own key (OD-001) | `docs/ops/RESTORE.md` |
 | Once a year, on 1 January | Delete every mail that is left in the privacy mailbox, except a request that is still open, and empty the Trash. We promise "at most 12 months" (OD-049) | `docs/ops/DELETION_BY_MAIL.md`, step 5 |
 
