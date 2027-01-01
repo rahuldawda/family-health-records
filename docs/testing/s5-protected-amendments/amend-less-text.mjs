@@ -419,8 +419,10 @@ job('e2e/web/STORY-057-report-screen.spec.ts',
   ['STORY-057 AC-6 Download file failure and limit:', 'STORY-057 AC-6 Download failure and limit:'],
   ['with the days left, no Download file', 'with the days left, no Download'],
   ['no sideways scroll, Download file 56 (Calm 64)', 'no sideways scroll, Download 56 (Calm 64)']);
-// P1
+// P1; G2: "Leave requests" is there only from 1 request on, and nobody asked in this family (STORY-068 opens it with one)
 job('e2e/web/STORY-058-family-list.spec.ts',
+  ["owner: { present: ['family-invite', 'family-roles', 'family-requests', 'family-add'], absent: ['family-leave'] }", "owner: { present: ['family-invite', 'family-roles', 'family-add'], absent: ['family-leave', 'family-requests'] }"],
+  ["      if (role === 'owner') await expect(page.getByTestId('family-requests')).toHaveText(/^Leave requests\\s*\\d*\\s*$/);\n", ''],
   ['the chip "Has a sign-in" or "No phone"', 'the chip "No phone", and none for someone with a sign-in'],
   ["await expect(rows.first()).toContainText('Has a sign-in');", "await expect(rows.first()).not.toContainText(/sign-in|No phone/);"],
   ["`${role} sees ${other}`).toContainText('Has a sign-in');", "`${role} sees ${other}`).not.toContainText(/sign-in|No phone/);"]);
@@ -428,8 +430,9 @@ job('e2e/web/STORY-058-family-list.spec.ts',
 job('e2e/web/STORY-058-whose-reports.spec.ts',
   ['no button, "We could not load this. Try again." and one Try again', 'no button, "This did not load." and one Try again'],
   ["page.getByText('We could not load this. Try again.')", "page.getByText('This did not load.')"]);
-// The missing-field rule: pressed, the page moves to the field and says the words there
+// The missing-field rule: pressed, the page moves to the field and says the words there. G2, as above: the new owner has the owner rows, and no "Leave requests" while nobody asks
 job('e2e/web/STORY-062-transfer-ownership.spec.ts',
+  ["for (const id of ['family-invite', 'family-roles', 'family-requests', 'family-add']) await expect(newOwner.getByTestId(id), `new owner: ${id}`).toBeVisible();", "for (const id of ['family-invite', 'family-roles', 'family-add']) await expect(newOwner.getByTestId(id), `new owner: ${id}`).toBeVisible();\n    await expect(newOwner.getByTestId('family-requests')).toHaveCount(0);"],
   ["    await expect(page.getByTestId('transfer-cta')).toHaveAttribute('aria-disabled', 'true');\n    await expect(page.getByTestId('transfer-reason')).toHaveText('Choose a person first');\n    await options", "    await expect(page.getByTestId('transfer-reason')).toHaveCount(0);\n    await page.getByTestId('transfer-cta').click();\n    await expect(page.getByTestId('transfer-reason')).toHaveText('Choose a person first');\n    await expect(options.first(), 'the focus is on the first person').toBeFocused();\n    await expect(page.getByTestId('transfer-body')).toHaveCount(0);\n    await options"]);
 job('e2e/web/STORY-064-add-managed-profile.spec.ts',
   ["    await expect(page.getByTestId('add-continue')).toHaveAttribute('aria-disabled', 'true');\n    await expect(page.getByTestId('add-reason')).toHaveText('Add a name first');\n    await page.getByTestId('add-name').fill(NEW);\n    await expect(page.getByTestId('add-reason')).toHaveText('Add a date of birth');\n",
@@ -500,8 +503,10 @@ job('e2e/mobile/STORY-026-trend-chart.yaml', ['text: "Point details"', 'text: "1
 job('e2e/mobile/STORY-051-emergency-card-offline.yaml', ['# "Last updated <date>"; the cards', '# "Updated <date>"; the cards']);
 // R8: the web's word is "Download" now, and Android still has no such button
 job('e2e/mobile/STORY-057-report-screen.yaml', ['- assertNotVisible: ".*Download file.*"', '- assertNotVisible: ".*Download.*"']);
-// The missing-field rule on Android
+// The missing-field rule on Android; G2 for the first owner and for the new one: nobody asks to leave in this flow, so the row is not there
 job('e2e/mobile/STORY-062-transfer-ownership.yaml',
+  ["# the owner's rows (FS-2): Invite someone, People and roles, Leave requests, Add a person; no Leave", "# the owner's rows (FS-2): Invite someone, People and roles, Add a person; no Leave, and no Leave requests while nobody asks"],
+  ['- scrollUntilVisible:\n    element:\n      id: family-requests\n    direction: DOWN\n    timeout: 20000\n- assertVisible:\n    id: family-requests\n', gone('family-requests'), 2],
   ['# FS-10: nothing chosen yet, so the button is disabled and says why', '# FS-10: nothing chosen yet, so a press asks for a person and opens no dialog'],
   ['- assertVisible:\n    id: transfer-cta\n    enabled: false\n- assertVisible:\n    id: transfer-reason\n', '- assertNotVisible:\n    id: transfer-reason\n- tapOn:\n    id: transfer-cta\n- assertVisible:\n    id: transfer-reason\n']);
 job('e2e/mobile/STORY-064-add-managed-profile.yaml',
