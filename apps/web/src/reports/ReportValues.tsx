@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { keepSign, lineRowOfListed, type ListedValue } from '@fhr/core';
-import { RangeLine } from '../RangeLine.tsx';
+import { RangeLine, RangeLineNote } from '../RangeLine.tsx';
 import { saidValue } from '../corrections/words.ts';
 import { usePointWords } from '../trends/words.ts';
 import { RangeStatus, StatusChip } from '../RangeStatus.tsx';
@@ -70,7 +70,7 @@ export function ReportValues(p: ReportValuesProps) {
           {v.waiting ? <span className="chip report-chip report-chip--waiting" data-testid={`report-value-tocheck-${v.id}`}>{t('reports.values.toCheck')}</span> : null}
         </span>
       ),
-      line: row ? <RangeLine {...row} unverified={v.unverified} look={size} testId={`report-value-rangeline-${v.id}`} /> : null,
+      line: row ? <RangeLine {...row} unverified={v.unverified} look={wide ? 'table' : size} testId={`report-value-rangeline-${v.id}`} /> : null,
       range: range ? <span data-testid={`report-value-range-${v.id}`}>{range}</span> : null,
       cellRange: bare ? <span data-testid={`report-value-range-${v.id}`}>{bare}</span> : null,
       // a value still to check is answered in "Values to check", not corrected
@@ -99,8 +99,10 @@ export function ReportValues(p: ReportValuesProps) {
         ),
     };
   };
+  const note = <RangeLineNote rows={p.values.map(lineRowOfListed)} className="report-value-note" testId="report-values-bar-note" />;
   if (wide) {
     return (
+      <>
       <div className="report-value-wrap">
       <table className="report-value-table" data-testid="report-values" aria-labelledby="report-values-title">
         <thead>
@@ -113,9 +115,12 @@ export function ReportValues(p: ReportValuesProps) {
         </tbody>
       </table>
       </div>
+      {note}
+      </>
     );
   }
   return (
+    <>
     <ul className="report-value-list" data-testid="report-values" aria-labelledby="report-values-title">
       {p.values.map((v) => { const c = parts(v); return (
         <li key={v.id} className="report-value-card" data-testid={`report-value-${v.id}`}>
@@ -128,5 +133,7 @@ export function ReportValues(p: ReportValuesProps) {
         </li>
       ); })}
     </ul>
+    {note}
+    </>
   );
 }

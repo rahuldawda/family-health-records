@@ -1,7 +1,6 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { keepSign, cardForRow, dayMonthYear, isSigned, lineRowOf, markerName, rangeLine, rowsById, presetsWithResults, signedOf, spokenSigned, testGroups, unitWords, type ChartRow, type PresetKey, type Series, type TestEntry } from '@fhr/core';
-import { RangeLine } from '../RangeLine.tsx';
+import { keepSign, cardForRow, dayMonthYear, isSigned, markerName, rangeLine, rowsById, presetsWithResults, signedOf, spokenSigned, testGroups, unitWords, type ChartRow, type PresetKey, type Series, type TestEntry } from '@fhr/core';
 import { RowChevron } from '../RowChevron.tsx';
 import { useTextEnv } from '../summary/SummaryCard.tsx';
 import { RangeStatus, StatusChip } from '../RangeStatus.tsx';
@@ -14,7 +13,7 @@ export interface WaitingInfo { count: number; /** The person who may check them,
 
 export interface TrendsTabProps {
   calm: boolean; series: Series[];
-  /** The chart rows behind the series: each test's range words and line come from its newest one. */
+  /** The chart rows behind the series: each test's range words come from its newest one. */
   rows?: ChartRow[];
   query: string; onQuery: (q: string) => void;
   onOpenTest: (code: string) => void; onOpenPreset: (key: PresetKey) => void; onMore: () => void;
@@ -26,7 +25,6 @@ function Row({ e, calm, row }: { e: TestEntry; calm: boolean; row: ChartRow | un
   const words = usePointWords();
   const env = useTextEnv();
   const card = row ? cardForRow(row) : null;
-  const line = card ? lineRowOf(card) : null;
   const range = card ? keepSign(rangeLine(card, env) ?? '') || null : null;
   const size = calm ? 'calm' : 'standard';
   const spoken = isSigned(e.latest) ? spokenSigned(e.latestText, words, unitWords(e.unit)) : null;
@@ -38,7 +36,6 @@ function Row({ e, calm, row }: { e: TestEntry; calm: boolean; row: ChartRow | un
         {e.verified
           ? <RangeStatus none={!!e.unread} state={e.status} size={size} testId={`trends-row-status-${e.code}`} sourceDeleted={e.latest.sourceDeleted} />
           : <span className="trends-row-pills" data-testid={`trends-row-status-${e.code}`}><RangeStatus none={!!e.unread} state={e.status} size={size} testId={`trends-row-pill-${e.code}`} sourceDeleted={e.latest.sourceDeleted} /><StatusChip kind="unverified" size={size} testId={`trends-row-${e.code}`} /></span>}
-        {line ? <RangeLine {...line} unverified={!e.verified} look={size} testId={`trends-row-rangeline-${e.code}`} /> : null}
         {range !== null ? <span className="trends-row-range" data-testid={`trends-row-range-${e.code}`}>{wholeUnits(range)}</span> : null}
       </span>
       <span className="trends-row-count" data-testid={`trends-row-count-${e.code}`}>{t('trends.row.count', { count: e.count })}</span>
