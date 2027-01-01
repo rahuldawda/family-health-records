@@ -129,7 +129,7 @@ The rule allows the web app's own address and nothing else. That address is the 
   [{ "corsRuleName": "web-upload", "allowedOrigins": ["https://YOUR-WEB-ORIGIN"], "allowedOperations": ["s3_put", "s3_get"], "allowedHeaders": ["content-type"], "maxAgeSeconds": 3600 }]
   ```
   Verified 22 Dec 2026: the command and the `--cors-rules` flag (a JSON string) in `b2/_internal/console_tool.py`, and the rule field names `corsRuleName`, `allowedOrigins`, `allowedOperations`, `allowedHeaders`, `exposeHeaders`, `maxAgeSeconds` in `.sdkharness/tests/conformance-file-lifecycle.py` (`bucket_cors`), both in https://github.com/Backblaze/B2_Command_Line_Tool at commit 0f11aea06fd038d5f8c0a3b4c9af1a7ce9bf3b6d.
-  **UNVERIFIED:** the operation names `s3_put` and `s3_get`. Neither that repo nor https://github.com/Backblaze/b2-sdk-python (ab0b1875b3f424835df848f28641e368fc90862c) contains them (the repo's test only uses `b2_download_file_by_id` and `b2_download_file_by_name`), because the server defines the list. A browser PUT to the S3-compatible endpoint is believed to need `s3_put`, not a `b2_` operation. In the console, pick the operations whose names say S3 and upload; if the CLI refuses the names, read the allowed list from its error.
+  Backblaze took the operation names `s3_put` and `s3_get` on 1 Jan 2027, and answered a browser's upload check for the web address (the owner's run of `ops/setup/backblaze.mjs`, which makes this rule).
 - Check afterwards: upload a small PDF from the web app. If the browser console says a request to the bucket was "blocked by CORS policy", the origin or the header in the rule does not match.
 
 ## 2. GitHub variables (safe to publish)

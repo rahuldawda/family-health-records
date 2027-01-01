@@ -5,6 +5,7 @@
 // API: https://www.backblaze.com/apidocs (b2_authorize_account, b2_list_buckets, b2_create_bucket, b2_update_bucket, b2_create_key, b2_list_keys, b2_delete_key; read 1 Jan 2027).
 import { spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { createInterface } from 'node:readline';
 import { Writable } from 'node:stream';
 
@@ -34,6 +35,13 @@ export const KEYS = {
   usage: { keyName: 'fhr-usage', buckets: ['docs', 'backups'], capabilities: ['listFiles'] },
   tombstones: { keyName: 'fhr-tombstones', buckets: ['backups'], capabilities: ['writeFiles'], namePrefix: 'tombstones/' },
 };
+
+/** The one place that holds this number is packages/core (STORY-099 AC4). It is read as text, not imported, so that this runs with a Node that can't load TypeScript. */
+function routingThreshold() {
+  const found = /^const DEFAULT_THRESHOLD_BYTES = ([0-9_]+);$/m.exec(readFileSync(new URL('../../packages/core/src/storage-config.ts', import.meta.url), 'utf8'));
+  if (!found) throw new Stop('The storage limit is missing from packages/core/src/storage-config.ts. Tell the team lead.');
+  return found[1].replaceAll('_', '');
+}
 
 /** A message for the owner: what went wrong and what to do. Never holds a key. */
 export class Stop extends Error {}
@@ -69,6 +77,7 @@ const yesOrNo = async (io, question) => {
 };
 
 async function work(io, start) {
+  const threshold = routingThreshold(); // first, so that a missing one stops before anything is made
   const accountId = io.gh(['variable', 'get', 'CLOUDFLARE_ACCOUNT_ID', '--repo', REPO]);
   if (!accountId.ok || !accountId.out.trim()) throw new Stop('I could not read CLOUDFLARE_ACCOUNT_ID from GitHub. Is round 1 done, and does "gh auth status" say that you are logged in?');
 
@@ -125,7 +134,7 @@ async function work(io, start) {
 
   const supabase = [
     ['WEB_ORIGIN', WEB_ORIGIN], ['B2_S3_ENDPOINT', s3ApiUrl], ['B2_REGION', region], ['B2_DOCS_BUCKET', buckets.docs.bucketName],
-    ['B2_DOCS_KEY_ID', keys.docs.applicationKeyId], ['B2_DOCS_APPLICATION_KEY', keys.docs.applicationKey], ['R2_ROUTING_THRESHOLD_BYTES', '9000000000'],
+    ['B2_DOCS_KEY_ID', keys.docs.applicationKeyId], ['B2_DOCS_APPLICATION_KEY', keys.docs.applicationKey], ['R2_ROUTING_THRESHOLD_BYTES', threshold],
     ['B2_TOMBSTONE_BUCKET', buckets.backups.bucketName], ['B2_TOMBSTONE_KEY_ID', keys.tombstones.applicationKeyId], ['B2_TOMBSTONE_APPLICATION_KEY', keys.tombstones.applicationKey],
   ];
   // a new value would break an open invite that hands a profile over, so an existing one stays
