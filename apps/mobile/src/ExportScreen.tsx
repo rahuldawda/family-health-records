@@ -1,4 +1,6 @@
+import { useEffect, useRef, type ComponentRef } from 'react';
 import { useTranslation } from 'react-i18next';
+import type { ScrollView } from 'react-native';
 import { exportIsDue, type ExportView } from '@fhr/core';
 import { formatDate } from '@fhr/i18n';
 import { BackButton, Banner, Body, Button, Screen, Title } from './kit.tsx';
@@ -20,6 +22,9 @@ export interface ExportScreenProps {
 /** CN-6 Download my data (scope "mine") and SC-6 Export the family's records (scope "family"), Android. Words carry every state; the button is the main action. */
 export function ExportScreen({ scope, view, lastExport, lastFailed, online = true, onStart, onBack }: ExportScreenProps) {
   const { t } = useTranslation();
+  const page = useRef<ComponentRef<typeof ScrollView>>(null);
+  // Somebody who read to the end and then pressed the button in the bar is below the result: each new result brings the page back to it.
+  useEffect(() => { if (view.k !== 'idle') page.current?.scrollTo({ y: 0, animated: false }); }, [view.k]);
   const running = view.k === 'running';
   const partial = view.k === 'done' && view.missing > 0;
   const finished = view.k === 'done' && view.missing === 0;
@@ -47,6 +52,7 @@ export function ExportScreen({ scope, view, lastExport, lastFailed, online = tru
   const testID = finished ? 'export-finish' : noRetry ? 'export-back-main' : retry ? 'export-retry' : 'export-start';
   return (
     <Screen
+      scrollRef={page}
       header={running ? undefined : <BackButton testID="export-back" onPress={onBack} />}
       footer={(
         <>
