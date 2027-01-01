@@ -31,7 +31,7 @@ export function SignInScreen({ onContinueWithGoogle, onUseInviteLink, status = '
         </button>
         <button type="button" className="look-button look-button--text" data-testid="signin-use-invite" aria-expanded={link} aria-controls={id} onClick={() => { const open = !link; setLink(open); if (open) requestAnimationFrame(() => document.querySelector<HTMLElement>('[data-testid="invite-link-input"]')?.focus()); }}>{t('signin.welcome.useInvite')}</button>
       </div>
-      <div className="look-small"><p>{t('look.outside.ask')}</p><p>{t('signin.welcome.body2')}</p></div>
+      <div className="look-fine"><p>{t('look.outside.ask')}</p><p>{t('signin.welcome.body2')}</p></div>
       <div id={id} className="look-outside__form" hidden={!link}><InviteLinkField onUseInviteLink={onUseInviteLink} /></div>
     </Outside>
   );

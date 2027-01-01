@@ -29,6 +29,8 @@ Tests: core = `packages/core/test/STORY-133.*.test.ts`; web = `apps/web/test/STO
 16. **Trends** shows every test at once, in groups, each with its newest number, its state and its line with the range behind it; all lines span the same days. A test that is not in the newest report says its date. The name of a group opens its tests in one chart, where STORY-027 has one. *(core; web; browser)*
 17. **One test** shows the newest number large, the chart with the numbers, and all results as a list, newest first. A date opens its report with that value chosen, where it can be corrected. "Add a test" opens the chart of several tests. *(web; browser)*
 18. **Reports** is a list on the page itself: date, type, place, what is out of range and what waits, under each year. *(browser)*
+19. **Family** is one list: initials, name, relationship, age and role. The chosen person stands beside it with the ways to their results, reports and emergency card; going there makes that person the current one. What a role may not do is not drawn. *(core; web; browser)*
+20. **Settings** is one page: the four colours as small cards, light or dark, Standard or Calm, and the account. Each choice applies at once. *(web; browser)*
 
 ## Notes for the builders
 - The paper is asked for as soon as a report is opened on a laptop, so Activity says "opened" then, not only after "See on report". It is one of the 300 links an hour a person may use; the pages after the first ask for none.

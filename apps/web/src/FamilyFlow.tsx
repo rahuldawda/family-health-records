@@ -13,6 +13,7 @@ import { ChildApprovalDialog } from './ChildApprovalDialog.tsx';
 import { ChildConsentScreen } from './ChildConsentScreen.tsx';
 import { clearEmergencyDrafts } from './emergency/drafts.ts';
 import { FamilyScreen } from './FamilyScreen.tsx';
+import { LaptopFamily } from './LaptopFamily.tsx';
 import { InviteCreateScreen, type InviteRole } from './InviteCreateScreen.tsx';
 import { InviteReadyScreen } from './InviteReadyScreen.tsx';
 import { LeaveRequestsScreen } from './LeaveRequestsScreen.tsx';
@@ -57,6 +58,8 @@ export interface FamilyFlowProps {
   calm?: boolean;
   /** The laptop sidebar lists Family and Activity themselves (STORY-128), so neither has a Back to More. */
   sidebar?: boolean;
+  /** On a laptop (STORY-133): the page of one person beside the list, and the ways from there to their results, reports and card. */
+  onShow?: ((id: string, what: 'home' | 'reports' | 'emergency') => void) | undefined;
   /** Calm has no Family entry: these pages are reached from "Delete my account", and "Back" on the list returns there (design contract STORY-110 3c). */
   fromDelete?: boolean;
   /** Draws a QR for exactly this value. Defaults to our own QrCode. */
@@ -517,14 +520,21 @@ export function FamilyFlow(p: FamilyFlowProps) {
     return <ActivityScreen entries={activity.entries} status={activity.status} hasMore={activity.hasMore} onLoadMore={() => void loadActivity(f, true)} onRetry={() => void loadActivity(f, false)} onBack={toMore} />;
   }
   const waitingChild = appr.id ? f.people.find((x) => x.id === appr.id) : undefined;
+  const list = {
+    role: f.role, people: f.people, online,
+    leaveRequests: isOwner && leave && leave !== 'failed' && leave.forOwner.length > 0 ? leave.forOwner.length : undefined,
+    leaveDeclined: !isOwner && leave !== null && leave !== 'failed' && leave.mine.status === 'declined',
+    onOpenPerson: (id: string) => navigate(`/family/person/${id}`),
+    onApprove: (id: string) => dispatch({ t: 'open', id }),
+    onAdd: () => navigate(pathOf('familyAdd')),
+    onInvite: () => navigate(pathOf('familyInvite')),
+    onRoles: () => navigate(pathOf('familyRoles')),
+    onRequests: () => navigate(pathOf('familyRequests')),
+    onLeave: () => navigate(pathOf('familyLeave')),
+  };
   return (
     <>
-      <FamilyScreen
-        role={f.role} people={f.people} online={online} onBack={p.fromDelete ? () => navigate(pathOf('settingsDelete')) : toMore}
-        leaveRequests={isOwner && leave && leave !== 'failed' && leave.forOwner.length > 0 ? leave.forOwner.length : undefined} leaveDeclined={!isOwner && leave !== null && leave !== 'failed' && leave.mine.status === 'declined'}
-        onOpenPerson={(id) => navigate(`/family/person/${id}`)} onApprove={(id) => dispatch({ t: 'open', id })} onAdd={() => navigate(pathOf('familyAdd'))} onInvite={() => navigate(pathOf('familyInvite'))}
-        onRoles={() => navigate(pathOf('familyRoles'))} onRequests={() => navigate(pathOf('familyRequests'))} onLeave={() => navigate(pathOf('familyLeave'))}
-      />
+      {p.onShow ? <LaptopFamily {...list} onShow={p.onShow} /> : <FamilyScreen {...list} onBack={p.fromDelete ? () => navigate(pathOf('settingsDelete')) : toMore} />}
       {isOwner && (waitingChild || appr.declined) ? (
         <ChildApprovalDialog
           name={waitingChild?.name ?? ''} age={waitingChild?.age ?? 0} addedBy={waitingChild ? f.addedByName(waitingChild.id) : ''} online={online} confirming={appr.confirming}

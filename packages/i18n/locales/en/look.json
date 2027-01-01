@@ -36,6 +36,14 @@
       "download": "Download",
       "about": "{{person}}, {{date}}"
     },
+    "settings": {
+      "colour": "Colour",
+      "mode": "Light or dark"
+    },
+    "family": {
+      "born": "Born {{date}}, {{age}}",
+      "results": "Results"
+    },
     "loading": "Getting the results...",
     "chart": "{{test}}: {{results}}"
   }

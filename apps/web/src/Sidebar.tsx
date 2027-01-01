@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FocusEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Icon } from './look/Icon.tsx';
+import { initials } from './look/initials.ts';
 import { navigate } from './router.ts';
 import { chooseSidebar, useSidebarSmall } from './sidebar-state.ts';
 
@@ -83,7 +84,7 @@ export function Sidebar({ account, off = false, wide, calm = false, children }: 
             ref={button} type="button" className="side-account-button" data-testid="account-open" aria-expanded={open} aria-controls={open ? 'side-account-panel' : undefined}
             data-tip={name ? t('sidebar.accountOf', { name }) : undefined} onClick={() => { setTip(null); setOpen(!open); }}
           >
-            <span className="side-icon"><span className="side-circle" aria-hidden="true">{name ? initialOf(name) : <svg viewBox="0 0 24 24" width="20" height="20" focusable="false"><path d={PERSON} fill="currentColor" /></svg>}</span></span>
+            <span className="side-icon"><span className="side-circle" aria-hidden="true">{name ? (calm ? initialOf(name) : initials(name)) : <svg viewBox="0 0 24 24" width="20" height="20" focusable="false"><path d={PERSON} fill="currentColor" /></svg>}</span></span>
             <span className="side-words">{name || t('sidebar.account')}</span>{name ? <span className="visually-hidden">{t('sidebar.accountAfter')}</span> : null}
           </button>
           {open ? (

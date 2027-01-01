@@ -32,7 +32,7 @@ export function InviteScreen(p: { preview: InvitePreview | null; loading?: boole
           : p.preview ? <button type="button" className="look-button look-button--ink" data-testid="invite-join" onClick={p.onJoin}>{p.resume ? t('common.tryAgain') : t('signin.invite.cta')}</button> : null}
         {notNow}
       </div>
-      {p.preview ? <div className="look-small"><p data-testid="invite-adult-only">{t('signin.invite.adultOnly')}</p>{p.failed ? null : <p>{t('signin.invite.next')}</p>}</div> : null}
+      {p.preview ? <div className="look-fine"><p data-testid="invite-adult-only">{t('signin.invite.adultOnly')}</p>{p.failed ? null : <p>{t('signin.invite.next')}</p>}</div> : null}
     </Outside>
   );
 }

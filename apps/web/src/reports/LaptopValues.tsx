@@ -55,7 +55,7 @@ export function LaptopValues(p: LaptopValuesProps) {
   const row = (v: ListedValue) => {
     const line = lineRowOfListed(v);
     const said = saidValue(v.value, v.unit, words).said;
-    const label = [`${v.name} ${[said.value, said.unit].filter(Boolean).join(' ')}`, state(v), range(v) && `${t('trends.words.reportRange')} ${range(v)}`, ...notes(v)].filter(Boolean).join(', ');
+    const label = [`${v.name} ${[said.value, said.unit].filter(Boolean).join(' ')}`, state(v), range(v) ? [t('trends.words.reportRange'), range(v)].join(' ') : '', ...notes(v)].filter(Boolean).join(', ');
     return (
       <div key={v.id} className="look-row look-val" role="option" aria-selected={v === chosen} tabIndex={v === chosen ? 0 : -1} aria-label={label} data-code={v.id} data-testid={`report-value-${v.id}`} onClick={() => choose(v.id)}>
         <span className="look-val__name"><span data-testid={`report-value-name-${v.id}`}>{short(v)}</span>{notes(v).map((n) => <span key={n}> <span className="look-note look-note--ink2">{n}</span></span>)}</span>

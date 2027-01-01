@@ -57,7 +57,7 @@ describe.each(['standard', 'calm'] as const)('STORY-121 the sidebar (web), %s', 
     const m = await start();
     let tree = await draw(m);
     const b = byTestId(tree, 'account-open')!;
-    expect(b.props['aria-expanded']).toBe(false); expect(words(b)).toBe('O Olive Test your account'); // the O is hidden from a screen reader
+    expect(b.props['aria-expanded']).toBe(false); expect(words(b)).toBe(`${look === 'calm' ? 'O' : 'OT'} Olive Test your account`); // the letters are hidden from a screen reader
     expect(byTestId(tree, 'account-panel')).toBeNull();
     expect(JSON.stringify(textOf(tree))).not.toContain('olive@example.test'); // only in the open panel
     click(tree, 'account-open'); tree = await draw(m);

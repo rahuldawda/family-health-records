@@ -3,24 +3,7 @@
 import { useTranslation } from 'react-i18next';
 import { PALETTE_CHOICES, type ColourMode, type PaletteChoice } from '@fhr/core';
 import { chooseAppearance, useAppearance } from './appearance.ts';
-
-function usePaletteNames(): Record<PaletteChoice, string> {
-  const { t } = useTranslation();
-  return { green: t('appearance.colours.green'), wine: t('appearance.colours.wine'), blue: t('appearance.colours.blue'), graphite: t('appearance.colours.graphite') };
-}
-
-/** A drawn sample of one palette in the mode now in effect: no words, no data, coloured only by the variables of colours.css. */
-function Preview({ palette }: { palette: PaletteChoice }) {
-  return (
-    <svg className="appearance-preview" data-preview={palette} viewBox="0 0 96 56" aria-hidden="true" focusable="false">
-      <rect className="appearance-preview-surface" x="0.5" y="0.5" width="95" height="55" rx="8" />
-      <rect className="appearance-preview-card" x="8" y="8" width="80" height="40" rx="6" />
-      <rect className="appearance-preview-track" x="16" y="21" width="64" height="2" />
-      <rect className="appearance-preview-range" x="32" y="16" width="32" height="12" />
-      <rect className="appearance-preview-pill" x="16" y="34" width="40" height="8" rx="4" />
-    </svg>
-  );
-}
+import { CardSwatch, usePaletteNames } from './look/ColourChoice.tsx';
 
 export function AppearanceGroups() {
   const { t } = useTranslation();
@@ -34,7 +17,7 @@ export function AppearanceGroups() {
         <span>{words}</span>
         {on ? <span className="appearance-selected" aria-hidden="true" data-testid={`appearance-selected-${value}`}>{t('appearance.selected')}</span> : null}
       </span>
-      {preview ? <Preview palette={preview} /> : null}
+      {preview ? <CardSwatch palette={preview} /> : null}
     </label>
   );
   // The live region is there before the message, so a screen reader hears it arrive.

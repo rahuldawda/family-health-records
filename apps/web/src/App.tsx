@@ -42,6 +42,7 @@ import { DisclaimerFooter } from './DisclaimerFooter.tsx';
 import { AboutScreen } from './disclaimer/index.ts';
 import { DisclaimerStep } from './disclaimer/index.ts';
 import { Disclaimer } from './look/Disclaimer.tsx';
+import { LaptopSettings } from './LaptopSettings.tsx';
 import { LICENCES } from './disclaimer/licences.generated.ts';
 import { emergencyIdOf, navigate, personIdOf, reportIdOf, reportPageOf, hasInAppHistory, useRoute } from './router.ts';
 import { ReportHost } from './reports/ReportHost.tsx';
@@ -531,6 +532,8 @@ export function App({ s }: { s: Services }) {
   const calmTab = route === 'review' || route === 'settings' || route === 'settingsPrivacy' || route === 'exportMine' || route === 'exportFamily' || route === 'settingsDelete' || route === 'settingsAbout' || route.startsWith('family') || route === 'report' || route === 'reportPage' ? null : route === 'reports' ? 'reports' : route === 'trends' ? 'trends' : 'home';
   // Calm has exactly three entries and no More: the emergency pages are level-2 pages without the Standard bar (STORY-073 AC1). Standard keeps the bar.
   if (emergencyRoute) return emergencyScreen();
+  // from a person on the Family page to their results, reports or card: the person choice follows, as with the person button
+  const showPerson = (id: string, what: 'home' | 'reports' | 'emergency') => { if (what === 'emergency') { navigate(`/emergency/${id}`); return; } void choice.pick(id); navigate(what === 'home' ? '/' : '/reports'); };
   // from Standard Home, which speaks of one person, straight to that person's card; the list of cards stays one step back (STORY-133)
   const openEmergency = () => { const who = look.mode === 'standard' && choiceState.status === 'ready' ? choice.resolve('home').personId : null; navigate(who ? `/emergency/${who}` : '/emergency'); };
   // A report (DF-3) is a level-2 page: Calm has no frame around it, Standard keeps the bar with Reports current.
@@ -558,8 +561,9 @@ export function App({ s }: { s: Services }) {
   if (route === 'trends') return <UploadHost api={s.family} token={getToken} online={online} look="standard" line={laptop} onBusy={setUploading}>{(entry) => <AppNav account={account} route={route} online={online}><TrendsPage look="standard" laptop={laptop} family={s.family} choice={choice} token={getToken} online={online} addReport={entry} /></AppNav>}</UploadHost>;
   if (route === 'more') return <AppNav account={account} route={route} online={online}><MoreScreen /></AppNav>;
   if (route === 'family' || route === 'familyAdd' || route === 'familyRoles' || route === 'familyTransfer' || route === 'familyInvite' || route === 'familyInvites' || route === 'familyLeave' || route === 'familyRequests' || route === 'activity' || route === 'familyPerson') {
-    return <AppNav account={account} route={route} online={online}><FamilyFlow key={`${route}:${personIdOf(location.pathname) ?? ''}`} sidebar={laptop} personId={personIdOf(location.pathname)} online={online} api={s.family} route={route} token={getToken} /></AppNav>;
+    return <AppNav account={account} route={route} online={online}><FamilyFlow key={`${route}:${personIdOf(location.pathname) ?? ''}`} sidebar={laptop} onShow={laptop ? showPerson : undefined} personId={personIdOf(location.pathname)} online={online} api={s.family} route={route} token={getToken} /></AppNav>;
   }
+  if (route === 'settings' && laptop && look.mode === 'standard') return beside(<LaptopSettings account={account} uiMode={look.mode} onLook={(mode) => { if (mode !== look.mode) void ui.choose(mode); }} />);
   if (route === 'settings') return beside(<SettingsScreen uiMode={look.mode} roleLoading={look.mode === 'calm' && settingsRole === 'loading'} showLeave={look.mode === 'calm' && settingsRole !== null && settingsRole !== 'loading' && settingsRole !== 'owner'} onSignOut={() => void signOut()} />);
   if (route === 'settingsPrivacy') return beside(<PrivacySettingsPage s={s} />);
   if (route === 'settingsAbout') return beside(<AboutPage s={s} look={look.mode} />);
