@@ -7,6 +7,11 @@ export interface ConsentState { familyCanSee: boolean; withdrewBefore: boolean; 
 export type AgreeAgain = 'none' | 'ask' | 'update';
 export interface AgreeAgainResult { decision: AgreeAgain; familyCanSee: boolean; withdrewBefore: boolean }
 
+/** The number for "… people in your family can sign in to this app", or 0 when it is not known. Someone whose agreement does not stand reads only their own row, so their count says nothing. */
+export function knownMemberCount(family: { ok: true; memberships: readonly unknown[] } | { ok: false } | null, state: { familyCanSee: boolean }): number {
+  return state.familyCanSee && family?.ok ? family.memberships.length : 0;
+}
+
 function textState(j: unknown): ConsentTextState | null {
   if (typeof j !== 'object' || j === null) return null;
   const { needs_agreement: needs, app_text: app } = j as Record<string, unknown>;

@@ -11,7 +11,7 @@ export type { RefreshResult, Session, SessionManager, SessionManagerOptions, Ses
 export { signInWithGoogle } from './signin.ts';
 export type { AuthPort, AuthResult, GooglePort, GoogleResult, SignInStatus } from './signin.ts';
 export { createConsentFlow } from './consent-flow.ts';
-export { createAgreeAgainCheck, agreeAgainDecision, parseConsentState, CONSENT_CHECK_TIMEOUT_MS, CONSENT_RECHECK_GAP_MS } from './agree-again.ts';
+export { createAgreeAgainCheck, agreeAgainDecision, knownMemberCount, parseConsentState, CONSENT_CHECK_TIMEOUT_MS, CONSENT_RECHECK_GAP_MS } from './agree-again.ts';
 export type { AgreeAgain, AgreeAgainCheck, AgreeAgainResult, ConsentState, ConsentTextState } from './agree-again.ts';
 export type { ConsentFlow, ConsentResult, ConsentStep, ConsentTextVersions } from './consent-flow.ts';
 export { parseInviteLink, parsePastedInvite } from './invite-link.ts';

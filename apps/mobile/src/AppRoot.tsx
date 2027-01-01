@@ -8,7 +8,7 @@ import Constants from 'expo-constants';
 import { useTranslation } from 'react-i18next';
 import { emergencyDrafts, clearEmergencyDrafts,
   CONSENT_VERSIONS, accountIdFromToken, afterKeep, agreeAgain, keepDeletedAccount, saveAboutReadBack, afterSignIn, heldInviteStep, type HeldInvite, syncGroupMembership, createPersonChoice, createUiMode, personChoicePort, todayInIndia, type UiMode, clearInvite, createAppLock, inviteView, noInvite, openInvite, retryInvite, withPreview, type InviteState, type PreviewValue, decideLockToggleWithReason, joinWithInvite, parseInviteLink, signInWithGoogle,
-  type AppLock, type AuthPort, type SummaryRead, type ConsentRecord, type ConsentResult, type LockExplain, createAgreeAgainCheck, type AgreeAgainCheck, type AgreeAgainResult,
+  type AppLock, type AuthPort, type SummaryRead, type ConsentRecord, type ConsentResult, type LockExplain, createAgreeAgainCheck, knownMemberCount, type AgreeAgainCheck, type AgreeAgainResult,
 } from '@fhr/core';
 import { color } from '@fhr/ui';
 import { log, staleOfflineIds } from '@fhr/core';
@@ -369,7 +369,7 @@ export function AppRoot() {
     if (!signedInRef.current || agreeCheck.current !== check) return; // the session ended meanwhile: its step is not set up for the next one
     const isOwner = !!(fam && fam.ok && fam.memberships.find((m) => m.account_id === accountIdFromToken(tk ?? ''))?.role === 'owner');
     if (c.decision === 'update') setUpdateNeeded({ familyCanSee: c.familyCanSee, isOwner });
-    else setReconsent({ isOwner, memberCount: fam && fam.ok ? fam.memberships.length : 0, familyCanSee: c.familyCanSee, withdrewBefore: c.withdrewBefore, kept: false, busy: false, error: null, seq: 0 });
+    else setReconsent({ isOwner, memberCount: knownMemberCount(fam, c), familyCanSee: c.familyCanSee, withdrewBefore: c.withdrewBefore, kept: false, busy: false, error: null, seq: 0 });
     setScreen('gate');
   }, []);
 
@@ -753,7 +753,7 @@ export function AppRoot() {
       const fam = await familyApi.loadFamilyRows(token).catch(() => null);
       if (run !== enterRun.current) return;
       const isOwner = !!(fam && fam.ok && fam.memberships.find((m) => m.account_id === accountIdFromToken(token ?? ''))?.role === 'owner');
-      setDeletion(null); setReconsent({ isOwner, memberCount: fam && fam.ok ? fam.memberships.length : 0, familyCanSee: false, withdrewBefore: true, kept: true, busy: false, error: null, seq: 0 });
+      setDeletion(null); setReconsent({ isOwner, memberCount: 0, familyCanSee: false, withdrewBefore: true, kept: true, busy: false, error: null, seq: 0 });
     } finally { keeping.current = false; }
   }
   // The person agrees again (CN-1 to CN-3); the server records both consents, then the gate runs as for any sign-in. `consent_missing`: the texts changed, so the check is made again.

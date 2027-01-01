@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { useTranslation } from 'react-i18next';
 import {
   CONSENT_VERSIONS, accountIdFromToken, afterKeep, agreeAgain, keepDeletedAccount, saveAboutReadBack, afterSignIn, createPersonChoice, createUiMode, personChoicePort, clearInvite, joinWithInvite, noInvite, openInvite, retryInvite, withPreview, type InviteState, parsePastedInvite, signInWithGoogle,
-  type AuthPort, type Backend, type DisclaimerAck, type FamilyApi, type SummaryApi, type SummaryRead, type createExportSource, todayInIndia, type ConsentRecord, type ConsentResult, type GooglePort, type JoinStatus, type SessionManager, createAgreeAgainCheck, type AgreeAgainCheck, type AgreeAgainResult,
+  type AuthPort, type Backend, type DisclaimerAck, type FamilyApi, type SummaryApi, type SummaryRead, type createExportSource, todayInIndia, type ConsentRecord, type ConsentResult, type GooglePort, type JoinStatus, type SessionManager, createAgreeAgainCheck, knownMemberCount, type AgreeAgainCheck, type AgreeAgainResult,
 } from '@fhr/core';
 import { AboutYouScreen } from './AboutYouScreen.tsx';
 import { AppNav } from './AppNav.tsx';
@@ -161,7 +161,7 @@ export function App({ s }: { s: Services }) {
     const tk = await s.manager.getAccessToken();
     const fam = tk ? await s.family.loadFamilyRows(tk).catch(() => null) : null;
     if (agreeCheck.current !== check) return; // the session ended meanwhile: its step is not set up for the next one
-    setGate({ k: 'reconsent', memberCount: fam && fam.ok ? fam.memberships.length : 0, familyCanSee: c.familyCanSee, withdrewBefore: c.withdrewBefore, kept: false, busy: false, error: null, seq: 0 });
+    setGate({ k: 'reconsent', memberCount: knownMemberCount(fam, c), familyCanSee: c.familyCanSee, withdrewBefore: c.withdrewBefore, kept: false, busy: false, error: null, seq: 0 });
   }
   // After a failed check: again when the page comes back to the front or the connection returns (at most once a minute, core).
   useEffect(() => {
@@ -376,8 +376,7 @@ export function App({ s }: { s: Services }) {
       const token = await s.manager.getAccessToken();
       const r = token ? await keepDeletedAccount({ cancel: () => s.family.cancelDeletion(token), status: () => s.family.deletionStatus(token) }) : 'failed';
       if (r !== 'ok' || afterKeep() !== 'consent') { setGate((g) => (g.k === 'deletion' ? { ...g, keep: r === 'offline' ? 'offline' : 'failed' } : g)); return; }
-      const fam = await s.family.loadFamilyRows(token ?? '').catch(() => null);
-      setGate({ k: 'reconsent', memberCount: fam && fam.ok ? fam.memberships.length : 0, familyCanSee: false, withdrewBefore: true, kept: true, busy: false, error: null, seq: 0 });
+      setGate({ k: 'reconsent', memberCount: 0, familyCanSee: false, withdrewBefore: true, kept: true, busy: false, error: null, seq: 0 });
     } finally { keeping.current = false; }
   }
   // The person agrees again (CN-1 to CN-3); both consents are recorded by the server, then the gate runs as for any sign-in. `consent_missing`: the texts changed, so the check is made again.
