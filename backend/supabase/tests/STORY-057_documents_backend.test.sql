@@ -20,7 +20,7 @@ select columns_are('public', 'documents', array['id', 'profile_id', 'uploaded_by
 select columns_are('public', 'document_pages', array['document_id', 'page_no', 'text', 'text_source', 'ocr_confidence'], 'STORY-057 the document_pages column list is pinned');
 select columns_are('public', 'lab_values', array['id', 'document_id', 'profile_id', 'page_no', 'bbox', 'raw_text', 'marker_code', 'value_original',
   'unit_original', 'value_normalised', 'unit_normalised', 'ref_range_text', 'ref_low', 'ref_high', 'flag', 'confidence', 'origin', 'verification_status',
-  'verified_by', 'verified_at', 'taken_on', 'source_deleted', 'source_summary', 'version'], 'STORY-057 the lab_values column list is pinned');
+  'verified_by', 'verified_at', 'taken_on', 'source_deleted', 'source_summary', 'version', 'own_test_name', 'printed_name', 'printed_heading', 'wait_reason', 'printed_sample'], 'STORY-057 the lab_values column list is pinned');
 select is((select count(*)::int from pg_class c join pg_namespace n on n.oid = c.relnamespace
             where n.nspname = 'public' and c.relname in ('documents', 'document_pages', 'lab_values') and c.relrowsecurity and c.relforcerowsecurity), 3,
           'STORY-058 cell 13 RLS is enabled and forced on all three new tables');
