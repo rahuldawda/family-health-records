@@ -35,7 +35,7 @@ Tests: sidebar = `apps/web/test/STORY-121.sidebar.test.tsx`; words = `apps/web/t
 - `apps/web/test/STORY-073.calm-shell.test.tsx` (protected) says that the Calm shell has no element with `aria-expanded`. It passes, because it draws the page without a window, as on a phone. On a wide screen there are now two (the button and the account), which the owner asked for; the navigation itself still has exactly three entries.
 - Two other protected browser tests need a change because of the sidebar: `docs/testing/s5-protected-amendments/amend-121-sidebar.mjs` has both (how the large-text test finds the sidebar and asks again after scrolling, and that it measures the word of a tab, not its icon; where the invite test looks for the owner's name).
 - Every word in the sidebar keeps the room it needs in bold, so the sidebar has the same width on every page.
-- Known: in Calm the sidebar now also stands beside two pages with fields, "Values to check" (a row that could not be read) and "Add a person". As in Standard before this story, what is half typed there is gone after another page is opened from the sidebar. "Change this value" is a dialog, so nothing beside it can be pressed.
+- In Calm the sidebar also stands beside two pages with fields, "Values to check" (a row that could not be read) and "Add a person". What is half typed there is kept since STORY-133 (AC29). "Change this value" is a dialog, so nothing beside it can be pressed.
 
 ## Out of scope
 Dropping "More" on wide screens (the owner decides); the steps of adding a report and the pages before Home, which have no sidebar; the sidebar on Android.

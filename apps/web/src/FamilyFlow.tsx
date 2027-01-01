@@ -8,10 +8,11 @@ import {
   type ActivityEntryView, personPage, isDenied, undoFailureReason, noteUndone, noteWithdrawn, withdrawnAfterRead, writeOutcome, type FamilyApi, type FamilyView, type LeaveView, type OpenInviteRow, type WithdrawalPreview, type WithdrawnProfile,
 } from '@fhr/core';
 import { ActivityScreen } from './ActivityScreen.tsx';
-import { AddPersonScreen, type Relationship } from './AddPersonScreen.tsx';
+import { ADD_PERSON_DRAFT, AddPersonScreen, type Relationship } from './AddPersonScreen.tsx';
 import { ChildApprovalDialog } from './ChildApprovalDialog.tsx';
 import { ChildConsentScreen } from './ChildConsentScreen.tsx';
 import { clearEmergencyDrafts } from './emergency/drafts.ts';
+import { clearFormDrafts, dropFormDraft } from './form-drafts.ts';
 import { FamilyScreen } from './FamilyScreen.tsx';
 import { LaptopFamily } from './LaptopFamily.tsx';
 import { InviteCreateScreen, type InviteRole } from './InviteCreateScreen.tsx';
@@ -38,7 +39,7 @@ import { PersonNotAddedScreen } from './PersonNotAddedScreen.tsx';
 /** Names seen on this device in this visit, so a person's page can show the name at once while the rest loads. */
 const knownNames = new Map<string, string>();
 /** Forgets the names when the person signs out, so the next person on this device never sees them. */
-export const clearKnownNames = (): void => { knownNames.clear(); lostLink = false; clearEmergencyDrafts(); }; // every way out of the account calls this
+export const clearKnownNames = (): void => { knownNames.clear(); lostLink = false; clearEmergencyDrafts(); clearFormDrafts(); }; // every way out of the account calls this
 /** An invite was asked for and the answer, with its link, never came: the next page, Open invites, says so (a new address is a new mount, so it cannot be state). */
 let lostLink = false;
 type Draft = { full_name: string; date_of_birth: string; relationship: Relationship };
@@ -220,7 +221,7 @@ export function FamilyFlow(p: FamilyFlowProps) {
     const r = token ? await api.createProfile(token, { groupId: f.groupId, fullName: d.full_name, dateOfBirth: d.date_of_birth, relationship: d.relationship, consent: { ...consent, attested: true } }) : null;
     if (r && !r.ok && r.code === 'consent_outdated') { setBusy('idle'); setNotAdded(d.full_name); return; }
     const o = await outcome(r, added(f, d.full_name));
-    if (o === 'done') toList(); else setBusy(o === 'failed' ? 'failed' : 'idle');
+    if (o === 'done') { dropFormDraft(ADD_PERSON_DRAFT); toList(); } else setBusy(o === 'failed' ? 'failed' : 'idle');
   };
   // Undoing a withdrawal records the agreement again for the same profile (STORY-101 AC10). It carries only the person's id and name, and sends the profile id, the method and the attestation: no other field is read or written.
   const undo = async (id: string, kind: 'adult' | 'child', method: 'oral' | 'signed_form' | 'button') => {

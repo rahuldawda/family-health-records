@@ -1,6 +1,7 @@
 import { useMemo, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { allowedUnits, cleanTyped, hasSign, signChoices, splitSign, ungrouped, markerDictionary, validateChange, type ReviewState, type ReviewStore, type ReviewValue, type ValueSign } from '@fhr/core';
+import { dropFormDraft, useFormDraft } from '../form-drafts.ts';
 import { signId, signWord } from '../corrections/words.ts';
 import { ValueFrame } from './Frame.tsx';
 import { SaveNotices, Snack } from './Notices.tsx';
@@ -20,15 +21,13 @@ export function UnreadableRow(p: {
 }) {
   const { t } = useTranslation();
   const [, setPic] = useState<'loading' | 'ready' | 'failed'>('loading');
-  const [query, setQuery] = useState('');
-  const [chosen, setChosen] = useState<Option | null>(null);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
   // the sign and the number are two fields (OD-037): the number field never holds the sign
   const stored = p.value.valueOriginal ?? '';
-  const [value, setValue] = useState(() => splitSign(stored).number);
-  const [sign, setSign] = useState<ValueSign>(() => splitSign(stored).sign);
-  const [unit, setUnit] = useState('');
+  // kept while another page is open, until it is saved or is no test result (form-drafts.ts)
+  const draft = `unreadable:${p.value.id}`;
+  const [{ query, chosen, value, sign, unit }, set] = useFormDraft<{ query: string; chosen: Option | null; value: string; sign: ValueSign; unit: string }>(draft, () => ({ query: '', chosen: null, value: splitSign(stored).number, sign: splitSign(stored).sign, unit: '' }));
   const [error, setError] = useState<'number' | 'numberOnly' | 'unit' | 'test' | null>(null);
   const q = query.trim().toLowerCase();
   const matches = useMemo(() => (q === '' ? [] : OPTIONS.filter((o) => o.hay.includes(q)).slice(0, 30)), [q]);
@@ -36,7 +35,7 @@ export function UnreadableRow(p: {
   const refused = p.state.problem === 'refused';
   const may = p.canAnswer && !refused;
   const blocked = !p.online || p.state.saving;
-  const choose = (o: Option) => { setChosen(o); setQuery(o.name); setOpen(false); setUnit(allowedUnits(o.code)[0] ?? ''); setError(null); };
+  const choose = (o: Option) => { set({ chosen: o, query: o.name, unit: allowedUnits(o.code)[0] ?? '' }); setOpen(false); setError(null); };
   const key = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'ArrowDown') { e.preventDefault(); setOpen(true); setActive((i) => Math.min(matches.length - 1, i + 1)); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); setActive((i) => Math.max(0, i - 1)); }
@@ -48,7 +47,7 @@ export function UnreadableRow(p: {
     const check = validateChange({ markerCode: chosen?.code ?? null, value: ungrouped(value), unit });
     if (!check.ok) { setError(check.messageKey === 'review.change.number' ? 'number' : check.messageKey === 'review.change.test' ? 'test' : 'unit'); return; }
     setError(null);
-    await p.store.change({ value, sign, unit: check.unit, markerCode: chosen?.code });
+    if (await p.store.change({ value, sign, unit: check.unit, markerCode: chosen?.code })) dropFormDraft(draft);
   };
   const fieldError = error === 'number' || error === 'numberOnly' || p.state.problem === 'field';
   return (
@@ -61,7 +60,7 @@ export function UnreadableRow(p: {
             <label className="field-label" htmlFor="unreadable-test">{t('review.unread.test')}</label>
             <input id="unreadable-test" data-testid="unreadable-test" className="field" type="text" role="combobox" aria-expanded={open && matches.length > 0} aria-controls="unreadable-test-list" aria-autocomplete="list" aria-activedescendant={open && matches[active] ? `unreadable-test-option-${matches[active].code}` : undefined}
               autoComplete="off" spellCheck={false} value={query} onKeyDown={key} aria-invalid={error === 'test' || undefined}
-              onChange={(e) => { setQuery(cleanTyped(e.target.value)); setChosen(null); setOpen(true); setActive(0); setError(null); }} />
+              onChange={(e) => { set({ query: cleanTyped(e.target.value), chosen: null }); setOpen(true); setActive(0); setError(null); }} />
             {open && q !== '' ? (
               <ul id="unreadable-test-list" role="listbox" className="review-listbox" aria-label={t('review.unread.test')}>
                 {matches.length === 0 ? <li role="presentation" className="note">{t('review.unread.noMatch')}</li> : matches.map((o, i) => (
@@ -72,14 +71,14 @@ export function UnreadableRow(p: {
             {error === 'test' ? <p className="error-text" role="alert">{t('review.change.test')}</p> : null}
             <label className="field-label" htmlFor="unreadable-value">{t('review.change.value')}</label>
             <input id="unreadable-value" data-testid="unreadable-value" className="field" type="text" inputMode="decimal" autoComplete="off" spellCheck={false} value={value} aria-invalid={fieldError || undefined}
-              onChange={(e) => { setValue(cleanTyped(e.target.value)); setError(null); }} />
+              onChange={(e) => { set({ value: cleanTyped(e.target.value) }); setError(null); }} />
             {fieldError ? <p className="error-text" role="alert" data-testid="unreadable-value-error">{error === 'numberOnly' ? t('changes.numberOnly') : t('review.change.number')}</p> : null}
             <label className="field-label" htmlFor="unreadable-sign">{t('changes.sign.label')}</label>
-      <select id="unreadable-sign" data-testid="unreadable-sign" className="field" value={sign} onChange={(e) => { setSign(e.target.value as ValueSign); setError(null); }}>
+      <select id="unreadable-sign" data-testid="unreadable-sign" className="field" value={sign} onChange={(e) => { set({ sign: e.target.value as ValueSign }); setError(null); }}>
         {signChoices(stored).map((s) => <option key={s} value={s} data-testid={`unreadable-sign-${signId(s)}`}>{signWord(t, s)}</option>)}
       </select>
       <label className="field-label" htmlFor="unreadable-unit">{t('review.change.unit')}</label>
-            <select id="unreadable-unit" data-testid="unreadable-unit" className="field" value={unit} onChange={(e) => { setUnit(e.target.value); setError(null); }}>
+            <select id="unreadable-unit" data-testid="unreadable-unit" className="field" value={unit} onChange={(e) => { set({ unit: e.target.value }); setError(null); }}>
               {units.map((u) => <option key={u} value={u}>{u}</option>)}
             </select>
             {error === 'unit' ? <p className="error-text" role="alert" data-testid="unreadable-unit-error">{t('review.change.unitMismatch', { test: chosen?.name ?? '' })}</p> : null}
@@ -91,7 +90,7 @@ export function UnreadableRow(p: {
         {may ? (
             <div className="review-actions">
               <button type="button" className="btn btn-outlined" data-testid="unreadable-skip" onClick={() => p.store.skip()}>{t('review.unread.skip')}</button>
-              <MoreMenu buttonId="unreadable-more" disabled={blocked} onNotResult={() => p.store.answer('notResult')} />
+              <MoreMenu buttonId="unreadable-more" disabled={blocked} onNotResult={() => { dropFormDraft(draft); p.store.answer('notResult'); }} />
             </div>
         ) : null}
       </ValueFrame>

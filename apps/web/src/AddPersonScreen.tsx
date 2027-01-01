@@ -2,10 +2,14 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { checkDateOfBirth, type DateOfBirthInput } from '@fhr/core';
 import { DateFields } from './DateFields.tsx';
+import { dropFormDraft, useFormDraft } from './form-drafts.ts';
 import { PageTitle } from './Heading.tsx';
 
 export type Relationship = 'parent' | 'spouse_or_partner' | 'child' | 'sibling' | 'grandparent' | 'other';
 const RELATIONSHIPS: Relationship[] = ['parent', 'spouse_or_partner', 'child', 'sibling', 'grandparent', 'other'];
+
+/** What is typed here stays while another page is open, until the person is added or "Back" gives it up (form-drafts.ts). */
+export const ADD_PERSON_DRAFT = 'add-person';
 
 export interface AddPersonScreenProps {
   initialName?: string;
@@ -23,9 +27,7 @@ export interface AddPersonScreenProps {
 /** FS-3 Add a person: name, date of birth, relationship. Saves nothing. */
 export function AddPersonScreen(p: AddPersonScreenProps) {
   const { t } = useTranslation();
-  const [name, setName] = useState(p.initialName ?? '');
-  const [date, setDate] = useState<DateOfBirthInput>(p.initialDate ?? { day: '', month: '', year: '' });
-  const [rel, setRel] = useState<Relationship | ''>(p.relationship ?? '');
+  const [{ name, date, rel }, set] = useFormDraft<{ name: string; date: DateOfBirthInput; rel: Relationship | '' }>(ADD_PERSON_DRAFT, () => ({ name: p.initialName ?? '', date: p.initialDate ?? { day: '', month: '', year: '' }, rel: p.relationship ?? '' }));
   const [tried, setTried] = useState(false);
   const online = p.online ?? true;
   const filled = date.day.trim() !== '' && date.month.trim() !== '' && date.year.trim() !== '';
@@ -49,10 +51,10 @@ export function AddPersonScreen(p: AddPersonScreenProps) {
     <main className="page">
       <PageTitle testId="add-title">{t('family.add.title')}</PageTitle>
       <label className="field-label" htmlFor="add-name-input">{t('family.add.name')}</label>
-      <input id="add-name-input" data-testid="add-name" className="field" type="text" autoComplete="off" value={name} aria-invalid={nameInvalid ? true : undefined} aria-describedby={nameInvalid ? 'add-error-text' : undefined} onChange={(e) => setName(e.target.value)} />
-      <DateFields prefix="add" value={date} onChange={setDate} invalid={invalid} errorId="add-error-text" />
+      <input id="add-name-input" data-testid="add-name" className="field" type="text" autoComplete="off" value={name} aria-invalid={nameInvalid ? true : undefined} aria-describedby={nameInvalid ? 'add-error-text' : undefined} onChange={(e) => set({ name: e.target.value })} />
+      <DateFields prefix="add" value={date} onChange={(d) => set({ date: d })} invalid={invalid} errorId="add-error-text" />
       <label className="field-label" htmlFor="add-relationship-input">{t('family.add.relationship')}</label>
-      <select id="add-relationship-input" data-testid="add-relationship" className="field" value={rel} onChange={(e) => setRel(e.target.value as Relationship | '')}>
+      <select id="add-relationship-input" data-testid="add-relationship" className="field" value={rel} onChange={(e) => set({ rel: e.target.value as Relationship | '' })}>
         <option value="">{t('family.add.reason.relationship')}</option>
         {RELATIONSHIPS.map((r) => <option key={r} value={r}>{{
           parent: t('family.add.rel.parent'), spouse_or_partner: t('family.add.rel.spouse_or_partner'), child: t('family.add.rel.child'),
@@ -63,7 +65,7 @@ export function AddPersonScreen(p: AddPersonScreenProps) {
       {error ? <p id="add-error-text" className="error-text" role="alert" data-testid="add-error">{error}</p> : null}
       {reason ? <p id="add-reason-text" className="note" data-testid="add-reason">{reason}</p> : null}
       <button type="button" className="btn btn-primary" data-testid="add-continue" aria-disabled={reason !== null} aria-describedby={reason ? 'add-reason-text' : undefined} onClick={press}>{t('common.continue')}</button>
-      <button type="button" className="btn btn-text" onClick={p.onBack}>{t('common.back')}</button>
+      <button type="button" className="btn btn-text" onClick={() => { dropFormDraft(ADD_PERSON_DRAFT); p.onBack(); }}>{t('common.back')}</button>
     </main>
   );
 }

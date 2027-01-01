@@ -39,6 +39,7 @@ Tests: core = `packages/core/test/STORY-133.*.test.ts`; web = `apps/web/test/STO
 26. **One report on a phone** has the ways to its pages, then its values as the same rows. A press on a value shows "See on report" and, where allowed, "Correct" under it. *(web; browser)*
 27. **The bar at the bottom** is Home, Reports, Add, Trends, Family. "Add" opens "Add a report" from every page that has the bar; a viewer has no "Add". Settings and Activity stand behind the name on Home; Settings also behind your initials on Family. There is no "More". *(web; browser)*
 28. **Large text and narrow phones.** At 320 px and at 200% text nothing is cut and no page scrolls sideways; from about 1.3 times the text size the name of a row has a line of its own. Every control is at least 48 px high. *(browser)*
+29. **Half-typed forms stay. Given** something typed in "Add a person" or for a row that could not be read, **when** another page is opened from the sidebar, **then** it is still there on return. It is in memory only and ends with Save, "Back" in "Add a person", "Not a test result", and every sign-out. *(web)*
 
 ## Notes for the builders
 - The paper is asked for as soon as a report is opened on a laptop, so Activity says "opened" then, not only after "See on report". It is one of the 300 links an hour a person may use; the pages after the first ask for none.
