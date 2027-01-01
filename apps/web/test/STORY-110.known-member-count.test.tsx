@@ -30,9 +30,10 @@ describe('STORY-110 the number of people on the family consent screen (web)', ()
     expect(words.filter((w) => String(w).startsWith('consent.family.count'))).toEqual([]);
     expect(words).toEqual(expect.arrayContaining(['consent.family.body', 'consent.family.leave', 'consent.family.withdraw']));
   });
-  it('STORY-110 the app never counts the rows itself for this screen', () => {
+  it('STORY-110 a person who agrees again is told no number: the rows they may read leave out members whose agreement does not stand right now', () => {
     const src = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
-    expect(src).toContain('memberCount: knownMemberCount(fam, c)');
-    expect(src).not.toMatch(/memberCount: fam\b/);
+    const counts = [...src.matchAll(/<ConsentFlowScreen\b[^\n]*(?:\n[^\n]*){0,2}?memberCount=\{([^}]*)\}/g)].map((m) => m[1]!.replace(/\/\*.*?\*\//g, '').trim());
+    expect(counts).toEqual(['preview.preview.memberCount', '0']); // the join path (counted by the server), then "agree again"
+    expect(src).not.toMatch(/memberCount: (?!r\.memberCount|x\.memberCount)/); // only the answer of the invite is ever passed on
   });
 });

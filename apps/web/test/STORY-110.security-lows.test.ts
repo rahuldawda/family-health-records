@@ -6,7 +6,11 @@ const app = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
 
 describe('STORY-110 AC1 a late answer of an ended session (web)', () => {
   it('STORY-110 AC1 the step is not set up once the check that asked for it is gone (signed out, or signed in anew)', () => {
-    const body = app.slice(app.indexOf('async function showAgreeAgain'), app.indexOf('async function showAgreeAgain') + 1100);
-    expect(body).toMatch(/const check = agreeCheck\.current;[\s\S]*await [\s\S]*await [\s\S]*if \(agreeCheck\.current !== check\) return;[^\n]*\n\s*setGate\(\{ k: 'reconsent'/);
+    // nothing is waited for between the last look at the session and the step, so no late answer can arrive in between
+    const body = /\n {2}function showAgreeAgain\([\s\S]*?\n {2}\}\n/.exec(app)?.[0] ?? '';
+    expect(body).toContain("setGate({ k: 'reconsent'");
+    expect(body).not.toMatch(/await|\.then\(/);
+    expect(app).toMatch(/if \(!live\) return;\n\s*if \(c && c\.decision !== 'none'\) showAgreeAgain\(c\);/);
+    expect(app).toMatch(/if \(!askLater \|\| auth !== 'in' \|\| gate\.k !== 'ok'[^\n]*\) return;\n\s*setAskLater\(null\);[^\n]*\n\s*showAgreeAgain\(askLater\);/);
   });
 });

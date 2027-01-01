@@ -49,7 +49,7 @@
     "notSavedYetHelp": "Connect to the internet once and open it, then it will work without internet.",
     "damaged": "This card could not be opened from your phone. Connect to the internet and try again.",
     "couldNotSave": "This card could not be saved on your phone. It will not open without internet.",
-    "c7Body": "This card shows your blood group, allergies, conditions, medicines and one contact person. Anyone holding your unlocked phone can open it. It is saved on your phone so it works without internet. The saved copy is locked, and the app removes it when you sign out or leave the family.",
+    "c7Body": "This card shows your blood group, allergies, conditions, medicines and one contact person. Your own card, and the cards of people you look after, are saved on your phone so they work without internet. Anyone holding your unlocked phone may be able to open them. The saved copy is locked, and the app removes it when you sign out.",
     "webOffline": "The emergency card needs a connection. Connect to the internet and try again.",
     "webC7Body": "This card shows your blood group, allergies, conditions, medicines and one contact person. Everyone in your family can see it. It needs a connection to open, and nothing of it is kept after you close this page.",
     "saveUnsure": "This may not be saved. Check your internet, then press Save again.",

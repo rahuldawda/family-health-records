@@ -66,7 +66,7 @@ Defined in `documents-filters-search.md`; rows have "To check" chip, "Unverified
 | Error | Save fails: "We could not save. Your answer is kept. Try again." (the value stays on screen). Picture fails: above. List fails: `common.loadFailed` with "Try again" |
 | Offline | Banner `w.common.offlineBanner`. Values already on screen stay readable; "Yes, it matches", "No, change it", "Save value" show "Needs a connection" and are disabled (saves made offline are not supported, ADR-006 item 5; the web stores nothing). The picture is not fetched offline: "Needs a connection" in its place |
 | Locked | Not applicable (no web app lock; calm-mode.md W-5) |
-| No permission | Owner and Caregiver: any person. Member: own person only. Viewer, and Member on another person: values and picture visible, no "Yes, it matches", "No, change it", More, "Matches the paper" controls (not rendered); the line "Only the owner, a caregiver or <name> can check these" |
+| No permission | Owner and Caregiver: any person. Member: own person only. Viewer, and Member on another person: values and picture visible, no "Yes, it matches", "No, change it", More, "Matches the paper" controls (not rendered); the line "The owner and caregivers can check these. Members can check their own." |
 
 ## Calm Mode on web
 One value per page at every width; the layout is the 360 one even at 1280 (single column, centred 44rem), because side-by-side is more to take in for the first-time 70-year-old. Picture at least 12rem high; `type.calm.value` 44 px; buttons "Yes, it matches" and "No, change it" 64 px; "Not a test result" and "Skip for now" under "More". The words "Unverified" and "Suggested by on-device AI - please check" stay.

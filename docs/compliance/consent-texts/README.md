@@ -58,4 +58,4 @@ One purpose is stated that the app only partly helps with: "show them to a docto
 
 ## Status of the drafts
 
-No file holds a placeholder. The owner approved the words on 25 Dec 2026 (OD-045) and the changed ones on 1 Jan 2027 (OD-048, OD-049). None of the four is signed off (1 Jan 2027). Nobody had agreed to the versions of 25 Dec (nothing was published for real use), so their files were replaced; they are in git history.
+No file holds a placeholder. The owner approved the words on 25 Dec 2026 (OD-045) and the changed ones on 1 Jan 2027 (OD-048, OD-049, OD-051). None of the four is signed off (1 Jan 2027). Nobody had agreed to the versions of 25 Dec (nothing was published for real use), so their files were replaced; they are in git history. The same holds for `privacy-5a0eaba0` and `family-dfeb4538` of 1 Jan 2027, in which one more sentence each was corrected (OD-051).

@@ -23,7 +23,7 @@
     "sameSize": "File size: {{size}}. It stays about the same.",
     "sizeMb": "{{n}} MB",
     "sizeKb": "{{n}} KB",
-    "notOptimised": "It will be saved as it was. We could not make this file smaller.",
+    "notOptimised": "It will be saved, but we could not make this file smaller.",
     "notOptimisedChip": "Not optimised",
     "photosAsIs": "Saved at its original size.",
     "noOcrYet": "The app cannot read photos and scans yet. It will be saved.",
@@ -42,7 +42,7 @@
     "unsupportedType": "This file type can't be added. Use PDF or a photo.",
     "heic": "This photo is in a format the app cannot add (HEIC, from an iPhone). Share it again as a JPEG, or take a screenshot of it, then add that.",
     "folder": "Folders can't be added. Choose the files inside.",
-    "notAllowed": "Only the owner, a caregiver or the person themselves can add reports.",
+    "notAllowed": "The owner and caregivers can add reports for anyone. Members can add their own.",
     "pageUnavailable": "This page cannot be shown.",
     "refused": {
       "cannotOpen": "We could not open this file. Choose another file, or ask for a new copy of the report.",
@@ -147,7 +147,7 @@
       "hintPhone": "For example 5.3.2019"
     },
     "entryOffline": "Needs a connection. Try again when you are online.",
-    "personOnlyOwner": "Only the owner or a caregiver can add reports for {{name}}.",
+    "personOnlyOwner": "The owner and caregivers can add reports for {{name}}.",
     "saveUnsure": "This report may not be saved yet. Stay on this screen, check your internet, then press Save report again.",
     "droppedUnsure": "The report you were adding may not be saved. Look in Reports before you add it again.",
     "typeIcon": {

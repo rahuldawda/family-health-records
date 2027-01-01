@@ -14,7 +14,7 @@ In this app, everyone in your family can see every person's details, reports, te
 Owner
 
 ## consent.role.owner.meaning
-Sees and manages everything, and can save a copy of everything the family can see to an offline drive.
+Sees and manages everything, and can save a copy of the family's records to an offline drive.
 
 ## consent.role.caregiver.name
 Caregiver

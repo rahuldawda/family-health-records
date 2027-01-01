@@ -17,7 +17,7 @@ export interface ExportScreenProps {
   onBack: () => void;
 }
 
-/** CN-6 Download my data (scope "mine") and SC-6 Export everything I can see (scope "family"), web. Words, not colour or motion, carry every state. */
+/** CN-6 Download my data (scope "mine") and SC-6 Export the family's records (scope "family"), web. Words, not colour or motion, carry every state. */
 export function ExportScreen({ scope, view, online, lastExport, lastFailed, bufferWarning, onStart, onBack }: ExportScreenProps) {
   const { t } = useTranslation();
   const running = view.k === 'running';

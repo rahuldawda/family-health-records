@@ -157,7 +157,7 @@ The words are the same in Standard and Calm.
 |---|---|---|---|
 | Android, no saved reports were removed from the phone (for example in About you) | `signin-signed-out` | `signin.status.signedOut` | You have been signed out. Please sign in again. |
 | Android, saved reports were removed from the phone | `signin-signed-out` | `signin.again.wiped` (approved with SI-5, new in the catalogue) | Please sign in again. For your safety, the reports saved on this phone were removed. They come back when you sign in. |
-| Web, always, also in About you | `signin-signed-out` | `signin.status.again` (exists) | Please sign in again. Nothing is saved in this browser. |
+| Web, always, also in About you | `signin-signed-out` | `signin.status.again` (exists) | Please sign in again. Nothing about your records is saved in this browser. |
 
 - One of the three, never two. The web needs no `signedOut` text.
 - **Place:** directly under the title, above the first paragraph. At 200% text it would be off screen under the three paragraphs.
