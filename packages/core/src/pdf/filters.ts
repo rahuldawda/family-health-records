@@ -37,16 +37,35 @@ export function setPacking(dict: PDFDict, filter: string, parms?: PDFObject): vo
 
 /** Flate with a predictor (rows of pixels written as differences). */
 export const predicted = (o: PDFObject | undefined): boolean => { const n = o instanceof PDFDict ? o.lookup(PDFName.of('Predictor')) : undefined; return n instanceof PDFNumber && n.asNumber() > 1; };
+/** ASCII85, read as the library reads it (blanks are skipped, `~` or the end stops it, other characters are not checked), but several times faster. */
+async function fromAscii85(b: Uint8Array, pace: Pace): Promise<Uint8Array> {
+  let zeros = 0; const stop = b.indexOf(0x7e); const n = stop < 0 ? b.length : stop;
+  for (let i = b.indexOf(0x7a); i >= 0 && i < n; i = b.indexOf(0x7a, i + 1)) zeros++;
+  const out = new Uint8Array(Math.ceil(n * 4 / 5) + 4 * zeros + 4); let at = 0; let have = 0; let v = 0;
+  for (let i = 0; i < n;) {
+    await pace();
+    for (const end = Math.min(n, i + 0x40000); i < end; i++) {
+      const c = b[i]!;
+      if (c <= 32 && (c === 32 || c === 10 || c === 13 || c === 9)) continue;
+      if (have < 4) { if (c === 0x7a && have === 0) at += 4; else { v = (v * 85 + c - 33) | 0; have++; } continue; }
+      const word = (v * 85 + c - 33) >>> 0; // the fifth character: only here the number can be more than 32 bits hold
+      out[at] = word >>> 24; out[at + 1] = word >>> 16; out[at + 2] = word >>> 8; out[at + 3] = word; at += 4; have = 0; v = 0;
+    }
+  }
+  if (have > 0) { let word = v; for (let k = have; k < 5; k++) word = word * 85 + 84; for (let k = 0; k < have - 1; k++) out[at++] = (word >>> 0) >>> (24 - 8 * k); }
+  return out.subarray(0, at);
+}
 /**
  * Takes the filters off, the outermost first; `charge` is told of every byte that comes out and throws when it is enough. `damaged`: a fault was met, and the bytes are those before it. null: a filter that is not known
- * here (or Flate with a predictor, which nobody uses on text or on a picture that is packed already), or nothing came out.
+ * here (or Flate with a predictor, which nobody uses on text or on a picture that is packed already), or nothing came out. `once`: this stream of the file is unpacked here and not again and again, so ASCII85 and hex,
+ * which make data smaller, are only counted where they grow.
  */
-export async function unpack(packed: readonly string[], parms: readonly (PDFObject | undefined)[], raw: Uint8Array, charge: (n: number) => void, pace: Pace): Promise<{ bytes: Uint8Array; damaged: boolean } | null> {
+export async function unpack(packed: readonly string[], parms: readonly (PDFObject | undefined)[], raw: Uint8Array, charge: (n: number) => void, pace: Pace, once = false): Promise<{ bytes: Uint8Array; damaged: boolean } | null> {
   let bytes = raw; let damaged = false;
   for (const [i, filter] of packed.entries()) {
     let chunks: Uint8Array[] = []; let stop: unknown = null;
-    const take = (c: Uint8Array): void => { try { charge(c.length); } catch (e) { stop = e; throw e; } chunks.push(c); };
-    const inflate = async (step: number): Promise<void> => { const z = new Unzlib(take); for (let o = 0; o < bytes.length; o += step) { z.push(bytes.subarray(o, o + step), o + step >= bytes.length); await pace(); } };
+    const take = (c: Uint8Array, count = c.length): void => { try { charge(count); } catch (e) { stop = e; throw e; } chunks.push(c); };
+    const inflate = async (step: number): Promise<void> => { const z = new Unzlib((c) => { take(c); }); for (let o = 0; o < bytes.length; o += step) { z.push(bytes.subarray(o, o + step), o + step >= bytes.length); await pace(); } };
     if (predicted(parms[i])) return null;
     if (filter === 'FlateDecode') {
       try { await inflate(INFLATE_STEP); } catch {
@@ -54,14 +73,16 @@ export async function unpack(packed: readonly string[], parms: readonly (PDFObje
         await pace(); damaged = true; chunks = [];
         try { await inflate(SMALL_STEP); } catch { if (stop) throw stop; await pace(); }
       }
-    } else if (filter === 'LZWDecode' || filter === 'ASCII85Decode' || filter === 'ASCIIHexDecode' || filter === 'RunLengthDecode') {
+    } else if (filter === 'ASCII85Decode') {
+      const c = await fromAscii85(bytes, pace); if (c.length > 0) take(c, once ? Math.max(0, c.length - bytes.length) : c.length);
+    } else if (filter === 'LZWDecode' || filter === 'ASCIIHexDecode' || filter === 'RunLengthDecode') {
       const dict = PDFContext.create().obj({ Filter: filter }); const own = parms[i]; if (own instanceof PDFDict) dict.set(PDFName.of('DecodeParms'), own);
-      const from = decodePDFRawStream(PDFRawStream.of(dict, bytes));
+      const from = decodePDFRawStream(PDFRawStream.of(dict, bytes)); let free = once && filter === 'ASCIIHexDecode' ? bytes.length : 0;
       for (;;) {
         let c: Uint8Array;
         try { c = Uint8Array.from(from.getBytes(BYTES_PER_STEP)); } catch { damaged = true; break; }
         if (c.length === 0) break;
-        take(c); await pace();
+        take(c, Math.max(0, c.length - free)); free = Math.max(0, free - c.length); await pace();
       }
     } else return null;
     if (chunks.length === 0 && bytes.length > 0) return null;

@@ -37,7 +37,7 @@ export function skipObject(buf: Uint8Array, i: number): number {
   }
   return -1;
 }
-function skipString(buf: Uint8Array, i: number): number {
+export function skipString(buf: Uint8Array, i: number): number {
   const n = buf.length; let depth = 0;
   while (i < n) {
     const c = buf[i]!;
