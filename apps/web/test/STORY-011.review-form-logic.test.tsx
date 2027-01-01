@@ -23,7 +23,7 @@ describe('STORY-011 AC5 AC7 the first render', () => {
   });
   it('STORY-011 AC5 Standard: type chip, the three suggested words, lab and doctor; Save is enabled with no banner when nobody else is named', () => {
     const h = view({ suggestions: { ...S, namedId: null } });
-    for (const id of ['upload-type-chip', 'upload-type-suggested', 'upload-type-help', 'upload-suggest', 'upload-date-day', 'upload-date-suggested', 'upload-lab-suggested', 'upload-doctor-suggested', 'upload-lab', 'upload-doctor']) expect(tag(h, id), id).not.toBeNull();
+    for (const id of ['upload-type-chip', 'upload-type-suggested', 'upload-suggest', 'upload-date-day', 'upload-date-suggested', 'upload-lab-suggested', 'upload-doctor-suggested', 'upload-lab', 'upload-doctor']) expect(tag(h, id), id).not.toBeNull();
     expect(tag(h, 'upload-name-banner')).toBeNull(); expect(tag(h, 'upload-save')).not.toContain('aria-disabled');
   });
   it('STORY-011 AC5 empty: no Suggested word on the fields; the type is Other with its word', () => {
@@ -35,7 +35,7 @@ describe('STORY-011 AC5 AC7 the first render', () => {
     const h = view({}, 'calm');
     for (const id of ['upload-type-chip', 'upload-lab', 'upload-doctor']) expect(tag(h, id), id).toBeNull();
     for (const id of ['upload-date-line', 'upload-date-change', 'upload-person-change', 'upload-name-banner']) expect(tag(h, id), id).not.toBeNull();
-    expect(h).toContain('Date of report: 5 Mar 2019');
+    expect(h).toContain('Report date: 5 Mar 2019');
   });
   it('STORY-008 AC3 Calm: the type question shows only for Other or a failed suggester', () => {
     expect(tag(view({}, 'calm'), 'upload-type-question')).toBeNull();

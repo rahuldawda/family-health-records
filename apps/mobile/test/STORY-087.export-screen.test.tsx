@@ -52,11 +52,20 @@ describe('STORY-087 CN-6 and SC-6 export screen (Android)', () => {
   it('STORY-087 SC-6 the quarterly line', () => {
     expect(render({ scope: 'family', lastExport: new Date(Date.now() - 100 * 86_400_000).toISOString() })).toContain('It has been 3 months. Time for a new export.');
   });
-  it('STORY-087 partial: saved, but N reports could not be added, with the retry sentence; failed uses plain words', () => {
+  /** What is read on the screen: no attributes, such as the button's accessibility label. */
+  const words = (html: string) => html.replace(/<[^>]*>/g, ' ');
+  it('STORY-087 partial: the notice says how many reports are missing and where the file is; failed says what happened; "Try again" is said once, on the button', () => {
     const p = render({ view: { k: 'done', files: 2, missing: 2 } });
-    expect(p).toContain('Saved, but 2 reports could not be added. The rest is in your file.');
-    expect(p).toContain('Try again to make a new file with all of them.');
+    expect(p).toContain('Saved, but 2 reports are missing');
+    expect(p).toContain('It is in the folder you chose.');
+    expect(p).not.toContain('Saved.');
+    expect(words(p).match(/Try again/g)).toHaveLength(1);
     expect(p).toMatch(/data-testid="export-retry"/);
-    expect(render({ view: { k: 'failed', code: 'failed' } })).toContain('We could not finish. Nothing was saved. Try again.');
+    for (const code of ['failed', 'log_failed'] as const) {
+      const f = render({ view: { k: 'failed', code } });
+      expect(f).toContain('We could not finish');
+      expect(f).toContain('Nothing was saved.');
+      expect(words(f).match(/Try again/g)).toHaveLength(1);
+    }
   });
 });

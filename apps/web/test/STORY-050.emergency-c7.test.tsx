@@ -13,10 +13,10 @@ const noop = () => {};
 const props = { card: emptyCard(), canEdit: true, online: true, status: 'idle' as const, onAdd: noop, onEdit: noop, onChange: noop, onSave: noop, onCancel: noop };
 
 describe('STORY-050 compliance 1: what the person is told about the contact', () => {
-  it('STORY-050 C7 the form says everyone in the family can see the contact and that the contact can ask for removal', () => {
+  it('STORY-050 C7 the form says that the contact can ask for removal; that everyone in the family can see it is said before the first card, not again on the web', () => {
     const html = render(<EditEmergencyCard {...props} editing />);
-    expect(html).toContain('Everyone in your family can see this contact, as they see the rest of your card.');
-    expect(html).toContain('The contact can ask us to remove their number. They can write to the grievance contact named in the privacy policy.');
+    expect(html).not.toContain('Everyone in your family can see this contact');
+    expect(html).toContain('The contact can ask us to remove their number. They can write to the app administrator named in the privacy policy.');
   });
   it('STORY-050 C7 the notes belong to the form: the read-only card does not repeat them', () => {
     expect(render(<EditEmergencyCard {...props} editing={false} />)).not.toContain('Everyone in your family');
@@ -59,12 +59,12 @@ describe('STORY-050 review fixes (web): offline Save, headings, wrapping, the ad
   });
   it('STORY-050 headings: every section of the read-only card is a heading', () => {
     const html = render(<EditEmergencyCard {...props} card={{ ...emptyCard(), allergies: ['Penicillin'] }} editing={false} />);
-    for (const label of ['Blood group', 'Allergies', 'Conditions', 'Medicines', 'Relationship', 'Phone number']) expect(html, label).toContain(`<h2 class="ec-label">${label}</h2>`);
+    for (const label of ['Blood group', 'Allergies', 'Conditions', 'Medicines', 'Relationship', 'Phone']) expect(html, label).toContain(`<h2 class="ec-label">${label}</h2>`);
   });
-  it('STORY-050 the list boxes are named by the visible heading, and the medicine hint says one at a time', () => {
+  it('STORY-050 the list boxes are named by the visible heading, and nothing explains what "Add medicine" says', () => {
     const html = render(<EditEmergencyCard {...props} editing />);
     expect(/<input[^>]*data-testid="ec-input-allergy"[^>]*>/.exec(html)![0]).toContain('aria-labelledby="ec-label-allergy"');
-    expect(html).toContain('Add one medicine at a time.');
+    expect(html).not.toContain('one medicine at a time'); expect(html).toContain('Add medicine');
   });
   it('STORY-050 the empty-card button is named "Add emergency card" for a screen reader and says "Add"', () => {
     const html = render(<EditEmergencyCard {...props} card={null} editing={false} />);

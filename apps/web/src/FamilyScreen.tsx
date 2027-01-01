@@ -49,7 +49,7 @@ export function FamilyScreen(p: FamilyScreenProps) {
                 <strong>{x.name}</strong>{x.isYou ? <> {t('family.list.you')}</> : null}
                 <span className="note"> {t('family.list.age', { age: x.age })}</span>
                 <br />
-                <span className="chip">{x.hasSignIn ? t('family.list.signIn') : t('family.list.noPhone')}</span>
+                {x.hasSignIn ? null : <span className="chip">{t('family.list.noPhone')}</span>}
                 {x.withdrawn ? <span className="chip" data-testid={`family-withdrawn-${x.id}`}>{t('family.withdraw.chip')}</span> : null}
                 {x.waiting ? <span className="chip" data-testid={`family-waiting-${x.id}`}>{t('family.list.waiting')}</span> : null}
                 <RowChevron />
@@ -62,7 +62,7 @@ export function FamilyScreen(p: FamilyScreenProps) {
         <ul className="rows">
           <li><button type="button" className="row row-button" data-testid="family-invite" aria-disabled={!online} onClick={act(p.onInvite)}>{t('family.list.invite')}<RowChevron /></button></li>
           <li><button type="button" className="row row-button" data-testid="family-roles" onClick={p.onRoles}>{t('family.list.roles')}<RowChevron /></button></li>
-          <li><button type="button" className="row row-button" data-testid="family-requests" onClick={p.onRequests}>{p.leaveRequests === undefined ? t('family.list.leaveRequests.label') : t('family.list.leaveRequests.withCount', { n: p.leaveRequests })}<RowChevron /></button></li>
+          {p.leaveRequests ? <li><button type="button" className="row row-button" data-testid="family-requests" onClick={p.onRequests}>{t('family.list.leaveRequests.withCount', { n: p.leaveRequests })}<RowChevron /></button></li> : null}
         </ul>
       ) : null}
       {canAdd ? <button type="button" className="btn btn-primary" data-testid="family-add" aria-disabled={!online} onClick={act(p.onAdd)}>{t('family.list.add')}</button> : null}

@@ -24,15 +24,14 @@
       "day": "Enter a day from 1 to 31",
       "month": "Enter a month from 1 to 12",
       "year": "Enter a year",
-      "future": "Date of birth cannot be in the future",
-      "notADate": "This date does not exist. Check the day and month."
+      "future": "Use a date in the past",
+      "notADate": "Check the day and month"
     },
     "nothingChanged": "Nothing was changed. Try again.",
     "list": {
       "title": "Family",
       "you": "(you)",
       "age": "Age {{age}}",
-      "signIn": "Has a sign-in",
       "noPhone": "No phone",
       "waiting": "Waiting for the owner to approve",
       "empty": "Only you are here so far",
@@ -43,7 +42,6 @@
         "label": "Leave the family"
       },
       "leaveRequests": {
-        "label": "Leave requests",
         "withCount": "Leave requests {{n}}"
       }
     },
@@ -57,8 +55,7 @@
     },
     "transfer": {
       "title": "Transfer ownership",
-      "body": "{{name}} will become the Owner. You will become a Caregiver.",
-      "control": "This gives {{name}} control of the whole family.",
+      "body": "{{name}} will control the whole family. You will become a Caregiver.",
       "cta": "Transfer ownership",
       "working": "Transferring...",
       "reasonChoose": "Choose a person first",
@@ -74,7 +71,7 @@
       "title": "Add a person",
       "name": "Name",
       "relationship": "Relationship to you",
-      "note": "This person does not need a phone. You can hand their reports over later.",
+      "note": "No phone needed",
       "rel": {
         "parent": "Parent",
         "spouse_or_partner": "Spouse or partner",
@@ -86,7 +83,7 @@
       "reason": {
         "name": "Add a name first",
         "date": "Add a date of birth",
-        "relationship": "Choose a relationship"
+        "relationship": "Choose"
       }
     },
     "agree": {
@@ -114,27 +111,25 @@
       "declined": "Declined. The profile is deleted."
     },
     "loading": "Loading family...",
-    "loadFailed": "We could not load your family. Try again.",
+    "loadFailed": "This did not load.",
     "leave": {
       "title": "Leave the family",
       "goesHeading": "What goes with you",
       "goes_one": "Your page with {{count}} report on it. Its test results and your emergency card go too.",
       "goes_other": "Your page with {{count}} reports on it. Their test results and your emergency card go too.",
-      "goesNone": "Your page goes with you. It has no reports on it yet. Your emergency card goes too.",
+      "goesNone": "Your page (no reports yet) and your emergency card.",
       "staysHeading": "What stays",
-      "stays_one": "Reports you added for other people stay with them. That is {{count}} report.",
-      "stays_other": "Reports you added for other people stay with them. That is {{count}} reports.",
-      "staysNone": "Reports you added for other people stay with them. You have not added any.",
+      "stays_one": "{{count}} report you added for someone else.",
+      "stays_other": "{{count}} reports you added for other people.",
       "newFamily": "You will start a new family of your own.",
       "confirm": "Ask to leave",
       "working": "Asking...",
       "pending": "Waiting for the owner",
-      "pendingNote": "You can keep using the app. The answer shows here and on the Family page.",
+      "pendingNote": "You can keep using the app.",
       "declined": "Your request was declined",
-      "ownerNote": "Make someone else the owner first",
+      "ownerNote": "You are the owner. Make someone else the owner first.",
       "cancelRequest": "Cancel request",
-      "cancelling": "Cancelling...",
-      "ownerLead": "You are the owner."
+      "cancelling": "Cancelling..."
     },
     "requests": {
       "title": "Leave requests",
@@ -162,7 +157,7 @@
       "working": "Removing..."
     },
     "person": {
-      "relationship": "Relationship: {{value}}",
+      "relationship": "{{value}}, age {{age}}",
       "noPermission": "You cannot see this page"
     },
     "withdraw": {

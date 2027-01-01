@@ -17,7 +17,7 @@ describe('STORY-058 the room of "Add a report" before the answer', () => {
     expect(room).toMatch(/^<div class="upload-space"[^>]*aria-hidden="true"/);
     expect(room).toContain('upload-open');
     expect(room.includes('upload-open--calm')).toBe(look === 'calm');
-    expect(room.includes('upload-dropzone')).toBe(look === 'standard');
+    expect(room, 'there is no drop area').not.toContain('dropzone');
     expect(room).not.toMatch(/<button|tabindex|role=|data-testid="add-report"/);
   });
   it('STORY-058 it is hidden by the stylesheet too, so nobody sees or reaches it', () => {

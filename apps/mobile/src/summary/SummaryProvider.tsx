@@ -19,6 +19,8 @@ export interface SummaryContextValue {
   waiting: { by: string | null; canConfirm: boolean; onCheck?: () => void };
   /** Opens a card's trend (S5-B7, TR-2). Absent until that screen exists: the card is then plain text. */
   onOpenTrend?: (personId: string, code: string) => void;
+  /** Opens the Reports tab. */
+  onOpenReports?: () => void;
   /** DF-4 over Home for "See on report" (AC-8). The app supplies it; without it no card offers the button. */
   page?: SummaryPage;
 }
@@ -26,7 +28,7 @@ const Ctx = createContext<SummaryContextValue | null>(null);
 export const useSummary = (): SummaryContextValue | null => useContext(Ctx);
 
 /** Reads the summary of the Home person (S5-B4's choice) and keeps it in step: a new person starts a new load at once, and the connection returning retries once. */
-export function SummaryProvider({ choice, read, family, getToken, online, onOpenTrend, page, children }: { choice: PersonChoiceController; read: SummaryRead; family: FamilyApi; getToken: () => Promise<string | null>; online: boolean; onOpenTrend?: SummaryContextValue['onOpenTrend']; page?: SummaryPage; children: ReactNode }) {
+export function SummaryProvider({ choice, read, family, getToken, online, onOpenTrend, onOpenReports, page, children }: { choice: PersonChoiceController; read: SummaryRead; family: FamilyApi; getToken: () => Promise<string | null>; online: boolean; onOpenTrend?: SummaryContextValue['onOpenTrend']; onOpenReports?: () => void; page?: SummaryPage; children: ReactNode }) {
   const pc = useOptionalPersonChoice(choice);
   const controller: SummaryController = useMemo(() => createSummaryController(read), [read]);
   const st = useSyncExternalStore(controller.subscribe, controller.state, controller.state);
@@ -73,7 +75,8 @@ export function SummaryProvider({ choice, read, family, getToken, online, onOpen
     online,
     waiting: actors && actors.personId === personId ? { by: actors.by, canConfirm: actors.canConfirm, onCheck: () => openValuesToCheck(actors.personId) } : { by: null, canConfirm: false },
     onOpenTrend,
+    onOpenReports,
     page,
-  }), [personId, st, again, actors, online, onOpenTrend, page]);
+  }), [personId, st, again, actors, online, onOpenTrend, onOpenReports, page]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

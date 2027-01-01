@@ -8,6 +8,8 @@ Icon names are Material Symbols names from my own knowledge; I did not open the 
 UNVERIFIED: react-developer / android-developer confirm each name exists at build time
 (https://fonts.google.com/icons). Every icon shown in the app has a visible word beside it or under it.
 
+> **Gone from the screen since STORY-122 (1 January 2027), wherever a page of this folder still names it:** the second sentence "Connect to the internet, then try again."; "You can stop at any time. Your place is kept."; "Still waiting" under "2 skipped"; "12 of 25 values checked." and the number of values after "Next:"; the hint "Type what is printed on your paper." (the field is "Value on the paper"); "Reports of all of you, newest first" under "Everyone"; the chip "Has a sign-in" (only "No phone" is marked); the help line under "Their Google email"; "If your computer cannot make calls, use the number above." (the number itself is the link); "Add one medicine at a time."; the drop area of "Add a report" (a file can be dropped anywhere on the page); the number of pages beside the list of pages; the title "Point details" (it is the date). A form asks for what is missing only after its button is pressed, at the first missing field. The person button shows the name alone and is spoken "Showing: <name>". Bigger, smaller, earlier, later, previous and next are signs with spoken names; in Calm they keep their words.
+
 ## 1. Rules for the whole app
 
 1. Three levels deep at most in Calm Mode: level 1 = a tab; level 2 = a screen opened from a tab; level 3 = one screen opened from level 2. Sheets, dialogs and snackbars are not levels. Doctor Mode is a separate mode (section 5), at most 2 taps from its first screen.
@@ -49,9 +51,9 @@ UNVERIFIED: react-developer / android-developer confirm each name exists at buil
 | Show Doctor (the button, both platforms), Doctor Mode (the screen) | Doctor view, Share with doctor | One tap on "Show Doctor" hands the phone to the doctor. The screen it opens is titled "Doctor Mode". |
 | Emergency card | ICE card, medical ID | Blood group, allergies, conditions, medicines, contact. |
 | Visit summary | doctor sheet, printout | One A4 page. Button "Print visit summary". |
-| Calm Mode, Standard | simple mode, elder mode | The two looks. Choice text: "Calm (simple, large)" and "Standard". |
+| Calm Mode, Standard | simple mode, elder mode | The two looks. Choice text: "Calm" and "Standard". |
 | Owner, Caregiver, Member, Viewer | admin, editor, guest | The four roles, always capitalised in lists; one-line meaning shown where chosen (section 7). |
-| invite | invitation link, join code | Link and QR the owner makes. "Works once. Expires on <date>." |
+| invite | invitation link, join code | Link and QR the owner makes. "Works once, until <date>" |
 | sign in / sign out | log in / log out | "Continue with Google" is the only sign-in button. |
 | Offline, "Needs a connection", "Available when online" | no network, disconnected | Fixed phrases, section 8. |
 | Activity | audit log, history | The list of who added, opened or deleted what. |
@@ -70,7 +72,7 @@ ID prefix = flow file. "Level" is the depth in Calm Mode (0 = full-screen step o
 | SI-2 | Invite to join family "<Family name>" | both | 0 | sign-in-and-invites |
 | SI-3 | Invite problem (one screen, variants) | both | 0 | sign-in-and-invites |
 | SI-4 | This app is invite-only | both | 0 | sign-in-and-invites |
-| SI-10 | Use an invite (scan or paste) | both | 0 | sign-in-and-invites |
+| SI-10 | Invite link (scan or paste) | both | 0 | sign-in-and-invites |
 | SI-5 | Sign in again | both | 0 | sign-in-and-invites |
 | SI-6 | You are no longer in this family | both | 0 | sign-in-and-invites |
 | SI-7 | Invite someone | standard | 2 | sign-in-and-invites |
@@ -94,7 +96,7 @@ ID prefix = flow file. "Level" is the depth in Calm Mode (0 = full-screen step o
 | FS-9 | Leave the family | both | 3 | family-setup |
 | FS-10 | Transfer ownership (Owner only) | standard | 3 | family-setup |
 | FS-11 | Withdraw consent | standard | 3 | family-setup |
-| CM-1 | How would you like the app to look? | both | 0 / 3 | calm-mode |
+| CM-1 | Choose a look | both | 0 / 3 | calm-mode |
 | CM-2 | Lock the app? | both | 0 | calm-mode |
 | CM-3 | Home | both | T | calm-mode |
 | CM-4 | Whose reports? (sheet) | both | sheet | calm-mode |
@@ -214,7 +216,7 @@ Exactly three tabs (REQ-027), bottom bar, tab height 72 dp, icon 32 dp + `type.c
 
 Above the tab bar on all three tabs: one full-width "Show Doctor" button (icon stethoscope, 72 dp, filled), always visible without
 scrolling. Top bar: title, and one icon button "Settings" (icon settings, with the word under it) at the right, so
-"How the app looks" is Home, Settings, How the app looks: two taps (STORY-072 AC-5).
+"Appearance" is Home, Settings, Appearance: two taps (STORY-072 AC-5).
 
 Depth map (every route is at most three levels):
 
@@ -224,13 +226,13 @@ L2  Home -> Emergency card (EC-1/EC-2)           Reports -> Report (DF-3)       
     Home -> Values to check (VR-1)               Home -> Visit summary (VS-1)    Home/any -> Add a report flow (UP-2..UP-9)
     Home -> Settings (CM-5)
 L3  Report -> Report page (DF-4)                 Trend -> point details (sheet) -> See on report (DF-4, over the chart as a full-screen sheet)
-    Values to check -> Check this value (VR-2)   Settings -> How the app looks / Your privacy / Delete / Leave
+    Values to check -> Check this value (VR-2)   Settings -> Appearance / Your privacy / Delete / Leave
 ```
 
 Trends -> More tests -> Trend is level 3. Everything opened from a trend is a sheet, the report page too, so it stays there (OD-037, `contracts/CORRECTIONS.md` section 2).
 
 Not in Calm Mode (by the stories): Family setup (people, roles, invites, leave requests), bulk import, add a person, edit emergency card,
-Activity. From v1.1 (OD-039), Changes (HC-1) and Trash are rows in Calm Settings (OD-037, STORY-081), not tabs; in v1 neither is shown anywhere. A person who needs them switches to Standard (Settings, How the app looks: two taps). "Leave the family",
+Activity. From v1.1 (OD-039), Changes (HC-1) and Trash are rows in Calm Settings (OD-037, STORY-081), not tabs; in v1 neither is shown anywhere. A person who needs them switches to Standard (Settings, Appearance: two taps). "Leave the family",
 "Download my data" and "Delete your account" are reachable from Calm Settings (STORY-068, STORY-087, STORY-088).
 
 ## 6. Doctor Mode
@@ -288,7 +290,7 @@ Offline banner shows words, never only an icon. Update banner appears only for a
 
 | Item | Mobile name (final) | Web should change to |
 |---|---|---|
-| Optimisation failed, on UP-7 before saving | "It will be saved, but we could not make this file smaller." and the chip "Not optimised" afterwards | Replace "Saved as it was; we could not make it smaller." with the mobile sentence; chip name unchanged |
+| Optimisation failed, on UP-7 before saving | "We could not make this file smaller." and the chip "Not optimised" afterwards | Replace "Saved as it was; we could not make it smaller." with the mobile sentence; chip name unchanged |
 | Last consent screen CN-4 button | "I understand", with the line below it "Next you sign in with Google." | Replace "I understand, continue with Google" with "I understand" plus the same line (the button still opens Google) |
 | Reports list paging | Button "Show older reports"; list-opening button "Go to year"; count line "Showing 2026 to 2022. 31 older reports" (pages of 50 reports) | Replace "Show more reports" with "Show older reports", "Jump to year" with "Go to year", and the "Showing 50 of 212 reports" line with the year-range count line (still in words) |
 | Entry button | "Show Doctor"; screen "Doctor Mode" | no change |
@@ -341,8 +343,8 @@ The web is unaffected: it caches nothing and keeps its own "Needs a connection" 
 ### 11.4 "Values waiting" state (O1: every value waits for a person)
 With null thresholds nothing is auto-accepted, so after the first upload every value is `pending` and nothing reaches Trends, Home, Doctor Mode or a report's value list as a checked value. No screen may then say "No results yet", "No results recorded" or "0 values added". The order of states for any person is:
 1. No reports at all: "No reports yet" (existing).
-2. Reports saved, but no values read from any of them (photos, handwritten, nothing found): "Your reports are saved. There are no results to show here." No button except "Add a report" for those who may add.
-3. Values read, none checked yet (the waiting state): "<n> values from your reports are waiting to be checked." For people who may confirm: main button "Check them" (VR-1; hidden until S5-A11). For others: "Waiting for <name> to check them." where <name> is the person the reports are for if they have an account and may confirm, otherwise the family's owner. No button.
-4. Some values checked: the normal screen, plus the "Values to check" card (Home region 4, above the results) while any still wait. On TR-2, under the legend, the line "<n> more values are waiting to be checked." (one string with the web).
+2. Reports saved, but no values read from any of them (photos, handwritten, nothing found): "No results to show" No button except "Add a report" for those who may add.
+3. Values read, none checked yet (the waiting state): "<n> values to check" For people who may confirm: main button "Check them", or "Check it" for one value (VR-1; hidden until S5-A11). For others: "Waiting for <name> to check them." where <name> is the person the reports are for if they have an account and may confirm, otherwise the family's owner. No button.
+4. Some values checked: the normal screen, plus the "Values to check" card (Home region 4, above the results) while any still wait. On TR-2, under the legend, the line "<n> more to check" (one string with the web).
 Plural keys use ICU plural rules ("1 value ... is waiting"). The waiting line uses `type.body` (Calm `type.calm.body`) with an icon `pending_actions` and the words; it is a plain panel on `color.surfaceContainer`, not an error and not a warning.
 Applies to: Home (CM-3 regions 5, 6), TR-1 and TR-2, UP-9, DF-3 (existing banner), DM-1 (own wording, `doctor-mode.md`).

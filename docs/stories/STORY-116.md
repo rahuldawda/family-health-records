@@ -24,7 +24,7 @@ Tests: core = `packages/core/test/STORY-116.changes.test.ts` (unit); web, Androi
 
 ## Edge cases
 - Empty: "Nothing was changed."
-- Error: "We could not load this. Try again."
+- Error: "This did not load." with "Try again"
 - Offline: "Needs a connection", also for "Restore"; the list is not saved on the device.
 - Permissions: AC7 and AC12; nobody outside the family.
 - An entry that the administrator erased (STORY-113 AC14) says so and shows who and when.

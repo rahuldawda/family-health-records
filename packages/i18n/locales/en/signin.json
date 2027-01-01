@@ -2,27 +2,27 @@
   "signin": {
     "welcome": {
       "title": "Family Health Records",
-      "body1": "This app keeps your family's medical reports in one safe place, so you can see them and show a doctor.",
+      "body1": "Your family's medical reports in one place.",
       "body2": "To use it you need an invitation from someone in your family.",
-      "body3": "We use your Google account to sign you in. We get your name, your email and the link to your profile picture. We ask Google for nothing else. We do not see your Google emails, photos or contacts.",
+      "body3": "You sign in with Google. We ask only for your name, email and profile picture link.",
       "cta": "Continue with Google",
       "privacy": "Read how your data is used",
       "useInvite": "I have an invite link"
     },
     "status": {
       "offline": "You need internet to sign in",
-      "failed": "Sign-in did not work. Try again.",
+      "failed": "Could not sign you in. Try again.",
       "loading": "Signing in...",
       "again": "Please sign in again. Nothing about your records is saved in this browser.",
-      "signedOut": "You have been signed out. Please sign in again."
+      "signedOut": "You are signed out."
     },
     "paste": {
-      "title": "Have an invite?",
-      "body": "Open the link your family sent you. If you only have the link as text, paste it here.",
-      "label": "Invite link",
+      "title": "Have an invite link?",
+      "body": "Open the link, or paste it here.",
+      "label": "Paste your invite link",
       "cta": "Use this link",
       "invalid": "This is not an invite link. Check that you copied all of it.",
-      "none": "Ask the person in your family who runs this app to send you one."
+      "none": "No link? Ask the person in your family who runs this app."
     },
     "invite": {
       "title": "Invite to join family \"{{family}}\"",
@@ -39,26 +39,25 @@
     },
     "problem": {
       "unknown": "This invite can't be used",
-      "expired": "This invite has expired; ask for a new one",
+      "expired": "This invite has expired",
       "used": "This invite has already been used",
-      "usedJoined": "If you have already joined, go back and sign in with Google.",
+      "usedJoined": "Already joined? Go back and sign in.",
       "member": "You're already in a family",
-      "memberNote": "If this invite is from your own family, you do not need it. Nothing has changed.",
-      "ask": "Ask the person who invited you to send a new one."
+      "memberNote": "Nothing has changed.",
+      "ask": "Ask for a new one."
     },
     "inviteOnly": {
       "title": "This app is invite-only",
-      "body": "Ask your family for an invite link",
-      "saved": "We did not make an account for you.",
-      "haveLink": "Have a link? Open the link in the message your family sent you, or choose \"I have an invite link\" on the first screen."
+      "body": "Ask your family for an invite link.",
+      "saved": "We did not make an account for you."
     },
     "use": {
-      "title": "Use an invite"
+      "title": "Invite link"
     },
     "new": {
       "title": "Invite someone",
       "role": "Who is joining?",
-      "forPerson": "This is for someone already in the app without a phone",
+      "forPerson": "Someone already in the app",
       "adult": "This person is 18 or older",
       "cta": "Create invite",
       "creating": "Creating invite...",
@@ -67,10 +66,9 @@
       "failed": "We could not make the invite. Try again.",
       "email": {
         "label": "Their Google email",
-        "help": "Use the Google account {{name}} will sign in with.",
         "error": {
-          "empty": "Their Google email is needed",
-          "invalid": "This does not look like an email. Check it and try again."
+          "empty": "Add their Google email",
+          "invalid": "Check this email"
         }
       },
       "reason": {
@@ -82,10 +80,10 @@
       "qrAltWeb": "QR code for the invite link; use Copy link to send the link instead",
       "qrAlt": "QR code for the invite link; use Share to send the link instead",
       "expires": "Expires on {{date}}",
-      "once": "Works once",
+      "worksUntil": "Works once, until {{date}}",
       "copy": "Copy link",
       "copied": "Copied",
-      "copyFailed": "Your browser would not copy it. Select the link and copy it.",
+      "copyFailed": "Could not copy. Select the link instead.",
       "share": "Share",
       "seeOpen": "See open invites"
     },

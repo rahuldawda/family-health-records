@@ -30,19 +30,19 @@ Sections as mobile: Person (multi), Year and Dates ("From", "To": three-box date
 Calm: Person, Year, Type as large radio lists plus "Out of range only"; the rest under "More filters"; at 1280 Calm still uses a dialog (no persistent panel).
 
 ### DF-3 Report (title "<Type>, <date>", e.g. "Lab report, 14 Jun 2026")
-Regions as mobile: header (person, type chip with "Change type" for editors, date, lab, doctor, "Edit details"); page strip; "Values in this report"; "Open file"; "Move to Trash"; disclaimer. One filled button only: "Check values" for people who may confirm and a report with values to check; otherwise "Open file". "Open file" issues a 5-minute link and opens it in a new tab (`target="_blank"` with `rel="noopener noreferrer"`; the link text says "Open file (opens in a new tab)"); the footnote "Opening a report is saved in Activity". "Move to Trash": snackbar "Moved to Trash. Undo" when the person can restore it; otherwise the dialog "Move to Trash? Only <uploader> or the owner can bring it back." (pending D2, the team lead aligns STORY-081 AC-1). **v1.1 (OD-039): not drawn in v1.** **Changed on 23 Dec 2026 (OD-037):** the button reads "Move report to Trash" and opens the reason step instead of that dialog; see `../contracts/CORRECTIONS.md` sections 1, 4 and 5.
+Regions as mobile: header (person, type chip with "Change type" for editors, date, lab, doctor, "Edit details"); page strip; "Values"; "Open file"; "Move to Trash"; disclaimer. One filled button only: "Check values" for people who may confirm and a report with values to check; otherwise "Open file". "Open file" issues a 5-minute link and opens it in a new tab (`target="_blank"` with `rel="noopener noreferrer"`; the link text says "Open file (opens in a new tab)"); the footnote "Opening a report is saved in Activity". "Move to Trash": snackbar "Moved to Trash. Undo" when the person can restore it; otherwise the dialog "Move to Trash? Only <uploader> or the owner can bring it back." (pending D2, the team lead aligns STORY-081 AC-1). **v1.1 (OD-039): not drawn in v1.** **Changed on 23 Dec 2026 (OD-037):** the button reads "Move report to Trash" and opens the reason step instead of that dialog; see `../contracts/CORRECTIONS.md` sections 1, 4 and 5.
 
 | Width | Layout |
 |---|---|
 | 360 | One column in the mobile order. Page strip is a horizontal row of thumbnails that wraps (no sideways scroll), each "Page 1 of 3" |
-| 768 | Header and buttons on top; below, two columns: page thumbnails (left, 12rem, stacked) and "Values in this report" (right) |
+| 768 | Header and buttons on top; below, two columns: page thumbnails (left, 12rem, stacked) and "Values" (right) |
 | 1280 | Two columns inside 72rem: left (28rem) the header, page thumbnails in a 2-column grid, "Open file", "Move to Trash"; right (the rest) the values table (Test, Value, Unit, Status, Range on report, Report page link "See on report"). Out-of-range values first. DOM order: header, buttons, page strip, values |
 
 Values list rows at 768 and up are table rows: header cells Test, Value, Unit, Status, Report range, (actions). The Status cell contains icon plus word plus chips; "See on report" is a text button with the accessible name "See on report: LDL cholesterol".
 In Trash: "In Trash. Deleted permanently in 22 days." and the values elsewhere read "Source deleted".
 
 ### DF-4 Report page (also reached from "See on report")
-One page image, zoomable by buttons "Bigger", "Smaller", "Previous page", "Next page" (no swipe or drag-only). The source row is framed (4 px `color.primary`, 2 px surface gap) with the chip "Row for LDL cholesterol" (icon plus words). Title "Page 2 of 3". "Back" returns to where the person came from (browser Back also works because each DF-4 is a route).
+One page image, zoomable by buttons "Bigger", "Smaller", "Previous page", "Next page" (no swipe or drag-only). The source row is framed (4 px `color.primary`, 2 px surface gap) with the chip "LDL cholesterol" (icon plus words). Title "Page 2 of 3". "Back" returns to where the person came from (browser Back also works because each DF-4 is a route).
 
 | Width | Layout |
 |---|---|

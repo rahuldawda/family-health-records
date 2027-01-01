@@ -7,6 +7,7 @@ import {
 } from '@fhr/core';
 import { newestLineTexts, notDrawnText } from '@fhr/ui';
 import { SummaryIcon } from '../summary/Icons.tsx';
+import { SignButton } from '../SignButton.tsx';
 import { Spoken } from '../Spoken.tsx';
 import { RangeStatus, StatusChip } from '../RangeStatus.tsx';
 import { wholeUnits } from '../Units.tsx';
@@ -160,7 +161,6 @@ export function TrendChart(p: TrendChartProps) {
   const summary = summaryText(false);
   const summarySpoken = p.series.some((s) => resultsOf(s).length > 0 && isSigned(latestOf(s))) ? summaryText(true) : null;
   const notes = chartNotes(p.series);
-  const listName = calm ? t('trends.chart.listToggleCalm') : t('trends.chart.listToggle');
   const newestLines = notes.newest.map(({ markerCode, result }) => ({
     key: markerCode,
     ...newestLineTexts((key, vars) => t(key, vars), {
@@ -250,7 +250,7 @@ export function TrendChart(p: TrendChartProps) {
         <p key={l.key} className="trend-note" data-testid={`trend-newest-${p.n}-${l.key}`}><SummaryIcon name="info" id={`trend-newest-${p.n}-${l.key}-icon-info`} /><span><Spoken spoken={l.spoken}>{wholeUnits(l.visible)}</Spoken></span></p>
       ))}
       {notes.notDrawn && !showTable ? (
-        <p className="trend-note" data-testid={`trend-notdrawn-${p.n}`}><SummaryIcon name="info" id={`trend-notdrawn-${p.n}-icon-info`} /><span>{notDrawnText((key, vars) => t(key, vars), { ...notes.notDrawn, list: listName })}</span></p>
+        <p className="trend-note" data-testid={`trend-notdrawn-${p.n}`}><SummaryIcon name="info" id={`trend-notdrawn-${p.n}-icon-info`} /><span>{notDrawnText((key, vars) => t(key, vars), notes.notDrawn)}</span></p>
       ) : null}
       {notes.nothingDrawn ? (
         <p className="trend-note" data-testid={`trend-nochart-${p.n}`}><SummaryIcon name="info" id={`trend-nochart-${p.n}-icon-info`} /><span>{t('trends.notDrawn.all')}</span></p>
@@ -377,8 +377,8 @@ export function TrendChart(p: TrendChartProps) {
               </div>
               {scrolls ? (
                 <div className="trend-moves">
-                  <button type="button" className="btn btn-outlined trend-move" data-testid={`trend-earlier-${p.n}`} onClick={() => move(-1)}>{t('trends.chart.earlier')}</button>
-                  <button type="button" className="btn btn-outlined trend-move" data-testid={`trend-later-${p.n}`} onClick={() => move(1)}>{t('trends.chart.later')}</button>
+                  <SignButton sign="back" name={t('trends.chart.earlier')} calm={calm} className="btn btn-outlined trend-move" testId={`trend-earlier-${p.n}`} onPress={() => move(-1)} />
+                  <SignButton sign="on" name={t('trends.chart.later')} calm={calm} className="btn btn-outlined trend-move" testId={`trend-later-${p.n}`} onPress={() => move(1)} />
                 </div>
               ) : null}
               {selLabel ? <p className="trend-band-label" data-testid={`trend-band-${p.n}`}>{wholeUnits(selLabel)}</p> : null}

@@ -1,8 +1,8 @@
 import { useId, useState, type ClipboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 
-/** "Have an invite?" block: a pasted link is read in the page; the token goes nowhere until the preview call. */
-export function InviteLinkField({ onUseInviteLink }: { onUseInviteLink: (value: string) => boolean | void }) {
+/** "Have an invite link?" block: a pasted link is read in the page; the token goes nowhere until the preview call. */
+export function InviteLinkField({ onUseInviteLink, asked }: { onUseInviteLink: (value: string) => boolean | void; /** The screen has already said whom to ask for a link. */ asked?: boolean }) {
   const { t } = useTranslation();
   const id = useId();
   const [value, setValue] = useState('');
@@ -28,7 +28,7 @@ export function InviteLinkField({ onUseInviteLink }: { onUseInviteLink: (value: 
       />
       {invalid ? <p id={`${id}-err`} role="alert" className="error-text" data-testid="invite-link-error">{t('signin.paste.invalid')}</p> : null}
       <button type="button" className="btn btn-outlined" data-testid="invite-link-use" onClick={() => setInvalid(onUseInviteLink(value) === false)}>{t('signin.paste.cta')}</button>
-      <p className="note">{t('signin.paste.none')}</p>
+      {asked ? null : <p className="note">{t('signin.paste.none')}</p>}
     </section>
   );
 }

@@ -63,7 +63,7 @@ describe('STORY-014 the ways from Reports into Values to check (web)', () => {
   beforeEach(() => { h.on = false; h.cells.length = 0; h.effects.length = 0; clearReviewAccess(); });
   afterEach(() => { h.on = false; vi.unstubAllGlobals(); });
 
-  it('STORY-014 "Check values" is the one filled button, before "Download file"; without it "Download file" stays filled', () => {
+  it('STORY-014 "Check values" is the one filled button, before "Download"; without it "Download" stays filled', () => {
     const with_ = draw(<ReportScreen {...screen} onCheck={() => {}} />);
     expect(with_).toMatch(/<button type="button" class="report-open" data-testid="report-check">Check values<\/button>/);
     expect(with_).toContain('class="report-open report-open--outlined" data-testid="report-open"');

@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { createI18n } from '@fhr/i18n';
 import { InviteProblemScreen } from '../src/InviteScreens.tsx';
 
-const SENTENCE = 'If this invite is from your own family, you do not need it. Nothing has changed.';
+const SENTENCE = 'Nothing has changed.';
 const draw = (kind: 'member' | 'unknown' | 'expired' | 'used') => renderToString(
   <I18nextProvider i18n={createI18n({ locale: 'en-IN' }).instance}><InviteProblemScreen kind={kind} onBack={() => {}} /></I18nextProvider>,
 );

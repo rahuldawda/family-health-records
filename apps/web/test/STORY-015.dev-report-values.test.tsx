@@ -54,7 +54,7 @@ describe('STORY-015 AC3 the page view', () => {
     const html = page();
     expect(text(byId(html, 'report-page-title'))).toBe('Page 2 of 3');
     expect(text(byId(html, 'report-page-report'))).toBe('Lab report, 14 Jun 2026. For Asha');
-    expect(text(byId(html, 'report-page-row'))).toBe('Row for LDL cholesterol');
+    expect(text(byId(html, 'report-page-row'))).toBe('LDL cholesterol');
     expect(byId(html, 'page-highlight')).not.toBeNull();
     expect(html).toContain('alt="Page 2 of 3 of a lab report from 14 Jun 2026; the highlighted row is LDL cholesterol"');
     expect(byId(html, 'report-page-region')!.attrs['tabindex']).toBe('0');
@@ -126,6 +126,6 @@ describe('STORY-015 AC3 the pages of a report have their own entries', () => {
   it('STORY-015 AC3 a report in Trash has no entries', () => {
     const html = screen({ report: { ...report, inTrash: { daysLeft: 3 } } });
     expect(html).not.toContain('report-page-link-');
-    expect(html).toContain('data-testid="report-pages"');
+    expect(html).not.toContain('data-testid="report-pages"'); // the count stood beside nothing else and is gone (STORY-122)
   });
 });

@@ -51,7 +51,7 @@ export function ChangeValue(p: { state: ReviewState; store: ReviewStore; value: 
             <Text testID="review-change-test" style={[sc.body, { color: c.onSurface }]}>{name}</Text>
             <View collapsable={false} onLayout={(e) => { fieldAt.current = e.nativeEvent.layout; }}>
               <ReviewField label={t('review.change.value')} value={value} onChangeText={(v) => { setValue(cleanTyped(v)); setError(null); }} testID="review-change-value" numeric invalid={fieldError} focusOnOpen
-                hint={t('review.change.hint')} hintTestID="review-change-hint" error={fieldError ? <ErrorLine testID="review-change-value-error">{error === 'numberOnly' ? t('changes.numberOnly') : t('review.change.number')}</ErrorLine> : null} />
+                error={fieldError ? <ErrorLine testID="review-change-value-error">{error === 'numberOnly' ? t('changes.numberOnly') : t('review.change.number')}</ErrorLine> : null} />
             </View>
             <Text style={[sc.body, { color: c.onSurface, marginTop: space[3], fontWeight: '700' }]}>{t('changes.sign.label')}</Text>
             <View testID="review-change-sign" accessibilityRole="radiogroup" accessibilityLabel={t('changes.sign.label')}>

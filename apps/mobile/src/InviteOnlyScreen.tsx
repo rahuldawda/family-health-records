@@ -12,7 +12,6 @@ export function InviteOnlyScreen({ onBack, onUseInvite }: { onBack: () => void; 
       <Title testID="invite-only-title">{t('signin.inviteOnly.title')}</Title>
       <Body>{t('signin.inviteOnly.body')}</Body>
       <Body>{t('signin.inviteOnly.saved')}</Body>
-      <Body muted>{t('signin.inviteOnly.haveLink')}</Body>
     </Screen>
   );
 }

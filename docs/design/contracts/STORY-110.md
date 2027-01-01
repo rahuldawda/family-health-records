@@ -87,7 +87,7 @@ When: `redeem-invite` answers `consent_outdated` (not `consent_missing`), on the
 - Not drawn: "Sign out", "Your data", `consent-again-family`, the emergency card. There is no account.
 - Not the error look. Sizes as in section 3c; nobody has chosen a look yet, so Standard.
 - Offline: the main button is off, with "Needs a connection"; "Back" works. When no answer came, this screen is not shown.
-- QA checks that "Your invite was not used" is true: after the refusal the same link works with the current text. If the 7 days ended meanwhile, the existing "This invite has expired; ask for a new one" shows.
+- QA checks that "Your invite was not used" is true: after the refusal the same link works with the current text. If the 7 days ended meanwhile, the existing "This invite has expired" shows.
 
 ### 2c. "Download the new version" on Android (sections 2, 2a and 2b)
 - It opens the download address of the new version in the browser, the same one as "Download" in STORY-089 (criterion 3; ADR-009, decision 4). **Never a store page**: the app is not in a store, people install it from the download.
@@ -199,7 +199,7 @@ The screens of 3a and 3b:
 | State | Behaviour |
 |---|---|
 | Loading | "Loading family..." under the title; "Back" works |
-| Load failed | "We could not load your family. Try again." with "Try again"; "Back" works |
+| Load failed | "This did not load." with "Try again"; "Back" works |
 | Offline | what is drawn stays; every action `aria-disabled` with "Needs a connection"; "Back" and "Done" work |
 | An action failed | the message of that screen ("Nothing was changed. Try again."); nothing moves |
 | Undo refused | too late, already undone or not allowed: the FS-11 words, then the list, read again |

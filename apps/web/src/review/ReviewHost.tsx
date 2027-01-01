@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { choosablePeople, type FamilyApi, type PersonChoiceController, type ReviewState, type ReviewStore } from '@fhr/core';
+import { choosablePeople, reviewStateFor, type FamilyApi, type PersonChoiceController, type ReviewState, type ReviewStore } from '@fhr/core';
 import { navigate, reviewValueIdOf } from '../router.ts';
 import { useOptionalPersonChoice } from '../person/usePersonChoice.ts';
 import { askHomeTitleFocus } from '../home/title-focus.ts';
@@ -61,8 +61,7 @@ function ReviewBody(p: ReviewHostProps) {
 }
 
 function ReviewScreens(p: ReviewHostProps & { store: ReviewStore; state: ReviewState }) {
-  const { store, state } = p;
-  useOpensAtTop(state.view, state.currentId);
+  const { store } = p;
   // the held answer is written before the next screen reads the counts (the Home card)
   // a slow save can end after the review was left another way (Back again, a tab): the close it was waiting to make is then nobody's (OD-046)
   const gone = useRef(false);
@@ -78,6 +77,8 @@ function ReviewScreens(p: ReviewHostProps & { store: ReviewStore; state: ReviewS
   const [target] = useState(reviewTarget);
 
   const personId = target.personId ?? (p.choice && pc?.status === 'ready' ? p.choice.resolve('home').personId : null);
+  const state = reviewStateFor(p.state, personId);
+  useOpensAtTop(state.view, state.currentId);
   const people = pc ? choosablePeople(pc.people) : [];
   const person = people.find((x) => x.id === personId);
   const personName = person ? person.name : null;

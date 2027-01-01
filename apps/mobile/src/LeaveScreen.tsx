@@ -32,7 +32,6 @@ export function LeaveScreen(p: LeaveScreenProps) {
     return (
       <Screen header={header} footer={<Button kind="primary" testID="leave-transfer" label={t('family.roles.transfer')} onPress={p.onTransfer} />}>
         <Title testID="leave-title">{t('family.leave.title')}</Title>
-        <Body>{t('family.leave.ownerLead')}</Body>
         <Body testID="leave-owner-note">{t('family.leave.ownerNote')}</Body>
       </Screen>
     );
@@ -72,10 +71,12 @@ export function LeaveScreen(p: LeaveScreenProps) {
         <Heading>{t('family.leave.goesHeading')}</Heading>
         <Body testID="leave-goes">{goes === 0 ? t('family.leave.goesNone') : t('family.leave.goes', { count: goes })}</Body>
       </Group>
-      <Group padded>
-        <Heading>{t('family.leave.staysHeading')}</Heading>
-        <Body testID="leave-stays">{stays === 0 ? t('family.leave.staysNone') : t('family.leave.stays', { count: stays })}</Body>
-      </Group>
+      {stays === 0 ? null : (
+        <Group padded>
+          <Heading>{t('family.leave.staysHeading')}</Heading>
+          <Body testID="leave-stays">{t('family.leave.stays', { count: stays })}</Body>
+        </Group>
+      )}
       <Body>{t('family.leave.newFamily')}</Body>
       {busy === 'failed' ? <Banner testID="leave-banner" error>{t('family.nothingChanged')}</Banner> : null}
     </Screen>

@@ -35,13 +35,14 @@ describe('STORY-087 CN-6 and SC-6 export screen (web)', () => {
     expect(html).toMatch(/data-testid="export-finish"[^>]*>Done</);
     expect(html).not.toMatch(/data-testid="export-start"/);
   });
-  it('STORY-087 partial: saved, but N reports could not be added, in a neutral banner (not an alert), with Try again', () => {
+  it('STORY-087 partial: the heading says how many reports are missing, not an alert, and "Try again" is said once, on the button', () => {
     const p = render({ view: { k: 'done', files: 2, missing: 2 } });
-    expect(p).toContain('Saved, but 2 reports could not be added. The rest is in your file.');
-    expect(p).toContain('Try again to make a new file with all of them.');
+    expect(p).toMatch(/<h2[^>]*>Saved, but 2 reports are missing<\/h2>/);
+    expect(p).not.toContain('Saved.');
+    expect(p.match(/Try again/g)).toHaveLength(1);
     expect(p).not.toMatch(/role="alert"/);
     expect(p).toMatch(/data-testid="export-retry"/);
-    expect(render({ view: { k: 'done', files: 2, missing: 1 } })).toContain('Saved, but 1 report could not be added.');
+    expect(render({ view: { k: 'done', files: 2, missing: 1 } })).toContain('Saved, but 1 report is missing');
   });
   it('STORY-087 partial: each missing report is named by its type and date, nothing else', () => {
     const html = render({ view: { k: 'done', files: 1, missing: 1, missingIds: ['d1'], missingInfo: { d1: { docType: 'lab_report', docDate: '2026-03-14' } } } });
@@ -66,6 +67,9 @@ describe('STORY-087 CN-6 and SC-6 export screen (web)', () => {
     expect(render({ scope: 'family', lastExport: new Date().toISOString() })).not.toContain('It has been 3 months');
   });
   it('STORY-087 SR-17 failure is said in plain words, with nothing about recording', () => {
-    expect(render({ view: { k: 'failed', code: 'log_failed' } })).toContain('We could not finish. Nothing was saved. Try again.');
+    const p = render({ view: { k: 'failed', code: 'log_failed' } });
+    expect(p.match(/We could not finish/g)).toHaveLength(1);
+    expect(p).toContain('Nothing was saved.');
+    expect(p.match(/Try again/g)).toHaveLength(1);
   });
 });

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { DateText, DateIssue } from '@fhr/core';
 
@@ -23,6 +23,10 @@ export function ReportDate({ value, onChange, onBlur, issue, suggestedId, sugges
   const { t } = useTranslation();
   const message = useDateError();
   const bad = showError && issue !== null;
+  // the example is there while the date is empty or wrong; it neither comes nor goes while the person types, so the boxes stay where they are
+  const needed = issue !== null || !value.day || !value.month || !value.year;
+  const [typing, setTyping] = useState<{ example: boolean } | null>(null);
+  const example = typing ? typing.example : needed;
   const field = (f: 'day' | 'month' | 'year'): 'day' | 'month' | 'year' | null => (issue === f ? f : issue === 'not_a_date' && (f === 'day' || f === 'month') ? f : issue === 'future' && f === 'year' ? f : null);
   const box = (f: 'day' | 'month' | 'year', len: number, label: string) => (
     <div className={`date-part date-${f}`}>
@@ -35,10 +39,10 @@ export function ReportDate({ value, onChange, onBlur, issue, suggestedId, sugges
     </div>
   );
   return (
-    <fieldset className="date-set" aria-describedby={[suggestedId, helpId].filter(Boolean).join(' ') || undefined}>
+    <fieldset className="date-set" onFocus={() => { if (!typing) setTyping({ example: needed }); }} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setTyping(null); }} aria-describedby={[suggestedId, helpId].filter(Boolean).join(' ') || undefined}>
       <legend className={hideLegend ? 'field-label visually-hidden' : 'field-label'}>{t('upload.date.legend')}</legend>
       {suggested ? <div className="date-suggested">{suggested}</div> : null}
-      <p className="note date-hint">{t('upload.date.hint')}</p>
+      {example ? <p className="note date-hint" data-testid="upload-date-hint">{t('upload.date.hint')}</p> : null}
       <div className="date-row">{box('day', 2, t('upload.date.day'))}{box('month', 2, t('upload.date.month'))}{box('year', 4, t('upload.date.year'))}</div>
       {bad && issue ? <p id="upload-date-error" className="error-text" data-testid="upload-date-error">{message(issue)}</p> : null}
     </fieldset>

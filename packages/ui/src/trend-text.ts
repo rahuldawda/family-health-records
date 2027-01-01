@@ -20,8 +20,7 @@ export function newestLineTexts(t: (key: string, vars: Vars) => string, line: Ne
   return { visible: say(line.result), spoken: say(line.spoken) };
 }
 
-/** `list`: the words of the "Show as list" button, so the two can't differ. `besides`: a "Newest result" line already names one. */
-export function notDrawnText(t: (key: string, vars: Vars) => string, o: { count: number; besides: boolean; list: string }): string {
-  const vars = { count: o.count, list: o.list };
-  return o.besides ? t('trends.notDrawn.other', vars) : t('trends.notDrawn.count', vars);
+/** `besides`: a "Newest result" line already names one. The button "Show as list" stands under this sentence. */
+export function notDrawnText(t: (key: string, vars: Vars) => string, o: { count: number; besides: boolean }): string {
+  return o.besides ? t('trends.notDrawn.other', { count: o.count }) : t('trends.notDrawn.count', { count: o.count });
 }

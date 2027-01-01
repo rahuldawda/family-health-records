@@ -25,7 +25,7 @@ function SummaryHost({ look }: { look: 'standard' | 'calm' }) {
   return (
     <SummaryRegion
       key={personId} view={s.view} look={look} onRetry={s.retry} online={s.online} page={s.page} waiting={s.waiting} cardShowsCount={cardShowsCount}
-      onOpenCard={(code) => { openTrendFromHome(code); navigate('/trends'); }} hrefOf={() => '/trends'}
+      onOpenCard={(code) => { openTrendFromHome(code); navigate('/trends'); }} hrefOf={() => '/trends'} onOpenReports={() => navigate('/reports')}
     />
   );
 }
