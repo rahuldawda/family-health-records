@@ -14,7 +14,7 @@ Postgres 17 (as `supabase init` set it), `deno_version = 2` in `[edge_runtime]`.
   empty `search_path`; `anon` can execute only `public.ping()`. `consent_text_versions` is empty on purpose: the release step that
   publishes the consent texts (`docs/compliance/consent-texts/`) fills it, and until then `redeem_invite` answers `consent_missing`.
   **`consent_text_versions` is empty on hosted until the final texts are published; joins answer `consent_missing` until then.**
-  `seed.sql` (local and CI only, never a migration) inserts compliance's draft versions `privacy-ccac321e` and `family-0f3fc767`.
+  `seed.sql` (local and CI only, never a migration) inserts compliance's draft versions `privacy-6ea4c30d` and `family-2de4dd76`.
 - Rate-limit keys are HMACs made with the function secret `RATE_LIMIT_HMAC_KEY` (at least 32 characters; a random value in the local and CI
   env file, generated and set by the owner on hosted, `docs/OWNER_SETUP.md` section 1). Without it `invite-preview` and `prepare-invite` answer 503.
 - Slice 3 (PR 1): `profiles` loses `sex` and gains `relationship`, `approved_at`, `approved_by` (column list pinned by
@@ -38,7 +38,7 @@ Postgres 17 (as `supabase init` set it), `deno_version = 2` in `[edge_runtime]`.
   `approve_child_profile`, `decline_child_profile` (deletes the profile and its consent record, nothing else), `managed_profile_status`; the
   `profiles` SELECT policy through `app.managed_profile_visible` (creator and owner always; others while a live consent exists, a child also needs
   approval). Edge Functions `create-profile`, `approve-child-profile`, `decline-child-profile`. `seed.sql` now also holds the two draft texts
-  `managed-7fd51e33` and `parental-a8bb4b97` (local and CI only).
+  `managed-086e0dea` and `parental-fab506db` (local and CI only).
 - Slice 3 (PR 5): handover. `create_invite` takes a `claim_profile_id` (`handover_invalid` for a profile that does not exist, is in another family or has an
   account; `under_18` for a date of birth under 18 in India; no date of birth is allowed, FS-1 asks for it). `redeem_invite` refuses a claimed profile that
   is now under 18 (403 `under_18`, nothing created) and writes a `handover` entry besides `join`. A handed-over person who types an under-18 date at FS-1
@@ -77,7 +77,8 @@ Postgres 17 (as `supabase init` set it), `deno_version = 2` in `[edge_runtime]`.
 - `functions/invite-preview`, `prepare-invite`, `redeem-invite`: the pre-auth and invite functions (contract in
   `docs/testing/SLICE2_ACCEPTANCE.md` section 5). They use `_shared/rest.ts` (fetch only, nothing to download at boot) and verify
   Google ID tokens themselves (`_shared/id-token.ts`). `remove-orphan-auth-users` is real: it deletes auth users with no `accounts` row
-  older than 24 hours, with their claim. The one test override is `FHR_TEST_OIDC_JWKS_URL`, honoured only if
+  older than 24 hours, with their claim, and every invite claim that expired more than 24 hours ago, whoever it belongs to (`processed`
+  counts the users only). The one test override is `FHR_TEST_OIDC_JWKS_URL`, honoured only if
   `_shared/oidc-override.ts` allows the URL.
 - `scripts/bootstrap-owner.ts`: creates the first family (see the warning below). `scripts/ci-only/`: the CI-only trust shim for the
   stand-in sign-in provider; every script there refuses to run outside a GitHub Actions job.

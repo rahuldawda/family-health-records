@@ -97,6 +97,7 @@ export function DeleteAccountScreen(p: DeleteAccountScreenProps) {
       <Body>{t('del.b2')}</Body>
       <Body>{t('del.b3')}</Body>
       <Body>{t('del.b4')}</Body>
+      <Body>{t('del.b8')}</Body>
       <Body>{t('del.b5')}</Body>
       <Body>{t('del.b6')}</Body>
       <Body>{t('del.b7')}</Body>

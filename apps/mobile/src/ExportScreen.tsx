@@ -1,4 +1,6 @@
+import { useEffect, useRef, type ComponentRef } from 'react';
 import { useTranslation } from 'react-i18next';
+import type { ScrollView } from 'react-native';
 import { exportIsDue, type ExportView } from '@fhr/core';
 import { formatDate } from '@fhr/i18n';
 import { BackButton, Banner, Body, Button, Screen, Title } from './kit.tsx';
@@ -17,9 +19,12 @@ export interface ExportScreenProps {
   onBack: () => void;
 }
 
-/** CN-6 Download my data (scope "mine") and SC-6 Export everything I can see (scope "family"), Android. Words carry every state; the button is the main action. */
+/** CN-6 Download my data (scope "mine") and SC-6 Export the family's records (scope "family"), Android. Words carry every state; the button is the main action. */
 export function ExportScreen({ scope, view, lastExport, lastFailed, online = true, onStart, onBack }: ExportScreenProps) {
   const { t } = useTranslation();
+  const page = useRef<ComponentRef<typeof ScrollView>>(null);
+  // Somebody who read to the end and then pressed the button in the bar is below the result: each new result brings the page back to it.
+  useEffect(() => { if (view.k !== 'idle') page.current?.scrollTo({ y: 0, animated: false }); }, [view.k]);
   const running = view.k === 'running';
   const partial = view.k === 'done' && view.missing > 0;
   const finished = view.k === 'done' && view.missing === 0;
@@ -47,6 +52,7 @@ export function ExportScreen({ scope, view, lastExport, lastFailed, online = tru
   const testID = finished ? 'export-finish' : noRetry ? 'export-back-main' : retry ? 'export-retry' : 'export-start';
   return (
     <Screen
+      scrollRef={page}
       header={running ? undefined : <BackButton testID="export-back" onPress={onBack} />}
       footer={(
         <>
@@ -56,14 +62,7 @@ export function ExportScreen({ scope, view, lastExport, lastFailed, online = tru
       )}
     >
       <Title focus>{scope === 'family' ? t('export.titleFamily') : t('export.titleMine')}</Title>
-      <Body>{scope === 'family' ? t('export.bodyFamilyPhone') : t('export.bodyMinePhone')}</Body>
-      {scope === 'family' ? (
-        <>
-          <Body testID="export-last">{lastExport ? t('export.last', { date: formatDate(lastExport) }) : lastExport === null ? t('export.lastNever') : lastFailed ? t('export.lastUnknown') : t('export.lastChecking')}</Body>
-          {lastExport === null ? <Body testID="export-habit">{t('export.habit')}</Body> : null}
-          {exportIsDue(lastExport, new Date()) ? <Body testID="export-due">{t('export.due')}</Body> : null}
-        </>
-      ) : <Body muted>{t('export.noteMine')}</Body>}
+      {/* What happened comes before the explanation: on a small phone the explanation fills the screen, and the result would be below the part that shows. */}
       {leftover ? (
         <Banner error testID="export-error" title={view.k === 'failed' && view.code === 'owner_only' ? t('export.ownerOnly') : view.k === 'failed' && view.code === 'archive_too_large' ? t('export.tooLarge') : leftover.stopped ? t('export.stopped') : t('export.failedTitle')}>
           {t('export.leftover', { count: 1 })}
@@ -95,6 +94,15 @@ export function ExportScreen({ scope, view, lastExport, lastFailed, online = tru
           <Body>{t('export.partialRetry')}</Body>
         </>
       ) : null}
+      <Body>{scope === 'family' ? t('export.bodyFamilyPhone') : t('export.bodyMinePhone')}</Body>
+      {scope === 'family' ? (
+        <>
+          <Body testID="export-withdrawn">{t('export.withdrawn')}</Body>
+          <Body testID="export-last">{lastExport ? t('export.last', { date: formatDate(lastExport) }) : lastExport === null ? t('export.lastNever') : lastFailed ? t('export.lastUnknown') : t('export.lastChecking')}</Body>
+          {lastExport === null ? <Body testID="export-habit">{t('export.habit')}</Body> : null}
+          {exportIsDue(lastExport, new Date()) ? <Body testID="export-due">{t('export.due')}</Body> : null}
+        </>
+      ) : <Body muted>{t('export.noteMine')}</Body>}
     </Screen>
   );
 }

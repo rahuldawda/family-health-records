@@ -1,15 +1,15 @@
-# The words v1 ships, for one approval (25 Dec 2026)
+# The words v1 ships, and the owner's approvals (25 Dec 2026 and 1 Jan 2027)
 
 Compliance guidance, not legal advice. A privacy lawyer should review these texts before anyone outside your family joins.
-The owner approved these words on 25 Dec 2026 (OD-045). Nothing here is signed off or published: see "Before the sign-off". This replaces the earlier lists of 23 and 24 Dec.
+The owner approved the words on 25 Dec 2026 (OD-045) and the changed ones on 1 Jan 2027 (OD-048, OD-049). Nothing here is signed off or published: see "Before the sign-off". This replaces the earlier lists of 23 and 24 Dec.
 
-New versions on this branch: `privacy-ccac321e`, `family-0f3fc767`, `managed-7fd51e33`, `parental-a8bb4b97`. The disclaimer (`disclaimer-ca2e694a`) does not change.
-The full files are in `docs/compliance/consent-texts/`. Sentences not listed below are unchanged.
+Versions of 1 Jan 2027: `privacy-6ea4c30d`, `family-2de4dd76` (with part E; before it, the same day, `privacy-5a0eaba0` and `family-dfeb4538`), `managed-086e0dea`, `parental-fab506db`. They replace `privacy-ccac321e`, `family-0f3fc767`, `managed-7fd51e33` and `parental-a8bb4b97` of 25 Dec, which nobody had agreed to. The disclaimer (`disclaimer-ca2e694a`) does not change.
+The full files are in `docs/compliance/consent-texts/`. Sentences not listed below are unchanged. Where "1 Jan 2027" below and a table of 25 Dec give the same key, 1 Jan counts.
 
-## Waiting for the owner, 1 Jan 2027
+## The new sentences of 1 Jan 2027 (all approved)
 
 Before the sign-off every sentence of the four texts was read again against the app on `main` (83e94a4e). The sentences below are not true for everyone, or cannot be checked.
-Nothing is changed in the texts yet. Each changed text gets a new version. This is compliance guidance, not legal advice.
+They are in the texts now, in new versions. This is compliance guidance, not legal advice.
 
 ### A. Needed: these sentences are not right today
 
@@ -41,10 +41,102 @@ Correct anything wrong: you can correct your own test results and your emergency
 | `policy.keep.p7`, a new last sentence | The companies that run our servers keep their own security logs, for example your internet address and the time you opened a file. We cannot delete these ourselves, and we do not read them as a routine. | The companies that run our servers keep their own security logs, for example your internet address and the time you opened a file. We cannot delete these ourselves, and we do not read them as a routine. When you open an invite, we keep your internet address in a scrambled form for about 2 days, only to stop misuse. | DATA_INVENTORY row 36 |
 | `policy.helpers.body`, a new sentence after the one that lists the companies | We use Supabase (database and sign-in), Cloudflare (file storage and this website), Backblaze (nightly backups, and later file storage), GitHub (our code, automatic tests and making the nightly backup; the copy is locked before it leaves GitHub's computers) and Google (sign-in only). | The same sentence, then: Once a month an automatic test on GitHub's computers opens a fresh copy of the database, to check that a backup can be restored, and then deletes it. | DATA_INVENTORY row 39 |
 
+### D. Found when every sentence was checked
+
+Every sentence, with the code that makes it true, is in [SENTENCE_CHECK_2027-01-01.md](SENTENCE_CHECK_2027-01-01.md). P1 to P8 were needed, P9 to P12 advised.
+
+| No. | Key (text) | Old words | New words | Why |
+| --- | --- | --- | --- | --- |
+| P1 | `consent.managed.withdraw` (managed) | The profile is then hidden from the family and the information is deleted. | The profile is then hidden from the family, except from the owner and the person who added it, and the information is deleted. Copies that someone in the family saved earlier are outside this app. We cannot remove them: ask that person to delete them. | the owner and the person who added it can still read it until it is deleted; saved copies are out of reach |
+| P1 | `consent.parental.withdraw` (parental) | {{name}}'s page is then hidden from the family and the information is deleted. | {{name}}'s page is then hidden from the family, except from the owner and the person who added it, and the information is deleted. Copies that someone in the family saved earlier are outside this app. We cannot remove them: ask that person to delete them. | same |
+| P2 | `policy.children.body` (privacy) | A child has a profile only, managed by a parent or legal guardian who is an adult in the family. | A child has a profile only, added by a parent or legal guardian who is an adult in the family. | the profile stays when that parent leaves |
+| P3 | `policy.children.adult` (privacy), new last sentence | (nothing) | A child's profile stays when the child turns 18, until they take it over or ask us to remove it. | nothing happens by itself on that day |
+| P4 | `policy.keep.p3` (privacy), last sentence | No account, profile or record is stored before you agree and join. | Signing in alone does not add you to a family and makes no profile. | a person invited to take over a profile has one already. The team lead changed our first proposal ("... makes no account, profile or record about you"), because the sign-in notes of P6 are a record |
+| P5 | `policy.what.never` (privacy), last sentence | No analytics company and no advertising company gets any data from this app. | No analytics service and no advertising service gets any data from this app. | Google, used for sign-in, is also an advertising company |
+| P6 | `policy.keep.p7` (privacy), new last sentence | (nothing) | When you sign in and while you use the app, our sign-in system notes the time, your internet address and your kind of phone or browser. We delete these notes with your account at the latest. | DATA_INVENTORY row 40 |
+| P7 | `consent.family.count_one`, `consent.family.count_other` (family) | Your family has {{count}} person. / Your family has {{count}} people. | {{count}} person in your family can sign in to this app. / {{count}} people in your family can sign in to this app. | people without a sign-in are not counted |
+| P8 | `deleteAccount.ask` (privacy) | To ask for deletion, write to the app administrator (the person who runs this app; the contact name and email are on the Privacy page and in Settings, Your privacy). We reply in 7 days. | To ask for deletion, open Settings, Your privacy, Delete my account, in the app or on this website. If you cannot sign in, write to the app administrator (the person who runs this app; the contact name and email are on the Privacy page and in Settings, Your privacy). We reply in 7 days and tell you the date by which everything will be gone. | the app and the website do it themselves; by mail: `docs/ops/DELETION_BY_MAIL.md` |
+| P8 | `deleteAccount.told` (privacy) | How you are told it is done: when you ask, the app shows you the date by which everything will be gone. We do not send an email. | How you are told it is done: when you ask in the app or on this website, it shows you the date by which everything will be gone. We do not send an email. | same |
+| P9 | `consent.where.regions` (privacy) | Where the storage companies keep your files: | Where the storage companies keep your files and backups: | the nightly copy is in Europe too |
+| P9 | `consent.managed.where` (managed) | ... kept for 7 days at Backblaze. | ... kept for 7 days at Backblaze, outside India, in Europe. | same |
+| P10 | `policy.who.body` (privacy), new last sentence | (nothing) | If you write to us, we keep your message and our answer until your request is done, and at most 12 months. | DATA_INVENTORY row 41; kept by hand |
+| P11 | `policy.family.body` (privacy), new last sentence | (nothing) | The app administrator runs the database and the file storage, and could open what is kept there. | it was said only about the email address |
+| P12 | `del.b8`, a new line on the screen Delete your account, app and web (not part of a text) | (nothing) | Copies that someone in your family saved earlier, for example the owner's copy of the whole family, are outside this app. We cannot remove them: ask that person to delete them. | the words of `policy.keep.p1`, where the person decides |
+
+`policy.updated`: Last updated: 1 January 2027
+
+### E. The last check: every other sentence about data and privacy, both apps and the README of the saved copies
+Read against the code on 1 Jan 2027. `...` means that the rest of the text stays as it is. Numbers 6 and 7 are in the consent texts and give new versions; words in brackets in the README list are the reason, not new words.
+
+#### The saved copy (export)
+
+| No. | Key and place | Now | What is wrong | New words |
+| --- | --- | --- | --- | --- |
+| 1 | `export.bodyMine`, `bodyMinePhone`. Download my data | You will get one file with everything we keep about you: your details, your reports and your test results. ... | Not in the file: the words read from pages, what the person agreed to, settings, sign-in notes | You will get one file with your details, reports, test results and emergency card. For anything else we keep about you, ask the app administrator. ... |
+| 2 | `export.bodyFamily`, `bodyFamilyPhone`. Owner's export | One file with every person's reports and test results that you can see. Keep it somewhere private; it holds the whole family's health records. ... | The owner still sees people whose consent was withdrawn, and they are left out (OD-049) | One file with your family's reports and test results. Keep it somewhere private; it holds your family's health records. ... |
+| 3 | `export.titleFamily`, `privacy.exportFamily`. Title and button | Export everything I can see | Same as 2, and page words and agreements are not in it | Export the family's records |
+| 4 | `export.doneEmpty`, `doneEmptyFamily`. After an export without reports | Your file has your details only. / Your file has the family's details only. There are no reports yet. | The file can still hold test results, emergency cards and corrections. A person who was left out can have reports | There are no reports in your file. (both) |
+| 5 | README.txt in the file (`packages/core/src/export/index.ts`) | see the table below | see below | see below |
+
+Item 5, line by line:
+
+| Line | Now | New words |
+| --- | --- | --- |
+| Opening, family | This file holds the whole family's health records, everything the owner can see. Keep it private: ... | This file holds your family's health records. Keep it private: ... |
+| profiles.json | every person of the family. | the people in this copy. |
+| lab_values.json | every test result. ... | the test results. ... (results removed on request are not in it) |
+| emergency_cards.json, family | the emergency card of each person. ... | the emergency cards of the people in this copy. ... |
+| activity.json, family | the family's activity log. | the family's activity log, at most the last 12 months. |
+| activity.json, own | what you did in the app. | your entries in the activity log, at most the last 12 months. (looking at results is not logged) |
+| corrections.json, family | every correction of a result in the family, ... | the corrections of results of the people in this copy, ... |
+| Not included | Not included: reports in the Trash, storage details, other families, and anything the app keeps only to run (sign-in sessions, settings). | Not everything the app keeps is in this file. Not included are, for example: reports in the Trash, the words the app read from each page, the record of who agreed to what, storage details, other families, and what the app needs to run (sign-in details, settings). |
+
+The other README lines are true, "every correction of your results" in the person's own file included.
+
+#### Two sentences in the consent texts (these change versions)
+
+| No. | Key and place | Now | What is wrong | New words |
+| --- | --- | --- | --- | --- |
+| 6 | `policy.choices.c1`. Privacy policy, third sentence | The family owner's copy of the whole family lists everyone's. | Withdrawn people are left out (OD-049) | The family owner's copy lists those of everyone in it. |
+| 7 | `consent.role.owner.meaning`. Family step, what an Owner can do | Sees and manages everything, and can save a copy of everything the family can see to an offline drive. | The copy has no page words and no roles of other people, though the family can see them | Sees and manages everything, and can save a copy of the family's records to an offline drive. |
+
+#### Google, signing in, and what stays on the device
+
+| No. | Key and place | Now | What is wrong | New words |
+| --- | --- | --- | --- | --- |
+| 8 | `signin.welcome.body3`. First screen | We use your Google account only to sign you in. We see your name and email. We do not see your emails, photos, contacts or anything else in Google. | We also get the link to the profile picture; policy p1 says so | We use your Google account to sign you in. We get your name, your email and the link to your profile picture. We ask Google for nothing else. We do not see your Google emails, photos or contacts. |
+| 9 | `signin.invite.next`. Invite screen | ... We only see your name and email. | Same | ... We get your name, your email and the link to your profile picture. |
+| 10 | `signin.invite.people_one`, `people_other`. Invite screen | There is {{count}} person in this family. / There are {{count}} people in this family. | Counts only people with a sign-in, not children and adults without a phone | {{count}} person in this family can sign in to this app. / {{count}} people in this family can sign in to this app. |
+| 11 | `signin.status.again`. Web | Please sign in again. Nothing is saved in this browser. | The colours and look stay in the browser | Please sign in again. Nothing about your records is saved in this browser. |
+| 12 | `signin.inviteOnly.saved`. Sign-in without an invite | We did not save anything about you. | If the person opened an invite before, we keep the scrambled internet address for about 2 days (policy p7), and the server companies keep their logs. True is: the sign-in is refused before an account is made | We did not make an account for you. |
+| 13 | `signin.removed.body`. Android, after removal | ... The reports saved on this phone have been removed. | Reports are never saved on the phone, only emergency cards | ... Your records saved on this phone have been removed. |
+| 14 | `emergency.c7Body`. Android, edit an emergency card | ... Anyone holding your unlocked phone can open it. It is saved on your phone so it works without internet. The saved copy is locked, and the app removes it when you sign out or leave the family. | (1) After an approved leave the person's own card stays on the phone (group-sync.ts, "nothing is wiped"). (2) Only the own card and those of people one looks after are saved, but the line also shows while editing anybody else's card. (3) With the app lock on, not everyone can open it | ... Your own card, and the cards of people you look after, are saved on your phone so they work without internet. Anyone holding your unlocked phone may be able to open them. The saved copy is locked, and the app removes it when you sign out. |
+
+#### Family, leaving, withdrawing, deleting
+
+| No. | Key and place | Now | What is wrong | New words |
+| --- | --- | --- | --- | --- |
+| 15a | `family.leave.goes_one`, `goes_other`, `goesNone`. Leave the family | ... Its / Their test results, medicines, insurance and emergency card go too. // ... Its medicines, insurance and emergency card go too. | Version 1 keeps no separate medicines or insurance | one: ... Its test results and your emergency card go too. other: ... Their test results and your emergency card go too. none: ... Your emergency card goes too. |
+| 15b | `family.requests.goes_one`, `goes_other`, `goesNone`. Owner's leave requests | Goes with {{name}}: {{count}} report(s) and their test results, medicines, insurance and emergency card. // ... Their medicines, insurance and emergency card go too. | Same | one: Goes with {{name}}: {{count}} report, its test results and the emergency card. other: Goes with {{name}}: {{count}} reports, their test results and the emergency card. none: Goes with {{name}}: no reports yet. The emergency card goes too. |
+| 16 | `family.child.declineConfirm`, `declined`. Owner declines a child | ... will be deleted. Nothing is kept. This cannot be undone. / Declined. Nothing was kept. | The nightly backup keeps it for up to 7 days | ... will be deleted. This cannot be undone. / Declined. The profile is deleted. |
+| 17 | `family.withdraw.hidden`, `done`. Shown only to the owner and the person who added the profile | {{name}}'s page will be hidden from the family right now. / {{name}}'s page is hidden. You can undo this until {{date}}. | These two readers still see the page (P1 of the earlier check) | {{name}}'s page will be hidden from the family right now, except from the owner and the person who added {{name}}. / {{name}}'s consent is withdrawn. You can undo this until {{date}}. |
+| 18 | `del.confirmTitle`. Delete my account | Delete your account? This cannot be undone. | It can be undone for 7 days | Delete your account? After 7 days this cannot be undone. |
+| 19 | `del.b7`. Delete my account | ... A random number marks it for 30 days, so a restored backup cannot bring your account back. | The 30 days start when the data is removed, not with the request | ... A random number marks it for about 30 days after your data is removed, so a restored backup cannot bring your account back. |
+
+#### Uploads and who may do what
+
+| No. | Key and place | Now | What is wrong | New words |
+| --- | --- | --- | --- | --- |
+| 20 | `upload.notOptimised`, `reports.report.notOptimisedLine` | It will be saved as it was. We could not make this file smaller. / Not optimised: the file is saved as it was, so it may use more space | The cleaned copy is saved, never the original (policy p3; upload-job.ts) | It will be saved, but we could not make this file smaller. / Not optimised: we could not make this file smaller, so it may use more space |
+| 21 | `review.onlyThese`; `upload.notAllowed` (web); `upload.personOnlyOwner` (Android) | Only the owner, a caregiver or {{name}} can check these / Only the owner, a caregiver or the person themselves can add reports. / Only the owner or a caregiver can add reports for {{name}}. | The first two are untrue for a Viewer: "the person themselves" is the one who cannot. The third is untrue when {{name}} is a Member, who can add their own | The owner and caregivers can check these. Members can check their own. / The owner and caregivers can add reports for anyone. Members can add their own. / The owner and caregivers can add reports for {{name}}. |
+
 ### The owner's answers
 - 1 Jan 2027, asked "Do you approve all 8 new sentences for the privacy texts?": "I aprove the privacy sentences." These are the sentences in A (without the last row) and in C.
 - B: the app is fixed and the words stay; the owner was told.
-- **Open:** the last row of A.
+- 1 Jan 2027, on part D (it includes the last row of A) and on leaving people whose consent is withdrawn out of a new copy of the family: "I approve all 12 sentences, and yes, leave them out" (OD-049).
+- 1 Jan 2027, on "People whose consent was withdrawn are not in this copy.": "I approve the sentence." (OD-050).
+- 1 Jan 2027, on part E: "I approve all 21" (OD-051).
+- Nothing is open.
 
 ## What we keep
 
@@ -131,6 +223,8 @@ Correct anything wrong: you can correct your own test results and your emergency
 | `upload.removedPages_other` | {{count}} pages removed (blank pages). | OD-041 | blank pages only |
 
 ## Before the sign-off
+
+These four conditions of 25 Dec are met. For the versions of 1 Jan 2027: the fixes F1 to F4 of SENTENCE_CHECK are merged, `amend-texts-jan1.mjs` is applied, CI is green, and compliance has read the final texts once more.
 
 1. Auto-accept is live: the switch-on migration (`20261222110000`, branch `fix/s117-way-back`) is merged and applied to the hosted project. Until then the last two sentences of `policy.what.p4` are not true. If v1 ships without it, those two sentences come out, which makes a new privacy version that needs the owner again.
 2. The two contact values are set as build values (OD-044), and the web page and the app show them.

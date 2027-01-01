@@ -17,7 +17,7 @@ export interface ExportScreenProps {
   onBack: () => void;
 }
 
-/** CN-6 Download my data (scope "mine") and SC-6 Export everything I can see (scope "family"), web. Words, not colour or motion, carry every state. */
+/** CN-6 Download my data (scope "mine") and SC-6 Export the family's records (scope "family"), web. Words, not colour or motion, carry every state. */
 export function ExportScreen({ scope, view, online, lastExport, lastFailed, bufferWarning, onStart, onBack }: ExportScreenProps) {
   const { t } = useTranslation();
   const running = view.k === 'running';
@@ -68,6 +68,7 @@ export function ExportScreen({ scope, view, online, lastExport, lastFailed, buff
       <p>{scope === 'family' ? t('export.bodyFamily') : t('export.bodyMine')}</p>
       {scope === 'family' ? (
         <>
+          <p data-testid="export-withdrawn">{t('export.withdrawn')}</p>
           {lastExport ? <p data-testid="export-last">{t('export.last', { date: formatDate(lastExport) })}</p> : <p>{lastExport === null ? t('export.lastNever') : lastFailed ? t('export.lastUnknown') : t('export.lastChecking')}</p>}
           {lastExport === null ? <p data-testid="export-habit">{t('export.habit')}</p> : null}
           {exportIsDue(lastExport, new Date()) ? <p data-testid="export-due">{t('export.due')}</p> : null}

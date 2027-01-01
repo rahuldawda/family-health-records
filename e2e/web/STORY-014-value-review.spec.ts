@@ -472,12 +472,12 @@ test('STORY-096 AC-3 a raw text of <img src=x onerror=...> is shown as text in t
 });
 
 // ----------------------------------------------------------------------------------------------------------------------------------- AC-7 roles
-test('STORY-014 AC-7 a Viewer opens /values-to-check and a value by address: the same screens, read-only: pictures and values, no answer control, the line "Only the owner, a caregiver or <name> can check these", no request that writes', async ({ page }) => {
+test('STORY-014 AC-7 a Viewer opens /values-to-check and a value by address: the same screens, read-only: pictures and values, no answer control, the line "The owner and caregivers can check these. Members can check their own.", no request that writes', async ({ page }) => {
   const watcher = await watch(page);
   await signInAs(page, 'viewer');
   await openSheet(page); await pickPerson(page, w.fam.owner.profileId, w.ownerName);
   expect(await openList(page)).toBe('list');
-  await expect(T(page, 'review-readonly')).toHaveText(`Only the owner, a caregiver or ${w.ownerName} can check these`);
+  await expect(T(page, 'review-readonly')).toHaveText('The owner and caregivers can check these. Members can check their own.');
   await expect(T(page, 'review-start')).toHaveCount(0);
   await T(page, `review-report-${docOf(w, 'A')}`).click(); await checkReady(page);
   await expect(T(page, 'review-read-name')).toBeVisible(); await expect(T(page, 'review-crop')).toBeVisible();

@@ -156,7 +156,7 @@ gh variable set SUPABASE_PROJECT_REF --repo rahuldawda/family-health-records
 | `WEB_ORIGIN` | as in section 1 | The same text as the Supabase secret; `release.yml` builds it into the app | With the Pages project |
 | `CLOUDFLARE_ACCOUNT_ID` | the same value as `R2_ACCOUNT_ID` | as in section 1 | Slice 10 |
 | `PAGES_PROJECT_NAME` | `fhr-web` | Create it with `wrangler pages project create fhr-web --production-branch main` (OWNER_RELEASE_SETUP.md group 1) | Slice 10 |
-| `VITE_STORAGE_ORIGINS` | the exact origins of your two storage endpoints, separated by a space: `https://<R2_ACCOUNT_ID>.r2.cloudflarestorage.com https://s3.<B2_REGION>.backblazeb2.com` (at most two; `https` and the host only: no path, no port, no `*`) | Build variable of the web build (Cloudflare Pages build settings, or where the production build runs). It lets the web app's content security policy allow downloads from the signed links of "Download my data" and "Export everything I can see". **The production build fails, with a message, without it.** It is a repository *variable*, not a secret: the origins are public. The build or deploy workflow reads it as `VITE_STORAGE_ORIGINS` The host form is **UNVERIFIED**: the signer uses path-style addressing with the host of `R2_S3_ENDPOINT` / `B2_S3_ENDPOINT` (`backend/supabase/functions/_shared/storage.ts`), so copy the host of the endpoint you set in section 1, and check Cloudflare's and Backblaze's S3 endpoint pages (not re-read on 20 Dec 2026) | Slice 4 (the data export) |
+| `VITE_STORAGE_ORIGINS` | the exact origins of your two storage endpoints, separated by a space: `https://<R2_ACCOUNT_ID>.r2.cloudflarestorage.com https://s3.<B2_REGION>.backblazeb2.com` (at most two; `https` and the host only: no path, no port, no `*`) | Build variable of the web build (Cloudflare Pages build settings, or where the production build runs). It lets the web app's content security policy allow downloads from the signed links of "Download my data" and "Export the family's records". **The production build fails, with a message, without it.** It is a repository *variable*, not a secret: the origins are public. The build or deploy workflow reads it as `VITE_STORAGE_ORIGINS` The host form is **UNVERIFIED**: the signer uses path-style addressing with the host of `R2_S3_ENDPOINT` / `B2_S3_ENDPOINT` (`backend/supabase/functions/_shared/storage.ts`), so copy the host of the endpoint you set in section 1, and check Cloudflare's and Backblaze's S3 endpoint pages (not re-read on 20 Dec 2026) | Slice 4 (the data export) |
 
 ## 3. GitHub environment secrets
 Where: github.com → the repository → **Settings → Environments** → click the environment (`ops`, `preview` or
@@ -221,6 +221,8 @@ with the team lead in slice 2.
 
 ### 4a. Database settings to check before family use (change history)
 
+**Done on 1 Jan 2027** by the owner; the values are in docs/team/OPEN_FOLLOWUPS.md.
+
 `backend/supabase/config.toml` sets local stacks only; the hosted project is checked by hand. The change history (old and new values,
 typed reasons) must not reach a log or a second API. Setting names and their places in the dashboard are *unverified*; nothing here
 has been checked on the hosted project.
@@ -229,6 +231,14 @@ has been checked on the hosted project.
 - In the SQL Editor, `show log_statement;`, `show log_min_duration_statement;`, `show log_parameter_max_length;` and
   `show log_parameter_max_length_on_error;`, and write the answers down. The team lead confirms that they put no statement
   values into the logs.
+- The message of a failed database call can quote what someone typed. A migration (`20261222115000_quiet_postgres_log.sql`) therefore keeps error and
+  warning messages of the app, the Edge Functions and the nightly jobs out of the Postgres log; our own log lines and lost connections still appear.
+  Only new connections get it (PostgREST renews its own after 30 minutes at most by default, so wait that long after the deploy). Check it in the SQL Editor:
+  `select rolconfig from pg_roles where rolname = 'authenticator';` must show `log_min_messages=log`. If it does not, the project refused it (the
+  deploy does not stop or say so): tell the team lead. It belongs to the role, so a backup does not hold it: check again after a restore.
+  - To see the errors for a short time while looking for a fault: `alter role authenticator set log_min_messages = 'warning';`, wait for new
+    connections, and repeat the fault with made-up values only, because everyone's errors are logged meanwhile. Afterwards switch it back:
+    `alter role authenticator set log_min_messages = 'log';` and run the check again.
 
 ## 5. The Cloudflare Worker watchdog (optional; commands in OWNER_RELEASE_SETUP.md)
 This small daily job notices when the GitHub jobs stop running and opens an issue for you. Where: Cloudflare →

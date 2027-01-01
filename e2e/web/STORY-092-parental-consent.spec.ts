@@ -134,7 +134,7 @@ test.describe('STORY-092 add a child (web)', () => {
     await waitingRow(page, KID).click();
     await page.getByTestId('approval-decline').click();
     const confirm = page.getByTestId('approval-confirm-text');
-    await expect(confirm).toContainText(`Decline and delete? ${KID}'s profile and the parent's agreement will be deleted. Nothing is kept. This cannot be undone.`);
+    await expect(confirm).toContainText(`Decline and delete? ${KID}'s profile and the parent's agreement will be deleted. This cannot be undone.`);
     await expect(confirm).toContainText(`${must(fam, 'caregiver').name.split(' ')[0]} will not be told.`);
     await expect(page.getByTestId('approval-confirm-cancel')).toBeFocused();
     // Cancel changes nothing
@@ -146,7 +146,7 @@ test.describe('STORY-092 add a child (web)', () => {
     await page.getByTestId('approval-decline').click();
     const before = await tableCounts(db());
     await page.getByTestId('approval-confirm-yes').click();
-    await expect(page.getByText('Declined. Nothing was kept.')).toBeVisible();
+    await expect(page.getByText('Declined. The profile is deleted.')).toBeVisible();
     await expect(page.getByRole('button', { name: /undo/i })).toHaveCount(0);
     await expect(waitingRow(page, KID)).toHaveCount(0);
     const after = await tableCounts(db());
@@ -232,7 +232,7 @@ test.describe('STORY-092 add a child (web)', () => {
     await page.keyboard.press('Tab');
     await expect(page.getByTestId('approval-confirm-yes')).toBeFocused();
     await page.keyboard.press('Enter');
-    await expect(page.getByText('Declined. Nothing was kept.')).toBeVisible();
+    await expect(page.getByText('Declined. The profile is deleted.')).toBeVisible();
     expect(await profilesNamed(KID)).toBe(0);
   });
 });

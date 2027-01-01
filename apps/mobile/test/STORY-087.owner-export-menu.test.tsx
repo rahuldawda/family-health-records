@@ -1,4 +1,4 @@
-// STORY-087 AC8 (mobile): Settings, Your privacy offers "Download my data" to everyone and "Export everything I can see" to the owner only (SC-6, CN-6). The row is not rendered for the
+// STORY-087 AC8 (mobile): Settings, Your privacy offers "Download my data" to everyone and "Export the family's records" to the owner only (SC-6, CN-6). The row is not rendered for the
 // other roles. Contract: apps/mobile/src/ConsentSettings.tsx gains props `role`, `onDownloadMine`, `onExportFamily` (docs/testing/s4/S4-9.md).
 import { renderToString } from 'react-dom/server';
 import { I18nextProvider } from 'react-i18next';
@@ -18,14 +18,14 @@ describe('STORY-087 AC8 the owner export in the mobile settings', () => {
     const html = render(<ConsentSettings {...base} role="owner" />);
     expect(html).toMatch(/<button[^>]*data-testid="export-mine"/);
     expect(html).toMatch(/<button[^>]*data-testid="export-family"/);
-    expect(html).toContain('Export everything I can see');
+    expect(html).toContain('Export the family&#x27;s records');
   });
 
   it.each(['caregiver', 'member', 'viewer'] as const)('STORY-087 AC8 the %s sees "Download my data" and no family export, even when the handler is passed', (role) => {
     const html = render(<ConsentSettings {...base} role={role} />);
     expect(html).toMatch(/<button[^>]*data-testid="export-mine"/);
     expect(html).not.toMatch(/export-family/);
-    expect(html).not.toContain('Export everything I can see');
+    expect(html).not.toContain('Export the family&#x27;s records');
   });
 
   it('STORY-087 AC8 a role that is not known offers no family export (fail closed)', () => {

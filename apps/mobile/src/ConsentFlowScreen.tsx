@@ -10,6 +10,7 @@ import { stillPress } from './still-press.ts';
 
 export interface ConsentFlowScreenProps {
   textVersions: ConsentTextVersions;
+  /** How many people of the family can sign in; 0: not known, and the line is left out (a family always has one). */
   memberCount: number;
   busy?: boolean;
   error?: 'offline' | 'failed' | null;
@@ -159,7 +160,7 @@ export function ConsentFlowScreen(p: ConsentFlowScreenProps) {
         {step === 'family_visibility' ? (
           <>
             <Body>{t('consent.family.body')}</Body>
-            <Body>{t('consent.family.count', { count: p.memberCount })}</Body>
+            {p.memberCount > 0 ? <Body>{t('consent.family.count', { count: p.memberCount })}</Body> : null}
             {roleKeys.map((r) => <Body key={r.name}>{t('common.labelValue', { label: t(r.name), value: t(r.meaning) })}</Body>)}
             <Body>{t('consent.family.leave')}</Body>
             <Body>{t('consent.family.withdraw')}</Body>

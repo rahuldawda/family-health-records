@@ -112,10 +112,10 @@ describe('STORY-014 AC-1 VR-1 the list', () => {
     expect(text(byId(html, 'review-last-failed'))).toBe('We could not save your last answer. It is still waiting.');
     expect(html.lastIndexOf('data-testid="disclaimer-footer"')).toBeGreaterThan(html.indexOf('data-testid="review-start"'));
   });
-  it('STORY-014 AC-7 for a person who may not answer: review-readonly "Only the owner, a caregiver or Asha can check these" in place of Start; the report rows are still there', async () => {
+  it('STORY-014 AC-7 for a person who may not answer: review-readonly "The owner and caregivers can check these. Members can check their own." in place of Start; the report rows are still there', async () => {
     const { store, state } = await build();
     const html = list(state, store, { canAnswer: false, forName: 'Asha' });
-    expect(text(byId(html, 'review-readonly'))).toContain('Only the owner, a caregiver or Asha can check these');
+    expect(text(byId(html, 'review-readonly'))).toContain('The owner and caregivers can check these. Members can check their own.');
     expect(byId(html, 'review-start')).toBeNull();
     expect(all(html, (e) => (e.attrs['data-testid'] ?? '').startsWith('review-report-')).length).toBe(2);
   });
@@ -248,7 +248,7 @@ describe('STORY-014 AC-7 VR-2 for people who may not answer', () => {
     const { store } = await world([row]); store.start();
     const html = check(store.state(), store, row, { canAnswer: false, forName: 'Asha' });
     for (const id of ['review-yes', 'review-no', 'review-more', 'review-question', 'review-change', 'review-change-save', 'unreadable-save', 'review-skip', 'review-not-result', 'review-more-menu']) expect(byId(html, id), id).toBeNull();
-    expect(text(byId(html, 'review-readonly'))).toContain('Only the owner, a caregiver or Asha can check these');
+    expect(text(byId(html, 'review-readonly'))).toContain('The owner and caregivers can check these. Members can check their own.');
     for (const id of ['review-crop', 'review-read-name', 'review-read-value', 'review-read-unit']) expect(byId(html, id), id).not.toBeNull();
     expect(all(html, (e) => e.tag === 'button' && /^review-(yes|no|more)$/.test(e.attrs['data-testid'] ?? '')).length).toBe(0);
   });

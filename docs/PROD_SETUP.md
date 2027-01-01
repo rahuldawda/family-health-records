@@ -135,37 +135,35 @@ Read 22 Dec 2026 at https://developer.android.com/developer-verification/guides/
 Steps 2 to 7 must be done first. Without a published privacy notice and family-visibility text every join answers `consent_missing`, you included.
 
 ### 13a. Fill in the five owner details, then publish the texts
-**STOP. Do not run `--apply` yet (compliance, 1 Jan 2027).** Some sentences are not true yet. The script refuses `--apply` until each text version has a committed compliance sign-off (`docs/compliance/consent-signoffs.txt`); only the disclaimer (`disclaimer-ca2e694a`, 23 Dec 2026) has one. The release workflow and a production web deploy refuse the same way, and they need a line for **every** version in `CONSENT_VERSIONS`, the managed-adult and parental texts included (docs/CI.md, "Compliance sign-off gates"). A web preview still deploys and lists what is not signed off in its job summary. Once a person has agreed, that wording cannot be edited.
+**All five texts are signed off** (`docs/compliance/consent-signoffs.txt`; the last four on 1 Jan 2027, in the same pull request as the fixes they need). **Keep this order:**
+1. That pull request is on `main`, with green CI.
+2. The backend of that same `main` is deployed (step 5): migrations and Edge Functions. **Not before:** until then some sentences are not true of the live app.
+3. Publish the texts (below). **Shorter, for a first installation:** run `docs/ops/FIRST_OWNER.sql` once in the Supabase SQL Editor, after checking that its versions are the signed ones of the deployed `main`. It does 13a and 13b together, and needs no Node and no database password on the computer.
+4. Only then may anyone join, you included (13b), with the web app and the Android app built from that same `main` (steps 6 and 10).
 
-The list of 23 Dec had 21 rows. Gone through again on 1 Jan 2027: 19 are closed (built, or the words were changed with OD-045, or set up). Rows 11 and 20 stay open in part, and the check found more:
+`--apply` refuses a text version without a committed sign-off, and so do the release workflow and a production web deploy. They need a line for **every** version in `CONSENT_VERSIONS`, the managed-adult and parental texts included (docs/CI.md, "Compliance sign-off gates"). No script checks that step 2 is done: that is up to you. Once a person has agreed, that wording cannot be edited. A changed text is a new version and needs a new sign-off.
 
-| Open | What the text says | What is true on 1 Jan 2027 | Closed by |
-| --- | --- | --- | --- |
-| 1 (was 20) | You can see who looked at what in the Activity list (family) | It shows who opened a report's file, not who looked at results or a card | New words: owner |
-| 2 (was 11) | You can correct a test result or your emergency card in the app (privacy) | Not for the role Viewer | New words: owner |
-| 3 | If you look after someone's profile, first hand it over or withdraw consent (family, privacy) | Asked only of an owner who is alone in the family | New words: owner |
-| 4 | Your data, backup copies included, is gone within 30 days (privacy); the information is deleted (managed, parental) | Not the copies that the owner or others saved themselves | New words: owner |
-| 5 | Under Indian law, a parent or legal guardian must agree (parental) | Not checked in an official text; the rule may start only between March and May 2027 | New words: owner |
-| 6 | The app removes hidden details, such as where a photo was taken (privacy) | Not from a photo inside a PDF | A fix in `packages/core/src/pdf/strip.ts` |
-| 7 | Private storage at Cloudflare (privacy, managed) | True: no public address and no custom domain | **Closed 1 Jan 2027** (the owner looked at the bucket's settings) |
-| 8 | Write to the contact; we reply in 7 days (privacy, managed, parental) | True: a test mail arrived | **Closed 1 Jan 2027** (the owner) |
+On 1 Jan 2027 every sentence was checked against the app (`docs/compliance/SENTENCE_CHECK_2027-01-01.md`), and the owner approved the new words (OD-048, OD-049, OD-051). The points that were open (photos inside a PDF, sign-ins that break off half-way, the memory of the browser, withdrawn people in the family copy, the tests) are closed by that pull request.
+
+Closed by the owner on 1 Jan 2027: the file store has no public address and is in "Western Europe"; a test mail to the privacy contact arrived.
 
 Also before the first real data, though no sentence says it: the fix of 1 Jan 2027 that keeps rows out of the public log of the monthly `restore-test` must be on `main`, with one green run.
-The new sentences are in `docs/compliance/TEXT_CHANGES_FOR_OWNER.md`, "Waiting for the owner, 1 Jan 2027".
+All new sentences, old and new: `docs/compliance/TEXT_CHANGES_FOR_OWNER.md`.
 
 Status on 1 Jan 2027 (from the repository and the GitHub runs; the hosted database was not looked at):
 - `disclaimer-ca2e694a`: **signed off**; its migration `20261222045000_slice5_disclaimer_ack.sql` publishes it when step 5 runs.
-- `managed-7fd51e33` (people without a phone): **not signed off**. Rows 7 and 8 are closed, but row 4 applies to it too (found on the second look, 1 Jan 2027): it needs one more sentence and a new version. The proposed words are in `docs/compliance/consent-signoffs.txt`.
-- `privacy-ccac321e`, `family-0f3fc767`, `parental-a8bb4b97`: each needs a new version too. None holds a placeholder. Counsel review is still recommended (OD-009).
+- `privacy-6ea4c30d`, `family-2de4dd76`, `managed-086e0dea`, `parental-fab506db`: **signed off** (1 Jan 2027), **not published yet**. None holds a placeholder. Counsel review is still recommended (OD-009).
 - The apps use all five texts. Publish with `--kinds all`: without the managed and parental texts, nobody can add an adult without a phone or a child.
 - **Done (1 Jan):** the contact's name and email are set as the repository secrets `PRIVACY_CONTACT_NAME` and `PRIVACY_CONTACT_EMAIL` (`settings-check`, run 53126258304). Both apps show them on the Privacy page and in Your privacy (STORY-109), and a deploy or release without them fails. They are never typed into the repository.
-- **Then, on your own machine** (never CI), with the merged `main` checked out (run `git fetch origin` first: `--apply` refuses a `HEAD` that is not in `origin/main`) and Node 26. Use the same admin connection as in 13b:
+- **Then, after the backend deploy, on your own machine** (never CI), with the merged `main` checked out (run `git fetch origin` first: `--apply` refuses a `HEAD` that is not in `origin/main`) and Node 26. Use the same admin connection as in 13b:
   1. Dry run (writes nothing): `SUPABASE_DB_URL=<admin connection, sslmode=verify-full> node backend/supabase/scripts/publish-consent-texts.ts --kinds all`
   2. If it prints `ok` for all five texts and `would publish` for the ones not yet there, publish: `SUPABASE_DB_URL=... node backend/supabase/scripts/publish-consent-texts.ts --kinds all --apply`
   The script checks the hash, the file format, that no placeholder is left, that the English catalogue equals the file word for word, and that the file is committed; `--apply` also needs the committed compliance sign-off for each version (the dry run prints `NO SIGN-OFF` for each one missing). If any check fails it writes nothing. It only inserts (never updates or deletes), in one transaction, and a second run says `already published`. It never prints the connection string.
 - **Check:** the second run (dry run or `--apply`) prints `already published` for every text; in Supabase, Table Editor, `consent_text_versions` has a privacy_notice, family_visibility, managed_adult, parental and disclaimer row. Once a person has agreed to a version its file is never edited (a change is a new version and a new publish).
 
 ### 13b. First owner
+(Already done if you used `docs/ops/FIRST_OWNER.sql`. Press Run once: a second run refuses, because a family exists. Then delete the saved query: it holds the two names, never the link.)
+
 - **You:** on **your own machine** (never CI), with the repository checked out and Node 26:
   `SUPABASE_DB_URL=<admin connection, sslmode=verify-full> WEB_ORIGIN=https://<web origin> node backend/supabase/scripts/bootstrap-owner.ts --family-name "<family>" --display-name "<your name>"`
   The admin connection string is in Supabase, Connect (use the direct or session string and your database password; for a CA file, `SUPABASE_DB_CA_FILE`). It prints one line, the invite link. **That link is ownership of the family**: single-use, 7 days, treat it like a password; never paste it in an issue, PR, chat or log. Open it in a browser, read and tick the consent, sign in with the Google account you added as a test user. Then in the app: invite family members (QR or link); each joins with their own Google account.
@@ -173,6 +171,18 @@ Status on 1 Jan 2027 (from the repository and the GitHub runs; the hosted databa
 - **Check:** you see Home as owner; Family shows you; a second Google account that was never invited is refused; one invited relative can join and see the family. **Before the first report goes in,** run the three checks at the end of `docs/ops/NEW_GOOGLE_ACCOUNT.md` (gate G26). A second run of the script makes a separate family; withdraw an unused link by deleting its row in `public.invites`.
 
 ---
+
+## 14. What you do by hand, for as long as the app is used
+No job does or checks these. Put the dates in your calendar.
+
+| When | What | Where it is explained |
+| --- | --- | --- |
+| A mail to the privacy contact | Answer within 7 days; fix or explain within 30 | Privacy text; a deletion: `docs/ops/DELETION_BY_MAIL.md`; a report or result to be removed: `docs/ops/REMOVAL.md` |
+| A request is done | Delete its mails, yours too, and empty the mailbox's Trash | `docs/ops/DELETION_BY_MAIL.md`, step 5 |
+| After a deletion | Tell the person that it is done | Step 12 |
+| Every 3 months | Save a new copy of the family's reports offline. When it opens, delete the copy before it: it can hold people who have left since (OD-003, OD-049) | In the app: Settings, Your privacy, Export the family's records |
+| Every 3 months | Open a real backup with your own key (OD-001) | `docs/ops/RESTORE.md` |
+| Once a year, on 1 January | Delete every mail that is left in the privacy mailbox, except a request that is still open, and empty the Trash. We promise "at most 12 months" (OD-049) | `docs/ops/DELETION_BY_MAIL.md`, step 5 |
 
 ## Quick "done" list for the family test
 - [ ] 1 GitHub rules and `production` locked
@@ -187,6 +197,7 @@ Status on 1 Jan 2027 (from the repository and the GitHub runs; the hosted databa
 - [ ] 10 release key made and stored offline; release.yml run, draft published by you
 - [ ] 11 Developer Console `[optional]`
 - [ ] 12 deletion email: nothing to set up (OD-033, option A); send a follow-up by hand after a deletion
-- [ ] 13 every row of the STOP list in 13a closed and each text signed off, texts published (13a), then bootstrap the first owner (13b)
+- [ ] 13 the backend of the same `main` deployed, then the signed-off texts published (13a), then bootstrap the first owner (13b)
+- [ ] 14 the dates of the jobs you do by hand are in your calendar
 
-Questions for the team lead: narrow B2 and R2 usage keys, the watchdog deploy command, and consent text publishing (`publish-consent-texts.ts`; waits on the STOP list in 13a and the compliance sign-off).
+Questions for the team lead: narrow B2 and R2 usage keys, the watchdog deploy command, and consent text publishing (`publish-consent-texts.ts`; signed off, waits on the backend deploy of the same `main`, 13a).

@@ -2,10 +2,14 @@
 // Steps: refuse encrypted files; copy only the kept pages into a new document (a new catalog, so the old one's actions, names, forms, outlines and XMP are gone); rebuild each page from an
 // allow-list of keys; drop /Metadata and the other action keys from every object that is left; sweep every object that is no longer reachable; save in full; then verify, with three
 // independent checks, that nothing is left. A kept stream that happens to hold a forbidden name fails closed. Nothing in a result carries text of the file.
-import { PDFArray, PDFDict, PDFDocument, PDFName, PDFObjectCopier, PDFPage, PDFRef, PDFStream, type PDFObject } from '@cantoo/pdf-lib';
+// Before the save, the pictures of the kept pages lose their EXIF, XMP, IPTC and comments (pictures.ts), also those drawn inside the content (inline-pictures.ts), with their pixels as they were.
+import { PDFArray, PDFDict, PDFDocument, PDFName, PDFNumber, PDFObjectCopier, PDFPage, PDFRef, PDFStream, type PDFObject } from '@cantoo/pdf-lib';
 import { Unzlib } from 'fflate';
+import { INFLATE_STEP, deflate, packingOf, predicted, setPacking, unpack } from './filters.ts';
+import { cleanInlinePictures, inlineDetails } from './inline-pictures.ts';
 import { DEFAULT_LIMITS, type Limits } from './limits.ts';
-import { makePace, type Pace, type StripPace } from './pace.ts';
+import { latin1, latin1Sync, makePace, type Pace, type StripPace } from './pace.ts';
+import { cleanPicture, hasDetailSegment, hasDetailWords, join } from './pictures.ts';
 
 /** What the engine (PDF.js on the web) says about a file, supplied by the app: the strip function asks it about the source and about the exact bytes it returns. */
 export interface Inspected { pageCount: number; pageTexts: string[]; hasJSActions: boolean; attachments: number }
@@ -23,6 +27,9 @@ const FORBIDDEN_SET = new Set<string>(FORBIDDEN);
 /** Keys removed from every object that stays: the places a script, an action or XMP can hang. */
 const STRIP_KEYS = new Set<string>(['Metadata', 'PieceInfo', 'AA', 'OpenAction', 'JS', 'JavaScript', 'EF', 'RichMedia', 'Thumb', 'StructParents', 'Annots']);
 const PAGE_KEYS = new Set<string>(['Type', 'Parent', 'MediaBox', 'CropBox', 'Rotate', 'UserUnit', 'Resources', 'Contents']);
+/** The keys a picture needs to be shown (ISO 32000-2 table 87, with the short names some viewers read). Others go: /OPI names files of the print shop, /PtData and /Measure a place on a map, and a program can add its own. */
+const PICTURE_KEYS = new Set<string>(['Type', 'Subtype', 'Name', 'Width', 'W', 'Height', 'H', 'ColorSpace', 'CS', 'BitsPerComponent', 'BPC', 'Intent', 'ImageMask', 'IM', 'Mask', 'SMask', 'SMaskInData', 'Matte', 'Decode', 'D',
+  'Interpolate', 'I', 'Alternates', 'OC', 'Length', 'Filter', 'F', 'DecodeParms', 'DP']);
 const INHERITED = ['MediaBox', 'CropBox', 'Rotate', 'Resources'] as const;
 
 class Refuse extends Error {
@@ -30,17 +37,8 @@ class Refuse extends Error {
   constructor(reason: StripReason) { super(reason); this.reason = reason; }
 }
 
-const BYTES_PER_STEP = 16384; // bytes turned into text per call
-const INFLATE_STEP = 262144; // compressed bytes fed to the inflater per call
 const WINDOW = 1048576; // characters scanned for names per call
 const OVERLAP = 64; // longer than any forbidden name written with #xx escapes (13 letters of 3 characters) plus the look-ahead
-/** Bytes as one character each. `apply` is several times faster than spreading the bytes, and the text is built a slice at a time with a hand-back between slices. */
-const latin1Sync = (b: Uint8Array): string => String.fromCharCode.apply(null, b as unknown as number[]);
-async function latin1(b: Uint8Array, pace: Pace): Promise<string> {
-  const parts: string[] = [];
-  for (let i = 0; i < b.length; i += BYTES_PER_STEP) { parts.push(latin1Sync(b.subarray(i, Math.min(b.length, i + BYTES_PER_STEP)))); await pace(); }
-  return parts.join('');
-}
 /** `/J#61vaScript` is the name `/JavaScript`: names are read the way a PDF reader reads them. */
 const decodeNames = (s: string): string => s.replace(/#([0-9a-fA-F]{2})/g, (_m, h: string) => String.fromCharCode(parseInt(h, 16)));
 const NAME_RE = new RegExp(`/(${FORBIDDEN.join('|')})(?![A-Za-z0-9_.\\-])`);
@@ -83,18 +81,18 @@ async function inflate(raw: Uint8Array, sink: (chunk: Uint8Array) => void, pace:
   } catch (e) { if (e instanceof Refuse) throw e; return false; }
 }
 
-/** Is a forbidden name in the file outside its streams, in each stream as it is, or in each stream inflated (one budget for everything inflated; over it is a refusal)? Nothing is kept: each piece is scanned when it is met. */
+/** Is a forbidden name, or a picture's EXIF, XMP or IPTC block, in the file outside its streams, in each stream as it is, or in each stream inflated (one budget for everything inflated; over it is a refusal)? Nothing is kept: each piece is scanned when it is met. */
 async function scanFile(bytes: Uint8Array, cap: number, tick: () => void, pace: Pace): Promise<boolean> {
   const text = await latin1(bytes, pace); let last = 0; let inflated = 0; let found = false;
   await eachStream(text, pace, tick, async (_at, start, end) => {
     found = (await hasName(text.slice(last, start), pace)) || found; last = end;
-    found = (await hasName(text.slice(start, end), pace)) || found;
+    const own = text.slice(start, end);
+    found = (await hasName(own, pace)) || hasDetailSegment(own) || found;
     const chunks: Uint8Array[] = [];
     const ok = await inflate(bytes.subarray(start, end), (chunk) => { inflated += chunk.length; if (inflated > cap) throw new Refuse('too_large'); chunks.push(chunk); }, pace);
     if (ok && chunks.length > 0) {
-      const all = new Uint8Array(chunks.reduce((n, c) => n + c.length, 0)); let o = 0;
-      for (const c of chunks) { all.set(c, o); o += c.length; }
-      found = (await hasName(await latin1(all, pace), pace)) || found;
+      const open = await latin1(join(chunks), pace);
+      found = (await hasName(open, pace)) || hasDetailSegment(open) || found;
     }
   });
   found = (await hasName(text.slice(last), pace)) || found;
@@ -107,6 +105,69 @@ async function objectStreamBudget(text: string, bytes: Uint8Array, cap: number, 
     if (!/\/ObjStm/.test(decodeNames(text.slice(Math.max(0, at - 400), at)))) return;
     await inflate(bytes.subarray(start, end), (chunk) => { inflated += chunk.length; if (inflated > cap) throw new Refuse('too_large'); }, pace);
   });
+}
+
+// ---------- the pictures
+type Charge = (n: number) => void;
+const refuse = (): never => { throw new Refuse('verification_failed'); };
+const isNamed = (o: PDFObject | undefined, name: string): boolean => o instanceof PDFName && o.decodeText() === name;
+/** Adds what draws: a form, a tiling pattern, and the glyphs of a font that is made of drawings. The content of the pages is added by `contentOfPages`. */
+function collectContent(o: PDFObject, to: Set<PDFStream>): void {
+  const d = o instanceof PDFStream ? o.dict : o instanceof PDFDict ? o : null; if (!d) return;
+  const pattern = d.lookup(PDFName.of('PatternType'));
+  if (o instanceof PDFStream) { if (isNamed(d.lookup(PDFName.of('Subtype')), 'Form') || (pattern instanceof PDFNumber && pattern.asNumber() === 1)) to.add(o); return; }
+  const glyphs = isNamed(d.lookup(PDFName.of('Subtype')), 'Type3') ? d.lookup(PDFName.of('CharProcs')) : undefined;
+  if (glyphs instanceof PDFDict) for (const k of glyphs.keys()) { const g = glyphs.lookup(k); if (g instanceof PDFStream) to.add(g); }
+}
+/** The content of each page, in the pieces it is stored in. */
+const contentOfPages = (doc: PDFDocument): PDFStream[][] => doc.getPages().map(({ node }) => {
+  const c = node.lookup(PDFName.of('Contents'));
+  return (c instanceof PDFArray ? Array.from({ length: c.size() }, (_, i) => c.lookup(i)) : [c]).filter((x) => x instanceof PDFStream);
+});
+
+/**
+ * Takes the hidden details out of a stream that is a JPEG or a JPEG 2000 picture, alone or packed in other filters, and out of the pictures that a content stream draws itself. A stream with nothing to take out is not
+ * touched; a picture that was packed is written unpacked. A picture that cannot be read stays as it is when nothing in it looks like such details, and is a refusal when something does, or when it cannot even be
+ * unpacked to look.
+ */
+async function cleanStream(stream: PDFStream, isContent: boolean, charge: Charge, pace: Pace): Promise<void> {
+  const { dict } = stream; const p = packingOf(dict);
+  if (!p) return refuse();
+  if (!p.picture && !isContent) return;
+  const open = await unpack(p.packed, p.parms, stream.getContents(), charge, pace);
+  if (!p.picture) {
+    // content that cannot be unpacked draws nothing; a picture in content with a fault in its packing is left for the check of the output
+    const clean = open && !open.damaged ? await cleanInlinePictures(open.bytes, charge, pace, refuse) : null;
+    if (!clean) return;
+    const packed = p.packed.length > 0;
+    stream.updateContents(packed ? await deflate(clean, pace) : clean); // the save writes the new /Length
+    if (packed) setPacking(dict, 'FlateDecode');
+    return;
+  }
+  if (!open) return refuse();
+  const clean = await cleanPicture(p.picture, open.bytes, pace);
+  if (clean === 'crowded' || (clean === 'unclear' && hasDetailWords(await latin1(open.bytes, pace)))) return refuse();
+  if (!(clean instanceof Uint8Array)) return;
+  if (open.damaged) return refuse(); // what follows the fault is not known here, so it cannot be written back
+  stream.updateContents(clean);
+  if (p.packed.length > 0) setPacking(dict, p.picture === 'jpeg' ? 'DCTDecode' : 'JPXDecode', p.parms[p.packed.length]);
+}
+/** The check of the output: no picture with hidden details in any content, in the pieces it is stored in put together as a viewer does, and none in a stream that is packed in more than Flate (scanFile sees the others). */
+async function picturesLeft(doc: PDFDocument, content: Set<PDFStream>, charge: Charge, pace: Pace): Promise<boolean> {
+  const pages = contentOfPages(doc); const seen = new Set(pages.flat());
+  for (const pieces of [...pages, ...[...content].filter((s) => !seen.has(s)).map((s) => [s])]) {
+    const all: Uint8Array[] = [];
+    for (const s of pieces) { const p = packingOf(s.dict); if (!p || p.picture || p.parms.some(predicted)) return true; const open = await unpack(p.packed, p.parms, s.getContents(), charge, pace); if (open) all.push(open.bytes); }
+    if (await inlineDetails(join(all), charge, pace)) return true;
+  }
+  for (const [, s] of doc.context.enumerateIndirectObjects()) {
+    if (!(s instanceof PDFStream)) continue;
+    const p = packingOf(s.dict); if (!p) return true;
+    if (p.packed.length === 0 || p.packed.join() === 'FlateDecode') continue;
+    const open = await unpack(p.packed, p.parms, s.getContents(), charge, pace);
+    if (open && hasDetailSegment(await latin1(open.bytes, pace))) return true;
+  }
+  return false;
 }
 
 /** Every object of a document, reached from the root only (the swept set), as a visitor over the parsed graph. */
@@ -173,12 +234,20 @@ export async function stripActiveContent(input: Uint8Array, opts: StripOptions):
     }
     tick();
     // drop the action and metadata keys from every object that stays, then sweep what is not reachable
+    const content = new Set(contentOfPages(out).flat());
     const reached = await walk(out, true, (o) => {
       const d = o instanceof PDFStream ? o.dict : o instanceof PDFDict ? o : null;
       if (d) for (const key of [...d.keys()]) if (STRIP_KEYS.has(key.decodeText())) d.delete(key);
+      if (o instanceof PDFStream) {
+        if (isNamed(o.dict.lookup(PDFName.of('Subtype')), 'Image')) { for (const key of [...o.dict.keys()]) if (!PICTURE_KEYS.has(key.decodeText())) o.dict.delete(key); } else o.dict.delete(PDFName.of('OPI'));
+      }
+      collectContent(o, content);
     }, pace);
     let swept = 0;
     for (const [ref] of out.context.enumerateIndirectObjects()) { if (!reached.has(ref.tag)) out.context.delete(ref); if ((++swept & 255) === 0) await pace(); }
+    const budget = (): Charge => { let spent = 0; return (n) => { spent += n; if (spent > limits.maxInflatedBytes) throw new Refuse('too_large'); }; };
+    const charge = budget();
+    for (const [, o] of out.context.enumerateIndirectObjects()) if (o instanceof PDFStream) { await cleanStream(o, content.has(o), charge, pace); await pace(); }
     tick();
     const bytes = await out.save({ useObjectStreams: false });
     tick();
@@ -186,12 +255,14 @@ export async function stripActiveContent(input: Uint8Array, opts: StripOptions):
     // verification, three independent checks (ADR-010 step 6): the parsed graph, the raw and inflated bytes, and the engine's own view
     let bad = await scanFile(bytes, limits.maxInflatedBytes, tick, pace);
     if (!bad) {
-      const check = await PDFDocument.load(bytes, { updateMetadata: false });
+      const check = await PDFDocument.load(bytes, { updateMetadata: false }); const drawn = new Set<PDFStream>();
       await walk(check, false, (o) => {
+        collectContent(o, drawn);
         if (o instanceof PDFName) { if (FORBIDDEN_SET.has(o.decodeText())) bad = true; return; }
         const d = o instanceof PDFStream ? o.dict : o instanceof PDFDict ? o : null;
         if (d) for (const key of d.keys()) if (FORBIDDEN_SET.has(key.decodeText())) bad = true;
       }, pace);
+      bad = bad || await picturesLeft(check, drawn, budget(), pace);
     }
     if (bad) throw new Refuse('verification_failed');
     tick();

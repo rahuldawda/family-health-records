@@ -39,6 +39,8 @@ Owner: compliance-reviewer. Slice 0 draft, 19 Dec 2026. Draft screen text for de
 
 ## 1. Consent screens (plain English, about reading age 12, large text)
 
+**The words people see are in `docs/compliance/consent-texts/` (newest: 1 Jan 2027, OD-048 and OD-049).** The words in this section are the first drafts of Dec 2026; several are no longer right.
+
 Design rules: one idea per screen; text size follows the device; every screen has "Read aloud" support through the screen reader (REQ-028); no pre-ticked boxes; each choice is a button the person presses, not a scroll-to-bottom; "Not now" always exists and leads back to sign-in. Language is English at launch (owner decision); Hindi in v1.1 must carry the same legal meaning, translated by a human and reviewed.
 
 ### 1.1 Screen C1: Welcome and sign-in (before Google opens)
@@ -46,7 +48,7 @@ Design rules: one idea per screen; text size follows the device; every screen ha
 > **Family Health Records**
 > This app keeps your family's medical reports in one safe place, so you can see them and show a doctor.
 > To use it you need an invitation from someone in your family.
-> We use your Google account only to sign you in. We see your name and email. We do not see your emails, photos, contacts or anything else in Google.
+> We use your Google account to sign you in. We get your name, your email and the link to your profile picture. We ask Google for nothing else. We do not see your Google emails, photos or contacts.
 > [Continue with Google]  [Read how your data is used]
 
 ### 1.2 Screen C2: What we keep (Rule 3 itemised notice)
@@ -68,7 +70,7 @@ Design rules: one idea per screen; text size follows the device; every screen ha
 > In this app, every person in your family can see every person's details, reports and test results. This is how families share. It is not possible to hide one report from one person.
 >
 > Today your family has [N] people: [names, roles].
-> - **Owner:** can see and manage everything, and can save a copy of everything the family can see to an offline drive (OD-003).
+> - **Owner:** can see and manage everything, and can save a copy of the family's records to an offline drive (OD-003).
 > - **Caregiver:** can see everything and add reports for anyone.
 > - **Member:** can see everything, and add or change their own.
 > - **Viewer:** can only look.
@@ -78,6 +80,8 @@ Design rules: one idea per screen; text size follows the device; every screen ha
 >
 > [ ] I understand that everyone in my family can see my reports   <- unticked, must be ticked by the person
 > [I agree]   [No, do not join]
+
+**The number of people** shows only to a person who joins: there the server counts every member (`invite_preview`). Someone who agrees again, or keeps an account they had asked to delete, sees no number. The app could count only the rows that person may read, and those leave out members whose own consent does not stand right now, so the number could be too low. The consent does not need the number: the sentence that everyone in the family can see every person's details and reports always shows.
 
 Rationale: owner decision "Visibility: every group member sees every profile" is fixed. DPDP consent must be informed and specific; this screen is how a fixed visibility rule becomes valid consent. If a person declines, they cannot use the app (no partial visibility) — this is allowed because the visibility is the core of the service, but it is a compliance risk (see 8.1).
 
@@ -114,7 +118,7 @@ Rationale: owner decision "Visibility: every group member sees every profile" is
 ### 1.7 Screen C7: Emergency card and emergency contact
 
 > **Emergency card**
-> This card shows your blood group, allergies, conditions, medicines and one contact person. Anyone holding your unlocked phone can open it. It is saved on your phone so it works without internet. The saved copy, with your name and date of birth, is locked, and the app removes it when you sign out or leave the family.
+> This card shows your blood group, allergies, conditions, medicines and one contact person. Your own card, and the cards of people you look after, are saved on your phone so they work without internet. Anyone holding your unlocked phone may be able to open them. The saved copy is locked, and the app removes it when you sign out.
 > If you look after other people, their cards, with their names and dates of birth, are saved the same way on your phone. They are removed when you sign out, stop looking after that person, or that person's consent is withdrawn.
 > The contact person is someone you choose. Please tell them you have added their name and number. [ ] I have told them.
 > [Save]  [Skip for now]
@@ -143,7 +147,7 @@ Rationale: owner decision "Visibility: every group member sees every profile" is
 1. Owner invites by link or QR (7 days, one use).
 2. Invitee opens the link, then sees C2, C3, C4, C6 in order BEFORE any account or profile row is created. Each acceptance is recorded (section 6) with text version, time and the account.
 3. Their own profile is created. They can change nothing about others' consent.
-4. When anyone is added to a group that already has data, existing members are told, and each existing member's C3 text shows the new count. If a new person joins, existing members get a notice "[Name] joined your group and can now see your papers" and may remove consent by leaving. OPEN: whether existing members must re-consent (compliance recommendation: notice, not re-consent, because consent C3 named the group rule; counsel to confirm).
+4. When anyone is added to a group that already has data, existing members are told. An existing member who agrees again later sees the C3 text without a number (section 1.3). If a new person joins, existing members get a notice "[Name] joined your group and can now see your papers" and may remove consent by leaving. OPEN: whether existing members must re-consent (compliance recommendation: notice, not re-consent, because consent C3 named the group rule; counsel to confirm).
 
 ## 3. Children (under 18): verifiable parental consent
 

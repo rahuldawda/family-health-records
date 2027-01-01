@@ -8,6 +8,7 @@ import { YourData, type YourDataProps } from './YourData.tsx';
 
 export interface ConsentFlowScreenProps {
   textVersions: ConsentTextVersions;
+  /** How many people of the family can sign in; 0: not known, and the line is left out (a family always has one). */
   memberCount: number;
   /** Google, claim and join are running after CN-4. */
   busy?: boolean;
@@ -81,7 +82,7 @@ export function ConsentFlowScreen(p: ConsentFlowScreenProps) {
           <>
             <PageTitle>{t('consent.family.title')}</PageTitle>
             <p>{t('consent.family.body')}</p>
-            <p>{t('consent.family.count', { count: p.memberCount })}</p>
+            {p.memberCount > 0 ? <p>{t('consent.family.count', { count: p.memberCount })}</p> : null}
             <ul className="list">
               {roleKeys.map((r) => <li key={r.name}><strong>{t(r.name)}</strong> {t(r.meaning)}</li>)}
             </ul>

@@ -4,7 +4,7 @@
       "title": "Family Health Records",
       "body1": "This app keeps your family's medical reports in one safe place, so you can see them and show a doctor.",
       "body2": "To use it you need an invitation from someone in your family.",
-      "body3": "We use your Google account only to sign you in. We see your name and email. We do not see your emails, photos, contacts or anything else in Google.",
+      "body3": "We use your Google account to sign you in. We get your name, your email and the link to your profile picture. We ask Google for nothing else. We do not see your Google emails, photos or contacts.",
       "cta": "Continue with Google",
       "privacy": "Read how your data is used",
       "useInvite": "I have an invite link"
@@ -13,7 +13,7 @@
       "offline": "You need internet to sign in",
       "failed": "Sign-in did not work. Try again.",
       "loading": "Signing in...",
-      "again": "Please sign in again. Nothing is saved in this browser.",
+      "again": "Please sign in again. Nothing about your records is saved in this browser.",
       "signedOut": "You have been signed out. Please sign in again."
     },
     "paste": {
@@ -27,10 +27,10 @@
     "invite": {
       "title": "You are invited",
       "body": "{{inviter}} invited you to join {{family}}.",
-      "people_one": "There is {{count}} person in this family.",
-      "people_other": "There are {{count}} people in this family.",
+      "people_one": "{{count}} person in this family can sign in to this app.",
+      "people_other": "{{count}} people in this family can sign in to this app.",
       "cta": "Join",
-      "next": "Next: a few short pages about your privacy, then you sign in with Google. We only see your name and email.",
+      "next": "Next: a few short pages about your privacy, then you sign in with Google. We get your name, your email and the link to your profile picture.",
       "loading": "Checking your invite...",
       "previewFailed": "We could not check this invite. Try again.",
       "joining": "Joining...",
@@ -48,7 +48,7 @@
     "inviteOnly": {
       "title": "This app is invite-only",
       "body": "Ask your family for an invite link",
-      "saved": "We did not save anything about you.",
+      "saved": "We did not make an account for you.",
       "haveLink": "Have a link? Open the link in the message your family sent you, or choose \"I have an invite link\" on the first screen."
     },
     "use": {
@@ -97,7 +97,7 @@
     },
     "removed": {
       "title": "You are no longer in this family",
-      "body": "The owner removed you from this family. The reports saved on this phone have been removed."
+      "body": "The owner removed you from this family. Your records saved on this phone have been removed."
     }
   }
 }

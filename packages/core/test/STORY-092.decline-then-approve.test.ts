@@ -1,5 +1,5 @@
 // STORY-092 AC7, AC9: a decline's message must not outlive its child. Regression: after declining one child, opening the next showed
-// "Declined. Nothing was kept." in place of the approval sheet, so the owner could not approve or decline the next child.
+// "Declined. The profile is deleted." in place of the approval sheet, so the owner could not approve or decline the next child.
 import { describe, expect, it } from 'vitest';
 import { approvalInitial, approvalReducer, type ApprovalAction } from '../src/index.ts';
 

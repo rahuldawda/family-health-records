@@ -10,28 +10,26 @@
 #
 # Only the versions listed below are signed off.
 signed-off disclaimer-ca2e694a compliance-reviewer 2026-12-23
+signed-off privacy-6ea4c30d compliance-reviewer 2027-01-01
+signed-off family-2de4dd76 compliance-reviewer 2027-01-01
+signed-off managed-086e0dea compliance-reviewer 2027-01-01
+signed-off parental-fab506db compliance-reviewer 2027-01-01
 
 # OWNER APPROVAL OF THE WORDS (not a sign-off; the publish script ignores these lines).
-# 25 Dec 2026, OD-045: the owner answered "Yes to all 3." to "Do you approve the words, with yes to all three?" (relayed by the team lead).
-# approved-words privacy-ccac321e
-# approved-words family-0f3fc767
-# approved-words managed-7fd51e33
-# approved-words parental-a8bb4b97
-# NOT SIGNED OFF (checked again 1 Jan 2027, main at 83e94a4e).
-# The four conditions of 25 Dec: 1. auto-accept is live: yes. 2. the contact values are set, and a build without them fails: yes.
-#   3. a backup and a restore test have run: yes. The stores are in Europe and the Backblaze rules are set (ops/setup/backblaze.mjs): yes, on the word of the set-up, not read here.
-#   4. amend-v1-texts.mjs is applied and CI is green (full run 53116188689): yes.
-# What is still missing, per text (PROD_SETUP.md 13a; the words are in TEXT_CHANGES_FOR_OWNER.md, "Waiting for the owner, 1 Jan 2027"):
-#   family-0f3fc767: two places are not true (the Activity list, and what comes before deleting an account). New words, new version.
-#   parental-a8bb4b97: "Under Indian law, ... must agree" could not be checked. New words, or a lawyer's confirmation.
-#     The same gap as managed-7fd51e33 in consent.parental.withdraw ("the information is deleted").
-#   privacy-ccac321e: three places are not true for everyone (correcting, deleting, copies others saved). New words, new version.
-#     Also a fix in the app: hidden details of a photo inside a PDF are not removed (policy.what.p3). The two checks below are done.
-#   managed-7fd51e33: NOT signed, decided again on 1 Jan 2027 after the two checks below came back good. One sentence was missed in the first check:
-#     consent.managed.withdraw says "the information is deleted", with no exception. The owner's "Export everything I can see" holds this person's
-#     reports too, the app asks for a new one every 3 months (OD-003), and no withdrawal reaches a saved copy. It is the gap that policy.keep.p1 gets
-#     new words for, and this person hears only this text, not the privacy text. New words, new version. Proposed, after "the information is deleted.":
-#     "Copies that someone in the family saved earlier are outside this app. We cannot remove them: ask that person to delete them."
-#     The two checks by the owner (they hold for the new version and for the privacy text too):
-#     a. R2, bucket fhr-documents-eu, Settings: public access is off (no r2.dev address, no custom domain). No job checks this. DONE 1 Jan 2027: off, the owner looked.
-#     b. a test mail to the contact address arrives (the texts promise an answer within 7 days). DONE 1 Jan 2027: it arrived.
+# 25 Dec 2026, OD-045; changed words 1 Jan 2027, OD-048 ("I aprove the privacy sentences.") and OD-049 ("I approve all 12 sentences, and yes, leave them out");
+# one more sentence each in privacy-6ea4c30d and family-2de4dd76, 1 Jan 2027, OD-051 ("I approve all 21").
+# approved-words privacy-6ea4c30d
+# approved-words family-2de4dd76
+# approved-words managed-086e0dea
+# approved-words parental-fab506db
+# They replace privacy-ccac321e, family-0f3fc767, managed-7fd51e33 and parental-a8bb4b97, which were never signed off.
+# privacy-6ea4c30d and family-2de4dd76 replace privacy-5a0eaba0 and family-dfeb4538 of the same day, also never signed off (policy.choices.c1, consent.role.owner.meaning).
+#
+# SIGNED OFF on 1 Jan 2027 on the merged tree fffffe8f (branch lead/go-live), not on main: main gets these lines only through the one pull request that also brings
+# F1 to F4, with green CI. F1 photos inside a PDF, F2 expired invite claims, F3 browser memory, F4 the owner's new family copy leaves out people whose consent is
+# withdrawn. All four were found in that tree, both amendments are applied, and the four files were read once more and equal the English catalogue. No test was run for
+# the sign-off: CI does that. If the app or a text changes on that branch after fffffe8f, the compliance-reviewer looks at the change before the merge.
+# Every sentence was checked: docs/compliance/SENTENCE_CHECK_2027-01-01.md, and TEXT_CHANGES_FOR_OWNER.md, part E, for the two corrected after it.
+# The lines are true of the app once that same main is deployed: backend first, then publish (PROD_SETUP.md 13a).
+# Done by the owner on 1 Jan 2027: public access to the file store is off; its location reads "Western Europe"; a test mail to the contact arrived.
+# Not looked at on the hosted project: that Supabase Auth stores the kind of phone or browser (policy.keep.p7). If it does not, the sentence says too much, not too little.

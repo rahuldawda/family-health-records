@@ -81,7 +81,8 @@ export function createExportSource(o: BackendOptions, getToken: () => Promise<st
   // an export reads whole tables, up to 1000 rows a request, and nothing on a screen is blocked by one: it waits longer than a screen's read
   const limited = apiFetch({ fetchFn: o.fetchFn, readTimeoutMs: o.readTimeoutMs ?? EXPORT_READ_TIMEOUT_MS });
   const doFetch: typeof fetch = signal ? (input, init) => limited(input, { ...init, signal }) : limited;
-  let order: string[] = [];
+  let order: { id: string; profile: unknown }[] = [];
+  let withdrawn: ReadonlySet<unknown> = new Set();
   // a session that ended is a failed export, never a report listed as missing
   const token = async () => { const t = await getToken(); if (!t) throw new ExportError('failed'); return t; };
   const headers = (t: string) => ({ apikey: o.publishableKey, authorization: `Bearer ${t}` });
@@ -115,16 +116,32 @@ export function createExportSource(o: BackendOptions, getToken: () => Promise<st
       profiles: async () => (await rows('profiles?select=*&order=id')) as never,
       documents: async () => {
         const all = await rows('documents?select=*&order=id');
-        order = all.filter((d) => !d['deleted_at'] && d['status'] !== 'uploading' && typeof d['id'] === 'string').map((d) => d['id'] as string);
+        order = all.filter((d) => !d['deleted_at'] && d['status'] !== 'uploading' && typeof d['id'] === 'string').map((d) => ({ id: d['id'] as string, profile: d['profile_id'] }));
         return all as never;
       },
       labValues: async () => (await rows('lab_values?select=*&order=id')) as never,
       activity: async () => (await rows('activity_log?select=*&order=at.desc,id')) as never,
+      /** The columns `runExport` writes and no others: not who made or saved the card. The database shows the cards of the profiles the account can read. */
+      emergencyCards: async () => (await rows('emergency_cards?select=profile_id,blood_group,allergies,conditions,medicines,contact_name,contact_relationship,contact_phone,contact_told_at,updated_at&order=profile_id')) as never,
       changeHistory: async () => (await rows('change_history?select=*&order=at.desc,id')) as never,
+      /** `list-withdrawn-profiles` (STORY-101). An answer that cannot be read in full is a failed export, never "nobody is withdrawn" (OD-049). */
+      async withdrawnProfiles(): Promise<string[]> {
+        const res = await doFetch(`${base}/functions/v1/list-withdrawn-profiles`, {
+          method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer', body: '{}', headers: { ...headers(await token()), 'content-type': 'application/json' },
+        });
+        if (!res.ok) throw new Error('read_failed');
+        const body: unknown = await res.json();
+        const list = isRecord(body) && Array.isArray(body.profiles) ? body.profiles.map((x: unknown) => (isRecord(x) ? x.profile_id : undefined)) : [undefined];
+        if (!list.every((id): id is string => typeof id === 'string' && id !== '')) throw new Error('read_failed');
+        withdrawn = new Set(list);
+        return list;
+      },
       /** A signed link for one stored file, or null when the server has none to give (not found, rate limited, storage unavailable): the file is then listed as missing. */
       async fileLink(documentId: string): Promise<string | null> {
-        const at = order.indexOf(documentId);
-        return signLink(documentId, { base, token: await token(), publishableKey: o.publishableKey, fetchFn: doFetch, upcoming: at >= 0 ? order.slice(at) : [documentId] });
+        const at = order.findIndex((d) => d.id === documentId);
+        // no link is asked for a file that the export leaves out
+        const upcoming = at >= 0 ? order.slice(at).filter((d) => !withdrawn.has(d.profile)).map((d) => d.id) : [documentId];
+        return signLink(documentId, { base, token: await token(), publishableKey: o.publishableKey, fetchFn: doFetch, upcoming });
       },
     },
     async openFile(url: string) {

@@ -95,7 +95,7 @@ test.describe('STORY-086 invite-only (web)', () => {
     await page.getByTestId('signin-google').click();
     await expect(page.getByTestId('invite-only-title')).toHaveText('This app is invite-only');
     await expect(page.getByText('Ask your family for an invite link')).toBeVisible();
-    await expect(page.getByText('We did not save anything about you.')).toBeVisible();
+    await expect(page.getByText('We did not make an account for you.')).toBeVisible();
     await expect(page.getByTestId('home-title')).toHaveCount(0);
     expect(await counts(db(), IDENTITIES.stranger!.email)).toEqual(before);
     expect(before[0]).toBe(0);

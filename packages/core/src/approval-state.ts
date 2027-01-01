@@ -1,5 +1,5 @@
 // The owner's approval of a waiting child (STORY-092 AC7, AC9) as a small state machine, so a result never outlives the child it was about:
-// opening a child always starts clean, a decline's "Declined. Nothing was kept." belongs to that one decline, and dismissing it clears it.
+// opening a child always starts clean, a decline's "Declined. The profile is deleted." belongs to that one decline, and dismissing it clears it.
 // An answer from the server carries the child's id and is dropped unless that child's sheet is still open: it never closes or marks another's.
 export interface ApprovalState { id: string | null; confirming: boolean; declined: boolean; busy: 'idle' | 'working' | 'failed' }
 export type ApprovalAction =

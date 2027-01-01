@@ -2,7 +2,7 @@
 
 Owner: compliance-reviewer. Draft of 19 Dec 2026. This is compliance guidance, not legal advice. A qualified Indian privacy lawyer must review these texts before friends' families are invited or any public release.
 
-Every file here is the exact text a person saw when they agreed. `consent_records.text_version` points at one of them, so "what did this person see on that day" can always be answered (DPDP Act s.6(10), our reading; CONSENT.md section 6).
+Every file here is the exact text a person saw when they agreed. `consent_records.text_version` points at one of them, so "what did this person see on that day" can always be answered (DPDP Act s.6(10), our reading; CONSENT.md section 6). One exception: the line with the number of people (`consent.family.count_*`) shows only to a person who joins with an invite, not to a member who agrees again.
 
 ## Versions
 
@@ -51,11 +51,11 @@ People are asked to agree again before a change that affects what we keep or who
 
 ## When each promise becomes true
 
-The four conditions of 25 Dec 2026 (auto-accept live, contact values set, hosted set-up checked, test amendment applied) are met since 1 Jan 2027. The check of every sentence on that day found more:
-see `../consent-signoffs.txt` for what each text still waits for, and `../TEXT_CHANGES_FOR_OWNER.md`, "Waiting for the owner, 1 Jan 2027", for the sentences. No real person may agree until each text has its sign-off line.
+The four conditions of 25 Dec 2026 (auto-accept live, contact values set, hosted set-up checked, test amendment applied) are met since 1 Jan 2027. Every sentence was then checked against the app
+(`../SENTENCE_CHECK_2027-01-01.md`), and the versions here hold the corrected words. The fixes F1 to F4 of that page reach `main` in the same pull request as the sign-off lines (`../consent-signoffs.txt`). The texts are true in full once that `main` is deployed. No real person may agree before that, or before the texts are published (`../../PROD_SETUP.md` 13a).
 
-Two purposes are stated that the app only partly helps with: "show them to a doctor" (there is no Doctor Mode; the person shows their own screen) and the legal sentence in `consent.parental.body` (not confirmed: new words are proposed).
+One purpose is stated that the app only partly helps with: "show them to a doctor" (there is no Doctor Mode; the person shows their own screen). The sentence about Indian law in `consent.parental.body` is gone (OD-048).
 
 ## Status of the drafts
 
-No file holds a placeholder. The owner approved the words on 25 Dec 2026 (OD-045). None of the four is signed off (1 Jan 2027).
+No file holds a placeholder. The owner approved the words on 25 Dec 2026 (OD-045) and the changed ones on 1 Jan 2027 (OD-048, OD-049, OD-051). All four are signed off (1 Jan 2027, `../consent-signoffs.txt`). Nobody had agreed to the versions of 25 Dec (nothing was published for real use), so their files were replaced; they are in git history. The same holds for `privacy-5a0eaba0` and `family-dfeb4538` of 1 Jan 2027, in which one more sentence each was corrected (OD-051).

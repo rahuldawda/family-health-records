@@ -187,7 +187,7 @@ tags:
     id: approval-decline
 - assertVisible:
     id: approval-confirm-text
-    text: ".*Decline and delete.*Nothing is kept.*This cannot be undone.*"
+    text: ".*Decline and delete.*will be deleted.*This cannot be undone.*"
 - assertVisible:
     id: approval-confirm-text
     text: ".*Bhanu will not be told.*"
@@ -208,7 +208,7 @@ tags:
     timeout: 20000
 - assertVisible:
     id: approval-snackbar
-    text: "Declined. Nothing was kept."
+    text: "Declined. The profile is deleted."
 - assertNotVisible: ".*Undo.*"
 - extendedWaitUntil:
     notVisible: ".*Tara Child.*"

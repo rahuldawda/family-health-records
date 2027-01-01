@@ -16,19 +16,19 @@
     "family": {
       "title": "Everyone in your family sees everyone's reports",
       "body": "In this app, everyone in your family can see every person's details, reports, test results and emergency card, and what a result was before someone corrected it, with any reason they typed. This is how families share. It is not possible to hide one report from one person.",
-      "count_one": "Your family has {{count}} person.",
-      "count_other": "Your family has {{count}} people.",
-      "leave": "If you do not want a certain person to see your reports, do not join this family, or ask the owner to remove that person. If you are already in the family, you can also ask to leave it, or delete your account. You can see who looked at what in the Activity list.",
+      "count_one": "{{count}} person in your family can sign in to this app.",
+      "count_other": "{{count}} people in your family can sign in to this app.",
+      "leave": "If you do not want a certain person to see your reports, do not join this family, or ask the owner to remove that person. If you are already in the family, you can also ask to leave it, or delete your account. The Activity list shows who opened the file of a report. It does not show who looked at test results, other details or an emergency card.",
       "understood": "I understand that everyone in my family can see my reports",
       "agree": "I agree",
       "reason": "Tick the box to continue",
       "decline": "No, do not join",
-      "withdraw": "You can change your mind at any time: Settings, Your privacy, Delete my account. That means leaving the family and deleting your data. If you are the family owner and others are in the family, first make someone else the owner. If you look after someone's profile, first hand it over or withdraw consent."
+      "withdraw": "You can change your mind at any time: Settings, Your privacy, Delete my account. That means leaving the family and deleting your data. If you are the family owner and others have joined, first make someone else the owner. If you are the owner and nobody else has joined, first hand over each profile you look after, or withdraw its consent."
     },
     "role": {
       "owner": {
         "name": "Owner",
-        "meaning": "Sees and manages everything, and can save a copy of everything the family can see to an offline drive."
+        "meaning": "Sees and manages everything, and can save a copy of the family's records to an offline drive."
       },
       "caregiver": {
         "name": "Caregiver",
@@ -70,7 +70,7 @@
         "body": "Your reports are read on your own phone. They are never sent to an AI company."
       },
       "noAiWeb": "Your reports are read in this browser. They are never sent to an AI company.",
-      "regions": "Where the storage companies keep your files: Cloudflare, outside India, in Europe. Backblaze, outside India, in Europe."
+      "regions": "Where the storage companies keep your files and backups: Cloudflare, outside India, in Europe. Backblaze, outside India, in Europe."
     },
     "read": {
       "title": "Please read",
@@ -85,9 +85,9 @@
       "keep": "This app keeps {{name}}'s name, date of birth, how they are related to the family, medical reports (photos and PDFs), test results and emergency card, and a record of who added, opened, changed or removed what. When a test result is corrected or turned down, we also keep what it was before, who did it, when and any reason typed. It is kept so that the family can see the reports and the test results over the years, and show them to a doctor when {{name}} chooses.",
       "promise": "We do not sell this information. We do not show ads. We do not use it to train anything. The reports are never sent to an AI company.",
       "family": "Everyone in the family can see everything kept about {{name}}. It is not possible to hide one report from one person.",
-      "where": "The report files are kept in private storage at Cloudflare (and, later, Backblaze), outside India, in Europe. The test results and details are kept in a database at Supabase, in India (Mumbai). Every night the database is copied, locked with a secret key, and kept for 7 days at Backblaze. The app cannot yet delete one report or result. To have one removed, ask the person who looks after this profile to write to the app administrator.",
+      "where": "The report files are kept in private storage at Cloudflare (and, later, Backblaze), outside India, in Europe. The test results and details are kept in a database at Supabase, in India (Mumbai). Every night the database is copied, locked with a secret key, and kept for 7 days at Backblaze, outside India, in Europe. The app cannot yet delete one report or result. To have one removed, ask the person who looks after this profile to write to the app administrator.",
       "notDevice": "This app is not a medical device. It shows the numbers printed on the reports. It does not diagnose or give medical advice. Numbers read by the app can be wrong, so check them against the report. Always ask a doctor before making any health decision.",
-      "withdraw": "{{name}} can change their mind at any time. Tell the person who looks after this profile, or the owner of the family. The profile is then hidden from the family and the information is deleted. {{name}} can also take over this profile later, with their own phone and sign-in.",
+      "withdraw": "{{name}} can change their mind at any time. Tell the person who looks after this profile, or the owner of the family. The profile is then hidden from the family, except from the owner and the person who added it, and the information is deleted. Copies that someone in the family saved earlier are outside this app. We cannot remove them: ask that person to delete them. {{name}} can also take over this profile later, with their own phone and sign-in.",
       "grievance": "Questions or complaints: write to the app administrator, the person who runs this app. The contact name and email are on the Privacy page, and the person reading this can show them to you. We reply in 7 days and fix or explain within 30 days. You can also complain to the Data Protection Board of India.",
       "capacity": "{{name}} can understand this and decide for themselves",
       "agreed": "{{name}} understood and agreed to all of this",
@@ -95,9 +95,9 @@
     },
     "parental": {
       "title": "You are adding a child's profile",
-      "body": "Under Indian law, a parent or legal guardian must agree before a child's health information is kept. By continuing you confirm: I am {{name}}'s parent or legal guardian. I agree that {{name}}'s papers and results are kept here and are visible to everyone in this family group, as explained earlier.",
+      "body": "We ask a parent or legal guardian to agree before a child's health information is kept here. By continuing you confirm: I am {{name}}'s parent or legal guardian. I agree that {{name}}'s papers and results are kept here and are visible to everyone in this family group, as explained earlier.",
       "promise": "We will not show ads or follow what a child does in this app.",
-      "withdraw": "You can change your mind at any time. Tell the owner of the family: {{name}}'s page is then hidden from the family and the information is deleted.",
+      "withdraw": "You can change your mind at any time. Tell the owner of the family: {{name}}'s page is then hidden from the family, except from the owner and the person who added it, and the information is deleted. Copies that someone in the family saved earlier are outside this app. We cannot remove them: ask that person to delete them.",
       "grievance": "Questions or complaints: write to the app administrator (the person who runs this app; the contact name and email are on the Privacy page). We reply in 7 days and fix or explain within 30 days. You can also complain to the Data Protection Board of India.",
       "tickParent": "I am the parent or legal guardian",
       "tickAgree": "I agree",
@@ -148,10 +148,10 @@
     "agreed": "You agreed on {{date}} to policy version {{version}}",
     "read": "Read the privacy policy",
     "exportMine": "Download my data",
-    "exportFamily": "Export everything I can see",
+    "exportFamily": "Export the family's records",
     "delete": "Delete my account",
     "complain": "How to complain",
     "complainBody": "Write to the app administrator (the person who runs this app; the contact name and email are on the Privacy page and in Settings, Your privacy). We reply in 7 days and fix or explain within 30 days. You can also complain to the Data Protection Board of India.",
-    "correct": "Correct anything wrong: you can correct a test result or your emergency card in the app. To have a report or a result removed, also one of another person in the wrong chart, write to the app administrator."
+    "correct": "Correct anything wrong: you can correct your own test results and your emergency card in the app. If your role is Viewer, ask the owner or a caregiver of your family to do it. To have a report or a result removed, also one of another person in the wrong chart, write to the app administrator."
   }
 }

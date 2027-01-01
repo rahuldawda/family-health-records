@@ -1,4 +1,4 @@
-// STORY-087 (S4-9): "Download my data" and the owner's "Export everything I can see". Built on the device from reads the account may already make (RLS decides what
+// STORY-087 (S4-9): "Download my data" and the owner's "Export the family's records". Built on the device from reads the account may already make (RLS decides what
 // the ports return; this module narrows further, never widens) and signed links, one file at a time, as a stream. It makes no request of its own: every read,
 // link, download, log entry and byte written goes through a port. Nothing here logs a name, id or value: only registered event codes. Contract: docs/testing/s4/S4-9.md.
 import { todayInIndia } from '../age.ts';
@@ -34,10 +34,13 @@ export interface ExportPorts {
     documents(): Promise<Doc[]>;
     labValues(): Promise<Value[]>;
     activity(): Promise<Activity[]>;
-    /** Optional: a source without it has no cards (the file is an empty list). */
-    emergencyCards?(): Promise<CardRow[]>;
-    /** Optional: the history of corrections (change_history); a source without it has none. */
-    changeHistory?(): Promise<ChangeRow[]>;
+    // Every read is required here, so that no real source can leave one out: the file would say "none" for something that was never read. At run time `runExport` still takes a source
+    // without the next three, only for the fakes of older tests.
+    emergencyCards(): Promise<CardRow[]>;
+    /** The history of corrections (change_history). */
+    changeHistory(): Promise<ChangeRow[]>;
+    /** The ids of the people whose consent is withdrawn and who wait for deletion. Asked for the family export only, which leaves them out (OD-049). It throws when that cannot be read, or not in full: never an empty list. */
+    withdrawnProfiles(): Promise<string[]>;
     fileLink(documentId: string): Promise<string | null>;
   };
   openFile(url: string): Promise<AsyncIterable<Uint8Array>> | AsyncIterable<Uint8Array>;
@@ -64,25 +67,25 @@ function readme(scope: ExportScope, date: string, missing: number): string {
     `Made on ${date}, on your own device. It was not stored on our servers.`,
     '',
     scope === 'family'
-      ? 'This file holds the whole family\'s health records, everything the owner can see. Keep it private: store it in a safe place, ideally encrypted, and share it with no one.'
+      ? 'This file holds your family\'s health records. Keep it private: store it in a safe place, ideally encrypted, and share it with no one.'
       : 'This file holds your own health records. Keep it private.',
     '',
     'Files',
     '- README.txt: this page.',
     '- account.json: your account details.',
     '- membership.json: your place in the family and your role.',
-    scope === 'family' ? '- profiles.json: every person of the family.' : '- profile.json: your own profile.',
+    scope === 'family' ? '- profiles.json: the people in this copy.' : '- profile.json: your own profile.',
     ...(scope === 'mine' ? ['- documents-for-others.json: reports you added for other people: only the type, the date and the person\'s name.'] : []),
     '- documents.json: the details of each report (type, date, lab or hospital, doctor).',
     '- documents/<profile id>/<document id>.<pdf|jpg|png|webp>: each report as it was stored.',
-    '- lab_values.json: every test result. verification_status says whether a person confirmed it. source_deleted is true when the report it came from was deleted; the result was kept.',
-    '- emergency_cards.json: ' + (scope === 'family' ? 'the emergency card of each person.' : 'your emergency card.') + ' A card may name an emergency contact, a person who is not a user of this app.',
-    '- activity.json: ' + (scope === 'family' ? 'the family\'s activity log.' : 'what you did in the app.'),
-    '- corrections.json: ' + (scope === 'family' ? 'every correction of a result in the family' : 'every correction of your results') + ', newest first: the old and the new value, who changed it, when and why.',
+    '- lab_values.json: the test results. verification_status says whether a person confirmed it. source_deleted is true when the report it came from was deleted; the result was kept.',
+    '- emergency_cards.json: ' + (scope === 'family' ? 'the emergency cards of the people in this copy.' : 'your emergency card.') + ' A card may name an emergency contact, a person who is not a user of this app.',
+    '- activity.json: ' + (scope === 'family' ? 'the family\'s activity log, at most the last 12 months.' : 'your entries in the activity log, at most the last 12 months.'),
+    '- corrections.json: ' + (scope === 'family' ? 'the corrections of results of the people in this copy' : 'every correction of your results') + ', newest first: the old and the new value, who changed it, when and why.',
     '- missing.json: reports whose file could not be fetched' + (missing > 0 ? ` (${missing} missing this time; try again).` : ' (none this time).'),
     '',
-    'Not included: reports in the Trash, storage details, other families, and anything the app keeps only to run (sign-in sessions, settings).',
-    ...(scope === 'mine' ? ['Reports other people added for themselves are not in this file.'] : []),
+    'Not everything the app keeps is in this file. Not included are, for example: reports in the Trash, the words the app read from each page, the record of who agreed to what, storage details, other families, and what the app needs to run (sign-in details, settings).',
+    scope === 'family' ? 'People whose consent was withdrawn are not in this copy.' : 'Reports other people added for themselves are not in this file.',
   ];
   return lines.join('\n') + '\n';
 }
@@ -107,7 +110,13 @@ export async function runExport(scope: ExportScope, ports: ExportPorts): Promise
   if (scope === 'family' && !ownerExportOffered(me.role)) return fail('owner_only');
 
   const [allProfiles, allDocs, allValues, allActivity, allCards, allChanges] = await reading(Promise.all([source.profiles(), source.documents(), source.labValues(), source.activity(), source.emergencyCards ? source.emergencyCards() : Promise.resolve([] as CardRow[]), source.changeHistory ? source.changeHistory() : Promise.resolve([] as ChangeRow[])]));
-  const profiles = allProfiles.filter((p) => p.group_id === me.groupId);
+  // OD-049 (STORY-087 AC13): nobody whose consent is withdrawn is in a new family copy. Every list below goes through `inGroup`, so leaving the person out of `profiles` leaves out all that is theirs.
+  // Asked only when there is somebody it can be about: a person with a sign-in is never on that list.
+  const withdrawnAmong = async (people: Profile[]): Promise<ReadonlySet<string>> =>
+    new Set(scope === 'family' && people.some((p) => typeof p['account_id'] !== 'string') && typeof source.withdrawnProfiles === 'function' ? await source.withdrawnProfiles() : []);
+  const family = allProfiles.filter((p) => p.group_id === me.groupId);
+  const withdrawn = await reading(withdrawnAmong(family)); // after the rows, so that a withdrawal during those reads counts
+  const profiles = family.filter((p) => !withdrawn.has(p.id));
   const inGroup = new Set(profiles.map((p) => p.id));
   const own = me.ownProfileId;
   // an upload that never finished is not a report (the nightly job removes it): neither it nor a value read from it is exported
@@ -115,7 +124,11 @@ export async function runExport(scope: ExportScope, ports: ExportPorts): Promise
   const live = allDocs.filter((d) => inGroup.has(d.profile_id) && !d.deleted_at && !unfinished.has(d.id));
   const docs = scope === 'family' ? live : live.filter((d) => d.profile_id === own);
   const values = allValues.filter((v) => !removedOnRequest(v) && inGroup.has(v.profile_id) && (scope === 'family' || v.profile_id === own) && !(typeof v['document_id'] === 'string' && unfinished.has(v['document_id'])));
-  const activity = allActivity.filter((a) => a.group_id === me.groupId && (scope === 'family' || a.actor_account_id === me.accountId));
+  const theirDocs = new Set(allDocs.filter((d) => withdrawn.has(d.profile_id)).map((d) => d.id));
+  const actors = new Map(profiles.flatMap((p) => (typeof p.account_id === 'string' ? [[p.account_id, p.full_name] as const] : [])));
+  // Somebody with a sign-in who asked for deletion has withdrawn too, and is on no list: the row rules hide their profile, not the log's ids of it. So an entry about anybody who is not in the copy stays out.
+  const aboutSomeoneLeftOut = (a: Activity) => (typeof a['profile_id'] === 'string' && !inGroup.has(a['profile_id'])) || (typeof a['target_account_id'] === 'string' && !actors.has(a['target_account_id'])) || theirDocs.has(String(a['document_id']));
+  const activity = allActivity.filter((a) => a.group_id === me.groupId && (scope === 'family' ? !aboutSomeoneLeftOut(a) : a.actor_account_id === me.accountId));
   const names = new Map(profiles.map((p) => [p.id, p.full_name]));
   // the card of each person in scope, only the listed fields; the contact is labelled and the account that saved the card is not named (compliance 5)
   const cards = allCards.filter((c) => inGroup.has(c.profile_id) && (scope === 'family' || c.profile_id === own)).map((c) => ({
@@ -123,7 +136,6 @@ export async function runExport(scope: ExportScope, ports: ExportPorts): Promise
     contact: { label: CONTACT_LABEL, name: c.contact_name, relationship: c.contact_relationship, phone: c.contact_phone, told_at: c.contact_told_at }, updated_at: c.updated_at,
   }));
 
-  const actors = new Map(profiles.flatMap((p) => (typeof p.account_id === 'string' ? [[p.account_id, p.full_name] as const] : [])));
   const corrections = allChanges.filter((c) => inGroup.has(c.profile_id) && (scope === 'family' || c.profile_id === own))
     .sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
     .map((c) => correctionEntry(c, names.get(c.profile_id) ?? '', c.actor_account_id ? actors.get(c.actor_account_id) : undefined));
@@ -178,6 +190,11 @@ export async function runExport(scope: ExportScope, ports: ExportPorts): Promise
 
     await writer.add('missing.json', json(missing));
     await writer.add('README.txt', enc.encode(readme(scope, todayInIndia(ports.now()), missing.length)));
+    // A consent withdrawn while the file was being made: what is written cannot be taken out of it, so there is no file. The next one leaves the person out.
+    // Somebody with a sign-in is then no longer among the profiles that can be read.
+    const since = await withdrawnAmong(profiles);
+    const still = scope === 'family' ? new Set((await source.profiles()).map((p) => p.id)) : inGroup;
+    if (profiles.some((p) => since.has(p.id) || !still.has(p.id))) throw new ExportError('failed');
     await writer.close();
   } catch (e) {
     return fail(e instanceof ExportError ? e.code : isOffline(e) ? 'offline' : 'failed');

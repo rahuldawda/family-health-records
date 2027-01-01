@@ -14,13 +14,13 @@ We do not sell this information. We do not show ads. We do not use it to train a
 Everyone in the family can see everything kept about {{name}}. It is not possible to hide one report from one person.
 
 ## consent.managed.where
-The report files are kept in private storage at Cloudflare (and, later, Backblaze), outside India, in Europe. The test results and details are kept in a database at Supabase, in India (Mumbai). Every night the database is copied, locked with a secret key, and kept for 7 days at Backblaze. The app cannot yet delete one report or result. To have one removed, ask the person who looks after this profile to write to the app administrator.
+The report files are kept in private storage at Cloudflare (and, later, Backblaze), outside India, in Europe. The test results and details are kept in a database at Supabase, in India (Mumbai). Every night the database is copied, locked with a secret key, and kept for 7 days at Backblaze, outside India, in Europe. The app cannot yet delete one report or result. To have one removed, ask the person who looks after this profile to write to the app administrator.
 
 ## consent.managed.notDevice
 This app is not a medical device. It shows the numbers printed on the reports. It does not diagnose or give medical advice. Numbers read by the app can be wrong, so check them against the report. Always ask a doctor before making any health decision.
 
 ## consent.managed.withdraw
-{{name}} can change their mind at any time. Tell the person who looks after this profile, or the owner of the family. The profile is then hidden from the family and the information is deleted. {{name}} can also take over this profile later, with their own phone and sign-in.
+{{name}} can change their mind at any time. Tell the person who looks after this profile, or the owner of the family. The profile is then hidden from the family, except from the owner and the person who added it, and the information is deleted. Copies that someone in the family saved earlier are outside this app. We cannot remove them: ask that person to delete them. {{name}} can also take over this profile later, with their own phone and sign-in.
 
 ## consent.managed.grievance
 Questions or complaints: write to the app administrator, the person who runs this app. The contact name and email are on the Privacy page, and the person reading this can show them to you. We reply in 7 days and fix or explain within 30 days. You can also complain to the Data Protection Board of India.

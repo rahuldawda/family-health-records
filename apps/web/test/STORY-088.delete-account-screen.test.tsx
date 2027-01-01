@@ -51,9 +51,9 @@ describe('STORY-088 CN-7 step 1: what will happen, and the safe choice first', (
 });
 
 describe('STORY-088 CN-7 step 2: the dialog, and Calm Mode\'s second check', () => {
-  it('STORY-088 AC1 the dialog asks "Delete your account? This cannot be undone." with "Delete my account" and "Keep my account", Keep first', () => {
+  it('STORY-088 AC1 the dialog asks "Delete your account? After 7 days this cannot be undone." with "Delete my account" and "Keep my account", Keep first', () => {
     const html = screen('confirm');
-    expect(html).toContain('Delete your account? This cannot be undone.');
+    expect(html).toContain('Delete your account? After 7 days this cannot be undone.');
     expect(html).toMatch(/data-testid="delete-confirm"[^>]*>(?:<[^>]*>)*[^<]*Delete my account/);
     expect(html).toMatch(/data-testid="delete-cancel"[^>]*>(?:<[^>]*>)*[^<]*Keep my account/);
     expect(at(html, 'delete-cancel')).toBeLessThan(at(html, 'delete-confirm'));
