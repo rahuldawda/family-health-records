@@ -2,13 +2,16 @@
 // no Save for them. Each group is a radiogroup named by its heading; the whole row is the target.
 import { Pressable, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import type { ColourMode, PaletteChoice } from '@fhr/core';
+import { PALETTE_CHOICES, type ColourMode, type PaletteChoice } from '@fhr/core';
 import { palettes, radius, space, typeCalm } from '@fhr/ui';
 import { useAppearance } from './appearance.tsx';
 import { useColors } from './kit.tsx';
 import { stillPress } from './still-press.ts';
 import { useWordsRoom } from './text-scale.tsx';
 import { useRegular } from './regular-sizes.tsx';
+
+const paletteNames = (t: ReturnType<typeof useTranslation>['t']): Record<PaletteChoice, string> =>
+  ({ green: t('appearance.colours.green'), wine: t('appearance.colours.wine'), blue: t('appearance.colours.blue'), graphite: t('appearance.colours.graphite') });
 
 /** A drawn sample of one palette in the mode now in effect: no words, no data, hidden from TalkBack. */
 function Preview({ palette, big }: { palette: PaletteChoice; big: boolean }) {
@@ -21,7 +24,7 @@ function Preview({ palette, big }: { palette: PaletteChoice; big: boolean }) {
           <View style={{ height: 2, backgroundColor: p.outline }} />
           <View style={{ position: 'absolute', left: '25%', width: '50%', height: 12, borderWidth: 1.5, borderColor: p.outline, backgroundColor: p.chartBandFill }} />
         </View>
-        <View style={{ width: '50%', height: 8, borderRadius: radius.full, backgroundColor: p.primary }} />
+        <View style={{ width: '50%', height: 8, borderRadius: radius.full, backgroundColor: p.accent }} />
       </View>
     </View>
   );
@@ -67,7 +70,8 @@ export function AppearanceGroups({ calm }: { calm: boolean }) {
     </View>
   );
 
-  const paletteRows: [PaletteChoice, string][] = [['cool', t('appearance.colours.cool')], ['warm', t('appearance.colours.warm')]];
+  const names = paletteNames(t);
+  const paletteRows = PALETTE_CHOICES.map((p): [PaletteChoice, string] => [p, names[p]]);
   const modeRows: [ColourMode, string][] = [['system', t('appearance.mode.system')], ['light', t('appearance.mode.light')], ['dark', t('appearance.mode.dark')]];
   return (
     <View>
@@ -78,12 +82,12 @@ export function AppearanceGroups({ calm }: { calm: boolean }) {
   );
 }
 
-/** Line 3 of the Settings row: "Cool, same as device". */
+/** Line 3 of the Settings row: "Green, same as device". */
 export function useAppearanceLine(): string {
   const { t } = useTranslation();
   const { palette, mode } = useAppearance();
   return t('appearance.row.value', {
-    palette: palette === 'warm' ? t('appearance.colours.warm') : t('appearance.colours.cool'),
+    palette: paletteNames(t)[palette],
     mode: mode === 'light' ? t('appearance.mode.light') : mode === 'dark' ? t('appearance.mode.dark') : t('appearance.mode.systemInline'),
   });
 }

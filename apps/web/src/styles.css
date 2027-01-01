@@ -1,12 +1,17 @@
 /* Values come from design tokens, published as custom properties by tokens-css.ts. */
-/* Font: the system font (tokens.md 5.1); no font file is bundled or fetched. Colours are in colours.css (generated). */
+/* The two fonts of the look (docs/design/look/components.md section 7), from our own files. Latin letters only: other scripts come from the device. A person in Calm keeps the device's font. Colours are in colours.css (generated). */
+@font-face { font-family: 'Instrument Sans'; src: url('./fonts/instrument-sans.woff2') format('woff2'); font-weight: 400 500; font-display: swap; }
+@font-face { font-family: 'FHR Display'; src: url('./fonts/fhr-display.woff2') format('woff2'); font-weight: 400; font-display: swap; }
 html {
   background: var(--color-surface);
   color: var(--color-on-surface);
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-device: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  font-family: var(--font-text, var(--font-device));
 }
+/* The fonts have no bold, and a made-up one is smudged: 500 is the strongest. */
+html:not([data-ui-mode='calm']) { font-synthesis-weight: none; }
 
-/* A person in Calm (STORY-129): the places without a Calm size of their own keep the sizes they had when the Standard look was larger. tokens-css.ts writes the Standard values on <html> itself, which only
+/* A person in Calm (STORY-129, STORY-132): only colours and the emergency card follow the look. The places without a Calm size of their own keep the sizes they had when the Standard look was larger. tokens-css.ts writes the Standard values on <html> itself, which only
    !important can replace. A rule for the Standard look alone at some width (a compact layer) starts with html:not([data-ui-mode='calm']) and needs the same. */
 html[data-ui-mode='calm'] {
   --type-body-size: var(--type-in-calm-body-size) !important; --type-body-line: var(--type-in-calm-body-line) !important;
@@ -18,6 +23,10 @@ html[data-ui-mode='calm'] {
   --type-headline-size: var(--type-in-calm-headline-size) !important; --type-headline-line: var(--type-in-calm-headline-line) !important;
   --type-value-size: var(--type-in-calm-value-size) !important; --type-value-line: var(--type-in-calm-value-line) !important;
   --type-hero-size: var(--type-in-calm-hero-size) !important; --type-hero-line: var(--type-in-calm-hero-line) !important;
+  --font-text: var(--font-device) !important; --font-display: var(--font-device) !important;
+  --type-body-weight: var(--type-in-calm-body-weight) !important; --type-body-small-weight: var(--type-in-calm-body-small-weight) !important; --type-caption-weight: var(--type-in-calm-caption-weight) !important; --type-label-weight: var(--type-in-calm-label-weight) !important; --type-title-weight: var(--type-in-calm-title-weight) !important; --type-title-large-weight: var(--type-in-calm-title-large-weight) !important; --type-headline-weight: var(--type-in-calm-headline-weight) !important; --type-value-weight: var(--type-in-calm-value-weight) !important; --type-hero-weight: var(--type-in-calm-hero-weight) !important;
+  --radius-mark: var(--radius-in-calm-mark) !important; --radius-control: var(--radius-in-calm-control) !important; --radius-surface: var(--radius-in-calm-surface) !important; --radius-xs: var(--radius-in-calm-xs) !important; --radius-sm: var(--radius-in-calm-sm) !important; --radius-md: var(--radius-in-calm-md) !important; --radius-lg: var(--radius-in-calm-lg) !important; --radius-xl: var(--radius-in-calm-xl) !important;
+  --focus-width: var(--focus-in-calm-width) !important;
   --size-target-main: var(--size-in-calm-target-main) !important; --size-row: var(--size-in-calm-row) !important;
   --gap-top: var(--gap-in-calm-top) !important; --gap-section: var(--gap-in-calm-section) !important;
 }
@@ -42,7 +51,7 @@ body {
    the size (STORY-103, design ruling 23 Dec 2026). */
 .home-title {
   margin: 0 0 var(--space-4);
-  font-size: min(var(--type-headline-size), 16vw);
+  font-size: min(var(--type-headline-size), 16vw); font-family: var(--type-headline-family);
   line-height: min(var(--type-headline-line), 20vw);
   font-weight: var(--type-headline-weight);
   overflow-wrap: break-word;
@@ -74,14 +83,14 @@ body {
 }
 .page-title {
   margin: 0 0 var(--space-4);
-  font-size: min(var(--type-headline-size), 16vw);
+  font-size: min(var(--type-headline-size), 16vw); font-family: var(--type-headline-family);
   line-height: min(var(--type-headline-line), 20vw);
   font-weight: var(--type-headline-weight);
   overflow-wrap: break-word;
 }
 .page-title:focus { outline: none; }
 /* "Emergency card" is read in a hurry: it steps down further than the other titles, as a trend's title does (design, section 153). */
-.page-title.page-title--long { font-size: clamp(var(--type-body-size), 12vw, var(--type-headline-size)); line-height: min(var(--type-headline-line), 15vw); }
+.page-title.page-title--long { font-size: clamp(var(--type-body-size), 12vw, var(--type-headline-size)); font-family: var(--type-headline-family); line-height: min(var(--type-headline-line), 15vw); }
 html[data-ui-mode='calm'] .page-title.page-title--long { font-size: clamp(var(--type-calm-body-size), 12vw, var(--type-calm-headline-size)); line-height: min(var(--type-calm-headline-line), 15vw); }
 .page-title-error { color: var(--color-error); }
 .block-title { margin: var(--gap-section) 0 var(--space-2); font-size: var(--type-title-size); line-height: var(--type-title-line); font-weight: var(--type-title-weight); }
@@ -104,7 +113,7 @@ html[data-ui-mode='calm'] .page-title.page-title--long { font-size: clamp(var(--
   display: block; box-sizing: border-box; width: 100%; min-height: var(--size-target-main); margin: var(--space-4) 0 0; padding: var(--space-3) var(--space-5);
   border-radius: var(--radius-lg); border: 1.5px solid transparent; font: inherit; font-size: var(--type-label-size); line-height: var(--type-label-line); font-weight: var(--type-label-weight); cursor: pointer; text-align: center;
 }
-.btn-primary { background: var(--color-primary); color: var(--color-on-primary); }
+.btn-primary { background: var(--color-accent); color: var(--color-on-accent); }
 .btn-outlined { background: transparent; color: var(--color-primary); border-color: var(--color-outline); }
 .btn-text { background: transparent; color: var(--color-primary); text-decoration: underline; }
 /* VR-2 "No, change it" keeps its 2 px primary border (tokens.md 6.0b). */
@@ -124,7 +133,7 @@ html[data-ui-mode='calm'] .page-title.page-title--long { font-size: clamp(var(--
   display: flex; align-items: center; gap: var(--space-3); min-height: var(--size-target-main); margin-top: var(--space-4); padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-md); background: var(--color-surface-container); cursor: pointer;
 }
-.check-row input { font-size: inherit; width: 1.5em; height: 1.5em; flex: none; accent-color: var(--color-primary); }
+.check-row input { font-size: inherit; width: 1.5em; height: 1.5em; flex: none; accent-color: var(--color-accent); }
 /* Narrow or with large text the words go under the box and get the full width, so that no word is split. */
 .check-row { flex-wrap: wrap; }
 .check-row span { flex: 1 1 9em; min-width: 0; }
@@ -207,7 +216,7 @@ a.btn-link { display: flex; align-items: center; justify-content: center; text-d
 .radio-row { display: flex; align-items: center; gap: var(--space-3); min-height: var(--size-row); padding: var(--space-2) var(--space-3); margin-bottom: var(--space-2); border: 2px solid var(--color-outline-variant); border-radius: var(--radius-md); cursor: pointer; }
 .radio-row-on { border-color: var(--color-primary); background: var(--color-primary-container); }
 .radio-dot { flex: none; width: 1.25em; height: 1.25em; border: 2px solid var(--color-primary); border-radius: var(--radius-full); box-sizing: border-box; }
-.radio-row-on .radio-dot { background: radial-gradient(circle, var(--color-primary) 45%, transparent 50%); }
+.radio-row-on .radio-dot { background: radial-gradient(circle, var(--color-accent) 45%, transparent 50%); }
 .radio-text { display: block; min-width: 0; }
 .radio-meaning { display: block; color: var(--color-on-surface-variant); }
 .chip { display: inline-block; margin: var(--space-1) var(--space-2) 0 0; padding: 0 var(--space-3); border-radius: var(--radius-full); background: var(--color-surface-container); font-size: var(--type-caption-size); }
@@ -279,7 +288,7 @@ a.btn-link { display: flex; align-items: center; justify-content: center; text-d
 .dialog-bottom { margin-block: auto var(--space-4); max-height: calc(100% - 2 * var(--space-4)); }
 .dialog-bottom .btn { scroll-margin-block: 8px; }
 /* "Withdraw" stays whole at 320 px and 200% text (a long name may still break) */
-#withdraw-title { font-size: min(var(--type-headline-size), 13vw); line-height: min(var(--type-headline-line), 17vw); }
+#withdraw-title { font-size: min(var(--type-headline-size), 13vw); font-family: var(--type-headline-family); line-height: min(var(--type-headline-line), 17vw); }
 /* CM-1 (STORY-072): two choice cards, stacked at 360, side by side from 768; at least 12rem tall; the picture is drawn from shapes, with no words in it. */
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .look-set { border: 0; margin: 0; padding: 0; min-width: 0; }
@@ -313,7 +322,7 @@ a.btn-link { display: flex; align-items: center; justify-content: center; text-d
 .appearance-row + .appearance-row { border-top: 1px solid var(--color-outline-variant); }
 .appearance-row:focus-within { outline: var(--focus-width) solid var(--color-primary); outline-offset: calc(-1 * var(--focus-width)); }
 .appearance-row input { appearance: none; flex: none; box-sizing: border-box; width: 24px; height: 24px; margin: 0; border: 2px solid var(--color-outline); border-radius: 50%; }
-.appearance-row input:checked { border-color: var(--color-primary); background: radial-gradient(circle, var(--color-primary) 6px, transparent 6.5px); }
+.appearance-row input:checked { border-color: var(--color-accent); background: radial-gradient(circle, var(--color-accent) 6px, transparent 6.5px); }
 .appearance-row input:focus { outline: none; }
 .appearance-words { display: flex; flex: 1 1 8rem; flex-direction: column; min-width: 0; }
 .appearance-selected { font-weight: 700; color: var(--color-primary); }
@@ -322,7 +331,7 @@ a.btn-link { display: flex; align-items: center; justify-content: center; text-d
 .appearance-preview-card { fill: var(--color-surface-container); }
 .appearance-preview-track { fill: var(--color-outline); }
 .appearance-preview-range { fill: var(--color-chart-band-fill); stroke: var(--color-outline); stroke-width: 1.5; }
-.appearance-preview-pill { fill: var(--color-primary); }
+.appearance-preview-pill { fill: var(--color-accent); }
 .appearance-failed:empty { margin: 0; }
 html[data-ui-mode='calm'] .appearance-row { min-height: 72px; }
 html[data-ui-mode='calm'] .appearance-legend { font-size: var(--type-calm-body-small-size); line-height: var(--type-calm-body-small-line); }
@@ -442,7 +451,7 @@ h2.ec-label { font-size: inherit; line-height: inherit; }
 .ec-person-name { display: block; font-size: var(--type-title-size); font-weight: 500; }
 /* A phone number split over two lines is easily misread. It follows the text size, but never more than 9% of the window width, so 13 characters stay on one line at 320 px in every font (with DejaVu Sans, the widest, 244 of 265 px beside a scroll bar). */
 .ec-number { font-size: min(1em, 9vw); }
-.ec-value { font-size: var(--type-value-size); line-height: 1.2; font-weight: 700; margin: 0 0 var(--space-2); }
+.ec-value { font-size: var(--type-value-size); font-family: var(--type-value-family); line-height: 1.2; font-weight: 700; margin: 0 0 var(--space-2); }
 .ec-card--calm .ec-value { font-size: var(--type-calm-value-size); }
 
 .ec-whose--calm .ec-person { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4); font-size: var(--text-calm-title-size, 1.5rem); min-height: var(--size-target-calm); }
@@ -667,7 +676,7 @@ a.summary-card { cursor: pointer; }
 .summary-line { min-width: 0; }
 /* A word with "/" moves to the next line whole (Firefox would break after the "/"); wider than the line, it still breaks. */
 .unit-whole { display: inline-block; max-width: 100%; }
-.summary-value { font-size: var(--type-value-size); line-height: var(--type-value-line); font-weight: var(--type-value-weight); font-variant-numeric: tabular-nums; }
+.summary-value { font-size: var(--type-value-size); font-family: var(--type-value-family); line-height: var(--type-value-line); font-weight: var(--type-value-weight); font-variant-numeric: tabular-nums; }
 .summary-unit { font-size: var(--type-title-size); line-height: var(--type-title-line); font-weight: var(--type-title-weight); }
 .summary-body { font-size: var(--type-body-size); line-height: var(--type-body-line); font-weight: var(--type-body-weight); }
 .summary-small { font-size: var(--type-body-small-size); line-height: var(--type-body-small-line); font-weight: var(--type-body-small-weight); }
@@ -742,7 +751,7 @@ a.summary-card { cursor: pointer; }
 .review { box-sizing: border-box; max-width: 38rem; margin: 0 auto; padding: var(--space-4); }
 .review > * { min-width: 0; }
 .review-icon { width: 1.25em; height: 1.25em; vertical-align: text-bottom; }
-.review-size { font-size: var(--type-headline-size); line-height: var(--type-headline-line); font-weight: var(--type-headline-weight); margin: var(--space-2) 0; }
+.review-size { font-size: var(--type-headline-size); font-family: var(--type-headline-family); line-height: var(--type-headline-line); font-weight: var(--type-headline-weight); margin: var(--space-2) 0; }
 .review-row { min-height: var(--size-row); box-sizing: border-box; }
 .review-table { width: 100%; border-collapse: collapse; }
 .review-table th, .review-table td { text-align: start; padding: var(--space-3); border-bottom: 1px solid var(--color-outline-variant); }
@@ -762,7 +771,7 @@ a.summary-card { cursor: pointer; }
 .review-read { margin: var(--space-3) 0; padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--color-surface-container); }
 .review-read p { margin: var(--space-1) 0; }
 .review-read-name { font-size: var(--type-title-size); line-height: var(--type-title-line); font-weight: var(--type-title-weight); overflow-wrap: anywhere; }
-.review-read-value { font-size: var(--type-value-size); line-height: var(--type-value-line); font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.review-read-value { font-size: var(--type-value-size); font-family: var(--type-value-family); line-height: var(--type-value-line); font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .review-read-value--calm { font-size: 44px; line-height: 52px; }
 .review-read-chips { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
 .review-question { font-weight: 500; margin: var(--space-3) 0 0; }
@@ -827,7 +836,7 @@ html[data-ui-mode='calm'] .review-actions .btn { width: 100%; }
 .review-snackbar--gone { visibility: hidden; }
 /* S5-A8 design round: the radio mark of a chosen row, the type pictures, the "Suggested" word of the date, and the Calm date dialog at large text */
 .upload-radio { display: inline-block; flex: none; width: 1.5rem; height: 1.5rem; margin-right: var(--space-3); box-sizing: border-box; border: 2px solid var(--color-primary); border-radius: 50%; background: transparent; }
-.upload-radio--on { background: var(--color-primary); box-shadow: inset 0 0 0 4px var(--color-surface); }
+.upload-radio--on { background: var(--color-accent); box-shadow: inset 0 0 0 4px var(--color-surface); }
 .upload-row[role='radio'] { flex-direction: row; align-items: center; }
 .upload-type-icon { flex: none; margin-right: var(--space-3); font-size: 1.5rem; line-height: 1; }
 .date-suggested { margin: 0 0 var(--space-1); }

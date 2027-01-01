@@ -1,6 +1,6 @@
 // STORY-102 AC15 (docs/design/appearance.md section 4, Android item 5): what the phone draws before JavaScript runs uses the saved colours.
-//  - colour resources for both palettes, light (values) and dark (values-night), and a fixed copy of each for a chosen Light or Dark;
-//  - the start-up window of the manifest theme is Cool's surface, following the phone;
+//  - colour resources for every palette, light (values) and dark (values-night), and a fixed copy of each for a chosen Light or Dark;
+//  - the start-up window of the manifest theme is the page colour, following the phone;
 //  - MainActivity reads the stored choice and sets the window background to that palette's surface, in the chosen or the phone's mode;
 //  - Android 12 and newer: it also names the splash theme for the next start (SplashScreen.setSplashScreenTheme, which the system keeps:
 //    https://developer.android.com/reference/android/window/SplashScreen, read 23 Dec 2026), at start and again when the person leaves the app.
@@ -8,9 +8,9 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { withDangerousMod, withMainActivity, type ConfigPlugin } from 'expo/config-plugins';
-import { palettes } from '@fhr/ui';
+import { defaultPalette, paletteNames, palettes } from '@fhr/ui';
 
-const PALETTES = ['cool', 'warm'] as const;
+const PALETTES = paletteNames;
 const MODES = ['system', 'light', 'dark'] as const;
 type Colours = Record<string, string>;
 
@@ -48,18 +48,19 @@ const METHODS = `  // STORY-102: the saved colours, before JavaScript runs (plug
   private fun ${MARK}() {
     val text = getSharedPreferences("fhr_appearance", MODE_PRIVATE).getString("value", null)
     val saved = try { org.json.JSONObject(text ?: "{}") } catch (e: org.json.JSONException) { org.json.JSONObject() }
-    val palette = if (saved.optString("palette") == "warm") "warm" else "cool"
+    val stored = saved.optString("palette")
+    val palette = if (stored in listOf(${PALETTES.map((p) => `"${p}"`).join(', ')})) stored else "${defaultPalette}"
     val mode = when (saved.optString("mode")) { "light" -> "light"; "dark" -> "dark"; else -> "system" }
     val choice = palette + "_" + mode
     val colour = when (choice) {
 ${each((p, m) => `      "${p}_${m}" -> R.color.${colourOf(p, m)}`)}
-      else -> R.color.fhr_surface_cool
+      else -> R.color.fhr_surface_${defaultPalette}
     }
     window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(resources.getColor(colour, theme)))
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
       splashScreen.setSplashScreenTheme(when (choice) {
 ${each((p, m) => `        "${p}_${m}" -> R.style.FhrSplash_${p}_${m}`)}
-        else -> R.style.FhrSplash_cool_system
+        else -> R.style.FhrSplash_${defaultPalette}_system
       })
     }
   }
@@ -80,11 +81,11 @@ export function addAppearanceToMainActivity(source: string): string {
   return source.replace(create, `$1${MARK}()\n$1super.onCreate(null)`).replace(anchor, (m) => `${METHODS}${m}`);
 }
 
-/** The manifest's start-up theme draws Cool's surface instead of the template's drawable. */
+/** The manifest's start-up theme draws the page colour instead of the template's drawable. */
 export function setStartWindow(stylesXml: string): string {
   const item = /(<style name="Theme\.App\.SplashScreen"[^>]*>[\s\S]*?<item name="android:windowBackground">)[^<]*(<\/item>)/;
   if (!item.test(stylesXml)) throw new Error('with-appearance: the splash screen theme is not as expected; check the Expo template');
-  return stylesXml.replace(item, '$1@color/fhr_surface_cool$2');
+  return stylesXml.replace(item, `$1@color/fhr_surface_${defaultPalette}$2`);
 }
 
 const withAppearance: ConfigPlugin = (config) => {

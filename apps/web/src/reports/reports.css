@@ -54,7 +54,7 @@ html[data-ui-mode='calm'] .report-added-by { font-size: var(--type-calm-body-sma
 .report-values::before { content: '\2139' / ''; }
 .report-remove-ask { display: flex; gap: var(--space-2); overflow-wrap: anywhere; }
 .report-remove-ask::before { content: '\2139' / ''; }
-.report-open { display: block; box-sizing: border-box; width: 100%; min-height: var(--size-target-main); margin: var(--space-4) 0 0; padding: var(--space-3) var(--space-5); border: 1.5px solid transparent; border-radius: var(--radius-full); background: var(--color-primary); color: var(--color-on-primary); font: inherit; font-weight: var(--type-label-weight); text-align: center; cursor: pointer; }
+.report-open { display: block; box-sizing: border-box; width: 100%; min-height: var(--size-target-main); margin: var(--space-4) 0 0; padding: var(--space-3) var(--space-5); border: 1.5px solid transparent; border-radius: var(--radius-full); background: var(--color-accent); color: var(--color-on-accent); font: inherit; font-weight: var(--type-label-weight); text-align: center; cursor: pointer; }
 html[data-ui-mode='calm'] .report-open { min-height: 64px; }
 /* "Check values" under the values line keeps its distance from the list below */
 .report-values + .report-open { margin-bottom: var(--space-4); }

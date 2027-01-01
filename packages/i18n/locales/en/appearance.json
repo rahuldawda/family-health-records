@@ -8,8 +8,10 @@
     },
     "colours": {
       "heading": "Colours",
-      "cool": "Cool",
-      "warm": "Warm"
+      "green": "Green",
+      "wine": "Wine",
+      "blue": "Blue",
+      "graphite": "Graphite"
     },
     "mode": {
       "heading": "Mode",

@@ -5,7 +5,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 import { Appearance as PhoneAppearance, Text, useColorScheme, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { parseAppearance, resolveMode, storedAppearance, type Appearance } from '@fhr/core';
-import { color, palettes, type ColorScheme } from '@fhr/ui';
+import { color, defaultPalette, palettes, type ColorScheme } from '@fhr/ui';
 import * as store from '../modules/fhr-appearance';
 
 export interface AppearanceValue extends Appearance {
@@ -47,11 +47,11 @@ function useProvided(): AppearanceValue | null {
   }
 }
 
-/** The choice in effect. With no provider (the crash screen's safety net, tests): Cool, following the phone. */
+/** The choice in effect. With no provider (the crash screen's safety net, tests): Green, following the phone. */
 export function useAppearance(): AppearanceValue {
   const provided = useProvided();
   const phone = useColorScheme();
-  return provided ?? { palette: 'cool', mode: 'system', resolved: phone === 'dark' ? 'dark' : 'light', unsaved: null, choose: () => {} };
+  return provided ?? { palette: defaultPalette, mode: 'system', resolved: phone === 'dark' ? 'dark' : 'light', unsaved: null, choose: () => {} };
 }
 
 export function useColors(): ColorScheme {
@@ -70,7 +70,7 @@ export function AppearanceStatusBar() {
 }
 
 /**
- * For the test build only (app/_layout.tsx renders it behind that switch and passes the id, so a release bundle holds neither): what is in effect, as "warm-system-dark" (AC6).
+ * For the test build only (app/_layout.tsx renders it behind that switch and passes the id, so a release bundle holds neither): what is in effect, as "wine-system-dark" (AC6).
  * `top` is the status bar's height. Android tells a test driver that a view lying wholly under another window is not visible, so under the status bar the driver never sees this one (job 159271130815).
  */
 export function AppearanceState({ id, top }: { id: string; top: number }) {
