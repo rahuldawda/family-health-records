@@ -41,6 +41,17 @@ function kindOf(value: string): Kind {
   return isTextResult(value) ? 'words' : null;
 }
 
+/** A typed range with the limits the report parser's own rule reads from it. One that was not touched, in a unit that was not touched, keeps the limits it was stored with. */
+export function readTypedRange(typed: string, typedUnit: string, now?: Pick<OwnTestNow, 'unitOriginal' | 'refRangeText' | 'refLow' | 'refHigh'>): { ok: true; text: string | null; low: number | null; high: number | null } | { ok: false; issue: 'long' | 'reversed' } {
+  const range = tidy(typed); const unit = tidy(typedUnit);
+  if ([...range].length > OWN_RANGE_MAX) return { ok: false, issue: 'long' };
+  if (range === '') return { ok: true, text: null, low: null, high: null };
+  if (now && range === (now.refRangeText ?? '').trim() && unit === (now.unitOriginal ?? '').trim()) return { ok: true, text: range, low: now.refLow, high: now.refHigh };
+  const read = parseRange(range, unit === '' ? null : unit);
+  // words the parser does not read stay words, with no limits: no High or Low is said
+  return read?.reversed ? { ok: false, issue: 'reversed' } : { ok: true, text: range, low: read?.low ?? null, high: read?.high ?? null };
+}
+
 /** The body of the save, or what to put right. `now` is the value as it is stored. */
 export function validateOwnTest(f: OwnTestFields, now?: OwnTestNow): OwnTestCheck {
   const name = tidy(f.name); const unit = tidy(f.unit); const range = tidy(f.range);
@@ -53,17 +64,9 @@ export function validateOwnTest(f: OwnTestFields, now?: OwnTestNow): OwnTestChec
   else if (kind === null) issues.value = 'number';
   if ([...unit].length > OWN_UNIT_MAX) issues.unit = 'long';
   else if (isPlainNumber(ungrouped(unit))) issues.unit = 'number';   // the number typed into the wrong field
-  let limits: { low: number | null; high: number | null } = { low: null, high: null };
-  if ([...range].length > OWN_RANGE_MAX) issues.range = 'long';
-  else if (range !== '') {
-    if (now && range === (now.refRangeText ?? '').trim() && unit === (now.unitOriginal ?? '').trim()) limits = { low: now.refLow, high: now.refHigh };
-    else {
-      const read = parseRange(range, unit === '' ? null : unit);
-      if (read?.reversed) issues.range = 'reversed';
-      else if (read) limits = { low: read.low, high: read.high };   // words the parser does not read stay words, with no limits: no High or Low is said
-    }
-  }
-  if (Object.keys(issues).length > 0) return { ok: false, issues };
+  const limits = readTypedRange(range, unit, now);
+  if (!limits.ok) issues.range = limits.issue;
+  if (!limits.ok || Object.keys(issues).length > 0) return { ok: false, issues };
   if (now?.ownTestName && name === now.ownTestName && value === now.valueOriginal && unit === (now.unitOriginal ?? '') && range === (now.refRangeText ?? '')) return { ok: false, issues: { nothing: true } };
   return { ok: true, inTrends: kind !== 'words', body: { p_own_test_name: name, p_value_original: value, p_unit_original: unit, p_ref_range_text: range === '' ? null : range, p_ref_low: limits.low, p_ref_high: limits.high } };
 }

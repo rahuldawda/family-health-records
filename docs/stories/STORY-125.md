@@ -27,6 +27,12 @@ For the page that checks a whole report (ADR-014 part 2; tests: `STORY-125_why_a
 14. **Not known is doubtful. Given** a value from before, from an older app, or with a reason this app does not know, **then** it is never shown as clearly read. *(core)*
 15. **Nothing is lost for it. Given** a name or heading that is too long, or an app that sends none, **then** the value is stored all the same. *(database; core)*
 
+For saving many answers at once (ADR-014 part 3; tests: `STORY-125_answer_readings.test.sql` and `STORY-125.answer-many.test.ts`):
+
+16. **One save for a report. Given** rows of one report that a person ticked, changed, kept under their own name or marked as not a test result, **when** they save, **then** each row is saved as a single save would be: same rights, history, activity and hourly limit. *(database: every role; core)*
+17. **A part fails. Given** one of them was answered by someone else, or is not right, **then** the others are saved, and each row says whether it was. A save whose answer got lost can be sent again and saves nothing twice. *(database; core)*
+18. **Only what was ticked. Given** a row that was not ticked, or a form that is not finished, **then** it is not sent. A row without a number cannot be ticked. *(core)*
+
 ## Edge cases
 - Empty: no unit is an answer. Two tests without a unit never share a chart.
 - Offline, or the save fails: what was typed stays, "Try again".

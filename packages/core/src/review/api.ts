@@ -4,10 +4,13 @@
 import { apiFetch } from '../api-fetch.ts';
 import type { BackendOptions } from '../backend-api.ts';
 import type { AnswerBody, ServerAnswer } from './answer.ts';
+import type { RowAnswer, RowResult } from './answer-many.ts';
 import type { OwnTestBody } from './own-test.ts';
 import type { ReviewDoc, ReviewValue, ValueStatus } from './types.ts';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** The server takes at most this many answers in one call. */
+export const ANSWERS_PER_CALL = 100;
 const CHUNK = 80;
 const MAX_DOCS = 1000;
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
@@ -29,6 +32,29 @@ export function toReviewValue(x: unknown): ReviewValue | null {
   };
 }
 
+type Refused = Exclude<RowResult, { ok: true }>['kind'];
+/** One answer as the server takes it. */
+function toWire(a: RowAnswer): Record<string, unknown> {
+  const head = { id: a.id, version: a.version };
+  if (a.kind === 'same') return { ...head, answer: 'same' };
+  if (a.kind === 'notResult') return { ...head, answer: 'not_result' };
+  const range = a.kind === 'own' ? { ref_range_text: a.body.p_ref_range_text, ref_low: a.body.p_ref_low, ref_high: a.body.p_ref_high } : a.range ? { ref_range_text: a.range.text, ref_low: a.range.low, ref_high: a.range.high } : {};
+  const value = { value_original: a.body.p_value_original, unit_original: a.body.p_unit_original, ...range };
+  return a.kind === 'own' ? { ...head, answer: 'own', own_test_name: a.body.p_own_test_name, ...value }
+    : { ...head, answer: 'change', marker_code: a.body.p_marker_code, value_normalised: a.body.p_value_normalised, unit_normalised: a.body.p_unit_normalised, ...value };
+}
+/** Only the server's fixed words are read; another one is a failure to try again. */
+function rowResult(id: string, r: unknown): RowResult {
+  const x = isRecord(r) ? r : {};
+  if (x.ok === true && typeof x.version === 'number') return { id, ok: true, version: x.version };
+  switch (x.code) {
+    case 'changed_meanwhile': case 'invalid_transition': case 'reason_required': return { id, ok: false, kind: 'gone' };
+    case 'not_allowed': case 'rate_limited': return { id, ok: false, kind: x.code };
+    case 'invalid_name': case 'invalid_value': case 'invalid_unit': case 'invalid_range': return { id, ok: false, kind: 'invalid' };
+    default: return { id, ok: false, kind: 'failed' };
+  }
+}
+
 export type LoadResult = { ok: true; values: ReviewValue[]; docs: ReviewDoc[] } | { ok: false; code: 'offline' | 'failed' };
 export type CountsResult = { ok: true; waiting: number; checked: number } | { ok: false; code: 'offline' | 'failed' };
 export type ReadValueResult = { ok: true; waiting: boolean } | { ok: false; code: 'offline' | 'failed' };
@@ -47,6 +73,23 @@ export function createReviewApi(o: BackendOptions) {
     let json: unknown = null;
     try { json = await res.json(); } catch { /* an empty body */ }
     return res.ok && Array.isArray(json) ? json.filter(isRecord) : 'failed';
+  }
+
+  /** One call: a result for each row, or one word for the whole call. */
+  async function answerCall(token: string, documentId: string, part: readonly RowAnswer[]): Promise<RowResult[] | Refused> {
+    let res: Response;
+    try {
+      res = await doFetch(`${base}/rest/v1/rpc/answer_readings`, {
+        method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer', body: JSON.stringify({ p_document_id: documentId, p_answers: part.map(toWire) }), headers: { ...auth(token), 'content-type': 'application/json' },
+      });
+    } catch { return 'no_answer'; }
+    let json: unknown = null;
+    try { json = await res.json(); } catch { /* an empty body */ }
+    if (res.ok) return Array.isArray(json) && json.length === part.length && json.every((r, i) => isRecord(r) && String(r.id).toLowerCase() === part[i]!.id.toLowerCase()) ? json.map((r, i) => rowResult(part[i]!.id, r)) : 'no_answer';
+    const message = isRecord(json) && typeof json.message === 'string' ? json.message : '';
+    if (res.status === 401) return 'signed_out';
+    if (message === 'not_allowed' || res.status === 403) return 'not_allowed';
+    return message === 'bad_request' ? 'failed' : 'no_answer';   // a gateway or server error does not say whether it was saved
   }
 
   /** The live reports among `ids`, asked in chunks so no address grows long. */
@@ -161,6 +204,24 @@ export function createReviewApi(o: BackendOptions) {
       if (message === 'invalid_name' || message === 'invalid_unit' || message === 'invalid_range' || message === 'invalid_value') return { ok: false, kind: 'invalid_value' };
       if (message === 'rate_limited') return { ok: false, kind: 'rate_limited' };
       return { ok: false, kind: res.status === 401 || res.status === 403 || message === 'not_allowed' ? 'not_allowed' : 'server' };
+    },
+
+    /**
+     * STORY-125: many answers for values of ONE report, in calls of `answer_readings` of at most ANSWERS_PER_CALL rows, one after the other. One result for each answer, in the same order: a row that was refused
+     * does not undo the others. After a call that was refused as a whole, or that got no answer, the rest is not sent. Everything that is not `ok` can be sent again as it is: a row that was saved although the
+     * answer got lost then says `ok` and is not saved twice. What was typed is in the body only.
+     */
+    async answerMany(token: string, documentId: string, answers: readonly RowAnswer[]): Promise<RowResult[]> {
+      const out: RowResult[] = [];
+      let stop: Refused | null = UUID.test(documentId) && answers.every((a) => UUID.test(a.id)) ? null : 'failed';
+      for (let i = 0; i < answers.length; i += ANSWERS_PER_CALL) {
+        const part = answers.slice(i, i + ANSWERS_PER_CALL);
+        const got: RowResult[] | Refused = stop === null ? await answerCall(token, documentId, part) : stop;
+        if (typeof got === 'string') { stop = got; for (const a of part) out.push({ id: a.id, ok: false, kind: got }); continue; }
+        out.push(...got);
+        if (got.some((r) => !r.ok && r.kind === 'rate_limited')) stop = 'rate_limited';
+      }
+      return out;
     },
 
     /** One signed link for a stored report (one `view` entry in Activity). Used once, right away, never stored. */

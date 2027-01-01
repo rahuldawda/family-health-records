@@ -1,0 +1,93 @@
+// STORY-125, ADR-014 part 3 and 4: the page that checks a whole report: which rows stand where, what each tick or form saves, and a value that is typed in by hand. Pure: no I/O, nothing logged; what
+// is ticked lives in the screen's memory. Nothing here ticks a row: `answerOf` is asked for a row a person ticked.
+import { checkCorrection, type CorrectionBody, type CorrectionFields, type CorrectionIssue } from '../corrections/check.ts';
+import { doubtOf, type Doubt } from '../extraction/wait-reason.ts';
+import { entryOf } from '../extraction/units.ts';
+import { ownTestFields, readTypedRange, validateOwnTest, type OwnTestBody, type OwnTestFields, type OwnTestIssues } from './own-test.ts';
+import { cmpValues } from './queue.ts';
+import type { ReviewValue } from './types.ts';
+
+const noValue = (v: ReviewValue): boolean => (v.valueOriginal ?? '').trim() === '';
+const listed = (v: ReviewValue): boolean => v.markerCode !== null && entryOf(v.markerCode) !== undefined;
+
+// ---------- which rows stand where
+export interface ReportRows {
+  /** "Look closely": what to check on each. `tick` false: there is no number, or no name, to agree with; only the form. */
+  closely: { value: ReviewValue; doubt: Doubt; tick: boolean }[];
+  /** "New tests": the app read the row and does not know the name. A tick keeps the printed name. */
+  newTests: { value: ReviewValue; tick: boolean }[];
+  /** "Read clearly": nothing speaks against the row. */
+  clear: { value: ReviewValue }[];
+}
+/** The waiting values of one report, each in one group, in the order of the paper. */
+export function rowsOfReport(values: readonly ReviewValue[]): ReportRows {
+  const out: ReportRows = { closely: [], newTests: [], clear: [] };
+  for (const value of values.filter((v) => v.status === 'pending').sort(cmpValues)) {
+    const tick = answerOf(value, { kind: 'same' }).ok;
+    if (value.waitReason === 'name_unknown' && !noValue(value)) { out.newTests.push({ value, tick }); continue; }
+    const doubt = noValue(value) ? 'number' : doubtOf(value) ?? (listed(value) ? null : 'name');
+    if (doubt === null) out.clear.push({ value }); else out.closely.push({ value, doubt, tick });
+  }
+  return out;
+}
+
+// ---------- what a tick or a form saves
+/** What the person did with a row. `range` of a listed test is the printed range as typed; absent: not touched. */
+export type RowForm = { kind: 'same' } | { kind: 'notResult' } | { kind: 'listed'; fields: CorrectionFields; range?: string } | { kind: 'own'; fields: OwnTestFields };
+type Range = { text: string | null; low: number | null; high: number | null };
+export type RowAnswer = { id: string; version: number } & ({ kind: 'same' } | { kind: 'notResult' } | { kind: 'change'; body: CorrectionBody; range?: Range } | { kind: 'own'; body: OwnTestBody });
+export type RowAnswerKind = RowAnswer['kind'];
+/** One word per field. `form`: this row cannot be ticked as it is. */
+export interface FormIssues { form?: true; listed?: CorrectionIssue; range?: 'long' | 'reversed'; own?: OwnTestIssues }
+export type RowCheck = { ok: true; answer: RowAnswer } | { ok: false; issues: FormIssues };
+
+/** The answer that is sent for a row, or what to put right. A tick on a test the app does not know saves name, value, unit and range as printed. */
+export function answerOf(v: ReviewValue, form: RowForm): RowCheck {
+  const head = { id: v.id, version: v.version ?? 0 };
+  if (form.kind === 'notResult') return { ok: true, answer: { ...head, kind: 'notResult' } };
+  if (form.kind === 'same') {
+    if (noValue(v)) return { ok: false, issues: { form: true } };
+    if (listed(v)) return { ok: true, answer: { ...head, kind: 'same' } };
+    const own = validateOwnTest(ownTestFields(v), v);
+    return own.ok ? { ok: true, answer: { ...head, kind: 'own', body: own.body } } : { ok: false, issues: { form: true } };
+  }
+  if (form.kind === 'own') {
+    const own = validateOwnTest(form.fields, v);
+    return own.ok ? { ok: true, answer: { ...head, kind: 'own', body: own.body } } : { ok: false, issues: { own: own.issues } };
+  }
+  const check = checkCorrection({ markerCode: v.markerCode, value: v.valueOriginal ?? '', unit: v.unitOriginal ?? '' }, form.fields);
+  const unit = check.ok ? check.body.p_unit_original : v.unitOriginal ?? '';
+  const typed = form.range === undefined ? null : readTypedRange(form.range, unit, v);
+  const issues: FormIssues = { ...(check.ok || check.issue === 'nothing' ? {} : { listed: check.issue }), ...(typed && !typed.ok ? { range: typed.issue } : {}) };
+  if (Object.keys(issues).length > 0) return { ok: false, issues };
+  const range = typed?.ok && (typed.text !== ((v.refRangeText ?? '').trim() || null) || typed.low !== v.refLow || typed.high !== v.refHigh) ? { range: { text: typed.text, low: typed.low, high: typed.high } } : {};
+  if (check.ok) return { ok: true, answer: { ...head, kind: 'change', body: check.body, ...range } };
+  // the form was opened and nothing but the range, or nothing at all, was changed
+  if (!('range' in range)) return { ok: true, answer: { ...head, kind: 'same' } };
+  return { ok: true, answer: { ...head, kind: 'change', body: { p_value_original: v.valueOriginal ?? '', p_unit_original: v.unitOriginal ?? '', p_value_normalised: v.valueNormalised, p_unit_normalised: v.unitNormalised, p_marker_code: v.markerCode }, ...range } };
+}
+
+/** The answers of the rows the person ticked or filled in, in the order of the paper. A row whose form is not finished is left out: it is never saved half. */
+export function answersOf(values: readonly ReviewValue[], forms: ReadonlyMap<string, RowForm>): RowAnswer[] {
+  const out: RowAnswer[] = [];
+  for (const v of [...values].sort(cmpValues)) {
+    const form = v.status === 'pending' ? forms.get(v.id) : undefined;
+    const check = form ? answerOf(v, form) : null;
+    if (check?.ok) out.push(check.answer);
+  }
+  return out;
+}
+
+// ---------- what came back
+/**
+ * One result per answer. `gone`: somebody answered this one already. `invalid`: the server does not take what was typed. `no_answer`: it may or may not have been saved, and sending it again is safe.
+ */
+export type RowResult = { id: string } & ({ ok: true; version: number } | { ok: false; kind: 'gone' | 'not_allowed' | 'invalid' | 'rate_limited' | 'signed_out' | 'no_answer' | 'failed' });
+export interface Tally { saved: string[]; gone: string[]; /** Still ticked: to try again, or to put right. */ kept: string[]; /** Why the first of them was not saved. */ why: Exclude<RowResult, { ok: true }>['kind'] | null }
+export function tally(results: readonly RowResult[]): Tally {
+  const t: Tally = { saved: [], gone: [], kept: [], why: null };
+  for (const r of results) {
+    if (r.ok) t.saved.push(r.id); else if (r.kind === 'gone') t.gone.push(r.id); else { t.kept.push(r.id); t.why ??= r.kind; }
+  }
+  return t;
+}

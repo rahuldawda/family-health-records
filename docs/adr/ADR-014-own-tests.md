@@ -72,6 +72,28 @@ Three nullable columns on `lab_values`, written once by the app's own reading (t
 - A value the server itself put back to waiting has no code, so it is doubtful.
 - A removal on request clears name and heading. They are in no history entry and no activity entry.
 
+## Part 3: many answers in one call
+`public.answer_readings(p_document_id, p_answers jsonb) returns jsonb`: answers for values of **one** report, `same`, `change`, `own` or `not_result`, each with the version the person saw; back comes one line per answer, in the same order: `{id, ok: true, version}` or `{id, ok: false, code}`.
+
+**What happens when half of it fails.** The half that is fine is saved. Every row is undone alone (a subtransaction) and says why. All-or-nothing was refused: one row that somebody else answered a minute ago would throw away the other 92, and the person cannot know which one it was. The screen says "Saved 8. 2 were not saved. They are still ticked."
+**What happens when the answer is lost.** The same call can be sent again: a row this person saved with the same content says ok and is not saved twice. Another person's save, or another content, is `changed_meanwhile`.
+
+| Rule | How |
+| --- | --- |
+| Who | `app.can_write_profile` for the report's person, once for the call and again by the guard for every row. An id of another report is `not_allowed`, in that row only |
+| Report | stored (`ready`) and not in Trash, held for the call, so it cannot go to Trash between two rows |
+| Each row | the single save: the same UPDATE and `save_own_test`, so the same guard, history entry, activity entries and version |
+| A reason | the call carries none, so a value that is in the charts is not changed by it: `reason_required`. `same` may confirm a value the app took by itself, as today |
+| Order | the rows are locked in order of id first: two people saving the same report wait for each other and never block each other |
+| Errors | a word of a closed list; anything else is `failed`. Nothing that was sent is quoted |
+
+**The limits, and why.**
+- **100 answers in a call.** The longest report seen has 93 rows, so a report is normally one call. On a busy test machine (load over 20) 100 rows took 1.3 s; the server stops a call at 8 s, and the test fails above 4 s. The client splits longer lists.
+- **200 kB for a call**, far above 100 full rows of text (with the longest name, value, unit and range that are about 70 kB in Latin letters, and about 150 kB in an Indian script).
+- **600 edits an hour and person, as today**: every saved row counts as one, in the same counter as single saves. A batch gives no way around the limit. A refused row does not count. When it is used up, the rows that were saved stay saved and the rest say `rate_limited`. Six reports of 93 rows fit in an hour; the seventh waits.
+
+The screen's side is `rowsOfReport`, `answerOf`, `answersOf`, `ReviewApi.answerMany` and `tally` (`review/answer-many.ts`, `review/api.ts`). Nothing in it ticks a row: whether one button may tick several clearly read rows is the owner's decision and changes nothing here.
+
 ## Consequences and open points
 - The same name and unit for blood and urine is one trend unless the person types the sample into the name. The screen should say "as printed, with the sample if the report prints one" (design).
 - A result in words for a test not in the list can be kept (it is listed with its report), but Trends shows no words today.
