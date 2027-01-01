@@ -1,6 +1,6 @@
 // The Edge Functions of slice 3 (family setup), called with the signed-in person's access token. Same style as backend-api.ts: plain fetch, our own
 // origin only, no cookie, no referrer. Errors are the server's codes (the slice 3 acceptance page, Edge Function table); a network failure is `offline`.
-// Only the two reads of the sign-in gate log, and only an HTTP status; no name, date or id is put in an error.
+// Only the two reads of the sign-in gate log, and only an HTTP status and a duration; no name, date or id is put in an error.
 import { log } from './logger.ts';
 import { parseConsentState, type ConsentState } from './agree-again.ts';
 import { apiFetch } from './api-fetch.ts';
@@ -146,14 +146,16 @@ export function createFamilyApi(o: BackendOptions & { startupTimeoutMs?: number 
   }
   /**
    * The two reads the sign-in gate waits for. The person stops at "could not load" when one fails, so it is asked once more after a server error, no answer at all or an answer that is not one (a connection that dropped, a server
-   * that was just starting). Not after a refusal (4xx), and, but for a 500, not when the first ask took long: each has a time limit of its own (api-fetch.ts), and the person is waiting. The line logged holds the HTTP status only
-   * (0: no answer).
+   * that was just starting). Not after a refusal (4xx), and, but for a 500, not when the first ask took long: each has a time limit of its own (api-fetch.ts), and the person is waiting. The line logged holds the HTTP status
+   * (0: no answer) and how long the ask took, which tells a dropped connection from a time limit. The same reads run after saving About you and after deleting or keeping an account, so a line does not always mean a sign-in.
    */
   async function gateRead(name: 'get-about-you' | 'rest/v1/rpc/my_deletion_status', accessToken: string, isAnswer: (json: Record<string, unknown>) => boolean) {
     const ask = async () => {
+      const asked = Date.now();
       const r = await post(name, accessToken, {});
       const good = r.ok && isAnswer(r.json);
-      if (!good) { if (name === 'get-about-you') log('gate_about_failed', { count: r.status }); else log('gate_deletion_failed', { count: r.status }); }
+      const durationMs = Math.max(0, Date.now() - asked);
+      if (!good) { if (name === 'get-about-you') log('gate_about_failed', { count: r.status, durationMs }); else log('gate_deletion_failed', { count: r.status, durationMs }); }
       return { ...r, good };
     };
     const from = Date.now();

@@ -1,6 +1,6 @@
 // STORY-100: the check behind the sign-in gate is a read, so a server 500 is asked once more before the person is shown "could not load". Found in CI (web-e2e, WebKit): the local
 // edge runtime answered 500 WorkerAlreadyRetired without running the function, and Home was never reached. On 1 Jan 2027 an emulator stopped there after one ask that was not answered with a 500, so no answer, an answer that is not one
-// and every other server error are asked once more too, when they came soon. The status is logged, and nothing else.
+// and every other server error are asked once more too, when they came soon. The status and how long it took are logged, and nothing else.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createFamilyApi } from '../src/family-api.ts';
 
@@ -43,7 +43,8 @@ describe('STORY-100 the sign-in gate read after a server error', () => {
     const b = api(answer, answer, good);
     expect(await b.family.getAboutYou('t')).toMatchObject({ ok: false });
     expect(b.calls()).toBe(2);
-    expect(lines).toEqual(Array(3).fill(`{"event":"gate_about_failed","count":${status}}`));
+    expect(lines).toHaveLength(3);
+    for (const l of lines) expect(JSON.parse(l)).toEqual({ event: 'gate_about_failed', count: status, durationMs: expect.any(Number) as unknown });
   });
   it.each(broken)('STORY-088 STORY-100 the deletion status, read before it: %s is asked once more', async (_name, answer, status) => {
     const none = () => new Response('{"state":"none"}', { status: 200 });
@@ -51,7 +52,7 @@ describe('STORY-100 the sign-in gate read after a server error', () => {
     expect(await a.family.deletionStatus('t')).toEqual({ state: 'none' });
     expect(a.calls()).toBe(2);
     expect(await api(answer, answer, none).family.deletionStatus('t')).toBeNull();
-    expect(lines[0]).toBe(`{"event":"gate_deletion_failed","count":${status}}`);
+    expect(JSON.parse(lines[0]!)).toEqual({ event: 'gate_deletion_failed', count: status, durationMs: expect.any(Number) as unknown });
   });
   it('STORY-100 STORY-051 a failure that took long is not asked again, but for a 500: the person is waiting', async () => {
     vi.useFakeTimers();
@@ -59,6 +60,7 @@ describe('STORY-100 the sign-in gate read after a server error', () => {
     const a = api(late(() => new Response('', { status: 503 })), good);
     expect(await a.family.getAboutYou('t')).toMatchObject({ ok: false, status: 503 });
     expect(a.calls()).toBe(1);
+    expect(lines).toEqual(['{"event":"gate_about_failed","count":503,"durationMs":3000}']);
     const b = api(late(retired), good);
     expect(await b.family.getAboutYou('t')).toMatchObject({ ok: true });
   });
