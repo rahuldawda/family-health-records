@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { WithdrawalDates } from '@fhr/core';
 import { indiaDate, indiaDateTime } from './indiaDate.ts';
@@ -40,6 +40,25 @@ export function WithdrawConsentDialog(p: WithdrawConsentDialogProps) {
       if (opener && opener.isConnected) opener.focus();
     };
   }, []);
+  // The buttons stay at the bottom edge while the text scrolls under them (.dialog-actions in styles.css). The stylesheet needs to know how high they are, so that a focused button in the text is not
+  // behind them, and whether text is hidden below (`data-more`), so that it can draw the line. Both change with the text, the text size and the window.
+  const follow = () => {
+    const el = ref.current;
+    const bar = el?.querySelector<HTMLElement>('.dialog-actions');
+    const text = bar?.previousElementSibling;
+    if (!el || !bar || !text) return;
+    el.style.setProperty('--dialog-actions-h', `${bar.offsetHeight}px`);
+    el.toggleAttribute('data-more', text.getBoundingClientRect().bottom > bar.getBoundingClientRect().top + 0.5);
+  };
+  useEffect(follow);
+  useEffect(() => {
+    if (!ref.current || typeof ResizeObserver === 'undefined') return;
+    const sizes = new ResizeObserver(follow);
+    for (const el of [ref.current, ...ref.current.querySelectorAll('#withdraw-body, .dialog-actions')]) sizes.observe(el);
+    return () => sizes.disconnect();
+  }, []);
+  // Tab: the browsers scroll to the focused button at different times; this keeps to the same scroll margin once the key comes up (as in PersonSheet.tsx).
+  const onKeyUp = (e: KeyboardEvent<HTMLDialogElement>) => { if (e.key === 'Tab' && (e.target as Element).closest('#withdraw-body')) (e.target as Element).scrollIntoView({ block: 'nearest' }); };
   const mayUndo = p.mayUndo ?? true;
   const online = p.online ?? true;
   const saving = p.state === 'saving';
@@ -48,7 +67,7 @@ export function WithdrawConsentDialog(p: WithdrawConsentDialogProps) {
   const reasonId = 'withdraw-offline-reason-text';
   const describedBy = p.state === 'ready' || p.state === 'saving' || p.state === 'error' ? 'withdraw-body' : p.state === 'done' ? 'withdraw-done' : undefined;
   const shell = (children: React.ReactNode) => (
-    <dialog ref={ref} className="dialog-card dialog-native dialog-bottom" aria-modal="true" aria-labelledby="withdraw-title" aria-describedby={describedBy} onCancel={(e) => { e.preventDefault(); if (!saving) (p.state === 'done' || p.state === 'not_allowed' ? p.onDone : p.onCancel)(); }} onClose={stayOpen} onKeyDown={saving ? keepEscape : undefined}>
+    <dialog ref={ref} className="dialog-card dialog-native dialog-bottom" aria-modal="true" aria-labelledby="withdraw-title" aria-describedby={describedBy} onCancel={(e) => { e.preventDefault(); if (!saving) (p.state === 'done' || p.state === 'not_allowed' ? p.onDone : p.onCancel)(); }} onClose={stayOpen} onKeyDown={saving ? keepEscape : undefined} onKeyUp={onKeyUp} onScroll={follow}>
       {children}
     </dialog>
   );
