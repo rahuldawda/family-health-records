@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { useTranslation } from 'react-i18next';
 import {
   CONSENT_VERSIONS, accountIdFromToken, afterKeep, agreeAgain, keepDeletedAccount, saveAboutReadBack, afterSignIn, createPersonChoice, createUiMode, personChoicePort, clearInvite, joinWithInvite, noInvite, openInvite, retryInvite, withPreview, type InviteState, parsePastedInvite, signInWithGoogle,
-  type AuthPort, type Backend, type DisclaimerAck, type FamilyApi, type SummaryApi, type SummaryRead, type createExportSource, todayInIndia, type ConsentRecord, type ConsentResult, type GooglePort, type JoinStatus, type SessionManager, createAgreeAgainCheck, knownMemberCount, type AgreeAgainCheck, type AgreeAgainResult,
+  type AuthPort, type Backend, type DisclaimerAck, type FamilyApi, type SummaryApi, type SummaryRead, type createExportSource, todayInIndia, type ConsentRecord, type ConsentResult, type GooglePort, type JoinStatus, type SessionManager, createAgreeAgainCheck, type AgreeAgainCheck, type AgreeAgainResult,
 } from '@fhr/core';
 import { AboutYouScreen } from './AboutYouScreen.tsx';
 import { AppNav } from './AppNav.tsx';
@@ -107,7 +107,7 @@ export function App({ s }: { s: Services }) {
 
   // FS-1 gate (STORY-100): a signed-in person whose age is not confirmed meets "About you" before anything else; if the check fails they stay on a waiting
   // page with a retry. Nothing of the family is drawn until it is done.
-  type Gate = { k: 'checking' } | { k: 'failed' } | { k: 'ok' } | { k: 'form'; name: string; date?: { day: string; month: string; year: string }; handover: boolean; status: 'idle' | 'saving' | 'failed' | 'unsure' } | { k: 'under_18' } | { k: 'reconsent'; memberCount: number; familyCanSee: boolean; withdrewBefore: boolean; kept: boolean; busy: boolean; error: 'unsure' | 'failed' | null; seq: number } | { k: 'update'; familyCanSee: boolean } | { k: 'deletion'; keep: 'idle' | 'busy' | 'failed' | 'offline'; canKeep: boolean; deleteBy: string; cancelUntil: string; backupsGoneBy: string };
+  type Gate = { k: 'checking' } | { k: 'failed' } | { k: 'ok' } | { k: 'form'; name: string; date?: { day: string; month: string; year: string }; handover: boolean; status: 'idle' | 'saving' | 'failed' | 'unsure' } | { k: 'under_18' } | { k: 'reconsent'; familyCanSee: boolean; withdrewBefore: boolean; kept: boolean; busy: boolean; error: 'unsure' | 'failed' | null; seq: number } | { k: 'update'; familyCanSee: boolean } | { k: 'deletion'; keep: 'idle' | 'busy' | 'failed' | 'offline'; canKeep: boolean; deleteBy: string; cancelUntil: string; backupsGoneBy: string };
   const [gate, setGate] = useState<Gate>({ k: 'checking' });
   const [gateTry, setGateTry] = useState(0);
   const keeping = useRef(false);
@@ -135,7 +135,7 @@ export function App({ s }: { s: Services }) {
         agreeCheck.current = check;
         const c = await check.start();
         if (!live) return;
-        if (c && c.decision !== 'none') await showAgreeAgain(c);
+        if (c && c.decision !== 'none') showAgreeAgain(c);
         else setGate({ k: 'ok' });
         return;
       }
@@ -143,7 +143,7 @@ export function App({ s }: { s: Services }) {
       setGate({ k: 'form', name: r.about.fullName, handover: parts !== null, status: 'idle', date: parts ? { day: String(Number(parts[2])), month: String(Number(parts[1])), year: parts[0] ?? '' } : undefined });
     })();
     return () => { live = false; };
-  }, [auth, gateTry, s]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [auth, gateTry, s]);
   const agreeCheck = useRef<AgreeAgainCheck | null>(null);
   const [askLater, setAskLater] = useState<AgreeAgainResult | null>(null);
   // STORY-110 AC12: download or delete opened from "agree again" or "needs an update". The person has agreed to nothing and comes back to the same screen.
@@ -155,13 +155,10 @@ export function App({ s }: { s: Services }) {
   const [newOwner, setNewOwner] = useState<string | null>(null);
   const [canDelete, setCanDelete] = useState(false);
   const [uploading, setUploading] = useState(false);
-  async function showAgreeAgain(c: AgreeAgainResult) {
+  // Nothing is waited for in here: the session that asked is still the one on the screen, so its step is never set up for the next one.
+  function showAgreeAgain(c: AgreeAgainResult) {
     if (c.decision === 'update') { setGate({ k: 'update', familyCanSee: c.familyCanSee }); return; }
-    const check = agreeCheck.current;
-    const tk = await s.manager.getAccessToken();
-    const fam = tk ? await s.family.loadFamilyRows(tk).catch(() => null) : null;
-    if (agreeCheck.current !== check) return; // the session ended meanwhile: its step is not set up for the next one
-    setGate({ k: 'reconsent', memberCount: knownMemberCount(fam, c), familyCanSee: c.familyCanSee, withdrewBefore: c.withdrewBefore, kept: false, busy: false, error: null, seq: 0 });
+    setGate({ k: 'reconsent', familyCanSee: c.familyCanSee, withdrewBefore: c.withdrewBefore, kept: false, busy: false, error: null, seq: 0 });
   }
   // After a failed check: again when the page comes back to the front or the connection returns (at most once a minute, core).
   useEffect(() => {
@@ -174,8 +171,8 @@ export function App({ s }: { s: Services }) {
   useEffect(() => {
     if (!askLater || auth !== 'in' || gate.k !== 'ok' || route !== 'home' || uploading) return;
     setAskLater(null); // eslint-disable-line react-hooks/set-state-in-effect
-    void showAgreeAgain(askLater);
-  }, [askLater, auth, gate.k, route, uploading]); // eslint-disable-line react-hooks/exhaustive-deps
+    showAgreeAgain(askLater);
+  }, [askLater, auth, gate.k, route, uploading]);
   useEffect(() => { if (auth !== 'in') { agreeCheck.current = null; setAskLater(null); setAside(null); setDataRow(null); setNewOwner(null); setCanDelete(false); } }, [auth]); // eslint-disable-line react-hooks/set-state-in-effect
   // S5-B5 (STORY-090 AC2): after FS-1 and before Home, a person with no current acknowledgement meets "Please read". Anything the app cannot tell shows the step: it never skips and never blocks.
   const [disc, setDisc] = useState<Disc>({ k: 'idle' });
@@ -376,7 +373,7 @@ export function App({ s }: { s: Services }) {
       const token = await s.manager.getAccessToken();
       const r = token ? await keepDeletedAccount({ cancel: () => s.family.cancelDeletion(token), status: () => s.family.deletionStatus(token) }) : 'failed';
       if (r !== 'ok' || afterKeep() !== 'consent') { setGate((g) => (g.k === 'deletion' ? { ...g, keep: r === 'offline' ? 'offline' : 'failed' } : g)); return; }
-      setGate({ k: 'reconsent', memberCount: 0, familyCanSee: false, withdrewBefore: true, kept: true, busy: false, error: null, seq: 0 });
+      setGate({ k: 'reconsent', familyCanSee: false, withdrewBefore: true, kept: true, busy: false, error: null, seq: 0 });
     } finally { keeping.current = false; }
   }
   // The person agrees again (CN-1 to CN-3); both consents are recorded by the server, then the gate runs as for any sign-in. `consent_missing`: the texts changed, so the check is made again.
@@ -465,7 +462,7 @@ export function App({ s }: { s: Services }) {
       : aside === 'transfer' || aside === 'people' ? exit(aside)
       : null;
     if (gate.k === 'update') return screen ?? <UpdateNeededScreen {...data} familyCanSee={gate.familyCanSee} onReload={() => location.reload()} onSignOut={() => void signOut()} />;
-    return <ConsentFlowScreen key={gate.seq} textVersions={TEXT_VERSIONS} memberCount={gate.memberCount} note={gate.kept || gate.withdrewBefore ? t('del.keptAgree') : undefined} onClosed={() => void signOut()} onAcknowledged={() => {}} again={{ ...data, aside: screen, familyCanSee: gate.familyCanSee, withdrewBefore: gate.withdrewBefore, saving: gate.busy, error: gate.error, onAgree: () => void reconsent() }} />;
+    return <ConsentFlowScreen key={gate.seq} textVersions={TEXT_VERSIONS} memberCount={0 /* not known here: only the server can count, and it does so for an invite */} note={gate.kept || gate.withdrewBefore ? t('del.keptAgree') : undefined} onClosed={() => void signOut()} onAcknowledged={() => {}} again={{ ...data, aside: screen, familyCanSee: gate.familyCanSee, withdrewBefore: gate.withdrewBefore, saving: gate.busy, error: gate.error, onAgree: () => void reconsent() }} />;
   }
   if (gate.k === 'deletion') {
     return (

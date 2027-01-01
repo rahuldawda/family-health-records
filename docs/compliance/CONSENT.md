@@ -81,6 +81,8 @@ Design rules: one idea per screen; text size follows the device; every screen ha
 > [ ] I understand that everyone in my family can see my reports   <- unticked, must be ticked by the person
 > [I agree]   [No, do not join]
 
+**The number of people** shows only to a person who joins: there the server counts every member (`invite_preview`). Someone who agrees again, or keeps an account they had asked to delete, sees no number. The app could count only the rows that person may read, and those leave out members whose own consent does not stand right now, so the number could be too low. The consent does not need the number: the sentence that everyone in the family can see every person's details and reports always shows.
+
 Rationale: owner decision "Visibility: every group member sees every profile" is fixed. DPDP consent must be informed and specific; this screen is how a fixed visibility rule becomes valid consent. If a person declines, they cannot use the app (no partial visibility) — this is allowed because the visibility is the core of the service, but it is a compliance risk (see 8.1).
 
 ### 1.4 Screen C4: Where your papers are, and no cloud AI
@@ -145,7 +147,7 @@ Rationale: owner decision "Visibility: every group member sees every profile" is
 1. Owner invites by link or QR (7 days, one use).
 2. Invitee opens the link, then sees C2, C3, C4, C6 in order BEFORE any account or profile row is created. Each acceptance is recorded (section 6) with text version, time and the account.
 3. Their own profile is created. They can change nothing about others' consent.
-4. When anyone is added to a group that already has data, existing members are told, and each existing member's C3 text shows the new count. If a new person joins, existing members get a notice "[Name] joined your group and can now see your papers" and may remove consent by leaving. OPEN: whether existing members must re-consent (compliance recommendation: notice, not re-consent, because consent C3 named the group rule; counsel to confirm).
+4. When anyone is added to a group that already has data, existing members are told. An existing member who agrees again later sees the C3 text without a number (section 1.3). If a new person joins, existing members get a notice "[Name] joined your group and can now see your papers" and may remove consent by leaving. OPEN: whether existing members must re-consent (compliance recommendation: notice, not re-consent, because consent C3 named the group rule; counsel to confirm).
 
 ## 3. Children (under 18): verifiable parental consent
 
