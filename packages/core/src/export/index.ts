@@ -38,6 +38,8 @@ export interface ExportPorts {
     emergencyCards?(): Promise<CardRow[]>;
     /** Optional: the history of corrections (change_history); a source without it has none. */
     changeHistory?(): Promise<ChangeRow[]>;
+    /** The ids of the people whose consent is withdrawn and who wait for deletion. Asked for the family export only, which leaves them out (OD-049). It throws when that cannot be read, or not in full: never an empty list. */
+    withdrawnProfiles(): Promise<string[]>;
     fileLink(documentId: string): Promise<string | null>;
   };
   openFile(url: string): Promise<AsyncIterable<Uint8Array>> | AsyncIterable<Uint8Array>;
@@ -107,7 +109,13 @@ export async function runExport(scope: ExportScope, ports: ExportPorts): Promise
   if (scope === 'family' && !ownerExportOffered(me.role)) return fail('owner_only');
 
   const [allProfiles, allDocs, allValues, allActivity, allCards, allChanges] = await reading(Promise.all([source.profiles(), source.documents(), source.labValues(), source.activity(), source.emergencyCards ? source.emergencyCards() : Promise.resolve([] as CardRow[]), source.changeHistory ? source.changeHistory() : Promise.resolve([] as ChangeRow[])]));
-  const profiles = allProfiles.filter((p) => p.group_id === me.groupId);
+  // OD-049 (STORY-087 AC13): nobody whose consent is withdrawn is in a new family copy. Every list below goes through `inGroup`, so leaving the person out of `profiles` leaves out all that is theirs.
+  // Asked only when there is somebody it can be about: a person with a sign-in is never on that list. Only the source of an older test has no such read; the type asks every real one for it.
+  const withdrawnAmong = async (people: Profile[]): Promise<ReadonlySet<string>> =>
+    new Set(scope === 'family' && people.some((p) => typeof p['account_id'] !== 'string') && typeof source.withdrawnProfiles === 'function' ? await source.withdrawnProfiles() : []);
+  const family = allProfiles.filter((p) => p.group_id === me.groupId);
+  const withdrawn = await reading(withdrawnAmong(family)); // after the rows, so that a withdrawal during those reads counts
+  const profiles = family.filter((p) => !withdrawn.has(p.id));
   const inGroup = new Set(profiles.map((p) => p.id));
   const own = me.ownProfileId;
   // an upload that never finished is not a report (the nightly job removes it): neither it nor a value read from it is exported
@@ -115,7 +123,9 @@ export async function runExport(scope: ExportScope, ports: ExportPorts): Promise
   const live = allDocs.filter((d) => inGroup.has(d.profile_id) && !d.deleted_at && !unfinished.has(d.id));
   const docs = scope === 'family' ? live : live.filter((d) => d.profile_id === own);
   const values = allValues.filter((v) => !removedOnRequest(v) && inGroup.has(v.profile_id) && (scope === 'family' || v.profile_id === own) && !(typeof v['document_id'] === 'string' && unfinished.has(v['document_id'])));
-  const activity = allActivity.filter((a) => a.group_id === me.groupId && (scope === 'family' || a.actor_account_id === me.accountId));
+  const theirDocs = new Set(allDocs.filter((d) => withdrawn.has(d.profile_id)).map((d) => d.id));
+  const aboutWithdrawn = (a: Activity) => withdrawn.has(String(a['profile_id'])) || theirDocs.has(String(a['document_id']));
+  const activity = allActivity.filter((a) => a.group_id === me.groupId && (scope === 'family' ? !aboutWithdrawn(a) : a.actor_account_id === me.accountId));
   const names = new Map(profiles.map((p) => [p.id, p.full_name]));
   // the card of each person in scope, only the listed fields; the contact is labelled and the account that saved the card is not named (compliance 5)
   const cards = allCards.filter((c) => inGroup.has(c.profile_id) && (scope === 'family' || c.profile_id === own)).map((c) => ({
@@ -178,6 +188,9 @@ export async function runExport(scope: ExportScope, ports: ExportPorts): Promise
 
     await writer.add('missing.json', json(missing));
     await writer.add('README.txt', enc.encode(readme(scope, todayInIndia(ports.now()), missing.length)));
+    // A consent withdrawn while the file was being made: what is written cannot be taken out of it, so there is no file. The next one leaves the person out.
+    const since = await withdrawnAmong(profiles);
+    if (profiles.some((p) => since.has(p.id))) throw new ExportError('failed');
     await writer.close();
   } catch (e) {
     return fail(e instanceof ExportError ? e.code : isOffline(e) ? 'offline' : 'failed');
