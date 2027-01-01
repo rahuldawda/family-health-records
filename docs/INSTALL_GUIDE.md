@@ -1,5 +1,5 @@
 <!-- STORY-111. Checked by ops/test/STORY-111.install-guide.test.ts, which also lists the sources for what this guide says about Android.
-One marked place, written as "[TO ADD BEFORE RELEASE: ...]", must be filled in before a release: the pictures.
+The three pictures come from the emulator flow guide_pictures (docs/OWNER_RELEASE_SETUP.md, group 8). Their names are made up.
 Words in quotation marks after "Tap" or "Tick" are the app's own words. Phone wording is not checked on a family phone yet. -->
 
 # How to install the app on your Android phone
@@ -10,8 +10,6 @@ This guide helps you install it, join your family and update it later. Take one 
 You can do every step without the pictures.
 
 Phones differ. Your phone may use other words than this guide. If you are not sure, stop and ask the person who sent you the invite.
-
-[TO ADD BEFORE RELEASE: pictures]
 
 ## 1. What you need
 
@@ -81,7 +79,7 @@ Your invite is a link in a message. It works once, and only for 7 days.
 3. Check that you know the person who invited you.
 4. Tap "Join".
 
-   <!-- picture: ![The invite screen says who invited you and to which family. The button "Join" is at the bottom. The names are made up.](install-guide/guide-2-invite.png) -->
+   ![The invite screen says who invited you and to which family. The button "Join" is at the bottom. The names are made up.](install-guide/guide-2-invite.png)
 5. Read the first page about your privacy.
 6. Tap "Continue".
 7. Tick "I understand that everyone in my family can see my reports".
@@ -90,7 +88,7 @@ Your invite is a link in a message. It works once, and only for 7 days.
 
 8. Tap "I agree".
 
-   <!-- picture: ![The box "I understand that everyone in my family can see my reports" is ticked, and then the button "I agree" works.](install-guide/guide-3-agree.png) -->
+   ![The box "I understand that everyone in my family can see my reports" is ticked, and then the button "I agree" works.](install-guide/guide-3-agree.png)
 9. Tap "Continue" on the next page.
 10. Tap "I understand" on the last page.
 11. Choose your own Google account.
@@ -111,7 +109,7 @@ Your invite is a link in a message. It works once, and only for 7 days.
 1. Open the new app on your phone.
 2. Tap "Continue with Google".
 
-   <!-- picture: ![The first screen of the app, with the button "Continue with Google" near the bottom.](install-guide/guide-1-sign-in.png) -->
+   ![The first screen of the app, with the button "Continue with Google" near the bottom.](install-guide/guide-1-sign-in.png)
 3. Choose the same Google account again.
 
 You are in. You can now close the page in your browser.
