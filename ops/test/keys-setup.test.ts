@@ -1,6 +1,6 @@
 // The owner's helper for the backup key and the signing key (ops/setup/keys.mjs) with made-up programs: what it makes, where each value goes, that no key or
 // password is ever shown or put on a command line, and that a key that exists is never replaced. The pull request shows the run with the real programs.
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -10,18 +10,19 @@ import { FILES, makeKeys } from '../setup/keys.mjs';
 const BACKUP = 'five made up backup words', SIGNING = 'five made up signing words';
 const SECRET = 'AGE-SECRET-KEY-1MADEUP', PUBLIC = 'age1madeup';
 const SHA1 = Array(20).fill('A1').join(':'), SHA256 = Array(32).fill('B2').join(':');
+// the first answer, go on on this computer, is given in world()
 const NEW = [BACKUP, BACKUP, SIGNING, SIGNING];
 type Call = { program: string; args: string[]; input?: string; env?: Record<string, string> };
 const ALL_SECRETS = ['ANDROID_KEYSTORE_BASE64', 'ANDROID_KEYSTORE_PASSWORD', 'ANDROID_KEY_ALIAS', 'ANDROID_KEY_PASSWORD'];
 const dirs: string[] = [];
 afterEach(() => { for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true }); });
 
-function world(o: { answers?: string[]; missing?: string; variables?: Record<string, string>; secrets?: string[]; ghFails?: string; badLock?: boolean; home?: string } = {}) {
+function world(o: { answers?: string[]; missing?: string; variables?: Record<string, string>; secrets?: string[]; ghFails?: string; badLock?: boolean; home?: string; drive?: boolean } = {}) {
   const base = mkdtempSync(join(tmpdir(), 'fhr-keys-')); dirs.push(base);
   const home = o.home ?? join(base, 'home'), folder = join(home, 'fhr-keys'), downloads = join(home, 'Downloads');
   mkdirSync(downloads, { recursive: true });
   const calls: Call[] = [], said: string[] = [], questions: { q: string; hidden: boolean }[] = [];
-  const answers = [...(o.answers ?? [...NEW, 'DOWNLOADED', 'yes', BACKUP, SIGNING, 'yes'])];
+  const answers = ['yes', ...(o.answers ?? [...NEW, 'DOWNLOADED', 'yes', BACKUP, SIGNING, 'yes'])];
   const run = (program: string, args: string[], extra: { input?: string; env?: Record<string, string> } = {}) => {
     calls.push({ program, args, ...extra });
     const ok = (out = '') => ({ ok: true, out, missing: false }), no = { ok: false, out: '', missing: false };
@@ -39,7 +40,7 @@ function world(o: { answers?: string[]; missing?: string; variables?: Record<str
     return ok();
   };
   const io = {
-    home, run, say: (t: string) => { said.push(t); }, show: () => {}, downloads: () => [join(home, 'not there'), downloads],
+    home, run, fromGoogle: () => o.drive ?? true, say: (t: string) => { said.push(t); }, show: () => {}, downloads: () => [join(home, 'not there'), downloads],
     ask: async (q: string, { hidden }: { hidden: boolean }) => {
       questions.push({ q, hidden });
       const a = answers.shift();
@@ -101,6 +102,25 @@ describe('the owner\'s key helper', () => {
     // the signing key in GitHub stays: a different one would make every phone refuse the next update
     expect(again.set().map((c) => c.args[2])).toEqual(['BACKUP_AGE_RECIPIENTS']);
     expect(again.said.filter((t) => t.includes("can't find an exact copy")).map((t) => [t.includes(FILES.backup), t.includes(FILES.signing)])).toEqual([[true, true], [false, true]]);
+  });
+
+  it('deletes nothing when the files did not come from Google Drive, or were only copied into Downloads', async () => {
+    const w = world({ drive: false, answers: [...NEW, 'DOWNLOADED', 'yes', BACKUP, SIGNING] });
+    expect(await w.go()).toBe(true);
+    expect(w.said.join('\n')).toContain('nothing is deleted');
+    expect(readdirSync(w.folder)).toHaveLength(3);
+    const copy = world({ home: w.home, answers: [BACKUP, SIGNING, '', 'later'], variables: { BACKUP_AGE_RECIPIENTS: PUBLIC }, secrets: ALL_SECRETS });
+    for (const f of readdirSync(w.downloads)) utimesSync(join(w.downloads, f), 1, 1);
+    expect(await copy.go()).toBe(false);
+    expect(copy.said.join('\n')).toMatch(/can't find an exact copy[\s\S]*GitHub uses both keys already/);
+    expect(readdirSync(w.folder)).toHaveLength(3);
+  });
+
+  it('makes nothing when the owner does not want to use this computer', async () => {
+    const w = world();
+    w.io.ask = async () => 'no';
+    expect(await w.go()).toBe(false);
+    expect([existsSync(w.folder), w.set(), w.said.join()]).toEqual([false, [], expect.stringContaining('administrators may be able to see')]);
   });
 
   it('does nothing when both keys are in use and were deleted here', async () => {
