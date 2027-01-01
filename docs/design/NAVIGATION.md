@@ -142,6 +142,8 @@ Trash, Medicines, Insurance, Activity, the remaining Settings rows and "Export t
 
 ## 4. Standard mode (default look)
 
+**Android since STORY-132 (1 January 2027; `look/components.md` section 9):** the bottom bar is Home, Reports, Add, Trends, Family, in one row at every text size. There is no "More": Settings and Activity stand in the sheet behind the person's name on Home, and "Add" takes the place of the floating button. Where the rest of this section says otherwise it describes the look before. Calm is unchanged.
+
 Bottom navigation bar (Android), 4 destinations, fixed order, each icon with a visible label (`type.label`):
 
 | Order | Label | Icon | Root screen |

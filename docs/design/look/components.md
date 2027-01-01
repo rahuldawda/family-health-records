@@ -140,6 +140,43 @@ Takes over the colours, the themes, the card's surface and the status marks. Its
 - The card is short with up to 2 allergies of one line each. Otherwise it is long and grows; nothing scrolls inside it.
 - Unverified: hollow mark, bar and the word. A value that waits for a check is not on Home.
 
-## 10. Open
+**On the phone as built (Android, 1 January 2027)**, where the drawings left something open:
+- A bar that does not fit beside its number (a long number, or 320 wide) stands under the row over its whole width. A result with a range never loses its bar.
+- A report: the row of a value opens a sheet with the number, "See on report" and "Correct". Pages are sheets of paper with their number, not small pictures: a page is read only when it is opened.
+- Activity keeps its whole sentences, with the initials before them and the date under them.
+- Values are still checked one at a time; the page with ticks for a whole report is not built. Its groups (look closely, new, read clearly) need their own story.
+- The person's page has no way to the emergency card, Reports and Trends yet, and no birth date: the app does not read it there.
+- Large text on a short phone (less than 480 high at the person's text size): sign-in and the lock leave the blank card out.
+- Doctor's view is not drawn; it has the old shapes.
+
+## 10. One word for one thing (phone and laptop)
+| Where | Use | From |
+|---|---|---|
+| Sign-in button | **Continue with Google**, ink, with Google's sign. Same button on every page that signs in. Google's rules still to read | today's app |
+| Invite | Title `Invite to join family "Rao"`. Line: "Asha invited you. 4 people have joined." Then "This invite is for someone 18 or older." and "Next: a few short pages about your privacy, then sign in with Google." Buttons "Join", "Not now". No box. No inviter or no number: leave that sentence out | STORY-121; last line less-text F30 |
+| Settings, headings | **Colour**, **Light or dark**, **Size and layout** | design manager |
+| Light or dark | **Same as device**, Light, Dark. Start: Same as device | today's app |
+| Could not load results | "We could not get the results." and "Try again" | laptop pages |
+| No internet | "Offline. This page needs a connection." and "Try again" | today's app |
+| No internet, phone only | "The emergency card opens without it." Only if this person's card is saved on the phone | design manager |
+| No permission | The reason, when known: "Only the owner or a caregiver can add reports for Lakshmi." Else "You cannot see this page" | today's app |
+| Type of report | **Scan or imaging report**, never "Scan" | today's app |
+| People | Two letters in the circle ("AR"), the name always beside it or as a tip. Changes STORY-121, AC4 (one letter) | design manager |
+| Number of values | **"6 values to check"** counts only values that wait. What the app read clearly is Unverified: it is counted only on the page "Check values". A report with 2 waiting and 22 unverified says "2 values to check" everywhere | design manager |
+| Example of an unverified value in pictures | Total cholesterol and Uric acid. LDL and HDL stay under "Look closely", so they are not on Home | |
+
+**Many unverified values** (Home after the first report; NOT BUILT: the clinical specialist has still to agree, so the word stands on each row). If every row under a heading is unverified, the heading says it once: "Out of range", then "All unverified" in second ink. The rows keep their hollow marks, and the screen reader still says "unverified" on each. If one row is checked, the word stands on each unverified row again. The clinical specialist must agree.
+
+## 11. Laptop pages and logo
+- Home: list, 32 apart, panel 440. Any of the 28 rows fills the panel, by click or arrow keys. Under 1,200 px: panel 340, range under the bar, in range in two columns, sidebar small.
+- Report: list and paper 468 wide; the paper stays while the list scrolls. The chosen row is framed on the paper; "Correct" stands above it.
+- Family uses the same pattern: list and white panel.
+- **Under 1,200 px** (drawn at 1,024, files with `1024`; no page scrolls sideways): sidebar starts folded. Conditions and medicines go below the card. Report: the range stands under the bar, paper 360. Trends: 4 columns, headings above. One test: results below the chart.
+- Home after the first report: `01-home-first-report`. One result only: the chart shows one mark and its date.
+- Check values: nothing is ticked at the start; `06-check-ticked` shows the bar after two ticks. Group button: "All 8 match: tick them".
+- Sign-in and invite: the blank card 320 wide, line 76, buttons side by side. The Google button is ink, not the theme colour.
+- Logo: a ring woven from the card's rosette. 24 px: 2 lines (`mark-24`, `icon-24`); 48 px: 3 lines; 512 px: 8 fine lines. Use the version made for the size, never a scaled one. Android: `android-foreground`, `-background`, `-monochrome`. The app icon stays green in every theme.
+
+## 12. Open
 - A real phone, 200% text on a device, screen readers, Google's rules for its button: not checked.
 - More than one line in a chart: the look has no colours for lines 2 to 8, so they keep the ones they had.

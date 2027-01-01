@@ -52,6 +52,7 @@ The verified App Link for `https://<web origin>/join` is off until the build has
 `node apps/mobile/scripts/write-assetlinks.ts <web folder>` writes the matching `assetlinks.json`. What is left for release is listed in ADR-013.
 
 ## Text size changed while the app is open (STORY-001)
+`assets/fonts/` has the three font files of the look (STORY-132) and their licence texts; `plugins/with-fonts.ts` copies them into the APK. Use `Text` and `TextInput` from `src/text.tsx`, never React Native's: they pick the file, and a person in Calm keeps the phone's font. `assets/icon/` is the app icon (docs/design/look/components.md section 11).
 `plugins/with-font-scale.ts` adds `fontScale` to MainActivity's `configChanges`, so Android does not make the screen anew and an upload or typed words are kept; React Native lays the text out again. `modules/fhr-font-scale` (Kotlin only,
 JavaScript calls nothing) has React Native's `DeviceInfo` module read the scale again, so `useWindowDimensions` follows while the app stays in front. Display size (`density`) still makes the screen anew: React Native does not redraw for it.
 An update of React Native or Expo is checked against what both rely on by `test/STORY-001.STORY-073.text-size-change.test.ts`.
