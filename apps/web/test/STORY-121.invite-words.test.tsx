@@ -9,18 +9,17 @@ const draw = (preview: { familyName: string; inviterFirstName: string; memberCou
 const title = (html: string) => all(html, (e) => e.tag === 'h1').map(text);
 
 describe('STORY-121 the invite page (web)', () => {
-  it('STORY-121 AC8 one title with the family, one line with who invited and how many have joined', () => {
+  it('STORY-121 AC8 one title with the family, one line with who invited, and no number of people (compliance row F30)', () => {
     const html = draw({ familyName: 'Test', inviterFirstName: 'Olive', memberCount: 3 });
     expect(title(html)).toEqual(['Invite to join family "Test"']);
-    expect(text(byId(html, 'invite-from'))).toBe('Olive invited you. 3 people have joined.');
+    expect(text(byId(html, 'invite-from'))).toBe('Olive invited you.');
+    expect(pageText(html)).not.toMatch(/\b3\b|people|joined/);
     expect(text(byId(html, 'invite-adult-only'))).toBe('This invite is for someone 18 or older.');
     expect(pageText(html).match(/Test/g)).toHaveLength(1);
     expect(pageText(html)).not.toMatch(/you are invited/i);
   });
-  it('STORY-121 AC9 no inviter, no count, or neither: that part is left out, and nothing is left of it', () => {
-    expect(text(byId(draw({ familyName: 'Test', inviterFirstName: '', memberCount: 1 }), 'invite-from'))).toBe('1 person has joined.');
-    expect(text(byId(draw({ familyName: 'Test', inviterFirstName: 'Olive', memberCount: 0 }), 'invite-from'))).toBe('Olive invited you.');
-    const bare = draw({ familyName: 'Test', inviterFirstName: ' ', memberCount: 0 });
+  it('STORY-121 AC9 no inviter: that line is left out, and nothing is left of it', () => {
+    const bare = draw({ familyName: 'Test', inviterFirstName: ' ', memberCount: 1 });
     expect(byId(bare, 'invite-from')).toBeNull();
     expect(text(byId(bare, 'invite-preview'))).toBe('Invite to join family "Test"');
     expect(byId(bare, 'invite-join')).not.toBeNull();
@@ -34,7 +33,7 @@ describe('STORY-121 the invite page (web)', () => {
     expect(pageText(wait)).toContain('Checking your invite...');
     expect(pageText(failed)).toContain('We could not check this invite. Try again.');
   });
-  it('STORY-121 AC8 what comes next is one sentence and still says what Google gives us', () => {
-    expect(pageText(draw({ familyName: 'Test', inviterFirstName: 'Olive', memberCount: 3 }))).toContain('Next: a few short privacy pages, then Google sign-in, which gives us your name, your email and the link to your profile picture.');
+  it('STORY-121 AC8 what comes next is one sentence; what Google gives us stands on the sign-in page', () => {
+    expect(pageText(draw({ familyName: 'Test', inviterFirstName: 'Olive', memberCount: 3 }))).toContain('Next: a few short pages about your privacy, then sign in with Google.');
   });
 });
