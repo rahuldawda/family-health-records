@@ -221,6 +221,8 @@ with the team lead in slice 2.
 
 ### 4a. Database settings to check before family use (change history)
 
+**Done on 1 Jan 2027** by the owner; the values are in docs/team/OPEN_FOLLOWUPS.md.
+
 `backend/supabase/config.toml` sets local stacks only; the hosted project is checked by hand. The change history (old and new values,
 typed reasons) must not reach a log or a second API. Setting names and their places in the dashboard are *unverified*; nothing here
 has been checked on the hosted project.
