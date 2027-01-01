@@ -270,7 +270,7 @@ export function UploadReview(p: UploadReviewProps) {
   if (!p.laptop) return <main className="page upload-page"><PageTitle testId="upload-review-title">{t('upload.readyTitle')}</PageTitle>{whole}</main>;
   return (
     <>
-      <PageTop testId="upload-review-title" title={t('upload.readyTitle')} />
+      <PageTop heading={<PageTitle testId="upload-review-title" className="look-top__title">{t('upload.readyTitle')}</PageTitle>} />
       <main className="look-page look-check">
         <div className="upload-page look-check__fields">{whole}</div>
         {p.paper ? <div className="look-check__paper"><FilePaper bytes={p.paper} pages={p.result.kind === 'photo' ? 1 : p.result.keptPages} /></div> : null}

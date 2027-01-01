@@ -149,11 +149,11 @@ function LaptopReport(p: ReportScreenProps) {
   const valuesLine = useValuesLine();
   const online = p.online ?? true;
   const status = p.status ?? 'idle';
-  const top = { onBack: p.onBack, backTestId: 'report-back', docTitle: t('reports.title'), testId: 'report-title' };
+  const top = { onBack: p.onBack, backTestId: 'report-back' };
   if (status === 'loading' || status === 'gone' || status === 'error' || status === 'offline') {
     return (
       <>
-        <PageTop {...top} title={t('reports.title')} />
+        <PageTop {...top} heading={<PageTitle testId="report-title" docTitle={t('reports.title')} className="look-top__title">{t('reports.title')}</PageTitle>} />
         <main className="look-page">
           {status === 'loading' ? <p role="status" data-testid="report-loading">{t('reports.report.loading')}</p> : (
             <div className="look-center">
@@ -177,7 +177,7 @@ function LaptopReport(p: ReportScreenProps) {
       {where ? <span className="look-note look-top__note" data-testid="report-lab">{where}</span> : null}
     </>
   );
-  if (r.updateApp) return <><PageTop {...top} title={type}>{about}</PageTop><main className="look-page"><DocumentUpdateApp onBack={p.onBack} look="standard" /><Disclaimer /></main></>;
+  if (r.updateApp) return <><PageTop {...top} heading={<PageTitle testId="report-title" docTitle={t('reports.title')} className="look-top__title">{type}</PageTitle>}>{about}</PageTop><main className="look-page"><DocumentUpdateApp onBack={p.onBack} look="standard" /><Disclaimer /></main></>;
   const who = r.adder.kind === 'member' ? r.adder.name : r.adder.kind === 'you' ? t('reports.addedBy.you') : t('reports.addedBy.former');
   const askName = contactName(import.meta.env.VITE_PRIVACY_CONTACT_NAME);
   const opening = status === 'opening';
@@ -209,7 +209,7 @@ function LaptopReport(p: ReportScreenProps) {
   const line = <p className="look-none" data-testid="report-values-none">{lineText}</p>;
   return (
     <>
-      <PageTop {...top} title={type} actions={actions}>{about}</PageTop>
+      <PageTop {...top} heading={<PageTitle testId="report-title" docTitle={t('reports.title')} className="look-top__title">{type}</PageTitle>} actions={actions}>{about}</PageTop>
       <main className="look-page">
         {notice}
         {p.values ? p.values(line) : line}

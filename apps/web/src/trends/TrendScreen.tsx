@@ -100,7 +100,7 @@ export function TrendScreen(p: TrendScreenProps) {
   const openReport = (documentId: string, valueId: string) => { rememberValueFocus(`report-value-see-${valueId}`); navigate(reportPath(documentId)); };
   return (
     <div className={p.laptop ? undefined : 'trend-screen'}>
-      {p.laptop ? <PageTop testId="trend-title" docTitle={t('trends.title')} title={title} onBack={p.onBack} backTestId="trend-back" actions={more}>{p.person ? <span className="look-top__note" data-testid="trend-person">{p.person.name}</span> : null}</PageTop> : null}
+      {p.laptop ? <PageTop heading={<PageTitle testId="trend-title" docTitle={t('trends.title')} className="look-top__title">{title}</PageTitle>} onBack={p.onBack} backTestId="trend-back" actions={more}>{p.person ? <span className="look-top__note" data-testid="trend-person">{p.person.name}</span> : null}</PageTop> : null}
       <div className={p.laptop ? 'look-page' : 'no-box'}>
       {p.laptop ? null : <><button type="button" className="btn btn-outlined btn-back trend-back" data-testid="trend-back" onClick={p.onBack}>{t('common.back')}</button>
       <PageTitle testId="trend-title" docTitle={t('trends.title')}>{title}</PageTitle>

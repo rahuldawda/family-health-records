@@ -207,7 +207,7 @@ export function ReportsTab(p: Omit<ReportsContentProps, 'look' | 'title' | 'role
   if (p.laptop) {
     return (
       <>
-        <PageTop large testId="reports-title" title={title} actions={p.addReport}><PersonBar choice={p.choice} tab="reports" everyone online={p.online} part="button" place="beside" /></PageTop>
+        <PageTop heading={<PageTitle testId="reports-title" className="look-top__title look-top__title--large">{title}</PageTitle>} actions={p.addReport}><PersonBar choice={p.choice} tab="reports" everyone online={p.online} part="button" place="beside" /></PageTop>
         <main className="look-page look-reports" data-loaded-people={pc.status === 'ready' ? 'true' : undefined}>
           <PersonBar choice={p.choice} tab="reports" online={p.online} part="notices" />
           <ReportsContent {...p} addReport={undefined} role={role} look="standard" />

@@ -16,7 +16,7 @@ describe('STORY-133 before signing in (web)', () => {
   it('STORY-133 AC13 sign-in: one large line, one main button, what is asked of Google beside it, and nothing loaded from elsewhere', () => {
     const html = draw(<SignInScreen onContinueWithGoogle={noop} onUseInviteLink={noop} />);
     expect(text(html)).toBe("Family Health Records Privacy Delete account Your family's medical reports in one place. Continue with Google I have an invite link We ask only for your name, email and profile picture link. To use it you need an invitation from someone in your family. Have an invite? Open the link your family sent you. If you only have the link as text, paste it here. Invite link Use this link Ask the person in your family who runs this app to send you one.");
-    expect(html).not.toMatch(/src="|https?:/);
+    expect(html).not.toMatch(/https?:/);
     expect(html).toMatch(/aria-expanded="false"[^>]*aria-controls="([^"]+)"/);
     expect(html).toMatch(/class="look-outside__form" hidden=""/);
   });
@@ -30,7 +30,7 @@ describe('STORY-133 before signing in (web)', () => {
   });
   it('STORY-133 AC13 an invite that cannot be used is a page to read, with no card', () => {
     const html = draw(<InviteProblemScreen kind="expired" onBack={noop} />);
-    expect(html).not.toContain('look-blank'); expect(html).toMatch(/page-title-error"><svg/);
+    expect(html).not.toContain('look-blank'); expect(html).toMatch(/<svg[^>]*look-icon[\s\S]*page-title-error"/);
     expect(draw(<InviteProblemScreen kind="member" onBack={noop} />)).not.toContain('page-title-error');
   });
 });

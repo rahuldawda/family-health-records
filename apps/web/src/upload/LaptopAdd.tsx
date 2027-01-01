@@ -1,5 +1,6 @@
 import { useRef, type ChangeEvent, type DragEventHandler } from 'react';
 import { useTranslation } from 'react-i18next';
+import { PageTitle } from '../Heading.tsx';
 import { Icon } from '../look/Icon.tsx';
 import { PageTop } from '../look/PageTop.tsx';
 import { FILES, PHOTOS } from './UploadDialog.tsx';
@@ -12,7 +13,7 @@ export function LaptopAdd(p: { onFile: (file: File) => void; onClose: () => void
   const onChange = (e: ChangeEvent<HTMLInputElement>) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) p.onFile(f); };
   return (
     <div className="no-box" data-testid="upload-dialog" onKeyDown={(e) => { if (e.key === 'Escape') p.onClose(); }}>
-      <PageTop title={t('upload.chooseTitle')} testId="upload-dialog-title" />
+      <PageTop heading={<PageTitle testId="upload-dialog-title" className="look-top__title">{t('upload.chooseTitle')}</PageTitle>} />
       <main className="look-page">
         <section className={p.over ? 'look-drop look-drop--over' : 'look-drop'} data-testid="upload-dropzone" aria-label={t('upload.dropRegion')} {...p.drop}>
           <Icon name="upload" />

@@ -4,6 +4,7 @@ import type { RoleWord } from '@fhr/core';
 import { formatDate } from '@fhr/i18n';
 import { roleNameKey } from '@fhr/ui';
 import type { FamilyPerson, FamilyScreenProps } from './FamilyScreen.tsx';
+import { PageTitle } from './Heading.tsx';
 import { Icon } from './look/Icon.tsx';
 import { PersonWayRows } from './look/PersonWays.tsx';
 import { initials } from './look/initials.ts';
@@ -68,7 +69,7 @@ export function LaptopFamily(p: Omit<FamilyScreenProps, 'people' | 'onBack'> & {
     const you = people.find((x) => x.isYou);
     return (
       <>
-        <PageTop large testId="family-title" title={t('family.list.title')} actions={you ? <button type="button" className="look-avatar" data-testid="family-settings" aria-label={t('home.settings')} onClick={() => navigate('/settings')}><span className="look-initials">{initials(you.name)}</span></button> : null} />
+        <PageTop heading={<PageTitle testId="family-title" className="look-top__title look-top__title--large">{t('family.list.title')}</PageTitle>} actions={you ? <button type="button" className="look-avatar" data-testid="family-settings" aria-label={t('home.settings')} onClick={() => navigate('/settings')}><span className="look-initials">{initials(you.name)}</span></button> : null} />
         <main className="look-page">
           {notices}
           <ul className="look-people">
@@ -82,7 +83,7 @@ export function LaptopFamily(p: Omit<FamilyScreenProps, 'people' | 'onBack'> & {
   }
   return (
     <>
-      <PageTop testId="family-title" title={t('family.list.title')} actions={actions} />
+      <PageTop heading={<PageTitle testId="family-title" className="look-top__title">{t('family.list.title')}</PageTitle>} actions={actions} />
       <main className="look-page">
         {notices}
         <div className="look-family">

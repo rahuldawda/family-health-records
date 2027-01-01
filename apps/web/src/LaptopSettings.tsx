@@ -4,6 +4,7 @@ import { chooseAppearance, useAppearance } from './appearance.ts';
 import { Choices } from './look/Choices.tsx';
 import { ColourChoice } from './look/ColourChoice.tsx';
 import { Icon } from './look/Icon.tsx';
+import { PageTitle } from './Heading.tsx';
 import { PageTop } from './look/PageTop.tsx';
 import { navigate, onLinkClick } from './router.ts';
 import type { SidebarAccount } from './Sidebar.tsx';
@@ -16,7 +17,7 @@ export function LaptopSettings({ account, uiMode, onLook, phone = false }: { /**
   const row = (path: string, id: string, words: string, danger = false) => <li><a className={danger ? 'look-line-row look-line-row--danger' : 'look-line-row'} href={path} data-testid={id} onClick={onLinkClick(path)}><span>{words}</span>{danger ? null : <Icon name="chevron-right" small />}</a></li>;
   return (
     <>
-      <PageTop title={t('settings.title')} testId="settings-title" onBack={phone ? () => navigate('/') : undefined} backTestId="settings-back" />
+      <PageTop heading={<PageTitle testId="settings-title" className="look-top__title">{t('settings.title')}</PageTitle>} onBack={phone ? () => navigate('/') : undefined} backTestId="settings-back" />
       <main className="look-page">
         <div className="look-settings">
           <h2 id="set-colour">{t('look.settings.colour')}</h2>

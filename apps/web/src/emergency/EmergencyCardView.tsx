@@ -96,7 +96,7 @@ function StandardCard(p: EmergencyCardViewProps) {
   const first = p.name.trim().split(/\s+/)[0] ?? '';
   return (
     <>
-      <PageTop plain title={title} testId="ec-page-title" onBack={p.onBack} backTestId="ec-back" actions={edit}>{!card && first !== '' ? <span className="look-top__note">{p.name}</span> : null}</PageTop>
+      <PageTop heading={<PageTitle testId="ec-page-title" docTitle={t('emergency.whoseTitle')} className="look-top__title look-top__title--plain">{title}</PageTitle>} onBack={p.onBack} backTestId="ec-back" actions={edit}>{!card && first !== '' ? <span className="look-top__note">{p.name}</span> : null}</PageTop>
       <main className={laptop ? 'look-page ec-page' : 'look-page ec-page ec-page--phone'} data-testid="ec-card" data-entry={p.entry}>
         {p.status === 'offline' ? <p className="look-state" data-testid="ec-offline-web" role="status"><Icon name="wifi-off" />{t('emergency.webOffline')}</p> : null}
         {p.saveProblem ? <p className="look-notice" role="status"><Icon name="circle-alert" /><span data-testid="ec-save-problem">{problem}</span></p> : null}

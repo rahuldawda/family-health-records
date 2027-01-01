@@ -25,7 +25,7 @@ async function start() {
 }
 type Tree = (Node | string)[];
 const account = { name: 'Olive Test', email: null, onSignOut: () => {} };
-const navs = (tree: Tree): string[] => tree.flatMap((n) => (typeof n === 'string' ? [] : [...(String(n.props['data-testid'] ?? '').startsWith('nav-') ? [textOf(n.children).trim()] : []), ...navs(n.children)]));
+const navs = (tree: Tree): string[] => tree.flatMap((n) => (typeof n === 'string' ? [] : [...(String(n.props['data-testid'] ?? '').match(/^nav-|^add-report$/) ? [textOf(n.children).trim()] : []), ...navs(n.children)]));
 const sidebar = (tree: Tree): Node => { for (const n of tree) { if (typeof n === 'string') continue; if (n.props.className === 'sidebar') return n; const f = sidebar(n.children); if (f) return f; } return null as never; };
 const appAt = async (route: Parameters<Awaited<ReturnType<typeof start>>['AppNav']>[0]['route']) => { const m = await start(); return m.renderSettled(<m.AppNav route={route} account={account}><p>page</p></m.AppNav>); };
 
@@ -37,10 +37,10 @@ beforeEach(() => {
 });
 
 describe('STORY-128 the sidebar on a laptop (web)', () => {
-  it('STORY-128 AC4 it lists Family and Activity and has no More; a phone keeps its four', async () => {
+  it('STORY-128 AC4 it lists Family and Activity ; a phone has Add instead of Activity (STORY-133)', async () => {
     expect(navs(await appAt('home'))).toEqual(['Home', 'Reports', 'Trends', 'Family', 'Activity']);
     win.width = 767;
-    expect(navs(await appAt('home'))).toEqual(['Home', 'Reports', 'Trends', 'More']);
+    expect(navs(await appAt('home'))).toEqual(['Home', 'Reports', 'Add', 'Trends', 'Family']);
   });
   it.each([['family', 'nav-family'], ['familyInvite', 'nav-family'], ['familyPerson', 'nav-family'], ['activity', 'nav-activity'], ['report', 'nav-reports'], ['emergency', null], ['settings', null], ['more', null]] as const)('STORY-128 AC4 on %s the current one is %s', async (route, id) => {
     const tree = await appAt(route);
@@ -58,11 +58,11 @@ describe('STORY-128 the sidebar on a laptop (web)', () => {
     win.width = 768; const m = await start();
     expect(sidebar(await m.renderSettled(<m.CalmShell tab="home" account={account}><p>page</p></m.CalmShell>)).props['data-small']).toBeUndefined();
   });
-  it('STORY-128 AC5 a phone held sideways keeps the bar and More; a tablet and a low laptop window do not', async () => {
+  it('STORY-128 AC5 a phone held sideways keeps the bar; a tablet and a low laptop window do not', async () => {
     Object.assign(win, { width: 915, height: 412, touch: true });
     const tree = await appAt('home');
-    expect(navs(tree)).toContain('More'); expect(byTestId(tree, 'account-open')).toBeNull();
-    for (const other of [{ width: 1180, height: 820, touch: true }, { width: 915, height: 412, touch: false }]) { Object.assign(win, other); expect(navs(await appAt('home'))).not.toContain('More'); }
+    expect(navs(tree)).toContain('Add'); expect(byTestId(tree, 'account-open')).toBeNull();
+    for (const other of [{ width: 1180, height: 820, touch: true }, { width: 915, height: 412, touch: false }]) { Object.assign(win, other); expect(navs(await appAt('home'))).not.toContain('Add'); }
   });
 });
 
