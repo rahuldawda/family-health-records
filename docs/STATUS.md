@@ -1,4 +1,4 @@
-# Status (1 Jan 2027, after #219)
+# Status (1 Jan 2027, after #220)
 
 The team merges each open PR once it is green and reviewed (owner's go-ahead, 23 Dec 2026), reports progress every day, asks when a requirement
 is unclear, and assumes nothing. Older history (slices 0 to 3, deploys 1 to 3): [archive/STATUS-2026-12-20.md](archive/STATUS-2026-12-20.md).
@@ -68,7 +68,7 @@ On 848b9610 (#181, run 51770966210) an Android flow had too little time to scrol
 ## In review
 The lines marked "In review" under "Daily and nightly runs". A PR merges when every required check is green on the head that merges, and the reviews of docs/team/TEAM_LEAD.md are recorded against that head. A claim in this file is not a review.
 
-[#220](https://github.com/rahuldawda/family-health-records/pull/220): one command makes the backup key and the signing key (OD-047).
+Nothing is in review on 1 Jan 2027, after #220.
 
 Left to v1.1 (OD-042): `feat/story-067-invite-scanner`. Waiting for the owner: `fix/story-051-offline-expired-session`.
 
@@ -124,6 +124,7 @@ Answered on 25 Dec: the floor for values without a check (OD-040), which pages a
 - **Merged with #207:** Android export: the file's name holds the time, so two exports of one day have different names; the notice at the next start says how many files may be left; the web download is named after the day in India (STORY-087).
 - **Merged with #210:** the export screen says "Checking your last export..." until it knows, says so when it could not find out, and no longer claims "never" when the log simply keeps 12 months (STORY-087); Activity names a saved emergency card and an undone consent withdrawal (STORY-071); on Android the note of a leftover export file counts a name only once it is stored.
 - **Merged with #211:** on the web the browser's Back and Escape are off while a correction is saving. Back closed the sheet, and the old number stayed although the new one was saved; Chrome closed the sheet and the "Withdraw consent" dialog by itself on the third Escape in a row (STORY-114, STORY-101).
+- **Merged with #220** (1 Jan, run 53114746399, first attempt): one command makes the backup key and the signing key (OD-047). Tried with the real programs on Linux and Windows (run 53114005952); a real download from Google Drive is not proven yet.
 - **Merged with #219** (1 Jan, run 53110138737): one command sets up Backblaze. The owner ran it on the real Backblaze on 1 Jan: every step passed, the upload check for the web address too. Its first CI run was red in `unit`: the helper held a second copy of the 9 GB limit (STORY-099 AC4).
 - **Merged with #218** (1 Jan, run 53104484605): `settings-check`, which says for each setting on GitHub if it is set, missing or in the wrong place, never its value. It found that `production` had no required reviewer; the owner has set one.
 - **Merged with #217** (1 Jan, run 53089251716, first attempt): no person's name and no report date in a browser tab title, which the browser keeps in its history (STORY-096, `STORY-096.tab-titles`); the Trash dates of STORY-009 come from the day of the run (they would have failed from 13 Jan); Trends' history entry and title are checked for health words (STORY-026 AC-8); the page stays when the not-saved note goes (STORY-011); all unit suites of the apps pass with the clock 15 and 400 days ahead. `main` after #216: run 53087577768, success.
