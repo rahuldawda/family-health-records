@@ -6,6 +6,7 @@ import { CONSENT_VERSIONS, createBackend, createDisclaimerAck, createExportSourc
 import { createI18n } from '@fhr/i18n';
 import { App } from './App.tsx';
 import { followOtherTabs } from './appearance.ts';
+import { followSidebarInOtherTabs } from './sidebar-state.ts';
 import { CrashProbe } from './e2e-crash.tsx';
 import { ErrorBoundary } from './ErrorBoundary.tsx';
 import { createGoogleFactory } from './google-port.ts';
@@ -21,6 +22,7 @@ import { stopDownloads } from './reports/save-report.ts';
 
 applyTokens(document.documentElement);
 followOtherTabs();
+followSidebarInOtherTabs();
 keepPlaceOnBack();
 
 // The invite token and any Google return value are read from the address, then removed from it BEFORE anything else runs (before
