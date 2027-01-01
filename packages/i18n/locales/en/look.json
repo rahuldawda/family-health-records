@@ -16,6 +16,15 @@
       "upTo": "up to {{high}}",
       "over": "over {{low}}"
     },
+    "card": {
+      "label": "Emergency card, {{name}}",
+      "born": "Born {{date}}",
+      "updated": "Updated {{date}}",
+      "contact": "Emergency contact",
+      "count": "{{heading}}, {{count}}",
+      "positive": "{{group}} positive",
+      "negative": "{{group}} negative"
+    },
     "loading": "Getting the results...",
     "chart": "{{test}}: {{results}}"
   }

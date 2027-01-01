@@ -40,6 +40,7 @@ export { waitingActors } from './summary-waiting.ts';
 // STORY-133: the results of Home in three groups, and the chart beside them.
 export { grouped, homeGroups, homeName, rangeParts } from './home-groups.ts';
 export type { HomeGroups, HomeRow, NoStatusReason, RangeParts } from './home-groups.ts';
+export { bloodGroupParts, cardNeedsRoom, contactLine, keepDose } from './emergency-look.ts';
 export { lookChart } from './look-chart.ts';
 export type { LookChart, LookChartBand, LookChartLimit, LookChartPoint } from './look-chart.ts';
 export type { WaitingRows } from './summary-waiting.ts';
