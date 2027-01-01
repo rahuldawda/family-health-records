@@ -60,7 +60,7 @@ describe('STORY-086 mobile invite-only screen', () => {
     const html = render(<InviteOnlyScreen onBack={noop} onUseInvite={noop} />);
     expect(html).toContain('This app is invite-only');
     expect(html).toContain('Ask your family for an invite link');
-    expect(html).toContain('We did not save anything about you.');
+    expect(html).toContain('We did not make an account for you.');
     expect(html).toContain('data-testid="invite-only-title"');
   });
 

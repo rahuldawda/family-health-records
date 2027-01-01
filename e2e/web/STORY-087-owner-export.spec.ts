@@ -1,4 +1,4 @@
-// STORY-087 (S4-9) on the web (web-qa): "Download my data" (CN-6) and the owner's "Export everything I can see" (SC-6), through the browser, against real stored files.
+// STORY-087 (S4-9) on the web (web-qa): "Download my data" (CN-6) and the owner's "Export the family's records" (SC-6), through the browser, against real stored files.
 // AC4 (the archive downloads in the browser), AC7 (the owner's archive holds every person's reports, values and the family's log, nothing from the Trash), AC8 (only the
 // owner is offered the family export), AC1/AC2 for a caregiver's own archive, the edge cases (offline, one file that cannot be fetched, retry) and SR-17 (the owner export is logged,
 // and logged first). Plus axe at 360/768/1280 and 200% zoom, and a keyboard-only run. Test ids and the seeded world: docs/testing/s4/S4-9-e2e.md. Synthetic people and files only.
@@ -43,7 +43,7 @@ test.describe('STORY-087 who is offered what (AC8)', () => {
       await signInAs(page, role);
       await openPrivacy(page);
       await expect(page.getByTestId('export-mine')).toHaveText('Download my data');
-      if (role === 'owner') await expect(page.getByTestId('export-family')).toHaveText('Export everything I can see');
+      if (role === 'owner') await expect(page.getByTestId('export-family')).toHaveText('Export the family\'s records');
       else await expect(page.getByTestId('export-family'), 'absent from the markup, not just hidden').toHaveCount(0);
       await expect(page.getByTestId('consent-delete-account')).toBeVisible();
       await expect(page.getByTestId('consent-delete-account')).toHaveAttribute('href', '/delete-account');
@@ -89,7 +89,7 @@ test.describe('STORY-087 the owner export (AC4, AC7, SR-17)', () => {
     expect(jsonEntry(zip, 'corrections.json'), 'AC10: every correction of the family, newest first').toEqual([
       entry('2026-12-21', WHO.caregiver.name, 'The lab reprinted it'), entry('2026-12-20', WHO.owner.name, 'It was typed wrong before'),
     ]);
-    expect(zip.get('README.txt')!.toString('utf8')).toContain('- corrections.json: every correction of a result in the family');
+    expect(zip.get('README.txt')!.toString('utf8')).toContain('- corrections.json: the corrections of results of the people in this copy');
     // the stored files are the uploaded bytes, whole
     for (const d of w.live) expect(zip.get(docPath(d))!.equals(d.bytes), `the file of ${d.type} on ${d.date}`).toBe(true);
     // nothing from the Trash: no file, no row in the document list, and its id is nowhere in the entry names
@@ -254,7 +254,7 @@ test.describe('STORY-087 a caregiver\'s own download (AC1, AC2, AC4)', () => {
 
 test.describe('STORY-087 offline (edge case)', () => {
   for (const scope of ['mine', 'family'] as const) {
-    test(`STORY-087 offline: the ${scope === 'mine' ? 'Download my data' : 'Export everything I can see'} action is disabled with the reason "Needs a connection", and works again online`, async ({ page, context }) => {
+    test(`STORY-087 offline: the ${scope === 'mine' ? 'Download my data' : 'Export the family\'s records'} action is disabled with the reason "Needs a connection", and works again online`, async ({ page, context }) => {
       await seedBareFamily(db());
       await signInAs(page, 'owner');
       await openPrivacy(page);

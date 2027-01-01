@@ -79,12 +79,12 @@ test.describe('STORY-088 the delete row and the two steps (AC1)', () => {
     });
   }
 
-  test('STORY-088 AC1 the confirm dialog asks "Delete your account? This cannot be undone.", the first focus is "Keep my account", and Keep leaves nothing requested', async ({ page }) => {
+  test('STORY-088 AC1 the confirm dialog asks "Delete your account? After 7 days this cannot be undone.", the first focus is "Keep my account", and Keep leaves nothing requested', async ({ page }) => {
     fam = await seedFamily(db(), ['caregiver']);
     await signInAs(page, 'caregiver');
     await openDelete(page);
     await page.getByTestId('delete-start').click();
-    await expect(page.getByText('Delete your account? This cannot be undone.')).toBeVisible();
+    await expect(page.getByText('Delete your account? After 7 days this cannot be undone.')).toBeVisible();
     await expect(page.getByTestId('delete-cancel')).toHaveText('Keep my account');
     await expect(page.getByTestId('delete-cancel'), 'first focus is the safe button').toBeFocused();
     await expect(page.getByTestId('delete-confirm')).toHaveText('Delete my account');

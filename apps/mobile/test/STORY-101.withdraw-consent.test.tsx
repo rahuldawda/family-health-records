@@ -103,7 +103,7 @@ describe('STORY-101 AC9 FS-11 the confirm screen (mobile)', () => {
     expect(t).toContain('Withdraw Nani\'s consent');
     const lines = [
       'Only do this if Nani asked you to.',
-      'Nani\'s page will be hidden from the family right now.',
+      'Nani\'s page will be hidden from the family right now, except from the owner and the person who added Nani.',
       'You can undo this until 27 Dec 2026, 3:30 pm.',
       'After that, Nani\'s reports and results will be deleted by 12 Jan 2027. Every backup copy will be gone by 19 Jan 2027.',
     ];
@@ -145,9 +145,9 @@ describe('STORY-101 AC9 FS-11 the confirm screen (mobile)', () => {
     expect(isDisabled(byId(html, 'withdraw-cancel'))).toBe(false);
   });
 
-  it('STORY-101 AC9 done says the page is hidden and until when, with one OK; a role that is not allowed says "You cannot do this for Nani"', () => {
+  it('STORY-101 AC9 done says the consent is withdrawn and until when, with one OK; a role that is not allowed says "You cannot do this for Nani"', () => {
     const done = screen({ state: 'done' });
-    expect(pageText(done)).toContain('Nani\'s page is hidden. You can undo this until 27 Dec 2026, 3:30 pm.');
+    expect(pageText(done)).toContain('Nani\'s consent is withdrawn. You can undo this until 27 Dec 2026, 3:30 pm.');
     expect(allById(done, 'withdraw-confirm')).toHaveLength(0);
     expect(pageText(screen({ state: 'not_allowed' }))).toContain('You cannot do this for Nani');
   });

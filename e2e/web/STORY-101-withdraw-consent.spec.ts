@@ -34,7 +34,7 @@ test.describe('STORY-101 withdraw consent (web)', () => {
     await expect(dlg).toBeVisible();
     await expect(dlg.getByRole('heading')).toHaveText('Withdraw Nani Withdraw\'s consent');
     await expect(dlg.getByText('Only do this if Nani Withdraw asked you to.')).toBeVisible();
-    await expect(dlg.getByText(/hidden from the family right now/)).toBeVisible();
+    await expect(dlg.getByText(/hidden from the family right now, except from the owner and the person who added Nani Withdraw\./)).toBeVisible();
     await expect(dlg.getByText(/You can undo this until \d{1,2} \w{3} 20\d{2}, \d{1,2}:\d{2} (am|pm)\./)).toBeVisible();
     await expect(dlg.getByText(/deleted by/)).toBeVisible();
     await expect(dlg.getByText(/Every backup copy will be gone by/)).toBeVisible();
@@ -49,7 +49,7 @@ test.describe('STORY-101 withdraw consent (web)', () => {
     expect(await record(nani)).toEqual([['1', '0']]);
     await page.getByTestId('person-withdraw').click();
     await page.getByTestId('withdraw-confirm').click();
-    await expect(page.getByRole('dialog')).toContainText('Nani Withdraw\'s page is hidden. You can undo this until');
+    await expect(page.getByRole('dialog')).toContainText('Nani Withdraw\'s consent is withdrawn. You can undo this until');
     const [[at]] = await db().rows(`select withdrawn_at from public.consent_records where subject_profile_id = '${nani}'`) as [[string]];
     const t = new Date(at).getTime();
     await expect(page.getByRole('dialog')).toContainText(dmyt(new Date(t + 7 * 86_400_000).toISOString()));

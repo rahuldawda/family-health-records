@@ -123,9 +123,9 @@ describe('STORY-092 AC7 the owner approves a waiting child', () => {
 
 describe('STORY-092 AC9 Decline deletes everything and asks first', () => {
   const html = dialog({ confirming: true });
-  it('STORY-092 AC9 the confirm says what is deleted and that nothing is kept, and that the creator is not told', () => {
+  it('STORY-092 AC9 the confirm says what is deleted and that this cannot be undone, and that the creator is not told', () => {
     const t = text(byId(html, 'approval-confirm-text'));
-    expect(t).toContain('Decline and delete? Kiran Kid\'s profile and the parent\'s agreement will be deleted. Nothing is kept. This cannot be undone.');
+    expect(t).toContain('Decline and delete? Kiran Kid\'s profile and the parent\'s agreement will be deleted. This cannot be undone.');
     expect(t).toContain('Carol will not be told.');
     expect(text(byId(html, 'approval-confirm-yes'))).toBe('Decline and delete');
     expect(text(byId(html, 'approval-confirm-cancel'))).toBe('Cancel');
@@ -133,9 +133,9 @@ describe('STORY-092 AC9 Decline deletes everything and asks first', () => {
   it('STORY-092 AC9 "Cancel" comes before "Decline and delete" (first focus on the safe choice)', () => {
     expect(html.indexOf('approval-confirm-cancel')).toBeLessThan(html.indexOf('approval-confirm-yes'));
   });
-  it('STORY-092 AC9 afterwards the snackbar says "Declined. Nothing was kept." and offers no Undo (the data is gone)', () => {
+  it('STORY-092 AC9 afterwards the snackbar says "Declined. The profile is deleted." and offers no Undo (the data is gone)', () => {
     const done = dialog({ result: 'declined' });
-    expect(text(byId(done, 'approval-snackbar'))).toBe('Declined. Nothing was kept.');
+    expect(text(byId(done, 'approval-snackbar'))).toBe('Declined. The profile is deleted.');
     expect(pageText(done)).not.toMatch(/undo/i);
   });
   it('STORY-092 AC9 no message about the child is addressed to the creator: nothing like "did not approve" appears anywhere', () => {
@@ -146,6 +146,6 @@ describe('STORY-092 AC9 Decline deletes everything and asks first', () => {
 describe('STORY-093 pseudo-locale', () => {
   it('STORY-092 the approval words are catalogue strings (the parental text itself is the versioned text and is checked against its file above)', () => {
     const t = pageText(render(<ChildApprovalDialog name="Kiran Kid" age={10} addedBy="Carol Caregiver" confirming onApprove={noop} onDecline={noop} onConfirmDecline={noop} onCancel={noop} />, 'en-XA'));
-    for (const s of ['Decline and delete', 'Nothing is kept', 'will not be told']) expect(t, s).not.toContain(s);
+    for (const s of ['Decline and delete', 'This cannot be undone', 'will not be told']) expect(t, s).not.toContain(s);
   });
 });

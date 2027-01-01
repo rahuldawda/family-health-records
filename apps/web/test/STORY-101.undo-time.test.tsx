@@ -27,7 +27,7 @@ describe.each(CASES)('STORY-101 AC10 M3 undo until %s is shown as "%s"', (iso, s
     const dates = { undoUntil: iso, deleteBy: '2027-01-12T10:00:00Z', backupsGoneBy: '2027-01-19T10:00:00Z' };
     const d = (state: 'ready' | 'done') => render(<WithdrawConsentDialog name="Nani" kind="adult" dates={dates} hasOpenInvite={false} state={state} online onCancel={noop} onConfirm={noop} onDone={noop} />);
     expect(pageText(d('ready'))).toContain(`You can undo this until ${shown}.`);
-    expect(pageText(d('done'))).toContain(`Nani's page is hidden. You can undo this until ${shown}.`);
+    expect(pageText(d('done'))).toContain(`Nani's consent is withdrawn. You can undo this until ${shown}.`);
   });
 });
 

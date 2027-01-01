@@ -99,7 +99,7 @@ tags:
 - tapOn:
     id: delete-start
 # one explicit confirm, with a way back
-- assertVisible: "Delete your account\\? This cannot be undone\\."
+- assertVisible: "Delete your account\\? After 7 days this cannot be undone\\."
 - assertVisible:
     id: delete-cancel
 - scrollUntilVisible:

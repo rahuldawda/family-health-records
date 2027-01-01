@@ -48,7 +48,7 @@ describe('STORY-006 AC5 the card says how big it was and how big it is', () => {
   it('STORY-006 AC5 when both sizes round to the same text, two decimals tell them apart', () => {
     expect(text(review({}, { beforeBytes: 1_049_000, afterBytes: 1_041_000 }), 'upload-made-smaller')).toBe(fmt(cat.madeSmaller!, { before: fmt(cat.sizeMb!, { n: '1.05' }), after: fmt(cat.sizeMb!, { n: '1.04' }) }));
   });
-  it('STORY-006 AC10 not made smaller: the neutral line "It will be saved as it was. We could not make this file smaller." and no sizes line', () => {
+  it('STORY-006 AC10 not made smaller: the neutral line "It will be saved, but we could not make this file smaller." and no sizes line', () => {
     const html = review({}, { kind: 'not_optimised', removedPages: 0 }); expect(text(html, 'upload-not-optimised')).toBe(cat.notOptimised); expect(tag(html, 'upload-made-smaller')).toBeNull(); expect(tag(html, 'upload-photos-as-is')).toBeNull();
     expect(html).not.toMatch(/role="alert"/);
   });

@@ -128,7 +128,7 @@ describe('STORY-101 AC9 FS-11 the confirm dialog (web)', () => {
     const t = pageText(dialog());
     const lines = [
       'Only do this if Nani asked you to.',
-      'Nani\'s page will be hidden from the family right now.',
+      'Nani\'s page will be hidden from the family right now, except from the owner and the person who added Nani.',
       'You can undo this until 27 Dec 2026, 3:30 pm.',
       'After that, Nani\'s reports and results will be deleted by 12 Jan 2027. Every backup copy will be gone by 19 Jan 2027.',
     ];
@@ -175,9 +175,9 @@ describe('STORY-101 AC9 FS-11 the confirm dialog (web)', () => {
     expect(isDisabled(byId(html, 'withdraw-cancel'))).toBe(false);
   });
 
-  it('STORY-101 AC9 done says "Nani\'s page is hidden. You can undo this until 27 Dec 2026, 3:30 pm." with one OK button', () => {
+  it('STORY-101 AC9 done says "Nani\'s consent is withdrawn. You can undo this until 27 Dec 2026, 3:30 pm." with one OK button', () => {
     const html = dialog({ state: 'done' });
-    expect(pageText(html)).toContain('Nani\'s page is hidden. You can undo this until 27 Dec 2026, 3:30 pm.');
+    expect(pageText(html)).toContain('Nani\'s consent is withdrawn. You can undo this until 27 Dec 2026, 3:30 pm.');
     expect(all(html, (e) => e.tag === 'button').map(text)).toEqual(['OK']);
     expect(allById(html, 'withdraw-confirm')).toHaveLength(0);
   });
