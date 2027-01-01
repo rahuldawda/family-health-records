@@ -51,11 +51,11 @@ People are asked to agree again before a change that affects what we keep or who
 
 ## When each promise becomes true
 
-The four conditions of 25 Dec 2026 (auto-accept live, contact values set, hosted set-up checked, test amendment applied) are met since 1 Jan 2027. The check of every sentence on that day found more:
-see `../consent-signoffs.txt` for what each text still waits for, and `../TEXT_CHANGES_FOR_OWNER.md`, "Waiting for the owner, 1 Jan 2027", for the sentences. No real person may agree until each text has its sign-off line.
+The four conditions of 25 Dec 2026 (auto-accept live, contact values set, hosted set-up checked, test amendment applied) are met since 1 Jan 2027. Every sentence was then checked against the app
+(`../SENTENCE_CHECK_2027-01-01.md`), and the versions here hold the corrected words. They become true in full when the fixes F1 to F4 of that page are merged; see `../consent-signoffs.txt`. No real person may agree until each text has its sign-off line.
 
-Two purposes are stated that the app only partly helps with: "show them to a doctor" (there is no Doctor Mode; the person shows their own screen) and the legal sentence in `consent.parental.body` (not confirmed: new words are proposed).
+One purpose is stated that the app only partly helps with: "show them to a doctor" (there is no Doctor Mode; the person shows their own screen). The sentence about Indian law in `consent.parental.body` is gone (OD-048).
 
 ## Status of the drafts
 
-No file holds a placeholder. The owner approved the words on 25 Dec 2026 (OD-045). None of the four is signed off (1 Jan 2027).
+No file holds a placeholder. The owner approved the words on 25 Dec 2026 (OD-045) and the changed ones on 1 Jan 2027 (OD-048, OD-049). None of the four is signed off (1 Jan 2027). Nobody had agreed to the versions of 25 Dec (nothing was published for real use), so their files were replaced; they are in git history.
