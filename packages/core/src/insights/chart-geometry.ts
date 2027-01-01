@@ -8,9 +8,9 @@ import type { Point, Series } from './series.ts';
 export type MarkerKind = 'circle' | 'triangle-up' | 'triangle-down' | 'diamond';
 export type ChartScale = 'standard' | 'calm' | 'doctor';
 
-/** Sizes in px or dp. Tokens: markers at least 12 (Calm 16, Doctor 20); touch targets 48 (Calm 56); labels 16 (Calm 20, Doctor 24); offset 8; year slot at least 56. */
+/** Sizes in px or dp. Tokens: markers at least 12 (Calm 16, Doctor 20); touch targets 48 (Calm 56); labels 12 (Calm 20, Doctor 24); offset 8; year slot at least 56. */
 export const CHART_SIZES: Record<ChartScale, { marker: number; hit: number; text: number; line: number; badge: number }> = {
-  standard: { marker: 12, hit: 48, text: 16, line: 3, badge: 16 },
+  standard: { marker: 12, hit: 48, text: 12, line: 3, badge: 16 },
   calm: { marker: 16, hit: 56, text: 20, line: 3, badge: 16 },
   doctor: { marker: 20, hit: 56, text: 24, line: 3, badge: 20 },
 };
