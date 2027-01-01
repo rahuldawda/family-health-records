@@ -1,7 +1,7 @@
 // STORY-089 (developer): when the app asks, which version it compares, what About shows, and that no install permission is asked for.
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const native = vi.hoisted(() => ({ version: '2.3.4' as string | null, missing: false, saved: new Map<string, string>(), asked: [] as Array<{ url: string; agent: string | null }>, front: null as ((s: string) => void) | null, network: null as ((online: boolean) => void) | null, effects: [] as Array<() => unknown>, said: [] as string[] }));
 vi.mock('expo', () => ({ requireNativeModule: () => { if (native.missing) throw new Error('no module'); return { versionName: () => native.version }; } }));
@@ -14,6 +14,8 @@ vi.mock('../src/online.ts', () => ({ watchOnline: (f: (online: boolean) => void)
 const root = resolve(import.meta.dirname, '..');
 const source = (f: string) => readFileSync(resolve(root, f), 'utf8');
 
+// The first read of the modules is slow on a busy machine, so it does not count in a test's time; every test still gets modules of its own.
+beforeAll(async () => { await import('../src/update/useUpdateCheck.ts'); vi.resetModules(); }, 60_000);
 beforeEach(() => { native.version = '2.3.4'; native.missing = false; });
 
 describe('STORY-089 the installed version is the APK\'s versionName', () => {
@@ -43,13 +45,14 @@ describe('STORY-089 the installed version is the APK\'s versionName', () => {
 });
 
 describe('STORY-089 AC3 when the app asks', () => {
-  it('STORY-089 AC3 on start and on return to the front, with one request a day, as the installed version', async () => {
+  it('STORY-089 AC3 on start and on return to the front, with one request a day, as the installed version', async ({ signal }) => {
     vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
       native.asked.push({ url, agent: new Headers(init.headers).get('user-agent') });
       return new Response(JSON.stringify({ tag_name: 'v9.0.0', assets: [{ browser_download_url: 'https://github.com/rahuldawda/family-health-records/releases/download/v9.0.0/family-health-records-9.0.0.apk' }] }));
     });
     const { useUpdateCheck } = await import('../src/update/useUpdateCheck.ts');
     const { updateStore } = await import('../src/update/store.ts');
+    signal.throwIfAborted(); // out of time: a late request would be counted by another test
     useUpdateCheck();
     const stop = native.effects.at(-1)!() as () => void;
     await vi.waitFor(() => expect(updateStore.view().offer?.version).toBe('9.0.0'));
@@ -76,12 +79,13 @@ describe('STORY-089 AC3 the app starts the check', () => {
 });
 
 describe('STORY-089 AC6 network events', () => {
-  it('STORY-089 AC6 after a failed check only a change between offline and online asks again, not every event', async () => {
+  it('STORY-089 AC6 after a failed check only a change between offline and online asks again, not every event', async ({ signal }) => {
     vi.resetModules();
     native.saved.clear(); native.effects.length = 0;
     let asks = 0;
     vi.stubGlobal('fetch', async () => { asks += 1; return new Response('', { status: 429 }); });
     const { useUpdateCheck } = await import('../src/update/useUpdateCheck.ts');
+    signal.throwIfAborted();
     useUpdateCheck();
     const stop = native.effects.at(-1)!() as () => void;
     const settle = () => new Promise((r) => setTimeout(r, 0));
