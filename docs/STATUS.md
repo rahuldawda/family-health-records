@@ -1,4 +1,4 @@
-# Status (1 Jan 2027, after #220)
+# Status (1 Jan 2027, after #222)
 
 The team merges each open PR once it is green and reviewed (owner's go-ahead, 23 Dec 2026), reports progress every day, asks when a requirement
 is unclear, and assumes nothing. Older history (slices 0 to 3, deploys 1 to 3): [archive/STATUS-2026-12-20.md](archive/STATUS-2026-12-20.md).
@@ -21,8 +21,8 @@ is unclear, and assumes nothing. Older history (slices 0 to 3, deploys 1 to 3): 
   signed app, then a tap in WhatsApp on a real phone.
 - **Values without a check are on** from the merge of #181 (STORY-117, OD-036, OD-040): the server switch goes on with migration `20261222110000`. How to turn it off, and how to send
   accepted values back to be checked: `docs/architecture/auto-accept-floors.md` section 6.
-- **The privacy and consent words of version 1** are approved by the owner (OD-045) and in the code with #180. They are not published: #181 is live, and the sign-off lines follow when the
-  contact is set as a build value and the hosted set-up is checked (both need the owner).
+- **The privacy and consent words of version 1:** every sentence about data and privacy, in the four texts and everywhere else in both apps, was compared with the code on 1 Jan 2027; the owner approved all new
+  words (OD-048 to OD-051). The compliance-reviewer signs the texts after one last read against `main`; then they can be published (PROD_SETUP 13a).
 - **"Values to check" stands above the results on Home while a value waits** (OD-046, web and Android, Standard and Calm; beside the results on a wide Standard web page). With it: a refused save no longer
   makes the card vanish from Home, a slow save no longer pulls a person back to Home from another screen, and "Try again" on the count no longer moves the results.
 - **Common report titles** ("Lab Report", "Diagnostic Report", ...) no longer make a report's values wait (#183). Measured on test reports only; real reports still have to be tried on a phone.
@@ -68,7 +68,11 @@ On 848b9610 (#181, run 51770966210) an Android flow had too little time to scrol
 ## In review
 The lines marked "In review" under "Daily and nightly runs". A PR merges when every required check is green on the head that merges, and the reviews of docs/team/TEAM_LEAD.md are recorded against that head. A claim in this file is not a review.
 
-Nothing is in review on 1 Jan 2027, after #220.
+On 1 Jan 2027, after #222:
+- **#223:** hidden details (place, camera, comments) leave the photos inside a PDF too; the nightly job deletes expired invite claims of people who never signed in; typed allergies, conditions and medicines
+  are not remembered by the browser or autofill; error messages of app traffic stay out of the Postgres log. Two migrations. Known: a PDF with many uncompressed page pictures is slower to clean (not measured on a phone).
+- **The words of 1 January** (OD-048 to OD-051) in both apps, with new versions of all four consent texts; the owner's family copy leaves out people whose consent was withdrawn, and now holds the
+  emergency cards, which the file always promised and never had (STORY-087 AC13, AC14); the number of people on the family consent page shows only when somebody joins.
 
 Left to v1.1 (OD-042): `feat/story-067-invite-scanner`. Waiting for the owner: `fix/story-051-offline-expired-session`.
 
@@ -125,6 +129,8 @@ Answered on 25 Dec: the floor for values without a check (OD-040), which pages a
 - **Merged with #210:** the export screen says "Checking your last export..." until it knows, says so when it could not find out, and no longer claims "never" when the log simply keeps 12 months (STORY-087); Activity names a saved emergency card and an undone consent withdrawal (STORY-071); on Android the note of a leftover export file counts a name only once it is stored.
 - **Merged with #211:** on the web the browser's Back and Escape are off while a correction is saving. Back closed the sheet, and the old number stayed although the new one was saved; Chrome closed the sheet and the "Withdraw consent" dialog by itself on the third Escape in a row (STORY-114, STORY-101).
 - **Web preview online** (1 Jan, `deploy-web` run 53113881029): https://preview.fhr-web.pages.dev. Opened in Chromium at two sizes: the first page, the privacy page and the page about deleting an account load, without a console error or a request to another host, with the expected security headers. Nobody can sign in there, and its texts are not signed off: not for the family.
+- **Merged with #222** (1 Jan, run 53129271370): a failed migration or restore can't put a stored value into the public logs on GitHub (STORY-097, STORY-098). `restore-test` 53134032434 on the merged code: PASS, and the
+  server wrote nothing to the log after the restore began. Its deploy waits for the owner and holds no migration.
 - **Merged with #220** (1 Jan, run 53114746399, first attempt): one command makes the backup key and the signing key (OD-047). Tried with the real programs on Linux and Windows (run 53114005952); a real download from Google Drive is not proven yet.
 - **Merged with #219** (1 Jan, run 53110138737): one command sets up Backblaze. The owner ran it on the real Backblaze on 1 Jan: every step passed, the upload check for the web address too. Its first CI run was red in `unit`: the helper held a second copy of the 9 GB limit (STORY-099 AC4).
 - **Merged with #218** (1 Jan, run 53104484605): `settings-check`, which says for each setting on GitHub if it is set, missing or in the wrong place, never its value. It found that `production` had no required reviewer; the owner has set one.
