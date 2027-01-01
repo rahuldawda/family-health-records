@@ -69,9 +69,9 @@ describe('STORY-068 AC10 the leave page says what goes and what stays before ask
     expect(text(byId(html, 'leave-declined'))).toBe('Your request was declined');
     expect(byId(html, 'leave-confirm')).not.toBeNull();
   });
-  it('STORY-068 AC8 the owner is told "Make someone else the owner first" and has no confirm button', () => {
+  it('STORY-068 AC8 the owner is told "You are the owner. Make someone else the owner first." and has no confirm button', () => {
     const html = leave({ isOwner: true });
-    expect(text(byId(html, 'leave-owner-note'))).toBe('Make someone else the owner first');
+    expect(text(byId(html, 'leave-owner-note'))).toBe('You are the owner. Make someone else the owner first.');
     expect(byId(html, 'leave-confirm')).toBeNull();
     expect(text(byId(html, 'leave-transfer'))).toBe('Transfer ownership');
   });
@@ -173,9 +173,9 @@ describe('STORY-068 review fixes (B1, B2, minor 1-5)', () => {
     const html = screen();
     expect(html).toContain('Mina Member asks to leave');
   });
-  it('STORY-068 AC8 the owner is told "You are the owner." and then "Make someone else the owner first" (own element, so the note stays exact)', () => {
+  it('STORY-068 AC8 the owner is told both in one line, once (STORY-122)', () => {
     const html = leave({ isOwner: true });
-    expect(pageText(html)).toContain('You are the owner.');
-    expect(text(byId(html, 'leave-owner-note'))).toBe('Make someone else the owner first');
+    expect(text(byId(html, 'leave-owner-note'))).toBe('You are the owner. Make someone else the owner first.');
+    expect(pageText(html).match(/the owner/g)).toHaveLength(2);
   });
 });

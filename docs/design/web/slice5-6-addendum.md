@@ -38,9 +38,9 @@ Layouts at 360, 768 and 1280 are those in `upload-and-share.md`. The plan's "UP-
 **A-1. Not optimised (re-review N1, N2).** UP-7 line: "It will be saved, but we could not make this file smaller." Key `m.upload.notOptimised` (shared). After saving, UP-9 shows the chip "Not optimised" (word only, with `info` icon). The line and the chip show only when a step failed (making the file smaller or removing blank pages): the file is then saved as it was, after active content is taken out (STORY-006 AC-10, OD-013). A file that could not get smaller without any failure says "File size: <size>. It stays about the same." and gets no chip. The chip is neutral, not an error.
 
 **A-2. Sizes and removed pages (UP-7 result card).** Three exact variants, same card at all widths:
-- Made smaller: "Made smaller: 4.2 MB to 1.1 MB." (+ "2 pages removed (blank pages)." and "3 pages kept."). Only blank pages are removed (OD-041); there is no preview and no "Keep this page".
-- Not made smaller with nothing wrong (a file that is already small, or the output would be larger; STORY-006 AC2): "File size: <size>. It stays about the same." The card is the same neutral style. After a failure: the A-1 line.
-- Photos (no PDF edit): "Saved at its original size." (one string with Android, O2-B; `w.upload.photosAsIs`). No "Removed pages" line. Not an error and no chip.
+- Made smaller: "Made smaller: 4.2 MB to 1.1 MB." (+ one line: "3 pages kept, 2 blank pages removed."; with nothing removed "3 pages kept."; STORY-122). Only blank pages are removed (OD-041); there is no preview and no "Keep this page".
+- Not made smaller with nothing wrong (a file that is already small, or the output would be larger; STORY-006 AC2): no size line, only the pages kept (STORY-122: nobody acts on a size that did not change). After a failure: the A-1 line.
+- Photos (no PDF edit): only "The app cannot read photos and scans yet. It will be saved." No size line (STORY-122) and no "Removed pages" line. Not an error and no chip.
 
 **A-3. File too large (TL-7).** The limit is read from config; the number is not chosen here (TL-7 sets it from measured sizes). Copy, `w.upload.tooLarge`: heading "This file is too large to add." Body "The limit is <limit> MB and this file is <size> MB. Choose a smaller file, or split it into parts and add each part." The check runs before reading (on choosing or dropping): no UP-6, nothing created. In a many-files choice the large file is listed with the same two lines and the rest continue. Actions: "Choose another file" (main), "Cancel". Icon `error` with the words; `role="alert"`; focus moves to the heading. If the limit is not known (config not loaded) the text drops the numbers: "This file is too large to add."
 
@@ -123,7 +123,7 @@ Layouts as `trends.md`. Added for this slice:
 Cards as `calm-mode.md` CM-3. Change lines: "Up 12 since 14 Jun 2026", "Down 8 since 14 Jun 2026", "Same as on 14 Jun 2026", and for one result "First result". Never "better" or "worse". The list of key tests is the clinical-data-specialist's (A-Q14); the number of cards follows it and nothing else. With only pending values: the waiting state replaces the cards. "Visit summary" and "Medicines" are not rendered in these slices (not greyed); the 1280 right column holds only "Values to check" and "Add a report" until slice 7 ("Emergency card" stands in the left column, after Show Doctor). No "Home empty: No results yet" while pending values or reports exist (use the waiting state or "Reports saved: 3. They have no checked values yet." as the sub-line).
 
 ### S5-B9 Reports and the report screen (DF-1, DF-3)
-- DF-3 header gains the line "Added by <name> for <person> on 14 Jun 2026" (STORY-057 AC6), after the title and before the type chip, plain text. The name is "Former member" if the adder deleted their account.
+- DF-3 header gains the line "Added by <name> on 14 Jun 2026" (STORY-057 AC6), the last of the header facts, plain text. The person is not said again: the line under the title names them (STORY-122). The name is "Former member" if the adder deleted their account.
 - Activity row for a report in Trash or purged (STORY-071 AC3), as Android SC-4: the row says "a report of Asha" with the chip "Deleted" (icon `delete` plus word), no link, no focus stop beyond the row text. A restored report turns its older rows back into links to DF-3.
 - "Check values" renders once S5-A11 is merged; "Move to Trash" once S6-B5 is merged. Before that DF-3's filled button is "Open file". The words "Move to Trash" are not shown while the Trash does not exist.
 - DF-1 timeline with the year groups, "Show older reports", "Go to year" as in `documents-filters-search.md`. The count line "24 reports" and "Showing 50 of 120" are in a live region. Row chip as Android: before S5-A11, a row whose values all wait shows "Values waiting" (icon `pending_actions` plus words); from S5-A11, "<n> to check". "<n> out of range" counts checked values only.
@@ -148,7 +148,7 @@ States: Empty n/a. Loading: "Saving..." on the button, double press ignored. Err
 - First use, files download in the browser: "Getting the reader ready. This happens only the first time." with the progress in words, "3 of 6 parts" (`role="status"`, updated once a second), a "Cancel" button. If the connection drops: "The reader could not be downloaded. Check the connection and try again." with "Try again" and "Save without reading" (saves the file, values not read).
 - OCR not ready or failed on a page: "We could not read page 2. The report will be saved without its values." with "Save report" (main) and "Cancel".
 - A scan with no values found: "The app found no test values in this report. It will be saved so you can open it any time." (as Android; adding values by hand is not built, so it is not offered).
-- O2-B (scans not recompressed): the result card says "Saved at its original size." No "Made smaller" and no "Not optimised" chip, because that chip means a failure. Removed blank pages still show as "Removed 1 page (blank)".
+- O2-B (scans not recompressed): the result card has no size line (STORY-122), no "Made smaller" and no "Not optimised" chip, because that chip means a failure. Removed blank pages still show: "1 page kept, 1 blank page removed."
 - Keyboard: status text is a live region; focus stays on "Cancel".
 
 ### S6-B1 Doctor Mode (web)
@@ -186,7 +186,7 @@ Reconciled with the Android SC-1 full spec (`mobile/secondary-screens.md` Interi
 Camera scan, share-to-app and Gemini Nano are Android only. S6-A4 "Import many" web copy is as `upload-and-share.md` (no resume). S6-A5 handwritten chip and line: as specified; web shows the chip but no "on-device AI" chip.
 
 ## New keys (all English; i18n keys in `packages/i18n`)
-`m.upload.notOptimised` (shared), `w.upload.tooLarge`, `w.upload.locked`, `w.upload.photosAsIs`, `w.upload.noOcrYet`, `w.waiting.count`, `w.waiting.check`, `w.waiting.by`, `m.review.size`, `m.review.canStop`, `m.review.rest.*`, `w.person.notSaved`, `w.person.gone`, `w.reports.labelsAuto`, `w.doctor.idleClosed`. Removed: `w.upload.notOptimised`.
+`m.upload.notOptimised` (shared), `w.upload.tooLarge`, `w.upload.locked`, `w.upload.noOcrYet`, `w.waiting.count`, `w.waiting.check`, `w.waiting.by`, `m.review.size`, `m.review.canStop`, `m.review.rest.*`, `w.person.notSaved`, `w.person.gone`, `w.reports.labelsAuto`, `w.doctor.idleClosed`. Removed: `w.upload.notOptimised`.
 
 ## Open points for the design-manager and the team lead
 1. Doctor Mode exit on web (S6-B1): decided. One click leaves, browser Back from DM-1 equals "Back to my app" (OD-004; team-lead ruling 20 Dec 2026).

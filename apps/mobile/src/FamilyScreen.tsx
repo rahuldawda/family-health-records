@@ -64,7 +64,7 @@ export function FamilyScreen(p: FamilyScreenProps) {
         <Group>
           <NavRow testID="family-invite" label={t('family.list.invite')} disabled={!online} onPress={needsOnline(p.onInvite)} />
           <NavRow testID="family-roles" label={t('family.list.roles')} onPress={p.onRoles} />
-          <NavRow testID="family-requests" label={p.leaveRequests === undefined ? t('family.list.leaveRequests.label') : t('family.list.leaveRequests.withCount', { n: p.leaveRequests })} onPress={p.onRequests} />
+          <NavRow testID="family-requests" label={!p.leaveRequests ? t('family.list.leaveRequests.label') : t('family.list.leaveRequests.withCount', { n: p.leaveRequests })} onPress={p.onRequests} />
         </Group>
       ) : null}
       {!owner ? <Button kind="text" testID="family-leave" label={t('family.list.leave.label')} onPress={p.onLeave} /> : null}

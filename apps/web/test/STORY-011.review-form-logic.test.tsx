@@ -23,7 +23,7 @@ describe('STORY-011 AC5 AC7 the first render', () => {
   });
   it('STORY-011 AC5 Standard: type chip, the three suggested words, lab and doctor; Save is enabled with no banner when nobody else is named', () => {
     const h = view({ suggestions: { ...S, namedId: null } });
-    for (const id of ['upload-type-chip', 'upload-type-suggested', 'upload-type-help', 'upload-suggest', 'upload-date-day', 'upload-date-suggested', 'upload-lab-suggested', 'upload-doctor-suggested', 'upload-lab', 'upload-doctor']) expect(tag(h, id), id).not.toBeNull();
+    for (const id of ['upload-type-chip', 'upload-type-suggested', 'upload-suggest', 'upload-date-day', 'upload-date-suggested', 'upload-lab-suggested', 'upload-doctor-suggested', 'upload-lab', 'upload-doctor']) expect(tag(h, id), id).not.toBeNull();
     expect(tag(h, 'upload-name-banner')).toBeNull(); expect(tag(h, 'upload-save')).not.toContain('aria-disabled');
   });
   it('STORY-011 AC5 empty: no Suggested word on the fields; the type is Other with its word', () => {

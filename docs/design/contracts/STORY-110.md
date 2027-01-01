@@ -87,7 +87,7 @@ When: `redeem-invite` answers `consent_outdated` (not `consent_missing`), on the
 - Not drawn: "Sign out", "Your data", `consent-again-family`, the emergency card. There is no account.
 - Not the error look. Sizes as in section 3c; nobody has chosen a look yet, so Standard.
 - Offline: the main button is off, with "Needs a connection"; "Back" works. When no answer came, this screen is not shown.
-- QA checks that "Your invite was not used" is true: after the refusal the same link works with the current text. If the 7 days ended meanwhile, the existing "This invite has expired; ask for a new one" shows.
+- QA checks that "Your invite was not used" is true: after the refusal the same link works with the current text. If the 7 days ended meanwhile, the existing "This invite has expired" shows.
 
 ### 2c. "Download the new version" on Android (sections 2, 2a and 2b)
 - It opens the download address of the new version in the browser, the same one as "Download" in STORY-089 (criterion 3; ADR-009, decision 4). **Never a store page**: the app is not in a store, people install it from the download.

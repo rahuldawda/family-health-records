@@ -32,13 +32,6 @@ body {
   overflow-wrap: break-word;
 }
 
-.home-tagline {
-  margin: 0 0 var(--space-5);
-  color: var(--color-on-surface-variant);
-}
-/* STORY-120, large text on a narrow screen: the tagline would take four lines above the emergency card. Em in a media query follows the browser's text size. */
-@media (max-width: 14em) { .home-tagline { display: none; } }
-
 /* STORY-120: the wrapper of Home's results takes no box of its own, so the page's layout is that of its children; hidden until they are drawn together. */
 .home-results:not([hidden]) { display: contents; }
 
@@ -706,7 +699,7 @@ a.summary-card { cursor: pointer; }
   .home-bar:has(+ .home > .home-results) { max-width: 80rem; }
   /* the left column holds the way to the results: title, emergency card (before the summary, AC1), summary; "Values to check" beside the summary; the rest spans both */
   .home:has(> .home-results) > *, .home > .home-results > * { grid-column: 1 / -1; }
-  .home:has(> .home-results) > .home-title, .home:has(> .home-results) > .home-tagline, .home > .home-results > .summary { grid-column: 1; }
+  .home:has(> .home-results) > .home-title, .home > .home-results > .summary { grid-column: 1; }
   .home:has(> .home-results) > .ec-home { grid-column: 1; justify-self: start; width: auto; }
   /* OD-046: the card comes before the summary on the page (reading and focus order, one column). Here it stays beside it, level with its top: what leads to the results is placed first, then the card. */
   .home:has(> .home-results) > :has(~ .home-results), .home > .home-results > .summary { order: -2; }

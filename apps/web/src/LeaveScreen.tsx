@@ -34,7 +34,6 @@ export function LeaveScreen(p: LeaveScreenProps) {
       <main className="page">
         {back}
         <PageTitle key="owner" testId="leave-title">{t('family.leave.title')}</PageTitle>
-        <p>{t('family.leave.ownerLead')}</p>
         <p data-testid="leave-owner-note">{t('family.leave.ownerNote')}</p>
         <button type="button" className="btn btn-primary" data-testid="leave-transfer" onClick={p.onTransfer}>{t('family.roles.transfer')}</button>
       </main>

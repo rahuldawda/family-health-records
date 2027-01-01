@@ -63,7 +63,7 @@ export function EmergencyCardView(p: EmergencyCardViewProps) {
     <View testID="ec-card" {...rootProps} style={{ flex: 1, backgroundColor: c.surface }}>
       <View style={{ paddingTop: space[6], paddingHorizontal: space[4] }}><BackButton testID="ec-back" onPress={p.onBack} /></View>
       <ScrollView contentContainerStyle={{ padding: space[4], paddingBottom: showCall ? target + space[8] : space[4] }}>
-        <Text testID="ec-title" accessibilityRole="header" maxFontSizeMultiplier={title.maxFontSizeMultiplier} style={{ color: c.onSurface, ...title.style, fontWeight: String(type.headline.weight) as '700' }}>{p.name}</Text>
+        <Text testID="ec-title" accessibilityRole="header" maxFontSizeMultiplier={title.maxFontSizeMultiplier} style={{ color: c.onSurface, ...title.style, fontWeight: String(type.headline.weight) as '700' }}>{p.name || t('emergency.whoseTitle')}</Text>
         {p.age !== null ? <Text style={note}>{t('family.list.age', { age: p.age })}</Text> : null}
         {card && p.updatedAt ? <Text testID="ec-last-updated" style={note}>{t('emergency.lastUpdated', { date: formatDate(p.updatedAt) })}</Text> : null}
         {p.saveProblem && p.look === 'standard' ? <Text testID="ec-save-problem" accessibilityLiveRegion="polite" style={note}>{p.saveProblem === 'changed' ? (showEdit ? t('emergency.saveChangedOnCard') : t('emergency.saveChangedNoEdit')) : p.saveProblem === 'failed' ? (showEdit ? t('emergency.saveFailedOnCard') : t('emergency.saveFailedNoEdit')) : (showEdit ? t('emergency.saveUnsureOnCard') : t('emergency.saveUnsureNoEdit'))}</Text> : null}
@@ -100,7 +100,7 @@ export function EmergencyCardView(p: EmergencyCardViewProps) {
             {list(t('emergency.medicines'), 'ec-medicines', card.medicines)}
             <View style={group}>
             <Text testID="ec-contact" accessibilityRole="header" style={label}>{t('emergency.contactLabel')}</Text>
-            {one(t('emergency.contactName'), 'ec-contact-name', card.contact.name, false, true)}
+            {one(t('emergency.contactNameShort'), 'ec-contact-name', card.contact.name, false, true)}
             {one(t('emergency.relationship'), 'ec-contact-relationship', card.contact.relationship, false, true)}
             {one(t('emergency.phone'), 'ec-contact-phone', card.contact.phone, false, true)}
             {phone && !p.canDial ? <Text testID="ec-no-dialler" style={body}>{t('emergency.noDialler', { number: phone })}</Text> : null}

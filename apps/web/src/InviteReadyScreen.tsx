@@ -31,7 +31,8 @@ export function InviteReadyScreen(p: InviteReadyScreenProps) {
       <p data-testid="invite-expires">{t('signin.ready.expires', { date: formatDate(p.expiresOn) })}</p>
       <p data-testid="invite-once">{t('signin.ready.once')}</p>
       <button type="button" className="btn btn-primary" data-testid="invite-share" aria-label={t('signin.ready.copy')} onClick={() => { void press(); }}>{copy === 'copied' ? t('signin.ready.copied') : t('signin.ready.copy')}</button>
-      <p role="status" className="note">{copy === 'failed' ? t('signin.ready.copyFailed') : copy === 'copied' ? t('signin.ready.copied') : ''}</p>
+      {/* STORY-122: the button shows "Copied"; its name stays "Copy link", so a screen reader hears it here */}
+      <p role="status" className={copy === 'failed' ? 'note' : 'visually-hidden'}>{copy === 'failed' ? t('signin.ready.copyFailed') : copy === 'copied' ? t('signin.ready.copied') : ''}</p>
       {p.onSeeOpen ? <button type="button" className="btn btn-text" data-testid="invite-see-open" onClick={p.onSeeOpen}>{t('signin.ready.seeOpen')}</button> : null}
     </main>
   );

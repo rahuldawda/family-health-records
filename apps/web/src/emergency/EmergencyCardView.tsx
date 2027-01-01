@@ -55,7 +55,7 @@ export function EmergencyCardView(p: EmergencyCardViewProps) {
           {list(t('emergency.conditions'), 'ec-conditions', card.conditions)}
           {list(t('emergency.medicines'), 'ec-medicines', card.medicines)}
           <h2 className="ec-label" data-testid="ec-contact">{t('emergency.contactLabel')}</h2>
-          {one(t('emergency.contactName'), 'ec-contact-name', card.contact.name, false, true)}
+          {one(t('emergency.contactNameShort'), 'ec-contact-name', card.contact.name, false, true)}
           {one(t('emergency.relationship'), 'ec-contact-relationship', card.contact.relationship, false, true)}
           {one(t('emergency.phone'), 'ec-contact-phone', card.contact.phone, false, true)}
           {url ? (

@@ -82,7 +82,7 @@ export function ValueFrame(p: {
   // after an answer or Undo the next value is a new screen: focus goes to its progress line
   useEffect(() => { if (p.state.focus === 'progress') progress.current?.focus({ preventScroll: true }); }, [p.value.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const prog = p.state.progress;
-  const progressNode = <p className="review-progress-line" data-testid="review-check-progress" tabIndex={-1} ref={progress}>{prog ? progressLine(t, prog) : ''}</p>;
+  const progressNode = <p className="review-progress-line" data-testid="review-check-progress" tabIndex={-1} ref={progress}>{prog ? progressLine(t, prog, p.state.queue.counts.reports) : ''}</p>;
   const report = <p className="note" data-testid="review-check-report">{p.personName ? t('review.check.report', { report: reportTitle(t, p.docDate), name }) : reportTitle(t, p.docDate)}</p>;
   const titleNode = <PageTitle testId={p.titleId} docTitle={p.title}>{p.title}</PageTitle>;
   const back = <button type="button" className="btn btn-text btn-back" data-testid={p.backId} onClick={p.onBack}>{t('common.back')}</button>;

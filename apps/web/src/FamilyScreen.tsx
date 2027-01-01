@@ -62,7 +62,7 @@ export function FamilyScreen(p: FamilyScreenProps) {
         <ul className="rows">
           <li><button type="button" className="row row-button" data-testid="family-invite" aria-disabled={!online} onClick={act(p.onInvite)}>{t('family.list.invite')}<RowChevron /></button></li>
           <li><button type="button" className="row row-button" data-testid="family-roles" onClick={p.onRoles}>{t('family.list.roles')}<RowChevron /></button></li>
-          <li><button type="button" className="row row-button" data-testid="family-requests" onClick={p.onRequests}>{p.leaveRequests === undefined ? t('family.list.leaveRequests.label') : t('family.list.leaveRequests.withCount', { n: p.leaveRequests })}<RowChevron /></button></li>
+          <li><button type="button" className="row row-button" data-testid="family-requests" onClick={p.onRequests}>{!p.leaveRequests ? t('family.list.leaveRequests.label') : t('family.list.leaveRequests.withCount', { n: p.leaveRequests })}<RowChevron /></button></li>
         </ul>
       ) : null}
       {canAdd ? <button type="button" className="btn btn-primary" data-testid="family-add" aria-disabled={!online} onClick={act(p.onAdd)}>{t('family.list.add')}</button> : null}

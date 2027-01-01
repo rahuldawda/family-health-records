@@ -17,7 +17,7 @@ describe('STORY-051 design review fixes (web)', () => {
     const none = view({ card: null, look: 'calm' }); expect(none).toContain('Ask your family or switch'); expect(none).not.toMatch(/Ask\s+or/);
   });
   it('STORY-051 the contact sub-labels are h3 under the h2 contact heading, and a line says what to do if the computer cannot call', () => {
-    const html = view(); expect(html).toMatch(/<h3[^>]*>Emergency contact name<\/h3>/); expect(html).toMatch(/<h3[^>]*>Phone number<\/h3>/); expect(html).not.toMatch(/<h2[^>]*>Phone number/);
+    const html = view(); expect(html).toMatch(/<h3[^>]*>Name<\/h3>/); expect(html).toMatch(/<h3[^>]*>Phone number<\/h3>/); expect(html).not.toMatch(/<h2[^>]*>Phone number/);
     expect(html).toContain('data-testid="ec-no-call"');
   });
   it('STORY-051 a person with no age shows no "Age" text, and the list has a Back', () => {

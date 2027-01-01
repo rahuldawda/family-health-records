@@ -27,7 +27,7 @@ export interface ReportScreenProps {
 }
 
 /**
- * DF-3 Report (S5-B9, S5-B10): the header, "Added by", labels, pages, the values and, on the web, "Download file". No edit and no page strip: each arrives in the PR that builds what it
+ * DF-3 Report (S5-B9, S5-B10): the header, labels, "Added by", pages, the values and, on the web, "Download file". No edit and no page strip: each arrives in the PR that builds what it
  * opens (S5-A11, S6-B5). The data comes from core (`createReportScreen`); this draws it.
  */
 export function ReportScreen(p: ReportScreenProps) {
@@ -84,9 +84,8 @@ export function ReportScreen(p: ReportScreenProps) {
       {title}
       <div className="report-head">
         <p data-testid="report-person">{t('reports.person', { name: r.personName })}</p>
-        <p className="note report-added-by" data-testid="report-added-by">{t('reports.addedBy.line', { who, person: r.personName, date: formatDate(r.addedOn) })}</p>
-        <p><span className="chip report-chip" data-testid="report-type">{type}</span></p>
-        <p data-testid="report-date">{date ? t('reports.report.date', { date }) : t('reports.report.dateNone')}</p>
+        {/* STORY-122: the title says the type and the date; only a missing date is said again */}
+        {date ? null : <p data-testid="report-date">{t('reports.report.dateNone')}</p>}
         {r.lab ? <p data-testid="report-lab">{t('reports.report.lab', { name: r.lab })}</p> : null}
         {r.doctor ? <p data-testid="report-doctor">{t('reports.report.doctor', { name: r.doctor })}</p> : null}
         {r.labels.includes('not_optimised') ? <p><span className="chip report-chip" data-testid="report-chip-not-optimised">{t('reports.report.notOptimised')}</span></p> : null}
@@ -94,6 +93,7 @@ export function ReportScreen(p: ReportScreenProps) {
         {r.handwritten ? <p><span className="chip report-chip report-chip--handwritten" data-testid="report-chip-handwritten">{t('reports.report.handwritten')}</span></p> : null}
         {entries ? null : pagesLine}
         {entries ? null : removedLine}
+        <p className="note report-added-by" data-testid="report-added-by">{t('reports.addedBy.line', { who, date: formatDate(r.addedOn) })}</p>
       </div>
       {entries ? (
         <section className="report-pages-section" aria-labelledby="report-pages-title">

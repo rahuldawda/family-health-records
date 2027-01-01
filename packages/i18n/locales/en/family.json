@@ -57,8 +57,7 @@
     },
     "transfer": {
       "title": "Transfer ownership",
-      "body": "{{name}} will become the Owner. You will become a Caregiver.",
-      "control": "This gives {{name}} control of the whole family.",
+      "body": "{{name}} will control the whole family. You will become a Caregiver.",
       "cta": "Transfer ownership",
       "working": "Transferring...",
       "reasonChoose": "Choose a person first",
@@ -131,10 +130,9 @@
       "pending": "Waiting for the owner",
       "pendingNote": "You can keep using the app. The answer shows here and on the Family page.",
       "declined": "Your request was declined",
-      "ownerNote": "Make someone else the owner first",
+      "ownerNote": "You are the owner. Make someone else the owner first.",
       "cancelRequest": "Cancel request",
-      "cancelling": "Cancelling...",
-      "ownerLead": "You are the owner."
+      "cancelling": "Cancelling..."
     },
     "requests": {
       "title": "Leave requests",
@@ -162,7 +160,7 @@
       "working": "Removing..."
     },
     "person": {
-      "relationship": "Relationship: {{value}}",
+      "relationship": "{{value}}, age {{age}}",
       "noPermission": "You cannot see this page"
     },
     "withdraw": {

@@ -10,8 +10,8 @@ export function UploadSaved({ result, personName, look, onDone, onCheck }: { res
   const check = calm ? 'btn btn-outlined upload-save upload-save--calm' : 'btn btn-outlined upload-save';
   return (
     <main className="page upload-page">
-      <PageTitle testId="upload-saved">{t('upload.saved')}</PageTitle>
-      {personName ? <p className="upload-line" data-testid="upload-saved-to">{t('upload.savedTo', { name: personName })}</p> : null}
+      {/* a heading that names a person: the tab title stays generic (STORY-096) */}
+      <PageTitle testId="upload-saved" docTitle={t('upload.saved')}>{personName ? t('upload.savedTo', { name: personName }) : t('upload.saved')}</PageTitle>
       <ValueLines result={result} />
       {result.removedPages > 0 ? <p className="upload-line" data-testid="upload-removed-pages">{t('upload.removedPages', { count: result.removedPages })}</p> : null}
       {result.kind === 'not_optimised' ? <p className="upload-line"><span className="chip"><span aria-hidden="true">{t('common.iconInfo')}</span> <span data-testid="upload-chip-not-optimised">{t('upload.notOptimisedChip')}</span></span></p> : null}

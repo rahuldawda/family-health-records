@@ -51,7 +51,7 @@ export function UploadReview(p: UploadReviewProps) {
   const calm = p.look === 'calm';
   const off = !p.online || p.saving;
   const [before, after] = sizePair(p.result.beforeBytes, p.result.afterBytes);
-  const readsSame = before.unit === after.unit && before.n === after.n; // "Made smaller: 4 KB to 4 KB" says nothing: the same-size line then
+  const readsSame = before.unit === after.unit && before.n === after.n; // "Made smaller: 4 KB to 4 KB" says nothing, so the line is left out
   const r = p.result;
   const suggest = p.suggestions !== undefined && p.people !== undefined && p.personId !== undefined;
   const today = p.today ?? '9999-12-31';
@@ -201,11 +201,9 @@ export function UploadReview(p: UploadReviewProps) {
   const lines = (
     <>
       {r.kind === 'made_smaller' && !readsSame ? <Body testID="upload-made-smaller">{t('upload.madeSmaller', { before: size(before), after: size(after) })}</Body> : null}
-      {r.kind === 'same_size' || (r.kind === 'made_smaller' && readsSame) ? <Body testID="upload-same-size">{t('upload.sameSize', { size: size(after) })}</Body> : null}
       {r.kind === 'not_optimised' ? <View style={{ flexDirection: 'row' }}><Text importantForAccessibility="no" accessibilityElementsHidden style={{ marginRight: space[2] }}>{t('common.iconInfo')}</Text><View style={{ flex: 1 }}><Body testID="upload-not-optimised">{t('upload.notOptimised')}</Body></View></View> : null}
-      {r.kind === 'photo' ? <><Body testID="upload-photos-as-is">{t('upload.photosAsIs')}</Body><Body testID="upload-no-ocr" muted>{t('upload.noOcrYet')}</Body></> : null}
-      {r.removedPages > 0 ? <Body testID="upload-removed-pages">{t('upload.removedPages', { count: r.removedPages })}</Body> : null}
-      {r.kind !== 'photo' ? <Body testID="upload-kept-pages">{t('upload.readyPages', { count: r.keptPages })}</Body> : null}
+      {r.kind === 'photo' ? <Body testID="upload-no-ocr" muted>{t('upload.noOcrYet')}</Body> : null}
+      {r.kind !== 'photo' ? <Body testID="upload-kept-pages">{r.removedPages > 0 ? t('upload.pagesKeptRemoved', { count: r.keptPages, removed: t('upload.blankRemoved', { count: r.removedPages }) }) : t('upload.readyPages', { count: r.keptPages })}</Body> : null}
     </>
   );
 
@@ -232,11 +230,10 @@ export function UploadReview(p: UploadReviewProps) {
           <View>
             <Body>{t('upload.type.label')}</Body>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' }}>
-              <Text testID="upload-type-chip" accessibilityHint={form.typeSuggested ? t('upload.suggestedHelp') : undefined} style={[sc.body, { color: c.onSurface, fontWeight: '700', marginRight: space[2] }]}>{typeWord(form.typeKey)}</Text>
+              <Text testID="upload-type-chip" accessibilityHint={form.typeSuggested ? suggested : undefined} style={[sc.body, { color: c.onSurface, fontWeight: '700', marginRight: space[2] }]}>{typeWord(form.typeKey)}</Text>
               {form.typeSuggested ? <Chip testID="upload-type-suggested">{suggested}</Chip> : null}
             </View>
-            {form.typeSuggested ? <Body testID="upload-type-help" muted>{t('upload.suggestedHelp')}</Body> : null}
-            <Button kind="outlined" testID="upload-type-change" disabled={locked} hint={why} label={t('upload.type.change')} focusRef={(n) => { refs.current['type-change'] = n; }} onPress={() => openSheet('type', 'type-change')} />
+            <Button kind="outlined" testID="upload-type-change" disabled={locked} hint={[t('upload.type.change'), why].filter(Boolean).join('. ')} label={t('upload.personChange')} focusRef={(n) => { refs.current['type-change'] = n; }} onPress={() => openSheet('type', 'type-change')} />
           </View>
           <View testID="upload-suggest">
             <Heading>{t('upload.suggestTitle')}</Heading>

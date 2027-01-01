@@ -27,7 +27,7 @@ export function PersonScreen(p: PersonScreenProps) {
   const online = p.online ?? true;
   const status = p.status ?? 'ready';
   const x = p.person;
-  const rel = x.relationship ? { parent: t('family.add.rel.parent'), spouse_or_partner: t('family.add.rel.spouse_or_partner'), child: t('family.add.rel.child'), sibling: t('family.add.rel.sibling'), grandparent: t('family.add.rel.grandparent'), other: t('family.add.rel.other') }[x.relationship] : undefined;
+  const rel = x.relationship ? { parent: t('family.add.rel.parent'), spouse_or_partner: t('family.add.rel.spouse_or_partner'), child: t('family.add.rel.child'), sibling: t('family.add.rel.sibling'), grandparent: t('family.add.rel.grandparent'), /* "Other, age 74" says nothing about the person */ other: undefined }[x.relationship] : undefined;
   const back = <button type="button" className="btn btn-text btn-back" data-testid="person-back" onClick={p.onBack}>{t('common.back')}</button>;
   if (status === 'no_permission') return <main className="page">{back}<PageTitle testId="person-title">{t('family.person.noPermission')}</PageTitle></main>;
   const w = status === 'ready' ? p.withdrawal : null;
@@ -44,8 +44,7 @@ export function PersonScreen(p: PersonScreenProps) {
       {status === 'error' ? <div role="alert"><p className="banner banner-error">{t('common.loadFailed')}</p><button type="button" className="btn btn-primary" data-testid="person-retry" onClick={p.onRetry}>{t('common.tryAgain')}</button></div> : null}
       {status === 'ready' ? (
         <>
-          <p data-testid="person-age">{t('family.list.age', { age: x.age })}</p>
-          {rel ? <p data-testid="person-relationship">{t('family.person.relationship', { value: rel })}</p> : null}
+          <p data-testid="person-age">{rel ? t('family.person.relationship', { value: rel, age: x.age }) : t('family.list.age', { age: x.age })}</p>
           <p><span className="chip" data-testid="person-chip">{x.hasLogin ? t('family.list.signIn') : t('family.list.noPhone')}</span></p>
           {x.waiting ? <p className="banner" data-testid="person-waiting">{t('family.list.waiting')}</p> : null}
           {w ? <p className="banner banner-error" data-testid="person-withdrawn-banner">{late ? t('family.withdraw.bannerLate', { date: indiaDate(w.deleteBy) }) : t('family.withdraw.banner', { date: indiaDateTime(w.undoUntil, t) })}</p> : null}

@@ -112,7 +112,7 @@ These follow the saved appearance; with nothing saved, Cool and the device's mod
 
 | Screen (flow file) | 360 | 768 | 1280 |
 |---|---|---|---|
-| SI-1 Sign-in (sign-in-and-invites) | Large title (app name), body, filled "Continue with Google", "Have an invite?" group (field, outlined "Use this link"), privacy link, public footer | Centred column, button 24rem | Two columns in 72rem: title and body; a group with the button, invite field and links |
+| SI-1 Sign-in (sign-in-and-invites) | Large title (app name), body, filled "Continue with Google", "Have an invite link?" group (field, outlined "Use this link"), privacy link, public footer | Centred column, button 24rem | Two columns in 72rem: title and body; a group with the button, invite field and links |
 | SI-2 invited; SI-3 to SI-6 | Title, body, role line in a group, main button; SI-3 and SI-4 show the error icon with words | Column | SI-2: action group on the right; others column |
 | CN-1 to CN-4 consent; CN-3's four blocks (consent) | "Step n of 4", title, each block a group with heading, icon and word; checkbox as a group row | Column | As consent.md: step list left, in plain text |
 | About you (FS-1), ChildConsent (FS-4), RecordAgreement (FS-6) (family-setup) | Fields in one group; ticks and method radios as group rows | Column | FS-1 "Why we ask" group on the right; others column |

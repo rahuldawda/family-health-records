@@ -87,14 +87,14 @@ export function ReportScreen(p: ReportScreenProps) {
     <Screen header={header}>
       {title}
       <Body testID="report-person">{t('reports.person', { name: r.personName })}</Body>
-      <Text testID="report-added-by" style={small}>{t('reports.addedBy.line', { who, person: r.personName, date: formatDate(r.addedOn) })}</Text>
-      <Pill icon={'\u25A3'} testID="report-type">{type}</Pill>
-      <Body testID="report-date">{date ? t('reports.report.date', { date }) : t('reports.report.dateNone')}</Body>
+      {/* STORY-122: the title says the type and the date; only a missing date is said again */}
+      {date ? null : <Body testID="report-date">{t('reports.report.dateNone')}</Body>}
       {r.lab ? <Body testID="report-lab">{t('reports.report.lab', { name: r.lab })}</Body> : null}
       {r.doctor ? <Body testID="report-doctor">{t('reports.report.doctor', { name: r.doctor })}</Body> : null}
       {r.labels.includes('not_optimised') ? <Pill icon={'\u2022'} testID="report-chip-not-optimised">{t('reports.report.notOptimised')}</Pill> : null}
       {r.labels.includes('not_optimised') ? <Body testID="report-not-optimised-line" muted>{t('reports.report.notOptimisedLine')}</Body> : null}
       {r.handwritten ? <Pill icon={'\u270E'} testID="report-chip-handwritten">{t('reports.report.handwritten')}</Pill> : null}
+      <Text testID="report-added-by" style={small}>{t('reports.addedBy.line', { who, date: formatDate(r.addedOn) })}</Text>
       {entries ? <Text testID="report-pages-title" accessibilityRole="header" style={[sc.heading, { color: c.onSurface }]}>{t('reports.pages.title')}</Text> : null}
       {r.pages !== null ? <Body testID="report-pages">{t('common.pages', { count: r.pages })}</Body> : null}
       {entries ? <PageEntries pages={r.pages!} onPage={p.onPage!} /> : null}

@@ -25,7 +25,7 @@ Stories: STORY-001 (file or photo), STORY-002 (camera scan, several pages), STOR
 | UP-11 | Not optimised | Save report (label, not a separate step) |
 
 ### UP-1 Add a report (bottom sheet from the "Add a report" button)
-Three rows, 72 dp, icon + words + one grey line each: "Scan with camera" (photo_camera; "Take photos of a paper report"), "Choose a file" (upload_file; "PDF from your phone or WhatsApp"), "Choose photos" (photo_library; "Photos of a report"). Standard mode adds a fourth row "Import many" (UP-8) below a divider. Calm: three rows only, no bulk (STORY-004 edge). Order of steps after choosing: UP-2 (person) first when more than one person is allowed, otherwise skip it; then capture or pick.
+Three rows, 72 dp, icon + words + one grey line each: "Scan with camera" (photo_camera; "Take photos of a paper report"), "Choose a file" (upload_file; "PDF from your phone or WhatsApp"), "Choose photos" (photo_library; "Saved, but not read by the app yet."). Standard mode adds a fourth row "Import many" (UP-8) below a divider. Calm: three rows only, no bulk (STORY-004 edge). Order of steps after choosing: UP-2 (person) first when more than one person is allowed, otherwise skip it; then capture or pick.
 Keys `m.upload.add.scan|file|photos|many`.
 
 ### UP-2 Who is this for?
@@ -51,7 +51,7 @@ Shows steps in words with a single current line: "Reading page 2 of 5", "Making 
 ### UP-7 Check before saving (one screen; scroll)
 Regions, top to bottom:
 1. Person (name, "Change" text button, only among allowed people).
-2. Type chip row: the suggested type as a selected chip "Lab report", other types behind "Change type" (bottom sheet list of the nine types). Helper line "Suggested. You can change it." (STORY-008).
+2. Type chip row: the suggested type as a selected chip "Lab report", other types behind the button "Change" (TalkBack hint "Change type"; bottom sheet list of the nine types). The chip "Suggested" stands beside it; there is no helper line (STORY-008, STORY-122).
 3. Suggestions to confirm (STORY-011): fields "Date of report", "Lab or hospital", "Doctor", each prefilled with the suggestion and a small word "Suggested". Each field is editable text or date. Suggestions are never saved without the Save press. The person suggested is checked against the chosen person; if they differ: banner "The name on this report looks like <name>. Is it for <chosen>?" with buttons "Yes, keep <chosen>" and "Change person" (buttons not colour only).
 4. Result card (pipeline 4.6, wording from it): "Made smaller: 4.2 MB to 1.1 MB. Removed 2 pages (1 blank, 1 chart). 3 pages kept." Buttons: "Show removed pages" (thumbnails, `m.upload.removed.show`) and, inside, per page "Keep this page" (re-runs the optimising with that page; the optimiser result replaces the card). Once saved, removed pages are gone for good: line "After you save, removed pages cannot be brought back." (OD-013, decided 19 Dec 2026: removal preview optional, counts always shown). When nothing was removed: "No pages removed." When the engine kept everything because it was unsure: "Nothing removed because we were not sure." If more than the allowed fraction would go the card says "Nothing removed" with the same reason.
 5. Repeat warnings (STORY-009, STORY-010) as neutral warning banners on `color.surfaceContainerHigh` with an icon (info) and words, not error styling (a possible repeat is not an error): "This file is already saved for <Asha> (14 Jun 2026)." or "A report from <lab> on <date> with the same values is already saved." Buttons: "Skip" (main, large, the default) and "Save anyway" (text). If the match is in Trash: "This file is in the Trash for <Asha>. You can restore it there." with "Open Trash" and "Save anyway". If the check cannot run: "We could not check for repeats. You can still save." (no block).
@@ -68,7 +68,7 @@ Keys `m.upload.notOptimised.*`.
 Step A: pick files (system multi-picker) then show "<n> files for <person>". Batch rules: switch "Skip files already saved" on by default. Main "Start". Step B (running): "12 of 200" in `type.title`, a bar carrying the same words, the current file name, outlined "Pause". If the connection drops: "Waiting for connection" and it continues by itself. If the app closes, reopening shows "Import paused: 80 of 200 done" with main "Continue" (STORY-005; web resume pending A-Q5). Step C (finished): "197 added, 3 could not be added." List of failed file names with outlined "Try failed ones again"; a second line per file group "Removed pages: 2 in 18 files, listed here" (counts always shown, preview optional, pipeline 4.6/Q4). "Values to check: 24" with button to VR-1. Main "Done". Import does not stop for review (STORY-004 AC-6).
 
 ### UP-9 Saved
-Body "Saved to <Asha>'s reports." Lines: "<n> values added to the charts" and, if any, "<m> values to check" with a button "Check them" (VR-1) for people who may confirm. If values are added automatically the words are "Added. Shown as Unverified until checked" (OD-006, decided 19 Dec 2026). Main "Done". Snackbar "Saved. Undo" on arrival: Undo moves the new report to Trash (only available to the person who added it, 8 s).
+Title "Saved to <Asha>'s reports" ("Saved" when the name is not known). Lines: "<n> values added to the charts" and, if any, "<m> values to check" with a button "Check them" (VR-1) for people who may confirm. If values are added automatically the words are "Added. Shown as Unverified until checked" (OD-006, decided 19 Dec 2026). Main "Done". Snackbar "Saved. Undo" on arrival: Undo moves the new report to Trash (only available to the person who added it, 8 s).
 
 ### UP-10 Shared to the app (STORY-003)
 Opened by the system share (ACTION_SEND or SEND_MULTIPLE). Shows "<n> file(s) received" with file names and sizes, then main "Continue" to UP-2. Several files: "Each file becomes its own report" with a switch "Make one report from these photos" for photos only (STORY-001 AC-3). Unsupported types: "This file type can't be added. Use PDF or a photo." Unreadable (sender revoked it): "Please share again." Empty share: "Nothing to add." Not signed in: sign-in first, file kept only in app-private storage; locked: unlock first (see states).
@@ -85,7 +85,7 @@ Opened by the system share (ACTION_SEND or SEND_MULTIPLE). Shows "<n> file(s) re
 | No permission | Viewer: no Add button, nothing here. Member: only own person is enabled in UP-2. Caregiver and Owner: any person. A person under 18 without recorded parental consent: listed disabled "Consent needed first" (STORY-092) |
 
 ## Calm Mode variant
-Three source rows, no Import many; large shutter and "Page 3" in words; "Done" clearly labelled; UP-7 hides everything but person, "Save report", and the plain messages (removed pages are told, no decision asked: "2 pages removed (blank pages)", STORY-007 AC-7); "Skip" is the default for repeats; no type chip row unless the suggestion is "Other" (then one question "What kind of report is this?" with large buttons).
+Three source rows, no Import many; large shutter and "Page 3" in words; "Done" clearly labelled; UP-7 hides everything but person, "Save report", and the plain messages (removed pages are told, no decision asked: "3 pages kept, 2 blank pages removed.", STORY-007 AC-7); "Skip" is the default for repeats; no type chip row unless the suggestion is "Other" (then one question "What kind of report is this?" with large buttons).
 
 ## Accessibility
 Camera screen: the shutter, retake, use and cancel are 48 dp or larger with spoken labels; guidance is spoken once ("Page found. Hold still."); a live region announces "Page 3 captured". All counts and progress are plain text for TalkBack. File names are read in full. Focus order on UP-7: person, type, suggestions, result card, warnings, Save. At 200% font the pinned Save button never overlaps fields (scroll padding equals button height + `space.4`). No gesture-only actions (page reorder has Move earlier and Move later).
@@ -101,7 +101,7 @@ Camera screen: the shutter, retake, use and cancel are 48 dp or larger with spok
 Defaults in force: O1 (every value waits for review), O2-B (scans are not made smaller, only pages removed), no OCR before S6-A1, no saved copy before slice 7. Order of builds on Android: S5-A7, then S6-A3 (share to the app), then the rest of slice 5. A person must never meet a button that leads nowhere or a line that is untrue.
 
 ### UP-1 in S5-A7 (before S6-A2 and S6-A4)
-- Two rows, 72 dp: "Choose a file" (icon upload_file, grey line "PDF from your phone or WhatsApp") is the **filled** row; "Choose photos" (icon photo_library, grey line "Photos of a report. They are saved, but the app does not read them yet."). No "Scan with camera", no "Import many", no divider.
+- Two rows, 72 dp: "Choose a file" (icon upload_file, grey line "PDF from your phone or WhatsApp") is the **filled** row; "Choose photos" (icon photo_library, grey line "Saved, but not read by the app yet.", the same on the web). No "Scan with camera", no "Import many", no divider.
 - Under the rows, a text button "Adding a PDF from WhatsApp" (icon help, 48 dp) opens UP-12.
 - Calm: the same two rows at 72 dp, text `type.calm.*`; the filled row is 64 dp tall.
 - When S6-A2 lands, "Scan with camera" becomes the filled row and "Choose a file" becomes outlined (as in UP-1 above).
@@ -124,7 +124,7 @@ Several photos become one report in the picked order (STORY-001 AC3): UP-5 "Your
    - Photos: "The app does not read photos yet. The photos will be saved as one report, with no values."
    - Handwritten (S6-A5): existing handwritten line.
    `type.body`, icon info, on `color.surfaceContainer`. In Calm it is the first plain message under the person name.
-3. Result card in S5-A7: page removal and "Not optimised" wording as above. Photos (O2-B): "Saved at its original size." and no "Not optimised" chip.
+3. Result card in S5-A7: page removal and "Not optimised" wording as above. Photos (O2-B): no size line (STORY-122) and no "Not optimised" chip.
 4. Repeat warnings in S5-A9, before S6-B5: the Trash variant reads "This file is in the Trash for <Asha>. It is deleted permanently on <date>." Buttons "Skip" (main) and "Save anyway" (text). No "Open Trash" link. After S6-B5 the line "You can restore it there." and the link "Open Trash" return. Other variants as above. When the match belongs to a different person than the one chosen: "This file is already saved for <Asha>." with "Skip" and "Save for <Chosen> anyway".
 5. Skip: the screen closes, snackbar "Skipped. Nothing was added." (8 s, no Undo needed).
 6. Files the app refuses, with plain words (STORY-001 AC7, SR-40, TL-7), each shown on UP-6's place with one button "Choose another file":
@@ -134,7 +134,7 @@ Several photos become one report in the picked order (STORY-001 AC3): UP-5 "Your
    - not a PDF or photo: "This file type can't be added. Use PDF or a photo."
 
 ### Suggestions, S5-A8
-- UP-7 fields "Date of report", "Lab or hospital", "Doctor": each shows the small word "Suggested" and the helper "Suggested. You can change it." until edited.
+- UP-7 fields "Date of report", "Lab or hospital", "Doctor": each shows the small word "Suggested" until edited.
 - **Calm shows two suggestions on UP-7**, not none: (a) the wrong-person banner, (b) the report date. A Calm user is the most likely to file a report under the wrong person, so the banner is never hidden.
   - Banner (both modes, same words): "The name on this report looks like <Asha>. Is it for <Ravi>?" Buttons stacked, full width, 56 dp (Calm 64): "Yes, keep <Ravi>" and "Change person". Save is disabled until one is tapped, with the reason line "Please answer the question above." Choosing "Change person" opens the list of people the user may add for (UP-2 list in a sheet).
   - Date in Calm: one line "Date of report: 14 Jun 2026" with the small word "Suggested" and a text button "Change" (48 dp, opens a sheet with one typed date field, as date of birth: hint "For example 5.3.2019" above the field and read with it, the shared date message read with it, a space, dot, slash or dash between the parts; TL decision, 22 Dec 2026, see `docs/design/contracts/S5-A8.md`, "Android Calm date sheet"). Not found: "Date of report: not found" with "Choose date"; the person may save without one (the report shows under "Undated").
@@ -143,7 +143,7 @@ Several photos become one report in the picked order (STORY-001 AC3): UP-5 "Your
 ### UP-9 Saved in S5-A6 and S5-A7
 **The value lines below are replaced by `docs/design/contracts/S5-A12.md` (23 Dec 2026).**
 
-Body "Saved to <Asha>'s reports." Then exactly one line, by case (the line "<n> values added to the charts" is never shown, and a zero is never shown):
+Title "Saved to <Asha>'s reports". Then exactly one line, by case (the line "<n> values added to the charts" is never shown, and a zero is never shown):
 - Values read: "<n> values were read from this report. They are not on the charts yet."
 - Values read and the person may confirm and S5-A11 is built: the same line, then "Check them" (outlined; VR-1) is the first button; "Done" stays the main button.
 - No values read, PDF: "No values were read from this report. You can open it any time."
@@ -161,7 +161,7 @@ After S6-A4: "Save when online" replaces the disabled Save and the line "It will
 - First use, only if the recogniser files must be fetched: UP-6 line "Getting the reader ready. This happens once." with the bar and "<n> of <m> MB" or, if size is not known, "Getting the reader ready" with a static bar and the word "Working". Needs a connection the first time only; offline: "The reader is not ready. Connect once so the app can get it, then try again." with buttons "Try again" and "Save without reading" (outlined: saves the pages, no values, wording as the Photos case).
 - Reader failed mid-way: "We could not read this report. You can save it without reading it, or try again." Buttons "Try again" (main), "Save without reading".
 - Scan or photo with no values found: UP-7 card "The app found no test values in this report. It will be saved so you can open it any time." (not "you can add values by hand": that is not built).
-- O2-B, scans and photos: the result card reads "Saved at its original size." plus the removed-pages counts. The chip "Not optimised" is never shown for this case (it means a failure, UP-11).
+- O2-B, scans and photos: the result card has no size line (STORY-122); for a scan it says the pages kept and removed. The chip "Not optimised" is never shown for this case (it means a failure, UP-11).
 - Values read from a scan always wait for review (existing rule); UP-9 uses the lines above.
 
 ### S6-A2 camera: scanner check to record before build (TL-11 asked for it in slice 1; no result exists)

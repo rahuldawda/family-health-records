@@ -53,7 +53,7 @@ export function TransferOwnershipScreen(p: TransferOwnershipProps) {
         rows={p.candidates.map((c) => ({ id: c.id, testId: `transfer-option-${c.id}`, checked: c.id === p.selectedId, children: <><strong>{c.name}</strong><span className="radio-meaning">{t(roleNameKey[c.role])}</span></> }))}
         onPick={p.onSelect}
       />
-      {chosen ? <p data-testid="transfer-body">{t('family.transfer.body', { name: chosen.name })} {t('family.transfer.control', { name: chosen.name })}</p> : null}
+      {chosen ? <p data-testid="transfer-body">{t('family.transfer.body', { name: chosen.name })}</p> : null}
       {p.doneName ? <p className="banner" role="status" data-testid="transfer-done">{t('family.transfer.done', { name: p.doneName })}</p> : null}
       {status === 'failed' ? <p className="banner banner-error" role="alert" data-testid="transfer-banner">{t('family.nothingChanged')}</p> : null}
       {reason ? <p id="transfer-reason-text" className="note" data-testid="transfer-reason">{reason}</p> : null}

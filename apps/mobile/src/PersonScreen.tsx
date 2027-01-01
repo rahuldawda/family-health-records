@@ -27,7 +27,7 @@ export function PersonScreen(p: PersonScreenProps) {
   const online = p.online ?? true;
   const status = p.status ?? 'ready';
   const x = p.person;
-  const rel = x.relationship ? { parent: t('family.add.rel.parent'), spouse_or_partner: t('family.add.rel.spouse_or_partner'), child: t('family.add.rel.child'), sibling: t('family.add.rel.sibling'), grandparent: t('family.add.rel.grandparent'), other: t('family.add.rel.other') }[x.relationship] : undefined;
+  const rel = x.relationship ? { parent: t('family.add.rel.parent'), spouse_or_partner: t('family.add.rel.spouse_or_partner'), child: t('family.add.rel.child'), sibling: t('family.add.rel.sibling'), grandparent: t('family.add.rel.grandparent'), /* "Other, age 74" says nothing about the person */ other: undefined }[x.relationship] : undefined;
   const header = <BackButton testID="person-back" onPress={p.onBack} />;
   if (status === 'no_permission') return <Screen header={header}><Title testID="person-title">{t('family.person.noPermission')}</Title></Screen>;
   const w = status === 'ready' ? p.withdrawal : null;
@@ -47,8 +47,7 @@ export function PersonScreen(p: PersonScreenProps) {
       ) : null}
       {status === 'ready' ? (
         <>
-          <Body testID="person-age">{t('family.list.age', { age: x.age })}</Body>
-          {rel ? <Body testID="person-relationship">{t('family.person.relationship', { value: rel })}</Body> : null}
+          <Body testID="person-age">{rel ? t('family.person.relationship', { value: rel, age: x.age }) : t('family.list.age', { age: x.age })}</Body>
           <Chip testID="person-chip">{x.hasLogin ? t('family.list.signIn') : t('family.list.noPhone')}</Chip>
           {x.waiting ? <Banner testID="person-waiting">{t('family.list.waiting')}</Banner> : null}
           {w ? <Banner testID="person-withdrawn-banner" error>{late ? t('family.withdraw.bannerLate', { date: indiaDate(w.deleteBy) }) : t('family.withdraw.banner', { date: indiaDateTime(w.undoUntil, t) })}</Banner> : null}

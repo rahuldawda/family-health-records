@@ -85,15 +85,15 @@ Under O1 (auto-accept off until the first golden run) every value read from a re
 
 ### VR-1 in S5-A11
 Regions, top to bottom:
-1. Headline (`type.headline`; Calm `type.calm.title`): "25 values to check". Line under it: "in 2 reports". A sentence in `type.body`: "You look at one value at a time, next to a picture of your paper. You can stop whenever you like and carry on later; the app remembers where you are."
+1. Headline (`type.headline`; Calm `type.calm.title`): "25 values to check". Line under it: "in 2 reports". A sentence in `type.body`: "You can stop at any time. Your place is kept."
 2. List grouped by report, newest first, each row 72 dp and one target: report type and date ("Lab report, 14 Jun 2026"), person ("for Asha") and "3 of 18 checked" in words. A thin bar sits under the words with the same numbers as its text alternative. The row opens VR-2 at the first waiting value of that report. Rows for finished reports are not listed.
 3. "2 rows could not be read" row (VR-4), only when present.
 4. Main button, pinned, 56 dp (Calm 64): "Start checking" on the first visit; "Carry on checking" when any value of the listed reports has been checked ("9 checked, 25 left" shown above it as one line).
 5. Footer `disclaimer.footer` (NAVIGATION 11.3).
-Cases: one report only: the list has one row and the headline says "18 values to check in 1 report". Fewer than 5 values: no explanatory sentence, only the headline and button. Skipped values at the end: a row "2 skipped" with the words "You skipped these. They are still waiting." opens VR-2 at the first of them.
+Cases: one report only: the list has one row and the headline says "18 values to check in 1 report". Fewer than 5 values: no explanatory sentence, only the headline and button. Skipped values at the end: a row "2 skipped" with the words "Still waiting" opens VR-2 at the first of them.
 
 ### VR-2 in S5-A11
-- Progress line (`type.bodySmall`, Calm `type.calm.bodySmall`): "Value 4 of 18 in this report. 37 left in all." Both numbers are text; the same sentence is the TalkBack summary.
+- Progress line (`type.bodySmall`, Calm `type.calm.bodySmall`): "Value 4 of 18. 37 left in all."; with one report waiting only "Value 4 of 18.", because the second count would say the same (STORY-122). Both numbers are text; the same sentence is the TalkBack summary.
 - Picture, read-as block, question: as above. Status triple from the report's own flag or printed range (O5-B), else "No range on report".
 - **Buttons stacked, same width and same height, so "No, change it" is as easy as "Yes, it matches":** "Yes, it matches" (filled) above "No, change it" (outlined, 2 dp `color.primary` border), both full width, 56 dp (Calm 64), `type.label` for both, 16 dp apart. "More" (text, 48 dp) below. Nothing about "No" is smaller, greyer or further away.
 - After "Yes, it matches": snackbar "Marked as matching. Undo" 8 s (15 s with TalkBack), with a 64 dp Undo button in Calm; the next value loads at once. The snackbar is pinned at the bottom of the window while it shows; nothing else is pinned there on VR-2 and VR-4 (design-manager, 23 Dec 2026). The scroll area ends above it, so it never covers a button. Undo restores the value to waiting and shows it again.
@@ -111,7 +111,7 @@ Icon check_circle, "All done." and "Your checked values are on your charts." (tr
 
 ### The "waiting" state across the app (S5-A11 and S5-B7, B8, B9)
 Strings and rules: NAVIGATION 11.4. On VR-1 for people who may not confirm there is no VR-1 at all (Home hides the card); the Home line is "Waiting for <name> to check them." and DF-3 shows the same line in place of the "Check them" button.
-Home "Values to check" card (region 4, CM-3, above the results; OD-046): "<n> values to check" and the button "Check them" (outlined, 56 dp; Calm 64). When no value has been checked yet this card is replaced by the waiting panel (11.4 state 3), which carries the same button, so the screen never shows both.
+Home "Values to check" card (region 4, CM-3, above the results; OD-046): the heading "<n> values to check" and the button "Check them" (outlined, 56 dp; Calm 64). When no value has been checked yet this card is replaced by the waiting panel (11.4 state 3), which carries the same button, so the screen never shows both.
 
 ### Offline in S5-A11 (replaces "own person's values can be checked offline")
 There is no saved copy of pages yet. Opening VR-1 or VR-2 offline shows "Needs a connection", the line, and "Try again" (NAVIGATION 11.2). A VR-2 already open keeps its picture and value; both buttons and "More" are disabled with "Needs a connection to save your answer." Answers are never queued. When the connection returns the buttons enable at once.

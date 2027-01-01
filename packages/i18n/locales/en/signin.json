@@ -17,12 +17,12 @@
       "signedOut": "You have been signed out. Please sign in again."
     },
     "paste": {
-      "title": "Have an invite?",
-      "body": "Open the link your family sent you. If you only have the link as text, paste it here.",
+      "title": "Have an invite link?",
+      "body": "Open the link, or paste it here.",
       "label": "Invite link",
       "cta": "Use this link",
       "invalid": "This is not an invite link. Check that you copied all of it.",
-      "none": "Ask the person in your family who runs this app to send you one."
+      "none": "No link? Ask the person in your family who runs this app."
     },
     "invite": {
       "title": "You are invited",
@@ -38,7 +38,7 @@
     },
     "problem": {
       "unknown": "This invite can't be used",
-      "expired": "This invite has expired; ask for a new one",
+      "expired": "This invite has expired",
       "used": "This invite has already been used",
       "usedJoined": "If you have already joined, go back and sign in with Google.",
       "member": "You're already in a family",
@@ -47,9 +47,8 @@
     },
     "inviteOnly": {
       "title": "This app is invite-only",
-      "body": "Ask your family for an invite link",
-      "saved": "We did not make an account for you.",
-      "haveLink": "Have a link? Open the link in the message your family sent you, or choose \"I have an invite link\" on the first screen."
+      "body": "Ask your family for an invite link.",
+      "saved": "We did not make an account for you."
     },
     "use": {
       "title": "Use an invite"

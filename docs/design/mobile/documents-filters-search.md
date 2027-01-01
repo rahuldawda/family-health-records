@@ -81,7 +81,7 @@ Offline (NAVIGATION 11.2): the list already loaded stays; scrolling to a year no
 Empty states follow NAVIGATION 11.4.
 
 ### DF-3 Report in S5-B9
-- Header gets a line under type and date: "Added by <Ravi> for <Asha> on 14 Jun 2026" (STORY-057 AC6). If the adder left or deleted their account: "Added by a former member for <Asha> on 14 Jun 2026." Text (`type.bodySmall`), not a link, in every look.
+- Header gets a last line: "Added by <Ravi> on 14 Jun 2026" (STORY-057 AC6; the person, the type and the date of the report stand in the title and the line under it, so they are not said again, STORY-122). If the adder left or deleted their account: "Added by a former member on 14 Jun 2026." Text (`type.bodySmall`), not a link, in every look.
 - Footnote under "Open file": "Opening a report is saved in Activity".
 - "Check values" (main; people who may confirm; values waiting) arrives with S5-A11. Before that the value list shows "<n> values were read from this report. They are not on the charts yet." and no button.
 - "Move to Trash" arrives with S6-B5. "Edit details" and "Change type" arrive with S5-B10. Until then details are plain text and the screen has no destructive control.

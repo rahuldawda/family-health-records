@@ -39,7 +39,7 @@ List of people as radio rows (own first "(you)"; disabled rows list the reason "
 Words and a number: "Reading page 2 of 5", "Making the file smaller", "Checking for repeats"; progress bar always with the words (static under reduced motion). "Cancel" text button leaves nothing behind. Announced through `role="status"`, updated at most once per second. Work runs in a Web Worker (PDF.js with `isEvalSupported` false, own origin, pinned version; STORY-001 AC-9). Large file on a slow machine: "This can take a minute".
 
 ### UP-7 Check before saving
-Regions in the mobile order: person with "Change"; type chips ("Change type" opens a dialog list of nine); suggestions with the word "Suggested" (Date of report, Lab or hospital, Doctor); result card ("Made smaller: 4.2 MB to 1.1 MB. Removed 2 pages (1 blank, 1 chart). 3 pages kept." with "Show removed pages" and per page "Keep this page"); repeat warnings with "Skip" (main) and "Save anyway", drawn in a neutral warning style (`surfaceContainerHigh`, `color.outline` border, an info icon and words), not the `errorContainer` style, because a possible duplicate is not an error (design-manager); the Handwritten chip and line; main "Save report".
+Regions in the mobile order: person with "Change"; the type with "Change" beside it (accessible name "Change type"; opens a dialog list of nine); suggestions with the word "Suggested" (Date of report, Lab or hospital, Doctor); result card ("Made smaller: 4.2 MB to 1.1 MB. Removed 2 pages (1 blank, 1 chart). 3 pages kept." with "Show removed pages" and per page "Keep this page"); repeat warnings with "Skip" (main) and "Save anyway", drawn in a neutral warning style (`surfaceContainerHigh`, `color.outline` border, an info icon and words), not the `errorContainer` style, because a possible duplicate is not an error (design-manager); the Handwritten chip and line; main "Save report".
 
 | Width | Layout |
 |---|---|
@@ -78,7 +78,7 @@ As mobile. Not before S6-B5 (v1.1, OD-039): the "Saved. Undo" snackbar (W-4), wh
 | No permission | Viewer: no "Add a report", no drop zone, no UP-1. Member: only own person enabled in UP-2. Caregiver and Owner: any person. Under 18 without recorded parental consent: listed disabled "Consent needed first". Hidden, not greyed (disabled only inside the person list) |
 
 ## Calm Mode on web
-UP-1 shows "Choose a file" and "Choose photos" only (no "Import many"); the drop zone is not shown (Calm is for the first-time 70-year-old: one big button per screen). UP-7 shows only person, "Save report" and plain messages ("2 pages removed (blank pages)"); "Skip" is the default for repeats. Buttons 64 px, `type.calm.*`.
+UP-1 shows "Choose a file" and "Choose photos" only (no "Import many"); the drop zone is not shown (Calm is for the first-time 70-year-old: one big button per screen). UP-7 shows only person, "Save report" and plain messages ("3 pages kept, 2 blank pages removed."); "Skip" is the default for repeats. Buttons 64 px, `type.calm.*`.
 
 ## Zoom, motion
 200% zoom: all layouts fall back to the 360 column; thumbnails wrap; no fixed bottom bar. Reduced motion: progress bar is static, the drag-over state changes the words only. Alt text for thumbnails: "Page 2 of the file <name>" (the page picture has no text of ours baked in).

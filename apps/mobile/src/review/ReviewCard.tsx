@@ -85,8 +85,7 @@ export function ReviewCard(p: { look: 'standard' | 'calm'; choice?: PersonChoice
   }
   return (
     <View testID="review-card" accessibilityRole="summary" style={frame}>
-      <Text testID="review-card-title" accessibilityRole="header" style={[sc.heading, { color: c.onSurface, marginTop: 0 }]}>{t('review.card.title')}</Text>
-      <Text testID="review-card-count" style={[sc.body, { color: c.onSurface }]}>{t('review.card.count', { count: drawn })}</Text>
+      <Text testID="review-card-count" accessibilityRole="header" style={[sc.heading, { color: c.onSurface, marginTop: 0 }]}>{t('review.card.count', { count: drawn })}</Text>
       <Button kind="outlined" testID="review-card-check" label={t('review.card.check')} onPress={() => openValuesToCheck(personId)} />
     </View>
   );

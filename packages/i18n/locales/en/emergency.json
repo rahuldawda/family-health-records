@@ -10,6 +10,7 @@
     "conditions": "Conditions",
     "medicines": "Medicines",
     "contactName": "Emergency contact name",
+    "contactNameShort": "Name",
     "relationship": "Relationship",
     "phone": "Phone number",
     "addAllergy": "Add allergy",
