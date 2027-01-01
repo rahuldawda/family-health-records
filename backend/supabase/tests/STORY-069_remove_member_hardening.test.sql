@@ -1,5 +1,5 @@
 -- STORY-069, security review of PR #26: M7 (no real group cap; removal rate limit), D2 (b) (a removal's group cannot invite), L25, L22 (open invites of the leaver expire, their claims go), L23 (the profile is found by account too and never left behind),
--- L24 (managed_by naming the leaver is cleared) and M6 (deployment-wide cap on accounts and groups: deployment_full). Not a protected test.
+-- L24 (managed_by naming the leaver is cleared) and M6 (deployment-wide cap on accounts and groups: deployment_full).
 begin;
 select plan(28);
 \ir fixtures/rls_fixture.psql

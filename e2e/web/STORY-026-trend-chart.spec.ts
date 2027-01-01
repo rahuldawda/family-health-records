@@ -509,9 +509,20 @@ test('STORY-026 AC-8 one read path: every request for chart values is a POST to 
   const before = await storageDump(page);
   await openTrends(page); await expectTabState(page, 'content');
   await openPreset(page, 'cholesterol');
-  await openDetails(page, LDL().find((p) => p.date.startsWith('2019'))!.id);
+  const opened = LDL().find((p) => p.date.startsWith('2019'))!.id;
+  // the history entry outlives the page (the browser saves it with the tab), so it holds the step only: no person, test, result, laboratory or id
+  const kept = () => page.evaluate(() => ({ state: history.state as unknown, all: decodeURIComponent(JSON.stringify([history.state, location.href, document.title])) }));
+  const nothingKept = async (when: string) => {
+    const k = await kept();
+    expect(k.all, when).not.toMatch(/LDL|HDL|CHOL|cholesterol|143\.08|2\.71|Sample[ +]Path|Second[ +]Lab|Olive|2019-|Jun 2019/i);
+    for (const id of [w.main, w.other, opened]) expect(k.all.includes(id), `${when}: no id`).toBe(false);
+    for (const [key, v] of Object.entries((k.state ?? {}) as Record<string, unknown>)) expect(`${key} ${typeof v}`, `${when}: only a step, a scroll place, and yes or no`).toMatch(/^(fhrTrends number|fhrPlace number|fhrSee boolean|fhrValue boolean)$/);
+  };
+  expect((await kept()).state, 'the chart is a step of its own').not.toBeNull();
+  await nothingKept('a chart');
+  await openDetails(page, opened); await nothingKept('a result');
   await closeDetails(page);
-  await T(page, 'trend-list-toggle-1').click(); await expect(T(page, 'trend-table-1')).toBeVisible();
+  await T(page, 'trend-list-toggle-1').click(); await expect(T(page, 'trend-table-1')).toBeVisible(); await nothingKept('the table');
   const reads = dataRequests(traffic);
   expect(reads.length).toBeGreaterThan(0);
   for (const r of reads) {
@@ -523,6 +534,7 @@ test('STORY-026 AC-8 one read path: every request for chart values is a POST to 
     const u = decodeURIComponent(r.url);
     expect(u, 'no marker code in any URL').not.toMatch(/LDL_C|HDL_C|CHOL_TOTAL|GLU_FASTING|HBA1C|TSH|VITD/);
     expect(u, 'no profile id in any URL of this page').not.toContain(w.main);
+    expect(u, 'no test or laboratory name in any URL').not.toMatch(/cholesterol|triglyceride|Sample[ +]Path|Second[ +]Lab/i);
   }
   expect(reads.some((r) => (r.postData ?? '').includes(w.main)), 'the person travels in the body').toBe(true);
   expect(await traffic.violations(), 'no securitypolicyviolation').toEqual([]);
@@ -531,6 +543,10 @@ test('STORY-026 AC-8 one read path: every request for chart values is a POST to 
   const after = await storageDump(page);
   expect(after).not.toMatch(/LDL_C|CHOL_TOTAL|HDL_C|143\.08|2\.71|Sample Path/);
   expect(traffic.requests.filter((r) => r.method === 'GET' && /lab_values/.test(r.url)), 'no direct table read of lab_values').toEqual([]);
+  // last, because a report's page has reads of its own
+  await T(page, `trend-row-see-${opened}`).click();
+  await expect(T(page, 'see-on-report').getByTestId('report-page-title')).toBeVisible();
+  await nothingKept('the report over the chart');
 });
 
 test('STORY-026 AC-8 a lab name with markup is shown as text and never runs; no health value reaches the console (web)', async ({ page }) => {

@@ -4,7 +4,7 @@
 //   node e2e/support/seed-duplicates.ts seed-duplicates [calm]   the owner (WHO) and "Fixture Parent" (PARENT), a managed adult with a live agreement; with `calm` the owner's look is Calm. Prints WHO, PARENT, OWNER_PROFILE.
 //   node e2e/support/seed-duplicates.ts duplicates-env           the words (from the English catalogue): SKIP, SAVE_ANYWAY, REASON, SKIPPED, FAILED, SAVING, CHECKING, PARENT_NAME. No database.
 //   node e2e/support/seed-duplicates.ts duplicates-sentence <profile-id>   after the first save: SAME_RE, the sentence the second upload must show, as a whole-text regular expression, with the date of the saved report.
-//   node e2e/support/seed-duplicates.ts duplicates-trash <profile-id>      moves that person's documents to the Trash at a fixed moment (13 Dec 2026, 10:00 UTC) and prints TRASH_RE (deleted permanently on 12 Jan 2027).
+//   node e2e/support/seed-duplicates.ts duplicates-trash <profile-id>      moves that person's documents to the Trash as of five days ago, 10:00 UTC, and prints TRASH_RE (deleted permanently on the day 30 days after that).
 //   node e2e/support/seed-duplicates.ts duplicates-counts <profile-id>     prints DOCS (all documents of the person), UPLOADING (unfinished ones) and ACTIVITY (activity entries): the numbers a flow compares before and after Skip.
 import { readFileSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -12,6 +12,7 @@ import { pathToFileURL } from 'node:url';
 import { requireEnv } from './flow.ts';
 import { IDS, psqlDb, resetSql, seedFamilySql, type Db } from './seed.ts';
 import { TEXT, ownerIdentitySql, publishManagedTextsSql } from './seed-slice3.ts';
+import { trashDays } from './trash-days.ts';
 
 const PARENT_ID = '00000000-0000-0000-0000-0000000000e1';
 const PARENT_NAME = 'Fixture Parent';
@@ -61,8 +62,9 @@ export async function run(cmd: string, arg: string | undefined, db: Db): Promise
     console.log(`export SAME_RE=${sh(rx(word('upload.repeat.same', { name: PARENT_NAME, date: dMonY(date) })))}`); console.log(`export DOC_DATE=${sh(date)}`);
   } else if (cmd === 'duplicates-trash') {
     const p = uuid(arg ?? '');
-    await db.exec(`update public.documents set deleted_at = '2026-12-13T10:00:00+00', deleted_by = '${IDS.owner}' where profile_id = '${p}'`);
-    console.log(`export TRASH_RE=${sh(rx(word('upload.repeat.trash', { name: PARENT_NAME, date: '12 Jan 2027' })))}`);
+    const days = trashDays();
+    await db.exec(`update public.documents set deleted_at = '${days.moved}T10:00:00+00', deleted_by = '${IDS.owner}' where profile_id = '${p}'`);
+    console.log(`export TRASH_RE=${sh(rx(word('upload.repeat.trash', { name: PARENT_NAME, date: dMonY(days.gone) })))}`);
   } else if (cmd === 'duplicates-counts') {
     const p = uuid(arg ?? '');
     const d = await db.rows(`select count(*), count(*) filter (where status = 'uploading') from public.documents where profile_id = '${p}'`);

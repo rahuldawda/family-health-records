@@ -208,7 +208,7 @@ function Person(p: OwnerExitProps & { settle: Settle; person: HeldPerson; onList
   return (
     <main className="page">
       <button type="button" className="btn btn-text btn-back" data-testid="held-back" onClick={() => p.onList()}>{t('common.back')}</button>
-      <PageTitle testId="person-title">{x.name}</PageTitle>
+      <PageTitle testId="person-title" docTitle={t('family.list.title')}>{x.name}</PageTitle>
       <p>{t('family.list.age', { age: x.age })}</p>
       {p.online ? null : <p className="note">{t('family.needsConnection')}</p>}
       {child ? null : x.invited ? <p data-testid="held-invited">{t('consent.held.invited', { name: x.name })}</p> : (
@@ -284,7 +284,7 @@ function Undo(p: OwnerExitProps & { settle: Settle; person: { id: string; name: 
   };
   const notice = (words: ReactNode, extra?: ReactNode) => (
     <main className="page">
-      <PageTitle testId={refused === 'old_text' ? 'update-needed-title' : 'undo-notice-title'}>{refused === 'old_text' ? t('consent.update.titleWeb') : name}</PageTitle>
+      <PageTitle testId={refused === 'old_text' ? 'update-needed-title' : 'undo-notice-title'} docTitle={refused === 'old_text' ? t('consent.update.titleWeb') : t('family.list.title')}>{refused === 'old_text' ? t('consent.update.titleWeb') : name}</PageTitle>
       <p role="alert" data-testid="undo-notice">{words}</p>
       {extra}
       <button type="button" className={extra ? 'btn btn-text' : 'btn btn-primary'} data-testid="undo-notice-back" onClick={p.onList}>{t('common.back')}</button>

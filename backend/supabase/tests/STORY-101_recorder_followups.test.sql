@@ -1,5 +1,5 @@
 -- STORY-101, security re-check of PR #29: L27 (list_my_consents_elsewhere), D4 (the family cannot undo a withdrawal made from outside), L28 (a waiting child is declined
--- by the parent's withdrawal from outside). Not a protected test. C (a2, who recorded consent for P_X, P_Y, P_K, P_K2) now owns a new family b3; the leaving is simulated.
+-- by the parent's withdrawal from outside). C (a2, who recorded consent for P_X, P_Y, P_K, P_K2) now owns a new family b3; the leaving is simulated.
 begin;
 select plan(15);
 \ir fixtures/rls_fixture.psql

@@ -1,5 +1,5 @@
 -- STORY-101, security re-check of PR #29, L29: a recorder who is still a member of the family, but has withdrawn their OWN consent (so app.group_of is null for them),
--- can still withdraw the consent they recorded. Not a protected test.
+-- can still withdraw the consent they recorded.
 begin;
 select plan(3);
 \ir fixtures/rls_fixture.psql

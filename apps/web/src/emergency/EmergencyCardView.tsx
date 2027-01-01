@@ -40,7 +40,7 @@ export function EmergencyCardView(p: EmergencyCardViewProps) {
   return (
     <main className={p.look === 'calm' ? 'page ec-card--calm' : 'page'} data-testid="ec-card" data-entry={p.entry}>
       {p.onBack ? <button type="button" className="btn btn-text btn-back" data-testid="ec-back" onClick={p.onBack}>{t('common.back')}</button> : null}
-      <PageTitle testId="ec-title">{p.name}</PageTitle>
+      <PageTitle testId="ec-title" docTitle={t('emergency.whoseTitle')}>{p.name}</PageTitle>
       {p.age !== null ? <p className="note">{t('family.list.age', { age: p.age })}</p> : null}
       {card && p.updatedAt ? <p className="note" data-testid="ec-last-updated">{t('emergency.lastUpdated', { date: formatDate(p.updatedAt) })}</p> : null}
       {p.saveProblem && p.look === 'standard' ? <p className="note" role="status" data-testid="ec-save-problem">{p.saveProblem === 'changed' ? (showEdit ? t('emergency.saveChangedOnCard') : t('emergency.saveChangedNoEdit')) : p.saveProblem === 'failed' ? (showEdit ? t('emergency.saveFailedOnCard') : t('emergency.saveFailedNoEdit')) : (showEdit ? t('emergency.saveUnsureOnCard') : t('emergency.saveUnsureNoEdit'))}</p> : null}

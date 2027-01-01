@@ -1,0 +1,2 @@
+# amendment script amend-s009-trash-day-from-the-run.mjs
+docs/testing/s5-protected-amendments/amend-s009-trash-day-from-the-run.mjs

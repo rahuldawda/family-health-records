@@ -1,5 +1,5 @@
 -- STORY-060 / STORY-061, S4-8 team-lead addition (21 Dec 2026): trash and restore are limited to 30 an hour per account, because each writes an activity entry kept for 12 months.
--- Backend-written, not protected. Uses the shared fixtures. Run with `supabase test db`.
+-- Backend-written. Uses the shared fixtures. Run with `supabase test db`.
 begin;
 select plan(9);
 \ir fixtures/rls_fixture.psql

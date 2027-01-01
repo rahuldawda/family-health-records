@@ -50,7 +50,7 @@ export function ReportScreen(p: ReportScreenProps) {
   const type = t(REPORT_TYPE_WORD_KEY[r.type as keyof typeof REPORT_TYPE_WORD_KEY] ?? REPORT_TYPE_WORD_KEY.other);
   const date = r.documentDate ? formatDate(r.documentDate) : null;
   const who = r.adder.kind === 'member' ? r.adder.name : r.adder.kind === 'you' ? t('reports.addedBy.you') : t('reports.addedBy.former');
-  const title = <PageTitle testId="report-title">{date ? t('reports.report.title', { type, date }) : t('reports.report.titleUndated', { type })}</PageTitle>;
+  const title = <PageTitle testId="report-title" docTitle={t('reports.title')}>{date ? t('reports.report.title', { type, date }) : t('reports.report.titleUndated', { type })}</PageTitle>;
   // STORY-057 AC5: a file of a version this build cannot read. The report's own title stays; the message, with its own Back, takes the report's place.
   if (r.updateApp) return <main className="page report-screen">{title}<DocumentUpdateApp onBack={p.onBack} look={p.look} /><DisclaimerFooter mode={p.look ?? 'standard'} /></main>;
   const words: Record<ValuesPartKey, (count: number) => string> = {

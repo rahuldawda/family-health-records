@@ -4,6 +4,7 @@
 // The first save of a file is made through the app itself (so the stored hashes are the app's own); the second upload of the same file is the test. Words come from the English catalogue, dates from the database, hashes from
 // the request the page made. Wait for state, never for time. UNRUN until the stack is up (local Supabase, MinIO, the stand-in). Plan: docs/testing/s5/S5-A9.md. Synthetic fixtures and people only.
 import { expect, test, type Page } from '@playwright/test';
+import { trashDays } from '../support/trash-days.ts';
 import { db, expectNoAxeViolations, requireEnv } from './support/app.ts';
 import { ADULT_DOB, OLD_DOB, addManagedAdult, newSessionAs, seedFamily, signInAs, type Family } from './support/family.ts';
 import { chooseLookSql } from './support/look.ts';
@@ -147,9 +148,10 @@ test.describe('STORY-009 AC-4 another person, the Trash, and a file that is new'
   });
   test('STORY-009 AC-4 a file in the Trash: "This file is in the Trash for Fixture Parent. It is deleted permanently on <the day it was moved plus 30 days>." with only Skip and Save anyway, no Open Trash, no restore line', async ({ page }) => {
     await signInAs(page, 'owner'); await saveFirst(page, fx01(), parent);
-    await db().exec(`update public.documents set deleted_at = '2026-12-13T10:00:00+00', deleted_by = '${fam.owner.userId}' where profile_id = '${parent}'`);
+    const days = trashDays();
+    await db().exec(`update public.documents set deleted_at = '${days.moved}T10:00:00+00', deleted_by = '${fam.owner.userId}' where profile_id = '${parent}'`);
     await again(page, fx01(), parent);
-    await expect(id(page, 'upload-repeat-trash')).toContainText(T.trash(PARENT, '12 Jan 2027')); await expect(page.locator('[data-testid="upload-repeat"] button')).toHaveCount(2);
+    await expect(id(page, 'upload-repeat-trash')).toContainText(T.trash(PARENT, dMonY(days.gone))); await expect(page.locator('[data-testid="upload-repeat"] button')).toHaveCount(2);
     await expect(id(page, 'upload-repeat')).not.toContainText(/Open Trash|restore/i); await saveOff(page); await expect(id(page, 'upload-save-reason')).toHaveText(T.reason);
     await id(page, 'upload-repeat-save').click(); await expect(id(page, 'upload-saved')).toBeVisible({ timeout: 40_000 }); expect(await documentCount(parent)).toBe(2);
   });

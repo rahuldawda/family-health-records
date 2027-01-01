@@ -1,4 +1,4 @@
-// STORY-015 AC3 (S5-B10): "See on report" from a report's values and from a chart, for every role, with one opening of the file for each visit. Developer spec (not a protected one). Synthetic people only.
+// STORY-015 AC3 (S5-B10): "See on report" from a report's values and from a chart, for every role, with one opening of the file for each visit. Developer spec. Synthetic people only.
 import { expect, test, type Page } from '@playwright/test';
 import { db, requireEnv } from './support/app.ts';
 import { signInAs } from './support/family.ts';
