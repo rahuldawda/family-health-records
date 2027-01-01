@@ -20,9 +20,9 @@ def session(cmd,steps,limit=150):
         while i<len(steps) and steps[i][0] in buf[pos:]:
             pos=buf.index(steps[i][0],pos)+len(steps[i][0]); time.sleep(.4); write(steps[i][1]+'\r'); i+=1
     return buf,i==len(steps)
-new=[('Make up the backup password','short'),('Make up the backup password',B),('Type the backup password once more',B),('Make up the signing password',S),('Type the signing password once more',S),('Press Enter when both are downloaded','later')]
+new=[('on this computer?','yes'),('Make up the backup password','short'),('Make up the backup password',B),('Type the backup password once more',B),('Make up the signing password',S),('Type the signing password once more',S),('Press Enter when both are downloaded','later')]
 buf,done=session(['node','driver.mjs',repo,home,out],new); print(buf); 
-buf2,done2=session(['node','driver.mjs',repo,home,out],[('Your backup password','wrong words here ok'),('Your backup password',B),('Your signing password',S),('Press Enter when both are downloaded',''),('Are both on your phone','yes'),('Your backup password',B),('Your signing password',S),('Delete the keys from this computer','yes')]); print(buf2); print('AGAIN',done2)
+buf2,done2=session(['node','driver.mjs',repo,home,out],[('on this computer?','yes'),('Your backup password','wrong words here ok'),('Your backup password',B),('Your signing password',S),('Press Enter when both are downloaded',''),('Do you see both keys','yes'),('Your backup password',B),('Your signing password',S),('Delete the keys from this computer','yes')]); print(buf2); print('AGAIN',done2)
 bad=[x for x in (B,S,'AGE-SECRET') if x in buf+buf2]
 print('ALL ANSWERED',done,'LEAKED',bad)
 left=os.listdir(home)+os.listdir(os.path.join(home,'Downloads')); print('LEFT HERE',left)
