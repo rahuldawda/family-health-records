@@ -260,10 +260,6 @@ a.btn-link { display: flex; align-items: center; justify-content: center; text-d
 .dialog-native h2 { margin-top: 0; }
 /* Held by its bottom edge: it grows upwards when its text arrives, so the buttons stay under the finger. */
 .dialog-bottom { margin-block: auto var(--space-4); max-height: calc(100% - 2 * var(--space-4)); }
-/* When the text is longer than the window, the text scrolls and the buttons stay at the bottom edge (the same way as .whose-head). Not in a low window: there they would cover most of the text. */
-@media (min-height: 480px) {
-  .dialog-actions { display: flow-root; margin-top: calc(-1 * var(--space-4)); position: sticky; bottom: calc(-1 * var(--space-5)); margin-bottom: calc(-1 * var(--space-5)); padding-bottom: var(--space-5); background: var(--color-surface-container-high); }
-}
 /* CM-1 (STORY-072): two choice cards, stacked at 360, side by side from 768; at least 12rem tall; the picture is drawn from shapes, with no words in it. */
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .look-set { border: 0; margin: 0; padding: 0; min-width: 0; }
@@ -546,6 +542,10 @@ html[data-ui-mode='calm'] .whose-gone-dismiss { min-height: 64px; }
   .whose-sheet[data-scrolled] .whose-head { box-shadow: 0 1px 0 var(--color-outline-variant); }
   /* the browser's own scroll to a focused row also has to stop below the head, whenever it runs; 8 px for the focus ring, as reveal() leaves */
   .whose-row { scroll-margin-top: calc(var(--whose-head-h, 0px) + 8px); scroll-margin-bottom: 8px; }
+}
+/* When the text is longer than the window, the text scrolls and the buttons stay at the bottom edge (the same way as .whose-head above). Not in a low window: there they would cover most of the text. */
+@media (min-height: 480px) {
+  .dialog-actions { display: flow-root; margin-top: calc(-1 * var(--space-4)); position: sticky; bottom: calc(-1 * var(--space-5)); margin-bottom: calc(-1 * var(--space-5)); padding-bottom: var(--space-5); background: var(--color-surface-container-high); }
 }
 .whose-list { list-style: none; margin: var(--space-3) 0 0; padding: 0; background: var(--color-surface-container); border-radius: var(--radius-md); }
 .whose-list > li:first-child > .whose-row { border-start-start-radius: var(--radius-md); border-start-end-radius: var(--radius-md); }
