@@ -135,17 +135,15 @@ Read 22 Dec 2026 at https://developer.android.com/developer-verification/guides/
 Steps 2 to 7 must be done first. Without a published privacy notice and family-visibility text every join answers `consent_missing`, you included.
 
 ### 13a. Fill in the five owner details, then publish the texts
-**STOP. Do not run `--apply` yet (compliance, 1 Jan 2027).** Some sentences are not true yet. The script refuses `--apply` until each text version has a committed compliance sign-off (`docs/compliance/consent-signoffs.txt`); only the disclaimer (`disclaimer-ca2e694a`, 23 Dec 2026) has one. The release workflow and a production web deploy refuse the same way, and they need a line for **every** version in `CONSENT_VERSIONS`, the managed-adult and parental texts included (docs/CI.md, "Compliance sign-off gates"). A web preview still deploys and lists what is not signed off in its job summary. Once a person has agreed, that wording cannot be edited.
+**All five texts are signed off** (`docs/compliance/consent-signoffs.txt`; the last four on 1 Jan 2027, in the same pull request as the fixes they need). **Keep this order:**
+1. That pull request is on `main`, with green CI.
+2. The backend of that same `main` is deployed (step 5): migrations and Edge Functions. **Not before:** until then some sentences are not true of the live app.
+3. Publish the texts (below).
+4. Only then may anyone join, you included (13b), with the web app and the Android app built from that same `main` (steps 6 and 10).
 
-The list of 23 Dec had 21 rows; all are closed. On 1 Jan 2027 every sentence was checked against the app (`docs/compliance/SENTENCE_CHECK_2027-01-01.md`), the owner approved the new words (OD-048, OD-049, OD-051), and they are in the texts. What is left:
+`--apply` refuses a text version without a committed sign-off, and so do the release workflow and a production web deploy. They need a line for **every** version in `CONSENT_VERSIONS`, the managed-adult and parental texts included (docs/CI.md, "Compliance sign-off gates"). No script checks that step 2 is done: that is up to you. Once a person has agreed, that wording cannot be edited. A changed text is a new version and needs a new sign-off.
 
-| Open | What the text says | What is true on 1 Jan 2027 | Closed by |
-| --- | --- | --- | --- |
-| 1 | The app removes hidden details, such as where a photo was taken (privacy) | Not from a photo inside a PDF | Merge `lead/pdf-photo-details` |
-| 2 | Name and email are removed within 3 days if you do not finish joining (privacy) | Not when the sign-in breaks off half-way | The same branch (migration `20261222114000`) |
-| 3 | Nothing about your records is saved in this browser (privacy) | The browser may remember allergies, conditions and medicines that were typed | The same branch |
-| 4 | The information is deleted after consent is withdrawn (managed, parental) | A new copy of the family by the owner still held that person | The change that leaves them out (OD-049) |
-| 5 | All four texts | The tests pin the old versions | `amend-texts-jan1.mjs` and `amend-words-round3.mjs` applied, CI green, then compliance reads the final texts once more and signs |
+On 1 Jan 2027 every sentence was checked against the app (`docs/compliance/SENTENCE_CHECK_2027-01-01.md`), and the owner approved the new words (OD-048, OD-049, OD-051). The points that were open (photos inside a PDF, sign-ins that break off half-way, the memory of the browser, withdrawn people in the family copy, the tests) are closed by that pull request.
 
 Closed by the owner on 1 Jan 2027: the file store has no public address and is in "Western Europe"; a test mail to the privacy contact arrived.
 
@@ -154,10 +152,10 @@ All new sentences, old and new: `docs/compliance/TEXT_CHANGES_FOR_OWNER.md`.
 
 Status on 1 Jan 2027 (from the repository and the GitHub runs; the hosted database was not looked at):
 - `disclaimer-ca2e694a`: **signed off**; its migration `20261222045000_slice5_disclaimer_ack.sql` publishes it when step 5 runs.
-- `privacy-6ea4c30d`, `family-2de4dd76`, `managed-086e0dea`, `parental-fab506db`: **not signed off yet**, see the list above. None holds a placeholder. Counsel review is still recommended (OD-009).
+- `privacy-6ea4c30d`, `family-2de4dd76`, `managed-086e0dea`, `parental-fab506db`: **signed off** (1 Jan 2027), **not published yet**. None holds a placeholder. Counsel review is still recommended (OD-009).
 - The apps use all five texts. Publish with `--kinds all`: without the managed and parental texts, nobody can add an adult without a phone or a child.
 - **Done (1 Jan):** the contact's name and email are set as the repository secrets `PRIVACY_CONTACT_NAME` and `PRIVACY_CONTACT_EMAIL` (`settings-check`, run 53126258304). Both apps show them on the Privacy page and in Your privacy (STORY-109), and a deploy or release without them fails. They are never typed into the repository.
-- **Then, on your own machine** (never CI), with the merged `main` checked out (run `git fetch origin` first: `--apply` refuses a `HEAD` that is not in `origin/main`) and Node 26. Use the same admin connection as in 13b:
+- **Then, after the backend deploy, on your own machine** (never CI), with the merged `main` checked out (run `git fetch origin` first: `--apply` refuses a `HEAD` that is not in `origin/main`) and Node 26. Use the same admin connection as in 13b:
   1. Dry run (writes nothing): `SUPABASE_DB_URL=<admin connection, sslmode=verify-full> node backend/supabase/scripts/publish-consent-texts.ts --kinds all`
   2. If it prints `ok` for all five texts and `would publish` for the ones not yet there, publish: `SUPABASE_DB_URL=... node backend/supabase/scripts/publish-consent-texts.ts --kinds all --apply`
   The script checks the hash, the file format, that no placeholder is left, that the English catalogue equals the file word for word, and that the file is committed; `--apply` also needs the committed compliance sign-off for each version (the dry run prints `NO SIGN-OFF` for each one missing). If any check fails it writes nothing. It only inserts (never updates or deletes), in one transaction, and a second run says `already published`. It never prints the connection string.
@@ -197,7 +195,7 @@ No job does or checks these. Put the dates in your calendar.
 - [ ] 10 release key made and stored offline; release.yml run, draft published by you
 - [ ] 11 Developer Console `[optional]`
 - [ ] 12 deletion email: nothing to set up (OD-033, option A); send a follow-up by hand after a deletion
-- [ ] 13 every row of the STOP list in 13a closed and each text signed off, texts published (13a), then bootstrap the first owner (13b)
+- [ ] 13 the backend of the same `main` deployed, then the signed-off texts published (13a), then bootstrap the first owner (13b)
 - [ ] 14 the dates of the jobs you do by hand are in your calendar
 
-Questions for the team lead: narrow B2 and R2 usage keys, the watchdog deploy command, and consent text publishing (`publish-consent-texts.ts`; waits on the STOP list in 13a and the compliance sign-off).
+Questions for the team lead: narrow B2 and R2 usage keys, the watchdog deploy command, and consent text publishing (`publish-consent-texts.ts`; signed off, waits on the backend deploy of the same `main`, 13a).

@@ -52,10 +52,10 @@ People are asked to agree again before a change that affects what we keep or who
 ## When each promise becomes true
 
 The four conditions of 25 Dec 2026 (auto-accept live, contact values set, hosted set-up checked, test amendment applied) are met since 1 Jan 2027. Every sentence was then checked against the app
-(`../SENTENCE_CHECK_2027-01-01.md`), and the versions here hold the corrected words. They become true in full when the fixes F1 to F4 of that page are merged; see `../consent-signoffs.txt`. No real person may agree until each text has its sign-off line.
+(`../SENTENCE_CHECK_2027-01-01.md`), and the versions here hold the corrected words. The fixes F1 to F4 of that page reach `main` in the same pull request as the sign-off lines (`../consent-signoffs.txt`). The texts are true in full once that `main` is deployed. No real person may agree before that, or before the texts are published (`../../PROD_SETUP.md` 13a).
 
 One purpose is stated that the app only partly helps with: "show them to a doctor" (there is no Doctor Mode; the person shows their own screen). The sentence about Indian law in `consent.parental.body` is gone (OD-048).
 
 ## Status of the drafts
 
-No file holds a placeholder. The owner approved the words on 25 Dec 2026 (OD-045) and the changed ones on 1 Jan 2027 (OD-048, OD-049, OD-051). None of the four is signed off (1 Jan 2027). Nobody had agreed to the versions of 25 Dec (nothing was published for real use), so their files were replaced; they are in git history. The same holds for `privacy-5a0eaba0` and `family-dfeb4538` of 1 Jan 2027, in which one more sentence each was corrected (OD-051).
+No file holds a placeholder. The owner approved the words on 25 Dec 2026 (OD-045) and the changed ones on 1 Jan 2027 (OD-048, OD-049, OD-051). All four are signed off (1 Jan 2027, `../consent-signoffs.txt`). Nobody had agreed to the versions of 25 Dec (nothing was published for real use), so their files were replaced; they are in git history. The same holds for `privacy-5a0eaba0` and `family-dfeb4538` of 1 Jan 2027, in which one more sentence each was corrected (OD-051).

@@ -89,7 +89,7 @@ Left to v1.1 (OD-042): `feat/story-067-invite-scanner`. Waiting for the owner: `
 
 ## What blocks a release
 1. **The owner's settings,** next section.
-2. **The privacy and consent texts:** four of five are not signed off; what is open is in PROD_SETUP.md 13a. **Stories:** the cells marked `N` in V1_PROGRESS.md.
+2. **The privacy and consent texts:** all five are signed off (1 Jan); they are published by hand after the backend deploy (PROD_SETUP.md 13a). **Stories:** the cells marked `N` in V1_PROGRESS.md.
 3. **Backup: runs since 1 Jan 2027.** First real runs, all green: `backup` 53126260284, `restore-test` 53126478472 (a fresh copy of the hosted database, locked, opened and loaded into a throwaway database: PASS), `usage` 53126480639 (R2's size and public access are not checked, on purpose: gate G19). Nobody has opened a real backup with the owner's own key yet.
 4. **Gates G1 to G27** ([testing/RELEASE_GATES.md](testing/RELEASE_GATES.md)). Gate G25 reads the "done" lines below this list. G27 is new: "Same as device" on two real phones.
 5. **By hand:** a real sign-in and a check on real phones; page removal and reading tried on the owner's own reports, on the owner's phone or a computer that only the family manages (OD-047), before the first family build.

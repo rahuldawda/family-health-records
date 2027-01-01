@@ -10,6 +10,10 @@
 #
 # Only the versions listed below are signed off.
 signed-off disclaimer-ca2e694a compliance-reviewer 2026-12-23
+signed-off privacy-6ea4c30d compliance-reviewer 2027-01-01
+signed-off family-2de4dd76 compliance-reviewer 2027-01-01
+signed-off managed-086e0dea compliance-reviewer 2027-01-01
+signed-off parental-fab506db compliance-reviewer 2027-01-01
 
 # OWNER APPROVAL OF THE WORDS (not a sign-off; the publish script ignores these lines).
 # 25 Dec 2026, OD-045; changed words 1 Jan 2027, OD-048 ("I aprove the privacy sentences.") and OD-049 ("I approve all 12 sentences, and yes, leave them out");
@@ -21,10 +25,11 @@ signed-off disclaimer-ca2e694a compliance-reviewer 2026-12-23
 # They replace privacy-ccac321e, family-0f3fc767, managed-7fd51e33 and parental-a8bb4b97, which were never signed off.
 # privacy-6ea4c30d and family-2de4dd76 replace privacy-5a0eaba0 and family-dfeb4538 of the same day, also never signed off (policy.choices.c1, consent.role.owner.meaning).
 #
-# NOT SIGNED OFF YET (1 Jan 2027). Every sentence was checked: docs/compliance/SENTENCE_CHECK_2027-01-01.md, and TEXT_CHANGES_FOR_OWNER.md, part E, for the two corrected after it. Before a line is added for a text:
-#   1. merged to main: the fixes of lead/pdf-photo-details (F1 photos inside a PDF, F2 expired invite claims, F3 browser memory), and F4 (the owner's new
-#      copy of the family leaves out people whose consent is withdrawn). F1 to F3 concern privacy-6ea4c30d; F4 concerns managed-086e0dea and parental-fab506db.
-#   2. amend-texts-jan1.mjs and amend-words-round3.mjs are applied and CI is green.
-#   3. the compliance-reviewer has read the four final files once more against main.
+# SIGNED OFF on 1 Jan 2027 on the merged tree fffffe8f (branch lead/go-live), not on main: main gets these lines only through the one pull request that also brings
+# F1 to F4, with green CI. F1 photos inside a PDF, F2 expired invite claims, F3 browser memory, F4 the owner's new family copy leaves out people whose consent is
+# withdrawn. All four were found in that tree, both amendments are applied, and the four files were read once more and equal the English catalogue. No test was run for
+# the sign-off: CI does that. If the app or a text changes on that branch after fffffe8f, the compliance-reviewer looks at the change before the merge.
+# Every sentence was checked: docs/compliance/SENTENCE_CHECK_2027-01-01.md, and TEXT_CHANGES_FOR_OWNER.md, part E, for the two corrected after it.
+# The lines are true of the app once that same main is deployed: backend first, then publish (PROD_SETUP.md 13a).
 # Done by the owner on 1 Jan 2027: public access to the file store is off; its location reads "Western Europe"; a test mail to the contact arrived.
 # Not looked at on the hosted project: that Supabase Auth stores the kind of phone or browser (policy.keep.p7). If it does not, the sentence says too much, not too little.
