@@ -233,7 +233,7 @@ has been checked on the hosted project.
   warning messages of the app, the Edge Functions and the nightly jobs out of the Postgres log; our own log lines and lost connections still appear.
   Only new connections get it (PostgREST renews its own after 30 minutes at most by default, so wait that long after the deploy). Check it in the SQL Editor:
   `select rolconfig from pg_roles where rolname = 'authenticator';` must show `log_min_messages=log`. If it does not, the project refused it (the
-  deploy then shows the warning `quiet_postgres_log`): tell the team lead. It belongs to the role, so a backup does not hold it: check again after a restore.
+  deploy does not stop or say so): tell the team lead. It belongs to the role, so a backup does not hold it: check again after a restore.
   - To see the errors for a short time while looking for a fault: `alter role authenticator set log_min_messages = 'warning';`, wait for new
     connections, and repeat the fault with made-up values only, because everyone's errors are logged meanwhile. Afterwards switch it back:
     `alter role authenticator set log_min_messages = 'log';` and run the check again.
