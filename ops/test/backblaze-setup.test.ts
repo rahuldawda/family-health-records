@@ -8,7 +8,7 @@ type Key = { applicationKeyId: string; applicationKey: string; keyName: string; 
 const ALL = ['listBuckets', 'writeBuckets', 'listKeys', 'writeKeys', 'deleteKeys'];
 const S3 = 'https://s3.eu-central-003.backblazeb2.com';
 
-function world(o: { s3?: string; capabilities?: string[]; rule?: boolean; ghFails?: string; answers?: string[]; buckets?: Bucket[]; keys?: Key[] } = {}) {
+function world(o: { s3?: string; capabilities?: string[]; rule?: boolean; refuseRule?: boolean; ghFails?: string; answers?: string[]; buckets?: Bucket[]; keys?: Key[] } = {}) {
   const buckets: Bucket[] = o.buckets ?? [];
   const keys: Key[] = o.keys ?? [];
   const said: string[] = [], copied: string[] = [], questions: { q: string; hidden: boolean }[] = [];
@@ -28,6 +28,8 @@ function world(o: { s3?: string; capabilities?: string[]; rule?: boolean; ghFail
     const body = JSON.parse(init.body!);
     const name = url.split('/').at(-1);
     if (name === 'b2_list_buckets') return json({ buckets });
+    // https://www.backblaze.com/docs/cloud-storage-cross-origin-resource-sharing-rules: 6 to 63 letters, digits and hyphens
+    for (const r of body.corsRules ?? []) if (o.refuseRule || !/^(?!b2-)[A-Za-z0-9-]{6,63}$/.test(r.corsRuleName)) return json({ code: 'bad_request', message: 'text-SECRET' }, 400);
     if (name === 'b2_create_bucket') { const b = { bucketId: `b${++n}`, ...body }; buckets.push(b); return json(b); }
     if (name === 'b2_update_bucket') { const b = buckets.find((x) => x.bucketId === body.bucketId)!; Object.assign(b, body); return json(b); }
     if (name === 'b2_create_key') { const k = { applicationKeyId: `id${++n}`, applicationKey: `key${n}-SECRET`, ...body }; keys.push(k); return json(k); }
@@ -39,7 +41,7 @@ function world(o: { s3?: string; capabilities?: string[]; rule?: boolean; ghFail
     fetch, say: (t: string) => said.push(t), wait: async () => undefined, random: () => 'abc123',
     ask: async (q: string, { hidden }: { hidden: boolean }) => { questions.push({ q, hidden }); return answers.shift()!; },
     gh: (args: string[], input?: string) => { gh.push({ args, input }); return args[1] === 'get' ? { ok: true, out: 'cfaccount\n' } : { ok: args[2] !== o.ghFails, out: '' }; },
-    copy: (t: string) => { copied.push(t); return true; },
+    copy: (t: string) => { copied.push(t); return true; }, clear: () => { copied.push(''); return true; },
   };
   const pasted = () => Object.fromEntries(copied[0]!.split('\n').map((l) => l.split('=') as [string, string]));
   return { io, buckets, keys, said, copied, gh, questions, pasted };
@@ -51,8 +53,8 @@ describe('the Backblaze helper', () => {
     await setUp(w.io);
     expect(w.buckets.map((b) => [b.bucketName, b.bucketType])).toEqual([['fhr-documents-overflow-abc123', 'allPrivate'], ['fhr-db-backups-abc123', 'allPrivate']]);
     expect(w.buckets[0]!.lifecycleRules).toEqual([{ fileNamePrefix: '', daysFromUploadingToHiding: null, daysFromHidingToDeleting: 1 }]);
-    expect(w.buckets[1]!.lifecycleRules).toEqual([{ fileNamePrefix: 'db-', daysFromUploadingToHiding: 5, daysFromHidingToDeleting: 1 }, { fileNamePrefix: 'tombstones/', daysFromUploadingToHiding: 30, daysFromHidingToDeleting: 1 }]);
-    expect(w.buckets.map((b) => (b.corsRules as { allowedOrigins: string[] }[]).flatMap((r) => r.allowedOrigins))).toEqual([['https://fhr-web.pages.dev'], []]);
+    expect(w.buckets[1]!.lifecycleRules).toEqual([{ fileNamePrefix: 'db-', daysFromUploadingToHiding: 5, daysFromHidingToDeleting: 1, daysFromStartingToCancelingUnfinishedLargeFiles: 1 }, { fileNamePrefix: 'tombstones/', daysFromUploadingToHiding: 30, daysFromHidingToDeleting: 1 }]);
+    expect(w.buckets.map((b) => ((b.corsRules ?? []) as { allowedOrigins: string[] }[]).flatMap((r) => r.allowedOrigins))).toEqual([['https://fhr-web.pages.dev'], []]);
     expect(Object.keys(BUCKETS)).toEqual(['docs', 'backups']);
   });
 
@@ -60,7 +62,7 @@ describe('the Backblaze helper', () => {
     const w = world();
     await setUp(w.io);
     expect(w.keys.map((k) => [k.keyName, k.capabilities, k.bucketIds, k.namePrefix])).toEqual([
-      ['fhr-documents', ['listFiles', 'readFiles', 'writeFiles', 'deleteFiles'], ['b1'], undefined], ['fhr-backup', ['listFiles', 'writeFiles'], ['b2'], undefined],
+      ['fhr-documents', ['listFiles', 'readFiles', 'writeFiles', 'deleteFiles'], ['b1'], undefined], ['fhr-backup', ['listFiles', 'writeFiles'], ['b2'], 'db-'],
       ['fhr-usage', ['listFiles'], ['b1', 'b2'], undefined], ['fhr-tombstones', ['writeFiles'], ['b2'], 'tombstones/'],
     ]);
   });
@@ -80,7 +82,8 @@ describe('the Backblaze helper', () => {
       WEB_ORIGIN, B2_S3_ENDPOINT: S3, B2_REGION: 'eu-central-003', B2_DOCS_BUCKET: 'fhr-documents-overflow-abc123', B2_DOCS_KEY_ID: 'id3', B2_DOCS_APPLICATION_KEY: 'key3-SECRET', R2_ROUTING_THRESHOLD_BYTES: '9000000000',
       B2_TOMBSTONE_BUCKET: 'fhr-db-backups-abc123', B2_TOMBSTONE_KEY_ID: 'id6', B2_TOMBSTONE_APPLICATION_KEY: 'key6-SECRET', RATE_LIMIT_HMAC_KEY: expect.stringMatching(/^[0-9a-f]{64}$/),
     });
-    expect(w.copied.at(-1)!.trim()).toBe('');
+    expect(w.copied.at(-1)).toBe('');
+    expect(w.said.at(-1)).toMatch(/Clear all[\s\S]*Generate New Master Application Key/);
   });
 
   it('never shows a key: not on the screen, not on a command line, and the master key is typed unseen', async () => {
@@ -89,7 +92,7 @@ describe('the Backblaze helper', () => {
     expect(w.said.join('\n')).not.toContain('SECRET');
     expect(w.said.join('\n')).not.toContain(w.pasted().RATE_LIMIT_HMAC_KEY!);
     expect(w.gh.flatMap((g) => g.args).join(' ')).not.toContain('SECRET');
-    expect(w.questions.map((q) => q.hidden)).toEqual([false, true, false, false]);
+    expect(w.questions.map((q) => q.hidden)).toEqual([true, true, false, false]);
   });
 
   it('run again: the same buckets, new keys, the old ones gone after the new ones are saved, and the rate key stays', async () => {
@@ -113,7 +116,7 @@ describe('the Backblaze helper', () => {
     for (const o of [{ s3: 'https://s3.us-west-004.backblazeb2.com' }, { capabilities: ['listFiles'] }, { answers: ['master-id', 'wrong'] }]) {
       const w = world(o);
       await expect(setUp(w.io)).rejects.toBeInstanceOf(Stop);
-      expect([w.buckets, w.keys, w.copied, w.gh.filter((g) => g.args[1] === 'set')]).toEqual([[], [], [], []]);
+      expect([w.buckets, w.keys, w.copied, w.gh.filter((g) => g.args[1] === 'set')]).toEqual([[], [], [''], []]);
     }
   });
 
@@ -122,6 +125,30 @@ describe('the Backblaze helper', () => {
     const w = world({ ghFails: 'B2_USAGE_KEY_ID', keys: [old] });
     await expect(setUp(w.io)).rejects.toThrow(/did not take B2_USAGE_KEY_ID/);
     expect(w.keys).toContain(old);
+  });
+
+  it('stopped at the last question, with the keys on the clipboard: the clipboard is emptied and the master key is to be ended', async () => {
+    const w = world();
+    const ask = w.io.ask;
+    w.io.ask = async (q, o) => { if (q.startsWith('Are they all')) throw new Stop('Stopped.'); return ask(q, o); };
+    await expect(setUp(w.io)).rejects.toThrow('Stopped.');
+    expect(w.copied.at(-2)).toContain('SECRET');
+    expect(w.copied.at(-1)).toBe('');
+    expect(w.said.at(-1)).toMatch(/Generate New Master Application Key/);
+  });
+
+  it('a typing mistake is no answer: it asks again, and makes no new rate key', async () => {
+    const w = world({ answers: ['master-id', 'master-SECRET', 'yess', '', 'yes', 'yes'] });
+    await setUp(w.io);
+    expect(w.pasted()).not.toHaveProperty('RATE_LIMIT_HMAC_KEY');
+  });
+
+  it('a refused upload rule does not stop the rest, and Backblaze\'s own text is not repeated', async () => {
+    const w = world({ refuseRule: true });
+    await setUp(w.io);
+    expect(w.keys).toHaveLength(4);
+    expect(w.said.join('\n')).toMatch(/refused to take the web upload rule \(bad_request\)[\s\S]*does not answer the web app yet/);
+    expect(w.said.join('\n')).not.toContain('SECRET');
   });
 
   it('says so when Backblaze does not answer the web app', async () => {

@@ -1,7 +1,7 @@
 // For the owner, on their own computer: sets up Backblaze in one go (docs/OWNER_RELEASE_SETUP.md, group 2). Run in the repository folder: node ops/setup/backblaze.mjs
 // It makes two private buckets in Europe with their deletion rules and the web app's upload rule, and four narrow keys. Then it puts the GitHub values in GitHub
 // (with the owner's own `gh`) and the Supabase values on the clipboard. It can be run again: it keeps the buckets and replaces the keys.
-// Keys are never printed and never written to a file. Nothing is sent anywhere but to Backblaze and, through gh, to GitHub.
+// Keys are never printed and never written to a file; the clipboard is emptied at the end, also after a failure. Nothing is sent anywhere but to Backblaze and, through gh, to GitHub.
 // API: https://www.backblaze.com/apidocs (b2_authorize_account, b2_list_buckets, b2_create_bucket, b2_update_bucket, b2_create_key, b2_list_keys, b2_delete_key; read 1 Jan 2027).
 import { spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
@@ -17,21 +17,20 @@ export const BUCKETS = {
     prefix: 'fhr-documents-overflow-',
     // a hidden (deleted) report leaves after a day. Uploading to hiding stays null: a number there would delete live reports
     lifecycleRules: [{ fileNamePrefix: '', daysFromUploadingToHiding: null, daysFromHidingToDeleting: 1 }],
-    corsRules: [{ corsRuleName: 'web', allowedOrigins: [WEB_ORIGIN], allowedOperations: ['s3_put', 's3_get'], allowedHeaders: ['content-type'], maxAgeSeconds: 3600 }],
+    corsRules: [{ corsRuleName: 'fhr-web-upload', allowedOrigins: [WEB_ORIGIN], allowedOperations: ['s3_put', 's3_get'], allowedHeaders: ['content-type'], maxAgeSeconds: 3600 }],
   },
   backups: {
     prefix: 'fhr-db-backups-',
     // no rule with an empty prefix: it would delete the deletion markers too early
     lifecycleRules: [
-      { fileNamePrefix: 'db-', daysFromUploadingToHiding: 5, daysFromHidingToDeleting: 1 },
+      { fileNamePrefix: 'db-', daysFromUploadingToHiding: 5, daysFromHidingToDeleting: 1, daysFromStartingToCancelingUnfinishedLargeFiles: 1 },
       { fileNamePrefix: 'tombstones/', daysFromUploadingToHiding: 30, daysFromHidingToDeleting: 1 },
     ],
-    corsRules: [],
   },
 };
 export const KEYS = {
   docs: { keyName: 'fhr-documents', buckets: ['docs'], capabilities: ['listFiles', 'readFiles', 'writeFiles', 'deleteFiles'] },
-  backup: { keyName: 'fhr-backup', buckets: ['backups'], capabilities: ['listFiles', 'writeFiles'] },
+  backup: { keyName: 'fhr-backup', buckets: ['backups'], capabilities: ['listFiles', 'writeFiles'], namePrefix: 'db-' },
   usage: { keyName: 'fhr-usage', buckets: ['docs', 'backups'], capabilities: ['listFiles'] },
   tombstones: { keyName: 'fhr-tombstones', buckets: ['backups'], capabilities: ['writeFiles'], namePrefix: 'tombstones/' },
 };
@@ -44,16 +43,37 @@ const basic = (id, key) => `Basic ${Buffer.from(`${id}:${key}`).toString('base64
 async function answer(res, what) {
   const body = await res.json().catch(() => ({}));
   if (res.ok) return body;
-  throw new Stop(`Backblaze refused to ${what}: ${body.code ?? res.status}. ${typeof body.message === 'string' ? body.message : ''}`.trim());
+  throw new Stop(`Backblaze refused to ${what} (${/^[a-z0-9_]{1,60}$/.test(body.code) ? body.code : res.status}). Send the team lead this line. Running this again is safe.`);
 }
 
-/** @param io { fetch, gh(args, input) -> { ok, out }, copy(text) -> boolean, ask(question, { hidden }) -> text, say(text), wait(ms), random() } */
+/** @param io { fetch, gh(args, input) -> { ok, out }, copy(text) -> boolean, clear() -> boolean, ask(question, { hidden }) -> text, say(text), wait(ms), random() } */
 export async function setUp(io) {
+  let started = false;
+  try { await work(io, () => { started = true; }); } finally {
+    if (started) {
+      const cleared = io.clear();
+      io.say(`\n${cleared ? 'The clipboard is empty again.' : 'The clipboard could not be emptied: copy any other word now.'} Two last things, so that no key stays around:
+  1. Press the Windows key + V. If a list opens, click "Clear all".
+  2. On the Backblaze page "Application Keys", click "Generate New Master Application Key" once more, and do not copy the new one. That ends the key you pasted here. The app's own keys keep working.`);
+    }
+  }
+}
+
+const yesOrNo = async (io, question) => {
+  for (;;) {
+    const text = (await io.ask(question, { hidden: false })).trim().toLowerCase();
+    if (text === 'yes' || text === 'no') return text === 'yes';
+    io.say('Please type yes or no.');
+  }
+};
+
+async function work(io, start) {
   const accountId = io.gh(['variable', 'get', 'CLOUDFLARE_ACCOUNT_ID', '--repo', REPO]);
   if (!accountId.ok || !accountId.out.trim()) throw new Stop('I could not read CLOUDFLARE_ACCOUNT_ID from GitHub. Is round 1 done, and does "gh auth status" say that you are logged in?');
 
-  io.say('Paste the two values from the Backblaze page "Application Keys". The second one stays invisible while you paste.');
-  const id = (await io.ask('keyID: ', { hidden: false })).trim();
+  io.say('Paste the two values from the Backblaze page "Application Keys". They stay invisible while you paste: press Enter after each.');
+  start();
+  const id = (await io.ask('keyID: ', { hidden: true })).trim();
   const key = (await io.ask('applicationKey: ', { hidden: true })).trim();
   const account = await answer(await io.fetch(AUTHORIZE, { headers: { authorization: basic(id, key) } }), 'sign in');
   const { apiUrl, s3ApiUrl, allowed } = account.apiInfo.storageApi;
@@ -64,16 +84,19 @@ export async function setUp(io) {
 
   const existing = (await call('b2_list_buckets', {}, 'list the buckets')).buckets;
   const buckets = {};
-  for (const [part, { prefix, lifecycleRules, corsRules }] of Object.entries(BUCKETS)) {
+  for (const [part, { prefix, lifecycleRules }] of Object.entries(BUCKETS)) {
     const found = existing.filter((b) => b.bucketName.startsWith(prefix));
     if (found.length > 1) throw new Stop(`There are ${found.length} buckets that start with ${prefix}. Tell the team lead; nothing was changed for it.`);
-    const rules = { bucketType: 'allPrivate', lifecycleRules, corsRules };
+    const rules = { bucketType: 'allPrivate', lifecycleRules };
     buckets[part] = found[0]
       ? await call('b2_update_bucket', { bucketId: found[0].bucketId, ...rules }, 'change a bucket')
       : await call('b2_create_bucket', { bucketName: `${prefix}${io.random()}`, ...rules }, 'make a bucket');
     if (buckets[part].bucketType !== 'allPrivate') throw new Stop(`The bucket ${buckets[part].bucketName} is not private. Tell the team lead.`);
     io.say(`✔ bucket ${buckets[part].bucketName}: private, in ${region}`);
   }
+
+  // on its own, so that a refusal does not stop the rest
+  const ruled = await call('b2_update_bucket', { bucketId: buckets.docs.bucketId, corsRules: BUCKETS.docs.corsRules }, 'take the web upload rule').then(() => true, (e) => { io.say(`✖ ${e.message}`); return false; });
 
   const old = [];
   for (let start; ;) {
@@ -105,23 +128,20 @@ export async function setUp(io) {
     ['B2_TOMBSTONE_BUCKET', buckets.backups.bucketName], ['B2_TOMBSTONE_KEY_ID', keys.tombstones.applicationKeyId], ['B2_TOMBSTONE_APPLICATION_KEY', keys.tombstones.applicationKey],
   ];
   // a new value would break an open invite that hands a profile over, so an existing one stays
-  const has = (await io.ask('Look at the Supabase secrets page. Is RATE_LIMIT_HMAC_KEY in its list already? Type yes or no: ', { hidden: false })).trim().toLowerCase();
-  if (has !== 'yes') supabase.push(['RATE_LIMIT_HMAC_KEY', randomBytes(32).toString('hex')]);
+  if (!await yesOrNo(io, 'Look at the Supabase secrets page. Is RATE_LIMIT_HMAC_KEY in its list already? Type yes or no: ')) supabase.push(['RATE_LIMIT_HMAC_KEY', randomBytes(32).toString('hex')]);
   if (!io.copy(supabase.map(([n, v]) => `${n}=${v}`).join('\n'))) throw new Stop('The values could not be put on the clipboard. Tell the team lead; running this again is safe.');
   io.say(`\n${supabase.length} values for Supabase are on your clipboard now. On the Supabase secrets page:\n  1. Click in the first empty "Key" box and press Ctrl+V. The boxes fill themselves.\n  2. Click Save.\n  3. Check that these names are in the list: ${supabase.map(([n]) => n).join(', ')}`);
-  for (;;) {
-    const saved = (await io.ask('Are they all in the list? Type yes when they are: ', { hidden: false })).trim().toLowerCase();
-    if (saved === 'yes') break;
+  while (!await yesOrNo(io, 'Are they all in the list now? Type yes or no: ')) {
     io.copy(supabase.map(([n, v]) => `${n}=${v}`).join('\n'));
     io.say('I put them on the clipboard again. If it does not work, press Ctrl+C here and send the team lead a picture of the page without the values.');
   }
-  io.copy(' ');
+  io.clear();
 
   for (const k of old) await call('b2_delete_key', { applicationKeyId: k.applicationKeyId }, 'remove an old key');
   if (old.length) io.say(`✔ ${old.length} older keys removed`);
 
-  io.say(await webRule(io, `${s3ApiUrl}/${buckets.docs.bucketName}/check`) ? '✔ the web app may upload to Backblaze' : '✖ Backblaze does not answer the web app yet. Tell the team lead; everything else is done.');
-  io.say('\nDone. Backblaze is ready. You can close this window.');
+  io.say(ruled && await webRule(io, `${s3ApiUrl}/${buckets.docs.bucketName}/check`) ? '✔ the web app may upload to Backblaze' : '✖ Backblaze does not answer the web app yet. Tell the team lead; everything else is done.');
+  io.say('\nDone. Backblaze is ready.');
 }
 
 /** What a browser asks before it uploads: may this page do that? A new rule can take a moment. */
@@ -145,14 +165,33 @@ function ask(question, { hidden }) {
   });
 }
 
+const powershell = (script, input) => spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-STA', '-Command', `$ErrorActionPreference = 'Stop'; Add-Type -AssemblyName System.Windows.Forms; ${script}`], { input, encoding: 'utf8' });
+
+/** Windows keeps a clipboard history and can send it to other devices. These three formats keep a text out of both:
+ *  https://learn.microsoft.com/windows/win32/dataxchg/clipboard-formats#cloud-clipboard-and-clipboard-history-formats (read 1 Jan 2027). */
+export function copy(text) {
+  if (process.platform !== 'win32') return spawnSync(process.platform === 'darwin' ? 'pbcopy' : 'xclip', process.platform === 'darwin' ? [] : ['-selection', 'clipboard'], { input: text }).status === 0;
+  return powershell(`$d = New-Object System.Windows.Forms.DataObject; $d.SetText([Console]::In.ReadToEnd());
+    foreach ($f in 'ExcludeClipboardContentFromMonitorProcessing', 'CanIncludeInClipboardHistory', 'CanUploadToCloudClipboard') { $d.SetData($f, (New-Object System.IO.MemoryStream (, [byte[]](0, 0, 0, 0)))) };
+    [System.Windows.Forms.Clipboard]::SetDataObject($d, $true)`, text).status === 0;
+}
+/** Empties the clipboard and looks whether it is empty. */
+export function clear() {
+  if (process.platform !== 'win32') return copy('');
+  return powershell('[System.Windows.Forms.Clipboard]::Clear(); if ([System.Windows.Forms.Clipboard]::ContainsText()) { exit 1 }').status === 0;
+}
+
 if (import.meta.main ?? process.argv[1]?.endsWith('backblaze.mjs')) {
-  const copiers = { win32: ['clip'], darwin: ['pbcopy'] };
   const io = {
     fetch, ask, say: (t) => console.log(t), wait: (ms) => new Promise((r) => { setTimeout(r, ms); }), random: () => randomBytes(3).toString('hex'),
     gh: (args, input) => { const r = spawnSync('gh', args, { input, encoding: 'utf8' }); return { ok: r.status === 0, out: r.stdout ?? '' }; },
-    copy: (text) => { const [cmd, ...args] = copiers[process.platform] ?? ['xclip', '-selection', 'clipboard']; return spawnSync(cmd, args, { input: text }).status === 0; },
+    copy, clear,
   };
-  try { await setUp(io); } catch (e) {
+  try {
+    // without a real terminal the window itself may show what is typed
+    if (!process.stdin.isTTY) throw new Stop('Please run this in PowerShell, typed by hand.');
+    await setUp(io);
+  } catch (e) {
     console.error(`\n✖ ${e instanceof Stop ? e.message : `Something unexpected happened (${e?.name}). Send the team lead this line.`}`);
     process.exitCode = 1;
   }

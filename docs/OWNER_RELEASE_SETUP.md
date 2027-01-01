@@ -49,6 +49,7 @@ the repository. Run the commands below in PowerShell 7, in the repository folder
 3. On your PC, in the repository folder: `git pull`, then `node ops/setup/backblaze.mjs`. Paste the two values when it asks. It makes the two private
    buckets with their deletion rules and the web upload rule, and the four narrow keys. It saves the GitHub values in GitHub and puts the Supabase values
    on your clipboard, to paste on the Supabase secrets page. It shows no key, and running it again is safe. It stops if the account is not in Europe.
+   At the end do the two things it says: clear the clipboard history (Windows key + V, Clear all), and generate a new master key once more, without copying it.
 4. Not proven until you have run it: that Backblaze takes the rule names `s3_put` and `s3_get`. The helper asks Backblaze as a browser would, and says so if the answer is wrong.
 
 ## 3. Google Cloud (console.cloud.google.com)
