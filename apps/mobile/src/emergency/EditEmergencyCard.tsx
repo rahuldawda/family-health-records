@@ -7,6 +7,7 @@ import { radius, size, space, type } from '@fhr/ui';
 import { useColors } from '../appearance.tsx';
 import { notePress, stillPress, swiped } from '../still-press.ts';
 import { ScrollOverField } from '../scroll-over-field.ts';
+import { RoomyText } from '../text-scale.tsx';
 
 /** The server's limits (security review of S5-B2): names and relationships 100 characters, a phone 20, 30 items to a list, each 200 characters. */
 export const EC_LIMITS = { text: 100, phone: 20, items: LIST_MAX_ITEMS, item: 200 } as const;
@@ -225,8 +226,9 @@ export function EditEmergencyCard(p: EditEmergencyCardProps) {
               <Text testID={`ec-label-${k.kind}`} ref={ref(`ec-label-${k.kind}`)} accessibilityRole="header" style={label}>{k.heading}</Text>
               {k.kind === 'medicine' ? <Text style={note}>{t('emergency.medicineHint')}</Text> : null}
               {d[k.key].map((item, n) => (
-                <View key={`${n}-${item}`} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <Text style={[body, { flexGrow: 1, flexShrink: 1, flexBasis: type.body.size * 8, minWidth: 0 }]}>{item}</Text>
+                // at large text "Remove" stands under its item; the line keeps it from looking like the next one's
+                <View key={`${n}-${item}`} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', ...(n > 0 ? { borderTopWidth: 1, borderTopColor: c.outlineVariant, paddingTop: space[2] } : null) }}>
+                  <RoomyText points={type.body.size * 8} style={body}>{item}</RoomyText>
                   <Pressable testID={`ec-remove-${k.kind}-${n}`} accessibilityRole="button" accessibilityLabel={t('emergency.removeItem', { item })} style={small}
                     {...stillPress(() => { set({ [k.key]: d[k.key].filter((_, i) => i !== n) }); setUndo({ key: k.key, at: n, item }); })}>
                     <Text style={buttonText(false)}>{t('emergency.remove')}</Text>
@@ -234,8 +236,8 @@ export function EditEmergencyCard(p: EditEmergencyCardProps) {
                 </View>
               ))}
               {undo && undo.key === k.key ? (
-                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <Text testID={`ec-undo-${k.kind}`} accessibilityLiveRegion="polite" style={[note, { flex: 1 }]}>{t('emergency.removed', { item: undo.item })}</Text>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end' }}>
+                  <RoomyText points={type.body.size * 8} testID={`ec-undo-${k.kind}`} accessibilityLiveRegion="polite" style={note}>{t('emergency.removed', { item: undo.item })}</RoomyText>
                   <Pressable testID={`ec-undo-button-${k.kind}`} accessibilityRole="button" accessibilityLabel={t('common.undo')} style={small}
                     {...stillPress(() => { const list = [...d[k.key]]; list.splice(Math.min(undo.at, list.length), 0, undo.item); set({ [k.key]: list }); setUndo(null); })}>
                     <Text style={buttonText(false)}>{t('common.undo')}</Text>

@@ -80,10 +80,8 @@ describe('STORY-001 the text size changes while the app is open', () => {
     // a flex or flexBasis chosen by a condition or worked out from the text size; `flex: 1` beside `display: 'none'` is another matter (nothing is measured while it is hidden)
     const chosen = /flexBasis: [^,}]*(\?|fontScale)|\? \{[^{}]*\bflex(Basis)?: [^{}]*\}|: \{ flex(Basis)?: [^{}]*\}[^,;]/;
     const found = files.flatMap((f) => readFileSync(join(src, f), 'utf8').split('\n').filter((l) => chosen.test(l) && !l.includes("display: 'none'")).map((l) => `${f}: ${l.trim()}`)).sort();
-    expect(found).toHaveLength(3);
-    expect(found[0]).toContain('AppearanceChoice.tsx: <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 120 * fontScale }}>'); // the one child of its row that grows and shrinks: Yoga starts it from 0 each time
-    expect(found[1]).toContain('kit.tsx: <Text testID={testID} accessibilityLiveRegion="polite"'); // a note with or without Undo, whatever the text size
-    expect(found[2]).toContain("kit.tsx: style={{ ...(twoRows ? { width: '50%' } : { flex: 1 })"); // the tab bar, which its key draws anew
+    expect(found).toHaveLength(1);
+    expect(found[0]).toContain("kit.tsx: style={{ ...(twoRows ? { width: '50%' } : { flex: 1 })"); // the tab bar, which its key draws anew
     expect(readFileSync(join(src, 'kit.tsx'), 'utf8')).toContain("<View key={twoRows ? 'two-rows' : 'one-row'} accessibilityRole=\"tablist\"");
   });
 });

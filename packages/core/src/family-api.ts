@@ -1,6 +1,7 @@
 // The Edge Functions of slice 3 (family setup), called with the signed-in person's access token. Same style as backend-api.ts: plain fetch, our own
 // origin only, no cookie, no referrer. Errors are the server's codes (the slice 3 acceptance page, Edge Function table); a network failure is `offline`.
-// Nothing here logs, and no name, date or id is put in an error.
+// Only the two reads of the sign-in gate log, and only an HTTP status and a duration; no name, date or id is put in an error.
+import { log } from './logger.ts';
 import { parseConsentState, type ConsentState } from './agree-again.ts';
 import { apiFetch } from './api-fetch.ts';
 import { CONSENT_VERSIONS } from './consent-versions.ts';
@@ -64,6 +65,9 @@ export interface OfflineCardRow extends EmergencyCardRow { profile_id: string; p
 
 /** Every read of reports: an upload that never finished is not a report (the nightly job removes it), so it is not listed, opened or counted. */
 const FINISHED = 'status=neq.uploading';
+
+/** A gate read that failed within this time is asked once more. */
+const GATE_AGAIN_WITHIN_MS = 3_000;
 
 /** Every read is limited (api-fetch.ts). `startupTimeoutMs` overrides that limit and also bounds the one write the app start waits for (the disclaimer acknowledgement). */
 export function createFamilyApi(o: BackendOptions & { startupTimeoutMs?: number }) {
@@ -140,16 +144,31 @@ export function createFamilyApi(o: BackendOptions & { startupTimeoutMs?: number 
       return res.status;
     } catch { return 0; }
   }
+  /**
+   * The two reads the sign-in gate waits for. The person stops at "could not load" when one fails, so it is asked once more after a server error, no answer at all or an answer that is not one (a connection that dropped, a server
+   * that was just starting). Not after a refusal (4xx), and, but for a 500, not when the first ask took long: each has a time limit of its own (api-fetch.ts), and the person is waiting. The line logged holds the HTTP status
+   * (0: no answer) and how long the ask took, which tells a dropped connection from a time limit. The same reads run after saving About you and after deleting or keeping an account, so a line does not always mean a sign-in.
+   */
+  async function gateRead(name: 'get-about-you' | 'rest/v1/rpc/my_deletion_status', accessToken: string, isAnswer: (json: Record<string, unknown>) => boolean) {
+    const ask = async () => {
+      const asked = Date.now();
+      const r = await post(name, accessToken, {});
+      const good = r.ok && isAnswer(r.json);
+      const durationMs = Math.max(0, Date.now() - asked);
+      if (!good) { if (name === 'get-about-you') log('gate_about_failed', { count: r.status, durationMs }); else log('gate_deletion_failed', { count: r.status, durationMs }); }
+      return { ...r, good };
+    };
+    const from = Date.now();
+    const first = await ask();
+    if (first.good || (first.status >= 400 && first.status < 500)) return first;
+    return first.status === 500 || Date.now() - from < GATE_AGAIN_WITHIN_MS ? ask() : first;
+  }
   const fail = (r: { status: number; json: Record<string, unknown> }): FamilyFailure => ({ ok: false, status: r.status, code: r.status === 0 ? 'offline' : str(r.json.error) || 'failed' });
 
   return {
     /** `get-about-you`: the saved name and date of birth (after a handover) or the empty profile; `confirmed` says whether FS-1 is still due. */
     async getAboutYou(accessToken: string): Promise<FamilyResult<{ about: AboutYou }>> {
-      // every read has a time limit (api-fetch.ts), so each of the two asks ends
-      const ask = () => post('get-about-you', accessToken, {});
-      let r = await ask();
-      // A read behind the sign-in gate: one server error is asked once more. The person would otherwise stop at "could not load".
-      if (r.status === 500) r = await ask();
+      const r = await gateRead('get-about-you', accessToken, (j) => typeof j.confirmed === 'boolean');
       if (!r.ok) return fail(r);
       // "not confirmed" removes what the phone saved, so it is only ever the server saying so: a body that was cut or is not the answer is "could not be read"
       if (typeof r.json.confirmed !== 'boolean') return fail({ status: 0, json: {} });
@@ -500,7 +519,7 @@ export function createFamilyApi(o: BackendOptions & { startupTimeoutMs?: number 
     },
     /** `my_deletion_status()`: { state: 'none' | 'cancellable' | 'locked', delete_by?, cancel_until?, backups_gone_by? }, or null when it could not be read (the app then never opens the family on a guess). */
     async deletionStatus(accessToken: string): Promise<(DeletionStatus & { backups_gone_by?: string }) | null> {
-      const r = await post('rest/v1/rpc/my_deletion_status', accessToken, {});
+      const r = await gateRead('rest/v1/rpc/my_deletion_status', accessToken, (j) => typeof j.state === 'string');
       return r.ok && isRecord(r.json) && typeof r.json.state === 'string' ? (r.json as unknown as DeletionStatus & { backups_gone_by?: string }) : null;
     },
     /** `cancel_my_deletion()`: 'ok' when the request was cancelled, 'offline' for a network failure. Consent is not restored: the person goes through the consent screens again. */

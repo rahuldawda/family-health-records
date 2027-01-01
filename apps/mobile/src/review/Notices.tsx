@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import type { ReviewState, ReviewStore } from '@fhr/core';
 import { radius, size, space, type } from '@fhr/ui';
 import { Banner, Body, Button, useColors, useScale } from '../kit.tsx';
+import { useWordsRoom } from '../text-scale.tsx';
 import { snackWords } from './words.ts';
 import { stillPress } from '../still-press.ts';
 
@@ -34,13 +35,14 @@ export function Snack({ state, store }: { state: ReviewState; store: ReviewStore
   const c = useColors();
   const sc = useScale();
   const s = state.snackbar;
+  const room = useWordsRoom(type.body.size * 10);
   const spoken = s ? [snackWords(t, s.kind), s.undo ? t('common.undo') : ''].filter(Boolean).join(' ') : '';
   // "Marked as matching. Undo" is spoken when it appears (a live region added with its text is not read)
   useEffect(() => { if (spoken) AccessibilityInfo.announceForAccessibility(spoken); }, [s?.seq, spoken]);
   if (!s) return null;
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', alignItems: 'center', marginBottom: space[2], padding: space[3], borderRadius: radius.md, backgroundColor: c.onSurface }}>
-      <Text testID="review-snackbar" accessibilityLiveRegion="polite" style={[sc.body, { flex: 1, flexBasis: type.body.size * 10, color: c.surface }]}>{snackWords(t, s.kind)}</Text>
+      <Text testID="review-snackbar" accessibilityLiveRegion="polite" style={[sc.body, room, { color: c.surface }]}>{snackWords(t, s.kind)}</Text>
       {s.undo ? (
         <Pressable accessibilityRole="button" accessibilityLabel={t('common.undo')} testID="review-undo" {...stillPress(() => store.undo())} style={{ minHeight: sc.calm ? size.targetCalm : size.target, justifyContent: 'center', paddingHorizontal: space[3] }}>
           <Text style={[sc.label, { color: c.surface, fontWeight: '700' }]}>{t('common.undo')}</Text>
