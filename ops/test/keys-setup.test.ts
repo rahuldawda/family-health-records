@@ -1,34 +1,27 @@
 // The owner's helper for the backup key and the signing key (ops/setup/keys.mjs) with made-up programs: what it makes, where each value goes, that no key or
 // password is ever shown or put on a command line, and that a key that exists is never replaced. The pull request shows the run with the real programs.
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, describe, expect, it, vi } from 'vitest';
-
-const disks = vi.hoisted(() => new Map<string, number>());
-// every made-up stick is a disk of its own
-vi.mock('node:fs', async (load) => {
-  const real = await load<typeof import('node:fs')>();
-  const fake = { ...real, statSync: (p: string) => (disks.has(String(p)) ? { dev: disks.get(String(p)) } : real.statSync(p)) };
-  return { ...fake, default: fake };
-});
+import { afterEach, describe, expect, it } from 'vitest';
 // @ts-expect-error plain JavaScript, so that it runs on the owner's computer with any Node
-import { FILES, makeKeys, root } from '../setup/keys.mjs';
+import { FILES, makeKeys } from '../setup/keys.mjs';
 
 const BACKUP = 'five made up backup words', SIGNING = 'five made up signing words';
 const SECRET = 'AGE-SECRET-KEY-1MADEUP', PUBLIC = 'age1madeup';
 const SHA1 = Array(20).fill('A1').join(':'), SHA256 = Array(32).fill('B2').join(':');
+const NEW = [BACKUP, BACKUP, SIGNING, SIGNING];
 type Call = { program: string; args: string[]; input?: string; env?: Record<string, string> };
+const ALL_SECRETS = ['ANDROID_KEYSTORE_BASE64', 'ANDROID_KEYSTORE_PASSWORD', 'ANDROID_KEY_ALIAS', 'ANDROID_KEY_PASSWORD'];
 const dirs: string[] = [];
-afterEach(() => { for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true }); disks.clear(); });
+afterEach(() => { for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true }); });
 
 function world(o: { answers?: string[]; missing?: string; variables?: Record<string, string>; secrets?: string[]; ghFails?: string; badLock?: boolean; home?: string } = {}) {
   const base = mkdtempSync(join(tmpdir(), 'fhr-keys-')); dirs.push(base);
-  const home = o.home ?? join(base, 'home'), one = join(base, 'one'), two = join(base, 'two');
-  for (const [i, d] of [one, two].entries()) { mkdirSync(d); disks.set(d, -1 - i); }
-  mkdirSync(home, { recursive: true });
+  const home = o.home ?? join(base, 'home'), folder = join(home, 'fhr-keys'), downloads = join(home, 'Downloads');
+  mkdirSync(downloads, { recursive: true });
   const calls: Call[] = [], said: string[] = [], questions: { q: string; hidden: boolean }[] = [];
-  const answers = (o.answers ?? [BACKUP, BACKUP, SIGNING, SIGNING, 'ONE', 'TWO']).map((a) => (a === 'ONE' ? one : a === 'TWO' ? two : a));
+  const answers = [...(o.answers ?? [...NEW, 'DOWNLOADED', 'yes', BACKUP, SIGNING, 'yes'])];
   const run = (program: string, args: string[], extra: { input?: string; env?: Record<string, string> } = {}) => {
     calls.push({ program, args, ...extra });
     const ok = (out = '') => ({ ok: true, out, missing: false }), no = { ok: false, out: '', missing: false };
@@ -46,63 +39,74 @@ function world(o: { answers?: string[]; missing?: string; variables?: Record<str
     return ok();
   };
   const io = {
-    home, run, root: (t: string) => t, say: (t: string) => { said.push(t); },
-    ask: async (q: string, { hidden }: { hidden: boolean }) => { questions.push({ q, hidden }); const a = answers.shift(); if (a === undefined) throw new Error(`no answer for: ${q}`); return a; },
+    home, run, say: (t: string) => { said.push(t); }, show: () => {}, downloads: () => [join(home, 'not there'), downloads],
+    ask: async (q: string, { hidden }: { hidden: boolean }) => {
+      questions.push({ q, hidden });
+      const a = answers.shift();
+      if (a === undefined) throw new Error(`no answer for: ${q}`);
+      // what the browser does: the same bytes, one of them under another name
+      if (a === 'DOWNLOADED' || a === 'CUT OFF') { writeFileSync(join(downloads, FILES.backup), readFileSync(join(folder, FILES.backup))); writeFileSync(join(downloads, 'fhr-release (1).jks'), readFileSync(join(folder, FILES.signing)).subarray(a === 'CUT OFF' ? 1 : 0)); return ''; }
+      return a;
+    },
   };
   const set = () => calls.filter((c) => c.program === 'gh' && c.args[1] === 'set');
-  return { io, calls, said, questions, set, home, folder: join(home, 'fhr-keys'), one, two, go: () => makeKeys(io) as Promise<number> };
+  return { io, calls, said, questions, set, home, folder, downloads, go: () => makeKeys(io) as Promise<boolean> };
 }
 
 describe('the owner\'s key helper', () => {
-  it('makes both keys, puts them on two sticks and gives GitHub what it needs', async () => {
+  it('makes both keys, proves the copy in Drive, gives GitHub what it needs, and deletes the keys here', async () => {
     const w = world();
-    expect(await w.go()).toBe(2);
-    for (const d of [w.folder, join(w.one, 'fhr-keys'), join(w.two, 'fhr-keys')]) expect(readdirSync(d).sort()).toEqual(Object.values(FILES as Record<string, string>).sort());
+    writeFileSync(join(w.downloads, 'holiday.jpg'), 'something else');
+    expect(await w.go()).toBe(true);
     expect(w.set().map((c) => [c.args[0], c.args[2], c.args.includes('production'), c.input])).toEqual([
       ['secret', 'ANDROID_KEYSTORE_BASE64', true, Buffer.from(`jks:${SIGNING}`).toString('base64')],
       ['secret', 'ANDROID_KEYSTORE_PASSWORD', true, SIGNING], ['secret', 'ANDROID_KEY_ALIAS', true, 'fhr'], ['secret', 'ANDROID_KEY_PASSWORD', true, SIGNING],
       ['variable', 'BACKUP_AGE_RECIPIENTS', false, PUBLIC],
     ]);
+    expect(existsSync(w.folder)).toBe(false);
+    expect(readdirSync(w.downloads)).toEqual(['holiday.jpg']);
     expect(w.said.join('\n')).toContain(SHA256);
   });
 
-  it('shows no key and no password, hides what is typed, and puts neither on a command line or in an open file', async () => {
-    const w = world();
+  it('keeps the files when the owner says no, and shows no key or password, hides what is typed, and puts neither on a command line or in an open file', async () => {
+    const w = world({ answers: [...NEW, 'DOWNLOADED', 'no', 'yes', BACKUP, SIGNING, 'no'] });
     await w.go();
     const shown = [...w.said, ...w.questions.map((q) => q.q), ...w.calls.flatMap((c) => c.args)].join('\n');
     for (const secret of [BACKUP, SIGNING, SECRET, Buffer.from(`jks:${SIGNING}`).toString('base64')]) expect(shown).not.toContain(secret);
-    expect(w.questions.filter((q) => /password/i.test(q.q)).every((q) => q.hidden)).toBe(true);
-    for (const d of [w.folder, join(w.one, 'fhr-keys'), join(w.two, 'fhr-keys')]) for (const f of readdirSync(d)) expect(readFileSync(join(d, f), 'utf8')).not.toContain('AGE-SECRET');
+    expect(w.questions.filter((q) => /password/i.test(q.q)).map((q) => q.hidden)).toEqual(Array(6).fill(true));
+    expect(readdirSync(w.folder).sort()).toEqual(Object.values(FILES as Record<string, string>).sort());
+    for (const f of readdirSync(w.folder)) expect(readFileSync(join(w.folder, f), 'utf8')).not.toContain('AGE-SECRET');
     // the backup password opens the backups, so it stays with the owner
     expect(w.set().some((c) => c.input?.includes(BACKUP))).toBe(false);
   });
 
-  it('refuses a short password, one that differs the second time, and the same password for both keys', async () => {
-    const w = world({ answers: ['short', BACKUP, 'something else entirely', BACKUP, BACKUP, BACKUP, 'pässword with an umlaut', SIGNING, SIGNING, 'ONE', 'TWO'] });
-    expect(await w.go()).toBe(2);
-    expect(w.said.join('\n')).toMatch(/too short[\s\S]*not the same[\s\S]*different password[\s\S]*only plain English letters/);
+  it('refuses a short or an easy password, one that differs the second time, and the same password for both keys', async () => {
+    const w = world({ answers: ['short', 'aaaaaaaaaaaaaaaaaaaa', BACKUP, 'something else entirely', BACKUP, BACKUP, BACKUP, 'pässword with an umlaut', SIGNING, SIGNING, 'later'] });
+    await w.go();
+    expect(w.said.join('\n')).toMatch(/too short[\s\S]*too easy[\s\S]*not the same[\s\S]*different password[\s\S]*only plain English letters/);
   });
 
-  it('run again: keeps both keys, asks for their passwords, and can add the sticks later', async () => {
-    const w = world({ answers: [BACKUP, BACKUP, SIGNING, SIGNING, 'later'] });
-    expect(await w.go()).toBe(0);
-    expect(w.said.join('\n')).toMatch(/Not finished: 0 of 2/);
+  it('locks no backup with a key that has no proven copy, and run again keeps both keys', async () => {
+    const w = world({ answers: [...NEW, 'later'] });
+    expect(await w.go()).toBe(false);
+    expect(w.set().map((c) => c.args[2])).toEqual(ALL_SECRETS);
+    expect(w.said.join('\n')).toMatch(/Not finished/);
     const before = readFileSync(join(w.folder, FILES.signing));
-    const again = world({ home: w.home, answers: ['wrong password here', BACKUP, SIGNING, 'ONE', 'TWO'], variables: { BACKUP_AGE_RECIPIENTS: PUBLIC }, secrets: ['ANDROID_KEYSTORE_BASE64'] });
-    expect(await again.go()).toBe(2);
+    writeFileSync(join(w.folder, FILES.fingerprints), 'of an older key');
+    const again = world({ home: w.home, answers: ['wrong password here', BACKUP, SIGNING, '', 'CUT OFF', 'DOWNLOADED', 'yes', 'wrong password here', BACKUP, SIGNING, 'no'], secrets: ALL_SECRETS });
+    expect(await again.go()).toBe(true);
     expect(again.calls.some((c) => c.args[0] === '-genkeypair' || c.args[0] === '-e')).toBe(false);
     expect(readFileSync(join(w.folder, FILES.signing))).toEqual(before);
+    expect(readFileSync(join(w.folder, FILES.fingerprints), 'utf8')).toContain(SHA256);
+    // the signing key in GitHub stays: a different one would make every phone refuse the next update
+    expect(again.set().map((c) => c.args[2])).toEqual(['BACKUP_AGE_RECIPIENTS']);
+    expect(again.said.filter((t) => t.includes("can't find an exact copy")).map((t) => [t.includes(FILES.backup), t.includes(FILES.signing)])).toEqual([[true, true], [false, true]]);
   });
 
-  it('takes neither this computer\'s disk nor the first stick twice, and leaves a different key on a stick alone', async () => {
-    const w = world({ answers: [BACKUP, BACKUP, SIGNING, SIGNING, 'HOME', 'nowhere', 'ONE', 'ONE', 'TWO', 'later'] });
-    disks.set(w.folder, 7); disks.set(w.home, 7);
-    const ask = w.io.ask;
-    w.io.ask = async (q, h) => { const a = await ask(q, h); return a === 'HOME' ? w.home : a; };
-    mkdirSync(join(w.two, 'fhr-keys')); writeFileSync(join(w.two, 'fhr-keys', FILES.signing), 'another key');
-    expect(await w.go()).toBe(1);
-    expect(w.said.join('\n')).toMatch(/own disk[\s\S]*can't find[\s\S]*first stick: copied[\s\S]*first stick again[\s\S]*different fhr-release\.jks/);
-    expect(readFileSync(join(w.two, 'fhr-keys', FILES.signing), 'utf8')).toBe('another key');
+  it('does nothing when both keys are in use and were deleted here', async () => {
+    const w = world({ answers: [], variables: { BACKUP_AGE_RECIPIENTS: PUBLIC }, secrets: ALL_SECRETS });
+    expect(await w.go()).toBe(true);
+    expect([existsSync(w.folder), w.set()]).toEqual([false, []]);
   });
 
   it.each([
@@ -116,7 +120,7 @@ describe('the owner\'s key helper', () => {
   });
 
   it('stops when GitHub holds another backup key than this computer', async () => {
-    const w = world({ answers: [BACKUP, BACKUP, SIGNING, SIGNING, 'later'] });
+    const w = world({ answers: [...NEW, 'later'] });
     await w.go();
     const again = world({ home: w.home, answers: [BACKUP], variables: { BACKUP_AGE_RECIPIENTS: 'age1other' } });
     await expect(again.go()).rejects.toThrow('another backup key');
@@ -138,13 +142,6 @@ describe('the owner\'s key helper', () => {
     expect(readdirSync(w.folder)).toEqual([]);
     const g = world({ ghFails: 'ANDROID_KEY_ALIAS' });
     await expect(g.go()).rejects.toThrow('GitHub did not take ANDROID_KEY_ALIAS');
-    expect(statSync(join(g.folder, FILES.signing)).size).toBeGreaterThan(0);
-  });
-
-  it('takes only a drive letter on Windows', () => {
-    const real = process.platform;
-    Object.defineProperty(process, 'platform', { value: 'win32' });
-    try { expect(['e', 'E:', 'E:\\', 'E:\\x', '..', ''].map((t) => root(t))).toEqual(['E:\\', 'E:\\', 'E:\\', undefined, undefined, undefined]); }
-    finally { Object.defineProperty(process, 'platform', { value: real }); }
+    expect(existsSync(join(g.folder, FILES.signing))).toBe(true);
   });
 });

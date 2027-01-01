@@ -74,11 +74,12 @@ the repository. Run the commands below in PowerShell 7, in the repository folder
 
 ## 5. Your PC (outside the repository folder)
 1. Install the two programs: `winget install --id FiloSottile.age -e`, then `winget install --id Microsoft.OpenJDK.17 -e`. Close PowerShell and open it again.
-2. In the repository folder: `git pull`, then `node ops/setup/keys.mjs`. It makes the backup key and the app's signing key in the folder `fhr-keys` in your
-   home folder (not in the repository), each locked with a password that you make up, and copies them onto two USB sticks. It saves `BACKUP_AGE_RECIPIENTS`
-   and the four `ANDROID_...` secrets in GitHub. It shows no key and no password, and running it again never replaces a key.
-3. Keep both passwords on paper or in your password manager, and the two sticks in two different places. **Lose the signing key and every phone must
-   reinstall. Lose the backup key or its password and no backup can be read.**
+2. In the repository folder: `git pull`, then `node ops/setup/keys.mjs`. It makes the backup key and the app's signing key, each locked with a password that you
+   make up. It leads you through two copies: your own Google Drive and your phone. It compares what comes back from Drive, asks for both passwords once more,
+   and then offers to delete the keys from the computer (on a computer that someone else manages: yes). It saves `BACKUP_AGE_RECIPIENTS` and the four `ANDROID_...`
+   secrets in GitHub. It shows no key and no password, and running it again never replaces a key.
+3. Keep both passwords on paper or in your password manager, never in the same Google Drive. **Lose the signing key and every phone must reinstall. Lose the
+   backup key or its password and no backup can be read.**
 
 ## 6. GitHub (the repository, Settings)
 1. **Do this first. Deploys currently run without your approval.** Environments, `production`: Required reviewers = you; Deployment

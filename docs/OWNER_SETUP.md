@@ -243,7 +243,7 @@ Workers & Pages → `fhr-watchdog` → **Settings → Variables and Secrets** (*
 | `GITHUB_REPO` | variable | `rahuldawda/family-health-records` | this repository | With the Worker |
 
 ## 6. Keys you keep offline
-- **Backup key and Android release key:** `node ops/setup/keys.mjs` makes both, locks them and copies them onto two USB sticks (docs/OWNER_RELEASE_SETUP.md, group 5).
+- **Backup key and Android release key:** `node ops/setup/keys.mjs` makes both, locks them and leads you through two copies, in your own Google Drive and on your phone (docs/OWNER_RELEASE_SETUP.md, group 5).
   The locked `fhr-backup-key.txt.age` is the only way to read a backup; docs/ops/RESTORE.md shows how to use it. Losing `fhr-release.jks` forces everyone to reinstall.
 - **Android Developer Console (slice 10):** a limited distribution account (free, up to 50 devices). Registering
   the package waits for the app name (OD-022) and the release key.
