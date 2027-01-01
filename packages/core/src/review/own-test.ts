@@ -1,0 +1,92 @@
+// STORY-125, ADR-014: the form of a test that is not in the dictionary: name, value, unit and range as the paper prints them. Pure: no I/O, nothing logged, a refusal carries words of a closed
+// set and never what was typed. Nothing is converted and no test is ever chosen for the person.
+import { markerDictionary } from '../markers/index.ts';
+import { isTextResult, parseRange, ungrouped } from '../extraction/parse.ts';
+import { isPlainNumber } from '../extraction/units.ts';
+import { ownNameKey, ownUnitKey } from '../insights/own-tests.ts';
+import { cleanTyped } from './answer.ts';
+import config from './review-config.json' with { type: 'json' };
+
+/** The bounds of the database's own checks. */
+export const OWN_NAME_MAX = 100;
+export const OWN_UNIT_MAX = 50;
+export const OWN_RANGE_MAX = 200;
+const MAX_ABS = 1e15;
+
+/** What is typed. `value` holds its sign, if any ("<0.5"); `unit` and `range` may be empty. */
+export interface OwnTestFields { name: string; value: string; unit: string; range: string }
+/** What a value holds now: its limits are kept when the printed range was not touched, and a save that changes nothing is found. */
+export interface OwnTestNow { ownTestName?: string | null; valueOriginal: string | null; unitOriginal: string | null; refRangeText: string | null; refLow: number | null; refHigh: number | null }
+
+export interface OwnTestBody { p_own_test_name: string; p_value_original: string; p_unit_original: string; p_ref_range_text: string | null; p_ref_low: number | null; p_ref_high: number | null }
+/** One word per field. `nothing`: no field differs from what is stored. */
+export interface OwnTestIssues { name?: 'missing' | 'long'; value?: 'missing' | 'number'; unit?: 'long' | 'number'; range?: 'long' | 'reversed'; nothing?: true }
+/** `inTrends` false: a result in words is kept and shown with its report, and there is nothing to draw. */
+export type OwnTestCheck = { ok: true; body: OwnTestBody; inTrends: boolean } | { ok: false; issues: OwnTestIssues };
+
+/** The form starts with what the paper prints, as far as it was read. */
+export const ownTestFields = (v: OwnTestNow): OwnTestFields => ({ name: v.ownTestName ?? '', value: v.valueOriginal ?? '', unit: v.unitOriginal ?? '', range: v.refRangeText ?? '' });
+
+const tidy = (s: string): string => cleanTyped(s).normalize('NFC').trim();
+type Kind = 'number' | 'signed' | 'words' | null;
+function kindOf(value: string): Kind {
+  const number = (s: string): boolean => {
+    const t = ungrouped(s);
+    return isPlainNumber(t) && Math.abs(Number(t)) < MAX_ABS && (t.split('.')[1] ?? '').length <= 6;
+  };
+  if (value.length > config.maxValueChars) return null;
+  if (number(value)) return 'number';
+  const sign = /^(?:<=|>=|[<>\u2264\u2265]) ?/.exec(value)?.[0];
+  if (sign) return number(value.slice(sign.length)) && !value.slice(sign.length).startsWith('-') ? 'signed' : null;
+  return isTextResult(value) ? 'words' : null;
+}
+
+/** The body of the save, or what to put right. `now` is the value as it is stored. */
+export function validateOwnTest(f: OwnTestFields, now?: OwnTestNow): OwnTestCheck {
+  const name = tidy(f.name); const unit = tidy(f.unit); const range = tidy(f.range);
+  const value = tidy(f.value);
+  const issues: OwnTestIssues = {};
+  if (!/\p{L}/u.test(name)) issues.name = 'missing';
+  else if ([...name].length > OWN_NAME_MAX) issues.name = 'long';
+  const kind = kindOf(value);
+  if (value === '') issues.value = 'missing';
+  else if (kind === null) issues.value = 'number';
+  if ([...unit].length > OWN_UNIT_MAX) issues.unit = 'long';
+  else if (isPlainNumber(ungrouped(unit))) issues.unit = 'number';   // the number typed into the wrong field
+  let limits: { low: number | null; high: number | null } = { low: null, high: null };
+  if ([...range].length > OWN_RANGE_MAX) issues.range = 'long';
+  else if (range !== '') {
+    if (now && range === (now.refRangeText ?? '').trim() && unit === (now.unitOriginal ?? '').trim()) limits = { low: now.refLow, high: now.refHigh };
+    else {
+      const read = parseRange(range, unit === '' ? null : unit);
+      if (read?.reversed) issues.range = 'reversed';
+      else if (read) limits = { low: read.low, high: read.high };   // words the parser does not read stay words, with no limits: no High or Low is said
+    }
+  }
+  if (Object.keys(issues).length > 0) return { ok: false, issues };
+  if (now?.ownTestName && name === now.ownTestName && value === now.valueOriginal && unit === (now.unitOriginal ?? '') && range === (now.refRangeText ?? '')) return { ok: false, issues: { nothing: true } };
+  return { ok: true, inTrends: kind !== 'words', body: { p_own_test_name: name, p_value_original: value, p_unit_original: unit, p_ref_range_text: range === '' ? null : range, p_ref_low: limits.low, p_ref_high: limits.high } };
+}
+
+export interface OwnTestOption { name: string; unit: string }
+/** The own tests THIS PERSON already has (never the family's: a name can itself be private), newest first, one per name and unit; `query` narrows them. Pass the person's chart rows, oldest first or not. */
+export function ownTestOptions(rows: ReadonlyArray<{ id: string; own_test_name?: string | null; unit_original: string | null; taken_on: string | null }>, query = ''): OwnTestOption[] {
+  const q = ownNameKey(query);
+  const seen = new Set<string>(); const out: OwnTestOption[] = [];
+  const at = (r: { taken_on: string | null }): string => r.taken_on ?? '';
+  for (const r of [...rows].sort((a, b) => (at(a) < at(b) ? 1 : at(a) > at(b) ? -1 : a.id < b.id ? 1 : -1))) {
+    if (!r.own_test_name) continue;
+    const key = `${ownNameKey(r.own_test_name)}\u0000${ownUnitKey(r.unit_original ?? '')}`;
+    if (seen.has(key) || !ownNameKey(r.own_test_name).includes(q)) continue;
+    seen.add(key); out.push({ name: r.own_test_name, unit: r.unit_original ?? '' });
+  }
+  return out;
+}
+
+const KNOWN = new Map<string, { code: string; name: string }[]>();
+for (const e of markerDictionary.entries) {
+  const x = e as { synonyms?: string[]; abbreviations?: string[] };
+  for (const n of new Set([e.name, ...(x.synonyms ?? []), ...(x.abbreviations ?? [])].map(ownNameKey))) if (n !== '') KNOWN.set(n, [...(KNOWN.get(n) ?? []), { code: e.code, name: e.name }]);
+}
+/** The tests of the list that carry exactly this name, for "This test is in the list" beside the field. Only offered: nothing is chosen, and nothing already saved is re-labelled. */
+export const knownTestsNamed = (name: string): { code: string; name: string }[] => KNOWN.get(ownNameKey(name)) ?? [];

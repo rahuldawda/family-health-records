@@ -1,0 +1,32 @@
+# STORY-125: Keep a test that is not in our list
+
+- **Role:** someone who uploaded a report that prints a test the app does not know.
+- **Goal:** keep its value under the name on the paper, and see it in Trends from report to report.
+- **Reason:** the owner, 1 Jan 2027, after the first real report: "I have no option to add new parameter."
+- **Linked:** ADR-014 (the design and every reader of a test's code); STORY-014 (Values to check), STORY-114 and 113 (correcting, with a reason), STORY-026 (Trends), STORY-087 (download).
+- **Size:** server and shared logic first (this branch), then the web and the Android screens, which another developer builds.
+
+## Acceptance criteria
+Tests: database = `backend/supabase/tests/STORY-125_own_test.test.sql` (pgTAP); core = `packages/core/test/STORY-125.own-test.test.ts` (unit). The screens' tests come with the screens.
+1. **Save it. Given** a waiting value whose test is not in the list, **when** a person types the name on the paper, the value, the unit and the printed range and saves, **then** it is stored as typed and as checked by that person. Unit and range may be empty. *(database; core)*
+2. **See it. Given** saved values of one person with the same name and the same unit, **then** they are one trend, named as the newest report prints it. Capitals, spaces and signs in the name make no difference; % and # do. *(core)*
+3. **Never joined. Given** the same name in another unit, **then** it is a second trend, and no value is left out. An own test and a test of the list never join, whatever they are called. *(core)*
+4. **Nothing is worked out. Given** an own test, **then** the value, unit and range are shown as printed: no conversion, and High or Low only from the range or the mark printed on that report. *(core)*
+5. **Who may. Given** each role, **then** the owner and a caregiver can save for anyone and a member for themselves; a member for someone else, a viewer and another family are refused, and nothing changes. *(database: every cell, a waiting and a charted value)*
+6. **In the charts already. Given** a value that is in the charts, **when** it is changed to an own test, or an own test is changed, **then** a reason is needed, a change by someone else in the meantime is never overwritten, and the history keeps the old name, value and range. *(database; core)*
+7. **Wrong fields. Given** no name, something that is not a result, or a range the wrong way round, **then** nothing is sent and the field is named. The server refuses the same with a fixed word and quotes nothing. *(database; core)*
+8. **Words. Given** a printed result in words ("Nil"), **then** it can be kept too: it is listed with its report and is not promised to Trends. *(database; core)*
+9. **The list learns it later. Given** the app's list gets the test in an update, **then** saved values keep their own name and trend. A person can move a value to the listed test, with a reason. *(database; core)*
+10. **For this person only. Given** a name typed for one person, **then** it is offered again for that person and never for another: a name can itself say something private. *(core: the caller passes one person's values)*
+11. **No traces. Given** an own test, **then** its name is in no address, log, activity entry or error. A removal on request empties it, in the value and in the history. *(database; core)*
+12. **Older apps. Given** an installed app that does not know own tests, **then** it shows no wrong trend and no wrong name, and changing the value to a listed test there takes the own name away. *(database; core: a row without the name is in no trend)*
+
+## Edge cases
+- Empty: no unit is an answer. Two tests without a unit never share a chart.
+- Offline, or the save fails: what was typed stays, "Try again".
+- The names cannot be read: Trends says it could not load, never that a test is not there.
+- The report is in Trash: a waiting value cannot be saved; one in the charts can be corrected (as STORY-114 AC11).
+- Blood and urine with the same name and unit are one trend unless the name says the sample: the screen asks for the name with its heading.
+
+## Out of scope
+A card on Home for an own test; joining an own test with a listed one; renaming all values of one trend at once; offering a name to the whole family.

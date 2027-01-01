@@ -20,7 +20,10 @@ const text = (v: unknown): string | null => (typeof v === 'string' && v !== '' ?
 const content = (c: Record<string, unknown>) => {
   const code = text(c.marker_code);
   const flag = text(c.flag);
-  return { test: code === null ? null : markerName(code), value: text(c.value_original), unit: text(c.unit_original), marked: flag === null ? null : (FLAGS[flag] ?? flag) };
+  const range = text(c.ref_range_text);
+  return { test: code === null ? text(c.own_test_name) : markerName(code), value: text(c.value_original), unit: text(c.unit_original), marked: flag === null ? null : (FLAGS[flag] ?? flag),
+    // the range is in an entry only when it was changed, or the test is the person's own
+    ...('ref_range_text' in c ? { range } : {}) };
 };
 
 export function correctionEntry(row: ChangeRow, person: string, actor: string | undefined): Record<string, unknown> {

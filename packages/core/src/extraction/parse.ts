@@ -149,7 +149,7 @@ interface Structure {
 }
 interface Tail { flag: string | null; unit: [number, number] | null; range: { a: number; b: number; text: string; low: number | null; high: number | null; reversed?: boolean } | null }
 
-function parseRange(text: string, unitText: string | null): { low: number | null; high: number | null; reversed?: boolean } | null {
+export function parseRange(text: string, unitText: string | null): { low: number | null; high: number | null; reversed?: boolean } | null {
   const t = text.trim();
   // a unit at the end of a range must be the value's own, or the range is not read
   const own = (unit: string | undefined): boolean => unit === undefined || (unitText !== null && foldUnit(unit) === foldUnit(unitText));

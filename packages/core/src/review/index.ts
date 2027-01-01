@@ -5,6 +5,8 @@ export { createAnswerHold } from './held-answer.ts';
 export type { AnswerHold, FlushReason, HoldDeps } from './held-answer.ts';
 export { afterRecheck, allowedUnits, answerPatch, cleanTyped, hasSign, outcomeOf, sameUnit, validateChange } from './answer.ts';
 export type { AnswerBody, ChangeCheck, ChangeFields, ChangeInput, Outcome, ServerAnswer } from './answer.ts';
+export { OWN_NAME_MAX, OWN_RANGE_MAX, OWN_UNIT_MAX, knownTestsNamed, ownTestFields, ownTestOptions, validateOwnTest } from './own-test.ts';
+export type { OwnTestBody, OwnTestCheck, OwnTestFields, OwnTestIssues, OwnTestNow, OwnTestOption } from './own-test.ts';
 export { createReviewApi, toReviewValue } from './api.ts';
 export type { CountsResult as ReviewCountsResult, LoadResult, ReadValueResult, ReviewApi, SignResult } from './api.ts';
 export { REVIEW_LOAD_FAILED_CODE, REVIEW_SAVE_FAILED_CODE, createReview } from './controller.ts';

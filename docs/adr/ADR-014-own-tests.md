@@ -1,0 +1,64 @@
+# ADR-014: A test that is not in our list ("own test")
+
+Status: DRAFT, 1 Jan 2027, built on `feat/own-test-backend` (STORY-125). Author: backend-engineer. The team lead decides; security and the qa-lead review the migration and the one amended test.
+Source: the owner, 1 Jan 2027, after the first real report: "I have no option to add new parameter."
+
+## Context
+- The dictionary has 56 tests; a usual check-up prints 80 to 120. A row whose test is not in it waits for ever: `validateChange` refuses a test the dictionary does not know, and a value with no test is in no chart.
+- `lab_values.marker_code` means "a code of our dictionary". Every reader treats null as "we do not know the test", and an unknown code as "shown as its code, which is never health text".
+
+## Decision
+The name a person types is stored in a **new nullable column, `lab_values.own_test_name`**, and `marker_code` stays null. Never both (a table check, and the guard clears the name when a dictionary test is set).
+
+| | New column (chosen) | `marker_code = 'own:<name>'` (refused) |
+| --- | --- | --- |
+| Meaning | each column means one thing; maps to FHIR `code.text` beside `code.coding` | free health text in a field that code, comments and reviews treat as a harmless code |
+| Installed Android apps | see a value with no test: not drawn, in no chart. Nothing wrong is shown | would draw it: `buildSeries` keeps the first unit seen and **drops the others without a word**, and the title is the raw string |
+| Server auto-accept gate | "no marker" still holds the value | an invented code passes the gate's `no_marker` check |
+| Cost | guard, history, log and erase functions must know the column; one pinned column list changes (amendment) | almost none in SQL; every unknown-code path in the clients needs a special case |
+
+### The rules
+1. **What is stored.** Name as printed (trimmed, NFC, 1 to 100 characters, no control or direction characters, not only invisible ones); value as typed; unit as typed (at most 50, may be empty); printed range as typed (at most 200), with the limits the report parser's own rule reads from it. `unit_normalised` is the typed unit and `value_normalised` the typed number: **no conversion, ever**. The server works the number out from the typed text itself, so the two cannot differ. A sign and a number, and a result in words ("Nil", "2+", "2-4"), are kept without a number, as for listed tests.
+2. **One trend** is one person, the same spelling key of the name, and the same unit key. Name key: NFKC, lower case, micro sign to u, every run of other characters one space; letters of every script stay, and so do `%`, `#` and `+` ("NEUT%" and "NEUT#" are two tests). Unit key: `foldUnit`, except that `m` and `M` stay apart (milli, mega). Two units are two trends with the same name. A spelling that differs makes a second trend: that is the safe side, and `ownTestOptions` offers the names already used.
+3. **Status** comes from the range and flag printed on that report only. No group, no card on Home; a High or Low is counted in Home's "not shown" sentence until a newer result of the same trend is judged.
+4. **The dictionary learns the test later.** Nothing is re-labelled: the old values keep their own name and their own trend. `knownTestsNamed(name)` lets a screen offer the dictionary test when the typed name is one of its names; changing a saved value to it is a correction with a reason.
+5. **The key of an own trend** in `Series.markerCode` is `own:<id of its earliest value>`, never the name: that field goes into element ids, map keys and could reach an address. `seriesName(series)` gives the words, `findSeries(series, key)` finds the trend by the id of any of its values, so a screen that is open survives an older report being added.
+
+### Writing
+One function, `public.save_own_test`, for both a waiting value (becomes `confirmed`, no reason) and one that is in the charts (a reason and the version are needed, as in `correct_reading`). `authenticated` gets **no** new UPDATE grant: the six granted columns are pinned by three tests, and the range would otherwise become writable by PATCH. Same guard, same rights, same 600 an hour limit, same activity entries. Refusals are fixed words, also `invalid_name`, `invalid_unit`, `invalid_range`.
+A signed-in client cannot insert an own name (it is cleared): the app's reading never invents one.
+
+### Reading
+`chart_values` is not changed: its columns are a pinned whitelist, and changing a result type means dropping the function. `public.own_test_names(p_profile)` gives id and name, with the same rights and consent rule; the client asks it only when `chart_values` returned a value with no marker. If that read fails the whole read fails ("Try again"), so own tests never vanish silently; a server that does not have the function yet (404) means there are none.
+
+### Every reader of `marker_code`, checked 1 Jan 2027
+| Reader | Own test |
+| --- | --- |
+| `chart_values`, `trends_counts` | returned and counted with a null marker, as an unmatched value is today; counts stay right |
+| `app.lab_values_review_guard`, `_history`, `_review_effects` | know the name and the range as content: checked, logged, recorded in `before` and `after` |
+| `correct_reading` | setting a dictionary test clears the own name; a null marker keeps it |
+| `app.erase_values` (removal on request) | clears the name too; the history entries are erased as before |
+| auto-accept gate, `recall_auto_accepted` | never apply: an own test is always confirmed by a person |
+| purge of a report, of a person, of an account | the row's rules, unchanged: a confirmed value outlives its report; the name goes with the row |
+| export | `select=*` has it in `lab_values.json`; `corrections.json` names the test |
+| series, trend model, display unit, summary, report list, report counts | handled (STORY-125) |
+| `validateChange`, `allowedUnits`, `checkCorrection`, `testOptions` | dictionary tests only, unchanged; own tests have `validateOwnTest` |
+| duplicate check, search of stored text | do not read `marker_code` |
+
+### States and history
+`pending` to `confirmed` only through a person. `rejected` ("Not a test result") is as today and carries no own name. Nothing goes back to `pending`. A history entry has the keys `own_test_name`, `ref_range_text`, `ref_low`, `ref_high` only when one of them is involved, so the entries of other changes keep their shape.
+
+### Privacy
+The name is health data like the value: in the body of a POST, never in an address, log, activity entry or error. Errors are fixed words and quote nothing. RLS is the row's.
+
+### Installed Android apps (and an open web page)
+They do not ask for the column. An own test is a confirmed value without a test: not in Trends, listed in a report under the text of its row, counted as not drawn. If such an app corrects it to a dictionary test, the server clears the own name. Nothing is lost or mislabelled.
+
+### Safe on the hosted database
+One nullable column with no default (catalogue only), one check added `not valid` and then validated, two triggers and five functions replaced, four functions added. No rewrite, no backfill, no index. `lock_timeout` 5 s: if the table is busy the migration fails cleanly and is run again. **Order: the migration must be live before the web app that asks for the column** (the review's read would answer 400).
+
+## Consequences and open points
+- The same name and unit for blood and urine is one trend unless the person types the sample into the name. The screen should say "as printed, with the sample if the report prints one" (design).
+- A result in words for a test not in the list can be kept (it is listed with its report), but Trends shows no words today.
+- A row the reader did not find at all still cannot be added (STORY-114, out of scope).
+- Two trends of one test, by spelling, can be joined only by correcting a value's name, one by one.

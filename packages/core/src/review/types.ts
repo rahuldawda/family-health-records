@@ -10,6 +10,8 @@ export interface ReviewValue {
   bbox: number[] | null;
   rawText: string;
   markerCode: string | null;
+  /** STORY-125: the test as printed, when the dictionary has none. Never with a `markerCode`. */
+  ownTestName?: string | null;
   valueOriginal: string | null;
   unitOriginal: string | null;
   valueNormalised: number | null;

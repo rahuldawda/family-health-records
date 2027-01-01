@@ -4,6 +4,7 @@
 import { apiFetch } from '../api-fetch.ts';
 import type { BackendOptions } from '../backend-api.ts';
 import type { AnswerBody, ServerAnswer } from './answer.ts';
+import type { OwnTestBody } from './own-test.ts';
 import type { ReviewDoc, ReviewValue, ValueStatus } from './types.ts';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -14,14 +15,14 @@ const strOrNull = (v: unknown): string | null => (typeof v === 'string' ? v : nu
 const numOrNull = (v: unknown): number | null => { const n = typeof v === 'number' ? v : typeof v === 'string' && v.trim() !== '' ? Number(v) : Number.NaN; return Number.isFinite(n) ? n : null; };
 const STATUSES = new Set<string>(['pending', 'auto_accepted', 'confirmed', 'rejected']);
 
-const COLUMNS = 'id,document_id,profile_id,page_no,bbox,raw_text,marker_code,value_original,unit_original,value_normalised,unit_normalised,ref_range_text,ref_low,ref_high,flag,origin,verification_status';
+const COLUMNS = 'id,document_id,profile_id,page_no,bbox,raw_text,marker_code,own_test_name,value_original,unit_original,value_normalised,unit_normalised,ref_range_text,ref_low,ref_high,flag,origin,verification_status';
 
 export function toReviewValue(x: unknown): ReviewValue | null {
   if (!isRecord(x) || typeof x.id !== 'string' || typeof x.profile_id !== 'string' || typeof x.verification_status !== 'string' || !STATUSES.has(x.verification_status)) return null;
   const bbox = Array.isArray(x.bbox) && x.bbox.length === 4 && x.bbox.every((n) => typeof n === 'number' && Number.isFinite(n)) ? (x.bbox as number[]) : null;
   return {
     id: x.id, documentId: strOrNull(x.document_id), profileId: x.profile_id, pageNo: typeof x.page_no === 'number' ? x.page_no : null, bbox,
-    rawText: typeof x.raw_text === 'string' ? x.raw_text : '', markerCode: strOrNull(x.marker_code), valueOriginal: strOrNull(x.value_original), unitOriginal: strOrNull(x.unit_original),
+    rawText: typeof x.raw_text === 'string' ? x.raw_text : '', markerCode: strOrNull(x.marker_code), ownTestName: strOrNull(x.own_test_name), valueOriginal: strOrNull(x.value_original), unitOriginal: strOrNull(x.unit_original),
     valueNormalised: numOrNull(x.value_normalised), unitNormalised: strOrNull(x.unit_normalised), refRangeText: strOrNull(x.ref_range_text), refLow: numOrNull(x.ref_low), refHigh: numOrNull(x.ref_high),
     flag: strOrNull(x.flag), origin: typeof x.origin === 'string' ? x.origin : 'parser', status: x.verification_status as ValueStatus,
   };
@@ -136,6 +137,29 @@ export function createReviewApi(o: BackendOptions) {
       if (message === 'rate_limited') return { ok: false, kind: 'rate_limited' };
       if (res.status === 401 || res.status === 403 || code === '42501') return { ok: false, kind: 'not_allowed' };
       return { ok: false, kind: 'server' };
+    },
+
+    /** STORY-125: one POST of `save_own_test` for a waiting value: it is saved as checked, under the name on the paper. What was typed is in the body only; the answers are those of `answer`. */
+    async saveOwnTest(token: string, valueId: string, body: OwnTestBody, opts?: { timeoutMs?: number }): Promise<ServerAnswer> {
+      if (!UUID.test(valueId)) return { ok: false, kind: 'server' };
+      const ctl = typeof AbortController === 'function' ? new AbortController() : null;
+      const timer = ctl && opts?.timeoutMs ? setTimeout(() => ctl.abort(), opts.timeoutMs) : null;
+      let res: Response;
+      try {
+        res = await doFetch(`${base}/rest/v1/rpc/save_own_test`, {
+          method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer', body: JSON.stringify({ p_value_id: valueId, p_expected_version: null, ...body }), ...(ctl ? { signal: ctl.signal } : {}),
+          headers: { ...auth(token), 'content-type': 'application/json' },
+        });
+      } catch { return { ok: false, kind: 'network' }; } finally { if (timer) clearTimeout(timer); }
+      let json: unknown = null;
+      try { json = await res.json(); } catch { /* an empty body */ }
+      if (res.ok) return typeof json === 'number' ? { ok: true } : { ok: false, kind: 'server' };
+      const message = isRecord(json) && typeof json.message === 'string' ? json.message : '';
+      // without a version, "changed meanwhile" means that the value is no longer waiting
+      if (message === 'changed_meanwhile' || message === 'reason_required' || message === 'invalid_transition') return { ok: false, kind: 'invalid_transition' };
+      if (message === 'invalid_name' || message === 'invalid_unit' || message === 'invalid_range' || message === 'invalid_value') return { ok: false, kind: 'invalid_value' };
+      if (message === 'rate_limited') return { ok: false, kind: 'rate_limited' };
+      return { ok: false, kind: res.status === 401 || res.status === 403 || message === 'not_allowed' ? 'not_allowed' : 'server' };
     },
 
     /** One signed link for a stored report (one `view` entry in Activity). Used once, right away, never stored. */
