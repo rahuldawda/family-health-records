@@ -43,20 +43,21 @@ const basic = (id, key) => `Basic ${Buffer.from(`${id}:${key}`).toString('base64
 async function answer(res, what) {
   const body = await res.json().catch(() => ({}));
   if (res.ok) return body;
-  throw new Stop(`Backblaze refused to ${what} (${/^[a-z0-9_]{1,60}$/.test(body.code) ? body.code : res.status}). Send the team lead this line. Running this again is safe.`);
+  throw new Stop(`Backblaze refused to ${what} (${typeof body.code === 'string' && /^[a-z0-9_]{1,60}$/.test(body.code) ? body.code : res.status}). Send the team lead this line. Running this again is safe.`);
 }
 
 /** @param io { fetch, gh(args, input) -> { ok, out }, copy(text) -> boolean, clear() -> boolean, ask(question, { hidden }) -> text, say(text), wait(ms), random() } */
 export async function setUp(io) {
   let started = false;
-  try { await work(io, () => { started = true; }); } finally {
-    if (started) {
-      const cleared = io.clear();
-      io.say(`\n${cleared ? 'The clipboard is empty again.' : 'The clipboard could not be emptied: copy any other word now.'} Two last things, so that no key stays around:
+  try { await work(io, () => { started = true; }); } finally { if (started) leave(io); }
+}
+
+/** The end of every run that may have seen a key, also a stopped one. */
+export function leave(io) {
+  const cleared = io.clear();
+  io.say(`\n${cleared ? 'The clipboard is empty again.' : 'The clipboard could not be emptied: copy any other word now.'} Two last things, so that no key stays around:
   1. Press the Windows key + V. If a list opens, click "Clear all".
   2. On the Backblaze page "Application Keys", click "Generate New Master Application Key" once more, and do not copy the new one. That ends the key you pasted here. The app's own keys keep working.`);
-    }
-  }
 }
 
 const yesOrNo = async (io, question) => {
@@ -156,11 +157,13 @@ async function webRule(io, url) {
 
 function ask(question, { hidden }) {
   return new Promise((resolve, reject) => {
-    let quiet = false;
+    let quiet = false, answered = false;
     const output = new Writable({ write(chunk, _, done) { if (!quiet) process.stdout.write(chunk); done(); } });
     const rl = createInterface({ input: process.stdin, output, terminal: process.stdin.isTTY });
-    rl.on('SIGINT', () => { rl.close(); reject(new Stop('Stopped. Running this again is safe.')); });
-    rl.question(question, (text) => { rl.close(); if (hidden) process.stdout.write('\n'); resolve(text); });
+    // Ctrl+C, and Ctrl+D or a closed input
+    rl.on('SIGINT', () => rl.close());
+    rl.on('close', () => { if (!answered) reject(new Stop('Stopped. Running this again is safe.')); });
+    rl.question(question, (text) => { answered = true; rl.close(); if (hidden) process.stdout.write('\n'); resolve(text); });
     quiet = hidden;
   });
 }
@@ -190,6 +193,8 @@ if (import.meta.main ?? process.argv[1]?.endsWith('backblaze.mjs')) {
   try {
     // without a real terminal the window itself may show what is typed
     if (!process.stdin.isTTY) throw new Stop('Please run this in PowerShell, typed by hand.');
+    // Ctrl+C while Backblaze or GitHub is answering, when no question is open
+    process.once('SIGINT', () => { leave(io); console.error('\n✖ Stopped. Running this again is safe.'); process.exit(1); });
     await setUp(io);
   } catch (e) {
     console.error(`\n✖ ${e instanceof Stop ? e.message : `Something unexpected happened (${e?.name}). Send the team lead this line.`}`);

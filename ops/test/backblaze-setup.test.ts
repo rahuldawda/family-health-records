@@ -151,6 +151,12 @@ describe('the Backblaze helper', () => {
     expect(w.said.join('\n')).not.toContain('SECRET');
   });
 
+  it('an answer without a code gives the HTTP status', async () => {
+    const w = world();
+    w.io.fetch = async () => new Response('busy', { status: 503 });
+    await expect(setUp(w.io)).rejects.toThrow(/refused to sign in \(503\)/);
+  });
+
   it('says so when Backblaze does not answer the web app', async () => {
     const w = world({ rule: false });
     await setUp(w.io);
