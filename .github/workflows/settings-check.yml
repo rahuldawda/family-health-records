@@ -47,13 +47,13 @@ jobs:
           CHECK_CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID == '' && 'missing' || !contains(vars.CLOUDFLARE_ACCOUNT_ID, '/') && !contains(vars.CLOUDFLARE_ACCOUNT_ID, '.') && !contains(vars.CLOUDFLARE_ACCOUNT_ID, ' ') && 'set' || 'format' }}
           CHECK_B2_S3_ENDPOINT: ${{ vars.B2_S3_ENDPOINT == '' && 'missing' || startsWith(vars.B2_S3_ENDPOINT, 'https://s3.eu-') && endsWith(vars.B2_S3_ENDPOINT, '.backblazeb2.com') && !contains(vars.B2_S3_ENDPOINT, ' ') && 'set' || 'format' }}
           CHECK_B2_REGION: ${{ vars.B2_REGION == '' && 'missing' || vars.B2_S3_ENDPOINT == format('https://s3.{0}.backblazeb2.com', vars.B2_REGION) && !contains(vars.B2_REGION, ' ') && 'set' || 'format' }}
-          CHECK_B2_BACKUP_BUCKET: ${{ vars.B2_BACKUP_BUCKET == '' && 'missing' || vars.B2_BACKUP_BUCKET == 'db-backups' && 'set' || 'format' }}
+          CHECK_B2_BACKUP_BUCKET: ${{ vars.B2_BACKUP_BUCKET == '' && 'missing' || startsWith(vars.B2_BACKUP_BUCKET, 'fhr-db-backups-') && 'set' || 'format' }}
+          CHECK_B2_DOCS_BUCKET: ${{ vars.B2_DOCS_BUCKET == '' && 'missing' || startsWith(vars.B2_DOCS_BUCKET, 'fhr-documents-overflow-') && 'set' || 'format' }}
           CHECK_BACKUP_AGE_RECIPIENTS: ${{ vars.BACKUP_AGE_RECIPIENTS == '' && 'missing' || startsWith(vars.BACKUP_AGE_RECIPIENTS, 'age1') && !contains(vars.BACKUP_AGE_RECIPIENTS, 'SECRET') && !contains(vars.BACKUP_AGE_RECIPIENTS, ' ') && 'set' || 'format' }}
           CHECK_VITE_STORAGE_ORIGINS: ${{ vars.VITE_STORAGE_ORIGINS == '' && 'missing' || contains(vars.VITE_STORAGE_ORIGINS, format('https://{0}.r2.cloudflarestorage.com', vars.CLOUDFLARE_ACCOUNT_ID)) && contains(vars.VITE_STORAGE_ORIGINS, vars.B2_S3_ENDPOINT) && !contains(vars.VITE_STORAGE_ORIGINS, '.com/') && 'set' || 'format' }}
           CHECK_ANDROID_APP_LINK_CERT_SHA256: ${{ vars.ANDROID_APP_LINK_CERT_SHA256 != '' && 'set' || 'missing' }}
           CHECK_R2_ACCOUNT_ID: ${{ vars.R2_ACCOUNT_ID != '' && 'set' || 'missing' }}
           CHECK_R2_BUCKET: ${{ vars.R2_BUCKET != '' && 'set' || 'missing' }}
-          CHECK_B2_DOCS_BUCKET: ${{ vars.B2_DOCS_BUCKET != '' && 'set' || 'missing' }}
           CHECK_R2_PUBLIC_BASE_URL: ${{ vars.R2_PUBLIC_BASE_URL != '' && 'set' || 'missing' }}
           CHECK_PRIVACY_CONTACT_NAME: ${{ secrets.PRIVACY_CONTACT_NAME != '' && 'set' || 'missing' }}
           CHECK_PRIVACY_CONTACT_EMAIL: ${{ secrets.PRIVACY_CONTACT_EMAIL != '' && 'set' || 'missing' }}
@@ -100,13 +100,13 @@ jobs:
           CHECK_CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID == '' && 'missing' || !contains(vars.CLOUDFLARE_ACCOUNT_ID, '/') && !contains(vars.CLOUDFLARE_ACCOUNT_ID, '.') && !contains(vars.CLOUDFLARE_ACCOUNT_ID, ' ') && 'set' || 'format' }}
           CHECK_B2_S3_ENDPOINT: ${{ vars.B2_S3_ENDPOINT == '' && 'missing' || startsWith(vars.B2_S3_ENDPOINT, 'https://s3.eu-') && endsWith(vars.B2_S3_ENDPOINT, '.backblazeb2.com') && !contains(vars.B2_S3_ENDPOINT, ' ') && 'set' || 'format' }}
           CHECK_B2_REGION: ${{ vars.B2_REGION == '' && 'missing' || vars.B2_S3_ENDPOINT == format('https://s3.{0}.backblazeb2.com', vars.B2_REGION) && !contains(vars.B2_REGION, ' ') && 'set' || 'format' }}
-          CHECK_B2_BACKUP_BUCKET: ${{ vars.B2_BACKUP_BUCKET == '' && 'missing' || vars.B2_BACKUP_BUCKET == 'db-backups' && 'set' || 'format' }}
+          CHECK_B2_BACKUP_BUCKET: ${{ vars.B2_BACKUP_BUCKET == '' && 'missing' || startsWith(vars.B2_BACKUP_BUCKET, 'fhr-db-backups-') && 'set' || 'format' }}
+          CHECK_B2_DOCS_BUCKET: ${{ vars.B2_DOCS_BUCKET == '' && 'missing' || startsWith(vars.B2_DOCS_BUCKET, 'fhr-documents-overflow-') && 'set' || 'format' }}
           CHECK_BACKUP_AGE_RECIPIENTS: ${{ vars.BACKUP_AGE_RECIPIENTS == '' && 'missing' || startsWith(vars.BACKUP_AGE_RECIPIENTS, 'age1') && !contains(vars.BACKUP_AGE_RECIPIENTS, 'SECRET') && !contains(vars.BACKUP_AGE_RECIPIENTS, ' ') && 'set' || 'format' }}
           CHECK_VITE_STORAGE_ORIGINS: ${{ vars.VITE_STORAGE_ORIGINS == '' && 'missing' || contains(vars.VITE_STORAGE_ORIGINS, format('https://{0}.r2.cloudflarestorage.com', vars.CLOUDFLARE_ACCOUNT_ID)) && contains(vars.VITE_STORAGE_ORIGINS, vars.B2_S3_ENDPOINT) && !contains(vars.VITE_STORAGE_ORIGINS, '.com/') && 'set' || 'format' }}
           CHECK_ANDROID_APP_LINK_CERT_SHA256: ${{ vars.ANDROID_APP_LINK_CERT_SHA256 != '' && 'set' || 'missing' }}
           CHECK_R2_ACCOUNT_ID: ${{ vars.R2_ACCOUNT_ID != '' && 'set' || 'missing' }}
           CHECK_R2_BUCKET: ${{ vars.R2_BUCKET != '' && 'set' || 'missing' }}
-          CHECK_B2_DOCS_BUCKET: ${{ vars.B2_DOCS_BUCKET != '' && 'set' || 'missing' }}
           CHECK_R2_PUBLIC_BASE_URL: ${{ vars.R2_PUBLIC_BASE_URL != '' && 'set' || 'missing' }}
           CHECK_PRIVACY_CONTACT_NAME: ${{ secrets.PRIVACY_CONTACT_NAME != '' && 'set' || 'missing' }}
           CHECK_PRIVACY_CONTACT_EMAIL: ${{ secrets.PRIVACY_CONTACT_EMAIL != '' && 'set' || 'missing' }}
@@ -154,13 +154,13 @@ jobs:
           CHECK_CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID == '' && 'missing' || !contains(vars.CLOUDFLARE_ACCOUNT_ID, '/') && !contains(vars.CLOUDFLARE_ACCOUNT_ID, '.') && !contains(vars.CLOUDFLARE_ACCOUNT_ID, ' ') && 'set' || 'format' }}
           CHECK_B2_S3_ENDPOINT: ${{ vars.B2_S3_ENDPOINT == '' && 'missing' || startsWith(vars.B2_S3_ENDPOINT, 'https://s3.eu-') && endsWith(vars.B2_S3_ENDPOINT, '.backblazeb2.com') && !contains(vars.B2_S3_ENDPOINT, ' ') && 'set' || 'format' }}
           CHECK_B2_REGION: ${{ vars.B2_REGION == '' && 'missing' || vars.B2_S3_ENDPOINT == format('https://s3.{0}.backblazeb2.com', vars.B2_REGION) && !contains(vars.B2_REGION, ' ') && 'set' || 'format' }}
-          CHECK_B2_BACKUP_BUCKET: ${{ vars.B2_BACKUP_BUCKET == '' && 'missing' || vars.B2_BACKUP_BUCKET == 'db-backups' && 'set' || 'format' }}
+          CHECK_B2_BACKUP_BUCKET: ${{ vars.B2_BACKUP_BUCKET == '' && 'missing' || startsWith(vars.B2_BACKUP_BUCKET, 'fhr-db-backups-') && 'set' || 'format' }}
+          CHECK_B2_DOCS_BUCKET: ${{ vars.B2_DOCS_BUCKET == '' && 'missing' || startsWith(vars.B2_DOCS_BUCKET, 'fhr-documents-overflow-') && 'set' || 'format' }}
           CHECK_BACKUP_AGE_RECIPIENTS: ${{ vars.BACKUP_AGE_RECIPIENTS == '' && 'missing' || startsWith(vars.BACKUP_AGE_RECIPIENTS, 'age1') && !contains(vars.BACKUP_AGE_RECIPIENTS, 'SECRET') && !contains(vars.BACKUP_AGE_RECIPIENTS, ' ') && 'set' || 'format' }}
           CHECK_VITE_STORAGE_ORIGINS: ${{ vars.VITE_STORAGE_ORIGINS == '' && 'missing' || contains(vars.VITE_STORAGE_ORIGINS, format('https://{0}.r2.cloudflarestorage.com', vars.CLOUDFLARE_ACCOUNT_ID)) && contains(vars.VITE_STORAGE_ORIGINS, vars.B2_S3_ENDPOINT) && !contains(vars.VITE_STORAGE_ORIGINS, '.com/') && 'set' || 'format' }}
           CHECK_ANDROID_APP_LINK_CERT_SHA256: ${{ vars.ANDROID_APP_LINK_CERT_SHA256 != '' && 'set' || 'missing' }}
           CHECK_R2_ACCOUNT_ID: ${{ vars.R2_ACCOUNT_ID != '' && 'set' || 'missing' }}
           CHECK_R2_BUCKET: ${{ vars.R2_BUCKET != '' && 'set' || 'missing' }}
-          CHECK_B2_DOCS_BUCKET: ${{ vars.B2_DOCS_BUCKET != '' && 'set' || 'missing' }}
           CHECK_R2_PUBLIC_BASE_URL: ${{ vars.R2_PUBLIC_BASE_URL != '' && 'set' || 'missing' }}
           CHECK_PRIVACY_CONTACT_NAME: ${{ secrets.PRIVACY_CONTACT_NAME != '' && 'set' || 'missing' }}
           CHECK_PRIVACY_CONTACT_EMAIL: ${{ secrets.PRIVACY_CONTACT_EMAIL != '' && 'set' || 'missing' }}

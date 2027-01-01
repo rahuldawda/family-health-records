@@ -14,7 +14,8 @@ export const VARIABLES = {
   CLOUDFLARE_ACCOUNT_ID: 'the Account ID alone, without spaces or an address',
   B2_S3_ENDPOINT: 'https://s3.<region>.backblazeb2.com, a European region, without a slash at the end',
   B2_REGION: 'the region part of B2_S3_ENDPOINT, such as eu-central-003',
-  B2_BACKUP_BUCKET: 'db-backups',
+  B2_BACKUP_BUCKET: 'the bucket fhr-db-backups-..., set by the Backblaze helper (group 2)',
+  B2_DOCS_BUCKET: 'the bucket fhr-documents-overflow-..., set by the Backblaze helper (group 2)',
   BACKUP_AGE_RECIPIENTS: 'the public line that starts with age1, never the one with SECRET in it',
   VITE_STORAGE_ORIGINS: 'https://<account id>.r2.cloudflarestorage.com, one space, then the same text as B2_S3_ENDPOINT',
 };
@@ -29,7 +30,7 @@ export const SIGNING = ['ANDROID_KEYSTORE_BASE64', 'ANDROID_KEYSTORE_PASSWORD', 
 /** Not needed yet (group 7). */
 export const LATER = ['ANDROID_APP_LINK_CERT_SHA256'];
 /** Must stay unset (group 6 step 6): an R2 read key could download every report. */
-export const UNSET = { R2_ACCOUNT_ID: 'variable', R2_BUCKET: 'variable', B2_DOCS_BUCKET: 'variable', R2_PUBLIC_BASE_URL: 'variable', R2_USAGE_ACCESS_KEY_ID: 'secret', R2_USAGE_SECRET_ACCESS_KEY: 'secret' };
+export const UNSET = { R2_ACCOUNT_ID: 'variable', R2_BUCKET: 'variable', R2_PUBLIC_BASE_URL: 'variable', R2_USAGE_ACCESS_KEY_ID: 'secret', R2_USAGE_SECRET_ACCESS_KEY: 'secret' };
 const ALL = [...Object.keys(VARIABLES), ...Object.keys(SECRETS), ...LATER, ...Object.keys(UNSET)];
 export const SCOPES = ['repository', 'ops', 'production'];
 

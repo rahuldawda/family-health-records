@@ -74,7 +74,7 @@ screen looks different, tell the team lead what you see.
 
 ## 7. Cloudflare R2 and Backblaze B2 buckets, keys and CORS
 Free-tier amounts: **check at https://developers.cloudflare.com/r2/pricing/ and https://www.backblaze.com/cloud-storage/pricing** (ADR-004 quoted 10 GB on each on 19 Dec 2026; not re-read today). Do not add a paid feature. Card on file is allowed with billing alerts (owner decision); set the alerts if the provider offers them.
-- **R2 (documents):** R2 object storage, create bucket `fhr-documents`, location hint **Western Europe** (a hint, not a guarantee; do **not** choose "Specify jurisdiction", the app cannot reach such a bucket), public access OFF (no r2.dev URL). Manage API tokens, Create, **Object Read & Write**, this bucket only; copy the key id and secret straight away. Account ID is on the R2 overview. Goes into step 4 only.
+- **R2 (documents):** R2 object storage, create bucket `fhr-documents-eu`, location hint **Western Europe** (a hint, not a guarantee; do **not** choose "Specify jurisdiction", the app cannot reach such a bucket), public access OFF (no r2.dev URL). Manage API tokens, Create, **Object Read & Write**, this bucket only; copy the key id and secret straight away. Account ID is on the R2 overview. Goes into step 4 only.
 - **B2 region:** choose a **European** region when the account is created (it cannot be changed later); a region starting `us-` is wrong.
 - **B2 (overflow documents):** create bucket `documents-overflow`, Private, default encryption on. Application Keys, new key, this bucket only, Read and Write; copy both values. **Then set the bucket to "Keep only the last version of the file"** (Lifecycle Settings), or deleted reports stay there; steps and warning in docs/OWNER_SETUP.md, "Backblaze: keep only the last version". Never put a number in `daysFromUploadingToHiding` on this bucket: it would delete live reports. Endpoint (`s3.<region>.backblazeb2.com`) and region are on the bucket page. Goes into step 4 only.
 - **B2 (backups):** create bucket `db-backups`, Private, default encryption on. Make the narrow keys (backup: `listFiles,writeFiles` on `db-backups`; usage: `listFiles` only, on both B2 buckets; tombstones: `writeFiles` on `db-backups` under `tombstones/`) and the **two** lifecycle rules (`db-`: hide 5 days after upload, delete 1 day after hiding; `tombstones/`: hide after 30, delete 1 after) with the `b2` command lines in docs/OWNER_RELEASE_SETUP.md group 2. One rule with an empty prefix would delete the deletion markers after 6 days.
@@ -82,13 +82,13 @@ Free-tier amounts: **check at https://developers.cloudflare.com/r2/pricing/ and 
 - **Then:** the functions presign 300-second links; R2 is used until about 9 GB, then B2 (ADR-004).
 - **Check:** from the web app, upload a small synthetic PDF and open it. A browser console message "blocked by CORS policy" means the origin or header in the rule does not match. Both document buckets show no public URL.
 
-**Record the actual regions here when you create the buckets** (the privacy text says "outside India, in Europe" for both; if either is elsewhere, tell the team lead before the text is published): R2 bucket region: ______; B2 bucket region: ______; date: ______.
+**Record the actual regions here when you create the buckets** (the privacy text says "outside India, in Europe" for both; if either is elsewhere, tell the team lead before the text is published): R2 bucket region: Western Europe, read from its Settings page by the owner on 1 Jan 2027 (`fhr-documents-eu`; the first bucket, `fhr-documents`, was made in Asia-Pacific on 19 Dec 2026 and is not used: a bucket keeps its place, and Cloudflare gives a bucket made again under the same name the old place, https://developers.cloudflare.com/r2/reference/data-location/, 1 Jan 2027); B2 bucket region: ______; date: ______.
 
 ## 8. GitHub repository variables and secrets (exact names)
 Add with Settings, Secrets and variables, Actions, or `gh variable set NAME` / `gh secret set NAME --env <env>` (each prompts for the value, hidden). Variables are **repository** variables, not environment variables (the jobs' `if:` reads them before the environment attaches).
 
 **Repository variables read by workflows today:**
-`SUPABASE_URL`, `SUPABASE_PROJECT_REF`, `SUPABASE_PUBLISHABLE_KEY`, `B2_S3_ENDPOINT` (with `https://`), `B2_REGION`, `B2_BACKUP_BUCKET`, `BACKUP_AGE_RECIPIENTS`. Only the daily usage check reads `R2_ACCOUNT_ID`, `R2_BUCKET`, `B2_DOCS_BUCKET` and the optional `R2_PUBLIC_BASE_URL`: **do not set these yet** (below).
+`SUPABASE_URL`, `SUPABASE_PROJECT_REF`, `SUPABASE_PUBLISHABLE_KEY`, `B2_S3_ENDPOINT` (with `https://`), `B2_REGION`, `B2_BACKUP_BUCKET`, `B2_DOCS_BUCKET`, `BACKUP_AGE_RECIPIENTS` (the Backblaze ones come from `node ops/setup/backblaze.mjs`). Only the daily usage check reads `R2_ACCOUNT_ID`, `R2_BUCKET` and the optional `R2_PUBLIC_BASE_URL`: **do not set these yet** (below).
 **Read by `deploy-web.yml` and `release.yml`:** `GOOGLE_WEB_CLIENT_ID`, `CLOUDFLARE_ACCOUNT_ID`, `PAGES_PROJECT_NAME`, `VITE_STORAGE_ORIGINS`, `WEB_ORIGIN` (new name: the https address of the web app, also baked into the Android app; the same text as the function secret `WEB_ORIGIN`). `deploy-web.yml` also reads `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`; `release.yml` reads those two, `WEB_ORIGIN` and `GOOGLE_WEB_CLIENT_ID`.
 
 **Repository secrets, read by `deploy-web.yml` and `release.yml`:** `PRIVACY_CONTACT_NAME`, `PRIVACY_CONTACT_EMAIL` (your grievance contact, OD-029; secrets so that the public build logs mask them). **Anyone on the internet can read both in the web app and the APK, from the moment the build runs, before you approve the deploy, and a copied APK keeps them. Use an address you are happy to publish.** Both workflows stop and name any value that is missing.
@@ -188,7 +188,7 @@ Status on 22 Dec 2026 (checked by `node backend/supabase/scripts/publish-consent
 - [ ] 4 Edge Function secrets set (table above)
 - [ ] 5 deploy-backend green and approved from `main`
 - [ ] 6 Pages project and web address, token and variables (deploy-web.yml)
-- [ ] 7 R2 `fhr-documents`, B2 `documents-overflow`, B2 `db-backups`, CORS on both document buckets
+- [ ] 7 R2 `fhr-documents-eu`, B2 `documents-overflow`, B2 `db-backups`, CORS on both document buckets
 - [ ] 8 variables and secrets by exact name
 - [ ] 9 keep-alive green; backup key and first backup before real data; watchdog recommended
 - [ ] 10 release key made and stored offline; release.yml run, draft published by you

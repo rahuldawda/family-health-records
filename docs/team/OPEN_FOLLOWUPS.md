@@ -7,6 +7,7 @@ and the team lead's working notes when the project moved to new models. Rows tha
 
 | Item | Area | PR or story |
 | --- | --- | --- |
+| `ops/bucket-private.ts`, `hidden-versions.ts`, `usage.ts`, `backup.sh`, `check-stored-dump.ts` and `restore.ts` fall back to the bucket names `documents-overflow` and `db-backups` when a variable is empty; those could be a stranger's buckets. Make the variable required (the tests pin the fallback: qa-lead). `settings-check` already asks for both variables | ops | security review L5, 1 Jan |
 | A9 Info items: pin "HEAD gives 200 and an empty body" in the STORY-010 int test; the protected STORY-009 request test is named "is not cached" but does not check `cache` (needs an amendment); add "PostgREST echoes query values in its errors" to the THREAT_MODEL S5-A6 R6 note. | security | #121 (merged) |
 | The hosted Postgres log can keep DETAIL text of a failed statement for service-role calls; how long is an open threat-model item. (That the apps never read PostgREST `details` or `hint` is a lint rule since 31 Dec 2026: `eslint.config.mjs`, STORY-096.) | security | #102 S5-A10 |
 | Accepted rows do not record which thresholds version accepted them, so a wrong floor cannot be demoted selectively and old sideloaded APKs cannot be told apart. Mostly covered since 20261222111000: `app.auto_accepted` keeps the time and `recall_auto_accepted` sends the values of a period (and one test) back to be checked. A version would only narrow a recall. v1.1. | backend | #120 (merged) |
