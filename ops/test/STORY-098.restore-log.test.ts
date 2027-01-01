@@ -22,7 +22,10 @@ describe('STORY-098 the restore test keeps rows out of the public log', () => {
     expect(r.stdout).toBe('PASS\n');
     const calls = readFileSync(seen, 'utf8').trim().split('\n').map((l) => { const [program, options, ...args] = l.split('|'); return { program, options: options!, args: args.join('|') }; });
     const onTarget = calls.filter((c) => c.args.includes(TARGET)), onSource = calls.filter((c) => c.args.includes(SOURCE));
-    expect(onTarget.map((c) => c.program).sort()).toEqual(['pg_restore', 'psql', 'psql', 'psql']);
+    // the server's own background work is quiet too, before the first row arrives: the options of a session do not reach autovacuum
+    expect(onTarget[0]!.args).toContain("alter system set log_min_messages = 'panic'");
+    expect(onTarget[1]!.args).toContain('pg_reload_conf()');
+    expect(onTarget.map((c) => c.program)).toEqual(['psql', 'psql', 'psql', 'pg_restore', 'psql', 'psql']);
     for (const c of onTarget) for (const s of ['log_min_messages=panic', 'log_min_error_statement=panic', 'log_statement=none', 'log_min_duration_statement=-1']) expect(c.options).toContain(`-c ${s}`);
     expect(onSource.map((c) => c.options)).toEqual(['', '']);
   });

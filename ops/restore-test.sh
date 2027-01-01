@@ -82,6 +82,9 @@ printf 'commit;\n\\q\n' >&"$source_in"
 # The workflow prints the target server's own log into the public job log. By default that server writes a row that fails a check, and the statement, into it: real data. So it logs nothing for these sessions.
 quiet='-c log_min_messages=panic -c log_min_error_statement=panic -c log_statement=none -c log_min_duration_statement=-1'
 sql() { PGOPTIONS="$quiet" psql "$target" -X -q -t -A -v ON_ERROR_STOP=1 -c "$1"; }
+# The same for the server's own background work (autovacuum), which these options do not reach.
+sql "/* fhr:quiet-server */ alter system set log_min_messages = 'panic'" > /dev/null || fail
+sql '/* fhr:quiet-server */ select pg_reload_conf()' > /dev/null || fail
 
 # Roles that policies and grants in a Supabase dump refer to (a no-op where they already exist).
 sql "/* fhr:bootstrap-roles */ do \$\$ declare r text; begin
