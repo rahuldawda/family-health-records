@@ -175,7 +175,7 @@ export function TrendsPage(p: TrendsPageProps) {
     ? <section className="calm-content trends" ref={sizeRef}>{p.notices}{content}</section>
     : <>{header}<main className="page trends" ref={sizeRef}>{content}</main></>);
 
-  const top = p.laptop ? <PageTop testId="trends-title" title={t('trends.title')}>{p.choice ? <PersonBar choice={p.choice} tab="trends" online={p.online} part="button" place="beside" /> : null}</PageTop> : null;
+  const top = p.laptop ? <PageTop large testId="trends-title" title={t('trends.title')}>{p.choice ? <PersonBar choice={p.choice} tab="trends" online={p.online} part="button" place="beside" /> : null}</PageTop> : null;
   const notices = p.laptop && p.choice ? <PersonBar choice={p.choice} tab="trends" online={p.online} part="notices" /> : null;
   if (p.laptop && p.choice && pc?.status === 'error') return wrap(<>{top}<div className="look-page"><PersonLoadState choice={p.choice} online={p.online} /></div></>);
   if (p.choice && pc?.status === 'error') {

@@ -51,7 +51,7 @@ export function useLaptop(): boolean {
   return wide && !sideways;
 }
 
-/** Sets `data-compact` on the page while `on`: compact.css then gives the smaller sizes and the full width. */
-export function useCompactPages(on: boolean): void {
-  useLayoutEffect(() => { document.documentElement.toggleAttribute('data-compact', on); }, [on]);
+/** Sets `data-compact` on the page while `on`: compact.css then gives the smaller sizes and the full width. On a phone in the Standard look it is `data-phone`, for phone.css (STORY-133). */
+export function useCompactPages(on: boolean, phone = false): void {
+  useLayoutEffect(() => { document.documentElement.toggleAttribute('data-compact', on); document.documentElement.toggleAttribute('data-phone', phone); }, [on, phone]);
 }

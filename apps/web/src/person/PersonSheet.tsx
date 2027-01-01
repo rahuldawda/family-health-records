@@ -18,6 +18,8 @@ export interface PersonSheetProps {
   onPickEveryone?: () => void;
   onClose: () => void;
   onRetry?: () => void;
+  /** Settings and Activity under the people (on a phone in the Standard look, STORY-133). */
+  onAccount?: ((to: 'settings' | 'activity') => void) | undefined;
 }
 
 const initialsOf = (name: string): string => {
@@ -156,6 +158,12 @@ export function PersonSheet(p: PersonSheetProps) {
               </li>
             );
           })}
+        </ul>
+      ) : null}
+      {p.onAccount ? (
+        <ul className="look-lines whose-account">
+          <li><button type="button" className="look-line-row" data-testid="whose-settings" onClick={() => p.onAccount!('settings')}><Icon name="settings" /><span>{t('home.settings')}</span><Icon name="chevron-right" small /></button></li>
+          <li><button type="button" className="look-line-row" data-testid="whose-activity" onClick={() => p.onAccount!('activity')}><Icon name="history" /><span>{t('nav.activity')}</span><Icon name="chevron-right" small /></button></li>
         </ul>
       ) : null}
     </dialog>

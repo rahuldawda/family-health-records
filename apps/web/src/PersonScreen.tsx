@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { PageTitle } from './Heading.tsx';
+import { PersonWayRows } from './look/PersonWays.tsx';
 import { indiaDate, indiaDateTime } from './indiaDate.ts';
 
 export interface PersonScreenProps {
@@ -19,6 +20,8 @@ export interface PersonScreenProps {
   onWithdraw: () => void;
   onUndo: () => void;
   onRetry: () => void;
+  /** On a phone in the Standard look (STORY-133): the ways to this person's results, reports and emergency card. */
+  onShow?: ((what: 'home' | 'reports' | 'emergency') => void) | undefined;
 }
 
 /** FS-5 Person page, the minimal slice 4 build (STORY-101): the name, age, relationship and sign-in chip, the waiting banner, and either the Withdraw consent row or the withdrawn banner with Undo. */
@@ -48,6 +51,7 @@ export function PersonScreen(p: PersonScreenProps) {
           {rel ? <p data-testid="person-relationship">{t('family.person.relationship', { value: rel })}</p> : null}
           <p><span className="chip" data-testid="person-chip">{x.hasLogin ? t('family.list.signIn') : t('family.list.noPhone')}</span></p>
           {x.waiting ? <p className="banner" data-testid="person-waiting">{t('family.list.waiting')}</p> : null}
+          {p.onShow && !x.waiting && !w ? <ul className="look-lines"><PersonWayRows onShow={p.onShow} /></ul> : null}
           {w ? <p className="banner banner-error" data-testid="person-withdrawn-banner">{late ? t('family.withdraw.bannerLate', { date: indiaDate(w.deleteBy) }) : t('family.withdraw.banner', { date: indiaDateTime(w.undoUntil, t) })}</p> : null}
           {showUndo ? <button type="button" className="btn btn-outlined" data-testid="person-undo" aria-disabled={!online} aria-describedby={offline ? reasonId : undefined} onClick={() => { if (online) p.onUndo(); }}>{t('family.withdraw.undo')}</button> : null}
           {showWithdraw ? <button type="button" className="btn btn-outlined btn-danger" data-testid="person-withdraw" aria-disabled={!online} aria-describedby={offline ? reasonId : undefined} onClick={() => { if (online) p.onWithdraw(); }}>{t('family.withdraw.row')}</button> : null}

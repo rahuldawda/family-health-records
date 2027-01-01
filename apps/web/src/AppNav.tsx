@@ -4,9 +4,10 @@ import { Icon, type IconName } from './look/Icon.tsx';
 import { navigate, type RouteName } from './router.ts';
 import { Sidebar, type SidebarAccount } from './Sidebar.tsx';
 import { useLaptop } from './sidebar-state.ts';
+import { askToAdd } from './upload/ask.ts';
 
 // Lucide lines; the word beside each is the label.
-const ICON = { home: 'house', reports: 'file-text', trends: 'trending-up', family: 'users', activity: 'history', more: 'ellipsis' } as const satisfies Record<string, IconName>;
+const ICON = { home: 'house', reports: 'file-text', trends: 'trending-up', family: 'users', activity: 'history', add: 'plus' } as const satisfies Record<string, IconName>;
 const tabFace = (icon: keyof typeof ICON, label: string) => (
   <>
     <span className="appnav-icon"><Icon name={ICON[icon]} /></span>
@@ -26,7 +27,7 @@ function placeOf(route: RouteName): Place {
 
 /** The app frame (the order of docs/design/NAVIGATION.md): Home, Reports, Trends and More as a bottom bar or, from 48rem, a left sidebar with the account at its end (STORY-121). The sidebar has room, so it
     lists Family and Activity themselves and has no More; Settings is in the account (STORY-128). `sideOnly`: a page that has no bar on a phone (Settings and the pages under it); there the frame takes no box, so the page is as it would be alone. */
-export function AppNav({ route, online = true, account, sideOnly = false, off, children }: { route: RouteName; online?: boolean; account?: SidebarAccount | null; sideOnly?: boolean; off?: boolean; children: ReactNode }) {
+export function AppNav({ route, online = true, account, sideOnly = false, off, canAdd = true, children }: { /** False once it is known that this person may add no report: the bar of a phone then has no "Add". */ canAdd?: boolean; route: RouteName; online?: boolean; account?: SidebarAccount | null; sideOnly?: boolean; off?: boolean; children: ReactNode }) {
   const { t } = useTranslation();
   const wide = useLaptop();
   const framed = wide || !sideOnly;
@@ -40,13 +41,13 @@ export function AppNav({ route, online = true, account, sideOnly = false, off, c
         {online || sideOnly ? null : <p className="banner banner-error" role="status" data-testid="offline-banner">{t('common.offlineBanner')}</p>}
         {children}
       </div>
-      {framed ? <Sidebar account={account ?? null} off={off ?? false} wide={wide}><nav className="appnav" aria-label={wide ? t('calm.tab.nav') : t('nav.more')}>
+      {framed ? <Sidebar account={account ?? null} off={off ?? false} wide={wide}><nav className="appnav" aria-label={t('calm.tab.nav')}>
         {item('home', '/', t('nav.home'), place === 'home')}
         {item('reports', '/reports', t('reports.title'), place === 'reports')}
+        {wide || !canAdd ? null : <button type="button" className="appnav-item" data-testid="add-report" aria-label={t('upload.open')} onClick={askToAdd}>{tabFace('add', t('look.phone.add'))}</button>}
         {item('trends', '/trends', t('trends.title'), place === 'trends')}
-        {wide ? item('family', '/family', t('nav.family'), place === 'family') : null}
+        {item('family', '/family', t('nav.family'), place === 'family')}
         {wide ? item('activity', '/activity', t('nav.activity'), place === 'activity') : null}
-        {wide ? null : item('more', '/more', t('nav.more'), place === 'family' || place === 'activity' || place === 'other')}
       </nav></Sidebar> : null}
     </div>
   );

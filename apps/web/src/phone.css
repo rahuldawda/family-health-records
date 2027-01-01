@@ -1,0 +1,131 @@
+/* The Standard look on a phone: a window under 48rem, or a phone held sideways (STORY-133; docs/design/look/components.md section 9). App.tsx sets `data-phone` on the page there, inside the app. Loaded last.
+   Every control is at least 48 high here, whatever points at it. */
+html[data-phone] body { --phone-side: var(--space-5); --control-button: 48px; --control-button-quiet: 48px; } /* on the body, because tokens-css.ts sets the usual ones on <html> itself */
+@media (max-width: 24.36rem) { html[data-phone] body { --phone-side: var(--space-4); } }
+html[data-phone] :is(.look-top, .look-page) { padding-inline: var(--phone-side); max-width: 44rem; }
+html[data-phone] .look-top { min-height: 48px; padding-block-start: var(--space-3); }
+html[data-phone] .look-page { min-height: 0; padding-block: var(--space-4) var(--space-5); }
+html[data-phone] .look-top__title--large { font-size: var(--look-title-phone-size); line-height: var(--look-title-phone-line); }
+@media (max-width: 24.36rem) { html[data-phone] .look-top__title--large { font-size: var(--look-title-phone-narrow-size); line-height: var(--look-title-phone-narrow-line); } }
+html[data-phone] .look-title--button { min-height: 48px; }
+html[data-phone] .look-back { width: 48px; height: 48px; margin-inline-start: -14px; }
+html[data-phone] .look-top__note { white-space: normal; }
+/* whose page it is, and what the title's line has no room for, under the title */
+html[data-phone] .look-top:has(> .look-top__title--large) > :is(.look-button--text, .look-top__note) { order: 3; flex: 0 1 auto; margin-inline-start: calc(-1 * var(--space-3)); color: var(--color-ink2); }
+html[data-phone] .look-top:not(.look-top--phone):has(> .look-top__title--large) > .look-top__title { flex: 1 1 auto; }
+html[data-phone] .look-top:not(.look-top--phone):has(> .look-top__title--large)::after { content: ''; order: 2; flex-basis: 100%; }
+html[data-phone] .look-top:has(> .look-top__title--large) > .look-top__space { display: none; }
+
+/* Home: the name, the card in the corner, and one line under them */
+html[data-phone] .look-top--phone { justify-content: space-between; gap: var(--space-2) var(--space-3); }
+html[data-phone] .look-top--phone > .look-top__title { flex: 1 1 min-content; }
+html[data-phone] .look-top--phone .look-title { overflow-wrap: break-word; }
+.look-corner { position: relative; flex: none; box-sizing: border-box; display: flex; align-items: flex-start; overflow: hidden; width: 5.5rem; min-height: 56px; padding: 10px var(--space-2); border: 0; border-radius: var(--radius-control); background: var(--color-card); color: var(--color-card-ink); box-shadow: inset 0 1px 0 var(--color-card-edge), 0 2px 0 var(--color-card-side); font: inherit; font-size: var(--look-quiet-size); line-height: var(--look-quiet-line); text-align: start; cursor: pointer; }
+.look-corner > svg { position: absolute; inset: 0; }
+.look-corner > span { position: relative; }
+.look-phone-line { box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--space-3); max-width: 44rem; min-height: 48px; padding-inline: var(--phone-side); color: var(--color-ink2); }
+.look-phone-line .look-date { top: 0; margin: 0; font-size: var(--look-text-size); line-height: var(--look-text-line); color: var(--color-ink2); }
+.look-phone-line .look-button { margin-inline: calc(-1 * var(--space-3)); color: var(--color-ink); }
+
+/* Results, one row each */
+.look-phone-results { container-type: inline-size; display: grid; gap: var(--space-6); }
+.look-phone-results section + section { margin-block-start: var(--space-6); }
+.look-phone-results > section + section { margin-block-start: 0; }
+.look-phone-results ul { margin: 0; padding: 0; list-style: none; }
+.look-phone-results .look-heading { min-height: 1.5rem; margin: 0 0 var(--space-2); }
+.look-tap { box-sizing: border-box; display: block; width: calc(100% + 2 * var(--space-3)); min-height: 48px; margin: 0 calc(-1 * var(--space-3)); padding: var(--space-1) var(--space-3); border: 0; border-radius: var(--radius-control); background: none; color: inherit; font: inherit; text-align: start; text-decoration: none; }
+:is(a, button).look-tap { cursor: pointer; }
+:is(a, button).look-tap:hover { background: var(--color-hover); --look-halo: var(--color-hover); }
+.look-tap[aria-expanded='true'] { background: var(--color-surface-container); --look-halo: var(--color-surface-container); }
+.look-tap:focus-visible { outline-offset: calc(-1 * var(--focus-width)); }
+/* Name 136, bar, number 64; a little less on a narrow phone; from about 1.3 times the text size the name has a line of its own. The lengths are clamped on the list's own width: a container query in rem can keep its
+   old answer when only the text size changes (STORY-073). */
+.look-result { --name: max(clamp(8.125rem, (100cqi - 21.25rem) * 999, 8.5rem), min(100cqi, (17rem - 100cqi) * 999)); display: flex; flex-wrap: wrap; align-items: center; min-height: 3rem; }
+/* the bar has its own room at both ends, so the columns touch: the large bar needs 140 */
+.look-result__name { display: block; box-sizing: border-box; flex: 0 0 var(--name); width: var(--name); min-width: 0; overflow-wrap: break-word; }
+.look-result__state { display: flex; flex-wrap: wrap; gap: 0 var(--space-2); }
+.look-result :is(.look-result__state, .look-result__note, .look-result__unit, .look-result__words), .range-line__words { color: var(--color-ink2); font-size: var(--look-quiet-size); line-height: var(--look-quiet-line); }
+.look-result__note { display: block; }
+.look-result .look-mark { white-space: normal; }
+.look-result .look-status--high { color: var(--color-high); }
+.look-result .look-status--low { color: var(--color-low); }
+.look-result__bar { display: block; flex: 1 1 4rem; min-width: 0; align-self: start; padding-block-start: 3px; }
+.look-result__value { flex: 0 0 auto; min-width: clamp(3.5rem, (100cqi - 21.25rem) * 999, 4rem); text-align: end; }
+.look-result__value > :first-child { display: block; font: var(--look-value-weight) var(--look-value-size)/var(--look-value-line) var(--look-value-family); }
+.look-result__unit { display: block; }
+.look-result--small { min-height: 2.5rem; }
+.look-result--small .look-result__bar { flex: 0 0 clamp(5rem, (100cqi - 21.25rem) * 999, 6rem); align-self: center; padding: 0; }
+.look-result--small .look-result__value { flex: 1 1 0; }
+.look-result--small .look-result__value > :first-child { display: inline; font: inherit; }
+.look-result--small .look-result__unit { display: inline; }
+.look-result--small:has(.look-result__bar:empty) .look-result__name { flex: 1 1 var(--name); }
+.look-result--small .look-result__bar:empty { display: none; }
+.look-result .range-line { display: block; }
+.range-line--table .range-line__limits { display: block; height: 1.25em; overflow: visible; fill: var(--color-ink2); font-size: var(--look-quiet-size); }
+.range-line__words { display: block; text-align: center; }
+.look-result-acts { display: flex; flex-wrap: wrap; gap: var(--space-2); padding-block: var(--space-2) var(--space-3); }
+.look-pages { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+
+/* Trends: the same rows, with the line of a test in the middle */
+html[data-phone] .look-trends { container-type: inline-size; gap: var(--space-6); }
+html[data-phone] .look-cell > .look-chart { overflow: hidden; min-width: 0; }
+html[data-phone] .look-trends__all { min-height: 48px; }
+html[data-phone] .look-trends__cells { grid-template-columns: minmax(0, 1fr); gap: var(--space-1); }
+html[data-phone] .look-cell { display: grid; grid-template-columns: min(8.5rem, 100cqi - 3.5rem) minmax(0, 1fr) clamp(3.5rem, (100cqi - 17rem) * 999, 4.25rem); grid-template-rows: auto auto; align-items: center; min-height: 3.25rem; margin-block: 0; padding-block: var(--space-1); }
+html[data-phone] .look-cell .look-cell__line { display: contents; }
+html[data-phone] .look-cell__name { grid-area: 1 / 1; }
+html[data-phone] .look-cell__state { grid-area: 2 / 1; margin: 0; }
+html[data-phone] .look-cell__value { grid-area: 1 / 3; text-align: end; font: inherit; }
+html[data-phone] .look-cell .look-unit { grid-area: 2 / 3; justify-self: end; padding: 0; white-space: nowrap; text-align: end; font-size: var(--look-quiet-size); line-height: var(--look-quiet-line); }
+html[data-phone] .look-cell > .look-chart { grid-area: 1 / 2 / 3 / 3; margin: 0; }
+html[data-phone] .look-cell > .look-cell__note { grid-area: 3 / 1 / 4 / 4; margin: 0; }
+html[data-phone] .look-history__date { min-height: 48px; }
+html[data-phone] .look-history li { min-height: 48px; }
+
+/* Reports */
+html[data-phone] .look-reports .reports-go-year { width: auto; align-self: flex-start; margin: 0 0 var(--space-2); }
+html[data-phone] .look-reports .reports-count { margin: 0; color: var(--color-ink3); font-size: var(--look-quiet-size); }
+html[data-phone] .look-reports .reports-year { margin: var(--space-5) 0 var(--space-1); color: var(--color-ink3); font-size: var(--look-quiet-size); line-height: var(--look-quiet-line); font-weight: 400; }
+html[data-phone] .look-reports .report-row { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 0 var(--space-3); min-height: 3.5rem; margin-inline: calc(-1 * var(--space-3)); padding: var(--space-2) var(--space-3); border: 0; border-radius: var(--radius-control); }
+html[data-phone] .look-reports .report-row:hover { background: var(--color-hover); }
+html[data-phone] .look-reports .report-row-head { flex: 1 1 auto; justify-content: space-between; font-weight: 400; }
+html[data-phone] .look-reports .report-date { color: var(--color-ink2); }
+html[data-phone] .look-reports .report-lab, html[data-phone] .look-reports .report-person { flex: 1 1 100%; order: 2; font-size: var(--look-quiet-size); line-height: var(--look-quiet-line); color: var(--color-ink2); }
+html[data-phone] .look-reports .report-row-head { flex-basis: 100%; }
+html[data-phone] .look-reports .report-lab { flex: 1 1 0; }
+html[data-phone] .look-reports .report-chips { order: 3; margin-inline-start: auto; gap: 0 var(--space-3); }
+html[data-phone] .look-reports .report-chip { margin: 0; padding: 0; background: none; color: var(--color-ink2); font-size: var(--look-quiet-size); line-height: var(--look-quiet-line); }
+
+/* Family, Settings, Add a report */
+.look-people { margin: 0; padding: 0; list-style: none; }
+html[data-phone] .look-people { container-type: inline-size; }
+html[data-phone] .look-person { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto auto; gap: 0; align-content: center; min-height: 3.75rem; padding-block: var(--space-1); color: var(--color-ink2); text-decoration: none; font-size: var(--look-quiet-size); line-height: var(--look-quiet-line); }
+/* with large text on a narrow phone the initials give their room to the name */
+html[data-phone] .look-person .look-initials { grid-area: 1 / 1 / 3 / 2; overflow: hidden; width: clamp(0px, (100cqi - 14rem) * 999, 2.5rem); height: 2.5rem; margin-inline-end: clamp(0px, (100cqi - 14rem) * 999, var(--space-3)); font-size: var(--look-text-size); }
+html[data-phone] .look-person__name { grid-area: 1 / 2; font-size: var(--look-text-size); line-height: var(--look-text-line); }
+html[data-phone] .look-person__about { grid-area: 2 / 2; display: block; }
+html[data-phone] .look-person__rel:not(:empty)::after { content: ', '; }
+html[data-phone] .look-person__state { grid-area: 1 / 3 / 3 / 4; max-width: 6rem; padding-inline-start: var(--space-2); }
+.look-avatar { display: grid; place-items: center; width: 48px; height: 48px; margin-inline-end: -4px; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
+.look-avatar .look-initials { width: 40px; height: 40px; font-size: var(--look-text-size); }
+html[data-phone] .look-family__acts { margin-inline-start: 0; }
+html[data-phone] .look-colours { gap: var(--space-3) 6px; }
+html[data-phone] .look-choices { flex-direction: column; }
+html[data-phone] .look-choice { min-height: 48px; }
+html[data-phone] .look-drop { min-height: 0; margin: var(--space-2) 0; padding: 0; border: 0; place-items: stretch; }
+html[data-phone] .look-drop > :is(.look-icon, .look-drop__say, .look-drop__notice:empty) { display: none; }
+html[data-phone] .whose-account { margin: var(--space-3) 0 0; padding-block-start: var(--space-2); border-block-start: 1px solid var(--color-line); }
+
+/* The bar at the bottom: the chosen one is darker and heavier, nothing else (and not by colour alone) */
+html[data-phone] .appnav { grid-template-columns: repeat(auto-fit, minmax(56px, 1fr)); background: var(--color-surface); border-top-color: var(--color-line); }
+html[data-phone] .appnav-item { color: var(--color-ink2); font-size: min(var(--look-quiet-size), 17px); }
+html[data-phone] .appnav-item[aria-current='page'] { color: var(--color-ink); font-weight: 500; }
+html[data-phone] .appnav-item[aria-current='page'] .appnav-icon { background: none; color: inherit; }
+html[data-phone] .appnav-item[aria-current='page'] .look-icon { stroke-width: 2; }
+
+/* The pages with their own markup */
+html[data-phone] :is(.page, .review) { padding-inline: var(--phone-side); }
+html[data-phone] .btn.btn-back:has(+ h1) { float: inline-start; display: grid; place-items: center; width: 48px; min-height: 48px; margin: 0 var(--space-1) 0 -14px; padding: 0; overflow: hidden; color: var(--color-ink); font-size: 0; }
+html[data-phone] .btn.btn-back:has(+ h1)::before { content: '' / ''; width: 20px; height: 20px; background: currentColor; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m12 19-7-7 7-7M19 12H5'/%3E%3C/svg%3E") center / contain no-repeat; }
+html[data-phone] .btn-back + h1 { display: flow-root; padding-block: 3px; }
+html[data-phone] .btn-back + h1 + * { clear: inline-start; }

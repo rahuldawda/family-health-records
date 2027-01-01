@@ -35,6 +35,10 @@ Tests: core = `packages/core/test/STORY-133.*.test.ts`; web = `apps/web/test/STO
 22. **Check before saving** shows the file beside the fields, page by page. It is the copy that will be stored, drawn on the device; nothing is asked of the server for it. If a page can't be drawn it says so, and the report can still be saved. *(web; browser)*
 23. **While Home reads, and when it can't.** Still grey lines stand where the results will be; nothing moves. A failed read says so and can be tried again. A person with no reports has "Add a report" under the words, where the role may add. *(web; browser)*
 24. **The other pages** (the ones with their own markup) have the arrow before the title on a laptop, and the buttons, lists and surfaces of the look. *(browser)*
+25. **Home on a phone** (a window under 48 rem, or a phone held sideways) has the name as its title, the emergency card small in the corner, the date of the latest report and "6 values to check" in one line, and the three groups as rows: name with High or Low under it, the bar with its limits, the number with its unit. A row opens its test. *(web; browser)*
+26. **One report on a phone** has the ways to its pages, then its values as the same rows. A press on a value shows "See on report" and, where allowed, "Correct" under it. *(web; browser)*
+27. **The bar at the bottom** is Home, Reports, Add, Trends, Family. "Add" opens "Add a report" from every page that has the bar; a viewer has no "Add". Settings and Activity stand behind the name on Home; Settings also behind your initials on Family. There is no "More". *(web; browser)*
+28. **Large text and narrow phones.** At 320 px and at 200% text nothing is cut and no page scrolls sideways; from about 1.3 times the text size the name of a row has a line of its own. Every control is at least 48 px high. *(browser)*
 
 ## Notes for the builders
 - The paper is asked for as soon as a report is opened on a laptop, so Activity says "opened" then, not only after "See on report". It is one of the 300 links an hour a person may use; the pages after the first ask for none.

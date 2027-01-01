@@ -60,6 +60,8 @@ export interface FamilyFlowProps {
   sidebar?: boolean;
   /** On a laptop (STORY-133): the page of one person beside the list, and the ways from there to their results, reports and card. */
   onShow?: ((id: string, what: 'home' | 'reports' | 'emergency') => void) | undefined;
+  /** On a phone each person has a page of their own instead of a place beside the list. */
+  phone?: boolean;
   /** Calm has no Family entry: these pages are reached from "Delete my account", and "Back" on the list returns there (design contract STORY-110 3c). */
   fromDelete?: boolean;
   /** Draws a QR for exactly this value. Defaults to our own QrCode. */
@@ -304,7 +306,7 @@ export function FamilyFlow(p: FamilyFlowProps) {
           canWithdraw={page.canWithdraw} withdrawal={w ? { undoUntil: w.undoUntil, deleteBy: w.deleteBy } : null} canUndo={page.canUndo}
           onWithdraw={() => loadPreview(person.id)}
           onUndo={() => setSub({ k: 'undo', kind: kind === 'child' ? 'child' : 'adult', id: person.id, name: person.name })}
-          onBack={toList} onRetry={() => void load()}
+          onBack={toList} onRetry={() => void load()} onShow={p.phone && p.onShow ? (what) => p.onShow!(person.id, what) : undefined}
         />
         {withdraw ? (
           <WithdrawConsentDialog
@@ -534,7 +536,7 @@ export function FamilyFlow(p: FamilyFlowProps) {
   };
   return (
     <>
-      {p.onShow ? <LaptopFamily {...list} onShow={p.onShow} /> : <FamilyScreen {...list} onBack={p.fromDelete ? () => navigate(pathOf('settingsDelete')) : toMore} />}
+      {p.onShow ? <LaptopFamily {...list} phone={p.phone} onShow={p.onShow} /> : <FamilyScreen {...list} onBack={p.fromDelete ? () => navigate(pathOf('settingsDelete')) : toMore} />}
       {isOwner && (waitingChild || appr.declined) ? (
         <ChildApprovalDialog
           name={waitingChild?.name ?? ''} age={waitingChild?.age ?? 0} addedBy={waitingChild ? f.addedByName(waitingChild.id) : ''} online={online} confirming={appr.confirming}

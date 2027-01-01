@@ -441,6 +441,7 @@ html:not([data-ui-mode='calm']) .banner { border-radius: var(--radius-control); 
 .look-person__name { color: var(--color-ink); overflow-wrap: break-word; }
 .look-person[aria-selected='true'] .look-person__name { font-weight: 500; }
 .look-person__you { color: var(--color-ink3); font-weight: 400; }
+.look-person__about { display: contents; }
 .look-person__state { text-align: end; }
 .look-family__more { margin-block-start: var(--space-5); }
 .look-family__one { position: sticky; inset-block-start: var(--space-6); }
