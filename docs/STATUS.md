@@ -1,4 +1,4 @@
-# Status (1 Jan 2027, after #217)
+# Status (1 Jan 2027, after #219)
 
 The team merges each open PR once it is green and reviewed (owner's go-ahead, 23 Dec 2026), reports progress every day, asks when a requirement
 is unclear, and assumes nothing. Older history (slices 0 to 3, deploys 1 to 3): [archive/STATUS-2026-12-20.md](archive/STATUS-2026-12-20.md).
@@ -35,7 +35,7 @@ is unclear, and assumes nothing. Older history (slices 0 to 3, deploys 1 to 3): 
 
 ## Deploys: read before merging anything
 - A merge to `main` that touches `backend/supabase/**` or `.github/workflows/deploy-backend.yml` **deploys to the hosted Supabase project at once**
-  (`deploy-backend.yml`; no approval step was seen). Last one: run 53035349008 on 0ee41834 (#212), success: migration `20261222113000`, and the quick check after it passed.
+  (`deploy-backend.yml`). Since 1 Jan 2027 it waits for the owner's approval first: `production` has a required reviewer (`settings-check`, run 53109683126). Last one: run 53035349008 on 0ee41834 (#212), success: migration `20261222113000`, and the quick check after it passed.
 - **#171 deployed two migrations:** `20261222108000` (STORY-113 and 114) and `109000` (STORY-112). #174 and #176 have none and deploy nothing; #177 has none but put the same functions out again; #179 has none either. **#181 deployed two:** `20261222110000` (the switch) and `20261222111000` (the way back). #180 has none.
 - The web app and the APK deploy only by hand (`deploy-web.yml` and `release.yml`, `workflow_dispatch`; production web needs the owner's approval).
   Docs-only merges deploy nothing. No release has been made.
@@ -68,7 +68,7 @@ On 848b9610 (#181, run 51770966210) an Android flow had too little time to scrol
 ## In review
 The lines marked "In review" under "Daily and nightly runs". A PR merges when every required check is green on the head that merges, and the reviews of docs/team/TEAM_LEAD.md are recorded against that head. A claim in this file is not a review.
 
-Nothing is in review on 1 Jan 2027, after #217.
+[#220](https://github.com/rahuldawda/family-health-records/pull/220): one command makes the backup key and the signing key (OD-047).
 
 Left to v1.1 (OD-042): `feat/story-067-invite-scanner`. Waiting for the owner: `fix/story-051-offline-expired-session`.
 
@@ -88,7 +88,7 @@ Left to v1.1 (OD-042): `feat/story-067-invite-scanner`. Waiting for the owner: `
 2. **Stories:** the cells marked `N` in V1_PROGRESS.md.
 3. **There is no backup of the hosted database from this project yet, and a restore has never been tried.** `backup.yml` and `usage.yml` are skipped every day because their settings are missing.
 4. **Gates G1 to G27** ([testing/RELEASE_GATES.md](testing/RELEASE_GATES.md)). Gate G25 reads the "done" lines below this list. G27 is new: "Same as device" on two real phones.
-5. **By hand:** a real sign-in and a check on real phones; page removal and reading tried on the owner's own reports, on the owner's computer, before the first family build.
+5. **By hand:** a real sign-in and a check on real phones; page removal and reading tried on the owner's own reports, on the owner's phone or a computer that only the family manages (OD-047), before the first family build.
 
 Stories marked done for gate G25:
 - STORY-087: done (#171, with the check of the saved Android file from #174; web, Android and server tests green on `main` in CI run 51548038379; the Android file holds the corrections, AC10: job `android (core)` of CI run 51574790312)
@@ -99,11 +99,11 @@ Step by step: [OWNER_RELEASE_SETUP.md](OWNER_RELEASE_SETUP.md). No agent can do 
 
 | Where | What | Why it matters |
 | --- | --- | --- |
-| Cloudflare | web project and address, document bucket, deploy token | the web app and new uploads |
-| Backblaze | two private buckets, narrow keys, deletion rules; on `documents-overflow` "Keep only the last version of the file" **before the first real report** | backups; deleted reports really leave |
-| Google Cloud | web client now; Android client with the package id of OD-043 and the fingerprint of the signing key | sign-in |
-| Supabase | function secrets, Google provider, the sign-up hook, the sign-in settings of gate G26 (refresh-token rotation on, reuse interval 10 s); whether pg_graphql is off; what the database log keeps | sign-in, privacy |
-| Own computer | backup key and Android signing key, both kept offline | nobody else can restore or sign |
+| Cloudflare | **done 1 Jan**: web project and address, bucket `fhr-documents-eu` in Western Europe, deploy token | the web app and new uploads |
+| Backblaze | **done 1 Jan** with `ops/setup/backblaze.mjs`, in Europe: two private buckets, narrow keys, deletion rules; on `documents-overflow` "Keep only the last version of the file" **before the first real report** | backups; deleted reports really leave |
+| Google Cloud | **web client done 1 Jan**; Android client with the package id of OD-043 and the fingerprint of the signing key | sign-in |
+| Supabase | **done 1 Jan** (pictures seen by the team lead): function secrets, Google as the only way to sign in, the sign-up hook, manual linking and anonymous sign-in off. Left: the rest of gate G26 (refresh-token rotation on, reuse interval 10 s); whether pg_graphql is off; what the database log keeps | sign-in, privacy |
+| Own computer | backup key and Android signing key, made with `ops/setup/keys.mjs`, locked copies in the owner's own Google Drive and on their phone (OD-047) | nobody else can restore or sign |
 | GitHub | variables and secrets for backup, usage, web deploy and release; confirm that the signing secrets are only in the environment `production` | the daily jobs, the first release |
 | GitHub | the secrets `PRIVACY_CONTACT_NAME` and `PRIVACY_CONTACT_EMAIL` (OD-044; the values are never written into this repository) | the privacy contact in both apps |
 | Later | the signing key's fingerprint for the App Link of invites; the install guide's pictures; publishing of the consent texts. App name and package id are chosen (OD-043) | the first release |
@@ -124,6 +124,8 @@ Answered on 25 Dec: the floor for values without a check (OD-040), which pages a
 - **Merged with #207:** Android export: the file's name holds the time, so two exports of one day have different names; the notice at the next start says how many files may be left; the web download is named after the day in India (STORY-087).
 - **Merged with #210:** the export screen says "Checking your last export..." until it knows, says so when it could not find out, and no longer claims "never" when the log simply keeps 12 months (STORY-087); Activity names a saved emergency card and an undone consent withdrawal (STORY-071); on Android the note of a leftover export file counts a name only once it is stored.
 - **Merged with #211:** on the web the browser's Back and Escape are off while a correction is saving. Back closed the sheet, and the old number stayed although the new one was saved; Chrome closed the sheet and the "Withdraw consent" dialog by itself on the third Escape in a row (STORY-114, STORY-101).
+- **Merged with #219** (1 Jan, run 53110138737): one command sets up Backblaze. The owner ran it on the real Backblaze on 1 Jan: every step passed, the upload check for the web address too. Its first CI run was red in `unit`: the helper held a second copy of the 9 GB limit (STORY-099 AC4).
+- **Merged with #218** (1 Jan, run 53104484605): `settings-check`, which says for each setting on GitHub if it is set, missing or in the wrong place, never its value. It found that `production` had no required reviewer; the owner has set one.
 - **Merged with #217** (1 Jan, run 53089251716, first attempt): no person's name and no report date in a browser tab title, which the browser keeps in its history (STORY-096, `STORY-096.tab-titles`); the Trash dates of STORY-009 come from the day of the run (they would have failed from 13 Jan); Trends' history entry and title are checked for health words (STORY-026 AC-8); the page stays when the not-saved note goes (STORY-011); all unit suites of the apps pass with the clock 15 and 400 days ahead. `main` after #216: run 53087577768, success.
 - **Merged with #216** (1 Jan, run 53081081869, first attempt): at 200% text a button or picture beside words goes under them, so a medicine's name on the emergency card form is not broken in two (STORY-050, 058, 014, 102, 073; sizes measured with React Native's layout source, not seen on a phone); the two reads behind the sign-in are asked once more when an answer is lost, and a failed one logs its HTTP status and duration (STORY-100, STORY-088).
 - **Merged with #215** (1 Jan, run 53072119546): on Android a change of the phone's text size no longer re-opens the screen, so an upload in progress and typed words are kept, and the layout follows to large text and back, in Standard and Calm (STORY-001, STORY-073; group `text_size`, on the emulator). Its first run found two tabs off the screen after the way back; a wrong height in Calm with the same cause was found with React Native's own layout source. `android (suggestions)` passed only on a re-run: an emulator had stopped at sign-in, cause not proven (OPEN_FOLLOWUPS.md).
