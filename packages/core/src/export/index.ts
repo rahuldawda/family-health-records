@@ -125,8 +125,10 @@ export async function runExport(scope: ExportScope, ports: ExportPorts): Promise
   const docs = scope === 'family' ? live : live.filter((d) => d.profile_id === own);
   const values = allValues.filter((v) => !removedOnRequest(v) && inGroup.has(v.profile_id) && (scope === 'family' || v.profile_id === own) && !(typeof v['document_id'] === 'string' && unfinished.has(v['document_id'])));
   const theirDocs = new Set(allDocs.filter((d) => withdrawn.has(d.profile_id)).map((d) => d.id));
-  const aboutWithdrawn = (a: Activity) => withdrawn.has(String(a['profile_id'])) || theirDocs.has(String(a['document_id']));
-  const activity = allActivity.filter((a) => a.group_id === me.groupId && (scope === 'family' ? !aboutWithdrawn(a) : a.actor_account_id === me.accountId));
+  const actors = new Map(profiles.flatMap((p) => (typeof p.account_id === 'string' ? [[p.account_id, p.full_name] as const] : [])));
+  // Somebody with a sign-in who asked for deletion has withdrawn too, and is on no list: the row rules hide their profile, not the log's ids of it. So an entry about anybody who is not in the copy stays out.
+  const aboutSomeoneLeftOut = (a: Activity) => (typeof a['profile_id'] === 'string' && !inGroup.has(a['profile_id'])) || (typeof a['target_account_id'] === 'string' && !actors.has(a['target_account_id'])) || theirDocs.has(String(a['document_id']));
+  const activity = allActivity.filter((a) => a.group_id === me.groupId && (scope === 'family' ? !aboutSomeoneLeftOut(a) : a.actor_account_id === me.accountId));
   const names = new Map(profiles.map((p) => [p.id, p.full_name]));
   // the card of each person in scope, only the listed fields; the contact is labelled and the account that saved the card is not named (compliance 5)
   const cards = allCards.filter((c) => inGroup.has(c.profile_id) && (scope === 'family' || c.profile_id === own)).map((c) => ({
@@ -134,7 +136,6 @@ export async function runExport(scope: ExportScope, ports: ExportPorts): Promise
     contact: { label: CONTACT_LABEL, name: c.contact_name, relationship: c.contact_relationship, phone: c.contact_phone, told_at: c.contact_told_at }, updated_at: c.updated_at,
   }));
 
-  const actors = new Map(profiles.flatMap((p) => (typeof p.account_id === 'string' ? [[p.account_id, p.full_name] as const] : [])));
   const corrections = allChanges.filter((c) => inGroup.has(c.profile_id) && (scope === 'family' || c.profile_id === own))
     .sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
     .map((c) => correctionEntry(c, names.get(c.profile_id) ?? '', c.actor_account_id ? actors.get(c.actor_account_id) : undefined));
@@ -190,8 +191,10 @@ export async function runExport(scope: ExportScope, ports: ExportPorts): Promise
     await writer.add('missing.json', json(missing));
     await writer.add('README.txt', enc.encode(readme(scope, todayInIndia(ports.now()), missing.length)));
     // A consent withdrawn while the file was being made: what is written cannot be taken out of it, so there is no file. The next one leaves the person out.
+    // Somebody with a sign-in is then no longer among the profiles that can be read.
     const since = await withdrawnAmong(profiles);
-    if (profiles.some((p) => since.has(p.id))) throw new ExportError('failed');
+    const still = scope === 'family' ? new Set((await source.profiles()).map((p) => p.id)) : inGroup;
+    if (profiles.some((p) => since.has(p.id) || !still.has(p.id))) throw new ExportError('failed');
     await writer.close();
   } catch (e) {
     return fail(e instanceof ExportError ? e.code : isOffline(e) ? 'offline' : 'failed');

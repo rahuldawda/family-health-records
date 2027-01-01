@@ -74,6 +74,33 @@ describe('STORY-087 AC13 a person whose consent is withdrawn is not in the famil
   });
 });
 
+describe('STORY-087 AC13 somebody with a sign-in who asked for deletion', () => {
+  /** Such a person is on no list: the row rules hide their profile, reports and values from the reader, but not the ids of them in the activity log. */
+  const hide = (w: ReturnType<typeof buildWorld>) => {
+    for (const rows of [w.profiles, w.docs, w.values] as { profile_id?: string; id: string }[][]) rows.splice(0, rows.length, ...rows.filter((r) => (r.profile_id ?? r.id) !== P.member));
+  };
+  it('STORY-087 AC13 no activity entry about them or their reports is in the copy; the other entries stay', async () => {
+    const x = world(async () => []); hide(x.w);
+    await runExport('family', x.ports as never);
+    expect(text(x.trace)).not.toContain(P.member);
+    const kept = ids(jsonAt(x.trace, 'activity.json'));
+    expect(kept.sort()).toEqual([ID('a9', 2), ID('a9', 80), ID('a9', 81)]); // not 1, 3 and 5 (their profile), not 4 (the change of their role)
+  });
+  it('STORY-087 AC13 who asks for deletion while the file is being made: no file is finished', async () => {
+    const x = world(async () => []);
+    const read = x.ports.source.profiles; let n = 0;
+    x.ports.source.profiles = async () => { if (n++ > 0) hide(x.w); return read(); };
+    await expect(runExport('family', x.ports as never)).rejects.toMatchObject({ code: 'failed' });
+    expect(n).toBe(2); expect(x.trace.closed).toBe(false); expect(x.trace.aborted).toBe(true);
+  });
+  it('STORY-087 AC13 "Download my data" keeps every entry of the person, and does not look again', async () => {
+    const x = world(async () => []); const read = x.ports.source.profiles; let n = 0;
+    x.ports.source.profiles = async () => { n++; return read(); };
+    await runExport('mine', x.ports as never);
+    expect(n).toBe(1); expect(ids(jsonAt(x.trace, 'activity.json'))).toContain(ID('a9', 4));
+  });
+});
+
 describe('STORY-087 AC13 when it is not known who withdrew, there is no copy', () => {
   it.each([['the server fails', () => new Error('read_failed'), 'failed'], ['the connection is gone', () => new TypeError('Failed to fetch'), 'offline']])('STORY-087 AC13 %s: the export fails before anything is recorded, fetched or written', async (_n, error, code) => {
     const x = world(async () => { throw error(); });
