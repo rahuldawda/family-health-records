@@ -1,5 +1,7 @@
 # STORY-107: A range line on each value, and value rows that read at a glance
 
+> **Changed by STORY-130 (OD-059, 1 Jan 2027):** the place outside the range now says how far (AC1, AC2), Calm is 28 high and the in-range mark is upright (AC5), and the Trends list and the check screen have no bar (AC7, AC8). tokens.md 4.3 holds the rule of today.
+
 - **Role:** a parent who wants to see, without reading numbers twice, whether a result sits inside the range printed on that report; a caregiver checking values; a doctor with 30 seconds looking at the Home summary.
 - **Goal:** each value row shows the name, the value, its status pill, a small line that places the value against that report's own printed range, and the range in words, laid out the same way everywhere; Home also shows the change since last time.
 - **Reason:** OD-034 (22 Dec 2026): direction C, "Clear range", "a range line on each value". Spec: `docs/design/tokens.md` 4.3 (range line, position rule, when no line is drawn) and 4.2; `docs/design/c-layout-components.md` rows 13, 14 and 15.
