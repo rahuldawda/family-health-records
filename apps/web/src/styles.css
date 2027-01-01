@@ -226,6 +226,7 @@ a.btn-link { display: flex; align-items: center; justify-content: center; text-d
 .side-toggle { flex: none; min-height: var(--size-target); }
 .side-icon { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 40px; }
 .side-words { flex: 1; width: 0; min-width: 0; overflow-wrap: anywhere; }
+.side-toggle .side-words { flex: none; width: auto; white-space: nowrap; } /* "Hide words" stays on one line and may set the width of the sidebar */
 .side-account { flex: none; position: relative; border-block-start: 1px solid var(--color-outline-variant); }
 /* Two lines are kept for the name, so nothing moves when it arrives; a longer one ends there and is whole in the panel. */
 .side-account-button { display: flex; min-height: max(56px, calc(2 * var(--type-label-line) + 2 * var(--space-1))); color: var(--color-on-surface); }
@@ -247,14 +248,15 @@ a.btn-link { display: flex; align-items: center; justify-content: center; text-d
   .nav-content { grid-area: 1 / 2; min-width: 0; }
   .has-nav > .sidebar { grid-area: 1 / 1; align-self: start; position: sticky; top: 0; z-index: 5; box-sizing: border-box; display: flex; flex-direction: column; height: 100vh; height: 100dvh; background: var(--color-surface-container); border-inline-end: 1px solid var(--color-outline-variant); }
   .has-nav > .sidebar[data-open] { z-index: 21; }
-  .has-nav .side-toggle { display: flex; }
+  .has-nav .side-toggle { display: flex; padding-inline-end: 0; }
+  .has-nav .side-icon { width: 36px; }
   .has-nav .side-account, .has-nav .side-tip { display: block; }
   /* In a short window the four rows scroll; the button above and the account below stay. */
   .appnav { position: static; z-index: auto; flex: 1 1 auto; min-height: 0; overflow: hidden auto; scrollbar-width: thin; display: flex; flex-direction: column; padding: 0 var(--space-1); background: none; border-top: 0; }
   .appnav-item { position: relative; flex: none; flex-direction: row; justify-content: flex-start; text-align: start; gap: var(--space-1); padding: var(--space-1); border-radius: var(--radius-md); }
   .appnav-item:hover { background: var(--color-surface-container-high); }
   .appnav-item:focus-visible { outline-offset: calc(-1 * var(--focus-width)); }
-  .appnav-icon { padding: var(--space-1) var(--space-2); }
+  .appnav-icon { padding: var(--space-1) 6px; }
   /* The current word is bold: each word keeps the room of its bold form, so the sidebar is as wide on every page. */
   .appnav-item > span:last-child::after { content: attr(data-word); content: attr(data-word) / ''; display: block; height: 0; overflow: hidden; visibility: hidden; font-weight: 700; }
   .has-nav > .sidebar[data-small] .appnav-item, .has-nav > .sidebar[data-small] .side-toggle, .has-nav > .sidebar[data-small] .side-account-button { padding-inline: var(--space-2); }
@@ -429,8 +431,8 @@ html[data-ui-mode='calm'] [data-ui-scale='standard'] .btn { min-height: 56px; fo
   .calm-main { padding-bottom: var(--space-6); }
   /* One left edge beside the sidebar for every page; the length of a line stays. */
   .calm-main, .calm-page .page, .calm-page .review { margin-inline: 0 auto; }
-  /* the review page has the side room of its own box */
-  .calm-page > .calm-main { max-width: none; padding-inline: 0; }
+  /* The review page has the side room of its own box, so the outer one gives none and is narrower by as much: the page is as wide as it was before the sidebar. */
+  .calm-page > .calm-main { max-width: calc(var(--max-line-length) - 2 * var(--space-4)); padding-inline: 0; }
 }
 /* Rows (below 48 rem, when the page is narrower than 20 text units or shorter than 30): not pinned, three full-width rows at the top of the page. */
 @container calm (inline-size < 20rem) {
