@@ -474,6 +474,10 @@ job('e2e/web/STORY-072-calm-mode-setup.spec.ts',
   ["    await expect(go).toHaveAttribute('aria-disabled', 'true');\n    await expect(page.getByTestId('look-reason')).toHaveText('Choose one to continue');\n    await go.click({ force: true });\n    await expect(page.getByTestId('look-screen'), 'pressing the waiting Continue does nothing').toBeVisible();\n", "    await expect(page.getByTestId('look-reason')).toHaveCount(0);\n    await go.click();\n    await expect(page.getByTestId('look-reason')).toHaveText('Choose one to continue');\n    await expect(page.getByRole('radio', { checked: true }), 'the press chooses nothing').toHaveCount(0);\n    await expect(page.getByTestId('look-screen'), 'and does not go on').toBeVisible();\n"],
   ["toContainText('How the app looks')", "toContainText('Appearance')"]);
 job('e2e/web/STORY-073-calm-shell.spec.ts', ['opens Settings, where "How the app looks" is the way back', 'opens Settings, where "Appearance" is the way back']);
+// F40: "Your privacy" gives the date; the version stands in the policy, where its wrapping is still measured
+job('e2e/web/STORY-073-version-wrap.spec.ts',
+  ['the policy version is not split inside its hex, in "Your privacy" and in the policy (web)', 'the policy version is not split inside its hex in the policy, and "Your privacy" gives only the date (web)'],
+  ["    await expect(agreed).toContainText(CONSENT_VERSIONS.privacy_notice);\n    await expect.poll(() => linesOfHex(agreed), { message: 'Your privacy' }).toBe(1);\n", "    await expect(agreed).toHaveText(/^You agreed to the privacy policy on \\d{1,2} \\w{3} \\d{4}\\.$/);\n"]);
 // F37, F40
 job('e2e/web/STORY-088-delete-account.spec.ts',
   ["'Reports you added for other people stay with them.', 'Your own reports are removed.', 'within 23 days'", "'Reports you added for other people stay with them.', 'within 23 days'"],
