@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { choosablePeople, showPersonButton, type PersonChoiceController } from '@fhr/core';
 import { size, space, typeCalmClose } from '@fhr/ui';
 import { useColors } from '../kit.tsx';
-import { PersonSheet, type PersonMenu, WhoseButton, WhoseGone, WhoseNotSaved } from './PersonSheet.tsx';
+import { PersonSheet, type PersonMenu, useTitleRoom, WhoseButton, WhoseGone, WhoseNotSaved } from './PersonSheet.tsx';
 import { usePersonChoice } from './usePersonChoice.ts';
 import { usePersonButtonHeight } from './button-height.ts';
 import { asText, regularSizes } from '../regular-sizes.tsx';
@@ -24,6 +24,7 @@ export function PersonBar({ choice, tab, online = true, calm = false, everyone =
   const [open, setOpen] = useState(false);
   const { width, fontScale } = useWindowDimensions();
   const roomHeight = usePersonButtonHeight(calm);
+  const titleHeight = useTitleRoom();
   const reg = regularSizes(calm);
   const text = asText((calm ? typeCalmClose : reg.close).body);
   // The label runs to two lines beside Settings on a phone's Calm bar, and on any phone at large text: the room takes two lines there.
@@ -62,7 +63,7 @@ export function PersonBar({ choice, tab, online = true, calm = false, everyone =
     </>
   ) : menu ? (
     // the name has not come yet: its room, and the emergency card already stands beside it
-    <View testID="whose-space" importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ minHeight: 56, flexShrink: 1 }} />
+    <View testID="whose-space" importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ minHeight: titleHeight, flexShrink: 1 }} />
   ) : (
     // The button's room (STORY-058), with nothing to see or hear.
     <View testID="whose-space" importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ minHeight: roomHeight, justifyContent: 'center', paddingVertical: space[2], borderWidth: 1, borderColor: 'transparent' }}>

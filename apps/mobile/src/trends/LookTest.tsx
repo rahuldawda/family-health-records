@@ -89,7 +89,7 @@ export function LookTest(p: LookTestProps) {
       <View testID="trend-table-1" accessibilityRole="list">
         {results.slice(1).map((r) => (
           <Pressable key={r.id} ref={keep(r.id) as never} testID={`trend-row-${r.id}`} accessibilityRole="button" accessibilityLabel={sentence(r)} onPress={() => p.onOpen(r.id)} style={{ minHeight: size.target, flexDirection: stacked ? 'column' : 'row', alignItems: stacked ? 'flex-start' : 'center', paddingVertical: space[1] }}>
-            <Text style={{ ...quiet, flex: stacked ? undefined : 1 }}>{dayMonthYear(r.date)}</Text>
+            <Text style={{ ...quiet, flexGrow: stacked ? 0 : 1, flexShrink: 1 }}>{dayMonthYear(r.date)}</Text>
             <Text style={{ ...sc.label, color: c.ink, fontWeight: '500', minWidth: 72, textAlign: stacked ? 'left' : 'right', marginRight: stacked ? 0 : space[6], fontVariant: ['tabular-nums'] }}>{valueOf(r)}</Text>
             <View style={{ minWidth: stacked ? undefined : 88 }}>{status(r, `trend-table-status-${r.id}`)}{marks(r, `trend-table-status-${r.id}`)}</View>
           </Pressable>

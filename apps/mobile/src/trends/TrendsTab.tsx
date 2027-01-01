@@ -73,7 +73,7 @@ function LookRow({ e, series, label, printed, onOpen, focusRef }: { e: TestEntry
   const quiet = { ...sc.small, color: c.ink3 } as const;
   return (
     <Pressable testID={`trends-row-${e.code}`} ref={focusRef} accessibilityRole="button" accessibilityLabel={label} {...stillPress(onOpen)} style={{ minHeight: 60, paddingVertical: space[2], flexDirection: stacked ? 'column' : 'row', alignItems: stacked ? 'flex-start' : 'center', columnGap: space[3], rowGap: space[1] }}>
-      <View style={{ flex: stacked ? undefined : 1 }}>
+      <View style={{ flexGrow: stacked ? 0 : 1, flexShrink: 1 }}>
         <MarkerName name={markerName(e.code)} style={{ ...sc.body, color: c.ink }} />
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space[2] }}>
           {e.verified

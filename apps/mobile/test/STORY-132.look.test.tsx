@@ -1,5 +1,5 @@
 // STORY-132 (Android): the new look as screens draw it (docs/design/look/components.md). Synthetic people and values only.
-import { existsSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { renderToString } from 'react-dom/server';
 import { I18nextProvider } from 'react-i18next';
@@ -181,6 +181,17 @@ describe('STORY-132 AC4 AC5 Settings and the parts (Android)', () => {
   it('STORY-132 AC4 each colour is a radio with its own small card; green is chosen at first', () => {
     const html = settings();
     for (const p of paletteNames) { const r = byId(html, `appearance-palette-${p}`)!; expect([r.attrs['role'], r.attrs['aria-checked']], p).toEqual(['radio', String(p === 'green')]); expect(JSON.stringify(byId(html, `appearance-preview-${p}`)), p).toContain(palettes[p].light.card); }
+  });
+  it('STORY-132 STORY-105 AC1 the rows stay in their order, with "Leave the family" and, last, "Sign out"; while the role is read neither of them stands there', () => {
+    const P = { onBack: noop, onOpenPrivacy: noop, onOpenAbout: noop, onOpenLook: noop, onSignOut: noop, onLeave: noop, enabled: false, explain: null, onToggle: noop, onOpenSystemSettings: noop };
+    const ids = (html: string) => all(html, (e) => /^(settings-(look|privacy|leave|about|role-loading)|signout-button)$/.test(e.attrs['data-testid'] ?? '')).map((e) => e.attrs['data-testid']);
+    expect(ids(render(<SettingsScreen {...P} />))).toEqual(['settings-look', 'settings-privacy', 'settings-leave', 'settings-about', 'signout-button']);
+    expect(ids(render(<SettingsScreen {...P} roleLoading />))).toEqual(['settings-look', 'settings-privacy', 'settings-role-loading', 'settings-about']);
+  });
+  it('STORY-132 STORY-073 AC3 no `flex` is chosen by the text size: React Native keeps the size it worked out from it when the text size changes', () => {
+    const src = join(import.meta.dirname, '../src');
+    const bad = readdirSync(src, { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.tsx')).flatMap((f) => readFileSync(join(src, f), 'utf8').split('\n').filter((l) => /\bflex(Basis)?: [^,}]*(stacked|two\b|fontScale)[^,}]*\?|stacked \? null : \{[^}]*\bflex: |!stacked \? \{ flex: /.test(l)).map((l) => `${f}: ${l.trim()}`));
+    expect(bad).toEqual([]);
   });
   it('STORY-132 AC4 the headings are Colour and Light or dark, and the row to Calm is there', () => {
     const html = settings();

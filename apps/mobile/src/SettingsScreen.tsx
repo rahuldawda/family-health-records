@@ -35,8 +35,10 @@ export function SettingsScreen(p: Omit<LockSettingsProps, 'top' | 'children'> & 
       )}
     >
       <NavRow testID="settings-privacy" name="privacy" onPress={onOpenPrivacy} label={t('settings.yourPrivacy')} />
+      {roleLoading ? <Body testID="settings-role-loading" muted live>{t('common.loading')}</Body> : null}
+      {onLeave && !roleLoading ? <NavRow testID="settings-leave" name="leave" onPress={onLeave} label={t('family.list.leave.label')} /> : null}
       {onOpenAbout ? <NavRow testID="settings-about" name="info" onPress={onOpenAbout} label={t('settings.about')} /> : null}
-      {onSignOut ? <NavRow testID="signout-button" name="signOut" plain onPress={onSignOut} label={t('home.signOut')} /> : null}
+      {onSignOut && !roleLoading ? <NavRow testID="signout-button" name="signOut" plain onPress={onSignOut} label={t('home.signOut')} /> : null}
     </LockSettings>
   );
   return (

@@ -159,7 +159,7 @@ export function CardLists({ card, calm }: { card: EmergencyCardInput; calm: bool
   const { width } = useWindowDimensions();
   const two = !calm && !stacked && width >= 340 && [...card.conditions, ...card.medicines].every((x) => x.length <= 24);
   const list = (heading: string, id: string, items: string[]) => (
-    <View style={calm ? { backgroundColor: c.surfaceContainer, borderRadius: radiusInCalm.surface, padding: space[5], marginTop: space[3] } : { flex: two ? 1 : undefined, marginTop: two ? 0 : space[5] }}>
+    <View style={calm ? { backgroundColor: c.surfaceContainer, borderRadius: radiusInCalm.surface, padding: space[5], marginTop: space[3] } : { width: two ? '46%' : '100%', flexGrow: two ? 1 : 0, marginTop: two ? 0 : space[5] }}>
       <Text accessibilityRole="header" style={calm ? { ...asText(typeCalm.title), fontWeight: '700', color: c.ink } : { ...asText(typeLook.quiet), color: c.ink3, marginBottom: 2 }}>{!calm && items.length > 2 ? t('look.phone.counted', { heading, count: items.length }) : heading}</Text>
       <View testID={id}>{(items.length === 0 ? [t('emergency.notRecorded')] : items).map((x, n) => <Text key={`${n}-${x}`} style={{ ...asText(calm ? typeCalm.body : typeLook.text), color: c.ink }}>{together(x)}</Text>)}</View>
     </View>

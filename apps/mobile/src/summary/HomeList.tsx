@@ -160,13 +160,13 @@ function SmallRow({ bar, under, ...p }: RowProps & { bar: ReactNode; under: stri
   const stacked = useStacked();
   const at = useColumns(grouped(card.valueText), 'small');
   const words = (
-    <View style={stacked ? null : { width: bar ? at.name : undefined, flex: bar ? undefined : 1, paddingRight: space[2] }}>
+    <View style={stacked ? null : { width: bar ? at.name : undefined, flexGrow: bar ? 0 : 1, flexShrink: bar ? 0 : 1, paddingRight: space[2] }}>
       <Text testID={`summary-name-${card.code}`} style={{ ...sc.body, color: c.ink }}>{name ?? row.shortName}</Text>
       {under.map((n) => <Note key={n}>{n}</Note>)}
     </View>
   );
   const value = (
-    <Text style={{ ...sc.body, color: c.ink, textAlign: stacked ? 'left' : 'right', fontVariant: ['tabular-nums'], ...(bar && !stacked ? { flex: 1 } : null) }}>
+    <Text style={{ ...sc.body, color: c.ink, textAlign: stacked ? 'left' : 'right', fontVariant: ['tabular-nums'], flexGrow: bar && !stacked ? 1 : 0, flexShrink: bar && !stacked ? 1 : 0 }}>
       <Text testID={`summary-value-${card.code}`}>{grouped(card.valueText)}</Text>
       <Text testID={`summary-unit-${card.code}`} style={{ ...sc.small, color: c.ink3 }}>{` ${card.unit}`}</Text>
     </Text>

@@ -157,6 +157,20 @@ export function PersonSheet(p: PersonSheetProps) {
   );
 }
 
+/** The size and line of the page title on Home. */
+function useBigTitle(): [number, number] {
+  const { width } = useWindowDimensions();
+  const big = width < 390 ? typeLook.titlePhoneNarrow : typeLook.titlePhone;
+  return [big.size, big.lineHeight];
+}
+/** One line of the title at the person's text size, at least 56: the room kept while the names load and the least height of the button, so nothing below moves (STORY-120 AC5). */
+export function useTitleRoom(): number {
+  const { fontScale } = useWindowDimensions();
+  const [size, line] = useBigTitle();
+  const cap = useTitleCap(size, line);
+  return Math.max(56, cap.style.lineHeight * Math.min(fontScale, cap.maxFontSizeMultiplier));
+}
+
 /** The person button of Home, Reports and Trends: "Showing: <name> (you)" or "Showing: Everyone". At least as high as a main button; a long name wraps. */
 export function WhoseButton({ name, isYou, everyone, expanded, onOpen, calm, anchor, title }: { /** Home: the name is the page's title, in the large size. */ title?: boolean; name: string; isYou?: boolean; everyone?: boolean; expanded: boolean; onOpen: () => void; calm?: boolean; anchor?: Ref<ComponentRef<typeof Pressable>> }) {
   const { t } = useTranslation();
@@ -165,11 +179,10 @@ export function WhoseButton({ name, isYou, everyone, expanded, onOpen, calm, anc
   const reg = useRegular(calm);
   const label = everyone ? t('person.showingEveryone') : isYou ? t('person.showingYou', { name: name }) : t('person.showing', { name: name });
   const look = useLook() && !calm;
-  const { width } = useWindowDimensions();
-  const big = width < 390 ? typeLook.titlePhoneNarrow : typeLook.titlePhone;
-  const cap = useTitleCap(big.size, big.lineHeight);
+  const cap = useTitleCap(...useBigTitle());
+  const titleHeight = useTitleRoom();
   if (look) return (
-    <Pressable ref={anchor} testID="whose-button" accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ expanded: expanded }} onPress={onOpen} style={{ minHeight: title ? 56 : size.target, flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
+    <Pressable ref={anchor} testID="whose-button" accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ expanded: expanded }} onPress={onOpen} style={{ minHeight: title ? titleHeight : size.target, flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
       {title
         ? <Text testID="home-title" accessibilityRole="header" maxFontSizeMultiplier={cap.maxFontSizeMultiplier} style={{ ...cap.style, color: c.ink, flexShrink: 1 }}>{everyone ? t('person.everyone') : name}</Text>
         : <Text style={{ ...asText(reg.type.body), color: c.ink2, flexShrink: 1 }}>{everyone ? t('person.everyone') : name}</Text>}
