@@ -137,26 +137,24 @@ Steps 2 to 7 must be done first. Without a published privacy notice and family-v
 ### 13a. Fill in the five owner details, then publish the texts
 **STOP. Do not run `--apply` yet (compliance, 1 Jan 2027).** Some sentences are not true yet. The script refuses `--apply` until each text version has a committed compliance sign-off (`docs/compliance/consent-signoffs.txt`); only the disclaimer (`disclaimer-ca2e694a`, 23 Dec 2026) has one. The release workflow and a production web deploy refuse the same way, and they need a line for **every** version in `CONSENT_VERSIONS`, the managed-adult and parental texts included (docs/CI.md, "Compliance sign-off gates"). A web preview still deploys and lists what is not signed off in its job summary. Once a person has agreed, that wording cannot be edited.
 
-The list of 23 Dec had 21 rows. Gone through again on 1 Jan 2027: 19 are closed (built, or the words were changed with OD-045, or set up). Rows 11 and 20 stay open in part, and the check found more:
+The list of 23 Dec had 21 rows; all are closed. On 1 Jan 2027 every sentence was checked against the app (`docs/compliance/SENTENCE_CHECK_2027-01-01.md`), the owner approved the new words (OD-048, OD-049), and they are in the texts. What is left:
 
 | Open | What the text says | What is true on 1 Jan 2027 | Closed by |
 | --- | --- | --- | --- |
-| 1 (was 20) | You can see who looked at what in the Activity list (family) | It shows who opened a report's file, not who looked at results or a card | New words: owner |
-| 2 (was 11) | You can correct a test result or your emergency card in the app (privacy) | Not for the role Viewer | New words: owner |
-| 3 | If you look after someone's profile, first hand it over or withdraw consent (family, privacy) | Asked only of an owner who is alone in the family | New words: owner |
-| 4 | Your data, backup copies included, is gone within 30 days (privacy); the information is deleted (managed, parental) | Not the copies that the owner or others saved themselves | New words: owner |
-| 5 | Under Indian law, a parent or legal guardian must agree (parental) | Not checked in an official text; the rule may start only between March and May 2027 | New words: owner |
-| 6 | The app removes hidden details, such as where a photo was taken (privacy) | Not from a photo inside a PDF | A fix in `packages/core/src/pdf/strip.ts` |
-| 7 | Private storage at Cloudflare (privacy, managed) | True: no public address and no custom domain | **Closed 1 Jan 2027** (the owner looked at the bucket's settings) |
-| 8 | Write to the contact; we reply in 7 days (privacy, managed, parental) | True: a test mail arrived | **Closed 1 Jan 2027** (the owner) |
+| 1 | The app removes hidden details, such as where a photo was taken (privacy) | Not from a photo inside a PDF | Merge `lead/pdf-photo-details` |
+| 2 | Name and email are removed within 3 days if you do not finish joining (privacy) | Not when the sign-in breaks off half-way | The same branch (migration `20261222114000`) |
+| 3 | Nothing about your records is saved in this browser (privacy) | The browser may remember allergies, conditions and medicines that were typed | The same branch |
+| 4 | The information is deleted after consent is withdrawn (managed, parental) | A new copy of the family by the owner still held that person | The change that leaves them out (OD-049) |
+| 5 | All four texts | The tests pin the old versions | `amend-texts-jan1.mjs` applied, CI green, then compliance reads the final texts once more and signs |
+
+Closed by the owner on 1 Jan 2027: the file store has no public address and is in "Western Europe"; a test mail to the privacy contact arrived.
 
 Also before the first real data, though no sentence says it: the fix of 1 Jan 2027 that keeps rows out of the public log of the monthly `restore-test` must be on `main`, with one green run.
-The new sentences are in `docs/compliance/TEXT_CHANGES_FOR_OWNER.md`, "Waiting for the owner, 1 Jan 2027".
+All new sentences, old and new: `docs/compliance/TEXT_CHANGES_FOR_OWNER.md`.
 
 Status on 1 Jan 2027 (from the repository and the GitHub runs; the hosted database was not looked at):
 - `disclaimer-ca2e694a`: **signed off**; its migration `20261222045000_slice5_disclaimer_ack.sql` publishes it when step 5 runs.
-- `managed-7fd51e33` (people without a phone): **not signed off**. Rows 7 and 8 are closed, but row 4 applies to it too (found on the second look, 1 Jan 2027): it needs one more sentence and a new version. The proposed words are in `docs/compliance/consent-signoffs.txt`.
-- `privacy-ccac321e`, `family-0f3fc767`, `parental-a8bb4b97`: each needs a new version too. None holds a placeholder. Counsel review is still recommended (OD-009).
+- `privacy-5a0eaba0`, `family-dfeb4538`, `managed-086e0dea`, `parental-fab506db`: **not signed off yet**, see the list above. None holds a placeholder. Counsel review is still recommended (OD-009).
 - The apps use all five texts. Publish with `--kinds all`: without the managed and parental texts, nobody can add an adult without a phone or a child.
 - **Done (1 Jan):** the contact's name and email are set as the repository secrets `PRIVACY_CONTACT_NAME` and `PRIVACY_CONTACT_EMAIL` (`settings-check`, run 53126258304). Both apps show them on the Privacy page and in Your privacy (STORY-109), and a deploy or release without them fails. They are never typed into the repository.
 - **Then, on your own machine** (never CI), with the merged `main` checked out (run `git fetch origin` first: `--apply` refuses a `HEAD` that is not in `origin/main`) and Node 26. Use the same admin connection as in 13b:
@@ -174,6 +172,18 @@ Status on 1 Jan 2027 (from the repository and the GitHub runs; the hosted databa
 
 ---
 
+## 14. What you do by hand, for as long as the app is used
+No job does or checks these. Put the dates in your calendar.
+
+| When | What | Where it is explained |
+| --- | --- | --- |
+| A mail to the privacy contact | Answer within 7 days; fix or explain within 30 | Privacy text; a deletion: `docs/ops/DELETION_BY_MAIL.md`; a report or result to be removed: `docs/ops/REMOVAL.md` |
+| A request is done | Delete its mails, yours too, and empty the mailbox's Trash | `docs/ops/DELETION_BY_MAIL.md`, step 5 |
+| After a deletion | Tell the person that it is done | Step 12 |
+| Every 3 months | Save a new copy of the family's reports offline. When it opens, delete the copy before it: it can hold people who have left since (OD-003, OD-049) | In the app: Settings, Your privacy, Export everything I can see |
+| Every 3 months | Open a real backup with your own key (OD-001) | `docs/ops/RESTORE.md` |
+| Once a year, on 1 January | Delete every mail that is left in the privacy mailbox, except a request that is still open, and empty the Trash. We promise "at most 12 months" (OD-049) | `docs/ops/DELETION_BY_MAIL.md`, step 5 |
+
 ## Quick "done" list for the family test
 - [ ] 1 GitHub rules and `production` locked
 - [ ] 2 Supabase project (free, Mumbai), ref and publishable key noted
@@ -188,5 +198,6 @@ Status on 1 Jan 2027 (from the repository and the GitHub runs; the hosted databa
 - [ ] 11 Developer Console `[optional]`
 - [ ] 12 deletion email: nothing to set up (OD-033, option A); send a follow-up by hand after a deletion
 - [ ] 13 every row of the STOP list in 13a closed and each text signed off, texts published (13a), then bootstrap the first owner (13b)
+- [ ] 14 the dates of the jobs you do by hand are in your calendar
 
 Questions for the team lead: narrow B2 and R2 usage keys, the watchdog deploy command, and consent text publishing (`publish-consent-texts.ts`; waits on the STOP list in 13a and the compliance sign-off).

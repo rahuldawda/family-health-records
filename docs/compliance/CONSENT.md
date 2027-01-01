@@ -39,6 +39,8 @@ Owner: compliance-reviewer. Slice 0 draft, 19 Dec 2026. Draft screen text for de
 
 ## 1. Consent screens (plain English, about reading age 12, large text)
 
+**The words people see are in `docs/compliance/consent-texts/` (newest: 1 Jan 2027, OD-048 and OD-049).** The words in this section are the first drafts of Dec 2026; several are no longer right.
+
 Design rules: one idea per screen; text size follows the device; every screen has "Read aloud" support through the screen reader (REQ-028); no pre-ticked boxes; each choice is a button the person presses, not a scroll-to-bottom; "Not now" always exists and leads back to sign-in. Language is English at launch (owner decision); Hindi in v1.1 must carry the same legal meaning, translated by a human and reviewed.
 
 ### 1.1 Screen C1: Welcome and sign-in (before Google opens)

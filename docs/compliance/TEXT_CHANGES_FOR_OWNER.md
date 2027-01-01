@@ -1,15 +1,15 @@
-# The words v1 ships, for one approval (25 Dec 2026)
+# The words v1 ships, and the owner's approvals (25 Dec 2026 and 1 Jan 2027)
 
 Compliance guidance, not legal advice. A privacy lawyer should review these texts before anyone outside your family joins.
-The owner approved these words on 25 Dec 2026 (OD-045). Nothing here is signed off or published: see "Before the sign-off". This replaces the earlier lists of 23 and 24 Dec.
+The owner approved the words on 25 Dec 2026 (OD-045) and the changed ones on 1 Jan 2027 (OD-048, OD-049). Nothing here is signed off or published: see "Before the sign-off". This replaces the earlier lists of 23 and 24 Dec.
 
-New versions on this branch: `privacy-ccac321e`, `family-0f3fc767`, `managed-7fd51e33`, `parental-a8bb4b97`. The disclaimer (`disclaimer-ca2e694a`) does not change.
-The full files are in `docs/compliance/consent-texts/`. Sentences not listed below are unchanged.
+Versions of 1 Jan 2027: `privacy-5a0eaba0`, `family-dfeb4538`, `managed-086e0dea`, `parental-fab506db`. They replace `privacy-ccac321e`, `family-0f3fc767`, `managed-7fd51e33` and `parental-a8bb4b97` of 25 Dec, which nobody had agreed to. The disclaimer (`disclaimer-ca2e694a`) does not change.
+The full files are in `docs/compliance/consent-texts/`. Sentences not listed below are unchanged. Where "1 Jan 2027" below and a table of 25 Dec give the same key, 1 Jan counts.
 
-## Waiting for the owner, 1 Jan 2027
+## The new sentences of 1 Jan 2027 (all approved)
 
 Before the sign-off every sentence of the four texts was read again against the app on `main` (83e94a4e). The sentences below are not true for everyone, or cannot be checked.
-Nothing is changed in the texts yet. Each changed text gets a new version. This is compliance guidance, not legal advice.
+They are in the texts now, in new versions. This is compliance guidance, not legal advice.
 
 ### A. Needed: these sentences are not right today
 
@@ -41,10 +41,35 @@ Correct anything wrong: you can correct your own test results and your emergency
 | `policy.keep.p7`, a new last sentence | The companies that run our servers keep their own security logs, for example your internet address and the time you opened a file. We cannot delete these ourselves, and we do not read them as a routine. | The companies that run our servers keep their own security logs, for example your internet address and the time you opened a file. We cannot delete these ourselves, and we do not read them as a routine. When you open an invite, we keep your internet address in a scrambled form for about 2 days, only to stop misuse. | DATA_INVENTORY row 36 |
 | `policy.helpers.body`, a new sentence after the one that lists the companies | We use Supabase (database and sign-in), Cloudflare (file storage and this website), Backblaze (nightly backups, and later file storage), GitHub (our code, automatic tests and making the nightly backup; the copy is locked before it leaves GitHub's computers) and Google (sign-in only). | The same sentence, then: Once a month an automatic test on GitHub's computers opens a fresh copy of the database, to check that a backup can be restored, and then deletes it. | DATA_INVENTORY row 39 |
 
+### D. Found when every sentence was checked
+
+Every sentence, with the code that makes it true, is in [SENTENCE_CHECK_2027-01-01.md](SENTENCE_CHECK_2027-01-01.md). P1 to P8 were needed, P9 to P12 advised.
+
+| No. | Key (text) | Old words | New words | Why |
+| --- | --- | --- | --- | --- |
+| P1 | `consent.managed.withdraw` (managed) | The profile is then hidden from the family and the information is deleted. | The profile is then hidden from the family, except from the owner and the person who added it, and the information is deleted. Copies that someone in the family saved earlier are outside this app. We cannot remove them: ask that person to delete them. | the owner and the person who added it can still read it until it is deleted; saved copies are out of reach |
+| P1 | `consent.parental.withdraw` (parental) | {{name}}'s page is then hidden from the family and the information is deleted. | {{name}}'s page is then hidden from the family, except from the owner and the person who added it, and the information is deleted. Copies that someone in the family saved earlier are outside this app. We cannot remove them: ask that person to delete them. | same |
+| P2 | `policy.children.body` (privacy) | A child has a profile only, managed by a parent or legal guardian who is an adult in the family. | A child has a profile only, added by a parent or legal guardian who is an adult in the family. | the profile stays when that parent leaves |
+| P3 | `policy.children.adult` (privacy), new last sentence | (nothing) | A child's profile stays when the child turns 18, until they take it over or ask us to remove it. | nothing happens by itself on that day |
+| P4 | `policy.keep.p3` (privacy), last sentence | No account, profile or record is stored before you agree and join. | Signing in alone does not add you to a family and makes no profile. | a person invited to take over a profile has one already. The team lead changed our first proposal ("... makes no account, profile or record about you"), because the sign-in notes of P6 are a record |
+| P5 | `policy.what.never` (privacy), last sentence | No analytics company and no advertising company gets any data from this app. | No analytics service and no advertising service gets any data from this app. | Google, used for sign-in, is also an advertising company |
+| P6 | `policy.keep.p7` (privacy), new last sentence | (nothing) | When you sign in and while you use the app, our sign-in system notes the time, your internet address and your kind of phone or browser. We delete these notes with your account at the latest. | DATA_INVENTORY row 40 |
+| P7 | `consent.family.count_one`, `consent.family.count_other` (family) | Your family has {{count}} person. / Your family has {{count}} people. | {{count}} person in your family can sign in to this app. / {{count}} people in your family can sign in to this app. | people without a sign-in are not counted |
+| P8 | `deleteAccount.ask` (privacy) | To ask for deletion, write to the app administrator (the person who runs this app; the contact name and email are on the Privacy page and in Settings, Your privacy). We reply in 7 days. | To ask for deletion, open Settings, Your privacy, Delete my account, in the app or on this website. If you cannot sign in, write to the app administrator (the person who runs this app; the contact name and email are on the Privacy page and in Settings, Your privacy). We reply in 7 days and tell you the date by which everything will be gone. | the app and the website do it themselves; by mail: `docs/ops/DELETION_BY_MAIL.md` |
+| P8 | `deleteAccount.told` (privacy) | How you are told it is done: when you ask, the app shows you the date by which everything will be gone. We do not send an email. | How you are told it is done: when you ask in the app or on this website, it shows you the date by which everything will be gone. We do not send an email. | same |
+| P9 | `consent.where.regions` (privacy) | Where the storage companies keep your files: | Where the storage companies keep your files and backups: | the nightly copy is in Europe too |
+| P9 | `consent.managed.where` (managed) | ... kept for 7 days at Backblaze. | ... kept for 7 days at Backblaze, outside India, in Europe. | same |
+| P10 | `policy.who.body` (privacy), new last sentence | (nothing) | If you write to us, we keep your message and our answer until your request is done, and at most 12 months. | DATA_INVENTORY row 41; kept by hand |
+| P11 | `policy.family.body` (privacy), new last sentence | (nothing) | The app administrator runs the database and the file storage, and could open what is kept there. | it was said only about the email address |
+| P12 | `del.b8`, a new line on the screen Delete your account, app and web (not part of a text) | (nothing) | Copies that someone in your family saved earlier, for example the owner's copy of the whole family, are outside this app. We cannot remove them: ask that person to delete them. | the words of `policy.keep.p1`, where the person decides |
+
+`policy.updated`: Last updated: 1 January 2027
+
 ### The owner's answers
 - 1 Jan 2027, asked "Do you approve all 8 new sentences for the privacy texts?": "I aprove the privacy sentences." These are the sentences in A (without the last row) and in C.
 - B: the app is fixed and the words stay; the owner was told.
-- **Open:** the last row of A.
+- 1 Jan 2027, on part D (it includes the last row of A) and on leaving people whose consent is withdrawn out of a new copy of the family: "I approve all 12 sentences, and yes, leave them out" (OD-049).
+- Nothing is open.
 
 ## What we keep
 
@@ -131,6 +156,8 @@ Correct anything wrong: you can correct your own test results and your emergency
 | `upload.removedPages_other` | {{count}} pages removed (blank pages). | OD-041 | blank pages only |
 
 ## Before the sign-off
+
+These four conditions of 25 Dec are met. For the versions of 1 Jan 2027: the fixes F1 to F4 of SENTENCE_CHECK are merged, `amend-texts-jan1.mjs` is applied, CI is green, and compliance has read the final texts once more.
 
 1. Auto-accept is live: the switch-on migration (`20261222110000`, branch `fix/s117-way-back`) is merged and applied to the hosted project. Until then the last two sentences of `policy.what.p4` are not true. If v1 ships without it, those two sentences come out, which makes a new privacy version that needs the owner again.
 2. The two contact values are set as build values (OD-044), and the web page and the app show them.
