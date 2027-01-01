@@ -271,6 +271,71 @@ test('the flows that go on from an open screen are exactly these', () => {
   const sh = `set -euo pipefail\n${body('flow_opens_app')}for f in "$@"; do if ! flow_opens_app "$f"; then basename "$f" .yaml; fi; done`;
   const flows = readdirSync(new URL('../../e2e/mobile/', import.meta.url)).filter((f) => f.endsWith('.yaml')).map((f) => `e2e/mobile/${f}`);
   const goOn = execFileSync('bash', ['-c', sh, 'bash', ...flows], { encoding: 'utf8', cwd: new URL('../..', import.meta.url) }).trim().split('\n').sort();
-  assert.deepEqual(goOn, ['STORY-014-notices-error', 'STORY-014-notices-offline', 'STORY-014-notices-see', 'STORY-028-calm-home-for-hierarchy', 'STORY-090-disclaimer-share-continue', 'STORY-102-live-field',
+  assert.deepEqual(goOn, ['STORY-001-text-size-kept', 'STORY-001-text-size-large', 'STORY-001-text-size-normal', 'STORY-014-notices-error', 'STORY-014-notices-offline', 'STORY-014-notices-see', 'STORY-028-calm-home-for-hierarchy', 'STORY-090-disclaimer-share-continue', 'STORY-102-live-field',
     'STORY-102-live-form-again', 'STORY-102-live-look', 'STORY-102-open-state', 'STORY-102-secure-followed', 'STORY-114-changed-meanwhile-save', 'STORY-114-save-fails-retry']);
+});
+
+// STORY-001: s001_text_size with a stand-in phone. `did` lists what was asked of it, in order; `events` is the events log since it was last cleared.
+const textSize = ({ opens = ['wm_on_create_called', 'wm_on_resume_called'], onChange = [], fails = '', sticks = true, during = '' } = {}) => {
+  const dir = mkdtempSync(join(tmpdir(), 'text-size-'));
+  try {
+    const sh = `set -euo pipefail
+APP_ID=dev.fhr.app; WHO=owner; PERSON_ID=p1; D='${dir}'; OPENS='${opens.join(' ')}'; ON_CHANGE='${onChange.join(' ')}'; FAILS='${fails}'; STICKS='${sticks}'; DURING='${during}'
+echo 1.0 > "$D/scale"; : > "$D/events"
+event() { echo "I $1: [1,dev.fhr.app.MainActivity,x]" >> "$D/events"; }
+sleep() { :; }
+bash() { echo "check $(basename "$1") $2" >> "$D/did"; }
+a7_seed() { echo "seed $1" >> "$D/did"; }
+adb() {
+  case "$*" in
+    "shell settings put system font_scale "*)
+      [ "$STICKS" = true ] || return 0
+      if [ "$6" != "$(cat "$D/scale")" ]; then for e in $ON_CHANGE; do event "$e"; done; fi
+      echo "$6" > "$D/scale"; echo "scale $6" >> "$D/did" ;;
+    "shell settings get system font_scale") cat "$D/scale" ;;
+    "logcat -b events -c") : > "$D/events" ;;
+    "logcat -b events -d") cat "$D/events" ;;
+    *) echo "unexpected: adb $*"; return 9 ;;
+  esac
+}
+run_flow() {
+  echo "flow $1" >> "$D/did"
+  if [ "$1" = STORY-001-text-size-open ]; then for e in $OPENS; do event "$e"; done; elif [ -n "$DURING" ]; then event "$DURING"; fi
+  [ "$1" != "$FAILS" ]
+}
+${['s001_scale', 's001_events', 's001_text_size'].map((f) => new RegExp(`^${f}\\(\\) \\{[^}]*?\n[\\s\\S]*?^\\}\n`, 'm').exec(script)[0]).join('')}rc=0; s001_text_size || rc=$?; echo "exit \${rc}"`;
+    const out = spawnSync('bash', ['-c', sh], { encoding: 'utf8', cwd: new URL('../..', import.meta.url) });
+    return { out: out.stdout + out.stderr, did: readFileSync(join(dir, 'did'), 'utf8').trim().split('\n') };
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+};
+test('STORY-001 the text size goes to 2.0 and back twice while the same form, then Home, is open', () => {
+  const r = textSize();
+  assert.match(r.out, /exit 0/, r.out);
+  assert.deepEqual(r.did, ['seed seed-upload-roles', 'scale 1.0', 'flow STORY-001-text-size-open', 'scale 2.0', 'flow STORY-001-text-size-kept', 'check assert-secure-windows.sh 1', 'scale 1.0', 'flow STORY-001-text-size-kept',
+    'scale 2.0', 'flow STORY-001-text-size-large', 'scale 1.0', 'flow STORY-001-text-size-normal', 'check timing.sh mark']);
+});
+test('STORY-001 a screen that was made anew, or an app that left the front and came back, fails the check although every flow passed', () => {
+  assert.match(textSize({ onChange: ['wm_on_create_called'] }).out, /wm_on_create_called after font_scale 2\.0[\s\S]* change-to-2\.0 change-to-1\.0 second-change-to-2\.0 second-change-to-1\.0\nexit 1/);
+  assert.match(textSize({ onChange: ['wm_on_resume_called'] }).out, /wm_on_resume_called after font_scale 2\.0[\s\S]*exit 1/);
+});
+test('STORY-001 a resume during a flow (the recovery after a lost driver brings the app back) is not blamed on the text size', () => {
+  assert.match(textSize({ during: 'wm_on_resume_called' }).out, /exit 0/);
+});
+test('STORY-001 an events log without the tags, a text size that was not set, and a failed flow each fail the check', () => {
+  assert.match(textSize({ opens: [] }).out, /no-wm_on_create_called-seen no-wm_on_resume_called-seen\nexit 1/);
+  assert.match(textSize({ sticks: false }).out, /Text size not set::asked for '2\.0'[\s\S]* change-to-2\.0[\s\S]*exit 1/);
+  assert.match(textSize({ fails: 'STORY-001-text-size-kept' }).out, /words-lost-at-2\.0 words-lost-at-1\.0\nexit 1/);
+  const open = textSize({ fails: 'STORY-001-text-size-open' });
+  assert.match(open.out, /the form could not be filled\nexit 1/);
+  assert.equal(open.did.at(-1), 'flow STORY-001-text-size-open', 'nothing goes on from a form that is not open');
+});
+test('STORY-001 the later text size flows never open the app, in their own file or a subflow: a fresh start would hide a lost form', () => {
+  for (const f of ['kept', 'large', 'normal']) {
+    const r = spawnSync('bash', ['-c', `${body('flow_opens_app')}flow_opens_app e2e/mobile/STORY-001-text-size-${f}.yaml`], { cwd: new URL('../..', import.meta.url) });
+    assert.equal(r.status, 1, f);
+  }
+  const open = spawnSync('bash', ['-c', `${body('flow_opens_app')}flow_opens_app e2e/mobile/STORY-001-text-size-open.yaml`], { cwd: new URL('../..', import.meta.url) });
+  assert.equal(open.status, 0);
 });

@@ -1174,6 +1174,49 @@ group_about_you() {
   RETRY_SEED=reseed_under_18 run_flow "STORY-100-under-18"
 }
 group_a7_upload() { s5a7_checks; }
+# STORY-001: the phone's text size changes while a report is being added and the app is in front, as the quick settings do it. The screen must not be made anew (an upload in progress and typed words would be
+# lost) and JavaScript must learn the new size: with plugins/with-font-scale.ts alone it would hear of it only when the app comes back to the front, so a resume in between would hide that fault and is counted too.
+s001_events() { # $1: wm_on_create_called or wm_on_resume_called; how often since the log was cleared
+  adb logcat -b events -d | grep -c "$1.*${APP_ID}\.MainActivity" || true
+}
+s001_scale() { # $1: the text size. Counted before the next flow: a retry after a lost driver brings the app back to the front itself, which is a resume that the text size did not cause
+  local event rc=0
+  adb logcat -b events -c
+  adb shell settings put system font_scale "$1"
+  [ "$(adb shell settings get system font_scale | tr -d '\r')" = "$1" ] || { echo "::error title=Text size not set::asked for '$1'"; return 1; }
+  sleep 3
+  for event in wm_on_create_called wm_on_resume_called; do
+    [ "$(s001_events "${event}")" -eq 0 ] || { echo "::error title=The text size change re-opened the screen::${event} after font_scale $1"; rc=1; }
+  done
+  return "${rc}"
+}
+s001_text_size() {
+  local failed="" event
+  a7_seed seed-upload-roles
+  adb shell settings put system font_scale 1.0
+  adb logcat -b events -c
+  # every later step goes on from the form this one leaves open
+  run_flow "STORY-001-text-size-open" -e "WHO=${WHO}" -e "PERSON_ID=${PERSON_ID}" -e "FILE=fhr-fixture-report.pdf" || { echo "::error title=STORY-001 text size checks failed::the form could not be filled"; return 1; }
+  # one of each must be counted here, so that a tag that is not in the log cannot pass for "did not happen"
+  for event in wm_on_create_called wm_on_resume_called; do
+    [ "$(s001_events "${event}")" -ge 1 ] || failed="${failed} no-${event}-seen"
+  done
+  s001_scale 2.0 || failed="${failed} change-to-2.0"
+  run_flow "STORY-001-text-size-kept" || failed="${failed} words-lost-at-2.0"
+  bash scripts/ci/assert-secure-windows.sh 1 || failed="${failed} not-secure-at-2.0"
+  s001_scale 1.0 || failed="${failed} change-to-1.0"
+  run_flow "STORY-001-text-size-kept" || failed="${failed} words-lost-at-1.0"
+  s001_scale 2.0 || failed="${failed} second-change-to-2.0"
+  run_flow "STORY-001-text-size-large" || failed="${failed} layout-at-2.0"
+  s001_scale 1.0 || failed="${failed} second-change-to-1.0"
+  run_flow "STORY-001-text-size-normal" || failed="${failed} layout-at-1.0"
+  bash scripts/ci/timing.sh mark "STORY-001 text size checks"
+  if [ -n "${failed}" ]; then
+    echo "::error title=STORY-001 text size checks failed::${failed}"
+    return 1
+  fi
+}
+group_text_size() { local -x FLOW_TIMEOUT=240; a7_prepare; s001_text_size; } # after a7_upload in the same part, or alone
 group_a7_instrumented() { s5a7_instrumented_checks; }
 # STORY-111: the three pictures of docs/INSTALL_GUIDE.md (screens that are not behind FLAG_SECURE), taken by its driver into ${MAESTRO_OUT}/screens/guide; also keeps their flow from going stale.
 group_guide_pictures() {

@@ -13,7 +13,8 @@ android_part_groups() { # $1: part name, or all
     # STORY-015 / 084 take about 36 min at both font sizes: one part per size
     source) echo "source_links" ;;
     source-font200) echo "source_links_font200 reports update_check" ;;
-    upload) echo "a7_upload" ;;
+    # text_size (STORY-001: the text size changes while a report is being added) uses the picker too, and this part has room
+    upload) echo "a7_upload text_size" ;;
     suggestions) echo "a8_suggestions" ;;
     duplicates) echo "a9_duplicates a12_save_values nightly_slice3" ;;
     device) echo "calm_first_run disclaimer family_exits guide_pictures a7_instrumented boot_pseudo boot_engines" ;;

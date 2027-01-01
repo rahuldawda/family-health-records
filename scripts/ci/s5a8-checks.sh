@@ -36,7 +36,7 @@ s5a8_checks() {
   if [ -r "${MAESTRO_OUT}/a7-driver-failed.txt" ]; then
     while read -r dname; do [ -z "${dname}" ] || dump_diagnostics "${dname}"; done < "${MAESTRO_OUT}/a7-driver-failed.txt"
   fi
-  # after the dumps: changing the font scale recreates the activity (fontScale is not in its configChanges), so a dump taken after it shows Home, not the screen the flow failed on
+  # after the dumps, so that they show the screen at the text size the flow failed at: the app stays open and lays it out again at the new size (plugins/with-font-scale.ts, STORY-001)
   adb shell settings put system font_scale 1.0 > /dev/null 2>&1 || true
   export FLOW_TIMEOUT=120
   bash scripts/ci/timing.sh mark "S5-A8 suggestion flows"

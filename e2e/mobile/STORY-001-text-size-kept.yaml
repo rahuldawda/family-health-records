@@ -1,0 +1,15 @@
+# STORY-001, after the text size changed (s001_text_size in scripts/ci/run-maestro.sh): the report being added is still open and holds the typed words. No launch: the app stays as it is. UNRUN.
+appId: dev.fhr.app
+name: STORY-001 the typed words are kept when the text size changes (Android)
+tags:
+  - slice5
+---
+- runFlow:
+    file: subflows/find-on-screen.yaml
+    env:
+      ID: upload-lab
+- assertVisible:
+    id: upload-lab
+    text: "Kept Test Lab"
+- assertVisible:
+    id: upload-save
