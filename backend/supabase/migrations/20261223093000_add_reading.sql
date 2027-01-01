@@ -61,15 +61,13 @@ declare
   v_number numeric := p_value_normalised;
   v_nunit  text := p_unit_normalised;
   c_bad constant text := '[\u0000-\u001F\u007F-\u009F\u202A-\u202E\u2066-\u2069]';
-  c_unseen constant text := '[\s\u00A0\u1680\u2000-\u200F\u2028\u2029\u202F\u205F\u2060\u3000\uFEFF]';
 begin
   if v_uid is null then raise exception 'not_allowed' using errcode = '42501'; end if;
   select * into v_doc from public.documents d where d.id = p_document_id and d.status = 'ready' and d.deleted_at is null and app.can_write_profile(d.profile_id) for share;
   if not found then raise exception 'not_allowed' using errcode = '42501'; end if;
   if p_value_id is null then raise exception 'bad_request' using errcode = 'P0001'; end if;
 
-  if (p_marker_code is null) = (v_name is null) or p_marker_code = '' or char_length(p_marker_code) > 100 or p_marker_code ~ c_bad
-     or (v_name is not null and (char_length(v_name) not between 1 and 100 or v_name ~ c_bad or regexp_replace(v_name, c_unseen, '', 'g') = '')) then
+  if (p_marker_code is null) = (v_name is null) or not app.marker_ok(p_marker_code) or (v_name is not null and not app.own_name_ok(v_name)) then
     raise exception 'invalid_name' using errcode = 'P0001';
   end if;
   if char_length(v_unit) > 50 or v_unit ~ c_bad or char_length(p_unit_normalised) > 50 or p_unit_normalised ~ c_bad then raise exception 'invalid_unit' using errcode = 'P0001'; end if;
@@ -77,7 +75,7 @@ begin
     v_number := app.typed_number(p_value_original);
     v_nunit := case when v_number is null then null else v_unit end;
   end if;
-  if coalesce(p_value_original, '') = '' or char_length(p_value_original) > 100 or p_value_original ~ c_bad or v_number in ('NaN'::numeric, 'Infinity'::numeric, '-Infinity'::numeric)
+  if coalesce(app.blank(p_value_original), true) or char_length(p_value_original) > 100 or p_value_original ~ c_bad or v_number in ('NaN'::numeric, 'Infinity'::numeric, '-Infinity'::numeric)
      or abs(v_number) >= 1e15 or scale(v_number) > 6 then
     raise exception 'invalid_value' using errcode = 'P0001';
   end if;
@@ -88,10 +86,12 @@ begin
 
   select * into v_old from public.lab_values v where v.id = p_value_id;
   if found then
-    -- the same call again: the value is there already. Any other value with this id is not the caller's to name.
+    -- the same call again, in everything that is stored: the value is there already. Any other value with this id is not the caller's to name.
     if v_old.document_id is distinct from v_doc.id then raise exception 'not_allowed' using errcode = '42501'; end if;
     if v_old.origin = 'manual' and v_old.version = 0 and v_old.verified_by = v_uid and v_old.value_original = p_value_original and v_old.unit_original = v_unit
-       and v_old.marker_code is not distinct from p_marker_code and v_old.own_test_name is not distinct from v_name and v_old.ref_range_text is not distinct from v_range then
+       and v_old.marker_code is not distinct from p_marker_code and v_old.own_test_name is not distinct from v_name and v_old.ref_range_text is not distinct from v_range
+       and v_old.value_normalised is not distinct from v_number and v_old.unit_normalised is not distinct from v_nunit and v_old.ref_low is not distinct from p_ref_low
+       and v_old.ref_high is not distinct from p_ref_high and v_old.page_no = p_page_no then
       return v_old.version;
     end if;
     raise exception 'changed_meanwhile' using errcode = 'P0001';

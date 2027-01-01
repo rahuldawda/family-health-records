@@ -130,9 +130,8 @@ select is(pg_temp.qa('a2', format($$insert into public.lab_values (document_id, 
 -- ---------- a dictionary test given later: an older app, or a person, moves the value out of the own trend, by a person's save and never by itself
 select is(pg_temp.correct('a2', 71, 1, '182', 'read_wrong') || ' ' || pg_temp.row(71), 'ok confirmed|-|CHOL|182|mg/dL|182|mg/dL|10 - 20|10|20|v2', 'STORY-125 correct_reading with a dictionary test takes the own name away');
 select is(pg_temp.last(71, 'before->>''own_test_name''') || '/' || coalesce(pg_temp.last(71, 'after->>''own_test_name'''), 'none'), 'Canary Index/none', 'STORY-125 and the history keeps the name it had');
--- an older app corrects the number of an own test: no marker, the name stays
-select is(pg_temp.call('a2', format('select public.correct_reading(%L::uuid, 1, %L, %L, 13, %L, null, %L, null)', pg_temp.vid(73), '13', 'zz/mL', 'zz/mL', 'read_wrong')) || ' ' || pg_temp.row(73),
-  'ok confirmed|Canary Index|-|13|zz/mL|13|zz/mL|10 - 20|10|20|v2', 'STORY-125 a correction without a test keeps the own name');
+-- the number of an own test follows from its text, so only save_own_test changes it (security review L4). No app sends this call: a correction there always has a test of the list
+select is(pg_temp.refused(73, format($$select pg_temp.call('a2', 'select public.correct_reading(''%s''::uuid, 1, ''13'', ''zz/mL'', 13, ''zz/mL'', null, ''read_wrong'', null)')$$, pg_temp.vid(73))), 'not_allowed', 'STORY-125 a correction without a test does not change an own test');
 
 -- ---------- a change of the name, the range or nothing
 select is(pg_temp.own('a2', 1, 1, p_name => 'Canary Ratio', p_value => '1,25,000', p_unit => 'mg/dL', p_range => null, p_low => null, p_high => null, p_code => 'typed_wrong'), 'ok', 'STORY-125 the name alone can be corrected');

@@ -6,9 +6,47 @@ alter table public.lab_values add column own_test_name text;
 comment on column public.lab_values.own_test_name is 'The test as the report prints it, typed by a person, when the dictionary has no such test (FHIR code.text). Health data. Never with a marker_code.';
 alter table public.lab_values add constraint lab_values_own_test_name_check check (
   own_test_name is null or (marker_code is null and char_length(own_test_name) between 1 and 100 and own_test_name = btrim(own_test_name)
-                            and own_test_name !~ '[\u0000-\u001F\u007F-\u009F\u202A-\u202E\u2066-\u2069]')) not valid;
+                            and own_test_name !~ '[\u0000-\u001F\u007F-\u009F\u00AD\u034F\u061C\u115F\u1160\u17B4\u17B5\u180B-\u180E\u200B\u200E\u200F\u2028-\u202E\u2060-\u206F\u2800\u3164\uFE00-\uFE0F\uFEFF\uFFA0\uFFF0-\uFFFB\U0001D173-\U0001D17A\U000E0000-\U000E0FFF]')) not valid;
 alter table public.lab_values validate constraint lab_values_own_test_name_check;
 -- no UPDATE grant on it, for a client or the server role: save_own_test below is the one way in
+
+-- ---------- a name without the characters that show nothing (security review L3): control and direction characters, line separators, soft hyphens, fillers, variation marks. The joiners U+200C and U+200D
+-- stay: Indian scripts need them. The list is the one of the check above, and of packages/core/src/extraction/unseen.ts.
+create function app.without_unseen(p_text text)
+returns text
+language sql
+immutable
+set search_path = ''
+as $$ select regexp_replace(p_text, '[\u0000-\u001F\u007F-\u009F\u00AD\u034F\u061C\u115F\u1160\u17B4\u17B5\u180B-\u180E\u200B\u200E\u200F\u2028-\u202E\u2060-\u206F\u2800\u3164\uFE00-\uFE0F\uFEFF\uFFA0\uFFF0-\uFFFB\U0001D173-\U0001D17A\U000E0000-\U000E0FFF]', '', 'g') $$;
+revoke all on function app.without_unseen(text) from public, anon, authenticated;
+-- a typed name that can be kept: refused as it is, never cleaned without a word. Not only spaces and joiners.
+create function app.own_name_ok(p_name text)
+returns boolean
+language sql
+immutable
+set search_path = ''
+as $$
+  select coalesce(char_length(p_name) between 1 and 100 and p_name = btrim(p_name) and p_name = app.without_unseen(p_name)
+                  and regexp_replace(p_name, '[\s\u00A0\u1680\u2000-\u200D\u202F\u205F\u3000]', '', 'g') <> '', false)
+$$;
+revoke all on function app.own_name_ok(text) from public, anon, authenticated;
+-- a result of which nothing can be seen is none (security review L5)
+create function app.blank(p_text text)
+returns boolean
+language sql
+immutable
+set search_path = ''
+as $$ select regexp_replace(app.without_unseen(p_text), '[\s\u00A0\u1680\u2000-\u200D\u202F\u205F\u3000]', '', 'g') = '' $$;
+revoke all on function app.blank(text) from public, anon, authenticated;
+-- the code of a listed test (security review L2). Its form and not the list: the list is the app's dictionary, which the clinical reviewer approves and which grows with an app release. A copy here would
+-- refuse every save of a newer app until the next migration, and two lists can differ. The form keeps words of a report out of the field; a code no app knows is drawn in no chart.
+create function app.marker_ok(p_code text)
+returns boolean
+language sql
+immutable
+set search_path = ''
+as $$ select p_code ~ '^[A-Za-z0-9_.-]{1,40}$' $$;
+revoke all on function app.marker_ok(text) from public, anon, authenticated;
 
 -- ---------- a client's insert (the app's own reading) carries no own name. The function of 20261222107000 with one line more.
 create or replace function app.lab_values_client_checks()
@@ -109,6 +147,9 @@ begin
      -- a data-sanity bound, not a clinical range (security review F1): below 1e15 and at most six decimals
      or abs(new.value_normalised) >= 1e15 or scale(new.value_normalised) > 6
      or new.value_original ~ c_bad or new.unit_original ~ c_bad or new.unit_normalised ~ c_bad or new.marker_code ~ c_bad
+     -- a direct write may be 100 long, as an approved test of STORY-059 says; through a function it has the form of every new code
+     or (new.marker_code is distinct from old.marker_code and (new.marker_code !~ '^[A-Za-z0-9_.-]{1,100}$' or (v_bound and not app.marker_ok(new.marker_code))))
+     or (new.value_original is distinct from old.value_original and app.blank(new.value_original))
      or (new.taken_on is not null and (new.taken_on < date '1900-01-01' or new.taken_on > current_date + 1)) then
     raise exception 'invalid_value' using errcode = 'P0001';
   end if;
@@ -116,6 +157,10 @@ begin
   -- A waiting value is still set aside with no reason ("Not a test result").
   if v_chart and (new.verification_status = 'rejected' or (v_vals and not v_bound)) then
     raise exception 'reason_required' using errcode = 'P0001';
+  end if;
+  -- a value under an own name is changed by save_own_test alone, which works the number out from the text: correct_reading would take the caller's (security review L4). It can still give the value a listed test.
+  if v_vals and new.own_test_name is not null and app.change_reason('lab_values', old.id, 'correct_reading')->>'own' is distinct from 'true' then
+    raise exception 'not_allowed' using errcode = '42501';
   end if;
   if not public.rate_limit_hit(sha256(convert_to('doc_edit:' || v_uid::text, 'UTF8')), 600, 3600) then
     raise exception 'rate_limited' using errcode = 'P0001';
@@ -322,7 +367,7 @@ begin
     raise exception 'reason_required' using errcode = 'P0001';
   end if;
 
-  if v_name is null or char_length(v_name) not between 1 and 100 or v_name ~ c_bad or regexp_replace(v_name, c_unseen, '', 'g') = '' then
+  if not app.own_name_ok(v_name) then
     raise exception 'invalid_name' using errcode = 'P0001';
   end if;
   v_number := app.typed_number(p_value_original);
@@ -330,7 +375,7 @@ begin
   if not app.range_ok(v_range, p_ref_low, p_ref_high) then raise exception 'invalid_range' using errcode = 'P0001'; end if;
 
   perform set_config('app.change_reason',
-    jsonb_build_object('table', 'lab_values', 'row', p_value_id, 'action', 'correct_reading', 'code', p_reason_code, 'reason', v_reason)::text, true);
+    jsonb_build_object('table', 'lab_values', 'row', p_value_id, 'action', 'correct_reading', 'own', true, 'code', p_reason_code, 'reason', v_reason)::text, true);
   -- the guard checks the state, the report and the rate; nothing is converted
   update public.lab_values set own_test_name = v_name, marker_code = null, value_original = p_value_original, unit_original = v_unit, value_normalised = v_number,
                                unit_normalised = case when v_number is null then null else v_unit end, ref_range_text = v_range, ref_low = p_ref_low, ref_high = p_ref_high,
