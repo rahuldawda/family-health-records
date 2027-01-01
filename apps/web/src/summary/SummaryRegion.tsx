@@ -2,6 +2,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { lineRowOf, type ChartRow, type Summary, type SummaryCard as Card, type SummarySource, type SummaryView } from '@fhr/core';
 import { RangeLineNote } from '../RangeLineNote.tsx';
+import { Icon } from '../look/Icon.tsx';
+import { LoadingRows } from '../look/LoadingRows.tsx';
 import { SummaryIcon } from './Icons.tsx';
 import { LaptopResults } from './LaptopResults.tsx';
 import { SummaryCardView } from './SummaryCard.tsx';
@@ -132,9 +134,10 @@ export function SummaryRegion(props: SummaryRegionProps) {
       onFocus={(e) => { held.current = e.target.getAttribute('data-testid'); }} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) held.current = null; }}
     >
       {v.kind === 'loading' ? <p role="status" className="summary-note" data-testid="summary-loading">{props.laptop ? t('look.loading') : t('summary.loading')}</p> : null}
+      {v.kind === 'loading' && props.laptop ? <LoadingRows /> : null}
       {v.kind === 'error' ? (
         <div role="alert" className="summary-state" data-testid="summary-error">
-          <p>{t('common.loadFailed')}</p>
+          <p>{props.laptop ? <Icon name="circle-alert" /> : null}{t('common.loadFailed')}</p>
           <button type="button" className="btn btn-outlined" data-testid="summary-retry" onClick={retry}>{t('common.tryAgain')}</button>
         </div>
       ) : null}
@@ -142,7 +145,7 @@ export function SummaryRegion(props: SummaryRegionProps) {
         // Calm with the device offline says only "Needs a connection": the shell's own banner carries the rest and the summary reads again by itself when the connection returns.
         // When the device says it is online (the read failed on a weak signal) that return never comes, so Calm offers "Try again".
         <div className="summary-state" data-testid="summary-offline">
-          <p className="summary-note"><SummaryIcon name="cloud_off" id="summary-offline-icon-cloud_off" /><strong>{t('family.needsConnection')}</strong></p>
+          <p className="summary-note">{props.laptop ? <Icon name="wifi-off" /> : <SummaryIcon name="cloud_off" id="summary-offline-icon-cloud_off" />}<strong>{t('family.needsConnection')}</strong></p>
           {look === 'calm' ? null : <p>{t('person.offlineHelp')}</p>}
           {look === 'calm' && !props.online ? null : <button type="button" className="btn btn-outlined" data-testid="summary-retry" onClick={retry}>{t('common.tryAgain')}</button>}
         </div>

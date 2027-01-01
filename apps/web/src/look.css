@@ -378,8 +378,13 @@ html:not([data-ui-mode='calm']) :is(.btn-outlined, .btn-text, .report-open--outl
 html:not([data-ui-mode='calm']) :is(.btn-outlined, .btn-text, .report-open--outlined):active { background: var(--color-pressed); }
 html:not([data-ui-mode='calm']) .btn-primary:not([aria-disabled='true']):hover { background: var(--color-accent-hover); }
 html:not([data-ui-mode='calm']) .btn-primary:not([aria-disabled='true']):active { background: var(--color-accent-pressed); }
-/* "Back" is the arrow of the top line; its word stays beside it here, because these pages have no line of their own */
 html:not([data-ui-mode='calm']) .btn.btn-back { width: auto; margin-block-end: var(--space-2); margin-inline-start: calc(-1 * var(--space-3)); padding-inline: var(--space-3); border-color: transparent; color: var(--color-ink2); }
+/* On a laptop "Back" is the arrow before the title, as in the top line of the new pages; its word stays for a screen reader and for the browser's own search. */
+html[data-compact] .btn.btn-back:has(+ h1) { float: inline-start; display: grid; place-items: center; width: 2.25rem; min-height: 2.25rem; margin: 0 var(--space-2) 0 -8px; padding: 0; overflow: hidden; color: var(--color-ink); font-size: 0; }
+html[data-compact] .btn.btn-back:has(+ h1)::before { content: '' / ''; width: 20px; height: 20px; background: currentColor; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m12 19-7-7 7-7M19 12H5'/%3E%3C/svg%3E") center / contain no-repeat; }
+html[data-compact] .btn-back + h1 { display: flow-root; }
+html[data-compact] .btn-back + h1 + * { clear: inline-start; }
+@media (pointer: coarse) { html[data-compact] .btn.btn-back:has(+ h1) { width: 48px; min-height: 48px; margin: -6px var(--space-1) 0 -14px; } }
 html:not([data-ui-mode='calm']) .rows { margin: var(--space-2) calc(-1 * var(--space-3)); padding: 0; border: 0; border-radius: 0; background: none; }
 html:not([data-ui-mode='calm']) .rows .row { padding-inline: var(--space-3); border: 0; border-radius: var(--radius-control); background: none; }
 html:not([data-ui-mode='calm']) .rows .row:hover { background: var(--color-hover); }
@@ -480,3 +485,21 @@ html[data-compact] .upload-person strong { font-weight: 400; }
 html[data-compact] .upload-person:has(:checked) strong { font-weight: 500; }
 @media (max-width: 75rem) { .look-check { grid-template-columns: minmax(0, 23rem) minmax(0, 1fr); column-gap: var(--space-6); } }
 @media (max-width: 56rem) { .look-check { grid-template-columns: minmax(0, 30rem); } .look-check__paper { position: static; padding-block-start: var(--space-5); } }
+
+/* While the results are read, and when there are none to show */
+.look-loading { margin-block-start: var(--space-2); }
+.look-loading__row { display: block; fill: var(--color-line); }
+.look-loading > .look-surface { min-height: 22rem; }
+.look-page .home-results-loading, .look-page .summary-note[data-testid='summary-loading'] { margin: 0; color: var(--color-ink2); }
+.look-page .summary-state { max-width: 30rem; margin-block-start: var(--space-8); padding: 0; background: none; gap: var(--space-4); }
+.look-page .summary-state > p:first-child { display: flex; align-items: flex-start; gap: var(--space-2); font-weight: 500; }
+.look-page .summary-state strong { font-weight: 500; }
+.look-page .summary-state .look-icon { flex: none; margin-block-start: calc((var(--look-body-line) - 20px) / 2); }
+.look-page [data-testid='summary-error'] .look-icon { color: var(--color-error); }
+.look-nothing { display: grid; justify-items: start; gap: var(--space-4); margin-block-start: var(--space-8); }
+.look-nothing [data-testid='summary-empty'] { font: var(--look-title-weight) var(--look-title-size)/var(--look-title-line) var(--look-title-family); }
+.look-nothing .look-button--line:not(.look-space) { border-color: transparent; background: var(--color-accent); color: var(--color-on-accent); font-weight: 500; }
+.look-nothing .look-button--line:not(.look-space):hover { background: var(--color-accent-hover); }
+.look-nothing .look-button--line:not(.look-space):active { background: var(--color-accent-pressed); }
+html[data-compact] .nav-content > .banner { margin: var(--space-3) var(--space-7) 0 var(--space-5); }
+html[data-compact] .review .review-size { font: 500 var(--look-strong-size)/var(--look-strong-line) var(--font-text); }
