@@ -111,9 +111,14 @@ job('apps/mobile/test/STORY-011.upload-suggestions.test.tsx',
 // row 14
 job('apps/web/test/STORY-108.saved-screen-values.test.tsx',
   ["expect(text(h, 'upload-saved-to')).toBe(\"Saved to Asha Synthetic's reports.\");", "expect(text(h, 'upload-saved')).toBe(\"Saved to Asha Synthetic's reports\");"],
-  ["expect(h.indexOf('upload-saved-to'))", "expect(h.indexOf('data-testid=\"upload-saved\"'))"]);
+  ["expect(h.indexOf('upload-saved-to'))", "expect(h.indexOf('data-testid=\"upload-saved\"'))"],
+  // "Check it" for one value, "Check them" for more: one value waits in these three
+  ['the person may check them (%o): an outlined "Check them" before "Done"', 'the person may check it (%o): an outlined "Check it" before "Done"'],
+  ["expect(text(h, 'upload-check-values')).toBe('Check them');", "expect(text(h, 'upload-check-values')).toBe('Check it');"]);
 job('apps/mobile/test/STORY-108.value-lines.test.tsx',
-  ["by(h, 'upload-saved-to')!.at", "by(h, 'upload-saved')!.at"]);
+  ["by(h, 'upload-saved-to')!.at", "by(h, 'upload-saved')!.at"],
+  ['the person may check them: an outlined "Check them" before "Done"', 'the person may check it: an outlined "Check it" before "Done"'],
+  ["expect(button.text).toBe('Check them');", "expect(button.text).toBe('Check it');"]);
 
 // ---------------------------------------------------------------------------------------------------------------------------- browser
 // rows 12 and 13
@@ -121,6 +126,9 @@ job('e2e/web/STORY-006-optimise.spec.ts',
   ['with the second number smaller, or "stays about the same"; never "Not optimised"', 'with the second number smaller, or no sizes line when it stays about the same; never "Not optimised"'],
   ["const smaller = page.getByTestId('upload-made-smaller'); const same = page.getByTestId('upload-same-size'); await expect(smaller.or(same)).toBeVisible();", "const smaller = page.getByTestId('upload-made-smaller'); await expect(page.getByTestId('upload-kept-pages')).toBeVisible(); // the two lines are drawn together"],
   ["} else { await expect(same).toContainText('stays about the same'); await expect(page.getByTestId('upload-made-smaller')).toHaveCount(0); }", "} else { await expect(page.getByTestId('upload-same-size')).toHaveCount(0); await expect(page.getByText(/File size|stays about the same/)).toHaveCount(0); }"],
+  // qa-lead: the sizes line is tied to what was really stored (the app's rule: smaller by more than a tenth), so its absence can't pass by itself
+  ["await watchUpload(page); await signInAs(page, 'owner'); expect(await startUpload(page, FX('fx21-", "const w = await watchUpload(page); await signInAs(page, 'owner'); expect(await startUpload(page, FX('fx21-"],
+  ["    await expect(page.getByTestId('upload-refused')).toHaveCount(0);\n  });\n  test('STORY-007 AC7 ", "    await expect(page.getByTestId('upload-refused')).toHaveCount(0);\n    const said = await smaller.isVisible(); await page.getByTestId('upload-save').click(); await expect(page.getByTestId('upload-saved')).toBeVisible({ timeout: 40_000 });\n    const picked = readFileSync(FX('fx21-scanned-pdf-no-text-layer/report.pdf')).length; const stored = w.sent.find((s) => s.kind === 'put')!.body!.length;\n    expect(said, 'the line is there exactly when the stored file is more than a tenth smaller').toBe((picked - stored) * 10 > picked);\n  });\n  test('STORY-007 AC7 "],
   ['the note "2 pages removed (blank pages)" and the kept pages are on the check screen and again after saving', '"3 pages kept, 2 blank pages removed." is on the check screen, and the removed pages are said again after saving'],
   ["const removed = page.getByTestId('upload-removed-pages'); await expect(removed).toContainText('2 pages removed (blank pages).'); await expect(page.getByTestId('upload-kept-pages')).toContainText('3 pages kept.');", "await expect(page.getByTestId('upload-kept-pages')).toHaveText('3 pages kept, 2 blank pages removed.');"],
   ["await expect(page.getByTestId('upload-saved')).toBeVisible({ timeout: 40_000 }); await expect(page.getByTestId('upload-removed-pages')).toBeVisible();", "await expect(page.getByTestId('upload-saved')).toBeVisible({ timeout: 40_000 }); await expect(page.getByTestId('upload-removed-pages')).toHaveText('2 pages removed (blank pages).');"],
@@ -166,6 +174,9 @@ job('e2e/web/STORY-057-report-screen.spec.ts',
   ['`Added by ${sita.name} for ${fam.owner.name} on ${', '`Added by ${sita.name} on ${'],
   ['"Added by a former member for <person> on <date>"', '"Added by a former member on <date>"'],
   ['`Added by a former member for ${fam.owner.name} on ${', '`Added by a former member on ${']);
+// "Check it" for one value: one value waits for the owner here
+job('e2e/web/STORY-028-health-summary.spec.ts',
+  ["toHaveText('1 value to check');\n  await expect(T(page, 'review-card-check')).toHaveText('Check them');", "toHaveText('1 value to check');\n  await expect(T(page, 'review-card-check')).toHaveText('Check it');"]);
 // row 17
 job('e2e/web/STORY-062-transfer-ownership.spec.ts',
   ['toContainText(`${WHO.caregiver.name} will become the Owner. You will become a Caregiver.`); // the app adds "This gives <Name> control of the whole family." in the same element', 'toHaveText(`${WHO.caregiver.name} will control the whole family. You will become a Caregiver.`);']);
@@ -207,8 +218,8 @@ job('e2e/web/STORY-108-server-off.spec.ts',
   ["await openSheet(page); await page.getByTestId(`whose-row-${w.patientA}`).click(); await expect(page.getByTestId('whose-sheet')).toBeHidden();", "await openSheet(page); await pickPerson(page, w.patientA, (await db().rows(`select full_name from public.profiles where id = '${w.patientA}'`))[0]![0]!);"]);
 job('e2e/web/STORY-108-values-to-database.spec.ts',
   ["await expect(page.getByTestId('upload-saved-to')).toHaveText(", "await expect(page.getByTestId('upload-saved')).toHaveText("],
-  ["  await expect(page.getByTestId('upload-values-read')).toHaveText(word('upload.values.read_other', { count: e.values.length }));", "  if (DEVICE_AUTO) await expect(page.getByTestId('upload-values-read')).toHaveText(word('upload.values.read_other', { count: e.values.length }));\n  else await expect(page.getByTestId('upload-values-waiting')).toHaveText(word('upload.values.allWait_other', { count: e.values.length }));"],
-  ["toContainText(word('upload.values.waiting_other', { count: e.values.length }));", "toHaveText(word('upload.values.allWait_other', { count: e.values.length }));"]);
+  ["  await expect(page.getByTestId('upload-values-read')).toHaveText(word('upload.values.read_other', { count: e.values.length }));", "  if (DEVICE_AUTO) await expect(page.getByTestId('upload-values-read')).toHaveText(word('upload.values.read_other', { count: e.values.length }));\n  else { await expect(page.getByTestId('upload-values-waiting')).toHaveText(word('upload.values.allWait_other', { count: e.values.length })); await expect(page.getByTestId('upload-values-read')).toHaveCount(0); }"],
+  ["toContainText(word('upload.values.waiting_other', { count: e.values.length }));", "toHaveText(word('upload.values.allWait_other', { count: e.values.length }));\n  await expect(page.getByTestId('upload-values-read')).toHaveCount(0);"]);
 
 // ---------------------------------------------------------------------------------------------------------------------------- Android flows (Maestro)
 // row 13
@@ -216,7 +227,7 @@ job('e2e/mobile/STORY-001-upload-photos.yaml', ['id: upload-photos-as-is', 'id: 
 // row 12
 job('e2e/mobile/STORY-006-optimise.yaml',
   ['says either how much smaller it is, or that it stays about the same; nothing failed', 'says how much smaller it is, or only how many pages are kept when it stays about the same; nothing failed'],
-  ['          id: upload-same-size\n', '          id: upload-kept-pages\n']);
+  ['      - assertVisible:\n          id: upload-same-size\n', '      - assertNotVisible: ".*(File size|stays about the same).*"\n']);
 job('e2e/mobile/STORY-007-page-removal.yaml',
   ['shows "2 pages removed (blank pages)." before saving, then the pages kept.', 'shows "3 pages kept, 2 blank pages removed." before saving, and the removed pages again after it.'],
   ['- assertVisible:\n    id: upload-removed-pages\n    text: "${REMOVED} pages removed \\\\(blank pages\\\\)\\\\."\n', ''],
@@ -225,7 +236,7 @@ job('e2e/mobile/STORY-007-page-removal.yaml',
 job('e2e/mobile/STORY-008-document-type.yaml',
   ['with the word Suggested and its help line; "Change type" opens the', 'with the word Suggested; "Change" opens the'],
   ['BILL_WORD, SUGGESTED, HELP.', 'BILL_WORD, SUGGESTED.'],
-  ['- assertVisible:\n    id: upload-type-help\n    text: ${HELP}\n', '']);
+  ['- assertVisible:\n    id: upload-type-help\n    text: ${HELP}\n', '- assertNotVisible:\n    id: upload-type-help\n']);
 job('e2e/mobile/STORY-011-suggestions.sh', ['SUGGESTED HELP LAB_WORD', 'SUGGESTED LAB_WORD']);
 // row 16
 const cardTitle = '- runFlow:\n    file: subflows/find-on-home.yaml\n    env:\n      ID: review-card-title\n- assertVisible:\n    id: review-card-title\n    text: "Values to check"\n';
@@ -237,7 +248,7 @@ job('e2e/mobile/STORY-014-value-review.yaml', [cardTitle, ''],
   ['PENDING_LEFT_AFTER_ONE, SIZE_LINE, A_CHECKED_LINE, PROGRESS_LINE, PROGRESS_LINE_AFTER_ONE, START_WORDS', 'PENDING_LEFT_AFTER_ONE, A_CHECKED_LINE, START_WORDS'],
   ['- runFlow:\n    file: subflows/find-on-screen.yaml\n    env:\n      ID: review-size\n- assertVisible:\n    id: review-size\n    text: "${SIZE_LINE}"\n', '- runFlow:\n    file: subflows/find-on-screen.yaml\n    env:\n      ID: review-title\n- assertVisible:\n    id: review-title\n    text: "${PENDING_COUNT} values to check"\n'],
   ['so VR-1 already says how many are checked and offers "Carry on checking"', 'which its row says, so VR-1 offers "Carry on checking"'],
-  ['- runFlow:\n    file: subflows/find-on-screen.yaml\n    env:\n      ID: review-progress\n- assertVisible:\n    id: review-progress\n    text: "${PROGRESS_LINE}"\n', ''],
+  ['- runFlow:\n    file: subflows/find-on-screen.yaml\n    env:\n      ID: review-progress\n- assertVisible:\n    id: review-progress\n    text: "${PROGRESS_LINE}"\n', '- assertNotVisible:\n    id: review-size\n- assertNotVisible:\n    id: review-progress\n'],
   ['- runFlow:\n    file: subflows/find-on-screen.yaml\n    env:\n      ID: review-progress\n- extendedWaitUntil:\n    visible:\n      id: review-progress\n    timeout: 15000\n- assertVisible:\n    id: review-progress\n    text: "${PROGRESS_LINE_AFTER_ONE}"\n', '- extendedWaitUntil:\n    visible:\n      id: review-start\n    timeout: 15000\n- runFlow:\n    file: subflows/find-on-screen.yaml\n    env:\n      ID: review-title\n- assertVisible:\n    id: review-title\n    text: "${PENDING_LEFT_AFTER_ONE} values to check"\n']);
 job('e2e/mobile/STORY-014-value-review-calm.yaml', ['- runFlow:\n    file: subflows/find-on-screen.yaml\n    env:\n      ID: review-size\n- assertVisible:\n    id: review-size\n    text: "${SIZE_LINE}"\n', '- runFlow:\n    file: subflows/find-on-screen.yaml\n    env:\n      ID: review-title\n- assertVisible:\n    id: review-title\n    text: "${PENDING_COUNT} values to check"\n', 2]);
 job('e2e/mobile/STORY-117-auto-accept.yaml', ['      id: review-size\n', '      id: review-title\n'], ['    id: review-size\n    text: "1 value to check in 1 report"', '    id: review-title\n    text: "1 value to check"']);
@@ -260,7 +271,7 @@ job('e2e/mobile/STORY-057-report-screen.yaml',
   ['- assertVisible:\n    id: report-added-by\n    text: "Added by you for .* on 15 Jun 2026"\n- scrollUntilVisible:\n    element:\n      text: "Lab report, 14 Jun 2026"\n    direction: DOWN\n    timeout: 20000\n- assertVisible: "Lab report, 14 Jun 2026"\n',
     '- assertVisible: "Lab report, 14 Jun 2026"\n- runFlow:\n    file: subflows/scroll-to.yaml\n    env:\n      ID: report-added-by\n- assertVisible:\n    id: report-added-by\n    text: "Added by you on 15 Jun 2026"\n'],
   ['- extendedWaitUntil:\n    visible:\n      id: report-added-by\n    timeout: 20000\n- assertVisible:\n    id: report-added-by\n    text: "Added by .* for .* on 8 Jan 2026"\n',
-    '- extendedWaitUntil:\n    visible:\n      id: report-title\n    timeout: 20000\n- runFlow:\n    file: subflows/scroll-to.yaml\n    env:\n      ID: report-added-by\n- assertVisible:\n    id: report-added-by\n    text: "Added by .* on 8 Jan 2026"\n']);
+    '- extendedWaitUntil:\n    visible:\n      id: report-title\n    timeout: 20000\n- runFlow:\n    file: subflows/scroll-to.yaml\n    env:\n      ID: report-added-by\n- assertVisible:\n    id: report-added-by\n    text: "Added by (?!.* for ).* on 8 Jan 2026"\n']);
 // row 17
 job('e2e/mobile/STORY-062-transfer-ownership.yaml',
   ['text: ".*Sita Sister will become the Owner.*You will become a Caregiver.*"', 'text: "Sita Sister will control the whole family\\\\. You will become a Caregiver\\\\."']);
