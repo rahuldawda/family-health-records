@@ -1,4 +1,5 @@
 # For the owner: are the GitHub variables and secrets set, in the right place and in the right form, and are the environments locked? (docs/OWNER_RELEASE_SETUP.md, group 6.)
+# The four signing secrets are not looked at: only release.yml may name them (STORY-089 AC2).
 # Started by hand, on main only. Every expression below gives a word (set, missing, format), never a value: this repository is public and so are its logs. Red means that something is still to do.
 name: settings-check
 
@@ -64,10 +65,6 @@ jobs:
           CHECK_SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN != '' && 'set' || 'missing' }}
           CHECK_SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD != '' && 'set' || 'missing' }}
           CHECK_CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN != '' && 'set' || 'missing' }}
-          CHECK_ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' && 'set' || 'missing' }}
-          CHECK_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD != '' && 'set' || 'missing' }}
-          CHECK_ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS != '' && 'set' || 'missing' }}
-          CHECK_ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD != '' && 'set' || 'missing' }}
           CHECK_R2_USAGE_ACCESS_KEY_ID: ${{ secrets.R2_USAGE_ACCESS_KEY_ID != '' && 'set' || 'missing' }}
           CHECK_R2_USAGE_SECRET_ACCESS_KEY: ${{ secrets.R2_USAGE_SECRET_ACCESS_KEY != '' && 'set' || 'missing' }}
         run: node scripts/ci/settings-check.mjs repository
@@ -138,10 +135,6 @@ jobs:
           CHECK_SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN != '' && 'set' || 'missing' }}
           CHECK_SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD != '' && 'set' || 'missing' }}
           CHECK_CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN != '' && 'set' || 'missing' }}
-          CHECK_ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' && 'set' || 'missing' }}
-          CHECK_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD != '' && 'set' || 'missing' }}
-          CHECK_ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS != '' && 'set' || 'missing' }}
-          CHECK_ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD != '' && 'set' || 'missing' }}
           CHECK_SUPABASE_URL: ${{ vars.SUPABASE_URL != '' && 'set' || 'missing' }}
           CHECK_SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY != '' && 'set' || 'missing' }}
           CHECK_SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF != '' && 'set' || 'missing' }}

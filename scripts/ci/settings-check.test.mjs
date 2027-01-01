@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
-import { LATER, SECRETS, UNSET, VARIABLES, protection, rows, table } from './settings-check.mjs';
+import { LATER, SECRETS, SIGNING, UNSET, VARIABLES, protection, rows, table } from './settings-check.mjs';
 
 const DIR = new URL('../../.github/workflows/', import.meta.url);
 const WORKFLOW = readFileSync(new URL('settings-check.yml', DIR), 'utf8');
@@ -64,7 +64,7 @@ test('a name that the workflow did not check is never called good', () => {
   assert.ok(rows('repository', {}).filter((r) => !LATER.includes(r.name)).every((r) => r.bad));
 });
 test('every owner setting that a workflow reads is in the lists, and each secret in the environment of the job that reads it', () => {
-  const known = { vars: [...Object.keys(VARIABLES), ...LATER, ...Object.keys(UNSET)], secrets: [...Object.keys(SECRETS), ...Object.keys(UNSET)] };
+  const known = { vars: [...Object.keys(VARIABLES), ...LATER, ...Object.keys(UNSET)], secrets: [...Object.keys(SECRETS), ...SIGNING, ...Object.keys(UNSET)] };
   const used = new Set();
   for (const file of readdirSync(DIR).filter((f) => f.endsWith('.yml') && f !== 'settings-check.yml')) {
     const text = readFileSync(new URL(file, DIR), 'utf8');
@@ -90,7 +90,8 @@ test('no value can reach the log: every setting stands inside an expression whos
       if (m[2].endsWith("'format'")) for (const part of m[2].split(" && 'missing' || ")[1].split(" && 'set' || ")[0].split(' && ')) assert.match(part, /^(!?(startsWith|endsWith|contains)\(.+\)|vars\.\w+ == ('[^']+'|format\(.+\)|vars\.\w+))$/);
     }
   }
-  assert.ok(seen > 60);
+  assert.ok(seen > 50);
+  for (const name of SIGNING) assert.ok(!WORKFLOW.includes(name), name);
   assert.doesNotMatch(WORKFLOW, /toJSON|set -x|upload-artifact|pull_request|schedule/);
   assert.match(WORKFLOW, /^on:\n {2}workflow_dispatch:\n\npermissions: \{\}$/m);
   for (const name of ['repository', 'ops', 'production']) assert.match(job(name), /^ {4}if: .*github\.ref == 'refs\/heads\/main'/m);

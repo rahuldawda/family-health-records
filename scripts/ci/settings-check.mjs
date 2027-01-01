@@ -23,8 +23,9 @@ export const SECRETS = {
   PRIVACY_CONTACT_NAME: 'repository', PRIVACY_CONTACT_EMAIL: 'repository',
   JOB_SECRET: 'ops', SUPABASE_DB_POOLER_URL: 'ops', B2_BACKUP_KEY_ID: 'ops', B2_BACKUP_APPLICATION_KEY: 'ops', B2_USAGE_KEY_ID: 'ops', B2_USAGE_APPLICATION_KEY: 'ops',
   SUPABASE_ACCESS_TOKEN: 'production', SUPABASE_DB_PASSWORD: 'production', CLOUDFLARE_API_TOKEN: 'production',
-  ANDROID_KEYSTORE_BASE64: 'production', ANDROID_KEYSTORE_PASSWORD: 'production', ANDROID_KEY_ALIAS: 'production', ANDROID_KEY_PASSWORD: 'production',
 };
+/** The signing secrets: only release.yml may name them in a workflow (STORY-089 AC2), so `gh secret list --env production` shows those. */
+export const SIGNING = ['ANDROID_KEYSTORE_BASE64', 'ANDROID_KEYSTORE_PASSWORD', 'ANDROID_KEY_ALIAS', 'ANDROID_KEY_PASSWORD'];
 /** Not needed yet (group 7). */
 export const LATER = ['ANDROID_APP_LINK_CERT_SHA256'];
 /** Must stay unset (group 6 step 6): an R2 read key could download every report. */
@@ -96,7 +97,8 @@ if (import.meta.main) {
   const scope = process.argv[2];
   if (!SCOPES.includes(scope)) { console.error(`usage: settings-check.mjs ${SCOPES.join('|')}`); process.exit(2); }
   const all = [...rows(scope, process.env, (process.env.REPOSITORY_MISSING ?? '').split(' ').filter(Boolean)), ...(scope === 'repository' ? await locks(process.env) : [])];
-  const text = table(scope === 'repository' ? 'The repository, and the locks of the environments' : `The environment ${scope}`, all);
+  const note = scope === 'production' ? `\nNot checked here: ${SIGNING.join(', ')}. See them with "gh secret list --env production".\n` : '';
+  const text = table(scope === 'repository' ? 'The repository, and the locks of the environments' : `The environment ${scope}`, all) + note;
   console.log(text);
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, text);
   if (scope === 'repository' && process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `missing=${all.filter((r) => r.kind === 'variable' && r.state === 'missing').map((r) => r.name).join(' ')}\n`);
