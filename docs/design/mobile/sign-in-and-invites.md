@@ -14,7 +14,7 @@ Order for a new person (team-lead position, matches STORY-091 AC-2 and STORY-067
 | ID | Title | One main action |
 |---|---|---|
 | SI-1 | Welcome | Continue with Google |
-| SI-2 | You are invited | Join |
+| SI-2 | Invite to join family "<Family name>" | Join |
 | SI-3 | Invite problem | Back |
 | SI-4 | This app is invite-only | Back |
 | SI-10 | Use an invite (scan or paste) | Scan the QR code |
@@ -36,16 +36,16 @@ Sizes: every screen a person sees before they have chosen a look (SI-1 to SI-6 a
 Behaviour: tapping the main button opens the Google account chooser (this is the returning-member path; a person with no account who signs in here reaches SI-4). Cancel returns to SI-1 with no error dialog (STORY-085 AC-3). A returning member (membership exists) goes straight to Home after Google; no invite needed (STORY-086 AC-5). A Google identity with no membership and no invite goes to SI-4.
 A11y: heading is "Welcome" (announced first); focus order: body, button, privacy link. Button label for TalkBack "Continue with Google, button". Google mark `contentDescription = null` (the words are read).
 
-### SI-2 You are invited (invite preview, before sign-in)
+### SI-2 Invite to join family "<Family name>" (invite preview, before sign-in)
 Opens from an invite link (WhatsApp) or after scanning a QR (STORY-067 AC-7). Before consent and before Google, the app calls the Edge Function `invite-preview(token)` (rate-limited). It returns only the family's display name, the inviter's first name and the number of people. Member names appear only after joining. No account or record is created.
-1. Title "You are invited".
-2. Body "<Inviter first name> invited you to join the <Family name> family on this app. <N> people are in it." Role line "You will join as <Role>." with the one-line meaning from NAVIGATION section 7 (role comes from the invite, shown by the preview as a word only if the function returns it; otherwise omit the line).
-3. Line "This invite is for someone 18 or older." (key `signin.invite.adultOnly`), under the body and role line (B3). Main button "Join" (56 dp). Under it: "Next: a few short pages about your privacy, then you sign in with Google. We get your name, your email and the link to your profile picture."
+1. Title `Invite to join family "<Family name>"` (the owner asked, 1 Jan 2027, STORY-121: each thing is said once). While the invite is checked, and when that fails: "Join a family".
+2. One line: "<Inviter first name> invited you. <N> people have joined." The first sentence is left out when the invite has no inviter (the set-up script makes the first one), the second at 0, the line when both are. Role line "You will join as <Role>." with the one-line meaning from NAVIGATION section 7 (role comes from the invite, shown by the preview as a word only if the function returns it; otherwise omit the line).
+3. Line "This invite is for someone 18 or older." (key `signin.invite.adultOnly`), under the body and role line (B3). Main button "Join" (56 dp). Under it: "Next: a few short privacy pages, then Google sign-in, which gives us your name, your email and the link to your profile picture."
 4. Text button "Not now" closes the app screen and returns to SI-1; nothing is stored.
 "Join" opens CN-1. After CN-4 the Google chooser opens; on success the app redeems the invite and records consent in the same step, then FS-1. If sign-in or the network fails after Google, the invite stays unused and "Try again" works.
 Handover invite (STORY-065): body "<Inviter first name> has kept <Name>'s reports for you. Join to take them over." (the person's first name is not returned by the preview; if the function does not return it, the line reads "<Inviter first name> has kept your reports for you.").
 Preview failure (offline, rate-limited): "We could not check this invite. Try again." with "Try again"; unknown, used or expired: SI-3.
-Keys: `m.signin.invite.title`, `.body`, `.bodyHandover`, `.role`, `.cta`, `.next`, `.notNow`.
+Keys: `m.signin.invite.title`, `.titlePlain`, `.by`, `.people`, `.bodyHandover`, `.role`, `.cta`, `.next`, `.notNow`.
 A11y: focus order title, body, role, the 18 line, Join, Not now (same as web).
 
 ### SI-3 Invite problem (one screen, variants; no hint whether a token existed)

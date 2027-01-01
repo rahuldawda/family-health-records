@@ -25,12 +25,13 @@
       "none": "Ask the person in your family who runs this app to send you one."
     },
     "invite": {
-      "title": "You are invited",
-      "body": "{{inviter}} invited you to join {{family}}.",
-      "people_one": "{{count}} person in this family can sign in to this app.",
-      "people_other": "{{count}} people in this family can sign in to this app.",
+      "title": "Invite to join family \"{{family}}\"",
+      "titlePlain": "Join a family",
+      "by": "{{inviter}} invited you.",
+      "people_one": "{{count}} person has joined.",
+      "people_other": "{{count}} people have joined.",
       "cta": "Join",
-      "next": "Next: a few short pages about your privacy, then you sign in with Google. We get your name, your email and the link to your profile picture.",
+      "next": "Next: a few short privacy pages, then Google sign-in, which gives us your name, your email and the link to your profile picture.",
       "loading": "Checking your invite...",
       "previewFailed": "We could not check this invite. Try again.",
       "joining": "Joining...",
