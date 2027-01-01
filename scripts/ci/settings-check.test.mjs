@@ -1,7 +1,9 @@
 // The owner's check of the GitHub settings (settings-check.yml). Run: node --test scripts/ci/settings-check.test.mjs
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { readdirSync, readFileSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import test from 'node:test';
 import { LATER, SECRETS, SIGNING, UNSET, VARIABLES, protection, rows, table } from './settings-check.mjs';
 
@@ -61,6 +63,10 @@ test('a setting inside an environment that belongs elsewhere, or replaces a good
   assert.deepEqual(ops(GOOD, { SUPABASE_DB_PASSWORD: 'x', ...name }, ['SUPABASE_DB_PASSWORD', 'PRIVACY_CONTACT_NAME']), ['PRIVACY_CONTACT_NAME', 'SUPABASE_DB_PASSWORD'].map((n) => `${n}: wrong place`));
   assert.deepEqual(ops(GOOD, { R2_USAGE_ACCESS_KEY_ID: 'x' }, ['R2_USAGE_ACCESS_KEY_ID']), ['R2_USAGE_ACCESS_KEY_ID: must not be set']);
   assert.deepEqual(ops({ ...GOOD, BACKUP_AGE_RECIPIENTS: 'AGE-SECRET-KEY-1SAMPLE' }, {}, []), ['BACKUP_AGE_RECIPIENTS: wrong place']);
+  // named once, by the first job, when it is a repository variable in a wrong form
+  assert.deepEqual(ops({ ...GOOD, WEB_ORIGIN: 'x' }, {}, ['WEB_ORIGIN:format']), []);
+  const hint = rows('ops', words('ops', { ...GOOD, BACKUP_AGE_RECIPIENTS: 'AGE-SECRET-KEY-1SAMPLE' }, secretsOf('ops')), ['BACKUP_AGE_RECIPIENTS']).find((r) => r.bad).hint;
+  assert.match(hint, /Delete it here; .*make a new one/);
   // named once, by the first job, when it is a repository secret
   assert.deepEqual(ops(GOOD, { SUPABASE_DB_PASSWORD: 'x' }, []), []);
   assert.deepEqual(ops(GOOD, {}, undefined), ['the answer of the first job: not known']);
@@ -222,5 +228,11 @@ test('the script ends red with the names, and prints the table', () => {
   const no = run(words('ops', GOOD, { ...secretsOf('ops'), JOB_SECRET: '' }));
   assert.equal(no.status, 1);
   assert.match(no.stderr, /::error title=Settings still to do \(ops\)::JOB_SECRET: missing/);
+  // what the first job passes on: names and the word format, nothing else
+  const file = join(mkdtempSync(join(tmpdir(), 'settings-check-')), 'out');
+  spawnSync(process.execPath, [new URL('settings-check.mjs', import.meta.url).pathname, 'repository'], { env: { PATH: process.env.PATH, GITHUB_OUTPUT: file, GITHUB_API_URL: 'http://127.0.0.1:1', ...words('repository', { ...GOOD, B2_REGION: '', WEB_ORIGIN: 'x' }, secretsOf('repository')) } });
+  const passed = readFileSync(file, 'utf8');
+  assert.match(passed, /^missing=names:[A-Z0-9_]+(:format)?( [A-Z0-9_]+(:format)?)*\n$/);
+  assert.deepEqual(passed.trim().slice(14).split(' ').filter((n) => Object.hasOwn(VARIABLES, n.split(':')[0])), ['WEB_ORIGIN:format', 'B2_REGION']);
   assert.equal(table('T', []).split('\n')[0], '### T');
 });

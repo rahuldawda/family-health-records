@@ -35,7 +35,7 @@ export const SCOPES = ['repository', 'ops', 'production'];
 
 const LEAKED = ' If a secret key was ever in it, it may have been shown in a log: make a new one.';
 
-/** The rows of one place: { name, kind, state, bad, hint }. `missing`: every name that the first job did not find; undefined when that job gave no answer. */
+/** The rows of one place: { name, kind, state, bad, hint }. `missing`: every name that the first job did not find, and `NAME:format` for one in a wrong form; undefined when that job gave no answer. */
 export function rows(scope, env, missing) {
   const word = (name) => { const w = env[`CHECK_${name}`]; return w === 'set' || w === 'missing' || w === 'format' ? w : 'not checked'; };
   const row = (name, kind, state, bad, hint = '') => ({ name, kind, state, bad, hint });
@@ -48,12 +48,12 @@ export function rows(scope, env, missing) {
     if (!missing) return [...secrets, row('the answer of the first job', 'job', 'not known', true, 'Look at the job "repository" first.')];
     // found here but not by the first job: it stands in this environment
     const inside = (name) => missing.includes(name) && word(name) !== 'missing';
-    const misplaced = (name, kind, place) => row(name, kind, word(name) === 'not checked' ? 'not checked' : 'wrong place', true, `It is in the environment ${scope}. Put it in ${place} and delete it here.`);
+    const misplaced = (name, kind, place) => row(name, kind, word(name) === 'not checked' ? 'not checked' : 'wrong place', true, word(name) === 'format' ? `It is in the environment ${scope}, in a wrong form. Delete it here; it belongs in ${place}.${LEAKED}` : `It is in the environment ${scope}. Put it in ${place} and delete it here.`);
     return [
       ...secrets,
       ...Object.entries(SECRETS).filter(([name, place]) => place !== scope && inside(name)).map(([name, place]) => misplaced(name, 'secret', place === 'repository' ? 'the repository secrets' : `the environment ${place}`)),
-      // one that the first job found good and that is not good here is replaced by one of this environment
-      ...[...Object.keys(VARIABLES), ...LATER].filter((name) => inside(name) || (!missing.includes(name) && word(name) === 'format')).map((name) => misplaced(name, 'variable', 'the repository variables')),
+      // not good here, but good for the first job: one of this environment replaces it
+      ...[...Object.keys(VARIABLES), ...LATER].filter((name) => inside(name) || (!missing.includes(name) && !missing.includes(`${name}:format`) && word(name) === 'format')).map((name) => misplaced(name, 'variable', 'the repository variables')),
       ...Object.entries(UNSET).filter(([name]) => inside(name)).map(([name, kind]) => row(name, kind, 'must not be set', true, `Delete it from the environment ${scope} (group 6 step 6).`)),
     ];
   }
@@ -113,7 +113,7 @@ if (import.meta.main) {
   const text = table(scope === 'repository' ? 'The repository, and the locks of the environments' : `The environment ${scope}`, all) + note;
   console.log(text);
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, text);
-  if (scope === 'repository' && process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `missing=names:${ALL.filter((name) => process.env[`CHECK_${name}`] === 'missing').join(' ')}\n`);
+  if (scope === 'repository' && process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `missing=names:${ALL.flatMap((name) => ({ missing: [name], format: [`${name}:format`] })[process.env[`CHECK_${name}`]] ?? []).join(' ')}\n`);
   const bad = all.filter((r) => r.bad);
   if (bad.length) { console.error(`::error title=Settings still to do (${scope})::${bad.map((r) => `${r.name}: ${r.state}`).join('; ')}`); process.exit(1); }
 }
