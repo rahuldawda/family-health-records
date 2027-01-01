@@ -1,4 +1,4 @@
-# Status (1 Jan 2027, after #216)
+# Status (1 Jan 2027, after #217)
 
 The team merges each open PR once it is green and reviewed (owner's go-ahead, 23 Dec 2026), reports progress every day, asks when a requirement
 is unclear, and assumes nothing. Older history (slices 0 to 3, deploys 1 to 3): [archive/STATUS-2026-12-20.md](archive/STATUS-2026-12-20.md).
@@ -17,7 +17,7 @@ is unclear, and assumes nothing. Older history (slices 0 to 3, deploys 1 to 3): 
 - **v1** is OD-026 plus OD-036 to OD-039: digital PDFs only; confident values go into charts from the first release, doubtful ones to "Values to
   check"; a charted value can be corrected, with a reason. Deleting a reading or a report and the screen of changes are v1.1 (OD-039).
 - **On `main`:** slices 1 to 5 of v1, with the new page layout (STORY-102 to 107), correcting a charted value (113, 114) and the repeat warning (010).
-- **The 2 cells that are left** both need the owner first: the install guide (111) needs the web address of the Cloudflare project, then pictures; invites (067) need the
+- **The 2 cells that are left** both need the owner first: the install guide (111) has the web address (1 Jan) and needs its pictures (docs/OWNER_RELEASE_SETUP.md, group 8); invites (067) need the
   signed app, then a tap in WhatsApp on a real phone.
 - **Values without a check are on** from the merge of #181 (STORY-117, OD-036, OD-040): the server switch goes on with migration `20261222110000`. How to turn it off, and how to send
   accepted values back to be checked: `docs/architecture/auto-accept-floors.md` section 6.
@@ -68,7 +68,7 @@ On 848b9610 (#181, run 51770966210) an Android flow had too little time to scrol
 ## In review
 The lines marked "In review" under "Daily and nightly runs". A PR merges when every required check is green on the head that merges, and the reviews of docs/team/TEAM_LEAD.md are recorded against that head. A claim in this file is not a review.
 
-Nothing is in review on 1 Jan 2027, after #216.
+Nothing is in review on 1 Jan 2027, after #217.
 
 Left to v1.1 (OD-042): `feat/story-067-invite-scanner`. Waiting for the owner: `fix/story-051-offline-expired-session`.
 
@@ -124,6 +124,7 @@ Answered on 25 Dec: the floor for values without a check (OD-040), which pages a
 - **Merged with #207:** Android export: the file's name holds the time, so two exports of one day have different names; the notice at the next start says how many files may be left; the web download is named after the day in India (STORY-087).
 - **Merged with #210:** the export screen says "Checking your last export..." until it knows, says so when it could not find out, and no longer claims "never" when the log simply keeps 12 months (STORY-087); Activity names a saved emergency card and an undone consent withdrawal (STORY-071); on Android the note of a leftover export file counts a name only once it is stored.
 - **Merged with #211:** on the web the browser's Back and Escape are off while a correction is saving. Back closed the sheet, and the old number stayed although the new one was saved; Chrome closed the sheet and the "Withdraw consent" dialog by itself on the third Escape in a row (STORY-114, STORY-101).
+- **Merged with #217** (1 Jan, run 53089251716, first attempt): no person's name and no report date in a browser tab title, which the browser keeps in its history (STORY-096, `STORY-096.tab-titles`); the Trash dates of STORY-009 come from the day of the run (they would have failed from 13 Jan); Trends' history entry and title are checked for health words (STORY-026 AC-8); the page stays when the not-saved note goes (STORY-011); all unit suites of the apps pass with the clock 15 and 400 days ahead. `main` after #216: run 53087577768, success.
 - **Merged with #216** (1 Jan, run 53081081869, first attempt): at 200% text a button or picture beside words goes under them, so a medicine's name on the emergency card form is not broken in two (STORY-050, 058, 014, 102, 073; sizes measured with React Native's layout source, not seen on a phone); the two reads behind the sign-in are asked once more when an answer is lost, and a failed one logs its HTTP status and duration (STORY-100, STORY-088).
 - **Merged with #215** (1 Jan, run 53072119546): on Android a change of the phone's text size no longer re-opens the screen, so an upload in progress and typed words are kept, and the layout follows to large text and back, in Standard and Calm (STORY-001, STORY-073; group `text_size`, on the emulator). Its first run found two tabs off the screen after the way back; a wrong height in Calm with the same cause was found with React Native's own layout source. `android (suggestions)` passed only on a re-run: an emulator had stopped at sign-in, cause not proven (OPEN_FOLLOWUPS.md).
 - **Merged with #214:** on Android every screen starts below the phone's clock and battery, so nothing starts or scrolls behind them (STORY-001; unit tests with a 48 dp bar; not seen on a phone yet, see OPEN_FOLLOWUPS.md). On the web the lists of people in "Add a report" are plain groups of choices for screen readers. CI run 53052781880 on a1e147c0 is green, all Android flows included; the new axe test of those screens passed in Chromium, Firefox and WebKit.

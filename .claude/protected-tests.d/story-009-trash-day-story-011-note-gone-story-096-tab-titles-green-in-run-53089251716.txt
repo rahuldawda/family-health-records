@@ -1,0 +1,5 @@
+# STORY-009 Trash day, STORY-011 note gone, STORY-096 tab titles (green in run 53089251716)
+e2e/mobile/STORY-009-trash.yaml
+e2e/support/trash-days.ts
+e2e/web/STORY-011-not-saved-note-gone.dev.spec.ts
+apps/web/test/STORY-096.tab-titles.test.ts

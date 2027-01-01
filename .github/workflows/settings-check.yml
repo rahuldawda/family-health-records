@@ -1,0 +1,178 @@
+# For the owner: are the GitHub variables and secrets set, in the right place and in the right form, and are the environments locked? (docs/OWNER_RELEASE_SETUP.md, group 6.)
+# The four signing secrets are not looked at: only release.yml may name them (STORY-089 AC2).
+# All three jobs look at every name, because a setting in an environment can hide or replace one of the repository. Never run it again with debug logging: that prints what an expression compares.
+# Started by hand, on main only. Every expression below gives a word (set, missing, format), never a value: this repository is public and so are its logs. Red means that something is still to do.
+name: settings-check
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: settings-check
+  cancel-in-progress: true
+
+jobs:
+  # No environment: it sees what every job can see, so a key that belongs in an environment must be missing here.
+  repository:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read # the rules of the environments
+    outputs:
+      missing: ${{ steps.check.outputs.missing }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/ci
+            .nvmrc
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - id: check
+        name: Repository variables, repository secrets, locks
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          CHECK_SUPABASE_URL: ${{ vars.SUPABASE_URL == '' && 'missing' || startsWith(vars.SUPABASE_URL, 'https://') && endsWith(vars.SUPABASE_URL, '.supabase.co') && !contains(vars.SUPABASE_URL, ' ') && 'set' || 'format' }}
+          CHECK_SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY == '' && 'missing' || startsWith(vars.SUPABASE_PUBLISHABLE_KEY, 'sb_publishable_') && !contains(vars.SUPABASE_PUBLISHABLE_KEY, ' ') && 'set' || 'format' }}
+          CHECK_SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF == '' && 'missing' || vars.SUPABASE_URL == format('https://{0}.supabase.co', vars.SUPABASE_PROJECT_REF) && !contains(vars.SUPABASE_PROJECT_REF, ' ') && 'set' || 'format' }}
+          CHECK_WEB_ORIGIN: ${{ vars.WEB_ORIGIN == '' && 'missing' || vars.WEB_ORIGIN == 'https://fhr-web.pages.dev' && 'set' || 'format' }}
+          CHECK_GOOGLE_WEB_CLIENT_ID: ${{ vars.GOOGLE_WEB_CLIENT_ID == '' && 'missing' || endsWith(vars.GOOGLE_WEB_CLIENT_ID, '.apps.googleusercontent.com') && !contains(vars.GOOGLE_WEB_CLIENT_ID, '/') && !contains(vars.GOOGLE_WEB_CLIENT_ID, ' ') && 'set' || 'format' }}
+          CHECK_PAGES_PROJECT_NAME: ${{ vars.PAGES_PROJECT_NAME == '' && 'missing' || vars.PAGES_PROJECT_NAME == 'fhr-web' && 'set' || 'format' }}
+          CHECK_CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID == '' && 'missing' || !contains(vars.CLOUDFLARE_ACCOUNT_ID, '/') && !contains(vars.CLOUDFLARE_ACCOUNT_ID, '.') && !contains(vars.CLOUDFLARE_ACCOUNT_ID, ' ') && 'set' || 'format' }}
+          CHECK_B2_S3_ENDPOINT: ${{ vars.B2_S3_ENDPOINT == '' && 'missing' || startsWith(vars.B2_S3_ENDPOINT, 'https://s3.eu-') && endsWith(vars.B2_S3_ENDPOINT, '.backblazeb2.com') && !contains(vars.B2_S3_ENDPOINT, ' ') && 'set' || 'format' }}
+          CHECK_B2_REGION: ${{ vars.B2_REGION == '' && 'missing' || vars.B2_S3_ENDPOINT == format('https://s3.{0}.backblazeb2.com', vars.B2_REGION) && !contains(vars.B2_REGION, ' ') && 'set' || 'format' }}
+          CHECK_B2_BACKUP_BUCKET: ${{ vars.B2_BACKUP_BUCKET == '' && 'missing' || vars.B2_BACKUP_BUCKET == 'db-backups' && 'set' || 'format' }}
+          CHECK_BACKUP_AGE_RECIPIENTS: ${{ vars.BACKUP_AGE_RECIPIENTS == '' && 'missing' || startsWith(vars.BACKUP_AGE_RECIPIENTS, 'age1') && !contains(vars.BACKUP_AGE_RECIPIENTS, 'SECRET') && !contains(vars.BACKUP_AGE_RECIPIENTS, ' ') && 'set' || 'format' }}
+          CHECK_VITE_STORAGE_ORIGINS: ${{ vars.VITE_STORAGE_ORIGINS == '' && 'missing' || contains(vars.VITE_STORAGE_ORIGINS, format('https://{0}.r2.cloudflarestorage.com', vars.CLOUDFLARE_ACCOUNT_ID)) && contains(vars.VITE_STORAGE_ORIGINS, vars.B2_S3_ENDPOINT) && !contains(vars.VITE_STORAGE_ORIGINS, '.com/') && 'set' || 'format' }}
+          CHECK_ANDROID_APP_LINK_CERT_SHA256: ${{ vars.ANDROID_APP_LINK_CERT_SHA256 != '' && 'set' || 'missing' }}
+          CHECK_R2_ACCOUNT_ID: ${{ vars.R2_ACCOUNT_ID != '' && 'set' || 'missing' }}
+          CHECK_R2_BUCKET: ${{ vars.R2_BUCKET != '' && 'set' || 'missing' }}
+          CHECK_B2_DOCS_BUCKET: ${{ vars.B2_DOCS_BUCKET != '' && 'set' || 'missing' }}
+          CHECK_R2_PUBLIC_BASE_URL: ${{ vars.R2_PUBLIC_BASE_URL != '' && 'set' || 'missing' }}
+          CHECK_PRIVACY_CONTACT_NAME: ${{ secrets.PRIVACY_CONTACT_NAME != '' && 'set' || 'missing' }}
+          CHECK_PRIVACY_CONTACT_EMAIL: ${{ secrets.PRIVACY_CONTACT_EMAIL != '' && 'set' || 'missing' }}
+          CHECK_JOB_SECRET: ${{ secrets.JOB_SECRET != '' && 'set' || 'missing' }}
+          CHECK_SUPABASE_DB_POOLER_URL: ${{ secrets.SUPABASE_DB_POOLER_URL != '' && 'set' || 'missing' }}
+          CHECK_B2_BACKUP_KEY_ID: ${{ secrets.B2_BACKUP_KEY_ID != '' && 'set' || 'missing' }}
+          CHECK_B2_BACKUP_APPLICATION_KEY: ${{ secrets.B2_BACKUP_APPLICATION_KEY != '' && 'set' || 'missing' }}
+          CHECK_B2_USAGE_KEY_ID: ${{ secrets.B2_USAGE_KEY_ID != '' && 'set' || 'missing' }}
+          CHECK_B2_USAGE_APPLICATION_KEY: ${{ secrets.B2_USAGE_APPLICATION_KEY != '' && 'set' || 'missing' }}
+          CHECK_SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN != '' && 'set' || 'missing' }}
+          CHECK_SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD != '' && 'set' || 'missing' }}
+          CHECK_CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN != '' && 'set' || 'missing' }}
+          CHECK_R2_USAGE_ACCESS_KEY_ID: ${{ secrets.R2_USAGE_ACCESS_KEY_ID != '' && 'set' || 'missing' }}
+          CHECK_R2_USAGE_SECRET_ACCESS_KEY: ${{ secrets.R2_USAGE_SECRET_ACCESS_KEY != '' && 'set' || 'missing' }}
+        run: node scripts/ci/settings-check.mjs repository
+
+  ops:
+    needs: repository
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+    environment: ops
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/ci
+            .nvmrc
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - name: Secrets of the environment ops
+        env:
+          REPOSITORY_MISSING: ${{ needs.repository.outputs.missing }}
+          CHECK_SUPABASE_URL: ${{ vars.SUPABASE_URL == '' && 'missing' || startsWith(vars.SUPABASE_URL, 'https://') && endsWith(vars.SUPABASE_URL, '.supabase.co') && !contains(vars.SUPABASE_URL, ' ') && 'set' || 'format' }}
+          CHECK_SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY == '' && 'missing' || startsWith(vars.SUPABASE_PUBLISHABLE_KEY, 'sb_publishable_') && !contains(vars.SUPABASE_PUBLISHABLE_KEY, ' ') && 'set' || 'format' }}
+          CHECK_SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF == '' && 'missing' || vars.SUPABASE_URL == format('https://{0}.supabase.co', vars.SUPABASE_PROJECT_REF) && !contains(vars.SUPABASE_PROJECT_REF, ' ') && 'set' || 'format' }}
+          CHECK_WEB_ORIGIN: ${{ vars.WEB_ORIGIN == '' && 'missing' || vars.WEB_ORIGIN == 'https://fhr-web.pages.dev' && 'set' || 'format' }}
+          CHECK_GOOGLE_WEB_CLIENT_ID: ${{ vars.GOOGLE_WEB_CLIENT_ID == '' && 'missing' || endsWith(vars.GOOGLE_WEB_CLIENT_ID, '.apps.googleusercontent.com') && !contains(vars.GOOGLE_WEB_CLIENT_ID, '/') && !contains(vars.GOOGLE_WEB_CLIENT_ID, ' ') && 'set' || 'format' }}
+          CHECK_PAGES_PROJECT_NAME: ${{ vars.PAGES_PROJECT_NAME == '' && 'missing' || vars.PAGES_PROJECT_NAME == 'fhr-web' && 'set' || 'format' }}
+          CHECK_CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID == '' && 'missing' || !contains(vars.CLOUDFLARE_ACCOUNT_ID, '/') && !contains(vars.CLOUDFLARE_ACCOUNT_ID, '.') && !contains(vars.CLOUDFLARE_ACCOUNT_ID, ' ') && 'set' || 'format' }}
+          CHECK_B2_S3_ENDPOINT: ${{ vars.B2_S3_ENDPOINT == '' && 'missing' || startsWith(vars.B2_S3_ENDPOINT, 'https://s3.eu-') && endsWith(vars.B2_S3_ENDPOINT, '.backblazeb2.com') && !contains(vars.B2_S3_ENDPOINT, ' ') && 'set' || 'format' }}
+          CHECK_B2_REGION: ${{ vars.B2_REGION == '' && 'missing' || vars.B2_S3_ENDPOINT == format('https://s3.{0}.backblazeb2.com', vars.B2_REGION) && !contains(vars.B2_REGION, ' ') && 'set' || 'format' }}
+          CHECK_B2_BACKUP_BUCKET: ${{ vars.B2_BACKUP_BUCKET == '' && 'missing' || vars.B2_BACKUP_BUCKET == 'db-backups' && 'set' || 'format' }}
+          CHECK_BACKUP_AGE_RECIPIENTS: ${{ vars.BACKUP_AGE_RECIPIENTS == '' && 'missing' || startsWith(vars.BACKUP_AGE_RECIPIENTS, 'age1') && !contains(vars.BACKUP_AGE_RECIPIENTS, 'SECRET') && !contains(vars.BACKUP_AGE_RECIPIENTS, ' ') && 'set' || 'format' }}
+          CHECK_VITE_STORAGE_ORIGINS: ${{ vars.VITE_STORAGE_ORIGINS == '' && 'missing' || contains(vars.VITE_STORAGE_ORIGINS, format('https://{0}.r2.cloudflarestorage.com', vars.CLOUDFLARE_ACCOUNT_ID)) && contains(vars.VITE_STORAGE_ORIGINS, vars.B2_S3_ENDPOINT) && !contains(vars.VITE_STORAGE_ORIGINS, '.com/') && 'set' || 'format' }}
+          CHECK_ANDROID_APP_LINK_CERT_SHA256: ${{ vars.ANDROID_APP_LINK_CERT_SHA256 != '' && 'set' || 'missing' }}
+          CHECK_R2_ACCOUNT_ID: ${{ vars.R2_ACCOUNT_ID != '' && 'set' || 'missing' }}
+          CHECK_R2_BUCKET: ${{ vars.R2_BUCKET != '' && 'set' || 'missing' }}
+          CHECK_B2_DOCS_BUCKET: ${{ vars.B2_DOCS_BUCKET != '' && 'set' || 'missing' }}
+          CHECK_R2_PUBLIC_BASE_URL: ${{ vars.R2_PUBLIC_BASE_URL != '' && 'set' || 'missing' }}
+          CHECK_PRIVACY_CONTACT_NAME: ${{ secrets.PRIVACY_CONTACT_NAME != '' && 'set' || 'missing' }}
+          CHECK_PRIVACY_CONTACT_EMAIL: ${{ secrets.PRIVACY_CONTACT_EMAIL != '' && 'set' || 'missing' }}
+          CHECK_JOB_SECRET: ${{ secrets.JOB_SECRET != '' && 'set' || 'missing' }}
+          CHECK_SUPABASE_DB_POOLER_URL: ${{ secrets.SUPABASE_DB_POOLER_URL != '' && 'set' || 'missing' }}
+          CHECK_B2_BACKUP_KEY_ID: ${{ secrets.B2_BACKUP_KEY_ID != '' && 'set' || 'missing' }}
+          CHECK_B2_BACKUP_APPLICATION_KEY: ${{ secrets.B2_BACKUP_APPLICATION_KEY != '' && 'set' || 'missing' }}
+          CHECK_B2_USAGE_KEY_ID: ${{ secrets.B2_USAGE_KEY_ID != '' && 'set' || 'missing' }}
+          CHECK_B2_USAGE_APPLICATION_KEY: ${{ secrets.B2_USAGE_APPLICATION_KEY != '' && 'set' || 'missing' }}
+          CHECK_SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN != '' && 'set' || 'missing' }}
+          CHECK_SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD != '' && 'set' || 'missing' }}
+          CHECK_CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN != '' && 'set' || 'missing' }}
+          CHECK_R2_USAGE_ACCESS_KEY_ID: ${{ secrets.R2_USAGE_ACCESS_KEY_ID != '' && 'set' || 'missing' }}
+          CHECK_R2_USAGE_SECRET_ACCESS_KEY: ${{ secrets.R2_USAGE_SECRET_ACCESS_KEY != '' && 'set' || 'missing' }}
+        run: node scripts/ci/settings-check.mjs ops
+
+  # Waits for the owner's approval: that it waits is the proof that the lock works.
+  production:
+    needs: repository
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+    environment: production
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/ci
+            .nvmrc
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - name: Secrets of the environment production
+        env:
+          REPOSITORY_MISSING: ${{ needs.repository.outputs.missing }}
+          CHECK_SUPABASE_URL: ${{ vars.SUPABASE_URL == '' && 'missing' || startsWith(vars.SUPABASE_URL, 'https://') && endsWith(vars.SUPABASE_URL, '.supabase.co') && !contains(vars.SUPABASE_URL, ' ') && 'set' || 'format' }}
+          CHECK_SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY == '' && 'missing' || startsWith(vars.SUPABASE_PUBLISHABLE_KEY, 'sb_publishable_') && !contains(vars.SUPABASE_PUBLISHABLE_KEY, ' ') && 'set' || 'format' }}
+          CHECK_SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF == '' && 'missing' || vars.SUPABASE_URL == format('https://{0}.supabase.co', vars.SUPABASE_PROJECT_REF) && !contains(vars.SUPABASE_PROJECT_REF, ' ') && 'set' || 'format' }}
+          CHECK_WEB_ORIGIN: ${{ vars.WEB_ORIGIN == '' && 'missing' || vars.WEB_ORIGIN == 'https://fhr-web.pages.dev' && 'set' || 'format' }}
+          CHECK_GOOGLE_WEB_CLIENT_ID: ${{ vars.GOOGLE_WEB_CLIENT_ID == '' && 'missing' || endsWith(vars.GOOGLE_WEB_CLIENT_ID, '.apps.googleusercontent.com') && !contains(vars.GOOGLE_WEB_CLIENT_ID, '/') && !contains(vars.GOOGLE_WEB_CLIENT_ID, ' ') && 'set' || 'format' }}
+          CHECK_PAGES_PROJECT_NAME: ${{ vars.PAGES_PROJECT_NAME == '' && 'missing' || vars.PAGES_PROJECT_NAME == 'fhr-web' && 'set' || 'format' }}
+          CHECK_CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID == '' && 'missing' || !contains(vars.CLOUDFLARE_ACCOUNT_ID, '/') && !contains(vars.CLOUDFLARE_ACCOUNT_ID, '.') && !contains(vars.CLOUDFLARE_ACCOUNT_ID, ' ') && 'set' || 'format' }}
+          CHECK_B2_S3_ENDPOINT: ${{ vars.B2_S3_ENDPOINT == '' && 'missing' || startsWith(vars.B2_S3_ENDPOINT, 'https://s3.eu-') && endsWith(vars.B2_S3_ENDPOINT, '.backblazeb2.com') && !contains(vars.B2_S3_ENDPOINT, ' ') && 'set' || 'format' }}
+          CHECK_B2_REGION: ${{ vars.B2_REGION == '' && 'missing' || vars.B2_S3_ENDPOINT == format('https://s3.{0}.backblazeb2.com', vars.B2_REGION) && !contains(vars.B2_REGION, ' ') && 'set' || 'format' }}
+          CHECK_B2_BACKUP_BUCKET: ${{ vars.B2_BACKUP_BUCKET == '' && 'missing' || vars.B2_BACKUP_BUCKET == 'db-backups' && 'set' || 'format' }}
+          CHECK_BACKUP_AGE_RECIPIENTS: ${{ vars.BACKUP_AGE_RECIPIENTS == '' && 'missing' || startsWith(vars.BACKUP_AGE_RECIPIENTS, 'age1') && !contains(vars.BACKUP_AGE_RECIPIENTS, 'SECRET') && !contains(vars.BACKUP_AGE_RECIPIENTS, ' ') && 'set' || 'format' }}
+          CHECK_VITE_STORAGE_ORIGINS: ${{ vars.VITE_STORAGE_ORIGINS == '' && 'missing' || contains(vars.VITE_STORAGE_ORIGINS, format('https://{0}.r2.cloudflarestorage.com', vars.CLOUDFLARE_ACCOUNT_ID)) && contains(vars.VITE_STORAGE_ORIGINS, vars.B2_S3_ENDPOINT) && !contains(vars.VITE_STORAGE_ORIGINS, '.com/') && 'set' || 'format' }}
+          CHECK_ANDROID_APP_LINK_CERT_SHA256: ${{ vars.ANDROID_APP_LINK_CERT_SHA256 != '' && 'set' || 'missing' }}
+          CHECK_R2_ACCOUNT_ID: ${{ vars.R2_ACCOUNT_ID != '' && 'set' || 'missing' }}
+          CHECK_R2_BUCKET: ${{ vars.R2_BUCKET != '' && 'set' || 'missing' }}
+          CHECK_B2_DOCS_BUCKET: ${{ vars.B2_DOCS_BUCKET != '' && 'set' || 'missing' }}
+          CHECK_R2_PUBLIC_BASE_URL: ${{ vars.R2_PUBLIC_BASE_URL != '' && 'set' || 'missing' }}
+          CHECK_PRIVACY_CONTACT_NAME: ${{ secrets.PRIVACY_CONTACT_NAME != '' && 'set' || 'missing' }}
+          CHECK_PRIVACY_CONTACT_EMAIL: ${{ secrets.PRIVACY_CONTACT_EMAIL != '' && 'set' || 'missing' }}
+          CHECK_JOB_SECRET: ${{ secrets.JOB_SECRET != '' && 'set' || 'missing' }}
+          CHECK_SUPABASE_DB_POOLER_URL: ${{ secrets.SUPABASE_DB_POOLER_URL != '' && 'set' || 'missing' }}
+          CHECK_B2_BACKUP_KEY_ID: ${{ secrets.B2_BACKUP_KEY_ID != '' && 'set' || 'missing' }}
+          CHECK_B2_BACKUP_APPLICATION_KEY: ${{ secrets.B2_BACKUP_APPLICATION_KEY != '' && 'set' || 'missing' }}
+          CHECK_B2_USAGE_KEY_ID: ${{ secrets.B2_USAGE_KEY_ID != '' && 'set' || 'missing' }}
+          CHECK_B2_USAGE_APPLICATION_KEY: ${{ secrets.B2_USAGE_APPLICATION_KEY != '' && 'set' || 'missing' }}
+          CHECK_SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN != '' && 'set' || 'missing' }}
+          CHECK_SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD != '' && 'set' || 'missing' }}
+          CHECK_CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN != '' && 'set' || 'missing' }}
+          CHECK_R2_USAGE_ACCESS_KEY_ID: ${{ secrets.R2_USAGE_ACCESS_KEY_ID != '' && 'set' || 'missing' }}
+          CHECK_R2_USAGE_SECRET_ACCESS_KEY: ${{ secrets.R2_USAGE_SECRET_ACCESS_KEY != '' && 'set' || 'missing' }}
+        run: node scripts/ci/settings-check.mjs production
