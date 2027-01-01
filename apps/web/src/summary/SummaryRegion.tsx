@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { lineRowOf, type Summary, type SummaryCard as Card, type SummarySource, type SummaryView } from '@fhr/core';
-import { RangeLineNote } from '../RangeLine.tsx';
+import { RangeLineNote } from '../RangeLineNote.tsx';
 import { SummaryIcon } from './Icons.tsx';
 import { SummaryCardView } from './SummaryCard.tsx';
 import { takeReturnFocus } from './trend-entry.ts';

@@ -47,7 +47,7 @@ border. A system `error` style is never used inside a value row or pill.
 24 px high on cards (Calm 28, table rows 18 with `look="table"`), unverified hollow, the limits under the band on cards and
 in Calm. Positions are SVG attributes, never a `style` attribute (CSP). `aria-hidden`, not focusable, fixed height under
 text zoom. Forced colours: `CanvasText` strokes. Used on Home value rows and DF-3 value rows only; absent when tokens 4.3
-says so. `RangeLineNote` explains it once per page. The words "Report range ..." or "No range on report" are always there as text.
+says so. `RangeLineNote.tsx` explains it once per page. The words "Report range ..." or "No range on report" are always there as text.
 
 **Value row**, DOM order: test name (`type.title`), value and unit (`type.value`), pill, range line, range text, date and
 change line on Home. TR-1, VR-2 "Read as" and DF-3 rows have no change line; TR-1 and VR-2 have the range text and no bar (tokens 4.3).

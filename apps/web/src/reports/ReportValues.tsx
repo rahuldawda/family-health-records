@@ -1,7 +1,8 @@
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { keepSign, lineRowOfListed, type ListedValue } from '@fhr/core';
-import { RangeLine, RangeLineNote } from '../RangeLine.tsx';
+import { RangeLine } from '../RangeLine.tsx';
+import { RangeLineNote } from '../RangeLineNote.tsx';
 import { saidValue } from '../corrections/words.ts';
 import { usePointWords } from '../trends/words.ts';
 import { RangeStatus, StatusChip } from '../RangeStatus.tsx';

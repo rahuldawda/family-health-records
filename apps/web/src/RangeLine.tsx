@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { useTranslation } from 'react-i18next';
 import { RANGE_LINE_SIZES, hasRangeLine, rangeLineLayout, rangeLineLimits, rangeLineShapes, type RangeLineRow, type RangeLineSize } from '@fhr/core';
 import { type, typeCalm } from '@fhr/ui';
 
@@ -47,12 +46,6 @@ function Line(p: RangeLineProps) {
       ) : null}
     </span>
   );
-}
-
-/** What the bar is, once per page that has one (docs/clinical/range-bar.md, point 2). `rows` are the rows the page can draw. */
-export function RangeLineNote({ rows, className, testId }: { rows: readonly (RangeLineRow | null)[]; className?: string; testId: string }) {
-  const { t } = useTranslation();
-  return rows.some(hasRangeLine) ? <p className={className ? `range-line-note ${className}` : 'range-line-note'} data-testid={testId}>{t('status.barNote')}</p> : null;
 }
 
 /** The box's width and text size, measured again when either changes (the box's own height follows its text size, so a change of the text size alone is seen too). */

@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { lineRowOf, type Summary, type SummaryCard as Card, type SummarySource, type SummaryView } from '@fhr/core';
 import { radius, size as targets, space, type, typeCalm } from '@fhr/ui';
 import { useColors } from '../kit.tsx';
-import { RangeLineNote } from '../RangeLine.tsx';
+import { RangeLineNote } from '../RangeLineNote.tsx';
 import { SummaryGlyph } from './Glyph.tsx';
 import { SummaryCardView, type CardNode } from './SummaryCard.tsx';
 import { scrollHomeTo } from '../home/home-scroll.ts';
