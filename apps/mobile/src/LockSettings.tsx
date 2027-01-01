@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Pressable, Switch, View } from 'react-native';
 import { Text } from './text.tsx';
 import { useTranslation } from 'react-i18next';
+import { Icon } from './Icon.tsx';
 import { space } from '@fhr/ui';
 import { Banner, Body, Button, Heading, Screen, useColors, useScale } from './kit.tsx';
 import { useRegular, useRadius } from './regular-sizes.tsx';
@@ -30,6 +31,38 @@ export function LockSettings({ enabled, explain, onToggle, onOpenSystemSettings,
   const c = useColors();
   const sc = useScale();
   const reg = useRegular(sc.calm);
+  const why = (
+    <>
+      {explain === 'needs_screen_lock' ? (
+        <>
+          <Banner testID="lock-explain" error>{t('lock.needsScreenLock')}</Banner>
+          <Body>{t('lock.thenTurnOn')}</Body>
+          <Button kind="primary" testID="lock-open-system-settings" onPress={onOpenSystemSettings} label={t('lock.openSettings')} />
+        </>
+      ) : null}
+      {explain === 'not_confirmed' ? <Banner testID="lock-explain" error>{t('lock.notConfirmed')}</Banner> : null}
+    </>
+  );
+  if (sc.look) return (
+    <Screen header={header}>
+      {top}
+      {first}
+      <Pressable
+        testID="lock-toggle" accessibilityRole="switch" accessibilityLabel={t('lock.setting')} accessibilityHint={t('lock.desc')} accessibilityState={{ checked: enabled }} {...stillPress(() => onToggle(!enabled))}
+        style={{ flexDirection: 'row', alignItems: 'center', gap: space[3], minHeight: reg.row, paddingVertical: space[3] }}
+      >
+        <Icon name="lock" color={c.ink2} />
+        <View style={{ flex: 1 }}>
+          <Text style={{ ...sc.body, color: c.ink }}>{t('lock.setting')}</Text>
+          <Text style={{ ...sc.small, color: c.ink3 }}>{t('lock.desc')}</Text>
+        </View>
+        {/* the row is the one switch for TalkBack and for tests; this one only draws the state */}
+        <View pointerEvents="none" importantForAccessibility="no-hide-descendants"><Switch value={enabled} trackColor={{ true: c.accent, false: c.edge }} thumbColor={c.surfaceContainer} /></View>
+      </Pressable>
+      {why}
+      {children}
+    </Screen>
+  );
   return (
     <Screen header={header}>
       {top}
@@ -46,14 +79,7 @@ export function LockSettings({ enabled, explain, onToggle, onOpenSystemSettings,
           <Switch value={enabled} trackColor={{ true: c.accent, false: c.outline }} thumbColor={c.surface} />
         </View>
       </Pressable>
-      {explain === 'needs_screen_lock' ? (
-        <>
-          <Banner testID="lock-explain" error>{t('lock.needsScreenLock')}</Banner>
-          <Body>{t('lock.thenTurnOn')}</Body>
-          <Button kind="primary" testID="lock-open-system-settings" onPress={onOpenSystemSettings} label={t('lock.openSettings')} />
-        </>
-      ) : null}
-      {explain === 'not_confirmed' ? <Banner testID="lock-explain" error>{t('lock.notConfirmed')}</Banner> : null}
+      {why}
       {children}
     </Screen>
   );

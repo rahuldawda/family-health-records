@@ -3,7 +3,7 @@ import { Text } from './text.tsx';
 import { useTranslation } from 'react-i18next';
 import type { UiMode } from '@fhr/core';
 import { space } from '@fhr/ui';
-import { useAppearanceLine } from './AppearanceChoice.tsx';
+import { AppearanceGroups, useAppearanceLine } from './AppearanceChoice.tsx';
 import { CalmIcon } from './CalmIcons.tsx';
 import { BackButton, Body, Button, Group, NavRow, Title, useColors, useScale } from './kit.tsx';
 import { LockSettings, type LockSettingsProps } from './LockSettings.tsx';
@@ -13,8 +13,32 @@ export function SettingsScreen(p: Omit<LockSettingsProps, 'top' | 'children'> & 
   const { t } = useTranslation();
   const c = useColors();
   const sc = useScale();
+  const look = sc.look && (p.uiMode ?? 'standard') === 'standard';
   const appearance = useAppearanceLine();
   const { onBack, onOpenPrivacy, onOpenAbout, uiMode = 'standard', onOpenLook, onSignOut, onLeave, roleLoading = false, ...lock } = p;
+  const value = uiMode === 'calm' ? t('calm.look.current.calm') : t('calm.look.current.standard');
+  if (look) return (
+    <LockSettings
+      {...lock} header={<BackButton testID="settings-back" onPress={onBack} />} top={<Title root>{t('settings.title')}</Title>}
+      first={(
+        <View style={{ marginBottom: sc.gap.section }}>
+          <AppearanceGroups calm={false} />
+          {onOpenLook ? (
+            <View style={{ marginTop: sc.gap.section }}>
+              <NavRow testID="settings-look" name="look" onPress={onOpenLook} accessibilityLabel={t('common.labelValue', { label: t('appearance.look.heading'), value })}>
+                <Text style={{ ...sc.body, color: c.ink }}>{t('appearance.look.heading')}</Text>
+                <Text testID="settings-look-current" style={{ ...sc.small, color: c.ink3 }}>{value}</Text>
+              </NavRow>
+            </View>
+          ) : null}
+        </View>
+      )}
+    >
+      <NavRow testID="settings-privacy" name="privacy" onPress={onOpenPrivacy} label={t('settings.yourPrivacy')} />
+      {onOpenAbout ? <NavRow testID="settings-about" name="info" onPress={onOpenAbout} label={t('settings.about')} /> : null}
+      {onSignOut ? <NavRow testID="signout-button" name="signOut" plain onPress={onSignOut} label={t('home.signOut')} /> : null}
+    </LockSettings>
+  );
   return (
     <LockSettings
       {...lock} header={<BackButton testID="settings-back" onPress={onBack} />} top={<Title>{t('settings.title')}</Title>}

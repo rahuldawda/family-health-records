@@ -4,9 +4,11 @@ import { Pressable, View } from 'react-native';
 import { Text } from './text.tsx';
 import { useTranslation } from 'react-i18next';
 import { PALETTE_CHOICES, type ColourMode, type PaletteChoice } from '@fhr/core';
-import { palettes, space, typeCalm } from '@fhr/ui';
+import { cardSize, palettes, radius, size, space, typeCalm } from '@fhr/ui';
 import { useAppearance } from './appearance.tsx';
-import { useColors } from './kit.tsx';
+import { useColors, useScale } from './kit.tsx';
+import { CardFace } from './emergency/CardFace.tsx';
+import { useLook } from './look.ts';
 import { stillPress } from './still-press.ts';
 import { useWordsRoom } from './text-scale.tsx';
 import { useRegular, useRadius } from './regular-sizes.tsx';
@@ -32,7 +34,57 @@ function Preview({ palette, big }: { palette: PaletteChoice; big: boolean }) {
   );
 }
 
+/** The look: each theme as a small real card, and light or dark as one bar of three (docs/design/look/components.md section 3). A choice works at once. */
+function LookAppearance() {
+  const { t } = useTranslation();
+  const c = useColors();
+  const sc = useScale();
+  const a = useAppearance();
+  const names = paletteNames(t);
+  const heading = (words: string) => <Text accessibilityRole="header" style={{ ...sc.label, fontWeight: '500', color: c.ink, marginTop: sc.gap.section, marginBottom: space[3] }}>{words}</Text>;
+  const failed = (on: boolean) => <View accessibilityLiveRegion="polite">{on ? <Text style={{ ...sc.body, color: c.ink, marginTop: space[2] }}>{t('appearance.saveFailed')}</Text> : null}</View>;
+  const modes: [ColourMode, string][] = [['system', t('appearance.mode.system')], ['light', t('appearance.mode.light')], ['dark', t('appearance.mode.dark')]];
+  const { width, height } = cardSize.choice;
+  return (
+    <View>
+      {heading(t('appearance.colours.heading'))}
+      <View accessibilityRole="radiogroup" accessibilityLabel={t('appearance.colours.heading')} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2], marginLeft: -6 }}>
+        {PALETTE_CHOICES.map((v) => {
+          const on = a.palette === v;
+          return (
+            <Pressable key={v} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={names[v]} testID={`appearance-palette-${v}`} {...stillPress(() => a.choose('palette', { palette: v }))} style={{ alignItems: 'center', minHeight: size.target }}>
+              <View testID={on ? `appearance-selected-${v}` : undefined} style={{ padding: 4, borderWidth: 2, borderColor: on ? c.ink : 'transparent', borderRadius: radius.control + 6 }}>
+                <CardFace testID={`appearance-preview-${v}`} small theme={v} width={width} drawn={height} at={[width * 0.75, height * 0.28, height * 0.52]} radius={radius.control}><View style={{ height: height - cardSize.sideCorner }} /></CardFace>
+              </View>
+              <Text importantForAccessibility="no" style={{ ...sc.body, color: on ? c.ink : c.ink2, fontWeight: on ? '500' : '400', marginTop: space[1] }}>{names[v]}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+      {failed(a.unsaved === 'palette')}
+      {heading(t('appearance.mode.heading'))}
+      <View accessibilityRole="radiogroup" accessibilityLabel={t('appearance.mode.heading')} style={{ flexDirection: 'row', flexWrap: 'wrap', padding: space[1], borderRadius: radius.control, backgroundColor: c.hover }}>
+        {modes.map(([v, words]) => {
+          const on = a.mode === v;
+          return (
+            <Pressable key={v} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={words} testID={`appearance-mode-${v}`} {...stillPress(() => a.choose('mode', { mode: v }))} style={{ flexGrow: 1, minHeight: size.target, paddingHorizontal: space[2], alignItems: 'center', justifyContent: 'center', borderRadius: 6, backgroundColor: on ? c.surfaceContainer : 'transparent' }}>
+              <Text testID={on ? `appearance-selected-${v}` : undefined} style={{ ...sc.body, color: on ? c.ink : c.ink2, fontWeight: on ? '500' : '400' }}>{words}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+      {failed(a.unsaved === 'mode')}
+      <Text testID="appearance-note" style={{ ...sc.small, color: c.ink3, marginTop: space[2] }}>{t('appearance.note')}</Text>
+    </View>
+  );
+}
+
 export function AppearanceGroups({ calm }: { calm: boolean }) {
+  const look = useLook() && !calm;
+  return look ? <LookAppearance /> : <CalmAppearance calm={calm} />;
+}
+
+function CalmAppearance({ calm }: { calm: boolean }) {
   const radius = useRadius();
   const { t } = useTranslation();
   const c = useColors();

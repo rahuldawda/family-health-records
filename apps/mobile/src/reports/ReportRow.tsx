@@ -4,6 +4,7 @@ import { Text } from '../text.tsx';
 import { useTranslation } from 'react-i18next';
 import { formatDate } from '@fhr/i18n';
 import { REPORT_TYPE_WORD_KEY } from '@fhr/ui';
+import { useStacked } from '../look.ts';
 import { useRadius } from '../regular-sizes.tsx';
 import type { ReportRowView } from '@fhr/core';
 import { size, space } from '@fhr/ui';
@@ -25,6 +26,29 @@ export const ReportRow = forwardRef<ComponentRef<typeof Pressable>, { r: ReportR
   const arrows = r.counts.outHigh > 0 && r.counts.outLow > 0 ? '\u2191\u2193' : r.counts.outLow > 0 ? '\u2193' : '\u2191';
   const radius = useRadius();
   const head = sc.calm ? sc.heading : sc.body;
+  const stacked = useStacked();
+  if (sc.look) {
+    const quiet = { ...sc.small, color: c.ink3 } as const;
+    return (
+      <Pressable
+        ref={ref} onLayout={(e) => onRowLayout?.(r.id, e.nativeEvent.layout.y)} testID={`reports-row-${r.id}`} accessibilityRole="button" accessibilityLabel={label} onPress={() => onOpen(r.id)}
+        style={{ minHeight: 64, justifyContent: 'center', paddingVertical: space[2] }}
+      >
+        <View accessible={false} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ flexDirection: stacked ? 'column' : 'row', alignItems: stacked ? 'flex-start' : 'center' }}>
+          {/* the year stands over the rows */}
+          <Text testID={`reports-row-date-${r.id}`} style={{ ...sc.body, color: c.ink2, minWidth: 68, maxWidth: stacked ? undefined : 96, marginRight: space[2] }}>{r.documentDate ? date.replace(/ \d{4}$/, '') : date}</Text>
+          <View style={{ flexGrow: 1, flexShrink: 1 }}>
+            <Text testID={`reports-row-type-${r.id}`} style={{ ...sc.body, color: c.ink }}>{type}</Text>
+            {r.lab ? <Text testID={`reports-row-lab-${r.id}`} style={quiet}>{r.lab}</Text> : null}
+            {who ? <Text testID={`reports-row-person-${r.id}`} style={quiet}>{who}</Text> : null}
+            {out ? <Text testID={`reports-row-out-${r.id}`} style={quiet}>{out}</Text> : null}
+            {handwritten ? <Text testID={`reports-row-handwritten-${r.id}`} style={quiet}>{handwritten}</Text> : null}
+          </View>
+          {waiting ? <Text testID={`reports-row-waiting-${r.id}`} style={{ ...sc.small, color: c.ink, marginLeft: stacked ? 0 : space[3] }}>{waiting}</Text> : null}
+        </View>
+      </Pressable>
+    );
+  }
   return (
     <Pressable
       ref={ref} onLayout={(e) => onRowLayout?.(r.id, e.nativeEvent.layout.y)} testID={`reports-row-${r.id}`} accessibilityRole="button" accessibilityLabel={label} onPress={() => onOpen(r.id)}
