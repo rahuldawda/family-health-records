@@ -1,5 +1,5 @@
 // The owner's helper for the backup key and the signing key (ops/setup/keys.mjs) with made-up programs: what it makes, where each value goes, that no key or
-// password is ever shown or put on a command line, and that a key that exists is never replaced. The real programs: docs/CI.md, "Owner helpers".
+// password is ever shown or put on a command line, and that a key that exists is never replaced. The pull request shows the run with the real programs.
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';

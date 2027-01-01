@@ -148,7 +148,7 @@ gh variable set SUPABASE_PROJECT_REF --repo rahuldawda/family-health-records
 | `SUPABASE_PUBLISHABLE_KEY` | `sb_publishable_…` | Supabase → Project Settings → **API Keys** → the publishable key. Never copy the `sb_secret_…` key anywhere | Done |
 | `SUPABASE_URL` | `https://<project-ref>.supabase.co` | Your project ref inside that address | Done |
 | `GOOGLE_WEB_CLIENT_ID` | `….apps.googleusercontent.com` | The same value as in section 1 | Slice 2 |
-| `BACKUP_AGE_RECIPIENTS` | `age1…` (about 60 characters) | The **public** key printed when you make the backup key (section 6) | With the backup key |
+| `BACKUP_AGE_RECIPIENTS` | `age1…` (about 2000 characters: age 1.4.0 makes a key that also resists quantum computers) | The **public** half of the backup key; `ops/setup/keys.mjs` sets it (section 6) | With the backup key |
 | `B2_BACKUP_BUCKET` | `db-backups` (or with your prefix) | Backblaze → Buckets. Create it Private, default encryption on, and add two lifecycle rules: prefix `db-`, hide after 5 days and delete 1 day later; prefix `tombstones/`, hide after 30 and delete 1 later (never an empty prefix: it would delete the markers after 6 days) | With the backup key |
 | `B2_S3_ENDPOINT`, `B2_REGION` | as in section 1, but the endpoint **with `https://` in front** (the jobs need it) | as in section 1 | With the backup key |
 | `B2_DOCS_BUCKET` | as in section 1 | as in section 1 | Slice 4 |
@@ -243,18 +243,8 @@ Workers & Pages → `fhr-watchdog` → **Settings → Variables and Secrets** (*
 | `GITHUB_REPO` | variable | `rahuldawda/family-health-records` | this repository | With the Worker |
 
 ## 6. Keys you keep offline
-- **Backup key (when the team lead asks; with the held B2 key):**
-  1. Install `age` 1.4.0 or later from github.com/FiloSottile/age/releases.
-  2. On an offline drive, **outside any project or git folder**, run `age-keygen -o fhr-backup-key.txt`.
-  3. Protect it with a passphrase: `age -p fhr-backup-key.txt > fhr-backup-key.txt.age`. Keep the passphrase in your
-     password manager.
-  4. Delete the plain `fhr-backup-key.txt`, and copy `fhr-backup-key.txt.age` to a second offline drive.
-  5. The printed **public** key (`age1…`) goes into `BACKUP_AGE_RECIPIENTS`.
-
-  The protected file is the only way to read a backup. docs/ops/RESTORE.md shows how to use it.
-- **Android release key (slice 10):**
-  `keytool -genkeypair -v -keystore fhr-release.jks -alias fhr -keyalg RSA -keysize 4096 -validity 10000`.
-  Keep two offline copies: losing it forces everyone to reinstall.
+- **Backup key and Android release key:** `node ops/setup/keys.mjs` makes both, locks them and copies them onto two USB sticks (docs/OWNER_RELEASE_SETUP.md, group 5).
+  The locked `fhr-backup-key.txt.age` is the only way to read a backup; docs/ops/RESTORE.md shows how to use it. Losing `fhr-release.jks` forces everyone to reinstall.
 - **Android Developer Console (slice 10):** a limited distribution account (free, up to 50 devices). Registering
   the package waits for the app name (OD-022) and the release key.
 
