@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { checkDateOfBirth, type DateOfBirthInput } from '@fhr/core';
 import { DateFields } from './DateFields.tsx';
 import { PageTitle } from './Heading.tsx';
+import { useMissing } from './missing.tsx';
 
 export interface AboutYouScreenProps {
   initialName: string;
@@ -28,6 +29,10 @@ export function AboutYouScreen(p: AboutYouScreenProps) {
   const [tried, setTried] = useState(false);
   const online = p.online ?? true;
   const status = p.status ?? 'idle';
+  const filled = date.day.trim() !== '' && date.month.trim() !== '' && date.year.trim() !== '';
+  const nameOk = name.trim() !== '';
+  const empty = date.day.trim() === '' ? '#about-day-input' : date.month.trim() === '' ? '#about-month-input' : '#about-year-input';
+  const missing = useMissing(!nameOk ? { field: '#about-name-input', words: t('family.nameNeeded') } : !filled ? { field: empty, words: t('family.about.reasonDate') } : null, 'about-reason');
 
   if (status === 'under_18') {
     // Nothing typed is drawn or kept here: the refusal only.
@@ -39,10 +44,8 @@ export function AboutYouScreen(p: AboutYouScreenProps) {
     );
   }
 
-  const filled = date.day.trim() !== '' && date.month.trim() !== '' && date.year.trim() !== '';
-  const nameOk = name.trim() !== '';
   const busy = status === 'saving';
-  const reason = !online ? t('family.needsConnection') : !nameOk ? t('family.nameNeeded') : !filled ? t('family.about.reasonDate') : null;
+  const reason = online ? null : t('family.needsConnection');
   const disabled = reason !== null || busy;
   const check = filled ? checkDateOfBirth(date, p.today) : null;
   const bad = check && !check.ok ? check : null;
@@ -53,7 +56,7 @@ export function AboutYouScreen(p: AboutYouScreenProps) {
   const invalid = (f: 'day' | 'month' | 'year') => showError && bad !== null && (bad.field === f || bad.field === 'date');
 
   const press = () => {
-    if (disabled) return;
+    if (disabled || missing.ask()) return;
     setTried(true);
     if (check && check.ok) p.onContinue({ full_name: name.trim(), date_of_birth: check.iso });
   };
@@ -62,8 +65,9 @@ export function AboutYouScreen(p: AboutYouScreenProps) {
       <PageTitle testId="about-you-title">{t('family.about.title')}</PageTitle>
       {p.handover ? <p className="note" data-testid="about-handover-hint">{t('family.about.handover')}</p> : null}
       <label className="field-label" htmlFor="about-name-input">{t('family.about.name')}</label>
-      <input id="about-name-input" data-testid="about-name" className="field" type="text" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />
-      <DateFields prefix="about" value={date} onChange={setDate} invalid={invalid} errorId="about-error-text" />
+      <input id="about-name-input" data-testid="about-name" className="field" type="text" autoComplete="name" value={name} aria-describedby={missing.by('#about-name-input')} onChange={(e) => setName(e.target.value)} />
+      {missing.at('#about-name-input')}
+      <DateFields prefix="about" value={date} onChange={setDate} invalid={invalid} errorId="about-error-text" missing={missing} />
       {showError ? <p id="about-error-text" className="error-text" role="alert" data-testid="about-error">{errorText}</p> : null}
       {status === 'unsure' ? <p className="banner" role="status" data-testid="about-unsure">{t('family.about.unsure')}</p> : null}
       {reason ? <p id="about-reason-text" className="note" data-testid="about-reason">{reason}</p> : null}

@@ -26,6 +26,7 @@ export interface TrendsTabProps {
   waiting?: WaitingInfo; emptyKind: 'none' | 'read' | 'not_shown'; addReport?: TrendsAddReport;
   /** Lets the page return to the pressed row or button on Back. */
   rowRef?: RowRef;
+  onOpenReports?: () => void;
 }
 
 function Row({ e, calm, row, onOpen, focusRef }: { e: TestEntry; calm: boolean; row: ChartRow | undefined; onOpen: () => void; focusRef: ((node: unknown) => void) | undefined }) {
@@ -56,8 +57,7 @@ function Row({ e, calm, row, onOpen, focusRef }: { e: TestEntry; calm: boolean; 
         : <View testID={`trends-row-status-${e.code}`} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}><RangeStatus none={!!e.unread} state={e.status} size={size} testId={`trends-row-pill-${e.code}`} sourceDeleted={e.latest.sourceDeleted} /><StatusChip kind="unverified" size={size} testId={`trends-row-${e.code}`} /></View>}
       {rangeRow ? <RangeLine {...rangeRow} unverified={!e.verified} look={size} testId={`trends-row-rangeline-${e.code}`} /> : null}
       {range !== null ? <Text testID={`trends-row-range-${e.code}`} style={line}>{range}</Text> : null}
-      <Text testID={`trends-row-count-${e.code}`} style={dim}>{t('trends.row.count', { count: e.count })}</Text>
-      <Text testID={`trends-row-last-${e.code}`} style={dim}>{t('trends.row.last', { date: dayMonthYear(e.lastDate) })}</Text>
+      <Text testID={`trends-row-last-${e.code}`} style={dim}>{dayMonthYear(e.lastDate)}</Text>
     </NavRow>
   );
 }
@@ -99,7 +99,7 @@ export function TrendsTab(p: TrendsTabProps) {
     return (
       <>
         {waitingPanel}
-        {!waitingPanel && p.emptyKind === 'not_shown' ? <Body testID="trends-empty-read">{t('summary.notShown')}</Body> : null}
+        {!waitingPanel && p.emptyKind === 'not_shown' ? <><Body testID="trends-empty-read">{t('summary.notShown')}</Body>{p.onOpenReports ? <Button kind="outlined" label={t('summary.openReports')} testID="trends-open-reports" onPress={p.onOpenReports} /> : null}</> : null}
         {!waitingPanel && p.emptyKind === 'read' ? <Body testID="trends-empty-read">{t('trends.emptyRead')}</Body> : null}
         {!waitingPanel && p.emptyKind === 'none' ? (
           <>

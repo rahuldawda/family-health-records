@@ -39,7 +39,7 @@ export function ValuesToCheck(p: ValuesToCheckProps) {
       <Title testID="review-title" focus>{s.status === 'ready' && !done ? t('review.card.count', { count: q.counts.waiting }) : t('review.title')}</Title>
       {s.status === 'loading' || s.status === 'idle' ? <Body testID="review-loading" live>{t('review.loading')}</Body> : null}
       {s.status === 'error' ? <><Banner error testID="review-error">{t('common.loadFailed')}</Banner><Button kind="outlined" testID="review-retry" label={t('common.tryAgain')} onPress={() => void p.store.retry()} /></> : null}
-      {s.status === 'offline' ? <View testID="review-offline"><Body>{t('review.offline')}</Body><Body muted>{t('review.offlineLine')}</Body><Button kind="outlined" testID="review-retry" label={t('common.tryAgain')} onPress={() => void p.store.retry()} /></View> : null}
+      {s.status === 'offline' ? <View testID="review-offline"><Body>{t('review.offline')}</Body><Button kind="outlined" testID="review-retry" label={t('common.tryAgain')} onPress={() => void p.store.retry()} /></View> : null}
       {s.status === 'ready' && s.lastFailed ? <Banner error testID="review-last-failed">{t('review.lastFailed')}</Banner> : null}
       {done && p.personName ? <Body testID="review-person" muted>{t('review.person', { name: p.personName })}</Body> : null}
       {done ? (
@@ -53,7 +53,6 @@ export function ValuesToCheck(p: ValuesToCheckProps) {
       {s.status === 'ready' && !done ? (
         <>
           {p.personName ? <Body testID="review-person" muted>{t('review.person', { name: p.personName })}</Body> : null}
-          {q.counts.waiting >= 5 ? <Body testID="review-explain" muted>{t('review.explain')}</Body> : null}
           <View testID="review-list">
             {q.reports.map((r) => (
               <Row key={r.documentId} testID={`review-report-${r.documentId}`} onPress={() => p.store.start(r.documentId)}>
@@ -62,7 +61,7 @@ export function ValuesToCheck(p: ValuesToCheckProps) {
               </Row>
             ))}
           </View>
-          {skipped > 0 ? <Row testID="review-skipped" onPress={() => p.store.openSkipped()}><Text style={[sc.body, { color: c.onSurface, fontWeight: '700' }]}>{t('review.skipped', { count: skipped })}</Text><Text style={[sc.body, { color: c.onSurfaceVariant }]}>{t('review.skippedLine')}</Text></Row> : null}
+          {skipped > 0 ? <Row testID="review-skipped" onPress={() => p.store.openSkipped()}><Text style={[sc.body, { color: c.onSurface, fontWeight: '700' }]}>{t('review.skipped', { count: skipped })}</Text></Row> : null}
           {q.counts.unreadable > 0 ? <Row testID="review-unreadable" onPress={() => p.store.openUnreadable()}><Text style={[sc.body, { color: c.onSurface }]}>{t('review.unreadable', { count: q.counts.unreadable })}</Text></Row> : null}
           {!p.canAnswer ? <Body testID="review-readonly" muted>{t('review.onlyThese', { name: p.forName })}</Body> : null}
         </>

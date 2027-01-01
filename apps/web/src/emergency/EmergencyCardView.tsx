@@ -28,6 +28,7 @@ export function EmergencyCardView(p: EmergencyCardViewProps) {
     );
   }
   const card = p.status === 'online' ? p.card : null;
+  const who = card?.contact ?? { name: '', relationship: '', phone: '' };
   const url = card?.contact.phone ? callUrl(card.contact.phone) : null;
   // one condition for the button and for the words that name it
   const showEdit = p.canEdit && p.look === 'standard' && !!card;
@@ -54,18 +55,24 @@ export function EmergencyCardView(p: EmergencyCardViewProps) {
           {list(t('emergency.allergies'), 'ec-allergies', card.allergies)}
           {list(t('emergency.conditions'), 'ec-conditions', card.conditions)}
           {list(t('emergency.medicines'), 'ec-medicines', card.medicines)}
-          <h2 className="ec-label" data-testid="ec-contact">{t('emergency.contactLabel')}</h2>
-          {one(t('emergency.contactNameShort'), 'ec-contact-name', card.contact.name, false, true)}
-          {one(t('emergency.relationship'), 'ec-contact-relationship', card.contact.relationship, false, true)}
-          {one(t('emergency.phone'), 'ec-contact-phone', card.contact.phone, false, true)}
+          <h2 className="ec-label" data-testid="ec-contact">{t('emergency.contactHeading')}</h2>
+          {/* "Ravi, son" and the number need no label to be understood, so their labels are for screen readers; a part that is missing keeps its label beside "Not recorded" */}
+          {who.name || who.relationship ? (
+            <p className="ec-who and-list">
+              {who.name ? <span><span className="visually-hidden">{t('emergency.contactName')} </span><span data-testid="ec-contact-name">{who.name}</span></span> : null}
+              {who.relationship ? <span><span className="visually-hidden">{t('emergency.relationship')} </span><span data-testid="ec-contact-relationship">{who.relationship}</span></span> : null}
+            </p>
+          ) : null}
+          {who.name ? null : one(t('emergency.contactName'), 'ec-contact-name', '', false, true)}
+          {who.relationship ? null : one(t('emergency.relationship'), 'ec-contact-relationship', '', false, true)}
+          {who.phone ? <p><span className="visually-hidden">{t('emergency.phone')} </span>{url ? <a data-testid="ec-contact-phone" href={url}>{who.phone}</a> : <span data-testid="ec-contact-phone">{who.phone}</span>}</p> : one(t('emergency.phone'), 'ec-contact-phone', '', false, true)}
           {url ? (
             <a className={p.look === 'calm' ? 'btn btn-primary ec-call ec-call--calm' : 'btn btn-primary ec-call'} data-testid="ec-call" href={url}
               aria-label={card.contact.relationship ? t('emergency.callLabel', { name: card.contact.name, relationship: card.contact.relationship }) : t('emergency.call', { name: card.contact.name })}>
               {t('emergency.call', { name: card.contact.name })}
             </a>
           ) : null}
-          {url ? <p className="note" data-testid="ec-no-call">{t('emergency.noCall')}</p> : null}
-          {showEdit ? <button type="button" className="btn btn-outlined ec-button" data-testid="ec-edit" onClick={p.onEdit}>{t('emergency.edit')}</button> : null}
+          {showEdit ? <button type="button" className="btn btn-outlined ec-button" data-testid="ec-edit" aria-label={t('emergency.edit')} onClick={p.onEdit}><span className="ec-pencil" aria-hidden="true" />{t('emergency.editShort')}</button> : null}
         </>
       ) : null}
       <DisclaimerFooter mode={p.look} />

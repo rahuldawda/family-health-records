@@ -26,6 +26,8 @@ export interface SummaryRegionProps {
   page?: SummaryPage;
   /** Set by the region itself: a card's "See on report" was pressed; `node` takes TalkBack focus back. */
   onSee?: (source: SummarySource, node: unknown) => void;
+  /** Opens the Reports tab, where values that cannot be shown here are still to be read. */
+  onOpenReports?: () => void;
   onRetry?: () => void;
   /** True when the phone says it is online. Calm then offers "Try again" after a failed read (a weak signal: nothing else would start a new one). */
   online?: boolean;
@@ -35,17 +37,17 @@ export interface SummaryRegionProps {
 const weight = (w: number) => String(w) as TextStyle['fontWeight'];
 
 /** A 56 dp (Calm 64 dp) button with its words as its name. */
-function ActionButton({ label, onPress, testID, look, primary = false }: { label: string; onPress?: () => void; testID: string; look: Look; primary?: boolean }) {
+function ActionButton({ label, spoken, onPress, testID, look, primary = false }: { label: string; /** What TalkBack reads instead of the label. */ spoken?: string; onPress?: () => void; testID: string; look: Look; primary?: boolean }) {
   const c = useColors();
   const ts = look === 'calm' ? typeCalm : type;
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} testID={testID} onPress={onPress} style={{ minHeight: look === 'calm' ? targets.targetCalm : targets.targetMain, justifyContent: 'center', alignItems: 'center', borderRadius: radius.lg, borderWidth: 2, borderColor: c.primary, backgroundColor: primary ? c.primary : 'transparent', paddingHorizontal: space[5], marginTop: space[2], alignSelf: 'flex-start' }}>
+    <Pressable accessibilityRole="button" accessibilityLabel={spoken ?? label} testID={testID} onPress={onPress} style={{ minHeight: look === 'calm' ? targets.targetCalm : targets.targetMain, justifyContent: 'center', alignItems: 'center', borderRadius: radius.lg, borderWidth: 2, borderColor: c.primary, backgroundColor: primary ? c.primary : 'transparent', paddingHorizontal: space[5], marginTop: space[2], alignSelf: 'flex-start' }}>
       <Text style={{ color: primary ? c.onPrimary : c.primary, fontSize: ts.label.size, lineHeight: ts.label.lineHeight, fontWeight: weight(ts.label.weight), textAlign: 'center' }}>{label}</Text>
     </Pressable>
   );
 }
 
-function Section({ focusCode, id, title, shown, all, hidden, more, look, props, startOpen }: { focusCode: string | null; id: 'out' | 'latest'; title: string; shown: Card[]; all: Card[]; hidden: number; more: string; look: Look; props: SummaryRegionProps; startOpen: boolean }) {
+function Section({ focusCode, id, title, shown, all, hidden, more, moreSpoken, look, props, startOpen }: { focusCode: string | null; id: 'out' | 'latest'; title: string; shown: Card[]; all: Card[]; hidden: number; more: string; moreSpoken?: string; look: Look; props: SummaryRegionProps; startOpen: boolean }) {
   const c = useColors();
   const ts = look === 'calm' ? typeCalm : type;
   // coming back from a card that "Show all" had added: the section opens again first, so that card exists to be focused
@@ -81,7 +83,7 @@ function Section({ focusCode, id, title, shown, all, hidden, more, look, props, 
         const named = props.names?.[card.code] !== undefined ? { ...card, name: props.names[card.code]! } : card;
         return <SummaryCardView key={card.code} card={named} look={look} onOpen={props.onOpenCard && !card.noTrend ? () => props.onOpenCard?.(card.code) : undefined} cardRef={card.code === focusCode ? back : i === shown.length ? firstAdded : undefined} onLayout={card.code === focusCode ? onReturnLayout : undefined} online={props.online !== false} onSee={props.onSee && card.source ? (node) => props.onSee?.(card.source!, node) : undefined} />;
       })}
-      {!open && hidden > 0 ? <ActionButton label={more} testID={`summary-${id}-more`} look={look} onPress={() => { pressed.current = true; setOpen(true); }} /> : null}
+      {!open && hidden > 0 ? <ActionButton label={more} spoken={moreSpoken} testID={`summary-${id}-more`} look={look} onPress={() => { pressed.current = true; setOpen(true); }} /> : null}
     </View>
   );
 }
@@ -107,7 +109,7 @@ function Content({ summary, look, props, focusCode }: { summary: Summary; look: 
           <Body testID="summary-out-none" look={look}>{summary.unclear > 0 ? t('summary.outNoneUnclear', { count: summary.unclear }) : t('summary.outNone')}</Body>
           {waitingLine}
         </View>
-      ) : <Section focusCode={focusCode} id="out" title={t('summary.outTitle')} shown={summary.out} all={summary.outAll} hidden={summary.outHidden} more={t('summary.outMore', { count: summary.outAll.length })} look={look} props={props} startOpen={props.initiallyExpanded?.out === true} />}
+      ) : <Section focusCode={focusCode} id="out" title={t('summary.outTitle')} shown={summary.out} all={summary.outAll} hidden={summary.outHidden} more={t('summary.outMore', { count: summary.outAll.length })} moreSpoken={t('summary.outMoreSpoken', { count: summary.outAll.length })} look={look} props={props} startOpen={props.initiallyExpanded?.out === true} />}
       {summary.latestAll.length > 0 ? <Section focusCode={focusCode} id="latest" title={t('summary.latestTitle')} shown={summary.latest} all={summary.latestAll} hidden={summary.latestHidden} more={t('summary.latestMore', { count: summary.latestAll.length })} look={look} props={props} startOpen={props.initiallyExpanded?.latest === true} /> : null}
       {summary.outAll.length > 0 && !props.cardShowsCount ? waitingLine : null}
     </>
@@ -154,13 +156,12 @@ export function SummaryRegion(props: SummaryRegionProps) {
           </View>
           {/* Calm with the phone offline says only "Needs a connection": the summary reads again by itself when the connection returns. When the phone says it is online (the read failed
               on a weak signal) that return never comes, so Calm offers "Try again" */}
-          {look === 'calm' ? null : <Body look={look}>{t('person.offlineHelp')}</Body>}
           {look === 'calm' && !props.online ? null : <ActionButton label={t('common.tryAgain')} testID="summary-retry" look={look} onPress={props.onRetry} />}
         </View>
       ) : null}
       {v.kind === 'empty' ? <Body testID="summary-empty" look={look}>{look === 'calm' ? t('calm.tab.noResults') : t('summary.empty')}</Body> : null}
       {v.kind === 'empty_read' ? <Body testID="summary-empty-read" look={look}>{t('summary.emptyRead')}</Body> : null}
-      {v.kind === 'not_shown' ? (v.flagged > 0 ? <NotShownFlagged count={v.flagged} look={look} /> : <Body testID="summary-not-shown" look={look}>{t('summary.notShown')}</Body>) : null}
+      {v.kind === 'not_shown' ? (v.flagged > 0 ? <NotShownFlagged count={v.flagged} look={look} /> : <><Body testID="summary-not-shown" look={look}>{t('summary.notShown')}</Body>{props.onOpenReports ? <ActionButton label={t('summary.openReports')} testID="summary-open-reports" look={look} onPress={props.onOpenReports} /> : null}</>) : null}
       {v.kind === 'waiting' ? <NotShownFlagged count={v.flagged ?? 0} look={look} /> : null}
       {v.kind === 'waiting' ? (
         <View testID="summary-waiting" style={panel}>

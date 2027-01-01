@@ -14,7 +14,7 @@ export function UploadSaved({ result, personName, look, onDone, onCheck }: { res
       {/* a heading that names a person: the tab title stays generic (STORY-096) */}
       <PageTitle testId="upload-saved" docTitle={t('upload.saved')}>{personName ? t('upload.savedTo', { name: personName }) : t('upload.saved')}</PageTitle>
       <ValueLines result={result} />
-      {result.removedPages > 0 ? <p className="upload-line" data-testid="upload-removed-pages">{t('upload.removedPages', { count: result.removedPages })}</p> : null}
+      {result.removedPages > 0 ? <p className="upload-line" data-testid="upload-removed-pages">{t('upload.blankRemoved', { count: result.removedPages })}</p> : null}
       {result.kind === 'not_optimised' ? <p className="upload-line"><span className="chip"><span aria-hidden="true">{t('common.iconInfo')}</span> <span data-testid="upload-chip-not-optimised">{t('upload.notOptimisedChip')}</span></span></p> : null}
       {toCheck > 0 ? (onCheck
         ? <button type="button" className={check} data-testid="upload-check-values" onClick={onCheck}>{t('review.card.check', { count: toCheck })}</button>

@@ -4,11 +4,8 @@ type TFunction = ReturnType<typeof useTranslation>['t'];
 import { dayMonthYear, getMarker, keepSign, printedValue, shownStatus, spokenSigned, type RangeLineRow, type ReportRow, type ReviewValue, type Status } from '@fhr/core';
 
 export const reportTitle = (t: TFunction, date: string | null): string => (date ? t('review.report.title', { date: dayMonthYear(date) }) : t('review.report.undated'));
-/** `reports`: how many reports wait. With one report "left in all" would only count down what the first sentence counts up (STORY-122). */
-export const progressLine = (t: TFunction, p: { n: number; total: number; left: number }, reports: number): string => {
-  const first = t('review.check.valueOf', { n: p.n, total: p.total });
-  return reports > 1 ? [first, t('review.check.left', { count: p.left })].join(' ') : first;
-};
+/** How many reports and values wait in all stands on the list (STORY-122). */
+export const progressLine = (t: TFunction, p: { n: number; total: number }): string => t('review.check.valueOf', { n: p.n, total: p.total });
 export const checkedLine = (t: TFunction, r: ReportRow): string => t('review.report.progress', { checked: r.checked, total: r.total });
 export const snackWords = (t: TFunction, kind: 'matches' | 'removed' | 'changed'): string => (kind === 'matches' ? t('review.done.matches') : kind === 'removed' ? t('review.done.removed') : t('review.done.changed'));
 

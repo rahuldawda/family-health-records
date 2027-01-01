@@ -24,6 +24,8 @@ export interface SummaryRegionProps {
   /** Set by the region itself: a card's "See on report" was pressed. */
   onSee?: (source: SummarySource) => void;
   onRetry?: () => void;
+  /** Opens the Reports tab, where values that cannot be shown here are still to be read. */
+  onOpenReports?: () => void;
   /** True when the device says it is online. Calm then offers "Try again" after a failed read (a weak signal: nothing else would start a new one). */
   online?: boolean;
   /** For the markup of the state after "Show all" (the press itself is proved in the browser). */
@@ -31,7 +33,7 @@ export interface SummaryRegionProps {
 }
 
 /** One section of cards with its heading and "Show all". "Show all" adds the rest in place; the button goes and focus moves to the first card added. */
-function Section({ id, title, shown, all, hidden, more, look, props, startOpen, focusCode }: { focusCode: string | null; id: 'out' | 'latest'; title: string; shown: Card[]; all: Card[]; hidden: number; more: string; look: Look; props: SummaryRegionProps; startOpen: boolean }) {
+function Section({ id, title, shown, all, hidden, more, moreSpoken, look, props, startOpen, focusCode }: { focusCode: string | null; id: 'out' | 'latest'; title: string; shown: Card[]; all: Card[]; hidden: number; more: string; /** What a screen reader hears, where the words alone are short because the heading says the rest. */ moreSpoken?: string; look: Look; props: SummaryRegionProps; startOpen: boolean }) {
   // coming back from a card that "Show all" had added: the section opens again first, so that card exists to be focused
   const hiddenFocus = focusCode !== null && !shown.some((c) => c.code === focusCode) && all.some((c) => c.code === focusCode);
   const [open, setOpen] = useState(startOpen || hiddenFocus);
@@ -49,7 +51,7 @@ function Section({ id, title, shown, all, hidden, more, look, props, startOpen, 
           return <SummaryCardView key={c.code} card={card} look={look} href={props.onOpenCard && !c.noTrend ? props.hrefOf?.(c.code) : undefined} onOpen={props.onOpenCard && !c.noTrend ? () => props.onOpenCard?.(c.code) : undefined} ref={i === shown.length ? (el) => { firstAdded.current = el; } : undefined} online={props.online !== false} onSee={props.onSee && c.source ? () => props.onSee?.(c.source!) : undefined} />;
         })}
       </div>
-      {!open && hidden > 0 ? <button type="button" className="btn btn-outlined summary-more" data-testid={`summary-${id}-more`} onClick={() => { pressed.current = true; setOpen(true); }}>{more}</button> : null}
+      {!open && hidden > 0 ? <button type="button" className="btn btn-outlined summary-more" data-testid={`summary-${id}-more`} aria-label={moreSpoken} onClick={() => { pressed.current = true; setOpen(true); }}>{more}</button> : null}
     </div>
   );
 }
@@ -68,7 +70,7 @@ function Content({ summary, look, props, focusCode }: { summary: Summary; look: 
           <p className="summary-none" data-testid="summary-out-none">{summary.unclear > 0 ? t('summary.outNoneUnclear', { count: summary.unclear }) : t('summary.outNone')}</p>
           {waitingLine}
         </div>
-      ) : <Section focusCode={focusCode} id="out" title={t('summary.outTitle')} shown={summary.out} all={summary.outAll} hidden={summary.outHidden} more={t('summary.outMore', { count: summary.outAll.length })} look={look} props={props} startOpen={props.initiallyExpanded?.out === true} />}
+      ) : <Section focusCode={focusCode} id="out" title={t('summary.outTitle')} shown={summary.out} all={summary.outAll} hidden={summary.outHidden} more={t('summary.outMore', { count: summary.outAll.length })} moreSpoken={t('summary.outMoreSpoken', { count: summary.outAll.length })} look={look} props={props} startOpen={props.initiallyExpanded?.out === true} />}
       {summary.latestAll.length > 0 ? <Section focusCode={focusCode} id="latest" title={t('summary.latestTitle')} shown={summary.latest} all={summary.latestAll} hidden={summary.latestHidden} more={t('summary.latestMore', { count: summary.latestAll.length })} look={look} props={props} startOpen={props.initiallyExpanded?.latest === true} /> : null}
       {summary.outAll.length > 0 && !props.cardShowsCount ? waitingLine : null}
     </>
@@ -128,13 +130,12 @@ export function SummaryRegion(props: SummaryRegionProps) {
         // When the device says it is online (the read failed on a weak signal) that return never comes, so Calm offers "Try again".
         <div className="summary-state" data-testid="summary-offline">
           <p className="summary-note"><SummaryIcon name="cloud_off" id="summary-offline-icon-cloud_off" /><strong>{t('family.needsConnection')}</strong></p>
-          {look === 'calm' ? null : <p>{t('person.offlineHelp')}</p>}
           {look === 'calm' && !props.online ? null : <button type="button" className="btn btn-outlined" data-testid="summary-retry" onClick={retry}>{t('common.tryAgain')}</button>}
         </div>
       ) : null}
       {v.kind === 'empty' ? <p className="summary-note" data-testid="summary-empty">{look === 'calm' ? t('calm.tab.noResults') : t('summary.empty')}</p> : null}
       {v.kind === 'empty_read' ? <p className="summary-note" data-testid="summary-empty-read">{t('summary.emptyRead')}</p> : null}
-      {v.kind === 'not_shown' ? (v.flagged > 0 ? <NotShownFlagged count={v.flagged} /> : <p className="summary-note" data-testid="summary-not-shown">{t('summary.notShown')}</p>) : null}
+      {v.kind === 'not_shown' ? (v.flagged > 0 ? <NotShownFlagged count={v.flagged} /> : <div data-testid="summary-not-shown"><p className="summary-note">{t('summary.notShown')}</p>{props.onOpenReports ? <button type="button" className="btn btn-outlined" data-testid="summary-open-reports" onClick={props.onOpenReports}>{t('summary.openReports')}</button> : null}</div>) : null}
       {v.kind === 'waiting' ? <NotShownFlagged count={v.flagged ?? 0} /> : null}
       {v.kind === 'waiting' ? (
         <div className="summary-waiting" data-testid="summary-waiting">

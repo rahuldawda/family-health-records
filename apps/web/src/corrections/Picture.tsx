@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { REVIEW_CONFIG, padHighlight, type CorrectionValue } from '@fhr/core';
 import { PageImage } from '../pages/PageImage.tsx';
+import { SignButton } from '../SignButton.tsx';
 import { CropPicture, useCrop, useWholePage } from '../review/parts.tsx';
 import type { Pictures } from '../review/pictures.ts';
 
@@ -36,8 +37,8 @@ export function Picture({ pictures, value, calm, whole, onWhole, takeReturn, onH
               <PageImage eager src={page.page.src} alt={value.docDate ? t('review.page.alt', { n: value.pageNo ?? 1, date: value.docDate }) : t('review.page.altUndated', { n: value.pageNo ?? 1 })} highlight={page.page.row ? padHighlight(page.page.row, 0.3, 0.005) : null} width={`${(STEPS[step] ?? 1) * 100}%`} />
             </div>
             <div className="review-zoom">
-              <button type="button" className="btn btn-outlined review-small" data-testid="value-page-bigger" aria-disabled={step >= STEPS.length - 1 || undefined} onClick={() => setStep((s) => Math.min(STEPS.length - 1, s + 1))}>{t('review.crop.bigger')}</button>
-              <button type="button" className="btn btn-outlined review-small" data-testid="value-page-smaller" aria-disabled={step <= 0 || undefined} onClick={() => setStep((s) => Math.max(0, s - 1))}>{t('review.crop.smaller')}</button>
+              <SignButton sign="bigger" name={t('review.crop.bigger')} calm={calm} className="btn btn-outlined review-small" testId="value-page-bigger" off={step >= STEPS.length - 1} onPress={() => setStep((s) => Math.min(STEPS.length - 1, s + 1))} />
+              <SignButton sign="smaller" name={t('review.crop.smaller')} calm={calm} className="btn btn-outlined review-small" testId="value-page-smaller" off={step <= 0} onPress={() => setStep((s) => Math.max(0, s - 1))} />
             </div>
           </>
         ) : null}

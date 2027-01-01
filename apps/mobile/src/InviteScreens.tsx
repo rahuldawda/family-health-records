@@ -75,7 +75,6 @@ export function UseInviteScreen({ allowedOrigins, onToken, onBack }: { allowedOr
       )}
     >
       <Title>{t('signin.use.title')}</Title>
-      <Body>{t('signin.paste.body')}</Body>
       <Body>{t('signin.paste.label')}</Body>
       <ScrollOverField>
         <TextInput
@@ -85,7 +84,6 @@ export function UseInviteScreen({ allowedOrigins, onToken, onBack }: { allowedOr
         />
       </ScrollOverField>
       {invalid ? <Banner error testID="invite-link-error">{t('signin.paste.invalid')}</Banner> : null}
-      <Body muted>{t('signin.paste.none')}</Body>
     </Screen>
   );
 }

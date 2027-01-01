@@ -7,10 +7,8 @@
     "gone": "This person is not available any more. Showing you.",
     "selected": "Selected",
     "everyone": "Everyone",
-    "everyoneLine": "Reports of all of you, newest first",
     "loading": "Loading people...",
-    "loadFailed": "We could not load the people. Try again.",
-    "offlineHelp": "Connect to the internet, then try again.",
+    "loadFailed": "This did not load.",
     "sheet": {
       "title": "Whose reports?",
       "close": "Close"

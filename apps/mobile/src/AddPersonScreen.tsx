@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { checkDateOfBirth, parseTypedDate, type DateOfBirthInput } from '@fhr/core';
 import { BackButton, Banner, Body, Button, Field, Heading, RadioRow, Screen, Title } from './kit.tsx';
+import { useMissing } from './missing.ts';
 
 export type Relationship = 'parent' | 'spouse_or_partner' | 'child' | 'sibling' | 'grandparent' | 'other';
 
@@ -29,17 +30,19 @@ export function AddPersonScreen(p: AddPersonScreenProps) {
   const parts = parseTypedDate(dob);
   const filled = dob.trim() !== '' && parts.day !== '' && parts.month !== '' && parts.year !== '';
   const nameOk = name.trim() !== '';
-  const reason = !online ? t('family.needsConnection') : !nameOk ? t('family.add.reason.name') : !filled ? t('family.add.reason.date') : !rel ? t('family.add.reason.relationship') : null;
+  const missing = useMissing(!nameOk ? { field: 'name', words: t('family.add.reason.name') } : !filled ? { field: 'dob', words: t('family.add.reason.date') } : !rel ? { field: 'relationship', words: t('family.add.reason.relationship') } : null);
+  const reason = online ? missing.words : t('family.needsConnection');
   const check = filled ? checkDateOfBirth(parts, p.today) : null;
   const bad = check && !check.ok ? check : null;
   const dateError = bad
     ? { day: t('family.dob.day'), month: t('family.dob.month'), year: t('family.dob.year'), future: t('family.dob.future'), not_a_date: t('family.dob.notADate') }[bad.error]
     : null;
   const show = p.showErrors || tried;
-  const error = show ? (!nameOk ? t('family.nameNeeded') : dateError) : null;
+  const error = !nameOk ? (p.showErrors ? t('family.nameNeeded') : null) : show ? dateError : null;
   const press = () => {
+    if (!online) return;
     setTried(true);
-    if (reason !== null || !check || !check.ok || !rel) return;
+    if (missing.ask() || !check || !check.ok || !rel) return;
     p.onContinue({ full_name: name.trim(), date_of_birth: check.iso, relationship: rel });
   };
   const options: { id: Relationship; label: string }[] = [
@@ -52,17 +55,17 @@ export function AddPersonScreen(p: AddPersonScreenProps) {
       footer={(
         <>
           {reason ? <Body testID="add-reason" muted live>{reason}</Body> : null}
-          <Button kind="primary" testID="add-continue" label={t('common.continue')} disabled={reason !== null} onPress={press} />
+          <Button kind="primary" testID="add-continue" label={t('common.continue')} disabled={!online} onPress={press} />
         </>
       )}
     >
       <Title testID="add-title">{t('family.add.title')}</Title>
-      <Field testID="add-name" label={t('family.add.name')} value={name} onChangeText={setName} autoComplete="off" invalid={show && !nameOk} />
-      <Field testID="add-dob" label={t('family.about.dob')} value={dob} onChangeText={setDob} keyboardType="numeric" autoComplete="off" invalid={show && nameOk && bad !== null} />
+      <Field testID="add-name" label={t('family.add.name')} value={name} onChangeText={setName} autoComplete="off" invalid={show && !nameOk} focusKey={missing.key('name')} />
+      <Field testID="add-dob" label={t('family.about.dob')} value={dob} onChangeText={setDob} keyboardType="numeric" autoComplete="off" invalid={show && nameOk && bad !== null} focusKey={missing.key('dob')} />
       <Body muted>{t('family.about.hint')}</Body>
       {error ? <Banner testID="add-error" error>{error}</Banner> : null}
       <Heading>{t('family.add.relationship')}</Heading>
-      {options.map((o) => <RadioRow key={o.id} testID={`add-relationship-${o.id}`} title={o.label} checked={rel === o.id} onPress={() => setRel(o.id)} />)}
+      {options.map((o, i) => <RadioRow key={o.id} testID={`add-relationship-${o.id}`} title={o.label} checked={rel === o.id} onPress={() => setRel(o.id)} focusKey={i === 0 ? missing.key('relationship') : 0} />)}
       <Body testID="add-note" muted>{t('family.add.note')}</Body>
     </Screen>
   );

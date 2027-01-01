@@ -34,6 +34,8 @@ export interface TrendsPageProps {
   reportApi?: FamilyApi;
   /** Leaves Trends for Home; used when the trend was opened from a Home card (S5-B8) and Back is pressed on it. */
   onLeave?: () => void;
+  /** Opens the Reports tab, for values that no chart can show. */
+  onOpenReports?: () => void;
 }
 
 /** `from`: the testID of the element that was pressed to get here, to return to on Back. */
@@ -180,7 +182,7 @@ export function TrendsPage(p: TrendsPageProps) {
     return (
       <TrendsTab
         calm={calm} series={data.series} rows={data.rows} query={query} onQuery={setQuery} waiting={p.waiting ?? (mine && mine.waiting > 0 ? { count: mine.waiting, by: null, canConfirm: role !== 'loading' && role !== null && mayAnswer(mine.personId), onCheck: () => openValuesToCheck(mine.personId) } : undefined)} emptyKind={p.emptyKind ?? (trendsEmptyKind(data.rows, mine?.reports ?? 0))} addReport={p.addReport}
-        rowRef={scroll.rowRef}
+        rowRef={scroll.rowRef} onOpenReports={p.onOpenReports}
         onOpenTest={(code) => go({ k: 'trend', plan: { kind: 'test', code }, from: `trends-row-${code}` })} onOpenPreset={(key: PresetKey) => go({ k: 'trend', plan: { kind: 'preset', key }, from: `trends-preset-${key}` })} onMore={() => go({ k: 'all', from: 'trends-more' })}
       />
     );

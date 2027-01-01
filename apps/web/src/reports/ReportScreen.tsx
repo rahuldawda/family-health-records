@@ -7,6 +7,7 @@ import { PageTitle } from '../Heading.tsx';
 import { DisclaimerFooter } from '../DisclaimerFooter.tsx';
 import { DocumentUpdateApp } from '../upload/DocumentUpdateApp.tsx';
 import { PageEntries } from './PageEntries.tsx';
+import { Spoken } from '../Spoken.tsx';
 import './reports.css';
 
 export interface ReportScreenProps {
@@ -41,7 +42,7 @@ export function ReportScreen(p: ReportScreenProps) {
     return (
       <main className="page report-screen">
         {back}
-        {status === 'error' ? <div role="alert" data-testid="report-error"><p>{t('common.loadFailed')}</p></div> : <div role="status" data-testid="report-offline"><p><strong>{t('family.needsConnection')}</strong></p><p>{t('person.offlineHelp')}</p></div>}
+        {status === 'error' ? <div role="alert" data-testid="report-error"><p>{t('common.loadFailed')}</p></div> : <div role="status" data-testid="report-offline"><p><strong>{t('family.needsConnection')}</strong></p></div>}
         <button type="button" className="btn btn-primary" data-testid="report-retry" onClick={p.onRetry}>{t('common.tryAgain')}</button>
       </main>
     );
@@ -70,7 +71,6 @@ export function ReportScreen(p: ReportScreenProps) {
       {p.onCheck && !r.inTrash ? <button type="button" className="report-open" data-testid="report-check" onClick={p.onCheck}>{t('reports.report.checkValues')}</button> : null}
     </>
   );
-  const pagesLine = r.pages !== null ? <p data-testid="report-pages">{t('common.pages', { count: r.pages })}</p> : null;
   const removedLine = r.removedPages > 0 ? <p data-testid="report-removed-pages">{t('reports.report.removed', { count: r.removedPages })}</p> : null;
   // a report in Trash opens no page
   const entries = !!p.onPage && !r.inTrash && r.pages !== null && r.pages > 0;
@@ -83,22 +83,25 @@ export function ReportScreen(p: ReportScreenProps) {
       {back}
       {title}
       <div className="report-head">
+        {/* "Example Lab, Dr Example": the names say what they are; a screen reader hears the labels */}
+        {r.lab || r.doctor ? (
+          <p className="and-list">
+            {r.lab ? <span data-testid="report-lab"><Spoken spoken={t('reports.report.lab', { name: r.lab })}>{r.lab}</Spoken></span> : null}
+            {r.doctor ? <span data-testid="report-doctor"><Spoken spoken={t('reports.report.doctor', { name: r.doctor })}>{r.doctor}</Spoken></span> : null}
+          </p>
+        ) : null}
         <p data-testid="report-person">{t('reports.person', { name: r.personName })}</p>
         {/* STORY-122: the title says the type and the date; only a missing date is said again */}
         {date ? null : <p data-testid="report-date">{t('reports.report.dateNone')}</p>}
-        {r.lab ? <p data-testid="report-lab">{t('reports.report.lab', { name: r.lab })}</p> : null}
-        {r.doctor ? <p data-testid="report-doctor">{t('reports.report.doctor', { name: r.doctor })}</p> : null}
         {r.labels.includes('not_optimised') ? <p><span className="chip report-chip" data-testid="report-chip-not-optimised">{t('reports.report.notOptimised')}</span></p> : null}
         {r.labels.includes('not_optimised') ? <p className="note" data-testid="report-not-optimised-line">{t('reports.report.notOptimisedLine')}</p> : null}
         {r.handwritten ? <p><span className="chip report-chip report-chip--handwritten" data-testid="report-chip-handwritten">{t('reports.report.handwritten')}</span></p> : null}
-        {entries ? null : pagesLine}
         {entries ? null : removedLine}
         <p className="note report-added-by" data-testid="report-added-by">{t('reports.addedBy.line', { who, date: formatDate(r.addedOn) })}</p>
       </div>
       {entries ? (
         <section className="report-pages-section" aria-labelledby="report-pages-title">
           <h2 id="report-pages-title" data-testid="report-pages-title">{t('reports.pages.title')}</h2>
-          {pagesLine}
           <PageEntries documentId={r.id} pages={r.pages!} online={online} onPage={p.onPage!} />
           {removedLine}
         </section>
@@ -116,8 +119,7 @@ export function ReportScreen(p: ReportScreenProps) {
           {status === 'openStarted' ? <p role="status" data-testid="report-open-started">{t('export.doneWhere')}</p> : null}
           {online && status === 'openError' ? <p role="alert" className="error-text" data-testid="report-open-error">{t('reports.report.getFailedWeb')}</p> : null}
           {online && status === 'openLimit' ? <p role="alert" className="error-text" data-testid="report-open-limit">{t('reports.report.openLimit')}</p> : null}
-          <p className="note report-open-line" id="report-open-copy" data-testid="report-open-copy">{t('reports.report.copyNote')}</p>
-          <p className="note report-open-line" data-testid="report-open-note">{t('reports.report.openNoteWeb')}</p>
+          <p className="note report-open-line"><span id="report-open-copy" data-testid="report-open-copy">{t('reports.report.copyNote')}</span> <span data-testid="report-open-note">{t('reports.report.openNoteWeb')}</span></p>
         </>
       )}
       {ask ? <p className="report-remove-ask" data-testid="report-remove-ask">{ask}</p> : null}

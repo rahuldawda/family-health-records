@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { roleNameKey, type RoleWord } from '@fhr/ui';
 import { PageTitle } from './Heading.tsx';
+import { useMissing } from './missing.tsx';
 import { RadioRows } from './RadioRows.tsx';
 
 export interface TransferCandidate { id: string; name: string; role: RoleWord }
@@ -30,7 +31,9 @@ export function TransferOwnershipScreen(p: TransferOwnershipProps) {
   const online = p.online ?? true;
   const status = p.status ?? 'idle';
   const chosen = p.candidates.find((c) => c.id === p.selectedId) ?? null;
-  const reason = !online ? t('family.needsConnection') : !chosen ? t('family.transfer.reasonChoose') : null;
+  const reason = online ? null : t('family.needsConnection');
+  const firstRow = `[data-testid="transfer-option-${p.candidates[0]?.id ?? ''}"]`;
+  const missing = useMissing(chosen ? null : { field: firstRow, words: t('family.transfer.reasonChoose') }, 'transfer-reason');
   const working = status === 'working';
   const disabled = reason !== null || working;
 
@@ -53,11 +56,12 @@ export function TransferOwnershipScreen(p: TransferOwnershipProps) {
         rows={p.candidates.map((c) => ({ id: c.id, testId: `transfer-option-${c.id}`, checked: c.id === p.selectedId, children: <><strong>{c.name}</strong><span className="radio-meaning">{t(roleNameKey[c.role])}</span></> }))}
         onPick={p.onSelect}
       />
+      {missing.at(firstRow)}
       {chosen ? <p data-testid="transfer-body">{t('family.transfer.body', { name: chosen.name })}</p> : null}
       {p.doneName ? <p className="banner" role="status" data-testid="transfer-done">{t('family.transfer.done', { name: p.doneName })}</p> : null}
       {status === 'failed' ? <p className="banner banner-error" role="alert" data-testid="transfer-banner">{t('family.nothingChanged')}</p> : null}
       {reason ? <p id="transfer-reason-text" className="note" data-testid="transfer-reason">{reason}</p> : null}
-      <button type="button" className="btn btn-primary" data-testid="transfer-cta" aria-disabled={disabled} aria-describedby={reason ? 'transfer-reason-text' : undefined} onClick={() => { if (!disabled) p.onTransfer(); }}>
+      <button type="button" className="btn btn-primary" data-testid="transfer-cta" aria-disabled={disabled} aria-describedby={reason ? 'transfer-reason-text' : undefined} onClick={() => { if (!disabled && !missing.ask()) p.onTransfer(); }}>
         {working ? t('family.transfer.working') : t('family.transfer.cta')}
       </button>
       {p.confirming && chosen ? (

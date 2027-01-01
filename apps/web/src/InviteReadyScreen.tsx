@@ -17,7 +17,7 @@ export interface InviteReadyScreenProps {
   onSeeOpen?: () => void;
 }
 
-/** SI-8 Invite ready (web): the QR, the link, when it expires, "Works once", "Copy link". */
+/** SI-8 Invite ready (web): the QR, the link, that it works once and until when, "Copy link". */
 export function InviteReadyScreen(p: InviteReadyScreenProps) {
   const { t } = useTranslation();
   const [copy, setCopy] = useState<'idle' | 'copied' | 'failed'>('idle');
@@ -28,8 +28,7 @@ export function InviteReadyScreen(p: InviteReadyScreenProps) {
       <PageTitle>{t('signin.ready.title')}</PageTitle>
       <div className="invite-qr" role="img" data-testid="invite-qr" aria-label={t('signin.ready.qrAltWeb')}>{p.renderQr(p.link)}</div>
       <p className="invite-link" data-testid="invite-link">{p.link}</p>
-      <p data-testid="invite-expires">{t('signin.ready.expires', { date: formatDate(p.expiresOn) })}</p>
-      <p data-testid="invite-once">{t('signin.ready.once')}</p>
+      <p data-testid="invite-expires">{t('signin.ready.worksUntil', { date: formatDate(p.expiresOn) })}</p>
       <button type="button" className="btn btn-primary" data-testid="invite-share" aria-label={t('signin.ready.copy')} onClick={() => { void press(); }}>{copy === 'copied' ? t('signin.ready.copied') : t('signin.ready.copy')}</button>
       {/* STORY-122: the button shows "Copied"; its name stays "Copy link", so a screen reader hears it here */}
       <p role="status" className={copy === 'failed' ? 'note' : 'visually-hidden'}>{copy === 'failed' ? t('signin.ready.copyFailed') : copy === 'copied' ? t('signin.ready.copied') : ''}</p>

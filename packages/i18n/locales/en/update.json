@@ -3,6 +3,6 @@
     "banner": "Update available: version {{version}}",
     "download": "Download",
     "failed": "We could not open this file. Try again.",
-    "next": "Your browser downloads a file. Open it to update. If your phone asks, allow your browser to install apps."
+    "next": "Open the downloaded file. If asked, allow installs."
   }
 }

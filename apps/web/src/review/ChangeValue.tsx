@@ -48,9 +48,8 @@ export function ChangeValue(p: { state: ReviewState; store: ReviewStore; value: 
       <p data-testid="review-change-test">{name}</p>
       <label className="field-label" htmlFor="review-change-value">{t('review.change.value')}</label>
       <input ref={input} id="review-change-value" data-testid="review-change-value" className="field" type="text" inputMode="decimal" autoComplete="off" spellCheck={false} value={value}
-        aria-describedby={fieldError ? 'review-change-hint review-change-value-error' : 'review-change-hint'} aria-invalid={fieldError || undefined}
+        aria-describedby={fieldError ? 'review-change-value-error' : undefined} aria-invalid={fieldError || undefined}
         onChange={(e) => { setValue(cleanTyped(e.target.value)); setError(null); }} />
-      <p className="note" id="review-change-hint" data-testid="review-change-hint">{t('review.change.hint')}</p>
       {fieldError ? <p className="error-text" role="alert" id="review-change-value-error" data-testid="review-change-value-error">{error === 'numberOnly' ? t('changes.numberOnly') : t('review.change.number')}</p> : null}
       <label className="field-label" htmlFor="review-change-sign">{t('changes.sign.label')}</label>
       <select id="review-change-sign" data-testid="review-change-sign" className="field" value={sign} onChange={(e) => { setSign(e.target.value as ValueSign); setError(null); }}>

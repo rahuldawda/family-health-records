@@ -15,7 +15,7 @@ export function UploadSaved({ result, personName, look, onDone, onCheck }: { res
     </>}>
       <Title focus testID="upload-saved">{personName ? t('upload.savedTo', { name: personName }) : t('upload.saved')}</Title>
       <ValueLines result={result} />
-      {result.removedPages > 0 ? <Body testID="upload-removed-pages">{t('upload.removedPages', { count: result.removedPages })}</Body> : null}
+      {result.removedPages > 0 ? <Body testID="upload-removed-pages">{t('upload.blankRemoved', { count: result.removedPages })}</Body> : null}
       {result.kind === 'not_optimised' ? <Chip testID="upload-chip-not-optimised">{t('upload.notOptimisedChip')}</Chip> : null}
     </UploadFrame>
   );

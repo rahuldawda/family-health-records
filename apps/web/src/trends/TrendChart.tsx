@@ -7,6 +7,7 @@ import {
 } from '@fhr/core';
 import { newestLineTexts, notDrawnText } from '@fhr/ui';
 import { SummaryIcon } from '../summary/Icons.tsx';
+import { SignButton } from '../SignButton.tsx';
 import { Spoken } from '../Spoken.tsx';
 import { RangeStatus, StatusChip } from '../RangeStatus.tsx';
 import { wholeUnits } from '../Units.tsx';
@@ -377,8 +378,8 @@ export function TrendChart(p: TrendChartProps) {
               </div>
               {scrolls ? (
                 <div className="trend-moves">
-                  <button type="button" className="btn btn-outlined trend-move" data-testid={`trend-earlier-${p.n}`} onClick={() => move(-1)}>{t('trends.chart.earlier')}</button>
-                  <button type="button" className="btn btn-outlined trend-move" data-testid={`trend-later-${p.n}`} onClick={() => move(1)}>{t('trends.chart.later')}</button>
+                  <SignButton sign="back" name={t('trends.chart.earlier')} calm={calm} className="btn btn-outlined trend-move" testId={`trend-earlier-${p.n}`} onPress={() => move(-1)} />
+                  <SignButton sign="on" name={t('trends.chart.later')} calm={calm} className="btn btn-outlined trend-move" testId={`trend-later-${p.n}`} onPress={() => move(1)} />
                 </div>
               ) : null}
               {selLabel ? <p className="trend-band-label" data-testid={`trend-band-${p.n}`}>{wholeUnits(selLabel)}</p> : null}

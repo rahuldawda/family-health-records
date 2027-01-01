@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
+import { navigate } from '../router.ts';
 import { useTranslation } from 'react-i18next';
 import { keepSign, cardForRow, dayMonthYear, isSigned, lineRowOf, markerName, rangeLine, rowsById, presetsWithResults, signedOf, spokenSigned, testGroups, unitWords, type ChartRow, type PresetKey, type Series, type TestEntry } from '@fhr/core';
 import { RangeLine } from '../RangeLine.tsx';
@@ -41,8 +42,8 @@ function Row({ e, calm, row }: { e: TestEntry; calm: boolean; row: ChartRow | un
         {line ? <RangeLine {...line} unverified={!e.verified} look={size} testId={`trends-row-rangeline-${e.code}`} /> : null}
         {range !== null ? <span className="trends-row-range" data-testid={`trends-row-range-${e.code}`}>{wholeUnits(range)}</span> : null}
       </span>
-      <span className="trends-row-count" data-testid={`trends-row-count-${e.code}`}>{t('trends.row.count', { count: e.count })}</span>
-      <span className="trends-row-last" data-testid={`trends-row-last-${e.code}`}>{t('trends.row.last', { date: dayMonthYear(e.lastDate) })}</span>
+      <span className="visually-hidden" data-testid={`trends-row-count-${e.code}`}>{t('trends.row.count', { count: e.count })}</span>
+      <span className="trends-row-last" data-testid={`trends-row-last-${e.code}`}><Spoken spoken={t('trends.row.last', { date: dayMonthYear(e.lastDate) })}>{dayMonthYear(e.lastDate)}</Spoken></span>
       <RowChevron />
     </>
   );
@@ -95,7 +96,7 @@ export function TrendsTab(p: TrendsTabProps) {
     return (
       <>
         {waitingPanel}
-        {!waitingPanel && p.emptyKind === 'not_shown' ? <p data-testid="trends-empty-read">{t('summary.notShown')}</p> : null}
+        {!waitingPanel && p.emptyKind === 'not_shown' ? <><p data-testid="trends-empty-read">{t('summary.notShown')}</p><button type="button" className="btn btn-outlined" data-testid="trends-open-reports" onClick={() => navigate('/reports')}>{t('summary.openReports')}</button></> : null}
         {!waitingPanel && p.emptyKind === 'read' ? <p data-testid="trends-empty-read">{t('trends.emptyRead')}</p> : null}
         {!waitingPanel && p.emptyKind === 'none' ? (
           <>

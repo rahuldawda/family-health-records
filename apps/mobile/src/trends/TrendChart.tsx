@@ -13,7 +13,7 @@ import {
 import { newestLineTexts, notDrawnText, radius, space } from '@fhr/ui';
 import { SummaryGlyph } from '../summary/Glyph.tsx';
 import { RangeStatus, StatusChip } from '../RangeStatus.tsx';
-import { Button, useColors, useScale } from '../kit.tsx';
+import { Button, SignButton, useColors, useScale } from '../kit.tsx';
 import { usePointWords } from './words.ts';
 import { MarkerName } from '../MarkerName.tsx';
 
@@ -314,8 +314,8 @@ export function TrendChart(p: TrendChartProps) {
           </View>
           {scrolls ? (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[3], marginVertical: space[2] }}>
-              <View style={{ flex: 1, minWidth: 120 }}><Button kind="outlined" label={t('trends.chart.earlier')} onPress={() => move(-1)} testID={`trend-earlier-${p.n}`} /></View>
-              <View style={{ flex: 1, minWidth: 120 }}><Button kind="outlined" label={t('trends.chart.later')} onPress={() => move(1)} testID={`trend-later-${p.n}`} /></View>
+              <View style={{ flex: 1, minWidth: 120 }}><SignButton sign="back" name={t('trends.chart.earlier')} onPress={() => move(-1)} testID={`trend-earlier-${p.n}`} /></View>
+              <View style={{ flex: 1, minWidth: 120 }}><SignButton sign="on" name={t('trends.chart.later')} onPress={() => move(1)} testID={`trend-later-${p.n}`} /></View>
             </View>
           ) : null}
           {selLabel ? <Text testID={`trend-band-${p.n}`} style={{ ...body, color: c.onSurfaceVariant }}>{selLabel}</Text> : null}

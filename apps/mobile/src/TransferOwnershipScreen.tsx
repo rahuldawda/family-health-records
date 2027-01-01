@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { roleNameKey, type RoleWord } from '@fhr/ui';
 import { Banner, Body, Button, RadioRow, Screen, Sheet, Title, BackButton } from './kit.tsx';
+import { useMissing } from './missing.ts';
 
 export interface TransferCandidate { id: string; name: string; role: RoleWord }
 export interface TransferOwnershipProps {
@@ -29,9 +30,10 @@ export function TransferOwnershipScreen(p: TransferOwnershipProps) {
   const online = p.online ?? true;
   const status = p.status ?? 'idle';
   const chosen = p.candidates.find((c) => c.id === p.selectedId) ?? null;
-  const reason = !online ? t('family.needsConnection') : !chosen ? t('family.transfer.reasonChoose') : null;
+  const missing = useMissing(chosen ? null : { field: 'person', words: t('family.transfer.reasonChoose') });
+  const reason = online ? missing.words : t('family.needsConnection');
   const working = status === 'working';
-  const disabled = reason !== null || working;
+  const disabled = !online || working;
 
   if (p.candidates.length === 0) {
     return (
@@ -48,12 +50,12 @@ export function TransferOwnershipScreen(p: TransferOwnershipProps) {
       footer={(
         <>
           {reason ? <Body testID="transfer-reason" muted live>{reason}</Body> : null}
-          <Button kind="primary" testID="transfer-cta" label={working ? t('family.transfer.working') : t('family.transfer.cta')} disabled={disabled} onPress={p.onTransfer} />
+          <Button kind="primary" testID="transfer-cta" label={working ? t('family.transfer.working') : t('family.transfer.cta')} disabled={disabled} onPress={() => { if (!missing.ask()) p.onTransfer(); }} />
         </>
       )}
     >
       <Title focus>{t('family.transfer.title')}</Title>
-      {p.candidates.map((c) => <RadioRow key={c.id} testID={`transfer-option-${c.id}`} title={c.name} meaning={t(roleNameKey[c.role])} checked={c.id === p.selectedId} onPress={() => p.onSelect(c.id)} />)}
+      {p.candidates.map((c, i) => <RadioRow key={c.id} testID={`transfer-option-${c.id}`} title={c.name} meaning={t(roleNameKey[c.role])} checked={c.id === p.selectedId} onPress={() => p.onSelect(c.id)} focusKey={i === 0 ? missing.key('person') : 0} />)}
       {chosen ? <Body testID="transfer-body">{t('family.transfer.body', { name: chosen.name })}</Body> : null}
       {p.doneName ? <Banner testID="transfer-done">{t('family.transfer.done', { name: p.doneName })}</Banner> : null}
       {status === 'failed' ? <Banner testID="transfer-banner" error>{t('family.nothingChanged')}</Banner> : null}

@@ -64,10 +64,10 @@ export function LeaveScreen(p: LeaveScreenProps) {
           <h2 id="leave-goes-h">{t('family.leave.goesHeading')}</h2>
           <p data-testid="leave-goes">{goes === 0 ? t('family.leave.goesNone') : t('family.leave.goes', { count: goes })}</p>
         </section>
-        <section className="leave-card" aria-labelledby="leave-stays-h">
+        {stays === 0 ? null : <section className="leave-card" aria-labelledby="leave-stays-h">
           <h2 id="leave-stays-h">{t('family.leave.staysHeading')}</h2>
-          <p data-testid="leave-stays">{stays === 0 ? t('family.leave.staysNone') : t('family.leave.stays', { count: stays })}</p>
-        </section>
+          <p data-testid="leave-stays">{t('family.leave.stays', { count: stays })}</p>
+        </section>}
       </div>
       <p>{t('family.leave.newFamily')}</p>
       {busy === 'failed' ? <p className="banner banner-error" role="alert" data-testid="leave-banner">{t('family.nothingChanged')}</p> : null}

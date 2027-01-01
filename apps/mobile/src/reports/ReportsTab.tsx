@@ -6,7 +6,7 @@ import { choosablePeople, everyonePeople, mayAnswerFor, stateFor, UNDATED, type 
 import { space } from '@fhr/ui';
 import { PersonBar, PersonLoadState, WhoseLoaded } from '../person/PersonBar.tsx';
 import { usePersonChoice } from '../person/usePersonChoice.ts';
-import { Body, Button, Title, useColors, useScale } from '../kit.tsx';
+import { Body, Button, SpokenLine, Title, useColors, useScale } from '../kit.tsx';
 import { IconLine } from './IconLine.tsx';
 import { BigButton } from './BigButton.tsx';
 import { backTarget, jumpTarget } from './jump.ts';
@@ -181,7 +181,6 @@ export function ReportsContent(p: ReportsContentProps) {
     push(
       <View key="off" testID="reports-offline" accessibilityLiveRegion="polite">
         <IconLine icon={CLOUD} style={[body, { color: c.onSurface, fontWeight: '700' }]}>{t('family.needsConnection')}</IconLine>
-        <Body>{t('person.offlineHelp')}</Body>
         <Button kind="primary" testID="reports-retry" label={t('common.tryAgain')} onPress={() => void list.retry()} />
       </View>,
     );
@@ -190,7 +189,7 @@ export function ReportsContent(p: ReportsContentProps) {
     const countText = !cl ? '' : cl.kind === 'all' ? t('reports.countAll', { count: cl.total }) : cl.kind === 'one' ? t('reports.countOne', { year: yearWord(cl.from ?? '', undated), count: cl.older }) : t('reports.countRange', { from: yearWord(cl.from ?? '', undated), to: yearWord(cl.to ?? '', undated), count: cl.older });
     if (st.years.length >= 2) push(<Button key="goyear" kind="outlined" testID="reports-go-year" label={t('reports.goToYear')} onPress={() => setSheet(true)} />);
     if (missing) push(missing); // never an empty child: the scroll view drops it, and the pinned headings are counted by position
-    if (!(leftOut && cl?.kind === 'all')) push(<Text key="count" testID="reports-count" accessibilityLiveRegion="polite" style={[body, { color: c.onSurfaceVariant, marginVertical: space[3] }]}>{countText}</Text>);
+    if (!(leftOut && cl?.kind === 'all')) push(<SpokenLine key="count" testID="reports-count">{countText}</SpokenLine>);
     for (const g of st.groups) {
       sticky.push(nodes.length);
       push(
@@ -216,12 +215,11 @@ export function ReportsContent(p: ReportsContentProps) {
       push(
         <View key="oo" testID="reports-older-offline" accessibilityLiveRegion="polite">
           <IconLine icon={CLOUD} style={[body, { color: c.onSurface, fontWeight: '700' }]}>{t('family.needsConnection')}</IconLine>
-          <Body>{t('person.offlineHelp')}</Body>
           <Button kind="primary" testID="reports-older-retry" label={t('common.tryAgain')} onPress={() => void list.retry()} />
         </View>,
       );
     }
-    if (st.hasMore && st.older === 'idle') push(<BigButton key="older" testID="reports-older" label={t('reports.showOlder')} onPress={() => void list.showOlder()} />);
+    if (st.hasMore && st.older === 'idle') push(<BigButton key="older" testID="reports-older" label={cl && cl.kind !== 'all' ? t('reports.showOlderCount', { count: cl.older }) : t('reports.showOlder')} onPress={() => void list.showOlder()} />);
   }
   if (p.addReport) push(<View key="add">{p.addReport}</View>);
   const sheetEl = sheet ? <YearSheet years={st.years} current={st.groups[0]?.year ?? null} onPick={(y) => { setSheet(false); void list.goToYear(y); }} onClose={() => setSheet(false)} /> : null;

@@ -2,6 +2,7 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ZOOM_STEPS } from '@fhr/core';
 import { PageTitle } from '../Heading.tsx';
+import { SignButton } from '../SignButton.tsx';
 import { PageImage, type PageHighlight } from '../pages/PageImage.tsx';
 import { DisclaimerFooter } from '../DisclaimerFooter.tsx';
 import { DocumentUpdateApp } from '../upload/DocumentUpdateApp.tsx';
@@ -90,14 +91,14 @@ export function ReportPage(p: ReportPageProps) {
       {onRowPage && !box ? <p data-testid="report-page-nobox">{t('reports.page.nobox')}</p> : null}
       {noPage ? null : <div className="report-page-buttons">
         <div className="report-page-group">
-          <button type="button" className={size} data-testid="report-page-bigger" aria-disabled={p.zoom >= ZOOM_STEPS.length - 1 || undefined} onClick={() => p.onZoom(1)}>{t('review.crop.bigger')}</button>
-          <button type="button" className={size} data-testid="report-page-smaller" aria-disabled={p.zoom <= 0 || undefined} onClick={() => p.onZoom(-1)}>{t('review.crop.smaller')}</button>
-          <span role="status" data-testid="report-page-size">{t('reports.page.size', { percent: Math.round(scale * 100) })}</span>
+          <SignButton sign="bigger" name={t('review.crop.bigger')} calm={calm} className={size} testId="report-page-bigger" off={p.zoom >= ZOOM_STEPS.length - 1} onPress={() => p.onZoom(1)} />
+          <SignButton sign="smaller" name={t('review.crop.smaller')} calm={calm} className={size} testId="report-page-smaller" off={p.zoom <= 0} onPress={() => p.onZoom(-1)} />
+          <span role="status" className="visually-hidden" data-testid="report-page-size">{t('reports.page.size', { percent: Math.round(scale * 100) })}</span>
         </div>
         {total !== null && total > 1 ? (
           <div className="report-page-group">
-            <button type="button" className={size} data-testid="report-page-prev" aria-disabled={atFirst || undefined} onClick={() => { if (!atFirst) p.onPage(p.pageNo - 1); }}>{t('review.page.prev')}</button>
-            <button type="button" className={size} data-testid="report-page-next" aria-disabled={atLast || undefined} onClick={() => { if (!atLast) p.onPage(p.pageNo + 1); }}>{t('review.page.next')}</button>
+            <SignButton sign="back" name={t('review.page.prev')} calm={calm} className={size} testId="report-page-prev" off={atFirst} onPress={() => { if (!atFirst) p.onPage(p.pageNo - 1); }} />
+            <SignButton sign="on" name={t('review.page.next')} calm={calm} className={size} testId="report-page-next" off={atLast} onPress={() => { if (!atLast) p.onPage(p.pageNo + 1); }} />
           </div>
         ) : null}
       </div>}

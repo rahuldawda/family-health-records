@@ -49,7 +49,7 @@ export function ValueFrame(p: {
   return (
     <Screen header={<BackButton testID="review-check-back" onPress={p.onBack} />} keepBarRoom footer={p.state.snackbar ? <Snack state={p.state} store={p.store} /> : undefined}>
       <Title testID={p.titleId} focus>{p.title}</Title>
-      <Text ref={progress} testID="review-check-progress" accessibilityLiveRegion="polite" style={[sc.body, { color: c.onSurfaceVariant, marginBottom: 8 }]}>{prog ? progressLine(t, prog, p.state.queue.counts.reports) : ''}</Text>
+      <Text ref={progress} testID="review-check-progress" accessibilityLiveRegion="polite" style={[sc.body, { color: c.onSurfaceVariant, marginBottom: 8 }]}>{prog ? progressLine(t, prog) : ''}</Text>
       <Text testID="review-check-report" style={[sc.body, { color: c.onSurfaceVariant }]}>{p.personName ? t('review.check.report', { report: reportTitle(t, p.docDate), name }) : reportTitle(t, p.docDate)}</Text>
       <CropPicture state={crop} alt={t('review.crop.alt', { text: p.value.rawText })} onHidden={p.onHidden} onSettled={setSettled} onPlace={setPlace} onRetry={() => setRetry((n) => n + 1)} />
       <AiChip origin={p.value.origin} />
