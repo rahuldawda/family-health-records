@@ -7,6 +7,7 @@ import { CalmIcon } from './CalmIcons.tsx';
 import { useLargeText } from './large-text.ts';
 import { Banner, useColors } from './kit.tsx';
 import { setHomeScroller } from './home/home-scroll.ts';
+import { useTopWhenStopped } from './top-on-change.ts';
 
 /** True inside the shell's own scroll area (large text): a tab's content then does not scroll on its own. */
 export const InShellScroll = createContext(false);
@@ -36,7 +37,8 @@ export function CalmShell(p: { tab: CalmTabName; onTab: (t: CalmTabName) => void
   const large = p.largeText ?? detected;
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   // one scroll area, two readers: the Reports list (`scroll`) and Back from a trend to its card (`setHomeScroller`)
-  const shellScroller = (s: ComponentRef<typeof ScrollView> | null) => { scroll.current = s; setHomeScroller(s); };
+  const shellScroller = (s: ComponentRef<typeof ScrollView> | null) => { scroll.current = s; if (large) setHomeScroller(s); };
+  useTopWhenStopped(scroll, large);
   // Large text: the tab rows stand above the page, so a pressed tab opens its page at the page's own top, as on the web (design, section 148). The room under that top is at
   // least a screen, so that a short or still loading page can be scrolled there. Back and a page that leaves by itself press nothing and keep their place.
   const [pageStart, setPageStart] = useState<number | null>(null);
@@ -64,9 +66,11 @@ export function CalmShell(p: { tab: CalmTabName; onTab: (t: CalmTabName) => void
         </Pressable>
       </View>
       {p.online === false ? <View style={{ paddingHorizontal: space[4] }}><Banner testID="offline-banner" icon={<View style={{ marginRight: space[2] }}><CalmIcon name="cloud_off" color={c.onPrimaryContainer} /></View>}>{p.offlineWords === 'page' ? t('common.offlineBanner') : t('common.offlineBannerPhone')}</Banner></View> : null}
-      {large ? (
-        <ScrollView ref={shellScroller} keyboardShouldPersistTaps="handled" style={{ flex: 1 }} onLayout={(e) => setViewHeight(e.nativeEvent.layout.height)} contentContainerStyle={{ flexGrow: 1, paddingBottom: insets.bottom, ...(pageStart !== null && viewHeight !== null ? { minHeight: pageStart + viewHeight } : null) }}>
-          {/* What stands above the page, measured for where the page starts. The box around it keeps that measure out of the scroll area's own children. */}
+      {/* One scroll area at every text size, and the page in the same place inside it: the text size can change while a chart, a sheet or typed words are open, and another element here would make React draw the page anew and drop
+          them. At normal text it does not scroll: the page fills it and scrolls by itself. */}
+      <ScrollView ref={shellScroller} testID="calm-page-area" scrollEnabled={large} keyboardShouldPersistTaps="handled" style={{ flex: 1 }} onLayout={(e) => setViewHeight(e.nativeEvent.layout.height)} contentContainerStyle={large ? { flexGrow: 1, paddingBottom: insets.bottom, ...(pageStart !== null && viewHeight !== null ? { minHeight: pageStart + viewHeight } : null) } : { flex: 1 }}>
+        {large ? (
+          // What stands above the page, measured for where the page starts. The box around it keeps that measure out of the scroll area's own children.
           <View>
             <View testID="calm-above-page" onLayout={(e) => setPageStart(e.nativeEvent.layout.height)}>
               <View accessibilityRole="tablist" accessibilityLabel={t('calm.tab.nav')} style={{ paddingTop: space[2], paddingBottom: space[4], paddingHorizontal: space[4] }}>
@@ -88,26 +92,24 @@ export function CalmShell(p: { tab: CalmTabName; onTab: (t: CalmTabName) => void
               {p.personBar ? <View style={{ paddingHorizontal: space[4] }}>{p.personBar}</View> : null}
             </View>
           </View>
-          <ShellScrollRef.Provider value={scroll}><InShellScroll.Provider value>{p.children}</InShellScroll.Provider></ShellScrollRef.Provider>
-        </ScrollView>
-      ) : (
-        <>
-          <View style={{ flex: 1 }}>{p.children}</View>
-          <View accessibilityRole="tablist" accessibilityLabel={t('calm.tab.nav')} style={{ flexDirection: 'row', backgroundColor: c.surfaceContainer, paddingBottom: insets.bottom }}>
-            {tabs.map(([tab, label]) => {
-              const on = p.tab === tab;
-              return (
-                <Pressable
-                  key={tab} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: on }} testID={`calm-tab-${tab}`} onPress={() => p.onTab(tab)}
-                  style={{ flex: 1, minHeight: TAB_MIN_HEIGHT, alignItems: 'center', justifyContent: 'center', paddingVertical: space[2], paddingHorizontal: space[1] }}
-                >
-                  <View testID={on ? 'tab-pill' : undefined} style={{ paddingHorizontal: space[4], paddingVertical: space[1], borderRadius: radius.full, backgroundColor: on ? c.primaryContainer : 'transparent' }}><TabIcon tab={tab} on={on} /></View>
-                  <Text android_hyphenationFrequency="none" style={{ color: on ? c.primary : c.onSurfaceVariant, fontSize: typeCalm.label.size, lineHeight: typeCalm.label.lineHeight, fontWeight: on ? '700' : '400', textAlign: 'center' }}>{label}</Text>
-                </Pressable>
-              );
-            })}
-          </View>
-        </>
+        ) : null}
+        <ShellScrollRef.Provider value={large ? scroll : null}><InShellScroll.Provider value={large}>{p.children}</InShellScroll.Provider></ShellScrollRef.Provider>
+      </ScrollView>
+      {large ? null : (
+        <View accessibilityRole="tablist" accessibilityLabel={t('calm.tab.nav')} style={{ flexDirection: 'row', backgroundColor: c.surfaceContainer, paddingBottom: insets.bottom }}>
+          {tabs.map(([tab, label]) => {
+            const on = p.tab === tab;
+            return (
+              <Pressable
+                key={tab} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: on }} testID={`calm-tab-${tab}`} onPress={() => p.onTab(tab)}
+                style={{ flex: 1, minHeight: TAB_MIN_HEIGHT, alignItems: 'center', justifyContent: 'center', paddingVertical: space[2], paddingHorizontal: space[1] }}
+              >
+                <View testID={on ? 'tab-pill' : undefined} style={{ paddingHorizontal: space[4], paddingVertical: space[1], borderRadius: radius.full, backgroundColor: on ? c.primaryContainer : 'transparent' }}><TabIcon tab={tab} on={on} /></View>
+                <Text android_hyphenationFrequency="none" style={{ color: on ? c.primary : c.onSurfaceVariant, fontSize: typeCalm.label.size, lineHeight: typeCalm.label.lineHeight, fontWeight: on ? '700' : '400', textAlign: 'center' }}>{label}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
       )}
     </View>
   );

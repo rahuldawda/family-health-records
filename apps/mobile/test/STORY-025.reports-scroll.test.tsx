@@ -93,12 +93,12 @@ const calm = (large: boolean, returnTo: string | null = null) => (
 const standard = (returnTo: string | null = null) => <ReportsContent {...reports(returnTo)} role="member" frame="scroll" />;
 const show = (el: ReactElement) => { root = el; render(); };
 /** The scroll area a person actually moves: the one that holds the list. */
-const listScroller = () => find((n) => n.type === 'ScrollView' && find((x) => x.props.testID === 'reports-group-2016', n.children) !== null)!;
+const listScroller = () => find((n) => n.type === 'ScrollView' && n.props.scrollEnabled !== false && find((x) => x.props.testID === 'reports-group-2016', n.children) !== null)!;
 
 /** Lays out what Calm has above and in the list: the content below the large-text tab rows, the list below the title, the two years and their rows. */
 const CONTENT_Y = 300; const LIST_Y = 120;
 const layCalm = (large: boolean) => {
-  if (large) layout(find((n) => n.type === 'View' && typeof n.props.onLayout === 'function' && n.props.testID === undefined)!, CONTENT_Y, 2000);
+  if (large) layout(find((n) => n.type === 'ScrollView' && n.props.scrollEnabled === false)!, CONTENT_Y, 2000);
   layout(byId('reports-list'), LIST_Y, 900);
   layout(byId('reports-group-2026'), 80, 46);
   layout(byId('reports-group-2016'), 400, 46);

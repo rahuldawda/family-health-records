@@ -32,7 +32,8 @@ function walk(el: ReactNode, at_: string): (Node | string)[] {
   if (Array.isArray(el)) return el.flatMap((x, i) => walk(x, `${at_}.${(x as ReactElement | null)?.key ?? i}`));
   const { type, props } = el as ReactElement<Record<string, any>>;
   const t = type as any;
-  if (typeof t === 'string') return [{ type: t, props, children: walk(props.children as ReactNode, `${at_}>`) }];
+  // the type is part of the place, as in React: another element in the same place starts everything inside it anew
+  if (typeof t === 'string') return [{ type: t, props, children: walk(props.children as ReactNode, `${at_}<${t}>`) }];
   if (typeof t === 'symbol') return walk(props.children as ReactNode, `${at_}>`);
   if (t.$$typeof === Symbol.for('react.context')) {
     const had = ctx.has(t); const old = ctx.get(t); ctx.set(t, props.value);
