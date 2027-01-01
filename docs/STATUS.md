@@ -81,12 +81,12 @@ Left to v1.1 (OD-042): `feat/story-067-invite-scanner`. Waiting for the owner: `
 - **Photos and scans** are stored, their values are not read (v1.1, OD-026).
 - **A report uploaded by mistake** can be removed only on request to the owner until v1.1 (OD-039).
 - **The same report as another file** is not flagged when the first one was saved in Calm, because no lab name is saved there.
-- **Not tried by anyone:** a real sign-in, a real phone, TalkBack on a device, a release, a backup, a restore. CI has one Android version (API 36), so older phones are tried nowhere yet.
+- **Not tried by anyone:** a real sign-in, a real phone, TalkBack on a device, a release, a restore of the hosted project. CI has one Android version (API 36), so older phones are tried nowhere yet.
 
 ## What blocks a release
 1. **The owner's settings,** next section.
-2. **Stories:** the cells marked `N` in V1_PROGRESS.md.
-3. **There is no backup of the hosted database from this project yet, and a restore has never been tried.** `backup.yml` and `usage.yml` are skipped every day because their settings are missing.
+2. **The privacy and consent texts:** four of five are not signed off; what is open is in PROD_SETUP.md 13a. **Stories:** the cells marked `N` in V1_PROGRESS.md.
+3. **Backup: runs since 1 Jan 2027.** First real runs, all green: `backup` 53126260284, `restore-test` 53126478472 (a fresh copy of the hosted database, locked, opened and loaded into a throwaway database: PASS), `usage` 53126480639 (R2's size and public access are not checked, on purpose: gate G19). Nobody has opened a real backup with the owner's own key yet.
 4. **Gates G1 to G27** ([testing/RELEASE_GATES.md](testing/RELEASE_GATES.md)). Gate G25 reads the "done" lines below this list. G27 is new: "Same as device" on two real phones.
 5. **By hand:** a real sign-in and a check on real phones; page removal and reading tried on the owner's own reports, on the owner's phone or a computer that only the family manages (OD-047), before the first family build.
 
@@ -101,12 +101,12 @@ Step by step: [OWNER_RELEASE_SETUP.md](OWNER_RELEASE_SETUP.md). No agent can do 
 | --- | --- | --- |
 | Cloudflare | **done 1 Jan**: web project and address, bucket `fhr-documents-eu` in Western Europe, deploy token | the web app and new uploads |
 | Backblaze | **done 1 Jan** with `ops/setup/backblaze.mjs`, in Europe: two private buckets, narrow keys, deletion rules; on `documents-overflow` "Keep only the last version of the file" **before the first real report** | backups; deleted reports really leave |
-| Google Cloud | **web client done 1 Jan**; Android client with the package id of OD-043 and the fingerprint of the signing key | sign-in |
+| Google Cloud | **done 1 Jan**: web client; Android client with the package id of OD-043 and the signing key's fingerprint, its id added in Supabase (the owner's word) | sign-in |
 | Supabase | **done 1 Jan** (pictures seen by the team lead): function secrets, Google as the only way to sign in, the sign-up hook, manual linking and anonymous sign-in off. Left: the rest of gate G26 (refresh-token rotation on, reuse interval 10 s); whether pg_graphql is off; what the database log keeps | sign-in, privacy |
-| Own computer | backup key and Android signing key, made with `ops/setup/keys.mjs`, locked copies in the owner's own Google Drive and on their phone (OD-047) | nobody else can restore or sign |
-| GitHub | variables and secrets for backup, usage, web deploy and release; confirm that the signing secrets are only in the environment `production` | the daily jobs, the first release |
-| GitHub | the secrets `PRIVACY_CONTACT_NAME` and `PRIVACY_CONTACT_EMAIL` (OD-044; the values are never written into this repository) | the privacy contact in both apps |
-| Later | the signing key's fingerprint for the App Link of invites; the install guide's pictures; publishing of the consent texts. App name and package id are chosen (OD-043) | the first release |
+| Own computer | **done 1 Jan**: backup key and Android signing key, made with `ops/setup/keys.mjs`, locked copies in the owner's own Google Drive and on their phone (OD-047) | nobody else can restore or sign |
+| GitHub | **done 1 Jan** (`settings-check`, run 53127134479): variables and secrets for backup, usage, web deploy and release, the App Link fingerprint too. Left: the rule that locks release tags | the daily jobs, the first release |
+| GitHub | **done 1 Jan**: the secrets `PRIVACY_CONTACT_NAME` and `PRIVACY_CONTACT_EMAIL` (OD-044; the values are never written into this repository) | the privacy contact in both apps |
+| Later | the install guide's pictures; publishing of the consent texts. App name and package id are chosen (OD-043) | the first release |
 
 ## Open owner decisions
 Answered on 25 Dec: the floor for values without a check (OD-040), which pages are removed (OD-041), the invite scanner (OD-042), app name and package id (OD-043), the privacy contact (OD-044), the privacy and consent words (OD-045). Still open:
@@ -124,6 +124,7 @@ Answered on 25 Dec: the floor for values without a check (OD-040), which pages a
 - **Merged with #207:** Android export: the file's name holds the time, so two exports of one day have different names; the notice at the next start says how many files may be left; the web download is named after the day in India (STORY-087).
 - **Merged with #210:** the export screen says "Checking your last export..." until it knows, says so when it could not find out, and no longer claims "never" when the log simply keeps 12 months (STORY-087); Activity names a saved emergency card and an undone consent withdrawal (STORY-071); on Android the note of a leftover export file counts a name only once it is stored.
 - **Merged with #211:** on the web the browser's Back and Escape are off while a correction is saving. Back closed the sheet, and the old number stayed although the new one was saved; Chrome closed the sheet and the "Withdraw consent" dialog by itself on the third Escape in a row (STORY-114, STORY-101).
+- **Web preview online** (1 Jan, `deploy-web` run 53113881029): https://preview.fhr-web.pages.dev. Opened in Chromium at two sizes: the first page, the privacy page and the page about deleting an account load, without a console error or a request to another host, with the expected security headers. Nobody can sign in there, and its texts are not signed off: not for the family.
 - **Merged with #220** (1 Jan, run 53114746399, first attempt): one command makes the backup key and the signing key (OD-047). Tried with the real programs on Linux and Windows (run 53114005952); a real download from Google Drive is not proven yet.
 - **Merged with #219** (1 Jan, run 53110138737): one command sets up Backblaze. The owner ran it on the real Backblaze on 1 Jan: every step passed, the upload check for the web address too. Its first CI run was red in `unit`: the helper held a second copy of the 9 GB limit (STORY-099 AC4).
 - **Merged with #218** (1 Jan, run 53104484605): `settings-check`, which says for each setting on GitHub if it is set, missing or in the wrong place, never its value. It found that `production` had no required reviewer; the owner has set one.
@@ -144,7 +145,7 @@ Answered on 25 Dec: the floor for values without a check (OD-040), which pages a
 - `ci` on `main` after #213 (53049068791) and after #214 (53058465251), the nightly after #214 (53058482017), and after #215 (53080442917): complete and green.
 - `ci` on `main` after #212 (53035349015, on 0ee41834): complete and green.
 - `ci` on `main` of 31 Dec: complete and green after each merge: #198 (52900593485), #199 (52911186935, Supabase CLI 3.8.0), #201 (52925374358), #202 (52935096397), #203 (52945460931), #204 (52949093866) and #205 (52967020971). After #206 (52968993478) two web tests and one Android flow failed. The first web test failed in its set-up: `create-upload` answered 503 while the local functions server retired its workers (job 164022595323). The same test passed in the runs of #206 and #207. Since #208 the set-up helper says in the log what such an answer held, so that the cause can be proven. A second web test of that run reached its limit of 30 s (job 164022595388, WebKit, the report page): it loads five pages with pictures and is the first WebKit test of its shard, which starts cold (7 to 15 s in three other runs). Since #208 it is two tests, with every check kept, and a picture may take 20 s as in the other picture tests. The Android flow (job 164032255184, `check-notices`): the connection to the emulator dropped before its first step, and the one retry began on the launcher because the warm-up pressed Home, while this flow goes on from an open screen. Since #209, before such a retry the app stays in front (docs/CI.md). None of the three points to a fault of the app; which page was slow in the second is not known. That run is not repeated: the run after #207 (52977728155) holds the same tests and is green, and so are those after #208 (52987572351) and #209 (53000219173).
-`purge` and `keep-alive` last succeeded on 31 Dec. `backup` and `usage` are skipped (settings).
+`purge` and `keep-alive` last succeeded on 31 Dec; `backup`, `restore-test` and `usage` on 1 Jan (their first runs).
 - Nightly `ci` of 31 Dec (52867928825, on 9ed627de): red in `android (check-notices)`, in the test set-up, not in the app: the reset of the test database before the 117 flow ended with "deadlock detected" (job
   163675110082). The app of the flow before was still open. Nine resets of the Android scripts did not close it first; now all do, a test checks it, and the reset runs again on exactly that error
   (docs/CI.md, "Resets and an open app"). The full runs on the same commit of 29 Dec (52487511751) and 30 Dec (52641286549) were green.

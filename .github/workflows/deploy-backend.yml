@@ -59,11 +59,15 @@ jobs:
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
         run: supabase link --project-ref "${PROJECT_REF}" --workdir backend --yes
+      # This log is public: the filter shows file names and error codes, never a message that can hold a stored row.
       - name: Apply migrations
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
-        run: supabase db push --remote --workdir backend --yes
+          PGSSLMODE: require # never fall back to a connection without TLS
+        run: |
+          set -euo pipefail
+          supabase db push --remote --workdir backend --yes 2>&1 | node ops/migration-log.ts
       # verify_jwt = false for the ops functions comes from backend/supabase/config.toml; they check
       # their own header secret. --use-api bundles on the server, so no Docker is needed.
       - name: Deploy Edge Functions

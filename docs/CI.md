@@ -715,6 +715,10 @@ approving.
 **Steps, in order.** Checkout, Node (from `.nvmrc`), Supabase CLI 3.8.0, read the project ref, `supabase link`,
 `supabase db push --remote`, `supabase functions deploy --use-api` (no Docker needed), smoke check.
 
+**What the log shows.** The log is public, and a migration that fails on a stored value makes the CLI print that value, in the message or in its DETAIL (tried with CLI 3.8.0 and a made-up row, 1 Jan 2027). So both outputs of `db push` go through
+`node ops/migration-log.ts`: file names, the SQLSTATE code and the statement number, and "N other line(s) not shown". For the full message run the same migration on a local stack (`supabase start --workdir backend`, then the same rows as the failing one), or ask the owner to
+read Supabase's own Postgres log. After an update of the CLI a good run may hide new lines: add their exact shape to `KNOWN`. Test: `ops/test/STORY-097.migration-log.test.ts`.
+
 **Concurrency.** Group `deploy-backend`, `cancel-in-progress: false`. A running deploy is never cancelled, because
 stopping `db push` half way could leave the database changed with no functions to match. A newer waiting run
 replaces an older waiting one, so the owner only approves the latest. Not verified yet: whether a run that is waiting
