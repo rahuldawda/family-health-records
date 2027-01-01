@@ -282,7 +282,15 @@ const read = '- scrollUntilVisible:\n    element:\n      id: upload-values-read\
 const branch = "- runFlow:\n    when:\n      true: ${AUTO == 'auto_accepted'}\n    commands:\n";
 job('e2e/mobile/STORY-108-save-values.yaml',
   [read + branch, branch + read.replace(/^(?=.)/gm, '      ')],
-  ['text: "6 values are waiting to be checked\\\\..*"\n', 'text: "The app read 6 values\\\\. Check them to see them in Trends\\\\."\n      - assertNotVisible:\n          id: upload-values-read\n']);
+  ['text: "6 values are waiting to be checked\\\\..*"\n', 'text: "The app read 6 values\\\\. Check them to see them in Trends\\\\."\n      - assertNotVisible:\n          id: upload-values-read\n'],
+  // AC6: with automatic acceptance on, one value waits ("Check it"); with it off, all six do
+  ['- assertVisible:\n    id: upload-check-values\n    text: "Check them"\n',
+    "- runFlow:\n    when:\n      true: ${AUTO == 'auto_accepted'}\n    commands:\n      - assertVisible:\n          id: upload-check-values\n          text: \"Check it\"\n"
+    + "- runFlow:\n    when:\n      true: ${AUTO != 'auto_accepted'}\n    commands:\n      - assertVisible:\n          id: upload-check-values\n          text: \"Check them\"\n"]);
+// AC6: the word follows the number that waits, so a later change of the reading rules does not break it
+job('e2e/web/STORY-108-save-values.spec.ts',
+  ["  expect((await stored()).filter((r) => r.status === 'pending' && r.profileId === member.profileId).length).toBeGreaterThan(0);\n  await expect(T(page, 'upload-done')).toBeVisible();\n  await expect(T(page, 'upload-check-values')).toHaveText('Check them');\n",
+    "  const waiting = (await stored()).filter((r) => r.status === 'pending' && r.profileId === member.profileId).length; expect(waiting).toBeGreaterThan(0);\n  await expect(T(page, 'upload-done')).toBeVisible();\n  await expect(T(page, 'upload-check-values')).toHaveText(waiting === 1 ? 'Check it' : 'Check them');\n"]);
 
 const problems = [];
 const texts = jobs.map((j) => {
