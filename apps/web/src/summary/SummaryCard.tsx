@@ -54,7 +54,7 @@ export const SummaryCardView = forwardRef<HTMLElement, { card: Card; look: 'stan
       </span>{SP}
       {line !== null ? <RangeLine {...line} unverified={card.unverified} look={size} testId={`summary-rangeline-${k}`} /> : null}
       {range !== null ? <span className="summary-body" data-testid={`summary-range-${k}`}>{wholeUnits(range)}</span> : null}{SP}
-      <span className="summary-small" data-testid={`summary-date-${k}`}>{env.formatDate(card.date)}</span>{SP}
+      <span className="summary-small summary-date" data-testid={`summary-date-${k}`}>{env.formatDate(card.date)}</span>{SP}
       {change !== null ? (
         <span className="summary-change summary-body" data-testid={`summary-change-${k}`}>
           {card.change && card.change.kind !== 'first' ? <SummaryIcon name={CHANGE_ICON[card.change.kind]} id={`summary-change-${k}-icon-${CHANGE_ICON[card.change.kind]}`} /> : null}

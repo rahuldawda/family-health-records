@@ -37,7 +37,7 @@ describe('STORY-028 design fixes (web)', () => {
     expect(css).toMatch(/\.summary--calm \.summary-small \{ font-size: var\(--type-calm-body-small-size\)/);
     const html = render('calm');
     expect(html).toMatch(/class="summary-body" data-testid="summary-range-/);
-    expect(html).toMatch(/class="summary-small" data-testid="summary-date-/);
+    expect(html).toMatch(/class="summary-small summary-date" data-testid="summary-date-/);
   });
   it('STORY-028 the Material Icons notice (Apache-2.0, source and licence URL) is in the About licence list', () => {
     expect(LICENCES).toContain('Material Icons by Google');

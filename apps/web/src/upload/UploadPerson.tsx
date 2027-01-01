@@ -5,7 +5,7 @@ export interface UploadPerson { id: string; name: string; isYou?: boolean; /** A
 export interface UploadPersonProps { people: UploadPerson[]; /** The only person a member may choose, when the role is member; null for owner and caregiver (anyone). */
   onlyId: string | null; chosen: string | null; look?: 'standard' | 'calm'; onChoose: (id: string) => void; onContinue: () => void; onCancel: () => void }
 
-/** UP-2 Who is this for? Radio rows of 72 px: owner and caregiver may choose anyone, a member only themselves (the others are listed, disabled, with the reason). */
+/** UP-2 Who is this for? Radio rows: owner and caregiver may choose anyone, a member only themselves (the others are listed, disabled, with the reason). */
 export function UploadPersonScreen(p: UploadPersonProps) {
   const { t } = useTranslation();
   const calm = p.look === 'calm';

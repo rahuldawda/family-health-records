@@ -7,11 +7,11 @@
 .reports-some-missing { margin: var(--space-3) 0; }
 .reports-some-missing p::before { content: '\2139\00a0' / ''; }
 .reports-groups, .reports-rows { list-style: none; margin: 0; padding: 0; }
-.reports-year { margin: var(--space-5) 0 var(--space-2); font-size: var(--type-title-size); line-height: var(--type-title-line); font-weight: 700; }
+.reports-year { margin: var(--gap-section) 0 var(--space-2); font-size: var(--type-title-size); line-height: var(--type-title-line); font-weight: 700; }
 .reports-year:focus { outline: var(--focus-width) solid var(--color-primary); outline-offset: var(--focus-offset); }
 /* The year heading follows the person's text size but is never more than 16% of the window width, so "Undated" is not split (STORY-073, the cap of the page titles). */
 html[data-ui-mode='calm'] .reports-year { font-size: min(var(--type-calm-headline-size), 16vw); line-height: min(var(--type-calm-headline-line), 20vw); }
-.report-row { display: flex; flex-direction: column; gap: var(--space-1); box-sizing: border-box; min-height: 72px; padding: var(--space-3) var(--space-4); color: inherit; text-decoration: none; border-bottom: 1px solid var(--color-outline-variant); }
+.report-row { display: flex; flex-direction: column; gap: var(--space-1); box-sizing: border-box; min-height: var(--size-row); padding: var(--space-3) var(--space-4); color: inherit; text-decoration: none; border-bottom: 1px solid var(--color-outline-variant); }
 html[data-ui-mode='calm'] .report-row { min-height: 96px; margin-bottom: var(--space-3); border: 2px solid var(--color-outline-variant); border-radius: var(--radius-md); font-size: var(--type-calm-body-size); line-height: var(--type-calm-body-line); }
 .report-row-head { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-3); font-weight: 700; }
 /* The type words follow the person's text size but are never more than 11.5% of the window width, so "Prescription" and "Consultation" are not split on a narrow phone, in any browser's font (STORY-073). */
@@ -24,9 +24,9 @@ html[data-ui-mode='calm'] .report-row-head { font-size: min(var(--type-calm-titl
 .report-chip--out.report-chip--both::before { content: '\2191\2193' / ''; }
 .report-chip--waiting::before { content: '\29D7' / ''; }
 .report-chip--handwritten::before { content: '\270E' / ''; }
-.reports-older { width: auto; max-width: 100%; min-height: 64px; }
+.reports-older { width: auto; max-width: 100%; min-height: var(--size-target-main); }
 html[data-ui-mode='calm'] .reports-go-year, html[data-ui-mode='calm'] .reports-older { min-height: 64px; }
-.reports-sheet .reports-year-option { min-height: 56px; }
+.reports-sheet .reports-year-option { min-height: var(--size-row); }
 html[data-ui-mode='calm'] .reports-sheet .reports-year-option { min-height: 72px; }
 .reports-close { min-height: 48px; }
 html[data-ui-mode='calm'] .reports-close { min-height: 64px; }
@@ -36,10 +36,10 @@ html[data-ui-mode='calm'] .reports-close { min-height: 64px; }
 .reports-table thead th { font-weight: 700; color: var(--color-on-surface-variant); }
 .reports-table .reports-group-row th { padding: 0; background: var(--color-surface-container); }
 .reports-table .reports-year { margin: 0; padding: var(--space-3); }
-.report-tr { cursor: pointer; min-height: 72px; }
-.report-tr td { height: 72px; box-sizing: border-box; }
+.report-tr { cursor: pointer; min-height: var(--size-row); }
+.report-tr td { height: var(--size-row); box-sizing: border-box; }
 .reports-table td.report-td-date { padding: 0; }
-.report-row-link { position: relative; display: flex; box-sizing: border-box; align-items: center; min-height: 72px; padding: 0 var(--space-3); color: var(--color-primary); text-decoration: underline; }
+.report-row-link { position: relative; display: flex; box-sizing: border-box; align-items: center; min-height: var(--size-row); padding: 0 var(--space-3); color: var(--color-primary); text-decoration: underline; }
 .report-td-status { white-space: normal; }
 
 /* The report screen (DF-3): one column of 38rem at every width. */
@@ -54,7 +54,7 @@ html[data-ui-mode='calm'] .report-added-by { font-size: var(--type-calm-body-sma
 .report-values::before { content: '\2139' / ''; }
 .report-remove-ask { display: flex; gap: var(--space-2); overflow-wrap: anywhere; }
 .report-remove-ask::before { content: '\2139' / ''; }
-.report-open { display: block; box-sizing: border-box; width: 100%; min-height: 56px; margin: var(--space-4) 0 0; padding: var(--space-3) var(--space-5); border: 1.5px solid transparent; border-radius: var(--radius-full); background: var(--color-primary); color: var(--color-on-primary); font: inherit; font-weight: var(--type-label-weight); text-align: center; cursor: pointer; }
+.report-open { display: block; box-sizing: border-box; width: 100%; min-height: var(--size-target-main); margin: var(--space-4) 0 0; padding: var(--space-3) var(--space-5); border: 1.5px solid transparent; border-radius: var(--radius-full); background: var(--color-primary); color: var(--color-on-primary); font: inherit; font-weight: var(--type-label-weight); text-align: center; cursor: pointer; }
 html[data-ui-mode='calm'] .report-open { min-height: 64px; }
 /* "Check values" under the values line keeps its distance from the list below */
 .report-values + .report-open { margin-bottom: var(--space-4); }
@@ -86,7 +86,7 @@ html[data-ui-mode='calm'] .report-chip--handwritten { flex-wrap: wrap; }
 /* S5-B10: the values of a report (DF-3), the page view (DF-4) and "See on report" over a chart. */
 .report-values-section { max-width: 56rem; }
 .report-page-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
-.report-page-entry { display: flex; box-sizing: border-box; align-items: center; justify-content: center; width: 100%; min-height: 56px; margin: 0; text-decoration: none; }
+.report-page-entry { display: flex; box-sizing: border-box; align-items: center; justify-content: center; width: 100%; min-height: var(--size-target-main); margin: 0; text-decoration: none; }
 html[data-ui-mode='calm'] .report-page-entry { min-height: 64px; }
 .report-page-entry[aria-disabled='true'] { border-color: var(--color-outline-variant); color: var(--color-on-surface-variant); cursor: default; }
 @media (min-width: 48rem) { .report-page-entry { width: 24rem; max-width: 100%; } }

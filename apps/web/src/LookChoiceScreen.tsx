@@ -15,7 +15,7 @@ export interface LookChoiceScreenProps {
   onBack?: () => void;
 }
 
-/** CM-1 How would you like the app to look? (STORY-072). Two radio cards in one fieldset; nothing is chosen until the person chooses; the choice only ever changes their own look. */
+/** CM-1 How would you like the app to look? (STORY-072). Two radio cards in one fieldset, each in the sizes of its own look; nothing is chosen until the person chooses; the choice only ever changes their own look. */
 export function LookChoiceScreen(p: LookChoiceScreenProps) {
   const { t } = useTranslation();
   const setup = p.variant === 'setup';
@@ -24,7 +24,7 @@ export function LookChoiceScreen(p: LookChoiceScreenProps) {
   // From Settings the screen is named like its row, and holds Colours and Mode too (STORY-102); the setup step asks its question and has neither.
   const title = setup ? t('calm.look.title') : t('calm.look.row');
   const card = (mode: UiMode, name: string, hint: string, selected: string) => (
-    <label className={p.selected === mode ? 'look-card look-card-on' : 'look-card'}>
+    <label className={`look-card look-card-${mode}${p.selected === mode ? ' look-card-on' : ''}`}>
       <input type="radio" name="look" value={mode} data-testid={`look-choice-${mode}`} checked={p.selected === mode} onChange={() => p.onSelect(mode)} />
       <span className={`look-picture look-picture-${mode}`} data-testid={`look-picture-${mode}`} aria-hidden="true">{mode === 'calm' ? <span className="look-pic-button" /> : null}<span className="look-pic-bar">{(mode === 'calm' ? [0, 1, 2] : [0, 1, 2, 3]).map((i) => <span key={i} />)}</span></span>
       <span className="look-text">

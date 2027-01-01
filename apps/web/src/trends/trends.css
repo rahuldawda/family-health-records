@@ -14,13 +14,13 @@
 /* TR-1 */
 .trends-presets { display: flex; flex-wrap: wrap; gap: var(--space-3); margin: var(--space-3) 0; }
 /* `.btn.` on these: the build puts styles.css after this file, so a one-class rule would lose to `.btn { width: 24rem }` from 48rem. */
-.btn.trends-preset { min-height: 72px; width: auto; max-width: 100%; }
+.btn.trends-preset { min-height: var(--size-row); width: auto; max-width: 100%; }
 html[data-ui-mode='calm'] .btn.trends-preset { min-height: 96px; flex: 1 1 14rem; font-size: var(--type-calm-label-size); }
-.trends-search { width: 100%; max-width: 32rem; box-sizing: border-box; min-height: 56px; }
-.btn.trends-more { margin-top: var(--space-3); min-height: 72px; width: auto; max-width: 100%; }
+.trends-search { width: 100%; max-width: 32rem; box-sizing: border-box; min-height: var(--size-target-main); }
+.btn.trends-more { margin-top: var(--space-3); min-height: var(--size-row); width: auto; max-width: 100%; }
 .trends-group { margin: var(--space-4) 0 var(--space-2); font-size: var(--type-title-size); line-height: var(--type-title-line); }
 /* A test row (STORY-107, tokens.md 6.0): the rows of a category are one group (`.rows`), each with a chevron; name, value, pill, line and range words one under the other at every width, so the line runs across the row. */
-.trends-row { position: relative; display: flex; flex-direction: column; align-items: stretch; gap: var(--space-1); width: 100%; box-sizing: border-box; min-height: 72px; padding: var(--space-3) var(--space-7) var(--space-3) var(--space-4); text-align: start; font: inherit; color: inherit; background: transparent; border: 0; cursor: pointer; }
+.trends-row { position: relative; display: flex; flex-direction: column; align-items: stretch; gap: var(--space-1); width: 100%; box-sizing: border-box; min-height: var(--size-row); padding: var(--space-3) var(--space-7) var(--space-3) var(--space-4); text-align: start; font: inherit; color: inherit; background: transparent; border: 0; cursor: pointer; }
 .trends-row:hover { background-color: color-mix(in srgb, var(--color-on-surface) 8%, transparent); }
 .trends-row .row-chevron { position: absolute; inset-inline-end: var(--space-4); top: calc(50% - 5px); }
 .trends-row-name { font-weight: 700; overflow-wrap: break-word; }
@@ -139,7 +139,7 @@ html[data-ui-mode='calm'] .trend-close { min-height: 64px; }
 html[data-ui-mode='calm'] .trend-value { font-size: 44px; line-height: 52px; }
 .trend-chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .trend-add-list { list-style: none; margin: var(--space-3) 0; padding: 0; }
-.trend-add-row { display: flex; flex-direction: column; align-items: flex-start; width: 100%; min-height: 56px; padding: var(--space-2) var(--space-3); text-align: start; font: inherit; color: inherit; background: transparent; border: 0; border-bottom: 1px solid var(--color-outline-variant); cursor: pointer; }
+.trend-add-row { display: flex; flex-direction: column; align-items: flex-start; width: 100%; min-height: var(--size-target-main); padding: var(--space-2) var(--space-3); text-align: start; font: inherit; color: inherit; background: transparent; border: 0; border-bottom: 1px solid var(--color-outline-variant); cursor: pointer; }
 .trend-add-row[aria-pressed='true'] { background: var(--color-primary-container); color: var(--color-on-primary-container); font-weight: 700; }
 .trend-add-row[aria-pressed='true']::after { content: '\2713'; content: '\2713' / ''; }
 .trend-add-row[aria-disabled='true'] { cursor: default; color: var(--color-on-surface-variant); }

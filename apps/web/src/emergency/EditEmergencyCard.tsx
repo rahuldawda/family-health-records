@@ -58,7 +58,7 @@ function goTo(root: HTMLElement | null, why: SaveStop): void {
   field?.scrollIntoView?.({ block: 'nearest' });
 }
 
-/** The emergency card (STORY-050): read-only for everyone, with an edit form (EC-3, a Standard screen: 56 px controls) for those who may edit. An empty field says "Not recorded". */
+/** The emergency card (STORY-050): read-only for everyone, with an edit form (EC-3, a Standard screen) for those who may edit. An empty field says "Not recorded". */
 export function EditEmergencyCard(p: EditEmergencyCardProps) {
   const { t } = useTranslation();
   const [typing, setTypingState] = useState<Typed>(p.typing ?? { allergies: '', conditions: '', medicines: '' });

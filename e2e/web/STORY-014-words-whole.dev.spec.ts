@@ -45,9 +45,9 @@ for (const calm of [false, true]) for (const width of [320, 360]) {
     await openValue(page, w.data.ids.TG!);
     await large();
     await expect(T(page, 'review-read-name')).toHaveText('Triglycerides');
-    // Standard keeps the title size (20 px at 100%). Calm: its title size, and its body size in a narrow read block at large text (design, section 152), never under 22 px at 100%.
-    expect(await size(page, 'review-read-name')).toBe(calm ? 44 : 40);
-    expect(await size(page, 'review-read-unit')).toBe(calm ? 44 : 36);
+    // Standard keeps the title size (16 px at 100%). Calm: its title size, and its body size in a narrow read block at large text (design, section 152), never under 22 px at 100%.
+    expect(await size(page, 'review-read-name')).toBe(calm ? 44 : 32);
+    expect(await size(page, 'review-read-unit')).toBe(calm ? 44 : 30);
     await whole('[data-testid="review-read"]', 'Check this value: what was read');
     await whole('main, .calm-main', 'Check this value');
     // STORY-073: a rem container query must follow the text size with the page open, both ways. At 100% the name is bold.
@@ -55,7 +55,7 @@ for (const calm of [false, true]) for (const width of [320, 360]) {
     await expect.poll(weight).toBe('500');
     await page.evaluate(() => { document.documentElement.style.fontSize = ''; });
     await expect.poll(weight).toBe('700');
-    expect(await size(page, 'review-read-name')).toBe(calm ? 26 : 20);
+    expect(await size(page, 'review-read-name')).toBe(calm ? 26 : 16);
     await large();
     await expect.poll(weight).toBe('500');
     // every name of the marker dictionary, drawn where this one is: a word is split only when it is wider than the block
@@ -109,7 +109,7 @@ for (const calm of [false, true]) for (const width of [320, 360]) {
     for (const text of [100, 200, 100]) {
       await page.evaluate((t) => { document.documentElement.style.fontSize = `${t}%`; }, text);
       // Calm at 200% on a phone: the Calm body size (44 px); otherwise the title size
-      const want = calm ? (text === 200 ? 44 : 26) : 20 * text / 100;
+      const want = calm ? (text === 200 ? 44 : 26) : 16 * text / 100;
       await expect.poll(() => title.evaluate((e) => parseFloat(getComputedStyle(e).fontSize)), { message: `${text}%` }).toBe(want);
       expect(await title.evaluate((e) => getComputedStyle(e).fontWeight), `${text}%`).toBe(text === 200 ? '500' : '700');
       await expect.soft.poll(() => split(page, 'dialog[open]'), { message: `${text}%`, timeout: 3_000 }).toEqual([]);
