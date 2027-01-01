@@ -280,7 +280,7 @@ export function FamilyFlow(p: FamilyFlowProps) {
       );
       return (
         <main className="page">
-          <PageTitle testId="undo-notice-title">{person.name}</PageTitle>
+          <PageTitle testId="undo-notice-title" docTitle={t('family.list.title')}>{person.name}</PageTitle>
           <p role="alert" data-testid="undo-notice">{undoNotice.reason === 'expired' ? t('family.withdraw.undoExpired', { name: person.name }) : undoNotice.reason === 'already' ? t('family.withdraw.undoAlready') : t('family.withdraw.cannot', { name: person.name })}</p>
           <button type="button" className="btn btn-primary" data-testid="undo-notice-back" autoFocus onClick={() => { const id = undoNotice.id; setUndoNotice(null); toPerson(id); }}>{t('common.back')}</button>
         </main>

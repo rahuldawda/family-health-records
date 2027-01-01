@@ -39,7 +39,7 @@ export function PersonScreen(p: PersonScreenProps) {
   return (
     <main className="page">
       {back}
-      <PageTitle testId="person-title">{x.name}</PageTitle>
+      <PageTitle testId="person-title" docTitle={t('family.list.title')}>{x.name}</PageTitle>
       {status === 'loading' ? <p role="status">{t('common.loading')}</p> : null}
       {status === 'error' ? <div role="alert"><p className="banner banner-error">{t('common.loadFailed')}</p><button type="button" className="btn btn-primary" data-testid="person-retry" onClick={p.onRetry}>{t('common.tryAgain')}</button></div> : null}
       {status === 'ready' ? (

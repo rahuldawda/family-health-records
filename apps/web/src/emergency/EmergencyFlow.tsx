@@ -128,7 +128,7 @@ export function EmergencyFlow(p: { api: FamilyApi; token: () => Promise<string |
       <>
       <main className="page">
         {/* whose card this is, always with the form */}
-        <PageTitle testId="ec-title">{person?.name ?? ''}</PageTitle>
+        <PageTitle testId="ec-title" docTitle={t('emergency.whoseTitle')}>{person?.name ?? ''}</PageTitle>
         <EditEmergencyCard key={`${key}:${opened}`} card={edit.from ?? null} changed={edit.newer}
           onSeeNew={() => drafts.update(key, { on: false })}
           onDiscardTyped={() => { drafts.discardTyped(key); toTop(); }} canEdit editing online={p.online} status={edit.status} errors={edit.errors} draft={edit.draft} typing={edit.typing}

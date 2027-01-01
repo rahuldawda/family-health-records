@@ -52,7 +52,7 @@ export function RecordAgreementScreen(p: RecordAgreementProps) {
   if (p.showText) {
     return (
       <main className="page">
-        <PageTitle testId="agree-read">{t('consent.managed.title', { name })}</PageTitle>
+        <PageTitle testId="agree-read" docTitle={t('family.list.title')}>{t('consent.managed.title', { name })}</PageTitle>
         <div data-testid="agree-text">
           <p>{t('consent.managed.intro', { name })}</p><p>{t('consent.managed.keep', { name })}</p><p>{t('consent.managed.promise', { name })}</p>
           <p>{t('consent.managed.family', { name })}</p><p>{t('consent.managed.where', { name })}</p><p>{t('consent.managed.notDevice', { name })}</p>
@@ -65,7 +65,7 @@ export function RecordAgreementScreen(p: RecordAgreementProps) {
   }
   return (
     <main className="page">
-      <PageTitle testId="agree-title">{t('family.agree.title', { name })}</PageTitle>
+      <PageTitle testId="agree-title" docTitle={t('family.list.title')}>{t('family.agree.title', { name })}</PageTitle>
       <button type="button" className="btn btn-outlined" data-testid="agree-read" onClick={p.onRead}>{t('consent.managed.title', { name })}</button>
       <label className="check-row" data-testid="agree-capacity">
         <input type="checkbox" checked={p.capacityTicked ?? false} onChange={(e) => p.onCapacity(e.target.checked)} />
