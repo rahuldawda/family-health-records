@@ -166,7 +166,7 @@ export function WhoseButton(p: { name: string; isYou?: boolean; everyone?: boole
   const label = p.everyone ? t('person.showingEveryone') : p.isYou ? t('person.showingYou', { name: p.name }) : t('person.showing', { name: p.name });
   return (
     <button type="button" className="btn btn-outlined whose-button" data-testid="whose-button" aria-haspopup="dialog" aria-expanded={p.expanded} aria-label={label} onClick={p.onOpen}>
-      {p.everyone ? <span className="whose-initials whose-groups" aria-hidden="true" /> : <span className="whose-initials" aria-hidden="true">{initialsOf(p.name)}</span>}
+      {p.everyone ? <span className="whose-initials whose-groups" aria-hidden="true" /> : <span className="whose-initials" aria-hidden="true" data-initials={initialsOf(p.name)} />}
       <span className="whose-name" data-testid="whose-name">{p.everyone ? t('person.everyone') : p.isYou ? <>{p.name} {t('family.list.you')}</> : p.name}</span>
       <span className="whose-arrow" aria-hidden="true" />
     </button>

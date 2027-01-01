@@ -18,6 +18,7 @@ const { AboutYouScreen } = await import('../src/AboutYouScreen.tsx');
 const { AddPersonScreen } = await import('../src/AddPersonScreen.tsx');
 const { EmergencyCardView } = await import('../src/emergency/EmergencyCardView.tsx');
 const { LookChoiceScreen } = await import('../src/LookChoiceScreen.tsx');
+const { WhoseButton } = await import('../src/person/PersonSheet.tsx');
 const { SignButton } = await import('../src/SignButton.tsx');
 const { TransferOwnershipScreen } = await import('../src/TransferOwnershipScreen.tsx');
 i18n.t = createI18n({ locale: 'en-IN' }).instance.t as never;
@@ -90,6 +91,14 @@ describe('STORY-122 AC15 a sign stands for known words, and is spoken in words',
     const button = (calm: boolean) => draw(<SignButton sign="bigger" name="Bigger" calm={calm} className="btn" testId="b" onPress={noop} />);
     expect(words(button(false))).not.toContain('Bigger'); expect(button(false)).toContain('aria-label="Bigger"'); expect(button(false)).toContain('title="Bigger"');
     expect(words(button(true))).toContain('Bigger');
+  });
+});
+
+describe('STORY-122 AC16 the person button', () => {
+  it('STORY-122 AC16 every word on it is part of its spoken name (WCAG 2.5.3): the initials are a picture', () => {
+    const html = draw(<WhoseButton name="Olive Owner" isYou everyone={false} expanded={false} onOpen={noop} />);
+    const seen = html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+    expect(seen).toBe('Olive Owner (you)'); expect(html).toContain(`aria-label="Showing: ${seen}"`); expect(html).toContain('data-initials="OO"');
   });
 });
 

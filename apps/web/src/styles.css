@@ -595,6 +595,8 @@ h2.ec-label { font-size: inherit; line-height: inherit; }
 /* STORY-122: the initials are one line of the button high, so the button and its room (.whose-space) stay the same height. */
 .whose-button .whose-initials { width: auto; min-width: var(--type-label-line); height: var(--type-label-line); padding: 0 var(--space-1); font-size: 0.75em; line-height: 1; }
 html[data-ui-mode='calm'] .whose-button .whose-initials { min-width: var(--type-calm-label-line); height: var(--type-calm-label-line); }
+/* A picture of the name, not a word of it: as text it would be part of what the eye reads on the button and not of its spoken name (WCAG 2.5.3). */
+.whose-button .whose-initials[data-initials]::before { content: attr(data-initials); content: attr(data-initials) / ''; }
 .whose-name { min-width: 0; text-align: start; }
 .whose-arrow::before { content: '\25BE'; content: '\25BE' / ''; }
 html[data-ui-mode='calm'] .whose-button { min-height: 56px; }
