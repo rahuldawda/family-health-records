@@ -236,6 +236,17 @@ describe('STORY-132 every result with a range keeps its bar (Android)', () => {
   });
 });
 
+describe('STORY-132 the app icon (Android)', () => {
+  it('STORY-132 AC8 the ring of the card on the card\'s green, and a one-colour ring for a tinted icon; 1024 wide', async () => {
+    const config = (await import('../app.config.ts')).default;
+    expect(config.android?.adaptiveIcon).toMatchObject({ backgroundColor: palettes.green.light.card });
+    for (const f of [config.icon, config.android?.adaptiveIcon?.foregroundImage, config.android?.adaptiveIcon?.monochromeImage]) {
+      const png = readFileSync(join(import.meta.dirname, '..', String(f)));
+      expect([png.readUInt32BE(16), png.readUInt32BE(20)], String(f)).toEqual([1024, 1024]);
+    }
+  });
+});
+
 describe('STORY-132 AC7 the pages before the app opens (Android)', () => {
   const signin = () => render(<SignInScreen onContinueWithGoogle={noop} onUseInvite={noop} onOpenPrivacy={noop} />);
   it('STORY-132 AC7 sign-in: the line, what we ask for directly above the Google button, which is ink and not the theme', () => {

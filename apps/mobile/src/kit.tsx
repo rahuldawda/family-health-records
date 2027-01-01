@@ -407,7 +407,7 @@ function TabFace({ icon, label, on, off, android_hyphenationFrequency }: { icon:
   );
 }
 
-export interface TabItem { id: IconName; label: string; onPress: () => void; testID: string; /** What TalkBack reads instead of the word. */ spoken?: string; /** Not a page but a button ("Add"). */ button?: boolean; disabled?: boolean; /** Why it is off, for TalkBack. */ reason?: string; nodeRef?: (node: unknown) => void }
+export interface TabItem { /** Also the name of its icon. */ id: string; label: string; onPress: () => void; testID: string; /** What TalkBack reads instead of the word. */ spoken?: string; /** Not a page but a button ("Add"). */ button?: boolean; disabled?: boolean; /** Why it is off, for TalkBack. */ reason?: string; nodeRef?: (node: unknown) => void }
 /** The bottom bar of Standard mode: an icon over a word, 56 dp, on the page's ground with a line above it. Only the destinations that exist for this person are passed in. */
 export function TabBar({ tabs, current }: { tabs: TabItem[]; current: string }) {
   const c = useColors();
@@ -420,7 +420,7 @@ export function TabBar({ tabs, current }: { tabs: TabItem[]; current: string }) 
           key={x.id} ref={x.nodeRef} accessibilityRole={x.button ? 'button' : 'tab'} accessibilityLabel={x.spoken ?? x.label} accessibilityHint={x.reason} accessibilityState={x.button ? { disabled: x.disabled === true } : { selected: x.id === current }} testID={x.testID} onPress={x.onPress}
           style={{ flex: 1, minHeight: size.tab, paddingHorizontal: 0, paddingVertical: space[1], alignItems: 'center', justifyContent: 'center' }}
         >
-          <TabFace icon={x.id} label={x.label} on={x.id === current} off={x.disabled} android_hyphenationFrequency="none" />
+          <TabFace icon={x.id as IconName} label={x.label} on={x.id === current} off={x.disabled} android_hyphenationFrequency="none" />
         </Pressable>
       ))}
     </View>

@@ -8,6 +8,7 @@ import withEnginesSelfTestLink from './plugins/with-engines-selftest-link.ts';
 import withPdfiumPackaging from './plugins/with-pdfium-packaging.ts';
 import withAppearance from './plugins/with-appearance.ts';
 import withFonts from './plugins/with-fonts.ts';
+import { palettes } from '@fhr/ui';
 
 import withGradleDependencyPins from './plugins/with-gradle-dependency-pins.ts';
 import { withAppLink } from './app-link.ts';
@@ -55,9 +56,12 @@ const config: ExpoConfig = {
   scheme: 'fhr',
   orientation: 'portrait',
   userInterfaceStyle: 'automatic',
+  icon: './assets/icon/icon.png',
   android: {
     package: RELEASE_PACKAGE_ID, // OD-043; the test build overrides it below
     allowBackup: false,
+    // STORY-132: the woven ring of the card (docs/design/look/components.md section 10); always green, whatever colour a person chooses. Android 13 and later can tint the monochrome one.
+    adaptiveIcon: { foregroundImage: './assets/icon/icon-foreground.png', monochromeImage: './assets/icon/icon-monochrome.png', backgroundColor: palettes.green.light.card },
     // INTERNET, USE_BIOMETRIC for the app lock, and ACCESS_NETWORK_STATE for the offline banner (docs/compliance/DATA_INVENTORY.md,
     // "Android permissions"; USE_FINGERPRINT stays blocked).
     permissions: ['android.permission.INTERNET', 'android.permission.USE_BIOMETRIC', 'android.permission.ACCESS_NETWORK_STATE'],
