@@ -24,51 +24,64 @@ const startsName = (names: readonly string[]): RegExp => new RegExp(`^/(${names.
 const ANY_RE = startsName(FORBIDDEN); const LONG_RE = startsName(LONG);
 /** One of the names anywhere in the text, read in windows, so that the answer is that of the whole text. */
 async function hasName(text: string, name: RegExp, pace: Pace): Promise<boolean> {
-  const start = /\/[#A-Z]/g;
+  const start = /\/[#A-Z]/g; let n = 0;
   for (let from = 0; from < text.length; from += WINDOW) {
     const part = text.length <= WINDOW ? text : text.slice(from, from + WINDOW + 1); start.lastIndex = 0;
-    for (let m = start.exec(part); m; m = start.exec(part)) if (name.test(decodeNames(text.slice(from + m.index, from + m.index + LONGEST)))) return true;
+    for (let m = start.exec(part); m; m = start.exec(part)) { if (name.test(decodeNames(text.slice(from + m.index, from + m.index + LONGEST)))) return true; if ((++n & 4095) === 0) await pace(); }
     await pace();
   }
   return false;
 }
 
-/** The index where the blanks and comments that end at `i` start. */
+// What a reader that searches the bytes may take for a blank or a number. PDFium also takes 0x80 and 0xff for blanks, and `+ - .` for a part of a number (not looked up: from a security review).
+const isBlank = (c: number): boolean => c === 32 || (c >= 9 && c <= 13) || c === 0 || c === 0x80 || c === 0xa0 || c === 0xff;
+const isNumeral = (c: number): boolean => (c >= 48 && c <= 57) || c === 43 || c === 45 || c === 46;
+const FAR = 1024; // characters looked back from one `obj`
+/** The index where the blanks and remarks that end at `i` start, or -1 when that is more than `FAR` characters away: nobody writes an object that way, and looking further for every `obj` takes a time that grows with the
+ *  square of the size. */
 function blanksBack(text: string, i: number): number {
-  for (;;) {
-    while (i > 0 && /[\0\s]/.test(text[i - 1]!)) {
-      i--;
-      if (text[i] !== '\n' && text[i] !== '\r') continue;
-      const line = Math.max(text.lastIndexOf('\n', i - 1), text.lastIndexOf('\r', i - 1)) + 1; const comment = i > 0 ? text.slice(line, i).indexOf('%') : -1;
-      if (comment >= 0) i = line + comment;
-    }
-    return i;
+  const stop = Math.max(0, i - FAR); let eol = false;
+  while (i > stop) {
+    const c = text.charCodeAt(i - 1);
+    if (isBlank(c)) { i--; eol ||= c === 10 || c === 13; continue; }
+    if (!eol) return i;
+    // the line before these blanks may be a remark
+    let j = i - 1; let remark = -1;
+    for (; j >= stop; j--) { const d = text.charCodeAt(j); if (d === 10 || d === 13) break; if (d === 0x25) remark = j; }
+    if (j < stop && stop > 0) return -1;
+    if (remark < 0) return i;
+    i = remark; eol = false;
   }
+  return stop > 0 ? -1 : 0;
 }
-const digitsBack = (text: string, i: number): number => { while (i > 0 && text[i - 1]! >= '0' && text[i - 1]! <= '9') i--; return i; };
-/** Does this data hold something that a reader which searches the bytes of a broken file would take for an object (`7 0 obj`), a trailer or a whole PDF? Random bytes hardly ever do: worked out, about one file of 64 MB in 4,000. */
-async function hasHiddenObject(text: string, pace: Pace): Promise<boolean> {
-  if (text.includes('trailer') || text.includes('startxref') || text.includes('%PDF-')) return true;
-  let n = 0;
-  for (let i = text.indexOf('obj'); i >= 0; i = text.indexOf('obj', i + 3)) {
+const numeralsBack = (text: string, i: number): number => { while (i > 0 && isNumeral(text.charCodeAt(i - 1))) i--; return i; };
+/** How often does this text hold what a reader which searches the bytes of a broken file would take for an object (`7 0 obj`), a trailer or the start of a PDF? It stops counting above `most`. */
+export async function objectMarks(text: string, pace: Pace, most: number): Promise<number> {
+  let found = 0; let n = 0;
+  for (const word of ['trailer', 'startxref', '%PDF-']) for (let i = text.indexOf(word); i >= 0 && found <= most; i = text.indexOf(word, i + 1)) found++;
+  for (let i = text.indexOf('obj'); i >= 0 && found <= most; i = text.indexOf('obj', i + 3)) {
     if ((++n & 1023) === 0) await pace();
-    const a = blanksBack(text, i); const b = digitsBack(text, a); if (b === a) continue;
-    const c = blanksBack(text, b); if (c === b) continue;
-    if (digitsBack(text, c) < c) return true;
+    if (i === 0 || !(isBlank(text.charCodeAt(i - 1)) || isNumeral(text.charCodeAt(i - 1)))) continue;
+    const a = blanksBack(text, i); if (a < 0) { found++; continue; } const b = numeralsBack(text, a); if (b === a) continue;
+    const c = blanksBack(text, b); if (c < 0 || (c < b && numeralsBack(text, c) < c)) found++;
   }
-  return false;
+  return found;
 }
+/** Is there one in this data? Random bytes hardly ever hold one: worked out, about one file of 64 MB in 2,000. */
+const hasHiddenObject = async (text: string, pace: Pace): Promise<boolean> => (await objectMarks(text, pace, 0)) > 0;
 
-/** The objects of a file, which is everything outside the data of its streams. What stands in a string is text and no name; only an object hidden in it counts. A string that never closes is read as if it were none. */
+/** The names in the objects of a file, which is everything outside the data of its streams. What stands in a string is text and no name. A hex string (`<(>`) is no text: a bracket in it starts no string, and a name in it
+ *  counts. A string that never closes is read as if it were none. */
 export async function activeInObjects(text: string, pace: Pace): Promise<boolean> {
-  const mark = /[(%]/g; let from = 0; let n = 0;
+  const mark = /[(<%]/g; let from = 0; let n = 0;
   for (let m = mark.exec(text); m; m = mark.exec(text)) {
     if ((++n & 1023) === 0) await pace();
     if (m[0] === '%') { const eol = /[\r\n]/g; eol.lastIndex = m.index; mark.lastIndex = eol.exec(text)?.index ?? text.length; continue; }
+    if (m[0] === '<') { const end = text[m.index + 1] === '<' ? m.index + 1 : text.indexOf('>', m.index); if (end < 0) break; mark.lastIndex = end + 1; continue; }
     const edge = /[()\\]/g; edge.lastIndex = m.index; let depth = 0; let end = -1;
-    for (let e = edge.exec(text); e; e = edge.exec(text)) { if (e[0] === '\\') edge.lastIndex++; else if (e[0] === '(') depth++; else if (--depth === 0) { end = e.index; break; } }
+    for (let e = edge.exec(text); e; e = edge.exec(text)) { if ((++n & 1023) === 0) await pace(); if (e[0] === '\\') edge.lastIndex++; else if (e[0] === '(') depth++; else if (--depth === 0) { end = e.index; break; } }
     if (end < 0) break;
-    if (await hasName(text.slice(from, m.index), ANY_RE, pace) || await hasHiddenObject(text.slice(m.index, end), pace)) return true;
+    if (await hasName(text.slice(from, m.index), ANY_RE, pace)) return true;
     from = end; mark.lastIndex = end + 1;
   }
   return hasName(text.slice(from), ANY_RE, pace);
@@ -91,10 +104,15 @@ export async function activeInContent(b: Uint8Array, text: string, pace: Pace): 
     const c = b[i]!;
     if (c === 0x25) { while (i < b.length && b[i] !== 10 && b[i] !== 13) i++; continue; }
     if (c === 0x28) { const end = skipString(b, i); if (end < 0) return from(i, b.length, ANY_RE); i = end; continue; }
+    if (c === 0x3c) { // `<<`, or a hex string: a bracket in it starts no string, and a name in it counts
+      const end = b[i + 1] === 0x3c ? i + 1 : b.indexOf(0x3e, i); if (end < 0) return from(i, b.length, ANY_RE);
+      if (b.subarray(i, end).includes(0x2f) && await from(i, end, ANY_RE)) return true;
+      i = end + 1; continue;
+    }
     if (isSpace(c) || (isDelim(c) && c !== 0x2f)) { i++; continue; }
     let end = i + 1; while (end < b.length && !isSpace(b[end]!) && !isDelim(b[end]!)) end++;
     if (c === 0x2f && end - i <= LONGEST && FORBIDDEN_SET.has(decodeNames(String.fromCharCode(...b.subarray(i + 1, end))))) return true;
-    const picture = end - i === 2 && c === 0x42 && b[i + 1] === 0x49 ? readHead(b, end) : null; i = end;
+    const picture = end - i === 2 && c === 0x42 && b[i + 1] === 0x49 ? await readHead(b, end, pace) : null; i = end;
     if (!picture) continue;
     const { next } = await bordersOf(b, picture, pace);
     if (await from(end, picture.data, ANY_RE) || await from(picture.data, next, LONG_RE)) return true;

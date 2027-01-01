@@ -17,21 +17,25 @@ function skipBlank(b: Uint8Array, i: number): number {
 /** The end of a name or a word that starts at `i`. */
 function wordEnd(b: Uint8Array, i: number): number { let j = i + 1; while (j < b.length && !isSpace(b[j]!) && !isDelim(b[j]!)) j++; return j; }
 
-/** What stands between `BI` and `ID`. `data`: where the picture starts. `length`: where its length is written (PDF 2.0). `sure`: it says one thing, and nothing this module does not follow. */
-export interface InlineHead { filters: string[]; data: number; length: [number, number] | null; sure: boolean }
-export function readHead(b: Uint8Array, from: number): InlineHead | null {
-  let filters: string[] | null = null; let length: [number, number] | null = null; let sure = true;
+const LONGEST_LIST = 65536; // bytes: no list of filters or parameters is as long as this
+/** What stands between `BI` and `ID`. `data`: where the picture starts. `length`: where its length is written (PDF 2.0). `sure`: it says one thing, and nothing this module does not follow. `endless`: its list of filters is too long to be one.
+ *  A head can run to the end of the content, and so can the next one: control is handed back for each, and on the way. */
+export interface InlineHead { endless: boolean; filters: string[]; data: number; length: [number, number] | null; sure: boolean }
+export async function readHead(b: Uint8Array, from: number, pace: Pace): Promise<InlineHead | null> {
+  await pace();
+  let filters: string[] | null = null; let length: [number, number] | null = null; let sure = true; let endless = false; let n = 0;
   for (let i = skipBlank(b, from); i < b.length; i = skipBlank(b, i)) {
+    if ((++n & 1023) === 0) await pace();
     const end = wordEnd(b, i);
     if (b[i] !== 0x2f) {
       if (textOf(b, i, Math.min(end, i + 3)) !== 'ID') return null;
-      return { filters: filters ?? [], data: end + 1 + (b[end] === 13 && b[end + 1] === 10 ? 1 : 0), length, sure: sure && isSpace(b[end] ?? 0x2f) };
+      return { endless, filters: filters ?? [], data: end + 1 + (b[end] === 13 && b[end + 1] === 10 ? 1 : 0), length, sure: sure && isSpace(b[end] ?? 0x2f) };
     }
-    const key = decodeNames(textOf(b, i + 1, end)); const at = skipBlank(b, end);
+    const key = decodeNames(textOf(b, i + 1, Math.min(end, i + 65))); const at = skipBlank(b, end);
     if (at >= b.length) return null;
     const c = b[at]!; const z = c === 0x5b || c === 0x3c || c === 0x28 ? skipObject(b, at) : wordEnd(b, at);
     if (z < 0) return null;
-    if (key === 'F' || key === 'Filter') {
+    if (/^(F|Filter|DP|DecodeParms)$/.test(key) && z - at > LONGEST_LIST) { sure = false; endless = true; } else if (key === 'F' || key === 'Filter') {
       if (filters !== null || (c !== 0x2f && c !== 0x5b)) sure = false;
       filters = (decodeNames(textOf(b, at, z)).match(/\/[^\s\0/[\]<>()%{}]+/g) ?? []).map((n) => fullName(n.slice(1)));
     } else if (key === 'DP' || key === 'DecodeParms') { if (/Predictor|EarlyChange/.test(decodeNames(textOf(b, at, z)))) sure = false; } else if (key === 'L' || key === 'Length') { if (length || !/^\d{1,9}$/.test(textOf(b, at, Math.min(z, at + 12)))) sure = false; length = [at, z]; }
@@ -79,7 +83,7 @@ function beyond(free: number, charge: (n: number) => void): (n: number) => void 
 
 /** The content with its inline pictures cleaned, or null when nothing changes. */
 export async function cleanInlinePictures(b: Uint8Array, charge: (n: number) => void, pace: Pace, refuse: () => never): Promise<Uint8Array | null> {
-  let any = false; for (let i = b.indexOf(0x42); i >= 0 && !any; i = b.indexOf(0x42, i + 1)) any = b[i + 1] === 0x49 && (i + 2 >= b.length || isSpace(b[i + 2]!) || isDelim(b[i + 2]!));
+  let any = false; for (let i = 0; i < b.length && !any; i++) any = b[i] === 0x42 && b[i + 1] === 0x49 && (i + 2 >= b.length || isSpace(b[i + 2]!) || isDelim(b[i + 2]!));
   if (!any) return null;
   const edits: [number, number, Uint8Array][] = []; let steps = 0; const grow = beyond(b.length, charge);
   for (let i = 0; i < b.length;) {
@@ -89,8 +93,7 @@ export async function cleanInlinePictures(b: Uint8Array, charge: (n: number) => 
     if (c === 0x28 || c === 0x3c || c === 0x5b) { i = skipObject(b, i); if (i < 0) break; continue; }
     const end = wordEnd(b, i); const word = end - i === 2 && c === 0x42 && b[i + 1] === 0x49; i = end;
     if (!word) continue;
-    const h = readHead(b, i); if (!h) continue;
-    await pace();
+    const h = await readHead(b, i, pace); if (!h) continue;
     const at = await bordersOf(b, h, pace); i = at.next;
     const p = packingOfNames(h.filters);
     if (!h.sure || !p?.picture) continue;
@@ -148,8 +151,8 @@ export async function inlineDetails(b: Uint8Array, charge: (n: number) => void, 
     return s.value === null ? hasDetailWords(await latin1(inner, pace)) : s.value === 'crowded' || s.value.cuts.some((cut) => isHiddenCut(inner, cut));
   };
   for (const m of text.matchAll(/BI(?=[\s\0/%])/g)) {
-    await pace();
-    const h = readHead(b, m.index + 2); if (!h) continue;
+    const h = await readHead(b, m.index + 2, pace); if (!h) continue;
+    if (h.endless) return true;
     if (!h.sure && h.filters.includes('LZWDecode')) return true; // LZW has a parameter that changes how it is read
     if (await look(h.filters, h.data)) return true;
   }

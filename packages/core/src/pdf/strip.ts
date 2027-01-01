@@ -3,12 +3,12 @@
 // allow-list of keys; drop /Metadata and the other action keys from every object that is left; sweep every object that is no longer reachable; save in full; then verify, with three
 // independent checks, that nothing is left (names.ts says where a name counts). Nothing in a result carries text of the file.
 // Before the save, the pictures of the kept pages lose their EXIF, XMP, IPTC and comments (pictures.ts), also those drawn inside the content (inline-pictures.ts), with their pixels as they were.
-import { PDFArray, PDFDict, PDFDocument, PDFName, PDFNumber, PDFObjectCopier, PDFPage, PDFRawStream, PDFRef, PDFStream, type PDFObject } from '@cantoo/pdf-lib';
+import { PDFArray, PDFDict, PDFDocument, PDFInvalidObject, PDFName, PDFNumber, PDFObjectCopier, PDFPage, PDFRawStream, PDFRef, PDFStream, type PDFObject } from '@cantoo/pdf-lib';
 import { Unzlib } from 'fflate';
 import { INFLATE_STEP, deflate, packingOf, predicted, setPacking, unpack } from './filters.ts';
 import { cleanInlinePictures, inlineDetails } from './inline-pictures.ts';
 import { DEFAULT_LIMITS, type Limits } from './limits.ts';
-import { FORBIDDEN_SET, activeInContent, activeInData, activeInObjects, activeInStoredContent, activeInUnknown, activeInUnpacked, pixelsFit } from './names.ts';
+import { FORBIDDEN_SET, activeInContent, activeInData, activeInObjects, activeInStoredContent, activeInUnknown, activeInUnpacked, objectMarks, pixelsFit } from './names.ts';
 import { latin1, latin1Sync, makePace, type Pace, type StripPace } from './pace.ts';
 import { cleanPicture, hasDetailSegment, hasDetailWords, isJp2, isJpxCodestream, join } from './pictures.ts';
 
@@ -80,12 +80,14 @@ function kindOf(doc: PDFDocument, before: string, size: number, content: Set<PDF
   return (p.picture === null ? pixelsFit(s.dict, size) : p.picture === 'jpx' ? isJp2(b) || isJpxCodestream(b) : latin1Sync(b.subarray(0, 1024)).includes('\xff\xd8\xff')) ? 'data' : 'unknown';
 }
 /** Is a forbidden name, or a picture's EXIF, XMP or IPTC block, in the file outside its streams, in each stream as it is, or in each stream inflated (one budget for everything inflated; over it is a refusal)? Nothing is
- *  kept: each piece is searched when it is met, in the way that its kind asks for (names.ts). Content is opened and read by `contentLeft`. */
-async function scanFile(bytes: Uint8Array, doc: PDFDocument, content: Set<PDFStream>, cap: number, tick: () => void, pace: Pace): Promise<boolean> {
-  const text = await latin1(bytes, pace); let last = 0; let inflated = 0; let found = false;
+ *  kept: each piece is searched when it is met, in the way that its kind asks for (names.ts). Content is opened and read by `contentLeft`. `objects`: how many objects were written. Outside the streams there is one `n g obj` for
+ *  each, one header, one `trailer` and one `startxref`; anything else there is a file inside the file. */
+async function scanFile(bytes: Uint8Array, doc: PDFDocument, objects: number, content: Set<PDFStream>, cap: number, tick: () => void, pace: Pace): Promise<boolean> {
+  const text = await latin1(bytes, pace); let last = 0; let inflated = 0; let found = false; let marks = 0; const written = objects + 3;
   await eachStream(text, pace, tick, async (_at, start, end) => {
     const before = text.slice(last, start); last = end;
     const own = text.slice(start, end); const kind = kindOf(doc, before, end - start - 1, content); // the writer puts one line end after the data
+    marks += await objectMarks(before, pace, written);
     found = (await activeInObjects(before, pace)) || (await (kind === 'content' ? activeInStoredContent : kind === 'data' ? activeInData : activeInUnknown)(own, pace)) || hasDetailSegment(own) || found;
     if (kind === 'content') return; // `contentLeft` opens it, with every filter it has
     const chunks: Uint8Array[] = [];
@@ -95,7 +97,8 @@ async function scanFile(bytes: Uint8Array, doc: PDFDocument, content: Set<PDFStr
       found = (await activeInUnpacked(open, pace)) || hasDetailSegment(open) || found;
     }
   });
-  return (await activeInObjects(text.slice(last), pace)) || found;
+  marks += await objectMarks(text.slice(last), pace, written);
+  return (await activeInObjects(text.slice(last), pace)) || marks !== written || found;
 }
 /** Before the source is parsed: the object streams (/ObjStm) are inflated within the budget, so one that inflates without end is refused instead of loaded (a bomb in the parser itself). */
 async function objectStreamBudget(text: string, bytes: Uint8Array, cap: number, tick: () => void, pace: Pace): Promise<void> {
@@ -238,6 +241,7 @@ export async function stripActiveContent(input: Uint8Array, opts: StripOptions):
     // drop the action and metadata keys from every object that stays, then sweep what is not reachable
     const content = new Set(contentOfPages(out).flat());
     const reached = await walk(out, true, (o) => {
+      if (o instanceof PDFInvalidObject) refuse(); // the library could not read this object and would write its bytes as they are, unseen: nobody knows what a reader makes of them
       const d = o instanceof PDFStream ? o.dict : o instanceof PDFDict ? o : null;
       if (d) for (const key of [...d.keys()]) if (STRIP_KEYS.has(key.decodeText())) d.delete(key);
       if (o instanceof PDFStream) {
@@ -257,12 +261,12 @@ export async function stripActiveContent(input: Uint8Array, opts: StripOptions):
     // verification, three independent checks (ADR-010 step 6): the parsed graph, the raw and inflated bytes, and the engine's own view
     let bad = false; const check = await PDFDocument.load(bytes, { updateMetadata: false }); const drawn = new Set<PDFStream>();
     await walk(check, false, (o) => {
-      collectContent(o, drawn);
+      collectContent(o, drawn); if (o instanceof PDFInvalidObject) bad = true;
       if (o instanceof PDFName) { if (FORBIDDEN_SET.has(o.decodeText())) bad = true; return; }
       const d = o instanceof PDFStream ? o.dict : o instanceof PDFDict ? o : null;
       if (d) for (const key of d.keys()) if (FORBIDDEN_SET.has(key.decodeText())) bad = true;
     }, pace);
-    bad = bad || await scanFile(bytes, check, new Set([...drawn, ...contentOfPages(check).flat()]), limits.maxInflatedBytes, tick, pace) || await contentLeft(check, drawn, budget(), pace);
+    bad = bad || await scanFile(bytes, check, out.context.enumerateIndirectObjects().length, new Set([...drawn, ...contentOfPages(check).flat()]), limits.maxInflatedBytes, tick, pace) || await contentLeft(check, drawn, budget(), pace);
     if (bad) throw new Refuse('verification_failed');
     tick();
     let after: Inspected;
