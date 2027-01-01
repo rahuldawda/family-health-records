@@ -291,7 +291,7 @@ a.btn-link { display: flex; align-items: center; justify-content: center; text-d
   .has-nav .side-toggle .side-words { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .has-nav .side-icon { width: auto; }
   .has-nav .side-account { border: 0; }
-  .has-nav .side-panel { inset-inline-start: 0; padding: var(--space-1); border: 0; border-radius: var(--radius-control); background: var(--color-surface-container); box-shadow: var(--shadow-float); }
+  .has-nav .side-panel { inset-block-end: 100%; inset-inline-start: 0; padding: var(--space-1); border: 0; border-radius: var(--radius-control); background: var(--color-surface-container); box-shadow: var(--shadow-float); }
   .has-nav .side-panel .side-panel-name { font-weight: 500; }
   .has-nav .side-panel-row { min-height: max(40px, 2.5rem); border: 0; border-radius: 6px; color: var(--color-ink); }
   .has-nav .side-panel .side-panel-email { margin-block-end: var(--space-1); padding-block-end: var(--space-2); border-block-end: 1px solid var(--color-line); }

@@ -47,7 +47,6 @@ export function InviteProblemScreen({ kind, onBack }: { kind: ProblemKind; onBac
     <Outside card={false}>
       <div data-testid="invite-problem">
         {/* "already a member" is not a failure: it can arrive right after set-up (design section 171) */}
-        {kind === 'member' ? null : <Icon name="circle-alert" />}
         <PageTitle className={kind === 'member' ? 'look-line look-line--small' : 'look-line look-line--small page-title-error'}>{title}</PageTitle>
         <p>{kind === 'member' ? t('signin.problem.memberNote') : t('signin.problem.ask')}</p>
         {kind === 'used' ? <p data-testid="invite-problem-joined">{t('signin.problem.usedJoined')}</p> : null}

@@ -30,7 +30,7 @@ describe('STORY-133 before signing in (web)', () => {
   });
   it('STORY-133 AC13 an invite that cannot be used is a page to read, with no card', () => {
     const html = draw(<InviteProblemScreen kind="expired" onBack={noop} />);
-    expect(html).not.toContain('look-blank'); expect(html).toMatch(/<svg[^>]*look-icon[\s\S]*page-title-error"/);
+    expect(html).not.toContain('look-blank'); expect(html).toMatch(/<h1[^>]*page-title-error"/);
     expect(draw(<InviteProblemScreen kind="member" onBack={noop} />)).not.toContain('page-title-error');
   });
 });
