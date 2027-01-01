@@ -1,7 +1,7 @@
 -- STORY-125, ADR-014 part 3: one call that answers many waiting values of ONE report. Forward-only: one function added, nothing else changes.
 -- Every row is its own save, with the rules of the single call: the same guard, rights, history, activity entries and hourly limit, and the version the person saw. A row that is refused is undone
 -- alone and the others stay saved; the answer says for each row whether it was saved. All-or-nothing was refused: one row that somebody else answered would undo the person's other 92.
--- Limits: at most 100 rows a call (the longest real report so far has about 118, which the app sends as two calls; a call stays far below the server's 8 s limit, and a lost answer leaves at most 100 rows to ask about), and every row
+-- Limits: at most 100 rows a call (a long report has more, which the app sends as several calls; a call stays far below the server's 8 s limit, and a lost answer leaves at most 100 rows to ask about), and every row
 -- that is saved is one of the 600 edits an hour. When that is used up, the rows after it are answered `rate_limited` without a try.
 -- An answer that was lost can be sent again as it was: a row this person already saved with the same content says so (ok) and is not saved twice.
 create function public.answer_readings(p_document_id uuid, p_answers jsonb)

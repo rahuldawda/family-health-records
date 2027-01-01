@@ -137,7 +137,7 @@ Two samples in one place, and "other fluid", are unclear.
 - **Unclear joins nothing.** Such a value is a trend of its own until its name says the sample. The screen asks for it (`askSample`).
 - **Blood, none and null count as one.** Most papers print no sample for blood, so a stricter rule would cut ordinary trends in two. The cost: a urine value saved from a row that was read before this release counts as blood unless the name says urine; the screen asks for those too (null).
 - A value typed by hand takes the sample of the rows the app read on the same page: two samples there, or none read there in a report that has another sample than blood, is unclear.
-- It never chooses a test of the list, and holds no value back: **it costs no waiting row**. On the real report: 86 blood, 6 urine, 1 none, 0 unclear of 93 rows.
+- It never chooses a test of the list, and holds no value back: **it costs no waiting row**.
 - Words in another script, and a name such as "24 h calcium", do not say a sample; then the heading decides.
 
 ## Order of the release
