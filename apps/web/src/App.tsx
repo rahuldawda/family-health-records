@@ -41,6 +41,7 @@ import { EmergencyFlow } from './emergency/EmergencyFlow.tsx';
 import { DisclaimerFooter } from './DisclaimerFooter.tsx';
 import { AboutScreen } from './disclaimer/index.ts';
 import { DisclaimerStep } from './disclaimer/index.ts';
+import { Disclaimer } from './look/Disclaimer.tsx';
 import { LICENCES } from './disclaimer/licences.generated.ts';
 import { emergencyIdOf, navigate, personIdOf, reportIdOf, reportPageOf, hasInAppHistory, useRoute } from './router.ts';
 import { ReportHost } from './reports/ReportHost.tsx';
@@ -566,7 +567,7 @@ export function App({ s }: { s: Services }) {
   }
   if (route === 'exportMine') return beside(<ExportPage s={s} scope="mine" />);
   if (route === 'exportFamily') return beside(<ExportPage s={s} scope="family" />);
-  return <UploadHost api={s.family} token={getToken} online={online} look="standard" onBusy={setUploading}>{(entry, answered) => <AppNav account={account} route={route} online={online}>{withSummary(<HomeScreen choice={choice} token={getToken} family={s.family} online={online} onOpenEmergency={openEmergency} upload={entry} uploadAnswered={answered} footer={<DisclaimerFooter />} />)}</AppNav>}</UploadHost>;
+  return <UploadHost api={s.family} token={getToken} online={online} look="standard" line={laptop} onBusy={setUploading}>{(entry, answered) => <AppNav account={account} route={route} online={online}>{withSummary(<HomeScreen laptop={laptop} choice={choice} token={getToken} family={s.family} online={online} onOpenEmergency={openEmergency} upload={entry} uploadAnswered={answered} footer={laptop ? <Disclaimer /> : <DisclaimerFooter />} />)}</AppNav>}</UploadHost>;
 }
 
 function FamilyLoadFailed() {

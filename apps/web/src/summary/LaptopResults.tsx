@@ -1,0 +1,164 @@
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useTranslation } from 'react-i18next';
+import { buildSeries, cardLabel, grouped, homeGroups, lineRowOf, newerSentence, rangeLine, type ChartRow, type HomeRow, type Summary } from '@fhr/core';
+import { RangeLine } from '../RangeLine.tsx';
+import { wholeUnits } from '../Units.tsx';
+import { AboutBars } from '../look/AboutBars.tsx';
+import { Icon } from '../look/Icon.tsx';
+import { LookChart } from '../look/LookChart.tsx';
+import { Glyph } from '../look/Mark.tsx';
+import { useRangeWords } from '../look/range-words.ts';
+import { useTextEnv } from './SummaryCard.tsx';
+
+export interface LaptopResultsProps {
+  summary: Summary;
+  rows?: readonly ChartRow[] | undefined;
+  /** What is said where nothing is High or Low. */
+  none: string;
+  onOpen?: ((code: string) => void) | undefined;
+  hrefOf?: ((code: string) => string) | undefined;
+  /** Back from a test's page: that row is chosen and has the focus. */
+  focusCode: string | null;
+}
+
+/**
+ * Home's results on a laptop (STORY-133; components.md sections 3, 5 and 9): what is out of range as a list, the chosen test large beside it, and below them what is in range and what has no status.
+ * A row is chosen by a press or with the arrow keys, which go through all lists; Tab goes to each list once. What a row says is the card's own sentence (core).
+ */
+export function LaptopResults(p: LaptopResultsProps) {
+  const { t } = useTranslation();
+  const env = useTextEnv();
+  const rangeWords = useRangeWords();
+  const g = homeGroups(p.summary);
+  const all = [...g.out, ...g.inRange, ...g.other];
+  const [picked, setPicked] = useState<string | null>(p.focusCode);
+  const root = useRef<HTMLDivElement>(null);
+  const panel = useRef<HTMLElement>(null);
+  const chosen = all.find((r) => r.card.code === picked) ?? all[0];
+  const { focusCode } = p;
+  useEffect(() => { if (focusCode) root.current?.querySelector<HTMLElement>(`[data-testid="summary-card-${CSS.escape(focusCode)}"]`)?.focus(); }, [focusCode]);
+  if (!chosen) return null;
+
+  const rowsOnPage = () => [...(root.current?.querySelectorAll<HTMLElement>('[role="option"]') ?? [])];
+  const onKeyDown = (e: KeyboardEvent<HTMLElement>) => {
+    const list = rowsOnPage();
+    const at = list.indexOf(e.target as HTMLElement);
+    const to = e.key === 'ArrowDown' ? at + 1 : e.key === 'ArrowUp' ? at - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? list.length - 1 : -1;
+    if (at < 0 || !list[to]) return;
+    e.preventDefault();
+    list[to].focus();
+    setPicked(list[to].dataset.code!);
+  };
+  const choose = (code: string) => {
+    setPicked(code);
+    // a low window: the large part may be above what is seen, and a press must show something
+    const r = panel.current?.getBoundingClientRect();
+    if (r && (r.bottom < 120 || r.top > window.innerHeight - 120)) panel.current?.scrollIntoView({ block: 'nearest' });
+  };
+  /** One stop for Tab in each list: the chosen row, else its first. */
+  const option = (r: HomeRow, list: readonly HomeRow[]) => ({
+    role: 'option', 'aria-selected': r === chosen, tabIndex: r === chosen || (!list.includes(chosen) && r === list[0]) ? 0 : -1,
+    'data-testid': `summary-card-${r.card.code}`, 'data-code': r.card.code, 'aria-label': cardLabel(r.card, env), onClick: () => choose(r.card.code),
+  } as const);
+  const notes = (r: HomeRow, date = true) => (
+    <>
+      {date && r.older ? <> <span className="look-note" data-testid={`summary-date-${r.card.code}`}>{t('look.older', { date: env.formatDate(r.date) })}</span></> : null}
+      {r.card.unverified ? <> <span className="look-note look-note--ink2" data-testid={`summary-unverified-${r.card.code}`}>{t('status.unverified')}</span></> : null}
+      {r.card.sourceDeleted ? <> <span className="look-note look-note--ink2" data-testid={`summary-deleted-${r.card.code}`}>{t('status.sourceDeleted')}</span></> : null}
+    </>
+  );
+  const word = (r: HomeRow) => (r.card.status === 'high' ? t('status.high') : t('status.low'));
+  const bar = (r: HomeRow, look: 'table' | 'small') => { const line = lineRowOf(r.card); return line ? <RangeLine {...line} look={look} unverified={r.card.unverified} width={look === 'table' ? 196 : 80} testId={`summary-rangeline-${r.card.code}`} /> : null; };
+  const value = (r: HomeRow) => grouped(r.card.valueText);
+
+  const small = (r: HomeRow, list: readonly HomeRow[]) => (
+    <div key={r.card.code} className="look-row look-small" {...option(r, list)}>
+      <span className="look-small__name"><span data-testid={`summary-name-${r.card.code}`}>{r.shortName}</span>{notes(r, false)}</span>
+      <span data-testid={`summary-value-${r.card.code}`}>{value(r)}</span>
+      <span className="look-unit" data-testid={`summary-unit-${r.card.code}`}>{wholeUnits(r.card.unit)}</span>
+      <span className="look-small__bar">{bar(r, 'small')}<span className="look-tip">{rangeWords(r.card)}</span></span>
+    </div>
+  );
+  const inRangeNow = g.inRange.filter((r) => !r.older);
+  // each older day has its own line, so that no date is left to guess
+  const olderDays = [...new Set(g.inRange.filter((r) => r.older).map((r) => r.date))];
+  const why = (r: HomeRow) => (r.reason === 'unclear' ? t('look.notSure') : r.reason === 'printed_words' ? rangeWords(r.card) : t('look.noRange'));
+
+  const c = chosen.card;
+  const points = p.rows ? (buildSeries(p.rows.filter((r) => r.marker_code === c.code))[0]?.points ?? []) : [];
+  const title = <>{chosen.shortName}{p.onOpen && !c.noTrend ? <Icon name="chevron-right" small /> : null}</>;
+  const converted = c.printedRange || c.rangeText ? rangeLine(c, env) : null;
+  const newer = newerSentence(c, env);
+
+  return (
+    <div ref={root} className="look-results" onKeyDown={onKeyDown}>
+      <div className="look-split">
+        <section aria-labelledby="summary-out-title" data-testid="summary-out">
+          <h2 className="look-heading" id="summary-out-title" data-testid="summary-out-title">{t('summary.outTitle')}<AboutBars /></h2>
+          {g.out.length === 0 ? <p className="look-none" data-testid="summary-out-none">{p.none}</p> : (
+            <div role="listbox" aria-labelledby="summary-out-title">
+              {g.out.map((r) => (
+                <div key={r.card.code} className="look-row look-out" {...option(r, g.out)}>
+                  <span className="look-out__name"><span data-testid={`summary-name-${r.card.code}`}>{r.shortName}</span>{notes(r)}</span>
+                  <span className="look-out__value" data-testid={`summary-value-${r.card.code}`}>{value(r)}</span>
+                  <span className="look-unit" data-testid={`summary-unit-${r.card.code}`}>{wholeUnits(r.card.unit)}</span>
+                  <span className="look-out__bar">{bar(r, 'table')}</span>
+                  <span className="look-out__range" data-testid={`summary-range-${r.card.code}`}>{rangeWords(r.card)}</span>
+                  <span className={`look-out__status look-status--${r.card.status}`} data-testid={`summary-status-${r.card.code}`}>{word(r)}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+        <article ref={panel} className="look-surface look-panel" aria-labelledby="look-panel-title" data-testid="summary-panel">
+          <h3 id="look-panel-title">{p.onOpen && !c.noTrend ? <a className="look-panel__name" href={p.hrefOf?.(c.code) ?? '/trends'} data-testid="summary-panel-open" onClick={(e) => { e.preventDefault(); p.onOpen!(c.code); }}>{title}</a> : <span className="look-panel__name">{title}</span>}</h3>
+          <p className="look-panel__value"><span className="look-hero" data-testid="summary-panel-value">{value(chosen)}</span> <span className="look-panel__unit">{wholeUnits(c.unit)}</span></p>
+          <p className="look-panel__line">
+            {chosen.reason === null ? <span className={`look-mark look-status--${c.status}`}><Glyph status={c.status} hollow={c.unverified} />{c.status === 'in_range' ? t('status.inRange') : word(chosen)}</span> : <span>{why(chosen)}</span>}
+            {chosen.reason === 'printed_words' ? null : <span>{rangeWords(c)}</span>}
+            {c.unverified ? <span>{t('status.unverified')}</span> : null}
+            {c.sourceDeleted ? <span>{t('status.sourceDeleted')}</span> : null}
+            <span className="look-panel__date">{env.formatDate(c.date)}</span>
+          </p>
+          {c.reportedText !== null ? <p className="look-panel__more" data-testid="summary-panel-reported">{wholeUnits(t('summary.reportedAs', { value: c.reportedText, unit: c.reportedUnit ?? '' }))}</p> : null}
+          {converted ? <p className="look-panel__more">{wholeUnits(converted)}</p> : null}
+          {newer ? <p className="look-panel__more" data-testid={`summary-newer-${c.code}`}>{wholeUnits(newer)}</p> : null}
+          {points.length > 0 ? <LookChart name={c.name} points={points} testId="summary-panel-chart" /> : null}
+        </article>
+      </div>
+      {g.inRange.length + g.other.length > 0 ? (
+        <div className="look-rest">
+          {g.inRange.length > 0 ? <h2 className="look-heading" id="summary-latest-title" data-testid="summary-latest-title">{t('look.inRange')}</h2> : null}
+          <div className="look-columns">
+            {g.inRange.length > 0 ? (
+              <div role="listbox" aria-labelledby="summary-latest-title" data-testid="summary-latest">
+                {inRangeNow.map((r) => small(r, g.inRange))}
+                {olderDays.map((d) => (
+                  <div key={d} role="group" aria-label={t('look.older', { date: env.formatDate(d) })}>
+                    <div className="look-sub" aria-hidden="true">{t('look.older', { date: env.formatDate(d) })}</div>
+                    {g.inRange.filter((r) => r.older && r.date === d).map((r) => small(r, g.inRange))}
+                  </div>
+                ))}
+              </div>
+            ) : null}
+            {g.other.length > 0 ? (
+              <section aria-labelledby="summary-other-title" data-testid="summary-other">
+                <h2 className="look-heading look-heading--in" id="summary-other-title">{t('look.other')}</h2>
+                <div role="listbox" aria-labelledby="summary-other-title">
+                  {g.other.map((r) => (
+                    <div key={r.card.code} className="look-row look-small look-small--other" {...option(r, g.other)}>
+                      <span className="look-small__name"><span data-testid={`summary-name-${r.card.code}`}>{r.shortName}</span>{notes(r)}</span>
+                      <span data-testid={`summary-value-${r.card.code}`}>{value(r)}</span>
+                      <span className="look-unit" data-testid={`summary-unit-${r.card.code}`}>{wholeUnits(r.card.unit)}</span>
+                      <span className="look-small__why" data-testid={`summary-status-${r.card.code}`}>{why(r)}</span>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}

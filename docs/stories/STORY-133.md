@@ -1,0 +1,25 @@
+# STORY-133: The website in the new look
+
+- **Role:** a family member who reads results on a laptop, or on a phone's browser.
+- **Goal:** the whole website in the look the owner chose on 1 January 2027.
+- **Reason:** STORY-132 brought its colours, type and fonts; the pages themselves were still the old ones.
+- **Linked:** REQ-015 to REQ-019, REQ-027; `docs/design/look/components.md` (the written design); STORY-121 (the sidebar), STORY-128 (the full width), STORY-130 (the bar), STORY-132 (the tokens).
+- **Slice:** 5 (before the first family build). **Release:** v1. Web only.
+- **Size:** several commits, in this order: sidebar; Home; emergency card; sign-in and invite; the other pages; phone width.
+
+## Acceptance criteria
+Tests: core = `packages/core/test/STORY-133.home-groups.test.ts`; web = `apps/web/test/STORY-133.home-laptop.test.tsx`; browser = `e2e/web/STORY-133-new-look.spec.ts`.
+"A laptop" is a window of 48 rem or more in the Standard look that is not a phone held sideways (STORY-128).
+
+1. **Three groups. Given** Home on a laptop, **then** the results stand under "Out of range", "In range" and "No range or not sure", each result in exactly one, all of them at once. The newest report comes first; nothing is ranked. *(core; web; browser)*
+2. **A row** says the short name, the number, the unit, the bar, the range and, out of range, High or Low. A result that is not from the newest report says "Older" and its date. One that nobody has checked says "Unverified", and its mark is hollow. One without a status says why. A value that waits for its check is not there, only counted in "6 values to check". *(core; web)*
+3. **Screen reader and keyboard. Then** a row is read with the test's full name, the value, the status and the range. Tab goes to each list once; the arrow keys go through all rows, and the row reached is the chosen one. *(web; browser)*
+4. **The chosen test** is large beside the list: number, status, range, date and its results over time. Its name leads to the test's page, and Back returns to the same row. *(web; browser)*
+5. **Nothing out of range, or something Home cannot draw: then** it is said as before, with the words of STORY-028. *(web)*
+6. **The chart. Then** the limits are lines with the range between them; each point has the mark of its own report's status; where an older report printed another range, the grey part changes at that report's date. *(core; browser)*
+7. **The theme** colours the emergency card, the one filled button, a tick and a dot, and nothing else. *(web)*
+8. **Calm** keeps its layout and sizes. *(browser)*
+
+## Notes for the builders
+- The dictionary's order stands in for the order on the page: `chart_values` gives the page of a value but not its place on it. To have the paper's own order, that function needs one more column.
+- In the small sidebar the current page has a heavier line, not only darker ink: colour alone is not enough (WCAG 1.4.1).

@@ -1,10 +1,12 @@
-import { useEffect, useRef, type ChangeEvent } from 'react';
+import { useEffect, useRef, type ChangeEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 export interface UploadDialogProps {
   look?: 'standard' | 'calm';
   onFile: (file: File) => void;
   onClose: () => void;
+  /** The place to drop a file on, where the page has none (on a laptop). */
+  drop?: ReactNode;
 }
 const FILES = 'application/pdf,image/jpeg,image/png,image/webp';
 const PHOTOS = 'image/jpeg,image/png,image/webp';
@@ -28,6 +30,7 @@ export function UploadDialog(p: UploadDialogProps) {
   return (
     <dialog ref={ref} className="upload-dialog" data-testid="upload-dialog" aria-labelledby="upload-dialog-title" onCancel={(e) => { if (e.target !== e.currentTarget) return; /* the file input's own cancel event bubbles up here: only the dialog's Escape closes it */ e.preventDefault(); p.onClose(); }}>
       <h2 id="upload-dialog-title">{t('upload.chooseTitle')}</h2>
+      {p.drop}
       <ul className="upload-rows">
         <li><button type="button" className="upload-row upload-row-main" data-testid="upload-choose-file" autoFocus onClick={() => choose(FILES)}><strong>{t('upload.chooseFile')}</strong><span className="note">{t('upload.chooseHint')}</span></button></li>
         <li><button type="button" className="upload-row" data-testid="upload-choose-photos" onClick={() => choose(PHOTOS)}><strong>{t('upload.choosePhotos')}</strong><span className="note">{t('upload.choosePhotosHint')}</span></button></li>

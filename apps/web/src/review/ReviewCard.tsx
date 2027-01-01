@@ -2,6 +2,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { countCardMayWait, countsSending, log, type FamilyApi, type PersonChoiceController } from '@fhr/core';
 import { useSteady } from '../home/steady.ts';
+import { Icon } from '../look/Icon.tsx';
 import { useOptionalPersonChoice } from '../person/usePersonChoice.ts';
 import { reviewApi } from './api.ts';
 import { setCardShown, useWaitingPanel } from './card-shown.ts';
@@ -14,7 +15,7 @@ const NOTHING = 0;
 const FAILED = -1;
 const parse = (key: string): [string, number] => { const at = key.lastIndexOf('|'); return [key.slice(0, at), Number(key.slice(at + 1))]; };
 /** Home's "Values to check" card (STORY-013 AC8, NAVIGATION 11.4 state 4): shown only when some of the Home person's values wait, some were checked, and the reader may answer for that person. Nothing is drawn until the counts are known. */
-export function ReviewCard(p: { look: 'standard' | 'calm'; choice?: PersonChoiceController; token: () => Promise<string | null>; online: boolean; family?: FamilyApi; /** Told the person whose counts say they have no value at all, else null. */ onEmptyFor?: (personId: string | null) => void; /** STORY-120: told the person whose count has answered or failed, so that Home draws its results together. */ onAnswered?: (personId: string) => void }) {
+export function ReviewCard(p: { look: 'standard' | 'calm'; /** One text button in the page's top line, "6 values to check" (STORY-133, on a laptop). */ line?: boolean; choice?: PersonChoiceController; token: () => Promise<string | null>; online: boolean; family?: FamilyApi; /** Told the person whose counts say they have no value at all, else null. */ onEmptyFor?: (personId: string | null) => void; /** STORY-120: told the person whose count has answered or failed, so that Home draws its results together. */ onAnswered?: (personId: string) => void }) {
   const { t } = useTranslation();
   const pc = useOptionalPersonChoice(p.choice);
   const role = useReviewAccess(p.family, p.token, !!p.family);
@@ -64,11 +65,17 @@ export function ReviewCard(p: { look: 'standard' | 'calm'; choice?: PersonChoice
   const showsFor = drawn > 0 ? drawnFor : null;
   useEffect(() => { setCardShown(showsFor); return () => setCardShown(null); }, [showsFor]);
   if (!personId || drawnFor !== personId || drawn === NOTHING) return null;
+  const tryAgain = () => { if (!busy) { setRetrying(personId); setAgain((n) => n + 1); } };
+  if (p.line) {
+    return drawn === FAILED
+      ? <span className="look-entry" role="alert" data-testid="review-card-error"><span key={times} className="look-note look-note--ink2">{t('common.loadFailed')}</span><button type="button" className="look-button look-button--text" data-testid="review-card-retry" aria-disabled={busy} onClick={tryAgain}>{t('common.tryAgain')}</button></span>
+      : <button type="button" className="look-button look-button--text" data-testid="review-card-check" onClick={() => openValuesToCheck(personId)}><span data-testid="review-card-count">{t('review.card.count', { count: drawn })}</span><Icon name="chevron-right" small /></button>;
+  }
   if (drawn === FAILED) {
     return (
       <section className="review-card" data-testid="review-card" aria-labelledby="review-card-title">
         <h2 id="review-card-title" data-testid="review-card-title">{t('review.card.title')}</h2>
-        <div role="alert" data-testid="review-card-error"><p key={times}>{t('common.loadFailed')}</p><button type="button" className="btn btn-outlined" data-testid="review-card-retry" aria-disabled={busy} onClick={() => { if (!busy) { setRetrying(personId); setAgain((n) => n + 1); } }}>{t('common.tryAgain')}</button></div>
+        <div role="alert" data-testid="review-card-error"><p key={times}>{t('common.loadFailed')}</p><button type="button" className="btn btn-outlined" data-testid="review-card-retry" aria-disabled={busy} onClick={tryAgain}>{t('common.tryAgain')}</button></div>
       </section>
     );
   }

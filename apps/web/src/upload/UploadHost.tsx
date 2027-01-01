@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { loadUploadFamily, uploadPool, DOCUMENT_TYPES, prepareUpload, suggestionsFor, todayInIndia, validateFile, type FamilyApi, type UploadFamily, type ReviewValues, type SuggestionInput, type UploadInput, type UploadOutcome, type UploadPreview, type DuplicateCheck, contentAskOf, initialForm, type ContentAsk, type ContentCheck } from '@fhr/core';
 import { AddReportFab } from '../home/AddReportFab.tsx';
 import { PageTitle } from '../Heading.tsx';
+import { Icon } from '../look/Icon.tsx';
 import { stopEngines } from '../engines/pipeline.ts';
 import { browserPorts, uploadCap } from './ports.ts';
 import { megabytes } from './sizes.ts';
@@ -25,6 +26,8 @@ export interface UploadHostProps {
   token: () => Promise<string | null>;
   online: boolean;
   look?: 'standard' | 'calm';
+  /** On a laptop (STORY-133): the entry is a thin button in the page's top line, and the place to drop a file is in the dialog it opens. */
+  line?: boolean;
   /** Told whether an "Add a report" flow is open, so that nothing is put over it (STORY-110 AC1). */
   onBusy?: (busy: boolean) => void;
   /** The page the flow started from: given the way in (the "Add a report" button and, on a wide screen, the drop zone). While UP-2 to UP-9 are open it is not drawn. */
@@ -38,8 +41,9 @@ const e2eSuggesterFails = (): boolean => import.meta.env.VITE_E2E_STANDIN === '1
 const REFUSAL_OF: Record<string, string> = { too_large: 'too_large', unsupported_type: 'unsupported_type', page_too_long: 'unreadable' };
 
 /** The room of the entry (button and, on a wide window, the drop area) with nothing to see, read or press. */
-export function UploadSpace({ look }: { look?: 'standard' | 'calm' }) {
+export function UploadSpace({ look, line = false }: { look?: 'standard' | 'calm'; line?: boolean }) {
   const { t } = useTranslation();
+  if (line) return <span className="look-button look-button--line look-space" data-testid="upload-space" aria-hidden="true"><Icon name="plus" />{t('upload.open')}</span>;
   const calm = look === 'calm';
   return (
     <div className="upload-space" data-testid="upload-space" aria-hidden="true">
@@ -207,19 +211,20 @@ export function UploadHost(p: UploadHostProps) {
   };
 
   // STORY-058: until the first answer the entry's room is kept, empty, so what stands below it (Settings) does not move under a press when it arrives
-  const fab = !asked ? <UploadSpace look={p.look} /> : canAdd ? (
-    <div ref={entry}>
+  const dropzone = (
+    <section className={over ? 'upload-dropzone upload-dropzone--over' : 'upload-dropzone'} data-testid="upload-dropzone" aria-label={t('upload.dropRegion')} onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={onDrop}>
+      <p>{t('upload.dropText')}</p>
+      {notice ? <p role="status" className="note">{notice}</p> : null}
+    </section>
+  );
+  const fab = !asked ? <UploadSpace look={p.look} line={p.line} /> : canAdd ? (
+    <div ref={entry} className={p.line ? 'look-entry' : undefined}>
       {skipped ? <p role="status" className="note" data-testid="upload-skipped">{t('upload.repeat.skipped')}</p> : null}
       {mayBeSaved ? <p role="status" className="note" data-testid="upload-dropped-unsure">{t('upload.droppedUnsure')}</p> : null}
-      <AddReportFab canAdd onOpen={() => { setMayBeSaved(false); setNotSaved(false); cancelled.current = false; setPhase({ k: 'dialog' }); }} look={p.look} />
+      <AddReportFab canAdd onOpen={() => { setMayBeSaved(false); setNotSaved(false); cancelled.current = false; setPhase({ k: 'dialog' }); }} look={p.look} line={p.line} />
       {notSaved ? <NotSavedNote onDismiss={() => setNotSaved(false)} /> : null}
-      {!calm ? (
-        <section className={over ? 'upload-dropzone upload-dropzone--over' : 'upload-dropzone'} data-testid="upload-dropzone" aria-label={t('upload.dropRegion')} onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={onDrop}>
-          <p>{t('upload.dropText')}</p>
-          {notice ? <p role="status" className="note">{notice}</p> : null}
-        </section>
-      ) : null}
-      {phase.k === 'dialog' ? <UploadDialog look={p.look} onFile={picked} onClose={back} /> : null}
+      {!calm && !p.line ? dropzone : null}
+      {phase.k === 'dialog' ? <UploadDialog look={p.look} onFile={picked} onClose={back} drop={p.line ? dropzone : null} /> : null}
     </div>
   ) : null;
 

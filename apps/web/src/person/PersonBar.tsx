@@ -11,7 +11,7 @@ export type PersonTab = 'home' | 'reports' | 'trends';
  * choice have loaded and at least two people can be chosen (no flash of the wrong name). Until then, and when there is only one person, its room stays empty, so nothing under
  * it moves while someone is pressing it. Reports offers "Everyone" when `everyone` is set (S5-B9 mounts it).
  */
-export function PersonBar({ choice, tab, online = true, everyone = false, part = 'both' }: { choice: PersonChoiceController; tab: PersonTab; online?: boolean; everyone?: boolean; /** Calm keeps only the button in the fixed top bar; the "not saved" line and the "gone" message go at the top of the content. */ part?: 'button' | 'notices' | 'both' }) {
+export function PersonBar({ choice, tab, online = true, everyone = false, part = 'both', title = false }: { /** The button is the page's title: the name alone, large (STORY-133). */ title?: boolean; choice: PersonChoiceController; tab: PersonTab; online?: boolean; everyone?: boolean; /** Calm keeps only the button in the fixed top bar; the "not saved" line and the "gone" message go at the top of the content. */ part?: 'button' | 'notices' | 'both' }) {
   const st = usePersonChoice(choice);
   const [open, setOpen] = useState(false);
   // The live region is mounted before the people have loaded and stays mounted, so the message is inserted into an existing region and announced.
@@ -29,7 +29,7 @@ export function PersonBar({ choice, tab, online = true, everyone = false, part =
   const showEveryone = everyone && tab === 'reports' && choosablePeople(st.people).length >= 2;
   const button = hasButton ? (
     <>
-      <WhoseButton name={name?.name ?? ''} isYou={name?.isYou} everyone={r.everyone} expanded={open} onOpen={() => { setOpen(true); void choice.refreshPeople(); }} />
+      <WhoseButton name={name?.name ?? ''} isYou={name?.isYou} everyone={r.everyone} title={title} expanded={open} onOpen={() => { setOpen(true); void choice.refreshPeople(); }} />
       {open ? (
         <PersonSheet
           people={st.people} selectedId={r.personId} everyone={r.everyone} showEveryone={showEveryone} offline={!online}
@@ -39,7 +39,8 @@ export function PersonBar({ choice, tab, online = true, everyone = false, part =
         />
       ) : null}
     </>
-  ) : <span className="btn btn-outlined whose-button whose-space" data-testid="whose-space" aria-hidden="true" />;
+  ) : title ? (name ? <span className="look-title" data-testid="whose-only">{name.name}</span> : <span className="look-title look-title--space" data-testid="whose-space" aria-hidden="true" />)
+    : <span className="btn btn-outlined whose-button whose-space" data-testid="whose-space" aria-hidden="true" />;
   return part === 'button' ? button : <div className="whose-bar">{button}{notices}</div>;
 }
 

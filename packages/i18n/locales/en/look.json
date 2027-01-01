@@ -7,6 +7,8 @@
     "noRange": "No range on report",
     "notSure": "Not sure, see the report",
     "about": "About the bars",
+    "disclaimer": "Not a medical device. Numbers can be wrong. Always consult a doctor.",
+    "readMore": "Read more",
     "bars": "The grey part is the range on the report. A double arrow means further out than the bar can show. The bar does not show how serious a result is. Don't compare bars of different tests.",
     "range": {
       "between": "{{low}} to {{high}}",

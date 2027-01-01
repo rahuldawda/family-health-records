@@ -2,11 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import { RANGE_LINE_SIZES, hasRangeLine, rangeLineLayout, rangeLineLimits, rangeLineShapes, type RangeLineRow, type RangeLineSize } from '@fhr/core';
 import { type, typeCalm } from '@fhr/ui';
 
-/** `standard` is a card on its own, `table` a row of 28 px with the range text beside the bar, `calm` Calm at every width. */
-export type RangeLineLook = 'standard' | 'calm' | 'table';
+/** `standard` is a card on its own, `table` a row with the range text beside the bar, `small` a result in range on Home (its range is the tip), `calm` Calm at every width. */
+export type RangeLineLook = 'standard' | 'calm' | 'table' | 'small';
 export type RangeLineProps = RangeLineRow & { unverified?: boolean; look?: RangeLineLook; width?: number; testId?: string };
 
-const SIZE: Record<RangeLineLook, RangeLineSize> = { standard: 'card', calm: 'calm', table: 'table' };
+const SIZE: Record<RangeLineLook, RangeLineSize> = { standard: 'card', calm: 'calm', table: 'table', small: 'small' };
 
 /**
  * A value against its own report's range (STORY-130, tokens.md 4.3). It adds nothing the words do not say, so it is hidden from screen readers and is not a target.
@@ -24,7 +24,7 @@ function Line(p: RangeLineProps) {
   // null only where there is no room for a bar: the box stays, so that it is measured again
   const at = rangeLineLayout(p, width, size);
   const shapes = at ? rangeLineShapes(at, width, size, p.status, p.unverified) : null;
-  const limits = at && look !== 'table' ? rangeLineLimits(p, at, width, fontSize) : [];
+  const limits = at && (look === 'standard' || look === 'calm') ? rangeLineLimits(p, at, width, fontSize) : [];
   const id = (part: string) => (p.testId ? `${p.testId}-${part}` : undefined);
   return (
     <span ref={ref} className={`range-line range-line--${look}`} aria-hidden="true">
