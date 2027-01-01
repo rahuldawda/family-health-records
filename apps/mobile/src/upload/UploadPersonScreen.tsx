@@ -4,7 +4,7 @@ import { Text } from '../text.tsx';
 import { useTranslation } from 'react-i18next';
 import { space } from '@fhr/ui';
 import { UploadFrame } from './frame.tsx';
-import { Body, Button, Title, useColors, useScale, type Scale } from '../kit.tsx';
+import { Avatar, ChoiceMark, Body, Button, Title, useColors, useScale, type Scale } from '../kit.tsx';
 import { disabledBox } from '../disabled-look.ts';
 import { stillPress } from '../still-press.ts';
 import { useRegular, useRadius } from '../regular-sizes.tsx';
@@ -19,6 +19,19 @@ export function PersonRow({ person, chosen, off, reason, onChoose }: { person: U
   const sc = useScale();
   const reg = useRegular(sc.calm);
   const you = person.isYou ? t('family.list.you') : null;
+  if (sc.look) return (
+    <Pressable
+      accessibilityRole="radio" accessibilityLabel={[person.name, you, reason].filter(Boolean).join(' ')} accessibilityState={{ checked: chosen, disabled: off }} testID={`upload-person-${person.id}`} {...stillPress(off ? undefined : onChoose)}
+      style={{ minHeight: 64, flexDirection: 'row', alignItems: 'center', paddingVertical: space[2] }}
+    >
+      <Avatar name={person.name} />
+      <View style={{ flexGrow: 1, flexShrink: 1 }}>
+        <Text style={{ ...sc.body, color: off ? c.ink3 : c.ink }}>{person.name}{you ? <Text style={{ color: c.ink3 }}>{` ${you}`}</Text> : null}</Text>
+        {reason ? <Text style={{ ...sc.small, color: c.ink2 }}>{reason}</Text> : null}
+      </View>
+      <View style={{ marginLeft: space[3] }}><ChoiceMark on={chosen} round last off={off} /></View>
+    </Pressable>
+  );
   return (
     <Pressable
       accessibilityRole="radio" accessibilityLabel={[person.name, you, reason].filter(Boolean).join(' ')} accessibilityState={{ checked: chosen, disabled: off }} testID={`upload-person-${person.id}`} {...stillPress(off ? undefined : onChoose)}

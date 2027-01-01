@@ -10,6 +10,8 @@ import { notePress, stillPress, swiped } from '../still-press.ts';
 import { ScrollOverField } from '../scroll-over-field.ts';
 import { RoomyText } from '../text-scale.tsx';
 import { regularSizes, useRadius } from '../regular-sizes.tsx';
+import { useLook } from '../look.ts';
+import { fieldLabel, flatRow } from '../look-forms.ts';
 
 /** The server's limits (security review of S5-B2): names and relationships 100 characters, a phone 20, 30 items to a list, each 200 characters. */
 export const EC_LIMITS = { text: 100, phone: 20, items: LIST_MAX_ITEMS, item: 200 } as const;
@@ -115,7 +117,8 @@ export function EditEmergencyCard(p: EditEmergencyCardProps) {
   const label = { color: c.onSurface, fontSize: reg.type.label.size, lineHeight: reg.type.label.lineHeight, fontWeight: '500', marginTop: space[4], marginBottom: space[1] } as const;
   const note = { color: c.onSurfaceVariant, fontSize: reg.type.body.size, lineHeight: reg.type.body.lineHeight, marginBottom: space[2] } as const;
   const err = { color: c.error, fontSize: reg.type.body.size, lineHeight: reg.type.body.lineHeight, marginBottom: space[2] } as const;
-  const button = (primary: boolean) => ({ minHeight: reg.main, justifyContent: 'center', alignItems: 'center', borderRadius: radius.lg, borderWidth: 1.5, borderColor: primary ? c.primary : c.outline, backgroundColor: primary ? c.accent : 'transparent', paddingHorizontal: space[5], marginTop: space[3] }) as const;
+  const look = useLook() && p.calm !== true;
+  const button = (primary: boolean) => ({ minHeight: reg.main, justifyContent: 'center', alignItems: 'center', borderRadius: radius.lg, borderWidth: look ? 0 : 1.5, borderColor: primary ? c.primary : c.outline, backgroundColor: primary ? c.accent : look ? c.hover : 'transparent', paddingHorizontal: space[5], marginTop: space[3] }) as const;
   const buttonText = (primary: boolean) => ({ color: primary ? c.onAccent : c.primary, fontSize: reg.type.label.size, lineHeight: reg.type.label.lineHeight, fontWeight: '500', textAlign: 'center' }) as const;
   const input = { minHeight: reg.main, fontSize: reg.type.body.size, color: c.onSurface, borderWidth: 1, borderColor: c.outline, borderRadius: radius.lg, backgroundColor: c.surfaceContainer, paddingHorizontal: space[3] } as const;
   const small = { minHeight: size.target, justifyContent: 'center', paddingHorizontal: space[3] } as const;
@@ -216,15 +219,18 @@ export function EditEmergencyCard(p: EditEmergencyCardProps) {
         {p.changed ? notice(p.changed) : null}
         <Text testID="ec-label-blood-group" ref={ref('ec-label-blood-group')} accessibilityRole="header" style={label}>{t('emergency.bloodGroup')}</Text>
         {p.errors?.bloodGroup ? <Text testID="ec-error-blood-group" ref={ref('ec-error-blood-group')} style={err}>{t('emergency.errorBloodGroup')}</Text> : null}
+        <View style={look ? { flexDirection: 'row', flexWrap: 'wrap' } : null}>
         {[null, ...BLOOD_GROUPS].map((g) => {
           const on = d.bloodGroup === g;
           return (
             <Pressable key={g ?? 'none'} testID={g === null ? 'ec-bg-none' : `ec-bg-option-${g}`} ref={g === null ? ref('ec-bg-none') : undefined} accessibilityRole="radio" accessibilityLabel={g === null ? `${notRecorded}` : t('emergency.bloodGroupOption', { value: g })} accessibilityState={{ selected: on }} {...stillPress(() => set({ bloodGroup: g }))}
-              style={{ minHeight: size.target, justifyContent: 'center', paddingHorizontal: space[4], marginBottom: space[1], borderWidth: 2, borderRadius: radius.md, borderColor: on ? c.primary : c.outlineVariant, backgroundColor: on ? c.primaryContainer : 'transparent' }}>
-              <Text style={body}>{g ?? notRecorded}</Text>
+              style={{ minHeight: size.target, justifyContent: 'center', paddingHorizontal: space[4], marginBottom: space[1], borderWidth: 2, borderRadius: radius.md, borderColor: on ? c.primary : c.outlineVariant, backgroundColor: on ? c.primaryContainer : 'transparent', ...(look ? { ...flatRow, width: g === null || g.length > 3 ? '100%' : '50%', flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start' } : null) }}>
+              {look ? <View importantForAccessibility="no" style={{ width: 20, height: 20, marginRight: space[3], borderRadius: 10, borderWidth: on ? 6 : 1, borderColor: on ? c.accent : c.edge, backgroundColor: on ? c.onAccent : 'transparent' }} /> : null}
+              <Text style={look ? { ...body, marginBottom: 0 } : body}>{g ?? notRecorded}</Text>
             </Pressable>
           );
         })}
+        </View>
         {KINDS.map((k) => {
           const full = d[k.key].length >= EC_LIMITS.items;
           return (
@@ -261,15 +267,15 @@ export function EditEmergencyCard(p: EditEmergencyCardProps) {
           );
         })}
         <Text accessibilityRole="header" style={label}>{t('emergency.contactLabel')}</Text>
-        <Text style={label}>{t('emergency.contactName')}</Text>
+        <Text style={look ? fieldLabel(c) : label}>{t('emergency.contactName')}</Text>
         <ScrollOverField>
           <TextInput testID="ec-input-contact-name" maxLength={EC_LIMITS.text} accessibilityLabel={t('emergency.contactName')} autoComplete="off" value={d.contact.name} onChangeText={(v) => setContact({ name: v })} style={input} />
         </ScrollOverField>
-        <Text style={label}>{t('emergency.relationship')}</Text>
+        <Text style={look ? fieldLabel(c) : label}>{t('emergency.relationship')}</Text>
         <ScrollOverField>
           <TextInput testID="ec-input-contact-relationship" maxLength={EC_LIMITS.text} accessibilityLabel={t('emergency.relationship')} autoComplete="off" value={d.contact.relationship} onChangeText={(v) => setContact({ relationship: v })} style={input} />
         </ScrollOverField>
-        <Text testID="ec-label-phone" ref={ref('ec-label-phone')} style={label}>{t('emergency.phone')}</Text>
+        <Text testID="ec-label-phone" ref={ref('ec-label-phone')} style={look ? fieldLabel(c) : label}>{t('emergency.phone')}</Text>
         <ScrollOverField>
           <TextInput testID="ec-input-contact-phone" ref={ref('ec-input-contact-phone')} maxLength={EC_LIMITS.phone} accessibilityLabel={t('emergency.phone')} keyboardType="phone-pad" autoComplete="off" value={d.contact.phone} onChangeText={(v) => setContact({ phone: v })} style={[input, p.errors?.phone ? { borderColor: c.error } : null]} {...invalid} />
         </ScrollOverField>
@@ -277,11 +283,11 @@ export function EditEmergencyCard(p: EditEmergencyCardProps) {
         <Text testID="ec-c7-body" style={body}>{t('emergency.c7Body')}</Text>
         <Text testID="ec-label-told" ref={ref('ec-label-told')} style={label}>{asked}</Text>
         <Pressable testID="ec-told" ref={ref('ec-told')} accessibilityRole="checkbox" accessibilityLabel={t('emergency.told')} accessibilityState={{ checked: d.contact.told }} {...stillPress(() => setContact({ told: !d.contact.told }))}
-          style={{ minHeight: reg.main, flexDirection: 'row', alignItems: 'center', paddingHorizontal: space[3], borderWidth: 2, borderRadius: radius.md, borderColor: d.contact.told ? c.primary : c.outlineVariant }}>
-          <View importantForAccessibility="no" style={{ width: 28, height: 28, marginRight: space[3], borderWidth: 2, borderRadius: radius.xs, borderColor: c.primary, alignItems: 'center', justifyContent: 'center' }}>
-            {d.contact.told ? <Text style={{ color: c.primary, fontSize: reg.type.label.size, fontWeight: '700' }}>{t('common.iconTick')}</Text> : null}
+          style={{ minHeight: reg.main, flexDirection: 'row', alignItems: 'center', paddingHorizontal: space[3], borderWidth: 2, borderRadius: radius.md, borderColor: d.contact.told ? c.primary : c.outlineVariant, ...(look ? flatRow : null) }}>
+          <View importantForAccessibility="no" style={{ width: 28, height: 28, marginRight: space[3], borderWidth: 2, borderRadius: radius.xs, borderColor: c.primary, alignItems: 'center', justifyContent: 'center', ...(look ? { width: 20, height: 20, borderWidth: d.contact.told ? 0 : 1, borderColor: c.edge, backgroundColor: d.contact.told ? c.accent : 'transparent' } : null) }}>
+            {d.contact.told ? <Text style={{ color: look ? c.onAccent : c.primary, fontSize: reg.type.label.size, fontWeight: '700' }}>{t('common.iconTick')}</Text> : null}
           </View>
-          <Text style={body}>{t('emergency.told')}</Text>
+          <Text style={look ? { ...body, marginBottom: 0, flexShrink: 1 } : body}>{t('emergency.told')}</Text>
         </Pressable>
         {p.errors?.contact ? <Text testID="ec-error-contact" ref={ref('ec-error-contact')} accessibilityRole="alert" style={err}>{t('emergency.errorContact')}</Text> : null}
         <Text style={note}>{t('emergency.c7Visible')}</Text>

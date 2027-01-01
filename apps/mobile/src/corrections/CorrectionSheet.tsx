@@ -6,7 +6,7 @@ import { Text, TextInput } from '../text.tsx';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { REASON_CODES, REASON_COUNT_FROM, REASON_MAX, afterCorrection, allowedUnits, createCorrection, isTextResult, markerName, reasonLength, testOptions, wordForm, type CorrectionState, type CorrectionStore, type CorrectionValue, type ReasonCode } from '@fhr/core';
-import { size, space, typeCalm } from '@fhr/ui';
+import { size, space, typeCalm, typeLook } from '@fhr/ui';
 import { DisclaimerFooter } from '../DisclaimerFooter.tsx';
 import { KeyboardSafe } from '../keyboard-safe.tsx';
 import { BackButton, Banner, Body, Button, RadioRow, Title, useColors, useScale } from '../kit.tsx';
@@ -29,6 +29,7 @@ import { ScrollOverField } from '../scroll-over-field.ts';
 import { useStatusBarTop } from '../status-bar-top.ts';
 import { useWordCut } from '../text-scale.tsx';
 import { useUnsavedWork } from '../unsaved-work.ts';
+import { fieldBox, fieldLabel, flatRow } from '../look-forms.ts';
 
 export interface CorrectionSheetProps {
   valueId: string;
@@ -216,9 +217,9 @@ function Value(p: StepProps & { v: CorrectionValue }) {
       {st.done ? <Shown seq={st.focusSeq}><Banner quiet testID="changes-done">{t('changes.done')}</Banner></Shown> : null}
       <Body testID="value-report">{t('changes.report', { report, name: p.personName })}</Body>
       <Picture {...p} testID="value-crop" onHidden={setRowHidden} />
-      <View testID="value-read" accessible accessibilityLabel={spoken} style={{ marginVertical: space[3], padding: space[4], borderRadius: radius.md, backgroundColor: c.surfaceContainer }}>
+      <View testID="value-read" accessible accessibilityLabel={spoken} style={{ marginVertical: space[3], padding: sc.look ? 0 : space[4], borderRadius: radius.md, backgroundColor: sc.look ? 'transparent' : c.surfaceContainer }}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline' }}>
-          <Text testID="value-read-value" style={{ ...asText(value), fontWeight: '700', color: c.onSurface }}>{stored.shown.value}</Text>
+          <Text testID="value-read-value" style={{ ...asText(sc.look ? typeLook.hero : value), fontWeight: sc.look ? '400' : '700', color: c.onSurface }}>{stored.shown.value}</Text>
           <Text testID="value-read-unit" style={[sc.body, { marginLeft: space[2], color: c.onSurface }]}>{m.unit}</Text>
         </View>
         {stored.signed ? <Text testID="value-nochart" style={[sc.body, { color: c.onSurfaceVariant }]}>{t('trends.table.notDrawn')}</Text> : null}
@@ -287,7 +288,7 @@ function Edit(p: StepProps & { v: CorrectionValue }) {
     focusNode({ handleOf: (n) => findNodeHandle(n as never) ?? null, setFocus: (h) => AccessibilityInfo.setAccessibilityFocus(h) }, node);
   }, [st.fields.words]);
   const test = st.fields.markerCode ? markerName(st.fields.markerCode) : testName(v);
-  const label = { color: c.onSurface, marginTop: space[3], fontWeight: '700' } as const;
+  const label = sc.look ? fieldLabel(c) : ({ color: c.onSurface, marginTop: space[3], fontWeight: '700' } as const);
   const stored = useNow(v);
   // while words are typed ("Nil"): no sign, and a unit only where one is printed
   const inWords = wordForm({ markerCode: v.markerCode, value: v.valueOriginal ?? '', unit: v.unitOriginal ?? '' }, st.fields.value);
@@ -346,7 +347,7 @@ function Tests({ store }: { store: CorrectionStore }) {
       {query.trim() !== '' && testOptions(query).length === 0 ? <Body muted testID="correct-test-none">{t('review.unread.noMatch')}</Body> : null}
       {testOptions(query).map((o) => (
         <Pressable key={o.code} accessibilityRole="button" accessibilityLabel={o.name} testID={`correct-test-option-${o.code}`} {...stillPress(() => store.chooseTest(o.code))}
-          style={{ minHeight: sc.calm ? size.targetCalm : size.target, justifyContent: 'center', paddingHorizontal: space[3], marginTop: space[1], borderRadius: radius.md, backgroundColor: c.surfaceContainer }}>
+          style={{ minHeight: sc.calm ? size.targetCalm : size.target, justifyContent: 'center', paddingHorizontal: space[3], marginTop: space[1], borderRadius: radius.md, backgroundColor: c.surfaceContainer, ...(sc.look ? { ...flatRow, marginTop: 0 } : null) }}>
           <Text style={[sc.body, { color: c.onSurface }]}>{o.name}</Text>
         </Pressable>
       ))}
@@ -396,12 +397,12 @@ function Why(p: StepProps & { v: CorrectionValue }) {
       </View>
       {st.reasonCode === 'other' ? (
         <View ref={reasonField} testID="reason-text-group" collapsable={false}>
-          <Text style={[sc.body, { color: c.onSurface, marginTop: space[3], marginBottom: space[1], fontWeight: '700' }]}>{t('changes.reasonText')}</Text>
+          <Text style={[sc.body, { color: c.onSurface, marginTop: space[3], marginBottom: space[1], fontWeight: '700' }, sc.look ? { ...fieldLabel(c), fontWeight: '400' } : null]}>{t('changes.reasonText')}</Text>
           <ScrollOverField>
             <FocusOnOpen open>
               <TextInput
                 testID="reason-text" accessibilityLabel={t('changes.reasonText')} value={st.reasonText} onChangeText={(x) => store.setReasonText(x)} multiline editable={!st.saving} autoComplete="off" importantForAutofill="no"
-                style={{ minHeight: sc.buttonMin, maxHeight: 4 * sc.body.lineHeight, fontSize: sc.body.fontSize, color: c.onSurface, borderRadius: radius.sm, borderWidth: 2, borderColor: issue && issue.kind !== 'missing' ? c.error : c.outline, paddingHorizontal: space[3], textAlignVertical: 'top' }}
+                style={{ minHeight: sc.buttonMin, maxHeight: 4 * sc.body.lineHeight, fontSize: sc.body.fontSize, color: c.onSurface, borderRadius: radius.sm, borderWidth: 2, borderColor: issue && issue.kind !== 'missing' ? c.error : c.outline, ...(sc.look ? fieldBox(c, !!issue && issue.kind !== 'missing') : null), paddingHorizontal: space[3], textAlignVertical: 'top' }}
               />
             </FocusOnOpen>
           </ScrollOverField>

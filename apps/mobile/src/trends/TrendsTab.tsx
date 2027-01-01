@@ -16,6 +16,7 @@ import { useLook, useStacked } from '../look.ts';
 import { stillPress } from '../still-press.ts';
 import { LookChartView } from './LookChartView.tsx';
 import { asText, useRegular, useRadius } from '../regular-sizes.tsx';
+import { fieldBox } from '../look-forms.ts';
 
 /** What the host's "Add a report" flow hands a page (the same as the Home entry). */
 export interface TrendsAddReport { canAdd: boolean; unavailable?: boolean; onOpen: () => void; focusKey?: number }
@@ -117,6 +118,7 @@ export function TestList({ series, rows = [], query, calm, onOpenTest, rowRef }:
 export function TrendsTab(p: TrendsTabProps) {
   const radius = useRadius();
   const { t } = useTranslation();
+  const inLook = useLook();
   const c = useColors();
   const reg = useRegular(p.calm);
   const hasResults = p.series.some((s) => s.points.length > 0 || signedOf(s).length > 0);
@@ -158,7 +160,7 @@ export function TrendsTab(p: TrendsTabProps) {
       {presetCards}
       <Text style={{ ...body, marginTop: space[3] }}>{t('trends.search')}</Text>
       <ScrollOverField>
-        <TextInput testID="trends-search" accessibilityLabel={t('trends.search')} value={p.query} onChangeText={p.onQuery} autoCorrect={false} style={{ ...body, minHeight: reg.main, borderWidth: 2, borderColor: c.outline, borderRadius: radius.md, paddingHorizontal: space[3], marginBottom: space[2] }} />
+        <TextInput testID="trends-search" accessibilityLabel={t('trends.search')} value={p.query} onChangeText={p.onQuery} autoCorrect={false} style={{ ...body, minHeight: reg.main, borderWidth: 2, borderColor: c.outline, borderRadius: radius.md, paddingHorizontal: space[3], marginBottom: space[2], ...(inLook ? fieldBox(c) : null) }} />
       </ScrollOverField>
       <TestList series={p.series} rows={p.rows} query={p.query} calm={false} onOpenTest={p.onOpenTest} rowRef={p.rowRef} />
       {more}
