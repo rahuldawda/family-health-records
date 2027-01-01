@@ -46,8 +46,7 @@ for (const [look, width] of [['standard', 390], ['standard', 1280], ['calm', 390
     await home(page, look);
     for (const [marker, , , , low, high, want] of ROWS) {
       const m = await measured(page, `summary-rangeline-${marker}`);
-      const inner = m.band.width - m.mark.width;
-      const inside = (m.x - m.mark.width / 2 - m.band.x) / (high === null ? inner / 2 : inner);
+      const inside = (m.x - m.mark.width / 2 - m.band.x) / (m.band.width - m.mark.width);
       const clear = want.side === 'above' ? m.mark.x - (m.band.x + m.band.width) : m.band.x - (m.mark.x + m.mark.width);
       const travel = m.band.width - (look === 'calm' ? 8 : 6);
       if (want.side === 'inside') expect(Math.abs(inside - want.share), marker).toBeLessThan(0.02);
