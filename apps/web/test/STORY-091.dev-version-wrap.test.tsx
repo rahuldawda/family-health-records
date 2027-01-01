@@ -12,8 +12,8 @@ const render = (el: React.ReactElement) => renderToString(<I18nextProvider i18n=
 const drawn = CONSENT_VERSIONS.privacy_notice.replace(/-(?=\d)/, '-<wbr/>');
 
 describe('STORY-091 AC7 the drawn policy version on the web', () => {
-  it('STORY-091 AC7 "Your privacy" may wrap the version after its hyphen', () => {
-    expect(render(<ConsentSettings agreedAt="2026-12-19T10:00:00Z" policyVersion="privacy-8bec595e" onDeleteAccount={() => {}} />)).toContain('privacy-8bec595e'.replace('-', "-<wbr/>"));
+  it('STORY-091 AC7 "Your privacy" does not show the version: it is on the policy page', () => {
+    expect(render(<ConsentSettings agreedAt="2026-12-19T10:00:00Z" policyVersion="privacy-8bec595e" onDeleteAccount={() => {}} />)).not.toContain('8bec595e');
   });
   it('STORY-091 AC7 the policy page may wrap the version after its hyphen', () => {
     expect(render(<PolicyPage />)).toContain(drawn);

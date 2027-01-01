@@ -70,7 +70,7 @@ describe('STORY-122 AC4 the report page says the person, the type and the date o
     expect(s.split('Asha')).toHaveLength(2);
     expect(s).not.toContain('Date of report');
     expect(s).toContain('Added by you on 15 Jun 2026');
-    expect(s).toContain('2 pages were removed when this was saved (blank pages)'); // OD-013
+    expect(s).toContain('2 blank pages removed'); // OD-013
   });
   it('STORY-122 AC4 with no date: the page says that it was not found', () => {
     expect(page({ documentDate: null })).toContain('Date of report: not found');
@@ -87,7 +87,7 @@ describe('STORY-122 AC5 "Check before saving"', () => {
     expect(review({})).toContain('Made smaller: 400 KB to 300 KB.');
     expect(review({ kind: 'same_size' })).not.toMatch(/ KB|size/i);
     const photo = review({ kind: 'photo', keptPages: 1, hasText: false });
-    expect(photo).toContain('The app cannot read photos and scans yet. It will be saved.');
+    expect(photo).toContain('The app cannot read photos yet.');
     expect(photo).not.toMatch(/ KB|original size/i);
   });
 });
@@ -115,14 +115,13 @@ describe('STORY-122 AC6 "Saved"', () => {
 
 describe('STORY-122 AC7 "Values to check"', () => {
   const t = createI18n({ locale: 'en-IN' }).instance.t as never;
-  it('STORY-122 AC7 the progress says how many are left in all only when more than one report waits', () => {
-    expect(progressLine(t, { n: 1, total: 2, left: 2 }, 1)).toBe('Value 1 of 2.');
-    expect(progressLine(t, { n: 1, total: 2, left: 5 }, 2)).toBe('Value 1 of 2. 5 left in all.');
+  it('STORY-122 AC7 the progress is "1 of 2"; how many wait in other reports is not said', () => {
+    expect(progressLine(t, { n: 1, total: 2, left: 5 })).toBe('1 of 2');
+    expect(progressLine(t, { n: 1, total: 2, left: 5 })).toBe('1 of 2');
   });
-  it('STORY-122 AC7 the next report with one value says "1 value"', () => {
+  it('STORY-122 AC7 the next report is named without its number of values', () => {
     const i = createI18n({ locale: 'en-IN' });
-    expect(i.t('review.rest.next', { report: 'Lab report, 3 May 2026', count: 1 })).toBe('Next: Lab report, 3 May 2026. 1 value.');
-    expect(i.t('review.rest.next', { report: 'Lab report, 3 May 2026', count: 2 })).toBe('Next: Lab report, 3 May 2026. 2 values.');
+    expect(i.t('review.rest.next', { report: 'Lab report, 3 May 2026' })).toBe('Next: Lab report, 3 May 2026');
   });
 });
 
@@ -191,8 +190,8 @@ describe('STORY-122 AC9 "invite only" (Android)', () => {
 
 describe('STORY-122 AC10 the family pages', () => {
   const family = (leaveRequests?: number) => screenText(<FamilyScreen role="owner" people={[{ id: 'a', name: 'Asha', age: 40, isYou: true, hasSignIn: true }]} leaveRequests={leaveRequests} onOpenPerson={noop} onApprove={noop} onAdd={noop} onInvite={noop} onRoles={noop} onRequests={noop} onLeave={noop} />);
-  it('STORY-122 AC10 "Leave requests" has a number only when someone asked', () => {
-    for (const none of [undefined, 0]) { expect(family(none)).toContain('Leave requests'); expect(family(none)).not.toMatch(/Leave requests\W*0/); }
+  it('STORY-122 AC10 "Leave requests" is there only when someone asked', () => {
+    for (const none of [undefined, 0]) { expect(family(none)).not.toContain('Leave requests'); }
     expect(family(1)).toMatch(/Leave requests\W*1/);
   });
   const person = (relationship?: string) => screenText(<PersonScreen person={{ id: 'p', name: 'Nani', age: 74, relationship, hasLogin: false }} canWithdraw={false} canUndo={false} withdrawal={null} now="2027-01-01T00:00:00Z" onBack={noop} onWithdraw={noop} onUndo={noop} onRetry={noop} />);

@@ -20,14 +20,14 @@ describe('STORY-068 AC10 the leave page says what goes and what stays before ask
     const html = leave();
     expect(text(byId(html, 'leave-title'))).toBe('Leave the family');
     expect(text(byId(html, 'leave-goes'))).toMatch(/^Your page with 2 reports on it\./);
-    expect(text(byId(html, 'leave-stays'))).toContain('Reports you added for other people stay with them.');
-    expect(text(byId(html, 'leave-stays'))).toContain('1 report.');
+    expect(text(byId(html, 'leave-stays'))).toBe('1 report you added for someone else.'); // under the heading "What stays"
+    expect(text(byId(leave({ counts: { goes: 2, stays: 3 } }), 'leave-stays'))).toBe('3 reports you added for other people.');
     expect(pageText(html)).toContain('You will start a new family of your own.');
   });
   it('STORY-068 AC10 one report and no reports read correctly', () => {
     expect(text(byId(leave({ counts: { goes: 1, stays: 0 } }), 'leave-goes'))).toMatch(/with 1 report on it/);
-    expect(text(byId(leave({ counts: { goes: 0, stays: 0 } }), 'leave-goes'))).toMatch(/It has no reports on it yet/);
-    expect(text(byId(leave({ counts: { goes: 0, stays: 0 } }), 'leave-stays'))).toContain('You have not added any.');
+    expect(text(byId(leave({ counts: { goes: 0, stays: 0 } }), 'leave-goes'))).toBe('Your page (no reports yet) and your emergency card.');
+    expect(byId(leave({ counts: { goes: 0, stays: 0 } }), 'leave-stays'), 'nothing stays, so nothing is said').toBeNull();
   });
   it('STORY-068 AC1 "Ask to leave" and Cancel; nothing is asked by showing the page', () => {
     const html = leave();

@@ -30,7 +30,7 @@ export function AddPersonScreen(p: AddPersonScreenProps) {
   const parts = parseTypedDate(dob);
   const filled = dob.trim() !== '' && parts.day !== '' && parts.month !== '' && parts.year !== '';
   const nameOk = name.trim() !== '';
-  const missing = useMissing(!nameOk ? { field: 'name', words: t('family.add.reason.name') } : !filled ? { field: 'dob', words: t('family.add.reason.date') } : !rel ? { field: 'relationship', words: t('family.add.reason.relationship') } : null);
+  const missing = useMissing(!nameOk ? { field: 'name', words: t('family.add.reason.name') } : !filled ? { field: 'dob', words: t('family.add.reason.date') } : !rel ? { field: 'relationship', words: t('common.labelValue', { label: t('family.add.relationship'), value: t('family.add.reason.relationship') }) } : null);
   const reason = online ? missing.words : t('family.needsConnection');
   const check = filled ? checkDateOfBirth(parts, p.today) : null;
   const bad = check && !check.ok ? check : null;

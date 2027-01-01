@@ -13,11 +13,11 @@ const find = (o: unknown, key: string): string | undefined => {
 
 describe('STORY-007 AC7 the removed-pages sentences', () => {
   it('STORY-007 AC7 on the check screen', () => {
-    expect(find(upload, 'removedPages_one')).toBe('1 page removed (a blank page).');
-    expect(find(upload, 'removedPages_other')).toBe('{{count}} pages removed (blank pages).');
+    expect(find(upload, 'blankRemoved_one')).toBe('{{count}} blank page removed');
+    expect(find(upload, 'blankRemoved_other')).toBe('{{count}} blank pages removed');
   });
   it('STORY-007 AC7 on a saved report', () => {
-    expect(find(reports, 'removed_one')).toBe('1 page was removed when this was saved (a blank page)');
-    expect(find(reports, 'removed_other')).toBe('{{count}} pages were removed when this was saved (blank pages)');
+    expect(find(reports, 'removed_one')).toBe('{{count}} blank page removed');
+    expect(find(reports, 'removed_other')).toBe('{{count}} blank pages removed');
   });
 });

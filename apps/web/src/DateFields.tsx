@@ -14,7 +14,7 @@ export function DateFields({ prefix, value, onChange, invalid, errorId, missing 
       <label className="field-label" htmlFor={`${prefix}-${f}-input`}>{label}</label>
       <input
         id={`${prefix}-${f}-input`} data-testid={`${prefix}-${f}`} className="field" type="text" inputMode="numeric" maxLength={len} autoComplete="off"
-        value={value[f]} aria-invalid={invalid(f) ? true : undefined} aria-describedby={invalid(f) ? errorId : missing?.by(`#${prefix}-${f}-input`)}
+        value={value[f]} aria-invalid={invalid(f) ? true : undefined} aria-describedby={invalid(f) ? errorId : missing?.by(`[id=${prefix}-${f}-input]`)}
         onChange={(e) => onChange({ ...value, [f]: e.target.value.replace(/\D/g, '') })}
       />
     </div>
@@ -24,7 +24,7 @@ export function DateFields({ prefix, value, onChange, invalid, errorId, missing 
       <legend className="field-label">{t('family.about.dob')}</legend>
       <p className="note date-hint">{t('family.about.hint')}</p>
       <div className="date-row">{box('day', 2, t('family.about.day'))}{box('month', 2, t('family.about.month'))}{box('year', 4, t('family.about.year'))}</div>
-      {missing?.at(`#${prefix}-day-input`, `#${prefix}-month-input`, `#${prefix}-year-input`)}
+      {missing?.at(`[id=${prefix}-day-input]`, `[id=${prefix}-month-input]`, `[id=${prefix}-year-input]`)}
     </fieldset>
   );
 }
