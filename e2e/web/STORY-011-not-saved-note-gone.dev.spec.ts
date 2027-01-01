@@ -3,7 +3,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { requireEnv } from './support/app.ts';
 import { signInAs } from './support/family.ts';
-import { FX, fxFolder, seedWorld } from './support/suggestions.ts';
+import { FX, focusedId, fxFolder, seedWorld } from './support/suggestions.ts';
 import { startUpload } from './support/upload.ts';
 
 test.beforeEach(() => { requireEnv(); test.setTimeout(240_000); });
@@ -21,6 +21,8 @@ test('STORY-011 the page stays where it is when the note "The report was not sav
   await page.getByTestId('upload-cancel').click();
   const note = page.getByTestId('upload-not-saved');
   await expect(note).toBeVisible(); await note.hover(); // the pointer holds the note
+  // Home is drawn again after Cancel: its summary stands above the button, so it comes first
+  await expect(page.getByTestId('summary-empty')).toBeVisible(); await expect.poll(() => focusedId(page)).toBe('add-report');
   // a page longer than the window, read to its very end: the last part of it is the room of the note
   await page.evaluate(() => { document.body.style.paddingTop = '900px'; window.scrollTo(0, document.documentElement.scrollHeight); });
   await expect.poll(async () => (await place(page)).pastTheEnd, 'the page is scrolled into the added room').toBe(true);
