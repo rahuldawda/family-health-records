@@ -21,7 +21,7 @@ const words = (name, vars, secrets) => Object.fromEntries(Object.entries(checks(
 const GOOD = {
   SUPABASE_URL: 'https://sampleref.supabase.co', SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_sample', SUPABASE_PROJECT_REF: 'sampleref', WEB_ORIGIN: 'https://fhr-web.pages.dev',
   GOOGLE_WEB_CLIENT_ID: '1-sample.apps.googleusercontent.com', PAGES_PROJECT_NAME: 'fhr-web', CLOUDFLARE_ACCOUNT_ID: 'sampleaccount', B2_S3_ENDPOINT: 'https://s3.eu-central-003.backblazeb2.com',
-  B2_REGION: 'eu-central-003', B2_BACKUP_BUCKET: 'db-backups', BACKUP_AGE_RECIPIENTS: 'age1sample', VITE_STORAGE_ORIGINS: 'https://sampleaccount.r2.cloudflarestorage.com https://s3.eu-central-003.backblazeb2.com',
+  B2_REGION: 'eu-central-003', B2_BACKUP_BUCKET: 'fhr-db-backups-abc123', B2_DOCS_BUCKET: 'fhr-documents-overflow-abc123', BACKUP_AGE_RECIPIENTS: 'age1sample', VITE_STORAGE_ORIGINS: 'https://sampleaccount.r2.cloudflarestorage.com https://s3.eu-central-003.backblazeb2.com',
 };
 const secretsOf = (place) => Object.fromEntries(Object.entries(SECRETS).filter(([, p]) => p === place).map(([n]) => [n, 'sample-value']));
 const EVERY = [...Object.keys(VARIABLES), ...Object.keys(SECRETS), ...LATER, ...Object.keys(UNSET)];
@@ -41,7 +41,7 @@ test('a wrong form is named', () => {
     SUPABASE_URL: ['https://sampleref.supabase.co/', 'sampleref.supabase.co'], SUPABASE_PUBLISHABLE_KEY: ['sb_secret_sample', 'sb_publishable_a b'], SUPABASE_PROJECT_REF: ['other'],
     WEB_ORIGIN: ['https://fhr-web.pages.dev/', 'fhr-web.pages.dev', 'http://fhr-web.pages.dev'], GOOGLE_WEB_CLIENT_ID: ['1-sample', 'https://1-sample.apps.googleusercontent.com'], PAGES_PROJECT_NAME: ['fhr-web.pages.dev'],
     CLOUDFLARE_ACCOUNT_ID: ['https://sampleaccount.r2.cloudflarestorage.com', 'a b'], B2_S3_ENDPOINT: ['s3.eu-central-003.backblazeb2.com', 'https://s3.us-west-004.backblazeb2.com', 'https://s3.eu-central-003.backblazeb2.com/'],
-    B2_REGION: ['us-west-004'], B2_BACKUP_BUCKET: ['fhr-documents'], BACKUP_AGE_RECIPIENTS: ['AGE-SECRET-KEY-1SAMPLE', 'age1sample AGE-SECRET-KEY-1SAMPLE'],
+    B2_REGION: ['us-west-004'], B2_BACKUP_BUCKET: ['db-backups', 'fhr-documents-eu'], B2_DOCS_BUCKET: ['fhr-db-backups-abc123'], BACKUP_AGE_RECIPIENTS: ['AGE-SECRET-KEY-1SAMPLE', 'age1sample AGE-SECRET-KEY-1SAMPLE'],
     VITE_STORAGE_ORIGINS: ['https://sampleaccount.r2.cloudflarestorage.com', 'https://s3.eu-central-003.backblazeb2.com', `${GOOD.VITE_STORAGE_ORIGINS}/`],
   };
   assert.deepEqual(Object.keys(wrong), Object.keys(VARIABLES));
@@ -106,7 +106,8 @@ const FORMS = {
   CLOUDFLARE_ACCOUNT_ID: "!contains(vars.CLOUDFLARE_ACCOUNT_ID, '/') && !contains(vars.CLOUDFLARE_ACCOUNT_ID, '.') && !contains(vars.CLOUDFLARE_ACCOUNT_ID, ' ')",
   B2_S3_ENDPOINT: "startsWith(vars.B2_S3_ENDPOINT, 'https://s3.eu-') && endsWith(vars.B2_S3_ENDPOINT, '.backblazeb2.com') && !contains(vars.B2_S3_ENDPOINT, ' ')",
   B2_REGION: "vars.B2_S3_ENDPOINT == format('https://s3.{0}.backblazeb2.com', vars.B2_REGION) && !contains(vars.B2_REGION, ' ')",
-  B2_BACKUP_BUCKET: "vars.B2_BACKUP_BUCKET == 'db-backups'",
+  B2_BACKUP_BUCKET: "startsWith(vars.B2_BACKUP_BUCKET, 'fhr-db-backups-')",
+  B2_DOCS_BUCKET: "startsWith(vars.B2_DOCS_BUCKET, 'fhr-documents-overflow-')",
   BACKUP_AGE_RECIPIENTS: "startsWith(vars.BACKUP_AGE_RECIPIENTS, 'age1') && !contains(vars.BACKUP_AGE_RECIPIENTS, 'SECRET') && !contains(vars.BACKUP_AGE_RECIPIENTS, ' ')",
   VITE_STORAGE_ORIGINS: "contains(vars.VITE_STORAGE_ORIGINS, format('https://{0}.r2.cloudflarestorage.com', vars.CLOUDFLARE_ACCOUNT_ID)) && contains(vars.VITE_STORAGE_ORIGINS, vars.B2_S3_ENDPOINT) && !contains(vars.VITE_STORAGE_ORIGINS, '.com/')",
 };

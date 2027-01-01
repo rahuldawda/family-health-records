@@ -44,27 +44,12 @@ the repository. Run the commands below in PowerShell 7, in the repository folder
    only. Save it for `CLOUDFLARE_API_TOKEN`.
 
 ## 2. Backblaze (backblaze.com)
-1. When creating the account choose a **European** region (it cannot be changed later). Create two **Private** buckets with default
-   encryption on: `documents-overflow` and `db-backups`. Copy the endpoint shown on a bucket: `s3.<region>.backblazeb2.com`.
-   **B2_S3_ENDPOINT** is that with `https://` in front; **B2_REGION** is the middle part. A region starting `us-` is wrong: stop.
-2. Application Keys, add a key: only `documents-overflow`, Read and Write. Save as `B2_DOCS_KEY_ID`, `B2_DOCS_APPLICATION_KEY`.
-3. Download the Windows B2 command-line tool from github.com/Backblaze/B2_Command_Line_Tool/releases, name it `b2.exe`, then
-   `.\b2.exe account authorize` (it asks for your master key id and key, made on the Application Keys page).
-4. Make three narrow keys. Each prints the key id then the key, once:
-   - `.\b2.exe key create --bucket db-backups fhr-backup listFiles,writeFiles` : `B2_BACKUP_KEY_ID`, `B2_BACKUP_APPLICATION_KEY`
-   - `.\b2.exe key create --bucket documents-overflow --bucket db-backups fhr-usage listFiles` : `B2_USAGE_KEY_ID`, `B2_USAGE_APPLICATION_KEY`
-   - `.\b2.exe key create --bucket db-backups --name-prefix tombstones/ fhr-tombstones writeFiles` : `B2_TOMBSTONE_KEY_ID`, `B2_TOMBSTONE_APPLICATION_KEY`
-5. Deletion rules (backups gone after 7 days, deletion markers after 31). Paste as one line:
-   `.\b2.exe bucket update --lifecycle-rule '{"daysFromUploadingToHiding":5,"daysFromHidingToDeleting":1,"fileNamePrefix":"db-"}' --lifecycle-rule '{"daysFromUploadingToHiding":30,"daysFromHidingToDeleting":1,"fileNamePrefix":"tombstones/"}' db-backups`
-   Do not use one rule with an empty prefix: it would delete the markers after 6 days.
-   Then, for `documents-overflow`, so that deleted reports really leave (before the first family report is uploaded):
-   `.\b2.exe bucket update --lifecycle-rule '{"daysFromUploadingToHiding":null,"daysFromHidingToDeleting":1,"fileNamePrefix":""}' documents-overflow`
-   **`daysFromUploadingToHiding` must stay `null` here: a number would delete live reports.** Menu steps and what is not verified:
-   OWNER_SETUP.md, "Backblaze: keep only the last version".
-6. Web uploads rule, one line with your address:
-   `.\b2.exe bucket update --cors-rules '[{"corsRuleName":"web","allowedOrigins":["WEB_ORIGIN"],"allowedOperations":["s3_put","s3_get"],"allowedHeaders":["content-type"],"maxAgeSeconds":3600}]' documents-overflow`
-   (`s3_put`, `s3_get` are not verified. If refused, send the team lead the error.)
-7. `.\b2.exe account clear`. Each command in 4 to 6 must end without an error.
+1. When creating the account choose the region **EU Central** (it cannot be changed later).
+2. In the left menu, under **B2 Cloud Storage**, **Application Keys**: **Generate New Master Application Key**. Leave the page open: the key shows once.
+3. On your PC, in the repository folder: `git pull`, then `node ops/setup/backblaze.mjs`. Paste the two values when it asks. It makes the two private
+   buckets with their deletion rules and the web upload rule, and the four narrow keys. It saves the GitHub values in GitHub and puts the Supabase values
+   on your clipboard, to paste on the Supabase secrets page. It shows no key, and running it again is safe. It stops if the account is not in Europe.
+4. Not proven until you have run it: that Backblaze takes the rule names `s3_put` and `s3_get`. The helper asks Backblaze as a browser would, and says so if the answer is wrong.
 
 ## 3. Google Cloud (console.cloud.google.com)
 1. New project. Google Auth Platform: External, the app name, no logo, scopes `openid`, `email`, `profile`. Keep it in
@@ -74,12 +59,10 @@ the repository. Run the commands below in PowerShell 7, in the repository folder
 
 ## 4. Supabase (supabase.com, your project)
 1. Edge Functions, Secrets (menu names here are not verified). Add each name exactly:
-   - `WEB_ORIGIN` (no trailing slash), `GOOGLE_WEB_CLIENT_ID`
-   - `RATE_LIMIT_HMAC_KEY`: a new random password of 64 characters
+   - `GOOGLE_WEB_CLIENT_ID`
    - `R2_ACCOUNT_ID` (the Account ID), `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` = `fhr-documents-eu`
-   - `B2_DOCS_KEY_ID`, `B2_DOCS_APPLICATION_KEY`, `B2_DOCS_BUCKET` = `documents-overflow`, `B2_S3_ENDPOINT`, `B2_REGION`
-   - `R2_ROUTING_THRESHOLD_BYTES` = `9000000000`
-   - `B2_TOMBSTONE_BUCKET` = `db-backups`, `B2_TOMBSTONE_KEY_ID`, `B2_TOMBSTONE_APPLICATION_KEY`
+   - From the Backblaze helper (group 2), all in one paste: `WEB_ORIGIN`, `RATE_LIMIT_HMAC_KEY`, `R2_ROUTING_THRESHOLD_BYTES`, `B2_S3_ENDPOINT`, `B2_REGION`,
+     `B2_DOCS_BUCKET`, `B2_DOCS_KEY_ID`, `B2_DOCS_APPLICATION_KEY`, `B2_TOMBSTONE_BUCKET`, `B2_TOMBSTONE_KEY_ID`, `B2_TOMBSTONE_APPLICATION_KEY`
 2. Authentication, Providers, Google: on, paste the client ID and secret. Turn **off**: Email, Phone, Anonymous, "Skip nonce
    checks", "Allow users without an email", manual linking, passkeys. Keep sign-ups **on**, and keep "Confirm email" **on** (it is with the
    Email settings; if you can only see it while Email is on, set it first, then turn Email off).
@@ -101,16 +84,14 @@ the repository. Run the commands below in PowerShell 7, in the repository folder
 1. **Do this first. Deploys currently run without your approval.** Environments, `production`: Required reviewers = you; Deployment
    branches = Selected, `main` only; untick "Allow administrators to bypass"; Save. Also check `ops` is limited to `main`.
 2. Set `$R = "rahuldawda/family-health-records"`. Variables, one command each (`gh variable set NAME --repo $R`, then paste):
-   `WEB_ORIGIN`, `GOOGLE_WEB_CLIENT_ID`, `PAGES_PROJECT_NAME` (`fhr-web`), `CLOUDFLARE_ACCOUNT_ID`, `B2_S3_ENDPOINT` (with `https://`),
-   `B2_REGION`, `B2_BACKUP_BUCKET` (`db-backups`), `BACKUP_AGE_RECIPIENTS`, and `VITE_STORAGE_ORIGINS`, which is two addresses with one
-   space: `https://<account id>.r2.cloudflarestorage.com https://s3.<region>.backblazeb2.com`
-3. Secrets (`gh secret set NAME --env ops --repo $R`): `SUPABASE_DB_POOLER_URL`, `B2_BACKUP_KEY_ID`, `B2_BACKUP_APPLICATION_KEY`,
-   `B2_USAGE_KEY_ID`, `B2_USAGE_APPLICATION_KEY`.
+   `WEB_ORIGIN`, `GOOGLE_WEB_CLIENT_ID`, `PAGES_PROJECT_NAME` (`fhr-web`), `CLOUDFLARE_ACCOUNT_ID`, `BACKUP_AGE_RECIPIENTS`.
+   The Backblaze helper (group 2) sets `B2_S3_ENDPOINT`, `B2_REGION`, `B2_BACKUP_BUCKET`, `B2_DOCS_BUCKET` and `VITE_STORAGE_ORIGINS`.
+3. Secrets (`gh secret set NAME --env ops --repo $R`): `SUPABASE_DB_POOLER_URL`. The Backblaze helper sets the four `B2_...` ones.
 4. Secrets with `--env production`: `CLOUDFLARE_API_TOKEN`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` (`fhr`), `ANDROID_KEY_PASSWORD`, and
    `[Convert]::ToBase64String([IO.File]::ReadAllBytes((Resolve-Path "<folder>\fhr-release.jks"))) | gh secret set ANDROID_KEYSTORE_BASE64 --env production --repo $R`
 5. The name and address you chose (OD-044; they are not written here, because this repository is public): `gh secret set PRIVACY_CONTACT_NAME --repo $R` and the same for `PRIVACY_CONTACT_EMAIL` (no `--env`).
    Both are visible to anyone who opens the web app or the APK.
-6. Do **not** set yet: variables `R2_ACCOUNT_ID`, `R2_BUCKET`, `B2_DOCS_BUCKET`, `R2_PUBLIC_BASE_URL`; secrets `R2_USAGE_ACCESS_KEY_ID`,
+6. Do **not** set yet: variables `R2_ACCOUNT_ID`, `R2_BUCKET`, `R2_PUBLIC_BASE_URL`; secrets `R2_USAGE_ACCESS_KEY_ID`,
    `R2_USAGE_SECRET_ACCESS_KEY`. An R2 read key could download every document. So the storage-size part of the daily usage check stays off and R2 is not checked for public access (its Backblaze checks still run). Release gate G19 asks
    for its report: releasing without it needs your written waiver in docs/OWNER_DECISIONS.md. Until then, look at storage sizes on the two sites.
 7. Check: `gh variable list --repo $R`, `gh secret list --repo $R`, and the same with `--env ops` and `--env production` show the names.
@@ -173,7 +154,7 @@ the repository by hand, once per release. The words on GitHub's download and upl
 Start each from GitHub, Actions, the workflow, **Run workflow** on `main`. A grey "skipped" means a setting is missing: it is not a pass.
 1. `keep-alive`: green, log says `ok`.
 2. `deploy-backend`: it now **waits for your approval**; approve; green, `ok`. That proves the lock.
-3. `backup`: green, `ok`, and `db-backups` holds `db-<today>.dump.age`.
+3. `backup`: green, `ok`, and the bucket `fhr-db-backups-...` holds `db-<today>.dump.age`.
 4. `deploy-web`, target `preview` (needs group 6 step 5): approve; summary says "Deployed". Then `production` (needs final texts);
    open your address: the sign-in page loads.
 5. After group 7 step 4: sign in, upload a made-up PDF, open it. "Blocked by CORS" in the browser console means a rule in 1 or 2 is wrong.
