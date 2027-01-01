@@ -29,6 +29,9 @@ export function useWordsRoom(points: number) {
   return { flexGrow: 1, width: points * useContext(TextScale), maxWidth: '100%' } as const;
 }
 
+/** The phone's text size against the normal one, for a drawing that has to leave room for words. */
+export const useTextScale = (): number => useContext(TextScale);
+
 /** A Text with that room, for a screen that cannot ask for it itself. */
 export function RoomyText({ points, style, ...rest }: TextProps & { points: number }) {
   return <Text {...rest} style={[style, useWordsRoom(points)]} />;

@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { Text, View, useWindowDimensions } from 'react-native';
+import { Text, View } from 'react-native';
 import { Path, Svg } from 'react-native-svg';
 import { RANGE_LINE_SIZES, hasRangeLine, rangeLineLayout, rangeLineLimits, rangeLineShapes, type RangeLineRow } from '@fhr/core';
 import { type, typeCalm } from '@fhr/ui';
 import { useColors } from './kit.tsx';
+import { useTextScale } from './text-scale.tsx';
 
 export type RangeLineProps = RangeLineRow & { unverified?: boolean; look?: 'standard' | 'calm'; width?: number; testId?: string };
 
@@ -15,7 +16,7 @@ const STATUS = { high: 'statusHigh', low: 'statusLow', in_range: 'statusInRange'
  */
 export function RangeLine(p: RangeLineProps) {
   const c = useColors();
-  const { fontScale } = useWindowDimensions();
+  const textScale = useTextScale();
   const [width, setWidth] = useState(p.width ?? 320);
   if (!hasRangeLine(p)) return null;
   const size = p.look === 'calm' ? 'calm' : 'card';
@@ -24,7 +25,7 @@ export function RangeLine(p: RangeLineProps) {
   // null only where there is no room for a bar: the box stays, so that it is measured again
   const at = rangeLineLayout(p, width, size);
   const shapes = at ? rangeLineShapes(at, width, size, p.status, p.unverified) : null;
-  const limits = at ? rangeLineLimits(p, at, width, text.size * fontScale) : [];
+  const limits = at ? rangeLineLimits(p, at, width, text.size * textScale) : [];
   const id = (part: string) => (p.testId ? `${p.testId}-${part}` : undefined);
   const colour = c[STATUS[p.status as keyof typeof STATUS]];
   return (
@@ -41,7 +42,7 @@ export function RangeLine(p: RangeLineProps) {
         </Svg>
       ) : null}
       {limits.length > 0 ? (
-        <View testID={id('limits')} style={{ height: text.lineHeight * fontScale }}>
+        <View testID={id('limits')} style={{ height: text.lineHeight * textScale }}>
           {limits.map((l) => (
             <Text key={l.side} testID={id(`limit-${l.side}`)} numberOfLines={1} style={{ position: 'absolute', left: l.x - l.width / 2, width: l.width, textAlign: 'center', color: c.onSurfaceVariant, fontSize: text.size, lineHeight: text.lineHeight, fontVariant: ['tabular-nums'] }}>{l.text}</Text>
           ))}
