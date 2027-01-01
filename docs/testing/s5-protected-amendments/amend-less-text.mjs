@@ -539,7 +539,7 @@ const texts = jobs.map((j) => {
   return text;
 });
 if (new Set(jobs.map((j) => j.file)).size !== jobs.length) problems.push('a file is listed twice: its edits must stand in one job');
-if (problems.length) { process.stderr.write(`${problems.join('\n')}\nNothing was changed.\n`); process.exit(1); }
+if (problems.length) { process.stderr.write(`${problems.join('\n')}\nNothing was changed. This script comes after amend-s122-simpler-words.mjs: has that one been applied?\n`); process.exit(1); }
 if (check) { process.stdout.write(`ok: ${jobs.length} files, ${jobs.reduce((n, j) => n + j.edits.length, 0)} edits, every old text is found as often as expected\n`); process.exit(0); }
 jobs.forEach((j, i) => {
   let text = texts[i];
