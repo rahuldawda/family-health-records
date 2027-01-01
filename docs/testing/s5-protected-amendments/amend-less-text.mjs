@@ -483,6 +483,10 @@ job('e2e/web/STORY-088-delete-account.spec.ts',
   ["'Reports you added for other people stay with them.', 'Your own reports are removed.', 'within 23 days'", "'Reports you added for other people stay with them.', 'within 23 days'"],
   ["expect(text).not.toMatch(/papers/i);", "expect(text).not.toMatch(/papers/i); expect(text).not.toContain('Your own reports are removed.');"]);
 job('e2e/web/STORY-101-withdraw-consent.spec.ts', ["await expect(o.getByTestId('person-chip')).toHaveText('Has a sign-in');", "await expect(o.getByTestId('person-chip')).toHaveCount(0);"]);
+// F40, as in the STORY-073 version test: the new date stands there; that the new version is recorded is checked in the database by the tests beside this one
+job('e2e/web/STORY-110-acceptance.spec.ts',
+  ['after agreeing again, "Your privacy" shows the new version and not the first date (web)', 'after agreeing again, "Your privacy" shows the new date and not the first one (web)'],
+  ["  await expect(line).toContainText(TEXT_VERSIONS.privacy_notice);\n", "  await expect(line).toHaveText(/^You agreed to the privacy policy on \\d{1,2} \\w{3} \\d{4}\\.$/);\n"]);
 // A14
 job('e2e/web/STORY-108-save-values.spec.ts',
   ["toContainText('We could not save this. Nothing was added. Try again.')", "toContainText('Not saved. Try again.')"],
