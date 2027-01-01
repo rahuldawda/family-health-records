@@ -116,8 +116,7 @@ describe('STORY-122 AC6 "Saved"', () => {
 describe('STORY-122 AC7 "Values to check"', () => {
   const t = createI18n({ locale: 'en-IN' }).instance.t as never;
   it('STORY-122 AC7 the progress is "1 of 2"; how many wait in other reports is not said', () => {
-    expect(progressLine(t, { n: 1, total: 2, left: 5 })).toBe('1 of 2');
-    expect(progressLine(t, { n: 1, total: 2, left: 5 })).toBe('1 of 2');
+    expect(progressLine(t, { n: 1, total: 2 })).toBe('1 of 2');
   });
   it('STORY-122 AC7 the next report is named without its number of values', () => {
     const i = createI18n({ locale: 'en-IN' });
