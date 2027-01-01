@@ -5,7 +5,7 @@
 //   - the document's Producer or Creator names a scanner or OCR tool.
 // Not covered: a scan turned into vector outlines, or painted with a shading, under visible text. Pure; the adapters report `images` (points, origin top-left; an empty array when there are none), `invisibleText` and the
 // Producer and Creator strings (pdf/graphics.ts). A page that does not report `images` is `embedded-ocr` (fail closed). No health data is read or kept.
-import type { PositionedText } from './parse.ts';
+import type { PageImage, PositionedText } from './parse.ts';
 import type { Source } from './route.ts';
 
 export interface DocumentMetadata { producer?: string | null; creator?: string | null; /** The reader could not establish how the document was made. */ unread?: boolean }
@@ -60,6 +60,20 @@ export const paintsPicture = (page: { images: readonly unknown[] } | null | unde
 
 export function scannerMetadata(m: DocumentMetadata | undefined): boolean {
   return m?.unread === true || [m?.producer, m?.creator].some((s) => typeof s === 'string' && SCANNER_NAMES.test(s));
+}
+
+/** A letterhead is taken for one only when it is on at least this many pages, and as many of them have a text of their own. */
+const LETTERHEAD_PAGES = 3;
+/**
+ * STORY-124: the pages without their letterhead, for the questions of this file only. A laboratory's stationery is often ONE picture as large as the page, under the text of every page; so is what an
+ * online PDF compressor makes of it. A scan is a picture of one page: its rows are in it, so it cannot be the same picture, byte for byte and at the same place, on three pages that say different things.
+ * What is left out is only such a picture, painted before any text of its page (pdf/graphics.ts). Invisible text, a scanner's name and every other picture count as before.
+ */
+export function withoutLetterhead(pages: readonly PositionedText[]): PositionedText[] {
+  const said = new Map<string, Set<string>>();
+  for (const p of pages) for (const i of Array.isArray(p?.images) ? p.images : []) if (i.samePicture !== undefined && (i.onPages ?? 0) >= LETTERHEAD_PAGES && Array.isArray(p.items)) (said.get(i.samePicture) ?? said.set(i.samePicture, new Set()).get(i.samePicture)!).add(p.items.map((t) => t.text).join(' '));
+  const isLetterhead = (i: PageImage): boolean => i.samePicture !== undefined && (said.get(i.samePicture)?.size ?? 0) >= LETTERHEAD_PAGES;
+  return pages.map((p) => (Array.isArray(p?.images) && p.images.some(isLetterhead) ? { ...p, images: p.images.filter((i) => !isLetterhead(i)) } : p));
 }
 
 /** The source of a page's text: the caller's claim, made stricter when the page or the document looks scanned. A claim of `ocr` or `embedded-ocr` is never relaxed.

@@ -14,15 +14,16 @@ describe('STORY-017 AC-5 LOINC codes', () => {
     const bad: string[] = [];
     for (const e of entries) {
       const r = normaliseValue({ markerCode: e.code, value: '5', unit: canonicalUnit(e) });
-      if (r.loinc !== e.loinc[0]!.code) bad.push(`${e.code}: ${r.loinc} want ${e.loinc[0]!.code}`);
+      const want = e.loinc[0]?.code ?? null; // STORY-123: a few tests have no sourced code
+      if (r.loinc !== want) bad.push(`${e.code}: ${r.loinc} want ${want}`);
     }
     expect(bad).toEqual([]);
   });
 
   it('STORY-017 AC-5 the code is attached also when the unit is unrecognised or the value is not a number (the marker is known; only the conversion is not)', () => {
     for (const e of entries) {
-      expect(normaliseValue({ markerCode: e.code, value: '5', unit: 'furlongs' }).loinc, e.code).toBe(e.loinc[0]!.code);
-      expect(normaliseValue({ markerCode: e.code, value: 'Nil', unit: null }).loinc, e.code).toBe(e.loinc[0]!.code);
+      expect(normaliseValue({ markerCode: e.code, value: '5', unit: 'furlongs' }).loinc, e.code).toBe(e.loinc[0]?.code ?? null);
+      expect(normaliseValue({ markerCode: e.code, value: 'Nil', unit: null }).loinc, e.code).toBe(e.loinc[0]?.code ?? null);
     }
   });
 

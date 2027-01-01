@@ -11,11 +11,14 @@ import type { Status } from './status.ts';
 const PANEL_GROUP: Record<string, string> = {
   'Lipid profile': 'cholesterol', 'Blood sugar': 'sugar', 'Diabetes screen': 'sugar', 'Glycosylated hemoglobin': 'sugar', 'Thyroid profile': 'thyroid',
   'Liver function test': 'liver', 'Kidney function test': 'kidney', 'Renal profile': 'kidney',
-  CBC: 'bloodCount', 'Complete Blood Count': 'bloodCount', Haemogram: 'bloodCount', 'CBC differential': 'bloodCount', 'Vitamin profile': 'vitamins',
+  CBC: 'bloodCount', 'Complete Blood Count': 'bloodCount', Haemogram: 'bloodCount', 'CBC differential': 'bloodCount', Haematology: 'bloodCount', 'Vitamin profile': 'vitamins',
   Electrolytes: 'electrolytes', 'Urine routine': 'urine', 'Urine analysis': 'urine', 'Complete urine examination': 'urine', 'Microscopic examination': 'urine',
+  // STORY-123. Calcium, phosphorus and magnesium stay under Electrolytes, so "Minerals" alone names no group. Tumour markers stay under "Other tests", so that no heading frightens anyone.
+  'Iron profile': 'iron', 'Coagulation profile': 'clotting', 'Cardiac markers': 'heart', 'Hormone profile': 'hormones', 'Fertility profile': 'hormones', Immunology: 'immunity', Serology: 'infections', 'Fever profile': 'infections',
+  'Toxic elements': 'minerals',
 };
 /** Group keys in the order the list shows them. The catalogue has the words (`trends.group.<key>`). */
-export const GROUP_ORDER = ['cholesterol', 'sugar', 'thyroid', 'liver', 'kidney', 'bloodCount', 'vitamins', 'electrolytes', 'urine', 'other'] as const;
+export const GROUP_ORDER = ['cholesterol', 'sugar', 'thyroid', 'liver', 'kidney', 'bloodCount', 'iron', 'clotting', 'vitamins', 'electrolytes', 'minerals', 'heart', 'hormones', 'immunity', 'infections', 'urine', 'other'] as const;
 export type GroupKey = (typeof GROUP_ORDER)[number];
 
 export function groupOf(markerCode: string): GroupKey {

@@ -15,6 +15,12 @@ const MARKERS = [
   { code: 'AG_RATIO', stored: 'ratio', units: [null, '', 'ratio', 'RATIO', ':1', '-', '\u2013'] },
 ];
 
+// STORY-123: the added ratios and indices, and the tests whose result is words (their stored word is "text result"). They have no unit either (that they wait: STORY-123.shared-and-held.test.ts).
+const ADDED_123 = ['ANA', 'ANTI_HCV', 'APO_B_A1', 'AST_ALT_RATIO', 'BLOOD_GROUP', 'BUN_CREAT_RATIO', 'CHIK_IGM', 'DENGUE_IGG', 'DENGUE_IGM', 'DENGUE_NS1', 'FAI', 'GREEN_KING', 'HAV_IGM', 'HBSAG', 'HDL_LDL_RATIO',
+  'HEV_IGM', 'HIV', 'HLA_B27', 'HOMA_IR', 'HPYLORI_IGG', 'INR', 'LDL_HDL_RATIO', 'MALARIA', 'MENTZER', 'NLR', 'RDWI', 'RH_TYPE', 'SMEAR_PLT', 'SMEAR_RBC', 'SMEAR_WBC', 'STOOL_BLOOD', 'TG_HDL_RATIO', 'TPHA',
+  'UREA_CREAT_RATIO', 'URINE_APPEARANCE', 'URINE_BILE_SALTS', 'URINE_BLOOD', 'URINE_COLOUR', 'URINE_LE', 'URINE_NITRITE', 'URINE_OTHERS', 'URINE_SG', 'VDRL', 'WIDAL_PARA_AH', 'WIDAL_PARA_BH', 'WIDAL_TYPHI_H',
+  'WIDAL_TYPHI_O'];
+
 /** A stored row as the app writes it: the normalised value and unit come from `normaliseValue`. */
 function row(code: string, id: string, date: string, value: string, unit: string | null): ChartRow {
   const n = normaliseValue({ markerCode: code, value, unit });
@@ -25,8 +31,8 @@ function row(code: string, id: string, date: string, value: string, unit: string
 }
 
 describe('STORY-026 ratios and pH are stored under one word and drawn', () => {
-  it('STORY-026 the markers marked unitless in the dictionary are exactly these three', () => {
-    expect(entries.filter((e) => (e as unknown as { unitless?: boolean }).unitless).map((e) => e.code).sort()).toEqual(MARKERS.map((m) => m.code).sort());
+  it('STORY-026 the markers marked unitless in the dictionary are exactly these three and the ones STORY-123 added', () => {
+    expect(entries.filter((e) => (e as unknown as { unitless?: boolean }).unitless).map((e) => e.code).sort()).toEqual([...MARKERS.map((m) => m.code), ...ADDED_123].sort());
   });
 
   it('STORY-026 every accepted unit of every marker has a stored unit to convert to', () => {
