@@ -532,6 +532,8 @@ export function App({ s }: { s: Services }) {
   const calmTab = route === 'review' || route === 'settings' || route === 'settingsPrivacy' || route === 'exportMine' || route === 'exportFamily' || route === 'settingsDelete' || route === 'settingsAbout' || route.startsWith('family') || route === 'report' || route === 'reportPage' ? null : route === 'reports' ? 'reports' : route === 'trends' ? 'trends' : 'home';
   // Calm has exactly three entries and no More: the emergency pages are level-2 pages without the Standard bar (STORY-073 AC1). Standard keeps the bar.
   if (emergencyRoute) return emergencyScreen();
+  // a page of "Add a report" keeps the sidebar; once a file is chosen leaving would lose it, so the sidebar is seen, not used (STORY-133)
+  const uploadFrame = (page: ReactNode, off: boolean) => <AppNav sideOnly account={account} route="reports" off={off}>{page}</AppNav>;
   // from a person on the Family page to their results, reports or card: the person choice follows, as with the person button
   const showPerson = (id: string, what: 'home' | 'reports' | 'emergency') => { if (what === 'emergency') { navigate(`/emergency/${id}`); return; } void choice.pick(id); navigate(what === 'home' ? '/' : '/reports'); };
   // from Standard Home, which speaks of one person, straight to that person's card; the list of cards stays one step back (STORY-133)
@@ -549,7 +551,7 @@ export function App({ s }: { s: Services }) {
     const screen = <ReportPageHost key={at.documentId + location.search} documentId={at.documentId} pageNo={at.pageNo} rowId={new URLSearchParams(location.search).get('row')} api={s.family} token={getToken} online={online} look={look.mode} onBack={back} />;
     return look.mode === 'calm' ? beside(screen, 'reports') : <AppNav account={account} route={route} online={online}>{screen}</AppNav>;
   }
-  if (route === 'reports' && look.mode === 'standard') return <UploadHost api={s.family} token={getToken} online={online} look="standard" line={laptop} onBusy={setUploading}>{(entry) => <AppNav account={account} route={route} online={online}><ReportsTab laptop={laptop} api={s.family} token={getToken} online={online} choice={choice} addReport={entry} /></AppNav>}</UploadHost>;
+  if (route === 'reports' && look.mode === 'standard') return <UploadHost api={s.family} token={getToken} online={online} look="standard" line={laptop} frame={laptop ? uploadFrame : undefined} onBusy={setUploading}>{(entry) => <AppNav account={account} route={route} online={online}><ReportsTab laptop={laptop} api={s.family} token={getToken} online={online} choice={choice} addReport={entry} /></AppNav>}</UploadHost>;
   if (look.mode === 'calm' && calmTab) return <UploadHost api={s.family} token={getToken} online={online} look="calm" onBusy={setUploading}>{(entry, answered) => withSummary(<CalmHost account={account} api={s.family} token={getToken} tab={calmTab} online={online} addReport={entry} addAnswered={answered} choice={choice} onOpenEmergency={openEmergency} />)}</UploadHost>;
   // Calm: the Family pages have no Standard frame. "Leave the family" is in Settings (CM-5), so its Back and Cancel return there.
   if (look.mode === 'calm' && route.startsWith('family')) return beside(<div className="family-calm"><FamilyFlow key={`${route}:${personIdOf(location.pathname) ?? ''}`} calm={route === 'familyLeave'} fromDelete={route !== 'familyLeave'} personId={personIdOf(location.pathname)} online={online} api={s.family} route={route} token={getToken} /></div>);
@@ -558,7 +560,7 @@ export function App({ s }: { s: Services }) {
     const host = <ReviewHost look={look.mode} choice={choice} token={getToken} online={online} family={s.family} footer={<DisclaimerFooter mode={calm ? 'calm' : 'standard'} />} onSeeTrends={() => navigate('/trends')} onClose={closeReview} />;
     return calm ? beside(<div className="calm-main">{host}</div>, 'home', 'calm') : <AppNav account={account} route="home" online={online}>{host}</AppNav>;
   }
-  if (route === 'trends') return <UploadHost api={s.family} token={getToken} online={online} look="standard" line={laptop} onBusy={setUploading}>{(entry) => <AppNav account={account} route={route} online={online}><TrendsPage look="standard" laptop={laptop} family={s.family} choice={choice} token={getToken} online={online} addReport={entry} /></AppNav>}</UploadHost>;
+  if (route === 'trends') return <UploadHost api={s.family} token={getToken} online={online} look="standard" line={laptop} frame={laptop ? uploadFrame : undefined} onBusy={setUploading}>{(entry) => <AppNav account={account} route={route} online={online}><TrendsPage look="standard" laptop={laptop} family={s.family} choice={choice} token={getToken} online={online} addReport={entry} /></AppNav>}</UploadHost>;
   if (route === 'more') return <AppNav account={account} route={route} online={online}><MoreScreen /></AppNav>;
   if (route === 'family' || route === 'familyAdd' || route === 'familyRoles' || route === 'familyTransfer' || route === 'familyInvite' || route === 'familyInvites' || route === 'familyLeave' || route === 'familyRequests' || route === 'activity' || route === 'familyPerson') {
     return <AppNav account={account} route={route} online={online}><FamilyFlow key={`${route}:${personIdOf(location.pathname) ?? ''}`} sidebar={laptop} onShow={laptop ? showPerson : undefined} personId={personIdOf(location.pathname)} online={online} api={s.family} route={route} token={getToken} /></AppNav>;
@@ -572,7 +574,7 @@ export function App({ s }: { s: Services }) {
   }
   if (route === 'exportMine') return beside(<ExportPage s={s} scope="mine" />);
   if (route === 'exportFamily') return beside(<ExportPage s={s} scope="family" />);
-  return <UploadHost api={s.family} token={getToken} online={online} look="standard" line={laptop} onBusy={setUploading}>{(entry, answered) => <AppNav account={account} route={route} online={online}>{withSummary(<HomeScreen laptop={laptop} choice={choice} token={getToken} family={s.family} online={online} onOpenEmergency={openEmergency} upload={entry} uploadAnswered={answered} footer={laptop ? <Disclaimer /> : <DisclaimerFooter />} />)}</AppNav>}</UploadHost>;
+  return <UploadHost api={s.family} token={getToken} online={online} look="standard" line={laptop} frame={laptop ? uploadFrame : undefined} onBusy={setUploading}>{(entry, answered) => <AppNav account={account} route={route} online={online}>{withSummary(<HomeScreen laptop={laptop} choice={choice} token={getToken} family={s.family} online={online} onOpenEmergency={openEmergency} upload={entry} uploadAnswered={answered} footer={laptop ? <Disclaimer /> : <DisclaimerFooter />} />)}</AppNav>}</UploadHost>;
 }
 
 function FamilyLoadFailed() {

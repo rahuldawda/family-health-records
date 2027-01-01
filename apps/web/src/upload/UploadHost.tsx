@@ -9,6 +9,7 @@ import { browserPorts, uploadCap } from './ports.ts';
 import { megabytes } from './sizes.ts';
 
 import { NotSavedNote } from './NotSavedNote.tsx';
+import { LaptopAdd } from './LaptopAdd.tsx';
 import { UploadDialog } from './UploadDialog.tsx';
 import { UploadPersonScreen } from './UploadPerson.tsx';
 import { UploadRefused } from './UploadRefused.tsx';
@@ -18,7 +19,7 @@ import { mayAnswer, openValuesToCheck, useReviewAccess } from '../review/access.
 
 type Phase =
   | { k: 'closed' } | { k: 'dialog' } | { k: 'person'; file: File }
-  | { k: 'working' } | { k: 'review'; preview: UploadPreview; suggestions: SuggestionInput; commit: (values?: ReviewValues) => Promise<UploadOutcome>; duplicates: DuplicateCheck; recheck: () => Promise<DuplicateCheck>; checking: boolean; /** STORY-010: the same-content check, and its answer for the fields the screen opens with. */ sameContent: (of: ContentAsk) => Promise<ContentCheck>; firstContent: { of: ContentAsk; check: ContentCheck }; saving: boolean; failed: boolean; unsure?: boolean; /** S5-A12: why the plain failure sentence does not fit. */ failure?: 'limit'; leave?: () => void }
+  | { k: 'working' } | { k: 'review'; /** STORY-133: the copy to be stored, seen beside the fields on a laptop. */ paper: Uint8Array | null; preview: UploadPreview; suggestions: SuggestionInput; commit: (values?: ReviewValues) => Promise<UploadOutcome>; duplicates: DuplicateCheck; recheck: () => Promise<DuplicateCheck>; checking: boolean; /** STORY-010: the same-content check, and its answer for the fields the screen opens with. */ sameContent: (of: ContentAsk) => Promise<ContentCheck>; firstContent: { of: ContentAsk; check: ContentCheck }; saving: boolean; failed: boolean; unsure?: boolean; /** S5-A12: why the plain failure sentence does not fit. */ failure?: 'limit'; leave?: () => void }
   | { k: 'saved'; result: UploadResult } | { k: 'refused'; reason: string; sizeMb?: number };
 
 export interface UploadHostProps {
@@ -26,8 +27,10 @@ export interface UploadHostProps {
   token: () => Promise<string | null>;
   online: boolean;
   look?: 'standard' | 'calm';
-  /** On a laptop (STORY-133): the entry is a thin button in the page's top line, and the place to drop a file is in the dialog it opens. */
+  /** On a laptop (STORY-133): the entry is a thin button in the page's top line, and what it opens is a page with the place to drop a file. */
   line?: boolean;
+  /** Draws the sidebar beside a page of the flow (STORY-133). `off`: a report is half made, so the sidebar is seen, not used. */
+  frame?: ((page: ReactNode, off: boolean) => ReactNode) | undefined;
   /** Told whether an "Add a report" flow is open, so that nothing is put over it (STORY-110 AC1). */
   onBusy?: (busy: boolean) => void;
   /** The page the flow started from: given the way in (the "Add a report" button and, on a wide screen, the drop zone). While UP-2 to UP-9 are open it is not drawn. */
@@ -160,6 +163,7 @@ export function UploadHost(p: UploadHostProps) {
       file: { type: file.type, size: file.size, read: async () => new Uint8Array(await file.arrayBuffer()) },
     };
     const r = await prepareUpload(input, ports, { onChecking: () => setStep('checking') });
+    const paper = p.line ? ports.takePaper() : null;
     const read = ports.takeTexts(); // the text of the kept pages, only until the suggestions are made
     if (cancelled.current) return;
     if (!r.ok) { setPhase({ k: 'refused', reason: REFUSAL_OF[r.code] ?? r.code, sizeMb: r.code === 'too_large' ? megabytes(file.size) : undefined }); return; }
@@ -171,7 +175,7 @@ export function UploadHost(p: UploadHostProps) {
     setStep('checking');
     const firstContent = { of, check: await r.sameContent(of) };
     if (cancelled.current) return;
-    setPhase({ k: 'review', preview: r.preview, suggestions, commit: r.commit, duplicates: r.duplicates, recheck: r.recheck, leave: r.leave, sameContent: r.sameContent, firstContent, checking: false, saving: false, failed: false });
+    setPhase({ k: 'review', paper, preview: r.preview, suggestions, commit: r.commit, duplicates: r.duplicates, recheck: r.recheck, leave: r.leave, sameContent: r.sameContent, firstContent, checking: false, saving: false, failed: false });
   };
 
   // S5-A12: however the check screen is left (cancel, skip, the app lock), an upload with no answer is given up, so it cannot show up later
@@ -224,42 +228,45 @@ export function UploadHost(p: UploadHostProps) {
       <AddReportFab canAdd onOpen={() => { setMayBeSaved(false); setNotSaved(false); cancelled.current = false; setPhase({ k: 'dialog' }); }} look={p.look} line={p.line} />
       {notSaved ? <NotSavedNote onDismiss={() => setNotSaved(false)} /> : null}
       {!calm && !p.line ? dropzone : null}
-      {phase.k === 'dialog' ? <UploadDialog look={p.look} onFile={picked} onClose={back} drop={p.line ? dropzone : null} /> : null}
+      {phase.k === 'dialog' ? <UploadDialog look={p.look} onFile={picked} onClose={back} /> : null}
     </div>
   ) : null;
 
+  const page = (el: ReactNode, half = true) => <>{p.frame ? p.frame(el, half) : el}</>;
+  // a press in the sidebar leaves the page, also when it is the page the flow started from
+  if (phase.k === 'dialog' && p.line) return <div className="no-box" onClickCapture={(e) => { if ((e.target as Element).closest('.appnav')) back(); }}>{page(<LaptopAdd onFile={picked} onClose={back} over={over} notice={notice} drop={{ onDragOver: (e) => { e.preventDefault(); setOver(true); }, onDragLeave: () => setOver(false), onDrop }} />, false)}</div>;
   if (phase.k === 'person') {
     const file = phase.file;
-    return (
+    return page(
       <UploadPersonScreen
         people={people.map((x) => ({ id: x.id, name: x.name, isYou: x.isYou, waiting: x.waiting }))} onlyId={fam && fam.role === 'member' ? fam.ownProfileId : null} chosen={chosen} look={p.look}
         onChoose={setChosen} onContinue={() => { if (chosen) void prepare(file, chosen); }} onCancel={back}
-      />
+      />,
     );
   }
   if (phase.k === 'working') {
-    return (
+    return page(
       <main className="page upload-page">
         <PageTitle testId="upload-working-title">{t('upload.chooseTitle')}</PageTitle>
         <p role="status" data-testid="upload-progress">{step === 'checking' ? t('upload.repeat.step') : t('upload.working')}</p>
         <button type="button" className={calm ? 'btn btn-text upload-text-button upload-text-button--calm' : 'btn btn-text upload-text-button'} data-testid="upload-cancel" onClick={back}>{t('upload.cancel')}</button>
-      </main>
+      </main>,
     );
   }
   if (phase.k === 'review') {
     const cur = phase;
     const who = people.find((x) => x.id === chosen)?.name ?? '';
-    return (
+    return page(
       <UploadReview
-        person={who} result={cur.preview} online={p.online} saving={cur.saving} failed={cur.failed} unsure={cur.unsure} failure={cur.failure} look={p.look} onSave={(v) => save(cur, v)} onCancel={() => { back(); if (cur.unsure || cur.saving) setMayBeSaved(true); else setNotSaved(true); }} duplicates={cur.duplicates} checking={cur.checking} sameContent={cur.sameContent} firstContent={cur.firstContent} onSkip={skip}
+        laptop={p.line} paper={cur.paper} person={who} result={cur.preview} online={p.online} saving={cur.saving} failed={cur.failed} unsure={cur.unsure} failure={cur.failure} look={p.look} onSave={(v) => save(cur, v)} onCancel={() => { back(); if (cur.unsure || cur.saving) setMayBeSaved(true); else setNotSaved(true); }} duplicates={cur.duplicates} checking={cur.checking} sameContent={cur.sameContent} firstContent={cur.firstContent} onSkip={skip}
         suggestions={cur.suggestions} people={people.map((x) => ({ id: x.id, name: x.name, isYou: x.isYou, waiting: x.waiting }))} personId={chosen ?? undefined} onlyId={fam && fam.role === 'member' ? fam.ownProfileId : null} types={typeKeys} today={todayInIndia(new Date())}
-      />
+      />,
     );
   }
-  if (phase.k === 'saved') return <UploadSaved result={phase.result} personName={people.find((x) => x.id === chosen)?.name} look={p.look} onDone={back}
-    onCheck={chosen && role && role !== 'loading' && mayAnswer(chosen) ? () => { back(); openValuesToCheck(chosen); } : undefined} />;
+  if (phase.k === 'saved') return page(<UploadSaved result={phase.result} personName={people.find((x) => x.id === chosen)?.name} look={p.look} onDone={back}
+    onCheck={chosen && role && role !== 'loading' && mayAnswer(chosen) ? () => { back(); openValuesToCheck(chosen); } : undefined} />);
   if (phase.k === 'refused') {
-    return <UploadRefused reason={phase.reason} sizeMb={phase.sizeMb} look={p.look} onChooseAnother={() => { setPhase({ k: 'dialog' }); }} onCancel={back} />;
+    return page(<UploadRefused reason={phase.reason} sizeMb={phase.sizeMb} look={p.look} onChooseAnother={() => { setPhase({ k: 'dialog' }); }} onCancel={back} />);
   }
   return <>{p.children(fab, asked)}</>;
 }

@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { formatDate } from '@fhr/i18n';
 import { PageTitle } from '../Heading.tsx';
 import { sizePair, type SizeText } from './sizes.ts';
+import { PageTop } from '../look/PageTop.tsx';
+import { FilePaper } from './FilePaper.tsx';
 import { ReportDate } from './ReportDate.tsx';
 import { CalmDateSheet, PeopleSheet, TypeRows, TypeSheet, useTypeWord } from './ReviewSheets.tsx';
 import { stay, take } from './press.ts';
@@ -12,6 +14,8 @@ import type { UploadPerson } from './UploadPerson.tsx';
 
 export interface UploadResult { kind: 'made_smaller' | 'same_size' | 'not_optimised' | 'photo'; beforeBytes: number; afterBytes: number; keptPages: number; removedPages: number; /** S5-A12: set once saved. */ values?: ValuesOutcome; /** S5-A12: lab values were read from the file. */ hasValues?: boolean; /** False when no text was read (a photo, a scanned PDF). Missing is read as true. */ hasText?: boolean }
 export interface UploadReviewProps {
+  /** On a laptop (STORY-133) the fields stand in one column with the file beside them. */
+  laptop?: boolean | undefined; paper?: Uint8Array | null;
   person: string; result: UploadResult; online: boolean; saving: boolean; failed: boolean;
   /** The save got no answer: it may be saved. Stays set while it is asked about again. */
   unsure?: boolean; /** S5-A12: why, when the plain sentence is not the right thing to say. */ failure?: 'limit'; look?: 'standard' | 'calm'; onSave: (values?: ReviewValues) => void; onCancel: () => void;
@@ -199,9 +203,8 @@ export function UploadReview(p: UploadReviewProps) {
     </div>
   );
 
-  return (
-    <main className="page upload-page">
-      <PageTitle testId="upload-review-title">{t('upload.readyTitle')}</PageTitle>
+  const whole = (
+    <>
       {personRow}
       {form && !calm ? (
         <>
@@ -262,7 +265,17 @@ export function UploadReview(p: UploadReviewProps) {
       {form && sheet?.k === 'type' ? <TypeSheet types={types} chosen={form.typeKey} onClose={() => setSheet(null)} onPick={(k) => { update(withType(form, k)); askContent(withType(form, k)); setSheet(null); }} /> : null}
       {form && sheet?.k === 'people' ? <PeopleSheet people={people} onlyId={p.onlyId ?? null} current={form.personId} returnTo={sheet.from} skipReturn={() => skipReturn.current} onClose={() => { skipReturn.current = false; setSheet(null); }} onPick={pickPerson} /> : null}
       {form && sheet?.k === 'date' ? <CalmDateSheet from={sheet.from} value={form.date} today={today} onClose={() => setSheet(null)} onDone={(d) => { update(withDate(form, d)); askContent(withDate(form, d)); setSheet(null); }} /> : null}
-    </main>
+    </>
+  );
+  if (!p.laptop) return <main className="page upload-page"><PageTitle testId="upload-review-title">{t('upload.readyTitle')}</PageTitle>{whole}</main>;
+  return (
+    <>
+      <PageTop testId="upload-review-title" title={t('upload.readyTitle')} />
+      <main className="look-page look-check">
+        <div className="upload-page look-check__fields">{whole}</div>
+        {p.paper ? <div className="look-check__paper"><FilePaper bytes={p.paper} pages={p.result.kind === 'photo' ? 1 : p.result.keptPages} /></div> : null}
+      </main>
+    </>
   );
 }
 

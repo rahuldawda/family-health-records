@@ -10,7 +10,7 @@ html[data-compact] {
 html[data-compact] body { --size-target: var(--control); --size-target-main: var(--control); --radius-md: var(--radius-control); }
 
 /* Width: a page fills the window up to 90rem from its left edge; only running text and forms keep 38rem. */
-html[data-compact] .nav-content :is(.home, .page, .home-bar, .review, .family-notice), html[data-compact] .upload-page { max-width: none; padding: var(--space-6) var(--space-7) var(--space-6) var(--space-5); }
+html[data-compact] .nav-content :is(.home, .page, .home-bar, .review, .family-notice), html[data-compact] .upload-page:not(.look-check__fields) { max-width: none; padding: var(--space-6) var(--space-7) var(--space-6) var(--space-5); }
 html[data-compact] .nav-content .home-bar { padding-bottom: 0; }
 html[data-compact] .nav-content :is(.trends, .report-screen, .report-page) { max-width: none; }
 html[data-compact] .nav-content .home-bar.trends-bar { max-width: none; }

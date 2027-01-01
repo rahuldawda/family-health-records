@@ -44,6 +44,10 @@
       "born": "Born {{date}}, {{age}}",
       "results": "Results"
     },
+    "add": {
+      "hint": "PDF, or photos. Photos are saved, not read yet.",
+      "page": "Page {{n}} of the file"
+    },
     "loading": "Getting the results...",
     "chart": "{{test}}: {{results}}"
   }

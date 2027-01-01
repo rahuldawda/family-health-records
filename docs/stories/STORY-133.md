@@ -31,6 +31,8 @@ Tests: core = `packages/core/test/STORY-133.*.test.ts`; web = `apps/web/test/STO
 18. **Reports** is a list on the page itself: date, type, place, what is out of range and what waits, under each year. *(browser)*
 19. **Family** is one list: initials, name, relationship, age and role. The chosen person stands beside it with the ways to their results, reports and emergency card; going there makes that person the current one. What a role may not do is not drawn. *(core; web; browser)*
 20. **Settings** is one page: the four colours as small cards, light or dark, Standard or Calm, and the account. Each choice applies at once. *(web; browser)*
+21. **Add a report** is a page beside the sidebar with one place to drop a file and "Choose a file". Cancel, Escape and the sidebar leave it. Once a file is chosen the sidebar is seen but not used, because leaving would lose the work. *(web; browser)*
+22. **Check before saving** shows the file beside the fields, page by page. It is the copy that will be stored, drawn on the device; nothing is asked of the server for it. If a page can't be drawn it says so, and the report can still be saved. *(web; browser)*
 
 ## Notes for the builders
 - The paper is asked for as soon as a report is opened on a laptop, so Activity says "opened" then, not only after "See on report". It is one of the 300 links an hour a person may use; the pages after the first ask for none.

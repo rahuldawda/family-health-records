@@ -79,7 +79,7 @@ function within<T>(p: Promise<T>, ms: number, kind: PictureFailure = 'failed'): 
 }
 const FILE_MS = 20_000; const DRAW_MS = 25_000;
 
-export function createPictures(api: ReviewApi, getToken: () => Promise<string | null>) {
+export function createPictures(api: ReviewApi, getToken: () => Promise<string | null>, /** The bytes themselves, for a file that is not saved yet (the check screen of an upload): then nothing is asked for. */ given?: Uint8Array) {
   const files = new Map<string, Promise<Loaded>>();
   const pages = new Map<string, Promise<Page>>();
   let disposed = false;
@@ -88,6 +88,7 @@ export function createPictures(api: ReviewApi, getToken: () => Promise<string | 
   function file(documentId: string): Promise<Loaded> {
     let p = files.get(documentId);
     if (p) return p;
+    if (given) { p = Promise.resolve({ bytes: given }); files.set(documentId, p); return p; }
     const ctl = new AbortController();
     downloads.add(ctl);
     // after each wait: a review that was left, or a step that was given up, asks for nothing more and keeps nothing
