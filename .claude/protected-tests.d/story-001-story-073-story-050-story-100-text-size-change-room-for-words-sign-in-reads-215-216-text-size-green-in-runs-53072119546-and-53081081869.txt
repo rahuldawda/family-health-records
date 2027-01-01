@@ -1,0 +1,13 @@
+# STORY-001, STORY-073, STORY-050, STORY-100: text size change, room for words, sign-in reads (#215, #216; text_size green in runs 53072119546 and 53081081869)
+e2e/mobile/STORY-001-text-size-open.yaml
+e2e/mobile/STORY-001-text-size-kept.yaml
+e2e/mobile/STORY-001-text-size-large.yaml
+e2e/mobile/STORY-001-text-size-normal.yaml
+e2e/mobile/STORY-001-text-size-calm-open.yaml
+e2e/mobile/STORY-001-text-size-calm-large.yaml
+e2e/mobile/STORY-001-text-size-calm-normal.yaml
+apps/mobile/test/STORY-001.STORY-073.text-size-change.test.ts
+apps/mobile/test/STORY-073.calm-text-size-keeps-page.test.tsx
+apps/mobile/test/STORY-050.STORY-102.words-room.test.tsx
+apps/mobile/test/STORY-050.removed-words-room.test.tsx
+packages/core/test/STORY-100.about-you-retry.test.ts
