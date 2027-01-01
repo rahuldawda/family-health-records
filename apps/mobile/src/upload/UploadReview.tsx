@@ -223,7 +223,7 @@ export function UploadReview(p: UploadReviewProps) {
       <Title focus testID="upload-review-title">{t('upload.readyTitle')}</Title>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' }}>
         <Text ref={(n) => { refs.current.person = n; }} accessible testID="upload-person-line" style={[sc.body, { color: c.onSurface, marginRight: space[3] }]}>{t('upload.personLine', { name: who })}</Text>
-        {form ? <Button kind="outlined" testID="upload-person-change" disabled={locked} label={t('upload.personChange')} hint={[t('upload.personChangeLabel'), why].filter(Boolean).join('. ')} focusRef={(n) => { refs.current['person-change'] = n; }} onPress={() => openSheet('people', 'person-change')} /> : null}
+        {form ? <Button kind="outlined" testID="upload-person-change" disabled={locked} label={t('upload.personChange')} spoken={t('upload.personChangeLabel')} hint={why} focusRef={(n) => { refs.current['person-change'] = n; }} onPress={() => openSheet('people', 'person-change')} /> : null}
       </View>
       {form && !calm ? (
         <>
@@ -233,7 +233,7 @@ export function UploadReview(p: UploadReviewProps) {
               <Text testID="upload-type-chip" accessibilityHint={form.typeSuggested ? suggested : undefined} style={[sc.body, { color: c.onSurface, fontWeight: '700', marginRight: space[2] }]}>{typeWord(form.typeKey)}</Text>
               {form.typeSuggested ? <Chip testID="upload-type-suggested">{suggested}</Chip> : null}
             </View>
-            <Button kind="outlined" testID="upload-type-change" disabled={locked} hint={[t('upload.type.change'), why].filter(Boolean).join('. ')} label={t('upload.personChange')} focusRef={(n) => { refs.current['type-change'] = n; }} onPress={() => openSheet('type', 'type-change')} />
+            <Button kind="outlined" testID="upload-type-change" disabled={locked} label={t('upload.personChange')} spoken={t('upload.type.change')} hint={why} focusRef={(n) => { refs.current['type-change'] = n; }} onPress={() => openSheet('type', 'type-change')} />
           </View>
           <View testID="upload-suggest">
             <Heading>{t('upload.suggestTitle')}</Heading>

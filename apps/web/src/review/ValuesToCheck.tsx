@@ -5,7 +5,7 @@ import { PageTitle } from '../Heading.tsx';
 import { useWidth } from '../trends/useSize.ts';
 import { CheckCircle } from './parts.tsx';
 import { Snack } from './Notices.tsx';
-import { checkedLine, reportTitle, sizeLine } from './words.ts';
+import { checkedLine, reportTitle } from './words.ts';
 import { RowChevron } from '../RowChevron.tsx';
 
 export interface ValuesToCheckProps {
@@ -34,7 +34,7 @@ export function ValuesToCheck(p: ValuesToCheckProps) {
   return (
     <div className="page review review-list" ref={ref}>
       <button type="button" className="btn btn-text btn-back" data-testid="review-back" onClick={p.onBack}>{t('common.back')}</button>
-      <PageTitle testId="review-title" docTitle={t('review.title')}>{t('review.title')}</PageTitle>
+      <PageTitle testId="review-title" docTitle={t('review.title')}>{s.status === 'ready' && !done ? t('review.card.count', { count: q.counts.waiting }) : t('review.title')}</PageTitle>
       {s.status === 'loading' || s.status === 'idle' ? <p role="status" data-testid="review-loading">{t('review.loading')}</p> : null}
       {s.status === 'error' ? <div role="alert" data-testid="review-error"><p>{t('common.loadFailed')}</p><button type="button" className="btn btn-outlined" data-testid="review-retry" onClick={() => void p.store.retry()}>{t('common.tryAgain')}</button></div> : null}
       {s.status === 'offline' ? <div role="status" data-testid="review-offline"><p>{t('review.offline')}</p><p>{t('review.offlineLine')}</p><button type="button" className="btn btn-outlined" data-testid="review-retry" onClick={() => void p.store.retry()}>{t('common.tryAgain')}</button></div> : null}
@@ -50,7 +50,6 @@ export function ValuesToCheck(p: ValuesToCheckProps) {
       ) : null}
       {s.status === 'ready' && !done ? (
         <>
-          <p className="review-size" data-testid="review-size">{sizeLine(t, q.counts.waiting, q.counts.reports)}</p>
           {p.personName ? <p className="note" data-testid="review-person">{t('review.person', { name: p.personName })}</p> : null}
           {q.counts.waiting >= 5 ? <p className="note" data-testid="review-explain">{t('review.explain')}</p> : null}
           {wide ? (
@@ -71,7 +70,6 @@ export function ValuesToCheck(p: ValuesToCheckProps) {
           )}
           {skipped > 0 ? <a href="/values-to-check" className="row review-row" data-testid="review-skipped" onClick={(e) => { e.preventDefault(); p.store.openSkipped(); }}><span>{t('review.skipped', { count: skipped })}<br /><span className="note">{t('review.skippedLine')}</span></span><RowChevron /></a> : null}
           {q.counts.unreadable > 0 ? <a href="/values-to-check" className="row review-row" data-testid="review-unreadable" onClick={(e) => { e.preventDefault(); p.store.openUnreadable(); }}>{t('review.unreadable', { count: q.counts.unreadable })}<RowChevron /></a> : null}
-          {checkedAny ? <p className="note" data-testid="review-progress">{t('review.progress', { checked: q.counts.checked, left: q.counts.waiting })}</p> : null}
           {start}
         </>
       ) : null}

@@ -38,7 +38,8 @@
     "waitingMore_one": "{{count}} value is still waiting to be checked.",
     "waitingMore_other": "{{count}} values are still waiting to be checked.",
     "waitingBy": "Waiting for {{name}} to check them.",
-    "check": "Check them",
+    "check_one": "Check it",
+    "check_other": "Check them",
     "person": "For {{name}}",
     "personYou": "For {{name}} (you)",
     "chart": {

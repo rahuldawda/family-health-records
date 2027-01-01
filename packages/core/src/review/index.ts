@@ -7,7 +7,7 @@ export { afterRecheck, allowedUnits, answerPatch, cleanTyped, hasSign, outcomeOf
 export type { AnswerBody, ChangeCheck, ChangeFields, ChangeInput, Outcome, ServerAnswer } from './answer.ts';
 export { createReviewApi, toReviewValue } from './api.ts';
 export type { CountsResult as ReviewCountsResult, LoadResult, ReadValueResult, ReviewApi, SignResult } from './api.ts';
-export { REVIEW_LOAD_FAILED_CODE, REVIEW_SAVE_FAILED_CODE, createReview } from './controller.ts';
+export { REVIEW_LOAD_FAILED_CODE, REVIEW_SAVE_FAILED_CODE, createReview, reviewStateFor } from './controller.ts';
 export type { ReviewDeps, ReviewState, ReviewStore, ReviewView, SnackKind } from './controller.ts';
 export { mayAnswerFor } from './types.ts';
 export type { AnswerKind, ReviewDoc, ReviewValue, Role, ValueStatus } from './types.ts';

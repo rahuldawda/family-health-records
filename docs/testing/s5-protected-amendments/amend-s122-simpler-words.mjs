@@ -51,7 +51,15 @@ for (const app of ['web', 'mobile']) {
   job(`${dir}/STORY-014.value-review.test.tsx`,
     ["toContain('You skipped these. They are still waiting.');", "toContain('Still waiting');"],
     ['"Value 1 of 2 in this report. 2 left in all." and', '"Value 1 of 2." (one report waits: no second count) and'],
-    [".toBe('Value 1 of 2 in this report. 2 left in all.');", ".toBe('Value 1 of 2.');"]);
+    [".toBe('Value 1 of 2 in this report. 2 left in all.');", ".toBe('Value 1 of 2.');"],
+    // design review, change 1: the number is the title; no size line and no progress line (each report's row says how many are checked)
+    ['the size line counts only the doubtful values ("5 values to check in 2 reports")', 'the title counts only the doubtful values ("6 values to check")'],
+    ["expect(text(byId(html, 'review-size'))).toBe('6 values to check in 2 reports');", "expect(text(byId(html, 'review-title'))).toBe('6 values to check'); expect(byId(html, 'review-size')).toBeNull();"],
+    ['the singular: "1 value to check in 1 report"', 'the singular: "1 value to check"'],
+    ["expect(text(byId(list(state, store), 'review-size'))).toBe('1 value to check in 1 report');", "expect(text(byId(list(state, store), 'review-title'))).toBe('1 value to check');"],
+    ["for (const html of [loading, err, off]) expect(byId(html, 'review-title')).not.toBeNull();", "for (const html of [loading, err, off]) expect(text(byId(html, 'review-title'))).toBe('Values to check');"],
+    ['review-skipped only after a skip; review-progress only after something was checked', 'review-skipped only after a skip; never a line with the same numbers again'],
+    ["expect(text(byId(html, 'review-progress'))).toBe('2 checked, 6 left');", "expect(byId(html, 'review-progress')).toBeNull(); expect(pageText(html)).not.toMatch(/\\d+ left/);"]);
   // row 8: the person is named once (report-person), the type and the date once (report-title), and "Added by" ends the header
   job(`${dir}/STORY-057.document-uploader.test.tsx`,
     [' for Asha on 15 Jun 2026', ' on 15 Jun 2026', 6],
@@ -97,9 +105,9 @@ job('apps/web/test/STORY-011.upload-suggestions.test.tsx',
   ["expect(text(h, 'upload-type-change')).toBe(word('upload.type.change'));", "expect(text(h, 'upload-type-change')).toBe(word('upload.personChange')); expect(attr(tag(h, 'upload-type-change'), 'aria-label')).toBe(word('upload.type.change'));"]);
 job('apps/mobile/test/STORY-011.upload-suggestions.test.tsx',
   ['is a chip with the word Suggested and its help', 'is a chip with the word Suggested'],
-  ['upload-type-suggested reads Suggested, upload-type-help reads the help line, and Change type is a button of 48 dp or more', 'upload-type-suggested reads Suggested, and Change is a button of 48 dp or more whose hint is "Change type"'],
+  ['upload-type-suggested reads Suggested, upload-type-help reads the help line, and Change type is a button of 48 dp or more', 'upload-type-suggested reads Suggested, and Change is a button of 48 dp or more that TalkBack names "Change type"'],
   ["    expect(by(h, 'upload-type-help')!.text).toBe(word('upload.suggestedHelp'));\n", "    gone(h, ['upload-type-help']);\n"],
-  ["expect(b.text).toBe(word('upload.type.change'));", "expect(b.text).toBe(word('upload.personChange')); expect(b.props.accessibilityHint).toBe(word('upload.type.change'));"]);
+  ["expect(b.text).toBe(word('upload.type.change'));", "expect(b.text).toBe(word('upload.personChange')); expect(b.props.accessibilityLabel).toBe(word('upload.type.change'));"]);
 // row 14
 job('apps/web/test/STORY-108.saved-screen-values.test.tsx',
   ["expect(text(h, 'upload-saved-to')).toBe(\"Saved to Asha Synthetic's reports.\");", "expect(text(h, 'upload-saved')).toBe(\"Saved to Asha Synthetic's reports\");"],
@@ -128,12 +136,24 @@ job('e2e/web/STORY-008-document-type.spec.ts',
 // rows 16 (the count is the heading) and 18
 job('e2e/web/STORY-013-routing.spec.ts',
   ["await expect(T(page, 'review-card-title')).toHaveText('Values to check');", "await expect(T(page, 'review-card').getByRole('heading')).toHaveText('2 values to check'); // the count is the heading"],
-  [".toHaveText('Value 1 of 2 in this report. 2 left in all.');", ".toHaveText('Value 1 of 2.');"]);
+  [".toHaveText('Value 1 of 2 in this report. 2 left in all.');", ".toHaveText('Value 1 of 2.');"],
+  ["await expect(T(page, 'review-size')).toHaveText(sizeWords(routed.waiting, 1));", "await expect(T(page, 'review-title')).toHaveText(sizeWords(routed.waiting));"]);
+// design review, change 1: the title is the number
+job('e2e/web/support/review.ts',
+  ['/** "25 values to check in 2 reports" (contract section 2, `review.size`). */', '/** "25 values to check", the title (contract section 2, `review.card.count`). */'],
+  ["export const sizeWords = (values: number, reports: number) => `${values} ${plural(values, 'value', 'values')} to check in ${reports} ${plural(reports, 'report', 'reports')}`;", "export const sizeWords = (values: number) => `${values} ${plural(values, 'value', 'values')} to check`;"]);
 // rows 18 (more than one report waits here, so the second count is said) and 19
 job('e2e/web/STORY-014-value-review.spec.ts',
   ['of ${a.total} in this report. ${pendingOf().length} left in all.`', 'of ${a.total}. ${pendingOf().length} left in all.`'],
   ["toContainText('You skipped these. They are still waiting.');", "toContainText('Still waiting');"],
-  ["of ${report('B').total} in this report.`", "of ${report('B').total}.`"]);
+  ["of ${report('B').total} in this report.`", "of ${report('B').total}.`"],
+  ["await expect(T(page, 'review-size')).toHaveText(sizeWords(waiting, reports.length));", "await expect(T(page, 'review-title')).toHaveText(sizeWords(waiting)); await expect(T(page, 'review-size')).toHaveCount(0);"],
+  ['// the seed has one value a person already confirmed (report A): VR-1 says how many are checked and offers "Carry on checking"', '// the seed has one value a person already confirmed (report A): its row says so (above), nothing repeats it, and VR-1 offers "Carry on checking"'],
+  ["await expect(T(page, 'review-progress')).toHaveText(`${checkedAlready} checked, ${waiting} left`);", "await expect(T(page, 'review-progress')).toHaveCount(0);"],
+  ['the sentences: the size line and the report rows', 'the sentences: the title and the report rows'],
+  ["await expect(T(page, 'review-progress')).toHaveText(`${a.checked + 1} checked, ${pendingOf().length - 1} left`);", "await expect(T(page, `review-report-${docOf(w, 'A')}`)).toContainText(`${a.checked + 1} of ${a.total} checked`);"],
+  ["await expect(T(page, 'review-size')).toHaveText(sizeWords(pendingOf().length - 1, expectedReports().length));", "await expect(T(page, 'review-title')).toHaveText(sizeWords(pendingOf().length - 1));"],
+  ["await expect(T(page, 'review-size')).toHaveText(sizeWords(pendingOf().length, expectedReports().length));", "await expect(T(page, 'review-title')).toHaveText(sizeWords(pendingOf().length));"]);
 // row 8
 job('e2e/web/STORY-057-report-screen.spec.ts',
   ['"Added by <name> for <person> on <date>", the header', '"Added by <name> on <date>", the header'],
@@ -181,7 +201,10 @@ job('e2e/web/STORY-087-owner-export.spec.ts',
   ["await expect(page.getByTestId('export-partial')).toContainText('1 report could not be added');", "await expect(page.getByTestId('export-done')).toContainText('Saved, but 1 report is missing');"]);
 // rows 15 and 14
 job('e2e/web/STORY-108-server-off.spec.ts',
-  ["toContainText(word('upload.values.waiting_other', { count: rows.length }));", "toHaveText(word('upload.values.allWait_other', { count: rows.length }));"]);
+  ["toContainText(word('upload.values.waiting_other', { count: rows.length }));", "toHaveText(word('upload.values.allWait_other', { count: rows.length }));"],
+  // a wait, no changed assertion: opening an address before the choice of person was saved cancels the save, and the next page shows the earlier person
+  ["import { openSheet } from './support/person.ts';", "import { openSheet, pickPerson } from './support/person.ts';"],
+  ["await openSheet(page); await page.getByTestId(`whose-row-${w.patientA}`).click(); await expect(page.getByTestId('whose-sheet')).toBeHidden();", "await openSheet(page); await pickPerson(page, w.patientA, (await db().rows(`select full_name from public.profiles where id = '${w.patientA}'`))[0]![0]!);"]);
 job('e2e/web/STORY-108-values-to-database.spec.ts',
   ["await expect(page.getByTestId('upload-saved-to')).toHaveText(", "await expect(page.getByTestId('upload-saved')).toHaveText("],
   ["  await expect(page.getByTestId('upload-values-read')).toHaveText(word('upload.values.read_other', { count: e.values.length }));", "  if (DEVICE_AUTO) await expect(page.getByTestId('upload-values-read')).toHaveText(word('upload.values.read_other', { count: e.values.length }));\n  else await expect(page.getByTestId('upload-values-waiting')).toHaveText(word('upload.values.allWait_other', { count: e.values.length }));"],
@@ -206,8 +229,28 @@ job('e2e/mobile/STORY-008-document-type.yaml',
 job('e2e/mobile/STORY-011-suggestions.sh', ['SUGGESTED HELP LAB_WORD', 'SUGGESTED LAB_WORD']);
 // row 16
 const cardTitle = '- runFlow:\n    file: subflows/find-on-home.yaml\n    env:\n      ID: review-card-title\n- assertVisible:\n    id: review-card-title\n    text: "Values to check"\n';
-job('e2e/mobile/STORY-013-routing.yaml', [cardTitle, '']);
-job('e2e/mobile/STORY-014-value-review.yaml', [cardTitle, '']);
+// design review, change 1: the number is the title, so nothing waits for or reads the two lines that are gone ("Start checking" is pinned: it says that the list is drawn)
+job('e2e/mobile/STORY-013-routing.yaml', [cardTitle, ''],
+  ['- extendedWaitUntil:\n    visible:\n      id: review-size\n    timeout: 30000\n- assertVisible:\n    id: review-size\n    text: "${WAITING_COUNT} values to check in 1 report"',
+    '- extendedWaitUntil:\n    visible:\n      id: review-start\n    timeout: 30000\n- assertVisible:\n    id: review-title\n    text: "${WAITING_COUNT} values to check"']);
+job('e2e/mobile/STORY-014-value-review.yaml', [cardTitle, ''],
+  ['PENDING_LEFT_AFTER_ONE, SIZE_LINE, A_CHECKED_LINE, PROGRESS_LINE, PROGRESS_LINE_AFTER_ONE, START_WORDS', 'PENDING_LEFT_AFTER_ONE, A_CHECKED_LINE, START_WORDS'],
+  ['- runFlow:\n    file: subflows/find-on-screen.yaml\n    env:\n      ID: review-size\n- assertVisible:\n    id: review-size\n    text: "${SIZE_LINE}"\n', '- runFlow:\n    file: subflows/find-on-screen.yaml\n    env:\n      ID: review-title\n- assertVisible:\n    id: review-title\n    text: "${PENDING_COUNT} values to check"\n'],
+  ['so VR-1 already says how many are checked and offers "Carry on checking"', 'which its row says, so VR-1 offers "Carry on checking"'],
+  ['- runFlow:\n    file: subflows/find-on-screen.yaml\n    env:\n      ID: review-progress\n- assertVisible:\n    id: review-progress\n    text: "${PROGRESS_LINE}"\n', ''],
+  ['- runFlow:\n    file: subflows/find-on-screen.yaml\n    env:\n      ID: review-progress\n- extendedWaitUntil:\n    visible:\n      id: review-progress\n    timeout: 15000\n- assertVisible:\n    id: review-progress\n    text: "${PROGRESS_LINE_AFTER_ONE}"\n', '- extendedWaitUntil:\n    visible:\n      id: review-start\n    timeout: 15000\n- runFlow:\n    file: subflows/find-on-screen.yaml\n    env:\n      ID: review-title\n- assertVisible:\n    id: review-title\n    text: "${PENDING_LEFT_AFTER_ONE} values to check"\n']);
+job('e2e/mobile/STORY-014-value-review-calm.yaml', ['- runFlow:\n    file: subflows/find-on-screen.yaml\n    env:\n      ID: review-size\n- assertVisible:\n    id: review-size\n    text: "${SIZE_LINE}"\n', '- runFlow:\n    file: subflows/find-on-screen.yaml\n    env:\n      ID: review-title\n- assertVisible:\n    id: review-title\n    text: "${PENDING_COUNT} values to check"\n', 2]);
+job('e2e/mobile/STORY-117-auto-accept.yaml', ['      id: review-size\n', '      id: review-title\n'], ['    id: review-size\n    text: "1 value to check in 1 report"', '    id: review-title\n    text: "1 value to check"']);
+// the seed and the runner no longer carry the words of those two lines
+job('e2e/support/seed-review.ts',
+  ['"<n> values to check in <r> reports" and each report\'s "<checked> of <total> checked"', 'each report\'s "<checked> of <total> checked" (the title is PENDING_COUNT)'],
+  ["  console.log(`SIZE_LINE=${pendingOf(w.rows).length} values to check in ${reports.length} reports`);\n", ''],
+  ["  console.log(`PROGRESS_LINE=${checked} checked, ${pendingOf(w.rows).length} left`);\n  console.log(`PROGRESS_LINE_AFTER_ONE=${checked + 1} checked, ${pendingOf(w.rows).length - 1} left`);\n", '']);
+job('scripts/ci/run-maestro.sh',
+  ['PENDING_LEFT_AFTER_ONE SIZE_LINE A_CHECKED_LINE PROGRESS_LINE PROGRESS_LINE_AFTER_ONE START_WORDS', 'PENDING_LEFT_AFTER_ONE A_CHECKED_LINE START_WORDS'],
+  ['PENDING_LEFT_AFTER_ONE | SIZE_LINE | *_CHECKED_LINE | PROGRESS_LINE | PROGRESS_LINE_AFTER_ONE | START_WORDS', 'PENDING_LEFT_AFTER_ONE | *_CHECKED_LINE | START_WORDS'],
+  ['-e "SIZE_LINE=${SIZE_LINE}" -e "A_CHECKED_LINE=${A_CHECKED_LINE}" -e "PROGRESS_LINE=${PROGRESS_LINE}" -e "PROGRESS_LINE_AFTER_ONE=${PROGRESS_LINE_AFTER_ONE}" \\\n    -e "START_WORDS', '-e "A_CHECKED_LINE=${A_CHECKED_LINE}" -e "START_WORDS'],
+  [' -e "SIZE_LINE=${SIZE_LINE}" || failed="${failed} STORY-014-calm"', ' || failed="${failed} STORY-014-calm"']);
 // row 8: "Added by" is now below the facts of the report, so it is scrolled to, and the title is read before it
 job('e2e/mobile/STORY-025-timeline.yaml',
   ['- assertVisible:\n    id: report-added-by\n', '- runFlow:\n    file: subflows/scroll-to.yaml\n    env:\n      ID: report-added-by\n- assertVisible:\n    id: report-added-by\n']);

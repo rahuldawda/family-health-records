@@ -15,7 +15,7 @@ Desktop adds room: the whole report page beside the extracted values. It adds no
 VR-1 Values to check (list), VR-2 Check this value (one value per screen), VR-3 Change this value (dialog on web), VR-4 Unreadable row. Same one-value-at-a-time rule as mobile at every width.
 
 ### VR-1 Values to check
-Summary line "7 values to check in 3 reports"; list grouped by report ("Lab report, 14 Jun 2026, Asha", "<n> to check"); main "Start checking"; "2 rows could not be read" row opens VR-4. Done state "Nothing to check" with check_circle and "All done" (icon plus words).
+The title is the number, "7 values to check" (STORY-122; no line repeats it); list grouped by report ("Lab report, 14 Jun 2026, Asha", "<n> to check"); main "Start checking"; "2 rows could not be read" row opens VR-4. Done state "Nothing to check" with check_circle and "All done" (icon plus words).
 
 | Width | Layout |
 |---|---|

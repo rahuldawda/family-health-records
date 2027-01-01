@@ -139,7 +139,7 @@ export function SummaryRegion(props: SummaryRegionProps) {
       {v.kind === 'waiting' ? (
         <div className="summary-waiting" data-testid="summary-waiting">
           <p className="summary-note"><SummaryIcon name="pending_actions" id="summary-waiting-icon-pending_actions" />{t('summary.waiting', { count: v.count })}</p>
-          {waiting?.canConfirm && waiting.onCheck ? <button type="button" className="btn btn-primary" data-testid="summary-waiting-check" onClick={waiting.onCheck}>{t('summary.waitingCheck')}</button> : null}
+          {waiting?.canConfirm && waiting.onCheck ? <button type="button" className="btn btn-primary" data-testid="summary-waiting-check" onClick={waiting.onCheck}>{t('summary.waitingCheck', { count: v.count })}</button> : null}
           {!waiting?.canConfirm && waiting?.by ? <p data-testid="summary-waiting-by">{t('summary.waitingBy', { name: waiting.by })}</p> : null}
         </div>
       ) : null}

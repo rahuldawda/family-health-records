@@ -168,7 +168,7 @@ export function SummaryRegion(props: SummaryRegionProps) {
             <View style={{ marginRight: space[2] }}><SummaryGlyph name="pending_actions" color={c.onSurface} size={look === 'calm' ? 32 : 24} testID="summary-waiting-icon-pending_actions" /></View>
             <Body look={look}>{t('summary.waiting', { count: v.count })}</Body>
           </View>
-          {waiting?.canConfirm && waiting.onCheck ? <ActionButton label={t('summary.waitingCheck')} testID="summary-waiting-check" look={look} primary onPress={waiting.onCheck} /> : null}
+          {waiting?.canConfirm && waiting.onCheck ? <ActionButton label={t('summary.waitingCheck', { count: v.count })} testID="summary-waiting-check" look={look} primary onPress={waiting.onCheck} /> : null}
           {!waiting?.canConfirm && waiting?.by ? <Body testID="summary-waiting-by" look={look}>{t('summary.waitingBy', { name: waiting.by })}</Body> : null}
         </View>
       ) : null}

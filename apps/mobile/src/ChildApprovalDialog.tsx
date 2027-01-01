@@ -40,7 +40,7 @@ export function ChildApprovalDialog(p: ChildApprovalProps) {
       </>}
       {p.confirming ? (
         <View>
-          <Body testID="approval-confirm-text">{t('family.child.declineConfirm', { name: p.name })} {t('family.child.notTold', { name: first })}</Body>
+          <Body testID="approval-confirm-text">{[t('family.child.declineConfirm', { name: p.name }), first ? t('family.child.notTold', { name: first }) : ''].filter(Boolean).join(' ')}</Body>
           <Button kind="outlined" testID="approval-confirm-cancel" label={t('common.cancel')} onPress={p.onCancel} />
           <Button kind="primary" testID="approval-confirm-yes" label={p.status === 'declining' ? t('family.child.declining') : t('family.child.declineYes')} disabled={working || !online} onPress={p.onConfirmDecline} />
         </View>

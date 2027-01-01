@@ -40,7 +40,7 @@ export function ChildApprovalDialog(p: ChildApprovalProps) {
       </div>}
       {p.confirming ? (
         <div className="dialog-card" role="alertdialog" aria-modal="true" aria-labelledby="approval-confirm-text">
-          <p id="approval-confirm-text" data-testid="approval-confirm-text">{t('family.child.declineConfirm', { name: p.name })} {t('family.child.notTold', { name: first })}</p>
+          <p id="approval-confirm-text" data-testid="approval-confirm-text">{[t('family.child.declineConfirm', { name: p.name }), first ? t('family.child.notTold', { name: first }) : ''].filter(Boolean).join(' ')}</p>
           <button type="button" className="btn btn-outlined" data-testid="approval-confirm-cancel" autoFocus onClick={p.onCancel}>{t('common.cancel')}</button>
           <button type="button" className="btn btn-primary" data-testid="approval-confirm-yes" aria-disabled={working || !online} onClick={() => { if (!working && online) p.onConfirmDecline(); }}>
             {p.status === 'declining' ? t('family.child.declining') : t('family.child.declineYes')}

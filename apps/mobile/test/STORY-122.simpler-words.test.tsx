@@ -2,7 +2,7 @@
 import { renderToString } from 'react-dom/server';
 import { I18nextProvider } from 'react-i18next';
 import { describe, expect, it, vi } from 'vitest';
-import { buildFamily } from '@fhr/core';
+import { buildFamily, createReview, type PersonChoiceController, type ReviewApi, type ReviewState } from '@fhr/core';
 import { createI18n } from '@fhr/i18n';
 import { byId, pageText, text } from './helpers/html.ts';
 
@@ -14,7 +14,12 @@ const { InviteOnlyScreen } = await import('../src/InviteOnlyScreen.tsx');
 const { LeaveScreen } = await import('../src/LeaveScreen.tsx');
 const { PersonScreen } = await import('../src/PersonScreen.tsx');
 const { ReportScreen } = await import('../src/reports/ReportScreen.tsx');
+const { cacheCounts, clearReviewAccess, setReviewAccess } = await import('../src/review/access.ts');
+const { ReviewCard } = await import('../src/review/ReviewCard.tsx');
+const { ValuesToCheck } = await import('../src/review/ValuesToCheck.tsx');
 const { progressLine } = await import('../src/review/words.ts');
+const { SummaryRegion } = await import('../src/summary/SummaryRegion.tsx');
+const { TrendsTab } = await import('../src/trends/TrendsTab.tsx');
 const { UploadReview } = await import('../src/upload/UploadReview.tsx');
 const { UploadSaved } = await import('../src/upload/UploadSaved.tsx');
 
@@ -44,6 +49,14 @@ describe('STORY-122 AC2 approving a child whose "added by" is not known', () => 
   });
   it('STORY-122 AC2 the adult is in the family: the line says who', () => {
     expect(text(byId(dialog('a-carol'), 'approval-by'))).toBe('Added by Carol Caregiver');
+  });
+  const decline = (addedBy: string) => text(byId(render(<ChildApprovalDialog name="Kiran Kid" age={10} addedBy={addedBy} confirming onApprove={noop} onDecline={noop} onConfirmDecline={noop} onCancel={noop} />), 'approval-confirm-text'));
+  it('STORY-122 AC2 declining: who will not be told is said only when there is a name to say', () => {
+    expect(decline('Carol Caregiver')).toMatch(/ Carol will not be told\.$/);
+    const nobody = decline('');
+    expect(nobody).toContain('Kiran Kid');
+    expect(nobody).not.toContain('told');
+    expect(nobody).toBe(nobody.trim());
   });
 });
 
@@ -110,6 +123,61 @@ describe('STORY-122 AC7 "Values to check"', () => {
     const i = createI18n({ locale: 'en-IN' });
     expect(i.t('review.rest.next', { report: 'Lab report, 3 May 2026', count: 1 })).toBe('Next: Lab report, 3 May 2026. 1 value.');
     expect(i.t('review.rest.next', { report: 'Lab report, 3 May 2026', count: 2 })).toBe('Next: Lab report, 3 May 2026. 2 values.');
+  });
+});
+
+describe('STORY-122 AC7 "Values to check" says its number once, in the title', () => {
+  const b64 = (o: object) => Buffer.from(JSON.stringify(o)).toString('base64url');
+  const value = (i: number, status: string) => ({ id: `v${i}`, documentId: 'd1', profileId: 'p', pageNo: 1, bbox: [0.1, 0.1, 0.8, 0.03], rawText: 'x', markerCode: 'LDL_C', valueOriginal: '1', unitOriginal: 'mg/dL', valueNormalised: 1, unitNormalised: 'mg/dL', refRangeText: null, refLow: null, refHigh: null, flag: null, origin: 'parser', status });
+  const page = async (waiting: number, checked: number, o: Partial<ReviewState> = {}) => {
+    const values = Array.from({ length: waiting + checked }, (_, i) => value(i, i < checked ? 'confirmed' : 'pending'));
+    const api = { load: async () => ({ ok: true, values, docs: [{ id: 'd1', status: 'ready', deletedAt: null, docDate: '2026-06-14', createdAt: '2026-06-15T10:00:00Z' }] }) };
+    const store = createReview({ api: api as unknown as ReviewApi, token: async () => `${b64({ alg: 'none' })}.${b64({ sub: 'acct-1' })}.sig`, durationMs: () => 15000, startTimer: () => 0, clearTimer: noop });
+    await store.load('p');
+    return render(<ValuesToCheck state={{ ...store.state(), ...o }} store={store} personName="Asha" forName="Asha" canAnswer online onBack={noop} onDone={noop} onSeeTrends={noop} footer={null} />);
+  };
+  it('STORY-122 AC7 91 of 93 wait: the title has the number, the report row says how many are checked, and no other line repeats either', async () => {
+    const html = await page(91, 2);
+    expect(text(byId(html, 'review-title'))).toBe('91 values to check');
+    expect(text(byId(html, 'review-report-d1'))).toContain('2 of 93 checked');
+    expect(pageText(html).match(/91/g)).toHaveLength(1);
+    expect(text(byId(html, 'review-start'))).toBe('Carry on checking');
+  });
+  it('STORY-122 AC7 one value waits: "1 value to check"', async () => {
+    expect(text(byId(await page(1, 0), 'review-title'))).toBe('1 value to check');
+  });
+  it('STORY-122 AC7 loading, failed, offline and all done: the title has no number', async () => {
+    for (const status of ['loading', 'error', 'offline'] as const) expect(text(byId(await page(3, 0, { status }), 'review-title')), status).toBe('Values to check');
+    expect(text(byId(await page(0, 3), 'review-title'))).toBe('Values to check');
+  });
+});
+
+describe('STORY-122 AC6 "Check it" for one value, "Check them" for more', () => {
+  const both = (words: (count: number) => string) => { expect(words(1)).toBe('Check it'); expect(words(2)).toBe('Check them'); };
+  it('STORY-122 AC6 "Saved"', () => {
+    both((count) => text(byId(render(<UploadSaved result={{ ...upload, values: { state: 'saved', count, toCheck: count, unreadPages: 0, unreadRows: 0, dated: true } } as never} personName="Asha" onDone={noop} onCheck={noop} />), 'upload-check-values')));
+  });
+  it('STORY-122 AC6 the "Values to check" card on Home', () => {
+    const state = { status: 'ready', people: [{ id: 'p', name: 'Asha', isYou: true }] };
+    const choice = { subscribe: () => noop, state: () => state, resolve: () => ({ personId: 'p' }) } as unknown as PersonChoiceController;
+    setReviewAccess({ role: 'owner', ownPersonId: 'p' });
+    both((waiting) => { cacheCounts('p', { waiting, checked: 1 }); return text(byId(render(<ReviewCard look="standard" choice={choice} token={async () => null} online />), 'review-card-check')); });
+    clearReviewAccess();
+  });
+  it('STORY-122 AC6 the waiting panels on Home and in Trends', () => {
+    both((count) => text(byId(render(<SummaryRegion view={{ kind: 'waiting', count } as never} waiting={{ canConfirm: true, onCheck: noop }} />), 'summary-waiting-check')));
+    both((count) => text(byId(render(<TrendsTab calm={false} series={[]} query="" onQuery={noop} onOpenTest={noop} onOpenPreset={noop} onMore={noop} emptyKind="read" waiting={{ count, canConfirm: true, onCheck: noop } as never} />), 'trends-waiting-check')));
+  });
+});
+
+describe('STORY-122 AC6 TalkBack: the two "Change" buttons on "Check before saving"', () => {
+  it('STORY-122 AC6 each button shows "Change" and is named by what it changes', () => {
+    const html = render(<UploadReview person="Asha" result={upload} online saving={false} failed={false} onSave={noop} onCancel={noop} suggestions={{ type: 'lab_report', date: '2026-03-14', lab: '', doctor: '', namedId: null } as never} people={[{ id: 'a', name: 'Asha' }, { id: 'b', name: 'Bina' }]} personId="a" onlyId={null} today="2027-01-01" />);
+    for (const [id, name] of [['upload-person-change', 'Change person'], ['upload-type-change', 'Change type']] as const) {
+      expect(text(byId(html, id)), id).toBe('Change');
+      expect(byId(html, id)?.attrs['aria-label'], id).toBe(name);
+      expect(byId(html, id)?.attrs['aria-description'], id).toBeUndefined();
+    }
   });
 });
 

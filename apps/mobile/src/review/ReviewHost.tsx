@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { choosablePeople, type FamilyApi, type PersonChoiceController } from '@fhr/core';
+import { choosablePeople, reviewStateFor, type FamilyApi, type PersonChoiceController } from '@fhr/core';
 import { useOptionalPersonChoice } from '../person/usePersonChoice.ts';
 import type { ScreenName } from '../secure-screens.ts';
 import { useUnsavedWork } from '../unsaved-work.ts';
@@ -27,14 +27,15 @@ export interface ReviewHostProps {
 /** The review's screens for the chosen person, one value per screen: VR-1 Values to check, VR-2 Check this value, VR-3 as a sheet on it, VR-4 Unreadable row, VR-5 Report checked. */
 export function ReviewHost(p: ReviewHostProps) {
   const store = useReviewStore(p.token);
-  const state = useReviewState(store);
-  useUnsavedWork(state.snackbar?.undo === true); // an answer still waiting with "Undo": another screen would send it and take the Undo away
+  const read = useReviewState(store);
+  useUnsavedWork(read.snackbar?.undo === true); // an answer still waiting with "Undo": another screen would send it and take the Undo away
   const pc = useOptionalPersonChoice(p.choice);
   const role = useReviewAccess(p.family, p.token);
   const pictures = useMemo(() => createPictures(reviewApi, p.token), [p.token]);
   useEffect(() => () => { void pictures.dispose(); }, [pictures]);
   const [target] = useState(reviewTarget);
   const personId = target.personId ?? (p.choice && pc?.status === 'ready' ? p.choice.resolve('home').personId : null);
+  const state = reviewStateFor(read, personId);
   const people = pc ? choosablePeople(pc.people) : [];
   const person = people.find((x) => x.id === personId);
   const personName = person ? person.name : null;

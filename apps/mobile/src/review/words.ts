@@ -4,7 +4,6 @@ type TFunction = ReturnType<typeof useTranslation>['t'];
 import { dayMonthYear, getMarker, keepSign, printedValue, shownStatus, spokenSigned, type RangeLineRow, type ReportRow, type ReviewValue, type Status } from '@fhr/core';
 
 export const reportTitle = (t: TFunction, date: string | null): string => (date ? t('review.report.title', { date: dayMonthYear(date) }) : t('review.report.undated'));
-export const sizeLine = (t: TFunction, values: number, reports: number): string => t('review.size', { count: values, reports: t('review.reportCount', { count: reports }) });
 /** `reports`: how many reports wait. With one report "left in all" would only count down what the first sentence counts up (STORY-122). */
 export const progressLine = (t: TFunction, p: { n: number; total: number; left: number }, reports: number): string => {
   const first = t('review.check.valueOf', { n: p.n, total: p.total });

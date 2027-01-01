@@ -87,7 +87,7 @@ export function TrendsTab(p: TrendsTabProps) {
   const waitingPanel = p.waiting && p.waiting.count > 0 ? (
     <div className="trends-waiting-panel" data-testid="trends-waiting">
       <p>{t('trends.waiting', { count: p.waiting.count })}</p>
-      {p.waiting.canConfirm && p.waiting.onCheck ? <button type="button" className="btn btn-primary" data-testid="trends-waiting-check" onClick={p.waiting.onCheck}>{t('trends.check')}</button> : null}
+      {p.waiting.canConfirm && p.waiting.onCheck ? <button type="button" className="btn btn-primary" data-testid="trends-waiting-check" onClick={p.waiting.onCheck}>{t('trends.check', { count: p.waiting.count })}</button> : null}
       {!p.waiting.canConfirm && p.waiting.by ? <p data-testid="trends-waiting-by">{t('trends.waitingBy', { name: p.waiting.by })}</p> : null}
     </div>
   ) : null;

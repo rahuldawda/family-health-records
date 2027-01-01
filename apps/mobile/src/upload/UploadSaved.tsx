@@ -7,9 +7,10 @@ import { ValueLines } from './ValueLines.tsx';
 
 export function UploadSaved({ result, personName, look, onDone, onCheck }: { result: UploadResult; personName: string; look?: Scale; onDone: () => void; /** Given only to a person who may check values. */ onCheck?: () => void }) {
   const { t } = useTranslation();
+  const toCheck = result.values?.toCheck ?? 0;
   return (
     <UploadFrame look={look} footer={<>
-      {onCheck && (result.values?.toCheck ?? 0) > 0 ? <Button kind="outlined" testID="upload-check-values" label={t('review.card.check')} onPress={onCheck} /> : null}
+      {onCheck && toCheck > 0 ? <Button kind="outlined" testID="upload-check-values" label={t('review.card.check', { count: toCheck })} onPress={onCheck} /> : null}
       <Button kind="primary" testID="upload-done" label={t('upload.done')} onPress={onDone} />
     </>}>
       <Title focus testID="upload-saved">{personName ? t('upload.savedTo', { name: personName }) : t('upload.saved')}</Title>

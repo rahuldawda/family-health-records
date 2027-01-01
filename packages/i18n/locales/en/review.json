@@ -5,10 +5,6 @@
     "offline": "Needs a connection",
     "offlineLine": "Connect to the internet, then try again.",
     "offlineSave": "Needs a connection to save your answer.",
-    "size_one": "{{count}} value to check in {{reports}}",
-    "size_other": "{{count}} values to check in {{reports}}",
-    "reportCount_one": "{{count}} report",
-    "reportCount_other": "{{count}} reports",
     "person": "For {{name}}",
     "explain": "You can stop at any time. Your place is kept.",
     "onlyThese": "The owner and caregivers can check these. Members can check their own.",
@@ -17,7 +13,6 @@
     "skippedLine": "Still waiting",
     "unreadable_one": "{{count}} row could not be read",
     "unreadable_other": "{{count}} rows could not be read",
-    "progress": "{{checked}} checked, {{left}} left",
     "start": "Start checking",
     "carryOn": "Carry on checking",
     "list": "Reports with values to check",
@@ -42,7 +37,8 @@
       "title": "Values to check",
       "count_one": "{{count}} value to check",
       "count_other": "{{count}} values to check",
-      "check": "Check them"
+      "check_one": "Check it",
+      "check_other": "Check them"
     },
     "check": {
       "title": "Check this value",

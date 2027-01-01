@@ -66,6 +66,9 @@ const initial = (): ReviewState => ({ status: 'idle', personId: null, queue: EMP
 
 interface Held { accountId: string; profileId: string; valueId: string; body: AnswerBody; kind: 'matches' | 'removed' }
 
+/** What a screen for `personId` may draw: what was read for another person is "loading", because the person can change without a press and the new read starts only after the screen has drawn once (STORY-122). */
+export const reviewStateFor = (state: ReviewState, personId: string | null): ReviewState => (state.personId === null || state.personId === personId ? state : { ...initial(), status: 'loading', personId });
+
 export function createReview(deps: ReviewDeps) {
   let state: ReviewState = initial();
   let values: ReviewValue[] = [];
@@ -141,11 +144,18 @@ export function createReview(deps: ReviewDeps) {
   // ---------- reading
   async function load(personId: string): Promise<void> {
     const mine = ++ticket;
+    const same = state.personId === personId;
+    const startOver = (): void => {
+      me = null;
+      values = []; docs = [];
+      state = { ...initial(), status: 'loading', personId, lastFailed: same && state.lastFailed, answered: same ? state.answered : 0 };
+      emit();
+    };
+    // the save below can take as long as the network does: another person's values are not left on screen for it (STORY-122)
+    if (!same) startOver();
     await hold.flush('leave'); // the server's counts below include what was just answered
-    me = null;
-    values = []; docs = [];
-    state = { ...initial(), status: 'loading', personId, lastFailed: state.lastFailed && state.personId === personId, answered: state.personId === personId ? state.answered : 0 };
-    emit();
+    if (mine !== ticket) return;
+    startOver();
     const token = await deps.token();
     if (mine !== ticket) return;
     if (!token) { set({ status: 'error' }); return; }
