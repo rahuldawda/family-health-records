@@ -9,9 +9,11 @@ import { useRegular, useRadius } from './regular-sizes.tsx';
 
 export interface InvitePreview { familyName: string; inviterFirstName: string; memberCount: number }
 
-/** SI-2 You are invited. Only family name, inviter's first name and the count are shown; "Join" starts consent, not Google. */
+/** SI-2, the invite. The title names the family once; the line under it says who invited (left out when the invite has no inviter: the set-up script makes the first one)
+    and how many have joined (left out at 0). Nothing else is shown; "Join" starts consent, not Google. */
 export function InviteScreen(p: { preview: InvitePreview | null; loading?: boolean; failed?: boolean; error?: 'offline' | 'failed' | null; onJoin: () => void; onNotNow: () => void; onRetry: () => void }) {
   const { t } = useTranslation();
+  const lines = p.preview ? [p.preview.inviterFirstName.trim() ? t('signin.invite.by', { inviter: p.preview.inviterFirstName.trim() }) : '', p.preview.memberCount > 0 ? t('signin.invite.people', { count: p.preview.memberCount }) : ''].filter(Boolean) : [];
   // "Join" is offered only once the preview has loaded and confirmed the invite. While it loads there is only "Not now"; if it could not be
   // checked there is "Try again" and "Not now".
   return (
@@ -28,9 +30,10 @@ export function InviteScreen(p: { preview: InvitePreview | null; loading?: boole
         </>
       )}
     >
-      <Title>{t('signin.invite.title')}</Title>
+      {/* The id says that the preview has loaded: on the line of who invited, or on the title when there is no such line. */}
+      <Title focusKey={p.preview ? 1 : 0} {...(p.preview && !lines.length ? { testID: 'invite-preview' } : {})}>{p.preview ? t('signin.invite.title', { family: p.preview.familyName }) : t('signin.invite.titlePlain')}</Title>
       {p.preview ? (
-        <Body testID="invite-preview">{t('signin.invite.body', { inviter: p.preview.inviterFirstName, family: p.preview.familyName })} {t('signin.invite.people', { count: p.preview.memberCount })}</Body>
+        lines.length ? <Body testID="invite-preview">{lines.join(' ')}</Body> : null
       ) : p.failed ? (
         <Banner error testID="invite-preview-pending">{t('signin.invite.previewFailed')}</Banner>
       ) : (

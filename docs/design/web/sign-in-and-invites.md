@@ -14,7 +14,7 @@ Widths used in this file: "360" = 360 to 767 px, "768" = 768 to 1279 px, "1280" 
 Consent comes before Google sign-in and before any account or profile row exists (STORY-091 AC-2, STORY-067 AC-1):
 
 1. The person opens the invite link (`/join#...`; the token is in the fragment and is removed from the address bar after it is read).
-2. SI-2 "You are invited" shows an invite preview from the rate-limited Edge Function `invite-preview(token)`. It returns only three things: the family's display name, the inviter's first name and the number of people. Nothing else is shown before consent: no member names, no roles list of named people. Body: "<Inviter first name> invited you to join <family name>. <n> people in this family can sign in to this app." plus the role line "You will join as <Role>." with its meaning. Main button "Join" (it does not start Google; it starts consent). Same preview in the invite-problem cases: an unknown, used or expired token shows SI-3 and never reveals whether a token existed.
+2. SI-2 `Invite to join family "<family name>"` shows an invite preview from the rate-limited Edge Function `invite-preview(token)`. It returns only three things: the family's display name, the inviter's first name and the number of people. Nothing else is shown before consent: no member names, no roles list of named people. Body: "<Inviter first name> invited you. <n> people have joined." (each part left out when there is no inviter or no number; STORY-121) plus the role line "You will join as <Role>." with its meaning. Main button "Join" (it does not start Google; it starts consent). Same preview in the invite-problem cases: an unknown, used or expired token shows SI-3 and never reveals whether a token existed.
 3. CN-1 to CN-4 (`consent.md`). "Not now" and "No, do not join" close the flow with nothing stored and return to SI-1. No sign-in has happened, so there is nothing to sign out of.
 4. Google sign-in (the "Continue with Google" button appears on the last consent screen CN-4 as the main action "I understand" (it starts Google sign-in); keys mobile CN-4 name). Then the server checks the token and the Google identity together (`prepare-invite`, then `redeem-invite`) and records consent at redeem. Member names appear only after joining.
 5. FS-1, CM-1, Home.
@@ -43,7 +43,7 @@ A Google sign-in with no membership and no invite goes to SI-4 "This app is invi
 
 All screens: one main action, the same titles as NAVIGATION section 3. No app shell (no rail, no tabs) on SI-1 to SI-6: they are outside the app. SI-7 to SI-9 are inside the app shell (More, Family, Invite someone).
 
-### SI-1 Welcome, SI-2 You are invited, SI-4, SI-5, SI-6 (full-page, signed out)
+### SI-1 Welcome, SI-2 Invite to join family, SI-4, SI-5, SI-6 (full-page, signed out)
 
 | Width | Layout |
 |---|---|
@@ -51,7 +51,7 @@ All screens: one main action, the same titles as NAVIGATION section 3. No app sh
 | 768 | Same single column centred, `max-width: 38rem`, top padding `space.7`. Button width 24rem, not full width (a full-width bar across 768 px is hard to aim at) |
 | 1280 | Two columns inside a 72rem container: left column app name and body (38rem), right column a plain `surfaceContainer` card (`radius.md`, `space.5` padding) holding the button, the privacy link and the line "You will sign in with Google. We get your name, your email and the link to your profile picture." Reading order stays: name, body, card. No illustration with text in it. For SI-2 the right card holds role line and "Join" |
 
-SI-2: title "You are invited"; body from `invite-preview` as above (inviter first name, family name, number of people; if the preview fails: "You have been invited to join a family on this app."); role line with meaning; the line "This invite is for someone 18 or older."; main "Join" (starts CN-1, not Google). The 1280 right-hand card holds the role line and "Join". Handover variant per mobile. SI-3 (invite problem) and SI-4 use the same page frame, error icon plus words, main "Back". Except SI-3 already-a-member (design section 171, 25 Dec 2026): no error icon and no error colour, the title words unchanged, then "If this invite is from your own family, you do not need it. Nothing has changed." and "Back". Copy identical to mobile (keys `m.signin.*`), except the web-only rows in the table above.
+SI-2: title `Invite to join family "<family name>"`; body from `invite-preview` as above (inviter first name, number of people). While it loads and when it fails the title is "Join a family"; the tab title is that at all times, so the family's name is not in the browser's history; role line with meaning; the line "This invite is for someone 18 or older."; main "Join" (starts CN-1, not Google). The 1280 right-hand card holds the role line and "Join". Handover variant per mobile. SI-3 (invite problem) and SI-4 use the same page frame, error icon plus words, main "Back". Except SI-3 already-a-member (design section 171, 25 Dec 2026): no error icon and no error colour, the title words unchanged, then "If this invite is from your own family, you do not need it. Nothing has changed." and "Back". Copy identical to mobile (keys `m.signin.*`), except the web-only rows in the table above.
 
 ### SI-7 Invite someone, SI-8 Invite ready, SI-9 Open invites (owner, standard mode, inside the shell)
 
@@ -64,14 +64,14 @@ Slice 3 additions (all Standard scale, OD-023):
 | Width | SI-7 | SI-8 | SI-9 |
 |---|---|---|---|
 | 360 | Roles as a radio list, 72 px rows; optional switch; "This person is 18 or older" checkbox; "Create invite" below, reason line under it | QR (240 px square, white, quiet zone) above the link text; "Copy link" full width; "See open invites" text button | List of rows, each: role, who for, "Expires on <date>" |
-| 768 | Same, in a 38rem column beside the left rail | QR and link side by side (QR left 240 px, link and lines right); "Copy link" under the link | Real table: Role, For, Expires. Header cells are `th scope="col"` |
+| 768 | Same, in a 38rem column beside the sidebar | QR and link side by side (QR left 240 px, link and lines right); "Copy link" under the link | Real table: Role, For, Expires. Header cells are `th scope="col"` |
 | 1280 | Form left (38rem), a short help card right: the four role meanings as a definition list (the same sentences as NAVIGATION section 7), no new information | As 768 with more padding; link text on one line | Same table, wider columns |
 
 SI-8 details: the QR is an image with no text baked in; alt text "QR code for the invite link; use Copy link instead". "Copy link" copies the exact link; success is announced in a live region (`role="status"`) and the button text changes to "Copied" for the time the focus stays on it, then returns (no timer-only meaning: the live region carries it). If the clipboard is blocked: the link text is already selectable and a line says "Your browser would not copy it. Select the link and copy it." (`w.signin.ready.copyFailed`). No "Share" on web (the browser share sheet is not reliable on desktop; not offered).
 
 ## Keyboard flow and focus order
 
-- Skip link is not shown on SI-1 to SI-6 (no repeated navigation). Inside the shell (SI-7 to SI-9) the first Tab stop is "Skip to main content", then the shell (person button, navigation, account menu), then main.
+- Skip link is not shown on SI-1 to SI-6 (no repeated navigation). Inside the shell (SI-7 to SI-9) the first Tab stop is "Skip to main content", then the shell (person button, navigation, account), then main.
 - Focus on arrival: the page `h1` (tabindex -1) so a screen reader announces the title first; the visible ring is not drawn on the heading (it is not interactive) but the page title in the tab also changes (`document.title` = screen title + app name). If the heading holds a person's name, a report's kind or date, or health data, the tab uses a fixed word instead (the browser keeps tab titles in its history).
 - SI-1 order: h1, body, "Continue with Google", "Have an invite?" field and "Use this link", "Read how your data is used". SI-2: h1, body, role line, the 18 line, "Join". SI-3 to SI-6: h1, text, main button.
 - SI-7 order: h1, role radio group (one Tab stop; arrow keys move and select, per WAI-ARIA radio pattern), switch (if shown), "This person is 18 or older" checkbox, "Create invite". Disabled "Create invite" stays focusable (`aria-disabled="true"`) so the reason line ("Choose a role first" or "Tick that this person is 18 or older") is reachable and read (it is also `aria-describedby`).
