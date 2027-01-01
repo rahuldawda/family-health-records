@@ -7,21 +7,22 @@ import { rosettePath } from './rosette.ts';
 
 /**
  * The card's surface (docs/design/look/components.md section 6): one flat colour, a light line along its top, a darker side below it, and the rosette, drawn in the dark a little lower right and then in the light. All drawing, so TalkBack skips it.
- * `at` is the rosette's centre and radius. `small` is for the corner card, the colour choice and the blank card: fewer curves, no dark copy.
+ * `small` is for the corner card, the colour choice and the blank card: fewer curves, no dark copy.
  */
 export function CardFace({ width, drawn, at, radius, small, style, theme, children, testID }: {
-  width: number; /** How far down the drawing reaches; the card below it is plain. */ drawn: number; at: readonly [x: number, y: number, r: number]; radius: number; small?: boolean; style?: ViewStyle;
+  width: number; /** The engraving of a small card: how far down it reaches, and the rosette's centre and radius. The large card draws its own (EmergencyCard.tsx). */ drawn?: number; at?: readonly [x: number, y: number, r: number]; radius: number; small?: boolean; style?: ViewStyle;
   /** The colour choice shows every theme; otherwise the one in effect. */ theme?: Palette; children?: ReactNode; testID?: string;
 }) {
   const c = useThemeColors(theme);
-  const [x, y, r] = at;
-  const d = useMemo(() => rosettePath(x, y, r, !small), [x, y, r, small]);
+  const [x, y, r] = at ?? [0, 0, 0];
+  const d = useMemo(() => (r > 0 ? rosettePath(x, y, r, !small) : ''), [x, y, r, small]);
   const id = `lit-${theme ?? 'own'}-${small ? 's' : 'l'}`;
   const line = small ? 0.5 : 0.7;
   return (
     // the darker side is the edge of a plate one step below the card
     <View testID={testID} style={{ width, borderRadius: radius, backgroundColor: c.cardSide, paddingBottom: small ? cardSize.sideCorner : cardSize.side, ...style }}>
       <View style={{ flexGrow: 1, borderRadius: radius, backgroundColor: c.card, borderTopWidth: 1, borderTopColor: c.cardEdge, overflow: 'hidden' }}>
+        {d === '' || drawn === undefined ? null : (
         <View pointerEvents="none" importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ position: 'absolute', left: 0, top: 0 }}>
           <Svg width={width} height={drawn} viewBox={`0 0 ${width} ${drawn}`}>
             <Defs>
@@ -33,6 +34,7 @@ export function CardFace({ width, drawn, at, radius, small, style, theme, childr
             <Path d={d} fill="none" stroke={`url(#${id})`} strokeWidth={line} />
           </Svg>
         </View>
+        )}
         {children}
       </View>
     </View>

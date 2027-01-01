@@ -6,6 +6,9 @@ import { formatDate } from '@fhr/i18n';
 import { size, space, typeCalm } from '@fhr/ui';
 import { DisclaimerFooter } from '../DisclaimerFooter.tsx';
 import { BackButton, useColors } from '../kit.tsx';
+import { Icon } from '../Icon.tsx';
+import { useLook, useSide } from '../look.ts';
+import { CardLists, EmergencyCard } from './EmergencyCard.tsx';
 import { useTitleCap } from '../title-cap.ts';
 import { regularSizes, useRadius } from '../regular-sizes.tsx';
 
@@ -25,17 +28,17 @@ export interface EmergencyCardViewProps {
  *  the disclaimer. "Call <name>" is pinned AFTER the scrolling content, so TalkBack reads it last and it never moves. It opens the dialler (a tel: link): the app never asks for CALL_PHONE. */
 export function EmergencyCardView(p: EmergencyCardViewProps) {
   const radius = useRadius();
+  const look = useLook() && p.look === 'standard';
+  const side = useSide();
   const { t } = useTranslation();
   const c = useColors();
   const reg = regularSizes(p.look === 'calm');
   const ty = p.look === 'calm' ? typeCalm : reg.type;
   const title = useTitleCap(ty.headline.size, ty.headline.lineHeight);
   const target = p.look === 'calm' ? size.targetCalm : reg.main;
-  const notRecorded = t('emergency.notRecorded');
   const body = { color: c.onSurface, fontSize: ty.body.size, lineHeight: ty.body.lineHeight, marginBottom: space[2] } as const;
   const note = { color: c.onSurfaceVariant, fontSize: ty.body.size, lineHeight: ty.body.lineHeight, marginBottom: space[2] } as const;
-  const label = { color: c.onSurface, fontSize: ty.title.size, lineHeight: ty.title.lineHeight, fontWeight: '500', marginTop: space[4], marginBottom: space[1] } as const;
-  const btn = (primary: boolean) => ({ minHeight: target, justifyContent: 'center', alignItems: 'center', borderRadius: radius.lg, borderWidth: 1.5, borderColor: primary ? c.primary : c.outline, backgroundColor: primary ? c.accent : 'transparent', paddingHorizontal: space[5], marginTop: space[2] }) as const;
+  const btn = (primary: boolean) => ({ minHeight: target, justifyContent: 'center', alignItems: 'center', borderRadius: radius.lg, flexDirection: 'row', gap: space[2], borderWidth: look ? 0 : 1.5, borderColor: primary ? c.accent : c.outline, backgroundColor: primary ? c.accent : look ? c.hover : 'transparent', paddingHorizontal: space[5], marginTop: space[2] }) as const;
   const btnText = (primary: boolean) => ({ color: primary ? c.onAccent : c.primary, fontSize: ty.label.size, lineHeight: ty.label.lineHeight, fontWeight: '500', textAlign: 'center' }) as const;
   const small = { minHeight: size.target, justifyContent: 'center', alignItems: 'center', paddingHorizontal: space[3] } as const;
 
@@ -46,30 +49,18 @@ export function EmergencyCardView(p: EmergencyCardViewProps) {
   const showCall = !!card && !!url && p.canDial;
   // one condition for the button and for the words that name it
   const showEdit = p.canEdit && p.look === 'standard' && !!card;
-  const one = (heading: string, id: string, value: string, big = false, sub = false) => (
-    <View style={sub ? undefined : group}>
-      <Text accessibilityRole={sub ? undefined : 'header'} style={label}>{heading}</Text>
-      <Text testID={id} style={big && value !== '' ? { color: c.onSurface, fontSize: ty.value.size, lineHeight: ty.value.lineHeight, fontWeight: '700', marginBottom: space[2] } : body}>{value === '' ? notRecorded : value}</Text>
-    </View>
-  );
-  const list = (heading: string, id: string, items: string[]) => (
-    <View style={group}>
-      <Text accessibilityRole="header" style={label}>{heading}</Text>
-      {items.length === 0 ? <Text testID={id} style={body}>{notRecorded}</Text> : <View testID={id}>{items.map((x, n) => <Text key={`${n}-${x}`} style={body}>{x}</Text>)}</View>}
-    </View>
-  );
-  // the prop `entry` is recorded on the root (how the card was reached; Back from a direct card returns to Home)
-  // STORY-104: each section of the card is a group
-  const group = { backgroundColor: c.surfaceContainer, borderRadius: radius.md, paddingHorizontal: space[4], paddingBottom: space[2], marginTop: space[4] } as const;
   const rootProps = { entry: p.entry } as Record<string, unknown>;
 
   return (
     <View testID="ec-card" {...rootProps} style={{ flex: 1, backgroundColor: c.surface }}>
-      <View style={{ paddingTop: reg.gap.top, paddingHorizontal: space[4] }}><BackButton testID="ec-back" onPress={p.onBack} /></View>
-      <ScrollView contentContainerStyle={{ padding: space[4], paddingBottom: showCall ? target + space[8] : space[4] }}>
-        <Text testID="ec-title" accessibilityRole="header" maxFontSizeMultiplier={title.maxFontSizeMultiplier} style={{ color: c.onSurface, ...title.style, fontWeight: String(ty.headline.weight) as '700' }}>{p.name}</Text>
-        {p.age !== null ? <Text style={note}>{t('family.list.age', { age: p.age })}</Text> : null}
-        {card && p.updatedAt ? <Text testID="ec-last-updated" style={note}>{t('emergency.lastUpdated', { date: formatDate(p.updatedAt) })}</Text> : null}
+      <View style={{ paddingTop: look ? space[2] : reg.gap.top, paddingHorizontal: side, flexDirection: 'row', alignItems: 'center' }}>
+        <BackButton testID="ec-back" onPress={p.onBack} page={t('emergency.whoseTitle')} />
+        <View style={{ flex: 1 }} />
+        {look && showEdit ? <Pressable testID="ec-edit" accessibilityRole="button" accessibilityLabel={t('emergency.edit')} onPress={p.onEdit} style={{ width: size.target, height: size.target, alignItems: 'flex-end', justifyContent: 'center' }}><Icon name="edit" /></Pressable> : null}
+      </View>
+      <ScrollView contentContainerStyle={{ padding: space[4], paddingTop: look ? space[1] : space[4], paddingHorizontal: side, paddingBottom: showCall ? target + space[8] : space[4] }}>
+        {card ? null : <Text testID="ec-title" accessibilityRole="header" maxFontSizeMultiplier={title.maxFontSizeMultiplier} style={{ color: c.onSurface, ...title.style, fontWeight: String(ty.headline.weight) as '700' }}>{p.name}</Text>}
+        {p.age !== null && !card ? <Text style={note}>{t('family.list.age', { age: p.age })}</Text> : null}
         {p.saveProblem && p.look === 'standard' ? <Text testID="ec-save-problem" accessibilityLiveRegion="polite" style={note}>{p.saveProblem === 'changed' ? (showEdit ? t('emergency.saveChangedOnCard') : t('emergency.saveChangedNoEdit')) : p.saveProblem === 'failed' ? (showEdit ? t('emergency.saveFailedOnCard') : t('emergency.saveFailedNoEdit')) : (showEdit ? t('emergency.saveUnsureOnCard') : t('emergency.saveUnsureNoEdit'))}</Text> : null}
         {p.status === 'online' && p.copyFailed ? (
           <View>
@@ -97,32 +88,25 @@ export function EmergencyCardView(p: EmergencyCardViewProps) {
         ) : null}
         {(p.status === 'online' || saved) && !card ? <Text testID="ec-empty" style={body}>{p.look === 'calm' ? (p.ownerName ? t('emergency.emptyCalm', { name: p.ownerName }) : t('emergency.emptyCalmNoName')) : t('emergency.empty')}</Text> : null}
         {card ? (
-          <View>
-            {one(t('emergency.bloodGroup'), 'ec-blood-group', card.bloodGroup ?? '', true)}
-            {list(t('emergency.allergies'), 'ec-allergies', card.allergies)}
-            {list(t('emergency.conditions'), 'ec-conditions', card.conditions)}
-            {list(t('emergency.medicines'), 'ec-medicines', card.medicines)}
-            <View style={group}>
-            <Text testID="ec-contact" accessibilityRole="header" style={label}>{t('emergency.contactLabel')}</Text>
-            {one(t('emergency.contactName'), 'ec-contact-name', card.contact.name, false, true)}
-            {one(t('emergency.relationship'), 'ec-contact-relationship', card.contact.relationship, false, true)}
-            {one(t('emergency.phone'), 'ec-contact-phone', card.contact.phone, false, true)}
-            {phone && !p.canDial ? <Text testID="ec-no-dialler" style={body}>{t('emergency.noDialler', { number: phone })}</Text> : null}
-            </View>
-          </View>
+          <>
+            <EmergencyCard name={p.name} about={p.age === null ? null : t('family.list.age', { age: p.age })} card={card} calm={p.look === 'calm'} />
+            {phone && !p.canDial ? <Text testID="ec-no-dialler" style={{ ...body, marginTop: space[4] }}>{t('emergency.noDialler', { number: phone })}</Text> : null}
+            <CardLists card={card} calm={p.look === 'calm'} />
+            {p.updatedAt ? <Text testID="ec-last-updated" style={{ ...note, marginTop: space[5], marginBottom: 0 }}>{t('look.phone.updated', { date: formatDate(p.updatedAt) })}</Text> : null}
+          </>
         ) : null}
         {p.canEdit && p.look === 'standard' && p.status === 'online' && !card ? <Pressable testID="ec-add" accessibilityRole="button" accessibilityLabel={t('emergency.addCard')} onPress={p.onEdit} style={btn(true)}><Text style={btnText(true)}>{t('emergency.addCard')}</Text></Pressable> : null}
-        {showEdit ? <Pressable testID="ec-edit" accessibilityRole="button" accessibilityLabel={t('emergency.edit')} onPress={p.onEdit} style={btn(false)}><Text style={btnText(false)}>{t('emergency.edit')}</Text></Pressable> : null}
+        {showEdit && !look ? <Pressable testID="ec-edit" accessibilityRole="button" accessibilityLabel={t('emergency.edit')} onPress={p.onEdit} style={btn(false)}><Text style={btnText(false)}>{t('emergency.edit')}</Text></Pressable> : null}
         {p.status === 'unchecked' ? <Pressable testID="ec-retry" accessibilityRole="button" accessibilityLabel={t('common.tryAgain')} onPress={p.onRetry} style={btn(false)}><Text style={btnText(false)}>{t('common.tryAgain')}</Text></Pressable> : null}
         <DisclaimerFooter mode={p.look} />
       </ScrollView>
       {showCall && card && url ? (
-        <View style={{ paddingHorizontal: space[4], paddingBottom: space[4], backgroundColor: c.surface }}>
+        <View style={{ paddingHorizontal: side, paddingBottom: space[4], backgroundColor: c.surface }}>
           <Pressable
             testID="ec-call" accessibilityRole="button" onPress={() => p.onCall(url)}
             accessibilityLabel={card.contact.relationship ? t('emergency.callLabel', { name: card.contact.name, relationship: card.contact.relationship }) : t('emergency.call', { name: card.contact.name })}
             style={btn(true)}
-          ><Text style={btnText(true)}>{t('emergency.call', { name: card.contact.name })}</Text></Pressable>
+          ><Icon name="call" color={c.onAccent} /><Text style={btnText(true)}>{t('emergency.call', { name: card.contact.name })}</Text></Pressable>
         </View>
       ) : null}
     </View>
