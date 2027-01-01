@@ -8,7 +8,8 @@ import { REASON_CODES, REASON_COUNT_FROM, REASON_MAX, afterCorrection, allowedUn
 import { radius, size, space } from '@fhr/ui';
 import { DisclaimerFooter } from '../DisclaimerFooter.tsx';
 import { KeyboardSafe } from '../keyboard-safe.tsx';
-import { BackButton, Banner, Body, Button, RadioRow, SignButton, Title, useColors, useScale } from '../kit.tsx';
+import { BackButton, Banner, Body, Button, RadioRow, Title, useColors, useScale } from '../kit.tsx';
+import { SignButton } from '../signs.tsx';
 import { PageImage } from '../pages/PageImage.tsx';
 import { HiddenLine } from '../review/HiddenLine.tsx';
 import { RangeStatus, StatusChip } from '../RangeStatus.tsx';

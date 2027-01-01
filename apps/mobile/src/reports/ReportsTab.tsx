@@ -6,7 +6,8 @@ import { choosablePeople, everyonePeople, mayAnswerFor, stateFor, UNDATED, type 
 import { space } from '@fhr/ui';
 import { PersonBar, PersonLoadState, WhoseLoaded } from '../person/PersonBar.tsx';
 import { usePersonChoice } from '../person/usePersonChoice.ts';
-import { Body, Button, SpokenLine, Title, useColors, useScale } from '../kit.tsx';
+import { Body, Button, Title, useColors, useScale } from '../kit.tsx';
+import { SpokenLine } from '../signs.tsx';
 import { IconLine } from './IconLine.tsx';
 import { BigButton } from './BigButton.tsx';
 import { backTarget, jumpTarget } from './jump.ts';

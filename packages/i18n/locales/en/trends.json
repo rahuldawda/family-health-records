@@ -124,9 +124,9 @@
       "notDrawnFor": "{{test}}. Newest result: {{result}} on {{date}}, {{status}}. It is not on the chart."
     },
     "notDrawn": {
-      "count_one": "{{count}} result is not on the chart. To see it, press \"{{list}}\".",
+      "count_one": "{{count}} result is not on the chart.",
       "count_other": "{{count}} results are not on the chart.",
-      "other_one": "{{count}} other result is not on the chart. To see it, press \"{{list}}\".",
+      "other_one": "{{count}} other result is not on the chart.",
       "other_other": "{{count}} other results are not on the chart.",
       "all": "These results can't be drawn on a chart. Here they are as a list."
     }

@@ -5,7 +5,8 @@ import { ZOOM_STEPS } from '@fhr/core';
 import { space } from '@fhr/ui';
 import { DisclaimerFooter } from '../DisclaimerFooter.tsx';
 import { DocumentUpdateApp } from '../DocumentUpdateApp.tsx';
-import { BackButton, Body, Button, Screen, SignButton, SpokenLine, Title, useScale } from '../kit.tsx';
+import { BackButton, Body, Button, Screen, Title, useScale } from '../kit.tsx';
+import { SignButton, SpokenLine } from '../signs.tsx';
 import { PageImage, type PageHighlight } from '../pages/PageImage.tsx';
 import { Pill } from './Pill.tsx';
 

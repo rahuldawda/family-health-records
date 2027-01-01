@@ -32,8 +32,9 @@ export function AddPersonScreen(p: AddPersonScreenProps) {
   const filled = date.day.trim() !== '' && date.month.trim() !== '' && date.year.trim() !== '';
   const nameOk = name.trim() !== '';
   const reason = online ? null : t('family.needsConnection');
-  const empty = date.day.trim() === '' ? '#add-day-input' : date.month.trim() === '' ? '#add-month-input' : '#add-year-input';
-  const missing = useMissing(!nameOk ? { field: '#add-name-input', words: t('family.add.reason.name') } : !filled ? { field: empty, words: t('family.add.reason.date') } : rel === '' ? { field: '#add-relationship-input', words: t('family.add.reason.relationship') } : null, 'add-reason');
+  // [id=...], not #...: the check for fixed colours (STORY-102) reads "#add" as a colour
+  const empty = date.day.trim() === '' ? '[id=add-day-input]' : date.month.trim() === '' ? '[id=add-month-input]' : '[id=add-year-input]';
+  const missing = useMissing(!nameOk ? { field: '[id=add-name-input]', words: t('family.add.reason.name') } : !filled ? { field: empty, words: t('family.add.reason.date') } : rel === '' ? { field: '[id=add-relationship-input]', words: t('family.add.reason.relationship') } : null, 'add-reason');
   const check = filled ? checkDateOfBirth(date, p.today) : null;
   const bad = check && !check.ok ? check : null;
   const dateError = bad
@@ -53,18 +54,18 @@ export function AddPersonScreen(p: AddPersonScreenProps) {
     <main className="page">
       <PageTitle testId="add-title">{t('family.add.title')}</PageTitle>
       <label className="field-label" htmlFor="add-name-input">{t('family.add.name')}</label>
-      <input id="add-name-input" data-testid="add-name" className="field" type="text" autoComplete="off" value={name} aria-invalid={nameInvalid ? true : undefined} aria-describedby={missing.by('#add-name-input') ?? (error && !nameOk ? 'add-error-text' : undefined)} onChange={(e) => setName(e.target.value)} />
-      {missing.at('#add-name-input')}
+      <input id="add-name-input" data-testid="add-name" className="field" type="text" autoComplete="off" value={name} aria-invalid={nameInvalid ? true : undefined} aria-describedby={missing.by('[id=add-name-input]') ?? (error && !nameOk ? 'add-error-text' : undefined)} onChange={(e) => setName(e.target.value)} />
+      {missing.at('[id=add-name-input]')}
       <DateFields prefix="add" value={date} onChange={setDate} invalid={invalid} errorId="add-error-text" missing={missing} />
       <label className="field-label" htmlFor="add-relationship-input">{t('family.add.relationship')}</label>
-      <select id="add-relationship-input" data-testid="add-relationship" className="field" value={rel} aria-describedby={missing.by('#add-relationship-input')} onChange={(e) => setRel(e.target.value as Relationship | '')}>
+      <select id="add-relationship-input" data-testid="add-relationship" className="field" value={rel} aria-describedby={missing.by('[id=add-relationship-input]')} onChange={(e) => setRel(e.target.value as Relationship | '')}>
         <option value="">{t('family.add.reason.relationship')}</option>
         {RELATIONSHIPS.map((r) => <option key={r} value={r}>{{
           parent: t('family.add.rel.parent'), spouse_or_partner: t('family.add.rel.spouse_or_partner'), child: t('family.add.rel.child'),
           sibling: t('family.add.rel.sibling'), grandparent: t('family.add.rel.grandparent'), other: t('family.add.rel.other'),
         }[r]}</option>)}
       </select>
-      {missing.at('#add-relationship-input')}
+      {missing.at('[id=add-relationship-input]')}
       <p className="note" data-testid="add-note">{t('family.add.note')}</p>
       {error ? <p id="add-error-text" className="error-text" role="alert" data-testid="add-error">{error}</p> : null}
       {reason ? <p id="add-reason-text" className="note" data-testid="add-reason">{reason}</p> : null}

@@ -161,7 +161,6 @@ export function TrendChart(p: TrendChartProps) {
   const summary = summaryText(false);
   const summarySpoken = p.series.some((s) => resultsOf(s).length > 0 && isSigned(latestOf(s))) ? summaryText(true) : null;
   const notes = chartNotes(p.series);
-  const listName = calm ? t('trends.chart.listToggleCalm') : t('trends.chart.listToggle');
   const newestLines = notes.newest.map(({ markerCode, result }) => ({
     key: markerCode,
     ...newestLineTexts((key, vars) => t(key, vars), {
@@ -251,7 +250,7 @@ export function TrendChart(p: TrendChartProps) {
         <p key={l.key} className="trend-note" data-testid={`trend-newest-${p.n}-${l.key}`}><SummaryIcon name="info" id={`trend-newest-${p.n}-${l.key}-icon-info`} /><span><Spoken spoken={l.spoken}>{wholeUnits(l.visible)}</Spoken></span></p>
       ))}
       {notes.notDrawn && !showTable ? (
-        <p className="trend-note" data-testid={`trend-notdrawn-${p.n}`}><SummaryIcon name="info" id={`trend-notdrawn-${p.n}-icon-info`} /><span>{notDrawnText((key, vars) => t(key, vars), { ...notes.notDrawn, list: listName })}</span></p>
+        <p className="trend-note" data-testid={`trend-notdrawn-${p.n}`}><SummaryIcon name="info" id={`trend-notdrawn-${p.n}-icon-info`} /><span>{notDrawnText((key, vars) => t(key, vars), notes.notDrawn)}</span></p>
       ) : null}
       {notes.nothingDrawn ? (
         <p className="trend-note" data-testid={`trend-nochart-${p.n}`}><SummaryIcon name="info" id={`trend-nochart-${p.n}-icon-info`} /><span>{t('trends.notDrawn.all')}</span></p>

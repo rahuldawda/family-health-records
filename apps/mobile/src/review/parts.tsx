@@ -3,7 +3,8 @@ import { Modal, Pressable, ScrollView, Text, useWindowDimensions, View } from 'r
 import { useTranslation } from 'react-i18next';
 import { REVIEW_CONFIG, log, openingStep, padHighlight, rowHidden, rowScrollLeft, answersAfter, settleWhen, type ReviewValue } from '@fhr/core';
 import { radius, size, space, type, typeCalm } from '@fhr/ui';
-import { Button, SIGN, useColors, useScale } from '../kit.tsx';
+import { Button, useColors, useScale } from '../kit.tsx';
+import { SIGN } from '../signs.tsx';
 import { disabledBox } from '../disabled-look.ts';
 import { PageImage } from '../pages/PageImage.tsx';
 import { RangeLine } from '../RangeLine.tsx';
