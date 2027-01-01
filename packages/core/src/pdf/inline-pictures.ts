@@ -17,21 +17,25 @@ function skipBlank(b: Uint8Array, i: number): number {
 /** The end of a name or a word that starts at `i`. */
 function wordEnd(b: Uint8Array, i: number): number { let j = i + 1; while (j < b.length && !isSpace(b[j]!) && !isDelim(b[j]!)) j++; return j; }
 
-/** What stands between `BI` and `ID`. `data`: where the picture starts. `length`: where its length is written (PDF 2.0). `sure`: it says one thing, and nothing this module does not follow. */
-interface InlineHead { filters: string[]; data: number; length: [number, number] | null; sure: boolean }
-function readHead(b: Uint8Array, from: number): InlineHead | null {
-  let filters: string[] | null = null; let length: [number, number] | null = null; let sure = true;
+const LONGEST_LIST = 65536; // bytes: no list of filters or parameters is as long as this
+/** What stands between `BI` and `ID`. `data`: where the picture starts. `length`: where its length is written (PDF 2.0). `sure`: it says one thing, and nothing this module does not follow. `endless`: its list of filters is too long to be one.
+ *  A head can run to the end of the content, and so can the next one: control is handed back for each, and on the way. */
+export interface InlineHead { endless: boolean; filters: string[]; data: number; length: [number, number] | null; sure: boolean }
+export async function readHead(b: Uint8Array, from: number, pace: Pace): Promise<InlineHead | null> {
+  await pace();
+  let filters: string[] | null = null; let length: [number, number] | null = null; let sure = true; let endless = false; let n = 0;
   for (let i = skipBlank(b, from); i < b.length; i = skipBlank(b, i)) {
+    if ((++n & 1023) === 0) await pace();
     const end = wordEnd(b, i);
     if (b[i] !== 0x2f) {
       if (textOf(b, i, Math.min(end, i + 3)) !== 'ID') return null;
-      return { filters: filters ?? [], data: end + 1 + (b[end] === 13 && b[end + 1] === 10 ? 1 : 0), length, sure: sure && isSpace(b[end] ?? 0x2f) };
+      return { endless, filters: filters ?? [], data: end + 1 + (b[end] === 13 && b[end + 1] === 10 ? 1 : 0), length, sure: sure && isSpace(b[end] ?? 0x2f) };
     }
-    const key = decodeNames(textOf(b, i + 1, end)); const at = skipBlank(b, end);
+    const key = decodeNames(textOf(b, i + 1, Math.min(end, i + 65))); const at = skipBlank(b, end);
     if (at >= b.length) return null;
     const c = b[at]!; const z = c === 0x5b || c === 0x3c || c === 0x28 ? skipObject(b, at) : wordEnd(b, at);
     if (z < 0) return null;
-    if (key === 'F' || key === 'Filter') {
+    if (/^(F|Filter|DP|DecodeParms)$/.test(key) && z - at > LONGEST_LIST) { sure = false; endless = true; } else if (key === 'F' || key === 'Filter') {
       if (filters !== null || (c !== 0x2f && c !== 0x5b)) sure = false;
       filters = (decodeNames(textOf(b, at, z)).match(/\/[^\s\0/[\]<>()%{}]+/g) ?? []).map((n) => fullName(n.slice(1)));
     } else if (key === 'DP' || key === 'DecodeParms') { if (/Predictor|EarlyChange/.test(decodeNames(textOf(b, at, z)))) sure = false; } else if (key === 'L' || key === 'Length') { if (length || !/^\d{1,9}$/.test(textOf(b, at, Math.min(z, at + 12)))) sure = false; length = [at, z]; }
@@ -53,7 +57,7 @@ async function isAscii85(b: Uint8Array, pace: Pace): Promise<boolean> {
 }
 
 /** Where the data of an inline picture ends and where the page goes on. `sure` is false when viewers could see it differently; a picture packed in Flate has to prove its end by its checksum. */
-async function bordersOf(b: Uint8Array, h: InlineHead, pace: Pace): Promise<{ end: number; next: number; sure: boolean }> {
+export async function bordersOf(b: Uint8Array, h: InlineHead, pace: Pace): Promise<{ end: number; next: number; sure: boolean }> {
   const guess = (from: number) => { const e = inlineImageEnd(b, from); return { end: Math.max(from, e.end - (e.end >= 3 && b[e.end - 1] === 0x49 && isSpace(b[e.end - 3]!) ? 3 : 2)), next: e.end, sure: e.sure }; };
   const first = h.filters[0];
   if (first === 'ASCII85Decode' || first === 'ASCIIHexDecode') {
@@ -79,7 +83,7 @@ function beyond(free: number, charge: (n: number) => void): (n: number) => void 
 
 /** The content with its inline pictures cleaned, or null when nothing changes. */
 export async function cleanInlinePictures(b: Uint8Array, charge: (n: number) => void, pace: Pace, refuse: () => never): Promise<Uint8Array | null> {
-  let any = false; for (let i = b.indexOf(0x42); i >= 0 && !any; i = b.indexOf(0x42, i + 1)) any = b[i + 1] === 0x49 && (i + 2 >= b.length || isSpace(b[i + 2]!) || isDelim(b[i + 2]!));
+  let any = false; for (let i = 0; i < b.length && !any; i++) any = b[i] === 0x42 && b[i + 1] === 0x49 && (i + 2 >= b.length || isSpace(b[i + 2]!) || isDelim(b[i + 2]!));
   if (!any) return null;
   const edits: [number, number, Uint8Array][] = []; let steps = 0; const grow = beyond(b.length, charge);
   for (let i = 0; i < b.length;) {
@@ -89,15 +93,15 @@ export async function cleanInlinePictures(b: Uint8Array, charge: (n: number) => 
     if (c === 0x28 || c === 0x3c || c === 0x5b) { i = skipObject(b, i); if (i < 0) break; continue; }
     const end = wordEnd(b, i); const word = end - i === 2 && c === 0x42 && b[i + 1] === 0x49; i = end;
     if (!word) continue;
-    const h = readHead(b, i); if (!h) continue;
-    await pace();
+    const h = await readHead(b, i, pace); if (!h) continue;
     const at = await bordersOf(b, h, pace); i = at.next;
     const p = packingOfNames(h.filters);
     if (!h.sure || !p?.picture) continue;
     const packedInText = p.packed.length === 0 || h.filters[0] === 'ASCII85Decode' || h.filters[0] === 'ASCIIHexDecode';
     if (packedInText && !at.sure) continue;
     if (h.length) { const said = Number(textOf(b, ...h.length)); if (said < at.end - h.data || said > at.next - h.data) continue; } // a length that says another end
-    const inner = await unpack(p.packed, [], b.subarray(h.data, at.end), grow, pace);
+    let start = h.data; if (!packedInText) while (start < at.end && isSpace(b[start]!)) start++; // Flate data starts with no blank
+    const inner = await unpack(p.packed, [], b.subarray(start, at.end), grow, pace);
     if (!inner || inner.damaged) continue;
     // Flate data has no end anybody can see from outside: its checksum, in the last four bytes, is the proof that the data stops exactly here
     if (!packedInText && !(p.packed.length === 1 && h.filters[0] === 'FlateDecode' && (await adler32(inner.bytes, pace)) === lastWord(b, at.end))) continue;
@@ -106,8 +110,8 @@ export async function cleanInlinePictures(b: Uint8Array, charge: (n: number) => 
     const data = clean instanceof Uint8Array ? await repack(p.packed, clean, pace) : null;
     if (!data) continue;
     if (edits.length >= MAX_EDITS) refuse();
-    if (h.length) edits.push([h.length[0], h.length[1], Uint8Array.from(String(data.length).padStart(h.length[1] - h.length[0], '0'), (x) => x.charCodeAt(0))]);
-    edits.push([h.data, at.end, data]);
+    if (h.length) edits.push([h.length[0], h.length[1], Uint8Array.from(String(data.length + start - h.data).padStart(h.length[1] - h.length[0], '0'), (x) => x.charCodeAt(0))]);
+    edits.push([start, at.end, data]);
   }
   if (edits.length === 0) return null;
   const parts: Uint8Array[] = []; let from = 0;
@@ -122,33 +126,48 @@ async function adler32(b: Uint8Array, pace: Pace): Promise<number> {
   return ((y << 16) | x) >>> 0;
 }
 
-/** Is a picture with hidden details left in this content? Every picture filter with an `ID` shortly after it is opened and looked at, whatever the page around it says. */
-export async function inlineDetails(b: Uint8Array, charge: (n: number) => void, pace: Pace): Promise<boolean> {
-  const text = await latin1(b, pace);
+/** Is a picture with hidden details left in this content? Looked for in three ways, whatever the page around it says: every `BI` with its dictionary, every picture filter with an `ID` shortly after it, and every `ID` with
+ *  data after it that starts as a packed JPEG does. `text`: the same bytes as text, when the caller has it. */
+export async function inlineDetails(b: Uint8Array, charge: (n: number) => void, pace: Pace, text?: string): Promise<boolean> {
+  text ??= await latin1(b, pace);
   if (hasDetailSegment(text)) return true;
-  const grow = beyond(2 * b.length, charge); let looked = 0; // two looks at each picture
+  const grow = beyond(2 * b.length, charge); let looked = 0; const seen = new Set<string>(); // what was opened, so that the same data is opened once
+  const open = async (packed: readonly string[], from: number): Promise<Uint8Array | null> => {
+    const mark = packed[0] === 'ASCII85Decode' ? text.indexOf('~', from) : packed[0] === 'ASCIIHexDecode' ? text.indexOf('>', from) : -1;
+    return (await unpack(packed, [], b.subarray(from, mark < 0 ? b.length : mark + 2), grow, pace))?.bytes ?? null;
+  };
+  /** The picture that starts at `from` (the place right after `ID` and one blank): has it details, or can nobody say? */
+  const look = async (filters: readonly string[], from: number): Promise<boolean> => {
+    const p = packingOfNames([...filters]); if (!p?.picture) return !p;
+    if (text[from - 1] === '\r' && text[from] === '\n') from++;
+    if (filters[0] === 'FlateDecode') while (from < b.length && isSpace(b[from]!)) from++; // Flate data starts with no blank
+    const key = `${from} ${p.packed[0] ?? ''}`; if (seen.has(`${key} ${filters.join()}`)) return false; seen.add(key); seen.add(`${key} ${filters.join()}`);
+    const inner = await open(p.packed, from);
+    if (!inner) return true;
+    if (p.packed.length > 0 && hasDetailSegment(await latin1(inner, pace))) return true;
+    if (p.picture !== 'jpeg') return false;
+    const steps = planJpeg(inner, true); let s = steps.next(); while (!s.done) { await pace(); s = steps.next(); }
+    // a picture that cannot be read but holds the words of such details is refused, as one that is an object of its own
+    return s.value === null ? hasDetailWords(await latin1(inner, pace)) : s.value === 'crowded' || s.value.cuts.some((cut) => isHiddenCut(inner, cut));
+  };
+  for (const m of text.matchAll(/BI(?=[\s\0/%])/g)) {
+    const h = await readHead(b, m.index + 2, pace); if (!h) continue;
+    if (h.endless) return true;
+    if (!h.sure && h.filters.includes('LZWDecode')) return true; // LZW has a parameter that changes how it is read
+    if (await look(h.filters, h.data)) return true;
+  }
   for (let f = text.indexOf('/F'); f >= 0; f = text.indexOf('/F', f + 2)) {
     if ((++looked & 1023) === 0) await pace();
     const said = /^\/(?:F|Filter)(?![A-Za-z0-9])[\s\0]*(\[[^\]]*\]|\/[A-Za-z0-9]+)/.exec(text.slice(f, f + 256)); if (!said) continue;
     await pace();
     const from = f + said[0].length; const id = /(?<![A-Za-z0-9])ID[\s\0]/.exec(text.slice(from, from + 1024));
-    if (!id) continue;
-    const filters = (said[1]!.match(/[A-Za-z0-9]+/g) ?? []).map(fullName); const p = packingOfNames(filters);
-    if (!p?.picture) { if (!p) return true; continue; }
-    const start = from + id.index + 3; const mark = filters[0] === 'ASCII85Decode' ? text.indexOf('~', start) : filters[0] === 'ASCIIHexDecode' ? text.indexOf('>', start) : -1;
-    const inner = await unpack(p.packed, [], b.subarray(start, mark < 0 ? b.length : mark + 2), grow, pace);
-    if (!inner) return true;
-    if (p.packed.length > 0 && hasDetailSegment(await latin1(inner.bytes, pace))) return true;
-    if (p.picture !== 'jpeg') continue;
-    const steps = planJpeg(inner.bytes, true); let s = steps.next(); while (!s.done) { await pace(); s = steps.next(); }
-    // a picture that cannot be read but holds the words of such details is refused, as one that is an object of its own
-    if (s.value === null ? hasDetailWords(await latin1(inner.bytes, pace)) : s.value === 'crowded' || s.value.cuts.some((cut) => isHiddenCut(inner.bytes, cut))) return true;
+    if (id && await look((said[1]!.match(/[A-Za-z0-9]+/g) ?? []).map(fullName), from + id.index + 3)) return true;
   }
-  // the same for data that starts as a packed JPEG does, whatever its dictionary says: no viewer draws a picture with a broken filter name, but anybody can unpack it
+  // no viewer draws a picture with a broken filter name, but anybody can unpack it
   for (const m of text.matchAll(/ID[\s\0]+(?:(s4)|([fF][fF][dD]8)|x[^ -\]_-~])/g)) {
-    const start = m.index + m[0].length - (m[1] ? 2 : m[2] ? 4 : 2); const mark = m[1] ? text.indexOf('~', start) : m[2] ? text.indexOf('>', start) : -1;
-    const inner = await unpack([m[1] ? 'ASCII85Decode' : m[2] ? 'ASCIIHexDecode' : 'FlateDecode'], [], b.subarray(start, mark < 0 ? b.length : mark + 2), grow, pace);
-    if (inner && hasDetailSegment(await latin1(inner.bytes, pace))) return true;
+    const from = m.index + m[0].length - (m[2] ? 4 : 2); const packed = m[1] ? 'ASCII85Decode' : m[2] ? 'ASCIIHexDecode' : 'FlateDecode'; if (seen.has(`${from} ${packed}`)) continue;
+    const inner = await open([packed], from);
+    if (inner && hasDetailSegment(await latin1(inner, pace))) return true;
   }
   return false;
 }
