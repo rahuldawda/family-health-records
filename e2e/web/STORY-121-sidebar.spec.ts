@@ -27,6 +27,7 @@ for (const look of LOOKS) {
       const wide = (await page.locator('.sidebar').boundingBox())!.width;
       expect(wide, 'Calm: narrower than before (14rem); Standard: 11rem (STORY-128)').toBeLessThanOrEqual(look === 'calm' ? 223 : 176);
       await expect(toggle).toHaveText('Hide words');
+      expect(await toggle.locator('.side-words').evaluate((e) => { const r = document.createRange(); r.selectNodeContents(e); return new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size; }), 'on one line').toBe(1);
       const starts = await page.locator('.sidebar [data-word]').evaluateAll((words) => words.map((w) => { const r = document.createRange(); r.selectNodeContents(w.firstChild!); return r.getBoundingClientRect().left; }));
       expect(starts.length).toBeGreaterThanOrEqual(3);
       expect(Math.max(...starts) - Math.min(...starts), 'the words start below each other').toBeLessThan(1);
@@ -123,6 +124,8 @@ for (const look of LOOKS) {
           });
           await expect.poll(edge, { message: `${path} with ${icons ? 'icons' : 'words'}` }).toBe(look === 'calm' ? 16 : 20);
           widths.add(Math.round((await page.locator('.sidebar').boundingBox())!.width));
+          // Calm's pages are as wide as they were before the sidebar: 38rem with their side room; "Values to check", whose side room is outside `main`, 36rem. Home has two columns.
+          if (look === 'calm' && path !== '/') expect((await page.locator('main').first().boundingBox())!.width, `${path} is no wider than before`).toBeLessThanOrEqual((path === '/values-to-check' ? 36 : 38) * 16 + 1);
         }
         expect([...widths], 'one width on every page').toHaveLength(1);
       }

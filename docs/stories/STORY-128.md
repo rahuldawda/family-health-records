@@ -21,7 +21,14 @@ Tests: UI-web = `apps/web/test/STORY-128.laptop.test.tsx`; browser = `e2e/web/ST
 ## Rows on the screen without scrolling
 Measured on 1 Jan 2027 with the made-up family of the layout drawings, Chromium, before (STORY-121) and after.
 
-MEASURED
+| Rows in view without scrolling, before and after | 1440 x 900 | 1366 x 650 |
+|---|---|---|
+| Home | 2, now 8 of 11 | 2, now 5 |
+| Reports | 6, now 18 of 18 | 3, now 11 |
+| A report | 0, now 20 of 24 | 0, now 10 |
+| Trends | 1, now 16 of 28 | 0, now 9 |
+
+Measured in Chromium with made-up data, 1 Jan 2027. The new look (STORY-133) replaces these sizes.
 
 On Home a "row" is a card until step 3 makes it a table.
 

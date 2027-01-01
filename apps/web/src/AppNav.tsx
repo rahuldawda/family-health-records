@@ -21,9 +21,10 @@ const tabFace = (icon: keyof typeof ICON, label: string) => (
 );
 
 const FAMILY: readonly RouteName[] = ['family', 'familyAdd', 'familyRoles', 'familyTransfer', 'familyInvite', 'familyInvites', 'familyRequests', 'familyPerson', 'familyLeave'];
-type Place = 'home' | 'reports' | 'trends' | 'family' | 'activity' | 'other';
+type Place = 'home' | 'reports' | 'trends' | 'family' | 'activity' | 'other' | 'none';
 function placeOf(route: RouteName): Place {
-  if (route === 'home' || route === 'emergency' || route === 'emergencyPerson') return 'home';
+  if (route === 'emergency' || route === 'emergencyPerson') return 'none'; // the card is no page of the navigation (STORY-051)
+  if (route === 'home') return 'home';
   if (route === 'reports' || route === 'report' || route === 'reportPage') return 'reports';
   if (route === 'trends' || route === 'activity') return route;
   return FAMILY.includes(route) ? 'family' : 'other';
