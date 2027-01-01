@@ -14,6 +14,11 @@
       "upTo": "up to {{high}}",
       "over": "over {{low}}"
     },
+    "outside": {
+      "line": "Your family's medical reports in one place.",
+      "ask": "We ask only for your name, email and profile picture link.",
+      "privacy": "Privacy"
+    },
     "loading": "Getting the results...",
     "chart": "{{test}}: {{results}}",
     "phone": {

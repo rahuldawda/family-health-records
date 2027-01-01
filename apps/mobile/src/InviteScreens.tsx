@@ -2,7 +2,8 @@ import { TextInput } from './text.tsx';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { parsePastedInvite } from '@fhr/core';
-import { Banner, BackButton, Body, Button, Screen, Title, useColors } from './kit.tsx';
+import { Banner, BackButton, Body, Button, Field, Screen, Title, useColors, useScale } from './kit.tsx';
+import { Line, Outside } from './outside/Outside.tsx';
 import { space } from '@fhr/ui';
 import { ScrollOverField } from './scroll-over-field.ts';
 import { useRegular, useRadius } from './regular-sizes.tsx';
@@ -14,6 +15,25 @@ export interface InvitePreview { familyName: string; inviterFirstName: string; m
 export function InviteScreen(p: { preview: InvitePreview | null; loading?: boolean; failed?: boolean; error?: 'offline' | 'failed' | null; onJoin: () => void; onNotNow: () => void; onRetry: () => void }) {
   const { t } = useTranslation();
   const lines = p.preview ? [p.preview.inviterFirstName.trim() ? t('signin.invite.by', { inviter: p.preview.inviterFirstName.trim() }) : '', p.preview.memberCount > 0 ? t('signin.invite.people', { count: p.preview.memberCount }) : ''].filter(Boolean) : [];
+  const { look } = useScale();
+  const title = p.preview ? t('signin.invite.title', { family: p.preview.familyName }) : t('signin.invite.titlePlain');
+  if (look) return (
+    <Outside title={title} titleFocus={p.preview ? 1 : 0} titleId={p.preview && !lines.length ? 'invite-preview' : undefined} footer={<>
+      {p.preview ? <Line small quiet>{t('signin.invite.next')}</Line> : null}
+      {p.preview ? <Button kind="primary" testID="invite-join" onPress={p.onJoin} label={t('signin.invite.cta')} /> : p.failed ? <Button kind="primary" onPress={p.onRetry} label={t('common.tryAgain')} /> : null}
+      <Button kind="text" testID="invite-not-now" onPress={p.onNotNow} label={t('common.notNow')} />
+    </>}>
+      {p.preview ? (
+        lines.length ? <Line testID="invite-preview">{lines.join(' ')}</Line> : null
+      ) : p.failed ? (
+        <Banner error testID="invite-preview-pending">{t('signin.invite.previewFailed')}</Banner>
+      ) : (
+        <Line testID="invite-preview-pending" quiet>{t('signin.invite.loading')}</Line>
+      )}
+      {p.preview ? <Line testID="invite-adult-only" quiet>{t('signin.invite.adultOnly')}</Line> : null}
+      {p.error ? <Banner error>{p.error === 'offline' ? t('signin.status.offline') : t('signin.status.failed')}</Banner> : null}
+    </Outside>
+  );
   // "Join" is offered only once the preview has loaded and confirmed the invite. While it loads there is only "Not now"; if it could not be
   // checked there is "Try again" and "Not now".
   return (
@@ -31,7 +51,7 @@ export function InviteScreen(p: { preview: InvitePreview | null; loading?: boole
       )}
     >
       {/* The id says that the preview has loaded: on the line of who invited, or on the title when there is no such line. */}
-      <Title focusKey={p.preview ? 1 : 0} {...(p.preview && !lines.length ? { testID: 'invite-preview' } : {})}>{p.preview ? t('signin.invite.title', { family: p.preview.familyName }) : t('signin.invite.titlePlain')}</Title>
+      <Title focusKey={p.preview ? 1 : 0} {...(p.preview && !lines.length ? { testID: 'invite-preview' } : {})}>{title}</Title>
       {p.preview ? (
         lines.length ? <Body testID="invite-preview">{lines.join(' ')}</Body> : null
       ) : p.failed ? (
@@ -80,6 +100,7 @@ export function UseInviteScreen({ allowedOrigins, onToken, onBack }: { allowedOr
   const { t } = useTranslation();
   const [value, setValue] = useState('');
   const [invalid, setInvalid] = useState(false);
+  const { look } = useScale();
   return (
     <Screen
       header={<BackButton testID="use-invite-back" onPress={onBack} />}
@@ -92,11 +113,15 @@ export function UseInviteScreen({ allowedOrigins, onToken, onBack }: { allowedOr
     >
       <Title>{t('signin.use.title')}</Title>
       <Body>{t('signin.paste.body')}</Body>
-      <Body>{t('signin.paste.label')}</Body>
-      <LinkField
-        testID="invite-link-input" value={value} label={t('signin.paste.label')}
-        onChangeText={(v) => { setValue(v); setInvalid(false); }}
-      />
+      {look ? <Field testID="invite-link-input" value={value} label={t('signin.paste.label')} invalid={invalid} onChangeText={(v) => { setValue(v); setInvalid(false); }} /> : (
+        <>
+          <Body>{t('signin.paste.label')}</Body>
+          <LinkField
+            testID="invite-link-input" value={value} label={t('signin.paste.label')}
+            onChangeText={(v) => { setValue(v); setInvalid(false); }}
+          />
+        </>
+      )}
       {invalid ? <Banner error testID="invite-link-error">{t('signin.paste.invalid')}</Banner> : null}
       <Body muted>{t('signin.paste.none')}</Body>
     </Screen>
