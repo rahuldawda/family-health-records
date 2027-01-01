@@ -3,6 +3,7 @@
 // Each point carries its own report's band, its range status, and marks (icon, word key and colour role; a shape for confirmed or unverified); never averaged or merged.
 import { displayValue, formatDisplay, roundHalfAway } from './display-unit.ts';
 import { entryOf, foldUnit, normaliseValue } from '../extraction/units.ts';
+import { ownKeyOf, ownNameOf, trendKeyOf } from './own-tests.ts';
 import { statusOf, type Status } from './status.ts';
 import { printedValue, shownValue, unreadRange, type UnreadRange } from './printed-status.ts';
 
@@ -24,6 +25,10 @@ export interface ChartRow {
   taken_on: string | null;
   verification_status: 'auto_accepted' | 'confirmed' | 'pending' | 'rejected';
   source_deleted: boolean;
+  /** STORY-125: the test as printed, when the dictionary has none (`rpc/own_test_names`, joined by id). Not a column of chart_values. */
+  own_test_name?: string | null;
+  /** The sample the paper names at the row (extraction/sample.ts), read with the name. */
+  printed_sample?: string | null;
 }
 export const CHART_COLUMNS: readonly string[] = [
   'id', 'profile_id', 'document_id', 'page_no', 'marker_code', 'value_normalised', 'unit_normalised', 'value_original', 'unit_original',
@@ -84,7 +89,10 @@ export interface SignedResult {
 /** Anything of one test that is listed: a drawn point or a signed result. */
 export type Result = Point | SignedResult;
 export interface Series {
+  /** The dictionary's code; for an own test (STORY-125) `own:<id of its earliest value>`. Say it with `seriesName`, find it with `findSeries`. */
   markerCode: string;
+  /** The name of an own test, as its newest report prints it. */
+  ownName?: string;
   /** The unit of the points; with none, the printed unit of the newest signed result. */
   unit: string;
   points: Point[];
@@ -143,22 +151,27 @@ export function canBeDrawn<T extends { marker_code: string | null; value_normali
 }
 
 /** What Trends shows of a value itself (S5-A12 rule 8, SIGNED-VALUES): it needs its test, and then either a sign and a number (listed, not drawn) or what a point needs. The date is asked for on top. */
-export function showsInTrends(v: { marker_code: string | null; value_normalised: number | null; unit_normalised: string | null; value_original: string | null }): boolean {
-  return !!v.marker_code && (!!printedValue(v.value_original)?.bound || canBeDrawn(v));
+export function showsInTrends(v: { marker_code: string | null; value_normalised: number | null; unit_normalised: string | null; value_original: string | null; own_test_name?: string | null }): boolean {
+  // an own test (STORY-125) may print no unit at all: an empty unit is then an answer, not a missing one
+  const own = ownNameOf(v) !== null;
+  return (own || !!v.marker_code) && (!!printedValue(v.value_original)?.bound || (own ? finite(v.value_normalised) && v.unit_normalised !== null : canBeDrawn(v)));
 }
 
 /**
- * One series per marker, in order of first appearance. Only `auto_accepted` and `confirmed` rows are used, whatever the caller passed in; a row without a marker or date is
+ * One series per marker, in order of first appearance; an own test is one series per name and unit, so two units are never joined and none is dropped. Only `auto_accepted` and `confirmed` rows are used, whatever the caller passed in; a row without a marker or date is
  * left out. A sign and a number goes to `signed`, whatever normalised number was stored for it; any other row needs a stored value and unit to become a point, else it is
  * left out (a result in words). Both lists are ordered by date then id; values of one day all stay. Never throws; the rows are not changed.
  * `onCode` receives registered log codes (an unknown printed flag), never a value.
  */
 export function buildSeries(rows: readonly ChartRow[], onCode?: (code: string) => void): Series[] {
-  const byMarker = new Map<string, { points: Point[]; signed: SignedResult[] }>();
-  const of = (code: string) => { let e = byMarker.get(code); if (!e) byMarker.set(code, (e = { points: [], signed: [] })); return e; };
+  const byMarker = new Map<string, { points: Point[]; signed: SignedResult[]; names: Map<string, string> }>();
+  const of = (code: string) => { let e = byMarker.get(code); if (!e) byMarker.set(code, (e = { points: [], signed: [], names: new Map() })); return e; };
   for (const r of rows) {
     if (r.verification_status !== 'confirmed' && r.verification_status !== 'auto_accepted') continue;
-    if (!r.marker_code || !r.taken_on || !DATE.test(r.taken_on) || !showsInTrends(r)) continue;
+    const key = trendKeyOf(r);
+    if (!key || !r.taken_on || !DATE.test(r.taken_on) || !showsInTrends(r)) continue;
+    const ownName = ownNameOf(r);
+    if (ownName !== null) of(key).names.set(r.id, ownName);
     // a value printed with a sign is listed, not drawn, so it needs no number or unit of its own
     const printed = printedValue(r.value_original);
     // ref_low and ref_high are stored as printed, in unit_original. The status compares the printed value with the printed bounds (one unit); the band is converted
@@ -168,7 +181,7 @@ export function buildSeries(rows: readonly ChartRow[], onCode?: (code: string) =
     const status = statusOf({ flag: r.flag, value: printed?.value ?? null, bound: printed?.bound ?? null, refLow: rawLow, refHigh: rawHigh, refText: r.ref_range_text, unit: r.unit_original }, onCode);
     const verified = r.verification_status === 'confirmed';
     if (printed?.bound) {
-      of(r.marker_code).signed.push({
+      of(key).signed.push({
         id: r.id, date: r.taken_on.slice(0, 10), text: shownValue(r.value_original!), unit: r.unit_original ?? '', status, mark: STATUS_MARKS[status],
         verified, sourceDeleted: r.source_deleted === true, refLow: rawLow, refHigh: rawHigh, refText: r.ref_range_text,
       });
@@ -181,17 +194,21 @@ export function buildSeries(rows: readonly ChartRow[], onCode?: (code: string) =
     };
     const words = unreadRange(status, r.ref_range_text);
     if (words) point.unread = { words, converted: displayValue(r).converted };
-    const list = of(r.marker_code).points;
+    const list = of(key).points;
     // all points of a series share one unit (the first seen): a point in another unit is dropped, never plotted on the same axis
-    if (list.length === 0 || list[0]!.unit === point.unit) list.push(point);
+    // (an own test's units already fold to one: "mg/dl" and "mg/dL" are one trend, each point with the unit its report prints)
+    if (ownName !== null || list.length === 0 || list[0]!.unit === point.unit) list.push(point);
   }
-  return [...byMarker.entries()].map(([markerCode, { points, signed }]) => {
+  return [...byMarker.entries()].map(([key, { points, signed, names }]) => {
     points.sort(byDateThenId);
     signed.sort(byDateThenId);
     const legend: LegendEntry[] = [];
     if (points.some((p) => p.verified)) legend.push(LEGEND.confirmed);
     if (points.some((p) => !p.verified)) legend.push(LEGEND.unverified);
     if (points.some((p) => p.sourceDeleted)) legend.push(LEGEND.source_deleted);
-    return { markerCode, unit: points[0]?.unit ?? signed[signed.length - 1]!.unit, points, signed, legend };
+    const unit = points[0]?.unit ?? signed[signed.length - 1]!.unit;
+    if (names.size === 0) return { markerCode: key, unit, points, signed, legend };
+    const all = [...points, ...signed].sort(byDateThenId);
+    return { markerCode: ownKeyOf(all[0]!.id), ownName: names.get(all[all.length - 1]!.id)!, unit, points, signed, legend };
   });
 }

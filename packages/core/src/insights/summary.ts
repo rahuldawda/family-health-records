@@ -6,6 +6,7 @@ import { dictEntries, foldUnit, isPlainNumber } from '../extraction/units.ts';
 import config from './summary-config.json' with { type: 'json' };
 import { displayValue, displayUnitOf } from './display-unit.ts';
 import { buildSeries, newestOf, type ChartRow } from './series.ts';
+import { ownNameOf, trendKeyOf } from './own-tests.ts';
 import { printedStatus, printedValue, unreadRange, type UnreadRange } from './printed-status.ts';
 import type { RangeLineRow } from './range-line.ts';
 import type { Status } from './status.ts';
@@ -132,13 +133,14 @@ const dated = (row: ChartRow): boolean => !!row.taken_on && DATE.test(row.taken_
 function judgedDays(values: readonly ChartRow[]): Map<string, { day: string; flagged: boolean }> {
   const out = new Map<string, { day: string; flagged: boolean }>();
   for (const row of values) {
-    if (!row.marker_code || !isChecked(row) || !dated(row)) continue;
+    const key = trendKeyOf(row);
+    if (!key || !isChecked(row) || !dated(row)) continue;
     const status = statusAndBand(row).status;
     if (status === 'no_range' || status === 'unclear') continue;
     const day = row.taken_on!.slice(0, 10);
     const flagged = status === 'high' || status === 'low';
-    const held = out.get(row.marker_code);
-    if (!held || day > held.day) out.set(row.marker_code, { day, flagged });
+    const held = out.get(key);
+    if (!held || day > held.day) out.set(key, { day, flagged });
     else if (day === held.day && flagged) held.flagged = true;
   }
   return out;
@@ -163,7 +165,8 @@ export const trendsEmptyKind = (rows: readonly ChartRow[], reports: number): 'no
 interface Prepared { row: ChartRow; date: string; shown: ReturnType<typeof displayValue>; number: number | null; signed: boolean }
 
 function prepare(row: ChartRow, anyMarker = false): Prepared | null {
-  if (!row.marker_code || (!anyMarker && !outOfRangeCodes.has(row.marker_code))) return null;
+  // an own test (STORY-125) has no card on Home; a list row of Trends is read with `anyMarker`
+  if (anyMarker ? trendKeyOf(row) === null : !row.marker_code || !outOfRangeCodes.has(row.marker_code)) return null;
   if (row.verification_status !== 'confirmed' && row.verification_status !== 'auto_accepted') return null;
   if (!row.taken_on || !DATE.test(row.taken_on)) return null;
   if (printedValue(row.value_original)?.bound) {
@@ -208,7 +211,8 @@ function cardOf(code: string, every: Prepared[], list: Prepared[], onCode?: (cod
   const previous = list.length > 1 ? list[list.length - 2]! : null;
   const { row, shown } = latest;
   const sb = statusAndBand(row, onCode);
-  const display = displayUnitOf(code);
+  const own = ownNameOf(row);
+  const display = own === null ? displayUnitOf(code) : shown.unit;
   // the band is given only in the unit it is in (series.ts); against another display unit no range line is drawn
   // a signed result is shown in its printed unit, and so is its range
   const sameUnit = latest.signed || (sb.unit !== null && display !== null && foldUnit(sb.unit) === foldUnit(display));
@@ -222,7 +226,7 @@ function cardOf(code: string, every: Prepared[], list: Prepared[], onCode?: (cod
   }
   const hasPrinted = finite(row.ref_low) || finite(row.ref_high);
   return {
-    code, name: names.get(code) ?? code, value: latest.number, valueText: shown.text, unit: shown.unit,
+    code, name: own ?? names.get(code) ?? code, value: latest.number, valueText: shown.text, unit: shown.unit,
     reportedValue: shown.converted ? Number(ungrouped(shown.reported.text.trim())) : null, reportedUnit: shown.converted ? shown.reported.unit : null, reportedText: shown.converted ? shown.reported.text : null,
     status: sb.status, unverified: row.verification_status === 'auto_accepted', sourceDeleted: row.source_deleted === true, date: latest.date,
     low: sameUnit ? sb.low : null, high: sameUnit ? sb.high : null,
@@ -241,7 +245,7 @@ function cardOf(code: string, every: Prepared[], list: Prepared[], onCode?: (cod
 /** One row read on its own (a Trends list row, the "Read as" card): the words and the line of its printed range are the ones Home would use. Null when it has no result to show. */
 export function cardForRow(row: ChartRow): SummaryCard | null {
   const p = prepare(row, true);
-  return p ? cardOf(row.marker_code!, [p], [p]) : null;
+  return p ? cardOf(row.marker_code ?? buildSeries([row])[0]?.markerCode ?? '', [p], [p]) : null;
 }
 
 /** What the range line is drawn from. A converted value is placed with the printed number against the printed range (nothing rounded); a signed result has no line. */
@@ -273,7 +277,7 @@ export function buildSummary(values: readonly ChartRow[], o: SummaryOptions, onC
     if (!row.source_deleted) checked++;
     const p = prepare(row);
     if (!p) {
-      if (row.source_deleted || (dated(row) && row.marker_code && judged.get(row.marker_code)?.day !== row.taken_on!.slice(0, 10))) continue;
+      if (row.source_deleted || (dated(row) && trendKeyOf(row) !== null && judged.get(trendKeyOf(row)!)?.day !== row.taken_on!.slice(0, 10))) continue;
       const status = statusAndBand(row, onCode).status;
       if (status === 'high' || status === 'low') notShownFlagged++;
       continue;
