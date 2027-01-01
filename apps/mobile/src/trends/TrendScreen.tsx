@@ -13,7 +13,7 @@ import { PointDetails, type DetailCard } from './PointDetails.tsx';
 import { TrendChart } from './TrendChart.tsx';
 import { presetLabel } from './labels.ts';
 import { usePointWords } from './words.ts';
-import { wordSplit } from '../review/word-split.ts';
+import { useWordCut } from '../text-scale.tsx';
 
 export type TrendPlan = { kind: 'test'; code: string } | { kind: 'preset'; key: PresetKey };
 
@@ -69,12 +69,12 @@ export function TrendScreen(p: TrendScreenProps) {
   // what opened the sheet is not on the screen, or the value left this chart (another test): TalkBack then goes to the chart's title, and again after "Try again"; the words of a failed read take it themselves
   const left = !!sheet && !sheet.open && !failed && (!sheet.back || (!!now && !now.series.some((s) => s.points.some((pt) => pt.id === sheet.id))));
   const title = p.plan.kind === 'preset' ? presetLabel(t, p.plan.key) : markerName(p.plan.code);
-  const [cut, setCut] = useState<string | null>(null); // a title the phone had to cut inside a word is drawn at the body size (design, sections 146 and 152)
+  const { cut, onTextLayout } = useWordCut(title); // a title the phone had to cut inside a word is drawn at the body size (design, sections 146 and 152)
   const personLine = p.person ? (p.person.isYou ? t('trends.personYou', { name: p.person.name }) : t('trends.person', { name: p.person.name })) : null;
   return (
     <>
       <BackButton testID="trend-back" onPress={p.onBack} />
-      <Title testID="trend-title" focusKey={left ? sheet.seq : 0} tight={cut === title} onTextLayout={(e) => { if (wordSplit(e.nativeEvent.lines)) setCut(title); }}>{title}</Title>
+      <Title testID="trend-title" focusKey={left ? sheet.seq : 0} tight={cut} onTextLayout={onTextLayout}>{title}</Title>
       {personLine ? <Body muted testID="trend-person">{personLine}</Body> : null}
       {(data.k === 'loading' && !now) || (hidden && !failed) ? <Body testID="trend-loading" live>{t('trends.loading')}</Body> : null}
       {!now && (data.k === 'error' || data.k === 'offline') ? (

@@ -68,7 +68,7 @@ On 848b9610 (#181, run 51770966210) an Android flow had too little time to scrol
 ## In review
 The lines marked "In review" under "Daily and nightly runs". A PR merges when every required check is green on the head that merges, and the reviews of docs/team/TEAM_LEAD.md are recorded against that head. A claim in this file is not a review.
 
-No pull request with app changes is in review.
+In review: `lead/after-214`: on Android a change of the phone's text size no longer re-opens the screen, so an upload in progress or typed words are kept (STORY-001); names drawn smaller at large text are large again at normal text (STORY-073).
 
 Left to v1.1 (OD-042): `feat/story-067-invite-scanner`. Waiting for the owner: `fix/story-051-offline-expired-session`.
 

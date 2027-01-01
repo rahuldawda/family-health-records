@@ -9,7 +9,7 @@ vi.mock('react', async (load) => ({ ...(await load<typeof import('react')>()), .
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }) }));
 vi.mock('react-native', () => ({
   View: 'View', Text: 'Text', TextInput: 'TextInput', ScrollView: 'ScrollView', Pressable: 'Pressable', Modal: 'Modal', TouchableWithoutFeedback: 'View',
-  StyleSheet: { create: <T,>(s: T) => s, flatten: (s: unknown) => s, absoluteFill: {}, hairlineWidth: 1 }, useColorScheme: () => 'light', AccessibilityInfo: {}, findNodeHandle: () => null, Platform: { OS: 'android' },
+  StyleSheet: { create: <T,>(s: T) => s, flatten: (s: unknown) => s, absoluteFill: {}, hairlineWidth: 1 }, useColorScheme: () => 'light', useWindowDimensions: () => ({ width: 360, height: 640, scale: 2, fontScale: 1 }), AccessibilityInfo: {}, findNodeHandle: () => null, Platform: { OS: 'android' },
 }));
 vi.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }), SafeAreaInsetsContext: { Provider: 'View' } }));
 vi.mock('../src/AppRoot.tsx', () => ({ AppRoot: () => createElement('app-root') }));

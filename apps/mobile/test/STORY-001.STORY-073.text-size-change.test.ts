@@ -46,7 +46,7 @@ describe('STORY-001 the text size changes while the app is open', () => {
 
   it('STORY-001 STORY-073 AC3 the module asks only DeviceInfo to read again, for as long as the JavaScript of the app lives', () => {
     const kt = readFileSync(join(root, 'modules/fhr-font-scale/android/src/main/java/dev/fhr/fontscale/FhrFontScaleModule.kt'), 'utf8');
-    expect(kt).toContain('(react.getNativeModule("DeviceInfo") as? LifecycleEventListener)?.onHostResume()');
+    expect(kt).toContain('(react?.getNativeModule("DeviceInfo") as? LifecycleEventListener)?.onHostResume()');
     expect(kt).toMatch(/OnCreate \{[^}]*registerComponentCallbacks\(callbacks\)/);
     expect(kt).toMatch(/OnDestroy \{[^}]*unregisterComponentCallbacks\(callbacks\)/);
     // never a resume of the whole app: the app lock listens to that

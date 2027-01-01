@@ -4,6 +4,7 @@ import { BelowStatusBar } from '../src/BelowStatusBar.tsx';
 import { attachFocusOnOpen, type OpenKeyboardView } from '../src/focus-on-open.ts';
 import { attachKeyboardMeasure, KeyboardSafe } from '../src/keyboard-safe.tsx';
 import { attachScrollOverField, type ScrollOverFieldNative } from '../src/scroll-over-field.ts';
+import { TextScaleProvider } from '../src/text-scale.tsx';
 import { useUpdateCheck } from '../src/update/useUpdateCheck.ts';
 
 // around a field that opens ready to type; named here only when drawn, like the rest of the native module in tests
@@ -18,7 +19,7 @@ export default function Index() {
   useUpdateCheck(); // STORY-089: on app start and on every return to the front
   return (
     <KeyboardSafe>
-      <BelowStatusBar><AppRoot /></BelowStatusBar>
+      <TextScaleProvider><BelowStatusBar><AppRoot /></BelowStatusBar></TextScaleProvider>
     </KeyboardSafe>
   );
 }

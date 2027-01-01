@@ -13,11 +13,11 @@ import expo.modules.kotlin.modules.ModuleDefinition
 // value changed. Not a resume of the whole app: AppState, and with it the app lock, would see that. JavaScript calls nothing here. No permission, nothing stored or logged.
 class FhrFontScaleModule : Module() {
   private var app: Context? = null
+  private var react: ReactContext? = null // kept here: `appContext` throws when a change arrives while the module is being taken down
 
   private val callbacks = object : ComponentCallbacks {
     override fun onConfigurationChanged(newConfig: Configuration) {
-      val react = appContext.reactContext as? ReactContext ?: return
-      (react.getNativeModule("DeviceInfo") as? LifecycleEventListener)?.onHostResume()
+      (react?.getNativeModule("DeviceInfo") as? LifecycleEventListener)?.onHostResume()
     }
 
     @Deprecated("Deprecated in Java")
@@ -28,13 +28,15 @@ class FhrFontScaleModule : Module() {
     Name("FhrFontScale")
 
     OnCreate {
-      app = appContext.reactContext?.applicationContext
+      react = appContext.reactContext as? ReactContext
+      app = react?.applicationContext
       app?.registerComponentCallbacks(callbacks)
     }
 
     OnDestroy {
       app?.unregisterComponentCallbacks(callbacks)
       app = null
+      react = null
     }
   }
 }
