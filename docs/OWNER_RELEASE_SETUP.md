@@ -33,9 +33,10 @@ the repository. Run the commands below in PowerShell 7, in the repository folder
    then `npx wrangler@4.176.2 pages project create fhr-web --production-branch main`.
    Note the address it prints (`https://fhr-web.pages.dev`, or with extra letters). That exact text, no trailing slash, is **WEB_ORIGIN** below.
 2. Note your **Account ID** (R2 object storage, Overview, Account Details).
-3. R2 object storage, **Create bucket** `fhr-documents`. Location: choose **Western Europe** (a hint, not a guarantee).
+3. R2 object storage, **Create bucket** `fhr-documents-eu`. Location: choose **Western Europe** (a hint, not a guarantee).
+   Then open its Settings: **Location** must say Western Europe. If not, stop and tell the team lead.
    Do **not** choose "Specify jurisdiction": the app cannot reach such a bucket. Leave public access off.
-4. R2 Overview, API Tokens, **Manage**, create a token: **Object Read & Write**, only `fhr-documents`. Save the
+4. R2 Overview, API Tokens, **Manage**, create a token: **Object Read & Write**, only `fhr-documents-eu`. Save the
    **Access Key ID** and **Secret Access Key** (shown once): `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`.
 5. The bucket, Settings, **CORS Policy**, Add, JSON tab, paste with your address, Save:
    `[{"AllowedOrigins":["WEB_ORIGIN"],"AllowedMethods":["GET","PUT"],"AllowedHeaders":["content-type"],"MaxAgeSeconds":3600}]`
@@ -75,7 +76,7 @@ the repository. Run the commands below in PowerShell 7, in the repository folder
 1. Edge Functions, Secrets (menu names here are not verified). Add each name exactly:
    - `WEB_ORIGIN` (no trailing slash), `GOOGLE_WEB_CLIENT_ID`
    - `RATE_LIMIT_HMAC_KEY`: a new random password of 64 characters
-   - `R2_ACCOUNT_ID` (the Account ID), `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` = `fhr-documents`
+   - `R2_ACCOUNT_ID` (the Account ID), `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` = `fhr-documents-eu`
    - `B2_DOCS_KEY_ID`, `B2_DOCS_APPLICATION_KEY`, `B2_DOCS_BUCKET` = `documents-overflow`, `B2_S3_ENDPOINT`, `B2_REGION`
    - `R2_ROUTING_THRESHOLD_BYTES` = `9000000000`
    - `B2_TOMBSTONE_BUCKET` = `db-backups`, `B2_TOMBSTONE_KEY_ID`, `B2_TOMBSTONE_APPLICATION_KEY`
