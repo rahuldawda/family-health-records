@@ -24,6 +24,9 @@
 //  14. AC8 VR-2: the check screen has no bar (was: visible).
 //  e2e/web/STORY-107-trends-wide.dev.spec.ts
 //  15. AC7: the range words are waited for in place of the line, and there is no line to measure. The pills are checked as before.
+//  apps/web/test/STORY-028.summary-slot.test.tsx
+//  16. The card's name must start with its visible text: the limits drawn under the bar are left out of that text. They are part of the picture, and the range words right after them say
+//      the same; in the name they would be read twice. The rest of the assertion stays.
 //
 //   node docs/testing/s5-protected-amendments/amend-s130-range-bar.mjs --check [--root <dir>]
 //   node docs/testing/s5-protected-amendments/amend-s130-range-bar.mjs [--root <dir>]
@@ -162,6 +165,13 @@ async function side(page: Page, id: string): Promise<'below' | 'inside' | 'above
 `, ''],
     ['        lineShort: line ? inner - line.getBoundingClientRect().width : 0,\n', "        lines: row.querySelectorAll('.range-line').length,\n"],
     ['expect([r.lineShort <= 1, r.outside, r.tall], r.id!).toEqual([true, 0, 0]);', 'expect([r.lines, r.outside, r.tall], r.id!).toEqual([0, 0, 0]);'],
+  ]],
+  ['apps/web/test/STORY-028.summary-slot.test.tsx', [
+    ['    const visible = norm(text(inner!));\n',
+      `    // STORY-130: the limits under the range bar belong to the picture (the range words say them), so they are no part of the label
+    const limits = text(byId(html, 'summary-rangeline-LDL_C-limits'));
+    const visible = norm(text(inner!).replace(limits, ' '));
+`],
   ]],
 ];
 
