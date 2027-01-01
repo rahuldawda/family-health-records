@@ -443,6 +443,10 @@ Rules:
 - Letter-spacing 0 for body. No all-caps text (harder to read and to translate). No italics for values.
 - Body line height is at least 1.4 times the size, in Calm and Doctor 1.4 to 1.5 (our readability rule, not a WCAG pass criterion).
 
+### 5.3 Laptop sizes
+
+Replaced on 1 Jan 2027 by the sizes of the look (`look/components.md` sections 2, 3 and 9). The Standard look keeps the full width from 768 px (STORY-128).
+
 ## 6. Spacing, shape, elevation, touch targets, focus
 
 Spacing (dp on Android = CSS px on web; base unit 4):

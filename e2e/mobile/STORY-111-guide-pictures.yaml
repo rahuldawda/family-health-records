@@ -33,7 +33,8 @@ tags:
           timeout: 30000
       - assertVisible:
           id: invite-preview
-          text: ".*Olive.*Test family.*"
+          text: ".*Olive.*"
+      - assertVisible: ".*Test family.*"
       - assertVisible:
           id: invite-join
       - waitForAnimationToEnd

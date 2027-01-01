@@ -1,0 +1,8 @@
+/* STORY-133: the parts of the new look (docs/design/look/components.md). Loaded after styles.css. A part used in both looks is written for both; what is for the Standard look alone starts with
+   html:not([data-ui-mode='calm']) or is inside a page that only Standard draws. */
+:root {
+  /* a shade of the scrim, so that it follows light and dark */
+  --shadow-float: 0 0 0 1px var(--color-line), 0 12px 32px -8px color-mix(in srgb, var(--color-scrim) 60%, transparent);
+  --shadow-lift: 0 1px 2px color-mix(in srgb, var(--color-scrim) 25%, transparent), 0 24px 48px -16px color-mix(in srgb, var(--color-scrim) 88%, transparent);
+}
+.look-icon { display: block; flex: none; }

@@ -4,10 +4,12 @@ import { useAppearanceLine } from './AppearanceChoice.tsx';
 import { PageTitle } from './Heading.tsx';
 import { navigate, onLinkClick } from './router.ts';
 import { RowChevron } from './RowChevron.tsx';
+import { useLaptop } from './sidebar-state.ts';
 
 export function SettingsScreen({ uiMode = 'standard', onSignOut, showLeave = false, roleLoading = false }: { uiMode?: UiMode; onSignOut?: () => void; /** Calm only: "Leave the family" (CM-5, STORY-068), for a role that may leave. */ showLeave?: boolean; /** Calm only: the role is still being read. The rows from Leave the family down wait, so nothing moves under a finger once it is known. */ roleLoading?: boolean } = {}) {
   const { t } = useTranslation();
   const appearance = useAppearanceLine();
+  const laptop = useLaptop(); // no More there (STORY-128)
   return (
     <main className="page">
       <PageTitle>{t('settings.title')}</PageTitle>
@@ -24,7 +26,7 @@ export function SettingsScreen({ uiMode = 'standard', onSignOut, showLeave = fal
         <li><a className="row" href="/settings/about" data-testid="settings-about" onClick={onLinkClick('/settings/about')}>{t('settings.about')}<RowChevron /></a></li>
       </ul>
       {onSignOut && !roleLoading ? <button type="button" className="btn btn-text" data-testid="signout-button" onClick={onSignOut}>{t('home.signOut')}</button> : null}
-      {roleLoading ? null : <button type="button" className="btn btn-text" data-testid="settings-back" onClick={() => navigate(uiMode === 'calm' ? '/' : '/more')}>{t('common.back')}</button>}
+      {roleLoading ? null : <button type="button" className="btn btn-text" data-testid="settings-back" onClick={() => navigate(uiMode === 'calm' || laptop ? '/' : '/more')}>{t('common.back')}</button>}
     </main>
   );
 }

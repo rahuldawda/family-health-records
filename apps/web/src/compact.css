@@ -1,0 +1,186 @@
+/* The Standard look from 768 px: the full width, and the sizes of the look for a mouse (docs/design/look/components.md sections 3 and 9; STORY-128, STORY-133). App.tsx sets `data-compact` on the page only
+   there, inside the app; phones, Calm, a phone held sideways, and the pages before Home never get it. Loaded last. Text sizes, spaces and colours are the look's own tokens, the same at every width. */
+html[data-compact] {
+  --control: var(--control-button); --control-line: var(--control-button-quiet); --row-result: 2rem; --row-list: 2.25rem; --row-group: 1.5rem; --row-sidebar: 40px; --row-account: 44px; --cell-link: 1.75rem;
+}
+@media (pointer: coarse) {
+  html[data-compact] { --control: 48px; --control-line: 48px; --row-result: 3rem; --row-list: 3rem; --row-group: 2rem; --row-sidebar: 48px; --row-account: 48px; --cell-link: 3rem; }
+}
+/* On the body, because tokens-css.ts sets the usual ones on <html> itself. */
+html[data-compact] body { --size-target: var(--control); --size-target-main: var(--control); --radius-md: var(--radius-control); }
+
+/* Width: a page fills the window up to 90rem from its left edge; only running text and forms keep 38rem. */
+html[data-compact] .nav-content :is(.home, .page, .home-bar, .review, .family-notice), html[data-compact] .upload-page { max-width: none; padding: var(--space-3) 20px; }
+html[data-compact] .nav-content .home-bar { padding-bottom: 0; }
+html[data-compact] .nav-content :is(.trends, .report-screen, .report-page) { max-width: none; }
+html[data-compact] .nav-content .home-bar.trends-bar { max-width: none; }
+html[data-compact] :is(.home, .page, .review) :is(p, form, .form-col, .list, dl, .banner, .field, .check-row, .radio-row, .radio-rows, .appearance-set, .look-cards) { max-width: var(--max-line-length); }
+/* A menu (Settings, More) keeps its arrow near its words; people and tests take the width. */
+html[data-compact] .nav-content .rows:not(.trends-rows):not(:has(.person-row)) { max-width: var(--max-line-length); }
+
+/* Text */
+html[data-compact] :is(.home, .page, .review, .upload-page) h2 { font-size: var(--type-title-size); line-height: var(--type-title-line); margin: var(--space-4) 0 var(--space-1); }
+html[data-compact] :is(.page-title, .home-title) { margin-bottom: var(--space-2); }
+html[data-compact] .home .home-tagline { margin: 0 0 var(--space-2); }
+html[data-compact] :is(.home, .page, .review) p { margin-block: var(--space-2); }
+html[data-compact] .disclaimer-footer { padding-block: var(--space-3); }
+
+/* Controls */
+html[data-compact] :is(.btn, .report-open, .field, .ec-input, .ec-select, .ec-button, .ec-home, .ec-call, .trends-search, .report-page-entry, .review-row, .whose-button, .whose-close, .whose-gone-dismiss) { min-height: var(--control); }
+html[data-compact] :is(.btn, .report-open) { width: fit-content; margin-top: var(--space-2); padding: calc((2rem - var(--type-label-line)) / 2 - 1px) var(--space-3); border-width: 1px; border-radius: var(--radius-control); font-size: var(--type-label-size); line-height: var(--type-label-line); }
+html[data-compact] .btn.btn-back { margin-top: 0; }
+html[data-compact] .btn-text.btn-back { padding-inline: 0; border-inline-width: 0; }
+html[data-compact] .btn-text:not(.btn-back) { padding-inline: var(--space-1); }
+html[data-compact] :is(.field, .ec-input, .ec-select) { padding: var(--space-1) var(--space-2); border-radius: var(--radius-control); }
+html[data-compact] .field-label, html[data-compact] .ec-label { margin: var(--space-2) 0 var(--space-1); }
+html[data-compact] :is(.check-row, .radio-row, .appearance-row, .upload-row, .upload-person) { min-height: var(--row-list); padding: var(--space-1) var(--space-3); border-width: 1px; }
+html[data-compact] .check-row { box-sizing: border-box; margin-top: var(--space-2); }
+html[data-compact] .date-day, html[data-compact] .date-month { width: 3.5rem; }
+html[data-compact] .date-year { width: 5rem; }
+html[data-compact] :is(.chip, .range-status, .range-chip) { padding: 0 var(--space-2); }
+html[data-compact] .chip { margin-block: 0; }
+html[data-compact] .banner { padding: var(--space-2) var(--space-3); }
+html[data-compact] .link { min-height: var(--control); padding: 0; }
+html[data-compact] .block { margin-top: var(--space-3); padding: var(--space-3); }
+
+/* Lists */
+html[data-compact] .rows { margin: var(--space-2) 0; border: 1px solid var(--color-outline-variant); }
+html[data-compact] :is(.row, .whose-row, .ec-item, .review-option) { min-height: var(--row-list); padding-block: var(--space-1); }
+html[data-compact] .person-row, html[data-compact] .row.person-row, html[data-compact] .ec-person { min-height: var(--row-list); padding-block: var(--space-1); }
+html[data-compact] .person-row > br { display: none; }
+html[data-compact] .whose-initials { width: 1.5rem; height: 1.5rem; font-size: var(--type-body-small-size); }
+html[data-compact] .ec-initial { width: 2rem; height: 2rem; }
+html[data-compact] .row-chevron { width: 8px; height: 8px; }
+
+/* Home: the cards stay until their table is built; they are closer and there may be three side by side. */
+html[data-compact] .nav-content .home:has(> .home-results) { max-width: none; column-gap: var(--space-4); }
+@media (min-width: 64rem) { html[data-compact] .nav-content .home:has(> .home-results) { grid-template-columns: minmax(0, 1fr) 15.5rem; } }
+@media (min-width: 90.01rem) { html[data-compact] .nav-content .home:has(> .home-results) { grid-template-columns: minmax(0, 1fr) 17.5rem; } }
+html[data-compact] .nav-content .home-bar:has(+ .home > .home-results) { max-width: none; }
+html[data-compact] .home > .ec-home { width: fit-content; margin-bottom: var(--space-2); }
+html[data-compact] .summary { gap: var(--space-2); margin-bottom: var(--space-3); }
+html[data-compact] .summary-section { gap: var(--space-1); }
+html[data-compact] .home .summary-heading { margin: var(--space-1) 0 0; }
+html[data-compact] .summary-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: var(--space-2); }
+html[data-compact] .summary-panel, html[data-compact] .summary-section .summary-card:not(.summary-panel > *), html[data-compact] .review-card { border: 1px solid var(--color-outline-variant); }
+html[data-compact] .summary-card { min-height: 0; padding: var(--space-2) var(--space-3); }
+html[data-compact] .summary-grid .summary-card { padding-inline: var(--space-3); }
+html[data-compact] .summary-card__inner { flex-flow: row wrap; align-items: center; gap: 2px var(--space-2); }
+html[data-compact] .summary-name { flex: 1 1 60%; }
+html[data-compact] .summary-card .summary-unit { font-size: var(--type-body-small-size); font-weight: 400; }
+html[data-compact] .summary-change { flex-basis: 100%; }
+html[data-compact] .summary-grid .summary-panel > .summary-see { min-height: var(--cell-link); margin: auto var(--space-3) var(--space-1); padding: 2px 0; }
+html[data-compact] .nav-content .review-card { padding: var(--space-3); }
+html[data-compact] .nav-content .review-card h2 { margin: 0; }
+html[data-compact] .nav-content .review-card p { margin-block: var(--space-1); }
+html[data-compact] .upload-dropzone p { max-width: none; }
+html[data-compact] .upload-dropzone { min-height: 0; margin: var(--space-2) 0; padding: var(--space-3); }
+
+/* Reports */
+html[data-compact] .nav-content .reports-table { max-width: none; background: var(--color-surface-container); border: 1px solid var(--color-outline-variant); }
+html[data-compact] .reports-table :is(th, td) { padding: 2px var(--space-2); }
+html[data-compact] .reports-table .reports-group-row th { background: var(--color-surface-container-high); }
+html[data-compact] .reports-table .reports-year { margin: 0; padding: 0; line-height: var(--row-group); }
+html[data-compact] .reports-table .report-tr td { height: var(--row-list); padding-block: 0; }
+html[data-compact] .reports-table .report-tr > :first-child { padding-inline-start: 0; }
+html[data-compact] .reports-table .reports-group-row th { padding-inline-start: var(--space-3); }
+html[data-compact] .reports-year-link { padding: 0; }
+html[data-compact] .report-row-link { min-height: var(--row-list); padding: 0 var(--space-3); white-space: nowrap; }
+html[data-compact] .reports-table thead th { height: var(--row-group); font-size: var(--type-body-small-size); font-weight: 500; }
+html[data-compact] .reports-table thead th:first-child { padding-inline-start: var(--space-3); }
+html[data-compact] .reports-years { gap: 0 var(--space-3); margin: var(--space-1) 0; }
+html[data-compact] .reports-count { margin: var(--space-1) 0; }
+
+/* One report: its facts on one or two lines, its pages side by side, its values as a table. */
+html[data-compact] .report-head { flex-flow: row wrap; align-items: center; gap: 2px var(--space-5); margin-bottom: var(--space-2); }
+html[data-compact] .report-head p { margin: 0; }
+html[data-compact] .report-pages-section { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); }
+html[data-compact] .report-pages-section :is(h2, p) { margin: 0; }
+html[data-compact] .report-page-list { flex-flow: row wrap; }
+html[data-compact] .report-page-entry { width: auto; margin: 0; padding-inline: var(--space-3); }
+html[data-compact] .report-values { padding: var(--space-1) var(--space-3); }
+html[data-compact] .report-values + .report-open { margin-bottom: var(--space-2); }
+html[data-compact] .report-values-section { max-width: none; }
+html[data-compact] .report-value-table { background: var(--color-surface-container); border: 1px solid var(--color-outline-variant); }
+html[data-compact] .report-value-table :is(th, td) { padding: 0 var(--space-2); height: var(--row-result); }
+html[data-compact] .report-value-table :is(th, td):first-child { padding-inline-start: var(--space-3); }
+html[data-compact] .report-value-table thead :is(th, td) { height: var(--row-group); font-size: var(--type-body-small-size); font-weight: 500; color: var(--color-on-surface-variant); background: var(--color-surface-container-high); }
+html[data-compact] .report-value-table tbody th { min-width: 10rem; font-weight: 400; }
+html[data-compact] .report-value-table .report-value-number { font-weight: 700; }
+html[data-compact] .report-value-table td:has(.range-line) { width: auto; white-space: nowrap; }
+html[data-compact] .report-value-table .range-line { display: inline-block; width: 9rem; min-width: 0; margin-inline-end: var(--space-2); vertical-align: middle; }
+html[data-compact] .report-value-table .report-see { display: inline-block; min-height: var(--cell-link); margin: 1px var(--space-1) 1px 0; padding: 0 var(--space-2); border-color: transparent; text-decoration: underline; }
+html[data-compact] .report-value-table td:has(.report-see) { text-align: end; white-space: nowrap; }
+
+/* The rows touch, so the focus ring is drawn inside. */
+html[data-compact] :is(.reports-table, .report-value-table, .trends-rows, .rows) :is(a, button):focus-visible { outline-offset: calc(-1 * var(--focus-width)); }
+
+/* Trends: one line a test. */
+html[data-compact] .trends-group { margin: var(--space-3) 0 var(--space-1); }
+html[data-compact] .btn.trends-preset, html[data-compact] .btn.trends-more, html[data-compact] .btn.trend-see, html[data-compact] .btn.trend-correct, html[data-compact] .btn.trend-close, html[data-compact] .trend-buttons .btn, html[data-compact] .trend-moves .btn { min-height: var(--control); }
+html[data-compact] .trends-presets { gap: var(--space-2); margin: var(--space-2) 0; }
+html[data-compact] .btn.trends-preset { margin: 0; }
+html[data-compact] .home .trends-search { max-width: 20rem; }
+html[data-compact] .trends-row { display: grid; grid-template-columns: minmax(11rem, 1fr) 7.5rem 7rem 9rem 13rem 4.5rem 9rem; align-items: center; gap: 0 var(--space-3); min-height: var(--row-result); padding: 0 var(--space-6) 0 var(--space-3); }
+html[data-compact] .trends-row > * { grid-row: 1; }
+html[data-compact] .trends-row-name { grid-column: 1; }
+html[data-compact] .trends-row-latest { grid-column: 2; }
+html[data-compact] .trends-row-status { display: contents; }
+html[data-compact] .trends-row-status > :is(.range-status, .trends-row-pills) { grid-row: 1; grid-column: 3; justify-self: start; }
+html[data-compact] .trends-row-status > .range-line { grid-row: 1; grid-column: 4; align-self: center; }
+html[data-compact] .trends-row-range { grid-row: 1; grid-column: 5; }
+html[data-compact] .trends-row-count { grid-column: 6; }
+html[data-compact] .trends-row-last { grid-column: 7; }
+html[data-compact] :is(.trends-row-range, .trends-row-count, .trends-row-last) { font-size: var(--type-body-small-size); line-height: var(--type-body-small-line); }
+html[data-compact] .trend-group { padding: var(--space-3); }
+html[data-compact] .trend-legend-entry { min-height: var(--control); padding-block: 2px; }
+html[data-compact] .trend-table :is(th, td) { padding-block: 2px; vertical-align: middle; }
+html[data-compact] .trend-add-row { min-height: var(--row-list); padding-block: var(--space-1); }
+
+/* Values to check */
+html[data-compact] .btn.review-small, html[data-compact] .btn.review-more-button { min-height: var(--control); }
+html[data-compact] .review-read-value { font-size: var(--type-hero-size); line-height: var(--type-hero-line); }
+html[data-compact] .review-table :is(th, td) { padding: var(--space-1) var(--space-2); }
+
+/* One value's sheet and the dialogs are in the page, so they have the same sizes. */
+html[data-compact] .value-sheet :is(.btn, .field), html[data-compact] .value-sheet .btn.btn-back, html[data-compact] .btn.correct-word { min-height: var(--control); margin-top: var(--space-2); }
+html[data-compact] .value-sheet h2 { margin-block: var(--space-2); }
+html[data-compact] .dialog-native, html[data-compact] .upload-dialog, html[data-compact] .dialog-card { padding: var(--space-4); }
+html[data-compact] .dialog-actions { margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-4)) calc(-1 * var(--space-4)); padding: 0 var(--space-4) var(--space-4); bottom: calc(-1 * var(--space-4)); }
+
+/* Columns go by the width of the list itself: first how many results and when, then the line; the name, the result, the status and the range stay. */
+@container (max-width: 69.99rem) {
+  html[data-compact] .trends-row { grid-template-columns: minmax(11rem, 1fr) 7.5rem 7rem 9rem 13rem; }
+  html[data-compact] :is(.trends-row-count, .trends-row-last) { display: none; }
+}
+@container (max-width: 55.99rem) {
+  html[data-compact] .trends-row { grid-template-columns: minmax(9rem, 1fr) 7.5rem 7rem 13rem; }
+  html[data-compact] .trends-row-status > .range-line { display: none; }
+  html[data-compact] .trends-row-range { grid-column: 4; }
+}
+/* large text: the words go under each other again, as on a phone */
+@container (max-width: 33.99rem) {
+  html[data-compact] .trends-row { display: flex; padding-block: var(--space-1); }
+  html[data-compact] :is(.trends-row-count, .trends-row-last, .trends-row-status > .range-line) { display: block; }
+  html[data-compact] .trends-row-status { display: flex; }
+}
+/* the laptop sizes need less room (STORY-128): under 58rem the line goes and the words stay (the spec says 41rem; the two links of each row still need the room until its step 2), and the rows are stacked only under 34rem (large text) */
+@container (max-width: 57.99rem) {
+  html[data-compact] .report-value-table .range-line { display: none; }
+  html[data-compact] .report-value-table td:has(.range-line) { min-width: 7.5rem; white-space: normal; }
+  html[data-compact] .report-value-table tbody th { min-width: 7rem; }
+  html[data-compact] .report-value-table :is(th, td):not(:first-child) { padding-inline: 6px; }
+  html[data-compact] .report-value-table .report-see { padding-inline: var(--space-1); }
+}
+@container (max-width: 33.99rem) {
+  html[data-compact] .report-value-table, html[data-compact] .report-value-table tbody, html[data-compact] .report-value-table tr, html[data-compact] .report-value-table th, html[data-compact] .report-value-table td { display: block; width: auto; }
+  html[data-compact] .report-value-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  html[data-compact] .report-value-table tr { border: 1px solid var(--color-outline-variant); border-radius: var(--radius-md); margin-bottom: var(--space-3); padding: var(--space-2); }
+  html[data-compact] .report-value-table th, html[data-compact] .report-value-table td { border-bottom: 0; overflow-wrap: break-word; padding-inline: var(--space-2); }
+  html[data-compact] .report-value-table .report-see { padding-inline: var(--space-3); }
+  html[data-compact] .report-value-table tbody th { min-width: 0; }
+  html[data-compact] .report-value-table td:empty { display: none; }
+  html[data-compact] .report-value-table .report-value-number, html[data-compact] .report-value-table .report-see, html[data-compact] .report-value-table .range-status, html[data-compact] .report-value-table .range-chip, html[data-compact] .report-value-table .report-chip { white-space: normal; }
+  html[data-compact] .report-value-table td[data-label]:not(:empty)::before { content: attr(data-label) ': '; }
+  html[data-compact] .report-value-table .report-see { width: 100%; }
+}

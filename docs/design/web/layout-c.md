@@ -12,7 +12,8 @@ No token is forked; proposals are in section 9. Stories: STORY-103 to STORY-107.
 |---|---|---|---|
 | Side padding | `space.4` | `space.4` | `space.4` |
 | Content | one column | one column up to 48rem (forms and lists 38rem) | container 80rem; two columns only where section 5 says; text at most 38rem |
-| Navigation | bottom bar | left rail 9rem (Calm 14rem) | left rail 9rem (Calm 14rem) |
+| Sizes | tokens 5.2 | Standard: tokens 5.3 (STORY-128); Calm: as before | Standard: tokens 5.3, full width up to 90rem; Calm: as before |
+| Navigation | bottom bar | left sidebar, words or icons (STORY-121) | left sidebar, words or icons (STORY-121) |
 
 Page `color.surface`; content sits on it in groups. Font: `system-ui, -apple-system, "Segoe UI", Roboto,
 "Helvetica Neue", Arial, sans-serif`; no font file. Root size is never set in px. Smallest text `type.caption`, body `type.body` (Calm and
@@ -66,7 +67,7 @@ checkboxes** in a group: 24 px mark, unchecked 2 px `outline`, checked `primary`
 `radius.md` for dialogs, popovers and snackbar; a full-width sheet at 360 has `radius.xl` top corners; scrim
 `color.scrim`; groups inside use `surfaceContainer`. Behaviour as calm-mode.md W-3 and W-4.
 
-**Tabs** (bottom bar and rail): icon plus word, always. Selected: `primaryContainer` pill (`radius.full`) behind the icon
+**Tabs** (bottom bar and sidebar): icon plus word; in the sidebar the person can hide the words (STORY-121). Selected: `primaryContainer` pill (`radius.full`) behind the icon
 (64 x 32; Calm 72 x 40), `onPrimaryContainer` icon, word weight 700 in `primary`, `aria-current="page"`. Unselected:
 `onSurfaceVariant`, weight 400. In the Calm rail and large-text rows the pill is the whole item, word and icon in
 `onPrimaryContainer`, with the tick kept. Forced colours: 2 px `Highlight` border on the selected item. Standard shows the
