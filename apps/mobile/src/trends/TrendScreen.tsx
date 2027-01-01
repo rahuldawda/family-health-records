@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Modal, Text, View, useWindowDimensions } from 'react-native';
+import { Modal, View, useWindowDimensions } from 'react-native';
+import { Text } from '../text.tsx';
 import { useTranslation } from 'react-i18next';
 import { keepSign, PRESETS, addSeries, log, buildSeries, chartOfTest, chartsOfPreset, dayMonthYear, markerName, isSigned, rowsById, selectBand, seriesInfo, spokenSigned, testGroups, unitWords, unreadWords, type Chart, type ChartReadResult, type ChartRow, type DocumentInfo, type PointInfo, type PresetKey, type Reread, type Series } from '@fhr/core';
-import { radius, space, typeCalm } from '@fhr/ui';
+import { space, typeCalm } from '@fhr/ui';
 import { DisclaimerFooter } from '../DisclaimerFooter.tsx';
 import { RangeStatus, StatusChip } from '../RangeStatus.tsx';
 import { BackButton, Body, Button, Group, Heading, Title, useColors } from '../kit.tsx';
@@ -14,7 +15,7 @@ import { TrendChart } from './TrendChart.tsx';
 import { presetLabel } from './labels.ts';
 import { usePointWords } from './words.ts';
 import { useWordCut } from '../text-scale.tsx';
-import { asText, useRegular } from '../regular-sizes.tsx';
+import { asText, useRegular, useRadius } from '../regular-sizes.tsx';
 
 export type TrendPlan = { kind: 'test'; code: string } | { kind: 'preset'; key: PresetKey };
 
@@ -104,6 +105,7 @@ export function TrendScreen(p: TrendScreenProps) {
 }
 
 function TrendCharts(p: TrendScreenProps & { title: string; /** `fresh` is every test of the person: a test that is not in it has no value left. */ changed: boolean; fresh: Series[]; freshRows: ChartRow[]; returnFocus: { id: string; seq: number } | null; onCorrect?: (pointId: string) => void }) {
+  const radius = useRadius();
   const { t } = useTranslation();
   const c = useColors();
   const reg = useRegular(p.calm);

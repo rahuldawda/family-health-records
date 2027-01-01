@@ -1,5 +1,6 @@
 import { useRef, useState, type ComponentRef } from 'react';
-import { AccessibilityInfo, findNodeHandle, Pressable, Text, useWindowDimensions, View } from 'react-native';
+import { AccessibilityInfo, findNodeHandle, Pressable, useWindowDimensions, View } from 'react-native';
+import { Text } from '../text.tsx';
 import { useTranslation } from 'react-i18next';
 import { choosablePeople, showPersonButton, type PersonChoiceController } from '@fhr/core';
 import { size, space, typeCalmClose } from '@fhr/ui';
@@ -84,8 +85,8 @@ export function PersonLoadState({ choice, online, calm = false }: { choice: Pers
           <Text style={body}>{t('person.offlineHelp')}</Text>
         </>
       )}
-      <Pressable testID="whose-load-retry" accessibilityRole="button" accessibilityLabel={t('common.tryAgain')} onPress={() => void choice.load()} style={{ minHeight: calm ? size.targetCalm : reg.main, alignItems: 'center', justifyContent: 'center', borderRadius: 999, backgroundColor: c.primary, paddingHorizontal: space[5] }}>
-        <Text style={{ color: c.onPrimary, fontSize: text.fontSize, fontWeight: '500' }}>{t('common.tryAgain')}</Text>
+      <Pressable testID="whose-load-retry" accessibilityRole="button" accessibilityLabel={t('common.tryAgain')} onPress={() => void choice.load()} style={{ minHeight: calm ? size.targetCalm : reg.main, alignItems: 'center', justifyContent: 'center', borderRadius: 999, backgroundColor: c.accent, paddingHorizontal: space[5] }}>
+        <Text style={{ color: c.onAccent, fontSize: text.fontSize, fontWeight: '500' }}>{t('common.tryAgain')}</Text>
       </Pressable>
     </View>
   );

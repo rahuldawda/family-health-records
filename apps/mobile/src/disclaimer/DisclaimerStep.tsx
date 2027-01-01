@@ -1,4 +1,5 @@
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from '../text.tsx';
 import { useTranslation } from 'react-i18next';
 import { Banner, Body, Button, ScaleProvider, Screen, Title, useColors, useScale } from '../kit.tsx';
 import { EmergencySlot } from '../home/EmergencySlot.tsx';

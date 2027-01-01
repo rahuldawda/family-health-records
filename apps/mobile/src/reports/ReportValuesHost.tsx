@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentRef, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { createReportValues, type FamilyApi } from '@fhr/core';
-import { AccessibilityInfo, findNodeHandle, Text } from 'react-native';
+import { AccessibilityInfo, findNodeHandle } from 'react-native';
+import { Text } from '../text.tsx';
 import { useColors, useScale } from '../kit.tsx';
 import { CorrectionSheet } from '../corrections/CorrectionSheet.tsx';
 import { RereadFailed } from '../corrections/RereadFailed.tsx';

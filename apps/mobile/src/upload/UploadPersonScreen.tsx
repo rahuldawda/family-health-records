@@ -1,17 +1,19 @@
 // UP-2 Who is this for? (after the pick): radio rows. Owner and caregiver may choose anyone; a member only themselves (the others are listed, disabled, with the reason); a child still waiting for consent is disabled.
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '../text.tsx';
 import { useTranslation } from 'react-i18next';
-import { radius, space } from '@fhr/ui';
+import { space } from '@fhr/ui';
 import { UploadFrame } from './frame.tsx';
 import { Body, Button, Title, useColors, useScale, type Scale } from '../kit.tsx';
 import { disabledBox } from '../disabled-look.ts';
 import { stillPress } from '../still-press.ts';
-import { useRegular } from '../regular-sizes.tsx';
+import { useRegular, useRadius } from '../regular-sizes.tsx';
 
 export interface UploadPerson { id: string; name: string; isYou?: boolean; waiting?: boolean; /** Consent withdrawn: never listed, compared or named. */ withdrawn?: boolean }
 export interface UploadPersonProps { people: UploadPerson[]; onlyId: string | null; chosen: string | null; look?: Scale; onChoose: (id: string) => void; onContinue: () => void; onCancel: () => void }
 
 export function PersonRow({ person, chosen, off, reason, onChoose }: { person: UploadPerson; chosen: boolean; off: boolean; reason: string | null; onChoose: () => void }) {
+  const radius = useRadius();
   const { t } = useTranslation();
   const c = useColors();
   const sc = useScale();
@@ -20,9 +22,9 @@ export function PersonRow({ person, chosen, off, reason, onChoose }: { person: U
   return (
     <Pressable
       accessibilityRole="radio" accessibilityLabel={[person.name, you, reason].filter(Boolean).join(' ')} accessibilityState={{ checked: chosen, disabled: off }} testID={`upload-person-${person.id}`} {...stillPress(off ? undefined : onChoose)}
-      style={[styles.row, { minHeight: reg.row, borderColor: chosen ? c.primary : c.outlineVariant, backgroundColor: chosen ? c.primaryContainer : 'transparent' }, off ? disabledBox(c, false) : null]}
+      style={[styles.row, { borderRadius: radius.md }, { minHeight: reg.row, borderColor: chosen ? c.primary : c.outlineVariant, backgroundColor: chosen ? c.primaryContainer : 'transparent' }, off ? disabledBox(c, false) : null]}
     >
-      <View importantForAccessibility="no" style={[styles.mark, { borderColor: off ? c.onSurfaceVariant : c.primary, backgroundColor: chosen ? c.primary : 'transparent' }]} />
+      <View importantForAccessibility="no" style={[styles.mark, { borderColor: off ? c.onSurfaceVariant : c.primary, backgroundColor: chosen ? c.accent : 'transparent' }]} />
       <View style={styles.flex}>
         <Text style={[sc.body, { color: off ? c.onSurfaceVariant : c.onSurface, fontWeight: '700' }]}>{person.name}{you ? ` ${you}` : ''}</Text>
         {reason ? <Text style={[sc.body, { color: c.onSurfaceVariant }]}>{reason}</Text> : null}
@@ -55,7 +57,7 @@ export function UploadPersonScreen(p: UploadPersonProps) {
   );
 }
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', padding: space[3], marginBottom: space[2], borderWidth: 2, borderRadius: radius.md },
+  row: { flexDirection: 'row', alignItems: 'center', padding: space[3], marginBottom: space[2], borderWidth: 2 },
   flex: { flex: 1 },
   mark: { width: 24, height: 24, borderWidth: 2, borderRadius: 12, marginRight: space[3] },
 });

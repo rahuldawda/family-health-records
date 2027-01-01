@@ -1,10 +1,12 @@
 import { forwardRef, type ComponentRef } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '../text.tsx';
 import { useTranslation } from 'react-i18next';
 import { formatDate } from '@fhr/i18n';
 import { REPORT_TYPE_WORD_KEY } from '@fhr/ui';
+import { useRadius } from '../regular-sizes.tsx';
 import type { ReportRowView } from '@fhr/core';
-import { radius, size, space } from '@fhr/ui';
+import { size, space } from '@fhr/ui';
 import { useColors, useScale } from '../kit.tsx';
 import { Pill } from './Pill.tsx';
 
@@ -21,11 +23,12 @@ export const ReportRow = forwardRef<ComponentRef<typeof Pressable>, { r: ReportR
   const who = showPerson ? person : null;
   const label = [type, date, r.lab, who, out, waiting, handwritten].filter((x): x is string => !!x).join(', ');
   const arrows = r.counts.outHigh > 0 && r.counts.outLow > 0 ? '\u2191\u2193' : r.counts.outLow > 0 ? '\u2193' : '\u2191';
+  const radius = useRadius();
   const head = sc.calm ? sc.heading : sc.body;
   return (
     <Pressable
       ref={ref} onLayout={(e) => onRowLayout?.(r.id, e.nativeEvent.layout.y)} testID={`reports-row-${r.id}`} accessibilityRole="button" accessibilityLabel={label} onPress={() => onOpen(r.id)}
-      style={[styles.row, { minHeight: sc.calm ? 96 : sc.rowMin, borderColor: c.outlineVariant }, sc.calm ? styles.card : styles.line]}
+      style={[styles.row, { minHeight: sc.calm ? 96 : sc.rowMin, borderColor: c.outlineVariant }, sc.calm ? [styles.card, { borderRadius: radius.md }] : styles.line]}
     >
       <View accessible={false} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
         <View style={styles.head}>
@@ -47,7 +50,7 @@ export const ReportRow = forwardRef<ComponentRef<typeof Pressable>, { r: ReportR
 const styles = StyleSheet.create({
   row: { justifyContent: 'center', paddingVertical: space[3], paddingHorizontal: space[4], minWidth: size.target },
   line: { borderBottomWidth: StyleSheet.hairlineWidth },
-  card: { borderWidth: 2, borderRadius: radius.md, marginBottom: space[3] },
+  card: { borderWidth: 2, marginBottom: space[3] },
   head: { flexDirection: 'row', flexWrap: 'wrap' },
   chips: { flexDirection: 'row', flexWrap: 'wrap' },
 });

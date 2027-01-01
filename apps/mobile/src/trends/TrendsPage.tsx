@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { clearTrendEntry, peekTrendEntry } from '../summary/trend-entry.ts';
-import { BackHandler, ScrollView, Text, View } from 'react-native';
+import { BackHandler, ScrollView, View } from 'react-native';
+import { Text } from '../text.tsx';
 import { useTranslation } from 'react-i18next';
 import { TRENDS_FOREIGN_ROW_CODE, choosablePeople, createTrends, log, showPersonButton, type FamilyApi, type PersonChoiceController, type PointInfo, type PresetKey, trendsEmptyKind } from '@fhr/core';
 import { space, typeCalmClose } from '@fhr/ui';

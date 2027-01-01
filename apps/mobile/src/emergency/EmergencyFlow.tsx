@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ComponentRef } from 'react';
-import { AccessibilityInfo, ScrollView, Text, View } from 'react-native';
+import { AccessibilityInfo, ScrollView, View } from 'react-native';
+import { Text } from '../text.tsx';
 import { useTranslation } from 'react-i18next';
 import { accountIdFromToken, callUrl, canEditCard, emergencyDrafts, emptyCard, sameOnCard, staleOfflineIds, whoToAsk, ageInYears, planEmergencyEntry, rowToCard, saveDraftCard, todayInIndia, type EmergencyCardInput, type EntryPerson, type EntryRow, type FamilyApi } from '@fhr/core';
 import type { EmergencyStore, ServerCard } from '../offline/emergency-store.ts';

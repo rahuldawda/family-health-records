@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, type ComponentRef, type ReactNode } from 'react';
-import { findNodeHandle, AccessibilityInfo, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
+import { findNodeHandle, AccessibilityInfo, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
+import { Text } from '../text.tsx';
 import { isCorrected } from '../corrections/marked.ts';
 import { CorrectButton } from '../corrections/CorrectButton.tsx';
 import { focusNode } from '../upload/focus.ts';
@@ -10,7 +11,8 @@ import {
   chartNotes, keepSign, unreadWords, isSigned, latestOf, resultsOf, signedRange, signedSentence, spokenSigned,
   type Layout, type PlacedPoint, type Point, type Result, type Series,
 } from '@fhr/core';
-import { newestLineTexts, notDrawnText, radius, space } from '@fhr/ui';
+import { newestLineTexts, notDrawnText, space } from '@fhr/ui';
+import { useRadius } from '../regular-sizes.tsx';
 import { SummaryGlyph } from '../summary/Glyph.tsx';
 import { RangeStatus, StatusChip } from '../RangeStatus.tsx';
 import { Button, useColors, useScale } from '../kit.tsx';
@@ -108,6 +110,7 @@ function Note({ testID, text, spoken, calm }: { testID: string; text: string; sp
 
 /** One chart of a trend on Android: react-native-svg draws the shapes; every point is a Pressable over it, so TalkBack reads each point's sentence and the touch target is 48 dp (Calm 56). Geometry is core's. */
 export function TrendChart(p: TrendChartProps) {
+  const radius = useRadius();
   const { t } = useTranslation();
   const c = useColors();
   const sc = useScale();

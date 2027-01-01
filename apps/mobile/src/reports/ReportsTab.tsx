@@ -1,5 +1,6 @@
 import { useContext, useEffect, useRef, useState, useSyncExternalStore, type ComponentRef, type ReactNode } from 'react';
-import { AccessibilityInfo, findNodeHandle, Pressable, ScrollView, Text, View } from 'react-native';
+import { AccessibilityInfo, findNodeHandle, Pressable, ScrollView, View } from 'react-native';
+import { Text } from '../text.tsx';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { choosablePeople, everyonePeople, mayAnswerFor, stateFor, UNDATED, type ChoicePerson, type FamilyApi, type PersonChoiceController, type RoleWord } from '@fhr/core';

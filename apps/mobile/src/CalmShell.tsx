@@ -1,5 +1,6 @@
 import { createContext, useEffect, useRef, useState, type ComponentRef, type ReactNode, type RefObject } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
+import { Text } from './text.tsx';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { radius, space, typeCalm } from '@fhr/ui';

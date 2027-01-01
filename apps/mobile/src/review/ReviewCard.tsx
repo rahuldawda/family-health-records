@@ -1,8 +1,10 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { AccessibilityInfo, Text, View } from 'react-native';
+import { AccessibilityInfo, View } from 'react-native';
+import { Text } from '../text.tsx';
 import { useTranslation } from 'react-i18next';
 import { countCardMayWait, countsSending, log, type FamilyApi, type PersonChoiceController } from '@fhr/core';
-import { radius, space } from '@fhr/ui';
+import { space } from '@fhr/ui';
+import { useRadius } from '../regular-sizes.tsx';
 import { Banner, Button, useColors, useScale } from '../kit.tsx';
 import { useSteady } from '../home/steady.ts';
 import { useOptionalPersonChoice } from '../person/usePersonChoice.ts';
@@ -18,6 +20,7 @@ const FAILED = -1;
 const parse = (key: string): [string, number] => { const at = key.lastIndexOf('|'); return [key.slice(0, at), Number(key.slice(at + 1))]; };
 /** Home's "Values to check" card (STORY-013 AC8, NAVIGATION 11.4 state 4): shown only when some of the Home person's values wait, some were checked, and the reader may answer for that person. Nothing is drawn until the counts are known. */
 export function ReviewCard(p: { look: 'standard' | 'calm'; choice?: PersonChoiceController; token: () => Promise<string | null>; online: boolean; family?: FamilyApi; /** Told the person whose counts say they have no value at all, else null. */ onEmptyFor?: (personId: string | null) => void; /** STORY-120: told the person whose count has answered or failed, so that Home draws its results together. */ onAnswered?: (personId: string) => void }) {
+  const radius = useRadius();
   const { t } = useTranslation();
   const c = useColors();
   const sc = useScale();

@@ -1,16 +1,18 @@
 import type { ReactNode } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { Text } from '../text.tsx';
 import { useTranslation } from 'react-i18next';
 import { doneKind, type ReviewState, type ReviewStore } from '@fhr/core';
-import { radius, space } from '@fhr/ui';
+import { space } from '@fhr/ui';
 import { Banner, BackButton, Body, Button, Screen, Title, useColors, useScale } from '../kit.tsx';
 import { Snack } from './Notices.tsx';
 import { checkedLine, reportTitle, sizeLine } from './words.ts';
-import { useRegular } from '../regular-sizes.tsx';
+import { useRegular, useRadius } from '../regular-sizes.tsx';
 
 const CHECK = '\u2713';
 
 function Row({ testID, children, onPress }: { testID: string; children: ReactNode; onPress: () => void }) {
+  const radius = useRadius();
   const c = useColors();
   const row = useRegular(useScale().calm).row;
   return (

@@ -1,4 +1,5 @@
-import { Linking, Text, View } from 'react-native';
+import { Linking, View } from 'react-native';
+import { Text } from './text.tsx';
 import { useTranslation } from 'react-i18next';
 import { privacyContact } from '@fhr/core';
 import { space } from '@fhr/ui';

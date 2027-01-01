@@ -1,4 +1,5 @@
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from './text.tsx';
 import { useTranslation } from 'react-i18next';
 import type { UiMode } from '@fhr/core';
 import { space } from '@fhr/ui';

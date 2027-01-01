@@ -1,15 +1,17 @@
 import { useState } from 'react';
-import { Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Modal, Pressable, ScrollView, View } from 'react-native';
+import { Text, TextInput } from '../text.tsx';
 import { useTranslation } from 'react-i18next';
 import { MAX_SERIES, addOptions, type Chart, type Series } from '@fhr/core';
-import { radius, size, space } from '@fhr/ui';
+import { size, space } from '@fhr/ui';
 import { KeyboardSafe } from '../keyboard-safe.tsx';
 import { Button, useColors, useScale } from '../kit.tsx';
 import { ScrollOverField } from '../scroll-over-field.ts';
-import { useRegular } from '../regular-sizes.tsx';
+import { useRegular, useRadius } from '../regular-sizes.tsx';
 
 /** TR-4: the "Add a test" sheet. Only tests with results for this person; another unit is listed with its reason and refused with the way out (A-Q13). One outer live region holds the messages. */
 export function AddTest(p: { chart: Chart; series: Series[]; online: boolean; onAdd: (code: string) => void; onOpenOwn: (code: string) => void; onClose: () => void }) {
+  const radius = useRadius();
   const { t } = useTranslation();
   const c = useColors();
   const sc = useScale();

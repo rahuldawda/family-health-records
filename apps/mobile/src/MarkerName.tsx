@@ -1,4 +1,5 @@
-import { Text, type TextStyle } from 'react-native';
+import { type TextStyle } from 'react-native';
+import { Text } from './text.tsx';
 import { useWordCut } from './text-scale.tsx';
 
 /** A marker name drawn large (design, sections 146 and 148): when the phone had to cut it inside a word, it is drawn again medium, with `tight` (never under the body size). */

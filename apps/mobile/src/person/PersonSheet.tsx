@@ -1,12 +1,13 @@
 import { useEffect, useRef, type ComponentRef, type Ref } from 'react';
-import { AccessibilityInfo, Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import { AccessibilityInfo, Modal, Pressable, ScrollView, View } from 'react-native';
+import { Text } from '../text.tsx';
 import { useTranslation } from 'react-i18next';
 import { goneDismissMs, type ChoicePerson } from '@fhr/core';
-import { radius, space, size, typeCalmClose } from '@fhr/ui';
+import { space, size, typeCalmClose } from '@fhr/ui';
 import { Group, useColors } from '../kit.tsx';
 import { RoomyText } from '../text-scale.tsx';
 import { usePersonButtonHeight } from './button-height.ts';
-import { asText, useRegular } from '../regular-sizes.tsx';
+import { asText, useRegular, useRadius } from '../regular-sizes.tsx';
 
 export interface PersonSheetProps {
   /** Exactly what the server listed, own person first. The sheet never adds or removes a row; a child waiting and a withdrawn adult are listed but cannot be chosen. */
@@ -33,6 +34,7 @@ const useBody = () => ({ color: useColors().onSurface, ...asText(useRegular().cl
 const useNote = () => ({ color: useColors().onSurfaceVariant, ...asText(useRegular().close.small) }) as const;
 
 function Row(r: { testID: string; selected: boolean; disabled: boolean; onPress: () => void; mark: string; children: React.ReactNode; label: string }) {
+  const radius = useRadius();
   const c = useColors();
   const reg = useRegular();
   return (
@@ -56,6 +58,7 @@ function Selected({ id }: { id: string }) {
 
 /** CM-4 "Whose reports?" (S5-B4, Android): a bottom sheet. System Back closes it; "Close" is there for TalkBack users. Selected is a check and the word. */
 export function PersonSheet(p: PersonSheetProps) {
+  const radius = useRadius();
   const { t } = useTranslation();
   const c = useColors();
   const online = !(p.offline ?? false);
@@ -81,8 +84,8 @@ export function PersonSheet(p: PersonSheetProps) {
           {status === 'error' ? (
             <View testID="whose-error" accessibilityRole="alert" accessibilityLiveRegion="polite">
               <Text style={body}>{t('person.loadFailed')}</Text>
-              <Pressable testID="whose-retry" accessibilityRole="button" accessibilityLabel={t('common.tryAgain')} onPress={p.onRetry} style={{ minHeight: reg.row, justifyContent: 'center', alignItems: 'center', borderRadius: 999, backgroundColor: c.primary, marginTop: space[3] }}>
-                <Text style={[body, { color: c.onPrimary }]}>{t('common.tryAgain')}</Text>
+              <Pressable testID="whose-retry" accessibilityRole="button" accessibilityLabel={t('common.tryAgain')} onPress={p.onRetry} style={{ minHeight: reg.row, justifyContent: 'center', alignItems: 'center', borderRadius: 999, backgroundColor: c.accent, marginTop: space[3] }}>
+                <Text style={[body, { color: c.onAccent }]}>{t('common.tryAgain')}</Text>
               </Pressable>
             </View>
           ) : null}
@@ -150,6 +153,7 @@ export function WhoseButton({ name, isYou, everyone, expanded, onOpen, calm, anc
 
 /** The "person gone" message: one nameless string, announced, dismissible with a labelled text button, hidden by itself (15 s with a screen reader on). */
 export function WhoseGone({ onDismiss, calm = false, ms }: { onDismiss: () => void; calm?: boolean; ms?: number }) {
+  const radius = useRadius();
   const { t } = useTranslation();
   const c = useColors();
   const reg = useRegular(calm);

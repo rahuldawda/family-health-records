@@ -1,5 +1,6 @@
 import { useContext, useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { AccessibilityInfo, findNodeHandle, Pressable, ScrollView, Text, View } from 'react-native';
+import { AccessibilityInfo, findNodeHandle, Pressable, ScrollView, View } from 'react-native';
+import { Text } from './text.tsx';
 import { useTranslation } from 'react-i18next';
 import type { FamilyApi, PersonChoiceController, RoleWord } from '@fhr/core';
 import { space, typeCalm } from '@fhr/ui';
@@ -52,9 +53,9 @@ export function CalmTab(p: { /** The Reports tab's list (S5-B9). Without it Repo
           <Text accessibilityRole="alert" style={body}>{t('common.loadFailed')}</Text>
           <Pressable
             accessibilityRole="button" accessibilityLabel={t('common.tryAgain')} testID="calm-retry" onPress={p.onRetry}
-            style={{ minHeight: 64, alignItems: 'center', justifyContent: 'center', borderRadius: 999, backgroundColor: c.primary, paddingHorizontal: space[5] }}
+            style={{ minHeight: 64, alignItems: 'center', justifyContent: 'center', borderRadius: 999, backgroundColor: c.accent, paddingHorizontal: space[5] }}
           >
-            <Text style={{ color: c.onPrimary, fontSize: typeCalm.label.size, lineHeight: typeCalm.label.lineHeight, fontWeight: '500' }}>{t('common.tryAgain')}</Text>
+            <Text style={{ color: c.onAccent, fontSize: typeCalm.label.size, lineHeight: typeCalm.label.lineHeight, fontWeight: '500' }}>{t('common.tryAgain')}</Text>
           </Pressable>
         </>
       ) : null}

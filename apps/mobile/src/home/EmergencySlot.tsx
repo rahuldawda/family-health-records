@@ -1,8 +1,9 @@
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { Text } from '../text.tsx';
 import { useTranslation } from 'react-i18next';
-import { radius, size, space, typeCalm } from '@fhr/ui';
+import { size, space, typeCalm } from '@fhr/ui';
 import { useColors } from '../kit.tsx';
-import { useRegular } from '../regular-sizes.tsx';
+import { useRegular, useRadius } from '../regular-sizes.tsx';
 
 /** S5-B3, STORY-051 AC1 and STORY-073 AC5: the Home entry "Emergency card", full width, outlined, as high as a main button (OD-023). With no `onOpen` (a build without the feature) it draws nothing. */
 export function EmergencySlot({ look = 'standard', onOpen, testId = 'home-emergency' }: { look?: 'standard' | 'calm'; onOpen?: () => void; /** The id of the button: `disclaimer-emergency` on the disclaimer step (S5-B5). */ testId?: string } = {}) {
@@ -10,6 +11,7 @@ export function EmergencySlot({ look = 'standard', onOpen, testId = 'home-emerge
 }
 
 function EmergencyButton({ look, onOpen, testId }: { look: 'standard' | 'calm'; onOpen: () => void; testId: string }) {
+  const radius = useRadius();
   const { t } = useTranslation();
   const c = useColors();
   const reg = useRegular(look === 'calm');

@@ -1,10 +1,11 @@
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { Text } from './text.tsx';
 import { useTranslation } from 'react-i18next';
 import type { UiMode } from '@fhr/core';
-import { radius, space, typeCalm } from '@fhr/ui';
+import { space, typeCalm } from '@fhr/ui';
 import { AppearanceGroups } from './AppearanceChoice.tsx';
 import { BackButton, Body, Button, Screen, Title, useColors } from './kit.tsx';
-import { asText, useRegular } from './regular-sizes.tsx';
+import { asText, useRegular, useRadius } from './regular-sizes.tsx';
 import { useWordsRoom } from './text-scale.tsx';
 import { stillPress } from './still-press.ts';
 
@@ -27,6 +28,7 @@ const CARD_MIN_HEIGHT_CALM = 144;
 
 /** CM-1 How would you like the app to look? (STORY-072, Android). Two radio cards, each drawn in the sizes of its own look; nothing is chosen until the person chooses; it only changes their own look. */
 export function LookChoiceScreen(p: LookChoiceScreenProps) {
+  const radius = useRadius();
   const { t } = useTranslation();
   const c = useColors();
   const setup = p.variant === 'setup';

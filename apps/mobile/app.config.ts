@@ -7,6 +7,7 @@ import withFontScale from './plugins/with-font-scale.ts';
 import withEnginesSelfTestLink from './plugins/with-engines-selftest-link.ts';
 import withPdfiumPackaging from './plugins/with-pdfium-packaging.ts';
 import withAppearance from './plugins/with-appearance.ts';
+import withFonts from './plugins/with-fonts.ts';
 
 import withGradleDependencyPins from './plugins/with-gradle-dependency-pins.ts';
 import { withAppLink } from './app-link.ts';
@@ -82,6 +83,8 @@ const config: ExpoConfig = {
     withFontScale as unknown as string,
     // The saved colours and mode on everything drawn before JavaScript runs (STORY-102).
     withAppearance as unknown as string,
+    // The two fonts of the look (STORY-132).
+    withFonts as unknown as string,
     [
       'expo-build-properties',
       {

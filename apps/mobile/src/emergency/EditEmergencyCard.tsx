@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
-import { AccessibilityInfo, Pressable, Text, TextInput, View } from 'react-native';
+import { AccessibilityInfo, Pressable, View } from 'react-native';
+import { Text, TextInput } from '../text.tsx';
 import { useTranslation } from 'react-i18next';
 import { BLOOD_GROUPS, LIST_MAX_ITEMS, addTyped, emptyCard, foldTyped, whySaveStopped, type SaveStop, type EmergencyCardErrors, type CardField, type EmergencyCardInput, type ListKey, type Typed } from '@fhr/core';
 import { disabledBox } from '../disabled-look.ts';
-import { radius, size, space } from '@fhr/ui';
+import { size, space } from '@fhr/ui';
 import { useColors } from '../appearance.tsx';
 import { notePress, stillPress, swiped } from '../still-press.ts';
 import { ScrollOverField } from '../scroll-over-field.ts';
 import { RoomyText } from '../text-scale.tsx';
-import { regularSizes } from '../regular-sizes.tsx';
+import { regularSizes, useRadius } from '../regular-sizes.tsx';
 
 /** The server's limits (security review of S5-B2): names and relationships 100 characters, a phone 20, 30 items to a list, each 200 characters. */
 export const EC_LIMITS = { text: 100, phone: 20, items: LIST_MAX_ITEMS, item: 200 } as const;
@@ -65,6 +66,7 @@ const focusTitle = (node: ComponentRef<typeof View> | null): void => { if (node)
 
 /** The emergency card (STORY-050): read-only for everyone, with an edit form (EC-3, a Standard screen, 48 dp at least) for those who may edit. An empty field says "Not recorded". */
 export function EditEmergencyCard(p: EditEmergencyCardProps) {
+  const radius = useRadius();
   const { t } = useTranslation();
   const c = useColors();
   const [typing, setTypingState] = useState<Typed>(p.typing ?? { allergies: '', conditions: '', medicines: '' });
@@ -113,8 +115,8 @@ export function EditEmergencyCard(p: EditEmergencyCardProps) {
   const label = { color: c.onSurface, fontSize: reg.type.label.size, lineHeight: reg.type.label.lineHeight, fontWeight: '500', marginTop: space[4], marginBottom: space[1] } as const;
   const note = { color: c.onSurfaceVariant, fontSize: reg.type.body.size, lineHeight: reg.type.body.lineHeight, marginBottom: space[2] } as const;
   const err = { color: c.error, fontSize: reg.type.body.size, lineHeight: reg.type.body.lineHeight, marginBottom: space[2] } as const;
-  const button = (primary: boolean) => ({ minHeight: reg.main, justifyContent: 'center', alignItems: 'center', borderRadius: radius.lg, borderWidth: 1.5, borderColor: primary ? c.primary : c.outline, backgroundColor: primary ? c.primary : 'transparent', paddingHorizontal: space[5], marginTop: space[3] }) as const;
-  const buttonText = (primary: boolean) => ({ color: primary ? c.onPrimary : c.primary, fontSize: reg.type.label.size, lineHeight: reg.type.label.lineHeight, fontWeight: '500', textAlign: 'center' }) as const;
+  const button = (primary: boolean) => ({ minHeight: reg.main, justifyContent: 'center', alignItems: 'center', borderRadius: radius.lg, borderWidth: 1.5, borderColor: primary ? c.primary : c.outline, backgroundColor: primary ? c.accent : 'transparent', paddingHorizontal: space[5], marginTop: space[3] }) as const;
+  const buttonText = (primary: boolean) => ({ color: primary ? c.onAccent : c.primary, fontSize: reg.type.label.size, lineHeight: reg.type.label.lineHeight, fontWeight: '500', textAlign: 'center' }) as const;
   const input = { minHeight: reg.main, fontSize: reg.type.body.size, color: c.onSurface, borderWidth: 1, borderColor: c.outline, borderRadius: radius.lg, backgroundColor: c.surfaceContainer, paddingHorizontal: space[3] } as const;
   const small = { minHeight: size.target, justifyContent: 'center', paddingHorizontal: space[3] } as const;
 
@@ -165,7 +167,7 @@ export function EditEmergencyCard(p: EditEmergencyCardProps) {
         </Pressable>
       );
       const saveWith = (testID: string, words: string, primary: boolean, warned: boolean) => {
-        const ink = saveOff ? c.onSurfaceVariant : warned ? c.error : primary ? c.onPrimary : c.primary;
+        const ink = saveOff ? c.onSurfaceVariant : warned ? c.error : primary ? c.onAccent : c.primary;
         return (
           <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={saving ? t('emergency.saving') : words} accessibilityState={{ disabled: saveOff, busy: saving }} disabled={saveOff} onPressIn={notePress} onPress={(e) => { if (!swiped(e)) save(); }}
             style={[button(primary), flat, { flexDirection: 'row' }, warned ? { borderColor: c.error } : null, saveOff ? disabledBox(c, primary) : null]}>

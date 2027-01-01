@@ -1,12 +1,13 @@
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
+import { Text } from '../text.tsx';
 import { useTranslation } from 'react-i18next';
 import { callUrl, type EmergencyCardInput } from '@fhr/core';
 import { formatDate } from '@fhr/i18n';
-import { radius, size, space, typeCalm } from '@fhr/ui';
+import { size, space, typeCalm } from '@fhr/ui';
 import { DisclaimerFooter } from '../DisclaimerFooter.tsx';
 import { BackButton, useColors } from '../kit.tsx';
 import { useTitleCap } from '../title-cap.ts';
-import { regularSizes } from '../regular-sizes.tsx';
+import { regularSizes, useRadius } from '../regular-sizes.tsx';
 
 export type CardStatus = 'online' | 'offline_saved' | 'unchecked' | 'not_saved' | 'damaged' | 'loading' | 'failed';
 export interface EmergencyCardViewProps {
@@ -23,6 +24,7 @@ export interface EmergencyCardViewProps {
 /** EC-2 the emergency card (STORY-051 AC1 to AC4, STORY-073 AC5). Order: name, age, "Last updated", the offline banner, blood group in large type, allergies, conditions, medicines, the contact, "Edit card" (Standard, editors),
  *  the disclaimer. "Call <name>" is pinned AFTER the scrolling content, so TalkBack reads it last and it never moves. It opens the dialler (a tel: link): the app never asks for CALL_PHONE. */
 export function EmergencyCardView(p: EmergencyCardViewProps) {
+  const radius = useRadius();
   const { t } = useTranslation();
   const c = useColors();
   const reg = regularSizes(p.look === 'calm');
@@ -33,8 +35,8 @@ export function EmergencyCardView(p: EmergencyCardViewProps) {
   const body = { color: c.onSurface, fontSize: ty.body.size, lineHeight: ty.body.lineHeight, marginBottom: space[2] } as const;
   const note = { color: c.onSurfaceVariant, fontSize: ty.body.size, lineHeight: ty.body.lineHeight, marginBottom: space[2] } as const;
   const label = { color: c.onSurface, fontSize: ty.title.size, lineHeight: ty.title.lineHeight, fontWeight: '500', marginTop: space[4], marginBottom: space[1] } as const;
-  const btn = (primary: boolean) => ({ minHeight: target, justifyContent: 'center', alignItems: 'center', borderRadius: radius.lg, borderWidth: 1.5, borderColor: primary ? c.primary : c.outline, backgroundColor: primary ? c.primary : 'transparent', paddingHorizontal: space[5], marginTop: space[2] }) as const;
-  const btnText = (primary: boolean) => ({ color: primary ? c.onPrimary : c.primary, fontSize: ty.label.size, lineHeight: ty.label.lineHeight, fontWeight: '500', textAlign: 'center' }) as const;
+  const btn = (primary: boolean) => ({ minHeight: target, justifyContent: 'center', alignItems: 'center', borderRadius: radius.lg, borderWidth: 1.5, borderColor: primary ? c.primary : c.outline, backgroundColor: primary ? c.accent : 'transparent', paddingHorizontal: space[5], marginTop: space[2] }) as const;
+  const btnText = (primary: boolean) => ({ color: primary ? c.onAccent : c.primary, fontSize: ty.label.size, lineHeight: ty.label.lineHeight, fontWeight: '500', textAlign: 'center' }) as const;
   const small = { minHeight: size.target, justifyContent: 'center', alignItems: 'center', paddingHorizontal: space[3] } as const;
 
   const saved = p.status === 'offline_saved' || p.status === 'unchecked';

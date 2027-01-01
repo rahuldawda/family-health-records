@@ -1,7 +1,8 @@
 // STORY-006, security S5-A7 R2 and R4: the one picture of a report page on the phone. Same props as the web's PageImage, except that the address must be a file in the app's own private folder: the app never shows a
 // picture it did not copy there. The alt text is the only text of the picture (never a name or an address). No network request, no console output.
 import { useState } from 'react';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { Image, StyleSheet, View } from 'react-native';
+import { Text } from '../text.tsx';
 import { useTranslation } from 'react-i18next';
 import { space } from '@fhr/ui';
 import { useColors } from '../appearance.tsx';

@@ -1,15 +1,16 @@
 import { useRef } from 'react';
-import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, View } from 'react-native';
+import { Text } from '../text.tsx';
 import { useTranslation } from 'react-i18next';
 import { keepSign, dayMonthYear, type Point } from '@fhr/core';
-import { radius, size, space, typeCalm } from '@fhr/ui';
+import { size, space, typeCalm } from '@fhr/ui';
 import { DisclaimerFooter } from '../DisclaimerFooter.tsx';
 import { RangeStatus, StatusChip } from '../RangeStatus.tsx';
 import { isCorrected } from '../corrections/marked.ts';
 import { CorrectButton } from '../corrections/CorrectButton.tsx';
 import { Button, useColors } from '../kit.tsx';
 import { MarkerName } from '../MarkerName.tsx';
-import { asText, useRegular } from '../regular-sizes.tsx';
+import { asText, useRegular, useRadius } from '../regular-sizes.tsx';
 
 /** One result: what the card shows (the host builds it from the series and the report row). */
 export interface DetailCard {
@@ -20,6 +21,7 @@ export interface DetailCard {
 
 /** TR-3: a bottom sheet over the trend. System Back and "Close" close it; "See on report" (v1.1, only when the host passes `onSee`: no button leads nowhere) is the main action unless the source is deleted. */
 export function PointDetails(p: { cards: DetailCard[]; calm?: boolean; online: boolean; onClose: () => void; onSee?: (pointId: string, node?: unknown) => void; /** STORY-114: given only to a person who may correct. */ onCorrect?: (pointId: string) => void }) {
+  const radius = useRadius();
   const nodes = useRef(new Map<string, unknown>()); // the pressed button, for TalkBack focus on the way back
   const { t } = useTranslation();
   const c = useColors();

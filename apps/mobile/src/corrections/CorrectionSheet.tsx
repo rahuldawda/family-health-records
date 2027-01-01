@@ -1,15 +1,16 @@
 // STORY-114 (design contract CORRECTIONS.md, v1): one full-height sheet, "value -> correct -> why". What is drawn comes from core's store; what is typed is held in memory only and is gone with
 // the sheet. The window is a Modal's own: it takes FLAG_SECURE from the screen under it (ReactModalHostView) and it is not resized for the keyboard, hence KeyboardSafe.
 import { createContext, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentRef, type ReactNode, type RefObject } from 'react';
-import { AccessibilityInfo, findNodeHandle, Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { AccessibilityInfo, findNodeHandle, Modal, Pressable, ScrollView, View } from 'react-native';
+import { Text, TextInput } from '../text.tsx';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { REASON_CODES, REASON_COUNT_FROM, REASON_MAX, afterCorrection, allowedUnits, createCorrection, isTextResult, markerName, reasonLength, testOptions, wordForm, type CorrectionState, type CorrectionStore, type CorrectionValue, type ReasonCode } from '@fhr/core';
-import { radius, size, space, typeCalm } from '@fhr/ui';
+import { size, space, typeCalm } from '@fhr/ui';
 import { DisclaimerFooter } from '../DisclaimerFooter.tsx';
 import { KeyboardSafe } from '../keyboard-safe.tsx';
 import { BackButton, Banner, Body, Button, RadioRow, Title, useColors, useScale } from '../kit.tsx';
-import { asText, useRegular } from '../regular-sizes.tsx';
+import { asText, useRegular, useRadius } from '../regular-sizes.tsx';
 import { PageImage } from '../pages/PageImage.tsx';
 import { HiddenLine } from '../review/HiddenLine.tsx';
 import { RangeStatus, StatusChip } from '../RangeStatus.tsx';
@@ -187,6 +188,7 @@ function Picture(p: StepProps & { v: CorrectionValue; testID: string; onHidden?:
 }
 
 function Value(p: StepProps & { v: CorrectionValue }) {
+  const radius = useRadius();
   const { t } = useTranslation();
   const c = useColors();
   const sc = useScale();
@@ -332,6 +334,7 @@ function Edit(p: StepProps & { v: CorrectionValue }) {
 }
 
 function Tests({ store }: { store: CorrectionStore }) {
+  const radius = useRadius();
   const { t } = useTranslation();
   const c = useColors();
   const sc = useScale();
@@ -352,6 +355,7 @@ function Tests({ store }: { store: CorrectionStore }) {
 }
 
 function Why(p: StepProps & { v: CorrectionValue }) {
+  const radius = useRadius();
   const { t } = useTranslation();
   const c = useColors();
   const sc = useScale();

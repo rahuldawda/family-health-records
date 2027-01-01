@@ -1,6 +1,8 @@
 import type { ComponentRef, ReactNode, RefObject } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
-import { radius, space } from '@fhr/ui';
+import { Pressable, View } from 'react-native';
+import { Text, TextInput } from '../text.tsx';
+import { space } from '@fhr/ui';
+import { useRadius } from '../regular-sizes.tsx';
 import { useColors, useScale } from '../kit.tsx';
 import { FocusOnOpen } from '../focus-on-open.ts';
 import { stillPress } from '../still-press.ts';
@@ -8,6 +10,7 @@ import { ScrollOverField } from '../scroll-over-field.ts';
 
 /** A labelled number or text field. No autofill service is offered the numbers; a numeric keyboard for values. */
 export function ReviewField({ inputRef, ...p }: { label: string; value: string; onChangeText: (v: string) => void; testID: string; numeric?: boolean; invalid?: boolean; hint?: string; hintTestID?: string; /** The keyboard opens by itself when the field appears. */ focusOnOpen?: boolean; error?: ReactNode; inputRef?: RefObject<ComponentRef<typeof TextInput> | null> }) {
+  const radius = useRadius();
   const c = useColors();
   const sc = useScale();
   const input = (
@@ -28,6 +31,7 @@ export function ReviewField({ inputRef, ...p }: { label: string; value: string; 
 
 /** One choice of a list (the units), the main height (Calm 64), with its tick as a word-less mark and the state for TalkBack. */
 export function ChoiceRow({ label, selected, onPress, testID, spoken }: { label: string; selected: boolean; onPress: () => void; testID: string; /** What TalkBack reads instead of the label. */ spoken?: string }) {
+  const radius = useRadius();
   const c = useColors();
   const sc = useScale();
   return (

@@ -1,9 +1,11 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { Text } from '../text.tsx';
 import { useTranslation } from 'react-i18next';
 import { allowedUnits, cleanTyped, hasSign, signChoices, splitSign, ungrouped, markerDictionary, validateChange, type ReviewState, type ReviewStore, type ReviewValue, type ValueSign } from '@fhr/core';
 import { signId, signSpoken, signWord } from '../corrections/words.ts';
-import { radius, size, space } from '@fhr/ui';
+import { size, space } from '@fhr/ui';
+import { useRadius } from '../regular-sizes.tsx';
 import { Body, Button, useColors, useScale } from '../kit.tsx';
 import { ChoiceRow, ErrorLine, ReviewField } from './fields.tsx';
 import { ValueFrame } from './Frame.tsx';
@@ -27,6 +29,7 @@ export function UnreadableRow(p: {
   const { t } = useTranslation();
   const c = useColors();
   const sc = useScale();
+  const radius = useRadius();
   const [query, setQuery] = useState('');
   const [chosen, setChosen] = useState<Option | null>(null);
   // the sign and the number are two fields (OD-037): the number field never holds the sign

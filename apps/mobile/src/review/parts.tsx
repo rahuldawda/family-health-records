@@ -1,10 +1,11 @@
 import { useEffect, useState, type ComponentRef, type ReactNode } from 'react';
-import { Modal, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { Modal, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
+import { Text } from '../text.tsx';
 import { useTranslation } from 'react-i18next';
 import { REVIEW_CONFIG, log, openingStep, padHighlight, rowHidden, rowScrollLeft, answersAfter, settleWhen, type ReviewValue } from '@fhr/core';
 import { radius, size, space, typeCalm } from '@fhr/ui';
 import { Button, useColors, useScale } from '../kit.tsx';
-import { asText, useRegular } from '../regular-sizes.tsx';
+import { asText, useRegular, useRadius } from '../regular-sizes.tsx';
 import { disabledBox } from '../disabled-look.ts';
 import { PageImage } from '../pages/PageImage.tsx';
 import { RangeStatus, StatusChip } from '../RangeStatus.tsx';
@@ -30,6 +31,7 @@ export function AiChip({ origin }: { origin: string }) {
 
 /** The read-as block: test, value, unit, the report's range and status, "Unverified". Plain text only (no links, no data detectors); read as one text by TalkBack. */
 export function ReadBlock({ value }: { value: ReviewValue }) {
+  const radius = useRadius();
   const { t } = useTranslation();
   const c = useColors();
   const sc = useScale();
@@ -60,6 +62,7 @@ export function ReadBlock({ value }: { value: ReviewValue }) {
 
 /** "More": a menu with "Not a test result" and "Skip for now" (a sheet; the system Back closes it). 48 dp (Calm 64). */
 export function MoreMenu({ disabled, onNotResult, onSkip, buttonId = 'review-more' }: { disabled: boolean; onNotResult: () => void; onSkip?: () => void; buttonId?: string }) {
+  const radius = useRadius();
   const { t } = useTranslation();
   const c = useColors();
   const sc = useScale();
@@ -121,6 +124,7 @@ export function useStill(place: string): boolean {
 }
 /** The row from the paper: the page picture clipped to the crop in a view, at least 140 dp high (Calm 200; 80 on a short, narrow window), with Bigger and Smaller (the same steps as DF-4). */
 export function CropPicture({ state, alt, onRetry, extra, onHidden, onSettled, onPlace }: { state: CropState; alt: string; onRetry: () => void; /** Says whether the picture, its buttons and the hidden-row line stand in their place. */ onSettled?: (settled: boolean) => void; /** Changes whenever one of them may have moved. */ onPlace?: (place: string) => void; /** A button of the screen's own, under "Bigger" and "Smaller". */ extra?: ReactNode; /** The screen says "Part of the row is hidden" itself, under what was read (design section 147); without it the line stands under the buttons. */ onHidden?: (hidden: boolean) => void }) {
+  const radius = useRadius();
   const { t } = useTranslation();
   const c = useColors();
   const sc = useScale();

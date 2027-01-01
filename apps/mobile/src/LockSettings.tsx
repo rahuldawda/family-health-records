@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react';
-import { Pressable, Switch, Text, View } from 'react-native';
+import { Pressable, Switch, View } from 'react-native';
+import { Text } from './text.tsx';
 import { useTranslation } from 'react-i18next';
-import { radius, space } from '@fhr/ui';
+import { space } from '@fhr/ui';
 import { Banner, Body, Button, Heading, Screen, useColors, useScale } from './kit.tsx';
-import { useRegular } from './regular-sizes.tsx';
+import { useRegular, useRadius } from './regular-sizes.tsx';
 import { stillPress } from './still-press.ts';
 
 export interface LockSettingsProps {
@@ -24,6 +25,7 @@ export interface LockSettingsProps {
 
 /** Settings, Lock the app (STORY-078 AC6, AC7): the whole row is one switch with On/Off in words. */
 export function LockSettings({ enabled, explain, onToggle, onOpenSystemSettings, children, top, first, header }: LockSettingsProps) {
+  const radius = useRadius();
   const { t } = useTranslation();
   const c = useColors();
   const sc = useScale();
@@ -41,7 +43,7 @@ export function LockSettings({ enabled, explain, onToggle, onOpenSystemSettings,
         <Text style={{ ...sc.body, color: c.onSurface }}>{enabled ? t('lock.on') : t('lock.off')}</Text>
         {/* The row is the one switch for TalkBack and for tests; this one only draws the state. */}
         <View pointerEvents="none" importantForAccessibility="no-hide-descendants">
-          <Switch value={enabled} trackColor={{ true: c.primary, false: c.outline }} thumbColor={c.surface} />
+          <Switch value={enabled} trackColor={{ true: c.accent, false: c.outline }} thumbColor={c.surface} />
         </View>
       </Pressable>
       {explain === 'needs_screen_lock' ? (

@@ -11,4 +11,8 @@ export const Rect = el('rect');
 export const G = el('g');
 export const Text = el('text');
 export const Circle = el('circle');
+// The emergency card's engraving (STORY-132).
+export const Defs = el('defs');
+export const LinearGradient = el('linearGradient');
+export const Stop = el('stop');
 export default Svg;

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import { ScrollView, StyleSheet, Text, useWindowDimensions, View, type TextStyle } from 'react-native';
+import { ScrollView, StyleSheet, useWindowDimensions, View, type TextStyle } from 'react-native';
+import { Text } from './text.tsx';
 import type { FamilyApi, PersonChoiceController } from '@fhr/core';
 import { PersonBar, PersonLoadState, WhoseLoaded } from './person/PersonBar.tsx';
 import { useOptionalPersonChoice } from './person/usePersonChoice.ts';
@@ -94,5 +95,5 @@ const styles = StyleSheet.create({
   },
   body: { fontSize: type.body.size, lineHeight: type.body.lineHeight, fontWeight: weight(type.body.weight) },
   tagline: { marginBottom: gap.section },
-  card: { padding: space[4], borderRadius: radius.md },
+  card: { padding: space[4], borderRadius: radius.surface },
 });

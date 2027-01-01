@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, findNodeHandle, Pressable, Text, View, type TextStyle } from 'react-native';
+import { AccessibilityInfo, findNodeHandle, Pressable, View, type TextStyle } from 'react-native';
+import { Text } from '../text.tsx';
 import { useTranslation } from 'react-i18next';
 import { lineRowOf, type Summary, type SummaryCard as Card, type SummarySource, type SummaryView } from '@fhr/core';
-import { radius, size as targets, space, typeCalm } from '@fhr/ui';
+import { size as targets, space, typeCalm } from '@fhr/ui';
 import { useColors } from '../kit.tsx';
 import { RangeLineNote } from '../RangeLineNote.tsx';
 import { SummaryGlyph } from './Glyph.tsx';
@@ -10,7 +11,7 @@ import { SummaryCardView, type CardNode } from './SummaryCard.tsx';
 import { scrollHomeTo } from '../home/home-scroll.ts';
 import { takeReturnFocus } from './trend-entry.ts';
 import type { SummaryPage } from './SummaryProvider.tsx';
-import { useRegular } from '../regular-sizes.tsx';
+import { useRegular, useRadius } from '../regular-sizes.tsx';
 
 type Look = 'standard' | 'calm';
 export interface SummaryRegionProps {
@@ -38,12 +39,13 @@ const weight = (w: number) => String(w) as TextStyle['fontWeight'];
 
 /** A main button with its words as its name. */
 function ActionButton({ label, onPress, testID, look, primary = false }: { label: string; onPress?: () => void; testID: string; look: Look; primary?: boolean }) {
+  const radius = useRadius();
   const c = useColors();
   const reg = useRegular(look === 'calm');
   const ts = look === 'calm' ? typeCalm : reg.type;
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} testID={testID} onPress={onPress} style={{ minHeight: look === 'calm' ? targets.targetCalm : reg.main, justifyContent: 'center', alignItems: 'center', borderRadius: radius.lg, borderWidth: 2, borderColor: c.primary, backgroundColor: primary ? c.primary : 'transparent', paddingHorizontal: space[5], marginTop: space[2], alignSelf: 'flex-start' }}>
-      <Text style={{ color: primary ? c.onPrimary : c.primary, fontSize: ts.label.size, lineHeight: ts.label.lineHeight, fontWeight: weight(ts.label.weight), textAlign: 'center' }}>{label}</Text>
+    <Pressable accessibilityRole="button" accessibilityLabel={label} testID={testID} onPress={onPress} style={{ minHeight: look === 'calm' ? targets.targetCalm : reg.main, justifyContent: 'center', alignItems: 'center', borderRadius: radius.lg, borderWidth: 2, borderColor: c.primary, backgroundColor: primary ? c.accent : 'transparent', paddingHorizontal: space[5], marginTop: space[2], alignSelf: 'flex-start' }}>
+      <Text style={{ color: primary ? c.onAccent : c.primary, fontSize: ts.label.size, lineHeight: ts.label.lineHeight, fontWeight: weight(ts.label.weight), textAlign: 'center' }}>{label}</Text>
     </Pressable>
   );
 }
@@ -124,6 +126,7 @@ function Content({ summary, look, props, focusCode }: { summary: Summary; look: 
 
 /** Checked High or Low values that no card can show: always first, and never left out. */
 function NotShownFlagged({ count, look }: { count: number; look: Look }) {
+  const radius = useRadius();
   const { t } = useTranslation();
   const c = useColors();
   if (count <= 0) return null;
@@ -137,6 +140,7 @@ function NotShownFlagged({ count, look }: { count: number; look: Look }) {
 
 /** Home regions 3 and 4 (STORY-028), Android: the summary of the person Home shows, from a `view` that @fhr/core built. Draws what it is given and nothing else. */
 export function SummaryRegion(props: SummaryRegionProps) {
+  const radius = useRadius();
   const { t } = useTranslation();
   const c = useColors();
   const { view: v, look = 'standard', waiting } = props;

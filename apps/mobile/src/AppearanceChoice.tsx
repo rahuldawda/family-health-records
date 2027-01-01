@@ -1,20 +1,22 @@
 // STORY-102 (Android): the Colours and Mode groups of "How the app looks" (docs/design/appearance.md section 2). A choice applies at once; there is
 // no Save for them. Each group is a radiogroup named by its heading; the whole row is the target.
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { Text } from './text.tsx';
 import { useTranslation } from 'react-i18next';
 import { PALETTE_CHOICES, type ColourMode, type PaletteChoice } from '@fhr/core';
-import { palettes, radius, space, typeCalm } from '@fhr/ui';
+import { palettes, space, typeCalm } from '@fhr/ui';
 import { useAppearance } from './appearance.tsx';
 import { useColors } from './kit.tsx';
 import { stillPress } from './still-press.ts';
 import { useWordsRoom } from './text-scale.tsx';
-import { useRegular } from './regular-sizes.tsx';
+import { useRegular, useRadius } from './regular-sizes.tsx';
 
 const paletteNames = (t: ReturnType<typeof useTranslation>['t']): Record<PaletteChoice, string> =>
   ({ green: t('appearance.colours.green'), wine: t('appearance.colours.wine'), blue: t('appearance.colours.blue'), graphite: t('appearance.colours.graphite') });
 
 /** A drawn sample of one palette in the mode now in effect: no words, no data, hidden from TalkBack. */
 function Preview({ palette, big }: { palette: PaletteChoice; big: boolean }) {
+  const radius = useRadius();
   const { resolved } = useAppearance();
   const p = palettes[palette][resolved];
   return (
@@ -31,6 +33,7 @@ function Preview({ palette, big }: { palette: PaletteChoice; big: boolean }) {
 }
 
 export function AppearanceGroups({ calm }: { calm: boolean }) {
+  const radius = useRadius();
   const { t } = useTranslation();
   const c = useColors();
   const a = useAppearance();
@@ -49,7 +52,7 @@ export function AppearanceGroups({ calm }: { calm: boolean }) {
     >
       <View style={{ ...words120, width: words120.width + mark + space[3], flexDirection: 'row', alignItems: 'center' }}>
         <View importantForAccessibility="no" style={{ width: mark, height: mark, marginRight: space[3], borderRadius: radius.full, borderWidth: 2, borderColor: on ? c.primary : c.outline, alignItems: 'center', justifyContent: 'center' }}>
-          {on ? <View style={{ width: calm ? 14 : 12, height: calm ? 14 : 12, borderRadius: radius.full, backgroundColor: c.primary }} /> : null}
+          {on ? <View style={{ width: calm ? 14 : 12, height: calm ? 14 : 12, borderRadius: radius.full, backgroundColor: c.accent }} /> : null}
         </View>
         <View style={{ flex: 1 }}>
           <Text style={{ color: c.onSurface, ...body }}>{words}</Text>

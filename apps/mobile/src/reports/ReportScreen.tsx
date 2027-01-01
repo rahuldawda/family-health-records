@@ -1,4 +1,5 @@
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from '../text.tsx';
 import { useTranslation } from 'react-i18next';
 import type { ReactNode } from 'react';
 import { contactName, valuesParts, type ReportScreenData, type ValuesPartKey } from '@fhr/core';

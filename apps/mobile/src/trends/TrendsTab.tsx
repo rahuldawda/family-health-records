@@ -1,7 +1,8 @@
-import { Text, TextInput, View } from 'react-native';
+import { View } from 'react-native';
+import { Text, TextInput } from '../text.tsx';
 import { useTranslation } from 'react-i18next';
 import { keepSign, cardForRow, dayMonthYear, isSigned, markerName, rangeLine, rowsById, presetsWithResults, signedOf, spokenSigned, testGroups, unitWords, type ChartRow, type PresetKey, type Series, type TestEntry } from '@fhr/core';
-import { radius, space } from '@fhr/ui';
+import { space } from '@fhr/ui';
 import { AddReportFab } from '../home/AddReportFab.tsx';
 import { RangeStatus, StatusChip } from '../RangeStatus.tsx';
 import { useTextEnv } from '../summary/SummaryCard.tsx';
@@ -11,7 +12,7 @@ import { usePointWords } from './words.ts';
 import type { RowRef } from './scroll.ts';
 import { MarkerName } from '../MarkerName.tsx';
 import { ScrollOverField } from '../scroll-over-field.ts';
-import { asText, useRegular } from '../regular-sizes.tsx';
+import { asText, useRegular, useRadius } from '../regular-sizes.tsx';
 
 /** What the host's "Add a report" flow hands a page (the same as the Home entry). */
 export interface TrendsAddReport { canAdd: boolean; unavailable?: boolean; onOpen: () => void; focusKey?: number }
@@ -82,6 +83,7 @@ export function TestList({ series, rows = [], query, calm, onOpenTest, rowRef }:
 
 /** TR-1 content below the title: presets, the list (Standard), the waiting and empty states. Search arrives with S5-B9's shared search field. */
 export function TrendsTab(p: TrendsTabProps) {
+  const radius = useRadius();
   const { t } = useTranslation();
   const c = useColors();
   const reg = useRegular(p.calm);

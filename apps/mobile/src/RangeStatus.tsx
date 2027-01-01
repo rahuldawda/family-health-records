@@ -1,4 +1,5 @@
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from './text.tsx';
 import { useTranslation } from 'react-i18next';
 import { radius, rangeStatusLabel, rangeStatusSpec, space, STATUS_CHIPS, typeCalm, typeDoctor, type ColorRole, type TypeStyle } from '@fhr/ui';
 import { useColors } from './kit.tsx';

@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from '../text.tsx';
 import { useTranslation } from 'react-i18next';
 import { homeResultsReady, type PersonChoiceController } from '@fhr/core';
 import { space } from '@fhr/ui';

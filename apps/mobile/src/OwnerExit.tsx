@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useReducer, useRef, useState, type ComponentRef, type MutableRefObject, type ReactNode } from 'react';
-import { AccessibilityInfo, Pressable, Share, Text, View, findNodeHandle } from 'react-native';
+import { AccessibilityInfo, Pressable, Share, View, findNodeHandle } from 'react-native';
+import { Text } from './text.tsx';
 import { useTranslation } from 'react-i18next';
 import { CONSENT_VERSIONS, accountIdFromToken, buildFamily, heldPeople, isDenied, noteUndone, noteWithdrawn, todayInIndia, undoFailureReason, writeOutcome, type FamilyApi, type FamilyView, type HeldPerson, type WithdrawnProfile, type WriteOutcome, type WithdrawalDates } from '@fhr/core';
-import { radius, space } from '@fhr/ui';
+import { space } from '@fhr/ui';
+import { useRadius } from './regular-sizes.tsx';
 import { ChildApprovalDialog } from './ChildApprovalDialog.tsx';
 import { ChildConsentScreen } from './ChildConsentScreen.tsx';
 import { indiaDateTime } from './indiaDate.ts';
@@ -157,6 +159,7 @@ function Name({ children, focus, testID, color }: { children: ReactNode; focus?:
 }
 
 function HeldList(p: OwnerExitProps & { people: HeldPerson[]; focusName: string | null; onOpen: (id: string) => void; onUndo: (x: HeldPerson) => void }) {
+  const radius = useRadius();
   const { t } = useTranslation();
   const c = useColors();
   const sc = useScale();
