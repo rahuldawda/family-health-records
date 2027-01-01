@@ -48,8 +48,8 @@ export { CHART_SIZES, MIN_YEAR_SLOT, SAME_DAY_OFFSET, bandSteps, dashArrayOf, fi
 export type { BandRect, BandStep, ChartScale, EndLabel, Layout, LayoutOptions, MarkerKind, PlacedPoint, PlacedSegment } from './chart-geometry.ts';
 export { ENGLISH_WORDS, approxBound, printedFigures, bandLabel, convertedBandLabel, convertedClause, dayMonthYear, limitMessage, personLine, pointLabel, pointSentence, rangeText, rowTexts, safeKey, signedRange, signedSentence, spokenSigned, statusWord, summaryLine, unitWords } from './point-text.ts';
 export type { PointWords, SentenceOptions, SentencePoint } from './point-text.ts';
-export { GROUP_ORDER, MAX_SERIES, PRESETS, PRESET_ORDER, addOptions, chartNotes, chartOfTest, chartsOfPreset, groupOf, latestOf, markerName, matchesQuery, pointInfo, presetKeysFor, presetsWithResults, rowsById, selectBand, seriesInfo, testEntry, testGroups } from './trend-model.ts';
-export type { AddOption, ChartNotes, GroupKey, PointInfo, PresetKey, TestEntry, TestGroup } from './trend-model.ts';
+export { GROUP_ORDER, MAX_SERIES, PRESETS, PRESET_ORDER, addOptions, chartNotes, chartOfTest, chartsOfPreset, groupOf, latestOf, markerName, matchesQuery, pointInfo, presetKeysFor, presetsWithResults, rowsById, selectBand, seriesInfo, testEntry, testGroups, trendGrid } from './trend-model.ts';
+export type { AddOption, ChartNotes, GroupKey, PointInfo, PresetKey, TestEntry, TestGroup, TrendCell, TrendGrid } from './trend-model.ts';
 export { TRENDS_FOREIGN_ROW_CODE, TRENDS_LOAD_FAILED_CODE, createTrends } from './trends-store.ts';
 export type { Reread, TrendsDeps, TrendsState, TrendsStore } from './trends-store.ts';
 export { createDocumentInfoApi } from './document-info.ts';

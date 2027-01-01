@@ -4,6 +4,7 @@ import { choosablePeople, everyonePeople, mayAnswerFor, stateFor, UNDATED, type 
 import { PersonBar, PersonLoadState } from '../person/PersonBar.tsx';
 import { usePersonChoice } from '../person/usePersonChoice.ts';
 import { PageTitle } from '../Heading.tsx';
+import { PageTop } from '../look/PageTop.tsx';
 import { useFamilyRole } from '../useFamilyRole.ts';
 import { pendingFocusIs, restoreFocus } from './focus.ts';
 import { useMinWidth, useReportsList } from './hooks.ts';
@@ -198,11 +199,22 @@ export function ReportsContent(p: ReportsContentProps) {
 }
 
 /** The Standard Reports tab (DF-1): the person button above the page, the title, the list. */
-export function ReportsTab(p: Omit<ReportsContentProps, 'look' | 'title' | 'role'>) {
+export function ReportsTab(p: Omit<ReportsContentProps, 'look' | 'title' | 'role'> & { /** On a laptop (STORY-133): one top line, then the list on the page itself. */ laptop?: boolean }) {
   const { t } = useTranslation();
   const role = useFamilyRole(p.api, p.token, true);
   const pc = usePersonChoice(p.choice);
   const title = t('reports.title');
+  if (p.laptop) {
+    return (
+      <>
+        <PageTop testId="reports-title" title={title} actions={p.addReport}><PersonBar choice={p.choice} tab="reports" everyone online={p.online} part="button" place="beside" /></PageTop>
+        <main className="look-page look-reports" data-loaded-people={pc.status === 'ready' ? 'true' : undefined}>
+          <PersonBar choice={p.choice} tab="reports" online={p.online} part="notices" />
+          <ReportsContent {...p} addReport={undefined} role={role} look="standard" />
+        </main>
+      </>
+    );
+  }
   return (
     <>
       <header className="home-bar" data-loaded-people={pc.status === 'ready' ? 'true' : undefined}><PersonBar choice={p.choice} tab="reports" everyone online={p.online} /></header>

@@ -1,6 +1,6 @@
 // S5-B7 (STORY-026, STORY-027, STORY-094 AC2, STORY-084): the pure model behind the Trends tab, a trend, its point details and the "Add a test" sheet. Series and rows in,
 // plain view data out. No I/O, nothing logged. The rules of one chart (one unit, at most `maxSeries` series, one selected band) are chart.ts's; this file only arranges them.
-import { getMarker } from '../markers/index.ts';
+import { getMarker, markerCodes } from '../markers/index.ts';
 import { addSeries, chartConfig, emptyChart, type Chart } from './chart.ts';
 import { displayValue } from './display-unit.ts';
 import { approxBound, rangeText, signedRange, statusWord } from './point-text.ts';
@@ -28,6 +28,9 @@ export function groupOf(markerCode: string): GroupKey {
 export const markerName = (code: string): string => getMarker(code)?.name ?? code;
 
 export type PresetKey = 'cholesterol' | 'sugar' | 'thyroid' | 'kidney';
+/** The groups as Trends shows them on a laptop (STORY-133, look/components.md section 9), and as most laboratories print them. */
+const PAPER_ORDER: readonly GroupKey[] = ['bloodCount', 'sugar', 'cholesterol', 'liver', 'kidney', 'electrolytes', 'thyroid', 'vitamins', 'urine', 'other'];
+
 /** The presets: which tests open together. A preset with tests of different units opens as one chart per unit (A-Q13). */
 export const PRESETS: Record<PresetKey, readonly string[]> = {
   cholesterol: ['CHOL_TOTAL', 'HDL_C', 'LDL_C', 'TG'],
@@ -227,3 +230,20 @@ export function chartNotes(series: readonly Series[]): ChartNotes {
 }
 export const rowsById = (rows: readonly ChartRow[]): Map<string, ChartRow> => new Map(rows.map((r) => [r.id, r] as const));
 export const MAX_SERIES = chartConfig.maxSeries;
+
+export interface TrendCell extends TestEntry { /** Not from the newest report with a result: the cell says its date. */ older: boolean; series: Series }
+export interface TrendGrid { groups: { key: GroupKey; /** The preset that draws tests of this group in one chart, when it has more than one of them. */ preset: PresetKey | null; cells: TrendCell[] }[]; /** The first and the last day of all results: every small chart spans them. */ from: string; to: string }
+/** STORY-133: every test with a result as a cell, in groups, tests in the dictionary's order. Null with no result. */
+export function trendGrid(series: readonly Series[]): TrendGrid | null {
+  const cells = series.flatMap((s) => { const e = testEntry(s); return e ? [{ ...e, series: s }] : []; });
+  if (cells.length === 0) return null;
+  const to = cells.reduce((d, c) => (c.lastDate > d ? c.lastDate : d), '');
+  const from = series.flatMap((s) => resultsOf(s)).reduce((d, r) => (r.date < d ? r.date : d), to);
+  const place = new Map(markerCodes().map((c, i) => [c, i] as const));
+  const presets = presetsWithResults([...series], true);
+  const groups = PAPER_ORDER.map((key) => ({
+    key, preset: presets.find((k) => k === key && PRESETS[k].filter((c) => cells.some((x) => x.code === c)).length > 1) ?? null,
+    cells: cells.filter((c) => c.group === key).sort((a, b) => (place.get(a.code) ?? 1e6) - (place.get(b.code) ?? 1e6)).map((c) => ({ ...c, older: c.lastDate !== to })),
+  })).filter((g) => g.cells.length > 0);
+  return { groups, from, to };
+}

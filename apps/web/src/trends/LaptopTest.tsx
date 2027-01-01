@@ -1,0 +1,51 @@
+import { useTranslation } from 'react-i18next';
+import { cardForRow, grouped, isSigned, lineRowOf, resultsOf, rowsById, spokenSigned, testEntry, unitWords, type ChartRow, type Result, type Series } from '@fhr/core';
+import { formatDate } from '@fhr/i18n';
+import { LookChart } from '../look/LookChart.tsx';
+import { Glyph } from '../look/Mark.tsx';
+import { useRangeWords } from '../look/range-words.ts';
+import { Spoken } from '../Spoken.tsx';
+import { wholeUnits } from '../Units.tsx';
+import { usePointWords } from './words.ts';
+
+/** One test on a laptop (STORY-133; components.md section 9): the newest result large, all results in a chart, and the same results as a list, newest first. A date opens its report with that value chosen, where it can be corrected. */
+export function LaptopTest({ name, series, rows, corrected, onOpenReport }: { name: string; series: Series; rows: readonly ChartRow[]; corrected: ReadonlySet<string>; onOpenReport: (documentId: string, valueId: string) => void }) {
+  const { t } = useTranslation();
+  const words = usePointWords();
+  const rangeWords = useRangeWords();
+  const byId = rowsById([...rows]);
+  const e = testEntry(series);
+  if (!e) return null;
+  const rangeOf = (r: Result): string => { const row = byId.get(r.id); const card = row ? cardForRow(row) : null; return card ? rangeWords(card) : ''; };
+  const newest = rangeOf(e.latest);
+  const word = (r: Result) => (!isSigned(r) && r.unread ? '' : r.status === 'high' ? t('status.high') : r.status === 'low' ? t('status.low') : r.status === 'in_range' ? t('status.inRange') : r.status === 'unclear' ? t('look.notSure') : t('look.noRange'));
+  const state = (r: Result) => <span className={`look-mark look-status--${r.status === 'high' || r.status === 'low' ? r.status : 'none'}`}>{r.status === 'high' || r.status === 'low' ? <Glyph status={r.status} hollow={!r.verified} /> : null}{word(r)}</span>;
+  const card = byId.get(e.latest.id) ? cardForRow(byId.get(e.latest.id)!) : null;
+  const list = [...resultsOf(series)].reverse();
+  return (
+    <div className="look-test">
+      <div className="look-test__main">
+        <p className="look-panel__value" data-testid="trend-latest">
+          <Spoken spoken={isSigned(e.latest) ? spokenSigned(e.latestText, words, unitWords(e.unit)) : null}><span className="look-hero">{grouped(e.latestText)}</span> <span className="look-panel__unit">{wholeUnits(e.unit)}</span></Spoken>
+        </p>
+        <p className="look-test__line" data-testid="trend-latest-status">{state(e.latest)}{newest ? <span>{newest}</span> : null}{e.verified ? null : <span>{t('status.unverified')}</span>}{e.sourceDeleted ? <span>{t('status.sourceDeleted')}</span> : null}<span>{formatDate(e.lastDate)}</span></p>
+        {card && card.reportedText !== null && lineRowOf(card) ? <p className="look-note look-note--ink2">{wholeUnits(t('summary.reportedAs', { value: card.reportedText, unit: card.reportedUnit ?? '' }))}</p> : null}
+        {series.points.length > 0 ? <LookChart name={name} points={series.points} numbers testId="trend-chart" /> : null}
+      </div>
+      <ol className="look-history" data-testid="trend-results" aria-label={t('trends.table.caption', { test: name })}>
+        {list.map((r) => {
+          const doc = byId.get(r.id)?.document_id ?? null;
+          const range = rangeOf(r);
+          const notes = [range !== newest ? range : '', r.verified ? '' : t('status.unverified'), corrected.has(r.id) ? t('changes.corrected') : '', r.sourceDeleted ? t('status.sourceDeleted') : ''].filter((x) => x !== '');
+          return (
+            <li key={r.id} data-testid={`trend-result-${r.id}`}>
+              <span>{doc && !r.sourceDeleted ? <button type="button" className="look-history__date" data-testid={`trend-row-see-${r.id}`} data-point={r.id} onClick={() => onOpenReport(doc, r.id)}>{formatDate(r.date)}</button> : formatDate(r.date)}{notes.length > 0 ? <span className="look-note look-note--ink2 look-history__note">{notes.join(', ')}</span> : null}</span>
+              <span className="look-history__value"><Spoken spoken={isSigned(r) ? spokenSigned(r.text, words, unitWords(r.unit)) : null}>{isSigned(r) ? r.text : grouped(String(r.value))}</Spoken></span>
+              {state(r)}
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  );
+}

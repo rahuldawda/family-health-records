@@ -26,6 +26,9 @@ Tests: core = `packages/core/test/STORY-133.*.test.ts`; web = `apps/web/test/STO
 13. **Before signing in.** Sign-in and the invite are one large line under the blank card, the main button, and what must be known in small words. The main button is ink in every theme. The field for an invite link opens with "I have an invite link". The words of STORY-121 and the text about Google stay. Nothing is loaded from Google before the button is pressed. *(web; browser)*
 14. **One report.** One line says its type, whose it is, when and from where; what waits, "Download" and three dots with the rest stand at its end. The values stand in groups in the order of the paper; High, Low and waiting ones are not moved. *(core; web; browser)*
 15. **The paper beside the values** shows the page of the chosen value with its row framed; it stays while the list scrolls, can be turned, and opens large with a press. If it can't be shown it says why, and the values stay. *(web; browser)*
+16. **Trends** shows every test at once, in groups, each with its newest number, its state and its line with the range behind it; all lines span the same days. A test that is not in the newest report says its date. The name of a group opens its tests in one chart, where STORY-027 has one. *(core; web; browser)*
+17. **One test** shows the newest number large, the chart with the numbers, and all results as a list, newest first. A date opens its report with that value chosen, where it can be corrected. "Add a test" opens the chart of several tests. *(web; browser)*
+18. **Reports** is a list on the page itself: date, type, place, what is out of range and what waits, under each year. *(browser)*
 
 ## Notes for the builders
 - The paper is asked for as soon as a report is opened on a laptop, so Activity says "opened" then, not only after "See on report". It is one of the 300 links an hour a person may use; the pages after the first ask for none.

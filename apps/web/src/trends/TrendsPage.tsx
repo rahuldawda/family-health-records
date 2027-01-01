@@ -3,11 +3,14 @@ import { useTranslation } from 'react-i18next';
 import { TRENDS_FOREIGN_ROW_CODE, choosablePeople, createTrends, log, showPersonButton, type FamilyApi, type PersonChoiceController, type PointInfo, type PresetKey, trendsEmptyKind } from '@fhr/core';
 import { DisclaimerFooter } from '../DisclaimerFooter.tsx';
 import { PageTitle } from '../Heading.tsx';
+import { Disclaimer } from '../look/Disclaimer.tsx';
+import { PageTop } from '../look/PageTop.tsx';
 import { PersonBar, PersonLoadState } from '../person/PersonBar.tsx';
 import { useOptionalPersonChoice } from '../person/usePersonChoice.ts';
 import { chartApi, documentApi } from '../chart-api.ts';
 import { SeeOnReport } from '../reports/SeeOnReport.tsx';
 import { mayAnswer, openValuesToCheck, useReviewAccess } from '../review/access.ts';
+import { LaptopTrends } from './LaptopTrends.tsx';
 import { TestList, TrendsTab, type WaitingInfo } from './TrendsTab.tsx';
 import { correctionsApi } from '../corrections/api.ts';
 import { TrendScreen, type TrendPlan } from './TrendScreen.tsx';
@@ -18,6 +21,8 @@ import './trends.css';
 
 export interface TrendsPageProps {
   look: 'standard' | 'calm';
+  /** Standard on a laptop (STORY-133): every test at once, and one test with its results beside the chart. */
+  laptop?: boolean;
   choice?: PersonChoiceController;
   token: () => Promise<string | null>;
   online: boolean;
@@ -166,17 +171,20 @@ export function TrendsPage(p: TrendsPageProps) {
   }, [nav, data, listStatus]);
 
   const header = !calm && p.choice ? <header className="home-bar trends-bar"><PersonBar choice={p.choice} tab="trends" online={p.online} /></header> : null;
-  const wrap = (content: ReactNode) => (calm
+  const wrap = (content: ReactNode) => (p.laptop ? <main ref={sizeRef}>{content}</main> : calm
     ? <section className="calm-content trends" ref={sizeRef}>{p.notices}{content}</section>
     : <>{header}<main className="page trends" ref={sizeRef}>{content}</main></>);
 
+  const top = p.laptop ? <PageTop testId="trends-title" title={t('trends.title')}>{p.choice ? <PersonBar choice={p.choice} tab="trends" online={p.online} part="button" place="beside" /> : null}</PageTop> : null;
+  const notices = p.laptop && p.choice ? <PersonBar choice={p.choice} tab="trends" online={p.online} part="notices" /> : null;
+  if (p.laptop && p.choice && pc?.status === 'error') return wrap(<>{top}<div className="look-page"><PersonLoadState choice={p.choice} online={p.online} /></div></>);
   if (p.choice && pc?.status === 'error') {
     return wrap(<><PageTitle testId="trends-title">{t('trends.title')}</PageTitle><PersonLoadState choice={p.choice} online={p.online} /></>);
   }
   if (nav.k === 'trend' && data) {
     return wrap(<>
       <TrendScreen
-        key={nav.plan.kind === 'test' ? nav.plan.code : nav.plan.key} plan={nav.plan} series={data.series} rows={data.rows} personId={data.personId} person={person} calm={calm}
+        key={nav.plan.kind === 'test' ? nav.plan.code : nav.plan.key} plan={nav.plan} laptop={p.laptop} series={data.series} rows={data.rows} personId={data.personId} person={person} calm={calm}
         online={p.online} wide={wide} onBack={back}
         personName={me?.name ?? ''} correct={mayCorrect ? { token: getToken } : undefined} loadCorrected={loadCorrected} onChanged={() => store.refresh()} reread={data.reread} read={async (markers) => { const tk = await getToken(); return tk ? chartApi.chartValues(tk, data.personId, markers) : { ok: false as const, status: 401, code: 'forbidden' as const, messageKey: 'chart.forbidden' }; }} loadDocs={async (ids) => { const tk = await getToken(); const r = tk ? await documentApi.documentInfo(tk, ids) : null; return r && r.ok ? r.docs : []; }} onSee={onSee}
         onOpenOwn={(code) => { const own: Nav = { k: 'trend', plan: { kind: 'test', code }, from: nav.from }; stack.current[stack.current.length - 1] = own; history.replaceState({ fhrTrends: stack.current.length - 1 }, ''); opened.current = true; setNav(own); }}
@@ -195,6 +203,7 @@ export function TrendsPage(p: TrendsPageProps) {
       );
     }
     if (!data) return null;
+    if (p.laptop && data.series.length > 0) return <LaptopTrends series={data.series} onOpenTest={(code) => go({ k: 'trend', plan: { kind: 'test', code }, from: `trends-row-${code}` })} onOpenPreset={(key) => go({ k: 'trend', plan: { kind: 'preset', key }, from: `trends-preset-${key}` })} />;
     if (nav.k === 'all') return <TestList series={data.series} rows={data.rows} query="" calm onOpenTest={(code) => go({ k: 'trend', plan: { kind: 'test', code }, from: `trends-row-${code}` })} />;
     return (
       <TrendsTab
@@ -204,6 +213,7 @@ export function TrendsPage(p: TrendsPageProps) {
     );
   })();
   const allView = nav.k === 'all' && calm;
+  if (p.laptop) return wrap(<>{top}<div className="look-page">{notices}{list}<Disclaimer /></div></>);
   return wrap(
     <>
       {allView ? <button type="button" className="btn btn-outlined btn-back" data-testid="trends-back" onClick={back}>{t('common.back')}</button> : null}
