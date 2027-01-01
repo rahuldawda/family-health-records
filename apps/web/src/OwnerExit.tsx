@@ -284,7 +284,7 @@ function Undo(p: OwnerExitProps & { settle: Settle; person: { id: string; name: 
   };
   const notice = (words: ReactNode, extra?: ReactNode) => (
     <main className="page">
-      <PageTitle testId={refused === 'old_text' ? 'update-needed-title' : 'undo-notice-title'} docTitle={refused === 'old_text' ? undefined : t('family.list.title')}>{refused === 'old_text' ? t('consent.update.titleWeb') : name}</PageTitle>
+      <PageTitle testId={refused === 'old_text' ? 'update-needed-title' : 'undo-notice-title'} docTitle={refused === 'old_text' ? t('consent.update.titleWeb') : t('family.list.title')}>{refused === 'old_text' ? t('consent.update.titleWeb') : name}</PageTitle>
       <p role="alert" data-testid="undo-notice">{words}</p>
       {extra}
       <button type="button" className={extra ? 'btn btn-text' : 'btn btn-primary'} data-testid="undo-notice-back" onClick={p.onList}>{t('common.back')}</button>
