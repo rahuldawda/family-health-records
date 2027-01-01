@@ -24,8 +24,14 @@ signed-off disclaimer-ca2e694a compliance-reviewer 2026-12-23
 # What is still missing, per text (PROD_SETUP.md 13a; the words are in TEXT_CHANGES_FOR_OWNER.md, "Waiting for the owner, 1 Jan 2027"):
 #   family-0f3fc767: two places are not true (the Activity list, and what comes before deleting an account). New words, new version.
 #   parental-a8bb4b97: "Under Indian law, ... must agree" could not be checked. New words, or a lawyer's confirmation.
+#     The same gap as managed-7fd51e33 in consent.parental.withdraw ("the information is deleted").
 #   privacy-ccac321e: three places are not true for everyone (correcting, deleting, copies others saved). New words, new version.
-#     Also a fix in the app: hidden details of a photo inside a PDF are not removed (policy.what.p3). And the two checks below.
-#   managed-7fd51e33: the words are true. It waits only for two checks by the owner:
-#     a. R2, bucket fhr-documents-eu, Settings: public access is off (no r2.dev address, no custom domain). No job checks this.
-#     b. a test mail to the contact address arrives (the texts promise an answer within 7 days).
+#     Also a fix in the app: hidden details of a photo inside a PDF are not removed (policy.what.p3). The two checks below are done.
+#   managed-7fd51e33: NOT signed, decided again on 1 Jan 2027 after the two checks below came back good. One sentence was missed in the first check:
+#     consent.managed.withdraw says "the information is deleted", with no exception. The owner's "Export everything I can see" holds this person's
+#     reports too, the app asks for a new one every 3 months (OD-003), and no withdrawal reaches a saved copy. It is the gap that policy.keep.p1 gets
+#     new words for, and this person hears only this text, not the privacy text. New words, new version. Proposed, after "the information is deleted.":
+#     "Copies that someone in the family saved earlier are outside this app. We cannot remove them: ask that person to delete them."
+#     The two checks by the owner (they hold for the new version and for the privacy text too):
+#     a. R2, bucket fhr-documents-eu, Settings: public access is off (no r2.dev address, no custom domain). No job checks this. DONE 1 Jan 2027: off, the owner looked.
+#     b. a test mail to the contact address arrives (the texts promise an answer within 7 days). DONE 1 Jan 2027: it arrived.

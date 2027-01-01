@@ -8,8 +8,8 @@ The full files are in `docs/compliance/consent-texts/`. Sentences not listed bel
 
 ## Waiting for the owner, 1 Jan 2027
 
-Before the sign-off every sentence of the four texts was read again against the app on `main` (83e94a4e). `managed-7fd51e33` needs no new words. The sentences below are not true for everyone, or cannot be checked.
-Nothing is changed yet: the texts keep the approved words until the owner says yes. Each changed text then gets a new version. This is compliance guidance, not legal advice.
+Before the sign-off every sentence of the four texts was read again against the app on `main` (83e94a4e). The sentences below are not true for everyone, or cannot be checked.
+Nothing is changed in the texts yet. Each changed text gets a new version. This is compliance guidance, not legal advice.
 
 ### A. Needed: these sentences are not right today
 
@@ -20,6 +20,7 @@ Nothing is changed yet: the texts keep the approved words until the owner says y
 | `policy.choices.c2` (privacy), first sentence | Correct anything wrong: you can correct a test result or your emergency card in the app. | Correct anything wrong: you can correct your own test results and your emergency card in the app. If your role is Viewer, ask the owner or a caregiver of your family to do it. | A Viewer cannot change anything, not even their own results or card (`app.can_write_profile`) | Yes: let a Viewer correct their own results and card. That changes the owner's role table (docs/PRD.md), the database rules, both apps and their tests |
 | `consent.family.withdraw` (family), `policy.choices.c3` and `deleteAccount.body` (privacy), last two sentences | If you are the family owner and others are in the family, first make someone else the owner. If you look after someone's profile, first hand it over or withdraw consent. | If you are the family owner and others have joined, first make someone else the owner. If you are the owner and nobody else has joined, first hand over each profile you look after, or withdraw its consent. | The app asks the second thing only of an owner who is alone (`request_account_deletion`). A caregiver can delete their account at once; the old words make leaving look harder than it is | Yes, by refusing a caregiver too. Not advised: it puts a hurdle before a person's right to leave |
 | `policy.keep.p1` (privacy), a new last sentence; the same one at the end of `deleteAccount.body` | If you ask us to delete your account, your data, backup copies included, is gone within 30 days of your request. You can change your mind for 7 days. | If you ask us to delete your account, your data, backup copies included, is gone within 30 days of your request. You can change your mind for 7 days. Copies that someone in your family saved earlier, for example the owner's copy of the whole family, are outside this app. We cannot remove them: ask that person to delete them. | The owner can save a copy of everything, and anyone can download a report; deleting an account does not reach those files | No: the app cannot reach a file on someone's drive |
+| `consent.managed.withdraw` (managed) and `consent.parental.withdraw` (parental), a new end after "the information is deleted." (found in a second reading on 1 Jan 2027, after the owner had answered on the others) | (nothing) | Copies that someone in the family saved earlier are outside this app. We cannot remove them: ask that person to delete them. | The same gap as in `policy.keep.p1`; a person without a phone hears only this text | No, as above |
 
 The full new `deleteAccount.body`: This will remove your name, your records and your files from this app. Your data, backup copies included, is gone within 30 days of your request. You can change your mind for 7 days. If you are the family owner and others have joined, first make someone else the owner. If you are the owner and nobody else has joined, first hand over each profile you look after, or withdraw its consent. Copies that someone in your family saved earlier, for example the owner's copy of the whole family, are outside this app. We cannot remove them: ask that person to delete them.
 
@@ -40,9 +41,10 @@ Correct anything wrong: you can correct your own test results and your emergency
 | `policy.keep.p7`, a new last sentence | The companies that run our servers keep their own security logs, for example your internet address and the time you opened a file. We cannot delete these ourselves, and we do not read them as a routine. | The companies that run our servers keep their own security logs, for example your internet address and the time you opened a file. We cannot delete these ourselves, and we do not read them as a routine. When you open an invite, we keep your internet address in a scrambled form for about 2 days, only to stop misuse. | DATA_INVENTORY row 36 |
 | `policy.helpers.body`, a new sentence after the one that lists the companies | We use Supabase (database and sign-in), Cloudflare (file storage and this website), Backblaze (nightly backups, and later file storage), GitHub (our code, automatic tests and making the nightly backup; the copy is locked before it leaves GitHub's computers) and Google (sign-in only). | The same sentence, then: Once a month an automatic test on GitHub's computers opens a fresh copy of the database, to check that a backup can be restored, and then deletes it. | DATA_INVENTORY row 39 |
 
-### Questions for the owner
-1. Do you approve the new sentences in A and C?
-2. B: we fix the app and keep the words. Is that right for you?
+### The owner's answers
+- 1 Jan 2027, asked "Do you approve all 8 new sentences for the privacy texts?": "I aprove the privacy sentences." These are the sentences in A (without the last row) and in C.
+- B: the app is fixed and the words stay; the owner was told.
+- **Open:** the last row of A.
 
 ## What we keep
 

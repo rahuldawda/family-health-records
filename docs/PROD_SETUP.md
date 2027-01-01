@@ -144,19 +144,19 @@ The list of 23 Dec had 21 rows. Gone through again on 1 Jan 2027: 19 are closed 
 | 1 (was 20) | You can see who looked at what in the Activity list (family) | It shows who opened a report's file, not who looked at results or a card | New words: owner |
 | 2 (was 11) | You can correct a test result or your emergency card in the app (privacy) | Not for the role Viewer | New words: owner |
 | 3 | If you look after someone's profile, first hand it over or withdraw consent (family, privacy) | Asked only of an owner who is alone in the family | New words: owner |
-| 4 | Your data, backup copies included, is gone within 30 days (privacy) | Not the copies that the owner or others saved themselves | New words: owner |
+| 4 | Your data, backup copies included, is gone within 30 days (privacy); the information is deleted (managed, parental) | Not the copies that the owner or others saved themselves | New words: owner |
 | 5 | Under Indian law, a parent or legal guardian must agree (parental) | Not checked in an official text; the rule may start only between March and May 2027 | New words: owner |
 | 6 | The app removes hidden details, such as where a photo was taken (privacy) | Not from a photo inside a PDF | A fix in `packages/core/src/pdf/strip.ts` |
-| 7 | Private storage at Cloudflare (privacy, managed) | No job checks R2 | Owner looks: R2, `fhr-documents-eu`, Settings, public access is off |
-| 8 | Write to the contact; we reply in 7 days (privacy, managed, parental) | The address is set; nobody has said that mail arrives | Owner sends one test mail |
+| 7 | Private storage at Cloudflare (privacy, managed) | True: no public address and no custom domain | **Closed 1 Jan 2027** (the owner looked at the bucket's settings) |
+| 8 | Write to the contact; we reply in 7 days (privacy, managed, parental) | True: a test mail arrived | **Closed 1 Jan 2027** (the owner) |
 
 Also before the first real data, though no sentence says it: the fix of 1 Jan 2027 that keeps rows out of the public log of the monthly `restore-test` must be on `main`, with one green run.
 The new sentences are in `docs/compliance/TEXT_CHANGES_FOR_OWNER.md`, "Waiting for the owner, 1 Jan 2027".
 
 Status on 1 Jan 2027 (from the repository and the GitHub runs; the hosted database was not looked at):
 - `disclaimer-ca2e694a`: **signed off**; its migration `20261222045000_slice5_disclaimer_ack.sql` publishes it when step 5 runs.
-- `managed-7fd51e33` (people without a phone): the words are true; waits for rows 7 and 8 only.
-- `privacy-ccac321e`, `family-0f3fc767`, `parental-a8bb4b97`: each needs a new version. None holds a placeholder. Counsel review is still recommended (OD-009).
+- `managed-7fd51e33` (people without a phone): **not signed off**. Rows 7 and 8 are closed, but row 4 applies to it too (found on the second look, 1 Jan 2027): it needs one more sentence and a new version. The proposed words are in `docs/compliance/consent-signoffs.txt`.
+- `privacy-ccac321e`, `family-0f3fc767`, `parental-a8bb4b97`: each needs a new version too. None holds a placeholder. Counsel review is still recommended (OD-009).
 - The apps use all five texts. Publish with `--kinds all`: without the managed and parental texts, nobody can add an adult without a phone or a child.
 - **Done (1 Jan):** the contact's name and email are set as the repository secrets `PRIVACY_CONTACT_NAME` and `PRIVACY_CONTACT_EMAIL` (`settings-check`, run 53126258304). Both apps show them on the Privacy page and in Your privacy (STORY-109), and a deploy or release without them fails. They are never typed into the repository.
 - **Then, on your own machine** (never CI), with the merged `main` checked out (run `git fetch origin` first: `--apply` refuses a `HEAD` that is not in `origin/main`) and Node 26. Use the same admin connection as in 13b:
