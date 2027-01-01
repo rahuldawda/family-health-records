@@ -34,10 +34,11 @@ export interface ExportPorts {
     documents(): Promise<Doc[]>;
     labValues(): Promise<Value[]>;
     activity(): Promise<Activity[]>;
-    /** Optional: a source without it has no cards (the file is an empty list). */
-    emergencyCards?(): Promise<CardRow[]>;
-    /** Optional: the history of corrections (change_history); a source without it has none. */
-    changeHistory?(): Promise<ChangeRow[]>;
+    // Every read is required here, so that no real source can leave one out: the file would say "none" for something that was never read. At run time `runExport` still takes a source
+    // without the next three, only for the fakes of older tests.
+    emergencyCards(): Promise<CardRow[]>;
+    /** The history of corrections (change_history). */
+    changeHistory(): Promise<ChangeRow[]>;
     /** The ids of the people whose consent is withdrawn and who wait for deletion. Asked for the family export only, which leaves them out (OD-049). It throws when that cannot be read, or not in full: never an empty list. */
     withdrawnProfiles(): Promise<string[]>;
     fileLink(documentId: string): Promise<string | null>;
@@ -110,7 +111,7 @@ export async function runExport(scope: ExportScope, ports: ExportPorts): Promise
 
   const [allProfiles, allDocs, allValues, allActivity, allCards, allChanges] = await reading(Promise.all([source.profiles(), source.documents(), source.labValues(), source.activity(), source.emergencyCards ? source.emergencyCards() : Promise.resolve([] as CardRow[]), source.changeHistory ? source.changeHistory() : Promise.resolve([] as ChangeRow[])]));
   // OD-049 (STORY-087 AC13): nobody whose consent is withdrawn is in a new family copy. Every list below goes through `inGroup`, so leaving the person out of `profiles` leaves out all that is theirs.
-  // Asked only when there is somebody it can be about: a person with a sign-in is never on that list. Only the source of an older test has no such read; the type asks every real one for it.
+  // Asked only when there is somebody it can be about: a person with a sign-in is never on that list.
   const withdrawnAmong = async (people: Profile[]): Promise<ReadonlySet<string>> =>
     new Set(scope === 'family' && people.some((p) => typeof p['account_id'] !== 'string') && typeof source.withdrawnProfiles === 'function' ? await source.withdrawnProfiles() : []);
   const family = allProfiles.filter((p) => p.group_id === me.groupId);

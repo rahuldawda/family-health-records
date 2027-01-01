@@ -121,6 +121,8 @@ export function createExportSource(o: BackendOptions, getToken: () => Promise<st
       },
       labValues: async () => (await rows('lab_values?select=*&order=id')) as never,
       activity: async () => (await rows('activity_log?select=*&order=at.desc,id')) as never,
+      /** The columns `runExport` writes and no others: not who made or saved the card. The database shows the cards of the profiles the account can read. */
+      emergencyCards: async () => (await rows('emergency_cards?select=profile_id,blood_group,allergies,conditions,medicines,contact_name,contact_relationship,contact_phone,contact_told_at,updated_at&order=profile_id')) as never,
       changeHistory: async () => (await rows('change_history?select=*&order=at.desc,id')) as never,
       /** `list-withdrawn-profiles` (STORY-101). An answer that cannot be read in full is a failed export, never "nobody is withdrawn" (OD-049). */
       async withdrawnProfiles(): Promise<string[]> {

@@ -30,6 +30,7 @@
     - **Given** the list of withdrawn people cannot be read, **then** the export fails with the existing message; nobody is included on a guess. It is read after the rows and again just before the file is finished: **given** someone in the file was withdrawn meanwhile, or the second read fails, **then** no file is made, and the owner tries again. A copy finished before a withdrawal stays as it is.
     - "Download my data" is unchanged and does not ask for the list.
     - *(integration: `packages/core/test/STORY-087.withdrawn-left-out.test.ts`; that both apps do it: `apps/web/test/STORY-087.withdrawn-left-out.test.tsx`, `apps/mobile/test/STORY-087.withdrawn-left-out.test.tsx`)*
+14. **The emergency cards are read from the server (criteria 1 and 7; team lead, 1 Jan 2027). Given** someone saved an emergency card, **then** the family copy holds the card of each person in it, and "Download my data" holds the person's own card only. A card that was saved and then cleared is listed with empty fields; with no card at all the file is an empty list. **Given** the cards cannot be read, **then** the export fails with the existing message; it never says that there is no card. *(integration, through the real source: `packages/core/test/STORY-087.export-emergency-cards.test.ts`; that both apps do it: the two app test files of criterion 13)*
 
 ## Edge cases
 - Empty: no documents: archive with account and profile only.
