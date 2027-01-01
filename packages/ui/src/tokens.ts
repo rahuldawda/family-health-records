@@ -218,28 +218,55 @@ export const color: { light: ColorScheme; dark: ColorScheme } = palettes.cool;
 
 export interface TypeStyle { size: number; lineHeight: number; weight: 400 | 500 | 700 }
 
-/** Standard scale (tokens.md 5.2). */
+/** Standard scale (tokens.md 5.2, STORY-129): the sizes of a regular app. `bodySmall` is for a whole sentence in small text, `caption` for a word, a date or a status. Nothing is smaller than `caption`. */
 export const type = {
-  body: { size: 18, lineHeight: 28, weight: 400 },
-  bodySmall: { size: 16, lineHeight: 24, weight: 400 },
-  label: { size: 17, lineHeight: 24, weight: 500 },
-  title: { size: 20, lineHeight: 28, weight: 700 },
-  titleLarge: { size: 26, lineHeight: 34, weight: 500 },
-  headline: { size: 32, lineHeight: 40, weight: 700 },
-  value: { size: 36, lineHeight: 44, weight: 700 },
-  hero: { size: 56, lineHeight: 60, weight: 700 },
+  body: { size: 15, lineHeight: 22, weight: 400 },
+  bodySmall: { size: 13, lineHeight: 18, weight: 400 },
+  caption: { size: 12, lineHeight: 16, weight: 400 },
+  label: { size: 13, lineHeight: 18, weight: 500 },
+  title: { size: 16, lineHeight: 22, weight: 700 },
+  titleLarge: { size: 18, lineHeight: 24, weight: 500 },
+  headline: { size: 22, lineHeight: 28, weight: 700 },
+  value: { size: 22, lineHeight: 28, weight: 700 },
+  hero: { size: 34, lineHeight: 40, weight: 700 },
 } as const satisfies Record<string, TypeStyle>;
 
 /** Calm Mode scale: one step larger throughout (REQ-027). */
 export const typeCalm = {
   body: { size: 22, lineHeight: 32, weight: 400 },
   bodySmall: { size: 20, lineHeight: 28, weight: 400 },
+  /** Calm has one small size. */
+  caption: { size: 20, lineHeight: 28, weight: 400 },
   label: { size: 20, lineHeight: 28, weight: 500 },
   title: { size: 26, lineHeight: 34, weight: 700 },
   titleLarge: { size: 30, lineHeight: 38, weight: 500 },
   headline: { size: 36, lineHeight: 44, weight: 700 },
   value: { size: 44, lineHeight: 52, weight: 700 },
   hero: { size: 64, lineHeight: 68, weight: 700 },
+} as const satisfies Record<string, TypeStyle>;
+
+/**
+ * For a person in Calm, the places that have no Calm size of their own. They drew the Standard scale as it was before STORY-129 and keep those numbers, because the owner wants Calm unchanged.
+ * Do not use it for anything new: new Calm work takes `typeCalm`. tokens.md 5.2, "Calm where it has no size of its own".
+ */
+export const typeInCalm = {
+  body: { size: 18, lineHeight: 28, weight: 400 },
+  bodySmall: { size: 16, lineHeight: 24, weight: 400 },
+  caption: { size: 16, lineHeight: 24, weight: 400 },
+  label: { size: 17, lineHeight: 24, weight: 500 },
+  title: { size: 20, lineHeight: 28, weight: 700 },
+  titleLarge: { size: 26, lineHeight: 34, weight: 500 },
+  headline: { size: 32, lineHeight: 40, weight: 700 },
+  value: { size: 36, lineHeight: 44, weight: 700 },
+  hero: { size: 56, lineHeight: 60, weight: 700 },
+} as const satisfies Record<keyof typeof type, TypeStyle>;
+
+/** The closer lines of the person pages and Trends in Calm, and (`typeInCalmClose`) of the parts of them without a Calm size. Kept as they were; Standard uses its ordinary sizes there. */
+export const typeCalmClose = { body: { size: 22, lineHeight: 30, weight: 400 } } as const satisfies Record<string, TypeStyle>;
+export const typeInCalmClose = {
+  body: { size: 18, lineHeight: 26, weight: 400 },
+  small: { size: 16, lineHeight: 22, weight: 400 },
+  title: { size: 22, lineHeight: 30, weight: 700 },
 } as const satisfies Record<string, TypeStyle>;
 
 /** Doctor Mode scale (REQ-016, REQ-017). */
@@ -262,11 +289,23 @@ export const size = {
   targetCalm: 64,
   /** A row in a list on the Calm Family pages (design contract STORY-110 3c). */
   rowCalm: 80,
-  /** Main button and input height in Standard mode, which includes every screen shown before a look is chosen (OD-023, tokens.md 6). */
-  targetMain: 56,
+  /** Main button and input height in Standard mode, which includes every screen shown before a look is chosen (OD-023, tokens.md 6; 56 before STORY-129). */
+  targetMain: 48,
+  /** A list row in Standard (72 with two lines before STORY-129). */
+  row: 56,
+  /** A tab of the bottom bar: an icon over a word. */
+  tab: 56,
   /** Minimum supported screen width. */
   minWidth: 360,
 } as const;
+
+/** Heights for a person in Calm where Calm has none of its own (see `typeInCalm`). */
+export const sizeInCalm = { targetMain: 56, row: 72 } as const;
+
+/** Vertical room that goes with the text size: above a screen's first line, and between its sections. */
+export const gap = { top: 20, section: 20 } as const;
+/** The same for a person in Calm: unchanged by STORY-129. */
+export const gapInCalm = { top: 32, section: 24 } as const;
 
 export const focus = { width: 3, offset: 2 } as const;
 
