@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
-import { AccessibilityInfo, Pressable, Text, TextInput, View } from 'react-native';
+import { AccessibilityInfo, Pressable, Text, TextInput, View, type TextStyle } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { BLOOD_GROUPS, LIST_MAX_ITEMS, addTyped, emptyCard, foldTyped, whySaveStopped, type SaveStop, type EmergencyCardErrors, type CardField, type EmergencyCardInput, type ListKey, type Typed } from '@fhr/core';
 import { disabledBox } from '../disabled-look.ts';
@@ -7,9 +7,15 @@ import { radius, size, space, type } from '@fhr/ui';
 import { useColors } from '../appearance.tsx';
 import { notePress, stillPress, swiped } from '../still-press.ts';
 import { ScrollOverField } from '../scroll-over-field.ts';
+import { useWordsRoom } from '../text-scale.tsx';
 
 /** The server's limits (security review of S5-B2): names and relationships 100 characters, a phone 20, 30 items to a list, each 200 characters. */
 export const EC_LIMITS = { text: 100, phone: 20, items: LIST_MAX_ITEMS, item: 200 } as const;
+
+/** An item of a list, beside its "Remove"; at large text "Remove" goes under it. */
+function ItemWords({ style, children }: { style: TextStyle; children: string }) {
+  return <Text style={[style, useWordsRoom(type.body.size * 8)]}>{children}</Text>;
+}
 
 export interface EditEmergencyCardProps {
   /** The saved card, or null when there is none. */
@@ -226,7 +232,7 @@ export function EditEmergencyCard(p: EditEmergencyCardProps) {
               {k.kind === 'medicine' ? <Text style={note}>{t('emergency.medicineHint')}</Text> : null}
               {d[k.key].map((item, n) => (
                 <View key={`${n}-${item}`} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <Text style={[body, { flexGrow: 1, flexShrink: 1, flexBasis: type.body.size * 8, minWidth: 0 }]}>{item}</Text>
+                  <ItemWords style={body}>{item}</ItemWords>
                   <Pressable testID={`ec-remove-${k.kind}-${n}`} accessibilityRole="button" accessibilityLabel={t('emergency.removeItem', { item })} style={small}
                     {...stillPress(() => { set({ [k.key]: d[k.key].filter((_, i) => i !== n) }); setUndo({ key: k.key, at: n, item }); })}>
                     <Text style={buttonText(false)}>{t('emergency.remove')}</Text>

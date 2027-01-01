@@ -10,6 +10,7 @@ import { useColors } from './appearance.tsx';
 import { KeyboardSafe } from './keyboard-safe.tsx';
 import { focusNode } from './upload/focus.ts';
 import { useLargeText } from './large-text.ts';
+import { useWordsRoom } from './text-scale.tsx';
 import { disabledBox } from './disabled-look.ts';
 import { useTitleCap } from './title-cap.ts';
 import { stillPress } from './still-press.ts';
@@ -315,9 +316,10 @@ export function Snackbar({ message, undoLabel, onUndo, onDismiss, testID, undoTe
   }, [message, durationMs]);
   // With Undo, at large text the words take the full width and Undo goes under them (design section 151).
   const wraps = !!(onUndo && undoLabel);
+  const room = useWordsRoom(type.body.size * 10);
   return (
     <View style={{ ...(inline ? { marginTop: space[2] } : { position: 'absolute', left: space[4], right: space[4], bottom: space[4] + lift }), flexDirection: 'row', flexWrap: wraps ? 'wrap' : 'nowrap', justifyContent: 'flex-end', alignItems: 'center', padding: space[3], borderRadius: radius.md, backgroundColor: c.surfaceContainerHigh }}>
-      <Text testID={testID} accessibilityLiveRegion="polite" style={[styles.body, styles.flex, wraps ? { flexBasis: type.body.size * 10 } : null, { color: c.onSurface, marginBottom: 0 }]}>{message}</Text>
+      <Text testID={testID} accessibilityLiveRegion="polite" style={[styles.body, wraps ? room : { flexGrow: 1, width: 0 }, { color: c.onSurface, marginBottom: 0 }]}>{message}</Text>
       {onUndo && undoLabel ? (
         <Pressable accessibilityRole="button" accessibilityLabel={undoLabel} testID={undoTestID ?? (testID ? `${testID}-undo` : undefined)} {...stillPress(onUndo)} style={{ minHeight: size.target, justifyContent: 'center', paddingHorizontal: space[3] }}>
           <Text style={[styles.buttonText, { color: c.primary }]}>{undoLabel}</Text>

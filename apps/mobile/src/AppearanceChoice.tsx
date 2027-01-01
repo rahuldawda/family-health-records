@@ -1,12 +1,13 @@
 // STORY-102 (Android): the Colours and Mode groups of "How the app looks" (docs/design/appearance.md section 2). A choice applies at once; there is
 // no Save for them. Each group is a radiogroup named by its heading; the whole row is the target.
-import { Pressable, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { ColourMode, PaletteChoice } from '@fhr/core';
 import { palettes, radius, space, type, typeCalm } from '@fhr/ui';
 import { useAppearance } from './appearance.tsx';
 import { useColors } from './kit.tsx';
 import { stillPress } from './still-press.ts';
+import { useWordsRoom } from './text-scale.tsx';
 
 /** A drawn sample of one palette in the mode now in effect: no words, no data, hidden from TalkBack. */
 function Preview({ palette, big }: { palette: PaletteChoice; big: boolean }) {
@@ -29,7 +30,8 @@ export function AppearanceGroups({ calm }: { calm: boolean }) {
   const { t } = useTranslation();
   const c = useColors();
   const a = useAppearance();
-  const { fontScale } = useWindowDimensions();
+  const words120 = useWordsRoom(120);
+  const mark = calm ? 28 : 24;
   const scale = calm ? typeCalm : type;
   const body = { fontSize: scale.body.size, lineHeight: scale.body.lineHeight };
   const small = { fontSize: scale.bodySmall.size, lineHeight: scale.bodySmall.lineHeight };
@@ -40,12 +42,14 @@ export function AppearanceGroups({ calm }: { calm: boolean }) {
       // the preview moves under the words when the text is large
       style={{ minHeight: calm ? 72 : 56, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', paddingVertical: space[3], borderTopWidth: first ? 0 : 1, borderTopColor: c.outlineVariant }}
     >
-      <View importantForAccessibility="no" style={{ width: calm ? 28 : 24, height: calm ? 28 : 24, marginRight: space[3], borderRadius: radius.full, borderWidth: 2, borderColor: on ? c.primary : c.outline, alignItems: 'center', justifyContent: 'center' }}>
-        {on ? <View style={{ width: calm ? 14 : 12, height: calm ? 14 : 12, borderRadius: radius.full, backgroundColor: c.primary }} /> : null}
-      </View>
-      <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 120 * fontScale }}>
-        <Text style={{ color: c.onSurface, ...body }}>{words}</Text>
-        {on ? <Text testID={`appearance-selected-${value}`} importantForAccessibility="no" accessibilityElementsHidden style={{ color: c.primary, ...body, fontWeight: '700' }}>{t('appearance.selected')}</Text> : null}
+      <View style={{ ...words120, width: words120.width + mark + space[3], flexDirection: 'row', alignItems: 'center' }}>
+        <View importantForAccessibility="no" style={{ width: mark, height: mark, marginRight: space[3], borderRadius: radius.full, borderWidth: 2, borderColor: on ? c.primary : c.outline, alignItems: 'center', justifyContent: 'center' }}>
+          {on ? <View style={{ width: calm ? 14 : 12, height: calm ? 14 : 12, borderRadius: radius.full, backgroundColor: c.primary }} /> : null}
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={{ color: c.onSurface, ...body }}>{words}</Text>
+          {on ? <Text testID={`appearance-selected-${value}`} importantForAccessibility="no" accessibilityElementsHidden style={{ color: c.primary, ...body, fontWeight: '700' }}>{t('appearance.selected')}</Text> : null}
+        </View>
       </View>
       {preview ? <Preview palette={preview} big={calm} /> : null}
     </Pressable>

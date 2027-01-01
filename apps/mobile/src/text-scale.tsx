@@ -20,3 +20,11 @@ export function useWordCut(text: string) {
   if (mine && scale > mine.scale) setCut({ text, scale });
   return { cut: !!mine && scale >= mine.scale, onTextLayout: (e: TextLayoutEvent) => { if (wordSplit(e.nativeEvent.lines)) setCut({ text, scale }); } };
 }
+
+/**
+ * For words with a button or a picture beside them in a row that wraps: they take at least `points` of text width, so at large text what stands beside them goes under them and the words are not squeezed until one is cut in two.
+ * A width and neither `flexBasis` nor `flexShrink`: React Native's layout ignores the basis of the only child that grows and shrinks, and keeps an old one when the text size changes (see the tab bar in kit.tsx).
+ */
+export function useWordsRoom(points: number) {
+  return { flexGrow: 1, width: points * useContext(TextScale), maxWidth: '100%' } as const;
+}
