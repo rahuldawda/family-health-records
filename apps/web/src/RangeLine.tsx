@@ -1,40 +1,70 @@
-import { rangeLineLayout, type RangeLineRow } from '@fhr/core';
-import { useWidth } from './trends/useSize.ts';
+import { useEffect, useRef, useState } from 'react';
+import { RANGE_LINE_SIZES, hasRangeLine, rangeLineLayout, rangeLineLimits, rangeLineShapes, type RangeLineRow, type RangeLineSize } from '@fhr/core';
+import { type, typeCalm } from '@fhr/ui';
 
-export type RangeLineProps = RangeLineRow & { unverified?: boolean; look?: 'standard' | 'calm'; width?: number; testId?: string };
+/** `standard` is a card on its own, `table` a row of 28 px with the range text beside the bar, `calm` Calm at every width. */
+export type RangeLineLook = 'standard' | 'calm' | 'table';
+export type RangeLineProps = RangeLineRow & { unverified?: boolean; look?: RangeLineLook; width?: number; testId?: string };
 
-const SIZE = { standard: { height: 24, segment: 12, marker: 20 }, calm: { height: 32, segment: 16, marker: 24 } } as const;
-/** How far an open segment runs past the svg's edge, so that side has no edge line (the svg clips it). */
-const OVER = 4;
+const SIZE: Record<RangeLineLook, RangeLineSize> = { standard: 'card', calm: 'calm', table: 'table' };
 
 /**
- * A value against its own report's range (STORY-107, tokens.md 4.3). It adds nothing the words do not say, so it is hidden from screen readers and is not a target.
- * Core decides whether there is a line and where the marker sits; nothing is drawn when it says no.
+ * A value against its own report's range (STORY-130, tokens.md 4.3). It adds nothing the words do not say, so it is hidden from screen readers and is not a target.
+ * Core decides whether there is a bar, where everything stands and how it is drawn; nothing is drawn when it says no.
  */
 export function RangeLine(p: RangeLineProps) {
-  return rangeLineLayout(p, p.width ?? 320, SIZE[p.look ?? 'standard'].marker) ? <Line {...p} /> : null;
+  return hasRangeLine(p) ? <Line {...p} /> : null;
 }
 
 function Line(p: RangeLineProps) {
-  const [ref, measured] = useWidth<SVGSVGElement & HTMLElement>(p.width ?? 320);
   const look = p.look ?? 'standard';
-  const { height, segment, marker } = SIZE[look];
-  const at = rangeLineLayout(p, measured, marker)!;
-  const mid = height / 2;
-  const half = marker / 2;
-  const tall = half * 0.866;
-  const x = at.markerX;
-  const from = at.openStart ? -OVER : at.segmentStart;
-  const to = at.openEnd ? measured + OVER : at.segmentEnd;
+  const size = SIZE[look];
+  const [ref, width, fontSize] = useBox(p.width ?? 320, (look === 'calm' ? typeCalm : type).bodySmall.size);
+  const { height } = RANGE_LINE_SIZES[size];
+  // null only where there is no room for a bar: the box stays, so that it is measured again
+  const at = rangeLineLayout(p, width, size);
+  const shapes = at ? rangeLineShapes(at, width, size, p.status, p.unverified) : null;
+  const limits = at && look !== 'table' ? rangeLineLimits(p, at, width, fontSize) : [];
   const id = (part: string) => (p.testId ? `${p.testId}-${part}` : undefined);
-  const mark = { className: `range-line__marker range-line__marker--${p.status}`, 'data-testid': id('marker'), 'data-hollow': p.unverified ? 'true' : undefined };
   return (
-    <svg ref={ref} className={`range-line range-line--${look}`} data-testid={p.testId} width="100%" height={height} aria-hidden="true" focusable="false">
-      <path className="range-line__track" data-testid={id('track')} d={`M0 ${mid}H${measured}`} />
-      <rect className="range-line__segment" data-testid={id('segment')} x={from} y={mid - segment / 2} width={Math.max(0, to - from)} height={segment} />
-      {p.status === 'in_range'
-        ? <circle {...mark} data-shape="circle" cx={x} cy={mid} r={half} />
-        : <path {...mark} data-shape={p.status === 'high' ? 'triangle-up' : 'triangle-down'} d={p.status === 'high' ? `M${x} ${mid - tall}L${x + half} ${mid + tall}H${x - half}Z` : `M${x - half} ${mid - tall}H${x + half}L${x} ${mid + tall}Z`} />}
-    </svg>
+    <span ref={ref} className={`range-line range-line--${look}`} aria-hidden="true">
+      {at && shapes ? (
+        <svg className="range-line__bar" data-testid={p.testId} width="100%" height={height} aria-hidden="true" focusable="false">
+          <path className="range-line__track" data-testid={id('track')} d={shapes.track} />
+          <path className="range-line__segment" data-testid={id('segment')} d={shapes.segment} />
+          <path
+            className={`range-line__marker range-line__marker--${p.status}`} data-testid={id('marker')} data-hollow={p.unverified ? 'true' : undefined}
+            data-shape={p.status === 'high' ? 'triangle-up' : p.status === 'low' ? 'triangle-down' : 'upright'} d={shapes.marker} strokeWidth={shapes.markerLine}
+          />
+          {shapes.arrow ? <path className={`range-line__arrow range-line__arrow--${p.status}`} data-testid={id('beyond')} d={shapes.arrow} strokeWidth={shapes.arrowLine} /> : null}
+        </svg>
+      ) : null}
+      {limits.length > 0 ? (
+        <svg className="range-line__limits" data-testid={id('limits')} width="100%" aria-hidden="true" focusable="false">
+          {limits.map((l) => <text key={l.side} data-testid={id(`limit-${l.side}`)} x={l.x} y="0.95em" textAnchor="middle">{l.text}</text>)}
+        </svg>
+      ) : null}
+    </span>
   );
+}
+
+/** The box's width and text size, measured again when either changes (the box's own height follows its text size, so a change of the text size alone is seen too). */
+function useBox(width: number, fontSize: number) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [box, setBox] = useState({ width, fontSize });
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const read = () => {
+      const w = Math.floor(el.getBoundingClientRect().width);
+      const f = parseFloat(getComputedStyle(el).fontSize);
+      if (w > 0) setBox((b) => (b.width === w && b.fontSize === f ? b : { width: w, fontSize: f || b.fontSize }));
+    };
+    read();
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(read);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return [ref, box.width, box.fontSize] as const;
 }

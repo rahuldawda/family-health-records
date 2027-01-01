@@ -1,48 +1,53 @@
 import { useState } from 'react';
-import { View } from 'react-native';
-import { Circle, Path, Rect, Svg } from 'react-native-svg';
-import { rangeLineLayout, type RangeLineRow } from '@fhr/core';
+import { Text, View } from 'react-native';
+import { Path, Svg } from 'react-native-svg';
+import { RANGE_LINE_SIZES, hasRangeLine, rangeLineLayout, rangeLineLimits, rangeLineShapes, type RangeLineRow } from '@fhr/core';
+import { type, typeCalm } from '@fhr/ui';
 import { useColors } from './kit.tsx';
+import { useTextScale } from './text-scale.tsx';
 
 export type RangeLineProps = RangeLineRow & { unverified?: boolean; look?: 'standard' | 'calm'; width?: number; testId?: string };
 
-const SIZE = { standard: { height: 24, segment: 12, edge: 1.5, marker: 20, track: 2 }, calm: { height: 32, segment: 16, edge: 2, marker: 24, track: 3 } } as const;
 const STATUS = { high: 'statusHigh', low: 'statusLow', in_range: 'statusInRange' } as const;
-/** How far an open segment runs past the edge, so that side has no edge line (the drawing is clipped there). */
-const OVER = 4;
 
 /**
- * A value against its own report's range (STORY-107, tokens.md 4.3). It adds nothing the words do not say, so TalkBack skips it and it is not a target.
- * Core decides whether there is a line and where the marker sits; nothing is drawn when it says no.
+ * A value against its own report's range (STORY-130, tokens.md 4.3). It adds nothing the words do not say, so TalkBack skips it and it is not a target.
+ * Core decides whether there is a bar, where everything stands and how it is drawn; nothing is drawn when it says no.
  */
 export function RangeLine(p: RangeLineProps) {
   const c = useColors();
-  const [measured, setMeasured] = useState(p.width ?? 320);
-  const size = SIZE[p.look ?? 'standard'];
-  const at = rangeLineLayout(p, measured, size.marker);
-  if (!at) return null;
-  const { height, segment, marker } = size;
-  const mid = height / 2;
-  const half = marker / 2;
-  const tall = half * 0.866;
-  const x = at.markerX;
-  const from = at.openStart ? -OVER : at.segmentStart;
-  const to = at.openEnd ? measured + OVER : at.segmentEnd;
+  const textScale = useTextScale();
+  const [width, setWidth] = useState(p.width ?? 320);
+  if (!hasRangeLine(p)) return null;
+  const size = p.look === 'calm' ? 'calm' : 'card';
+  const text = (p.look === 'calm' ? typeCalm : type).bodySmall;
+  const { height, track } = RANGE_LINE_SIZES[size];
+  // null only where there is no room for a bar: the box stays, so that it is measured again
+  const at = rangeLineLayout(p, width, size);
+  const shapes = at ? rangeLineShapes(at, width, size, p.status, p.unverified) : null;
+  const limits = at ? rangeLineLimits(p, at, width, text.size * textScale) : [];
   const id = (part: string) => (p.testId ? `${p.testId}-${part}` : undefined);
   const colour = c[STATUS[p.status as keyof typeof STATUS]];
-  const mark = { testID: id('marker'), fill: p.unverified ? c.surfaceContainer : colour, stroke: p.unverified ? colour : c.surfaceContainer, strokeWidth: p.unverified ? 2.5 : 2 };
   return (
     <View
-      importantForAccessibility="no-hide-descendants" accessibilityElementsHidden pointerEvents="none" style={{ alignSelf: 'stretch', height }}
-      onLayout={(e) => { const w = Math.floor(e.nativeEvent.layout.width); if (w > 0) setMeasured(w); }}
+      importantForAccessibility="no-hide-descendants" accessibilityElementsHidden pointerEvents="none" style={{ alignSelf: 'stretch' }}
+      onLayout={(e) => { const w = Math.floor(e.nativeEvent.layout.width); if (w > 0) setWidth(w); }}
     >
-      <Svg testID={p.testId} width="100%" height={height} importantForAccessibility="no-hide-descendants">
-        <Path testID={id('track')} d={`M0 ${mid}H${measured}`} stroke={c.outline} strokeWidth={size.track} fill="none" />
-        <Rect testID={id('segment')} x={from} y={mid - segment / 2} width={Math.max(0, to - from)} height={segment} fill={c.chartBandFill} stroke={c.outline} strokeWidth={size.edge} />
-        {p.status === 'in_range'
-          ? <Circle {...mark} cx={x} cy={mid} r={half} />
-          : <Path {...mark} d={p.status === 'high' ? `M${x} ${mid - tall}L${x + half} ${mid + tall}H${x - half}Z` : `M${x - half} ${mid - tall}H${x + half}L${x} ${mid + tall}Z`} />}
-      </Svg>
+      {shapes ? (
+        <Svg testID={p.testId} width="100%" height={height} importantForAccessibility="no-hide-descendants">
+          <Path testID={id('track')} d={shapes.track} stroke={c.outline} strokeWidth={track} fill="none" />
+          <Path testID={id('segment')} d={shapes.segment} fill={c.chartBandFill} stroke={c.outline} strokeWidth={track} />
+          <Path testID={id('marker')} d={shapes.marker} fill={p.unverified ? c.surfaceContainer : colour} stroke={p.unverified ? colour : c.surfaceContainer} strokeWidth={shapes.markerLine} />
+          {shapes.arrow ? <Path testID={id('beyond')} d={shapes.arrow} fill="none" stroke={colour} strokeWidth={shapes.arrowLine} /> : null}
+        </Svg>
+      ) : null}
+      {limits.length > 0 ? (
+        <View testID={id('limits')} style={{ height: text.lineHeight * textScale }}>
+          {limits.map((l) => (
+            <Text key={l.side} testID={id(`limit-${l.side}`)} numberOfLines={1} style={{ position: 'absolute', left: l.x - l.width / 2, width: l.width, textAlign: 'center', color: c.onSurfaceVariant, fontSize: text.size, lineHeight: text.lineHeight, fontVariant: ['tabular-nums'] }}>{l.text}</Text>
+          ))}
+        </View>
+      ) : null}
     </View>
   );
 }

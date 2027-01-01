@@ -7,6 +7,7 @@
     "unverified": "Unverified",
     "sourceDeleted": "Source deleted",
     "unclear": "Can't tell if High or Low",
+    "barNote": "The shaded part is the range on that report. A double arrow means further out than the bar can show. The bar does not show how serious a result is, and bars of different tests or reports cannot be compared.",
     "label": {
       "range": "{{head}}, report range {{low}} to {{high}}",
       "under": "{{head}}, report range under {{high}}",

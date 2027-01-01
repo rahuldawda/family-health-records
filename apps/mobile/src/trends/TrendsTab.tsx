@@ -1,9 +1,8 @@
 import { Text, TextInput, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { keepSign, cardForRow, dayMonthYear, isSigned, lineRowOf, markerName, rangeLine, rowsById, presetsWithResults, signedOf, spokenSigned, testGroups, unitWords, type ChartRow, type PresetKey, type Series, type TestEntry } from '@fhr/core';
+import { keepSign, cardForRow, dayMonthYear, isSigned, markerName, rangeLine, rowsById, presetsWithResults, signedOf, spokenSigned, testGroups, unitWords, type ChartRow, type PresetKey, type Series, type TestEntry } from '@fhr/core';
 import { radius, space } from '@fhr/ui';
 import { AddReportFab } from '../home/AddReportFab.tsx';
-import { RangeLine } from '../RangeLine.tsx';
 import { RangeStatus, StatusChip } from '../RangeStatus.tsx';
 import { useTextEnv } from '../summary/SummaryCard.tsx';
 import { Body, Button, Group, Heading, NavRow, useColors, useScale } from '../kit.tsx';
@@ -21,7 +20,7 @@ export interface WaitingInfo { count: number; by: string | null; canConfirm: boo
 
 export interface TrendsTabProps {
   calm: boolean; series: Series[];
-  /** The chart rows behind the series: each test's range words and line come from its newest one. */
+  /** The chart rows behind the series: each test's range words come from its newest one. */
   rows?: ChartRow[];
   query: string; onQuery: (q: string) => void; onOpenTest: (code: string) => void; onOpenPreset: (key: PresetKey) => void; onMore: () => void;
   waiting?: WaitingInfo; emptyKind: 'none' | 'read' | 'not_shown'; addReport?: TrendsAddReport;
@@ -40,7 +39,6 @@ function Row({ e, calm, row, onOpen, focusRef }: { e: TestEntry; calm: boolean; 
   const words = usePointWords();
   const env = useTextEnv();
   const card = row ? cardForRow(row) : null;
-  const rangeRow = card ? lineRowOf(card) : null;
   const range = card ? keepSign(rangeLine(card, env) ?? '') || null : null;
   const size = calm ? 'calm' : 'standard';
   // a sign is said in words
@@ -55,7 +53,6 @@ function Row({ e, calm, row, onOpen, focusRef }: { e: TestEntry; calm: boolean; 
       {e.verified
         ? <RangeStatus none={!!e.unread} state={e.status} size={size} testId={`trends-row-status-${e.code}`} sourceDeleted={e.latest.sourceDeleted} />
         : <View testID={`trends-row-status-${e.code}`} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}><RangeStatus none={!!e.unread} state={e.status} size={size} testId={`trends-row-pill-${e.code}`} sourceDeleted={e.latest.sourceDeleted} /><StatusChip kind="unverified" size={size} testId={`trends-row-${e.code}`} /></View>}
-      {rangeRow ? <RangeLine {...rangeRow} unverified={!e.verified} look={size} testId={`trends-row-rangeline-${e.code}`} /> : null}
       {range !== null ? <Text testID={`trends-row-range-${e.code}`} style={line}>{range}</Text> : null}
       <Text testID={`trends-row-count-${e.code}`} style={dim}>{t('trends.row.count', { count: e.count })}</Text>
       <Text testID={`trends-row-last-${e.code}`} style={dim}>{t('trends.row.last', { date: dayMonthYear(e.lastDate) })}</Text>

@@ -143,4 +143,3 @@ Takes over the colours, the themes, the card's surface and the status marks. Its
 ## 10. Open
 - A real phone, 200% text on a device, screen readers, Google's rules for its button: not checked.
 - More than one line in a chart: the look has no colours for lines 2 to 8, so they keep the ones they had.
-- Section 4 says "No bar while a value waits" and section 5 "Unverified: no bar"; section 9 draws an unverified result with a hollow mark and a bar. To be settled by the designer.

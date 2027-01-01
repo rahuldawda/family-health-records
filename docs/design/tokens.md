@@ -272,68 +272,90 @@ Accessibility alternative (required): every chart has a "Show as list" button th
 as a table (date, value, unit, status word). Screen readers read the table, not the canvas. A one-line
 text summary sits above the chart, e.g. "LDL: 6 results, latest 142 mg/dL, High".
 
-### 4.3 Range line (new)
+### 4.3 Range bar
 
-A small picture of one value against **that report's own range**. It says which side of the range the value is
-on, never how far. It adds no advice and nothing the text does not already say. Clinical sign-off: given on
-22 Dec 2026 with the four rules marked (C1) to (C4) below (relayed by the team lead).
+Second version, 1 Jan 2027 (STORY-130, owner decision OD-059). It replaces rule C1 ("one fixed place outside the range").
 
-Where the line is: Home value rows, TR-1 test rows, VR-2 "Read as" block, DF-3 value rows. Not in Doctor Mode, print, the
-emergency card, the upload review (v1) or the TR-2 chart (the chart already shows the range). No line for
-"Can't tell if High or Low" or for any result printed with "<" or ">".
+A small picture of one value against **that report's own range**. It says where in the range the value is, and how far
+outside it, up to one range width. It adds no advice, and it never says how serious a result is: that differs from test
+to test and no source gives it. Clinical conditions: `docs/clinical/range-bar.md` (1 Jan 2027). C2, C3 and C4 below stay
+from the sign-off of 22 Dec 2026.
 
-**What a value row holds** (a line never shows without the range text):
+Where the bar is: Home value rows and the values of a report (DF-3). Not in the Trends list or the TR-2 chart (the chart
+shows the range), on any check screen (VR-2, the upload review: the person must compare the number with the paper), in
+Doctor Mode, in print or on the emergency card. No bar for a value that waits for a person.
 
-| Row | Status pill | Range line | Range text | Change since last time |
+**What a value row holds** (a bar never shows without the range text):
+
+| Row | Status pill | Range bar | Range text | Change since last time |
 |---|---|---|---|---|
 | Home | yes | yes | yes | yes |
-| TR-1 test row | yes | yes | yes | no |
-| VR-2 "Read as" | yes | yes | yes | no |
 | DF-3 report values | yes | yes | yes | no |
+| TR-1 test row | yes | no | yes | no |
+| VR-2 "Read as" | yes | no | yes | no |
 
-| Part | Standard | Calm | Colour |
-|---|---|---|---|
-| Height of the whole line | 24 | 32 | |
-| Track | 2 dp, full width of the row | 3 dp | outline, always (C4) |
-| Range segment | 12 dp high, 1.5 dp edge | 16 dp, 2 dp | chartBandFill with outline edge, always (C4) |
-| Marker (width) | 20 dp: circle in range, triangle up High, triangle down Low | 24 dp | status fg with a 2 dp surfaceContainer ring |
+**Sizes** in px or dp. One table in code: `RANGE_LINE_SIZES` in `packages/core/src/insights/range-line.ts`.
 
-- **(C4)** Track and segment are neutral. Status colour is on the marker only. No coloured zones.
-- Unverified: the shape and colour of its range state, drawn hollow (2.5 dp outline).
+| Part | Table row (28 high) | Card (phone website, Android) | Calm | Colour |
+|---|---|---|---|---|
+| Height | 18 | 24 | 28 | |
+| Band (the range) | 10 high | 14 | 18 | chartBandFill, edge outline, always (C4) |
+| Track and band edge | 1.5 | 2 | 3 | outline, always (C4) |
+| Mark in range, upright (`mi`) | 4 x 16 | 6 x 24 | 8 x 28 | status fg |
+| Mark outside, triangle up High, triangle down Low (`mo`) | 10 | 16 | 20 | status fg |
+| Gap between band and triangle (`g`) | 2 | 3 | 4 | |
+| Room for the double arrow (`e`) | 11 | 18 | 22 | the mark's colour |
+| Track beside the band: value in range (`side`) / on the side not in use (`rest`) | - | 40 / 16 | 40 / 16 | |
+
+- **(C4)** Track and band are neutral. Status colour is on the mark and its double arrow only. No coloured zones.
+- The mark has a 1 dp surfaceContainer ring, so it stands out on the band's edge.
+- **No middle line:** it reads as a target, and the middle of a range is not the best value.
+- Accepted by the app and not by a person ("Unverified"): the same shape and place, drawn hollow.
 - Source deleted: drawn as its range state, with no badge; the row's pill carries the words.
+- **Limits:** on cards and in Calm the two limits stand under the band's ends (`type.bodySmall`, Calm
+  `type.calm.bodySmall`, onSurfaceVariant). If they would come within 8 of each other, neither shows. In a table the
+  range text stands beside the bar.
+- **Said once per page** that has a bar (`status.barNote`): "The shaded part is the range on that report. A double arrow
+  means further out than the bar can show. The bar does not show how serious a result is, and bars of different tests or
+  reports cannot be compared."
 
-**Positions** (one pure function in `packages/core`, used by both apps). `W` is the line's width, `m` the marker width.
-- Two limits, `low < high`: the segment is fixed, from `x = 40` to `x = W - 40`. Inside the range (limits
-  included) the marker is linear: `40 + (value - low) / (high - low) x (W - 80)`.
-- **(C1) Outside the range the marker has ONE fixed place** on that side: its centre `m / 2 + 4` beyond the
-  segment end (below `low`: `x = 40 - m/2 - 4`; above `high`: `x = W - 40 + m/2 + 4`). Just outside, far
-  outside and a unit slip all look the same. The picture never says how far.
-- Upper limit only ("Under 200"): the limit is at `x = W - 40`; the segment runs from the left end with NO left
-  edge. At or below the limit: `x = (W - 40) - (limit - value) / |limit| x (W - 40 - m/2)`, not less than `m/2`.
-  Above: the fixed place beyond the limit.
-- Lower limit only ("Above 40"): mirrored. The limit is at `x = 40`, segment open on the right. At or above:
-  `x = 40 + (value - limit) / |limit| x (W - 40 - m/2)`, not more than `W - m/2`. Below: the fixed place.
+**Places** (one pure function in `packages/core`, used by both apps). `W` is the bar's width. `unit` is the range width
+`high - low`, or the limit itself when there is only one. `go` stands for one unit and is the same inside and outside.
+- **Tables:** the band is always in the same place, so rows compare down the page.
+  `go = (W - 2e - 2g - mi - 2mo) / 3`, `bandStart = e + mo + go + g`, `bandEnd = bandStart + go + mi`; lower limit only:
+  `bandEnd = W - e`.
+- **Cards and Calm:** each stands alone, so the room goes to the side in use.
+  - In range: `bandStart = side`, `bandEnd = W - side`, `go = band - mi`. Upper limit only: `bandStart = 0`. Lower limit
+    only: `bandEnd = W`, `go = (band - mi) / 2`.
+  - High: `go = (W - rest - mi - g - mo - e) / 2`, `bandStart = rest`, `bandEnd = rest + go + mi`; no lower limit:
+    `rest = 0`. Low: the same, mirrored.
+- **In range:** `x = bandStart + mi/2 + (value - low) / unit x go`, never past `bandEnd - mi/2`. Upper limit only: 0 takes
+  the place of `low`, and the mark never goes left of `bandStart + mi/2`. The mark is always whole inside the band.
+- **Outside:** `t` is the distance from the limit divided by `unit`; the mark's centre is `g + mo/2 + min(t, 1) x go`
+  beyond the band.
+- **`t > 1`:** the mark stays at the end and a double arrow stands beyond it. This is a drawing limit, the same for every
+  test. It never changes colour, size or words with distance.
+- A side without a limit has no track and no band edge.
 
-Draw **no line** (the words "Range on report ..." or "No range on report" still show) when any of these holds:
+Draw **no bar** (the range text still shows) when any of these holds:
 - **(C2)** the report row does not have exactly one printed range: none, or several (tiers such as Desirable,
-  Borderline, High; ranges by sex or age);
-- the value or a limit is not a plain number ("<0.5", "Positive");
-- two limits with `low >= high`, or a single limit of 0;
+  Borderline, High; ranges by sex or age), or a range with words round it ("70 - 100 (Fasting)");
+- the value or a limit is not a plain number ("<0.5", "Positive"). Thousands commas are fine ("6,800", "2,45,000");
+- two limits with `low >= high`, or a single limit that is 0 or negative;
 - **(C3)** value and range are not in the same unit. Both as printed, or both converted by the same rule; never
-  one of each, and a bound is never rounded;
-- the status is No range;
-- the status and the position disagree. The position is below (`value < low`), inside (limits included) or
-  above (`value > high`), and it must match Low, In range or High respectively. When a range has only one limit,
-  the missing side counts as open: with only an upper limit, every value up to and including it is inside; with
-  only a lower limit, every value from it up is inside.
+  one of each, and a bound is never rounded. A range that may be in another scale is stored without limits, so it has none;
+- the value waits for a person, or the status is No range or Can't tell;
+- the printed H or L, or the status, disagrees with the printed numbers. A strict "< 200" with 200 is High: the mark
+  stands right at the limit, outside the band;
+- `go` would be under 30: there is no room to tell places apart (a table bar narrower than 140).
 
 The picture must never contradict the word.
 
-Golden tests in `packages/core`, before C6: both limits and one limit; exactly on each limit; just outside and far
-outside giving the same x; each "no line" case above; unverified and source deleted.
+Tests in `packages/core/test/STORY-130.range-bar.test.ts`: 15 number examples, and 30,000 generated rows for which the
+mark keeps its side, stays in the bar, and a higher value never stands further left.
 
-Accessibility: hidden from screen readers (the row label already reads value, status and range). Not touchable:
-the row is the target. Fixed height; it does not scale with font size.
+Accessibility: hidden from screen readers, the limits too (the row label already reads value, status and range). Not
+touchable: the row is the target. The bar's height does not follow the text size; the limits do.
 
 ## 5. Typography
 

@@ -713,20 +713,30 @@ a.summary-card { cursor: pointer; }
 .summary--calm .summary-name { font-size: clamp(var(--type-calm-body-size), (100cqi - 17rem) * 999, var(--type-calm-title-size)); line-height: clamp(var(--type-calm-body-line), (100cqi - 17rem) * 999, var(--type-calm-title-line)); }
 @media (forced-colors: active) { .summary-card, .summary-state, .summary-waiting { border: 1px solid CanvasText; } }
 /* STORY-107 range line (tokens.md 4.3): track and segment neutral, status colour on the marker only; a fixed height, never scaled with the text; not printed. */
-.range-line { display: block; align-self: stretch; width: 100%; }
+.range-line { display: block; align-self: stretch; width: 100%; font-size: var(--type-body-small-size); line-height: var(--type-body-small-line); }
+.range-line--calm { font-size: var(--type-calm-body-small-size); line-height: var(--type-calm-body-small-line); }
+.range-line__bar, .range-line__limits { display: block; }
+.range-line__limits { height: 1.25em; fill: var(--color-on-surface-variant); font-variant-numeric: tabular-nums; }
 .range-line__track { fill: none; stroke: var(--color-outline); stroke-width: 2px; }
 .range-line--calm .range-line__track { stroke-width: 3px; }
-.range-line__segment { fill: var(--color-chart-band-fill); stroke: var(--color-outline); stroke-width: 1.5px; }
-.range-line--calm .range-line__segment { stroke-width: 2px; }
-.range-line__marker { stroke: var(--color-surface-container); stroke-width: 2px; }
+.range-line--table .range-line__track { stroke-width: 1.5px; }
+.range-line__segment { fill: var(--color-chart-band-fill); stroke: var(--color-outline); stroke-width: 2px; }
+.range-line--calm .range-line__segment { stroke-width: 3px; }
+.range-line--table .range-line__segment { stroke-width: 1.5px; }
+.range-line__marker { stroke: var(--color-surface-container); }
 .range-line__marker--high { fill: var(--color-status-high); }
 .range-line__marker--low { fill: var(--color-status-low); }
 .range-line__marker--in_range { fill: var(--color-status-in-range); }
-.range-line__marker--high[data-hollow] { fill: var(--color-surface-container); stroke: var(--color-status-high); stroke-width: 2.5px; }
-.range-line__marker--low[data-hollow] { fill: var(--color-surface-container); stroke: var(--color-status-low); stroke-width: 2.5px; }
-.range-line__marker--in_range[data-hollow] { fill: var(--color-surface-container); stroke: var(--color-status-in-range); stroke-width: 2.5px; }
-@media print { .range-line { display: none; } }
-@media (forced-colors: active) { .range-line__track, .range-line__segment, .range-line__marker { stroke: CanvasText; } }
+.range-line__marker--high[data-hollow] { fill: var(--color-surface-container); stroke: var(--color-status-high); }
+.range-line__marker--low[data-hollow] { fill: var(--color-surface-container); stroke: var(--color-status-low); }
+.range-line__marker--in_range[data-hollow] { fill: var(--color-surface-container); stroke: var(--color-status-in-range); }
+.range-line__arrow { fill: none; }
+.range-line__arrow--high { stroke: var(--color-status-high); }
+.range-line__arrow--low { stroke: var(--color-status-low); }
+.range-line-note { margin: 0; color: var(--color-on-surface-variant); font-size: var(--type-body-small-size); line-height: var(--type-body-small-line); }
+html[data-ui-mode='calm'] .range-line-note { font-size: var(--type-calm-body-small-size); line-height: var(--type-calm-body-small-line); }
+@media print { .range-line, .range-line-note { display: none; } }
+@media (forced-colors: active) { .range-line__track, .range-line__segment, .range-line__marker, .range-line__arrow { stroke: CanvasText; } .range-line__limits { fill: CanvasText; } }
 /* S5-B8 Home widths (contract section 2): from 768 the summary needs room for two columns of cards; from 1280 Home is two columns, regions 1 to 4 on the left and the rest beside them. DOM order is unchanged. */
 /* STORY-120: the results sit in `.home-results`, which takes no box (so they are items of the page's own layout), but selectors still see it. The wider layout hangs on that wrapper,
    which is there from the first drawing, so nothing moves when the people or the summary arrive. */
