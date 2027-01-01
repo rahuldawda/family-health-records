@@ -26,6 +26,9 @@ for (const look of LOOKS) {
       const wide = (await page.locator('.sidebar').boundingBox())!.width;
       expect(wide, 'no wider than before (9rem, Calm 14rem)').toBeLessThan(look === 'calm' ? 224 : 144);
       await expect(toggle).toHaveText('Hide words');
+      const starts = await page.locator('.sidebar [data-word]').evaluateAll((words) => words.map((w) => { const r = document.createRange(); r.selectNodeContents(w.firstChild!); return r.getBoundingClientRect().left; }));
+      expect(starts.length).toBeGreaterThanOrEqual(3);
+      expect(Math.max(...starts) - Math.min(...starts), 'the words start below each other').toBeLessThan(1);
       await expectNoAxeViolations(page, `${look} sidebar with words`);
       await toggle.focus(); await page.keyboard.press('Enter');
       await expect(small(page)).toHaveCount(1);
