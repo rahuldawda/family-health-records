@@ -151,14 +151,16 @@ dd { margin-inline-start: 0; }
 .btn-back::before { content: '\2190\00a0' / ''; }
 /* an outlined "Back" (it has a border) keeps off the title below it (tokens 6.0) */
 .btn-outlined.btn-back { margin-bottom: var(--space-3); }
+/* The words of "Back" start where the title under it starts. */
+.btn-text.btn-back { padding-inline-start: 0; border-inline-start-width: 0; }
 .row-info::before { content: '\2139\0020' / ''; }
 .row-download::before { content: '\2193\0020' / ''; }
 /* The arrow is part of the line, not a column beside it, so a long word gets the whole row. */
 .row.row-download, .row.row-info { display: block; position: relative; align-content: center; padding-inline-end: var(--space-7); }
-.row-download .row-chevron, .row-info .row-chevron { position: absolute; inset-inline-end: var(--space-5); top: calc(50% - 5px); }
+.row-download .row-chevron, .row-info .row-chevron { position: absolute; inset-inline-end: var(--space-4); top: calc(50% - 5px); }
 /* "Export the family's records" keeps its words whole at large text in a narrow window: less room beside the chevron, the left edge stays (design ruling, 24 Dec 2026). */
 .row.row-download, .row.row-info { padding-inline-end: clamp(28px, (100vw - 17rem) * 999, var(--space-7)); }
-.row-download .row-chevron, .row-info .row-chevron { inset-inline-end: clamp(var(--space-2), (100vw - 17rem) * 999, var(--space-5)); }
+.row-download .row-chevron, .row-info .row-chevron { inset-inline-end: clamp(var(--space-2), (100vw - 17rem) * 999, var(--space-4)); }
 
 /* A word is broken only when it cannot fit a line of its own (WCAG 1.4.10 reflow; also the en-XA padding). `break-word`, not `anywhere`: `anywhere` lets a flex or grid
    item shrink below its longest word, which split words that had room on the next line. Buttons and tabs never break a word; their rows wrap. */
@@ -202,7 +204,7 @@ a.btn-link { display: flex; align-items: center; justify-content: center; text-d
 .invite-link { user-select: all; overflow-wrap: anywhere; font-size: var(--type-body-small-size); }
 .row-link { display: block; width: 100%; box-sizing: border-box; min-height: var(--size-target); text-align: start; font: inherit; background: transparent; border: 0; color: var(--color-primary); text-decoration: underline; padding: var(--space-3) 0; cursor: pointer; }
 
-/* App navigation (NAVIGATION section 4): a bottom bar below 768 px, a left rail from 768 px. Only the destinations that exist in this build. */
+/* App navigation (NAVIGATION section 4): a bottom bar below 768 px, a left sidebar from 768 px. Only the destinations that exist in this build. */
 /* No tab word is split or cut: one row of four; narrower than 20 text units (20rem, so the text size counts) two rows of two. The side padding keeps 8 px between the words. `(20rem - 100vw) * 999` is far below zero or far above the upper bound, so clamp() picks one side. */
 .appnav { position: fixed; z-index: 5; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(clamp(5rem, (20rem - 100vw) * 999, 40%), 1fr)); background: var(--color-surface-container); border-top: 1px solid var(--color-outline-variant); }
 .appnav-item { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 0; min-height: 56px; padding: var(--space-1); font: inherit; font-weight: 400; color: var(--color-on-surface-variant); background: transparent; border: 0; cursor: pointer; overflow-wrap: normal; word-break: keep-all; hyphens: none; }
@@ -216,11 +218,50 @@ a.btn-link { display: flex; align-items: center; justify-content: center; text-d
 /* The page clears the bar, and a snackbar sits above it, at one row or two; a row grows with the text. */
 :root { --nav-one-row: calc(max(64px, 1.75rem + 36px) + 1px); --nav-two-rows: calc(2 * max(64px, 1.75rem + 36px) + 1px); }
 .has-nav { padding-bottom: clamp(var(--nav-one-row), (20rem - 100vw) * 999, var(--nav-two-rows) + 8px); }
+/* The sidebar (STORY-121), from 48rem: the button that hides the words, the navigation, the account. Below 48rem nothing of it is drawn and its box is not there. Its width is that of the longest word of the
+   navigation (or of the icon): no fixed number, so any font and text size fit. The account's name and the button's words wrap inside that width and never widen it. Nothing moves or fades. */
+.sidebar, .no-box { display: contents; }
+.side-toggle, .side-account, .side-tip { display: none; }
+.side-toggle, .side-account-button { box-sizing: border-box; align-items: center; gap: var(--space-2); width: calc(100% - 2 * var(--space-1)); margin: var(--space-1); padding: var(--space-1) var(--space-2); font: inherit; font-size: var(--type-body-small-size); line-height: var(--type-label-line); text-align: start; color: var(--color-on-surface-variant); background: transparent; border: 0; border-radius: var(--radius-md); cursor: pointer; }
+.side-toggle { flex: none; min-height: var(--size-target); }
+.side-icon { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 40px; }
+.side-words { flex: 1; width: 0; min-width: 0; overflow-wrap: anywhere; }
+.side-account { flex: none; position: relative; border-block-start: 1px solid var(--color-outline-variant); }
+/* Two lines are kept for the name, so nothing moves when it arrives; a longer one ends there and is whole in the panel. */
+.side-account-button { display: flex; min-height: max(56px, calc(2 * var(--type-label-line) + 2 * var(--space-1))); color: var(--color-on-surface); }
+.side-account-button .side-words { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+/* the letter only repeats the name, so it keeps the circle's size */
+.side-circle { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; flex: none; width: 32px; height: 32px; border: 1px solid var(--color-primary); border-radius: var(--radius-full); background: var(--color-primary-container); color: var(--color-on-primary-container); font-size: 18px; font-weight: 700; line-height: 1; }
+.side-panel { position: absolute; inset-block-end: calc(100% + var(--space-1)); inset-inline-start: var(--space-1); box-sizing: border-box; width: max-content; min-width: 15rem; max-width: min(22rem, calc(100vw - 2 * var(--space-4))); max-height: calc(100vh - 7rem); overflow: auto; padding: var(--space-2); border: 1px solid var(--color-outline); border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-on-surface); box-shadow: 0 2px 8px var(--color-scrim); }
+.side-panel p { margin: 0; padding: 0 var(--space-3); overflow-wrap: anywhere; }
+.side-panel .side-panel-name { padding-block-start: var(--space-2); font-weight: 700; }
+.side-panel .side-panel-email { padding-block-end: var(--space-2); font-size: var(--type-body-small-size); color: var(--color-on-surface-variant); }
+.side-panel-row { display: block; box-sizing: border-box; width: 100%; min-height: var(--size-target); padding: var(--space-2) var(--space-3); font: inherit; text-align: start; color: var(--color-primary); background: transparent; border: 0; border-block-start: 1px solid var(--color-outline-variant); cursor: pointer; }
+.side-toggle:hover, .side-account-button:hover, .side-panel-row:hover { background: var(--color-surface-container-high); }
+/* The tip begins at the button's edge with a clear strip, so the pointer can go from the button onto it. */
+.side-tip { position: absolute; z-index: 1; padding-inline-start: var(--space-3); transform: translateY(-50%); width: max-content; max-width: 20rem; }
+.side-tip span { display: block; padding: var(--space-1) var(--space-3); border: 1px solid transparent; border-radius: var(--radius-sm); background: var(--color-on-surface); color: var(--color-surface); font-size: var(--type-body-small-size); overflow-wrap: anywhere; }
+.sidebar[inert] > * { opacity: 0.5; }
 @media (min-width: 48rem) {
-  .appnav { top: 0; right: auto; width: 9rem; display: flex; flex-direction: column; border-top: 0; border-inline-end: 1px solid var(--color-outline-variant); }
-  .appnav-item { flex: none; padding: var(--space-2) var(--space-4); }
-  .has-nav { padding-bottom: 0; padding-inline-start: 9rem; }
+  .has-nav { padding-bottom: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); }
+  .nav-content { grid-area: 1 / 2; min-width: 0; }
+  .has-nav > .sidebar { grid-area: 1 / 1; align-self: start; position: sticky; top: 0; z-index: 5; box-sizing: border-box; display: flex; flex-direction: column; height: 100vh; height: 100dvh; background: var(--color-surface-container); border-inline-end: 1px solid var(--color-outline-variant); }
+  .has-nav > .sidebar[data-open] { z-index: 21; }
+  .has-nav .side-toggle { display: flex; }
+  .has-nav .side-account, .has-nav .side-tip { display: block; }
+  /* In a short window the four rows scroll; the button above and the account below stay. */
+  .appnav { position: static; z-index: auto; flex: 1 1 auto; min-height: 0; overflow: hidden auto; scrollbar-width: thin; display: flex; flex-direction: column; padding: 0 var(--space-1); background: none; border-top: 0; }
+  .appnav-item { position: relative; flex: none; flex-direction: row; justify-content: flex-start; gap: var(--space-2); padding: var(--space-1) var(--space-2); border-radius: var(--radius-md); }
+  .appnav-item:hover { background: var(--color-surface-container-high); }
+  .appnav-item:focus-visible { outline-offset: calc(-1 * var(--focus-width)); }
+  .appnav-icon { padding: var(--space-1) var(--space-2); }
+  .has-nav > .sidebar[data-small] .appnav-item > span:last-child, .has-nav > .sidebar[data-small] .side-words { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  /* Without its word the current page also has a ring, so that it is not told by colour alone. */
+  .has-nav > .sidebar[data-small] .appnav-item[aria-current='page'] .appnav-icon { box-shadow: inset 0 0 0 2px var(--color-primary); }
+  /* One left edge beside the sidebar for every page; the length of a line stays. */
+  .nav-content .page, .nav-content .home, .nav-content .home-bar, .nav-content .review, .nav-content .family-notice { margin-inline: 0 auto; }
 }
+@media print { .side-toggle, .side-account, .side-tip { display: none !important; } }
 .qr-svg { display: block; width: 15rem; max-width: 100%; height: auto; }
 /* A message with a button wraps: at large text Undo goes under the words instead of out of the window (design section 151). */
 .snackbar { flex-wrap: wrap; position: fixed; z-index: 20; inset-inline: var(--space-4); bottom: calc(var(--space-4) + 56px); max-width: 32rem; margin-inline: auto; display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-2) var(--space-4); border-radius: var(--radius-md); background: var(--color-on-surface); color: var(--color-surface); }
@@ -311,7 +352,7 @@ html[data-ui-mode='calm'] .appearance-preview { width: 112px; height: 64px; }
   .appearance-row input { appearance: auto; }
 }
 
-/* The Calm shell (STORY-073): Calm type, 64 px buttons, tabs 72 px tall; a bottom bar at 360 and a left rail from 768. Applies when the page's look is Calm, in place, with no reload. */
+/* The Calm shell (STORY-073): Calm type, 64 px buttons, tabs 72 px tall; a bottom bar at 360 and a left sidebar from 768. Applies when the page's look is Calm, in place, with no reload. */
 html[data-ui-mode='calm'] body { font-size: var(--type-calm-body-size); line-height: var(--type-calm-body-line); }
 html[data-ui-mode='calm'] .btn { min-height: 64px; font-size: var(--type-calm-label-size); line-height: var(--type-calm-label-line); }
 html[data-ui-mode='calm'] .page-title, html[data-ui-mode='calm'] .home-title { font-size: min(var(--type-calm-headline-size), 16vw); line-height: min(var(--type-calm-headline-line), 20vw); }
@@ -343,16 +384,49 @@ html[data-ui-mode='calm'] [data-ui-scale='standard'] .btn { min-height: 56px; fo
 .calm-tab-link::after { content: ''; display: none; flex: none; box-sizing: border-box; width: 24px; height: 24px; }
 .calm-tab-link[aria-current='page']::after { background: none; border: solid currentColor; border-width: 0 3px 3px 0; width: 10px; height: 18px; margin: 0 7px; transform: translateY(-3px) rotate(45deg); }
 .calm-offline { margin: 0; }
-/* Rail (48 rem of the page and up, at any text size): fixed at the left. Rows are never used here. */
+.calm-frame { display: contents; }
+/* A page with the sidebar beside it and no tabs of its own on a phone: where there is no room for the sidebar there are no tabs. */
+.calm-side .calm-tabs { display: none; }
+.calm-page { min-width: 0; }
+/* Sidebar (48 rem of the page and up, at any text size; STORY-121), as the Standard one with Calm's sizes: each row 72 px. Rows at the top of the page are never used here. */
 @container calm (inline-size >= 48rem) {
-  .calm-tabs { box-sizing: border-box; top: 0; right: auto; width: 14rem; flex-direction: column; justify-content: flex-start; gap: var(--space-2); padding: var(--space-6) var(--space-2) 0; border-top: 0; border-inline-end: 1px solid var(--color-outline-variant); }
-  .calm-tab-link { flex: none; flex-direction: row; justify-content: flex-start; gap: var(--space-4); padding: var(--space-2) var(--space-4); border: 1px solid var(--color-outline); border-radius: var(--radius-full); color: var(--color-on-surface-variant); font-weight: 400; text-align: start; }
+  .calm-frame { flex: 1; display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto 1fr; }
+  .calm-frame > * { grid-column: 2; }
+  .calm-frame > .calm-page { grid-row: 1 / -1; }
+  .calm-frame > .calm-bar { grid-row: 1; }
+  .calm-frame > .calm-offline { grid-row: 2; }
+  .calm-frame > .calm-main { grid-row: 3; }
+  .calm-frame > .sidebar { grid-column: 1; grid-row: 1 / -1; align-self: start; position: sticky; top: 0; z-index: 5; box-sizing: border-box; display: flex; flex-direction: column; height: 100vh; height: 100dvh; background: var(--color-surface-container); border-inline-end: 1px solid var(--color-outline-variant); }
+  .calm-frame > .sidebar[data-open] { z-index: 21; }
+  .calm-frame .side-toggle { display: flex; }
+  .calm-frame .side-account, .calm-frame .side-tip { display: block; }
+  .calm-frame .side-toggle, .calm-frame .side-account-button { min-height: 72px; padding-inline: var(--space-3); font-size: var(--type-calm-label-size); line-height: var(--type-calm-label-line); }
+  .calm-frame .side-account-button { min-height: max(72px, calc(2 * var(--type-calm-label-line) + 2 * var(--space-1))); }
+  .calm-frame .side-icon { width: 32px; }
+  .calm-frame .side-tip span { font-size: var(--type-calm-label-size); }
+  .calm-frame .side-panel { min-width: 18rem; }
+  .calm-frame .side-panel .side-panel-email { font-size: var(--type-calm-body-small-size); }
+  .calm-frame .side-panel-row { min-height: 72px; }
+  /* relative, not static: static says that the tabs are rows above the page (page-top.ts) */
+  .calm-tabs, .calm-side .calm-tabs { position: relative; z-index: auto; bottom: auto; flex: 1 1 auto; min-height: 0; overflow: hidden auto; scrollbar-width: thin; box-sizing: border-box; display: flex; flex-direction: column; justify-content: flex-start; gap: var(--space-2); padding: var(--space-1); background: none; border-top: 0; }
+  .calm-tab-link { position: relative; flex: none; flex-direction: row; justify-content: flex-start; gap: var(--space-2); padding: var(--space-2) var(--space-3); border: 1px solid var(--color-outline); border-radius: var(--radius-full); color: var(--color-on-surface-variant); font-weight: 400; text-align: start; }
   .calm-tab-link .calm-tab-icon { padding: 0; }
   .calm-tab-link span { flex: 1; min-width: 0; }
   .calm-tab-link::after { display: block; }
   .calm-tab-link[aria-current='page'] { border-color: transparent; background: var(--color-primary-container); font-weight: 700; }
-  .calm-bar, .calm-main, .calm-offline { margin-inline-start: 14rem; }
-  .calm-main { width: calc(100% - 14rem); padding-bottom: var(--space-6); }
+  .calm-tab-link:focus-visible { outline-offset: calc(-1 * var(--focus-width)); }
+  .calm-frame > .sidebar[data-small] .calm-tab-link { justify-content: center; }
+  .calm-frame > .sidebar[data-small] .calm-tab-link span + span, .calm-frame > .sidebar[data-small] .side-words { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  /* no room for the tick: the current page has a thick ring instead, so that it is not told by colour alone */
+  .calm-frame > .sidebar[data-small] .calm-tab-link::after { display: none; }
+  .calm-frame > .sidebar[data-small] .calm-tab-link[aria-current='page'] { border: 3px solid var(--color-primary); }
+  .calm-frame > .sidebar[data-small] .calm-tab-link .calm-tab-icon { flex: none; }
+  .calm-frame > .sidebar[data-small] .calm-tab-link, .calm-frame > .sidebar[data-small] .side-toggle, .calm-frame > .sidebar[data-small] .side-account-button { width: 72px; padding-inline: 0; justify-content: center; }
+  .calm-main { padding-bottom: var(--space-6); }
+  /* One left edge beside the sidebar for every page; the length of a line stays. */
+  .calm-main, .calm-page .page, .calm-page .review { margin-inline: 0 auto; }
+  /* the review page has the side room of its own box */
+  .calm-page > .calm-main { max-width: none; padding-inline: 0; }
 }
 /* Rows (below 48 rem, when the page is narrower than 20 text units or shorter than 30): not pinned, three full-width rows at the top of the page. */
 @container calm (inline-size < 20rem) {
@@ -578,7 +652,6 @@ html[data-ui-mode='calm'] .whose-row { min-height: 72px; }
 .whose-cloud::before { content: '\2601'; content: '\2601' / ''; }
 @media (min-width: 48rem) {
   .whose-sheet { width: 22rem; max-width: calc(100% - 2 * var(--space-4)); position: fixed; inset: var(--whose-top, 72px) auto auto var(--space-4); max-height: calc(100dvh - var(--whose-top, 72px) - var(--space-4)); border-radius: var(--radius-md); box-shadow: 0 4px 16px var(--color-scrim); }
-  .calm .whose-sheet { inset-inline-start: calc(14rem + var(--space-4)); }
 }
 /* Empty: out of the flow (no gap under the button) but still in the page, so a message put into it is announced. */
 .whose-notices:empty { position: absolute; margin: 0; }
