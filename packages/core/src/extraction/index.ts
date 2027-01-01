@@ -17,6 +17,8 @@ export { MAX_VALUES_PER_DOCUMENT, readLayouts, valueRows } from './values.ts';
 export type { PageLayouts, PageTextSource, ReadResult, ValueRow as SavedValueRow } from './values.ts';
 export type { DocumentMetadata } from './text-source.ts';
 export type { ExtractedValue, ExtractOptions } from './extract.ts';
+export { doubtOf, waitReasonOf } from './wait-reason.ts';
+export type { Doubt, FileHold, WaitReason } from './wait-reason.ts';
 export { candidatesOf, classifyPages, evidenceOf, parseRemovalThresholds, removalThresholds } from './classify.ts';
 export type { PageClass, PageEvidence, PageKind, RemovalThresholds, TextState } from './classify.ts';
 export { originalPageNumber, planRemoval, storedPageNumber } from './removal.ts';

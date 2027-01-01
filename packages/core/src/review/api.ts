@@ -15,7 +15,7 @@ const strOrNull = (v: unknown): string | null => (typeof v === 'string' ? v : nu
 const numOrNull = (v: unknown): number | null => { const n = typeof v === 'number' ? v : typeof v === 'string' && v.trim() !== '' ? Number(v) : Number.NaN; return Number.isFinite(n) ? n : null; };
 const STATUSES = new Set<string>(['pending', 'auto_accepted', 'confirmed', 'rejected']);
 
-const COLUMNS = 'id,document_id,profile_id,page_no,bbox,raw_text,marker_code,own_test_name,value_original,unit_original,value_normalised,unit_normalised,ref_range_text,ref_low,ref_high,flag,origin,verification_status';
+const COLUMNS = 'id,document_id,profile_id,page_no,bbox,raw_text,marker_code,own_test_name,value_original,unit_original,value_normalised,unit_normalised,ref_range_text,ref_low,ref_high,flag,origin,verification_status,printed_name,printed_heading,wait_reason,version';
 
 export function toReviewValue(x: unknown): ReviewValue | null {
   if (!isRecord(x) || typeof x.id !== 'string' || typeof x.profile_id !== 'string' || typeof x.verification_status !== 'string' || !STATUSES.has(x.verification_status)) return null;
@@ -24,6 +24,7 @@ export function toReviewValue(x: unknown): ReviewValue | null {
     id: x.id, documentId: strOrNull(x.document_id), profileId: x.profile_id, pageNo: typeof x.page_no === 'number' ? x.page_no : null, bbox,
     rawText: typeof x.raw_text === 'string' ? x.raw_text : '', markerCode: strOrNull(x.marker_code), ownTestName: strOrNull(x.own_test_name), valueOriginal: strOrNull(x.value_original), unitOriginal: strOrNull(x.unit_original),
     valueNormalised: numOrNull(x.value_normalised), unitNormalised: strOrNull(x.unit_normalised), refRangeText: strOrNull(x.ref_range_text), refLow: numOrNull(x.ref_low), refHigh: numOrNull(x.ref_high),
+    printedName: strOrNull(x.printed_name), printedHeading: strOrNull(x.printed_heading), waitReason: strOrNull(x.wait_reason), ...(typeof x.version === 'number' ? { version: x.version } : {}),
     flag: strOrNull(x.flag), origin: typeof x.origin === 'string' ? x.origin : 'parser', status: x.verification_status as ValueStatus,
   };
 }

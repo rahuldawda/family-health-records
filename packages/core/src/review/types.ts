@@ -12,6 +12,12 @@ export interface ReviewValue {
   markerCode: string | null;
   /** STORY-125: the test as printed, when the dictionary has none. Never with a `markerCode`. */
   ownTestName?: string | null;
+  /** The test's name and the heading above the row, as printed, and the code for why the value waits (`doubtOf`). Null or absent: a value from before these were kept. */
+  printedName?: string | null;
+  printedHeading?: string | null;
+  waitReason?: string | null;
+  /** What a save must name, so that it never overwrites somebody else's. */
+  version?: number;
   valueOriginal: string | null;
   unitOriginal: string | null;
   valueNormalised: number | null;

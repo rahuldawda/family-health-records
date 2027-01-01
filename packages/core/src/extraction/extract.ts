@@ -4,6 +4,7 @@ import { onPicture, pageSource, type DocumentMetadata, tooMuchToLayOver } from '
 import { holdReason, onStrictLimit, rangeInWords, rangeWithUnit, type HoldReason } from './auto-accept-gate.ts';
 import { confidenceOf, type ConfidenceFeatures } from './confidence.ts';
 import { cutAtPageBreak, emptyState, rangeRunsOnTop, readPage, type Box, type OpenRange, type ParsedRow, type PositionedText } from './parse.ts';
+import type { FileHold } from './wait-reason.ts';
 import { routeValue, shippedThresholds, type Source, type Thresholds } from './route.ts';
 import plausibility from './plausibility.json' with { type: 'json' };
 import possibleRanges from './possible-ranges.json' with { type: 'json' };
@@ -19,6 +20,8 @@ export interface ExtractedValue {
   review_reason: 'value_unreadable' | 'range_reversed' | 'unit_plausibility' | 'qualifier' | null;
   /** set when the dictionary's own flags keep this value from auto-accept whatever its score (auto-accept-gate.ts); null otherwise */
   hold: HoldReason | null;
+  /** set when only the whole file shows why the value waits (values.ts, wait-reason.ts) */
+  file_hold?: FileHold;
   source: Source; origin: 'parser'; verification_status: 'auto_accepted' | 'pending'; chart_eligible: boolean; review: boolean; loinc: string | null;
 }
 export interface ExtractOptions { thresholds?: Thresholds; source?: Source; metadata?: DocumentMetadata; /** STORY-117: a line above a row that is not positively known holds it. The apps' read sets this. */ knownContext?: readonly string[] }

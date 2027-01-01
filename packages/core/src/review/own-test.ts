@@ -16,7 +16,7 @@ const MAX_ABS = 1e15;
 /** What is typed. `value` holds its sign, if any ("<0.5"); `unit` and `range` may be empty. */
 export interface OwnTestFields { name: string; value: string; unit: string; range: string }
 /** What a value holds now: its limits are kept when the printed range was not touched, and a save that changes nothing is found. */
-export interface OwnTestNow { ownTestName?: string | null; valueOriginal: string | null; unitOriginal: string | null; refRangeText: string | null; refLow: number | null; refHigh: number | null }
+export interface OwnTestNow { ownTestName?: string | null; printedName?: string | null; valueOriginal: string | null; unitOriginal: string | null; refRangeText: string | null; refLow: number | null; refHigh: number | null }
 
 export interface OwnTestBody { p_own_test_name: string; p_value_original: string; p_unit_original: string; p_ref_range_text: string | null; p_ref_low: number | null; p_ref_high: number | null }
 /** One word per field. `nothing`: no field differs from what is stored. */
@@ -25,7 +25,7 @@ export interface OwnTestIssues { name?: 'missing' | 'long'; value?: 'missing' | 
 export type OwnTestCheck = { ok: true; body: OwnTestBody; inTrends: boolean } | { ok: false; issues: OwnTestIssues };
 
 /** The form starts with what the paper prints, as far as it was read. */
-export const ownTestFields = (v: OwnTestNow): OwnTestFields => ({ name: v.ownTestName ?? '', value: v.valueOriginal ?? '', unit: v.unitOriginal ?? '', range: v.refRangeText ?? '' });
+export const ownTestFields = (v: OwnTestNow): OwnTestFields => ({ name: v.ownTestName ?? v.printedName ?? '', value: v.valueOriginal ?? '', unit: v.unitOriginal ?? '', range: v.refRangeText ?? '' });
 
 const tidy = (s: string): string => cleanTyped(s).normalize('NFC').trim();
 type Kind = 'number' | 'signed' | 'words' | null;

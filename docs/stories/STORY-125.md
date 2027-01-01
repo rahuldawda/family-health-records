@@ -7,7 +7,7 @@
 - **Size:** server and shared logic first (this branch), then the web and the Android screens, which another developer builds.
 
 ## Acceptance criteria
-Tests: database = `backend/supabase/tests/STORY-125_own_test.test.sql` (pgTAP); core = `packages/core/test/STORY-125.own-test.test.ts` (unit). The screens' tests come with the screens.
+Tests: database = `backend/supabase/tests/STORY-125_own_test.test.sql` (pgTAP); core = `packages/core/test/STORY-125.own-test.test.ts` (unit), unless a group names others. The screens' tests come with the screens.
 1. **Save it. Given** a waiting value whose test is not in the list, **when** a person types the name on the paper, the value, the unit and the printed range and saves, **then** it is stored as typed and as checked by that person. Unit and range may be empty. *(database; core)*
 2. **See it. Given** saved values of one person with the same name and the same unit, **then** they are one trend, named as the newest report prints it. Capitals, spaces and signs in the name make no difference; % and # do. *(core)*
 3. **Never joined. Given** the same name in another unit, **then** it is a second trend, and no value is left out. An own test and a test of the list never join, whatever they are called. *(core)*
@@ -20,6 +20,12 @@ Tests: database = `backend/supabase/tests/STORY-125_own_test.test.sql` (pgTAP); 
 10. **For this person only. Given** a name typed for one person, **then** it is offered again for that person and never for another: a name can itself say something private. *(core: the caller passes one person's values)*
 11. **No traces. Given** an own test, **then** its name is in no address, log, activity entry or error. A removal on request empties it, in the value and in the history. *(database; core)*
 12. **Older apps. Given** an installed app that does not know own tests, **then** it shows no wrong trend and no wrong name, and changing the value to a listed test there takes the own name away. *(database; core: a row without the name is in no trend)*
+
+For the page that checks a whole report (ADR-014 part 2; tests: `STORY-125_why_a_value_waits.test.sql` and `STORY-125.why-a-value-waits.test.ts`):
+
+13. **Say what to check. Given** a value the app read and did not take, **then** its printed name, the heading above it and one reason are kept with it, and the app can say what to check: name, sign, unit, number, range, heading, or every part. *(database; core)*
+14. **Not known is doubtful. Given** a value from before, from an older app, or with a reason this app does not know, **then** it is never shown as clearly read. *(core)*
+15. **Nothing is lost for it. Given** a name or heading that is too long, or an app that sends none, **then** the value is stored all the same. *(database; core)*
 
 ## Edge cases
 - Empty: no unit is an answer. Two tests without a unit never share a chart.

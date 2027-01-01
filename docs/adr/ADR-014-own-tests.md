@@ -1,4 +1,4 @@
-# ADR-014: A test that is not in our list ("own test")
+# ADR-014: A test that is not in our list ("own test"), and checking a whole report
 
 Status: DRAFT, 1 Jan 2027, built on `feat/own-test-backend` (STORY-125). Author: backend-engineer. The team lead decides; security and the qa-lead review the migration and the one amended test.
 Source: the owner, 1 Jan 2027, after the first real report: "I have no option to add new parameter."
@@ -57,8 +57,23 @@ They do not ask for the column. An own test is a confirmed value without a test:
 ### Safe on the hosted database
 One nullable column with no default (catalogue only), one check added `not valid` and then validated, two triggers and five functions replaced, four functions added. No rewrite, no backfill, no index. `lock_timeout` 5 s: if the table is busy the migration fails cleanly and is run again. **Order: the migration must be live before the web app that asks for the column** (the review's read would answer 400).
 
+## Part 2: why a value waits
+Three nullable columns on `lab_values`, written once by the app's own reading (the insert of the upload) and never changed: no UPDATE grant, and a person's answer leaves them as they are.
+| Column | What | Limit |
+| --- | --- | --- |
+| `printed_name` | the test's name as read. Health data | 200 characters; a longer one is left out whole, never cut |
+| `printed_heading` | the heading the row stands under. Health data | the same |
+| `wait_reason` | one code of `extraction/wait-reason.ts`; null when the app took the value itself | `^[a-z][a-z_]{1,39}$` |
+
+- **One code, not a list.** A row can have several reasons. What is wrong with the row itself comes before what only the whole file shows, because that is what a person can check.
+- **The codes** are the reader's `review_reason` and `hold`, and: `name_unknown`; `two_people`, `two_dates`, `other_sample`, `page_not_certain`, `two_values` (the file); `not_digital` (a scan with nothing against the row); `low_confidence`.
+- **The server checks the shape of a code and not the list.** A closed list would make every upload of a newer app fail until the next migration.
+- **`doubtOf(value)`** turns the code into what to check. No code (every value from before, and every upload of an installed app), and a code this build does not know, mean "check every part". Only `not_digital` counts as read clearly. What this costs: in a digital report no waiting row is "read clearly", because such a row is taken without a person; in a scan it is every row with nothing against it. The clinical reviewer confirms the list.
+- A value the server itself put back to waiting has no code, so it is doubtful.
+- A removal on request clears name and heading. They are in no history entry and no activity entry.
+
 ## Consequences and open points
 - The same name and unit for blood and urine is one trend unless the person types the sample into the name. The screen should say "as printed, with the sample if the report prints one" (design).
 - A result in words for a test not in the list can be kept (it is listed with its report), but Trends shows no words today.
-- A row the reader did not find at all still cannot be added (STORY-114, out of scope).
+- A row the reader did not find at all: part 4.
 - Two trends of one test, by spelling, can be joined only by correcting a value's name, one by one.
