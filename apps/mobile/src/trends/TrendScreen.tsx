@@ -11,6 +11,8 @@ import { CorrectionSheet } from '../corrections/CorrectionSheet.tsx';
 import { RereadFailed } from '../corrections/RereadFailed.tsx';
 import { AddTest } from './AddTest.tsx';
 import { PointDetails, type DetailCard } from './PointDetails.tsx';
+import { LookTest } from './LookTest.tsx';
+import { useLook } from '../look.ts';
 import { TrendChart } from './TrendChart.tsx';
 import { presetLabel } from './labels.ts';
 import { usePointWords } from './words.ts';
@@ -48,6 +50,7 @@ export function TrendScreen(p: TrendScreenProps) {
   const { t } = useTranslation();
   const c = useColors();
   const reg = useRegular(p.calm);
+  const look = useLook() && !p.calm;
   const [data, setData] = useState<Loaded>({ k: 'loading' });
   const markers = useMemo(() => (p.plan.kind === 'preset' ? PRESETS[p.plan.key].filter((m) => p.series.some((s) => s.markerCode === m)) : [p.plan.code]), [p.plan, p.series]);
   const { read, personId, online } = p;
@@ -76,9 +79,9 @@ export function TrendScreen(p: TrendScreenProps) {
   const personLine = p.person ? (p.person.isYou ? t('trends.personYou', { name: p.person.name }) : t('trends.person', { name: p.person.name })) : null;
   return (
     <>
-      <BackButton testID="trend-back" onPress={p.onBack} />
+      <BackButton testID="trend-back" onPress={p.onBack} page={p.person?.name} />
       <Title testID="trend-title" focusKey={left ? sheet.seq : 0} tight={cut} onTextLayout={onTextLayout}>{title}</Title>
-      {personLine ? <Body muted testID="trend-person">{personLine}</Body> : null}
+      {personLine && !look ? <Body muted testID="trend-person">{personLine}</Body> : null}
       {(data.k === 'loading' && !now) || (hidden && !failed) ? <Body testID="trend-loading" live>{t('trends.loading')}</Body> : null}
       {!now && (data.k === 'error' || data.k === 'offline') ? (
         <View>
@@ -109,6 +112,7 @@ function TrendCharts(p: TrendScreenProps & { title: string; /** `fresh` is every
   const { t } = useTranslation();
   const c = useColors();
   const reg = useRegular(p.calm);
+  const look = useLook() && !p.calm;
   const { width: winWidth } = useWindowDimensions();
   const initial = useMemo<Chart[]>(() => (p.plan.kind === 'preset' ? chartsOfPreset(p.plan.key, p.fresh) : [chartOfTest(p.plan.code, p.fresh)].filter((x): x is Chart => x !== null)), [p.plan, p.fresh]);
   const [charts, setCharts] = useState<Chart[]>(initial);
@@ -156,9 +160,14 @@ function TrendCharts(p: TrendScreenProps & { title: string; /** `fresh` is every
     setAddOpen(false);
   };
 
+  // one test alone has the page of the look; with a second one added the chart needs its legend, its styles of line and its colours
+  const one = look && p.plan.kind === 'test' && current.length === 1 && current[0]!.series.length === 1 ? current[0]!.series[0]! : null;
+  const addButton = <Button kind="outlined" testID="trend-add" label={p.online ? t('trends.chart.add') : t('trends.offline')} disabled={!p.online} onPress={() => setAddOpen(true)} />;
+  const waitingFor = (n: number) => (p.waiting && p.waiting.count > 0 ? <Body testID={`trend-waiting-${n}`} live>{t('trends.chart.waitingMore', { count: p.waiting.count })}</Body> : null);
   return (
     <>
-      {latest ? (
+      {one ? <><LookTest series={one} info={infoById} rows={byId} returnFocus={p.returnFocus} onOpen={(id) => { setDetails({ ids: [id], n: 1 }); wantDocs([id]); }} actions={drawn === 0 ? addButton : undefined} />{waitingFor(1)}</> : null}
+      {latest && !one ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space[2], marginBottom: space[2] }}>
           <View testID="trend-latest" accessible accessibilityLabel={isSigned(latest.latest) ? spokenSigned(latest.latestText, words, unitWords(latest.unit)) : `${latest.latestText} ${unitWords(latest.unit)}`} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', gap: space[2] }}>
             <Text style={{ color: c.onSurface, fontSize: big.hero.size, lineHeight: big.hero.lineHeight, fontWeight: '700', fontVariant: ['tabular-nums'] }}>{latest.latestText}</Text>
@@ -172,7 +181,7 @@ function TrendCharts(p: TrendScreenProps & { title: string; /** `fresh` is every
         </View>
       ) : null}
       {current.length === 0 ? <Body testID="trend-empty">{t('trends.chart.empty', { test: p.title })}</Body> : null}
-      {current.map((chart, idx) => {
+      {one ? null : current.map((chart, idx) => {
         const n = idx + 1;
         const names: Record<string, string> = {}; const valueTexts: Record<string, string> = {}; const uw: Record<string, string> = {}; const printed: Record<string, { text: string; unit: string; approx: string | null }> = {};
         for (const s of chart.series) {
@@ -190,10 +199,10 @@ function TrendCharts(p: TrendScreenProps & { title: string; /** `fresh` is every
               onOpen={(ids) => { setDetails({ ids, n }); wantDocs(ids); }} onToggleView={() => setTable((tb) => ({ ...tb, [n]: !tb[n] }))}
               actions={idx === drawn ? (p.calm
                 ? <Button kind="outlined" testID="trend-more" label={t('trends.chart.moreMenu')} onPress={() => setMoreOpen(true)} />
-                : <Button kind="outlined" testID="trend-add" label={p.online ? t('trends.chart.add') : t('trends.offline')} disabled={!p.online} onPress={() => setAddOpen(true)} />) : undefined}
+                : addButton) : undefined}
             />
             </Group>
-            {p.waiting && p.waiting.count > 0 ? <Body testID={`trend-waiting-${n}`} live>{t('trends.chart.waitingMore', { count: p.waiting.count })}</Body> : null}
+            {waitingFor(n)}
           </View>
         );
       })}

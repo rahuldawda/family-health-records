@@ -9,6 +9,7 @@ import { DisclaimerFooter } from '../DisclaimerFooter.tsx';
 import { PersonBar, PersonLoadState } from '../person/PersonBar.tsx';
 import { useOptionalPersonChoice } from '../person/usePersonChoice.ts';
 import { BackButton, Body, Button, Title, useColors } from '../kit.tsx';
+import { useLook, useSide } from '../look.ts';
 import { chartApi, documentApi } from './chart-api.ts';
 import { mayAnswer, openValuesToCheck, useReviewAccess } from '../review/access.ts';
 import { useCorrectedIds } from '../corrections/useCorrected.ts';
@@ -47,6 +48,8 @@ export function TrendsPage(p: TrendsPageProps) {
   const c = useColors();
   const calm = p.look === 'calm';
   const reg = useRegular(calm);
+  const look = useLook() && !calm;
+  const side = useSide();
   const pc = useOptionalPersonChoice(p.choice);
   const resolved = p.choice && pc?.status === 'ready' ? p.choice.resolve('trends') : null;
   const personId = resolved?.personId ?? null;
@@ -134,10 +137,11 @@ export function TrendsPage(p: TrendsPageProps) {
   const retry = () => { if (personId) void store.load(personId); };
   const body = { color: c.onSurface, ...asText((calm ? typeCalmClose : reg.close).body), marginBottom: space[3] } as const;
 
+  const personBar = !calm && p.choice ? <PersonBar choice={p.choice} tab="trends" online={p.online} /> : null;
   const wrap = (content: ReactNode) => {
     const inner = (
       <>
-        {!calm && p.choice ? <PersonBar choice={p.choice} tab="trends" online={p.online} /> : null}
+        {look ? null : personBar}
         {p.notices}
         {content}
       </>
@@ -146,12 +150,12 @@ export function TrendsPage(p: TrendsPageProps) {
     return (
       <ScrollView
         ref={scroll.own} onLayout={scroll.inShell ? scroll.onPageLayout : scroll.onViewLayout} testID="trends-scroll" scrollEnabled={!scroll.inShell} keyboardShouldPersistTaps="handled"
-        style={scroll.inShell ? { flexShrink: 0 } : undefined} contentContainerStyle={{ padding: space[4], flexGrow: 1 }}
+        style={scroll.inShell ? { flexShrink: 0 } : undefined} contentContainerStyle={{ padding: space[4], paddingHorizontal: side, flexGrow: 1 }}
       >{inner}</ScrollView>
     );
   };
 
-  if (p.choice && pc?.status === 'error') return wrap(<><Title testID="trends-title">{t('trends.title')}</Title><PersonLoadState choice={p.choice} online={p.online} calm={calm} /></>);
+  if (p.choice && pc?.status === 'error') return wrap(<><Title root testID="trends-title">{t('trends.title')}</Title>{look ? personBar : null}<PersonLoadState choice={p.choice} online={p.online} calm={calm} /></>);
   if (nav.k === 'trend' && data) {
     return wrap(
       <>
@@ -190,7 +194,9 @@ export function TrendsPage(p: TrendsPageProps) {
   return wrap(
     <>
       {allView ? <BackButton testID="trends-back" onPress={back} /> : null}
-      <Title testID={allView ? 'trends-all-title' : 'trends-title'} focusKey={lost}>{allView ? t('trends.more') : t('trends.title')}</Title>
+      <Title root testID={allView ? 'trends-all-title' : 'trends-title'} focusKey={lost}>{allView ? t('trends.more') : t('trends.title')}</Title>
+      {/* the look: the name under the title; on a test's own page it stands beside Back */}
+      {look ? personBar : null}
       <View key={`${nav.k}:${!!data && listStatus === 'ready'}`} onLayout={data && listStatus === 'ready' ? scroll.onListLayout : undefined}>{list}</View>
       {data ? <DisclaimerFooter mode={calm ? 'calm' : 'standard'} /> : null}
     </>,

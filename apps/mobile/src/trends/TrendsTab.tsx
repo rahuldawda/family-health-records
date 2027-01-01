@@ -1,7 +1,7 @@
-import { View } from 'react-native';
+import { Pressable, useWindowDimensions, View } from 'react-native';
 import { Text, TextInput } from '../text.tsx';
 import { useTranslation } from 'react-i18next';
-import { keepSign, cardForRow, dayMonthYear, isSigned, markerName, rangeLine, rowsById, presetsWithResults, signedOf, spokenSigned, testGroups, unitWords, type ChartRow, type PresetKey, type Series, type TestEntry } from '@fhr/core';
+import { keepSign, cardForRow, dayMonthYear, isSigned, markerName, rangeLine, rowsById, grouped, lookChart, presetsWithResults, signedOf, spokenSigned, testGroups, unitWords, type ChartRow, type PresetKey, type Series, type TestEntry } from '@fhr/core';
 import { space } from '@fhr/ui';
 import { AddReportFab } from '../home/AddReportFab.tsx';
 import { RangeStatus, StatusChip } from '../RangeStatus.tsx';
@@ -12,6 +12,9 @@ import { usePointWords } from './words.ts';
 import type { RowRef } from './scroll.ts';
 import { MarkerName } from '../MarkerName.tsx';
 import { ScrollOverField } from '../scroll-over-field.ts';
+import { useLook, useStacked } from '../look.ts';
+import { stillPress } from '../still-press.ts';
+import { LookChartView } from './LookChartView.tsx';
 import { asText, useRegular, useRadius } from '../regular-sizes.tsx';
 
 /** What the host's "Add a report" flow hands a page (the same as the Home entry). */
@@ -29,7 +32,7 @@ export interface TrendsTabProps {
   rowRef?: RowRef;
 }
 
-function Row({ e, calm, row, onOpen, focusRef }: { e: TestEntry; calm: boolean; row: ChartRow | undefined; onOpen: () => void; focusRef: ((node: unknown) => void) | undefined }) {
+function Row({ e, calm, look, series, row, onOpen, focusRef }: { e: TestEntry; calm: boolean; look: boolean; series: Series | undefined; row: ChartRow | undefined; onOpen: () => void; focusRef: ((node: unknown) => void) | undefined }) {
   const { t } = useTranslation();
   const c = useColors();
   const sc = useScale();
@@ -44,11 +47,10 @@ function Row({ e, calm, row, onOpen, focusRef }: { e: TestEntry; calm: boolean; 
   const size = calm ? 'calm' : 'standard';
   // a sign is said in words
   const latestSaid = isSigned(e.latest) ? spokenSigned(e.latestText, words, unitWords(e.unit)) : t('trends.row.latest', { value: e.latestText, unit: e.unit });
+  const label = [name, t('trends.row.count', { count: e.count }), latestSaid, ...(e.unread ? [] : [word]), ...(e.latest.sourceDeleted ? [t('status.sourceDeleted')] : []), ...(e.verified ? [] : [t('status.unverified')]), ...(range !== null ? [range] : []), t('trends.row.last', { date: dayMonthYear(e.lastDate) })].join('. ');
+  if (look) return <LookRow e={e} series={series} label={label} printed={e.unread ? range : null} onOpen={onOpen} focusRef={focusRef} />;
   return (
-    <NavRow
-      testID={`trends-row-${e.code}`} onPress={onOpen} {...(focusRef ? { focusRef } : {})}
-      accessibilityLabel={[name, t('trends.row.count', { count: e.count }), latestSaid, ...(e.unread ? [] : [word]), ...(e.latest.sourceDeleted ? [t('status.sourceDeleted')] : []), ...(e.verified ? [] : [t('status.unverified')]), ...(range !== null ? [range] : []), t('trends.row.last', { date: dayMonthYear(e.lastDate) })].join('. ')}
-    >
+    <NavRow testID={`trends-row-${e.code}`} onPress={onOpen} {...(focusRef ? { focusRef } : {})} accessibilityLabel={label}>
       <MarkerName name={name} style={{ ...line, fontWeight: '700' }} />
       <Text testID={`trends-row-latest-${e.code}`} style={[sc.heading, { color: c.onSurface, fontWeight: '700', fontVariant: ['tabular-nums'] }]}>{t('trends.row.latest', { value: e.latestText, unit: e.unit })}</Text>
       {e.verified
@@ -61,11 +63,40 @@ function Row({ e, calm, row, onOpen, focusRef }: { e: TestEntry; calm: boolean; 
   );
 }
 
+/** A test in the look: its name, status and date, a small chart of its results, and the newest value (docs/design/look/components.md section 9). TalkBack reads the same sentence as before. */
+function LookRow({ e, series, label, printed, onOpen, focusRef }: { e: TestEntry; series: Series | undefined; label: string; /** What the report printed where its range decides nothing: it stands in place of a status. */ printed: string | null; onOpen: () => void; focusRef: ((node: unknown) => void) | undefined }) {
+  const c = useColors();
+  const sc = useScale();
+  const stacked = useStacked();
+  const { width } = useWindowDimensions();
+  const chart = series && series.points.length > 0 ? lookChart(series.points, { width: width < 390 ? 76 : 100, height: 28, text: 0, years: false }) : null;
+  const quiet = { ...sc.small, color: c.ink3 } as const;
+  return (
+    <Pressable testID={`trends-row-${e.code}`} ref={focusRef} accessibilityRole="button" accessibilityLabel={label} {...stillPress(onOpen)} style={{ minHeight: 60, paddingVertical: space[2], flexDirection: stacked ? 'column' : 'row', alignItems: stacked ? 'flex-start' : 'center', columnGap: space[3], rowGap: space[1] }}>
+      <View style={{ flex: stacked ? undefined : 1 }}>
+        <MarkerName name={markerName(e.code)} style={{ ...sc.body, color: c.ink }} />
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space[2] }}>
+          <RangeStatus none={!!e.unread} hollow={!e.verified} state={e.status} testId={`trends-row-status-${e.code}`} sourceDeleted={e.latest.sourceDeleted} />
+          {printed === null ? null : <Text testID={`trends-row-range-${e.code}`} style={quiet}>{printed}</Text>}
+          {e.verified ? null : <StatusChip kind="unverified" testId={`trends-row-status-${e.code}`} />}
+          <Text testID={`trends-row-last-${e.code}`} style={quiet}>{dayMonthYear(e.lastDate)}</Text>
+        </View>
+      </View>
+      {chart ? <LookChartView chart={chart} text={0} small /> : null}
+      <View style={stacked ? { flexDirection: 'row', alignItems: 'baseline', gap: space[2] } : { minWidth: 64, alignItems: 'flex-end' }}>
+        <Text testID={`trends-row-latest-${e.code}`} style={{ ...sc.body, color: c.ink, fontVariant: ['tabular-nums'] }}>{grouped(e.latestText)}</Text>
+        <Text style={quiet}>{e.unit}</Text>
+      </View>
+    </Pressable>
+  );
+}
+
 /** The grouped list of tests with results. */
 export function TestList({ series, rows = [], query, calm, onOpenTest, rowRef }: { series: Series[]; rows?: ChartRow[]; query: string; calm: boolean; onOpenTest: (code: string) => void; rowRef?: RowRef }) {
   const { t } = useTranslation();
   const sc = useScale();
   const c = useColors();
+  const look = useLook() && !calm;
   const byId = rowsById(rows);
   const groups = testGroups(series, query);
   if (groups.length === 0) return <Text testID="trends-no-match" style={{ color: c.onSurface, fontSize: sc.body.fontSize, lineHeight: sc.body.lineHeight }}>{t('trends.noMatch')}</Text>;
@@ -74,7 +105,7 @@ export function TestList({ series, rows = [], query, calm, onOpenTest, rowRef }:
       {groups.map((g) => (
         <View key={g.key}>
           <Heading testID={`trends-group-${g.key}`}>{groupLabel(t, g.key)}</Heading>
-          <Group>{g.tests.map((e) => <Row key={e.code} e={e} calm={calm} row={byId.get(e.latest.id)} onOpen={() => onOpenTest(e.code)} focusRef={rowRef?.(`trends-row-${e.code}`)} />)}</Group>
+          <Group tight={look}>{g.tests.map((e) => <Row key={e.code} e={e} calm={calm} look={look} series={series.find((s) => s.markerCode === e.code)} row={byId.get(e.latest.id)} onOpen={() => onOpenTest(e.code)} focusRef={rowRef?.(`trends-row-${e.code}`)} />)}</Group>
         </View>
       ))}
     </View>
