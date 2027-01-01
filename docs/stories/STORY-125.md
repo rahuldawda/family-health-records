@@ -39,12 +39,30 @@ For a value the app missed (ADR-014 part 4; tests: `STORY-125_add_reading.test.s
 20. **Always said. Given** such a value, **then** it is marked "Typed by hand" wherever it is listed, also after it was corrected. *(database; core)*
 21. **Once. Given** the answer to the save got lost, **then** saving again adds nothing twice. A test that is already on the report is pointed out first, and can still be saved. *(database; core)*
 
+For two samples with the same name (ADR-014 part 5; tests: `STORY-125_printed_sample.test.sql` and `STORY-125.sample.test.ts`):
+
+22. **The sample is in the name. Given** a row the paper puts under another sample than blood, **when** it is offered as a new test, **then** the name suggested says so ("Calcium, urine"). *(core)*
+23. **Never one trend. Given** the same name and unit in blood and in urine, **then** they are two trends, also when the person leaves the name as printed. *(database; core)*
+24. **Not sure is not joined. Given** a row whose sample the paper does not make clear, **then** it joins no other value until the name says the sample, and the app can ask for it. *(database; core)*
+
+For what is stored (security review of 1 Jan 2027; tests: `STORY-125_stored_content.test.sql` and `STORY-125.unseen.test.ts`):
+
+25. **"Saved" means saved. Given** a save that is sent again with another number, unit, limit or page, **then** it is not called saved: the answer is that the value was changed in the meantime. *(database)*
+26. **Nothing unseen, nothing empty. Given** a name with a character nobody sees, a result with nothing to read, or a test code that has not the form of one, **then** the server refuses it; the app takes such characters out of a name first. *(database; core)*
+27. **The number is the one in the text. Given** an own test, **then** no call can store another number than its text says. *(database)*
+
+For one reason out of several (ADR-014 part 2; tests: `STORY-125.most-doubtful.test.ts`):
+
+28. **The serious reason wins. Given** several reasons for one value, **then** the most doubtful one is stored, and each value says how its page was read. *(core: every clear reason with every doubtful one)*
+
+A report of any length is one save for the person: the app splits it into calls and gives one sum (tested with 250 rows).
+
 ## Edge cases
 - Empty: no unit is an answer. Two tests without a unit never share a chart.
 - Offline, or the save fails: what was typed stays, "Try again".
 - The names cannot be read: Trends says it could not load, never that a test is not there.
 - The report is in Trash: a waiting value cannot be saved; one in the charts can be corrected (as STORY-114 AC11).
-- Blood and urine with the same name and unit are one trend unless the name says the sample: the screen asks for the name with its heading.
+- A value read before this release has no sample: it counts as blood unless its name says another one, and the app asks.
 
 ## Out of scope
 A card on Home for an own test; joining an own test with a listed one; renaming all values of one trend at once; offering a name to the whole family.

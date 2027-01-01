@@ -18,8 +18,8 @@ The name a person types is stored in a **new nullable column, `lab_values.own_te
 | Cost | guard, history, log and erase functions must know the column; one pinned column list changes (amendment) | almost none in SQL; every unknown-code path in the clients needs a special case |
 
 ### The rules
-1. **What is stored.** Name as printed (trimmed, NFC, 1 to 100 characters, no control or direction characters, not only invisible ones); value as typed; unit as typed (at most 50, may be empty); printed range as typed (at most 200), with the limits the report parser's own rule reads from it. `unit_normalised` is the typed unit and `value_normalised` the typed number: **no conversion, ever**. The server works the number out from the typed text itself, so the two cannot differ. A sign and a number, and a result in words ("Nil", "2+", "2-4"), are kept without a number, as for listed tests.
-2. **One trend** is one person, the same spelling key of the name, and the same unit key. Name key: NFKC, lower case, micro sign to u, every run of other characters one space; letters of every script stay, and so do `%`, `#` and `+` ("NEUT%" and "NEUT#" are two tests). Unit key: `foldUnit`, except that `m` and `M` stay apart (milli, mega). Two units are two trends with the same name. A spelling that differs makes a second trend: that is the safe side, and `ownTestOptions` offers the names already used.
+1. **What is stored.** Name as printed (trimmed, NFC, 1 to 100 characters, and none that shows nothing: no control, direction or line separator character, soft hyphen, filler or variation mark; the joiners U+200C and U+200D stay, Indian scripts need them). The app takes such characters out before it sends, and the server refuses them in a typed name and takes them out of a printed one; value as typed; unit as typed (at most 50, may be empty); printed range as typed (at most 200), with the limits the report parser's own rule reads from it. `unit_normalised` is the typed unit and `value_normalised` the typed number: **no conversion, ever**. The server works the number out from the typed text itself, so the two cannot differ: a value under an own name is changed by `save_own_test` alone, and `correct_reading` can only move it to a test of the list. A sign and a number, and a result in words ("Nil", "2+", "2-4"), are kept without a number, as for listed tests.
+2. **One trend** is one person, the same spelling key of the name, the same unit key, and the same sample (part 5). Name key: NFKC, lower case, micro sign to u, every run of other characters one space; letters of every script stay, and so do `%`, `#` and `+` ("NEUT%" and "NEUT#" are two tests). Unit key: `foldUnit`, except that `m` and `M` stay apart (milli, mega). Two units are two trends with the same name. A spelling that differs makes a second trend: that is the safe side, and `ownTestOptions` offers the names already used.
 3. **Status** comes from the range and flag printed on that report only. No group, no card on Home; a High or Low is counted in Home's "not shown" sentence until a newer result of the same trend is judged.
 4. **The dictionary learns the test later.** Nothing is re-labelled: the old values keep their own name and their own trend. `knownTestsNamed(name)` lets a screen offer the dictionary test when the typed name is one of its names; changing a saved value to it is a correction with a reason.
 5. **The key of an own trend** in `Series.markerCode` is `own:<id of its earliest value>`, never the name: that field goes into element ids, map keys and could reach an address. `seriesName(series)` gives the words, `findSeries(series, key)` finds the trend by the id of any of its values, so a screen that is open survives an older report being added.
@@ -36,7 +36,7 @@ A signed-in client cannot insert an own name (it is cleared): the app's reading 
 | --- | --- |
 | `chart_values`, `trends_counts` | returned and counted with a null marker, as an unmatched value is today; counts stay right |
 | `app.lab_values_review_guard`, `_history`, `_review_effects` | know the name and the range as content: checked, logged, recorded in `before` and `after` |
-| `correct_reading` | setting a dictionary test clears the own name; a null marker keeps it |
+| `correct_reading` | setting a dictionary test clears the own name. Without a test it is refused for an own test (`not_allowed`): it would take the number from the caller. No app sends that |
 | `app.erase_values` (removal on request) | clears the name too; the history entries are erased as before |
 | auto-accept gate, `recall_auto_accepted` | never apply: an own test is always confirmed by a person |
 | purge of a report, of a person, of an account | the row's rules, unchanged: a confirmed value outlives its report; the name goes with the row |
@@ -65,8 +65,10 @@ Three nullable columns on `lab_values`, written once by the app's own reading (t
 | `printed_heading` | the heading the row stands under. Health data | the same |
 | `wait_reason` | one code of `extraction/wait-reason.ts`; null when the app took the value itself | `^[a-z][a-z_]{1,39}$` |
 
-- **One code, not a list.** A row can have several reasons. What is wrong with the row itself comes before what only the whole file shows, because that is what a person can check.
-- **The codes** are the reader's `review_reason` and `hold`, and: `name_unknown`; `two_people`, `two_dates`, `other_sample`, `page_not_certain`, `two_values` (the file); `not_digital` (a scan with nothing against the row); `low_confidence`.
+- **One code, not a list, and always the most doubtful.** A row can have several reasons, and a harmless one must not hide a serious one. The order is `BY_DOUBT`: whose row it is, of which day and sample; the number; which test; the range; then smaller doubts; last the seven `CLEAR_REASONS` of docs/clinical/check-groups.md. `hold` of the reader names the first reason only, so the reader also gives `doubts`: a value or range that is not possible, a unit the test does not have, a misspelt name, a printed H or L that the numbers contradict. What is accepted does not change.
+- A name that is not in the list, in a file with two people (two dates, another sample, an uncertain page), has the reason of the file; it stays under "New tests", with `doubt: 'all'`.
+- **The page decides too.** `ReviewApi.ofReport` gives `textSource` with each value (`document_pages.text_source`, in a second read, only when something waits, never the text). A clear reason counts only with `text_layer`; not known counts as a scan.
+- **The codes** are the reader's `review_reason` and `hold`, and: `name_unknown`; `heading_unknown`; `two_people`, `two_dates`, `other_sample`, `page_not_certain`, `two_values` (the file); `not_digital` (a scan with nothing against the row); `low_confidence`.
 - **The server checks the shape of a code and not the list.** A closed list would make every upload of a newer app fail until the next migration.
 - **`doubtOf(value)`** turns the code into what to check. No code (every value from before, and every upload of an installed app), and a code this build does not know, mean "check every part". Only `not_digital` counts as read clearly. What this costs: in a digital report no waiting row is "read clearly", because such a row is taken without a person; in a scan it is every row with nothing against it. The clinical reviewer confirms the list.
 - A value the server itself put back to waiting has no code, so it is doubtful.
@@ -76,7 +78,7 @@ Three nullable columns on `lab_values`, written once by the app's own reading (t
 `public.answer_readings(p_document_id, p_answers jsonb) returns jsonb`: answers for values of **one** report, `same`, `change`, `own` or `not_result`, each with the version the person saw; back comes one line per answer, in the same order: `{id, ok: true, version}` or `{id, ok: false, code}`.
 
 **What happens when half of it fails.** The half that is fine is saved. Every row is undone alone (a subtransaction) and says why. All-or-nothing was refused: one row that somebody else answered a minute ago would throw away the other 92, and the person cannot know which one it was. The screen says "Saved 8. 2 were not saved. They are still ticked."
-**What happens when the answer is lost.** The same call can be sent again: a row this person saved with the same content says ok and is not saved twice. Another person's save, or another content, is `changed_meanwhile`.
+**What happens when the answer is lost.** The same call can be sent again: a row this person saved with the same content says ok and is not saved twice. Same content means everything that is stored: value, number, both units, range and both limits (and the page, in part 4). Another person's save, or another content, is `changed_meanwhile`.
 
 | Rule | How |
 | --- | --- |
@@ -88,11 +90,14 @@ Three nullable columns on `lab_values`, written once by the app's own reading (t
 | Errors | a word of a closed list; anything else is `failed`. Nothing that was sent is quoted |
 
 **The limits, and why.**
-- **100 answers in a call.** The longest report seen has 93 rows, so a report is normally one call. On a busy test machine (load over 20) 100 rows took 1.3 s; the server stops a call at 8 s, and the test fails above 4 s. The client splits longer lists.
+- **100 answers in a call, any number for the screen.** The longest report seen has about 118 rows, so a report can be more than one call. `ReviewApi.answerMany` takes the whole list, sends 100 at a time one after the other, and gives back one list, of which `tally` makes one sum (tested with 250). The limit for a call was not raised: the server stops a call at 8 s, and a call that is stopped saves nothing. Measured on shared test machines: 300 rows in three calls 1.3 s at a load of 26 (4 ms a row), 100 rows 5.3 s at a load over 40 on 4 cores. At that load 250 rows in one call would have been stopped. Not measured on the hosted database. The test fails above 8 s. If a call in the middle fails, what was saved before stays saved, and sending the whole list again saves nothing twice.
 - **200 kB for a call**, far above 100 full rows of text (with the longest name, value, unit and range that are about 70 kB in Latin letters, and about 150 kB in an Indian script).
-- **600 edits an hour and person, as today**: every saved row counts as one, in the same counter as single saves. A batch gives no way around the limit. A refused row does not count. When it is used up, the rows that were saved stay saved and the rest say `rate_limited`. Six reports of 93 rows fit in an hour; the seventh waits.
+- **600 edits an hour and person, as today**: every saved row counts as one, in the same counter as single saves. A batch gives no way around the limit. A refused row does not count. When it is used up, the rows that were saved stay saved and the rest say `rate_limited`. Five reports of 118 rows fit in an hour; the sixth waits.
 
 The screen's side is `rowsOfReport`, `answerOf`, `answersOf`, `ReviewApi.answerMany` and `tally` (`review/answer-many.ts`, `review/api.ts`). Nothing in it ticks a row: whether one button may tick several clearly read rows is the owner's decision and changes nothing here.
+
+**The code of a listed test** is checked by its form (`^[A-Za-z0-9_.-]{1,40}$`), in `correct_reading`, `answer_readings` and `add_reading`. The upload and a direct write take the same characters and up to 100 of them, because approved tests (STORY-108, STORY-059) take 100. The list itself is not in the database: it is the app's dictionary, approved by the clinical reviewer and released with the app. A copy in the database would refuse every save of a newer app until the next migration, and two lists can differ. The form keeps words of a report out of the field, which is what it protects; a code no app knows is drawn in no chart.
+**A result with nothing to read** (spaces, invisible characters) is refused in the same places.
 
 ## Part 4: a value the app missed, typed in by hand
 `public.add_reading(p_value_id, p_document_id, p_page_no, p_marker_code, p_own_test_name, p_value_original, p_unit_original, p_value_normalised, p_unit_normalised, p_ref_range_text, p_ref_low, p_ref_high) returns integer`.
@@ -112,11 +117,33 @@ The screen's side is `rowsOfReport`, `answerOf`, `answersOf`, `ReviewApi.answerM
 
 An installed app shows such a value as a checked one, without the words "Typed by hand", and its download calls the entry "Value corrected".
 
+## Part 5: blood and urine are never one trend
+`lab_values.printed_sample`: one fixed code for the sample the paper names at the row, sent by the app's reading and never changed. Codes: `none`, `blood`, `urine`, `stool`, `csf`, `semen`, `pleural_fluid`, `ascitic_fluid`, `unclear`. Null: not known (a value from before, or from an installed app). The server checks the shape and not the list, as with `wait_reason`.
+
+**Which sample a row has: the nearest word decides** (`extraction/sample.ts`).
+| Step | Where | Example |
+| --- | --- | --- |
+| 1 | the printed name | "Calcium, urine": urine. "Blood" alone in a name does not count: "Occult blood" and "Red blood cells" are looked for in other samples |
+| 2 | the heading above the row | "Urine examination": urine |
+| 3 | the page's title and its sample line | "Sample: Serum": blood. When title and line differ: unclear |
+| 4 | nothing at the row, but a sample line of an earlier page or below the table names another sample than blood | unclear: never taken as known |
+| 5 | nothing anywhere | none |
+
+Two samples in one place, and "other fluid", are unclear.
+
+**What it does.**
+- **The name that is suggested has the sample in it**, for every sample but blood: "Calcium, urine" (`ownTestFields`). The person can change it.
+- **Kept apart also when the name is left as printed**: the sample is part of the trend, and is shown in the trend's name. The name wins over the stored code when it says a sample itself, so "Urinary calcium", "Calcium, urine" and "Calcium" under a urine heading are one trend.
+- **Unclear joins nothing.** Such a value is a trend of its own until its name says the sample. The screen asks for it (`askSample`).
+- **Blood, none and null count as one.** Most papers print no sample for blood, so a stricter rule would cut ordinary trends in two. The cost: a urine value saved from a row that was read before this release counts as blood unless the name says urine; the screen asks for those too (null).
+- A value typed by hand takes the sample of the rows the app read on the same page: two samples there, or none read there in a report that has another sample than blood, is unclear.
+- It never chooses a test of the list, and holds no value back: **it costs no waiting row**. On the real report: 86 blood, 6 urine, 1 none, 0 unclear of 93 rows.
+- Words in another script, and a name such as "24 h calcium", do not say a sample; then the heading decides.
+
 ## Order of the release
-Three more migrations after part 1, each additive, each with `lock_timeout` 5 s, no rewrite and no backfill. **All four must be live before the apps that use them**: the new web app asks for the new columns when it reads values, and sends three of them with an upload. The other way round is safe: an installed app works with the new database.
+Four more migrations after part 1, each additive, each with `lock_timeout` 5 s, no rewrite and no backfill. **All five must be live before the apps that use them**: the new web app asks for the new columns when it reads values, and sends four of them with an upload. The other way round is safe: an installed app works with the new database.
 
 ## Consequences and open points
-- The same name and unit for blood and urine is one trend unless the person types the sample into the name. The screen should say "as printed, with the sample if the report prints one" (design).
 - A result in words for a test not in the list can be kept (it is listed with its report), but Trends shows no words today.
 - A value typed by mistake stays until v1.1 brings removal. The form should show the value once more before "Save value" (design).
 - Two trends of one test, by spelling, can be joined only by correcting a value's name, one by one.
