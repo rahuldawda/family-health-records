@@ -10,3 +10,12 @@ export function makePace(p: StripPace | undefined, tick: () => void): Pace {
   // every call checks the deadline and the abort signal, and so does every hand-back: on a phone this is the only limit on how long the strip may run
   return async () => { tick(); if (Date.now() - last >= slice) { await yieldNow(); last = Date.now(); tick(); } };
 }
+
+export const BYTES_PER_STEP = 16384; // bytes turned into text per call
+/** Bytes as one character each. `apply` is several times faster than spreading the bytes, and the text is built a slice at a time with a hand-back between slices. */
+export const latin1Sync = (b: Uint8Array): string => String.fromCharCode.apply(null, b as unknown as number[]);
+export async function latin1(b: Uint8Array, pace: Pace): Promise<string> {
+  const parts: string[] = [];
+  for (let i = 0; i < b.length; i += BYTES_PER_STEP) { parts.push(latin1Sync(b.subarray(i, Math.min(b.length, i + BYTES_PER_STEP)))); await pace(); }
+  return parts.join('');
+}

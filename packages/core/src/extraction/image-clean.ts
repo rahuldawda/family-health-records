@@ -4,58 +4,103 @@
 export type CleanedImage = { ok: true; bytes: Uint8Array } | { ok: false };
 const FAIL: CleanedImage = { ok: false };
 
+/** What a JPEG keeps of its application segments, by the name each one starts with: JFIF, the ICC profile, and the Adobe colour transform (without it some files change colour). Every other one is dropped, and so is every comment. */
+const APP_KEEP: Record<number, string> = { 0xe0: 'JFIF', 0xe2: 'ICC_PROFILE', 0xee: 'Adobe' };
+const isApp = (m: number) => (m >= 0xe0 && m <= 0xef) || m === 0xfe;
+function isHidden(b: Uint8Array, at: number, m: number): boolean {
+  const name = APP_KEEP[m];
+  return isApp(m) && (name === undefined || String.fromCharCode(...b.subarray(at + 4, at + 4 + name.length)) !== name);
+}
+/** The next 0xFF that starts a marker (not a stuffed 0xFF00, not a fill byte), or -1. */
+function nextMarker(b: Uint8Array, from: number): number {
+  for (let i = b.indexOf(0xff, from); i >= 0 && i + 1 < b.length; i = b.indexOf(0xff, i)) { if (b[i + 1] === 0xff) i++; else if (b[i + 1] === 0) i += 2; else return i; }
+  return -1;
+}
+/** A frame, a table or a scan. */
+const hasPictureSegment = (b: Uint8Array) => b.some((v, k) => v === 0xff && b[k + 1]! >= 0xc0 && b[k + 1]! <= 0xdd && !(b[k + 1]! >= 0xd0 && b[k + 1]! <= 0xd9));
+/** The bytes of a JPEG that stay: from `from` to `end`, without `cuts`. */
+export interface JpegPlan { from: number; end: number; cuts: [number, number][] }
 /**
- * JPEG: keep APP0 (JFIF), APP2 (ICC profile) and APP14 (Adobe colour transform, without which some files change colour); drop every other APPn and every comment, before the scan and between the scans of a
- * progressive file. The image ends at its FIRST end-of-image marker: whatever follows (a second image of a multi-picture file with its own EXIF, a gain map with XMP, a maker's trailer) is not copied.
- * Inside the entropy-coded data every 0xFF is followed by 0x00, a restart marker or a fill byte, so the first 0xFFD9 outside a segment is the end.
+ * JPEG: drop every APPn but the three above and every comment, before the scan and between the scans of a progressive file. The image ends at its FIRST end-of-image marker: whatever follows (a second image of a
+ * multi-picture file with its own EXIF, a gain map with XMP, a maker's trailer) is not kept. Inside the entropy-coded data every 0xFF is followed by 0x00, a restart marker or a fill byte, so the first 0xFFD9 outside
+ * a segment is the end. null: not well formed. A generator, so a caller can hand control back between steps.
+ * `tolerant` is for a picture inside a PDF, which viewers show with small faults: bytes before the start or after a dropped segment are dropped, and a missing end is allowed. Whatever could make it drop a part of the
+ * picture (a second start marker, no scan, a length that does not fit) is null: then the caller decides, and nothing is guessed.
  */
-export function cleanJpeg(b: Uint8Array): CleanedImage {
-  if (b.length < 4 || b[0] !== 0xff || b[1] !== 0xd8) return FAIL;
-  const parts: Uint8Array[] = [Uint8Array.of(0xff, 0xd8)];
-  const dropped = (m: number) => (m >= 0xe1 && m <= 0xef && m !== 0xee) || m === 0xfe;
-  const isIcc = (at: number) => String.fromCharCode(...b.subarray(at + 4, at + 15)) === 'ICC_PROFILE';
-  let i = 2;
+export function* planJpeg(b: Uint8Array, tolerant = false): Generator<void, JpegPlan | null> {
+  const sizeAt = (i: number) => (b[i + 2]! << 8) | b[i + 3]!;
+  let from = 0; let steps = 0;
+  if (tolerant) { from = b.indexOf(0xff); while (from >= 0 && b[from + 1] !== 0xd8) from = b.indexOf(0xff, from + 1); if (from < 0) return null; } else if (b.length < 4 || b[0] !== 0xff || b[1] !== 0xd8) return null;
+  const cuts: [number, number][] = [];
+  const cut = (a: number, z: number) => { const last = cuts[cuts.length - 1]; if (last && last[1] === a) last[1] = z; else if (z > a) cuts.push([a, z]); };
+  let i = from + 2; let hidden = -1; // where the segment just before `i` starts, when it is one that goes
   // the segments before the first scan
   for (;;) {
-    if (i + 1 >= b.length || b[i] !== 0xff) return FAIL;
-    while (b[i + 1] === 0xff && i + 1 < b.length) i++; // fill bytes
+    if ((++steps & 1023) === 0) yield;
+    let at = i;
+    if (tolerant) {
+      at = nextMarker(b, i); if (at < 0) return null;
+      // loose bytes: after a segment that stays they stay too (its length may be wrong, and they may be tables); after one that goes they go, unless a part of the picture is in there
+      if (at > i && hidden < 0) i = at; else if (at > i && hasPictureSegment(b.subarray(hidden, at))) return null;
+    }
+    if (at + 1 >= b.length || b[at] !== 0xff) return null;
+    while (b[at + 1] === 0xff) at++; // fill bytes
+    cut(i, at); i = at;
     const m = b[i + 1]!;
-    if (m === 0xd9) { parts.push(Uint8Array.of(0xff, 0xd9)); return join(parts); }
-    if (m === 0x01 || (m >= 0xd0 && m <= 0xd8)) { parts.push(Uint8Array.of(0xff, m)); i += 2; continue; } // markers with no length
-    if (i + 4 > b.length) return FAIL;
-    const len = (b[i + 2]! << 8) | b[i + 3]!;
-    if (len < 2 || i + 2 + len > b.length) return FAIL;
+    if (m === 0xd9) return tolerant ? null : { from, end: i + 2, cuts };
+    if (m === 0x01 || (m >= 0xd0 && m <= 0xd8)) { if (tolerant && m === 0xd8) return null; i += 2; hidden = -1; continue; } // markers with no length
+    if (i + 4 > b.length) return null;
+    const len = sizeAt(i);
+    if (len < 2 || i + 2 + len > b.length) return null;
     if (m === 0xda) break; // start of scan
-    // APP2 holds the ICC profile and also other data (FlashPix, MPF): it stays only when it says ICC_PROFILE
-    if (!dropped(m) || (m === 0xe2 && isIcc(i))) parts.push(b.subarray(i, i + 2 + len));
+    hidden = isHidden(b, i, m) ? i : -1;
+    if (hidden >= 0) cut(i, i + 2 + len);
     i += 2 + len;
   }
   // the scan or scans, up to the first end-of-image marker
-  let copyFrom = i; let j = i; let sosHeader = true;
+  let j = i; let sosHeader = true;
   for (;;) {
-    if (sosHeader) { j += 2 + ((b[j + 2]! << 8) | b[j + 3]!); sosHeader = false; } // past the scan header
-    while (j < b.length) { // entropy-coded data
-      if (b[j] !== 0xff) { j++; continue; }
+    if (sosHeader) { j += 2 + sizeAt(j); sosHeader = false; } // past the scan header
+    for (;;) { // entropy-coded data
+      if ((++steps & 1023) === 0) yield;
+      j = b.indexOf(0xff, j);
+      if (j < 0) { j = b.length; break; }
       const n = b[j + 1];
-      if (n === 0x00 || (n !== undefined && n >= 0xd0 && n <= 0xd7)) { j += 2; continue; }
+      if (n === 0x00 || (n !== undefined && n >= 0xd0 && n <= 0xd7) || (tolerant && n !== undefined && n < 0xc0)) { j += 2; continue; }
       if (n === 0xff) { j++; continue; }
       break;
     }
-    if (j + 1 >= b.length) return FAIL; // no end of image
+    if (j + 1 >= b.length) return tolerant ? { from, end: b.length, cuts } : null; // no end of image
     const m = b[j + 1]!;
-    if (m === 0xd9) { parts.push(b.subarray(copyFrom, j + 2)); return join(parts); }
-    if (j + 4 > b.length) return FAIL;
-    const len = (b[j + 2]! << 8) | b[j + 3]!;
-    if (len < 2 || j + 2 + len > b.length) return FAIL;
-    if (dropped(m) && !(m === 0xe2 && isIcc(j))) { parts.push(b.subarray(copyFrom, j)); copyFrom = j + 2 + len; }
-    if (m === 0xda) sosHeader = true; else j += 2 + len;
+    if (m === 0xd9) return { from, end: j + 2, cuts };
+    const len = j + 4 > b.length ? 0 : sizeAt(j); const next = j + 2 + len;
+    if (len < 2 || next > b.length) return tolerant && !isApp(m) && m !== 0xd8 ? { from, end: b.length, cuts } : null;
+    if (tolerant && m === 0xd8) return null;
+    if (isHidden(b, j, m)) {
+      if (tolerant && next < b.length && !(b[next] === 0xff && b[next + 1]! >= 0xc0)) return null; // no segment after all: damaged picture data that looks like one
+      cut(j, next);
+    }
+    if (m === 0xda) sosHeader = true; else j = next;
   }
 }
-function join(parts: Uint8Array[]): CleanedImage {
+/** The bytes a plan keeps. A picture without its end-of-image marker stays without one: PDF.js draws the last blocks of a picture that was cut off differently when a marker is added. */
+export function applyJpegPlan(b: Uint8Array, p: JpegPlan): Uint8Array {
+  const parts: Uint8Array[] = []; let at = p.from;
+  for (const [a, z] of p.cuts) { parts.push(b.subarray(at, a)); at = z; }
+  parts.push(b.subarray(at, p.end));
+  return joined(parts);
+}
+export function cleanJpeg(b: Uint8Array): CleanedImage {
+  const steps = planJpeg(b); let s = steps.next();
+  while (!s.done) s = steps.next();
+  return s.value ? { ok: true, bytes: applyJpegPlan(b, s.value) } : FAIL;
+}
+function joined(parts: Uint8Array[]): Uint8Array {
   const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0)); let at = 0;
   for (const p of parts) { out.set(p, at); at += p.length; }
-  return { ok: true, bytes: out };
+  return out;
 }
+const join = (parts: Uint8Array[]): CleanedImage => ({ ok: true, bytes: joined(parts) });
 
 const PNG_SIG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 /** The chunks a PNG keeps: the image and what is needed to show it (colour, transparency, size, animation). Everything else is dropped, whatever it is called: text, EXIF, time, C2PA manifests, vendor chunks. */

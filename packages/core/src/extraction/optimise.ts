@@ -1,7 +1,8 @@
 // S5-A4 (STORY-006 AC1, AC3, AC8, AC9, AC10; STORY-007; DOCUMENT_PIPELINE 3.3 and 3.4): the optimisation of a digital PDF. Order: (1) active content is stripped first (the A3 strip, SR-40) and a refusal
 // there is final: nothing is stored, not even as "Not optimised". (2) The pages of the plan are removed in the same pass. (3) The result is verified. (4) Never larger: when the result is not smaller than
-// the input, and the input itself holds no active name, the input bytes are kept and no page counts as removed. (5) When the removal fails or does not verify, the stripped copy of the whole file is the
+// the input, and the input itself holds no active name and no picture with hidden details (EXIF, XMP, GPS), the input bytes are kept and no page counts as removed. (5) When the removal fails or does not verify, the stripped copy of the whole file is the
 // result, labelled `not_optimised` (OD-013, AC10). A digital page is never rasterised and the text layer is never touched. Never throws; a result carries numbers, codes and kinds, no text of the file.
+import { hasPictureDetails } from '../pdf/pictures.ts';
 import { stripActiveContent, type Inspect, type Limits, type StripReason } from '../pdf/strip.ts';
 import { findActiveNames, verifyOptimised } from './verify.ts';
 
@@ -42,8 +43,8 @@ export async function optimiseDigital(input: Uint8Array, opts: OptimiseOptions):
       if (good && out) chosen = { bytes: out, removed: remove.length, kinds }; else label = 'not_optimised';
     }
 
-    // 4. never larger than the input, unless the input holds active content (then it is never kept)
-    if (chosen.bytes.length >= input.length && findActiveNames(input).length === 0) {
+    // 4. never larger than the input, unless the input holds active content or a picture with hidden details (then it is never kept)
+    if (chosen.bytes.length >= input.length && findActiveNames(input).length === 0 && !(await hasPictureDetails(input))) {
       return { ok: true, bytes: input, bytesBefore: input.length, bytesAfter: input.length, pageCount: total, removedPageCount: 0, removedPageKinds: [], kept: 'original', label };
     }
     return {
