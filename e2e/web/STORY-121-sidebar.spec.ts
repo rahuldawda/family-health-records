@@ -5,6 +5,7 @@ import { WHO, expectNoHorizontalOverflow, newInviteFor, seedFamily, signInAs, ty
 
 let fam: Family;
 test.beforeEach(async () => { requireEnv(); fam = await seedFamily(db(), ['member']); });
+test.setTimeout(180_000); // AC7 opens up to 28 pages and the others scan with axe; on a busy machine that is more than the usual 30 seconds
 
 const LOOKS = ['standard', 'calm'] as const;
 const T = (page: Page, id: string) => page.getByTestId(id);
