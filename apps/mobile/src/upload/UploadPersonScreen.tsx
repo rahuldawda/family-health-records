@@ -1,4 +1,4 @@
-// UP-2 Who is this for? (after the pick): radio rows of 72 dp. Owner and caregiver may choose anyone; a member only themselves (the others are listed, disabled, with the reason); a child still waiting for consent is disabled.
+// UP-2 Who is this for? (after the pick): radio rows. Owner and caregiver may choose anyone; a member only themselves (the others are listed, disabled, with the reason); a child still waiting for consent is disabled.
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { radius, space } from '@fhr/ui';
@@ -6,6 +6,7 @@ import { UploadFrame } from './frame.tsx';
 import { Body, Button, Title, useColors, useScale, type Scale } from '../kit.tsx';
 import { disabledBox } from '../disabled-look.ts';
 import { stillPress } from '../still-press.ts';
+import { useRegular } from '../regular-sizes.tsx';
 
 export interface UploadPerson { id: string; name: string; isYou?: boolean; waiting?: boolean; /** Consent withdrawn: never listed, compared or named. */ withdrawn?: boolean }
 export interface UploadPersonProps { people: UploadPerson[]; onlyId: string | null; chosen: string | null; look?: Scale; onChoose: (id: string) => void; onContinue: () => void; onCancel: () => void }
@@ -14,11 +15,12 @@ export function PersonRow({ person, chosen, off, reason, onChoose }: { person: U
   const { t } = useTranslation();
   const c = useColors();
   const sc = useScale();
+  const reg = useRegular(sc.calm);
   const you = person.isYou ? t('family.list.you') : null;
   return (
     <Pressable
       accessibilityRole="radio" accessibilityLabel={[person.name, you, reason].filter(Boolean).join(' ')} accessibilityState={{ checked: chosen, disabled: off }} testID={`upload-person-${person.id}`} {...stillPress(off ? undefined : onChoose)}
-      style={[styles.row, { minHeight: Math.max(72, sc.buttonMin), borderColor: chosen ? c.primary : c.outlineVariant, backgroundColor: chosen ? c.primaryContainer : 'transparent' }, off ? disabledBox(c, false) : null]}
+      style={[styles.row, { minHeight: reg.row, borderColor: chosen ? c.primary : c.outlineVariant, backgroundColor: chosen ? c.primaryContainer : 'transparent' }, off ? disabledBox(c, false) : null]}
     >
       <View importantForAccessibility="no" style={[styles.mark, { borderColor: off ? c.onSurfaceVariant : c.primary, backgroundColor: chosen ? c.primary : 'transparent' }]} />
       <View style={styles.flex}>

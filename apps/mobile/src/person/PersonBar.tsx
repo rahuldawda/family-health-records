@@ -2,11 +2,12 @@ import { useRef, useState, type ComponentRef } from 'react';
 import { AccessibilityInfo, findNodeHandle, Pressable, Text, useWindowDimensions, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { choosablePeople, showPersonButton, type PersonChoiceController } from '@fhr/core';
-import { size, space } from '@fhr/ui';
+import { size, space, typeCalmClose } from '@fhr/ui';
 import { useColors } from '../kit.tsx';
 import { PersonSheet, WhoseButton, WhoseGone, WhoseNotSaved } from './PersonSheet.tsx';
 import { usePersonChoice } from './usePersonChoice.ts';
 import { usePersonButtonHeight } from './button-height.ts';
+import { asText, regularSizes } from '../regular-sizes.tsx';
 
 export type PersonTab = 'home' | 'reports' | 'trends';
 
@@ -21,6 +22,8 @@ export function PersonBar({ choice, tab, online = true, calm = false, everyone =
   const [open, setOpen] = useState(false);
   const { width, fontScale } = useWindowDimensions();
   const roomHeight = usePersonButtonHeight(calm);
+  const reg = regularSizes(calm);
+  const text = asText((calm ? typeCalmClose : reg.close).body);
   // The label runs to two lines beside Settings on a phone's Calm bar, and on any phone at large text: the room takes two lines there.
   const roomText = (calm && width < 600) || width / fontScale < 220 ? `${NBSP}\n${NBSP}` : NBSP;
   const ref = useRef<ComponentRef<typeof Pressable>>(null);
@@ -57,7 +60,7 @@ export function PersonBar({ choice, tab, online = true, calm = false, everyone =
   ) : (
     // The button's room (STORY-058), with nothing to see or hear.
     <View testID="whose-space" importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ minHeight: roomHeight, justifyContent: 'center', paddingVertical: space[2], borderWidth: 1, borderColor: 'transparent' }}>
-      <Text style={{ fontSize: calm ? 22 : 18, lineHeight: calm ? 30 : 26 }}>{roomText}</Text>
+      <Text style={{ ...text }}>{roomText}</Text>
     </View>
   );
   if (part === 'button') return button;
@@ -69,8 +72,10 @@ export function PersonLoadState({ choice, online, calm = false }: { choice: Pers
   const { t } = useTranslation();
   const c = useColors();
   const st = usePersonChoice(choice);
+  const reg = regularSizes(calm);
   if (st.status !== 'error') return null;
-  const body = { color: c.onSurface, fontSize: calm ? 22 : 18, lineHeight: calm ? 30 : 26, marginBottom: space[3] } as const;
+  const text = asText((calm ? typeCalmClose : reg.close).body);
+  const body = { color: c.onSurface, ...text, marginBottom: space[3] } as const;
   return (
     <View testID="whose-load-state" accessibilityLiveRegion="polite" style={{ marginVertical: space[3] }}>
       {online ? <Text accessibilityRole="alert" style={body}>{t('common.loadFailed')}</Text> : (
@@ -79,8 +84,8 @@ export function PersonLoadState({ choice, online, calm = false }: { choice: Pers
           <Text style={body}>{t('person.offlineHelp')}</Text>
         </>
       )}
-      <Pressable testID="whose-load-retry" accessibilityRole="button" accessibilityLabel={t('common.tryAgain')} onPress={() => void choice.load()} style={{ minHeight: calm ? size.targetCalm : size.targetMain, alignItems: 'center', justifyContent: 'center', borderRadius: 999, backgroundColor: c.primary, paddingHorizontal: space[5] }}>
-        <Text style={{ color: c.onPrimary, fontSize: calm ? 22 : 18, fontWeight: '500' }}>{t('common.tryAgain')}</Text>
+      <Pressable testID="whose-load-retry" accessibilityRole="button" accessibilityLabel={t('common.tryAgain')} onPress={() => void choice.load()} style={{ minHeight: calm ? size.targetCalm : reg.main, alignItems: 'center', justifyContent: 'center', borderRadius: 999, backgroundColor: c.primary, paddingHorizontal: space[5] }}>
+        <Text style={{ color: c.onPrimary, fontSize: text.fontSize, fontWeight: '500' }}>{t('common.tryAgain')}</Text>
       </Pressable>
     </View>
   );

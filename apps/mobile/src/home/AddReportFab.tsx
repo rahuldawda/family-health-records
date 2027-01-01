@@ -1,12 +1,13 @@
 // STORY-001 AC8: the way in, "Add a report" on Home. Nothing for a viewer or with no props (the S5-0b Home seam). Standard: an extended button pinned bottom right, drawn AFTER the scroll content (so TalkBack reaches it
-// last), 56 dp. Calm: an outlined full-width button in the flow, 64 dp.
+// last), as high as a main button. Calm: an outlined full-width button in the flow, 64 dp.
 import { useEffect, useRef, type ComponentRef } from 'react';
 import { AccessibilityInfo, findNodeHandle, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { radius, size, space, type, typeCalm } from '@fhr/ui';
+import { radius, size, space, typeCalm } from '@fhr/ui';
 import { useColors, type Scale } from '../kit.tsx';
 import { disabledBox } from '../disabled-look.ts';
 import { focusNode } from '../upload/focus.ts';
+import { asText, regularSizes, useRegular, type RegularSizes } from '../regular-sizes.tsx';
 
 export interface AddReportFabProps { canAdd?: boolean; onOpen?: () => void; look?: Scale; /** The family list has never loaded: drawn disabled, with the reason, instead of not at all. */ unavailable?: boolean; /** Changes each time the flow closes: TalkBack focus goes back to this button. */ focusKey?: number }
 
@@ -27,8 +28,9 @@ export function AddReportFab(p: AddReportFabProps = {}) {
 function Fab({ onOpen, calm, focusKey, off }: { onOpen: () => void; calm: boolean; focusKey?: number; off?: boolean }) {
   const { t } = useTranslation();
   const c = useColors();
-  const min = calm ? size.targetCalm : size.targetMain;
-  const label = calm ? typeCalm.label : type.label; // the one control older people must find: the same label size as every other button
+  const reg = useRegular(calm);
+  const min = calm ? size.targetCalm : reg.main;
+  const label = calm ? typeCalm.label : reg.type.label; // the one control older people must find: the same label size as every other button
   const ref = useRef<ComponentRef<typeof View>>(null);
   useEffect(() => { if (takeFocusKey(focusKey)) focusNode({ handleOf: (n) => findNodeHandle(n as never) ?? null, setFocus: (h) => AccessibilityInfo.setAccessibilityFocus(h) }, ref.current); }, [focusKey]);
   const words = off ? c.onSurfaceVariant : calm ? c.primary : c.onPrimary;
@@ -43,7 +45,7 @@ function Fab({ onOpen, calm, focusKey, off }: { onOpen: () => void; calm: boolea
   );
   if (!off) return button;
   // the reason is shown in words next to the button, not only read by TalkBack
-  const reason = <Text testID="add-report-reason" style={{ color: c.onSurfaceVariant, fontSize: type.body.size, lineHeight: type.body.lineHeight, textAlign: calm ? 'left' : 'right' }}>{t('upload.entryOffline')}</Text>;
+  const reason = <Text testID="add-report-reason" style={{ color: c.onSurfaceVariant, ...asText(reg.type.body), textAlign: calm ? 'left' : 'right' }}>{t('upload.entryOffline')}</Text>;
   return calm ? <View>{reason}{button}</View> : <View style={styles.pinnedReason}>{reason}{button}</View>;
 }
 const styles = StyleSheet.create({
@@ -55,9 +57,9 @@ const styles = StyleSheet.create({
 /** How much of the bottom of Home the pinned button takes: its height (the minimum, or its label at the phone's font scale when that is taller), its distance from the bottom edge and one more `space.4` of air. Home sits above the tab bar, which already clears the
  * navigation bar, so the bottom inset is NOT counted again (design review, finding 8).
  * Home's scroll area ends this far above the bottom, so no control is ever drawn under the button, scrolled or not (STORY-001, STORY-080 sign-out). */
-export function fabReserve(fontScale: number, withReason = false): number {
+export function fabReserve(fontScale: number, withReason = false, { main, type }: Pick<RegularSizes, 'main' | 'type'> = regularSizes(false)): number {
   const scale = Number.isFinite(fontScale) && fontScale > 1 ? fontScale : 1;
-  const height = Math.max(size.targetMain, Math.ceil(type.label.lineHeight * scale));
+  const height = Math.max(main, Math.ceil(type.label.lineHeight * scale));
   const reason = withReason ? Math.ceil(type.body.lineHeight * scale) * 2 + space[2] : 0; // room for the reason line (two lines)
   return height + space[4] + space[4] + reason;
 }

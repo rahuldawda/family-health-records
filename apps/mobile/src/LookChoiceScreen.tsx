@@ -1,9 +1,11 @@
 import { Pressable, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { UiMode } from '@fhr/core';
-import { radius, space, type, typeCalm } from '@fhr/ui';
+import { radius, space, typeCalm } from '@fhr/ui';
 import { AppearanceGroups } from './AppearanceChoice.tsx';
-import { BackButton, Body, Button, Screen, STANDARD_SCALE, Title, useColors } from './kit.tsx';
+import { BackButton, Body, Button, Screen, Title, useColors } from './kit.tsx';
+import { asText, useRegular } from './regular-sizes.tsx';
+import { useWordsRoom } from './text-scale.tsx';
 import { stillPress } from './still-press.ts';
 
 export interface LookChoiceScreenProps {
@@ -23,22 +25,30 @@ export interface LookChoiceScreenProps {
 const CARD_MIN_HEIGHT = 120;
 const CARD_MIN_HEIGHT_CALM = 144;
 
-/** CM-1 How would you like the app to look? (STORY-072, Android). Two radio cards, drawn in the Standard scale; nothing is chosen until the person chooses; it only changes their own look. */
+/** CM-1 How would you like the app to look? (STORY-072, Android). Two radio cards, each drawn in the sizes of its own look; nothing is chosen until the person chooses; it only changes their own look. */
 export function LookChoiceScreen(p: LookChoiceScreenProps) {
   const { t } = useTranslation();
   const c = useColors();
   const setup = p.variant === 'setup';
   const waiting = p.selected === null;
   const big = !setup && (p.calm ?? false);
-  const bodySize = big ? typeCalm.body.size : STANDARD_SCALE.bodySize;
-  const lineHeight = big ? typeCalm.body.lineHeight : type.body.lineHeight;
+  const reg = useRegular(big);
+  // Each card is a sample of its look (STORY-129): Calm's words have Calm's real size, so that a person who needs it sees it at once. Someone in Calm sees both cards in it, as before.
+  const sample = {
+    calm: { head: big ? typeCalm.body : typeCalm.title, text: typeCalm.body },
+    standard: { head: big ? typeCalm.body : reg.type.title, text: big ? typeCalm.body : reg.type.body },
+  };
+  // at large text the words go under the picture and take the whole card, so none is split
+  const under = useWordsRoom(7 * typeCalm.body.size);
+  const room = big ? { flexGrow: 1, width: 0 } : under;
   const disabled = waiting || (p.saving ?? false);
   const card = (mode: UiMode, name: string, hint: string) => {
     const on = p.selected === mode;
+    const { head: words, text: line } = sample[mode];
     return (
       <Pressable
         key={mode} accessibilityRole="radio" accessibilityState={{ checked: on }} testID={`look-choice-${mode}`} {...stillPress(() => p.onSelect(mode))}
-        style={{ minHeight: big ? CARD_MIN_HEIGHT_CALM : CARD_MIN_HEIGHT, flexDirection: 'row', alignItems: 'center', padding: space[4], marginBottom: space[3], borderRadius: radius.md, borderWidth: on ? 3 : 2, borderColor: on ? c.primary : 'transparent', backgroundColor: on ? c.primaryContainer : c.surfaceContainer }}
+        style={{ minHeight: big ? CARD_MIN_HEIGHT_CALM : CARD_MIN_HEIGHT, flexDirection: 'row', flexWrap: big ? 'nowrap' : 'wrap', rowGap: space[3], alignItems: 'center', padding: space[4], marginBottom: space[3], borderRadius: radius.md, borderWidth: on ? 3 : 2, borderColor: on ? c.primary : 'transparent', backgroundColor: on ? c.primaryContainer : c.surfaceContainer }}
       >
         <View testID={`look-picture-${mode}`} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ width: 72, height: 96, marginRight: space[4], padding: space[1], borderRadius: radius.md, borderWidth: 2, borderColor: c.outline, backgroundColor: c.surface, justifyContent: 'flex-end' }}>
           {/* The same shape on web: a bar of tab blocks along the bottom; Calm has 3 large tabs and one big button above them, Standard has 4 small tabs. */}
@@ -49,13 +59,13 @@ export function LookChoiceScreen(p: LookChoiceScreenProps) {
             ))}
           </View>
         </View>
-        <View style={{ flex: 1 }}>
-          <Text style={{ color: c.onSurface, fontSize: bodySize, lineHeight, fontWeight: '700' }}>{name}</Text>
-          <Text style={{ color: c.onSurfaceVariant, fontSize: bodySize, lineHeight }}>{hint}</Text>
+        <View style={room}>
+          <Text style={{ color: c.onSurface, ...asText(words), fontWeight: '700' }}>{name}</Text>
+          <Text style={{ color: c.onSurfaceVariant, ...asText(line) }}>{hint}</Text>
           {on ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: space[1] }}>
-              <Text importantForAccessibility="no" accessibilityElementsHidden style={{ color: c.primary, fontSize: bodySize, marginRight: space[2] }}>{t('common.iconTick')}</Text>
-              <Text testID={`look-selected-${mode}`} importantForAccessibility="no" accessibilityElementsHidden style={{ color: c.primary, fontSize: bodySize, fontWeight: '700' }}>{t('calm.look.selected')}</Text>
+              <Text importantForAccessibility="no" accessibilityElementsHidden style={{ color: c.primary, fontSize: line.size, marginRight: space[2] }}>{t('common.iconTick')}</Text>
+              <Text testID={`look-selected-${mode}`} importantForAccessibility="no" accessibilityElementsHidden style={{ color: c.primary, fontSize: line.size, fontWeight: '700' }}>{t('calm.look.selected')}</Text>
             </View>
           ) : null}
         </View>
@@ -74,7 +84,7 @@ export function LookChoiceScreen(p: LookChoiceScreenProps) {
     >
       {/* From Settings the screen is named like its row, and holds Colours and Mode too (STORY-102); the setup step asks its question and has neither. */}
       <Title testID="look-title">{setup ? t('calm.look.title') : t('calm.look.row')}</Title>
-      {setup ? null : <Text style={{ color: c.onSurfaceVariant, fontSize: big ? typeCalm.bodySmall.size : type.bodySmall.size, lineHeight: big ? typeCalm.bodySmall.lineHeight : type.bodySmall.lineHeight, marginBottom: space[2] }}>{t('appearance.look.heading')}</Text>}
+      {setup ? null : <Text style={{ color: c.onSurfaceVariant, ...asText(big ? typeCalm.bodySmall : reg.type.bodySmall), marginBottom: space[2] }}>{t('appearance.look.heading')}</Text>}
       <View accessibilityRole="radiogroup" accessibilityLabel={setup ? t('calm.look.title') : t('appearance.look.heading')}>
         {card('calm', t('calm.look.calm.name'), t('calm.look.calm.hint'))}
         {card('standard', t('calm.look.standard.name'), t('calm.look.standard.hint'))}

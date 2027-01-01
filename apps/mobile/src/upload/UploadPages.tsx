@@ -8,6 +8,7 @@ import { UploadFrame } from './frame.tsx';
 import { Button, Sheet, Title, useColors, useScale, type Scale } from '../kit.tsx';
 import { PageImage } from '../pages/PageImage.tsx';
 import { focusNode } from './focus.ts';
+import { useRegular } from '../regular-sizes.tsx';
 
 export interface UploadPage { id: string; src: string; state?: 'loading' | 'failed' }
 export interface UploadPagesProps {
@@ -23,12 +24,13 @@ function Tile({ n, total, page, privateDir, wide, onOpen, focusKey }: { n: numbe
   const { t } = useTranslation();
   const c = useColors();
   const sc = useScale();
+  const reg = useRegular(sc.calm);
   const of = t('upload.pageOf', { n, total });
   const ref = useRef<ComponentRef<typeof Pressable>>(null);
   useEffect(() => { if (focusKey) focusNode({ handleOf: (x) => findNodeHandle(x as never) ?? null, setFocus: (h) => AccessibilityInfo.setAccessibilityFocus(h) }, ref.current); }, [focusKey]);
   // A width and not flexBasis, which would stay as it was when the text size changes (see the tab bar in kit.tsx).
   return (
-    <Pressable ref={ref} accessibilityRole="button" accessibilityLabel={of} testID={`upload-page-${n}`} onPress={onOpen} style={[styles.tile, { width: wide ? '100%' : '48%', borderColor: c.outlineVariant, minHeight: 72 }]}>
+    <Pressable ref={ref} accessibilityRole="button" accessibilityLabel={of} testID={`upload-page-${n}`} onPress={onOpen} style={[styles.tile, { width: wide ? '100%' : '48%', borderColor: c.outlineVariant, minHeight: reg.row }]}>
       <View importantForAccessibility="no-hide-descendants">
         {page.state === 'failed' ? <Text style={[sc.body, { color: c.onSurfaceVariant }]}>{t('upload.pageUnavailable')}</Text>
           : page.state === 'loading' ? <Text style={[sc.body, { color: c.onSurfaceVariant }]}>{t('upload.pageLoading', { n })}</Text>

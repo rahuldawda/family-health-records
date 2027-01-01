@@ -3,14 +3,16 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { radius, space } from '@fhr/ui';
 import { Button, ScaleProvider, Title, useColors, useScale, type Scale } from '../kit.tsx';
+import { useRegular } from '../regular-sizes.tsx';
 
 export interface UploadSourceSheetProps { look?: Scale; onChooseFile: () => void; onChoosePhotos: () => void; onCancel: () => void }
 
 function Row({ id, title, hint, main, onPress }: { id: string; title: string; hint: string; main?: boolean; onPress: () => void }) {
   const c = useColors();
   const sc = useScale();
+  const reg = useRegular(sc.calm);
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`${title}. ${hint}`} testID={id} onPress={onPress} style={[styles.row, { minHeight: Math.max(72, sc.buttonMin), backgroundColor: main ? c.primary : 'transparent', borderColor: c.primary }]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={`${title}. ${hint}`} testID={id} onPress={onPress} style={[styles.row, { minHeight: reg.row, backgroundColor: main ? c.primary : 'transparent', borderColor: c.primary }]}>
       <Text style={[styles.title, sc.label, { color: main ? c.onPrimary : c.primary }]}>{title}</Text>
       <Text style={[sc.body, { color: main ? c.onPrimary : c.onSurfaceVariant }]}>{hint}</Text>
     </Pressable>

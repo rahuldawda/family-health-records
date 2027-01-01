@@ -2,8 +2,9 @@ import { useEffect, useState, type ComponentRef, type ReactNode } from 'react';
 import { Modal, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { REVIEW_CONFIG, log, openingStep, padHighlight, rowHidden, rowScrollLeft, answersAfter, settleWhen, type ReviewValue } from '@fhr/core';
-import { radius, size, space, type, typeCalm } from '@fhr/ui';
+import { radius, size, space, typeCalm } from '@fhr/ui';
 import { Button, useColors, useScale } from '../kit.tsx';
+import { asText, useRegular } from '../regular-sizes.tsx';
 import { disabledBox } from '../disabled-look.ts';
 import { PageImage } from '../pages/PageImage.tsx';
 import { RangeLine } from '../RangeLine.tsx';
@@ -35,7 +36,8 @@ export function ReadBlock({ value }: { value: ReviewValue }) {
   const sc = useScale();
   const m = readModel(t, value);
   const word = m.state === null ? null : m.state === 'high' ? t('status.high') : m.state === 'low' ? t('status.low') : m.state === 'in_range' ? t('status.inRange') : m.state === 'unclear' ? t('status.unclear') : t('status.noRange');
-  const t2 = sc.calm ? typeCalm : type;
+  const reg = useRegular(sc.calm);
+  const t2 = sc.calm ? typeCalm : reg.type;
   const label = readLabel(t, m, word);
   const sizeName = sc.calm ? 'calm' : 'standard';
   // Design, sections 146 and 148: a name the phone had to cut inside a word (large text, narrow screen) is drawn again at the body size, medium, with less side space.
@@ -45,7 +47,7 @@ export function ReadBlock({ value }: { value: ReviewValue }) {
     <View testID="review-read" accessible accessibilityLabel={label} style={{ marginVertical: space[3], padding: space[4], ...(tight ? { paddingHorizontal: space[2] } : null), borderRadius: radius.md, backgroundColor: c.surfaceContainer }}>
       <Text testID="review-read-name" onTextLayout={onTextLayout} style={{ fontSize: nameSize.size, lineHeight: nameSize.lineHeight, fontWeight: tight ? '500' : '700', color: c.onSurface }}>{m.name}</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline' }}>
-        <Text testID="review-read-value" style={{ fontSize: sc.calm ? 44 : 36, lineHeight: sc.calm ? 52 : 44, fontWeight: '700', fontVariant: ['tabular-nums'], color: c.onSurface }}>{m.value}</Text>
+        <Text testID="review-read-value" style={{ ...asText(t2.value), fontWeight: '700', fontVariant: ['tabular-nums'], color: c.onSurface }}>{m.value}</Text>
         <Text testID="review-read-unit" style={[sc.body, { marginLeft: space[2], color: c.onSurface }]}>{m.unit}</Text>
       </View>
       <View testID={m.state ? 'review-read-status' : undefined} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', marginTop: space[2] }}>

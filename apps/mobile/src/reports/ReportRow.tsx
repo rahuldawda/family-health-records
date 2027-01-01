@@ -8,7 +8,7 @@ import { radius, size, space } from '@fhr/ui';
 import { useColors, useScale } from '../kit.tsx';
 import { Pill } from './Pill.tsx';
 
-/** One row of DF-1: one focus stop with one accessible name ("<type>, <date>, <lab>, <person>, <n> out of range, values waiting, handwritten", each part only when shown). 72 dp, Calm 96 dp. */
+/** One row of DF-1: one focus stop with one accessible name ("<type>, <date>, <lab>, <person>, <n> out of range, values waiting, handwritten", each part only when shown). Calm: 96 dp. */
 export const ReportRow = forwardRef<ComponentRef<typeof Pressable>, { r: ReportRowView; person: string | null; showPerson: boolean; /** May check this person's values: the chip says how many wait. */ canCheck?: boolean; onOpen: (id: string) => void; onRowLayout?: (id: string, y: number) => void }>(function ReportRow({ r, person, showPerson, canCheck, onOpen, onRowLayout }, ref) {
   const { t } = useTranslation();
   const c = useColors();
@@ -25,7 +25,7 @@ export const ReportRow = forwardRef<ComponentRef<typeof Pressable>, { r: ReportR
   return (
     <Pressable
       ref={ref} onLayout={(e) => onRowLayout?.(r.id, e.nativeEvent.layout.y)} testID={`reports-row-${r.id}`} accessibilityRole="button" accessibilityLabel={label} onPress={() => onOpen(r.id)}
-      style={[styles.row, { minHeight: sc.calm ? 96 : 72, borderColor: c.outlineVariant }, sc.calm ? styles.card : styles.line]}
+      style={[styles.row, { minHeight: sc.calm ? 96 : sc.rowMin, borderColor: c.outlineVariant }, sc.calm ? styles.card : styles.line]}
     >
       <View accessible={false} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
         <View style={styles.head}>

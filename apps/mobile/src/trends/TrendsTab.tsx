@@ -12,6 +12,7 @@ import { usePointWords } from './words.ts';
 import type { RowRef } from './scroll.ts';
 import { MarkerName } from '../MarkerName.tsx';
 import { ScrollOverField } from '../scroll-over-field.ts';
+import { asText, useRegular } from '../regular-sizes.tsx';
 
 /** What the host's "Add a report" flow hands a page (the same as the Home entry). */
 export interface TrendsAddReport { canAdd: boolean; unavailable?: boolean; onOpen: () => void; focusKey?: number }
@@ -86,6 +87,7 @@ export function TestList({ series, rows = [], query, calm, onOpenTest, rowRef }:
 export function TrendsTab(p: TrendsTabProps) {
   const { t } = useTranslation();
   const c = useColors();
+  const reg = useRegular(p.calm);
   const hasResults = p.series.some((s) => s.points.length > 0 || signedOf(s).length > 0);
   const presets = presetsWithResults(p.series, p.calm);
   const waitingPanel = p.waiting && p.waiting.count > 0 ? (
@@ -119,13 +121,13 @@ export function TrendsTab(p: TrendsTabProps) {
   if (p.calm) {
     return (<>{presetCards}<Button kind="outlined" label={t('trends.more')} testID="trends-more" onPress={p.onMore} focusRef={p.rowRef?.('trends-more')} />{more}</>);
   }
-  const body = { color: c.onSurface, fontSize: 18, lineHeight: 26 } as const;
+  const body = { color: c.onSurface, ...asText(reg.close.body) } as const;
   return (
     <>
       {presetCards}
       <Text style={{ ...body, marginTop: space[3] }}>{t('trends.search')}</Text>
       <ScrollOverField>
-        <TextInput testID="trends-search" accessibilityLabel={t('trends.search')} value={p.query} onChangeText={p.onQuery} autoCorrect={false} style={{ ...body, minHeight: 56, borderWidth: 2, borderColor: c.outline, borderRadius: radius.md, paddingHorizontal: space[3], marginBottom: space[2] }} />
+        <TextInput testID="trends-search" accessibilityLabel={t('trends.search')} value={p.query} onChangeText={p.onQuery} autoCorrect={false} style={{ ...body, minHeight: reg.main, borderWidth: 2, borderColor: c.outline, borderRadius: radius.md, paddingHorizontal: space[3], marginBottom: space[2] }} />
       </ScrollOverField>
       <TestList series={p.series} rows={p.rows} query={p.query} calm={false} onOpenTest={p.onOpenTest} rowRef={p.rowRef} />
       {more}

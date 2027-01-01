@@ -39,7 +39,7 @@ const { WhoseCard } = await import('../src/emergency/WhoseCard.tsx');
 const { SeeOnReport } = await import('../src/reports/SeeOnReport.tsx');
 const { ChangeValue } = await import('../src/review/ChangeValue.tsx');
 const { CorrectionSheet } = await import('../src/corrections/CorrectionSheet.tsx');
-const { color, space } = await import('@fhr/ui');
+const { color, gap, space } = await import('@fhr/ui');
 
 const flat = (s: unknown): Record<string, unknown> => (Array.isArray(s) ? Object.assign({}, ...s.map(flat)) : s && typeof s === 'object' ? (s as Record<string, unknown>) : {});
 const above = (tree: (Node | string)[], id: string, chain: Node[] = []): Node[] | null => {
@@ -75,13 +75,13 @@ describe('STORY-001 the app starts below the status bar (Android, edge to edge)'
   });
   it('STORY-001 so does "Whose card?" of the emergency card, which has none either', async () => {
     const tree = await draw(<WhoseCard rows={[]} look="standard" onOpen={() => {}} onBack={() => {}} />);
-    expect(startOf(tree, 'ec-whose-back').rest).toBe(BAR + space[6]);
+    expect(startOf(tree, 'ec-whose-back').rest).toBe(BAR + gap.top);
   });
   it.each<[string, ReactElement, number]>([
-    ['an ordinary screen', <Screen key="s">{body}</Screen>, space[6]],
-    ['an upload screen', <UploadFrame key="u">{body}</UploadFrame>, space[6]],
-  ])('STORY-001 %s leaves the bar once, not twice, and its scroll area starts below it: what is scrolled up or scrolled to is never behind the clock', async (_name, screen, gap) => {
-    expect(startOf(await draw(screen), 'body')).toEqual({ rest: BAR + gap, scrollArea: BAR });
+    ['an ordinary screen', <Screen key="s">{body}</Screen>, gap.top],
+    ['an upload screen', <UploadFrame key="u">{body}</UploadFrame>, gap.top],
+  ])('STORY-001 %s leaves the bar once, not twice, and its scroll area starts below it: what is scrolled up or scrolled to is never behind the clock', async (_name, screen, room) => {
+    expect(startOf(await draw(screen), 'body')).toEqual({ rest: BAR + room, scrollArea: BAR });
   });
   it('STORY-001 the page of the report, a window of its own, starts below the bar', async () => {
     const tree = await draw(<SeeOnReport documentId="d" pageNo={1} valueId={null} api={{} as never} token={async () => null} online onClose={() => {}} />);

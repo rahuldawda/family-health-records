@@ -3,6 +3,7 @@ import { Pressable, Switch, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { radius, space } from '@fhr/ui';
 import { Banner, Body, Button, Heading, Screen, useColors, useScale } from './kit.tsx';
+import { useRegular } from './regular-sizes.tsx';
 import { stillPress } from './still-press.ts';
 
 export interface LockSettingsProps {
@@ -21,11 +22,12 @@ export interface LockSettingsProps {
   header?: ReactNode;
 }
 
-/** Settings, Lock the app (STORY-078 AC6, AC7): the whole 72 dp row is one switch with On/Off in words. */
+/** Settings, Lock the app (STORY-078 AC6, AC7): the whole row is one switch with On/Off in words. */
 export function LockSettings({ enabled, explain, onToggle, onOpenSystemSettings, children, top, first, header }: LockSettingsProps) {
   const { t } = useTranslation();
   const c = useColors();
   const sc = useScale();
+  const reg = useRegular(sc.calm);
   return (
     <Screen header={header}>
       {top}
@@ -34,7 +36,7 @@ export function LockSettings({ enabled, explain, onToggle, onOpenSystemSettings,
       <Body muted>{t('lock.desc')}</Body>
       <Pressable
         testID="lock-toggle" accessibilityRole="switch" accessibilityLabel={t('lock.setting')} accessibilityState={{ checked: enabled }} {...stillPress(() => onToggle(!enabled))}
-        style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: Math.max(72, sc.buttonMin), marginBottom: space[4], paddingHorizontal: space[4], borderRadius: radius.md, backgroundColor: c.surfaceContainer }}
+        style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: reg.row, marginBottom: space[4], paddingHorizontal: space[4], borderRadius: radius.md, backgroundColor: c.surfaceContainer }}
       >
         <Text style={{ ...sc.body, color: c.onSurface }}>{enabled ? t('lock.on') : t('lock.off')}</Text>
         {/* The row is the one switch for TalkBack and for tests; this one only draws the state. */}

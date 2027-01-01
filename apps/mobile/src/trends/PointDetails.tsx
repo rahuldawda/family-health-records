@@ -2,13 +2,14 @@ import { useRef } from 'react';
 import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { keepSign, dayMonthYear, type Point } from '@fhr/core';
-import { radius, size, space, type, typeCalm } from '@fhr/ui';
+import { radius, size, space, typeCalm } from '@fhr/ui';
 import { DisclaimerFooter } from '../DisclaimerFooter.tsx';
 import { RangeStatus, StatusChip } from '../RangeStatus.tsx';
 import { isCorrected } from '../corrections/marked.ts';
 import { CorrectButton } from '../corrections/CorrectButton.tsx';
 import { Button, useColors } from '../kit.tsx';
 import { MarkerName } from '../MarkerName.tsx';
+import { asText, useRegular } from '../regular-sizes.tsx';
 
 /** One result: what the card shows (the host builds it from the series and the report row). */
 export interface DetailCard {
@@ -22,7 +23,8 @@ export function PointDetails(p: { cards: DetailCard[]; calm?: boolean; online: b
   const nodes = useRef(new Map<string, unknown>()); // the pressed button, for TalkBack focus on the way back
   const { t } = useTranslation();
   const c = useColors();
-  const ts = p.calm ? typeCalm : type;
+  const reg = useRegular(p.calm);
+  const ts = p.calm ? typeCalm : reg.type;
   const body = { color: c.onSurface, fontSize: ts.body.size, lineHeight: ts.body.lineHeight, marginBottom: space[1] } as const;
   const kind = p.calm ? 'calm' : 'standard';
   return (
@@ -30,7 +32,7 @@ export function PointDetails(p: { cards: DetailCard[]; calm?: boolean; online: b
       <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: c.scrim }}>
         <View testID="trend-details" accessibilityViewIsModal style={{ backgroundColor: c.surface, padding: space[4], borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, maxHeight: '90%' }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-            <Text accessibilityRole="header" testID="trend-details-title" style={{ ...body, flex: 1, fontSize: 22, lineHeight: 30, fontWeight: '700' }}>{t('trends.details.title')}</Text>
+            <Text accessibilityRole="header" testID="trend-details-title" style={{ ...body, flex: 1, ...asText(reg.close.title), fontWeight: '700' }}>{t('trends.details.title')}</Text>
             <Pressable testID="trend-details-close" accessibilityRole="button" accessibilityLabel={t('trends.details.close')} onPress={p.onClose} style={{ minHeight: p.calm ? size.targetCalm : size.target, minWidth: size.target, justifyContent: 'center', paddingHorizontal: space[3] }}>
               <Text style={{ ...body, color: c.primary }}>{t('trends.details.close')}</Text>
             </Pressable>
@@ -43,7 +45,7 @@ export function PointDetails(p: { cards: DetailCard[]; calm?: boolean; online: b
                 <View key={pt.id} testID={`trend-detail-${pt.id}`} accessibilityLabel={cd.markerName} style={{ marginVertical: space[2], padding: space[3], borderWidth: 1, borderColor: c.outlineVariant, borderRadius: radius.md }}>
                   <MarkerName name={cd.markerName} style={{ ...body, fontWeight: '700' }} />
                   <Text testID={`trend-detail-date-${pt.id}`} style={{ ...body, color: c.onSurfaceVariant }}>{dayMonthYear(pt.date)}</Text>
-                  <Text testID={`trend-detail-value-${pt.id}`} style={{ ...body, fontSize: p.calm ? 44 : type.title.size, lineHeight: p.calm ? 52 : type.title.lineHeight, fontWeight: '700' }}>{`${cd.valueText} ${cd.unit}`}</Text>
+                  <Text testID={`trend-detail-value-${pt.id}`} style={{ ...body, ...asText(p.calm ? typeCalm.value : reg.type.title), fontWeight: '700' }}>{`${cd.valueText} ${cd.unit}`}</Text>
                   <RangeStatus none={!!pt.unread} state={pt.status} size={kind} testId={`trend-detail-status-${pt.id}`} sourceDeleted={pt.sourceDeleted} deletedIds={{ words: `trend-detail-deleted-${pt.id}` }} />
                   {cd.rangeText ? <Text testID={`trend-detail-range-${pt.id}`} style={body}>{keepSign(cd.rangeText)}</Text> : null}
                   {cd.lab ? <Text testID={`trend-detail-lab-${pt.id}`} style={body}>{cd.lab}</Text> : null}

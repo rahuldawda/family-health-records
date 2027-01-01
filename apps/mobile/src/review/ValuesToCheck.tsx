@@ -6,13 +6,15 @@ import { radius, space } from '@fhr/ui';
 import { Banner, BackButton, Body, Button, Screen, Title, useColors, useScale } from '../kit.tsx';
 import { Snack } from './Notices.tsx';
 import { checkedLine, reportTitle, sizeLine } from './words.ts';
+import { useRegular } from '../regular-sizes.tsx';
 
 const CHECK = '\u2713';
 
 function Row({ testID, children, onPress }: { testID: string; children: ReactNode; onPress: () => void }) {
   const c = useColors();
+  const row = useRegular(useScale().calm).row;
   return (
-    <Pressable accessibilityRole="button" testID={testID} onPress={onPress} style={{ minHeight: 72, justifyContent: 'center', paddingVertical: space[2], paddingHorizontal: space[3], marginBottom: space[2], borderWidth: 2, borderRadius: radius.md, borderColor: c.outlineVariant }}>
+    <Pressable accessibilityRole="button" testID={testID} onPress={onPress} style={{ minHeight: row, justifyContent: 'center', paddingVertical: space[2], paddingHorizontal: space[3], marginBottom: space[2], borderWidth: 2, borderRadius: radius.md, borderColor: c.outlineVariant }}>
       {children}
     </Pressable>
   );

@@ -3,8 +3,9 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { parsePastedInvite } from '@fhr/core';
 import { Banner, BackButton, Body, Button, Screen, Title, useColors } from './kit.tsx';
-import { radius, space, type } from '@fhr/ui';
+import { radius, space } from '@fhr/ui';
 import { ScrollOverField } from './scroll-over-field.ts';
+import { useRegular } from './regular-sizes.tsx';
 
 export interface InvitePreview { familyName: string; inviterFirstName: string; memberCount: number }
 
@@ -58,10 +59,21 @@ export function InviteProblemScreen({ kind, onBack }: { kind: ProblemKind; onBac
   );
 }
 
+/** The box for the pasted invite. */
+function LinkField({ testID, value, label, onChangeText }: { testID: string; value: string; label: string; onChangeText: (v: string) => void }) {
+  const c = useColors();
+  const reg = useRegular();
+  return (
+    <ScrollOverField><TextInput
+      testID={testID} value={value} autoCapitalize="none" autoCorrect={false} accessibilityLabel={label} onChangeText={onChangeText}
+      style={{ minHeight: reg.main, padding: space[3], borderWidth: 2, borderColor: c.outline, borderRadius: radius.lg, fontSize: reg.type.body.size, color: c.onSurface, backgroundColor: c.surface }}
+    /></ScrollOverField>
+  );
+}
+
 /** SI-10, paste path (the QR scanner is a later slice). The caller passes allowedInviteOrigins(...) from invite-origins.ts. */
 export function UseInviteScreen({ allowedOrigins, onToken, onBack }: { allowedOrigins: string[]; onToken: (token: string) => void; onBack: () => void }) {
   const { t } = useTranslation();
-  const c = useColors();
   const [value, setValue] = useState('');
   const [invalid, setInvalid] = useState(false);
   return (
@@ -77,13 +89,10 @@ export function UseInviteScreen({ allowedOrigins, onToken, onBack }: { allowedOr
       <Title>{t('signin.use.title')}</Title>
       <Body>{t('signin.paste.body')}</Body>
       <Body>{t('signin.paste.label')}</Body>
-      <ScrollOverField>
-        <TextInput
-          testID="invite-link-input" value={value} autoCapitalize="none" autoCorrect={false} accessibilityLabel={t('signin.paste.label')}
-          onChangeText={(v) => { setValue(v); setInvalid(false); }}
-          style={{ minHeight: 56, padding: space[3], borderWidth: 2, borderColor: c.outline, borderRadius: radius.lg, fontSize: type.body.size, color: c.onSurface, backgroundColor: c.surface }}
-        />
-      </ScrollOverField>
+      <LinkField
+        testID="invite-link-input" value={value} label={t('signin.paste.label')}
+        onChangeText={(v) => { setValue(v); setInvalid(false); }}
+      />
       {invalid ? <Banner error testID="invite-link-error">{t('signin.paste.invalid')}</Banner> : null}
       <Body muted>{t('signin.paste.none')}</Body>
     </Screen>

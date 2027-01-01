@@ -5,7 +5,7 @@ import { PersonBar, PersonLoadState, WhoseLoaded } from './person/PersonBar.tsx'
 import { useOptionalPersonChoice } from './person/usePersonChoice.ts';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
-import { radius, space, type } from '@fhr/ui';
+import { gap, radius, space, type } from '@fhr/ui';
 import { useColors } from './kit.tsx';
 import { useTitleCap } from './title-cap.ts';
 import { AddReportFab, fabReserve } from './home/AddReportFab.tsx';
@@ -42,7 +42,7 @@ export function HomeScreen({ onOpenEmergency, choice, online = true, addReport, 
       keyboardShouldPersistTaps="handled"
       style={{ flex: 1, marginBottom: reserve }}
       contentContainerStyle={[
-        { flexGrow: 1, paddingTop: insets.top + space[6], paddingBottom: reserve > 0 ? space[4] : insets.bottom + space[4], paddingLeft: insets.left + space[4], paddingRight: insets.right + space[4] },
+        { flexGrow: 1, paddingTop: insets.top + gap.top, paddingBottom: reserve > 0 ? space[4] : insets.bottom + space[4], paddingLeft: insets.left + space[4], paddingRight: insets.right + space[4] },
       ]}
     >
       <UpdateSlot />
@@ -84,7 +84,7 @@ export function HomeScreen({ onOpenEmergency, choice, online = true, addReport, 
 
 const weight = (w: number) => String(w) as TextStyle['fontWeight'];
 
-// Same rhythm as the web screen: title to tagline space[4], tagline to card space[5].
+// Same rhythm as the web screen: title to tagline space[4], tagline to card gap.section. Only people in Standard see this screen.
 const styles = StyleSheet.create({
   title: {
     fontSize: type.headline.size,
@@ -93,6 +93,6 @@ const styles = StyleSheet.create({
     marginBottom: space[4],
   },
   body: { fontSize: type.body.size, lineHeight: type.body.lineHeight, fontWeight: weight(type.body.weight) },
-  tagline: { marginBottom: space[5] },
+  tagline: { marginBottom: gap.section },
   card: { padding: space[4], borderRadius: radius.md },
 });

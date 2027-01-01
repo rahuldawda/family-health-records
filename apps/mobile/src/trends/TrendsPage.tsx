@@ -3,7 +3,7 @@ import { clearTrendEntry, peekTrendEntry } from '../summary/trend-entry.ts';
 import { BackHandler, ScrollView, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { TRENDS_FOREIGN_ROW_CODE, choosablePeople, createTrends, log, showPersonButton, type FamilyApi, type PersonChoiceController, type PointInfo, type PresetKey, trendsEmptyKind } from '@fhr/core';
-import { space } from '@fhr/ui';
+import { space, typeCalmClose } from '@fhr/ui';
 import { DisclaimerFooter } from '../DisclaimerFooter.tsx';
 import { PersonBar, PersonLoadState } from '../person/PersonBar.tsx';
 import { useOptionalPersonChoice } from '../person/usePersonChoice.ts';
@@ -15,6 +15,7 @@ import { TestList, TrendsTab, type TrendsAddReport, type WaitingInfo } from './T
 import { TrendScreen, type TrendPlan } from './TrendScreen.tsx';
 import { SeeOnReport } from '../reports/SeeOnReport.tsx';
 import { useTrendsScroll } from './scroll.ts';
+import { asText, useRegular } from '../regular-sizes.tsx';
 
 export interface TrendsPageProps {
   look: 'standard' | 'calm';
@@ -44,6 +45,7 @@ export function TrendsPage(p: TrendsPageProps) {
   const { t } = useTranslation();
   const c = useColors();
   const calm = p.look === 'calm';
+  const reg = useRegular(calm);
   const pc = useOptionalPersonChoice(p.choice);
   const resolved = p.choice && pc?.status === 'ready' ? p.choice.resolve('trends') : null;
   const personId = resolved?.personId ?? null;
@@ -129,7 +131,7 @@ export function TrendsPage(p: TrendsPageProps) {
   const me = people.find((x) => x.id === personId);
   const person = several && me ? { name: me.name, isYou: me.isYou === true } : null;
   const retry = () => { if (personId) void store.load(personId); };
-  const body = { color: c.onSurface, fontSize: calm ? 22 : 18, lineHeight: calm ? 30 : 26, marginBottom: space[3] } as const;
+  const body = { color: c.onSurface, ...asText((calm ? typeCalmClose : reg.close).body), marginBottom: space[3] } as const;
 
   const wrap = (content: ReactNode) => {
     const inner = (

@@ -13,8 +13,8 @@ export function PeopleAndRolesScreen(p: { members: RoleMember[]; onOpen: (id: st
   const others = p.members.filter((m) => m.role !== 'owner');
   const line = (m: RoleMember) => (
     <>
-      <Text style={{ color: c.onSurface, fontSize: sc.calm ? sc.heading.fontSize : 18, fontWeight: '500' }}>{[m.name, m.isYou ? t('family.list.you') : null].filter(Boolean).join(' ')}</Text>
-      <Text style={{ color: c.onSurfaceVariant, fontSize: sc.calm ? sc.small.fontSize : 16 }}>{t(roleNameKey[m.role])}</Text>
+      <Text style={{ color: c.onSurface, fontSize: sc.calm ? sc.heading.fontSize : sc.body.fontSize, fontWeight: '500' }}>{[m.name, m.isYou ? t('family.list.you') : null].filter(Boolean).join(' ')}</Text>
+      <Text style={{ color: c.onSurfaceVariant, fontSize: sc.small.fontSize }}>{t(roleNameKey[m.role])}</Text>
     </>
   );
   return (

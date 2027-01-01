@@ -1,6 +1,6 @@
 import type { ComponentRef, ReactNode, RefObject } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
-import { radius, size, space } from '@fhr/ui';
+import { radius, space } from '@fhr/ui';
 import { useColors, useScale } from '../kit.tsx';
 import { FocusOnOpen } from '../focus-on-open.ts';
 import { stillPress } from '../still-press.ts';
@@ -13,7 +13,7 @@ export function ReviewField({ inputRef, ...p }: { label: string; value: string; 
   const input = (
     <TextInput
       ref={inputRef} testID={p.testID} accessibilityLabel={p.label} value={p.value} onChangeText={p.onChangeText} keyboardType={p.numeric ? 'decimal-pad' : 'default'} autoComplete="off" importantForAutofill="no" autoCapitalize="none" autoCorrect={false}
-      style={{ minHeight: sc.calm ? size.targetCalm : size.targetMain, fontSize: sc.body.fontSize, color: c.onSurface, borderRadius: radius.lg, borderWidth: 2, borderColor: p.invalid ? c.error : c.outline, paddingHorizontal: space[3] }}
+      style={{ minHeight: sc.buttonMin, fontSize: sc.body.fontSize, color: c.onSurface, borderRadius: radius.lg, borderWidth: 2, borderColor: p.invalid ? c.error : c.outline, paddingHorizontal: space[3] }}
     />
   );
   return (
@@ -26,13 +26,13 @@ export function ReviewField({ inputRef, ...p }: { label: string; value: string; 
   );
 }
 
-/** One choice of a list (the units), 56 dp (Calm 64), with its tick as a word-less mark and the state for TalkBack. */
+/** One choice of a list (the units), the main height (Calm 64), with its tick as a word-less mark and the state for TalkBack. */
 export function ChoiceRow({ label, selected, onPress, testID, spoken }: { label: string; selected: boolean; onPress: () => void; testID: string; /** What TalkBack reads instead of the label. */ spoken?: string }) {
   const c = useColors();
   const sc = useScale();
   return (
     <Pressable accessibilityRole="radio" accessibilityState={{ selected }} accessibilityLabel={spoken ?? label} testID={testID} {...stillPress(onPress)}
-      style={{ minHeight: sc.calm ? size.targetCalm : size.targetMain, justifyContent: 'center', paddingHorizontal: space[3], marginTop: space[1], borderWidth: 2, borderRadius: radius.md, borderColor: selected ? c.primary : c.outlineVariant, backgroundColor: selected ? c.primaryContainer : 'transparent' }}>
+      style={{ minHeight: sc.buttonMin, justifyContent: 'center', paddingHorizontal: space[3], marginTop: space[1], borderWidth: 2, borderRadius: radius.md, borderColor: selected ? c.primary : c.outlineVariant, backgroundColor: selected ? c.primaryContainer : 'transparent' }}>
       <Text style={[sc.body, { color: c.onSurface }]}>{label}</Text>
     </Pressable>
   );

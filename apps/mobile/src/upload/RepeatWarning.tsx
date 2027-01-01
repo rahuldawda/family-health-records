@@ -4,8 +4,9 @@ import { Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { formatDate } from '@fhr/i18n';
 import type { WarningView } from '@fhr/core';
-import { radius, space } from '@fhr/ui';
+import { radius, space, typeInCalm } from '@fhr/ui';
 import { Body, Button, useColors, useScale } from '../kit.tsx';
+import { asText } from '../regular-sizes.tsx';
 
 type T = ReturnType<typeof useTranslation>['t'];
 /** The sentence of one warning. Each key is written out, so the key check can see it is used. */
@@ -39,7 +40,7 @@ export function RepeatWarning(p: RepeatWarningProps) {
   const v = p.view;
   if (!p.failed && !v) return null;
   const card = { backgroundColor: c.surfaceContainerHigh, borderColor: c.outline, borderWidth: 1, borderRadius: radius.md, padding: space[4], marginVertical: space[4] } as const;
-  const icon = <Text importantForAccessibility="no" accessibilityElementsHidden style={[sc.body, { color: c.onSurface, marginRight: space[2] }, p.calm ? { fontSize: 32, lineHeight: 40 } : null]}>{t('common.iconInfo')}</Text>;
+  const icon = <Text importantForAccessibility="no" accessibilityElementsHidden style={[sc.body, { color: c.onSurface, marginRight: space[2] }, p.calm ? asText(typeInCalm.headline) : null]}>{t('common.iconInfo')}</Text>;
   if (p.failed || !v) {
     return (
       <View testID="upload-repeat" style={card}>

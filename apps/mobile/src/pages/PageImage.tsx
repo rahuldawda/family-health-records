@@ -3,8 +3,9 @@
 import { useState } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { space, type } from '@fhr/ui';
+import { space } from '@fhr/ui';
 import { useColors } from '../appearance.tsx';
+import { useRegular } from '../regular-sizes.tsx';
 
 export interface PageHighlight { x: number; y: number; w: number; h: number }
 export interface PageImageProps { uri: unknown; alt: unknown; privateDir: string; highlight?: unknown; scale?: unknown; /** The image has loaded, or cannot be: it takes no more room from now on. */ onShown?: () => void }
@@ -29,10 +30,11 @@ const pct = (n: number): `${number}%` => `${Math.round(n * 1000000) / 10000}%`;
 export function PageImage(p: PageImageProps) {
   const { t } = useTranslation();
   const c = useColors();
+  const small = useRegular().type.bodySmall;
   const [ratio, setRatio] = useState(0.75);
   const alt = typeof p.alt === 'string' && p.alt.trim() !== '' ? p.alt : null;
   if (alt === null || !isPrivateFile(p.uri, p.privateDir)) {
-    return <Text testID="page-image-unavailable" style={[styles.text, { color: c.onSurfaceVariant }]}>{t('upload.pageUnavailable')}</Text>;
+    return <Text testID="page-image-unavailable" style={[styles.text, { fontSize: small.size, lineHeight: small.lineHeight }, { color: c.onSurfaceVariant }]}>{t('upload.pageUnavailable')}</Text>;
   }
   const scale = frac(p.scale) && p.scale > 0 ? p.scale : 1;
   const width = pct(scale);
@@ -57,5 +59,5 @@ export function PageImage(p: PageImageProps) {
 
 const styles = StyleSheet.create({
   frame: { position: 'relative', overflow: 'hidden' },
-  text: { fontSize: type.bodySmall.size, lineHeight: type.bodySmall.lineHeight, padding: space[2] },
+  text: { padding: space[2] },
 });

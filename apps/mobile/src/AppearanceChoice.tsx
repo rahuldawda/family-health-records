@@ -3,11 +3,12 @@
 import { Pressable, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { ColourMode, PaletteChoice } from '@fhr/core';
-import { palettes, radius, space, type, typeCalm } from '@fhr/ui';
+import { palettes, radius, space, typeCalm } from '@fhr/ui';
 import { useAppearance } from './appearance.tsx';
 import { useColors } from './kit.tsx';
 import { stillPress } from './still-press.ts';
 import { useWordsRoom } from './text-scale.tsx';
+import { useRegular } from './regular-sizes.tsx';
 
 /** A drawn sample of one palette in the mode now in effect: no words, no data, hidden from TalkBack. */
 function Preview({ palette, big }: { palette: PaletteChoice; big: boolean }) {
@@ -32,7 +33,8 @@ export function AppearanceGroups({ calm }: { calm: boolean }) {
   const a = useAppearance();
   const words120 = useWordsRoom(120);
   const mark = calm ? 28 : 24;
-  const scale = calm ? typeCalm : type;
+  const reg = useRegular(calm);
+  const scale = calm ? typeCalm : reg.type;
   const body = { fontSize: scale.body.size, lineHeight: scale.body.lineHeight };
   const small = { fontSize: scale.bodySmall.size, lineHeight: scale.bodySmall.lineHeight };
 
@@ -40,7 +42,7 @@ export function AppearanceGroups({ calm }: { calm: boolean }) {
     <Pressable
       key={value} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={words} testID={`appearance-${group}-${value}`} {...stillPress(pick)}
       // the preview moves under the words when the text is large
-      style={{ minHeight: calm ? 72 : 56, flexDirection: 'row', flexWrap: 'wrap', rowGap: space[2], alignItems: 'center', paddingVertical: space[3], borderTopWidth: first ? 0 : 1, borderTopColor: c.outlineVariant }}
+      style={{ minHeight: calm ? 72 : reg.row, flexDirection: 'row', flexWrap: 'wrap', rowGap: space[2], alignItems: 'center', paddingVertical: space[3], borderTopWidth: first ? 0 : 1, borderTopColor: c.outlineVariant }}
     >
       <View style={{ ...words120, width: words120.width + mark + space[3], flexDirection: 'row', alignItems: 'center' }}>
         <View importantForAccessibility="no" style={{ width: mark, height: mark, marginRight: space[3], borderRadius: radius.full, borderWidth: 2, borderColor: on ? c.primary : c.outline, alignItems: 'center', justifyContent: 'center' }}>
@@ -56,7 +58,7 @@ export function AppearanceGroups({ calm }: { calm: boolean }) {
   );
   const group = (heading: string, rows: React.ReactNode, failed: boolean) => (
     <View>
-      <Text style={{ color: c.onSurfaceVariant, ...small, marginTop: space[5], marginBottom: space[2] }}>{heading}</Text>
+      <Text style={{ color: c.onSurfaceVariant, ...small, marginTop: reg.gap.section, marginBottom: space[2] }}>{heading}</Text>
       <View accessibilityRole="radiogroup" accessibilityLabel={heading} style={{ paddingHorizontal: space[4], borderRadius: radius.md, backgroundColor: c.surfaceContainer }}>{rows}</View>
       {/* The live region is there before the message, so TalkBack reads it when it arrives. */}
       <View accessibilityLiveRegion="polite">

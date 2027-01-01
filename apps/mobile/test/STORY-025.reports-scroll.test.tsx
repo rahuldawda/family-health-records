@@ -2,6 +2,7 @@
 // Plain Node, no device: a tiny renderer runs the real CalmShell, CalmTab and ReportsContent with their effects; layouts are given by the test, scrolls are recorded. Maestro covers the device.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReactElement, ReactNode } from 'react';
+import { gap } from '@fhr/ui';
 
 type Cell = { v?: unknown; deps?: unknown[] | undefined };
 const h = vi.hoisted(() => ({ cells: new Map<string, Cell[]>(), path: '', at: 0, ctx: new Map<unknown, unknown>(), effects: [] as (() => void)[], dirty: false, state: null as unknown }));
@@ -151,7 +152,7 @@ describe('STORY-025 AC-4 Android Standard: the pinned year heading stays below t
     show(standard());
     const list = byId('reports-list');
     expect(list.type).toBe('ScrollView');
-    expect(list.props.contentContainerStyle.paddingTop).toBe(32);
+    expect(list.props.contentContainerStyle.paddingTop).toBe(gap.top);
     expect(find((n) => n.children.includes(list))!.props.style.paddingTop).toBe(INSET_TOP);
   });
 });

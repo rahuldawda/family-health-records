@@ -2,11 +2,12 @@ import { useEffect } from 'react';
 import { AccessibilityInfo, Pressable, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { ReviewState, ReviewStore } from '@fhr/core';
-import { radius, size, space, type } from '@fhr/ui';
+import { radius, size, space } from '@fhr/ui';
 import { Banner, Body, Button, useColors, useScale } from '../kit.tsx';
 import { useWordsRoom } from '../text-scale.tsx';
 import { snackWords } from './words.ts';
 import { stillPress } from '../still-press.ts';
+import { useRegular } from '../regular-sizes.tsx';
 
 /** What the person is told about the save: saving, offline, failed (with Try again), not waiting any more, not allowed, too many. Fixed words only.
  * `below`: they stand under the answer buttons, as on the web, so they never push those down (design sections 154 and 159). The sheet keeps its own layout. */
@@ -35,7 +36,7 @@ export function Snack({ state, store }: { state: ReviewState; store: ReviewStore
   const c = useColors();
   const sc = useScale();
   const s = state.snackbar;
-  const room = useWordsRoom(type.body.size * 10);
+  const room = useWordsRoom(useRegular().type.body.size * 10);
   const spoken = s ? [snackWords(t, s.kind), s.undo ? t('common.undo') : ''].filter(Boolean).join(' ') : '';
   // "Marked as matching. Undo" is spoken when it appears (a live region added with its text is not read)
   useEffect(() => { if (spoken) AccessibilityInfo.announceForAccessibility(spoken); }, [s?.seq, spoken]);

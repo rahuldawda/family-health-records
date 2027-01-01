@@ -7,6 +7,7 @@ import { space } from '@fhr/ui';
 import { PersonBar, PersonLoadState, WhoseLoaded } from '../person/PersonBar.tsx';
 import { usePersonChoice } from '../person/usePersonChoice.ts';
 import { Body, Button, Title, useColors, useScale } from '../kit.tsx';
+import { useRegular } from '../regular-sizes.tsx';
 import { IconLine } from './IconLine.tsx';
 import { BigButton } from './BigButton.tsx';
 import { backTarget, jumpTarget } from './jump.ts';
@@ -47,6 +48,7 @@ export function ReportsContent(p: ReportsContentProps) {
   const { t } = useTranslation();
   const c = useColors();
   const sc = useScale();
+  const reg = useRegular(sc.calm);
   const insets = useSafeAreaInsets();
   const pc = usePersonChoice(p.choice);
   const list = useReportsList(p.api, p.token, p.choice);
@@ -234,7 +236,7 @@ export function ReportsContent(p: ReportsContentProps) {
     <View style={{ flex: 1, backgroundColor: c.surface, paddingTop: insets.top }}>
       <ScrollView
         ref={scroll} testID={listId} stickyHeaderIndices={sticky}
-        contentContainerStyle={{ paddingTop: space[6], paddingBottom: insets.bottom + space[4] + (p.addReport ? 96 : 0), paddingLeft: insets.left + space[4], paddingRight: insets.right + space[4] }}
+        contentContainerStyle={{ paddingTop: reg.gap.top, paddingBottom: insets.bottom + space[4] + (p.addReport ? 96 : 0), paddingLeft: insets.left + space[4], paddingRight: insets.right + space[4] }}
       >
         {nodes}
       </ScrollView>

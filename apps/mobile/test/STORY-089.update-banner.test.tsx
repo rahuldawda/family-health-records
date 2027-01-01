@@ -6,6 +6,7 @@ import { I18nextProvider } from 'react-i18next';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createI18n } from '@fhr/i18n';
 import type { UpdateCheck } from '@fhr/core';
+import { size } from '@fhr/ui';
 
 const rn = vi.hoisted(() => ({ window: { width: 360, height: 800, scale: 1, fontScale: 1 }, pressables: new Map<string, Record<string, unknown>>(), opened: [] as string[], noBrowser: false }));
 vi.mock('react-native', async () => {
@@ -101,7 +102,7 @@ describe('STORY-089 the banner', () => {
     await offer();
     const heights = () => ['update-download', 'update-dismiss'].map((id) => (rn.pressables.get(id)!.style as { minHeight: number }).minHeight);
     render(<UpdateSlot />);
-    expect(heights()).toEqual([56, 48]);
+    expect(heights()).toEqual([size.targetMain, size.target]);
     render(<UpdateSlot look="calm" />);
     expect(heights()).toEqual([64, 64]);
   });

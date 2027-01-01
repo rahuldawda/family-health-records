@@ -62,6 +62,7 @@ import { createScreenSecurity, isSecureScreen, type ScreenName } from './secure-
 import { SettingsScreen } from './SettingsScreen.tsx';
 import { SignInScreen, type SignInStatus } from './SignInScreen.tsx';
 import { Heading, ScaleProvider, SettingsLoading } from './kit.tsx';
+import { LookSizes } from './regular-sizes.tsx';
 import { WithTabs } from './WithTabs.tsx';
 import { createForegroundSync, toServerCards } from './offline/foreground-sync.ts';
 import { DELETE_PAGE_URL, ackLocal, backend, disclaimerAck, deviceAuth, exportLeftover, exportSource, familyApi, summaryApi, google, groupStore, inviteOrigins, lockPreference, offlineLocal, offlineRuntime, saf, secureWindow, supabase } from './services.ts';
@@ -972,7 +973,8 @@ export function AppRoot() {
   }
 
   return (
-    <>
+    // STORY-129: a person in Calm keeps the sizes they had on the screens without a Calm size
+    <LookSizes calm={(offlineOnly ? offlineOnly.look : look.mode) === 'calm'}>
       {policyOpen ? <PolicyScreen onBack={() => setPolicyOpen(false)} onDeleteAccount={() => { if (DELETE_PAGE_URL) void NativeLinking.openURL(DELETE_PAGE_URL); }} /> : null}
       {/* Kept mounted while the policy is open, so the consent steps and what was typed survive. */}
       <View style={policyOpen ? { display: 'none' } : { flex: 1 }}>
@@ -986,7 +988,7 @@ export function AppRoot() {
         <ExportLeftoverNotice note={exportLeftover} show={signedIn && !locked && !(screen === 'gate' && look.status === 'loading' && !offlineOnly && !deletion && !gate.failed)} />
       </ScaleProvider>
       {process.env.EXPO_PUBLIC_E2E_STANDIN === '1' && selfCheck ? <View testID={`db-selfcheck-${selfCheck}`} accessible accessibilityLabel={selfCheck} style={{ position: 'absolute', top: 80, left: 0, width: 96, height: 48, backgroundColor: selfCheck === 'pass' ? color.light.statusInRange : color.light.error }} /> : null}
-    </>
+    </LookSizes>
   );
 }
 

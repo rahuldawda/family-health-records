@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Modal, Text, View, useWindowDimensions } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { keepSign, PRESETS, addSeries, log, buildSeries, chartOfTest, chartsOfPreset, dayMonthYear, markerName, isSigned, rowsById, selectBand, seriesInfo, spokenSigned, testGroups, unitWords, unreadWords, type Chart, type ChartReadResult, type ChartRow, type DocumentInfo, type PointInfo, type PresetKey, type Reread, type Series } from '@fhr/core';
-import { radius, space, type, typeCalm } from '@fhr/ui';
+import { radius, space, typeCalm } from '@fhr/ui';
 import { DisclaimerFooter } from '../DisclaimerFooter.tsx';
 import { RangeStatus, StatusChip } from '../RangeStatus.tsx';
 import { BackButton, Body, Button, Group, Heading, Title, useColors } from '../kit.tsx';
@@ -14,6 +14,7 @@ import { TrendChart } from './TrendChart.tsx';
 import { presetLabel } from './labels.ts';
 import { usePointWords } from './words.ts';
 import { useWordCut } from '../text-scale.tsx';
+import { asText, useRegular } from '../regular-sizes.tsx';
 
 export type TrendPlan = { kind: 'test'; code: string } | { kind: 'preset'; key: PresetKey };
 
@@ -45,6 +46,7 @@ type Loaded = { k: 'loading' } | { k: 'error' } | { k: 'offline' } | { k: 'ready
 export function TrendScreen(p: TrendScreenProps) {
   const { t } = useTranslation();
   const c = useColors();
+  const reg = useRegular(p.calm);
   const [data, setData] = useState<Loaded>({ k: 'loading' });
   const markers = useMemo(() => (p.plan.kind === 'preset' ? PRESETS[p.plan.key].filter((m) => p.series.some((s) => s.markerCode === m)) : [p.plan.code]), [p.plan, p.series]);
   const { read, personId, online } = p;
@@ -79,7 +81,7 @@ export function TrendScreen(p: TrendScreenProps) {
       {(data.k === 'loading' && !now) || (hidden && !failed) ? <Body testID="trend-loading" live>{t('trends.loading')}</Body> : null}
       {!now && (data.k === 'error' || data.k === 'offline') ? (
         <View>
-          <Text testID={data.k === 'offline' ? 'trend-offline' : 'trend-error'} accessibilityRole={data.k === 'offline' ? undefined : 'alert'} style={{ color: c.onSurface, fontSize: 18, lineHeight: 26, marginBottom: space[3] }}>{data.k === 'offline' ? t('trends.offline') : t('common.loadFailed')}</Text>
+          <Text testID={data.k === 'offline' ? 'trend-offline' : 'trend-error'} accessibilityRole={data.k === 'offline' ? undefined : 'alert'} style={{ color: c.onSurface, ...asText(reg.close.body), marginBottom: space[3] }}>{data.k === 'offline' ? t('trends.offline') : t('common.loadFailed')}</Text>
           <Button kind="primary" label={t('common.tryAgain')} testID="trend-retry" onPress={() => { p.correct?.reload?.(); void run(); }} />
         </View>
       ) : null}
@@ -104,6 +106,7 @@ export function TrendScreen(p: TrendScreenProps) {
 function TrendCharts(p: TrendScreenProps & { title: string; /** `fresh` is every test of the person: a test that is not in it has no value left. */ changed: boolean; fresh: Series[]; freshRows: ChartRow[]; returnFocus: { id: string; seq: number } | null; onCorrect?: (pointId: string) => void }) {
   const { t } = useTranslation();
   const c = useColors();
+  const reg = useRegular(p.calm);
   const { width: winWidth } = useWindowDimensions();
   const initial = useMemo<Chart[]>(() => (p.plan.kind === 'preset' ? chartsOfPreset(p.plan.key, p.fresh) : [chartOfTest(p.plan.code, p.fresh)].filter((x): x is Chart => x !== null)), [p.plan, p.fresh]);
   const [charts, setCharts] = useState<Chart[]>(initial);
@@ -126,7 +129,7 @@ function TrendCharts(p: TrendScreenProps & { title: string; /** `fresh` is every
   const chartWidth = Math.max(240, winWidth - 4 * space[4]);
   const words = usePointWords();
   const latest = p.plan.kind === 'test' ? testGroups(p.fresh, '').flatMap((g) => g.tests).find((e) => e.code === (p.plan as { code: string }).code) : undefined;
-  const big = p.calm ? typeCalm : type;
+  const big = p.calm ? typeCalm : reg.type;
   const asPrintedWord = t('trends.words.asPrinted');
   const aboutWord = t('trends.words.about');
   const cardOf = (id: string): DetailCard | null => {

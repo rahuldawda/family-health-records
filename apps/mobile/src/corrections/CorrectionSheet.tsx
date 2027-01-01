@@ -5,10 +5,11 @@ import { AccessibilityInfo, findNodeHandle, Modal, Pressable, ScrollView, Text, 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { REASON_CODES, REASON_COUNT_FROM, REASON_MAX, afterCorrection, allowedUnits, createCorrection, isTextResult, markerName, reasonLength, testOptions, wordForm, type CorrectionState, type CorrectionStore, type CorrectionValue, type ReasonCode } from '@fhr/core';
-import { radius, size, space } from '@fhr/ui';
+import { radius, size, space, typeCalm } from '@fhr/ui';
 import { DisclaimerFooter } from '../DisclaimerFooter.tsx';
 import { KeyboardSafe } from '../keyboard-safe.tsx';
 import { BackButton, Banner, Body, Button, RadioRow, Title, useColors, useScale } from '../kit.tsx';
+import { asText, useRegular } from '../regular-sizes.tsx';
 import { PageImage } from '../pages/PageImage.tsx';
 import { HiddenLine } from '../review/HiddenLine.tsx';
 import { RangeStatus, StatusChip } from '../RangeStatus.tsx';
@@ -189,6 +190,8 @@ function Value(p: StepProps & { v: CorrectionValue }) {
   const { t } = useTranslation();
   const c = useColors();
   const sc = useScale();
+  const reg = useRegular(sc.calm);
+  const value = sc.calm ? typeCalm.value : reg.type.value;
   const { v, st } = p;
   const m = readModel(t, v);
   const word = m.state === null ? null : m.state === 'high' ? t('status.high') : m.state === 'low' ? t('status.low') : m.state === 'in_range' ? t('status.inRange') : m.state === 'unclear' ? t('status.unclear') : t('status.noRange');
@@ -213,7 +216,7 @@ function Value(p: StepProps & { v: CorrectionValue }) {
       <Picture {...p} testID="value-crop" onHidden={setRowHidden} />
       <View testID="value-read" accessible accessibilityLabel={spoken} style={{ marginVertical: space[3], padding: space[4], borderRadius: radius.md, backgroundColor: c.surfaceContainer }}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline' }}>
-          <Text testID="value-read-value" style={{ fontSize: sc.calm ? 44 : 36, lineHeight: sc.calm ? 52 : 44, fontWeight: '700', color: c.onSurface }}>{stored.shown.value}</Text>
+          <Text testID="value-read-value" style={{ ...asText(value), fontWeight: '700', color: c.onSurface }}>{stored.shown.value}</Text>
           <Text testID="value-read-unit" style={[sc.body, { marginLeft: space[2], color: c.onSurface }]}>{m.unit}</Text>
         </View>
         {stored.signed ? <Text testID="value-nochart" style={[sc.body, { color: c.onSurfaceVariant }]}>{t('trends.table.notDrawn')}</Text> : null}
@@ -394,7 +397,7 @@ function Why(p: StepProps & { v: CorrectionValue }) {
             <FocusOnOpen open>
               <TextInput
                 testID="reason-text" accessibilityLabel={t('changes.reasonText')} value={st.reasonText} onChangeText={(x) => store.setReasonText(x)} multiline editable={!st.saving} autoComplete="off" importantForAutofill="no"
-                style={{ minHeight: sc.calm ? size.targetCalm : size.targetMain, maxHeight: 4 * sc.body.lineHeight, fontSize: sc.body.fontSize, color: c.onSurface, borderRadius: radius.sm, borderWidth: 2, borderColor: issue && issue.kind !== 'missing' ? c.error : c.outline, paddingHorizontal: space[3], textAlignVertical: 'top' }}
+                style={{ minHeight: sc.buttonMin, maxHeight: 4 * sc.body.lineHeight, fontSize: sc.body.fontSize, color: c.onSurface, borderRadius: radius.sm, borderWidth: 2, borderColor: issue && issue.kind !== 'missing' ? c.error : c.outline, paddingHorizontal: space[3], textAlignVertical: 'top' }}
               />
             </FocusOnOpen>
           </ScrollOverField>

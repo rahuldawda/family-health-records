@@ -12,11 +12,11 @@ vi.mock('react-native-safe-area-context', async () => (await import('./helpers/r
 const { fabReserve } = await import('../src/home/AddReportFab.tsx');
 
 describe('STORY-080 STORY-001 the room kept for the pinned button', () => {
-  it('STORY-080 at font scale 1 the reserve is the 56 dp button, its space 4 margin and one more space 4 (88 dp), with no inset', () => {
+  it('STORY-080 at font scale 1 the reserve is the main button, its space 4 margin and one more space 4, with no inset', () => {
     expect(fabReserve(1)).toBe(size.targetMain + space[4] + space[4]);
-    expect(fabReserve(1)).toBe(88); // the bottom inset is not counted again: Home sits above the tab bar (design review, finding 8)
+    // the bottom inset is not counted again: Home sits above the tab bar (design review, finding 8)
   });
-  it('STORY-080 at 1.3 and 2.0 the reserve follows the label when the label is taller than 56 dp, and is never less than at 1', () => {
+  it('STORY-080 at 1.3 and 2.0 the reserve follows the label when the label is taller than the button, and is never less than at 1', () => {
     for (const f of [1.3, 2]) {
       const h = Math.max(size.targetMain, Math.ceil(type.label.lineHeight * f));
       expect(fabReserve(f)).toBe(h + space[4] + space[4]);

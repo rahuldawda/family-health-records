@@ -2,13 +2,14 @@ import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, findNodeHandle, Pressable, Text, View, type TextStyle } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { Summary, SummaryCard as Card, SummarySource, SummaryView } from '@fhr/core';
-import { radius, size as targets, space, type, typeCalm } from '@fhr/ui';
+import { radius, size as targets, space, typeCalm } from '@fhr/ui';
 import { useColors } from '../kit.tsx';
 import { SummaryGlyph } from './Glyph.tsx';
 import { SummaryCardView, type CardNode } from './SummaryCard.tsx';
 import { scrollHomeTo } from '../home/home-scroll.ts';
 import { takeReturnFocus } from './trend-entry.ts';
 import type { SummaryPage } from './SummaryProvider.tsx';
+import { useRegular } from '../regular-sizes.tsx';
 
 type Look = 'standard' | 'calm';
 export interface SummaryRegionProps {
@@ -34,12 +35,13 @@ export interface SummaryRegionProps {
 }
 const weight = (w: number) => String(w) as TextStyle['fontWeight'];
 
-/** A 56 dp (Calm 64 dp) button with its words as its name. */
+/** A main button with its words as its name. */
 function ActionButton({ label, onPress, testID, look, primary = false }: { label: string; onPress?: () => void; testID: string; look: Look; primary?: boolean }) {
   const c = useColors();
-  const ts = look === 'calm' ? typeCalm : type;
+  const reg = useRegular(look === 'calm');
+  const ts = look === 'calm' ? typeCalm : reg.type;
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} testID={testID} onPress={onPress} style={{ minHeight: look === 'calm' ? targets.targetCalm : targets.targetMain, justifyContent: 'center', alignItems: 'center', borderRadius: radius.lg, borderWidth: 2, borderColor: c.primary, backgroundColor: primary ? c.primary : 'transparent', paddingHorizontal: space[5], marginTop: space[2], alignSelf: 'flex-start' }}>
+    <Pressable accessibilityRole="button" accessibilityLabel={label} testID={testID} onPress={onPress} style={{ minHeight: look === 'calm' ? targets.targetCalm : reg.main, justifyContent: 'center', alignItems: 'center', borderRadius: radius.lg, borderWidth: 2, borderColor: c.primary, backgroundColor: primary ? c.primary : 'transparent', paddingHorizontal: space[5], marginTop: space[2], alignSelf: 'flex-start' }}>
       <Text style={{ color: primary ? c.onPrimary : c.primary, fontSize: ts.label.size, lineHeight: ts.label.lineHeight, fontWeight: weight(ts.label.weight), textAlign: 'center' }}>{label}</Text>
     </Pressable>
   );
@@ -47,7 +49,8 @@ function ActionButton({ label, onPress, testID, look, primary = false }: { label
 
 function Section({ focusCode, id, title, shown, all, hidden, more, look, props, startOpen }: { focusCode: string | null; id: 'out' | 'latest'; title: string; shown: Card[]; all: Card[]; hidden: number; more: string; look: Look; props: SummaryRegionProps; startOpen: boolean }) {
   const c = useColors();
-  const ts = look === 'calm' ? typeCalm : type;
+  const reg = useRegular(look === 'calm');
+  const ts = look === 'calm' ? typeCalm : reg.type;
   // coming back from a card that "Show all" had added: the section opens again first, so that card exists to be focused
   const hiddenFocus = focusCode !== null && !shown.some((c) => c.code === focusCode) && all.some((c) => c.code === focusCode);
   const [open, setOpen] = useState(startOpen || hiddenFocus);
@@ -88,12 +91,15 @@ function Section({ focusCode, id, title, shown, all, hidden, more, look, props, 
 
 function Body({ children, testID, look, live }: { children: React.ReactNode; testID?: string; look: Look; live?: 'polite' }) {
   const c = useColors();
-  const ts = look === 'calm' ? typeCalm : type;
+  const reg = useRegular(look === 'calm');
+  const ts = look === 'calm' ? typeCalm : reg.type;
   return <Text testID={testID} accessibilityLiveRegion={live} style={{ color: c.onSurface, fontSize: ts.body.size, lineHeight: ts.body.lineHeight, fontWeight: weight(ts.body.weight), marginBottom: space[2] }}>{children}</Text>;
 }
 
 function Content({ summary, look, props, focusCode }: { summary: Summary; look: Look; props: SummaryRegionProps; focusCode: string | null }) {
   const { t } = useTranslation();
+  const reg = useRegular(look === 'calm');
+  const ts = look === 'calm' ? typeCalm : reg.type;
   const c = useColors();
   const waitingLine = summary.waiting > 0 ? <Body testID="summary-waiting-more" look={look}>{t('summary.waitingMore', { count: summary.waiting })}</Body> : null;
   // "No High or Low in the latest results." would mislead beside a High or Low value that is not drawn: that heading and line then go
@@ -102,7 +108,7 @@ function Content({ summary, look, props, focusCode }: { summary: Summary; look: 
       <NotShownFlagged count={summary.notShownFlagged} look={look} />
       {summary.outAll.length === 0 && summary.notShownFlagged > 0 ? waitingLine : summary.outAll.length === 0 ? (
         <View testID="summary-out" style={{ marginBottom: space[3] }}>
-          <Text accessibilityRole="header" testID="summary-out-title" style={{ color: c.onSurface, fontSize: (look === 'calm' ? typeCalm : type).title.size, lineHeight: (look === 'calm' ? typeCalm : type).title.lineHeight, fontWeight: weight((look === 'calm' ? typeCalm : type).title.weight), marginBottom: space[2] }}>{t('summary.outTitle')}</Text>
+          <Text accessibilityRole="header" testID="summary-out-title" style={{ color: c.onSurface, fontSize: ts.title.size, lineHeight: ts.title.lineHeight, fontWeight: weight(ts.title.weight), marginBottom: space[2] }}>{t('summary.outTitle')}</Text>
           {/* no tick: nothing here says all is well. What still waits is said straight away, before "Latest results" */}
           <Body testID="summary-out-none" look={look}>{summary.unclear > 0 ? t('summary.outNoneUnclear', { count: summary.unclear }) : t('summary.outNone')}</Body>
           {waitingLine}

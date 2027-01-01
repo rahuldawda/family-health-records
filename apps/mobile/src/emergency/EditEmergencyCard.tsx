@@ -3,16 +3,19 @@ import { AccessibilityInfo, Pressable, Text, TextInput, View } from 'react-nativ
 import { useTranslation } from 'react-i18next';
 import { BLOOD_GROUPS, LIST_MAX_ITEMS, addTyped, emptyCard, foldTyped, whySaveStopped, type SaveStop, type EmergencyCardErrors, type CardField, type EmergencyCardInput, type ListKey, type Typed } from '@fhr/core';
 import { disabledBox } from '../disabled-look.ts';
-import { radius, size, space, type } from '@fhr/ui';
+import { radius, size, space } from '@fhr/ui';
 import { useColors } from '../appearance.tsx';
 import { notePress, stillPress, swiped } from '../still-press.ts';
 import { ScrollOverField } from '../scroll-over-field.ts';
 import { RoomyText } from '../text-scale.tsx';
+import { regularSizes } from '../regular-sizes.tsx';
 
 /** The server's limits (security review of S5-B2): names and relationships 100 characters, a phone 20, 30 items to a list, each 200 characters. */
 export const EC_LIMITS = { text: 100, phone: 20, items: LIST_MAX_ITEMS, item: 200 } as const;
 
 export interface EditEmergencyCardProps {
+  /** Shown to a person in Calm: the form has no Calm design, and keeps the sizes it had for them (STORY-129). */
+  calm?: boolean;
   /** The saved card, or null when there is none. */
   card: EmergencyCardInput | null;
   /** Owner, caregiver, or a member on their own card. Anyone else gets the read-only card and no control. */
@@ -60,7 +63,7 @@ const REASONS: Record<SaveStop, { field: string; label?: string; message?: strin
 /** TalkBack goes to the notice's title when it appears. One function for every render, so React calls it only when the title is first drawn. */
 const focusTitle = (node: ComponentRef<typeof View> | null): void => { if (node) AccessibilityInfo?.sendAccessibilityEvent?.(node, 'focus'); };
 
-/** The emergency card (STORY-050): read-only for everyone, with an edit form (EC-3, a Standard screen: 56 dp main controls, 48 dp at least) for those who may edit. An empty field says "Not recorded". */
+/** The emergency card (STORY-050): read-only for everyone, with an edit form (EC-3, a Standard screen, 48 dp at least) for those who may edit. An empty field says "Not recorded". */
 export function EditEmergencyCard(p: EditEmergencyCardProps) {
   const { t } = useTranslation();
   const c = useColors();
@@ -105,13 +108,14 @@ export function EditEmergencyCard(p: EditEmergencyCardProps) {
     { key: 'conditions', kind: 'condition', heading: t('emergency.conditions'), add: t('emergency.addCondition') },
     { key: 'medicines', kind: 'medicine', heading: t('emergency.medicines'), add: t('emergency.addMedicine') },
   ] as const;
-  const body = { color: c.onSurface, fontSize: type.body.size, lineHeight: type.body.lineHeight, marginBottom: space[2] } as const;
-  const label = { color: c.onSurface, fontSize: type.label.size, lineHeight: type.label.lineHeight, fontWeight: '500', marginTop: space[4], marginBottom: space[1] } as const;
-  const note = { color: c.onSurfaceVariant, fontSize: type.body.size, lineHeight: type.body.lineHeight, marginBottom: space[2] } as const;
-  const err = { color: c.error, fontSize: type.body.size, lineHeight: type.body.lineHeight, marginBottom: space[2] } as const;
-  const button = (primary: boolean) => ({ minHeight: size.targetMain, justifyContent: 'center', alignItems: 'center', borderRadius: radius.lg, borderWidth: 1.5, borderColor: primary ? c.primary : c.outline, backgroundColor: primary ? c.primary : 'transparent', paddingHorizontal: space[5], marginTop: space[3] }) as const;
-  const buttonText = (primary: boolean) => ({ color: primary ? c.onPrimary : c.primary, fontSize: type.label.size, lineHeight: type.label.lineHeight, fontWeight: '500', textAlign: 'center' }) as const;
-  const input = { minHeight: size.targetMain, fontSize: type.body.size, color: c.onSurface, borderWidth: 1, borderColor: c.outline, borderRadius: radius.lg, backgroundColor: c.surfaceContainer, paddingHorizontal: space[3] } as const;
+  const reg = regularSizes(p.calm === true);
+  const body = { color: c.onSurface, fontSize: reg.type.body.size, lineHeight: reg.type.body.lineHeight, marginBottom: space[2] } as const;
+  const label = { color: c.onSurface, fontSize: reg.type.label.size, lineHeight: reg.type.label.lineHeight, fontWeight: '500', marginTop: space[4], marginBottom: space[1] } as const;
+  const note = { color: c.onSurfaceVariant, fontSize: reg.type.body.size, lineHeight: reg.type.body.lineHeight, marginBottom: space[2] } as const;
+  const err = { color: c.error, fontSize: reg.type.body.size, lineHeight: reg.type.body.lineHeight, marginBottom: space[2] } as const;
+  const button = (primary: boolean) => ({ minHeight: reg.main, justifyContent: 'center', alignItems: 'center', borderRadius: radius.lg, borderWidth: 1.5, borderColor: primary ? c.primary : c.outline, backgroundColor: primary ? c.primary : 'transparent', paddingHorizontal: space[5], marginTop: space[3] }) as const;
+  const buttonText = (primary: boolean) => ({ color: primary ? c.onPrimary : c.primary, fontSize: reg.type.label.size, lineHeight: reg.type.label.lineHeight, fontWeight: '500', textAlign: 'center' }) as const;
+  const input = { minHeight: reg.main, fontSize: reg.type.body.size, color: c.onSurface, borderWidth: 1, borderColor: c.outline, borderRadius: radius.lg, backgroundColor: c.surfaceContainer, paddingHorizontal: space[3] } as const;
   const small = { minHeight: size.target, justifyContent: 'center', paddingHorizontal: space[3] } as const;
 
   if (p.editing && p.canEdit) {
@@ -173,7 +177,7 @@ export function EditEmergencyCard(p: EditEmergencyCardProps) {
       return (
         <View testID="ec-changed" style={{ gap: space[4], marginTop: space[4] }}>
           {/* drawn again for another newer card, so TalkBack is taken to it again */}
-          <View key={JSON.stringify(newer)} ref={setTitle} accessible accessibilityRole="header" accessibilityLiveRegion="polite"><Text style={{ color: c.onSurface, fontSize: type.title.size, lineHeight: type.title.lineHeight, fontWeight: '500' }}>{t('emergency.changedTitle')}</Text></View>
+          <View key={JSON.stringify(newer)} ref={setTitle} accessible accessibilityRole="header" accessibilityLiveRegion="polite"><Text style={{ color: c.onSurface, fontSize: reg.type.title.size, lineHeight: reg.type.title.lineHeight, fontWeight: '500' }}>{t('emergency.changedTitle')}</Text></View>
           <Text style={text}>{t('emergency.changedBody')}</Text>
           {both ? (
             <>
@@ -228,7 +232,7 @@ export function EditEmergencyCard(p: EditEmergencyCardProps) {
               {d[k.key].map((item, n) => (
                 // at large text "Remove" stands under its item; the line keeps it from looking like the next one's
                 <View key={`${n}-${item}`} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', ...(n > 0 ? { borderTopWidth: 1, borderTopColor: c.outlineVariant, paddingTop: space[2] } : null) }}>
-                  <RoomyText points={type.body.size * 8} style={body}>{item}</RoomyText>
+                  <RoomyText points={reg.type.body.size * 8} style={body}>{item}</RoomyText>
                   <Pressable testID={`ec-remove-${k.kind}-${n}`} accessibilityRole="button" accessibilityLabel={t('emergency.removeItem', { item })} style={small}
                     {...stillPress(() => { set({ [k.key]: d[k.key].filter((_, i) => i !== n) }); setUndo({ key: k.key, at: n, item }); })}>
                     <Text style={buttonText(false)}>{t('emergency.remove')}</Text>
@@ -237,7 +241,7 @@ export function EditEmergencyCard(p: EditEmergencyCardProps) {
               ))}
               {undo && undo.key === k.key ? (
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end' }}>
-                  <RoomyText points={type.body.size * 8} testID={`ec-undo-${k.kind}`} accessibilityLiveRegion="polite" style={note}>{t('emergency.removed', { item: undo.item })}</RoomyText>
+                  <RoomyText points={reg.type.body.size * 8} testID={`ec-undo-${k.kind}`} accessibilityLiveRegion="polite" style={note}>{t('emergency.removed', { item: undo.item })}</RoomyText>
                   <Pressable testID={`ec-undo-button-${k.kind}`} accessibilityRole="button" accessibilityLabel={t('common.undo')} style={small}
                     {...stillPress(() => { const list = [...d[k.key]]; list.splice(Math.min(undo.at, list.length), 0, undo.item); set({ [k.key]: list }); setUndo(null); })}>
                     <Text style={buttonText(false)}>{t('common.undo')}</Text>
@@ -271,9 +275,9 @@ export function EditEmergencyCard(p: EditEmergencyCardProps) {
         <Text testID="ec-c7-body" style={body}>{t('emergency.c7Body')}</Text>
         <Text testID="ec-label-told" ref={ref('ec-label-told')} style={label}>{asked}</Text>
         <Pressable testID="ec-told" ref={ref('ec-told')} accessibilityRole="checkbox" accessibilityLabel={t('emergency.told')} accessibilityState={{ checked: d.contact.told }} {...stillPress(() => setContact({ told: !d.contact.told }))}
-          style={{ minHeight: size.targetMain, flexDirection: 'row', alignItems: 'center', paddingHorizontal: space[3], borderWidth: 2, borderRadius: radius.md, borderColor: d.contact.told ? c.primary : c.outlineVariant }}>
+          style={{ minHeight: reg.main, flexDirection: 'row', alignItems: 'center', paddingHorizontal: space[3], borderWidth: 2, borderRadius: radius.md, borderColor: d.contact.told ? c.primary : c.outlineVariant }}>
           <View importantForAccessibility="no" style={{ width: 28, height: 28, marginRight: space[3], borderWidth: 2, borderRadius: radius.xs, borderColor: c.primary, alignItems: 'center', justifyContent: 'center' }}>
-            {d.contact.told ? <Text style={{ color: c.primary, fontSize: type.label.size, fontWeight: '700' }}>{t('common.iconTick')}</Text> : null}
+            {d.contact.told ? <Text style={{ color: c.primary, fontSize: reg.type.label.size, fontWeight: '700' }}>{t('common.iconTick')}</Text> : null}
           </View>
           <Text style={body}>{t('emergency.told')}</Text>
         </Pressable>

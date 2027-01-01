@@ -3,6 +3,7 @@ import { renderToString } from 'react-dom/server';
 import { I18nextProvider } from 'react-i18next';
 import { describe, expect, it, vi } from 'vitest';
 import { createI18n } from '@fhr/i18n';
+import { size, type } from '@fhr/ui';
 import { all, byId, text, type El } from './helpers/html.ts';
 
 vi.mock('react-native', async () => (await import('./helpers/rn-stub-s4.tsx')).reactNativeStub);
@@ -94,15 +95,15 @@ describe('STORY-072 Settings follows the current look (mobile; design P4)', () =
     expect(parseFloat(css(byId(html, 'settings-back'))['min-height']!)).toBe(64);
     expect(parseFloat(css(byId(html, 'settings-look-current'))['font-size']!)).toBe(22);
   });
-  it('STORY-072 P4 with no scale given (setup, Standard), the same screen keeps 56 dp buttons and the Standard body size', () => {
+  it('STORY-072 P4 with no scale given (setup, Standard), the same screen keeps the Standard row height and body size', () => {
     const html = render(settings());
-    expect(parseFloat(css(byId(html, 'settings-privacy'))['min-height']!)).toBe(56);
-    expect(parseFloat(css(byId(html, 'settings-look-current'))['font-size']!)).toBe(18);
+    expect(parseFloat(css(byId(html, 'settings-privacy'))['min-height']!)).toBe(size.row);
+    expect(parseFloat(css(byId(html, 'settings-look-current'))['font-size']!)).toBe(type.body.size);
   });
   it('STORY-072 P4 the look row label is no smaller than its sub-line', () => {
     const html = render(settings());
     const row = byId(html, 'settings-look')!;
     const sizes = all(row, (e) => 'font-size' in css(e)).map((e) => parseFloat(css(e)['font-size']!));
-    expect(Math.min(...sizes)).toBeGreaterThanOrEqual(18);
+    expect(Math.min(...sizes)).toBeGreaterThanOrEqual(type.body.size);
   });
 });

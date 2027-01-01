@@ -2,10 +2,11 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { callUrl, type EmergencyCardInput } from '@fhr/core';
 import { formatDate } from '@fhr/i18n';
-import { radius, size, space, type, typeCalm } from '@fhr/ui';
+import { radius, size, space, typeCalm } from '@fhr/ui';
 import { DisclaimerFooter } from '../DisclaimerFooter.tsx';
 import { BackButton, useColors } from '../kit.tsx';
 import { useTitleCap } from '../title-cap.ts';
+import { regularSizes } from '../regular-sizes.tsx';
 
 export type CardStatus = 'online' | 'offline_saved' | 'unchecked' | 'not_saved' | 'damaged' | 'loading' | 'failed';
 export interface EmergencyCardViewProps {
@@ -24,9 +25,10 @@ export interface EmergencyCardViewProps {
 export function EmergencyCardView(p: EmergencyCardViewProps) {
   const { t } = useTranslation();
   const c = useColors();
-  const ty = p.look === 'calm' ? typeCalm : type;
+  const reg = regularSizes(p.look === 'calm');
+  const ty = p.look === 'calm' ? typeCalm : reg.type;
   const title = useTitleCap(ty.headline.size, ty.headline.lineHeight);
-  const target = p.look === 'calm' ? size.targetCalm : size.targetMain;
+  const target = p.look === 'calm' ? size.targetCalm : reg.main;
   const notRecorded = t('emergency.notRecorded');
   const body = { color: c.onSurface, fontSize: ty.body.size, lineHeight: ty.body.lineHeight, marginBottom: space[2] } as const;
   const note = { color: c.onSurfaceVariant, fontSize: ty.body.size, lineHeight: ty.body.lineHeight, marginBottom: space[2] } as const;
@@ -45,7 +47,7 @@ export function EmergencyCardView(p: EmergencyCardViewProps) {
   const one = (heading: string, id: string, value: string, big = false, sub = false) => (
     <View style={sub ? undefined : group}>
       <Text accessibilityRole={sub ? undefined : 'header'} style={label}>{heading}</Text>
-      <Text testID={id} style={big && value !== '' ? { color: c.onSurface, fontSize: p.look === 'calm' ? typeCalm.value.size : type.value.size, lineHeight: p.look === 'calm' ? typeCalm.value.lineHeight : type.value.lineHeight, fontWeight: '700', marginBottom: space[2] } : body}>{value === '' ? notRecorded : value}</Text>
+      <Text testID={id} style={big && value !== '' ? { color: c.onSurface, fontSize: ty.value.size, lineHeight: ty.value.lineHeight, fontWeight: '700', marginBottom: space[2] } : body}>{value === '' ? notRecorded : value}</Text>
     </View>
   );
   const list = (heading: string, id: string, items: string[]) => (
@@ -61,9 +63,9 @@ export function EmergencyCardView(p: EmergencyCardViewProps) {
 
   return (
     <View testID="ec-card" {...rootProps} style={{ flex: 1, backgroundColor: c.surface }}>
-      <View style={{ paddingTop: space[6], paddingHorizontal: space[4] }}><BackButton testID="ec-back" onPress={p.onBack} /></View>
+      <View style={{ paddingTop: reg.gap.top, paddingHorizontal: space[4] }}><BackButton testID="ec-back" onPress={p.onBack} /></View>
       <ScrollView contentContainerStyle={{ padding: space[4], paddingBottom: showCall ? target + space[8] : space[4] }}>
-        <Text testID="ec-title" accessibilityRole="header" maxFontSizeMultiplier={title.maxFontSizeMultiplier} style={{ color: c.onSurface, ...title.style, fontWeight: String(type.headline.weight) as '700' }}>{p.name}</Text>
+        <Text testID="ec-title" accessibilityRole="header" maxFontSizeMultiplier={title.maxFontSizeMultiplier} style={{ color: c.onSurface, ...title.style, fontWeight: String(ty.headline.weight) as '700' }}>{p.name}</Text>
         {p.age !== null ? <Text style={note}>{t('family.list.age', { age: p.age })}</Text> : null}
         {card && p.updatedAt ? <Text testID="ec-last-updated" style={note}>{t('emergency.lastUpdated', { date: formatDate(p.updatedAt) })}</Text> : null}
         {p.saveProblem && p.look === 'standard' ? <Text testID="ec-save-problem" accessibilityLiveRegion="polite" style={note}>{p.saveProblem === 'changed' ? (showEdit ? t('emergency.saveChangedOnCard') : t('emergency.saveChangedNoEdit')) : p.saveProblem === 'failed' ? (showEdit ? t('emergency.saveFailedOnCard') : t('emergency.saveFailedNoEdit')) : (showEdit ? t('emergency.saveUnsureOnCard') : t('emergency.saveUnsureNoEdit'))}</Text> : null}

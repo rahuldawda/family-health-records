@@ -1,25 +1,27 @@
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { EntryRow } from '@fhr/core';
-import { radius, space, type, typeCalm } from '@fhr/ui';
+import { radius, space, typeCalm } from '@fhr/ui';
 import { BackButton, useColors } from '../kit.tsx';
 import { disabledBox } from '../disabled-look.ts';
 import { useTitleCap } from '../title-cap.ts';
 import { useWordCut } from '../text-scale.tsx';
+import { regularSizes } from '../regular-sizes.tsx';
 
 /** EC-1 "Whose card?" (STORY-051 AC1, AC3). One row per person, own person first; a row is one element for TalkBack ("Asha (you), Age 72"). Offline, a person whose card is not saved is faded, cannot be pressed
  *  and says "Available when online". No line limits and no fixed heights: at 200% text a name wraps at whole words. */
 export function WhoseCard({ rows, look, onOpen, onBack, othersOnline }: { rows: EntryRow[]; othersOnline?: boolean; look: 'standard' | 'calm'; onOpen: (profileId: string) => void; onBack: () => void }) {
   const { t } = useTranslation();
   const c = useColors();
-  const ty = look === 'calm' ? typeCalm : type;
+  const reg = regularSizes(look === 'calm');
+  const ty = look === 'calm' ? typeCalm : reg.type;
   // the title the phone had to cut inside a word is drawn again at the body size (design, section 153)
   const { cut, onTextLayout } = useWordCut(t('emergency.whoseTitle'));
   const step = cut ? ty.body : ty.headline;
   const title = useTitleCap(step.size, step.lineHeight);
   return (
     <View style={{ flex: 1, backgroundColor: c.surface }}>
-      <View style={{ paddingTop: space[6], paddingHorizontal: space[4] }}><BackButton testID="ec-whose-back" onPress={onBack} /></View>
+      <View style={{ paddingTop: reg.gap.top, paddingHorizontal: space[4] }}><BackButton testID="ec-whose-back" onPress={onBack} /></View>
       <ScrollView contentContainerStyle={{ padding: space[4] }}>
         <Text testID="ec-whose-title" accessibilityRole="header" onTextLayout={onTextLayout} maxFontSizeMultiplier={title.maxFontSizeMultiplier} style={{ color: c.onSurface, ...title.style, fontWeight: '500', marginBottom: space[4] }}>{t('emergency.whoseTitle')}</Text>
         <View testID="ec-whose" style={{ backgroundColor: c.surfaceContainer, borderRadius: radius.md, overflow: 'hidden' }}>
@@ -33,7 +35,7 @@ export function WhoseCard({ rows, look, onOpen, onBack, othersOnline }: { rows: 
               <Pressable
                 key={r.profileId} testID={`ec-person-${r.profileId}`} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !r.available }} disabled={!r.available}
                 onPress={() => onOpen(r.profileId)}
-                style={{ minHeight: 72, justifyContent: 'center', paddingVertical: space[3], paddingHorizontal: space[4], borderTopWidth: i > 0 ? 1 : 0, borderColor: c.outlineVariant, ...(r.available ? null : disabledBox(c, false)) }}
+                style={{ minHeight: reg.row, justifyContent: 'center', paddingVertical: space[3], paddingHorizontal: space[4], borderTopWidth: i > 0 ? 1 : 0, borderColor: c.outlineVariant, ...(r.available ? null : disabledBox(c, false)) }}
               >
                 {look === 'calm' ? <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: r.available ? c.primary : c.surfaceContainerHigh, alignItems: 'center', justifyContent: 'center', marginBottom: space[1] }}><Text style={{ color: r.available ? c.onPrimary : c.onSurfaceVariant, fontSize: ty.title.size, fontWeight: '700' }}>{r.name.trim().charAt(0).toUpperCase()}</Text></View> : null}
                 <Text style={{ color: r.available ? c.onSurface : c.onSurfaceVariant, fontSize: ty.title.size, lineHeight: ty.title.lineHeight, fontWeight: '500' }}>{name}</Text>
@@ -43,7 +45,7 @@ export function WhoseCard({ rows, look, onOpen, onBack, othersOnline }: { rows: 
             );
           })}
           {othersOnline ? (
-            <View testID="ec-others-offline" accessibilityLabel={[t('emergency.otherCards'), t('emergency.availableOnline')].join(', ')} accessible accessibilityState={{ disabled: true }} style={{ minHeight: 72, justifyContent: 'center', paddingVertical: space[3], paddingHorizontal: space[4], ...disabledBox(c, false) }}>
+            <View testID="ec-others-offline" accessibilityLabel={[t('emergency.otherCards'), t('emergency.availableOnline')].join(', ')} accessible accessibilityState={{ disabled: true }} style={{ minHeight: reg.row, justifyContent: 'center', paddingVertical: space[3], paddingHorizontal: space[4], ...disabledBox(c, false) }}>
               <Text style={{ color: c.onSurfaceVariant, fontSize: ty.title.size, lineHeight: ty.title.lineHeight, fontWeight: '500' }}>{t('emergency.otherCards')}</Text>
               <Text style={{ color: c.onSurfaceVariant, fontSize: ty.body.size, lineHeight: ty.body.lineHeight }}>{t('emergency.availableOnline')}</Text>
             </View>

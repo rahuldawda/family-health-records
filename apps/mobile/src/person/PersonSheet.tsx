@@ -2,10 +2,11 @@ import { useEffect, useRef, type ComponentRef, type Ref } from 'react';
 import { AccessibilityInfo, Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { goneDismissMs, type ChoicePerson } from '@fhr/core';
-import { radius, space, size } from '@fhr/ui';
+import { radius, space, size, typeCalmClose } from '@fhr/ui';
 import { Group, useColors } from '../kit.tsx';
 import { RoomyText } from '../text-scale.tsx';
 import { usePersonButtonHeight } from './button-height.ts';
+import { asText, useRegular } from '../regular-sizes.tsx';
 
 export interface PersonSheetProps {
   /** Exactly what the server listed, own person first. The sheet never adds or removes a row; a child waiting and a withdrawn adult are listed but cannot be chosen. */
@@ -23,25 +24,25 @@ export interface PersonSheetProps {
   onRetry?: () => void;
 }
 
-const ROW_MIN = 72;
 const initialsOf = (name: string): string => {
   const w = name.trim().split(/\s+/).filter(Boolean);
   return ((w[0]?.[0] ?? '') + (w.length > 1 ? (w[w.length - 1]?.[0] ?? '') : '')).toUpperCase();
 };
 
-const useBody = () => ({ color: useColors().onSurface, fontSize: 18, lineHeight: 26 }) as const;
-const useNote = () => ({ color: useColors().onSurfaceVariant, fontSize: 16, lineHeight: 22 }) as const;
+const useBody = () => ({ color: useColors().onSurface, ...asText(useRegular().close.body) }) as const;
+const useNote = () => ({ color: useColors().onSurfaceVariant, ...asText(useRegular().close.small) }) as const;
 
 function Row(r: { testID: string; selected: boolean; disabled: boolean; onPress: () => void; mark: string; children: React.ReactNode; label: string }) {
   const c = useColors();
+  const reg = useRegular();
   return (
     <Pressable
       testID={r.testID} accessibilityRole="button" accessibilityLabel={r.label} accessibilityState={{ selected: r.selected, disabled: r.disabled }}
       onPress={r.onPress}
-      style={{ minHeight: ROW_MIN, flexDirection: 'row', alignItems: 'center', paddingVertical: space[2], paddingHorizontal: space[3], borderRadius: radius.md, backgroundColor: r.selected ? c.primaryContainer : 'transparent' }}
+      style={{ minHeight: reg.row, flexDirection: 'row', alignItems: 'center', paddingVertical: space[2], paddingHorizontal: space[3], borderRadius: radius.md, backgroundColor: r.selected ? c.primaryContainer : 'transparent' }}
     >
       <View importantForAccessibility="no" accessibilityElementsHidden style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: c.surfaceContainerHigh, alignItems: 'center', justifyContent: 'center', marginRight: space[3] }}>
-        <Text style={{ color: c.onSurface, fontWeight: '700', fontSize: 18 }}>{r.mark}</Text>
+        <Text style={{ color: c.onSurface, fontWeight: '700', fontSize: reg.close.body.size }}>{r.mark}</Text>
       </View>
       <View style={{ flex: 1 }}>{r.children}</View>
     </Pressable>
@@ -53,7 +54,7 @@ function Selected({ id }: { id: string }) {
   return <Text testID={`whose-selected-${id}`} style={[body, { fontWeight: '700' }]}><Text style={{ marginRight: space[1] }}>{t('common.iconTick')}</Text>{t('person.selected')}</Text>;
 }
 
-/** CM-4 "Whose reports?" (S5-B4, Android): a bottom sheet. System Back closes it; "Close" is there for TalkBack users. Rows are 72 dp; selected is a check and the word. */
+/** CM-4 "Whose reports?" (S5-B4, Android): a bottom sheet. System Back closes it; "Close" is there for TalkBack users. Selected is a check and the word. */
 export function PersonSheet(p: PersonSheetProps) {
   const { t } = useTranslation();
   const c = useColors();
@@ -64,12 +65,14 @@ export function PersonSheet(p: PersonSheetProps) {
   const age = (n: number) => t('family.list.age', { age: n });
   const note = useNote();
   const body = useBody();
+  const reg = useRegular();
+  const title = reg.close.title;
   return (
     <Modal transparent animationType="slide" visible onRequestClose={p.onClose}>
       <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: c.scrim }}>
         <View testID="whose-sheet" accessibilityViewIsModal accessibilityLabel={t('person.sheet.title')} style={{ backgroundColor: c.surface, padding: space[4], borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, maxHeight: '90%' }}>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end' }}>
-            <RoomyText points={22 * 4.5} accessibilityRole="header" testID="whose-title" style={[body, { fontSize: 22, lineHeight: 30, fontWeight: '700' }]}>{t('person.sheet.title')}</RoomyText>
+            <RoomyText points={title.size * 4.5} accessibilityRole="header" testID="whose-title" style={[body, { ...asText(title), fontWeight: '700' }]}>{t('person.sheet.title')}</RoomyText>
             <Pressable testID="whose-close" accessibilityRole="button" accessibilityLabel={t('person.sheet.close')} onPress={p.onClose} style={{ minHeight: size.target, minWidth: size.target, justifyContent: 'center', paddingHorizontal: space[3] }}>
               <Text style={[body, { color: c.primary }]}>{t('person.sheet.close')}</Text>
             </Pressable>
@@ -78,7 +81,7 @@ export function PersonSheet(p: PersonSheetProps) {
           {status === 'error' ? (
             <View testID="whose-error" accessibilityRole="alert" accessibilityLiveRegion="polite">
               <Text style={body}>{t('person.loadFailed')}</Text>
-              <Pressable testID="whose-retry" accessibilityRole="button" accessibilityLabel={t('common.tryAgain')} onPress={p.onRetry} style={{ minHeight: ROW_MIN, justifyContent: 'center', alignItems: 'center', borderRadius: 999, backgroundColor: c.primary, marginTop: space[3] }}>
+              <Pressable testID="whose-retry" accessibilityRole="button" accessibilityLabel={t('common.tryAgain')} onPress={p.onRetry} style={{ minHeight: reg.row, justifyContent: 'center', alignItems: 'center', borderRadius: 999, backgroundColor: c.primary, marginTop: space[3] }}>
                 <Text style={[body, { color: c.onPrimary }]}>{t('common.tryAgain')}</Text>
               </Pressable>
             </View>
@@ -128,18 +131,19 @@ export function PersonSheet(p: PersonSheetProps) {
   );
 }
 
-/** The person button of Home, Reports and Trends: "Showing: <name> (you)" or "Showing: Everyone". At least 56 dp tall; a long name wraps. */
+/** The person button of Home, Reports and Trends: "Showing: <name> (you)" or "Showing: Everyone". At least as high as a main button; a long name wraps. */
 export function WhoseButton({ name, isYou, everyone, expanded, onOpen, calm, anchor }: { name: string; isYou?: boolean; everyone?: boolean; expanded: boolean; onOpen: () => void; calm?: boolean; anchor?: Ref<ComponentRef<typeof Pressable>> }) {
   const { t } = useTranslation();
   const c = useColors();
   const minHeight = usePersonButtonHeight(calm);
+  const reg = useRegular(calm);
   const label = everyone ? t('person.showingEveryone') : isYou ? t('person.showingYou', { name: name }) : t('person.showing', { name: name });
   return (
     <Pressable
       ref={anchor} testID="whose-button" accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ expanded: expanded }} onPress={onOpen}
       style={{ minHeight, justifyContent: 'center', paddingHorizontal: space[4], paddingVertical: space[2], borderRadius: 24, borderWidth: 1, borderColor: c.primary }}
     >
-      <Text style={{ color: c.primary, fontSize: calm ? 22 : 18, lineHeight: calm ? 30 : 26, fontWeight: '500' }}>{label}</Text>
+      <Text style={{ color: c.primary, ...asText((calm ? typeCalmClose : reg.close).body), fontWeight: '500' }}>{label}</Text>
     </Pressable>
   );
 }
@@ -148,6 +152,8 @@ export function WhoseButton({ name, isYou, everyone, expanded, onOpen, calm, anc
 export function WhoseGone({ onDismiss, calm = false, ms }: { onDismiss: () => void; calm?: boolean; ms?: number }) {
   const { t } = useTranslation();
   const c = useColors();
+  const reg = useRegular(calm);
+  const text = asText((calm ? typeCalmClose : reg.close).body);
   const done = useRef(onDismiss);
   useEffect(() => { done.current = onDismiss; });
   // A message that appears with its words already in it is often not read out: say it once.
@@ -163,9 +169,9 @@ export function WhoseGone({ onDismiss, calm = false, ms }: { onDismiss: () => vo
   }, [ms]);
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', flexWrap: 'wrap', padding: space[3], borderRadius: radius.md, backgroundColor: c.primaryContainer }}>
-      <RoomyText points={(calm ? 22 : 18) * 8} testID="whose-gone" accessibilityRole="alert" accessibilityLiveRegion="polite" style={{ color: c.onPrimaryContainer, fontSize: calm ? 22 : 18, lineHeight: calm ? 30 : 26 }}>{t('person.gone')}</RoomyText>
+      <RoomyText points={text.fontSize * 8} testID="whose-gone" accessibilityRole="alert" accessibilityLiveRegion="polite" style={{ color: c.onPrimaryContainer, ...text }}>{t('person.gone')}</RoomyText>
       <Pressable testID="whose-gone-dismiss" accessibilityRole="button" accessibilityLabel={t('common.dismiss')} onPress={onDismiss} style={{ minHeight: calm ? size.targetCalm : size.target, minWidth: size.target, justifyContent: 'center', paddingHorizontal: space[3] }}>
-        <Text style={{ color: c.onPrimaryContainer, textDecorationLine: 'underline', fontSize: calm ? 22 : 18 }}>{t('common.dismiss')}</Text>
+        <Text style={{ color: c.onPrimaryContainer, textDecorationLine: 'underline', fontSize: text.fontSize }}>{t('common.dismiss')}</Text>
       </Pressable>
     </View>
   );
@@ -174,6 +180,6 @@ export function WhoseGone({ onDismiss, calm = false, ms }: { onDismiss: () => vo
 /** "We could not remember your choice." under the button when a pick could not be saved (the tab switched for this session anyway); `unsure`: no answer, so it only may not be remembered. */
 export function WhoseNotSaved({ unsure }: { unsure?: boolean } = {}) {
   const { t } = useTranslation();
-  const c = useColors();
-  return <Text testID="whose-not-saved" accessibilityLiveRegion="polite" style={{ color: c.onSurfaceVariant, fontSize: 16, lineHeight: 22, marginTop: space[1] }}>{unsure ? t('person.unsure') : t('person.notSaved')}</Text>;
+  const note = useNote();
+  return <Text testID="whose-not-saved" accessibilityLiveRegion="polite" style={{ ...note, marginTop: space[1] }}>{unsure ? t('person.unsure') : t('person.notSaved')}</Text>;
 }

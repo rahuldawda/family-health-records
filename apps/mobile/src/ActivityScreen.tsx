@@ -6,6 +6,7 @@ import { REPORT_A_REPORT_KEY, REPORT_SENTENCE_KEY, REPORT_TYPE_PHRASE_KEY, space
 import { formatDate } from '@fhr/i18n';
 import { IconLine } from './reports/IconLine.tsx';
 import { Body, Button, Group, Screen, Title, BackButton, useColors, useScale } from './kit.tsx';
+import { useRegular } from './regular-sizes.tsx';
 
 // Decorative marks; the words beside them carry the meaning.
 const CROSS = '\u2715';
@@ -59,6 +60,7 @@ export function ActivityScreen(p: ActivityScreenProps) {
   };
   const c = useColors();
   const sc = useScale();
+  const reg = useRegular(sc.calm);
   const links = useRef(new Map<string, ComponentRef<typeof Pressable> | null>());
   const back = useRef(p.returnEntry ?? null);
   useEffect(() => {
@@ -81,7 +83,7 @@ export function ActivityScreen(p: ActivityScreenProps) {
       const open = p.onOpenReport;
       return (
         <View key={e.id} testID={`activity-entry-${e.id}`}>
-          <Pressable ref={(n) => { links.current.set(e.id, n); }} testID={`activity-link-${e.id}`} accessibilityRole="button" accessibilityLabel={`${r.text} ${date}`} onPress={() => open(doc.id, e.id)} style={{ minHeight: 72, flexDirection: 'row', alignItems: 'center', paddingHorizontal: space[4], paddingVertical: space[3] }}>
+          <Pressable ref={(n) => { links.current.set(e.id, n); }} testID={`activity-link-${e.id}`} accessibilityRole="button" accessibilityLabel={`${r.text} ${date}`} onPress={() => open(doc.id, e.id)} style={{ minHeight: reg.row, flexDirection: 'row', alignItems: 'center', paddingHorizontal: space[4], paddingVertical: space[3] }}>
             <Text style={[sc.body, { flex: 1 }]}><Text style={{ color: c.primary, textDecorationLine: 'underline' }}>{r.text}</Text>{dated(date)}</Text>
             <View testID="row-chevron" importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ width: 10, height: 10, marginLeft: space[3], borderTopWidth: 2, borderRightWidth: 2, borderColor: c.onSurfaceVariant, transform: [{ rotate: '45deg' }] }} />
           </Pressable>
@@ -89,7 +91,7 @@ export function ActivityScreen(p: ActivityScreenProps) {
       );
     }
     return (
-      <View key={e.id} testID={`activity-entry-${e.id}`} style={{ minHeight: 72, justifyContent: 'center', paddingHorizontal: space[4], paddingTop: space[4] }}>
+      <View key={e.id} testID={`activity-entry-${e.id}`} style={{ minHeight: reg.row, justifyContent: 'center', paddingHorizontal: space[4], paddingTop: space[4] }}>
         <Body>{r.text}{dated(date)}</Body>
         {r.link === 'deleted' ? <IconLine icon={CROSS} testID={`activity-deleted-${e.id}`} style={[sc.body, { color: c.onSurfaceVariant, marginBottom: space[2] }]}>{t('activity.deleted')}</IconLine> : null}
       </View>
@@ -103,7 +105,7 @@ export function ActivityScreen(p: ActivityScreenProps) {
       {status === 'error' ? <Button kind="outlined" testID="activity-retry" label={t('common.tryAgain')} onPress={p.onRetry} /> : null}
       {status === 'idle' && sorted.length === 0 ? <Body testID="activity-empty" muted>{t('activity.empty')}</Body> : null}
       {status === 'idle' || status === 'loading' ? <Group>{sorted.map((e) => e.document ? reportEntry(e, e.document) : (
-        <View key={e.id} testID={`activity-entry-${e.id}`} style={{ minHeight: 72, justifyContent: 'center', paddingHorizontal: space[4], paddingTop: space[4] }}>
+        <View key={e.id} testID={`activity-entry-${e.id}`} style={{ minHeight: reg.row, justifyContent: 'center', paddingHorizontal: space[4], paddingTop: space[4] }}>
           <Body>{sentence(e)}{dated(formatDate(todayInIndia(new Date(e.at))))}</Body>
         </View>
       ))}</Group> : null}

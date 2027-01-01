@@ -3,7 +3,7 @@ import { AccessibilityInfo, ScrollView, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { accountIdFromToken, callUrl, canEditCard, emergencyDrafts, emptyCard, sameOnCard, staleOfflineIds, whoToAsk, ageInYears, planEmergencyEntry, rowToCard, saveDraftCard, todayInIndia, type EmergencyCardInput, type EntryPerson, type EntryRow, type FamilyApi } from '@fhr/core';
 import type { EmergencyStore, ServerCard } from '../offline/emergency-store.ts';
-import { space, type } from '@fhr/ui';
+import { space } from '@fhr/ui';
 import { Snackbar, useColors, useSnackbarMs } from '../kit.tsx';
 import { useTitleCap } from '../title-cap.ts';
 import { EmergencyCardView, type CardStatus } from './EmergencyCardView.tsx';
@@ -11,6 +11,7 @@ import { toServerCards } from '../offline/foreground-sync.ts';
 import { EditEmergencyCard, type FieldNode, type ShowParts } from './EditEmergencyCard.tsx';
 import { scrollToShow, type Box } from './scroll-to-show.ts';
 import { WhoseCard } from './WhoseCard.tsx';
+import { regularSizes } from '../regular-sizes.tsx';
 
 interface Props {
   api: FamilyApi; store: EmergencyStore | null; backRef?: { current: (() => boolean) | null }; token: () => Promise<string>; online: boolean; look: 'standard' | 'calm';
@@ -47,7 +48,8 @@ export function EmergencyFlow(p: Props) {
   const titleNext = useRef(false);
   useEffect(() => { stepNow.current = step; });
   const c = useColors();
-  const titleCap = useTitleCap(type.headline.size, type.headline.lineHeight);
+  const reg = regularSizes(p.look === 'calm');
+  const titleCap = useTitleCap(reg.type.headline.size, reg.type.headline.lineHeight);
 
   // who can be listed: the family as the server shows it, or, offline, the people whose cards are saved on this phone
   useEffect(() => {
@@ -229,11 +231,11 @@ export function EmergencyFlow(p: Props) {
     };
     return (
       <View style={{ flex: 1, backgroundColor: c.surface }}>
-      <ScrollView ref={formScroll} style={{ flex: 1, backgroundColor: c.surface }} contentContainerStyle={{ padding: space[4], paddingTop: space[6] }} keyboardShouldPersistTaps="handled"
+      <ScrollView ref={formScroll} style={{ flex: 1, backgroundColor: c.surface }} contentContainerStyle={{ padding: space[4], paddingTop: reg.gap.top }} keyboardShouldPersistTaps="handled"
         onScroll={(e) => { formAt.current = e.nativeEvent.contentOffset.y; }} scrollEventThrottle={16}>
         {/* whose card this is, always above its form (as EC-2's title) */}
         <Text testID="ec-title" ref={(node) => { if (node && titleNext.current) { titleNext.current = false; AccessibilityInfo?.sendAccessibilityEvent?.(node, 'focus'); } }} accessibilityRole="header" maxFontSizeMultiplier={titleCap.maxFontSizeMultiplier} style={{ color: c.onSurface, ...titleCap.style, fontWeight: '500' }}>{name}</Text>
-        <EditEmergencyCard key={`${draftKey}:${opened}`} card={edit.from ?? null} changed={edit.newer}
+        <EditEmergencyCard key={`${draftKey}:${opened}`} calm={p.look === 'calm'} card={edit.from ?? null} changed={edit.newer}
           onSeeNew={() => { emergencyDrafts.update(draftKey, { on: false }); toCard(); }}
           onDiscardTyped={() => { titleNext.current = true; formScroll.current?.scrollTo?.({ y: 0, animated: false }); emergencyDrafts.discardTyped(draftKey); }} onShow={showField} canEdit editing online={p.online} status={edit.status} errors={edit.errors} draft={edit.draft} typing={edit.typing}
           onAdd={() => {}} onEdit={() => {}} onChange={(draft) => emergencyDrafts.update(draftKey, { draft }, opened)} onTyping={(typing) => emergencyDrafts.update(draftKey, { typing }, opened)}

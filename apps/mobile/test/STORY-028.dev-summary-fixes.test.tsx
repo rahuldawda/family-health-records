@@ -14,12 +14,12 @@ const size = (html: string, id: string): number => Number.parseFloat(/font-size:
 const render = (look: 'standard' | 'calm') => renderToString(<I18nextProvider i18n={createI18n({ locale: 'en-IN' }).instance}><SummaryRegion view={content([high('K', '6.1', '2026-03-01', 'mmol/L')])} look={look} /></I18nextProvider>);
 
 describe('STORY-028 design fixes (Android)', () => {
-  it('STORY-028 Calm range and change use type.calm.body, date uses type.calm.bodySmall (the same tokens as the web); Standard likewise', () => {
+  it('STORY-028 Calm range and change use type.calm.body, date uses type.calm.caption (the same tokens as the web); Standard likewise', () => {
     for (const [look, t] of [['calm', typeCalm], ['standard', typeStd]] as const) {
       const h = render(look);
       expect(size(h, 'summary-range-K')).toBe(t.body.size);
       expect(size(h, 'summary-change-K')).toBe(t.body.size);
-      expect(size(h, 'summary-date-K')).toBe(t.bodySmall.size);
+      expect(size(h, 'summary-date-K')).toBe(t.caption.size);
     }
   });
   it('STORY-028 the value keeps tabular figures', () => {
