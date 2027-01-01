@@ -15,7 +15,7 @@ No token is forked; proposals are in section 9. Stories: STORY-103 to STORY-107.
 | Navigation | bottom bar | left rail 9rem (Calm 14rem) | left rail 9rem (Calm 14rem) |
 
 Page `color.surface`; content sits on it in groups. Font: `system-ui, -apple-system, "Segoe UI", Roboto,
-"Helvetica Neue", Arial, sans-serif`; no font file. Root size is never set in px. Smallest text 16 px, body 18 px (Calm and
+"Helvetica Neue", Arial, sans-serif`; no font file. Root size is never set in px. Smallest text `type.caption`, body `type.body` (Calm and
 Doctor scales as tokens 5.2). Lab values use `tabular-nums`. No shadow on content; `elevation.dialog` on modals only.
 
 **Large title**: every screen's h1, `type.headline` (Calm `type.calm.headline`), left aligned, first in the content under

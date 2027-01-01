@@ -20,14 +20,15 @@ Related: the colour and mode setting, inside "How the app looks", is `docs/desig
   that output. Re-run the script if any hex changes.
 - "Decided" here means the mobile-designer's proposal, pending design-manager approval. Items that
   need a decision are in section 12.
-- External facts carry a source number [S1] to [S13], listed in section 13 with URL and access date.
+- Older design documents and stories give Standard sizes as numbers (body 18, main buttons 56, rows 56 and 72). Since STORY-129 they mean `type.body`, `size.targetMain` and `size.row`, with the values of this file. Calm numbers there still hold.
+- External facts carry a source number [S1] to [S15], listed in section 13 with URL and access date.
   Anything I could not verify is marked UNVERIFIED.
 
 ## 1. Principles that drive the tokens
 
 1. Information is never carried by colour alone [S1]. Status = icon + colour + word. Chart series = colour + direct label + line pattern. Android's own guidance says the same [S9].
 2. Text is at least 4.5:1 against its background; UI boundaries, icons and chart marks at least 3:1 [S2, S3]. Primary text is far above that in all four sets, because the main user is old and reads in sunlight.
-3. Smallest text anywhere is 16 sp. Body is 18 sp. Text follows the system font scale up to 200% without loss of content [S4].
+3. Standard has the sizes of a regular app: body 15 sp, nothing under 12 sp. Large text is what Calm is for (owner, 1 Jan 2027, STORY-129): body 22 sp, nothing of its own under 20. In both, text follows the system font scale up to 200% without loss of content [S4].
 4. Restraint: calm neutral surfaces, one accent, grouped lists, large titles, no gradients, no shadows on content, no decorative colour. Colour is kept for meaning (status, chart series).
 5. The person picks a palette (Cool or Warm) and a mode. Status colours and chart series 2 to 8 are the same in both palettes, so a colour never changes its meaning between two family members' phones.
 
@@ -204,7 +205,7 @@ Pills look slightly different for these reasons; layout, neutrals and accents ar
 ## 4. Chart tokens (REQ-015, REQ-032)
 
 Chart background is `color.surface` (the same colour all series ratios were measured against). Text on
-charts (axis labels, direct labels) is `color.onSurface`, 16 sp minimum (Calm 20 sp, Doctor 24 sp).
+charts (axis labels, direct labels) is `color.onSurface`, 12 sp (Calm 20 sp, Doctor 24 sp).
 
 ### 4.1 Series colours
 
@@ -352,20 +353,30 @@ Android uses sp. On web 1 sp = 1 CSS px at the browser's default size; rem = px 
 font size stays at the browser default (never set `px` on `html`) so the user's browser text-size
 setting scales everything. Android follows the system font scale; layouts must not clip at 200% [S4].
 
-Standard scale:
+Standard scale (STORY-129, 1 Jan 2027: "the regular mode should be like a regular app in its font sizing"):
 
-| Token | sp = px | rem | Line height sp | Weight | Use |
-|---|---|---|---|---|---|
-| type.body | 18 | 1.125 | 28 | 400 | All body text, list rows |
-| type.bodySmall | 16 | 1.000 | 24 | 400 | Smallest allowed: captions, dates, units |
-| type.label | 17 | 1.0625 | 24 | 500 | Buttons, chips, tab labels |
-| type.title | 20 | 1.250 | 28 | 700 | Row and group titles (test names) |
-| type.titleLarge | 26 | 1.625 | 34 | 500 | Dialog and sheet titles |
-| type.headline | 32 | 2.000 | 40 | 700 | Large screen title (layout C), big status words |
-| type.value | 36 | 2.250 | 44 | 700 | A lab value in a list or check screen |
-| type.hero | 56 | 3.500 | 60 | 700 | New. The latest value at the top of TR-2 only (Calm `type.calm.hero`). "Values to check" keeps `type.value` |
+| Token | sp = px | rem | Line height sp | Weight | Was | Apple's text style of that size [S14] | Use |
+|---|---|---|---|---|---|---|---|
+| type.body | 15 | 0.9375 | 22 | 400 | 18/28 | Subhead 15/20 | Body text, list rows |
+| type.bodySmall | 13 | 0.8125 | 18 | 400 | 16/24 | Footnote 13/18 | A whole sentence in small text: a note, the disclaimer, a group heading |
+| type.caption | 12 | 0.7500 | 16 | 400 | 16/24 | Caption 1 12/16 | Smallest allowed: a word, a date, a status pill, a chip, a tab |
+| type.label | 13 | 0.8125 | 18 | 500 | 17/24 | Footnote 13/18 | Buttons |
+| type.title | 16 | 1.0000 | 22 | 700 | 20/28 | Callout 16/21 | Row and group titles (test names) |
+| type.titleLarge | 18 | 1.1250 | 24 | 500 | 26/34 | none | Dialog and sheet titles |
+| type.headline | 22 | 1.3750 | 28 | 700 | 32/40 | Title 2 22/28 | Large screen title (layout C), big status words |
+| type.value | 22 | 1.3750 | 28 | 700 | 36/44 | Title 2 22/28 | A lab value in a list or check screen |
+| type.hero | 34 | 2.1250 | 40 | 700 | 56/60 | Large Title 34/41 | The latest value at the top of TR-2 only (Calm `type.calm.hero`). "Values to check" keeps `type.value` |
 
-Which scale applies: every screen shown before a person has chosen a look (sign-in, invite, first-join consent, lock screen today) uses the Standard scale (body 18 sp, 56 dp main buttons). The Calm scale applies only once Calm is chosen at setup. Owner decision, 20 Dec 2026, option B.
+The sizes are the team lead's for the owner's wish; the Apple column only shows that they are ordinary ones (Apple's own body is 17/22, and Android's Material 3 body is 16/24 and 14/20 [S15]). `titleLarge`
+was set between title and headline. A new visual design is being drawn: the next scale replaces this table and `packages/ui/src/tokens.ts`, and nothing else. No size is written in a component.
+
+Which scale applies: every screen shown before a person has chosen a look (sign-in, invite, first-join consent, lock screen today) uses the Standard scale. The Calm scale applies only once Calm is chosen at setup (owner decision, 20 Dec 2026, option B). On the page where the look is chosen, each card is a sample of its look: Calm's name and sentence are drawn in `type.calm.title` and `type.calm.body`, and Calm stands first.
+
+Web form fields are never under 16 px, whatever the scale says, because an iPhone zooms the page in when a smaller field is touched (known behaviour of Safari; no official page found, UNVERIFIED).
+
+**Calm where it has no size of its own.** Some screens and messages have no Calm design and drew the Standard scale. For a person in Calm they keep the numbers in the "Was" column, and 56 and 72 high controls and rows: `typeInCalm`,
+`sizeInCalm`, `gapInCalm` in `packages/ui`. Android: `useRegular()` in `apps/mobile/src/regular-sizes.tsx`. Web: the block `html[data-ui-mode='calm']` at the top of `styles.css` puts them in place of the Standard custom properties. A layer
+of other Standard sizes for wide windows starts its rules with `html:not([data-ui-mode='calm'])`. Do not use these for anything new.
 
 Calm Mode scale (REQ-027; chosen at setup; one step larger throughout):
 
@@ -373,6 +384,7 @@ Calm Mode scale (REQ-027; chosen at setup; one step larger throughout):
 |---|---|---|---|---|
 | type.calm.body | 22 | 1.375 | 32 | 400 |
 | type.calm.bodySmall | 20 | 1.250 | 28 | 400 |
+| type.calm.caption | 20 | 1.250 | 28 | 400 |
 | type.calm.label | 20 | 1.250 | 28 | 500 |
 | type.calm.title | 26 | 1.625 | 34 | 700 |
 | type.calm.titleLarge | 30 | 1.875 | 38 | 500 |
@@ -392,20 +404,19 @@ Doctor Mode scale (REQ-016, REQ-017: "readable at arm's length"):
 
 Why these Doctor Mode sizes (my estimate, not a cited standard; the distances are assumptions I could not
 source): a phone is read at about 30 to 40 cm and arm's length is about 60 to 70 cm, roughly 1.8 times as
-far. To keep the same visual angle, text must be about 1.8 times as big: 18 sp x 1.8 is about 32 sp. I chose
+far. To keep the same visual angle, text must be about 1.8 times as big: 18 sp (the body size when this was written) x 1.8 is about 32 sp. I chose
 28 sp for body and 56 sp for the key values as a compromise, because a 360 dp wide screen fits only about
 16 to 18 characters of 28 sp text per line and one patient's summary (five to eight key values) should fit
 with little scrolling. To be tested at arm's length with a real doctor (Q4).
 
 Rules:
-- This table wins over STORY-103 AC11 where they differ: AC11 keeps heights, spacing, and the body, headline and value
-  sizes unchanged; the other styles (label and title among them) take the sizes here.
+- This table wins over STORY-103 AC11 where they differ.
 - A large page title is never more than 16% of the window width, so a word is not split (STORY-104 AC1).
 - Android sizes are `sp`, so system font scaling applies. Doctor Mode caps the extra system scale at 1.3x
   so content still fits (Q5). Standard and Calm Mode are not capped.
 - Web body max line length about 60 characters (`max-width: 38rem`).
 - Letter-spacing 0 for body. No all-caps text (harder to read and to translate). No italics for values.
-- Body line height is at least 1.5 times the size (our readability rule, not a WCAG pass criterion).
+- Body line height is at least 1.4 times the size, in Calm and Doctor 1.4 to 1.5 (our readability rule, not a WCAG pass criterion).
 
 ## 6. Spacing, shape, elevation, touch targets, focus
 
@@ -417,10 +428,12 @@ Spacing (dp on Android = CSS px on web; base unit 4):
 | space.2 | 8 | Minimum gap between two touch targets |
 | space.3 | 12 | Inside small cards |
 | space.4 | 16 | Screen side padding, card padding |
-| space.5 | 24 | Between sections |
+| space.5 | 24 | Large gap inside a dialog or a card |
 | space.6 | 32 | Around the one main action |
 | space.7 | 48 | Large separations, bottom bar padding |
 | space.8 | 64 | Very large separations. Not the web page's side padding, which is `space.4` at every width |
+
+Above a screen's first line and between its sections (they go with the text size): `gap.top` 20, `gap.section` 20 (32 and 24 before STORY-129, which Calm keeps).
 
 Radius: radius.xs 4, radius.sm 8 (document crops), radius.md **16** (groups and cards; was 12), radius.lg 16
 (buttons, inputs), radius.xl 24 (sheet top corners), radius.full 999 (pills, tab indicator).
@@ -430,7 +443,7 @@ sheets and dialogs use `surfaceContainerHigh`. One shadow only, `elevation.dialo
 
 Touch targets: at least 48 x 48 dp for anything tappable, at least 8 dp between targets; this is Android's
 own guidance (about 9 mm physical size) [S5]. On web the same minimum applies to touch layouts (below
-768 px). The WCAG 2.2 AA floor is 24 x 24 CSS px [S6]; we choose 48 because of our users. Calm Mode
+768 px). The WCAG 2.2 AA floor is 24 x 24 CSS px [S6]. Smaller text never makes a target smaller. Calm Mode
 primary buttons are 64 dp high (`size.target.calm` = 64); "Show Doctor" is 72 dp high and full width.
 
 Icons: 24 dp standard, 32 dp Calm, 40 dp Doctor. Every icon has a visible text label next to it, including
@@ -454,7 +467,7 @@ on web, and keep the bottom action bar out of scrolling content on Android.
 
 - **Grouped list**: rows that belong together share one `surfaceContainer` block, `radius.md`, inset
   `space.4` from the screen edges, horizontal padding `space.4`. Rows are separated by 1 dp `outlineVariant`
-  (not after the last row). Row vertical padding `space.3`, minimum height 56 (Calm 72). `space.5` between
+  (not after the last row). Row vertical padding `space.3`, minimum height `size.row` 56 (Calm 72 on the web, 80 on Android). `gap.section` between
   groups, with an optional group heading above in `type.bodySmall`, `onSurfaceVariant`, sentence case. A whole
   row is one target; a row that opens something ends in a chevron. Cards are groups with one row.
 - **Large title**: `type.headline` (Calm `type.calm.headline`), left aligned, first thing in the scrolling
@@ -465,7 +478,7 @@ on web, and keep the bottom action bar out of scrolling content on Android.
   Unselected: `onSurfaceVariant`, weight 400. Shape and weight both show the selection, not colour alone.
 - **Control colours**: radio mark 24 (Calm 28): unselected a 2 dp `outline` ring; selected a 2 dp `primary`
   ring with a 12 (Calm 14) `primary` dot. Chevron: `onSurfaceVariant`. The FAB "Add a report" is an extended
-  button, `primary` / `onPrimary`, `radius.lg`, 56 high (Calm 64), icon plus words, no shadow.
+  button, `primary` / `onPrimary`, `radius.lg`, 48 high (Calm 64), icon plus words, no shadow.
 - **Focus in a group**: rows are clipped by the rounded corners, so their focus ring is **inset** (3 px inside the
   row edge).
 - **Back above a title** (web): an outlined "Back" keeps `space.3` below it, so its border never touches the title. Android's "Back" has no border and needs none.
@@ -491,7 +504,9 @@ on web, and keep the bottom action bar out of scrolling content on Android.
 
 | Token | Value | Rule |
 |---|---|---|
-| size.target.main | 56 (dp, px) | Main button and input height in Standard mode, which includes every screen shown before a look is chosen (OD-023). Code token `size.targetMain`, to be added to `packages/ui/src/tokens.ts` (today it has `target` 48 and `targetCalm` 64). Calm keeps `size.target.calm` = 64; 48 stays the minimum for any tappable item. Added for slice 3 (mobile-designer, 20 Dec 2026), not one of T-4 and T-5 |
+| size.target.main | 48 (dp, px); 56 before STORY-129 | Main button and input height in Standard mode, which includes every screen shown before a look is chosen (OD-023). Code token `size.targetMain`. The team lead allows a button that looks 44 high inside a 48 target; not built, it waits for the new design. Calm keeps `size.target.calm` = 64; 48 stays the minimum for any tappable item. Added for slice 3 (mobile-designer, 20 Dec 2026), not one of T-4 and T-5 |
+| size.row | 56 (dp, px); 72 before STORY-129 | The least height of a list row, in Standard |
+| size.tab | 56 (dp, px) | The least height of a tab of the Standard bottom bar |
 | size.target.pointer | 40 (px) | Only for rows inside data tables in Standard mode at 768 px and wider. Never in Calm, never for buttons; 48 stays the default |
 | chart.height.sm / md / lg | 280 / 360 / 420 px web; Android 280 dp minimum | Calm 320 / 360 / 360 |
 | chart.yearSlot.min | 56 | Width per year on the scrolling time axis (dp or px) |
@@ -562,10 +577,10 @@ Android version; android-developer adds a unit test with that literal string.
 ## 10. Component notes that follow from the tokens
 
 - Buttons (`radius.lg`): filled (`primary` / `onPrimary`) for the one main action per screen; outlined (`outline` border)
-  for secondary; text buttons only for low emphasis ("Cancel"). Minimum height 56 dp (Calm 64).
+  for secondary; text buttons only for low emphasis ("Cancel"). Minimum height 48 dp (Calm 64).
 - Undo instead of "are you sure?": an 8-second snackbar on `surfaceContainerHigh` with `onSurface` text
   (at least 4.5:1 in all four sets) and an "Undo" button at least 48 dp tall.
-- Inputs: 56 dp tall, 1 dp `outline` border (2 dp `primary` on focus), label always visible above the field, never placeholder-only.
+- Inputs: at least 48 dp tall (Calm 64), 1 dp `outline` border (2 dp `primary` on focus), label always visible above the field, never placeholder-only.
 - Errors: `error` text with an error icon and a plain-words message ("Name is needed"), and an
   `errorContainer` banner for form-level errors.
 
@@ -602,6 +617,8 @@ S7, S8, S10 and S12 concern Noto fonts, which are no longer used (section 5.1); 
 | S11 | M3 in Compose: default type scale (Roboto; bodyLarge 16/24, titleLarge 22/28 ...), shape scale sample 4/8/12/16/24 dp, tonal elevation | https://developer.android.com/develop/ui/compose/designsystems/material3 | Verified |
 | S12 | Google Fonts licence page for Noto Sans Devanagari | https://fonts.google.com/noto/specimen/Noto+Sans+Devanagari/license | NOT verified: returned only a title |
 | S13 | M3 easing/duration tokens; M3 accessibility/touch-target page; M3 type-scale tokens | https://m3.material.io/styles/motion/easing-and-duration/tokens-specs ; https://m3.material.io/foundations/designing/structure ; https://m3.material.io/styles/typography/type-scale-tokens | NOT verified: script-rendered, only titles returned; Android developer pages used instead (S5, S9, S11) |
+| S14 | Apple, Human Interface Guidelines, Typography, iOS and iPadOS Dynamic Type sizes, "Large (default)" | https://developer.apple.com/design/human-interface-guidelines/typography | Verified 1 Jan 2027, from the page's own data file |
+| S15 | Material 3 type scale as shipped in Jetpack Compose | https://raw.githubusercontent.com/androidx/androidx/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/TypeScaleTokens.kt | Verified 1 Jan 2027; m3.material.io could not be reached |
 
 Not looked up at all (marked UNVERIFIED above): Material Symbols icon names, the Machado et al. matrices,
 the Okabe-Ito origin, the Android reduce-motion API, exact `en-IN` output.
