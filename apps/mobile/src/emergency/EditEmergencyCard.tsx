@@ -245,7 +245,7 @@ export function EditEmergencyCard(p: EditEmergencyCardProps) {
                 </View>
               ) : null}
               <ScrollOverField>
-                <TextInput testID={`ec-input-${k.kind}`} ref={ref(`ec-input-${k.kind}`)} maxLength={EC_LIMITS.item} accessibilityLabel={k.heading} returnKeyType="done" blurOnSubmit={false} value={typing[k.key]} onChangeText={(v) => setTyping({ ...typing, [k.key]: v })} onSubmitEditing={() => add(k.key)} style={input} />
+                <TextInput testID={`ec-input-${k.kind}`} ref={ref(`ec-input-${k.kind}`)} maxLength={EC_LIMITS.item} accessibilityLabel={k.heading} autoComplete="off" returnKeyType="done" blurOnSubmit={false} value={typing[k.key]} onChangeText={(v) => setTyping({ ...typing, [k.key]: v })} onSubmitEditing={() => add(k.key)} style={input} />
               </ScrollOverField>
               {fullKey === k.key || full ? <Text testID={`ec-full-${k.kind}`} ref={ref(`ec-full-${k.kind}`)} accessibilityLiveRegion="polite" style={note}>{t('emergency.listFull', { count: EC_LIMITS.items })}</Text> : null}
               <Pressable testID={`ec-add-${k.kind}`} accessibilityRole="button" accessibilityLabel={k.add} accessibilityState={{ disabled: full }} disabled={full} style={[button(false), full ? disabledBox(c, false) : null]} onPress={() => add(k.key)}>
