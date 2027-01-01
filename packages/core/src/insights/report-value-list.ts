@@ -25,6 +25,8 @@ export interface ListedValue {
   unverified: boolean;
   /** Still to check. */
   waiting: boolean;
+  /** STORY-125: a person typed it in, the app did not read it: "Typed by hand", also after a correction. */
+  typed?: true;
   pageNo: number | null;
   /** The row on that page, in fractions of it. */
   box: { x: number; y: number; w: number; h: number } | null;
@@ -39,7 +41,7 @@ function listed(v: ReviewValue): ListedValue {
     range: v.refLow !== null && v.refHigh !== null ? { kind: 'between', low: v.refLow, high: v.refHigh, unit } : v.refRangeText ? { kind: 'text', text: v.refRangeText } : null,
     state: waiting ? null : shownStatus({ flag: v.flag, valueOriginal: v.valueOriginal, refLow: v.refLow, refHigh: v.refHigh, refText: v.refRangeText, unit: v.unitOriginal }),
     limits: { low: v.refLow, high: v.refHigh, refText: v.refRangeText },
-    unverified: v.status === 'auto_accepted', waiting, pageNo: v.pageNo, box: b ? { x: b[0], y: b[1], w: b[2] - b[0], h: b[3] - b[1] } : null,
+    ...(v.origin === 'manual' ? { typed: true as const } : {}), unverified: v.status === 'auto_accepted', waiting, pageNo: v.pageNo, box: b ? { x: b[0], y: b[1], w: b[2] - b[0], h: b[3] - b[1] } : null,
   };
 }
 

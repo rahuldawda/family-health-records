@@ -4,7 +4,7 @@
 import { apiFetch } from '../api-fetch.ts';
 import type { BackendOptions } from '../backend-api.ts';
 import type { AnswerBody, ServerAnswer } from './answer.ts';
-import type { RowAnswer, RowResult } from './answer-many.ts';
+import type { AddAnswer, NewReading, RowAnswer, RowResult } from './answer-many.ts';
 import type { OwnTestBody } from './own-test.ts';
 import type { ReviewDoc, ReviewValue, ValueStatus } from './types.ts';
 
@@ -13,6 +13,8 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const ANSWERS_PER_CALL = 100;
 const CHUNK = 80;
 const MAX_DOCS = 1000;
+/** PostgREST gives at most this many rows in one answer. */
+const PAGE = 1000;
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
 const strOrNull = (v: unknown): string | null => (typeof v === 'string' ? v : null);
 const numOrNull = (v: unknown): number | null => { const n = typeof v === 'number' ? v : typeof v === 'string' && v.trim() !== '' ? Number(v) : Number.NaN; return Number.isFinite(n) ? n : null; };
@@ -222,6 +224,43 @@ export function createReviewApi(o: BackendOptions) {
         if (got.some((r) => !r.ok && r.kind === 'rate_limited')) stop = 'rate_limited';
       }
       return out;
+    },
+
+    /**
+     * STORY-125: a value the app missed, typed in by hand, for a report that is stored already: one POST of `add_reading`. `valueId` is a new random UUID, made once when the form opens and kept until the save
+     * says ok: the same call sent again after `no_answer` then adds nothing twice. What was typed is in the body only.
+     */
+    async addReading(token: string, at: { valueId: string; documentId: string; pageNo: number }, reading: NewReading): Promise<AddAnswer> {
+      if (!UUID.test(at.valueId) || !UUID.test(at.documentId)) return { ok: false, kind: 'failed' };
+      let res: Response;
+      try {
+        res = await doFetch(`${base}/rest/v1/rpc/add_reading`, {
+          method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer', body: JSON.stringify({ p_value_id: at.valueId, p_document_id: at.documentId, p_page_no: at.pageNo, ...reading }), headers: { ...auth(token), 'content-type': 'application/json' },
+        });
+      } catch { return { ok: false, kind: 'no_answer' }; }
+      let json: unknown = null;
+      try { json = await res.json(); } catch { /* an empty body */ }
+      if (res.ok) return typeof json === 'number' ? { ok: true } : { ok: false, kind: 'no_answer' };
+      const message = isRecord(json) && typeof json.message === 'string' ? json.message : '';
+      if (res.status === 401) return { ok: false, kind: 'signed_out' };
+      if (message === 'invalid_page' || message === 'bad_request') return { ok: false, kind: 'failed' };
+      const row = rowResult(at.valueId, { code: message });
+      if (!row.ok && row.kind !== 'failed') return { ok: false, kind: row.kind };
+      return { ok: false, kind: res.status === 403 ? 'not_allowed' : 'no_answer' };
+    },
+
+    /**
+     * STORY-125: the values that were typed in by hand ("Typed by hand" in Trends), of everyone this account can see: no person is named, so no profile id is in the address. Ids only. Throws when they cannot
+     * all be read: that is not "none was typed". A `createCorrectedMarks({ read })` of its own keeps them, as it does the "Corrected" marks.
+     */
+    async typedIds(token: string): Promise<ReadonlySet<string>> {
+      const ids = new Set<string>();
+      for (let from = 0; ; from += PAGE) {
+        const rows = await get(token, `lab_values?select=id&origin=eq.manual&verification_status=eq.confirmed&order=id&limit=${PAGE}&offset=${from}`);
+        if (typeof rows === 'string') throw new Error('typed_ids_not_read');
+        for (const r of rows) if (typeof r.id === 'string') ids.add(r.id);
+        if (rows.length < PAGE) return ids;
+      }
     },
 
     /** One signed link for a stored report (one `view` entry in Activity). Used once, right away, never stored. */

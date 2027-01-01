@@ -33,6 +33,12 @@ For saving many answers at once (ADR-014 part 3; tests: `STORY-125_answer_readin
 17. **A part fails. Given** one of them was answered by someone else, or is not right, **then** the others are saved, and each row says whether it was. A save whose answer got lost can be sent again and saves nothing twice. *(database; core)*
 18. **Only what was ticked. Given** a row that was not ticked, or a form that is not finished, **then** it is not sent. A row without a number cannot be ticked. *(core)*
 
+For a value the app missed (ADR-014 part 4; tests: `STORY-125_add_reading.test.sql` and `STORY-125.typed-value.test.ts`):
+
+19. **Type it in. Given** a stored report, **when** a person who may correct its values types a test, value, unit, range and page, **then** it is saved as checked by that person, with a history entry. Not in a report that is in Trash or still being stored. *(database: every role; core)*
+20. **Always said. Given** such a value, **then** it is marked "Typed by hand" wherever it is listed, also after it was corrected. *(database; core)*
+21. **Once. Given** the answer to the save got lost, **then** saving again adds nothing twice. A test that is already on the report is pointed out first, and can still be saved. *(database; core)*
+
 ## Edge cases
 - Empty: no unit is an answer. Two tests without a unit never share a chart.
 - Offline, or the save fails: what was typed stays, "Try again".

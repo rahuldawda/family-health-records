@@ -94,8 +94,29 @@ Three nullable columns on `lab_values`, written once by the app's own reading (t
 
 The screen's side is `rowsOfReport`, `answerOf`, `answersOf`, `ReviewApi.answerMany` and `tally` (`review/answer-many.ts`, `review/api.ts`). Nothing in it ticks a row: whether one button may tick several clearly read rows is the owner's decision and changes nothing here.
 
+## Part 4: a value the app missed, typed in by hand
+`public.add_reading(p_value_id, p_document_id, p_page_no, p_marker_code, p_own_test_name, p_value_original, p_unit_original, p_value_normalised, p_unit_normalised, p_ref_range_text, p_ref_low, p_ref_high) returns integer`.
+
+| Rule | How |
+| --- | --- |
+| Who | who may correct a value of that person today (`app.can_write_profile`) |
+| Report | stored and not in Trash. The insert policy is not opened: an app can still insert only its own reading, only while the upload is open |
+| What is stored | `origin = 'manual'`, `confirmed`, by whom and when, the day of the report, the page it stands on; no raw text, no box, no score, no reason for waiting. A listed test, or an own test of which the server works the number out itself; never both |
+| "Typed by hand" | follows from `origin`, which nothing changes, also not a correction: `ListedValue.typed`, and `ReviewApi.typedIds` for Trends (`chart_values` has no origin, and its columns are pinned) |
+| The page | required (`lab_values_source_required`): the page the person has in front of them |
+| Sent twice | the id is made once by the app and travels with the call. The same call again says ok and adds nothing; another content or person is `changed_meanwhile`, an id of another report `not_allowed` |
+| History | one entry, action `add_reading`, with what was typed. `before` is an empty object, because null there means "removed on request" in every installed app |
+| Activity, limit | one `edit` entry, and one of the 600 edits an hour |
+| The same test twice on a report | allowed: some papers print it twice. The app asks first (`alreadyOnReport`) |
+| Wrong test or number | corrected like any other value, with a reason. A typed value cannot be taken out again: nor can any other confirmed value in v1 (`delete_reading` is v1.1) |
+
+An installed app shows such a value as a checked one, without the words "Typed by hand", and its download calls the entry "Value corrected".
+
+## Order of the release
+Three more migrations after part 1, each additive, each with `lock_timeout` 5 s, no rewrite and no backfill. **All four must be live before the apps that use them**: the new web app asks for the new columns when it reads values, and sends three of them with an upload. The other way round is safe: an installed app works with the new database.
+
 ## Consequences and open points
 - The same name and unit for blood and urine is one trend unless the person types the sample into the name. The screen should say "as printed, with the sample if the report prints one" (design).
 - A result in words for a test not in the list can be kept (it is listed with its report), but Trends shows no words today.
-- A row the reader did not find at all: part 4.
+- A value typed by mistake stays until v1.1 brings removal. The form should show the value once more before "Save value" (design).
 - Two trends of one test, by spelling, can be joined only by correcting a value's name, one by one.

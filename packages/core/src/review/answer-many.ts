@@ -3,6 +3,7 @@
 import { checkCorrection, type CorrectionBody, type CorrectionFields, type CorrectionIssue } from '../corrections/check.ts';
 import { doubtOf, type Doubt } from '../extraction/wait-reason.ts';
 import { entryOf } from '../extraction/units.ts';
+import { ownNameKey } from '../insights/own-tests.ts';
 import { ownTestFields, readTypedRange, validateOwnTest, type OwnTestBody, type OwnTestFields, type OwnTestIssues } from './own-test.ts';
 import { cmpValues } from './queue.ts';
 import type { ReviewValue } from './types.ts';
@@ -91,3 +92,30 @@ export function tally(results: readonly RowResult[]): Tally {
   }
   return t;
 }
+
+// ---------- a value the app missed, typed in by hand
+/** A listed test (with the sign, number and unit of its form) or a test of the person's own; the range as printed, which may be empty. */
+export type ReadingForm = { kind: 'listed'; fields: CorrectionFields; range: string } | { kind: 'own'; fields: OwnTestFields };
+export interface NewReading {
+  p_marker_code: string | null; p_own_test_name: string | null; p_value_original: string; p_unit_original: string; p_value_normalised: number | null; p_unit_normalised: string | null;
+  p_ref_range_text: string | null; p_ref_low: number | null; p_ref_high: number | null;
+}
+/** What is sent for a typed value, or what to put right. Nothing is filled in for the person, and no test is suggested as "nearest". */
+export function readingOf(form: ReadingForm): { ok: true; reading: NewReading } | { ok: false; issues: FormIssues } {
+  if (form.kind === 'own') {
+    const own = validateOwnTest(form.fields);
+    // the server works the number out from what was typed
+    return own.ok ? { ok: true, reading: { p_marker_code: null, p_value_normalised: null, p_unit_normalised: null, ...own.body } } : { ok: false, issues: { own: own.issues } };
+  }
+  const check = form.fields.markerCode === null ? { ok: false as const, issue: 'test' as const } : checkCorrection({ markerCode: null, value: '', unit: '' }, form.fields);
+  const range = readTypedRange(form.range, check.ok ? check.body.p_unit_original : form.fields.unit ?? '');
+  if (!check.ok || !range.ok) return { ok: false, issues: { ...(check.ok ? {} : { listed: check.issue }), ...(range.ok ? {} : { range: range.issue }) } };
+  return { ok: true, reading: { p_own_test_name: null, ...check.body, p_ref_range_text: range.text, p_ref_low: range.low, p_ref_high: range.high } };
+}
+/** The values of this report that are the same test already, for "... is already on this report": the listed test, or the same name for an own test (in any unit). Waiting rows count by what the app read. */
+export function alreadyOnReport(values: readonly ReviewValue[], reading: Pick<NewReading, 'p_marker_code' | 'p_own_test_name'>): ReviewValue[] {
+  const own = reading.p_own_test_name === null ? null : ownNameKey(reading.p_own_test_name);
+  return values.filter((v) => v.status !== 'rejected' && (own === null ? v.markerCode === reading.p_marker_code : v.markerCode === null && ownNameKey(v.ownTestName ?? v.printedName ?? '') === own)).sort(cmpValues);
+}
+/** `gone`: the id is taken by something else than this same value; a new id is needed. */
+export type AddAnswer = { ok: true } | { ok: false; kind: Exclude<RowResult, { ok: true }>['kind'] };

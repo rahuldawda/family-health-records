@@ -7,8 +7,8 @@ export { afterRecheck, allowedUnits, answerPatch, cleanTyped, hasSign, outcomeOf
 export type { AnswerBody, ChangeCheck, ChangeFields, ChangeInput, Outcome, ServerAnswer } from './answer.ts';
 export { OWN_NAME_MAX, OWN_RANGE_MAX, OWN_UNIT_MAX, knownTestsNamed, ownTestFields, ownTestOptions, validateOwnTest } from './own-test.ts';
 export type { OwnTestBody, OwnTestCheck, OwnTestFields, OwnTestIssues, OwnTestNow, OwnTestOption } from './own-test.ts';
-export { answerOf, answersOf, rowsOfReport, tally } from './answer-many.ts';
-export type { FormIssues, ReportRows, RowAnswer, RowAnswerKind, RowCheck, RowForm, RowResult, Tally } from './answer-many.ts';
+export { alreadyOnReport, answerOf, answersOf, readingOf, rowsOfReport, tally } from './answer-many.ts';
+export type { AddAnswer, FormIssues, NewReading, ReadingForm, ReportRows, RowAnswer, RowAnswerKind, RowCheck, RowForm, RowResult, Tally } from './answer-many.ts';
 export { ANSWERS_PER_CALL, createReviewApi, toReviewValue } from './api.ts';
 export type { CountsResult as ReviewCountsResult, LoadResult, ReadValueResult, ReviewApi, SignResult } from './api.ts';
 export { REVIEW_LOAD_FAILED_CODE, REVIEW_SAVE_FAILED_CODE, createReview } from './controller.ts';
