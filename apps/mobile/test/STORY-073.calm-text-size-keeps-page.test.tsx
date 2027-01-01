@@ -57,7 +57,7 @@ describe('STORY-073 Calm: the text size changes while a page is open', () => {
     const scrolling = () => ['calm-page-area', 'trends-scroll'].filter((id) => el(id).props.scrollEnabled !== false);
     await draw(1);
     expect(scrolling()).toEqual(['trends-scroll']);
-    expect(el('calm-page-area').props.contentContainerStyle).toEqual({ flex: 1 }); // no higher than the window, so the page inside can scroll
+    expect(el('calm-page-area').props.contentContainerStyle).toEqual({ height: '100%' }); // no higher than the window, so the page inside can scroll
     await draw(2);
     expect(scrolling()).toEqual(['calm-page-area']);
     expect(el('trends-scroll').props.style).toEqual({ flexShrink: 0 }); // as high as what it holds

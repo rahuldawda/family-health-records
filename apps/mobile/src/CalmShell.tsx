@@ -67,8 +67,9 @@ export function CalmShell(p: { tab: CalmTabName; onTab: (t: CalmTabName) => void
       </View>
       {p.online === false ? <View style={{ paddingHorizontal: space[4] }}><Banner testID="offline-banner" icon={<View style={{ marginRight: space[2] }}><CalmIcon name="cloud_off" color={c.onPrimaryContainer} /></View>}>{p.offlineWords === 'page' ? t('common.offlineBanner') : t('common.offlineBannerPhone')}</Banner></View> : null}
       {/* One scroll area at every text size, and the page in the same place inside it: the text size can change while a chart, a sheet or typed words are open, and another element here would make React draw the page anew and drop
-          them. At normal text it does not scroll: the page fills it and scrolls by itself. */}
-      <ScrollView ref={shellScroller} testID="calm-page-area" scrollEnabled={large} keyboardShouldPersistTaps="handled" style={{ flex: 1 }} onLayout={(e) => setViewHeight(e.nativeEvent.layout.height)} contentContainerStyle={large ? { flexGrow: 1, paddingBottom: insets.bottom, ...(pageStart !== null && viewHeight !== null ? { minHeight: pageStart + viewHeight } : null) } : { flex: 1 }}>
+          them. At normal text it does not scroll: the page fills it and scrolls by itself.
+          A height and not `flex`: back from large text React Native would keep the whole page's height (see the tab bar in kit.tsx), and its end could not be reached. */}
+      <ScrollView ref={shellScroller} testID="calm-page-area" scrollEnabled={large} keyboardShouldPersistTaps="handled" style={{ flex: 1 }} onLayout={(e) => setViewHeight(e.nativeEvent.layout.height)} contentContainerStyle={large ? { flexGrow: 1, paddingBottom: insets.bottom, ...(pageStart !== null && viewHeight !== null ? { minHeight: pageStart + viewHeight } : null) } : { height: '100%' }}>
         {large ? (
           // What stands above the page, measured for where the page starts. The box around it keeps that measure out of the scroll area's own children.
           <View>

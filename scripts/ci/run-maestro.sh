@@ -1210,6 +1210,15 @@ s001_text_size() {
   run_flow "STORY-001-text-size-large" || failed="${failed} layout-at-2.0"
   s001_scale 1.0 || failed="${failed} second-change-to-1.0"
   run_flow "STORY-001-text-size-normal" || failed="${failed} layout-at-1.0"
+  # Calm, on from there. Its page fills an area that scrolls only at large text, so a wrong height would hide the end of the page.
+  if run_flow "STORY-001-text-size-calm-open"; then
+    s001_scale 2.0 || failed="${failed} calm-change-to-2.0"
+    run_flow "STORY-001-text-size-calm-large" || failed="${failed} calm-layout-at-2.0"
+    s001_scale 1.0 || failed="${failed} calm-change-to-1.0"
+    run_flow "STORY-001-text-size-calm-normal" || failed="${failed} calm-layout-at-1.0"
+  else
+    failed="${failed} calm-not-open"
+  fi
   bash scripts/ci/timing.sh mark "STORY-001 text size checks"
   if [ -n "${failed}" ]; then
     echo "::error title=STORY-001 text size checks failed::${failed}"

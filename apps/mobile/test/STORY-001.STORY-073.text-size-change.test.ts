@@ -1,7 +1,7 @@
 // STORY-001: the phone's text size changes while the app is open. Android must not make the screen anew (an upload in progress and typed words would be lost), and JavaScript must hear of the new size
 // (STORY-073 AC3 and the other large-text rules read it). What happens on a phone is checked by the STORY-001-text-size flows; here: the manifest entry, the module, and what both rely on in the installed Expo and React Native.
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { XML } from 'expo/config-plugins';
@@ -69,5 +69,21 @@ describe('STORY-001 the text size changes while the app is open', () => {
   it('STORY-001 the installed Expo still passes the change on to React Native', () => {
     const wrapper = readFileSync(inPackage('expo', 'android/src/main/java/expo/modules/ReactActivityDelegateWrapper.kt'), 'utf8');
     expect(wrapper).toMatch(/override fun onConfigurationChanged\(newConfig: Configuration\) \{[\s\S]*?delegate\.onConfigurationChanged\(newConfig\)/);
+  });
+
+  // React Native sets a changed style without clearing the size Yoga worked out from `flex` or `flexBasis` (computedFlexBasis), so that size stays until the element is drawn anew. `width` and `height` are read each time.
+  // Seen on the emulator on 1 Jan 2027: back at the normal text size the four tabs kept half the screen each, so two of them stood off the screen.
+  it('STORY-073 AC3 no flex or flexBasis depends on the text size in an element that stays', () => {
+    const src = join(root, 'src');
+    const files = readdirSync(src, { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.tsx'));
+    expect(files.length).toBeGreaterThan(50);
+    // a flex or flexBasis chosen by a condition or worked out from the text size; `flex: 1` beside `display: 'none'` is another matter (nothing is measured while it is hidden)
+    const chosen = /flexBasis: [^,}]*(\?|fontScale)|\? \{[^{}]*\bflex(Basis)?: [^{}]*\}|: \{ flex(Basis)?: [^{}]*\}[^,;]/;
+    const found = files.flatMap((f) => readFileSync(join(src, f), 'utf8').split('\n').filter((l) => chosen.test(l) && !l.includes("display: 'none'")).map((l) => `${f}: ${l.trim()}`)).sort();
+    expect(found).toHaveLength(3);
+    expect(found[0]).toContain('AppearanceChoice.tsx: <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 120 * fontScale }}>'); // the one child of its row that grows and shrinks: Yoga starts it from 0 each time
+    expect(found[1]).toContain('kit.tsx: <Text testID={testID} accessibilityLiveRegion="polite"'); // a note with or without Undo, whatever the text size
+    expect(found[2]).toContain("kit.tsx: style={{ ...(twoRows ? { width: '50%' } : { flex: 1 })"); // the tab bar, which its key draws anew
+    expect(readFileSync(join(src, 'kit.tsx'), 'utf8')).toContain("<View key={twoRows ? 'two-rows' : 'one-row'} accessibilityRole=\"tablist\"");
   });
 });
