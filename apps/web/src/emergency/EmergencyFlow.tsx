@@ -13,7 +13,7 @@ type Step = { k: 'loading' } | { k: 'list'; rows: EntryRow[] } | { k: 'card'; pr
 interface Shown { card: EmergencyCardInput | null; updatedAt: string | null; status: 'online' | 'loading' | 'failed' }
 
 /** EC-1 and EC-2 on the web (STORY-051 AC1, AC5). The card is read from the server every time and held in memory only: nothing is written to the browser (security R8). All decisions are core's: `planEmergencyEntry`. */
-export function EmergencyFlow(p: { api: FamilyApi; token: () => Promise<string | null>; online: boolean; look: 'standard' | 'calm'; personId: string | null }) {
+export function EmergencyFlow(p: { api: FamilyApi; token: () => Promise<string | null>; online: boolean; look: 'standard' | 'calm'; /** A wide window in the Standard look (STORY-133). */ laptop?: boolean; personId: string | null }) {
   const [people, setPeople] = useState<{ me: string; list: EntryPerson[]; own: string | null; editable: Set<string>; asks: Map<string, string | null> } | null>(null);
   const { t } = useTranslation();
   // what is typed lives in `drafts`, one entry per person: this component holds none of it, so a change of person cannot carry it over
@@ -36,7 +36,7 @@ export function EmergencyFlow(p: { api: FamilyApi; token: () => Promise<string |
       const editable = new Set<string>(r.profiles.filter((x) => canEditCard(role, x.id, own)).map((x) => x.id));
       const asks = new Map<string, string | null>(r.profiles.map((x) => [x.id, whoToAsk(r, x.id, me)]));
       setFailed(false);
-      setPeople({ me, list: r.profiles.map((x) => ({ id: x.id, name: x.full_name, age: x.date_of_birth ? ageInYears(x.date_of_birth, today) : null })), own, editable, asks });
+      setPeople({ me, list: r.profiles.map((x) => ({ id: x.id, name: x.full_name, age: x.date_of_birth ? ageInYears(x.date_of_birth, today) : null, born: x.date_of_birth ?? null })), own, editable, asks });
     })().catch(() => { if (live) setFailed(true); });
     return () => { live = false; };
   }, [p.online, p.api, p.token, tick]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -96,9 +96,9 @@ export function EmergencyFlow(p: { api: FamilyApi; token: () => Promise<string |
   };
   // a card already on screen stays while it is in memory (the connection may drop under it); a NEW visit offline has nothing to show
   const held = startedOnline;
-  if (!p.online && !held) return <EmergencyCardView name="" age={null} look={p.look} entry="list" card={null} updatedAt={null} status="offline" canEdit={false} onBack={home} />;
-  if (failed) return <EmergencyCardView name="" age={null} look={p.look} entry="list" card={null} updatedAt={null} status="failed" canEdit={false} onRetry={() => { setFailed(false); setTick((n) => n + 1); }} onBack={home} />;
-  if (step.k === 'loading') return <EmergencyCardView name="" age={null} look={p.look} entry="list" card={null} updatedAt={null} status={p.online ? 'loading' : 'failed'} canEdit={false} onBack={home} />;
+  if (!p.online && !held) return <EmergencyCardView laptop={p.laptop} name="" age={null} look={p.look} entry="list" card={null} updatedAt={null} status="offline" canEdit={false} onBack={home} />;
+  if (failed) return <EmergencyCardView laptop={p.laptop} name="" age={null} look={p.look} entry="list" card={null} updatedAt={null} status="failed" canEdit={false} onRetry={() => { setFailed(false); setTick((n) => n + 1); }} onBack={home} />;
+  if (step.k === 'loading') return <EmergencyCardView laptop={p.laptop} name="" age={null} look={p.look} entry="list" card={null} updatedAt={null} status={p.online ? 'loading' : 'failed'} canEdit={false} onBack={home} />;
   if (step.k === 'list') return <WhoseCard rows={step.rows} look={p.look} onOpen={(id) => navigate(`/emergency/${encodeURIComponent(id)}`)} onBack={home} />;
   const person = people?.list.find((x) => x.id === step.profileId);
   // a card read before the last save is not shown, nor one with a save still under way: "Loading", never the old values, and so no "Edit card" on them
@@ -141,7 +141,7 @@ export function EmergencyFlow(p: { api: FamilyApi; token: () => Promise<string |
   }
   return (
     <>
-    <EmergencyCardView saveProblem={edit?.newer ? 'changed' : edit && (edit.status === 'failed' || edit.status === 'unsure') ? edit.status : undefined} name={person?.name ?? ''} age={person?.age ?? null} look={p.look} entry={step.entry} card={v.card} updatedAt={v.updatedAt} status={v.status} canEdit={canEdit} ownerName={people?.asks.get(step.profileId) ?? undefined} onEdit={() => { if (key) drafts.open(key, v.card, v.updatedAt); }}
+    <EmergencyCardView laptop={p.laptop} born={person?.born ?? null} saveProblem={edit?.newer ? 'changed' : edit && (edit.status === 'failed' || edit.status === 'unsure') ? edit.status : undefined} name={person?.name ?? ''} age={person?.age ?? null} look={p.look} entry={step.entry} card={v.card} updatedAt={v.updatedAt} status={v.status} canEdit={canEdit} ownerName={people?.asks.get(step.profileId) ?? undefined} onEdit={() => { if (key) drafts.open(key, v.card, v.updatedAt); }}
       onRetry={() => setTick((n) => n + 1)} onBack={() => (step.entry === 'list' ? navigate('/emergency') : home())} />
     {undo(v.status === 'online' ? { card: v.card, since: v.updatedAt } : undefined)}
     </>

@@ -505,11 +505,11 @@ export function App({ s }: { s: Services }) {
   }
   const emergencyRoute = route === 'emergency' || route === 'emergencyPerson';
   const emergencyScreen = () => {
-    const flow = <EmergencyFlow key={emergencyIdOf(location.pathname) ?? ''} api={s.family} token={getToken} online={online} look={look.mode} personId={emergencyIdOf(location.pathname)} />;
-    return look.mode === 'calm' ? beside(flow) : <AppNav account={account} route={route} online={online}>{flow}</AppNav>;
+    const flow = <EmergencyFlow key={emergencyIdOf(location.pathname) ?? ''} api={s.family} token={getToken} online={online} look={look.mode} laptop={laptop && look.mode === 'standard'} personId={emergencyIdOf(location.pathname)} />;
+    return beside(flow); // the card has the page for itself on a phone, with "Call" at its end (STORY-133)
   };
   // The emergency card is never behind the step (S5-B5 Decision 2): it opens from the step and from the check, and Back returns to the step.
-  if (disc.k !== 'done' && emergencyRoute) return <EmergencyFlow key={emergencyIdOf(location.pathname) ?? ''} api={s.family} token={getToken} online={online} look={look.mode} personId={emergencyIdOf(location.pathname)} />; // no app navigation while the step is due
+  if (disc.k !== 'done' && emergencyRoute) return <EmergencyFlow key={emergencyIdOf(location.pathname) ?? ''} api={s.family} token={getToken} online={online} look={look.mode} laptop={laptop && look.mode === 'standard'} personId={emergencyIdOf(location.pathname)} />; // no app navigation while the step is due
   if (disc.k !== 'done') {
     const status = disc.k !== 'needed' || look.status === 'loading' ? 'checking' : disc.status === 'saving' ? 'saving' : disc.status === 'failed' ? 'error' : 'ready';
     return <DisclaimerStep status={status} look={look.mode} offline={!online} onUnderstand={() => void understand()} onSignOut={() => void signOut()} onEmergency={() => navigate('/emergency')} />;
@@ -531,7 +531,8 @@ export function App({ s }: { s: Services }) {
   const calmTab = route === 'review' || route === 'settings' || route === 'settingsPrivacy' || route === 'exportMine' || route === 'exportFamily' || route === 'settingsDelete' || route === 'settingsAbout' || route.startsWith('family') || route === 'report' || route === 'reportPage' ? null : route === 'reports' ? 'reports' : route === 'trends' ? 'trends' : 'home';
   // Calm has exactly three entries and no More: the emergency pages are level-2 pages without the Standard bar (STORY-073 AC1). Standard keeps the bar.
   if (emergencyRoute) return emergencyScreen();
-  const openEmergency = () => navigate('/emergency');
+  // from Standard Home, which speaks of one person, straight to that person's card; the list of cards stays one step back (STORY-133)
+  const openEmergency = () => { const who = look.mode === 'standard' && choiceState.status === 'ready' ? choice.resolve('home').personId : null; navigate(who ? `/emergency/${who}` : '/emergency'); };
   // A report (DF-3) is a level-2 page: Calm has no frame around it, Standard keeps the bar with Reports current.
   if (route === 'report') {
     const id = reportIdOf(location.pathname);

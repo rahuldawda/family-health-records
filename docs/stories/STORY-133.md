@@ -8,7 +8,7 @@
 - **Size:** several commits, in this order: sidebar; Home; emergency card; sign-in and invite; the other pages; phone width.
 
 ## Acceptance criteria
-Tests: core = `packages/core/test/STORY-133.home-groups.test.ts`; web = `apps/web/test/STORY-133.home-laptop.test.tsx`; browser = `e2e/web/STORY-133-new-look.spec.ts`.
+Tests: core = `packages/core/test/STORY-133.*.test.ts`; web = `apps/web/test/STORY-133.*.test.tsx`; browser = `e2e/web/STORY-133-new-look.spec.ts`.
 "A laptop" is a window of 48 rem or more in the Standard look that is not a phone held sideways (STORY-128).
 
 1. **Three groups. Given** Home on a laptop, **then** the results stand under "Out of range", "In range" and "No range or not sure", each result in exactly one, all of them at once. The newest report comes first; nothing is ranked. *(core; web; browser)*
@@ -19,6 +19,10 @@ Tests: core = `packages/core/test/STORY-133.home-groups.test.ts`; web = `apps/we
 6. **The chart. Then** the limits are lines with the range between them; each point has the mark of its own report's status; where an older report printed another range, the grey part changes at that report's date. *(core; browser)*
 7. **The theme** colours the emergency card, the one filled button, a tick and a dot, and nothing else. *(web)*
 8. **Calm** keeps its layout and sizes. *(browser)*
+9. **The emergency card** is drawn as a card with the name, the birth date, the blood group, the allergies and the contact; conditions, medicines and the date of the last change stand beside it, or below when there is no room. It is read in that order. The blood group is shown with a drawn plus or minus and said in words ("AB negative"). *(core; web; browser)*
+10. **Nothing is cut. Given** more than two allergies, a long entry, a long name or contact, or large text, **then** the card grows; every entry is there, as typed. From three entries on the heading counts them. *(core; web; browser)*
+11. **No card, a failed read, offline: then** the page says so and draws no card. *(web)*
+12. **One step. Given** Home, which speaks of one person, **then** "Emergency card" opens that person's card. *(browser)*
 
 ## Notes for the builders
 - The dictionary's order stands in for the order on the page: `chart_values` gives the page of a value but not its place on it. To have the paper's own order, that function needs one more column.

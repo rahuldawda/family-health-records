@@ -28,7 +28,7 @@ export function HomeScreen({ onOpenEmergency, upload, uploadAnswered, choice, on
     return (
       <>
         {/* outside <main>, as on a phone: a name is the person's own data. What waits for an answer stands left of the emergency card, and the room of "Add a report" is kept, so nothing moves when it comes (NAVIGATION rule 11). */}
-        <header className="look-top" data-loaded-people={pc?.status === 'ready' ? 'true' : undefined}>
+        <header className="look-top look-top--home" data-loaded-people={pc?.status === 'ready' ? 'true' : undefined}>
           <h1 ref={heading} className="look-top__title" data-testid="home-title" tabIndex={-1}>{choice ? <PersonBar choice={choice} tab="home" online={online} part="button" title /> : title}</h1>
           <LatestReport />
           <span className="look-top__space" />

@@ -25,7 +25,7 @@ html:not([data-ui-mode='calm']) { font-variant-numeric: tabular-nums lining-nums
 .look-mark { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 
 /* Buttons */
-.look-button { box-sizing: border-box; display: inline-flex; flex: none; align-items: center; justify-content: center; gap: var(--space-2); min-height: var(--control-button); padding: 0 var(--space-3); border: 0; border-radius: var(--radius-control); background: none; color: var(--color-ink); font: inherit; text-align: center; white-space: nowrap; cursor: pointer; transition: transform var(--motion-press), background var(--motion-press); }
+.look-button { box-sizing: border-box; display: inline-flex; flex: none; align-items: center; justify-content: center; gap: var(--space-2); min-height: var(--control-button); padding: 0 var(--space-3); border: 0; border-radius: var(--radius-control); background: none; color: var(--color-ink); font: inherit; text-align: center; text-decoration: none; white-space: nowrap; cursor: pointer; transition: transform var(--motion-press), background var(--motion-press); }
 .look-button--line { min-height: var(--control-button-quiet); padding-inline: var(--space-4); box-shadow: inset 0 0 0 1px var(--color-track); }
 .look-button--fill { padding-inline: var(--space-4); background: var(--color-accent); color: var(--color-on-accent); font-weight: 500; }
 .look-button:hover { background: var(--color-hover); }
@@ -133,7 +133,9 @@ a.look-panel__name:hover { text-decoration: underline; text-underline-offset: 3p
 
 @media (max-width: 74.99rem) { .look-top, .look-page { padding-inline-end: var(--space-6); } }
 /* the line with the name is full: what can be done stands under it */
-@media (max-width: 60rem) { .look-top__space { flex-basis: 100%; } .look-top__space + .look-button--text { margin-inline-start: calc(-1 * var(--space-3)); } }
+@media (max-width: 60rem) { .look-top--home .look-top__space { flex-basis: 100%; } .look-top--home .look-top__space + .look-button--text { margin-inline-start: calc(-1 * var(--space-3)); } }
+@media (max-width: 47.99rem) { .look-top { padding: var(--space-2) var(--space-5) 0; } .look-page { padding-inline: var(--space-5); } .look-top > .look-button--text:last-child { margin-inline-end: calc(-1 * var(--space-3)); } }
+@media (max-width: 24.36rem) { .look-top, .look-page { padding-inline: var(--space-4); } }
 /* The list is too narrow for its columns (under 1200 px with the small sidebar): the range goes under the bar. */
 @container (max-width: 67.49rem) {
   .look-split { grid-template-columns: minmax(0, 1fr) 21.25rem; column-gap: var(--space-5); }
@@ -155,3 +157,83 @@ a.look-panel__name:hover { text-decoration: underline; text-underline-offset: 3p
   .look-out > .look-out__name { flex-basis: 100%; }
   .look-out > .look-out__status { margin-inline-start: auto; }
 }
+
+/* A page's top line, and what stands on a page that has nothing else to show */
+.look-back { display: inline-grid; flex: none; place-items: center; width: 2.5rem; height: 2.5rem; margin-inline-start: -10px; padding: 0; border: 0; border-radius: var(--radius-control); background: none; color: var(--color-ink); cursor: pointer; }
+.look-back:hover { background: var(--color-hover); }
+.look-top__title--plain { font: 500 var(--look-text-size)/var(--look-text-line) var(--look-text-family); }
+.look-top__note { color: var(--color-ink2); margin-inline-start: var(--space-2); }
+.look-state { display: flex; align-items: center; gap: var(--space-2); margin: 0; font-weight: 500; }
+.look-state--error .look-icon { color: var(--color-error); }
+.look-notice { box-sizing: border-box; display: flex; align-items: center; gap: var(--space-3); min-height: 48px; margin: 0 0 var(--space-4); padding: var(--space-3) var(--space-4); border-radius: var(--radius-control); background: var(--color-surface-container); }
+.look-center { display: grid; justify-items: start; gap: var(--space-4); max-width: 30rem; margin-block-start: 6rem; }
+.look-empty { margin: 0; font: var(--look-title-weight) var(--look-title-size)/var(--look-title-line) var(--look-title-family); }
+.look-dock { position: sticky; z-index: 4; inset-block-end: 0; margin-block-start: var(--space-4); padding-block: var(--space-3); background: var(--color-ground); }
+.look-dock .look-button { display: flex; width: 100%; min-height: 48px; }
+@media (pointer: coarse) { .look-back { width: 48px; height: 48px; margin-inline-start: -14px; } }
+
+/* The engraved lines */
+.look-engraved { position: absolute; inset: 0; display: block; overflow: hidden; border-radius: inherit; pointer-events: none; fill: none; stroke-width: 0.7; }
+.look-engraved__dark { stroke: var(--color-card-dark); }
+.look-engraved__lit { stop-color: var(--color-card-lit); }
+.look-engraved__print { stop-color: var(--color-card-print); }
+
+/* The emergency card (components.md section 6): one flat colour, a light line on top, a dark side below */
+.ec-page { padding-block-start: var(--space-7); container-type: inline-size; }
+:where(.ec-layout) :is(p, ul) { margin: 0; padding: 0; list-style: none; }
+.ec-layout { display: grid; grid-template-columns: minmax(0, 50rem) minmax(0, 1fr); gap: var(--space-8); align-items: start; margin-block-end: var(--space-6); }
+.ec-room { min-width: 0; }
+.ec-object { box-sizing: border-box; position: relative; border-radius: var(--radius-surface); background: var(--color-card); color: var(--color-card-ink); box-shadow: inset 0 1px 0 var(--color-card-edge), inset 1px 0 0 var(--color-card-print), inset 0 -1px 0 var(--color-card-dark), 0 3px 0 var(--color-card-side), var(--shadow-lift); }
+.ec-object :focus-visible { outline-color: var(--color-card-ink); }
+.ec-k { margin: 0; color: var(--color-ink3); font-size: var(--look-quiet-size); line-height: var(--look-quiet-line); font-weight: 400; }
+.ec-object .ec-k { color: var(--color-card-ink2); }
+.ec-object section > .ec-k { margin-block-end: var(--space-1); }
+.ec-name, .ec-display { margin: 0; font: var(--look-title-weight) var(--look-title-size)/var(--look-title-line) var(--look-title-family); overflow-wrap: break-word; }
+.ec-tel { margin-block-start: 2px !important; font-size: var(--look-phone-number-size); line-height: var(--look-phone-number-line); overflow-wrap: anywhere; }
+.ec-tel a { color: inherit; text-decoration: none; }
+.ec-tel a:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+.ec-blood { display: flex; align-items: center; justify-content: center; gap: 0.05em; font-family: var(--font-display); font-size: var(--look-blood-size); line-height: 1; }
+.ec-blood--ab { font-size: var(--look-blood-ab-size); }
+.ec-sign { flex: none; width: 0.52em; height: 0.52em; margin-block-start: -0.22em; fill: none; stroke: currentColor; stroke-width: 12; }
+.ec-object--wide { width: 800px; height: 504px; }
+.ec-object--tall { width: 100%; height: 577px; }
+:is(.ec-object--wide, .ec-object--tall) .ec-who { position: absolute; inset: 32px 36px auto; display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-3); }
+:is(.ec-object--wide, .ec-object--tall) .ec-who .ec-k { flex: none; }
+:is(.ec-object--wide, .ec-object--tall) .ec-blood-part { position: absolute; display: grid; place-content: center; gap: var(--space-2); width: 200px; height: 200px; text-align: center; }
+.ec-object--wide .ec-blood-part { inset-inline-start: 152px; inset-block-start: 186px; }
+.ec-object--tall .ec-blood-part { inset-inline-start: calc(50% - 100px); inset-block-start: 140px; gap: var(--space-1); }
+.ec-blood-words { font-size: 1.25rem; line-height: 1.5rem; font-weight: 500; }
+.ec-object--tall .ec-blood-words { font-size: 1.0625rem; }
+.ec-object--tall .ec-blood { font-size: var(--look-blood-phone-size); }
+.ec-object--tall .ec-blood--ab { font-size: var(--look-blood-phone-ab-size); }
+.ec-rest { position: absolute; display: grid; }
+.ec-object--wide .ec-rest { inset: auto 36px 36px 524px; gap: var(--space-6); }
+.ec-object--tall .ec-who { inset: 20px 24px auto; }
+.ec-object--tall .ec-rest { inset: auto 24px 24px; gap: var(--space-4); }
+.ec-object--long { display: grid; gap: 28px; padding: 36px; }
+.ec-head { display: flex; align-items: flex-start; gap: var(--space-4); }
+.ec-head .ec-who { flex: 1; min-width: 0; }
+.ec-head .ec-k { margin-block-start: var(--space-2); }
+.ec-seal { position: relative; display: grid; flex: none; place-content: center; width: 128px; height: 128px; margin: -4px -8px -8px 0; }
+.ec-seal .ec-blood { font-size: 34px; }
+.ec-seal .ec-blood--ab { font-size: 27px; }
+.ec-object--long .ec-blood-words { font-size: var(--look-phone-number-size); line-height: var(--look-phone-number-line); font-weight: 400; }
+.ec-aside { display: grid; gap: var(--space-6); align-content: start; padding-block-start: 36px; }
+.ec-aside section > .ec-k { margin-block-end: var(--space-2); }
+.ec-aside li, .ec-aside section > p { line-height: 1.5rem; overflow-wrap: break-word; }
+.ec-updated { color: var(--color-ink2); font-size: var(--look-quiet-size); line-height: var(--look-quiet-line); }
+/* not enough room beside the wide card: what belongs to it goes below, in two columns where each has its half */
+@container (max-width: 67.99rem) {
+  .ec-layout { display: block; }
+  .ec-aside { display: flex; flex-wrap: wrap; gap: var(--space-5) var(--space-6); padding-block-start: var(--space-6); }
+  /* each keeps its longest entry on one line; the second goes below when it does not fit beside the first */
+  .ec-aside section { flex: 1 0 auto; max-width: 100%; }
+  .ec-updated { flex-basis: 100%; }
+}
+.ec-page--phone { padding-block-start: var(--space-2); }
+.ec-page--phone .ec-object--long { padding: var(--space-5); }
+
+/* Calm keeps its page and its sizes; the card's own words stand on the card's surface. */
+.ec-surface { box-sizing: border-box; margin-block: var(--space-4); padding: var(--space-3) var(--space-5) var(--space-5); border-radius: var(--radius-surface); background: var(--color-card); color: var(--color-card-ink); box-shadow: inset 0 1px 0 var(--color-card-edge), inset 1px 0 0 var(--color-card-print), inset 0 -1px 0 var(--color-card-dark), 0 3px 0 var(--color-card-side); }
+.ec-surface .ec-items { background: none; }
+.ec-surface .ec-label { color: var(--color-card-ink2); }

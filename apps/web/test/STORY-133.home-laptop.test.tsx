@@ -82,6 +82,6 @@ describe('STORY-133 Home on a laptop (web)', () => {
     const css = readFileSync(new URL('../src/look.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
     const themed = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => /--color-(card|accent|on-accent)/.test(m[2]!)).map((m) => m[1]!.trim());
     expect(themed.length).toBeGreaterThan(0);
-    for (const s of themed) expect(s).toMatch(/card|--fill|tick|dot/);
+    for (const s of themed) expect(s).toMatch(/card|engraved|ec-|--fill|tick|dot/);
   });
 });
