@@ -32,6 +32,8 @@ const draw = async () => { tree = await renderSettled(<LookSizes calm={now.look 
 const start = async (look: 'calm' | 'standard', online = false) => { resetRender(); back.on = []; now = { look, online }; await draw(); };
 const has = (id: string) => byTestId(tree, id) !== null;
 const press = async (id: string) => { const n = byTestId(tree, id); if (!n) throw new Error(`no ${id}`); (n.props.onPress as () => void)(); await draw(); };
+/** The nearest element around the words that holds nothing else. */
+const boxOf = (words: string) => { let box: Node | null = null; const walk = (list: (Node | string)[]) => { for (const n of list) if (typeof n !== 'string') { if (!box && n.type === 'View' && n.children.length === 1 && textOf([n]).trim() === words) { const only = n.children[0]!; if (typeof only !== 'string' && only.type === 'Text') box = n; } walk(n.children); } }; walk(tree); return box as Node | null; };
 const says = () => textOf(tree).replace(/\s+/g, ' ').trim();
 
 beforeEach(() => { win.fontScale = 1; opened.mockReset(); again.mockReset(); });
@@ -71,6 +73,9 @@ describe('STORY-028 STORY-073 a start without a connection, Calm', () => {
     expect(says().match(/Needs a connection/g)).toHaveLength(1);
     for (const id of ['tab-home', 'settings-open', 'summary-retry', 'whose-button', 'home-results-loading']) expect(has(id), id).toBe(false);
     await press('home-emergency'); expect(opened).toHaveBeenCalledTimes(1);
+  });
+  it('STORY-028 STORY-073 large text: "Needs a connection" wraps beside its icon and stays in its box', async () => {
+    win.fontScale = 2; await start('calm'); expect(boxOf('Needs a connection')?.props.style).toEqual({ flexShrink: 1 });
   });
   it('STORY-028 STORY-073 connected again, while the checks have no answer: "Try again" (64) as the contract says', async () => {
     await start('calm', true); const b = byTestId(tree, 'summary-retry')!; expect(b.props.style).toMatchObject({ minHeight: 64 }); await press('summary-retry'); expect(again).toHaveBeenCalledTimes(1);

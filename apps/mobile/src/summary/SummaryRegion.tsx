@@ -192,7 +192,7 @@ export function SummaryRegion(props: SummaryRegionProps) {
         <View testID="summary-offline" style={panel}>
           <View style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
             <View style={{ marginRight: space[2] }}><SummaryGlyph name="cloud_off" color={c.onSurface} size={look === 'calm' ? 32 : 24} testID="summary-offline-icon-cloud_off" /></View>
-            <Body look={look}>{t('family.needsConnection')}</Body>
+            <View style={{ flexShrink: 1 }}><Body look={look}>{t('family.needsConnection')}</Body></View>
           </View>
           {/* Calm with the phone offline says only "Needs a connection": the summary reads again by itself when the connection returns. When the phone says it is online (the read failed
               on a weak signal) that return never comes, so Calm offers "Try again" */}
@@ -215,7 +215,7 @@ export function SummaryRegion(props: SummaryRegionProps) {
         <View testID="summary-waiting" style={panel}>
           <View style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
             <View style={{ marginRight: space[2] }}><SummaryGlyph name="pending_actions" color={c.onSurface} size={look === 'calm' ? 32 : 24} testID="summary-waiting-icon-pending_actions" /></View>
-            <Body look={look}>{t('summary.waiting', { count: v.count })}</Body>
+            <View style={{ flexShrink: 1 }}><Body look={look}>{t('summary.waiting', { count: v.count })}</Body></View>
           </View>
           {waiting?.canConfirm && waiting.onCheck ? <ActionButton label={t('summary.waitingCheck', { count: v.count })} testID="summary-waiting-check" look={look} primary onPress={waiting.onCheck} /> : null}
           {!waiting?.canConfirm && waiting?.by ? <Body testID="summary-waiting-by" look={look}>{t('summary.waitingBy', { name: waiting.by })}</Body> : null}

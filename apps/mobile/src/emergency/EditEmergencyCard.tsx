@@ -288,7 +288,7 @@ export function EditEmergencyCard(p: EditEmergencyCardProps) {
           <View importantForAccessibility="no" style={{ width: 28, height: 28, marginRight: space[3], borderWidth: 2, borderRadius: radius.xs, borderColor: c.primary, alignItems: 'center', justifyContent: 'center', ...(look ? { width: 20, height: 20, borderWidth: d.contact.told ? 0 : 1, borderColor: c.edge, backgroundColor: d.contact.told ? c.accent : 'transparent' } : null) }}>
             {d.contact.told ? <Text style={{ color: look ? c.onAccent : c.primary, fontSize: reg.type.label.size, fontWeight: '700' }}>{t('common.iconTick')}</Text> : null}
           </View>
-          <Text style={look ? { ...body, marginBottom: 0, flexShrink: 1 } : body}>{t('emergency.told')}</Text>
+          <Text style={{ ...body, flexShrink: 1, ...(look ? { marginBottom: 0 } : null) }}>{t('emergency.told')}</Text>
         </Pressable>
         {p.errors?.contact ? <Text testID="ec-error-contact" ref={ref('ec-error-contact')} accessibilityRole="alert" style={err}>{t('emergency.errorContact')}</Text> : null}
         <Text style={note}>{t('emergency.c7Visible')}</Text>
