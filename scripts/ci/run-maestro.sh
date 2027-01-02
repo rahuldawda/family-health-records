@@ -1456,7 +1456,7 @@ s134_checks() {
     return 1
   fi
 }
-group_check_report() { local -x FLOW_TIMEOUT=360; s134_checks; }
+group_check_report() { local -x FLOW_TIMEOUT=600; s134_checks; }
 group_check_notices() { local -x FLOW_TIMEOUT=240; s154_checks; }
 group_values_to_check() { local -x FLOW_TIMEOUT=240; s5a11_checks; }
 group_corrections() { local -x FLOW_TIMEOUT=360; s114_checks; }

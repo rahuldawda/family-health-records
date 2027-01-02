@@ -2,7 +2,7 @@
 // older report printed another range, both change at that report's date; where the reports of one day print different ranges, there are none from that day to the next result. Every point keeps the mark of its own report's status; an unverified one is hollow. Nothing is averaged, joined across tests or left out.
 import { grouped } from './home-groups.ts';
 import { kindOf, type MarkerKind } from './chart-geometry.ts';
-import type { Point } from './series.ts';
+import { newestOf, type Point } from './series.ts';
 
 export interface LookChartPoint { id: string; x: number; y: number; kind: MarkerKind; hollow: boolean; last: boolean; point: Point }
 export interface LookChartBand { x: number; width: number; top: number; bottom: number }
@@ -24,6 +24,8 @@ const r1 = (n: number): number => Math.round(n * 10) / 10;
 /** A digit's width against the text size, in the widest font we draw in. */
 const DIGIT = 0.64;
 const SIDE = 7;
+/** A value that stands exactly on a limit is drawn just beside the line, on the side its status says: inside only when the report counts it as in range ("up to 100"), outside when not ("< 100"). */
+const BESIDE = 6;
 
 /** `points`: one test's, oldest first (`Series.points`). Null when there is nothing to draw. */
 export function lookChart(points: readonly Point[], o: LookChartOptions): LookChart | null {
@@ -56,7 +58,14 @@ export function lookChart(points: readonly Point[], o: LookChartOptions): LookCh
   // one result, or several of one day, stand at the right, where the newest always is
   const x = (t: number) => (last === first ? right - SIDE : SIDE + ((t - first) / (last - first)) * (right - 2 * SIDE));
 
-  const placed = points.map((p, i): LookChartPoint => ({ id: p.id, x: r1(x(day(p.date))), y: r1(y(p.value)), kind: kindOf(p), hollow: !p.verified, last: i === points.length - 1, point: p }));
+  const beside = (p: Point): number => {
+    const at = y(p.value);
+    const up = p.value === p.band?.high ? (p.status === 'high' ? 1 : p.status === 'in_range' ? -1 : 0) : p.value === p.band?.low ? (p.status === 'low' ? -1 : p.status === 'in_range' ? 1 : 0) : 0;
+    return Math.min(Math.max(at - up * BESIDE, 0), plotBottom);
+  };
+  // the newest as everywhere else: of one day a High or Low first
+  const top = newestOf(points)!.id;
+  const placed = points.map((p): LookChartPoint => ({ id: p.id, x: r1(x(day(p.date))), y: r1(beside(p)), kind: kindOf(p), hollow: !p.verified, last: p.id === top, point: p }));
   const bands: LookChartBand[] = []; const limits: LookChartLimit[] = [];
   steps.forEach((s, i) => {
     const x1 = i === 0 ? 0 : r1(x(s.from)); const x2 = i === steps.length - 1 ? right : r1(x(steps[i + 1]!.from));

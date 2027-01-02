@@ -1,5 +1,6 @@
 // STORY-133 (docs/design/look/components.md section 5): the results of Home in three groups, the same for both apps. Pure; words are the caller's (a reason is a code), nothing is logged.
 import shortNames from './home-short-names.json' with { type: 'json' };
+import { limitWord, type LimitWord } from './status.ts';
 import type { Summary, SummaryCard } from './summary.ts';
 
 /** Why a result has no High, Low or In range: the report printed no range; what it printed does not decide; or it printed words, which `card.unread` holds. */
@@ -44,15 +45,17 @@ export function homeGroups(summary: Pick<Summary, 'all' | 'outAll' | 'latestAll'
   return g;
 }
 
-/** A card's range in parts, for "12 to 15", "under 200", "up to 200" and "over 40"; the numbers are grouped for reading. `words`: what the report printed, where it is no range the app can place. */
-export type RangeParts = { kind: 'between'; low: string; high: string } | { kind: 'under' | 'upTo'; high: string } | { kind: 'over'; low: string } | { kind: 'words'; text: string } | null;
-const UP_TO = /^(?:up ?to|\u2264|<=)/i;
-export function rangeParts(card: Pick<SummaryCard, 'low' | 'high' | 'rangeText' | 'unread' | 'refText'>): RangeParts {
+/** A card's range in parts, for "12 to 15", "under 200", "up to 200", "over 40" and "40 or over"; the numbers are grouped for reading. `words`: what the report printed, where it is no range the app can place. */
+export type RangeParts = { kind: 'between'; low: string; high: string } | { kind: 'under' | 'upTo'; high: string } | { kind: 'over' | 'orOver'; low: string } | { kind: 'words'; text: string } | null;
+/** The word of a card's one limit, from what its report printed (in the printed unit); null with two limits or none. */
+export const cardLimit = (card: Pick<SummaryCard, 'low' | 'high' | 'refText'> & Partial<Pick<SummaryCard, 'unit' | 'printedRange'>>): LimitWord | null =>
+  limitWord({ refLow: card.low, refHigh: card.high, refText: card.refText ?? null, unit: card.printedRange?.unit ?? card.unit ?? null });
+export function rangeParts(card: Pick<SummaryCard, 'low' | 'high' | 'rangeText' | 'unread' | 'refText'> & Partial<Pick<SummaryCard, 'unit' | 'printedRange'>>): RangeParts {
   if (card.unread) return { kind: 'words', text: card.unread.words };
   const { low, high } = card;
   if (low !== null && high !== null) return { kind: 'between', low: grouped(String(low)), high: grouped(String(high)) };
-  if (high !== null) return { kind: UP_TO.test(card.refText?.trim() ?? '') ? 'upTo' : 'under', high: grouped(String(high)) };
-  if (low !== null) return { kind: 'over', low: grouped(String(low)) };
+  if (high !== null) return { kind: cardLimit(card) === 'under' ? 'under' : 'upTo', high: grouped(String(high)) };
+  if (low !== null) return { kind: cardLimit(card) === 'over' ? 'over' : 'orOver', low: grouped(String(low)) };
   return card.rangeText ? { kind: 'words', text: card.rangeText } : null;
 }
 

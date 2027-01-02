@@ -14,7 +14,7 @@ export interface OwnRange {
   asPrinted: boolean;
 }
 
-type Printed = { k: 'none' } | { k: 'words'; text: string; converted: boolean } | { k: 'limits'; low: number | null; high: number | null; refText: string };
+type Printed = { k: 'none' } | { k: 'words'; text: string; converted: boolean } | { k: 'limits'; low: number | null; high: number | null; refText: string; unit: string };
 
 const finite = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n);
 const fold = (s: string): string => s.toLowerCase().replace(/\s+/g, ' ').trim();
@@ -24,10 +24,10 @@ function printedRange(r: ChartRow): Printed {
   if (unread) return { k: 'words', text: unread.words, converted: unread.converted };
   const low = finite(r.ref_low) ? r.ref_low : null; const high = finite(r.ref_high) ? r.ref_high : null;
   const refText = r.ref_range_text?.trim() ?? '';
-  if (low !== null || high !== null) return { k: 'limits', low, high, refText };
+  if (low !== null || high !== null) return { k: 'limits', low, high, refText, unit: r.unit_original ?? '' };
   return refText === '' ? { k: 'none' } : { k: 'words', text: refText, converted: false };
 }
-const partsOf = (p: Printed): RangeParts => (p.k === 'none' ? null : p.k === 'words' ? { kind: 'words', text: p.text } : rangeParts({ low: p.low, high: p.high, refText: p.refText }));
+const partsOf = (p: Printed): RangeParts => (p.k === 'none' ? null : p.k === 'words' ? { kind: 'words', text: p.text } : rangeParts({ low: p.low, high: p.high, refText: p.refText, unit: p.unit }));
 
 /** The same limits, compared in one unit: as printed where both reports print the same one, else as the dictionary converts them. Limits that cannot be brought to one unit are not the same. */
 function sameLimits(a: Extract<Printed, { k: 'limits' }>, ra: ChartRow, b: Extract<Printed, { k: 'limits' }>, rb: ChartRow): boolean {

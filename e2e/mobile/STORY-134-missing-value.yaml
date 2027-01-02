@@ -85,13 +85,13 @@ tags:
     id: missing-back
 - extendedWaitUntil:
     visible:
-      id: report-add-value
+      id: report-values
     timeout: 30000
-- scrollUntilVisible:
-    element:
-      text: ".*ZYXIN.*84.*Typed by hand.*"
-    direction: UP
-    timeout: 30000
+# the report is read again: wherever it stands now, the new value is in its list
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: report-value-typed-.*
 - assertVisible: ".*ZYXIN.*84.*Typed by hand.*"
 # the same value again, this time from the page that checks the report: it asks first
 - runFlow:

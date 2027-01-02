@@ -45,12 +45,23 @@ export function statusOf(i: StatusInput, onCode?: (code: string) => void): Statu
   const hasLow = finite(i.refLow);
   const hasHigh = finite(i.refHigh);
   if (!hasLow && !hasHigh) return 'no_range';
-  const text = limitText(i.refText, i.unit);
-  const strictHigh = hasHigh && !hasLow && (SIGN_STRICT_UPPER.test(text) || WORDS_UPPER.test(text));
-  const strictLow = hasLow && !hasHigh && (SIGN_STRICT_LOWER.test(text) || WORDS_LOWER.test(text));
+  const limit = limitWord(i);
+  const strictHigh = limit === 'under';
+  const strictLow = limit === 'over';
   if (hasHigh && (strictHigh ? i.value >= (i.refHigh as number) : i.value > (i.refHigh as number))) return 'high';
   if (hasLow && (strictLow ? i.value <= (i.refLow as number) : i.value < (i.refLow as number))) return 'low';
   return 'in_range';
+}
+
+/** How a range with one limit is said: "under" and "over" leave the number itself outside, "up to" and "or over" have it inside. Null with two limits or none. */
+export type LimitWord = 'under' | 'upTo' | 'over' | 'orOver';
+/** The one rule for the status of a value that stands exactly on a limit and for the words of that limit, so that "under 100" never stands beside "In range" for 100. */
+export function limitWord(i: Pick<StatusInput, 'refLow' | 'refHigh' | 'refText' | 'unit'>): LimitWord | null {
+  const hasLow = finite(i.refLow); const hasHigh = finite(i.refHigh);
+  if (hasLow === hasHigh) return null;
+  const text = limitText(i.refText, i.unit);
+  if (hasHigh) return SIGN_STRICT_UPPER.test(text) || WORDS_UPPER.test(text) ? 'under' : 'upTo';
+  return SIGN_STRICT_LOWER.test(text) || WORDS_LOWER.test(text) ? 'over' : 'orOver';
 }
 
 // The range text is trimmed and its runs of spaces made one before any pattern reads it, so no pattern runs over a long stretch of spaces.

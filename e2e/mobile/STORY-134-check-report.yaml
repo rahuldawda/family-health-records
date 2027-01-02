@@ -17,7 +17,7 @@ tags:
       DOC_ID: ${DOC_ID}
 # nothing is ticked: the button is there and off. At 320x640 with large text the bar is the end of the page, so it is looked for
 - runFlow:
-    file: subflows/find-on-screen.yaml
+    file: subflows/find-on-home.yaml
     env:
       ID: check-save
 - assertVisible:
@@ -25,7 +25,7 @@ tags:
     enabled: false
 # the row in doubt, ticked by itself
 - runFlow:
-    file: subflows/find-on-screen.yaml
+    file: subflows/find-on-home.yaml
     env:
       ID: check-tick-${HDL_ID}
 - tapOn:
@@ -34,7 +34,7 @@ tags:
     id: check-tick-${HDL_ID}
     checked: true
 - runFlow:
-    file: subflows/find-on-screen.yaml
+    file: subflows/find-on-home.yaml
     env:
       ID: check-count
 - assertVisible:
@@ -42,7 +42,7 @@ tags:
     text: "1 ticked, 4 left"
 # a wrong number: "Fix" opens the form, filled in from the paper; "Done" comes back to the row, changed and ticked. Nothing is saved yet
 - runFlow:
-    file: subflows/find-on-screen.yaml
+    file: subflows/find-on-home.yaml
     env:
       ID: check-fix-${CHOL_ID}
 - tapOn:
@@ -66,14 +66,14 @@ tags:
       id: row-form-title
     timeout: 15000
 - runFlow:
-    file: subflows/find-on-screen.yaml
+    file: subflows/find-on-home.yaml
     env:
       ID: check-changed-${CHOL_ID}
 - assertVisible:
     id: check-value-${CHOL_ID}
     text: "187 mg/dL"
 - runFlow:
-    file: subflows/find-on-screen.yaml
+    file: subflows/find-on-home.yaml
     env:
       ID: check-tick-${CHOL_ID}
 - assertVisible:
@@ -111,7 +111,7 @@ tags:
       text: "3 rows ticked."
     timeout: 10000
 - runFlow:
-    file: subflows/find-on-screen.yaml
+    file: subflows/find-on-home.yaml
     env:
       ID: check-count
 - assertVisible:
@@ -144,7 +144,7 @@ tags:
     timeout: 10000
 # one button saves them all; what is left stays on the page
 - runFlow:
-    file: subflows/find-on-screen.yaml
+    file: subflows/find-on-home.yaml
     env:
       ID: check-save
 - assertVisible:
@@ -158,7 +158,7 @@ tags:
       text: "4 values checked."
     timeout: 60000
 - runFlow:
-    file: subflows/find-on-screen.yaml
+    file: subflows/find-on-home.yaml
     env:
       ID: check-title
 - assertVisible:
@@ -166,13 +166,13 @@ tags:
     text: "1 value to check"
 # the test the app does not know keeps the name on the paper
 - runFlow:
-    file: subflows/find-on-screen.yaml
+    file: subflows/find-on-home.yaml
     env:
       ID: check-tick-${OWN_ID}
 - tapOn:
     id: check-tick-${OWN_ID}
 - runFlow:
-    file: subflows/find-on-screen.yaml
+    file: subflows/find-on-home.yaml
     env:
       ID: check-save
 - tapOn:
@@ -183,7 +183,7 @@ tags:
       text: "All values checked."
     timeout: 60000
 - runFlow:
-    file: subflows/find-on-screen.yaml
+    file: subflows/find-on-home.yaml
     env:
       ID: check-see-report
 - tapOn:
