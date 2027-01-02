@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { AccessibilityInfo, findNodeHandle } from 'react-native';
 import { reportScreenData, type FamilyApi, type ReportScreenData } from '@fhr/core';
 import { formatDate } from '@fhr/i18n';
 import { reviewApi } from '../review/api.ts';
 import { createPictures } from '../review/pictures.ts';
+import { AddValueHost } from './AddValueHost.tsx';
 import { useReportScreen } from './hooks.ts';
 import { mayAnswer, openValuesToCheck, useReviewAccess } from '../review/index.ts';
 import { ReportScreen } from './ReportScreen.tsx';
@@ -42,19 +43,25 @@ export function ReportHost(p: { documentId: string; api: FamilyApi; token: () =>
   const [page, setPage] = useState<{ pageNo: number; valueId: string | null } | null>(null);
   const opener = useRef<unknown>(null);
   const open = (pageNo: number, valueId: string | null, node: unknown) => { opener.current = node; setPage({ pageNo, valueId }); };
-  const close = () => {
-    setPage(null);
+  const focusOpener = () => {
     const h = opener.current ? findNodeHandle(opener.current as never) : null;
     if (h) setTimeout(() => AccessibilityInfo.setAccessibilityFocus(h), 100);
   };
+  const close = () => { setPage(null); focusOpener(); };
+  // "Add a missing value": once one was added the values are read again, and the counts of the report on the way back
+  const [adding, setAdding] = useState(false);
+  const [added, setAdded] = useState(0);
+  const onAdded = useCallback(() => setAdded((n) => n + 1), []);
+  const mayAdd = view !== null && view.mayChange && view.trashDays === null && !view.report.unknownVersion && reportScreenData(view).type === 'lab_report';
   const report = st.view ? reportScreenData(st.view) : NONE;
   return (
     <>
       <ReportScreen
         report={report} status={st.status === 'ready' ? 'idle' : st.status} online={p.online} onBack={p.onBack} onRetry={() => void load(p.documentId)}
         onPage={(n, node) => open(n, null, node)} onCheck={check}
-        values={(line) => <ReportValuesHost documentId={p.documentId} api={p.api} personId={st.view?.report.profileId ?? null} personName={report.personName} online={p.online} token={p.token} line={line} date={report.documentDate ? formatDate(report.documentDate) : null} inTrash={!!report.inTrash} onSee={(v, node) => open(v.pageNo ?? 1, v.id, node)} />}
+        values={(line) => <ReportValuesHost documentId={p.documentId} api={p.api} personId={st.view?.report.profileId ?? null} personName={report.personName} online={p.online} token={p.token} line={line} date={report.documentDate ? formatDate(report.documentDate) : null} inTrash={!!report.inTrash} onSee={(v, node) => open(v.pageNo ?? 1, v.id, node)} added={added} onAdd={mayAdd ? (node) => { opener.current = node; setAdding(true); } : undefined} />}
       />
+      {adding && view ? <AddValueHost documentId={p.documentId} personId={view.report.profileId} pages={report.pages} pictures={pictures} token={p.token} online={p.online} onAdded={onAdded} onBack={() => { setAdding(false); focusOpener(); }} /> : null}
       {page ? <SeeOnReport documentId={p.documentId} pageNo={page.pageNo} valueId={page.valueId} api={p.api} token={p.token} pictures={pictures} renew={() => setVisit((v) => v + 1)} online={p.online} onClose={close} /> : null}
     </>
   );

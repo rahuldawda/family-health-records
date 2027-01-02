@@ -910,7 +910,9 @@ export function AppRoot() {
     body = (
       <ScaleProvider scale={look.mode === 'calm' ? 'calm' : 'standard'}>
         <ReviewHost choice={choice} token={accessToken} online={online} family={familyApi} footer={<DisclaimerFooter />} backRef={reviewBack} onScreen={setScreen} resume={screen !== 'valuesToCheck'}
-          onClose={() => setScreen(reviewOpen.current)} onSeeTrends={() => setScreen('trends')} />
+          onClose={() => setScreen(reviewOpen.current)} onSeeTrends={() => setScreen('trends')}
+          // "See the report": Back from it goes to where the review was opened, or to where that report was
+          onOpenReport={(id) => { setReturning(false); setReport((was) => (reviewOpen.current === 'report' && was?.id === id ? was : { id, from: reviewOpen.current === 'reports' ? 'reports' : 'home' })); setScreen('report'); }} />
       </ScaleProvider>
     );
   } else if (screen === 'reports') {
