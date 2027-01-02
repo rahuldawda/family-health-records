@@ -26,13 +26,12 @@ type Part = 'closely' | 'newTests' | 'clear';
 const spoken = (node: unknown) => focusNode({ handleOf: (n) => findNodeHandle(n as never) ?? null, setFocus: (h) => AccessibilityInfo.setAccessibilityFocus(h) }, node);
 
 /** The heading of a group, which the links at the top lead to. */
-function SectionHead({ part, words, under, put }: { part: Part; words: string; under?: string; put: (part: Part, at: { y?: number; node?: unknown }) => void }) {
+function SectionHead({ part, words, put }: { part: Part; words: string; put: (part: Part, at: { y?: number; node?: unknown }) => void }) {
   const c = useColors();
   const sc = useScale();
   return (
     <View onLayout={(e) => put(part, { y: e.nativeEvent.layout.y })} style={{ marginTop: sc.gap.section }}>
       <Text ref={(node) => put(part, { node })} testID={`check-${part}`} accessibilityRole="header" style={{ ...sc.label, fontWeight: '500', color: c.ink }}>{words}</Text>
-      {under ? <Text style={{ ...sc.body, color: c.ink2 }}>{under}</Text> : null}
     </View>
   );
 }
@@ -96,7 +95,7 @@ export function CheckPage(p: CheckPageProps) {
   const side = { paddingLeft: insets.left + room, paddingRight: insets.right + room };
   const quiet = { ...sc.body, color: c.ink2 } as const;
   const putHead = useCallback((part: Part, at: { y?: number; node?: unknown }) => { heads.current.set(part, { y: 0, node: null, ...heads.current.get(part), ...at }); }, []);
-  const heading = (part: Part, words: string, under?: string) => <SectionHead key={`head-${part}`} part={part} words={words} under={under} put={putHead} />;
+  const heading = (part: Part, words: string) => <SectionHead key={`head-${part}`} part={part} words={words} put={putHead} />;
   const head = (
     <>
       <Title testID="check-title" focus>{s.status === 'ready' && s.note?.k !== 'done' && waiting > 0 ? t('checkAll.title', { count: waiting }) : t('reports.report.checkValues')}</Title>
@@ -162,8 +161,8 @@ export function CheckPage(p: CheckPageProps) {
         {link('clear', live(clear), t('checkAll.jumpClear', { count: live(clear) }))}
       </View>,
       <View key="one" style={{ alignItems: 'flex-start' }}><Button kind="text" flush tight testID="check-one-by-one" label={t('checkAll.oneByOne')} onPress={p.onOneByOne} /></View>,
-      ...(closely.length > 0 ? [heading('closely', t('checkAll.closely'), t('checkAll.closelyLine')), ...closely.map((r, i) => <CheckRow key={r.value.id} {...common(r.value)} group="closely" doubt={r.doubt} askSample={r.askSample} tick={r.tick} labels={i === 0} />)] : []),
-      ...(newTests.length > 0 ? [heading('newTests', t('checkAll.newTests'), t('checkAll.newTestsLine')), ...newTests.map((r, i) => <CheckRow key={r.value.id} {...common(r.value)} group="newTests" doubt={r.doubt} askSample={r.askSample} tick={r.tick} labels={i === 0} />)] : []),
+      ...(closely.length > 0 ? [heading('closely', t('checkAll.closely')), ...closely.map((r, i) => <CheckRow key={r.value.id} {...common(r.value)} group="closely" doubt={r.doubt} askSample={r.askSample} tick={r.tick} labels={i === 0} />)] : []),
+      ...(newTests.length > 0 ? [heading('newTests', t('checkAll.newTests')), ...newTests.map((r, i) => <CheckRow key={r.value.id} {...common(r.value)} group="newTests" doubt={r.doubt} askSample={r.askSample} tick={r.tick} labels={i === 0} />)] : []),
       ...(groups.length > 0 ? [heading('clear', t('checkAll.clear'))] : []),
       ...groups.flatMap((g, gi) => {
         const from = groups.slice(0, gi).reduce((n, x) => n + x.length, 0) + 1;

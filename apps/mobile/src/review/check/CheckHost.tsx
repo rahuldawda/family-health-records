@@ -92,7 +92,7 @@ export function CheckHost(p: CheckHostProps) {
   return (
     <>
       <CheckPage
-        state={state} store={store} pictures={p.pictures} documentId={documentId} report={title} about={t('checkAll.about', { report: title, name: data.personName })} online={p.online} layout={layout} footer={p.footer}
+        state={state} store={store} pictures={p.pictures} documentId={documentId} report={title} about={sc.look ? t('review.person', { name: data.personName }) : t('checkAll.about', { report: title, name: data.personName })} online={p.online} layout={layout} footer={p.footer}
         onBack={() => leave(onClose)} onFix={onFix} onPage={onPage} onMissing={() => setOver({ k: 'missing' })} onRetry={retry} onOneByOne={() => leave(p.onOneByOne)} onReport={() => go(p.onReport)}
       />
       {over?.k === 'form' && value ? <RowForm key={value.id} value={value} made={state.forms.get(value.id)} pictures={p.pictures} documentId={documentId} all={state.values} layout={layout} footer={p.footer} personName={data.personName} onPage={onPage} onDone={(form: Form) => { store.fill(value.id, form); close(); }} onCancel={close} /> : null}

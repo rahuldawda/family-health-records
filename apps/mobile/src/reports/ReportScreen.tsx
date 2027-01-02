@@ -71,7 +71,9 @@ export function ReportScreen(p: ReportScreenProps) {
     notDrawn: (count) => t('reports.report.valuesNotDrawn', { count }),
     noDate: () => t('upload.values.noDate'),
   };
-  const lineText = valuesParts(r.values, { isPdf: !r.photo, dated: !!r.documentDate }).map((x) => words[x.key](x.n)).join(' ');
+  // the look leaves out what the page shows by itself: that values are in Trends, and that some wait (the button, and "To check" on the rows). What nothing else says stays.
+  const said = valuesParts(r.values, { isPdf: !r.photo, dated: !!r.documentDate }).filter((x) => !sc.look || !['read', 'inTrends', 'waiting'].includes(x.key));
+  const lineText = said.map((x) => words[x.key](x.n)).join(' ');
   const askName = contactName(process.env.EXPO_PUBLIC_PRIVACY_CONTACT_NAME);
   const ask = !r.mayChange ? null : askName ? t('changes.reportRemoveAskNamed', { name: askName }) : t('changes.reportRemoveAsk');
   // "Check values" stands directly under the line, above the list, however long the list is (DF-3 region 3)
@@ -91,8 +93,10 @@ export function ReportScreen(p: ReportScreenProps) {
     const note = { ...sc.small, color: c.ink2, marginTop: space[1] };
     const line = (
       <>
-        <Text testID="report-values-line" style={note}>{lineText}</Text>
-        {p.onCheck && !r.inTrash ? <Button kind="outlined" between testID="report-check" label={r.values.waiting > 0 ? t('look.phone.toCheck', { count: r.values.waiting }) : t('reports.report.checkValues')} onPress={p.onCheck} /> : null}
+        {lineText === '' ? null : <Text testID="report-values-line" style={note}>{lineText}</Text>}
+        {p.onCheck && !r.inTrash ? <Button kind="outlined" between testID="report-check" label={r.values.waiting > 0 ? t('look.phone.toCheck', { count: r.values.waiting }) : t('reports.report.checkValues')} onPress={p.onCheck} />
+          // who may not check is still told that something waits
+          : r.values.waiting > 0 ? <Text testID="report-values-waiting" style={{ ...sc.body, color: c.ink, marginTop: space[4] }}>{t('look.phone.toCheck', { count: r.values.waiting })}</Text> : null}
       </>
     );
     return (
