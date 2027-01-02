@@ -426,10 +426,13 @@ test('STORY-028 AC-6 layout: 360 one column, 768 two columns of cards, 1280 thre
   await open(page, 'owner', { id: w.people.many!, name: NAMES.many });
   const lefts = async () => T(page, 'summary-latest').locator('[data-testid^="summary-card-"]').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().left)));
   await page.setViewportSize({ width: 360, height: 900 });
+  await expect.poll(async () => new Set(await lefts()).size, 'the page has answered the new width').toBe(1);
   expect(new Set(await lefts()).size).toBe(1);
   await page.setViewportSize({ width: 768, height: 900 });
+  await expect.poll(async () => new Set(await lefts()).size, 'the page has answered the new width').toBe(2);
   expect(new Set(await lefts()).size).toBe(2);
   await page.setViewportSize({ width: 1280, height: 900 });
+  await expect.poll(async () => new Set(await lefts()).size, 'the page has answered the new width').toBe(3);
   expect(new Set(await lefts()).size).toBe(3);
   const main = await T(page, 'summary-out').boundingBox();
   expect(main!.width, 'the summary does not fill the window at 1280 (regions 5 to 7 sit beside it)').toBeLessThan(1280 * 0.8);
