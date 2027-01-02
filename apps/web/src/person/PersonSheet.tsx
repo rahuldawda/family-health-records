@@ -177,7 +177,7 @@ export function WhoseButton(p: { name: string; isYou?: boolean; everyone?: boole
   const label = p.everyone ? t('person.showingEveryone') : p.isYou ? t('person.showingYou', { name: p.name }) : t('person.showing', { name: p.name });
   if (p.place) {
     // the name alone for the eye; a screen reader hears "Showing: <name> (you)", which has the words on the screen in it
-    return <button type="button" className={p.place === 'page' ? 'look-title look-title--button' : 'look-button look-button--text'} data-testid="whose-button" aria-label={label} aria-haspopup="dialog" aria-expanded={p.expanded} onClick={p.onOpen}><span data-testid="whose-name">{p.everyone ? t('person.everyone') : p.name}{p.isYou && !p.everyone ? <span className="visually-hidden">{SP}{t('family.list.you')}</span> : null}</span><Icon name="chevron-down" small /></button>;
+    return <button type="button" className={p.place === 'page' ? 'look-title look-title--button' : 'look-button look-button--text look-name'} data-testid="whose-button" aria-label={label} aria-haspopup="dialog" aria-expanded={p.expanded} onClick={p.onOpen}><span data-testid="whose-name">{p.everyone ? t('person.everyone') : p.name}{p.isYou && !p.everyone ? <span className="visually-hidden">{SP}{t('family.list.you')}</span> : null}</span><Icon name="chevron-down" small /></button>;
   }
   return (
     <button type="button" className="btn btn-outlined whose-button" data-testid="whose-button" aria-haspopup="dialog" aria-expanded={p.expanded} aria-label={label} onClick={p.onOpen}>

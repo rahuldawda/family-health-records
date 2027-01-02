@@ -177,7 +177,11 @@ a.look-panel__name:hover { text-decoration: underline; text-underline-offset: 3p
 .look-center { display: grid; justify-items: start; gap: var(--space-4); max-width: 30rem; margin-block-start: 6rem; }
 .look-empty { margin: 0; font: var(--look-title-weight) var(--look-title-size)/var(--look-title-line) var(--look-title-family); }
 .look-dock { position: sticky; z-index: 4; inset-block-end: 0; margin-block-start: var(--space-4); padding-block: var(--space-3); background: var(--color-ground); }
-.look-dock .look-button { display: flex; width: 100%; min-height: 48px; }
+.look-dock .look-button { display: flex; width: 100%; min-height: 48px; padding-block: var(--space-2); }
+/* a button with a person's name in it: a long one goes on in the next line */
+:is(.look-name, .look-dock .look-button) { flex: 0 1 auto; min-width: 0; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+.look-name { text-align: start; }
+:is(.look-name, .look-dock .look-button) > .look-icon { flex: none; }
 @media (pointer: coarse) { .look-back { width: 48px; height: 48px; margin-inline-start: -14px; } }
 
 /* The engraved lines */
@@ -360,7 +364,7 @@ a.look-panel__name:hover { text-decoration: underline; text-underline-offset: 3p
 .look-cell:hover .look-chart--small .look-chart__range { fill: var(--color-pressed); }
 .look-chart--small .look-chart__line { stroke-width: 1.25; }
 .look-cell > .look-cell__note { margin-block-start: var(--space-1); white-space: normal; }
-@media (max-width: 60rem) { .look-trends__group { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 60rem) { .look-trends__group { grid-template-columns: minmax(0, 1fr); } html:not([data-phone]) .look-trends__all { margin-block: 0; } } /* over its tests, not beside them: nothing of it lies on the first one */
 
 /* One test */
 .look-page__fill { flex: 1; display: flex; flex-direction: column; }
