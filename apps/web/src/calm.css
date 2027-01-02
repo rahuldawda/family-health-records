@@ -35,7 +35,6 @@ html[data-ui-mode='calm'] .report-row-head .report-date { font-weight: 400; }
 html[data-ui-mode='calm'] .report-row .report-chips:has(.report-chip) { gap: 0 var(--space-4); margin-block-start: var(--space-2); }
 html[data-ui-mode='calm'] .report-row .report-chip { min-height: 0; padding: 0; background: none; font-weight: 500; }
 html[data-ui-mode='calm'] .report-row .report-chip::before { content: none; }
-html[data-ui-mode='calm'] .summary-change > svg { display: none; }
 
 html[data-ui-mode='calm'] .calm-content > .btn-back { align-self: flex-start; }
 html[data-ui-mode='calm'] :is(.trend-back, .calm-content > .btn-back) { margin-block-end: var(--space-3); }

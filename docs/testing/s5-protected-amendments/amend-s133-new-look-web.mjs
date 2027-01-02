@@ -274,7 +274,7 @@ const BLOCKS: [string, string, string, string, string[][]][] = PLACES.flatMap(([
       .map((title) => near(title, '  await open(page, ', '  await inCalm(db(), fam().owner.userId); // STORY-133: the cards are in Calm\n  await open(page, ')),
     // OD-068: in Calm too a status is a sign and a word in its colour on the card, without a pill
     ["  // STORY-106 AC1: the word is in the status onContainer on the status container; the icon is in the status fg\n", '  // the word and its sign are in the colour of the status, on the card (components.md section 4; OD-068)\n', 1],
-    ["    const fill = getComputedStyle(pill).backgroundColor;\n", "    const fill = getComputedStyle(pill.closest('.summary-card')!).backgroundColor;\n", 1],
+    ["    const fill = getComputedStyle(pill).backgroundColor;\n", "    const fill = getComputedStyle(pill.closest('.summary-panel')!).backgroundColor;\n", 1],
     ["    expect(got.word, role).toBe(rgb(color.light[`${role}OnContainer`]));\n    expect(got.fill, role).toBe(rgb(color.light[`${role}Container`]));\n", "    expect(got.word, role).toBe(tokenColor(role));\n    expect(got.fill, role).toBe(rgb(color.light.surfaceContainer));\n", 1],
     ['    expect(got.contrast, `${role} word on its pill`).toBeGreaterThanOrEqual(8.5);', '    expect(got.contrast, `${role} word on the card`).toBeGreaterThanOrEqual(4.5);', 1],
     ["  await expect(T(page, 'summary-waiting-more')).toHaveText('2 more to check');\n", '', 1], // the button in the top line says it
