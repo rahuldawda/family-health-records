@@ -85,7 +85,7 @@ export function CheckPage(p: CheckPageProps) {
   if (order.length === 0) return <>{head}<p role="status" data-testid="check-none">{t('checkAll.none')}</p>{missing}{p.footer}</>;
 
   const locked = s.saving > 0;
-  const common = (v: CheckRowProps['value']) => ({ value: v, form: s.forms.get(v.id), ticked: s.ticked.has(v.id), gone: s.gone.has(v.id), locked, strip: strips.get(v.id), width, layout, foot: foot.bar, act });
+  const common = (v: CheckRowProps['value']) => ({ value: v, form: s.forms.get(v.id), ticked: s.ticked.has(v.id), seen: seen.has(v.id), gone: s.gone.has(v.id), locked, strip: strips.get(v.id), width, layout, foot: foot.bar, act });
   const columns = layout.columns ? <div className="check-columns" aria-hidden="true"><span>{t('checkAll.onPaper')}</span><span>{t('checkAll.appRead')}</span><span>{t('checkAll.areSame')}</span></div> : null;
   const groups = inGroups(clear, layout.group);
   const pictureOf = (id: string): 'loading' | 'ready' | 'failed' => { const x = strips.get(id); return x === undefined ? 'loading' : x === 'failed' || stripFit(x.cut, width, layout.rem, layout.calm).k === 'small' ? 'failed' : 'ready'; };

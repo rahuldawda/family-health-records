@@ -17,6 +17,8 @@ export interface CheckRowProps {
   askSample?: boolean;
   /** False: there is nothing to agree with until the form was filled in. */
   tick: boolean;
+  /** It was fully on the screen: what opens the button of its group. */
+  seen: boolean;
   form: RowForm | undefined; ticked: boolean; gone: boolean; locked: boolean;
   strip: StripState | undefined; width: number; layout: CheckLayout;
   /** The first row of a stacked group says what is what. */
@@ -26,7 +28,8 @@ export interface CheckRowProps {
   act: RowActions;
 }
 
-/** Tells once when the whole row was on the screen above the save bar; for a row taller than the window, when both its ends were. It looks again when the picture comes. */
+/** Tells once when the whole row was on the screen above the save bar; for a row taller than the window, when both its ends were. It looks again when the picture comes.
+ * The first and the last part of the row are watched as well: while a tall row goes by from its top to its bottom, the share of it that is on the screen does not change, and the browser says nothing. */
 function useSeen(id: string, ready: boolean, foot: number, seen: (id: string) => void) {
   const ref = useRef<HTMLLIElement>(null);
   useEffect(() => {
@@ -37,13 +40,13 @@ function useSeen(id: string, ready: boolean, foot: number, seen: (id: string) =>
       for (const e of list) {
         const window_ = e.rootBounds;
         if (!e.isIntersecting || !window_) continue;
-        const tall = e.boundingClientRect.height > window_.height;
-        if (e.boundingClientRect.top >= window_.top - 1) top = true;
-        if (e.boundingClientRect.bottom <= window_.bottom + 1) bottom = true;
-        if (e.intersectionRatio >= 0.98 || (tall && top && bottom)) { watch.disconnect(); seen(id); return; }
+        if (e.target !== el.lastElementChild && e.boundingClientRect.top >= window_.top - 1) top = true;
+        if (e.target !== el.firstElementChild && e.boundingClientRect.bottom <= window_.bottom + 1) bottom = true;
+        const tall = el.getBoundingClientRect().height > window_.height;
+        if ((e.target === el && e.intersectionRatio >= 0.98) || (tall && top && bottom)) { watch.disconnect(); seen(id); return; }
       }
     }, { rootMargin: `0px 0px ${-foot}px 0px`, threshold: [0, 0.1, 0.25, 0.5, 0.75, 0.9, 0.98, 1] });
-    watch.observe(el);
+    for (const part of new Set([el, el.firstElementChild, el.lastElementChild])) if (part) watch.observe(part);
     return () => watch.disconnect();
   }, [id, ready, foot, seen]);
   return ref;
@@ -68,7 +71,7 @@ export const CheckRow = memo(function CheckRow(p: CheckRowProps) {
   const fixWord = keep && !ask ? t('checkAll.chooseTest') : t('checkAll.fix');
   const label = (word: string): ReactNode => (p.labels && !p.layout.columns ? <p className="check-label">{word}</p> : null);
   return (
-    <li ref={ref} className={p.ticked ? 'check-item check-item--on' : 'check-item'} data-testid={`check-row-${id}`} onFocus={() => { if (ready) act.seen(id); }}>
+    <li ref={ref} className={p.ticked ? 'check-item check-item--on' : 'check-item'} data-testid={`check-row-${id}`} data-seen={p.seen} onFocus={() => { if (ready) act.seen(id); }}>
       {p.doubt ? <p className="check-doubt" data-testid={`check-doubt-${id}`}><span aria-hidden="true">{t('common.iconInfo')}</span><span>{doubtWords(t, p.doubt, v)}</span></p> : null}
       {ask ? <p className="check-doubt" data-testid={`check-sample-${id}`}><span aria-hidden="true">{t('common.iconInfo')}</span><span>{t('checkAll.askSample')}</span></p> : null}
       <div className="check-paper">

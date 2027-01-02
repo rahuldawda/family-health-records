@@ -78,10 +78,10 @@ export function createCheckAll(deps: CheckAllDeps) {
     if (state.saving > 0 || state.status !== 'ready') return false;
     const answers = answersOf(state.values, new Map([...state.ticked].map((id) => [id, formOf(id)])));
     if (answers.length === 0) return false;
-    const mine = ticket;
+    const mine = ticket; const report = documentId; // the answers are of this report, also when another is opened while the token is fetched
     set({ saving: answers.length, note: null });
     const token = await deps.token().catch(() => null);
-    const results: RowResult[] = token ? await deps.api.answerMany(token, documentId, answers) : answers.map((a) => ({ id: a.id, ok: false, kind: 'signed_out' }));
+    const results: RowResult[] = token ? await deps.api.answerMany(token, report, answers) : answers.map((a) => ({ id: a.id, ok: false, kind: 'signed_out' }));
     const t = tally(results);
     const by = new Map(answers.map((a) => [a.id, a] as const));
     for (const id of t.saved) { const v = state.values.find((x) => x.id === id); if (v) deps.onAccepted?.(v.profileId, by.get(id)?.kind === 'notResult' ? 'rejected' : 'confirmed'); }

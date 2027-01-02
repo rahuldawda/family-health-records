@@ -41,7 +41,7 @@ import { DisclaimerFooter } from './DisclaimerFooter.tsx';
 import { AboutScreen } from './disclaimer/index.ts';
 import { DisclaimerStep } from './disclaimer/index.ts';
 import { LICENCES } from './disclaimer/licences.generated.ts';
-import { emergencyIdOf, navigate, personIdOf, reportIdOf, reportAddOf, reportPageOf, hasInAppHistory, useRoute } from './router.ts';
+import { emergencyIdOf, navigate, personIdOf, reportIdOf, reportAddOf, reportPageOf, hasInAppHistory, setLeaveHold, useRoute } from './router.ts';
 import { ReportHost } from './reports/ReportHost.tsx';
 import { AddValueHost } from './reports/AddValueHost.tsx';
 import { ReportPageHost } from './reports/ReportPageHost.tsx';
@@ -407,7 +407,7 @@ export function App({ s }: { s: Services }) {
     // No answer: nothing is claimed about what was saved.
     setGate((g) => (g.k === 'reconsent' ? { ...g, busy: false, error: r.code === 'offline' ? 'unsure' : 'failed', seq: r.code === 'consent_missing' ? g.seq + 1 : g.seq } : g));
   }
-  const signOut = async () => { stopDownloads(); await s.manager.signOut(); clearKnownNames(); resetTrendHop(); setInvite(clearInvite); setAuth('out'); setStatus('idle'); navigate('/', true); };
+  const signOut = async () => { stopDownloads(); await s.manager.signOut(); clearKnownNames(); resetTrendHop(); setInvite(clearInvite); setAuth('out'); setStatus('idle'); setLeaveHold(null); navigate('/', true); }; // nothing may hold the way Home: the address must not keep a report's id (security-s127, 1)
 
   const account: SidebarAccount | null = auth === 'in' ? { name: choiceState.people.find((x) => x.isYou)?.name ?? '', email, onSignOut: () => void signOut() } : null;
   /** A signed-in page that has no tabs on a phone: from 48rem the sidebar stands beside it, so every page starts at the same left edge (STORY-121). */
