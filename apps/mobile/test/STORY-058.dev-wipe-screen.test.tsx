@@ -95,6 +95,7 @@ vi.mock('../src/upload/UploadNotes.tsx', () => h.stubs('DroppedNote'));
 vi.mock('../src/FamilyFlow.tsx', () => h.stubs('FamilyFlow'));
 vi.mock('../src/GateScreens.tsx', () => h.stubs('GateWaiting'));
 vi.mock('../src/HomeScreen.tsx', () => h.stubs('HomeScreen'));
+vi.mock('../src/offline/OfflineStart.tsx', () => ({ OfflineStart: h.stubs('HomeScreen').HomeScreen })); // Home of a start without a connection
 vi.mock('../src/InviteOnlyScreen.tsx', () => h.stubs('InviteOnlyScreen'));
 vi.mock('../src/InviteScreens.tsx', () => h.stubs('InviteProblemScreen', 'InviteScreen', 'UseInviteScreen'));
 vi.mock('../src/LockScreen.tsx', () => h.stubs('LockScreen'));
