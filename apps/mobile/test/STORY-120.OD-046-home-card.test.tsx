@@ -152,8 +152,8 @@ describe.each(['standard', 'calm'] as const)('STORY-120 OD-046 "Try again" keeps
 
 describe('STORY-120 OD-046 a "Try again" that fails too is said again (Android)', () => {
   const parts = () => {
-    const [, error, button] = world.box.props.children;
-    return { error, banner: error.props.children, button };
+    const load = world.box.props.children; // the words and the button are one part (LoadState)
+    return { load, press: load.props.onRetry as () => void };
   };
 
   /** The card's own element tree, keys and all: React keeps a node whose place and key are the same, and makes a new one for a new key. */
@@ -164,7 +164,7 @@ describe('STORY-120 OD-046 a "Try again" that fails too is said again (Android)'
     let before = await draw();
     check(before, before, 1);
     for (const failures of [2, 3]) {
-      (before.button.props.onPress as () => void)();
+      before.press();
       await draw(); await later();
       const now = await draw();
       check(now, before, failures);
@@ -175,7 +175,7 @@ describe('STORY-120 OD-046 a "Try again" that fails too is said again (Android)'
     world.said.length = 0;
     await failTwice((now, before, failures) => {
       expect(world.said).toEqual(Array.from({ length: failures - 1 }, () => 'common.loadFailed'));
-      expect([now.error.key, now.banner.key, now.button.key, now.button.props.testID]).toEqual([before.error.key, before.banner.key, before.button.key, 'review-card-retry']);
+      expect([now.load.type, now.load.key, now.load.props.retryTestID]).toEqual([before.load.type, before.load.key, 'review-card-retry']);
     });
   });
 });

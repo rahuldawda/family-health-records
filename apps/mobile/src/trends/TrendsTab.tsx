@@ -17,7 +17,7 @@ import { stillPress } from '../still-press.ts';
 import { LookChartView } from './LookChartView.tsx';
 import { asText, useRegular, useRadius } from '../regular-sizes.tsx';
 import { fieldBox } from '../look-forms.ts';
-import { EmptyPage } from '../LoadState.tsx';
+import { CheckLine, EmptyPage } from '../LoadState.tsx';
 
 /** What the host's "Add a report" flow hands a page (the same as the Home entry). */
 export interface TrendsAddReport { canAdd: boolean; unavailable?: boolean; onOpen: () => void; focusKey?: number }
@@ -124,7 +124,12 @@ export function TrendsTab(p: TrendsTabProps) {
   const reg = useRegular(p.calm);
   const hasResults = p.series.some((s) => s.points.length > 0 || signedOf(s).length > 0);
   const presets = presetsWithResults(p.series, p.calm);
-  const waitingPanel = p.waiting && p.waiting.count > 0 ? (
+  const waitingPanel = p.waiting && p.waiting.count > 0 ? inLook && !p.calm ? (
+    <View testID="trends-waiting" accessibilityLiveRegion="polite">
+      {p.waiting.canConfirm && p.waiting.onCheck ? <CheckLine count={p.waiting.count} testID="trends-waiting-check" onPress={p.waiting.onCheck} /> : <Body>{t('trends.waiting', { count: p.waiting.count })}</Body>}
+      {!p.waiting.canConfirm && p.waiting.by ? <Body testID="trends-waiting-by">{t('trends.waitingBy', { name: p.waiting.by })}</Body> : null}
+    </View>
+  ) : (
     <View testID="trends-waiting" accessibilityLiveRegion="polite" style={{ backgroundColor: c.surfaceContainer, borderRadius: radius.md, padding: space[3], marginVertical: space[3] }}>
       <Body>{t('trends.waiting', { count: p.waiting.count })}</Body>
       {p.waiting.canConfirm && p.waiting.onCheck ? <Button kind="primary" label={t('trends.check', { count: p.waiting.count })} testID="trends-waiting-check" onPress={p.waiting.onCheck} /> : null}

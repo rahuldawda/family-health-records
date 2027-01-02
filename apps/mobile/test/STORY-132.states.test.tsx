@@ -24,6 +24,10 @@ const { SummaryRegion } = await import('../src/summary/SummaryRegion.tsx');
 const { PersonLoadState } = await import('../src/person/PersonBar.tsx');
 const { WithTabs } = await import('../src/WithTabs.tsx');
 
+const { PersonSheet } = await import('../src/person/PersonSheet.tsx');
+const { WhoseCard } = await import('../src/emergency/WhoseCard.tsx');
+const { FamilyScreen } = await import('../src/FamilyScreen.tsx');
+
 const c = palettes.green.light;
 const no = () => {};
 let tree: (Node | string)[] = [];
@@ -82,5 +86,21 @@ describe('STORY-132 loading, nothing there yet, and values to check', () => {
   it('STORY-132 "3 values to check" is one button of 48 with an arrow that is not heard', async () => {
     await draw(<CheckLine count={3} testID="k" countTestID="n" onPress={no} />);
     expect(el('k').props).toMatchObject({ accessibilityRole: 'button', accessibilityLabel: '3 values to check' }); expect(style('k').minHeight).toBe(48); expect(words()).toBe('3 values to check'); expect(icons()).toHaveLength(1);
+  });
+});
+
+describe('STORY-132 a person is the same row on Family, in the choice of a person and in the list of cards', () => {
+  const people = [{ id: 'a', name: 'Asha Synthetic', age: 70, isYou: true, hasSignIn: true }, { id: 'b', name: 'Ravi Synthetic', age: 40, hasSignIn: false }];
+  it('STORY-132 64 high, in line with the page, the age under the name; the chosen one has a tick and no word, and is heard as selected', async () => {
+    await draw(<PersonSheet people={people as never} selectedId="b" onPick={no} onClose={no} />);
+    expect(style('whose-row-b')).toMatchObject({ minHeight: 64 }); expect(style('whose-row-b')).not.toHaveProperty('paddingHorizontal');
+    expect(words(el('whose-row-b').children)).toBe('RS Ravi Synthetic Age 40'); expect(byTestId(tree, 'whose-selected-b')).not.toBeNull(); expect(byTestId(tree, 'whose-selected-a')).toBeNull();
+    expect(el('whose-row-b').props.accessibilityLabel).toContain('Selected'); expect(words(el('whose-row-a').children)).toBe('AS Asha Synthetic (you) Age 70');
+    const row = (id: string) => [style(id).minHeight, style(id).borderWidth, nodes(el(id).children, (n) => n.type === 'Text').map((n) => flat(n.props.style).fontSize)];
+    const same = row('whose-row-b');
+    await draw(<WhoseCard look="standard" rows={[{ profileId: 'b', name: 'Ravi Synthetic', age: 40, isYou: false, available: true }] as never} onOpen={no} onBack={no} />);
+    expect(row('ec-person-b')).toEqual(same); expect(style('ec-whose')).not.toHaveProperty('backgroundColor');
+    await draw(<FamilyScreen people={people} role="owner" online onAdd={no} onOpenPerson={no} onApprove={no} onInvite={no} onRoles={no} onLeave={no} onRequests={no} {...({} as object)} />);
+    expect(row('family-person-b').slice(0, 2)).toEqual(same.slice(0, 2)); expect(words(el('family-person-b').children)).toBe('RS Ravi Synthetic Age 40 No phone');
   });
 });

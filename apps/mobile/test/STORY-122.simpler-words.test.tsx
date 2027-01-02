@@ -163,9 +163,12 @@ describe('STORY-122 AC6 "Check it" for one value, "Check them" for more', () => 
     expect([words(1), words(2)]).toEqual(['1 value to check', '2 values to check']);
     clearReviewAccess();
   });
-  it('STORY-122 AC6 the waiting panels on Home and in Trends', () => {
-    both((count) => text(byId(render(<SummaryRegion view={{ kind: 'waiting', count } as never} waiting={{ canConfirm: true, onCheck: noop }} />), 'summary-waiting-check')));
-    both((count) => text(byId(render(<TrendsTab calm={false} series={[]} query="" onQuery={noop} onOpenTest={noop} onOpenPreset={noop} onMore={noop} emptyKind="read" waiting={{ count, canConfirm: true, onCheck: noop } as never} />), 'trends-waiting-check')));
+  it('STORY-122 AC6 STORY-132 what waits on Home and in Trends: one line that says how many and leads there; in Calm the panels with their button', () => {
+    const counts = (words: (count: number) => string) => expect([words(1), words(2)]).toEqual(['1 value to check', '2 values to check']);
+    counts((count) => text(byId(render(<SummaryRegion view={{ kind: 'waiting', count } as never} waiting={{ canConfirm: true, onCheck: noop }} />), 'summary-waiting-check')));
+    counts((count) => text(byId(render(<TrendsTab calm={false} series={[]} query="" onQuery={noop} onOpenTest={noop} onOpenPreset={noop} onMore={noop} emptyKind="read" waiting={{ count, canConfirm: true, onCheck: noop } as never} />), 'trends-waiting-check')));
+    both((count) => text(byId(render(<SummaryRegion look="calm" view={{ kind: 'waiting', count } as never} waiting={{ canConfirm: true, onCheck: noop }} />), 'summary-waiting-check')));
+    both((count) => text(byId(render(<TrendsTab calm series={[]} query="" onQuery={noop} onOpenTest={noop} onOpenPreset={noop} onMore={noop} emptyKind="read" waiting={{ count, canConfirm: true, onCheck: noop } as never} />), 'trends-waiting-check')));
   });
 });
 
