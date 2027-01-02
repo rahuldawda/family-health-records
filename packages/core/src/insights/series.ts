@@ -125,7 +125,7 @@ const LEGEND: Record<LegendEntry['kind'], LegendEntry> = {
 };
 
 /** The printed bounds in the unit of the point (unit_normalised). Same unit printed: as printed. Another unit: the dictionary's conversion, rounded as the value is. Unknown unit or marker: null (the printed range text stays on the row). */
-function bandOf(r: ChartRow, low: number | null, high: number | null): Point['band'] {
+export function bandOf(r: ChartRow, low: number | null, high: number | null): Point['band'] {
   if (low === null && high === null) return null;
   if (r.unit_original !== null && r.unit_normalised !== null && foldUnit(r.unit_original) === foldUnit(r.unit_normalised)) return { low, high };
   if (!r.marker_code) return null;
