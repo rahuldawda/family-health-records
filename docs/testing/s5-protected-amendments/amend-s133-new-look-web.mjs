@@ -33,9 +33,10 @@
 //  25. The title of a value's sheet in Standard is 24 in the display font, weight 400, as every title under a way back (components.md section 13, design-manager, 2 January 2027). That the longest name stays whole at 320 and 360 and 200% is checked as before.
 //  26. "This file is already saved for ..." in Standard is drawn as every notice: white, no line (design-manager, 2 January 2027; components.md section 13). It is still neutral: nothing in it has the colour of an error. Calm keeps its box.
 //  27. STORY-028 AC-7: when the results and the count fail together, Home says it once (design audit A7); "Try again" asks for both, so the count is there with the results: "1 value to check".
+//      That only the count fails, and the results then say how many wait, is checked for Standard in apps/web/test/STORY-133.home-count-failed.test.tsx and for Calm where it was.
 //  28. STORY-028 AC-6: at 1280 the small rows stand in three columns, so that every result is in view at 1280 x 800 (design audit A10). One column at 360 and two at 768 as before.
 //  29. STORY-057 AC-6: "This saves a copy on this device ..." is said with "Look in your browser's downloads.", when the copy is there (compliance and design audit A13). That the family sees the opening stands over the page from the start.
-//  30. STORY-058: a row of the menu of people is 48 high for a finger, no more 56 (components.md sections 3 and 13). Calm keeps 72.
+//  30. STORY-058: a row of the menu of people is 48 high for a finger, no more 56, and 36 or more from 768 px, as agreed before (components.md sections 3 and 13). Calm keeps 72.
 //  31. STORY-071: with no connection the notice at the top says so and the page shows "Try again"; "Activity is available when online" is there for a screen reader (components.md section 13, Offline).
 //
 //   node docs/testing/s5-protected-amendments/amend-s133-new-look-web.mjs --check [--root <dir>]
@@ -319,7 +320,8 @@ const BLOCKS: [string, string, string, string, string[][]][] = PLACES.flatMap(([
   ['e2e/web/STORY-028-health-summary.spec.ts', [
     // one failure is said once on Home, and the count is asked for again with the results (point 27)
     ["  await expectSummaryState(page, 'error');\n  await expect(T(page, 'review-card-error')).toBeVisible();\n  fail = false;", "  await expectSummaryState(page, 'error');\n  await expect(T(page, 'review-card-error')).toHaveCount(0);\n  fail = false;", 1],
-    ["  await expectSummaryState(page, 'content');\n  await expect(T(page, 'review-card-error')).toBeVisible();\n  await expect(T(page, 'summary-waiting-more')).toHaveText('1 more to check');\n", "  await expectSummaryState(page, 'content');\n  await expect(T(page, 'review-card-check')).toHaveText('1 value to check');\n", 1],
+    ["  await expectSummaryState(page, 'content');\n  await expect(T(page, 'review-card-error')).toBeVisible();\n  await expect(T(page, 'summary-waiting-more')).toHaveText('1 more to check');\n", "  await expectSummaryState(page, 'content');\n  await expect(T(page, 'review-card-check')).toHaveText('1 value to check');\n  await expect(T(page, 'summary-waiting-more'), 'the number is said once').toHaveCount(0);\n", 1],
+    ["when the Values to check card cannot be read, the summary still says that a value waits (web)", 'when neither the results nor the count can be read, Home says it once, and "Try again" brings both (web)', 1],
     // three columns of small rows beside the sidebar from 62 rem (point 28)
     ["1280 two columns of cards in the left part (Chromium only)", "1280 three columns of small rows (Chromium only)", 1],
     ["  await page.setViewportSize({ width: 1280, height: 900 });\n  expect(new Set(await lefts()).size).toBe(2);\n", "  await page.setViewportSize({ width: 1280, height: 900 });\n  expect(new Set(await lefts()).size).toBe(3);\n", 1],
@@ -424,7 +426,7 @@ const BLOCKS: [string, string, string, string, string[][]][] = PLACES.flatMap(([
   ]],
   ['e2e/web/STORY-071-activity-log.spec.ts', [
     // the notice at the top says it to the eye; the page's own words are for a screen reader (point 31)
-    ["    await expect(page.getByText('Activity is available when online')).toBeVisible();\n    await expect(entries(page)).toHaveCount(0);\n", "    await expect(page.getByRole('status').filter({ hasText: 'Activity is available when online' })).toHaveCount(1);\n    await expect(page.getByTestId('activity-retry')).toBeVisible();\n    await expect(entries(page)).toHaveCount(0);\n", 1],
+    ["    await expect(page.getByText('Activity is available when online')).toBeVisible();\n    await expect(entries(page)).toHaveCount(0);\n", "    await expect(page.getByRole('status').filter({ hasText: 'Activity is available when online' })).toHaveCount(1);\n    await expect(page.getByTestId('activity-retry')).toBeVisible();\n    await expect(entries(page)).toHaveCount(0);\n    await expect(page.getByTestId('offline-banner')).toBeVisible();\n", 1],
   ]],
   ['e2e/web/STORY-071-activity-reports.spec.ts', [
     ["toHaveText('Lab report, 14 Mar 2026');", "toHaveText('Lab report');\n      await expect(page.getByTestId('report-person')).toContainText('14 Mar 2026'); // beside the title (STORY-133)", 1],
