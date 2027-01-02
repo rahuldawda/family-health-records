@@ -534,8 +534,8 @@ h2.ec-label { font-size: inherit; line-height: inherit; }
 .range-status--no_range .range-status__icon { color: var(--color-status-no-range); }
 .range-status--unclear { background: var(--color-status-no-range-container); color: var(--color-status-no-range-on-container); }
 .range-status--unclear .range-status__icon { color: var(--color-status-no-range); }
-.range-chip--unverified, .range-chip--corrected { background: var(--color-status-unverified-container); color: var(--color-status-unverified-on-container); }
-.range-chip--unverified .range-status__icon, .range-chip--corrected .range-status__icon { color: var(--color-status-unverified); }
+.range-chip--unverified, .range-chip--corrected, .range-chip--typed { background: var(--color-status-unverified-container); color: var(--color-status-unverified-on-container); }
+.range-chip--unverified .range-status__icon, .range-chip--corrected .range-status__icon, .range-chip--typed .range-status__icon { color: var(--color-status-unverified); }
 .range-chip--sourceDeleted { background: var(--color-status-source-deleted-container); color: var(--color-status-source-deleted-on-container); }
 .range-chip--sourceDeleted .range-status__icon { color: var(--color-status-source-deleted); }
 @media (forced-colors: active) { .range-status, .range-chip { color: CanvasText; background: transparent; border: 1px solid CanvasText; } .range-status .range-status__icon, .range-chip .range-status__icon { color: CanvasText; } }

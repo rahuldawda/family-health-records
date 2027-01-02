@@ -18,6 +18,8 @@ export interface DetailCard {
   rangeText: string | null;
   /** STORY-114: corrected after it was in the chart. */
   corrected?: boolean;
+  /** STORY-127: a person added it; the app did not read it. */
+  typed?: boolean;
   /** "Correct LDL cholesterol, 142 mg/dL, 14 Jun 2026". */
   correctLabel?: string;
 }
@@ -51,9 +53,10 @@ function Card({ c, calm, online, onSee, onCorrect }: { c: DetailCard; calm: bool
           {c.reported.printedRange ? <><br />{wholeUnits(t('trends.details.printed', { range: c.reported.printedRange }))}</> : null}
         </p>
       ) : null}
-      {!p.verified || c.corrected ? (
+      {!p.verified || c.corrected || c.typed ? (
         <p className="trend-chips">
           {!p.verified ? <span data-testid={`trend-detail-unverified-${p.id}`}><StatusChip kind="unverified" size={size} testId={`trend-detail-status-${p.id}`} /></span> : null}
+          {c.typed ? <StatusChip kind="typed" size={size} testId={`trend-detail-status-${p.id}`} /> : null}
           {c.corrected ? <StatusChip kind="corrected" size={size} testId={`trend-detail-status-${p.id}`} /> : null}
         </p>
       ) : null}

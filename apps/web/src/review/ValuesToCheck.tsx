@@ -16,6 +16,8 @@ export interface ValuesToCheckProps {
   forName: string;
   canAnswer: boolean; online: boolean; calm: boolean;
   onBack: () => void; onDone: () => void; onSeeTrends: () => void; footer: ReactNode;
+  /** STORY-127: the page that checks a whole report; without it (a viewer) a report opens at its first value. */
+  onOpenReport?: (documentId: string) => void;
 }
 
 /** VR-1 Values to check: the chosen person's waiting values, by report; Start or Carry on opens the first value still waiting. */
@@ -29,7 +31,8 @@ export function ValuesToCheck(p: ValuesToCheckProps) {
   const done = s.status === 'ready' && q.counts.waiting === 0;
   const skipped = s.skipped.length;
   const kind = done ? doneKind(s) : null;
-  const start = p.canAnswer ? <button type="button" className="btn btn-primary review-start" data-testid="review-start" onClick={() => p.store.start()}>{checkedAny ? t('review.carryOn') : t('review.start')}</button>
+  const open = (id: string) => { if (p.onOpenReport) p.onOpenReport(id); else p.store.start(id); };
+  const start = p.canAnswer ? <button type="button" className="btn btn-primary review-start" data-testid="review-start" onClick={() => { const first = q.reports.find((r) => r.waiting > 0); if (p.onOpenReport && first) p.onOpenReport(first.documentId); else p.store.start(); }}>{checkedAny ? t('review.carryOn') : t('review.start')}</button>
     : <div className="review-readonly-row"><span aria-hidden="true">{t('common.iconInfo')}</span><p className="note review-readonly" data-testid="review-readonly">{t('review.onlyThese', { name: p.forName })}</p></div>;
   return (
     <div className="page review review-list" ref={ref}>
@@ -58,14 +61,14 @@ export function ValuesToCheck(p: ValuesToCheckProps) {
               <thead><tr><th scope="col">{t('review.listReport')}</th><th scope="col">{t('review.listChecked')}</th></tr></thead>
               <tbody>
                 {q.reports.map((r) => (
-                  <tr key={r.documentId}><td><a href="/values-to-check" className="link review-row" data-testid={`review-report-${r.documentId}`} onClick={(e) => { e.preventDefault(); p.store.start(r.documentId); }}>{reportTitle(t, r.date)}<span className="review-sr">{checkedLine(t, r)}</span></a></td><td aria-hidden="true">{checkedLine(t, r)}</td></tr>
+                  <tr key={r.documentId}><td><a href="/values-to-check" className="link review-row" data-testid={`review-report-${r.documentId}`} onClick={(e) => { e.preventDefault(); open(r.documentId); }}>{reportTitle(t, r.date)}<span className="review-sr">{checkedLine(t, r)}</span></a></td><td aria-hidden="true">{checkedLine(t, r)}</td></tr>
                 ))}
               </tbody>
             </table>
           ) : (
             <ul className="rows review-rows" data-testid="review-list" aria-label={t('review.list')}>
               {q.reports.map((r) => (
-                <li key={r.documentId}><a href="/values-to-check" className="row review-row" data-testid={`review-report-${r.documentId}`} onClick={(e) => { e.preventDefault(); p.store.start(r.documentId); }}><span>{reportTitle(t, r.date)}<br /><span className="note">{checkedLine(t, r)}</span></span><RowChevron /></a></li>
+                <li key={r.documentId}><a href="/values-to-check" className="row review-row" data-testid={`review-report-${r.documentId}`} onClick={(e) => { e.preventDefault(); open(r.documentId); }}><span>{reportTitle(t, r.date)}<br /><span className="note">{checkedLine(t, r)}</span></span><RowChevron /></a></li>
               ))}
             </ul>
           )}

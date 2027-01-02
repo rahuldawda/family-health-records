@@ -2,11 +2,12 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { flushSync } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import {
-  REASON_CODES, REASON_COUNT_FROM, REASON_MAX, allowedUnits, cleanTyped, afterCorrection, createCorrection, isTextResult, keepSign, wordForm, markerName, shownStatus, reasonLength, testOptions,
-  type CorrectionState, type CorrectionStore, type CorrectionValue, type ValueSign,
+  OWN_NAME_MAX, REASON_CODES, REASON_COUNT_FROM, REASON_MAX, allowedUnits, cleanTyped, afterCorrection, createCorrection, isTextResult, keepSign, wordForm, markerName, shownStatus, reasonLength, testOptions,
+  type CorrectionState, type CorrectionStore, type CorrectionValue, type FieldIssues, type OwnTestFields, type ValueSign,
 } from '@fhr/core';
 import { DisclaimerFooter } from '../DisclaimerFooter.tsx';
 import { RadioRows } from '../RadioRows.tsx';
+import { ReadingFields, TextField, useFieldWords } from '../review/PaperFields.tsx';
 import { HiddenLine } from '../review/HiddenLine.tsx';
 import { RangeStatus, StatusChip } from '../RangeStatus.tsx';
 import { createPictures, type Pictures } from '../review/pictures.ts';
@@ -86,6 +87,7 @@ export function ValueStep({ state, store, value, online, calm, corrected, person
         <p className="value-chips">
           {status ? <RangeStatus state={status} size={size} testId="value-status" /> : null}
           {value.status === 'auto_accepted' ? <StatusChip kind="unverified" size={size} testId="value-chip" /> : null}
+          {value.origin === 'manual' ? <StatusChip kind="typed" size={size} testId="value-chip" /> : null}
           {corrected || state.saved > 0 ? <StatusChip kind="corrected" size={size} testId="value-chip" /> : null}
           {value.noReport ? <StatusChip kind="sourceDeleted" size={size} testId="value-chip" /> : null}
         </p>
@@ -108,7 +110,7 @@ export function EditStep({ state, store, value, personName, online, picture }: S
   const { t } = useTranslation();
   const f = state.fields;
   const units = allowedUnits(f.markerCode);
-  const test = f.markerCode ? markerName(f.markerCode) : value.rawText;
+  const test = f.markerCode ? markerName(f.markerCode) : testOf(value);
   const issue = state.fieldIssue;
   const input = useRef<HTMLInputElement>(null);
   // a stored word opens letters; a stored number opens the number pad until a word is asked for
@@ -161,6 +163,32 @@ export function EditStep({ state, store, value, personName, online, picture }: S
   );
 }
 
+const NO_ISSUES: FieldIssues = {};
+/** STORY-127: the same step for a test that is not in the list: its name, value, unit and range as the paper prints them. */
+export function OwnEditStep({ state, store, value, personName, online, picture, own }: StepProps & { picture: React.ReactNode; own: OwnTestFields }) {
+  const { t } = useTranslation();
+  const { nothing, ...issues } = state.ownIssues ?? {};
+  const form = { use: 'own' as const, markerCode: null, ...own };
+  const words = useFieldWords(form, Object.keys(issues).length > 0 ? issues : NO_ISSUES);
+  const now = saidValue(value.valueOriginal ?? '', value.unitOriginal ?? '', usePointWords());
+  return (
+    <>
+      <Title id="correct-title">{t('changes.correctThis')}</Title>
+      <p className="note" data-testid="correct-about">{t('changes.about', { test: testOf(value), report: reportOf(t, value), name: personName })}</p>
+      {value.noReport ? null : picture}
+      <p data-testid="correct-now"><Spoken spoken={now.signed ? tidy(t('changes.appHas', now.said)) : null}>{t('changes.appHas', now.shown)}</Spoken><br />{rangeLine(t, value)}</p>
+      <Problem state={state} value={value} />
+      {nothing ? <p role="alert" data-sheet-message className="error-text" data-testid="correct-own-nothing">{t('changes.nothingChanged')}</p> : null}
+      <TextField id="correct-own-name" label={t('checkAll.form.name')} value={own.name} max={OWN_NAME_MAX} error={words.name} onChange={(name) => store.setOwn({ name })} />
+      <ReadingFields id="correct-own" form={form} issues={issues} set={({ value: typed, unit, range }) => store.setOwn({ ...(typed === undefined ? {} : { value: typed }), ...(unit === undefined ? {} : { unit }), ...(range === undefined ? {} : { range }) })} />
+      <button type="button" className="btn btn-outlined" data-testid="correct-test" onClick={() => store.openTests()}>{t('checkAll.form.choose')}</button>
+      <button type="button" className="btn btn-primary" data-testid="correct-next" aria-disabled={online ? undefined : 'true'} onClick={() => { if (online) store.next(); }}>{t('changes.next')}</button>
+      {online ? null : <p className="note">{t('changes.offline')}</p>}
+      <button type="button" className="btn btn-text" data-testid="correct-cancel" onClick={() => store.back()}>{t('common.cancel')}</button>
+    </>
+  );
+}
+
 function TestStep({ store }: { store: CorrectionStore }) {
   const { t } = useTranslation();
   const [query, setQuery] = useState('');
@@ -174,6 +202,7 @@ function TestStep({ store }: { store: CorrectionStore }) {
       <ul className="value-tests">
         {list.map((o) => <li key={o.code}><button type="button" className="btn btn-outlined" data-testid={`correct-test-option-${o.code}`} onClick={() => store.chooseTest(o.code)}>{o.name}</button></li>)}
       </ul>
+      <button type="button" className="btn btn-outlined" data-testid="correct-test-keep" onClick={() => store.editOwn()}>{t('checkAll.form.keep')}</button>
       <button type="button" className="btn btn-text" data-testid="correct-test-back" onClick={() => store.back()}>{t('common.back')}</button>
     </>
   );
@@ -184,7 +213,8 @@ export function WhyStep({ state, store, value, personName, online }: StepProps) 
   const f = state.fields;
   const point = usePointWords();
   const was = saidValue(value.valueOriginal ?? '', value.unitOriginal ?? '', point);
-  const after = afterCorrection({ markerCode: value.markerCode, value: value.valueOriginal ?? '', unit: value.unitOriginal ?? '' }, f);
+  const own = state.own ?? null;
+  const after = own ? { value: own.value.trim(), unit: own.unit.trim() } : afterCorrection({ markerCode: value.markerCode, value: value.valueOriginal ?? '', unit: value.unitOriginal ?? '' }, f);
   const next = saidValue(after.value, after.unit, point);
   const line = (x: { value: string; unit: string }) => [x.value, x.unit].filter(Boolean).join(' ');
   const from = line(was.shown);
@@ -203,7 +233,8 @@ export function WhyStep({ state, store, value, personName, online }: StepProps) 
       <p className="note" data-testid="reason-what"><Spoken spoken={was.signed ? tidy(t('changes.what', { ...what, ...was.said })) : null}>{tidy(t('changes.what', { ...what, ...was.shown }))}</Spoken></p>
       <div data-testid="reason-effect">
         {from !== to ? <p><Spoken spoken={was.signed || next.signed ? t('changes.fromTo', { from: line(was.said), to: line(next.said) }) : null}>{t('changes.fromTo', { from, to })}</Spoken></p> : null}
-        {f.markerCode && f.markerCode !== value.markerCode ? <p>{t('changes.fromToTest', { from: testOf(value), to: markerName(f.markerCode) })}</p> : null}
+        {own ? (own.name.trim() !== testOf(value) ? <p>{t('changes.fromToTest', { from: testOf(value), to: own.name.trim() })}</p> : null)
+          : f.markerCode && f.markerCode !== value.markerCode ? <p>{t('changes.fromToTest', { from: testOf(value), to: markerName(f.markerCode) })}</p> : null}
         <p data-testid="reason-kept">{t('changes.keptNote')}</p>
       </div>
       {issue?.kind === 'missing' ? <p role="alert" className="error-text" data-testid="reason-error" data-sheet-message>{t('changes.reasonMissing')}</p> : null}
@@ -322,7 +353,7 @@ export function ValueSheet(p: ValueSheetProps) {
           ) : null}
           {state.status === 'ready' && props ? (
             state.step === 'value' ? <ValueStep {...props} corrected={p.corrected} picture={picture} rowHidden={rowHidden} />
-              : state.step === 'edit' ? <EditStep {...props} picture={picture} />
+              : state.step === 'edit' ? (state.own ? <OwnEditStep {...props} own={state.own} picture={picture} /> : <EditStep {...props} picture={picture} />)
                 : state.step === 'test' ? <TestStep store={store} />
                   : <WhyStep {...props} />
           ) : null}

@@ -9,10 +9,15 @@ export interface Counts { waiting: number; checked: number; reports: number; unr
 export interface Queue { reports: ReportRow[]; items: ReviewValue[]; counts: Counts }
 export interface QueueOptions { personId: string; today?: string }
 
-/** A value whose test or number could not be read: no dictionary test, or no value as printed. It is typed in (VR-4). */
-export function isUnreadable(v: ReviewValue): boolean {
+/** A value that cannot be agreed with as it stands: its test is not in the list, or nothing was read as its number. It is filled in on the form (VR-4), never ticked as it is. */
+export function needsForm(v: ReviewValue): boolean {
   if (!v.markerCode || !entryOf(v.markerCode)) return true;
   return v.valueOriginal === null || v.valueOriginal.trim() === '';
+}
+/** A row the app could not read: no number, or no name at all. A name that was read and is not in the list is a new test, not an unreadable row (STORY-127). */
+export function isUnreadable(v: ReviewValue): boolean {
+  if (!needsForm(v)) return false;
+  return (v.valueOriginal ?? '').trim() === '' || (v.printedName ?? v.ownTestName ?? '').trim() === '';
 }
 
 const cmpDocs = (a: ReviewDoc, b: ReviewDoc): number => {
@@ -21,7 +26,8 @@ const cmpDocs = (a: ReviewDoc, b: ReviewDoc): number => {
   return a.id < b.id ? 1 : a.id > b.id ? -1 : 0;
 };
 const num = (n: number | undefined | null): number => (typeof n === 'number' && Number.isFinite(n) ? n : Number.POSITIVE_INFINITY);
-const cmpValues = (a: ReviewValue, b: ReviewValue): number => {
+/** The order of the paper: page by page, top to bottom, left to right. */
+export const cmpValues = (a: ReviewValue, b: ReviewValue): number => {
   const pa = num(a.pageNo); const pb = num(b.pageNo);
   if (pa !== pb) return pa < pb ? -1 : 1;
   const ya = num(a.bbox?.[1]); const yb = num(b.bbox?.[1]);

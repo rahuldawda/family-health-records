@@ -1,0 +1,103 @@
+import { memo, useEffect, useRef, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import { asksSample, paperForm, type Doubt, type ReviewValue, type RowForm } from '@fhr/core';
+import type { CheckLayout } from './layout.ts';
+import { StripPicture } from './StripPicture.tsx';
+import type { StripState } from './useStrips.ts';
+import { doubtWords, shownRow } from './words.ts';
+
+export interface RowActions {
+  tick: (id: string, on: boolean) => void; fix: (id: string) => void; page: (id: string) => void; retry: () => void; undo: (id: string) => void;
+  /** The row was fully on the screen, or had the focus, with its picture there. */
+  seen: (id: string) => void;
+}
+export interface CheckRowProps {
+  value: ReviewValue; group: 'closely' | 'newTests' | 'clear'; doubt?: Doubt;
+  /** The paper does not say here whether this is of blood or of urine: the person is asked, until the name says it. */
+  askSample?: boolean;
+  /** False: there is nothing to agree with until the form was filled in. */
+  tick: boolean;
+  form: RowForm | undefined; ticked: boolean; gone: boolean; locked: boolean;
+  strip: StripState | undefined; width: number; layout: CheckLayout;
+  /** The first row of a stacked group says what is what. */
+  labels: boolean;
+  /** How much of the window's foot the bars cover. */
+  foot: number;
+  act: RowActions;
+}
+
+/** Tells once when the whole row was on the screen above the save bar; for a row taller than the window, when both its ends were. It looks again when the picture comes. */
+function useSeen(id: string, ready: boolean, foot: number, seen: (id: string) => void) {
+  const ref = useRef<HTMLLIElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !ready || typeof IntersectionObserver === 'undefined') return;
+    let top = false; let bottom = false;
+    const watch = new IntersectionObserver((list) => {
+      for (const e of list) {
+        const window_ = e.rootBounds;
+        if (!e.isIntersecting || !window_) continue;
+        const tall = e.boundingClientRect.height > window_.height;
+        if (e.boundingClientRect.top >= window_.top - 1) top = true;
+        if (e.boundingClientRect.bottom <= window_.bottom + 1) bottom = true;
+        if (e.intersectionRatio >= 0.98 || (tall && top && bottom)) { watch.disconnect(); seen(id); return; }
+      }
+    }, { rootMargin: `0px 0px ${-foot}px 0px`, threshold: [0, 0.1, 0.25, 0.5, 0.75, 0.9, 0.98, 1] });
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, [id, ready, foot, seen]);
+  return ref;
+}
+
+/** One row: what to check (only when in doubt), the paper, what the app read, "Same" and "Fix". It says nothing of its own about the result. */
+export const CheckRow = memo(function CheckRow(p: CheckRowProps) {
+  const { t } = useTranslation();
+  const { value: v, act } = p;
+  const id = v.id;
+  const ready = p.strip !== undefined && p.strip !== 'failed';
+  const ref = useSeen(id, ready, p.foot, act.seen);
+  const s = shownRow(t, v, p.form);
+  const off = p.form?.kind === 'notResult';
+  const changed = p.form !== undefined && !off && p.form.kind !== 'same';
+  const keep = p.group === 'newTests' && !changed;
+  const ask = p.askSample === true && !off && asksSample(v, paperForm(v, p.form));
+  const reading = [s.value, s.unit].filter(Boolean).join(' ');
+  const can = p.tick || changed;
+  const tickWord = keep ? t('checkAll.keepName') : t('checkAll.same');
+  const fixWord = keep ? t('checkAll.chooseTest') : t('checkAll.fix');
+  const label = (word: string): ReactNode => (p.labels && !p.layout.columns ? <p className="check-label">{word}</p> : null);
+  return (
+    <li ref={ref} className={p.ticked ? 'check-item check-item--on' : 'check-item'} data-testid={`check-row-${id}`} onFocus={() => { if (ready) act.seen(id); }}>
+      {p.doubt ? <p className="check-doubt" data-testid={`check-doubt-${id}`}><span aria-hidden="true">{t('common.iconInfo')}</span><span>{doubtWords(t, p.doubt, v)}</span></p> : null}
+      {ask ? <p className="check-doubt" data-testid={`check-sample-${id}`}><span aria-hidden="true">{t('common.iconInfo')}</span><span>{t('checkAll.askSample')}</span></p> : null}
+      <div className="check-paper">
+        {label(t('checkAll.onPaper'))}
+        <StripPicture id={id} state={p.strip} alt={t('review.crop.alt', { text: v.rawText })} width={p.width} rem={p.layout.rem} calm={p.layout.calm} stacked={!p.layout.columns} onOpen={act.page} onRetry={act.retry} />
+      </div>
+      <div className="check-read" lang="en">
+        {label(t('checkAll.appRead'))}
+        {off ? null : (
+          <>
+            <p className="check-name" data-testid={`check-name-${id}`}>{s.name}</p>
+            <p className="check-line"><span className="check-value" data-testid={`check-value-${id}`}><b className="check-number">{s.value}</b>{s.unit ? <b className="check-unit">{` ${s.unit}`}</b> : null}</span>{s.range ? <span className="check-range" data-testid={`check-range-${id}`}>{s.range}</span> : null}</p>
+            {s.mark ? <p className="check-mark" data-testid={`check-mark-${id}`}>{t('checkAll.paperMarks', { word: s.mark === 'high' ? t('status.high') : t('status.low') })}</p> : null}
+            {changed ? <p className="check-mark" data-testid={`check-changed-${id}`}>{t('checkAll.youChanged')}</p> : null}
+          </>
+        )}
+      </div>
+      {p.gone ? <p className="check-answer" role="status" data-testid={`check-gone-${id}`}>{t('checkAll.gone')}</p> : off ? (
+        <p className="check-answer check-answer--off" data-testid={`check-off-${id}`}><span>{t('checkAll.marked')}</span> <button type="button" className="btn btn-text check-btn" data-testid={`check-undo-${id}`} aria-disabled={p.locked || undefined} onClick={() => act.undo(id)}>{t('common.undo')}</button></p>
+      ) : (
+        <div className="check-answer">
+          {can ? (
+            <label className={p.ticked ? 'check-tick check-tick--on' : 'check-tick'}>
+              <input type="checkbox" autoComplete="off" data-testid={`check-tick-${id}`} checked={p.ticked} aria-disabled={p.locked || undefined} aria-label={[tickWord, s.name, reading].join(', ')} onChange={(e) => act.tick(id, e.target.checked)} />
+              <span aria-hidden="true">{tickWord}</span>
+            </label>
+          ) : null}
+          <button type="button" className="btn btn-outlined check-btn" data-testid={`check-fix-${id}`} aria-disabled={p.locked || undefined} aria-label={[fixWord, s.name].join(', ')} onClick={() => { if (!p.locked) act.fix(id); }}>{fixWord}</button>
+        </div>
+      )}
+    </li>
+  );
+});

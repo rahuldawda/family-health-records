@@ -67,6 +67,8 @@ export interface TrendChartProps {
   onSee?: (pointId: string) => void;
   /** STORY-114: the values that were corrected. */
   corrected?: ReadonlySet<string>;
+  /** STORY-127: the values that were typed in by hand. */
+  typed?: ReadonlySet<string>;
   /** STORY-114: "Correct" on each row of the list, with its spoken name. Only for a person who may correct. */
   onCorrect?: (pointId: string) => void;
   correctLabel?: (pointId: string) => string;
@@ -285,9 +287,10 @@ export function TrendChart(p: TrendChartProps) {
                       </td>
                       <td data-label={t('trends.table.unit')}>{wholeUnits(pt.unit)}</td>
                       <td className="trend-cell-may-be-empty" data-label={t('trends.table.status')}>
-                        {!isSigned(pt) && pt.unread && !pt.sourceDeleted && pt.verified && !p.corrected?.has(pt.id) ? null : <div className="trend-statuses">
+                        {!isSigned(pt) && pt.unread && !pt.sourceDeleted && pt.verified && !p.corrected?.has(pt.id) && !p.typed?.has(pt.id) ? null : <div className="trend-statuses">
                           <RangeStatus none={!isSigned(pt) && !!pt.unread} state={pt.status} size={calm ? 'calm' : 'standard'} testId={`trend-table-status-${pt.id}`} sourceDeleted={pt.sourceDeleted} deletedIds={{ chip: `trend-table-source-${pt.id}-chip-sourceDeleted` }} />
                           {!pt.verified ? <StatusChip kind="unverified" size={calm ? 'calm' : 'standard'} testId={`trend-table-status-${pt.id}`} /> : null}
+                          {p.typed?.has(pt.id) ? <StatusChip kind="typed" size={calm ? 'calm' : 'standard'} testId={`trend-table-status-${pt.id}`} /> : null}
                           {p.corrected?.has(pt.id) ? <StatusChip kind="corrected" size={calm ? 'calm' : 'standard'} testId={`trend-table-status-${pt.id}`} /> : null}
                         </div>}
                       </td>

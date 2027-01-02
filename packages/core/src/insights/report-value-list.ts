@@ -2,7 +2,7 @@
 // Health data lives only in the state while a screen shows it; nothing here stores or logs.
 import { boxFromStored } from '../extraction/crop.ts';
 import { readAgain, type Wait } from '../corrections/marks.ts';
-import { getMarker } from '../markers/index.ts';
+import { nameOfRow } from '../review/own-test.ts';
 import type { ReviewValue } from '../review/types.ts';
 import { shownStatus, shownValue } from './printed-status.ts';
 import type { RangeLineRow } from './range-line.ts';
@@ -14,7 +14,7 @@ export interface ListedValue {
   id: string;
   /** The dictionary's code of the test, where it has one: which group it stands in (STORY-133). */
   code?: string;
-  /** The dictionary's name, else what the paper printed. */
+  /** The dictionary's name, else the own test's (STORY-125), else what the paper printed. */
   name: string;
   /** As printed; a sign and its number are kept on one line. */
   value: string;
@@ -28,6 +28,8 @@ export interface ListedValue {
   unverified: boolean;
   /** Still to check. */
   waiting: boolean;
+  /** STORY-125: a person typed it in, the app did not read it: "Typed by hand", also after a correction. */
+  typed?: true;
   pageNo: number | null;
   /** The row on that page, in fractions of it. */
   box: { x: number; y: number; w: number; h: number } | null;
@@ -38,11 +40,11 @@ function listed(v: ReviewValue): ListedValue {
   const unit = v.unitOriginal ?? v.unitNormalised ?? '';
   const b = boxFromStored(v.bbox);
   return {
-    id: v.id, ...(v.markerCode ? { code: v.markerCode } : {}), name: (v.markerCode ? getMarker(v.markerCode)?.name : undefined) ?? v.rawText, value: shownValue(v.valueOriginal ?? ''), unit,
+    id: v.id, ...(v.markerCode ? { code: v.markerCode } : {}), name: nameOfRow(v), value: shownValue(v.valueOriginal ?? ''), unit,
     range: v.refLow !== null && v.refHigh !== null ? { kind: 'between', low: v.refLow, high: v.refHigh, unit } : v.refRangeText ? { kind: 'text', text: v.refRangeText } : null,
     state: waiting ? null : shownStatus({ flag: v.flag, valueOriginal: v.valueOriginal, refLow: v.refLow, refHigh: v.refHigh, refText: v.refRangeText, unit: v.unitOriginal }),
     limits: { low: v.refLow, high: v.refHigh, refText: v.refRangeText },
-    unverified: v.status === 'auto_accepted', waiting, pageNo: v.pageNo, box: b ? { x: b[0], y: b[1], w: b[2] - b[0], h: b[3] - b[1] } : null,
+    ...(v.origin === 'manual' ? { typed: true as const } : {}), unverified: v.status === 'auto_accepted', waiting, pageNo: v.pageNo, box: b ? { x: b[0], y: b[1], w: b[2] - b[0], h: b[3] - b[1] } : null,
   };
 }
 

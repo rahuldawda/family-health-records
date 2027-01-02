@@ -30,7 +30,7 @@ function Row({ e, calm, row }: { e: TestEntry; calm: boolean; row: ChartRow | un
   const spoken = isSigned(e.latest) ? spokenSigned(e.latestText, words, unitWords(e.unit)) : null;
   return (
     <>
-      <span className="trends-row-name">{wholeUnits(markerName(e.code))}</span>
+      <span className="trends-row-name">{wholeUnits(e.name)}</span>
       <span className="trends-row-latest" data-testid={`trends-row-latest-${e.code}`}><Spoken spoken={spoken}>{wholeUnits(t('trends.row.latest', { value: e.latestText, unit: e.unit }))}</Spoken></span>
       <span className="trends-row-status">
         {e.verified
