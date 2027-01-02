@@ -1,13 +1,14 @@
 #!/usr/bin/env node
 // Amendment for STORY-132: the new look (owner, 1 Jan 2027; docs/design/look/components.md). Left unapplied; the team lead applies it with the code of STORY-132, AFTER amend-s129-regular-sizes and amend-s130-range-bar.
 // CHANGED ASSERTIONS, so the qa-lead has to agree. What changes, and where it is checked now:
-//   1. The cards of Standard Home are a list. The tests of the card run on Calm Home, which still draws it; the list is in apps/mobile/test/STORY-132.look.test.tsx.
+//   1. The cards of Standard Home are a list. The tests of the card run on Calm Home, which still draws it; the list is in apps/mobile/test/STORY-132.look.test.tsx,
+//      and its states (loading, error, offline, empty, waiting, source deleted) and what TalkBack is told are in STORY-132.home-states.test.tsx.
 //   2. Four colours (Green, Wine, Blue, Graphite) in place of Cool and Warm; a stored Cool or Warm reads as Green. Every pair keeps 4.5 to 1 (words) and 3 to 1 (lines). Status containers ask 4.5 instead of 8.5, and only High and Low
-//      have a colour, so only those two are told apart by sight of colour; the others are words without one.
+//      have a colour, so only those two are told apart by sight of colour; the others are words without one. Calm has the same marks (OD-068, STORY-132.calm-look), so the pill with an icon is only Doctor Mode's now.
 //   3. Buttons, rows and groups of Standard: no outlines, no boxes, the title 24 on 28. Calm keeps its own, and the tests of its shapes now run in Calm.
 //   4. "More" and the floating "Add a report" are gone from Standard: "Add" and "Family" are in the bottom bar, Settings and Activity behind the name on Home.
 //   5. What a person sees is shorter in some places; what TalkBack says is not: "Showing: <name>", "2 results", "Edit card" are still spoken.
-//   6. The emergency card: the blood group is drawn large in the card, the date stands under it, and a notice (offline, not saved) is read before it.
+//   6. The emergency card: the blood group is drawn large in the card, its letters never get smaller when the text gets larger (STORY-132.look), and the date stands at the end, or at the top of a saved copy.
 // The web files of the same stories belong to the web pages (STORY-133) and are not in here.
 //
 //   node docs/testing/s5-protected-amendments/amend-s132-new-look.mjs --check [--root <dir>]
@@ -109,7 +110,6 @@ describe('STORY-103 colour sets', () => {
   ]],
   ['apps/mobile/test/STORY-026.signed-results.test.tsx', [
     ["expect(at(html, 'trends-row-latest-LDL_C')).toContain('<50 mg/dL');", "expect(at(html, 'trends-row-latest-LDL_C')).toContain('<50');\n    expect(at(html, 'trends-row-LDL_C')).toContain('mg/dL');", 1],
-    ["expect(at(html, 'trends-row-count-LDL_C')).toContain('2 results');", "expect(byId(html, 'trends-row-LDL_C')!.attrs['aria-label']).toContain('2 results'); // spoken; drawn as a small chart", 1],
     ['({ view: content(rows), onOpenCard: noop } as', "({ view: content(rows), onOpenCard: noop, look: 'calm' } as", 1],
   ]],
   ['apps/mobile/test/STORY-028.out-none-waiting.test.tsx', [
@@ -117,9 +117,13 @@ describe('STORY-103 colour sets', () => {
   ]],
   ['apps/mobile/test/STORY-028.summary-a11y.test.tsx', [
     ['<SummaryRegion {...(p as', '<SummaryRegion look="calm" {...(p as', 1],
+    // the mark of High and Low is a drawing now (react-native-svg, whose double keeps no native props); that TalkBack skips everything inside the card is the test "inside the card the content is hidden from TalkBack by a wrapper"
+    ["    for (const id of ['summary-status-LDL_C-icon-arrow_upward', 'summary-change-LDL_C-icon-trending_down']) {\n", "    expect(h.indexOf('summary-status-LDL_C-icon-arrow_upward')).toBeGreaterThan(h.indexOf('data-testid=\"summary-card-LDL_C\"'));\n    for (const id of ['summary-change-LDL_C-icon-trending_down']) {\n", 1],
   ]],
   ['apps/mobile/test/STORY-028.summary-slot.test.tsx', [
     ['<SummaryRegion {...(p as', '<SummaryRegion look="calm" {...(p as', 1], // the card: Calm; the list of Standard is in STORY-132.look
+    ['High has arrow_upward and "High", Low has arrow_downward and "Low", in range has check_circle and "In range"', 'High has a triangle up and "High", Low a triangle down and "Low", and "In range" is its word alone', 1],
+    ["    expect(idsOf(h)).toContain('summary-status-GLU_FASTING-icon-check_circle');\n", "    expect(text(byId(h, 'summary-status-GLU_FASTING-word'))).toBe('In range');\n", 1],
     ['summary-value uses type.value (22, weight 700) in Standard', 'summary-value uses type.value (24) in Standard', 1],
     ["render({ view }), 'summary-value-K'", "render({ view, look: 'standard' }), 'summary-value-K'", 2],
     ['      for (const k of TEXTS) {\n', "      for (const k of look === 'calm' ? TEXTS : ['name', 'value', 'unit']) {\n", 1],
@@ -136,47 +140,40 @@ describe('STORY-103 colour sets', () => {
     ["import { size, type as typeStd, typeCalm } from '@fhr/ui';", "import { size, typeLook } from '@fhr/ui';", 1],
     ['in the given order, each 56 or more high, a button', 'in the given order, each 48 or more high, a button', 1],
     ['toBeGreaterThanOrEqual(56)', 'toBeGreaterThanOrEqual(48)', 1],
-    ['the order top to bottom: name, age, "Last updated <date>", blood group, allergies, conditions, medicines, contact, the disclaimer;', 'the order top to bottom: name, age, blood group, allergies, contact (on the card), conditions, medicines, "Updated <date>", the disclaimer;', 1],
+    ['the order top to bottom: name, age, "Updated <date>", blood group, allergies, conditions, medicines, contact, the disclaimer;', 'the order top to bottom: name, age, blood group, allergies, contact (on the card), conditions, medicines, "Updated <date>", the disclaimer;', 1],
     ["['ec-title', 'ec-last-updated', 'ec-blood-group', 'ec-allergies', 'ec-conditions', 'ec-medicines', 'ec-contact'].map(at)", "['ec-title', 'ec-blood-group', 'ec-allergies', 'ec-contact', 'ec-conditions', 'ec-medicines', 'ec-last-updated'].map(at)", 1],
     ["toBe(fmt(cat.lastUpdated!, { date: i18n.formatDate('2026-12-19T08:30:00.000Z') }));", "toBe(`Updated ${i18n.formatDate('2026-12-19T08:30:00.000Z')}`);", 1],
     ["expect(at('ec-contact')).toBeLessThan(by(html, 'disclaimer-footer')!.at);", "expect(at('ec-last-updated')).toBeLessThan(by(html, 'disclaimer-footer')!.at);", 1],
-    ['the blood group is type.value (Standard 36, Calm 44) and never scaled down', 'at 200% text the card has its long form: the blood group beside the name and, with every other entry, in words (the large letters at normal text: STORY-132.look)', 1],
+    ['the blood group is type.value (Standard 36, Calm 44) and never scaled down', 'at 200% text the letters are as large as at normal text or larger, with the words under them (every text size and both forms of the card: STORY-132.look)', 1],
     ["const value = (html: string) => elements(html).find((e) => e.kind === 'Text' && e.text === 'O+')!;", "const value = (html: string) => elements(html).find((e) => e.kind === 'Text' && e.text === 'O')!;", 1],
-    ['expect(Number(value(view()).props.style.fontSize)).toBe(typeStd.value.size); expect(Number(value(view({ look: \'calm\' })).props.style.fontSize)).toBe(typeCalm.value.size);', "expect(Number(value(view()).props.style.fontSize)).toBe(typeLook.bloodTiny.size); expect(Number(value(view({ look: 'calm' })).props.style.fontSize)).toBe(typeLook.bloodTiny.size); expect(by(view({ look: 'calm' }), 'ec-blood-group')!.text).toContain('O positive'); expect(by(view(), 'ec-blood-group')!.text).toContain('O positive');", 1],
-    ["expect(by(view({ canEdit: true }), 'ec-edit')!.text).toBe(cat.edit);", "expect(by(view({ canEdit: true }), 'ec-edit')!.props.accessibilityLabel).toBe(cat.edit);", 1],
-    ['and the banner is in the reading order after the date', 'and the banner is read before the card', 1],
-    ["expect(by(html, 'ec-offline-saved')!.at).toBeGreaterThan(by(html, 'ec-last-updated')!.at);", "expect(by(html, 'ec-offline-saved')!.at).toBeLessThan(by(html, 'ec-last-updated')!.at);", 1],
-    ["expect(by(html, 'ec-last-updated')!.text).toContain('19 Dec 2026'); expect(by(html, 'ec-blood-group')!.text).toContain('O+'); expect(by(view(), 'ec-offline-saved'))", "expect(by(html, 'ec-last-updated')!.text).toContain('19 Dec 2026'); expect(by(html, 'ec-blood-group')!.text).toContain('O positive'); expect(by(view(), 'ec-offline-saved'))", 1],
+    ['expect(Number(value(view()).props.style.fontSize)).toBe(typeStd.value.size); expect(Number(value(view({ look: \'calm\' })).props.style.fontSize)).toBe(typeCalm.value.size);', "expect(Number(value(view()).props.style.fontSize)).toBeGreaterThanOrEqual(typeLook.bloodPhone.size); expect(Number(value(view({ look: 'calm' })).props.style.fontSize)).toBeGreaterThanOrEqual(typeLook.bloodPhone.size); expect(pageText(view({ look: 'calm' }))).toContain('O positive'); expect(by(view(), 'ec-blood-group')!.props.accessibilityLabel).toBe('Blood group: O positive');", 1],
+    ["expect(by(view({ canEdit: true }), 'ec-edit')!.text).toContain(cat.editShort!);", "expect(by(view({ canEdit: true }), 'ec-edit')!.text).toBe('');", 1], // a pencil at the top right; TalkBack hears "Edit card"
+    ["expect(by(html, 'ec-last-updated')!.text).toContain('19 Dec 2026'); expect(by(html, 'ec-blood-group')!.text).toContain('O+'); expect(by(view(), 'ec-offline-saved'))", "expect(by(html, 'ec-last-updated')!.text).toContain('19 Dec 2026'); expect(by(html, 'ec-blood-group')!.props.accessibilityLabel).toBe('Blood group: O positive'); expect(by(view(), 'ec-offline-saved'))", 1],
     ['with the message and Try again under "Last updated"', 'with the message and Try again above it', 1],
-    ["expect(by(html, 'ec-copy-failed')!.at).toBeGreaterThan(by(html, 'ec-last-updated')!.at); expect(by(html, 'ec-blood-group')!.text).toContain('O+');", "expect(by(html, 'ec-copy-failed')!.at).toBeLessThan(by(html, 'ec-blood-group')!.at); expect(by(html, 'ec-blood-group')!.text).toContain('O positive');", 1],
+    ["expect(by(html, 'ec-copy-failed')!.at).toBeGreaterThan(by(html, 'ec-last-updated')!.at); expect(by(html, 'ec-blood-group')!.text).toContain('O+');", "expect(by(html, 'ec-copy-failed')!.at).toBeLessThan(by(html, 'ec-blood-group')!.at); expect(by(html, 'ec-blood-group')!.props.accessibilityLabel).toBe('Blood group: O positive');", 1],
   ]],
   ['apps/mobile/test/STORY-057.document-uploader.test.tsx', [
     ["expect(at(screen(), 'report-title')).toBe('Lab report, 14 Jun 2026');", "expect(at(screen(), 'report-title')).toBe('Lab report');\n    expect(at(screen(), 'report-date')).toBe('14 Jun 2026');", 1],
     ["expect(at(undated, 'report-title')).toBe('Lab report, undated');", "expect(at(undated, 'report-title')).toBe('Lab report');", 1],
-    ["['report-title', 'report-person', 'report-added-by', 'report-type', 'report-date', 'report-lab', 'report-doctor', 'report-chip-not-optimised',", "['report-title', 'report-date', 'report-lab', 'report-doctor', 'report-added-by', 'report-chip-not-optimised',", 1], // the type is the title, the person stands beside Back
+    // the type is the title and the date stands under it; the person stands beside Back, where the name is also heard
+    ["['report-title', 'report-lab', 'report-doctor', 'report-person', 'report-chip-not-optimised',", "['report-title', 'report-date', 'report-lab', 'report-doctor', 'report-chip-not-optimised',", 1],
   ]],
   ['apps/mobile/test/STORY-058.person-sheet.test.tsx', [
-    ['it reads "Showing: <name> (you)" for the own person and "Showing: <name>" for another', 'it shows the name, and is spoken as "Showing: <name> (you)" for the own person and "Showing: <name>" for another', 1],
-    ["expect(text(byId(button(), 'whose-button'))).toBe('Showing: Mina Member (you)');", "expect(text(byId(button(), 'whose-button'))).toBe('Mina Member');\n    expect(byId(button(), 'whose-button')!.attrs['aria-label']).toBe('Showing: Mina Member (you)');", 1],
-    ["expect(text(byId(button({ name: 'Xavier Xtra', isYou: false }), 'whose-button'))).toBe('Showing: Xavier Xtra');", "expect(byId(button({ name: 'Xavier Xtra', isYou: false }), 'whose-button')!.attrs['aria-label']).toBe('Showing: Xavier Xtra');", 1],
-    ['on Reports with Everyone it reads "Showing: Everyone"', 'on Reports with Everyone it shows "Everyone", spoken as "Showing: Everyone"', 1],
-    ["expect(text(byId(button({ everyone: true }), 'whose-button'))).toBe('Showing: Everyone');", "expect(text(byId(button({ everyone: true }), 'whose-button'))).toBe('Everyone');\n    expect(byId(button({ everyone: true }), 'whose-button')!.attrs['aria-label']).toBe('Showing: Everyone');", 1],
+    ["expect(text(byId(button(), 'whose-name'))).toBe('Mina Member (you)');", "expect(text(byId(button(), 'whose-button'))).toBe('Mina Member');", 1],
+    ["expect(text(byId(other, 'whose-name'))).toBe('Xavier Xtra');", "expect(text(byId(other, 'whose-button'))).toBe('Xavier Xtra');", 1],
+    ["expect(text(byId(html, 'whose-name'))).toBe('Everyone');", "expect(text(byId(html, 'whose-button'))).toBe('Everyone');", 1],
     ['it is a button whose height is at least 56 dp and whose long name wraps', 'it is a button whose height is at least 48 dp and whose long name wraps', 1],
     ["expect(el.tag).toBe('button');\n    expect(parseFloat(css(el)['min-height']!)).toBeGreaterThanOrEqual(56);", "expect(el.tag).toBe('button');\n    expect(parseFloat(css(el)['min-height']!)).toBeGreaterThanOrEqual(48);", 1],
   ]],
-  ['apps/mobile/test/STORY-058.profile-switcher.test.tsx', [
-    ['chips: "Has a sign-in" for a person with a login, "No phone" for a managed person;', '"No phone" stands at a managed person and at nobody else;', 1],
-    ["expect(text(byId(html, 'family-person-p-o'))).toContain('Has a sign-in');", "expect(text(byId(html, 'family-person-p-o'))).not.toContain('No phone');", 1],
-  ]],
   ['apps/mobile/test/STORY-072.calm-mode-toggle.test.tsx', [
-    ['Settings has a row labelled in words, "How the app looks", with the current look as a sub-line', 'Settings has a row labelled in words, "How the app looks" (Standard: "Size and layout"), with the current look as a sub-line', 1],
-    ["expect(text(row)).toContain('How the app looks');", "expect(text(row)).toContain(mode === 'calm' ? 'How the app looks' : 'Size and layout');", 1],
+    ['Settings has a row labelled in words, "Appearance", with the current look as a sub-line', 'Settings has a row labelled in words, "Appearance" (Standard, whose colours stand beside it: "Size and layout"), with the current look as a sub-line', 1],
+    ["expect(text(row)).toContain('Appearance');", "expect(text(row)).toContain(mode === 'calm' ? 'Appearance' : 'Size and layout');", 1],
   ]],
   ['apps/mobile/test/STORY-074.range-status.test.tsx', [
-    ['render(<RangeStatus state={state} marker=', 'render(<RangeStatus size="calm" state={state} marker=', 1],
-    ["describe('STORY-074 AC3 the accessible label', () => {\n", `describe('STORY-074 STORY-132 AC6 the status in Standard', () => {
-  it('STORY-074 AC2 STORY-132 AC6 High and Low each have a shape of their own beside the word; the others are their word alone, so none is told by colour only', () => {
-    const drawn = RANGE_STATES.map((s) => render(<RangeStatus state={s} />));
+    ['render(<RangeStatus state={state} marker=', 'render(<RangeStatus size="doctor" state={state} marker=', 1],
+    ["describe('STORY-074 AC3 the accessible label', () => {\n", `describe('STORY-074 STORY-132 AC6 the status in Standard and in Calm (OD-068); the pill with an icon is Doctor Mode\\'s', () => {
+  it.each(['standard', 'calm'] as const)('STORY-074 AC2 STORY-132 AC6 %s: High and Low each have a shape of their own beside the word; the others are their word alone, so none is told by colour only', (size) => {
+    const drawn = RANGE_STATES.map((s) => render(<RangeStatus size={size} state={s} />));
     expect(Object.fromEntries(RANGE_STATES.map((s, i) => [s, idsOf(drawn[i]!).filter((x) => x.startsWith('range-status-icon-')).length]))).toEqual({ high: 1, low: 1, in_range: 0, no_range: 0, unclear: 0 });
     expect(drawn.map((h) => text(byId(h, 'range-status-word')))).toEqual(WORDS);
     const shape = (h: string) => / d="([^"]+)"/.exec(h)?.[1];
@@ -217,13 +214,9 @@ describe('STORY-074 AC3 the accessible label', () => {
     ['two previews, hidden from TalkBack', 'a preview of each colour, hidden from TalkBack', 1],
     ["for (const p of ['cool', 'warm']) {", "for (const p of ['green', 'wine', 'blue', 'graphite']) {", 1],
     ["expect(radioIds(look('settings'))).toHaveLength(7);", "expect(radioIds(look('settings'))).toHaveLength(9);", 1],
-    ['the Settings row gains "Cool, same as device"', 'the Settings row of Calm says "Green, same as device"', 1],
     ['render(<P onBack={noop}', 'render(<P uiMode="calm" onBack={noop}', 1],
     ["expect(text(byId(html, 'settings-look-current'))).toBe('Standard');", "expect(text(byId(html, 'settings-look-current'))).toBe('Calm');", 1],
-    ["'Cool, same as device'", "'Green, same as device'", 2],
-  ]],
-  ['apps/mobile/test/STORY-102.appearance-state-place.test.tsx', [
-    ["'cool-system-light'", "'green-system-light'", 1],
+    [".toBe('Appearance: Standard');", ".toBe('Appearance: Calm');", 1],
   ]],
   ['apps/mobile/test/STORY-102.appearance-store.test.tsx', [
     ["it.each([['cool', 'light'], ['cool', 'dark'], ['warm', 'light'], ['warm', 'dark']])('STORY-102 AC14 AC16 saved %s %s: the first render uses it,", "it.each([['green', 'dark', 'green'], ['wine', 'light', 'wine'], ['blue', 'dark', 'blue'], ['graphite', 'light', 'graphite'], ['cool', 'dark', 'green'], ['warm', 'light', 'green']])('STORY-102 AC14 AC16 STORY-132 AC4 saved %s %s: the first render uses it,", 1],
@@ -236,6 +229,15 @@ describe('STORY-074 AC3 the accessible label', () => {
   ]],
   ['apps/mobile/test/STORY-102.dev-screen-colours.test.ts', [
     ["'appearance.tsx': [/useColorScheme/, /palettes\\[provided\\.palette\\]/],", "'appearance.tsx': [/useColorScheme/, /palettes\\[provided\\.palette\\]/, /theme \\? palettes\\[theme\\]\\[resolved\\]/],", 1], // the small cards of the colour choice each show their own colour
+    ["    expect(found).toEqual([]);\n  });\n", `    expect(found).toEqual([]);
+  });
+  // the exception above opens a door: without this any screen could ask for a fixed colour (qa-lead, reports/qa-amend-new-look.md point 5)
+  it('STORY-102 STORY-132 only the colour choice draws in a colour that was not chosen', () => {
+    const users = (re: RegExp) => files(SRC).filter((p) => /\\.tsx?$/.test(p) && re.test(readFileSync(p, 'utf8'))).map((p) => relative(SRC, p)).sort();
+    expect(users(/\\btheme=\\{/)).toEqual(['AppearanceChoice.tsx']);
+    expect(users(/\\buseThemeColors\\(/)).toEqual(['appearance.tsx', join('emergency', 'CardFace.tsx')]);
+  });
+`, 1],
   ]],
   ['apps/mobile/test/STORY-103.dev-disabled-look.test.tsx', [
     ["function expectDisabled(e: El, kind: 'filled' | 'outlined' | 'text', label: string) {\n", "function expectDisabled(e: El, kind: 'filled' | 'outlined' | 'text', label: string) {\n  if (kind === 'outlined') expect(css(e).borderWidth, `${label} border width`).toBe(1.5);\n", 1],
@@ -310,11 +312,11 @@ describe('STORY-104 grouped list in Calm (Android)', () => {
     ["    expect(all(html, (e) => e.attrs['data-testid'] === 'group').flatMap((g) => all(g, (e) => e.attrs['data-testid'] === 'signout-button'))).toEqual([]);\n    expect(byId(html, 'signout-button')).not.toBeNull();", "    expect(html.indexOf('signout-button')).toBeGreaterThan(html.indexOf('settings-about'));\n    expect(all(byId(html, 'signout-button')!, (e: El) => e.attrs['data-testid'] === 'row-chevron')).toEqual([]);", 1],
   ]],
   ['apps/mobile/test/STORY-106.status-pill.test.tsx', [
-    ["import { color, type, typeCalm } from '@fhr/ui';", "import { color, typeCalm } from '@fhr/ui';", 1],
-    ["const { Chip } = await import('../src/kit.tsx');", "const { Chip, ScaleProvider } = await import('../src/kit.tsx');\nconst { LookSizes } = await import('../src/regular-sizes.tsx');\n// the pill is Calm's (STORY-132 AC6, AC8); Standard says the status in words, High and Low with a shape: STORY-074.range-status\nconst inCalm = (el: React.ReactElement) => <LookSizes calm><ScaleProvider scale=\"calm\">{el}</ScaleProvider></LookSizes>;", 1],
-    ['render(<P state={state} testId="s" {...extra} />)', 'render(inCalm(<P state={state} size="calm" testId="s" {...extra} />))', 1],
-    ['toEqual([type.caption.size, \'700\'])', "toEqual([typeCalm.bodySmall.size, '700'])", 1],
-    ["it.each([['standard', 18, type.caption.size, 4, 12], ['calm', 24, typeCalm.bodySmall.size, 6, 14]] as const)", "it.each([['calm', 24, typeCalm.bodySmall.size, 6, 14]] as const)", 1],
+    ["import { color, type, typeCalm } from '@fhr/ui';", "import { color, typeDoctor } from '@fhr/ui';", 1],
+    ["const { Chip } = await import('../src/kit.tsx');", "const { Chip, ScaleProvider } = await import('../src/kit.tsx');\nconst { LookSizes } = await import('../src/regular-sizes.tsx');\n// the pill is Doctor Mode's (STORY-132 AC6, OD-068); Standard and Calm say the status in words, High and Low with a shape: STORY-074.range-status, STORY-132.calm-look\nconst inCalm = (el: React.ReactElement) => <LookSizes calm><ScaleProvider scale=\"calm\">{el}</ScaleProvider></LookSizes>;", 1],
+    ['render(<P state={state} testId="s" {...extra} />)', 'render(inCalm(<P state={state} size="doctor" testId="s" {...extra} />))', 1],
+    ['toEqual([type.caption.size, \'700\'])', "toEqual([typeDoctor.label.size, '700'])", 1],
+    ["it.each([['standard', 18, type.caption.size, 4, 12], ['calm', 24, typeCalm.bodySmall.size, 6, 14]] as const)", "it.each([['doctor', 40, typeDoctor.label.size, 8, 16]] as const)", 1],
     ['render(<Chip testID="x">No phone</Chip>)', 'render(inCalm(<Chip testID="x">No phone</Chip>))', 1],
   ]],
   ['apps/mobile/test/STORY-106.tab-indicator.test.tsx', [
@@ -335,7 +337,7 @@ describe('STORY-104 grouped list in Calm (Android)', () => {
   ]],
   ['apps/mobile/test/STORY-108.value-lines.test.tsx', [
     ["import { createI18n } from '@fhr/i18n';", "import { createI18n } from '@fhr/i18n';\nimport { color } from '@fhr/ui';", 1],
-    ['an outlined "Check them" before "Done", which stays the main button', 'a second button "Check them" (grey, in Calm outlined) before "Done", which stays the main button', 1],
+    ['an outlined "Check it" before "Done", which stays the main button', 'a second button "Check it" (grey, in Calm outlined) before "Done", which stays the main button', 1],
     ["expect(button.props.style.backgroundColor).toBe('transparent');", "expect(button.props.style.backgroundColor).toBe(look === 'calm' ? 'transparent' : color.light.hover);", 1],
   ]],
   ['apps/mobile/test/STORY-120.home-check-card.test.tsx', [

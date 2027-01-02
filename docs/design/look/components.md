@@ -129,7 +129,7 @@ Space: 4 8 12 16 24 32 48 64 96. Between groups at least twice the space inside.
 Made with fonttools. Licence: OFL 1.1; both texts stand beside the files and ship on the licences page. **Reserved names:** the licence files in the npm packages and the copyright lines in the fonts declare no Reserved Font Name (the team lead checked the same at Google Fonts and the Newsreader project). Our changed cuts have names of their own all the same. Latin letters only: other scripts fall back to the system font.
 
 ## 8. Calm
-Takes over the colours, the themes, the card's surface and the status marks. Its sizes, spaces, corners, lines, layout and font (the device's) stay as they are: the owner wants Calm unchanged.
+Takes over the colours, the themes, the card's surface, the status marks, the bar (the grey band, 8 high) and the icons (OD-068; the pill with an icon is now Doctor Mode's only). Its sizes, spaces, corners, lines, layout and font (the device's) stay as they are: the owner wants Calm unchanged.
 
 ## 9. Phone
 - Bottom bar: Home, Reports, Add, Trends, Family. Chosen: ink and 500. Its words stop growing at 17.
