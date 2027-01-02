@@ -201,16 +201,16 @@ tags:
 - runFlow:
     file: subflows/find-on-home.yaml
     env:
-      ID: report-value-${CHOL_ID}
+      ID: report-value-value-${CHOL_ID}
 - assertVisible:
-    id: report-value-${CHOL_ID}
-    text: ".*187.*"
+    id: report-value-value-${CHOL_ID}
+    text: "187( mg/dL)?"
 - runFlow:
     file: subflows/find-on-home.yaml
     env:
-      ID: report-value-${OWN_ID}
+      ID: report-value-name-${OWN_ID}
 - assertVisible:
-    id: report-value-${OWN_ID}
-    text: ".*MAGNESIUM.*"
+    id: report-value-name-${OWN_ID}
+    text: "MAGNESIUM.*"
 - assertNotVisible:
     id: report-check
