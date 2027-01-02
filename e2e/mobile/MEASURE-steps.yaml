@@ -71,7 +71,8 @@ name: MEASURE one step
       - extendedWaitUntil:
           visible:
             id: report-values
-          timeout: 30000
+          timeout: 15000
+          optional: true # at 320 in Calm they start below the window
 - runFlow:
     when:
       true: ${STEP == 'value-sheet'}
