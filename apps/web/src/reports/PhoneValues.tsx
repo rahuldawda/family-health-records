@@ -25,7 +25,7 @@ export function PhoneValues(p: PhoneValuesProps) {
   const back = useRef<string | null>(null);
   useEffect(() => {
     if (p.status === 'loading' || (!ready && p.pages === null)) return;
-    const id = takeValueFocus();
+    const id = takeValueFocus((x) => x !== 'report-add-value');
     if (!id) return;
     const value = id.replace(/^report-value-see-/, '');
     if (value !== id) setOpen(value); // eslint-disable-line react-hooks/set-state-in-effect

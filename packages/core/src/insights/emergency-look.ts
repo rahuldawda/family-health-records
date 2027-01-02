@@ -18,5 +18,5 @@ export function cardNeedsRoom(name: string, card: EmergencyCardInput, shape: 'wi
   return card.allergies.length > 2 || card.allergies.some((a) => a.length > f.allergy) || contactLine(card.contact).length > f.contact || name.length > f.name;
 }
 
-/** "Metformin 500 mg" with the number and its unit kept together (a no-break space); the words are as typed. */
-export const keepDose = (text: string): string => text.replace(/(\d[\d,.]*) (mg|mcg|ml|mL|g|IU|units?)\b/g, '$1\u00a0$2');
+/** "Metformin 500 mg" with the number and its unit kept together (a no-break space); the words are as typed. The pattern starts at the last digit: no long run is read again from each of its digits. */
+export const keepDose = (text: string): string => text.replace(/(\d[,.]*) (mg|mcg|ml|mL|g|IU|units?)\b/g, '$1\u00a0$2');

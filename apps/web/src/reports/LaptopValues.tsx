@@ -38,7 +38,7 @@ export function LaptopValues(p: LaptopValuesProps) {
   const ready = p.status === 'ready' && all.length > 0;
   useEffect(() => {
     if (!ready) return;
-    const id = takeValueFocus()?.replace(/^report-value-see-/, '');
+    const id = takeValueFocus((x) => x !== 'report-add-value')?.replace(/^report-value-see-/, '');
     const row = id ? root.current?.querySelector<HTMLElement>(`[data-code="${CSS.escape(id)}"]`) : null;
     if (row && id) { setPicked(id); row.focus(); }
   }, [ready]);

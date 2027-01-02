@@ -34,7 +34,7 @@ export function ReportValues(p: ReportValuesProps) {
   const ready = p.status === 'ready' && p.values.length > 0;
   useEffect(() => {
     if (!ready) return;
-    const id = takeValueFocus();
+    const id = takeValueFocus((x) => x !== 'report-add-value'); // that button is ReportValuesHost's
     if (id) document.querySelector<HTMLElement>(`[data-testid="${id}"]`)?.focus();
   }, [ready]);
   if (p.status === 'loading') return <p role="status" data-testid="report-values-loading">{t('reports.values.loading')}</p>;

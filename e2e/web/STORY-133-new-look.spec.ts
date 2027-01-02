@@ -181,6 +181,18 @@ test('STORY-133 AC31 the date of a value leads to the page of its report with th
   await T(page, 'report-page-back').click(); await expect(newest).toBeFocused();
 });
 
+test('STORY-133 AC14 AC26 back from "Add a missing value" the report is where it was, with the focus on that button, on a laptop, on a phone and in Calm', async ({ page }) => {
+  const doc = (await db().rows(`select document_id from public.lab_values where profile_id = '${w.main}' and verification_status = 'confirmed' order by taken_on desc limit 1`))[0]![0]!;
+  for (const [size, look] of [[{ width: 1280, height: 420 }, 'standard'], [PHONE, 'standard'], [PHONE, 'calm']] as const) {
+    if (look === 'calm') { await db().exec(`update public.accounts set ui_mode = 'calm';`); await page.reload(); } else if (size === PHONE) await page.setViewportSize(size); else await open(page, size);
+    await page.goto(`/reports/${doc}`);
+    const add = T(page, 'report-add-value'); await add.click();
+    await expect(T(page, 'missing-title')).toBeVisible();
+    await T(page, 'missing-back').click();
+    await expect(add, `${look} ${size.width}`).toBeFocused(); await expect(add).toBeInViewport({ ratio: 1 });
+  }
+});
+
 for (const [sign, range, size, where] of [['<50', `'< 100', ref_low = null, ref_high = 100`, LAPTOP, 'a laptop'], ['>=50', `'> 40', ref_low = 40, ref_high = null`, LAPTOP, 'a laptop'], ['<50', `'< 100', ref_low = null, ref_high = 100`, PHONE, 'a phone']] as const) {
   test(`STORY-133 AC17 AC31 a result printed as "${sign}" on ${where}: its report opens from Home and from the page of its test with the row of the value, and it can be corrected there`, async ({ page }) => {
     const id = (await db().rows(`select id from public.lab_values where profile_id = '${w.main}' and marker_code = 'LDL_C' and verification_status = 'confirmed' order by taken_on desc limit 1`))[0]![0]!;

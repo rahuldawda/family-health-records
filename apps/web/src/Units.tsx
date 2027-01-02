@@ -12,5 +12,8 @@ const pieces = (word: string): ReactNode => {
  */
 export function wholeUnits(text: string): ReactNode {
   if (!text.includes('/')) return text;
-  return text.split(/(\S*\/\S*)/).map((part, i) => (i % 2 ? <span key={i} className="unit-whole">{pieces(part)}</span> : part));
+  // text, word with "/", text, word with "/", ...: every second part is such a word
+  const parts = [''];
+  for (const part of text.split(/(\s+)/)) { if (part.includes('/')) parts.push(part, ''); else parts[parts.length - 1] += part; }
+  return parts.map((part, i) => (i % 2 ? <span key={i} className="unit-whole">{pieces(part)}</span> : part));
 }

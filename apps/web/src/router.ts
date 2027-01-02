@@ -53,24 +53,26 @@ if (typeof window !== 'undefined' && typeof window.addEventListener === 'functio
     history.pushState(null, '', path);
   });
 }
-export function navigate(path: string, replace = false): void {
-  if (holdLeave?.(() => navigate(path, replace))) return;
+/** The one move. `mark` goes into the new entry itself: a screen that asks "leave?" first holds the move and the mark together, so the page that stays gets none. */
+function move(path: string, replace: boolean, mark: Record<string, true> | null): void {
+  if (holdLeave?.(() => move(path, replace, mark))) return;
   const from = globalThis.location?.pathname;
   if (replace) history.replaceState(null, '', path);
   else {
     // the place on the screen that is left, for `keepPlaceOnBack`; the entry's own state (Trends keeps a step there) stays
     if (typeof globalThis.window?.scrollY === 'number') history.replaceState({ ...(history.state as object | null), [PLACE]: window.scrollY }, '');
-    history.pushState(null, '', path); pushed = true;
+    history.pushState(mark, '', path); pushed = true;
   }
   // A new screen opens at its top. Back itself does not come through here.
   opened = !replace && globalThis.location?.pathname !== from;
   if (opened) window.scrollTo?.(0, 0);
   window.dispatchEvent(new Event(EVENT));
 }
+export function navigate(path: string, replace = false): void { move(path, replace, null); }
 
 const SKIPS = 'fhrSkips';
 /** Opens a screen past the list it belongs to (a person's emergency card from Home or Family): its own Back then returns here, not to that list. The mark is in the history entry, so it is there after a reload. */
-export function navigatePast(path: string): void { navigate(path); history.replaceState({ ...(history.state as object | null), [SKIPS]: true }, ''); }
+export function navigatePast(path: string): void { move(path, false, { [SKIPS]: true }); }
 /** Back from such a screen; false when it was not opened that way. */
 export function backPast(): boolean { if ((history.state as Record<string, unknown> | null)?.[SKIPS] !== true) return false; history.back(); return true; }
 
