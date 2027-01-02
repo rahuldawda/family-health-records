@@ -1442,9 +1442,11 @@ group_update_check() { local -x FLOW_TIMEOUT=240; s089_checks; }
 seed_check() { # $1: a command of e2e/support/seed-check-flows.ts
   local k v
   stop_app
-  CHECK_ARGS=()
-  while IFS='=' read -r k v; do case "$k" in CHECK_*_ID) CHECK_ARGS+=(-e "${k#CHECK_}=${v}") ;; esac; done < <(node e2e/support/seed-check-flows.ts "$1")
-  [ "${#CHECK_ARGS[@]}" -eq 12 ] || { echo "::error title=STORY-134 seed::$1 did not print its six ids"; return 1; }
+  unset CHECK_DOC_ID CHECK_CHOL_ID CHECK_HDL_ID CHECK_OWN_ID # an id of the seed before must not be passed for this one
+  while IFS='=' read -r k v; do case "$k" in CHECK_*_ID) export "$k=$v" ;; esac; done < <(node e2e/support/seed-check-flows.ts "$1")
+  for k in CHECK_DOC_ID CHECK_CHOL_ID CHECK_HDL_ID CHECK_OWN_ID; do [ -n "${!k:-}" ] || { echo "::error title=STORY-134 seed::$1 did not print ${k}"; return 1; }; done
+  # written out, so that scripts/ci/flow-env.test.mjs can read which names the flows get
+  CHECK_ARGS=(-e "DOC_ID=${CHECK_DOC_ID}" -e "CHOL_ID=${CHECK_CHOL_ID}" -e "HDL_ID=${CHECK_HDL_ID}" -e "OWN_ID=${CHECK_OWN_ID}")
 }
 s134_checks() {
   local failed="" CHECK_ARGS=()
