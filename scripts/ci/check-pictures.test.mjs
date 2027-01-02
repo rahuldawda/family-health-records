@@ -35,6 +35,7 @@ test('STORY-126 good: smaller than half, one page, a JPEG of 250 ppi, grey, the 
     for (const bad of [{ answer: 'timeout' }, { answer: 'threw' }, { notOptimised: true }, { pageCount: 2 }, { bytesAfter: 740000 }, { bytesAfter: 0 }, { bytesAfter: undefined }, { pictures: [] }]) assert.ok(run((p) => { Object.assign(p[name], bad); }).fail.length > 0, `${name} ${JSON.stringify(bad)}`);
     for (const bad of [{ same: true }, { jpeg: false }, { toWidth: 2065 }, { toHeight: 2923 }, { toBytes: 1479000 }]) assert.ok(run((p) => { Object.assign(p[name].pictures[0], bad); }).fail.length > 0, `${name} ${JSON.stringify(bad)}`);
   }
+  for (const name of ['good', 'goodAfterDamaged', 'slow', 'goodAfterCancelled']) for (const bad of [[], [0], [900, 900], undefined]) fails((p) => { p[name].pictureMs = bad; }, /was not asked for its picture/);
   fails((p) => { p.good.look = null; }, /not drawn/);
   fails((p) => { p.good.look.isolated = false; }, /isolated/);
   for (const bad of [3, undefined, '0']) fails((p) => { p.good.look.colourSpread = bad; }, /has colour/);
@@ -55,7 +56,7 @@ test('STORY-126 damaged: old bytes or a proper new picture, the good one beside 
 test('STORY-126 cancelled: a run that finished first, never started, was not stopped or answered late has proven nothing', () => {
   for (const bad of [true, undefined]) fails((p) => { p.cancelled.finishedFirst = bad; }, /proven nothing/);
   for (const bad of [false, undefined]) fails((p) => { p.cancelled.pictureStarted = bad; }, /never started/);
-  for (const bad of ['ok', 'threw', undefined]) fails((p) => { p.cancelled.answer = bad; }, /not a stop/);
+  for (const bad of ['nothing_to_shrink', 'ok', 'threw', 'unreadable', undefined]) fails((p) => { p.cancelled.answer = bad; }, /not a stop/);
   for (const bad of ['finished', 'crash', '', undefined]) fails((p) => { p.cancelled.picture = bad; }, /not stopped by Cancel/);
   for (const bad of [2001, undefined]) fails((p) => { p.cancelled.answerMs = bad; }, /limit 2000/);
 });

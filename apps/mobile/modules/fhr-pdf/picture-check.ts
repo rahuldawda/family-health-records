@@ -101,7 +101,7 @@ export async function runPictureCheck(deps: PictureCheckDeps): Promise<PicturesR
     const row: PictureCase = { answer: 'threw', notOptimised: false, pageCount: 0, bytesBefore: input.length, bytesAfter: 0, ms: 0, pictureMs: [], longestJsBlockMs: 0, pictures: [], look: null }; let bytes: Uint8Array | null = null;
     try {
       calls = []; deps.meter.lap(); const t = now();
-      const r = await engines.shrink(input); row.ms = Math.round(now() - t); row.longestJsBlockMs = deps.meter.lap(); row.pictureMs = calls;
+      const r = await engines.shrink(input); row.ms = Math.round(now() - t); row.longestJsBlockMs = deps.meter.lap(); row.pictureMs = [...calls]; // a copy: later runs add to the list
       row.notOptimised = r.notOptimised === true; if (!r.ok) { row.answer = r.reason; return { row, bytes }; }
       const before = await picturesOf(input); const after = await picturesOf(r.bytes);
       for (const [tag, p] of before) { const q = after.get(tag); if (q) row.pictures.push({ grey: p.grey, width: p.width, height: p.height, bytes: p.data.length, toWidth: q.width, toHeight: q.height, toBytes: q.data.length, jpeg: q.jpeg, same: equal(p.data, q.data) }); }

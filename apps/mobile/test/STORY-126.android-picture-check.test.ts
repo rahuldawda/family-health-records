@@ -88,6 +88,7 @@ describe('STORY-126 the Android picture check', () => {
     expect(fail).toBe('');
     expect(report.good.pictures).toMatchObject([{ grey: true, width: 2479, toWidth: 2066, jpeg: true, same: false }]);
     expect(report.cancelled).toMatchObject({ answer: 'timeout', pictureStarted: true, finishedFirst: false });
+    expect([report.good, report.damaged, report.goodAfterDamaged, report.slow, report.goodAfterCancelled].map((c) => c.pictureMs.length)).toEqual([1, 2, 1, 1, 1]); // each case has its own calls, and the cancelled one is in none
     expect(stages).toEqual(['pictures good', 'pictures damaged', 'pictures slow', 'pictures cancel', 'pictures wait', 'pictures gone', 'pictures good']);
     expect(temps).toBe(0);
   }, LONG);

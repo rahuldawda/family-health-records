@@ -26,6 +26,7 @@ export function checkPictures(pictures, maxJsBlockMs) {
     if (c.answer !== 'ok' || c.notOptimised !== false) { f(name, `the answer is ${c.answer}${c.notOptimised ? ', not optimised' : ''}, not a smaller file`); return; }
     if (c.pageCount !== 1) f(name, `${c.pageCount} pages, not 1`);
     if (!num(c.bytesAfter) || !num(c.bytesBefore) || !(c.bytesAfter > 0 && c.bytesAfter < c.bytesBefore / 2)) f(name, `${c.bytesAfter} bytes of ${c.bytesBefore}, not under half`);
+    if (list(c.pictureMs).length !== 1 || !(c.pictureMs[0] > 0)) f(name, 'the service was not asked for its picture');
     if (list(c.pictures).length !== 1 || !rewritten(c.pictures[0])) f(name, `its picture is not a smaller JPEG of at least ${LIMITS.ppi} ppi`);
   };
   scan('good', p.good); scan('good after damaged', p.goodAfterDamaged); scan('large', p.slow); scan('good after cancelled', p.goodAfterCancelled);
@@ -59,7 +60,7 @@ export function checkPictures(pictures, maxJsBlockMs) {
   else {
     if (c.pictureStarted !== true) f('cancelled', 'the picture never started, so nothing was cancelled');
     if (c.finishedFirst !== false) f('cancelled', `the picture was finished before Cancel (after ${c.cancelledAfterMs} ms): this run has proven nothing`);
-    if (typeof c.answer !== 'string' || c.answer === 'ok' || c.answer === 'threw') f('cancelled', `the answer is ${c.answer}, not a stop`);
+    if (c.answer !== 'timeout') f('cancelled', `the answer is ${c.answer}, not a stop`);
     if (c.picture !== 'timeout') f('cancelled', `the work on the picture was not stopped by Cancel, it ended as ${c.picture}`);
     if (!num(c.answerMs) || c.answerMs > LIMITS.cancelMs) f('cancelled', `the answer came ${c.answerMs} ms after Cancel, limit ${LIMITS.cancelMs} ms`);
   }
