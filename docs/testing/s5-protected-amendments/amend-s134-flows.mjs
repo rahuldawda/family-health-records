@@ -15,6 +15,7 @@
 //  11  ASSERTION  STORY-084: the date of a row is the link to its report; of a deleted report it is plain text. The details of that value are opened from its row. The count "13 results" is no longer said.
 //  12  ASSERTION  STORY-015 (chart): a test with one result has no list; the second way to the page is the date beside the value.
 //  13  STEP       STORY-026 in Calm: the way back up to "Back" gets 30 s in place of 6.
+//  14  ASSERTION  STORY-114 (owner, viewer): a test with one result has no list. The second way to correct is the value itself, which opens the same details; the viewer's page has no "Correct" at its end nor at its top. (Not agreed yet.)
 //
 //   node docs/testing/s5-protected-amendments/amend-s134-flows.mjs --check [--root <dir>]
 //   node docs/testing/s5-protected-amendments/amend-s134-flows.mjs [--root <dir>]
@@ -119,6 +120,17 @@ const PLAN = [
     [`trend-table-source-${P}ef-chip-sourceDeleted`, `trend-table-status-${P}ef-chip-sourceDeleted`, 2],
     { from: `# look where it would be, both ways, before saying it is not there\n- scrollUntilVisible:\n    element:\n      id: trend-row-see-${P}ef\n`, until: '',
       to: `# the date of a row is the link to its report (clinical decision, 2 Jan 2027): of this one it is plain text, of the next it is a link\n${find(`trend-row-date-${P}ef`)}${seen(`trend-row-date-${P}ef`, '15 Jun 2016')}${find(`trend-row-date-${P}f2`)}${seen(`trend-row-date-${P}f2`, 'See on report: .*')}` },
+  ]],
+  ['e2e/mobile/STORY-114-correct-value.yaml', [
+    { from: '# "Show as list": the same value, and the second way in (AC-1)', until: wait('value-sheet', 15000),
+      to: `# the second way in (AC-1): the value itself, large above the chart, opens the same details (STORY-132; one result has no list). "Something else" needs words\n${find('trend-latest-status-corrected')}${seen('trend-latest', '.*38.*corrected.*')}${tap('trend-latest')}${wait('trend-details', 15000)}${find('trend-change-${HDL_ID}')}${seen('trend-change-${HDL_ID}', '.*Correct HDL cholesterol, 38 mg/dL, 14 Jun 2026.*')}${tap('trend-change-${HDL_ID}')}` },
+    ['trend-table-corrected-${HDL_ID}', 'trend-latest-status-corrected', 2],
+  ]],
+  ['e2e/mobile/STORY-114-correct-value-viewer.yaml', [
+    { from: '# one test alone: its list stands under the chart (STORY-132)\n', until: find('disclaimer-footer'),
+      to: `# one result has no list (STORY-132): its value and status stand above the chart\n${find('trend-latest-status-word')}${seen('trend-latest-status-word')}` },
+    { from: `# Go where the button would be, both ways, before saying it is not there: an off-screen one must not pass. This also gives her role time to load.\n- scrollUntilVisible:\n    element:\n      id: trend-row-change-\${HDL_ID}\n`, until: '',
+      to: `# the whole page was passed on the way down to the footer; here and at its top there is no "Correct"\n- assertNotVisible: ".*Correct .*"\n${find('trend-latest')}- assertNotVisible: ".*Correct .*"\n` },
   ]],
   ['e2e/mobile/STORY-015-source-link.yaml', [
     { from: '# one test alone: its list stands under the chart (STORY-132)\n', until: wait('report-page-back', 30000),
