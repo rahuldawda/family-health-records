@@ -10,6 +10,7 @@ import type { CheckedCounts } from './done.ts';
 import { createAnswerHold, type FlushReason } from './held-answer.ts';
 import { buildQueue, isUnreadable, progressOf, skip as skipId, withSkipped, type Progress, type Queue } from './queue.ts';
 import type { ReviewApi } from './api.ts';
+import { validateOwnTest, type OwnTestFields } from './own-test.ts';
 import type { ReviewDoc, ReviewValue } from './types.ts';
 
 export const REVIEW_LOAD_FAILED_CODE = 'review_load_failed';
@@ -239,15 +240,29 @@ export function createReview(deps: ReviewDeps) {
     const typed = { markerCode, value: fields.value, unit: check.unit, sign: fields.sign, printed: v.valueOriginal };
     const body = unreadable ? answerPatch('unreadable', typed) : answerPatch('change', typed);
     if (!body) { set({ problem: 'field' }); return false; }
+    return write(v, (token) => deps.api.answer(token, v.id, body, { timeoutMs: config.saveTimeoutMs }), { markerCode, valueOriginal: body.value_original as string, unitOriginal: check.unit });
+  }
+  /** STORY-125: the open value is a test that is not in the list: saved as checked under the name on the paper. `validateOwnTest` says beforehand what is wrong, field by field. */
+  async function changeOwn(fields: OwnTestFields): Promise<boolean> {
+    const v = find(state.currentId);
+    if (!v || state.saving) return false;
+    const check = validateOwnTest(fields, v);
+    if (!check.ok) { set({ problem: 'field' }); return false; }
+    const b = check.body;
+    return write(v, (token) => deps.api.saveOwnTest(token, v.id, b, { timeoutMs: config.saveTimeoutMs }),
+      { markerCode: null, ownTestName: b.p_own_test_name, valueOriginal: b.p_value_original, unitOriginal: b.p_unit_original, refRangeText: b.p_ref_range_text, refLow: b.p_ref_low, refHigh: b.p_ref_high });
+  }
+  /** What a person typed, written at once. `saved` is what the value then holds. */
+  function write(v: ReviewValue, send: (token: string) => Promise<ServerAnswer>, saved: Partial<ReviewValue>): Promise<boolean> {
     const run = async (): Promise<boolean> => {
       set({ saving: true, problem: null });
       await hold.flush('next'); // an earlier held answer goes first, in order
       const token = await deps.token();
       if (!token) { set({ saving: false, problem: 'saveError' }); return false; }
-      const r = await deps.api.answer(token, v.id, body, { timeoutMs: config.saveTimeoutMs });
+      const r = await send(token);
       if (r.ok) {
         deps.onAccepted?.(v.profileId, 'confirmed');
-        values = values.map((x) => (x.id === v.id ? { ...x, status: 'confirmed', markerCode, valueOriginal: body.value_original as string, unitOriginal: check.unit } : x));
+        values = values.map((x) => (x.id === v.id ? { ...x, ...saved, status: 'confirmed' } : x));
         const seq = (state.snackbar?.seq ?? 0) + 1;
         apply({ snackbar: { kind: 'changed', valueId: v.id, undo: false, seq }, answered: state.answered + 1, saving: false, lastFailed: false });
         advance(v.documentId);
@@ -299,7 +314,7 @@ export function createReview(deps: ReviewDeps) {
   return {
     state: (): ReviewState => state,
     subscribe(l: () => void): () => void { listeners.add(l); return () => { listeners.delete(l); }; },
-    load, retry, start, openSkipped, openUnreadable, openById, knows, carryOn, back, answer, undo, skip: skipCurrent, change, retrySave, gone,
+    load, retry, start, openSkipped, openUnreadable, openById, knows, carryOn, back, answer, undo, skip: skipCurrent, change, changeOwn, retrySave, gone,
     leave, background, signOut, endSession, clear, pauseSnackbar: () => hold.pause(), resumeSnackbar: () => hold.resume(),
     held: (): boolean => hold.pending() !== null,
     /** The answers still on their way, or null when there is none. */

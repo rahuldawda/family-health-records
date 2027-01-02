@@ -21,7 +21,8 @@ const cmpDocs = (a: ReviewDoc, b: ReviewDoc): number => {
   return a.id < b.id ? 1 : a.id > b.id ? -1 : 0;
 };
 const num = (n: number | undefined | null): number => (typeof n === 'number' && Number.isFinite(n) ? n : Number.POSITIVE_INFINITY);
-const cmpValues = (a: ReviewValue, b: ReviewValue): number => {
+/** The order of the paper: page by page, top to bottom, left to right. */
+export const cmpValues = (a: ReviewValue, b: ReviewValue): number => {
   const pa = num(a.pageNo); const pb = num(b.pageNo);
   if (pa !== pb) return pa < pb ? -1 : 1;
   const ya = num(a.bbox?.[1]); const yb = num(b.bbox?.[1]);

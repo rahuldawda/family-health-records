@@ -3,6 +3,7 @@
 import { getMarker } from '../markers/index.ts';
 import { addSeries, chartConfig, emptyChart, type Chart } from './chart.ts';
 import { displayValue } from './display-unit.ts';
+import { findSeries, isOwnKey, ownNameKey, ownNameOf, seriesName } from './own-tests.ts';
 import { approxBound, rangeText, signedRange, statusWord } from './point-text.ts';
 import { isSigned, latestOf, resultsOf, signedOf, type ChartRow, type Point, type Result, type Series, type SignedResult } from './series.ts';
 import type { Status } from './status.ts';
@@ -24,7 +25,7 @@ export function groupOf(markerCode: string): GroupKey {
   return 'other';
 }
 
-/** The name of a test from the dictionary (never from report text). An unknown code is shown as its code, which is never health text. */
+/** The name of a test from the dictionary (never from report text). An unknown code is shown as its code, which is never health text. A series is named with `seriesName`: it may be an own test. */
 export const markerName = (code: string): string => getMarker(code)?.name ?? code;
 
 export type PresetKey = 'cholesterol' | 'sugar' | 'thyroid' | 'kidney';
@@ -55,7 +56,7 @@ export function testEntry(s: Series): TestEntry | null {
   if (!hasResults(s)) return null;
   const latest = latestOf(s);
   return {
-    code: s.markerCode, name: markerName(s.markerCode), group: groupOf(s.markerCode), unit: isSigned(latest) ? latest.unit : s.unit, count: s.points.length + signedOf(s).length,
+    code: s.markerCode, name: seriesName(s), group: groupOf(s.markerCode), unit: isSigned(latest) ? latest.unit : s.unit, count: s.points.length + signedOf(s).length,
     latest, latestText: isSigned(latest) ? latest.text : String(latest.value), lastDate: latest.date, status: latest.status, verified: latest.verified, sourceDeleted: latest.sourceDeleted,
     ...(!isSigned(latest) && latest.unread ? { unread: latest.unread } : {}),
   };
@@ -65,7 +66,7 @@ export interface TestGroup { key: GroupKey; tests: TestEntry[] }
 /** The tests with results, grouped in list order; tests inside a group by name. Empty groups are left out. */
 export function testGroups(series: readonly Series[], query = ''): TestGroup[] {
   const q = foldText(query);
-  const entries = series.map(testEntry).filter((e): e is TestEntry => e !== null).filter((e) => q === '' || matchesQuery(e.code, q));
+  const entries = series.filter((s) => found(s, query, q)).map(testEntry).filter((e): e is TestEntry => e !== null);
   return GROUP_ORDER.map((key) => ({ key, tests: entries.filter((e) => e.group === key).sort((a, b) => a.name.localeCompare(b.name)) })).filter((g) => g.tests.length > 0);
 }
 
@@ -88,6 +89,12 @@ const namesOf = (code: string): string[] => {
   const list = (k: string): string[] => (Array.isArray(e[k]) ? (e[k] as unknown[]).filter((x): x is string => typeof x === 'string') : []);
   return [e.name ?? code, ...list('synonyms'), ...list('abbreviations'), ...list('misspellings')];
 };
+/** A series answers a search by its names; an own test by the name on the report, in any script. */
+function found(s: Series, query: string, folded: string): boolean {
+  if (s.ownName === undefined) return matchesQuery(s.markerCode, folded);
+  const typed = ownNameKey(query);
+  return typed === '' ? folded === '' : ownNameKey(s.ownName).includes(typed);
+}
 /** True when the query is part of the test's name, a synonym, an abbreviation or a known misspelling, or is one letter off a word of it. */
 export function matchesQuery(code: string, folded: string): boolean {
   if (folded === '') return true;
@@ -106,7 +113,7 @@ export interface ChartPlan { chart: Chart; codes: string[] }
 const listOnlyChart = (s: Series): Chart => ({ unit: null, series: [s], selectedBandOf: null });
 /** One chart of one test. */
 export function chartOfTest(code: string, series: readonly Series[]): Chart | null {
-  const s = series.find((x) => x.markerCode === code);
+  const s = findSeries(series, code);
   if (!s || !hasResults(s)) return null;
   if (s.points.length === 0) return listOnlyChart(s);
   const r = addSeries(emptyChart(), s);
@@ -135,11 +142,11 @@ export interface AddOption { code: string; name: string; /** 'not_drawn': the te
 export function addOptions(chart: Chart, series: readonly Series[], query = ''): AddOption[] {
   const q = foldText(query);
   return series
-    .filter((s) => hasResults(s) && (q === '' || matchesQuery(s.markerCode, q)))
+    .filter((s) => hasResults(s) && found(s, query, q))
     .map((s) => {
       const onChart = chart.series.some((c) => c.markerCode === s.markerCode);
-      const reason: AddOption['reason'] = onChart ? null : s.points.length === 0 ? 'not_drawn' : chart.unit !== null && chart.unit !== s.unit ? 'different_unit' : null;
-      return { code: s.markerCode, name: markerName(s.markerCode), reason, hasResults: true, onChart };
+      const reason: AddOption['reason'] = onChart ? null : s.points.length === 0 ? 'not_drawn' : chart.unit !== null && (chart.unit !== s.unit || s.unit === '') ? 'different_unit' : null;
+      return { code: s.markerCode, name: seriesName(s), reason, hasResults: true, onChart };
     })
     .sort((a, b) => a.name.localeCompare(b.name));
 }
@@ -169,6 +176,8 @@ export function printedBoundTexts(refText: string | null, low: number | null, hi
   const one = nums.length === 1 ? nums[0]! : null;
   return { low: low !== null ? one ?? String(low) : null, high: high !== null ? one ?? String(high) : null };
 }
+/** The name beside one result: an own test as its own report prints it. */
+const nameFor = (key: string, row: ChartRow | undefined): string => (isOwnKey(key) ? (row && ownNameOf(row)) ?? '' : markerName(key));
 export function pointInfo(p: Point, row: ChartRow | undefined, markerCode: string, words?: Parameters<typeof statusWord>[1]): PointInfo {
   const shown = row ? displayValue(row) : null;
   const printedUnit = row?.unit_original ?? null;
@@ -183,7 +192,7 @@ export function pointInfo(p: Point, row: ChartRow | undefined, markerCode: strin
     approx = lo !== null && hi !== null ? `${lo} to ${hi} ${p.unit}` : hi !== null ? `${hi} ${p.unit}` : lo !== null ? `${lo} ${p.unit}` : null;
   }
   return {
-    id: p.id, seriesKey: markerCode, seriesName: markerName(markerCode), date: p.date, status: p.status, statusWord: p.unread ? '' : statusWord(p.status, words),
+    id: p.id, seriesKey: markerCode, seriesName: nameFor(markerCode, row), date: p.date, status: p.status, statusWord: p.unread ? '' : statusWord(p.status, words),
     valueText: shown && shown.value !== null ? shown.text : String(p.value), unit: shown && shown.value !== null ? shown.unit : p.unit,
     rangeText: p.status === 'no_range' ? null : rangeText(p.band),
     verified: p.verified, sourceDeleted: p.sourceDeleted,
@@ -196,7 +205,7 @@ export function pointInfo(p: Point, row: ChartRow | undefined, markerCode: strin
 /** A signed result as the same info: as printed, never converted, so there is no "Reported as". It has no point details; this serves "See on report". */
 function signedInfo(r: SignedResult, row: ChartRow | undefined, markerCode: string): PointInfo {
   return {
-    id: r.id, seriesKey: markerCode, seriesName: markerName(markerCode), date: r.date, status: r.status, statusWord: statusWord(r.status),
+    id: r.id, seriesKey: markerCode, seriesName: nameFor(markerCode, row), date: r.date, status: r.status, statusWord: statusWord(r.status),
     valueText: r.text, unit: r.unit, rangeText: r.status === 'no_range' ? null : signedRange(r), verified: r.verified, sourceDeleted: r.sourceDeleted,
     reported: null, printedRange: null, approxRange: null, documentId: row?.document_id ?? null, pageNo: row?.page_no ?? null,
   };

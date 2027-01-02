@@ -14,7 +14,8 @@ export type AddResult = { ok: true; chart: Chart } | { ok: false; messageKey: 'c
 export function addSeries(chart: Chart, series: Series, opts: { maxSeries?: number } = {}): AddResult {
   if (chart.series.some((s) => s.markerCode === series.markerCode)) return { ok: false, messageKey: 'chart.alreadyThere', chart };
   if (chart.series.length >= (opts.maxSeries ?? chartConfig.maxSeries)) return { ok: false, messageKey: 'chart.tooMany', chart };
-  if (chart.unit !== null && chart.unit !== series.unit) return { ok: false, messageKey: 'chart.unitMismatch', chart };
+  // two tests that print no unit have nothing in common that could be one axis (STORY-125)
+  if (chart.unit !== null && (chart.unit !== series.unit || series.unit === '')) return { ok: false, messageKey: 'chart.unitMismatch', chart };
   return { ok: true, chart: { ...chart, unit: chart.unit ?? series.unit, series: [...chart.series, series] } };
 }
 
