@@ -1,7 +1,8 @@
 import { useTranslation } from 'react-i18next';
 import { formatDate } from '@fhr/i18n';
 import { PrivacyContact } from './PrivacyContact.tsx';
-import { BackButton, Body, Button, Heading, Screen, Title } from './kit.tsx';
+import { BackButton, Body, Button, Group, Heading, NavRow, Screen, Title, useScale } from './kit.tsx';
+import { AtLeft } from './look-parts.tsx';
 
 export interface ConsentSettingsProps {
   agreedAt: string;
@@ -19,8 +20,27 @@ export interface ConsentSettingsProps {
 /** CN-5 Your privacy. */
 export function ConsentSettings({ agreedAt, role, onDownloadMine, onExportFamily, onOpenPolicy, onDeleteAccount, onBack }: ConsentSettingsProps) {
   const { t } = useTranslation();
+  const { look } = useScale();
+  const header = onBack ? <BackButton testID="settings-back" onPress={onBack} page={t('settings.title')} /> : undefined;
+  // drawing 18: what opens a page is a row, and the way to delete the account stands alone at the end
+  if (look) return (
+    <Screen header={header}>
+      <Title>{t('privacy.title')}</Title>
+      <Body testID="consent-agreed" muted>{t('privacy.agreed', { date: formatDate(agreedAt) })}</Body>
+      <Group tight>
+        <NavRow testID="consent-open-policy" name="privacy" onPress={onOpenPolicy} label={t('privacy.read')} />
+        {onDownloadMine ? <NavRow testID="export-mine" name="download" onPress={onDownloadMine} label={t('privacy.exportMine')} /> : null}
+        {onExportFamily && role === 'owner' ? <NavRow testID="export-family" name="reports" onPress={onExportFamily} label={t('privacy.exportFamily')} /> : null}
+      </Group>
+      <Heading>{t('privacy.complain')}</Heading>
+      <Body>{t('privacy.complainBody')}</Body>
+      <PrivacyContact />
+      <Body muted>{t('privacy.correct')}</Body>
+      <AtLeft><Button kind="text" danger flush testID="consent-delete-account" onPress={onDeleteAccount} label={t('privacy.delete')} /></AtLeft>
+    </Screen>
+  );
   return (
-    <Screen header={onBack ? <BackButton testID="settings-back" onPress={onBack} /> : undefined}>
+    <Screen header={header}>
       <Title>{t('privacy.title')}</Title>
       <Body testID="consent-agreed">{t('privacy.agreed', { date: formatDate(agreedAt) })}</Body>
       <Button kind="outlined" testID="consent-open-policy" onPress={onOpenPolicy} icon={t('common.iconInfo')} label={t('privacy.read')} />

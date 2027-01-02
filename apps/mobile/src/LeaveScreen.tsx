@@ -1,5 +1,6 @@
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Banner, Body, BackButton, Button, Group, Heading, Screen, Title } from './kit.tsx';
+import { Banner, Body, BackButton, Button, Group, Heading, Screen, Title, useScale } from './kit.tsx';
 
 export interface LeaveScreenProps {
   /** The owner cannot leave until ownership moves (STORY-068 AC8). */
@@ -22,11 +23,13 @@ export interface LeaveScreenProps {
 /** FS-9 Leave the family (STORY-068 AC1, AC7, AC8, AC10): the person reads what goes and what stays before asking. Asking sends a request; nothing moves until the owner approves. */
 export function LeaveScreen(p: LeaveScreenProps) {
   const { t } = useTranslation();
+  const { look } = useScale();
   const online = p.online ?? true;
   const busy = p.busy ?? 'idle';
   const disabled = !online || busy === 'working';
   const { goes, stays } = p.counts;
-  const header = <BackButton testID="leave-back" onPress={p.onCancel} />;
+  const header = <BackButton testID="leave-back" onPress={p.onCancel} page={t('family.list.title')} />;
+  const block = (words: ReactNode) => (look ? words : <Group padded>{words}</Group>);
 
   if (p.isOwner) {
     return (
@@ -61,23 +64,25 @@ export function LeaveScreen(p: LeaveScreenProps) {
         <>
           {!online ? <Body testID="leave-reason" muted live>{t('family.needsConnection')}</Body> : null}
           <Button kind="primary" testID="leave-confirm" label={busy === 'working' ? t('family.leave.working') : t('family.leave.confirm')} disabled={disabled} onPress={p.onConfirm} />
-          <Button kind="outlined" testID="leave-cancel" label={t('common.cancel')} onPress={p.onCancel} />
+          <Button kind={look ? 'text' : 'outlined'} testID="leave-cancel" label={t('common.cancel')} onPress={p.onCancel} />
         </>
       )}
     >
       <Title testID="leave-title">{t('family.leave.title')}</Title>
       {p.declined ? <Banner testID="leave-declined">{t('family.leave.declined')}</Banner> : null}
-      <Group padded>
-        <Heading>{t('family.leave.goesHeading')}</Heading>
-        <Body testID="leave-goes">{goes === 0 ? t('family.leave.goesNone') : t('family.leave.goes', { count: goes })}</Body>
-      </Group>
-      {stays === 0 ? null : (
-        <Group padded>
+      {block(
+        <>
+          <Heading>{t('family.leave.goesHeading')}</Heading>
+          <Body testID="leave-goes">{goes === 0 ? t('family.leave.goesNone') : t('family.leave.goes', { count: goes })}</Body>
+        </>,
+      )}
+      {stays === 0 ? null : block(
+        <>
           <Heading>{t('family.leave.staysHeading')}</Heading>
           <Body testID="leave-stays">{t('family.leave.stays', { count: stays })}</Body>
-        </Group>
+        </>,
       )}
-      <Body>{t('family.leave.newFamily')}</Body>
+      <Body muted={look}>{t('family.leave.newFamily')}</Body>
       {busy === 'failed' ? <Banner testID="leave-banner" error>{t('family.nothingChanged')}</Banner> : null}
     </Screen>
   );
