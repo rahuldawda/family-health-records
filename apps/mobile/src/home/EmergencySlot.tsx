@@ -3,6 +3,7 @@ import { Text } from '../text.tsx';
 import { useTranslation } from 'react-i18next';
 import { cardSize, radius as corners, size, space, typeCalm, typeLook } from '@fhr/ui';
 import { useLook } from '../look.ts';
+import { lineBox } from '../disabled-look.ts';
 import { CardFace } from '../emergency/CardFace.tsx';
 import { useColors } from '../kit.tsx';
 import { asText, useRegular, useRadius } from '../regular-sizes.tsx';
@@ -34,7 +35,7 @@ function EmergencyButton({ look, onOpen, testId }: { look: 'standard' | 'calm'; 
     );
   }
   if (plain) return (
-    <Pressable testID={testId} accessibilityRole="button" accessibilityLabel={t('emergency.whoseTitle')} onPress={onOpen} style={{ minHeight: reg.main, alignSelf: 'stretch', justifyContent: 'center', alignItems: 'center', borderRadius: radius.control, backgroundColor: c.hover, paddingHorizontal: space[4], marginBottom: space[4] }}>
+    <Pressable testID={testId} accessibilityRole="button" accessibilityLabel={t('emergency.whoseTitle')} onPress={onOpen} style={{ minHeight: reg.main, alignSelf: 'stretch', justifyContent: 'center', alignItems: 'center', borderRadius: radius.control, ...lineBox(c), paddingHorizontal: space[4], marginBottom: space[4] }}>
       <Text style={{ color: c.ink, fontSize: ty.size, lineHeight: ty.lineHeight, fontWeight: '500', textAlign: 'center' }}>{t('emergency.whoseTitle')}</Text>
     </Pressable>
   );

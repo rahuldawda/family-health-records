@@ -3,7 +3,7 @@ import { AccessibilityInfo, Pressable, View } from 'react-native';
 import { Text, TextInput } from '../text.tsx';
 import { useTranslation } from 'react-i18next';
 import { BLOOD_GROUPS, LIST_MAX_ITEMS, addTyped, emptyCard, foldTyped, whySaveStopped, type SaveStop, type EmergencyCardErrors, type CardField, type EmergencyCardInput, type ListKey, type Typed } from '@fhr/core';
-import { disabledBox } from '../disabled-look.ts';
+import { disabledBox, lineBox } from '../disabled-look.ts';
 import { size, space } from '@fhr/ui';
 import { useColors } from '../appearance.tsx';
 import { notePress, stillPress, swiped } from '../still-press.ts';
@@ -118,7 +118,7 @@ export function EditEmergencyCard(p: EditEmergencyCardProps) {
   const note = { color: c.onSurfaceVariant, fontSize: reg.type.body.size, lineHeight: reg.type.body.lineHeight, marginBottom: space[2] } as const;
   const err = { color: c.error, fontSize: reg.type.body.size, lineHeight: reg.type.body.lineHeight, marginBottom: space[2] } as const;
   const look = useLook() && p.calm !== true;
-  const button = (primary: boolean) => ({ minHeight: reg.main, justifyContent: 'center', alignItems: 'center', borderRadius: radius.lg, borderWidth: look ? 0 : 1.5, borderColor: primary ? c.primary : c.outline, backgroundColor: primary ? c.accent : look ? c.hover : 'transparent', paddingHorizontal: space[5], marginTop: space[3] }) as const;
+  const button = (primary: boolean) => ({ minHeight: reg.main, justifyContent: 'center', alignItems: 'center', borderRadius: radius.lg, borderWidth: look ? 0 : 1.5, borderColor: primary ? c.primary : c.outline, backgroundColor: primary ? c.accent : 'transparent', paddingHorizontal: look ? space[4] : space[5], marginTop: space[3], ...(look && !primary ? lineBox(c) : null) }) as const;
   const buttonText = (primary: boolean) => ({ color: primary ? c.onAccent : c.primary, fontSize: reg.type.label.size, lineHeight: reg.type.label.lineHeight, fontWeight: '500', textAlign: 'center' }) as const;
   const input = { minHeight: reg.main, fontSize: reg.type.body.size, color: c.onSurface, borderWidth: 1, borderColor: c.outline, borderRadius: radius.lg, backgroundColor: c.surfaceContainer, paddingHorizontal: space[3] } as const;
   const small = { minHeight: size.target, justifyContent: 'center', paddingHorizontal: space[3] } as const;
@@ -293,7 +293,7 @@ export function EditEmergencyCard(p: EditEmergencyCardProps) {
         <Text style={note}>{t('emergency.c7Removal')}</Text>
         {p.status === 'unsure' && !p.changed ? (
           // the plain notice: no error look (the kit's Banner colours, without bringing the kit into the card's own module graph)
-          <View style={{ backgroundColor: c.primaryContainer, borderRadius: radius.md, padding: space[3], marginBottom: space[2] }}><Text testID="ec-save-unsure" ref={ref('ec-save-unsure')} accessibilityLiveRegion="polite" style={[body, { color: c.onPrimaryContainer, marginBottom: 0 }]}>{t('emergency.saveUnsure')}</Text></View>
+          <View style={{ backgroundColor: look ? c.surfaceContainer : c.primaryContainer, borderRadius: look ? radius.control : radius.md, padding: space[3], paddingHorizontal: look ? space[4] : space[3], marginBottom: space[2] }}><Text testID="ec-save-unsure" ref={ref('ec-save-unsure')} accessibilityLiveRegion="polite" style={[body, { color: c.onPrimaryContainer, marginBottom: 0 }]}>{t('emergency.saveUnsure')}</Text></View>
         ) : null}
         {!p.online && !p.changed ? <Text testID="ec-offline" accessibilityLiveRegion="polite" style={note}>{t('emergency.offline')}</Text> : null}
         {p.status === 'failed' && !p.changed ? <Text testID="ec-save-failed" ref={ref('ec-save-failed')} accessibilityRole="alert" style={err}>{t('emergency.saveFailed')}</Text> : null}

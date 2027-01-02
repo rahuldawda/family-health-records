@@ -43,6 +43,7 @@ const { EmergencySlot: RealSlot } = await vi.importActual<typeof import('../src/
 const { LockScreen } = await import('../src/LockScreen.tsx');
 const { UploadSourceSheet } = await import('../src/upload/UploadSourceSheet.tsx');
 const { EmergencyCardView } = await import('../src/emergency/EmergencyCardView.tsx');
+const { EditEmergencyCard } = await import('../src/emergency/EditEmergencyCard.tsx');
 const { TrendsPage } = await import('../src/trends/TrendsPage.tsx');
 
 let tree: (Node | string)[] = [];
@@ -157,5 +158,13 @@ describe('STORY-132 shared parts (components.md section 13)', () => {
     expect(nodes(tree, (n) => flat(n.props.style).backgroundColor === palettes.green.light.chip)).toEqual([]);
     await draw(<EmergencyCardView name="Asha Synthetic" age={70} look="standard" entry="direct" card={{ ...emptyCard(), bloodGroup: 'B+' }} updatedAt={null} status="online" canEdit canDial onCall={() => {}} onEdit={() => {}} onRetry={() => {}} onCopyRetry={() => {}} onBack={() => {}} />);
     expect(textOf(el('ec-edit').children)).toContain('Edit'); expect(flat(nodes(el('ec-back').children, (n) => n.type === 'Text')[0]!.props.style)).toMatchObject({ fontFamily: fontFamily.android.textMedium, color: palettes.green.light.ink });
+  });
+  it('STORY-132 a second button looks the same where the emergency card draws its own: a thin line, no fill', async () => {
+    const line = { backgroundColor: 'transparent', borderWidth: 1, borderColor: palettes.green.light.track, minHeight: 48 };
+    await draw(<EmergencyCardView name="Asha Synthetic" age={70} look="standard" entry="direct" card={{ ...emptyCard(), bloodGroup: 'B+' }} updatedAt={null} status="unchecked" canEdit canDial onCall={() => {}} onEdit={() => {}} onRetry={() => {}} onCopyRetry={() => {}} onBack={() => {}} />);
+    expect(style('ec-retry')).toMatchObject(line);
+    const form = (calm: boolean) => draw(<EditEmergencyCard calm={calm} card={emptyCard()} canEdit editing online status="idle" draft={emptyCard()} onAdd={() => {}} onEdit={() => {}} onChange={() => {}} onSave={() => {}} onCancel={() => {}} />, calm);
+    await form(false); expect(style('ec-add-allergy')).toMatchObject(line); expect(style('ec-cancel')).toMatchObject(line); expect(style('ec-save').backgroundColor).toBe(palettes.green.light.accent);
+    await form(true); expect(style('ec-add-allergy').borderWidth, 'Calm keeps its line').toBe(1.5);
   });
 });
