@@ -3,10 +3,10 @@
 import { useCallback, useEffect, useRef, type ReactNode } from 'react';
 import { AccessibilityInfo, findNodeHandle, Pressable, useWindowDimensions, View, type ViewStyle } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { cardForRow, chartNotes, dayMonthYear, grouped, isSigned, keepSign, lookChart, pointSentence, resultsOf, seriesName, signedSentence, unitWords, unreadWords, type ChartRow, type PointInfo, type Result, type Series } from '@fhr/core';
+import { cardForRow, chartNotes, dayMonthYear, grouped, isSigned, keepSign, lookChart, ownRange, pointSentence, resultsOf, seriesName, signedSentence, unitWords, unreadWords, type ChartRow, type LookChartPoint, type PointInfo, type Result, type Series } from '@fhr/core';
 import { size, space, typeLook } from '@fhr/ui';
 import { Body, useColors, useScale } from '../kit.tsx';
-import { rangeWords, useStacked, useSide } from '../look.ts';
+import { partsWords, rangeWords, useStacked, useSide } from '../look.ts';
 import { asText } from '../regular-sizes.tsx';
 import { RangeStatus, StatusChip } from '../RangeStatus.tsx';
 import { SeeLink } from '../SeeLink.tsx';
@@ -18,7 +18,8 @@ import { usePointWords } from './words.ts';
 
 export interface LookTestProps {
   series: Series; info: ReadonlyMap<string, PointInfo>; rows: ReadonlyMap<string, ChartRow>;
-  onOpen: (id: string) => void;
+  /** One result, or all the results of a day that was pressed in the chart (STORY-026 AC-4). */
+  onOpen: (...ids: string[]) => void;
   /** To the page of the report a result was read from, its row framed. */
   onSee?: (id: string, node: unknown) => void;
   /** Under the list: "Add a test". */
@@ -45,10 +46,22 @@ export function LookTest(p: LookTestProps) {
   const card = row ? cardForRow(row) : null;
   // what the report printed where its range decides nothing; of a converted value the words are still the report's
   const range = !card ? null : card.unread ? keepSign(t('trends.details.range', { range: unreadWords(card.unread, t('trends.words.asPrinted')) })) : rangeWords(t, card);
+  /** The range of an older result, where its report printed another one than the latest (clinical decision of 2 January 2027). */
+  const ownWords = (r: Result): string | null => {
+    const mine = p.rows.get(r.id);
+    const own = mine && row ? ownRange(mine, row) : null;
+    if (!own) return null;
+    if (own.parts === null) return r.status === 'no_range' ? null : t('status.noRange'); // without a status of its own the row says so already
+    return keepSign([partsWords(t, own.parts), own.unit, own.asPrinted ? t('trends.words.asPrinted') : null].filter(Boolean).join(' '));
+  };
   const text = typeLook.quiet.size * Math.min(fontScale || 1, 1.6);
   const width = windowWidth - 2 * side;
   const chart = s.points.length > 0 ? lookChart(s.points, { width, height: Math.round(220 + 2 * text), text }) : null;
   const notes = chartNotes([s]);
+  // one button for a day: results of the same day stand on one line, so a button for each would cover the others (STORY-026 AC-4). A day with one result is drawn last, over a tall one beside it.
+  const days = new Map<string, LookChartPoint[]>();
+  for (const q of chart?.points ?? []) days.set(q.point.date, [...(days.get(q.point.date) ?? []), q]);
+  const presses = [...days.entries()].sort((a, b) => b[1].length - a[1].length);
   const nodes = useRef(new Map<string, unknown>());
   const keep = useCallback((id: string) => (node: unknown) => { if (node) nodes.current.set(id, node); else nodes.current.delete(id); }, []);
   const { returnFocus } = p;
@@ -92,22 +105,36 @@ export function LookTest(p: LookTestProps) {
       {chart ? (
         <View style={{ height: chart.height, marginTop: space[6], marginBottom: space[5] }}>
           <LookChartView chart={chart} text={text} />
-          {chart.points.map((q) => (
-            <Pressable key={q.id} testID={`trend-point-${q.id}`} accessibilityRole="button" accessibilityLabel={sentence(q.point)} onPress={() => p.onOpen(q.id)} style={{ position: 'absolute', left: q.x - hit / 2, top: q.y - hit / 2, width: hit, height: hit }} />
-          ))}
+          {presses.map(([date, qs]) => {
+            const ys = qs.map((q) => q.y);
+            const one = qs.length === 1;
+            return (
+              <Pressable
+                key={date} testID={one ? `trend-point-${qs[0]!.id}` : `trend-stack-1-${date}`} accessibilityRole="button" accessibilityLabel={qs.map((q) => sentence(q.point)).join('. ')} onPress={() => p.onOpen(...qs.map((q) => q.id))}
+                style={{ position: 'absolute', left: qs[0]!.x - hit / 2, top: Math.min(...ys) - hit / 2, width: hit, height: Math.max(...ys) - Math.min(...ys) + hit }}
+              />
+            );
+          })}
         </View>
       ) : <Body testID="trend-nochart-1">{t('trends.notDrawn.all')}</Body>}
       {notes.notDrawn ? <Body testID="trend-notdrawn-1" muted>{t('trends.table.notDrawn')}</Body> : null}
       <View testID="trend-table-1" accessibilityRole="list">
-        {results.slice(1).map((r) => (
-          <View key={r.id} style={stacked ? { paddingVertical: space[1] } : { flexDirection: 'row', alignItems: 'center' }}>
+        {results.slice(1).map((r) => {
+          const own = ownWords(r);
+          return (
+          <View key={r.id}>
+          <View style={stacked ? { paddingVertical: space[1] } : { flexDirection: 'row', alignItems: 'center' }}>
           {date(r, `trend-row-date-${r.id}`, stacked ? undefined : { flexShrink: 0, paddingRight: space[3] })}
-          <Pressable ref={keep(r.id) as never} testID={`trend-row-${r.id}`} accessibilityRole="button" accessibilityLabel={sentence(r)} onPress={() => p.onOpen(r.id)} style={{ minHeight: size.target, flexGrow: 1, flexShrink: 1, flexDirection: stacked ? 'column' : 'row', justifyContent: stacked ? 'flex-start' : 'flex-end', alignItems: stacked ? 'flex-start' : 'center', paddingVertical: stacked ? 0 : space[1] }}>
+          <Pressable ref={keep(r.id) as never} testID={`trend-row-${r.id}`} accessibilityRole="button" accessibilityLabel={own === t('status.noRange') ? `${sentence(r)}, ${own}` : sentence(r)} onPress={() => p.onOpen(r.id)} style={{ minHeight: size.target, flexGrow: 1, flexShrink: 1, flexDirection: stacked ? 'column' : 'row', justifyContent: stacked ? 'flex-start' : 'flex-end', alignItems: stacked ? 'flex-start' : 'center', paddingVertical: stacked ? 0 : space[1] }}>
             <Text style={{ ...sc.label, color: c.ink, fontWeight: '500', minWidth: 72, textAlign: stacked ? 'left' : 'right', marginRight: stacked ? 0 : space[6], fontVariant: ['tabular-nums'] }}>{valueOf(r)}</Text>
             <View style={{ width: stacked ? undefined : 112 }}>{status(r, `trend-table-status-${r.id}`)}{marks(r, `trend-table-status-${r.id}`)}</View>
           </Pressable>
           </View>
-        ))}
+          {/* under the date. TalkBack skips it: the sentence of the row says every range of its own report */}
+          {own === null ? null : <Text testID={`trend-row-range-${r.id}`} importantForAccessibility="no" accessibilityElementsHidden style={{ ...sc.small, color: c.ink3, marginTop: stacked ? 0 : -space[2], marginBottom: space[2] }}>{own}</Text>}
+          </View>
+          );
+        })}
       </View>
       {p.actions ? <View style={{ marginTop: space[4] }}>{p.actions}</View> : null}
     </View>

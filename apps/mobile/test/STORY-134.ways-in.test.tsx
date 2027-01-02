@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReviewValue } from '@fhr/core';
 import { byTestId, renderSettled, resetRender, type Node } from './helpers/mini-render.ts';
 
-const h = vi.hoisted(() => ({ state: {} as Record<string, unknown>, target: {} as { personId: string | null; documentId: string | null }, role: 'owner' as string | null, may: true, held: null as string | null, starts: [] as unknown[], loads: 0, read: [] as unknown[] }));
+const h = vi.hoisted(() => ({ state: {} as Record<string, unknown>, target: {} as { personId: string | null; documentId: string | null }, role: 'owner' as string | null, may: true, held: null as string | null, starts: [] as unknown[], loads: 0, loadedWith: undefined as unknown, read: [] as unknown[] }));
 vi.mock('react', async (load) => ({ ...(await load<typeof import('react')>()), ...(await import('./helpers/mini-render.ts')).hooks }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }) }));
 vi.mock('react-native', () => ({ View: 'View', Modal: 'Modal' }));
@@ -21,7 +21,7 @@ vi.mock('../src/review/access.ts', () => ({ mayAnswer: () => h.may, reviewTarget
 vi.mock('../src/review/api.ts', () => ({ reviewApi: { ofReport: async () => h.read.shift() ?? { ok: false, code: 'offline' } } }));
 vi.mock('../src/person/usePersonChoice.ts', () => ({ useOptionalPersonChoice: () => ({ status: 'ready', people: [{ id: 'p1', name: 'Asha' }] }) }));
 vi.mock('../src/review/useReview.ts', () => ({ useReviewStore: () => STORE, useReviewState: () => h.state }));
-const STORE = { load: async () => { h.loads++; }, retry: async () => {}, start: (id: unknown) => { h.starts.push(id); h.state = { ...h.state, view: 'check', currentId: 'v1', visit: [{ id: 'v1', documentId: id }] }; }, back: async () => { h.state = { ...h.state, view: 'list', currentId: null }; }, held: () => false, leave: async () => {} };
+const STORE = { load: async (_who: string, how?: unknown) => { h.loads++; h.loadedWith = how; }, retry: async () => {}, start: (id: unknown) => { h.starts.push(id); h.state = { ...h.state, view: 'check', currentId: 'v1', visit: [{ id: 'v1', documentId: id }] }; }, back: async () => { h.state = { ...h.state, view: 'list', currentId: null }; }, held: () => false, leave: async () => {} };
 vi.mock('@fhr/core', async (load) => ({ ...(await load<typeof import('@fhr/core')>()), choosablePeople: (p: unknown) => p }));
 
 const { ReviewHost } = await import('../src/review/ReviewHost.tsx');
@@ -43,6 +43,11 @@ describe('STORY-134 (STORY-127 AC1) where "Check them" leads', () => {
     h.state = { ...h.state, queue: reports('d1', 'd2') }; await draw(); expect(shown()).toEqual(['ValuesToCheck']);
     (find('ValuesToCheck')!.props.onReport as (id: string) => void)('d2'); await draw(); expect(find('CheckHost')!.props.documentId).toBe('d2');
     const loads = h.loads; (find('CheckHost')!.props.onClose as () => void)(); await draw(); expect(shown()).toEqual(['ValuesToCheck']); expect(h.loads).toBe(loads + 1); expect(closed).not.toHaveBeenCalled();
+  });
+  it('STORY-134 STORY-014 AC-3 back at the list the same visit goes on: what was skipped stays skipped', async () => {
+    h.state = { ...h.state, queue: reports('d1', 'd2') }; await draw(); expect(h.loadedWith).toBeUndefined();
+    (find('ValuesToCheck')!.props.onReport as (id: string) => void)('d2'); await draw(); (find('CheckHost')!.props.onClose as () => void)(); await draw();
+    expect(h.loadedWith).toEqual({ keepSkipped: true });
   });
   it('STORY-134 who may not answer for this person gets the list, and no page to answer on', async () => { h.may = false; await draw(); expect(shown()).toEqual(['ValuesToCheck']); expect(find('ValuesToCheck')!.props.onReport).toBeUndefined(); });
   it('STORY-134 "Check one at a time" shows one value at a time, and Back from there is the page again', async () => {

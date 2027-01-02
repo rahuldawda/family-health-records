@@ -188,6 +188,12 @@ describe('STORY-127 a row is cut from the page, never redrawn', () => {
     expect(fitStrip(cut, 100, 12, 15)).toEqual({ k: 'small', scale: 0.4, letter: 7.5 }); // the name as large as it fits, the number as large as asked
     expect(fitStrip({ ...cut, pieces: [{ x: 0, w: 400 }] }, 300, 12, 15)).toEqual({ k: 'pieces', scale: 0.5, letter: 15 }); // only a name was printed
   });
+  it('STORY-127 side by side the letters get a little smaller, never under the least, to keep the row on one line', () => {
+    const cut = { w: 1000, letter: 30, pieces: [{ x: 0, w: 400 }, { x: 600, w: 100 }] };
+    expect(fitStrip(cut, 251, 12, 15, 12)).toEqual({ k: 'pieces', scale: 0.476, letter: 14.28 });
+    expect(fitStrip(cut, 300, 12, 15, 12)).toEqual({ k: 'pieces', scale: 0.5, letter: 15 });
+    expect(fitStrip(cut, 210, 12, 15, 12)).toEqual({ k: 'pieces', scale: 0.5, letter: 15 }); // one line would be too small: two lines
+  });
   it('STORY-127 a press finds the line of type under it, and nothing on white paper', () => {
     const at = lineAt(sheet, 0.5, 107 / 300)!;
     expect(at[0] * 600).toBeLessThanOrEqual(50); expect(at[2] * 600).toBeGreaterThanOrEqual(520); expect(at[1] * 300).toBeLessThanOrEqual(100); expect(at[3] * 300).toBeGreaterThanOrEqual(114);

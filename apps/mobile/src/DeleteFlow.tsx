@@ -4,9 +4,9 @@ import { DeleteAccountScreen, type DeleteResult, type DeleteStep } from './Delet
 
 /** CN-7 on the phone: the steps of "Delete my account". The server decides (the dates, who may ask); the app only reacts, and wipes the local cache and signs out here only after the server said yes.
  *  In Calm Mode there are two checks, in plain words. */
-export function DeleteFlow({ family, token, calm, signOutHere, wipeCache, onDeleted, onDownloadFirst, onTransfer, onOpenPeople, onBack }: {
+export function DeleteFlow({ family, token, calm, signOutHere, wipeCache, onDeleted, onDownloadFirst, onTransfer, onOpenPeople, onBack, page }: {
   family: FamilyApi; token: () => Promise<string>; calm: boolean; signOutHere: () => Promise<void>; wipeCache: () => Promise<void>;
-  onDeleted: (r: DeleteResult) => void; onDownloadFirst: () => void; onTransfer: () => void; onOpenPeople: () => void; onBack: () => void;
+  onDeleted: (r: DeleteResult) => void; onDownloadFirst: () => void; onTransfer: () => void; onOpenPeople: () => void; onBack: () => void; /** The page it was opened from, for the words beside Back. */ page?: string;
 }) {
   const [step, setStep] = useState<DeleteStep>('explain');
   const [count, setCount] = useState(0);
@@ -21,7 +21,7 @@ export function DeleteFlow({ family, token, calm, signOutHere, wipeCache, onDele
 
   return (
     <DeleteAccountScreen
-      step={step} count={count}
+      step={step} count={count} page={page}
       onDownloadFirst={onDownloadFirst}
       onStart={() => setStep('confirm')}
       onKeep={() => { if (step === 'explain') onBack(); else setStep('explain'); }}

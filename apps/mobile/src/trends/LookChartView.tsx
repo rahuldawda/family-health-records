@@ -27,7 +27,7 @@ export function LookChartView({ chart, text, small, testID }: { chart: LookChart
   return (
     <Svg testID={testID} width={chart.width} height={chart.height} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
       {chart.bands.map((b) => <Rect key={`${b.x}-${b.top}`} x={b.x} y={b.top} width={b.width} height={Math.max(0, b.bottom - b.top)} fill={c.rangeFill} />)}
-      {chart.limits.map((l) => <Path key={`${l.x1}-${l.y}`} d={`M${l.x1} ${l.y}H${l.x2}`} stroke={small ? c.track : c.band} strokeWidth={1} />)}
+      {chart.limits.map((l) => <Path key={`${l.x1}-${l.y}`} d={`M${l.x1} ${l.y}H${l.x2}`} stroke={c.band} strokeWidth={1} />)}
       {small ? null : chart.limits.map((l) => (l.label === null ? null : <SvgText key={`t${l.y}`} x={l.x2 + 10} y={l.y + text / 3} {...label}>{l.label}</SvgText>))}
       {chart.years.map((y) => <SvgText key={y.year} x={y.x} y={chart.height - 3} {...label}>{y.year}</SvgText>)}
       {chart.line === '' ? null : <Path d={chart.line} fill="none" stroke={c.ink} strokeWidth={1.5} strokeLinejoin="round" strokeLinecap="round" />}

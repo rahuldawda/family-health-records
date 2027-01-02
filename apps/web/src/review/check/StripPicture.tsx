@@ -55,7 +55,7 @@ export const StripPicture = memo(function StripPicture(p: StripProps) {
   const top = heading && p.headed ? <span className="check-strip-line"><Cut src={heading.src} alt="" sheet={heading.cut} x={heading.cut.pieces[0]?.x ?? 0} w={heading.cut.pieces[0]?.w ?? heading.cut.w} y={heading.cut.line.y} h={heading.cut.line.h} scale={Math.min(most / heading.cut.letter, box / (heading.cut.pieces[0]?.w ?? heading.cut.w))} /></span> : null;
   return (
     <>
-      <button type="button" className="check-strip" data-testid={`check-picture-${p.id}`} data-fit={fit.k} data-letter={fit.letter.toFixed(1)} onClick={() => p.onOpen(p.id)}>
+      <button type="button" className="check-strip" data-testid={`check-picture-${p.id}`} data-fit={fit.k} data-letter={fit.letter.toFixed(1)} data-width={p.width} onClick={() => p.onOpen(p.id)}>
         {top}
         {fit.k !== 'whole' && p.stacked ? <><span className="check-strip-line">{parts[0]}</span><span className="check-strip-line">{parts.slice(1)}</span></> : <span className="check-strip-line">{parts}</span>}
       </button>

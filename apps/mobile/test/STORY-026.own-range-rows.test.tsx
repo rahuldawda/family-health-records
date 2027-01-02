@@ -1,0 +1,52 @@
+// STORY-026 STORY-132 (decision with the clinical specialist, 2 January 2027), Android: what the page of a test says of the range of an older result. The list and the plain cases: STORY-107.trends-range.test.tsx.
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createI18n } from '@fhr/i18n';
+import { buildSeries, rowsById, seriesInfo, type ChartRow } from '@fhr/core';
+import { byTestId, renderSettled, resetRender, textOf, type Node } from './helpers/mini-render.ts';
+import { noRange, val } from './helpers/summary-fixtures.ts';
+
+const i18n = createI18n({ locale: 'en-IN' });
+vi.mock('react', async (load) => ({ ...(await load<typeof import('react')>()), ...(await import('./helpers/mini-render.ts')).hooks }));
+vi.mock('react-i18next', async (load) => ({ ...(await load<typeof import('react-i18next')>()), useTranslation: () => ({ t: i18n.t, i18n: {} }) }));
+vi.mock('react-native', async () => {
+  const stub = (await import('./helpers/rn-stub-s4.tsx')).reactNativeStub as Record<string, unknown>;
+  const plain: Record<string, unknown> = { View: 'View', Text: 'Text', Pressable: 'Pressable', ScrollView: 'ScrollView', Modal: 'Modal', useWindowDimensions: () => ({ width: 320, height: 640, scale: 1, fontScale: 1 }) };
+  return new Proxy(stub, { get: (t, k: string) => plain[k] ?? t[k], has: () => true });
+});
+vi.mock('react-native-safe-area-context', async () => (await import('./helpers/rn-stub-s4.tsx')).safeAreaStub);
+vi.mock('react-native-svg', () => Object.fromEntries(['Svg', 'Path', 'Circle', 'Rect', 'G', 'Text'].map((n) => [n, n])));
+const { LookTest } = await import('../src/trends/LookTest.tsx');
+const { TestList } = await import('../src/trends/TrendsTab.tsx');
+
+const hb = (id: string, on: string, text: string, o: Partial<ChartRow> = {}): ChartRow => ({ ...val('HGB', text, on, { unit: 'g/dL', ref_low: 12, ref_high: 15, ref_range_text: '12 - 15', flag: null, ...o }), id });
+const none = { ref_low: null, ref_high: null, ref_range_text: null };
+let tree: (Node | string)[] = [];
+const el = (id: string) => byTestId(tree, id);
+const words = (id: string) => (el(id) ? textOf(el(id)!.children).replace(/\s+/g, ' ').trim() : null);
+const said = (id: string) => String(el(id)!.props.accessibilityLabel);
+const page = async (rows: ChartRow[]) => { const s = buildSeries(rows)[0]!; const by = rowsById(rows); tree = await renderSettled(<LookTest series={s} info={seriesInfo(s, by)} rows={by} onOpen={() => {}} />); };
+beforeEach(() => { resetRender(); });
+
+describe('STORY-026 STORY-132 the range under an older result', () => {
+  it('STORY-026 the status is the one of the row\'s own report, and the words on screen are not a second stop for TalkBack', async () => {
+    await page([hb('a', '2024-01-01', '11.4', { ref_low: 11, ref_high: 14, ref_range_text: '11 - 14' }), hb('b', '2025-01-01', '12.5'), hb('c', '2026-01-01', '12.6')]);
+    expect(words('trend-row-range-a')).toBe('11 to 14'); expect(words('trend-row-range-b')).toBeNull();
+    expect(el('trend-row-range-a')!.props.importantForAccessibility).toBe('no'); expect(said('trend-row-a')).toMatch(/11.*14/);
+    expect(textOf(el('trend-row-a')!.children)).toContain('In range'); // 11.4 is under the 12 of the latest report
+  });
+  it('STORY-026 a report that printed H or L and no range says "No range on report" under the date, and TalkBack hears it', async () => {
+    await page([hb('b', '2025-01-01', '16.5', { ...none, flag: 'H' }), hb('c', '2026-01-01', '12.6')]);
+    expect(words('trend-row-range-b')).toBe('No range on report'); expect(said('trend-row-b')).toMatch(/High.*No range on report$/);
+  });
+  it('STORY-026 a range in another unit is shown as printed, with its unit', async () => {
+    const glu = (id: string, on: string, o: Partial<ChartRow>): ChartRow => ({ ...val('GLU_FASTING', '90', on, { ref_low: 70, ref_high: 100, ref_range_text: '70 - 100', flag: null, ...o }), id });
+    await page([glu('a', '2024-01-01', { value_original: '5.0', unit_original: 'mmol/L', ref_low: 3.9, ref_high: 6.1, ref_range_text: '3.9 - 6.1' }), glu('b', '2026-01-01', {})]);
+    expect(words('trend-row-range-a')).toBe('3.9 to 6.1 mmol/L');
+  });
+  it('STORY-026 on the Trends list a test without a range has no room between lines in its small chart', async () => {
+    const rows = [hb('b', '2026-01-01', '12.6'), { ...noRange('ESR', '8', '2026-01-01', 'mm/hr'), id: 'e' }];
+    tree = await renderSettled(<TestList series={buildSeries(rows)} rows={rows} query="" calm={false} onOpenTest={() => {}} />);
+    const rects = (n: Node): number => (n.type === 'Rect' ? 1 : 0) + n.children.reduce((s, c) => s + (typeof c === 'string' ? 0 : rects(c)), 0);
+    expect(rects(el('trends-row-ESR')!)).toBe(0); expect(rects(el('trends-row-HGB')!)).toBe(1);
+  });
+});

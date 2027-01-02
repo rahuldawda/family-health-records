@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { control, googleButton, icon as iconSize, radius, size, space, type, typeCalm, typeLook } from '@fhr/ui';
 import { useColors } from './appearance.tsx';
 import { KeyboardSafe } from './keyboard-safe.tsx';
+import { initialsOf } from './initials.ts';
 import { focusNode } from './upload/focus.ts';
 import { useFocusKey } from './missing.ts';
 import { useWordsRoom } from './text-scale.tsx';
@@ -255,10 +256,6 @@ export function Avatar({ name, mark, off }: { /** Of a person who cannot be chos
     </View>
   );
 }
-export const initialsOf = (name: string): string => {
-  const w = name.trim().split(/\s+/).filter(Boolean);
-  return ((w[0]?.[0] ?? '') + (w.length > 1 ? (w[w.length - 1]?.[0] ?? '') : '')).toUpperCase();
-};
 
 /** One row of a radio list: bold title, optional one-line meaning. A press target that is not a button, so a screen reader reads it as a radio. */
 export function RadioRow({ title, meaning, checked, onPress, testID, focusKey }: { /** Each new number above 0 puts TalkBack focus on it. */ focusKey?: number; title: string; meaning?: string; checked: boolean; onPress: () => void; testID?: string }) {

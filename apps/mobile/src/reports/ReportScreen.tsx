@@ -96,14 +96,14 @@ export function ReportScreen(p: ReportScreenProps) {
       <Screen header={<BackButton testID="report-back" onPress={p.onBack} page={r.personName} />}>
         <Title testID="report-title">{type}</Title>
         <Text testID="report-date" style={{ ...sc.body, color: c.ink }}>{date ?? t('reports.report.dateNone')}</Text>
-        {r.lab ? <Text testID="report-lab" style={quiet}>{r.lab}</Text> : null}
-        {r.doctor ? <Text testID="report-doctor" style={quiet}>{t('reports.report.doctor', { name: r.doctor })}</Text> : null}
-        <Text testID="report-added-by" style={note}>{t('reports.addedBy.line', { who, person: r.personName, date: formatDate(r.addedOn) })}</Text>
+        {/* the names say what they are; TalkBack hears the labels (STORY-122) */}
+        {r.lab ? <Text testID="report-lab" accessibilityLabel={t('reports.report.lab', { name: r.lab })} style={quiet}>{r.lab}</Text> : null}
+        {r.doctor ? <Text testID="report-doctor" accessibilityLabel={t('reports.report.doctor', { name: r.doctor })} style={quiet}>{r.doctor}</Text> : null}
         {r.labels.includes('not_optimised') ? <><Text testID="report-chip-not-optimised" style={{ ...note, color: c.ink }}>{t('reports.report.notOptimised')}</Text><Text testID="report-not-optimised-line" style={note}>{t('reports.report.notOptimisedLine')}</Text></> : null}
         {r.handwritten ? <Text testID="report-chip-handwritten" style={{ ...note, color: c.ink }}>{t('reports.report.handwritten')}</Text> : null}
+        <Text testID="report-added-by" style={note}>{t('reports.addedBy.line', { who, date: formatDate(r.addedOn) })}</Text>
         {r.inTrash ? <Banner testID="report-in-trash">{t('reports.report.inTrash', { count: r.inTrash.daysLeft })}</Banner> : null}
         {entries ? <PageEntries pages={r.pages!} onPage={p.onPage!} /> : null}
-        {r.pages !== null ? <Text testID="report-pages" style={note}>{t('common.pages', { count: r.pages })}</Text> : null}
         {r.removedPages > 0 ? <Text testID="report-removed-pages" style={note}>{t('reports.report.removed', { count: r.removedPages })}</Text> : null}
         {p.values ? p.values(line) : line}
         {ask ? <Text testID="report-remove-ask" style={{ ...quiet, marginTop: sc.gap.section }}>{ask}</Text> : null}

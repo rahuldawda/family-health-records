@@ -1,5 +1,5 @@
 // STORY-133 (docs/design/look/components.md section 4): the geometry of the one-line chart beside the results, pure and the same for both apps. The limits are lines and the room between them is filled; where an
-// older report printed another range, both change at that report's date. Every point keeps the mark of its own report's status; an unverified one is hollow. Nothing is averaged, joined across tests or left out.
+// older report printed another range, both change at that report's date; where the reports of one day print different ranges, there are none from that day to the next result. Every point keeps the mark of its own report's status; an unverified one is hollow. Nothing is averaged, joined across tests or left out.
 import { grouped } from './home-groups.ts';
 import { kindOf, type MarkerKind } from './chart-geometry.ts';
 import type { Point } from './series.ts';
@@ -31,8 +31,12 @@ export function lookChart(points: readonly Point[], o: LookChartOptions): LookCh
   const years = !o.small && o.years !== false;
   const plotBottom = o.height - (years ? o.text + 14 : o.small ? 0 : 4);
   const steps: { from: number; low: number | null; high: number | null }[] = [];
+  // results of one day stand on one line of the chart: with different ranges one of them would be on the wrong side of the other's
+  const key = (p: Point): string => `${p.band?.low ?? ''}|${p.band?.high ?? ''}`;
+  const mixed = new Set(points.filter((p, i) => i > 0 && p.date === points[i - 1]!.date && key(p) !== key(points[i - 1]!)).map((p) => p.date));
   for (const p of points) {
-    const low = p.band?.low ?? null; const high = p.band?.high ?? null;
+    const band = mixed.has(p.date) ? null : p.band;
+    const low = band?.low ?? null; const high = band?.high ?? null;
     const was = steps[steps.length - 1];
     if (!was || was.low !== low || was.high !== high) steps.push({ from: day(p.date), low, high });
   }

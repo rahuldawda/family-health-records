@@ -47,6 +47,8 @@ describe('STORY-080 the OkHttp disk cache', () => {
     expect(purge).toContain('deleteRecursively()');
     expect(purge).not.toMatch(/\bLog\.|println|Timber/);
     expect(kt('FhrHttpCacheModule.kt')).toMatch(/Name\("FhrHttpCache"\)[\s\S]*AsyncFunction\("purge"\)/);
+    // the pictures decoded in memory go too, and before the folder, whose deletion can fail
+    expect(kt('FhrHttpCacheModule.kt')).toMatch(/AsyncFunction\("purge"\) \{\s*if \(Fresco\.hasBeenInitialized\(\)\) Fresco\.getImagePipeline\(\)\.clearMemoryCaches\(\)\s*val cacheDir/);
     expect(JSON.parse(read('../modules/fhr-http-cache/expo-module.config.json'))).toEqual({ platforms: ['android'], android: { modules: ['dev.fhr.httpcache.FhrHttpCacheModule'] } });
   });
 

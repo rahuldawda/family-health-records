@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
-import { BackButton, Banner, Body, Button, CheckRow, Heading, RadioRow, Screen, Sheet, Title } from './kit.tsx';
+import { space } from '@fhr/ui';
+import { BackButton, Banner, Body, Button, CheckRow, Heading, RadioRow, Screen, Sheet, Title, useScale } from './kit.tsx';
 
 export type AgreeMethod = 'oral' | 'signed_form';
 export interface RecordAgreementProps {
@@ -29,6 +30,7 @@ export interface RecordAgreementProps {
 /** FS-6 Record agreement (managed adult). The profile and the agreement are saved together, only with both boxes ticked and a method chosen. */
 export function RecordAgreementScreen(p: RecordAgreementProps) {
   const { t } = useTranslation();
+  const { look } = useScale();
   const name = p.name;
   const online = p.online ?? true;
   const saving = p.status === 'saving';
@@ -51,7 +53,7 @@ export function RecordAgreementScreen(p: RecordAgreementProps) {
   ];
   if (p.showText) {
     return (
-      <Screen header={<BackButton onPress={p.onCloseText ?? p.onRead} />}>
+      <Screen header={<BackButton onPress={p.onCloseText ?? p.onRead} page={t('family.agree.title', { name })} />}>
         <Title testID="agree-read" focus>{t('consent.managed.title', { name })}</Title>
         <View testID="agree-text" accessible accessibilityLabel={parts.join(' ')}>
           {parts.map((x) => <Body key={x}>{x}</Body>)}
@@ -71,7 +73,7 @@ export function RecordAgreementScreen(p: RecordAgreementProps) {
       )}
     >
       <Title testID="agree-title" focus>{t('family.agree.title', { name })}</Title>
-      <Button kind="outlined" testID="agree-read" label={t('consent.managed.title', { name })} onPress={p.onRead} />
+      <View style={look ? { marginBottom: space[3] } : null}><Button kind="outlined" between tight={look} testID="agree-read" label={t('consent.managed.title', { name })} onPress={p.onRead} /></View>
       <CheckRow testID="agree-capacity" label={t('consent.managed.capacity', { name })} checked={p.capacityTicked ?? false} onPress={() => p.onCapacity(!p.capacityTicked)} />
       <CheckRow testID="agree-agreed" label={t('consent.managed.agreed', { name })} checked={p.agreedTicked ?? false} onPress={() => p.onAgreed(!p.agreedTicked)} />
       <Heading>{t('family.agree.method', { name })}</Heading>

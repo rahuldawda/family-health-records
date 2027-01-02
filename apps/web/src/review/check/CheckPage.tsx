@@ -47,10 +47,9 @@ export function CheckPage(p: CheckPageProps) {
   const order = useMemo(() => [...closely, ...newTests, ...clear].map((r) => r.value), [closely, newTests, clear]);
   const { strips, retry } = useStrips(p.pictures, p.documentId, order, s.values);
   const [measure, width] = useStripWidth();
-  const bar = useRef<HTMLDivElement>(null);
   const waiting = order.filter((v) => !s.gone.has(v.id)).length;
   const ticked = s.ticked.size;
-  const foot = useSaveBar(bar, `${ticked} ${s.left} ${s.saving} ${s.note?.k} ${p.online}`);
+  const [bar, foot] = useSaveBar(`${ticked} ${s.left} ${s.saving} ${s.note?.k} ${p.online}`);
   const [seen, setSeen] = useState<ReadonlySet<string>>(new Set());
   const { onFix, onPage } = p;
   const act = useMemo<RowActions>(() => ({
