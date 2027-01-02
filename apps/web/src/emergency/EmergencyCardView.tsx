@@ -94,7 +94,7 @@ function CalmObject({ name, born, card, title }: { name: string; born: string | 
       <section>
         <h2 className="ec-calm-k" data-testid="ec-contact">{t('emergency.contactHeading')}</h2>
         <p data-testid="ec-contact-name">{who === '' ? notRecorded : who}</p>
-        {who === '' && card.contact.phone === '' ? null : <p className="ec-calm-phone" data-testid="ec-contact-phone">{card.contact.phone === '' ? notRecorded : card.contact.phone}</p>}
+        {who === '' && card.contact.phone === '' ? null : <p className="ec-calm-phone" data-testid="ec-contact-phone">{card.contact.phone === '' ? notRecorded : callUrl(card.contact.phone) ? <a href={callUrl(card.contact.phone)!}>{card.contact.phone}</a> : card.contact.phone}</p>}
       </section>
     </article>
   );

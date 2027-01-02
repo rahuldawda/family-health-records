@@ -26,7 +26,7 @@ describe('STORY-133 one report on a laptop (web)', () => {
     const html = list();
     expect([row(html, 'a'), row(html, 'b'), row(html, 'c'), row(html, 'd')]).toEqual(['Hemoglobin 11.6 g/dL 12 to 15 Low', 'Platelet count Unverified 2,45,000 /uL 1,50,000 to 4,10,000 In range', 'Total cholesterol 212 mg/dL under 200 High', 'Neutrophils % 58 % 12 to 15 To check']);
     expect(html).not.toContain('report-value-rangeline-d"');
-    expect(text(html)).toMatch(/Values in this report Blood count Hemoglobin .* Cholesterol Total cholesterol/);
+    expect(text(html)).toMatch(/Values Blood count Hemoglobin .* Cholesterol Total cholesterol/);
   });
   it('STORY-133 AC14 the first value is chosen, "Correct" is for it, and a screen reader hears full names', () => {
     const html = list();
@@ -47,7 +47,7 @@ describe('STORY-133 one report on a laptop (web)', () => {
   it('STORY-133 AC14 one top line: back, the type, whose and when, where; then what waits, the file, and the rest under three dots', () => {
     const html = screen(); const top = text(html.slice(0, html.indexOf('data-testid="report-more"')));
     expect(top).toMatch(/^Lab report Lakshmi Synthetic, 12 Dec 2026 Sample Path Labs, Dr\. N\. Example 2 values to check Download/);
-    expect(text(html)).toContain('Added by you for Lakshmi Synthetic on 12 Dec 2026');
+    expect(text(html)).toContain('Added by you on 12 Dec 2026');
     expect(html).toMatch(/class="look-pop look-more__box" hidden=""/);
   });
   it('STORY-133 AC14 a report that could not be read, is gone or is in Trash says so', () => {

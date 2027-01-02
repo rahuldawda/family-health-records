@@ -15,7 +15,7 @@ const noop = () => {};
 describe('STORY-133 before signing in (web)', () => {
   it('STORY-133 AC13 sign-in: one large line, one main button, what is asked of Google beside it, and nothing loaded from elsewhere', () => {
     const html = draw(<SignInScreen onContinueWithGoogle={noop} onUseInviteLink={noop} />);
-    expect(text(html)).toBe("Family Health Records Privacy Delete account Your family's medical reports in one place. Continue with Google I have an invite link We ask only for your name, email and profile picture link. To use it you need an invitation from someone in your family. Have an invite? Open the link your family sent you. If you only have the link as text, paste it here. Invite link Use this link Ask the person in your family who runs this app to send you one.");
+    expect(text(html)).toBe("Family Health Records Privacy Delete account Your family's medical reports in one place. Continue with Google I have an invite link We ask only for your name, email and profile picture link. To use it you need an invitation from someone in your family. Have an invite link? Open the link, or paste it here. Paste your invite link Use this link No link? Ask the person in your family who runs this app.");
     expect(html).not.toMatch(/https?:/);
     expect(html).toMatch(/aria-expanded="false"[^>]*aria-controls="([^"]+)"/);
     expect(html).toMatch(/class="look-outside__form" hidden=""/);
@@ -25,7 +25,7 @@ describe('STORY-133 before signing in (web)', () => {
   });
   it('STORY-133 AC13 the invite names the family once, in the large line, with the words of STORY-121', () => {
     const html = draw(<InviteScreen preview={{ familyName: 'Synthetic', inviterFirstName: 'Asha', memberCount: 4 }} onJoin={noop} onNotNow={noop} onRetry={noop} />);
-    expect(text(html)).toContain('Invite to join family "Synthetic" Asha invited you. 4 people have joined. Join Not now This invite is for someone 18 or older.'.replaceAll('"', '&quot;'));
+    expect(text(html)).toContain('Invite to join family "Synthetic" Asha invited you. Join Not now This invite is for someone 18 or older.'.replaceAll('"', '&quot;'));
     expect(html.match(/Synthetic/g)).toHaveLength(1);
   });
   it('STORY-133 AC13 an invite that cannot be used is a page to read, with no card', () => {

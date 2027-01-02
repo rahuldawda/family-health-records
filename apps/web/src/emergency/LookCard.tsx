@@ -97,7 +97,7 @@ export function LookCard({ name, born, card, laptop }: { name: string; born: str
         <>
           <p data-testid="ec-contact-name" data-line>{who === '' ? t('emergency.notRecorded') : who}</p>
           <p className="ec-tel" data-testid="ec-contact-phone" data-line>
-            {card.contact.phone === '' ? t('emergency.notRecorded') : laptop && url ? <a href={url} data-testid="ec-call" aria-label={`${call}, ${card.contact.phone}`}>{card.contact.phone}</a> : card.contact.phone}
+            {card.contact.phone === '' ? t('emergency.notRecorded') : laptop && url ? <a href={url} data-testid="ec-call" aria-label={`${call}, ${card.contact.phone}`}>{card.contact.phone}</a> : url ? <a href={url}>{card.contact.phone}</a> : card.contact.phone}
           </p>
         </>
       )}

@@ -39,23 +39,23 @@ describe('STORY-133 "Add a person"', () => {
 });
 
 describe('STORY-133 a row that could not be read', () => {
-  const change = vi.fn(async () => true);
-  const store = { change, answer: vi.fn(), skip: vi.fn(), undo: vi.fn(), pauseSnackbar: vi.fn(), resumeSnackbar: vi.fn() };
+  const saveForm = vi.fn(async () => true);
+  const store = { saveForm, clearProblem: vi.fn(), answer: vi.fn(), skip: vi.fn(), undo: vi.fn(), pauseSnackbar: vi.fn(), resumeSnackbar: vi.fn() };
   const state = { problem: null, saving: false, snackbar: null, lastFailed: false, progress: null, focusSeq: 0, focus: null };
   const pictures = { crop: async () => { throw new Error('none'); }, wholePage: async () => { throw new Error('none'); }, dispose: () => {} };
   const value = (id: string) => ({ id, documentId: null, profileId: 'p', pageNo: null, bbox: null, rawText: '', markerCode: null, valueOriginal: null, unitOriginal: null, status: 'pending', origin: 'parser' });
   const draw = (id = 'v1') => kept.renderer.renderSettled(<UnreadableRow state={state as never} store={store as never} pictures={pictures as never} value={value(id) as never} docDate={null} personName={null} forName="Kiran" canAnswer online wide={false} calm={false} footer={null} onBack={() => {}} />);
-  const shown = async (id = 'v1') => { const tree = await draw(id); return ['unreadable-test', 'unreadable-value'].map((x) => at(tree, x).props.value); };
-  const fill = async () => { type(at(await draw(), 'unreadable-test'), 'Hemoglobin'); type(at(await draw(), 'unreadable-value'), '12.1'); await draw(); };
-  it('STORY-133 AC29 the test and the value are still there after another page, and only for that row', async () => {
+  const shown = async (id = 'v1') => { const tree = await draw(id); return ['unreadable-name', 'unreadable-value'].map((x) => at(tree, x).props.value); };
+  const fill = async () => { type(at(await draw(), 'unreadable-name'), 'Made-up test'); type(at(await draw(), 'unreadable-value'), '12.1'); await draw(); };
+  it('STORY-133 AC29 the name and the value are still there after another page, and only for that row', async () => {
     await fill(); leave();
-    expect(await shown()).toEqual(['Hemoglobin', '12.1']); leave();
+    expect(await shown()).toEqual(['Made-up test', '12.1']); leave();
     expect(await shown('v2')).toEqual(['', '']);
   });
   it('STORY-133 AC29 once it is saved, or is no test result, nothing of it is kept', async () => {
     await fill();
-    const option = at(await draw(), 'unreadable-test-option-HGB'); (option.props.onMouseDown as (e: unknown) => void)({ preventDefault: () => {} });
+    type(at(await draw(), 'unreadable-unit'), 'mg/dL');
     (at(await draw(), 'unreadable-save').props.onClick as () => void)(); await draw();
-    expect(change).toHaveBeenCalledOnce(); leave(); expect(await shown()).toEqual(['', '']);
+    expect(saveForm).toHaveBeenCalledOnce(); leave(); expect(await shown()).toEqual(['', '']);
   });
 });

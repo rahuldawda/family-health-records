@@ -12,7 +12,7 @@
 .paper-reading { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(7.5rem, 100%), 1fr)); gap: 0 var(--space-3); }
 @media (max-width: 22em) { .paper-choice .paper-field { margin-inline-start: 0; } }
 
-/* The page that checks a whole report. --c-*: today's sizes; the compact ones (below) are for this page only. */
+/* The page that checks a whole report. --c-*: the sizes of Calm and of the page before the look; Standard has its own in look-check.css (STORY-133). */
 .page.check { --c-edge: var(--space-4); --c-control: 56px; --c-gap: var(--space-4); --c-pad: var(--space-4); --c-radius: var(--radius-lg); max-width: 90rem; margin: 0; padding: var(--c-edge); padding-bottom: 0; }
 .check-heading { margin: var(--space-6) 0 0; font-size: var(--type-title-size); line-height: var(--type-title-line); font-weight: 700; scroll-margin-top: var(--space-4); }
 .check-heading:focus, .check-note:focus, .check-done p:focus { outline: none; box-shadow: none; }
@@ -98,27 +98,3 @@ button.check-strip { cursor: zoom-in; }
 .check--columns .check-bar .btn { flex: 0 0 17rem; }
 .check--columns .check-sides { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: start; }
 .check--columns .check-page { height: calc(100vh - 11rem); }
-
-.page.check--compact { --c-edge: 1.25rem; --c-control: 2rem; --c-pad: 0.5rem 0.75rem; --c-radius: 8px; padding-top: 0.75rem; font-size: 0.875rem; line-height: 1.25rem; }
-.check--compact .page-title { margin-bottom: 0.25rem; font-size: 1.25rem; line-height: 1.75rem; }
-.check--compact .check-heading { margin-top: 1rem; font-size: 0.875rem; line-height: 1.25rem; }
-.check--compact .check-about, .check--compact .check-intro { margin-bottom: 0.5rem; }
-.check--compact .check-sub, .check--compact .check-columns, .check--compact .check-range, .check--compact .check-mark, .check--compact .note { font-size: 0.8125rem; line-height: 1.125rem; }
-.check--compact .check-sub { margin-bottom: 0.5rem; }
-.check--compact .check-columns { padding: 0.25rem 0.75rem; }
-.check--compact .btn { font-size: 0.875rem; line-height: 1.25rem; border-radius: 8px; padding: 0.25rem 0.75rem; min-height: var(--c-control); }
-.check--compact .btn-back, .check--compact .check-one, .check--compact .check-not-result { min-height: var(--c-control); padding-inline: 0; margin-top: 0; }
-.check--compact .check-jump { min-height: var(--c-control); padding: 0 0.75rem; background: none; }
-.check--compact .check-card, .check--compact .paper-choice { border-radius: 8px; }
-.check--compact .check-doubt { padding: 0.25rem 0.625rem; border-radius: 6px; }
-.check--compact .check-number { font-size: 1rem; }
-.check--compact .check-tick { padding-inline: 0.625rem; gap: 0.5rem; }
-.check--compact .check-tick input, .check--compact .paper-radio input { width: 1.125rem; height: 1.125rem; }
-.check--compact .check-bar { padding-block: 0.5rem; margin-top: 1rem; }
-.check--compact .check-group + .check-group { margin-top: 0.75rem; }
-.check--compact .field { min-height: var(--c-control); padding: 0.25rem 0.5rem; border-radius: 8px; line-height: 1.25rem; }
-.check--compact .field-label { margin-top: 0.5rem; }
-.check--compact .paper-radio { min-height: var(--c-control); gap: 0.5rem; }
-.check--compact .paper-choice .paper-field { margin-inline-start: 1.625rem; padding-bottom: 0.5rem; }
-.check--compact .review-option { min-height: var(--c-control); padding: 0.25rem 0.5rem; }
-@media (pointer: coarse) { .page.check--compact { --c-control: 2.5rem; } }

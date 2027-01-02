@@ -166,7 +166,7 @@ Takes over the colours, the themes, the card's surface and the status marks. Its
 | Invite | Title `Invite to join family "Rao"`. Line: "Asha invited you. 4 people have joined." Then "This invite is for someone 18 or older." and "Next: a few short pages about your privacy, then sign in with Google." Buttons "Join", "Not now". No box. No inviter or no number: leave that sentence out | STORY-121; last line less-text F30 |
 | Settings, headings | **Colour**, **Light or dark**, **Size and layout** | design manager |
 | Light or dark | **Same as device**, Light, Dark. Start: Same as device | today's app |
-| Could not load results | "We could not get the results." and "Try again" | laptop pages |
+| Could not load results | "This did not load." and "Try again" | shorter words of 1 Jan 2027 (STORY-122) |
 | No internet | "Offline. This page needs a connection." and "Try again" | today's app |
 | No internet, phone only | "The emergency card opens without it." Only if this person's card is saved on the phone | design manager |
 | No permission | The reason, when known: "Only the owner or a caregiver can add reports for Lakshmi." Else "You cannot see this page" | today's app |

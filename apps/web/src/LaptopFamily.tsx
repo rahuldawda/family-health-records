@@ -44,7 +44,7 @@ export function LaptopFamily(p: Omit<FamilyScreenProps, 'people' | 'onBack'> & {
   const more = owner ? (
     <ul className="look-lines look-family__more">
       <li><button type="button" className="look-line-row" data-testid="family-roles" onClick={p.onRoles}><span>{t('family.list.roles')}</span><Icon name="chevron-right" small /></button></li>
-      <li><button type="button" className="look-line-row" data-testid="family-requests" onClick={p.onRequests}><span>{p.leaveRequests === undefined ? t('family.list.leaveRequests.label') : t('family.list.leaveRequests.withCount', { n: p.leaveRequests })}</span><Icon name="chevron-right" small /></button></li>
+      {p.leaveRequests ? <li><button type="button" className="look-line-row" data-testid="family-requests" onClick={p.onRequests}><span>{p.leaveRequests === 'unknown' ? t('family.list.leaveRequests.label') : t('family.list.leaveRequests.withCount', { n: p.leaveRequests })}</span><Icon name="chevron-right" small /></button></li> : null}
     </ul>
   ) : <p className="look-family__more"><button type="button" className="look-button look-button--text look-button--start" data-testid="family-leave" onClick={p.onLeave}>{t('family.list.leave.label')}</button></p>;
   const face = (x: LaptopPerson) => (

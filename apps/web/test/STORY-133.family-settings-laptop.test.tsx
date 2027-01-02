@@ -33,7 +33,7 @@ describe('STORY-133 Family on a laptop (web)', () => {
   });
   it('STORY-133 AC19 controls a role may not use are not drawn', () => {
     const viewer = family({ role: 'viewer' });
-    for (const id of ['family-add', 'family-invite', 'family-roles', 'family-requests']) { expect(viewer).not.toContain(`data-testid="${id}"`); expect(family()).toContain(`data-testid="${id}"`); }
+    for (const id of ['family-add', 'family-invite', 'family-roles', 'family-requests']) { expect(viewer).not.toContain(`data-testid="${id}"`); expect(family({ leaveRequests: 2 })).toContain(`data-testid="${id}"`); }
     expect(viewer).toContain('data-testid="family-leave"'); expect(family({ role: 'caregiver' })).toContain('data-testid="family-add"');
   });
   it('STORY-133 AC19 the circle has the letters of the first and the last name, in any script', () => {

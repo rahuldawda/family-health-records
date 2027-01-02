@@ -29,15 +29,13 @@ const PLAN = [
     ["['unknown values', '{\"palette\":\"pink\",\"mode\":\"dim\"}'],", "['unknown values', '{\"palette\":\"pink\",\"mode\":\"dim\"}'], ['a colour of before, cool', '{\"palette\":\"cool\",\"mode\":\"system\"}'], ['a colour of before, warm', '{\"palette\":\"warm\",\"mode\":\"system\"}'],", 1],
   ]],
   ['apps/web/test/STORY-102.appearance-screen.test.tsx', [
-    ['STORY-102 AC4 AC19 Calm or Standard, then Colours, then Mode, then the note, Save last', 'STORY-102 AC4 AC19 Calm or Standard, then the colour, then light or dark, then the note, Save last', 1],
+    ['STORY-102 AC4 AC19 Calm or Standard, then Colours, then Mode, Save last, with no note', 'STORY-102 AC4 AC19 Calm or Standard, then the colour, then light or dark, Save last, with no note', 1],
     ["toEqual(['Size and layout', 'Colours', 'Mode'])", "toEqual(['Size and layout', 'Colour', 'Light or dark'])", 2],
     ["'palette=cool', 'palette=warm',", "'palette=green', 'palette=wine', 'palette=blue', 'palette=graphite',", 1],
     ['STORY-102 AC1 defaults are Cool and Same as device', 'STORY-102 AC1 defaults are Green and Same as device', 1],
     ["toEqual(['standard', 'cool', 'system'])", "toEqual(['standard', 'green', 'system'])", 1],
     ["['appearance-selected-cool', 'Selected', 'true']", "['appearance-selected-green', 'Selected', 'true']", 1],
     ["expect(previews.map((e) => [e.tag, e.attrs['data-preview'], e.attrs['aria-hidden'], e.attrs['focusable'], text(e)])).toEqual([['svg', 'cool', 'true', 'false', ''], ['svg', 'warm', 'true', 'false', '']]);", "expect(previews.map((e) => [e.attrs['data-preview'], e.attrs['aria-hidden'], text(e)])).toEqual(['green', 'wine', 'blue', 'graphite'].map((p) => [p, 'true', ''])); // a small card (STORY-133)", 1],
-    ['gains "Cool, same as device"', 'gains "Green, same as device"', 1],
-    [".toBe('Cool, same as device')", ".toBe('Green, same as device')", 1],
   ]],
   ['apps/web/test/STORY-103.colour-css.test.ts', [
     block('// [block of appearance.md section 9, media, selectors, palette, mode]', 'const norm = ', `// The greys and the status colours are the same in every theme, so they stand once for a mode; a theme holds only the card and the filled button (STORY-132). [media, where the mode is chosen, mode]
@@ -95,13 +93,26 @@ const BLOCKS: [string, string, string, string, string[][]][] = PLACES.flatMap(([
     ["import { declsOf, px } from", "import { declsOf } from", 1],
   ]],
   ['apps/web/test/STORY-051.emergency-card-web.test.tsx', [
-    ['STORY-051 AC4 name as the heading, "Last updated <date>", then blood group, allergies, conditions, medicines, contact, in that DOM order, then the disclaimer', 'STORY-051 AC4 STORY-133 AC9 name as the heading, then blood group, allergies, contact, conditions, medicines and "Updated <date>", in that DOM order, then the disclaimer', 1],
+    ['STORY-051 AC4 name as the heading, "Updated <date>", then blood group, allergies, conditions, medicines, contact, in that DOM order, then the disclaimer', 'STORY-051 AC4 STORY-133 AC9 name as the heading, then blood group, allergies, contact, conditions, medicines and "Updated <date>", in that DOM order, then the disclaimer', 1],
     ["const order = ['ec-title', 'ec-last-updated', 'ec-blood-group', 'ec-allergies', 'ec-conditions', 'ec-medicines', 'ec-contact', 'ec-call'].map(at);", "const order = ['ec-title', 'ec-blood-group', 'ec-allergies', 'ec-contact', 'ec-contact-phone', 'ec-conditions', 'ec-medicines', 'ec-last-updated', 'disclaimer-footer'].map(at);", 1],
     ["expect(tag(html, 'ec-title')).toMatch(/^<h1\\b/); expect(text(html, 'ec-last-updated')).toBe(fmt(cat.emergency.lastUpdated!, { date: '19 Dec 2026' }));\n    expect(at('ec-call')).toBeLessThan(at('disclaimer-footer'));", "expect(tag(html, 'ec-title')).toMatch(/^<h2\\b/); expect(text(html, 'ec-page-title')).toBe(cat.emergency.whoseTitle); expect(text(html, 'ec-last-updated')).toBe('Updated 19 Dec 2026');\n    expect(text(html, 'ec-blood-group')).toBe('O positive'); // said in words; the drawn sign is for the eye\n    // on a laptop the number itself is the way to call, on a phone a button that stays at the end of the window\n    const wide = view({ laptop: true }); expect(tag(wide, 'ec-call')).toMatch(/^<a\\b/); expect(wide.indexOf('data-testid=\"ec-call\"')).toBeLessThan(wide.indexOf('data-testid=\"ec-conditions\"')); expect(tag(html, 'ec-call')).toMatch(/^<a\\b/);", 1],
   ]],
+  ['apps/web/test/STORY-122.less-text.test.tsx', [
+    // on the card the name and the relationship are one line, "Ravi, Son"; what is missing of the name or the number is said
+    block("  it('STORY-122 AC16 the name, the relationship and the number, which is a link to call; their labels are only spoken'", '});\n', `  it('STORY-122 AC16 STORY-133 AC9 the name, the relationship and the number, which is a link to call, need no label', () => {
+    const all = card({ name: 'Ravi', relationship: 'Son', phone: '+91 98765 43210' });
+    expect(seen(all)).toMatch(/^Ravi, Son\\|\\+91 98765 43210\\|/); expect(seen(all)).not.toMatch(/Name|Relationship|Phone/);
+    expect(all).toMatch(/data-testid="ec-contact-phone"[^>]*><a href="tel:/);
+  });
+  it('STORY-122 AC16 STORY-133 AC9 a missing relationship leaves no gap; a missing name or number is said', () => {
+    expect(seen(card({ name: 'Ravi', phone: '+91 98765 43210' }))).toMatch(/^Ravi\\|\\+91/);
+    expect(seen(card({ phone: '+91 98765 43210' }))).toMatch(/^Not recorded\\|\\+91/);
+    expect(seen(card({ name: 'Ravi', relationship: 'Son' }))).toMatch(/^Ravi, Son\\|Not recorded/);
+  });
+`),
+  ]],
   ['apps/web/test/STORY-051.emergency-design-fixes.test.tsx', [
-    ["STORY-051 the contact sub-labels are h3 under the h2 contact heading, and a line says what to do if the computer cannot call", "STORY-051 STORY-133 AC9 the parts of the card are h3 under the name, what stands beside it is h2, and the number is there to read and copy where the computer cannot call", 1],
-    ["const html = view(); expect(html).toMatch(/<h3[^>]*>Emergency contact name<\\/h3>/); expect(html).toMatch(/<h3[^>]*>Phone number<\\/h3>/); expect(html).not.toMatch(/<h2[^>]*>Phone number/);\n    expect(html).toContain('data-testid=\"ec-no-call\"');", "const html = view({ laptop: true }); expect(html).toMatch(/<h2[^>]*data-testid=\"ec-title\"[^>]*>Ravi Synthetic<\\/h2>/);\n    expect([...html.matchAll(/<h3[^>]*>([^<]*)<\\/h3>/g)].map((m) => m[1])).toEqual(['Blood group', 'Allergies', 'Emergency contact']);\n    expect([...html.matchAll(/<h2[^>]*>([^<]*)<\\/h2>/g)].map((m) => m[1])).toEqual(['Ravi Synthetic', 'Conditions', 'Medicines']);\n    expect(html).toMatch(/data-testid=\"ec-contact-phone\"[^>]*>(?:<a[^>]*>)?\\+91 98765 43210</);", 1],
+    block("  it('STORY-051 the contact has one h2 heading", "  it('STORY-051 a person with no age", "  it('STORY-051 STORY-133 AC9 the parts of the card are h3 under the name, what stands beside it is h2, and the number is there to read and copy where the computer cannot call', () => {\n    const html = view({ laptop: true }); expect(html).toMatch(/<h2[^>]*data-testid=\"ec-title\"[^>]*>Ravi Synthetic<\\/h2>/);\n    expect([...html.matchAll(/<h3[^>]*>([^<]*)<\\/h3>/g)].map((m) => m[1])).toEqual(['Blood group', 'Allergies', 'Emergency contact']);\n    expect([...html.matchAll(/<h2[^>]*>([^<]*)<\\/h2>/g)].map((m) => m[1])).toEqual(['Ravi Synthetic', 'Conditions', 'Medicines']);\n    expect(html).toMatch(/data-testid=\"ec-contact-phone\"[^>]*>(?:<a[^>]*>)?\\+91 98765 43210</);\n  });\n"),
   ]],
 
   // ------------------------------------------------------------------------------------------------------------ browser tests: the helper of Trends, then file by file
@@ -219,7 +230,7 @@ const BLOCKS: [string, string, string, string, string[][]][] = PLACES.flatMap(([
   ]],
   ['e2e/web/STORY-026-signed-newest.spec.ts', [
     near("test('STORY-028 Home shows the newer", '  await home(page);', "  await inCalm(db(), fam.owner.userId); // the cards of Calm; what Standard draws is in STORY-133\n  await home(page);"),
-    ["toContainText('<50 mg/dL');\n  await expect(T(page, 'trends-row-last-LDL_C')).toHaveText('Last: 14 Mar 2026');\n  await expect(T(page, 'trends-row-count-LDL_C')).toHaveText('2 results');\n  await expect(T(page, 'trends-row-status-LDL_C-word')).toHaveText('In range');\n", "toHaveText('<50');\n  await expect(T(page, 'trends-row-LDL_C')).toHaveAccessibleName(/under 50 milligrams per decilitre, 2 results$/);\n  await expect(T(page, 'trends-row-status-LDL_C')).toHaveText('In range');\n", 1],
+    block("  await expect(T(page, 'trends-row-latest-LDL_C')).toContainText('<50 mg/dL');", "  await T(page, 'trends-row-LDL_C').click();", "  await expect(T(page, 'trends-row-latest-LDL_C')).toHaveText('<50');\n  await expect(T(page, 'trends-row-LDL_C')).toHaveAccessibleName(/under 50 milligrams per decilitre, 2 results$/);\n  await expect(T(page, 'trends-row-status-LDL_C')).toHaveText('In range');\n\n"),
     ["  await T(page, 'trends-row-LDL_C').click();\n", "  await T(page, 'trends-row-LDL_C').click();\n  await expect(T(page, 'trend-title')).toBeVisible();\n  await expect(T(page, 'trend-loading')).toHaveCount(0);\n  await toPoints(page);\n", 1],
     ["await expect(T(page, 'trends-row-status-HDL_C-word')).toHaveText(\"Can't tell if High or Low\");", "await expect(T(page, 'trends-row-status-HDL_C')).toHaveText('Not sure, see the report');", 1],
     near("test('STORY-026 a test with only signed results", "T(page, `trend-row-${idOf('only')}`)", "T(page, `trend-result-${idOf('only')}`)"),
@@ -247,9 +258,8 @@ const BLOCKS: [string, string, string, string, string[][]][] = PLACES.flatMap(([
     ["    const fill = getComputedStyle(pill).backgroundColor;\n", "    const fill = getComputedStyle(pill.closest('.summary-card')!).backgroundColor;\n", 1],
     ["    expect(got.word, role).toBe(rgb(color.light[`${role}OnContainer`]));\n    expect(got.fill, role).toBe(rgb(color.light[`${role}Container`]));\n", "    expect(got.word, role).toBe(tokenColor(role));\n    expect(got.fill, role).toBe(rgb(color.light.surfaceContainer));\n", 1],
     ['    expect(got.contrast, `${role} word on its pill`).toBeGreaterThanOrEqual(8.5);', '    expect(got.contrast, `${role} word on the card`).toBeGreaterThanOrEqual(4.5);', 1],
-    ["  await expect(T(page, 'summary-waiting-more')).toHaveText('2 values are still waiting to be checked.');\n", '', 1], // the button in the top line says it
-    near("test('STORY-028 AC-7 the owner\\'s own pending value", "toHaveText('Check them');", "toHaveText('1 value to check'); // one button in the top line (STORY-133)"),
-    ["toContainText('We could not load this. Try again.');", "toContainText('We could not get the results.');\n  await expect(T(page, 'summary-retry')).toHaveText('Try again');", 1],
+    ["  await expect(T(page, 'summary-waiting-more')).toHaveText('2 more to check');\n", '', 1], // the button in the top line says it
+    near("test('STORY-028 AC-7 the owner\\'s own pending value", "toHaveText('Check it');", "toHaveText('1 value to check'); // one button in the top line (STORY-133)"),
     ['toHaveText(CANARY.text);', 'toHaveText(grouped(CANARY.text));', 1],
     ["    const s = oracle('main');\n    expect(await cardIds(page, 'summary-out')).toEqual(s.out.map((c) => c.code));\n    expect(await cardIds(page, 'summary-latest')).toEqual(s.latest.map((c) => c.code));", "    const g = homeGroups(oracle('main')); // every test that is High or Low, then every one in range (STORY-133)\n    expect(await cardIds(page, 'summary-out')).toEqual(g.out.map((r) => r.card.code));\n    expect((await cardIds(page, 'summary-latest')).sort()).toEqual(g.inRange.map((r) => r.card.code).sort());", 1],
     ["[...root.querySelectorAll('*')].filter((e) => {", "[...root.querySelectorAll('*')].filter((e) => { if (e.closest('.visually-hidden')) return false; /* read, not seen */", 1],
@@ -306,9 +316,8 @@ const BLOCKS: [string, string, string, string, string[][]][] = PLACES.flatMap(([
   ]],
   ['e2e/web/STORY-057-report-screen.spec.ts', [
     // the page of a report with all its lines one under the other is Calm's now: asserted there, unchanged. Standard has the same facts in its top line and behind the three dots (STORY-133)
-    ...["test('STORY-057 AC-6 \"Added by Olive Owner", "test('STORY-057 AC-6 a report with no date and no lab", "test('STORY-057 AC-6 labels, pages and removed pages", "test('STORY-057 AC-6 the values line, five cases", "test('STORY-057 AC-6 no control that opens something"]
+    ...["test('STORY-057 AC-6 \"Added by you on", "test('STORY-057 AC-6 a report with no date and no lab", "test('STORY-057 AC-6 labels and removed pages", "test('STORY-057 AC-6 the values line, five cases", "test('STORY-057 AC-6 no control that opens something"]
       .map((title) => near(title, "    await signInAs(page, 'owner');\n", "    await inCalm(db(), fam.owner.userId); // STORY-133\n    await signInAs(page, 'owner');\n")),
-    ["toHaveText('Download file');", "toHaveText('Download');", 1],
     ["    expect(Number(views[0]![0])).toBe(1);", "    expect(Number(views[0]![0]), 'the paper beside the values was read when the report opened, then the file was downloaded (STORY-133)').toBe(2);", 1],
     ["toBeGreaterThanOrEqual(look === 'calm' ? 64 : 48);", "toBeGreaterThanOrEqual(look === 'calm' ? 64 : least(vp.width));", 1],
     ["import { expect, test", "import { inCalm, least } from './support/new-look.ts';\nimport { expect, test", 1],
@@ -323,14 +332,14 @@ const BLOCKS: [string, string, string, string, string[][]][] = PLACES.flatMap(([
     ["toBeGreaterThanOrEqual(look === 'calm' ? 56 : 48);", "toBeGreaterThanOrEqual(look === 'calm' ? 56 : min);", 1],
     ["import { expect, test", "import { least } from './support/new-look.ts';\nimport { expect, test", 1],
   ]],
-  // the list of the family on a laptop says the role in place of "Has a sign-in": only a person with a sign-in has one
+  // the list of the family on a laptop says the role in place of nothing: only a person with a sign-in has one
   ['e2e/web/STORY-058-family-list.spec.ts', [
-    ["      await expect(rows.first()).toContainText('Has a sign-in');\n", '      await expect(rows.first()).toContainText(ROLE_WORD[role]);\n', 1],
-    ["toContainText('Has a sign-in');\n      }", 'toContainText(ROLE_WORD[other]);\n      }', 1],
+    ["      await expect(rows.first()).not.toContainText(/sign-in|No phone/);\n", '      await expect(rows.first()).toContainText(ROLE_WORD[role]);\n', 1],
+    ["not.toContainText(/sign-in|No phone/);\n      }", 'toContainText(ROLE_WORD[other]);\n      }', 1],
     ["import { expect, test", "import { ROLE_WORD } from './support/new-look.ts';\nimport { expect, test", 1],
   ]],
   ['e2e/web/STORY-064-add-managed-profile.spec.ts', [
-    ["await expect(personRow(page, WHO.owner.name)).toContainText('Has a sign-in');", 'await expect(personRow(page, WHO.owner.name)).toContainText(ROLE_WORD.owner);', 1],
+    ["await expect(personRow(page, WHO.owner.name)).not.toContainText(/sign-in|No phone/);", 'await expect(personRow(page, WHO.owner.name)).toContainText(ROLE_WORD.owner);', 1],
     ["import { expect, test", "import { ROLE_WORD } from './support/new-look.ts';\nimport { expect, test", 1],
   ]],
   ['e2e/web/STORY-067-accept-invite.spec.ts', [
@@ -341,7 +350,7 @@ const BLOCKS: [string, string, string, string, string[][]][] = PLACES.flatMap(([
     ["await expect(entries(page).nth(1).locator('a, button')).toBeFocused();", "// the paper stands beside the values, so the report was opened: that is the newest entry now, and the row that was pressed is one lower (STORY-133)\n      await expect(entries(page)).toHaveCount(4);\n      await expect(entries(page).nth(2).locator('a, button')).toBeFocused();", 1],
   ]],
   ['e2e/web/STORY-085-google-signin.spec.ts', [
-    ["await expect(page.getByTestId('home-title')).toHaveText('Family Health Records');", "await expect(page.getByTestId('home-title')).toContainText('Showing: '); // the person Home shows is its title (STORY-133)", 1],
+    ["await expect(page.getByTestId('home-title')).toHaveText('Home');", "await expect(page.getByTestId('home-title')).toContainText('Showing: '); // the person Home shows is its title (STORY-133)", 1],
   ]],
   ['e2e/web/STORY-088-delete-owner-calm.spec.ts', [
     ["    await page.getByTestId(`family-person-${nani}`).click();\n", "    await page.getByTestId(`family-person-${nani}`).click();\n    if (look === 'standard') await page.getByTestId('family-open-person').click(); // the person stands beside the list; \"More\" opens their page (STORY-133)\n", 1],
@@ -366,10 +375,10 @@ const BLOCKS: [string, string, string, string, string[][]][] = PLACES.flatMap(([
     ["import { expect, test", "import { chooseWaitingByKeys, openApproval } from './support/new-look.ts';\nimport { expect, test", 1],
   ]],
   ['e2e/web/STORY-093-home-smoke.spec.ts', [
-    ['shows the app name as the page heading', 'shows whose results these are as the page heading, and the app name as the title of the tab', 1],
-    ["      await expect(page.getByRole('heading', { level: 1 })).toHaveText('Family Health Records');\n      await expect(page.getByTestId('home-title')).toHaveText('Family Health Records');\n", "      await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^Showing: .+ \\(you\\)$/); // STORY-133\n", 1],
-    ['has a main landmark with a tagline and no console errors', 'has a main landmark that ends with what the app is not, and no console errors', 1],
-    ["      expect(text).toContain('Family Health Records');\n      await expect(main.getByText(\"Keep your family's medical documents safe and in one place.\", { exact: true }), 'the tagline is on Home').toBeVisible();\n", "      expect(text).toContain('Not a medical device. Numbers can be wrong. Always consult a doctor.');\n", 1],
+    ['the page heading is "Home" and the tab names the page and the app', 'the page heading says whose results these are, and the tab names the page and the app', 1],
+    ["      await expect(page.getByRole('heading', { level: 1 })).toHaveText('Home');\n      await expect(page.getByTestId('home-title')).toHaveText('Home');\n", "      await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^Showing: .+ \\(you\\)$/); // STORY-133\n", 1],
+    ['has a main landmark with no tagline and no console errors', 'has a main landmark that ends with what the app is not, no tagline and no console errors', 1],
+    ["      expect(text).toContain('Home');\n", "      expect(text).toContain('Not a medical device. Numbers can be wrong. Always consult a doctor.');\n", 1],
     block("  test('STORY-093 en-XA shows accented text that is longer", "  test('STORY-093 en-XA leaves no hard-coded English word", `  test('STORY-093 en-XA shows accented text that is longer than the English text', async ({ page }) => {
     await page.goto('/');
     await expect(page.getByTestId('home-title')).toBeVisible();

@@ -525,7 +525,7 @@ export function FamilyFlow(p: FamilyFlowProps) {
   const waitingChild = appr.id ? f.people.find((x) => x.id === appr.id) : undefined;
   const list = {
     role: f.role, people: f.people, online,
-    leaveRequests: isOwner && leave && leave !== 'failed' && leave.forOwner.length > 0 ? leave.forOwner.length : undefined,
+    leaveRequests: !isOwner || !leave ? undefined : leave === 'failed' ? 'unknown' as const : leave.forOwner.length,
     leaveDeclined: !isOwner && leave !== null && leave !== 'failed' && leave.mine.status === 'declined',
     onOpenPerson: (id: string) => navigate(`/family/person/${id}`),
     onApprove: (id: string) => dispatch({ t: 'open', id }),
