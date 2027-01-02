@@ -76,10 +76,10 @@ const CALM: Styles = { name: { ...asText(typeCalm.headline), fontWeight: '700' }
 
 /** Two allergies of one line each, and a name and a contact of one line, fit the short card. */
 const isLong = (name: string, card: EmergencyCardInput, calm: boolean) =>
-  card.allergies.length > 2 || card.allergies.some((a) => a.length > 24) || name.length > (calm ? 32 : 20) || card.contact.name.length + card.contact.relationship.length > 38;
+  card.allergies.length > 2 || card.allergies.some((a) => a.length > 24) || name.length > (calm ? 32 : 17) || card.contact.name.length + card.contact.relationship.length > 38;
 const SMALL = 56;
 
-export function EmergencyCard({ name, about, card, calm }: { name: string; /** Under or beside the name: the age. */ about: string | null; card: EmergencyCardInput; calm: boolean }) {
+export function EmergencyCard({ name, about, card, calm }: { name: string; /** Under or beside the name: the date of birth, in Calm the age. */ about: string | null; card: EmergencyCardInput; calm: boolean }) {
   const { t } = useTranslation();
   const c = useColors();
   const blood = useBloodWords();

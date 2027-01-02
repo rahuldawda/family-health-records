@@ -17,7 +17,7 @@ const PENCIL = '\u270E ';
 
 export type CardStatus = 'online' | 'offline_saved' | 'unchecked' | 'not_saved' | 'damaged' | 'loading' | 'failed';
 export interface EmergencyCardViewProps {
-  name: string; age: number | null; look: 'standard' | 'calm'; entry: 'direct' | 'list';
+  name: string; age: number | null; /** 'YYYY-MM-DD': the card of the look says it in place of the age, which does not identify a person. */ born?: string | null; look: 'standard' | 'calm'; entry: 'direct' | 'list';
   card: EmergencyCardInput | null; updatedAt: string | null; status: CardStatus; copyFailed?: boolean;
   /** The last save from a form that has been left failed, or got no answer. */
   saveProblem?: 'failed' | 'unsure' | 'changed';
@@ -101,7 +101,7 @@ export function EmergencyCardView(p: EmergencyCardViewProps) {
         {(p.status === 'online' || saved) && !card ? <Text testID="ec-empty" style={body}>{p.look === 'calm' ? (p.ownerName ? t('emergency.emptyCalm', { name: p.ownerName }) : t('emergency.emptyCalmNoName')) : t('emergency.empty')}</Text> : null}
         {card ? (
           <>
-            <EmergencyCard name={p.name} about={p.age === null ? null : t('family.list.age', { age: p.age })} card={card} calm={p.look === 'calm'} />
+            <EmergencyCard name={p.name} about={look && p.born ? t('look.phone.born', { date: formatDate(p.born) }) : p.age === null ? null : t('family.list.age', { age: p.age })} card={card} calm={p.look === 'calm'} />
             {phone && !p.canDial ? <Text testID="ec-no-dialler" style={{ ...body, marginTop: space[4] }}>{t('emergency.noDialler', { number: phone })}</Text> : null}
             <CardLists card={card} calm={p.look === 'calm'} />
             {saved ? null : updated}
