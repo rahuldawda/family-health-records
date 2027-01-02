@@ -19,7 +19,7 @@ export function ColourChoice({ value, onChoose, labelledBy }: { value: PaletteCh
     <div className="look-colours" role="radiogroup" aria-labelledby={labelledBy}>
       {PALETTE_CHOICES.map((p) => (
         <label key={p} className="look-colour">
-          <input type="radio" className="visually-hidden" name="palette" value={p} checked={value === p} onChange={() => onChoose(p)} />
+          <input type="radio" className="look-colour__input" name="palette" value={p} checked={value === p} onChange={() => onChoose(p)} />
           <span className="look-colour__ring"><CardSwatch palette={p} /></span>
           <span>{names[p]}</span>
         </label>

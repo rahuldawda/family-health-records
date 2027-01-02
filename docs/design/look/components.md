@@ -149,10 +149,19 @@ Takes over the colours, the themes, the card's surface and the status marks. Its
 - Large text on a short phone (less than 480 high at the person's text size): sign-in and the lock leave the blank card out.
 - Doctor's view is not drawn; it has the old shapes.
 
+**On the web as built (STORY-133, 2 January 2027)**, where the drawings left something open:
+- Phone, a report: its pages are buttons ("Page 1 of 3"), not small pictures. A press on a value opens "See on report" and "Correct" under the row.
+- Laptop, a report: the paper is read when the report opens, so the activity log has one "opened" for each visit. The paper keeps its full brightness in dark mode.
+- "Add a report" is a page on a laptop. Once a file is chosen the sidebar is seen and off, and "Cancel" stands in the top line. The name of the file is not shown.
+- Family: "More" opens the page of the person; there is no count of reports.
+- Trends: no search; the groups are the headings. Inside a report the values stand in the order of the test list, not of the paper.
+- Values are still checked one at a time; the page with ticks is a story of its own.
+- The colours for lines 2 to 8 of a chart are the ones from before.
+
 ## 10. One word for one thing (phone and laptop)
 | Where | Use | From |
 |---|---|---|
-| Sign-in button | **Continue with Google**, ink, with Google's sign. Same button on every page that signs in. Google's rules still to read | today's app |
+| Sign-in button | **Continue with Google**, the dark version of Google's own button: fill #131314, inner border 1 px #8E918F, words #E3E3E3, 14/20, 500; the sign in its four colours, never stretched. The same in every theme, on a light and on a dark page, on every page that signs in. Google asks for the font Google Sans; we keep our own (known difference) | developers.google.com/identity/branding-guidelines, read 2 Jan 2027 |
 | Invite | Title `Invite to join family "Rao"`. Line: "Asha invited you. 4 people have joined." Then "This invite is for someone 18 or older." and "Next: a few short pages about your privacy, then sign in with Google." Buttons "Join", "Not now". No box. No inviter or no number: leave that sentence out | STORY-121; last line less-text F30 |
 | Settings, headings | **Colour**, **Light or dark**, **Size and layout** | design manager |
 | Light or dark | **Same as device**, Light, Dark. Start: Same as device | today's app |
@@ -174,9 +183,9 @@ Takes over the colours, the themes, the card's surface and the status marks. Its
 - **Under 1,200 px** (drawn at 1,024, files with `1024`; no page scrolls sideways): sidebar starts folded. Conditions and medicines go below the card. Report: the range stands under the bar, paper 360. Trends: 4 columns, headings above. One test: results below the chart.
 - Home after the first report: `01-home-first-report`. One result only: the chart shows one mark and its date.
 - Check values: nothing is ticked at the start; `06-check-ticked` shows the bar after two ticks. Group button: "All 8 match: tick them".
-- Sign-in and invite: the blank card 320 wide, line 76, buttons side by side. The Google button is ink, not the theme colour.
+- Sign-in and invite: the blank card 320 wide, line 76, buttons side by side. The Google button is the dark version of Google's own, not the theme colour (section 10).
 - Logo: a ring woven from the card's rosette. 24 px: 2 lines (`mark-24`, `icon-24`); 48 px: 3 lines; 512 px: 8 fine lines. Use the version made for the size, never a scaled one. Android: `android-foreground`, `-background`, `-monochrome`. The app icon stays green in every theme.
 
 ## 12. Open
-- A real phone, 200% text on a device, screen readers, Google's rules for its button: not checked.
+- A real phone, 200% text on a device, screen readers: not checked.
 - More than one line in a chart: the look has no colours for lines 2 to 8, so they keep the ones they had.

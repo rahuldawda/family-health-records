@@ -177,7 +177,8 @@ function LaptopReport(p: ReportScreenProps) {
       {where ? <span className="look-note look-top__note" data-testid="report-lab">{where}</span> : null}
     </>
   );
-  if (r.updateApp) return <><PageTop {...top} heading={<PageTitle testId="report-title" docTitle={t('reports.title')} className="look-top__title">{type}</PageTitle>}>{about}</PageTop><main className="look-page"><DocumentUpdateApp onBack={p.onBack} look="standard" /><Disclaimer /></main></>;
+  // the message has its own Back and takes the report's place (STORY-057 AC5)
+  if (r.updateApp) return <><PageTop heading={<PageTitle testId="report-title" docTitle={t('reports.title')} className="look-top__title">{date ? t('reports.report.title', { type, date }) : t('reports.report.titleUndated', { type })}</PageTitle>} /><main className="look-page"><DocumentUpdateApp onBack={p.onBack} look="standard" /><Disclaimer /></main></>;
   const who = r.adder.kind === 'member' ? r.adder.name : r.adder.kind === 'you' ? t('reports.addedBy.you') : t('reports.addedBy.former');
   const askName = contactName(import.meta.env.VITE_PRIVACY_CONTACT_NAME);
   const opening = status === 'opening';

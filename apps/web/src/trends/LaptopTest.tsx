@@ -30,13 +30,13 @@ export function LaptopTest({ name, series, rows, corrected, onOpenReport }: { na
         </p>
         <p className="look-test__line" data-testid="trend-latest-status">{state(e.latest)}{newest ? <span>{newest}</span> : null}{e.verified ? null : <span>{t('status.unverified')}</span>}{e.sourceDeleted ? <span>{t('status.sourceDeleted')}</span> : null}<span>{formatDate(e.lastDate)}</span></p>
         {card && card.reportedText !== null && lineRowOf(card) ? <p className="look-note look-note--ink2">{wholeUnits(t('summary.reportedAs', { value: card.reportedText, unit: card.reportedUnit ?? '' }))}</p> : null}
-        {series.points.length > 0 ? <LookChart name={name} points={series.points} numbers testId="trend-chart-1" /> : null}
+        {series.points.length > 0 ? <LookChart name={name} points={series.points} numbers testId="trend-chart-1" /> : <p className="look-note look-note--ink2" data-testid="trend-nochart-1">{t('trends.notDrawn.all')}</p>}
       </div>
       <ol className="look-history" data-testid="trend-results" aria-label={t('trends.table.caption', { test: name })}>
         {list.map((r) => {
           const doc = byId.get(r.id)?.document_id ?? null;
           const range = rangeOf(r);
-          const notes = [range !== newest ? range : '', r.verified ? '' : t('status.unverified'), corrected.has(r.id) ? t('changes.corrected') : '', r.sourceDeleted ? t('status.sourceDeleted') : ''].filter((x) => x !== '');
+          const notes = [range !== newest ? range : '', r.verified ? '' : t('status.unverified'), corrected.has(r.id) ? t('changes.corrected') : '', r.sourceDeleted ? t('status.sourceDeleted') : '', isSigned(r) && series.points.length > 0 ? t('trends.table.notDrawn') : ''].filter((x) => x !== '');
           return (
             <li key={r.id} data-testid={`trend-result-${r.id}`}>
               <span>{doc && !r.sourceDeleted ? <button type="button" className="look-history__date" data-testid={`trend-row-see-${r.id}`} data-point={r.id} onClick={() => onOpenReport(doc, r.id)}>{formatDate(r.date)}</button> : formatDate(r.date)}{notes.length > 0 ? <span className="look-note look-note--ink2 look-history__note">{notes.join(', ')}</span> : null}</span>

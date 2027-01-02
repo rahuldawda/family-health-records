@@ -190,6 +190,12 @@ value waits. The card is as before (no warning colour or icon, no new words) and
 - v1.1, only if the family finds the card heavy: one shorter line in place of the card.
 Home has no Settings button in Standard and no "Sign out" in either look. Standard: More, Settings; "Sign out" is the last row of Settings. Calm is unchanged: "Settings" in the top bar, "Sign out" last in Settings.
 
+**The web app in the new look (STORY-133, `docs/design/look/components.md` section 9 and 10)** changes this in Standard; Calm keeps what stands below:
+- Phone: the bar is **Home, Reports, Add, Trends, Family** (a Viewer has no "Add"). There is no "More". Settings and Activity: press the name on Home, then choose.
+  The own account is also behind the initials at the top of Family. The chosen entry is darker and heavier, without a pill.
+- Laptop: the button that folds the sidebar and the account stand at its bottom. "Add a report" is a button in the top line of Home and Reports.
+- "Emergency card" on Home and on a person's page opens the card of that person; Back returns to where it was pressed.
+
 Web (>= 768 px): a left sidebar; below 768 px a bottom bar with the same four destinations (Calm: its three). Top bar shows the
 person button. Names and order of the first three are identical. The owner asked on 1 Jan 2027 for a narrower sidebar with two states and an
 account entry (STORY-121):

@@ -26,7 +26,7 @@ export function SignInScreen({ onContinueWithGoogle, onUseInviteLink, status = '
       {status === 'again' ? <p className="look-notice" role="status">{t('signin.status.again')}</p> : null}
       {problem ? <p className="look-notice look-state--error" role="alert"><Icon name="circle-alert" />{problem}</p> : null}
       <div className="look-acts">
-        <button type="button" className="look-button look-button--ink" data-testid="signin-google" aria-disabled={busy} onClick={() => { if (!busy) onContinueWithGoogle(); }}>
+        <button type="button" className="look-button look-button--google" data-testid="signin-google" aria-disabled={busy} onClick={() => { if (!busy) onContinueWithGoogle(); }}>
           {busy ? t('signin.status.loading') : t('signin.welcome.cta')}<GoogleMark />
         </button>
         <button type="button" className="look-button look-button--text" data-testid="signin-use-invite" aria-expanded={link} aria-controls={id} onClick={() => { const open = !link; setLink(open); if (open) requestAnimationFrame(() => document.querySelector<HTMLElement>('[data-testid="invite-link-input"]')?.focus()); }}>{t('signin.welcome.useInvite')}</button>

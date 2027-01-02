@@ -7,7 +7,7 @@ html[data-phone] .look-top { min-height: 48px; padding-block-start: var(--space-
 html[data-phone] .look-page { min-height: 0; padding-block: var(--space-4) var(--space-5); }
 html[data-phone] .look-top__title--large { font-size: var(--look-title-phone-size); line-height: var(--look-title-phone-line); }
 @media (max-width: 24.36rem) { html[data-phone] .look-top__title--large { font-size: var(--look-title-phone-narrow-size); line-height: var(--look-title-phone-narrow-line); } }
-html[data-phone] .look-title--button { min-height: 48px; }
+html[data-phone] :is(.look-title--button, .look-title--space) { min-height: 48px; }
 html[data-phone] .look-back { width: 48px; height: 48px; margin-inline-start: -14px; }
 html[data-phone] .look-top:not(:has(> .look-top__title--large)) > .look-top__note { flex: 1 1 100%; max-width: none; margin: 0; } /* a line of its own under the title */
 /* whose page it is, and what the title's line has no room for, under the title */
@@ -19,6 +19,7 @@ html[data-phone] .look-top:has(> .look-top__title--large) > .look-top__space { d
 /* Home: the name, the card in the corner, and one line under them */
 html[data-phone] .look-top--phone { justify-content: space-between; gap: var(--space-2) var(--space-3); }
 html[data-phone] .look-top--phone > .look-top__title { flex: 1 1 min-content; }
+html[data-phone] .look-top--phone > .look-corner { align-self: flex-start; } /* a name on two lines comes: the card stays where it is */
 html[data-phone] .look-top--phone .look-title { overflow-wrap: break-word; }
 .look-corner { position: relative; flex: none; box-sizing: border-box; display: flex; align-items: flex-start; overflow: hidden; width: 5.5rem; min-height: 3.5rem; padding: 10px var(--space-2); border: 0; border-radius: var(--radius-control); background: var(--color-card); color: var(--color-card-ink); box-shadow: inset 0 1px 0 var(--color-card-edge), 0 2px 0 var(--color-card-side); font: inherit; font-size: var(--look-quiet-size); line-height: var(--look-quiet-line); text-align: start; cursor: pointer; }
 .look-corner > svg { position: absolute; inset: 0; }
@@ -118,7 +119,7 @@ html[data-phone] .whose-account { margin: var(--space-3) 0 0; padding-block-star
 
 /* The bar at the bottom: the chosen one is darker and heavier, nothing else (and not by colour alone) */
 html[data-phone] .appnav { grid-template-columns: repeat(auto-fit, minmax(56px, 1fr)); background: var(--color-surface); border-top-color: var(--color-line); }
-html[data-phone] .appnav-item { color: var(--color-ink2); font-size: min(var(--look-quiet-size), 17px); }
+html[data-phone] .appnav-item { color: var(--color-ink2); font-size: min(var(--look-quiet-size), 17px, 5vw); }
 html[data-phone] .appnav-item[aria-current='page'] { color: var(--color-ink); font-weight: 500; }
 html[data-phone] .appnav-item[aria-current='page'] .appnav-icon { background: none; color: inherit; }
 html[data-phone] .appnav-item[aria-current='page'] .look-icon { stroke-width: 2; }

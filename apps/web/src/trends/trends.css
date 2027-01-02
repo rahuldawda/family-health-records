@@ -1,6 +1,5 @@
 /* Trends (S5-B7, ADR-011 option A: our own SVG). Classes only: the page's CSP allows no <style> element and no style attribute from markup.
    Colours come from the tokens (custom properties set by tokens-css.ts); the band fill and edge are chart.band.* of tokens.md 4.2 (light and dark). */
-.trends { --chart-band-fill: var(--color-chart-band-fill); --chart-band-edge: var(--color-outline); }
 /* `width: 100%`: in the Calm column the auto side margins would otherwise size the page to its widest content and push it off the screen. */
 .trends, .page.trends { box-sizing: border-box; width: 100%; min-width: 0; max-width: 64rem; margin: 0 auto; padding: var(--space-4); }
 /* The Calm page has its own side margin; a second one here would take the width a long word needs (STORY-073). */
@@ -53,10 +52,10 @@ html[data-ui-mode='calm'] .trends-row-latest { font-size: var(--type-calm-title-
 .trend-buttons .btn, .trend-moves .btn { width: auto; min-height: 48px; margin: 0; }
 html[data-ui-mode='calm'] .trend-buttons .btn, html[data-ui-mode='calm'] .trend-moves .btn { min-height: 64px; }
 .trend-layout { display: block; }
-@media (min-width: 80rem) {
+@media (min-width: 90rem) {
   .trend-layout { display: grid; grid-template-columns: minmax(0, 1fr) 14rem; gap: var(--space-4); align-items: start; }
   html[data-ui-mode='calm'] .trend-layout { display: block; }
-  /* STORY-026 AC-8: 2014 to 2026 (13 years at 56 px at least) stands without scrolling at 1280. Beside the legend the card's side space leaves the plot 2 px short, so the chart itself, not the card's words,
+  /* STORY-026 AC-8: 2014 to 2026 (13 years at 56 px at least) stands without scrolling at 1280, where the legend is under the chart (STORY-133: the sidebar is wider), and at 1440. Beside the legend the card's side space leaves the plot 2 px short, so the chart itself, not the card's words,
      reaches into it: all of it on the left, 8 px on the right (8 px stay to the legend). That leaves 18 px over, room for a desktop scrollbar. The chart is measured by its column (TrendChart.tsx), so the
      column takes the room and everything else in it gives it back. */
   html:not([data-ui-mode='calm']) .trend-group .trend-main { margin-inline: calc(-1 * var(--space-3)) calc(-1 * var(--space-2)); max-width: none; }
@@ -73,8 +72,8 @@ html[data-ui-mode='calm'] .trend-buttons .btn, html[data-ui-mode='calm'] .trend-
 /* Chart text never takes a click: at large text a line's name lies over the newest point. */
 .trend-scroll .trend-text { pointer-events: none; }
 .trend-grid { stroke: var(--color-outline-variant); stroke-width: 1; }
-.trend-band { fill: var(--chart-band-fill); }
-.trend-band-edge { stroke: var(--chart-band-edge); stroke-width: 1; }
+.trend-band { fill: var(--color-chart-band-fill); }
+.trend-band-edge { stroke: var(--color-outline); stroke-width: 1; }
 .trend-line { stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
 .trend-s1 { color: var(--color-chart-series1); } .trend-s2 { color: var(--color-chart-series2); } .trend-s3 { color: var(--color-chart-series3); } .trend-s4 { color: var(--color-chart-series4); }
 .trend-s5 { color: var(--color-chart-series5); } .trend-s6 { color: var(--color-chart-series6); } .trend-s7 { color: var(--color-chart-series7); } .trend-s8 { color: var(--color-chart-series8); }
@@ -173,7 +172,7 @@ html[data-ui-mode='calm'] .trend-value { font-size: 44px; line-height: 52px; }
 .trend-table-wrap--cards td.trend-cell-may-be-empty:empty::before { content: none; }
 .trend-table-wrap--cards .trend-table td.trend-change::before { content: none; }
 .trend-table-wrap--cards .trend-table td.trend-change .btn { width: 100%; }
-@media (min-width: 80rem) { .trend-layout { grid-template-areas: 'main side'; } .trend-main { grid-area: main; } .trend-side { grid-area: side; } }
+@media (min-width: 90rem) { .trend-layout { grid-template-areas: 'main side'; } .trend-main { grid-area: main; } .trend-side { grid-area: side; } }
 
 /* results the chart does not draw (SIGNED-VALUES.md): plain body text with the info icon, wrapping at any width */
 .trend-note { display: flex; gap: var(--space-2); align-items: flex-start; margin: var(--space-2) 0; }
@@ -191,14 +190,14 @@ html[data-ui-mode='calm'] .trend-value { font-size: 44px; line-height: 52px; }
 /* A marker name stays whole in a narrow window at large text (design, sections 146 and 148): medium weight in a narrow card, the name also using the room the chevron
    leaves beside it, and the title of a trend no smaller than the look's body text. A word still wider than the card then breaks. */
 .trends-rows li, .trend-screen, .trend-card, .trend-legend { container-type: inline-size; }
-.trend-screen > h1.page-title[data-testid='trend-title'] { font-size: clamp(var(--type-body-size), 12vw, var(--type-headline-size)); font-family: var(--type-headline-family); line-height: min(var(--type-headline-line), 15vw); }
-html[data-ui-mode='calm'] .trend-screen > h1.page-title[data-testid='trend-title'] { font-size: clamp(var(--type-calm-body-size), 12vw, var(--type-calm-headline-size)); line-height: min(var(--type-calm-headline-line), 15vw); }
+.trend-screen > .no-box > h1.page-title[data-testid='trend-title'] { font-size: clamp(var(--type-body-size), 12vw, var(--type-headline-size)); font-family: var(--type-headline-family); line-height: min(var(--type-headline-line), 15vw); }
+html[data-ui-mode='calm'] .trend-screen > .no-box > h1.page-title[data-testid='trend-title'] { font-size: clamp(var(--type-calm-body-size), 12vw, var(--type-calm-headline-size)); line-height: min(var(--type-calm-headline-line), 15vw); }
 .trend-details--dialog { padding-inline: clamp(var(--space-2), (100vw - 17rem) * 999, var(--space-4)); }
 .trend-card { padding-inline: clamp(var(--space-2), (100vw - 17rem) * 999, var(--space-3)); }
 @container (max-width: 17rem) {
   .trends-row { padding-inline-start: var(--space-2); }
   .trends-row-name { font-weight: 500; margin-inline-end: calc(-1 * var(--space-7)); }
-  .trend-screen > h1.page-title[data-testid='trend-title'] { font-weight: 500; }
+  .trend-screen > .no-box > h1.page-title[data-testid='trend-title'] { font-weight: 500; }
 }
 /* The legend and the point details have less room at 100% text (14rem and more): a lower limit, so they keep their bold there (design, section 153). Large text on a phone leaves 8 to 10rem. */
 @container (max-width: 13.5rem) {

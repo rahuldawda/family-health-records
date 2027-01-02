@@ -84,6 +84,40 @@ test('STORY-133 AC21 AC22 AC14 AC15 on a laptop: the file is seen before it is s
   await expectNoAxeViolations(page, 'one report on a laptop');
 });
 
+test('STORY-133 AC13 "Continue with Google" has Google\'s colours in every theme, on a light and on a dark page', async ({ page }) => {
+  await page.goto('/');
+  for (const palette of ['green', 'wine', 'blue', 'graphite']) for (const mode of ['light', 'dark']) {
+    await page.evaluate(([k, v]) => localStorage.setItem(k!, v!), ['fhr.appearance', JSON.stringify({ palette, mode })]);
+    await page.reload();
+    const button = T(page, 'signin-google'); await expect(button).toHaveText('Continue with Google');
+    expect(await button.evaluate((e) => { const c = getComputedStyle(e); const sign = e.querySelector('img')!; return [c.backgroundColor, c.color, c.fontSize, c.lineHeight, c.fontWeight, sign.width, sign.height]; }), `${palette} ${mode}`).toEqual(['rgb(19, 19, 20)', 'rgb(227, 227, 227)', '14px', '20px', '500', 18, 18]);
+    expect(await button.evaluate((e) => getComputedStyle(e).boxShadow)).toContain('rgb(142, 145, 143)');
+  }
+  await expectNoAxeViolations(page, 'the sign-in page, graphite, dark');
+});
+
+test('STORY-133 AC14 a report on a laptop: its name, whose it is and when in the top line, and what is seldom needed behind the three dots', async ({ page }) => {
+  await open(page, LAPTOP);
+  const doc = (await db().rows(`select id from public.documents where profile_id = '${w.main}' limit 1`))[0]![0]!;
+  await db().exec(`update public.documents set doc_date = '2026-06-14', lab_or_hospital = 'Example Diagnostics Lab', doctor = 'Dr. Example', labels = array['not_optimised'], is_handwritten = true, removed_page_count = 2 where id = '${doc}';`);
+  await page.goto(`/reports/${doc}`);
+  await expect(T(page, 'report-title')).toHaveText('Lab report');
+  await expect(T(page, 'report-person')).toHaveText(`${w.fam.owner.name}, 14 Jun 2026`);
+  await expect(T(page, 'report-lab')).toHaveText('Example Diagnostics Lab, Dr. Example');
+  for (const id of ['report-added-by', 'report-values-line']) await expect(T(page, id)).toBeHidden();
+  await T(page, 'report-more').click();
+  await expect(T(page, 'report-added-by')).toBeVisible();
+  await expect(T(page, 'report-values-line')).toBeVisible();
+  await expect(T(page, 'report-chip-handwritten')).toContainText('Handwritten');
+  await expect(T(page, 'report-removed-pages')).toContainText('2 pages were removed');
+  await expect(T(page, 'report-not-optimised-line')).toBeVisible();
+  await expectNoAxeViolations(page, 'a report with its details open');
+  await db().exec(`update public.documents set doc_date = null, lab_or_hospital = null, doctor = null where id = '${doc}';`);
+  await page.reload();
+  await expect(T(page, 'report-person')).toHaveText(`${w.fam.owner.name}, No date`);
+  await expect(T(page, 'report-lab')).toHaveCount(0);
+});
+
 test('STORY-133 AC19 AC20 Family and Settings on a laptop: going to a person\'s results makes them the current one; a colour applies at once and stays', async ({ page }) => {
   await open(page, LAPTOP);
   await T(page, 'nav-family').click(); const people = page.getByRole('option'); await people.nth(1).click();

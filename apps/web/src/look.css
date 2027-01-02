@@ -54,12 +54,13 @@ html[data-mode='dark'] .look-card-sign rect { fill: var(--color-accent); }
 .look-top { box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-2); min-height: 2.5rem; padding: var(--space-6) var(--space-7) 0 var(--space-5); }
 .look-top__title { margin: 0; font: var(--look-title-weight) var(--look-title-size)/var(--look-title-line) var(--look-title-family); min-width: 0; }
 .look-top__title:focus { outline: none; }
+.look-top__title:has(> .look-title) { display: flex; } /* the name as the title: the line is as high as its button, with and without it */
 .look-top__space { flex: 1; }
 .look-top > .look-button--line, .look-top > .look-entry { margin-inline-start: var(--space-2); }
 .look-entry { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
-.look-title { display: inline-flex; align-items: center; gap: var(--space-2); max-width: 100%; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; overflow-wrap: anywhere; }
+.look-title { display: inline-flex; vertical-align: top; align-items: center; gap: var(--space-2); max-width: 100%; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; overflow-wrap: anywhere; }
 .look-title--button { min-height: 2.5rem; border-radius: var(--radius-control); cursor: pointer; }
-.look-title--space { display: inline-block; width: 8rem; min-height: 2.5rem; }
+.look-title--space { display: inline-block; vertical-align: top; width: 8rem; min-height: 2.5rem; }
 .look-date { position: relative; top: 2px; margin-inline-start: var(--space-2); }
 .look-page { box-sizing: border-box; display: flex; flex-direction: column; min-height: calc(100vh - var(--space-6) - 2.5rem); min-height: calc(100dvh - var(--space-6) - 2.5rem); padding: 20px var(--space-7) var(--space-6) var(--space-5); }
 /* a very wide window: a name and its number stay near each other */
@@ -247,6 +248,11 @@ a.look-panel__name:hover { text-decoration: underline; text-underline-offset: 3p
 .look-button--ink:active { background: color-mix(in srgb, var(--color-ink) 78%, var(--color-ground)); }
 .look-button--ink[aria-disabled='true'] { background: var(--color-hover); color: var(--color-ink2); box-shadow: none; }
 .look-google { flex: none; order: -1; } /* before its words for the eye */
+/* Google's own colours, border and text size; its sign keeps its colours and its size */
+.look-button--google { min-height: 48px; padding-inline: var(--space-5); gap: var(--space-3); background: var(--google-fill); box-shadow: inset 0 0 0 1px var(--google-border); color: var(--google-text); font-size: var(--google-size); line-height: var(--google-line); font-weight: var(--google-weight); }
+.look-button--google:hover { background: color-mix(in srgb, var(--google-fill) 92%, var(--google-text)); }
+.look-button--google:active { background: color-mix(in srgb, var(--google-fill) 88%, var(--google-text)); }
+@media (forced-colors: active) { .look-button--google { border: 1px solid ButtonText; } }
 .look-outside { box-sizing: border-box; display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; padding: var(--space-6) var(--space-7); }
 .look-outside__top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-5); min-height: 2.5rem; }
 .look-outside__name { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 2.5rem; color: var(--color-ink); font-weight: 500; text-decoration: none; }
@@ -335,7 +341,8 @@ a.look-panel__name:hover { text-decoration: underline; text-underline-offset: 3p
 .look-trends { display: grid; gap: var(--space-5); }
 .look-trends__group { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: var(--space-2) var(--space-5); }
 .look-trends__name { margin: 0; font-size: var(--look-strong-size); line-height: var(--look-strong-line); font-weight: 500; }
-.look-trends__all { padding: 0; border: 0; border-radius: var(--radius-mark); background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.look-trends__all { min-height: 2.25rem; margin-block: -0.5rem; padding: 0; border: 0; border-radius: var(--radius-mark); background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+@media (pointer: coarse) { .look-trends__all { min-height: 48px; } }
 .look-trends__all:hover { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
 .look-trends__cells { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: var(--space-2) var(--space-5); min-width: 0; margin: 0; padding: 0; list-style: none; }
 .look-cell { box-sizing: border-box; display: block; width: calc(100% + 2 * var(--space-3)); margin: -8px calc(-1 * var(--space-3)) 0; padding: var(--space-2) var(--space-3); border: 0; border-radius: var(--radius-control); background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
@@ -408,7 +415,8 @@ html:not([data-ui-mode='calm']) .banner { border-radius: var(--radius-control); 
 /* The colour choice: small real cards */
 .look-swatch { position: relative; display: block; overflow: hidden; width: 72px; height: 45px; border-radius: 6px; background: var(--color-card); box-shadow: inset 0 1px 0 var(--color-card-edge), 0 2px 0 var(--color-card-side); }
 .look-colours { display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-4); margin-inline-start: -4px; }
-.look-colour { display: grid; justify-items: center; gap: var(--space-1); color: var(--color-ink2); cursor: pointer; }
+.look-colour { position: relative; display: grid; justify-items: center; gap: var(--space-1); color: var(--color-ink2); cursor: pointer; }
+.look-colour__input { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; } /* over the card and its name: what is pressed is the radio itself */
 .look-colour:hover { color: var(--color-ink); }
 .look-colour__ring { display: block; padding: 4px 4px 6px; border-radius: var(--radius-control); }
 .look-colour:has(:checked) { color: var(--color-ink); font-weight: 500; }
@@ -427,6 +435,7 @@ html:not([data-ui-mode='calm']) .banner { border-radius: var(--radius-control); 
 .look-lines { margin: 0 calc(-1 * var(--space-3)); padding: 0; list-style: none; }
 .look-line-row { box-sizing: border-box; display: flex; align-items: center; gap: var(--space-3); width: 100%; min-height: 3rem; padding: 0 var(--space-3); border: 0; border-radius: var(--radius-control); background: none; color: var(--color-ink); font: inherit; text-align: start; text-decoration: none; cursor: pointer; }
 .look-line-row > span:first-of-type { flex: 1; min-width: 0; overflow-wrap: break-word; }
+.look-line-row:focus-visible { outline-offset: calc(-1 * var(--focus-width)); }
 .look-line-row:hover { background: var(--color-hover); }
 .look-line-row--plain, .look-line-row--plain:hover { background: none; cursor: auto; }
 .look-line-row--danger { color: var(--color-error); }

@@ -18,8 +18,10 @@ const root = args.includes('--root') ? resolve(args[args.indexOf('--root') + 1])
 
 /** From `start` up to (not including) `end`, each there once, is replaced by `text`. */
 const block = (start, end, text) => ({ start, end, text });
+/** In the part that begins with `after` (there once), the first `a` becomes `b`. */
+const near = (after, a, b) => ({ after, a, b });
 
-// [file, [[old, new, how often the old text is in the file] or block(...)]]; applied in order
+// [file, [[old, new, how often the old text is in the file] or block(...) or near(...)]]; applied in order
 const PLAN = [
   ['apps/web/test/STORY-102.appearance-boot.test.ts', [
     ["it.each(['cool', 'warm'].flatMap(", "it.each(['green', 'wine', 'blue', 'graphite'].flatMap(", 1],
@@ -207,6 +209,239 @@ const BLOCKS: [string, string, string, string, string[][]][] = PLACES.flatMap(([
     ['  const button = T(page, `report-value-change-${p.id}`);\n', '  const button = await correctButton(page, p.id);\n', 1],
     ["import { expect, test", "import { correctButton } from './support/new-look.ts';\nimport { expect, test", 1],
   ]],
+  ['e2e/web/STORY-025-timeline.spec.ts', [
+    ["      if (id === 'add-report') break;\n", "      if (id === `reports-row-${reportId('undated')}`) break; // the last row; \"Add a report\" stands in the top line, before the list (STORY-133)\n", 1],
+    ["toBeGreaterThanOrEqual(look === 'calm' ? 96 : 56);", "toBeGreaterThanOrEqual(look === 'calm' ? 96 : least(vp.width, 56));", 1],
+    ["import { expect, test", "import { least } from './support/new-look.ts';\nimport { expect, test", 1],
+  ]],
+  ['e2e/web/STORY-026-latest-status.dev.spec.ts', [
+    ["      expect(title!.y - (back!.y + back!.height), `${at}: space under Back`).toBeGreaterThanOrEqual(11.5);\n", "      if (look === 'calm') expect(title!.y - (back!.y + back!.height), `${at}: space under Back`).toBeGreaterThanOrEqual(11.5);\n      else expect(Math.max(title!.x - (back!.x + back!.width), title!.y - (back!.y + back!.height)), `${at}: the arrow stands before the title, or over it where there is no room, and keeps off it (STORY-133)`).toBeGreaterThanOrEqual(-0.5);\n", 1],
+  ]],
+  ['e2e/web/STORY-026-signed-newest.spec.ts', [
+    near("test('STORY-028 Home shows the newer", '  await home(page);', "  await inCalm(db(), fam.owner.userId); // the cards of Calm; what Standard draws is in STORY-133\n  await home(page);"),
+    ["toContainText('<50 mg/dL');\n  await expect(T(page, 'trends-row-last-LDL_C')).toHaveText('Last: 14 Mar 2026');\n  await expect(T(page, 'trends-row-count-LDL_C')).toHaveText('2 results');\n  await expect(T(page, 'trends-row-status-LDL_C-word')).toHaveText('In range');\n", "toHaveText('<50');\n  await expect(T(page, 'trends-row-LDL_C')).toHaveAccessibleName(/under 50 milligrams per decilitre, 2 results$/);\n  await expect(T(page, 'trends-row-status-LDL_C')).toHaveText('In range');\n", 1],
+    ["  await T(page, 'trends-row-LDL_C').click();\n", "  await T(page, 'trends-row-LDL_C').click();\n  await expect(T(page, 'trend-title')).toBeVisible();\n  await expect(T(page, 'trend-loading')).toHaveCount(0);\n  await toPoints(page);\n", 1],
+    ["await expect(T(page, 'trends-row-status-HDL_C-word')).toHaveText(\"Can't tell if High or Low\");", "await expect(T(page, 'trends-row-status-HDL_C')).toHaveText('Not sure, see the report');", 1],
+    near("test('STORY-026 a test with only signed results", "T(page, `trend-row-${idOf('only')}`)", "T(page, `trend-result-${idOf('only')}`)"),
+    ["import { expect, test", "import { inCalm, toPoints } from './support/new-look.ts';\nimport { expect, test", 1],
+  ]],
+  ['e2e/web/STORY-026-trend-chart.spec.ts', [
+    near("test('STORY-026 AC-8 whose chart it is", "toHaveText('For Olive Owner (you)');", "toHaveText('Olive Owner'); // beside the title (STORY-133)"),
+    ['toHaveText(`For ${NAMES.other}`);', 'toHaveText(NAMES.other);', 1],
+    ["await expectBox(T(page, id), 44, id);\n    for (const e of await legendEntries(page).all()) await expectBox(e, 44, 'legend entry');\n    const small", "await expectBox(T(page, id), least(v.width, 44), id);\n    for (const e of await legendEntries(page).all()) await expectBox(e, least(v.width, 44), 'legend entry');\n    const small", 1],
+    ["import { expect, test", "import { least } from './support/new-look.ts';\nimport { expect, test", 1],
+  ]],
+  ['e2e/web/STORY-026-trends-layout.spec.ts', [
+    ['for (const [big, size] of [[false, 16], [true, 32]] as const)', 'for (const [big, size] of [[false, 12], [true, 24]] as const)', 1],
+  ]],
+  ['e2e/web/STORY-026-trends-scroll.dev.spec.ts', [
+    ["await there(page, last, () => chartReady(page), 'trend-back', at);", "await there(page, last, async () => { await expect(page.getByTestId('trend-title')).toBeVisible(); await expect(page.getByTestId('trend-loading')).toHaveCount(0); }, 'trend-back', at);", 1],
+    ['import { chartReady, expectTabState, seedTrendsWorld }', 'import { expectTabState, seedTrendsWorld }', 1],
+  ]],
+  ['e2e/web/STORY-028-health-summary.spec.ts', [
+    // the cards of Home are Calm's now: what is asserted of a card is asserted there, unchanged
+    ...["test('STORY-028 AC-1 the owner", "test('STORY-028 AC-4 a High potassium", "test('STORY-028 AC-4 the status colour", "test('STORY-028 AC-2 AC-3 latest 130", "test('STORY-028 AC-1 a value reported in mmol/L", "test('STORY-028 AC-7 an auto_accepted latest value", "test('STORY-028 over the caps", "test('STORY-028 pressing a card opens", "test('STORY-028 keyboard: Tab reaches each card", "test('STORY-028 forced colours", "test('STORY-028 the config the page uses"]
+      .map((title) => near(title, '  await open(page, ', '  await inCalm(db(), fam().owner.userId); // STORY-133: the cards are in Calm\n  await open(page, ')),
+    ["  expect(high.word).not.toBe(low.word);\n", '', 1], // the word is ink on both pills (the colours of STORY-132); the icon has the colour, which the next line compares
+    ["  await expect(T(page, 'summary-waiting-more')).toHaveText('2 values are still waiting to be checked.');\n", '', 1], // the button in the top line says it
+    near("test('STORY-028 AC-7 the owner\\'s own pending value", "toHaveText('Check them');", "toHaveText('1 value to check'); // one button in the top line (STORY-133)"),
+    ["toContainText('We could not load this. Try again.');", "toContainText('We could not get the results.');\n  await expect(T(page, 'summary-retry')).toHaveText('Try again');", 1],
+    ['toHaveText(CANARY.text);', 'toHaveText(grouped(CANARY.text));', 1],
+    ["    const s = oracle('main');\n    expect(await cardIds(page, 'summary-out')).toEqual(s.out.map((c) => c.code));\n    expect(await cardIds(page, 'summary-latest')).toEqual(s.latest.map((c) => c.code));", "    const g = homeGroups(oracle('main')); // every test that is High or Low, then every one in range (STORY-133)\n    expect(await cardIds(page, 'summary-out')).toEqual(g.out.map((r) => r.card.code));\n    expect((await cardIds(page, 'summary-latest')).sort()).toEqual(g.inRange.map((r) => r.card.code).sort());", 1],
+    ["[...root.querySelectorAll('*')].filter((e) => {", "[...root.querySelectorAll('*')].filter((e) => { if (e.closest('.visually-hidden')) return false; /* read, not seen */", 1],
+    ["      await T(page, 'summary-out-more').click();\n      await expectSummaryAxeClean(page, `${look} ${scheme} expanded`);", "      if (look === 'calm') { await T(page, 'summary-out-more').click(); await expectSummaryAxeClean(page, `${look} ${scheme} expanded`); } // Standard shows every row (STORY-133)", 1],
+    block("test('STORY-028 Standard Home sizes:", "test('STORY-028 Calm Home: the same", `test('STORY-028 STORY-133 Standard Home sizes: the value of a row and the large value of the chosen one are in the sizes of the look (Chromium only)', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'sizes are read from computed style in Chromium only');
+  w = await seedSummaryWorld(db());
+  await open(page, 'owner');
+  const of = (id: string) => T(page, id).evaluate((e) => ({ size: getComputedStyle(e).fontSize, weight: getComputedStyle(e).fontWeight }));
+  expect(await of('summary-value-K')).toEqual({ size: '24px', weight: '400' });
+  expect(await of('summary-panel-value')).toEqual({ size: '56px', weight: '400' });
+});
+`),
+    block("test('STORY-028 Standard Home targets:", "test('STORY-028 keyboard: Tab", `test('STORY-028 STORY-133 Standard Home targets: a row at least 44 tall for a mouse and 48 on a phone (Chromium only)', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'targets are read by bounding box in Chromium only');
+  w = await seedSummaryWorld(db(), { with: ['many'] });
+  await open(page, 'owner', { id: w.people.many!, name: NAMES.many });
+  for (const width of [1280, 360]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const id of await cardIds(page, 'summary-out')) expect((await T(page, \`summary-card-\${id}\`).boundingBox())!.height, \`\${id} \${width}\`).toBeGreaterThanOrEqual(width === 360 ? 48 : 44);
+  }
+});
+
+`),
+    ["import { expect, test, type Page } from '@playwright/test';", "import { expect, test, type Page } from '@playwright/test';\nimport { grouped, homeGroups } from '../../packages/core/src/insights/home-groups.ts';\nimport { inCalm } from './support/new-look.ts';", 1],
+  ]],
+  // the ways through the app that the specs share
+  ['e2e/web/support/family.ts', [
+    ["  const row = page.getByTestId(`more-${item}`);\n  if (!(await row.isVisible())) await page.getByTestId('nav-more').click();\n  await row.click();\n", "  const side = page.getByTestId(`nav-${item}`); // STORY-128, STORY-133: in the sidebar; on a phone Family is in the bar, and Activity stands behind the name on Home\n  await expect(page.getByTestId('nav-home')).toBeVisible();\n  if (await side.isVisible()) { await side.click(); return; }\n  await behindName(page, 'activity');\n", 1],
+    ["import { expect, type", "import { behindName } from './new-look.ts';\nimport { expect, type", 1],
+  ]],
+  ['e2e/web/support/disclaimer.ts', [
+    ["  await page.getByTestId('nav-more').click();\n  await page.getByTestId('more-settings').click();\n", "  await openSettingsByMore(page); // STORY-133: in the account of the sidebar, or behind the name on Home\n", 1],
+    ["import { expect, type", "import { openSettingsByMore } from './settings.ts';\nimport { expect, type", 1],
+  ]],
+  // the emergency card of the person Home shows opens at once; the card of another person is opened after choosing them
+  ['e2e/web/STORY-051-emergency-card.spec.ts', [
+    ["with a family, the owner opens a card in two clicks, the button then the person, and the web", "with a family, the owner opens the card of the person Home shows in one click, and the web", 1],
+    ["const member = fam.members.member!; await seedCard(member.profileId);", 'await seedCard(fam.owner.profileId);', 1],
+    ["    await expect(page.getByTestId('ec-whose')).toBeVisible();\n    await page.getByTestId(`ec-person-${member.profileId}`).click(); clicks += 1;\n", '', 1],
+    ['expect(clicks).toBe(2);', 'expect(clicks).toBe(1);', 1],
+  ]],
+  ['e2e/web/STORY-051-emergency-form-end.spec.ts', [
+    ["  await page.getByTestId(`ec-person-${a}`).click();\n", "  await expect(page.getByTestId('ec-title')).toBeVisible(); // STORY-133: straight to the card of the person Home shows\n", 1],
+  ]],
+  ['e2e/web/STORY-051-emergency-newer-card.spec.ts', [
+    ["  await page.getByTestId(`ec-person-${a}`).click();\n", '', 3], // STORY-133: straight to the card of the person Home shows
+  ]],
+  ['e2e/web/STORY-051-emergency-wrong-person.spec.ts', [
+    ["  await page.getByTestId('home-emergency').click();\n  await page.getByTestId(`ec-person-${a}`).click();\n", "  await page.getByTestId('home-emergency').click();\n  await expect(page.getByTestId('ec-title')).toBeVisible(); // STORY-133: straight to the card of the person Home shows\n", 3],
+    ["  await page.getByTestId(`ec-person-${b}`).click();\n", '  await openCardOf(page, b);\n', 1],
+    ["  await page.getByTestId(`ec-person-${a}`).click();\n", '  await openCardOf(page, a);\n', 1],
+    ["import { expect, test", "import { openCardOf } from './support/new-look.ts';\nimport { expect, test", 1],
+  ]],
+  ['e2e/web/STORY-057-report-screen.spec.ts', [
+    // the page of a report with all its lines one under the other is Calm's now: asserted there, unchanged. Standard has the same facts in its top line and behind the three dots (STORY-133)
+    ...["test('STORY-057 AC-6 \"Added by Olive Owner", "test('STORY-057 AC-6 a report with no date and no lab", "test('STORY-057 AC-6 labels, pages and removed pages", "test('STORY-057 AC-6 the values line, five cases", "test('STORY-057 AC-6 no control that opens something"]
+      .map((title) => near(title, "    await signInAs(page, 'owner');\n", "    await inCalm(db(), fam.owner.userId); // STORY-133\n    await signInAs(page, 'owner');\n")),
+    ["toHaveText('Download file');", "toHaveText('Download');", 1],
+    ["    expect(Number(views[0]![0])).toBe(1);", "    expect(Number(views[0]![0]), 'the paper beside the values was read when the report opened, then the file was downloaded (STORY-133)').toBe(2);", 1],
+    ["toBeGreaterThanOrEqual(look === 'calm' ? 64 : 48);", "toBeGreaterThanOrEqual(look === 'calm' ? 64 : least(vp.width));", 1],
+    ["import { expect, test", "import { inCalm, least } from './support/new-look.ts';\nimport { expect, test", 1],
+  ]],
+  ['e2e/web/STORY-058-person-bar-space.spec.ts', [
+    ['  expect(await card.boundingBox()).toEqual(before);\n', "  const now = (await card.boundingBox())!; // a pressed button goes down by 1 px (STORY-133); it has not moved otherwise\n  for (const side of ['x', 'width', 'height'] as const) expect(Math.abs(now[side] - before[side]), side).toBeLessThan(0.01);\n  expect(Math.abs(now.y - before.y), 'y').toBeLessThanOrEqual(1.01);\n", 1],
+    ['toHaveURL(/\\/emergency$/);', 'toHaveURL(/\\/emergency\\/[0-9a-f-]+$/); // the card of the person Home shows', 1],
+  ]],
+  ['e2e/web/STORY-058-whose-reports.spec.ts', [
+    ["const minRow = look === 'calm' ? 72 : 56;", "const minRow = look === 'calm' ? 72 : least(vp.width, 56); const min = look === 'calm' ? 48 : least(vp.width);", 1],
+    ["      expect(close!.height).toBeGreaterThanOrEqual(48);\n      expect(close!.width).toBeGreaterThanOrEqual(48);\n", '      expect(close!.height).toBeGreaterThanOrEqual(min);\n      expect(close!.width).toBeGreaterThanOrEqual(min);\n', 1],
+    ["toBeGreaterThanOrEqual(look === 'calm' ? 56 : 48);", "toBeGreaterThanOrEqual(look === 'calm' ? 56 : min);", 1],
+    ["import { expect, test", "import { least } from './support/new-look.ts';\nimport { expect, test", 1],
+  ]],
+  // the list of the family on a laptop says the role in place of "Has a sign-in": only a person with a sign-in has one
+  ['e2e/web/STORY-058-family-list.spec.ts', [
+    ["      await expect(rows.first()).toContainText('Has a sign-in');\n", '      await expect(rows.first()).toContainText(ROLE_WORD[role]);\n', 1],
+    ["toContainText('Has a sign-in');\n      }", 'toContainText(ROLE_WORD[other]);\n      }', 1],
+    ["import { expect, test", "import { ROLE_WORD } from './support/new-look.ts';\nimport { expect, test", 1],
+  ]],
+  ['e2e/web/STORY-064-add-managed-profile.spec.ts', [
+    ["await expect(personRow(page, WHO.owner.name)).toContainText('Has a sign-in');", 'await expect(personRow(page, WHO.owner.name)).toContainText(ROLE_WORD.owner);', 1],
+    ["import { expect, test", "import { ROLE_WORD } from './support/new-look.ts';\nimport { expect, test", 1],
+  ]],
+  ['e2e/web/STORY-067-accept-invite.spec.ts', [
+    near("test('STORY-067 a pasted invite link on the sign-in screen", "    await page.getByTestId('invite-link-input').fill('hello');\n", "    await page.getByTestId('signin-use-invite').click(); // the field opens from its button (STORY-133)\n    await page.getByTestId('invite-link-input').fill('hello');\n"),
+  ]],
+  ['e2e/web/STORY-071-activity-reports.spec.ts', [
+    ["toHaveText('Lab report, 14 Mar 2026');", "toHaveText('Lab report');\n      await expect(page.getByTestId('report-person')).toContainText('14 Mar 2026'); // beside the title (STORY-133)", 1],
+    ["await expect(entries(page).nth(1).locator('a, button')).toBeFocused();", "// the paper stands beside the values, so the report was opened: that is the newest entry now, and the row that was pressed is one lower (STORY-133)\n      await expect(entries(page)).toHaveCount(4);\n      await expect(entries(page).nth(2).locator('a, button')).toBeFocused();", 1],
+  ]],
+  ['e2e/web/STORY-085-google-signin.spec.ts', [
+    ["await expect(page.getByTestId('home-title')).toHaveText('Family Health Records');", "await expect(page.getByTestId('home-title')).toContainText('Showing: '); // the person Home shows is its title (STORY-133)", 1],
+  ]],
+  ['e2e/web/STORY-088-delete-owner-calm.spec.ts', [
+    ["    await page.getByTestId(`family-person-${nani}`).click();\n", "    await page.getByTestId(`family-person-${nani}`).click();\n    if (look === 'standard') await page.getByTestId('family-open-person').click(); // the person stands beside the list; \"More\" opens their page (STORY-133)\n", 1],
+  ]],
+  ['e2e/web/STORY-090-disclaimer-onboarding.spec.ts', [
+    ["  expect(await footer.locator('a, button').count()).toBe(0);\n", "  await expect(footer.locator('a')).toHaveCount(0);\n  await expect(footer.locator('button')).toHaveText(['Read more']); // it shows the whole text in its place (STORY-133)\n", 1],
+  ]],
+  ['e2e/web/STORY-072-calm-mode-setup.spec.ts', [
+    ["expect(h, 'Continue is 48 px (Standard), not 64 (Calm)').toBeGreaterThanOrEqual(48);", "expect(h, 'Continue is at least 36 px for a mouse (Standard), not 64 (Calm)').toBeGreaterThanOrEqual(least(page.viewportSize()!.width));", 1],
+    // Standard has the choice in Settings itself; it works at once and leaves the person there
+    ["    await page.getByTestId('settings-look').click();\n    await expect(page.getByTestId('look-choice-standard')).toBeChecked();\n    await page.getByTestId('look-choice-calm').check();\n    await page.getByTestId('look-submit').click();\n    await expect(page.getByTestId('home-title')).toBeVisible();\n    expect(await pageMode(page)).toBe('calm');", "    await expect(page.getByTestId('look-choice-standard')).toBeChecked();\n    await page.getByTestId('look-choice-calm').click();\n    await expect.poll(() => pageMode(page)).toBe('calm');\n    await expect(page.getByTestId('settings-look')).toBeVisible();", 1],
+    ["import { expect, test", "import { least } from './support/new-look.ts';\nimport { expect, test", 1],
+  ]],
+  // the title only: it draws the shell without a window, as on a phone; a laptop has the button that folds the sidebar, and the account (STORY-121)
+  ['apps/web/test/STORY-073.calm-shell.test.tsx', [
+    ['STORY-073 AC1 no fourth tab, no More, no drawer, no menu button, no floating button', 'STORY-073 AC1 on a phone: no fourth tab, no More, no drawer, no menu button, no floating button', 1],
+  ]],
+  ['e2e/web/STORY-073-standard-tab-bar.spec.ts', [
+    ["toEqual(['Home', 'Reports', 'Trends', 'More']);", "toEqual(width < LAPTOP ? ['Home', 'Reports', 'Add', 'Trends', 'Family'] : ['Home', 'Reports', 'Trends', 'Family', 'Activity']); // STORY-133: the bar of a phone, the sidebar", 1],
+    ['toBeGreaterThanOrEqual(56);', 'toBeGreaterThanOrEqual(least(width, 56));', 1],
+    ["      const items = await page.locator('.appnav-item')", "      await expect(page.getByTestId('nav-activity')).toHaveCount(width < LAPTOP ? 0 : 1); // the bar has become the sidebar\n      const items = await page.locator('.appnav-item')", 1],
+    [').toBe(width < 20 * 16 * (size / 100) ? 2 : 1);', ').toBe(1); // the words stop growing at 17 px, so the five stand in one row at every text size', 1],
+    ["import { expect, test", "import { LAPTOP, least } from './support/new-look.ts';\nimport { expect, test", 1],
+  ]],
+  ['e2e/web/STORY-073-new-screen-top.spec.ts', [
+    near("test('STORY-073 Back returns to the last place on Trends", "T(page, 'trend-legend-1')", "T(page, 'trend-results')"), // one test is the list of its results (STORY-133)
+  ]],
+  ['e2e/web/STORY-073-design-153.dev.spec.ts', [
+    ["      await expect(page.getByTestId('ec-whose-title')).toBeVisible();\n", "      const title = calm ? 'ec-whose-title' : 'ec-page-title'; // STORY-133: in Standard the card opens at once\n      await expect(page.getByTestId(title)).toBeVisible();\n", 1],
+    ["split(page, '[data-testid=\"ec-whose-title\"]')", 'split(page, `[data-testid="${title}"]`)', 1],
+    // Standard has rows: a name has one weight, and no word of it is split
+    ["    await expect(page.locator('.report-value-head strong').first()).toBeVisible();\n", "    if (!calm) { await expect(page.getByTestId('report-values')).toBeVisible(); for (const t of [100, 200, 100]) { await text(page, t); await expect.poll(() => split(page, '[data-testid^=\"report-value-name-\"]'), { message: `${t}%` }).toEqual([]); } return; }\n    await expect(page.locator('.report-value-head strong').first()).toBeVisible();\n", 1],
+    ["    await expect(page.locator('.summary-name').first()).toBeVisible();\n", "    if (!calm) { await expect(page.locator('[data-testid^=\"summary-name-\"]').first()).toBeVisible(); for (const width of [768, 360, 320]) for (const t of [100, 200, 100]) { await page.setViewportSize({ width, height: 800 }); await text(page, t); await expect.poll(() => split(page, '[data-testid^=\"summary-name-\"]'), { message: `${width} ${t}%` }).toEqual([]); } return; }\n    await expect(page.locator('.summary-name').first()).toBeVisible();\n", 1],
+  ]],
+  ['e2e/web/STORY-073-marker-names.dev.spec.ts', [
+    ["await everyName(page, '.trends-row-name', 'Trends list');", "await everyName(page, calm ? '.trends-row-name' : '.look-cell__name', 'Trends list'); // STORY-133", 1],
+    ["await whole(page, '.report-values-section', 'report value cards');\n    await everyName(page, '.report-value-head strong', 'report value cards');", "await whole(page, calm ? '.report-values-section' : '[data-testid=\"report-values\"]', 'report value cards');\n    await everyName(page, calm ? '.report-value-head strong' : '[data-testid^=\"report-value-name-\"]', 'report value cards');", 1],
+  ]],
+  ['e2e/web/STORY-073-card-names.spec.ts', [
+    ["for (const look of ['standard', 'calm'] as const) {", "for (const look of ['calm'] as const) { // STORY-133: the cards are Calm's; the names in the rows of Standard are in STORY-073-design-153", 1],
+    ["      // 16 px is one rem at 100% text. Calm: never below the Calm body size (22 px). Standard: type.title, 16 px (tokens.md 5.2)\n      if (look === 'calm') expect(out.size).toBeGreaterThanOrEqual(22 / 16);\n      else expect(out.size).toBeCloseTo(16 / 16, 3);\n", '      // 16 px is one rem at 100% text: never below the Calm body size (22 px)\n      expect(out.size).toBeGreaterThanOrEqual(22 / 16);\n', 1],
+  ]],
+  // the colours: four themes, each light and dark (docs/design/look/components.md section 2). The ground is the same in all four, so what tells a theme is its accent
+  ['e2e/web/support/layout-c.ts', [
+    block("  { palette: 'cool', mode: 'light'", '] as const;\nexport type Set4', `  { palette: 'green', mode: 'light', surface: 'rgb(244, 246, 246)', onSurface: 'rgb(18, 23, 22)', primary: 'rgb(18, 23, 22)', accent: 'rgb(27, 74, 62)' },
+  { palette: 'green', mode: 'dark', surface: 'rgb(14, 18, 17)', onSurface: 'rgb(237, 241, 239)', primary: 'rgb(237, 241, 239)', accent: 'rgb(39, 90, 75)' },
+  { palette: 'wine', mode: 'light', surface: 'rgb(244, 246, 246)', onSurface: 'rgb(18, 23, 22)', primary: 'rgb(18, 23, 22)', accent: 'rgb(101, 42, 54)' },
+  { palette: 'wine', mode: 'dark', surface: 'rgb(14, 18, 17)', onSurface: 'rgb(237, 241, 239)', primary: 'rgb(237, 241, 239)', accent: 'rgb(121, 54, 67)' },
+] as const;
+/** All eight: only the accent differs from the four above. */
+export const ALL_SETS = [
+  ...SETS,
+  { ...SETS[0], palette: 'blue', accent: 'rgb(27, 68, 98)' }, { ...SETS[1], palette: 'blue', accent: 'rgb(38, 83, 118)' },
+  { ...SETS[0], palette: 'graphite', accent: 'rgb(59, 66, 65)' }, { ...SETS[1], palette: 'graphite', accent: 'rgb(73, 81, 80)' },
+`),
+    ['Colour values are copied from docs/design/tokens.md 2.1 on purpose', 'Colour values are copied from docs/design/look/components.md section 2 on purpose', 1],
+  ]],
+  ['e2e/web/STORY-102-appearance.spec.ts', [
+    ["  await page.getByTestId('settings-look').click();\n  await expect(page.locator('input[name=\"palette\"][value=\"cool\"]')).toBeVisible();\n", "  const row = page.getByTestId('settings-look'); const green = page.locator('input[name=\"palette\"][value=\"green\"]');\n  await expect(row.or(green).first()).toBeVisible(); // Standard has the choices in Settings itself (STORY-133)\n  if (await row.isVisible()) await row.click();\n  await expect(green).toBeVisible();\n", 1],
+    ["'--color-surface'", "'--color-accent'", 14],
+    ['.surface)', '.accent)', 14],
+    ["'warm'", "'wine'", 9],
+    ["'cool'", "'green'", 3],
+    ["await expect(page.getByTestId('look-submit')).toBeFocused();", "await expect(page.getByTestId(look === 'calm' ? 'look-submit' : 'look-choice-standard')).toBeFocused(); // Standard has no Save: the next group follows", 1],
+  ]],
+  ['e2e/web/STORY-103-palettes.spec.ts', [
+    ["  for (const s of SETS) {\n    await useSet(page, s);\n    expect([await colourVar(page, '--color-surface'), await colourVar(page, '--color-on-surface'), await colourVar(page, '--color-primary')], `${s.palette} ${s.mode}`).toEqual([s.surface, s.onSurface, s.primary]);", "  for (const s of ALL_SETS) {\n    await useSet(page, s);\n    expect([await colourVar(page, '--color-surface'), await colourVar(page, '--color-on-surface'), await colourVar(page, '--color-primary'), await colourVar(page, '--color-accent')], `${s.palette} ${s.mode}`).toEqual([s.surface, s.onSurface, s.primary, s.accent]);", 1],
+    ['import { SETS, colourVar, useSet }', 'import { ALL_SETS, SETS, colourVar, useSet }', 1],
+    ["test('STORY-103 AC8 system font, only weights 400 500 700, tabular lab values, and no font file or font host (web)'", "test('STORY-103 AC8 STORY-132 the two fonts of the app from our own origin, only weights 400 and 500, tabular lab values, and no font host (web)'", 1],
+    ["['400', '500', '700'].includes(w)", "['400', '500'].includes(w)", 1],
+    [").toBe('system-ui, -apple-system, Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif');", ").toBe('Instrument Sans, system-ui, -apple-system, Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif');", 1],
+    ["  expect(urls.filter((u) => /\\.(woff2?|ttf|otf)(\\?|$)|fonts\\.(googleapis|gstatic)\\.com/i.test(u))).toEqual([]);", "  const fonts = [...new Set(urls.filter((u) => /\\.(woff2?|ttf|otf)(\\?|$)|fonts\\.(googleapis|gstatic)\\.com/i.test(u)))];\n  expect(fonts.length, 'the text font and the display font').toBe(2);\n  expect(fonts.filter((u) => new URL(u).origin !== new URL(page.url()).origin)).toEqual([]);", 1],
+    ["printing with a warm, dark choice", 'printing with a wine, dark choice', 1],
+    ["{ palette: 'warm', mode: 'dark' }", "{ palette: 'wine', mode: 'dark' }", 1],
+  ]],
+  ['e2e/web/STORY-104-layout-parts.spec.ts', [
+    // the grouped block of rows is Calm's now
+    near("test('STORY-104 AC3 AC4 a Settings row", "  await seedFamily(db(), ['caregiver']);\n", "  const f = await seedFamily(db(), ['caregiver']);\n  await inCalm(db(), f.owner.userId); // STORY-133: Standard has lines without a block\n"),
+    near("test('STORY-104 AC7 keyboard focus on a row", "    await page.getByTestId('settings-look').focus();\n", "    await page.getByTestId('settings-about').focus();\n"),
+    near("test('STORY-104 AC7 keyboard focus on a row", "expect(page.getByTestId('settings-look')).toBeFocused();\n    const ring = await page.getByTestId('settings-look')", "expect(page.getByTestId('settings-about')).toBeFocused();\n    const ring = await page.getByTestId('settings-about')"),
+    ["import { expect, test", "import { inCalm } from './support/new-look.ts';\nimport { expect, test", 1],
+  ]],
+  ['e2e/web/STORY-106-pills-tabs.spec.ts', [
+    ["the selected tab has its own pill and weight, and Trends", 'the selected tab has its own weight (and in Calm its pill), and Trends', 1],
+    ["      expect(on[0]!.weight).toBe('700');\n      expect(on[0]!.pill).toContain(await colourVar(page, '--color-primary-container'));\n", "      expect(on[0]!.weight).toBe(look === 'calm' ? '700' : '500');\n      if (look === 'calm') expect(on[0]!.pill).toContain(await colourVar(page, '--color-primary-container')); else expect(on[0]!.pill).toEqual([]); // STORY-133\n", 1],
+  ]],
+  ['e2e/web/STORY-107-value-rows.spec.ts', [
+    near("test('STORY-107 AC7 TR-1", 'await trends(page);', "await trends(page, 'calm'); // Standard has a grid of tests with a small chart each (STORY-133)"),
+  ]],
+  ['e2e/web/STORY-120-home-still.spec.ts', [
+    ["on the wide Standard page \"Values to check\" stands beside the summary", 'on the wide Standard page "Values to check" stands left of it in the same line (STORY-133)', 1],
+    ["if (look === 'standard' && width === 1280) expect((await T(page, 'review-card').boundingBox())!.x).toBeGreaterThanOrEqual(summary.x + summary.width);", "if (look === 'standard' && width === 1280) { const check = (await T(page, 'review-card').boundingBox())!; expect(check.x + check.width).toBeLessThanOrEqual(before!.x); expect(check.y + check.height).toBeLessThanOrEqual(summary.y); }", 1],
+    // Standard: "Values to check" has its own read and stands in the top line, where nothing moves for it; "Add" is always in the bar of a phone
+    ["    await expect(T(page, 'review-card')).toBeHidden();\n    await expect(T(page, 'add-report')).toBeHidden();\n", "    if (look === 'calm') { await expect(T(page, 'review-card')).toBeHidden(); await expect(T(page, 'add-report')).toBeHidden(); }\n", 1],
+    ["\n    await expect(T(page, 'add-report')).toBeHidden();\n", "\n    if (look === 'calm' || width === 1280) await expect(T(page, 'add-report')).toBeHidden();\n", 1],
+  ]],
+  ['e2e/web/STORY-120-home-check-card.spec.ts', [
+    ["    expect(emergency.y + emergency.height).toBeLessThanOrEqual(card.y);\n    expect(card.y + card.height).toBeLessThanOrEqual(summary.y);\n    expect(await readsBefore(page, 'home-emergency', 'review-card')).toBe(true);\n", "    // from 768 px in Standard it stands in the top line, left of \"Emergency card\" (STORY-133)\n    const line = look === 'standard' && width === 768;\n    if (!line) expect(emergency.y + emergency.height).toBeLessThanOrEqual(card.y);\n    expect(card.y + card.height).toBeLessThanOrEqual(summary.y);\n    expect(await readsBefore(page, 'home-emergency', 'review-card')).toBe(!line);\n", 1],
+    ['the card is beside the results and level with them, and neither the results', 'the card is in the top line, left of "Emergency card", and neither the results', 1],
+    ['  expect(card.x).toBeGreaterThanOrEqual(summary.x + summary.width);\n  expect(Math.abs(card.y - summary.y)).toBeLessThanOrEqual(1);\n', '  expect(card.x + card.width).toBeLessThanOrEqual(emergency.x);\n  expect(card.y + card.height).toBeLessThanOrEqual(summary.y);\n', 1],
+  ]],
+  ['e2e/web/STORY-120-person-room.spec.ts', [
+    ["    expect((await button.boundingBox())!.height).toBe(room.height);\n", "    if (look === 'calm') expect((await button.boundingBox())!.height).toBe(room.height); // in Standard the name is the title, and a long one takes a second line; the card beside it stays\n", 1],
+  ]],
 ];
 
 const out = [];
@@ -218,13 +453,18 @@ for (const [file, subs] of PLAN) {
   let text = before;
   // a file is done when the new text of its first change is there and the old one is not
   const first = subs[0];
-  const done = Array.isArray(first) ? (!before.includes(first[0]) || first[1].includes(first[0])) && before.includes(first[1]) : !before.includes(first.start) && before.includes(first.text);
+  const done = Array.isArray(first) ? (!before.includes(first[0]) || first[1].includes(first[0])) && before.includes(first[1]) : first.after ? before.includes(first.after) && before.slice(before.indexOf(first.after)).includes(first.b) : !before.includes(first.start) && before.includes(first.text);
   if (done) { out.push([path, null, file]); continue; }
   for (const s of subs) {
     if (Array.isArray(s)) {
       const [a, b, n] = s;
       if (count(text, a) !== n) fail(`${file}: expected "${a}" ${n} times, found it ${count(text, a)} times`);
       text = text.split(a).join(b);
+    } else if (s.after) {
+      const i = text.indexOf(s.after);
+      const j = text.indexOf(s.a, i);
+      if (i < 0 || j < 0 || count(text, s.after) !== 1) fail(`${file}: after "${s.after}" there is no "${s.a}", or the first is not there once`);
+      text = text.slice(0, j) + s.b + text.slice(j + s.a.length);
     } else {
       const i = text.indexOf(s.start);
       const j = text.indexOf(s.end, i);

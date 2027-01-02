@@ -1,4 +1,4 @@
-import { control, focus, focusInCalm, fontFamily, gap, gapInCalm, layout, maxLineLengthRem, motion, radius, radiusInCalm, size, sizeInCalm, space, stroke, type, typeCalm, typeDoctor, typeInCalm, typeLook, type TypeStyle } from '@fhr/ui';
+import { control, focus, focusInCalm, fontFamily, gap, gapInCalm, googleButton, layout, maxLineLengthRem, motion, radius, radiusInCalm, size, sizeInCalm, space, stroke, type, typeCalm, typeDoctor, typeInCalm, typeLook, type TypeStyle } from '@fhr/ui';
 
 const kebab = (s: string) => s.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
 
@@ -39,6 +39,9 @@ export function applyTokens(root: HTMLElement): void {
   for (const [k, v] of Object.entries(control)) set(`--control-${kebab(k)}`, `${v}px`);
   for (const [k, v] of Object.entries(layout)) set(`--layout-${kebab(k)}`, `${v}px`);
   for (const [k, v] of Object.entries(motion)) set(`--motion-${k}`, `${v.ms}ms ${v.curve}`);
+  // Google's own button, the same in every theme
+  for (const k of ['fill', 'border', 'text'] as const) set(`--google-${k}`, googleButton[k]);
+  style('google', googleButton);
   set('--stroke-hairline', `${stroke.hairline}px`);
   set('--focus-width', `${focus.width}px`);
   set('--focus-in-calm-width', `${focusInCalm.width}px`);

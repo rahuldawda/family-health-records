@@ -46,7 +46,7 @@ export function EmergencyFlow(p: { api: FamilyApi; token: () => Promise<string |
   let step: Step = { k: 'loading' };
   if (people) {
     const plan = planEmergencyEntry({ platform: 'web', online: p.online || people !== null, ownProfileId: people.own, managedIds: [], people: people.list });
-    if (p.personId) step = { k: 'card', profileId: p.personId, entry: 'list' };
+    if (p.personId) step = { k: 'card', profileId: p.personId, entry: plan.kind === 'direct' ? 'direct' : 'list' };
     else if (plan.kind === 'direct') step = { k: 'card', profileId: plan.profileId, entry: 'direct' };
     else if (plan.kind === 'list') step = { k: 'list', rows: plan.rows };
   }

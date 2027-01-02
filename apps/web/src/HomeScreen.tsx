@@ -4,6 +4,7 @@ import type { FamilyApi, PersonChoiceController } from '@fhr/core';
 import { PersonBar, PersonLoadState } from './person/PersonBar.tsx';
 import { useOptionalPersonChoice } from './person/usePersonChoice.ts';
 import { AddReportFab } from './home/AddReportFab.tsx';
+import { useSteady } from './home/steady.ts';
 import { useNothingYet } from './home/nothing-yet.ts';
 import { takeHomeTitleFocus } from './home/title-focus.ts';
 import { EmergencySlot } from './home/EmergencySlot.tsx';
@@ -19,7 +20,7 @@ export function HomeScreen({ onOpenEmergency, upload, uploadAnswered, choice, on
   const { t } = useTranslation();
   const pc = useOptionalPersonChoice(choice);
   // a person with nothing yet: "Add a report" is the one thing to do, so it stands under the words, not in the top line (STORY-133)
-  const nothing = useNothingYet() && laptop && !!upload;
+  const nothing = useSteady(useNothingYet() && laptop && !!upload, () => true); // "Add a report" leaves the top line only while nothing is pressed (NAVIGATION rule 11)
   const title = t('home.title');
   const heading = useRef<HTMLHeadingElement>(null);
   const [countsFor, setCountsFor] = useState<string | null>(null);
