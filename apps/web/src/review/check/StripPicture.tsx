@@ -28,6 +28,8 @@ export interface StripProps {
   rem: number; calm: boolean;
   /** The name on its own line, and the numbers below it. */
   stacked: boolean;
+  /** The heading printed above the row is shown over it; not when the row before has the same one over it. */
+  headed: boolean;
   onOpen: (id: string) => void; onRetry: () => void;
 }
 /**
@@ -50,7 +52,7 @@ export const StripPicture = memo(function StripPicture(p: StripProps) {
   const { box, most } = fit;
   const pieces = fit.k === 'whole' ? [{ x: 0, w: cut.w }] : cut.pieces;
   const parts = pieces.map((c, i) => <Cut key={c.x} src={src} alt={i === 0 ? p.alt : ''} sheet={cut} x={c.x} w={c.w} y={cut.line.y} h={cut.line.h} scale={Math.min(fit.scale, box / c.w)} />);
-  const top = heading ? <span className="check-strip-line"><Cut src={heading.src} alt="" sheet={heading.cut} x={heading.cut.pieces[0]?.x ?? 0} w={heading.cut.pieces[0]?.w ?? heading.cut.w} y={heading.cut.line.y} h={heading.cut.line.h} scale={Math.min(most / heading.cut.letter, box / (heading.cut.pieces[0]?.w ?? heading.cut.w))} /></span> : null;
+  const top = heading && p.headed ? <span className="check-strip-line"><Cut src={heading.src} alt="" sheet={heading.cut} x={heading.cut.pieces[0]?.x ?? 0} w={heading.cut.pieces[0]?.w ?? heading.cut.w} y={heading.cut.line.y} h={heading.cut.line.h} scale={Math.min(most / heading.cut.letter, box / (heading.cut.pieces[0]?.w ?? heading.cut.w))} /></span> : null;
   return (
     <>
       <button type="button" className="check-strip" data-testid={`check-picture-${p.id}`} data-fit={fit.k} data-letter={fit.letter.toFixed(1)} onClick={() => p.onOpen(p.id)}>

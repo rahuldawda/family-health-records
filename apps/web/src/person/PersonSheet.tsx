@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { goneDismissMs, type ChoicePerson } from '@fhr/core';
 import { Icon } from '../look/Icon.tsx';
 
+const SP = ' ';
+
 export interface PersonSheetProps {
   /** Exactly what the server listed, own person first. The sheet never adds or removes a row; a child waiting and a withdrawn adult are listed but cannot be chosen. */
   people: ChoicePerson[];
@@ -174,15 +176,13 @@ export function WhoseButton(p: { name: string; isYou?: boolean; everyone?: boole
   const { t } = useTranslation();
   const label = p.everyone ? t('person.showingEveryone') : p.isYou ? t('person.showingYou', { name: p.name }) : t('person.showing', { name: p.name });
   if (p.place) {
-    // the name alone for the eye; the words around it ("Showing: ... (you)") are there for a screen reader, in the button's own text
-    const shown = p.everyone ? t('person.everyone') : p.name;
-    const [before = '', after = ''] = p.everyone ? [] : label.split(p.name);
-    return <button type="button" className={p.place === 'page' ? 'look-title look-title--button' : 'look-button look-button--text'} data-testid="whose-button" aria-label={p.everyone ? label : undefined} aria-haspopup="dialog" aria-expanded={p.expanded} onClick={p.onOpen}>{before ? <span className="visually-hidden">{before}</span> : null}<span>{shown}</span>{after ? <span className="visually-hidden">{after}</span> : null}<Icon name="chevron-down" small /></button>;
+    // the name alone for the eye; a screen reader hears "Showing: <name> (you)", which has the words on the screen in it
+    return <button type="button" className={p.place === 'page' ? 'look-title look-title--button' : 'look-button look-button--text'} data-testid="whose-button" aria-label={label} aria-haspopup="dialog" aria-expanded={p.expanded} onClick={p.onOpen}><span data-testid="whose-name">{p.everyone ? t('person.everyone') : p.name}{p.isYou && !p.everyone ? <span className="visually-hidden">{SP}{t('family.list.you')}</span> : null}</span><Icon name="chevron-down" small /></button>;
   }
   return (
     <button type="button" className="btn btn-outlined whose-button" data-testid="whose-button" aria-haspopup="dialog" aria-expanded={p.expanded} aria-label={label} onClick={p.onOpen}>
       {p.everyone ? <span className="whose-initials whose-groups" aria-hidden="true" /> : <span className="whose-initials" aria-hidden="true" data-initials={initialsOf(p.name)} />}
-      <span className="whose-name" data-testid="whose-name">{p.everyone ? t('person.everyone') : p.isYou ? <>{p.name} {t('family.list.you')}</> : p.name}</span>
+      <span className="whose-name" data-testid="whose-name">{p.everyone ? t('person.everyone') : p.isYou ? <>{p.name}<span className="whose-you">{SP}{t('family.list.you')}</span></> : p.name}</span>
       <span className="whose-arrow" aria-hidden="true" />
     </button>
   );

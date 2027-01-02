@@ -6,6 +6,7 @@ import { useCorrectedMarks } from '../corrections/useCorrectedMarks.ts';
 import { useValueSheet } from '../corrections/useValueSheet.ts';
 import { ValueSheet } from '../corrections/ValueSheet.tsx';
 import { reviewApi } from '../review/api.ts';
+import { Icon } from '../look/Icon.tsx';
 import { LaptopValues } from './LaptopValues.tsx';
 import { PhoneValues } from './PhoneValues.tsx';
 import { ReportValues, type ReportValuesProps } from './ReportValues.tsx';
@@ -28,13 +29,17 @@ export function ReportValuesHost(p: Pick<ReportValuesProps, 'date' | 'inTrash' |
   const saved = useCallback((valueId: string) => { void ctl.refresh(p.documentId).then(() => markSaved(valueId)); }, [ctl, p.documentId, markSaved]);
   const list = { status: st.rereading && !sheet ? ('loading' as const) : st.status, values: st.values, onRetry: () => { if (st.afterChange) document.querySelector<HTMLElement>(TITLE)?.focus(); void ctl.load(p.documentId); }, onCorrect: p.mayChange && !refused ? (v: ListedValue, from: string) => open(v.id, from) : undefined };
   const valueSheet = sheet ? <ValueSheet valueId={sheet.valueId} token={getToken} personName={p.personName} online={p.online} calm={p.calm} corrected={corrected.has(sheet.valueId)} onClose={close} onSaving={onSaving} onSaved={saved} onRefused={() => setRefused(true)} /> : null;
-  if (p.laptop?.phone) return <><PhoneValues {...list} date={p.date} inTrash={p.inTrash} online={p.online} corrected={corrected} line={p.line} pages={p.laptop.pages} onPage={p.laptop.onPage} />{valueSheet}</>;
-  if (p.laptop) return <><LaptopValues {...list} documentId={p.documentId} token={getToken} date={p.date} inTrash={p.inTrash} online={p.online} corrected={corrected} line={p.line} pages={p.laptop.pages} onPage={p.laptop.onPage} />{valueSheet}</>;
+  // STORY-127: for a person who may change a lab report
+  const add = (cls: string): ReactNode => (p.onAdd && p.mayChange && !p.inTrash && st.status === 'ready' ? <button type="button" className={cls} data-testid="report-add-value" aria-disabled={!p.online || undefined} onClick={() => { if (p.online) p.onAdd?.(); }}>{p.laptop ? <Icon name="plus" /> : null}{t('checkAll.missing.add')}</button> : null);
+  const lookAdd = add('look-button look-button--text look-add-value');
+  if (p.laptop?.phone) return <><PhoneValues {...list} date={p.date} inTrash={p.inTrash} online={p.online} corrected={corrected} line={p.line} pages={p.laptop.pages} onPage={p.laptop.onPage} />{lookAdd}{valueSheet}</>;
+  if (p.laptop) return <><LaptopValues {...list} documentId={p.documentId} token={getToken} date={p.date} inTrash={p.inTrash} online={p.online} corrected={corrected} line={p.line} pages={p.laptop.pages} onPage={p.laptop.onPage} add={lookAdd} />{valueSheet}</>;
   return (
     <section className="report-values-section">
       {(st.status === 'ready' && st.values.length > 0) || st.afterChange ? <h2 id="report-values-title" tabIndex={-1} data-testid="report-values-title">{t('reports.values.title')}</h2> : null}
       {p.line}
       <ReportValues {...list} date={p.date} inTrash={p.inTrash} online={p.online} calm={p.calm} onSee={p.onSee} corrected={corrected} />
+      {add('btn btn-outlined report-add-value')}
       {valueSheet}
     </section>
   );

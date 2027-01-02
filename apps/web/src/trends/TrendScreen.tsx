@@ -126,7 +126,7 @@ export function TrendScreen(p: TrendScreenProps) {
           <button type="button" className="btn btn-primary" data-testid="trend-retry" onClick={again}>{t('common.tryAgain')}</button>
         </div>
       ) : null}
-      {one && now ? <div hidden={hidden} className="look-page__fill"><LaptopTest name={title} series={one} rows={now.rows} corrected={corrected} onOpenReport={openReport} /></div> : null}
+      {one && now ? <div hidden={hidden} className="look-page__fill"><LaptopTest name={title} series={one} rows={now.rows} corrected={corrected} typed={typed} onOpenReport={openReport} /></div> : null}
       {now && !one ? <div hidden={hidden} className={p.laptop ? 'trend-screen' : undefined}><TrendCharts {...p} adding={p.laptop === true && p.plan.kind === 'test'} title={title} markers={markers} fresh={now.series} freshRows={now.rows} corrected={corrected} typed={typed} onCorrect={p.correct && !refused ? openSheet : undefined} /></div> : null}
       {sheet && p.correct ? <ValueSheet valueId={sheet.valueId} token={p.correct.token} personName={p.person?.name ?? p.personName} online={p.online} calm={p.calm} corrected={corrected.has(sheet.valueId)} onClose={closeSheet} onSaving={onSaving} onSaved={saved} onRefused={() => setRefused(true)} /> : null}
       {p.laptop ? <Disclaimer /> : <DisclaimerFooter mode={p.calm ? 'calm' : 'standard'} />}

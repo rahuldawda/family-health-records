@@ -28,14 +28,14 @@ describe('STORY-133 Trends on a laptop (web)', () => {
     expect(html.match(/data-hollow="true"/g)!.length).toBeGreaterThanOrEqual(2);
   });
   it('STORY-133 AC17 one test: the newest large with its range, and every result as a list, newest first; a date is the way to its report', () => {
-    const html = draw(<LaptopTest name="Total cholesterol" series={series[0]!} rows={rows} corrected={new Set(['b'])} onOpenReport={noop} />);
-    expect(text(html)).toMatch(/^212 mg\/dL High under 200 Unverified 12 Dec 2026 12 Dec 2026 Unverified 212 High 9 Dec 2025 Corrected 230 High 18 Jun 2024 under 220 190 In range$/);
+    const html = draw(<LaptopTest name="Total cholesterol" series={series[0]!} rows={rows} corrected={new Set(['b'])} typed={new Set(['b'])} onOpenReport={noop} />);
+    expect(text(html)).toMatch(/^212 mg\/dL High under 200 Unverified 12 Dec 2026 12 Dec 2026 Unverified 212 High 9 Dec 2025 Typed by hand, Corrected 230 High 18 Jun 2024 under 220 190 In range$/);
     expect(html.match(/data-testid="trend-row-see-/g)).toHaveLength(3);
     expect(html).toContain('aria-label="Total cholesterol: 18 Jun 2024 190 In range, 9 Dec 2025 230 High, 12 Dec 2026 212 High Unverified"');
   });
   it('STORY-133 AC17 a result with a sign is in the list as printed, said in words, and is not drawn; a deleted report has no way to it', () => {
     const all = [...rows, row('e', 'CHOL_TOTAL', '<50', '2026-12-20', { value_normalised: null }), row('f', 'CHOL_TOTAL', '180', '2024-01-02', { source_deleted: true })];
-    const html = draw(<LaptopTest name="Total cholesterol" series={buildSeries(all)[0]!} rows={all} corrected={new Set()} onOpenReport={noop} />);
+    const html = draw(<LaptopTest name="Total cholesterol" series={buildSeries(all)[0]!} rows={all} corrected={new Set()} typed={new Set()} onOpenReport={noop} />);
     expect(text(html)).toContain('<50'); expect(html).toContain('under 50');
     expect(html.match(/data-testid="look-chart-point"/g)).toHaveLength(4);
     expect(html).not.toContain('trend-row-see-f'); expect(text(html)).toContain('Source deleted');

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { asksSample, groupButton, hintRuns, inGroups, paperForm, type CheckAllState, type CheckAllStore } from '@fhr/core';
 import { PageTitle } from '../../Heading.tsx';
@@ -24,19 +24,18 @@ export interface CheckPageProps {
 }
 type Part = 'closely' | 'newTests' | 'clear';
 
-/** How wide the picture of a row may be: measured once, on a row that is not seen, and the same for every row. */
-function useStripWidth(layout: CheckLayout): [RefObject<HTMLDivElement | null>, number] {
-  const ref = useRef<HTMLDivElement>(null);
+/** How wide the picture of a row may be: measured on a row that is not seen, and the same for every row. That row comes with the values, after the page itself, so it is measured when it comes. */
+function useStripWidth(): [(el: HTMLDivElement | null) => void, number] {
+  const [el, ref] = useState<HTMLDivElement | null>(null);
   const [w, setW] = useState(300);
-  useEffect(() => {
-    const el = ref.current;
+  useLayoutEffect(() => {
     if (!el) return;
     const read = () => { const n = Math.floor(el.getBoundingClientRect().width); if (n > 0) setW(n); };
     read();
     const watch = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(read);
     watch?.observe(el);
     return () => watch?.disconnect();
-  }, [layout]);
+  }, [el]);
   return [ref, w];
 }
 
@@ -47,7 +46,7 @@ export function CheckPage(p: CheckPageProps) {
   const { closely, newTests, clear } = s.rows;
   const order = useMemo(() => [...closely, ...newTests, ...clear].map((r) => r.value), [closely, newTests, clear]);
   const { strips, retry } = useStrips(p.pictures, p.documentId, order, s.values);
-  const [measure, width] = useStripWidth(layout);
+  const [measure, width] = useStripWidth();
   const bar = useRef<HTMLDivElement>(null);
   const waiting = order.filter((v) => !s.gone.has(v.id)).length;
   const ticked = s.ticked.size;
@@ -104,6 +103,8 @@ export function CheckPage(p: CheckPageProps) {
 
   const locked = s.saving > 0;
   const common = (v: CheckRowProps['value']) => ({ value: v, form: s.forms.get(v.id), ticked: s.ticked.has(v.id), seen: seen.has(v.id), gone: s.gone.has(v.id), locked, strip: strips.get(v.id), width, layout, foot: foot.bar, act });
+  /** A heading of the paper is shown over the first of the neighbours that stand under it. */
+  const headed = (rows: readonly { value: CheckRowProps['value'] }[], i: number): boolean => { const a = rows[i]!.value; const b = rows[i - 1]?.value; return !b || a.pageNo !== b.pageNo || (a.printedHeading ?? '').trim() !== (b.printedHeading ?? '').trim(); };
   const columns = layout.columns ? <div className="check-columns" aria-hidden="true"><span>{t('checkAll.onPaper')}</span><span>{t('checkAll.appRead')}</span><span>{t('checkAll.areSame')}</span></div> : null;
   const groups = inGroups(clear, layout.group);
   // the rows of the first two parts: what to check is said once above neighbours that share it
@@ -111,7 +112,7 @@ export function CheckPage(p: CheckPageProps) {
     const asked = rows.map((r) => { const form = s.forms.get(r.value.id); return r.askSample === true && form?.kind !== 'notResult' && asksSample(r.value, paperForm(r.value, form)); });
     const doubts = hintRuns(rows.map((r) => (r.doubt ? doubtWords(t, r.doubt, r.value) : null)));
     const asks = hintRuns(asked.map((a) => (a ? 'sample' : null)));
-    return <ul className="check-rows">{rows.map((r, i) => <CheckRow key={r.value.id} {...common(r.value)} group={group} doubt={r.doubt} doubtAt={doubts[i]} askAt={asks[i]} apart={i > 0 && !doubts[i] && !asks[i] && Boolean(doubts[i - 1] ?? asks[i - 1])} tick={r.tick} labels={i === 0} />)}</ul>;
+    return <ul className="check-rows">{rows.map((r, i) => <CheckRow key={r.value.id} {...common(r.value)} group={group} doubt={r.doubt} doubtAt={doubts[i]} askAt={asks[i]} apart={i > 0 && !doubts[i] && !asks[i] && Boolean(doubts[i - 1] ?? asks[i - 1])} tick={r.tick} headed={headed(rows, i)} labels={i === 0} />)}</ul>;
   };
   const pictureOf = (id: string): 'loading' | 'ready' | 'failed' => { const x = strips.get(id); return x === undefined ? 'loading' : x === 'failed' || stripFit(x.cut, width, layout.rem, layout.calm, layout.columns).k === 'small' ? 'failed' : 'ready'; };
   const problem = s.note?.k === 'partly' ? t('checkAll.partly', { saved: t('checkAll.savedCount', { count: s.note.saved }), kept: t('checkAll.keptCount', { count: s.note.kept }) })
@@ -164,7 +165,7 @@ export function CheckPage(p: CheckPageProps) {
                 {g[0]!.heading === undefined ? null : <p className="check-doubt" data-testid={`check-group-heading-${gi + 1}`}>{layout.calm ? <span aria-hidden="true">{t('common.iconInfo')}</span> : <Icon name="circle-alert" />}<span>{t('checkAll.underHeading', { heading: g[0]!.heading })}</span></p>}
                 <div className="check-card">
                   {gi === 0 ? columns : null}
-                  <ul className="check-rows">{g.map((r, i) => <CheckRow key={r.value.id} {...common(r.value)} group="clear" tick labels={i === 0} />)}</ul>
+                  <ul className="check-rows">{g.map((r, i) => <CheckRow key={r.value.id} {...common(r.value)} group="clear" tick headed={headed(g, i)} labels={i === 0} />)}</ul>
                   {b ? (
                     <div className="check-group-foot">
                       {b.k === 'ticked' ? <p role="status" data-testid={`check-group-line-${gi + 1}`}>{t('checkAll.groupTicked', { count: b.n })}</p> : b.k === 'tick' ? <p data-testid={`check-group-line-${gi + 1}`}>{t('checkAll.groupSeen')}</p> : null}

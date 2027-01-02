@@ -18,6 +18,8 @@ export interface CheckRowProps {
   doubtAt?: HintAt | null;
   /** The paper does not say here whether this is of blood or of urine: the person is asked, until the name says it. */
   askAt?: HintAt | null;
+  /** The first row under a heading of the paper, which is then shown over it. */
+  headed: boolean;
   /** The row after a run of rows that share a hint, without one of its own. */
   apart?: boolean;
   /** False: there is nothing to agree with until the form was filled in. */
@@ -86,7 +88,7 @@ export const CheckRow = memo(function CheckRow(p: CheckRowProps) {
       {ask ? hint('sample', p.askAt, t('checkAll.askSample')) : null}
       <div className="check-paper">
         {label(t('checkAll.onPaper'))}
-        <StripPicture id={id} state={p.strip} alt={t('review.crop.alt', { text: v.rawText })} width={p.width} rem={p.layout.rem} calm={p.layout.calm} stacked={!p.layout.columns} onOpen={act.page} onRetry={act.retry} />
+        <StripPicture id={id} state={p.strip} alt={t('review.crop.alt', { text: v.rawText })} width={p.width} rem={p.layout.rem} calm={p.layout.calm} stacked={!p.layout.columns} headed={p.headed} onOpen={act.page} onRetry={act.retry} />
       </div>
       <div className="check-read" lang="en">
         {label(t('checkAll.appRead'))}

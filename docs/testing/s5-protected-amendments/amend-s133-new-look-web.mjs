@@ -132,8 +132,15 @@ const BLOCKS: [string, string, string, string, string[][]][] = PLACES.flatMap(([
     ["for (const id of ['upload-name-keep', 'upload-name-change', 'upload-save']) expect((await page.getByTestId(id).boundingBox())!.height, id).toBeGreaterThanOrEqual(48);", "for (const id of ['upload-name-keep', 'upload-name-change', 'upload-save']) expect((await page.getByTestId(id).boundingBox())!.height, id).toBeGreaterThanOrEqual(36);", 1],
   ]],
   ['e2e/web/STORY-013-routing.spec.ts', [
-    ["  await expect(T(page, 'review-card-title')).toHaveText('Values to check');\n", '', 1],
+    ["  await expect(T(page, 'review-card').getByRole('heading')).toHaveText('2 values to check'); // the count is the heading\n", '', 1],
     ["  await expect(T(page, 'review-card-check')).toHaveText('Check them');\n", "  await expect(T(page, 'review-card-check')).toHaveText('2 values to check'); // one button in the top line (STORY-133)\n", 1],
+  ]],
+  ['e2e/web/STORY-127-check-whole-report.spec.ts', [
+    // on a laptop the paper stands beside the values and opens large with a press; a test's page is the list of its results
+    ["import { chooseLookSql } from './support/look.ts';\n", "import { chooseLookSql } from './support/look.ts';\nimport { seeButton } from './support/new-look.ts';\n", 1],
+    ["  await expect(T(page, `report-value-status-${id}-chip-typed`)).toHaveText('Typed by hand');\n", "  await expect(T(page, `report-value-${id}`)).toContainText('Typed by hand');\n", 1],
+    ["  await T(page, `report-value-see-${id}`).click();\n", "  await (await seeButton(page, id)).click();\n", 1],
+    ["  await T(page, 'trend-list-toggle-1').click();\n  await expect(T(page, `trend-table-status-${id}-chip-typed`)).toHaveText('Typed by hand');\n", "  await expect(T(page, `trend-result-${id}`)).toContainText('Typed by hand');\n", 1],
   ]],
   ['e2e/web/STORY-014-undo-large-text.dev.spec.ts', [
     ["    await page.getByTestId('home-emergency').click();\n    await page.getByTestId(`ec-person-${a}`).click();\n", "    await page.getByTestId('home-emergency').click(); // straight to the card of the person Home shows (STORY-133)\n    await expect(page.getByTestId('ec-title')).toBeVisible();\n", 1],

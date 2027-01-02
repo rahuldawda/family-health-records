@@ -15,6 +15,8 @@ export interface LaptopValuesProps {
   date: string | null; inTrash: boolean; online: boolean; pages: number | null; corrected?: ReadonlySet<string>;
   /** What the app has of this report, in words; shown where it has no value to list. */
   line: ReactNode;
+  /** "Add a missing value", after the last of them. */
+  add?: ReactNode;
   onRetry: () => void; onCorrect?: ((value: ListedValue, from: string) => void) | undefined; onPage: (pageNo: number, valueId: string | null) => void;
 }
 
@@ -81,6 +83,7 @@ export function LaptopValues(p: LaptopValuesProps) {
             ))}
           </div>
         ) : null}
+        {p.add}
       </div>
       {p.inTrash ? null : (
         <aside className="look-report__paper" aria-label={t('reports.pages.title')}>

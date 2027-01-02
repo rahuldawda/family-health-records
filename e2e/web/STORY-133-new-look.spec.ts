@@ -5,6 +5,7 @@ import { db, expectNoAxeViolations, requireEnv } from './support/app.ts';
 import { expectNoHorizontalOverflow, signInAs } from './support/family.ts';
 import { seedSummaryWorld } from './support/summary.ts';
 import { startUpload } from './support/upload.ts';
+import { seedCheckAll } from '../support/seed-check-all.ts';
 
 let w: Awaited<ReturnType<typeof seedSummaryWorld>>;
 test.beforeEach(async () => { requireEnv(); w = await seedSummaryWorld(db(), { roles: ['viewer'] }); });
@@ -209,6 +210,34 @@ test('STORY-133 AC30 Calm has the card of the look at its own text sizes, the wa
     await expectNoHorizontalOverflow(page, `the card in Calm at ${percent}`); await expectNoAxeViolations(page, `the card in Calm at ${percent}`);
     expect(await T(page, 'ec-object').evaluate((o) => { const b = o.getBoundingClientRect(); return [...o.querySelectorAll('h1, h2, p, li')].filter((e) => { const r = e.getBoundingClientRect(); return r.right > b.right + 0.5 || r.bottom > b.bottom + 0.5 || e.scrollWidth > e.clientWidth + 1; }).length; }), percent).toBe(0);
   }
+});
+
+test('STORY-133 AC34 the page that checks a report shows at least 8 rows on a laptop, each row of the paper in one line with letters of 12 px or more, and no hint stands over two neighbours', async ({ page }) => {
+  const report = await seedCheckAll(db(), { profile: w.main });
+  await open(page, LAPTOP); await page.goto(`/values-to-check/report/${report.documentId}`);
+  await expect(T(page, 'check-bar')).toBeVisible({ timeout: 45_000 }); await expect(page.locator('[data-testid^="check-picture-loading-"]')).toHaveCount(0, { timeout: 60_000 });
+  await expect(T(page, 'check-intro')).toHaveText('Tick the rows that match your paper.');
+  await T(page, 'check-jump-clear').click();
+  const seen = () => page.evaluate(() => { const end = document.querySelector('[data-testid="check-bar"]')!.getBoundingClientRect().top; return [...document.querySelectorAll('li[data-testid^="check-row-"]')].filter((e) => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= end; }).length; });
+  expect(await seen()).toBeGreaterThanOrEqual(8);
+  const first = T(page, 'check-group-1').locator('li');
+  const strips = await first.locator('button.check-strip').evaluateAll((e) => e.map((x) => [Number(x.getAttribute('data-letter')), new Set([...x.querySelectorAll('.check-strip-line:last-child .picture-cut')].map((c) => Math.round(c.getBoundingClientRect().top))).size]));
+  expect(strips).toHaveLength(8); for (const [letter, lines] of strips) { expect(letter).toBeGreaterThanOrEqual(12); expect(lines).toBe(1); }
+  const hints = await page.locator('li[data-testid^="check-row-"]').evaluateAll((e) => e.map((li) => [...li.querySelectorAll('p.check-doubt')].map((p) => p.textContent)));
+  for (let i = 1; i < hints.length; i++) for (const words of hints[i]!) expect(hints[i - 1], `row ${i + 1}`).not.toContain(words);
+  await expectNoAxeViolations(page, 'the page that checks a report'); await expectNoHorizontalOverflow(page, 'the page that checks a report');
+});
+
+test('STORY-133 AC30 the top of a Calm tab: the name and Settings on one line at 360 px, one button for what waits, and a long name moves nothing below', async ({ page }) => {
+  await open(page, { width: 360, height: 800 }, 'calm');
+  const [name, settings] = [(await T(page, 'whose-button').boundingBox())!, (await T(page, 'settings-open').boundingBox())!];
+  expect(Math.abs(name.y + name.height / 2 - settings.y - settings.height / 2)).toBeLessThanOrEqual(2); expect(name.x + name.width).toBeLessThanOrEqual(settings.x);
+  expect([name.height >= 56, settings.height >= 64]).toEqual([true, true]);
+  await expect(T(page, 'review-card').getByRole('button')).toHaveCount(1); await expect(T(page, 'review-card-check')).toHaveText(/^Check \d+ values?$/);
+  const before = (await T(page, 'home-title').boundingBox())!.y;
+  await db().exec(`update public.profiles set full_name = 'Ananya Krishnamurthy' where id = '${w.main}'`);
+  await page.reload(); await expect(T(page, 'whose-name')).toContainText('Ananya Krishnamurthy'); expect((await T(page, 'home-title').boundingBox())!.y).toBe(before);
+  await T(page, 'calm-tab-reports').click(); await expect(page.locator('a.report-row').first()).toBeVisible(); await expectNoAxeViolations(page, 'the list of reports in Calm');
 });
 
 test('STORY-133 AC8 Calm keeps its layout: no list, no bar with Add, the cards and the three tabs', async ({ page }) => {

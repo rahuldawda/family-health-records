@@ -17,7 +17,7 @@ export function useListedWords(o: { corrected?: ReadonlySet<string> | undefined;
     return l && (l.low === null) !== (l.high === null) && lineRowOfListed(v) ? rangeWords({ low: l.low, high: l.high, ...(l.refText ? { refText: l.refText } : {}) }) : v.range.text;
   };
   const state = (v: ListedValue): string => (v.waiting ? t('reports.values.toCheck') : v.state === 'high' ? t('status.high') : v.state === 'low' ? t('status.low') : v.state === 'in_range' ? t('status.inRange') : v.state === 'unclear' ? t('look.notSure') : v.state === 'no_range' ? t('look.noRange') : '');
-  const notes = (v: ListedValue, unverified = true): string[] => [unverified && v.unverified ? t('status.unverified') : '', o.corrected?.has(v.id) ? t('changes.corrected') : '', o.inTrash ? t('status.sourceDeleted') : ''].filter((x) => x !== '');
+  const notes = (v: ListedValue, unverified = true): string[] => [unverified && v.unverified ? t('status.unverified') : '', v.typed ? t('checkAll.typed') : '', o.corrected?.has(v.id) ? t('changes.corrected') : '', o.inTrash ? t('status.sourceDeleted') : ''].filter((x) => x !== '');
   const saidOf = (v: ListedValue): string | null => { const said = saidValue(v.value, v.unit, words).said; const spoken = [said.value, said.unit].filter(Boolean).join(' '); return spoken === [v.value, v.unit].filter(Boolean).join(' ') ? null : spoken; };
   /** What a listener needs after the words that stand in the row: the full name, the value with its sign and unit in words, and that the range is the report's. */
   const more = (v: ListedValue): string => [short(v) === v.name ? '' : v.name, saidOf(v) ?? '', range(v) ? [t('trends.words.reportRange'), range(v)].join(' ') : ''].filter(Boolean).join(', ');

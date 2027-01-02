@@ -519,3 +519,5 @@ html[data-compact] .upload-person:has(:checked) strong { font-weight: 500; }
 .look-nothing .look-button--line:not(.look-space):active { background: var(--color-accent-pressed); }
 html[data-compact] .nav-content > .banner { margin: var(--space-3) var(--space-7) 0 var(--space-5); }
 html[data-compact] .review .review-size { font: 500 var(--look-strong-size)/var(--look-strong-line) var(--font-text); }
+/* "Add a missing value" after the values of a report: its words start where the rows do. */
+.look-add-value { justify-self: start; margin: var(--space-4) 0 0 calc(-1 * var(--space-3)); }

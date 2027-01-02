@@ -9,7 +9,7 @@ import { wholeUnits } from '../Units.tsx';
 import { usePointWords } from './words.ts';
 
 /** One test on a laptop (STORY-133; components.md section 9): the newest result large, all results in a chart, and the same results as a list, newest first. A date opens its report with that value chosen, where it can be corrected. */
-export function LaptopTest({ name, series, rows, corrected, onOpenReport }: { name: string; series: Series; rows: readonly ChartRow[]; corrected: ReadonlySet<string>; onOpenReport: (documentId: string, valueId: string) => void }) {
+export function LaptopTest({ name, series, rows, corrected, typed, onOpenReport }: { name: string; series: Series; rows: readonly ChartRow[]; corrected: ReadonlySet<string>; /** STORY-127: the values that were typed in by hand. */ typed: ReadonlySet<string>; onOpenReport: (documentId: string, valueId: string) => void }) {
   const { t } = useTranslation();
   const words = usePointWords();
   const rangeWords = useRangeWords();
@@ -41,7 +41,7 @@ export function LaptopTest({ name, series, rows, corrected, onOpenReport }: { na
       <ol className="look-history" data-testid="trend-results" aria-label={t('trends.table.caption', { test: name })}>
         {list.map((r) => {
           const range = rangeOf(r);
-          const notes = [range !== newest ? range : '', r.verified ? '' : t('status.unverified'), corrected.has(r.id) ? t('changes.corrected') : '', r.sourceDeleted ? t('status.sourceDeleted') : '', isSigned(r) && series.points.length > 0 ? t('trends.table.notDrawn') : ''].filter((x) => x !== '');
+          const notes = [range !== newest ? range : '', r.verified ? '' : t('status.unverified'), typed.has(r.id) ? t('checkAll.typed') : '', corrected.has(r.id) ? t('changes.corrected') : '', r.sourceDeleted ? t('status.sourceDeleted') : '', isSigned(r) && series.points.length > 0 ? t('trends.table.notDrawn') : ''].filter((x) => x !== '');
           return (
             <li key={r.id} data-testid={`trend-result-${r.id}`}>
               <span>{date(r, `trend-row-see-${r.id}`)}{notes.length > 0 ? <span className="look-note look-note--ink2 look-history__note">{notes.join(', ')}</span> : null}</span>
