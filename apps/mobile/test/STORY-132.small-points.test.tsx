@@ -20,6 +20,7 @@ vi.mock('react-native-svg', () => Object.fromEntries(['Svg', 'Path', 'Circle', '
 vi.mock('../src/pages/PageImage.tsx', () => ({ PageImage: 'PageImage' }));
 const { AppearanceGroups } = await import('../src/AppearanceChoice.tsx');
 const { EmergencyCard } = await import('../src/emergency/EmergencyCard.tsx');
+const { EmergencyCardView } = await import('../src/emergency/EmergencyCardView.tsx');
 const { IconLine } = await import('../src/reports/IconLine.tsx');
 const { ReportRow } = await import('../src/reports/ReportRow.tsx');
 const { UploadPages } = await import('../src/upload/UploadPages.tsx');
@@ -71,5 +72,10 @@ describe('STORY-132 small points of the audit', () => {
     const line = <IconLine icon="i" name="info" style={{}}>Words</IconLine>;
     await draw(line); expect(words(tree)).toBe('Words'); expect(nodes(tree, (n) => n.type === 'Svg')).toHaveLength(1);
     await draw(line, true); expect(words(tree)).toBe('i Words'); expect(nodes(tree, (n) => n.type === 'Svg')).toEqual([]);
+  });
+  it('STORY-132 STORY-051 with large text "Edit" stands under "Emergency card" and not on it', async () => {
+    const view = <EmergencyCardView name="Asha Synthetic" age={70} look="standard" entry="direct" card={{ ...emptyCard(), bloodGroup: 'B+' }} updatedAt={null} status="online" canEdit canDial={false} onCall={no} onEdit={no} onRetry={no} onCopyRetry={no} onBack={no} />;
+    await draw(view); expect(flat(parent('ec-edit').props.style).flexWrap).toBe('nowrap');
+    win.fontScale = 2; win.width = 320; await draw(view); expect(flat(parent('ec-edit').props.style).flexWrap).toBe('wrap'); expect(flat(el('ec-edit').props.style).marginLeft).toBe('auto');
   });
 });

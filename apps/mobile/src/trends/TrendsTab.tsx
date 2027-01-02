@@ -177,7 +177,7 @@ export function TrendsTab(p: TrendsTabProps) {
       {presets.map((k) => <Button key={k} kind="outlined" label={presetLabel(t, k)} testID={`trends-preset-${k}`} onPress={() => p.onOpenPreset(k)} focusRef={p.rowRef?.(`trends-preset-${k}`)} />)}
     </View>
   ) : null;
-  const more = p.waiting && p.waiting.count > 0 ? <Body testID="trends-waiting-more" live>{t('trends.waitingMore', { count: p.waiting.count })}</Body> : null;
+  const more = p.waiting && p.waiting.count > 0 ? <View style={inLook && !p.calm ? { marginTop: space[5] } : null}><Body testID="trends-waiting-more" live>{t('trends.waitingMore', { count: p.waiting.count })}</Body></View> : null;
   if (p.calm) {
     return (<>{presetCards}<Button kind="outlined" label={t('trends.more')} testID="trends-more" onPress={p.onMore} focusRef={p.rowRef?.('trends-more')} />{more}</>);
   }

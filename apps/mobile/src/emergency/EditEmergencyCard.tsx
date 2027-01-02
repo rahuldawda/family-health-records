@@ -281,7 +281,7 @@ export function EditEmergencyCard(p: EditEmergencyCardProps) {
           <TextInput testID="ec-input-contact-phone" ref={ref('ec-input-contact-phone')} maxLength={EC_LIMITS.phone} accessibilityLabel={t('emergency.phone')} keyboardType="phone-pad" autoComplete="off" value={d.contact.phone} onChangeText={(v) => setContact({ phone: v })} style={[input, p.errors?.phone ? { borderColor: c.error } : null]} {...invalid} />
         </ScrollOverField>
         {p.errors?.phone ? <Text testID="ec-error-phone" ref={ref('ec-error-phone')} accessibilityRole="alert" style={err}>{t('emergency.errorPhone')}</Text> : null}
-        <Text testID="ec-c7-body" style={body}>{t('emergency.c7Body')}</Text>
+        <Text testID="ec-c7-body" style={look ? { ...body, marginTop: space[5] } : body}>{t('emergency.c7Body')}</Text>
         <Text testID="ec-label-told" ref={ref('ec-label-told')} style={label}>{asked}</Text>
         <Pressable testID="ec-told" ref={ref('ec-told')} accessibilityRole="checkbox" accessibilityLabel={t('emergency.told')} accessibilityState={{ checked: d.contact.told }} {...stillPress(() => setContact({ told: !d.contact.told }))}
           style={{ minHeight: reg.main, flexDirection: 'row', alignItems: 'center', paddingHorizontal: space[3], borderWidth: 2, borderRadius: radius.md, borderColor: d.contact.told ? c.primary : c.outlineVariant, ...(look ? flatRow : null) }}>

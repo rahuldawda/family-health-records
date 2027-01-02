@@ -11,7 +11,7 @@ import { BackButton, Banner, Body, Button, Screen, Title, useColors, useScale } 
 import { IconLine } from './IconLine.tsx';
 import { PageEntries } from './PageEntries.tsx';
 import { Pill } from './Pill.tsx';
-import { LoadState } from '../LoadState.tsx';
+import { LoadingRows, LoadState } from '../LoadState.tsx';
 
 // Decorative marks; the words beside them carry the meaning.
 const CROSS = '\u2715';
@@ -41,7 +41,7 @@ export function ReportScreen(p: ReportScreenProps) {
   const sc = useScale();
   const status = p.status ?? 'idle';
   const header = <BackButton testID="report-back" onPress={p.onBack} />;
-  if (status === 'loading') return <Screen header={header}><Body testID="report-loading" live>{t('reports.report.loading')}</Body></Screen>;
+  if (status === 'loading') return <Screen header={header}><LoadingRows testID="report-loading" words={t('reports.report.loading')}><Body testID="report-loading" live>{t('reports.report.loading')}</Body></LoadingRows></Screen>;
   if (status === 'gone') return <Screen header={header}><View accessibilityRole="alert"><Body testID="report-gone">{t('reports.report.gone')}</Body></View></Screen>;
   if (status === 'error' || status === 'offline') {
     return (

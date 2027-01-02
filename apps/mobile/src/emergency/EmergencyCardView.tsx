@@ -7,7 +7,7 @@ import { size, space, typeCalm } from '@fhr/ui';
 import { DisclaimerFooter } from '../DisclaimerFooter.tsx';
 import { BackButton, Button, useColors } from '../kit.tsx';
 import { Icon } from '../Icon.tsx';
-import { useLook, useSide } from '../look.ts';
+import { useLook, useSide, useStacked } from '../look.ts';
 import { CardLists, EmergencyCard } from './EmergencyCard.tsx';
 import { useTitleCap } from '../title-cap.ts';
 import { regularSizes, useRadius } from '../regular-sizes.tsx';
@@ -33,6 +33,7 @@ export function EmergencyCardView(p: EmergencyCardViewProps) {
   const radius = useRadius();
   const look = useLook() && p.look === 'standard';
   const side = useSide();
+  const stacked = useStacked() && look;
   const { t } = useTranslation();
   const c = useColors();
   const reg = regularSizes(p.look === 'calm');
@@ -61,10 +62,10 @@ export function EmergencyCardView(p: EmergencyCardViewProps) {
 
   return (
     <View testID="ec-card" {...rootProps} style={{ flex: 1, backgroundColor: c.surface }}>
-      <View style={{ paddingTop: look ? space[2] : reg.gap.top, paddingHorizontal: side, flexDirection: 'row', alignItems: 'center' }}>
-        {/* large text wraps beside the pencil and never pushes it off the screen */}
-        <View style={{ flex: 1 }}><BackButton testID="ec-back" onPress={p.onBack} page={t('emergency.whoseTitle')} heading /></View>
-        {look && showEdit ? <Pressable testID="ec-edit" accessibilityRole="button" accessibilityLabel={t('emergency.edit')} onPress={p.onEdit} style={{ minWidth: size.target, minHeight: size.target, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: space[2], paddingLeft: space[3] }}><Icon name="edit" /><Text style={{ ...body, color: c.ink, marginBottom: 0 }}>{t('emergency.editShort')}</Text></Pressable> : null}
+      <View style={{ paddingTop: look ? space[2] : reg.gap.top, paddingHorizontal: side, flexDirection: 'row', flexWrap: stacked ? 'wrap' : 'nowrap', alignItems: 'center' }}>
+        {/* with large text "Edit" goes under the title, at the right: beside it there is no room for the word "Emergency" */}
+        <View style={stacked ? { flexGrow: 1 } : { flex: 1 }}><BackButton testID="ec-back" onPress={p.onBack} page={t('emergency.whoseTitle')} heading /></View>
+        {look && showEdit ? <Pressable testID="ec-edit" accessibilityRole="button" accessibilityLabel={t('emergency.edit')} onPress={p.onEdit} style={{ minWidth: size.target, minHeight: size.target, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: space[2], paddingLeft: space[3], marginLeft: 'auto' }}><Icon name="edit" /><Text style={{ ...body, color: c.ink, marginBottom: 0 }}>{t('emergency.editShort')}</Text></Pressable> : null}
       </View>
       <ScrollView contentContainerStyle={{ padding: space[4], paddingTop: look ? space[1] : space[4], paddingHorizontal: side, paddingBottom: showCall ? target + space[8] : space[4] }}>
         {card ? null : <Text testID="ec-title" accessibilityRole="header" maxFontSizeMultiplier={title.maxFontSizeMultiplier} style={{ color: c.onSurface, ...title.style, fontWeight: String(ty.headline.weight) as '700' }}>{p.name || t('emergency.whoseTitle')}</Text>}
