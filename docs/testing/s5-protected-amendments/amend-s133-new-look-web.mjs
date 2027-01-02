@@ -322,7 +322,7 @@ const BLOCKS: [string, string, string, string, string[][]][] = PLACES.flatMap(([
     ["with a family, the owner opens a card in two clicks, the button then the person, and the web", "with a family, the owner opens the card of the person Home shows in one click, and the web", 1],
     ["const member = fam.members.member!; await seedCard(member.profileId);", 'await seedCard(fam.owner.profileId);', 1],
     ["    await expect(page.getByTestId('ec-whose')).toBeVisible();\n    await page.getByTestId(`ec-person-${member.profileId}`).click(); clicks += 1;\n", '', 1],
-    ['expect(clicks).toBe(2);', 'expect(clicks).toBe(1);', 1],
+    ['expect(clicks).toBe(2);', "expect(clicks).toBe(1);\n    await expect(page.getByTestId('ec-title')).toHaveText(fam.owner.name); // nobody was chosen, so the card says whose it is", 1],
   ]],
   ['e2e/web/STORY-051-emergency-form-end.spec.ts', [
     ["  await page.getByTestId(`ec-person-${a}`).click();\n", "  await expect(page.getByTestId('ec-title')).toBeVisible(); // STORY-133: straight to the card of the person Home shows\n", 1],
