@@ -13,6 +13,9 @@ export interface PrintedResult {
 
 const tidy = (s: string | null): string => (s ?? '').replace(/\s+/g, ' ').trim();
 
+/** A range that was cut short ends in an ellipsis. No pattern here: one that skips spaces takes ever longer on a long run of them. */
+const withoutEllipsis = (s: string): string => (s.endsWith('\u2026') ? s.slice(0, -1).trimEnd() : s);
+
 /** The words before the value. The value's digits may stand in the name too ("25 OH VITAMIN D 25 ng/mL"): it is the place the unit, or the range, follows; else the last one. */
 function nameOf(raw: string, value: string, unit: string, range: string): string | null {
   if (raw === '' || value === '') return null;
@@ -20,7 +23,7 @@ function nameOf(raw: string, value: string, unit: string, range: string): string
   const text = ` ${raw} `;
   for (let at = text.indexOf(` ${value} `); at >= 0; at = text.indexOf(` ${value} `, at + 1)) places.push({ at, rest: text.slice(at + value.length + 2).trim() });
   const after = (next: string) => (next === '' ? undefined : places.find((p) => p.at > 0 && p.rest.startsWith(next)));
-  const place = after(unit) ?? after(range.replace(/\s*\u2026$/, '')) ?? places.at(-1);
+  const place = after(unit) ?? after(withoutEllipsis(range)) ?? places.at(-1);
   const name = place === undefined ? '' : text.slice(0, place.at).trim();
   return /\p{L}/u.test(name) ? name : null;
 }
