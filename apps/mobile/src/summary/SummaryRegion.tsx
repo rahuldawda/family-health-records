@@ -110,7 +110,7 @@ function Content(p: { summary: Summary; look: Look; props: SummaryRegionProps; f
   return (
     <>
       <NotShownFlagged count={summary.notShownFlagged} look="standard" />
-      <HomeList summary={summary} onOpen={props.onOpenCard} names={props.names} focusCode={p.focusCode} waiting={waiting} />
+      <HomeList summary={summary} onOpen={props.onOpenCard} onSee={props.onSee} names={props.names} focusCode={p.focusCode} waiting={waiting} />
       {summary.outAll.length > 0 && !props.cardShowsCount ? waiting : null}
     </>
   );

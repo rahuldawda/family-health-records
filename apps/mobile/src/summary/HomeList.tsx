@@ -2,19 +2,20 @@
 import { useRef, useState, type ReactNode, type Ref } from 'react';
 import { AccessibilityInfo, findNodeHandle, Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { cardLabel, grouped, homeGroups, keepSign, lineRowOf, newerSentence, unreadWords, type HomeRow, type Summary } from '@fhr/core';
+import { cardLabel, grouped, homeGroups, keepSign, lineRowOf, newerSentence, unreadWords, type HomeRow, type Summary, type SummarySource } from '@fhr/core';
 import { size, space } from '@fhr/ui';
 import { Button, Heading, Sheet, useColors, useScale } from '../kit.tsx';
 import { Icon } from '../Icon.tsx';
 import { RangeLine } from '../RangeLine.tsx';
 import { StatusWord } from '../StatusMark.tsx';
+import { SeeLink } from '../SeeLink.tsx';
 import { Text } from '../text.tsx';
 import { rangeWords, useStacked } from '../look.ts';
 import { scrollHomeTo } from '../home/home-scroll.ts';
 import { barGoesUnder, useColumns } from './columns.ts';
 import { useTextEnv, type CardNode } from './SummaryCard.tsx';
 
-interface RowsProps { /** "N values wait": with nothing High or Low it stands directly under that sentence, so that it does not sound like an all-clear. */ waiting?: ReactNode; onOpen?: (code: string) => void; names?: Readonly<Record<string, string>>; focusCode: string | null }
+interface RowsProps { /** "N values wait": with nothing High or Low it stands directly under that sentence, so that it does not sound like an all-clear. */ waiting?: ReactNode; onOpen?: (code: string) => void; /** To the page of the report; `node` takes the TalkBack focus back. */ onSee?: (source: SummarySource, node: unknown) => void; names?: Readonly<Record<string, string>>; focusCode: string | null }
 
 export function HomeList({ summary, ...p }: { summary: Summary } & RowsProps) {
   const { t } = useTranslation();
@@ -23,7 +24,7 @@ export function HomeList({ summary, ...p }: { summary: Summary } & RowsProps) {
   const [help, setHelp] = useState(false);
   const g = homeGroups(summary);
   const back = useReturn();
-  const each = (rows: HomeRow[], draw: (r: RowProps) => ReactNode) => rows.map((row) => draw({ row, name: p.names?.[row.card.code], onOpen: p.onOpen && !row.card.noTrend ? () => p.onOpen?.(row.card.code) : undefined, ...(row.card.code === p.focusCode ? back : null) }));
+  const each = (rows: HomeRow[], draw: (r: RowProps) => ReactNode) => rows.map((row) => draw({ row, name: p.names?.[row.card.code], onOpen: p.onOpen && !row.card.noTrend ? () => p.onOpen?.(row.card.code) : undefined, onSee: p.onSee && row.card.source ? (node: unknown) => p.onSee?.(row.card.source!, node) : undefined, ...(row.card.code === p.focusCode ? back : null) }));
   return (
     <>
       {/* a High or Low that cannot be drawn is said above this (the region's notice): "No High or Low" would then mislead, so the heading and that sentence go */}
@@ -73,15 +74,18 @@ function useReturn(): { rowRef: Ref<CardNode>; onLayout: () => void } {
   };
 }
 
-interface RowProps { row: HomeRow; name?: string; onOpen?: () => void; rowRef?: Ref<CardNode>; onLayout?: () => void }
+interface RowProps { row: HomeRow; name?: string; onOpen?: () => void; /** The way to the paper: for a result without a chart the row itself leads there. */ onSee?: (node: unknown) => void; rowRef?: Ref<CardNode>; onLayout?: () => void }
 
 /** One result: a press opens its page. TalkBack reads the full name, the value, the status, the range and the date as one. */
-function Frame({ row, name, onOpen, rowRef, onLayout, children, top }: RowProps & { children: ReactNode; top?: boolean }) {
+function Frame({ row, name, onOpen, onSee, rowRef, onLayout, children, top }: RowProps & { children: ReactNode; top?: boolean }) {
   const env = useTextEnv();
+  const { t } = useTranslation();
   const { card } = row;
   const label = cardLabel(name === undefined ? card : { ...card, name }, env);
   const style = { minHeight: size.target, paddingVertical: top ? space[3] : space[1], justifyContent: 'center' } as const;
   const inner = <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>{children}</View>;
+  const own = useRef<CardNode | null>(null);
+  if (!onOpen && onSee) return <Pressable ref={rowRef ?? own} accessible accessibilityRole="link" accessibilityLabel={label} accessibilityHint={t('trends.details.see')} testID={`summary-card-${card.code}`} onPress={() => onSee(own.current)} onLayout={onLayout} style={style}>{inner}</Pressable>;
   return onOpen
     ? <Pressable ref={rowRef} accessible accessibilityRole="button" accessibilityLabel={label} testID={`summary-card-${card.code}`} onPress={onOpen} onLayout={onLayout} style={style}>{inner}</Pressable>
     : <View ref={rowRef} accessible accessibilityLabel={label} testID={`summary-card-${card.code}`} onLayout={onLayout} style={style}>{inner}</View>;
@@ -188,8 +192,17 @@ function InRangeRow(p: RowProps) {
 
 function OtherRow(p: RowProps) {
   const { t } = useTranslation();
+  const sc = useScale();
+  const env = useTextEnv();
   const { card, reason } = p.row;
   const notes = useNotes(p.row);
   const why = reason === 'printed_words' ? keepSign(unreadWords(card.unread!, t('trends.words.asPrinted'))) : reason === 'unclear' ? t('look.notSure') : t('look.noRange');
-  return <SmallRow {...p} bar={null} under={[why, ...notes.short]} />;
+  // "Not sure, see the report" is itself the way there, a stop of its own under the row; a row without a chart leads there as a whole
+  if (reason !== 'unclear' || !p.onSee || !p.onOpen) return <SmallRow {...p} bar={null} under={[why, ...notes.short]} />;
+  return (
+    <View>
+      <SmallRow {...p} bar={null} under={notes.short} />
+      <SeeLink testID={`summary-see-${card.code}`} style={sc.small} spoken={[why, card.name, env.formatDate(card.date)].join(', ')} onPress={p.onSee} box={{ marginTop: -space[2], alignSelf: 'flex-start' }}>{why}</SeeLink>
+    </View>
+  );
 }

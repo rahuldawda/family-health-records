@@ -55,10 +55,10 @@ export function ReadingFields({ id, form, issues, set }: { id: string; form: Pap
   const stacked = useStacked();
   const typed = form.use === 'own' || form.markerCode === null;
   const beside = typed && !stacked && !sc.calm;
-  const half = beside ? { flex: 1 } : null;
+  const half = beside ? ({ width: '47%' } as const) : null;
   return (
     <View>
-      <View style={beside ? { flexDirection: 'row', columnGap: space[4] } : null}>
+      <View style={beside ? { flexDirection: 'row', justifyContent: 'space-between' } : null}>
       <View style={half}><PaperField id={`${id}-value`} label={t('review.change.value')} value={form.value} max={REVIEW_CONFIG.maxValueChars} error={words.value} onChange={(value) => set({ value })} /></View>
       {typed ? <View style={half}><PaperField id={`${id}-unit`} label={t('review.change.unit')} value={form.unit} max={OWN_UNIT_MAX} error={words.unit} onChange={(unit) => set({ unit })} /></View> : null}
       </View>
