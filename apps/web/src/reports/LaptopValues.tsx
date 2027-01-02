@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { grouped, reportValueGroups, type ListedValue } from '@fhr/core';
 import { RangeLine } from '../RangeLine.tsx';
+import { Glyph } from '../look/Mark.tsx';
 import { useRows } from '../look/useRows.ts';
 import { groupLabel } from '../trends/labels.ts';
 import { useListedWords } from './listed-words.ts';
@@ -53,7 +54,7 @@ export function LaptopValues(p: LaptopValuesProps) {
         <span className="look-unit">{wholeUnits(v.unit)}</span>{SP}
         <span className="look-val__bar">{line ? <RangeLine {...line} look="table" width={156} /> : null}</span>{SP}
         <span className="look-out__range" data-testid={`report-value-range-${v.id}`}>{range(v)}</span>{SP}
-        <span className={`look-val__state look-status--${v.state ?? 'none'}`} data-testid={v.waiting ? `report-value-tocheck-${v.id}` : `report-value-status-${v.id}`}>{state(v)}</span>
+        <span className={`look-val__state look-status--${v.state ?? 'none'}`} data-testid={v.waiting ? `report-value-tocheck-${v.id}` : `report-value-status-${v.id}`}>{!v.waiting && (v.state === 'high' || v.state === 'low') ? <Glyph status={v.state} hollow={v.unverified} /> : null}{state(v)}</span>
       </div>
     );
   };

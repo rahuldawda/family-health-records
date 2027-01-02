@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { buildSeries, cardLabel, grouped, homeGroups, lineRowOf, newerSentence, rangeLine, rowContext, type ChartRow, type HomeRow, type Summary, type SummarySource } from '@fhr/core';
+import { buildSeries, cardLabel, grouped, hasRangeLine, homeGroups, lineRowOf, newerSentence, rangeLine, rowContext, type ChartRow, type HomeRow, type Summary, type SummarySource } from '@fhr/core';
 import { RangeLine } from '../RangeLine.tsx';
 import { wholeUnits } from '../Units.tsx';
 import { AboutBars } from '../look/AboutBars.tsx';
@@ -70,7 +70,7 @@ export function LaptopResults(p: LaptopResultsProps) {
   } as const);
   // said once beside the heading, where nobody has checked any row under it; a row without a bar has no hollow mark, so it keeps the word
   const outUnverified = allUnverified(g.out); const inUnverified = allUnverified(g.inRange);
-  const said = (r: HomeRow) => ((g.out.includes(r) && outUnverified) || (g.inRange.includes(r) && inUnverified)) && lineRowOf(r.card) !== null;
+  const said = (r: HomeRow) => ((g.out.includes(r) && outUnverified) || (g.inRange.includes(r) && inUnverified)) && hasRangeLine(lineRowOf(r.card));
   const notes = (r: HomeRow, date = true) => (
     <>
       {date && r.older ? <> <span className="look-note" data-testid={`summary-date-${r.card.code}`}>{t('look.older', { date: env.formatDate(r.date) })}</span></> : null}
@@ -115,7 +115,7 @@ export function LaptopResults(p: LaptopResultsProps) {
                   <span className="look-unit" data-testid={`summary-unit-${r.card.code}`}>{wholeUnits(r.card.unit)}</span>{SP}
                   <span className="look-out__bar">{bar(r, 'table')}</span>{SP}
                   <span className="look-out__range" data-testid={`summary-range-${r.card.code}`}>{rangeWords(r.card)}</span>{SP}
-                  <span className={`look-out__status look-status--${r.card.status}`} data-testid={`summary-status-${r.card.code}`}>{word(r)}</span>
+                  <span className={`look-out__status look-status--${r.card.status}`} data-testid={`summary-status-${r.card.code}`}><Glyph status={r.card.status} hollow={r.card.unverified} />{word(r)}</span>
                 </div>
               ))}
             </div>

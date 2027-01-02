@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { grouped, homeGroups, lineRowOf, rowContext, valueInWords, type HomeRow, type Summary, type SummarySource } from '@fhr/core';
+import { grouped, hasRangeLine, homeGroups, lineRowOf, rowContext, valueInWords, type HomeRow, type Summary, type SummarySource } from '@fhr/core';
 import { AboutBars } from '../look/AboutBars.tsx';
 import { ResultRow } from '../look/ResultRow.tsx';
 import { useRangeWords } from '../look/range-words.ts';
@@ -34,7 +34,7 @@ export function PhoneResults(p: { summary: Summary; none: string; onOpen?: ((cod
     const status = group === 'out' ? (side === 'high' ? t('status.high') : t('status.low')) : group === 'other' && !unclear ? why : '';
     const line = group === 'other' ? null : lineRowOfCard(r);
     // said once by the heading, where nobody has checked any row under it; a row without a bar has no hollow mark, so it keeps the word
-    const said = ((group === 'out' && outUnverified) || (group === 'in' && inUnverified)) && line !== null;
+    const said = ((group === 'out' && outUnverified) || (group === 'in' && inUnverified)) && hasRangeLine(line);
     const face = (
       <ResultRow
         small={group !== 'out'} name={r.shortName} value={grouped(c.valueText)} unit={c.unit} bar={line} range={group === 'other' ? '' : rangeWords(c)}
