@@ -1,4 +1,4 @@
-// STORY-133, web (developer test): a page whose data did not load says so, with "Try again". It never says that nothing is saved, because only the server's answer can say that. Made-up values only.
+// STORY-133, web (developer test): a page whose data did not load says so, with "Try again" where trying can help. It never says that nothing is saved, because only the server's answer can say that. Made-up values only.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { byTestId, renderSettled, resetRender, textOf, type Node } from './helpers/mini-render.ts';
 
@@ -31,13 +31,11 @@ beforeEach(() => { resetRender(); });
 
 describe('STORY-133 web: what did not load is never called empty', () => {
   for (const tab of ['home', 'reports', 'trends'] as const) {
-    it(`STORY-133 Calm ${tab}, the family not loaded for want of a connection: it says that it needs one, and "Try again" tries again`, async () => {
-      const onRetry = vi.fn();
-      const tree = await renderSettled(<CalmTab tab={tab} status="offline" role="owner" onRetry={onRetry} />);
+    it(`STORY-133 Calm ${tab}, the family not loaded for want of a connection: it says that it needs one, and offers no "Try again" until it is back`, async () => {
+      const tree = await renderSettled(<CalmTab tab={tab} status="offline" role="owner" onRetry={() => {}} />);
       expect(textOf([byTestId(tree, 'calm-offline')!])).toContain('family.needsConnection');
       expect(JSON.stringify(tree)).not.toMatch(/nothingSaved|noResults|noReports/);
-      (byTestId(tree, 'calm-retry')!.props.onClick as () => void)();
-      expect(onRetry).toHaveBeenCalledTimes(1);
+      expect(JSON.stringify(tree)).not.toContain('common.tryAgain');
     });
   }
 
