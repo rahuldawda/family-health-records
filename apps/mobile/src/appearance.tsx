@@ -85,7 +85,7 @@ export function AppearanceState({ id, top }: { id: string; top: number }) {
   const { palette, mode, resolved } = useAppearance();
   return (
     <View pointerEvents="none" style={{ position: 'absolute', top, left: 0 }}>
-      <Text testID={id} style={{ fontSize: 8 }}>{`${palette}-${mode}-${resolved}`}</Text>
+      <Text testID={id} style={{ fontSize: 8, lineHeight: 8 /* ends where a page begins, 8 under the status bar: the pictures of the install guide are cut there */ }}>{`${palette}-${mode}-${resolved}`}</Text>
     </View>
   );
 }

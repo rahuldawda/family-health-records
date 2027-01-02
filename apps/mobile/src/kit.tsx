@@ -135,22 +135,23 @@ export function Banner({ children, testID, error, icon, title, quiet, spoken, ti
   const sc = useScale();
   // The test id and the alert role are on the Text that holds the words (a UI test reads the text of the node with the id); the mark sits beside it.
   return (
-    <View style={[styles.banner, { borderRadius: radius.md }, styles.titleRow, { backgroundColor: error ? c.errorContainer : c.primaryContainer }, sc.look ? { minHeight: size.target, paddingVertical: space[3], borderRadius: radius.control, backgroundColor: c.surfaceContainer } : null, tight ? { marginBottom: 0 } : null]}>
-      {error ? <ErrorIcon /> : icon ?? null}
+    // The look: 12 above and below, icon and words centred, so one line stands in the middle of the least height. Calm: 16, from the top.
+    <View style={[styles.banner, { borderRadius: radius.md }, styles.titleRow, { backgroundColor: error ? c.errorContainer : c.primaryContainer }, sc.look ? { minHeight: size.target, alignItems: 'center', paddingVertical: space[3], borderRadius: radius.control, backgroundColor: c.surfaceContainer } : null, tight ? { marginBottom: 0 } : null]}>
+      {error ? <ErrorIcon centred /> : icon ?? null}
       <Text testID={testID} accessibilityLabel={spoken} accessibilityRole={error && !quiet ? 'alert' : undefined} accessibilityLiveRegion={quiet ? 'none' : 'polite'} style={[styles.body, sc.body, styles.flex, { color: error ? c.onErrorContainer : c.onPrimaryContainer, marginBottom: 0 }]}>{title ? <Text style={[styles.heading, sc.heading, { marginTop: sc.gap.section }, { marginTop: 0, marginBottom: 0 }]}>{`${title}\n`}</Text> : null}{children}</Text>
     </View>
   );
 }
 
 /** A decorative mark next to error words; the words carry the meaning, so TalkBack skips it. */
-function ErrorIcon() {
+function ErrorIcon({ centred }: { /** The row centres it; without it the icon stands on the first line. */ centred?: boolean }) {
   const { t } = useTranslation();
   const c = useColors();
   const sc = useScale();
   const icon = sc.regular.headline;
   const cap = useTitleCap(icon.size, icon.lineHeight);
   // A separate element beside the words (never nested in them), hidden from TalkBack: the words say it is an error.
-  if (sc.look) return <View style={{ marginRight: space[3], marginTop: (sc.body.lineHeight - iconSize.normal) / 2 }}><Icon name="error" color={c.error} /></View>;
+  if (sc.look) return <View style={{ marginRight: space[3], marginTop: centred ? 0 : (sc.body.lineHeight - iconSize.normal) / 2 }}><Icon name="error" color={c.error} /></View>;
   return <Text importantForAccessibility="no" accessibilityElementsHidden maxFontSizeMultiplier={cap.maxFontSizeMultiplier} style={[styles.icon, cap.style, { color: c.error }]}>{t('common.iconError')}</Text>;
 }
 

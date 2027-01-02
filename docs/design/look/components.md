@@ -73,7 +73,7 @@ Space: 4 8 12 16 24 32 48 64 96. Between groups at least twice the space inside.
 | Menu, popover | radius 10, entry 40, Android 48 | Float shadow. The only other shadow is the card's |
 | Field | 44 high, Android 48; label above, 6 apart | Error: red line, icon and words below |
 | Choice | 20 box or dot, row 44, Android 48 | The whole row is pressed |
-| Notice | min 48 | White, icon, words, at most one text button. Error: red icon only |
+| Notice | min 48 | Least height 48; 12 above and below, 16 at the sides, 12 between icon and words, icon and words centred top to bottom, so one line stands in the middle. Same on Android and web, phone and laptop. Calm: 16 on all sides. White, icon, words, at most one text button. Error: red icon only. |
 | Empty | title 24, one button | No picture, no helper sentence |
 | Loading | words, then 2 or 3 still grey lines | "Getting the values..." No shimmer |
 | Colour choice | 72 x 45 card, name below, 24 apart | Small real cards. Chosen: ink ring and 500. Works at once, no Save |
