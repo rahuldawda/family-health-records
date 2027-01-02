@@ -10,21 +10,21 @@ import { useRegular, useRadius } from './regular-sizes.tsx';
 
 export interface InvitePreview { familyName: string; inviterFirstName: string; memberCount: number }
 
-/** SI-2, the invite. The title names the family once; the line under it says who invited (left out when the invite has no inviter: the set-up script makes the first one)
-    and how many have joined (left out at 0). Nothing else is shown; "Join" starts consent, not Google. */
+/** SI-2, the invite. The title names the family once; the line under it says who invited (left out when the invite has no inviter: the set-up script makes the first one).
+    How many are in the family stands on the consent page, which needs it. Nothing else is shown; "Join" starts consent, not Google. */
 export function InviteScreen(p: { preview: InvitePreview | null; loading?: boolean; failed?: boolean; error?: 'offline' | 'failed' | null; onJoin: () => void; onNotNow: () => void; onRetry: () => void }) {
   const { t } = useTranslation();
-  const lines = p.preview ? [p.preview.inviterFirstName.trim() ? t('signin.invite.by', { inviter: p.preview.inviterFirstName.trim() }) : '', p.preview.memberCount > 0 ? t('signin.invite.people', { count: p.preview.memberCount }) : ''].filter(Boolean) : [];
+  const inviter = p.preview?.inviterFirstName.trim();
   const { look } = useScale();
   const title = p.preview ? t('signin.invite.title', { family: p.preview.familyName }) : t('signin.invite.titlePlain');
   if (look) return (
-    <Outside title={title} titleFocus={p.preview ? 1 : 0} titleId={p.preview && !lines.length ? 'invite-preview' : undefined} footer={<>
+    <Outside title={title} titleFocus={p.preview ? 1 : 0} titleId={p.preview && !inviter ? 'invite-preview' : undefined} footer={<>
       {p.preview ? <Line small quiet>{t('signin.invite.next')}</Line> : null}
       {p.preview ? <Button kind="primary" testID="invite-join" onPress={p.onJoin} label={t('signin.invite.cta')} /> : p.failed ? <Button kind="primary" onPress={p.onRetry} label={t('common.tryAgain')} /> : null}
       <Button kind="text" testID="invite-not-now" onPress={p.onNotNow} label={t('common.notNow')} />
     </>}>
       {p.preview ? (
-        lines.length ? <Line testID="invite-preview">{lines.join(' ')}</Line> : null
+        inviter ? <Line testID="invite-preview">{t('signin.invite.by', { inviter })}</Line> : null
       ) : p.failed ? (
         <Banner error testID="invite-preview-pending">{t('signin.invite.previewFailed')}</Banner>
       ) : (
@@ -51,9 +51,9 @@ export function InviteScreen(p: { preview: InvitePreview | null; loading?: boole
       )}
     >
       {/* The id says that the preview has loaded: on the line of who invited, or on the title when there is no such line. */}
-      <Title focusKey={p.preview ? 1 : 0} {...(p.preview && !lines.length ? { testID: 'invite-preview' } : {})}>{title}</Title>
+      <Title focusKey={p.preview ? 1 : 0} {...(p.preview && !inviter ? { testID: 'invite-preview' } : {})}>{title}</Title>
       {p.preview ? (
-        lines.length ? <Body testID="invite-preview">{lines.join(' ')}</Body> : null
+        inviter ? <Body testID="invite-preview">{t('signin.invite.by', { inviter })}</Body> : null
       ) : p.failed ? (
         <Banner error testID="invite-preview-pending">{t('signin.invite.previewFailed')}</Banner>
       ) : (
@@ -112,7 +112,6 @@ export function UseInviteScreen({ allowedOrigins, onToken, onBack }: { allowedOr
       )}
     >
       <Title>{t('signin.use.title')}</Title>
-      <Body>{t('signin.paste.body')}</Body>
       {look ? <Field testID="invite-link-input" value={value} label={t('signin.paste.label')} invalid={invalid} onChangeText={(v) => { setValue(v); setInvalid(false); }} /> : (
         <>
           <Body>{t('signin.paste.label')}</Body>
@@ -123,7 +122,6 @@ export function UseInviteScreen({ allowedOrigins, onToken, onBack }: { allowedOr
         </>
       )}
       {invalid ? <Banner error testID="invite-link-error">{t('signin.paste.invalid')}</Banner> : null}
-      <Body muted>{t('signin.paste.none')}</Body>
     </Screen>
   );
 }

@@ -74,7 +74,6 @@ function LookAppearance() {
         })}
       </View>
       {failed(a.unsaved === 'mode')}
-      <Text testID="appearance-note" style={{ ...sc.small, color: c.ink3, marginTop: space[2] }}>{t('appearance.note')}</Text>
     </View>
   );
 }
@@ -132,17 +131,6 @@ function CalmAppearance({ calm }: { calm: boolean }) {
     <View>
       {group(t('appearance.colours.heading'), paletteRows.map(([v, words], i) => row(v, words, a.palette === v, () => a.choose('palette', { palette: v }), 'palette', i === 0, v)), a.unsaved === 'palette')}
       {group(t('appearance.mode.heading'), modeRows.map(([v, words], i) => row(v, words, a.mode === v, () => a.choose('mode', { mode: v }), 'mode', i === 0)), a.unsaved === 'mode')}
-      <Text testID="appearance-note" style={{ color: c.onSurfaceVariant, ...small, marginTop: space[3] }}>{t('appearance.note')}</Text>
     </View>
   );
-}
-
-/** Line 3 of the Settings row: "Green, same as device". */
-export function useAppearanceLine(): string {
-  const { t } = useTranslation();
-  const { palette, mode } = useAppearance();
-  return t('appearance.row.value', {
-    palette: paletteNames(t)[palette],
-    mode: mode === 'light' ? t('appearance.mode.light') : mode === 'dark' ? t('appearance.mode.dark') : t('appearance.mode.systemInline'),
-  });
 }

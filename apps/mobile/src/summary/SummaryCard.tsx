@@ -53,7 +53,7 @@ export function SummaryCardView({ card, look, onOpen, onSee, online = true, card
       </View>
       {card.reportedText !== null ? <Text testID={`summary-reported-${k}`} style={[small, { marginTop: space[1] }]}>{t('summary.reportedAs', { value: card.reportedText, unit: card.reportedUnit ?? '' })}</Text> : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', marginTop: space[2], gap: space[2] }}>
-        <RangeStatus none={!!card.unread} state={card.status} size={calm ? 'calm' : 'standard'} testId={`summary-status-${k}`} sourceDeleted={card.sourceDeleted} deletedIds={{ words: `summary-deleted-${k}`, chip: `summary-chip-${k}-chip-sourceDeleted` }} />
+        <RangeStatus none={!!card.unread} hollow={card.unverified} state={card.status} size={calm ? 'calm' : 'standard'} testId={`summary-status-${k}`} sourceDeleted={card.sourceDeleted} deletedIds={{ words: `summary-deleted-${k}`, chip: `summary-chip-${k}-chip-sourceDeleted` }} />
         {card.unverified ? <View testID={`summary-unverified-${k}`}><StatusChip kind="unverified" size={calm ? 'calm' : 'standard'} testId={`summary-chip-${k}`} /></View> : null}
       </View>
       {line !== null ? <View style={{ alignSelf: 'stretch', marginTop: space[2] }}><RangeLine {...line} unverified={card.unverified} look={look} testId={`summary-rangeline-${k}`} /></View> : null}

@@ -5,10 +5,11 @@ import { AccessibilityInfo, findNodeHandle, Modal, Pressable, ScrollView, StyleS
 import { Text, TextInput } from './text.tsx';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { control, icon as iconSize, radius, size, space, type, typeCalm, typeLook } from '@fhr/ui';
+import { control, googleButton, icon as iconSize, radius, size, space, type, typeCalm, typeLook } from '@fhr/ui';
 import { useColors } from './appearance.tsx';
 import { KeyboardSafe } from './keyboard-safe.tsx';
 import { focusNode } from './upload/focus.ts';
+import { useFocusKey } from './missing.ts';
 import { useWordsRoom } from './text-scale.tsx';
 import { disabledBox } from './disabled-look.ts';
 import { useTitleCap } from './title-cap.ts';
@@ -153,13 +154,13 @@ function ErrorIcon() {
 }
 
 /** Labelled Back: arrow icon plus the word, as high as a main button (design-manager B3). */
-export function BackButton({ onPress, testID, disabled, page }: { /** The look: what stands beside the arrow, such as the page's name. TalkBack still says "Back". */ page?: string; onPress: () => void; testID?: string; disabled?: boolean }) {
+export function BackButton({ onPress, testID, disabled, page }: { /** The look: what stands beside the arrow, such as the page's or the person's name. TalkBack says "Back", then those words. */ page?: string; onPress: () => void; testID?: string; disabled?: boolean }) {
   const radius = useRadius();
   const { t } = useTranslation();
   const c = useColors();
   const sc = useScale();
   if (sc.look) return (
-    <Pressable accessibilityRole="button" accessibilityLabel={t('common.back')} accessibilityState={{ disabled: !!disabled }} testID={testID} onPress={() => { if (!disabled) onPress(); }} style={{ minHeight: size.target, flexDirection: 'row', alignSelf: 'flex-start', alignItems: 'center', gap: space[3], paddingRight: space[3] }}>
+    <Pressable accessibilityRole="button" accessibilityLabel={t('common.back')} accessibilityHint={page} accessibilityState={{ disabled: !!disabled }} testID={testID} onPress={() => { if (!disabled) onPress(); }} style={{ minHeight: size.target, flexDirection: 'row', alignSelf: 'flex-start', alignItems: 'center', gap: space[3], paddingRight: space[3] }}>
       <Icon name="back" color={disabled ? c.disabled : c.ink} />
       <Text style={{ ...sc.body, color: disabled ? c.disabled : c.ink2, flexShrink: 1 }}>{page ?? t('common.back')}</Text>
     </Pressable>
@@ -210,16 +211,20 @@ export function Group({ heading, children, padded, tight }: { /** The look: a he
 export function Field(p: {
   label: string; value: string; onChangeText: (v: string) => void; testID?: string; invalid?: boolean;
   keyboardType?: 'default' | 'numeric' | 'email-address'; autoComplete?: 'name' | 'off'; maxLength?: number; onBlur?: () => void;
+  /** Each new number above 0 puts the focus in the field. */ focusKey?: number;
 }) {
   const c = useColors();
   const [focused, setFocused] = useState(false);
   const sc = useScale();
+  const input = useRef<ComponentRef<typeof TextInput>>(null);
+  const { focusKey } = p;
+  useEffect(() => { if (focusKey) input.current?.focus(); }, [focusKey]);
   return (
     <View style={sc.look ? { marginBottom: space[2] } : null}>
       <Text style={sc.look ? { ...sc.small, color: c.ink2, marginTop: space[5], marginBottom: 6 } : [styles.body, sc.body, { color: c.onSurface, marginBottom: space[1], marginTop: space[3], fontWeight: weight(type.label.weight) }]}>{p.label}</Text>
       <ScrollOverField>
         <TextInput
-          testID={p.testID} accessibilityLabel={p.label} value={p.value} onChangeText={p.onChangeText} keyboardType={p.keyboardType} autoComplete={p.autoComplete} maxLength={p.maxLength} onFocus={() => setFocused(true)} onBlur={() => { setFocused(false); p.onBlur?.(); }} autoCapitalize="none" autoCorrect={false}
+          ref={input} testID={p.testID} accessibilityLabel={p.label} value={p.value} onChangeText={p.onChangeText} keyboardType={p.keyboardType} autoComplete={p.autoComplete} maxLength={p.maxLength} onFocus={() => setFocused(true)} onBlur={() => { setFocused(false); p.onBlur?.(); }} autoCapitalize="none" autoCorrect={false}
           style={{
             minHeight: sc.buttonMin, fontSize: sc.body.fontSize, color: c.onSurface, backgroundColor: c.surfaceContainer, borderRadius: radius.lg, borderWidth: focused || p.invalid ? 2 : 1,
             borderColor: p.invalid ? c.error : focused ? c.primary : c.outline, paddingHorizontal: space[3],
@@ -256,14 +261,16 @@ export const initialsOf = (name: string): string => {
 };
 
 /** One row of a radio list: bold title, optional one-line meaning. A press target that is not a button, so a screen reader reads it as a radio. */
-export function RadioRow({ title, meaning, checked, onPress, testID }: { title: string; meaning?: string; checked: boolean; onPress: () => void; testID?: string }) {
+export function RadioRow({ title, meaning, checked, onPress, testID, focusKey }: { /** Each new number above 0 puts TalkBack focus on it. */ focusKey?: number; title: string; meaning?: string; checked: boolean; onPress: () => void; testID?: string }) {
   const radius = useRadius();
   const c = useColors();
   const flat = useInGroup();
   const sc = useScale();
+  const node = useRef<ComponentRef<typeof View>>(null);
+  useFocusKey(node, focusKey);
   return (
     <TouchableWithoutFeedback accessibilityRole="radio" accessibilityLabel={meaning ? [title, meaning].join('. ') : title} accessibilityState={{ checked }} testID={testID} {...stillPress(onPress)}>
-      <View style={[styles.rowBox, { borderRadius: radius.md }, { minHeight: sc.rowMin }, { borderColor: checked ? c.primary : c.outlineVariant, backgroundColor: checked ? c.primaryContainer : 'transparent' }, flat && styles.flatRow, sc.look && styles.lookRow]}>
+      <View ref={node} style={[styles.rowBox, { borderRadius: radius.md }, { minHeight: sc.rowMin }, { borderColor: checked ? c.primary : c.outlineVariant, backgroundColor: checked ? c.primaryContainer : 'transparent' }, flat && styles.flatRow, sc.look && styles.lookRow]}>
         {sc.look ? <ChoiceMark on={checked} round /> : <View importantForAccessibility="no" style={[styles.mark, sc.calm && styles.markCalm, { borderRadius: sc.calm ? 14 : 12, borderColor: c.primary, backgroundColor: checked ? c.accent : 'transparent' }]} />}
         <View style={styles.flex}>
           <Text style={[styles.body, sc.body, { color: c.onSurface, fontWeight: sc.look ? '400' : weight(type.label.weight), marginBottom: 0 }]}>{title}</Text>
@@ -314,7 +321,7 @@ export function Sheet({ children, onClose }: { children: ReactNode; onClose: () 
 }
 
 type Kind = 'primary' | 'outlined' | 'text';
-export function Button({ kind, mark, ink, between, label, onPress, testID, disabled, icon, danger, hint, focusRef, pressWhenDisabled, strong, row, focus, flush, spoken, compact, tight }: { /** The look: it opens a page, so the words stand at the left and a chevron at the right. */ between?: boolean; /** A drawing before the words, skipped by TalkBack. */ mark?: ReactNode; /** Filled with the ink instead of the theme's colour: the button that leaves for Google. */ ink?: boolean; /** No margin of its own: the parent sets the gap. */ tight?: boolean; /** 48 high (Calm 64) where the other buttons are taller. */ compact?: boolean; /** What TalkBack reads instead of the label. */ spoken?: string; /** No side padding, so the words line up with the text above. */ flush?: boolean; /** A row of a list (`size.row`, Calm 80). */ row?: boolean; /** Put TalkBack focus on this button when it appears. */ focus?: boolean; kind: Kind; /** An outlined button that weighs as much as the filled one beside it: a 2 dp primary border. */ strong?: boolean; /** Receives the node, so a screen can move TalkBack focus back to this button. */ focusRef?: (node: unknown) => void; /** The press handler still runs while the button is marked disabled (it shows why instead of doing nothing). */ pressWhenDisabled?: boolean; label: string; onPress: () => void; testID?: string; disabled?: boolean; icon?: string; danger?: boolean; /** Read after the label by TalkBack (who a button is about). */ hint?: string }) {
+export function Button({ kind, mark, google, between, label, onPress, testID, disabled, icon, danger, hint, focusRef, pressWhenDisabled, strong, row, focus, flush, spoken, compact, tight }: { /** The look: it opens a page, so the words stand at the left and a chevron at the right. */ between?: boolean; /** A drawing before the words, skipped by TalkBack. */ mark?: ReactNode; /** Google's own colours instead of the theme's: the button that leaves for Google (`googleButton`). */ google?: boolean; /** No margin of its own: the parent sets the gap. */ tight?: boolean; /** 48 high (Calm 64) where the other buttons are taller. */ compact?: boolean; /** What TalkBack reads instead of the label. */ spoken?: string; /** No side padding, so the words line up with the text above. */ flush?: boolean; /** A row of a list (`size.row`, Calm 80). */ row?: boolean; /** Put TalkBack focus on this button when it appears. */ focus?: boolean; kind: Kind; /** An outlined button that weighs as much as the filled one beside it: a 2 dp primary border. */ strong?: boolean; /** Receives the node, so a screen can move TalkBack focus back to this button. */ focusRef?: (node: unknown) => void; /** The press handler still runs while the button is marked disabled (it shows why instead of doing nothing). */ pressWhenDisabled?: boolean; label: string; onPress: () => void; testID?: string; disabled?: boolean; icon?: string; danger?: boolean; /** Read after the label by TalkBack (who a button is about). */ hint?: string }) {
   const radius = useRadius();
   const c = useColors();
   const sc = useScale();
@@ -323,19 +330,19 @@ export function Button({ kind, mark, ink, between, label, onPress, testID, disab
   useEffect(() => { if (focus) focusNode({ handleOf: (n) => findNodeHandle(n as never) ?? null, setFocus: (h) => AccessibilityInfo.setAccessibilityFocus(h) }, ref.current); }, [focus]);
   // the look: one filled button a page in the theme's colour, a second one on a quiet grey, and danger in the error ink, never filled
   const filled = kind === 'primary' && !(sc.look && danger);
-  const bg = filled ? (danger ? c.error : ink && sc.look ? c.ink : c.accent) : sc.look && kind !== 'text' ? c.hover : 'transparent';
-  const fg = disabled ? (sc.look ? c.ink3 : c.onSurfaceVariant) : filled ? (danger ? c.surface : ink && sc.look ? c.onInk : c.onAccent) : accent;
+  const bg = filled ? (danger ? c.error : google && sc.look ? googleButton.fill : c.accent) : sc.look && kind !== 'text' ? c.hover : 'transparent';
+  const fg = disabled ? (sc.look ? c.ink3 : c.onSurfaceVariant) : filled ? (danger ? c.surface : google && sc.look ? googleButton.words : c.onAccent) : accent;
   // disabled: no primary or error colour; a text button has neither fill nor border
   const off = disabled && kind !== 'text' ? disabledBox(c, kind === 'primary') : null;
   return (
     <Pressable
       ref={(node) => { ref.current = node; focusRef?.(node); }} accessibilityRole="button" accessibilityLabel={spoken ?? label} accessibilityHint={hint} accessibilityState={{ disabled: disabled ?? false }} testID={testID}
       {...stillPress(disabled && !pressWhenDisabled ? undefined : onPress)}
-      style={[styles.button, { borderRadius: radius.lg }, { minHeight: row ? sc.rowMin : compact && !sc.calm ? size.target : sc.buttonMin, flexDirection: 'row', backgroundColor: bg, borderColor: kind === 'text' ? 'transparent' : kind === 'outlined' && !danger ? c.outline : accent }, kind === 'outlined' ? { borderWidth: strong ? 2 : 1.5, ...(strong ? { borderColor: accent } : null) } : null, flush ? { paddingHorizontal: 0 } : null, tight ? { marginTop: 0 } : null, sc.look ? { borderWidth: 0, paddingHorizontal: flush ? 0 : space[4], ...(disabled && kind !== 'text' ? { backgroundColor: c.hover } : null) } : off]}
+      style={[styles.button, { borderRadius: radius.lg }, { minHeight: row ? sc.rowMin : compact && !sc.calm ? size.target : sc.buttonMin, flexDirection: 'row', backgroundColor: bg, borderColor: kind === 'text' ? 'transparent' : kind === 'outlined' && !danger ? c.outline : accent }, kind === 'outlined' ? { borderWidth: strong ? 2 : 1.5, ...(strong ? { borderColor: accent } : null) } : null, flush ? { paddingHorizontal: 0 } : null, tight ? { marginTop: 0 } : null, sc.look ? { borderWidth: 0, paddingHorizontal: flush ? 0 : space[4], ...(disabled && kind !== 'text' ? { backgroundColor: c.hover } : google ? { borderWidth: 1, borderColor: googleButton.line } : null) } : off]}
     >
       {mark && sc.look ? <View style={{ marginRight: space[2] }}>{mark}</View> : null}
       {icon ? <Text importantForAccessibility="no" accessibilityElementsHidden style={[styles.buttonText, sc.label, { color: fg, marginRight: space[2] }]}>{icon}</Text> : null}
-      <Text style={[styles.buttonText, sc.label, { color: fg }, mark ? { flexShrink: 1 } : null, between && sc.look ? { flexGrow: 1, flexShrink: 1, textAlign: 'left', fontWeight: '400' } : null]}>{label}</Text>
+      <Text style={[styles.buttonText, sc.label, { color: fg }, mark ? { flexShrink: 1 } : null, google && sc.look ? { fontSize: googleButton.size, lineHeight: googleButton.lineHeight } : null, between && sc.look ? { flexGrow: 1, flexShrink: 1, textAlign: 'left', fontWeight: '400' } : null]}>{label}</Text>
       {between && sc.look ? <Icon name="next" small color={fg} /> : null}
     </Pressable>
   );

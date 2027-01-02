@@ -40,7 +40,7 @@ export function RangeLine(p: RangeLineProps) {
   const [width, setWidth] = useState(p.width ?? 320);
   const look = useLook() && p.look !== 'calm';
   if (!hasRangeLine(p)) return null;
-  // the look: the big bar, or the small one of a row in range; a person in Calm keeps the bar they had
+  // the look: the big bar, or the small one of a row in range; a person in Calm keeps the sizes they had, in the colours of the look (OD-068)
   const size = p.look === 'calm' ? 'calm' : !look ? 'card' : p.small ? 'small' : 'table';
   const text = (p.look === 'calm' ? typeCalm : type).bodySmall;
   const { height, track } = RANGE_LINE_SIZES[size];
@@ -59,8 +59,8 @@ export function RangeLine(p: RangeLineProps) {
     >
       {shapes ? (
         <Svg testID={p.testId} width="100%" height={height} importantForAccessibility="no-hide-descendants">
-          <Path testID={id('track')} d={shapes.track} stroke={look ? c.track : c.outline} strokeWidth={track} fill="none" />
-          <Path testID={id('segment')} d={shapes.segment} fill={look ? c.band : c.chartBandFill} stroke={look ? c.band : c.outline} strokeWidth={look ? 0 : track} />
+          <Path testID={id('track')} d={shapes.track} stroke={c.track} strokeWidth={track} fill="none" />
+          <Path testID={id('segment')} d={shapes.segment} fill={c.band} />
           <Path testID={id('marker')} d={shapes.marker} fill={p.unverified ? ground : colour} stroke={p.unverified ? colour : ground} strokeWidth={shapes.markerLine} />
           {shapes.arrow ? <Path testID={id('beyond')} d={shapes.arrow} fill="none" stroke={colour} strokeWidth={shapes.arrowLine} /> : null}
         </Svg>

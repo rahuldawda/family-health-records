@@ -21,7 +21,7 @@ export interface InviteReadyScreenProps {
   onSeeOpen?: () => void;
 }
 
-/** SI-8 Invite ready (Android): the QR, the link, when it expires, "Works once", "Share". */
+/** SI-8 Invite ready (Android): the QR, the link, that it works once and until when, "Share". */
 export function InviteReadyScreen(p: InviteReadyScreenProps) {
   const { t } = useTranslation();
   const c = useColors();
@@ -38,8 +38,7 @@ export function InviteReadyScreen(p: InviteReadyScreenProps) {
       <Title focus>{t('signin.ready.title')}</Title>
       <View testID="invite-qr" accessibilityRole="image" accessibilityLabel={t('signin.ready.qrAlt')} style={{ alignSelf: 'center', minWidth: 240, minHeight: 240, padding: 16, backgroundColor: QR_LIGHT, marginBottom: 16 }}>{p.renderQr(p.link)}</View>
       <Text testID="invite-link" selectable style={{ color: c.onSurface, ...asText(useRegular().type.bodySmall), marginBottom: 16 }}>{p.link}</Text>
-      <Body testID="invite-expires">{t('signin.ready.expires', { date: formatDate(p.expiresOn) })}</Body>
-      <Body testID="invite-once">{t('signin.ready.once')}</Body>
+      <Body testID="invite-expires">{t('signin.ready.worksUntil', { date: formatDate(p.expiresOn) })}</Body>
     </Screen>
   );
 }

@@ -198,9 +198,11 @@ export const radiusInCalm = { mark: 4, control: 16, surface: 16, xs: 4, sm: 8, m
 
 /** The four colours of Google's own sign on "Continue with Google"; they belong to Google and do not change with a theme. */
 export const googleSign = { red: '#EA4335', blue: '#4285F4', yellow: '#FBBC05', green: '#34A853' } as const;
-/** "Continue with Google": the dark version of Google's own button, the same in every theme, on a light and on a dark page (developers.google.com/identity/branding-guidelines, read by the team lead on 2 January 2027).
- *  Google asks for its font; the app keeps its own (a known difference). */
-export const googleButton = { fill: '#131314', border: '#8E918F', text: '#E3E3E3', size: 14, lineHeight: 20, weight: 500 } as const;
+/** Google's dark button, the same in every theme and mode: fill, a line of 1 inside it, and the words 14 on 20 (https://developers.google.com/identity/branding-guidelines, read by the team lead on 2 January 2027). The font is ours. */
+export const googleButton = { fill: '#131314', line: '#8E918F', words: '#E3E3E3', size: 14, lineHeight: 20 } as const;
+
+/** What a piece of a scanned page lies on, in light and in dark: paper is white. */
+export const paper = '#FFFFFF';
 
 export const stroke = { hairline: 1, icon: 1.5, iconSmall: 1.875, chart: 1.5 } as const;
 /** Lucide (ISC). */

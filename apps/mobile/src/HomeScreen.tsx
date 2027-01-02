@@ -53,7 +53,7 @@ export function HomeScreen({ onOpenEmergency, choice, online = true, footer, tok
       {/* the card stands at the top of the row, so a name of two lines does not move it */}
       <View style={{ flexDirection: stacked ? 'column' : 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: space[3] }}>
         {choice ? <PersonBar choice={choice} tab="home" online={online} part="button" menu={menu} /> : (
-          <Text accessibilityRole="header" testID="home-title" maxFontSizeMultiplier={cap.maxFontSizeMultiplier} style={{ ...cap.style, color: c.onSurface, flexShrink: 1 }}>{t('home.title')}</Text>
+          <Text accessibilityRole="header" testID="home-title" maxFontSizeMultiplier={cap.maxFontSizeMultiplier} style={{ ...cap.style, color: c.onSurface, flexShrink: 1 }}>{t('nav.home')}</Text>
         )}
         <ShowDoctorSlot />
         <EmergencySlot corner onOpen={onOpenEmergency} />

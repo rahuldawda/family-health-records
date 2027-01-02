@@ -248,9 +248,9 @@ a.look-panel__name:hover { text-decoration: underline; text-underline-offset: 3p
 .look-button--ink[aria-disabled='true'] { background: var(--color-hover); color: var(--color-ink2); box-shadow: none; }
 .look-google { flex: none; order: -1; } /* before its words for the eye */
 /* Google's own colours, border and text size; its sign keeps its colours and its size */
-.look-button--google { min-height: 48px; padding-inline: var(--space-5); gap: var(--space-3); background: var(--google-fill); box-shadow: inset 0 0 0 1px var(--google-border); color: var(--google-text); font-size: var(--google-size); line-height: var(--google-line); font-weight: var(--google-weight); }
-.look-button--google:hover { background: color-mix(in srgb, var(--google-fill) 92%, var(--google-text)); }
-.look-button--google:active { background: color-mix(in srgb, var(--google-fill) 88%, var(--google-text)); }
+.look-button--google { min-height: 48px; padding-inline: var(--space-5); gap: var(--space-3); background: var(--google-fill); box-shadow: inset 0 0 0 1px var(--google-edge); color: var(--google-words); font-size: var(--google-size); line-height: var(--google-line); font-weight: var(--google-weight); }
+.look-button--google:hover { background: color-mix(in srgb, var(--google-fill) 92%, var(--google-words)); }
+.look-button--google:active { background: color-mix(in srgb, var(--google-fill) 88%, var(--google-words)); }
 @media (forced-colors: active) { .look-button--google { border: 1px solid ButtonText; } }
 .look-outside { box-sizing: border-box; display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; padding: var(--space-6) var(--space-7); }
 .look-outside__top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-5); min-height: 2.5rem; }

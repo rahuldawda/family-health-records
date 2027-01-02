@@ -6,7 +6,7 @@ import { keepSign, dayMonthYear, type Point } from '@fhr/core';
 import { size, space, typeCalm, typeLook } from '@fhr/ui';
 import { DisclaimerFooter } from '../DisclaimerFooter.tsx';
 import { RangeStatus, StatusChip } from '../RangeStatus.tsx';
-import { isCorrected } from '../corrections/marked.ts';
+import { isCorrected, isTyped } from '../corrections/marked.ts';
 import { CorrectButton } from '../corrections/CorrectButton.tsx';
 import { Button, useColors } from '../kit.tsx';
 import { MarkerName } from '../MarkerName.tsx';
@@ -37,7 +37,7 @@ export function PointDetails(p: { cards: DetailCard[]; calm?: boolean; online: b
       <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: c.scrim }}>
         <View testID="trend-details" accessibilityViewIsModal style={{ backgroundColor: look ? c.surfaceContainer : c.surface, padding: space[4], borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, maxHeight: '90%' }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-            <Text accessibilityRole="header" testID="trend-details-title" style={{ ...body, flex: 1, ...asText(reg.close.title), fontWeight: '700' }}>{t('trends.details.title')}</Text>
+            <Text accessibilityRole="header" testID="trend-details-title" style={{ ...body, flex: 1, ...asText(reg.close.title), fontWeight: '700' }}>{p.cards[0] ? dayMonthYear(p.cards[0].point.date) : ''}</Text>
             <Pressable testID="trend-details-close" accessibilityRole="button" accessibilityLabel={t('trends.details.close')} onPress={p.onClose} style={{ minHeight: p.calm ? size.targetCalm : size.target, minWidth: size.target, justifyContent: 'center', paddingHorizontal: space[3] }}>
               <Text style={{ ...body, color: c.primary }}>{t('trends.details.close')}</Text>
             </Pressable>
@@ -49,9 +49,8 @@ export function PointDetails(p: { cards: DetailCard[]; calm?: boolean; online: b
               return (
                 <View key={pt.id} testID={`trend-detail-${pt.id}`} accessibilityLabel={cd.markerName} style={{ marginVertical: space[2], padding: space[3], borderWidth: 1, borderColor: c.outlineVariant, borderRadius: radius.md, ...(look ? flatRow : null), ...(look ? { paddingVertical: 0 } : null) }}>
                   <MarkerName name={cd.markerName} style={{ ...body, fontWeight: '700' }} />
-                  <Text testID={`trend-detail-date-${pt.id}`} style={{ ...body, color: c.onSurfaceVariant }}>{dayMonthYear(pt.date)}</Text>
                   <Text testID={`trend-detail-value-${pt.id}`} style={{ ...body, ...asText(p.calm ? typeCalm.value : look ? typeLook.title : reg.type.title), fontWeight: look ? '400' : '700' }}>{`${cd.valueText} ${cd.unit}`}</Text>
-                  <RangeStatus none={!!pt.unread} state={pt.status} size={kind} testId={`trend-detail-status-${pt.id}`} sourceDeleted={pt.sourceDeleted} deletedIds={{ words: `trend-detail-deleted-${pt.id}` }} />
+                  <RangeStatus none={!!pt.unread} hollow={!pt.verified} state={pt.status} size={kind} testId={`trend-detail-status-${pt.id}`} sourceDeleted={pt.sourceDeleted} deletedIds={{ words: `trend-detail-deleted-${pt.id}` }} />
                   {cd.rangeText ? <Text testID={`trend-detail-range-${pt.id}`} style={body}>{keepSign(cd.rangeText)}</Text> : null}
                   {cd.lab ? <Text testID={`trend-detail-lab-${pt.id}`} style={body}>{cd.lab}</Text> : null}
                   {cd.reported ? (
@@ -63,6 +62,7 @@ export function PointDetails(p: { cards: DetailCard[]; calm?: boolean; online: b
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2], marginTop: space[1] }}>
                     {!pt.verified ? <View testID={`trend-detail-unverified-${pt.id}`}><StatusChip kind="unverified" size={kind} testId={`trend-detail-status-${pt.id}`} /></View> : null}
                     {isCorrected(pt) ? <StatusChip kind="corrected" size={kind} testId={`trend-detail-corrected-${pt.id}`} /> : null}
+                    {isTyped(pt) ? <StatusChip kind="typed" size={kind} testId={`trend-detail-status-${pt.id}`} /> : null}
                   </View>
                   {pt.sourceDeleted
                     ? <Text testID={`trend-deleted-note-${pt.id}`} style={body}>{t('trends.details.deletedNote')}</Text>

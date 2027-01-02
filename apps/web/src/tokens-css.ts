@@ -40,8 +40,8 @@ export function applyTokens(root: HTMLElement): void {
   for (const [k, v] of Object.entries(layout)) set(`--layout-${kebab(k)}`, `${v}px`);
   for (const [k, v] of Object.entries(motion)) set(`--motion-${k}`, `${v.ms}ms ${v.curve}`);
   // Google's own button, the same in every theme
-  for (const k of ['fill', 'border', 'text'] as const) set(`--google-${k}`, googleButton[k]);
-  style('google', googleButton);
+  for (const [name, k] of [['fill', 'fill'], ['edge', 'line'], ['words', 'words']] as const) set(`--google-${name}`, googleButton[k]);
+  style('google', { ...googleButton, weight: 500 });
   set('--stroke-hairline', `${stroke.hairline}px`);
   set('--focus-width', `${focus.width}px`);
   set('--focus-in-calm-width', `${focusInCalm.width}px`);

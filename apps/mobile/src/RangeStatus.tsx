@@ -80,12 +80,13 @@ export function RangeStatus({ state, marker, value, unit, low, high, label, size
   const fill = c[`${spec.colorRole}Container` as ColorRole];
   const gone = STATUS_CHIPS.sourceDeleted;
   const chipId = deletedIds?.chip ?? `${testId}-chip-sourceDeleted`;
-  if (look && size === 'standard') {
-    if (none) return sourceDeleted ? <StatusChip kind="sourceDeleted" testId={chipId.replace(/-chip-sourceDeleted$/, '')} /> : null;
+  if (size !== 'doctor') {
+    const own = look && size === 'standard' ? null : { text };
+    if (none) return sourceDeleted ? <StatusChip kind="sourceDeleted" size={size} testId={chipId.replace(/-chip-sourceDeleted$/, '')} /> : null;
     return (
       <View testID={testId} accessible accessibilityLabel={sourceDeleted ? [name ?? word, t('status.sourceDeleted')].join(', ') : name ?? word} style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space[3] }}>
-        <StatusWord large={large} state={spec.state} hollow={hollow} word={word} testID={`${testId}-word`} markID={`${testId}-icon-${spec.icon}`} />
-        {sourceDeleted ? <View testID={chipId}><StatusWord state="" word={t('status.sourceDeleted')} testID={deletedIds?.words} /></View> : null}
+        <StatusWord {...own} large={large} state={spec.state} hollow={hollow} word={word} testID={`${testId}-word`} markID={`${testId}-icon-${spec.icon}`} />
+        {sourceDeleted ? <View testID={chipId}><StatusWord {...own} state="" word={t('status.sourceDeleted')} testID={deletedIds?.words} /></View> : null}
       </View>
     );
   }
@@ -105,16 +106,16 @@ export function RangeStatus({ state, marker, value, unit, low, high, label, size
   );
 }
 
-/** The "Unverified" and "Source deleted" chips (contract OPEN-1: same file). */
-export function StatusChip({ kind, testId = 'range-status', size = 'standard', large }: { large?: boolean; kind: 'unverified' | 'sourceDeleted' | 'corrected'; testId?: string; size?: 'standard' | 'calm' | 'doctor' }) {
+/** The "Unverified", "Source deleted", "Corrected" and "Typed by hand" chips (contract OPEN-1: same file). */
+export function StatusChip({ kind, testId = 'range-status', size = 'standard', large }: { large?: boolean; kind: 'unverified' | 'sourceDeleted' | 'corrected' | 'typed'; testId?: string; size?: 'standard' | 'calm' | 'doctor' }) {
   const { t } = useTranslation();
   const c = useColors();
   const text = useWord(size);
   // STORY-114: "Corrected" is drawn in the neutral style of "Unverified", with the edit mark
   const look = useLook();
-  const said = kind === 'unverified' ? t('status.unverified') : kind === 'corrected' ? t('changes.corrected') : t('status.sourceDeleted');
-  if (look && size === 'standard') return <View testID={kind === 'corrected' ? testId : `${testId}-chip-${kind}`}><StatusWord large={large} state="" word={said} /></View>;
-  const spec = kind === 'corrected' ? { ...STATUS_CHIPS.unverified, icon: 'edit' } : STATUS_CHIPS[kind];
+  const said = kind === 'unverified' ? t('status.unverified') : kind === 'corrected' ? t('changes.corrected') : kind === 'typed' ? t('checkAll.typed') : t('status.sourceDeleted');
+  if (size !== 'doctor') return <View testID={kind === 'corrected' ? testId : `${testId}-chip-${kind}`}><StatusWord {...(look && size === 'standard' ? null : { text })} large={large} state="" word={said} /></View>;
+  const spec = STATUS_CHIPS[kind];
   return (
     <View testID={kind === 'corrected' ? testId : `${testId}-chip-${kind}`} style={pillBox(size, c[spec.containerRole])}>
       <Glyph name={spec.icon} color={c[spec.colorRole]} cut={c[spec.containerRole]} size={PILL[size].icon} testID={`${testId}-chip-${kind}-icon-${spec.icon}`} />

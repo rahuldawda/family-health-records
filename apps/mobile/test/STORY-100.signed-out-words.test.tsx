@@ -11,13 +11,13 @@ const { SignInScreen } = await import('../src/SignInScreen.tsx');
 const draw = (status?: 'signed_out') => renderToString(<I18nextProvider i18n={createI18n({ locale: 'en-IN' }).instance}><SignInScreen status={status} onContinueWithGoogle={() => {}} onUseInvite={() => {}} onOpenPrivacy={() => {}} /></I18nextProvider>).replace(/<!-- -->/g, '');
 
 describe('STORY-100 the sign-in screen after the session ended', () => {
-  it('STORY-100 says so and what to do, above the first paragraph, not as an error', () => {
+  it('STORY-100 says so, above the first paragraph, not as an error', () => {
     const html = draw('signed_out');
     const line = by(html, 'signin-signed-out')!;
-    expect(line.text).toBe('You have been signed out. Please sign in again.');
+    expect(line.text).toBe('You are signed out.');
     expect(line.props.accessibilityRole).toBeUndefined();
     const text = pageText(html);
-    expect(text.indexOf('You have been signed out.')).toBeLessThan(text.indexOf(createI18n({ locale: 'en-IN' }).instance.t('signin.welcome.body2')));
+    expect(text.indexOf('You are signed out.')).toBeLessThan(text.indexOf(createI18n({ locale: 'en-IN' }).instance.t('signin.welcome.body2')));
   });
   it('STORY-100 says nothing otherwise', () => { expect(by(draw(), 'signin-signed-out')).toBeUndefined(); });
 });

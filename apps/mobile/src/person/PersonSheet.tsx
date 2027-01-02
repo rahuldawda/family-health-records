@@ -31,6 +31,9 @@ export interface PersonSheetProps {
 }
 export interface PersonMenu { onSettings: () => void; onActivity: () => void }
 
+const STAR = '\u2605';
+const DOWN = '\u25BE';
+
 const useBody = () => ({ color: useColors().onSurface, ...asText(useRegular().close.body) }) as const;
 const useNote = () => ({ color: useColors().onSurfaceVariant, ...asText(useRegular().close.small) }) as const;
 
@@ -111,12 +114,11 @@ export function PersonSheet(p: PersonSheetProps) {
               {p.showEveryone ? (
                 <View style={{ borderBottomWidth: 2, borderBottomColor: c.outline, paddingBottom: space[1], marginBottom: space[1] }}>
                   <Row
-                    testID="whose-row-everyone" selected={p.everyone === true} disabled={off(p.everyone === true)} mark={'\u2605'}
-                    label={[t('person.everyone'), t('person.everyoneLine'), off(p.everyone === true) ? t('family.needsConnection') : ''].filter(Boolean).join('. ')}
+                    testID="whose-row-everyone" selected={p.everyone === true} disabled={off(p.everyone === true)} mark={STAR}
+                    label={[t('person.everyone'), off(p.everyone === true) ? t('family.needsConnection') : ''].filter(Boolean).join('. ')}
                     onPress={() => { if (off(p.everyone === true)) return; if (p.everyone) p.onClose(); else p.onPickEveryone?.(); }}
                   >
                     <Text style={[body, { fontWeight: '700' }]}>{t('person.everyone')}</Text>
-                    <Text style={note}>{t('person.everyoneLine')}</Text>
                     {off(p.everyone === true) ? <Text testID="whose-offline-reason-everyone" style={note}>{t('family.needsConnection')}</Text> : null}
                     {p.everyone ? <Selected id="everyone" /> : null}
                   </Row>
@@ -171,13 +173,14 @@ export function useTitleRoom(): number {
   return Math.max(56, cap.style.lineHeight * Math.min(fontScale, cap.maxFontSizeMultiplier));
 }
 
-/** The person button of Home, Reports and Trends: "Showing: <name> (you)" or "Showing: Everyone". At least as high as a main button; a long name wraps. */
+/** The person button of Home, Reports and Trends: the initials, "<name> (you)" or "Everyone", and a down arrow. TalkBack says "Showing: <name> (you)". At least as high as a main button; a long name wraps. */
 export function WhoseButton({ name, isYou, everyone, expanded, onOpen, calm, anchor, title }: { /** Home: the name is the page's title, in the large size. */ title?: boolean; name: string; isYou?: boolean; everyone?: boolean; expanded: boolean; onOpen: () => void; calm?: boolean; anchor?: Ref<ComponentRef<typeof Pressable>> }) {
   const { t } = useTranslation();
   const c = useColors();
   const minHeight = usePersonButtonHeight(calm);
   const reg = useRegular(calm);
   const label = everyone ? t('person.showingEveryone') : isYou ? t('person.showingYou', { name: name }) : t('person.showing', { name: name });
+  const words = asText((calm ? typeCalmClose : reg.close).body);
   const look = useLook() && !calm;
   const cap = useTitleCap(...useBigTitle());
   const titleHeight = useTitleRoom();
@@ -192,9 +195,13 @@ export function WhoseButton({ name, isYou, everyone, expanded, onOpen, calm, anc
   return (
     <Pressable
       ref={anchor} testID="whose-button" accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ expanded: expanded }} onPress={onOpen}
-      style={{ minHeight, justifyContent: 'center', paddingHorizontal: space[4], paddingVertical: space[2], borderRadius: 24, borderWidth: 1, borderColor: c.primary }}
+      style={{ minHeight, flexDirection: 'row', alignItems: 'center', paddingHorizontal: space[4], paddingVertical: space[2], borderRadius: 24, borderWidth: 1, borderColor: c.primary }}
     >
-      <Text style={{ color: c.primary, ...asText((calm ? typeCalmClose : reg.close).body), fontWeight: '500' }}>{label}</Text>
+      <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ minWidth: words.lineHeight, paddingHorizontal: space[1], borderRadius: 15, backgroundColor: c.surfaceContainerHigh, alignItems: 'center', marginRight: space[2] }}>
+        <Text maxFontSizeMultiplier={1.3} style={{ color: c.onSurface, fontWeight: '700', fontSize: typeLook.quiet.size, lineHeight: words.lineHeight }}>{everyone ? STAR : initialsOf(name)}</Text>
+      </View>
+      <Text testID="whose-name" style={{ flexShrink: 1, color: c.primary, ...words, fontWeight: '500' }}>{everyone ? t('person.everyone') : isYou ? <>{name} {t('family.list.you')}</> : name}</Text>
+      <Text importantForAccessibility="no" accessibilityElementsHidden style={{ color: c.primary, ...words, marginLeft: space[2] }}>{DOWN}</Text>
     </Pressable>
   );
 }

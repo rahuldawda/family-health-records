@@ -67,6 +67,7 @@ import { DELETE_PAGE_URL, ackLocal, backend, disclaimerAck, deviceAuth, exportLe
 import { EmergencyFlow } from './emergency/EmergencyFlow.tsx';
 import { DisclaimerFooter } from './DisclaimerFooter.tsx';
 import { AboutScreen, DisclaimerStep } from './disclaimer/index.ts';
+import { ReadMore } from './read-more.tsx';
 import { LICENCES } from './disclaimer/licences.generated.ts';
 import { subscribeLinks } from './early-links.ts';
 import { createLinkInbox } from './link-inbox.ts';
@@ -910,7 +911,9 @@ export function AppRoot() {
     body = (
       <ScaleProvider scale={look.mode === 'calm' ? 'calm' : 'standard'}>
         <ReviewHost choice={choice} token={accessToken} online={online} family={familyApi} footer={<DisclaimerFooter />} backRef={reviewBack} onScreen={setScreen} resume={screen !== 'valuesToCheck'}
-          onClose={() => setScreen(reviewOpen.current)} onSeeTrends={() => setScreen('trends')} />
+          onClose={() => setScreen(reviewOpen.current)} onSeeTrends={() => setScreen('trends')}
+          // "See the report": Back from it goes to where the review was opened, or to where that report was
+          onOpenReport={(id) => { setReturning(false); setReport((was) => (reviewOpen.current === 'report' && was?.id === id ? was : { id, from: reviewOpen.current === 'reports' ? 'reports' : 'home' })); setScreen('report'); }} />
       </ScaleProvider>
     );
   } else if (screen === 'reports') {
@@ -957,14 +960,14 @@ export function AppRoot() {
   } else {
     // "See on report" on a Home card (STORY-028 AC-8): DF-4 over Home, as over a chart
     const summaryPage: SummaryPage = (source, o) => <SeeOnReport documentId={source.documentId} pageNo={source.pageNo ?? 1} valueId={source.valueId} api={familyApi} token={accessToken} online={o.online} returnTo={o.opener} onClose={o.close} />;
-    const withSummary = (node: ReactNode) => <SummaryProvider page={summaryPage} choice={choice} read={summaryRead} family={familyApi} getToken={async () => (await accessToken()) || null} online={online} onOpenTrend={(_person, code) => { openTrendFromHome(code); if (look.mode === 'calm') setCalmTab('trends'); else setScreen('trends'); }}>{node}</SummaryProvider>;
+    const withSummary = (node: ReactNode) => <SummaryProvider page={summaryPage} choice={choice} read={summaryRead} family={familyApi} getToken={async () => (await accessToken()) || null} online={online} onOpenTrend={(_person, code) => { openTrendFromHome(code); if (look.mode === 'calm') setCalmTab('trends'); else setScreen('trends'); }} onOpenReports={() => { if (look.mode === 'calm') setCalmTab('reports'); else setScreen('reports'); }}>{node}</SummaryProvider>;
     // "Add a report" (S5-A7): the host owns the whole flow (picker, copies, screens) and hands the page its way in; a viewer gets none. The flow replaces the page while it is open.
     body = (
       <UploadHost api={familyApi} token={accessToken} online={online} look={look.mode} onActive={(a, maybeSaved) => { flowActive.current = a; flowMaybeSaved.current = maybeSaved; }}>
         {(entry) => look.mode === 'calm'
           ? withSummary(<CalmHost choice={choice} online={online} api={familyApi} token={accessToken} tab={calmTab} onTab={setCalmTab} onOpenReport={(id) => { setReturning(false); setReport({ id, from: 'home' }); setScreen('report'); }} returnReport={returning && report?.from === 'home' ? report.id : null} onReturned={() => setReturning(false)} onSettings={() => { setExplain(null); setScreen('settings'); }} onOpenEmergency={openCard} addReport={entry} />)
           : screen === 'trends'
-            ? <WithTabs current="trends" go={goTab} online={online} add={entry}><TrendsPage look="standard" onLeave={() => setScreen('home')} family={familyApi} choice={choice} token={accessToken} online={online} addReport={entry} /></WithTabs>
+            ? <WithTabs current="trends" go={goTab} online={online} add={entry}><TrendsPage look="standard" onLeave={() => setScreen('home')} onOpenReports={() => goTab('reports')} family={familyApi} choice={choice} token={accessToken} online={online} addReport={entry} /></WithTabs>
             : <WithTabs current="home" go={goTab} online={online} add={entry}>{withSummary(<HomeScreen choice={choice} token={accessToken} family={familyApi} online={online} footer={<DisclaimerFooter />} onOpenEmergency={openCard} onOpenSettings={() => { setExplain(null); setScreen('settings'); }} onOpenActivity={() => setScreen('activity')} />)}</WithTabs>}
       </UploadHost>
     );
@@ -977,7 +980,7 @@ export function AppRoot() {
       {/* Kept mounted while the policy is open, so the consent steps and what was typed survive. */}
       <View style={policyOpen ? { display: 'none' } : { flex: 1 }}>
         {/* Settings, the look page and Your privacy follow the current look; CM-1 at setup is always Standard (OD-023). */}
-        <ScaleProvider scale={look.mode === 'calm' && (screen === 'settings' || screen === 'settingsPrivacy' || screen === 'family') ? 'calm' : 'standard'}>{body}</ScaleProvider>
+        <ScaleProvider scale={look.mode === 'calm' && (screen === 'settings' || screen === 'settingsPrivacy' || screen === 'family') ? 'calm' : 'standard'}><ReadMore active={(signedIn || !!offlineOnly) && !locked} look={(offlineOnly ? offlineOnly.look : look.mode) === 'calm' ? 'calm' : 'standard'}>{body}</ReadMore></ScaleProvider>
       </View>
       {/* after the main view, so it is drawn over Home, the tab bar and the button (lifted above them) */}
       {dropped && !locked && screen === 'home' ? <DroppedNote unsure={droppedUnsure} onDismiss={() => setDropped(false)} /> : null}

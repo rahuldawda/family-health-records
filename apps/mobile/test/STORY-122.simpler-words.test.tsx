@@ -155,11 +155,12 @@ describe('STORY-122 AC6 "Check it" for one value, "Check them" for more', () => 
   it('STORY-122 AC6 "Saved"', () => {
     both((count) => text(byId(render(<UploadSaved result={{ ...upload, values: { state: 'saved', count, toCheck: count, unreadPages: 0, unreadRows: 0, dated: true } } as never} personName="Asha" onDone={noop} onCheck={noop} />), 'upload-check-values')));
   });
-  it('STORY-122 AC6 the "Values to check" card on Home', () => {
+  it('STORY-122 AC6 STORY-132 "Values to check" on Home: one row that says how many and leads there', () => {
     const state = { status: 'ready', people: [{ id: 'p', name: 'Asha', isYou: true }] };
     const choice = { subscribe: () => noop, state: () => state, resolve: () => ({ personId: 'p' }) } as unknown as PersonChoiceController;
     setReviewAccess({ role: 'owner', ownPersonId: 'p' });
-    both((waiting) => { cacheCounts('p', { waiting, checked: 1 }); return text(byId(render(<ReviewCard look="standard" choice={choice} token={async () => null} online />), 'review-card-check')); });
+    const words = (waiting: number) => { cacheCounts('p', { waiting, checked: 1 }); return text(byId(render(<ReviewCard look="standard" choice={choice} token={async () => null} online />), 'review-card-check')); };
+    expect([words(1), words(2)]).toEqual(['1 value to check', '2 values to check']);
     clearReviewAccess();
   });
   it('STORY-122 AC6 the waiting panels on Home and in Trends', () => {

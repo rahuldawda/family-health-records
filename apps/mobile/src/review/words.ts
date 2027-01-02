@@ -1,7 +1,7 @@
 // The review's sentences. One literal t() call per sentence, so the key checker sees each key; the numbers come from core, the words from the catalogue.
 import type { useTranslation } from 'react-i18next';
 type TFunction = ReturnType<typeof useTranslation>['t'];
-import { dayMonthYear, getMarker, keepSign, printedValue, shownStatus, spokenSigned, type ReportRow, type ReviewValue, type Status } from '@fhr/core';
+import { dayMonthYear, keepSign, nameOfRow, printedValue, shownStatus, spokenSigned, type ReportRow, type ReviewValue, type Status } from '@fhr/core';
 
 export const reportTitle = (t: TFunction, date: string | null): string => (date ? t('review.report.title', { date: dayMonthYear(date) }) : t('review.report.undated'));
 /** How many reports and values wait in all stands on the list (STORY-122). */
@@ -9,8 +9,8 @@ export const progressLine = (t: TFunction, p: { n: number; total: number }): str
 export const checkedLine = (t: TFunction, r: ReportRow): string => t('review.report.progress', { checked: r.checked, total: r.total });
 export const snackWords = (t: TFunction, kind: 'matches' | 'removed' | 'changed'): string => (kind === 'matches' ? t('review.done.matches') : kind === 'removed' ? t('review.done.removed') : t('review.done.changed'));
 
-/** The test's name: the dictionary's, or what the paper printed. */
-export const testName = (v: ReviewValue): string => (v.markerCode ? getMarker(v.markerCode)?.name : undefined) ?? v.rawText;
+/** The test's name: the dictionary's, or the name on the paper with its sample; the whole line only when no name was read. */
+export const testName = nameOfRow;
 
 /** `state` is null beside a printed range or reference that decides nothing (core shownStatus): no status is shown or spoken. `refText` is the reference as printed. */
 export interface ReadModel { name: string; value: string; unit: string; range: string | null; state: Status | null; low: string | null; high: string | null; refText: string | null }

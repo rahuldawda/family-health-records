@@ -1,23 +1,26 @@
 // STORY-132 AC6: one test on its own page (docs/design/look/components.md sections 2, 4, 9): the value in the largest size, its status, range and date, the chart, and every other result under it, newest first. A press on a result,
 // in the chart or in the list, opens its details (the lab, what the report printed, "See on report", "Correct"). More than one test in a chart keeps the other chart (TrendChart).
 import { useCallback, useEffect, useRef, type ReactNode } from 'react';
-import { AccessibilityInfo, findNodeHandle, Pressable, useWindowDimensions, View } from 'react-native';
+import { AccessibilityInfo, findNodeHandle, Pressable, useWindowDimensions, View, type ViewStyle } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { cardForRow, chartNotes, dayMonthYear, grouped, isSigned, keepSign, lookChart, pointSentence, resultsOf, signedSentence, unitWords, unreadWords, type ChartRow, type PointInfo, type Result, type Series } from '@fhr/core';
+import { cardForRow, chartNotes, dayMonthYear, grouped, isSigned, keepSign, lookChart, pointSentence, resultsOf, seriesName, signedSentence, unitWords, unreadWords, type ChartRow, type PointInfo, type Result, type Series } from '@fhr/core';
 import { size, space, typeLook } from '@fhr/ui';
 import { Body, useColors, useScale } from '../kit.tsx';
 import { rangeWords, useStacked, useSide } from '../look.ts';
 import { asText } from '../regular-sizes.tsx';
 import { RangeStatus, StatusChip } from '../RangeStatus.tsx';
+import { SeeLink } from '../SeeLink.tsx';
 import { Text } from '../text.tsx';
 import { focusNode } from '../upload/focus.ts';
-import { isCorrected } from '../corrections/marked.ts';
+import { isCorrected, isTyped } from '../corrections/marked.ts';
 import { LookChartView } from './LookChartView.tsx';
 import { usePointWords } from './words.ts';
 
 export interface LookTestProps {
   series: Series; info: ReadonlyMap<string, PointInfo>; rows: ReadonlyMap<string, ChartRow>;
   onOpen: (id: string) => void;
+  /** To the page of the report a result was read from, its row framed. */
+  onSee?: (id: string, node: unknown) => void;
   /** Under the list: "Add a test". */
   actions?: ReactNode;
   /** Where TalkBack goes back to when the sheet of a correction closes; each new `seq` moves it. */
@@ -36,7 +39,8 @@ export function LookTest(p: LookTestProps) {
   const results = [...resultsOf(s)].reverse().sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
   const newest = results[0];
   const valueOf = (r: Result): string => (isSigned(r) ? r.text : grouped(p.info.get(r.id)?.valueText ?? String(r.value)));
-  const sentence = (r: Result): string => (isSigned(r) ? signedSentence(r, { unitWords: unitWords(r.unit), words }) : pointSentence(r, { valueText: p.info.get(r.id)?.valueText ?? String(r.value), unitWords: unitWords(r.unit), words }));
+  const sentence = (r: Result): string => [said(r), isTyped(r) ? t('checkAll.typed') : ''].filter(Boolean).join(' ');
+  const said = (r: Result): string => (isSigned(r) ? signedSentence(r, { unitWords: unitWords(r.unit), words }) : pointSentence(r, { valueText: p.info.get(r.id)?.valueText ?? String(r.value), unitWords: unitWords(r.unit), words }));
   const row = newest ? p.rows.get(newest.id) : undefined;
   const card = row ? cardForRow(row) : null;
   // what the report printed where its range decides nothing; of a converted value the words are still the report's
@@ -59,12 +63,17 @@ export function LookTest(p: LookTestProps) {
     <>
       {r.verified ? null : <StatusChip large kind="unverified" testId={id} />}
       {(isSigned(r) ? r.corrected : isCorrected(r)) ? <StatusChip large kind="corrected" testId={`${id}-corrected`} /> : null}
+      {isTyped(r) ? <StatusChip large kind="typed" testId={id} /> : null}
     </>
   );
   const quiet = { ...sc.body, color: c.ink2 } as const;
+  const test = seriesName(s);
+  const date = (r: Result, id: string, box?: ViewStyle) => <SeeLink testID={id} style={quiet} box={box} spoken={t('reports.values.seeName', { test, date: dayMonthYear(r.date) })} onPress={p.onSee && !r.sourceDeleted ? (node) => p.onSee?.(r.id, node) : undefined}>{dayMonthYear(r.date)}</SeeLink>;
   const hit = size.target;
   return (
     <View testID="trend-chart-1">
+      <View style={stacked ? null : { flexDirection: 'row', alignItems: 'flex-end', columnGap: space[3] }}>
+      <View style={stacked ? null : { flexGrow: 1, flexShrink: 1 }}>
       <Pressable ref={keep(newest.id) as never} testID="trend-latest" accessibilityRole="button" accessibilityLabel={sentence(newest)} onPress={() => p.onOpen(newest.id)}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: space[2] }}>
           <Text testID="trend-latest-value" style={{ ...asText(typeLook.hero), color: c.ink, fontVariant: ['tabular-nums'] }}>{valueOf(newest)}</Text>
@@ -74,9 +83,12 @@ export function LookTest(p: LookTestProps) {
           {status(newest, 'trend-latest-status')}
           {marks(newest, 'trend-latest-status')}
           {range !== null ? <Text testID="trend-latest-range" style={quiet}>{range}</Text> : null}
-          <Text testID="trend-latest-date" style={{ ...quiet, marginLeft: stacked ? 0 : 'auto' }}>{dayMonthYear(newest.date)}</Text>
         </View>
       </Pressable>
+      </View>
+      {/* its own stop, beside the value's: the way to the paper */}
+      {date(newest, 'trend-latest-date', stacked ? undefined : { marginBottom: -space[3] })}
+      </View>
       {chart ? (
         <View style={{ height: chart.height, marginTop: space[6], marginBottom: space[5] }}>
           <LookChartView chart={chart} text={text} />
@@ -88,11 +100,13 @@ export function LookTest(p: LookTestProps) {
       {notes.notDrawn ? <Body testID="trend-notdrawn-1" muted>{t('trends.table.notDrawn')}</Body> : null}
       <View testID="trend-table-1" accessibilityRole="list">
         {results.slice(1).map((r) => (
-          <Pressable key={r.id} ref={keep(r.id) as never} testID={`trend-row-${r.id}`} accessibilityRole="button" accessibilityLabel={sentence(r)} onPress={() => p.onOpen(r.id)} style={{ minHeight: size.target, flexDirection: stacked ? 'column' : 'row', alignItems: stacked ? 'flex-start' : 'center', paddingVertical: space[1] }}>
-            <Text style={{ ...quiet, flexGrow: stacked ? 0 : 1, flexShrink: 1 }}>{dayMonthYear(r.date)}</Text>
+          <View key={r.id} style={stacked ? { paddingVertical: space[1] } : { flexDirection: 'row', alignItems: 'center' }}>
+          {date(r, `trend-row-date-${r.id}`, stacked ? undefined : { flexShrink: 0, paddingRight: space[3] })}
+          <Pressable ref={keep(r.id) as never} testID={`trend-row-${r.id}`} accessibilityRole="button" accessibilityLabel={sentence(r)} onPress={() => p.onOpen(r.id)} style={{ minHeight: size.target, flexGrow: 1, flexShrink: 1, flexDirection: stacked ? 'column' : 'row', justifyContent: stacked ? 'flex-start' : 'flex-end', alignItems: stacked ? 'flex-start' : 'center', paddingVertical: stacked ? 0 : space[1] }}>
             <Text style={{ ...sc.label, color: c.ink, fontWeight: '500', minWidth: 72, textAlign: stacked ? 'left' : 'right', marginRight: stacked ? 0 : space[6], fontVariant: ['tabular-nums'] }}>{valueOf(r)}</Text>
-            <View style={{ minWidth: stacked ? undefined : 88 }}>{status(r, `trend-table-status-${r.id}`)}{marks(r, `trend-table-status-${r.id}`)}</View>
+            <View style={{ width: stacked ? undefined : 112 }}>{status(r, `trend-table-status-${r.id}`)}{marks(r, `trend-table-status-${r.id}`)}</View>
           </Pressable>
+          </View>
         ))}
       </View>
       {p.actions ? <View style={{ marginTop: space[4] }}>{p.actions}</View> : null}

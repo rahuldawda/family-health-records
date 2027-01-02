@@ -95,8 +95,6 @@
       "save": "Save"
     },
     "unread": {
-      "title": "Unreadable row",
-      "line": "Type it in from the paper.",
       "test": "Test name",
       "save": "Save value",
       "skip": "Skip",
