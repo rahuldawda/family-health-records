@@ -258,12 +258,24 @@ describe('STORY-132 the app icon (Android)', () => {
 
 describe('STORY-132 AC7 the pages before the app opens (Android)', () => {
   const signin = () => render(<SignInScreen onContinueWithGoogle={noop} onUseInvite={noop} onOpenPrivacy={noop} />);
-  it('STORY-132 AC7 sign-in: the line, what we ask for directly above the Google button, which is ink and not the theme', () => {
+  it('STORY-132 AC7 sign-in: the line, what we ask for directly above the Google button', () => {
     const html = signin();
     expect(pageText(html)).toContain("Your family's medical reports in one place.");
     expect(pageText(html)).toMatch(/We ask only for your name, email and profile picture link\.\s*Continue with Google/);
-    expect(css(byId(html, 'signin-google'))['background-color']).toBe(palettes.green.light.ink);
     expect(byId(html, 'signin-privacy-link')!.attrs['aria-label']).toBe('Privacy. Read how your data is used');
+  });
+  it('STORY-132 AC7 the Google button has the fixed values of Google\'s dark button, and its sign keeps four colours and its size at any text size', () => {
+    for (const fontScale of [1, 2]) {
+      win.fontScale = fontScale;
+      const html = signin();
+      const b = byId(html, 'signin-google')!;
+      expect([css(b)['background-color'], css(b)['border-color'], css(b)['border-width']]).toEqual(['#131314', '#8E918F', '1px']);
+      const words = all(b, (e) => text(e) === 'Continue with Google' && css(e)['font-size'] !== undefined).map(css);
+      expect(words.at(-1)).toMatchObject({ color: '#E3E3E3', 'font-size': '14px', 'line-height': '20', 'font-family': 'FHRText-Medium' });
+      const sign = all(b, (e) => e.tag === 'svg')[0]!;
+      expect([sign.attrs['width'], sign.attrs['height']]).toEqual(['18', '18']);
+      expect(all(sign, (e) => e.tag === 'path').map((e) => e.attrs['fill'])).toEqual(['#EA4335', '#4285F4', '#FBBC05', '#34A853']);
+    }
   });
   it('STORY-132 AC7 the blank card says nothing about anyone, and goes when large text on a short phone needs the room', () => {
     const card = (html: string) => JSON.stringify(html).includes(palettes.green.light.cardSide);

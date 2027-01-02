@@ -21,7 +21,7 @@ export function SignInScreen({ onContinueWithGoogle, onUseInvite, onOpenPrivacy,
   if (look) return (
     <Outside title={t('look.outside.line')} onPrivacy={onOpenPrivacy} footer={<>
       <Line small quiet>{t('look.outside.ask')}</Line>
-      <Button kind="primary" ink mark={<GoogleMark />} testID="signin-google" disabled={busy} onPress={onContinueWithGoogle} label={busy ? t('signin.status.loading') : t('signin.welcome.cta')} />
+      <Button kind="primary" google mark={<GoogleMark />} testID="signin-google" disabled={busy} onPress={onContinueWithGoogle} label={busy ? t('signin.status.loading') : t('signin.welcome.cta')} />
       <Button kind="text" testID="signin-use-invite" onPress={onUseInvite} label={t('signin.welcome.useInvite')} />
     </>}>
       {status === 'signed_out' ? <Banner testID="signin-signed-out">{t('signin.status.signedOut')}</Banner> : null}
