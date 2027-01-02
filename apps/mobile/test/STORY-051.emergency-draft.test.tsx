@@ -256,7 +256,7 @@ describe('STORY-051 a server error that is not "offline" keeps the card saved on
     await open(w, 'p-a');
     const d = await drawn(w);
     expect(d.of('ec-unchecked')).toBe('emergency.uncheckedSaved');
-    expect(d.ids.indexOf('ec-unchecked')).toBeLessThan(d.ids.indexOf('ec-last-updated')); // the card itself is its own part (STORY-132), between the two
+    expect(d.ids.indexOf('ec-last-updated')).toBeLessThan(d.ids.indexOf('ec-unchecked')); // a saved copy says its age first; the card itself is its own part (STORY-132), after the two
     expect(d.ids.indexOf('ec-retry')).toBeGreaterThan(d.ids.indexOf('ec-last-updated'));
     expect(d.ids).toContain('ec-last-updated');
     expect(d.ids).not.toContain('ec-offline-saved');

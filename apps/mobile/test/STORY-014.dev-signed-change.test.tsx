@@ -6,7 +6,7 @@ import { byTestId, renderSettled, resetRender, textOf, type Node } from './helpe
 const Field = 'TextInput' as unknown as (p: object) => null;
 vi.mock('react', async (load) => ({ ...(await load<typeof import('react')>()), ...(await import('./helpers/mini-render.ts')).hooks }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }) }));
-vi.mock('react-native', () => ({ View: 'View', Text: 'Text', Modal: 'Modal', ScrollView: 'ScrollView', Pressable: 'Pressable' }));
+vi.mock('react-native', () => ({ View: 'View', Text: 'Text', Modal: 'Modal', ScrollView: 'ScrollView', Pressable: 'Pressable', useWindowDimensions: () => ({ width: 360, height: 640, fontScale: 1 }) }));
 vi.mock('../src/keyboard-safe.tsx', () => ({ KeyboardSafe: 'View' }));
 vi.mock('../src/kit.tsx', () => ({ useColors: () => ({}), useScale: () => ({ calm: false, body: {} }), Body: 'Text', Button: 'Pressable', Heading: 'Text', Screen: 'View', Title: 'Text', BackButton: 'Pressable', Banner: 'View', RadioRow: 'Pressable' }));
 vi.mock('../src/review/fields.tsx', () => ({ ChoiceRow: 'Pressable', ErrorLine: 'Text', ReviewField: ({ error, ...p }: { error?: unknown }) => [<Field key="f" {...p} />, error] }));

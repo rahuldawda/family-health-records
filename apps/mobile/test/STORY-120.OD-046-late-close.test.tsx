@@ -21,6 +21,7 @@ vi.mock('../src/review/pictures.ts', () => ({ createPictures: () => ({ dispose: 
 vi.mock('../src/person/usePersonChoice.ts', () => ({ useOptionalPersonChoice: () => ({ status: 'ready', people: [] }) }));
 vi.mock('../src/review/ValuesToCheck.tsx', () => ({ ValuesToCheck: (p: unknown) => { world.props = p; return null; } }));
 vi.mock('../src/review/CheckValue.tsx', () => ({ CheckValue: () => null }));
+vi.mock('../src/review/check/CheckHost.tsx', () => ({ CheckHost: () => null })); // the page of a whole report (STORY-134) has its own tests
 vi.mock('../src/review/UnreadableRow.tsx', () => ({ UnreadableRow: () => null }));
 vi.mock('../src/review/ReportChecked.tsx', () => ({ ReportChecked: () => null }));
 vi.mock('react-native', () => ({ AppState: { addEventListener: () => ({ remove: () => {} }) } }));

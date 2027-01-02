@@ -165,7 +165,7 @@ export function CheckPage(p: CheckPageProps) {
       ...(newTests.length > 0 ? [heading('newTests', t('checkAll.newTests'), t('checkAll.newTestsLine')), ...newTests.map((r, i) => <CheckRow key={r.value.id} {...common(r.value)} group="newTests" doubt={r.doubt} askSample={r.askSample} tick={r.tick} labels={i === 0} />)] : []),
       ...(groups.length > 0 ? [heading('clear', t('checkAll.clear'))] : []),
       ...groups.flatMap((g, gi) => {
-        const from = gi * layout.group + 1;
+        const from = groups.slice(0, gi).reduce((n, x) => n + x.length, 0) + 1;
         const b = groupButton(g.map((r) => r.value.id), { ticked: s.ticked, forms: s.forms, gone: s.gone, picture: pictureOf, seen: (id) => seen.has(id) });
         const button = (label: string, on: (() => void) | null) => <Button kind="outlined" testID={`check-group-button-${gi + 1}`} label={label} disabled={on === null || locked} onPress={() => on?.()} />;
         return [

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { AccessibilityInfo, findNodeHandle } from 'react-native';
 import { reportScreenData, type FamilyApi, type ReportScreenData } from '@fhr/core';
 import { formatDate } from '@fhr/i18n';
@@ -51,7 +51,7 @@ export function ReportHost(p: { documentId: string; api: FamilyApi; token: () =>
   // "Add a missing value": once one was added the values are read again, and the counts of the report on the way back
   const [adding, setAdding] = useState(false);
   const [added, setAdded] = useState(0);
-  const onAdded = useCallback(() => setAdded((n) => n + 1), []);
+  const onAdded = useMemo(() => () => setAdded((n) => n + 1), []);
   const mayAdd = view !== null && view.mayChange && view.trashDays === null && !view.report.unknownVersion && reportScreenData(view).type === 'lab_report';
   const report = st.view ? reportScreenData(st.view) : NONE;
   return (

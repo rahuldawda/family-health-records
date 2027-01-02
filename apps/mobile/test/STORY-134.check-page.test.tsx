@@ -3,7 +3,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderToString } from 'react-dom/server';
 import { I18nextProvider } from 'react-i18next';
-import { rowsOfReport, type CheckAllState, type CheckAllStore, type ReviewValue, type RowForm as Form } from '@fhr/core';
+import { rowsOfReport, type CheckAllState, type CheckAllStore, type ReviewState, type ReviewStore, type ReviewValue, type RowForm as Form } from '@fhr/core';
 import { createI18n } from '@fhr/i18n';
 import { by, elements } from './helpers/recording-rn.tsx';
 
@@ -19,6 +19,7 @@ vi.mock('../src/review/check/useStrips.ts', () => ({ useStrips: () => ({ strips:
 const { CheckPage } = await import('../src/review/check/CheckPage.tsx');
 const { RowForm } = await import('../src/review/check/RowForm.tsx');
 const { layoutOf } = await import('../src/review/check/layout.ts');
+const { UnreadableRow } = await import('../src/review/UnreadableRow.tsx');
 const { AppearanceProvider } = await import('../src/appearance.tsx');
 const { ScaleProvider } = await import('../src/kit.tsx');
 const { LookSizes } = await import('../src/regular-sizes.tsx');
@@ -132,4 +133,15 @@ describe('STORY-134 (STORY-127 AC6, AC7) the one form of a row', () => {
     const h = form(val('v1', { unitOriginal: 'g%' }), { kind: 'listed', fields: { markerCode: 'HGB', value: '13.8', unit: null } } as Form);
     expect(by(h, 'row-form-name')).toBeUndefined(); expect(ids(h, /^row-form-unit-/).length).toBeGreaterThan(0);
   });
+});
+
+describe('STORY-134 (STORY-124, STORY-127) the screen of a row that needs something, VR-4', () => {
+  const draw = (v: ReviewValue, o: { canAnswer?: boolean } = {}) => html(<UnreadableRow state={{ snackbar: null, focusSeq: 0, focus: 'title', progress: null, problem: null, saving: false, lastFailed: false } as unknown as ReviewState} store={{} as ReviewStore} pictures={{} as never} value={v} docDate="2026-12-12" personName="Asha" forName="Asha" canAnswer={o.canAnswer ?? true} online footer={null} onBack={nothing} />);
+  const field = (h: string, f: string) => by(h, `unreadable-${f}`)!.props.value;
+  it('STORY-134 a test the app does not know is not empty: it shows the name, value, unit and range the paper prints, and no test is chosen or suggested', () => {
+    const h = draw(own('v7'));
+    expect(said(h, 'unreadable-title')).toBe('Which test is this?'); expect(['name', 'value', 'unit', 'range'].map((f) => field(h, f))).toEqual(['EXAMPLE PROTEIN', '2.1', 'mg/dL', '1.6 - 2.6']);
+    expect(by(h, 'unreadable-keep')!.props.accessibilityState).toMatchObject({ checked: true }); expect(ids(h, /^unreadable-test-option-/)).toEqual([]);
+  });
+  it('STORY-134 who may not answer sees no field', () => { const h = draw(own('v7'), { canAnswer: false }); expect(by(h, 'unreadable-name')).toBeUndefined(); expect(by(h, 'review-readonly')).toBeDefined(); });
 });

@@ -17,7 +17,7 @@ describe('STORY-025 AC-5 the Android Reports list is reloaded unless the person 
     const s = src('AppRoot.tsx');
     expect(s).toMatch(/returnTo=\{returning && report\?\.from === 'reports'/);
     expect(s).toMatch(/setReturning\(true\)/);
-    expect((s.match(/setReturning\(false\); setReport/g) ?? []).length).toBe(3);
+    expect((s.match(/setReturning\(false\); setReport/g) ?? []).length).toBe(4); // the fourth: "See the report" after its values were checked (STORY-134)
   });
 });
 

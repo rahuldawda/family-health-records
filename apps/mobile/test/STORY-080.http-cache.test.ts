@@ -68,15 +68,17 @@ describe('STORY-080 the OkHttp disk cache', () => {
   // (imagepipeline/.../request/ImageRequestBuilder.java:363-367) is true only for a network URI (UriUtil.isNetworkUri) or a custom network scheme; ImageRequest.java:177-184 then adds DISK_READ and DISK_WRITE
   // to the disabled caches, and DiskCacheWriteProducer.kt:56-58 writes only when DISK_WRITE is enabled. So a file:// picture never reaches image_cache or image_manager_disk_cache. React Native's own sources
   // (ReactAndroid/.../views/image, modules/fresco) neither set a custom network scheme nor a disk-cache config. Hence an <Image> is allowed only for the validated private file; a remote URI is not.
-  it('STORY-080 the only <Image> is the page picture, shown from a validated private file:// address; no remote image, no expo-image, no download call', () => {
+  // A data: address is no network URI either, so the pieces of a page that are cut in memory (pages/Cut.tsx, STORY-134) never reach a disk cache.
+  it('STORY-080 the only <Image>s are the page picture, shown from a validated private file:// address, and a piece of it from memory; no remote image, no expo-image, no download call', () => {
     const files: string[] = [];
     const walk = (dir: string) => { for (const n of readdirSync(dir)) { const f = join(dir, n); if (statSync(f).isDirectory()) walk(f); else if (/\.(ts|tsx)$/.test(n) && !n.endsWith('.generated.ts')) files.push(f); } };
     walk(new URL('../src', import.meta.url).pathname); walk(new URL('../app', import.meta.url).pathname);
     expect(files.length).toBeGreaterThan(20);
     const allowed = new URL('../src/pages/PageImage.tsx', import.meta.url).pathname;
+    const cut = new URL('../src/pages/Cut.tsx', import.meta.url).pathname;
     for (const f of files) {
       const src = readFileSync(f, 'utf8');
-      if (f !== allowed) expect(src, f).not.toMatch(/<(Image|ImageBackground)\b/);
+      if (f !== allowed && f !== cut) expect(src, f).not.toMatch(/<(Image|ImageBackground)\b/);
       expect(src, f).not.toMatch(/from 'expo-image'|require\('expo-image'\)/);
       expect(src, f).not.toMatch(/uri\s*:\s*['"`]https?:/);
       expect(src, f).not.toMatch(/\bdownloadAsync\b|\bdownloadFileAsync\b|\bcreateDownloadResumable\b/);
@@ -88,5 +90,11 @@ describe('STORY-080 the OkHttp disk cache', () => {
     expect(page.match(/<Image\b/g)?.length).toBe(1);
     expect(page).toContain('source={{ uri: p.uri }}');
     expect(page).not.toMatch(/https?:/);
+    const piece = readFileSync(cut, 'utf8');
+    expect(piece).toContain("const DATA = 'data:image/png;base64,';");
+    expect(piece.indexOf('if (!src.startsWith(DATA)) return null;')).toBeGreaterThan(-1); // refused before any <Image> is drawn
+    expect(piece.indexOf('if (!src.startsWith(DATA)) return null;')).toBeLessThan(piece.indexOf('<Image'));
+    expect(piece.match(/<Image\b/g)?.length).toBe(1);
+    expect(piece).toContain('source={{ uri: src }}');
   });
 });

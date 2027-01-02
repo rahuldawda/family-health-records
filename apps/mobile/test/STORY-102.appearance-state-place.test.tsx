@@ -13,7 +13,7 @@ const { AppearanceState } = await import('../src/appearance.tsx');
 describe('STORY-102 the test build marker', () => {
   it('STORY-102 AC6 starts where it is told, not at the top of the screen', () => {
     const html = render(<AppearanceState id="probe-state" top={24} />);
-    expect(html).toContain('cool-system-light');
+    expect(html).toContain('green-system-light');
     expect(html).toMatch(/top:\s*24px/);
     expect(css(byId(html, 'probe-state'))['font-size']).toBe('8px');
   });
