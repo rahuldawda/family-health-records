@@ -2,7 +2,7 @@
 import { useRef, type ReactNode, type Ref } from 'react';
 import { AccessibilityInfo, findNodeHandle, Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { cardLabel, grouped, homeGroups, keepSign, lineRowOf, newerSentence, unreadWords, type HomeRow, type Summary, type SummarySource } from '@fhr/core';
+import { cardLabel, grouped, homeGroups, keepSign, lineRowOf, newerSentence, reportNote, unreadWords, type HomeRow, type Summary, type SummarySource } from '@fhr/core';
 import { size, space } from '@fhr/ui';
 import { Heading, useColors, useScale } from '../kit.tsx';
 import { AboutBars } from '../AboutBars.tsx';
@@ -79,13 +79,13 @@ function Frame({ row, name, onOpen, onSee, rowRef, onLayout, children, top }: Ro
     : <View ref={rowRef} accessible accessibilityLabel={label} testID={`summary-card-${card.code}`} onLayout={onLayout} style={style}>{inner}</View>;
 }
 
-/** What stands in small letters with a result besides its status: nobody checked it, its report was deleted, it is from an older report, or a newer one could not be read. */
+/** What stands in small letters with a result besides its status: nobody checked it, its report was deleted, it is from an older report, or a newer one could not be read; and the number of the paper, where the one shown is converted. */
 function useNotes(row: HomeRow): { short: string[]; newer: string | null } {
   const { t } = useTranslation();
   const env = useTextEnv();
   const { card } = row;
   return {
-    short: [card.unverified ? t('status.unverified') : null, card.sourceDeleted ? t('status.sourceDeleted') : null, row.older ? t('look.older', { date: env.formatDate(row.date) }) : null].filter((x): x is string => x !== null),
+    short: [card.unverified ? t('status.unverified') : null, card.sourceDeleted ? t('status.sourceDeleted') : null, reportNote(card, env), row.older ? t('look.older', { date: env.formatDate(row.date) }) : null].filter((x): x is string => x !== null),
     newer: newerSentence(card, env),
   };
 }
