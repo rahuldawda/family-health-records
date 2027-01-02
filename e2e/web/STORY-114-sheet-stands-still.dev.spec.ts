@@ -42,3 +42,28 @@ for (const look of ['standard', 'calm'] as const) for (const width of [390, 1280
     await expect(T(page, 'correct-title')).toBeFocused();
   });
 }
+
+test('STORY-114 Calm on a phone: the whole button is in view on opening and stays there; "Part of the row is hidden" comes under it, and the picture is described by it (web)', async ({ page, baseURL }) => {
+  requireEnv();
+  const w = await seedReviewWorld(db(), { calm: true });
+  await db().exec(`update public.lab_values set bbox = '{0.05,0.4,0.9,0.006}' where id = '${idOf(w, 'CHOL')}'`); // wide and thin: the picture opens enlarged, and a part of the row is outside
+  await page.setViewportSize({ width: 390, height: 844 });
+  let release = () => {};
+  const held = new Promise<void>((done) => { release = done; });
+  await page.route('**/functions/v1/sign-download', async (route) => { await held; await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ url: `${baseURL}/stub-page.png` }) }); });
+  await page.route('**/stub-page.png', (route) => route.fulfill({ status: 200, contentType: 'image/png', body: pagePng(600, 850) }));
+  await signInAs(page, 'owner');
+  await page.goto(`/reports/${docOf(w, 'A')}`);
+  await (await correctButton(page, idOf(w, 'CHOL'))).click();
+  await expect(T(page, 'review-crop-loading')).toBeVisible();
+  await expect(T(page, 'value-correct')).toBeInViewport({ ratio: 1 });
+  const before = (await T(page, 'value-correct').boundingBox())!;
+  release();
+  const line = T(page, 'review-crop-hidden');
+  await expect(line).toBeVisible();
+  await expect(T(page, 'value-correct')).toBeInViewport({ ratio: 1 });
+  const after = (await T(page, 'value-correct').boundingBox())!;
+  expect(Math.abs(after.y - before.y)).toBeLessThanOrEqual(2);
+  expect((await line.boundingBox())!.y).toBeGreaterThanOrEqual(after.y + after.height);
+  await expect(T(page, 'value-crop').getByRole('region')).toHaveAccessibleDescription(await line.innerText());
+});

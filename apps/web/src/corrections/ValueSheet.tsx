@@ -8,7 +8,7 @@ import {
 import { DisclaimerFooter } from '../DisclaimerFooter.tsx';
 import { RadioRows } from '../RadioRows.tsx';
 import { ReadingFields, TextField, useFieldWords } from '../review/PaperFields.tsx';
-import { HiddenLine } from '../review/HiddenLine.tsx';
+import { HIDDEN_ID, HiddenLine } from '../review/HiddenLine.tsx';
 import { RangeStatus, StatusChip } from '../RangeStatus.tsx';
 import { createPictures, type Pictures } from '../review/pictures.ts';
 import { reviewApi } from '../review/api.ts';
@@ -75,6 +75,8 @@ export function ValueStep({ state, store, value, online, calm, corrected, person
   const status = shownStatus({ flag: value.flag, valueOriginal: value.valueOriginal, refLow: value.refLow, refHigh: value.refHigh, refText: value.refRangeText, unit: value.unitOriginal });
   const v = saidValue(value.valueOriginal ?? '', value.unitOriginal ?? '', usePointWords());
   const refused = state.problem === 'refused';
+  // Standard keeps the room of the line above the button. In Calm the line takes two lines and the button would leave the screen: there it comes under the button, where only text moves (design-manager, 2 January 2027)
+  const line = <HiddenLine id={HIDDEN_ID} hidden={rowHidden} keep={!calm && !value.noReport} />;
   return (
     <>
       <Title id="value-title">{testOf(value)}</Title>
@@ -92,12 +94,13 @@ export function ValueStep({ state, store, value, online, calm, corrected, person
           {value.noReport ? <StatusChip kind="sourceDeleted" size={size} testId="value-chip" /> : null}
         </p>
       </div>
-      <HiddenLine hidden={rowHidden} keep={!value.noReport} />
+      {calm && !refused ? null : line}
       <p role="status" className="value-done" data-testid="changes-done" tabIndex={-1} data-sheet-message={state.done || undefined}>{state.done ? t('changes.done') : ''}</p>
       <Problem state={state} value={value} />
       {refused ? null : (
         <>
           <button type="button" className="btn btn-primary" data-testid="value-correct" aria-disabled={online ? undefined : 'true'} onClick={() => { if (online) store.edit(); }}>{t('changes.correctThis')}</button>
+          {calm ? line : null}
           {online ? null : <p className="note">{t('changes.offline')}</p>}
           <RemoveLine />
         </>
