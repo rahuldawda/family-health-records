@@ -9,7 +9,7 @@
     "about": "About the bars",
     "disclaimer": "Not a medical device. Numbers can be wrong. Always consult a doctor.",
     "readMore": "Read more",
-    "bars": "The grey part is the range on the report. A double arrow means further out than the bar can show. A hollow mark means that nobody has checked the value yet. The bar does not show how serious a result is. Don't compare bars of different tests.",
+    "bars": "The grey part is the range on the report. A double arrow means further out than the bar can show. A hollow mark means that nobody has checked the value yet. The bar does not show how serious a result is. Don't compare bars of different tests or reports.",
     "range": {
       "between": "{{low}} to {{high}}",
       "under": "under {{high}}",
