@@ -1,6 +1,7 @@
 import { memo, useEffect, useRef, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { asksSample, paperForm, type Doubt, type ReviewValue, type RowForm } from '@fhr/core';
+import { type Doubt, type HintAt, type ReviewValue, type RowForm } from '@fhr/core';
+import { Icon } from '../../look/Icon.tsx';
 import type { CheckLayout } from './layout.ts';
 import { StripPicture } from './StripPicture.tsx';
 import type { StripState } from './useStrips.ts';
@@ -13,8 +14,14 @@ export interface RowActions {
 }
 export interface CheckRowProps {
   value: ReviewValue; group: 'closely' | 'newTests' | 'clear'; doubt?: Doubt;
+  /** The same words as at a neighbour are said once, above the first of them; a screen reader still has them at every row. */
+  doubtAt?: HintAt | null;
   /** The paper does not say here whether this is of blood or of urine: the person is asked, until the name says it. */
-  askSample?: boolean;
+  askAt?: HintAt | null;
+  /** The first row under a heading of the paper, which is then shown over it. */
+  headed: boolean;
+  /** The row after a run of rows that share a hint, without one of its own. */
+  apart?: boolean;
   /** False: there is nothing to agree with until the form was filled in. */
   tick: boolean;
   /** It was fully on the screen: what opens the button of its group. */
@@ -63,20 +70,25 @@ export const CheckRow = memo(function CheckRow(p: CheckRowProps) {
   const off = p.form?.kind === 'notResult';
   const changed = p.form !== undefined && !off && p.form.kind !== 'same';
   const keep = p.group === 'newTests' && !changed;
-  const ask = p.askSample === true && !off && asksSample(v, paperForm(v, p.form));
+  const ask = Boolean(p.askAt) && !off;
   const reading = [s.value, s.unit].filter(Boolean).join(' ');
   const can = p.tick || changed;
   const tickWord = keep ? t('checkAll.keepName') : t('checkAll.same');
   // the sample is added to the name on the form, which "Choose test" would not say
   const fixWord = keep && !ask ? t('checkAll.chooseTest') : t('checkAll.fix');
   const label = (word: string): ReactNode => (p.labels && !p.layout.columns ? <p className="check-label">{word}</p> : null);
+  const sign = p.layout.calm ? <span aria-hidden="true">{t('common.iconInfo')}</span> : <Icon name="circle-alert" />;
+  const hint = (kind: 'doubt' | 'sample', at: HintAt | null | undefined, words: string): ReactNode => (
+    <p className={at === 'again' ? 'visually-hidden' : 'check-doubt'} id={`check-${kind}-${id}`} data-testid={`check-${kind}-${id}`}>{at === 'again' ? null : sign}<span>{words}</span></p>
+  );
+  const about = [p.doubt ? `check-doubt-${id}` : '', ask ? `check-sample-${id}` : ''].filter(Boolean).join(' ') || undefined;
   return (
-    <li ref={ref} className={p.ticked ? 'check-item check-item--on' : 'check-item'} data-testid={`check-row-${id}`} data-seen={p.seen} onFocus={() => { if (ready) act.seen(id); }}>
-      {p.doubt ? <p className="check-doubt" data-testid={`check-doubt-${id}`}><span aria-hidden="true">{t('common.iconInfo')}</span><span>{doubtWords(t, p.doubt, v)}</span></p> : null}
-      {ask ? <p className="check-doubt" data-testid={`check-sample-${id}`}><span aria-hidden="true">{t('common.iconInfo')}</span><span>{t('checkAll.askSample')}</span></p> : null}
+    <li ref={ref} className={['check-item', p.ticked ? 'check-item--on' : '', p.apart ? 'check-item--apart' : ''].filter(Boolean).join(' ')} data-testid={`check-row-${id}`} data-seen={p.seen} onFocus={() => { if (ready) act.seen(id); }}>
+      {p.doubt ? hint('doubt', p.doubtAt, doubtWords(t, p.doubt, v, p.doubtAt === 'first')) : null}
+      {ask ? hint('sample', p.askAt, t('checkAll.askSample')) : null}
       <div className="check-paper">
         {label(t('checkAll.onPaper'))}
-        <StripPicture id={id} state={p.strip} alt={t('review.crop.alt', { text: v.rawText })} width={p.width} rem={p.layout.rem} calm={p.layout.calm} stacked={!p.layout.columns} onOpen={act.page} onRetry={act.retry} />
+        <StripPicture id={id} state={p.strip} alt={t('review.crop.alt', { text: v.rawText })} width={p.width} rem={p.layout.rem} calm={p.layout.calm} stacked={!p.layout.columns} headed={p.headed} onOpen={act.page} onRetry={act.retry} />
       </div>
       <div className="check-read" lang="en">
         {label(t('checkAll.appRead'))}
@@ -95,11 +107,11 @@ export const CheckRow = memo(function CheckRow(p: CheckRowProps) {
         <div className="check-answer">
           {can ? (
             <label className={p.ticked ? 'check-tick check-tick--on' : 'check-tick'}>
-              <input type="checkbox" autoComplete="off" data-testid={`check-tick-${id}`} checked={p.ticked} aria-disabled={p.locked || undefined} aria-label={[tickWord, s.name, reading].join(', ')} onChange={(e) => act.tick(id, e.target.checked)} />
+              <input type="checkbox" autoComplete="off" data-testid={`check-tick-${id}`} checked={p.ticked} aria-disabled={p.locked || undefined} aria-label={[tickWord, s.name, reading].join(', ')} aria-describedby={about} onChange={(e) => act.tick(id, e.target.checked)} />
               <span aria-hidden="true">{tickWord}</span>
             </label>
           ) : null}
-          <button type="button" className="btn btn-outlined check-btn" data-testid={`check-fix-${id}`} aria-disabled={p.locked || undefined} aria-label={[fixWord, s.name].join(', ')} onClick={() => { if (!p.locked) act.fix(id); }}>{fixWord}</button>
+          <button type="button" className="btn btn-outlined check-btn" data-testid={`check-fix-${id}`} aria-disabled={p.locked || undefined} aria-label={[fixWord, s.name].join(', ')} aria-describedby={p.tick || changed ? undefined : about} onClick={() => { if (!p.locked) act.fix(id); }}>{fixWord}</button>
         </div>
       )}
     </li>

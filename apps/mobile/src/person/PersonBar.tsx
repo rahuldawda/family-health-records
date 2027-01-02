@@ -9,6 +9,7 @@ import { PersonSheet, type PersonMenu, useTitleRoom, WhoseButton, WhoseGone, Who
 import { usePersonChoice } from './usePersonChoice.ts';
 import { usePersonButtonHeight } from './button-height.ts';
 import { asText, regularSizes } from '../regular-sizes.tsx';
+import { LoadState } from '../LoadState.tsx';
 
 export type PersonTab = 'home' | 'reports' | 'trends';
 
@@ -84,6 +85,7 @@ export function PersonLoadState({ choice, online, calm = false }: { choice: Pers
   const text = asText((calm ? typeCalmClose : reg.close).body);
   const body = { color: c.onSurface, ...text, marginBottom: space[3] } as const;
   return (
+    <LoadState on={!calm} offline={!online} noticeAbove testID="whose-load-state" retryTestID="whose-load-retry" onRetry={() => void choice.load()}>
     <View testID="whose-load-state" accessibilityLiveRegion="polite" style={{ marginVertical: space[3] }}>
       {online ? <Text accessibilityRole="alert" style={body}>{t('common.loadFailed')}</Text> : (
         <Text style={[body, { fontWeight: '700' }]}>{t('family.needsConnection')}</Text>
@@ -92,6 +94,7 @@ export function PersonLoadState({ choice, online, calm = false }: { choice: Pers
         <Text style={{ color: c.onAccent, fontSize: text.fontSize, fontWeight: '500' }}>{t('common.tryAgain')}</Text>
       </Pressable>
     </View>
+    </LoadState>
   );
 }
 

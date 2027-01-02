@@ -39,9 +39,15 @@ export const ReportRow = forwardRef<ComponentRef<typeof Pressable>, { r: ReportR
           <Text testID={`reports-row-date-${r.id}`} style={{ ...sc.body, color: c.ink2, minWidth: 68, maxWidth: stacked ? undefined : 96, marginRight: space[2] }}>{r.documentDate ? date.replace(/ \d{4}$/, '') : date}</Text>
           <View style={{ flexGrow: 1, flexShrink: 1 }}>
             <Text testID={`reports-row-type-${r.id}`} style={{ ...sc.body, color: c.ink }}>{type}</Text>
-            {r.lab ? <Text testID={`reports-row-lab-${r.id}`} style={quiet}>{r.lab}</Text> : null}
+            {/* the lab and how many are out of range share a line while there is room */}
+            {r.lab || out ? (
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+                {r.lab ? <Text testID={`reports-row-lab-${r.id}`} style={quiet}>{r.lab}</Text> : null}
+                {r.lab && out ? <Text style={quiet}>{COMMA}</Text> : null}
+                {out ? <Text testID={`reports-row-out-${r.id}`} style={quiet}>{out}</Text> : null}
+              </View>
+            ) : null}
             {who ? <Text testID={`reports-row-person-${r.id}`} style={quiet}>{who}</Text> : null}
-            {out ? <Text testID={`reports-row-out-${r.id}`} style={quiet}>{out}</Text> : null}
             {handwritten ? <Text testID={`reports-row-handwritten-${r.id}`} style={quiet}>{handwritten}</Text> : null}
           </View>
           {waiting ? <Text testID={`reports-row-waiting-${r.id}`} style={{ ...sc.small, color: c.ink, marginLeft: stacked ? 0 : space[3] }}>{waiting}</Text> : null}
@@ -71,6 +77,7 @@ export const ReportRow = forwardRef<ComponentRef<typeof Pressable>, { r: ReportR
   );
 });
 
+const COMMA = ', ';
 const styles = StyleSheet.create({
   row: { justifyContent: 'center', paddingVertical: space[3], paddingHorizontal: space[4], minWidth: size.target },
   line: { borderBottomWidth: StyleSheet.hairlineWidth },

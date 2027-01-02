@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { Notice } from './look/Notice.tsx';
 
 export interface ChildApprovalProps {
   name: string;
@@ -22,7 +23,7 @@ export function ChildApprovalDialog(p: ChildApprovalProps) {
   const { t } = useTranslation();
   const online = p.online ?? true;
   const working = p.status === 'approving' || p.status === 'declining';
-  if (p.result === 'declined') return <p className="banner" role="status" data-testid="approval-snackbar">{t('family.child.declined')}</p>;
+  if (p.result === 'declined') return <Notice live="status" testId="approval-snackbar">{t('family.child.declined')}</Notice>;
   const off = !online || working;
   const first = p.addedBy.split(' ')[0] ?? p.addedBy;
   return (
@@ -31,7 +32,7 @@ export function ChildApprovalDialog(p: ChildApprovalProps) {
         <h2 id="approval-name" data-testid="approval-name">{p.name}</h2>
         <p data-testid="approval-age">{t('family.list.age', { age: p.age })}</p>
         {p.addedBy ? <p data-testid="approval-by">{t('family.child.addedBy', { name: p.addedBy })}</p> : null}
-        {p.status === 'failed' ? <p className="banner banner-error" role="alert" data-testid="approval-banner">{t('family.nothingChanged')}</p> : null}
+        {p.status === 'failed' ? <Notice kind="failed" live="alert" testId="approval-banner">{t('family.nothingChanged')}</Notice> : null}
         {!online ? <p className="note" data-testid="approval-reason">{t('family.needsConnection')}</p> : null}
         <button type="button" className="btn btn-primary" data-testid="approval-approve" aria-disabled={off} onClick={() => { if (!off) p.onApprove(); }}>
           {p.status === 'approving' ? t('family.child.approving') : t('family.child.approve')}

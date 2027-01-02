@@ -21,10 +21,10 @@ const MODE = {
 } as const;
 /** The white surface, the error ink and the scrim: their names are older than the look. */
 const SHEET = { light: { surface: '#FFFFFF', error: '#AE1F2B', scrim: 'rgba(18, 23, 22, 0.4)' }, dark: { surface: '#181D1C', error: '#F2918F', scrim: 'rgba(0, 0, 0, 0.65)' } } as const;
-/** More than one line in a chart (STORY-026): the look has no colours for these, so lines 2 to 8 keep the ones they had. Line 1 is ink. */
+/** More than one line in a chart (STORY-026): the look has no colours for these, so lines 3 to 8 keep the ones they had. Line 2 was brown, nearly the colour of High. Line 1 is ink. */
 const SERIES = {
-  light: { chartSeries2: '#963A00', chartSeries3: '#C15B97', chartSeries4: '#476BE3', chartSeries5: '#7E7527', chartSeries6: '#8C3EB7', chartSeries7: '#542507', chartSeries8: '#1B294D' },
-  dark: { chartSeries2: '#FEA902', chartSeries3: '#E04D74', chartSeries4: '#4A80F4', chartSeries5: '#AD7D1A', chartSeries6: '#4CBA89', chartSeries7: '#D26BCA', chartSeries8: '#B1E871' },
+  light: { chartSeries2: '#0B7A6B', chartSeries3: '#C15B97', chartSeries4: '#476BE3', chartSeries5: '#7E7527', chartSeries6: '#8C3EB7', chartSeries7: '#542507', chartSeries8: '#1B294D' },
+  dark: { chartSeries2: '#7FD9E8', chartSeries3: '#E04D74', chartSeries4: '#4A80F4', chartSeries5: '#AD7D1A', chartSeries6: '#4CBA89', chartSeries7: '#D26BCA', chartSeries8: '#B1E871' },
 } as const;
 const THEME = {
   green: {
@@ -252,6 +252,8 @@ export const sizeInCalm = { targetMain: 56, row: 72 } as const;
 
 /** Vertical room that goes with the text size: above a screen's first line, and between its sections. */
 export const gap = { top: 20, section: 32 } as const;
+/** The app's pages start closer to the status bar: every page at the same height, so nothing jumps between the tabs. */
+export const gapPhone = { ...gap, top: 8 } as const;
 /** The same for a person in Calm: unchanged by STORY-129. */
 export const gapInCalm = { top: 32, section: 24 } as const;
 

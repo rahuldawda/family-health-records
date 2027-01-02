@@ -14,6 +14,7 @@ import { dropHeld, hold, takeHeld } from './held.ts';
 import { useCheckLayout } from './layout.ts';
 import { MissingValue } from './MissingValue.tsx';
 import { RowForm } from './RowForm.tsx';
+import { LoadState } from '../../LoadState.tsx';
 
 export interface CheckHostProps {
   documentId: string; pictures: Pictures; token: () => Promise<string | null>; online: boolean; family: FamilyApi; footer: ReactNode;
@@ -81,7 +82,7 @@ export function CheckHost(p: CheckHostProps) {
   const data = view ? reportScreenData(view) : null;
   if (!data || !may) {
     return head.status === 'error' || head.status === 'offline'
-      ? around(<><Banner error testID="check-error">{t('checkAll.loadFailed')}</Banner><Button kind="outlined" testID="check-retry" label={t('common.tryAgain')} onPress={retry} /></>)
+      ? around(<LoadState words={t('checkAll.loadFailed')} wordsTestID="check-error" retryTestID="check-retry" onRetry={retry}><Banner error testID="check-error">{t('checkAll.loadFailed')}</Banner><Button kind="outlined" testID="check-retry" label={t('common.tryAgain')} onPress={retry} /></LoadState>)
       : around(<Body testID="check-loading" live>{t('checkAll.loading')}</Body>);
   }
   const title = reportTitle(t, data.documentDate);
@@ -91,7 +92,7 @@ export function CheckHost(p: CheckHostProps) {
   return (
     <>
       <CheckPage
-        state={state} store={store} pictures={p.pictures} documentId={documentId} report={title} about={t('checkAll.about', { report: title, name: data.personName })} online={p.online} layout={layout} footer={p.footer}
+        state={state} store={store} pictures={p.pictures} documentId={documentId} report={title} about={sc.look ? t('review.person', { name: data.personName }) : t('checkAll.about', { report: title, name: data.personName })} online={p.online} layout={layout} footer={p.footer}
         onBack={() => leave(onClose)} onFix={onFix} onPage={onPage} onMissing={() => setOver({ k: 'missing' })} onRetry={retry} onOneByOne={() => leave(p.onOneByOne)} onReport={() => go(p.onReport)}
       />
       {over?.k === 'form' && value ? <RowForm key={value.id} value={value} made={state.forms.get(value.id)} pictures={p.pictures} documentId={documentId} all={state.values} layout={layout} footer={p.footer} personName={data.personName} onPage={onPage} onDone={(form: Form) => { store.fill(value.id, form); close(); }} onCancel={close} /> : null}

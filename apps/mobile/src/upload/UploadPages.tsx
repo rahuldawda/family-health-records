@@ -32,12 +32,15 @@ function Tile({ n, total, page, privateDir, wide, onOpen, focusKey }: { n: numbe
   useEffect(() => { if (focusKey) focusNode({ handleOf: (x) => findNodeHandle(x as never) ?? null, setFocus: (h) => AccessibilityInfo.setAccessibilityFocus(h) }, ref.current); }, [focusKey]);
   // A width and not flexBasis, which would stay as it was when the text size changes (see the tab bar in kit.tsx).
   return (
-    <Pressable ref={ref} accessibilityRole="button" accessibilityLabel={of} testID={`upload-page-${n}`} onPress={onOpen} style={[styles.tile, { borderRadius: radius.md }, { width: wide ? '100%' : '48%', borderColor: c.outlineVariant, minHeight: reg.row }]}>
+    <Pressable ref={ref} accessibilityRole="button" accessibilityLabel={of} testID={`upload-page-${n}`} onPress={onOpen} style={[styles.tile, { borderRadius: radius.md }, { width: wide ? '100%' : '48%', borderColor: c.outlineVariant, minHeight: reg.row }, sc.look ? { padding: 0, borderWidth: 0 } : null]}>
       <View importantForAccessibility="no-hide-descendants">
+        {/* the look: the page itself has the fine line, and its words stand under it */}
+        <View style={sc.look ? { borderWidth: 1, borderColor: c.edge, borderRadius: 4, overflow: 'hidden', minHeight: reg.row, justifyContent: 'center', ...(page.state === 'failed' || page.state === 'loading' ? { padding: space[2] } : null) } : null}>
         {page.state === 'failed' ? <Text style={[sc.body, { color: c.onSurfaceVariant }]}>{t('upload.pageUnavailable')}</Text>
           : page.state === 'loading' ? <Text style={[sc.body, { color: c.onSurfaceVariant }]}>{t('upload.pageLoading', { n })}</Text>
           : <PageImage uri={page.src} alt={of} privateDir={privateDir} />}
-        <Text style={[sc.label, { color: c.onSurface }]}>{t('upload.pageLabel', { n })}</Text>
+        </View>
+        <Text style={[sc.label, { color: c.onSurface }, sc.look ? { ...sc.body, marginTop: space[2] } : null]}>{t('upload.pageLabel', { n })}</Text>
       </View>
     </Pressable>
   );
@@ -51,7 +54,7 @@ export function UploadPages(p: UploadPagesProps) {
   const open = p.openPage;
   return (
     <UploadFrame
-      look={p.look} testID="upload-pages"
+      onBack={p.onCancel} look={p.look} testID="upload-pages"
       footer={<>{p.note}<Button kind="primary" testID="upload-pages-done" label={t('upload.done')} onPress={p.onDone} />{p.onCancel ? <Button kind="text" testID="upload-cancel" label={t('upload.cancel')} onPress={p.onCancel} /> : null}</>}
     >
       <Title focus testID="upload-pages-title">{t('upload.pagesTitle')}</Title>

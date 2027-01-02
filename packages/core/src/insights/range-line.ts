@@ -2,6 +2,7 @@
 // or that no bar is drawn. The mark stands at the value's true place inside the range and, outside it, as far out as the value is, up to one range width; further out a double
 // arrow says the bar ends there. That end is a drawing limit, the same for every test, and never a grade of how serious a result is. It never contradicts the status word. Pure; nothing is logged.
 import { ungrouped } from '../extraction/parse.ts';
+import { grouped } from './home-groups.ts';
 import { statusOf, type Status } from './status.ts';
 
 export interface RangeLineRow {
@@ -203,7 +204,7 @@ export function rangeLineLimits(row: RangeLineRow, at: RangeLineLayout, width: n
   const shown = row.shownLimits ?? row;
   const limit = (side: 'low' | 'high', n: number | null, end: number): RangeLineLimit[] => {
     if (row[side] === null || n === null) return [];
-    const text = String(n);
+    const text = grouped(String(n));
     const w = text.length * fontSize * DIGIT;
     return [{ side, text, width: w, x: Math.min(Math.max(end, w / 2), width - w / 2) }];
   };

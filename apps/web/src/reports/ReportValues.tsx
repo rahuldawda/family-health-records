@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
+import { LoadFailed } from '../look/Notice.tsx';
 import { keepSign, lineRowOfListed, type ListedValue } from '@fhr/core';
 import { RangeLine } from '../RangeLine.tsx';
 import { RangeLineNote } from '../RangeLineNote.tsx';
@@ -25,25 +26,22 @@ export interface ReportValuesProps {
   corrected?: ReadonlySet<string>;
 }
 
-/** DF-3 "Values in this report" (S5-B10, STORY-015 AC3): a table from 900 px in Standard, else one card a value. Nothing is drawn for a report with no values. */
+/** DF-3 "Values in this report" (S5-B10, STORY-015 AC3): a table from 768 px in Standard, else one card a value. Nothing is drawn for a report with no values. */
 export function ReportValues(p: ReportValuesProps) {
   const { t } = useTranslation();
   const words = usePointWords();
-  // from 900 px: below it the table is wider than its box once a button says "Needs a connection" (design review, 23 Dec 2026)
-  const wide = useMinWidth(56.25) && !p.calm;
+  // STORY-128: the laptop sizes leave room for the table from 768 px; where its own box is still too narrow, the style sheet stacks it
+  const wide = useMinWidth(48) && !p.calm;
   const ready = p.status === 'ready' && p.values.length > 0;
   useEffect(() => {
     if (!ready) return;
-    const id = takeValueFocus();
+    const id = takeValueFocus((x) => x !== 'report-add-value'); // that button is ReportValuesHost's
     if (id) document.querySelector<HTMLElement>(`[data-testid="${id}"]`)?.focus();
   }, [ready]);
   if (p.status === 'loading') return <p role="status" data-testid="report-values-loading">{t('reports.values.loading')}</p>;
   if (p.status === 'error') {
     return (
-      <div role="alert" data-testid="report-values-error">
-        <p>{t('common.loadFailed')}</p>
-        <button type="button" className="btn btn-outlined" data-testid="report-values-retry" onClick={p.onRetry}>{t('common.tryAgain')}</button>
-      </div>
+      <LoadFailed testId="report-values-error" retryTestId="report-values-retry" onRetry={p.onRetry} />
     );
   }
   if (p.values.length === 0) return null;

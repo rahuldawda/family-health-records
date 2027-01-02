@@ -206,7 +206,8 @@ describe('STORY-132 AC4 AC5 Settings and the parts (Android)', () => {
     const c = palettes.green.light;
     const b = (el: React.ReactElement) => css(byId(render(el), 'b'));
     expect(b(<Button kind="primary" label="Save" testID="b" onPress={noop} />)['background-color']).toBe(c.accent);
-    expect(b(<Button kind="outlined" label="Back" testID="b" onPress={noop} />)['background-color']).toBe(c.hover);
+    expect(b(<Button kind="outlined" label="Back" testID="b" onPress={noop} />)).toMatchObject({ 'background-color': 'transparent', 'border-width': '1px', 'border-color': c.track });
+    expect(b(<Button kind="outlined" disabled label="Back" testID="b" onPress={noop} />)['background-color']).toBe(c.hover);
     expect(b(<Button kind="primary" danger label="Delete" testID="b" onPress={noop} />)['background-color']).not.toBe(c.error);
     expect(b(<Button kind="primary" disabled label="Save" testID="b" onPress={noop} />)['background-color']).toBe(c.hover);
   });

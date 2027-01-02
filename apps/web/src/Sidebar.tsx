@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState, type FocusEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Icon } from './look/Icon.tsx';
+import { initials } from './look/initials.ts';
 import { navigate } from './router.ts';
-import { chooseSidebar, useSidebarSmall, useWide } from './sidebar-state.ts';
+import { chooseSidebar, useSidebarSmall } from './sidebar-state.ts';
 
 /** The signed-in person, from what the app already holds: the name on their own profile and the email in their access token. Neither is stored, logged or put in an address or a tab title. */
 export interface SidebarAccount { /** '' until the family has loaded. */ name: string; email: string | null; onSignOut: () => void }
@@ -20,12 +22,11 @@ const TIP_FOR = '.appnav-item, .calm-tab-link, .side-toggle, .side-account-butto
 
 interface Tip { words: string; top: number; left: number }
 
-/** The frame of the left sidebar (STORY-121): the button that hides or shows the words, the navigation given as `children`, and the account at the bottom. Below 48rem it adds
+/** The frame of the left sidebar (STORY-121): the navigation given as `children`, the button that hides or shows the words, and the account at the bottom (in Calm that button is at the top, with its words). Below 48rem it adds
     nothing and takes no box, so the bar at the bottom is the navigation alone. */
-export function Sidebar({ account, off = false, children }: { account?: SidebarAccount | null; /** Something is running that leaving the page would not stop: the sidebar is seen, not used. */ off?: boolean; children: ReactNode }) {
+export function Sidebar({ account, off = false, wide, calm = false, children }: { account?: SidebarAccount | null; /** There is room for the sidebar. */ wide: boolean; calm?: boolean; /** Something is running that leaving the page would not stop: the sidebar is seen, not used. */ off?: boolean; children: ReactNode }) {
   const { t } = useTranslation();
-  const wide = useWide();
-  const small = useSidebarSmall() && wide;
+  const small = useSidebarSmall(calm) && wide;
   const [open, setOpen] = useState(false);
   const [tip, setTip] = useState<Tip | null>(null);
   const box = useRef<HTMLDivElement>(null);
@@ -33,7 +34,7 @@ export function Sidebar({ account, off = false, children }: { account?: SidebarA
   const button = useRef<HTMLButtonElement>(null);
 
   const tipFor = (el: Element | null | undefined): void => {
-    const at = small && !open ? el?.closest?.<HTMLElement>(TIP_FOR) : null;
+    const at = !open ? el?.closest?.<HTMLElement>(small ? TIP_FOR : calm ? '.none' : '.side-toggle') : null;
     if (!at || !box.current) { setTip(null); return; }
     const r = at.getBoundingClientRect(); const b = box.current.getBoundingClientRect();
     setTip({ words: at.getAttribute('data-tip') ?? at.textContent ?? '', top: Math.round(r.top - b.top + r.height / 2), left: Math.floor(r.right - b.left) - 1 }); // one pixel over the button: no gap between the two for the pointer
@@ -63,25 +64,27 @@ export function Sidebar({ account, off = false, children }: { account?: SidebarA
   }, [open]);
 
   const name = account?.name.trim() ?? '';
+  const toggle = wide ? (
+    <button type="button" className="side-toggle" data-testid="sidebar-toggle" aria-expanded={!small} onClick={() => { setTip(null); chooseSidebar(!small); }}>
+      <span className="side-icon">{calm ? <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path d={small ? CHEVRONS.show : CHEVRONS.hide} fill="none" stroke="currentColor" strokeWidth="2" /></svg> : <Icon name="panel-left" />}</span>
+      <span className="side-words">{small ? t('sidebar.show') : t('sidebar.hide')}</span>
+    </button>
+  ) : null;
   return (
     <div
       ref={box} className="sidebar" data-small={small ? '' : undefined} data-open={open ? '' : undefined} inert={off && wide}
       onPointerOver={onPointerOver} onPointerLeave={onPointerLeave} onFocus={onFocus} onBlur={() => setTip(null)} onScrollCapture={() => setTip(null)}
     >
-      {wide ? (
-        <button type="button" className="side-toggle" data-testid="sidebar-toggle" aria-expanded={!small} onClick={() => { setTip(null); chooseSidebar(!small); }}>
-          <span className="side-icon"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path d={small ? CHEVRONS.show : CHEVRONS.hide} fill="none" stroke="currentColor" strokeWidth="2" /></svg></span>
-          <span className="side-words">{small ? t('sidebar.show') : t('sidebar.hide')}</span>
-        </button>
-      ) : null}
+      {calm ? toggle : null}
       {children}
+      {calm ? null : toggle}
       {wide && account ? (
         <div ref={entry} className="side-account" onBlur={(e) => { if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setOpen(false); }}>
           <button
             ref={button} type="button" className="side-account-button" data-testid="account-open" aria-expanded={open} aria-controls={open ? 'side-account-panel' : undefined}
             data-tip={name ? t('sidebar.accountOf', { name }) : undefined} onClick={() => { setTip(null); setOpen(!open); }}
           >
-            <span className="side-icon"><span className="side-circle" aria-hidden="true">{name ? initialOf(name) : <svg viewBox="0 0 24 24" width="20" height="20" focusable="false"><path d={PERSON} fill="currentColor" /></svg>}</span></span>
+            <span className="side-icon"><span className="side-circle" aria-hidden="true">{name ? (calm ? initialOf(name) : initials(name)) : <svg viewBox="0 0 24 24" width="20" height="20" focusable="false"><path d={PERSON} fill="currentColor" /></svg>}</span></span>
             <span className="side-words">{name || t('sidebar.account')}</span>{name ? <span className="visually-hidden">{t('sidebar.accountAfter')}</span> : null}
           </button>
           {open ? (

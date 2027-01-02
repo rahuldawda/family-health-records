@@ -6,8 +6,8 @@ export interface UploadDialogProps {
   onFile: (file: File) => void;
   onClose: () => void;
 }
-const FILES = 'application/pdf,image/jpeg,image/png,image/webp';
-const PHOTOS = 'image/jpeg,image/png,image/webp';
+export const FILES = 'application/pdf,image/jpeg,image/png,image/webp';
+export const PHOTOS = 'image/jpeg,image/png,image/webp';
 
 /** UP-1 Add a report: a native modal dialog with the two rows (Choose a file, Choose photos). Escape closes it and focus goes back to the button that opened it. */
 export function UploadDialog(p: UploadDialogProps) {

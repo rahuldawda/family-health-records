@@ -18,6 +18,7 @@ import { HostScrollContext } from './hostScroll.ts';
 import { useReportsList } from './hooks.ts';
 import { ReportRow } from './ReportRow.tsx';
 import { YearSheet } from './YearSheet.tsx';
+import { EmptyPage, LoadingRows, LoadState } from '../LoadState.tsx';
 
 // Decorative marks; the words beside them carry the meaning.
 const CLOUD = '\u2601';
@@ -33,6 +34,8 @@ export interface ReportsContentProps {
   /** The way into "Add a report" for roles that may add (Track A, S5-A7); nothing until that PR. */
   addReport?: ReactNode;
   /** Nodes that come first in the scrolling column (the title and person button of the Standard tab). */
+  /** The Standard tab: the person button stands first, and "Go to year" beside it. */
+  personBar?: boolean;
   lead?: ReactNode[];
   /** `scroll`: this draws its own scrolling column with sticky year headings (Standard); `inline`: the host's own scroll area holds it (Calm). */
   frame: 'scroll' | 'inline';
@@ -161,39 +164,57 @@ export function ReportsContent(p: ReportsContentProps) {
   const undated = t('reports.group.undated');
   const body = sc.body;
   const nodes: ReactNode[] = [...(p.lead ?? [])];
+  // the look: "Go to year" is words at the right end of the person's line; the list begins right below
+  const beside = p.personBar === true && sc.look;
+  const years = pc.status === 'ready' && st.status === 'ready' && st.years.length >= 2;
+  if (beside) nodes.push(
+    <View key="bar" style={{ marginBottom: space[2] }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: space[3] }}>
+        <PersonBar choice={p.choice} tab="reports" everyone online={p.online} part="button" />
+        {years ? <Button kind="text" flush tight testID="reports-go-year" label={t('reports.goToYear')} onPress={() => setSheet(true)} /> : null}
+      </View>
+      <PersonBar choice={p.choice} tab="reports" online={p.online} part="notices" />
+    </View>,
+  );
+  else if (p.personBar) nodes.push(<PersonBar key="bar" choice={p.choice} tab="reports" everyone online={p.online} />);
   const sticky: number[] = [];
   const push = (n: ReactNode) => { nodes.push(n); };
   const missing = leftOut ? (
     <View key="some" testID="reports-some-missing" accessibilityLiveRegion="polite" style={{ marginVertical: space[3] }}>
-      <IconLine icon={INFO} style={[body, { color: c.onSurface }]}>{p.online ? t('reports.someMissing') : t('reports.someMissingOffline')}</IconLine>
+      <IconLine icon={INFO} name={p.online ? 'info' : 'offline'} style={[body, { color: c.onSurface }]}>{p.online ? t('reports.someMissing') : t('reports.someMissingOffline')}</IconLine>
       {p.online ? <Button kind="outlined" testID="reports-some-missing-retry" label={t('common.tryAgain')} onPress={tryAgain} /> : null}
       {retrying ? <Text testID="reports-some-missing-loading" style={[body, { color: c.onSurface }]}>{t('reports.loading')}</Text> : null}
     </View>
   ) : null;
 
   if (pc.status === 'error') push(<PersonLoadState key="pls" choice={p.choice} online={p.online} calm={sc.calm} />);
-  else if (pc.status === 'loading' || st.status === 'loading') push(<Text key="load" testID="reports-loading" accessibilityLiveRegion="polite" style={[body, { color: c.onSurface }]}>{t('reports.loading')}</Text>);
+  else if (pc.status === 'loading' || st.status === 'loading') push(<LoadingRows key="load" testID="reports-loading" words={t('reports.loading')}><Text testID="reports-loading" accessibilityLiveRegion="polite" style={[body, { color: c.onSurface }]}>{t('reports.loading')}</Text></LoadingRows>);
   else if (st.status === 'empty') {
-    push(missing ?? <Text key="empty" testID="reports-empty" style={[body, { color: c.onSurface, marginBottom: space[4] }]}>{everyone || !own || own.isYou ? t('reports.empty') : t('reports.emptyFor', { name: own.name })}</Text>);
+    const none = everyone || !own || own.isYou ? t('reports.empty') : t('reports.emptyFor', { name: own.name });
+    push(missing ?? <EmptyPage key="empty" testID="reports-empty" title={none} calm={<Text testID="reports-empty" style={[body, { color: c.onSurface, marginBottom: space[4] }]}>{none}</Text>} />);
     if (p.role === 'viewer') push(<Text key="viewer" testID="reports-empty-viewer" style={[body, { color: c.onSurfaceVariant }]}>{t('reports.emptyViewer')}</Text>);
   } else if (st.status === 'error') {
     push(
-      <View key="err" testID="reports-error" accessibilityRole="alert">
-        <Body>{t('common.loadFailed')}</Body>
-        <Button kind="primary" testID="reports-retry" label={t('common.tryAgain')} onPress={() => void list.retry()} />
-      </View>,
+      <LoadState key="err" testID="reports-error" retryTestID="reports-retry" onRetry={() => void list.retry()}>
+        <View testID="reports-error" accessibilityRole="alert">
+          <Body>{t('common.loadFailed')}</Body>
+          <Button kind="primary" testID="reports-retry" label={t('common.tryAgain')} onPress={() => void list.retry()} />
+        </View>
+      </LoadState>,
     );
   } else if (st.status === 'offline') {
     push(
-      <View key="off" testID="reports-offline" accessibilityLiveRegion="polite">
-        <IconLine icon={CLOUD} style={[body, { color: c.onSurface, fontWeight: '700' }]}>{t('family.needsConnection')}</IconLine>
-        <Button kind="primary" testID="reports-retry" label={t('common.tryAgain')} onPress={() => void list.retry()} />
-      </View>,
+      <LoadState key="off" offline noticeAbove={!p.online} testID="reports-offline" retryTestID="reports-retry" onRetry={() => void list.retry()}>
+        <View testID="reports-offline" accessibilityLiveRegion="polite">
+          <IconLine icon={CLOUD} style={[body, { color: c.onSurface, fontWeight: '700' }]}>{t('family.needsConnection')}</IconLine>
+          <Button kind="primary" testID="reports-retry" label={t('common.tryAgain')} onPress={() => void list.retry()} />
+        </View>
+      </LoadState>,
     );
   } else {
     const cl = st.count;
     const countText = !cl ? '' : cl.kind === 'all' ? t('reports.countAll', { count: cl.total }) : cl.kind === 'one' ? t('reports.countOne', { year: yearWord(cl.from ?? '', undated), count: cl.older }) : t('reports.countRange', { from: yearWord(cl.from ?? '', undated), to: yearWord(cl.to ?? '', undated), count: cl.older });
-    if (st.years.length >= 2) push(<Button key="goyear" kind="outlined" testID="reports-go-year" label={t('reports.goToYear')} onPress={() => setSheet(true)} />);
+    if (!beside && st.years.length >= 2) push(<Button key="goyear" kind="outlined" testID="reports-go-year" label={t('reports.goToYear')} onPress={() => setSheet(true)} />);
     if (missing) push(missing); // never an empty child: the scroll view drops it, and the pinned headings are counted by position
     if (!(leftOut && cl?.kind === 'all')) push(<SpokenLine key="count" testID="reports-count">{countText}</SpokenLine>);
     for (const g of st.groups) {
@@ -211,18 +232,22 @@ export function ReportsContent(p: ReportsContentProps) {
     if (st.older === 'loading') push(<Text key="ol" testID="reports-older-loading" accessibilityLiveRegion="polite" style={[body, { color: c.onSurface }]}>{t('reports.olderLoading')}</Text>);
     if (st.older === 'error') {
       push(
-        <View key="oe" testID="reports-older-error" accessibilityRole="alert">
-          <Body>{t('common.loadFailed')}</Body>
-          <Button kind="primary" testID="reports-older-retry" label={t('common.tryAgain')} onPress={() => void list.retry()} />
-        </View>,
+        <LoadState key="oe" testID="reports-older-error" retryTestID="reports-older-retry" onRetry={() => void list.retry()}>
+          <View testID="reports-older-error" accessibilityRole="alert">
+            <Body>{t('common.loadFailed')}</Body>
+            <Button kind="primary" testID="reports-older-retry" label={t('common.tryAgain')} onPress={() => void list.retry()} />
+          </View>
+        </LoadState>,
       );
     }
     if (st.older === 'offline') {
       push(
-        <View key="oo" testID="reports-older-offline" accessibilityLiveRegion="polite">
-          <IconLine icon={CLOUD} style={[body, { color: c.onSurface, fontWeight: '700' }]}>{t('family.needsConnection')}</IconLine>
-          <Button kind="primary" testID="reports-older-retry" label={t('common.tryAgain')} onPress={() => void list.retry()} />
-        </View>,
+        <LoadState key="oo" offline noticeAbove={!p.online} testID="reports-older-offline" retryTestID="reports-older-retry" onRetry={() => void list.retry()}>
+          <View testID="reports-older-offline" accessibilityLiveRegion="polite">
+            <IconLine icon={CLOUD} style={[body, { color: c.onSurface, fontWeight: '700' }]}>{t('family.needsConnection')}</IconLine>
+            <Button kind="primary" testID="reports-older-retry" label={t('common.tryAgain')} onPress={() => void list.retry()} />
+          </View>
+        </LoadState>,
       );
     }
     if (st.hasMore && st.older === 'idle') push(<BigButton key="older" testID="reports-older" label={cl && cl.kind !== 'all' ? t('reports.showOlderCount', { count: cl.older }) : t('reports.showOlder')} onPress={() => void list.showOlder()} />);
@@ -253,8 +278,7 @@ export function ReportsTab(p: Omit<ReportsContentProps, 'frame' | 'lead' | 'role
   const [titleFocus, setTitleFocus] = useState(0);
   const lead: ReactNode[] = [
     <WhoseLoaded key="loaded" choice={p.choice} />,
-    <Title key="title" root testID="reports-title" focusKey={titleFocus}>{t('reports.title')}</Title>,
-    <PersonBar key="bar" choice={p.choice} tab="reports" everyone online={p.online} />,
+    <Title key="title" root named testID="reports-title" focusKey={titleFocus}>{t('reports.title')}</Title>,
   ];
-  return <ReportsContent {...p} frame="scroll" lead={lead} onMissingGone={() => setTitleFocus((n) => n + 1)} />;
+  return <ReportsContent {...p} frame="scroll" lead={lead} personBar onMissingGone={() => setTitleFocus((n) => n + 1)} />;
 }

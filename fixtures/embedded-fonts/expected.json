@@ -1,0 +1,6 @@
+{
+  "fixture_id": "embedded-fonts",
+  "synthetic": true,
+  "what": "A made-up lab report whose letters come from fonts inside the file (two TrueType subsets of Liberation Sans, SIL OFL 1.1), as in most PDFs of today. Printed to PDF by Chromium from a page of text. The other fixtures name the standard fonts only, so none of them shows when such letters are lost (STORY-014, STORY-133 AC22).",
+  "values": ["Haemoglobin", "Total Cholesterol", "Triglycerides", "Creatinine"]
+}

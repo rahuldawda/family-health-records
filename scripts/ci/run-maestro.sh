@@ -707,6 +707,7 @@ s5b7_checks() {
   run_flow "STORY-026-trend-chart" || failed="${failed} STORY-026"
   seed_b seed-trends
   run_flow "STORY-027-multi-marker" || failed="${failed} STORY-027"
+  run_flow "STORY-132-group-heading" || failed="${failed} STORY-132-group-heading" # the same family: both flows only read
   seed_b seed-trends-calm
   # 56 s on PR 171. On layout C the flow had three more look-ups and was about 108 s in, with the title, "More tests" and a list scroll of up to 60 s still to run, when 120 s killed it (job 159271130782)
   FLOW_TIMEOUT=240 run_flow "STORY-026-trend-chart-calm" || failed="${failed} STORY-026-calm"

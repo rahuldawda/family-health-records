@@ -17,7 +17,7 @@ export interface LookChart {
   limits: LookChartLimit[];
   years: { x: number; year: string }[];
 }
-export interface LookChartOptions { width: number; height: number; /** The height of the words, px or dp, at the person's text size. */ text: number; /** False for a chart without years (a small one). */ years?: boolean }
+export interface LookChartOptions { width: number; height: number; /** The height of the words, px or dp, at the person's text size. */ text: number; /** False for a chart without years. */ years?: boolean; /** A small one in a list: no years, no numbers at the limits, and the line over the same span of days as its neighbours. */ small?: { from: string; to: string } }
 
 const day = (d: string): number => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(d)!; return Date.UTC(+m[1]!, +m[2]! - 1, +m[3]!); };
 const r1 = (n: number): number => Math.round(n * 10) / 10;
@@ -30,8 +30,8 @@ const BESIDE = 6;
 /** `points`: one test's, oldest first (`Series.points`). Null when there is nothing to draw. */
 export function lookChart(points: readonly Point[], o: LookChartOptions): LookChart | null {
   if (points.length === 0 || !(o.width > 0) || !(o.height > 0)) return null;
-  const years = o.years !== false;
-  const plotBottom = o.height - (years ? o.text + 14 : 4);
+  const years = !o.small && o.years !== false;
+  const plotBottom = o.height - (years ? o.text + 14 : o.small ? 0 : 4);
   const steps: { from: number; low: number | null; high: number | null }[] = [];
   // results of one day stand on one line of the chart: with different ranges one of them would be on the wrong side of the other's
   const key = (p: Point): string => `${p.band?.low ?? ''}|${p.band?.high ?? ''}`;
@@ -44,7 +44,7 @@ export function lookChart(points: readonly Point[], o: LookChartOptions): LookCh
   }
   const newest = steps[steps.length - 1]!;
   const labels = [newest.low, newest.high].filter((n): n is number => n !== null).map((n) => grouped(String(n)));
-  const room = labels.length > 0 ? Math.ceil(Math.max(...labels.map((l) => l.length)) * o.text * DIGIT) + 12 : 0;
+  const room = o.small ? 0 : labels.length > 0 ? Math.ceil(Math.max(...labels.map((l) => l.length)) * o.text * DIGIT) + 12 : 0;
   const right = Math.max(SIDE * 2 + 1, o.width - room);
 
   const values = points.map((p) => p.value);
@@ -54,7 +54,7 @@ export function lookChart(points: readonly Point[], o: LookChartOptions): LookCh
   min -= spread * 0.12; max += spread * 0.14;
   const y = (v: number) => plotBottom - ((v - min) / (max - min)) * plotBottom;
 
-  const first = day(points[0]!.date); const last = day(points[points.length - 1]!.date);
+  const first = day(o.small?.from ?? points[0]!.date); const last = day(o.small?.to ?? points[points.length - 1]!.date);
   // one result, or several of one day, stand at the right, where the newest always is
   const x = (t: number) => (last === first ? right - SIDE : SIDE + ((t - first) / (last - first)) * (right - 2 * SIDE));
 

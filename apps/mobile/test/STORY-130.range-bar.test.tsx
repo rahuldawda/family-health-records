@@ -34,10 +34,16 @@ describe('STORY-130 the bar (Android)', () => {
     expect(all(home([card(), card({ code: 'HDL_C' })]), (e) => e.attrs['data-testid'] === 'summary-bar-note').map((e) => text(e))).toEqual([NOTE]);
     expect(byId(home([card({ status: 'no_range', high: null })]), 'summary-bar-note')).toBeNull();
   });
-  it('STORY-130 a report: the explanation once; a value that waits for a person has no bar', async () => {
+  it('STORY-130 a report: the explanation once, in Standard behind the "?" (STORY-132); a value that waits for a person has no bar', async () => {
     const { ReportValues } = await load<typeof import('../src/reports/ReportValues.tsx')>('../../src/reports/ReportValues.tsx');
     const v = { id: 'v1', name: 'LDL cholesterol', value: '162', unit: 'mg/dL', range: { kind: 'between', low: 50, high: 100, unit: 'mg/dL' }, state: 'high', unverified: false, waiting: false };
-    const html = render(<ReportValues status="ready" values={[v, { ...v, id: 'v2' }, { ...v, id: 'v3', waiting: true, state: null }] as unknown as ListedValue[]} date="14 Jun 2026" inTrash={false} onSee={() => {}} onRetry={() => {}} />);
+    const { LookSizes } = await load<typeof import('../src/regular-sizes.tsx')>('../../src/regular-sizes.tsx');
+    const page = <ReportValues status="ready" values={[v, { ...v, id: 'v2' }, { ...v, id: 'v3', waiting: true, state: null }] as unknown as ListedValue[]} date="14 Jun 2026" inTrash={false} onSee={() => {}} onRetry={() => {}} />;
+    const standard = render(page);
+    expect(byId(standard, 'report-values-bar-note')).toBeNull();
+    expect(all(standard, (e) => e.attrs['data-testid'] === 'report-bars-help')).toHaveLength(1);
+    expect([byId(standard, 'report-value-rangeline-v1') !== null, byId(standard, 'report-value-rangeline-v3')]).toEqual([true, null]);
+    const html = render(<LookSizes calm>{page}</LookSizes>);
     expect(all(html, (e) => e.attrs['data-testid'] === 'report-values-bar-note').map((e) => text(e))).toEqual([NOTE]);
     expect(byId(html, 'report-value-rangeline-v1')).not.toBeNull();
     expect(byId(html, 'report-value-rangeline-v3')).toBeNull();
