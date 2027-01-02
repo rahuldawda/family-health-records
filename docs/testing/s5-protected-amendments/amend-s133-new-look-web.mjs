@@ -12,7 +12,7 @@
 //   7. "Values to check" is one button: "6 values to check" in the top line of Standard, "Check 6 values" in Calm.
 //   8. One report in Standard: the facts of its head are in the top line and behind the three dots; the old head is asserted in Calm. On a laptop the paper stands beside the values, so the file is asked for when the report
 //      opens: one request and one "opened" in Activity for a visit, also without "See on report"; a download is a second one. "Correct" stands over the paper; on a phone both ways open under the row.
-//   9. Trends in Standard: no search and no list button; the page of one test is the list of its results with the dates as links. Points and the table of a chart are asserted in the chart of several tests and in Calm.
+//   9. Trends in Standard: "Find a test" is there, on a laptop at the end of the top line; no list button for one test; the page of one test is the list of its results with the dates as links. Points and the table of a chart are asserted in the chart of several tests and in Calm.
 //  10. "Emergency card" on Home opens the card of the person Home shows with one press (owner, 1 January 2027); the list of people is opened from Family, or in Calm.
 //  11. Settings in Standard is one page: colour, light or dark, size and layout are chosen there and apply at once, without Save.
 //  12. Family in Standard says the role of a person with a sign-in; a person without one has no word there. The chosen person stands beside the list.
@@ -26,7 +26,10 @@
 //      "Done" is words beside it. The old sentences, the outlined button and its kept room are asserted in Calm, unchanged. "25 values in Trends, unverified." is the new sentence of both looks.
 //  20. Leaving the check of a report with ticks: "1 ticked value is not saved." says what is lost (the same decision).
 //  21. Line 2 of a chart is green instead of brown, which was nearly the colour of High (design audit A3). Contrast and distance are checked as before.
-//  22. Every button on a laptop is 40 high, "Add a report" too (it was 36): one height for both apps, components.md section 13.
+//  22. STORY-027 AC-2: the names are no longer written at the ends of the lines, in Standard AND in Calm (team lead, 2 January 2027): a name stood beside the wrong line. Each name stands once in the list beside the chart, or
+//      right under it, with the colour and the pattern of its line.
+//  23. STORY-026 AC-6: in Standard the key explains only the marks that are in the chart; Calm keeps all six.
+//  24. Every button on a laptop is 40 high, "Add a report" too (it was 36): one height for both apps, components.md section 13.
 //
 //   node docs/testing/s5-protected-amendments/amend-s133-new-look-web.mjs --check [--root <dir>]
 //   node docs/testing/s5-protected-amendments/amend-s133-new-look-web.mjs [--root <dir>]
@@ -284,7 +287,13 @@ const BLOCKS: [string, string, string, string, string[][]][] = PLACES.flatMap(([
     near("test('STORY-026 a test with only signed results", "T(page, `trend-row-${idOf('only')}`)", "T(page, `trend-result-${idOf('only')}`)"),
     ["import { expect, test", "import { inCalm, toPoints } from './support/new-look.ts';\nimport { expect, test", 1],
   ]],
+  ['e2e/web/STORY-027-multi-marker.spec.ts', [
+    ["  // direct labels: each name is written inside the chart, at the end of its line\n  const inside = (await chart(page).evaluate((el) => el.textContent ?? '')).replace(/\\s+/g, ' ');\n  for (const re of Object.values(NAMES)) expect(inside).toMatch(re);\n", "  // each name stands once, in the list beside its line's colour and pattern (point 22)\n  const named = await Promise.all(entries.map((e) => textOf(e))); for (const re of Object.values(NAMES)) expect(named.filter((s) => re.test(s)), String(re)).toHaveLength(1);\n", 1],
+  ]],
   ['e2e/web/STORY-026-trend-chart.spec.ts', [
+    // only the marks that are in the chart are explained in Standard (point 23); all six in Calm
+    ["  // the key row has the six fixed words (contract section 2), and each explains a shape in words\n  const key = await textOf(T(page, 'trend-key-1'));\n  for (const s of ['Circle: in range', 'Triangle up: High', 'Triangle down: Low', 'Diamond: No range on report', 'Hollow: Unverified', 'Broken link: Source deleted']) expect(key, s).toContain(s);\n", "  // the key row explains in words each shape that is in the chart, and no other (STORY-133)\n  const key = await textOf(T(page, 'trend-key-1'));\n  for (const s of ['Circle: in range', 'Triangle up: High', 'Hollow: Unverified']) expect(key, s).toContain(s);\n  for (const s of ['Triangle down: Low', 'Diamond: No range on report', 'Broken link: Source deleted']) expect(key, s).not.toContain(s);\n", 1],
+    near("test('STORY-026 AC-8 Calm: presets as cards", "  const box = await chart(page).boundingBox();\n", "  const key = await textOf(T(page, 'trend-key-1')); // Calm has all six words (STORY-026 AC-6)\n  for (const s of ['Circle: in range', 'Triangle up: High', 'Triangle down: Low', 'Diamond: No range on report', 'Hollow: Unverified', 'Broken link: Source deleted']) expect(key, s).toContain(s);\n  const box = await chart(page).boundingBox();\n"),
     near("test('STORY-026 AC-8 whose chart it is", "toHaveText('For Olive Owner (you)');", "toHaveText('Olive Owner'); // beside the title (STORY-133)"),
     ['toHaveText(`For ${NAMES.other}`);', 'toHaveText(NAMES.other);', 1],
     ["await expectBox(T(page, id), 44, id);\n    for (const e of await legendEntries(page).all()) await expectBox(e, 44, 'legend entry');\n    const small", "await expectBox(T(page, id), least(v.width, 44), id);\n    for (const e of await legendEntries(page).all()) await expectBox(e, least(v.width, 44), 'legend entry');\n    const small", 1],
@@ -642,7 +651,7 @@ test('STORY-107 AC8 TR-2: the latest value`, 1],
   ['e2e/web/STORY-120-person-room.spec.ts', [
     ["    expect((await button.boundingBox())!.height).toBe(room.height);\n", "    if (look === 'calm') expect((await button.boundingBox())!.height).toBe(room.height); // in Standard the name is the title, and a long one takes a second line; the card beside it stays\n", 1],
   ]],
-  // ---- The shared parts (feat/look-shared): PageTop, Notice, line row, Button, SectionHeading. Point 22 above. ----
+  // ---- The shared parts (feat/look-shared): PageTop, Notice, line row, Button, SectionHeading. Point 24 above. ----
   ['e2e/web/STORY-128-laptop-sizes.spec.ts', [
     ['[data-testid=add-report]\')).toBe(36);', '[data-testid=add-report]\')).toBe(40);', 1],
     ['buttons 36 and 40', 'buttons 40', 1],
