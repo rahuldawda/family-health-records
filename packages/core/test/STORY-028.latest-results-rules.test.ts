@@ -9,7 +9,7 @@ import { config, val } from './helpers/summary-rows.ts';
 const opts = { keyMarkers: config.keyMarkers, caps: config.caps };
 const ldl = (id: string, text: string, date: string, o: Partial<ChartValue> = {}) => ({ ...val('LDL_C', text, date, { flag: null, ref_low: null, ref_high: 100, ref_range_text: '< 100' }), id, ...o });
 const hdl = (id: string, text: string, date: string, o: Partial<ChartValue> = {}) => ({ ...val('HDL_C', text, date, { flag: null, ref_low: 40, ref_high: null, ref_range_text: '> 40' }), id, ...o });
-const mchc = (id: string, text: string, date: string, o: Partial<ChartValue> = {}) => ({ ...val('MCHC', text, date, { unit: 'g/dL', flag: null, ref_low: 32, ref_high: 36, ref_range_text: '32 - 36' }), id, ...o });
+const mchc = (id: string, text: string, date: string, o: Partial<ChartValue> = {}) => ({ ...val('GLOBULIN', text, date, { unit: 'g/dL', flag: null, ref_low: 32, ref_high: 36, ref_range_text: '32 - 36' }), id, ...o });
 const noRange = { ref_low: null, ref_high: null, ref_range_text: null };
 const cards = (rows: ChartValue[]) => { const s = buildSummary(rows, opts); return { out: s.outAll.map((c) => `${c.code} ${c.valueText} ${c.date} ${c.status}`), latest: s.latestAll.map((c) => `${c.code} ${c.valueText} ${c.date} ${c.status}`) }; };
 

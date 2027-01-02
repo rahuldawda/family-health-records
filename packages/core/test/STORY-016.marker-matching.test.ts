@@ -154,7 +154,9 @@ describe('STORY-016 AC-5 every listed misspelling maps, nothing is guessed', () 
         if (vocabulary.has(key(probe))) continue;
         // the nearest names in the whole dictionary, by edit distance: unique marker only
         let best = 99; let near = new Set<string>();
-        for (const [k, cs] of vocabulary) { const d = editDistance(key(probe), k); if (d < best) { best = d; near = new Set(cs); } else if (d === best) cs.forEach((c) => near.add(c)); }
+        const p = key(probe);
+        // only a distance of 0 or 1 counts below, so a name two letters longer or shorter cannot matter (STORY-123: the dictionary is five times as large)
+        for (const [k, cs] of vocabulary) { if (Math.abs(k.length - p.length) > 1) continue; const d = editDistance(p, k); if (d < best) { best = d; near = new Set(cs); } else if (d === best) cs.forEach((c) => near.add(c)); }
         if (best <= 1 && near.size === 1 && near.has(e.code)) probes.push({ probe, code: e.code });
       }
     }

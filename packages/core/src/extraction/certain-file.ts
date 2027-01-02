@@ -26,10 +26,12 @@ import data from './suggest-data.json' with { type: 'json' };
 export type Uncertain = 'unread_page' | 'name' | 'person_like' | 'date' | 'trend';
 
 const MONTH = '(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*';
-const DATE = new RegExp(`(?<![\\d/.-])(?:\\d{1,2}[-/.]\\d{1,2}[-/.]\\d{2,4}|\\d{4}-\\d{2}-\\d{2}|\\d{1,2}(?:st|nd|rd|th)?[-\\s/]?${MONTH}\\.?[-\\s,/']*\\d{2,4}|${MONTH}\\.?\\s+\\d{1,2}(?:st|nd|rd|th)?,?\\s+\\d{4})(?![\\d/])`, 'gi');
+const DATE = new RegExp(`(?<![\\d/.-])(?:\\d{1,2}([-/.])\\d{1,2}\\1\\d{2,4}|\\d{1,2}[-/.]\\d{1,2}[-/.]\\d{4}|\\d{4}-\\d{2}-\\d{2}|\\d{1,2}(?:st|nd|rd|th)?[-\\s/]?${MONTH}\\.?[-\\s,/']*\\d{2,4}|${MONTH}\\.?\\s+\\d{1,2}(?:st|nd|rd|th)?,?\\s+\\d{4})(?![\\d/]|\\.\\d)`, 'gi');
 const BIRTH = /\b(?:dob|d\.o\.b|birth)\b/i;
+/** The day someone became a customer says nothing of the report. */
+const NOT_OF_THE_REPORT = /\b(?:customer|client|member) since\b[\s:.-]*$/i;
 // what a date is of: the label word nearest before it decides ("Sample Received" is a receipt, "Received by: x  Collected:" a collection)
-const DATE_KIND = /\b(?:(receiv|regist)|(report|approv|releas|authori[sz]|verified)|(print|generat)|(sampl|collect|drawn|specimen))\w*/gi;
+const DATE_KIND = /\b(?:(receiv|regist)|(report(?:ed|s)? generat|report|approv|releas|authori[sz]|verified)|(print|generat)|(sampl|collect|drawn|specimen))\w*/gi;
 const AGE = /(?<![\d.<>\u2264\u2265-])\b(\d{1,3})\s*(years?|yrs?|y|months?|mths?|days?)\b(?!\s*[-\u2013])/i;
 const AGE_LABEL = /\b(?:age|sex|gender)\b/i;
 const LABELLED_AGE = /\bage\b[^\d]{0,15}(\d{1,3})(?![\d-])/i;
@@ -75,15 +77,18 @@ const noDays = (): Days => ({ sampled: new Set(), received: new Set(), reported:
 const tidy = (raw: string): string => raw.replace(/\s+/g, ' ').trim();
 
 /** Adds the dates of a line to `days` by what each is of; false when one cannot be read. A date of birth is left out. */
-function readDays(line: string, days: Days): boolean {
+function readDays(line: string, days: Days, ownContext = false): boolean {
+  // the day a guideline or a method changed, in running text with no label of a report, dates no result (STORY-124)
+  const told = ownContext && (prose(line) || !line.includes(':')) && (line.match(/(?<![\p{L}])\p{Ll}{2,}/gu)?.length ?? 0) >= 3;
   let from = 0;
   for (const m of line.matchAll(DATE)) {
     const label = line.slice(from, m.index);
     from = m.index + m[0].length;
-    if (BIRTH.test(label)) continue;
+    if (BIRTH.test(label) || NOT_OF_THE_REPORT.test(label)) continue;
     const day = parseDate(m[0]);
     if (day === null) return false;
     const kind = [...label.matchAll(DATE_KIND)].at(-1);
+    if (told && kind === undefined) continue;
     const to = kind === undefined ? (BARE_DATE.test(label) ? days.reported : days.unlabelled) : kind[1] ? days.received : kind[2] ? days.reported : kind[3] ? days.printed : days.sampled;
     to.add(day);
   }
@@ -100,7 +105,11 @@ function theDay({ sampled, received, reported, printed, unlabelled }: Days): str
   return [...unlabelled].every((d) => known.includes(d)) ? (taken ?? [...lab][0]!) : null;
 }
 
-export function certainFile(pageTexts: readonly string[], unreadPages = 0): Uncertain | null {
+/** A product's or a package's name: no person is called so. */
+const PRODUCT = /\b(?:package|plan|profile|check-?up|panel|screening|basic|essential|advanced|premium|platinum|diamond|gold|silver|executive|comprehensive|full body)\b/i;
+/** `ownContext` (STORY-124): asked for results whose page prints its own patient and sample above its table, or which stand under a heading of their own test and sample. There an unknown line above a result
+ *  holds it already (parse.ts), so a line of capitalised words elsewhere ("Heavy Exercise") is not asked to be a person. Everything else is the same. */
+export function certainFile(pageTexts: readonly string[], unreadPages = 0, ownContext = false): Uncertain | null {
   if (unreadPages > 0) return 'unread_page';
   const names = namesThatHold([...pageTexts]);
   if (names.length !== 1) return 'name';
@@ -115,30 +124,42 @@ export function certainFile(pageTexts: readonly string[], unreadPages = 0): Unce
   if (child.size > 1) return 'name';
   // STORY-117 M-A: one name with two dates of birth or two patient numbers is two people
   const ages = new Set<string>(), sexes = new Set<string>(), births = new Set<string>(), ids = new Set<string>(), days = noDays();
+  // a line that heads most pages and has no number on it names the product, whatever it says of men or women
+  const pagesWith = new Map<string, number>();
+  for (const page of pageTexts) for (const l of new Set(page.split('\n').map(tidy))) pagesWith.set(l, (pagesWith.get(l) ?? 0) + 1);
+  const product = (line: string): boolean => !/\d/.test(line) && !AGE_LABEL.test(line) && !new RegExp(`(?<![\\p{L}])(?:${TITLES})(?![\\p{L}])`, 'iu').test(line) && PRODUCT.test(line);
   for (const page of pageTexts) {
+    let before: string[] = [];
     for (const raw of page.split('\n')) {
+      const under = before;
+      before = tokens(raw);
       const line = tidy(raw).replace(SPACED_DATE, '$1$2$3$2$4');
       if (line === '') continue;
       const words = tokens(line);
       for (const m of line.matchAll(DATE)) if (BIRTH.test(line.slice(Math.max(0, m.index - 20), m.index))) births.add(parseDate(m[0]) ?? m[0]);
       for (const m of line.matchAll(PATIENT_NUMBER)) ids.add(m[1]!.toLowerCase().replace(/[^a-z0-9]/g, ''));
       // dates first, so that their numbers are not read as ages or years
-      if (!readDays(line, days)) return 'date';
+      if (!readDays(line, days, ownContext)) return 'date';
       const rest = line.replace(DATE, ' ');
       if (prose(line)) continue;
       if (line.length <= 60 && TREND.test(line)) return 'trend';
       if (new Set(rest.match(/(?<![\d.,])(?:19|20)\d{2}(?![\d.,])/g)).size > 1 && /\p{L}{2}/u.test(rest)) return 'trend';
-      const age = AGE.exec(rest), sex = BAND.test(rest) ? null : SEX.exec(rest), labelled = AGE_LABEL.test(rest);
+      // "Age > 19 years" and a head of two columns, "Male  Female", are of a table of limits
+      const aged = rest.replace(/[<>\u2264\u2265]=?\s*\d+\s*(?:years?|yrs?|months?)\b/gi, ' ');
+      const both = /\bmale\b/i.test(aged) && /\bfemale\b/i.test(aged);
+      const age = AGE.exec(aged), sex = BAND.test(aged) || both || product(line) ? null : SEX.exec(aged), labelled = AGE_LABEL.test(aged);
+      // his age and sex on a line of their own, right under his name
+      const his = carriesName(under) && words.every((w) => /^(?:male|female|m|f|y|yr|yrs|years?)$/.test(w));
       if (line.length <= 60 || labelled) {
-        if ((age || sex) && !labelled && !carriesName(words)) return 'person_like';
-        const years = age ?? LABELLED_AGE.exec(rest);
+        if ((age || sex) && !labelled && !his && !carriesName(words)) return 'person_like';
+        const years = age ?? LABELLED_AGE.exec(aged);
         if (years) ages.add(`${years[1]} ${(years[2] ?? 'y')[0]!.toLowerCase()}`);
         if (sex) sexes.add((sex[1] ?? sex[2])![0]!.toLowerCase());
       }
       const patient = /\bpatient\b(?!['\u2019])\s*[:-]?\s*(\p{Lu}[\p{L}'.]*)/iu.exec(rest);
       if (patient && /^\p{Lu}/u.test(patient[1]!) && !AFTER_PATIENT.has(patient[1]!.toLowerCase().replace(/\.$/, '')) && !carriesName(words)) return 'person_like';
       const bare = rest.replace(/\([^)]*\)\s*$/, '').trim();
-      if (NAME_SHAPE.test(bare) && words.some((w) => w.length > 2) && !carriesName(words) && !words.some((w) => NOT_A_NAME.has(w)) && !isOrdinaryLine(line) && !isMethodLine(line) && !isPanelHeading(bare) && matchMarker(bare, { section: '', unit: null, reportNames: [] }).marker_code === null) return 'person_like';
+      if (!ownContext && NAME_SHAPE.test(bare) && words.some((w) => w.length > 2) && !carriesName(words) && !words.some((w) => NOT_A_NAME.has(w)) && !isOrdinaryLine(line) && !isMethodLine(line) && !isPanelHeading(bare) && matchMarker(bare, { section: '', unit: null, reportNames: [] }).marker_code === null) return 'person_like';
     }
   }
   if (ages.size > 1 || sexes.size > 1 || births.size > 1 || ids.size > 1) return 'person_like';
@@ -163,13 +184,13 @@ const PATIENT_ONLY = /^(?:patient name|name of (?:the )?patient|patient) ?[:-] ?
 export interface CertainPage { page: number; text: string; /** `raw_text` of each row on this page whose test the dictionary knows. */ rows: readonly string[]; /** The page has a picture, or it is not known: (b) cannot read what it says. */ pictures: boolean }
 
 /** The pages whose values may be accepted (the rules above). */
-export function certainPages(pages: readonly CertainPage[], unreadPages = 0): Set<number> {
+export function certainPages(pages: readonly CertainPage[], unreadPages = 0, ownContext = false): Set<number> {
   const texts = pages.map((p) => p.text);
-  if (certainFile(texts, unreadPages) !== null) return new Set();
+  if (certainFile(texts, unreadPages, ownContext) !== null) return new Set();
   const key = (name: string): string => tokens(name).sort().join(' ');
   const patient = key(namesThatHold(texts)[0]!);
   const linesOf = (text: string): string[] => text.split('\n').map(tidy).filter(Boolean);
-  const daysOf = (lines: readonly string[]): Days => { const d = noDays(); for (const l of lines) readDays(l.replace(SPACED_DATE, '$1$2$3$2$4'), d); return d; };
+  const daysOf = (lines: readonly string[]): Days => { const d = noDays(); for (const l of lines) readDays(l.replace(SPACED_DATE, '$1$2$3$2$4'), d, ownContext); return d; };
   const all = daysOf(texts.flatMap(linesOf));
   const day = theDay(all)!;
   const own = pages.filter((p) => {

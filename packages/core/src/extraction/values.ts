@@ -38,7 +38,8 @@ const linesText = (p: PositionedText): string => {
     let out = ''; let segment = ''; let end = 0;
     for (const i of l.items.sort((a, b) => a.x - b.x)) {
       const complete = /:\s*[^\s:-]/u.test(segment) || /^\s*(?:mr|mrs|ms|miss|master|baby|shri|smt|sri|shrimati|kumari|mx)\b.*\p{L}{2}/iu.test(segment);
-      const breaks = segment !== '' && (/\p{L}[^:]*:/u.test(i.text) || (complete && i.x - end > 3 * i.h));
+      // a cell that opens with the colon is the value of the label before it (": 03/Feb/2026 10:15")
+      const breaks = segment !== '' && (/\p{L}[^:]*:/u.test(i.text) || (complete && i.x - end > 3 * i.h)) && !/^\s*:/.test(i.text);
       out += out === '' ? i.text : `${breaks ? '\n' : ' '}${i.text}`;
       segment = breaks || segment === '' ? i.text : `${segment} ${i.text}`;
       end = i.x + i.w;
@@ -55,11 +56,14 @@ function heldByTheFile(values: ExtractedValue[], pages: PositionedText[], unread
   const texts = pages.map(linesText);
   // STORY-117: a sample named anywhere in the file that is not read as blood, serum or plasma (a line, or one of its cells)
   const said = [...texts.flatMap((t) => t.split('\n')), ...pages.flatMap((p) => p.items.map((i) => i.text))];
-  const all: FileHold | null = namesThatHold(texts).length > 1 ? 'two_people' : twoDatesOfOneKind(texts) ? 'two_dates' : namesAnotherSample(said) || namesAnotherMaterial(texts.flatMap((t) => t.split('\n'))) ? 'other_sample' : null;
+  const all: FileHold | null = namesThatHold(texts).length > 1 ? 'two_people' : twoDatesOfOneKind(texts, false) ? 'two_dates' : null;
   if (all) return values.map((v) => waits(v, all));
+  // a result whose own page or heading says blood, with no other sample named there, is not of the sample another page names (STORY-124); every other one may be
+  const another: FileHold | null = twoDatesOfOneKind(texts) ? 'two_dates' : namesAnotherSample(said) || namesAnotherMaterial(texts.flatMap((t) => t.split('\n'))) ? 'other_sample' : null;
   // whose and of which day, for the file and then for each page (certain-file.ts)
-  const certain = certainPages(pages.map((p, i) => ({ page: p.page, text: texts[i]!, rows: values.filter((v) => v.page === p.page && v.marker_code !== null).map((v) => v.raw_text), pictures: p.images === undefined || p.images.length > 0 })), unreadPages);
-  values = values.map((v) => (certain.has(v.page) ? v : waits(v, 'page_not_certain')));
+  const sheets = pages.map((p, i) => ({ page: p.page, text: texts[i]!, rows: values.filter((v) => v.page === p.page && v.marker_code !== null).map((v) => v.raw_text), pictures: p.images === undefined || p.images.length > 0 }));
+  const certain = certainPages(sheets, unreadPages), own = certainPages(sheets, unreadPages, true);
+  values = values.map((v) => (v.own_context === undefined && another ? waits(v, another) : (v.own_context !== undefined ? own : certain).has(v.page) ? v : waits(v, 'page_not_certain')));
   const seen = new Map<string, Set<string>>();
   for (const v of values) if (v.marker_code) (seen.get(v.marker_code) ?? seen.set(v.marker_code, new Set()).get(v.marker_code)!).add(`${v.value_normalised ?? v.value_original} ${v.unit_normalised ?? v.unit_original ?? ''}`);
   return values.map((v) => (v.marker_code && seen.get(v.marker_code)!.size > 1 ? waits(v, 'two_values') : v));
@@ -106,7 +110,7 @@ export function valueRows(values: readonly ExtractedValue[], doc: { documentId: 
       document_id: doc.documentId, profile_id: doc.profileId, page_no: v.page, bbox: v.bbox.map(inUnit), raw_text: text(v.raw_text).slice(0, 1000), marker_code: v.marker_code, value_original: text(v.value_original), unit_original: text(v.unit_original),
       value_normalised: finite(v.value_normalised), unit_normalised: text(v.unit_normalised), ref_range_text: text(v.ref_range_text), ref_low: finite(v.ref_low), ref_high: finite(v.ref_high), flag: v.flag,
       confidence: inUnit(v.confidence), origin: 'parser', verification_status: v.verification_status, taken_on: doc.takenOn,
-      printed_name: whole(v.raw_name), printed_heading: whole(v.panel), wait_reason: waitReasonOf(v), printed_sample: v.printed_sample ?? null,
+      printed_name: whole(v.raw_name), printed_heading: whole(v.unknown_heading ?? v.panel), wait_reason: waitReasonOf(v), printed_sample: v.printed_sample ?? null,
     });
   }
   return { rows, leftOut };

@@ -133,7 +133,7 @@ Two samples in one place, and "other fluid", are unclear.
 
 **What it does.**
 - **The name that is suggested has the sample in it**, for every sample but blood: "Calcium, urine" (`ownTestFields`). The person can change it.
-- **Kept apart also when the name is left as printed**: the sample is part of the trend, and is shown in the trend's name. The name wins over the stored code when it says a sample itself, so "Urinary calcium", "Calcium, urine" and "Calcium" under a urine heading are one trend.
+- **Kept apart also when the name is left as printed**: the sample is part of the trend, and is shown in the trend's name. The name wins over the stored code when it says a sample itself, so "Urinary calcium", "Calcium, urine" and "Calcium" under a urine heading are one trend. A name that says blood is the name without it: "Calcium, serum", "Calcium, plasma", "Calcium, blood", "Serum calcium" and "Calcium" are one trend ("blood", "serum" or "plasma" behind the last comma, and "serum" as the first or last word; "Whole blood", "Occult blood" and "Plasma cells" stay names. Clinical, 2 Jan 2027).
 - **Unclear joins nothing.** Such a value is a trend of its own until its name says the sample. The screen asks for it (`askSample`).
 - **Blood, none and null count as one.** Most papers print no sample for blood, so a stricter rule would cut ordinary trends in two. The cost: a urine value saved from a row that was read before this release counts as blood unless the name says urine; the screen asks for those too (null).
 - A value typed by hand takes the sample of the rows the app read on the same page: two samples there, or none read there in a report that has another sample than blood, is unclear.

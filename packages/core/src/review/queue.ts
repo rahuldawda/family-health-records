@@ -2,6 +2,7 @@
 // and not in Trash; newest report first (report date, then upload time, then id; undated last); inside a report page by page, then top to bottom and left to right.
 // "Skip for now" moves a value to the end of this visit's queue and is never stored.
 import { entryOf } from '../extraction/units.ts';
+import { printedNameOf } from './own-test.ts';
 import type { ReviewDoc, ReviewValue } from './types.ts';
 
 export interface ReportRow { documentId: string; date: string | null; total: number; checked: number; waiting: number }
@@ -17,7 +18,7 @@ export function needsForm(v: ReviewValue): boolean {
 /** A row the app could not read: no number, or no name at all. A name that was read and is not in the list is a new test, not an unreadable row (STORY-127). */
 export function isUnreadable(v: ReviewValue): boolean {
   if (!needsForm(v)) return false;
-  return (v.valueOriginal ?? '').trim() === '' || (v.printedName ?? v.ownTestName ?? '').trim() === '';
+  return (v.valueOriginal ?? '').trim() === '' || ((v.ownTestName ?? '').trim() || printedNameOf(v)) === '';
 }
 
 const cmpDocs = (a: ReviewDoc, b: ReviewDoc): number => {

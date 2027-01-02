@@ -53,6 +53,8 @@ canonical unit to another of the marker's units, rounded up. The window is then 
 fit both. NON_HDL_C borrows total cholesterol's high and EAG fasting glucose's. Markers: CHOL_TOTAL, TG, HDL_C, LDL_C, VLDL_C,
 NON_HDL_C, HGB, BILI_DIRECT, AST, ALT, ALP, PROTEIN_TOTAL, ALBUMIN, GLOBULIN, MCHC, GGT, CREAT, UREA, URIC_ACID, TSH, T3_TOTAL,
 GLU_FASTING, GLU_PP, GLU_RANDOM, EAG.
+Added by STORY-123 (1 Jan 2027), built the same way from the marker's own high: MONO_ABS, EOS_ABS, BASO_ABS, IG_ABS, RETIC_ABS, TRANSFERRIN, CRP,
+APO_B, CERULOPLASMIN, B2M, TESTO_TOTAL, C3, C4.
 
 A correct range outside a window is held, which is safe but shows no status: for example AST `0 - 31` (window from 33.34 U/L),
 urea `< 30` (from 33.34), an after-meal glucose `< 200` (the window ends below 200).

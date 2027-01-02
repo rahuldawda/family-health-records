@@ -16,6 +16,7 @@
     "clear": "Read clearly",
     "rowsOf": "Rows {{from}} to {{to}}",
     "rowOf": "Row {{n}}",
+    "underHeading": "Printed above: {{heading}}",
     "onPaper": "On the paper",
     "appRead": "What the app read",
     "areSame": "Are they the same?",
@@ -40,7 +41,7 @@
       "heading": "Check which heading this is under.",
       "all": "Check every part of this row."
     },
-    "askSample": "Serum or urine? If your paper says, add it to the name.",
+    "askSample": "Blood or urine? If your paper says, add it to the name.",
     "groupLook_one": "Look at the row first",
     "groupLook_other": "Look at all {{count}} rows first",
     "groupAll_one": "It is the same: tick it",

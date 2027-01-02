@@ -40,8 +40,8 @@ export async function savedResult(c: Case) {
   return { ...p.preview, removedPages: o.removedPages, keptPages: o.pageCount, values: o.values };
 }
 
-/** One row the app is sure of and one that waits and that no chart can draw: an unknown test, a bound ("<0.5") or no unit (design contract S5-A12 rule 8). */
-export const UNDRAWABLE = { 'an unknown test': ['Zyxin Level', '4.5', 'mg/dL', '1.0 - 5.0'], 'no number': ['C-Reactive Protein', '<0.5', 'mg/L', '0 - 5'], 'no unit': ['Hemoglobin', '13.2', '', '13.0 - 17.0'] } as const;
+/** One row the app is sure of and one that waits and that no chart can draw: an unknown test, a result in words or no unit (design contract S5-A12 rule 8). */
+export const UNDRAWABLE = { 'an unknown test': ['Zyxin Level', '4.5', 'mg/dL', '1.0 - 5.0'], 'no number': ['C-Reactive Protein', 'Trace', 'mg/L', '0 - 5'], 'no unit': ['Hemoglobin', '13.2', '', '13.0 - 17.0'] } as const;
 export const withUndrawable = (kind: keyof typeof UNDRAWABLE) => { const [name, value, unit, range] = UNDRAWABLE[kind]; return pageOf([cells('Total Cholesterol', '212', 'mg/dL', '< 200', 'H'), cells(name, value, unit, range)]); };
 /** Would the chart draw this stored row once a person has confirmed it? Asked of `buildSeries` itself. */
 export const drawnOnceChecked = (r: ValueRow): boolean => buildSeries([{ ...r, id: 'v', ref_range_text: r.ref_range_text, verification_status: 'confirmed', source_deleted: false } as unknown as ChartRow]).length === 1;

@@ -123,7 +123,13 @@ describe('STORY-127 the button under a group of clearly read rows', () => {
   it('STORY-127 some are ticked already: the others', () => { expect(at({ ticked: new Set(['v1']) })).toEqual({ k: 'tick', ids: ['v2', 'v3'], others: true }); });
   it('STORY-127 all ticked: a press takes back the plain ticks, not a row that was filled in', () => { expect(at({ ticked: new Set(ids), forms: new Map([['v1', { kind: 'notResult' }]]) })).toEqual({ k: 'ticked', n: 3, undo: ['v2', 'v3'] }); });
   it('STORY-127 a group of one has no button', () => { expect(groupButton(['v1'], { ticked: new Set(), forms: new Map(), gone: new Set(), picture: () => 'ready', seen: () => true })).toBeNull(); expect(at({ gone: new Set(['v1', 'v2']) })).toBeNull(); });
-  it('STORY-127 groups follow the order of the rows', () => { expect(inGroups([1, 2, 3, 4, 5], 2)).toEqual([[1, 2], [3, 4], [5]]); expect(inGroups([], 8)).toEqual([]); });
+  it('STORY-127 groups follow the order of the rows', () => {
+    const r = (id: string, heading?: string, pageNo = 1) => ({ value: val(id, { pageNo }), ...(heading ? { heading } : {}) });
+    const ids = (rows: ReturnType<typeof r>[], size: number) => inGroups(rows, size).map((g) => g.map((x) => x.value.id));
+    expect(ids(['v1', 'v2', 'v3', 'v4', 'v5'].map((x) => r(x)), 2)).toEqual([['v1', 'v2'], ['v3', 'v4'], ['v5']]); expect(inGroups([], 8)).toEqual([]);
+    // a heading the app does not know stands above its own rows only, and a group never holds rows of two headings or two pages
+    expect(ids([r('v1'), r('v2', 'Wellness Panel'), r('v3', 'Wellness Panel'), r('v4', 'Zyxin Study'), r('v5', 'Zyxin Study', 2)], 8)).toEqual([['v1'], ['v2', 'v3'], ['v4'], ['v5']]);
+  });
 });
 
 /** A white page with black blocks where the type would be. */

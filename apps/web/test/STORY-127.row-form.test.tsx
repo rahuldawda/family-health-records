@@ -28,7 +28,7 @@ describe('STORY-127 a row whose test is not in the list', () => {
   });
   it('STORY-127 the sample is asked for under the name when the paper does not say it', () => {
     expect(draw(val())).not.toContain('unreadable-sample');
-    for (const printedSample of ['unclear', null]) expect(draw(val({ printedSample }))).toMatch(/data-testid="unreadable-sample">Serum or urine\?/);
+    for (const printedSample of ['unclear', null]) expect(draw(val({ printedSample }))).toMatch(/data-testid="unreadable-sample">Blood or urine\?/);
   });
   it('STORY-127 with no number it asks for the number; with nothing read it says so', () => {
     expect(draw(val({ valueOriginal: null }))).toContain('>What is the number?</h1>');
@@ -52,7 +52,7 @@ describe('STORY-127 a unit the paper does not print', () => {
 });
 
 describe('STORY-127 the name on the paper stands where the name of a listed test would', () => {
-  it.each([[{}, 'MAGNESIUM, urine'], [{ ownTestName: 'Magnesium' }, 'Magnesium, urine'], [{ markerCode: 'HGB' }, 'Hemoglobin'], [{ printedName: null }, 'MAGNESIUM 2.1 mg/dL 1.8 - 2.6']])('STORY-127 %o is %s', (o, name) => {
+  it.each([[{}, 'MAGNESIUM, urine'], [{ ownTestName: 'Magnesium' }, 'Magnesium, urine'], [{ markerCode: 'HGB' }, 'Hemoglobin'], [{ printedName: null }, 'MAGNESIUM, urine'], [{ printedName: null, valueOriginal: null }, 'MAGNESIUM 2.1 mg/dL 1.8 - 2.6']])('STORY-127 %o is %s', (o, name) => {
     expect(testName(val(o))).toBe(name); expect(testOf(val(o) as unknown as Parameters<typeof testOf>[0])).toBe(name);
   });
 });

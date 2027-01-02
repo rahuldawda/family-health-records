@@ -27,7 +27,9 @@ Tests: core = `packages/core/test/STORY-127.*.test.ts`; web = `apps/web/test/STO
 - Narrow window or enlarged text: one column, nothing runs out sideways. The save bar ends the page when it would cover more than a fifth of the window.
 - A value from before the reasons were stored: "Check every part of this row."
 - It cannot be read whether a page is digital: the page counts as a scan, so more rows get a tick of their own.
-- The paper does not say whether a new test is of blood or of urine: the row and its form ask for it ("Serum or urine? If your paper says, add it to the name."), until the name says it.
+- The paper does not say whether a new test is of blood or of urine: the row and its form ask for it ("Blood or urine? If your paper says, add it to the name."), until the name says it.
+- The heading above a row is not known to the app (`heading_unknown`): on a digital page such rows are groups of their own, with the printed heading above ("Printed above: ..."), because its words may say that the results are old or somebody else's. Without its words, or on a scan, each row is in doubt.
+- A row stored before names were kept: its name is taken from its printed line. It is called unreadable only when no name or no number was read.
 - No positions of rows known: no ticks on the page of the paper, and the line says to find the row.
 
 ## Out of scope

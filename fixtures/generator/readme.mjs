@@ -118,8 +118,8 @@ Rules the validator enforces:
   \`values\`, \`summary_with_values\` or \`graph\` (a graph page with a value table under it).
 - \`expected_removed_pages\` is a subset of the \`must_keep: false\` pages. A \`must_keep: false\` page that
   is not listed (the disclaimer page in fx03) may be removed but does not have to be.
-- Rows printed in a report but outside the dictionary v0 (colour, specific gravity, ketones in fx12)
-  are intentionally absent from \`values\`; a parser should leave them unmapped.
+- Colour and appearance in fx12 are results in words: they are intentionally absent from \`values\`, and a
+  parser may leave them out. Specific gravity, ketones and epithelial cells are expected since STORY-123.
 - "*" markers are resolved to H or L from the value and range. \`flag\` is null when nothing is printed
   and the value is inside its range.
 - The summary pages that hold values (fx14 p2, fx15, fx16) list values that appear nowhere else in

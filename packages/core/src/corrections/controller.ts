@@ -43,7 +43,7 @@ export interface CorrectionState {
   focusSeq: number;
 }
 
-/** `saveOwnTest` may be missing in a stand-in; the form of an own test then says "could not save". */
+/** `saveOwnTest` may be missing in a test double; the form of an own test then says "could not save". */
 export interface CorrectionDeps { api: Omit<CorrectionsApi, 'saveOwnTest'> & Partial<Pick<CorrectionsApi, 'saveOwnTest'>>; token: () => Promise<string | null> }
 
 const EMPTY: CorrectionFields = { markerCode: null, value: '', unit: null };

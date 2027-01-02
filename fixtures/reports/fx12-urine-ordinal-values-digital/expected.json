@@ -1,7 +1,7 @@
 {
   "fixture_id": "fx12-urine-ordinal-values-digital",
   "synthetic": true,
-  "description": "Urine routine with ordinal values (Nil, Trace), a count range (2-4) and rows for tests outside dictionary v0 (colour, specific gravity) that carry no expected value.",
+  "description": "Urine routine with ordinal values (Nil, Trace), a count range (2-4) and rows with a result in words (colour, appearance) that carry no expected value.",
   "layout_tags": [
     "ordinal-values",
     "single-column-table",
@@ -40,6 +40,19 @@
       "panel": "Chemical Examination"
     },
     {
+      "marker_code": "URINE_SG",
+      "raw_name": "Specific Gravity",
+      "value_text": "1.015",
+      "value": 1.015,
+      "unit": "",
+      "ref_range_text": "1.005 - 1.030",
+      "ref_low": 1.005,
+      "ref_high": 1.03,
+      "flag": null,
+      "page": 1,
+      "panel": "Chemical Examination"
+    },
+    {
       "marker_code": "URINE_PROTEIN",
       "raw_name": "Protein",
       "value_text": "Trace",
@@ -66,9 +79,35 @@
       "panel": "Chemical Examination"
     },
     {
+      "marker_code": "URINE_KETONE",
+      "raw_name": "Ketones",
+      "value_text": "Nil",
+      "value": null,
+      "unit": "",
+      "ref_range_text": "Nil",
+      "ref_low": null,
+      "ref_high": null,
+      "flag": null,
+      "page": 1,
+      "panel": "Chemical Examination"
+    },
+    {
       "marker_code": "URINE_PUS_CELLS",
       "raw_name": "Pus Cells",
       "value_text": "2-4",
+      "value": null,
+      "unit": "/HPF",
+      "ref_range_text": "0-5",
+      "ref_low": 0,
+      "ref_high": 5,
+      "flag": null,
+      "page": 1,
+      "panel": "Microscopic Examination"
+    },
+    {
+      "marker_code": "URINE_EPITHELIAL",
+      "raw_name": "Epithelial Cells",
+      "value_text": "1-2",
       "value": null,
       "unit": "/HPF",
       "ref_range_text": "0-5",
