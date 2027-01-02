@@ -48,6 +48,13 @@ describe('STORY-132 small points of the audit', () => {
     await draw(<Button kind="primary" testID="b" label="Save" onPress={no} />); expect(flat(el('b').props.style).paddingVertical).toBe(8);
     await draw(<Button kind="primary" testID="b" label="Save" onPress={no} />, true); expect(flat(el('b').props.style).paddingVertical).toBeUndefined();
   });
+  it('STORY-132 a button that is switched off keeps its size, at every text size and as wide as its words, so nothing below it moves', async () => {
+    const box = async (e: React.ReactElement) => { await draw(e); const s = flat(el('b').props.style); const line = Number(s.borderWidth ?? 0); return [Number(s.paddingVertical ?? 0) + line, Number(s.paddingHorizontal) + line, s.minHeight]; };
+    for (const o of [{ kind: 'outlined' }, { kind: 'outlined', tight: true }, { kind: 'outlined', danger: true }, { kind: 'primary' }, { kind: 'primary', danger: true }, { kind: 'primary', google: true }, { kind: 'text' }, { kind: 'text', flush: true }] as const) {
+      const button = (disabled: boolean) => <Button {...o} testID="b" label="Try again" disabled={disabled} onPress={no} />;
+      expect(await box(button(true)), JSON.stringify(o)).toEqual(await box(button(false)));
+    }
+  });
   it('STORY-132 STORY-025 a report says its lab and what is out of range on one line', async () => {
     await draw(<ReportRow r={{ id: 'r', type: 'lab_report', documentDate: '2026-12-12', lab: 'Sample Path Labs', profileId: 'p', counts: { read: 9, checked: 9, waiting: 0, out: 6, outHigh: 4, outLow: 2, notDrawn: 0 }, handwritten: false } as never} person={null} showPerson={false} canCheck onOpen={no} />);
     expect(words(parent('reports-row-lab-r').children)).toBe('Sample Path Labs , 6 out of range'); expect(flat(parent('reports-row-lab-r').props.style)).toMatchObject({ flexDirection: 'row', flexWrap: 'wrap' });
