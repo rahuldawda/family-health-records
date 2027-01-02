@@ -59,10 +59,17 @@ export function rangeParts(card: Pick<SummaryCard, 'low' | 'high' | 'rangeText' 
   return card.rangeText ? { kind: 'words', text: card.rangeText } : null;
 }
 
+/** The digits in pairs from the right: "12345" as "1,23,45". */
+function inPairs(digits: string): string {
+  let out = digits.slice(-2);
+  for (let i = digits.length - 2; i > 0; i -= 2) out = `${digits.slice(Math.max(0, i - 2), i)},${out}`;
+  return out;
+}
+
 /** "245000" as "2,45,000", to be read; a text that is not a plain number (a sign, words, commas already) stays as it is. Never for a number that is computed with or stored. */
 export function grouped(text: string): string {
   const m = /^(-?)(\d{4,})(\.\d+)?$/.exec(text.trim());
   if (!m) return text;
   const int = m[2]!;
-  return `${m[1]}${int.slice(0, -3).replace(/\B(?=(\d\d)+$)/g, ',')},${int.slice(-3)}${m[3] ?? ''}`;
+  return `${m[1]}${inPairs(int.slice(0, -3))},${int.slice(-3)}${m[3] ?? ''}`;
 }
