@@ -1,17 +1,19 @@
-import { useEffect, useRef, type ComponentRef, type Ref } from 'react';
+import { useEffect, useRef, useState, type ComponentRef, type Ref } from 'react';
 import { AccessibilityInfo, Modal, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { Text } from '../text.tsx';
 import { useTranslation } from 'react-i18next';
 import { goneDismissMs, type ChoicePerson } from '@fhr/core';
-import { space, size, typeCalmClose, typeLook } from '@fhr/ui';
+import { icon, space, size, typeCalmClose, typeLook } from '@fhr/ui';
 import { initialsOf } from '../initials.ts';
-import { Avatar, Group, NavRow, useColors } from '../kit.tsx';
+import { Group, NavRow, useColors } from '../kit.tsx';
 import { Icon } from '../Icon.tsx';
 import { useLook, useSide } from '../look.ts';
 import { useTitleCap } from '../title-cap.ts';
 import { RoomyText } from '../text-scale.tsx';
 import { usePersonButtonHeight } from './button-height.ts';
 import { asText, useRegular, useRadius } from '../regular-sizes.tsx';
+import { LoadState } from '../LoadState.tsx';
+import { PersonRow } from '../rows.tsx';
 
 export interface PersonSheetProps {
   /** Exactly what the server listed, own person first. The sheet never adds or removes a row; a child waiting and a withdrawn adult are listed but cannot be chosen. */
@@ -42,17 +44,6 @@ function Row(r: { testID: string; selected: boolean; disabled: boolean; onPress:
   const radius = useRadius();
   const c = useColors();
   const reg = useRegular();
-  const look = useLook();
-  if (look) return (
-    <Pressable
-      testID={r.testID} accessibilityRole="button" accessibilityLabel={r.label} accessibilityState={{ selected: r.selected, disabled: r.disabled }} onPress={r.onPress}
-      style={{ minHeight: 64, flexDirection: 'row', alignItems: 'center', paddingVertical: space[2] }}
-    >
-      <Avatar name="" mark={r.mark} />
-      <View style={{ flex: 1 }}>{r.children}</View>
-      {r.selected ? <Icon name="check" /> : null}
-    </Pressable>
-  );
   return (
     <Pressable
       testID={r.testID} accessibilityRole="button" accessibilityLabel={r.label} accessibilityState={{ selected: r.selected, disabled: r.disabled }}
@@ -69,9 +60,6 @@ function Row(r: { testID: string; selected: boolean; disabled: boolean; onPress:
 function Selected({ id }: { id: string }) {
   const { t } = useTranslation();
   const body = useBody();
-  const look = useLook();
-  const c = useColors();
-  if (look) return <Text testID={`whose-selected-${id}`} style={{ ...asText(typeLook.quiet), color: c.ink2 }}>{t('person.selected')}</Text>;
   return <Text testID={`whose-selected-${id}`} style={[body, { fontWeight: '700' }]}><Text style={{ marginRight: space[1] }}>{t('common.iconTick')}</Text>{t('person.selected')}</Text>;
 }
 
@@ -90,6 +78,8 @@ export function PersonSheet(p: PersonSheetProps) {
   const reg = useRegular();
   const look = useLook();
   const side = useSide();
+  const everyoneLabel = [t('person.everyone'), off(p.everyone === true) ? t('family.needsConnection') : ''].filter(Boolean).join('. ');
+  const onEveryone = () => { if (off(p.everyone === true)) return; if (p.everyone) p.onClose(); else p.onPickEveryone?.(); };
   const title = look ? { ...reg.type.title } : reg.close.title;
   return (
     <Modal transparent animationType="slide" visible onRequestClose={p.onClose}>
@@ -97,47 +87,64 @@ export function PersonSheet(p: PersonSheetProps) {
         <View testID="whose-sheet" accessibilityViewIsModal accessibilityLabel={t('person.sheet.title')} style={{ backgroundColor: look ? c.surfaceContainer : c.surface, padding: space[4], paddingHorizontal: look ? side : space[4], borderTopLeftRadius: look ? radius.surface : radius.lg, borderTopRightRadius: look ? radius.surface : radius.lg, maxHeight: '90%' }}>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end' }}>
             <RoomyText points={title.size * 4.5} accessibilityRole="header" testID="whose-title" style={[body, { ...asText(title), fontWeight: '700' }]}>{t('person.sheet.title')}</RoomyText>
-            <Pressable testID="whose-close" accessibilityRole="button" accessibilityLabel={t('person.sheet.close')} onPress={p.onClose} style={{ minHeight: size.target, minWidth: size.target, justifyContent: 'center', paddingHorizontal: space[3] }}>
+            <Pressable testID="whose-close" accessibilityRole="button" accessibilityLabel={t('person.sheet.close')} onPress={p.onClose} style={{ minHeight: size.target, minWidth: size.target, justifyContent: 'center', ...(look ? { paddingLeft: space[3], alignItems: 'flex-end' } : { paddingHorizontal: space[3] }) }}>
               <Text style={[body, { color: c.primary }]}>{t('person.sheet.close')}</Text>
             </Pressable>
           </View>
           {status === 'loading' ? <Text testID="whose-loading" accessibilityLiveRegion="polite" style={body}>{t('person.loading')}</Text> : null}
           {status === 'error' ? (
+            <LoadState testID="whose-error" retryTestID="whose-retry" onRetry={p.onRetry}>
             <View testID="whose-error" accessibilityRole="alert" accessibilityLiveRegion="polite">
               <Text style={body}>{t('person.loadFailed')}</Text>
               <Pressable testID="whose-retry" accessibilityRole="button" accessibilityLabel={t('common.tryAgain')} onPress={p.onRetry} style={{ minHeight: reg.row, justifyContent: 'center', alignItems: 'center', borderRadius: 999, backgroundColor: c.accent, marginTop: space[3] }}>
                 <Text style={[body, { color: c.onAccent }]}>{t('common.tryAgain')}</Text>
               </Pressable>
             </View>
+            </LoadState>
           ) : null}
           {status === 'ready' ? (
             <ScrollView keyboardShouldPersistTaps="handled" testID="whose-list" accessibilityRole="list">
               {p.showEveryone ? (
+                look ? (
+                  <PersonRow
+                    testID="whose-row-everyone" name={t('person.everyone')} mark={STAR} selected={p.everyone === true} selectedTestID="whose-selected-everyone" off={off(p.everyone === true)} label={everyoneLabel} onPress={onEveryone}
+                    lines={off(p.everyone === true) ? [{ text: t('family.needsConnection'), testID: 'whose-offline-reason-everyone' }] : []}
+                  />
+                ) : (
                 <View style={{ borderBottomWidth: 2, borderBottomColor: c.outline, paddingBottom: space[1], marginBottom: space[1] }}>
                   <Row
                     testID="whose-row-everyone" selected={p.everyone === true} disabled={off(p.everyone === true)} mark={STAR}
-                    label={[t('person.everyone'), off(p.everyone === true) ? t('family.needsConnection') : ''].filter(Boolean).join('. ')}
-                    onPress={() => { if (off(p.everyone === true)) return; if (p.everyone) p.onClose(); else p.onPickEveryone?.(); }}
+                    label={everyoneLabel}
+                    onPress={onEveryone}
                   >
                     <Text style={[body, { fontWeight: '700' }]}>{t('person.everyone')}</Text>
                     {off(p.everyone === true) ? <Text testID="whose-offline-reason-everyone" style={note}>{t('family.needsConnection')}</Text> : null}
                     {p.everyone ? <Selected id="everyone" /> : null}
                   </Row>
                 </View>
+                )
               ) : null}
-              <Group>
+              <Group tight>
               {p.people.map((x) => {
                 const selected = !p.everyone && x.id === p.selectedId;
                 const blocked = x.waiting === true || x.withdrawn === true;
                 const offline = off(selected);
                 const disabled = blocked || offline;
+                const label = [x.isYou ? `${x.name} ${you}` : x.name, age(x.age), x.waiting ? t('family.list.waiting') : '', x.withdrawn ? t('family.withdraw.chip') : '', offline && !blocked ? t('family.needsConnection') : '', selected ? t('person.selected') : ''].filter(Boolean).join(', ');
+                const press = () => { if (selected) p.onClose(); else if (!disabled) p.onPick(x.id); };
+                if (look) return (
+                  <PersonRow
+                    key={x.id} testID={`whose-row-${x.id}`} name={x.name} you={x.isYou ? you : undefined} selected={selected} selectedTestID={`whose-selected-${x.id}`} off={disabled} label={label} onPress={press}
+                    lines={[{ text: age(x.age) }, ...(x.waiting ? [{ text: t('family.list.waiting'), testID: `whose-waiting-${x.id}` }] : []), ...(x.withdrawn ? [{ text: t('family.withdraw.chip'), testID: `whose-withdrawn-${x.id}` }] : []), ...(offline && !blocked ? [{ text: t('family.needsConnection'), testID: `whose-offline-reason-${x.id}` }] : [])]}
+                  />
+                );
                 return (
                   <Row
                     key={x.id} testID={`whose-row-${x.id}`} selected={selected} disabled={disabled} mark={initialsOf(x.name)}
-                    label={[x.isYou ? `${x.name} ${you}` : x.name, age(x.age), x.waiting ? t('family.list.waiting') : '', x.withdrawn ? t('family.withdraw.chip') : '', offline && !blocked ? t('family.needsConnection') : '', selected ? t('person.selected') : ''].filter(Boolean).join(', ')}
-                    onPress={() => { if (selected) p.onClose(); else if (!disabled) p.onPick(x.id); }}
+                    label={label}
+                    onPress={press}
                   >
-                    <Text style={body}><Text style={{ fontWeight: look ? '400' : '700' }}>{x.name}</Text>{x.isYou ? ` ${you}` : ''}<Text style={note}>{` ${age(x.age)}`}</Text></Text>
+                    <Text style={body}><Text style={{ fontWeight: '700' }}>{x.name}</Text>{x.isYou ? ` ${you}` : ''}<Text style={note}>{` ${age(x.age)}`}</Text></Text>
                     {x.waiting ? <Text testID={`whose-waiting-${x.id}`} style={note}>{t('family.list.waiting')}</Text> : null}
                     {x.withdrawn ? <Text testID={`whose-withdrawn-${x.id}`} style={note}>{t('family.withdraw.chip')}</Text> : null}
                     {offline && !blocked ? <Text testID={`whose-offline-reason-${x.id}`} style={note}>{t('family.needsConnection')}</Text> : null}
@@ -185,12 +192,16 @@ export function WhoseButton({ name, isYou, everyone, expanded, onOpen, calm, anc
   const look = useLook() && !calm;
   const cap = useTitleCap(...useBigTitle());
   const titleHeight = useTitleRoom();
+  const { fontScale } = useWindowDimensions();
+  const [wraps, setWraps] = useState(false);
+  // a name of more than one line: the arrow stands beside its first line
+  const besideLineOne = title && wraps ? { alignSelf: 'flex-start', marginTop: (cap.style.lineHeight * Math.min(fontScale, cap.maxFontSizeMultiplier) - icon.small * Math.min(Math.max(fontScale, 1), 1.6)) / 2 } as const : null;
   if (look) return (
-    <Pressable ref={anchor} testID="whose-button" accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ expanded: expanded }} onPress={onOpen} style={{ minHeight: title ? titleHeight : size.target, flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
+    <Pressable ref={anchor} testID="whose-button" accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ expanded: expanded }} onPress={onOpen} style={{ minHeight: title ? titleHeight : size.target, flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: title ? space[1] : space[2] }}>
       {title
-        ? <Text testID="home-title" accessibilityRole="header" maxFontSizeMultiplier={cap.maxFontSizeMultiplier} style={{ ...cap.style, color: c.ink, flexShrink: 1 }}>{everyone ? t('person.everyone') : name}</Text>
+        ? <Text testID="home-title" onTextLayout={(e) => setWraps(e.nativeEvent.lines.length > 1)} accessibilityRole="header" maxFontSizeMultiplier={cap.maxFontSizeMultiplier} style={{ ...cap.style, color: c.ink, flexShrink: 1 }}>{everyone ? t('person.everyone') : name}</Text>
         : <Text style={{ ...asText(reg.type.body), color: c.ink2, flexShrink: 1 }}>{everyone ? t('person.everyone') : name}</Text>}
-      <Icon name="down" small={!title} color={c.ink3} />
+      <View style={besideLineOne}><Icon name="down" small color={c.ink3} /></View>
     </Pressable>
   );
   return (

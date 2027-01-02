@@ -39,7 +39,9 @@
       "range": "Check the range.",
       "fit": "The number and the unit do not seem to fit. Check both.",
       "heading": "Check which heading this is under.",
-      "all": "Check every part of this row."
+      "all": "Check every part of this row.",
+      "headings": "Check which heading these are under.",
+      "allRows": "Check every part of these rows."
     },
     "askSample": "Blood or urine? If your paper says, add it to the name.",
     "groupLook_one": "Look at the row first",
@@ -83,7 +85,7 @@
       "title": "Is a value missing?",
       "look": "Look for a row on your paper that is not in this list.",
       "add": "Add a missing value",
-      "ticks": "Rows with a green tick are in the app already. Find the row without one, and type it in.",
+      "ticks": "Rows with a tick are in the app already. Find the row without one, and type it in.",
       "noTicks": "Find the row on your paper, and type it in.",
       "notInList": "Not in the list. We keep it with this name.",
       "saved": "Saved.",

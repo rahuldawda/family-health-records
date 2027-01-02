@@ -93,7 +93,8 @@ describe('STORY-122 AC5 "Check before saving"', () => {
 });
 
 describe('STORY-122 AC6 "Saved"', () => {
-  const saved = (values: Record<string, unknown>, personName: string | undefined = 'Asha') => screenText(<UploadSaved result={{ ...upload, values: { state: 'saved', count: 3, toCheck: 3, unreadPages: 0, unreadRows: 0, dated: true, ...values } } as never} personName={personName} onDone={noop} />);
+  // the sentences are Calm's; Standard says only how many there are to check (STORY-132.fewer-words.test.tsx)
+  const saved = (values: Record<string, unknown>, personName: string | undefined = 'Asha') => screenText(<UploadSaved look="calm" result={{ ...upload, values: { state: 'saved', count: 3, toCheck: 3, unreadPages: 0, unreadRows: 0, dated: true, ...values } } as never} personName={personName} onDone={noop} />);
   it('STORY-122 AC6 the title says whose reports; with no name it says "Saved"', () => {
     expect(saved({})).toContain("Saved to Asha's reports");
     const s = saved({}, '');
@@ -153,7 +154,8 @@ describe('STORY-122 AC7 "Values to check" says its number once, in the title', (
 describe('STORY-122 AC6 "Check it" for one value, "Check them" for more', () => {
   const both = (words: (count: number) => string) => { expect(words(1)).toBe('Check it'); expect(words(2)).toBe('Check them'); };
   it('STORY-122 AC6 "Saved"', () => {
-    both((count) => text(byId(render(<UploadSaved result={{ ...upload, values: { state: 'saved', count, toCheck: count, unreadPages: 0, unreadRows: 0, dated: true } } as never} personName="Asha" onDone={noop} onCheck={noop} />), 'upload-check-values')));
+    both((count) => text(byId(render(<UploadSaved look="calm" result={{ ...upload, values: { state: 'saved', count, toCheck: count, unreadPages: 0, unreadRows: 0, dated: true } } as never} personName="Asha" onDone={noop} onCheck={noop} />), 'upload-check-values')));
+    expect([1, 2].map((count) => text(byId(render(<UploadSaved result={{ ...upload, values: { state: 'saved', count, toCheck: count, unreadPages: 0, unreadRows: 0, dated: true } } as never} personName="Asha" onDone={noop} onCheck={noop} />), 'upload-check-values')))).toEqual(['Check 1 value', 'Check 2 values']);
   });
   it('STORY-122 AC6 STORY-132 "Values to check" on Home: one row that says how many and leads there', () => {
     const state = { status: 'ready', people: [{ id: 'p', name: 'Asha', isYou: true }] };
@@ -163,19 +165,21 @@ describe('STORY-122 AC6 "Check it" for one value, "Check them" for more', () => 
     expect([words(1), words(2)]).toEqual(['1 value to check', '2 values to check']);
     clearReviewAccess();
   });
-  it('STORY-122 AC6 the waiting panels on Home and in Trends', () => {
-    both((count) => text(byId(render(<SummaryRegion view={{ kind: 'waiting', count } as never} waiting={{ canConfirm: true, onCheck: noop }} />), 'summary-waiting-check')));
-    both((count) => text(byId(render(<TrendsTab calm={false} series={[]} query="" onQuery={noop} onOpenTest={noop} onOpenPreset={noop} onMore={noop} emptyKind="read" waiting={{ count, canConfirm: true, onCheck: noop } as never} />), 'trends-waiting-check')));
+  it('STORY-122 AC6 STORY-132 what waits on Home and in Trends: one line that says how many and leads there; in Calm the panels with their button', () => {
+    const counts = (words: (count: number) => string) => expect([words(1), words(2)]).toEqual(['1 value to check', '2 values to check']);
+    counts((count) => text(byId(render(<SummaryRegion view={{ kind: 'waiting', count } as never} waiting={{ canConfirm: true, onCheck: noop }} />), 'summary-waiting-check')));
+    counts((count) => text(byId(render(<TrendsTab calm={false} series={[]} query="" onQuery={noop} onOpenTest={noop} onOpenPreset={noop} onMore={noop} emptyKind="read" waiting={{ count, canConfirm: true, onCheck: noop } as never} />), 'trends-waiting-check')));
+    both((count) => text(byId(render(<SummaryRegion look="calm" view={{ kind: 'waiting', count } as never} waiting={{ canConfirm: true, onCheck: noop }} />), 'summary-waiting-check')));
+    both((count) => text(byId(render(<TrendsTab calm series={[]} query="" onQuery={noop} onOpenTest={noop} onOpenPreset={noop} onMore={noop} emptyKind="read" waiting={{ count, canConfirm: true, onCheck: noop } as never} />), 'trends-waiting-check')));
   });
 });
 
-describe('STORY-122 AC6 TalkBack: the two "Change" buttons on "Check before saving"', () => {
-  it('STORY-122 AC6 each button shows "Change" and is named by what it changes', () => {
+describe('STORY-122 AC6 STORY-132 TalkBack: the two rows on "Check before saving"', () => {
+  it('STORY-122 AC6 each row says what stands there, and then that a press changes it', () => {
     const html = render(<UploadReview person="Asha" result={upload} online saving={false} failed={false} onSave={noop} onCancel={noop} suggestions={{ type: 'lab_report', date: '2026-03-14', lab: '', doctor: '', namedId: null } as never} people={[{ id: 'a', name: 'Asha' }, { id: 'b', name: 'Bina' }]} personId="a" onlyId={null} today="2027-01-01" />);
-    for (const [id, name] of [['upload-person-change', 'Change person'], ['upload-type-change', 'Change type']] as const) {
-      expect(text(byId(html, id)), id).toBe('Change');
-      expect(byId(html, id)?.attrs['aria-label'], id).toBe(name);
-      expect(byId(html, id)?.attrs['aria-description'], id).toBeUndefined();
+    for (const [id, says, name] of [['upload-person-change', 'For Asha', 'Change person'], ['upload-type-change', 'Type, Lab report, Suggested', 'Change type']] as const) {
+      expect(byId(html, id)?.attrs['aria-label'], id).toBe(says);
+      expect(byId(html, id)?.attrs['aria-description'], id).toBe(name);
     }
   });
 });

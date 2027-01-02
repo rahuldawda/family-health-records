@@ -3,22 +3,33 @@ import { useTranslation } from 'react-i18next';
 import { TRENDS_FOREIGN_ROW_CODE, choosablePeople, createTrends, log, showPersonButton, type FamilyApi, type PersonChoiceController, type PointInfo, type PresetKey, trendsEmptyKind } from '@fhr/core';
 import { DisclaimerFooter } from '../DisclaimerFooter.tsx';
 import { PageTitle } from '../Heading.tsx';
+import { Disclaimer } from '../look/Disclaimer.tsx';
+import { LoadFailed } from '../look/Notice.tsx';
+import { PageTop } from '../look/PageTop.tsx';
 import { PersonBar, PersonLoadState } from '../person/PersonBar.tsx';
 import { useOptionalPersonChoice } from '../person/usePersonChoice.ts';
 import { chartApi, documentApi } from '../chart-api.ts';
 import { SeeOnReport } from '../reports/SeeOnReport.tsx';
 import { mayAnswer, openValuesToCheck, useReviewAccess } from '../review/access.ts';
+import { LoadingRows } from '../look/LoadingRows.tsx';
+import { FindTest, LaptopTrends } from './LaptopTrends.tsx';
 import { reviewApi } from '../review/api.ts';
 import { TestList, TrendsTab, type WaitingInfo } from './TrendsTab.tsx';
 import { correctionsApi } from '../corrections/api.ts';
 import { TrendScreen, type TrendPlan } from './TrendScreen.tsx';
 import { useWidth } from './useSize.ts';
+import { correctLabelOf } from './correct-label.ts';
+import { usePointWords } from './words.ts';
 import { clearTrendEntry, peekTrendEntry } from '../summary/trend-entry.ts';
 import { scrollToPageTop } from '../page-top.ts';
 import './trends.css';
 
 export interface TrendsPageProps {
   look: 'standard' | 'calm';
+  /** Standard on a laptop (STORY-133): every test at once, and one test with its results beside the chart. */
+  laptop?: boolean;
+  /** On a phone "Find a test" stands over the first group, not in the top line. */
+  phone?: boolean;
   choice?: PersonChoiceController;
   token: () => Promise<string | null>;
   online: boolean;
@@ -117,6 +128,10 @@ export function TrendsPage(p: TrendsPageProps) {
   const [query, setQuery] = useState('');
   // "See on report" (S5-B10): the page view lies over the chart; a host that brings its own way (`onSee`) keeps it.
   const reportApi = p.reportApi ?? p.family;
+  // "Correct" on the page that lies over a test (STORY-133): that page closes first, then the sheet of the value opens, so the two never lie on each other
+  const sheetRef = useRef<((valueId: string, from: string) => void) | null>(null);
+  const correctNext = useRef<string | null>(null);
+  const words = usePointWords();
   const [seen, setSeen] = useState<{ of: string; point: PointInfo } | null>(null);
   // only over the chart of the person whose paper it is: the person can change without a press
   const seeing = seen && seen.of === personId ? seen.point : null;
@@ -173,47 +188,56 @@ export function TrendsPage(p: TrendsPageProps) {
   }, [nav, data, listStatus]);
 
   const header = !calm && p.choice ? <header className="home-bar trends-bar"><PersonBar choice={p.choice} tab="trends" online={p.online} /></header> : null;
-  const wrap = (content: ReactNode) => (calm
+  const wrap = (content: ReactNode) => (p.laptop ? <main ref={sizeRef}>{content}</main> : calm
     ? <section className="calm-content trends" ref={sizeRef}>{p.notices}{content}</section>
     : <>{header}<main className="page trends" ref={sizeRef}>{content}</main></>);
 
+  // over a list only: with nothing in it there is nothing to find
+  const find = p.laptop && !p.phone && data && data.series.length > 0 && listStatus === 'ready' ? <FindTest query={query} onQuery={setQuery} phone={false} /> : undefined;
+  const top = p.laptop ? <PageTop actions={find} heading={<PageTitle testId="trends-title" className="look-top__title look-top__title--large">{t('trends.title')}</PageTitle>}>{p.choice ? <PersonBar choice={p.choice} tab="trends" online={p.online} part="button" place="beside" /> : null}</PageTop> : null;
+  const notices = p.laptop && p.choice ? <PersonBar choice={p.choice} tab="trends" online={p.online} part="notices" /> : null;
+  if (p.laptop && p.choice && pc?.status === 'error') return wrap(<>{top}<div className="look-page"><PersonLoadState choice={p.choice} online={p.online} /></div></>);
   if (p.choice && pc?.status === 'error') {
     return wrap(<><PageTitle testId="trends-title">{t('trends.title')}</PageTitle><PersonLoadState choice={p.choice} online={p.online} /></>);
   }
   if (nav.k === 'trend' && data) {
     return wrap(<>
       <TrendScreen
-        key={nav.plan.kind === 'test' ? nav.plan.code : nav.plan.key} plan={nav.plan} series={data.series} rows={data.rows} personId={data.personId} person={person} calm={calm}
+        key={nav.plan.kind === 'test' ? nav.plan.code : nav.plan.key} plan={nav.plan} laptop={p.laptop} series={data.series} rows={data.rows} personId={data.personId} person={person} calm={calm}
+        {...(p.laptop && p.choice && person ? { personButton: <PersonBar choice={p.choice} tab="trends" online={p.online} part="button" place="beside" nameId="trend-person" />, notices: <PersonBar choice={p.choice} tab="trends" online={p.online} part="notices" /> } : {})}
         online={p.online} wide={wide} onBack={back}
-        personName={me?.name ?? ''} correct={mayCorrect ? { token: getToken } : undefined} loadCorrected={loadCorrected} loadTyped={loadTyped} onChanged={() => store.refresh()} reread={data.reread} read={async (markers) => { const tk = await getToken(); return tk ? chartApi.chartValues(tk, data.personId, markers) : { ok: false as const, status: 401, code: 'forbidden' as const, messageKey: 'chart.forbidden' }; }} loadDocs={async (ids) => { const tk = await getToken(); const r = tk ? await documentApi.documentInfo(tk, ids) : null; return r && r.ok ? r.docs : []; }} onSee={onSee}
+        personName={me?.name ?? ''} correct={mayCorrect ? { token: getToken } : undefined} loadCorrected={loadCorrected} loadTyped={loadTyped} onChanged={() => store.refresh()} reread={data.reread} read={async (markers) => { const tk = await getToken(); return tk ? chartApi.chartValues(tk, data.personId, markers) : { ok: false as const, status: 401, code: 'forbidden' as const, messageKey: 'chart.forbidden' }; }} loadDocs={async (ids) => { const tk = await getToken(); const r = tk ? await documentApi.documentInfo(tk, ids) : null; return r && r.ok ? r.docs : []; }} onSee={onSee} sheetRef={sheetRef}
         onOpenOwn={(code) => { const own: Nav = { k: 'trend', plan: { kind: 'test', code }, from: nav.from }; stack.current[stack.current.length - 1] = own; history.replaceState({ fhrTrends: stack.current.length - 1 }, ''); opened.current = true; setNav(own); }}
       />
-      {seeing && reportApi && seeing.documentId ? <SeeOnReport documentId={seeing.documentId} pageNo={seeing.pageNo ?? 1} valueId={seeing.id} api={reportApi} token={getToken} online={p.online} look={calm ? 'calm' : 'standard'} onClose={() => setSeen(null)} /> : null}
+      {seeing && reportApi && seeing.documentId ? <SeeOnReport documentId={seeing.documentId} pageNo={seeing.pageNo ?? 1} valueId={seeing.id} api={reportApi} token={getToken} online={p.online} look={calm ? 'calm' : 'standard'} onClose={() => { setSeen(null); const next = correctNext.current; correctNext.current = null; if (next) sheetRef.current?.(next, `[data-testid="trend-row-see-${CSS.escape(next)}"]`); }}
+        {...(p.laptop && mayCorrect ? { correct: { label: correctLabelOf(t, words, seeing), onPress: () => { correctNext.current = seeing.id; history.back(); } } } : {})} /> : null}
     </>);
   }
   const list = (() => {
-    if (listStatus === 'loading' || countsPending) return <p role="status" data-testid="trends-loading">{t('trends.loading')}</p>;
+    if (listStatus === 'loading' || countsPending) return <><p role="status" data-testid="trends-loading">{t('trends.loading')}</p>{calm ? null : <LoadingRows list />}</>;
     if (listStatus === 'error' || listStatus === 'offline') {
       return (
-        <div>
-          <p data-testid={listStatus === 'offline' ? 'trends-offline' : 'trends-error'} role={listStatus === 'offline' ? undefined : 'alert'}>{listStatus === 'offline' ? t('trends.offline') : t('common.loadFailed')}</p>
-          <button type="button" className="btn btn-primary" data-testid="trends-retry" onClick={retry}>{t('common.tryAgain')}</button>
-        </div>
+        <LoadFailed
+          offline={listStatus === 'offline'} words={listStatus === 'offline' ? t('trends.offline') : undefined} live={listStatus === 'offline' ? null : 'alert'} wordsTestId={listStatus === 'offline' ? 'trends-offline' : 'trends-error'}
+          retryTestId="trends-retry" onRetry={retry} calm="filled"
+        />
       );
     }
     if (!data) return null;
+    if (p.laptop && data.series.length > 0) return <>{p.phone ? <FindTest query={query} onQuery={setQuery} phone /> : null}<LaptopTrends series={data.series} rows={data.rows} query={query} waiting={p.waiting?.count ?? mine?.waiting ?? 0} onOpenTest={(code) => go({ k: 'trend', plan: { kind: 'test', code }, from: `trends-row-${code}` })} onOpenPreset={(key) => go({ k: 'trend', plan: { kind: 'preset', key }, from: `trends-preset-${key}` })} /></>;
     if (nav.k === 'all') return <TestList series={data.series} rows={data.rows} query="" calm onOpenTest={(code) => go({ k: 'trend', plan: { kind: 'test', code }, from: `trends-row-${code}` })} />;
     return (
       <TrendsTab
-        calm={calm} series={data.series} rows={data.rows} query={query} onQuery={setQuery} waiting={p.waiting ?? (mine && mine.waiting > 0 ? { count: mine.waiting, by: null, canConfirm: role !== 'loading' && role !== null && mayAnswer(mine.personId), onCheck: () => openValuesToCheck(mine.personId) } : undefined)} emptyKind={p.emptyKind ?? (trendsEmptyKind(data.rows, mine?.reports ?? 0))} addReport={p.addReport}
+        calm={calm} series={data.series} rows={data.rows} query={query} onQuery={setQuery} waiting={p.waiting ?? (mine && mine.waiting > 0 ? { count: mine.waiting, by: null, canConfirm: role !== 'loading' && role !== null && mayAnswer(mine.personId), onCheck: () => openValuesToCheck(mine.personId) } : undefined)} emptyKind={p.emptyKind ?? (trendsEmptyKind(data.rows, mine?.reports ?? 0))} addReport={p.addReport} canAdd={role !== 'loading' && role !== null && role !== 'viewer'}
         onOpenTest={(code) => go({ k: 'trend', plan: { kind: 'test', code }, from: `trends-row-${code}` })} onOpenPreset={(key: PresetKey) => go({ k: 'trend', plan: { kind: 'preset', key }, from: `trends-preset-${key}` })} onMore={() => go({ k: 'all', from: 'trends-more' })}
       />
     );
   })();
   const allView = nav.k === 'all' && calm;
+  if (p.laptop) return wrap(<>{top}<div className="look-page">{notices}{list}<Disclaimer /></div></>);
   return wrap(
     <>
-      {allView ? <button type="button" className="btn btn-outlined btn-back" data-testid="trends-back" onClick={back}>{t('common.back')}</button> : null}
+      {allView ? <button type="button" className="btn btn-text btn-back" data-testid="trends-back" onClick={back}>{t('common.back')}</button> : null}
       <PageTitle key={allView ? 'all' : 'tab'} testId={allView ? 'trends-all-title' : 'trends-title'}>{allView ? t('trends.more') : t('trends.title')}</PageTitle>
       {list}
       {data && !(nav.k === 'trend') ? <DisclaimerFooter mode={calm ? 'calm' : 'standard'} /> : null}

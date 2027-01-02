@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { LoadFailed, Notice } from './look/Notice.tsx';
 import type { WithdrawalDates } from '@fhr/core';
 import { indiaDate, indiaDateTime } from './indiaDate.ts';
 import { keepEscape, stayOpen } from './stay-open.ts';
@@ -95,14 +96,11 @@ export function WithdrawConsentDialog(p: WithdrawConsentDialogProps) {
           <p>{t('family.withdraw.deleteBy', { name: p.name, date: indiaDate(d.deleteBy), backup: indiaDate(d.backupsGoneBy) })}</p>
         </>
       ) : p.state === 'error' ? (
-        <div role="alert" data-testid="withdraw-loadfailed">
-          <p className="banner banner-error">{t('common.loadFailed')}</p>
-          <button type="button" className="btn btn-outlined" data-testid="withdraw-retry" onClick={() => p.onRetry?.()}>{t('common.tryAgain')}</button>
-        </div>
+        <LoadFailed testId="withdraw-loadfailed" retryTestId="withdraw-retry" onRetry={() => p.onRetry?.()} />
       ) : <p role="status">{t('common.loading')}</p>}
       {p.hasOpenInvite ? <p>{t('family.withdraw.invite', { name: p.name })}</p> : null}
     </div>
-    {p.state === 'error' && d ? <p className="banner banner-error" role="alert" data-testid="withdraw-banner">{t('family.nothingChanged')}</p> : null}
+    {p.state === 'error' && d ? <Notice kind="failed" live="alert" testId="withdraw-banner">{t('family.nothingChanged')}</Notice> : null}
     {p.note ? <p data-testid="held-undo-update">{p.note}</p> : null}
     {!online ? <p id={reasonId} className="note" data-testid="withdraw-offline-reason">{t('family.needsConnection')}</p> : null}
     <div className="dialog-actions">

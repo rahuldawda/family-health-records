@@ -10,6 +10,8 @@ export interface StripCut {
   letter: number;
   /** The inked parts from left to right, measured from the band's left edge, with a little white around each. They never cut a letter. */
   pieces: { x: number; w: number }[];
+  /** The part of the band that has type in it, with a little white above and below, measured from the band's top: a stored box can be taller than its line of print. Nothing printed is left out. */
+  line: { y: number; h: number };
 }
 const DARK = 150;
 const dark = (p: Pixels, x: number, y: number): boolean => {
@@ -56,7 +58,11 @@ export function stripOf(p: Pixels, row: Box): StripCut | null {
   }
   const pad = Math.max(2, Math.round(gap / 3));
   const pieces = runs.map((r) => { const a = Math.max(x, r.from - pad); return { x: a - x, w: Math.min(x + w, r.to + 1 + pad) - a }; });
-  return { x, y, w, h, letter, pieces: pieces.length > 0 ? pieces : [{ x: 0, w }] };
+  let first = top; while (first < bottom && !line(first)) first++;
+  let last = bottom - 1; while (last > first && !line(last)) last--;
+  const air = Math.max(2, Math.round(letter * 0.2));
+  const from = first < bottom ? Math.max(0, first - air - y) : 0; const to = first < bottom ? Math.min(h, last + 1 + air - y) : h;
+  return { x, y, w, h, letter, pieces: pieces.length > 0 ? pieces : [{ x: 0, w }], line: { y: from, h: to - from } };
 }
 /** The line of type straight above a row (its heading), no further than `reach` letters away; null when there is none there. `floor`: nothing above this height belongs to it (the row before). */
 export function lineAbove(p: Pixels, row: StripCut, floor: number, reach = 4): StripCut | null {

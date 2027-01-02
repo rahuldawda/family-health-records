@@ -281,7 +281,7 @@ export function UploadHost(p: UploadHostProps) {
   }
   if (phase.k === 'working') {
     return (
-      <UploadFrame look={p.look} footer={<Button kind="text" testID="upload-cancel" label={t('upload.cancel')} onPress={close} />}>
+      <UploadFrame onBack={close} look={p.look} footer={<Button kind="text" testID="upload-cancel" label={t('upload.cancel')} onPress={close} />}>
         <Title focus testID="upload-working-title">{t('upload.chooseTitle')}</Title>
         <Body testID="upload-progress" live>{step === 'checking' ? t('upload.repeat.step') : t('upload.working')}</Body>
       </UploadFrame>

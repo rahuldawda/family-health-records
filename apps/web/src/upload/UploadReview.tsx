@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Notice } from '../look/Notice.tsx';
 import { formatDate } from '@fhr/i18n';
 import { PageTitle } from '../Heading.tsx';
 import { sizePair, type SizeText } from './sizes.ts';
+import { PageTop } from '../look/PageTop.tsx';
+import { FilePaper } from './FilePaper.tsx';
 import { ReportDate } from './ReportDate.tsx';
 import { CalmDateSheet, PeopleSheet, TypeRows, TypeSheet, useTypeWord } from './ReviewSheets.tsx';
 import { stay, take } from './press.ts';
@@ -12,6 +15,8 @@ import type { UploadPerson } from './UploadPerson.tsx';
 
 export interface UploadResult { kind: 'made_smaller' | 'same_size' | 'not_optimised' | 'photo'; beforeBytes: number; afterBytes: number; keptPages: number; removedPages: number; /** S5-A12: set once saved. */ values?: ValuesOutcome; /** S5-A12: lab values were read from the file. */ hasValues?: boolean; /** False when no text was read (a photo, a scanned PDF). Missing is read as true. */ hasText?: boolean }
 export interface UploadReviewProps {
+  /** On a laptop (STORY-133) the fields stand in one column with the file beside them. */
+  laptop?: boolean | undefined; paper?: Uint8Array | null;
   person: string; result: UploadResult; online: boolean; saving: boolean; failed: boolean;
   /** The save got no answer: it may be saved. Stays set while it is asked about again. */
   unsure?: boolean; /** S5-A12: why, when the plain sentence is not the right thing to say. */ failure?: 'limit'; look?: 'standard' | 'calm'; onSave: (values?: ReviewValues) => void; onCancel: () => void;
@@ -197,9 +202,8 @@ export function UploadReview(p: UploadReviewProps) {
     </div>
   );
 
-  return (
-    <main className="page upload-page">
-      <PageTitle testId="upload-review-title">{t('upload.readyTitle')}</PageTitle>
+  const whole = (
+    <>
       {personRow}
       {form && !calm ? (
         <>
@@ -241,8 +245,8 @@ export function UploadReview(p: UploadReviewProps) {
       {!form ? lines : null}
       <RepeatWarning view={view} failed={checkFailed && p.checking !== true} checking={p.checking === true && !p.unsure} who={who} saving={p.saving} pressed={pressed} blocked={reason !== null || p.checking === true || !p.online} describedBy={[!p.online ? 'upload-offline-reason' : null, reason !== null ? 'upload-save-reason' : null].filter(Boolean).join(' ') || undefined} look={p.look} onSkip={() => p.onSkip?.()} onSaveAnyway={clickAnyway} />
       <div role="status" aria-live="polite" className="visually-hidden">{(said !== '' && repeatNote) || (form && announce && bannerOpen(form) ? t('upload.nameMismatch', { named: personName(form.namedId!), chosen: who }) : '')}</div>
-      {p.failed ? <p className="banner banner-error" role="alert" data-testid="upload-save-failed">{p.failure === 'limit' ? t('upload.saveLimit') : t('upload.saveFailed')}</p> : null}
-      {unsureShown ? <p id="upload-save-unsure" className="banner" role="status" data-testid="upload-save-unsure">{t('upload.saveUnsure')}</p> : null}
+      {p.failed ? <Notice kind="failed" live="alert" testId="upload-save-failed">{p.failure === 'limit' ? t('upload.saveLimit') : t('upload.saveFailed')}</Notice> : null}
+      {unsureShown ? <Notice live="status" id="upload-save-unsure" testId="upload-save-unsure">{t('upload.saveUnsure')}</Notice> : null}
       {/* not with the sentence above: choosing the file again could then make a second copy */}
       {!p.online && !p.unsure ? <p id="upload-offline-reason" className="note" data-testid="upload-offline-reason">{t('upload.offlineSave')}</p> : null}
       {reasonText ? <p id="upload-save-reason" className="note" data-testid="upload-save-reason">{reasonText}</p> : null}
@@ -260,7 +264,17 @@ export function UploadReview(p: UploadReviewProps) {
       {form && sheet?.k === 'type' ? <TypeSheet types={types} chosen={form.typeKey} onClose={() => setSheet(null)} onPick={(k) => { update(withType(form, k)); askContent(withType(form, k)); setSheet(null); }} /> : null}
       {form && sheet?.k === 'people' ? <PeopleSheet people={people} onlyId={p.onlyId ?? null} current={form.personId} returnTo={sheet.from} skipReturn={() => skipReturn.current} onClose={() => { skipReturn.current = false; setSheet(null); }} onPick={pickPerson} /> : null}
       {form && sheet?.k === 'date' ? <CalmDateSheet from={sheet.from} value={form.date} today={today} onClose={() => setSheet(null)} onDone={(d) => { update(withDate(form, d)); askContent(withDate(form, d)); setSheet(null); }} /> : null}
-    </main>
+    </>
+  );
+  if (!p.laptop) return <main className="page upload-page"><PageTitle testId="upload-review-title">{t('upload.readyTitle')}</PageTitle>{whole}</main>;
+  return (
+    <>
+      <PageTop heading={<PageTitle testId="upload-review-title" className="look-top__title">{t('upload.readyTitle')}</PageTitle>} />
+      <main className="look-page look-check">
+        <div className="upload-page look-check__fields">{whole}</div>
+        {p.paper ? <div className="look-check__paper"><FilePaper bytes={p.paper} pages={p.result.kind === 'photo' ? 1 : p.result.keptPages} /></div> : null}
+      </main>
+    </>
   );
 }
 

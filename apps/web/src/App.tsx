@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { LoadFailed } from './look/Notice.tsx';
 import {
   CONSENT_VERSIONS, accountEmailFromToken, accountIdFromToken, afterKeep, agreeAgain, keepDeletedAccount, saveAboutReadBack, afterSignIn, createPersonChoice, createUiMode, personChoicePort, clearInvite, joinWithInvite, noInvite, openInvite, retryInvite, withPreview, type InviteState, parsePastedInvite, signInWithGoogle,
   type AuthPort, type Backend, type DisclaimerAck, type FamilyApi, type SummaryApi, type SummaryRead, type createExportSource, todayInIndia, type ConsentRecord, type ConsentResult, type GooglePort, type JoinStatus, type SessionManager, createAgreeAgainCheck, type AgreeAgainCheck, type AgreeAgainResult,
@@ -13,6 +14,7 @@ import { useOnline } from './useOnline.ts';
 import { CalmHost } from './CalmHost.tsx';
 import { CalmSide, type CalmTabName } from './CalmShell.tsx';
 import type { SidebarAccount } from './Sidebar.tsx';
+import { useCompactPages, useLaptop } from './sidebar-state.ts';
 import { useLookPick } from './useLookPick.ts';
 import { LookChoiceScreen } from './LookChoiceScreen.tsx';
 import { MoreScreen } from './MoreScreen.tsx';
@@ -27,10 +29,11 @@ import { useExportRunning } from './export-run.ts';
 import { loadRole } from './role.ts';
 import { ConsentSettings } from './ConsentSettings.tsx';
 import { PageTitle, useTopOfPage } from './Heading.tsx';
+import { PageHead } from './look/PageTop.tsx';
 import { HomeScreen } from './HomeScreen.tsx';
 import { TrendsPage } from './trends/TrendsPage.tsx';
 import { ReviewHost } from './review/ReviewHost.tsx';
-import { clearReviewAccess, closeReview } from './review/access.ts';
+import { clearReviewAccess, closeReview, useReviewAccess } from './review/access.ts';
 import { UploadHost } from './upload/UploadHost.tsx';
 import { InviteOnlyScreen } from './InviteOnlyScreen.tsx';
 import { InviteProblemScreen, InviteScreen, type InvitePreview, type ProblemKind } from './InviteScreens.tsx';
@@ -40,8 +43,11 @@ import { EmergencyFlow } from './emergency/EmergencyFlow.tsx';
 import { DisclaimerFooter } from './DisclaimerFooter.tsx';
 import { AboutScreen } from './disclaimer/index.ts';
 import { DisclaimerStep } from './disclaimer/index.ts';
+import { Disclaimer } from './look/Disclaimer.tsx';
+import { reviewReportIdOf } from './review/check/address.ts';
+import { LaptopSettings } from './LaptopSettings.tsx';
 import { LICENCES } from './disclaimer/licences.generated.ts';
-import { emergencyIdOf, navigate, personIdOf, reportIdOf, reportAddOf, reportPageOf, hasInAppHistory, setLeaveHold, useRoute } from './router.ts';
+import { emergencyIdOf, navigate, navigatePast, personIdOf, reportIdOf, reportAddOf, reportPageOf, hasInAppHistory, setLeaveHold, useRoute } from './router.ts';
 import { ReportHost } from './reports/ReportHost.tsx';
 import { AddValueHost } from './reports/AddValueHost.tsx';
 import { ReportPageHost } from './reports/ReportPageHost.tsx';
@@ -244,6 +250,12 @@ export function App({ s }: { s: Services }) {
   const exportRunning = useExportRunning();
   const [pick, setPick] = useLookPick(ui, route === 'settingsLook');
   useEffect(() => { document.documentElement.dataset.uiMode = look.mode; }, [look.mode]);
+  // STORY-128: laptop sizes for the Standard look, only inside the app: signing in, the consent and first pages and the public pages keep the large ones
+  const laptop = useLaptop();
+  // the Standard look (STORY-133) on a laptop, and on a phone, where a bar at the bottom takes the place of the sidebar
+  const phone = !laptop && look.mode === 'standard';
+  const inside = auth === 'in' && gate.k === 'ok' && disc.k === 'done' && aside === null && route !== 'privacy' && route !== 'deleteAccount';
+  useCompactPages(laptop && look.mode === 'standard' && inside, phone && inside);
   useEffect(() => {
     if (gate.k === 'ok' || gate.k === 'reconsent' || gate.k === 'update') void ui.load(); // the consent screens come in the look the person chose (STORY-110 AC1)
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -282,6 +294,8 @@ export function App({ s }: { s: Services }) {
     choiceWasOnline.current = online;
     if (returned && gate.k === 'ok' && choiceState.status === 'error') void choice.load();
   }, [online, gate.k, choiceState.status, choice]);
+  // who has "Add" in the bar of a phone: a viewer has none (STORY-001 AC8)
+  const navRole = useReviewAccess(s.family, getToken, phone && inside);
   const settingsRole = useFamilyRole(s.family, getToken, look.mode === 'calm' && route === 'settings');
 
   // The Home summary (S5-B8): the read of the person Home shows. Without the service, Home has no summary.
@@ -411,7 +425,7 @@ export function App({ s }: { s: Services }) {
 
   const account: SidebarAccount | null = auth === 'in' ? { name: choiceState.people.find((x) => x.isYou)?.name ?? '', email, onSignOut: () => void signOut() } : null;
   /** A signed-in page that has no tabs on a phone: from 48rem the sidebar stands beside it, so every page starts at the same left edge (STORY-121). */
-  const beside = (page: ReactNode, tab?: CalmTabName, alone?: string) => (look.mode === 'calm' ? <CalmSide tab={tab} account={account} off={exportRunning !== null} alone={alone}>{page}</CalmSide> : <AppNav sideOnly route={route} account={account} off={exportRunning !== null}>{page}</AppNav>);
+  const beside = (page: ReactNode, tab?: CalmTabName, alone?: string) => (look.mode === 'calm' ? <CalmSide tab={tab} account={account} off={exportRunning !== null} alone={alone}>{page}</CalmSide> : <AppNav canAdd={navRole !== 'viewer'} sideOnly route={route} account={account} off={exportRunning !== null}>{page}</AppNav>);
 
   function deletedHere(r: DeleteResult) { clearKnownNames(); resetTrendHop(); setInvite(clearInvite); setAuth('out'); setStatus('idle'); setDeleted(r); }
 
@@ -425,7 +439,7 @@ export function App({ s }: { s: Services }) {
   if (route === 'join') {
     if (joinOutdated) return <JoinOutdatedScreen online={online} onReload={() => location.assign('/')} onBack={leaveInvite} />;
     if (auth === 'in' && !joinBusy) return <InviteProblemScreen kind="member" onBack={leaveInvite} />;
-    if (resuming) return <main className="page"><PageTitle>{<JoiningText />}</PageTitle></main>;
+    if (resuming) return <main className="page"><PageHead><PageTitle>{<JoiningText />}</PageTitle></PageHead></main>;
     if (problem) return <InviteProblemScreen kind={problem} onBack={leaveInvite} />;
     if (!inviteToken || preview.kind === 'unusable') return <InviteProblemScreen kind="unknown" onBack={leaveInvite} />;
     if (consentOpen && preview.kind === 'ok') {
@@ -465,7 +479,7 @@ export function App({ s }: { s: Services }) {
     if (gate.k === 'checking') return <div className="page"><p role="status"><Loading /></p></div>;
     return (
       <main className="page">
-        {gate.k === 'failed' ? <><p className="banner banner-error" role="alert" data-testid="gate-failed">{<FamilyLoadFailed />}</p><button type="button" className="btn btn-primary" data-testid="gate-retry" onClick={() => { setGate({ k: 'checking' }); setGateTry((n) => n + 1); }}><TryAgain /></button></> : <p role="status"><Loading /></p>}
+        {gate.k === 'failed' ? <LoadFailed calm="box" wordsTestId="gate-failed" retryTestId="gate-retry" onRetry={() => { setGate({ k: 'checking' }); setGateTry((n) => n + 1); }} /> : <p role="status"><Loading /></p>}
       </main>
     );
   }
@@ -501,11 +515,11 @@ export function App({ s }: { s: Services }) {
   }
   const emergencyRoute = route === 'emergency' || route === 'emergencyPerson';
   const emergencyScreen = () => {
-    const flow = <EmergencyFlow key={emergencyIdOf(location.pathname) ?? ''} api={s.family} token={getToken} online={online} look={look.mode} personId={emergencyIdOf(location.pathname)} />;
-    return look.mode === 'calm' ? beside(flow) : <AppNav account={account} route={route} online={online}>{flow}</AppNav>;
+    const flow = <EmergencyFlow key={emergencyIdOf(location.pathname) ?? ''} api={s.family} token={getToken} online={online} look={look.mode} laptop={laptop && look.mode === 'standard'} personId={emergencyIdOf(location.pathname)} />;
+    return beside(flow); // the card has the page for itself on a phone, with "Call" at its end (STORY-133)
   };
   // The emergency card is never behind the step (S5-B5 Decision 2): it opens from the step and from the check, and Back returns to the step.
-  if (disc.k !== 'done' && emergencyRoute) return <EmergencyFlow key={emergencyIdOf(location.pathname) ?? ''} api={s.family} token={getToken} online={online} look={look.mode} personId={emergencyIdOf(location.pathname)} />; // no app navigation while the step is due
+  if (disc.k !== 'done' && emergencyRoute) return <EmergencyFlow key={emergencyIdOf(location.pathname) ?? ''} api={s.family} token={getToken} online={online} look={look.mode} laptop={laptop && look.mode === 'standard'} personId={emergencyIdOf(location.pathname)} />; // no app navigation while the step is due
   if (disc.k !== 'done') {
     const status = disc.k !== 'needed' || look.status === 'loading' ? 'checking' : disc.status === 'saving' ? 'saving' : disc.status === 'failed' ? 'error' : 'ready';
     return <DisclaimerStep status={status} look={look.mode} offline={!online} onUnderstand={() => void understand()} onSignOut={() => void signOut()} onEmergency={() => navigate('/emergency')} />;
@@ -527,12 +541,17 @@ export function App({ s }: { s: Services }) {
   const calmTab = route === 'review' || route === 'settings' || route === 'settingsPrivacy' || route === 'exportMine' || route === 'exportFamily' || route === 'settingsDelete' || route === 'settingsAbout' || route.startsWith('family') || route === 'report' || route === 'reportPage' ? null : route === 'reports' ? 'reports' : route === 'trends' ? 'trends' : 'home';
   // Calm has exactly three entries and no More: the emergency pages are level-2 pages without the Standard bar (STORY-073 AC1). Standard keeps the bar.
   if (emergencyRoute) return emergencyScreen();
-  const openEmergency = () => navigate('/emergency');
+  // a page of "Add a report" keeps the sidebar; once a file is chosen leaving would lose it, so the sidebar is seen, not used (STORY-133)
+  const uploadFrame = (page: ReactNode, off: boolean) => <AppNav canAdd={navRole !== 'viewer'} sideOnly account={account} route="reports" off={off}>{page}</AppNav>;
+  // from a person on the Family page to their results, reports or card: the person choice follows, as with the person button
+  const showPerson = (id: string, what: 'home' | 'reports' | 'emergency') => { if (what === 'emergency') { navigatePast(`/emergency/${id}`); return; } void choice.pick(id); navigate(what === 'home' ? '/' : '/reports'); };
+  // from Standard Home, which speaks of one person, straight to that person's card, and Back returns to Home (STORY-133)
+  const openEmergency = () => { const who = look.mode === 'standard' && choiceState.status === 'ready' ? choice.resolve('home').personId : null; if (who) navigatePast(`/emergency/${who}`); else navigate('/emergency'); };
   // A report (DF-3) is a level-2 page: Calm has no frame around it, Standard keeps the bar with Reports current.
   if (route === 'report') {
     const id = reportIdOf(location.pathname);
-    const screen = id ? <ReportHost key={id} documentId={id} api={s.family} token={getToken} online={online} look={look.mode} onGone={(gone) => forgetReport(choice, gone)} /> : null;
-    return look.mode === 'calm' ? beside(screen, 'reports') : <AppNav account={account} route={route} online={online}>{screen}</AppNav>;
+    const screen = id ? <ReportHost key={id} documentId={id} api={s.family} token={getToken} online={online} look={look.mode} laptop={laptop && look.mode === 'standard'} phone={phone} onGone={(gone) => forgetReport(choice, gone)} /> : null;
+    return look.mode === 'calm' ? beside(screen, 'reports') : <AppNav canAdd={navRole !== 'viewer'} account={account} route={route} online={online}>{screen}</AppNav>;
   }
   // The page view (DF-4) is one level under the report; ids and a page number only in the address.
   if (route === 'reportPage') {
@@ -545,22 +564,23 @@ export function App({ s }: { s: Services }) {
     const at = reportPageOf(location.pathname)!;
     const back = () => { if (hasInAppHistory()) history.back(); else navigate(`/reports/${at.documentId}`, true); };
     const screen = <ReportPageHost key={at.documentId + location.search} documentId={at.documentId} pageNo={at.pageNo} rowId={new URLSearchParams(location.search).get('row')} api={s.family} token={getToken} online={online} look={look.mode} onBack={back} />;
-    return look.mode === 'calm' ? beside(screen, 'reports') : <AppNav account={account} route={route} online={online}>{screen}</AppNav>;
+    return look.mode === 'calm' ? beside(screen, 'reports') : <AppNav canAdd={navRole !== 'viewer'} account={account} route={route} online={online}>{screen}</AppNav>;
   }
-  if (route === 'reports' && look.mode === 'standard') return <UploadHost api={s.family} token={getToken} online={online} look="standard" onBusy={setUploading}>{(entry) => <AppNav account={account} route={route} online={online}><ReportsTab api={s.family} token={getToken} online={online} choice={choice} addReport={entry} /></AppNav>}</UploadHost>;
+  if (route === 'reports' && look.mode === 'standard') return <UploadHost api={s.family} token={getToken} online={online} look="standard" line bar={phone} frame={laptop ? uploadFrame : undefined} onBusy={setUploading}>{(entry) => <AppNav canAdd={navRole !== 'viewer'} account={account} route={route} online={online}><ReportsTab laptop api={s.family} token={getToken} online={online} choice={choice} addReport={entry} /></AppNav>}</UploadHost>;
   if (look.mode === 'calm' && calmTab) return <UploadHost api={s.family} token={getToken} online={online} look="calm" onBusy={setUploading}>{(entry, answered) => withSummary(<CalmHost account={account} api={s.family} token={getToken} tab={calmTab} online={online} addReport={entry} addAnswered={answered} choice={choice} onOpenEmergency={openEmergency} />)}</UploadHost>;
   // Calm: the Family pages have no Standard frame. "Leave the family" is in Settings (CM-5), so its Back and Cancel return there.
   if (look.mode === 'calm' && route.startsWith('family')) return beside(<div className="family-calm"><FamilyFlow key={`${route}:${personIdOf(location.pathname) ?? ''}`} calm={route === 'familyLeave'} fromDelete={route !== 'familyLeave'} personId={personIdOf(location.pathname)} online={online} api={s.family} route={route} token={getToken} /></div>);
   if (route === 'review') {
     const calm = look.mode === 'calm';
-    const host = <ReviewHost look={look.mode} choice={choice} token={getToken} online={online} family={s.family} footer={<DisclaimerFooter mode={calm ? 'calm' : 'standard'} />} onSeeTrends={() => navigate('/trends')} onClose={closeReview} />;
-    return calm ? beside(<div className="calm-main">{host}</div>, 'home', 'calm') : <AppNav account={account} route="home" online={online}>{host}</AppNav>;
+    const host = <ReviewHost look={look.mode} choice={choice} token={getToken} online={online} family={s.family} footer={calm ? <DisclaimerFooter mode="calm" /> : <Disclaimer />} onSeeTrends={() => navigate('/trends')} onClose={closeReview} />;
+    return calm ? beside(<div className="calm-main">{host}</div>, 'home', 'calm') : <AppNav canAdd={navRole !== 'viewer'} account={account} route={reviewReportIdOf(location.pathname) ? 'reports' : 'home'} online={online}>{host}</AppNav>;
   }
-  if (route === 'trends') return <UploadHost api={s.family} token={getToken} online={online} look="standard" onBusy={setUploading}>{(entry) => <AppNav account={account} route={route} online={online}><TrendsPage look="standard" family={s.family} choice={choice} token={getToken} online={online} addReport={entry} /></AppNav>}</UploadHost>;
-  if (route === 'more') return <AppNav account={account} route={route} online={online}><MoreScreen /></AppNav>;
+  if (route === 'trends') return <UploadHost api={s.family} token={getToken} online={online} look="standard" line bar={phone} frame={laptop ? uploadFrame : undefined} onBusy={setUploading}>{(entry) => <AppNav canAdd={navRole !== 'viewer'} account={account} route={route} online={online}><TrendsPage look="standard" laptop phone={phone} family={s.family} choice={choice} token={getToken} online={online} addReport={entry} /></AppNav>}</UploadHost>;
+  if (route === 'more') return <AppNav canAdd={navRole !== 'viewer'} account={account} route={route} online={online}><MoreScreen /></AppNav>;
   if (route === 'family' || route === 'familyAdd' || route === 'familyRoles' || route === 'familyTransfer' || route === 'familyInvite' || route === 'familyInvites' || route === 'familyLeave' || route === 'familyRequests' || route === 'activity' || route === 'familyPerson') {
-    return <AppNav account={account} route={route} online={online}><FamilyFlow key={`${route}:${personIdOf(location.pathname) ?? ''}`} personId={personIdOf(location.pathname)} online={online} api={s.family} route={route} token={getToken} /></AppNav>;
+    return <AppNav canAdd={navRole !== 'viewer'} account={account} route={route} online={online}><FamilyFlow key={`${route}:${personIdOf(location.pathname) ?? ''}`} sidebar onShow={showPerson} phone={phone} personId={personIdOf(location.pathname)} online={online} api={s.family} route={route} token={getToken} /></AppNav>;
   }
+  if (route === 'settings' && look.mode === 'standard') return beside(<LaptopSettings phone={phone} account={account} uiMode={look.mode} onLook={(mode) => { if (mode !== look.mode) void ui.choose(mode); }} />);
   if (route === 'settings') return beside(<SettingsScreen uiMode={look.mode} roleLoading={look.mode === 'calm' && settingsRole === 'loading'} showLeave={look.mode === 'calm' && settingsRole !== null && settingsRole !== 'loading' && settingsRole !== 'owner'} onSignOut={() => void signOut()} />);
   if (route === 'settingsPrivacy') return beside(<PrivacySettingsPage s={s} />);
   if (route === 'settingsAbout') return beside(<AboutPage s={s} look={look.mode} />);
@@ -569,17 +589,9 @@ export function App({ s }: { s: Services }) {
   }
   if (route === 'exportMine') return beside(<ExportPage s={s} scope="mine" />);
   if (route === 'exportFamily') return beside(<ExportPage s={s} scope="family" />);
-  return <UploadHost api={s.family} token={getToken} online={online} look="standard" onBusy={setUploading}>{(entry, answered) => <AppNav account={account} route={route} online={online}>{withSummary(<HomeScreen choice={choice} token={getToken} family={s.family} online={online} onOpenEmergency={openEmergency} upload={entry} uploadAnswered={answered} footer={<DisclaimerFooter />} />)}</AppNav>}</UploadHost>;
+  return <UploadHost api={s.family} token={getToken} online={online} look="standard" line bar={phone} frame={laptop ? uploadFrame : undefined} onBusy={setUploading}>{(entry, answered) => <AppNav canAdd={navRole !== 'viewer'} account={account} route={route} online={online}>{withSummary(<HomeScreen laptop={laptop} phone={phone} canAdd={navRole !== 'viewer' && navRole !== 'loading' && navRole !== null} onAccount={phone ? (to) => navigate(to === 'settings' ? '/settings' : '/activity') : undefined} choice={choice} token={getToken} family={s.family} online={online} onOpenEmergency={openEmergency} upload={entry} uploadAnswered={answered} footer={<Disclaimer />} />)}</AppNav>}</UploadHost>;
 }
 
-function FamilyLoadFailed() {
-  const { t } = useTranslation();
-  return <>{t('family.loadFailed')}</>;
-}
-function TryAgain() {
-  const { t } = useTranslation();
-  return <>{t('common.tryAgain')}</>;
-}
 function Loading() {
   const { t } = useTranslation();
   return <>{t('common.loading')}</>;
@@ -626,8 +638,8 @@ function PrivacySettingsPage({ s }: { s: Services }) {
   if (rec && rec !== 'failed') return <ConsentSettings agreedAt={rec.grantedAt} policyVersion={rec.textVersion} role={role} onDownloadMine={() => navigate('/settings/privacy/download')} onExportFamily={() => navigate('/settings/privacy/export-family')} onDeleteAccount={() => navigate('/settings/privacy/delete')} onBack={() => navigate('/settings')} />;
   return (
     <main className="page">
-      <PageTitle>{t('privacy.title')}</PageTitle>
-      {rec === 'failed' ? <button type="button" className="btn btn-primary" onClick={() => { setRec(null); setAgain((n) => n + 1); }}>{t('common.tryAgain')}</button> : <p role="status">{t('common.loading')}</p>}
+      <PageHead onBack={() => navigate('/settings')}><PageTitle>{t('privacy.title')}</PageTitle></PageHead>
+      {rec === 'failed' ? <LoadFailed calm="filled" onRetry={() => { setRec(null); setAgain((n) => n + 1); }} /> : <p role="status">{t('common.loading')}</p>}
     </main>
   );
 }

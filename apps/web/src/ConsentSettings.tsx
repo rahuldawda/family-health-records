@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { formatDate } from '@fhr/i18n';
 import { PageTitle } from './Heading.tsx';
+import { PageHead } from './look/PageTop.tsx';
 import { PrivacyContact } from './PrivacyContact.tsx';
 import { onLinkClick } from './router.ts';
 import { RowChevron } from './RowChevron.tsx';
@@ -24,8 +25,7 @@ export function ConsentSettings({ agreedAt, role, onDownloadMine, onExportFamily
   const { t } = useTranslation();
   return (
     <main className="page">
-      {onBack ? <button type="button" className="btn btn-text btn-back" data-testid="settings-back" onClick={onBack}>{t('common.back')}</button> : null}
-      <PageTitle>{t('privacy.title')}</PageTitle>
+      <PageHead onBack={onBack} backTestId="settings-back"><PageTitle>{t('privacy.title')}</PageTitle></PageHead>
       <p data-testid="consent-agreed">{t('privacy.agreed', { date: formatDate(agreedAt) })}</p>
       <ul className="rows">
         <li><a className="row row-info" href="/privacy" data-testid="consent-open-policy" onClick={onLinkClick('/privacy')}>{t('privacy.read')}<RowChevron /></a></li>

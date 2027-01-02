@@ -2,7 +2,7 @@
 // The single-card rule counts the cards that can be opened: exactly one opens at once (EC-2, Back returns to Home), every other case is the list "Whose card?", own person first.
 // On Android offline only the own card and the cards of managed profiles can be opened (OD-007): the others stay in the list as unavailable ("Available when online"). The web has no offline copy.
 
-export interface EntryPerson { id: string; name: string; age: number | null }
+export interface EntryPerson { id: string; name: string; age: number | null; /** 'YYYY-MM-DD', for the card itself (STORY-133). */ born?: string | null }
 export interface EntryRow { profileId: string; name: string; age: number | null; isYou: boolean; available: boolean }
 export type EmergencyEntryPlan =
   | { kind: 'offline_web' }

@@ -24,3 +24,13 @@ export function setWaitingPanel(personId: string | null): void {
 }
 const readPanel = (): string | null => panelFor;
 export const useWaitingPanel = (personId: string | null): boolean => useSyncExternalStore(subscribe, readPanel, readPanel) === personId && personId !== null;
+
+// The results of this person did not load, and Home says so: the line of the count is then silent, so the page says it once (A7 of the audit, docs/design/look/components.md section 13).
+let failedFor: string | null = null;
+export function setResultsFailed(personId: string | null): void {
+  if (personId === failedFor) return;
+  failedFor = personId;
+  for (const l of [...listeners]) l();
+}
+const readFailed = (): string | null => failedFor;
+export const useResultsFailed = (personId: string | null): boolean => useSyncExternalStore(subscribe, readFailed, readFailed) === personId && personId !== null;

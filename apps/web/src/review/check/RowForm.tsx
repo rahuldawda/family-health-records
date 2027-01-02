@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { asksSample, boxFromStored, checkForm, formTitle, paperForm, type FieldIssues, type PaperForm, type ReviewValue, type RowForm as Form } from '@fhr/core';
 import { PageTitle } from '../../Heading.tsx';
+import { PageHead } from '../../look/PageTop.tsx';
 import { PaperFields } from '../PaperFields.tsx';
 import type { Pictures } from '../pictures.ts';
 import { formTitleWords } from '../UnreadableRow.tsx';
@@ -12,8 +13,7 @@ export const boxOf = (v: ReviewValue): { x: number; y: number; w: number; h: num
 export function Step(p: { id: string; heading: ReactNode; back: string; onBack: () => void; line?: string; picture?: ReactNode; children?: ReactNode }) {
   return (
     <div className="check-step" data-testid={p.id}>
-      <button type="button" className="btn btn-text btn-back" data-testid={`${p.id}-back`} onClick={p.onBack}>{p.back}</button>
-      {p.heading}
+      <PageHead onBack={p.onBack} backTestId={`${p.id}-back`} backWords={p.back}>{p.heading}</PageHead>
       {p.line ? <p className="check-intro" data-testid={`${p.id}-line`}>{p.line}</p> : null}
       <div className={p.picture && p.children ? 'check-sides' : undefined}>{p.picture}{p.children ? <div className="check-side">{p.children}</div> : null}</div>
     </div>

@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { asksSample, checkForm, formTitle, paperForm, type FieldIssues, type FormTitle, type PaperForm, type ReviewState, type ReviewStore, type ReviewValue } from '@fhr/core';
+import { dropFormDraft, useFormDraft } from '../form-drafts.ts';
 import { ValueFrame } from './Frame.tsx';
 import { SaveNotices, Snack } from './Notices.tsx';
 import { PaperFields } from './PaperFields.tsx';
@@ -20,7 +21,9 @@ export function UnreadableRow(p: {
   canAnswer: boolean; online: boolean; wide: boolean; calm: boolean; footer: ReactNode; onBack: () => void;
 }) {
   const { t } = useTranslation();
-  const [form, setForm] = useState<PaperForm>(() => paperForm(p.value));
+  // kept while another page is open, until it is saved or is no test result (form-drafts.ts)
+  const draft = `unreadable:${p.value.id}`;
+  const [form, set] = useFormDraft<PaperForm>(draft, () => paperForm(p.value));
   const [issues, setIssues] = useState<FieldIssues>({});
   const refused = p.state.problem === 'refused';
   const may = p.canAnswer && !refused;
@@ -30,7 +33,7 @@ export function UnreadableRow(p: {
     const c = checkForm(p.value, form);
     if (!c.ok) { setIssues(c.issues); return; }
     setIssues({});
-    void p.store.saveForm(c.form);
+    void Promise.resolve(p.store.saveForm(c.form)).then((ok) => { if (ok) dropFormDraft(draft); });
   };
   // the server took none of it: the number is what it looks at
   const shown = p.state.problem === 'field' && Object.keys(issues).length === 0 ? { value: 'number' as const } : issues;
@@ -40,7 +43,7 @@ export function UnreadableRow(p: {
       <Snack state={p.state} store={p.store} reserve />
       {may ? (
         <>
-          <PaperFields id="unreadable" title={title} form={form} issues={shown} personName={p.forName} askSample={asksSample(p.value, form)} set={(x) => { setForm((f) => ({ ...f, ...x })); setIssues({}); if (p.state.problem === 'field') p.store.clearProblem(); }} />
+          <PaperFields id="unreadable" title={title} form={form} issues={shown} personName={p.forName} askSample={asksSample(p.value, form)} set={(x) => { set(x); setIssues({}); if (p.state.problem === 'field') p.store.clearProblem(); }} />
           <button type="button" className="btn btn-primary" data-testid="unreadable-save" aria-disabled={blocked || undefined} onClick={() => { if (!blocked) save(); }}>{t('review.unread.save')}</button>
         </>
       ) : <div className="review-readonly-row"><span aria-hidden="true">{t('common.iconInfo')}</span><p className="note review-readonly" data-testid="review-readonly">{t('review.onlyThese', { name: p.forName })}</p></div>}
@@ -49,7 +52,7 @@ export function UnreadableRow(p: {
       {may ? (
         <div className="review-actions">
           <button type="button" className="btn btn-outlined" data-testid="unreadable-skip" onClick={() => p.store.skip()}>{t('review.unread.skip')}</button>
-          <MoreMenu buttonId="unreadable-more" disabled={blocked} onNotResult={() => p.store.answer('notResult')} />
+          <MoreMenu buttonId="unreadable-more" disabled={blocked} onNotResult={() => { dropFormDraft(draft); p.store.answer('notResult'); }} />
         </div>
       ) : null}
     </ValueFrame>

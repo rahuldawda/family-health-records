@@ -8,6 +8,7 @@ import { Banner, Snackbar, TabBar, useSnackbarMs } from './kit.tsx';
 import { useSide } from './look.ts';
 import { focusNode } from './upload/focus.ts';
 import type { AddReportEntry } from './upload/UploadHost.tsx';
+import { AddEntryProvider } from './LoadState.tsx';
 
 export type StandardTab = 'home' | 'reports' | 'trends' | 'family';
 
@@ -29,7 +30,7 @@ export function WithTabs({ current, go, children, online = true, add }: { curren
     <View style={{ flex: 1 }}>
       {/* the same words and a polite announcement as the web; what is on screen stays (contract S5-B8 section 4, NAVIGATION 11.2) */}
       {online ? null : <View style={{ paddingHorizontal: side, paddingTop: space[2] }}><Banner testID="offline-banner" icon={<View style={{ marginRight: space[3] }}><Icon name="offline" /></View>}>{t('common.offlineBanner')}</Banner></View>}
-      <View style={{ flex: 1 }}>{children}{why ? <Snackbar testID="add-report-reason" message={t('upload.entryOffline')} durationMs={shown} onDismiss={() => setWhy(false)} /> : null}</View>
+      <View style={{ flex: 1 }}><AddEntryProvider value={add}>{children}</AddEntryProvider>{why ? <Snackbar testID="add-report-reason" message={t('upload.entryOffline')} durationMs={shown} onDismiss={() => setWhy(false)} /> : null}</View>
       <TabBar
         current={current}
         tabs={[

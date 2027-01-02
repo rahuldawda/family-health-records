@@ -12,6 +12,7 @@ No token is forked; proposals are in section 9. Stories: STORY-103 to STORY-107.
 |---|---|---|---|
 | Side padding | `space.4` | `space.4` | `space.4` |
 | Content | one column | one column up to 48rem (forms and lists 38rem) | container 80rem; two columns only where section 5 says; text at most 38rem |
+| Sizes | tokens 5.2 | Standard: tokens 5.3 (STORY-128); Calm: as before | Standard: tokens 5.3, full width up to 90rem; Calm: as before |
 | Navigation | bottom bar | left sidebar, words or icons (STORY-121) | left sidebar, words or icons (STORY-121) |
 
 Page `color.surface`; content sits on it in groups. Font: `system-ui, -apple-system, "Segoe UI", Roboto,

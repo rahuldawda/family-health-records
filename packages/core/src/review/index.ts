@@ -13,8 +13,8 @@ export { EMPTY_FORM, asksSample, checkForm, checkReading, formTitle, paperForm, 
 export type { FieldIssues, FormTitle, PaperForm } from './row-form.ts';
 export { fitStrip, lineAbove, lineAt, stripOf } from './strip.ts';
 export type { Pixels, StripCut } from './strip.ts';
-export { createCheckAll, groupButton, inGroups } from './check-all.ts';
-export type { CheckAllDeps, CheckAllNote, CheckAllState, CheckAllStore, GroupButton } from './check-all.ts';
+export { createCheckAll, groupButton, hintRuns, inGroups } from './check-all.ts';
+export type { CheckAllDeps, CheckAllNote, CheckAllState, CheckAllStore, GroupButton, HintAt } from './check-all.ts';
 export { ANSWERS_PER_CALL, createReviewApi, toReviewValue } from './api.ts';
 export type { CountsResult as ReviewCountsResult, LoadResult, ReadValueResult, ReviewApi, SignResult } from './api.ts';
 export { REVIEW_LOAD_FAILED_CODE, REVIEW_SAVE_FAILED_CODE, createReview, reviewStateFor } from './controller.ts';

@@ -10,6 +10,7 @@ About 15 family members in India, invite-only. Infrastructure budget: strictly $
 - `docs/ARCHITECTURE.md`, `docs/adr/`: design and decisions. The team lead owns them; specialists draft ADRs.
 - `docs/stories/`, `docs/design/`, `docs/testing/`, `docs/security/`, `docs/compliance/`,
   `docs/clinical/`, `docs/architecture/`, `docs/CI.md`: each owned by the agent that writes it.
+- `docs/design/DESIGN_EXPECTATIONS.md`: the owner's design expectations. Read it before you design, build, test or review any screen.
 - `docs/STATUS.md`: what is done, with test evidence.
 
 ## Rules for everyone

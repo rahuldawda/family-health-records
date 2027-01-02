@@ -7,6 +7,7 @@
     "noRange": "No range on report",
     "notSure": "Not sure, see the report",
     "about": "About the bars",
+    "allUnverified": "All unverified",
     "disclaimer": "Not a medical device. Numbers can be wrong. Always consult a doctor.",
     "readMore": "Read more",
     "bars": "The grey part is the range on the report. A double arrow means further out than the bar can show. A hollow mark means that nobody has checked the value yet. The bar does not show how serious a result is. Don't compare bars of different tests or reports.",
@@ -17,11 +18,39 @@
       "over": "over {{low}}",
       "orOver": "{{low}} or over"
     },
+    "card": {
+      "label": "Emergency card, {{name}}",
+      "born": "Born {{date}}",
+      "count": "{{heading}}, {{count}}",
+      "positive": "{{group}} positive",
+      "negative": "{{group}} negative"
+    },
     "outside": {
       "line": "Your family's medical reports in one place.",
       "ask": "We ask only for your name, email and profile picture link.",
-      "privacy": "Privacy"
+      "privacy": "Privacy",
+      "delete": "Delete account"
     },
+    "report": {
+      "pageOf": "{{n}} of {{total}}",
+      "download": "Download",
+      "about": "{{person}}, {{date}}"
+    },
+    "settings": {
+      "colour": "Colour",
+      "mode": "Light or dark"
+    },
+    "family": {
+      "born": "Born {{date}}, {{age}}",
+      "results": "Results"
+    },
+    "add": {
+      "drop": "Drop a file here",
+      "hint": "PDF, or photos. Photos are saved, not read yet.",
+      "page": "Page {{n}} of the file"
+    },
+    "loading": "Getting the results...",
+    "chart": "{{test}}: {{results}}",
     "phone": {
       "toCheck_one": "{{count}} value to check",
       "toCheck_other": "{{count}} values to check",
@@ -30,6 +59,7 @@
       "bloodNegative": "{{group}} negative",
       "counted": "{{heading}}, {{count}}",
       "updated": "Updated {{date}}",
+      "born": "Born {{date}}",
       "readMoreSpoken": "Read more about this app"
     }
   }

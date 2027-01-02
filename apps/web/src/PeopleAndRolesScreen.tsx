@@ -1,6 +1,8 @@
 import { useTranslation } from 'react-i18next';
+import { Notice } from './look/Notice.tsx';
 import { roleNameKey, type RoleWord } from '@fhr/ui';
 import { PageTitle } from './Heading.tsx';
+import { PageHead } from './look/PageTop.tsx';
 import { RowChevron } from './RowChevron.tsx';
 
 export interface RoleMember { id: string; name: string; role: RoleWord; isYou?: boolean }
@@ -11,9 +13,8 @@ export function PeopleAndRolesScreen(p: { members: RoleMember[]; onOpen: (id: st
   const others = p.members.filter((m) => m.role !== 'owner');
   return (
     <main className="page">
-      {p.onBack ? <button type="button" className="btn btn-text btn-back" onClick={p.onBack}>{t('common.back')}</button> : null}
-      <PageTitle testId="roles-title">{t('family.roles.title')}</PageTitle>
-      {p.failed ? <p className="banner banner-error" role="alert" data-testid="roles-banner">{t('family.nothingChanged')}</p> : null}
+      <PageHead onBack={p.onBack}><PageTitle testId="roles-title">{t('family.roles.title')}</PageTitle></PageHead>
+      {p.failed ? <Notice kind="failed" live="alert" testId="roles-banner">{t('family.nothingChanged')}</Notice> : null}
       <ul className="rows">
         {p.members.filter((m) => m.role === 'owner').map((m) => (
           <li key={m.id} className="person-row" data-testid={`roles-owner-${m.id}`}>
