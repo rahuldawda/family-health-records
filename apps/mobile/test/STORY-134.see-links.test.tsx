@@ -25,7 +25,7 @@ beforeEach(() => { resetRender(); });
 describe('STORY-134 the dates of a test lead to their reports', () => {
   const ROWS = [row('v1', '2025-05-21', '12.4', { source_deleted: true }), row('v2', '2026-06-14', '11.9'), row('v3', '2026-12-12', '11.6')];
   const opened = vi.fn(); const seen = vi.fn();
-  const draw = async (onSee: ((id: string, node: unknown) => void) | undefined = (id) => seen(id)) => { const s = buildSeries(ROWS)[0]!; const by = rowsById(ROWS); tree = await renderSettled(<LookTest series={s} info={seriesInfo(s, by)} rows={by} onOpen={opened} {...(onSee ? { onSee } : {})} />); };
+  const draw = async () => { const s = buildSeries(ROWS)[0]!; const by = rowsById(ROWS); tree = await renderSettled(<LookTest series={s} info={seriesInfo(s, by)} rows={by} onOpen={opened} onSee={(id) => seen(id)} />); };
   beforeEach(() => { opened.mockClear(); seen.mockClear(); });
   it('STORY-134 the newest date and the older ones look like links, are links of 48, and say where they lead', async () => {
     await draw();
