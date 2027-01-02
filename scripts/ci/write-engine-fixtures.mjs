@@ -1,18 +1,20 @@
 // S5-A5 (D4a): writes the fixtures of the engine self-test into the E2E build as a TypeScript module the app imports (apps/mobile/modules/fhr-pdf/selftest-fixtures.generated.ts, gitignored, never committed).
 //   node scripts/ci/write-engine-fixtures.mjs [--out <file>]
-// The files are the synthetic ones of engine-fixtures.mjs (no real data), plus two files for the timings. `many-objects` is built in the app by many-objects.ts (3 MB would only bloat the bundle).
+// The files are the synthetic ones of engine-fixtures.mjs (no real data), plus two files for the timings and the three of STORY-126 (`picture-*`: for picture-check.ts only, so the web decisions do not have them). `many-objects` is built in the app by many-objects.ts (3 MB would only bloat the bundle).
 // Why not push the files with adb: the flow starts with clearState, which removes whatever was pushed into the app's folders. Codes and numbers only in the output; the bytes are base64.
 import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as fx from '../../fixtures/hostile/hostile-pdfs.mjs';
 import { FIXTURES } from './engine-fixtures.mjs';
+import { pictureCheckPdfs } from '../../packages/core/test/helpers/picture-check-pdfs.ts';
 
 export const DEFAULT_OUT = 'apps/mobile/modules/fhr-pdf/selftest-fixtures.generated.ts';
-export function collect() {
+export async function collect() {
   const all = {};
   for (const [name, f] of Object.entries(FIXTURES)) if (name !== 'many-objects') all[name] = { bytes: f.make(), keepPages: f.keepPages };
   all['timing-5'] = { bytes: fx.clean(5) }; all['timing-200'] = { bytes: fx.manyPages(200) };
+  for (const [name, bytes] of Object.entries(await pictureCheckPdfs())) all[name] = { bytes };
   return all;
 }
 export function render(all) {
@@ -23,5 +25,6 @@ export const FIXTURES_B64: Record<string, { b64: string; keepPages?: number[] }>
 }
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const i = process.argv.indexOf('--out'); const out = resolve(i >= 0 ? process.argv[i + 1] : DEFAULT_OUT);
-  writeFileSync(out, render(collect())); console.log(`write-engine-fixtures: ${Object.keys(collect()).length} fixtures`);
+  const all = await collect();
+  writeFileSync(out, render(all)); console.log(`write-engine-fixtures: ${Object.keys(all).length} fixtures, ${Object.values(all).reduce((n, f) => n + f.bytes.length, 0)} bytes`);
 }

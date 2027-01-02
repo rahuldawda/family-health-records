@@ -10,6 +10,8 @@ import { buildPhotoPdf, rotationOf } from './pdf-builder.ts';
 export interface PhoneEngines {
   /** Strip (and keep only `keepPages`, 1-based, when given) the active content of a PDF given as a path of the app's own temporary copy. */
   prepare(path: string, opts?: { keepPages?: number[] }): Promise<{ ok: true; bytes: Uint8Array; pageCount: number } | { ok: false; reason: string }>;
+  /** STORY-126: a cleaned PDF made smaller; a test's engines may leave it out. */
+  shrink?(cleaned: Uint8Array): Promise<{ ok: true; bytes: Uint8Array; pageCount: number; notOptimised?: true } | { ok: false; reason: string; notOptimised?: true }>;
   positioned(path: string): Promise<{ page: number; width: number; height: number; items: { text: string; x: number; y: number; w: number; h: number }[] }[]>;
 }
 export interface PhoneDeps {
@@ -149,6 +151,7 @@ export function phoneUpload(deps: PhoneDeps): PhoneUpload {
           return r.ok ? { ok: true as const, bytes: r.bytes, pageCount: r.pageCount, removedPages: plan.remove.length } : { ok: false as const, reason: r.reason };
         });
       },
+      ...(deps.engines.shrink ? { shrink: (cleaned: Uint8Array) => deps.engines.shrink!(cleaned) } : {}), // STORY-126
       cleanImage,
       async pageTexts(finalBytes) {
         return withTemp(deps, finalBytes, async (path) => {

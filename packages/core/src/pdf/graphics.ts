@@ -14,7 +14,9 @@ import type { PageImage } from '../extraction/parse.ts';
 export type GraphicsReason = 'unreadable' | 'encrypted' | 'too_large' | 'too_many_pages' | 'timeout';
 /** One entry per page, in page order. `null` is "not measured" (the page's content uses a filter this module does not read, or its content is damaged): the classifier then treats the area as unknown (no "nothing is drawn" signal), as the phone did before this module. */
 export type GraphicsResult = { ok: true; fractions: (number | null)[] } | { ok: false; reason: GraphicsReason };
-export interface GraphicsOptions { limits?: Partial<Limits>; signal?: AbortSignal; pace?: StripPace }
+export interface GraphicsOptions { limits?: Partial<Limits>; signal?: AbortSignal; pace?: StripPace; /** STORY-126: filled with one entry a page. */ drawings?: PageDrawings[] }
+/** STORY-126: how large each object that a page draws with `Do` (by the tag of its object) is drawn at most, in points. `known`: everything that the page draws was read and understood. `size`: the area of the page. */
+export interface PageDrawings { drawn: Map<string, { w: number; h: number }>; known: boolean; unit: number; size: number }
 
 /** A shape counts only when both its sides are at least this long, in points (hairline rules and tick marks are not graphics): the same number as the web adapter's. */
 const MIN_SIDE = 20;
@@ -92,6 +94,8 @@ interface Run {
   pageTokens: number;
   /** Bytes of forms walked on the page, each drawing counted. */
   pageWalked: number;
+  /** STORY-126: told of every stream that `Do` draws and the matrix it is drawn with. */
+  drawn?: ((tag: string, m: Matrix) => void) | undefined;
   /** The page shows text in render mode 3 (or 7, clip only): it is there to be found, not seen, as an OCR layer is. */
   invisibleText: boolean;
 }
@@ -262,6 +266,7 @@ async function measure(run: Run, buf: Uint8Array, resources: PDFDict | undefined
         const ref = xo?.get(PDFName.of(name));
         const obj = xo?.lookup(PDFName.of(name));
         if (!(obj instanceof PDFStream)) { run.blind = true; break; }
+        if (run.drawn && ref !== undefined && 'tag' in ref) run.drawn(String((ref as { tag: string }).tag), ctm);
         const sub = obj.dict.lookup(PDFName.of('Subtype'));
         if (sub instanceof PDFName && sub.decodeText() === 'Image') { paintImage(run, ctm, await pictureKey(run, ref !== undefined && 'tag' in ref ? String((ref as { tag: string }).tag) : null, obj)); break; }
         if (!(sub instanceof PDFName) || sub.decodeText() !== 'Form') { run.blind = true; break; }
@@ -358,6 +363,7 @@ async function walkPages(input: Uint8Array, opts: GraphicsOptions): Promise<{ ok
     const walked: Walked[] = []; const keys: (string | null)[][] = [];
     for (const page of pages) {
       await pace();
+      if (opts.drawings) { const own: PageDrawings = { drawn: new Map(), known: false, unit: 1, size: 0 }; opts.drawings.push(own); run.drawn = (tag, m) => { const had = own.drawn.get(tag); own.drawn.set(tag, { w: Math.max(had?.w ?? 0, Math.hypot(m[0], m[1])), h: Math.max(had?.h ?? 0, Math.hypot(m[2], m[3])) }); }; }
       const node = page.node;
       const vp = viewportOf(doc, node);
       const size = vp.width * vp.height;
@@ -375,6 +381,7 @@ async function walkPages(input: Uint8Array, opts: GraphicsOptions): Promise<{ ok
       const rl = resources === undefined ? undefined : doc.context.lookup(resources); const rd = rl instanceof PDFDict ? rl : undefined;
       try { await measure(run, all, rd, 0, new Set()); } catch (e) { if (!(e instanceof PageTooBig)) throw e; walked.push({ area: null, pictures: null }); keys.push([]); continue; }
       // the adapters give text in unturned user space, so on a turned or shifted page a picture cannot be laid over the rows: with a picture there, nothing is known
+      if (opts.drawings) Object.assign(opts.drawings.at(-1)!, { known: !run.blind, unit: vp.unit, size });
       const misaligned = run.images.length > 0 && (vp.rot !== 0 || vp.view[0] !== 0 || vp.view[1] !== 0 || vp.unit !== 1);
       walked.push({ area: Math.min(1, run.area / size), pictures: run.blind || misaligned ? null : { images: run.images.map((b) => onPage(b, vp)), invisibleText: run.invisibleText } });
       keys.push(run.keys);

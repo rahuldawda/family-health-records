@@ -1,4 +1,5 @@
 import { Unzlib } from 'fflate';
+import { repeats } from '@fhr/core/pdf/strip';
 
 // A cheap count of a PDF's indirect objects BEFORE pdf-lib parses it (S5-A5, the engine self-test showed that parsing 100,500 objects in Hermes blocked the JavaScript thread for 15.5 s and ended as `timeout` instead of
 // the web's `too_many_objects`). A bounded byte scan, no allocation per object: it counts `N G obj` headers and stops as soon as the limit is passed. It yields to the event loop between chunks, so even a large file
@@ -59,9 +60,10 @@ async function streamRanges(bytes: Uint8Array): Promise<[number, number][]> {
 
 /** True when the streams of the file inflate to more than `cap` bytes in all. */
 export async function inflatesOverBudget(bytes: Uint8Array, cap: number): Promise<boolean> {
-  let inflated = 0; let lastYield = now();
+  let inflated = 0; let lastYield = now(); const before = repeats(bytes, async () => { if (now() - lastYield > YIELD_AFTER_MS) { await new Promise<void>((r) => setTimeout(r, 0)); lastYield = now(); } });
   class Over extends Error {}
   for (const [start, end] of await streamRanges(bytes)) {
+    if (await before(start, end)) continue; // STORY-126: a copy of a picture that was opened already; the strip counts it once too
     try {
       const z = new Unzlib((chunk) => { inflated += chunk.length; if (inflated > cap) throw new Over(); });
       for (let p = start; p < end; p += SLICE) {

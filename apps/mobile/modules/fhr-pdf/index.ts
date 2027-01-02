@@ -4,6 +4,8 @@
 //     (the source and the exact bytes the strip returns), and what it says (page count, text) is compared by the strip; the JS scans of the strip decide on active content.
 // This file is plain TypeScript with no native import, so it runs under Vitest and is type-checked with the Node-side tests (Expo's global types must not reach them); native.ts wires it to the native module.
 import { DEFAULT_LIMITS, stripActiveContent, type Inspect, type Limits, type StripReason } from '@fhr/core/pdf';
+import type { PictureJob } from '@fhr/core/pdf/picture-rows';
+import { shrinkPdf, type ShrinkResult } from '@fhr/core/pdf/shrink';
 import { countObjects, inflatesOverBudget } from './preflight.ts';
 
 /** A character as PDFium reports it: points, origin BOTTOM-left. */
@@ -21,6 +23,8 @@ export interface EngineDeps {
   readFile(path: string): Promise<Uint8Array>;
   writeTemp(bytes: Uint8Array): Promise<TempFile>;
   digest(bytes: Uint8Array): Promise<string>;
+  /** STORY-126: one picture written again as a smaller JPEG, in the isolated service. `path`: a temporary copy of the picture's own bytes. Rejects when it cannot be done. Missing: pictures stay as they are. */
+  picture?(path: string, job: Omit<PictureJob, 'bytes'>): Promise<Uint8Array>;
   timeoutMs?: number;
   /** Most characters on one page the service may report (default MAX_PAGE_TEXT of the web path, STORY-006 AC9); more is refused as too_large, before any grouping. */
   maxPageChars?: number;
@@ -30,9 +34,12 @@ export interface PrepareOptions { keepPages?: number[]; limits?: Partial<Limits>
 export interface AndroidEngines {
   positioned(path: string): Promise<PositionedText[]>;
   prepare(path: string, opts?: PrepareOptions): Promise<PrepareResult>;
+  /** STORY-126: a cleaned PDF made smaller (pictures, repeated objects). `nothing_to_shrink` is no failure. */
+  shrink(cleaned: Uint8Array, opts?: { signal?: AbortSignal }): Promise<ShrinkResult>;
 }
 
 const DEFAULT_TIMEOUT_MS = 30_000;
+const PICTURE_TIMEOUT_MS = 8_000; // one picture; the whole file has the limits of core's shrink.ts
 const DEFAULT_MAX_PAGE_CHARS = 200_000; // the web's MAX_PAGE_TEXT (packages/core/src/extraction/upload-job.ts)
 const MAX_TOTAL_CHARS_PER_PAGE_LIMIT = 200; // the strip's page limit (DEFAULT_LIMITS.maxPages): the whole file may hold this many full pages, no more
 const yieldNow = (): Promise<void> => new Promise<void>((r) => setTimeout(r, 0));
@@ -133,7 +140,21 @@ export function createAndroidEngines(deps: EngineDeps): AndroidEngines {
     }
     finally { await temp.remove().catch(() => undefined); }
   }
+  /** The service cannot see active content (the binding has no such call); the scans of the strip and of the shrinking decide, so these two are fixed. */
+  const look: Inspect = async (bytes) => { const r = await ask(bytes); return { pageCount: r.pageCount, pageTexts: r.pages.map(pageText), hasJSActions: false, attachments: 0 }; };
   return {
+    shrink(cleaned, opts = {}) {
+      const picture = deps.picture;
+      return shrinkPdf(cleaned, {
+        inspect: look, ...(opts.signal ? { signal: opts.signal } : {}),
+        // Android's own encoder writes every JPEG with three channels
+        ...(picture ? { codec: { keepsGrey: false, async encode({ bytes, ...job }) {
+          if (opts.signal?.aborted) return null; // no new temporary copy after Cancel; core ends the step at its next look at the signal
+          const temp = await deps.writeTemp(bytes);
+          try { return { bytes: await withTimeout(picture(temp.path, job), PICTURE_TIMEOUT_MS, () => deps.service.stop()), channels: 3 as const }; } catch { return null; } finally { await temp.remove().catch(() => undefined); }
+        } } } : {}),
+      });
+    },
     async positioned(path) {
       const started = Date.now();
       const r = await ask(await deps.readFile(path));
@@ -155,10 +176,9 @@ export function createAndroidEngines(deps: EngineDeps): AndroidEngines {
       // And a Flate bomb is refused the same way, inflated in slices that yield (the strip inflates a stream in one call).
       if (await inflatesOverBudget(source, opts.limits?.maxInflatedBytes ?? DEFAULT_LIMITS.maxInflatedBytes)) return { ok: false, reason: 'too_large' };
       let calls = 0; let firstFault: { code: FaultCode; call: number } | null = null;
-      // The service cannot see active content (the binding has no such call); the strip's own scans decide, so these two are fixed.
       const inspect: Inspect = async (bytes) => {
         const call = ++calls;
-        try { const r = await ask(bytes); return { pageCount: r.pageCount, pageTexts: r.pages.map(pageText), hasJSActions: false, attachments: 0 }; }
+        try { return await look(bytes); }
         catch (e) { firstFault ??= { code: faultOf(e), call }; throw e; }
       };
       const r = await stripActiveContent(source, { inspect, keepPages: opts.keepPages, limits: opts.limits, signal: opts.signal });
