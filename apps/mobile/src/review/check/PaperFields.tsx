@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { OWN_NAME_MAX, OWN_RANGE_MAX, OWN_UNIT_MAX, REVIEW_CONFIG, cleanTyped, markerName, testOptions, unitChoices, type FieldIssues, type PaperForm } from '@fhr/core';
 import { size, space } from '@fhr/ui';
 import { RadioRow, useColors, useScale } from '../../kit.tsx';
+import { useStacked } from '../../look.ts';
 import { stillPress } from '../../still-press.ts';
 import { Text } from '../../text.tsx';
 import { ChoiceRow, ErrorLine, ReviewField } from '../fields.tsx';
@@ -51,10 +52,17 @@ export function ReadingFields({ id, form, issues, set }: { id: string; form: Pap
   const sc = useScale();
   const words = fieldWords(t, form, issues);
   const { units, chosen } = unitChoices(form);
+  const stacked = useStacked();
+  const typed = form.use === 'own' || form.markerCode === null;
+  const beside = typed && !stacked && !sc.calm;
+  const half = beside ? { flex: 1 } : null;
   return (
     <View>
-      <PaperField id={`${id}-value`} label={t('review.change.value')} value={form.value} max={REVIEW_CONFIG.maxValueChars} error={words.value} onChange={(value) => set({ value })} />
-      {form.use === 'own' || form.markerCode === null ? <PaperField id={`${id}-unit`} label={t('review.change.unit')} value={form.unit} max={OWN_UNIT_MAX} error={words.unit} onChange={(unit) => set({ unit })} /> : (
+      <View style={beside ? { flexDirection: 'row', columnGap: space[4] } : null}>
+      <View style={half}><PaperField id={`${id}-value`} label={t('review.change.value')} value={form.value} max={REVIEW_CONFIG.maxValueChars} error={words.value} onChange={(value) => set({ value })} /></View>
+      {typed ? <View style={half}><PaperField id={`${id}-unit`} label={t('review.change.unit')} value={form.unit} max={OWN_UNIT_MAX} error={words.unit} onChange={(unit) => set({ unit })} /></View> : null}
+      </View>
+      {typed ? null : (
         <View>
           <Text style={{ ...sc.small, color: c.ink2, marginTop: space[5] }}>{t('review.change.unit')}</Text>
           <View testID={`${id}-unit`} accessibilityRole="radiogroup" accessibilityLabel={t('review.change.unit')}>

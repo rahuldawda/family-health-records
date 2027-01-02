@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { EMPTY_FORM, alreadyOnReport, boxFromStored, checkReading, knownTestsNamed, markerName, ownTestOptions, testOptions, type AddAnswer, type ChartRow, type FieldIssues, type NewReading, type PaperForm, type ReviewValue } from '@fhr/core';
 import { space } from '@fhr/ui';
 import { chartApi } from '../../trends/chart-api.ts';
+import { DisclaimerFooter } from '../../DisclaimerFooter.tsx';
 import { FullScreen } from '../../FullScreen.tsx';
 import { newId } from '../../new-id.ts';
 import { BackButton, Banner, Body, Button, Screen, Title, useColors, useScale } from '../../kit.tsx';
@@ -121,6 +122,7 @@ export function MissingValue(p: {
               <Text style={{ ...sc.small, color: c.ink2, marginTop: space[2] }}>{t('review.change.hint')}</Text>
             </View>
           )}
+        <DisclaimerFooter mode={sc.calm ? 'calm' : 'standard'} />
       </Screen>
     </FullScreen>
   );

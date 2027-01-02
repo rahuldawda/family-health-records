@@ -21,7 +21,7 @@ export interface CheckHostProps {
   /** The system Back asks this first: true when the page took the press. */
   backRef: { current: (() => boolean) | null };
 }
-type Over = { k: 'form' | 'page'; id: string } | { k: 'missing' };
+type Over = { k: 'form'; id: string } | { k: 'missing' };
 
 /** The page of one report's waiting values (STORY-127, STORY-134): who may open it, what was ticked, the forms, and the question before leaving. */
 export function CheckHost(p: CheckHostProps) {
@@ -59,6 +59,8 @@ export function CheckHost(p: CheckHostProps) {
   }, [p.online, head.status, state.status, report, store, documentId]);
 
   const [over, setOver] = useState<Over | null>(null);
+  /** The page of a row lies over the list, or over the form of that row. */
+  const [pageOf, setPageOf] = useState<string | null>(null);
   const [ask, setAsk] = useState<(() => void) | null>(null);
   const ticked = state.ticked.size;
   useUnsavedWork(ticked > 0);
@@ -71,7 +73,7 @@ export function CheckHost(p: CheckHostProps) {
   useEffect(() => { backRef.current = () => { back.current(); return true; }; return () => { backRef.current = null; }; }, [backRef]);
 
   const onFix = useCallback((id: string) => setOver({ k: 'form', id }), []);
-  const onPage = useCallback((id: string) => setOver({ k: 'page', id }), []);
+  const onPage = useCallback((id: string) => setPageOf(id), []);
   const retry = () => { if (head.status !== 'ready') void report.load(documentId); else void store.retry(); };
   const around = (children: ReactNode) => <Screen header={<BackButton testID="check-back" onPress={() => go(onClose)} />}><Title testID="check-title" focus>{t('reports.report.checkValues')}</Title>{children}{p.footer}</Screen>;
   if (head.status === 'gone' || (head.status === 'ready' && view && !live)) return around(<Body testID="check-gone" live>{t('reports.report.gone')}</Body>);
@@ -83,7 +85,8 @@ export function CheckHost(p: CheckHostProps) {
       : around(<Body testID="check-loading" live>{t('checkAll.loading')}</Body>);
   }
   const title = reportTitle(t, data.documentDate);
-  const value = over && over.k !== 'missing' ? state.values.find((v) => v.id === over.id) ?? null : null;
+  const value = over?.k === 'form' ? state.values.find((v) => v.id === over.id) ?? null : null;
+  const paged = pageOf ? state.values.find((v) => v.id === pageOf) ?? null : null;
   const close = () => setOver(null);
   return (
     <>
@@ -91,9 +94,9 @@ export function CheckHost(p: CheckHostProps) {
         state={state} store={store} pictures={p.pictures} documentId={documentId} report={title} about={t('checkAll.about', { report: title, name: data.personName })} online={p.online} layout={layout} footer={p.footer}
         onBack={() => leave(onClose)} onFix={onFix} onPage={onPage} onMissing={() => setOver({ k: 'missing' })} onRetry={retry} onOneByOne={() => leave(p.onOneByOne)} onReport={() => go(p.onReport)}
       />
-      {over?.k === 'form' && value ? <RowForm key={value.id} value={value} made={state.forms.get(value.id)} pictures={p.pictures} personName={data.personName} onDone={(form: Form) => { store.fill(value.id, form); close(); }} onCancel={close} /> : null}
-      {over?.k === 'page' && value && value.pageNo !== null ? <SeeOnReport documentId={documentId} pageNo={value.pageNo} valueId={value.id} api={p.family} token={token} pictures={p.pictures} online={p.online} onClose={close} /> : null}
+      {over?.k === 'form' && value ? <RowForm key={value.id} value={value} made={state.forms.get(value.id)} pictures={p.pictures} documentId={documentId} all={state.values} layout={layout} footer={p.footer} personName={data.personName} onPage={onPage} onDone={(form: Form) => { store.fill(value.id, form); close(); }} onCancel={close} /> : null}
       {over?.k === 'missing' && person ? <MissingValue pictures={p.pictures} documentId={documentId} pages={data.pages} values={state.values} personId={person} token={token} online={p.online} page={t('reports.report.checkValues')} onBack={close} onSaved={() => void store.refresh()} /> : null}
+      {paged && paged.pageNo !== null ? <SeeOnReport documentId={documentId} pageNo={paged.pageNo} valueId={paged.id} api={p.family} token={token} pictures={p.pictures} online={p.online} onClose={() => setPageOf(null)} /> : null}
       {ask ? (
         <Sheet onClose={() => setAsk(null)}>
           <Heading testID="check-leave-title" focus>{t('checkAll.leaveTitle', { count: ticked })}</Heading>

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { asksSample, grouped, paperForm, type Doubt, type ReviewValue, type RowForm } from '@fhr/core';
 import { size, space } from '@fhr/ui';
 import { ChoiceMark, useColors, useScale } from '../../kit.tsx';
+import { useStacked } from '../../look.ts';
 import { stillPress } from '../../still-press.ts';
 import { Text } from '../../text.tsx';
 import type { CheckLayout } from './layout.ts';
@@ -30,6 +31,7 @@ export const CheckRow = memo(function CheckRow(p: CheckRowProps) {
   const { t } = useTranslation();
   const c = useColors();
   const sc = useScale();
+  const stacked = useStacked(); // large text: the number goes under the name
   const { value: v, act } = p;
   const id = v.id;
   const s = shownRow(t, v, p.form);
@@ -54,7 +56,7 @@ export const CheckRow = memo(function CheckRow(p: CheckRowProps) {
       {label(t('checkAll.appRead'))}
       {off ? null : (
         <View style={{ marginTop: p.labels ? 0 : space[3] }}>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', columnGap: space[3] }}>
+          <View style={stacked ? null : { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', columnGap: space[3] }}>
             <Text testID={`check-name-${id}`} style={{ ...line, flexShrink: 1 }}>{s.name}</Text>
             <Text testID={`check-value-${id}`} style={{ ...sc.small, color: c.ink2 }}><Text style={{ fontSize: sc.regular.value.size, lineHeight: sc.regular.value.lineHeight, color: c.ink, fontVariant: ['tabular-nums'] }}>{grouped(s.value)}</Text>{s.unit ? ['', s.unit].join(' ') : ''}</Text>
           </View>
@@ -75,7 +77,7 @@ export const CheckRow = memo(function CheckRow(p: CheckRowProps) {
               <ChoiceMark on={p.ticked} /><Text style={line}>{tickWord}</Text>
             </Pressable>
           ) : <View />}
-          <Pressable testID={`check-fix-${id}`} accessibilityRole="button" accessibilityState={{ disabled: p.locked }} accessibilityLabel={[fixWord, s.name].join(', ')} {...stillPress(p.locked ? undefined : () => act.fix(id))} style={{ minHeight: target, minWidth: 56, paddingLeft: space[5], justifyContent: 'center', alignItems: 'flex-end' }}><Text style={{ ...line, fontWeight: '500' }}>{fixWord}</Text></Pressable>
+          <Pressable testID={`check-fix-${id}`} accessibilityRole="button" accessibilityState={{ disabled: p.locked }} accessibilityLabel={[fixWord, s.name].join(', ')} {...stillPress(p.locked ? undefined : () => act.fix(id))} style={{ minHeight: target, minWidth: 56, paddingLeft: space[5], justifyContent: 'center', alignItems: 'flex-end' }}><Text style={line}>{fixWord}</Text></Pressable>
         </View>
       )}
     </View>

@@ -32,7 +32,7 @@ export const StripPicture = memo(function StripPicture(p: { id: string; state: S
     return (
       <View testID={`check-picture-failed-${p.id}`}>
         <Text style={{ ...sc.body, color: c.ink }}>{t('checkAll.pictureFailed')}</Text>
-        <Button kind="text" compact flush testID={`check-picture-retry-${p.id}`} label={t('common.tryAgain')} onPress={p.onRetry} />
+        <View style={{ alignItems: 'flex-start' }}><Button kind="text" compact flush testID={`check-picture-retry-${p.id}`} label={t('common.tryAgain')} onPress={p.onRetry} /></View>
       </View>
     );
   }
@@ -49,7 +49,7 @@ export const StripPicture = memo(function StripPicture(p: { id: string; state: S
         {heading && top ? <Piece src={heading.src} cut={heading.cut} x={top.x} w={top.w} scale={Math.min(p.layout.most / heading.cut.letter, box / top.w)} /> : null}
         {fit.k === 'pieces' ? <><View style={line}>{parts[0]}</View><View style={line}>{parts.slice(1)}</View></> : parts}
       </Pressable>
-      {fit.k === 'small' ? <Button kind="text" compact flush testID={`check-open-page-${p.id}`} label={t('checkAll.openPage')} onPress={() => p.onOpen(p.id)} /> : null}
+      {fit.k === 'small' ? <View style={{ alignItems: 'flex-start' }}><Button kind="text" compact flush testID={`check-open-page-${p.id}`} label={t('checkAll.openPage')} onPress={() => p.onOpen(p.id)} /></View> : null}
     </View>
   );
 });

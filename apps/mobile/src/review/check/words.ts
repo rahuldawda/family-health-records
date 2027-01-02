@@ -1,6 +1,6 @@
 // STORY-134: the sentences of the page that checks a report, the same as on the web. One literal t() call each, so the key checker sees them.
 import type { useTranslation } from 'react-i18next';
-import { keepSign, markerName, shownForm, splitSign, type Doubt, type FieldIssues, type FormTitle, type PaperForm, type ReviewValue, type RowForm } from '@fhr/core';
+import { grouped, keepSign, markerName, shownForm, splitSign, type Doubt, type FieldIssues, type FormTitle, type PaperForm, type ReviewValue, type RowForm } from '@fhr/core';
 import { testName } from '../words.ts';
 
 type TFunction = ReturnType<typeof useTranslation>['t'];
@@ -31,7 +31,7 @@ export interface Shown { name: string; value: string; unit: string; /** "Report 
 export function shownRow(t: TFunction, v: ReviewValue, form: RowForm | undefined): Shown {
   const flag = (v.flag ?? '').trim().toUpperCase();
   const mark = flag === 'H' || flag === 'HH' ? 'high' : flag === 'L' || flag === 'LL' ? 'low' : null;
-  const between = v.refLow !== null && v.refHigh !== null ? t('review.read.rangeValue', { low: v.refLow, high: v.refHigh }) : null;
+  const between = v.refLow !== null && v.refHigh !== null ? t('review.read.rangeValue', { low: grouped(String(v.refLow)), high: grouped(String(v.refHigh)) }) : null;
   const words = (text: string): string | null => (text === '' ? null : keepSign(t('review.read.rangeText', { text })));
   if (!form || form.kind === 'same' || form.kind === 'notResult') return { name: testName(v), value: v.valueOriginal ?? '', unit: v.unitOriginal ?? '', range: words(between ?? (v.refRangeText ?? '').trim()), mark };
   const s = shownForm(v, form);
