@@ -10,13 +10,13 @@ import { stillPress } from '../still-press.ts';
 import { ScrollOverField } from '../scroll-over-field.ts';
 
 /** A labelled number or text field. No autofill service is offered the numbers; a numeric keyboard for values. */
-export function ReviewField({ inputRef, ...p }: { label: string; value: string; onChangeText: (v: string) => void; testID: string; numeric?: boolean; invalid?: boolean; hint?: string; hintTestID?: string; /** The keyboard opens by itself when the field appears. */ focusOnOpen?: boolean; error?: ReactNode; inputRef?: RefObject<ComponentRef<typeof TextInput> | null> }) {
+export function ReviewField({ inputRef, ...p }: { label: string; value: string; onChangeText: (v: string) => void; testID: string; /** The most letters it takes. */ max?: number; numeric?: boolean; invalid?: boolean; hint?: string; hintTestID?: string; /** The keyboard opens by itself when the field appears. */ focusOnOpen?: boolean; error?: ReactNode; inputRef?: RefObject<ComponentRef<typeof TextInput> | null> }) {
   const radius = useRadius();
   const c = useColors();
   const sc = useScale();
   const input = (
     <TextInput
-      ref={inputRef} testID={p.testID} accessibilityLabel={p.label} value={p.value} onChangeText={p.onChangeText} keyboardType={p.numeric ? 'decimal-pad' : 'default'} autoComplete="off" importantForAutofill="no" autoCapitalize="none" autoCorrect={false}
+      ref={inputRef} testID={p.testID} accessibilityLabel={p.label} value={p.value} onChangeText={p.onChangeText} maxLength={p.max} keyboardType={p.numeric ? 'decimal-pad' : 'default'} autoComplete="off" importantForAutofill="no" autoCapitalize="none" autoCorrect={false}
       style={{ minHeight: sc.buttonMin, fontSize: sc.body.fontSize, color: c.onSurface, borderRadius: radius.lg, borderWidth: 2, borderColor: p.invalid ? c.error : c.outline, paddingHorizontal: space[3], ...(sc.look ? fieldBox(c, p.invalid) : null) }}
     />
   );

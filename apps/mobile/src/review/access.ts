@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { dropHeld } from './check/held.ts';
 import { accountIdFromToken, buildFamily, countsAfterAnswer, mayAnswerFor, todayInIndia, type FamilyApi, type Role } from '@fhr/core';
 
 // Who may check values for whom, kept in memory: the role of the signed-in account and the person that is their own. Nothing is stored. Until it is known, nobody may answer (fail closed).
@@ -13,7 +14,7 @@ export const cachedCounts = (personId: string): { waiting: number; checked: numb
 export const cacheCounts = (personId: string, c: { waiting: number; checked: number }): void => { countsCache.set(personId, c); };
 export const countAnswered = (personId: string, answer: 'confirmed' | 'rejected'): void => { const c = countsCache.get(personId); if (c) countsCache.set(personId, countsAfterAnswer(c, answer)); };
 export function setReviewAccess(a: Access): void { access = a; for (const l of [...listeners]) l(); }
-export const clearReviewAccess = (): void => { access = { role: null, ownPersonId: null }; countsCache.clear(); target = { personId: null, documentId: null }; };
+export const clearReviewAccess = (): void => { access = { role: null, ownPersonId: null }; countsCache.clear(); target = { personId: null, documentId: null }; dropHeld(); };
 
 /** The same rule as `review-start`: the owner and a caregiver for any person, a member for their own person, a viewer never. */
 export const mayAnswer = (personId: string): boolean => mayAnswerFor(access.role, personId, access.ownPersonId);
