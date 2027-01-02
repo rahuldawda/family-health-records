@@ -140,3 +140,10 @@ group_measure_offline() {
   done
   measure_end
 }
+# the emergency card alone (point B30: the gap between "Blood group" and the large letter)
+group_measure_cards() {
+  local CASE WIDTH HEIGHT LOOK SHORT c
+  set +e
+  for c in "standard-320 320 640 1.0 standard" "standard-390 390 844 1.0 standard" "calm-390 390 844 1.0 calm"; do measure_size ${c}; SHORT=1; measure_card "${LOOK}"; done
+  measure_end
+}
