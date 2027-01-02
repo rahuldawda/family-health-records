@@ -109,9 +109,9 @@ export function createReportValues(read: ReportValuesLoad, wait?: Wait) {
       return running;
     },
     /** The read after a correction. The values stay in the state, marked with `rereading`, until the new ones are there. It ends when the newest read ends (as in trends-store.ts). */
-    refresh(documentId: string): Promise<void> {
+    refresh(documentId: string, o: { /** A value was added and none was changed: those on the screen are still right, so they stay there. */ added?: boolean } = {}): Promise<void> {
       const mine = ++seq;
-      set({ ...state, rereading: true });
+      if (!(o.added && state.status === 'ready')) set({ ...state, rereading: true });
       running = (async () => {
         const r = await readAgain(() => readOnce(documentId), (x) => x.ok, { live: () => mine === seq, ...(wait ? { wait } : {}) });
         if (mine !== seq) return running;

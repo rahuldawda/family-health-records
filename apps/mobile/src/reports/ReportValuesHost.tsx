@@ -22,7 +22,8 @@ export function ReportValuesHost(p: Pick<ReportValuesProps, 'date' | 'inTrash' |
   useEffect(() => { void ctl.load(p.documentId); }, [ctl, p.documentId]);
   const { added = 0 } = p;
   const seen = useRef(added);
-  useEffect(() => { if (added === seen.current) return; seen.current = added; void ctl.refresh(p.documentId); }, [added, ctl, p.documentId]);
+  // the list stays while it is read again, and with it the place on the page
+  useEffect(() => { if (added === seen.current) return; seen.current = added; void ctl.refresh(p.documentId, { added: true }); }, [added, ctl, p.documentId]);
   const addButton = useRef<unknown>(null);
   const role = useReviewAccess(p.api, getToken);
   const [refused, setRefused] = useState(false);
