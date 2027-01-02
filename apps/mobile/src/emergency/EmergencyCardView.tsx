@@ -64,7 +64,7 @@ export function EmergencyCardView(p: EmergencyCardViewProps) {
     <View testID="ec-card" {...rootProps} style={{ flex: 1, backgroundColor: c.surface }}>
       <View style={{ paddingTop: look ? space[2] : reg.gap.top, paddingHorizontal: side, flexDirection: 'row', flexWrap: stacked ? 'wrap' : 'nowrap', alignItems: 'center' }}>
         {/* with large text "Edit" goes under the title, at the right: beside it there is no room for the word "Emergency" */}
-        <View style={stacked ? { flexGrow: 1 } : { flex: 1 }}><BackButton testID="ec-back" onPress={p.onBack} page={t('emergency.whoseTitle')} heading /></View>
+        <View style={{ flexGrow: 1, flexShrink: 1 }}><BackButton testID="ec-back" onPress={p.onBack} page={t('emergency.whoseTitle')} heading /></View>
         {look && showEdit ? <Pressable testID="ec-edit" accessibilityRole="button" accessibilityLabel={t('emergency.edit')} onPress={p.onEdit} style={{ minWidth: size.target, minHeight: size.target, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: space[2], paddingLeft: space[3], marginLeft: 'auto' }}><Icon name="edit" /><Text style={{ ...body, color: c.ink, marginBottom: 0 }}>{t('emergency.editShort')}</Text></Pressable> : null}
       </View>
       <ScrollView contentContainerStyle={{ padding: space[4], paddingTop: look ? space[1] : space[4], paddingHorizontal: side, paddingBottom: showCall ? target + space[8] : space[4] }}>
