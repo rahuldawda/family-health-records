@@ -164,7 +164,8 @@ export function EmergencyCard({ name, about, card, calm }: { name: string; /** U
             <View testID="ec-blood-group" accessible accessibilityLabel={bloodSpoken} style={{ height: 2 * R, marginTop: calm ? space[4] : space[5], alignItems: 'center', justifyContent: 'center' }}>
               <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, alignItems: 'center' }}><Rosette r={R} /></View>
               <Text style={quiet}>{t('emergency.bloodGroup')}</Text>
-              {drawn ? <BloodLetters group={group} style={AB0.exec(group)![1] === 'AB' ? typeLook.bloodPhoneAb : typeLook.bloodPhone} /> : null}
+              {/* the letter fills its line at the top and has room below it: moved down, it stands clear of the words above and the whole stays as high */}
+              {drawn ? <View testID="ec-blood-letters" style={calm ? null : { marginTop: space[2], marginBottom: -space[2] }}><BloodLetters group={group} style={AB0.exec(group)![1] === 'AB' ? typeLook.bloodPhoneAb : typeLook.bloodPhone} /></View> : null}
               <Text style={{ ...(drawn ? s.words : s.entry), ...ink, textAlign: 'center', maxWidth: R * 1.04 }}>{group === '' ? notRecorded : blood(group)}</Text>
             </View>
             <View style={{ marginTop: calm ? space[3] : 6 }}>{rest}</View>
