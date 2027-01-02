@@ -45,6 +45,8 @@ describe('STORY-134 (STORY-127 AC1 to AC5) what stands on the page', () => {
   it('STORY-134 the title says how many wait; doubtful rows first, then new tests, then clearly read ones; nothing is ticked and nothing can be saved', () => {
     const h = page(state());
     expect(said(h, 'check-title')).toBe('6 values to check'); expect(said(h, 'check-about')).toBe('Lab report, 12 Dec 2026. For Asha.');
+    // what the page says once (clinical review, 2 January 2027): no sentence under the headings, and none about Save, whose button is always in view
+    expect(said(h, 'check-intro')).toBe('Tick the rows that match your paper.'); expect(h).not.toMatch(/not sure about these|does not know these names|until you press Save/);
     expect(ids(h, /^check-row-/)).toEqual(['v4', 'v6', 'v7', 'v1', 'v2', 'v3'].map((x) => `check-row-${x}`));
     expect(elements(h).filter((e) => e.props.accessibilityRole === 'checkbox').map((e) => (e.props.accessibilityState as { checked: boolean }).checked)).not.toContain(true);
     expect(said(h, 'check-count')).toBe('Tick a row first'); expect(by(h, 'check-save')!.props.accessibilityState).toMatchObject({ disabled: true });

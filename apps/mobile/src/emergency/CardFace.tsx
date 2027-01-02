@@ -1,6 +1,6 @@
 import { useMemo, type ReactNode } from 'react';
 import { View, type ViewStyle } from 'react-native';
-import { Defs, LinearGradient, Path, Stop, Svg } from 'react-native-svg';
+import { Path, Svg } from 'react-native-svg';
 import { cardSize, type Palette } from '@fhr/ui';
 import { useThemeColors } from '../appearance.tsx';
 import { rosettePath } from './rosette.ts';
@@ -16,7 +16,6 @@ export function CardFace({ width, drawn, at, radius, small, style, theme, childr
   const c = useThemeColors(theme);
   const [x, y, r] = at ?? [0, 0, 0];
   const d = useMemo(() => (r > 0 ? rosettePath(x, y, r, !small) : ''), [x, y, r, small]);
-  const id = `lit-${theme ?? 'own'}-${small ? 's' : 'l'}`;
   const line = small ? 0.5 : 0.7;
   return (
     // the darker side is the edge of a plate one step below the card
@@ -25,13 +24,8 @@ export function CardFace({ width, drawn, at, radius, small, style, theme, childr
         {d === '' || drawn === undefined ? null : (
         <View pointerEvents="none" importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ position: 'absolute', left: 0, top: 0 }}>
           <Svg width={width} height={drawn} viewBox={`0 0 ${width} ${drawn}`}>
-            <Defs>
-              <LinearGradient id={id} gradientUnits="userSpaceOnUse" x1={x - r * 0.7} y1={y - r * 0.7} x2={x + r * 0.3} y2={y + r * 0.3}>
-                <Stop offset="0" stopColor={c.cardLit} /><Stop offset="1" stopColor={c.cardPrint} />
-              </LinearGradient>
-            </Defs>
             {small ? null : <Path d={d} transform="translate(0.8 0.8)" fill="none" stroke={c.cardDark} strokeWidth={line} />}
-            <Path d={d} fill="none" stroke={`url(#${id})`} strokeWidth={line} />
+            <Path d={d} fill="none" stroke={c.cardPrint} strokeWidth={line} />
           </Svg>
         </View>
         )}

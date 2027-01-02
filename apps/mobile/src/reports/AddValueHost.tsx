@@ -6,6 +6,7 @@ import { BackButton, Banner, Body, Button, Screen, Title } from '../kit.tsx';
 import { reviewApi } from '../review/api.ts';
 import { MissingValue } from '../review/check/MissingValue.tsx';
 import type { Pictures } from '../review/pictures.ts';
+import { LoadState } from '../LoadState.tsx';
 
 /** STORY-127, STORY-134: "Add a missing value" opened from the report. It works when nothing waits, and for a photo the app could not read. The same form as on the page that checks a report; `onAdded` lets the report read its values again. */
 export function AddValueHost(p: { documentId: string; personId: string; pages: number | null; pictures: Pictures; token: () => Promise<string | null>; online: boolean; onBack: () => void; onAdded: () => void }) {
@@ -30,10 +31,10 @@ export function AddValueHost(p: { documentId: string; personId: string; pages: n
       <Screen header={<BackButton testID="missing-back" onPress={p.onBack} page={t('reports.values.title')} />}>
         <Title testID="missing-title" focus>{t('checkAll.missing.add')}</Title>
         {values === null ? <Body testID="missing-loading" live>{t('reports.values.loading')}</Body> : (
-          <>
+          <LoadState wordsTestID="missing-error" retryTestID="missing-retry" onRetry={() => { setValues(null); setRound((n) => n + 1); }}>
             <Banner error testID="missing-error">{t('common.loadFailed')}</Banner>
             <Button kind="outlined" testID="missing-retry" label={t('common.tryAgain')} onPress={() => { setValues(null); setRound((n) => n + 1); }} />
-          </>
+          </LoadState>
         )}
       </Screen>
     </FullScreen>

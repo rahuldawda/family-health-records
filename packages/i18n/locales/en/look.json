@@ -59,6 +59,7 @@
       "bloodNegative": "{{group}} negative",
       "counted": "{{heading}}, {{count}}",
       "updated": "Updated {{date}}",
+      "born": "Born {{date}}",
       "readMoreSpoken": "Read more about this app"
     }
   }

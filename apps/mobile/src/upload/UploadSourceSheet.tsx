@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { space } from '@fhr/ui';
 import { Button, ScaleProvider, Title, useColors, useScale, type Scale } from '../kit.tsx';
 import { useRegular, useRadius } from '../regular-sizes.tsx';
-import { Icon } from '../Icon.tsx';
+import { EndArrow, Icon } from '../Icon.tsx';
 
 export interface UploadSourceSheetProps { look?: Scale; onChooseFile: () => void; onChoosePhotos: () => void; onCancel: () => void }
 
@@ -16,12 +16,12 @@ function Row({ id, title, hint, main, onPress }: { id: string; title: string; hi
   const reg = useRegular(sc.calm);
   if (sc.look) return (
     <Pressable accessibilityRole="button" accessibilityLabel={`${title}. ${hint}`} testID={id} onPress={onPress} style={{ minHeight: 64, flexDirection: 'row', alignItems: 'center', paddingVertical: space[2] }}>
-      <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ width: 40, height: 40, borderRadius: 20, marginRight: space[3], alignItems: 'center', justifyContent: 'center', backgroundColor: c.chip }}><Icon name={main ? 'reports' : 'image'} color={c.ink} /></View>
+      <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ marginRight: space[3] }}><Icon name={main ? 'reports' : 'image'} color={c.ink} /></View>
       <View style={{ flexGrow: 1, flexShrink: 1 }}>
         <Text style={{ ...sc.body, color: c.ink }}>{title}</Text>
         <Text style={{ ...sc.small, color: c.ink2 }}>{hint}</Text>
       </View>
-      <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ marginLeft: space[3] }}><Icon name="next" small color={c.ink3} /></View>
+      <EndArrow />
     </Pressable>
   );
   return (

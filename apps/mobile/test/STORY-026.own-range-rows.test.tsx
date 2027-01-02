@@ -42,6 +42,16 @@ describe('STORY-026 STORY-132 the range under an older result', () => {
     const glu = (id: string, on: string, o: Partial<ChartRow>): ChartRow => ({ ...val('GLU_FASTING', '90', on, { ref_low: 70, ref_high: 100, ref_range_text: '70 - 100', flag: null, ...o }), id });
     await page([glu('a', '2024-01-01', { value_original: '5.0', unit_original: 'mmol/L', ref_low: 3.9, ref_high: 6.1, ref_range_text: '3.9 - 6.1' }), glu('b', '2026-01-01', {})]);
     expect(words('trend-row-range-a')).toBe('3.9 to 6.1 mmol/L');
+    // STORY-132: the number is converted, so the page also says what the paper printed; heard with the row, and nothing of it under a number the paper printed itself
+    expect(words('trend-row-reported-a')).toBe('Reported as 5.0 mmol/L'); expect(said('trend-row-a')).toContain('Reported as 5.0 mmol/L'); expect(el('trend-latest-reported')).toBeNull();
+  });
+  it('STORY-132 the newest number says it too when it is converted, and the rows keep one height', async () => {
+    const glu = (id: string, on: string, o: Partial<ChartRow> = {}): ChartRow => ({ ...val('GLU_FASTING', '90', on, { ref_low: 70, ref_high: 100, ref_range_text: '70 - 100', flag: null, ...o }), id });
+    const mmol = { value_original: '5.8', value_normalised: 104, unit_original: 'mmol/L', ref_low: 3.9, ref_high: 6.1, ref_range_text: '3.9 - 6.1' };
+    await page([glu('a', '2024-01-01'), glu('b', '2025-01-01', mmol), glu('c', '2026-01-01', mmol)]);
+    expect(words('trend-latest-reported')).toBe('Reported as 5.8 mmol/L'); expect(said('trend-latest')).toContain('Reported as 5.8 mmol/L');
+    const heights = el('trend-table-1')!.children.map((n) => (typeof n === 'string' ? 0 : (n.props.style as { minHeight: number }).minHeight)); expect(heights).toEqual([64, 64]);
+    expect(el('trend-row-reported-a')).toBeNull();
   });
   it('STORY-026 two reports of one day with different ranges: both are listed, each with its own status; the High one is at the top, the other says its own range', async () => {
     await page([hb('a', '2026-01-01', '15.4'), hb('b', '2026-01-01', '15.4', { ref_high: 16, ref_range_text: '12 - 16' })]);
@@ -55,7 +65,8 @@ describe('STORY-026 STORY-132 the range under an older result', () => {
     expect(words('trend-row-range-a')).toBe('under 15'); expect(textOf(el('trend-row-a')!.children)).toContain('High'); expect(said('trend-row-a')).toContain('under 15');
   });
   it('STORY-026 on the Trends list a test without a range has no room between lines in its small chart', async () => {
-    const rows = [hb('b', '2026-01-01', '12.6'), { ...noRange('ESR', '8', '2026-01-01', 'mm/hr'), id: 'e' }];
+    // two results each: one alone has no small chart (STORY-132)
+    const rows = [hb('a', '2025-01-01', '12.4'), hb('b', '2026-01-01', '12.6'), { ...noRange('ESR', '7', '2025-01-01', 'mm/hr'), id: 'd' }, { ...noRange('ESR', '8', '2026-01-01', 'mm/hr'), id: 'e' }];
     tree = await renderSettled(<TestList series={buildSeries(rows)} rows={rows} query="" calm={false} onOpenTest={() => {}} />);
     const rects = (n: Node): number => (n.type === 'Rect' ? 1 : 0) + n.children.reduce((s, c) => s + (typeof c === 'string' ? 0 : rects(c)), 0);
     expect(rects(el('trends-row-ESR')!)).toBe(0); expect(rects(el('trends-row-HGB')!)).toBe(1);

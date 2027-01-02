@@ -1,10 +1,9 @@
-import { Pressable, View } from 'react-native';
-import { space } from '@fhr/ui';
+import { View } from 'react-native';
 import { useLook } from './look.ts';
-import { stillPress } from './still-press.ts';
 import { Text } from './text.tsx';
 import { useTranslation } from 'react-i18next';
-import { Avatar, Banner, Body, Button, Chip, Group, NavRow, Screen, Title, useColors, useScale, BackButton } from './kit.tsx';
+import { Banner, Body, Button, Chip, Group, NavRow, Screen, Title, useColors, useScale, BackButton } from './kit.tsx';
+import { PersonRow } from './rows.tsx';
 
 export type FamilyRole = 'owner' | 'caregiver' | 'member' | 'viewer';
 export interface FamilyPerson { id: string; name: string; age: number; isYou?: boolean; hasSignIn: boolean; waiting?: boolean; withdrawn?: boolean }
@@ -56,16 +55,11 @@ export function FamilyScreen(p: FamilyScreenProps) {
         {people.map((x) => {
           const approve = owner && x.waiting === true;
           if (look) return (
-            <Pressable key={x.id} testID={approve ? `family-approve-${x.id}` : `family-person-${x.id}`} accessibilityRole="button" accessibilityLabel={[[x.name, x.isYou ? t('family.list.you') : null].filter(Boolean).join(' '), t('family.list.age', { age: x.age }), x.hasSignIn ? null : t('family.list.noPhone'), x.withdrawn ? t('family.withdraw.chip') : null, x.waiting ? t('family.list.waiting') : null].filter(Boolean).join(', ')} {...stillPress(() => (approve ? p.onApprove(x.id) : p.onOpenPerson(x.id)))} style={{ minHeight: 64, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', paddingVertical: space[2] }}>
-              <Avatar name={x.name} />
-              <View style={{ flexGrow: 1, flexShrink: 1 }}>
-                <Text style={{ ...sc.body, color: c.ink }}>{x.name}{x.isYou ? <Text style={{ color: c.ink3 }}>{['', t('family.list.you')].join(' ')}</Text> : null}</Text>
-                <Text style={{ ...sc.small, color: c.ink3 }}>{t('family.list.age', { age: x.age })}</Text>
-                {x.withdrawn ? <Text testID={`family-withdrawn-${x.id}`} style={{ ...sc.small, color: c.ink2 }}>{t('family.withdraw.chip')}</Text> : null}
-                {x.waiting ? <Text testID={`family-waiting-${x.id}`} style={{ ...sc.small, color: c.ink2 }}>{t('family.list.waiting')}</Text> : null}
-              </View>
-              {x.hasSignIn ? null : <Text style={{ ...sc.small, color: c.ink2, marginLeft: space[2] }}>{t('family.list.noPhone')}</Text>}
-            </Pressable>
+            <PersonRow
+              key={x.id} testID={approve ? `family-approve-${x.id}` : `family-person-${x.id}`} name={x.name} you={x.isYou ? t('family.list.you') : undefined} right={x.hasSignIn ? undefined : t('family.list.noPhone')}
+              lines={[{ text: t('family.list.age', { age: x.age }) }, ...(x.withdrawn ? [{ text: t('family.withdraw.chip'), testID: `family-withdrawn-${x.id}` }] : []), ...(x.waiting ? [{ text: t('family.list.waiting'), testID: `family-waiting-${x.id}` }] : [])]}
+              label={[[x.name, x.isYou ? t('family.list.you') : null].filter(Boolean).join(' '), t('family.list.age', { age: x.age }), x.hasSignIn ? null : t('family.list.noPhone'), x.withdrawn ? t('family.withdraw.chip') : null, x.waiting ? t('family.list.waiting') : null].filter(Boolean).join(', ')} onPress={() => (approve ? p.onApprove(x.id) : p.onOpenPerson(x.id))}
+            />
           );
           return (
             <NavRow key={x.id} testID={approve ? `family-approve-${x.id}` : `family-person-${x.id}`} onPress={() => (approve ? p.onApprove(x.id) : p.onOpenPerson(x.id))}>

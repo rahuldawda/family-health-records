@@ -6,8 +6,8 @@ import { byTestId, renderSettled, resetRender, type Node } from './helpers/mini-
 const h = vi.hoisted(() => ({ state: {} as Record<string, unknown>, target: {} as { personId: string | null; documentId: string | null }, role: 'owner' as string | null, may: true, held: null as string | null, starts: [] as unknown[], loads: 0, loadedWith: undefined as unknown, read: [] as unknown[] }));
 vi.mock('react', async (load) => ({ ...(await load<typeof import('react')>()), ...(await import('./helpers/mini-render.ts')).hooks }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }) }));
-vi.mock('react-native', () => ({ View: 'View', Modal: 'Modal' }));
-vi.mock('../src/kit.tsx', () => ({ BackButton: 'BackButton', Banner: 'Banner', Body: 'Body', Button: 'Button', Title: 'Title', Screen: (p: { header?: unknown; children?: unknown }) => [p.header, p.children] }));
+vi.mock('react-native', () => ({ View: 'View', Modal: 'Modal', Text: 'Text', Pressable: 'Pressable', useWindowDimensions: () => ({ width: 390, height: 844, scale: 1, fontScale: 1 }) }));
+vi.mock('../src/kit.tsx', () => ({ useColors: () => ({}), useScale: () => ({}), BackButton: 'BackButton', Banner: 'Banner', Body: 'Body', Button: 'Button', Title: 'Title', Screen: (p: { header?: unknown; children?: unknown }) => [p.header, p.children] }));
 vi.mock('../src/FullScreen.tsx', () => ({ FullScreen: (p: { children: unknown }) => p.children }));
 vi.mock('../src/review/check/CheckHost.tsx', () => ({ CheckHost: 'CheckHost' }));
 vi.mock('../src/review/check/MissingValue.tsx', () => ({ MissingValue: 'MissingValue' }));

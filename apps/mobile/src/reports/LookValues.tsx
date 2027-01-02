@@ -2,14 +2,14 @@
 import { useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { grouped, homeName, lineRowOfListed, reportValueGroups, type ListedValue } from '@fhr/core';
+import { grouped, hasRangeLine, homeName, lineRowOfListed, reportValueGroups, type ListedValue } from '@fhr/core';
 import { size, space, typeLook } from '@fhr/ui';
+import { BarsHeading } from '../AboutBars.tsx';
 import { CorrectButton } from '../corrections/CorrectButton.tsx';
 import { saidValue } from '../corrections/words.ts';
-import { Button, Sheet, useColors, useScale } from '../kit.tsx';
-import { useStacked } from '../look.ts';
+import { Button, Heading, Sheet, useColors, useScale } from '../kit.tsx';
+import { rangeWords, useStacked } from '../look.ts';
 import { RangeLine } from '../RangeLine.tsx';
-import { RangeLineNote } from '../RangeLineNote.tsx';
 import { RangeStatus, StatusChip } from '../RangeStatus.tsx';
 import { asText } from '../regular-sizes.tsx';
 import { StatusWord } from '../StatusMark.tsx';
@@ -37,7 +37,14 @@ function Said({ v, p, large }: { v: ListedValue; p: ReportValuesProps; large?: b
   );
 }
 
+/** The range in the words of Home, "under 100"; null where the limits are not known or what the report printed decides nothing: that is then said as printed. */
+function shortRange(t: ReturnType<typeof useTranslation>['t'], v: ListedValue): string | null {
+  const own = v.waiting || v.state !== null ? v.limits : undefined;
+  return own && (own.low !== null || own.high !== null) ? rangeWords(t, { low: own.low, high: own.high, refText: own.refText ?? undefined, unit: v.unit, rangeText: '', unread: undefined }) : null;
+}
+
 function Row({ v, p, label, range, onOpen, nodeRef }: { v: ListedValue; p: ReportValuesProps; label: string; range: string | null; onOpen?: () => void; nodeRef: (n: unknown) => void }) {
+  const { t } = useTranslation();
   const c = useColors();
   const sc = useScale();
   const stacked = useStacked();
@@ -45,13 +52,13 @@ function Row({ v, p, label, range, onOpen, nodeRef }: { v: ListedValue; p: Repor
   const line = lineRowOfListed(v);
   const under = !stacked && barGoesUnder(line, at.bar);
   const name = (
-    <View style={stacked ? null : { width: at.name, paddingRight: space[2] }}>
+    <View style={stacked ? null : { width: at.name, paddingRight: at.gap }}>
       <Text testID={`report-value-name-${v.id}`} style={{ ...sc.body, color: c.ink }}>{v.code ? homeName({ code: v.code, name: v.name }) : v.name}</Text>
       <Said v={v} p={p} />
     </View>
   );
   // a value with no bar says its range in words; the line draws nothing where there is nothing to draw
-  const bar = line ? <RangeLine {...line} width={stacked || under ? undefined : at.bar} unverified={v.unverified} testId={`report-value-rangeline-${v.id}`} /> : range ? <Text testID={`report-value-range-${v.id}`} style={{ ...sc.small, color: c.ink3 }}>{range}</Text> : null;
+  const bar = line ? <RangeLine {...line} width={stacked ? undefined : under ? at.under : at.bar} unverified={v.unverified} testId={`report-value-rangeline-${v.id}`} /> : range ? <Text testID={`report-value-range-${v.id}`} style={{ ...sc.small, color: c.ink3, textAlign: stacked ? 'left' : 'center' }}>{shortRange(t, v) ?? range}</Text> : null;
   const value = (
     <View style={stacked ? { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: space[2] } : { width: at.value, alignItems: 'flex-end' }}>
       <Text testID={`report-value-value-${v.id}`} style={{ ...asText(typeLook.value), color: c.ink, fontVariant: ['tabular-nums'] }}>{grouped(v.value)}</Text>
@@ -61,7 +68,7 @@ function Row({ v, p, label, range, onOpen, nodeRef }: { v: ListedValue; p: Repor
   const inner = (
     <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
       {stacked ? <View key="one">{name}{value}{bar}</View> : <View key="row" style={{ flexDirection: 'row', alignItems: 'flex-start' }}>{name}<View style={{ flexGrow: 1, width: at.bar }}>{under ? null : bar}</View>{value}</View>}
-      {under ? <View style={{ marginTop: space[2] }}>{bar}</View> : null}
+      {under ? <View style={{ marginTop: space[2], marginLeft: at.name, width: at.under }}>{bar}</View> : null}
     </View>
   );
   const box = { minHeight: size.target, paddingVertical: space[2], justifyContent: 'center' } as const;
@@ -87,13 +94,13 @@ export function LookValues({ rangeOf, ...p }: ReportValuesProps & { /** The rang
   const label = (v: ListedValue) => [v.name, said(v), ...status(v), rangeOf(v) ?? ''].filter(Boolean).join(', ');
   return (
     <View testID="report-values">
-      {groups.map((g) => (
+      {groups.map((g, i) => (
         <View key={g.key} testID={`report-group-${g.key}`}>
-          {groups.length > 1 ? <Text accessibilityRole="header" style={{ ...sc.label, fontWeight: '500', color: c.ink, marginTop: space[5], marginBottom: space[1] }}>{groupLabel(t, g.key)}</Text> : null}
+          {/* the "?" stands beside the first heading, when at least one value has a bar */}
+          {i === 0 && p.values.some((v) => hasRangeLine(lineRowOfListed(v))) ? <BarsHeading id="report" words={groupLabel(t, g.key)} /> : <Heading>{groupLabel(t, g.key)}</Heading>}
           {g.values.map((v) => <Row key={v.id} v={v} p={p} label={label(v)} range={rangeOf(v)} nodeRef={(n) => { nodes.current.set(v.id, n); }} onOpen={p.inTrash ? undefined : () => setOpen(v.id)} />)}
         </View>
       ))}
-      <RangeLineNote rows={p.values.map(lineRowOfListed)} look="standard" testID="report-values-bar-note" />
       {chosen ? (
         <Sheet onClose={() => setOpen(null)}>
           <Text testID="report-value-sheet" accessibilityRole="header" style={{ ...asText(typeLook.title), color: c.ink }}>{chosen.name}</Text>

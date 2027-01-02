@@ -59,10 +59,12 @@ describe('STORY-028 Home and checked values it cannot draw (Android)', () => {
       expect(textOf([byTestId(t, 'summary-open-reports')!]).trim(), 'the way to them is a button').toBe('Open Reports');
       expect(textOf(t)).not.toContain('No results to show');
     });
-    it(`STORY-028 ${look}: an undated High with others waiting: one panel, one "Check them", and the High or Low line above it`, async () => {
+    it(`STORY-028 ${look}: an undated High with others waiting: one way to check them, and the High or Low line above it`, async () => {
       const t = await home([undatedHigh()], 3, look);
       expect(byTestId(t, 'review-card')).toBeNull();
-      expect(textOf(t).match(/Check them/g)).toHaveLength(1);
+      // Standard: the count is itself the button (STORY-132); Calm has its panel with "Check them"
+      expect(textOf([byTestId(t, 'summary-waiting-check')!]).trim()).toBe(look === 'calm' ? 'Check them' : '3 values to check');
+      expect(textOf(t).match(/Check them/g) ?? []).toHaveLength(look === 'calm' ? 1 : 0);
       expect(textOf(t).match(/3 values/g)).toHaveLength(1);
       expect(textOf(t).indexOf(FLAGGED_1)).toBeGreaterThan(-1);
       expect(textOf(t).indexOf(FLAGGED_1)).toBeLessThan(textOf(t).indexOf('3 values to check'));

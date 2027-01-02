@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { BackButton, Banner, Body, Button, Chip, Screen, Title, useScale } from './kit.tsx';
 import { indiaDate, indiaDateTime } from './indiaDate.ts';
+import { LoadState } from './LoadState.tsx';
 
 export interface PersonScreenProps {
   /** Shown at once from the list while the rest loads. `hasLogin` is true for a person with their own sign-in. */
@@ -38,13 +39,13 @@ export function PersonScreen(p: PersonScreenProps) {
   const offline = !online && (showUndo || showWithdraw);
   return (
     <Screen header={header}>
-      <Title root testID="person-title">{x.name}</Title>
+      <Title testID="person-title">{x.name}</Title>
       {status === 'loading' ? <Body muted live>{t('common.loading')}</Body> : null}
       {status === 'error' ? (
-        <>
+        <LoadState retryTestID="person-retry" onRetry={p.onRetry}>
           <Banner error>{t('common.loadFailed')}</Banner>
           <Button kind="primary" testID="person-retry" label={t('common.tryAgain')} onPress={p.onRetry} />
-        </>
+        </LoadState>
       ) : null}
       {status === 'ready' ? (
         <>

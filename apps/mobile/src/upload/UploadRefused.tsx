@@ -15,6 +15,7 @@ export function UploadRefused(p: UploadRefusedProps) {
     : t('upload.refused.cannotOpen');
   return (
     <UploadFrame
+      onBack={p.onCancel}
       look={p.look}
       footer={<>
         <Button kind="primary" testID="upload-choose-another" label={t('upload.chooseAnother')} onPress={p.onChooseAnother} />

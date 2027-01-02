@@ -2,7 +2,7 @@
 // rosette at the top right, the blood group in large words, and the card grows. With large text the letters stand in the card itself, never smaller than at normal text. Nothing is cut, scrolled inside or counted away. Calm draws the same card in its own sizes and the phone's own font (section 8).
 import { useMemo, type ReactNode } from 'react';
 import { useWindowDimensions, View, type TextStyle } from 'react-native';
-import { Defs, LinearGradient, Path, Stop, Svg } from 'react-native-svg';
+import { Path, Svg } from 'react-native-svg';
 import { useTranslation } from 'react-i18next';
 import type { EmergencyCardInput } from '@fhr/core';
 import { cardSize, fontFamily, radius, radiusInCalm, space, typeCalm, typeLook, type TypeStyle } from '@fhr/ui';
@@ -21,23 +21,17 @@ function useBloodWords(): (group: string) => string {
   return (group) => { const m = AB0.exec(group); return !m ? group : m[2] === '+' ? t('look.phone.bloodPositive', { group: m[1]! }) : t('look.phone.bloodNegative', { group: m[1]! }); };
 }
 
-/** The engraving, `r` its radius; the same drawing twice, dark a little lower right, then light. */
+/** The engraving, `r` its radius (its outer curve goes 5% beyond the one it is given); the same drawing twice, dark a little lower right, then light. */
 function Rosette({ r }: { r: number }) {
   const c = useColors();
   const box = 2 * r + 2;
   const mid = box / 2;
   const fine = r > 80;
-  const d = useMemo(() => rosettePath(mid, mid, r, fine), [mid, r, fine]);
-  const id = `rosette-${Math.round(r)}`;
+  const d = useMemo(() => rosettePath(mid, mid, r / 1.05, fine), [mid, r, fine]);
   return (
     <Svg width={box} height={box} viewBox={`0 0 ${box} ${box}`} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-      <Defs>
-        <LinearGradient id={id} gradientUnits="userSpaceOnUse" x1={mid - r * 0.7} y1={mid - r * 0.7} x2={mid + r * 0.3} y2={mid + r * 0.3}>
-          <Stop offset="0" stopColor={c.cardLit} /><Stop offset="1" stopColor={c.cardPrint} />
-        </LinearGradient>
-      </Defs>
       <Path d={d} transform="translate(0.8 0.8)" fill="none" stroke={c.cardDark} strokeWidth={0.7} />
-      <Path d={d} fill="none" stroke={`url(#${id})`} strokeWidth={0.7} />
+      <Path d={d} fill="none" stroke={c.cardPrint} strokeWidth={0.7} />
     </Svg>
   );
 }
@@ -76,16 +70,17 @@ function Whole({ children, style, small, testID, header }: { children: string; s
   return <Text testID={testID} accessibilityRole={header ? 'header' : undefined} onTextLayout={word.onTextLayout} style={word.cut ? { ...style, ...small, fontWeight: '500' } : style}>{children}</Text>;
 }
 
+const COMMA = ', ';
 interface Styles { name: TextStyle; quiet: TextStyle; entry: TextStyle; text: TextStyle; phone: TextStyle; words: TextStyle }
 const LOOK: Styles = { name: asText(typeLook.title), quiet: asText(typeLook.quiet), entry: asText(typeLook.title), text: asText(typeLook.text), phone: { ...asText(typeLook.phoneNumber), ...textFamily }, words: { ...asText(typeLook.bloodWordsPhone), fontWeight: '500' } };
 const CALM: Styles = { name: { ...asText(typeCalm.headline), fontWeight: '700' }, quiet: asText(typeCalm.bodySmall), entry: { ...asText(typeCalm.title), fontWeight: '700' }, text: asText(typeCalm.body), phone: asText(typeCalm.titleLarge), words: asText(typeCalm.body) };
 
 /** Two allergies of one line each, and a name and a contact of one line, fit the short card. */
 const isLong = (name: string, card: EmergencyCardInput, calm: boolean) =>
-  card.allergies.length > 2 || card.allergies.some((a) => a.length > 24) || name.length > (calm ? 32 : 20) || card.contact.name.length + card.contact.relationship.length > 38;
+  card.allergies.length > 2 || card.allergies.some((a) => a.length > 24) || name.length > (calm ? 32 : 17) || card.contact.name.length + card.contact.relationship.length > 38;
 const SMALL = 56;
 
-export function EmergencyCard({ name, about, card, calm }: { name: string; /** Under or beside the name: the age. */ about: string | null; card: EmergencyCardInput; calm: boolean }) {
+export function EmergencyCard({ name, about, card, calm }: { name: string; /** Under or beside the name: the date of birth, in Calm the age. */ about: string | null; card: EmergencyCardInput; calm: boolean }) {
   const { t } = useTranslation();
   const c = useColors();
   const blood = useBloodWords();
@@ -127,8 +122,14 @@ export function EmergencyCard({ name, about, card, calm }: { name: string; /** U
             {/* "Ravi, son" and the number need no label to be understood, so TalkBack alone hears their labels; a part that is missing keeps its label before "Not recorded" (STORY-122) */}
             {who.name || who.relationship ? (
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 2 }}>
-                {who.name ? <Text testID="ec-contact-name" accessibilityLabel={said(t('emergency.contactName'), who.name)} style={{ ...s.text, ...ink }}>{who.name}</Text> : null}
-                {who.relationship ? <Text testID="ec-contact-relationship" accessibilityLabel={said(t('emergency.relationship'), who.relationship)} style={{ ...s.text, ...ink }}>{who.name ? `, ${who.relationship}` : who.relationship}</Text> : null}
+                {/* the comma belongs to the name: a relationship that goes to the next line does not begin with it */}
+                {who.name ? (
+                  <View style={{ flexDirection: 'row', flexShrink: 1 }}>
+                    <Text testID="ec-contact-name" accessibilityLabel={said(t('emergency.contactName'), who.name)} style={{ ...s.text, ...ink, flexShrink: 1 }}>{who.name}</Text>
+                    {who.relationship ? <Text importantForAccessibility="no" accessibilityElementsHidden style={{ ...s.text, ...ink, alignSelf: 'flex-end' }}>{COMMA}</Text> : null}
+                  </View>
+                ) : null}
+                {who.relationship ? <Text testID="ec-contact-relationship" accessibilityLabel={said(t('emergency.relationship'), who.relationship)} style={{ ...s.text, ...ink }}>{who.relationship}</Text> : null}
               </View>
             ) : null}
             {who.name ? null : gap(t('emergency.contactName'), 'ec-contact-name')}

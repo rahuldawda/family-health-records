@@ -36,9 +36,9 @@ describe('STORY-132 STORY-028 the states of Home in Standard (Calm keeps its own
     expect(ids(render({ view: { kind: 'empty' } }))).toEqual(['summary', 'summary-empty']); expect(pageText(render({ view: { kind: 'empty' } }))).toContain('No reports yet');
     expect(ids(render({ view: { kind: 'empty_read' } }))).toEqual(['summary', 'summary-empty-read']); expect(pageText(render({ view: { kind: 'empty_read' } }))).toContain('No results to show');
   });
-  it('STORY-132 STORY-028 AC-7 only waiting values: how many, and "Check them" only with the right to check; else who will', () => {
+  it('STORY-132 STORY-028 AC-7 only waiting values: how many, and a line that opens them only with the right to check; else who will', () => {
     const may = render({ view: { kind: 'waiting', count: 3 }, waiting: { canConfirm: true, onCheck: noop } });
-    expect(pageText(may)).toContain('3 values to check'); expect(by(may, 'summary-waiting-check')!.text).toBe('Check them'); expect(pageText(may)).not.toMatch(/no results yet/i);
+    expect(pageText(may)).toContain('3 values to check'); expect(by(may, 'summary-waiting-check')!.text).toBe('3 values to check'); expect(pageText(may).split('to check'), 'said once').toHaveLength(2); expect(pageText(may)).not.toMatch(/no results yet/i);
     expect(by(render({ view: { kind: 'waiting', count: 3 } }), 'summary-waiting-check')).toBeUndefined();
     const not = render({ view: { kind: 'waiting', count: 1 }, waiting: { canConfirm: false, by: 'Olive Owner' } });
     expect(pageText(not)).toContain('1 value to check'); expect(by(not, 'summary-waiting-by')!.text).toBe('Waiting for Olive Owner to check them.'); expect(by(not, 'summary-waiting-check')).toBeUndefined();
@@ -60,6 +60,27 @@ describe('STORY-132 STORY-028 the states of Home in Standard (Calm keeps its own
     expect(inner.props.importantForAccessibility).toBe('no-hide-descendants');
     const end = h.indexOf('</button>', card.at);
     for (const e of elements(h).filter((x) => x.at > card.at && x.at < end)) { expect(e.props.accessible, e.id ?? e.kind).not.toBe(true); expect(e.props.accessibilityRole, e.id ?? e.kind).toBeUndefined(); }
+  });
+});
+
+describe('STORY-132 STORY-028 a converted number on Home says what the paper says', () => {
+  const draw = (rows: Parameters<typeof content>[0], calm = false) => renderToString(<I18nextProvider i18n={i18n}><LookSizes calm={calm}><SummaryRegion look={calm ? 'calm' : 'standard'} view={content(rows)} onOpenCard={noop} /></LookSizes></I18nextProvider>);
+  const mmol = (o: object = {}) => val('GLU_FASTING', '5.8', '2026-12-12', { unit_original: 'mmol/L', value_normalised: 104.5, unit_normalised: 'mg/dL', ref_low: 3.9, ref_high: 5.5, ref_range_text: '3.9 - 5.5', flag: null, ...o } as never);
+  const note = (h: string) => elements(h).filter((e) => e.kind === 'Text' && e.text.startsWith('Report: '));
+  it.each([['out of range', {}], ['in range', { value_original: '5.0', value_normalised: 90 }], ['without a range', { ref_low: null, ref_high: null, ref_range_text: null }]])('STORY-132 STORY-028 %s: in the small line under the name, whole at every size', (_w, o) => {
+    const h = draw([mmol(o)]); const [n, ...more] = note(h); expect(more).toEqual([]);
+    expect(n!.text).toBe(`Report: ${'value_original' in o ? '5.0' : '5.8'} mmol/L`); expect(n!.props.style).toMatchObject({ fontSize: 13, lineHeight: 16 }); expect(n!.props.numberOfLines).toBeUndefined();
+  });
+  it('STORY-132 rows with a note stand 8 above and below, so two notes do not run together; rows without one stay at 4', () => {
+    const h = draw([mmol({ value_original: '5.0', value_normalised: 90 }), fine('MCV', '86', '2026-12-12', 'fL')]);
+    expect(['GLU_FASTING', 'MCV'].map((c) => by(h, `summary-card-${c}`)!.props.style.paddingVertical)).toEqual([8, 4]);
+  });
+  it('STORY-132 STORY-028 another spelling of the unit, and no conversion: no note', () => {
+    for (const r of [val('HGB', '11.6', '2026-12-12', { unit_original: 'gm%', flag: null } as never), val('GLU_FASTING', '105', '2026-12-12', { flag: null })]) { const h = draw([r]); expect(note(h)).toEqual([]); expect(h).not.toContain('Report: '); }
+  });
+  it.each([false, true])('STORY-132 STORY-028 TalkBack hears it once with the row, the unit in words (Calm: %s)', (calm) => {
+    const label = String(by(draw([mmol()], calm), 'summary-card-GLU_FASTING')!.props.accessibilityLabel);
+    expect(label.split('Report: 5.8 millimoles per litre')).toHaveLength(2);
   });
 });
 

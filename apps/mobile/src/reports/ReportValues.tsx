@@ -15,6 +15,7 @@ import { usePointWords } from '../trends/words.ts';
 import { Pill } from './Pill.tsx';
 import { MarkerName } from '../MarkerName.tsx';
 import { LookValues } from './LookValues.tsx';
+import { LoadingRows, LoadState } from '../LoadState.tsx';
 
 export interface ReportValuesProps {
   status: 'loading' | 'ready' | 'error';
@@ -38,13 +39,15 @@ export function ReportValues(p: ReportValuesProps) {
   const nodes = useRef(new Map<string, unknown>());
   const fixNodes = useRef(new Map<string, unknown>());
   const words = usePointWords();
-  if (p.status === 'loading') return <Body testID="report-values-loading" live>{t('reports.values.loading')}</Body>;
+  if (p.status === 'loading') return <LoadingRows testID="report-values-loading" words={t('reports.values.loading')}><Body testID="report-values-loading" live>{t('reports.values.loading')}</Body></LoadingRows>;
   if (p.status === 'error') {
     return (
-      <View testID="report-values-error" accessibilityRole="alert">
-        <Body>{t('common.loadFailed')}</Body>
-        <Button kind="outlined" testID="report-values-retry" label={t('common.tryAgain')} onPress={p.onRetry} />
-      </View>
+      <LoadState testID="report-values-error" retryTestID="report-values-retry" onRetry={p.onRetry}>
+        <View testID="report-values-error" accessibilityRole="alert">
+          <Body>{t('common.loadFailed')}</Body>
+          <Button kind="outlined" testID="report-values-retry" label={t('common.tryAgain')} onPress={p.onRetry} />
+        </View>
+      </LoadState>
     );
   }
   if (p.values.length === 0) return null;

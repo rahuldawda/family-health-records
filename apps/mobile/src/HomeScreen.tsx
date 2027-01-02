@@ -51,7 +51,7 @@ export function HomeScreen({ onOpenEmergency, choice, online = true, footer, tok
       <UpdateSlot />
       {choice ? <WhoseLoaded choice={choice} /> : null}
       {/* the card stands at the top of the row, so a name of two lines does not move it */}
-      <View style={{ flexDirection: stacked ? 'column' : 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: space[3] }}>
+      <View style={{ flexDirection: stacked ? 'column' : 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: space[2] }}>
         {choice ? <PersonBar choice={choice} tab="home" online={online} part="button" menu={menu} /> : (
           <Text accessibilityRole="header" testID="home-title" maxFontSizeMultiplier={cap.maxFontSizeMultiplier} style={{ ...cap.style, color: c.onSurface, flexShrink: 1 }}>{t('nav.home')}</Text>
         )}
@@ -65,7 +65,7 @@ export function HomeScreen({ onOpenEmergency, choice, online = true, footer, tok
         {(onCounts) => (
           <>
             {/* OD-046: what waits for a check is said above the results; when nothing waits it draws nothing */}
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: space[4] }}>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: space[2] }}>
               <LatestLine />
               <ValuesToCheckSlot look="standard" choice={choice} token={token} online={online} family={family} onAnswered={onCounts} />
             </View>

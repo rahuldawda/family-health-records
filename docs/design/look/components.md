@@ -143,7 +143,7 @@ Takes over the colours, the themes, the card's surface, the status marks, the ba
 
 **On the phone as built (Android, 1 January 2027)**, where the drawings left something open:
 - A bar that does not fit beside its number (a long number, or 320 wide) stands on its own line under the row, at the place and in the width section 13 gives. A result with a range never loses its bar.
-- A report: the row of a value opens a sheet with the number, "See on report" and "Correct". Pages are sheets of paper with their number, not small pictures: a page is read only when it is opened.
+- A report: the row of a value opens a sheet with the number, "See on report" and "Correct". Each page is a button, "Page 1 of 3", with the sign of a file; a page is read only when it is opened.
 - Activity keeps its whole sentences, with the initials before them and the date under them.
 - Values are still checked one at a time; the page with ticks for a whole report is not built. Its groups (look closely, new, read clearly) need their own story.
 - The person's page has no way to the emergency card, Reports and Trends yet, and no birth date: the app does not read it there.
@@ -202,7 +202,7 @@ Decided by the design-manager on 2 January 2027 after the audits of both built a
 | Offline | When the notice stands at the top, the page shows only "Try again". The wifi icon, never a typed sign |
 | Second button | A thin line of 1 in `track`, no fill, corner 10. Grey is only for a button that is switched off |
 | Button height | 48 on a phone, 40 on a laptop |
-| Page title | 36 on the four main pages (Home, Reports, Trends, Family). 24 on every page with Back, Settings too. One exception: the emergency card's page has "Emergency card" 15/20 in 500, ink, beside the arrow, because the name on the card is the title |
+| Page title | On a phone (Android, and the website at phone width): 36 on the four main pages (Home, Reports, Trends, Family), 24 on every page with Back, Settings too. On a laptop every page title is 24. One exception: the emergency card's page has "Emergency card" 15/20 in 500, ink, beside the arrow, because the name on the card is the title |
 | Back | The arrow. A word beside it only when it names the page you go back to. "Back" is spoken, not written. Android may keep the title under the arrow, the website beside it |
 | Arrow at a row's end | Lucide, 16, its point on the page's edge |
 | Large number with a bar | The bar goes on its own line, starts where the bar column starts, and is as wide as that column, at least 140. Not full width: its grey part stands under the others, and at 320 all rows look alike. At least 8 between bar and number otherwise |

@@ -4,7 +4,8 @@ import { Text } from '../text.tsx';
 import { useTranslation } from 'react-i18next';
 import { lineRowOf, type Summary, type SummaryCard as Card, type SummarySource, type SummaryView } from '@fhr/core';
 import { size as targets, space, typeCalm } from '@fhr/ui';
-import { useColors } from '../kit.tsx';
+import { Banner, Button, useColors } from '../kit.tsx';
+import { Icon } from '../Icon.tsx';
 import { RangeLineNote } from '../RangeLineNote.tsx';
 import { SummaryGlyph } from './Glyph.tsx';
 import { SummaryCardView, type CardNode } from './SummaryCard.tsx';
@@ -14,6 +15,7 @@ import type { SummaryPage } from './SummaryProvider.tsx';
 import { useRegular, useRadius } from '../regular-sizes.tsx';
 import { useLook } from '../look.ts';
 import { HomeList } from './HomeList.tsx';
+import { CheckLine, EmptyPage, LoadingRows, LoadState } from '../LoadState.tsx';
 
 type Look = 'standard' | 'calm';
 export interface SummaryRegionProps {
@@ -47,6 +49,8 @@ function ActionButton({ label, spoken, onPress, testID, look, primary = false }:
   const c = useColors();
   const reg = useRegular(look === 'calm');
   const ts = look === 'calm' ? typeCalm : reg.type;
+  const plain = useLook() && look === 'standard';
+  if (plain) return <View style={{ alignItems: 'flex-start', marginTop: space[3] }}><Button kind={primary ? 'primary' : 'outlined'} tight testID={testID} label={label} spoken={spoken} onPress={onPress ?? (() => {})} /></View>;
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={spoken ?? label} testID={testID} onPress={onPress} style={{ minHeight: look === 'calm' ? targets.targetCalm : reg.main, justifyContent: 'center', alignItems: 'center', borderRadius: radius.lg, borderWidth: 2, borderColor: c.primary, backgroundColor: primary ? c.accent : 'transparent', paddingHorizontal: space[5], marginTop: space[2], alignSelf: 'flex-start' }}>
       <Text style={{ color: primary ? c.onAccent : c.primary, fontSize: ts.label.size, lineHeight: ts.label.lineHeight, fontWeight: weight(ts.label.weight), textAlign: 'center' }}>{label}</Text>
@@ -149,7 +153,9 @@ function NotShownFlagged({ count, look }: { count: number; look: Look }) {
   const radius = useRadius();
   const { t } = useTranslation();
   const c = useColors();
+  const plain = useLook() && look === 'standard';
   if (count <= 0) return null;
+  if (plain) return <View testID="summary-not-shown-flagged"><Banner icon={<View style={{ marginRight: space[3] }}><Icon name="info" /></View>}>{t('summary.notShownFlagged', { count })}</Banner></View>;
   return (
     <View testID="summary-not-shown-flagged" style={{ padding: space[4], borderRadius: radius.md, backgroundColor: c.surfaceContainer, marginBottom: space[3], flexDirection: 'row', alignItems: 'flex-start' }}>
       <View style={{ marginRight: space[2] }}><SummaryGlyph name="info" color={c.onSurface} size={look === 'calm' ? 32 : 24} testID="summary-not-shown-flagged-icon-info" /></View>
@@ -164,6 +170,7 @@ export function SummaryRegion(props: SummaryRegionProps) {
   const { t } = useTranslation();
   const c = useColors();
   const { view: v, look = 'standard', waiting } = props;
+  const plain = useLook() && look === 'standard';
   const [focusCode] = useState(() => takeReturnFocus());
   // DF-4 lies over Home, which stays as it was; it is held here so that a new read of the values does not close it
   const [seeing, setSeeing] = useState<{ source: SummarySource; node: unknown } | null>(null);
@@ -171,14 +178,17 @@ export function SummaryRegion(props: SummaryRegionProps) {
   return (
     <>
     <View testID="summary" style={{ marginBottom: space[4] }}>
-      {v.kind === 'loading' ? <Body testID="summary-loading" look={look} live="polite">{t('summary.loading')}</Body> : null}
+      {v.kind === 'loading' ? <LoadingRows on={plain} testID="summary-loading" words={t('summary.loading')}><Body testID="summary-loading" look={look} live="polite">{t('summary.loading')}</Body></LoadingRows> : null}
       {v.kind === 'error' ? (
+        <LoadState on={plain} testID="summary-error" retryTestID="summary-retry" onRetry={props.onRetry}>
         <View testID="summary-error" accessibilityRole="alert" style={panel}>
           <Body look={look}>{t('common.loadFailed')}</Body>
           <ActionButton label={t('common.tryAgain')} testID="summary-retry" look={look} onPress={props.onRetry} />
         </View>
+        </LoadState>
       ) : null}
       {v.kind === 'offline' ? (
+        <LoadState on={plain} offline noticeAbove={props.online === false} testID="summary-offline" retryTestID="summary-retry" onRetry={props.onRetry}>
         <View testID="summary-offline" style={panel}>
           <View style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
             <View style={{ marginRight: space[2] }}><SummaryGlyph name="cloud_off" color={c.onSurface} size={look === 'calm' ? 32 : 24} testID="summary-offline-icon-cloud_off" /></View>
@@ -188,12 +198,20 @@ export function SummaryRegion(props: SummaryRegionProps) {
               on a weak signal) that return never comes, so Calm offers "Try again" */}
           {look === 'calm' && !props.online ? null : <ActionButton label={t('common.tryAgain')} testID="summary-retry" look={look} onPress={props.onRetry} />}
         </View>
+        </LoadState>
       ) : null}
-      {v.kind === 'empty' ? <Body testID="summary-empty" look={look}>{look === 'calm' ? t('calm.tab.noResults') : t('summary.empty')}</Body> : null}
+      {v.kind === 'empty' ? <EmptyPage on={plain} testID="summary-empty" title={t('summary.empty')} calm={<Body testID="summary-empty" look={look}>{look === 'calm' ? t('calm.tab.noResults') : t('summary.empty')}</Body>} /> : null}
       {v.kind === 'empty_read' ? <Body testID="summary-empty-read" look={look}>{t('summary.emptyRead')}</Body> : null}
       {v.kind === 'not_shown' ? (v.flagged > 0 ? <NotShownFlagged count={v.flagged} look={look} /> : <><Body testID="summary-not-shown" look={look}>{t('summary.notShown')}</Body>{props.onOpenReports ? <ActionButton label={t('summary.openReports')} testID="summary-open-reports" look={look} onPress={props.onOpenReports} /> : null}</>) : null}
       {v.kind === 'waiting' ? <NotShownFlagged count={v.flagged ?? 0} look={look} /> : null}
-      {v.kind === 'waiting' ? (
+      {v.kind === 'waiting' && plain ? (
+        // the quiet line of Home, as when some values are there already (ReviewCard)
+        <View testID="summary-waiting">
+          {waiting?.canConfirm && waiting.onCheck ? <CheckLine count={v.count} testID="summary-waiting-check" onPress={waiting.onCheck} /> : <Body look="standard">{t('summary.waiting', { count: v.count })}</Body>}
+          {!waiting?.canConfirm && waiting?.by ? <Body testID="summary-waiting-by" look="standard">{t('summary.waitingBy', { name: waiting.by })}</Body> : null}
+        </View>
+      ) : null}
+      {v.kind === 'waiting' && !plain ? (
         <View testID="summary-waiting" style={panel}>
           <View style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
             <View style={{ marginRight: space[2] }}><SummaryGlyph name="pending_actions" color={c.onSurface} size={look === 'calm' ? 32 : 24} testID="summary-waiting-icon-pending_actions" /></View>

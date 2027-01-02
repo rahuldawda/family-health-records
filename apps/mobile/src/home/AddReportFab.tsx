@@ -7,6 +7,7 @@ import { size, space, typeCalm } from '@fhr/ui';
 import { useColors, type Scale } from '../kit.tsx';
 import { disabledBox } from '../disabled-look.ts';
 import { focusNode } from '../upload/focus.ts';
+import { useLook } from '../look.ts';
 import { asText, useRegular, useRadius } from '../regular-sizes.tsx';
 
 export interface AddReportFabProps { canAdd?: boolean; onOpen?: () => void; look?: Scale; /** The family list has never loaded: drawn disabled, with the reason, instead of not at all. */ unavailable?: boolean; /** Changes each time the flow closes: TalkBack focus goes back to this button. */ focusKey?: number }
@@ -34,14 +35,15 @@ function Fab({ onOpen, calm, focusKey, off }: { onOpen: () => void; calm: boolea
   const label = calm ? typeCalm.label : reg.type.label; // the one control older people must find: the same label size as every other button
   const ref = useRef<ComponentRef<typeof View>>(null);
   useEffect(() => { if (takeFocusKey(focusKey)) focusNode({ handleOf: (n) => findNodeHandle(n as never) ?? null, setFocus: (h) => AccessibilityInfo.setAccessibilityFocus(h) }, ref.current); }, [focusKey]);
+  const look = useLook();
   const words = off ? c.onSurfaceVariant : calm ? c.primary : c.onAccent;
   const button = (
     <Pressable
       ref={ref} accessibilityRole="button" accessibilityLabel={t('upload.open')} accessibilityHint={off ? t('upload.entryOffline') : undefined} accessibilityState={{ disabled: off === true }} testID="add-report" onPress={off ? undefined : onOpen}
       style={[styles.base, { borderRadius: radius.lg }, calm ? { alignSelf: 'stretch', borderWidth: 2, borderColor: c.primary, marginTop: space[4] } : { alignSelf: 'flex-start' }, { minHeight: min, backgroundColor: calm ? 'transparent' : c.accent }, off ? disabledBox(c, !calm) : null]}
     >
-      <Text importantForAccessibility="no" accessibilityElementsHidden style={{ color: words, marginRight: space[2], fontWeight: '700', fontSize: label.size, lineHeight: label.lineHeight }}>{t('common.iconAdd')}</Text>
-      <Text style={{ color: words, fontWeight: '700', fontSize: label.size, lineHeight: label.lineHeight }}>{t('upload.open')}</Text>
+      {calm || !look ? <Text importantForAccessibility="no" accessibilityElementsHidden style={{ color: words, marginRight: space[2], fontWeight: '700', fontSize: label.size, lineHeight: label.lineHeight }}>{t('common.iconAdd')}</Text> : null}
+      <Text style={{ color: words, fontWeight: calm || !look ? '700' : '500', fontSize: label.size, lineHeight: label.lineHeight }}>{t('upload.open')}</Text>
     </Pressable>
   );
   if (!off) return button;
