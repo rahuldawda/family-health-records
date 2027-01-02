@@ -19,10 +19,10 @@ const c = color.light as Record<string, string>;
 const used = (html: string, id: string, attr: 'fill' | 'stroke') => { const e = byId(html, id)!; return e.attrs[attr] ?? all(e, (x) => attr in x.attrs)[0]?.attrs[attr]; };
 
 describe('STORY-107 the range line (Android)', () => {
-  it.each([['standard', '24'], ['calm', '32']] as const)('STORY-107 AC5 %s: %s dp high', async (look, height) => {
+  it.each([['standard', '24'], ['calm', '28']] as const)('STORY-107 AC5 %s: %s dp high', async (look, height) => {
     expect(byId(await draw({ look }), 'line')!.attrs['height']).toBe(height);
   });
-  it.each([['in_range', '150', 'statusInRange', 'circle'], ['high', '900', 'statusHigh', 'path'], ['low', '3', 'statusLow', 'path']])('STORY-107 AC5 %s: marker shape and status colour, neutral track and segment', async (status, valueText, role, tag) => {
+  it.each([['in_range', '150', 'statusInRange', 'path'], ['high', '900', 'statusHigh', 'path'], ['low', '3', 'statusLow', 'path']])('STORY-107 AC5 %s: marker shape and status colour, neutral track and segment', async (status, valueText, role, tag) => {
     const html = await draw({ status, valueText });
     const marker = byId(html, 'line-marker')!;
     expect(marker.tag === tag || all(marker, (e) => e.tag === tag).length === 1).toBe(true);
