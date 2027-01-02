@@ -101,7 +101,7 @@ export function Screen({ children, footer, header, toEnd, showY, scrollRef, keep
   );
 }
 
-export function Title({ root, outside, children, testID, error, focus, focusKey, tight, onTextLayout }: { /** A page of the bottom bar, or Settings: the large title of the phone. */ root?: boolean; /** The line of a page before the app opens: large, in the middle. */ outside?: boolean; children: ReactNode; testID?: string; error?: boolean; /** The phone cut a word of the title: draw it at the body size, medium. */ tight?: boolean; onTextLayout?: TextProps['onTextLayout']; /** Put TalkBack focus on this title when it appears (each new step of a flow). */ focus?: boolean; /** Each new number above 0 puts TalkBack focus on it again. */ focusKey?: number }) {
+export function Title({ root, outside, children, testID, error, focus, focusKey, tight, named, onTextLayout }: { /** The person's name follows: it belongs to the title. */ named?: boolean; /** A page of the bottom bar, or Settings: the large title of the phone. */ root?: boolean; /** The line of a page before the app opens: large, in the middle. */ outside?: boolean; children: ReactNode; testID?: string; error?: boolean; /** The phone cut a word of the title: draw it at the body size, medium. */ tight?: boolean; onTextLayout?: TextProps['onTextLayout']; /** Put TalkBack focus on this title when it appears (each new step of a flow). */ focus?: boolean; /** Each new number above 0 puts TalkBack focus on it again. */ focusKey?: number }) {
   const c = useColors();
   const sc = useScale();
   const ref = useRef<ComponentRef<typeof Text>>(null);
@@ -112,7 +112,7 @@ export function Title({ root, outside, children, testID, error, focus, focusKey,
   return (
     <View style={styles.titleRow}>
       {error ? <ErrorIcon /> : null}
-      <Text ref={ref} accessibilityRole="header" testID={testID} maxFontSizeMultiplier={cap.maxFontSizeMultiplier} onTextLayout={onTextLayout} style={[styles.title, styles.flex, cap.style, sc.look ? null : calmBold, tight ? { fontWeight: '500' } : null, outside ? { textAlign: 'center' } : null, { color: error ? c.error : c.onSurface }]}>{children}</Text>
+      <Text ref={ref} accessibilityRole="header" testID={testID} maxFontSizeMultiplier={cap.maxFontSizeMultiplier} onTextLayout={onTextLayout} style={[styles.title, styles.flex, cap.style, sc.look ? null : calmBold, tight ? { fontWeight: '500' } : null, named && sc.look ? { marginBottom: space[1] } : null, outside ? { textAlign: 'center' } : null, { color: error ? c.error : c.onSurface }]}>{children}</Text>
     </View>
   );
 }

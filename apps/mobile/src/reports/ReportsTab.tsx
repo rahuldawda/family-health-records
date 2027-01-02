@@ -34,6 +34,8 @@ export interface ReportsContentProps {
   /** The way into "Add a report" for roles that may add (Track A, S5-A7); nothing until that PR. */
   addReport?: ReactNode;
   /** Nodes that come first in the scrolling column (the title and person button of the Standard tab). */
+  /** The Standard tab: the person button stands first, and "Go to year" beside it. */
+  personBar?: boolean;
   lead?: ReactNode[];
   /** `scroll`: this draws its own scrolling column with sticky year headings (Standard); `inline`: the host's own scroll area holds it (Calm). */
   frame: 'scroll' | 'inline';
@@ -162,6 +164,19 @@ export function ReportsContent(p: ReportsContentProps) {
   const undated = t('reports.group.undated');
   const body = sc.body;
   const nodes: ReactNode[] = [...(p.lead ?? [])];
+  // the look: "Go to year" is words at the right end of the person's line; the list begins right below
+  const beside = p.personBar === true && sc.look;
+  const years = pc.status === 'ready' && st.status === 'ready' && st.years.length >= 2;
+  if (beside) nodes.push(
+    <View key="bar" style={{ marginBottom: space[2] }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: space[3] }}>
+        <PersonBar choice={p.choice} tab="reports" everyone online={p.online} part="button" />
+        {years ? <Button kind="text" flush tight testID="reports-go-year" label={t('reports.goToYear')} onPress={() => setSheet(true)} /> : null}
+      </View>
+      <PersonBar choice={p.choice} tab="reports" online={p.online} part="notices" />
+    </View>,
+  );
+  else if (p.personBar) nodes.push(<PersonBar key="bar" choice={p.choice} tab="reports" everyone online={p.online} />);
   const sticky: number[] = [];
   const push = (n: ReactNode) => { nodes.push(n); };
   const missing = leftOut ? (
@@ -199,7 +214,7 @@ export function ReportsContent(p: ReportsContentProps) {
   } else {
     const cl = st.count;
     const countText = !cl ? '' : cl.kind === 'all' ? t('reports.countAll', { count: cl.total }) : cl.kind === 'one' ? t('reports.countOne', { year: yearWord(cl.from ?? '', undated), count: cl.older }) : t('reports.countRange', { from: yearWord(cl.from ?? '', undated), to: yearWord(cl.to ?? '', undated), count: cl.older });
-    if (st.years.length >= 2) push(<Button key="goyear" kind="outlined" testID="reports-go-year" label={t('reports.goToYear')} onPress={() => setSheet(true)} />);
+    if (!beside && st.years.length >= 2) push(<Button key="goyear" kind="outlined" testID="reports-go-year" label={t('reports.goToYear')} onPress={() => setSheet(true)} />);
     if (missing) push(missing); // never an empty child: the scroll view drops it, and the pinned headings are counted by position
     if (!(leftOut && cl?.kind === 'all')) push(<SpokenLine key="count" testID="reports-count">{countText}</SpokenLine>);
     for (const g of st.groups) {
@@ -263,8 +278,7 @@ export function ReportsTab(p: Omit<ReportsContentProps, 'frame' | 'lead' | 'role
   const [titleFocus, setTitleFocus] = useState(0);
   const lead: ReactNode[] = [
     <WhoseLoaded key="loaded" choice={p.choice} />,
-    <Title key="title" root testID="reports-title" focusKey={titleFocus}>{t('reports.title')}</Title>,
-    <PersonBar key="bar" choice={p.choice} tab="reports" everyone online={p.online} />,
+    <Title key="title" root named testID="reports-title" focusKey={titleFocus}>{t('reports.title')}</Title>,
   ];
-  return <ReportsContent {...p} frame="scroll" lead={lead} onMissingGone={() => setTitleFocus((n) => n + 1)} />;
+  return <ReportsContent {...p} frame="scroll" lead={lead} personBar onMissingGone={() => setTitleFocus((n) => n + 1)} />;
 }

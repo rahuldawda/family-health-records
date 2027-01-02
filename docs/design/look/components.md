@@ -191,7 +191,7 @@ Decided by the design-manager on 2 January 2027 after the audits of both built a
 | Offline | When the notice stands at the top, the page shows only "Try again". The wifi icon, never a typed sign |
 | Second button | A thin line of 1 in `track`, no fill, corner 10. Grey is only for a button that is switched off |
 | Button height | 48 on a phone, 40 on a laptop |
-| Page title | 36 on the four main pages (Home, Reports, Trends, Family). 24 on every page with Back, Settings too. One exception: the emergency card's page has "Emergency card" 15/20 in 500, ink, beside the arrow, because the name on the card is the title |
+| Page title | On a phone (Android, and the website at phone width): 36 on the four main pages (Home, Reports, Trends, Family), 24 on every page with Back, Settings too. On a laptop every page title is 24. One exception: the emergency card's page has "Emergency card" 15/20 in 500, ink, beside the arrow, because the name on the card is the title |
 | Back | The arrow. A word beside it only when it names the page you go back to. "Back" is spoken, not written. Android may keep the title under the arrow, the website beside it |
 | Arrow at a row's end | Lucide, 16, its point on the page's edge |
 | Large number with a bar | The bar goes on its own line, starts where the bar column starts, and is as wide as that column, at least 140. Not full width: its grey part stands under the others, and at 320 all rows look alike. At least 8 between bar and number otherwise |

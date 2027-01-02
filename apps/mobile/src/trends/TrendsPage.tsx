@@ -162,7 +162,7 @@ export function TrendsPage(p: TrendsPageProps) {
     );
   };
 
-  if (p.choice && pc?.status === 'error') return wrap(<><Title root testID="trends-title">{t('trends.title')}</Title>{look ? personBar : null}<PersonLoadState choice={p.choice} online={p.online} calm={calm} /></>);
+  if (p.choice && pc?.status === 'error') return wrap(<><Title root named={!!personBar} testID="trends-title">{t('trends.title')}</Title>{look ? personBar : null}<PersonLoadState choice={p.choice} online={p.online} calm={calm} /></>);
   if (nav.k === 'trend' && data) {
     return wrap(
       <>
@@ -201,7 +201,7 @@ export function TrendsPage(p: TrendsPageProps) {
   return wrap(
     <>
       {allView ? <BackButton testID="trends-back" onPress={back} /> : null}
-      <Title root testID={allView ? 'trends-all-title' : 'trends-title'} focusKey={lost}>{allView ? t('trends.more') : t('trends.title')}</Title>
+      <Title root named={!!personBar} testID={allView ? 'trends-all-title' : 'trends-title'} focusKey={lost}>{allView ? t('trends.more') : t('trends.title')}</Title>
       {/* the look: the name under the title; on a test's own page it stands beside Back */}
       {look ? personBar : null}
       <View key={`${nav.k}:${!!data && listStatus === 'ready'}`} onLayout={data && listStatus === 'ready' ? scroll.onListLayout : undefined}>{list}</View>

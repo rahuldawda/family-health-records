@@ -55,7 +55,8 @@ describe('STORY-026 STORY-132 the range under an older result', () => {
     expect(words('trend-row-range-a')).toBe('under 15'); expect(textOf(el('trend-row-a')!.children)).toContain('High'); expect(said('trend-row-a')).toContain('under 15');
   });
   it('STORY-026 on the Trends list a test without a range has no room between lines in its small chart', async () => {
-    const rows = [hb('b', '2026-01-01', '12.6'), { ...noRange('ESR', '8', '2026-01-01', 'mm/hr'), id: 'e' }];
+    // two results each: one alone has no small chart (STORY-132)
+    const rows = [hb('a', '2025-01-01', '12.4'), hb('b', '2026-01-01', '12.6'), { ...noRange('ESR', '7', '2025-01-01', 'mm/hr'), id: 'd' }, { ...noRange('ESR', '8', '2026-01-01', 'mm/hr'), id: 'e' }];
     tree = await renderSettled(<TestList series={buildSeries(rows)} rows={rows} query="" calm={false} onOpenTest={() => {}} />);
     const rects = (n: Node): number => (n.type === 'Rect' ? 1 : 0) + n.children.reduce((s, c) => s + (typeof c === 'string' ? 0 : rects(c)), 0);
     expect(rects(el('trends-row-ESR')!)).toBe(0); expect(rects(el('trends-row-HGB')!)).toBe(1);
