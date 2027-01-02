@@ -1639,6 +1639,7 @@ group_design() {
   bash scripts/ci/timing.sh mark "design screenshots"
 }
 group_offline_start() { local -x FLOW_TIMEOUT=240; s028_offline_start; } # THROWAWAY: the new flow alone
+. scripts/ci/measure.sh # THROWAWAY
 group_boot_pseudo() { echo "boot_pseudo is an emulator boot of its own (run-maestro.sh pseudo): ci.yml starts it, nothing to do in this one"; }
 group_boot_engines() { echo "boot_engines is an emulator boot of its own (run-engines-selftest.sh): ci.yml starts it, nothing to do in this one"; }
 
