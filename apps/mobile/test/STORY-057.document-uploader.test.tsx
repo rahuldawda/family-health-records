@@ -65,9 +65,9 @@ describe('STORY-057 AC-6 Android has no Open file until S5-B10, and nothing else
     }
     expect(pageText(screen())).not.toMatch(/Open file|Download|Opening a report is saved|sees in Activity|saves a copy/);
   });
-  it('STORY-057 AC-6 the only control on the screen is Back; no thumbnails, value list, edit, "See on report", "Check values"', () => {
+  it('STORY-057 AC-6 the only controls on the screen are Back and the "Read more" of the disclaimer; no thumbnails, value list, edit, "See on report", "Check values"', () => {
     const html = screen({ values: { read: 3, checked: 0, waiting: 3 } });
-    expect(all(html, isControl).map((e) => e.attrs['data-testid'])).toEqual(['report-back']);
+    expect(all(html, isControl).map((e) => e.attrs['data-testid'])).toEqual(['report-back', 'disclaimer-more']);
     expect(pageText(html)).not.toMatch(/See on report|Check values|Check them|Edit|Change type|Move to Trash/);
   });
   it('STORY-057 AC-6 in Trash while open: the sentence with the days', () => { expect(at(screen({ inTrash: { daysLeft: 22 } }), 'report-in-trash')).toContain('In Trash. Deleted permanently in 22 days.'); });

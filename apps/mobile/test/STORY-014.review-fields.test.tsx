@@ -65,16 +65,16 @@ describe('STORY-014 AC-2 VR-3 the typed value on Android', () => {
 });
 
 describe('STORY-014 AC-8 VR-4 the typed row on Android', () => {
-  it('STORY-014 AC-8 the test name field, the value field with a decimal keyboard and no autofill, Save value and Skip; the test list is searchable (not a free-text unit)', async () => {
+  it('STORY-014 AC-8 the fields for name, value, unit and range, none offered to an autofill service, the value with letters ("Nil", "<0.5"), Save value and Skip', async () => {
     const v = row({ markerCode: null, valueOriginal: null, unitOriginal: null });
     const { store, state } = await setup(v);
     const html = render(<UnreadableRow state={state} store={store} pictures={{} as never} value={v} docDate="2026-06-14" personName="Asha" forName="Asha" canAnswer online footer={null} onBack={noop} />);
     const els = elements(html);
-    for (const id of ['unreadable-test', 'unreadable-value']) {
+    for (const id of ['unreadable-name', 'unreadable-value', 'unreadable-unit', 'unreadable-range']) {
       const f = els.find((e) => e.id === id)!;
       expect(f, id).toBeDefined(); expect(f.props.importantForAutofill, id).toBe('no');
     }
-    expect(['decimal-pad', 'numeric']).toContain(els.find((e) => e.id === 'unreadable-value')!.props.keyboardType);
+    expect(els.find((e) => e.id === 'unreadable-value')!.props.keyboardType).toBe('default');
     for (const id of ['unreadable-save', 'unreadable-skip', 'unreadable-more']) expect(els.find((e) => e.id === id), id).toBeDefined();
     expect(Number(els.find((e) => e.id === 'unreadable-save')!.props.style.minHeight)).toBeGreaterThanOrEqual(48);
     for (const id of ['unreadable-low', 'unreadable-high']) expect(els.find((e) => e.id === id), id).toBeUndefined();
