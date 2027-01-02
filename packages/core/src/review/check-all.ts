@@ -156,7 +156,7 @@ export type GroupButton =
   /** Every row that can be is ticked; `undo` are those a press takes back (a row that was filled in keeps its tick). */
   | { k: 'ticked'; n: number; undo: string[] };
 /**
- * The button of a group of clearly read rows (design section 4). A row whose picture did not load is never in it, and it waits until every picture is there and every row was fully on the screen or had the focus.
+ * The button of a group of clearly read rows (design section 4). A row whose picture did not load, or is drawn with letters too small to read (`failed`), is never in it, and it waits until every picture is there and every row was fully on the screen or had the focus.
  * A group of one has none.
  */
 export function groupButton(ids: readonly string[], s: { ticked: ReadonlySet<string>; forms: ReadonlyMap<string, RowForm>; gone: ReadonlySet<string>; picture: (id: string) => 'loading' | 'ready' | 'failed'; seen: (id: string) => boolean }): GroupButton | null {

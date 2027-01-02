@@ -64,7 +64,8 @@ export const CheckRow = memo(function CheckRow(p: CheckRowProps) {
   const reading = [s.value, s.unit].filter(Boolean).join(' ');
   const can = p.tick || changed;
   const tickWord = keep ? t('checkAll.keepName') : t('checkAll.same');
-  const fixWord = keep ? t('checkAll.chooseTest') : t('checkAll.fix');
+  // the sample is added to the name on the form, which "Choose test" would not say
+  const fixWord = keep && !ask ? t('checkAll.chooseTest') : t('checkAll.fix');
   const label = (word: string): ReactNode => (p.labels && !p.layout.columns ? <p className="check-label">{word}</p> : null);
   return (
     <li ref={ref} className={p.ticked ? 'check-item check-item--on' : 'check-item'} data-testid={`check-row-${id}`} onFocus={() => { if (ready) act.seen(id); }}>

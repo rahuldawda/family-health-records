@@ -6,6 +6,7 @@ import { CheckCircle } from '../parts.tsx';
 import type { Pictures } from '../pictures.ts';
 import { CheckRow, type CheckRowProps, type RowActions } from './CheckRow.tsx';
 import { useSaveBar, type CheckLayout } from './layout.ts';
+import { stripFit } from './StripPicture.tsx';
 import { useStrips } from './useStrips.ts';
 
 export interface CheckPageProps {
@@ -87,7 +88,7 @@ export function CheckPage(p: CheckPageProps) {
   const common = (v: CheckRowProps['value']) => ({ value: v, form: s.forms.get(v.id), ticked: s.ticked.has(v.id), gone: s.gone.has(v.id), locked, strip: strips.get(v.id), width, layout, foot: foot.bar, act });
   const columns = layout.columns ? <div className="check-columns" aria-hidden="true"><span>{t('checkAll.onPaper')}</span><span>{t('checkAll.appRead')}</span><span>{t('checkAll.areSame')}</span></div> : null;
   const groups = inGroups(clear, layout.group);
-  const pictureOf = (id: string): 'loading' | 'ready' | 'failed' => { const x = strips.get(id); return x === undefined ? 'loading' : x === 'failed' ? 'failed' : 'ready'; };
+  const pictureOf = (id: string): 'loading' | 'ready' | 'failed' => { const x = strips.get(id); return x === undefined ? 'loading' : x === 'failed' || stripFit(x.cut, width, layout.rem, layout.calm).k === 'small' ? 'failed' : 'ready'; };
   const link = (part: Part, n: number, words: string) => (n === 0 ? null : <a className="check-jump" href={`#check-${part}`} data-testid={`check-jump-${part}`} onClick={(e) => { e.preventDefault(); jump(part); }}>{words}</a>);
   const live = (rows: readonly { value: { id: string } }[]): number => rows.filter((r) => !s.gone.has(r.value.id)).length;
   const problem = s.note?.k === 'partly' ? t('checkAll.partly', { saved: t('checkAll.savedCount', { count: s.note.saved }), kept: t('checkAll.keptCount', { count: s.note.kept }) })

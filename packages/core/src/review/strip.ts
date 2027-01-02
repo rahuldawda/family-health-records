@@ -78,15 +78,16 @@ export function lineAbove(p: Pixels, row: StripCut, floor: number, reach = 4): S
 
 /**
  * How a strip is drawn in a box of this width: whole when its letters are then large enough, else in its pieces, one after the other and onto more lines where they do not fit; `small` when even one piece is too wide
- * for letters of that size: the whole row is then shown small, with a way to the page. `scale` turns the page's pixels into the screen's. Letters are never drawn larger than `most`.
+ * for letters of that size: each piece is then drawn as large as the box lets it, and the row cannot be read here. `scale` turns the page's pixels into the screen's, before a piece is narrowed to the box. `letter`: the size
+ * its smallest letters are drawn at. Letters are never drawn larger than `most`.
  */
-export function fitStrip(cut: Pick<StripCut, 'w' | 'letter' | 'pieces'>, box: number, least: number, most: number): { k: 'whole' | 'pieces' | 'small'; scale: number } {
+export function fitStrip(cut: Pick<StripCut, 'w' | 'letter' | 'pieces'>, box: number, least: number, most: number): { k: 'whole' | 'pieces' | 'small'; scale: number; letter: number } {
   const need = least / cut.letter; const top = Math.max(need, most / cut.letter);
   const whole = Math.min(top, box / cut.w);
-  if (whole >= need) return { k: 'whole', scale: whole };
+  if (whole >= need) return { k: 'whole', scale: whole, letter: whole * cut.letter };
   const widest = Math.max(...cut.pieces.map((x) => x.w));
   const part = Math.min(top, box / widest);
-  return part >= need ? { k: 'pieces', scale: part } : { k: 'small', scale: box / cut.w };
+  return part >= need ? { k: 'pieces', scale: part, letter: part * cut.letter } : { k: 'small', scale: need, letter: part * cut.letter };
 }
 
 /** The box of the line of type at a pressed place, in fractions of the page, for the frame around a row; null where there is no type near it. Nothing is read from it. */
