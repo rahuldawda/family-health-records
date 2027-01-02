@@ -153,13 +153,13 @@ function ErrorIcon() {
 }
 
 /** Labelled Back: arrow icon plus the word, as high as a main button (design-manager B3). */
-export function BackButton({ onPress, testID, disabled, page }: { /** The look: what stands beside the arrow, such as the page's name. TalkBack still says "Back". */ page?: string; onPress: () => void; testID?: string; disabled?: boolean }) {
+export function BackButton({ onPress, testID, disabled, page }: { /** The look: what stands beside the arrow, such as the page's or the person's name. TalkBack says "Back", then those words. */ page?: string; onPress: () => void; testID?: string; disabled?: boolean }) {
   const radius = useRadius();
   const { t } = useTranslation();
   const c = useColors();
   const sc = useScale();
   if (sc.look) return (
-    <Pressable accessibilityRole="button" accessibilityLabel={t('common.back')} accessibilityState={{ disabled: !!disabled }} testID={testID} onPress={() => { if (!disabled) onPress(); }} style={{ minHeight: size.target, flexDirection: 'row', alignSelf: 'flex-start', alignItems: 'center', gap: space[3], paddingRight: space[3] }}>
+    <Pressable accessibilityRole="button" accessibilityLabel={t('common.back')} accessibilityHint={page} accessibilityState={{ disabled: !!disabled }} testID={testID} onPress={() => { if (!disabled) onPress(); }} style={{ minHeight: size.target, flexDirection: 'row', alignSelf: 'flex-start', alignItems: 'center', gap: space[3], paddingRight: space[3] }}>
       <Icon name="back" color={disabled ? c.disabled : c.ink} />
       <Text style={{ ...sc.body, color: disabled ? c.disabled : c.ink2, flexShrink: 1 }}>{page ?? t('common.back')}</Text>
     </Pressable>

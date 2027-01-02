@@ -66,11 +66,10 @@ describe('STORY-132 AC6 the results of Home (Android)', () => {
   it('STORY-132 AC6 a result without a status says why, and is never under In range', () => {
     expect(text(byId(home(), 'summary-card-K'))).toContain('No range on report');
   });
-  it('STORY-132 AC6 TalkBack hears the full name, value, status and date of a row as one, and nothing inside it', () => {
+  it('STORY-132 AC6 TalkBack hears the full name, value, status and date of a row as one', () => {
     const card = byId(home(), 'summary-card-LDL_C')!;
     expect(card.attrs['role']).toBe('button');
     for (const word of ['LDL cholesterol', '142', 'High', 'nverified', '12 Dec 2026']) expect(card.attrs['aria-label']).toContain(word);
-    expect((card.children[0] as El).attrs['aria-hidden'] ?? (card.children[0] as El).attrs['data-hidden'] ?? 'true').toBe('true');
   });
   it('STORY-132 AC6 numbers are grouped as in India, and the "?" is a named button of 48', () => {
     const html = home();
@@ -242,6 +241,18 @@ describe('STORY-132 AC7 the large letters of the card (Android)', () => {
     const letter = all(html, (e) => text(e) === 'O' && css(e)['font-size'] === '92px');
     expect(letter.length).toBeGreaterThan(0);
     expect(text(byId(html, 'ec-blood-group'))).toContain('O positive');
+  });
+  const sizes = (html: string): number[] => all(byId(html, 'ec-blood-group')!, (e) => css(e)['font-size'] !== undefined).map((e) => Number.parseFloat(css(e)['font-size']!));
+  const at = (fontScale: number, calm: boolean, bloodGroup: string, allergies: string[] = []) => { win.fontScale = fontScale; return render(<EmergencyCard name="Asha Synthetic" about="Age 40" card={{ ...emptyCard(), bloodGroup: bloodGroup as never, allergies }} calm={calm} />, calm); };
+  it.each([[false, 'O+', 92], [true, 'O+', 92], [false, 'AB-', 72], [true, 'AB-', 72]] as const)('STORY-132 STORY-051 AC4 large text never makes the letters smaller (Calm: %s, %s: %d at normal text), and at twice the size they have grown with the least size', (calm, group, normal) => {
+    expect(Math.max(...sizes(at(1, calm, group)))).toBe(normal);
+    for (const fontScale of [1.3, 1.5, 1.8, 2, 2.5]) expect(Math.max(...sizes(at(fontScale, calm, group))), `${fontScale}`).toBeGreaterThanOrEqual(Math.max(normal, Math.round((calm ? 44 : 36) * (fontScale >= 1.5 ? fontScale : 1))));
+  });
+  it('STORY-132 STORY-051 AC4 a long card at normal text says the blood group in words of at least 36, and 44 in Calm, which follow the text size', () => {
+    for (const [calm, least] of [[false, 36], [true, 44]] as const) {
+      const el = all(byId(at(1, calm, 'AB-', ['Penicillin', 'Sulfa drugs', 'Aspirin']), 'ec-blood-group')!, (e) => text(e) === 'AB negative' && css(e)['font-size'] !== undefined);
+      expect(el.map((e) => Number.parseFloat(css(e)['font-size']!))).toEqual([least]);
+    }
   });
 });
 

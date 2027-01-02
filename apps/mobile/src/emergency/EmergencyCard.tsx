@@ -1,5 +1,5 @@
 // STORY-132 AC7 (docs/design/look/components.md section 6): the emergency card as a card. Short: the blood group stands in the rosette. Long (three or more allergies, a long one, a long name or contact, or large text): a small
-// rosette at the top right, the blood group in words, and the card grows. Nothing is cut, scrolled inside or counted away. Calm draws the same card in its own sizes and the phone's own font (section 8).
+// rosette at the top right, the blood group in large words, and the card grows. With large text the letters stand in the card itself, never smaller than at normal text. Nothing is cut, scrolled inside or counted away. Calm draws the same card in its own sizes and the phone's own font (section 8).
 import { useMemo, type ReactNode } from 'react';
 import { useWindowDimensions, View, type TextStyle } from 'react-native';
 import { Defs, LinearGradient, Path, Stop, Svg } from 'react-native-svg';
@@ -42,6 +42,17 @@ function Rosette({ r }: { r: number }) {
   );
 }
 
+/** The blood group of the long card at least, in text that follows the text size (STORY-051 AC4). */
+const WORDS_LOOK: TextStyle = { ...asText(typeLook.bloodSmall), fontFamily: fontFamily.android.display };
+const WORDS_CALM: TextStyle = { ...asText(typeCalm.value), fontWeight: '700' };
+const LEAST = { look: typeLook.bloodSmall.size, calm: typeCalm.value.size } as const;
+/** The letters as drawn for normal text, and larger once text of the least size would be: large text never makes them smaller. The phone does not scale them a second time. */
+export function lettersAt(group: string, calm: boolean, fontScale: number): TypeStyle {
+  const drawn = group.startsWith('AB') ? typeLook.bloodPhoneAb : typeLook.bloodPhone;
+  const size = Math.max(drawn.size, Math.round((calm ? LEAST.calm : LEAST.look) * fontScale));
+  return { ...drawn, size, lineHeight: size };
+}
+
 /** The letters with a drawn plus or minus: the font's own signs are too thin to be told apart at a glance. The element round it says them in words. */
 function BloodLetters({ group, style }: { group: string; style: TypeStyle }) {
   const c = useColors();
@@ -49,7 +60,7 @@ function BloodLetters({ group, style }: { group: string; style: TypeStyle }) {
   const s = style.size * 0.5;
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-      {/* the letters fill the middle of the rosette: they do not grow with the text, the words under them do */}
+      {/* the size given is the size drawn: in the rosette it is the drawing's, in the card of large text lettersAt() has grown it already */}
       <Text maxFontSizeMultiplier={1} style={{ ...asText(style), fontFamily: fontFamily.android.display, color: c.cardInk }}>{letters}</Text>
       <Svg width={s} height={s} viewBox="0 0 1 1" style={{ marginLeft: style.size * 0.07, marginTop: style.size * -0.2 }}><Path d={sign === '+' ? 'M0 .5H1M.5 0V1' : 'M0 .5H1'} stroke={c.cardInk} strokeWidth={0.19} fill="none" /></Svg>
     </View>
@@ -79,7 +90,7 @@ export function EmergencyCard({ name, about, card, calm }: { name: string; /** U
   const c = useColors();
   const blood = useBloodWords();
   const stacked = useStacked();
-  const { width: windowWidth } = useWindowDimensions();
+  const { width: windowWidth, fontScale } = useWindowDimensions();
   const side = useSide();
   const width = Math.min(windowWidth - 2 * side, 480);
   const inside = width < 340 ? space[4] : cardSize.tall.inside;
@@ -125,12 +136,13 @@ export function EmergencyCard({ name, about, card, calm }: { name: string; /** U
           <>
             <View pointerEvents="none" importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ position: 'absolute', top: space[5], right: inside, width: 2 * SMALL, height: 2 * SMALL, alignItems: 'center', justifyContent: 'center' }}>
               <View style={{ position: 'absolute', left: -1, top: -1 }}><Rosette r={SMALL} /></View>
-              {drawn ? <BloodLetters group={group} style={typeLook.bloodTiny} /> : null}
+              {drawn && !stacked ? <BloodLetters group={group} style={typeLook.bloodTiny} /> : null}
             </View>
             <View style={stacked || calm ? { paddingTop: 2 * SMALL + space[4] } : { paddingRight: 2 * SMALL + space[3], minHeight: 2 * SMALL + space[2] }}>{nameText}{aboutText}</View>
             <View testID="ec-blood-group" accessible accessibilityLabel={bloodSpoken} style={{ marginVertical: 20 }}>
               <Text style={quiet}>{t('emergency.bloodGroup')}</Text>
-              <Text style={entry}>{group === '' ? notRecorded : blood(group)}</Text>
+              {drawn && stacked ? <View style={{ marginVertical: space[2] }}><BloodLetters group={group} style={lettersAt(group, calm, fontScale || 1)} /></View> : null}
+              {drawn && !stacked ? <Whole style={{ ...(calm ? WORDS_CALM : WORDS_LOOK), ...ink }} small={s.entry}>{blood(group)}</Whole> : <Text style={entry}>{group === '' ? notRecorded : blood(group)}</Text>}
             </View>
             {rest}
           </>

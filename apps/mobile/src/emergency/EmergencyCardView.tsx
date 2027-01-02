@@ -49,13 +49,14 @@ export function EmergencyCardView(p: EmergencyCardViewProps) {
   const showCall = !!card && !!url && p.canDial;
   // one condition for the button and for the words that name it
   const showEdit = p.canEdit && p.look === 'standard' && !!card;
+  const updated = p.updatedAt ? <Text testID="ec-last-updated" style={{ ...note, marginTop: saved ? 0 : space[5], marginBottom: saved ? space[2] : 0 }}>{t('look.phone.updated', { date: formatDate(p.updatedAt) })}</Text> : null;
   const rootProps = { entry: p.entry } as Record<string, unknown>;
 
   return (
     <View testID="ec-card" {...rootProps} style={{ flex: 1, backgroundColor: c.surface }}>
       <View style={{ paddingTop: look ? space[2] : reg.gap.top, paddingHorizontal: side, flexDirection: 'row', alignItems: 'center' }}>
-        <BackButton testID="ec-back" onPress={p.onBack} page={t('emergency.whoseTitle')} />
-        <View style={{ flex: 1 }} />
+        {/* large text wraps beside the pencil and never pushes it off the screen */}
+        <View style={{ flex: 1 }}><BackButton testID="ec-back" onPress={p.onBack} page={t('emergency.whoseTitle')} /></View>
         {look && showEdit ? <Pressable testID="ec-edit" accessibilityRole="button" accessibilityLabel={t('emergency.edit')} onPress={p.onEdit} style={{ minWidth: size.target, minHeight: size.target, alignItems: 'flex-end', justifyContent: 'center' }}><Icon name="edit" /></Pressable> : null}
       </View>
       <ScrollView contentContainerStyle={{ padding: space[4], paddingTop: look ? space[1] : space[4], paddingHorizontal: side, paddingBottom: showCall ? target + space[8] : space[4] }}>
@@ -68,6 +69,8 @@ export function EmergencyCardView(p: EmergencyCardViewProps) {
             <Pressable testID="ec-copy-retry" accessibilityRole="button" accessibilityLabel={t('common.tryAgain')} onPress={p.onCopyRetry} style={small}><Text style={btnText(false)}>{t('common.tryAgain')}</Text></Pressable>
           </View>
         ) : null}
+        {/* a saved copy says its age before anything else on it is read */}
+        {saved && card ? updated : null}
         {p.status === 'offline_saved' ? <Text testID="ec-offline-saved" accessibilityLiveRegion="polite" style={note}>{t('emergency.offlineBanner')}</Text> : null}
         {p.status === 'unchecked' ? <Text testID="ec-unchecked" accessibilityLiveRegion="polite" style={note}>{t('emergency.uncheckedSaved')}</Text> : null}
         {p.status === 'not_saved' ? (
@@ -92,7 +95,7 @@ export function EmergencyCardView(p: EmergencyCardViewProps) {
             <EmergencyCard name={p.name} about={p.age === null ? null : t('family.list.age', { age: p.age })} card={card} calm={p.look === 'calm'} />
             {phone && !p.canDial ? <Text testID="ec-no-dialler" style={{ ...body, marginTop: space[4] }}>{t('emergency.noDialler', { number: phone })}</Text> : null}
             <CardLists card={card} calm={p.look === 'calm'} />
-            {p.updatedAt ? <Text testID="ec-last-updated" style={{ ...note, marginTop: space[5], marginBottom: 0 }}>{t('look.phone.updated', { date: formatDate(p.updatedAt) })}</Text> : null}
+            {saved ? null : updated}
           </>
         ) : null}
         {p.canEdit && p.look === 'standard' && p.status === 'online' && !card ? <Pressable testID="ec-add" accessibilityRole="button" accessibilityLabel={t('emergency.addCard')} onPress={p.onEdit} style={btn(true)}><Text style={btnText(true)}>{t('emergency.addCard')}</Text></Pressable> : null}
