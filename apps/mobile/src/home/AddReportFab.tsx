@@ -43,7 +43,7 @@ function Fab({ onOpen, calm, focusKey, off }: { onOpen: () => void; calm: boolea
       style={[styles.base, { borderRadius: radius.lg }, calm ? { alignSelf: 'stretch', borderWidth: 2, borderColor: c.primary, marginTop: space[4] } : { alignSelf: 'flex-start' }, { minHeight: min, backgroundColor: calm ? 'transparent' : c.accent }, off ? disabledBox(c, !calm) : null]}
     >
       {calm || !look ? <Text importantForAccessibility="no" accessibilityElementsHidden style={{ color: words, marginRight: space[2], fontWeight: '700', fontSize: label.size, lineHeight: label.lineHeight }}>{t('common.iconAdd')}</Text> : null}
-      <Text style={{ color: words, fontWeight: calm || !look ? '700' : '500', fontSize: label.size, lineHeight: label.lineHeight }}>{t('upload.open')}</Text>
+      <Text style={{ color: words, fontWeight: calm || !look ? '700' : '500', fontSize: label.size, lineHeight: label.lineHeight, flexShrink: 1 }}>{t('upload.open')}</Text>
     </Pressable>
   );
   if (!off) return button;

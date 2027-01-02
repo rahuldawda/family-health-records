@@ -48,7 +48,7 @@ function EmergencyButton({ look, onOpen, testId }: { look: 'standard' | 'calm'; 
         <View style={{ position: 'absolute', left: 9, top: 2, width: 6, height: 20, backgroundColor: c.primary }} />
         <View style={{ position: 'absolute', left: 2, top: 9, width: 20, height: 6, backgroundColor: c.primary }} />
       </View>
-      <Text style={{ color: c.primary, fontSize: ty.size, lineHeight: ty.lineHeight, fontWeight: '500', textAlign: 'center' }}>{t('emergency.whoseTitle')}</Text>
+      <Text style={{ color: c.primary, fontSize: ty.size, lineHeight: ty.lineHeight, fontWeight: '500', textAlign: 'center', flexShrink: 1 }}>{t('emergency.whoseTitle')}</Text>
     </Pressable>
   );
 }
