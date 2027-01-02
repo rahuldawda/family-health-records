@@ -552,6 +552,7 @@ html[data-ui-mode='calm'] :is(.notice, .load-failed__line) > .look-icon { displa
 :is(.notice, .load-failed__line) > p { min-width: 0; margin: 0; overflow-wrap: break-word; }
 html:root:not([data-ui-mode='calm']) :is(.notice, .load-failed__line) > p { margin: 0; }
 html[data-ui-mode='calm'] :is(.notice, .load-failed__line) > p { display: inline; } /* the letter sign stands before the first word */
+html[data-ui-mode='calm'] .load-failed__line > p:has(> :is(svg, .whose-cloud)) { display: flex; gap: var(--space-2); } /* the cloud does not touch its words */
 html:not([data-ui-mode='calm']) .banner { box-sizing: border-box; align-content: center; min-height: 48px; padding: var(--space-3) var(--space-4); border-radius: var(--radius-control); background: var(--color-surface-container); color: var(--color-ink); }
 html:not([data-ui-mode='calm']) .banner.notice { display: flex; align-items: center; gap: var(--space-3); margin-block: 0 var(--space-4); }
 html:not([data-ui-mode='calm']) :is(.notice, .load-failed__line)::before { content: none; }

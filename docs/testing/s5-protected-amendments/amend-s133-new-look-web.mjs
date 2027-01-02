@@ -31,7 +31,7 @@
 //  23. STORY-026 AC-6: in Standard the key explains only the marks that are in the chart; Calm keeps all six.
 //  24. Every button on a laptop is 40 high, "Add a report" too (it was 36): one height for both apps, components.md section 13.
 //  25. The title of a value's sheet in Standard is 24 in the display font, weight 400, as every title under a way back (components.md section 13, design-manager, 2 January 2027). That the longest name stays whole at 320 and 360 and 200% is checked as before.
-//  26. "This file is already saved for ..." in Standard is drawn as every notice: white, no line (design-manager, 2 January 2027; components.md section 13). It is still neutral and not the error's colour; Calm keeps its box.
+//  26. "This file is already saved for ..." in Standard is drawn as every notice: white, no line (design-manager, 2 January 2027; components.md section 13). It is still neutral: nothing in it has the colour of an error. Calm keeps its box.
 //
 //   node docs/testing/s5-protected-amendments/amend-s133-new-look-web.mjs --check [--root <dir>]
 //   node docs/testing/s5-protected-amendments/amend-s133-new-look-web.mjs [--root <dir>]
@@ -169,8 +169,11 @@ const BLOCKS: [string, string, string, string, string[][]][] = PLACES.flatMap(([
     ["`${k} row height`).toBeGreaterThanOrEqual(48);", "`${k} row height`).toBeGreaterThanOrEqual(36); // for a mouse (STORY-128)", 1],
   ]],
   ['e2e/web/STORY-009-duplicate-file.spec.ts', [
-    ['the targets are at least 48 (Skip) and 48 (Save anyway) px; the buttons', 'the targets are at least 48 px on a phone and 36 for a mouse; the buttons', 1],
-    ['expect(skip.height).toBeGreaterThanOrEqual(48); expect(save.height).toBeGreaterThanOrEqual(48); if (w === 360)', 'expect(skip.height).toBeGreaterThanOrEqual(w >= 768 ? 36 : 48); expect(save.height).toBeGreaterThanOrEqual(w >= 768 ? 36 : 48); if (w === 360)', 1],
+    ['the targets are at least 48 (Skip) and 48 (Save anyway) px; the buttons', 'the targets are at least 48 px on a phone and 40 for a mouse; the buttons', 1],
+    ['expect(skip.height).toBeGreaterThanOrEqual(48); expect(save.height).toBeGreaterThanOrEqual(48); if (w === 360)', 'expect(skip.height).toBeGreaterThanOrEqual(w >= 768 ? 40 : 48); expect(save.height).toBeGreaterThanOrEqual(w >= 768 ? 40 : 48); if (w === 360)', 1],
+    // the repeat box is a notice like every other (point 26): white without a line, still neutral, and nothing in it has the colour of an error
+    ['the surfaceContainerHigh background and the outline border, not the error container;', 'the white of a notice without a line, nothing in the colour of an error;', 1],
+    ["expect(st.bg).toBe(rgb(TOKEN.surfaceContainerHigh)); expect(st.bg).not.toBe(rgb(TOKEN.errorContainer)); expect(st.border).toBe(rgb(TOKEN.outline)); expect(st.width).toBe('1px');", "expect(st.bg).toBe('rgb(255, 255, 255)'); expect(st.width).toBe('0px');\n    const red = await id(page, 'upload-repeat').evaluate((e) => { const probe = document.createElement('i'); probe.style.color = 'var(--color-error)'; e.append(probe); const c = getComputedStyle(probe).color; probe.remove(); return [...e.querySelectorAll('*')].filter((x) => getComputedStyle(x).color === c).length; }); expect(red, 'nothing in it has the colour of an error').toBe(0);\n   ", 1],
   ]],
   ['e2e/web/STORY-011-metadata-confirm.spec.ts', [
     ['the Change, Change type and banner buttons are at least 48 px high (the banner buttons too), and', 'the Change, Change type and banner buttons are at least 36 px high for a mouse, and', 1],
@@ -288,11 +291,6 @@ const BLOCKS: [string, string, string, string, string[][]][] = PLACES.flatMap(([
     ["await expect(T(page, 'trends-row-status-HDL_C-word')).toHaveText(\"Can't tell if High or Low\");", "await expect(T(page, 'trends-row-status-HDL_C')).toHaveText('Not sure, see the report');", 1],
     near("test('STORY-026 a test with only signed results", "T(page, `trend-row-${idOf('only')}`)", "T(page, `trend-result-${idOf('only')}`)"),
     ["import { expect, test", "import { inCalm, toPoints } from './support/new-look.ts';\nimport { expect, test", 1],
-  ]],
-  // the repeat box is a notice like every other (point 26): white without a line, still neutral, still not the error's colour
-  ['e2e/web/STORY-009-duplicate-file.spec.ts', [
-    ["the surfaceContainerHigh background and the outline border, not the error container;", "the white of a notice without a line, not the error container;", 1],
-    ["expect(st.bg).toBe(rgb(TOKEN.surfaceContainerHigh)); expect(st.bg).not.toBe(rgb(TOKEN.errorContainer)); expect(st.border).toBe(rgb(TOKEN.outline)); expect(st.width).toBe('1px');", "expect(st.bg).toBe('rgb(255, 255, 255)'); expect(st.bg).not.toBe(rgb(TOKEN.errorContainer)); expect(st.width).toBe('0px');", 1],
   ]],
   ['e2e/web/STORY-027-multi-marker.spec.ts', [
     ["  // direct labels: each name is written inside the chart, at the end of its line\n  const inside = (await chart(page).evaluate((el) => el.textContent ?? '')).replace(/\\s+/g, ' ');\n  for (const re of Object.values(NAMES)) expect(inside).toMatch(re);\n", "  // each name stands once, in the list beside its line's colour and pattern (point 22)\n  const named = await Promise.all(entries.map((e) => textOf(e))); for (const re of Object.values(NAMES)) expect(named.filter((s) => re.test(s)), String(re)).toHaveLength(1);\n", 1],
@@ -668,6 +666,8 @@ test('STORY-107 AC8 TR-2: the latest value`, 1],
 
 const out = [];
 const fail = (why) => { process.stderr.write(`${why}; nothing written\n`); process.exit(1); };
+// each file is read from the disk once, so a second entry for it would undo the first
+const twice = PLAN.map(([f]) => f).filter((f, i, all) => all.indexOf(f) !== i); if (twice.length) fail(`${twice} is listed twice`);
 const count = (text, part) => text.split(part).length - 1;
 for (const [file, subs] of PLAN) {
   const path = resolve(root, file);
