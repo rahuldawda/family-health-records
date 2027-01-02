@@ -407,23 +407,26 @@ html[data-phone]:not([data-ui-mode='calm']) .trend-group.trend-group { padding: 
 /* One test */
 .look-page__fill { flex: 1; display: flex; flex-direction: column; }
 .look-page__fill[hidden] { display: none; }
-.look-test { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 19.5rem; column-gap: var(--space-8); }
+.look-test { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 22rem; column-gap: var(--space-8); }
 .look-test__main { display: flex; flex-direction: column; min-width: 0; }
 .look-test p { margin: 0; }
 .look-test .look-panel__value { display: flex; align-items: baseline; gap: var(--space-2); }
 .look-test .look-test__line { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-4); margin-block-start: var(--space-2); color: var(--color-ink2); }
 .look-test .look-chart { flex: 0 1 27.5rem; margin-block: var(--space-6) 0; }
 .look-chart .look-chart__number { fill: var(--color-ink2); }
-.look-history { align-self: start; margin: 4px 0 0; padding: 0; list-style: none; }
-.look-history li { display: grid; grid-template-columns: minmax(0, 1fr) auto 5rem; align-items: center; min-height: 2.75rem; }
-.look-history li > :last-child { justify-self: end; color: var(--color-ink2); }
+/* every row as high as the highest: with a lab, a printed unit or a mark under one of them the others keep the same room */
+.look-history { display: grid; grid-auto-rows: 1fr; align-self: start; margin: 4px 0 0; padding: 0; list-style: none; }
+.look-history li { display: grid; grid-template-columns: minmax(0, 1fr) auto 5rem; align-items: center; align-content: start; box-sizing: border-box; min-height: 2.75rem; padding-block: var(--space-3); }
+.look-history li > .look-mark { justify-self: end; color: var(--color-ink2); }
 .look-history li > .look-status--high { color: var(--color-high); }
 .look-history li > .look-status--low { color: var(--color-low); }
 .look-history__value { min-width: 3.5rem; text-align: end; }
 .look-history__date { padding: 0; border: 0; border-radius: var(--radius-mark); background: none; color: inherit; font: inherit; cursor: pointer; }
-.look-history .look-history__note { display: block; white-space: normal; }
+/* the second line: the lab and the marks under the date, and what the report printed in another unit under the number. It is not in the way of a press on the date */
+.look-history .look-history__note { grid-area: 2 / 1; align-self: start; white-space: normal; overflow-wrap: break-word; pointer-events: none; }
+.look-history .look-history__reported { grid-area: 2 / 2 / 3 / 4; align-self: start; justify-self: end; padding-inline-start: var(--space-2); pointer-events: none; }
 @media (max-width: 68rem) { .look-test { display: block; } .look-test .look-chart { height: 20rem; } .look-history { max-width: 30rem; margin-block-start: var(--space-5); } }
-@media (pointer: coarse) { .look-history__date { min-height: 48px; } }
+@media (pointer: coarse) { .look-history li { padding-block: 0 var(--space-3); } .look-history__date { min-height: 48px; } .look-history :is(.look-history__note, .look-history__reported) { margin-block-start: -12px; } }
 
 /* The Standard pages that keep their own markup: the same buttons, lists and surfaces as the parts above, by the names they have (components.md section 3). */
 html:not([data-ui-mode='calm']) :is(.btn-outlined, .report-open--outlined) { border-color: var(--color-track); color: var(--color-ink); font-weight: 400; }
@@ -445,6 +448,7 @@ html:not([data-ui-mode='calm']) .btn-back:not(.btn-back--words) > .btn-back__wor
 html:not([data-ui-mode='calm']) .page-head:has(> .btn-back--words) { flex-wrap: wrap; } /* the words have a line of their own above the title */
 html:not([data-ui-mode='calm']) .page-head > .btn-back--words { display: inline-flex; flex: none; align-items: center; gap: var(--space-2); min-height: 2.5rem; margin: 0 0 0 -8px; padding: 0 var(--space-3) 0 8px; border: 0; color: var(--color-ink2); }
 html:not([data-ui-mode='calm']) .page-head > .btn-back--words + h1 { flex-basis: 100%; }
+html:not([data-ui-mode='calm']) .page-head > .look-button--text:last-child { margin-inline-end: calc(-1 * var(--space-3)); } /* its words end on the page's edge */
 @media (pointer: coarse) { html:not([data-ui-mode='calm']) .page-head > .btn-back:not(.btn-back--words) { width: 48px; min-height: 48px; margin-block: -4px; margin-inline-end: -8px; } }
 html:not([data-ui-mode='calm']) .rows { margin: var(--space-2) calc(-1 * var(--space-3)); padding: 0; border: 0; border-radius: 0; background: none; }
 html:not([data-ui-mode='calm']) .rows .row { padding-inline: var(--space-3); border: 0; border-radius: var(--radius-control); background: none; }

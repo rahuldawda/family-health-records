@@ -11,6 +11,8 @@ html[data-phone] :is(.look-title--button, .look-title--space) { min-height: 48px
 html[data-phone] .look-back { width: 48px; height: 48px; margin-block: 0; margin-inline-end: -8px; } /* the title stands 40 from the edge, as on a laptop */
 html[data-phone] .look-more__button { margin-inline-start: 0; } /* beside "Download", not on it */
 html[data-phone] .look-top:not(:has(> .look-top__title--large)) > .look-top__note { flex: 1 1 100%; max-width: none; margin: 0; } /* a line of its own under the title */
+html[data-phone] .look-top:not(:has(> .look-top__title--large)) > .look-name { order: 1; margin-inline: calc(-1 * var(--space-3)) auto; color: var(--color-ink2); } /* the person of a test's page, under its title */
+html[data-phone] .look-top:not(:has(> .look-top__title--large)) > .look-name ~ .look-button { order: 2; }
 /* whose page it is, and what the title's line has no room for, under the title */
 html[data-phone] .look-top:has(> .look-top__title--large) > :is(.look-button--text, .look-top__note) { order: 3; flex: 0 1 auto; margin-inline-start: calc(-1 * var(--space-3)); color: var(--color-ink2); }
 html[data-phone] .look-top:not(.look-top--phone):has(> .look-top__title--large) > .look-top__title { flex: 1 1 auto; }
@@ -94,7 +96,8 @@ html[data-phone] .look-cell > .look-chart { grid-area: 1 / 2 / 3 / 3; margin: 0;
 html[data-phone] .look-cell > .look-cell__note { grid-area: 3 / 1 / 4 / 4; margin: 0; }
 html[data-phone] .look-test .look-chart { flex: 0 0 15rem; min-height: 15rem; margin-block-start: var(--space-5); } /* the results start in view */
 html[data-phone] .look-history__date { min-height: 48px; }
-html[data-phone] .look-history li { min-height: 48px; }
+html[data-phone] .look-history :is(.look-history__note, .look-history__reported) { margin-block-start: -12px; }
+html[data-phone] .look-history li { min-height: 48px; padding-block: 0 var(--space-2); }
 .look-result-see { display: inline-flex; align-items: center; min-height: 48px; }
 
 /* Reports */

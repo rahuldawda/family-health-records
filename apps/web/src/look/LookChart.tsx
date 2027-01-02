@@ -50,7 +50,10 @@ export function LookChart({ name, points, testId, numbers = false }: { name: str
   /** A number stands over its mark; where a limit would run through it, under the mark, or over the limit where there is no room under it. */
   const numberY = (p: LookChartPoint): number => {
     const over = p.y - 13; const under = p.y + 13 + box.text * 0.75;
+    const at = c.points.indexOf(p); const beside = [c.points[at - 1], c.points[at + 1]].filter((q) => q !== undefined);
     const free = (y: number) => c.limits.every((l) => l.y < y - box.text - 1 || l.y > y + 3);
+    // at a low point the line goes up on both sides, through a number over the mark
+    if (beside.length > 0 && beside.every((q) => q.y < p.y - 4) && free(under) && under <= c.height - box.text * 1.75) return under;
     if (free(over)) return over;
     if (free(under) && under <= c.height - box.text * 1.75) return under;
     return Math.min(over, ...c.limits.filter((l) => l.y >= over - box.text - 1 && l.y <= over + 3).map((l) => l.y - 4));

@@ -18,6 +18,8 @@ import { TestList, TrendsTab, type WaitingInfo } from './TrendsTab.tsx';
 import { correctionsApi } from '../corrections/api.ts';
 import { TrendScreen, type TrendPlan } from './TrendScreen.tsx';
 import { useWidth } from './useSize.ts';
+import { correctLabelOf } from './correct-label.ts';
+import { usePointWords } from './words.ts';
 import { clearTrendEntry, peekTrendEntry } from '../summary/trend-entry.ts';
 import { scrollToPageTop } from '../page-top.ts';
 import './trends.css';
@@ -126,6 +128,10 @@ export function TrendsPage(p: TrendsPageProps) {
   const [query, setQuery] = useState('');
   // "See on report" (S5-B10): the page view lies over the chart; a host that brings its own way (`onSee`) keeps it.
   const reportApi = p.reportApi ?? p.family;
+  // "Correct" on the page that lies over a test (STORY-133): that page closes first, then the sheet of the value opens, so the two never lie on each other
+  const sheetRef = useRef<((valueId: string, from: string) => void) | null>(null);
+  const correctNext = useRef<string | null>(null);
+  const words = usePointWords();
   const [seen, setSeen] = useState<{ of: string; point: PointInfo } | null>(null);
   // only over the chart of the person whose paper it is: the person can change without a press
   const seeing = seen && seen.of === personId ? seen.point : null;
@@ -198,11 +204,13 @@ export function TrendsPage(p: TrendsPageProps) {
     return wrap(<>
       <TrendScreen
         key={nav.plan.kind === 'test' ? nav.plan.code : nav.plan.key} plan={nav.plan} laptop={p.laptop} series={data.series} rows={data.rows} personId={data.personId} person={person} calm={calm}
+        {...(p.laptop && p.choice && person ? { personButton: <PersonBar choice={p.choice} tab="trends" online={p.online} part="button" place="beside" nameId="trend-person" />, notices: <PersonBar choice={p.choice} tab="trends" online={p.online} part="notices" /> } : {})}
         online={p.online} wide={wide} onBack={back}
-        personName={me?.name ?? ''} correct={mayCorrect ? { token: getToken } : undefined} loadCorrected={loadCorrected} loadTyped={loadTyped} onChanged={() => store.refresh()} reread={data.reread} read={async (markers) => { const tk = await getToken(); return tk ? chartApi.chartValues(tk, data.personId, markers) : { ok: false as const, status: 401, code: 'forbidden' as const, messageKey: 'chart.forbidden' }; }} loadDocs={async (ids) => { const tk = await getToken(); const r = tk ? await documentApi.documentInfo(tk, ids) : null; return r && r.ok ? r.docs : []; }} onSee={onSee}
+        personName={me?.name ?? ''} correct={mayCorrect ? { token: getToken } : undefined} loadCorrected={loadCorrected} loadTyped={loadTyped} onChanged={() => store.refresh()} reread={data.reread} read={async (markers) => { const tk = await getToken(); return tk ? chartApi.chartValues(tk, data.personId, markers) : { ok: false as const, status: 401, code: 'forbidden' as const, messageKey: 'chart.forbidden' }; }} loadDocs={async (ids) => { const tk = await getToken(); const r = tk ? await documentApi.documentInfo(tk, ids) : null; return r && r.ok ? r.docs : []; }} onSee={onSee} sheetRef={sheetRef}
         onOpenOwn={(code) => { const own: Nav = { k: 'trend', plan: { kind: 'test', code }, from: nav.from }; stack.current[stack.current.length - 1] = own; history.replaceState({ fhrTrends: stack.current.length - 1 }, ''); opened.current = true; setNav(own); }}
       />
-      {seeing && reportApi && seeing.documentId ? <SeeOnReport documentId={seeing.documentId} pageNo={seeing.pageNo ?? 1} valueId={seeing.id} api={reportApi} token={getToken} online={p.online} look={calm ? 'calm' : 'standard'} onClose={() => setSeen(null)} /> : null}
+      {seeing && reportApi && seeing.documentId ? <SeeOnReport documentId={seeing.documentId} pageNo={seeing.pageNo ?? 1} valueId={seeing.id} api={reportApi} token={getToken} online={p.online} look={calm ? 'calm' : 'standard'} onClose={() => { setSeen(null); const next = correctNext.current; correctNext.current = null; if (next) sheetRef.current?.(next, `[data-testid="trend-row-see-${CSS.escape(next)}"]`); }}
+        {...(p.laptop && mayCorrect ? { correct: { label: correctLabelOf(t, words, seeing), onPress: () => { correctNext.current = seeing.id; history.back(); } } } : {})} /> : null}
     </>);
   }
   const list = (() => {

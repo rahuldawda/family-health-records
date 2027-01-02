@@ -365,8 +365,43 @@ test('STORY-133 AC14 AC15 a report says over its page that the family sees the o
   }
 });
 
+test('STORY-133 AC17 the page of a test: every converted result says what its report printed, the lab stands under the date, "Correct" is one press after the date, and the person can be changed there, on a laptop and on a phone', async ({ page }) => {
+  const ids = (await db().rows(`select id, document_id from public.lab_values where profile_id = '${w.main}' and marker_code = 'CHOL_TOTAL' and verification_status = 'confirmed' order by taken_on desc`)).map((r) => [r[0]!, r[1]!] as const);
+  expect(ids.length).toBeGreaterThan(1); const older = ids[1]![0];
+  await db().exec(`update public.lab_values set value_original = '5.8', unit_original = 'mmol/L', ref_range_text = '< 5.2' where profile_id = '${w.main}' and marker_code = 'CHOL_TOTAL'; update public.documents set lab_or_hospital = 'Example Diagnostics Lab' where profile_id = '${w.main}';`);
+  await open(page, LAPTOP);
+  for (const size of [LAPTOP, PHONE, { width: 320, height: 640 }]) {
+    await page.setViewportSize(size); await page.goto('/trends'); await T(page, 'trends-row-CHOL_TOTAL').click();
+    const list = T(page, 'trend-results').locator('li'); await expect(list.first()).toBeVisible();
+    for (const [id] of ids) { await expect(T(page, `trend-row-reported-${id}`)).toHaveText(/^Reported as 5\.8 mmol\/L$/); await expect(T(page, `trend-row-lab-${id}`)).toHaveText('Example Diagnostics Lab'); }
+    const heights = await list.evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().height))); expect(Math.max(...heights) - Math.min(...heights), `one height of row at ${size.width}`).toBeLessThanOrEqual(1);
+    await expectNoHorizontalOverflow(page, `a test at ${size.width}`); await expectNoAxeViolations(page, `a test with its labs at ${size.width}`);
+    // one press on the date, one on "Correct": over the test on a phone, over the paper of the report on a laptop
+    await T(page, `trend-row-see-${older}`).click();
+    await T(page, size === LAPTOP ? `report-value-change-${older}` : 'report-page-correct').click();
+    await expect(T(page, 'see-on-report')).toHaveCount(0);
+    await expect(page.locator('.value-sheet')).toBeVisible(); await page.keyboard.press('Escape'); await expect(page.locator('.value-sheet')).toHaveCount(0);
+    if (size !== LAPTOP) { await expect(T(page, `trend-row-see-${older}`)).toBeFocused(); await expect(T(page, 'trend-title')).toBeVisible(); }
+  }
+  // another person is chosen on the page itself: nothing of the first one is left
+  for (const size of [LAPTOP, PHONE]) {
+    await page.setViewportSize(size); await page.goto('/trends'); await T(page, 'whose-button').click(); await page.locator('[data-whose-row]').first().click();
+    await T(page, 'trends-row-CHOL_TOTAL').click(); const was = (await T(page, 'trend-person').textContent())!;
+    await T(page, 'whose-button').click(); await page.locator('[data-whose-row]:not([aria-current="true"])').first().click();
+    await expect(T(page, `trend-result-${ids[0]![0]}`)).toHaveCount(0); await expect(T(page, 'whose-button')).not.toContainText(was);
+  }
+});
+
+test('STORY-133 AC17 a person who may not correct has no "Correct" on the page that lies over a test', async ({ page }) => {
+  await open(page, PHONE, 'standard', 'viewer');
+  await page.goto('/trends'); await T(page, 'whose-button').click(); await page.locator('[data-whose-row]', { hasText: w.fam.owner.name }).first().click();
+  await page.locator('.look-cell').first().click(); await T(page, 'trend-latest-see').click();
+  await expect(T(page, 'report-page-title')).toBeVisible(); await expect(T(page, 'report-page-report')).toBeVisible({ timeout: 30_000 });
+  await expect(T(page, 'report-page-correct')).toHaveCount(0);
+});
+
 for (const who of ['owner', 'viewer'] as const) {
-  test(`STORY-133 AC23 with no report at all Home, Reports and Trends say so, on a laptop and on a phone: ${who === 'owner' ? 'one "Add a report" stands under the words' : 'a viewer has no button'}`, async ({ page }) => {
+  test(`STORY-133 AC23with no report at all Home, Reports and Trends say so, on a laptop and on a phone: ${who === 'owner' ? 'one "Add a report" stands under the words' : 'a viewer has no button'}`, async ({ page }) => {
     await db().exec(`delete from public.lab_values; delete from public.documents;`);
     await open(page, LAPTOP, 'standard', who);
     for (const size of [LAPTOP, PHONE]) for (const path of ['/', '/reports', '/trends']) {

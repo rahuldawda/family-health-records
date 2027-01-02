@@ -127,8 +127,8 @@ export function EditEmergencyCard(p: EditEmergencyCardProps) {
       const lines = (f: CardField): string[] => (f === 'bloodGroup' ? [newer.bloodGroup ?? ''] : f === 'contact' ? [newer.contact.name, newer.contact.relationship, newer.contact.phone] : newer[f]).filter((x) => x !== '');
       const failure = (
         <>
-          {p.status === 'failed' ? <Notice kind="failed" live="alert" focusRef={TAKES_FOCUS} testId="ec-save-failed">{t('emergency.saveFailedNoEdit')}</Notice> : null}
-          {p.status === 'unsure' ? <Notice live="status" focusRef={TAKES_FOCUS} testId="ec-save-unsure">{t('emergency.saveUnsureNoEdit')}</Notice> : null}
+          {p.status === 'failed' ? Notice({ kind: 'failed', live: 'alert', focusRef: TAKES_FOCUS, testId: 'ec-save-failed', children: t('emergency.saveFailedNoEdit') }) : null}
+          {p.status === 'unsure' ? Notice({ live: 'status', focusRef: TAKES_FOCUS, testId: 'ec-save-unsure', children: t('emergency.saveUnsureNoEdit') }) : null}
           {!p.online ? <p id="ec-offline-reason" className="note" role="status" data-testid="ec-offline">{t('emergency.offline')}</p> : null}
         </>
       );
@@ -229,8 +229,8 @@ export function EditEmergencyCard(p: EditEmergencyCardProps) {
             {p.errors?.contact ? <p id="ec-error-contact" className="error-text" role="alert" data-testid="ec-error-contact">{t('emergency.errorContact')}</p> : null}
             <p className="note">{t('emergency.c7Removal')}</p>
           </fieldset>
-          {p.status === 'failed' && !p.changed ? <Notice kind="failed" live="alert" focusRef={TAKES_FOCUS} testId="ec-save-failed">{t('emergency.saveFailed')}</Notice> : null}
-          {p.status === 'unsure' && !p.changed ? <Notice live="status" focusRef={TAKES_FOCUS} testId="ec-save-unsure">{t('emergency.saveUnsure')}</Notice> : null}
+          {p.status === 'failed' && !p.changed ? Notice({ kind: 'failed', live: 'alert', focusRef: TAKES_FOCUS, testId: 'ec-save-failed', children: t('emergency.saveFailed') }) : null}
+          {p.status === 'unsure' && !p.changed ? Notice({ live: 'status', focusRef: TAKES_FOCUS, testId: 'ec-save-unsure', children: t('emergency.saveUnsure') }) : null}
           {!p.online && !p.changed ? <p id="ec-offline-reason" className="note" role="status" data-testid="ec-offline">{t('emergency.offline')}</p> : null}
           {p.changed ? null : <button type="submit" className="btn btn-primary ec-button" data-testid="ec-save" aria-disabled={saveOff ? true : undefined} aria-describedby={!p.online ? 'ec-offline-reason' : undefined}>{saving ? t('emergency.saving') : t('emergency.save')}</button>}
           {/* the end of the form under the notice: a way to the Save, never a replacing of someone else's words away from them (section 2) */}
