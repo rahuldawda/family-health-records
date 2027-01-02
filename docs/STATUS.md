@@ -1,7 +1,15 @@
-# Status (1 Jan 2027, after #222)
+# Status (2 Jan 2027, with #232)
 
 The team merges each open PR once it is green and reviewed (owner's go-ahead, 23 Dec 2026), reports progress every day, asks when a requirement
 is unclear, and assumes nothing. Older history (slices 0 to 3, deploys 1 to 3): [archive/STATUS-2026-12-20.md](archive/STATUS-2026-12-20.md).
+
+## 2 January 2027: the website update and the new look
+- **Live since 2 Jan, 06:03 UTC** (deploy-web 53255061467 on 3cb23bf3): checking a whole report on one page, better reading of laboratory names, the sidebar, shorter texts, smaller PDFs (#226 to #230).
+- **New look for the website and Android in one pull request (#232):** OD-066 to OD-069; STORY-107 AC7, 129, 130, 132, 133, 134. Both apps were audited against the owner's
+  [design expectations](design/DESIGN_EXPECTATIONS.md) before and after the changes; the spec for both is [design/look/components.md](design/look/components.md), section 13.
+- **Found by CI on #232 in WebKit and repaired:** whoever scrolled while a list loaded was thrown up the page; the "Undo" message stayed for as long as the mouse lay still on it.
+- **Before the first release 0.1.0:** #232 on main, a full manual `ci` run on that commit, then `release.yml` (steps: the header of `.github/workflows/release.yml`). Not seen on a real phone yet.
+- **Waiting for the owner:** the texts about privacy in the new short form (OD-045), and the design reference their expectations mention.
 
 ## Where v1 stands
 - **Counted per story and platform** ([stories/V1_PROGRESS.md](stories/V1_PROGRESS.md): rule, table, reasons). A criterion that is not met in what ships does not count.

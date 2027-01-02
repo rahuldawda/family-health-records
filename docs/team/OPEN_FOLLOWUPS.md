@@ -1,4 +1,4 @@
-# Open follow-ups (from the reviews and the team lead's notes, collected 23 Dec, brought up to date 24 Dec 2026)
+# Open follow-ups (from the reviews and the team lead's notes, collected 23 Dec, brought up to date 2 Jan 2027)
 
 Items that are still open and are not recorded elsewhere in the repo, gathered from the agents' review and build reports
 and the team lead's working notes when the project moved to new models. Rows that PRs #119 to #176 fixed were removed, last on
@@ -7,6 +7,14 @@ and the team lead's working notes when the project moved to new models. Rows tha
 
 | Item | Area | PR or story |
 | --- | --- | --- |
+| The three pictures of the install guide show the old look. Take them again with the flow `guide_pictures` on the new look; the owner has to download the artefact (its host is blocked in cloud sessions). Before the first invite. | android, team lead | STORY-111 |
+| New look, Android, after the release: blood group as one field that opens a list; typed signs that are left (the tick before "all checked", the AI chip, plus, minus and arrows on a page and on the chart of several tests); helper texts still at 15 ("For example 12 3 1954", "No phone needed", dates in Activity); a short pause between presses of "Try again" without a connection; own buttons of the emergency form can grow 1 to 3 dp when switched off. | android, design | STORY-132 |
+| New look, both apps: "Page 1" instead of "Page 1 of 3" on a report; a clearer Home when values only wait to be checked; a person's page in Family on Android with reports, trends and card. | design | STORY-132, 133 |
+| New look, website: `Button` is a set of CSS rules, about 300 places still type `btn`; four screens call `Notice` as a function; "Your privacy" shows the general failure text without a connection; points 1, 2, 4, 5 and 7 to 14 of the second design review ("can follow"). | web, design | STORY-133 |
+| The reader takes a sentence such as "Below is the report of Mrs ..." for a name in rare cases (security, Low): extend the word list. | document processing, security | STORY-124 |
+| Results in words ("Negative", "Not detected") cannot be accepted without a check; that needs a column and its own story. | backend, clinical | STORY-124 |
+| STORY-125 and most STORY-126 tests are not on the protected list. Decide. | qa | STORY-125, 126 |
+| Nobody has seen the new look on a real phone, with TalkBack or VoiceOver, or in Safari on a Mac. | owner, android, web | STORY-132, 133 |
 | A made-up 285 KB PDF whose compressed data unpacks to a very large size takes about 1 GB of memory before it is refused; on a phone that could end the app. Cap what is unpacked while it unpacks. Older than the chance-refusal fix. | document processing, security | STORY-006 |
 | Around 1 Feb 2027: ask the owner for the private computer that a hand-made restore needs, then do one practice restore there (`docs/ops/RESTORE.md`). Until then the risk is accepted. | team lead | OD-052 |
 | Before v1: in Calm at 320 px and 200% text, "Withdrawing..." is about 40 px wider than its button in the web withdraw dialog and is cut while it saves; the title's lines stand far apart there. | web, design | STORY-101 |
