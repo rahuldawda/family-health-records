@@ -48,7 +48,7 @@ export function PersonScreen(p: PersonScreenProps) {
       {status === 'ready' ? (
         <>
           <p data-testid="person-age">{rel ? t('family.person.relationship', { value: rel, age: x.age }) : t('family.list.age', { age: x.age })}</p>
-          {x.hasLogin ? null : <p><span className="chip chip--plain" data-testid="person-chip">{t('family.list.noPhone')}</span></p>}
+          {x.hasLogin ? null : <p><span className="chip" data-testid="person-chip">{t('family.list.noPhone')}</span></p>}
           {x.waiting ? <Notice testId="person-waiting">{t('family.list.waiting')}</Notice> : null}
           {p.onShow && !x.waiting && !w ? <ul className="look-lines"><PersonWayRows onShow={p.onShow} /></ul> : null}
           {w ? <Notice kind="warns" testId="person-withdrawn-banner">{late ? t('family.withdraw.bannerLate', { date: indiaDate(w.deleteBy) }) : t('family.withdraw.banner', { date: indiaDateTime(w.undoUntil, t) })}</Notice> : null}
