@@ -5,6 +5,7 @@ import { db, requireEnv } from './support/app.ts';
 import { signInAs } from './support/family.ts';
 import { chooseLookSql } from './support/look.ts';
 import { chartReady, expectTabState, focusedId, seedTrendsWorld } from './support/trends.ts';
+import { pageAnswered } from './support/viewport.ts';
 
 test.beforeEach(async () => { requireEnv(); });
 const scrollY = (page: Page) => page.evaluate(() => Math.round(window.scrollY));
@@ -56,7 +57,7 @@ for (const size of [{ width: 360, height: 640 }, { width: 320, height: 568 }] as
     await signInAs(page, 'owner');
     await page.setViewportSize(size);
     // CSSOM, not a style tag: the app's CSP blocks injected style elements
-    const large = () => page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+    const large = () => page.evaluate(() => { document.documentElement.style.fontSize = '200%'; }).then(() => pageAnswered(page));
     await page.goto('/'); await expect(page.getByTestId('home-title')).toBeVisible(); await large();
     expect(await scrollY(page), 'a page that is loaded, not opened, stays at the shell\'s top').toBe(0);
     for (const [tab, title] of [['reports', 'reports-title'], ['trends', 'trends-title'], ['home', 'home-title']] as const) {

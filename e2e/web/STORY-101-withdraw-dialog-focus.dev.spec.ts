@@ -4,6 +4,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { db, requireEnv } from './support/app.ts';
 import { OLD_DOB, addManagedAdult, seedFamily, signInAs } from './support/family.ts';
 import { chooseLookSql } from './support/look.ts';
+import { pageAnswered } from './support/viewport.ts';
 
 async function openDialog(page: Page, look: { width: number; height: number; text: string; mode: 'calm' | 'standard' }, datesFail: boolean): Promise<void> {
   requireEnv();
@@ -14,7 +15,7 @@ async function openDialog(page: Page, look: { width: number; height: number; tex
   await page.setViewportSize({ width: look.width, height: look.height });
   await signInAs(page, 'owner');
   await page.goto(`/family/person/${nani}`);
-  await page.evaluate((size) => { document.documentElement.style.fontSize = size; }, look.text); // by the CSSOM: the content policy refuses a style element
+  await page.evaluate((size) => { document.documentElement.style.fontSize = size; }, look.text); await pageAnswered(page); // by the CSSOM: the content policy refuses a style element
   await page.getByTestId('person-withdraw').click();
   await expect(page.getByTestId(datesFail ? 'withdraw-retry' : 'withdraw-confirm')).toBeVisible();
 }

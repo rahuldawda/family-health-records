@@ -6,6 +6,7 @@ import { chooseLookSql } from './support/look.ts';
 import { seeButton } from './support/new-look.ts';
 import { T, cspViolations, statusOf, text, watch } from './support/review.ts';
 import { MISSED, seedCheckAll, type CheckAllWorld, type CheckRowSpec } from '../support/seed-check-all.ts';
+import { resize } from './support/viewport.ts';
 
 test.beforeEach(() => { requireEnv(); });
 test.setTimeout(180_000);
@@ -279,7 +280,7 @@ for (const [name, width, height, calm] of [['1366x650', 1366, 650, false], ['pho
     await open(page, w); await drawn(page);
     await shot(page, `${name}-top`);
     await expectNoHorizontalOverflow(page, name);
-    if (name === '320') for (const size of [{ width: 390, height: 844 }, { width: 1366, height: 650 }, { width, height }]) { await page.setViewportSize(size); await expectNoHorizontalOverflow(page, `the whole report at ${size.width}`); }
+    if (name === '320') for (const size of [{ width: 390, height: 844 }, { width: 1366, height: 650 }, { width, height }]) { await resize(page, size); await expectNoHorizontalOverflow(page, `the whole report at ${size.width}`); }
     const size = calm ? 3 : width >= 960 ? 8 : 5;
     expect(await T(page, 'check-group-1').locator('li').count()).toBe(size);
     await lookAt(page, w.clear.slice(0, size));

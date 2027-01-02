@@ -8,6 +8,7 @@ import { docOf, seedReviewWorld } from './support/review.ts';
 import { seedSummaryWorld } from './support/summary.ts';
 import { startUpload } from './support/upload.ts';
 import { seedCheckAll } from '../support/seed-check-all.ts';
+import { pageAnswered, resize } from './support/viewport.ts';
 
 let w: Awaited<ReturnType<typeof seedSummaryWorld>>;
 test.beforeEach(async () => { requireEnv(); w = await seedSummaryWorld(db(), { roles: ['viewer'] }); });
@@ -157,10 +158,10 @@ test('STORY-133 AC28 a phone at 320, 360 and 390 px and with text at 200%: no pa
   for (const path of ['/', '/reports', '/trends', '/family', `/family/person/${w.fam.owner.profileId}`, '/settings', '/activity', '/values-to-check']) {
     await page.goto(path); await expect(page.locator('h1').first()).toBeVisible(); await page.waitForLoadState('networkidle');
     for (const width of [320, 360, 390]) for (const size of ['100%', '200%']) {
-      await page.setViewportSize({ width, height: 700 }); await page.evaluate((s) => { document.documentElement.style.fontSize = s; }, size);
+      await resize(page, { width, height: 700 }); await page.evaluate((s) => { document.documentElement.style.fontSize = s; }, size); await pageAnswered(page);
       await expectNoHorizontalOverflow(page, `${path} at ${width}, text ${size}`);
     }
-    await page.evaluate(() => { document.documentElement.style.fontSize = ''; });
+    await page.evaluate(() => { document.documentElement.style.fontSize = ''; }); await pageAnswered(page);
     const low = await page.locator('main :is(a, button), header :is(a, button), .appnav button').evaluateAll((els) => els.filter((e) => e.getClientRects().length && !e.matches('.look-disclaimer a, .look-icon-button, .look-disclaimer *')).filter((e) => e.getBoundingClientRect().height < 47.5).map((e) => `${e.getAttribute('data-testid') ?? e.textContent} ${e.getBoundingClientRect().height}`));
     expect(low, path).toEqual([]);
   }
@@ -173,7 +174,7 @@ test('STORY-133 AC31 the date of a value leads to the page of its report with th
   await see.click();
   await expect(T(page, 'see-on-report')).toBeVisible();
   await T(page, 'report-page-back').click(); await expect(T(page, 'see-on-report')).toHaveCount(0); await expect(see).toBeFocused();
-  await page.setViewportSize(PHONE);
+  await resize(page, PHONE);
   await rows(page).first().click();
   const newest = T(page, 'trend-latest-see'); await page.mouse.move(0, 0); await expect(newest).toHaveCSS('text-decoration-line', 'none'); await expect(newest.locator('svg')).toBeVisible();
   await newest.hover(); await expect(newest).toHaveCSS('text-decoration-line', 'underline');
@@ -258,7 +259,7 @@ test('STORY-133 AC30 Calm has the card of the look at its own text sizes, the wa
   expect([await size('ec-title'), await size('ec-allergies'), await size('ec-contact-name')]).toEqual(['36px', '26px', '22px']);
   await expect(T(page, 'ec-call')).toBeInViewport({ ratio: 1 }); await expect(T(page, 'ec-call')).toHaveAttribute('href', 'tel:+917000011223');
   for (const percent of ['100%', '200%']) {
-    await page.evaluate((s) => { document.documentElement.style.fontSize = s; }, percent);
+    await page.evaluate((s) => { document.documentElement.style.fontSize = s; }, percent); await pageAnswered(page);
     await expectNoHorizontalOverflow(page, `the card in Calm at ${percent}`); await expectNoAxeViolations(page, `the card in Calm at ${percent}`);
     expect(await T(page, 'ec-object').evaluate((o) => { const b = o.getBoundingClientRect(); return [...o.querySelectorAll('h1, h2, p, li')].filter((e) => { const r = e.getBoundingClientRect(); return r.right > b.right + 0.5 || r.bottom > b.bottom + 0.5 || e.scrollWidth > e.clientWidth + 1; }).length; }), percent).toBe(0);
   }
@@ -295,7 +296,7 @@ test('STORY-133 AC30 the top of a Calm tab: the name and Settings on one line at
 test('STORY-133 AC30 Calm keeps its list of reports: the kind and the date are bold and stand on one line where they fit, and a report is no taller than before', async ({ page }) => {
   await open(page, LAPTOP, 'calm'); await page.goto('/reports');
   for (const width of [1440, 390]) {
-    await page.setViewportSize({ width, height: 844 }); const row = page.locator('.report-row').first(); await expect(row).toBeVisible();
+    await resize(page, { width, height: 844 }); const row = page.locator('.report-row').first(); await expect(row).toBeVisible();
     for (const part of ['.report-date', '.report-row-head']) await expect(row.locator(part)).toHaveCSS('font-weight', '700');
     const [head, date] = [(await row.locator('.report-row-head').boundingBox())!, (await row.locator('.report-date').boundingBox())!];
     if (width === 1440) expect(date.y - head.y, 'on one line').toBeLessThan(date.height / 2);

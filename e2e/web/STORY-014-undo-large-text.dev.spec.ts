@@ -4,11 +4,12 @@ import { db, requireEnv } from './support/app.ts';
 import { seedFamily, signInAs } from './support/family.ts';
 import { chooseLookSql } from './support/look.ts';
 import { T, idOf, openValue, seedReviewWorld, statusOf } from './support/review.ts';
+import { pageAnswered } from './support/viewport.ts';
 
 test.beforeEach(() => { requireEnv(); });
 test.use({ viewport: { width: 320, height: 640 } });
 
-const large = (page: Page) => page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+const large = (page: Page) => page.evaluate(() => { document.documentElement.style.fontSize = '200%'; }).then(() => pageAnswered(page));
 /** The button is whole inside the window, at least `target` high, and nothing makes the page scroll sideways. */
 async function inWindow(page: Page, button: Locator, target: number) {
   await button.scrollIntoViewIfNeeded();
