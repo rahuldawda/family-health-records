@@ -123,3 +123,20 @@ group_measure_more() {
   measure_more_case calm-390 390 844 1.0 calm
   measure_end
 }
+group_measure_calm320() { measure_case calm-320 320 640 1.0 calm 1; measure_end; }
+# Home that starts without a connection, alone: for the fix of the offline start
+group_measure_offline() {
+  local CASE WIDTH HEIGHT LOOK SHORT c a
+  set +e
+  for c in "standard-320 320 640 1.0 standard" "standard-390 390 844 1.0 standard" "calm-390 390 844 1.0 calm" "standard-320-200 320 640 2.0 standard" "calm-390-200 390 844 2.0 calm"; do
+    measure_size ${c}
+    if [ "${LOOK}" = calm ]; then seed_b seed-trends-calm; else seed_b seed-trends; fi
+    a=(-e "WHO=owner")
+    if measure_step signin "${a[@]}" && measure_step home "${a[@]}"; then
+      adb shell cmd connectivity airplane-mode enable
+      measure_screen home-offline restart "${a[@]}"
+      adb shell cmd connectivity airplane-mode disable; sleep 8
+    fi
+  done
+  measure_end
+}

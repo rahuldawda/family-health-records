@@ -59,7 +59,7 @@ name: MEASURE one step
       true: ${STEP == 'report'}
     commands:
       - runFlow:
-          file: subflows/find-on-screen.yaml
+          file: subflows/find-on-home.yaml
           env:
             ID: reports-row-${DOC_ID}
       - tapOn:
