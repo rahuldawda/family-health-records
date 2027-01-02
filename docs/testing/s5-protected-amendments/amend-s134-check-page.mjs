@@ -27,6 +27,9 @@ const PLAN = [
   ['apps/mobile/test/STORY-014.value-review.test.tsx', [
     ['the title, the line, a combobox for the test, a numeric value, a unit list that follows the chosen test (empty until one is chosen), Save value, Skip and a More menu; no range fields', 'the title says what is missing; the name, value, unit and range of the paper, no unit to choose before a test of the list is, Save value, Skip and a More menu; no fields for a low and a high limit', 1],
     ["toBe('Unreadable row'); expect(text(byId(html, 'unreadable-line'))).toBe('Type it in from the paper.');", "toBe('We could not read this row');", 1],
+    // the two lines of the qa-lead (2 Jan 2027): a Viewer gets none of the new fields, and the ids of units are looked for as they are (STORY-134.choose-test has the units after a test is chosen)
+    ["for (const id of ['unreadable-test', 'unreadable-value', 'unreadable-unit', 'unreadable-save', 'unreadable-skip', 'unreadable-more'])", "for (const id of ['unreadable-keep', 'unreadable-choose', 'unreadable-name', 'unreadable-test', 'unreadable-value', 'unreadable-unit', 'unreadable-range', 'unreadable-save', 'unreadable-skip', 'unreadable-more'])", 1],
+    [".startsWith('unreadable-unit-option-')", ".startsWith('unreadable-unit-')", 1],
     ["const test = byId(html, 'unreadable-test')!;", "const test = byId(html, 'unreadable-name')!;", 1],
     ["'review-crop', 'unreadable-line', 'unreadable-test', 'unreadable-value', 'unreadable-unit', 'unreadable-save']", "'review-crop', 'unreadable-name', 'unreadable-value', 'unreadable-unit', 'unreadable-range', 'unreadable-save']", 1],
   ]],
