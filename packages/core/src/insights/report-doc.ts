@@ -49,7 +49,8 @@ export function parseReportDoc(x: unknown): ReportDoc | null {
 export function parseValueRow(x: unknown): ValueRow | null {
   if (!isRecord(x) || typeof x.document_id !== 'string' || typeof x.verification_status !== 'string') return null;
   const printed = printedValue(typeof x.value_original === 'string' ? x.value_original : null);
-  const inTrends = showsInTrends({ marker_code: text(x.marker_code), value_normalised: num(x.value_normalised), unit_normalised: text(x.unit_normalised), value_original: typeof x.value_original === 'string' ? x.value_original : null });
+  const inTrends = showsInTrends({ marker_code: text(x.marker_code), value_normalised: num(x.value_normalised), unit_normalised: text(x.unit_normalised), value_original: typeof x.value_original === 'string' ? x.value_original : null,
+    own_test_name: text(x.own_test_name) });
   return { inTrends, ...(printed?.bound ? { bound: printed.bound } : {}), ...(text(x.unit_original) ? { unit: text(x.unit_original)! } : {}), documentId: x.document_id, status: x.verification_status, flag: typeof x.flag === 'string' ? x.flag : null, value: printed?.value ?? null, refLow: num(x.ref_low), refHigh: num(x.ref_high),
     refText: typeof x.ref_range_text === 'string' ? x.ref_range_text : null };
 }

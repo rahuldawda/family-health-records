@@ -6,6 +6,8 @@ import { holdReason, onStrictLimit, rangeInWords, rangeWithUnit, type HoldReason
 import { provesItself, valueAlone } from './certain-row.ts';
 import { confidenceOf, type ConfidenceFeatures } from './confidence.ts';
 import { cutAtPageBreak, emptyState, rangeRunsOnTop, readPage, runningLines, type Box, type OpenRange, type ParsedRow, type PositionedText } from './parse.ts';
+import { sampleOfRow, type PrintedSample } from './sample.ts';
+import type { FileHold, WaitReason } from './wait-reason.ts';
 import { routeValue, shippedThresholds, type Source, type Thresholds } from './route.ts';
 import plausibility from './plausibility.json' with { type: 'json' };
 import possibleRanges from './possible-ranges.json' with { type: 'json' };
@@ -16,11 +18,15 @@ export interface ExtractedValue {
   value_original: string; value: number | null; qualifier: ParsedRow['qualifier'];
   unit_original: string | null; value_normalised: number | null; unit_normalised: string | null;
   ref_range_text: string | null; ref_low: number | null; ref_high: number | null; flag: 'H' | 'L' | null;
-  confidence: number; page: number; bbox: Box; value_bbox: Box; panel: string | null;
+  confidence: number; page: number; bbox: Box; value_bbox: Box; panel: string | null; /** sample.ts */ printed_sample?: PrintedSample;
   /** why a value needs a person even if its score is high: an unreadable number, a reversed range, a value that looks like a unit slip, or a bound; null otherwise */
   review_reason: 'value_unreadable' | 'range_reversed' | 'unit_plausibility' | 'qualifier' | null;
   /** set when the dictionary's own flags keep this value from auto-accept whatever its score (auto-accept-gate.ts); null otherwise */
   hold: HoldReason | null;
+  /** set when only the whole file shows why the value waits (values.ts, wait-reason.ts) */
+  file_hold?: FileHold;
+  /** what else speaks against the row when `hold` names something harmless; it changes the reason that is stored (wait-reason.ts) and never what is accepted */
+  doubts?: WaitReason[];
   source: Source; origin: 'parser'; verification_status: 'auto_accepted' | 'pending'; chart_eligible: boolean; review: boolean; loinc: string | null;
   /** The row's own page or heading says its sample (parse.ts). */ own_context?: 'page' | 'heading';
 }
@@ -92,6 +98,25 @@ function flagFeature(row: ParsedRow, unmarked: boolean): ConfidenceFeatures['fla
   return computed === row.flag_printed || (unmarked && row.own_context === 'page' && row.flag_printed === null) ? 'agree' : 'disagree';
 }
 
+/** A value this many times over its printed high limit, or under its printed low one, is checked by a person when the report does not mark it (clinical, docs/clinical/far-outside-range.md). Not a medical limit. */
+const FAR = 5;
+/** Compared as printed: value and limits stand on one line, in one unit. Exactly at the border is not far; a limit of 0 or less is its own border above and none below. */
+function farOutside(row: ParsedRow): boolean {
+  const { value, ref_low: low, ref_high: high } = row;
+  if (value === null || row.flag_printed !== null) return false;
+  return (high !== null && value > (high > 0 ? high * FAR * (1 + 1e-9) : high)) || (low !== null && low > 0 && value * FAR * (1 + 1e-9) < low);
+}
+
+/** STORY-125: the doubts that `hold` can hide, because it names the first reason only: a number or range that is not possible, a unit this test does not have, a misspelt name, a printed H or L the numbers contradict. */
+function hiddenDoubts(row: ParsedRow, norm: ReturnType<typeof normaliseValue> | null, unit: ConfidenceFeatures['unit'], far: boolean): WaitReason[] {
+  const code = row.marker_code; const out: WaitReason[] = [];
+  if (code === null) return out;
+  if (rangeHold(code, norm?.value_normalised, norm?.unit_normalised, false) === 'outside_possible_range' || printedRangeHold(code, norm?.ref_low_normalised, norm?.ref_high_normalised)) out.push('outside_possible_range');
+  if (unit !== 'recognised' && row.unit_text !== null) out.push('unit');
+  if (row.match.misspelling || (row.flag_printed !== null && flagFeature(row, false) === 'disagree')) out.push('low_confidence');
+  if (far) out.push('far_outside_range');
+  return out;
+}
 /** STORY-124: with one of these beside it, an unknown heading is still the only thing to look at: they say what the app's lists lack, not that something may be read wrongly (docs/clinical/check-groups.md, "Each reason"). */
 const READ_CLEARLY: ReadonlySet<HoldReason> = new Set(['no_possible_range', 'unitless', 'unverified_label', 'on_strict_limit', 'range_in_words', 'range_with_unit'] as const);
 
@@ -110,13 +135,14 @@ function valueOf(row: ParsedRow, source: Source, thresholds: Thresholds, unmarke
   // whether the row proves itself is asked apart from an unknown heading above it: that row waits for its heading, whatever it proves (`hold` below)
   const itself = row.heading_unknown === true ? { ...row, held: false } : row;
   const certain = comparable && provesItself(itself, source, unit, norm, limits), alone = comparable && valueAlone(itself, source, unit, norm, limits);
-  const other = row.range_continues && !alone ? 'range_second_line' as const : row.range_scale_mismatch ? 'range_scale' as const : holdReason({ certain, marker_code: code, unit_recognised: unit === 'recognised', value_text: row.value_text, label: row.raw_name, unit_text: row.unit_text, ref_high: row.ref_high, match: row.match }) ?? (onStrictLimit(row) ? 'on_strict_limit' as const : null) ?? (rangeInWords(row) ? 'range_in_words' as const : null) ?? (rangeWithUnit(row) ? 'range_with_unit' as const : null) ?? rangeHold(code, norm?.value_normalised, norm?.unit_normalised, certain) ?? printedRangeHold(code, norm?.ref_low_normalised, norm?.ref_high_normalised);
+  const far = source === 'digital' && farOutside(row);
+  const other = row.range_continues && !alone ? 'range_second_line' as const : row.range_scale_mismatch ? 'range_scale' as const : holdReason({ certain, marker_code: code, unit_recognised: unit === 'recognised', value_text: row.value_text, label: row.raw_name, unit_text: row.unit_text, ref_high: row.ref_high, match: row.match }) ?? (onStrictLimit(row) ? 'on_strict_limit' as const : null) ?? (rangeInWords(row) ? 'range_in_words' as const : null) ?? (rangeWithUnit(row) ? 'range_with_unit' as const : null) ?? rangeHold(code, norm?.value_normalised, norm?.unit_normalised, certain) ?? printedRangeHold(code, norm?.ref_low_normalised, norm?.ref_high_normalised) ?? (far ? 'far_outside_range' as const : null);
   const dict: ConfidenceFeatures['dict'] = code === null ? (row.match.suggestion !== null ? 'fuzzy' : 'none')
     : row.match.reason === 'printed_name' || row.match.reason === 'composed_name' || row.match.reason === 'unit' ? (row.match.misspelling ? 'misspelling' : 'exact') : 'context';
   const flag = (certain || alone) && row.flag_printed === null ? 'agree' as const : flagFeature(row, unmarked);
   // limits the value is outside of, a bound, a unit the test does not have, a misspelt name or a letter that disagrees can hide behind another reason: they are doubts of their own
   const outside = limits !== undefined && norm?.value_normalised != null && (norm.value_normalised < limits.low || norm.value_normalised > limits.high);
-  const onlyHeading = row.heading_unknown === true && source === 'digital' && code !== null && row.qualifier === null && !implausible && !outside && !(row.unit_text !== null && unit !== 'recognised') && dict === 'exact' && flag !== 'disagree' && (other === null || READ_CLEARLY.has(other));
+  const onlyHeading = row.heading_unknown === true && source === 'digital' && code !== null && row.qualifier === null && !implausible && !outside && !far && !(row.unit_text !== null && unit !== 'recognised') && dict === 'exact' && flag !== 'disagree' && (other === null || READ_CLEARLY.has(other));
   const hold = onlyHeading ? 'heading_unknown' as const : row.held ? 'row_context' as const : other;
   const reviewReason: ExtractedValue['review_reason'] = row.value_unreadable ? 'value_unreadable' : row.range_reversed ? 'range_reversed' : slip ? 'unit_plausibility' : row.qualifier !== null ? 'qualifier' : null;
   const confidence = confidenceOf({
@@ -130,8 +156,8 @@ function valueOf(row: ParsedRow, source: Source, thresholds: Thresholds, unmarke
   return {
     raw_text: row.raw_text, raw_name: row.raw_name, marker_code: code, value_original: row.value_text, value: row.value, qualifier: row.qualifier,
     unit_original: row.unit_text, value_normalised: row.qualifier === null && !slip ? norm?.value_normalised ?? null : null, unit_normalised: row.qualifier === null && !slip ? norm?.unit_normalised ?? null : null,
-    ref_range_text: row.ref_range_text, ref_low: row.ref_low, ref_high: row.ref_high, flag: row.flag_printed, confidence, page: row.page, bbox: row.bbox, value_bbox: row.value_bbox, panel: row.panel,
-    review_reason: reviewReason, hold, source, origin: 'parser', verification_status: accepted ? 'auto_accepted' : 'pending', chart_eligible: accepted, review: !accepted, loinc: norm?.loinc ?? (code ? entryOf(code)?.loinc[0]?.code ?? null : null),
+    ref_range_text: row.ref_range_text, ref_low: row.ref_low, ref_high: row.ref_high, flag: row.flag_printed, confidence, page: row.page, bbox: row.bbox, value_bbox: row.value_bbox, panel: row.panel, printed_sample: sampleOfRow(row.cues),
+    review_reason: reviewReason, hold, ...(accepted ? {} : { doubts: hiddenDoubts(row, norm, unit, far) }), source, origin: 'parser', verification_status: accepted ? 'auto_accepted' : 'pending', chart_eligible: accepted, review: !accepted, loinc: norm?.loinc ?? (code ? entryOf(code)?.loinc[0]?.code ?? null : null),
     ...(row.own_context ? { own_context: row.own_context } : {}),
   };
 }

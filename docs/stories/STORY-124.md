@@ -8,7 +8,7 @@
 - **Size:** one PR, `packages/core` only. No migration.
 
 ## Acceptance criteria
-Tests: `packages/core/test/STORY-124.{names,layout,certain-row,letterhead-pdf,heading-unknown,bun-or-urea,other-results}.test.ts`. Pages, laboratory, people and values are made up (`test/helpers/checkup.ts`, two layouts).
+Tests: `packages/core/test/STORY-124.{names,layout,certain-row,letterhead-pdf,heading-unknown,bun-or-urea,other-results,far-outside}.test.ts`. Pages, laboratory, people and values are made up (`test/helpers/checkup.ts`, two layouts).
 1. **Names. Given** a label made only of names of ONE test, neutral words (serum, blood, level, a method in brackets) and a short laboratory code in front, **then** it gives that test. "Chol" is read as cholesterol. A name with a wrong letter is only suggested (STORY-016). A word left over, of another test or of another sample, gives no test. A label put together from parts is never as good as a printed name for the rules of 3. *(names: over the whole dictionary)*
 2. **Layout. Given** a heading and a method line for each test, notes between tests, or a patient and sample block on every page, **then** every row is found with its value, unit and name, no row gets another test, and at least 60 of the 93 rows need no person. *(layout)*
 3. **A row that proves itself. Given** a digital PDF, the exact listed name, the test's own unit, no mark beside the value and a value inside two limits printed on the same line, **then** the value is accepted, also for a look-alike test, a test without a sourced possible range and (on a page that prints its own patient and sample) a ratio without a unit. A row of these three kinds waits when the value is outside the range, when only one limit is printed, when anything disagrees, or when the text comes from OCR. *(certain-row: rows, units, ranges, names and headings exchanged)*
@@ -18,6 +18,7 @@ Tests: `packages/core/test/STORY-124.{names,layout,certain-row,letterhead-pdf,he
 7. **A row without a test arrives filled in. Given** such a row, **then** `printedRow()` gives its printed name, value, unit, range and the test its name points to, as a suggestion. *(names)* The two review screens do not call it yet.
 8. **Why it waits. Given** a digital row whose only doubt is a heading above it that the app does not know, **then** it waits with `heading_unknown`; with old results, a comparison, another person or sample, a control, words that may be a person's name or half of a test's name, or a second doubt about the row itself, **then** with `row_context`. *(heading-unknown)*
 9. **BUN or urea. Given** a row named BUN in mg/dL, **then** it is accepted only with a range found for BUN and not for urea (`docs/clinical/bun-or-urea.md`). **Given** a file that prints both, **then** both wait when they do not fit each other, whatever their ranges. *(bun-or-urea; golden: rc27, rs35)*
+10. **Far outside its range. Given** a digital value with no mark that is more than 5 times its printed high limit, or less than a fifth of its printed low one, **then** it waits with `far_outside_range`, for every test alike (`docs/clinical/far-outside-range.md`). *(far-outside)*
 
 ## Edge cases
 - Empty: a name without a value gives no result, as before.
@@ -34,7 +35,7 @@ Tests: `packages/core/test/STORY-124.{names,layout,certain-row,letterhead-pdf,he
 
 ## Notes for the builders
 - **Protected tests, applied:** `docs/testing/s5-protected-amendments/amend-s124-certain-rows.mjs` (one changed assertion, one changed fixture routing, one row of test data; agreed by the qa-lead on 1 Jan 2027). It goes with `amend-s123-dictionary-growth.mjs`.
-- **Known limit.** A value printed outside its range with no mark is accepted when the test has a sourced possible range and the laboratory marks nothing in the whole file; with one mark anywhere in the file it waits.
+- **Known limit.** A value printed outside its range with no mark is accepted when the test has a sourced possible range and the laboratory marks nothing in the whole file, up to 5 times outside (criterion 10).
 
 ## Out of scope
 Checking many values at once (the "check all" screens), the review screens, scans and photos (no rule is relaxed for them).

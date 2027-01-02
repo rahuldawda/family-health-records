@@ -4,6 +4,7 @@
 import { apiFetch } from '../api-fetch.ts';
 import type { BackendOptions } from '../backend-api.ts';
 import { chartValuesRequest } from './chart-request.ts';
+import { isOwnKey } from './own-tests.ts';
 import type { ChartRow } from './series.ts';
 
 export type ChartReadResult =
@@ -39,17 +40,36 @@ export function createChartApi(o: BackendOptions) {
   while (end > 0 && o.url.charCodeAt(end - 1) === 47) end--;
   const base = o.url.slice(0, end);
   const doFetch = apiFetch(o);
+  const post = (accessToken: string, path: string, body: unknown): Promise<Response> => doFetch(`${base}/${path}`, {
+    method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer', body: JSON.stringify(body),
+    headers: { apikey: o.publishableKey, 'content-type': 'application/json', authorization: `Bearer ${accessToken}` },
+  });
+  /**
+   * STORY-125: the names of the person's own tests, by value id, added to the rows that have no marker. Asked only when there is such a row. A server without the function yet (404) has no
+   * own tests; any other failure fails the whole read ("Try again"), so a test never goes missing without a word.
+   */
+  async function withOwnNames(accessToken: string, profileId: string, rows: ChartRow[]): Promise<ChartReadResult> {
+    if (!rows.some((r) => !r.marker_code)) return { ok: true, rows };
+    let res: Response;
+    try { res = await post(accessToken, 'rest/v1/rpc/own_test_names', { p_profile: profileId }); } catch { return fail(0, 'offline'); }
+    if (res.status === 404) return { ok: true, rows };
+    let json: unknown = null;
+    try { json = await res.json(); } catch { /* an empty or non-JSON body */ }
+    if (!res.ok || !Array.isArray(json)) return fail(res.status, res.status === 401 || res.status === 403 ? 'forbidden' : 'failed');
+    const names = new Map<string, { own_test_name: string; printed_sample: string | null }>();
+    for (const x of json) if (isRecord(x) && typeof x.id === 'string' && typeof x.own_test_name === 'string' && x.own_test_name !== '') names.set(x.id, { own_test_name: x.own_test_name, printed_sample: strOrNull(x.printed_sample) });
+    return { ok: true, rows: rows.map((r) => (!r.marker_code && names.has(r.id) ? { ...r, ...names.get(r.id)! } : r)) };
+  }
   return {
-    /** `markers` null or omitted: every marker of the profile. A profile whose records are not live, or one the caller may not view, gives no rows and no error. */
+    /** `markers` null or omitted: every marker of the profile. The key of an own trend (`own:...`) among them reads the person's own tests too; it is never sent. A profile whose records are not live, or one the caller may not view, gives no rows and no error. */
     async chartValues(accessToken: string, profileId: string, markers?: readonly string[] | null): Promise<ChartReadResult> {
       let req;
+      const codes = markers?.some(isOwnKey) ? new Set(markers) : null;
       try { req = chartValuesRequest(profileId, markers ?? null); } catch { return fail(0, 'invalid_markers'); }
+      if (codes) req.body.p_markers = null;
       let res: Response;
       try {
-        res = await doFetch(`${base}/${req.path}`, {
-          method: req.method, credentials: 'omit', referrerPolicy: 'no-referrer', body: JSON.stringify(req.body),
-          headers: { apikey: o.publishableKey, 'content-type': 'application/json', authorization: `Bearer ${accessToken}` },
-        });
+        res = await post(accessToken, req.path, req.body);
       } catch {
         return fail(0, 'offline');
       }
@@ -62,7 +82,8 @@ export function createChartApi(o: BackendOptions) {
         return fail(res.status, res.status === 401 || res.status === 403 ? 'forbidden' : 'failed');
       }
       if (!Array.isArray(json)) return fail(res.status, 'failed');
-      return { ok: true, rows: json.map(toChartRow).filter((r): r is ChartRow => r !== null) };
+      const rows = json.map(toChartRow).filter((r): r is ChartRow => r !== null);
+      return withOwnNames(accessToken, profileId, codes ? rows.filter((r) => !r.marker_code || codes.has(r.marker_code)) : rows);
     },
   };
 }

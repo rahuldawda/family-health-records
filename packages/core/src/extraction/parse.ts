@@ -3,6 +3,7 @@
 // "Nil" is text and never 0, and a name the dictionary does not print is kept with marker_code null. Contract: docs/testing/s5/S5-A2.md.
 import { WHEN, hasUnreadLetters, isColumnLine, isContactLine, isCoverNotice, isExplainedHeading, isExplanation, isIgnoredPhrase, isKnownHeading, isKnownSampleLine, isLabelledMethod, isLaboratoryName, isMethodLine, isOrdinaryLine, isOrganisationLine, isPatientLine, isPlaceName, isPlainTestName, isReportTitle, isRunningText, isSignature, labelsSample, listsItsTests, speaksOfOtherResults, namesAnotherMaterial, namesAnotherSample, namesTests, saysBloodSample, testHeading } from './known-context.ts';
 import { isPanelHeading, matchMarker, namesOfTest, withinOne, mayBePartOfName, nameKey, otherSpecimens } from './matching.ts';
+import type { SampleCues } from './sample.ts';
 import { dictEntries, entryOf, foldUnit, rangeKeepsItsUnit, rangeScaleMismatch } from './units.ts';
 import possibleRanges from './possible-ranges.json' with { type: 'json' };
 
@@ -16,7 +17,7 @@ export interface ParsedRow {
   raw_text: string; raw_name: string; marker_code: string | null;
   value_text: string; value: number | null; qualifier: '<' | '>' | '<=' | '>=' | null;
   unit_text: string | null; ref_range_text: string | null; ref_low: number | null; ref_high: number | null;
-  flag_printed: 'H' | 'L' | null; page: number; bbox: Box; value_bbox: Box; panel: string | null;
+  flag_printed: 'H' | 'L' | null; page: number; bbox: Box; value_bbox: Box; panel: string | null; /** STORY-125: what stands around the row about its sample (sample.ts). */ cues: SampleCues;
   /** a value was printed but could not be read as a number (a decimal comma, a typo): value_text holds what was printed, value is null, and the row is for review */
   value_unreadable: boolean;
   /** the printed range has its bounds the wrong way round (17.0 - 13.0): kept as printed text, no bounds, and the row is for review */
@@ -171,7 +172,7 @@ interface Structure {
 }
 interface Tail { flag: string | null; unit: [number, number] | null; range: { a: number; b: number; text: string; low: number | null; high: number | null; reversed?: boolean } | null }
 
-function parseRange(text: string, unitText: string | null): { low: number | null; high: number | null; reversed?: boolean } | null {
+export function parseRange(text: string, unitText: string | null): { low: number | null; high: number | null; reversed?: boolean } | null {
   const t = text.trim();
   // a unit at the end of a range must be the value's own, or the range is not read
   const own = (unit: string | undefined): boolean => unit === undefined || (unitText !== null && foldUnit(unit) === foldUnit(unitText));
@@ -358,7 +359,7 @@ function valid(p: unknown): p is PositionedText {
 
 /** STORY-124: a heading of one test, or of a panel, with the blood sample it was measured in ("Creatinine - Serum"), confirmed by the first row under it. */
 interface TestHead { y: number; text: string; sample: string }
-interface RawRow { /** The confirmed heading the row stands under. */ head: TestHead | null; /** It stands under the heading of a test with any sample: a result, whatever it is called. */ titled: boolean; s: Structure; section: string; panel: string | null; lastY: number; seg: number; headings: string[]; held: boolean; /** Where the headings above it stand that are only not known. */ unheard?: number[]; virtual: boolean; /** It stands in the columns of a table under the patient's own block: a result, whatever it is called. */ listed: boolean; rangeContinues?: boolean; /** STORY-124: the range column shows that its range is whole on its own line. */ ranged?: boolean; /** The rest of its name, from the line under it. */ wrap?: string }
+interface RawRow { cues: Omit<SampleCues, 'name'>; /** The confirmed heading the row stands under. */ head: TestHead | null; /** It stands under the heading of a test with any sample: a result, whatever it is called. */ titled: boolean; s: Structure; section: string; panel: string | null; lastY: number; seg: number; headings: string[]; held: boolean; /** Where the headings above it stand that are only not known. */ unheard?: number[]; virtual: boolean; /** It stands in the columns of a table under the patient's own block: a result, whatever it is called. */ listed: boolean; rangeContinues?: boolean; /** STORY-124: the range column shows that its range is whole on its own line. */ ranged?: boolean; /** The rest of its name, from the line under it. */ wrap?: string }
 /** A single line that belongs to no row and was not used as anything else yet. */
 interface Orphan { text: string; x: number; y: number }
 
@@ -686,6 +687,8 @@ export function readPage(page: unknown, carry?: PageState, /** The apps' read (v
     const orphans: Orphan[] = [];
     // a sample named below the table (H-A): the rows above it with no sample stated for them are of that sample
     let bloodStated = false; let namedLater: string | null = null;
+    // STORY-125: the last sample line of this page; one of an earlier page is not this page's word
+    let sampleLine: string | null = null;
     // security N1: any line that is no result row and names another specimen, whatever its length or wording, holds every row of the page
     let otherNamed = false;
     // STORY-124: another specimen named only by another test's own heading ("... - Urine") or in an explanation: it holds the rows that do not stand under a blood heading of their own
@@ -770,6 +773,7 @@ export function readPage(page: unknown, carry?: PageState, /** The apps' read (v
       const at = RE_SAMPLE_LINE.test(whole) ? 0 : whole.search(RE_SAMPLE_LABEL);
       if (at >= 0) {
         const said = whole.slice(at);
+        if (otherSpecimens(said).length > 0 || RE_BLOOD.test(said)) sampleLine = said;
         if (otherSpecimens(said).length > 0) { state.sample = said; namedLater ??= said; }
         else if (RE_BLOOD.test(said)) { state.sample = null; bloodStated = true; }
       }
@@ -797,7 +801,7 @@ export function readPage(page: unknown, carry?: PageState, /** The apps' read (v
       for (const text of structures.every((x) => x === null) ? [whole] : loose) {
         // a long list with commas under a result ("Fever, heavy exercise, a long journey, ...") is an explanation as well, on a page that says its own sample and labels no other
         const listing = stated && raws.length > 0 && text.length > 60 && (text.match(/,/g)?.length ?? 0) >= 2 && !labelsSample(text);
-        if (otherSpecimens(text).length > 0) { if (soft || listing) otherSoft = true; else otherNamed = true; if (!listing && RE_SPECIMEN_WORD.test(text) && !RE_BLOOD.test(text)) state.sample = text; }
+        if (otherSpecimens(text).length > 0) { if (soft || listing) otherSoft = true; else otherNamed = true; if (!listing && RE_SPECIMEN_WORD.test(text) && !RE_BLOOD.test(text)) { state.sample = text; sampleLine = text; } }
         // in running text under a result it speaks of this page; a page that prints its own patient and sample does not go on from it
         if (RE_OLD_RESULTS.test(text)) { if (stated && explanations.has(line.y)) oldSaid = true; else state.held = true; }
         if (text.length <= 60 && RE_EXPLAINING.test(text)) explainedAt = line.y;
@@ -805,7 +809,7 @@ export function readPage(page: unknown, carry?: PageState, /** The apps' read (v
       // what a line that is no row says about the rows below it: which specimen they are from, and whether they are old or control results
       if (structures.every((x) => x === null)) {
         const short = whole.length <= 60 && (!/[.]$/.test(whole) || whole.split(/\s+/).length <= 4) && !RE_PAGE_FOOTER.test(whole) && line.y <= page.height * 0.9;
-        if (at < 0 && short && otherSpecimens(whole).length > 0) state.sample = whole;
+        if (at < 0 && short && otherSpecimens(whole).length > 0) { state.sample = whole; sampleLine = whole; }
         // old and control results stay held to the end of the file: no heading ends them
         if (short && RE_PREVIOUS_OR_CONTROL.test(whole)) state.held = true;
       }
@@ -835,7 +839,7 @@ export function readPage(page: unknown, carry?: PageState, /** The apps' read (v
           const panel = panels[s] ?? panels[0] ?? null;
           const section = head !== null ? head.text : [...new Set([state.title, panel].filter((x): x is string => !!x))].join(' ');
           const headings = [state.sample, state.title, panel].filter((x): x is string => !!x);
-          const raw: RawRow = { head, titled: head !== null || otherHead, s: st, section, panel, lastY: line.y, seg: s, headings, held: state.held || oldSaid || (explainedAt !== null && !(head !== null && head.y > explainedAt)) || line.odd === true, virtual: line.virtual, listed: ownPage && table !== null };
+          const raw: RawRow = { cues: { panel, title: state.title, line: sampleLine ?? pageSample ?? (urinePage ? 'Urine' : null), other: state.sample !== null }, head, titled: head !== null || otherHead, s: st, section, panel, lastY: line.y, seg: s, headings, held: state.held || oldSaid || (explainedAt !== null && !(head !== null && head.y > explainedAt)) || line.odd === true, virtual: line.virtual, listed: ownPage && table !== null };
           raws.push(raw); lastRow[s] = raw;
           if (state.sample === null && !bloodStated && head === null) unstated.push(raw);
           return;
@@ -865,7 +869,7 @@ export function readPage(page: unknown, carry?: PageState, /** The apps' read (v
     }
     if (oldSaid) state.tail = true;
     state.panel = panels[0] ?? null;
-    if (namedLater !== null) for (const r of unstated) r.headings.push(namedLater);
+    if (namedLater !== null) for (const r of unstated) { r.headings.push(namedLater); r.cues.other = true; }
 
     // on the patient's own page a range is what stands in the range column. It is whole when nothing stands there under it before the next row, nor above it that is not plainly of the row before:
     // a band on the "Method:" line of that row is its own, and so are the bands right under that one, when this row's own range is a limit and no band. Lines are never joined (clinical, 24 Dec 2026)
@@ -944,7 +948,7 @@ export function readPage(page: unknown, carry?: PageState, /** The apps' read (v
       const row: ParsedRow = {
         raw_text: (r.wrap === undefined ? s.items.map((i) => i.text) : [...s.items.filter((i) => i.x < s.valueRects[0]!.x).map((i) => i.text), r.wrap, ...s.items.filter((i) => i.x >= s.valueRects[0]!.x).map((i) => i.text)]).join(' '), raw_name: s.name, marker_code: code, value_text: s.value_text, value: s.value, qualifier: s.qualifier,
         unit_text: s.unit_text, ref_range_text: s.reversed ? null : s.ref_range_text, ref_low: low, ref_high: high, range_scale_mismatch: scaled, ...(s.flag === null ? {} : { marked: true }), range_continues: r.rangeContinues === true,  flag_printed: flag, value_unreadable: s.unreadable, range_reversed: s.reversed, page: page.page,
-        bbox: toBox(s.rects, page), value_bbox: toBox(s.valueRects, page), panel: r.panel,
+        bbox: toBox(s.rects, page), value_bbox: toBox(s.valueRects, page), panel: r.panel, cues: { ...r.cues, name: s.name },
         match: { reason: m.reason, review: m.review, misspelling, suggestion: m.suggestion, ...(m.names ? { names: m.names } : {}) },
         ...(inUrineOnly(code) && ownColumn(r) ? { own_context: 'page' as const } : !otherSample && (pageSample !== null || r.head !== null) ? { own_context: pageSample !== null && ownColumn(r) ? 'page' as const : 'heading' as const } : {}),
         held: r.unheard !== undefined || doubted,
