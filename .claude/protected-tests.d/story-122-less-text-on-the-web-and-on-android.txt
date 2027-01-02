@@ -1,0 +1,3 @@
+# STORY-122 less text on the web and on Android
+apps/web/test/STORY-122.less-text.test.tsx
+apps/mobile/test/STORY-122.less-text.test.tsx
