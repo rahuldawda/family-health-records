@@ -692,7 +692,7 @@ html:not([data-ui-mode='calm']) :is(p, .chip, .review-readonly-row):has(> .info-
 /* "This file is already saved for ..." and "The report names ...", as every notice (components.md section 13): white, no line; the words of the second button start with those of the first */
 html:not([data-ui-mode='calm']) :is(.upload-repeat, .upload-name-banner) { margin: var(--space-4) 0; padding: var(--space-3) var(--space-4); border: 0; border-radius: var(--radius-control); background: var(--color-surface-container); }
 html:not([data-ui-mode='calm']) .upload-repeat > p:last-child { margin: 0; }
-.look-check :is(.upload-repeat, .upload-name-banner) .btn { display: block; width: auto; margin: var(--space-2) 0 0; padding-inline: var(--space-4); text-align: start; }
+.look-check :is(.upload-repeat, .upload-name-banner) .btn { display: block; width: auto; min-width: 0; margin: var(--space-2) 0 0; padding-inline: var(--space-4); text-align: start; }
 html:not([data-ui-mode='calm']) .upload-person input { accent-color: var(--color-accent); }
 /* "Check before saving" on a laptop: compact.css moves every button and label a little; here the button stands beside its field and the groups have one distance */
 html[data-compact] .look-check .date-set legend { margin: 0 var(--space-2) 0 0; }
