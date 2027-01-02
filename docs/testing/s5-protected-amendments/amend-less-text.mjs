@@ -195,6 +195,7 @@ unit('web', 'STORY-100.about-you-screen.test.tsx',
 unit('web', 'STORY-101.withdraw-consent.test.tsx', ["expect(text(byId(person({ person: { ...NANI, hasLogin: true }, canWithdraw: false }), 'person-chip'))).toBe('Has a sign-in');", "expect(byId(person({ person: { ...NANI, hasLogin: true }, canWithdraw: false }), 'person-chip')).toBeNull();"]);
 // G: the note is gone, and the Settings row says only the look
 unit('web', 'STORY-102.appearance-screen.test.tsx',
+  ['import { all, byId, pageText, parse,', 'import { all, byId, parse,'],
   ['then Colours, then Mode, then the note, Save last', 'then Colours, then Mode, Save last, with no note'],
   ["toEqual(['mode', 'mode', 'mode', 'note', 'save']);\n    expect(text(byId(html, 'appearance-note'))).toBe('Saved in this browser only. Signing out keeps it.');", "toEqual(['mode', 'mode', 'mode', 'save']);"],
   ['the Settings row keeps its name and second line, and gains "Cool, same as device"', 'the Settings row is named "Appearance" and says Calm or Standard, nothing more'],
@@ -230,8 +231,8 @@ unit('mobile', 'STORY-014.value-review.test.tsx',
   ["['review-rest-title', 'review-rest-count', 'review-rest-next',", "['review-rest-title', 'review-rest-next',"]);
 // T1, T5
 unit('mobile', 'STORY-026.signed-results.test.tsx',
-  ['its date, its status and the count of both', 'its date and its status; the number of results is not repeated on the list'],
-  ["expect(at(html, 'trends-row-count-LDL_C')).toContain('2 results');", "expect(html).not.toContain('trends-row-count-LDL_C');"],
+  ['its date, its status and the count of both', 'its date and its status; the count of both is spoken only'],
+  ["expect(at(html, 'trends-row-count-LDL_C')).toContain('2 results');", "expect(html).not.toContain('trends-row-count-LDL_C');\n    expect(byId(html, 'trends-row-LDL_C')!.attrs['aria-label']).toContain('2 results');"],
   ['are counted, with the button named as it is written (Calm too)', 'are counted (Calm too); the button that shows them stands below and is not named again'],
   ["toContain('1 result is not on the chart. To see it, press \"Show as list\".')", "toBe('1 result is not on the chart.')"],
   ["toContain('2 results are not on the chart. To see them, press \"Show as a list\".')", "toBe('2 results are not on the chart.')"],
@@ -333,6 +334,7 @@ unit('mobile', 'STORY-101.withdraw-consent.test.tsx',
   ["expect(text(byId(person({ person: { ...NANI, hasLogin: true }, canWithdraw: false }), 'person-chip'))).toBe('Has a sign-in');", "expect(byId(person({ person: { ...NANI, hasLogin: true }, canWithdraw: false }), 'person-chip')).toBeNull();"]);
 // G: the note is gone, and the Settings row says only the look
 unit('mobile', 'STORY-102.appearance-screen.test.tsx',
+  ['import { all, byId, pageText, text }', 'import { all, byId, text }'],
   ['the groups in order, then the note, then Save', 'the groups in order, then Save, with no note'],
   ["    expect(text(byId(html, 'appearance-note'))).toBe('Saved on this device only. Signing out keeps it.');\n    expect(html.indexOf('appearance-note')).toBeLessThan(html.indexOf('look-submit'));", "    expect(byId(html, 'appearance-note')).toBeNull();\n    expect(html.indexOf('appearance-mode-dark')).toBeLessThan(html.indexOf('look-submit'));"],
   ['the Settings row gains "Cool, same as device" and says nothing called Appearance', 'the Settings row is named "Appearance" and says Calm or Standard, nothing more'],
@@ -344,15 +346,19 @@ job('e2e/web/support/person.ts',
   ['/** Waits until the person button exists with text, i.e. the people and the stored choice have loaded (contract section 1), and returns its text. */', '/** Waits until the person button exists, i.e. the people and the stored choice have loaded (contract section 1), and returns what it is spoken as: "Showing: <name>". On the screen stands the name alone (STORY-122). */'],
   ["return (await b.innerText()).replace(/\\s+/g, ' ').trim();", "const spoken = (await b.getAttribute('aria-label')) ?? '';\n  await expect(page.getByTestId('whose-name')).toHaveText(spoken.replace(/^Showing: /, ''));\n  return spoken;"],
   ["await expect(page.getByTestId('whose-button')).toContainText(`Showing: ${name}`);", "await expect(page.getByTestId('whose-name')).toContainText(name);"],
-  ["const t = b ? (b.textContent ?? '').replace(/\\s+/g, ' ').trim() : '';", "const t = b?.getAttribute('aria-label') ?? '';"],
-  ['{ subtree: true, childList: true, characterData: true }', "{ subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['aria-label'] }"]);
+  // what is SEEN is recorded, in the old form, so a wrong name that shows for a moment is still caught (qa-lead); buttonText above compares it with the spoken name
+  ["const t = b ? (b.textContent ?? '').replace(/\\s+/g, ' ').trim() : '';", "const t = b ? `Showing: ${(b.querySelector('[data-testid=\"whose-name\"]')?.textContent ?? '').replace(/\\s+/g, ' ').trim()}` : '';"]);
 job('e2e/web/STORY-073-calm-bar-settings.spec.ts',
   ['so "Showing: ... (you)" cannot sit beside Settings', 'so it cannot sit beside Settings'],
   ["await expect(page.getByTestId('whose-button')).toContainText(`Showing: ${name ?? WHO.member.name} (you)`);", "await expect(page.getByTestId('whose-name')).toHaveText(`${name ?? WHO.member.name} (you)`);"]);
 // H8
 job('e2e/web/STORY-001-upload-two-files.spec.ts',
   ['a viewer has no "Add a report" and no drop zone anywhere', 'a viewer has no "Add a report" and nothing that takes a dropped file'],
-  ["await expect(page.getByTestId('upload-dropzone')).toHaveCount(0);", "await page.evaluate(() => { const data = new DataTransfer(); data.items.add(new File(['x'], 'x.pdf', { type: 'application/pdf' })); window.dispatchEvent(new DragEvent('dragenter', { dataTransfer: data, bubbles: true, cancelable: true })); window.dispatchEvent(new DragEvent('dragover', { dataTransfer: data, bubbles: true, cancelable: true })); });\n    await expect(page.getByTestId('upload-drop-over')).toHaveCount(0);"]);
+  // the same file is held over a member's page first, where it is taken: so "nothing" on the viewer's page means something (qa-lead)
+  ["import { expect, test } from '@playwright/test';\n", "import { expect, test, type Page } from '@playwright/test';\n"],
+  ["import { seedFamily, signInAs, type Family } from './support/family.ts';", "import { newSessionAs, seedFamily, signInAs, type Family } from './support/family.ts';"],
+  ["let fam: Family;\n", "/** A file is held over the page. The list of types is given by hand: not every browser takes a DataTransfer that a script has made. */\nconst hold = (page: Page) => page.evaluate(() => { const e = new Event('dragover', { bubbles: true, cancelable: true }); Object.defineProperty(e, 'dataTransfer', { value: { types: ['Files'], items: [], files: [] } }); window.dispatchEvent(e); });\nlet fam: Family;\n"],
+  ["they are not in the page, not greyed', async ({ page }) => {\n    await signInAs(page, 'viewer'); await expect(page.getByTestId('add-report')).toHaveCount(0); await expect(page.getByTestId('upload-dropzone')).toHaveCount(0);\n", "they are not in the page, not greyed', async ({ page, browser, baseURL }) => {\n    const member = await newSessionAs(browser, baseURL, 'member'); await expect(member.getByTestId('add-report')).toBeVisible();\n    await hold(member); await expect(member.getByTestId('upload-drop-over')).toBeVisible(); await member.context().close();\n    await signInAs(page, 'viewer'); await expect(page.locator('[data-loaded-people=\"true\"]')).toHaveCount(1); await expect(page.getByTestId('add-report')).toHaveCount(0);\n    await hold(page); await expect(page.getByTestId('upload-drop-over')).toHaveCount(0);\n"]);
 // A16
 job('e2e/web/STORY-006-optimise.spec.ts', ["toHaveText('2 pages removed (blank pages).')", "toHaveText('2 blank pages removed')"]);
 // A11
@@ -379,7 +385,7 @@ job('e2e/web/STORY-014-value-review.spec.ts',
 // R8, R10
 job('e2e/web/STORY-015-report-values.spec.ts',
   ["toHaveText('Values in this report')", "toHaveText('Values')"],
-  ["await expect(T(page, 'report-page-row')).toContainText('Row for');", "await expect(T(page, 'report-page-row')).not.toContainText('Row for'); await expect(T(page, 'report-page-row')).toHaveText(/\\S/);"]);
+  ["await expect(T(page, 'report-page-row')).toContainText('Row for');", "await expect(T(page, 'report-page-row')).not.toContainText('Row for'); await expect(T(page, 'report-page-row'), 'it names its test').toHaveText(/glucose/i);"]);
 // T1: on the screen the date alone; spoken as before
 job('e2e/web/STORY-026-signed-newest.spec.ts',
   ["await expect(T(page, 'trends-row-last-LDL_C')).toHaveText('Last: 14 Mar 2026');", "await expect(T(page, 'trends-row-last-LDL_C').locator('[aria-hidden=\"true\"]')).toHaveText('14 Mar 2026'); await expect(T(page, 'trends-row-last-LDL_C').locator('.visually-hidden')).toHaveText('Last: 14 Mar 2026');"],
@@ -467,7 +473,8 @@ job('e2e/web/STORY-066-create-invite.spec.ts',
 job('e2e/web/STORY-067-lost-join-answer.spec.ts', ["page.getByText('Sign-in did not work. Try again.')", "page.getByText('Could not sign you in. Try again.')"]);
 // F22: the heading "What stays" stands over it
 job('e2e/web/STORY-068-leave-group.spec.ts',
-  ["    await expect(page.getByTestId('leave-stays')).toContainText('Reports you added for other people stay with them.');\n    await expect(page.getByTestId('leave-stays')).toContainText('1 report');\n", "    await expect(page.getByTestId('leave-stays')).toContainText('1 report you added for someone else.');\n"]);
+  ["    await page.getByTestId('family-requests').click();\n    const [[id]] = (await db().rows(`select id from public.leave_requests`)) as [[string]];\n    const row = ", "    await expect(page.getByTestId('family-requests')).toHaveText(/^Leave requests\\s*1\\s*$/);\n    await page.getByTestId('family-requests').click();\n    const [[id]] = (await db().rows(`select id from public.leave_requests`)) as [[string]];\n    const row = "],
+  ["    await expect(page.getByTestId('leave-stays')).toContainText('Reports you added for other people stay with them.');\n    await expect(page.getByTestId('leave-stays')).toContainText('1 report');\n", "    await expect(page.getByRole('heading', { name: 'What stays', exact: true })).toBeVisible();\n    await expect(page.getByTestId('leave-stays')).toContainText('1 report you added for someone else.');\n"]);
 job('e2e/web/STORY-072-calm-mode-setup.spec.ts',
   ['nothing chosen, Continue waits, no way to skip, Standard scale', 'nothing chosen, Continue asks for a choice, no way to skip, Standard scale'],
   ["toHaveText('How would you like the app to look?')", "toHaveText('Choose a look')"],
@@ -507,7 +514,7 @@ job('e2e/mobile/STORY-014-value-review.yaml',
 // R10
 for (const [f, times] of [['link', 2], ['link-calm', 1], ['link-report', 1], ['link-viewer', 1]]) job(`e2e/mobile/STORY-015-source-${f}.yaml`, ['text: ".*Row for HDL cholesterol.*"', 'text: "HDL cholesterol"', times]);
 // R5
-job('e2e/mobile/STORY-025-timeline.yaml', ['- scrollUntilVisible:\n    element:\n      id: report-pages\n    direction: DOWN\n    timeout: 20000\n- assertVisible:\n    id: report-pages\n', '']);
+job('e2e/mobile/STORY-025-timeline.yaml', ['- scrollUntilVisible:\n    element:\n      id: report-pages\n    direction: DOWN\n    timeout: 20000\n- assertVisible:\n    id: report-pages\n', gone('report-pages')]);
 // T4
 job('e2e/mobile/STORY-026-trend-chart.yaml', ['text: "Point details"', 'text: "14 Mar 2026"']);
 job('e2e/mobile/STORY-051-emergency-card-offline.yaml', ['# "Last updated <date>"; the cards', '# "Updated <date>"; the cards']);
@@ -517,6 +524,8 @@ job('e2e/mobile/STORY-057-report-screen.yaml', ['- assertNotVisible: ".*Download
 job('e2e/mobile/STORY-062-transfer-ownership.yaml',
   ["# the owner's rows (FS-2): Invite someone, People and roles, Leave requests, Add a person; no Leave", "# the owner's rows (FS-2): Invite someone, People and roles, Add a person; no Leave, and no Leave requests while nobody asks"],
   ['- scrollUntilVisible:\n    element:\n      id: family-requests\n    direction: DOWN\n    timeout: 20000\n- assertVisible:\n    id: family-requests\n', gone('family-requests'), 2],
+  // and again at the end of the list, where the row can't be below the edge (qa-lead)
+  ['- scroll\n- assertNotVisible:\n    id: family-leave\n', `- scroll\n${gone('family-leave')}${gone('family-requests')}`, 2],
   ['# FS-10: nothing chosen yet, so the button is disabled and says why', '# FS-10: nothing chosen yet, so a press asks for a person and opens no dialog'],
   ['- assertVisible:\n    id: transfer-cta\n    enabled: false\n- assertVisible:\n    id: transfer-reason\n', '- assertNotVisible:\n    id: transfer-reason\n- tapOn:\n    id: transfer-cta\n- assertVisible:\n    id: transfer-reason\n']);
 job('e2e/mobile/STORY-064-add-managed-profile.yaml',
@@ -536,7 +545,7 @@ job('e2e/mobile/STORY-100-about-you.yaml',
   ['- hideKeyboard\n- scrollUntilVisible:\n    element:\n      id: about-reason\n    direction: DOWN\n    timeout: 20000\n- assertVisible:\n    id: about-reason\n    text: "Name is needed"\n', '- hideKeyboard\n- tapOn:\n    id: about-continue\n- assertVisible:\n    id: about-reason\n    text: "Name is needed"\n'],
   ['text: "Date of birth cannot be in the future"', 'text: "Use a date in the past"']);
 // F22
-job('e2e/mobile/STORY-068-leave-group.yaml', ['text: ".*Reports you added for other people stay with them.*"', 'text: ".*[0-9]+ reports? you added for (someone else|other people).*"']);
+job('e2e/mobile/STORY-068-leave-group.yaml', ['text: ".*Reports you added for other people stay with them.*"', 'text: ".*[0-9]+ reports? you added for (someone else|other people).*"\n- assertVisible: "What stays"']);
 // S6: the words of a failed sign-in changed, so the check that there is none follows
 job('e2e/mobile/STORY-085-google-signin.yaml', ['".*([Ee]rror|did not work).*"', '".*([Ee]rror|did not work|[Cc]ould not).*"', 2]);
 // F37: one sentence less, and a new order; the flow scrolls down, so it reads them in that order
