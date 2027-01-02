@@ -33,14 +33,34 @@ tags:
       ID: upload-values-trends
 - assertVisible:
     id: upload-values-trends
-    text: "5 of them are in Trends, marked \"Unverified\"\\. Compare them with your own copy\\."
+    text: "5 values in Trends, unverified\\. Compare them with your own copy\\."
+# Calm says it in words; in Standard the button says it (released words, 2 Jan 2027)
 - runFlow:
-    file: subflows/scroll-to.yaml
-    env:
-      ID: upload-values-waiting
-- assertVisible:
-    id: upload-values-waiting
-    text: "1 value is waiting to be checked\\..*"
+    when:
+      true: ${LOOK == 'calm'}
+    commands:
+      - runFlow:
+          file: subflows/scroll-to.yaml
+          env:
+            ID: upload-values-waiting
+      - assertVisible:
+          id: upload-values-waiting
+          text: "1 value is waiting to be checked\\..*"
+- runFlow:
+    when:
+      true: ${LOOK != 'calm'}
+    commands:
+      - runFlow:
+          file: subflows/scroll-to.yaml
+          env:
+            ID: upload-check-values
+      - assertVisible:
+          id: upload-check-values
+          text: "Check 1 value"
+      - runFlow:
+          file: subflows/scroll-to.yaml
+          env:
+            ID: upload-done
 - tapOn:
     id: upload-done
 - extendedWaitUntil:

@@ -36,10 +36,13 @@ tags:
     text: "Added by you on 15 Jun 2026"
 - scrollUntilVisible:
     element:
-      id: report-values-line
+      id: report-check
     direction: DOWN
     timeout: 20000
 - assertVisible:
+    id: report-check
+    text: "1 value to check"
+- assertNotVisible:
     id: report-values-line
 - scrollUntilVisible:
     element:
