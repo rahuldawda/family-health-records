@@ -32,6 +32,11 @@
 //  24. Every button on a laptop is 40 high, "Add a report" too (it was 36): one height for both apps, components.md section 13.
 //  25. The title of a value's sheet in Standard is 24 in the display font, weight 400, as every title under a way back (components.md section 13, design-manager, 2 January 2027). That the longest name stays whole at 320 and 360 and 200% is checked as before.
 //  26. "This file is already saved for ..." in Standard is drawn as every notice: white, no line (design-manager, 2 January 2027; components.md section 13). It is still neutral: nothing in it has the colour of an error. Calm keeps its box.
+//  27. STORY-028 AC-7: when the results and the count fail together, Home says it once (design audit A7); "Try again" asks for both, so the count is there with the results: "1 value to check".
+//  28. STORY-028 AC-6: at 1280 the small rows stand in three columns, so that every result is in view at 1280 x 800 (design audit A10). One column at 360 and two at 768 as before.
+//  29. STORY-057 AC-6: "This saves a copy on this device ..." is said with "Look in your browser's downloads.", when the copy is there (compliance and design audit A13). That the family sees the opening stands over the page from the start.
+//  30. STORY-058: a row of the menu of people is 48 high for a finger, no more 56 (components.md sections 3 and 13). Calm keeps 72.
+//  31. STORY-071: with no connection the notice at the top says so and the page shows "Try again"; "Activity is available when online" is there for a screen reader (components.md section 13, Offline).
 //
 //   node docs/testing/s5-protected-amendments/amend-s133-new-look-web.mjs --check [--root <dir>]
 //   node docs/testing/s5-protected-amendments/amend-s133-new-look-web.mjs [--root <dir>]
@@ -312,6 +317,12 @@ const BLOCKS: [string, string, string, string, string[][]][] = PLACES.flatMap(([
     ['import { chartReady, expectTabState, seedTrendsWorld }', 'import { expectTabState, seedTrendsWorld }', 1],
   ]],
   ['e2e/web/STORY-028-health-summary.spec.ts', [
+    // one failure is said once on Home, and the count is asked for again with the results (point 27)
+    ["  await expectSummaryState(page, 'error');\n  await expect(T(page, 'review-card-error')).toBeVisible();\n  fail = false;", "  await expectSummaryState(page, 'error');\n  await expect(T(page, 'review-card-error')).toHaveCount(0);\n  fail = false;", 1],
+    ["  await expectSummaryState(page, 'content');\n  await expect(T(page, 'review-card-error')).toBeVisible();\n  await expect(T(page, 'summary-waiting-more')).toHaveText('1 more to check');\n", "  await expectSummaryState(page, 'content');\n  await expect(T(page, 'review-card-check')).toHaveText('1 value to check');\n", 1],
+    // three columns of small rows beside the sidebar from 62 rem (point 28)
+    ["1280 two columns of cards in the left part (Chromium only)", "1280 three columns of small rows (Chromium only)", 1],
+    ["  await page.setViewportSize({ width: 1280, height: 900 });\n  expect(new Set(await lefts()).size).toBe(2);\n", "  await page.setViewportSize({ width: 1280, height: 900 });\n  expect(new Set(await lefts()).size).toBe(3);\n", 1],
     // the cards of Home are Calm's now: what is asserted of a card is asserted there, unchanged
     ...["test('STORY-028 AC-1 the owner", "test('STORY-028 AC-4 a High potassium", "test('STORY-028 AC-4 the status colour", "test('STORY-028 AC-2 AC-3 latest 130", "test('STORY-028 AC-1 a value reported in mmol/L", "test('STORY-028 AC-7 an auto_accepted latest value", "test('STORY-028 over the caps", "test('STORY-028 pressing a card opens", "test('STORY-028 keyboard: Tab reaches each card", "test('STORY-028 forced colours", "test('STORY-028 the config the page uses"]
       .map((title) => near(title, '  await open(page, ', '  await inCalm(db(), fam().owner.userId); // STORY-133: the cards are in Calm\n  await open(page, ')),
@@ -380,6 +391,9 @@ const BLOCKS: [string, string, string, string, string[][]][] = PLACES.flatMap(([
     // the page of a report with all its lines one under the other is Calm's now: asserted there, unchanged. Standard has the same facts in its top line and behind the three dots (STORY-133)
     ...["test('STORY-057 AC-6 \"Added by you on", "test('STORY-057 AC-6 a report with no date and no lab", "test('STORY-057 AC-6 labels and removed pages", "test('STORY-057 AC-6 the values line, five cases", "test('STORY-057 AC-6 no control that opens something"]
       .map((title) => near(title, "    await signInAs(page, 'owner');\n", "    await inCalm(db(), fam.owner.userId); // STORY-133\n    await signInAs(page, 'owner');\n")),
+    // what a copy means is said when the copy is there, beside "Look in your browser's downloads." (point 29; compliance, 2 January 2027)
+    ["    await expect(page.getByTestId('report-open-copy')).toHaveText('This saves a copy on this device. If others use it, delete the copy afterwards.');\n    expect(await open.getAttribute('aria-describedby')).toContain('report-open-copy');\n", "    await expect(page.getByTestId('report-open-copy')).toHaveCount(0);\n", 1],
+    ["    await expect(page.getByTestId('report-open-started')).toHaveText(\"Look in your browser's downloads.\");\n", "    await expect(page.getByTestId('report-open-started')).toHaveText(\"Look in your browser's downloads.\");\n    await expect(page.getByTestId('report-open-copy')).toHaveText('This saves a copy on this device. If others use it, delete the copy afterwards.');\n", 1],
     ["    expect(Number(views[0]![0])).toBe(1);", "    expect(Number(views[0]![0]), 'the paper beside the values was read when the report opened, then the file was downloaded (STORY-133)').toBe(2);", 1],
     ["toBeGreaterThanOrEqual(look === 'calm' ? 64 : 48);", "toBeGreaterThanOrEqual(look === 'calm' ? 64 : least(vp.width));", 1],
     ["import { expect, test", "import { inCalm, least } from './support/new-look.ts';\nimport { expect, test", 1],
@@ -389,7 +403,8 @@ const BLOCKS: [string, string, string, string, string[][]][] = PLACES.flatMap(([
     ['toHaveURL(/\\/emergency$/);', 'toHaveURL(/\\/emergency\\/[0-9a-f-]+$/); // the card of the person Home shows', 1],
   ]],
   ['e2e/web/STORY-058-whose-reports.spec.ts', [
-    ["const minRow = look === 'calm' ? 72 : 56;", "const minRow = look === 'calm' ? 72 : least(vp.width, 56); const min = look === 'calm' ? 48 : least(vp.width);", 1],
+    ["rows 56 px (Calm 72)", "rows 48 px for a finger (Calm 72)", 1], // a row of the menu of people (point 30)
+    ["const minRow = look === 'calm' ? 72 : 56;", "const minRow = look === 'calm' ? 72 : least(vp.width); const min = look === 'calm' ? 48 : least(vp.width);", 1],
     ["      expect(close!.height).toBeGreaterThanOrEqual(48);\n      expect(close!.width).toBeGreaterThanOrEqual(48);\n", '      expect(close!.height).toBeGreaterThanOrEqual(min);\n      expect(close!.width).toBeGreaterThanOrEqual(min);\n', 1],
     ["toBeGreaterThanOrEqual(look === 'calm' ? 56 : 48);", "toBeGreaterThanOrEqual(look === 'calm' ? 56 : min);", 1],
     ["import { expect, test", "import { least } from './support/new-look.ts';\nimport { expect, test", 1],
@@ -406,6 +421,10 @@ const BLOCKS: [string, string, string, string, string[][]][] = PLACES.flatMap(([
   ]],
   ['e2e/web/STORY-067-accept-invite.spec.ts', [
     near("test('STORY-067 a pasted invite link on the sign-in screen", "    await page.getByTestId('invite-link-input').fill('hello');\n", "    await page.getByTestId('signin-use-invite').click(); // the field opens from its button (STORY-133)\n    await page.getByTestId('invite-link-input').fill('hello');\n"),
+  ]],
+  ['e2e/web/STORY-071-activity-log.spec.ts', [
+    // the notice at the top says it to the eye; the page's own words are for a screen reader (point 31)
+    ["    await expect(page.getByText('Activity is available when online')).toBeVisible();\n    await expect(entries(page)).toHaveCount(0);\n", "    await expect(page.getByRole('status').filter({ hasText: 'Activity is available when online' })).toHaveCount(1);\n    await expect(page.getByTestId('activity-retry')).toBeVisible();\n    await expect(entries(page)).toHaveCount(0);\n", 1],
   ]],
   ['e2e/web/STORY-071-activity-reports.spec.ts', [
     ["toHaveText('Lab report, 14 Mar 2026');", "toHaveText('Lab report');\n      await expect(page.getByTestId('report-person')).toContainText('14 Mar 2026'); // beside the title (STORY-133)", 1],
