@@ -4,6 +4,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { db, expectNoAxeViolations, requireEnv } from './support/app.ts';
 import { expectNoHorizontalOverflow, signInAs } from './support/family.ts';
 import { correctButton } from './support/new-look.ts';
+import { docOf, seedReviewWorld } from './support/review.ts';
 import { seedSummaryWorld } from './support/summary.ts';
 import { startUpload } from './support/upload.ts';
 import { seedCheckAll } from '../support/seed-check-all.ts';
@@ -179,6 +180,21 @@ test('STORY-133 AC31 the date of a value leads to the page of its report with th
   await expect(T(page, 'see-on-report')).toBeVisible();
   await expectNoAxeViolations(page, 'the page over a test on a phone');
   await T(page, 'report-page-back').click(); await expect(newest).toBeFocused();
+});
+
+test('STORY-133 AC15 STORY-070 AC2 one visit to a report on a laptop is one link and one entry in Activity: a page is turned, another value chosen and the page opened large, and nothing new is asked for', async ({ page }) => {
+  const doc = docOf(await seedReviewWorld(db()), 'A'); // a report with a real file
+  await page.setViewportSize(LAPTOP); await signInAs(page, 'owner');
+  const views = async () => Number((await db().rows(`select count(*) from public.activity_log where action = 'view' and document_id = '${doc}'`))[0]![0]);
+  const signs: string[] = []; page.on('request', (r) => { if (r.url().includes('/functions/v1/sign-download') && r.method() === 'POST') signs.push(r.url()); });
+  const before = await views();
+  await page.goto(`/reports/${doc}`); await expect(T(page, 'report-paper-open')).toBeVisible({ timeout: 30_000 });
+  const next = T(page, 'report-paper-next'); if (await next.count()) { await next.click(); await expect(T(page, 'report-paper-open')).toBeVisible(); }
+  await T(page, 'report-values').getByRole('option').last().click();
+  await expect(T(page, 'report-paper-open')).toBeVisible(); await T(page, 'report-paper-open').click();
+  await expect(T(page, 'report-page-back')).toBeVisible(); await T(page, 'report-page-back').click();
+  await expect(T(page, 'report-paper-open')).toBeVisible();
+  expect(signs).toHaveLength(1); expect(await views() - before).toBe(1);
 });
 
 test('STORY-133 AC14 AC26 back from "Add a missing value" the report is where it was, with the focus on that button, on a laptop, on a phone and in Calm', async ({ page }) => {
