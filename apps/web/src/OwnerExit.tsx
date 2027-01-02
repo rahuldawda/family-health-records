@@ -5,6 +5,7 @@ import { CONSENT_VERSIONS, accountIdFromToken, buildFamily, heldPeople, isDenied
 import { ChildApprovalDialog } from './ChildApprovalDialog.tsx';
 import { ChildConsentScreen } from './ChildConsentScreen.tsx';
 import { PageTitle, useTopOfPage } from './Heading.tsx';
+import { Icon } from './look/Icon.tsx';
 import { PageHead } from './look/PageTop.tsx';
 import { InviteCreateScreen, type InviteRole } from './InviteCreateScreen.tsx';
 import { InviteReadyScreen } from './InviteReadyScreen.tsx';
@@ -159,7 +160,7 @@ function HeldList(p: OwnerExitProps & { people: HeldPerson[]; focusName?: string
                   {x.invited ? <span className="note" data-testid={`held-invited-${x.id}`}>{t('consent.held.invited', { name: x.name })}</span> : null}
                   {x.waiting ? <span className="note" data-testid={`held-waiting-${x.id}`}>{t('family.list.waiting')}</span> : null}
                 </span>
-                <span className="held-chevron" aria-hidden="true" />
+                <span className="held-chevron" aria-hidden="true"><Icon name="chevron-right" small /></span>
               </button>
             ) : (
               <div className="held-gone" role="group" aria-labelledby={`held-name-${x.id}`}>

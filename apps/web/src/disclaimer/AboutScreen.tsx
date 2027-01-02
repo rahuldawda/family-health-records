@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { SectionHeading } from '../look/SectionHeading.tsx';
 import { PageTitle } from '../Heading.tsx';
 import { PageHead } from '../look/PageTop.tsx';
 import { indiaDate } from '../indiaDate.ts';
@@ -29,7 +30,7 @@ export function AboutScreen({ agreedOn, version, appName, licences, onBack }: Ab
       <p data-testid="aboutapp-name">{appName}</p>
       <p data-testid="aboutapp-version">{withVersion(t('disclaimer.version', { version }), version)}</p>
       <section data-testid="aboutapp-licences" aria-labelledby="aboutapp-licences-title">
-        <h2 id="aboutapp-licences-title" className="block-title">{t('disclaimer.licences')}</h2>
+        <SectionHeading id="aboutapp-licences-title">{t('disclaimer.licences')}</SectionHeading>
         <pre className="licences">{licences}</pre>
       </section>
     </main>

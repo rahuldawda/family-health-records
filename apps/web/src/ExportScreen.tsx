@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
+import { SectionHeading } from './look/SectionHeading.tsx';
 import { Notice } from './look/Notice.tsx';
 import { exportIsDue, type ExportView } from '@fhr/core';
 import { formatDate } from '@fhr/i18n';
@@ -76,10 +77,10 @@ export function ExportScreen({ scope, view, online, lastExport, lastFailed, buff
         </>
       ) : <p className="note" data-testid="export-note-others">{t('export.noteMine')}</p>}
       {bufferWarning ? <p className="note" data-testid="export-buffer-warning">{t('export.bufferWarning')}</p> : null}
-      {running ? <h2 ref={heading} tabIndex={-1} className="block-title" data-testid="export-status">{t('export.working')}</h2> : null}
+      {running ? <SectionHeading focusRef={heading} testId="export-status">{t('export.working')}</SectionHeading> : null}
       {view.k === 'failed' ? (
         <>
-          <h2 ref={heading} tabIndex={-1} className="block-title" data-testid="export-status">{t('export.failedTitle')}</h2>
+          <SectionHeading focusRef={heading} testId="export-status">{t('export.failedTitle')}</SectionHeading>
           {offlineFailure ? null : (
             <Notice kind="failed" live="alert" testId="export-error">
               {view.code === 'owner_only' ? t('export.ownerOnly') : view.code === 'archive_too_large' ? t('export.tooLarge') : view.code === 'unavailable' ? t('export.unavailable') : t('export.error')}
@@ -95,7 +96,7 @@ export function ExportScreen({ scope, view, online, lastExport, lastFailed, buff
       ) : null}
       {view.k === 'done' ? (
         <div data-testid="export-done">
-          <h2 ref={heading} tabIndex={-1} className="block-title">{partial ? t('export.partial', { count: view.missing }) : t('export.done')}</h2>
+          <SectionHeading focusRef={heading}>{partial ? t('export.partial', { count: view.missing }) : t('export.done')}</SectionHeading>
           <p>{view.files === 0 && view.missing === 0 ? (scope === 'family' ? t('export.doneEmptyFamily') : t('export.doneEmpty')) : t('export.doneWhere')}</p>
         </div>
       ) : null}

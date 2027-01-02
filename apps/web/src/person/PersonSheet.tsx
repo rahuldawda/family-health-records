@@ -128,6 +128,7 @@ export function PersonSheet(p: PersonSheetProps) {
                   {disabledOffline(p.everyone === true) ? <span className="note" data-testid="whose-offline-reason-everyone">{t('family.needsConnection')}</span> : null}
                   {p.everyone ? <Selected id="everyone" /> : null}
                 </span>
+                {p.everyone ? <Icon name="check" /> : null}
               </button>
             </li>
           ) : null}
@@ -153,6 +154,7 @@ export function PersonSheet(p: PersonSheetProps) {
                     {off && !blocked ? <span className="note whose-reason" data-testid={`whose-offline-reason-${x.id}`}>{t('family.needsConnection')}</span> : null}
                     {selected ? <Selected id={x.id} /> : null}
                   </span>
+                  {selected ? <Icon name="check" /> : null}
                 </button>
               </li>
             );

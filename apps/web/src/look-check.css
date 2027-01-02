@@ -1,6 +1,6 @@
 /* The page that checks a whole report, in the look (STORY-127 in STORY-133; docs/design/look: 06-check, 05-check). Standard only: Calm keeps check-all.css. The paper is a white strip; nothing else has a box. */
 html:not([data-ui-mode='calm']) .page.check { --c-edge: 0px; --c-control: 48px; --c-pad: 0px; --c-radius: var(--radius-control); max-width: none; padding: 0 var(--space-7) 0 var(--space-5); font-size: inherit; line-height: inherit; }
-html[data-compact] .page.check { --c-control: 2.25rem; }
+html[data-compact] .page.check { --c-control: 2.5rem; }
 @media (pointer: coarse) { html[data-compact] .page.check { --c-control: 48px; } }
 html[data-phone] .page.check { padding-inline: var(--phone-side); }
 html:not([data-ui-mode='calm']) .page.check > .page-head { padding-block-start: var(--space-6); } /* the page has no room of its own above, as .look-top brings it */

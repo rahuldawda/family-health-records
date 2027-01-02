@@ -1,5 +1,6 @@
 import { useEffect, useReducer, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { SectionHeading } from './look/SectionHeading.tsx';
 import { Notice } from './look/Notice.tsx';
 import { createConsentFlow, type ConsentResult, type ConsentTextVersions } from '@fhr/core';
 import { roleKeys } from '@fhr/ui';
@@ -69,7 +70,7 @@ export function ConsentFlowScreen(p: ConsentFlowScreenProps) {
       <div data-testid="consent-body">
         {step === 'what_we_keep' ? (
           <>
-            {changed ? <h2 className="block-title">{t('consent.what.title')}</h2> : <PageTitle>{t('consent.what.title')}</PageTitle>}
+            {changed ? <SectionHeading>{t('consent.what.title')}</SectionHeading> : <PageTitle>{t('consent.what.title')}</PageTitle>}
             <ul className="list">
               <li>{t('consent.what.b1')}</li><li>{t('consent.what.b2')}</li><li>{t('consent.what.b3')}</li><li>{t('consent.what.b4')}</li><li>{t('consent.what.b5')}</li>
             </ul>
@@ -94,11 +95,11 @@ export function ConsentFlowScreen(p: ConsentFlowScreenProps) {
         {step === 'where_data_lives' ? (
           <>
             <PageTitle>{t('consent.where.title')}</PageTitle>
-            <section><h2 className="block-title">{t('consent.where.files.title')}</h2><p>{t('consent.where.files.body')}</p></section>
-            <section><h2 className="block-title">{t('consent.where.db.title')}</h2><p>{t('consent.where.db.body')}</p></section>
-            <section><h2 className="block-title">{t('consent.where.browser.title')}</h2><p>{t('consent.where.browser.body')}</p></section>
-            <section><h2 className="block-title">{t('consent.where.backup.title')}</h2><p>{t('consent.where.backup.body')}</p></section>
-            <section className="block"><h2 className="block-title">{t('consent.where.noAi.title')}</h2><p>{t('consent.where.noAiWeb')}</p></section>
+            <section><SectionHeading>{t('consent.where.files.title')}</SectionHeading><p>{t('consent.where.files.body')}</p></section>
+            <section><SectionHeading>{t('consent.where.db.title')}</SectionHeading><p>{t('consent.where.db.body')}</p></section>
+            <section><SectionHeading>{t('consent.where.browser.title')}</SectionHeading><p>{t('consent.where.browser.body')}</p></section>
+            <section><SectionHeading>{t('consent.where.backup.title')}</SectionHeading><p>{t('consent.where.backup.body')}</p></section>
+            <section className="block"><SectionHeading>{t('consent.where.noAi.title')}</SectionHeading><p>{t('consent.where.noAiWeb')}</p></section>
             <p>{t('consent.where.regions')}</p>
           </>
         ) : null}

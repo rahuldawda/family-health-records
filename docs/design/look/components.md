@@ -71,7 +71,7 @@ Space: 4 8 12 16 24 32 48 64 96. Between groups at least twice the space inside.
 | Small bar row (in range) | 28; phone 48 | Name, value 15, unit, bar 80 |
 | Surface | radius 20, 24 inside | Laptop: one per page beside the sidebar, two at most. No box in a box |
 | Menu, popover | radius 10, entry 40, Android 48 | Float shadow, the only shadow there is |
-| Field | 44 high, Android 48; label above, 6 apart | Error: red line, icon and words below |
+| Field | 40 high on a laptop, 48 on a phone and Android; label above, 6 apart | Error: red line, icon and words below |
 | Choice | 20 box or dot, row 44, Android 48 | The whole row is pressed |
 | Notice | min 48 | Least height 48; 12 above and below, 16 at the sides, 12 between icon and words, icon and words centred top to bottom, so one line stands in the middle. Same on Android and web, phone and laptop. Calm: 16 on all sides. White, icon, words, at most one text button. Error: red icon only. |
 | Empty | title 24, one button | No picture, no helper sentence. "Add a report" filled, no "+"; who may not add sees no button |

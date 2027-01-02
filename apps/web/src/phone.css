@@ -133,5 +133,7 @@ html[data-phone] .page-head > :is(h1, [role='alert']) { padding-block: calc((48p
 html[data-phone] .page-head > .btn-back:not(.btn-back--words) { width: 48px; min-height: 48px; margin-block: 0; margin-inline-end: -8px; }
 html[data-phone] .nav-content > .banner { margin: var(--space-3) var(--phone-side) 0; }
 html[data-phone] .page-head > .btn-back--words { min-height: 48px; }
-html[data-phone] .rows .person-row { min-height: 3.5rem; padding-inline: var(--space-3); border: 0; }
-html[data-phone] .activity-link { display: inline-flex; align-items: center; min-height: 48px; }
+html[data-phone] .rows .person-row { min-height: 3.5rem; }
+html[data-phone] .activity-rows > .person-row { grid-template-columns: minmax(0, 1fr) 1rem; }
+html[data-phone] .activity-rows > .person-row > .activity-date { grid-area: 2 / 1; text-align: start; }
+html[data-phone] .activity-rows > .person-row > .row-chevron { grid-area: 1 / 2 / span 2; }
