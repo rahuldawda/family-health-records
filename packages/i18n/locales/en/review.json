@@ -32,6 +32,8 @@
     },
     "card": {
       "title": "Values to check",
+      "checkCount_one": "Check {{count}} value",
+      "checkCount_other": "Check {{count}} values",
       "count_one": "{{count}} value to check",
       "count_other": "{{count}} values to check",
       "check_one": "Check it",
