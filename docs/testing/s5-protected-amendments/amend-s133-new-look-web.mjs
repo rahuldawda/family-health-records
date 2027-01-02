@@ -621,6 +621,7 @@ test('STORY-107 AC8 TR-2: the latest value`, 1],
   ]],
   ['e2e/web/STORY-108-server-off.spec.ts', [
     ["await expect(page.getByTestId('upload-values-waiting')).toHaveText(word('upload.values.allWait_other', { count: rows.length }));", "await expect(page.getByTestId('upload-check-values')).toHaveText(`Check ${rows.length} values`);", 1],
+    ["import { FX, fxFolder, reviewOf, save, seedWorld, word } from", "import { FX, fxFolder, reviewOf, save, seedWorld } from", 1], // no longer used
     // the report in Standard (point 32)
     ["  await expect(page.getByTestId('report-values-line')).toHaveText(word('reports.report.valuesRead_other', { count: rows.length }));\n", "  await expect(page.getByTestId('report-check')).toHaveText(`${rows.length} values to check`);\n  await expect(page.locator('main')).not.toContainText(/\\b(is|are) in Trends|values? in Trends, unverified/);\n", 1],
   ]],
