@@ -65,7 +65,7 @@ export function ReportValues(p: ReportValuesProps) {
             <MarkerName testID={`report-value-name-${v.id}`} name={v.name} style={{ ...head, fontWeight: '700', color: c.onSurface }} tight={sc.body} />
             <Text testID={`report-value-value-${v.id}`} style={[head, { color: c.onSurface }]}>{[v.value, v.unit].filter(Boolean).join(' ')}</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space[2], marginVertical: space[2] }}>
-              {v.state ? <RangeStatus state={v.state} size={size} testId={`report-value-status-${v.id}`} /> : null}
+              {v.state ? <RangeStatus hollow={v.unverified} state={v.state} size={size} testId={`report-value-status-${v.id}`} /> : null}
               {v.unverified ? <View testID={`report-value-unverified-${v.id}`}><StatusChip kind="unverified" size={size} testId={`report-value-status-${v.id}`} /></View> : null}
               {v.typed ? <View testID={`report-value-typed-${v.id}`}><StatusChip kind="typed" size={size} testId={`report-value-status-${v.id}`} /></View> : null}
               {p.correct?.corrected.has(v.id) ? <View testID={`report-value-corrected-${v.id}`}><StatusChip kind="corrected" size={size} testId={`report-value-status-${v.id}`} /></View> : null}

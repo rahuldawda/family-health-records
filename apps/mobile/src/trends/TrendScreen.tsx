@@ -179,7 +179,7 @@ function TrendCharts(p: TrendScreenProps & { title: string; /** `fresh` is every
           {/* design 142: the same pills as this test's row on the list, outside the value's box so TalkBack reads each once; no range line */}
           {latest.verified
             ? <View style={{ flexShrink: 1, maxWidth: '100%' }}><RangeStatus none={!!latest.unread} state={latest.status} size={p.calm ? 'calm' : 'standard'} testId="trend-latest-status" sourceDeleted={latest.latest.sourceDeleted} /></View>
-            : <View testID="trend-latest-status" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2], flexShrink: 1, maxWidth: '100%' }}><RangeStatus none={!!latest.unread} state={latest.status} size={p.calm ? 'calm' : 'standard'} testId="trend-latest-pill" sourceDeleted={latest.latest.sourceDeleted} /><StatusChip kind="unverified" size={p.calm ? 'calm' : 'standard'} testId="trend-latest" /></View>}
+            : <View testID="trend-latest-status" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2], flexShrink: 1, maxWidth: '100%' }}><RangeStatus none={!!latest.unread} hollow state={latest.status} size={p.calm ? 'calm' : 'standard'} testId="trend-latest-pill" sourceDeleted={latest.latest.sourceDeleted} /><StatusChip kind="unverified" size={p.calm ? 'calm' : 'standard'} testId="trend-latest" /></View>}
           {latest.unread ? <Text testID="trend-latest-range" style={{ color: c.onSurface, fontSize: big.body.size, lineHeight: big.body.lineHeight, width: '100%' }}>{keepSign(t('trends.details.range', { range: unreadWords(latest.unread, asPrintedWord) }))}</Text> : null}
         </View>
       ) : null}

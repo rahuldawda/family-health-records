@@ -4,6 +4,7 @@ export const LUCIDE = {
   reports: 'M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2zM14 2v5a1 1 0 0 0 1 1h5M10 9H8M16 13H8M16 17H8', // file-text
   add: 'M5 12h14M12 5v14', // plus
   trends: 'M16 7h6v6M22 7l-8.5 8.5-5-5L2 17', // trending-up
+  chart: 'M3 3v16a2 2 0 0 0 2 2h16M18 17V9M13 17V5M8 17v-3', // chart-column
   family: 'M14 22v-1a3 3 0 0 0-3-3H5a3 3 0 0 0-3 3v1M22 16v-1a3 3 0 0 0-3-3h-4M13 5a3 3 0 1 0 6 0a3 3 0 1 0 -6 0M5 11a3 3 0 1 0 6 0a3 3 0 1 0 -6 0', // users
   down: 'M6 9l6 6 6-6', // chevron-down
   next: 'M9 18l6-6-6-6', // chevron-right

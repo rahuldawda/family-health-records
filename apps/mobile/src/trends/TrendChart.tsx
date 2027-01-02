@@ -230,7 +230,7 @@ export function TrendChart(p: TrendChartProps) {
               <Text style={{ ...body, marginBottom: 0 }}>{many ? [p.names[s.markerCode] ?? s.markerCode, isSigned(pt) ? pt.text : valueOf(pt)].join(' ') : isSigned(pt) ? pt.text : valueOf(pt)}</Text>
               {isSigned(pt) ? <Text testID={`trend-row-nochart-${pt.id}`} style={{ ...body, color: c.onSurfaceVariant, marginBottom: 0 }}>{t('trends.table.notDrawn')}</Text> : null}
               <Text style={{ ...body, marginBottom: 0 }}>{pt.unit}</Text>
-              <RangeStatus none={!isSigned(pt) && !!pt.unread} state={pt.status} size={kind} testId={`trend-table-status-${pt.id}`} sourceDeleted={pt.sourceDeleted} deletedIds={{ chip: `trend-table-source-${pt.id}-chip-sourceDeleted` }} />
+              <RangeStatus none={!isSigned(pt) && !!pt.unread} hollow={!pt.verified} state={pt.status} size={kind} testId={`trend-table-status-${pt.id}`} sourceDeleted={pt.sourceDeleted} deletedIds={{ chip: `trend-table-source-${pt.id}-chip-sourceDeleted` }} />
               {!isSigned(pt) && pt.unread ? <Text style={{ ...body, marginBottom: 0 }}>{keepSign(unreadWords(pt.unread, words.asPrinted))}</Text> : pt.status !== 'no_range' ? <Text style={{ ...body, marginBottom: 0 }}>{isSigned(pt) ? signedRange(pt, words) : p.printed?.[pt.id] ? `${p.printed[pt.id]!.text} ${p.printed[pt.id]!.unit}` : bandText(pt, words)}</Text> : null}
               {!pt.verified ? <StatusChip kind="unverified" size={kind} testId={`trend-table-status-${pt.id}`} /> : null}
               {(isSigned(pt) ? pt.corrected : isCorrected(pt)) ? <StatusChip kind="corrected" size={kind} testId={`trend-table-corrected-${pt.id}`} /> : null}

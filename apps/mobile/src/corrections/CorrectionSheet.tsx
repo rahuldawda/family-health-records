@@ -227,7 +227,7 @@ function Value(p: StepProps & { v: CorrectionValue }) {
         {stored.signed ? <Text testID="value-nochart" style={[sc.body, { color: c.onSurfaceVariant }]}>{t('trends.table.notDrawn')}</Text> : null}
         {m.range ? <Text testID="value-read-range" style={[sc.body, { color: c.onSurfaceVariant }]}>{m.range}</Text> : null}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[3], marginTop: space[2] }}>
-          {m.state ? <RangeStatus state={m.state} testId="value-read-status" size={chipSize} /> : null}
+          {m.state ? <RangeStatus hollow={unverified} state={m.state} testId="value-read-status" size={chipSize} /> : null}
           {unverified ? <StatusChip kind="unverified" testId="value-read-unverified" size={chipSize} /> : null}
           {v.origin === 'manual' ? <StatusChip kind="typed" testId="value-read" size={chipSize} /> : null}
           {corrected ? <StatusChip kind="corrected" testId={`value-read-corrected-${v.id}`} size={chipSize} /> : null}

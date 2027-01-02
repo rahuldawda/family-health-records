@@ -52,7 +52,7 @@ export function ReadBlock({ value }: { value: ReviewValue }) {
         <Text testID="review-read-unit" style={[sc.body, { marginLeft: space[2], color: c.onSurface }]}>{m.unit}</Text>
       </View>
       <View testID={m.state ? 'review-read-status' : undefined} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', marginTop: space[2] }}>
-        {m.state ? <View style={{ marginRight: space[3] }}><RangeStatus state={m.state} testId="review-read-pill" size={sizeName} /></View> : null}
+        {m.state ? <View style={{ marginRight: space[3] }}><RangeStatus hollow state={m.state} testId="review-read-pill" size={sizeName} /></View> : null}
         <View testID="review-read-unverified"><StatusChip kind="unverified" testId="review-read-unv" size={sizeName} /></View>
       </View>
       {m.range ? <Text testID="review-read-range" style={[sc.body, { color: c.onSurfaceVariant }]}>{m.range}</Text> : null}

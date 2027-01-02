@@ -30,7 +30,7 @@ export const RANGE_LINE_SIZES: Readonly<Record<RangeLineSize, Measures>> = {
   table: { inside: 4, outside: 10, gap: 2, arrow: 11, height: 18, band: 4, mark: 13, track: 1, side: null, rest: 0, ring: 1, hollow: 1.5, arrowLine: 1.5 },
   small: { inside: 3, outside: 8, gap: 2, arrow: 8, height: 16, band: 3, mark: 13, track: 1, side: 8, rest: 6, ring: 1, hollow: 1.25, arrowLine: 1.5 },
   card: { inside: 6, outside: 16, gap: 3, arrow: 18, height: 24, band: 14, mark: 24, track: 2, side: 40, rest: 16, ring: 1, hollow: 2, arrowLine: 2.5 },
-  calm: { inside: 8, outside: 20, gap: 4, arrow: 22, height: 28, band: 18, mark: 28, track: 3, side: 40, rest: 16, ring: 1, hollow: 2.5, arrowLine: 2.5 },
+  calm: { inside: 8, outside: 20, gap: 4, arrow: 22, height: 28, band: 8, mark: 28, track: 3, side: 40, rest: 16, ring: 1, hollow: 2.5, arrowLine: 2.5 },
 };
 /** Narrower than this for one range width, places can no longer be told apart: no bar. */
 const MIN_TRAVEL = 30;
