@@ -58,6 +58,7 @@ export function UploadPersonScreen(p: UploadPersonProps) {
   const firstId = p.people.find((x) => x.waiting !== true && (!limited || x.id === p.onlyId))?.id;
   return (
     <UploadFrame
+      onBack={p.onCancel}
       look={p.look} testID="upload-person-screen"
       footer={<>
         {missing.words ? <Body muted live testID="upload-person-reason">{missing.words}</Body> : null}

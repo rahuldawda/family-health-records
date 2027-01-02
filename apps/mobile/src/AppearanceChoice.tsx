@@ -1,6 +1,6 @@
 // STORY-102 (Android): the Colours and Mode groups of "How the app looks" (docs/design/appearance.md section 2). A choice applies at once; there is
 // no Save for them. Each group is a radiogroup named by its heading; the whole row is the target.
-import { Pressable, View } from 'react-native';
+import { Pressable, useWindowDimensions, View } from 'react-native';
 import { Text } from './text.tsx';
 import { useTranslation } from 'react-i18next';
 import { PALETTE_CHOICES, type ColourMode, type PaletteChoice } from '@fhr/core';
@@ -8,7 +8,7 @@ import { cardSize, palettes, radius, size, space, typeCalm } from '@fhr/ui';
 import { useAppearance } from './appearance.tsx';
 import { useColors, useScale } from './kit.tsx';
 import { CardFace } from './emergency/CardFace.tsx';
-import { useLook } from './look.ts';
+import { useLook, useSide } from './look.ts';
 import { stillPress } from './still-press.ts';
 import { useWordsRoom } from './text-scale.tsx';
 import { useRegular, useRadius } from './regular-sizes.tsx';
@@ -44,11 +44,15 @@ function LookAppearance() {
   const heading = (words: string) => <Text accessibilityRole="header" style={{ ...sc.label, fontWeight: '500', color: c.ink, marginTop: sc.gap.section, marginBottom: space[3] }}>{words}</Text>;
   const failed = (on: boolean) => <View accessibilityLiveRegion="polite">{on ? <Text style={{ ...sc.body, color: c.ink, marginTop: space[2] }}>{t('appearance.saveFailed')}</Text> : null}</View>;
   const modes: [ColourMode, string][] = [['system', t('appearance.mode.system')], ['light', t('appearance.mode.light')], ['dark', t('appearance.mode.dark')]];
-  const { width, height } = cardSize.choice;
+  // the four colours stand on one line: a quarter of the room each, less the ring round the card
+  const { width: windowWidth } = useWindowDimensions();
+  const side = useSide();
+  const width = Math.min(cardSize.choice.width, Math.floor((windowWidth - 2 * side) / PALETTE_CHOICES.length) - 12);
+  const height = Math.round(width * cardSize.choice.height / cardSize.choice.width);
   return (
     <View>
       {heading(t('appearance.colours.heading'))}
-      <View accessibilityRole="radiogroup" accessibilityLabel={t('appearance.colours.heading')} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2], marginLeft: -6 }}>
+      <View accessibilityRole="radiogroup" accessibilityLabel={t('appearance.colours.heading')} style={{ flexDirection: 'row', flexWrap: 'wrap', marginLeft: -6 }}>
         {PALETTE_CHOICES.map((v) => {
           const on = a.palette === v;
           return (

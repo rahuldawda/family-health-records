@@ -33,6 +33,7 @@ import { useStatusBarTop } from '../status-bar-top.ts';
 import { useWordCut } from '../text-scale.tsx';
 import { useUnsavedWork } from '../unsaved-work.ts';
 import { fieldBox, fieldLabel, flatRow } from '../look-forms.ts';
+import { IconLine } from '../reports/IconLine.tsx';
 import { LoadState } from '../LoadState.tsx';
 
 export interface CorrectionSheetProps {
@@ -240,9 +241,8 @@ function Value(p: StepProps & { v: CorrectionValue }) {
         <>
           <Button kind="primary" testID="value-correct" label={t('changes.correctThis')} disabled={!p.online} onPress={() => p.store.edit()} />
           {!p.online ? <Body muted testID="value-correct-offline">{t('changes.offline')}</Body> : null}
-          <View testID="value-remove-ask" style={{ flexDirection: 'row', gap: space[2], marginTop: space[5] }}>
-            <Text importantForAccessibility="no" accessibilityElementsHidden style={[sc.body, { color: c.onSurface }]}>{INFO}</Text>
-            <Text style={[sc.body, { flex: 1, color: c.onSurface }]}>{name ? t('changes.removeAskNamed', { name }) : t('changes.removeAsk')}</Text>
+          <View testID="value-remove-ask" style={{ marginTop: space[5] }}>
+            <IconLine icon={INFO} name="info" style={[sc.body, { color: c.onSurface }]}>{name ? t('changes.removeAskNamed', { name }) : t('changes.removeAsk')}</IconLine>
           </View>
         </>
       ) : <Shown seq={st.focusSeq}><Banner quiet error testID="reason-refused">{t('changes.refused')}</Banner></Shown>}

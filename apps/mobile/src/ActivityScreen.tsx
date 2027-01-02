@@ -120,7 +120,7 @@ export function ActivityScreen(p: ActivityScreenProps) {
     return (
       <View key={e.id} testID={`activity-entry-${e.id}`} style={{ minHeight: reg.row, justifyContent: 'center', paddingHorizontal: space[4], paddingTop: space[4] }}>
         <Body>{r.text}{dated(date)}</Body>
-        {r.link === 'deleted' ? <IconLine icon={CROSS} testID={`activity-deleted-${e.id}`} style={[sc.body, { color: c.onSurfaceVariant, marginBottom: space[2] }]}>{t('activity.deleted')}</IconLine> : null}
+        {r.link === 'deleted' ? <IconLine icon={CROSS} name="remove" testID={`activity-deleted-${e.id}`} style={[sc.body, { color: c.onSurfaceVariant, marginBottom: space[2] }]}>{t('activity.deleted')}</IconLine> : null}
       </View>
     );
   };

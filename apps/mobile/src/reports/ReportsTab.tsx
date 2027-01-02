@@ -181,7 +181,7 @@ export function ReportsContent(p: ReportsContentProps) {
   const push = (n: ReactNode) => { nodes.push(n); };
   const missing = leftOut ? (
     <View key="some" testID="reports-some-missing" accessibilityLiveRegion="polite" style={{ marginVertical: space[3] }}>
-      <IconLine icon={INFO} style={[body, { color: c.onSurface }]}>{p.online ? t('reports.someMissing') : t('reports.someMissingOffline')}</IconLine>
+      <IconLine icon={INFO} name={p.online ? 'info' : 'offline'} style={[body, { color: c.onSurface }]}>{p.online ? t('reports.someMissing') : t('reports.someMissingOffline')}</IconLine>
       {p.online ? <Button kind="outlined" testID="reports-some-missing-retry" label={t('common.tryAgain')} onPress={tryAgain} /> : null}
       {retrying ? <Text testID="reports-some-missing-loading" style={[body, { color: c.onSurface }]}>{t('reports.loading')}</Text> : null}
     </View>

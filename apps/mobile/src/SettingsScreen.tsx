@@ -20,7 +20,8 @@ export function SettingsScreen(p: Omit<LockSettingsProps, 'top' | 'children'> & 
     <LockSettings
       {...lock} header={<BackButton testID="settings-back" onPress={onBack} />} top={<Title>{t('settings.title')}</Title>}
       first={(
-        <View style={{ marginBottom: sc.gap.section }}>
+        // the rows below follow "Size and layout" as rows of one list
+        <View>
           <AppearanceGroups calm={false} />
           {onOpenLook ? (
             <View style={{ marginTop: sc.gap.section }}>

@@ -217,7 +217,7 @@ export function UploadReview(p: UploadReviewProps) {
   const describedBy = [!p.online ? t('upload.offlineSavePhone') : null, checkingSaidElsewhere && kept !== null ? null : reasonText].filter(Boolean).join('. ') || undefined;
   return (
     <UploadFrame
-      look={p.look} scrollRef={scroller}
+      onBack={p.onCancel} look={p.look} scrollRef={scroller}
       footer={<>
         {p.failed ? <Banner error testID="upload-save-failed">{p.failure === 'limit' ? t('upload.saveLimit') : t('upload.saveFailed')}</Banner> : null}
         {unsureShown ? <Banner testID="upload-save-unsure">{t('upload.saveUnsure')}</Banner> : null}

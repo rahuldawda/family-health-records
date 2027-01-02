@@ -70,6 +70,7 @@ function Whole({ children, style, small, testID, header }: { children: string; s
   return <Text testID={testID} accessibilityRole={header ? 'header' : undefined} onTextLayout={word.onTextLayout} style={word.cut ? { ...style, ...small, fontWeight: '500' } : style}>{children}</Text>;
 }
 
+const COMMA = ', ';
 interface Styles { name: TextStyle; quiet: TextStyle; entry: TextStyle; text: TextStyle; phone: TextStyle; words: TextStyle }
 const LOOK: Styles = { name: asText(typeLook.title), quiet: asText(typeLook.quiet), entry: asText(typeLook.title), text: asText(typeLook.text), phone: { ...asText(typeLook.phoneNumber), ...textFamily }, words: { ...asText(typeLook.bloodWordsPhone), fontWeight: '500' } };
 const CALM: Styles = { name: { ...asText(typeCalm.headline), fontWeight: '700' }, quiet: asText(typeCalm.bodySmall), entry: { ...asText(typeCalm.title), fontWeight: '700' }, text: asText(typeCalm.body), phone: asText(typeCalm.titleLarge), words: asText(typeCalm.body) };
@@ -121,8 +122,14 @@ export function EmergencyCard({ name, about, card, calm }: { name: string; /** U
             {/* "Ravi, son" and the number need no label to be understood, so TalkBack alone hears their labels; a part that is missing keeps its label before "Not recorded" (STORY-122) */}
             {who.name || who.relationship ? (
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 2 }}>
-                {who.name ? <Text testID="ec-contact-name" accessibilityLabel={said(t('emergency.contactName'), who.name)} style={{ ...s.text, ...ink }}>{who.name}</Text> : null}
-                {who.relationship ? <Text testID="ec-contact-relationship" accessibilityLabel={said(t('emergency.relationship'), who.relationship)} style={{ ...s.text, ...ink }}>{who.name ? `, ${who.relationship}` : who.relationship}</Text> : null}
+                {/* the comma belongs to the name: a relationship that goes to the next line does not begin with it */}
+                {who.name ? (
+                  <View style={{ flexDirection: 'row', flexShrink: 1 }}>
+                    <Text testID="ec-contact-name" accessibilityLabel={said(t('emergency.contactName'), who.name)} style={{ ...s.text, ...ink, flexShrink: 1 }}>{who.name}</Text>
+                    {who.relationship ? <Text importantForAccessibility="no" accessibilityElementsHidden style={{ ...s.text, ...ink, alignSelf: 'flex-end' }}>{COMMA}</Text> : null}
+                  </View>
+                ) : null}
+                {who.relationship ? <Text testID="ec-contact-relationship" accessibilityLabel={said(t('emergency.relationship'), who.relationship)} style={{ ...s.text, ...ink }}>{who.relationship}</Text> : null}
               </View>
             ) : null}
             {who.name ? null : gap(t('emergency.contactName'), 'ec-contact-name')}

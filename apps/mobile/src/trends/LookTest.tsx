@@ -102,7 +102,7 @@ export function LookTest(p: LookTestProps) {
       </Pressable>
       </View>
       {/* its own stop, beside the value's: the way to the paper */}
-      {date(newest, 'trend-latest-date', stacked ? undefined : { marginBottom: -space[3] })}
+      {date(newest, 'trend-latest-date', stacked ? undefined : { marginBottom: -14 })}
       </View>
       {chart ? (
         <View style={{ height: chart.height, marginTop: space[6], marginBottom: space[5] }}>
