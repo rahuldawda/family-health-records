@@ -5,7 +5,10 @@ import { optimiseDigital } from '@fhr/core/extraction/optimise';
 import { stripActiveContent, type Inspected } from '@fhr/core/pdf';
 import { blankPages } from '@fhr/core/pdf/blank';
 import { pageImages, pdfMetadata } from '@fhr/core/pdf/graphics';
+import { codecWith } from '@fhr/core/pdf/picture-rows';
+import { shrinkPdf } from '@fhr/core/pdf/shrink';
 import type { EditorReply, EditorRequest } from './messages.ts';
+import { openJpeg } from './open-jpeg.ts';
 
 let next = 0;
 const waiting = new Map<number, (r: { ok: boolean; result?: Inspected }) => void>();
@@ -32,6 +35,13 @@ self.addEventListener('message', (e: MessageEvent<EditorRequest | { __fhr_e2e?: 
     void optimiseDigital(new Uint8Array(m.bytes), { inspect, plan: m.plan }).then((r) => {
       if (r.ok) { const out = r.bytes.slice().buffer; self.postMessage({ type: 'optimised', id: m.id, ok: true, bytes: out, pageCount: r.pageCount, removedPageCount: r.removedPageCount, label: r.label } satisfies EditorReply, { transfer: [out] }); }
       else self.postMessage({ type: 'optimised', id: m.id, ok: false, reason: r.reason } satisfies EditorReply);
+    });
+    return;
+  }
+  if (m.type === 'shrink') {
+    void shrinkPdf(new Uint8Array(m.bytes), { inspect, codec: codecWith(openJpeg) }).then((r) => {
+      if (r.ok) { const out = r.bytes.slice().buffer; self.postMessage({ type: 'shrunk', id: m.id, ok: true, bytes: out, pageCount: r.pageCount, ...(r.notOptimised ? { notOptimised: true } : {}) } satisfies EditorReply, { transfer: [out] }); }
+      else self.postMessage({ type: 'shrunk', id: m.id, ok: false, reason: r.reason, ...(r.notOptimised ? { notOptimised: true } : {}) } satisfies EditorReply);
     });
     return;
   }

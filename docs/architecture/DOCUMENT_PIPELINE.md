@@ -146,14 +146,16 @@ A page is `text` if its text layer has at least `minTextItems` non-blank items i
 
 ### 3.2 Rules
 
-1. A digital page is never rasterised. Its content, fonts and text are untouched. Digital optimisation = remove pages, plus lossless rewrite (drop unused objects, object streams). Embedded images on born-digital pages are not recompressed by default (OPEN: revisit only if golden size results justify it).
-2. Scanned pages: re-encode the page image to the legibility floor (3.3); keep the original if already smaller. Keep any embedded OCR layer. We do not add a text layer in MVP; extracted text goes to the app's search index instead (section 7).
+1. A digital page is never rasterised. Its content, fonts and text are untouched. Digital optimisation = remove pages, plus a lossless rewrite (equal objects kept once, streams packed; no object streams, so that the SR-40 check can read the output). Pictures on digital pages, such as a letterhead, are re-encoded to the floor of ADR-015 (OD-058, STORY-126).
+2. Scanned pages: re-encode the page image to the legibility floor (ADR-015); keep the original if that saves little. Keep any embedded OCR layer. We do not add a text layer in MVP; extracted text goes to the app's search index instead (section 7).
 3. Photos and camera pages: downscale to the floor, encode JPEG, one PDF page per image.
 4. Never upscale. Never convert colour to bi-level unless tests show no loss.
 5. Strip EXIF location/device data from images and author/producer from PDF info.
 6. Password-protected PDFs: not processed; user may store unprocessed with a label. (Asking for the password: `PdfRenderer` accepts one via `LoadParams` from API 35; low priority, OPEN.)
 
-### 3.3 The legibility floor (draft ADR in Appendix A)
+### 3.3 The legibility floor
+
+For PDFs the floor in use is in ADR-015 (draft): 250 ppi and JPEG quality 80, measured by eye, with Tesseract and with bar code readers on synthetic pages. What the golden fixtures say is in the ADR: a later text recognition should read the picked file, not the smaller one.
 
 The floor is the lowest image quality (resolution, JPEG quality, colour mode) at which extraction accuracy on the golden fixtures stays within tolerance of the unoptimised original, with margin. Measured, not guessed:
 

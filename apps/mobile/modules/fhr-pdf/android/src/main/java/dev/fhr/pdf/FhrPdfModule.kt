@@ -59,6 +59,13 @@ class FhrPdfModule : Module() {
       }
     }
 
+    // STORY-126: `path` is a temporary copy of the picture's own bytes, `numbers` are those of PictureSpec; the answer is the new JPEG.
+    AsyncFunction("shrinkPicture") { path: String, numbers: List<Int>, promise: Promise ->
+      val extra = Bundle()
+      extra.putIntArray(Protocol.KEY_PICTURE, numbers.toIntArray())
+      callFor(promise, Protocol.OP_PICTURE, path, extra, MAX_PICTURE_BYTES) { outcome -> Base64.encodeToString(outcome.data, Base64.NO_WRAP) }
+    }
+
     AsyncFunction("stop") {
       calls.toList().forEach { it.cancel("timeout") }
     }
@@ -184,7 +191,8 @@ class FhrPdfModule : Module() {
   }
 
   /** Runs one service call on a worker thread and settles the promise: the module's own code never throws into the bridge, faults leave as codes. */
-  private fun call(promise: Promise, op: Int, path: String, extra: Bundle, maxBytes: Int, shape: (Outcome) -> Map<String, Any>) {
+  private fun call(promise: Promise, op: Int, path: String, extra: Bundle, maxBytes: Int, shape: (Outcome) -> Map<String, Any>) = callFor(promise, op, path, extra, maxBytes, shape)
+  private fun callFor(promise: Promise, op: Int, path: String, extra: Bundle, maxBytes: Int, shape: (Outcome) -> Any) {
     worker.execute {
       if (!temps.contains(path)) { promise.reject("bad_pdf", "not a temporary copy", null); return@execute }
       val serviceCall = ServiceCall(context)
@@ -206,6 +214,7 @@ class FhrPdfModule : Module() {
   private companion object {
     const val MAX_ANSWER_BYTES = 32 * 1024 * 1024 // about 18 bytes a character: 200 dense pages are under 20 MB (security review of #74, L-74-3)
     const val META_SELFTEST = "dev.fhr.pdf.selftest"
+    const val MAX_PICTURE_BYTES = 32 * 1024 * 1024
     const val MAX_PNG_BYTES = 64 * 1024 * 1024
   }
 }

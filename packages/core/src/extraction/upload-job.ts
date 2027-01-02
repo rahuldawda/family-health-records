@@ -56,6 +56,8 @@ export interface UploadPorts {
     /** `picked` is the file as picked: what is blank is judged on it (STORY-007). Without it no page is removed. */
     /** "Not optimised" (OD-013) means something failed: `label` on a result whose removal failed, or `ok: false` with any reason but `'nothing_to_remove'`, which is the one answer that says nothing went wrong. */
     optimise(cleaned: Uint8Array, picked?: Uint8Array): Promise<{ ok: true; bytes: Uint8Array; pageCount: number; removedPages: number; label?: 'not_optimised' | null } | { ok: false; reason?: string }>;
+    /** STORY-126: the cleaned PDF with smaller pictures and nothing in it twice. `'nothing_to_shrink'` says that nothing went wrong; any other reason is a failure (OD-013) and the file stays as it was. `notOptimised`: no picture could be done, which is a failure too, whatever else was done. Missing: not tried. */
+    shrink?(cleaned: Uint8Array): Promise<{ ok: true; bytes: Uint8Array; pageCount: number; notOptimised?: true } | { ok: false; reason?: string; notOptimised?: true }>;
     cleanImage(bytes: Uint8Array, mime: string): Promise<{ ok: true; bytes: Uint8Array } | { ok: false; reason?: string }>;
     pageTexts(finalBytes: Uint8Array): Promise<string[]>;
     /** S5-A12: the pages of the stored PDF with their text in place and their images, and the metadata of the file as picked. Null when it cannot be read. Missing: no value is read. */
@@ -190,6 +192,12 @@ async function prepare(input: UploadInput, ports: UploadPorts): Promise<Prepared
       if (better.bytes.length < cleaned.bytes.length) { stored = better.bytes; pageCount = better.pageCount; removedPages = better.removedPages; }
       notOptimised = better.label === 'not_optimised';
     } else notOptimised = better?.reason !== 'nothing_to_remove'; // anything not positively known as fine is a failure
+    // smaller pictures, after the pages that go are gone. Only a file that is smaller and has the same pages replaces the one there is
+    if (ports.engines.shrink) {
+      const smaller = await Promise.resolve(stored).then((b) => ports.engines.shrink!(b)).catch(() => null);
+      if (smaller?.ok) { if (smaller.pageCount === pageCount && smaller.bytes.length < stored.length) stored = smaller.bytes; } else if (smaller?.reason !== 'nothing_to_shrink') notOptimised = true;
+      if (smaller?.notOptimised === true) notOptimised = true;
+    }
     // the text of the kept pages, read from the bytes that will be stored (security R5.1)
     try { texts = await ports.engines.pageTexts(stored); } catch { texts = []; }
     if (texts.some((t) => typeof t === 'string' && t.length > MAX_PAGE_TEXT)) throw new Stop('page_too_long');
