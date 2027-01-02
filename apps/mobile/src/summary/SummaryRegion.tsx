@@ -192,7 +192,7 @@ export function SummaryRegion(props: SummaryRegionProps) {
         <View testID="summary-offline" style={panel}>
           <View style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
             <View style={{ marginRight: space[2] }}><SummaryGlyph name="cloud_off" color={c.onSurface} size={look === 'calm' ? 32 : 24} testID="summary-offline-icon-cloud_off" /></View>
-            <Body look={look}>{t('family.needsConnection')}</Body>
+            <View style={{ flexShrink: 1 }}><Body look={look}>{t('family.needsConnection')}</Body></View>
           </View>
           {/* Calm with the phone offline says only "Needs a connection": the summary reads again by itself when the connection returns. When the phone says it is online (the read failed
               on a weak signal) that return never comes, so Calm offers "Try again" */}
