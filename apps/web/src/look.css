@@ -18,7 +18,7 @@ html:not([data-ui-mode='calm']) { font-variant-numeric: tabular-nums lining-nums
 .look-link { color: var(--color-ink2); text-decoration: underline; text-decoration-color: var(--color-edge); text-underline-offset: 3px; text-decoration-thickness: 1px; }
 .look-link:hover { text-decoration-color: currentColor; }
 /* A date that opens a paper (components.md section 13): a small arrow right after it; the line comes on hover and on the keyboard's focus */
-.look-date-link { display: inline-flex; align-items: center; gap: 2px; width: max-content; max-width: 100%; text-decoration: none; }
+.look-date-link { color: var(--color-ink2); display: inline-flex; align-items: center; gap: 2px; width: max-content; max-width: 100%; text-decoration: none; }
 .look-date-link > .look-icon { margin-inline-end: -4px; }
 .look-date-link:is(:hover, :focus-visible) { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
 .look-status--high { color: var(--color-high); }
