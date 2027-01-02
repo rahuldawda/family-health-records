@@ -111,6 +111,22 @@ describe('STORY-127 the page that checks a report: ticks and one save', () => {
   });
 });
 
+describe('STORY-127 a save belongs to its report (security-s127, 2)', () => {
+  it('STORY-127 the answers go out under the report they were given for, also when another one is opened while the token is fetched', async () => {
+    let giveToken: (t: string) => void = () => {}; let slow = false; const sent: [string, string[]][] = [];
+    const store = createCheckAll({
+      api: { ofReport: async () => ({ ok: true, values: [val('v1')] }), answerMany: async (_t, doc, a) => { sent.push([doc, a.map((x) => x.id)]); return a.map((x) => ({ id: x.id, ok: true as const, version: 2 })); } },
+      token: () => (slow ? new Promise((r) => { giveToken = r; }) : Promise.resolve('t')),
+    });
+    await store.open('d1'); store.tick(['v1'], true);
+    slow = true; const saving = store.save(); const give = giveToken;
+    slow = false; await store.open('d2');
+    give('t'); await saving;
+    expect(sent).toEqual([['d1', ['v1']]]);
+    expect([store.state().status, store.state().ticked.size]).toEqual(['ready', 0]);
+  });
+});
+
 describe('STORY-127 the button under a group of clearly read rows', () => {
   const ids = ['v1', 'v2', 'v3'];
   const at = (o: Partial<Parameters<typeof groupButton>[1]> = {}) => groupButton(ids, { ticked: new Set(), forms: new Map(), gone: new Set(), picture: () => 'ready', seen: () => true, ...o });
@@ -165,12 +181,18 @@ describe('STORY-127 a row is cut from the page, never redrawn', () => {
     const missed = page(600, 300, [[50, 70, 150, 14], [400, 70, 30, 14], ...row]);
     expect(lineAbove(missed, stripOf(missed, box)!, 0)).toBeNull();
   });
-  it('STORY-127 letters are never smaller than asked: whole, then in pieces, then small with a way to the page', () => {
+  it('STORY-127 letters are never smaller than asked: whole, then in pieces, then as large as fits, which is too small', () => {
     const cut = { w: 1000, letter: 30, pieces: [{ x: 0, w: 400 }, { x: 600, w: 100 }] };
-    expect(fitStrip(cut, 600, 12, 15)).toEqual({ k: 'whole', scale: 0.5 });
-    expect(fitStrip(cut, 300, 12, 15)).toEqual({ k: 'pieces', scale: 0.5 });
-    expect(fitStrip(cut, 100, 12, 15)).toEqual({ k: 'small', scale: 0.1 });
-    expect(fitStrip({ ...cut, pieces: [{ x: 0, w: 400 }] }, 300, 12, 15)).toEqual({ k: 'pieces', scale: 0.5 }); // only a name was printed
+    expect(fitStrip(cut, 600, 12, 15)).toEqual({ k: 'whole', scale: 0.5, letter: 15 });
+    expect(fitStrip(cut, 300, 12, 15)).toEqual({ k: 'pieces', scale: 0.5, letter: 15 });
+    expect(fitStrip(cut, 100, 12, 15)).toEqual({ k: 'small', scale: 0.4, letter: 7.5 }); // the name as large as it fits, the number as large as asked
+    expect(fitStrip({ ...cut, pieces: [{ x: 0, w: 400 }] }, 300, 12, 15)).toEqual({ k: 'pieces', scale: 0.5, letter: 15 }); // only a name was printed
+  });
+  it('STORY-127 side by side the letters get a little smaller, never under the least, to keep the row on one line', () => {
+    const cut = { w: 1000, letter: 30, pieces: [{ x: 0, w: 400 }, { x: 600, w: 100 }] };
+    expect(fitStrip(cut, 251, 12, 15, 12)).toEqual({ k: 'pieces', scale: 0.476, letter: 14.28 });
+    expect(fitStrip(cut, 300, 12, 15, 12)).toEqual({ k: 'pieces', scale: 0.5, letter: 15 });
+    expect(fitStrip(cut, 210, 12, 15, 12)).toEqual({ k: 'pieces', scale: 0.5, letter: 15 }); // one line would be too small: two lines
   });
   it('STORY-127 a press finds the line of type under it, and nothing on white paper', () => {
     const at = lineAt(sheet, 0.5, 107 / 300)!;

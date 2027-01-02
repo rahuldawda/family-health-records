@@ -13,7 +13,7 @@ const val = (id: string, o: Partial<ReviewValue> = {}): ReviewValue => ({
   id, documentId: 'd1', profileId: 'p1', pageNo: 1, bbox: [0.1, Number(id.slice(1)) / 100, 0.8, 0.02], rawText: 'HAEMOGLOBIN 13.8 g/dL 13 - 17', markerCode: 'HGB', printedName: 'HAEMOGLOBIN', printedHeading: null, waitReason: 'not_digital', version: 1,
   valueOriginal: '13.8', unitOriginal: 'g/dL', valueNormalised: 13.8, unitNormalised: 'g/dL', refRangeText: '13 - 17', refLow: 13, refHigh: 17, flag: null, origin: 'parser', status: 'pending', ...o,
 });
-const own = (id: string): ReviewValue => val(id, { markerCode: null, printedName: 'MAGNESIUM', valueOriginal: '2.1', unitOriginal: 'mg/dL', refRangeText: '1.6 - 2.6', refLow: 1.6, refHigh: 2.6, waitReason: 'name_unknown' });
+const own = (id: string): ReviewValue => val(id, { markerCode: null, printedName: 'MAGNESIUM', valueOriginal: '2.1', unitOriginal: 'mg/dL', refRangeText: '1.6 - 2.6', refLow: 1.6, refHigh: 2.6, waitReason: 'name_unknown', printedSample: 'none' });
 const VALUES = [val('v1'), val('v2'), val('v3', { flag: 'H' }), val('v4', { markerCode: 'LDL_C', waitReason: 'lookalike' }), val('v5', { valueOriginal: '<150', waitReason: 'inequality' }), val('v6', { valueOriginal: null, waitReason: 'value_unreadable' }), own('v7')];
 const state = (o: Partial<CheckAllState> = {}, values = VALUES): CheckAllState => ({ status: 'ready', values, rows: rowsOfReport(values), forms: new Map(), ticked: new Set(), gone: new Set(), left: values.length, saving: 0, note: null, noteSeq: 0, ...o });
 const nothing = (): void => {};
@@ -74,6 +74,8 @@ describe('STORY-127 what a new test may also need', () => {
   it('STORY-127 the sample is asked for only when the paper leaves it open, and no longer once the name says it', () => {
     expect(said(html({ printedSample: 'unclear' }), 'check-sample-v7')).toContain('Blood or urine? If your paper says, add it to the name.');
     for (const printedSample of ['blood', 'urine', 'none']) expect(byId(html({ printedSample }), 'check-sample-v7')).toBeNull();
+    // the button beside the question says where the word is added
+    expect([said(html({ printedSample: 'unclear' }), 'check-fix-v7'), said(html({ printedSample: 'blood' }), 'check-fix-v7')]).toEqual(['Fix', 'Choose test']);
     const named: RowForm = { kind: 'own', fields: { name: 'Magnesium, urine', value: '2.1', unit: 'mg/dL', range: '1.6 - 2.6' } };
     expect(byId(html({ printedSample: 'unclear' }, new Map([['v7', named]])), 'check-sample-v7')).toBeNull();
   });

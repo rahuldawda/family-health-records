@@ -98,7 +98,7 @@ Your invite is a link in a message. It works once, and only for 7 days.
 12. Answer the questions about you.
 13. Choose how you want the app to look.
 
-    "Calm (simple, large)" has large writing and three big buttons. You can change it later in Settings.
+    "Calm" has large writing and three big buttons. You can change it later in Settings.
 
     On an Android phone, look in the new app. Does it show "Continue with Google"? Then do the three steps below. If not, you are done.
 
