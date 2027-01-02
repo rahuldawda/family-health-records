@@ -175,7 +175,7 @@ test('STORY-133 AC31 the date of a value leads to the page of its report with th
   await T(page, 'report-page-back').click(); await expect(T(page, 'see-on-report')).toHaveCount(0); await expect(see).toBeFocused();
   await page.setViewportSize(PHONE);
   await rows(page).first().click();
-  const newest = T(page, 'trend-latest-see'); await expect(newest).toHaveCSS('text-decoration-line', 'none'); await expect(newest.locator('svg')).toBeVisible();
+  const newest = T(page, 'trend-latest-see'); await page.mouse.move(0, 0); await expect(newest).toHaveCSS('text-decoration-line', 'none'); await expect(newest.locator('svg')).toBeVisible();
   await newest.hover(); await expect(newest).toHaveCSS('text-decoration-line', 'underline');
   await newest.click();
   await expect(T(page, 'see-on-report')).toBeVisible();
@@ -401,7 +401,7 @@ test('STORY-133 AC17 a person who may not correct has no "Correct" on the page t
 });
 
 for (const who of ['owner', 'viewer'] as const) {
-  test(`STORY-133 AC23with no report at all Home, Reports and Trends say so, on a laptop and on a phone: ${who === 'owner' ? 'one "Add a report" stands under the words' : 'a viewer has no button'}`, async ({ page }) => {
+  test(`STORY-133 AC23 with no report at all Home, Reports and Trends say so, on a laptop and on a phone: ${who === 'owner' ? 'one "Add a report" stands under the words' : 'a viewer has no button'}`, async ({ page }) => {
     await db().exec(`delete from public.lab_values; delete from public.documents;`);
     await open(page, LAPTOP, 'standard', who);
     for (const size of [LAPTOP, PHONE]) for (const path of ['/', '/reports', '/trends']) {
