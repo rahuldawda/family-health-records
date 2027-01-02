@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, type ReactNode } from 'react';
 import { AccessibilityInfo, findNodeHandle, Pressable, useWindowDimensions, View, type ViewStyle } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { cardForRow, chartNotes, dayMonthYear, grouped, isSigned, keepSign, lookChart, pointSentence, resultsOf, seriesName, signedSentence, unitWords, unreadWords, type ChartRow, type PointInfo, type Result, type Series } from '@fhr/core';
+import { cardForRow, chartNotes, dayMonthYear, grouped, isSigned, keepSign, lookChart, pointSentence, resultsOf, seriesName, signedSentence, unitWords, unreadWords, type ChartRow, type LookChartPoint, type PointInfo, type Result, type Series } from '@fhr/core';
 import { size, space, typeLook } from '@fhr/ui';
 import { Body, useColors, useScale } from '../kit.tsx';
 import { rangeWords, useStacked, useSide } from '../look.ts';
@@ -18,7 +18,8 @@ import { usePointWords } from './words.ts';
 
 export interface LookTestProps {
   series: Series; info: ReadonlyMap<string, PointInfo>; rows: ReadonlyMap<string, ChartRow>;
-  onOpen: (id: string) => void;
+  /** One result, or all the results of a day that was pressed in the chart (STORY-026 AC-4). */
+  onOpen: (...ids: string[]) => void;
   /** To the page of the report a result was read from, its row framed. */
   onSee?: (id: string, node: unknown) => void;
   /** Under the list: "Add a test". */
@@ -49,6 +50,10 @@ export function LookTest(p: LookTestProps) {
   const width = windowWidth - 2 * side;
   const chart = s.points.length > 0 ? lookChart(s.points, { width, height: Math.round(220 + 2 * text), text }) : null;
   const notes = chartNotes([s]);
+  // one button for a day: results of the same day stand on one line, so a button for each would cover the others (STORY-026 AC-4). A day with one result is drawn last, over a tall one beside it.
+  const days = new Map<string, LookChartPoint[]>();
+  for (const q of chart?.points ?? []) days.set(q.point.date, [...(days.get(q.point.date) ?? []), q]);
+  const presses = [...days.entries()].sort((a, b) => b[1].length - a[1].length);
   const nodes = useRef(new Map<string, unknown>());
   const keep = useCallback((id: string) => (node: unknown) => { if (node) nodes.current.set(id, node); else nodes.current.delete(id); }, []);
   const { returnFocus } = p;
@@ -92,9 +97,16 @@ export function LookTest(p: LookTestProps) {
       {chart ? (
         <View style={{ height: chart.height, marginTop: space[6], marginBottom: space[5] }}>
           <LookChartView chart={chart} text={text} />
-          {chart.points.map((q) => (
-            <Pressable key={q.id} testID={`trend-point-${q.id}`} accessibilityRole="button" accessibilityLabel={sentence(q.point)} onPress={() => p.onOpen(q.id)} style={{ position: 'absolute', left: q.x - hit / 2, top: q.y - hit / 2, width: hit, height: hit }} />
-          ))}
+          {presses.map(([date, qs]) => {
+            const ys = qs.map((q) => q.y);
+            const one = qs.length === 1;
+            return (
+              <Pressable
+                key={date} testID={one ? `trend-point-${qs[0]!.id}` : `trend-stack-1-${date}`} accessibilityRole="button" accessibilityLabel={qs.map((q) => sentence(q.point)).join('. ')} onPress={() => p.onOpen(...qs.map((q) => q.id))}
+                style={{ position: 'absolute', left: qs[0]!.x - hit / 2, top: Math.min(...ys) - hit / 2, width: hit, height: Math.max(...ys) - Math.min(...ys) + hit }}
+              />
+            );
+          })}
         </View>
       ) : <Body testID="trend-nochart-1">{t('trends.notDrawn.all')}</Body>}
       {notes.notDrawn ? <Body testID="trend-notdrawn-1" muted>{t('trends.table.notDrawn')}</Body> : null}

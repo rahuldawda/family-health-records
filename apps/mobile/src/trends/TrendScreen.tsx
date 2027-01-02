@@ -169,7 +169,7 @@ function TrendCharts(p: TrendScreenProps & { title: string; /** `fresh` is every
   const waitingFor = (n: number) => (p.waiting && p.waiting.count > 0 ? <Body testID={`trend-waiting-${n}`} live>{t('trends.chart.waitingMore', { count: p.waiting.count })}</Body> : null);
   return (
     <>
-      {one ? <><LookTest series={one} info={infoById} rows={byId} returnFocus={p.returnFocus} onSee={see} onOpen={(id) => { setDetails({ ids: [id], n: 1 }); wantDocs([id]); }} actions={drawn === 0 ? addButton : undefined} />{waitingFor(1)}</> : null}
+      {one ? <><LookTest series={one} info={infoById} rows={byId} returnFocus={p.returnFocus} onSee={see} onOpen={(...ids) => { setDetails({ ids, n: 1 }); wantDocs(ids); }} actions={drawn === 0 ? addButton : undefined} />{waitingFor(1)}</> : null}
       {latest && !one ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space[2], marginBottom: space[2] }}>
           <View testID="trend-latest" accessible accessibilityLabel={isSigned(latest.latest) ? spokenSigned(latest.latestText, words, unitWords(latest.unit)) : `${latest.latestText} ${unitWords(latest.unit)}`} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', gap: space[2] }}>
