@@ -12,6 +12,7 @@ html:not([data-ui-mode='calm']) { font-variant-numeric: tabular-nums lining-nums
 .look-note, .look-unit, .look-date, .look-out__range, .look-sub, .look-disclaimer { font-size: var(--look-quiet-size); line-height: var(--look-quiet-line); }
 .look-note, .look-unit, .look-sub, .look-disclaimer, .look-panel__unit { color: var(--color-ink3); }
 .look-note { white-space: nowrap; }
+p.look-note { max-width: var(--max-line-length); }
 .look-note--ink2, .look-date, .look-out__range { color: var(--color-ink2); }
 .look-hero { font: var(--look-hero-weight) var(--look-hero-size)/var(--look-hero-line) var(--look-hero-family); letter-spacing: -0.01em; }
 .look-heading { display: flex; align-items: center; gap: var(--space-1); min-height: 1.5rem; margin: 0 0 var(--space-2); font-size: var(--look-strong-size); line-height: var(--look-strong-line); font-weight: var(--look-strong-weight); }
@@ -144,7 +145,8 @@ a.look-panel__name:hover { text-decoration: underline; text-underline-offset: 3p
 .look-top__title { max-width: 100%; }
 @media (max-width: 74.99rem) { .look-top, .look-page { padding-inline-end: var(--space-6); } }
 /* a long name takes two lines of the title; the buttons stay beside it */
-@media (min-width: 60.01rem) { .look-top--home { flex-wrap: nowrap; } .look-top--home > :not(.look-top__title, .look-top__note, .look-date, .look-top__space) { flex: none; } }
+/* a long name takes a second line before the buttons do; with large text the buttons go under it */
+@media (min-width: 60.01rem) { .look-top--home > .look-top__title { flex: 100 1 12rem; max-width: max-content; } .look-top--home > :not(.look-top__title, .look-top__note, .look-date, .look-top__space) { flex: none; } }
 /* the line with the name is full: what can be done stands under it */
 @media (max-width: 60rem) { .look-top--home .look-top__space { flex-basis: 100%; } .look-top--home .look-top__space + :is(.look-button--text, [data-testid='review-card']) { margin-inline-start: calc(-1 * var(--space-3)); } }
 @media (max-width: 47.99rem) { .look-top { padding: var(--space-2) var(--space-5) 0; } .look-page { padding-inline: var(--space-5); } .look-top > .look-button--text:last-child { margin-inline-end: calc(-1 * var(--space-3)); } }
@@ -461,8 +463,9 @@ html:not([data-ui-mode='calm']) .page-head > .btn-back--words + h1 { flex-basis:
 html:not([data-ui-mode='calm']) .page-head > .look-button--text:last-child { margin-inline-end: calc(-1 * var(--space-3)); } /* its words end on the page's edge */
 @media (pointer: coarse) { html:not([data-ui-mode='calm']) .page-head > .btn-back:not(.btn-back--words) { width: 48px; min-height: 48px; margin-block: -4px; margin-inline-end: -8px; } }
 /* One line that says or opens something: `row` and `person-row` in Standard are drawn as `look-line-row` below. The words start at the page's edge and the arrow's point ends at it; the line itself reaches 12 further on both sides. */
+html:not([data-ui-mode='calm']) .rows, html[data-phone] :is(.page > a.row, .check-row, .radio-row) { max-width: calc(100% + 2 * var(--space-3)); } /* the whole line reaches 12 further */
 html:not([data-ui-mode='calm']) .rows { margin: var(--space-2) calc(-1 * var(--space-3)); padding: 0; border: 0; border-radius: 0; background: none; }
-html[data-compact] .rows:not(.trends-rows), html[data-compact] .page a.row { max-width: calc(var(--max-line-length) + 2 * var(--space-3)); }
+html[data-compact] .rows:not(.trends-rows), html[data-compact] .page > a.row { max-width: calc(var(--max-line-length) + 2 * var(--space-3)); }
 html:not([data-ui-mode='calm']) :is(.row, .person-row) { box-sizing: border-box; display: flex; align-items: center; gap: var(--space-3); min-height: 3rem; padding: var(--space-2) var(--space-3); border: 0; border-radius: var(--radius-control); background: none; color: var(--color-ink); text-decoration: none; }
 html:not([data-ui-mode='calm']) .rows :is(li, button).person-row:is(li, button) { padding-inline: var(--space-3); } /* the arrow has a place of its own here */
 html:not([data-ui-mode='calm']) .page > a.row { margin-inline: calc(-1 * var(--space-3)); } /* a line that stands alone */

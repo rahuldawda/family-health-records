@@ -151,4 +151,8 @@ html[data-phone] .page-head > .btn-back--words { min-height: 48px; }
 html[data-phone] .rows .person-row { min-height: 3.5rem; }
 html[data-phone] .activity-rows > .person-row { grid-template-columns: minmax(0, 1fr) 1rem; }
 html[data-phone] .activity-rows > .person-row > .activity-date { grid-area: 2 / 1; text-align: start; }
+/* the link is 48 high: the line of its date belongs to it */
+html[data-phone] .activity-rows > .person-row:has(> a) { padding-block: 5px; }
+html[data-phone] .activity-link { box-sizing: border-box; grid-row: 1 / span 2; min-height: 48px; padding-block: 3px calc(3px + 2px + var(--look-body-line)); }
+html[data-phone] .activity-link + .activity-date { align-self: end; margin-block-end: 3px; pointer-events: none; }
 html[data-phone] .activity-rows > .person-row > .row-chevron { grid-area: 1 / 2 / span 2; }

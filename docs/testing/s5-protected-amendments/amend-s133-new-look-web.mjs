@@ -26,6 +26,7 @@
 //      "Done" is words beside it. The old sentences, the outlined button and its kept room are asserted in Calm, unchanged. "25 values in Trends, unverified." is the new sentence of both looks.
 //  20. Leaving the check of a report with ticks: "1 ticked value is not saved." says what is lost (the same decision).
 //  21. Line 2 of a chart is green instead of brown, which was nearly the colour of High (design audit A3). Contrast and distance are checked as before.
+//  22. Every button on a laptop is 40 high, "Add a report" too (it was 36): one height for both apps, components.md section 13.
 //
 //   node docs/testing/s5-protected-amendments/amend-s133-new-look-web.mjs --check [--root <dir>]
 //   node docs/testing/s5-protected-amendments/amend-s133-new-look-web.mjs [--root <dir>]
@@ -641,6 +642,12 @@ test('STORY-107 AC8 TR-2: the latest value`, 1],
   ['e2e/web/STORY-120-person-room.spec.ts', [
     ["    expect((await button.boundingBox())!.height).toBe(room.height);\n", "    if (look === 'calm') expect((await button.boundingBox())!.height).toBe(room.height); // in Standard the name is the title, and a long one takes a second line; the card beside it stays\n", 1],
   ]],
+  // ---- The shared parts (feat/look-shared): PageTop, Notice, line row, Button, SectionHeading. Point 22 above. ----
+  ['e2e/web/STORY-128-laptop-sizes.spec.ts', [
+    ['[data-testid=add-report]\')).toBe(36);', '[data-testid=add-report]\')).toBe(40);', 1],
+    ['buttons 36 and 40', 'buttons 40', 1],
+  ]],
+  // ---- end of the shared parts ----
 ];
 
 const out = [];
