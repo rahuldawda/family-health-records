@@ -27,7 +27,7 @@ const testBoxShown = (): boolean => process.env.EXPO_PUBLIC_E2E_STANDIN === '1' 
  * Signed-in Home in Standard (STORY-120, STORY-132; docs/design/look/components.md section 9): the person's name with what is behind it, and the emergency card beside it, before everything that waits for an answer;
  * then the results, drawn together. "Add a report" is in the bottom bar.
  */
-export function HomeScreen({ onOpenEmergency, choice, online = true, footer, token, family, onOpenSettings, onOpenActivity }: { onOpenEmergency?: () => void; choice?: PersonChoiceController; online?: boolean; footer?: ReactNode; token?: () => Promise<string | null>; family?: FamilyApi; /** Behind the name. */ onOpenSettings?: () => void; onOpenActivity?: () => void; /** "Sign out" is in Settings. */ onSignOut?: () => void }) {
+export function HomeScreen({ onOpenEmergency, choice, online = true, footer, instead, token, family, onOpenSettings, onOpenActivity }: { onOpenEmergency?: () => void; choice?: PersonChoiceController; online?: boolean; footer?: ReactNode; /** What stands where the results would be (a start without a connection). */ instead?: ReactNode; token?: () => Promise<string | null>; family?: FamilyApi; /** Behind the name. */ onOpenSettings?: () => void; onOpenActivity?: () => void; /** "Sign out" is in Settings. */ onSignOut?: () => void }) {
   const { t } = useTranslation();
   const pc = useOptionalPersonChoice(choice);
   const c = useColors();
@@ -61,6 +61,7 @@ export function HomeScreen({ onOpenEmergency, choice, online = true, footer, tok
       {/* what is said about the person choice stands below the emergency card, never above it (NAVIGATION rule 11) */}
       {choice ? <PersonBar choice={choice} tab="home" online={online} part="notices" /> : null}
       {choice && pc?.status === 'error' ? <PersonLoadState choice={choice} online={online} /> : null}
+      {instead}
       <HomeResults choice={choice} hasCard={!!(choice && token)}>
         {(onCounts) => (
           <>

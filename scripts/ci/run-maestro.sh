@@ -907,6 +907,17 @@ assert_no_http_cache() {
   fi
   echo "ok: no http-cache or Fresco image cache files ${when} (probe listed)"
 }
+# STORY-028 (contract S5-B8): a start without a connection, in Standard and then in Calm. The seed has no Calm form, so the account gets its look here, as seed-trends-calm does.
+s028_offline_start() {
+  local look rc=0
+  for look in standard calm; do
+    seed_b seed-emergency-offline
+    if [ "${look}" = calm ]; then psql "${SUPABASE_DB_URL}" -q -c "update public.accounts set ui_mode = 'calm', ui_mode_chosen_at = now()" || return 1; fi
+    run_flow "STORY-028-offline-start" -e "WHO=sister" -e "NAME=Sita Sister" -e "MANAGED_ID=${MANAGED_ID}" -e "LOOK=${look}" || rc=1
+    adb shell cmd connectivity airplane-mode disable > /dev/null 2>&1 || true # the flow does it itself, if it gets that far
+  done
+  return "${rc}"
+}
 s5b3_checks() {
   local failed="" step
   if [ ! -d apps/mobile/src/emergency ] || [ ! -f e2e/mobile/STORY-051-emergency-card-offline.yaml ]; then
@@ -935,6 +946,8 @@ s5b3_checks() {
   sh e2e/mobile/STORY-051-device-checks.sh damaged || failed="${failed} device-damaged"
   run_flow "STORY-051-damaged-store" || failed="${failed} damaged-store-flow"
   adb shell cmd connectivity airplane-mode disable > /dev/null 2>&1 || true
+  # 1b. the app starts without a connection: what Home says, and that it loads when the connection is back
+  s028_offline_start || failed="${failed} offline-start"
   # 2. the single-card rule
   seed_b seed-emergency-alone
   run_flow "STORY-051-emergency-card-single" -e "WHO=owner" || failed="${failed} single-flow"
@@ -1625,7 +1638,7 @@ group_design() {
   fi
   bash scripts/ci/timing.sh mark "design screenshots"
 }
-. scripts/ci/measure.sh # THROWAWAY
+group_offline_start() { local -x FLOW_TIMEOUT=240; s028_offline_start; } # THROWAWAY: the new flow alone
 group_boot_pseudo() { echo "boot_pseudo is an emulator boot of its own (run-maestro.sh pseudo): ci.yml starts it, nothing to do in this one"; }
 group_boot_engines() { echo "boot_engines is an emulator boot of its own (run-engines-selftest.sh): ci.yml starts it, nothing to do in this one"; }
 

@@ -9,8 +9,9 @@ const h = vi.hoisted(() => {
   const stubs = (...names: string[]) => Object.fromEntries(names.map((n) => [n, Object.defineProperty(() => null, 'name', { value: n })]));
   const auth = { event: null as null | ((e: string) => void) };
   /** The group the server names, and its answer to that question, which a test may hold back. */
-  const server = { group: 'g1', held: null as null | Promise<void>, deletion: 'none' };
-  const net = { online: true };
+  const server = { group: 'g1', held: null as null | Promise<void>, deletion: 'none', asked: 0, look: 'standard' };
+  /** `heard`: what the phone's own events have told the app, which can be late. */
+  const net = { online: true, heard: null as null | boolean };
   return { ME, rt, stubs, auth, server, net };
 });
 
@@ -45,7 +46,7 @@ vi.mock('react-native', () => ({ View: 'View', Linking: { openURL: async () => {
 vi.mock('react-i18next', () => { const t = (k: string) => k; return { useTranslation: () => ({ t }) }; });
 vi.mock('expo-constants', () => ({ default: { expoConfig: {} } }));
 vi.mock('expo-linking', () => ({ addEventListener: () => ({ remove() {} }), getInitialURL: async () => null, getLinkingURL: () => null }));
-vi.mock('../src/useOnline.ts', () => ({ useOnline: () => h.net.online }));
+vi.mock('../src/useOnline.ts', () => ({ useOnline: () => h.net.heard ?? h.net.online }));
 vi.mock('../src/online.ts', () => ({ phoneOnline: async () => h.net.online }));
 vi.mock('../src/engine-temps.ts', () => ({ sweepEngineTemps: () => {}, sweepSettledWithin: async () => {} }));
 vi.mock('../modules/fhr-http-cache/index.ts', () => ({ purgeHttpCache: () => {} }));
@@ -65,7 +66,7 @@ vi.mock('../src/services.ts', () => {
       },
     },
     familyApi: {
-      deletionStatus: async () => (h.net.online ? { state: h.server.deletion } : null),
+      deletionStatus: async () => { h.server.asked++; return (h.net.online ? { state: h.server.deletion } : null); },
       getAboutYou: async () => ({ ok: true, about: { confirmed: true, fullName: '', dateOfBirth: null } }),
       loadGroupState: async () => { const group = h.server.group; await h.server.held; return { ok: true, state: { groupId: group, approvedLeaves: [] } }; },
       loadFamilyRows: async () => ({ ok: false }), readPersonChoice: nothing, readUiMode: nothing, offlineEmergencyCards: async () => ({ ok: false }),
@@ -73,7 +74,7 @@ vi.mock('../src/services.ts', () => {
     deviceAuth: () => ({ screenLockState: async () => 'secure', authenticate: async () => 'success' }),
     lockPreference: { load: async () => false, save: async () => {} },
     groupStore: { load: async () => ({ accountId: h.ME, groupId: 'g1', since: '2026-01-01T00:00:00Z' }), save: async () => {}, clear: async () => {} },
-    offlineLocal: { load: async () => ({ look: 'standard', ownProfileId: 'own' }), save: async () => {}, clear: async () => {} },
+    offlineLocal: { load: async () => ({ look: h.server.look, ownProfileId: 'own' }), save: async () => {}, clear: async () => {} },
     ackLocal: { clear: async () => {} },
     disclaimerAck: { due: async () => false, flush: async () => {}, check: nothing, acknowledge: async () => 'done' },
     offlineRuntime: Promise.resolve({ store: { ids: async () => [], sync: async () => {} }, session: { generation: () => 1, start: async () => 'ready', profileLeft: async () => {}, end: async (_reason: string, next: () => void) => { next(); } } }),
@@ -98,6 +99,7 @@ vi.mock('../src/upload/UploadNotes.tsx', () => h.stubs('DroppedNote'));
 vi.mock('../src/FamilyFlow.tsx', () => h.stubs('FamilyFlow'));
 vi.mock('../src/GateScreens.tsx', () => h.stubs('GateWaiting'));
 vi.mock('../src/HomeScreen.tsx', () => h.stubs('HomeScreen'));
+vi.mock('../src/offline/OfflineStart.tsx', () => ({ OfflineStart: h.stubs('HomeScreen').HomeScreen })); // Home of a start without a connection
 vi.mock('../src/InviteOnlyScreen.tsx', () => h.stubs('InviteOnlyScreen'));
 vi.mock('../src/InviteScreens.tsx', () => h.stubs('InviteProblemScreen', 'InviteScreen', 'UseInviteScreen'));
 vi.mock('../src/LockScreen.tsx', () => h.stubs('LockScreen'));
@@ -142,7 +144,7 @@ const signInStatus = () => find('SignInScreen')?.props.status;
 const pressOk = async () => { (find('RemovedScreen')!.props.onOk as () => void)(); await settle(); };
 const start = async () => { draw(); await settle(); };
 
-beforeEach(() => { Object.assign(h.rt, { cells: [], at: 0, dirty: false, effects: [] }); h.auth.event = null; h.server.group = 'g1'; h.server.held = null; h.server.deletion = 'none'; h.net.online = true; });
+beforeEach(() => { Object.assign(h.rt, { cells: [], at: 0, dirty: false, effects: [] }); h.auth.event = null; h.server.group = 'g1'; h.server.held = null; h.server.deletion = 'none'; h.net.online = true; h.net.heard = null; h.server.asked = 0; h.server.look = 'standard'; });
 
 describe('STORY-069 AC2 the screen of a removed member', () => {
   it('STORY-069 AC2 the removal answer comes first: SI-6 stays when the sign-out it causes is heard, and OK leads to sign-in with no words', async () => {
@@ -198,5 +200,28 @@ describe('STORY-069 AC2 the screen of a removed member', () => {
     h.auth.event!('SIGNED_OUT'); await settle();
     expect(find('RemovedScreen')).toBeUndefined();
     expect(signInStatus()).toBe('signed_out');
+  });
+});
+
+describe('STORY-051 STORY-080 a start without a connection: "Try again" makes the checks of a start, and nothing else opens the app', () => {
+  const retry = async () => { (find('HomeScreen')!.props.onRetry as () => void)(); await settle(); };
+  /** The Home of a signed-in person is given the person choice; the one of a start without a connection is not. */
+  const savedCopy = () => find('HomeScreen') !== undefined && find('HomeScreen')!.props.choice === undefined;
+  it.each(['standard', 'calm'])('STORY-051 STORY-080 Home is drawn in the look kept on the phone: %s', async (look) => {
+    h.server.look = look; h.net.online = false; await start();
+    expect(savedCopy()).toBe(true); expect(find('HomeScreen')!.props).toMatchObject({ look, online: false }); expect(find('LookSizes')!.props.calm).toBe(look === 'calm');
+  });
+  it('STORY-051 STORY-080 still no connection: the page stays and nothing is asked', async () => {
+    h.net.online = false; await start(); h.server.asked = 0;
+    await retry(); await retry();
+    expect(savedCopy()).toBe(true); expect(h.server.asked).toBe(0);
+  });
+  it('STORY-051 STORY-080 the phone is connected and the app has not heard of it yet: the checks run and Home opens', async () => {
+    h.net.online = false; await start(); h.net.online = true; h.net.heard = false; h.server.asked = 0;
+    await retry(); expect(h.server.asked).toBeGreaterThan(0); expect(savedCopy()).toBe(false); expect(find('HomeScreen')!.props.choice).toBeDefined();
+  });
+  it('STORY-051 STORY-080 a deletion is under way: "Try again" signs out as the return of the connection does, and no family opens', async () => {
+    h.net.online = false; await start(); h.net.online = true; h.net.heard = false; h.server.deletion = 'cancellable';
+    await retry(); expect(find('HomeScreen')).toBeUndefined(); expect(find('SignInScreen')).toBeDefined();
   });
 });
