@@ -12,7 +12,8 @@ import { BackButton, Body, Button, Title, useColors } from '../kit.tsx';
 import { useLook, useSide } from '../look.ts';
 import { chartApi, documentApi } from './chart-api.ts';
 import { mayAnswer, openValuesToCheck, useReviewAccess } from '../review/access.ts';
-import { useCorrectedIds, useTypedIds } from '../corrections/useCorrected.ts';
+import { useCorrectedIds } from '../corrections/useCorrected.ts';
+import { useTypedIds } from '../corrections/useTyped.ts';
 import { TestList, TrendsTab, type TrendsAddReport, type WaitingInfo } from './TrendsTab.tsx';
 import { TrendScreen, type TrendPlan } from './TrendScreen.tsx';
 import { SeeOnReport } from '../reports/SeeOnReport.tsx';
@@ -162,7 +163,7 @@ export function TrendsPage(p: TrendsPageProps) {
       <>
       <TrendScreen
         key={nav.plan.kind === 'test' ? nav.plan.code : nav.plan.key} plan={nav.plan} series={data.series} rows={data.rows} personId={data.personId} person={person} calm={calm}
-        online={p.online} onBack={back} onSee={onSee} reread={data.reread} onReread={() => void store.refresh()} typed={typed.ids}
+        online={p.online} onBack={back} onSee={onSee} reread={data.reread} onReread={() => void store.refresh()} typed={typed}
         correct={{ may: role !== 'loading' && role !== null && mayAnswer(data.personId) && refusedFor !== data.personId, corrected: corrected.ids, reload: corrected.load, token: getToken, personName: me?.name ?? '', onSaved: (valueId) => { void store.refresh().then(() => corrected.saved(valueId)); }, onRefused: () => setRefusedFor(data.personId) }}
         read={async (markers) => { const tk = await getToken(); return tk ? chartApi.chartValues(tk, data.personId, markers) : { ok: false as const, status: 401, code: 'forbidden' as const, messageKey: 'chart.forbidden' }; }} loadDocs={async (ids) => { const tk = await getToken(); const r = tk ? await documentApi.documentInfo(tk, ids) : null; return r && r.ok ? r.docs : []; }}
         onOpenOwn={(code) => { scroll.opened(); setStack((s) => [...s.slice(0, -1), { k: 'trend', plan: { kind: 'test', code }, from: nav.from }]); }}

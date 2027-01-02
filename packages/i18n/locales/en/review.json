@@ -104,8 +104,6 @@
       "save": "Save"
     },
     "unread": {
-      "title": "Unreadable row",
-      "line": "We could not read this row. You can type it in.",
       "test": "Test name",
       "save": "Save value",
       "skip": "Skip",
