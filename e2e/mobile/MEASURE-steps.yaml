@@ -296,3 +296,51 @@ name: MEASURE one step
           visible:
             id: ec-form
           timeout: 15000
+- runFlow:
+    when:
+      true: ${STEP == 'card-list'}
+    commands:
+      - runFlow:
+          file: subflows/find-on-home.yaml
+          env:
+            ID: home-emergency
+      - tapOn:
+          id: home-emergency
+      - extendedWaitUntil:
+          visible:
+            id: ec-whose
+          timeout: 15000
+- runFlow:
+    when:
+      true: ${STEP == 'restart'}
+    commands:
+      - stopApp
+      - launchApp
+      - extendedWaitUntil:
+          visible:
+            id: offline-banner
+          timeout: 40000
+      - waitForAnimationToEnd
+- runFlow:
+    when:
+      true: ${STEP == 'review'}
+    commands:
+      - runFlow:
+          file: subflows/open-review.yaml
+          env:
+            FILE: ${FILE}
+            PERSON_ID: ${PERSON_ID}
+- runFlow:
+    when:
+      true: ${STEP == 'saved'}
+    commands:
+      - runFlow:
+          file: subflows/scroll-to.yaml
+          env:
+            ID: upload-save
+      - tapOn:
+          id: upload-save
+      - extendedWaitUntil:
+          visible:
+            id: upload-saved
+          timeout: 60000

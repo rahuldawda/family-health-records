@@ -64,6 +64,40 @@ measure_case() { # $1 name, $2 width, $3 height, $4 font scale, $5 standard or c
   [ "${SHORT}" = 1 ] || measure_trends "${calm}"
   measure_card "${LOOK}"
 }
+measure_size() { # sets the phone of a case: $1 name, $2 width, $3 height, $4 font scale, $5 standard or calm
+  CASE="$1" WIDTH="$2" HEIGHT="$3" LOOK="$5" SHORT=0
+  echo "=== ${CASE}: ${WIDTH}x${HEIGHT}, font ${4}, ${LOOK}"
+  adb shell wm density 160; adb shell wm size "${WIDTH}x${HEIGHT}"; adb shell settings put system font_scale "$4"; sleep 3
+}
+measure_more_case() { # what the first list left out: the list of cards, Reports with several years, Home that starts without a connection, "Check before saving" and "Saved"
+  local CASE WIDTH HEIGHT LOOK SHORT calm=""
+  measure_size "$@"
+  [ "${LOOK}" = calm ] && calm="calm"
+  seed_b "seed-emergency-${LOOK}"
+  local a=(-e "WHO=brother")
+  measure_step signin "${a[@]}" && measure_step home "${a[@]}" && measure_screen card-list card-list "${a[@]}"
+  if [ -z "${calm}" ]; then
+    seed_b seed-reports
+    a=(-e "WHO=owner" -e "DOC_ID=${REPORT_NEW:-}")
+    measure_step signin "${a[@]}" && measure_step home "${a[@]}" && measure_screen reports-years reports "${a[@]}"
+  fi
+  seed_b "seed-trends${calm:+-calm}"
+  a=(-e "WHO=owner")
+  if measure_step signin "${a[@]}" && measure_step home "${a[@]}"; then
+    adb shell cmd connectivity airplane-mode enable
+    measure_screen home-offline restart "${a[@]}"
+    adb shell cmd connectivity airplane-mode disable; sleep 8
+  fi
+  stop_app
+  eval "$(node e2e/support/seed-duplicates.ts seed-duplicates ${calm} | sed 's/^/export /')"
+  a=(-e "WHO=${WHO}" -e "PERSON_ID=${OWNER_PROFILE}" -e "FILE=fhr-fixture-values.pdf")
+  measure_step signin "${a[@]}" && measure_step home "${a[@]}" && measure_screen upload-review review "${a[@]}" && measure_screen upload-saved saved "${a[@]}"
+}
+measure_end() {
+  adb shell wm size reset; adb shell wm density reset; adb shell settings put system font_scale 1.0
+  echo "MEASURE-LOST|${MEASURE_LOST:- none}"
+}
+# Each group is a run of its own, side by side. `measure` is the run from before the design fixes (53260377891).
 group_measure() {
   local FLOW_TIMEOUT=240
   measure_case standard-320 320 640 1.0 standard
@@ -71,6 +105,16 @@ group_measure() {
   measure_case calm-390 390 844 1.0 calm
   measure_case standard-320-200 320 640 2.0 standard 1
   measure_case calm-390-200 390 844 2.0 calm 1
-  adb shell wm size reset; adb shell wm density reset; adb shell settings put system font_scale 1.0
-  echo "MEASURE-LOST|${MEASURE_LOST:- none}"
+  measure_end
+}
+group_measure_standard() { measure_case standard-320 320 640 1.0 standard; measure_case standard-390 390 844 1.0 standard; measure_end; }
+group_measure_calm() { measure_case calm-390 390 844 1.0 calm; measure_case standard-320-200 320 640 2.0 standard 1; measure_case calm-390-200 390 844 2.0 calm 1; measure_end; }
+group_measure_widths() { measure_case standard-360 360 740 1.0 standard; measure_case standard-412 412 915 1.0 standard 1; measure_case calm-320 320 640 1.0 calm 1; measure_end; }
+group_measure_more() {
+  a7_prepare
+  adb push fixtures/reports/fx01-lipid-single-column-digital/report.pdf /sdcard/Download/fhr-fixture-values.pdf > /dev/null
+  measure_more_case standard-320 320 640 1.0 standard
+  measure_more_case standard-390 390 844 1.0 standard
+  measure_more_case calm-390 390 844 1.0 calm
+  measure_end
 }
