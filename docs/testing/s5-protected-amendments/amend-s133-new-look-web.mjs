@@ -29,7 +29,8 @@
 //  22. STORY-027 AC-2: the names are no longer written at the ends of the lines, in Standard AND in Calm (team lead, 2 January 2027): a name stood beside the wrong line. Each name stands once in the list beside the chart, or
 //      right under it, with the colour and the pattern of its line.
 //  23. STORY-026 AC-6: in Standard the key explains only the marks that are in the chart; Calm keeps all six.
-//  24. The title of a value's sheet in Standard is 24 in the display font, weight 400, as every title under a way back (components.md section 13, design-manager, 2 January 2027). That the longest name stays whole at 320 and 360 and 200% is checked as before.
+//  24. Every button on a laptop is 40 high, "Add a report" too (it was 36): one height for both apps, components.md section 13.
+//  25. The title of a value's sheet in Standard is 24 in the display font, weight 400, as every title under a way back (components.md section 13, design-manager, 2 January 2027). That the longest name stays whole at 320 and 360 and 200% is checked as before.
 //
 //   node docs/testing/s5-protected-amendments/amend-s133-new-look-web.mjs --check [--root <dir>]
 //   node docs/testing/s5-protected-amendments/amend-s133-new-look-web.mjs [--root <dir>]
@@ -204,7 +205,7 @@ const BLOCKS: [string, string, string, string, string[][]][] = PLACES.flatMap(([
     ["    // Standard keeps the title size (16 px at 100%).", '    // Standard keeps the title size (15 px at 100%).', 1],
     ["await T(page, `report-value-change-${w.data.ids.HDL!}`).click();", 'await (await correctButton(page, w.data.ids.HDL!)).click();', 1],
     ["await T(page, `report-value-change-${w.data.ids.TG!}`).click();", 'await (await correctButton(page, w.data.ids.TG!)).click();', 1],
-    [': 16 * text / 100;', ': 24 * text / 100;', 1], // a title under a way back is 24 (components.md section 13; point 24)
+    [': 16 * text / 100;', ': 24 * text / 100;', 1], // a title under a way back is 24 (components.md section 13; point 25)
     ["At 100% the name is bold.", 'At 100% the name is bold in Calm; in Standard it is medium at every size (STORY-133), so its size shows it.', 1],
     ["await expect.poll(weight).toBe('700');", "await expect.poll(weight).toBe(calm ? '700' : '500');", 1],
     ["toBe(text === 200 ? '500' : '700');", "toBe(!calm ? '400' : text === 200 ? '500' : '700');", 1],
@@ -651,6 +652,12 @@ test('STORY-107 AC8 TR-2: the latest value`, 1],
   ['e2e/web/STORY-120-person-room.spec.ts', [
     ["    expect((await button.boundingBox())!.height).toBe(room.height);\n", "    if (look === 'calm') expect((await button.boundingBox())!.height).toBe(room.height); // in Standard the name is the title, and a long one takes a second line; the card beside it stays\n", 1],
   ]],
+  // ---- The shared parts (feat/look-shared): PageTop, Notice, line row, Button, SectionHeading. Point 24 above. ----
+  ['e2e/web/STORY-128-laptop-sizes.spec.ts', [
+    ['[data-testid=add-report]\')).toBe(36);', '[data-testid=add-report]\')).toBe(40);', 1],
+    ['buttons 36 and 40', 'buttons 40', 1],
+  ]],
+  // ---- end of the shared parts ----
 ];
 
 const out = [];
