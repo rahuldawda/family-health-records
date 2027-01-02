@@ -16,6 +16,8 @@
 //  12  ASSERTION  STORY-015 (chart): a test with one result has no list; the second way to the page is the date beside the value.
 //  13  STEP       STORY-026 in Calm: the way back up to "Back" gets 30 s in place of 6.
 //  14  ASSERTION  STORY-114 (owner, viewer): a test with one result has no list. The second way to correct is the value itself, which opens the same details; the viewer's page has no "Correct" at its end nor at its top. (Not agreed yet.)
+//  15  STEP       STORY-117: one report waits, so Home opens its page at once, with "1 value to check" in the title; "Check one at a time" leads to the value, and two times Back to Home. The word "Unverified" beside the newest value has
+//                 another id in the new chart; in Calm the old one.
 //
 //   node docs/testing/s5-protected-amendments/amend-s134-flows.mjs --check [--root <dir>]
 //   node docs/testing/s5-protected-amendments/amend-s134-flows.mjs [--root <dir>]
@@ -120,6 +122,13 @@ const PLAN = [
     [`trend-table-source-${P}ef-chip-sourceDeleted`, `trend-table-status-${P}ef-chip-sourceDeleted`, 2],
     { from: `# look where it would be, both ways, before saying it is not there\n- scrollUntilVisible:\n    element:\n      id: trend-row-see-${P}ef\n`, until: '',
       to: `# the date of a row is the link to its report (clinical decision, 2 Jan 2027): of this one it is plain text, of the next it is a link\n${find(`trend-row-date-${P}ef`)}${seen(`trend-row-date-${P}ef`, '15 Jun 2016')}${find(`trend-row-date-${P}f2`)}${seen(`trend-row-date-${P}f2`, 'See on report: .*')}` },
+  ]],
+  ['e2e/mobile/STORY-117-auto-accept.yaml', [
+    { from: wait('review-start', 30000), until: wait('review-check-title', 30000),
+      to: '# one report waits, so its page opens at once, with the count in its title (STORY-134)\n- extendedWaitUntil:\n    visible:\n      id: check-title\n      text: "1 value to check"\n    timeout: 30000\n- runFlow:\n    file: subflows/check-one-by-one.yaml\n' },
+    { from: '# looked at, not answered\n', until: '# the five sure values are in the list of tests',
+      to: `# looked at, not answered: back to the page of the report, and from there to Home\n${BACK}${wait('check-title', 30000)}${tap('check-back')}${wait('home-title', 20000)}` },
+    ['trend-latest-chip-unverified', 'trend-latest-(status-)?chip-unverified', 3],
   ]],
   ['e2e/mobile/STORY-114-correct-value.yaml', [
     { from: '# "Show as list": the same value, and the second way in (AC-1)', until: wait('value-sheet', 15000),
