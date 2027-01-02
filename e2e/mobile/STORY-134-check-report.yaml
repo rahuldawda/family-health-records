@@ -128,7 +128,7 @@ tags:
 - extendedWaitUntil:
     visible:
       id: check-leave-title
-      text: "You have 4 ticked values."
+      text: "4 ticked values are not saved\\."
     timeout: 10000
 - tapOn:
     id: check-leave-stay

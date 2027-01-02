@@ -46,7 +46,7 @@ tags:
           timeout: 20000
       - assertVisible:
           id: upload-values-trends
-          text: "5 of them are in Trends, marked \"Unverified\"\\. Compare them with your own copy\\."
+          text: "5 values in Trends, unverified\\. Compare them with your own copy\\."
       - scrollUntilVisible:
           element:
             id: upload-values-waiting
