@@ -392,6 +392,30 @@ test('STORY-133 AC17 the page of a test: every converted result says what its re
   }
 });
 
+test('STORY-133 AC1 AC25 an older High says under its row that a newer result could not be judged, and a converted number says what the paper says, on every such row, at 1440, 1024, 390 and 320 px', async ({ page }) => {
+  const last = async (code: string) => (await db().rows(`select id from public.lab_values where profile_id = '${w.main}' and marker_code = '${code}' and verification_status in ('confirmed', 'auto_accepted') order by taken_on desc limit 2`)).map((r) => r[0]!);
+  const [newer, older] = await last('LDL_C');
+  // the newest LDL cannot be judged ("<150" for "< 100"), the one before is High; total cholesterol was printed in another unit
+  await db().exec(`update public.lab_values set value_original = '<150', value_normalised = null, unit_normalised = null, unit_original = 'mg/dL', ref_range_text = '< 100', ref_low = null, ref_high = 100, flag = null where id = '${newer}';
+    update public.lab_values set value_original = '151', value_normalised = 151, unit_original = 'mg/dL', unit_normalised = 'mg/dL', ref_range_text = '< 100', ref_low = null, ref_high = 100, flag = null where id = '${older}';
+    update public.lab_values set value_original = '5.8', unit_original = 'mmol/L', value_normalised = 224.3, unit_normalised = 'mg/dL', ref_range_text = '< 5.2', ref_low = null, ref_high = 5.2, flag = null where id = '${(await last('CHOL_TOTAL'))[0]}';`);
+  await open(page, LAPTOP);
+  for (const size of [LAPTOP, { width: 1024, height: 768 }, PHONE, { width: 320, height: 640 }]) {
+    await page.setViewportSize(size); await page.goto('/'); await expect(rows(page).first()).toBeVisible();
+    const ldl = T(page, 'summary-card-LDL_C'); const chol = T(page, 'summary-card-CHOL_TOTAL');
+    const note = ldl.getByText(/^Newer result: <150 mg\/dL on \d{1,2} [A-Z][a-z]{2} \d{4}, Can't tell if High or Low\.$/); await expect(note, `${size.width}`).toBeVisible();
+    await expect(T(page, 'summary-value-LDL_C')).toHaveText('151');
+    await expect(chol.getByText(/^Report: 5\.8 mmol\/L$/)).toBeVisible(); await expect(page.getByText(/^Report: /)).toHaveCount(1); // no other number is converted
+    // under the row: below its number, from the row's start, inside it; the columns of the row are those of the others
+    const [n, v, r, other] = [(await note.boundingBox())!, (await T(page, 'summary-value-LDL_C').boundingBox())!, (await ldl.boundingBox())!, (await T(page, 'summary-value-CHOL_TOTAL').boundingBox())!];
+    expect(n.y, `${size.width}: under the number`).toBeGreaterThanOrEqual(v.y + v.height - 6); expect(n.x - r.x).toBeLessThan(40); expect(n.y + n.height).toBeLessThanOrEqual(r.y + r.height + 1); expect(Math.abs(v.x + v.width - other.x - other.width), `${size.width}: one right edge`).toBeLessThanOrEqual(1);
+    // a listener hears both once
+    const said = await ldl.evaluate((e) => { if (e.hasAttribute('aria-label')) return e.getAttribute('aria-label')!; const c = e.cloneNode(true) as HTMLElement; c.querySelectorAll('[aria-hidden="true"]').forEach((x) => x.remove()); return c.textContent ?? ''; });
+    expect(said.match(/Newer result/g), `${size.width}: ${said}`).toHaveLength(1);
+    await expectNoHorizontalOverflow(page, `Home with a newer result at ${size.width}`); await expectNoAxeViolations(page, `Home with a newer result at ${size.width}`);
+  }
+});
+
 test('STORY-133 AC17 a person who may not correct has no "Correct" on the page that lies over a test', async ({ page }) => {
   await open(page, PHONE, 'standard', 'viewer');
   await page.goto('/trends'); await T(page, 'whose-button').click(); await page.locator('[data-whose-row]', { hasText: w.fam.owner.name }).first().click();

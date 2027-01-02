@@ -85,6 +85,10 @@ html[data-mode='dark'] .look-card-sign rect { fill: var(--color-accent); }
 .look-out__range { padding-inline-start: var(--space-3); }
 .look-out__status { text-align: end; white-space: nowrap; }
 :is(.look-out__status, .look-val__state) > .look-glyph { margin-inline-end: 6px; }
+.look-row__under { grid-area: 2 / 1 / 3 / -1; flex: 1 0 100%; padding-block-end: var(--space-2); color: var(--color-ink2); font-size: var(--look-quiet-size); line-height: var(--look-quiet-line); }
+.look-out:has(> .look-row__under) { grid-template-rows: max(var(--control-row-result), 2.75rem) auto; } /* the columns and the line of the numbers are where they are in every other row */
+.look-small:has(> .look-row__under) { flex-wrap: wrap; }
+.look-small > .look-row__under { margin-block-start: -6px; }
 .look-none { margin: 0; color: var(--color-ink2); }
 .look-panel { overflow: clip; display: flex; flex-direction: column; align-self: stretch; min-width: 0; margin-block-start: 2rem; }
 .look-panel h3, .look-panel p { margin: 0; }
@@ -158,6 +162,8 @@ a.look-panel__name:hover { text-decoration: underline; text-underline-offset: 3p
 }
 @container (max-width: 61.99rem) {
   .look-out { grid-template-columns: minmax(0, 1fr) auto 3.5rem 9.375rem 3.5rem; grid-template-rows: auto auto; row-gap: 2px; min-height: 3.25rem; align-content: center; }
+  .look-out:has(> .look-row__under) { grid-template-rows: auto auto auto; }
+  .look-out > .look-row__under { grid-row: 3; }
   .look-out > * { grid-row: 1 / 3; }
   .look-out > .look-out__bar { grid-column: 4; grid-row: 1; }
   .look-out > .look-out__range { grid-column: 4; grid-row: 2; padding: 0; text-align: center; color: var(--color-ink3); }
@@ -668,3 +674,4 @@ html:not([data-ui-mode='calm']) .report-chip.report-chip::before { content: none
 .upload-to-check.upload-to-check { display: flex; align-items: center; padding-inline: 0; border-color: transparent; background: none; color: inherit; font-weight: 400; cursor: auto; text-align: start; }
 /* the framed row of a picture: a thin line on the edge of the row, so nothing of the rows beside it lies under it (audit A11) */
 html:not([data-ui-mode='calm']) :is(.review, .value-sheet) .page-highlight { outline-width: 2px; outline-offset: -2px; box-shadow: none; border-radius: var(--radius-mark); }
+html:not([data-ui-mode='calm']) :is(.look-page, .look-results) .summary-waiting[data-testid='summary-not-shown-flagged'] { margin-block: 0 var(--space-4); padding: var(--space-3) var(--space-4); border-radius: var(--radius-control); } /* as every notice (components.md section 13) */

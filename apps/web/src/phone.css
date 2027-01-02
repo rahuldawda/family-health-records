@@ -70,6 +70,7 @@ html[data-phone] .look-top--phone .look-title { overflow-wrap: break-word; }
 .look-result--under .look-result__value { margin-inline-start: auto; }
 /* on its own line, at the place and in the width the bars of the other rows have, at least 140 (components.md section 13); with the largest text, where everything stands under the name, at the start */
 .look-result--under .look-result__bar { order: 1; flex: 0 0 auto; width: max(8.75rem, 100cqi - var(--name) - 4rem); max-width: 100%; margin-inline-start: min(var(--name), max(0px, (100cqi - 17rem) * 999)); padding-block-start: var(--space-1); }
+.look-result__under { order: 2; flex: 1 0 100%; padding-block: var(--space-1); color: var(--color-ink2); font-size: var(--look-quiet-size); line-height: var(--look-quiet-line); }
 .look-result--small { min-height: 2.5rem; }
 .look-result--small .look-result__bar { flex: 0 0 clamp(5rem, (100cqi - 21.25rem) * 999, 6rem); align-self: center; padding: 0; }
 .look-result--small .look-result__value { flex: 1 1 0; }
@@ -88,6 +89,7 @@ html[data-phone] .look-phone-results > .look-open-note { margin: calc(var(--spac
 html[data-phone] .look-trends { container-type: inline-size; gap: var(--space-6); }
 html[data-phone] .look-cell > .look-chart { overflow: hidden; min-width: 0; }
 html[data-phone] .look-trends__all { min-height: 48px; }
+html[data-phone] .look-icon-button { width: 48px; height: 48px; margin: -12px; margin-inline-start: -8px; } /* "?": a finger's size, without moving the heading */
 html[data-phone] .look-find { display: grid; gap: 6px; width: auto; margin-block-end: var(--space-5); }
 html[data-phone] .look-find > label { font-size: var(--look-quiet-size); line-height: var(--look-quiet-line); color: var(--color-ink2); }
 html[data-phone] .look-find > .look-icon { display: none; }

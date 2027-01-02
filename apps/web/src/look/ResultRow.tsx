@@ -12,6 +12,8 @@ export interface ResultRowProps {
   bar: RangeLineProps | null; range: string;
   /** "High", "Low", "In range" or why there is none; with the sign of High and Low. Empty where a heading says it. */
   status: string; side: 'high' | 'low' | null; /** The word, where nobody has checked it; empty also where the heading says it of every row. */ unverified: string; /** Nobody has checked it: the mark is hollow. */ hollow?: boolean; notes: readonly string[];
+  /** "Report: 5.8 mmol/L", where the number is converted, and a sentence under the whole row. Both are in `more` in words, so they are seen here and not read twice. */
+  paper?: string | null; under?: string | null;
   /** What a listener needs after the words that stand in the row: the unit in words, the report's range, the date. Read, not seen, so the row is named by its own text (WCAG 2.5.3). */
   more: string;
   /** The value with its sign in words ("under 50"), where it has one. */ said?: string | null;
@@ -58,10 +60,12 @@ export function ResultRow(p: ResultRowProps) {
       <span ref={name} className="look-result__name">
         <span data-testid={p.ids('name')}>{p.name}</span>{SP}
         {p.status || p.unverified ? <span className="look-result__state">{p.status ? <span className={`look-mark look-status--${p.side ?? 'none'}`} data-testid={p.ids('status')}>{p.side ? <Glyph status={p.side} hollow={p.hollow ?? p.unverified !== ''} /> : null}{p.status}</span> : null}{SP}{p.unverified ? <span data-testid={p.ids('unverified')}>{p.unverified}</span> : null}</span> : null}{SP}
+        {p.paper ? <span className="look-result__note" aria-hidden="true" data-testid={p.ids('report')}>{wholeUnits(p.paper)}</span> : null}
         {p.notes.map((n) => <span key={n} className="look-result__note">{n}{SP}</span>)}
       </span>
       <span className="look-result__bar">{p.bar ? <RangeLine {...p.bar} look={p.small ? 'small' : 'table'} limits={p.small ? undefined : p.range} width={p.small ? 96 : 128} /> : p.range && !p.small ? <span className="look-result__words" data-testid={p.ids('range')}>{p.range}</span> : null}</span>{SP}
       <span ref={value} className="look-result__value"><span data-testid={p.ids('value')}><Spoken spoken={p.said ?? null}>{p.value}</Spoken></span> <span className="look-result__unit" data-testid={p.ids('unit')}>{wholeUnits(p.unit)}</span></span>
+      {p.under ? <span className="look-result__under" aria-hidden="true" data-testid={p.ids('newer')}>{wholeUnits(p.under)}</span> : null}
       <span className="visually-hidden">{COMMA}{p.more}</span>
     </span>
   );
