@@ -23,6 +23,8 @@
 //                 is now said by the button "Check 1 value", which is asserted in its place. Calm keeps the line, and there it is asserted as before.
 //  17  ASSERTION  STORY-093: the title of Home is the person's name (see 5), which has no translation. The accented text is looked for in the person button around it ("Showing: <name>"), and the English word is not there.
 //                 Quarantined (issue #3): a failure is only a warning, so its result is read by hand.
+//  18  ASSERTION  STORY-057: the line "3 values are in Trends. 1 value is waiting ..." is gone from a report (design and clinical review, 2 January 2027). That the values part stands on the page, and that one value waits, is asserted at the button
+//                 "1 value to check"; the line is asserted not to be there. NOT YET AGREED by the qa-lead.
 //
 //   node docs/testing/s5-protected-amendments/amend-s134-flows.mjs --check [--root <dir>]
 //   node docs/testing/s5-protected-amendments/amend-s134-flows.mjs [--root <dir>]
@@ -97,6 +99,7 @@ const PLAN = [
   ['e2e/mobile/STORY-057-report-screen.yaml', [
     ['- assertVisible: "Lab report, 14 Jun 2026"\n', `${seen('report-title', 'Lab report')}${seen('report-date', '14 Jun 2026')}`, 1],
     ['- tapOn: "14 Jun 2026"\n', '- tapOn: ".*14 Jun 2026.*"\n', 1],
+    [scroll('report-values-line', 'DOWN', 20000) + seen('report-values-line'), scroll('report-check', 'DOWN', 20000) + seen('report-check', '1 value to check') + unseen('report-values-line'), 1],
     ...dates(2, '2 Feb 2025'),
   ]],
   ['e2e/mobile/STORY-071-activity-reports.yaml', [
