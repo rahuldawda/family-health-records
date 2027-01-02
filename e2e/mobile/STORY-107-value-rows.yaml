@@ -18,8 +18,7 @@ tags:
       id: trends-row-status-LDL_C
     direction: DOWN
     timeout: 60000
-- scrollUntilVisible:
-    element:
-      id: trends-row-range-LDL_C
-    direction: DOWN
-    timeout: 60000
+# in the new look (STORY-132) the row has a small chart and the range is in what TalkBack says of the row, not in print
+- assertVisible:
+    id: trends-row-LDL_C
+    text: ".*Report range .*"
