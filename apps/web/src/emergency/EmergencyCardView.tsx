@@ -1,12 +1,14 @@
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { callUrl, keepDose, type EmergencyCardInput } from '@fhr/core';
+import { callUrl, contactLine, keepDose, type EmergencyCardInput } from '@fhr/core';
 import { formatDate } from '@fhr/i18n';
 import { DisclaimerFooter } from '../DisclaimerFooter.tsx';
 import { PageTitle } from '../Heading.tsx';
+import { Engraved } from '../look/Engraved.tsx';
 import { Disclaimer } from '../look/Disclaimer.tsx';
 import { Icon } from '../look/Icon.tsx';
 import { PageTop } from '../look/PageTop.tsx';
-import { LookCard, useCounted } from './LookCard.tsx';
+import { LookCard, useBlood, useCounted } from './LookCard.tsx';
 
 export interface EmergencyCardViewProps {
   name: string; age: number | null; /** 'YYYY-MM-DD', on the card of the new look. */ born?: string | null; /** A wide window (STORY-133): the wide card with the rest beside it. */ laptop?: boolean; look: 'standard' | 'calm'; entry: 'direct' | 'list';
@@ -23,9 +25,10 @@ export function EmergencyCardView(p: EmergencyCardViewProps) {
   return p.look === 'standard' ? <StandardCard {...p} /> : <CalmCard {...p} />;
 }
 
-/** Calm keeps its page; only the card's surface is the look's (components.md section 8). Calm has no edit. */
+/** Calm (OD-068): the same card in the colours of the look, at Calm's text sizes, in one column that grows with its words. Calm has no edit. */
 function CalmCard(p: EmergencyCardViewProps) {
   const { t } = useTranslation();
+  const counted = useCounted();
   const notRecorded = t('emergency.notRecorded');
   if (p.status === 'offline') {
     return (
@@ -37,45 +40,64 @@ function CalmCard(p: EmergencyCardViewProps) {
     );
   }
   const card = p.status === 'online' ? p.card : null;
-  const url = card?.contact.phone ? callUrl(card.contact.phone) : null;
-  const one = (heading: string, id: string, value: string, big = false, sub = false) => (
-    <section>{sub ? <h3 className="ec-label">{heading}</h3> : <h2 className="ec-label">{heading}</h2>}<p className={big && value !== '' ? 'ec-value' : undefined} data-testid={id}>{value === '' ? notRecorded : value}</p></section>
-  );
+  const title = <PageTitle testId="ec-title" docTitle={t('emergency.whoseTitle')}>{p.name}</PageTitle>;
   const list = (heading: string, id: string, items: string[]) => (
-    <section><h2 className="ec-label">{heading}</h2>{items.length === 0 ? <p data-testid={id}>{notRecorded}</p> : <ul data-testid={id} className="ec-items" style={{ listStyle: 'none', padding: 0 }}>{items.map((x, n) => <li key={`${n}-${x}`}>{x}</li>)}</ul>}</section>
+    <section className="ec-calm-part"><h2>{counted(heading, items)}</h2>{items.length === 0 ? <p data-testid={id}>{notRecorded}</p> : <ul data-testid={id}>{items.map((x, n) => <li key={`${n}-${x}`}>{keepDose(x)}</li>)}</ul>}</section>
   );
   return (
     <main className="page ec-card--calm" data-testid="ec-card" data-entry={p.entry}>
       {p.onBack ? <button type="button" className="btn btn-text btn-back" data-testid="ec-back" onClick={p.onBack}>{t('common.back')}</button> : null}
-      <PageTitle testId="ec-title" docTitle={t('emergency.whoseTitle')}>{p.name}</PageTitle>
-      {p.age !== null ? <p className="note">{t('family.list.age', { age: p.age })}</p> : null}
-      {card && p.updatedAt ? <p className="note" data-testid="ec-last-updated">{t('emergency.lastUpdated', { date: formatDate(p.updatedAt) })}</p> : null}
+      {card ? null : title}
       {p.status === 'loading' ? <p role="status">{t('common.loading')}</p> : null}
       {p.status === 'failed' ? <div><p role="alert">{t('common.loadFailed')}</p>{p.onRetry ? <button type="button" className="btn btn-primary" data-testid="ec-retry" onClick={p.onRetry}>{t('common.tryAgain')}</button> : null}</div> : null}
       {p.status === 'online' && !card ? <p data-testid="ec-empty">{p.ownerName ? t('emergency.emptyCalm', { name: p.ownerName }) : t('emergency.emptyCalmNoName')}</p> : null}
       {card ? (
         <>
-          <div className="ec-surface">
-            {one(t('emergency.bloodGroup'), 'ec-blood-group', card.bloodGroup ?? '', true)}
-            {list(t('emergency.allergies'), 'ec-allergies', card.allergies)}
-            {list(t('emergency.conditions'), 'ec-conditions', card.conditions)}
-            {list(t('emergency.medicines'), 'ec-medicines', card.medicines)}
-            <h2 className="ec-label" data-testid="ec-contact">{t('emergency.contactLabel')}</h2>
-            {one(t('emergency.contactName'), 'ec-contact-name', card.contact.name, false, true)}
-            {one(t('emergency.relationship'), 'ec-contact-relationship', card.contact.relationship, false, true)}
-            {one(t('emergency.phone'), 'ec-contact-phone', card.contact.phone, false, true)}
-          </div>
-          {url ? (
-            <a className="btn btn-primary ec-call ec-call--calm" data-testid="ec-call" href={url}
-              aria-label={card.contact.relationship ? t('emergency.callLabel', { name: card.contact.name, relationship: card.contact.relationship }) : t('emergency.call', { name: card.contact.name })}>
-              {t('emergency.call', { name: card.contact.name })}
-            </a>
+          <CalmObject name={p.name} born={p.born ?? null} card={card} title={title} />
+          {card.contact.phone && callUrl(card.contact.phone) ? (
+            <div className="ec-calm-dock">
+              <a className="btn btn-primary ec-call ec-call--calm" data-testid="ec-call" href={callUrl(card.contact.phone)!}
+                aria-label={card.contact.relationship ? t('emergency.callLabel', { name: card.contact.name, relationship: card.contact.relationship }) : t('emergency.call', { name: card.contact.name })}>
+                {t('emergency.call', { name: card.contact.name })}
+              </a>
+            </div>
           ) : null}
-          {url ? <p className="note" data-testid="ec-no-call">{t('emergency.noCall')}</p> : null}
+          {list(t('emergency.conditions'), 'ec-conditions', card.conditions)}
+          {list(t('emergency.medicines'), 'ec-medicines', card.medicines)}
+          {p.updatedAt ? <p className="note" data-testid="ec-last-updated">{t('look.card.updated', { date: formatDate(p.updatedAt) })}</p> : null}
+          {card.contact.phone ? <p className="note" data-testid="ec-no-call">{t('emergency.noCall')}</p> : null}
         </>
       ) : null}
       <DisclaimerFooter mode="calm" />
     </main>
+  );
+}
+
+/** The card itself in Calm: every part under the one before it, so that nothing is cut at any text size. */
+function CalmObject({ name, born, card, title }: { name: string; born: string | null; card: EmergencyCardInput; title: ReactNode }) {
+  const { t } = useTranslation();
+  const counted = useCounted();
+  const { drawn, words } = useBlood(card);
+  const who = contactLine(card.contact);
+  const notRecorded = t('emergency.notRecorded');
+  return (
+    <article className="ec-object ec-object--calm" data-testid="ec-object" aria-label={t('look.card.label', { name })}>
+      {title}
+      {born ? <p className="ec-calm-k" data-testid="ec-born">{t('look.card.born', { date: formatDate(born) })}</p> : null}
+      <section>
+        <h2 className="ec-calm-k">{t('emergency.bloodGroup')}</h2>
+        <div className="ec-calm-blood"><Engraved width={272} height={272} cx={136} cy={136} r={134} kind="full" />{drawn}<p data-testid="ec-blood-group">{words}</p></div>
+      </section>
+      <section>
+        <h2 className="ec-calm-k">{counted(t('emergency.allergies'), card.allergies)}</h2>
+        {card.allergies.length === 0 ? <p data-testid="ec-allergies">{notRecorded}</p> : <ul className="ec-calm-strong" data-testid="ec-allergies">{card.allergies.map((x, n) => <li key={`${n}-${x}`}>{keepDose(x)}</li>)}</ul>}
+      </section>
+      <section>
+        <h2 className="ec-calm-k" data-testid="ec-contact">{t('look.card.contact')}</h2>
+        <p data-testid="ec-contact-name">{who === '' ? notRecorded : who}</p>
+        {who === '' && card.contact.phone === '' ? null : <p className="ec-calm-phone" data-testid="ec-contact-phone">{card.contact.phone === '' ? notRecorded : card.contact.phone}</p>}
+      </section>
+    </article>
   );
 }
 

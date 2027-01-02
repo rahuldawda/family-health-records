@@ -48,10 +48,10 @@ describe('STORY-133 the emergency card in the new look (web)', () => {
     expect(draw({ card: null, canEdit: true })).toContain('data-testid="ec-add"');
     expect(draw({ card: null, canEdit: false })).not.toContain('data-testid="ec-add"');
   });
-  it('STORY-133 AC8 Calm keeps its page, its words and their order; only the surface of the card is new', () => {
+  it('STORY-133 AC30 Calm has the same card: name, blood group drawn and in words, allergies and the contact on it, then "Call", conditions, medicines and the date; no edit', () => {
     const html = draw({ look: 'calm', laptop: false, canEdit: true });
-    expect(html).not.toContain('ec-object'); expect(html).not.toContain('ec-edit'); expect(html).toContain('ec-surface');
-    const order = ['ec-title', 'ec-last-updated', 'ec-blood-group', 'ec-allergies', 'ec-conditions', 'ec-medicines', 'ec-contact', 'ec-call'].map((id) => at(html, id));
+    expect(html).toContain('ec-object--calm'); expect(html).not.toContain('ec-edit'); expect(html).toContain('ec-blood');
+    const order = ['ec-title', 'ec-born', 'ec-blood-group', 'ec-allergies', 'ec-contact', 'ec-contact-name', 'ec-contact-phone', 'ec-call', 'ec-conditions', 'ec-medicines', 'ec-last-updated'].map((id) => at(html, id));
     expect(order).toEqual([...order].sort((a, b) => a - b));
   });
 });

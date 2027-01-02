@@ -242,7 +242,11 @@ const BLOCKS: [string, string, string, string, string[][]][] = PLACES.flatMap(([
     // the cards of Home are Calm's now: what is asserted of a card is asserted there, unchanged
     ...["test('STORY-028 AC-1 the owner", "test('STORY-028 AC-4 a High potassium", "test('STORY-028 AC-4 the status colour", "test('STORY-028 AC-2 AC-3 latest 130", "test('STORY-028 AC-1 a value reported in mmol/L", "test('STORY-028 AC-7 an auto_accepted latest value", "test('STORY-028 over the caps", "test('STORY-028 pressing a card opens", "test('STORY-028 keyboard: Tab reaches each card", "test('STORY-028 forced colours", "test('STORY-028 the config the page uses"]
       .map((title) => near(title, '  await open(page, ', '  await inCalm(db(), fam().owner.userId); // STORY-133: the cards are in Calm\n  await open(page, ')),
-    ["  expect(high.word).not.toBe(low.word);\n", '', 1], // the word is ink on both pills (the colours of STORY-132); the icon has the colour, which the next line compares
+    // OD-068: in Calm too a status is a sign and a word in its colour on the card, without a pill
+    ["  // STORY-106 AC1: the word is in the status onContainer on the status container; the icon is in the status fg\n", '  // the word and its sign are in the colour of the status, on the card (components.md section 4; OD-068)\n', 1],
+    ["    const fill = getComputedStyle(pill).backgroundColor;\n", "    const fill = getComputedStyle(pill.closest('.summary-card')!).backgroundColor;\n", 1],
+    ["    expect(got.word, role).toBe(rgb(color.light[`${role}OnContainer`]));\n    expect(got.fill, role).toBe(rgb(color.light[`${role}Container`]));\n", "    expect(got.word, role).toBe(tokenColor(role));\n    expect(got.fill, role).toBe(rgb(color.light.surfaceContainer));\n", 1],
+    ['    expect(got.contrast, `${role} word on its pill`).toBeGreaterThanOrEqual(8.5);', '    expect(got.contrast, `${role} word on the card`).toBeGreaterThanOrEqual(4.5);', 1],
     ["  await expect(T(page, 'summary-waiting-more')).toHaveText('2 values are still waiting to be checked.');\n", '', 1], // the button in the top line says it
     near("test('STORY-028 AC-7 the owner\\'s own pending value", "toHaveText('Check them');", "toHaveText('1 value to check'); // one button in the top line (STORY-133)"),
     ["toContainText('We could not load this. Try again.');", "toContainText('We could not get the results.');\n  await expect(T(page, 'summary-retry')).toHaveText('Try again');", 1],
@@ -384,6 +388,12 @@ const BLOCKS: [string, string, string, string, string[][]][] = PLACES.flatMap(([
   // the title only: it draws the shell without a window, as on a phone; a laptop has the button that folds the sidebar, and the account (STORY-121)
   ['apps/web/test/STORY-073.calm-shell.test.tsx', [
     ['STORY-073 AC1 no fourth tab, no More, no drawer, no menu button, no floating button', 'STORY-073 AC1 on a phone: no fourth tab, no More, no drawer, no menu button, no floating button', 1],
+    // the short words, and the way to the whole text (compliance, 1 January 2027, part 1)
+    ["expect(text(byId(html, 'disclaimer-footer'))).toBe(createI18n({ locale: 'en-IN' }).t('disclaimer.footer'));", "const { t } = createI18n({ locale: 'en-IN' });\n    expect(text(byId(html, 'disclaimer-footer'))).toBe(`${t('look.disclaimer')} ${t('look.readMore')}`);", 1],
+  ]],
+  ['apps/web/test/STORY-090.disclaimer-footer.test.tsx', [
+    ['STORY-090 AC3 Calm Mode and Doctor Mode draw the same words with their own class', 'STORY-090 AC3 Doctor Mode draws the same words with its own class; Calm the short ones of the look, with the way to the whole text', 1],
+    ["    expect(decode(calm.replace(/<[^>]+>/g, ''))).toBe(wording); expect(decode(doctor", "    expect(decode(calm.replace(/<[^>]+>/g, ''))).toBe('Not a medical device. Numbers can be wrong. Always consult a doctor. Read more'); expect(calm).toContain('href=\"/settings/about\"'); expect(decode(doctor", 1],
   ]],
   ['e2e/web/STORY-073-standard-tab-bar.spec.ts', [
     ["toEqual(['Home', 'Reports', 'Trends', 'More']);", "toEqual(width < LAPTOP ? ['Home', 'Reports', 'Add', 'Trends', 'Family'] : ['Home', 'Reports', 'Trends', 'Family', 'Activity']); // STORY-133: the bar of a phone, the sidebar", 1],
@@ -425,6 +435,12 @@ export const ALL_SETS = [
 `),
     ['Colour values are copied from docs/design/tokens.md 2.1 on purpose', 'Colour values are copied from docs/design/look/components.md section 2 on purpose', 1],
   ]],
+  ['e2e/web/STORY-101-withdraw-dialog-focus.dev.spec.ts', [
+    near("test('STORY-101 AC9 a line over the buttons", 'height: 640,', 'height: 480,'), // the words of Standard are 15 px now, so they all fit in 640 (STORY-129)
+  ]],
+  ['e2e/web/STORY-102-first-paint.spec.ts', [
+    ["for (const palette of ['cool', 'warm'] as const)", "for (const palette of ['green', 'wine'] as const)", 1],
+  ]],
   ['e2e/web/STORY-102-appearance.spec.ts', [
     ["  await page.getByTestId('settings-look').click();\n  await expect(page.locator('input[name=\"palette\"][value=\"cool\"]')).toBeVisible();\n", "  const row = page.getByTestId('settings-look'); const green = page.locator('input[name=\"palette\"][value=\"green\"]');\n  await expect(row.or(green).first()).toBeVisible(); // Standard has the choices in Settings itself (STORY-133)\n  if (await row.isVisible()) await row.click();\n  await expect(green).toBeVisible();\n", 1],
     ["'--color-surface'", "'--color-accent'", 14],
@@ -438,7 +454,7 @@ export const ALL_SETS = [
     ['import { SETS, colourVar, useSet }', 'import { ALL_SETS, SETS, colourVar, useSet }', 1],
     ["test('STORY-103 AC8 system font, only weights 400 500 700, tabular lab values, and no font file or font host (web)'", "test('STORY-103 AC8 STORY-132 the two fonts of the app from our own origin, only weights 400 and 500, tabular lab values, and no font host (web)'", 1],
     ["['400', '500', '700'].includes(w)", "['400', '500'].includes(w)", 1],
-    [").toBe('system-ui, -apple-system, Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif');", ").toBe('Instrument Sans, system-ui, -apple-system, Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif');", 1],
+    [").toBe('system-ui, -apple-system, Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif');", ").toBe('Instrument Sans, system-ui, sans-serif');", 1],
     ["  expect(urls.filter((u) => /\\.(woff2?|ttf|otf)(\\?|$)|fonts\\.(googleapis|gstatic)\\.com/i.test(u))).toEqual([]);", "  const fonts = [...new Set(urls.filter((u) => /\\.(woff2?|ttf|otf)(\\?|$)|fonts\\.(googleapis|gstatic)\\.com/i.test(u)))];\n  expect(fonts.length, 'the text font and the display font').toBe(2);\n  expect(fonts.filter((u) => new URL(u).origin !== new URL(page.url()).origin)).toEqual([]);", 1],
     ["printing with a warm, dark choice", 'printing with a wine, dark choice', 1],
     ["{ palette: 'warm', mode: 'dark' }", "{ palette: 'wine', mode: 'dark' }", 1],
@@ -456,6 +472,47 @@ export const ALL_SETS = [
   ]],
   ['e2e/web/STORY-107-value-rows.spec.ts', [
     near("test('STORY-107 AC7 TR-1", 'await trends(page);', "await trends(page, 'calm'); // Standard has a grid of tests with a small chart each (STORY-133)"),
+    ['.toBe(34);', '.toBe(56);', 1],
+    ['parseFloat(getComputedStyle(x).borderTopLeftRadius) === 16)', 'parseFloat(getComputedStyle(x).borderTopLeftRadius) >= 10)', 1],
+    [".toBe('2px');", ".toBe(look === 'standard' && width >= 768 ? '1px' : '2px');", 1],
+  ]],
+  ['e2e/web/STORY-107-review-frame.dev.spec.ts', [
+    ['report table at ${width}: each status pill is one line', 'report at ${width}: each status is one line', 1],
+    ["page.locator('.report-value-table .range-status')", "page.locator('[data-testid^=\"report-value-status-\"]')", 1],
+  ]],
+  ['e2e/web/STORY-107-trends-wide.dev.spec.ts', [
+    ["await expect(page.getByTestId('trends-row-range-LDL_C')).toBeVisible();\n    const rows = await page.locator('.trends-row')", "await expect(page.getByTestId('trends-row-status-LDL_C')).toBeVisible(); // Standard has a grid of tests, each with its sign and word (STORY-133)\n    const rows = await page.locator('.trends-row, .look-cell')", 1],
+    ["row.querySelectorAll('.range-status, .range-chip')", "row.querySelectorAll('.range-status, .range-chip, .look-cell__state')", 1],
+  ]],
+  ['e2e/web/STORY-108-save-values.spec.ts', [
+    ["    await T(page, 'trend-list-toggle-1').click();\n    await expect(T(page, `trend-row-${row.id}`)).toContainText(row.value);\n", "    await expect.poll(async () => ((await T(page, `trend-result-${row.id}`).textContent()) ?? '').replaceAll(',', '')).toContain(row.value); // one test is the list of its results, a long number grouped for reading (STORY-133)\n", 1],
+    ["await expect(T(page, `report-value-unverified-${sure.id}`)).toHaveText('Unverified');", "await expect(T(page, `report-value-${sure.id}`)).toContainText('Unverified');", 1],
+    ["await expect(T(page, `trend-row-${sure.id}`)).toContainText('Unverified');", "await expect(T(page, `trend-result-${sure.id}`)).toContainText('Unverified');", 1],
+    ["await expect(T(page, `trend-row-${wait.id}`)).not.toContainText('Unverified');", "await expect(T(page, `trend-result-${wait.id}`)).not.toContainText('Unverified');", 1],
+  ]],
+  ['e2e/web/STORY-117-auto-accept.spec.ts', [
+    // one test in Standard is the list of its results; a value is corrected in its report
+    block("    await openTest(page, 'HGB');\n    await expect(point(page, sure!.id)).toHaveAttribute('aria-label', /, 13", '    await expectNoAxeViolations(page, `chart ${look} ${width}`);', `    if (look === 'calm') {
+      await openTest(page, 'HGB');
+      await expect(point(page, sure!.id)).toHaveAttribute('aria-label', /, 13\\.2 .*, unverified$/);
+      await expect(point(page, doubt!.id)).toHaveCount(0);
+      await expect(T(page, 'trend-latest-status')).toContainText('Unverified');
+      await T(page, 'trend-list-toggle-1').click();
+      await expect(T(page, \`trend-row-\${sure!.id}\`)).toContainText('Unverified');
+    } else {
+      await T(page, 'trends-row-HGB').click();
+      await expect(T(page, \`trend-result-\${sure!.id}\`)).toContainText('13.2');
+      await expect(T(page, \`trend-result-\${sure!.id}\`)).toContainText('Unverified');
+      await expect(T(page, \`trend-result-\${doubt!.id}\`)).toHaveCount(0);
+      await expect(T(page, 'trend-latest-status')).toContainText('Unverified');
+    }
+`),
+    ["    await page.goto('/trends');\n    await expectTabState(page, 'content');\n    await openTest(page, 'HGB');\n    await openDetails(page, sure!.id);\n    await T(page, `trend-change-${sure!.id}`).click();\n", "    if (look === 'calm') {\n      await page.goto('/trends');\n      await expectTabState(page, 'content');\n      await openTest(page, 'HGB');\n      await openDetails(page, sure!.id);\n      await T(page, `trend-change-${sure!.id}`).click();\n    } else {\n      await page.goto(`/reports/${sure!.documentId}`);\n      await (await correctButton(page, sure!.id)).click();\n    }\n", 1],
+    ["    await expect(point(page, sure!.id)).toHaveAttribute('aria-label', /, 12\\.4 .*, corrected$/);\n    await expect(point(page, sure!.id)).not.toHaveAttribute('aria-label', /unverified/);\n", "    if (look === 'calm') {\n      await expect(point(page, sure!.id)).toHaveAttribute('aria-label', /, 12\\.4 .*, corrected$/);\n      await expect(point(page, sure!.id)).not.toHaveAttribute('aria-label', /unverified/);\n    } else {\n      await page.goto('/trends');\n      await T(page, 'trends-row-HGB').click();\n      await expect(T(page, `trend-result-${sure!.id}`)).toContainText('12.4');\n      await expect(T(page, `trend-result-${sure!.id}`)).toContainText('Corrected');\n      await expect(T(page, `trend-result-${sure!.id}`)).not.toContainText('Unverified');\n    }\n", 1],
+    ["import { expect, test", "import { correctButton } from './support/new-look.ts';\nimport { expect, test", 1],
+  ]],
+  ['e2e/web/STORY-073-calm-shell.spec.ts', [
+    ["toHaveText(DISCLAIMER_FOOTER);", "toHaveText('Not a medical device. Numbers can be wrong. Always consult a doctor. Read more'); // the short words, and the way to the whole text (compliance, 1 January 2027)", 1],
   ]],
   ['e2e/web/STORY-120-home-still.spec.ts', [
     ["on the wide Standard page \"Values to check\" stands beside the summary", 'on the wide Standard page "Values to check" stands left of it in the same line (STORY-133)', 1],

@@ -48,7 +48,7 @@ test('STORY-133 AC9 AC10 AC12 the emergency card: one press from Home, all of a 
   const allergies = ['Penicillin', 'Sulfa drugs', 'Ibuprofen and other painkillers of the same kind', 'Iodine contrast, used for a CT scan', 'Peanuts'];
   await db().exec(`delete from public.emergency_cards where profile_id = '${w.fam.owner.profileId}'; insert into public.emergency_cards (profile_id, blood_group, allergies, conditions, medicines) values ('${w.fam.owner.profileId}', 'AB-', array[${allergies.map((a) => `'${a}'`).join(', ')}], array['Type 2 diabetes'], array['Metformin 500 mg']);`);
   for (const size of [LAPTOP, PHONE, { width: 320, height: 640 }]) {
-    await page.setViewportSize(size); await page.goto('/'); await T(page, 'home-emergency').click();
+    await page.setViewportSize(size); await page.goto('/'); await expect(T(page, 'whose-button')).toBeVisible(); await T(page, 'home-emergency').click();
     await expect(T(page, 'ec-blood-group')).toHaveText('AB negative');
     await expect(T(page, 'ec-allergies').locator('li')).toHaveText(allergies.map((a) => a.replace(/(\d) /g, '$1 ')));
     const card = T(page, 'ec-object'); await expect(card).toHaveAttribute('data-shape', 'long');
@@ -160,6 +160,54 @@ test('STORY-133 AC28 a phone at 320, 360 and 390 px and with text at 200%: no pa
     await page.evaluate(() => { document.documentElement.style.fontSize = ''; });
     const low = await page.locator('main :is(a, button), header :is(a, button), .appnav button').evaluateAll((els) => els.filter((e) => e.getClientRects().length && !e.matches('.look-disclaimer a, .look-icon-button, .look-disclaimer *')).filter((e) => e.getBoundingClientRect().height < 47.5).map((e) => `${e.getAttribute('data-testid') ?? e.textContent} ${e.getBoundingClientRect().height}`));
     expect(low, path).toEqual([]);
+  }
+});
+
+test('STORY-133 AC31 the date of a value leads to the page of its report with the row framed, from Home on a laptop and from a test on a phone, and back to the date', async ({ page }) => {
+  await open(page, LAPTOP);
+  const see = T(page, 'summary-panel-see');
+  await expect(see).toHaveAccessibleName(/^See on report: .+, \d{1,2} [A-Z][a-z]{2} \d{4}$/);
+  await see.click();
+  await expect(T(page, 'see-on-report')).toBeVisible();
+  await T(page, 'report-page-back').click(); await expect(T(page, 'see-on-report')).toHaveCount(0); await expect(see).toBeFocused();
+  await page.setViewportSize(PHONE);
+  await rows(page).first().click();
+  const newest = T(page, 'trend-latest-see'); await expect(newest).toHaveCSS('text-decoration-line', 'underline');
+  await newest.click();
+  await expect(T(page, 'see-on-report')).toBeVisible();
+  await expectNoAxeViolations(page, 'the page over a test on a phone');
+  await T(page, 'report-page-back').click(); await expect(newest).toBeFocused();
+});
+
+test('STORY-133 AC32 after a first report "All unverified" stands once beside the heading and stays in view; one checked value brings the word back to the rows', async ({ page }) => {
+  await db().exec(`update public.lab_values set verification_status = 'auto_accepted' where profile_id = '${w.main}' and verification_status = 'confirmed';`);
+  await open(page, { width: 390, height: 500 });
+  const said = T(page, 'summary-out-unverified'); await expect(said).toHaveText('All unverified');
+  await expect(T(page, 'summary-out').locator('[data-testid^="summary-unverified-"]')).toHaveCount(0);
+  await T(page, 'summary-out').locator('[data-testid^="summary-card-"]').last().evaluate((e) => window.scrollTo(0, window.scrollY + e.getBoundingClientRect().bottom - 200));
+  await expect(said).toBeInViewport({ ratio: 1 });
+  await T(page, 'about-bars').click(); await expect(T(page, 'about-bars-text')).toContainText('A hollow mark means that nobody has checked the value yet.');
+  await expectNoAxeViolations(page, 'Home with nothing checked');
+  await db().exec(`update public.lab_values set verification_status = 'confirmed' where id = (select id from public.lab_values where profile_id = '${w.main}' and marker_code = 'K' and verification_status = 'auto_accepted' order by taken_on desc limit 1);`);
+  await page.reload();
+  await expect(rows(page).first()).toBeVisible(); await expect(said).toHaveCount(0);
+  await expect(T(page, 'summary-out').locator('[data-testid^="summary-unverified-"]').first()).toBeVisible();
+});
+
+test('STORY-133 AC30 Calm has the card of the look at its own text sizes, the way to it is the card, and nothing is cut at 320 px and 200% text', async ({ page }) => {
+  await db().exec(`insert into public.emergency_cards (profile_id, blood_group, allergies, conditions, medicines, contact_name, contact_relationship, contact_phone, contact_told_at) values ('${w.main}', 'AB-', array['Penicillin', 'Iodine contrast, used for a CT scan'], array['Type 2 diabetes'], array['Metformin 500 mg'], 'Test Contact', 'daughter', '+91 70000 11223', now());`);
+  await open(page, { width: 320, height: 640 }, 'calm');
+  const way = T(page, 'home-emergency'); const size = (id: string) => T(page, id).evaluate((e) => getComputedStyle(e).fontSize);
+  expect([await size('home-emergency'), (await way.boundingBox())!.height >= 64]).toEqual(['20px', true]);
+  await way.click();
+  if (await T(page, `ec-person-${w.main}`).count()) await T(page, `ec-person-${w.main}`).click();
+  await expect(T(page, 'ec-object')).toBeVisible(); await expect(T(page, 'ec-blood-group')).toHaveText('AB negative');
+  expect([await size('ec-title'), await size('ec-allergies'), await size('ec-contact-name')]).toEqual(['36px', '26px', '22px']);
+  await expect(T(page, 'ec-call')).toBeInViewport({ ratio: 1 }); await expect(T(page, 'ec-call')).toHaveAttribute('href', 'tel:+917000011223');
+  for (const percent of ['100%', '200%']) {
+    await page.evaluate((s) => { document.documentElement.style.fontSize = s; }, percent);
+    await expectNoHorizontalOverflow(page, `the card in Calm at ${percent}`); await expectNoAxeViolations(page, `the card in Calm at ${percent}`);
+    expect(await T(page, 'ec-object').evaluate((o) => { const b = o.getBoundingClientRect(); return [...o.querySelectorAll('h1, h2, p, li')].filter((e) => { const r = e.getBoundingClientRect(); return r.right > b.right + 0.5 || r.bottom > b.bottom + 0.5 || e.scrollWidth > e.clientWidth + 1; }).length; }), percent).toBe(0);
   }
 });
 

@@ -674,6 +674,7 @@ html[data-ui-mode='calm'] .whose-gone-dismiss { min-height: 64px; }
   /* only while text is hidden below (WithdrawConsentDialog.tsx) */
   .dialog-native[data-more] .dialog-actions { box-shadow: 0 -1px 0 var(--color-outline), 0 -4px 12px var(--color-scrim); }
   /* a button in the text: 8 px above the bar at the end of the text (space 5 less the bar's own space 4), and as much when the browser scrolls to the focused button, for the focus ring */
+  #withdraw-body { margin-block-end: var(--space-4); } /* what the buttons take back above, at every text size */
   #withdraw-body .btn { margin-bottom: var(--space-5); scroll-margin-bottom: calc(var(--dialog-actions-h, 0px) + 8px); }
 }
 .whose-list { list-style: none; margin: var(--space-3) 0 0; padding: 0; background: var(--color-surface-container); border-radius: var(--radius-md); }

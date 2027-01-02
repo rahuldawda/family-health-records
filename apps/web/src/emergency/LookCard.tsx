@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { bloodGroupParts, callUrl, cardNeedsRoom, contactLine, keepDose, type EmergencyCardInput } from '@fhr/core';
 import { formatDate } from '@fhr/i18n';
@@ -14,6 +14,16 @@ function Sign({ sign }: { sign: '+' | '-' }) {
 export function useCounted(): (heading: string, items: readonly string[]) => string {
   const { t } = useTranslation();
   return (heading, items) => (items.length > 2 ? t('look.card.count', { heading, count: items.length }) : heading);
+}
+
+/** The blood group, said once: the letters are drawn with a sign that can't be missed, hidden from screen readers, and the words say the same ("B positive"). */
+export function useBlood(card: EmergencyCardInput): { drawn: ReactNode; words: string } {
+  const { t } = useTranslation();
+  const group = bloodGroupParts(card.bloodGroup);
+  return {
+    drawn: group ? <p className={group.letters.length > 1 ? 'ec-blood ec-blood--ab' : 'ec-blood'} aria-hidden="true">{group.letters}<Sign sign={group.sign} /></p> : null,
+    words: group ? (group.sign === '+' ? t('look.card.positive', { group: group.letters }) : t('look.card.negative', { group: group.letters })) : (card.bloodGroup ?? t('emergency.notRecorded')),
+  };
 }
 
 type Shape = 'wide' | 'tall' | 'long';
@@ -55,8 +65,7 @@ export function LookCard({ name, born, card, laptop }: { name: string; born: str
     if (wraps) setTooSmall(at);
   }, [shape, at]);
 
-  const group = bloodGroupParts(card.bloodGroup);
-  const words = group ? (group.sign === '+' ? t('look.card.positive', { group: group.letters }) : t('look.card.negative', { group: group.letters })) : (card.bloodGroup ?? t('emergency.notRecorded'));
+  const { drawn, words } = useBlood(card);
   const url = card.contact.phone ? callUrl(card.contact.phone) : null;
   const who = contactLine(card.contact);
   const call = card.contact.relationship ? t('emergency.callLabel', { name: card.contact.name, relationship: card.contact.relationship }) : t('emergency.call', { name: card.contact.name });
@@ -67,8 +76,6 @@ export function LookCard({ name, born, card, laptop }: { name: string; born: str
       {born ? <p className="ec-k" data-testid="ec-born">{t('look.card.born', { date: formatDate(born) })}</p> : null}
     </div>
   );
-  const drawn = group ? <p className={group.letters.length > 1 ? 'ec-blood ec-blood--ab' : 'ec-blood'} aria-hidden="true">{group.letters}<Sign sign={group.sign} /></p> : null;
-  // said once: the letters are drawn, and the words say the same with no sign to miss
   const blood = (
     <section className="ec-blood-part">
       <h3 className="ec-k">{t('emergency.bloodGroup')}</h3>

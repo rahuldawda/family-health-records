@@ -22,6 +22,7 @@ import { stopDownloads } from './reports/save-report.ts';
 import './look.css';
 import './compact.css';
 import './phone.css';
+import './calm.css';
 
 applyTokens(document.documentElement);
 followOtherTabs();

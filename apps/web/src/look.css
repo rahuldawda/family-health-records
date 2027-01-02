@@ -126,13 +126,14 @@ a.look-panel__name:hover { text-decoration: underline; text-underline-offset: 3p
 .look-chart__mark[data-hollow] > :not(.look-chart__halo) { fill: var(--look-halo, var(--color-ground)); stroke-width: 1.5; }
 
 /* The bar of the look, in Standard: a grey part on a thin line, no outline (components.md section 4) */
-.range-line--table .range-line__segment, .range-line--small .range-line__segment { fill: var(--color-band); stroke: none; }
-.range-line--table .range-line__track, .range-line--small .range-line__track { stroke: var(--color-track); stroke-width: 1px; }
-:is(.range-line--table, .range-line--small) .range-line__marker { stroke: none; }
-:is(.range-line--table, .range-line--small) .range-line__marker--in_range { fill: var(--color-ink); }
-:is(.range-line--table, .range-line--small) .range-line__marker[data-hollow] { fill: var(--look-halo, var(--color-ground)); stroke: var(--color-ink); }
-:is(.range-line--table, .range-line--small) .range-line__marker--high[data-hollow] { stroke: var(--color-high); }
-:is(.range-line--table, .range-line--small) .range-line__marker--low[data-hollow] { stroke: var(--color-low); }
+:is(.range-line--table, .range-line--small, .range-line--calm) .range-line__segment { fill: var(--color-band); stroke: none; }
+:is(.range-line--table, .range-line--small, .range-line--calm) .range-line__track { stroke: var(--color-track); }
+:is(.range-line--table, .range-line--small) .range-line__track { stroke-width: 1px; }
+:is(.range-line--table, .range-line--small, .range-line--calm) .range-line__marker { stroke: none; }
+:is(.range-line--table, .range-line--small, .range-line--calm) .range-line__marker--in_range { fill: var(--color-ink); }
+:is(.range-line--table, .range-line--small, .range-line--calm) .range-line__marker[data-hollow] { fill: var(--look-halo, var(--color-ground)); stroke: var(--color-ink); }
+:is(.range-line--table, .range-line--small, .range-line--calm) .range-line__marker--high[data-hollow] { stroke: var(--color-high); }
+:is(.range-line--table, .range-line--small, .range-line--calm) .range-line__marker--low[data-hollow] { stroke: var(--color-low); }
 
 /* beside the sidebar the line does not break: what belongs to the title takes two lines before a button moves down */
 .look-top__note, .look-date { flex: 1 1 9rem; max-width: max-content; white-space: normal; }
@@ -239,10 +240,6 @@ a.look-panel__name:hover { text-decoration: underline; text-underline-offset: 3p
 .ec-page--phone { padding-block-start: var(--space-2); }
 .ec-page--phone .ec-object--long { padding: var(--space-5); }
 
-/* Calm keeps its page and its sizes; the card's own words stand on the card's surface. */
-.ec-surface { box-sizing: border-box; margin-block: var(--space-4); padding: var(--space-3) var(--space-5) var(--space-5); border-radius: var(--radius-surface); background: var(--color-card); color: var(--color-card-ink); box-shadow: inset 0 1px 0 var(--color-card-edge), inset 1px 0 0 var(--color-card-print), inset 0 -1px 0 var(--color-card-dark), 0 3px 0 var(--color-card-side); }
-.ec-surface .ec-items { background: none; }
-.ec-surface .ec-label { color: var(--color-card-ink2); }
 
 /* Before signing in (components.md section 9): no theme but the card's own colour; the main button is ink */
 .look-button--ink { min-height: 48px; padding-inline: var(--space-5); gap: var(--space-3); background: var(--color-ink); color: var(--color-on-ink); font-weight: 500; }

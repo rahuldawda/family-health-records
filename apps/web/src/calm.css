@@ -1,0 +1,44 @@
+/* Calm in the look (OD-068, docs/design/look/components.md section 8): its colours, its card, its status marks and its bars. The text sizes, the spaces and the three tabs of Calm stay as they are in styles.css. */
+
+/* A status is a sign and a word in its colour, in both looks; there is no pill (components.md section 4). */
+.range-status { --range-sign: var(--color-ink2); padding: 0; border-radius: 0; background: none; color: var(--range-sign); }
+.range-status--high { --range-sign: var(--color-high); }
+.range-status--low { --range-sign: var(--color-low); }
+.range-status--in_range { --range-sign: var(--color-ink); }
+.range-status .range-status__icon { color: inherit; }
+.range-status:is(.range-status--high, .range-status--low) .range-status__icon { width: 0.9em; height: 0.9em; margin-block-start: 0.25em; }
+.range-status .range-status__deleted { color: var(--color-ink2); }
+.summary-card { --look-halo: var(--color-surface-container); }
+
+/* Lists stand on white surfaces, without a line around them. */
+html[data-ui-mode='calm'] .report-row { border: 0; background: var(--color-surface-container); }
+html[data-ui-mode='calm'] .report-row .report-chip { padding-inline: 0; background: none; }
+
+/* The way to the emergency card is the card itself. */
+.ec-home--calm { position: relative; justify-content: flex-start; overflow: hidden; border: 0; background: var(--color-card); color: var(--color-card-ink); box-shadow: inset 0 1px 0 var(--color-card-edge), 0 3px 0 var(--color-card-side), var(--shadow-lift); }
+.ec-home--calm:hover { background: var(--color-card); text-decoration: underline; text-underline-offset: 4px; }
+.ec-home--calm > .look-engraved { inset: 0 0 auto auto; }
+.ec-home--calm > span { position: relative; text-align: start; }
+
+/* The card: one column, every part under the one before it, so it grows with its words and nothing is cut. */
+.ec-object--calm { display: grid; gap: var(--space-5); margin-block: var(--space-4) var(--space-5); padding: var(--space-5) var(--space-5) 28px; }
+.ec-object--calm :is(h1, h2, p, ul) { margin: 0; padding: 0; list-style: none; }
+.ec-object--calm > h1 { overflow-wrap: anywhere; }
+.ec-object--calm > h1 + .ec-calm-k { margin-block-start: calc(-1 * var(--space-5)); }
+.ec-object--calm h1:focus { outline: none; } /* focus is put there when the page opens, as on every page */
+.ec-calm-k { color: var(--color-card-ink2); font-size: var(--type-calm-body-small-size); line-height: var(--type-calm-body-small-line); font-weight: 400; }
+.ec-calm-blood { position: relative; display: grid; place-content: center; justify-items: center; gap: var(--space-1); box-sizing: border-box; min-height: 272px; margin-inline: calc(-1 * var(--space-4)); text-align: center; }
+.ec-calm-blood > .look-engraved { inset: 50% auto auto 50%; border-radius: 0; transform: translate(-50%, -50%); }
+.ec-calm-blood > p { position: relative; font-weight: 500; }
+.ec-calm-blood > .ec-blood { font-size: var(--look-blood-phone-size); font-weight: 400; }
+.ec-calm-blood > .ec-blood--ab { font-size: var(--look-blood-phone-ab-size); }
+.ec-calm-strong { font-size: var(--type-calm-title-size); line-height: 1.4; font-weight: 700; overflow-wrap: anywhere; }
+.ec-calm-phone { font-size: var(--type-calm-title-large-size); line-height: var(--type-calm-title-large-line); font-weight: 500; overflow-wrap: anywhere; }
+.ec-calm-part { margin-block: var(--space-3); padding: var(--space-5); border-radius: var(--radius-surface); background: var(--color-surface-container); }
+.ec-calm-part > h2 { margin: 0 0 var(--space-1); font-size: var(--type-calm-title-size); line-height: var(--type-calm-title-line); font-weight: 700; }
+.ec-calm-part :is(p, ul) { margin: 0; padding: 0; list-style: none; overflow-wrap: anywhere; }
+/* "Call" is in reach while the card is read, and stands under it at its end */
+.ec-calm-dock { position: sticky; z-index: 4; inset-block-end: 0; padding-block: var(--space-3); background: var(--color-ground); }
+.ec-calm-dock .ec-call { margin: 0; }
+@media print { .ec-calm-dock { display: none; } }
+@media (forced-colors: active) { .ec-home--calm, .ec-object--calm { border: 1px solid CanvasText; } }
