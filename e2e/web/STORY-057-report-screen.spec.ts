@@ -1,4 +1,4 @@
-// STORY-057 AC-6 (web, S5-B9): the report screen (DF-3) in the browser: "Added by <name> for <person> on <date>", the header, the values line, "Download file" (web only: Android hides it until S5-B10),
+// STORY-057 AC-6 (web, S5-B9): the report screen (DF-3) in the browser: "Added by <name> on <date>", the header, the values line, "Download file" (web only: Android hides it until S5-B10),
 // and the contract's states. Plan: docs/testing/s5/S5-B9.md. Contract: docs/design/contracts/S5-B9.md section 2 (`report-*`). Needs local Supabase, the stand-in and storage (as STORY-001-upload-file).
 // The real file for the open tests is fx01 uploaded through the app, so the signed link and the logged `view` are the real ones. No real data.
 import { readFileSync } from 'node:fs';
@@ -29,37 +29,38 @@ async function openSeeded(page: Page, key: string, o: Partial<Parameters<typeof 
 }
 
 test.describe('STORY-057 AC-6 the report screen (web)', () => {
-  test('STORY-057 AC-6 "Added by Olive Owner for <person> on 15 Jun 2026": adder, person and the day it was added (not the date of report), plain text, in the contract order', async ({ page }) => {
+  test('STORY-057 AC-6 "Added by you on 15 Jun 2026": the adder and the day it was added (not the date of report), plain text, in the contract order', async ({ page }) => {
     const member = must(fam, 'member');
     await signInAs(page, 'owner');
     await openSeeded(page, 'a1', { person: 'member' });
     const line = page.getByTestId('report-added-by');
-    await expect(line).toHaveText(`Added by you for ${member.name} on ${dmy('2026-06-15')}`); // the reader is the adder (question 11 recommendation)
+    await expect(line).toHaveText(`Added by you on ${dmy('2026-06-15')}`); // the reader is the adder (question 11 recommendation)
     await expect(line.locator('a, button')).toHaveCount(0);
     await expect(page.getByTestId('report-title')).toHaveText('Lab report, 14 Jun 2026');
     await expect(page.getByTestId('report-person')).toContainText(member.name);
-    await expect(page.getByTestId('report-date')).toHaveText('Date of report: 14 Jun 2026');
+    await expect(page.getByTestId('report-date')).toHaveCount(0); // the title says the type and the date
+    await expect(page.getByTestId('report-type')).toHaveCount(0);
     await expect(page.getByTestId('report-lab')).toHaveText('Lab or hospital: Example Diagnostics Lab');
     await expect(page.getByTestId('report-doctor')).toHaveText('Doctor: Dr. Example Referrer');
     const order = await page.locator('[data-testid^="report-"]').evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')!));
-    const want = ['report-title', 'report-person', 'report-added-by', 'report-type', 'report-date', 'report-lab', 'report-doctor', 'report-pages'];
-    expect(order.filter((o) => want.includes(o))).toEqual(want);
+    const want = ['report-title', 'report-person', 'report-type', 'report-date', 'report-lab', 'report-doctor', 'report-added-by', 'report-pages'];
+    expect(order.filter((o) => want.includes(o))).toEqual(want.filter((o) => o !== 'report-type' && o !== 'report-date'));
   });
 
-  test('STORY-057 AC-6 another member added it: "Added by <name> for <person> on <date>" for every role that reads it', async ({ page }) => {
+  test('STORY-057 AC-6 another member added it: "Added by <name> on <date>" for every role that reads it', async ({ page }) => {
     const sita = must(fam, 'caregiver');
     await db().exec(reportSql({ key: 'a2', profile: lit(fam.owner.profileId), uploader: lit(sita.userId), date: '2026-06-14', addedAt: '2026-06-15T05:00:00Z' }) + 'delete from public.activity_log;');
     await signInAs(page, 'viewer');
     await openReports(page);
     await page.getByTestId('whose-button').click(); await page.getByTestId(`whose-row-${fam.owner.profileId}`).click(); await settled(page);
     await page.getByTestId(`reports-row-${reportId('a2')}`).click();
-    await expect(page.getByTestId('report-added-by')).toHaveText(`Added by ${sita.name} for ${fam.owner.name} on ${dmy('2026-06-15')}`);
+    await expect(page.getByTestId('report-added-by')).toHaveText(`Added by ${sita.name} on ${dmy('2026-06-15')}`);
   });
 
-  test('STORY-057 AC-6 the adder\'s account was deleted: "Added by a former member for <person> on <date>"', async ({ page }) => {
+  test('STORY-057 AC-6 the adder\'s account was deleted: "Added by a former member on <date>"', async ({ page }) => {
     await signInAs(page, 'owner');
     await openSeeded(page, 'a3', { uploader: null });
-    await expect(page.getByTestId('report-added-by')).toHaveText(`Added by a former member for ${fam.owner.name} on ${dmy('2026-06-15')}`);
+    await expect(page.getByTestId('report-added-by')).toHaveText(`Added by a former member on ${dmy('2026-06-15')}`);
     await expect(page.getByTestId('report-added-by')).not.toContainText(/null|undefined/);
   });
 

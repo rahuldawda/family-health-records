@@ -45,8 +45,8 @@ export const queueOrder = (rows: RowSpec[] = ROWS): RowSpec[] => {
   return pendingOf(rows).filter((r) => r.doc === first).sort((a, b) => a.page - b.page || (a.box?.[1] ?? 9) - (b.box?.[1] ?? 9));
 };
 export const plural = (n: number, one: string, other: string) => (n === 1 ? one : other);
-/** "25 values to check in 2 reports" (contract section 2, `review.size`). */
-export const sizeWords = (values: number, reports: number) => `${values} ${plural(values, 'value', 'values')} to check in ${reports} ${plural(reports, 'report', 'reports')}`;
+/** "25 values to check", the title (contract section 2, `review.card.count`). */
+export const sizeWords = (values: number) => `${values} ${plural(values, 'value', 'values')} to check`;
 export const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 export const dmy = (iso: string): string => { const [y, m, d] = iso.split('-').map(Number); return `${d} ${MONTHS[m! - 1]} ${y}`; };
 

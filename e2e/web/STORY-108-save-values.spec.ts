@@ -229,9 +229,9 @@ test('STORY-108 AC-14 web: with values waiting, "Check them" on Saved opens Valu
   await signInAs(page, 'owner');
   expect(await startUpload(page, tempFile('synthetic.pdf', valuesPdf([{ rows: CBC }], { date: '12 Mar 2026' })), member.profileId)).toBe('review');
   await save(page);
-  expect((await stored()).filter((r) => r.status === 'pending' && r.profileId === member.profileId).length).toBeGreaterThan(0);
+  const waiting = (await stored()).filter((r) => r.status === 'pending' && r.profileId === member.profileId).length; expect(waiting).toBeGreaterThan(0);
   await expect(T(page, 'upload-done')).toBeVisible();
-  await expect(T(page, 'upload-check-values')).toHaveText('Check them');
+  await expect(T(page, 'upload-check-values')).toHaveText(waiting === 1 ? 'Check it' : 'Check them');
   await T(page, 'upload-check-values').click();
   await expect(T(page, 'review-title')).toBeVisible();
   await expect(T(page, 'review-person')).toContainText(member.name);

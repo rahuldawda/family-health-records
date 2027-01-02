@@ -92,7 +92,7 @@ tags:
     timeout: 20000
 - assertVisible:
     id: transfer-body
-    text: ".*Sita Sister will become the Owner.*You will become a Caregiver.*"
+    text: "Sita Sister will control the whole family\\. You will become a Caregiver\\."
 - scrollUntilVisible:
     element:
       id: transfer-cta

@@ -108,7 +108,7 @@ test.describe('STORY-062 roles and ownership (web)', () => {
     await expect(page.getByTestId('transfer-cta')).toHaveAttribute('aria-disabled', 'true');
     await expect(page.getByTestId('transfer-reason')).toHaveText('Choose a person first');
     await options.filter({ hasText: WHO.caregiver.name }).click();
-    await expect(page.getByTestId('transfer-body')).toContainText(`${WHO.caregiver.name} will become the Owner. You will become a Caregiver.`); // the app adds "This gives <Name> control of the whole family." in the same element
+    await expect(page.getByTestId('transfer-body')).toHaveText(`${WHO.caregiver.name} will control the whole family. You will become a Caregiver.`);
     await expect(page.getByTestId('transfer-cta')).not.toHaveAttribute('aria-disabled', 'true');
     expect(await owners(), 'choosing changes nothing').toEqual([fam.owner.userId]);
     await page.getByTestId('transfer-cta').click();

@@ -163,7 +163,7 @@ test('STORY-028 AC-7 the owner\'s own pending value (TG) is never drawn as a car
   await open(page, 'owner');
   await expect(T(page, 'summary-card-TG')).toHaveCount(0);
   await expect(T(page, 'review-card-count')).toHaveText('1 value to check');
-  await expect(T(page, 'review-card-check')).toHaveText('Check them');
+  await expect(T(page, 'review-card-check')).toHaveText('Check it');
   await expect(T(page, 'summary-waiting-more')).toHaveCount(0);
   expect(await textOf(T(page, 'summary'))).not.toContain('168');
 });

@@ -26,7 +26,7 @@ test('STORY-014 AC-1 O1: VR-1 lists only the doubtful values: the sentence, the 
   await signInAs(page, 'owner');
   expect(await openList(page)).toBe('list');
   const waiting = pendingOf().length; const reports = expectedReports();
-  await expect(T(page, 'review-size')).toHaveText(sizeWords(waiting, reports.length));
+  await expect(T(page, 'review-title')).toHaveText(sizeWords(waiting)); await expect(T(page, 'review-size')).toHaveCount(0);
   await expect(T(page, 'review-person')).toContainText(w.ownerName);
   // one row per report that still has a waiting value, in the order of the queue: newest first, the undated report last
   const rows = page.locator('[data-testid^="review-report-"]');
@@ -36,10 +36,10 @@ test('STORY-014 AC-1 O1: VR-1 lists only the doubtful values: the sentence, the 
   // the accepted values are in no number: the report A line counts 1 confirmed + 4 waiting = 5, not the 2 auto_accepted rows
   expect(report('A').total).toBe(report('A').waiting + report('A').checked);
   await expect(T(page, 'review-explain')).toBeVisible(); // 5 or more values wait
-  // the seed has one value a person already confirmed (report A): VR-1 says how many are checked and offers "Carry on checking"
+  // the seed has one value a person already confirmed (report A): its row says so (above), nothing repeats it, and VR-1 offers "Carry on checking"
   const checkedAlready = reports.reduce((n, r) => n + r.checked, 0);
   expect(checkedAlready).toBeGreaterThan(0);
-  await expect(T(page, 'review-progress')).toHaveText(`${checkedAlready} checked, ${waiting} left`);
+  await expect(T(page, 'review-progress')).toHaveCount(0);
   await expect(T(page, 'review-start')).toHaveText('Carry on checking');
   await expect(T(page, 'review-skipped')).toHaveCount(0);
   await expect(T(page, 'review-unreadable')).toContainText('1 row could not be read');
@@ -66,21 +66,21 @@ test('STORY-014 AC-1 O1: answering every doubtful value ends in the done state, 
   expect(watcher.patches().length).toBe(pendingOf().length);
 });
 
-test('STORY-014 AC-1 the sentences: the size line and the report rows come from the counts (singular after most are answered), Start opens the first value of the newest report, Carry on checking after an answer', async ({ page }) => {
+test('STORY-014 AC-1 the sentences: the title and the report rows come from the counts (singular after most are answered), Start opens the first value of the newest report, Carry on checking after an answer', async ({ page }) => {
   await signInAs(page, 'owner');
   await openList(page);
   await start(page);
   const first = queueOrder()[0]!;
   await expect(T(page, 'review-read-name')).toBeVisible();
   const a = report('A');
-  await expect(T(page, 'review-check-progress')).toHaveText(`Value ${a.checked + 1} of ${a.total} in this report. ${pendingOf().length} left in all.`);
+  await expect(T(page, 'review-check-progress')).toHaveText(`Value ${a.checked + 1} of ${a.total}. ${pendingOf().length} left in all.`);
   expect(first.key).toBe('LDL');
   await pressYes(page);
   await T(page, 'review-check-back').click();
   await listReady(page);
-  await expect(T(page, 'review-progress')).toHaveText(`${a.checked + 1} checked, ${pendingOf().length - 1} left`);
+  await expect(T(page, `review-report-${docOf(w, 'A')}`)).toContainText(`${a.checked + 1} of ${a.total} checked`);
   await expect(T(page, 'review-start')).toHaveText('Carry on checking');
-  await expect(T(page, 'review-size')).toHaveText(sizeWords(pendingOf().length - 1, expectedReports().length));
+  await expect(T(page, 'review-title')).toHaveText(sizeWords(pendingOf().length - 1));
 });
 
 // ----------------------------------------------------------------------------------------------------------------------------------- VR-2, the picture
@@ -288,7 +288,7 @@ test('STORY-014 AC-2 a held answer that cannot be sent (the network is down at t
   await page.route('**/rest/v1/lab_values**', (r) => (r.request().method() === 'PATCH' ? r.abort('internetdisconnected') : r.continue()));
   await T(page, 'review-check-back').click(); await listReady(page);
   await expect(T(page, 'review-last-failed')).toHaveText('We could not save your last answer. It is still waiting.');
-  await expect(T(page, 'review-size')).toHaveText(sizeWords(pendingOf().length, expectedReports().length));
+  await expect(T(page, 'review-title')).toHaveText(sizeWords(pendingOf().length));
   expect(await statusOf(db(), idOf(w, 'LDL'))).toBe('pending');
   await context.setOffline(false);
   const n = watcher.patches().length;
@@ -430,7 +430,7 @@ test('STORY-014 AC-3 "Skip for now" writes nothing and moves the value to the en
   await expect.poll(async () => text(T(page, 'review-check-progress'))).not.toBe('');
   await T(page, 'review-check-back').click(); await listReady(page);
   await expect(T(page, 'review-skipped')).toContainText('1 skipped');
-  await expect(T(page, 'review-skipped')).toContainText('You skipped these. They are still waiting.');
+  await expect(T(page, 'review-skipped')).toContainText('Still waiting');
   expect(watcher.patches()).toHaveLength(0);
   expect(await statusOf(db(), idOf(w, 'LDL'))).toBe('pending');
   await page.reload(); await listReady(page);
@@ -653,7 +653,7 @@ test('STORY-014 AC-1 VR-5: after the last value of a report with more reports wa
   await T(page, 'review-rest-stop').click(); await listReady(page);
   await expect(T(page, 'review-start')).toHaveText('Carry on checking');
   await start(page);
-  await expect(T(page, 'review-check-progress')).toContainText(`Value ${report('B').checked + 1} of ${report('B').total} in this report.`);
+  await expect(T(page, 'review-check-progress')).toContainText(`Value ${report('B').checked + 1} of ${report('B').total}.`);
 });
 async function answerUntilRest(page: import('@playwright/test').Page, count: number): Promise<void> {
   for (let i = 0; i < count; i++) {

@@ -120,6 +120,10 @@ tags:
     visible:
       id: report-title
     timeout: 20000
+- runFlow:
+    file: subflows/scroll-to.yaml
+    env:
+      ID: report-added-by
 - assertVisible:
     id: report-added-by
 - assertNotVisible:

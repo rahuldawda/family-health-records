@@ -20,11 +20,11 @@ const n = (s: string, count: number) => s.replace('{{count}}', String(count));
 describe('STORY-108 AC14 UP-9 on the web', () => {
   it('STORY-108 AC14 says whose reports, then how many were read, how many are in Trends and how many wait', () => {
     const h = saved();
-    expect(text(h, 'upload-saved-to')).toBe("Saved to Asha Synthetic's reports.");
+    expect(text(h, 'upload-saved')).toBe("Saved to Asha Synthetic's reports");
     expect(text(h, 'upload-values-read')).toBe(n(cat.values.read_other!, 3));
     expect(text(h, 'upload-values-trends')).toBe(n(cat.values.someInTrends_other!, 2));
     expect(text(h, 'upload-values-waiting')).toBe(`${n(cat.values.waiting_one!, 1)} ${cat.values.waitingTrends_one}`);
-    expect(h.indexOf('upload-saved-to')).toBeLessThan(h.indexOf('upload-values-read'));
+    expect(h.indexOf('data-testid="upload-saved"')).toBeLessThan(h.indexOf('upload-values-read'));
     expect(h).not.toContain('upload-check-values');
   });
   it('STORY-108 AC14 a waiting value that cannot be drawn gets no promise of a chart', () => {
@@ -79,9 +79,9 @@ describe('STORY-108 UP-7 on the web', () => {
 describe('STORY-108 AC14 UP-9 "Check them" on the web', () => {
   const offered = (values: Record<string, unknown> = {}) => render(<UploadSaved result={R(values) as never} personName="Asha Synthetic" onDone={noop} onCheck={noop} />);
   const button = (h: string, id: string) => new RegExp(`<button[^>]*data-testid="${id}"[^>]*>`).exec(h)?.[0] ?? '';
-  it.each([{}, { dated: false }, { undrawable: true }])('STORY-108 AC14 values wait and the person may check them (%o): an outlined "Check them" before "Done", which stays the main button', (values) => {
+  it.each([{}, { dated: false }, { undrawable: true }])('STORY-108 AC14 values wait and the person may check it (%o): an outlined "Check it" before "Done", which stays the main button', (values) => {
     const h = offered(values);
-    expect(text(h, 'upload-check-values')).toBe('Check them');
+    expect(text(h, 'upload-check-values')).toBe('Check it');
     expect(button(h, 'upload-check-values')).toContain('btn-outlined');
     expect(button(h, 'upload-done')).toContain('btn-primary');
     expect(h.indexOf('upload-check-values')).toBeLessThan(h.indexOf('upload-done'));

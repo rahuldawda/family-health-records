@@ -12,15 +12,17 @@ const unmatch = () => db().exec(`update public.documents set sha256 = encode(sha
 const suggestedWord = word('upload.suggested');
 
 test.describe('STORY-008 AC-3 the suggested type is preselected, marked, changeable and saved', () => {
-  test('STORY-008 AC-3 upload fx01: the type is Lab report with Suggested and its help line; Change type opens the nine; choosing Bill closes the sheet, removes Suggested and Save stores doc_type bill', async ({ page }) => {
+  test('STORY-008 AC-3 upload fx01: the type is Lab report with Suggested; "Change" opens the nine; choosing Bill closes the sheet, removes Suggested and Save stores doc_type bill', async ({ page }) => {
     const w = await seedWorld(); const e = expectedOf('fx01').document;
     await reviewOf(page, FX(fxFolder('fx01')), w.patientA);
     await expect(page.getByTestId('upload-type-chip')).toHaveText(typeWord('lab_report'));
     expect(e.type).toBe('lab_report');
     await expect(page.getByTestId('upload-type-suggested')).toHaveText(suggestedWord);
-    await expect(page.getByTestId('upload-type-help')).toHaveText(word('upload.suggestedHelp'));
-    // the chip is tied to its help so a screen reader says "Lab report, Suggested. You can change it."
-    await expect(page.getByTestId('upload-type-chip')).toHaveAccessibleDescription(word('upload.suggestedHelp'));
+    await expect(page.getByTestId('upload-type-help')).toHaveCount(0);
+    // the chip is tied to that word, so a screen reader says "Lab report, Suggested"; the button shows "Change" and is named "Change type"
+    await expect(page.getByTestId('upload-type-chip')).toHaveAccessibleDescription(suggestedWord);
+    await expect(page.getByTestId('upload-type-change')).toHaveText(word('upload.personChange'));
+    await expect(page.getByTestId('upload-type-change')).toHaveAccessibleName(word('upload.type.change'));
     await page.getByTestId('upload-type-change').click();
     const sheet = page.getByTestId('upload-type-sheet');
     await expect(sheet).toBeVisible();

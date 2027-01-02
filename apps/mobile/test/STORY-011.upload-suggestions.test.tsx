@@ -38,13 +38,13 @@ const gone = (h: string, ids: string[]) => { for (const id of ids) expect(by(h, 
 const at = (h: string, id: string) => by(h, id)?.at ?? -1;
 const inOrder = (h: string, ids: string[]) => { const v = ids.map((id) => at(h, id)); expect(v.every((i) => i >= 0), `every id is drawn: ${ids.filter((id) => at(h, id) < 0).join(', ')}`).toBe(true); expect([...v].sort((a, b) => a - b)).toEqual(v); };
 
-describe('STORY-008 AC-3 the suggested type is a chip with the word Suggested and its help', () => {
+describe('STORY-008 AC-3 the suggested type is a chip with the word Suggested', () => {
   const h = view();
-  it('STORY-008 AC-3 a lab report: the chip reads Lab report, upload-type-suggested reads Suggested, upload-type-help reads the help line, and Change type is a button of 48 dp or more', () => {
+  it('STORY-008 AC-3 a lab report: the chip reads Lab report, upload-type-suggested reads Suggested, and Change is a button of 48 dp or more that TalkBack names "Change type"', () => {
     expect(by(h, 'upload-type-chip')!.text).toBe(word('upload.type.lab_report'));
     expect(by(h, 'upload-type-suggested')!.text).toBe(word('upload.suggested'));
-    expect(by(h, 'upload-type-help')!.text).toBe(word('upload.suggestedHelp'));
-    const b = by(h, 'upload-type-change')!; expect(b.text).toBe(word('upload.type.change')); expect(b.props.accessibilityRole).toBe('button'); expect(Number(b.props.style.minHeight)).toBeGreaterThanOrEqual(size.target);
+    gone(h, ['upload-type-help']);
+    const b = by(h, 'upload-type-change')!; expect(b.text).toBe(word('upload.personChange')); expect(b.props.accessibilityLabel).toBe(word('upload.type.change')); expect(b.props.accessibilityRole).toBe('button'); expect(Number(b.props.style.minHeight)).toBeGreaterThanOrEqual(size.target);
   });
   it('STORY-008 AC-3 edge: the suggester failed (type null): the chip says "Choose a type", no Suggested word, and Save is disabled through accessibilityState with "Choose a type first"', () => {
     const f = view({ s: { type: null } });

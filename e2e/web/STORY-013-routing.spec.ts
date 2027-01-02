@@ -33,7 +33,7 @@ test('STORY-013 AC-8 Home shows "2 values to check" with the card, and the 10 ac
   await signInAs(page, 'owner');
   await expect(T(page, 'summary-loading')).toHaveCount(0);
   await expect(T(page, 'review-card')).toBeVisible();
-  await expect(T(page, 'review-card-title')).toHaveText('Values to check');
+  await expect(T(page, 'review-card').getByRole('heading')).toHaveText('2 values to check'); // the count is the heading
   await expect(T(page, 'review-card-count')).toHaveText('2 values to check');
   await expect(T(page, 'review-card-check')).toHaveText('Check them');
   await expect(T(page, 'review-card-check')).not.toHaveAttribute('aria-disabled', 'true');
@@ -58,12 +58,12 @@ test('STORY-013 AC-8 "Check them" on the card opens Values to check for the Home
   await expect(T(page, 'review-card-check')).toBeVisible();
   await T(page, 'review-card-check').click();
   expect(await listReady(page)).toBe('list');
-  await expect(T(page, 'review-size')).toHaveText(sizeWords(routed.waiting, 1));
+  await expect(T(page, 'review-title')).toHaveText(sizeWords(routed.waiting));
   await expect(T(page, `review-report-${routed.docId}`)).toContainText('0 of 2 checked');
   await expect(T(page, 'review-explain')).toHaveCount(0); // fewer than 5 wait
   await expect(T(page, 'review-start')).toHaveText('Start checking');
   await T(page, 'review-start').click();
-  await expect(T(page, 'review-check-progress')).toHaveText('Value 1 of 2 in this report. 2 left in all.');
+  await expect(T(page, 'review-check-progress')).toHaveText('Value 1 of 2.');
 });
 
 test('STORY-013 AC-8 answering the 2 doubtful values empties the card: after "Yes" on both and leaving, Home shows no card, and the 10 accepted values are untouched', async ({ page }) => {

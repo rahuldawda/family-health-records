@@ -38,15 +38,15 @@ const view = (o: { s?: Partial<Found>; look?: 'standard' | 'calm'; online?: bool
 const saveDisabled = (h: string) => attr(tag(h, 'upload-save'), 'aria-disabled') === 'true';
 const ABSENT = (h: string, ids: string[]) => { for (const id of ids) expect(tag(h, id), id).toBeNull(); };
 
-describe('STORY-008 AC-3 the suggested type is drawn as a chip with the word Suggested and its help', () => {
+describe('STORY-008 AC-3 the suggested type is drawn as a chip with the word Suggested', () => {
   const h = view();
-  it('STORY-008 AC-3 a lab report: the chip reads Lab report, upload-type-suggested reads Suggested, upload-type-help is tied to the chip', () => {
+  it('STORY-008 AC-3 a lab report: the chip reads Lab report, upload-type-suggested reads Suggested and is tied to the chip', () => {
     expect(text(h, 'upload-type-chip')).toBe(word('upload.type.lab_report'));
     expect(text(h, 'upload-type-suggested')).toBe(word('upload.suggested'));
-    expect(text(h, 'upload-type-help')).toBe(word('upload.suggestedHelp'));
-    expect(attr(tag(h, 'upload-type-chip'), 'aria-describedby')).toBe(attr(tag(h, 'upload-type-help'), 'id'));
+    ABSENT(h, ['upload-type-help']);
+    expect(attr(tag(h, 'upload-type-chip'), 'aria-describedby')).toBe(attr(tag(h, 'upload-type-suggested'), 'id'));
     expect(tag(h, 'upload-type-change')).not.toBeNull();
-    expect(text(h, 'upload-type-change')).toBe(word('upload.type.change'));
+    expect(text(h, 'upload-type-change')).toBe(word('upload.personChange')); expect(attr(tag(h, 'upload-type-change'), 'aria-label')).toBe(word('upload.type.change'));
   });
   it('STORY-008 AC-3 the chip sits in a group labelled "Type", and Standard has no type question', () => {
     expect(h).toMatch(new RegExp(`role="group"[^>]*aria-labelledby="[^"]+"`));

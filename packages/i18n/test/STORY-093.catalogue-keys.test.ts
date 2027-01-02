@@ -82,10 +82,9 @@ describe('STORY-093 AC3 plurals and placeholders', () => {
     for (const locale of ['en-IN', 'en-US', 'fr']) expect(createI18n({ locale }).t('common.pages', { count: 2 })).toBe('2 pages');
   });
 
-  it('STORY-093 AC3 the smoke-screen keys exist: home.title is "Family Health Records" and home.tagline is not empty', () => {
+  it('STORY-093 AC3 the smoke-screen key exists: home.title is "Family Health Records"', () => {
     const i = createI18n({ locale: 'en' });
     expect(i.t('home.title')).toBe('Family Health Records');
-    expect(i.t('home.tagline').trim().length).toBeGreaterThan(5);
   });
 
   it('STORY-093 AC3 values are interpolated through placeholders: a catalogue value uses {{count}} rather than a concatenated number', () => {

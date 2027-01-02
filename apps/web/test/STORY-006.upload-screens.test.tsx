@@ -2,7 +2,7 @@
 // refusals, from docs/design/reviews/s5-a6-web-upload.md (test ids B, E, F there; copy comes from packages/i18n/locales/en/upload.json, never from this file, except the number formats the design fixes).
 // Components (apps/web/src/upload/ and apps/web/src/home/AddReportFab.tsx; props named here, rendering by the builder):
 //   UploadReview({ person: string, result: { kind: 'made_smaller' | 'not_optimised' | 'photo', beforeBytes, afterBytes, keptPages, removedPages }, online, saving, failed, look?: 'standard' | 'calm', onSave, onCancel })
-//        ids: upload-made-smaller | upload-not-optimised | upload-photos-as-is (exactly one of the three), upload-removed-pages (only when pages were removed), upload-kept-pages, upload-offline-reason (id="upload-offline-reason", only offline),
+//        ids: upload-made-smaller | upload-not-optimised (at most one), upload-no-ocr (a photo), upload-kept-pages (with the blank pages removed, in one line), upload-offline-reason (id="upload-offline-reason", only offline),
 //        upload-save (a button that is aria-disabled, never `disabled`, offline and while saving, with aria-describedby pointing at the reason when offline), upload-save-failed (only after a failed save), upload-cancel.
 //   UploadSaved({ result: same, look?, onDone }): upload-saved (the h1), upload-removed-pages (again, when pages were removed), upload-chip-not-optimised (only when not optimised), upload-done.
 //   UploadRefused({ reason, limitMb?: number, sizeMb?: number, onChooseAnother, onCancel }): role="alert"; upload-refused (the title), upload-refused-body, upload-choose-another, upload-cancel; upload-too-large for the size case.
@@ -52,14 +52,14 @@ describe('STORY-006 AC5 the card says how big it was and how big it is', () => {
     const html = review({}, { kind: 'not_optimised', removedPages: 0 }); expect(text(html, 'upload-not-optimised')).toBe(cat.notOptimised); expect(tag(html, 'upload-made-smaller')).toBeNull(); expect(tag(html, 'upload-photos-as-is')).toBeNull();
     expect(html).not.toMatch(/role="alert"/);
   });
-  it('STORY-006 AC5 a photo: "Saved at its original size.", no removed line, no error', () => {
-    const html = review({}, { kind: 'photo', removedPages: 0, keptPages: 1 }); expect(text(html, 'upload-photos-as-is')).toBe(cat.photosAsIs); expect(tag(html, 'upload-removed-pages')).toBeNull(); expect(tag(html, 'upload-made-smaller')).toBeNull(); expect(html).not.toMatch(/role="alert"/);
+  it('STORY-006 AC5 a photo: the app cannot read it yet; no size line, no removed line, no error', () => {
+    const html = review({}, { kind: 'photo', removedPages: 0, keptPages: 1 }); expect(text(html, 'upload-no-ocr')).toBe(cat.noOcrYet); expect(tag(html, 'upload-photos-as-is')).toBeNull(); expect(tag(html, 'upload-removed-pages')).toBeNull(); expect(tag(html, 'upload-made-smaller')).toBeNull(); expect(html).not.toMatch(/role="alert"/);
   });
 });
 
-describe('STORY-007 the removed-pages sentence is the same everywhere and only when pages were removed', () => {
-  it.each([[2, fmt(cat.removedPages_other!, { count: 2 })], [1, cat.removedPages_one!], [5, fmt(cat.removedPages_other!, { count: 5 })]])('STORY-007 %i removed: "%s" then the kept pages', (n, line) => {
-    const html = review({}, { removedPages: n }); expect(text(html, 'upload-removed-pages')).toBe(line); expect(text(html, 'upload-kept-pages')).toBe(fmt(cat.readyPages_other!, { count: 3 })); expect(html.indexOf('upload-removed-pages')).toBeLessThan(html.indexOf('upload-kept-pages'));
+describe('STORY-007 the removed pages are said in one line with the kept ones, and only when pages were removed', () => {
+  it.each([[2, '3 pages kept, 2 blank pages removed.'], [1, '3 pages kept, 1 blank page removed.'], [5, '3 pages kept, 5 blank pages removed.']])('STORY-007 %i removed: "%s"', (n, line) => {
+    const html = review({}, { removedPages: n }); expect(text(html, 'upload-kept-pages')).toBe(line); expect(tag(html, 'upload-removed-pages')).toBeNull();
   });
   it('STORY-007 one kept page uses the singular, and no removed line at all with nothing removed', () => {
     const html = review({}, { removedPages: 0, keptPages: 1 }); expect(tag(html, 'upload-removed-pages')).toBeNull(); expect(text(html, 'upload-kept-pages')).toBe(fmt(cat.readyPages_one!, { count: 1 }));

@@ -17,14 +17,11 @@ const printWorld = (w: ReviewWorld): void => {
   console.log(`PENDING_COUNT=${pendingOf(w.rows).length}`);
   console.log(`PENDING_A=${pendingOf(w.rows).filter((r) => r.doc === 'A').length}`);
   console.log('OWNER_NAME=Olive Owner');
-  // the words the screens say, from the seed rows (nothing typed in a flow): "<n> values to check in <r> reports" and each report's "<checked> of <total> checked"
+  // the words the screens say, from the seed rows (nothing typed in a flow): each report's "<checked> of <total> checked" (the title is PENDING_COUNT)
   const reports = DOCS.map((d) => { const mine = w.rows.filter((r) => r.doc === d.key); const waiting = mine.filter((r) => r.status === 'pending').length; const checked = mine.filter((r) => r.status === 'confirmed').length; return { key: d.key, waiting, checked, total: waiting + checked }; }).filter((r) => r.waiting > 0);
-  console.log(`SIZE_LINE=${pendingOf(w.rows).length} values to check in ${reports.length} reports`);
   for (const r of reports) console.log(`${r.key}_CHECKED_LINE=${r.checked} of ${r.total} checked`);
   console.log(`PENDING_LEFT_AFTER_ONE=${pendingOf(w.rows).length - 1}`);
   const checked = reports.reduce((n, r) => n + r.checked, 0);
-  console.log(`PROGRESS_LINE=${checked} checked, ${pendingOf(w.rows).length} left`);
-  console.log(`PROGRESS_LINE_AFTER_ONE=${checked + 1} checked, ${pendingOf(w.rows).length - 1} left`);
   console.log(`START_WORDS=${checked > 0 ? 'Carry on checking' : 'Start checking'}`);
 };
 export async function run(cmd: string, db: Db): Promise<void> {

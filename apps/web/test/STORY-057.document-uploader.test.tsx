@@ -21,13 +21,13 @@ const screen = (report: Partial<Props['report']> = {}, o: Partial<Props> = {}) =
 const at = (html: string, id: string) => text(byId(html, id)).replace(/\s+/g, ' ');
 
 describe('STORY-057 AC-6 added by', () => {
-  it('STORY-057 AC-6 "Added by Ravi for Asha on 15 Jun 2026": plain text, not a link', () => {
+  it('STORY-057 AC-6 "Added by Ravi on 15 Jun 2026": plain text, not a link', () => {
     const html = screen();
-    expect(at(html, 'report-added-by')).toBe('Added by Ravi for Asha on 15 Jun 2026');
+    expect(at(html, 'report-added-by')).toBe('Added by Ravi on 15 Jun 2026');
     expect(all(byId(html, 'report-added-by')!, (e) => e.tag === 'a' || e.tag === 'button')).toHaveLength(0);
   });
-  it('STORY-057 AC-6 a deleted adder account: "Added by a former member for Asha on 15 Jun 2026"', () => { expect(at(screen({ adder: { kind: 'former' } }), 'report-added-by')).toBe('Added by a former member for Asha on 15 Jun 2026'); });
-  it('STORY-057 AC-6 the reader added it: "Added by you for Asha on 15 Jun 2026" (contract question 11, recommendation)', () => { expect(at(screen({ adder: { kind: 'you' } }), 'report-added-by')).toBe('Added by you for Asha on 15 Jun 2026'); });
+  it('STORY-057 AC-6 a deleted adder account: "Added by a former member on 15 Jun 2026"', () => { expect(at(screen({ adder: { kind: 'former' } }), 'report-added-by')).toBe('Added by a former member on 15 Jun 2026'); });
+  it('STORY-057 AC-6 the reader added it: "Added by you on 15 Jun 2026" (contract question 11, recommendation)', () => { expect(at(screen({ adder: { kind: 'you' } }), 'report-added-by')).toBe('Added by you on 15 Jun 2026'); });
   it('STORY-057 AC-6 the day shown is the day added, not the date of report', () => { expect(at(screen({ documentDate: '2019-01-02', addedOn: '2026-06-15' }), 'report-added-by')).toContain('15 Jun 2026'); });
 });
 
@@ -45,7 +45,7 @@ describe('STORY-057 AC-6 header, labels, pages', () => {
   });
   it('STORY-057 AC-6 the header texts are in the contract order', () => {
     const ids = all(screen({ labels: ['not_optimised'], handwritten: true, removedPages: 2 }), (e) => /^report-(title|person|added-by|type|date|lab|doctor|chip-not-optimised|chip-handwritten|pages|removed-pages|values-line)$/.test(e.attrs['data-testid'] ?? '')).map((e) => e.attrs['data-testid']);
-    expect(ids).toEqual(['report-title', 'report-person', 'report-added-by', 'report-type', 'report-date', 'report-lab', 'report-doctor', 'report-chip-not-optimised', 'report-chip-handwritten', 'report-pages', 'report-removed-pages', 'report-values-line']);
+    expect(ids).toEqual(['report-title', 'report-person', 'report-lab', 'report-doctor', 'report-chip-not-optimised', 'report-chip-handwritten', 'report-pages', 'report-removed-pages', 'report-added-by', 'report-values-line']);
   });
   it('STORY-057 AC-6 "3 pages", the removed-pages line only when above 0, the chips only when the labels say so', () => {
     expect(at(screen(), 'report-pages')).toBe('3 pages');

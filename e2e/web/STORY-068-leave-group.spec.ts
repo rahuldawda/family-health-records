@@ -3,7 +3,7 @@
 //   Family has `family-leave` (not for the owner) -> /family/leave: `leave-title` "Leave the family", `leave-goes` (what goes with you: your page and the number of reports on it),
 //   `leave-stays` ("Reports you added for other people stay with them."), `leave-confirm` "Ask to leave", `leave-cancel`; after asking: `leave-pending` "Waiting for the owner".
 //   The owner's `family-requests` lists `leave-request-<id>` rows with `leave-approve-<id>` "Approve" and `leave-decline-<id>` "Decline"; a declined leaver sees `leave-declined` "Your request was declined".
-//   The owner opening /family/leave sees `leave-owner-note` "Make someone else the owner first" and no confirm button.
+//   The owner opening /family/leave sees `leave-owner-note` "You are the owner. Make someone else the owner first." and no confirm button.
 import { expect, test } from '@playwright/test';
 import { db, expectNoAxeViolations, requireEnv } from './support/app.ts';
 import { addManagedAdult, must, newSessionAs, openFamily, OLD_DOB, seedFamily, signInAs, type Family } from './support/family.ts';
@@ -114,7 +114,7 @@ test.describe('STORY-068 leave the family (web)', () => {
     await openFamily(page);
     await expect(page.getByTestId('family-leave')).toHaveCount(0);
     await page.goto('/family/leave');
-    await expect(page.getByTestId('leave-owner-note')).toHaveText('Make someone else the owner first');
+    await expect(page.getByTestId('leave-owner-note')).toHaveText('You are the owner. Make someone else the owner first.');
     await expect(page.getByTestId('leave-confirm')).toHaveCount(0);
     expect(await leavers()).toEqual([]);
   });
