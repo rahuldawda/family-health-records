@@ -78,10 +78,10 @@ export function createCheckAll(deps: CheckAllDeps) {
     if (state.saving > 0 || state.status !== 'ready') return false;
     const answers = answersOf(state.values, new Map([...state.ticked].map((id) => [id, formOf(id)])));
     if (answers.length === 0) return false;
-    const mine = ticket;
+    const mine = ticket; const report = documentId; // the answers are of this report, also when another is opened while the token is fetched
     set({ saving: answers.length, note: null });
     const token = await deps.token().catch(() => null);
-    const results: RowResult[] = token ? await deps.api.answerMany(token, documentId, answers) : answers.map((a) => ({ id: a.id, ok: false, kind: 'signed_out' }));
+    const results: RowResult[] = token ? await deps.api.answerMany(token, report, answers) : answers.map((a) => ({ id: a.id, ok: false, kind: 'signed_out' }));
     const t = tally(results);
     const by = new Map(answers.map((a) => [a.id, a] as const));
     for (const id of t.saved) { const v = state.values.find((x) => x.id === id); if (v) deps.onAccepted?.(v.profileId, by.get(id)?.kind === 'notResult' ? 'rejected' : 'confirmed'); }
@@ -156,7 +156,7 @@ export type GroupButton =
   /** Every row that can be is ticked; `undo` are those a press takes back (a row that was filled in keeps its tick). */
   | { k: 'ticked'; n: number; undo: string[] };
 /**
- * The button of a group of clearly read rows (design section 4). A row whose picture did not load is never in it, and it waits until every picture is there and every row was fully on the screen or had the focus.
+ * The button of a group of clearly read rows (design section 4). A row whose picture did not load, or is drawn with letters too small to read (`failed`), is never in it, and it waits until every picture is there and every row was fully on the screen or had the focus.
  * A group of one has none.
  */
 export function groupButton(ids: readonly string[], s: { ticked: ReadonlySet<string>; forms: ReadonlyMap<string, RowForm>; gone: ReadonlySet<string>; picture: (id: string) => 'loading' | 'ready' | 'failed'; seen: (id: string) => boolean }): GroupButton | null {

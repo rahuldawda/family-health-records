@@ -212,7 +212,7 @@ describe('STORY-111 install guide', () => {
     expect(at).toBeGreaterThan(0);
     expect([join[at - 1], join[at + 1]]).toEqual(['Answer the questions about you.', 'Open the new app on your phone.']);
     const under = textUnder(3, 'Choose how you want the app to look.');
-    expect(under).toContain('"Calm (simple, large)" has large writing and three big buttons. You can change it later in Settings.');
+    expect(under).toContain('"Calm" has large writing and three big buttons. You can change it later in Settings.');
     expect(under).toMatch(/On an iPhone or a computer you are done\. Stay in your browser\.$/);
   });
 

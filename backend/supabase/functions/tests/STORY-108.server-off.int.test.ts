@@ -82,8 +82,10 @@ describe('STORY-108 the device on and the server off', () => {
     expect(((await chart.json()) as { id: string; document_id: string }[]).filter((v) => v.document_id === r.documentId || mine.has(v.id))).toEqual([]);
 
     expect(r.values.toCheck).toBe(r.values.count);
-    const kinds = valueLines({ kind: 'pdf', values: r.values }).map((l) => l.kind);
-    expect(kinds).toContain('waiting');
+    const lines = valueLines({ kind: 'pdf', values: r.values });
+    // one line says that all of them wait, with the number that is stored; it stands in place of "read" and "waiting" (STORY-122)
+    expect(lines.filter((l) => ['allWaiting', 'waiting', 'read'].includes(l.kind))).toEqual([expect.objectContaining({ kind: 'allWaiting', count: stored.length })]);
+    const kinds = lines.map((l) => l.kind);
     expect(kinds.filter((k) => k === 'allInTrends' || k === 'someInTrends')).toEqual([]);
   }, 120_000);
 

@@ -1,6 +1,6 @@
 // STORY-132: small rules of the look that more than one screen needs.
 import { useWindowDimensions } from 'react-native';
-import { rangeParts } from '@fhr/core';
+import { rangeParts, type RangeParts } from '@fhr/core';
 import { layout, space } from '@fhr/ui';
 import type { useTranslation } from 'react-i18next';
 import { useInCalm } from './regular-sizes.tsx';
@@ -25,7 +25,9 @@ export function useStacked(): boolean {
 
 /** A range in words, "12 to 15", "under 200", "up to 200", "over 40", with Indian grouping; what the report printed where it is no range the app can place; null without one. */
 export function rangeWords(t: ReturnType<typeof useTranslation>['t'], r: Parameters<typeof rangeParts>[0]): string | null {
-  const parts = rangeParts(r);
+  return partsWords(t, rangeParts(r));
+}
+export function partsWords(t: ReturnType<typeof useTranslation>['t'], parts: RangeParts): string | null {
   if (!parts) return null;
   if (parts.kind === 'words') return parts.text;
   if (parts.kind === 'between') return t('look.range.between', { low: parts.low, high: parts.high });

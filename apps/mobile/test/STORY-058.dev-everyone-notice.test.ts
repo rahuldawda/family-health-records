@@ -17,7 +17,7 @@ vi.mock('react', async (load) => ({
   useSyncExternalStore: (_s: unknown, get: () => unknown) => get(),
   useEffect: (fn: () => void) => { h.effects.push(fn); },
 }));
-vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }) }));
+vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string, o?: object) => (k.startsWith('reports.count') ? [k, ...Object.values(o ?? {})].join(' ') : k) }) }));
 vi.mock('../src/person/usePersonChoice.ts', () => ({ usePersonChoice: () => ({ status: 'ready', people: h.people, refresh: h.refresh }) }));
 vi.mock('../src/reports/hooks.ts', () => ({ useMinWidth: () => false, useReportsList: () => ({ subscribe: () => () => {}, state: () => h.state, load: async () => {}, retry: async () => {} }) }));
 vi.mock('../src/person/PersonBar.tsx', () => ({ PersonBar: () => null, PersonLoadState: () => null }));
@@ -74,6 +74,13 @@ describe('STORY-058 "Everyone" says when people are left out', () => {
   it('STORY-058 a count of older years stays', () => {
     h.state = { ...ready, count: { kind: 'one', from: '2026', older: 3 } };
     expect(ids(draw())).toContain('reports-count');
+  });
+  it('STORY-025 STORY-122 the count line is there for TalkBack, with its words and its number', () => {
+    everyone = false;
+    const line = () => byId(draw(), 'reports-count')!.props.children;
+    expect(line()).toBe('reports.countAll 5');
+    h.state = { ...ready, count: { kind: 'one', from: '2026', older: 3 } }; expect(line()).toBe('reports.countOne 2026 3');
+    h.state = { ...ready, count: { kind: 'range', from: '2026', to: '2019', older: 2 } }; expect(line()).toBe('reports.countRange 2026 2019 2');
   });
   it('STORY-058 it takes the place of "No reports yet"', () => {
     h.state = { ...ready, status: 'empty', groups: [], years: [] };

@@ -1,5 +1,5 @@
 // STORY-127: how the page that checks a report is laid out: three columns, or stacked; the compact sizes of a laptop, or today's; and how many rows one button ticks.
-import { useEffect, useLayoutEffect, useState, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 
 export interface CheckLayout {
   /** Paper, reading and answer side by side: from 960 px, later when the text is enlarged. */
@@ -36,11 +36,11 @@ export function useCheckLayout(calm: boolean): CheckLayout {
   return layout;
 }
 
-/** The space the app's own bar takes at the bottom of the window (a phone's tabs), and whether the save bar may stay there: not when it would cover more than a fifth of the window. `bar`: its height, 0 when it does not stay. */
-export function useSaveBar(ref: RefObject<HTMLElement | null>, words: string): { stays: boolean; above: number; bar: number } {
+/** The space the app's own bar takes at the bottom of the window (a phone's tabs), and whether the save bar may stay there: not when it would cover more than a fifth of the window. `bar`: its height, 0 when it does not stay. The bar comes with the values, after the page itself: it is measured when it comes. */
+export function useSaveBar(words: string): [(el: HTMLElement | null) => void, { stays: boolean; above: number; bar: number }] {
+  const [el, ref] = useState<HTMLElement | null>(null);
   const [at, setAt] = useState({ stays: true, above: 0, bar: 0 });
   useLayoutEffect(() => {
-    const el = ref.current;
     if (!el) return;
     const measure = () => {
       const nav = document.querySelector('.appnav, .calm-tabs')?.getBoundingClientRect();
@@ -55,6 +55,6 @@ export function useSaveBar(ref: RefObject<HTMLElement | null>, words: string): {
     watch?.observe(el);
     window.addEventListener('resize', measure);
     return () => { watch?.disconnect(); window.removeEventListener('resize', measure); };
-  }, [ref, words]);
-  return at;
+  }, [el, words]);
+  return [ref, at];
 }
