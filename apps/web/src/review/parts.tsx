@@ -122,7 +122,7 @@ export function useStill(place: string): boolean {
   return at.place === place && at.still;
 }
 /** The picture with "Bigger" and "Smaller" (the same steps as DF-4: 100, 150, 200, 300 percent). The picture scrolls inside its own region when it is bigger. */
-export function CropPicture({ state, alt, onRetry, extra, room, plain = false, onHidden, onSettled, onPlace }: { state: CropState; alt: string; onRetry: () => void; /** A third button; off until there is a picture. */ extra?: (off: boolean) => ReactNode; /** Everything has its room from the start, so that nothing under the picture moves when it comes, when its row is partly hidden, or when it fails (STORY-114: a button stands there). The box of the row says how high the picture will be. */ room?: { bbox: readonly number[] | null }; /** Says whether the picture, its buttons and the hidden-row line stand in their place. */ onSettled?: (settled: boolean) => void; /** Changes whenever one of them may have moved. */ onPlace?: (place: string) => void; /** Calm: the strip is the row itself, so no frame is drawn on it. */ plain?: boolean; /** The screen says "Part of the row is hidden" itself, under what was read (design section 147); without it the line stands under the buttons. */ onHidden?: (hidden: boolean) => void }) {
+export function CropPicture({ state, alt, onRetry, extra, room, hiddenId, plain = false, onHidden, onSettled, onPlace }: { state: CropState; alt: string; onRetry: () => void; /** A third button; off until there is a picture. */ extra?: (off: boolean) => ReactNode; /** Everything has its room from the start, so that nothing under the picture moves when it comes, when its row is partly hidden, or when it fails (STORY-114: a button stands there). The box of the row says how high the picture will be. */ room?: { bbox: readonly number[] | null }; /** The id of the line "Part of the row is hidden" where the screen draws it itself: the picture is described by it, wherever it stands. */ hiddenId?: string; /** Says whether the picture, its buttons and the hidden-row line stand in their place. */ onSettled?: (settled: boolean) => void; /** Changes whenever one of them may have moved. */ onPlace?: (place: string) => void; /** Calm: the strip is the row itself, so no frame is drawn on it. */ plain?: boolean; /** The screen says "Part of the row is hidden" itself, under what was read (design section 147); without it the line stands under the buttons. */ onHidden?: (hidden: boolean) => void }) {
   const { t } = useTranslation();
   const [step, setStep] = useState(0);
   const [ref, w] = useWidth<HTMLDivElement>();
@@ -165,7 +165,7 @@ export function CropPicture({ state, alt, onRetry, extra, room, plain = false, o
       <div className="review-crop" data-testid="review-crop" role="group" aria-label={t('review.crop.label')}>
         {state.k === 'loading' ? <p role="status" className="review-crop-loading" style={waits} data-testid="review-crop-loading">{t('review.crop.loading')}</p> : null}
         {state.k === 'ready' ? (
-          <div ref={scroller} onScroll={look} onLoadCapture={() => { place(); setLoaded(src); }} onErrorCapture={() => setLoaded(src)} className="review-crop-scroll" tabIndex={0} role="region" aria-label={t('review.crop.label')}><PageImage eager src={state.crop.src} alt={alt} highlight={plain ? null : padHighlight(state.crop.row)} width={`${(STEPS[step] ?? 1) * 100}%`} /></div>
+          <div ref={scroller} onScroll={look} onLoadCapture={() => { place(); setLoaded(src); }} onErrorCapture={() => setLoaded(src)} className="review-crop-scroll" tabIndex={0} role="region" aria-describedby={partHidden ? hiddenId : undefined} aria-label={t('review.crop.label')}><PageImage eager src={state.crop.src} alt={alt} highlight={plain ? null : padHighlight(state.crop.row)} width={`${(STEPS[step] ?? 1) * 100}%`} /></div>
         ) : null}
         {state.k === 'failed' ? (
           <div className="review-crop-failed">
@@ -184,7 +184,7 @@ export function CropPicture({ state, alt, onRetry, extra, room, plain = false, o
         </div>
       ) : null}
       {/* under all the buttons (design 140): it comes and goes without moving them */}
-      {!onHidden && (partHidden || (room && state.k !== 'failed')) ? <p className={partHidden ? 'review-row-hidden' : 'review-row-hidden review-row-hidden--kept'} data-testid="review-crop-hidden">{t('review.crop.hidden')}</p> : null}
+      {!onHidden && (partHidden || (room && !plain && state.k !== 'failed')) ? <p className={partHidden ? 'review-row-hidden' : 'review-row-hidden review-row-hidden--kept'} data-testid="review-crop-hidden">{t('review.crop.hidden')}</p> : null}
     </div>
   );
 }
