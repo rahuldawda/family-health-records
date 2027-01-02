@@ -2,7 +2,7 @@ import { useRef } from 'react';
 import { Modal, Pressable, ScrollView, View } from 'react-native';
 import { Text } from '../text.tsx';
 import { useTranslation } from 'react-i18next';
-import { keepSign, dayMonthYear, type Point } from '@fhr/core';
+import { keepSign, dayMonthYear, isSigned, spokenSigned, unitWords, type Result } from '@fhr/core';
 import { size, space, typeCalm, typeLook } from '@fhr/ui';
 import { DisclaimerFooter } from '../DisclaimerFooter.tsx';
 import { RangeStatus, StatusChip } from '../RangeStatus.tsx';
@@ -13,10 +13,11 @@ import { MarkerName } from '../MarkerName.tsx';
 import { asText, useRegular, useRadius } from '../regular-sizes.tsx';
 import { flatRow } from '../look-forms.ts';
 import { useLook } from '../look.ts';
+import { usePointWords } from './words.ts';
 
 /** One result: what the card shows (the host builds it from the series and the report row). */
 export interface DetailCard {
-  point: Point; markerName: string; valueText: string; unit: string; lab: string | null; docDate: string | null;
+  point: Result; markerName: string; valueText: string; unit: string; lab: string | null; docDate: string | null;
   reported: { text: string; unit: string; printedRange: string | null } | null;
   rangeText: string | null;
 }
@@ -26,6 +27,7 @@ export function PointDetails(p: { cards: DetailCard[]; calm?: boolean; online: b
   const radius = useRadius();
   const nodes = useRef(new Map<string, unknown>()); // the pressed button, for TalkBack focus on the way back
   const { t } = useTranslation();
+  const words = usePointWords();
   const c = useColors();
   const reg = useRegular(p.calm);
   const look = useLook() && !p.calm;
@@ -49,8 +51,8 @@ export function PointDetails(p: { cards: DetailCard[]; calm?: boolean; online: b
               return (
                 <View key={pt.id} testID={`trend-detail-${pt.id}`} accessibilityLabel={cd.markerName} style={{ marginVertical: space[2], padding: space[3], borderWidth: 1, borderColor: c.outlineVariant, borderRadius: radius.md, ...(look ? flatRow : null), ...(look ? { paddingVertical: 0 } : null) }}>
                   <MarkerName name={cd.markerName} style={{ ...body, fontWeight: '700' }} />
-                  <Text testID={`trend-detail-value-${pt.id}`} style={{ ...body, ...asText(p.calm ? typeCalm.value : look ? typeLook.title : reg.type.title), fontWeight: look ? '400' : '700' }}>{`${cd.valueText} ${cd.unit}`}</Text>
-                  <RangeStatus none={!!pt.unread} hollow={!pt.verified} state={pt.status} size={kind} testId={`trend-detail-status-${pt.id}`} sourceDeleted={pt.sourceDeleted} deletedIds={{ words: `trend-detail-deleted-${pt.id}` }} />
+                  <Text testID={`trend-detail-value-${pt.id}`} accessibilityLabel={isSigned(pt) ? spokenSigned(pt.text, words, unitWords(pt.unit)) : undefined} style={{ ...body, ...asText(p.calm ? typeCalm.value : look ? typeLook.title : reg.type.title), fontWeight: look ? '400' : '700' }}>{`${cd.valueText} ${cd.unit}`}</Text>
+                  <RangeStatus none={!isSigned(pt) && !!pt.unread} hollow={!pt.verified} state={pt.status} size={kind} testId={`trend-detail-status-${pt.id}`} sourceDeleted={pt.sourceDeleted} deletedIds={{ words: `trend-detail-deleted-${pt.id}` }} />
                   {cd.rangeText ? <Text testID={`trend-detail-range-${pt.id}`} style={body}>{keepSign(cd.rangeText)}</Text> : null}
                   {cd.lab ? <Text testID={`trend-detail-lab-${pt.id}`} style={body}>{cd.lab}</Text> : null}
                   {cd.reported ? (
@@ -61,7 +63,7 @@ export function PointDetails(p: { cards: DetailCard[]; calm?: boolean; online: b
                   ) : null}
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2], marginTop: space[1] }}>
                     {!pt.verified ? <View testID={`trend-detail-unverified-${pt.id}`}><StatusChip kind="unverified" size={kind} testId={`trend-detail-status-${pt.id}`} /></View> : null}
-                    {isCorrected(pt) ? <StatusChip kind="corrected" size={kind} testId={`trend-detail-corrected-${pt.id}`} /> : null}
+                    {(isSigned(pt) ? pt.corrected : isCorrected(pt)) ? <StatusChip kind="corrected" size={kind} testId={`trend-detail-corrected-${pt.id}`} /> : null}
                     {isTyped(pt) ? <StatusChip kind="typed" size={kind} testId={`trend-detail-status-${pt.id}`} /> : null}
                   </View>
                   {pt.sourceDeleted

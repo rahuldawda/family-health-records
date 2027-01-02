@@ -48,7 +48,7 @@ export function RangeLine(p: RangeLineProps) {
   const at = rangeLineLayout(p, width, size);
   const shapes = at ? rangeLineShapes(at, width, size, p.status, p.unverified) : null;
   const limits = at && !p.small ? rangeLineLimits(p, at, width, text.size * textScale) : [];
-  const words = look && !p.small && at ? rangeWords(t, { ...(p.shownLimits ?? p), refText: p.refText ?? undefined }) : null;
+  const words = look && !p.small && at ? rangeWords(t, { ...(p.shownLimits ?? p), refText: p.refText ?? undefined, unit: p.rangeUnit }) : null;
   const id = (part: string) => (p.testId ? `${p.testId}-${part}` : undefined);
   const colour = look && p.status === 'in_range' ? c.ink : c[STATUS[p.status as keyof typeof STATUS]];
   const ground = p.on ?? (look ? c.ground : c.surfaceContainer);

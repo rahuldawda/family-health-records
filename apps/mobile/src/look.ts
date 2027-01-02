@@ -31,6 +31,6 @@ export function partsWords(t: ReturnType<typeof useTranslation>['t'], parts: Ran
   if (!parts) return null;
   if (parts.kind === 'words') return parts.text;
   if (parts.kind === 'between') return t('look.range.between', { low: parts.low, high: parts.high });
-  if (parts.kind === 'over') return t('look.range.over', { low: parts.low });
+  if ('low' in parts) return parts.kind === 'orOver' ? t('look.range.orOver', { low: parts.low }) : t('look.range.over', { low: parts.low });
   return parts.kind === 'upTo' ? t('look.range.upTo', { high: parts.high }) : t('look.range.under', { high: parts.high });
 }
