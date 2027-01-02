@@ -946,11 +946,12 @@ export function AppRoot() {
     body = deleteOpen ? (
       <DeleteFlow
         {...deletionParts}
+        page={t('privacy.title')}
         onDeleted={(r) => { setDeleteOpen(false); deletedHere(r); }}
         onDownloadFirst={() => { setDeleteOpen(false); setExportScope('mine'); }} onTransfer={() => { setDeleteOpen(false); setTransferFirst(true); setScreen('family'); }} onOpenPeople={() => { setDeleteOpen(false); setTransferFirst(false); setScreen('family'); }} onBack={() => setDeleteOpen(false)}
       />
     ) : exportScope ? (
-      <ExportFlow scope={exportScope} source={exportSource} family={familyApi} token={accessToken} saf={saf} note={exportLeftover} online={online} backRef={exportBack} onBack={() => setExportScope(null)} />
+      <ExportFlow scope={exportScope} page={t('privacy.title')} source={exportSource} family={familyApi} token={accessToken} saf={saf} note={exportLeftover} online={online} backRef={exportBack} onBack={() => setExportScope(null)} />
     ) : consentRec && consentRec !== 'failed' ? (
       <ConsentSettings
         agreedAt={consentRec.grantedAt} policyVersion={consentRec.textVersion} role={role} onDownloadMine={() => setExportScope('mine')} onExportFamily={() => setExportScope('family')} onBack={() => setScreen('settings')} onOpenPolicy={() => setPolicyOpen(true)}

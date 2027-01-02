@@ -5,7 +5,9 @@ import { useTranslation } from 'react-i18next';
 import { createConsentFlow, type ConsentResult, type ConsentTextVersions } from '@fhr/core';
 import { roleKeys, size, space } from '@fhr/ui';
 import { EmergencySlot } from './home/EmergencySlot.tsx';
-import { BackButton, Banner, Body, Button, Heading, Screen, Title, useColors, useScale } from './kit.tsx';
+import { BackButton, Banner, Body, Button, ChoiceMark, Heading, Screen, Title, useColors, useScale } from './kit.tsx';
+import { Bullets, StepLine } from './look-parts.tsx';
+import { useLook, useStacked } from './look.ts';
 import { useRegular, useRadius } from './regular-sizes.tsx';
 import { YourData, type YourDataProps } from './YourData.tsx';
 import { stillPress } from './still-press.ts';
@@ -52,6 +54,8 @@ export function ConsentFlowScreen(p: ConsentFlowScreenProps) {
   const radius = useRadius();
   const { t } = useTranslation();
   const c = useColors();
+  const look = useLook();
+  const large = useStacked(); // in large text the bar is short of room: the button stays close to the tick, the reason after it
   const [flow] = useState(() => createConsentFlow({ textVersions: p.textVersions }));
   const [, bump] = useReducer((n: number) => n + 1, 0);
   const act = (fn: () => void) => { fn(); bump(); };
@@ -83,6 +87,7 @@ export function ConsentFlowScreen(p: ConsentFlowScreenProps) {
     </>
   ) : null;
 
+  const reason = ticked ? null : <Body testID="consent-reason" muted live>{t('consent.family.reason')}</Body>;
   const actions = (
     <>
       {step === 'what_we_keep' ? (
@@ -99,14 +104,15 @@ export function ConsentFlowScreen(p: ConsentFlowScreenProps) {
           <Pressable
             testID="consent-understood" accessibilityRole="checkbox" accessibilityState={{ checked: ticked }} accessibilityLabel={t('consent.family.understood')}
             {...stillPress(() => act(() => flow.setUnderstood(!ticked)))}
-            style={{ flexDirection: 'row', alignItems: 'center', minHeight: size.target, padding: space[3], borderRadius: radius.md, backgroundColor: c.surfaceContainer }}
+            style={look ? { flexDirection: 'row', alignItems: 'center', minHeight: size.target, paddingVertical: space[2], marginBottom: space[1] } : { flexDirection: 'row', alignItems: 'center', minHeight: size.target, padding: space[3], borderRadius: radius.md, backgroundColor: c.surfaceContainer }}
           >
-            <View style={{ width: 32, height: 32, marginRight: space[3], borderWidth: 3, borderRadius: radius.xs, borderColor: c.primary, backgroundColor: ticked ? c.accent : 'transparent', alignItems: 'center', justifyContent: 'center' }}>{ticked ? <TickMark /> : null}</View>
+            {look ? <ChoiceMark on={ticked} /> : <View style={{ width: 32, height: 32, marginRight: space[3], borderWidth: 3, borderRadius: radius.xs, borderColor: c.primary, backgroundColor: ticked ? c.accent : 'transparent', alignItems: 'center', justifyContent: 'center' }}>{ticked ? <TickMark /> : null}</View>}
             <TickText>{t('consent.family.understood')}</TickText>
           </Pressable>
-          <Button kind="primary" testID="consent-agree" disabled={!ticked} onPress={() => act(() => { flow.agree(); })} label={t('consent.family.agree')} />
-          {ticked ? null : <Body testID="consent-reason" muted live>{t('consent.family.reason')}</Body>}
-          {again ? notNow('outlined') : <Button kind="outlined" testID="consent-decline" onPress={() => act(() => flow.decline())} label={t('consent.family.decline')} />}
+          {look && !large ? reason : null}
+          <Button kind="primary" tight={look} testID="consent-agree" disabled={!ticked} onPress={() => act(() => { flow.agree(); })} label={t('consent.family.agree')} />
+          {look && !large ? null : reason}
+          {again ? notNow(look ? 'text' : 'outlined') : <Button kind={look ? 'text' : 'outlined'} testID="consent-decline" onPress={() => act(() => flow.decline())} label={t('consent.family.decline')} />}
         </>
       ) : null}
       {step === 'where_data_lives' && !again ? (
@@ -131,21 +137,33 @@ export function ConsentFlowScreen(p: ConsentFlowScreenProps) {
             kind="primary" testID="consent-acknowledge" disabled={p.busy ?? false} label={p.busy ? t('signin.status.loading') : t('consent.read.cta')}
             onPress={() => { flow.acknowledge(); const r = flow.result(); if (r) p.onAcknowledged(r); bump(); }}
           />
-          <Body muted>{t('consent.read.next')}</Body>
+          <View style={look ? { marginTop: space[2] } : null}><Body muted>{t('consent.read.next')}</Body></View>
         </>
       ) : null}
     </>
   );
 
+  const back = !again && step !== 'what_we_keep' && raw !== 'done' ? <BackButton testID="consent-back" onPress={() => act(() => { flow.back(); })} /> : null;
+  const where = <Body testID="consent-step" muted tight={look}>{again ? t('consent.again.step', { n }) : t('consent.step', { n })}</Body>;
+  // drawing 19: Back and the step share a line, above a short line for each step; both stay while the text scrolls
+  const top = look ? (
+    <View>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', minHeight: size.target }}>
+        <View>{back}</View>
+        {where}
+      </View>
+      <StepLine n={n} of={again ? 3 : 4} />
+    </View>
+  ) : back ?? undefined;
   // A new Screen for each step, so that each one starts at its top.
   return (
     <Screen
       key={step}
       toEnd={returning}
-      header={!again && step !== 'what_we_keep' && raw !== 'done' ? <BackButton testID="consent-back" onPress={() => act(() => { flow.back(); })} /> : undefined}
+      header={top}
       footer={again ? undefined : actions}>
       {p.note && step === 'what_we_keep' ? <Banner testID="consent-note">{p.note}</Banner> : null}
-      <Body testID="consent-step" muted>{again ? t('consent.again.step', { n }) : t('consent.step', { n })}</Body>
+      {look ? null : where}
       {changed ? (
         <>
           <StepTitle returning={returning} testID="consent-again-title">{t('consent.again.title')}</StepTitle>
@@ -161,7 +179,7 @@ export function ConsentFlowScreen(p: ConsentFlowScreenProps) {
       <View testID="consent-body" accessible={step !== 'where_data_lives'}>
         {step === 'what_we_keep' ? (
           <>
-            <Body>{t('consent.what.b1')}</Body><Body>{t('consent.what.b2')}</Body><Body>{t('consent.what.b3')}</Body><Body>{t('consent.what.b4')}</Body><Body>{t('consent.what.b5')}</Body>
+            <Bullets lines={[t('consent.what.b1'), t('consent.what.b2'), t('consent.what.b3'), t('consent.what.b4'), t('consent.what.b5')]} />
             <Body>{t('consent.what.why')}</Body>
             <Body>{t('consent.what.promise')}</Body>
             <Body>{t('consent.what.adults')}</Body>
@@ -171,7 +189,7 @@ export function ConsentFlowScreen(p: ConsentFlowScreenProps) {
           <>
             <Body>{t('consent.family.body')}</Body>
             {p.memberCount > 0 ? <Body>{t('consent.family.count', { count: p.memberCount })}</Body> : null}
-            {roleKeys.map((r) => <Body key={r.name}>{t('common.labelValue', { label: t(r.name), value: t(r.meaning) })}</Body>)}
+            <Bullets lines={roleKeys.map((r) => t('common.labelValue', { label: t(r.name), value: t(r.meaning) }))} />
             <Body>{t('consent.family.leave')}</Body>
             <Body>{t('consent.family.withdraw')}</Body>
           </>

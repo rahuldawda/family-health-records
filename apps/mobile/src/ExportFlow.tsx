@@ -17,9 +17,9 @@ interface Run { stopped: boolean; complete: boolean; writer: SafWriter | null; n
 
 /** Runs one export on the phone: the person picks a folder, the archive is written into it as it is built. The app lock rules apply: this screen sits under Your privacy.
  *  `backRef` is the hardware Back button's way in: while the export runs it asks "Stop making your file?" and returns true (Back consumed). */
-export function ExportFlow({ scope, source, family, token, saf, note, online, backRef, onBack }: {
+export function ExportFlow({ scope, source, family, token, saf, note, online, backRef, onBack, page }: {
   scope: ExportScope; source: (scope: ExportScope, signal?: AbortSignal) => ReturnType<typeof createExportSource>; family: FamilyApi; token: () => Promise<string>; saf: SafApi; note: LeftoverNote; online?: boolean;
-  backRef?: MutableRefObject<(() => boolean) | null>; onBack: () => void;
+  backRef?: MutableRefObject<(() => boolean) | null>; onBack: () => void; /** The page it was opened from, for the words beside Back. */ page?: string;
 }) {
   const { t } = useTranslation();
   const [view, setView] = useState<ExportView>({ k: 'idle' });
@@ -131,7 +131,7 @@ export function ExportFlow({ scope, source, family, token, saf, note, online, ba
 
   return (
     <>
-      <ExportScreen scope={scope} view={view} lastExport={last} lastFailed={lastFailed} online={online} onStart={() => void start()} onBack={onBack} />
+      <ExportScreen scope={scope} view={view} lastExport={last} lastFailed={lastFailed} online={online} onStart={() => void start()} onBack={onBack} page={page} />
       {asking ? (
         <Sheet onClose={() => setAsking(false)}>
           <Heading testID="export-stop-title">{t('export.stopTitle')}</Heading>

@@ -3,7 +3,11 @@ import { useTranslation } from 'react-i18next';
 import type { ScrollView } from 'react-native';
 import { exportIsDue, type ExportView } from '@fhr/core';
 import { formatDate } from '@fhr/i18n';
+import { Icon } from './Icon.tsx';
 import { BackButton, Banner, Body, Button, Screen, Title } from './kit.tsx';
+import { useColors } from './appearance.tsx';
+import { useLook } from './look.ts';
+import { DoneLine } from './look-parts.tsx';
 
 const NEWLINE = '\n';
 
@@ -17,11 +21,15 @@ export interface ExportScreenProps {
   online?: boolean;
   onStart: () => void;
   onBack: () => void;
+  /** The look: the page this was opened from, beside the arrow. */
+  page?: string;
 }
 
 /** CN-6 Download my data (scope "mine") and SC-6 Export the family's records (scope "family"), Android. Words carry every state; the button is the main action. */
-export function ExportScreen({ scope, view, lastExport, lastFailed, online = true, onStart, onBack }: ExportScreenProps) {
+export function ExportScreen({ scope, view, lastExport, lastFailed, online = true, onStart, onBack, page: from }: ExportScreenProps) {
   const { t } = useTranslation();
+  const look = useLook();
+  const c = useColors();
   const page = useRef<ComponentRef<typeof ScrollView>>(null);
   // Somebody who read to the end and then pressed the button in the bar is below the result: each new result brings the page back to it.
   useEffect(() => { if (view.k !== 'idle') page.current?.scrollTo({ y: 0, animated: false }); }, [view.k]);
@@ -53,11 +61,11 @@ export function ExportScreen({ scope, view, lastExport, lastFailed, online = tru
   return (
     <Screen
       scrollRef={page}
-      header={running ? undefined : <BackButton testID="export-back" onPress={onBack} />}
+      header={running ? undefined : <BackButton testID="export-back" onPress={onBack} page={from} />}
       footer={(
         <>
           {offline ? <Body testID="export-offline" muted live>{t('family.needsConnection')}</Body> : null}
-          <Button kind="primary" testID={testID} disabled={off} onPress={finished || noRetry ? onBack : onStart} label={label} />
+          <Button kind="primary" testID={testID} mark={testID === 'export-start' && !running ? <Icon name="download" color={off ? c.ink3 : c.onAccent} /> : undefined} disabled={off} onPress={finished || noRetry ? onBack : onStart} label={label} />
         </>
       )}
     >
@@ -78,27 +86,29 @@ export function ExportScreen({ scope, view, lastExport, lastFailed, online = tru
       {running ? (
         <>
           <Body testID="export-progress" live>{view.total === 0 ? t('common.loading') : t('export.progress', { done: Math.min(view.done + 1, view.total), total: view.total })}</Body>
-          <Body>{t('export.keepOpenPhone')}</Body>
+          {look ? <DoneLine part={view.total === 0 ? 0 : view.done / view.total} /> : null}
+          <Body muted={look}>{t('export.keepOpenPhone')}</Body>
         </>
       ) : null}
       {view.k === 'done' && !partial ? (
         <>
-          <Body testID="export-done" live>{t('export.done')}</Body>
+          <Body testID="export-done" live tight={look}>{t('export.done')}</Body>
           <Body>{view.files === 0 ? (scope === 'family' ? t('export.doneEmptyFamily') : t('export.doneEmpty')) : t('export.doneWherePhone')}</Body>
         </>
       ) : null}
       {partial ? (
         <>
           <Banner testID="export-partial" title={t('export.partial', { count: view.missing })}>{t('export.doneWherePhone')}</Banner>
-          {(view.missingIds ?? []).map((id) => <Body key={id} testID={`export-missing-${id}`}>{missingLine(view.missingInfo?.[id])}</Body>)}
+          {(view.missingIds ?? []).map((id, i, all) => <Body key={id} muted={look} tight={look && i < all.length - 1} testID={`export-missing-${id}`}>{missingLine(view.missingInfo?.[id])}</Body>)}
         </>
       ) : null}
-      <Body>{scope === 'family' ? t('export.bodyFamilyPhone') : t('export.bodyMinePhone')}</Body>
+      {/* the look: once there is a result, how it works steps back */}
+      <Body muted={look && view.k !== 'idle'}>{scope === 'family' ? t('export.bodyFamilyPhone') : t('export.bodyMinePhone')}</Body>
       {scope === 'family' ? (
         <>
           <Body testID="export-withdrawn">{t('export.withdrawn')}</Body>
-          <Body testID="export-last">{lastExport ? t('export.last', { date: formatDate(lastExport) }) : lastExport === null ? t('export.lastNever') : lastFailed ? t('export.lastUnknown') : t('export.lastChecking')}</Body>
-          {lastExport === null ? <Body testID="export-habit">{t('export.habit')}</Body> : null}
+          <Body testID="export-last" muted={look}>{lastExport ? t('export.last', { date: formatDate(lastExport) }) : lastExport === null ? t('export.lastNever') : lastFailed ? t('export.lastUnknown') : t('export.lastChecking')}</Body>
+          {lastExport === null ? <Body testID="export-habit" muted={look}>{t('export.habit')}</Body> : null}
           {exportIsDue(lastExport, new Date()) ? <Body testID="export-due">{t('export.due')}</Body> : null}
         </>
       ) : <Body muted>{t('export.noteMine')}</Body>}
