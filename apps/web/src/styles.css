@@ -871,6 +871,12 @@ html[data-ui-mode='calm'] .range-line-note { font-size: var(--type-calm-body-sma
 .review-crop-block { margin: var(--space-3) 0; }
 .review-crop { min-height: 140px; border: 1px solid var(--color-outline-variant); border-radius: var(--radius-md); background: var(--color-surface-container); overflow: hidden; }
 .review-crop-scroll { max-height: 24rem; overflow: auto; }
+.review-crop-block--room { box-sizing: border-box; display: flex; flex-direction: column; }
+.review-crop-block--room > .review-crop { flex: 1 0 auto; box-sizing: border-box; }
+.review-crop-block--room .review-crop-loading { box-sizing: border-box; display: flex; align-items: center; margin: 0; }
+.review-crop-block--room .review-crop-failed { padding-block: var(--space-2); }
+.review-crop-block--room .review-crop-failed > * { margin-block: 0; }
+.review-crop-block--room .review-crop-failed > * + * { margin-block-start: var(--space-1); }
 .review-crop-loading, .review-crop-failed { padding: var(--space-4); }
 .review-zoom, .review-page-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin: var(--space-2) 0; }
 .review-row-hidden { flex-basis: 100%; margin: var(--space-2) 0 0; }

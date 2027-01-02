@@ -92,7 +92,7 @@ export function ValueStep({ state, store, value, online, calm, corrected, person
           {value.noReport ? <StatusChip kind="sourceDeleted" size={size} testId="value-chip" /> : null}
         </p>
       </div>
-      <HiddenLine hidden={rowHidden} />
+      <HiddenLine hidden={rowHidden} keep={!value.noReport} />
       <p role="status" className="value-done" data-testid="changes-done" tabIndex={-1} data-sheet-message={state.done || undefined}>{state.done ? t('changes.done') : ''}</p>
       <Problem state={state} value={value} />
       {refused ? null : (
