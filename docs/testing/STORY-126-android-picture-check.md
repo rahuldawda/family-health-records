@@ -23,5 +23,14 @@ If `picture-slow` ends in under 300 ms on the emulator, cancel after 50 ms. A ca
 
 Report only numbers and words: case, answer, milliseconds, bytes before and after, width and height, longest time the JavaScript thread was blocked, process ids. For the report, also write down the peak memory of the service process for `picture-slow`, without a limit the first time.
 
+## As built (android-qa, 2 Jan 2027; not run on an emulator yet)
+The cases are in `apps/mobile/modules/fhr-pdf/picture-check.ts` (called by `selftest.ts`), the gate in `scripts/ci/check-pictures.mjs` (called by `check-engines-report.mjs`), the files in `packages/core/test/helpers/picture-check-pdfs.ts`. What differs from the plan:
+- **Cancel comes at 40% of the time that the same picture took just before**, counted from the start of the service call, not after 300 ms. A fixed time could fall before the decoder starts or after it ends. So `picture-slow` runs twice: once to its end (time and memory), once cancelled.
+- **The processes are watched from outside.** The app cannot see its isolated service, so `scripts/ci/watch-picture-process.sh` runs on the emulator, and `scripts/ci/picture-processes.mjs` adds what it saw to the report. The gate also fails when the watcher did not see the process and its `engine-*` file *while* the picture was worked on, because "nothing is left" would then mean nothing. That the process has a user `u0_i<n>` and the app's id in its name is an assumption; the first run shows it.
+- **Cancel must have stopped the work:** the call for the picture ends with `timeout`, not with a picture, and the process is gone sooner than the rest of the work would have taken.
+- **Colours and likeness** are read from the page as the isolated PDFium draws it, 400 dots wide, before and after. No part of the page may change by more than 10, which is the product's own limit for a tile.
+- The limit for a blocked JavaScript thread (3000 ms) holds here as for every other file.
+- **Memory:** a 600 ppi page is opened at half its size. One just under 500 ppi is opened whole and may take more; that is not measured.
+
 ## What it does not show
 Times and memory of a real phone, and pictures from a real scanner or camera.
