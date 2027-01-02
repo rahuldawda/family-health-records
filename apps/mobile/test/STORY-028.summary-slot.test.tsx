@@ -120,13 +120,13 @@ describe('STORY-028 AC-4 Out of range first, with icon, colour word and the word
 describe('STORY-028 AC-5 the value is never shrunk or cut (Android, 360 dp)', () => {
   const view = content([high('K', '6.1', '2026-03-01', 'mmol/L'), fine('GLU_FASTING', '90', '2026-02-01')]);
   const TEXTS = ['name', 'value', 'unit', 'reported', 'range', 'date', 'change'];
-  it('STORY-028 AC-5 summary-value uses type.value (36, weight 700) in Standard and type.calm.value (44) in Calm, read from the tokens', () => {
+  it('STORY-028 AC-5 summary-value uses type.value (22, weight 700) in Standard and type.calm.value (44) in Calm, read from the tokens', () => {
     expect(px(css(byId(render({ view }), 'summary-value-K'))['font-size'])).toBe(typeStd.value.size);
     expect(css(byId(render({ view }), 'summary-value-K'))['font-weight']).toBe(String(typeStd.value.weight));
     expect(px(css(byId(render({ view, look: 'calm' }), 'summary-value-K'))['font-size'])).toBe(typeCalm.value.size);
   });
-  it('STORY-028 AC-5 the token type.value is not below the minimum of docs/design/tokens.md section 5 (36 sp; Calm 44)', () => {
-    expect(typeStd.value.size).toBeGreaterThanOrEqual(36);
+  it('STORY-028 AC-5 the token type.value is not below the minimum of docs/design/tokens.md section 5 (22 sp; Calm 44)', () => {
+    expect(typeStd.value.size).toBeGreaterThanOrEqual(22);
     expect(typeCalm.value.size).toBeGreaterThanOrEqual(44);
   });
   it('STORY-028 AC-5 no numberOfLines and no shrinking on the name, value, unit, reported, range, date and change; font scaling is not switched off', () => {
@@ -219,14 +219,14 @@ describe('STORY-028 caps and "Show all" (Android)', () => {
   const eightKeys = config.keyMarkers.slice(0, 8).map((c) => fine(c, '12', '2026-01-01', c === 'HBA1C' ? '%' : 'mg/dL'));
   const v = content([...sevenOut, ...eightKeys]);
   const cardIds = (h: string, section: string) => all(byId(h, section)!, (e) => (e.attrs['data-testid'] ?? '').startsWith('summary-card-')).map((e) => e.attrs['data-testid']);
-  it('STORY-028 over the caps: five and six cards show with "Show all 7" (spoken: "Show all 7 out of range") and "Show all 8"; "Show all" is at least 56 dp (Calm 64)', () => {
+  it('STORY-028 over the caps: five and six cards show with "Show all 7" (spoken: "Show all 7 out of range") and "Show all 8"; "Show all" is at least 48 dp (Calm 64)', () => {
     if (v.kind !== 'content') throw new Error('content expected');
     const h = render({ view: v, onOpenCard: noop });
     expect(cardIds(h, 'summary-out')).toHaveLength(config.caps.out);
     expect(cardIds(h, 'summary-latest')).toHaveLength(config.caps.latest);
     expect(text(byId(h, 'summary-out-more'))).toBe(`Show all ${v.summary.outAll.length}`); expect(byId(h, 'summary-out-more')!.attrs['aria-label']).toBe(`Show all ${v.summary.outAll.length} out of range`);
     expect(text(byId(h, 'summary-latest-more'))).toBe(`Show all ${v.summary.latestAll.length}`);
-    expect(px(css(byId(h, 'summary-out-more'))['min-height'])).toBeGreaterThanOrEqual(56);
+    expect(px(css(byId(h, 'summary-out-more'))['min-height'])).toBeGreaterThanOrEqual(48);
     expect(px(css(byId(render({ view: v, look: 'calm' }), 'summary-out-more'))['min-height'])).toBeGreaterThanOrEqual(64);
     expect(size.targetCalm).toBe(64);
   });

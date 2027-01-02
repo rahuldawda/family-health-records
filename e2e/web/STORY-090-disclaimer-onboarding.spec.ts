@@ -198,7 +198,7 @@ test('STORY-090 while the check is still running, and on the step, the Emergency
 
 // ---------------------------------------------------------------------------------------------- DS-13: accessibility, Standard and Calm
 for (const look of ['standard', 'calm'] as const) {
-  test(`STORY-090 the step in the ${look} look: focus on the title, Tab order title, understand, emergency card, sign out, button heights 56 (Calm 64), axe clean at three widths, 200 percent zoom (web)`, async ({ page }) => {
+  test(`STORY-090 the step in the ${look} look: focus on the title, Tab order title, understand, emergency card, sign out, button heights 48 (Calm 64), axe clean at three widths, 200 percent zoom (web)`, async ({ page }) => {
     await db().exec(chooseLookSql(memberId(), look));
     await startSignIn(page);
     await stepReady(page);
@@ -209,7 +209,7 @@ for (const look of ['standard', 'calm'] as const) {
     for (const vp of VIEWPORTS) {
       await page.setViewportSize({ width: vp.width, height: vp.height });
       const main = (await page.getByTestId('disclaimer-understand').boundingBox())!;
-      expect(main.height).toBeGreaterThanOrEqual(look === 'calm' ? 64 : 56);
+      expect(main.height).toBeGreaterThanOrEqual(look === 'calm' ? 64 : 48);
       expect((await page.getByTestId('disclaimer-signout').boundingBox())!.height).toBeGreaterThanOrEqual(look === 'calm' ? 64 : 48);
       await expectNoAxeViolations(page, `disclaimer step ${look} ${vp.name}`);
     }

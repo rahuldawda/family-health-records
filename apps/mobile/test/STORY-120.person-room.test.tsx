@@ -18,13 +18,13 @@ const room = (calm: boolean) => height(renderToString(<PersonBar choice={{} as n
 const button = (calm: boolean) => height(renderToString(<WhoseButton name="Venkatanarasimha Subrahmanyam" expanded={false} calm={calm} onOpen={() => {}} />));
 
 describe('STORY-120 the person button on a phone', () => {
-  it.each([[false, 1, 26], [true, 1, 30], [false, 2, 26], [true, 2, 30]])('STORY-120 AC5 calm %s at font scale %s: room and button are both two lines high', (calm, fontScale, line) => {
+  it.each([[false, 1, 22], [true, 1, 30], [false, 2, 22], [true, 2, 30]])('STORY-120 AC5 calm %s at font scale %s: room and button are both two lines high', (calm, fontScale, line) => {
     Object.assign(screen, { width: 360, fontScale });
     expect(button(calm)).toBeGreaterThanOrEqual(2 * line * fontScale);
     expect(room(calm)).toBe(button(calm));
   });
   it('STORY-120 AC5 on a wide screen the button keeps the usual height', () => {
     Object.assign(screen, { width: 800, fontScale: 1 });
-    expect([room(false), button(false)]).toEqual([56, 56]);
+    expect([room(false), button(false)]).toEqual([48, 48]);
   });
 });

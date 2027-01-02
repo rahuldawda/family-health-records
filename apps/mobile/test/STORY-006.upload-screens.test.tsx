@@ -56,9 +56,9 @@ describe('STORY-001 AC8 the way in: "Add a report" on Home, and nobody else gets
 
 describe('STORY-001 AC1 UP-1 the sheet: a file or photos, nothing else', () => {
   const html = render(<UploadSourceSheet look="standard" onChooseFile={noop} onChoosePhotos={noop} onCancel={noop} />);
-  it('STORY-001 AC1 the title is a header; the two rows are 72 high with their grey lines; the first is the main one', () => {
+  it('STORY-001 AC1 the title is a header; the two rows are 56 high with their grey lines; the first is the main one', () => {
     expect(by(html, 'upload-sheet')!.text).toContain(cat.chooseTitle); const f = by(html, 'upload-choose-file')!; const p = by(html, 'upload-choose-photos')!;
-    for (const r of [f, p]) { expect(r.props.accessibilityRole).toBe('button'); expect(Number(r.props.style.minHeight)).toBeGreaterThanOrEqual(72); expect(r.props.style.height).toBeUndefined(); }
+    for (const r of [f, p]) { expect(r.props.accessibilityRole).toBe('button'); expect(Number(r.props.style.minHeight)).toBeGreaterThanOrEqual(56); expect(r.props.style.height).toBeUndefined(); }
     expect(f.text).toContain(cat.chooseFile); expect(f.text).toContain(cat.chooseHintPhone); expect(p.text).toContain(cat.choosePhotos); expect(p.text).toContain(cat.choosePhotosHint); expect(f.at).toBeLessThan(p.at);
   });
   it('STORY-001 AC1 no camera row, no "Import many", no WhatsApp help sheet in this slice', () => {
@@ -73,8 +73,8 @@ describe('STORY-001 AC1 UP-1 the sheet: a file or photos, nothing else', () => {
 describe('STORY-001 UP-2 who is this for (after the pick)', () => {
   const people = [{ id: 'p-asha', name: 'Asha Synthetic', isYou: true }, { id: 'p-ravi', name: 'Ravi Synthetic' }, { id: 'p-kid', name: 'Kavi Synthetic', waiting: true }];
   const draw = (o: Record<string, unknown> = {}) => render(<UploadPersonScreen people={people} onlyId={null} chosen={null} look="standard" onChoose={noop} onContinue={noop} onCancel={noop} {...o} />);
-  it('STORY-001 UP-2 each person is a 72 row with the radio role; the own person first with "(you)"; Continue can be pressed, and nothing is asked before that', () => {
-    const html = draw(); for (const p of people) { const r = by(html, `upload-person-${p.id}`)!; expect(r.props.accessibilityRole).toBe('radio'); expect(Number(r.props.style.minHeight)).toBeGreaterThanOrEqual(72); }
+  it('STORY-001 UP-2 each person is a 56 row with the radio role; the own person first with "(you)"; Continue can be pressed, and nothing is asked before that', () => {
+    const html = draw(); for (const p of people) { const r = by(html, `upload-person-${p.id}`)!; expect(r.props.accessibilityRole).toBe('radio'); expect(Number(r.props.style.minHeight)).toBeGreaterThanOrEqual(56); }
     expect(by(html, 'upload-person-p-asha')!.text).toContain(fam.you); expect(by(html, 'upload-person-p-asha')!.at).toBeLessThan(by(html, 'upload-person-p-ravi')!.at);
     expect((by(html, 'upload-continue')!.props.accessibilityState as { disabled?: boolean } | undefined)?.disabled).toBeFalsy(); expect(pageText(html)).not.toContain(cat.chooseFirst); expect(draw({ chosen: 'p-ravi' })).not.toContain(cat.chooseFirst);
   });
@@ -95,12 +95,12 @@ describe('STORY-001 AC3 UP-5 your pages: several photos, one document, in this o
     const html = draw(); const ids = elements(html).map((e) => e.id).filter((i) => /^upload-page-\d+$/.test(i ?? '')); expect(ids).toEqual(['upload-page-1', 'upload-page-2', 'upload-page-3']);
     for (const n of [1, 2, 3]) { const t = by(html, `upload-page-${n}`)!; expect(t.props.accessibilityRole).toBe('button'); expect(String(t.props.accessibilityLabel)).toBe(fmt(cat.pageOf!, { n, total: 3 })); expect(t.text).toContain(fmt(cat.pageLabel!, { n })); }
   });
-  it('STORY-001 AC3 Done makes the one report: pinned after the scroll content, 56 high (Calm 64), never a "make one report" switch or a drag handle', () => {
+  it('STORY-001 AC3 Done makes the one report: pinned after the scroll content, 48 high (Calm 64), never a "make one report" switch or a drag handle', () => {
     const html = draw(); const d = by(html, 'upload-pages-done')!; expect(Number(d.props.style.minHeight)).toBe(size.targetMain); expect(d.at).toBeGreaterThan(by(html, 'upload-page-3')!.at); expect(Number(by(draw({ look: 'calm' }), 'upload-pages-done')!.props.style.minHeight)).toBe(size.targetCalm);
     expect(html).not.toMatch(/upload-make-one|drag|reorder/i); expect(by(html, 'upload-add-page')).toBeDefined();
   });
-  it('STORY-001 AC3 the open page offers Move earlier (not on page 1), Move later (not on the last) and Delete page, each at least 56', () => {
-    const mid = draw({ openPage: 2 }); for (const id of ['upload-page-earlier', 'upload-page-later', 'upload-page-delete']) expect(Number(by(mid, id)!.props.style.minHeight), id).toBeGreaterThanOrEqual(56);
+  it('STORY-001 AC3 the open page offers Move earlier (not on page 1), Move later (not on the last) and Delete page, each at least 48', () => {
+    const mid = draw({ openPage: 2 }); for (const id of ['upload-page-earlier', 'upload-page-later', 'upload-page-delete']) expect(Number(by(mid, id)!.props.style.minHeight), id).toBeGreaterThanOrEqual(48);
     const first = draw({ openPage: 1 }); expect(by(first, 'upload-page-earlier')).toBeUndefined(); expect(by(first, 'upload-page-later')).toBeDefined(); const last = draw({ openPage: 3 }); expect(by(last, 'upload-page-later')).toBeUndefined(); expect(by(last, 'upload-page-earlier')).toBeDefined();
     expect(by(draw(), 'upload-page-delete')).toBeUndefined();
   });

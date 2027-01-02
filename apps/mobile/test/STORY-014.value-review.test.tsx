@@ -204,12 +204,12 @@ describe('STORY-014 AC-1 VR-2 what the person sees', () => {
     expect(byId(html, 'review-crop')!.attrs['aria-label']).toBe('Row from the paper');
     expect(byId(html, 'review-more')!.attrs.role).toBe('button'); expect(byId(html, 'review-more')!.attrs['aria-label']).toBe('More');
   });
-  it('STORY-014 AC-1 the targets: Yes and No are the same size, at least 56 dp high; More at least 48 dp; the title is a heading', async () => {
+  it('STORY-014 AC-1 the targets: Yes and No are the same size, at least 48 dp high; More at least 48 dp; the title is a heading', async () => {
     const row = val('d1');
     const { store } = await world([row]); store.start();
     const html = check(store.state(), store, row);
     const h = (id: string) => Number(/min-height:\s*(\d+(?:\.\d+)?)/.exec(byId(html, id)!.attrs.style ?? '')?.[1] ?? 0); // the stub writes style as CSS text
-    expect(h('review-yes')).toBeGreaterThanOrEqual(56); expect(h('review-no')).toBe(h('review-yes'));
+    expect(h('review-yes')).toBeGreaterThanOrEqual(48); expect(h('review-no')).toBe(h('review-yes'));
     expect(h('review-more')).toBeGreaterThanOrEqual(48);
     expect(byId(html, 'review-check-title')!.attrs.role).toBe('heading');
   });

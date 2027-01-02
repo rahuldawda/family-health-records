@@ -3,7 +3,7 @@
 // Same props as the web screen (see apps/web/test/STORY-100.about-you-screen.test.tsx). Differences: the date is ONE typed field, about-dob ("12 3 1954"),
 // not three boxes; fields carry accessibilityLabel (the screen reader label); the refusal is announced as the screen title (a heading).
 // Ids: about-you-title, about-name, about-dob, about-continue, about-reason, about-error, about-banner, about-handover-hint, about-under18-title, about-under18-ok.
-// kit.tsx exports STANDARD_SCALE = { bodySize: 18, mainButtonMinHeight: 56, fieldMinHeight: 56 } and the screen's button and fields are built from kit's Button and fields.
+// kit.tsx exports STANDARD_SCALE = { bodySize: 15, mainButtonMinHeight: 48, fieldMinHeight: 48 } and the screen's button and fields are built from kit's Button and fields.
 import { renderToString } from 'react-dom/server';
 import { I18nextProvider } from 'react-i18next';
 import { describe, expect, it, vi } from 'vitest';
@@ -113,8 +113,8 @@ describe('STORY-100 AC11 handover', () => {
 });
 
 describe('STORY-100 AC13 Standard sizes', () => {
-  it('STORY-100 AC13 the Standard scale is 18 sp text and 56 dp main buttons and fields (tokens.md section 6, OD-023)', () => {
-    expect(STANDARD_SCALE).toEqual({ bodySize: 18, mainButtonMinHeight: 56, fieldMinHeight: 56 });
+  it('STORY-100 AC13 the Standard scale is 15 sp text and 48 dp main buttons and fields (tokens.md section 6, STORY-129)', () => {
+    expect(STANDARD_SCALE).toEqual({ bodySize: 15, mainButtonMinHeight: 48, fieldMinHeight: 48 });
   });
 });
 

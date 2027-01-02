@@ -97,7 +97,7 @@ describe('STORY-103 AC11 disabled buttons (Android)', () => {
 
 describe('STORY-103 the large title is at most 16% of the window width (Android)', () => {
   const title = () => draw(<Title testID="t">x</Title>).find((e) => e.props.testID === 't')!;
-  for (const [width, fontScale, size, line] of [[320, 2, 51.2, 64], [360, 2, 57.6, 72], [320, 1, 32, 40], [1280, 2, 64, 80]] as const) {
+  for (const [width, fontScale, size, line] of [[240, 2, 38.4, 48], [320, 2, 44, 56], [320, 1, 22, 28], [1280, 2, 44, 56]] as const) {
     it(`STORY-103 at ${width} dp and text scale ${fontScale} the title is ${size} dp high on a ${line} dp line`, () => {
       h.width = width; h.fontScale = fontScale;
       const t = title();

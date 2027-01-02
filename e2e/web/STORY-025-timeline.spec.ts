@@ -255,7 +255,7 @@ test.describe('STORY-025 timeline (web)', () => {
         await expectNoAxeViolations(page, `reports ${vp.name} ${look}`);
         await expectNoHorizontalOverflow(page, `reports ${vp.name} ${look}`);
         const row = await page.getByTestId(`reports-row-${reportId('y2026-new')}`).boundingBox();
-        expect(row!.height).toBeGreaterThanOrEqual(look === 'calm' ? 96 : 72);
+        expect(row!.height).toBeGreaterThanOrEqual(look === 'calm' ? 96 : 56);
         if (vp.width === 360) { await page.getByTestId('reports-go-year').click(); await expectNoAxeViolations(page, `years sheet ${look}`); }
       });
     }

@@ -222,13 +222,13 @@ test.describe('STORY-009 accessibility at three widths (Standard)', () => {
     ['the check failed', async (page: Page) => { await signInAs(page, 'owner'); await saveFirst(page, fx01(), parent); await otherContent(); await page.route('**/rest/v1/rpc/find_duplicate_documents', (r) => r.fulfill({ status: 500, body: '{}' })); await again(page, fx01(), parent); }],
     ['a file in the Trash', async (page: Page) => { await signInAs(page, 'owner'); await saveFirst(page, fx01(), parent); await db().exec(`update public.documents set deleted_at = now(), deleted_by = '${fam.owner.userId}' where profile_id = '${parent}'`); await again(page, fx01(), parent); }],
   ] as const) {
-    test(`STORY-009 AC-4 axe finds nothing at 360, 768 and 1280; the targets are at least 56 (Skip) and 48 (Save anyway) px; the buttons are full width at 360 (${name})`, async ({ page }) => {
+    test(`STORY-009 AC-4 axe finds nothing at 360, 768 and 1280; the targets are at least 48 (Skip) and 48 (Save anyway) px; the buttons are full width at 360 (${name})`, async ({ page }) => {
       await setup(page);
       for (const [w, h] of [[360, 740], [768, 1024], [1280, 800]] as const) {
         await page.setViewportSize({ width: w, height: h }); await expect(id(page, 'upload-review-title')).toBeVisible(); await expectNoAxeViolations(page, `${name} ${w}`);
         if (name !== 'the check failed') {
           const skip = (await id(page, 'upload-repeat-skip').boundingBox())!; const save = (await id(page, 'upload-repeat-save').boundingBox())!; const card = (await id(page, 'upload-repeat').boundingBox())!;
-          expect(skip.height).toBeGreaterThanOrEqual(56); expect(save.height).toBeGreaterThanOrEqual(48); if (w === 360) { expect(skip.width).toBeGreaterThanOrEqual(card.width * 0.85); expect(save.width).toBeGreaterThanOrEqual(card.width * 0.85); }
+          expect(skip.height).toBeGreaterThanOrEqual(48); expect(save.height).toBeGreaterThanOrEqual(48); if (w === 360) { expect(skip.width).toBeGreaterThanOrEqual(card.width * 0.85); expect(save.width).toBeGreaterThanOrEqual(card.width * 0.85); }
         }
       }
     });

@@ -64,9 +64,9 @@ for (const look of ['standard', 'calm'] as const) {
       expect(out.bad, `${width} px at ${text}%`).toEqual([]);
       // one card a row under 768 px: narrower than 17rem, the name is the lighter weight at the same size (design, section 146)
       expect(out.weight, `weight at ${width} px, ${text}%`).toBe((width - 32) / (16 * text / 100) < 17 ? '500' : '700');
-      // 16 px is one rem at 100% text. Calm: never below the Calm body size (22 px). Standard: type.title, 20 px (tokens.md 5.2)
+      // 16 px is one rem at 100% text. Calm: never below the Calm body size (22 px). Standard: type.title, 16 px (tokens.md 5.2)
       if (look === 'calm') expect(out.size).toBeGreaterThanOrEqual(22 / 16);
-      else expect(out.size).toBeCloseTo(20 / 16, 3);
+      else expect(out.size).toBeCloseTo(16 / 16, 3);
     }
   });
 }

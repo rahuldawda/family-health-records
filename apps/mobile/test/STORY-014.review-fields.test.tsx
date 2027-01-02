@@ -36,7 +36,7 @@ describe('STORY-014 AC-2 VR-3 the typed value on Android', () => {
     expect(pageText(html)).not.toContain('Type what is printed on your paper.');
     expect(elements(html).find((e) => e.id === 'review-change')!.props.accessibilityViewIsModal).toBe(true);
   });
-  it('STORY-014 AC-8 the unit rows are the dictionary\'s units for the test, one row each with the id review-change-unit-<unit>, the read unit selected; each row is 56 dp or more', async () => {
+  it('STORY-014 AC-8 the unit rows are the dictionary\'s units for the test, one row each with the id review-change-unit-<unit>, the read unit selected; each row is 48 dp or more', async () => {
     const v = row(); const { store, state } = await setup(v);
     const els = elements(render(<ChangeValue state={state} store={store} value={v} online onClose={noop} />));
     const units = allowedUnits('LDL_C');
@@ -44,7 +44,7 @@ describe('STORY-014 AC-2 VR-3 the typed value on Android', () => {
     expect(rows.map((r) => r.id)).toEqual(units.map((u) => `review-change-unit-${u}`));
     expect(rows.find((r) => r.id === 'review-change-unit-mg/dL')!.props.accessibilityState).toMatchObject({ selected: true });
     expect(rows.filter((r) => (r.props.accessibilityState as { selected?: boolean }).selected).length).toBe(1);
-    for (const r of rows) expect(Number(r.props.style.minHeight)).toBeGreaterThanOrEqual(56);
+    for (const r of rows) expect(Number(r.props.style.minHeight)).toBeGreaterThanOrEqual(48);
   });
   it('STORY-014 AC-2 RNG: no range fields: only one text field in the sheet, and no id or label for a low or a high', async () => {
     const v = row(); const { store, state } = await setup(v);
@@ -53,11 +53,11 @@ describe('STORY-014 AC-2 VR-3 the typed value on Android', () => {
     for (const id of ['review-change-low', 'review-change-high', 'unreadable-low', 'unreadable-high']) expect(elements(html).find((e) => e.id === id), id).toBeUndefined();
     expect(elements(html).some((e) => /range|low|high/i.test(String(e.props.accessibilityLabel ?? '')))).toBe(false);
   });
-  it('STORY-014 AC-8 Save and Cancel are buttons; Save is 56 dp or more; a field problem is an alert with "Enter a number"', async () => {
+  it('STORY-014 AC-8 Save and Cancel are buttons; Save is 48 dp or more; a field problem is an alert with "Enter a number"', async () => {
     const v = row(); const { store, state } = await setup(v);
     const html = render(<ChangeValue state={{ ...state, problem: 'field' }} store={store} value={v} online onClose={noop} />);
     const save = elements(html).find((e) => e.id === 'review-change-save')!;
-    expect(Number(save.props.style.minHeight)).toBeGreaterThanOrEqual(56);
+    expect(Number(save.props.style.minHeight)).toBeGreaterThanOrEqual(48);
     expect(elements(html).find((e) => e.id === 'review-change-cancel')).toBeDefined();
     expect(elements(html).find((e) => e.id === 'review-change-value-error')!.props.accessibilityRole).toBe('alert');
     expect(elements(html).find((e) => e.id === 'review-change-value-error')!.text).toBe('Enter a number');
@@ -76,7 +76,7 @@ describe('STORY-014 AC-8 VR-4 the typed row on Android', () => {
     }
     expect(['decimal-pad', 'numeric']).toContain(els.find((e) => e.id === 'unreadable-value')!.props.keyboardType);
     for (const id of ['unreadable-save', 'unreadable-skip', 'unreadable-more']) expect(els.find((e) => e.id === id), id).toBeDefined();
-    expect(Number(els.find((e) => e.id === 'unreadable-save')!.props.style.minHeight)).toBeGreaterThanOrEqual(56);
+    expect(Number(els.find((e) => e.id === 'unreadable-save')!.props.style.minHeight)).toBeGreaterThanOrEqual(48);
     for (const id of ['unreadable-low', 'unreadable-high']) expect(els.find((e) => e.id === id), id).toBeUndefined();
   });
 });

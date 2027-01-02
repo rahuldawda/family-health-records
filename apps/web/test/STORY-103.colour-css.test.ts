@@ -64,6 +64,6 @@ describe('STORY-103 AC5 the static colour stylesheet', () => {
     expect([...set.keys()].filter((k) => k.startsWith('--color-'))).toEqual([]);
     expect(style.colorScheme).toBe('');
     expect(set.get('--space-4')).toBe('16px');
-    expect(set.get('--type-body-size')).toBe('1.125rem');
+    expect(set.get('--type-body-size')).toBe('0.9375rem');
   });
 });

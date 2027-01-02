@@ -33,7 +33,7 @@ test.describe('STORY-072 choose Calm or Standard (web)', () => {
     await expect(page.getByTestId('look-screen'), 'and does not go on').toBeVisible();
     await expect(page.getByTestId('look-screen')).toHaveAttribute('data-ui-scale', 'standard');
     const h = (await go.boundingBox())!.height;
-    expect(h, 'Continue is 56 px (Standard), not 64 (Calm)').toBeGreaterThanOrEqual(56);
+    expect(h, 'Continue is 48 px (Standard), not 64 (Calm)').toBeGreaterThanOrEqual(48);
     expect(h).toBeLessThan(64);
     expect(await pageMode(page)).toBe('standard');
     await expect(page.getByRole('link')).toHaveCount(0);

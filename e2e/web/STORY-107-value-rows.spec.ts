@@ -53,7 +53,7 @@ test('STORY-107 AC8 TR-2: the latest value is set in the hero size, above the ch
   await openTest(page, 'LDL_C');
   const latest = page.getByTestId('trend-latest');
   await expect(latest).toContainText(mainPoints('LDL_C').at(-1)!.text);
-  expect(await latest.evaluate((e) => Math.max(...[e, ...e.querySelectorAll('*')].map((x) => parseFloat(getComputedStyle(x).fontSize))))).toBe(56);
+  expect(await latest.evaluate((e) => Math.max(...[e, ...e.querySelectorAll('*')].map((x) => parseFloat(getComputedStyle(x).fontSize))))).toBe(34);
   expect((await latest.boundingBox())!.y).toBeLessThan((await page.getByTestId('trend-chart-1').boundingBox())!.y);
   expect(await page.getByTestId('trend-chart-1').evaluate((e) => { for (let x: Element | null = e; x && x.tagName !== 'MAIN'; x = x.parentElement) if (parseFloat(getComputedStyle(x).borderTopLeftRadius) === 16) return true; return false; })).toBe(true);
   await expect(page.locator('[data-testid*="rangeline"]')).toHaveCount(0);

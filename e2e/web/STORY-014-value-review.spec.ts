@@ -706,7 +706,7 @@ test('STORY-014 AC-1 the crop is big enough at each width: 140 px or more at 360
     expect(Math.round(crop!.height), `crop height at ${width}`).toBeGreaterThanOrEqual(minHeight);
     const [yes, no] = await Promise.all([T(page, 'review-yes').boundingBox(), T(page, 'review-no').boundingBox()]);
     expect(Math.round(yes!.width), `Yes and No the same width at ${width}`).toBe(Math.round(no!.width)); expect(Math.round(yes!.height)).toBe(Math.round(no!.height));
-    expect(yes!.height).toBeGreaterThanOrEqual(56);
+    expect(yes!.height).toBeGreaterThanOrEqual(48);
     if (width >= 768) expect(Math.abs(yes!.y - no!.y)).toBeLessThan(4); else expect(no!.y).toBeGreaterThan(yes!.y + yes!.height - 1);
     expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1)).toBe(false);
     expect((await T(page, 'review-more').boundingBox())!.height).toBeGreaterThanOrEqual(48);
@@ -856,14 +856,14 @@ test('SEC-A11-04 every answer of one readable value is one PATCH to lab_values?i
 // ----------------------------------------------------------------------------------------------------------------------------------- Standard and Calm, accessibility
 for (const mode of ['standard', 'calm'] as const) {
   for (const vp of VIEWPORTS) {
-    test(`STORY-014 AC-1 axe on VR-1, VR-2, VR-3 open, VR-4 and the targets at ${vp.width} in ${mode}: no violation, rows 72, buttons 56 (Calm 64), small controls 48 (Calm 64), status in icon and words`, async ({ page }) => {
+    test(`STORY-014 AC-1 axe on VR-1, VR-2, VR-3 open, VR-4 and the targets at ${vp.width} in ${mode}: no violation, rows 56 (Calm 72), buttons 48 (Calm 64), small controls 48 (Calm 64), status in icon and words`, async ({ page }) => {
       if (mode === 'calm') { await db().exec(`update public.accounts set ui_mode = 'calm', ui_mode_chosen_at = now() where id = '${w.fam.owner.userId}'`); }
       await signInAs(page, 'owner');
-      const big = mode === 'calm' ? 64 : 56; const small = mode === 'calm' ? 64 : 48;
+      const big = mode === 'calm' ? 64 : 48; const small = mode === 'calm' ? 64 : 48;
       await page.setViewportSize({ width: vp.width, height: vp.height });
       await openList(page);
       await expectNoAxe(page, `VR-1 ${vp.name} ${mode}`);
-      await expectBox(T(page, `review-report-${docOf(w, 'A')}`), 72, `report row ${vp.name} ${mode}`);
+      await expectBox(T(page, `review-report-${docOf(w, 'A')}`), mode === 'calm' ? 72 : 56, `report row ${vp.name} ${mode}`);
       await expectBox(T(page, 'review-start'), big, `Start ${vp.name} ${mode}`);
       await openValue(page, idOf(w, 'LDL'));
       await expect(T(page, 'review-yes')).not.toHaveAttribute('aria-disabled', 'true'); // axe leaves out the contrast of a disabled control

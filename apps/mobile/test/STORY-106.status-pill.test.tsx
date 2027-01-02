@@ -25,10 +25,10 @@ describe('STORY-106 status pill (Android)', () => {
     expect(num(css(box)['border-radius'])).toBe(999);
     expect(css(box)['background-color']).toBe(c[`${role}Container`]);
     expect(css(word)['color']).toBe(c[`${role}OnContainer`]);
-    expect([num(css(word)['font-size']), css(word)['font-weight']]).toEqual([type.bodySmall.size, '700']);
+    expect([num(css(word)['font-size']), css(word)['font-weight']]).toEqual([type.caption.size, '700']);
     expect(word.attrs['data-number-of-lines']).toBeUndefined();
   });
-  it.each([['standard', 18, type.bodySmall.size, 4, 12], ['calm', 24, typeCalm.bodySmall.size, 6, 14]] as const)('STORY-106 AC1 %s: icon %i, words %i, padding %i x %i', (size, icon, font, v, h) => {
+  it.each([['standard', 18, type.caption.size, 4, 12], ['calm', 24, typeCalm.bodySmall.size, 6, 14]] as const)('STORY-106 AC1 %s: icon %i, words %i, padding %i x %i', (size, icon, font, v, h) => {
     const { html, box, word } = pill('high', { size });
     expect(num(css(byId(html, 's-icon-arrow_upward'))['width'])).toBe(icon);
     expect(num(css(word)['font-size'])).toBe(font);

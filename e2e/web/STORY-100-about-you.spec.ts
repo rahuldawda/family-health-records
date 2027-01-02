@@ -204,14 +204,14 @@ test.describe('STORY-100 FS-1 About you (web)', () => {
     await expect(page.getByTestId('home-title')).toBeVisible();
   });
 
-  test('STORY-100 AC13 the Standard scale: the fields and the button are at least 56 px high and the body text is 18 px', async ({ page }) => {
+  test('STORY-100 AC13 the Standard scale: the fields and the button are at least 48 px high and the text in a field is 16 px', async ({ page }) => {
     await toAboutYou(page);
     for (const id of ['about-name', 'about-day', 'about-month', 'about-year', 'about-continue']) {
       const box = await page.getByTestId(id).boundingBox();
-      expect(box!.height, `${id} height`).toBeGreaterThanOrEqual(55.5);
+      expect(box!.height, `${id} height`).toBeGreaterThanOrEqual(47.5);
     }
     const size = await page.getByTestId('about-name').evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
-    expect(size).toBeGreaterThanOrEqual(18);
+    expect(size).toBeGreaterThanOrEqual(16);
   });
 });
 

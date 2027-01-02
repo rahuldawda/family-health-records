@@ -231,7 +231,7 @@ test.describe('STORY-057 AC-6 the report screen (web)', () => {
   });
 
   for (const vp of VIEWPORTS) for (const look of ['standard', 'calm'] as const) {
-    test(`STORY-057 axe: the report screen at ${vp.name} in ${look}: no violation, no sideways scroll, Download 56 (Calm 64)`, async ({ page }) => {
+    test(`STORY-057 axe: the report screen at ${vp.name} in ${look}: no violation, no sideways scroll, Download 48 (Calm 64)`, async ({ page }) => {
       if (look === 'calm') await db().exec(chooseLookSql(fam.owner.userId, 'calm'));
       await page.setViewportSize({ width: vp.width, height: vp.height });
       await signInAs(page, 'owner');
@@ -239,7 +239,7 @@ test.describe('STORY-057 AC-6 the report screen (web)', () => {
       await expectNoAxeViolations(page, `report ${vp.name} ${look}`);
       await expectNoHorizontalOverflow(page, `report ${vp.name} ${look}`);
       const box = await page.getByTestId('report-open').boundingBox();
-      expect(box!.height).toBeGreaterThanOrEqual(look === 'calm' ? 64 : 56);
+      expect(box!.height).toBeGreaterThanOrEqual(look === 'calm' ? 64 : 48);
       await expect(page.getByTestId('report-title')).toBeFocused().catch(() => {}); // focus target on arrival (web h1)
     });
   }

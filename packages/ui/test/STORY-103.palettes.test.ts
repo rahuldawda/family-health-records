@@ -221,16 +221,16 @@ describe('STORY-103 colour sets', () => {
 describe('STORY-103 type and shape (tokens.md 5.2, 6; team lead ruling on AC11: tokens.md wins)', () => {
   const t = (v: unknown) => v as Record<string, { size: number; lineHeight: number; weight: number }>;
   it('STORY-103 label, title and the new hero size', () => {
-    expect(t(ui.type).label).toEqual({ size: 17, lineHeight: 24, weight: 500 });
-    expect(t(ui.type).title).toEqual({ size: 20, lineHeight: 28, weight: 700 });
-    expect(t(ui.type).hero).toEqual({ size: 56, lineHeight: 60, weight: 700 });
+    expect(t(ui.type).label).toEqual({ size: 13, lineHeight: 18, weight: 500 });
+    expect(t(ui.type).title).toEqual({ size: 16, lineHeight: 22, weight: 700 });
+    expect(t(ui.type).hero).toEqual({ size: 34, lineHeight: 40, weight: 700 });
     expect(t(ui.typeCalm).title).toEqual({ size: 26, lineHeight: 34, weight: 700 });
     expect(t(ui.typeCalm).hero).toEqual({ size: 64, lineHeight: 68, weight: 700 });
   });
-  it('STORY-103 AC11 body, headline and value sizes, touch targets and space do not change', () => {
-    expect([ui.type.body.size, ui.type.bodySmall.size, ui.type.headline.size, ui.type.value.size]).toEqual([18, 16, 32, 36]);
+  it('STORY-103 AC11 body, headline and value sizes, touch targets and space', () => {
+    expect([ui.type.body.size, ui.type.bodySmall.size, ui.type.headline.size, ui.type.value.size]).toEqual([15, 13, 22, 22]);
     expect([ui.typeCalm.body.size, ui.typeCalm.headline.size, ui.typeCalm.value.size]).toEqual([22, 36, 44]);
-    expect([ui.size.target, ui.size.targetCalm, ui.size.targetMain]).toEqual([48, 64, 56]);
+    expect([ui.size.target, ui.size.targetCalm, ui.size.targetMain]).toEqual([48, 64, 48]);
     expect(Object.values(ui.space)).toEqual([4, 8, 12, 16, 24, 32, 48, 64]);
   });
   it('STORY-103 groups and cards have radius 16', () => expect(ui.radius.md).toBe(16));

@@ -603,8 +603,8 @@ for (const v of VIEWPORTS) {
     for (const id of ids.slice(0, 6)) await expectBox(point(page, id), 48, `marker ${id.slice(-4)}`);
     for (const id of ['trend-list-toggle-1', 'trend-add', 'trend-back']) await expectBox(T(page, id), 44, id);
     for (const e of await legendEntries(page).all()) await expectBox(e, 44, 'legend entry');
-    const small = await T(page, 'trend-chart-1').locator('text, [data-text]').evaluateAll((els) => els.map((e) => parseFloat(getComputedStyle(e).fontSize)).filter((s) => s < 16));
-    expect(small, 'no chart text under 16 px').toEqual([]);
+    const small = await T(page, 'trend-chart-1').locator('text, [data-text]').evaluateAll((els) => els.map((e) => parseFloat(getComputedStyle(e).fontSize)).filter((s) => s < 12));
+    expect(small, 'no chart text under 12 px').toEqual([]);
     await openDetails(page, LDL()[0]!.id); await expectNoAxe(page, `the details at ${v.name}`); await closeDetails(page);
     await T(page, 'trend-list-toggle-1').click(); await expect(T(page, 'trend-table-1')).toBeVisible(); await expectNoAxe(page, `the table at ${v.name}`);
     await T(page, 'trend-list-toggle-1').click();

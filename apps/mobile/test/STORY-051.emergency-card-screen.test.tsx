@@ -56,10 +56,10 @@ describe('STORY-051 AC1 and AC3 EC-1 "Whose card?"', () => {
     { profileId: 'p-meena', name: 'Meena Synthetic', age: 38, isYou: false, available: true },
   ];
   const html = render(<WhoseCard rows={rows} look="standard" onOpen={noop} onBack={noop} />);
-  it('STORY-051 AC1 a title, a list, one row per person in the given order, each 72 or more high, a button', () => {
+  it('STORY-051 AC1 a title, a list, one row per person in the given order, each 56 or more high, a button', () => {
     expect(by(html, 'ec-whose-title')!.text).toBe(cat.whoseTitle); expect(by(html, 'ec-whose')).toBeDefined();
     const ids = elements(html).map((e) => e.id).filter((i) => /^ec-person-p-[a-z]+$/.test(i ?? '')); expect(ids).toEqual(['ec-person-p-asha', 'ec-person-p-ravi', 'ec-person-p-meena']);
-    for (const id of ids) { const r = by(html, id!)!; expect(r.props.accessibilityRole, id!).toBe('button'); expect(Number(r.props.style.minHeight), id!).toBeGreaterThanOrEqual(72); expect(r.props.style.height, id!).toBeUndefined(); }
+    for (const id of ids) { const r = by(html, id!)!; expect(r.props.accessibilityRole, id!).toBe('button'); expect(Number(r.props.style.minHeight), id!).toBeGreaterThanOrEqual(56); expect(r.props.style.height, id!).toBeUndefined(); }
   });
   it('STORY-051 AC1 each row reads as one element: "<name> (you), Age 72" for the own person, "<name>, Age N" for the others', () => {
     expect(by(html, 'ec-person-p-asha')!.props.accessibilityLabel).toBe(`Asha Synthetic ${fam.you}, ${fmt(fam.age, { age: 72 })}`);

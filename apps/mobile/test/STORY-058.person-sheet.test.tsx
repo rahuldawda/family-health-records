@@ -72,9 +72,9 @@ describe('STORY-058 the title, close and the selected row', () => {
     expect(text(byId(html, 'whose-close'))).toBe('Close');
     expect(parseFloat(css(byId(html, 'whose-close'))['min-height']!)).toBeGreaterThanOrEqual(48);
   });
-  it('STORY-058 every row is at least 72 dp tall', () => {
+  it('STORY-058 every row is at least 56 dp tall', () => {
     const html = sheet({ people: [...visibleSet, P.Y, P.K], showEveryone: true });
-    for (const id of [...visibleSet, P.Y, P.K].map((p) => p.id).concat('everyone')) expect(parseFloat(css(byId(html, `whose-row-${id}`))['min-height']!), id).toBeGreaterThanOrEqual(72);
+    for (const id of [...visibleSet, P.Y, P.K].map((p) => p.id).concat('everyone')) expect(parseFloat(css(byId(html, `whose-row-${id}`))['min-height']!), id).toBeGreaterThanOrEqual(56);
   });
   it('STORY-058 exactly one row is selected: a check and the word "Selected"', () => {
     const html = sheet({ selectedId: 'p-x' });

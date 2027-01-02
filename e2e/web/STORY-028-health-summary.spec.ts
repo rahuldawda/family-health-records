@@ -448,12 +448,12 @@ test('STORY-028 Calm Home: the same sections and ids, the Calm value size (44), 
   expect(await cardIds(page, 'summary-out')).toEqual(oracle('many').out.map((c) => c.code));
   await expect(T(page, 'summary-out-title')).toHaveText('Out of range');
 });
-test('STORY-028 Standard Home targets: Show all at least 56 tall, a card at least 48 tall (Chromium only)', async ({ page, browserName }) => {
+test('STORY-028 Standard Home targets: Show all at least 48 tall, a card at least 48 tall (Chromium only)', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'targets are read by bounding box in Chromium only');
   w = await seedSummaryWorld(db(), { with: ['many'] });
   await open(page, 'owner', { id: w.people.many!, name: NAMES.many });
-  expect((await T(page, 'summary-out-more').boundingBox())!.height).toBeGreaterThanOrEqual(56);
-  expect((await T(page, 'summary-latest-more').boundingBox())!.height).toBeGreaterThanOrEqual(56);
+  expect((await T(page, 'summary-out-more').boundingBox())!.height).toBeGreaterThanOrEqual(48);
+  expect((await T(page, 'summary-latest-more').boundingBox())!.height).toBeGreaterThanOrEqual(48);
   const first = (await cardIds(page, 'summary-out'))[0]!;
   expect((await T(page, `summary-card-${first}`).boundingBox())!.height).toBeGreaterThanOrEqual(48);
 });

@@ -38,7 +38,7 @@ describe('STORY-073 AC3 words keep the room of whole words at 200% text', () => 
     roomy(inRow[1]!, 240 + mark + 12);
   });
 
-  it.each([[false, 18], [true, 22]])('STORY-058 "not available any more", with "Dismiss" at the right (Calm: %s)', (calm, letters) => {
+  it.each([[false, 15], [true, 22]])('STORY-058 "not available any more", with "Dismiss" at the right (Calm: %s)', (calm, letters) => {
     const html = at200(<WhoseGone calm={calm} onDismiss={nothing} />);
     const words = by(html, 'whose-gone')!;
     expect(css(elements(html).filter((e) => e.at < words.at).at(-1)!)).toMatchObject({ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end' });
@@ -49,6 +49,6 @@ describe('STORY-073 AC3 words keep the room of whole words at 200% text', () => 
     const html = at200(<PersonSheet people={[]} selectedId={null} onPick={nothing} onClose={nothing} />);
     const words = by(html, 'whose-title')!;
     expect(css(elements(html).filter((e) => e.at < words.at).at(-1)!)).toMatchObject({ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end' });
-    roomy(words, 22 * 4.5 * 2);
+    roomy(words, 18 * 4.5 * 2);
   });
 });
