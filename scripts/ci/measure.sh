@@ -24,6 +24,8 @@ measure_screen() { # $1 screen name, $2 step or "-", the rest: -e pairs
 }
 measure_values() { # the made-up review world: Home, reports, a report, the check page, sheets, family, settings, a notice
   seed_review "seed-review$1"
+  # the name of the design audit (made up): it broke into two lines at 390
+  psql "${SUPABASE_DB_URL}" -q -c "update public.profiles set full_name = 'Lakshmi Rao' where full_name = 'Olive Owner'" || true
   local a=(-e "WHO=owner" -e "DOC_ID=${DOC_A_ID}" -e "HDL_ID=${HDL_ID}" -e "LDL_ID=${LDL_ID}")
   if [ "${SHORT}" = 1 ]; then
     measure_step signin "${a[@]}" && measure_screen home home "${a[@]}"
