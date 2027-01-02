@@ -12,7 +12,7 @@
 //   7. "Values to check" is one button: "6 values to check" in the top line of Standard, "Check 6 values" in Calm.
 //   8. One report in Standard: the facts of its head are in the top line and behind the three dots; the old head is asserted in Calm. On a laptop the paper stands beside the values, so the file is asked for when the report
 //      opens: one request and one "opened" in Activity for a visit, also without "See on report"; a download is a second one. "Correct" stands over the paper; on a phone both ways open under the row.
-//   9. Trends in Standard: no search and no list button; the page of one test is the list of its results with the dates as links. Points and the table of a chart are asserted in the chart of several tests and in Calm.
+//   9. Trends in Standard: "Find a test" is there, on a laptop at the end of the top line; no list button for one test; the page of one test is the list of its results with the dates as links. Points and the table of a chart are asserted in the chart of several tests and in Calm.
 //  10. "Emergency card" on Home opens the card of the person Home shows with one press (owner, 1 January 2027); the list of people is opened from Family, or in Calm.
 //  11. Settings in Standard is one page: colour, light or dark, size and layout are chosen there and apply at once, without Save.
 //  12. Family in Standard says the role of a person with a sign-in; a person without one has no word there. The chosen person stands beside the list.
@@ -26,6 +26,17 @@
 //      "Done" is words beside it. The old sentences, the outlined button and its kept room are asserted in Calm, unchanged. "25 values in Trends, unverified." is the new sentence of both looks.
 //  20. Leaving the check of a report with ticks: "1 ticked value is not saved." says what is lost (the same decision).
 //  21. Line 2 of a chart is green instead of brown, which was nearly the colour of High (design audit A3). Contrast and distance are checked as before.
+//  22. STORY-027 AC-2: the names are no longer written at the ends of the lines, in Standard AND in Calm (team lead, 2 January 2027): a name stood beside the wrong line. Each name stands once in the list beside the chart, or
+//      right under it, with the colour and the pattern of its line.
+//  23. STORY-026 AC-6: in Standard the key explains only the marks that are in the chart; Calm keeps all six.
+//  24. Every button on a laptop is 40 high, "Add a report" too (it was 36): one height for both apps, components.md section 13.
+//  25. The title of a value's sheet in Standard is 24 in the display font, weight 400, as every title under a way back (components.md section 13, design-manager, 2 January 2027). That the longest name stays whole at 320 and 360 and 200% is checked as before.
+//  26. "This file is already saved for ..." in Standard is drawn as every notice: white, no line (design-manager, 2 January 2027; components.md section 13). It is still neutral: nothing in it has the colour of an error. Calm keeps its box.
+//  27. STORY-028 AC-7: when the results and the count fail together, Home says it once (design audit A7); "Try again" asks for both, so the count is there with the results: "1 value to check".
+//  28. STORY-028 AC-6: at 1280 the small rows stand in three columns, so that every result is in view at 1280 x 800 (design audit A10). One column at 360 and two at 768 as before.
+//  29. STORY-057 AC-6: "This saves a copy on this device ..." is said with "Look in your browser's downloads.", when the copy is there (compliance and design audit A13). That the family sees the opening stands over the page from the start.
+//  30. STORY-058: a row of the menu of people is 48 high for a finger, no more 56 (components.md sections 3 and 13). Calm keeps 72.
+//  31. STORY-071: with no connection the notice at the top says so and the page shows "Try again"; "Activity is available when online" is there for a screen reader (components.md section 13, Offline).
 //
 //   node docs/testing/s5-protected-amendments/amend-s133-new-look-web.mjs --check [--root <dir>]
 //   node docs/testing/s5-protected-amendments/amend-s133-new-look-web.mjs [--root <dir>]
@@ -163,8 +174,11 @@ const BLOCKS: [string, string, string, string, string[][]][] = PLACES.flatMap(([
     ["`${k} row height`).toBeGreaterThanOrEqual(48);", "`${k} row height`).toBeGreaterThanOrEqual(36); // for a mouse (STORY-128)", 1],
   ]],
   ['e2e/web/STORY-009-duplicate-file.spec.ts', [
-    ['the targets are at least 48 (Skip) and 48 (Save anyway) px; the buttons', 'the targets are at least 48 px on a phone and 36 for a mouse; the buttons', 1],
-    ['expect(skip.height).toBeGreaterThanOrEqual(48); expect(save.height).toBeGreaterThanOrEqual(48); if (w === 360)', 'expect(skip.height).toBeGreaterThanOrEqual(w >= 768 ? 36 : 48); expect(save.height).toBeGreaterThanOrEqual(w >= 768 ? 36 : 48); if (w === 360)', 1],
+    ['the targets are at least 48 (Skip) and 48 (Save anyway) px; the buttons', 'the targets are at least 48 px on a phone and 40 for a mouse; the buttons', 1],
+    ['expect(skip.height).toBeGreaterThanOrEqual(48); expect(save.height).toBeGreaterThanOrEqual(48); if (w === 360)', 'expect(skip.height).toBeGreaterThanOrEqual(w >= 768 ? 40 : 48); expect(save.height).toBeGreaterThanOrEqual(w >= 768 ? 40 : 48); if (w === 360)', 1],
+    // the repeat box is a notice like every other (point 26): white without a line, still neutral, and nothing in it has the colour of an error
+    ['the surfaceContainerHigh background and the outline border, not the error container;', 'the white of a notice without a line, nothing in the colour of an error;', 1],
+    ["expect(st.bg).toBe(rgb(TOKEN.surfaceContainerHigh)); expect(st.bg).not.toBe(rgb(TOKEN.errorContainer)); expect(st.border).toBe(rgb(TOKEN.outline)); expect(st.width).toBe('1px');", "expect(st.bg).toBe('rgb(255, 255, 255)'); expect(st.width).toBe('0px');\n    const red = await id(page, 'upload-repeat').evaluate((e) => { const probe = document.createElement('i'); probe.style.color = 'var(--color-error)'; e.append(probe); const c = getComputedStyle(probe).color; probe.remove(); return [...e.querySelectorAll('*')].filter((x) => getComputedStyle(x).color === c).length; }); expect(red, 'nothing in it has the colour of an error').toBe(0);\n   ", 1],
   ]],
   ['e2e/web/STORY-011-metadata-confirm.spec.ts', [
     ['the Change, Change type and banner buttons are at least 48 px high (the banner buttons too), and', 'the Change, Change type and banner buttons are at least 36 px high for a mouse, and', 1],
@@ -200,10 +214,10 @@ const BLOCKS: [string, string, string, string, string[][]][] = PLACES.flatMap(([
     ["    // Standard keeps the title size (16 px at 100%).", '    // Standard keeps the title size (15 px at 100%).', 1],
     ["await T(page, `report-value-change-${w.data.ids.HDL!}`).click();", 'await (await correctButton(page, w.data.ids.HDL!)).click();', 1],
     ["await T(page, `report-value-change-${w.data.ids.TG!}`).click();", 'await (await correctButton(page, w.data.ids.TG!)).click();', 1],
-    [': 16 * text / 100;', ': 15 * text / 100;', 1],
+    [': 16 * text / 100;', ': 24 * text / 100;', 1], // a title under a way back is 24 (components.md section 13; point 25)
     ["At 100% the name is bold.", 'At 100% the name is bold in Calm; in Standard it is medium at every size (STORY-133), so its size shows it.', 1],
     ["await expect.poll(weight).toBe('700');", "await expect.poll(weight).toBe(calm ? '700' : '500');", 1],
-    ["toBe(text === 200 ? '500' : '700');", "toBe(text === 200 || !calm ? '500' : '700');", 1],
+    ["toBe(text === 200 ? '500' : '700');", "toBe(!calm ? '400' : text === 200 ? '500' : '700');", 1],
     ["import { expect, test", "import { correctButton } from './support/new-look.ts';\nimport { expect, test", 1],
   ]],
   ['e2e/web/STORY-014-zoom-one-spot.dev.spec.ts', [
@@ -283,7 +297,13 @@ const BLOCKS: [string, string, string, string, string[][]][] = PLACES.flatMap(([
     near("test('STORY-026 a test with only signed results", "T(page, `trend-row-${idOf('only')}`)", "T(page, `trend-result-${idOf('only')}`)"),
     ["import { expect, test", "import { inCalm, toPoints } from './support/new-look.ts';\nimport { expect, test", 1],
   ]],
+  ['e2e/web/STORY-027-multi-marker.spec.ts', [
+    ["  // direct labels: each name is written inside the chart, at the end of its line\n  const inside = (await chart(page).evaluate((el) => el.textContent ?? '')).replace(/\\s+/g, ' ');\n  for (const re of Object.values(NAMES)) expect(inside).toMatch(re);\n", "  // each name stands once, in the list beside its line's colour and pattern (point 22)\n  const named = await Promise.all(entries.map((e) => textOf(e))); for (const re of Object.values(NAMES)) expect(named.filter((s) => re.test(s)), String(re)).toHaveLength(1);\n", 1],
+  ]],
   ['e2e/web/STORY-026-trend-chart.spec.ts', [
+    // only the marks that are in the chart are explained in Standard (point 23); all six in Calm
+    ["  // the key row has the six fixed words (contract section 2), and each explains a shape in words\n  const key = await textOf(T(page, 'trend-key-1'));\n  for (const s of ['Circle: in range', 'Triangle up: High', 'Triangle down: Low', 'Diamond: No range on report', 'Hollow: Unverified', 'Broken link: Source deleted']) expect(key, s).toContain(s);\n", "  // the key row explains in words each shape that is in the chart, and no other (STORY-133)\n  const key = await textOf(T(page, 'trend-key-1'));\n  for (const s of ['Circle: in range', 'Triangle up: High', 'Hollow: Unverified']) expect(key, s).toContain(s);\n  for (const s of ['Triangle down: Low', 'Diamond: No range on report', 'Broken link: Source deleted']) expect(key, s).not.toContain(s);\n", 1],
+    near("test('STORY-026 AC-8 Calm: presets as cards", "  const box = await chart(page).boundingBox();\n", "  const key = await textOf(T(page, 'trend-key-1')); // Calm has all six words (STORY-026 AC-6)\n  for (const s of ['Circle: in range', 'Triangle up: High', 'Triangle down: Low', 'Diamond: No range on report', 'Hollow: Unverified', 'Broken link: Source deleted']) expect(key, s).toContain(s);\n  const box = await chart(page).boundingBox();\n"),
     near("test('STORY-026 AC-8 whose chart it is", "toHaveText('For Olive Owner (you)');", "toHaveText('Olive Owner'); // beside the title (STORY-133)"),
     ['toHaveText(`For ${NAMES.other}`);', 'toHaveText(NAMES.other);', 1],
     ["await expectBox(T(page, id), 44, id);\n    for (const e of await legendEntries(page).all()) await expectBox(e, 44, 'legend entry');\n    const small", "await expectBox(T(page, id), least(v.width, 44), id);\n    for (const e of await legendEntries(page).all()) await expectBox(e, least(v.width, 44), 'legend entry');\n    const small", 1],
@@ -297,6 +317,12 @@ const BLOCKS: [string, string, string, string, string[][]][] = PLACES.flatMap(([
     ['import { chartReady, expectTabState, seedTrendsWorld }', 'import { expectTabState, seedTrendsWorld }', 1],
   ]],
   ['e2e/web/STORY-028-health-summary.spec.ts', [
+    // one failure is said once on Home, and the count is asked for again with the results (point 27)
+    ["  await expectSummaryState(page, 'error');\n  await expect(T(page, 'review-card-error')).toBeVisible();\n  fail = false;", "  await expectSummaryState(page, 'error');\n  await expect(T(page, 'review-card-error')).toHaveCount(0);\n  fail = false;", 1],
+    ["  await expectSummaryState(page, 'content');\n  await expect(T(page, 'review-card-error')).toBeVisible();\n  await expect(T(page, 'summary-waiting-more')).toHaveText('1 more to check');\n", "  await expectSummaryState(page, 'content');\n  await expect(T(page, 'review-card-check')).toHaveText('1 value to check');\n", 1],
+    // three columns of small rows beside the sidebar from 62 rem (point 28)
+    ["1280 two columns of cards in the left part (Chromium only)", "1280 three columns of small rows (Chromium only)", 1],
+    ["  await page.setViewportSize({ width: 1280, height: 900 });\n  expect(new Set(await lefts()).size).toBe(2);\n", "  await page.setViewportSize({ width: 1280, height: 900 });\n  expect(new Set(await lefts()).size).toBe(3);\n", 1],
     // the cards of Home are Calm's now: what is asserted of a card is asserted there, unchanged
     ...["test('STORY-028 AC-1 the owner", "test('STORY-028 AC-4 a High potassium", "test('STORY-028 AC-4 the status colour", "test('STORY-028 AC-2 AC-3 latest 130", "test('STORY-028 AC-1 a value reported in mmol/L", "test('STORY-028 AC-7 an auto_accepted latest value", "test('STORY-028 over the caps", "test('STORY-028 pressing a card opens", "test('STORY-028 keyboard: Tab reaches each card", "test('STORY-028 forced colours", "test('STORY-028 the config the page uses"]
       .map((title) => near(title, '  await open(page, ', '  await inCalm(db(), fam().owner.userId); // STORY-133: the cards are in Calm\n  await open(page, ')),
@@ -365,6 +391,9 @@ const BLOCKS: [string, string, string, string, string[][]][] = PLACES.flatMap(([
     // the page of a report with all its lines one under the other is Calm's now: asserted there, unchanged. Standard has the same facts in its top line and behind the three dots (STORY-133)
     ...["test('STORY-057 AC-6 \"Added by you on", "test('STORY-057 AC-6 a report with no date and no lab", "test('STORY-057 AC-6 labels and removed pages", "test('STORY-057 AC-6 the values line, five cases", "test('STORY-057 AC-6 no control that opens something"]
       .map((title) => near(title, "    await signInAs(page, 'owner');\n", "    await inCalm(db(), fam.owner.userId); // STORY-133\n    await signInAs(page, 'owner');\n")),
+    // what a copy means is said when the copy is there, beside "Look in your browser's downloads." (point 29; compliance, 2 January 2027)
+    ["    await expect(page.getByTestId('report-open-copy')).toHaveText('This saves a copy on this device. If others use it, delete the copy afterwards.');\n    expect(await open.getAttribute('aria-describedby')).toContain('report-open-copy');\n", "    await expect(page.getByTestId('report-open-copy')).toHaveCount(0);\n", 1],
+    ["    await expect(page.getByTestId('report-open-started')).toHaveText(\"Look in your browser's downloads.\");\n", "    await expect(page.getByTestId('report-open-started')).toHaveText(\"Look in your browser's downloads.\");\n    await expect(page.getByTestId('report-open-copy')).toHaveText('This saves a copy on this device. If others use it, delete the copy afterwards.');\n", 1],
     ["    expect(Number(views[0]![0])).toBe(1);", "    expect(Number(views[0]![0]), 'the paper beside the values was read when the report opened, then the file was downloaded (STORY-133)').toBe(2);", 1],
     ["toBeGreaterThanOrEqual(look === 'calm' ? 64 : 48);", "toBeGreaterThanOrEqual(look === 'calm' ? 64 : least(vp.width));", 1],
     ["import { expect, test", "import { inCalm, least } from './support/new-look.ts';\nimport { expect, test", 1],
@@ -374,7 +403,8 @@ const BLOCKS: [string, string, string, string, string[][]][] = PLACES.flatMap(([
     ['toHaveURL(/\\/emergency$/);', 'toHaveURL(/\\/emergency\\/[0-9a-f-]+$/); // the card of the person Home shows', 1],
   ]],
   ['e2e/web/STORY-058-whose-reports.spec.ts', [
-    ["const minRow = look === 'calm' ? 72 : 56;", "const minRow = look === 'calm' ? 72 : least(vp.width, 56); const min = look === 'calm' ? 48 : least(vp.width);", 1],
+    ["rows 56 px (Calm 72)", "rows 48 px for a finger (Calm 72)", 1], // a row of the menu of people (point 30)
+    ["const minRow = look === 'calm' ? 72 : 56;", "const minRow = look === 'calm' ? 72 : least(vp.width); const min = look === 'calm' ? 48 : least(vp.width);", 1],
     ["      expect(close!.height).toBeGreaterThanOrEqual(48);\n      expect(close!.width).toBeGreaterThanOrEqual(48);\n", '      expect(close!.height).toBeGreaterThanOrEqual(min);\n      expect(close!.width).toBeGreaterThanOrEqual(min);\n', 1],
     ["toBeGreaterThanOrEqual(look === 'calm' ? 56 : 48);", "toBeGreaterThanOrEqual(look === 'calm' ? 56 : min);", 1],
     ["import { expect, test", "import { least } from './support/new-look.ts';\nimport { expect, test", 1],
@@ -391,6 +421,10 @@ const BLOCKS: [string, string, string, string, string[][]][] = PLACES.flatMap(([
   ]],
   ['e2e/web/STORY-067-accept-invite.spec.ts', [
     near("test('STORY-067 a pasted invite link on the sign-in screen", "    await page.getByTestId('invite-link-input').fill('hello');\n", "    await page.getByTestId('signin-use-invite').click(); // the field opens from its button (STORY-133)\n    await page.getByTestId('invite-link-input').fill('hello');\n"),
+  ]],
+  ['e2e/web/STORY-071-activity-log.spec.ts', [
+    // the notice at the top says it to the eye; the page's own words are for a screen reader (point 31)
+    ["    await expect(page.getByText('Activity is available when online')).toBeVisible();\n    await expect(entries(page)).toHaveCount(0);\n", "    await expect(page.getByRole('status').filter({ hasText: 'Activity is available when online' })).toHaveCount(1);\n    await expect(page.getByTestId('activity-retry')).toBeVisible();\n    await expect(entries(page)).toHaveCount(0);\n", 1],
   ]],
   ['e2e/web/STORY-071-activity-reports.spec.ts', [
     ["toHaveText('Lab report, 14 Mar 2026');", "toHaveText('Lab report');\n      await expect(page.getByTestId('report-person')).toContainText('14 Mar 2026'); // beside the title (STORY-133)", 1],
@@ -641,10 +675,18 @@ test('STORY-107 AC8 TR-2: the latest value`, 1],
   ['e2e/web/STORY-120-person-room.spec.ts', [
     ["    expect((await button.boundingBox())!.height).toBe(room.height);\n", "    if (look === 'calm') expect((await button.boundingBox())!.height).toBe(room.height); // in Standard the name is the title, and a long one takes a second line; the card beside it stays\n", 1],
   ]],
+  // ---- The shared parts (feat/look-shared): PageTop, Notice, line row, Button, SectionHeading. Point 24 above. ----
+  ['e2e/web/STORY-128-laptop-sizes.spec.ts', [
+    ['[data-testid=add-report]\')).toBe(36);', '[data-testid=add-report]\')).toBe(40);', 1],
+    ['buttons 36 and 40', 'buttons 40', 1],
+  ]],
+  // ---- end of the shared parts ----
 ];
 
 const out = [];
 const fail = (why) => { process.stderr.write(`${why}; nothing written\n`); process.exit(1); };
+// each file is read from the disk once, so a second entry for it would undo the first
+const twice = PLAN.map(([f]) => f).filter((f, i, all) => all.indexOf(f) !== i); if (twice.length) fail(`${twice} is listed twice`);
 const count = (text, part) => text.split(part).length - 1;
 for (const [file, subs] of PLAN) {
   const path = resolve(root, file);

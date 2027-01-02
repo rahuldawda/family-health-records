@@ -294,7 +294,7 @@ a.btn-link { display: flex; align-items: center; justify-content: center; text-d
   .has-nav > .sidebar[data-small] .appnav-item, .has-nav > .sidebar[data-small] .side-toggle, .has-nav > .sidebar[data-small] .side-account-button { width: 44px; }
   .has-nav > .sidebar[data-small] .appnav-item > span:last-child, .has-nav > .sidebar[data-small] .side-words { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   /* Without its word the current page also has a heavier line, so that it is not told by colour alone. */
-  .has-nav > .sidebar[data-small] .appnav-item[aria-current='page'] .look-icon { stroke-width: 2.5; }
+  .has-nav > .sidebar .appnav-item[aria-current='page'] .look-icon { stroke-width: 2; }
   /* One left edge beside the sidebar for every page; the length of a line stays. */
   .nav-content .page, .nav-content .home, .nav-content .home-bar, .nav-content .review, .nav-content .family-notice { margin-inline: 0 auto; }
 }
@@ -960,7 +960,6 @@ html[data-ui-mode='calm'] .review-actions .btn { width: 100%; }
 .upload-repeat { margin: var(--space-4) 0; padding: var(--space-4); border-radius: var(--radius-md); background: var(--color-surface-container-high); color: var(--color-on-surface); border: 1px solid var(--color-outline); }
 .upload-repeat p { margin: 0 0 var(--space-2); overflow-wrap: break-word; }
 .upload-repeat .btn { width: 100%; }
-.upload-save--calm .upload-repeat-icon, .upload-repeat--calm .upload-repeat-icon { font-size: 2rem; }
 
 /* STORY-103 AC11 (tokens.md 2.2): a disabled button keeps opacity 1 and uses the disabled colours, also a red one; a filled one has the grey fill, filled and outlined the pale border, a text button neither.
    The reason line stays under it. Last in this file, so it wins over the red and filled rules above. */

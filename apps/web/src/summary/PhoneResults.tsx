@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { grouped, hasRangeLine, homeGroups, lineRowOf, rowContext, valueInWords, type HomeRow, type Summary, type SummarySource } from '@fhr/core';
+import { grouped, hasRangeLine, homeGroups, lineRowOf, newerSentence, reportNote, rowContext, valueInWords, type HomeRow, type Summary, type SummarySource } from '@fhr/core';
 import { AboutBars } from '../look/AboutBars.tsx';
 import { ResultRow } from '../look/ResultRow.tsx';
 import { useRangeWords } from '../look/range-words.ts';
@@ -28,7 +28,7 @@ export function PhoneResults(p: { summary: Summary; none: string; onOpen?: ((cod
     const c = r.card;
     const why = r.reason === 'unclear' ? t('look.notSure') : r.reason === 'printed_words' ? rangeWords(c) : t('look.noRange');
     const side = c.status === 'high' || c.status === 'low' ? c.status : null;
-    const notes = [r.older ? t('look.older', { date: env.formatDate(r.date) }) : '', c.sourceDeleted ? t('status.sourceDeleted') : ''].filter(Boolean);
+    const notes = [c.sourceDeleted ? t('status.sourceDeleted') : '', r.older ? t('look.older', { date: env.formatDate(r.date) }) : ''].filter(Boolean);
     // "Not sure, see the report" leads there itself, and so does a result without a chart; such a row has the way under it, not in it
     const unclear = group === 'other' && r.reason === 'unclear';
     const status = group === 'out' ? (side === 'high' ? t('status.high') : t('status.low')) : group === 'other' && !unclear ? why : '';
@@ -39,7 +39,7 @@ export function PhoneResults(p: { summary: Summary; none: string; onOpen?: ((cod
       <ResultRow
         small={group !== 'out'} name={r.shortName} value={grouped(c.valueText)} unit={c.unit} bar={line} range={group === 'other' ? '' : rangeWords(c)}
         status={status} side={group === 'out' ? side : null} unverified={c.unverified && !said ? t('status.unverified') : ''} hollow={c.unverified}
-        notes={notes} said={c.signed ? valueInWords(c, env) : null} more={[said ? t('status.unverified') : '', group === 'in' ? t('status.inRange') : '', rowContext(c, r.shortName, env)].filter((x) => x !== '').join(', ')} ids={(part) => `summary-${part}-${c.code}`}
+        notes={notes} paper={reportNote(c, env)} under={newerSentence(c, env)} said={c.signed ? valueInWords(c, env) : null} more={[said ? t('status.unverified') : '', group === 'in' ? t('status.inRange') : '', rowContext(c, r.shortName, env)].filter((x) => x !== '').join(', ')} ids={(part) => `summary-${part}-${c.code}`}
       />
     );
     const shared = { className: 'look-tap', 'data-testid': `summary-card-${c.code}` } as const;

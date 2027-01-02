@@ -1,3 +1,4 @@
+import { InfoSign } from '../look/InfoSign.tsx';
 import { useTranslation } from 'react-i18next';
 import { PageTitle } from '../Heading.tsx';
 import { PageHead } from '../look/PageTop.tsx';
@@ -18,7 +19,7 @@ export function UploadSaved({ result, personName, look, onDone, onCheck }: { res
       <PageHead><PageTitle testId="upload-saved" docTitle={t('upload.saved')}>{personName ? t('upload.savedTo', { name: personName }) : t('upload.saved')}</PageTitle></PageHead>
       <ValueLines result={result} short={!calm} />
       {result.removedPages > 0 ? <p className="upload-line" data-testid="upload-removed-pages">{t('upload.blankRemoved', { count: result.removedPages })}</p> : null}
-      {result.kind === 'not_optimised' ? <p className="upload-line"><span className="chip"><span aria-hidden="true">{t('common.iconInfo')}</span> <span data-testid="upload-chip-not-optimised">{t('upload.notOptimisedChip')}</span></span></p> : null}
+      {result.kind === 'not_optimised' ? <p className="upload-line"><span className="chip"><InfoSign /><span data-testid="upload-chip-not-optimised">{t('upload.notOptimisedChip')}</span></span></p> : null}
       {toCheck > 0 ? (onCheck
         ? <button type="button" className={check} data-testid="upload-check-values" onClick={onCheck}>{calm ? t('review.card.check', { count: toCheck }) : t('review.card.checkCount', { count: toCheck })}</button>
         // in the Standard look the words that stay for a person who may not check, in the button's room

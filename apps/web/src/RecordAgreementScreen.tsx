@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { SectionHeading } from './look/SectionHeading.tsx';
 import { Notice } from './look/Notice.tsx';
 import { PageTitle } from './Heading.tsx';
 import { PageHead } from './look/PageTop.tsx';
@@ -77,7 +78,7 @@ export function RecordAgreementScreen(p: RecordAgreementProps) {
         <input type="checkbox" checked={p.agreedTicked ?? false} onChange={(e) => p.onAgreed(e.target.checked)} />
         <span>{t('consent.managed.agreed', { name })}</span>
       </label>
-      <h2 className="block-title" id="agree-method-label">{t('family.agree.method', { name })}</h2>
+      <SectionHeading id="agree-method-label">{t('family.agree.method', { name })}</SectionHeading>
       <RadioRows
         label={t('family.agree.method', { name })}
         rows={[

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { buildSeries, cardLabel, grouped, hasRangeLine, homeGroups, lineRowOf, newerSentence, rangeLine, rowContext, type ChartRow, type HomeRow, type Summary, type SummarySource } from '@fhr/core';
+import { buildSeries, cardLabel, grouped, hasRangeLine, homeGroups, lineRowOf, newerSentence, rangeLine, reportNote, rowContext, type ChartRow, type HomeRow, type Summary, type SummarySource } from '@fhr/core';
 import { RangeLine } from '../RangeLine.tsx';
 import { wholeUnits } from '../Units.tsx';
 import { AboutBars } from '../look/AboutBars.tsx';
@@ -60,8 +60,10 @@ export function LaptopResults(p: LaptopResultsProps) {
   const label = (r: HomeRow) => {
     const c = r.card; if (c.signed) return cardLabel(c, env);
     const out = g.out.includes(r); const other = g.other.includes(r);
-    const words = [r.shortName, r.older && (out || other) ? t('look.older', { date: env.formatDate(r.date) }) : '', c.unverified ? t('status.unverified') : '', c.sourceDeleted ? t('status.sourceDeleted') : '', value(r), c.unit, other ? why(r) : rangeWords(c), out ? word(r) : '', out || other ? '' : t('status.inRange')];
-    return [words.filter((x) => x !== '').join(' '), rowContext(c, r.shortName, env)].join(', ');
+    const paper = reportNote(c, env) ?? ''; const newer = newerSentence(c, env) ?? '';
+    const words = [r.shortName, c.unverified ? t('status.unverified') : '', c.sourceDeleted ? t('status.sourceDeleted') : '', out || other ? paper : '', r.older && (out || other) ? t('look.older', { date: env.formatDate(r.date) }) : '', value(r), c.unit, other ? why(r) : rangeWords(c), out ? word(r) : '', out || other ? '' : paper, newer, out || other ? '' : t('status.inRange')];
+    // what the paper says and the newer result stand in the row, so they are said with its words and not once more after them
+    return [words.filter((x) => x !== '').join(' '), rowContext({ ...c, reportedText: null, newer: undefined }, r.shortName, env)].join(', ');
   };
   /** One stop for Tab in each list: the chosen row, else its first. */
   const option = (r: HomeRow, list: readonly HomeRow[]) => ({
@@ -73,11 +75,26 @@ export function LaptopResults(p: LaptopResultsProps) {
   const said = (r: HomeRow) => ((g.out.includes(r) && outUnverified) || (g.inRange.includes(r) && inUnverified)) && hasRangeLine(lineRowOf(r.card));
   const notes = (r: HomeRow, date = true) => (
     <>
-      {date && r.older ? <> <span className="look-note" data-testid={`summary-date-${r.card.code}`}>{t('look.older', { date: env.formatDate(r.date) })}</span></> : null}
       {r.card.unverified && !said(r) ? <> <span className="look-note look-note--ink2" data-testid={`summary-unverified-${r.card.code}`}>{t('status.unverified')}</span></> : null}
       {r.card.sourceDeleted ? <> <span className="look-note look-note--ink2" data-testid={`summary-deleted-${r.card.code}`}>{t('status.sourceDeleted')}</span></> : null}
+      {date && reportNote(r.card, env) !== null ? <> <span className="look-note look-note--ink2" data-testid={`summary-report-${r.card.code}`}>{wholeUnits(reportNote(r.card, env)!)}</span></> : null}
+      {date && r.older ? <> <span className="look-note" data-testid={`summary-date-${r.card.code}`}>{t('look.older', { date: env.formatDate(r.date) })}</span></> : null}
     </>
   );
+  /**
+   * A line of its own under the row, whatever row is chosen: a newer result could not be judged, so the High or Low above it may not be the latest state; and in a narrow row the number of the paper, where Home shows a converted one
+   * (clinical review, 2 January 2027). The row's name says both (`rowContext`).
+   */
+  const under = (r: HomeRow, paper = false) => {
+    const note = paper ? reportNote(r.card, env) : null; const newer = newerSentence(r.card, env);
+    if (note === null && newer === null) return null;
+    return (
+      <>{SP}<span className="look-row__under">
+        {note !== null ? <span data-testid={`summary-report-${r.card.code}`}>{wholeUnits(note)}</span> : null}{note !== null && newer !== null ? SP : null}
+        {newer !== null ? <span data-testid={`summary-newer-${r.card.code}`}>{wholeUnits(newer)}</span> : null}
+      </span></>
+    );
+  };
   const word = (r: HomeRow) => (r.card.status === 'high' ? t('status.high') : t('status.low'));
   const bar = (r: HomeRow, look: 'table' | 'small') => { const line = lineRowOf(r.card); return line ? <RangeLine {...line} look={look} unverified={r.card.unverified} width={look === 'table' ? 196 : 80} testId={`summary-rangeline-${r.card.code}`} /> : null; };
   const value = (r: HomeRow) => grouped(r.card.valueText);
@@ -88,6 +105,7 @@ export function LaptopResults(p: LaptopResultsProps) {
       <span data-testid={`summary-value-${r.card.code}`}>{value(r)}</span>{SP}
       <span className="look-unit" data-testid={`summary-unit-${r.card.code}`}>{wholeUnits(r.card.unit)}</span>{SP}
       <span className="look-small__bar">{bar(r, 'small')}<span className="look-tip">{rangeWords(r.card)}</span></span>
+      {under(r, true)}
     </div>
   );
   const inRangeNow = g.inRange.filter((r) => !r.older);
@@ -116,6 +134,7 @@ export function LaptopResults(p: LaptopResultsProps) {
                   <span className="look-out__bar">{bar(r, 'table')}</span>{SP}
                   <span className="look-out__range" data-testid={`summary-range-${r.card.code}`}>{rangeWords(r.card)}</span>{SP}
                   <span className={`look-out__status look-status--${r.card.status}`} data-testid={`summary-status-${r.card.code}`}>{hasRangeLine(lineRowOf(r.card)) ? null : <Glyph status={r.card.status} hollow={r.card.unverified} />}{word(r)}</span>
+                  {under(r)}
                 </div>
               ))}
             </div>
@@ -133,7 +152,7 @@ export function LaptopResults(p: LaptopResultsProps) {
           </p>
           {c.reportedText !== null ? <p className="look-panel__more" data-testid="summary-panel-reported">{wholeUnits(t('summary.reportedAs', { value: c.reportedText, unit: c.reportedUnit ?? '' }))}</p> : null}
           {converted ? <p className="look-panel__more">{wholeUnits(converted)}</p> : null}
-          {newer ? <p className="look-panel__more" data-testid={`summary-newer-${c.code}`}>{wholeUnits(newer)}</p> : null}
+          {newer ? <p className="look-panel__more" data-testid="summary-panel-newer">{wholeUnits(newer)}</p> : null}
           {points.length > 0 ? <LookChart name={c.name} points={points} testId="summary-panel-chart" /> : null}
         </article>
       </div>
@@ -162,6 +181,7 @@ export function LaptopResults(p: LaptopResultsProps) {
                       <span data-testid={`summary-value-${r.card.code}`}>{value(r)}</span>{SP}
                       <span className="look-unit" data-testid={`summary-unit-${r.card.code}`}>{wholeUnits(r.card.unit)}</span>{SP}
                       <span className="look-small__why" data-testid={`summary-status-${r.card.code}`}>{why(r)}</span>
+                      {under(r)}
                     </div>
                   ))}
                 </div>

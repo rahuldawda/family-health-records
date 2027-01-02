@@ -91,7 +91,7 @@ export function ActivityScreen(p: ActivityScreenProps) {
       {status === 'error' ? <LoadFailed onRetry={p.onRetry} retryTestId="activity-retry" /> : null}
       {status === 'idle' && sorted.length === 0 ? <p className="note" data-testid="activity-empty">{t('activity.empty')}</p> : null}
       {status === 'idle' || status === 'loading' ? (
-        <ul className="rows">
+        <ul className="rows activity-rows">
           {sorted.map((e) => e.document ? reportEntry(e, e.document) : (
             <li key={e.id} className="person-row" data-testid={`activity-entry-${e.id}`}>
               <span>{sentence(e)}</span> <span className="note activity-date">{formatDate(todayInIndia(new Date(e.at)))}</span>

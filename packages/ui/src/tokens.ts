@@ -209,7 +209,7 @@ export const stroke = { hairline: 1, icon: 1.5, iconSmall: 1.875, chart: 1.5 } a
 export const icon = { normal: 20, small: 16 } as const;
 
 /** Heights on a laptop; on Android and at phone width every control is at least `size.target`. */
-export const control = { button: 40, buttonQuiet: 36, field: 44, rowResult: 44, rowSmall: 28, rowList: 48, choice: 20 } as const;
+export const control = { button: 40, buttonQuiet: 40, field: 40, rowResult: 44, rowSmall: 28, rowList: 48, choice: 20 } as const;
 
 /** The range bar's drawing (components.md section 4); its rule is in @fhr/core (STORY-130). */
 export const bar = {

@@ -15,11 +15,9 @@ html[data-compact] .nav-content .home-bar { padding-bottom: 0; }
 html[data-compact] .nav-content :is(.trends, .report-screen, .report-page) { max-width: none; }
 html[data-compact] .nav-content .home-bar.trends-bar { max-width: none; }
 html[data-compact] :is(.home, .page, .review, .look-reports) :is(p, form, .form-col, .list, dl, .banner, .field, .check-row, .radio-row, .radio-rows, .appearance-set, .look-cards) { max-width: var(--max-line-length); }
-/* A menu (Settings, More) keeps its arrow near its words; people and tests take the width. */
-html[data-compact] .nav-content .rows:not(.trends-rows):not(:has(.person-row)) { max-width: var(--max-line-length); }
 
 /* Text */
-html[data-compact] :is(.home, .page, .review, .upload-page) h2 { font-size: var(--type-title-size); line-height: var(--type-title-line); margin: var(--space-4) 0 var(--space-1); }
+html[data-compact] :is(.home, .page, .review, .upload-page) h2 { font-size: var(--look-strong-size); line-height: var(--look-strong-line); font-weight: var(--look-strong-weight); margin: var(--gap-section) 0 var(--space-2); }
 html[data-compact] :is(.page-title, .home-title) { margin-bottom: var(--space-2); }
 html[data-compact] .home .home-tagline { margin: 0 0 var(--space-2); }
 html[data-compact] :is(.home, .page, .review) p { margin-block: var(--space-2); }
@@ -32,7 +30,7 @@ html[data-compact] .btn.btn-back { margin-top: 0; }
 html[data-compact] .btn-text { padding-inline: var(--space-3); }
 html[data-compact] :is(.field, .ec-input, .ec-select) { padding: var(--space-1) var(--space-2); border-radius: var(--radius-control); }
 html[data-compact] .field-label, html[data-compact] .ec-label { margin: var(--space-2) 0 var(--space-1); }
-html[data-compact] :is(.check-row, .radio-row, .appearance-row, .upload-row, .upload-person) { min-height: var(--row-list); padding: var(--space-1) var(--space-3); border-width: 1px; }
+html[data-compact] :is(.check-row, .radio-row, .appearance-row, .upload-row, .upload-person) { min-height: max(var(--row-list), 2.75rem); padding: var(--space-1) var(--space-3); border-width: 1px; }
 html[data-compact] .check-row { box-sizing: border-box; margin-top: var(--space-2); }
 html[data-compact] .date-day, html[data-compact] .date-month { width: 3.5rem; }
 html[data-compact] .date-year { width: 5rem; }
@@ -42,12 +40,11 @@ html[data-compact] .link { min-height: var(--control); padding: 0; }
 html[data-compact] .block { margin-top: var(--space-3); padding: var(--space-3); }
 
 /* Lists */
-html[data-compact] :is(.row, .whose-row, .ec-item, .review-option) { min-height: 3rem; padding-block: var(--space-1); }
-html[data-compact] .person-row, html[data-compact] .row.person-row, html[data-compact] .ec-person { min-height: 3rem; padding-block: var(--space-1); }
+html[data-compact] :is(.ec-item, .review-option) { min-height: 3rem; padding-block: var(--space-1); }
+html[data-compact] .ec-person { min-height: 3rem; padding-block: var(--space-1); }
 html[data-compact] .person-row > br { display: none; }
 html[data-compact] .whose-initials { width: 1.5rem; height: 1.5rem; font-size: var(--type-body-small-size); }
 html[data-compact] .ec-initial { width: 2rem; height: 2rem; }
-html[data-compact] .row-chevron { width: 8px; height: 8px; }
 
 /* Reports: a list on the page itself, a year as a heading (look/components.md section 9) */
 html[data-compact] .look-reports .reports-table { width: calc(100% + 2 * var(--space-3)); max-width: none; margin: 0 calc(-1 * var(--space-3)); border-collapse: separate; border-spacing: 0; background: none; }
@@ -82,7 +79,8 @@ html[data-compact] .trend-add-row { min-height: var(--row-list); padding-block: 
 /* Values to check */
 html[data-compact] .btn.review-small, html[data-compact] .btn.review-more-button { min-height: var(--control); }
 html[data-compact] .review-read-value { font-size: var(--type-hero-size); line-height: var(--type-hero-line); }
-html[data-compact] .review-table :is(th, td) { padding: var(--space-1) var(--space-2); }
+html[data-compact] .review-table { max-width: var(--max-line-length); }
+html[data-compact] .review-table :is(th, td) { padding: var(--space-1) var(--space-2) var(--space-1) 0; border-color: var(--color-line); }
 
 /* One value's sheet and the dialogs are in the page, so they have the same sizes. */
 html[data-compact] .value-sheet :is(.btn, .field), html[data-compact] .value-sheet .btn.btn-back, html[data-compact] .btn.correct-word { min-height: var(--control); margin-top: var(--space-2); }

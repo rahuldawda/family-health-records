@@ -28,10 +28,16 @@ describe('STORY-133 Trends on a laptop (web)', () => {
     expect(html.match(/data-hollow="true"/g)!.length).toBeGreaterThanOrEqual(2);
   });
   it('STORY-133 AC17 one test: the newest large with its range, and every result as a list, newest first; a date is the way to its report', () => {
-    const html = draw(<LaptopTest name="Total cholesterol" series={series[0]!} rows={rows} corrected={new Set(['b'])} typed={new Set(['b'])} onOpenReport={noop} />);
-    expect(text(html)).toMatch(/^212 mg\/dL High under 200 Unverified 12 Dec 2026 12 Dec 2026 Unverified 212 High 9 Dec 2025 Typed by hand, Corrected 230 High 18 Jun 2024 under 220 190 In range$/);
+    const html = draw(<LaptopTest name="Total cholesterol" series={series[0]!} rows={rows} corrected={new Set(['b'])} typed={new Set(['b'])} labs={new Map()} onOpenReport={noop} />);
+    expect(text(html)).toMatch(/^212 mg\/dL High under 200 Unverified 12 Dec 2026 12 Dec 2026 212 High Unverified 9 Dec 2025 230 High Typed by hand, Corrected 18 Jun 2024 190 In range under 220$/);
     expect(html.match(/data-testid="trend-row-see-/g)).toHaveLength(3);
     expect(html).toContain('aria-label="Total cholesterol: 18 Jun 2024 190 In range, 9 Dec 2025 230 High, 12 Dec 2026 212 High Unverified"');
+  });
+  it('STORY-133 AC17 the lab of a report stands before the marks, and a converted result says what was printed; a result in its own unit does not', () => {
+    const own = rows.map((r) => (r.id === series[0]!.points[0]!.id ? { ...r, value_original: '4.9', unit_original: 'mmol/L', ref_high: 5.2, ref_range_text: '< 5.2' } : r));
+    const html = draw(<LaptopTest name="Total cholesterol" series={buildSeries(own)[0]!} rows={own} corrected={new Set(['b'])} typed={new Set()} labs={new Map(own.map((r) => [r.document_id!, 'Example Lab']))} onOpenReport={noop} />);
+    expect(html.match(/data-testid="trend-row-lab-/g)).toHaveLength(3); expect(text(html)).toMatch(/Example Lab ?, Corrected/);
+    expect(html.match(/data-testid="trend-row-reported-/g)).toHaveLength(1); expect(text(html)).toContain('Reported as 4.9 mmol/L');
   });
   it('STORY-133 AC17 a result with a sign is in the list as printed, said in words, and is not drawn; a deleted report has no way to it', () => {
     const all = [...rows, row('e', 'CHOL_TOTAL', '<50', '2026-12-20', { value_normalised: null }), row('f', 'CHOL_TOTAL', '180', '2024-01-02', { source_deleted: true })];

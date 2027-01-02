@@ -18,7 +18,7 @@ export function PeopleAndRolesScreen(p: { members: RoleMember[]; onOpen: (id: st
       <ul className="rows">
         {p.members.filter((m) => m.role === 'owner').map((m) => (
           <li key={m.id} className="person-row" data-testid={`roles-owner-${m.id}`}>
-            <strong>{m.name}</strong>{m.isYou ? <> {t('family.list.you')}</> : null} <span className="note">{t(roleNameKey.owner)}</span>
+            <span><strong>{m.name}</strong>{m.isYou ? <> {t('family.list.you')}</> : null}</span> <span className="note">{t(roleNameKey.owner)}</span>
           </li>
         ))}
         {others.map((m) => (

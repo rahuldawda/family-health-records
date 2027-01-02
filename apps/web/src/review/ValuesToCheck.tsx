@@ -1,3 +1,4 @@
+import { InfoSign } from '../look/InfoSign.tsx';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LoadFailed, Notice } from '../look/Notice.tsx';
@@ -35,7 +36,7 @@ export function ValuesToCheck(p: ValuesToCheckProps) {
   const kind = done ? doneKind(s) : null;
   const open = (id: string) => { if (p.onOpenReport) p.onOpenReport(id); else p.store.start(id); };
   const start = p.canAnswer ? <button type="button" className="btn btn-primary review-start" data-testid="review-start" onClick={() => { const first = q.reports.find((r) => r.waiting > 0); if (p.onOpenReport && first) p.onOpenReport(first.documentId); else p.store.start(); }}>{checkedAny ? t('review.carryOn') : t('review.start')}</button>
-    : <div className="review-readonly-row"><span aria-hidden="true">{t('common.iconInfo')}</span><p className="note review-readonly" data-testid="review-readonly">{t('review.onlyThese', { name: p.forName })}</p></div>;
+    : <div className="review-readonly-row"><InfoSign /><p className="note review-readonly" data-testid="review-readonly">{t('review.onlyThese', { name: p.forName })}</p></div>;
   return (
     <div className="page review review-list" ref={ref}>
       <PageHead onBack={p.onBack} backTestId="review-back"><PageTitle testId="review-title" docTitle={t('review.title')}>{s.status === 'ready' && !done ? t('review.card.count', { count: q.counts.waiting }) : t('review.title')}</PageTitle></PageHead>

@@ -1,3 +1,4 @@
+import { InfoSign } from '../look/InfoSign.tsx';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Notice } from '../look/Notice.tsx';
@@ -170,7 +171,7 @@ export function UploadReview(p: UploadReviewProps) {
 
   const banner = form && bannerOpen(form) ? (
     <section className="banner upload-name-banner" data-testid="upload-name-banner" tabIndex={-1} aria-labelledby="upload-name-text">
-      <p id="upload-name-text"><span aria-hidden="true">{t('common.iconInfo')}</span> {t('upload.nameMismatch', { named: personName(form.namedId!), chosen: who })}</p>
+      <p id="upload-name-text"><InfoSign />{t('upload.nameMismatch', { named: personName(form.namedId!), chosen: who })}</p>
       <button type="button" className={calm ? 'btn btn-outlined upload-save upload-save--calm' : 'btn btn-outlined upload-save'} data-testid="upload-name-keep" aria-disabled={fixed} aria-describedby={why} onClick={() => { if (locked) return; update({ ...form, keptNamed: true }); setAnnounce(false); focusNext.current = 'upload-name-kept'; }}>{t('upload.nameKeep', { chosen: who })}</button>
       <button type="button" className={calm ? 'btn btn-outlined upload-save upload-save--calm' : 'btn btn-outlined upload-save'} data-testid="upload-name-change" aria-disabled={fixed} aria-describedby={why} onClick={() => open({ k: 'people', from: 'upload-name-change' })}>{t('upload.nameChange')}</button>
     </section>
@@ -181,7 +182,7 @@ export function UploadReview(p: UploadReviewProps) {
   const lines = (
     <>
       {p.result.kind === 'made_smaller' && !readsSame ? <p className="upload-line" data-testid="upload-made-smaller">{t('upload.madeSmaller', { before: size(before), after: size(after) })}</p> : null}
-      {p.result.kind === 'not_optimised' ? <p className="upload-line"><span aria-hidden="true">{t('common.iconInfo')}</span> <span data-testid="upload-not-optimised">{t('upload.notOptimised')}</span></p> : null}
+      {p.result.kind === 'not_optimised' ? <p className="upload-line"><InfoSign /><span data-testid="upload-not-optimised">{t('upload.notOptimised')}</span></p> : null}
       {p.result.kind === 'photo' ? <p className="note" data-testid="upload-no-ocr">{t('upload.noOcrYet')}</p> : null}
       {p.result.kind !== 'photo' ? <p className="upload-line" data-testid="upload-kept-pages">{p.result.removedPages > 0 ? t('upload.pagesKeptRemoved', { count: p.result.keptPages, removed: t('upload.blankRemoved', { count: p.result.removedPages }) }) : t('upload.readyPages', { count: p.result.keptPages })}</p> : null}
     </>

@@ -23,7 +23,7 @@
 .check-done { margin-bottom: var(--space-6); }
 .check-jumps { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .check-jump { display: inline-flex; align-items: center; box-sizing: border-box; min-height: var(--size-target); padding: 0 var(--space-4); border: 1px solid var(--color-outline); border-radius: var(--radius-full); color: var(--color-primary); background: var(--color-surface-container); text-decoration: none; font-weight: 500; }
-.check .btn { scroll-margin-bottom: calc(var(--check-foot, 0px) + var(--space-3)); }
+.check :is(.btn, a) { scroll-margin-bottom: calc(var(--check-foot, 0px) + var(--space-3)); }
 .check .check-one { width: auto; margin: var(--space-2) 0 0; padding-inline: 0; min-height: var(--size-target); text-align: start; }
 .check .check-btn { width: auto; margin: 0; min-height: var(--c-control); padding: var(--space-2) var(--space-4); }
 .check-btn[aria-disabled='true'] { color: var(--color-on-surface-variant); }

@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { SectionHeading } from './look/SectionHeading.tsx';
 import { formatDate } from '@fhr/i18n';
 import { PageTitle } from './Heading.tsx';
 import { PageHead } from './look/PageTop.tsx';
@@ -35,7 +36,7 @@ export function ConsentSettings({ agreedAt, role, onDownloadMine, onExportFamily
           <a className="row row-delete" href="/delete-account" data-testid="consent-delete-account" onClick={(e) => { e.preventDefault(); onDeleteAccount(); }}>{t('privacy.delete')}<RowChevron /></a>
         </li>
       </ul>
-      <h2 className="block-title">{t('privacy.complain')}</h2>
+      <SectionHeading>{t('privacy.complain')}</SectionHeading>
       <p>{t('privacy.complainBody')}</p>
       <PrivacyContact />
       <p className="note">{t('privacy.correct')}</p>

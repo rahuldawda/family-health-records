@@ -12,6 +12,7 @@ html:not([data-ui-mode='calm']) { font-variant-numeric: tabular-nums lining-nums
 .look-note, .look-unit, .look-date, .look-out__range, .look-sub, .look-disclaimer { font-size: var(--look-quiet-size); line-height: var(--look-quiet-line); }
 .look-note, .look-unit, .look-sub, .look-disclaimer, .look-panel__unit { color: var(--color-ink3); }
 .look-note { white-space: nowrap; }
+p.look-note { max-width: var(--max-line-length); }
 .look-note--ink2, .look-date, .look-out__range { color: var(--color-ink2); }
 .look-hero { font: var(--look-hero-weight) var(--look-hero-size)/var(--look-hero-line) var(--look-hero-family); letter-spacing: -0.01em; }
 .look-heading { display: flex; align-items: center; gap: var(--space-1); min-height: 1.5rem; margin: 0 0 var(--space-2); font-size: var(--look-strong-size); line-height: var(--look-strong-line); font-weight: var(--look-strong-weight); }
@@ -85,6 +86,10 @@ html[data-mode='dark'] .look-card-sign rect { fill: var(--color-accent); }
 .look-out__range { padding-inline-start: var(--space-3); }
 .look-out__status { text-align: end; white-space: nowrap; }
 :is(.look-out__status, .look-val__state) > .look-glyph { margin-inline-end: 6px; }
+.look-row__under { grid-area: 2 / 1 / 3 / -1; flex: 1 0 100%; padding-block-end: var(--space-2); color: var(--color-ink2); font-size: var(--look-quiet-size); line-height: var(--look-quiet-line); }
+.look-out:has(> .look-row__under) { grid-template-rows: max(var(--control-row-result), 2.75rem) auto; } /* the columns and the line of the numbers are where they are in every other row */
+.look-small:has(> .look-row__under) { flex-wrap: wrap; }
+.look-small > .look-row__under { margin-block-start: -6px; }
 .look-none { margin: 0; color: var(--color-ink2); }
 .look-panel { overflow: clip; display: flex; flex-direction: column; align-self: stretch; min-width: 0; margin-block-start: 2rem; }
 .look-panel h3, .look-panel p { margin: 0; }
@@ -144,9 +149,10 @@ a.look-panel__name:hover { text-decoration: underline; text-underline-offset: 3p
 .look-top__title { max-width: 100%; }
 @media (max-width: 74.99rem) { .look-top, .look-page { padding-inline-end: var(--space-6); } }
 /* a long name takes two lines of the title; the buttons stay beside it */
-@media (min-width: 60.01rem) { .look-top--home { flex-wrap: nowrap; } .look-top--home > :not(.look-top__title, .look-top__note, .look-date, .look-top__space) { flex: none; } }
+/* a long name takes a second line before the buttons do; with large text the buttons go under it */
+@media (min-width: 64rem) { .look-top--home > .look-top__title { flex: 100 1 12rem; max-width: max-content; } .look-top--home > :not(.look-top__title, .look-top__note, .look-date, .look-top__space) { flex: none; } }
 /* the line with the name is full: what can be done stands under it */
-@media (max-width: 60rem) { .look-top--home .look-top__space { flex-basis: 100%; } .look-top--home .look-top__space + :is(.look-button--text, [data-testid='review-card']) { margin-inline-start: calc(-1 * var(--space-3)); } }
+@media (max-width: 63.99rem) { .look-top--home .look-top__space { flex-basis: 100%; } .look-top--home .look-top__space + :is(.look-button--text, [data-testid='review-card']) { margin-inline-start: calc(-1 * var(--space-3)); } }
 @media (max-width: 47.99rem) { .look-top { padding: var(--space-2) var(--space-5) 0; } .look-page { padding-inline: var(--space-5); } .look-top > .look-button--text:last-child { margin-inline-end: calc(-1 * var(--space-3)); } }
 @media (max-width: 24.36rem) { .look-top, .look-page { padding-inline: var(--space-4); } }
 /* The list is too narrow for its columns (under 1200 px with the small sidebar): the range goes under the bar. */
@@ -158,6 +164,8 @@ a.look-panel__name:hover { text-decoration: underline; text-underline-offset: 3p
 }
 @container (max-width: 61.99rem) {
   .look-out { grid-template-columns: minmax(0, 1fr) auto 3.5rem 9.375rem 3.5rem; grid-template-rows: auto auto; row-gap: 2px; min-height: 3.25rem; align-content: center; }
+  .look-out:has(> .look-row__under) { grid-template-rows: auto auto auto; }
+  .look-out > .look-row__under { grid-row: 3; }
   .look-out > * { grid-row: 1 / 3; }
   .look-out > .look-out__bar { grid-column: 4; grid-row: 1; }
   .look-out > .look-out__range { grid-column: 4; grid-row: 2; padding: 0; text-align: center; color: var(--color-ink3); }
@@ -410,7 +418,7 @@ html[data-phone]:not([data-ui-mode='calm']) .trend-group.trend-group { padding: 
 .look-test { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 22rem; column-gap: var(--space-8); }
 .look-test__main { display: flex; flex-direction: column; min-width: 0; }
 .look-test p { margin: 0; }
-.look-test .look-panel__value { display: flex; align-items: baseline; gap: var(--space-2); }
+.look-test .look-panel__value { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2); }
 .look-test .look-test__line { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-4); margin-block-start: var(--space-2); color: var(--color-ink2); }
 .look-test .look-chart { flex: 0 1 27.5rem; margin-block: var(--space-6) 0; }
 .look-chart .look-chart__number { fill: var(--color-ink2); }
@@ -429,6 +437,10 @@ html[data-phone]:not([data-ui-mode='calm']) .trend-group.trend-group { padding: 
 @media (pointer: coarse) { .look-history li { padding-block: 0 var(--space-3); } .look-history__date { min-height: 48px; } .look-history :is(.look-history__note, .look-history__reported) { margin-block-start: -12px; } }
 
 /* The Standard pages that keep their own markup: the same buttons, lists and surfaces as the parts above, by the names they have (components.md section 3). */
+/* Button: `btn` and `look-button` are one thing in Standard. On a laptop 40 high and as wide as its words, 88 at least where it is filled; at phone width 48. The second button is a thin line and no fill. */
+html[data-compact] .btn-primary { min-width: 5.5rem; }
+html[data-compact] .check-form-buttons .btn-primary { flex: none; }
+html[data-compact] :is(.page, .review, form, .form-col, .dialog-card, .dialog-native, .upload-dialog) > .btn-text:not(.btn-back), .btn-text.check-not-result { margin-inline-start: calc(-1 * var(--space-3)); } /* its words start at the page's edge */
 html:not([data-ui-mode='calm']) :is(.btn-outlined, .report-open--outlined) { border-color: var(--color-track); color: var(--color-ink); font-weight: 400; }
 html:not([data-ui-mode='calm']) .btn-text { color: var(--color-ink); text-decoration: none; font-weight: 400; }
 html:not([data-ui-mode='calm']) :is(.btn-outlined, .btn-text, .report-open--outlined):hover { background: var(--color-hover); }
@@ -436,6 +448,12 @@ html:not([data-ui-mode='calm']) :is(.btn-outlined, .btn-text, .report-open--outl
 html:not([data-ui-mode='calm']) .btn-primary:not([aria-disabled='true']):hover { background: var(--color-accent-hover); }
 html:not([data-ui-mode='calm']) .btn-primary:not([aria-disabled='true']):active { background: var(--color-accent-pressed); }
 html:not([data-ui-mode='calm']) .btn.btn-back { width: auto; margin-block-end: var(--space-2); margin-inline-start: calc(-1 * var(--space-3)); padding-inline: var(--space-3); border-color: transparent; color: var(--color-ink2); }
+/* The signs of Calm are letters; in Standard they are the same pictures as in look/Icon.tsx */
+html:not([data-ui-mode='calm']) :is(.btn-back, .error-text, .page-title-error, .banner-error)::before { content: '' / ''; display: inline-block; width: 16px; height: 16px; margin-inline-end: var(--space-2); vertical-align: -3px; background: currentColor; mask: var(--sign) center / contain no-repeat; }
+html:not([data-ui-mode='calm']) .btn-back { --sign: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.875' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m12 19-7-7 7-7M19 12H5'/%3E%3C/svg%3E"); }
+html:not([data-ui-mode='calm']) :is(.error-text, .page-title-error, .banner-error) { --sign: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.875' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 12a10 10 0 1 0 20 0a10 10 0 1 0-20 0M12 8v4M12 16h.01'/%3E%3C/svg%3E"); }
+html:not([data-ui-mode='calm']) :is(.page-title-error, .banner-error)::before { width: 20px; height: 20px; background: var(--color-error); vertical-align: -1px; }
+@media (forced-colors: active) { html:not([data-ui-mode='calm']) :is(.btn-back, .error-text, .page-title-error, .banner-error)::before { background: CanvasText; } }
 /* The top line inside the page (PageTop.tsx, PageHead): as .look-top, in the page's own side room. Calm keeps its word "Back" above the title, with the arrow as a letter. */
 html[data-ui-mode='calm'] .page-head .btn-back > .look-icon { display: none; }
 html:not([data-ui-mode='calm']) .page-head { display: flex; align-items: flex-start; gap: var(--space-2); min-height: 2.5rem; margin: 0 0 20px; }
@@ -450,11 +468,72 @@ html:not([data-ui-mode='calm']) .page-head > .btn-back--words { display: inline-
 html:not([data-ui-mode='calm']) .page-head > .btn-back--words + h1 { flex-basis: 100%; }
 html:not([data-ui-mode='calm']) .page-head > .look-button--text:last-child { margin-inline-end: calc(-1 * var(--space-3)); } /* its words end on the page's edge */
 @media (pointer: coarse) { html:not([data-ui-mode='calm']) .page-head > .btn-back:not(.btn-back--words) { width: 48px; min-height: 48px; margin-block: -4px; margin-inline-end: -8px; } }
+/* One line that says or opens something: `row` and `person-row` in Standard are drawn as `look-line-row` below. The words start at the page's edge and the arrow's point ends at it; the line itself reaches 12 further on both sides. */
+html:not([data-ui-mode='calm']) :is(.rows, .ec-people), html[data-phone] :is(.page > a.row, .check-row, .radio-row) { max-width: calc(100% + 2 * var(--space-3)); } /* the whole line reaches 12 further */
+html:not([data-ui-mode='calm']) .ec-people { margin: 0 calc(-1 * var(--space-3)); }
+html:not([data-ui-mode='calm']) .ec-people > li { margin: 0; }
+html:not([data-ui-mode='calm']) .ec-person-text { flex-direction: row; align-items: center; justify-content: space-between; gap: var(--space-3); color: var(--color-ink2); }
+html:not([data-ui-mode='calm']) .ec-person-name { color: var(--color-ink); font-size: inherit; }
+html:not([data-ui-mode='calm']) .ec-person-name + span { flex: none; }
 html:not([data-ui-mode='calm']) .rows { margin: var(--space-2) calc(-1 * var(--space-3)); padding: 0; border: 0; border-radius: 0; background: none; }
-html:not([data-ui-mode='calm']) .rows .row { padding-inline: var(--space-3); border: 0; border-radius: var(--radius-control); background: none; }
-html:not([data-ui-mode='calm']) .rows .row:hover { background: var(--color-hover); }
-html:not([data-ui-mode='calm']) :is(.rows > li + li, .rows .row + .row, .row + .row)::before { border: 0; background: none; }
+html[data-compact] .ec-people.ec-people, html[data-compact] .rows:not(.trends-rows), html[data-compact] .page > a.row { max-width: calc(var(--max-line-length) + 2 * var(--space-3)); }
+html:not([data-ui-mode='calm']) :is(.row, .person-row, .ec-person) { box-sizing: border-box; display: flex; align-items: center; gap: var(--space-3); min-height: 3rem; padding: var(--space-2) var(--space-3); border: 0; border-radius: var(--radius-control); background: none; color: var(--color-ink); text-decoration: none; }
+html:not([data-ui-mode='calm']) .rows :is(li, button).person-row:is(li, button) { padding-inline: var(--space-3); } /* the arrow has a place of its own here */
+html:not([data-ui-mode='calm']) .page > a.row { margin-inline: calc(-1 * var(--space-3)); } /* a line that stands alone */
+html:not([data-ui-mode='calm']) li.person-row:not(:has(a, button)) { cursor: auto; }
+html:not([data-ui-mode='calm']) :is(a.row, a.ec-person, button.row, button.person-row, li.person-row:has(> a)):hover { background: var(--color-hover); }
+html:not([data-ui-mode='calm']) :is(a.row, button.row, button.person-row, li.person-row:has(> a)):active { background: var(--color-pressed); }
+html:not([data-ui-mode='calm']) :is(.row, .held-chevron)::before, html:not([data-ui-mode='calm']) .held-chevron::after { content: none; } /* no letter as a sign */
+html:not([data-ui-mode='calm']) .person-row > :is(strong, span:not(.note)) { min-width: 0; overflow-wrap: break-word; }
+html:not([data-ui-mode='calm']) .person-row strong { font-weight: 500; }
+html:not([data-ui-mode='calm']) .person-row > .note { margin-inline-start: auto; color: var(--color-ink2); text-align: end; }
+html[data-ui-mode='calm'] :is(.row-chevron, .held-chevron) > .look-icon { display: none; }
+html:not([data-ui-mode='calm']) .row-chevron { position: static; flex: none; display: block; width: 16px; height: 16px; margin-inline-start: auto; border: 0; transform: none; color: var(--color-ink3); }
+html:not([data-ui-mode='calm']) .note ~ .row-chevron { margin-inline-start: 0; }
+html:not([data-ui-mode='calm']) .row-chevron > .look-icon { display: block; }
+html:not([data-ui-mode='calm']) :is(.row-chevron, .look-line-row > .look-icon:last-child) { margin-inline-end: -5px; } /* the point of the arrow is 5 inside its own picture */
+.look-line-row > .look-icon:last-child { flex: none; color: var(--color-ink3); }
+/* Activity: what happened, and when: at the end of the line on a laptop, 2 under the words on a phone. The whole line is the link. */
+html:not([data-ui-mode='calm']) .activity-rows > .person-row { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto 1rem; gap: 2px var(--space-3); align-content: center; }
+html:not([data-ui-mode='calm']) .activity-rows > .person-row > * { grid-column: 1; }
+html:not([data-ui-mode='calm']) .activity-rows > .person-row > .activity-date { grid-area: 1 / 2; margin: 0; white-space: nowrap; }
+html:not([data-ui-mode='calm']) .activity-rows > .person-row > .row-chevron { grid-area: 1 / 3 / span 2; }
+html:not([data-ui-mode='calm']) .activity-link { min-height: 0; color: inherit; text-decoration: none; }
+html:not([data-ui-mode='calm']) .activity-link::after { content: ''; position: absolute; inset: 0; border-radius: var(--radius-control); }
+html:not([data-ui-mode='calm']) .activity-link:focus-visible { outline: none; }
+html:not([data-ui-mode='calm']) .activity-link:focus-visible::after { outline: var(--focus-width) solid var(--color-ink); outline-offset: calc(-1 * var(--focus-width)); }
+html:not([data-ui-mode='calm']) .rows > li + li::before { content: none; }
 html:not([data-ui-mode='calm']) .link { color: var(--color-ink); text-decoration-color: var(--color-edge); text-underline-offset: 3px; text-decoration-thickness: 1px; }
+/* SectionHeading, and the title of a dialog: as a page's title */
+html:not([data-ui-mode='calm']) .block-title { margin: var(--gap-section) 0 var(--space-2); font-size: var(--look-strong-size); line-height: var(--look-strong-line); font-weight: var(--look-strong-weight); }
+html:not([data-ui-mode='calm']) .block > .block-title:first-child { margin-block-start: 0; }
+html:not([data-ui-mode='calm']) :is(.dialog-native, .dialog-card, .upload-dialog, .whose-sheet, .value-sheet) h2:not(.block-title, .visually-hidden) { margin-block: 0 var(--space-3); font: var(--look-title-weight) var(--look-title-size)/var(--look-title-line) var(--look-title-family); }
+/* A state or a fact is words, not a pill */
+html:not([data-ui-mode='calm']) :is(.chip:not(.report-chip), .report-chip--row) { margin: 0; padding: 0; background: none; color: var(--color-ink2); font-size: var(--look-quiet-size); line-height: var(--look-quiet-line); }
+html:not([data-ui-mode='calm']) .field-label + .chip.upload-suggested { margin-inline-start: var(--space-2); }
+html[data-phone] .upload-type-chip { min-height: 48px; padding: 0; background: none; border-radius: 0; font-weight: 400; }
+/* Dialogs and sheets are one surface */
+html:not([data-ui-mode='calm']) :is(.dialog-native, .dialog-card, .upload-dialog, .whose-sheet), html:not([data-ui-mode='calm']) .whose-head { background: var(--color-surface-container); }
+html:not([data-ui-mode='calm']) :is(.dialog-native:not(.review-dialog), .dialog-card, .upload-dialog) { border-radius: var(--radius-surface); }
+html:not([data-ui-mode='calm']) .whose-head { align-items: center; }
+html:not([data-ui-mode='calm']) .whose-sheet .whose-head h2 { margin: 0; }
+html:not([data-ui-mode='calm']) .whose-head .whose-close { margin: 0 calc(-1 * var(--space-3)) 0 0; }
+html:not([data-ui-mode='calm']) .whose-list .whose-row[aria-current='true'] { background: none; }
+/* The sheet of people is the menu of the look: lines of 40 (48 on a phone), the chosen one has a tick at its end */
+html:not([data-ui-mode='calm']) .whose-list { margin: var(--space-2) calc(-1 * var(--space-3)) 0; border-radius: 0; background: none; }
+html:not([data-ui-mode='calm']) .whose-everyone-li { border: 0; }
+html:not([data-ui-mode='calm']) .whose-list .whose-row { flex-wrap: nowrap; min-height: 2.5rem; padding: var(--space-1) var(--space-3); border: 0; border-radius: var(--radius-control); background: none; color: var(--color-ink); }
+html:not([data-ui-mode='calm']) .whose-list .whose-row:not([aria-disabled='true']):hover { background: var(--color-hover); }
+html:not([data-ui-mode='calm']) .whose-list .whose-row[aria-disabled='true'] { color: var(--color-ink2); }
+html:not([data-ui-mode='calm']) .whose-row strong { font-weight: 400; }
+html:not([data-ui-mode='calm']) .whose-text > .note { display: inline; } /* one line: the name and the age */
+html:not([data-ui-mode='calm']) .whose-row[aria-current='true'] strong { font-weight: 500; }
+html:not([data-ui-mode='calm']) .whose-row .whose-initials { width: 1.75rem; height: 1.75rem; margin: 0; background: var(--color-chip); color: var(--color-ink); font-size: var(--look-quiet-size); line-height: 1; font-weight: 500; }
+html:not([data-ui-mode='calm']) .whose-selected { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } /* heard; the tick is seen */
+html[data-ui-mode='calm'] .whose-row > .look-icon { display: none; }
+.whose-row > .look-icon { flex: none; margin-inline-start: auto; }
+html[data-phone] .whose-list .whose-row { min-height: 48px; }
+@media (pointer: coarse) { html:not([data-ui-mode='calm']) .whose-list .whose-row { min-height: 48px; } }
 html:not([data-ui-mode='calm']) .block { border: 0; border-radius: var(--radius-surface); background: var(--color-surface-container); }
 html:not([data-ui-mode='calm']) .field { border-width: 1px; border-radius: var(--radius-control); background: var(--color-surface-container); }
 html:not([data-ui-mode='calm']) .field:not(:focus, [aria-invalid='true']) { border-color: var(--color-edge); } /* the focus and an error keep their own colour */
@@ -462,12 +541,18 @@ html:not([data-ui-mode='calm']) .field-label { color: var(--color-ink2); font-si
 html:not([data-ui-mode='calm']) :is(.check-row, .radio-row) { border: 0; background: none; }
 html:not([data-ui-mode='calm']) :is(.check-row, .radio-row):hover { background: var(--color-hover); }
 html:not([data-ui-mode='calm']) .radio-row-on { font-weight: 500; }
+/* a choice: its box or dot of 20 starts at the page's edge, and the whole line is pressed, as .look-choice */
+html:not([data-ui-mode='calm']) :is(.page, form, fieldset, .radio-rows) > :is(.check-row, .radio-row) { margin-inline: calc(-1 * var(--space-3)); margin-block: 0; border-radius: var(--radius-control); }
+html:not([data-ui-mode='calm']) .radio-dot { width: 20px; height: 20px; border: 1.5px solid var(--color-edge); background: var(--color-surface-container); }
+html:not([data-ui-mode='calm']) .radio-row-on .radio-dot { border-color: var(--color-accent); background: radial-gradient(circle, var(--color-on-accent) 4px, var(--color-accent) 4.5px); }
+html:not([data-ui-mode='calm']) .check-row input { width: 20px; height: 20px; margin: 0; }
 /* Notice and LoadFailed (look/Notice.tsx). Calm keeps its boxes and letter signs. */
 html[data-ui-mode='calm'] .banner { padding: var(--space-4); }
 html[data-ui-mode='calm'] :is(.notice, .load-failed__line) > .look-icon { display: none; }
 :is(.notice, .load-failed__line) > p { min-width: 0; margin: 0; overflow-wrap: break-word; }
 html:root:not([data-ui-mode='calm']) :is(.notice, .load-failed__line) > p { margin: 0; }
 html[data-ui-mode='calm'] :is(.notice, .load-failed__line) > p { display: inline; } /* the letter sign stands before the first word */
+html[data-ui-mode='calm'] .load-failed__line > p:has(> :is(svg, .whose-cloud)) { display: flex; gap: var(--space-2); } /* the cloud does not touch its words */
 html:not([data-ui-mode='calm']) .banner { box-sizing: border-box; align-content: center; min-height: 48px; padding: var(--space-3) var(--space-4); border-radius: var(--radius-control); background: var(--color-surface-container); color: var(--color-ink); }
 html:not([data-ui-mode='calm']) .banner.notice { display: flex; align-items: center; gap: var(--space-3); margin-block: 0 var(--space-4); }
 html:not([data-ui-mode='calm']) :is(.notice, .load-failed__line)::before { content: none; }
@@ -546,14 +631,14 @@ html:not([data-ui-mode='calm']) [data-offline] .load-failed[data-kind='offline']
 .look-drop p { margin: 0; }
 .look-drop--over { background: var(--color-hover); border-style: solid; }
 .look-drop .look-drop__say { margin-block-end: var(--space-2); font: var(--look-title-weight) var(--look-title-size)/var(--look-title-line) var(--look-title-family); }
-.look-drop__notice { min-height: var(--look-body-line); color: var(--color-ink2); }
+.look-drop__notice { min-height: var(--look-text-line); color: var(--color-ink2); }
 
 /* Check before saving: the fields, and the file beside them */
 .look-check { display: grid; grid-template-columns: 25rem minmax(0, 32.5rem); column-gap: var(--space-8); align-items: start; }
 .look-check .look-check__fields { box-sizing: border-box; padding: 0; margin: 0; min-width: 0; }
 .look-check__paper { position: sticky; inset-block-start: var(--space-6); padding-block-start: var(--space-7); }
 .look-check .upload-person-row, .look-check .upload-type { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-1) var(--space-2); margin: 0 0 var(--space-4); }
-.look-check .upload-person-row p, .look-check .upload-type-chip { box-sizing: border-box; grid-column: 1 / 3; display: flex; align-items: center; min-width: 0; min-height: 3rem; margin: 0; padding: 0 var(--space-4); border: 1px solid var(--color-edge); border-radius: var(--radius-control); background: var(--color-surface-container); color: var(--color-ink); font-weight: 400; overflow-wrap: anywhere; }
+.look-check .upload-person-row p, .look-check .upload-type-chip { box-sizing: border-box; grid-column: 1 / 3; display: flex; align-items: center; min-width: 0; min-height: var(--control-button); margin: 0; padding: 0 var(--space-4); border: 1px solid var(--color-edge); border-radius: var(--radius-control); background: var(--color-surface-container); color: var(--color-ink); font-weight: 400; overflow-wrap: anywhere; }
 .look-check .upload-type .field-label { grid-area: 1 / 1; margin: 0; }
 .look-check .upload-type .upload-suggested { grid-area: 1 / 2; }
 .look-check .upload-type-chip { grid-row: 2; }
@@ -561,10 +646,10 @@ html:not([data-ui-mode='calm']) [data-offline] .load-failed[data-kind='offline']
 .look-check .upload-type .note { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); } /* "Suggested" says it; a screen reader still reads the rest with the type */
 .look-check .upload-text-button[data-testid='upload-cancel'] { margin-inline-start: calc(-1 * var(--space-3)); }
 .look-check .upload-suggested { justify-self: start; background: none; padding: 0; margin: 0; color: var(--color-ink3); font-weight: 400; font-size: var(--look-quiet-size); line-height: var(--look-quiet-line); }
-.look-check .field { min-height: 3rem; padding-inline: var(--space-4); }
-.look-check .date-set legend { float: inline-start; margin: 0 var(--space-2) 0 0; padding: 0; line-height: var(--look-body-line); }
-.look-check .date-suggested { line-height: var(--look-body-line); }
-.look-check .date-hint { clear: both; }
+html[data-compact] .look-check .field { padding-inline: var(--space-4); }
+html[data-phone] .upload-page .date-set legend, .look-check .date-set legend { float: inline-start; margin: 0 var(--space-2) 0 0; padding: 0; line-height: var(--look-text-line); }
+.look-check .date-suggested { line-height: var(--look-text-line); }
+:is(html[data-phone] .upload-page, .look-check) :is(.date-hint, .date-row) { clear: both; }
 .look-check .upload-line { margin: var(--space-2) 0; color: var(--color-ink2); }
 html[data-compact] .upload-people { max-width: 35rem; margin-inline-start: calc(-1 * var(--space-3)); }
 html[data-compact] .upload-person { margin: 0; border: 0; background: none; cursor: pointer; }
@@ -596,3 +681,28 @@ html[data-compact] .review .review-size { font: 500 var(--look-strong-size)/var(
 html:not([data-ui-mode='calm']) .report-chip.report-chip::before { content: none; }
 /* "3 values to check" on the Saved page for a person who may not check them: words in the room of the button, so "Done" stays where it is when the button comes */
 .upload-to-check.upload-to-check { display: flex; align-items: center; padding-inline: 0; border-color: transparent; background: none; color: inherit; font-weight: 400; cursor: auto; text-align: start; }
+/* the framed row of a picture: a thin line on the edge of the row, so nothing of the rows beside it lies under it (audit A11) */
+html:not([data-ui-mode='calm']) :is(.review, .value-sheet) .page-highlight { outline-width: 2px; outline-offset: -2px; box-shadow: none; border-radius: var(--radius-mark); }
+html:not([data-ui-mode='calm']) :is(.look-page, .look-results) .summary-waiting[data-testid='summary-not-shown-flagged'] { margin-block: 0 var(--space-4); padding: var(--space-3) var(--space-4); border-radius: var(--radius-control); } /* as every notice (components.md section 13) */
+
+/* The sign of a line that tells something: a picture in Standard, the letter in Calm */
+html[data-ui-mode='calm'] .look-icon.info-sign, html:not([data-ui-mode='calm']) .info-sign--letter { display: none; }
+html[data-ui-mode='calm'] .info-sign--letter { margin-inline-end: 0.3em; }
+html:not([data-ui-mode='calm']) .look-icon.info-sign { color: var(--color-ink2); }
+html:not([data-ui-mode='calm']) :is(p, .chip, .review-readonly-row):has(> .info-sign) { display: flex; align-items: flex-start; gap: var(--space-3); }
+/* "This file is already saved for ..." and "The report names ...", as every notice (components.md section 13): white, no line; the words of the second button start with those of the first */
+html:not([data-ui-mode='calm']) :is(.upload-repeat, .upload-name-banner) { margin: var(--space-4) 0; padding: var(--space-3) var(--space-4); border: 0; border-radius: var(--radius-control); background: var(--color-surface-container); }
+html:not([data-ui-mode='calm']) .upload-repeat > p:last-child { margin: 0; }
+.look-check :is(.upload-repeat, .upload-name-banner) .btn { display: block; width: auto; min-width: 0; margin: var(--space-2) 0 0; padding-inline: var(--space-4); text-align: start; }
+html:not([data-ui-mode='calm']) .upload-person input { accent-color: var(--color-accent); }
+/* "Check before saving" on a laptop: compact.css moves every button and label a little; here the button stands beside its field and the groups have one distance */
+html[data-compact] .look-check .date-set legend { margin: 0 var(--space-2) 0 0; }
+html[data-compact] .look-check :is(.upload-person-row, .upload-type) .btn { margin: 0; }
+html[data-compact] .look-check .upload-suggest :is(.date-row, .field) { margin-bottom: var(--space-2); }
+html[data-compact] .look-check .date-row .field { margin-bottom: 0; }
+/* a long name on Home breaks between its words; the date takes the room it needs for one line before the name takes more, and breaks itself before "Add a report" falls to a line of its own */
+@media (min-width: 64rem) { .look-top--home > .look-top__title { min-width: min-content; } .look-top--home .look-title { overflow-wrap: break-word; } .look-top--home > .look-date.look-date { flex: 10000 1 9rem; } }
+@media (min-width: 64rem) and (max-width: 67.99rem) { .look-top--home { column-gap: var(--space-1); } .look-top--home > .look-button--text { padding-inline: var(--space-2); } .look-top--home > .look-date.look-date { margin-inline-start: 0; } }
+/* the words of a button at the end of the line end on the page's edge; "Done" stands 16 under the sentence before it */
+html[data-phone] .look-top:not(:has(> .look-top__title--large)) > .look-button--text:last-child { margin-inline-end: calc(-1 * var(--space-3)); }
+html[data-compact]:not([data-ui-mode='calm']) .upload-line + .upload-save { margin-top: var(--space-4); }

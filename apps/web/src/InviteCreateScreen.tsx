@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { SectionHeading } from './look/SectionHeading.tsx';
 import { Notice } from './look/Notice.tsx';
 import { checkEmail } from '@fhr/core';
 import { roleMeaningKey, roleNameKey } from '@fhr/ui';
@@ -55,7 +56,7 @@ export function InviteCreateScreen(p: InviteCreateScreenProps) {
   return (
     <main className="page">
       <PageHead onBack={p.onBack}><PageTitle testId="invite-title">{t('signin.new.title')}</PageTitle></PageHead>
-      <h2 className="block-title">{t('signin.new.role')}</h2>
+      <SectionHeading>{t('signin.new.role')}</SectionHeading>
       <RadioRows
         label={t('signin.new.role')}
         rows={ROLES.map((r) => ({ id: r, testId: `invite-role-${r}`, checked: p.role === r, children: <><strong>{t(roleNameKey[r])}</strong><span className="radio-meaning">{t(roleMeaningKey[r])}</span></> }))}

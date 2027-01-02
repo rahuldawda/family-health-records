@@ -1,5 +1,6 @@
 import { useId, useState, type ClipboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { SectionHeading } from './look/SectionHeading.tsx';
 
 /** "Have an invite link?" block: a pasted link is read in the page; the token goes nowhere until the preview call. */
 export function InviteLinkField({ onUseInviteLink, asked }: { onUseInviteLink: (value: string) => boolean | void; /** The screen has already said whom to ask for a link. */ asked?: boolean }) {
@@ -18,7 +19,7 @@ export function InviteLinkField({ onUseInviteLink, asked }: { onUseInviteLink: (
   };
   return (
     <section className="block" aria-labelledby={`${id}-h`}>
-      <h2 id={`${id}-h`} className="block-title">{t('signin.paste.title')}</h2>
+      <SectionHeading id={`${id}-h`}>{t('signin.paste.title')}</SectionHeading>
       <p>{t('signin.paste.body')}</p>
       <label htmlFor={`${id}-in`} className="field-label">{t('signin.paste.label')}</label>
       <input

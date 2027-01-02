@@ -1,3 +1,4 @@
+import { InfoSign } from '../look/InfoSign.tsx';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { asksSample, checkForm, formTitle, paperForm, type FieldIssues, type FormTitle, type PaperForm, type ReviewState, type ReviewStore, type ReviewValue } from '@fhr/core';
@@ -46,7 +47,7 @@ export function UnreadableRow(p: {
           <PaperFields id="unreadable" title={title} form={form} issues={shown} personName={p.forName} askSample={asksSample(p.value, form)} set={(x) => { set(x); setIssues({}); if (p.state.problem === 'field') p.store.clearProblem(); }} />
           <button type="button" className="btn btn-primary" data-testid="unreadable-save" aria-disabled={blocked || undefined} onClick={() => { if (!blocked) save(); }}>{t('review.unread.save')}</button>
         </>
-      ) : <div className="review-readonly-row"><span aria-hidden="true">{t('common.iconInfo')}</span><p className="note review-readonly" data-testid="review-readonly">{t('review.onlyThese', { name: p.forName })}</p></div>}
+      ) : <div className="review-readonly-row"><InfoSign /><p className="note review-readonly" data-testid="review-readonly">{t('review.onlyThese', { name: p.forName })}</p></div>}
       {/* straight under "Save", before "Skip" and "More" (design section 159) */}
       <SaveNotices state={p.state} store={p.store} online={p.online || !may} />
       {may ? (

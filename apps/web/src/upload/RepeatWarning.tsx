@@ -1,3 +1,4 @@
+import { InfoSign } from '../look/InfoSign.tsx';
 import { useTranslation } from 'react-i18next';
 import { formatDate } from '@fhr/i18n';
 import type { WarningView } from '@fhr/core';
@@ -45,7 +46,7 @@ export function RepeatWarning(p: RepeatWarningProps) {
   if (p.failed) {
     return (
       <section className={calm ? 'upload-repeat upload-repeat--calm' : 'upload-repeat'} data-testid="upload-repeat" aria-labelledby="upload-repeat-text">
-        <p id="upload-repeat-text"><span aria-hidden="true" className="upload-repeat-icon">{t('common.iconInfo')}</span> <span data-testid="upload-repeat-failed">{t('upload.repeat.failed')}</span></p>
+        <p id="upload-repeat-text"><InfoSign /><span data-testid="upload-repeat-failed">{t('upload.repeat.failed')}</span></p>
       </section>
     );
   }
@@ -55,7 +56,7 @@ export function RepeatWarning(p: RepeatWarningProps) {
   const anyway = p.saving && p.pressed === 'anyway' ? t('upload.saving') : v.forOther ? t('upload.repeat.saveFor', { name: p.who }) : t('upload.repeat.saveAnyway');
   return (
     <section className={calm ? 'upload-repeat upload-repeat--calm' : 'upload-repeat'} data-testid="upload-repeat" aria-labelledby="upload-repeat-text">
-      <p id="upload-repeat-text"><span aria-hidden="true" className="upload-repeat-icon">{t('common.iconInfo')}</span> <span data-testid={`upload-repeat-${v.id}`}>{sentenceOf(t, v)}</span></p>
+      <p id="upload-repeat-text"><InfoSign /><span data-testid={`upload-repeat-${v.id}`}>{sentenceOf(t, v)}</span></p>
       <button type="button" className={`btn btn-primary upload-save${big}`} data-testid="upload-repeat-skip" onMouseDown={stay} aria-disabled={off ? true : undefined} onClick={(e) => { take(e); if (!off) p.onSkip(); }}>{t('upload.repeat.skip')}</button>
       <button type="button" className={`btn btn-text upload-text-button${big}`} data-testid="upload-repeat-save" onMouseDown={stay} aria-disabled={off || p.blocked ? true : undefined} aria-busy={p.saving && p.pressed === 'anyway' ? true : undefined} aria-describedby={p.describedBy} onClick={(e) => { take(e); p.onSaveAnyway(); }}>{anyway}</button>
     </section>
