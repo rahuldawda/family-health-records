@@ -38,6 +38,8 @@
 //  29. STORY-057 AC-6: "This saves a copy on this device ..." is said with "Look in your browser's downloads.", when the copy is there (compliance and design audit A13). That the family sees the opening stands over the page from the start.
 //  30. STORY-058: a row of the menu of people is 48 high for a finger, no more 56, and 36 or more from 768 px, as agreed before (components.md sections 3 and 13). Calm keeps 72.
 //  31. STORY-071: with no connection the notice at the top says so and the page shows "Try again"; "Activity is available when online" is there for a screen reader (components.md section 13, Offline).
+//  32. STORY-108: on a report in Standard the sentences "... are in Trends" and "... were read, they are waiting" are gone (clinical decision, 2 January 2027): the button says "6 values to check" and each row "To check" or
+//      "Unverified". Nothing on the page says that a waiting value is in Trends. Calm keeps the sentences; they are checked there in STORY-057.
 //
 //   node docs/testing/s5-protected-amendments/amend-s133-new-look-web.mjs --check [--root <dir>]
 //   node docs/testing/s5-protected-amendments/amend-s133-new-look-web.mjs [--root <dir>]
@@ -177,6 +179,7 @@ const BLOCKS: [string, string, string, string, string[][]][] = PLACES.flatMap(([
   ['e2e/web/STORY-009-duplicate-file.spec.ts', [
     ['the targets are at least 48 (Skip) and 48 (Save anyway) px; the buttons', 'the targets are at least 48 px on a phone and 40 for a mouse; the buttons', 1],
     ['expect(skip.height).toBeGreaterThanOrEqual(48); expect(save.height).toBeGreaterThanOrEqual(48); if (w === 360)', 'expect(skip.height).toBeGreaterThanOrEqual(w >= 768 ? 40 : 48); expect(save.height).toBeGreaterThanOrEqual(w >= 768 ? 40 : 48); if (w === 360)', 1],
+    ['plantAndSweep, record, rgb, saveFirst, TOKEN, warningIds,', 'plantAndSweep, record, saveFirst, warningIds,', 1], // no longer used
     // the repeat box is a notice like every other (point 26): white without a line, still neutral, and nothing in it has the colour of an error
     ['the surfaceContainerHigh background and the outline border, not the error container;', 'the white of a notice without a line, nothing in the colour of an error;', 1],
     ["expect(st.bg).toBe(rgb(TOKEN.surfaceContainerHigh)); expect(st.bg).not.toBe(rgb(TOKEN.errorContainer)); expect(st.border).toBe(rgb(TOKEN.outline)); expect(st.width).toBe('1px');", "expect(st.bg).toBe('rgb(255, 255, 255)'); expect(st.width).toBe('0px');\n    const red = await id(page, 'upload-repeat').evaluate((e) => { const probe = document.createElement('i'); probe.style.color = 'var(--color-error)'; e.append(probe); const c = getComputedStyle(probe).color; probe.remove(); return [...e.querySelectorAll('*')].filter((x) => getComputedStyle(x).color === c).length; }); expect(red, 'nothing in it has the colour of an error').toBe(0);\n   ", 1],
@@ -618,8 +621,11 @@ test('STORY-107 AC8 TR-2: the latest value`, 1],
   ]],
   ['e2e/web/STORY-108-server-off.spec.ts', [
     ["await expect(page.getByTestId('upload-values-waiting')).toHaveText(word('upload.values.allWait_other', { count: rows.length }));", "await expect(page.getByTestId('upload-check-values')).toHaveText(`Check ${rows.length} values`);", 1],
+    // the report in Standard (point 32)
+    ["  await expect(page.getByTestId('report-values-line')).toHaveText(word('reports.report.valuesRead_other', { count: rows.length }));\n", "  await expect(page.getByTestId('report-check')).toHaveText(`${rows.length} values to check`);\n  await expect(page.locator('main')).not.toContainText(/\\b(is|are) in Trends|values? in Trends, unverified/);\n", 1],
   ]],
   ['e2e/web/STORY-108-save-values.spec.ts', [
+    ["  await expect(T(page, 'report-values-line')).toContainText(String(accepted.length));\n", "  const waits = rows.length - accepted.length; await expect(T(page, 'report-check')).toHaveText(`${waits} ${waits === 1 ? 'value' : 'values'} to check`); // the rows say which are in Trends (point 32)\n", 1],
     ["  await expect(T(page, 'upload-values-read')).toHaveText(`The app read ${rows.length} values from this report.`);\n  await expect(T(page, 'upload-values-trends')).toContainText(`${accepted} of them`);\n  await expect(T(page, 'upload-values-waiting')).toContainText(`${waiting} value`);\n", "  await expect(T(page, 'upload-values-read')).toHaveCount(0);\n  await expect(T(page, 'upload-values-trends')).toContainText(`${accepted} value`);\n  await expect(T(page, 'upload-check-values')).toHaveText(`Check ${waiting} ${waiting === 1 ? 'value' : 'values'}`);\n", 1],
     ["  await expect(T(page, 'upload-values-waiting')).toContainText(`${CBC.length} value`);\n", "  await expect(T(page, 'upload-check-values')).toHaveText(`Check ${CBC.length} values`);\n", 1],
     ["toHaveText(waiting === 1 ? 'Check it' : 'Check them');", "toHaveText(`Check ${waiting} ${waiting === 1 ? 'value' : 'values'}`);", 1],
@@ -652,6 +658,7 @@ test('STORY-107 AC8 TR-2: the latest value`, 1],
   ]],
   ['e2e/web/STORY-073-calm-shell.spec.ts', [
     ["toHaveText(DISCLAIMER_FOOTER);", "toHaveText('Not a medical device. Numbers can be wrong. Always consult a doctor. Read more'); // the short words, and the way to the whole text (compliance, 1 January 2027)", 1],
+    block("import { readFileSync } from 'node:fs';\nimport { resolve } from 'node:path';\n\n// the disclaimer wording comes", 'import { db, expectNoAxeViolations, requireEnv }', ''), // the long text is read nowhere in this file any more
   ]],
   ['e2e/web/STORY-120-home-still.spec.ts', [
     ["on the wide Standard page \"Values to check\" stands beside the summary", 'on the wide Standard page "Values to check" stands left of it in the same line (STORY-133)', 1],
