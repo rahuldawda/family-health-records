@@ -70,10 +70,11 @@ tags:
       ID: review-card-check
 - tapOn:
     id: review-card-check
+# one report waits, so its page opens at once, with the count in its title (STORY-134)
 - extendedWaitUntil:
     visible:
-      id: review-start
+      id: check-title
+      text: "${WAITING_COUNT} values to check"
     timeout: 30000
-- assertVisible:
+- assertNotVisible:
     id: review-title
-    text: "${WAITING_COUNT} values to check"

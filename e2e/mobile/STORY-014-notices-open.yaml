@@ -25,6 +25,9 @@ tags:
       ID: review-start
 - tapOn:
     id: review-start
+# the page of the whole report comes first (STORY-134)
+- runFlow:
+    file: subflows/check-one-by-one.yaml
 - extendedWaitUntil:
     notVisible:
       id: review-crop-loading

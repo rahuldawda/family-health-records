@@ -37,6 +37,9 @@ tags:
     text: "${PENDING_COUNT} values to check"
 - tapOn:
     id: review-start
+# the page of the whole report comes first (STORY-134)
+- runFlow:
+    file: subflows/check-one-by-one.yaml
 - extendedWaitUntil:
     visible:
       id: review-check-title
@@ -119,6 +122,13 @@ tags:
     id: review-yes
 - tapOn:
     id: review-check-back
+# back to the page of the whole report, then to the list (STORY-134)
+- extendedWaitUntil:
+    visible:
+      id: check-title
+    timeout: 30000
+- tapOn:
+    id: check-back
 - runFlow:
     file: subflows/find-on-screen.yaml
     env:
