@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type
 import { useTranslation } from 'react-i18next';
 import { groupButton, inGroups, type CheckAllState, type CheckAllStore } from '@fhr/core';
 import { PageTitle } from '../../Heading.tsx';
+import { Icon } from '../../look/Icon.tsx';
+import { PageTop } from '../../look/PageTop.tsx';
 import { CheckCircle } from '../parts.tsx';
 import type { Pictures } from '../pictures.ts';
 import { CheckRow, type CheckRowProps, type RowActions } from './CheckRow.tsx';
@@ -64,10 +66,25 @@ export function CheckPage(p: CheckPageProps) {
   }, [s.noteSeq, s.note]);
   const jump = useCallback((part: Part) => { const h = document.getElementById(`check-${part}`); h?.scrollIntoView({ block: 'start' }); h?.focus({ preventScroll: true }); }, []);
 
-  const head = (
+  const title = s.status === 'ready' && s.note?.k !== 'done' && waiting > 0 ? t('checkAll.title', { count: waiting }) : t('reports.report.checkValues');
+  const live = (rows: readonly { value: { id: string } }[]): number => rows.filter((r) => !s.gone.has(r.value.id)).length;
+  const link = (part: Part, n: number, words: string) => (n === 0 ? null : <a className="check-jump" href={`#check-${part}`} data-testid={`check-jump-${part}`} onClick={(e) => { e.preventDefault(); jump(part); }}>{words}</a>);
+  const jumps = s.status !== 'ready' || s.note?.k === 'done' || order.length === 0 ? null : (
+    <nav className="check-jumps" aria-label={t('checkAll.jump')}>
+      {link('closely', live(closely), t('checkAll.jumpClosely', { count: live(closely) }))}
+      {link('newTests', live(newTests), t('checkAll.jumpNew', { count: live(newTests) }))}
+      {link('clear', live(clear), t('checkAll.jumpClear', { count: live(clear) }))}
+    </nav>
+  );
+  // the look (STORY-133): one line with the arrow, the title, whose report it is and the ways to the three parts
+  const head = !layout.calm ? (
+    <PageTop heading={<PageTitle key={String(p.shown)} testId="check-title" docTitle={t('reports.report.checkValues')} className="look-top__title">{title}</PageTitle>} onBack={p.onBack} backTestId="check-back" actions={jumps}>
+      <span className="look-top__note check-about" data-testid="check-about">{p.about}</span>
+    </PageTop>
+  ) : (
     <>
       <button type="button" className="btn btn-text btn-back" data-testid="check-back" onClick={p.onBack}>{t('common.back')}</button>
-      <PageTitle key={String(p.shown)} testId="check-title" docTitle={t('reports.report.checkValues')}>{s.status === 'ready' && s.note?.k !== 'done' && waiting > 0 ? t('checkAll.title', { count: waiting }) : t('reports.report.checkValues')}</PageTitle>
+      <PageTitle key={String(p.shown)} testId="check-title" docTitle={t('reports.report.checkValues')}>{title}</PageTitle>
       <p className="check-about" data-testid="check-about">{p.about}</p>
     </>
   );
@@ -75,7 +92,7 @@ export function CheckPage(p: CheckPageProps) {
     <section className="check-section" aria-labelledby="check-missing-title">
       <h2 id="check-missing-title" className="check-heading">{t('checkAll.missing.title')}</h2>
       <p className="check-sub">{t('checkAll.missing.look')}</p>
-      <button type="button" className="btn btn-outlined check-btn" data-testid="check-missing" onClick={p.onMissing}>{t('checkAll.missing.add')}</button>
+      <button type="button" className="btn btn-outlined check-btn check-add" data-testid="check-missing" onClick={p.onMissing}>{layout.calm ? null : <Icon name="plus" />}{t('checkAll.missing.add')}</button>
     </section>
   );
   if (s.status === 'loading') return <>{head}<p role="status" data-testid="check-loading">{t('checkAll.loading')}</p></>;
@@ -88,8 +105,6 @@ export function CheckPage(p: CheckPageProps) {
   const columns = layout.columns ? <div className="check-columns" aria-hidden="true"><span>{t('checkAll.onPaper')}</span><span>{t('checkAll.appRead')}</span><span>{t('checkAll.areSame')}</span></div> : null;
   const groups = inGroups(clear, layout.group);
   const pictureOf = (id: string): 'loading' | 'ready' | 'failed' => { const x = strips.get(id); return x === undefined ? 'loading' : x === 'failed' ? 'failed' : 'ready'; };
-  const link = (part: Part, n: number, words: string) => (n === 0 ? null : <a className="check-jump" href={`#check-${part}`} data-testid={`check-jump-${part}`} onClick={(e) => { e.preventDefault(); jump(part); }}>{words}</a>);
-  const live = (rows: readonly { value: { id: string } }[]): number => rows.filter((r) => !s.gone.has(r.value.id)).length;
   const problem = s.note?.k === 'partly' ? t('checkAll.partly', { saved: t('checkAll.savedCount', { count: s.note.saved }), kept: t('checkAll.keptCount', { count: s.note.kept }) })
     : s.note?.k === 'failed' ? t('review.saveFailed') : s.note?.k === 'limit' ? t('checkAll.tooMany') : s.note?.k === 'refused' ? t('review.refused') : null;
   return (
@@ -97,11 +112,7 @@ export function CheckPage(p: CheckPageProps) {
       {head}
       <p className="check-intro" data-testid="check-intro">{t('checkAll.intro')}</p>
       {s.note?.k === 'saved' ? <p ref={note} tabIndex={-1} role="status" className="check-note" data-testid="check-saved">{t('checkAll.checkedCount', { count: s.note.saved })}</p> : null}
-      <nav className="check-jumps" aria-label={t('checkAll.jump')}>
-        {link('closely', live(closely), t('checkAll.jumpClosely', { count: live(closely) }))}
-        {link('newTests', live(newTests), t('checkAll.jumpNew', { count: live(newTests) }))}
-        {link('clear', live(clear), t('checkAll.jumpClear', { count: live(clear) }))}
-      </nav>
+      {layout.calm ? jumps : null}
       <button type="button" className="btn btn-text check-one" data-testid="check-one-by-one" onClick={p.onOneByOne}>{t('checkAll.oneByOne')}</button>
       <div className="check-card check-measure" aria-hidden="true"><div className="check-item"><div className="check-paper" ref={measure} /></div></div>
       {closely.length > 0 ? (
@@ -128,7 +139,7 @@ export function CheckPage(p: CheckPageProps) {
               <div key={g[0]!.value.id} className="check-group" data-testid={`check-group-${gi + 1}`}>
                 {gi > 0 && !layout.columns ? <p className="check-heading" aria-hidden="true">{t('checkAll.clear')}</p> : null}
                 <p className="check-sub" data-testid={`check-group-rows-${gi + 1}`}>{g.length === 1 ? t('checkAll.rowOf', { n: from }) : t('checkAll.rowsOf', { from, to: from + g.length - 1 })}</p>
-                {g[0]!.heading === undefined ? null : <p className="check-doubt" data-testid={`check-group-heading-${gi + 1}`}><span aria-hidden="true">{t('common.iconInfo')}</span><span>{t('checkAll.underHeading', { heading: g[0]!.heading })}</span></p>}
+                {g[0]!.heading === undefined ? null : <p className="check-doubt" data-testid={`check-group-heading-${gi + 1}`}>{layout.calm ? <span aria-hidden="true">{t('common.iconInfo')}</span> : <Icon name="circle-alert" />}<span>{t('checkAll.underHeading', { heading: g[0]!.heading })}</span></p>}
                 <div className="check-card">
                   {columns}
                   <ul className="check-rows">{g.map((r, i) => <CheckRow key={r.value.id} {...common(r.value)} group="clear" tick labels={i === 0} />)}</ul>

@@ -155,7 +155,8 @@ Takes over the colours, the themes, the card's surface and the status marks. Its
 - "Add a report" is a page on a laptop. Once a file is chosen the sidebar is seen and off, and "Cancel" stands in the top line. The name of the file is not shown.
 - Family: "More" opens the page of the person; there is no count of reports.
 - Trends: no search; the groups are the headings. Inside a report the values stand in the order of the test list, not of the paper.
-- Values are still checked one at a time; the page with ticks is a story of its own.
+- Checking a whole report (STORY-127) is in the look on a laptop and a phone; its words are the ones of that story ("On the paper", "What the app read", "Are they the same?"), which are longer than in the drawings.
+- Calm (OD-068): the card, its way on Home, a status as sign and word, the grey bar and the line icons of the tabs; its top bar, its "Values to check" and its lists are laid out as before.
 - The colours for lines 2 to 8 of a chart are the ones from before.
 
 ## 10. One word for one thing (phone and laptop)

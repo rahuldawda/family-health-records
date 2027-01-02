@@ -42,6 +42,7 @@ import { DisclaimerFooter } from './DisclaimerFooter.tsx';
 import { AboutScreen } from './disclaimer/index.ts';
 import { DisclaimerStep } from './disclaimer/index.ts';
 import { Disclaimer } from './look/Disclaimer.tsx';
+import { reviewReportIdOf } from './review/check/address.ts';
 import { LaptopSettings } from './LaptopSettings.tsx';
 import { LICENCES } from './disclaimer/licences.generated.ts';
 import { emergencyIdOf, navigate, navigatePast, personIdOf, reportIdOf, reportAddOf, reportPageOf, hasInAppHistory, useRoute } from './router.ts';
@@ -569,8 +570,8 @@ export function App({ s }: { s: Services }) {
   if (look.mode === 'calm' && route.startsWith('family')) return beside(<div className="family-calm"><FamilyFlow key={`${route}:${personIdOf(location.pathname) ?? ''}`} calm={route === 'familyLeave'} fromDelete={route !== 'familyLeave'} personId={personIdOf(location.pathname)} online={online} api={s.family} route={route} token={getToken} /></div>);
   if (route === 'review') {
     const calm = look.mode === 'calm';
-    const host = <ReviewHost look={look.mode} choice={choice} token={getToken} online={online} family={s.family} footer={<DisclaimerFooter mode={calm ? 'calm' : 'standard'} />} onSeeTrends={() => navigate('/trends')} onClose={closeReview} />;
-    return calm ? beside(<div className="calm-main">{host}</div>, 'home', 'calm') : <AppNav canAdd={navRole !== 'viewer'} account={account} route="home" online={online}>{host}</AppNav>;
+    const host = <ReviewHost look={look.mode} choice={choice} token={getToken} online={online} family={s.family} footer={calm ? <DisclaimerFooter mode="calm" /> : <Disclaimer />} onSeeTrends={() => navigate('/trends')} onClose={closeReview} />;
+    return calm ? beside(<div className="calm-main">{host}</div>, 'home', 'calm') : <AppNav canAdd={navRole !== 'viewer'} account={account} route={reviewReportIdOf(location.pathname) ? 'reports' : 'home'} online={online}>{host}</AppNav>;
   }
   if (route === 'trends') return <UploadHost api={s.family} token={getToken} online={online} look="standard" line bar={phone} frame={laptop ? uploadFrame : undefined} onBusy={setUploading}>{(entry) => <AppNav canAdd={navRole !== 'viewer'} account={account} route={route} online={online}><TrendsPage look="standard" laptop family={s.family} choice={choice} token={getToken} online={online} addReport={entry} /></AppNav>}</UploadHost>;
   if (route === 'more') return <AppNav canAdd={navRole !== 'viewer'} account={account} route={route} online={online}><MoreScreen /></AppNav>;

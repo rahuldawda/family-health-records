@@ -23,6 +23,7 @@ import './look.css';
 import './compact.css';
 import './phone.css';
 import './calm.css';
+import './look-check.css';
 
 applyTokens(document.documentElement);
 followOtherTabs();

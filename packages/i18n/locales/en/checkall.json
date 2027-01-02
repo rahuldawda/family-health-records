@@ -83,7 +83,7 @@
       "title": "Is a value missing?",
       "look": "Look for a row on your paper that is not in this list.",
       "add": "Add a missing value",
-      "ticks": "Rows with a green tick are in the app already. Find the row without one, and type it in.",
+      "ticks": "Rows with a tick are in the app already. Find the row without one, and type it in.",
       "noTicks": "Find the row on your paper, and type it in.",
       "notInList": "Not in the list. We keep it with this name.",
       "saved": "Saved.",

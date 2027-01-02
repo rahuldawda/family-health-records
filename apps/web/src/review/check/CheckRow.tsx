@@ -1,6 +1,7 @@
 import { memo, useEffect, useRef, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { asksSample, paperForm, type Doubt, type ReviewValue, type RowForm } from '@fhr/core';
+import { Icon } from '../../look/Icon.tsx';
 import type { CheckLayout } from './layout.ts';
 import { StripPicture } from './StripPicture.tsx';
 import type { StripState } from './useStrips.ts';
@@ -66,10 +67,11 @@ export const CheckRow = memo(function CheckRow(p: CheckRowProps) {
   const tickWord = keep ? t('checkAll.keepName') : t('checkAll.same');
   const fixWord = keep ? t('checkAll.chooseTest') : t('checkAll.fix');
   const label = (word: string): ReactNode => (p.labels && !p.layout.columns ? <p className="check-label">{word}</p> : null);
+  const sign = p.layout.calm ? <span aria-hidden="true">{t('common.iconInfo')}</span> : <Icon name="circle-alert" />;
   return (
     <li ref={ref} className={p.ticked ? 'check-item check-item--on' : 'check-item'} data-testid={`check-row-${id}`} onFocus={() => { if (ready) act.seen(id); }}>
-      {p.doubt ? <p className="check-doubt" data-testid={`check-doubt-${id}`}><span aria-hidden="true">{t('common.iconInfo')}</span><span>{doubtWords(t, p.doubt, v)}</span></p> : null}
-      {ask ? <p className="check-doubt" data-testid={`check-sample-${id}`}><span aria-hidden="true">{t('common.iconInfo')}</span><span>{t('checkAll.askSample')}</span></p> : null}
+      {p.doubt ? <p className="check-doubt" data-testid={`check-doubt-${id}`}>{sign}<span>{doubtWords(t, p.doubt, v)}</span></p> : null}
+      {ask ? <p className="check-doubt" data-testid={`check-sample-${id}`}>{sign}<span>{t('checkAll.askSample')}</span></p> : null}
       <div className="check-paper">
         {label(t('checkAll.onPaper'))}
         <StripPicture id={id} state={p.strip} alt={t('review.crop.alt', { text: v.rawText })} width={p.width} rem={p.layout.rem} calm={p.layout.calm} stacked={!p.layout.columns} onOpen={act.page} onRetry={act.retry} />
