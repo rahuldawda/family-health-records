@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Amendment for the Android flows (Maestro) of the new look, by android-qa: what amend-s132-flows.mjs does not cover. Left unapplied; the team lead applies it AFTER amend-s132-flows.mjs, with the code of STORY-132 and STORY-134.
-// STEP: the way through the app, or a wait. ASSERTION: what is checked becomes another thing, which the qa-lead has to agree to.
+// STEP: the way through the app, or a wait. ASSERTION: what is checked becomes another thing, which the qa-lead has to agree to: agreed on 2 January 2027, with the lines they gave for 6, 8, 9 and 10. Each still needs a green run.
 //   1  STEP       STORY-014 (4 flows): the page that checks a whole report (STORY-134) comes before the screens with one value each: subflows/check-one-by-one.yaml. Back from a value leads to that page first.
 //   2  ASSERTION  STORY-014 VR-4: a row that could not be read has the one form of STORY-134: a test of the list, and its unit, are chosen; there is no line "Type it in from the paper."
 //   3  ASSERTION  STORY-014: after the first value "Yes" was asserted NOT to be on the screen at 320x640. With the sizes of STORY-129 and STORY-132 it fits under the picture. That the page opens at its top is still shown: the title and
@@ -74,7 +74,10 @@ const PLAN = [
     ['- inputText: "6.2"\n', `- inputText: "6.2"\n- runFlow:\n    file: subflows/find-above-keyboard.yaml\n    env:\n      ID: unreadable-unit-%\n${tap('unreadable-unit-%')}`, 1],
   ]],
   ...['STORY-095-api36-smoke', 'STORY-067-accept-invite', 'STORY-085-google-signin'].map((f) => [`e2e/mobile/${f}.yaml`, [[seen('home-title', 'Home'), seen('home-title', 'Sita Sister'), 1]]]),
-  ['e2e/mobile/STORY-025-timeline.yaml', dates([2, 2, 2, 6], '14 Jun 2026', '10 Jul 2024', '5 Jan 2024', '1 Mar 2016')],
+  ['e2e/mobile/STORY-025-timeline.yaml', [
+    ['- assertVisible: "14 Jun 2026"\n', '- assertVisible: ".*14 Jun 2026.*"\n# printed under its year\n- assertVisible: "14 Jun"\n', 1],
+    ...dates([1, 2, 2, 6], '14 Jun 2026', '10 Jul 2024', '5 Jan 2024', '1 Mar 2016'),
+  ]],
   ['e2e/mobile/STORY-057-report-screen.yaml', [
     ['- assertVisible: "Lab report, 14 Jun 2026"\n', `${seen('report-title', 'Lab report')}${seen('report-date', '14 Jun 2026')}`, 1],
     ['- tapOn: "14 Jun 2026"\n', '- tapOn: ".*14 Jun 2026.*"\n', 1],
@@ -92,7 +95,7 @@ const PLAN = [
   ['e2e/mobile/STORY-028-health-summary.yaml', [
     ['summary-status-${OUT_CODE}-word', 'summary-status-${OUT_CODE}', 3],
     { from: scroll('summary-latest-title', 'DOWN', 120000), until: '# nothing on the summary ends in an ellipsis',
-      to: `- scrollUntilVisible:\n    element:\n      text: "In range"\n    direction: DOWN\n    timeout: 120000\n- assertVisible: "In range"\n# a result stands in the group its own report puts it in, so these are looked for both ways (STORY-132)\n${find('summary-value-${LATEST_CODE}')}- assertVisible:\n    id: summary-value-\${LATEST_CODE}\n    text: \${LATEST_VALUE}\n${find('summary-value-${BIG_CODE}')}- assertVisible:\n    id: summary-value-\${BIG_CODE}\n    text: \${BIG_VALUE}\n` },
+      to: `${scroll('summary-in-range', 'DOWN', 120000, '    visibilityPercentage: 10\n')}- assertVisible: "In range"\n# a result stands in the group its own report puts it in, so these are looked for both ways (STORY-132)\n${find('summary-value-${LATEST_CODE}')}- assertVisible:\n    id: summary-value-\${LATEST_CODE}\n    text: \${LATEST_VALUE}\n${find('summary-value-${BIG_CODE}')}- assertVisible:\n    id: summary-value-\${BIG_CODE}\n    text: \${BIG_VALUE}\n` },
     { from: '# "Show all <n> out of range" is reachable', until: '# SC-12 offline after the summary is drawn',
       to: `# every result is in the list at once (STORY-132 AC6): those that "Show all" used to bring, and no such button\n${['summary-card-${MANY_OUT_HIDDEN_CODE}', 'summary-card-${MANY_LATEST_HIDDEN_CODE}'].map((id) => `${scroll(id, 'DOWN', 120000, '    visibilityPercentage: 50\n')}${seen(id)}`).join('')}${unseen('summary-out-more')}${unseen('summary-latest-more')}` },
   ]],
@@ -100,7 +103,7 @@ const PLAN = [
     { from: find('trend-summary-1'), until: '# AC-4: the day with two glucose values',
       to: `${unseen('trend-loading')}# whose test it is stands beside Back (STORY-132)\n${find('trend-back')}- assertVisible: "Olive Owner"\n` },
     { from: '# AC-8: "Show as list" is the guaranteed path', until: scroll('disclaimer-footer', 'DOWN', 60000),
-      to: `# AC-8: one test alone has its list under the chart at once (STORY-132): every result in words, each date a link to its report\n${scroll('trend-table-1', 'DOWN', 20000, '    visibilityPercentage: 30\n')}${seen('trend-table-1')}- scrollUntilVisible:\n    element:\n      text: "See on report: .*14 Mar 2026"\n    direction: DOWN\n    timeout: 15000\n- assertVisible: "See on report: .*14 Mar 2026"\n- assertVisible: "High"\n` },
+      to: `# AC-8: one test alone has its list under the chart at once (STORY-132): every result in words, each date a link to its report\n${scroll('trend-table-1', 'DOWN', 20000, '    visibilityPercentage: 30\n')}${seen('trend-table-1')}- scrollUntilVisible:\n    element:\n      text: "See on report: .*14 Mar 2026"\n    direction: DOWN\n    timeout: 15000\n- assertVisible: "See on report: .*14 Mar 2026"\n${seen('"trend-row-[0-9a-f-]+"', '.*14 Mar 2026.*(108|112).*High.*')}` },
     { from: '# back to the chart, and out: the disclaimer', until: '- scrollUntilVisible:\n    element:\n      id: trend-back\n    direction: UP\n', to: '# and out: the disclaimer is the last thing on the screen\n' },
     ['      id: trend-back\n    direction: UP\n    timeout: 6000\n', '      id: trend-back\n    direction: UP\n    timeout: 30000\n', 1],
   ]],
@@ -108,7 +111,7 @@ const PLAN = [
     ['      id: trend-back\n    direction: UP\n    timeout: 6000\n', '      id: trend-back\n    direction: UP\n    timeout: 30000\n', 1],
   ]],
   ['e2e/mobile/STORY-027-multi-marker.yaml', [
-    { from: scroll('trend-legend-1-CHOL_TOTAL', 'DOWN', 15000), until: '# add HDL, then LDL', to: `# one test alone has no legend (STORY-132)\n${unseen('trend-legend-1-CHOL_TOTAL')}` },
+    { from: scroll('trend-legend-1-CHOL_TOTAL', 'DOWN', 15000), until: '# add HDL, then LDL', to: `# one test alone has no legend (STORY-132): its place would be between the chart and the list\n${scroll('trend-table-1', 'DOWN', 20000, '    visibilityPercentage: 10\n')}${unseen('trend-legend-1-CHOL_TOTAL')}` },
   ]],
   ['e2e/mobile/STORY-084-source-deleted.yaml', [
     { from: find('trend-summary-1'), until: '# the chart opens at the latest years', to: '' },

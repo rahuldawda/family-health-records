@@ -1,0 +1,84 @@
+# STORY-134 AC3 on Android: what was ticked on the page that checks a report is still there after the app lock, and nothing of the page is to be seen while the app is locked.
+# Seed: `node e2e/support/seed-check-flows.ts seed-check-report`. Env: DOC_ID, HDL_ID. WHO is owner. Harness: the emulator has the device PIN 1234; the E2E build locks after 5 s in the background (E2E_BACKGROUND_LOCK_MS), as
+# STORY-051-locked-deeplink.yaml says. The app is brought back, not started again: the ticks are in memory only, and a new start forgets them on purpose.
+appId: dev.fhr.app
+name: STORY-134 ticks stay over the app lock
+tags:
+  - slice6
+---
+- runFlow:
+    file: subflows/sign-in-as.yaml
+    env:
+      WHO: owner
+- runFlow: subflows/open-settings.yaml
+- runFlow:
+    file: subflows/find-on-screen.yaml
+    env:
+      ID: lock-toggle
+- tapOn:
+    id: lock-toggle
+- assertVisible:
+    id: lock-toggle
+    checked: true
+- runFlow:
+    file: subflows/find-on-screen.yaml
+    env:
+      ID: settings-back
+- tapOn:
+    id: settings-back
+- extendedWaitUntil:
+    visible:
+      id: home-title
+    timeout: 15000
+- runFlow:
+    file: subflows/open-check-page.yaml
+    env:
+      DOC_ID: ${DOC_ID}
+- runFlow:
+    file: subflows/find-on-screen.yaml
+    env:
+      ID: check-tick-${HDL_ID}
+- tapOn:
+    id: check-tick-${HDL_ID}
+- assertVisible:
+    id: check-tick-${HDL_ID}
+    checked: true
+# away from the app for longer than the E2E lock time (5 s) with a margin
+- pressKey: home
+- extendedWaitUntil:
+    visible: "NEVER-VISIBLE-MARKER"
+    timeout: 8000
+    optional: true
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible:
+      id: lock-screen
+    timeout: 20000
+- assertNotVisible:
+    id: check-title
+- assertNotVisible:
+    id: check-tick-${HDL_ID}
+- tapOn:
+    id: lock-unlock
+- inputText: "1234"
+- pressKey: Enter
+- extendedWaitUntil:
+    visible:
+      id: check-title
+      text: "5 values to check"
+    timeout: 60000
+- runFlow:
+    file: subflows/find-on-screen.yaml
+    env:
+      ID: check-tick-${HDL_ID}
+- assertVisible:
+    id: check-tick-${HDL_ID}
+    checked: true
+- runFlow:
+    file: subflows/find-on-screen.yaml
+    env:
+      ID: check-count
+- assertVisible:
+    id: check-count
+    text: "1 ticked, 4 left"

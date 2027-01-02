@@ -1,0 +1,151 @@
+# STORY-134 AC7 and AC8 on Android: a value the app missed is typed in from the report, is kept with its own name and says "Typed by hand"; the same value is not added twice without a question, asked from the page that checks the report.
+# Seed: `node e2e/support/seed-check-flows.ts seed-check-report`. The paper prints ZYXIN 84 ug/dL (60 - 170), a made-up test that is not among the values (MISSED in seed-check-all.ts). Env: DOC_ID. WHO is owner.
+appId: dev.fhr.app
+name: STORY-134 add a missing value
+tags:
+  - slice6
+---
+- runFlow:
+    file: subflows/sign-in-as.yaml
+    env:
+      WHO: owner
+- tapOn:
+    id: tab-reports
+- extendedWaitUntil:
+    visible:
+      id: reports-list
+    timeout: 30000
+- tapOn:
+    id: reports-row-${DOC_ID}
+- extendedWaitUntil:
+    visible:
+      id: report-title
+    timeout: 30000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: report-add-value
+- tapOn:
+    id: report-add-value
+- extendedWaitUntil:
+    visible:
+      id: missing-line
+    timeout: 30000
+# an empty form is not saved
+- tapOn:
+    id: missing-save
+- runFlow:
+    file: subflows/find-on-screen.yaml
+    env:
+      ID: missing-test-error
+- assertNotVisible:
+    id: missing-saved
+- runFlow:
+    file: subflows/find-on-screen.yaml
+    env:
+      ID: missing-test
+- tapOn:
+    id: missing-test
+- inputText: "ZYXIN"
+- runFlow:
+    file: subflows/find-above-keyboard.yaml
+    env:
+      ID: missing-test-line
+- assertVisible:
+    id: missing-test-line
+    text: "Not in the list. We keep it with this name."
+- runFlow:
+    file: subflows/find-above-keyboard.yaml
+    env:
+      ID: missing-value
+- tapOn:
+    id: missing-value
+- inputText: "84"
+- runFlow:
+    file: subflows/find-above-keyboard.yaml
+    env:
+      ID: missing-unit
+- tapOn:
+    id: missing-unit
+- inputText: "ug/dL"
+- runFlow:
+    file: subflows/find-above-keyboard.yaml
+    env:
+      ID: missing-range
+- tapOn:
+    id: missing-range
+- inputText: "60 - 170"
+- tapOn:
+    id: missing-save
+- extendedWaitUntil:
+    visible:
+      id: missing-saved
+    timeout: 60000
+- tapOn:
+    id: missing-back
+- extendedWaitUntil:
+    visible:
+      id: report-add-value
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      text: ".*ZYXIN.*84.*Typed by hand.*"
+    direction: UP
+    timeout: 30000
+- assertVisible: ".*ZYXIN.*84.*Typed by hand.*"
+# the same value again, this time from the page that checks the report: it asks first
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: report-check
+- tapOn:
+    id: report-check
+- extendedWaitUntil:
+    visible:
+      id: check-title
+      text: "5 values to check"
+    timeout: 30000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: check-missing
+- tapOn:
+    id: check-missing
+- extendedWaitUntil:
+    visible:
+      id: missing-line
+    timeout: 30000
+- runFlow:
+    file: subflows/find-on-screen.yaml
+    env:
+      ID: missing-test
+- tapOn:
+    id: missing-test
+- inputText: "ZYXIN"
+- runFlow:
+    file: subflows/find-above-keyboard.yaml
+    env:
+      ID: missing-value
+- tapOn:
+    id: missing-value
+- inputText: "84"
+- runFlow:
+    file: subflows/find-above-keyboard.yaml
+    env:
+      ID: missing-unit
+- tapOn:
+    id: missing-unit
+- inputText: "ug/dL"
+- tapOn:
+    id: missing-save
+- extendedWaitUntil:
+    visible:
+      id: missing-twice
+    timeout: 30000
+- assertVisible:
+    id: missing-twice
+    text: "ZYXIN is already on this report: 84 ug/dL."
+- tapOn:
+    id: missing-twice-cancel
+- assertNotVisible:
+    id: missing-saved

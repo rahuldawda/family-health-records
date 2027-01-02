@@ -1,0 +1,42 @@
+# STORY-134: from Home, in either look, to the page that checks the one report of seed-check-flows.ts: Reports, the report, its button. Ends when the values are there. Env: DOC_ID.
+appId: dev.fhr.app
+---
+- runFlow:
+    when:
+      visible:
+        id: calm-tab-reports
+    commands:
+      - tapOn:
+          id: calm-tab-reports
+- runFlow:
+    when:
+      visible:
+        id: tab-reports
+    commands:
+      - tapOn:
+          id: tab-reports
+- extendedWaitUntil:
+    visible:
+      id: reports-list
+    timeout: 30000
+- runFlow:
+    file: find-on-screen.yaml
+    env:
+      ID: reports-row-${DOC_ID}
+- tapOn:
+    id: reports-row-${DOC_ID}
+- extendedWaitUntil:
+    visible:
+      id: report-title
+    timeout: 30000
+- runFlow:
+    file: find-on-screen.yaml
+    env:
+      ID: report-check
+- tapOn:
+    id: report-check
+- extendedWaitUntil:
+    visible:
+      id: check-title
+      text: "5 values to check"
+    timeout: 30000

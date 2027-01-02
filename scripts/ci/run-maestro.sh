@@ -1430,6 +1430,33 @@ group_value_rows() { # STORY-107 AC7, AC10. Skipped with a notice until the rang
   run_flow "STORY-107-value-rows"
 }
 group_update_check() { local -x FLOW_TIMEOUT=240; s089_checks; }
+# STORY-134: the page that checks a whole report, and a value the app missed. Every case runs even when an earlier one failed. The Calm case is the same flow: its tab and its sizes are others.
+seed_check() { # $1: a command of e2e/support/seed-check-flows.ts
+  local k v
+  stop_app
+  CHECK_ARGS=()
+  while IFS='=' read -r k v; do case "$k" in CHECK_*_ID) CHECK_ARGS+=(-e "${k#CHECK_}=${v}") ;; esac; done < <(node e2e/support/seed-check-flows.ts "$1")
+  [ "${#CHECK_ARGS[@]}" -eq 12 ] || { echo "::error title=STORY-134 seed::$1 did not print its six ids"; return 1; }
+}
+s134_checks() {
+  local failed="" CHECK_ARGS=()
+  if [ ! -f apps/mobile/src/review/check/CheckPage.tsx ]; then
+    echo "::notice title=STORY-134 flows skipped::apps/mobile/src/review/check/CheckPage.tsx is not in this tree; nothing to run."
+    return 0
+  fi
+  seed_check seed-check-report && run_flow "STORY-134-check-report" "${CHECK_ARGS[@]}" || failed="${failed} check-report"
+  seed_check seed-check-report-calm && run_flow "STORY-134-check-report" "${CHECK_ARGS[@]}" || failed="${failed} check-report-calm"
+  seed_check seed-check-report && run_flow "STORY-134-missing-value" "${CHECK_ARGS[@]}" || failed="${failed} missing-value"
+  adb shell locksettings set-pin 1234
+  seed_check seed-check-report && run_flow "STORY-134-check-lock" "${CHECK_ARGS[@]}" || failed="${failed} check-lock"
+  adb shell locksettings clear --old 1234 > /dev/null 2>&1 || true
+  bash scripts/ci/timing.sh mark "STORY-134 flows"
+  if [ -n "${failed}" ]; then
+    echo "::error title=STORY-134 checks failed::${failed}"
+    return 1
+  fi
+}
+group_check_report() { local -x FLOW_TIMEOUT=360; s134_checks; }
 group_check_notices() { local -x FLOW_TIMEOUT=240; s154_checks; }
 group_values_to_check() { local -x FLOW_TIMEOUT=240; s5a11_checks; }
 group_corrections() { local -x FLOW_TIMEOUT=360; s114_checks; }
