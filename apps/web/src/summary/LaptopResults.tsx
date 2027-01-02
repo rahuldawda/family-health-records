@@ -89,10 +89,10 @@ export function LaptopResults(p: LaptopResultsProps) {
     const note = paper ? reportNote(r.card, env) : null; const newer = newerSentence(r.card, env);
     if (note === null && newer === null) return null;
     return (
-      <span className="look-row__under">
+      <>{SP}<span className="look-row__under">
         {note !== null ? <span data-testid={`summary-report-${r.card.code}`}>{wholeUnits(note)}</span> : null}{note !== null && newer !== null ? SP : null}
         {newer !== null ? <span data-testid={`summary-newer-${r.card.code}`}>{wholeUnits(newer)}</span> : null}
-      </span>
+      </span></>
     );
   };
   const word = (r: HomeRow) => (r.card.status === 'high' ? t('status.high') : t('status.low'));

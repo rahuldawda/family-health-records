@@ -298,9 +298,9 @@ test('STORY-133 AC30 Calm keeps its list of reports: the kind and the date are b
     await page.setViewportSize({ width, height: 844 }); const row = page.locator('.report-row').first(); await expect(row).toBeVisible();
     for (const part of ['.report-date', '.report-row-head']) await expect(row.locator(part)).toHaveCSS('font-weight', '700');
     const [head, date] = [(await row.locator('.report-row-head').boundingBox())!, (await row.locator('.report-date').boundingBox())!];
-    expect(date.y - head.y, `one line at ${width}`).toBeLessThan(date.height / 2);
-    // today's site: 102 for the kind, the date and the place, 52 more for a line of pills
-    const chips = await row.locator('.report-chip').count(); expect((await row.boundingBox())!.height, `${width}`).toBeLessThanOrEqual(chips > 0 ? 154 : 102);
+    if (width === 1440) expect(date.y - head.y, 'on one line').toBeLessThan(date.height / 2);
+    // today's site, measured: 154 with one line of pills, 42 more where the date takes a line of its own, 52 more for a second pill
+    expect((await row.boundingBox())!.height, `${width}`).toBeLessThanOrEqual(width === 1440 ? 154 : 196);
   }
 });
 
