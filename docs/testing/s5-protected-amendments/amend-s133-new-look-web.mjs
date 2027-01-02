@@ -5,7 +5,20 @@
 //   1. Four colours (Green, Wine, Blue, Graphite) in place of Cool and Warm. Each of the eight sets is still compared with the palette, value by value.
 //   2. The app has its own two font files, served from our own origin; Calm keeps the font of the device.
 //   3. The emergency card: the blood group is drawn and said in words, the contact stands on the card before the conditions and medicines, the date of the last change is the last line.
-//   4. The bar of a phone is Home, Reports, Add, Trends, Family; the chosen one is darker and heavier, without a pill. Settings and Activity stand behind the name on Home.
+//   4. The bar of a phone is Home, Reports, Add, Trends, Family; the chosen one is darker and heavier, without a pill. Settings and Activity stand behind the name on Home. There is no "More".
+//   5. Sizes. On a laptop a control is 36 px or more for a mouse (48 for a finger), a list row 32; on a phone 48. Calm keeps its own (64, 72). Text in Standard is 14 and 15 px, no more 16.
+//   6. Home in Standard is rows in three groups with the chosen result large beside them (laptop) or the rows alone (phone), all of them at once: no "Show all". What the old tests say of a card is asserted in Calm, unchanged,
+//      and of the rows in the tests of STORY-133. STORY-028 AC-8: "See on report" on Home is the date, a link (clinical decision, 2 January 2027). The sentence "Down 15 since ..." is in Calm only.
+//   7. "Values to check" is one button: "6 values to check" in the top line of Standard, "Check 6 values" in Calm.
+//   8. One report in Standard: the facts of its head are in the top line and behind the three dots; the old head is asserted in Calm. On a laptop the paper stands beside the values, so the file is asked for when the report
+//      opens: one request and one "opened" in Activity for a visit, also without "See on report"; a download is a second one. "Correct" stands over the paper; on a phone both ways open under the row.
+//   9. Trends in Standard: no search and no list button; the page of one test is the list of its results with the dates as links. Points and the table of a chart are asserted in the chart of several tests and in Calm.
+//  10. "Emergency card" on Home opens the card of the person Home shows with one press (owner, 1 January 2027); the list of people is opened from Family, or in Calm.
+//  11. Settings in Standard is one page: colour, light or dark, size and layout are chosen there and apply at once, without Save.
+//  12. Family in Standard says the role of a person with a sign-in; a person without one has no word there. The chosen person stands beside the list.
+//  13. A status is a sign and a word in its colour, without a pill, in both looks (OD-068): contrast is measured on the surface it stands on, 4.5 or more.
+//  14. The short disclaimer with "Read more" in both looks (compliance, 1 January 2027); the whole text is behind it.
+//  15. The name of a person is the title on a phone's Home and may take two lines there; the card beside it stays. In Calm the name and "Settings" stand on one line.
 //
 //   node docs/testing/s5-protected-amendments/amend-s133-new-look-web.mjs --check [--root <dir>]
 //   node docs/testing/s5-protected-amendments/amend-s133-new-look-web.mjs [--root <dir>]
