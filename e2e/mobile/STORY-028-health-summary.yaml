@@ -82,21 +82,31 @@ tags:
     direction: DOWN
     timeout: 120000
 - assertVisible: "In range"
-# a result stands in the group its own report puts it in, so these are looked for both ways (STORY-132)
+# a result stands in the group its own report puts it in, so these are looked for both ways (STORY-132). The number is read as it is printed, in its own row: "94 mg/dL" in one piece, or "2,45,000" above its unit
+- runScript:
+    file: subflows/group-number.js
+    env:
+      NUMBER: ${LATEST_VALUE}
 - runFlow:
     file: subflows/find-on-home.yaml
     env:
-      ID: summary-value-${LATEST_CODE}
+      ID: summary-card-${LATEST_CODE}
 - assertVisible:
-    id: summary-value-${LATEST_CODE}
-    text: ${LATEST_VALUE}
+    text: "${output.grouped}( .*)?"
+    childOf:
+      id: summary-card-${LATEST_CODE}
+- runScript:
+    file: subflows/group-number.js
+    env:
+      NUMBER: ${BIG_VALUE}
 - runFlow:
     file: subflows/find-on-home.yaml
     env:
-      ID: summary-value-${BIG_CODE}
+      ID: summary-card-${BIG_CODE}
 - assertVisible:
-    id: summary-value-${BIG_CODE}
-    text: ${BIG_VALUE}
+    text: "${output.grouped}( .*)?"
+    childOf:
+      id: summary-card-${BIG_CODE}
 # nothing on the summary ends in an ellipsis (a truncated text would)
 - assertNotVisible: ".*(…|\\.\\.\\.)"
 # no interpretation words anywhere on the page
