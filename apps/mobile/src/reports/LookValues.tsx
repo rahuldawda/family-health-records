@@ -29,6 +29,7 @@ function Said({ v, p, large }: { v: ListedValue; p: ReportValuesProps; large?: b
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space[2] }}>
       {v.state ? <RangeStatus large={large} state={v.state} hollow={v.unverified} testId={id} /> : null}
       {v.unverified ? <View testID={large ? undefined : `report-value-unverified-${v.id}`}><StatusChip large={large} kind="unverified" testId={id} /></View> : null}
+      {v.typed ? <View testID={large ? undefined : `report-value-typed-${v.id}`}><StatusChip large={large} kind="typed" testId={id} /></View> : null}
       {p.correct?.corrected.has(v.id) ? <View testID={large ? undefined : `report-value-corrected-${v.id}`}><StatusChip large={large} kind="corrected" testId={id} /></View> : null}
       {v.waiting ? <StatusWord large={large} state="" word={t('reports.values.toCheck')} testID={large ? undefined : `report-value-tocheck-${v.id}`} /> : null}
       {p.inTrash ? <View testID={large ? undefined : `report-value-deleted-${v.id}`}><StatusChip large={large} kind="sourceDeleted" testId={id} /></View> : null}
@@ -81,7 +82,7 @@ export function LookValues({ rangeOf, ...p }: ReportValuesProps & { /** The rang
   const said = (v: ListedValue) => { const s = saidValue(v.value, v.unit, words).said; return `${s.value} ${s.unit}`.trim(); };
   const status = (v: ListedValue) => [
     v.state === 'high' ? t('status.high') : v.state === 'low' ? t('status.low') : v.state === 'in_range' ? t('status.inRange') : v.state === 'unclear' ? t('status.unclear') : v.state ? t('status.noRange') : '',
-    v.waiting ? t('reports.values.toCheck') : '', v.unverified ? t('status.unverified') : '', p.correct?.corrected.has(v.id) ? t('changes.corrected') : '', p.inTrash ? t('status.sourceDeleted') : '',
+    v.waiting ? t('reports.values.toCheck') : '', v.unverified ? t('status.unverified') : '', v.typed ? t('checkAll.typed') : '', p.correct?.corrected.has(v.id) ? t('changes.corrected') : '', p.inTrash ? t('status.sourceDeleted') : '',
   ];
   const label = (v: ListedValue) => [v.name, said(v), ...status(v), rangeOf(v) ?? ''].filter(Boolean).join(', ');
   return (

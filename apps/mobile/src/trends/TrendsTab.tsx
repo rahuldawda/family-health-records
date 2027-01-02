@@ -1,7 +1,7 @@
 import { Pressable, useWindowDimensions, View } from 'react-native';
 import { Text, TextInput } from '../text.tsx';
 import { useTranslation } from 'react-i18next';
-import { keepSign, cardForRow, dayMonthYear, isSigned, markerName, rangeLine, rowsById, grouped, lookChart, presetsWithResults, signedOf, spokenSigned, testGroups, unitWords, type ChartRow, type PresetKey, type Series, type TestEntry } from '@fhr/core';
+import { keepSign, cardForRow, dayMonthYear, isSigned, rangeLine, rowsById, grouped, lookChart, presetsWithResults, signedOf, spokenSigned, testGroups, unitWords, type ChartRow, type PresetKey, type Series, type TestEntry } from '@fhr/core';
 import { space } from '@fhr/ui';
 import { AddReportFab } from '../home/AddReportFab.tsx';
 import { RangeStatus, StatusChip } from '../RangeStatus.tsx';
@@ -39,7 +39,7 @@ function Row({ e, calm, look, series, row, onOpen, focusRef }: { e: TestEntry; c
   const sc = useScale();
   const line = { color: c.onSurface, fontSize: sc.body.fontSize, lineHeight: sc.body.lineHeight } as const;
   const dim = { ...line, color: c.onSurfaceVariant } as const;
-  const name = markerName(e.code);
+  const { name } = e; // the dictionary's, or the own name of a test that is not in it
   const word = e.status === 'high' ? t('status.high') : e.status === 'low' ? t('status.low') : e.status === 'in_range' ? t('status.inRange') : e.status === 'unclear' ? t('status.unclear') : t('status.noRange');
   const words = usePointWords();
   const env = useTextEnv();
@@ -75,7 +75,7 @@ function LookRow({ e, series, label, printed, onOpen, focusRef }: { e: TestEntry
   return (
     <Pressable testID={`trends-row-${e.code}`} ref={focusRef} accessibilityRole="button" accessibilityLabel={label} {...stillPress(onOpen)} style={{ minHeight: 60, paddingVertical: space[2], flexDirection: stacked ? 'column' : 'row', alignItems: stacked ? 'flex-start' : 'center', columnGap: space[3], rowGap: space[1] }}>
       <View style={{ flexGrow: stacked ? 0 : 1, flexShrink: 1 }}>
-        <MarkerName name={markerName(e.code)} style={{ ...sc.body, color: c.ink }} />
+        <MarkerName name={e.name} style={{ ...sc.body, color: c.ink }} />
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space[2] }}>
           {e.verified
             ? <RangeStatus none={!!e.unread} state={e.status} testId={`trends-row-status-${e.code}`} sourceDeleted={e.latest.sourceDeleted} />

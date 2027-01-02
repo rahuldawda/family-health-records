@@ -6,7 +6,7 @@ import { keepSign, dayMonthYear, type Point } from '@fhr/core';
 import { size, space, typeCalm, typeLook } from '@fhr/ui';
 import { DisclaimerFooter } from '../DisclaimerFooter.tsx';
 import { RangeStatus, StatusChip } from '../RangeStatus.tsx';
-import { isCorrected } from '../corrections/marked.ts';
+import { isCorrected, isTyped } from '../corrections/marked.ts';
 import { CorrectButton } from '../corrections/CorrectButton.tsx';
 import { Button, useColors } from '../kit.tsx';
 import { MarkerName } from '../MarkerName.tsx';
@@ -63,6 +63,7 @@ export function PointDetails(p: { cards: DetailCard[]; calm?: boolean; online: b
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2], marginTop: space[1] }}>
                     {!pt.verified ? <View testID={`trend-detail-unverified-${pt.id}`}><StatusChip kind="unverified" size={kind} testId={`trend-detail-status-${pt.id}`} /></View> : null}
                     {isCorrected(pt) ? <StatusChip kind="corrected" size={kind} testId={`trend-detail-corrected-${pt.id}`} /> : null}
+                    {isTyped(pt) ? <StatusChip kind="typed" size={kind} testId={`trend-detail-status-${pt.id}`} /> : null}
                   </View>
                   {pt.sourceDeleted
                     ? <Text testID={`trend-deleted-note-${pt.id}`} style={body}>{t('trends.details.deletedNote')}</Text>

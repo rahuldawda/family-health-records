@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Modal, View, useWindowDimensions } from 'react-native';
 import { Text } from '../text.tsx';
 import { useTranslation } from 'react-i18next';
-import { keepSign, PRESETS, addSeries, log, buildSeries, chartOfTest, chartsOfPreset, dayMonthYear, markerName, isSigned, rowsById, selectBand, seriesInfo, spokenSigned, testGroups, unitWords, unreadWords, type Chart, type ChartReadResult, type ChartRow, type DocumentInfo, type PointInfo, type PresetKey, type Reread, type Series } from '@fhr/core';
+import { keepSign, PRESETS, addSeries, log, buildSeries, chartOfTest, chartsOfPreset, dayMonthYear, findSeries, isSigned, rowsById, selectBand, seriesInfo, seriesName, spokenSigned, testGroups, unitWords, unreadWords, type Chart, type ChartReadResult, type ChartRow, type DocumentInfo, type PointInfo, type PresetKey, type Reread, type Series } from '@fhr/core';
 import { space, typeCalm } from '@fhr/ui';
 import { DisclaimerFooter } from '../DisclaimerFooter.tsx';
 import { RangeStatus, StatusChip } from '../RangeStatus.tsx';
@@ -41,6 +41,8 @@ export interface TrendScreenProps {
   onReread?: () => void;
   /** `onSaved`: a value was corrected; the page reads the values again, and the mark comes with the new number, never before it. */
   correct?: { may: boolean; corrected: ReadonlySet<string>; reload?: () => void; token: () => Promise<string | null>; personName: string; onSaved: (valueId: string) => void; onRefused: () => void };
+  /** STORY-134: the values that were typed in by hand. */
+  typed?: ReadonlySet<string>;
 }
 
 type Loaded = { k: 'loading' } | { k: 'error' } | { k: 'offline' } | { k: 'ready'; series: Series[]; rows: ChartRow[] };
@@ -74,7 +76,7 @@ export function TrendScreen(p: TrendScreenProps) {
   const hidden = failed || p.reread === 'again' || (p.reread === 'reading' && !sheet?.open);
   // what opened the sheet is not on the screen, or the value left this chart (another test): TalkBack then goes to the chart's title, and again after "Try again"; the words of a failed read take it themselves
   const left = !!sheet && !sheet.open && !failed && (!sheet.back || (!!now && !now.series.some((s) => s.points.some((pt) => pt.id === sheet.id))));
-  const title = p.plan.kind === 'preset' ? presetLabel(t, p.plan.key) : markerName(p.plan.code);
+  const title = p.plan.kind === 'preset' ? presetLabel(t, p.plan.key) : seriesName(findSeries(now?.series ?? p.series, p.plan.code) ?? { markerCode: p.plan.code });
   const { cut, onTextLayout } = useWordCut(title); // a title the phone had to cut inside a word is drawn at the body size (design, sections 146 and 152)
   const personLine = p.person ? (p.person.isYou ? t('trends.personYou', { name: p.person.name }) : t('trends.person', { name: p.person.name })) : null;
   return (
@@ -124,17 +126,18 @@ function TrendCharts(p: TrendScreenProps & { title: string; /** `fresh` is every
   const byId = useMemo(() => rowsById([...p.rows, ...p.freshRows]), [p.rows, p.freshRows]);
   // STORY-114: a test whose last value was corrected to another test leaves its chart; each corrected point carries the mark
   const marked = p.correct?.corrected;
+  const { typed } = p;
   const current = useMemo(() => {
-    const flag = <T extends { id: string }>(x: T): T => (marked?.has(x.id) ? { ...x, corrected: true } : x);
-    const mark = (s: Series): Series => (marked && marked.size > 0 ? { ...s, points: s.points.map(flag), ...(s.signed ? { signed: s.signed.map(flag) } : {}) } : s);
+    const flag = <T extends { id: string }>(x: T): T => (marked?.has(x.id) || typed?.has(x.id) ? { ...x, ...(marked?.has(x.id) ? { corrected: true } : {}), ...(typed?.has(x.id) ? { typed: true } : {}) } : x);
+    const mark = (s: Series): Series => ((marked && marked.size > 0) || (typed && typed.size > 0) ? { ...s, points: s.points.map(flag), ...(s.signed ? { signed: s.signed.map(flag) } : {}) } : s);
     return charts
-      .map((ch) => ({ ...ch, series: ch.series.flatMap((s) => { const now = p.fresh.find((x) => x.markerCode === s.markerCode); if (!now && p.changed) return []; return [mark(now ?? p.series.find((x) => x.markerCode === s.markerCode) ?? s)]; }) }))
+      .map((ch) => ({ ...ch, series: ch.series.flatMap((s) => { const now = findSeries(p.fresh, s.markerCode); if (!now && p.changed) return []; return [mark(now ?? findSeries(p.series, s.markerCode) ?? s)]; }) }))
       .filter((ch) => ch.series.length > 0);
-  }, [charts, p.series, p.fresh, p.changed, marked]);
+  }, [charts, p.series, p.fresh, p.changed, marked, typed]);
   const infoById = useMemo(() => { const m = new Map<string, PointInfo>(); for (const ch of current) for (const s of ch.series) for (const [k, v] of seriesInfo(s, byId)) m.set(k, v); return m; }, [current, byId]);
   const chartWidth = Math.max(240, winWidth - 4 * space[4]);
   const words = usePointWords();
-  const latest = p.plan.kind === 'test' ? testGroups(p.fresh, '').flatMap((g) => g.tests).find((e) => e.code === (p.plan as { code: string }).code) : undefined;
+  const latest = p.plan.kind === 'test' ? testGroups(p.fresh, '').flatMap((g) => g.tests).find((e) => e.code === findSeries(p.fresh, (p.plan as { code: string }).code)?.markerCode) : undefined;
   const big = p.calm ? typeCalm : reg.type;
   const asPrintedWord = t('trends.words.asPrinted');
   const aboutWord = t('trends.words.about');
@@ -185,7 +188,7 @@ function TrendCharts(p: TrendScreenProps & { title: string; /** `fresh` is every
         const n = idx + 1;
         const names: Record<string, string> = {}; const valueTexts: Record<string, string> = {}; const uw: Record<string, string> = {}; const printed: Record<string, { text: string; unit: string; approx: string | null }> = {};
         for (const s of chart.series) {
-          names[s.markerCode] = markerName(s.markerCode); uw[s.unit] = unitWords(s.unit);
+          names[s.markerCode] = seriesName(s); uw[s.unit] = unitWords(s.unit);
           for (const pt of s.points) { const i = infoById.get(pt.id); if (i) { valueTexts[pt.id] = i.valueText; if (i.printedRange) printed[pt.id] = { ...i.printedRange, approx: i.approxRange }; } }
         }
         return (

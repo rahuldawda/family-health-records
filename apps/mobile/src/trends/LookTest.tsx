@@ -11,7 +11,7 @@ import { asText } from '../regular-sizes.tsx';
 import { RangeStatus, StatusChip } from '../RangeStatus.tsx';
 import { Text } from '../text.tsx';
 import { focusNode } from '../upload/focus.ts';
-import { isCorrected } from '../corrections/marked.ts';
+import { isCorrected, isTyped } from '../corrections/marked.ts';
 import { LookChartView } from './LookChartView.tsx';
 import { usePointWords } from './words.ts';
 
@@ -36,7 +36,8 @@ export function LookTest(p: LookTestProps) {
   const results = [...resultsOf(s)].reverse().sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
   const newest = results[0];
   const valueOf = (r: Result): string => (isSigned(r) ? r.text : grouped(p.info.get(r.id)?.valueText ?? String(r.value)));
-  const sentence = (r: Result): string => (isSigned(r) ? signedSentence(r, { unitWords: unitWords(r.unit), words }) : pointSentence(r, { valueText: p.info.get(r.id)?.valueText ?? String(r.value), unitWords: unitWords(r.unit), words }));
+  const sentence = (r: Result): string => [said(r), isTyped(r) ? t('checkAll.typed') : ''].filter(Boolean).join(' ');
+  const said = (r: Result): string => (isSigned(r) ? signedSentence(r, { unitWords: unitWords(r.unit), words }) : pointSentence(r, { valueText: p.info.get(r.id)?.valueText ?? String(r.value), unitWords: unitWords(r.unit), words }));
   const row = newest ? p.rows.get(newest.id) : undefined;
   const card = row ? cardForRow(row) : null;
   // what the report printed where its range decides nothing; of a converted value the words are still the report's
@@ -59,6 +60,7 @@ export function LookTest(p: LookTestProps) {
     <>
       {r.verified ? null : <StatusChip large kind="unverified" testId={id} />}
       {(isSigned(r) ? r.corrected : isCorrected(r)) ? <StatusChip large kind="corrected" testId={`${id}-corrected`} /> : null}
+      {isTyped(r) ? <StatusChip large kind="typed" testId={id} /> : null}
     </>
   );
   const quiet = { ...sc.body, color: c.ink2 } as const;

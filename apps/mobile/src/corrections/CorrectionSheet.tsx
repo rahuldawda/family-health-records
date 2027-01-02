@@ -5,7 +5,7 @@ import { AccessibilityInfo, findNodeHandle, Modal, Pressable, ScrollView, View }
 import { Text, TextInput } from '../text.tsx';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
-import { REASON_CODES, REASON_COUNT_FROM, REASON_MAX, afterCorrection, allowedUnits, createCorrection, isTextResult, markerName, reasonLength, testOptions, wordForm, type CorrectionState, type CorrectionStore, type CorrectionValue, type ReasonCode } from '@fhr/core';
+import { OWN_NAME_MAX, REASON_CODES, REASON_COUNT_FROM, REASON_MAX, afterCorrection, allowedUnits, createCorrection, isTextResult, markerName, reasonLength, testOptions, wordForm, type CorrectionState, type CorrectionStore, type CorrectionValue, type OwnTestFields, type ReasonCode } from '@fhr/core';
 import { size, space, typeCalm, typeLook } from '@fhr/ui';
 import { DisclaimerFooter } from '../DisclaimerFooter.tsx';
 import { KeyboardSafe } from '../keyboard-safe.tsx';
@@ -15,6 +15,8 @@ import { PageImage } from '../pages/PageImage.tsx';
 import { HiddenLine } from '../review/HiddenLine.tsx';
 import { RangeStatus, StatusChip } from '../RangeStatus.tsx';
 import { reviewApi } from '../review/api.ts';
+import { PaperField, ReadingFields } from '../review/check/PaperFields.tsx';
+import { fieldWords } from '../review/check/words.ts';
 import { ChoiceRow, ErrorLine, ReviewField } from '../review/fields.tsx';
 import { CropPicture, useCrop, type CropState } from '../review/parts.tsx';
 import { createPictures } from '../review/pictures.ts';
@@ -154,7 +156,7 @@ function Steps(p: StepProps) {
     );
   }
   const v = st.value;
-  if (st.step === 'edit') return <Edit {...p} v={v} />;
+  if (st.step === 'edit') return st.own ? <OwnEdit {...p} v={v} own={st.own} /> : <Edit {...p} v={v} />;
   if (st.step === 'test') return <Tests store={store} />;
   if (st.step === 'why') return <Why {...p} v={v} />;
   return <Value {...p} v={v} />;
@@ -210,7 +212,7 @@ function Value(p: StepProps & { v: CorrectionValue }) {
   const [rowHidden, setRowHidden] = useState(false);
   // the title takes focus when the step opens, unless something else is to be spoken
   const [titled] = useState(() => !st.problem && !p.returning);
-  const spoken = [readLabel(t, m, word, unverified), corrected ? t('changes.corrected') : null].filter(Boolean).join(', ');
+  const spoken = [readLabel(t, m, word, unverified), v.origin === 'manual' ? t('checkAll.typed') : null, corrected ? t('changes.corrected') : null].filter(Boolean).join(', ');
   return (
     <View>
       <Title testID="value-title" focus={titled && !st.done} tight={cut} onTextLayout={onTextLayout}>{m.name}</Title>
@@ -227,6 +229,7 @@ function Value(p: StepProps & { v: CorrectionValue }) {
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[3], marginTop: space[2] }}>
           {m.state ? <RangeStatus state={m.state} testId="value-read-status" size={chipSize} /> : null}
           {unverified ? <StatusChip kind="unverified" testId="value-read-unverified" size={chipSize} /> : null}
+          {v.origin === 'manual' ? <StatusChip kind="typed" testId="value-read" size={chipSize} /> : null}
           {corrected ? <StatusChip kind="corrected" testId={`value-read-corrected-${v.id}`} size={chipSize} /> : null}
         </View>
       </View>
@@ -334,6 +337,42 @@ function Edit(p: StepProps & { v: CorrectionValue }) {
   );
 }
 
+/** STORY-134 (STORY-127): the same step for a test that is not in the list: its name, value, unit and range as the paper prints them. */
+function OwnEdit(p: StepProps & { v: CorrectionValue; own: OwnTestFields }) {
+  const { t } = useTranslation();
+  const { v, st, store, own } = p;
+  const report = useReportLine(v);
+  const m = readModel(t, v);
+  const stored = useNow(v);
+  const { nothing, ...issues } = st.ownIssues ?? {};
+  const wrong = Object.keys(issues).length > 0;
+  const [titled] = useState(() => !st.problem && !wrong);
+  const fields = useRef<ComponentRef<typeof View>>(null);
+  const form = { use: 'own' as const, markerCode: null, ...own };
+  const words = fieldWords(t, form, issues);
+  // each field says what is wrong itself (an alert); the fields are brought on screen, as "Next" is under them
+  const { show } = useContext(Scroller);
+  useEffect(() => { if (wrong && fields.current) show({ node: fields.current, above: 0 }); }, [st.focusSeq, wrong, show]);
+  const range = m.range ?? t('status.noRange');
+  return (
+    <View>
+      <Title testID="correct-title" focus={titled}>{t('changes.correctThis')}</Title>
+      <Problem st={st} v={v} />
+      <Body testID="correct-about">{t('changes.about', { test: testName(v), report, name: p.personName })}</Body>
+      {v.noReport ? null : <Picture {...p} testID="correct-crop" />}
+      <Body testID="correct-now" spoken={stored.signed ? [tidy(t('changes.appHas', stored.said)), range].join('\n') : undefined}>{[t('changes.appHas', stored.shown), range].join('\n')}</Body>
+      <View ref={fields} collapsable={false}>
+        {nothing ? <Shown seq={st.focusSeq} from={fields}><ErrorLine quiet testID="correct-own-nothing">{t('changes.nothingChanged')}</ErrorLine></Shown> : null}
+        <PaperField id="correct-own-name" label={t('checkAll.form.name')} value={own.name} max={OWN_NAME_MAX} error={words.name} onChange={(name) => store.setOwn({ name })} />
+        <ReadingFields id="correct-own" form={form} issues={issues} set={({ value, unit, range: printed }) => store.setOwn({ ...(value === undefined ? {} : { value }), ...(unit === undefined ? {} : { unit }), ...(printed === undefined ? {} : { range: printed }) })} />
+      </View>
+      <Button kind="outlined" testID="correct-test" label={t('checkAll.form.choose')} onPress={() => store.openTests()} />
+      <Button kind="primary" testID="correct-next" label={t('changes.next')} onPress={() => { store.next(); }} />
+      <Button kind="text" testID="correct-cancel" label={t('common.cancel')} onPress={() => { store.back(); }} />
+    </View>
+  );
+}
+
 function Tests({ store }: { store: CorrectionStore }) {
   const radius = useRadius();
   const { t } = useTranslation();
@@ -351,6 +390,7 @@ function Tests({ store }: { store: CorrectionStore }) {
           <Text style={[sc.body, { color: c.onSurface }]}>{o.name}</Text>
         </Pressable>
       ))}
+      <Button kind="outlined" testID="correct-test-keep" label={t('checkAll.form.keep')} onPress={() => store.editOwn()} />
     </View>
   );
 }
@@ -367,7 +407,8 @@ function Why(p: StepProps & { v: CorrectionValue }) {
   const [titled] = useState(() => !st.problem && !st.reasonIssue);
   const reasonField = useRef<ComponentRef<typeof View>>(null);
   const words: Record<ReasonCode, string> = { read_wrong: t('changes.reason.read_wrong'), typed_wrong: t('changes.reason.typed_wrong'), lab_corrected: t('changes.reason.lab_corrected'), other: t('changes.reason.other') };
-  const after = afterCorrection({ markerCode: v.markerCode, value: v.valueOriginal ?? '', unit: v.unitOriginal ?? '' }, st.fields);
+  const own = st.own ?? null;
+  const after = own ? { value: own.value.trim(), unit: own.unit.trim() } : afterCorrection({ markerCode: v.markerCode, value: v.valueOriginal ?? '', unit: v.unitOriginal ?? '' }, st.fields);
   const next = saidValue(after.value, after.unit, point);
   const line = (x: { value: string; unit: string }) => `${x.value} ${x.unit}`.trim();
   const from = line(n.shown);
@@ -388,7 +429,8 @@ function Why(p: StepProps & { v: CorrectionValue }) {
       <Body testID="reason-what" spoken={n.signed ? tidy(t('changes.what', { ...n.said, ...what })) : undefined}>{tidy(t('changes.what', { ...n.shown, ...what }))}</Body>
       <View testID="reason-effect" accessibilityLiveRegion="polite">
         {from !== to ? <Body spoken={n.signed || next.signed ? t('changes.fromTo', { from: line(n.said), to: line(next.said) }) : undefined}>{t('changes.fromTo', { from, to })}</Body> : null}
-        {st.fields.markerCode && st.fields.markerCode !== v.markerCode ? <Body>{t('changes.fromToTest', { from: n.shown.test, to: markerName(st.fields.markerCode) })}</Body> : null}
+        {own ? (own.name.trim() !== n.shown.test ? <Body>{t('changes.fromToTest', { from: n.shown.test, to: own.name.trim() })}</Body> : null)
+          : st.fields.markerCode && st.fields.markerCode !== v.markerCode ? <Body>{t('changes.fromToTest', { from: n.shown.test, to: markerName(st.fields.markerCode) })}</Body> : null}
         <Body testID="reason-kept">{t('changes.keptNote')}</Body>
       </View>
       {error && issue?.kind === 'missing' ? <Shown seq={st.focusSeq}><ErrorLine quiet testID="reason-error">{error}</ErrorLine></Shown> : null}

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, type ComponentRef, type ReactNode } from 'react';
 import { findNodeHandle, AccessibilityInfo, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { Text } from '../text.tsx';
-import { isCorrected } from '../corrections/marked.ts';
+import { isCorrected, isTyped } from '../corrections/marked.ts';
 import { CorrectButton } from '../corrections/CorrectButton.tsx';
 import { focusNode } from '../upload/focus.ts';
 import { G, Path, Rect, Svg, Text as SvgText } from 'react-native-svg';
@@ -234,6 +234,7 @@ export function TrendChart(p: TrendChartProps) {
               {!isSigned(pt) && pt.unread ? <Text style={{ ...body, marginBottom: 0 }}>{keepSign(unreadWords(pt.unread, words.asPrinted))}</Text> : pt.status !== 'no_range' ? <Text style={{ ...body, marginBottom: 0 }}>{isSigned(pt) ? signedRange(pt, words) : p.printed?.[pt.id] ? `${p.printed[pt.id]!.text} ${p.printed[pt.id]!.unit}` : bandText(pt, words)}</Text> : null}
               {!pt.verified ? <StatusChip kind="unverified" size={kind} testId={`trend-table-status-${pt.id}`} /> : null}
               {(isSigned(pt) ? pt.corrected : isCorrected(pt)) ? <StatusChip kind="corrected" size={kind} testId={`trend-table-corrected-${pt.id}`} /> : null}
+              {isTyped(pt) ? <StatusChip kind="typed" size={kind} testId={`trend-table-status-${pt.id}`} /> : null}
               </View>
               {pt.sourceDeleted ? null : p.onSee ? <Button kind="outlined" label={p.online === false ? t('trends.offline') : t('trends.table.see')} disabled={p.online === false} testID={`trend-row-see-${pt.id}`} focusRef={(node) => { seeNodes.current.set(pt.id, node); }} onPress={() => p.onSee?.(pt.id, seeNodes.current.get(pt.id))} /> : null}
               {offer ? <CorrectButton id={pt.id} testID={`trend-row-change-${pt.id}`} test={p.names[s.markerCode] ?? s.markerCode} value={isSigned(pt) ? spokenSigned(pt.text, words, unitW(pt.unit)) : `${valueOf(pt)} ${pt.unit}`} date={dayMonthYear(pt.date)} online={p.online !== false} onPress={offer} /> : null}

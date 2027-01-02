@@ -67,6 +67,7 @@ export function ReportValues(p: ReportValuesProps) {
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space[2], marginVertical: space[2] }}>
               {v.state ? <RangeStatus state={v.state} size={size} testId={`report-value-status-${v.id}`} /> : null}
               {v.unverified ? <View testID={`report-value-unverified-${v.id}`}><StatusChip kind="unverified" size={size} testId={`report-value-status-${v.id}`} /></View> : null}
+              {v.typed ? <View testID={`report-value-typed-${v.id}`}><StatusChip kind="typed" size={size} testId={`report-value-status-${v.id}`} /></View> : null}
               {p.correct?.corrected.has(v.id) ? <View testID={`report-value-corrected-${v.id}`}><StatusChip kind="corrected" size={size} testId={`report-value-status-${v.id}`} /></View> : null}
               {v.waiting ? <Pill icon={'\u29D7'} testID={`report-value-tocheck-${v.id}`}>{t('reports.values.toCheck')}</Pill> : null}
               {p.inTrash ? <View testID={`report-value-deleted-${v.id}`}><StatusChip kind="sourceDeleted" size={size} testId={`report-value-status-${v.id}`} /></View> : null}

@@ -18,7 +18,7 @@ const Note = ({ children, testID, live }: { children: ReactNode; testID?: string
 };
 
 /** One labelled field with its error. */
-function PaperField(p: { id: string; label: string; value: string; max: number; error?: string | null; onChange: (typed: string) => void }) {
+export function PaperField(p: { id: string; label: string; value: string; max: number; error?: string | null; onChange: (typed: string) => void }) {
   return <ReviewField label={p.label} testID={p.id} value={p.value} max={p.max} invalid={!!p.error} onChangeText={(v) => p.onChange(cleanTyped(v))} error={p.error ? <ErrorLine testID={`${p.id}-error`}>{p.error}</ErrorLine> : null} />;
 }
 

@@ -8,6 +8,7 @@ import { DisclaimerFooter } from '../DisclaimerFooter.tsx';
 import { DocumentUpdateApp } from '../DocumentUpdateApp.tsx';
 import { BackButton, Body, Button, Screen, Title, useColors, useScale } from '../kit.tsx';
 import { PageImage, type PageHighlight } from '../pages/PageImage.tsx';
+import { StatusChip } from '../RangeStatus.tsx';
 import { Pill } from './Pill.tsx';
 
 export type PageState = { k: 'loading' } | { k: 'ready'; uri: string; privateDir: string } | { k: 'error' | 'offline' | 'limit' | 'gone' | 'update' };
@@ -19,7 +20,7 @@ export interface ReportPageProps {
   /** The report line's parts (the type word as shown), or null while the report is read. */
   report: { typeWord: string; isLab: boolean; date: string | null; person: string } | null;
   /** The row asked for, when the value is one of this report's: its page and box. A value with no box has `box: null`. */
-  row: { name: string; pageNo: number; box: PageHighlight | null } | null;
+  row: { name: string; pageNo: number; box: PageHighlight | null; /** A person added it: the app did not read it from this page. */ typed?: boolean } | null;
   state: PageState;
   zoom: number;
   onBack: () => void;
@@ -70,6 +71,7 @@ export function ReportPage(p: ReportPageProps) {
       {p.report ? <Body testID="report-page-report">{p.report.date ? t('reports.page.report', { type: p.report.typeWord, date: p.report.date, name: p.report.person }) : t('reports.page.reportUndated', { type: p.report.typeWord, name: p.report.person })}</Body> : null}
       {onRowPage && box ? <Pill icon={'\u25CE'} testID="report-page-row">{t('reports.page.row', { test: p.row!.name })}</Pill> : null}
       {onRowPage && !box ? <Body testID="report-page-nobox">{t('reports.page.nobox')}</Body> : null}
+      {onRowPage && p.row!.typed ? <StatusChip kind="typed" size={sc.calm ? 'calm' : 'standard'} testId="report-page" /> : null}
       <View style={group}>
         <Button kind="outlined" testID="report-page-bigger" label={t('review.crop.bigger')} disabled={p.zoom >= ZOOM_STEPS.length - 1} onPress={() => { pressed.current = true; p.onZoom(1); }} />
         <Button kind="outlined" testID="report-page-smaller" label={t('review.crop.smaller')} disabled={p.zoom <= 0} onPress={() => { pressed.current = true; p.onZoom(-1); }} />

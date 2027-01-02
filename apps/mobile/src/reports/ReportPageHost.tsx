@@ -86,7 +86,7 @@ export function ReportPageHost(p: ReportPageHostProps) {
   return (
     <ReportPage
       pageNo={pageNo} pageCount={data?.pages ?? null} report={report}
-      row={value && value.pageNo !== null ? { name: value.name, pageNo: value.pageNo, box: value.box } : null}
+      row={value && value.pageNo !== null ? { name: value.name, pageNo: value.pageNo, box: value.box, ...(value.typed ? { typed: true } : {}) } : null}
       state={state} zoom={zoom} onBack={p.onBack}
       onZoom={(by) => setZoom((z) => stepZoom(z, by))} onPage={setPageNo} onRetry={() => { if (dropped.current) { dropped.current = false; p.renew(); } setAttempt((a) => a + 1); }}
     />
