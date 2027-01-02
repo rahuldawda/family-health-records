@@ -39,3 +39,24 @@ for (const [name, tab] of PAGES) for (const strict of [false, true]) {
     expect(Math.abs((await page.evaluate(() => window.scrollY)) - reached), 'the person is where they were').toBeLessThanOrEqual(3);
   });
 }
+
+test('STORY-073 Back from Home that is scrolled further down than the kept place leads up to that place (web)', async ({ page }) => {
+  requireEnv();
+  await seedReviewWorld(db(), {});
+  await page.setViewportSize(PHONE);
+  await signInAs(page, 'owner');
+  await T(page, 'nav-trends').click();
+  await expect(T(page, 'trends-title')).toBeVisible();
+  await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+  const scrollTo = (y: number) => expect.poll(() => page.evaluate((to) => { window.scrollTo(0, to); return window.scrollY; }, y)).toBe(y);
+  await page.waitForLoadState('networkidle');
+  await scrollTo(200);
+  await T(page, 'nav-home').click();
+  await expect(T(page, 'home-title')).toBeVisible();
+  await page.waitForLoadState('networkidle');
+  await scrollTo(400);
+  await page.goBack();
+  await expect(T(page, 'trends-title')).toBeVisible();
+  await page.waitForLoadState('networkidle');
+  expect(Math.abs((await page.evaluate(() => window.scrollY)) - 200), 'the place on Trends').toBeLessThanOrEqual(3);
+});
