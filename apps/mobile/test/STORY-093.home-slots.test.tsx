@@ -13,6 +13,8 @@ vi.mock('react-native-safe-area-context', async () => (await import('./helpers/r
 const SLOTS = [
   ['ShowDoctorSlot', 'show-doctor'], ['EmergencySlot', 'emergency'], ['ValuesToCheckSlot', 'values-to-check'], ['SummarySlot', 'summary'], ['AddReportFab', 'add-report'],
 ] as const;
+/** "Add" is in the bottom bar of Standard (STORY-132 AC10). */
+const ON_HOME = SLOTS.filter(([name]) => name !== 'AddReportFab');
 const render = (el: React.ReactElement) => renderToString(<I18nextProvider i18n={createI18n({ locale: 'en-IN' }).instance}>{el}</I18nextProvider>);
 const noop = () => {};
 afterEach(() => { vi.resetModules(); vi.doUnmock('../src/home/ShowDoctorSlot.tsx'); vi.doUnmock('../src/home/SummarySlot.tsx'); vi.doUnmock('../src/home/ValuesToCheckSlot.tsx'); vi.doUnmock('../src/home/EmergencySlot.tsx'); vi.doUnmock('../src/home/AddReportFab.tsx'); });
@@ -42,13 +44,13 @@ describe('STORY-093 Home: the title and the page count, no Settings and no "Sign
 });
 
 describe('S5-0b the slots sit in the order of NAVIGATION.md, after the heading', () => {
-  it('S5-0b a slot that draws something is shown in its place: Show Doctor, emergency card, Values to check, summary, add a report', async () => {
+  it('S5-0b a slot that draws something is shown in its place: Show Doctor, emergency card, Values to check, summary', async () => {
     for (const [name, id] of SLOTS) vi.doMock(`../src/home/${name}.tsx`, () => ({ [name]: () => <span data-slot={id} /> }));
     const { HomeScreen } = await import('../src/HomeScreen.tsx');
     const html = render(<HomeScreen onSignOut={noop} onOpenSettings={noop} />);
     const at = (id: string) => html.indexOf(`data-slot="${id}"`);
-    for (const [, id] of SLOTS) expect(at(id), id).toBeGreaterThan(-1);
-    const order = SLOTS.map(([, id]) => at(id));
+    for (const [, id] of ON_HOME) expect(at(id), id).toBeGreaterThan(-1);
+    const order = ON_HOME.map(([, id]) => at(id));
     expect(order).toEqual([...order].sort((a, b) => a - b));
     expect(html.indexOf('data-testid="home-title"')).toBeLessThan(order[0]!);
   });
@@ -56,6 +58,6 @@ describe('S5-0b the slots sit in the order of NAVIGATION.md, after the heading',
     for (const [name, id] of SLOTS) vi.doMock(`../src/home/${name}.tsx`, () => ({ [name]: () => <span data-slot={id} /> }));
     const { HomeScreen } = await import('../src/HomeScreen.tsx');
     const html = render(<HomeScreen />);
-    for (const [, id] of SLOTS) expect(html.split(`data-slot="${id}"`).length - 1, id).toBe(1);
+    for (const [, id] of ON_HOME) expect(html.split(`data-slot="${id}"`).length - 1, id).toBe(1);
   });
 });

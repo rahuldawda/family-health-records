@@ -35,12 +35,12 @@ describe('STORY-103 AC11 review controls that are off (Android)', () => {
     expect(css(b).opacity ?? 1).toBe(1);
     expect(wordColours(b)).toEqual([c.onSurfaceVariant]);
   });
-  it('STORY-103 AC11 "Smaller" at the smallest size keeps opacity 1 with the pale border; "Bigger" is as before', () => {
+  it('STORY-103 AC11 "Smaller" at the smallest size keeps opacity 1 on the grey of a button that is off; "Bigger" is as before', () => {
     const pic = { uri: 'x', privateDir: 'd', width: 100, height: 100, view: { crop: { x: 0, y: 0, w: 1, h: 0.1 } }, row: { x: 0, y: 0, w: 1, h: 0.05 } };
     const tree = draw(<CropPicture state={{ k: 'ready', pic: pic as never }} alt="row" onRetry={() => {}} />);
     const off = byId(tree, 'review-crop-smaller');
-    expect([css(off).opacity ?? 1, css(off).borderColor, css(off).borderWidth, css(off).backgroundColor]).toEqual([1, c.outlineVariant, 1.5, 'transparent']);
-    expect(wordColours(off)).toEqual([c.onSurfaceVariant]);
+    expect([css(off).opacity ?? 1, css(off).borderWidth, css(off).backgroundColor]).toEqual([1, 0, c.hover]);
+    expect(wordColours(off)).toEqual([c.ink3]);
     expect(wordColours(byId(tree, 'review-crop-bigger'))).toEqual([c.primary]);
   });
 });

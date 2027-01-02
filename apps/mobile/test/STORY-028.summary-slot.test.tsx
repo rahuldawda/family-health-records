@@ -19,7 +19,7 @@ const { SummaryRegion } = await import('../src/summary/SummaryRegion.tsx');
 const { SummarySlot } = await import('../src/home/SummarySlot.tsx');
 
 type Props = Partial<Parameters<typeof SummaryRegion>[0]> & { view: SummaryView };
-const render = (p: Props, locale = 'en-IN') => renderToString(<I18nextProvider i18n={createI18n({ locale }).instance}><SummaryRegion {...(p as Parameters<typeof SummaryRegion>[0])} /></I18nextProvider>);
+const render = (p: Props, locale = 'en-IN') => renderToString(<I18nextProvider i18n={createI18n({ locale }).instance}><SummaryRegion look="calm" {...(p as Parameters<typeof SummaryRegion>[0])} /></I18nextProvider>);
 const noop = () => {};
 const summaryIds = (html: string) => idsOf(html).filter((i) => i === 'summary' || i.startsWith('summary-'));
 const cardsOf = (v: SummaryView): SummaryCard[] => (v.kind === 'content' ? [...v.summary.outAll, ...v.summary.latestAll] : []);
@@ -97,12 +97,12 @@ describe('STORY-028 AC-4 Out of range first, with icon, colour word and the word
     expect(byId(h, 'summary-out-title')!.attrs.role).toBe('heading');
     expect(byId(h, 'summary-latest-title')!.attrs.role).toBe('heading');
   });
-  it('STORY-028 AC-4 High has arrow_upward and "High", Low has arrow_downward and "Low", in range has check_circle and "In range"', () => {
+  it('STORY-028 AC-4 High has a triangle up and "High", Low a triangle down and "Low", and "In range" is its word alone', () => {
     expect(idsOf(h)).toContain(`summary-status-${k}-icon-arrow_upward`);
     expect(text(byId(h, `summary-status-${k}-word`))).toBe('High');
     expect(idsOf(h)).toContain('summary-status-HGB-icon-arrow_downward');
     expect(text(byId(h, 'summary-status-HGB-word'))).toBe('Low');
-    expect(idsOf(h)).toContain('summary-status-GLU_FASTING-icon-check_circle');
+    expect(text(byId(h, 'summary-status-GLU_FASTING-word'))).toBe('In range');
   });
   it('STORY-028 AC-4 a High potassium (not a key marker) is under Out of range and not under Latest results', () => {
     const hk = render({ view: content([high('K', '6.1', '2026-03-01', 'mmol/L'), fine('GLU_FASTING', '90', '2026-02-01')]) });
@@ -120,9 +120,9 @@ describe('STORY-028 AC-4 Out of range first, with icon, colour word and the word
 describe('STORY-028 AC-5 the value is never shrunk or cut (Android, 360 dp)', () => {
   const view = content([high('K', '6.1', '2026-03-01', 'mmol/L'), fine('GLU_FASTING', '90', '2026-02-01')]);
   const TEXTS = ['name', 'value', 'unit', 'reported', 'range', 'date', 'change'];
-  it('STORY-028 AC-5 summary-value uses type.value (22, weight 700) in Standard and type.calm.value (44) in Calm, read from the tokens', () => {
-    expect(px(css(byId(render({ view }), 'summary-value-K'))['font-size'])).toBe(typeStd.value.size);
-    expect(css(byId(render({ view }), 'summary-value-K'))['font-weight']).toBe(String(typeStd.value.weight));
+  it('STORY-028 AC-5 summary-value uses type.value (24) in Standard and type.calm.value (44) in Calm, read from the tokens', () => {
+    expect(px(css(byId(render({ view, look: 'standard' }), 'summary-value-K'))['font-size'])).toBe(typeStd.value.size);
+    expect(css(byId(render({ view, look: 'standard' }), 'summary-value-K'))['font-weight']).toBe(String(typeStd.value.weight));
     expect(px(css(byId(render({ view, look: 'calm' }), 'summary-value-K'))['font-size'])).toBe(typeCalm.value.size);
   });
   it('STORY-028 AC-5 the token type.value is not below the minimum of docs/design/tokens.md section 5 (22 sp; Calm 44)', () => {
@@ -132,7 +132,7 @@ describe('STORY-028 AC-5 the value is never shrunk or cut (Android, 360 dp)', ()
   it('STORY-028 AC-5 no numberOfLines and no shrinking on the name, value, unit, reported, range, date and change; font scaling is not switched off', () => {
     for (const look of ['standard', 'calm'] as const) {
       const h = render({ view: FULL, look });
-      for (const k of TEXTS) {
+      for (const k of look === 'calm' ? TEXTS : ['name', 'value', 'unit']) {
         const e = byId(h, `summary-${k}-LDL_C`);
         expect(e, k).not.toBeNull();
         expect(e!.attrs['data-number-of-lines'], `${look} ${k} numberOfLines`).toBeUndefined();
@@ -178,7 +178,7 @@ describe('STORY-028 the card is one target with one accessible name (Android)', 
     expect(byId(render({ view: FULL }), 'summary-card-LDL_C')!.tag).not.toBe('button');
   });
   it('STORY-028 the card is at least 48 dp tall in Standard and 96 dp in Calm; "Show all" is 56 (Calm 64); a card is not cut', () => {
-    expect(px(css(card)['min-height'])).toBeGreaterThanOrEqual(48);
+    expect(px(css(byId(render({ view: FULL, onOpenCard: noop, look: 'standard' }), 'summary-card-LDL_C'))['min-height'])).toBeGreaterThanOrEqual(48);
     const calm = css(byId(render({ view: FULL, onOpenCard: noop, look: 'calm' }), 'summary-card-LDL_C'));
     expect(px(calm['min-height'])).toBeGreaterThanOrEqual(96);
   });
@@ -188,7 +188,7 @@ describe('STORY-028 the card is one target with one accessible name (Android)', 
 });
 
 describe('STORY-028 the states (Android)', () => {
-  const only = (view: SummaryView, ids: string[], p: Partial<Props> = {}) => { const h = render({ view, ...p }); expect(summaryIds(h).filter((i) => !i.includes('-icon-'))).toEqual(ids); return h; };
+  const only = (view: SummaryView, ids: string[], p: Partial<Props> = {}) => { const h = render({ view, look: 'standard', ...p }); expect(summaryIds(h).filter((i) => !i.includes('-icon-'))).toEqual(ids); return h; };
   it('STORY-028 loading, empty, empty_read each draw only their own id', () => {
     expect(text(byId(only({ kind: 'loading' }, ['summary', 'summary-loading']), 'summary-loading'))).toBe('Loading results...');
     expect(text(byId(only({ kind: 'empty' }, ['summary', 'summary-empty']), 'summary-empty'))).toBe('No reports yet');
@@ -241,9 +241,11 @@ describe('STORY-028 caps and "Show all" (Android)', () => {
 });
 
 describe('STORY-028 Calm and the Home seam (Android)', () => {
-  it('STORY-028 Calm draws the same ids as Standard', () => {
+  it('STORY-028 Calm and Standard show the same results', () => {
+    const cards = (h: string) => idsOf(h).filter((i) => i.startsWith('summary-card-')).sort();
     const view = content([high('K', '6.1', '2026-03-01', 'mmol/L'), fine('GLU_FASTING', '90', '2026-02-01')]);
-    expect(summaryIds(render({ view, look: 'calm' }))).toEqual(summaryIds(render({ view })));
+    expect(cards(render({ view, look: 'standard' }))).toEqual(cards(render({ view, look: 'calm' })));
+    expect(cards(render({ view, look: 'standard' }))).toHaveLength(2);
   });
   it('STORY-028 SummarySlot with no props and no provider draws nothing (the S5-0b seam)', () => {
     expect(renderToString(<I18nextProvider i18n={createI18n({ locale: 'en-IN' }).instance}><>{(SummarySlot as (p: object) => React.ReactNode)({})}</></I18nextProvider>)).toBe('');

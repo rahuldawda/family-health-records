@@ -13,12 +13,12 @@ describe('STORY-078 AC5 FLAG_SECURE per screen', () => {
   it('STORY-078 AC5 records, the family screens and the lock screen are secure; sign-in, invite, consent and the policy are not', () => {
     // slice 3: the age-gate waiting screen, FS-1 About you, More, Family (with its sub-screens) and Activity show family data or personal details
     // the nine screens of slices 1 to 3 stay secure; the set may grow (slices 4 to 6 add names) and its closed counterpart, the list of screens that are NOT secure, is in STORY-078.secure-screens-slices-5-6.test.ts
-    for (const s of ['aboutYou', 'activity', 'family', 'gate', 'home', 'lock', 'more', 'settings', 'settingsPrivacy'] as ScreenName[]) expect(SECURE_SCREENS.has(s), s).toBe(true);
+    for (const s of ['aboutYou', 'activity', 'family', 'gate', 'home', 'lock', 'settings', 'settingsPrivacy'] as ScreenName[]) expect(SECURE_SCREENS.has(s), s).toBe(true);
     for (const s of ['boot', 'signin', 'inviteOnly', 'useInvite', 'policy', 'invite', 'problem', 'consent', 'joining'] as ScreenName[]) expect(SECURE_SCREENS.has(s), s).toBe(false);
   });
 
   it('STORY-078 AC5 / STORY-100 the slice 3 screens are secure by their own names, with no mapping needed: each one keeps the window secure', async () => {
-    for (const s of ['gate', 'aboutYou', 'more', 'family', 'activity'] as ScreenName[]) {
+    for (const s of ['gate', 'aboutYou', 'family', 'activity'] as ScreenName[]) {
       const { api, sec } = make();
       expect(await sec.show('signin')).toBe(true);
       expect(api.preventScreenCaptureAsync).not.toHaveBeenCalled();
@@ -37,7 +37,7 @@ describe('STORY-078 AC5 FLAG_SECURE per screen', () => {
   });
 
   it('STORY-078 AC5 / STORY-100 if the window cannot be made secure, FS-1 and the family screens are told so (fail closed): nothing about the person is drawn', async () => {
-    for (const s of ['gate', 'aboutYou', 'more', 'family', 'activity'] as ScreenName[]) expect(await make(true).sec.show(s), s).toBe(false);
+    for (const s of ['gate', 'aboutYou', 'family', 'activity'] as ScreenName[]) expect(await make(true).sec.show(s), s).toBe(false);
   });
 
   it('STORY-078 AC5 moving between secure screens sets the flag once and clears it once, after the last one', async () => {

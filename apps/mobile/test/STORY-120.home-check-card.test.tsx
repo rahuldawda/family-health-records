@@ -10,7 +10,7 @@ vi.mock('react', async (load) => ({ ...(await load<typeof import('react')>()), .
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k, i18n: { language: 'en-IN' } }) }));
 vi.mock('react-native', () => ({ View: 'View', Text: 'Text', ScrollView: 'ScrollView', Pressable: 'Pressable', useWindowDimensions: () => ({ width: 360, height: 800, scale: 1, fontScale: 1 }), StyleSheet: { create: <T,>(s: T) => s }, AccessibilityInfo: { setAccessibilityFocus: () => {} }, findNodeHandle: () => null }));
 vi.mock('../src/CalmShell.tsx', async () => ({ CalmShell: (p: { children: unknown }) => p.children, InShellScroll: (await import('react')).createContext(false), ShellScrollRef: (await import('react')).createContext(null) }));
-vi.mock('../src/kit.tsx', () => ({ useColors: () => ({}), useScale: () => ({ heading: {}, body: {} }), Banner: 'View', Button: 'Pressable' }));
+vi.mock('../src/kit.tsx', () => ({ useColors: () => ({}), useScale: () => ({ heading: {}, body: {}, small: {}, label: {}, gap: {}, regular: { value: {} } }), Banner: 'View', Button: 'Pressable', Heading: 'Text', Sheet: 'View' }));
 vi.mock('../src/summary/Glyph.tsx', () => ({ SummaryGlyph: 'View' }));
 vi.mock('../src/RangeStatus.tsx', () => ({ RangeStatus: 'View', StatusChip: 'View' }));
 vi.mock('../src/home/AddReportFab.tsx', () => ({ AddReportFab: () => <View testID="add-report" /> }));

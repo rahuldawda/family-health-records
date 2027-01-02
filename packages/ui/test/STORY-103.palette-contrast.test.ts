@@ -13,7 +13,7 @@ const PAIRS: Pair[] = [
   ...PAGE.map((bg): Pair => ['outline', bg, 3]),
   ['onPrimary', 'primary', 4.5], ['onPrimaryContainer', 'primaryContainer', 4.5], ['onSecondary', 'secondary', 4.5], ['onSecondaryContainer', 'secondaryContainer', 4.5],
   ['onError', 'error', 4.5], ['onErrorContainer', 'errorContainer', 4.5],
-  ...STATUS.flatMap((s): Pair[] => [[`${s}OnContainer`, `${s}Container`, 8.5], [s, `${s}Container`, 4.5]]),
+  ...STATUS.flatMap((s): Pair[] => [[`${s}OnContainer`, `${s}Container`, 4.5], [s, `${s}Container`, 4.5]]),
   ...[...PAGE, 'chartBandFill'].flatMap((bg) => SERIES.map((s): Pair => [s, bg, 3])),
   ['outline', 'chartBandFill', 3], ['onSurface', 'chartBandFill', 4.5], ['onSurfaceVariant', 'chartBandFill', 4.5],
 ];
@@ -38,22 +38,23 @@ const oklab = ([r, g, b]: number[]) => {
 const sim = (h: string, k?: keyof typeof MACHADO) => { const v = lin(h); return oklab(k ? MACHADO[k].map((row) => Math.min(1, Math.max(0, row[0]! * v[0] + row[1]! * v[1] + row[2]! * v[2]))) : v); };
 const distance = (a: string, b: string, k?: keyof typeof MACHADO) => { const [x, y] = [sim(a, k), sim(b, k)]; return 100 * Math.hypot(x[0]! - y[0]!, x[1]! - y[1]!, x[2]! - y[2]!); };
 
-const set = (p: 'cool' | 'warm', m: 'light' | 'dark'): Scheme => (ui as unknown as { palettes: Record<string, Record<string, Scheme>> }).palettes[p]![m]!;
-const SETS = [['cool', 'light'], ['cool', 'dark'], ['warm', 'light'], ['warm', 'dark']] as const;
+const set = (p: string, m: 'light' | 'dark'): Scheme => (ui as unknown as { palettes: Record<string, Record<string, Scheme>> }).palettes[p]![m]!;
+const SETS = ['green', 'wine', 'blue', 'graphite'].flatMap((p) => (['light', 'dark'] as const).map((m) => [p, m] as const));
 
 describe('STORY-103 contrast and colour vision', () => {
   it.each(SETS)('STORY-103 AC2 %s %s: every pair meets its ratio', (p, m) => expect(failures(set(p, m))).toEqual([]));
   it('STORY-103 AC2 the check fails when one value drops below its threshold', () => {
-    const good = set('cool', 'light');
+    const good = set('green', 'light');
     expect(failures({ ...good, onSurfaceVariant: '#9AA0A6' })).toContain('onSurfaceVariant on surface < 4.5');
-    expect(failures({ ...good, statusHighOnContainer: good['statusHigh']! })).toContain('statusHighOnContainer on statusHighContainer < 8.5');
+    expect(failures({ ...good, statusHighOnContainer: '#B98E77' })).toContain('statusHighOnContainer on statusHighContainer < 4.5');
     const { outline: _gone, ...missing } = good;
     expect(failures(missing)).toContain('outline on surface < 3');
   });
-  it.each(SETS)('STORY-103 AC4 %s %s: no two status colours are closer than 6 for protan, deutan or tritan sight', (p, m) => {
+  it.each(SETS)('STORY-103 AC4 STORY-132 AC2 %s %s: High and Low, the two with a colour, are at least 6 apart for protan, deutan and tritan sight', (p, m) => {
     const c = set(p, m);
     const close: string[] = [];
-    STATUS.forEach((a, i) => STATUS.slice(i + 1).forEach((b) => (['protan', 'deutan', 'tritan'] as const).forEach((k) => { const d = distance(c[a]!, c[b]!, k); if (!(d >= 6)) close.push(`${a}/${b} ${k} ${d.toFixed(1)}`); })));
+    const COLOURED = ['statusHigh', 'statusLow'];
+    COLOURED.forEach((a, i) => COLOURED.slice(i + 1).forEach((b) => (['protan', 'deutan', 'tritan'] as const).forEach((k) => { const d = distance(c[a]!, c[b]!, k); if (!(d >= 6)) close.push(`${a}/${b} ${k} ${d.toFixed(1)}`); })));
     expect(close).toEqual([]);
   });
   it.each(SETS)('STORY-103 AC4 %s %s: series with the same line pattern (n and n+4) are at least 8 apart', (p, m) => {

@@ -40,6 +40,7 @@ const red = [c.primary, c.error];
 
 /** `filled` carries the grey fill; `outlined` only the border; `text` neither. */
 function expectDisabled(e: El, kind: 'filled' | 'outlined' | 'text', label: string) {
+  if (kind === 'outlined') expect(css(e).borderWidth, `${label} border width`).toBe(1.5);
   const s = css(e);
   expect(s.opacity ?? 1, `${label} opacity`).toBe(1);
   expect(s.backgroundColor ?? 'transparent', `${label} fill`).toBe(kind === 'filled' ? c.surfaceContainerHigh : 'transparent');
@@ -51,18 +52,27 @@ function expectDisabled(e: El, kind: 'filled' | 'outlined' | 'text', label: stri
   expect(colors, `${label} word colour`).toContain(c.onSurfaceVariant);
 }
 
+/** The kit's buttons and rows in Standard (STORY-132 AC5): grey, or nothing behind the words, with no border, and words that still reach 4.5 to 1. */
+function expectOff(e: El, ground: string, label: string) {
+  const s = css(e);
+  expect([s.opacity ?? 1, s.backgroundColor ?? 'transparent', s.borderWidth ?? 0], label).toEqual([1, ground, 0]);
+  const colors = colorsIn(e);
+  expect(colors.length, `${label} words`).toBeGreaterThan(0);
+  for (const x of colors) expect([c.ink2, c.ink3], `${label} word colour`).toContain(x);
+}
+
 describe('STORY-103 AC11 disabled buttons (Android)', () => {
-  for (const [kind, look] of [['primary', 'filled'], ['outlined', 'outlined'], ['text', 'text']] as const) {
+  for (const [kind, look] of [['primary', c.hover], ['outlined', c.hover], ['text', 'transparent']] as const) {
     for (const danger of [false, true]) {
       it(`STORY-103 AC11 a disabled ${danger ? 'red ' : ''}${kind} button`, () => {
         const b = byId(draw(<Button kind={kind} testID="b" label="x" onPress={() => {}} disabled danger={danger} />), 'b');
-        expectDisabled(b, look, kind);
+        expectOff(b, look, kind);
       });
     }
   }
   it('STORY-103 AC11 an enabled button is as before', () => {
     const s = css(byId(draw(<Button kind="primary" testID="b" label="x" onPress={() => {}} />), 'b'));
-    expect([s.backgroundColor, s.borderColor, s.borderWidth, s.opacity ?? 1]).toEqual([c.primary, c.primary, 2, 1]);
+    expect([s.backgroundColor, s.borderWidth, s.opacity ?? 1]).toEqual([c.accent, 0, 1]);
   });
   it('STORY-103 AC11 "Add a report" when the family list never loaded, Standard (filled) and Calm (outlined); the reason stays', () => {
     for (const [look, kind] of [['standard', 'filled'], ['calm', 'outlined']] as const) {
@@ -80,7 +90,7 @@ describe('STORY-103 AC11 disabled buttons (Android)', () => {
   });
   it('STORY-103 AC11 a person who cannot be chosen for an upload', () => {
     const row = byId(draw(<PersonRow person={{ id: 'p', name: 'Asha Synthetic' }} chosen={false} off reason="why" onChoose={() => {}} />), 'upload-person-p');
-    expectDisabled(row, 'outlined', 'row');
+    expectOff(row, 'transparent', 'row');
   });
   for (const look of ['standard', 'calm'] as const) {
     it(`STORY-103 AC11 "Whose card?" offline, ${look}: a card that is not saved, and the other cards line; no primary colour anywhere in them`, () => {
@@ -97,7 +107,7 @@ describe('STORY-103 AC11 disabled buttons (Android)', () => {
 
 describe('STORY-103 the large title is at most 16% of the window width (Android)', () => {
   const title = () => draw(<Title testID="t">x</Title>).find((e) => e.props.testID === 't')!;
-  for (const [width, fontScale, size, line] of [[240, 2, 38.4, 48], [320, 2, 44, 56], [320, 1, 22, 28], [1280, 2, 44, 56]] as const) {
+  for (const [width, fontScale, size, line] of [[240, 2, 38.4, 48], [320, 2, 48, 56], [320, 1, 24, 28], [1280, 2, 48, 56]] as const) {
     it(`STORY-103 at ${width} dp and text scale ${fontScale} the title is ${size} dp high on a ${line} dp line`, () => {
       h.width = width; h.fontScale = fontScale;
       const t = title();

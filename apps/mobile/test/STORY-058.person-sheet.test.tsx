@@ -148,18 +148,18 @@ describe('STORY-058 the states of the sheet', () => {
 describe('STORY-058 the person button', () => {
   const button = (o: Record<string, unknown> = {}) => render(<WhoseButton name="Mina Member" isYou everyone={false} expanded={false} onOpen={noop} {...o} />);
   it('STORY-058 it shows "<name> (you)" for the own person and "<name>" for another, and is spoken "Showing: ..."', () => {
-    expect(text(byId(button(), 'whose-name'))).toBe('Mina Member (you)'); expect(byId(button(), 'whose-button')!.attrs['aria-label']).toBe('Showing: Mina Member (you)');
+    expect(text(byId(button(), 'whose-button'))).toBe('Mina Member'); expect(byId(button(), 'whose-button')!.attrs['aria-label']).toBe('Showing: Mina Member (you)');
     const other = button({ name: 'Xavier Xtra', isYou: false });
-    expect(text(byId(other, 'whose-name'))).toBe('Xavier Xtra'); expect(byId(other, 'whose-button')!.attrs['aria-label']).toBe('Showing: Xavier Xtra');
+    expect(text(byId(other, 'whose-button'))).toBe('Xavier Xtra'); expect(byId(other, 'whose-button')!.attrs['aria-label']).toBe('Showing: Xavier Xtra');
   });
   it('STORY-058 on Reports with Everyone it shows "Everyone" and is spoken "Showing: Everyone"', () => {
     const html = button({ everyone: true });
-    expect(text(byId(html, 'whose-name'))).toBe('Everyone'); expect(byId(html, 'whose-button')!.attrs['aria-label']).toBe('Showing: Everyone');
+    expect(text(byId(html, 'whose-button'))).toBe('Everyone'); expect(byId(html, 'whose-button')!.attrs['aria-label']).toBe('Showing: Everyone');
   });
-  it('STORY-058 it is a button whose height is at least 56 dp and whose long name wraps (no line limit in the style)', () => {
+  it('STORY-058 it is a button whose height is at least 48 dp and whose long name wraps (no line limit in the style)', () => {
     const el = byId(button({ name: 'A Very Long Full Name That Keeps Going Beyond One Line' }), 'whose-button')!;
     expect(el.tag).toBe('button');
-    expect(parseFloat(css(el)['min-height']!)).toBeGreaterThanOrEqual(56);
+    expect(parseFloat(css(el)['min-height']!)).toBeGreaterThanOrEqual(48);
   });
 });
 

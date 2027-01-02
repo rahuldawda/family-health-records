@@ -75,7 +75,8 @@ describe('STORY-090 NAVIGATION 11.3 the style comes from the tokens', () => {
   it.each([['standard', type.bodySmall], ['calm', typeCalm.bodySmall], ['doctor', typeDoctor.label]] as const)('STORY-090 11.3 %s: font size, line height and weight of its token, colour onSurfaceVariant, space.5 above and space.7 below', (mode, t) => {
     const { props } = footer(render(<DisclaimerFooter mode={mode} />));
     expect(props.style).toMatchObject({ fontSize: t.size, lineHeight: t.lineHeight, color: color.light.onSurfaceVariant });
-    expect(String(props.style.fontWeight)).toBe(String(t.weight));
+    // the heavier weight is a font file of its own (STORY-132 AC9)
+    expect(props.style.fontFamily === 'FHRText-Medium' ? '500' : String(props.style.fontWeight)).toBe(String(t.weight));
     const above = props.style.paddingTop ?? props.style.marginTop; const below = props.style.paddingBottom ?? props.style.marginBottom;
     expect(above).toBe(space[5]); expect(below).toBe(space[7]);
     expect(disclaimerFooterSpec(mode).textStyle).toEqual(t);

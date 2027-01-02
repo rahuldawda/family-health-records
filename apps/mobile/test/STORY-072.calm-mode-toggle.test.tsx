@@ -97,12 +97,12 @@ describe('STORY-072 AC3 AC5 Settings and the way back from Calm Home (mobile)', 
   });
 
   const lock = { enabled: false, explain: null, onToggle: noop, onOpenSystemSettings: noop };
-  it('STORY-072 AC5 Settings has a row labelled in words, "Appearance", with the current look as a sub-line', () => {
+  it('STORY-072 AC5 Settings has a row labelled in words, "Appearance" (Standard, whose colours stand beside it: "Size and layout"), with the current look as a sub-line', () => {
     for (const [mode, word] of [['calm', 'Calm'], ['standard', 'Standard']] as const) {
       const html = render(<SettingsScreen {...lock} uiMode={mode} onBack={noop} onOpenPrivacy={noop} onOpenLook={noop} />);
       const row = byId(html, 'settings-look');
       expect(row?.tag).toBe('button');
-      expect(text(row)).toContain('Appearance');
+      expect(text(row)).toContain(mode === 'calm' ? 'Appearance' : 'Size and layout');
       expect(text(byId(html, 'settings-look-current'))).toBe(word);
     }
   });

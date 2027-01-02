@@ -13,20 +13,21 @@ const settings = (role: 'owner' | 'other', calm = false) => render(
   <ScaleProvider scale={calm ? 'calm' : 'standard'}>
     <SettingsScreen onBack={noop} onOpenPrivacy={noop} onOpenAbout={noop} onOpenLook={noop} onSignOut={noop} onLeave={role === 'owner' ? undefined : noop} enabled={false} explain={null} onOpenSystemSettings={noop} onToggle={noop} />
   </ScaleProvider>);
-const rows = (html: string): string[] => all(html, (e) => e.attrs['data-testid'] === 'group').flatMap((g) => all(g, (e) => /^settings-(look|privacy|leave|about)$/.test(e.attrs['data-testid'] ?? '')).map((e) => e.attrs['data-testid']!));
+/** Standard has no blocks around its rows (STORY-132 AC5), so they are looked for on the whole page. */
+const rows = (html: string): string[] => [html].flatMap((g) => all(g, (e) => /^settings-(look|privacy|leave|about)$/.test(e.attrs['data-testid'] ?? '')).map((e) => e.attrs['data-testid']!));
 
 describe('STORY-105 Settings (Android)', () => {
   it.each([['owner', ['settings-look', 'settings-privacy', 'settings-about']], ['other', ['settings-look', 'settings-privacy', 'settings-leave', 'settings-about']]] as const)(
-    'STORY-105 AC1 AC3 %s: the rows are in a group, in the same order, each with a chevron', (role, want) => {
+    'STORY-105 AC1 AC3 %s: the rows are in the same order, each with a chevron', (role, want) => {
       const html = settings(role);
       expect(rows(html)).toEqual([...want]);
       for (const id of want) expect(all(byId(html, id)!, (e: El) => e.attrs['data-testid'] === 'row-chevron'), id).toHaveLength(1);
     });
-  it('STORY-105 AC1 "Sign out" is a text button outside the group', () => {
+  it('STORY-105 AC1 "Sign out" is the last row and has no chevron: it opens nothing', () => {
     const html = settings('other');
     expect(rows(html).length).toBeGreaterThan(0);
-    expect(all(html, (e) => e.attrs['data-testid'] === 'group').flatMap((g) => all(g, (e) => e.attrs['data-testid'] === 'signout-button'))).toEqual([]);
-    expect(byId(html, 'signout-button')).not.toBeNull();
+    expect(html.indexOf('signout-button')).toBeGreaterThan(html.indexOf('settings-about'));
+    expect(all(byId(html, 'signout-button')!, (e: El) => e.attrs['data-testid'] === 'row-chevron')).toEqual([]);
   });
   it('STORY-105 AC4 Calm rows are at least 72 tall', () => {
     const html = settings('other', true);

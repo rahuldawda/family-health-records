@@ -36,7 +36,8 @@ const OLD_THEN_SIGNED = () => buildSeries([num('a', '190', '2020-01-10'), sig('b
 describe('STORY-026 signed results on the Trends list', () => {
   it('STORY-026 the row shows the newest result with its sign, its date and its status; the count of both is spoken only', () => {
     const html = render(<TrendsTab {...({ calm: false, series: OLD_THEN_SIGNED(), query: '', onQuery: noop, onOpenTest: noop, onOpenPreset: noop, onMore: noop, emptyKind: 'none' } as Parameters<typeof TrendsTab>[0])} />);
-    expect(at(html, 'trends-row-latest-LDL_C')).toContain('<50 mg/dL');
+    expect(at(html, 'trends-row-latest-LDL_C')).toContain('<50');
+    expect(at(html, 'trends-row-LDL_C')).toContain('mg/dL');
     expect(at(html, 'trends-row-last-LDL_C')).toContain('10 Jan 2026');
     expect(at(html, 'trends-row-status-LDL_C')).toContain('In range');
     expect(html).not.toContain('trends-row-count-LDL_C');
@@ -93,7 +94,7 @@ describe('STORY-026 signed results on the chart page', () => {
 });
 
 describe('STORY-028 signed results on Home', () => {
-  const home = (rows: ChartRow[]) => render(<SummaryRegion {...({ view: content(rows), onOpenCard: noop } as Parameters<typeof SummaryRegion>[0])} />);
+  const home = (rows: ChartRow[]) => render(<SummaryRegion {...({ view: content(rows), onOpenCard: noop, look: 'calm' } as Parameters<typeof SummaryRegion>[0])} />);
   it('STORY-028 a card with a signed result: value as printed, printed unit, range, date, no change line, and spoken in words', () => {
     const html = home([num('a', '90', '2020-01-10'), sig('b', '<50', '2026-01-10')]);
     expect(at(html, 'summary-value-LDL_C')).toContain('<50');

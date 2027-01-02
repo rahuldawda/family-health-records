@@ -15,7 +15,7 @@ vi.mock('react-native-safe-area-context', async () => (await import('./helpers/r
 const { SummaryRegion } = await import('../src/summary/SummaryRegion.tsx');
 
 type Props = Partial<Parameters<typeof SummaryRegion>[0]> & { view: SummaryView };
-const render = (p: Props) => renderToString(<I18nextProvider i18n={createI18n({ locale: 'en-IN' }).instance}><SummaryRegion {...(p as Parameters<typeof SummaryRegion>[0])} /></I18nextProvider>);
+const render = (p: Props) => renderToString(<I18nextProvider i18n={createI18n({ locale: 'en-IN' }).instance}><SummaryRegion look="calm" {...(p as Parameters<typeof SummaryRegion>[0])} /></I18nextProvider>);
 const noop = () => {};
 const unescape = (s: string) => s.replace(/&quot;/g, '"').replace(/&#x27;|&#39;/g, "'").replace(/&amp;/g, '&');
 const FULL = content([val('LDL_C', '145', '2026-01-10'), val('LDL_C', '130', '2026-06-14', { verification_status: 'auto_accepted', source_deleted: true })]);
@@ -77,7 +77,8 @@ describe('STORY-028 headings, buttons and live regions', () => {
   });
   it('STORY-028 the status and change icons are hidden from TalkBack (the word and the label carry the meaning)', () => {
     const h = render({ view: FULL, onOpenCard: noop });
-    for (const id of ['summary-status-LDL_C-icon-arrow_upward', 'summary-change-LDL_C-icon-trending_down']) {
+    expect(h.indexOf('summary-status-LDL_C-icon-arrow_upward')).toBeGreaterThan(h.indexOf('data-testid="summary-card-LDL_C"'));
+    for (const id of ['summary-change-LDL_C-icon-trending_down']) {
       const e = by(h, id)!;
       expect(e, id).toBeDefined();
       expect(e.props.accessibilityElementsHidden === true || e.props.importantForAccessibility === 'no' || e.props.importantForAccessibility === 'no-hide-descendants', id).toBe(true);

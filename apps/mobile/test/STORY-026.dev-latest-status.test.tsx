@@ -24,7 +24,7 @@ const older = row('old', '150', { taken_on: '2020-01-10' });
 async function screen(latest: ChartRow, tab: ChartRow[] = [older, latest]) {
   resetRender();
   return renderSettled(<TrendScreen plan={{ kind: 'test', code: 'LDL_C' }} series={buildSeries(tab)} rows={tab} personId={latest.profile_id} read={async () => ({ ok: true, rows: [older, latest] })}
-    person={null} calm={false} online onBack={() => {}} onOpenOwn={() => {}} />);
+    person={null} calm online onBack={() => {}} onOpenOwn={() => {}} />);
 }
 const ids = (nodes: (Node | string)[]): string[] => nodes.flatMap((n) => (typeof n === 'string' ? [] : [...(typeof n.props.testID === 'string' ? [n.props.testID as string] : []), ...ids(n.children)]));
 const status = (tree: (Node | string)[]) => { const n = byTestId(tree, 'trend-latest-status'); expect(n, 'trend-latest-status').not.toBeNull(); return n!; };

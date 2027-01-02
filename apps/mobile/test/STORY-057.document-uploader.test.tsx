@@ -31,14 +31,15 @@ describe('STORY-057 AC-6 added by (Android)', () => {
 
 describe('STORY-057 AC-6 header, labels, values line (Android)', () => {
   it('STORY-057 AC-6 title, undated title, date not found', () => {
-    expect(at(screen(), 'report-title')).toBe('Lab report, 14 Jun 2026');
+    expect(at(screen(), 'report-title')).toBe('Lab report');
+    expect(at(screen(), 'report-date')).toBe('14 Jun 2026');
     const undated = screen({ documentDate: null });
-    expect(at(undated, 'report-title')).toBe('Lab report, undated');
+    expect(at(undated, 'report-title')).toBe('Lab report');
     expect(at(undated, 'report-date')).toBe('Date of report: not found');
   });
   it('STORY-057 AC-6 the header texts are in the contract order', () => {
     const ids = all(screen({ labels: ['not_optimised'], handwritten: true, removedPages: 2 }), (e) => /^report-(title|person|added-by|type|date|lab|doctor|chip-not-optimised|chip-handwritten|pages|removed-pages|values-line)$/.test(e.attrs['data-testid'] ?? '')).map((e) => e.attrs['data-testid']);
-    expect(ids).toEqual(['report-title', 'report-lab', 'report-doctor', 'report-person', 'report-chip-not-optimised', 'report-chip-handwritten', 'report-added-by', 'report-removed-pages', 'report-values-line']);
+    expect(ids).toEqual(['report-title', 'report-date', 'report-lab', 'report-doctor', 'report-chip-not-optimised', 'report-chip-handwritten', 'report-added-by', 'report-removed-pages', 'report-values-line']);
   });
   it('STORY-057 AC-6 a report with no date says its values cannot show in Trends, and never that they are on the charts', () => {
     for (const values of [{ read: 4, checked: 4, waiting: 0 }, { read: 5, checked: 3, waiting: 2 }, { read: 5, checked: 0, waiting: 5 }]) {

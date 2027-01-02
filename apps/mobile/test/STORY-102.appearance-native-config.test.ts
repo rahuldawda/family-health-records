@@ -14,13 +14,13 @@ describe('STORY-102 start-up (Android)', () => {
     const readers = [...sources('src'), ...sources('app')].filter((f) => /\buseColorScheme\b/.test(readFileSync(join(root, f), 'utf8')));
     expect(readers).toEqual([join('src', 'appearance.tsx')]);
   });
-  it('STORY-102 AC15 both palettes have window colours for light and dark, equal to the tokens', async () => {
+  it('STORY-102 AC15 the four colours have window colours for light and dark, equal to the tokens', async () => {
     const path = '../plugins/with-appearance.ts';
     const { appearanceColorResources } = (await import(/* @vite-ignore */ path)) as { appearanceColorResources: () => { values: Record<string, string>; valuesNight: Record<string, string> } };
     const p = (ui as unknown as { palettes: Record<string, Record<string, Record<string, string>>> }).palettes;
     expect(appearanceColorResources()).toEqual({
-      values: { fhr_surface_cool: p['cool']!['light']!['surface'], fhr_surface_warm: p['warm']!['light']!['surface'] },
-      valuesNight: { fhr_surface_cool: p['cool']!['dark']!['surface'], fhr_surface_warm: p['warm']!['dark']!['surface'] },
+      values: Object.fromEntries(['green', 'wine', 'blue', 'graphite'].map((n) => [`fhr_surface_${n}`, p[n]!['light']!['surface']])),
+      valuesNight: Object.fromEntries(['green', 'wine', 'blue', 'graphite'].map((n) => [`fhr_surface_${n}`, p[n]!['dark']!['surface']])),
     });
   });
   it('STORY-102 AC15 the app config uses the plugin', () => expect(readFileSync(join(root, 'app.config.ts'), 'utf8')).toContain('with-appearance'));

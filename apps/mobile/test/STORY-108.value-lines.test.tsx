@@ -5,6 +5,7 @@ import { renderToString } from 'react-dom/server';
 import { I18nextProvider } from 'react-i18next';
 import { describe, expect, it, vi } from 'vitest';
 import { createI18n } from '@fhr/i18n';
+import { color } from '@fhr/ui';
 
 vi.mock('react-native', async () => (await import('./helpers/upload-rn.tsx')).recordingReactNative);
 vi.mock('react-native-safe-area-context', async () => (await import('./helpers/upload-rn.tsx')).safeAreaStub);
@@ -63,12 +64,12 @@ describe('STORY-108 UP-7 on Android', () => {
 
 describe('STORY-108 AC14 UP-9 "Check them" on Android', () => {
   const offered = (values: Record<string, unknown> = {}, look?: 'standard' | 'calm') => render(<UploadSaved result={R(values) as never} personName="Asha Synthetic" look={look} onDone={noop} onCheck={noop} />);
-  it.each(['standard', 'calm'] as const)('STORY-108 AC14 %s: values wait and the person may check it: an outlined "Check it" before "Done", which stays the main button', (look) => {
+  it.each(['standard', 'calm'] as const)('STORY-108 AC14 %s: values wait and the person may check it: a second button "Check it" (grey, in Calm outlined) before "Done", which stays the main button', (look) => {
     for (const values of [{}, { dated: false }, { undrawable: true }]) {
       const h = offered(values, look);
       const button = by(h, 'upload-check-values')!;
       expect(button.text).toBe('Check it');
-      expect(button.props.style.backgroundColor).toBe('transparent');
+      expect(button.props.style.backgroundColor).toBe(look === 'calm' ? 'transparent' : color.light.hover);
       expect(button.props.style.borderColor).not.toBe('transparent');
       expect(by(h, 'upload-done')!.props.style.backgroundColor).not.toBe('transparent');
       expect(button.at).toBeLessThan(by(h, 'upload-done')!.at);

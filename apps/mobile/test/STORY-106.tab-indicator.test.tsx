@@ -14,18 +14,16 @@ const bar = () => render(<TabBar tabs={tabs} current="trends" />);
 const word = (html: string, id: string, label: string) => css(all(byId(html, id)!, (e) => e.tag === 'span' && e.children.join('') === label)[0] ?? null);
 
 describe('STORY-106 tab indicator (Android)', () => {
-  it('STORY-106 AC7 only the selected tab has the pill, in primaryContainer with full radius', () => {
+  it('STORY-106 AC7 no tab has a pill; the chosen one is marked by its ink and its stronger word, and says that it is selected', () => {
     const html = bar();
     const pills = tabs.map((t) => all(byId(html, t.testID)!, (e) => e.attrs['data-testid'] === 'tab-pill').length);
-    expect(pills).toEqual([0, 0, 1, 0]);
-    const pill = css(byId(html, 'tab-pill'));
-    expect([pill['background-color'], num(pill['border-radius'])]).toEqual([color.light.primaryContainer, 999]);
+    expect(pills).toEqual([0, 0, 0, 0]);
     expect(byId(html, 'nav-trends')!.attrs['aria-selected']).toBe('true');
   });
-  it('STORY-106 AC7 AC8 the selected word is primary 700, the others onSurfaceVariant 400', () => {
+  it('STORY-106 AC7 AC8 the selected word is in full ink and the stronger font, the others in the second ink', () => {
     const html = bar();
-    expect([word(html, 'nav-trends', 'trends')['color'], word(html, 'nav-trends', 'trends')['font-weight']]).toEqual([color.light.primary, '700']);
-    expect([word(html, 'nav-home', 'home')['color'], word(html, 'nav-home', 'home')['font-weight']]).toEqual([color.light.onSurfaceVariant, '400']);
+    expect([word(html, 'nav-trends', 'trends')['color'], word(html, 'nav-trends', 'trends')['font-family']]).toEqual([color.light.ink, 'FHRText-Medium']);
+    expect([word(html, 'nav-home', 'home')['color'], word(html, 'nav-home', 'home')['font-family']]).toEqual([color.light.ink2, 'FHRText-Regular']);
   });
   it('STORY-106 AC7 Calm bar: the pill is behind the icon of the selected tab only', () => {
     const html = render(<CalmShell tab="reports" onTab={noop} onSettings={noop} largeText={false}><></></CalmShell>);
