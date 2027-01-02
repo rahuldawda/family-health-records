@@ -14,7 +14,7 @@ export function Pill({ icon, children, testID }: { icon: string; children: strin
   return (
     <View style={[styles.pill, calm ? styles.calmPill : null, { backgroundColor: c.surfaceContainer }]}>
       <Text importantForAccessibility="no" accessibilityElementsHidden style={[text, { color: c.onSurface }]}>{icon}</Text>
-      <Text testID={testID} style={[text, { color: c.onSurface }]}>{children}</Text>
+      <Text testID={testID} style={[text, { color: c.onSurface, flexShrink: 1 }]}>{children}</Text>
     </View>
   );
 }

@@ -83,14 +83,10 @@ const PLACE_SETTLE_MS = 1_000;
 
 /**
  * Back returns to the place the person left. The browser does this itself only when the page is tall enough at once; a screen that loads first is short, and the browser would stop near its top.
- * So the place is set when the page has grown to it. It never works against the person: any touch, key, wheel or press ends it, and a page that is tall enough and stays where it was put is moved once.
- * What takes the place away again without the person is looked for:
- *  - the page gets short and the browser moves it up. Every change of the page is looked at, not only every frame: between two frames it can get short and tall again;
- *  - that happens after the first second, when a second read draws "Loading..." once more;
- *  - the browser puts the page higher up right after it was placed.
+ * So the place is set when the page has grown to it. It never works against the person: any touch, key or wheel ends it, and a page that is tall enough is moved once.
  */
 export function keepPlaceOnBack(): () => void {
-  const TOUCHED = ['wheel', 'touchstart', 'pointerdown', 'keydown', 'click']; // a screen reader presses with a click alone
+  const TOUCHED = ['wheel', 'touchstart', 'pointerdown', 'keydown'];
   let stop = () => {};
   const back = () => {
     opened = false;
@@ -102,28 +98,15 @@ export function keepPlaceOnBack(): () => void {
     if (history.scrollRestoration === 'manual') return;
     const path = location.pathname;
     const began = Date.now();
-    let short = true; let reached = 0; let frame = 0; let changes: MutationObserver | null = null;
-    stop = () => { cancelAnimationFrame(frame); changes?.disconnect(); for (const e of TOUCHED) window.removeEventListener(e, stop, true); };
-    const over = () => location.pathname !== path || Date.now() - began > PLACE_WAIT_MS;
-    const isShort = () => document.documentElement.scrollHeight - window.innerHeight < y - 1; // 1: a zoomed page has parts of a pixel
+    let short = true; let reached = 0; let frame = 0;
+    stop = () => { cancelAnimationFrame(frame); for (const e of TOUCHED) window.removeEventListener(e, stop, true); };
     const step = () => {
-      frame = 0;
-      if (over()) { stop(); return; }
-      if (!short && Date.now() - reached > PLACE_SETTLE_MS) return; // no more frames; the changes of the page are still looked at
-      if (isShort()) short = true;
-      else if (short) { short = false; reached = Date.now(); window.scrollTo(0, y); }
-      else if (window.scrollY < y - 2) window.scrollTo(0, y);
+      const now = Date.now();
+      if (location.pathname !== path || now - began > PLACE_WAIT_MS || (!short && now - reached > PLACE_SETTLE_MS)) { stop(); return; }
+      if (document.documentElement.scrollHeight - window.innerHeight < y - 1) short = true; // 1: a zoomed page has parts of a pixel
+      else if (short) { short = false; reached = now; window.scrollTo(0, y); }
       frame = requestAnimationFrame(step);
     };
-    if (typeof MutationObserver === 'function') {
-      changes = new MutationObserver(() => {
-        if (over()) { stop(); return; }
-        if (short || !isShort()) return;
-        short = true;
-        if (!frame) frame = requestAnimationFrame(step);
-      });
-      changes.observe(document.body, { childList: true, subtree: true });
-    }
     for (const e of TOUCHED) window.addEventListener(e, stop, { capture: true, passive: true });
     frame = requestAnimationFrame(step);
   };

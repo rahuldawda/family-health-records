@@ -11,6 +11,7 @@ import { useOptionalPersonChoice } from '../person/usePersonChoice.ts';
 import { chartApi, documentApi } from '../chart-api.ts';
 import { SeeOnReport } from '../reports/SeeOnReport.tsx';
 import { mayAnswer, openValuesToCheck, useReviewAccess } from '../review/access.ts';
+import { keepsPlace } from '../look/keeps-place.ts';
 import { LoadingRows } from '../look/LoadingRows.tsx';
 import { FindTest, LaptopTrends } from './LaptopTrends.tsx';
 import { reviewApi } from '../review/api.ts';
@@ -137,7 +138,7 @@ export function TrendsPage(p: TrendsPageProps) {
   const seeing = seen && seen.of === personId ? seen.point : null;
   const onSee = p.onSee ?? (reportApi && personId ? (point: PointInfo) => setSeen({ of: personId, point }) : undefined);
   // reports and waiting values of the family, counted once per read of a person's values (NAVIGATION 11.4): which of "no reports", "reports saved, nothing read" and "values waiting" an empty tab shows
-  const [counts, setCounts] = useState<{ personId: string; reports: number; waiting: number } | 'failed' | null>(null);
+  const [counts, setCounts] = useState<{ personId: string; reports: number; waiting: number; failed?: true } | null>(null);
 
   const readyFor = st.status === 'ready' ? st.personId : null;
   useEffect(() => {
@@ -147,7 +148,7 @@ export function TrendsPage(p: TrendsPageProps) {
       const tk = await getToken();
       const w = tk ? await documentApi.waitingCount(tk, readyFor) : null;
       if (!live) return;
-      setCounts(w && w.ok ? { personId: readyFor, reports: w.reports, waiting: w.waiting } : 'failed');
+      setCounts(w && w.ok ? { personId: readyFor, reports: w.reports, waiting: w.waiting } : { personId: readyFor, reports: 0, waiting: 0, failed: true });
     })();
     return () => { live = false; };
   }, [readyFor, getToken]);
@@ -158,9 +159,13 @@ export function TrendsPage(p: TrendsPageProps) {
   const data = st.status === 'ready' && !stale ? st : null;
   // STORY-114: after a correction the lists wait for the new rows, and say so when those cannot be read; a chart does the same itself (TrendScreen)
   const listStatus = status !== 'ready' || !data?.reread ? status : data.reread === 'reading' || data.reread === 'again' ? 'loading' : data.reread === 'offline' || !p.online ? 'offline' : 'error';
-  const mine = counts && counts !== 'failed' && counts.personId === data?.personId ? counts : null;
+  const mine = counts && !counts.failed && counts.personId === data?.personId ? counts : null;
   // an empty tab waits for the counts (so "No reports yet" is never shown while values wait)
-  const countsPending = !!data && data.series.length === 0 && counts === null || (!!data && data.series.length === 0 && counts !== 'failed' && counts !== null && counts.personId !== data.personId);
+  const empty = !!data && data.series.length === 0;
+  const countsPending = empty && counts?.personId !== data.personId;
+  // without the counts nobody knows whether there are reports: that read failed, and the page says so instead of "No reports yet"
+  const countsFailed = empty && !countsPending && counts?.failed === true;
+  const offline = listStatus === 'offline' || (countsFailed && !p.online);
   const people = pc?.status === 'ready' ? pc.people : [];
   const several = showPersonButton(people) && choosablePeople(people).length >= 2;
   const me = people.find((x) => x.id === personId);
@@ -214,11 +219,11 @@ export function TrendsPage(p: TrendsPageProps) {
     </>);
   }
   const list = (() => {
-    if (listStatus === 'loading' || countsPending) return <><p role="status" data-testid="trends-loading">{t('trends.loading')}</p>{calm ? null : <LoadingRows list />}</>;
-    if (listStatus === 'error' || listStatus === 'offline') {
+    if (listStatus === 'loading' || countsPending) return <><p ref={keepsPlace} role="status" data-testid="trends-loading">{t('trends.loading')}</p>{calm ? null : <LoadingRows list />}</>;
+    if (listStatus === 'error' || listStatus === 'offline' || countsFailed) {
       return (
         <LoadFailed
-          offline={listStatus === 'offline'} words={listStatus === 'offline' ? t('trends.offline') : undefined} live={listStatus === 'offline' ? null : 'alert'} wordsTestId={listStatus === 'offline' ? 'trends-offline' : 'trends-error'}
+          offline={offline} words={offline ? t('trends.offline') : undefined} live={offline ? null : 'alert'} wordsTestId={offline ? 'trends-offline' : 'trends-error'}
           retryTestId="trends-retry" onRetry={retry} calm="filled"
         />
       );

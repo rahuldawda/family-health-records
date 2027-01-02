@@ -7,6 +7,7 @@ import { usePersonChoice } from '../person/usePersonChoice.ts';
 import { PageTitle } from '../Heading.tsx';
 import { PageTop } from '../look/PageTop.tsx';
 import { useSteady } from '../home/steady.ts';
+import { keepsPlace } from '../look/keeps-place.ts';
 import { LoadingRows } from '../look/LoadingRows.tsx';
 import { Nothing } from '../look/Nothing.tsx';
 import { useFamilyRole } from '../useFamilyRole.ts';
@@ -116,7 +117,7 @@ export function ReportsContent(p: ReportsContentProps) {
   useEffect(() => { onEmpty?.(nothing); }, [onEmpty, nothing]);
   let body: ReactNode;
   if (pc.status === 'error') body = <PersonLoadState choice={p.choice} online={p.online} />;
-  else if (pc.status === 'loading' || st.status === 'loading') body = <><p role="status" data-testid="reports-loading">{t('reports.loading')}</p>{p.look === 'standard' ? <LoadingRows list /> : null}</>;
+  else if (pc.status === 'loading' || st.status === 'loading') body = <><p ref={keepsPlace} role="status" data-testid="reports-loading">{t('reports.loading')}</p>{p.look === 'standard' ? <LoadingRows list /> : null}</>;
   else if (st.status === 'empty') {
     body = (
       <>

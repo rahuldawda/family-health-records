@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { LoadFailed } from '../look/Notice.tsx';
 import { lineRowOf, type ChartRow, type Summary, type SummaryCard as Card, type SummarySource, type SummaryView } from '@fhr/core';
 import { RangeLineNote } from '../RangeLineNote.tsx';
+import { keepsPlace } from '../look/keeps-place.ts';
 import { LoadingRows } from '../look/LoadingRows.tsx';
 import { SummaryIcon } from './Icons.tsx';
 import { LaptopResults } from './LaptopResults.tsx';
@@ -140,7 +141,7 @@ export function SummaryRegion(props: SummaryRegionProps) {
       className={`summary summary--${look}`} data-testid="summary" ref={root}
       onFocus={(e) => { held.current = e.target.getAttribute('data-testid'); }} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) held.current = null; }}
     >
-      {v.kind === 'loading' ? <p role="status" className="summary-note" data-testid="summary-loading">{modern ? t('look.loading') : t('summary.loading')}</p> : null}
+      {v.kind === 'loading' ? <p ref={keepsPlace} role="status" className="summary-note" data-testid="summary-loading">{modern ? t('look.loading') : t('summary.loading')}</p> : null}
       {v.kind === 'loading' && modern ? <LoadingRows /> : null}
       {v.kind === 'error' ? (
         <LoadFailed calm="panel" testId="summary-error"><button type="button" className="btn btn-outlined" data-testid="summary-retry" onClick={retry}>{t('common.tryAgain')}</button></LoadFailed>

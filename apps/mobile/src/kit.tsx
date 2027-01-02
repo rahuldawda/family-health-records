@@ -345,7 +345,7 @@ export function Button({ kind, mark, google, between, label, onPress, testID, di
     >
       {mark && sc.look ? <View style={{ marginRight: space[2] }}>{mark}</View> : null}
       {icon ? <Text importantForAccessibility="no" accessibilityElementsHidden style={[styles.buttonText, sc.label, { color: fg, marginRight: space[2] }]}>{icon}</Text> : null}
-      <Text style={[styles.buttonText, sc.label, { color: fg }, mark ? { flexShrink: 1 } : null, google && sc.look ? { fontSize: googleButton.size, lineHeight: googleButton.lineHeight } : null, between && sc.look ? { flexGrow: 1, flexShrink: 1, textAlign: 'left', fontWeight: '400' } : null]}>{label}</Text>
+      <Text style={[styles.buttonText, sc.label, { color: fg }, mark || icon ? { flexShrink: 1 } : null, google && sc.look ? { fontSize: googleButton.size, lineHeight: googleButton.lineHeight } : null, between && sc.look ? { flexGrow: 1, flexShrink: 1, textAlign: 'left', fontWeight: '400' } : null]}>{label}</Text>
       {between && sc.look ? <Icon name="next" small color={fg} /> : null}
     </Pressable>
   );
