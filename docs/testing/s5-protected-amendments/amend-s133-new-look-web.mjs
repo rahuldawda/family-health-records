@@ -351,6 +351,36 @@ const BLOCKS: [string, string, string, string, string[][]][] = PLACES.flatMap(([
     ["    await page.getByTestId('settings-look').click();\n    await expect(page.getByTestId('look-choice-standard')).toBeChecked();\n    await page.getByTestId('look-choice-calm').check();\n    await page.getByTestId('look-submit').click();\n    await expect(page.getByTestId('home-title')).toBeVisible();\n    expect(await pageMode(page)).toBe('calm');", "    await expect(page.getByTestId('look-choice-standard')).toBeChecked();\n    await page.getByTestId('look-choice-calm').click();\n    await expect.poll(() => pageMode(page)).toBe('calm');\n    await expect(page.getByTestId('settings-look')).toBeVisible();", 1],
     ["import { expect, test", "import { least } from './support/new-look.ts';\nimport { expect, test", 1],
   ]],
+  ['e2e/web/STORY-091-privacy-policy.spec.ts', [
+    ["page.getByRole('link', { name: /how your data is used/i })", "page.getByRole('link', { name: 'Privacy', exact: true })", 1],
+  ]],
+  ['e2e/web/STORY-092-parental-consent.spec.ts', [
+    ['await waitingRow(owner, KID).click();', 'await openApproval(owner);', 1],
+    ['await waitingRow(page, KID).click();', 'await openApproval(page);', 4],
+    ["await waitingRow(owner, 'Waiting Kid').click();", 'await openApproval(owner);', 1],
+    ["    await tabTo(page, (await page.locator('[data-testid^=\"family-approve-\"]').first().getAttribute('data-testid'))!);\n", '    await tabTo(page, await chooseWaitingByKeys(page, tabTo));\n', 1],
+    ["import { expect, test", "import { chooseWaitingByKeys, openApproval } from './support/new-look.ts';\nimport { expect, test", 1],
+  ]],
+  ['e2e/web/STORY-093-home-smoke.spec.ts', [
+    ['shows the app name as the page heading', 'shows whose results these are as the page heading, and the app name as the title of the tab', 1],
+    ["      await expect(page.getByRole('heading', { level: 1 })).toHaveText('Family Health Records');\n      await expect(page.getByTestId('home-title')).toHaveText('Family Health Records');\n", "      await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^Showing: .+ \\(you\\)$/); // STORY-133\n", 1],
+    ['has a main landmark with a tagline and no console errors', 'has a main landmark that ends with what the app is not, and no console errors', 1],
+    ["      expect(text).toContain('Family Health Records');\n      await expect(main.getByText(\"Keep your family's medical documents safe and in one place.\", { exact: true }), 'the tagline is on Home').toBeVisible();\n", "      expect(text).toContain('Not a medical device. Numbers can be wrong. Always consult a doctor.');\n", 1],
+    block("  test('STORY-093 en-XA shows accented text that is longer", "  test('STORY-093 en-XA leaves no hard-coded English word", `  test('STORY-093 en-XA shows accented text that is longer than the English text', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.getByTestId('home-title')).toBeVisible();
+    const footer = (await page.getByTestId('disclaimer-footer').innerText()).trim();
+    expect(footer).toMatch(/[\\u00C0-\\u024F]/);
+    expect(footer).not.toContain('{{');
+    expect(footer.length).toBeGreaterThanOrEqual(Math.ceil('Not a medical device. Numbers can be wrong. Always consult a doctor. Read more'.length * 1.25));
+  });
+
+`),
+  ]],
+  ['e2e/web/STORY-100-slice3-a11y-matrix.spec.ts', [
+    ["        await page.locator('[data-testid^=\"family-approve-\"]').first().click();\n", '        await openApproval(page);\n', 1],
+    ["import { expect, test", "import { openApproval } from './support/new-look.ts';\nimport { expect, test", 1],
+  ]],
   // the title only: it draws the shell without a window, as on a phone; a laptop has the button that folds the sidebar, and the account (STORY-121)
   ['apps/web/test/STORY-073.calm-shell.test.tsx', [
     ['STORY-073 AC1 no fourth tab, no More, no drawer, no menu button, no floating button', 'STORY-073 AC1 on a phone: no fourth tab, no More, no drawer, no menu button, no floating button', 1],

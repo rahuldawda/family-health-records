@@ -97,7 +97,12 @@ export function TrendScreen(p: TrendScreenProps) {
   const [several, setSeveral] = useState(p.plan.kind === 'preset');
   const one = p.laptop && !several && now && p.plan.kind === 'test' ? now.series.find((s) => s.markerCode === (p.plan as { code: string }).code) : undefined;
   const more = p.series.length > 1 && one && one.points.length > 0 ? <button type="button" className="look-button look-button--text" data-testid="trend-add" aria-disabled={!online || undefined} onClick={() => { if (online) setSeveral(true); }}><Icon name="plus" />{t('trends.chart.add')}</button> : null;
-  const openReport = (documentId: string, valueId: string) => { rememberValueFocus(`report-value-see-${valueId}`); navigate(reportPath(documentId)); };
+  // on a phone the page of the report lies over this one, with the row framed; a laptop has the paper beside the values, where the value can be corrected too
+  const openReport = (documentId: string, valueId: string) => {
+    const info = document.documentElement.hasAttribute('data-phone') && one ? seriesInfo(one, rowsById(now!.rows)).get(valueId) : undefined;
+    if (info && p.onSee) { p.onSee(info); return; }
+    rememberValueFocus(`report-value-see-${valueId}`); navigate(reportPath(documentId));
+  };
   return (
     <div className={p.laptop ? undefined : 'trend-screen'}>
       {p.laptop ? <PageTop heading={<PageTitle testId="trend-title" docTitle={t('trends.title')} className="look-top__title">{title}</PageTitle>} onBack={p.onBack} backTestId="trend-back" actions={more}>{p.person ? <span className="look-top__note" data-testid="trend-person">{p.person.name}</span> : null}</PageTop> : null}

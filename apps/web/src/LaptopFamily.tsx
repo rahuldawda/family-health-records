@@ -55,7 +55,7 @@ export function LaptopFamily(p: Omit<FamilyScreenProps, 'people' | 'onBack'> & {
         <span className="look-person__rel">{rel(x)}</span>
         <span className="look-person__age"><span className="visually-hidden">{t('family.list.age', { age: x.age })}</span><span aria-hidden="true">{x.age}</span></span>
       </span>
-      <span className="look-person__state">{state(x)}</span>
+      <span className="look-person__state" data-testid={x.waiting && !x.withdrawn ? `family-waiting-${x.id}` : undefined}>{state(x)}</span>
     </>
   );
   const notices = (

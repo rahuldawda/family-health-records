@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { buildSeries, cardLabel, grouped, homeGroups, lineRowOf, newerSentence, rangeLine, rowContext, type ChartRow, type HomeRow, type Summary } from '@fhr/core';
+import { buildSeries, cardLabel, grouped, homeGroups, lineRowOf, newerSentence, rangeLine, rowContext, type ChartRow, type HomeRow, type Summary, type SummarySource } from '@fhr/core';
 import { RangeLine } from '../RangeLine.tsx';
 import { wholeUnits } from '../Units.tsx';
 import { AboutBars } from '../look/AboutBars.tsx';
@@ -9,6 +9,7 @@ import { LookChart } from '../look/LookChart.tsx';
 import { Glyph } from '../look/Mark.tsx';
 import { useRangeWords } from '../look/range-words.ts';
 import { useRows } from '../look/useRows.ts';
+import { SeeLink } from './SeeLink.tsx';
 import { useTextEnv } from './SummaryCard.tsx';
 
 export interface LaptopResultsProps {
@@ -18,9 +19,14 @@ export interface LaptopResultsProps {
   none: string;
   onOpen?: ((code: string) => void) | undefined;
   hrefOf?: ((code: string) => string) | undefined;
+  /** To the page of the report the chosen value was read from. */
+  onSee?: ((source: SummarySource) => void) | undefined;
   /** Back from a test's page: that row is chosen and has the focus. */
   focusCode: string | null;
 }
+
+/** Nobody has checked any of them (clinical and compliance decisions of 2 January 2027: one checked row, and the word stands on each of the others). */
+export const allUnverified = (rows: readonly HomeRow[]): boolean => rows.length > 0 && rows.every((r) => r.card.unverified);
 
 // between the parts of a row, so that its own text reads as words
 const SP = ' ';
@@ -62,10 +68,13 @@ export function LaptopResults(p: LaptopResultsProps) {
     role: 'option', 'aria-selected': r === chosen, tabIndex: r === chosen || (!list.includes(chosen) && r === list[0]) ? 0 : -1,
     'data-testid': `summary-card-${r.card.code}`, 'data-code': r.card.code, 'aria-label': label(r), onClick: () => choose(r.card.code),
   } as const);
+  // said once beside the heading, where nobody has checked any row under it; a row without a bar has no hollow mark, so it keeps the word
+  const outUnverified = allUnverified(g.out); const inUnverified = allUnverified(g.inRange);
+  const said = (r: HomeRow) => ((g.out.includes(r) && outUnverified) || (g.inRange.includes(r) && inUnverified)) && lineRowOf(r.card) !== null;
   const notes = (r: HomeRow, date = true) => (
     <>
       {date && r.older ? <> <span className="look-note" data-testid={`summary-date-${r.card.code}`}>{t('look.older', { date: env.formatDate(r.date) })}</span></> : null}
-      {r.card.unverified ? <> <span className="look-note look-note--ink2" data-testid={`summary-unverified-${r.card.code}`}>{t('status.unverified')}</span></> : null}
+      {r.card.unverified && !said(r) ? <> <span className="look-note look-note--ink2" data-testid={`summary-unverified-${r.card.code}`}>{t('status.unverified')}</span></> : null}
       {r.card.sourceDeleted ? <> <span className="look-note look-note--ink2" data-testid={`summary-deleted-${r.card.code}`}>{t('status.sourceDeleted')}</span></> : null}
     </>
   );
@@ -96,7 +105,7 @@ export function LaptopResults(p: LaptopResultsProps) {
     <div ref={root} className="look-results" onKeyDown={onKeyDown}>
       <div className="look-split">
         <section aria-labelledby="summary-out-title" data-testid="summary-out">
-          <h2 className="look-heading" id="summary-out-title" data-testid="summary-out-title">{t('summary.outTitle')}<AboutBars /></h2>
+          <h2 className={outUnverified ? 'look-heading look-heading--all' : 'look-heading'} id="summary-out-title" data-testid="summary-out-title">{t('summary.outTitle')}<AboutBars />{outUnverified ? <>{SP}<span className="look-note look-note--ink2" data-testid="summary-out-unverified">{t('look.allUnverified')}</span></> : null}</h2>
           {g.out.length === 0 ? <p className="look-none" data-testid="summary-out-none">{p.none}</p> : (
             <div role="listbox" aria-labelledby="summary-out-title">
               {g.out.map((r) => (
@@ -116,11 +125,11 @@ export function LaptopResults(p: LaptopResultsProps) {
           <h3 id="look-panel-title">{p.onOpen && !c.noTrend ? <a className="look-panel__name" href={p.hrefOf?.(c.code) ?? '/trends'} data-testid="summary-panel-open" onClick={(e) => { e.preventDefault(); p.onOpen!(c.code); }}>{title}</a> : <span className="look-panel__name">{title}</span>}</h3>
           <p className="look-panel__value"><span className="look-hero" data-testid="summary-panel-value">{value(chosen)}</span> <span className="look-panel__unit">{wholeUnits(c.unit)}</span></p>
           <p className="look-panel__line">
-            {chosen.reason === null ? <span className={`look-mark look-status--${c.status}`}><Glyph status={c.status} hollow={c.unverified} />{c.status === 'in_range' ? t('status.inRange') : word(chosen)}</span> : <span>{why(chosen)}</span>}
+            {chosen.reason === null ? <span className={`look-mark look-status--${c.status}`}><Glyph status={c.status} hollow={c.unverified} />{c.status === 'in_range' ? t('status.inRange') : word(chosen)}</span> : chosen.reason === 'unclear' ? <SeeLink card={c} onSee={p.onSee} testId="summary-panel-why" words={why(chosen)} /> : <span>{why(chosen)}</span>}
             {chosen.reason === 'printed_words' ? null : <span>{rangeWords(c)}</span>}
             {c.unverified ? <span>{t('status.unverified')}</span> : null}
             {c.sourceDeleted ? <span>{t('status.sourceDeleted')}</span> : null}
-            <span className="look-panel__date">{env.formatDate(c.date)}</span>
+            <SeeLink card={c} onSee={p.onSee} testId="summary-panel-see" className="look-panel__date" />
           </p>
           {c.reportedText !== null ? <p className="look-panel__more" data-testid="summary-panel-reported">{wholeUnits(t('summary.reportedAs', { value: c.reportedText, unit: c.reportedUnit ?? '' }))}</p> : null}
           {converted ? <p className="look-panel__more">{wholeUnits(converted)}</p> : null}
@@ -130,7 +139,7 @@ export function LaptopResults(p: LaptopResultsProps) {
       </div>
       {g.inRange.length + g.other.length > 0 ? (
         <div className="look-rest">
-          {g.inRange.length > 0 ? <h2 className="look-heading" id="summary-latest-title" data-testid="summary-latest-title">{t('look.inRange')}</h2> : null}
+          {g.inRange.length > 0 ? <h2 className={inUnverified ? 'look-heading look-heading--all' : 'look-heading'} id="summary-latest-title" data-testid="summary-latest-title">{t('look.inRange')}{inUnverified ? <>{SP}<span className="look-note look-note--ink2" data-testid="summary-latest-unverified">{t('look.allUnverified')}</span></> : null}</h2> : null}
           <div className="look-columns">
             {g.inRange.length > 0 ? (
               <div role="listbox" aria-labelledby="summary-latest-title" data-testid="summary-latest">

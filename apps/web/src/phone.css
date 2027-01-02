@@ -82,6 +82,7 @@ html[data-phone] .look-cell > .look-chart { grid-area: 1 / 2 / 3 / 3; margin: 0;
 html[data-phone] .look-cell > .look-cell__note { grid-area: 3 / 1 / 4 / 4; margin: 0; }
 html[data-phone] .look-history__date { min-height: 48px; }
 html[data-phone] .look-history li { min-height: 48px; }
+.look-result-see { display: inline-flex; align-items: center; min-height: 48px; }
 
 /* Reports */
 html[data-phone] .look-reports .reports-go-year { width: auto; align-self: flex-start; margin: 0 0 var(--space-2); }

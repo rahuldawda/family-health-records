@@ -29,6 +29,22 @@ export async function openCardOf(page: Page, profileId: string): Promise<void> {
   await expect(page.getByTestId('ec-title')).toBeVisible();
 }
 
+/** The owner opens the approval of the child that waits: beside its row on a phone, on a laptop in the part beside the list, once the child is chosen. */
+export async function openApproval(page: Page): Promise<void> {
+  const approve = page.locator('[data-testid^="family-approve-"]'); const waiting = page.locator('[data-testid^="family-waiting-"]').first();
+  await expect(waiting).toBeVisible();
+  if (!(await approve.count())) await waiting.click();
+  await approve.first().click();
+}
+/** The same, as far as the button, with the keyboard only: the list is one stop, and the arrow keys go through it. */
+export async function chooseWaitingByKeys(page: Page, tabTo: (page: Page, testId: string) => Promise<void>): Promise<string> {
+  const first = (await page.locator('[role="option"][data-testid^="family-person-"]').first().getAttribute('data-testid'))!;
+  await tabTo(page, first);
+  const approve = page.locator('[data-testid^="family-approve-"]');
+  for (let i = 0; i < 20 && !(await approve.count()); i++) await page.keyboard.press('ArrowDown');
+  return (await approve.first().getAttribute('data-testid'))!;
+}
+
 /** Brings the two ways of one value of a report on the screen. Says which layout it is. */
 async function toValue(page: Page, id: string): Promise<'phone' | 'laptop' | 'calm'> {
   await expect(page.getByTestId('report-values')).toBeVisible();

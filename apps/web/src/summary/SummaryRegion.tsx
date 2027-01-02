@@ -71,8 +71,8 @@ function Content({ summary, rows, look, props, focusCode }: { summary: Summary; 
     return (
       <>
         <NotShownFlagged count={summary.notShownFlagged} />
-        {props.phone ? <PhoneResults summary={summary} none={summary.notShownFlagged > 0 ? '' : none} onOpen={props.onOpenCard} hrefOf={props.hrefOf} focusCode={focusCode} />
-          : <LaptopResults summary={summary} rows={rows} none={summary.notShownFlagged > 0 ? '' : none} onOpen={props.onOpenCard} hrefOf={props.hrefOf} focusCode={focusCode} />}
+        {props.phone ? <PhoneResults summary={summary} none={summary.notShownFlagged > 0 ? '' : none} onOpen={props.onOpenCard} hrefOf={props.hrefOf} onSee={props.onSee} focusCode={focusCode} />
+          : <LaptopResults summary={summary} rows={rows} none={summary.notShownFlagged > 0 ? '' : none} onOpen={props.onOpenCard} hrefOf={props.hrefOf} onSee={props.onSee} focusCode={focusCode} />}
         {props.cardShowsCount ? null : waitingLine}
       </>
     );

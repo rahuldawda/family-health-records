@@ -20,6 +20,12 @@ export function LaptopTest({ name, series, rows, corrected, onOpenReport }: { na
   const newest = rangeOf(e.latest);
   const word = (r: Result) => (!isSigned(r) && r.unread ? '' : r.status === 'high' ? t('status.high') : r.status === 'low' ? t('status.low') : r.status === 'in_range' ? t('status.inRange') : r.status === 'unclear' ? t('look.notSure') : t('look.noRange'));
   const state = (r: Result) => <span className={`look-mark look-status--${r.status === 'high' || r.status === 'low' ? r.status : 'none'}`}>{r.status === 'high' || r.status === 'low' ? <Glyph status={r.status} hollow={!r.verified} /> : null}{word(r)}</span>;
+  /** The date of a result leads to its report, and looks like it (clinical decision of 2 January 2027). */
+  const date = (r: Result, testId: string) => {
+    const doc = byId.get(r.id)?.document_id ?? null;
+    if (!doc || r.sourceDeleted) return <span>{formatDate(r.date)}</span>;
+    return <button type="button" className="look-history__date" data-testid={testId} data-point={r.id} aria-label={t('reports.values.seeName', { test: name, date: formatDate(r.date) })} onClick={() => onOpenReport(doc, r.id)}>{formatDate(r.date)}</button>;
+  };
   const card = byId.get(e.latest.id) ? cardForRow(byId.get(e.latest.id)!) : null;
   const list = [...resultsOf(series)].reverse();
   return (
@@ -28,18 +34,17 @@ export function LaptopTest({ name, series, rows, corrected, onOpenReport }: { na
         <p className="look-panel__value" data-testid="trend-latest">
           <Spoken spoken={isSigned(e.latest) ? spokenSigned(e.latestText, words, unitWords(e.unit)) : null}><span className="look-hero">{grouped(e.latestText)}</span> <span className="look-panel__unit">{wholeUnits(e.unit)}</span></Spoken>
         </p>
-        <p className="look-test__line" data-testid="trend-latest-status">{state(e.latest)}{newest ? <span>{newest}</span> : null}{e.verified ? null : <span>{t('status.unverified')}</span>}{e.sourceDeleted ? <span>{t('status.sourceDeleted')}</span> : null}<span>{formatDate(e.lastDate)}</span></p>
+        <p className="look-test__line" data-testid="trend-latest-status">{state(e.latest)}{newest ? <span>{newest}</span> : null}{e.verified ? null : <span>{t('status.unverified')}</span>}{e.sourceDeleted ? <span>{t('status.sourceDeleted')}</span> : null}{date(e.latest, 'trend-latest-see')}</p>
         {card && card.reportedText !== null && lineRowOf(card) ? <p className="look-note look-note--ink2">{wholeUnits(t('summary.reportedAs', { value: card.reportedText, unit: card.reportedUnit ?? '' }))}</p> : null}
         {series.points.length > 0 ? <LookChart name={name} points={series.points} numbers testId="trend-chart-1" /> : <p className="look-note look-note--ink2" data-testid="trend-nochart-1">{t('trends.notDrawn.all')}</p>}
       </div>
       <ol className="look-history" data-testid="trend-results" aria-label={t('trends.table.caption', { test: name })}>
         {list.map((r) => {
-          const doc = byId.get(r.id)?.document_id ?? null;
           const range = rangeOf(r);
           const notes = [range !== newest ? range : '', r.verified ? '' : t('status.unverified'), corrected.has(r.id) ? t('changes.corrected') : '', r.sourceDeleted ? t('status.sourceDeleted') : '', isSigned(r) && series.points.length > 0 ? t('trends.table.notDrawn') : ''].filter((x) => x !== '');
           return (
             <li key={r.id} data-testid={`trend-result-${r.id}`}>
-              <span>{doc && !r.sourceDeleted ? <button type="button" className="look-history__date" data-testid={`trend-row-see-${r.id}`} data-point={r.id} onClick={() => onOpenReport(doc, r.id)}>{formatDate(r.date)}</button> : formatDate(r.date)}{notes.length > 0 ? <span className="look-note look-note--ink2 look-history__note">{notes.join(', ')}</span> : null}</span>
+              <span>{date(r, `trend-row-see-${r.id}`)}{notes.length > 0 ? <span className="look-note look-note--ink2 look-history__note">{notes.join(', ')}</span> : null}</span>
               <span className="look-history__value"><Spoken spoken={isSigned(r) ? spokenSigned(r.text, words, unitWords(r.unit)) : null}>{isSigned(r) ? r.text : grouped(String(r.value))}</Spoken></span>
               {state(r)}
             </li>

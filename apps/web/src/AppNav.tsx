@@ -44,7 +44,7 @@ export function AppNav({ route, online = true, account, sideOnly = false, off, c
       {framed ? <Sidebar account={account ?? null} off={off ?? false} wide={wide}><nav className="appnav" aria-label={t('calm.tab.nav')}>
         {item('home', '/', t('nav.home'), place === 'home')}
         {item('reports', '/reports', t('reports.title'), place === 'reports')}
-        {wide || !canAdd ? null : <button type="button" className="appnav-item" data-testid="add-report" aria-label={t('upload.open')} onClick={askToAdd}>{tabFace('add', t('look.phone.add'))}</button>}
+        {wide || !canAdd ? null : <button type="button" className="appnav-item" data-testid="add-report" aria-description={t('upload.open')} onClick={askToAdd}>{tabFace('add', t('look.phone.add'))}</button>}
         {item('trends', '/trends', t('trends.title'), place === 'trends')}
         {item('family', '/family', t('nav.family'), place === 'family')}
         {wide ? item('activity', '/activity', t('nav.activity'), place === 'activity') : null}
