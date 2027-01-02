@@ -19,6 +19,9 @@
 //  13. A status is a sign and a word in its colour, without a pill, in both looks (OD-068): contrast is measured on the surface it stands on, 4.5 or more.
 //  14. The short disclaimer with "Read more" in both looks (compliance, 1 January 2027); the whole text is behind it.
 //  15. The name of a person is the title on a phone's Home and may take two lines there; the card beside it stays. In Calm the name and "Settings" stand on one line.
+//  16. STORY-107 AC7: the old check of the Trends list is for Calm; Standard has the qa-lead's own test at 1280 and 390 (no range in numbers, spoken, limits as lines). The spoken name of a row has the range in it.
+//  17. STORY-127: "Typed by hand" is read in the row of the value and in the list of results; the page of the paper opens with a press on the paper beside the values.
+//  18. The chosen tab in Calm has the pill in the colour `chip`; "Show all" and the list button of Calm are as before.
 //
 //   node docs/testing/s5-protected-amendments/amend-s133-new-look-web.mjs --check [--root <dir>]
 //   node docs/testing/s5-protected-amendments/amend-s133-new-look-web.mjs [--root <dir>]
