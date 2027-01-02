@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Amendment for the Android flows (Maestro) of the new look, by android-qa: what amend-s132-flows.mjs does not cover. Left unapplied; the team lead applies it AFTER amend-s132-flows.mjs, with the code of STORY-132 and STORY-134.
-// STEP: the way through the app, or a wait. ASSERTION: what is checked becomes another thing, which the qa-lead has to agree to. 2 to 14 agreed on 2 January 2027, with the lines they gave for 6, 8, 9 and 10; still open: 16, 17, and in 8 how a number is read as printed (`printed` below).
+// STEP: the way through the app, or a wait. ASSERTION: what is checked becomes another thing, which the qa-lead has to agree to. 2 to 17 agreed on 2 January 2027, with the lines they gave for 6, 8, 9, 10 and 16.
 //   1  STEP       STORY-014 (4 flows): the page that checks a whole report (STORY-134) comes before the screens with one value each: subflows/check-one-by-one.yaml. Back from a value leads to that page first.
 //   2  ASSERTION  STORY-014 VR-4: a row that could not be read has the one form of STORY-134: a test of the list, and its unit, are chosen; there is no line "Type it in from the paper."
 //   3  ASSERTION  STORY-014: after the first value "Yes" was asserted NOT to be on the screen at 320x640. With the sizes of STORY-129 and STORY-132 it fits under the picture. That the page opens at its top is still shown: the title and
@@ -19,9 +19,10 @@
 //  14  ASSERTION  STORY-114 (owner, viewer): a test with one result has no list. The second way to correct is the value itself, which opens the same details; the viewer's page has no "Correct" at its end nor at its top. (Agreed, with the look beside "Add a test".)
 //  15  STEP       STORY-117: one report waits, so Home opens its page at once, with "1 value to check" in the title; "Check one at a time" leads to the value, and two times Back to Home. The word "Unverified" beside the newest value has
 //                 another id in the new chart; in Calm the old one.
-//  16  ASSERTION  STORY-117: the shorter sentence of the saved page, as the clinical review released it on 2 January 2027 (fdddd14b). NOT YET AGREED by the qa-lead.
-//  17  ASSERTION  STORY-093: the title of Home is the person's name (see 5), which has no translation. The accented text is looked for in the person button around it ("Showing: <name>"), and the English word is not there. NOT YET AGREED by the
-//                 qa-lead, and not run: this boot is only in ci.yml (quarantined, issue #3).
+//  16  ASSERTION  STORY-117: the shorter sentence of the saved page, as the clinical review released it on 2 January 2027. In Standard the line "1 value is waiting to be checked." goes with it; that one value waits
+//                 is now said by the button "Check 1 value", which is asserted in its place. Calm keeps the line, and there it is asserted as before.
+//  17  ASSERTION  STORY-093: the title of Home is the person's name (see 5), which has no translation. The accented text is looked for in the person button around it ("Showing: <name>"), and the English word is not there.
+//                 Quarantined (issue #3): a failure is only a warning, so its result is read by hand.
 //
 //   node docs/testing/s5-protected-amendments/amend-s134-flows.mjs --check [--root <dir>]
 //   node docs/testing/s5-protected-amendments/amend-s134-flows.mjs [--root <dir>]
@@ -41,6 +42,11 @@ const wait = (id, ms) => `- extendedWaitUntil:\n    visible:\n      id: ${id}\n 
 const scroll = (id, direction, ms, more = '') => `- scrollUntilVisible:\n    element:\n      id: ${id}\n${more}    direction: ${direction}\n    timeout: ${ms}\n`;
 /** As in STORY-014: the element in the middle of the screen. */
 const centred = (id, ms) => `- scrollUntilVisible:\n    element:\n      id: ${id}\n    direction: DOWN\n    centerElement: true\n    timeout: ${ms}\n`;
+
+/** To an element of a page that adds a report. */
+const to = (id) => `- runFlow:\n    file: subflows/scroll-to.yaml\n    env:\n      ID: ${id}\n`;
+/** Steps for one look only. */
+const onlyIn = (when, steps) => `- runFlow:\n    when:\n      true: \${${when}}\n    commands:\n${steps.replace(/^(?=.)/gm, '      ')}`;
 
 /** STORY-028: the number of the card `<which>_CODE`, as the app prints it, in the row of that card. */
 const printed = (which) => `- runScript:\n    file: subflows/group-number.js\n    env:\n      NUMBER: \${${which}_VALUE}\n${find(`summary-card-\${${which}_CODE}`)}- assertVisible:\n    text: "\${output.grouped}( .*)?"\n    childOf:\n      id: summary-card-\${${which}_CODE}\n`;
@@ -140,6 +146,8 @@ const PLAN = [
       to: `# looked at, not answered: back to the page of the report, and from there to Home\n${BACK}${wait('check-title', 30000)}${tap('check-back')}${wait('home-title', 20000)}` },
     ['trend-latest-chip-unverified', 'trend-latest-(status-)?chip-unverified', 3],
     [String.raw`5 of them are in Trends, marked \"Unverified\"\\. Compare them with your own copy\\.`, String.raw`5 values in Trends, unverified\\. Compare them with your own copy\\.`, 1],
+    [`${to('upload-values-waiting')}${seen('upload-values-waiting', String.raw`1 value is waiting to be checked\\..*`)}`,
+      `# Calm says it in words; in Standard the button says it (released words, 2 Jan 2027)\n${onlyIn("LOOK == 'calm'", to('upload-values-waiting') + seen('upload-values-waiting', String.raw`1 value is waiting to be checked\\..*`))}${onlyIn("LOOK != 'calm'", to('upload-check-values') + seen('upload-check-values', 'Check 1 value') + to('upload-done'))}`, 1],
   ]],
   ['e2e/mobile/STORY-093-pseudo-locale.yaml', [
     [seen('home-title', String.raw`.*[\\u00C0-\\u024F].*`),
