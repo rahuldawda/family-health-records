@@ -51,6 +51,8 @@ export function Paper(p: { documentId: string; token: () => Promise<string | nul
           {turn(1, t('review.page.next'), 'chevron-right', 'report-paper-next')}
         </div>
       ) : null}
+      {/* from the moment the report opens, above the page: the file opens by itself here (compliance, 2 January 2027) */}
+      {online || now?.src ? <p className="look-open-note" data-testid="report-open-note">{t('reports.report.openNoteWeb')}</p> : null}
       <div className="look-paper__sheet">
         {now?.src ? (
           <button type="button" className="look-paper__open" data-testid="report-paper-open" onClick={() => p.onLarge(p.page)}>

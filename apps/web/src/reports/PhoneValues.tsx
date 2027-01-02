@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { grouped, hasRangeLine, reportValueGroups, type ListedValue } from '@fhr/core';
+import { AboutBars } from '../look/AboutBars.tsx';
 import { LoadFailed } from '../look/Notice.tsx';
-import { grouped, reportValueGroups, type ListedValue } from '@fhr/core';
 import { Icon } from '../look/Icon.tsx';
 import { ResultRow } from '../look/ResultRow.tsx';
 import { groupLabel } from '../trends/labels.ts';
@@ -22,6 +23,7 @@ export function PhoneValues(p: PhoneValuesProps) {
   const w = useListedWords({ corrected: p.corrected, inTrash: p.inTrash });
   const groups = reportValueGroups(p.values);
   const ready = p.status === 'ready' && groups.length > 0;
+  const bars = groups.some((g) => g.values.some((v) => hasRangeLine(w.line(v)))); // what a bar is, once per page that has one
   // back from the page: the button it was opened with, once the values (and with them the row) are there
   const back = useRef<string | null>(null);
   useEffect(() => {
@@ -65,11 +67,12 @@ export function PhoneValues(p: PhoneValuesProps) {
           {Array.from({ length: p.pages }, (_, i) => i + 1).map((n) => <li key={n}><button type="button" className="look-button look-button--line" data-testid={`report-page-link-${n}`} onClick={() => p.onPage(n, null)}><Icon name="file-text" small />{t('reports.page.title', { n, total: p.pages })}</button></li>)}
         </ul>
       ) : null}
+      {p.pages && !p.inTrash ? <p className="look-open-note" data-testid="report-open-note">{t('reports.report.openNoteWeb')}</p> : null}
       <h2 id="report-values-title" className="visually-hidden" tabIndex={-1} data-testid="report-values-title">{t('reports.values.title')}</h2>
       {p.status === 'loading' ? <p role="status" data-testid="report-values-loading">{t('reports.values.loading')}</p> : null}
       {p.status === 'error' ? <LoadFailed testId="report-values-error" retryTestId="report-values-retry" onRetry={p.onRetry} /> : null}
       {p.status === 'ready' && groups.length === 0 ? p.line : null}
-      {ready ? <div data-testid="report-values">{groups.map((g) => <section key={g.key} aria-labelledby={`report-group-${g.key}`}><h3 id={`report-group-${g.key}`} className="look-heading">{groupLabel(t, g.key)}</h3><ul>{g.values.map(row)}</ul></section>)}</div> : null}
+      {ready ? <div data-testid="report-values">{groups.map((g, i) => <section key={g.key} aria-labelledby={`report-group-${g.key}`}><h3 id={`report-group-${g.key}`} className="look-heading">{groupLabel(t, g.key)}{i === 0 && bars ? <AboutBars /> : null}</h3><ul>{g.values.map(row)}</ul></section>)}</div> : null}
     </div>
   );
 }

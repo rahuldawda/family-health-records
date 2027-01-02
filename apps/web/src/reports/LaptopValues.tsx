@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { grouped, hasRangeLine, reportValueGroups, type ListedValue } from '@fhr/core';
 import { LoadFailed } from '../look/Notice.tsx';
-import { grouped, reportValueGroups, type ListedValue } from '@fhr/core';
 import { RangeLine } from '../RangeLine.tsx';
+import { AboutBars } from '../look/AboutBars.tsx';
+import { Icon } from '../look/Icon.tsx';
 import { Glyph } from '../look/Mark.tsx';
 import { useRows } from '../look/useRows.ts';
 import { groupLabel } from '../trends/labels.ts';
@@ -46,6 +48,7 @@ export function LaptopValues(p: LaptopValuesProps) {
   }, [ready]);
 
   const { short, range, state, notes, label, correctLabel, line: lineOf } = useListedWords({ corrected: p.corrected, inTrash: p.inTrash });
+  const bars = all.some((v) => hasRangeLine(lineOf(v))); // what a bar is, once per page that has one
   const row = (v: ListedValue) => {
     const line = lineOf(v);
     return (
@@ -55,7 +58,7 @@ export function LaptopValues(p: LaptopValuesProps) {
         <span className="look-unit">{wholeUnits(v.unit)}</span>{SP}
         <span className="look-val__bar">{line ? <RangeLine {...line} look="table" width={156} /> : null}</span>{SP}
         <span className="look-out__range" data-testid={`report-value-range-${v.id}`}>{range(v)}</span>{SP}
-        <span className={`look-val__state look-status--${v.state ?? 'none'}`} data-testid={v.waiting ? `report-value-tocheck-${v.id}` : `report-value-status-${v.id}`}>{!v.waiting && (v.state === 'high' || v.state === 'low') ? <Glyph status={v.state} hollow={v.unverified} /> : null}{state(v)}</span>
+        <span className={`look-val__state look-status--${v.state ?? 'none'}`} data-testid={v.waiting ? `report-value-tocheck-${v.id}` : `report-value-status-${v.id}`}>{!v.waiting && (v.state === 'high' || v.state === 'low') && !hasRangeLine(line) ? <Glyph status={v.state} hollow={v.unverified} /> : null}{state(v)}</span>
       </div>
     );
   };
@@ -69,6 +72,13 @@ export function LaptopValues(p: LaptopValuesProps) {
   ) : null;
   return (
     <div className="look-report">
+      {/* where the paper stands below the values: what its opening leaves in Activity, and the way to it, before the list */}
+      {p.inTrash ? null : (
+        <div className="look-report__first">
+          {p.online ? <p className="look-open-note" data-testid="report-open-note-narrow">{t('reports.report.openNoteWeb')}</p> : null}
+          <button type="button" className="look-button look-button--line" data-testid="report-paper-way" onClick={() => p.onPage(page, chosen && chosen.pageNo === page ? chosen.id : null)}><Icon name="file-text" small />{p.pages ? t('reports.page.title', { n: page, total: p.pages }) : t('reports.page.titleOnly', { n: page })}</button>
+        </div>
+      )}
       <div ref={root} className="look-report__values" onKeyDown={onKeyDown}>
         {/* for a screen reader and for the focus after a correction; the groups are the headings for the eye */}
         <h2 id="report-values-title" className="visually-hidden" tabIndex={-1} data-testid="report-values-title">{t('reports.values.title')}</h2>
@@ -76,14 +86,18 @@ export function LaptopValues(p: LaptopValuesProps) {
         {p.status === 'error' ? <LoadFailed testId="report-values-error" retryTestId="report-values-retry" onRetry={p.onRetry} /> : null}
         {p.status === 'ready' && all.length === 0 ? p.line : null}
         {ready ? (
+          <>
+          {/* the first heading stands before the list: a list of choices holds no button */}
+          <div className="look-heading"><span id={`report-group-${groups[0]!.key}`}>{groupLabel(t, groups[0]!.key)}</span>{bars ? <AboutBars /> : null}</div>
           <div role="listbox" aria-labelledby="report-values-title" data-testid="report-values">
-            {groups.map((g) => (
+            {groups.map((g, i) => (
               <div key={g.key} role="group" aria-labelledby={`report-group-${g.key}`} className="look-val-group">
-                <div id={`report-group-${g.key}`} className="look-heading">{groupLabel(t, g.key)}</div>
+                {i === 0 ? null : <div id={`report-group-${g.key}`} className="look-heading">{groupLabel(t, g.key)}</div>}
                 {g.values.map(row)}
               </div>
             ))}
           </div>
+          </>
         ) : null}
         {p.add}
       </div>

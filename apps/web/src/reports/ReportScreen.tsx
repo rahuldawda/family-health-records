@@ -15,6 +15,11 @@ import { PageEntries } from './PageEntries.tsx';
 import { Spoken } from '../Spoken.tsx';
 import './reports.css';
 
+// in the Standard look only what the page does not show by itself: the rows and the button say how many are in Trends and how many wait (clinical decision of 2 January 2027)
+const UNSEEN = ['noneReadPdf', 'notRead', 'notDrawn', 'noDate'] as const;
+// between the two sentences of one notice
+const SP = ' ';
+
 export interface ReportScreenProps {
   report: ReportScreenData;
   status?: 'idle' | 'loading' | 'error' | 'offline' | 'gone' | 'opening' | 'openStarted' | 'openError' | 'openLimit';
@@ -35,7 +40,7 @@ export interface ReportScreenProps {
 }
 
 /** What the app has of a report, in words: how many values were read, wait, are in Trends or cannot be shown. */
-function useValuesLine(): (r: ReportScreenData) => string {
+function useValuesLine(): (r: ReportScreenData, only?: readonly ValuesPartKey[]) => string {
   const { t } = useTranslation();
   const words: Record<ValuesPartKey, (count: number) => string> = {
     noneReadPdf: () => t('reports.report.valuesNonePdf'),
@@ -46,7 +51,7 @@ function useValuesLine(): (r: ReportScreenData) => string {
     notDrawn: (count) => t('reports.report.valuesNotDrawn', { count }),
     noDate: () => t('upload.values.noDate'),
   };
-  return (r) => valuesParts(r.values, { isPdf: !r.photo, dated: !!r.documentDate }).map((x) => words[x.key](x.n)).join(' ');
+  return (r, only) => valuesParts(r.values, { isPdf: !r.photo, dated: !!r.documentDate }).filter((x) => !only || only.includes(x.key)).map((x) => words[x.key](x.n)).join(' ');
 }
 
 /**
@@ -182,29 +187,31 @@ function LaptopReport(p: ReportScreenProps) {
   const askName = contactName(import.meta.env.VITE_PRIVACY_CONTACT_NAME);
   const opening = status === 'opening';
   const disabled = !online || opening;
-  const lineText = valuesLine(r);
+  const unseen = valuesLine(r, UNSEEN);
+  const lineText = unseen || valuesLine(r); // never nothing where a report has no value to list
   const actions = (
     <>
-      {p.onCheck && !r.inTrash ? <button type="button" className="look-button look-button--text" data-testid="report-check" onClick={p.onCheck}>{t('review.card.count', { count: r.values.waiting })}<Icon name="chevron-right" small /></button> : null}
+      {p.onCheck && !r.inTrash ? <button type="button" className="look-button look-button--text" data-testid="report-check" onClick={p.onCheck}>{t('review.card.count', { count: r.values.waiting })}<Icon name="chevron-right" small /></button>
+        // who may not check them, and a report in Trash: the same words without a way
+        : r.values.waiting > 0 ? <span className="look-top__note" data-testid="report-to-check">{t('review.card.count', { count: r.values.waiting })}</span> : null}
       {r.inTrash ? null : (
-        <button type="button" className="look-button look-button--text" data-testid="report-open" aria-disabled={disabled || undefined} aria-describedby={online ? 'report-open-copy' : 'report-open-copy report-open-offline'} onClick={() => { if (!disabled) p.onOpen(); }}>
+        <button type="button" className="look-button look-button--text" data-testid="report-open" aria-disabled={disabled || undefined} aria-describedby={online ? undefined : 'report-open-offline'} onClick={() => { if (!disabled) p.onOpen(); }}>
           <Icon name="download" />{opening ? <span data-testid="report-opening" role="status">{t('reports.report.gettingWeb')}</span> : t('look.report.download')}
         </button>
       )}
       <More testId="report-more">
         <p data-testid="report-added-by">{t('reports.addedBy.line', { who, person: r.personName, date: formatDate(r.addedOn) })}</p>
-        <p data-testid="report-values-line">{lineText}</p>
+        {unseen ? <p data-testid="report-values-line">{unseen}</p> : null}
         {r.handwritten ? <p data-testid="report-chip-handwritten">{t('reports.report.handwritten')}</p> : null}
         {r.removedPages > 0 ? <p data-testid="report-removed-pages">{t('reports.report.removed', { count: r.removedPages })}</p> : null}
         {r.labels.includes('not_optimised') ? <p data-testid="report-not-optimised-line">{t('reports.report.notOptimisedLine')}</p> : null}
-        {r.inTrash ? null : <><p id="report-open-copy" data-testid="report-open-copy">{t('reports.report.copyNote')}</p><p data-testid="report-open-note">{t('reports.report.openNoteWeb')}</p></>}
         {r.mayChange ? <p data-testid="report-remove-ask">{askName ? t('changes.reportRemoveAskNamed', { name: askName }) : t('changes.reportRemoveAsk')}</p> : null}
       </More>
     </>
   );
   const notice = r.inTrash ? <Notice testId="report-in-trash">{t('reports.report.inTrash', { count: r.inTrash.daysLeft })}</Notice>
     : !online ? <Notice kind="offline" id="report-open-offline" live="status" testId="report-open-offline">{t('family.needsConnection')}</Notice>
-    : status === 'openStarted' ? <Notice live="status" testId="report-open-started">{t('export.doneWhere')}</Notice>
+    : status === 'openStarted' ? <Notice live="status"><span data-testid="report-open-started">{t('export.doneWhere')}</span>{SP}<span data-testid="report-open-copy">{t('reports.report.copyNote')}</span></Notice>
       : online && status === 'openError' ? <Notice kind="failed" live="alert" testId="report-open-error">{t('reports.report.getFailedWeb')}</Notice>
         : online && status === 'openLimit' ? <Notice kind="failed" live="alert" testId="report-open-limit">{t('reports.report.openLimit')}</Notice> : null;
   const line = <p className="look-none" data-testid="report-values-none">{lineText}</p>;

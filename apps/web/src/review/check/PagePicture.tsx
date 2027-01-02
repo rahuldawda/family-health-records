@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { REVIEW_CONFIG, log, openingStep, padHighlight } from '@fhr/core';
+import { REVIEW_CONFIG, log, openingStep } from '@fhr/core';
 import { PageImage, type PageHighlight } from '../../pages/PageImage.tsx';
 import { Icon } from '../parts.tsx';
 import type { Pictures, WholePage } from '../pictures.ts';
@@ -31,7 +31,7 @@ export function PagePicture(p: {
   }, [pictures, documentId, pageNo, key]);
   const page = made?.key === key ? made.page : undefined;
   const total = page?.pageCount ?? p.pages;
-  const row = p.row ? padHighlight(p.row, 0.3, 0.005) : null;
+  const row = p.row ? p.row : null;
   const show = () => {
     const b = box.current; const mark = b?.querySelector<HTMLElement>('[data-testid="page-highlight"]');
     if (!b || !mark || !b.scrollTo) return;

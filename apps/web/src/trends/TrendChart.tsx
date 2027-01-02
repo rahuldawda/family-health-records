@@ -88,23 +88,23 @@ function Swatch({ index }: { index: number }) {
   );
 }
 
-function KeyRow({ n }: { n: number }) {
+/** What the marks mean. Standard explains only the ones that are in this chart; Calm has the whole list, as before. */
+function KeyRow({ n, marks }: { n: number; marks: readonly PlacedPoint[] | null }) {
   const { t } = useTranslation();
+  const has = (is: (q: PlacedPoint) => boolean) => marks === null || marks.some(is);
   const shape = (d: string, hollow = false) => <svg className="trend-key-icon" width={16} height={16} viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d={d} className={hollow ? 'trend-hollow' : 'trend-solid'} /></svg>;
   return (
     <ul className="trend-key" data-testid={`trend-key-${n}`} aria-label={t('trends.key.label')}>
-      <li>{shape('M8 2a6 6 0 1 0 0.01 0Z')}<span>{t('trends.key.circle')}</span></li>
-      <li>{shape('M8 2L14 14L2 14Z')}<span>{t('trends.key.triangleUp')}</span></li>
-      <li>{shape('M8 14L14 2L2 2Z')}<span>{t('trends.key.triangleDown')}</span></li>
-      <li>{shape('M8 1L15 8L8 15L1 8Z')}<span>{t('trends.key.diamond')}</span></li>
-      <li>{shape('M8 2a6 6 0 1 0 0.01 0Z', true)}<span>{t('trends.key.hollow')}</span></li>
-      <li><svg className="trend-key-icon trend-badge" width={16} height={16} viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d={LINK_OFF} /></svg><span>{t('trends.key.deleted')}</span></li>
+      {has((q) => q.kind === 'circle') ? <li>{shape('M8 2a6 6 0 1 0 0.01 0Z')}<span>{t('trends.key.circle')}</span></li> : null}
+      {has((q) => q.kind === 'triangle-up') ? <li>{shape('M8 2L14 14L2 14Z')}<span>{t('trends.key.triangleUp')}</span></li> : null}
+      {has((q) => q.kind === 'triangle-down') ? <li>{shape('M8 14L14 2L2 2Z')}<span>{t('trends.key.triangleDown')}</span></li> : null}
+      {has((q) => q.kind === 'diamond') ? <li>{shape('M8 1L15 8L8 15L1 8Z')}<span>{t('trends.key.diamond')}</span></li> : null}
+      {has((q) => q.hollow) ? <li>{shape('M8 2a6 6 0 1 0 0.01 0Z', true)}<span>{t('trends.key.hollow')}</span></li> : null}
+      {has((q) => q.badge) ? <li><svg className="trend-key-icon trend-badge" width={16} height={16} viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d={LINK_OFF} /></svg><span>{t('trends.key.deleted')}</span></li> : null}
     </ul>
   );
 }
 
-/** A line-end name that larger text makes wider than the plot would be cut at its left; the legend under the chart names the line, so it is left out. At the default size every name is drawn. */
-const endLabelFits = (name: string, textPx: number, basePx: number, plotWidth: number): boolean => textPx <= basePx || name.length * textPx * 0.6 + 20 <= plotWidth;
 
 /**
  * One chart of a trend (ADR-011 option A): the summary line, the chart as one SVG (real text, real focus, no canvas, no animation, no inline style) or its table alternative, the legend,
@@ -247,7 +247,7 @@ export function TrendChart(p: TrendChartProps) {
   return (
     <section className="trend-block">
       <span ref={remRef} className="trend-rem" aria-hidden="true" />
-      <p className="trend-summary" id={`trend-summary-${p.n}`} data-testid={`trend-summary-${p.n}`}><Spoken spoken={summarySpoken}>{wholeUnits(summary)}</Spoken></p>
+      <p className={calm ? 'trend-summary' : 'visually-hidden'} id={`trend-summary-${p.n}`} data-testid={`trend-summary-${p.n}`}><Spoken spoken={summarySpoken}>{wholeUnits(summary)}</Spoken></p>
       {newestLines.map((l) => (
         <p key={l.key} className="trend-note" data-testid={`trend-newest-${p.n}-${l.key}`}><SummaryIcon name="info" id={`trend-newest-${p.n}-${l.key}-icon-info`} /><span><Spoken spoken={l.spoken}>{wholeUnits(l.visible)}</Spoken></span></p>
       ))}
@@ -365,12 +365,6 @@ export function TrendChart(p: TrendChartProps) {
                             );
                           })}
                           {order.filter((q) => q.kind === 'diamond' && !unreadPoint(q.id)).map((q) => <text key={q.id} className="trend-text trend-norange" data-testid={`trend-norange-${q.id}`} x={q.x} y={q.y - sizes.marker - 8} textAnchor="middle" fontSize={textPx}>{words.noRange}</text>)}
-                          {/* one line needs no name on it: its name is over the chart */ layout.endLabels.filter((l) => p.series.length > 1 && endLabelFits(p.names[l.markerCode] ?? l.markerCode, textPx, sizes.text, available)).map((l) => (
-                            <g key={l.markerCode} className={`trend-s${sIndex(l.seriesIndex)}`}>
-                              <rect className="trend-swatch" x={l.x + 8} y={l.y - 5} width={10} height={10} />
-                              <text className="trend-text" data-testid={`trend-endlabel-${p.n}-${l.markerCode}`} x={l.x + 4} y={l.y} textAnchor="end" dominantBaseline="middle" fontSize={textPx}>{p.names[l.markerCode] ?? l.markerCode}</text>
-                            </g>
-                          ))}
                         </g>
                       </svg>
                     </div>
@@ -405,7 +399,7 @@ export function TrendChart(p: TrendChartProps) {
           </div>
           )}
           {p.panel}
-          <KeyRow n={p.n} />
+          <KeyRow n={p.n} marks={calm ? null : layout.points} />
         </div>
         )}
       </div>

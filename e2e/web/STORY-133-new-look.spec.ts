@@ -110,7 +110,7 @@ test('STORY-133 AC14 a report on a laptop: its name, whose it is and when in the
   for (const id of ['report-added-by', 'report-values-line']) await expect(T(page, id)).toBeHidden();
   await T(page, 'report-more').click();
   await expect(T(page, 'report-added-by')).toBeVisible();
-  await expect(T(page, 'report-values-line')).toBeVisible();
+  await expect(T(page, 'report-values-line')).toHaveCount(0); // every value of this report is in Trends and on the page, so nothing is left to say
   await expect(T(page, 'report-chip-handwritten')).toContainText('Handwritten');
   await expect(T(page, 'report-removed-pages')).toContainText('2 blank pages removed');
   await expect(T(page, 'report-not-optimised-line')).toBeVisible();
@@ -175,7 +175,8 @@ test('STORY-133 AC31 the date of a value leads to the page of its report with th
   await T(page, 'report-page-back').click(); await expect(T(page, 'see-on-report')).toHaveCount(0); await expect(see).toBeFocused();
   await page.setViewportSize(PHONE);
   await rows(page).first().click();
-  const newest = T(page, 'trend-latest-see'); await expect(newest).toHaveCSS('text-decoration-line', 'underline');
+  const newest = T(page, 'trend-latest-see'); await expect(newest).toHaveCSS('text-decoration-line', 'none'); await expect(newest.locator('svg')).toBeVisible();
+  await newest.hover(); await expect(newest).toHaveCSS('text-decoration-line', 'underline');
   await newest.click();
   await expect(T(page, 'see-on-report')).toBeVisible();
   await expectNoAxeViolations(page, 'the page over a test on a phone');
@@ -297,3 +298,119 @@ test('STORY-133 AC8 Calm keeps its layout: no list, no bar with Add, the cards a
   for (const id of ['calm-tab-home', 'calm-tab-reports', 'calm-tab-trends']) await expect(T(page, id)).toBeVisible();
   expect(await page.evaluate(() => [document.documentElement.hasAttribute('data-compact'), document.documentElement.hasAttribute('data-phone')])).toEqual([false, false]);
 });
+
+test('STORY-133 AC25 a large number on a phone keeps its bar and its range at 320, 360 and 390 px, at least 8 px from the number, and stands whole on one line in Trends', async ({ page }) => {
+  const big = async (code: string, value: number, text: string, lo: number, hi: number) => db().exec(`update public.lab_values set value_original = '${value}', value_normalised = ${value}, unit_original = unit_normalised, ref_range_text = '${text}', ref_low = ${lo}, ref_high = ${hi}, flag = null where profile_id = '${w.main}' and marker_code = '${code}'`);
+  await big('CHOL_TOTAL', 1245000, '150000 - 410000', 150000, 410000); await big('LDL_C', 28400, '4000 - 11000', 4000, 11000);
+  await open(page, PHONE);
+  for (const width of [320, 360, 390]) {
+    await page.setViewportSize({ width, height: 844 }); await page.goto('/');
+    for (const [code, number, low] of [['CHOL_TOTAL', '12,45,000', '1,50,000'], ['LDL_C', '28,400', '4,000']] as const) {
+      const row = T(page, `summary-card-${code}`); const value = T(page, `summary-value-${code}`); const bar = row.locator('.range-line svg');
+      await expect(value).toHaveText(number); await expect(bar, `${code} at ${width} has its bar`).toBeVisible(); await expect(row.locator('.look-result__bar')).toContainText(low);
+      const [b, v, r] = [(await bar.boundingBox())!, (await value.boundingBox())!, (await row.boundingBox())!];
+      expect(b.width, `${code} at ${width}: wide enough`).toBeGreaterThanOrEqual(125);
+      expect(b.x + b.width <= v.x - 8 || b.y >= v.y + v.height, `${code} at ${width}: the number does not touch the bar`).toBe(true);
+      expect(b.x + b.width).toBeLessThanOrEqual(r.x + r.width + 1);
+    }
+    await expectNoHorizontalOverflow(page, `Home with large numbers at ${width}`);
+    await page.goto('/trends'); const inList = T(page, 'trends-row-latest-CHOL_TOTAL'); await expect(inList).toHaveText('12,45,000');
+    expect((await inList.boundingBox())!.height, `one line at ${width}`).toBeLessThan(30);
+    const spark = (await T(page, 'trends-row-CHOL_TOTAL').locator('.look-chart').boundingBox())!; expect(spark.x + spark.width).toBeLessThanOrEqual((await inList.boundingBox())!.x + 1);
+    await expectNoHorizontalOverflow(page, `Trends with large numbers at ${width}`);
+  }
+});
+
+test('STORY-133 AC16 "Find a test" is at the end of the top line on a laptop and over the first group on a phone; it finds by another name and with a letter wrong, and says when there is nothing', async ({ page }) => {
+  await open(page, LAPTOP);
+  for (const size of [LAPTOP, PHONE, { width: 320, height: 640 }]) {
+    await page.setViewportSize(size); await page.goto('/trends');
+    const all = page.locator('[data-testid^="trends-row-"].look-cell'); await expect(all.first()).toBeVisible(); const n = await all.count();
+    const find = page.getByLabel('Find a test'); const box = (await find.boundingBox())!; const first = (await page.locator('.look-trends__name').first().boundingBox())!;
+    expect(box.y + box.height, `${size.width}: over the first group`).toBeLessThanOrEqual(first.y);
+    if (size === LAPTOP) { expect(Math.round(box.width)).toBe(240); expect(box.y).toBeLessThan((await T(page, 'trends-title').boundingBox())!.y + 40); } else await expect(page.getByText('Find a test', { exact: true })).toBeVisible();
+    await find.fill('cholestrol'); await expect(T(page, 'trends-row-CHOL_TOTAL')).toBeVisible(); expect(await all.count()).toBeLessThan(n);
+    await find.fill('zzzz'); await expect(T(page, 'trends-no-match')).toBeVisible(); await expect(all).toHaveCount(0);
+    await find.fill(''); await expect(all).toHaveCount(n);
+    await expectNoAxeViolations(page, `Trends with its search at ${size.width}`); await expectNoHorizontalOverflow(page, `Trends with its search at ${size.width}`);
+  }
+});
+
+test('STORY-133 AC16 several tests in one chart: a group with an arrow opens it, no name lies on a line, its marks are explained only where they are in it, and no line has the colour of High', async ({ page }) => {
+  await open(page, LAPTOP); await page.goto('/trends');
+  const way = T(page, 'trends-preset-cholesterol'); await expect(way.locator('svg')).toBeVisible();
+  await expect(page.locator('.look-trends__name').filter({ hasNot: page.locator('button') }).locator('svg')).toHaveCount(0);
+  await way.click(); await expect(T(page, 'trend-chart-1')).toBeVisible();
+  await expect(page.locator('[data-testid^="trend-endlabel-"]')).toHaveCount(0);
+  const kinds = await page.locator('[data-testid^="trend-shape-"]').allTextContents(); const key = (await T(page, 'trend-key-1').textContent())!;
+  for (const [mark, word] of [['circle', 'Circle'], ['triangle-up', 'Triangle up'], ['triangle-down', 'Triangle down'], ['diamond', 'Diamond'], ['hollow', 'Hollow'], ['badge', 'Broken link']] as const) expect(key.includes(word), word).toBe(kinds.some((k) => k.split(' ').includes(mark)));
+  for (const scheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme: scheme });
+    const c = await page.evaluate(() => { const s = getComputedStyle(document.documentElement); const rgb = (n: string) => { const h = s.getPropertyValue(n).trim().replace('#', ''); return [0, 2, 4].map((i) => Number.parseInt(h.slice(i, i + 2), 16)); }; return { high: rgb('--color-high'), error: rgb('--color-error'), two: rgb('--color-chart-series2') }; });
+    for (const other of [c.high, c.error]) expect(Math.hypot(...c.two.map((x, i) => x - other[i]!)), scheme).toBeGreaterThan(100);
+  }
+});
+
+test('STORY-133 AC14 AC15 a report says over its page that the family sees the opening, before and after a download, and what a bar is behind one "?"; who may not check reads how many wait', async ({ page }) => {
+  const doc = docOf(await seedReviewWorld(db()), 'A');
+  await page.setViewportSize(LAPTOP); await signInAs(page, 'owner');
+  for (const size of [LAPTOP, { width: 1024, height: 768 }, PHONE, { width: 320, height: 640 }]) {
+    await page.setViewportSize(size); await page.goto(`/reports/${doc}`); await expect(T(page, 'report-values')).toBeVisible({ timeout: 30_000 });
+    const note = page.getByText('Your family sees in Activity that you opened it.').filter({ visible: true }); await expect(note).toHaveCount(1);
+    if (size.width <= 1024 && size !== PHONE && size.width > 600) await expect(T(page, 'report-paper-way')).toHaveText(/^Page 1( of \d+)?$/);
+    const bars = await page.locator('[data-testid="report-values"] .range-line svg').count(); await expect(T(page, 'about-bars')).toHaveCount(bars > 0 ? 1 : 0);
+    await T(page, 'report-open').click(); await expect(T(page, 'report-open-started')).toBeVisible({ timeout: 30_000 }); await expect(T(page, 'report-open-copy')).toBeVisible();
+    await expect(note).toHaveCount(1);
+    await expectNoAxeViolations(page, `a report at ${size.width}`); await expectNoHorizontalOverflow(page, `a report at ${size.width}`);
+  }
+});
+
+test('STORY-133 AC17 the page of a test: every converted result says what its report printed, the lab stands under the date, "Correct" is one press after the date, and the person can be changed there, on a laptop and on a phone', async ({ page }) => {
+  const ids = (await db().rows(`select id, document_id from public.lab_values where profile_id = '${w.main}' and marker_code = 'CHOL_TOTAL' and verification_status = 'confirmed' order by taken_on desc`)).map((r) => [r[0]!, r[1]!] as const);
+  expect(ids.length).toBeGreaterThan(1); const older = ids[1]![0];
+  await db().exec(`update public.lab_values set value_original = '5.8', unit_original = 'mmol/L', ref_range_text = '< 5.2' where profile_id = '${w.main}' and marker_code = 'CHOL_TOTAL'; update public.documents set lab_or_hospital = 'Example Diagnostics Lab' where profile_id = '${w.main}';`);
+  await open(page, LAPTOP);
+  for (const size of [LAPTOP, PHONE, { width: 320, height: 640 }]) {
+    await page.setViewportSize(size); await page.goto('/trends'); await T(page, 'trends-row-CHOL_TOTAL').click();
+    const list = T(page, 'trend-results').locator('li'); await expect(list.first()).toBeVisible();
+    for (const [id] of ids) { await expect(T(page, `trend-row-reported-${id}`)).toHaveText(/^Reported as 5\.8 mmol\/L$/); await expect(T(page, `trend-row-lab-${id}`)).toHaveText('Example Diagnostics Lab'); }
+    const heights = await list.evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().height))); expect(Math.max(...heights) - Math.min(...heights), `one height of row at ${size.width}`).toBeLessThanOrEqual(1);
+    await expectNoHorizontalOverflow(page, `a test at ${size.width}`); await expectNoAxeViolations(page, `a test with its labs at ${size.width}`);
+    // one press on the date, one on "Correct": over the test on a phone, over the paper of the report on a laptop
+    await T(page, `trend-row-see-${older}`).click();
+    await T(page, size === LAPTOP ? `report-value-change-${older}` : 'report-page-correct').click();
+    await expect(T(page, 'see-on-report')).toHaveCount(0);
+    await expect(page.locator('.value-sheet')).toBeVisible(); await page.keyboard.press('Escape'); await expect(page.locator('.value-sheet')).toHaveCount(0);
+    if (size !== LAPTOP) { await expect(T(page, `trend-row-see-${older}`)).toBeFocused(); await expect(T(page, 'trend-title')).toBeVisible(); }
+  }
+  // another person is chosen on the page itself: nothing of the first one is left
+  for (const size of [LAPTOP, PHONE]) {
+    await page.setViewportSize(size); await page.goto('/trends'); await T(page, 'whose-button').click(); await page.locator('[data-whose-row]').first().click();
+    await T(page, 'trends-row-CHOL_TOTAL').click(); const was = (await T(page, 'trend-person').textContent())!;
+    await T(page, 'whose-button').click(); await page.locator('[data-whose-row]:not([aria-current="true"])').first().click();
+    await expect(T(page, `trend-result-${ids[0]![0]}`)).toHaveCount(0); await expect(T(page, 'whose-button')).not.toContainText(was);
+  }
+});
+
+test('STORY-133 AC17 a person who may not correct has no "Correct" on the page that lies over a test', async ({ page }) => {
+  await open(page, PHONE, 'standard', 'viewer');
+  await page.goto('/trends'); await T(page, 'whose-button').click(); await page.locator('[data-whose-row]', { hasText: w.fam.owner.name }).first().click();
+  await page.locator('.look-cell').first().click(); await T(page, 'trend-latest-see').click();
+  await expect(T(page, 'report-page-title')).toBeVisible(); await expect(T(page, 'report-page-report')).toBeVisible({ timeout: 30_000 });
+  await expect(T(page, 'report-page-correct')).toHaveCount(0);
+});
+
+for (const who of ['owner', 'viewer'] as const) {
+  test(`STORY-133 AC23with no report at all Home, Reports and Trends say so, on a laptop and on a phone: ${who === 'owner' ? 'one "Add a report" stands under the words' : 'a viewer has no button'}`, async ({ page }) => {
+    await db().exec(`delete from public.lab_values; delete from public.documents;`);
+    await open(page, LAPTOP, 'standard', who);
+    for (const size of [LAPTOP, PHONE]) for (const path of ['/', '/reports', '/trends']) {
+      await page.setViewportSize(size); await page.goto(path);
+      const said = T(page, path === '/' ? 'summary-empty' : path === '/reports' ? 'reports-empty' : 'trends-empty'); await expect(said, `${path} ${size.width}`).toBeVisible();
+      const add = page.locator('#root').getByRole('button', { name: 'Add a report' }).filter({ visible: true }); await expect(add, `${path} ${size.width}`).toHaveCount(who === 'owner' ? 1 : 0);
+      if (who === 'owner') expect((await add.boundingBox())!.y, 'under the words').toBeGreaterThan((await said.boundingBox())!.y);
+      await expectNoHorizontalOverflow(page, `${path} with nothing at ${size.width}`); await expectNoAxeViolations(page, `${path} with nothing at ${size.width}`);
+      await page.screenshot({ path: test.info().outputPath(`empty-${who}-${path.slice(1) || 'home'}-${size.width}.png`) });
+    }
+  });
+}

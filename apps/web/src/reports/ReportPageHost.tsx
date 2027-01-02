@@ -22,6 +22,7 @@ export interface ReportPageHostProps {
   onBack: () => void;
   /** Over a chart: its own visit. */
   overlay?: boolean;
+  correct?: { label: string; onPress: () => void } | undefined;
 }
 
 /** Reads the report, the value's row and the page for DF-4. The signed link never leaves the picture code; the page is a `data:image/` string in memory. */
@@ -88,6 +89,7 @@ export function ReportPageHost(p: ReportPageHostProps) {
   return (
     <ReportPage
       pageNo={pageNo} pageCount={drawn.pageCount ?? data?.pages ?? null} report={report}
+      correct={p.correct && value ? { ...p.correct, off: !p.online } : undefined}
       row={value && value.pageNo !== null ? { name: value.name, pageNo: value.pageNo, box: value.box, ...(value.typed ? { typed: true } : {}) } : null}
       state={state} zoom={zoom} look={p.look} onBack={p.onBack}
       onZoom={(by) => setZoom((z) => stepZoom(z, by))} onPage={setPageNo} onRetry={() => setAttempt((a) => a + 1)}

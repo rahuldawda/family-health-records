@@ -6,6 +6,9 @@ import { PersonBar, PersonLoadState } from '../person/PersonBar.tsx';
 import { usePersonChoice } from '../person/usePersonChoice.ts';
 import { PageTitle } from '../Heading.tsx';
 import { PageTop } from '../look/PageTop.tsx';
+import { useSteady } from '../home/steady.ts';
+import { LoadingRows } from '../look/LoadingRows.tsx';
+import { Nothing } from '../look/Nothing.tsx';
 import { useFamilyRole } from '../useFamilyRole.ts';
 import { pendingFocusIs, restoreFocus } from './focus.ts';
 import { useMinWidth, useReportsList } from './hooks.ts';
@@ -21,6 +24,8 @@ export interface ReportsContentProps {
   choice: PersonChoiceController;
   /** The way into "Add a report" from the host (the Reports tab shows it for roles that may add; not for a Viewer). */
   addReport?: ReactNode;
+  /** The same entry for a list with nothing in it, where it stands under the words and not in the top line (STORY-133 AC23). `onEmpty` tells whether that is so. */
+  emptyEntry?: ReactNode; onEmpty?: (empty: boolean) => void;
   role: RoleWord | 'loading' | null;
   /** Standard draws the title here; Calm's tab draws its own. */
   title?: ReactNode;
@@ -105,13 +110,17 @@ export function ReportsContent(p: ReportsContentProps) {
     </div>
   ) : null;
 
+  const emptyWords = everyone || !own || own.isYou ? t('reports.empty') : t('reports.emptyFor', { name: own.name });
+  const nothing = pc.status === 'ready' && st.status === 'empty';
+  const { onEmpty } = p;
+  useEffect(() => { onEmpty?.(nothing); }, [onEmpty, nothing]);
   let body: ReactNode;
   if (pc.status === 'error') body = <PersonLoadState choice={p.choice} online={p.online} />;
-  else if (pc.status === 'loading' || st.status === 'loading') body = <p role="status" data-testid="reports-loading">{t('reports.loading')}</p>;
+  else if (pc.status === 'loading' || st.status === 'loading') body = <><p role="status" data-testid="reports-loading">{t('reports.loading')}</p>{p.look === 'standard' ? <LoadingRows list /> : null}</>;
   else if (st.status === 'empty') {
     body = (
       <>
-        {missing ?? <p data-testid="reports-empty">{everyone || !own || own.isYou ? t('reports.empty') : t('reports.emptyFor', { name: own.name })}</p>}
+        {missing ?? (p.look === 'standard' ? <Nothing words={emptyWords} testId="reports-empty" entry={p.emptyEntry} canAdd={p.role !== 'viewer' && p.role !== 'loading' && p.role !== null} addId="reports-empty-add" /> : <p data-testid="reports-empty">{emptyWords}</p>)}
         {p.role === 'viewer' ? <p className="note" data-testid="reports-empty-viewer">{t('reports.emptyViewer')}</p> : null}
       </>
     );
@@ -130,7 +139,7 @@ export function ReportsContent(p: ReportsContentProps) {
     const current = st.groups[0]?.year ?? null;
     body = (
       <>
-        {st.years.length >= 2 && !wide ? <button type="button" className="btn btn-outlined reports-go-year" data-testid="reports-go-year" aria-haspopup="dialog" onClick={() => setSheet(true)}>{t('reports.goToYear')}</button> : null}
+        {st.years.length >= 2 && !wide ? <button type="button" className={`btn ${p.look === 'standard' ? 'btn-text' : 'btn-outlined'} reports-go-year`} data-testid="reports-go-year" aria-haspopup="dialog" onClick={() => setSheet(true)}>{t('reports.goToYear')}</button> : null}
         {st.years.length >= 2 && wide ? (
           <nav aria-label={t('reports.goToYear')} data-testid="reports-years" className="reports-years">
             {st.years.map((y) => <a key={y} href={`#reports-year-${y}`} className="reports-year-link" data-testid={`reports-years-option-${y}`} onClick={(e) => { e.preventDefault(); void list.goToYear(y); }}>{yearWord(y, undated)}</a>)}
@@ -187,18 +196,20 @@ export function ReportsContent(p: ReportsContentProps) {
 }
 
 /** The Standard Reports tab (DF-1): the person button above the page, the title, the list. */
-export function ReportsTab(p: Omit<ReportsContentProps, 'look' | 'title' | 'role'> & { /** On a laptop (STORY-133): one top line, then the list on the page itself. */ laptop?: boolean }) {
+export function ReportsTab(p: Omit<ReportsContentProps, 'look' | 'title' | 'role' | 'emptyEntry' | 'onEmpty'> & { /** On a laptop (STORY-133): one top line, then the list on the page itself. */ laptop?: boolean }) {
   const { t } = useTranslation();
   const role = useFamilyRole(p.api, p.token, true);
   const pc = usePersonChoice(p.choice);
   const title = t('reports.title');
+  const [empty, setEmpty] = useState(false);
+  const none = useSteady(empty && !!p.addReport, () => true); // the button changes its place only while nothing is pressed (NAVIGATION rule 11)
   if (p.laptop) {
     return (
       <>
-        <PageTop heading={<PageTitle testId="reports-title" className="look-top__title look-top__title--large">{title}</PageTitle>} actions={p.addReport}><PersonBar choice={p.choice} tab="reports" everyone online={p.online} part="button" place="beside" /></PageTop>
+        <PageTop heading={<PageTitle testId="reports-title" className="look-top__title look-top__title--large">{title}</PageTitle>} actions={none ? undefined : p.addReport}><PersonBar choice={p.choice} tab="reports" everyone online={p.online} part="button" place="beside" /></PageTop>
         <main className="look-page look-reports" data-loaded-people={pc.status === 'ready' ? 'true' : undefined}>
           <PersonBar choice={p.choice} tab="reports" online={p.online} part="notices" />
-          <ReportsContent {...p} addReport={undefined} role={role} look="standard" />
+          <ReportsContent {...p} addReport={undefined} emptyEntry={none ? p.addReport : undefined} onEmpty={setEmpty} role={role} look="standard" />
         </main>
       </>
     );

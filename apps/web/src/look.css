@@ -3,7 +3,6 @@
 :root {
   /* a shade of the scrim, so that it follows light and dark */
   --shadow-float: 0 0 0 1px var(--color-line), 0 12px 32px -8px color-mix(in srgb, var(--color-scrim) 60%, transparent);
-  --shadow-lift: 0 1px 2px color-mix(in srgb, var(--color-scrim) 25%, transparent), 0 24px 48px -16px color-mix(in srgb, var(--color-scrim) 88%, transparent);
 }
 .look-icon { display: block; flex: none; }
 /* figures of one width everywhere, so numbers stand below each other */
@@ -18,6 +17,10 @@ html:not([data-ui-mode='calm']) { font-variant-numeric: tabular-nums lining-nums
 .look-heading { display: flex; align-items: center; gap: var(--space-1); min-height: 1.5rem; margin: 0 0 var(--space-2); font-size: var(--look-strong-size); line-height: var(--look-strong-line); font-weight: var(--look-strong-weight); }
 .look-link { color: var(--color-ink2); text-decoration: underline; text-decoration-color: var(--color-edge); text-underline-offset: 3px; text-decoration-thickness: 1px; }
 .look-link:hover { text-decoration-color: currentColor; }
+/* A date that opens a paper (components.md section 13): a small arrow right after it; the line comes on hover and on the keyboard's focus */
+.look-date-link { color: var(--color-ink2); display: inline-flex; align-items: center; gap: 2px; width: max-content; max-width: 100%; text-decoration: none; }
+.look-date-link > .look-icon { margin-inline-end: -4px; }
+.look-date-link:is(:hover, :focus-visible) { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
 .look-status--high { color: var(--color-high); }
 .look-status--low { color: var(--color-low); }
 .look-glyph { flex: none; overflow: visible; fill: currentColor; }
@@ -140,6 +143,8 @@ a.look-panel__name:hover { text-decoration: underline; text-underline-offset: 3p
 .look-top__note, .look-date { flex: 1 1 9rem; max-width: max-content; white-space: normal; }
 .look-top__title { max-width: 100%; }
 @media (max-width: 74.99rem) { .look-top, .look-page { padding-inline-end: var(--space-6); } }
+/* a long name takes two lines of the title; the buttons stay beside it */
+@media (min-width: 60.01rem) { .look-top--home { flex-wrap: nowrap; } .look-top--home > :not(.look-top__title, .look-top__note, .look-date, .look-top__space) { flex: none; } }
 /* the line with the name is full: what can be done stands under it */
 @media (max-width: 60rem) { .look-top--home .look-top__space { flex-basis: 100%; } .look-top--home .look-top__space + :is(.look-button--text, [data-testid='review-card']) { margin-inline-start: calc(-1 * var(--space-3)); } }
 @media (max-width: 47.99rem) { .look-top { padding: var(--space-2) var(--space-5) 0; } .look-page { padding-inline: var(--space-5); } .look-top > .look-button--text:last-child { margin-inline-end: calc(-1 * var(--space-3)); } }
@@ -148,6 +153,10 @@ a.look-panel__name:hover { text-decoration: underline; text-underline-offset: 3p
 @container (max-width: 67.49rem) {
   .look-split { grid-template-columns: minmax(0, 1fr) 21.25rem; column-gap: var(--space-5); }
   .look-panel { padding: 20px; }
+  .look-out { grid-template-columns: minmax(0, 1fr) auto 3.5rem 9.375rem 5.5rem 3.5rem; }
+  .look-columns { column-gap: var(--space-5); }
+}
+@container (max-width: 61.99rem) {
   .look-out { grid-template-columns: minmax(0, 1fr) auto 3.5rem 9.375rem 3.5rem; grid-template-rows: auto auto; row-gap: 2px; min-height: 3.25rem; align-content: center; }
   .look-out > * { grid-row: 1 / 3; }
   .look-out > .look-out__bar { grid-column: 4; grid-row: 1; }
@@ -172,8 +181,7 @@ a.look-panel__name:hover { text-decoration: underline; text-underline-offset: 3p
 .look-top__title--plain { font: 500 var(--look-text-size)/var(--look-text-line) var(--look-text-family); }
 .look-top__note { color: var(--color-ink2); margin-inline-start: var(--space-2); }
 .look-state { display: flex; align-items: center; gap: var(--space-2); margin: 0; font-weight: 500; }
-.look-state--error .look-icon { color: var(--color-error); }
-.look-notice { box-sizing: border-box; display: flex; align-items: center; gap: var(--space-3); min-height: 48px; margin: 0 0 var(--space-4); padding: var(--space-3) var(--space-4); border-radius: var(--radius-control); background: var(--color-surface-container); }
+
 .look-center { display: grid; justify-items: start; gap: var(--space-4); max-width: 30rem; margin-block-start: 6rem; }
 .look-empty { margin: 0; font: var(--look-title-weight) var(--look-title-size)/var(--look-title-line) var(--look-title-family); }
 .look-dock { position: sticky; z-index: 4; inset-block-end: 0; margin-block-start: var(--space-4); padding-block: var(--space-3); background: var(--color-ground); }
@@ -187,15 +195,14 @@ a.look-panel__name:hover { text-decoration: underline; text-underline-offset: 3p
 /* The engraved lines */
 .look-engraved { position: absolute; inset: 0; display: block; overflow: hidden; border-radius: inherit; pointer-events: none; fill: none; stroke-width: 0.7; }
 .look-engraved__dark { stroke: var(--color-card-dark); }
-.look-engraved__lit { stop-color: var(--color-card-lit); }
-.look-engraved__print { stop-color: var(--color-card-print); }
+.look-engraved__print { stroke: var(--color-card-print); }
 
 /* The emergency card (components.md section 6): one flat colour, a light line on top, a dark side below */
 .ec-page { padding-block-start: var(--space-7); container-type: inline-size; }
 :where(.ec-layout) :is(p, ul) { margin: 0; padding: 0; list-style: none; }
 .ec-layout { display: grid; grid-template-columns: minmax(0, 50rem) minmax(0, 1fr); gap: var(--space-8); align-items: start; margin-block-end: var(--space-6); }
 .ec-room { min-width: 0; }
-.ec-object { box-sizing: border-box; position: relative; border-radius: var(--radius-surface); background: var(--color-card); color: var(--color-card-ink); box-shadow: inset 0 1px 0 var(--color-card-edge), inset 1px 0 0 var(--color-card-print), inset 0 -1px 0 var(--color-card-dark), 0 3px 0 var(--color-card-side), var(--shadow-lift); }
+.ec-object { box-sizing: border-box; position: relative; border-radius: var(--radius-surface); background: var(--color-card); color: var(--color-card-ink); box-shadow: inset 0 1px 0 var(--color-card-edge), inset 1px 0 0 var(--color-card-print), inset 0 -1px 0 var(--color-card-dark), 0 3px 0 var(--color-card-side); }
 .ec-object :focus-visible { outline-color: var(--color-card-ink); }
 .ec-k { margin: 0; color: var(--color-ink3); font-size: var(--look-quiet-size); line-height: var(--look-quiet-line); font-weight: 400; }
 .ec-object .ec-k { color: var(--color-card-ink2); }
@@ -206,7 +213,7 @@ a.look-panel__name:hover { text-decoration: underline; text-underline-offset: 3p
 .ec-tel a:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
 .ec-blood { display: flex; align-items: center; justify-content: center; gap: 0.05em; font-family: var(--font-display); font-size: var(--look-blood-size); line-height: 1; }
 .ec-blood--ab { font-size: var(--look-blood-ab-size); }
-.ec-sign { flex: none; width: 0.52em; height: 0.52em; margin-block-start: -0.22em; fill: none; stroke: currentColor; stroke-width: 12; }
+.ec-sign { flex: none; width: 0.52em; height: 0.52em; margin-block-start: -0.22em; fill: none; stroke: currentColor; stroke-width: 19; }
 .ec-object--wide { width: 800px; height: 504px; }
 .ec-object--tall { width: 100%; height: 577px; }
 :is(.ec-object--wide, .ec-object--tall) .ec-who { position: absolute; inset: 32px 36px auto; display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-3); }
@@ -244,6 +251,10 @@ a.look-panel__name:hover { text-decoration: underline; text-underline-offset: 3p
 }
 .ec-page--phone { padding-block-start: var(--space-2); }
 .ec-page--phone .ec-object--long { padding: var(--space-5); }
+/* a long name: the seal goes below it, never over the edge of the card */
+.ec-page--phone .ec-head { flex-wrap: wrap; }
+.ec-page--phone .ec-head .ec-who { flex: 1 1 0; min-width: min-content; }
+.ec-page--phone .ec-seal { margin: -4px 0 -8px; }
 
 
 /* Before signing in (components.md section 9): no theme but the card's own colour; the main button is ink */
@@ -268,7 +279,7 @@ a.look-panel__name:hover { text-decoration: underline; text-underline-offset: 3p
 .look-outside__main > div { max-width: 100%; }
 .look-outside__main p { margin: 0; }
 .look-blank .look-engraved { width: 100%; height: 100%; }
-.look-blank { position: relative; flex: none; width: 320px; max-width: 100%; height: 202px; margin-block-end: var(--space-8); border-radius: var(--radius-surface); background: var(--color-card); box-shadow: inset 0 1px 0 var(--color-card-edge), inset 1px 0 0 var(--color-card-print), inset 0 -1px 0 var(--color-card-dark), 0 3px 0 var(--color-card-side), var(--shadow-lift); }
+.look-blank { position: relative; flex: none; width: 320px; max-width: 100%; height: 202px; margin-block-end: var(--space-8); border-radius: var(--radius-surface); background: var(--color-card); box-shadow: inset 0 1px 0 var(--color-card-edge), inset 1px 0 0 var(--color-card-print), inset 0 -1px 0 var(--color-card-dark), 0 3px 0 var(--color-card-side); }
 /* the line steps down in a narrow window, so that no word is split; a long family name may break */
 .look-line { max-width: min(52rem, 100%); margin: 0; font: var(--look-sign-in-weight) min(var(--look-sign-in-size), 11vw)/1.06 var(--look-sign-in-family); letter-spacing: -0.02em; text-wrap: balance; overflow-wrap: break-word; }
 .look-line:focus { outline: none; }
@@ -279,11 +290,16 @@ a.look-panel__name:hover { text-decoration: underline; text-underline-offset: 3p
 .look-acts { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-4); margin-block-start: 40px; }
 .look-acts .look-button { white-space: normal; }
 .look-fine { display: grid; gap: var(--space-1); margin-block-start: var(--space-5); color: var(--color-ink2); font-size: var(--look-quiet-size); line-height: var(--look-quiet-line); max-width: 38rem; }
-.look-outside .look-notice { margin-block: var(--space-5) 0; text-align: start; }
+.look-outside .notice.notice { margin-block: var(--space-5) 0; text-align: start; }
 .look-outside__form { box-sizing: border-box; width: 100%; max-width: 30rem; margin-block-start: var(--space-5); text-align: start; }
 .look-outside__form .block, .look-outside__main--read .block { margin: 0; background: var(--color-surface-container); }
 .look-outside__main--read { align-items: flex-start; justify-content: flex-start; gap: var(--space-4); width: 100%; max-width: 38rem; margin-inline: auto; padding-block-start: var(--space-9); text-align: start; }
 .look-outside__main--read .block { width: 100%; box-sizing: border-box; }
+/* a low laptop window: both lines under the button stay in view */
+@media (min-width: 48rem) and (max-height: 47.99rem) {
+  .look-blank { width: 220px; height: 139px; margin-block-end: var(--space-6); }
+  .look-line:not(.look-line--small) { font-size: var(--look-hero-size); line-height: 1.07; } /* 56 on 60 */
+}
 @media (max-width: 47.99rem) {
   .look-outside { padding: var(--space-3) var(--space-5) var(--space-5); }
   .look-blank { width: 220px; height: 139px; margin-block-end: 40px; }
@@ -332,7 +348,17 @@ a.look-panel__name:hover { text-decoration: underline; text-underline-offset: 3p
   .look-val > .look-out__range { grid-column: 4; grid-row: 2; padding: 0; text-align: center; color: var(--color-ink3); }
   .look-val > .look-val__state { grid-column: 5; }
 }
-@media (max-width: 64rem) { .look-report { grid-template-columns: minmax(0, 1fr); row-gap: var(--space-6); } .look-report__paper { position: static; } }
+/* what the opening of the file leaves in Activity: one quiet line over the page */
+.look-open-note { margin: 0 0 var(--space-2); color: var(--color-ink3); font-size: var(--look-quiet-size); line-height: var(--look-quiet-line); }
+.look-report__first { display: none; }
+/* the paper below the values: the line and the way to the page stand first */
+@media (max-width: 64rem) {
+  .look-report { grid-template-columns: minmax(0, 1fr); row-gap: var(--space-6); }
+  .look-report__paper { position: static; }
+  .look-report__first { display: grid; justify-items: start; gap: var(--space-2); margin-block-end: calc(-1 * var(--space-2)); }
+  .look-report__first > p { margin: 0; }
+  .look-paper > .look-open-note { display: none; }
+}
 /* no room for columns (a tablet with large text): the name has its own line */
 @container (max-width: 29.99rem) {
   .look-val { display: flex; flex-wrap: wrap; padding-block: var(--space-2); gap: 0 var(--space-3); }
@@ -345,8 +371,14 @@ a.look-panel__name:hover { text-decoration: underline; text-underline-offset: 3p
 .look-trends { display: grid; gap: var(--space-5); }
 .look-trends__group { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: var(--space-2) var(--space-5); }
 .look-trends__name { margin: 0; font-size: var(--look-strong-size); line-height: var(--look-strong-line); font-weight: 500; }
-.look-trends__all { min-height: 2.25rem; margin-block: -0.5rem; padding: 0; border: 0; border-radius: var(--radius-mark); background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.look-trends__all { display: inline-flex; align-items: center; gap: 2px; min-height: 2.25rem; margin-block: -0.5rem; padding: 0; border: 0; border-radius: var(--radius-mark); background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
 @media (pointer: coarse) { .look-trends__all { min-height: 48px; } }
+/* Find a test: on a laptop at the end of the top line, on a phone over the first group */
+.look-find { display: flex; align-items: center; position: relative; flex: none; width: 15rem; max-width: 100%; }
+.look-find > .look-icon { position: absolute; inset-inline-start: var(--space-3); color: var(--color-ink2); pointer-events: none; }
+.look-find > input { box-sizing: border-box; width: 100%; min-height: var(--control-button); padding: 0 var(--space-3) 0 2.25rem; border: 1px solid var(--color-edge); border-radius: var(--radius-control); background: var(--color-surface-container); color: var(--color-ink); font: inherit; }
+.look-find > input::placeholder { color: var(--color-ink3); opacity: 1; }
+@media (pointer: coarse) { .look-find > input { min-height: 48px; } }
 .look-trends__all:hover { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
 .look-trends__cells { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: var(--space-2) var(--space-5); min-width: 0; margin: 0; padding: 0; list-style: none; }
 .look-cell { box-sizing: border-box; display: block; width: calc(100% + 2 * var(--space-3)); margin: -8px calc(-1 * var(--space-3)) 0; padding: var(--space-2) var(--space-3); border: 0; border-radius: var(--radius-control); background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
@@ -366,27 +398,35 @@ a.look-panel__name:hover { text-decoration: underline; text-underline-offset: 3p
 .look-cell > .look-cell__note { margin-block-start: var(--space-1); white-space: normal; }
 @media (max-width: 60rem) { .look-trends__group { grid-template-columns: minmax(0, 1fr); } html:not([data-phone]) .look-trends__all { margin-block: 0; } } /* over its tests, not beside them: nothing of it lies on the first one */
 
+/* Several tests in one chart: one white surface for the chart and what belongs to it */
+html:not([data-ui-mode='calm']) .trend-group.trend-group { margin: var(--space-4) 0; padding: var(--space-5); border-radius: var(--radius-surface); background: var(--color-surface-container); }
+html:not([data-ui-mode='calm']) .trend-group .trend-solid { stroke: var(--color-surface-container); }
+html:not([data-ui-mode='calm']) .trend-group .trend-hollow { fill: var(--color-surface-container); }
+html[data-phone]:not([data-ui-mode='calm']) .trend-group.trend-group { padding: var(--space-4); }
+
 /* One test */
 .look-page__fill { flex: 1; display: flex; flex-direction: column; }
 .look-page__fill[hidden] { display: none; }
-.look-test { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 19.5rem; column-gap: var(--space-8); }
+.look-test { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 22rem; column-gap: var(--space-8); }
 .look-test__main { display: flex; flex-direction: column; min-width: 0; }
 .look-test p { margin: 0; }
 .look-test .look-panel__value { display: flex; align-items: baseline; gap: var(--space-2); }
 .look-test .look-test__line { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-4); margin-block-start: var(--space-2); color: var(--color-ink2); }
 .look-test .look-chart { flex: 0 1 27.5rem; margin-block: var(--space-6) 0; }
 .look-chart .look-chart__number { fill: var(--color-ink2); }
-.look-history { align-self: start; margin: 4px 0 0; padding: 0; list-style: none; }
-.look-history li { display: grid; grid-template-columns: minmax(0, 1fr) auto 5rem; align-items: center; min-height: 2.75rem; }
-.look-history li > :last-child { justify-self: end; color: var(--color-ink2); }
+/* every row as high as the highest: with a lab, a printed unit or a mark under one of them the others keep the same room */
+.look-history { display: grid; grid-auto-rows: 1fr; align-self: start; margin: 4px 0 0; padding: 0; list-style: none; }
+.look-history li { display: grid; grid-template-columns: minmax(0, 1fr) auto 5rem; align-items: center; align-content: start; box-sizing: border-box; min-height: 2.75rem; padding-block: var(--space-3); }
+.look-history li > .look-mark { justify-self: end; color: var(--color-ink2); }
 .look-history li > .look-status--high { color: var(--color-high); }
 .look-history li > .look-status--low { color: var(--color-low); }
 .look-history__value { min-width: 3.5rem; text-align: end; }
-.look-history__date { padding: 0; border: 0; border-radius: var(--radius-mark); background: none; color: inherit; font: inherit; text-decoration: underline; text-decoration-color: var(--color-edge); text-underline-offset: 3px; text-decoration-thickness: 1px; cursor: pointer; }
-.look-history__date:hover { text-decoration-color: currentColor; }
-.look-history .look-history__note { display: block; white-space: normal; }
+.look-history__date { padding: 0; border: 0; border-radius: var(--radius-mark); background: none; color: inherit; font: inherit; cursor: pointer; }
+/* the second line: the lab and the marks under the date, and what the report printed in another unit under the number. It is not in the way of a press on the date */
+.look-history .look-history__note { grid-area: 2 / 1; align-self: start; white-space: normal; overflow-wrap: break-word; pointer-events: none; }
+.look-history .look-history__reported { grid-area: 2 / 2 / 3 / 4; align-self: start; justify-self: end; padding-inline-start: var(--space-2); pointer-events: none; }
 @media (max-width: 68rem) { .look-test { display: block; } .look-test .look-chart { height: 20rem; } .look-history { max-width: 30rem; margin-block-start: var(--space-5); } }
-@media (pointer: coarse) { .look-history__date { min-height: 48px; } }
+@media (pointer: coarse) { .look-history li { padding-block: 0 var(--space-3); } .look-history__date { min-height: 48px; } .look-history :is(.look-history__note, .look-history__reported) { margin-block-start: -12px; } }
 
 /* The Standard pages that keep their own markup: the same buttons, lists and surfaces as the parts above, by the names they have (components.md section 3). */
 /* Button: `btn` and `look-button` are one thing in Standard. On a laptop 40 high and as wide as its words, 88 at least where it is filled; at phone width 48. The second button is a thin line and no fill. */
@@ -411,6 +451,7 @@ html:not([data-ui-mode='calm']) .btn-back:not(.btn-back--words) > .btn-back__wor
 html:not([data-ui-mode='calm']) .page-head:has(> .btn-back--words) { flex-wrap: wrap; } /* the words have a line of their own above the title */
 html:not([data-ui-mode='calm']) .page-head > .btn-back--words { display: inline-flex; flex: none; align-items: center; gap: var(--space-2); min-height: 2.5rem; margin: 0 0 0 -8px; padding: 0 var(--space-3) 0 8px; border: 0; color: var(--color-ink2); }
 html:not([data-ui-mode='calm']) .page-head > .btn-back--words + h1 { flex-basis: 100%; }
+html:not([data-ui-mode='calm']) .page-head > .look-button--text:last-child { margin-inline-end: calc(-1 * var(--space-3)); } /* its words end on the page's edge */
 @media (pointer: coarse) { html:not([data-ui-mode='calm']) .page-head > .btn-back:not(.btn-back--words) { width: 48px; min-height: 48px; margin-block: -4px; margin-inline-end: -8px; } }
 /* One line that says or opens something: `row` and `person-row` in Standard are drawn as `look-line-row` below. The words start at the page's edge and the arrow's point ends at it; the line itself reaches 12 further on both sides. */
 html:not([data-ui-mode='calm']) .rows { margin: var(--space-2) calc(-1 * var(--space-3)); padding: 0; border: 0; border-radius: 0; background: none; }
@@ -553,7 +594,7 @@ html:not([data-ui-mode='calm']) [data-offline] .load-failed[data-kind='offline']
 @media (max-width: 56rem) { .look-family { grid-template-columns: minmax(0, 1fr); row-gap: var(--space-5); } .look-family__one { position: static; } }
 
 /* Add a report: one place to drop a file */
-.look-drop { box-sizing: border-box; display: grid; place-items: center; align-content: center; gap: var(--space-2); min-height: 25rem; margin-block: var(--space-5) var(--space-4); padding: var(--space-5); border: 1px dashed var(--color-edge); border-radius: var(--radius-surface); text-align: center; }
+.look-drop { box-sizing: border-box; display: grid; place-items: center; align-content: center; gap: var(--space-2); width: 100%; max-width: 40rem; min-height: 17.5rem; margin-block: var(--space-5) var(--space-4); padding: var(--space-5); border: 1px dashed var(--color-edge); border-radius: var(--radius-surface); text-align: center; }
 .look-drop > .look-icon { width: 24px; height: 24px; }
 .look-drop p { margin: 0; }
 .look-drop--over { background: var(--color-hover); border-style: solid; }
@@ -594,7 +635,7 @@ html[data-phone] .look-loading { display: block; }
 html[data-phone] .look-loading > .look-surface { display: none; } /* there is no large part on a phone */
 .look-page .home-results-loading, .look-page .summary-note[data-testid='summary-loading'] { margin: 0; color: var(--color-ink2); }
 .look-nothing { display: grid; justify-items: start; gap: var(--space-4); margin-block-start: var(--space-8); }
-.look-nothing [data-testid='summary-empty'] { font: var(--look-title-weight) var(--look-title-size)/var(--look-title-line) var(--look-title-family); }
+.look-nothing > .look-empty, .look-nothing [data-testid='summary-empty'] { font: var(--look-title-weight) var(--look-title-size)/var(--look-title-line) var(--look-title-family); }
 .look-nothing .look-button--line:not(.look-space) { border-color: transparent; background: var(--color-accent); color: var(--color-on-accent); font-weight: 500; }
 .look-nothing .look-button--line:not(.look-space):hover { background: var(--color-accent-hover); }
 .look-nothing .look-button--line:not(.look-space):active { background: var(--color-accent-pressed); }
@@ -604,3 +645,7 @@ html[data-compact] .review .review-size { font: 500 var(--look-strong-size)/var(
 .look-add-value { justify-self: start; margin: var(--space-4) 0 0 calc(-1 * var(--space-3)); }
 /* `font` above sets the figures back; numbers that stand under each other have one width. */
 :is(.look-hero, .look-title, .look-top__title, .look-out__value, .look-cell__value) { font-variant-numeric: tabular-nums lining-nums; }
+/* "7 out of range", "2 to check" are words; the letters before them added nothing */
+html:not([data-ui-mode='calm']) .report-chip.report-chip::before { content: none; }
+/* "3 values to check" on the Saved page for a person who may not check them: words in the room of the button, so "Done" stays where it is when the button comes */
+.upload-to-check.upload-to-check { display: flex; align-items: center; padding-inline: 0; border-color: transparent; background: none; color: inherit; font-weight: 400; cursor: auto; text-align: start; }

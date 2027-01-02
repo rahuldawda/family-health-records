@@ -5,6 +5,7 @@ import { PersonBar, PersonLoadState } from './person/PersonBar.tsx';
 import { useOptionalPersonChoice } from './person/usePersonChoice.ts';
 import { AddReportFab } from './home/AddReportFab.tsx';
 import { useSteady } from './home/steady.ts';
+import { AddHere } from './look/Nothing.tsx';
 import { useNothingYet } from './home/nothing-yet.ts';
 import { takeHomeTitleFocus } from './home/title-focus.ts';
 import { EmergencySlot } from './home/EmergencySlot.tsx';
@@ -16,11 +17,12 @@ import { ValuesToCheckSlot } from './home/ValuesToCheckSlot.tsx';
 
 /** Signed-in Home, in the order of NAVIGATION "Home region order" (STORY-120): the emergency card before everything that waits for an answer, then the results, drawn together. Settings and "Sign out" are under More.
  *  `upload` is the add-a-report flow of S5-A3, passed in by the app so that Home itself draws only its own parts. */
-export function HomeScreen({ onOpenEmergency, upload, uploadAnswered, choice, online = true, footer, token, family, laptop = false, phone = false, onAccount }: { /** A phone in the Standard look (STORY-133): the name as the title, the card in the corner, and the results as rows. */ phone?: boolean; /** Settings and Activity, behind the name (on a phone, where no sidebar has them). */ onAccount?: ((to: 'settings' | 'activity') => void) | undefined; /** From 768 px in the Standard look (STORY-133): one line with the name, then the results as lists. */ laptop?: boolean; /** Not drawn here (STORY-120 AC2): Settings is under More and "Sign out" is in Settings. The slot tests of STORY-093 still hand them over. */ onSignOut?: () => void; onOpenSettings?: () => void; upload?: ReactNode; /** False until "who may add" has answered. */ uploadAnswered?: boolean; /** "Whose reports?" (S5-B4): the session's person choice; the button is drawn once it has loaded and two people can be chosen. */ choice?: PersonChoiceController; online?: boolean; onOpenEmergency?: () => void; /** The disclaimer footer (STORY-090), passed in by the app like `upload`, so Home itself draws only its own parts. */ footer?: ReactNode; /** The reads of the Values to check card (S5-A11). */ token?: () => Promise<string | null>; family?: FamilyApi } = {}) {
+export function HomeScreen({ onOpenEmergency, upload, uploadAnswered, choice, online = true, footer, token, family, laptop = false, phone = false, canAdd = false, onAccount }: { /** On a phone the way to add a report is in the bar; a person with nothing yet has a button too. */ canAdd?: boolean; /** A phone in the Standard look (STORY-133): the name as the title, the card in the corner, and the results as rows. */ phone?: boolean; /** Settings and Activity, behind the name (on a phone, where no sidebar has them). */ onAccount?: ((to: 'settings' | 'activity') => void) | undefined; /** From 768 px in the Standard look (STORY-133): one line with the name, then the results as lists. */ laptop?: boolean; /** Not drawn here (STORY-120 AC2): Settings is under More and "Sign out" is in Settings. The slot tests of STORY-093 still hand them over. */ onSignOut?: () => void; onOpenSettings?: () => void; upload?: ReactNode; /** False until "who may add" has answered. */ uploadAnswered?: boolean; /** "Whose reports?" (S5-B4): the session's person choice; the button is drawn once it has loaded and two people can be chosen. */ choice?: PersonChoiceController; online?: boolean; onOpenEmergency?: () => void; /** The disclaimer footer (STORY-090), passed in by the app like `upload`, so Home itself draws only its own parts. */ footer?: ReactNode; /** The reads of the Values to check card (S5-A11). */ token?: () => Promise<string | null>; family?: FamilyApi } = {}) {
   const { t } = useTranslation();
   const pc = useOptionalPersonChoice(choice);
   // a person with nothing yet: "Add a report" is the one thing to do, so it stands under the words, not in the top line (STORY-133)
-  const nothing = useSteady(useNothingYet() && laptop && !!upload, () => true); // "Add a report" leaves the top line only while nothing is pressed (NAVIGATION rule 11)
+  const empty = useNothingYet();
+  const nothing = useSteady(empty && laptop && !!upload, () => true); // "Add a report" leaves the top line only while nothing is pressed (NAVIGATION rule 11)
   const title = t('nav.home');
   const app = t('home.title');
   const heading = useRef<HTMLHeadingElement>(null);
@@ -41,7 +43,7 @@ export function HomeScreen({ onOpenEmergency, upload, uploadAnswered, choice, on
           {upload}
           {choice ? <PersonBar choice={choice} tab="home" online={online} part="notices" /> : null}
           {choice && pc?.status === 'error' ? <><PersonLoadState choice={choice} online={online} />{onAccount ? <p><button type="button" className="look-button look-button--text look-button--start" data-testid="home-settings" onClick={() => onAccount('settings')}>{t('home.settings')}</button></p> : null}</> : null}
-          <HomeResults laptop choice={choice} hasCard={!!(choice && token)} addAnswered={uploadAnswered} countsFor={countsFor}>{() => <SummarySlot phone />}</HomeResults>
+          <HomeResults laptop choice={choice} hasCard={!!(choice && token)} addAnswered={uploadAnswered} countsFor={countsFor}>{() => (empty ? <div className="look-nothing"><SummarySlot phone />{canAdd ? <AddHere /> : null}</div> : <SummarySlot phone />)}</HomeResults>
           {footer}
         </main>
       </>

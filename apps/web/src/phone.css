@@ -11,6 +11,8 @@ html[data-phone] :is(.look-title--button, .look-title--space) { min-height: 48px
 html[data-phone] .look-back { width: 48px; height: 48px; margin-block: 0; margin-inline-end: -8px; } /* the title stands 40 from the edge, as on a laptop */
 html[data-phone] .look-more__button { margin-inline-start: 0; } /* beside "Download", not on it */
 html[data-phone] .look-top:not(:has(> .look-top__title--large)) > .look-top__note { flex: 1 1 100%; max-width: none; margin: 0; } /* a line of its own under the title */
+html[data-phone] .look-top:not(:has(> .look-top__title--large)) > .look-name { order: 1; margin-inline: calc(-1 * var(--space-3)) auto; color: var(--color-ink2); } /* the person of a test's page, under its title */
+html[data-phone] .look-top:not(:has(> .look-top__title--large)) > .look-name ~ .look-button { order: 2; }
 /* whose page it is, and what the title's line has no room for, under the title */
 html[data-phone] .look-top:has(> .look-top__title--large) > :is(.look-button--text, .look-top__note) { order: 3; flex: 0 1 auto; margin-inline-start: calc(-1 * var(--space-3)); color: var(--color-ink2); }
 html[data-phone] .look-top:not(.look-top--phone):has(> .look-top__title--large) > .look-top__title { flex: 1 1 auto; }
@@ -52,9 +54,15 @@ html[data-phone] .look-top--phone .look-title { overflow-wrap: break-word; }
 .look-result .look-status--high { color: var(--color-high); }
 .look-result .look-status--low { color: var(--color-low); }
 .look-result__bar { display: block; flex: 1 1 4rem; min-width: 0; align-self: start; padding-block-start: 3px; }
-.look-result__value { flex: 0 0 auto; min-width: clamp(3.5rem, (100cqi - 21.25rem) * 999, 4rem); text-align: end; }
+.look-result__value { box-sizing: border-box; flex: 0 0 auto; padding-inline-start: var(--space-2); min-width: clamp(3.5rem, (100cqi - 21.25rem) * 999, 4rem); text-align: end; }
 .look-result__value > :first-child { display: block; font: var(--look-value-weight) var(--look-value-size)/var(--look-value-line) var(--look-value-family); }
 .look-result__unit { display: block; }
+/* no room for the bar beside a long number: a line of its own, as wide as the row */
+.look-result--under { padding-block-end: var(--space-1); }
+.look-result--under .look-result__name { flex-grow: 1; }
+.look-result--under .look-result__value { margin-inline-start: auto; }
+/* on its own line, at the place and in the width the bars of the other rows have, at least 140 (components.md section 13); with the largest text, where everything stands under the name, at the start */
+.look-result--under .look-result__bar { order: 1; flex: 0 0 auto; width: max(8.75rem, 100cqi - var(--name) - 4rem); max-width: 100%; margin-inline-start: min(var(--name), max(0px, (100cqi - 17rem) * 999)); padding-block-start: var(--space-1); }
 .look-result--small { min-height: 2.5rem; }
 .look-result--small .look-result__bar { flex: 0 0 clamp(5rem, (100cqi - 21.25rem) * 999, 6rem); align-self: center; padding: 0; }
 .look-result--small .look-result__value { flex: 1 1 0; }
@@ -67,26 +75,33 @@ html[data-phone] .look-top--phone .look-title { overflow-wrap: break-word; }
 .range-line__words { display: block; text-align: center; }
 .look-result-acts { display: flex; flex-wrap: wrap; gap: var(--space-2); padding-block: var(--space-2) var(--space-3); }
 .look-pages { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+html[data-phone] .look-phone-results > .look-open-note { margin: calc(var(--space-2) - var(--space-6)) 0 0; }
 
 /* Trends: the same rows, with the line of a test in the middle */
 html[data-phone] .look-trends { container-type: inline-size; gap: var(--space-6); }
 html[data-phone] .look-cell > .look-chart { overflow: hidden; min-width: 0; }
 html[data-phone] .look-trends__all { min-height: 48px; }
+html[data-phone] .look-find { display: grid; gap: 6px; width: auto; margin-block-end: var(--space-5); }
+html[data-phone] .look-find > label { font-size: var(--look-quiet-size); line-height: var(--look-quiet-line); color: var(--color-ink2); }
+html[data-phone] .look-find > .look-icon { display: none; }
+html[data-phone] .look-find > input { min-height: 48px; padding-inline: var(--space-3); }
 html[data-phone] .look-trends__cells { grid-template-columns: minmax(0, 1fr); gap: var(--space-1); }
-html[data-phone] .look-cell { display: grid; grid-template-columns: min(8.5rem, 100cqi - 3.5rem) minmax(0, 1fr) clamp(3.5rem, (100cqi - 17rem) * 999, 4.25rem); grid-template-rows: auto auto; align-items: center; min-height: 3.25rem; margin-block: 0; padding-block: var(--space-1); }
+html[data-phone] .look-cell { display: grid; grid-template-columns: min(8.5rem, 100cqi - 3.5rem) minmax(0, 1fr) minmax(clamp(3.5rem, (100cqi - 17rem) * 999, 4.25rem), max-content); grid-template-rows: auto auto; align-items: center; min-height: 3.25rem; margin-block: 0; padding-block: var(--space-1); }
 html[data-phone] .look-cell .look-cell__line { display: contents; }
 html[data-phone] .look-cell__name { grid-area: 1 / 1; }
 html[data-phone] .look-cell__state { grid-area: 2 / 1; margin: 0; }
-html[data-phone] .look-cell__value { grid-area: 1 / 3; text-align: end; font: inherit; }
+html[data-phone] .look-cell__value { grid-area: 1 / 3; padding-inline-start: var(--space-2); text-align: end; font: inherit; white-space: nowrap; }
 html[data-phone] .look-cell .look-unit { grid-area: 2 / 3; justify-self: end; padding: 0; white-space: nowrap; text-align: end; font-size: var(--look-quiet-size); line-height: var(--look-quiet-line); }
 html[data-phone] .look-cell > .look-chart { grid-area: 1 / 2 / 3 / 3; margin: 0; }
 html[data-phone] .look-cell > .look-cell__note { grid-area: 3 / 1 / 4 / 4; margin: 0; }
+html[data-phone] .look-test .look-chart { flex: 0 0 15rem; min-height: 15rem; margin-block-start: var(--space-5); } /* the results start in view */
 html[data-phone] .look-history__date { min-height: 48px; }
-html[data-phone] .look-history li { min-height: 48px; }
+html[data-phone] .look-history :is(.look-history__note, .look-history__reported) { margin-block-start: -12px; }
+html[data-phone] .look-history li { min-height: 48px; padding-block: 0 var(--space-2); }
 .look-result-see { display: inline-flex; align-items: center; min-height: 48px; }
 
 /* Reports */
-html[data-phone] .look-reports .reports-go-year { width: auto; align-self: flex-start; margin: 0 0 var(--space-2); }
+html[data-phone] .look-reports .reports-go-year { width: auto; align-self: flex-start; margin: 0 0 var(--space-2) calc(-1 * var(--space-3)); padding-inline: var(--space-3); }
 html[data-phone] .look-reports .reports-count { margin: 0; color: var(--color-ink3); font-size: var(--look-quiet-size); }
 html[data-phone] .look-reports .reports-year { margin: var(--space-5) 0 var(--space-1); color: var(--color-ink3); font-size: var(--look-quiet-size); line-height: var(--look-quiet-line); font-weight: 400; }
 html[data-phone] .look-reports .report-row { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 0 var(--space-3); min-height: 3.5rem; margin-inline: calc(-1 * var(--space-3)); padding: var(--space-2) var(--space-3); border: 0; border-radius: var(--radius-control); }

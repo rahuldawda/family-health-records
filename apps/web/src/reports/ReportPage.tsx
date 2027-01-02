@@ -29,6 +29,8 @@ export interface ReportPageProps {
   onPage: (pageNo: number) => void;
   onRetry: () => void;
   offlineBanner?: ReactNode;
+  /** "Correct", for the value whose row is framed. */
+  correct?: { label: string; onPress: () => void; off: boolean } | undefined;
 }
 
 /** DF-4 Report page (S5-B10, STORY-015 AC2, AC3): one stored page with the value's row framed, bigger and smaller, and the pages before and after. It draws; the host reads. */
@@ -86,7 +88,10 @@ export function ReportPage(p: ReportPageProps) {
   return (
     <main className={`page report-page report-page--${p.look}`} data-testid="report-page">
       {/* the tab title holds no test or person name (security plan R4.2) */}
-      <PageHead onBack={p.onBack} backTestId="report-page-back"><PageTitle testId="report-page-title" docTitle={title}>{title}</PageTitle></PageHead>
+      <PageHead
+        onBack={p.onBack} backTestId="report-page-back"
+        actions={p.correct ? <button type="button" className="look-button look-button--text" data-testid="report-page-correct" aria-label={p.correct.label} aria-disabled={p.correct.off || undefined} onClick={() => { if (!p.correct?.off) p.correct?.onPress(); }}>{t('changes.correct')}</button> : undefined}
+      ><PageTitle testId="report-page-title" docTitle={title}>{title}</PageTitle></PageHead>
       {p.offlineBanner}
       {p.report ? <p data-testid="report-page-report">{p.report.date ? t('reports.page.report', { type: p.report.typeWord, date: p.report.date, name: p.report.person }) : t('reports.page.reportUndated', { type: p.report.typeWord, name: p.report.person })}</p> : null}
       {onRowPage && box ? <p><span className="chip report-chip report-chip--row" data-testid="report-page-row">{t('reports.page.row', { test: p.row!.name })}</span></p> : null}

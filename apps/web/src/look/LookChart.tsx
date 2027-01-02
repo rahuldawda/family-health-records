@@ -47,6 +47,17 @@ export function LookChart({ name, points, testId, numbers = false }: { name: str
   const room = numbers ? Math.ceil(box.text * 1.5) : 0; // for the number above the highest result
   const c = lookChart(points, { ...box, height: box.height - room });
   if (!c) return null;
+  /** A number stands over its mark; where a limit would run through it, under the mark, or over the limit where there is no room under it. */
+  const numberY = (p: LookChartPoint): number => {
+    const over = p.y - 13; const under = p.y + 13 + box.text * 0.75;
+    const at = c.points.indexOf(p); const beside = [c.points[at - 1], c.points[at + 1]].filter((q) => q !== undefined);
+    const free = (y: number) => c.limits.every((l) => l.y < y - box.text - 1 || l.y > y + 3);
+    // at a low point the line goes up on both sides, through a number over the mark
+    if (beside.length > 0 && beside.every((q) => q.y < p.y - 4) && free(under) && under <= c.height - box.text * 1.75) return under;
+    if (free(over)) return over;
+    if (free(under) && under <= c.height - box.text * 1.75) return under;
+    return Math.min(over, ...c.limits.filter((l) => l.y >= over - box.text - 1 && l.y <= over + 3).map((l) => l.y - 4));
+  };
   const word = (p: Point) => (p.status === 'high' ? t('status.high') : p.status === 'low' ? t('status.low') : p.status === 'in_range' ? t('status.inRange') : p.status === 'unclear' ? t('look.notSure') : t('look.noRange'));
   const results = points.map((p) => [formatDate(p.date), p.value, word(p), p.verified ? '' : t('status.unverified')].filter((x) => x !== '').join(' ')).join(', ');
   return (
@@ -58,7 +69,7 @@ export function LookChart({ name, points, testId, numbers = false }: { name: str
         {c.years.map((y) => <text key={y.year} x={y.x} y={c.height - 2}>{y.year}</text>)}
         {c.line ? <path className="look-chart__line" d={c.line} /> : null}
         {c.points.map((p) => <Mark key={p.id} p={p} />)}
-        {numbers ? apart(c.points, box.text).map((p) => <text key={p.id} className="look-chart__number" x={p.x} y={p.y - 13} textAnchor={p.x < 14 ? 'start' : 'middle'}>{grouped(String(p.point.value))}</text>) : null}
+        {numbers ? apart(c.points, box.text).map((p) => <text key={p.id} className="look-chart__number" x={p.x} y={numberY(p)} textAnchor={p.x < 14 ? 'start' : 'middle'}>{grouped(String(p.point.value))}</text>) : null}
       </svg>
     </div>
   );

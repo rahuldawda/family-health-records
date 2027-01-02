@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { SummaryCard, SummarySource } from '@fhr/core';
+import { Icon } from '../look/Icon.tsx';
 import { useTextEnv } from './SummaryCard.tsx';
 
 /**
@@ -16,8 +17,8 @@ export function SeeLink({ card, onSee, testId, className = '', words }: { card: 
   if (!source || !onSee) return <span className={className} data-testid={testId}>{shown}</span>;
   return (
     <a
-      className={`look-link ${className}`} href={`/reports/${source.documentId}/page/${source.pageNo ?? 1}?row=${source.valueId}`} data-testid={testId}
+      className={`look-date-link ${className}`} href={`/reports/${source.documentId}/page/${source.pageNo ?? 1}?row=${source.valueId}`} data-testid={testId}
       aria-label={words ? [words, card.name, date].join(', ') : t('reports.values.seeName', { test: card.name, date })} onClick={(e) => { e.preventDefault(); onSee(source); }}
-    >{shown}</a>
+    >{shown}<Icon name="chevron-right" small /></a>
   );
 }

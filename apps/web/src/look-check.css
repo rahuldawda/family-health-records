@@ -60,7 +60,7 @@ html[data-compact] .check--columns .check-group-foot { padding-inline-end: 0; }
 html:not([data-ui-mode='calm']) .check--columns .check-read { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-3); }
 html:not([data-ui-mode='calm']) .check--columns .check-name { flex: 1 0 100%; }
 /* under each other (a phone, large text): name and number in one line, the range under the name */
-html:not([data-ui-mode='calm']) .check--stacked .check-rows { gap: var(--space-7); }
+html:not([data-ui-mode='calm']) .check--stacked .check-rows { gap: var(--space-5); }
 html[data-phone] .check .check-jumps { flex-basis: 100%; }
 html[data-phone] .check--stacked .check-read { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-3); }
 html[data-phone] .check--stacked .check-line { display: contents; }
@@ -78,5 +78,6 @@ html:not([data-ui-mode='calm']) .check .paper-choice .paper-field + .paper-radio
 html:not([data-ui-mode='calm']) .check .paper-radio { min-height: max(2.5rem, var(--c-control)); font-weight: 400; }
 html:not([data-ui-mode='calm']) .check .paper-radio input { width: 20px; height: 20px; accent-color: var(--color-accent); }
 html:not([data-ui-mode='calm']) .check .check-page { border-color: var(--color-line); border-radius: var(--radius-mark); }
+.check-page-sheet .page-highlight { border-radius: var(--radius-mark); } /* exactly the row: nothing of the rows beside it lies under the line */
 html:not([data-ui-mode='calm']) .check-note { background: var(--color-surface-container); color: var(--color-ink); font-weight: 500; }
 @media (forced-colors: active) { html:not([data-ui-mode='calm']) .check-item--on { outline: 1px solid Highlight; } }

@@ -115,7 +115,7 @@ export function LaptopResults(p: LaptopResultsProps) {
                   <span className="look-unit" data-testid={`summary-unit-${r.card.code}`}>{wholeUnits(r.card.unit)}</span>{SP}
                   <span className="look-out__bar">{bar(r, 'table')}</span>{SP}
                   <span className="look-out__range" data-testid={`summary-range-${r.card.code}`}>{rangeWords(r.card)}</span>{SP}
-                  <span className={`look-out__status look-status--${r.card.status}`} data-testid={`summary-status-${r.card.code}`}><Glyph status={r.card.status} hollow={r.card.unverified} />{word(r)}</span>
+                  <span className={`look-out__status look-status--${r.card.status}`} data-testid={`summary-status-${r.card.code}`}>{hasRangeLine(lineRowOf(r.card)) ? null : <Glyph status={r.card.status} hollow={r.card.unverified} />}{word(r)}</span>
                 </div>
               ))}
             </div>

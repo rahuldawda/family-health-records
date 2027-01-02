@@ -21,7 +21,7 @@ describe('STORY-133 before signing in (web)', () => {
     expect(html).toMatch(/class="look-outside__form" hidden=""/);
   });
   it('STORY-133 AC13 a failure is said with an icon and words', () => {
-    for (const status of ['offline', 'failed'] as const) expect(draw(<SignInScreen status={status} onContinueWithGoogle={noop} onUseInviteLink={noop} />)).toMatch(/role="alert"><svg/);
+    for (const status of ['offline', 'failed'] as const) expect(draw(<SignInScreen status={status} onContinueWithGoogle={noop} onUseInviteLink={noop} />)).toMatch(/<svg [^>]*aria-hidden="true".*<p role="alert">[A-Z]/);
   });
   it('STORY-133 AC13 the invite names the family once, in the large line, with the words of STORY-121', () => {
     const html = draw(<InviteScreen preview={{ familyName: 'Synthetic', inviterFirstName: 'Asha', memberCount: 4 }} onJoin={noop} onNotNow={noop} onRetry={noop} />);

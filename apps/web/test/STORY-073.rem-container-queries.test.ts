@@ -16,6 +16,7 @@ const PROBED = [
   // the new look (STORY-133): Home and the emergency card at 768, 1024, 1280 and 1440, 100 to 400% and back with the page open, CPU 1x and 4x, 2 Jan 2027: 5,600 checks, none stale. The rows on a phone
   // had a query at 16.99rem that was stale at 390 (360 of 3,988 checks); they are clamped on cqi now (35,560 checks, none stale)
   'look.css: (max-width: 67.49rem)',
+  'look.css: (max-width: 61.99rem)', // the rows of Home on two lines, probed like the others
   'look.css: (max-width: 51.99rem)',
   'look.css: (max-width: 33.99rem)',
   'look.css: (max-width: 67.99rem)',

@@ -22,6 +22,10 @@
 //  16. STORY-107 AC7: the old check of the Trends list is for Calm; Standard has the qa-lead's own test at 1280 and 390 (no range in numbers, spoken, limits as lines). The spoken name of a row has the range in it.
 //  17. STORY-127: "Typed by hand" is read in the row of the value and in the list of results; the page of the paper opens with a press on the paper beside the values.
 //  18. The chosen tab in Calm has the pill in the colour `chip`; "Show all" and the list button of Calm are as before.
+//  19. The Saved page in Standard (clinical decision, 2 January 2027): what was read and how many wait are not said in lines; the filled button says "Check 3 values", a person who may not check reads "3 values to check", and
+//      "Done" is words beside it. The old sentences, the outlined button and its kept room are asserted in Calm, unchanged. "25 values in Trends, unverified." is the new sentence of both looks.
+//  20. Leaving the check of a report with ticks: "1 ticked value is not saved." says what is lost (the same decision).
+//  21. Line 2 of a chart is green instead of brown, which was nearly the colour of High (design audit A3). Contrast and distance are checked as before.
 //
 //   node docs/testing/s5-protected-amendments/amend-s133-new-look-web.mjs --check [--root <dir>]
 //   node docs/testing/s5-protected-amendments/amend-s133-new-look-web.mjs [--root <dir>]
@@ -113,6 +117,26 @@ const BLOCKS: [string, string, string, string, string[][]][] = PLACES.flatMap(([
     ["const order = ['ec-title', 'ec-last-updated', 'ec-blood-group', 'ec-allergies', 'ec-conditions', 'ec-medicines', 'ec-contact', 'ec-call'].map(at);", "const order = ['ec-title', 'ec-blood-group', 'ec-allergies', 'ec-contact', 'ec-contact-phone', 'ec-conditions', 'ec-medicines', 'ec-last-updated', 'disclaimer-footer'].map(at);", 1],
     ["expect(tag(html, 'ec-title')).toMatch(/^<h1\\b/); expect(text(html, 'ec-last-updated')).toBe(fmt(cat.emergency.lastUpdated!, { date: '19 Dec 2026' }));\n    expect(at('ec-call')).toBeLessThan(at('disclaimer-footer'));", "expect(tag(html, 'ec-title')).toMatch(/^<h2\\b/); expect(text(html, 'ec-page-title')).toBe(cat.emergency.whoseTitle); expect(text(html, 'ec-last-updated')).toBe('Updated 19 Dec 2026');\n    expect(text(html, 'ec-blood-group')).toBe('O positive'); // said in words; the drawn sign is for the eye\n    // on a laptop the number itself is the way to call, on a phone a button that stays at the end of the window\n    const wide = view({ laptop: true }); expect(tag(wide, 'ec-call')).toMatch(/^<a\\b/); expect(wide.indexOf('data-testid=\"ec-call\"')).toBeLessThan(wide.indexOf('data-testid=\"ec-conditions\"')); expect(tag(html, 'ec-call')).toMatch(/^<a\\b/);", 1],
   ]],
+  // what the Saved page says in whole sentences is Calm's (point 19); Standard has its own test in STORY-133.saved-words
+  ['apps/web/test/STORY-108.saved-screen-values.test.tsx', [
+    ['<UploadSaved result={R(values) as never} personName="Asha Synthetic"', '<UploadSaved look="calm" result={R(values) as never} personName="Asha Synthetic"', 2],
+    ['toBe(cat.values.allInTrends_one);', 'toBe(n(cat.values.allInTrends_one!, 1));', 1],
+  ]],
+  ['apps/web/test/STORY-108.saved-screen.test.tsx', [
+    ['<UploadSaved result={(await savedResult(c)) as never}', '<UploadSaved look="calm" result={(await savedResult(c)) as never}', 1],
+  ]],
+  ['apps/web/test/STORY-108.dev-upload-followups.test.tsx', [
+    ['<UploadSaved result={result(toCheck)}', '<UploadSaved look="calm" result={result(toCheck)}', 1],
+  ]],
+  ['apps/web/test/STORY-108.strings.test.ts', [
+    ["'It is in Trends, marked \"Unverified\". Compare it with your own copy.'", "'{{count}} value in Trends, unverified. Compare it with your own copy.'", 1],
+    ["'They are in Trends, marked \"Unverified\". Compare them with your own copy.'", "'{{count}} values in Trends, unverified. Compare them with your own copy.'", 1],
+    ["'{{count}} of them is in Trends, marked \"Unverified\". Compare it with your own copy.'", "'{{count}} value in Trends, unverified. Compare it with your own copy.'", 1],
+    ["'{{count}} of them are in Trends, marked \"Unverified\". Compare them with your own copy.'", "'{{count}} values in Trends, unverified. Compare them with your own copy.'", 1],
+  ]],
+  ['apps/web/test/STORY-122.simpler-words.test.tsx', [
+    ['<UploadSaved result={{ ...upload,', '<UploadSaved look="calm" result={{ ...upload,', 2],
+  ]],
   ['apps/web/test/STORY-122.less-text.test.tsx', [
     // on the card the name and the relationship are one line, "Ravi, Son"; what is missing of the name or the number is said
     block("  it('STORY-122 AC16 the name, the relationship and the number, which is a link to call; their labels are only spoken'", '\n});', `  it('STORY-122 AC16 STORY-133 AC9 the name, the relationship and the number, which is a link to call, need no label', () => {
@@ -152,6 +176,7 @@ const BLOCKS: [string, string, string, string, string[][]][] = PLACES.flatMap(([
     ["  await expect(T(page, 'review-card-check')).toHaveText('Check them');\n", "  await expect(T(page, 'review-card-check')).toHaveText('2 values to check'); // one button in the top line (STORY-133)\n", 1],
   ]],
   ['e2e/web/STORY-127-check-whole-report.spec.ts', [
+    ["toHaveText('You have 1 ticked value.');", "toHaveText('1 ticked value is not saved.');", 1],
     // on a laptop the paper stands beside the values and opens large with a press; a test's page is the list of its results
     ["import { chooseLookSql } from './support/look.ts';\n", "import { chooseLookSql } from './support/look.ts';\nimport { seeButton } from './support/new-look.ts';\n", 1],
     ["  await expect(T(page, `report-value-status-${id}-chip-typed`)).toHaveText('Typed by hand');\n", "  await expect(T(page, `report-value-${id}`)).toContainText('Typed by hand');\n", 1],
@@ -548,13 +573,27 @@ test('STORY-107 AC8 TR-2: the latest value`, 1],
     ["await expect(page.getByTestId('trends-row-range-LDL_C')).toBeVisible();\n    const rows = await page.locator('.trends-row')", "await expect(page.getByTestId('trends-row-status-LDL_C')).toBeVisible(); // Standard has a grid of tests, each with its sign and word (STORY-133)\n    const rows = await page.locator('.trends-row, .look-cell')", 1],
     ["row.querySelectorAll('.range-status, .range-chip')", "row.querySelectorAll('.range-status, .range-chip, .look-cell__state')", 1],
   ]],
+  // the Saved page of Standard: the button says how many wait (point 19)
+  ['e2e/web/STORY-108-values-to-database.spec.ts', [
+    ["  if (DEVICE_AUTO) await expect(page.getByTestId('upload-values-read')).toHaveText(word('upload.values.read_other', { count: e.values.length }));\n  else { await expect(page.getByTestId('upload-values-waiting')).toHaveText(word('upload.values.allWait_other', { count: e.values.length })); await expect(page.getByTestId('upload-values-read')).toHaveCount(0); }\n", "  for (const id of ['upload-values-read', 'upload-values-waiting']) await expect(page.getByTestId(id)).toHaveCount(0);\n  if (!DEVICE_AUTO) await expect(page.getByTestId('upload-check-values')).toHaveText(`Check ${e.values.length} values`);\n", 1],
+    ["toHaveText(word('upload.values.allInTrends_other'));", "toHaveText(word('upload.values.allInTrends_other', { count: accepted.length }));", 1],
+    ["    await expect(page.getByTestId('upload-values-trends')).toContainText('in Trends');\n    await expect(page.getByTestId('upload-values-waiting')).toContainText('waiting to be checked');\n", "    await expect(page.getByTestId('upload-values-trends')).toHaveText(word(`upload.values.someInTrends_${accepted.length === 1 ? 'one' : 'other'}`, { count: accepted.length }));\n    const wait = rows.length - accepted.length; await expect(page.getByTestId('upload-check-values')).toHaveText(`Check ${wait} ${wait === 1 ? 'value' : 'values'}`);\n", 1],
+    ["  await expect(page.getByTestId('upload-values-waiting')).toHaveText(word('upload.values.allWait_other', { count: e.values.length }));\n  await expect(page.getByTestId('upload-values-read')).toHaveCount(0);\n", "  await expect(page.getByTestId('upload-check-values')).toHaveText(`Check ${e.values.length} values`);\n  await expect(page.getByTestId('upload-values-read')).toHaveCount(0);\n", 1],
+  ]],
+  ['e2e/web/STORY-108-server-off.spec.ts', [
+    ["await expect(page.getByTestId('upload-values-waiting')).toHaveText(word('upload.values.allWait_other', { count: rows.length }));", "await expect(page.getByTestId('upload-check-values')).toHaveText(`Check ${rows.length} values`);", 1],
+  ]],
   ['e2e/web/STORY-108-save-values.spec.ts', [
+    ["  await expect(T(page, 'upload-values-read')).toHaveText(`The app read ${rows.length} values from this report.`);\n  await expect(T(page, 'upload-values-trends')).toContainText(`${accepted} of them`);\n  await expect(T(page, 'upload-values-waiting')).toContainText(`${waiting} value`);\n", "  await expect(T(page, 'upload-values-read')).toHaveCount(0);\n  await expect(T(page, 'upload-values-trends')).toContainText(`${accepted} value`);\n  await expect(T(page, 'upload-check-values')).toHaveText(`Check ${waiting} ${waiting === 1 ? 'value' : 'values'}`);\n", 1],
+    ["  await expect(T(page, 'upload-values-waiting')).toContainText(`${CBC.length} value`);\n", "  await expect(T(page, 'upload-check-values')).toHaveText(`Check ${CBC.length} values`);\n", 1],
+    ["toHaveText(waiting === 1 ? 'Check it' : 'Check them');", "toHaveText(`Check ${waiting} ${waiting === 1 ? 'value' : 'values'}`);", 1],
     ["    await T(page, 'trend-list-toggle-1').click();\n    await expect(T(page, `trend-row-${row.id}`)).toContainText(row.value);\n", "    await expect.poll(async () => ((await T(page, `trend-result-${row.id}`).textContent()) ?? '').replaceAll(',', '')).toContain(row.value); // one test is the list of its results, a long number grouped for reading (STORY-133)\n", 1],
     ["await expect(T(page, `report-value-unverified-${sure.id}`)).toHaveText('Unverified');", "await expect(T(page, `report-value-${sure.id}`)).toContainText('Unverified');", 1],
     ["await expect(T(page, `trend-row-${sure.id}`)).toContainText('Unverified');", "await expect(T(page, `trend-result-${sure.id}`)).toContainText('Unverified');", 1],
     ["await expect(T(page, `trend-row-${wait.id}`)).not.toContainText('Unverified');", "await expect(T(page, `trend-result-${wait.id}`)).not.toContainText('Unverified');", 1],
   ]],
   ['e2e/web/STORY-117-auto-accept.spec.ts', [
+    ["    await expect(T(page, 'upload-values-waiting')).toContainText('1 value');\n", "    await expect(T(page, look === 'calm' ? 'upload-values-waiting' : 'upload-check-values')).toContainText('1 value');\n", 1],
     // one test in Standard is the list of its results; a value is corrected in its report
     block("    await openTest(page, 'HGB');\n    await expect(point(page, sure!.id)).toHaveAttribute('aria-label', /, 13", '    await expectNoAxeViolations(page, `chart ${look} ${width}`);', `    if (look === 'calm') {
       await openTest(page, 'HGB');

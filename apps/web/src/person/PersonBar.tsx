@@ -13,7 +13,7 @@ export type PersonTab = 'home' | 'reports' | 'trends';
  * choice have loaded and at least two people can be chosen (no flash of the wrong name). Until then, and when there is only one person, its room stays empty, so nothing under
  * it moves while someone is pressing it. Reports offers "Everyone" when `everyone` is set (S5-B9 mounts it).
  */
-export function PersonBar({ choice, tab, online = true, everyone = false, part = 'both', place, onAccount }: { /** On a phone's Home (STORY-133): Settings and Activity stand under the people, so the name can be pressed also where there is one person. */ onAccount?: ((to: 'settings' | 'activity') => void) | undefined; /** The name alone, as the page's title or beside one (STORY-133). */ place?: 'page' | 'beside'; choice: PersonChoiceController; tab: PersonTab; online?: boolean; everyone?: boolean; /** Calm keeps only the button in the fixed top bar; the "not saved" line and the "gone" message go at the top of the content. */ part?: 'button' | 'notices' | 'both' }) {
+export function PersonBar({ choice, tab, online = true, everyone = false, part = 'both', place, nameId, onAccount }: { /** An id on the name itself. */ nameId?: string; /** On a phone's Home (STORY-133): Settings and Activity stand under the people, so the name can be pressed also where there is one person. */ onAccount?: ((to: 'settings' | 'activity') => void) | undefined; /** The name alone, as the page's title or beside one (STORY-133). */ place?: 'page' | 'beside'; choice: PersonChoiceController; tab: PersonTab; online?: boolean; everyone?: boolean; /** Calm keeps only the button in the fixed top bar; the "not saved" line and the "gone" message go at the top of the content. */ part?: 'button' | 'notices' | 'both' }) {
   const st = usePersonChoice(choice);
   const [open, setOpen] = useState(false);
   // The live region is mounted before the people have loaded and stays mounted, so the message is inserted into an existing region and announced.
@@ -40,7 +40,7 @@ export function PersonBar({ choice, tab, online = true, everyone = false, part =
   );
   const button = hasButton ? (
     <>
-      <WhoseButton name={name?.name ?? ''} isYou={name?.isYou} everyone={r.everyone} place={place} expanded={open} onOpen={() => { setOpen(true); void choice.refreshPeople(); }} />
+      <WhoseButton name={name?.name ?? ''} isYou={name?.isYou} everyone={r.everyone} place={place} nameId={nameId} expanded={open} onOpen={() => { setOpen(true); void choice.refreshPeople(); }} />
       {open ? (place === 'page' ? createPortal(sheet(r), document.body) : sheet(r)) : null}
     </>
   ) : place ? (name ? <span className={place === 'page' ? 'look-title' : 'look-top__note'} data-testid="whose-only">{name.name}</span> : <span className={place === 'page' ? 'look-title look-title--space' : 'look-button look-space'} data-testid="whose-space" aria-hidden="true" />)
