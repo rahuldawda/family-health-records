@@ -4,6 +4,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { db, expectNoAxeViolations, requireEnv } from './support/app.ts';
 import { VIEWPORTS, expectNoHorizontalOverflow, must, seedFamily, signInAs, tabTo, type Family } from './support/family.ts';
+import { pageAnswered } from './support/viewport.ts';
 
 let fam: Family;
 test.beforeEach(async () => { requireEnv(); fam = await seedFamily(db(), ['member', 'viewer']); });
@@ -77,7 +78,7 @@ test.describe('STORY-073 the Calm shell (web)', () => {
   test('STORY-073 AC3 at a 200% text size nothing in the shell is cut off or overlapping, and the page does not scroll sideways', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 640 });
     await calmAs(page, 'member');
-    await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+    await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; }); await pageAnswered(page);
     const boxes = [];
     for (const t of TABS) {
       const tab = page.getByTestId(`calm-tab-${t}`);

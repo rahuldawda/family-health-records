@@ -5,6 +5,7 @@ import { db, requireEnv } from './support/app.ts';
 import { seedFamily, signInAs } from './support/family.ts';
 import { chooseLookSql } from './support/look.ts';
 import { reportId, reportSql, settled } from './support/reports.ts';
+import { pageAnswered } from './support/viewport.ts';
 
 test.beforeEach(async () => {
   requireEnv();
@@ -33,7 +34,7 @@ for (const width of [320, 360]) {
     await signInAs(page, 'owner');
     await page.goto('/reports');
     await settled(page);
-    await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+    await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; }); await pageAnswered(page);
     await expect(page.getByTestId(`reports-row-handwritten-${reportId('large-bill')}`)).toBeVisible();
     const out = await page.locator('a.report-row').evaluateAll((cards) => cards.flatMap((card) => {
       const right = card.getBoundingClientRect().right;

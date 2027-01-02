@@ -10,6 +10,7 @@ import { ADULT_DOB, OLD_DOB, addManagedAdult, newSessionAs, seedFamily, signInAs
 import { chooseLookSql } from './support/look.ts';
 import { FX, focusedId, fxFolder, failTheSuggester, word } from './support/suggestions.ts';
 import { again, activityCount, dMonY, documentCount, documentsOf, expectNoLeak, hashesSent, plantAndSweep, record, saveFirst, warningIds, watchWarning, watched } from './support/duplicates.ts';
+import { pageAnswered, resize } from './support/viewport.ts';
 
 const fx01 = () => FX(fxFolder('fx01')); const fx22 = () => FX(fxFolder('fx22'));
 const PARENT = 'Fixture Parent'; const HEX_IN_URL = /[0-9a-f]{64}/i;
@@ -212,8 +213,8 @@ test.describe('STORY-009 Calm shows the same warning in plain words', () => {
   });
   test('STORY-009 Calm: axe finds nothing at 360, 768 and 1280, and at 200 percent text the sentence wraps with no sideways scroll', async ({ page }) => {
     await db().exec(chooseLookSql(fam.owner.userId, 'calm')); await secondTime(page);
-    for (const [w, h] of [[360, 740], [768, 1024], [1280, 800]] as const) { await page.setViewportSize({ width: w, height: h }); await expect(id(page, 'upload-repeat-same')).toBeVisible(); await expectNoAxeViolations(page, `Calm warning ${w}`); }
-    await page.setViewportSize({ width: 360, height: 740 }); await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+    for (const [w, h] of [[360, 740], [768, 1024], [1280, 800]] as const) { await resize(page, { width: w, height: h }); await expect(id(page, 'upload-repeat-same')).toBeVisible(); await expectNoAxeViolations(page, `Calm warning ${w}`); }
+    await resize(page, { width: 360, height: 740 }); await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; }); await pageAnswered(page);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1), 'no sideways scroll at 200 percent').toBe(true);
     expect(await id(page, 'upload-repeat-same').evaluate((e) => getComputedStyle(e).textOverflow), 'no ellipsis').not.toBe('ellipsis');
   });
@@ -227,7 +228,7 @@ test.describe('STORY-009 accessibility at three widths (Standard)', () => {
     test(`STORY-009 AC-4 axe finds nothing at 360, 768 and 1280; the targets are at least 48 px on a phone and 40 for a mouse; the buttons are full width at 360 (${name})`, async ({ page }) => {
       await setup(page);
       for (const [w, h] of [[360, 740], [768, 1024], [1280, 800]] as const) {
-        await page.setViewportSize({ width: w, height: h }); await expect(id(page, 'upload-review-title')).toBeVisible(); await expectNoAxeViolations(page, `${name} ${w}`);
+        await resize(page, { width: w, height: h }); await expect(id(page, 'upload-review-title')).toBeVisible(); await expectNoAxeViolations(page, `${name} ${w}`);
         if (name !== 'the check failed') {
           const skip = (await id(page, 'upload-repeat-skip').boundingBox())!; const save = (await id(page, 'upload-repeat-save').boundingBox())!; const card = (await id(page, 'upload-repeat').boundingBox())!;
           expect(skip.height).toBeGreaterThanOrEqual(w >= 768 ? 40 : 48); expect(save.height).toBeGreaterThanOrEqual(w >= 768 ? 40 : 48); if (w === 360) { expect(skip.width).toBeGreaterThanOrEqual(card.width * 0.85); expect(save.width).toBeGreaterThanOrEqual(card.width * 0.85); }
@@ -236,7 +237,7 @@ test.describe('STORY-009 accessibility at three widths (Standard)', () => {
     });
   }
   test('STORY-009 AC-4 at 200 percent text and 1280 wide the order in the page is unchanged and the sentence wraps with no ellipsis and no sideways scroll', async ({ page }) => {
-    await secondTime(page); await page.setViewportSize({ width: 1280, height: 800 }); await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+    await secondTime(page); await resize(page, { width: 1280, height: 800 }); await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; }); await pageAnswered(page);
     const order = await warningIds(page); expect(order.indexOf('upload-repeat-skip')).toBeLessThan(order.indexOf('upload-repeat-save')); expect(order.indexOf('upload-repeat-save')).toBeLessThan(order.indexOf('upload-save'));
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1)).toBe(true); await expect(id(page, 'upload-repeat-skip')).toBeVisible();
     expect(await id(page, 'upload-repeat-same').evaluate((e) => getComputedStyle(e).textOverflow)).not.toBe('ellipsis');

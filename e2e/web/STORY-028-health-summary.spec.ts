@@ -18,6 +18,7 @@ import { DATA, CANARY, NAMES, NS, SUMMARY_CONFIG, nameOf, nonKey, summaryId } fr
 import {
   TRENDS_BUILT, T, cardIds, cardsOf, dropChartReads, expectSummaryAxeClean, expectSummaryState, failChartReads, holdChartReads, oracle, rgb, seedSummaryWorld, shortDate, textOf, tokenColor, tokenSize, watchApi, type World,
 } from './support/summary.ts';
+import { resize } from './support/viewport.ts';
 
 let w: World;
 const fam = (): Family => w.fam;
@@ -412,7 +413,7 @@ for (const look of ['standard', 'calm'] as const) {
       await page.setViewportSize({ width: 1280, height: 900 });
       await open(page, 'owner', { id: w.people.many!, name: NAMES.many });
       for (const width of [1280, 768, 360]) {
-        await page.setViewportSize({ width, height: 900 });
+        await resize(page, { width, height: 900 });
         await expectSummaryAxeClean(page, `${look} ${scheme} ${width}`);
       }
       if (look === 'calm') { await T(page, 'summary-out-more').click(); await expectSummaryAxeClean(page, `${look} ${scheme} expanded`); } // Standard shows every row (STORY-133)
@@ -465,7 +466,7 @@ test('STORY-028 STORY-133 Standard Home targets: a row at least 44 tall for a mo
   w = await seedSummaryWorld(db(), { with: ['many'] });
   await open(page, 'owner', { id: w.people.many!, name: NAMES.many });
   for (const width of [1280, 360]) {
-    await page.setViewportSize({ width, height: 900 });
+    await resize(page, { width, height: 900 });
     for (const id of await cardIds(page, 'summary-out')) expect((await T(page, `summary-card-${id}`).boundingBox())!.height, `${id} ${width}`).toBeGreaterThanOrEqual(width === 360 ? 48 : 44);
   }
 });

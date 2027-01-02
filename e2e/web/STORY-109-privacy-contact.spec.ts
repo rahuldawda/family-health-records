@@ -2,6 +2,7 @@
 // the link is named for what it does and is at least 48 px high; axe). The build under test carries the made-up contact below (playwright.config.ts, scripts/ci/test-local.sh): an .invalid address only.
 import { expect, test, type Page } from '@playwright/test';
 import { expectNoAxeViolations } from './support/app.ts';
+import { pageAnswered } from './support/viewport.ts';
 
 const NAME = process.env.E2E_PRIVACY_CONTACT_NAME ?? '';
 const EMAIL = process.env.E2E_PRIVACY_CONTACT_EMAIL ?? '';
@@ -31,7 +32,7 @@ for (const [path, width] of [['/privacy', 360], ['/privacy', 320], ['/delete-acc
     await page.setViewportSize({ width, height: 700 });
     await page.goto(path);
     await expect(at(page, 'email')).toBeVisible();
-    await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+    await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; }); await pageAnswered(page);
     await at(page, 'write').scrollIntoViewIfNeeded();
     for (const id of ['name', 'email', 'write']) {
       const box = (await at(page, id).boundingBox())!;

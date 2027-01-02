@@ -5,13 +5,14 @@ import { expect, test, type Page } from '@playwright/test';
 import { requireEnv } from './support/app.ts';
 import { signInAs } from './support/family.ts';
 import { FX, fxFolder, seedWorld } from './support/suggestions.ts';
+import { pageAnswered } from './support/viewport.ts';
 
 test.beforeEach(() => { requireEnv(); test.setTimeout(240_000); });
 
 /** axe finds nothing and the page does not scroll sideways, at normal and at double text size. */
 async function clean(page: Page, what: string): Promise<void> {
   for (const size of ['', '200%']) {
-    await page.evaluate((s) => { document.documentElement.style.fontSize = s; }, size);
+    await page.evaluate((s) => { document.documentElement.style.fontSize = s; }, size); await pageAnswered(page);
     const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
     expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`), `${what} ${size}`).toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `${what} ${size}: no sideways scroll`).toBeLessThanOrEqual(1);

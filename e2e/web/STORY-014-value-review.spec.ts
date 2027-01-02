@@ -16,6 +16,7 @@ import {
   type World,
 } from './support/review.ts';
 import { ROWS, accessTokenOf, pendingOf } from '../support/seed-review-data.ts';
+import { resize } from './support/viewport.ts';
 
 let w: World;
 test.beforeEach(async () => { requireEnv(); w = await seedReviewWorld(db()); });
@@ -701,7 +702,7 @@ test('STORY-014 AC-1 at 1280 Yes is at most 7 Tab presses from the title, where 
 test('STORY-014 AC-1 the crop is big enough at each width: 140 px or more at 360, a strip of 220 px or more at 768; Yes and No are the same size, in one row at 768 and up; the page never scrolls sideways', async ({ page }) => {
   await signInAs(page, 'owner');
   for (const [width, minHeight] of [[360, 140], [768, 220]] as const) {
-    await page.setViewportSize({ width, height: 900 });
+    await resize(page, { width, height: 900 });
     await openValue(page, idOf(w, 'LDL'));
     const crop = await T(page, 'review-crop').boundingBox();
     expect(Math.round(crop!.height), `crop height at ${width}`).toBeGreaterThanOrEqual(minHeight);
@@ -717,7 +718,7 @@ test('STORY-014 AC-1 the crop is big enough at each width: 140 px or more at 360
 
 test('STORY-014 AC-1 Bigger and Smaller step the picture 100, 150, 200 and 300 percent inside its own scroll region, and stop at the ends', async ({ page }) => {
   await signInAs(page, 'owner');
-  await page.setViewportSize({ width: 768, height: 900 });
+  await resize(page, { width: 768, height: 900 });
   await openValue(page, idOf(w, 'LDL'));
   const img = T(page, 'review-crop').locator('img').first();
   const first = (await img.boundingBox())!.width;
@@ -861,7 +862,7 @@ for (const mode of ['standard', 'calm'] as const) {
       if (mode === 'calm') { await db().exec(`update public.accounts set ui_mode = 'calm', ui_mode_chosen_at = now() where id = '${w.fam.owner.userId}'`); }
       await signInAs(page, 'owner');
       const big = mode === 'calm' ? 64 : least(vp.width); const small = big;
-      await page.setViewportSize({ width: vp.width, height: vp.height });
+      await resize(page, { width: vp.width, height: vp.height });
       await openList(page);
       await expectNoAxe(page, `VR-1 ${vp.name} ${mode}`);
       await expectBox(T(page, `review-report-${docOf(w, 'A')}`), mode === 'calm' ? 72 : least(vp.width, 56), `report row ${vp.name} ${mode}`);
@@ -884,7 +885,7 @@ for (const mode of ['standard', 'calm'] as const) {
     if (mode === 'calm') { await db().exec(`update public.accounts set ui_mode = 'calm', ui_mode_chosen_at = now() where id = '${w.fam.owner.userId}'`); }
     await signInAs(page, 'owner');
     const vp = VIEWPORTS[VIEWPORTS.length - 1]!;
-    await page.setViewportSize({ width: vp.width, height: vp.height });
+    await resize(page, { width: vp.width, height: vp.height });
     // forced colours keep the frame, the chips and the status visible
     await page.emulateMedia({ forcedColors: 'active' });
     await openValue(page, idOf(w, 'AI'));
@@ -898,7 +899,7 @@ for (const mode of ['standard', 'calm'] as const) {
 test('STORY-014 AC-1 Calm: VR-2 has the picture at 12rem or more, the value in the large type, Yes and No the same 64 px size, "Not a test result" and "Skip for now" under More, the AI chip and "Unverified" in words; the 360 layout at every width in one column', async ({ page }) => {
   await db().exec(`update public.accounts set ui_mode = 'calm', ui_mode_chosen_at = now() where id = '${w.fam.owner.userId}'`);
   await signInAs(page, 'owner');
-  await page.setViewportSize({ width: 1280, height: 900 });
+  await resize(page, { width: 1280, height: 900 });
   await openValue(page, idOf(w, 'AI'));
   const rem = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize));
   const crop = await T(page, 'review-crop').boundingBox();

@@ -6,6 +6,7 @@ import { db, requireEnv } from './support/app.ts';
 import { signInAs } from './support/family.ts';
 import { chooseLookSql } from './support/look.ts';
 import { seedTrendsWorld, type World } from './support/trends.ts';
+import { pageAnswered } from './support/viewport.ts';
 
 let w: World;
 test.beforeEach(async () => { requireEnv(); w = await seedTrendsWorld(db()); });
@@ -29,7 +30,7 @@ for (const look of ['standard', 'calm'] as const) for (const width of [360, 320]
     await page.setViewportSize({ width, height: 740 });
     await signInAs(page, 'owner');
     await expect(page.getByTestId('whose-button')).toBeVisible();
-    await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+    await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; }); await pageAnswered(page);
     const go = (path: string) => page.evaluate((p) => { history.pushState(null, '', p); dispatchEvent(new PopStateEvent('popstate')); }, path);
     await go('/settings/privacy');
     const agreed = page.getByTestId('consent-agreed');

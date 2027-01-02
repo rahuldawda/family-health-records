@@ -7,6 +7,7 @@ import { db, expectNoAxeViolations, requireEnv } from './support/app.ts';
 import { CHILD_DOB, OLD_DOB, WHO, addChild, addManagedAdult, newSessionAs, seedFamily, signInAs, tabTo, VIEWPORTS, failWrites, type Family } from './support/family.ts';
 import { chooseLookSql } from './support/look.ts';
 import { addOtherFamily, browserState, buttonText, expectNoButton, openSheet, pickPerson, recordButtonTexts, rows, watchRealWrites, withdrawManaged } from './support/person.ts';
+import { pageAnswered, resize } from './support/viewport.ts';
 
 let fam: Family;
 let X: string; let Y: string; let K: string; let K2: string; let OTHER: string;
@@ -260,7 +261,7 @@ for (const look of ['standard', 'calm'] as const) {
     await db().exec(chooseLookSql(m.userId, look));
     await signInAs(page, 'member');
     for (const vp of VIEWPORTS) {
-      await page.setViewportSize({ width: vp.width, height: vp.height });
+      await resize(page, { width: vp.width, height: vp.height });
       await openSheet(page);
       const sheet = await page.getByTestId('whose-sheet').boundingBox();
       expect(sheet).not.toBeNull();
@@ -285,8 +286,8 @@ for (const look of ['standard', 'calm'] as const) {
 
 test('STORY-058 at 200 percent zoom the names and chips wrap and nothing is cut off or scrolls sideways (web)', async ({ page }) => {
   await signInAs(page, 'owner');
-  await page.setViewportSize({ width: 360, height: 740 });
-  await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+  await resize(page, { width: 360, height: 740 });
+  await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; }); await pageAnswered(page);
   await openSheet(page);
   const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(over, 'no horizontal overflow').toBeLessThanOrEqual(0);

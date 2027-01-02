@@ -6,6 +6,7 @@ import { db, requireEnv } from './support/app.ts';
 import { seedFamily, signInAs } from './support/family.ts';
 import { T, expectNoAxe, expectTabState, openPreset, openTrends, pageOverflowsX, textOf } from './support/trends.ts';
 import { trendDataSql, trendId, type SeedValue } from '../support/seed-trends-data.ts';
+import { resize } from './support/viewport.ts';
 
 const NS = 9;
 const value = (key: string, marker: string, original: string, date: string, o: Partial<SeedValue>): SeedValue => ({
@@ -65,7 +66,7 @@ test('STORY-026 Trends, the test page and its list count "<50" as the newest and
   await expect(T(page, `trend-point-${idOf('old')}`)).toBeVisible();
   await expect(T(page, `trend-point-${idOf('new')}`)).toHaveCount(0);
 
-  await page.setViewportSize({ width: 320, height: 720 });
+  await resize(page, { width: 320, height: 720 });
   await expect(T(page, 'trend-newest-1-LDL_C')).toBeVisible();
   expect(await pageOverflowsX(page)).toBe(false);
   await expectNoAxe(page, 'the chart with a newer signed result');

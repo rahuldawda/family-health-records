@@ -8,6 +8,7 @@ import { completeAboutYou, db, expectNoAxeViolations, inviteUrl, installStandIn,
 import { VIEWPORTS, WHO, acceptConsent, failWrites, newInviteFor, seedFamily, signInAs, type Family } from './support/family.ts';
 import { chooseLookSql } from './support/look.ts';
 import { KEY, ackRows, acknowledgeSql, allAcknowledgedExcept, currentVersion, openSettings, publishSql, queued, stepReady, watchStep } from './support/disclaimer.ts';
+import { pageAnswered, resize } from './support/viewport.ts';
 
 let fam: Family;
 test.beforeEach(async () => {
@@ -207,14 +208,14 @@ for (const look of ['standard', 'calm'] as const) {
     for (let i = 0; i < 3; i++) { await page.keyboard.press('Tab'); order.push(await page.evaluate(() => document.activeElement?.closest('[data-testid]')?.getAttribute('data-testid') ?? '')); }
     expect(order).toEqual(['disclaimer-understand', 'disclaimer-emergency', 'disclaimer-signout']);
     for (const vp of VIEWPORTS) {
-      await page.setViewportSize({ width: vp.width, height: vp.height });
+      await resize(page, { width: vp.width, height: vp.height });
       const main = (await page.getByTestId('disclaimer-understand').boundingBox())!;
       expect(main.height).toBeGreaterThanOrEqual(look === 'calm' ? 64 : 48);
       expect((await page.getByTestId('disclaimer-signout').boundingBox())!.height).toBeGreaterThanOrEqual(look === 'calm' ? 64 : 48);
       await expectNoAxeViolations(page, `disclaimer step ${look} ${vp.name}`);
     }
-    await page.setViewportSize({ width: 360, height: 740 });
-    await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+    await resize(page, { width: 360, height: 740 });
+    await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; }); await pageAnswered(page);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), 'no sideways scroll at 200 percent').toBeLessThanOrEqual(0);
     const body = (await page.getByTestId('disclaimer-body').boundingBox())!;
     const understand = (await page.getByTestId('disclaimer-understand').boundingBox())!;

@@ -13,6 +13,7 @@ import {
   otherPoints, pageOverflowsX, point, pointIds, pointLocs, seedTrendsWorld, sentenceOf, shapeOf, storageDump, textOf, VIEWPORTS, watchTraffic, words, type World,
 } from './support/trends.ts';
 import { TREND_MARKS } from '../support/seed-trends-data.ts';
+import { resize } from './support/viewport.ts';
 
 let w: World;
 test.beforeEach(async () => { requireEnv(); w = await seedTrendsWorld(db()); });
@@ -312,7 +313,7 @@ test('STORY-026 AC-8 at 1280 the chart shows 2014 to 2026 without scrolling: no 
   await expect(T(page, 'trend-scroll-1')).toHaveCount(0);
   await expect(T(page, 'trend-earlier-1')).toHaveCount(0);
   await expect(T(page, 'trend-later-1')).toHaveCount(0);
-  await page.setViewportSize({ width: 360, height: 740 });
+  await resize(page, { width: 360, height: 740 });
   const region = T(page, 'trend-scroll-1');
   await expect(region).toBeVisible();
   await expect(region).toHaveAttribute('tabindex', '0');
@@ -626,11 +627,11 @@ test('STORY-026 AC-8 accessibility in Calm at 360 px: axe is clean, markers are 
   await openPreset(page, 'cholesterol');
   await expectNoAxe(page, 'a Calm chart');
   // 200 percent zoom of a 1280x740 window is a 640x370 viewport (WCAG 1.4.10)
-  await page.setViewportSize({ width: 640, height: 370 });
+  await resize(page, { width: 640, height: 370 });
   expect(await pageOverflowsX(page), 'no sideways page scroll at 200 percent').toBe(false);
   await expect(chart(page)).toBeVisible();
   await expectNoAxe(page, 'a Calm chart at 200 percent');
-  await page.setViewportSize({ width: 360, height: 740 });
+  await resize(page, { width: 360, height: 740 });
   await page.emulateMedia({ forcedColors: 'active' });
   await expect(chart(page)).toBeVisible();
   await expect(T(page, 'trend-key-1')).toBeVisible();
