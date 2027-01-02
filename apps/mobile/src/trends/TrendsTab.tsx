@@ -104,7 +104,7 @@ function GroupHead({ preset, words, testID, onPress, nodeRef }: { preset: Preset
   const sc = useScale();
   const air = (size.target - sc.heading.lineHeight) / 2;
   return (
-    <Pressable ref={nodeRef} testID={`trends-preset-${preset}`} accessibilityRole="button" accessibilityLabel={words} accessibilityHint={t('trends.presets')} {...stillPress(() => onPress(preset))} style={{ minHeight: size.target, marginTop: sc.gap.section - air, marginBottom: space[2] - air, flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start' }}>
+    <Pressable ref={nodeRef} testID={`trends-preset-${preset}`} accessibilityRole="button" accessibilityLabel={words} accessibilityHint={t('trends.presets')} {...stillPress(() => undefined)} style={{ minHeight: size.target, marginTop: sc.gap.section - air, marginBottom: space[2] - air, flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start' }}>
       <Text testID={testID} style={{ ...sc.heading, color: c.ink, fontWeight: '500', flexShrink: 1 }}>{words}</Text>
       <EndArrow gap={0} />
     </Pressable>
