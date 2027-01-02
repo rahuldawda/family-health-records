@@ -52,7 +52,7 @@ function Row({ v, p, label, range, onOpen, nodeRef }: { v: ListedValue; p: Repor
   const line = lineRowOfListed(v);
   const under = !stacked && barGoesUnder(line, at.bar);
   const name = (
-    <View style={stacked ? null : { width: at.name, paddingRight: space[2] }}>
+    <View style={stacked ? null : { width: at.name, paddingRight: at.gap }}>
       <Text testID={`report-value-name-${v.id}`} style={{ ...sc.body, color: c.ink }}>{v.code ? homeName({ code: v.code, name: v.name }) : v.name}</Text>
       <Said v={v} p={p} />
     </View>

@@ -51,6 +51,7 @@ describe('STORY-132 small points of the audit', () => {
   it('STORY-132 STORY-025 a report says its lab and what is out of range on one line', async () => {
     await draw(<ReportRow r={{ id: 'r', type: 'lab_report', documentDate: '2026-12-12', lab: 'Sample Path Labs', profileId: 'p', counts: { read: 9, checked: 9, waiting: 0, out: 6, outHigh: 4, outLow: 2, notDrawn: 0 }, handwritten: false } as never} person={null} showPerson={false} canCheck onOpen={no} />);
     expect(words(parent('reports-row-lab-r').children)).toBe('Sample Path Labs , 6 out of range'); expect(flat(parent('reports-row-lab-r').props.style)).toMatchObject({ flexDirection: 'row', flexWrap: 'wrap' });
+    expect(flat(el('reports-row-lab-r').props.style).flexShrink, 'a long name of a lab goes on in the next line and not out of the page').toBe(1);
   });
   it('STORY-132 STORY-006 a page to add has one fine line, its own; the words stand 8 under it', async () => {
     await draw(<UploadPages pages={[{ id: 'a', state: 'ready', src: 'file:///x' }] as never} openPage={null} privateDir="" onOpen={no} onDone={no} onCancel={no} onAddPage={no} onMoveEarlier={no} onMoveLater={no} onDelete={no} look="standard" />);
