@@ -16,12 +16,17 @@ tags:
     visible:
       id: reports-list
     timeout: 30000
-- tapOn: "14 Jun 2026"
+- tapOn: ".*14 Jun 2026.*"
 - extendedWaitUntil:
     visible:
       id: report-title
     timeout: 20000
-- assertVisible: "Lab report, 14 Jun 2026"
+- assertVisible:
+    id: report-title
+    text: "Lab report"
+- assertVisible:
+    id: report-date
+    text: "14 Jun 2026"
 - runFlow:
     file: subflows/scroll-to.yaml
     env:
@@ -79,10 +84,10 @@ tags:
     timeout: 20000
 - scrollUntilVisible:
     element:
-      text: "2 Feb 2025"
+      text: ".*2 Feb 2025.*"
     direction: DOWN
     timeout: 20000
-- tapOn: "2 Feb 2025"
+- tapOn: ".*2 Feb 2025.*"
 - extendedWaitUntil:
     visible:
       id: report-title

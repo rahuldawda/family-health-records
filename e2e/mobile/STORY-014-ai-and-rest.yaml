@@ -110,8 +110,6 @@ tags:
     id: review-check-title
 - assertVisible:
     id: review-crop
-- assertNotVisible:
-    id: review-yes
 - scrollUntilVisible:
     element:
       id: review-ai

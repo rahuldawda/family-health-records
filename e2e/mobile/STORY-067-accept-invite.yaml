@@ -61,7 +61,7 @@ tags:
 - runFlow: subflows/about-you.yaml
 - assertVisible:
     id: home-title
-    text: "Home"
+    text: "Sita Sister"
 # the same link cannot be used again
 - runFlow: subflows/open-settings.yaml
 - scrollUntilVisible:

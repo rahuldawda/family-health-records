@@ -24,9 +24,10 @@ tags:
     file: subflows/find-on-home.yaml
     env:
       ID: review-card-check
+# the line itself is the button (STORY-132)
 - assertVisible:
     id: review-card-check
-    text: "Check them"
+    text: "${WAITING_COUNT} values to check"
 - assertNotVisible:
     id: summary-waiting
 # the confident marker's trend already has the point (drawn as unverified until a person checks it)

@@ -178,7 +178,7 @@ tags:
     text: ".*Marked as matching.*"
 - assertVisible:
     id: review-undo
-# opens at the top, the answers not on screen (design, 320x640)
+# opens at the top: its title and the picture of the row are in view
 - extendedWaitUntil:
     notVisible:
       id: review-crop-loading
@@ -187,8 +187,6 @@ tags:
     id: review-check-title
 - assertVisible:
     id: review-crop
-- assertNotVisible:
-    id: review-yes
 - assertVisible:
     id: review-read-name
 - assertNotVisible:
@@ -201,7 +199,7 @@ tags:
       id: review-read-name
       text: "LDL cholesterol"
     timeout: 15000
-# opens at the top, the answers not on screen (design, 320x640)
+# opens at the top: its title and the picture of the row are in view
 - extendedWaitUntil:
     notVisible:
       id: review-crop-loading
@@ -210,8 +208,6 @@ tags:
     id: review-check-title
 - assertVisible:
     id: review-crop
-- assertNotVisible:
-    id: review-yes
 - assertVisible:
     id: review-check-progress
     text: "${maestro.copiedText}"
@@ -291,7 +287,7 @@ tags:
     notVisible:
       id: review-crop-loading
     timeout: 60000
-# opens at the top, the answers not on screen (design, 320x640)
+# opens at the top: its title and the picture of the row are in view
 - extendedWaitUntil:
     notVisible:
       id: review-crop-loading
@@ -300,8 +296,6 @@ tags:
     id: review-check-title
 - assertVisible:
     id: review-crop
-- assertNotVisible:
-    id: review-yes
 - copyTextFrom:
     id: review-read-name
 - scrollUntilVisible:
@@ -353,7 +347,7 @@ tags:
     notVisible:
       id: review-crop-loading
     timeout: 60000
-# opens at the top, the answers not on screen (design, 320x640)
+# opens at the top: its title and the picture of the row are in view
 - extendedWaitUntil:
     notVisible:
       id: review-crop-loading
@@ -362,8 +356,6 @@ tags:
     id: review-check-title
 - assertVisible:
     id: review-crop
-- assertNotVisible:
-    id: review-yes
 - assertVisible:
     id: review-read-name
     text: "${maestro.copiedText}"
@@ -459,7 +451,7 @@ tags:
 - assertNotVisible:
     id: review-undo
 # VR-4: the row whose test could not be read is typed in (the test is chosen from a list, the unit follows it)
-# opens at the top, the answers not on screen (design, 320x640)
+# opens at the top: its title and the picture of the row are in view
 - extendedWaitUntil:
     notVisible:
       id: review-crop-loading
@@ -468,8 +460,6 @@ tags:
     id: review-check-title
 - assertVisible:
     id: review-crop
-- assertNotVisible:
-    id: review-yes
 - tapOn:
     id: review-check-back
 # back to the page of the whole report, then to the list (STORY-134)

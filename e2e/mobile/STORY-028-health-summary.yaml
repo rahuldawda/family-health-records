@@ -62,40 +62,38 @@ tags:
 # AC-4 (word High or Low): read last, because the word is the lowest line of the card and may need a scroll
 - scrollUntilVisible:
     element:
-      id: summary-status-${OUT_CODE}-word
+      id: summary-status-${OUT_CODE}
     direction: DOWN
     timeout: 6000
     optional: true
 - scrollUntilVisible:
     element:
-      id: summary-status-${OUT_CODE}-word
+      id: summary-status-${OUT_CODE}
     direction: UP
     timeout: 120000
 - assertVisible:
-    id: summary-status-${OUT_CODE}-word
+    id: summary-status-${OUT_CODE}
     text: "High|Low"
 # AC-1 and AC-5: the first Latest results card, and the card with the longest number, each visible in full after scrolling to it
 - scrollUntilVisible:
     element:
-      id: summary-latest-title
+      id: summary-in-range
+    visibilityPercentage: 10
     direction: DOWN
     timeout: 120000
-- assertVisible:
-    id: summary-latest-title
-    text: "Latest results"
-- scrollUntilVisible:
-    element:
-      id: summary-value-${LATEST_CODE}
-    direction: DOWN
-    timeout: 120000
+- assertVisible: "In range"
+# a result stands in the group its own report puts it in, so these are looked for both ways (STORY-132)
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: summary-value-${LATEST_CODE}
 - assertVisible:
     id: summary-value-${LATEST_CODE}
     text: ${LATEST_VALUE}
-- scrollUntilVisible:
-    element:
-      id: summary-value-${BIG_CODE}
-    direction: DOWN
-    timeout: 120000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: summary-value-${BIG_CODE}
 - assertVisible:
     id: summary-value-${BIG_CODE}
     text: ${BIG_VALUE}
@@ -169,19 +167,7 @@ tags:
     notVisible:
       id: summary-loading
     timeout: 30000
-# "Show all <n> out of range" is reachable and tappable (a pinned bar must not cover it): the tap removes the button and adds the rest, in place
-- scrollUntilVisible:
-    element:
-      id: summary-out-more
-    direction: DOWN
-    timeout: 120000
-- assertVisible:
-    id: summary-out-more
-    text: "Show all ${MANY_OUT_TOTAL} out of range"
-- tapOn:
-    id: summary-out-more
-- assertNotVisible:
-    id: summary-out-more
+# every result is in the list at once (STORY-132 AC6): those that "Show all" used to bring, and no such button
 - scrollUntilVisible:
     element:
       id: summary-card-${MANY_OUT_HIDDEN_CODE}
@@ -192,24 +178,16 @@ tags:
     id: summary-card-${MANY_OUT_HIDDEN_CODE}
 - scrollUntilVisible:
     element:
-      id: summary-latest-more
-    direction: DOWN
-    timeout: 120000
-- assertVisible:
-    id: summary-latest-more
-    text: "Show all ${MANY_LATEST_TOTAL}"
-- tapOn:
-    id: summary-latest-more
-- assertNotVisible:
-    id: summary-latest-more
-- scrollUntilVisible:
-    element:
       id: summary-card-${MANY_LATEST_HIDDEN_CODE}
     visibilityPercentage: 50
     direction: DOWN
     timeout: 120000
 - assertVisible:
     id: summary-card-${MANY_LATEST_HIDDEN_CODE}
+- assertNotVisible:
+    id: summary-out-more
+- assertNotVisible:
+    id: summary-latest-more
 # SC-12 offline after the summary is drawn: the cards stay, the banner shows, and no text claims a saved copy
 - setAirplaneMode: enabled
 - extendedWaitUntil:
