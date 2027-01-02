@@ -56,7 +56,6 @@ const el = (id: string): Node => { const n = byTestId(tree, id); if (!n) throw n
 const press = async (id: string) => { const p = el(id).props; if (!p.disabled) { const on = (p.onPress ?? p.onPressOut) as (e?: unknown) => void; on({ nativeEvent: {} }); } await draw(); };
 const type = async (id: string, x: string) => { (el(id).props.onChangeText as (s: string) => void)(x); await draw(); };
 const all = (nodes: (Node | string)[], f: (n: Node) => boolean): Node[] => nodes.flatMap((n) => (typeof n === 'string' ? [] : [...(f(n) ? [n] : []), ...all(n.children, f)]));
-};
 beforeEach(async () => {
   dropHeld(); resetRender(); vi.clearAllMocks();
   Object.assign(h, { values: [1, 2, 3, 4, 5].map((n) => val(n)), reads: 0, sent: [], added: [], answers: [], addAnswers: [], may: true, mayChange: true, online: true, logs: [], ids: 0, fontScale: 1 });
