@@ -18,12 +18,36 @@ tags:
       id: trends-row-status-LDL_C
     direction: DOWN
     timeout: 60000
-- scrollUntilVisible:
-    element:
-      id: trends-row-range-LDL_C
-    direction: DOWN
-    timeout: 60000
-# and in what TalkBack says of the row
+# AC7 as changed on 2 January 2027: no range in numbers on the row; TalkBack says it, and it stands on the page of the test
+- assertNotVisible:
+    id: trends-row-range-LDL_C
 - assertVisible:
     id: trends-row-LDL_C
-    text: ".*Report range .*"
+    text: ".*Report range under 100 mg/dL.*"
+- tapOn:
+    id: trends-row-LDL_C
+- extendedWaitUntil:
+    visible:
+      id: trend-title
+    timeout: 60000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: trend-latest-range
+- assertVisible:
+    id: trend-latest-range
+    text: "under 100"
+# the report of 2022 printed another range than the newest one, that of 2023 the same
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: trend-row-range-7e000000-0000-4000-8000-000000000403
+- assertVisible:
+    id: trend-row-range-7e000000-0000-4000-8000-000000000403
+    text: "under 130"
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: trend-row-7e000000-0000-4000-8000-000000000406
+- assertNotVisible:
+    id: trend-row-range-7e000000-0000-4000-8000-000000000406
