@@ -22,6 +22,7 @@ export function summaryWords(t: SummaryT): SummaryT {
       case 'summary.printedAbove': return t('summary.printedAbove', vars);
       case 'summary.printedOrOver': return t('summary.printedOrOver', vars);
       case 'summary.rangeConverted': return t('summary.rangeConverted', vars);
+      case 'summary.reportNumber': return t('summary.reportNumber', vars);
       case 'summary.labelRange': return t('summary.labelRange', vars);
       case 'summary.labelUnder': return t('summary.labelUnder', vars);
       case 'summary.labelUpTo': return t('summary.labelUpTo', vars);

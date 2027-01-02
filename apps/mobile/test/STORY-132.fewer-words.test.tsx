@@ -63,6 +63,10 @@ describe('STORY-132 the values of a report', () => {
     const bar = elements(h).find((e) => e.props.style.marginLeft === 130)!;
     expect(bar.props.style.width).toBe(148); // 390: 342 less the name (130) and a usual number (64)
   });
+  it('STORY-132 on a phone under 390 wide the name keeps 4 from the bar instead of 8, so "Hematocrit (PCV)" stays on one line at 360', () => {
+    const gap = (width: number) => { win.width = width; const h = list([value({})]); win.width = 390; return elements(h).find((e) => 'paddingRight' in e.props.style && typeof e.props.style.width === 'number')!.props.style.paddingRight; };
+    expect([gap(360), gap(390)]).toEqual([4, 8]);
+  });
   it('STORY-132 a number is never wider than its column: "12,345" and "2,45,000" take room from the bar', () => {
     const at = (v: string) => { let got = { value: 0 }; const Probe = () => { got = useColumns(v, 'big'); return null; }; draw(<Probe />); return got.value; };
     expect(at('142')).toBe(64); expect(at('12,345')).toBeGreaterThanOrEqual(79); expect(at('2,45,000')).toBeGreaterThanOrEqual(99);

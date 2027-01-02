@@ -86,6 +86,8 @@ describe('STORY-132 Home with its card, its results and "values to check"', () =
     await home();
     expect(flat(around('home-emergency').props.style).gap).toBe(space[2]);
     expect(flat(el('review-card').props.style).marginLeft).toBeUndefined();
+    // 179.1 and 135.9 with 8 between them are 323: at 360 there are 328
+    expect(flat(nodes(tree, (n) => n.type === 'View' && n.children.some((x) => typeof x !== 'string' && x.props.testID === 'home-latest'))[0]!.props.style).columnGap).toBe(space[2]);
   });
   it('STORY-132 the rows of Home have 8 above and below', async () => {
     await home();

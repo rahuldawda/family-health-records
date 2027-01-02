@@ -21,6 +21,7 @@
     "printedOrOver": "{{low}} {{unit}} or over",
     "rangeConverted": "{{range}}, converted from the printed {{printed}}",
     "reportedAs": "Reported as {{value}} {{unit}}",
+    "reportNumber": "Report: {{value}} {{unit}}",
     "changeUp": "Up {{amount}} {{unit}} since {{date}}",
     "changeDown": "Down {{amount}} {{unit}} since {{date}}",
     "changeSame": "Same as on {{date}}",
