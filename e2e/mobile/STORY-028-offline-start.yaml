@@ -124,7 +124,7 @@ tags:
       id: home-title
       text: "Home"
     timeout: 15000
-# TABS, a part of its own: a tab opens a page that reads nothing and names nobody (to be confirmed by security; cold-start.ts, conditions a and b)
+# a tab opens a page that reads nothing and names nobody (confirmed by security, 2 January 2027; cold-start.ts, conditions a and b)
 - runFlow:
     when:
       true: ${LOOK == 'standard'}
@@ -163,7 +163,6 @@ tags:
       id: home-title
       text: "Home"
     timeout: 15000
-# END OF TABS
 # the connection is back: nothing is pressed, and Home is the person's again
 - setAirplaneMode: disabled
 - extendedWaitUntil:
