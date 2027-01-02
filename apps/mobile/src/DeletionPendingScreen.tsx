@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { formatDate, formatDateTime } from '@fhr/i18n';
-import { Banner, Body, Button, Screen, Title } from './kit.tsx';
+import { Banner, Body, Button, Screen, Title, useScale } from './kit.tsx';
 
 export interface DeletionPendingProps {
   /** ISO times from the server. */
@@ -18,13 +18,15 @@ export interface DeletionPendingProps {
 /** The one screen of an account with a deletion request under way (STORY-088 AC12): the day to change your mind first, then the way out. No tabs, no names, no reports. */
 export function DeletionPendingScreen(p: DeletionPendingProps) {
   const { t } = useTranslation();
+  const { look } = useScale();
   return (
     <Screen
+      center={look}
       footer={(
         <>
           {p.canKeep && p.keepState === 'offline' ? <Body testID="pending-keep-offline" muted live>{t('family.needsConnection')}</Body> : null}
           {p.canKeep ? <Button kind="primary" testID="pending-keep" disabled={p.keepState === 'busy'} onPress={p.onKeep} label={p.keepState === 'busy' ? t('del.keeping') : t('del.pendingKeep')} /> : null}
-          <Button kind={p.canKeep ? 'outlined' : 'primary'} testID="pending-signout" onPress={p.onSignOut} label={t('del.pendingSignOut')} />
+          <Button kind={!p.canKeep ? 'primary' : look ? 'text' : 'outlined'} testID="pending-signout" onPress={p.onSignOut} label={t('del.pendingSignOut')} />
         </>
       )}
     >
