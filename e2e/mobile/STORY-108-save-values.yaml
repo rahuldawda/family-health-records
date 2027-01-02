@@ -73,7 +73,7 @@ tags:
           id: upload-values-trends
 - assertNotVisible:
     id: upload-values-no-date
-# STORY-108 AC14: values wait, so "Check them" is offered above "Done"; it opens Values to check, and Back from there is Home
+# STORY-108 AC14: values wait, so "Check them" is offered above "Done"; it opens the page that checks this report (STORY-134), and Back from there is Home
 - runFlow:
     file: subflows/scroll-to.yaml
     env:
@@ -102,8 +102,9 @@ tags:
     id: upload-check-values
 - extendedWaitUntil:
     visible:
-      id: review-title
-    timeout: 20000
+      id: check-title
+      text: "[0-9]+ values? to check"
+    timeout: 30000
 - back
 - extendedWaitUntil:
     visible:

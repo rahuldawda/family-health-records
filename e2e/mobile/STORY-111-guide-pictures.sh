@@ -17,8 +17,8 @@ adb shell settings put system font_scale 1.0
 adb shell am force-stop "$PKG" </dev/null || true # a seed empties the family tables: the app of the flow before must not be reading them
 INVITE_LINK=$(node scripts/ci/maestro-seed.ts seed | sed -n 's/^INVITE_LINK=//p')
 [ -n "$INVITE_LINK" ] || fail "the seed gave no invite link"
-# off the top: the status bar and the E2E build's own test text under it (40 dp); off the bottom: the navigation bar (24 dp); 2 pixels to a dp
-TOP=80
+# off the top: the status bar and the E2E build's own test text under it (24 and 8 dp, which is where a page of the new look begins); off the bottom: the navigation bar (24 dp); 2 pixels to a dp
+TOP=64
 BOTTOM=48
 size() { node -e 'const b=require("fs").readFileSync(process.argv[1]); console.log(b.readUInt32BE(16)+"x"+b.readUInt32BE(20))' "$1"; }
 # why a step failed: Maestro's own error lines and the screen's ids (invite token and any sign-in token taken out)
