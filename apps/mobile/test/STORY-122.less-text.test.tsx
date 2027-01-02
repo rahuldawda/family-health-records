@@ -12,7 +12,7 @@ vi.mock('react-native', () => ({
   AccessibilityInfo: { announceForAccessibility: () => {}, setAccessibilityFocus: () => {} }, findNodeHandle: () => null, Platform: { OS: 'android' }, BackHandler: { addEventListener: () => ({ remove: () => {} }) },
 }));
 vi.mock('react-native-safe-area-context', () => ({ SafeAreaInsetsContext: { _currentValue: { top: 0, bottom: 0, left: 0, right: 0 } }, useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
-vi.mock('react-native-svg', () => ({ default: 'Svg', Svg: 'Svg', Path: 'Path', Rect: 'Rect', G: 'G', Circle: 'Circle', Defs: 'Defs', LinearGradient: 'LinearGradient', RadialGradient: 'RadialGradient', Stop: 'Stop', ClipPath: 'ClipPath' }));
+vi.mock('react-native-svg', () => ({ default: 'Svg', Svg: 'Svg', Path: 'Path', Rect: 'Rect', G: 'G', Circle: 'Circle' }));
 vi.mock('../modules/fhr-keyboard-inset/index.ts', () => ({ KeyboardInsetView: 'keyboard-measure', FocusOnOpenView: 'View', ScrollOverFieldView: 'View' }));
 
 const { AboutYouScreen } = await import('../src/AboutYouScreen.tsx');
