@@ -2,8 +2,8 @@
 // 1. STORY-085: the page without an invite says "Ask your family for an invite link." with its full stop. Maestro matches the whole
 //    text, so the old words are not found. Same check, new words.
 // 2. STORY-025: the line "Showing all N reports." is no longer drawn, it is only spoken (row R11 of the approved list: "Keep it as a
-//    spoken announcement"). `assertVisible` can't see a line that is not drawn. That it is there and what it says stays covered by the
-//    unit tests of STORY-025 and STORY-122. The flow still checks the title and "Go to year" around it.
+//    spoken announcement"). `assertVisible` can't see a line that is not drawn. That it is there and what it says is now checked by
+//    apps/mobile/test/STORY-058.dev-everyone-notice.test.ts (new test by the qa-lead). The flow still checks the title and "Go to year".
 //   node docs/testing/s5-protected-amendments/amend-122-phone-flows.mjs --check
 //   node docs/testing/s5-protected-amendments/amend-122-phone-flows.mjs
 import fs from 'node:fs';
