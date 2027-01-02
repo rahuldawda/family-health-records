@@ -8,7 +8,7 @@ import { db, requireEnv } from './support/app.ts';
 import { seedFamily, signInAs } from './support/family.ts';
 import { chooseLookSql } from './support/look.ts';
 import { expectNoAxe, expectTabState, openTest, openTrends, pointIds } from './support/trends.ts';
-import { T, listReady, sizeWords } from './support/review.ts';
+import { T, openList, sizeWords, start } from './support/review.ts';
 import { IDS } from '../support/seed.ts';
 import { ROWS, seedRouting, seedReviewData } from '../support/seed-review-data.ts';
 import { shippedThresholds } from '../../packages/core/src/extraction/route.ts';
@@ -53,23 +53,26 @@ test('STORY-013 AC-8 the trend of a confident marker already has the new point (
   await expectNoAxe(page, 'trend with an accepted point');
 });
 
-test('STORY-013 AC-8 "Check them" on the card opens Values to check for the Home person: only the 2 doubtful values are listed, in one report with 0 of 2 checked', async ({ page }) => {
+test('STORY-013 AC-8 "Check them" on the card opens the page of the only report that waits, with its 2 doubtful values; Values to check lists that report with 0 of 2 checked', async ({ page }) => {
   await signInAs(page, 'owner');
   await expect(T(page, 'review-card-check')).toBeVisible();
   await T(page, 'review-card-check').click();
-  expect(await listReady(page)).toBe('list');
+  await expect(T(page, 'check-title')).toHaveText('2 values to check');
+  await expect(page.locator('[data-testid^="check-row-"]')).toHaveCount(2);
+  for (const marker of ['NEUT_PCT', 'LYMPH_PCT'] as const) await expect(T(page, 'check-row-' + routed.ids[marker]), marker).toBeVisible();
+  expect(await openList(page)).toBe('list');
   await expect(T(page, 'review-title')).toHaveText(sizeWords(routed.waiting));
   await expect(T(page, `review-report-${routed.docId}`)).toContainText('0 of 2 checked');
   await expect(T(page, 'review-explain')).toHaveCount(0);
   await expect(T(page, 'review-start')).toHaveText('Start checking');
-  await T(page, 'review-start').click();
+  await start(page);
   await expect(T(page, 'review-check-progress')).toHaveText('1 of 2');
 });
 
 test('STORY-013 AC-8 answering the 2 doubtful values empties the card: after "Yes" on both and leaving, Home shows no card, and the 10 accepted values are untouched', async ({ page }) => {
   await signInAs(page, 'owner');
-  await T(page, 'review-card-check').click(); await listReady(page);
-  await T(page, 'review-start').click();
+  await T(page, 'review-card-check').click();
+  await T(page, 'check-one-by-one').click();
   await T(page, 'review-yes').click();
   await expect(T(page, 'review-snackbar')).toBeVisible();
   await T(page, 'review-yes').click();

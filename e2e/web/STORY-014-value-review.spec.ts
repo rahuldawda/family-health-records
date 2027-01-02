@@ -424,7 +424,7 @@ test('STORY-014 AC-3 Undo on "Not a test result" sends no request, the value is 
 test('STORY-014 AC-3 "Skip for now" writes nothing and moves the value to the end of this visit; VR-1 then shows "1 skipped"; a reload forgets the skip (it is not stored)', async ({ page }) => {
   const watcher = await watch(page);
   await signInAs(page, 'owner');
-  await openList(page); await start(page);
+  await openValue(page, idOf(w, 'LDL'));
   const first = await text(T(page, 'review-check-progress'));
   await T(page, 'review-more').click(); await T(page, 'review-skip').click();
   await expect.poll(async () => text(T(page, 'review-check-progress'))).not.toBe('');
@@ -606,10 +606,10 @@ test('STORY-014 AC-8 VR-4: a row whose test could not be read is typed in: the t
   await signInAs(page, 'owner');
   await openList(page);
   await T(page, 'review-unreadable').click(); await checkReady(page);
-  await expect(T(page, 'unreadable-title')).toHaveText('Unreadable row');
-  await expect(T(page, 'unreadable-line')).toHaveText('Type it in from the paper.');
+  await expect(T(page, 'unreadable-title')).toHaveText('We could not read this row');
   await expect(T(page, 'review-crop')).toBeVisible();
   for (const id of ['unreadable-low', 'unreadable-high']) await expect(T(page, id), id).toHaveCount(0);
+  await T(page, 'unreadable-choose').check();
   const test2 = T(page, 'unreadable-test');
   await test2.fill('HbA1c');
   await page.getByRole('option', { name: /HbA1c|glycated/i }).first().click();
@@ -841,7 +841,7 @@ test('SEC-A11-02 STORY-096 AC-3 a whole review leaves no value, raw text, marker
   expect(page.url()).toMatch(/\/values-to-check(\/[0-9a-f-]{36})?$/);
 });
 
-test('SEC-A11-04 every answer is one PATCH to lab_values?id=eq.<uuid> with only the granted columns, and the queue reads filter by person and status only', async ({ page }) => {
+test('SEC-A11-04 every answer of one readable value is one PATCH to lab_values?id=eq.<uuid> with only the granted columns, and the reads filter by person or report, and status, only', async ({ page }) => {
   const watcher = await watch(page);
   await signInAs(page, 'owner');
   await openList(page); await start(page);
@@ -850,7 +850,7 @@ test('SEC-A11-04 every answer is one PATCH to lab_values?id=eq.<uuid> with only 
   expect(watcher.patches()[0]!.url).toMatch(/\/rest\/v1\/lab_values\?id=eq\.[0-9a-f-]{36}(&select=[a-z_,]+)?$/);
   const reads = watcher.requests().filter((u) => u.includes('/rest/v1/lab_values') && !u.includes('?id=eq.'));
   expect(reads.length).toBeGreaterThan(0);
-  for (const u of reads) { const q = new URL(u).search; expect(q).toMatch(/profile_id=eq\.[0-9a-f-]{36}/); expect(q).not.toMatch(/marker_code=|value_original=|raw_text=|unit_original=|taken_on=/); }
+  for (const u of reads) { const q = new URL(u).search; expect(q).toMatch(/(?:profile_id=eq\.|document_id=(?:eq\.|in\.\())[0-9a-f-]{36}/); expect(q).not.toMatch(/marker_code=|value_original=|raw_text=|unit_original=|taken_on=|printed_name=/); }
 });
 
 // ----------------------------------------------------------------------------------------------------------------------------------- Standard and Calm, accessibility

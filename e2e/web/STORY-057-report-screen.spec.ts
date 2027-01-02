@@ -133,7 +133,7 @@ test.describe('STORY-057 AC-6 the report screen (web)', () => {
     // from Back to the end of the screen, in order; where the browser goes after the last control (the wrap back to Back) is not part of the claim
     const wrap = stops.indexOf('report-back');
     const interactive = stops.slice(0, wrap < 0 ? stops.length : wrap).filter((s) => s.startsWith('report-'));
-    expect(interactive).toEqual(['report-page-link-1', 'report-page-link-2', 'report-page-link-3', 'report-check', `report-value-see-${valueId}`, 'report-open']);
+    expect(interactive).toEqual(['report-page-link-1', 'report-page-link-2', 'report-page-link-3', 'report-check', `report-value-see-${valueId}`, 'report-add-value', 'report-open']);
     await expect(page.getByRole('button', { name: 'Check values' })).toHaveCount(1);
     expect(await page.getByTestId('disclaimer-footer').count()).toBe(1);
     expect(await page.evaluate(() => { const f = document.querySelector('[data-testid="disclaimer-footer"]')!; const main = f.closest('main') ?? document.body; const all = [...main.querySelectorAll('*')]; return all[all.length - 1] === f || f.contains(all[all.length - 1]!); }), 'the footer is the last element').toBe(true);

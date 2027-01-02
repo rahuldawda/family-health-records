@@ -224,7 +224,7 @@ test('STORY-108 permissions (STORY-059): a viewer, and a member for another pers
   expect((await write(owner)).status).toBe(201);
 });
 
-test('STORY-108 AC-14 web: with values waiting, "Check them" on Saved opens Values to check for the person the report was saved for', async ({ page }) => {
+test('STORY-108 AC-14 web: with values waiting, "Check them" on Saved opens the page of the report, for the person it was saved for', async ({ page }) => {
   const member = fam.members.member!;
   await signInAs(page, 'owner');
   expect(await startUpload(page, tempFile('synthetic.pdf', valuesPdf([{ rows: CBC }], { date: '12 Mar 2026' })), member.profileId)).toBe('review');
@@ -233,9 +233,8 @@ test('STORY-108 AC-14 web: with values waiting, "Check them" on Saved opens Valu
   await expect(T(page, 'upload-done')).toBeVisible();
   await expect(T(page, 'upload-check-values')).toHaveText(waiting === 1 ? 'Check it' : 'Check them');
   await T(page, 'upload-check-values').click();
-  await expect(T(page, 'review-title')).toBeVisible();
-  await expect(T(page, 'review-person')).toContainText(member.name);
-  await expect(T(page, 'review-start')).toBeVisible();
+  await expect(T(page, 'check-about')).toContainText(member.name);
+  await expect(T(page, 'check-save')).toBeVisible();
 });
 
 test('STORY-108 AC-14 web: a member is offered "Check them" for their own report', async ({ page }) => {
@@ -243,6 +242,6 @@ test('STORY-108 AC-14 web: a member is offered "Check them" for their own report
   expect(await startUpload(page, tempFile('synthetic.pdf', valuesPdf([{ rows: CBC }], { date: '12 Mar 2026' })), fam.members.member!.profileId)).toBe('review');
   await save(page);
   await T(page, 'upload-check-values').click();
-  await expect(T(page, 'review-title')).toBeVisible();
-  await expect(T(page, 'review-start')).toBeVisible();
+  await expect(T(page, 'check-title')).toContainText('to check');
+  await expect(T(page, 'check-save')).toBeVisible();
 });
