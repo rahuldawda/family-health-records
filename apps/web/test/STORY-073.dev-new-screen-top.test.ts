@@ -36,16 +36,20 @@ const page = (state: unknown, restoration = 'auto') => {
   vi.stubGlobal('location', location);
   const history = { state, scrollRestoration: restoration, replaceState: (s: unknown) => { history.state = s; } };
   vi.stubGlobal('history', history);
-  vi.stubGlobal('document', { documentElement: { get scrollHeight() { return w.height; } } });
+  vi.stubGlobal('document', { documentElement: { get scrollHeight() { return w.height; } }, body: {} });
   vi.stubGlobal('requestAnimationFrame', (f: () => void) => { w.frame = f; return 1; });
   vi.stubGlobal('cancelAnimationFrame', () => { w.frame = null; });
+  let changed = () => {};
+  vi.stubGlobal('MutationObserver', class { constructor(f: () => void) { changed = f; } observe() {} disconnect() { changed = () => {}; } });
   vi.stubGlobal('window', {
-    innerHeight: 500, addEventListener: (e: string, f: () => void) => { on.set(e, f); }, removeEventListener: (e: string) => { on.delete(e); },
+    innerHeight: 500, get scrollY() { return w.y; }, addEventListener: (e: string, f: () => void) => { on.set(e, f); }, removeEventListener: (e: string) => { on.delete(e); },
     scrollTo: (_: number, y: number) => { w.y = Math.min(y, w.height - 500); w.moves += 1; },
   });
   keepPlaceOnBack();
   const frames = (ms: number) => { for (let t = 0; t < ms; t += 16) { vi.advanceTimersByTime(16); const f = w.frame; w.frame = null; f?.(); } };
-  return { w, location, history, frames, fire: (e: string) => on.get(e)?.() };
+  /** The page is drawn with another height: the browser moves it up when it is short, and the watch on changes hears of it. */
+  const drawn = (height: number) => { w.height = height; w.y = Math.min(w.y, height - 500); changed(); };
+  return { w, location, history, frames, drawn, fire: (e: string) => on.get(e)?.() };
 };
 afterEach(() => vi.useRealTimers());
 
@@ -73,6 +77,33 @@ describe('STORY-073 Back returns to the place in a screen that loads first', () 
     p.w.height = 525; p.w.y = 25; p.frames(300);
     p.w.height = 900; p.frames(50);
     expect(p.w.y).toBe(200);
+  });
+  it('STORY-073 short and tall again between two frames: no frame sees it, and the place comes back', () => {
+    const p = page({ fhrPlace: 200 });
+    p.w.height = 900; p.fire('popstate'); p.frames(50);
+    p.drawn(571); expect(p.w.y).toBe(71); p.drawn(900); p.frames(50);
+    expect(p.w.y).toBe(200);
+  });
+  it('STORY-073 "Loading..." once more after the first second: the place comes back', () => {
+    const p = page({ fhrPlace: 200 });
+    p.w.height = 900; p.fire('popstate'); p.frames(2000);
+    expect(p.w.frame).toBeNull();
+    p.drawn(571); p.frames(300); p.drawn(900); p.frames(50);
+    expect(p.w.y).toBe(200);
+  });
+  it('STORY-073 the browser puts a tall page higher up right after it was placed: the place comes back; a place further down stays', () => {
+    const p = page({ fhrPlace: 200 });
+    p.w.height = 900; p.fire('popstate'); p.frames(50);
+    p.w.y = 71; p.frames(50);
+    expect(p.w.y).toBe(200);
+    p.w.y = 300; p.frames(500);
+    expect(p.w.y).toBe(300);
+  });
+  it.each(['click', 'pointerdown'])('STORY-073 once the person has pressed, a page that gets short and tall again is left where it is (%s)', (e) => {
+    const p = page({ fhrPlace: 200 });
+    p.w.height = 900; p.fire('popstate'); p.frames(50); p.fire(e);
+    p.drawn(571); p.frames(50); p.drawn(900); p.frames(500);
+    expect(p.w.y).toBe(71);
   });
   it('STORY-073 a kept place is used once, so an older place never beats a newer one; the rest of the entry stays', () => {
     const p = page({ fhrTrends: 1, fhrPlace: 200 });

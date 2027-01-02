@@ -105,11 +105,17 @@ export function createReview(deps: ReviewDeps) {
 
   // ---------- the held answer
   async function sendHeld(h: Held, reason: FlushReason): Promise<void> {
-    const token = await deps.token();
+    const token = await Promise.resolve(deps.token()).catch(() => null);
+    /** The message of this answer goes: its time is over, whatever became of the answer. */
+    const over = (): void => { if (state.snackbar && state.snackbar.valueId === h.valueId && state.snackbar.undo) set({ snackbar: null }); };
     // an answer is never written after the session ended or under another account
-    if (!token || accountIdFromToken(token) !== h.accountId) return;
+    if (!token || accountIdFromToken(token) !== h.accountId) {
+      // no token just now (no connection while it had to be renewed) and the person is still here: nothing was written, so the value waits again and they are told
+      if (!token && me === h.accountId) { over(); code(REVIEW_SAVE_FAILED_CODE); restore(h.valueId); set({ lastFailed: true }); }
+      return;
+    }
     const r = await deps.api.answer(token, h.valueId, h.body, { keepalive: !!deps.keepaliveOnLeave && (reason === 'leave' || reason === 'background'), timeoutMs: config.saveTimeoutMs });
-    if (state.snackbar && state.snackbar.valueId === h.valueId && state.snackbar.undo) set({ snackbar: null });
+    over();
     if (r.ok) { deps.onAccepted?.(h.profileId, h.kind === 'matches' ? 'confirmed' : 'rejected'); return; }
     await heldFailed(h, r, token);
   }
