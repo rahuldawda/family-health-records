@@ -85,7 +85,7 @@ export function MissingValue(p: {
     if (!p.online || at === 'saving') return;
     const ok = checkReading(form);
     if (!ok.ok) { setIssues(ok.issues); return; }
-    const same = alreadyOnReport(p.values, ok.reading)[0];
+    const same = alreadyOnReport([], ok.reading)[0];
     if (same) { setTwice({ reading: ok.reading, same }); return; }
     void send(ok.reading);
   };

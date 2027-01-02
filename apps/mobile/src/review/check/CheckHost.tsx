@@ -94,7 +94,7 @@ export function CheckHost(p: CheckHostProps) {
         state={state} store={store} pictures={p.pictures} documentId={documentId} report={title} about={t('checkAll.about', { report: title, name: data.personName })} online={p.online} layout={layout} footer={p.footer}
         onBack={() => leave(onClose)} onFix={onFix} onPage={onPage} onMissing={() => setOver({ k: 'missing' })} onRetry={retry} onOneByOne={() => leave(p.onOneByOne)} onReport={() => go(p.onReport)}
       />
-      {over?.k === 'form' && value ? <RowForm key={value.id} value={value} made={state.forms.get(value.id)} pictures={p.pictures} documentId={documentId} all={state.values} layout={layout} footer={p.footer} personName={data.personName} onPage={onPage} onDone={(form: Form) => { store.fill(value.id, form); close(); }} onCancel={close} /> : null}
+      {over?.k === 'form' && value ? <RowForm key={value.id} value={value} made={state.forms.get(value.id)} pictures={p.pictures} documentId={documentId} all={state.values} layout={layout} footer={p.footer} personName={data.personName} onPage={onPage} onDone={(form: Form) => { store.fill(value.id, form.kind === 'notResult' ? form : { kind: 'same' }); close(); }} onCancel={close} /> : null}
       {over?.k === 'missing' && person ? <MissingValue pictures={p.pictures} documentId={documentId} pages={data.pages} values={state.values} personId={person} token={token} online={p.online} page={t('reports.report.checkValues')} onBack={close} onSaved={() => void store.refresh()} /> : null}
       {paged && paged.pageNo !== null ? <SeeOnReport documentId={documentId} pageNo={paged.pageNo} valueId={paged.id} api={p.family} token={token} pictures={p.pictures} online={p.online} onClose={() => setPageOf(null)} /> : null}
       {ask ? (

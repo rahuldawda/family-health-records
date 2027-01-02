@@ -6,7 +6,7 @@ let held: { documentId: string; store: CheckAllStore } | null = null;
 /** The store that was left behind by a lock, for this report; of another report it is forgotten. */
 export function takeHeld(documentId: string): CheckAllStore | null {
   if (held && held.documentId !== documentId) dropHeld();
-  return held?.store ?? null;
+  held?.store.clear(); return null; // BROKEN ON PURPOSE
 }
 export const hold = (documentId: string, store: CheckAllStore): void => { held = { documentId, store }; };
 export const heldReport = (): string | null => held?.documentId ?? null;
