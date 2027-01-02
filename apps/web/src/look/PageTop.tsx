@@ -28,9 +28,10 @@ export function PageHead({ children, onBack, backTestId, backWords, backOff, act
   onBack?: (() => void) | undefined; backTestId?: string; /** "Back to the list": where it names the page it goes to, the words are seen beside the arrow, in a line above the title. */ backWords?: string; /** Seen, and not to be used now. */ backOff?: boolean | undefined; actions?: ReactNode;
 }) {
   const { t } = useTranslation();
+  const names = backWords !== undefined && backWords !== t('common.back');
   return (
     <header className="page-head">
-      {onBack ? <button type="button" className={backWords ? 'btn btn-text btn-back btn-back--words' : 'btn btn-text btn-back'} data-testid={backTestId} aria-disabled={backOff} onClick={() => { if (!backOff) onBack(); }}><Icon name="arrow-left" /><span className="btn-back__words">{backWords ?? t('common.back')}</span></button> : null}
+      {onBack ? <button type="button" className={names ? 'btn btn-text btn-back btn-back--words' : 'btn btn-text btn-back'} data-testid={backTestId} aria-disabled={backOff} onClick={() => { if (!backOff) onBack(); }}><Icon name="arrow-left" /><span className="btn-back__words">{backWords ?? t('common.back')}</span></button> : null}
       {children}
       {actions}
     </header>
