@@ -148,13 +148,13 @@ export const FIXTURES = [
   },
   {
     id: 'fx12-urine-ordinal-values-digital', source: 'digital_pdf', tags: ['ordinal-values', 'single-column-table', 'digital-text-layer', 'non-dictionary-rows'],
-    desc: 'Urine routine with ordinal values (Nil, Trace), a count range (2-4) and rows for tests outside dictionary v0 (colour, specific gravity) that carry no expected value.', doc: dx('2026-09-30', { lab_name: LAB3 }),
+    desc: 'Urine routine with ordinal values (Nil, Trace), a count range (2-4) and rows with a result in words (colour, appearance) that carry no expected value.', doc: dx('2026-09-30', { lab_name: LAB3 }),
     build(f) {
       const p = f.page(); let y = p.header(); y = p.title(y, 'URINE ROUTINE EXAMINATION');
       y = p.section(y, 'Physical Examination'); y = p.rows(y, [R(null, 'Colour', 'Pale Yellow', '', ''), R(null, 'Appearance', 'Clear', '', '')]);
-      y = p.section(y + 10, 'Chemical Examination'); y = p.rows(y, [R('URINE_PH', 'pH', '6.0', '', '5.0 - 8.0'), R(null, 'Specific Gravity', '1.015', '', '1.005 - 1.030'),
-        R('URINE_PROTEIN', 'Protein', 'Trace', '', 'Nil'), R('URINE_GLUCOSE', 'Glucose', 'Nil', '', 'Nil'), R(null, 'Ketones', 'Nil', '', 'Nil')]);
-      y = p.section(y + 10, 'Microscopic Examination'); p.rows(y, [R('URINE_PUS_CELLS', 'Pus Cells', '2-4', '/HPF', '0-5'), R(null, 'Epithelial Cells', '1-2', '/HPF', '0-5')]);
+      y = p.section(y + 10, 'Chemical Examination'); y = p.rows(y, [R('URINE_PH', 'pH', '6.0', '', '5.0 - 8.0'), R('URINE_SG', 'Specific Gravity', '1.015', '', '1.005 - 1.030'),
+        R('URINE_PROTEIN', 'Protein', 'Trace', '', 'Nil'), R('URINE_GLUCOSE', 'Glucose', 'Nil', '', 'Nil'), R('URINE_KETONE', 'Ketones', 'Nil', '', 'Nil')]);
+      y = p.section(y + 10, 'Microscopic Examination'); p.rows(y, [R('URINE_PUS_CELLS', 'Pus Cells', '2-4', '/HPF', '0-5'), R('URINE_EPITHELIAL', 'Epithelial Cells', '1-2', '/HPF', '0-5')]);
     },
   },
   {

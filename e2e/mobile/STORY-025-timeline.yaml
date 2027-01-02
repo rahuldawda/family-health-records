@@ -100,8 +100,6 @@ tags:
       id: reports-title
     direction: UP
     timeout: 20000
-- assertVisible:
-    id: reports-count
 - tapOn:
     id: reports-go-year
 - assertVisible:
@@ -120,6 +118,10 @@ tags:
     visible:
       id: report-title
     timeout: 20000
+- runFlow:
+    file: subflows/scroll-to.yaml
+    env:
+      ID: report-added-by
 - assertVisible:
     id: report-added-by
 - assertNotVisible:
@@ -128,12 +130,7 @@ tags:
     id: report-open-note
 - assertNotVisible:
     id: report-open-offline
-- scrollUntilVisible:
-    element:
-      id: report-pages
-    direction: DOWN
-    timeout: 20000
-- assertVisible:
+- assertNotVisible:
     id: report-pages
 - scrollUntilVisible:
     element:

@@ -8,9 +8,11 @@ import { ScrollOverField } from './scroll-over-field.ts';
 
 export interface InvitePreview { familyName: string; inviterFirstName: string; memberCount: number }
 
-/** SI-2 You are invited. Only family name, inviter's first name and the count are shown; "Join" starts consent, not Google. */
+/** SI-2, the invite. The title names the family once; the line under it says who invited (left out when the invite has no inviter: the set-up script makes the first one).
+    How many are in the family stands on the consent page, which needs it. Nothing else is shown; "Join" starts consent, not Google. */
 export function InviteScreen(p: { preview: InvitePreview | null; loading?: boolean; failed?: boolean; error?: 'offline' | 'failed' | null; onJoin: () => void; onNotNow: () => void; onRetry: () => void }) {
   const { t } = useTranslation();
+  const inviter = p.preview?.inviterFirstName.trim();
   // "Join" is offered only once the preview has loaded and confirmed the invite. While it loads there is only "Not now"; if it could not be
   // checked there is "Try again" and "Not now".
   return (
@@ -27,9 +29,10 @@ export function InviteScreen(p: { preview: InvitePreview | null; loading?: boole
         </>
       )}
     >
-      <Title>{t('signin.invite.title')}</Title>
+      {/* The id says that the preview has loaded: on the line of who invited, or on the title when there is no such line. */}
+      <Title focusKey={p.preview ? 1 : 0} {...(p.preview && !inviter ? { testID: 'invite-preview' } : {})}>{p.preview ? t('signin.invite.title', { family: p.preview.familyName }) : t('signin.invite.titlePlain')}</Title>
       {p.preview ? (
-        <Body testID="invite-preview">{t('signin.invite.body', { inviter: p.preview.inviterFirstName, family: p.preview.familyName })} {t('signin.invite.people', { count: p.preview.memberCount })}</Body>
+        inviter ? <Body testID="invite-preview">{t('signin.invite.by', { inviter })}</Body> : null
       ) : p.failed ? (
         <Banner error testID="invite-preview-pending">{t('signin.invite.previewFailed')}</Banner>
       ) : (
@@ -75,7 +78,6 @@ export function UseInviteScreen({ allowedOrigins, onToken, onBack }: { allowedOr
       )}
     >
       <Title>{t('signin.use.title')}</Title>
-      <Body>{t('signin.paste.body')}</Body>
       <Body>{t('signin.paste.label')}</Body>
       <ScrollOverField>
         <TextInput
@@ -85,7 +87,6 @@ export function UseInviteScreen({ allowedOrigins, onToken, onBack }: { allowedOr
         />
       </ScrollOverField>
       {invalid ? <Banner error testID="invite-link-error">{t('signin.paste.invalid')}</Banner> : null}
-      <Body muted>{t('signin.paste.none')}</Body>
     </Screen>
   );
 }

@@ -24,6 +24,8 @@ export interface PersonSheetProps {
 }
 
 const ROW_MIN = 72;
+const STAR = '\u2605';
+const DOWN = '\u25BE';
 const initialsOf = (name: string): string => {
   const w = name.trim().split(/\s+/).filter(Boolean);
   return ((w[0]?.[0] ?? '') + (w.length > 1 ? (w[w.length - 1]?.[0] ?? '') : '')).toUpperCase();
@@ -88,12 +90,11 @@ export function PersonSheet(p: PersonSheetProps) {
               {p.showEveryone ? (
                 <View style={{ borderBottomWidth: 2, borderBottomColor: c.outline, paddingBottom: space[1], marginBottom: space[1] }}>
                   <Row
-                    testID="whose-row-everyone" selected={p.everyone === true} disabled={off(p.everyone === true)} mark={'\u2605'}
-                    label={[t('person.everyone'), t('person.everyoneLine'), off(p.everyone === true) ? t('family.needsConnection') : ''].filter(Boolean).join('. ')}
+                    testID="whose-row-everyone" selected={p.everyone === true} disabled={off(p.everyone === true)} mark={STAR}
+                    label={[t('person.everyone'), off(p.everyone === true) ? t('family.needsConnection') : ''].filter(Boolean).join('. ')}
                     onPress={() => { if (off(p.everyone === true)) return; if (p.everyone) p.onClose(); else p.onPickEveryone?.(); }}
                   >
                     <Text style={[body, { fontWeight: '700' }]}>{t('person.everyone')}</Text>
-                    <Text style={note}>{t('person.everyoneLine')}</Text>
                     {off(p.everyone === true) ? <Text testID="whose-offline-reason-everyone" style={note}>{t('family.needsConnection')}</Text> : null}
                     {p.everyone ? <Selected id="everyone" /> : null}
                   </Row>
@@ -128,7 +129,7 @@ export function PersonSheet(p: PersonSheetProps) {
   );
 }
 
-/** The person button of Home, Reports and Trends: "Showing: <name> (you)" or "Showing: Everyone". At least 56 dp tall; a long name wraps. */
+/** The person button of Home, Reports and Trends: the initials, "<name> (you)" or "Everyone", and a down arrow. TalkBack says "Showing: <name> (you)". At least 56 dp tall; a long name wraps. */
 export function WhoseButton({ name, isYou, everyone, expanded, onOpen, calm, anchor }: { name: string; isYou?: boolean; everyone?: boolean; expanded: boolean; onOpen: () => void; calm?: boolean; anchor?: Ref<ComponentRef<typeof Pressable>> }) {
   const { t } = useTranslation();
   const c = useColors();
@@ -137,9 +138,13 @@ export function WhoseButton({ name, isYou, everyone, expanded, onOpen, calm, anc
   return (
     <Pressable
       ref={anchor} testID="whose-button" accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ expanded: expanded }} onPress={onOpen}
-      style={{ minHeight, justifyContent: 'center', paddingHorizontal: space[4], paddingVertical: space[2], borderRadius: 24, borderWidth: 1, borderColor: c.primary }}
+      style={{ minHeight, flexDirection: 'row', alignItems: 'center', paddingHorizontal: space[4], paddingVertical: space[2], borderRadius: 24, borderWidth: 1, borderColor: c.primary }}
     >
-      <Text style={{ color: c.primary, fontSize: calm ? 22 : 18, lineHeight: calm ? 30 : 26, fontWeight: '500' }}>{label}</Text>
+      <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ minWidth: calm ? 30 : 26, paddingHorizontal: space[1], borderRadius: 15, backgroundColor: c.surfaceContainerHigh, alignItems: 'center', marginRight: space[2] }}>
+        <Text maxFontSizeMultiplier={1.3} style={{ color: c.onSurface, fontWeight: '700', fontSize: 14, lineHeight: calm ? 30 : 26 }}>{everyone ? STAR : initialsOf(name)}</Text>
+      </View>
+      <Text testID="whose-name" style={{ flexShrink: 1, color: c.primary, fontSize: calm ? 22 : 18, lineHeight: calm ? 30 : 26, fontWeight: '500' }}>{everyone ? t('person.everyone') : isYou ? <>{name} {t('family.list.you')}</> : name}</Text>
+      <Text importantForAccessibility="no" accessibilityElementsHidden style={{ color: c.primary, fontSize: calm ? 22 : 18, lineHeight: calm ? 30 : 26, marginLeft: space[2] }}>{DOWN}</Text>
     </Pressable>
   );
 }

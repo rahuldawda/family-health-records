@@ -65,9 +65,8 @@ tags:
 - assertVisible:
     id: review-rest-title
     text: ".*: done"
-- assertVisible:
+- assertNotVisible:
     id: review-rest-count
-    text: "1 of 2 values checked."
 - scrollUntilVisible:
     element:
       id: review-rest-next
@@ -75,7 +74,7 @@ tags:
     timeout: 20000
 - assertVisible:
     id: review-rest-next
-    text: "Next: .*1 values?\\."
+    text: "Next: [^.]*"
 - scrollUntilVisible:
     element:
       id: review-rest-stop

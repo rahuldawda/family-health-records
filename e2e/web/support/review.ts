@@ -45,14 +45,17 @@ export const queueOrder = (rows: RowSpec[] = ROWS): RowSpec[] => {
   return pendingOf(rows).filter((r) => r.doc === first).sort((a, b) => a.page - b.page || (a.box?.[1] ?? 9) - (b.box?.[1] ?? 9));
 };
 export const plural = (n: number, one: string, other: string) => (n === 1 ? one : other);
-/** "25 values to check in 2 reports" (contract section 2, `review.size`). */
-export const sizeWords = (values: number, reports: number) => `${values} ${plural(values, 'value', 'values')} to check in ${reports} ${plural(reports, 'report', 'reports')}`;
+/** "25 values to check", the title (contract section 2, `review.card.count`). */
+export const sizeWords = (values: number) => `${values} ${plural(values, 'value', 'values')} to check`;
 export const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 export const dmy = (iso: string): string => { const [y, m, d] = iso.split('-').map(Number); return `${d} ${MONTHS[m! - 1]} ${y}`; };
 
 // ------------------------------------------------------------------------------------------------------------------ the screens
 /** VR-1 is drawn: the title, the loading marker gone, and one of the exclusive states. Returns which. */
 export async function listReady(page: Page): Promise<'list' | 'done' | 'error' | 'offline'> {
+  // STORY-127: Back from a value that was opened from a report's page goes to that page first
+  await expect(T(page, 'review-title').or(T(page, 'check-back'))).toBeVisible();
+  if (await T(page, 'check-back').count()) await T(page, 'check-back').click();
   await expect(T(page, 'review-title')).toBeVisible();
   await expect(T(page, 'review-loading')).toHaveCount(0);
   const ids = ['review-list', 'review-done', 'review-error', 'review-offline'] as const;
@@ -70,8 +73,8 @@ export async function checkReady(page: Page): Promise<void> {
 }
 /** Opens one value by address (the ids only are in it) and waits for it. */
 export async function openValue(page: Page, valueId: string): Promise<void> { await page.goto(`/values-to-check/${valueId}`); await checkReady(page); }
-/** From VR-1 to the first waiting value: Start checking. */
-export async function start(page: Page): Promise<void> { await T(page, 'review-start').click(); await checkReady(page); }
+/** From VR-1 to the first waiting value: Start checking, then "Check one at a time" on the report's page (STORY-127). */
+export async function start(page: Page): Promise<void> { await T(page, 'review-start').click(); await T(page, 'check-one-by-one').click(); await checkReady(page); }
 export const text = async (loc: Locator): Promise<string> => ((await loc.innerText()) ?? '').replace(/\s+/g, ' ').trim();
 
 /** Presses Yes and waits until the next value (or the end of the report) is drawn: the snackbar and a changed progress line, in one render. */
@@ -90,7 +93,7 @@ export async function answerAll(page: Page, max = 40): Promise<number> {
     await expect(yes.or(unread).or(carry).or(done).or(list).first()).toBeVisible();
     if (await done.count()) return n;
     if (await carry.count()) { await carry.click(); continue; }
-    if (await list.count()) { await T(page, 'review-start').click(); continue; }
+    if (await list.count()) { await T(page, 'review-start').click(); await T(page, 'check-one-by-one').click(); continue; }
     if (await unread.count()) { await T(page, 'unreadable-more').click(); await T(page, 'review-not-result').click(); n++; continue; }
     await yes.click(); n++;
   }

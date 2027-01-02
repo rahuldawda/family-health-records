@@ -16,9 +16,9 @@ describe('STORY-051 design review fixes (web)', () => {
     expect(view({ card: null, look: 'calm', ownerName: 'Olive Owner' })).toContain('Ask Olive Owner or switch');
     const none = view({ card: null, look: 'calm' }); expect(none).toContain('Ask your family or switch'); expect(none).not.toMatch(/Ask\s+or/);
   });
-  it('STORY-051 the contact sub-labels are h3 under the h2 contact heading, and a line says what to do if the computer cannot call', () => {
-    const html = view(); expect(html).toMatch(/<h3[^>]*>Emergency contact name<\/h3>/); expect(html).toMatch(/<h3[^>]*>Phone number<\/h3>/); expect(html).not.toMatch(/<h2[^>]*>Phone number/);
-    expect(html).toContain('data-testid="ec-no-call"');
+  it('STORY-051 the contact has one h2 heading, then "name, relationship" and the number, which is a link to call; no labels', () => {
+    const html = view(); expect(html.match(/<h2[^>]*>Emergency contact<\/h2>/g)).toHaveLength(1); expect(html).not.toMatch(/<h3/);
+    expect(html).toMatch(/Asha Synthetic<\/span><\/span><span><span class="visually-hidden">Relationship <\/span><span[^>]*>Daughter/); expect(html).toMatch(/<a [^>]*href="tel:[^"]*"[^>]*data-testid="ec-contact-phone"|<a [^>]*data-testid="ec-contact-phone"[^>]*href="tel:/);
   });
   it('STORY-051 a person with no age shows no "Age" text, and the list has a Back', () => {
     const html = render(<WhoseCard rows={[{ profileId: 'p1', name: 'Kid', age: null, isYou: false, available: true }]} look="calm" onOpen={() => {}} onBack={() => {}} />);
@@ -37,11 +37,11 @@ describe('STORY-051 adding the first card (web)', () => {
   });
 });
 
-describe('STORY-051 the save line names "Edit card" only when that button is drawn (web)', () => {
+describe('STORY-051 the save line names "Edit" only when that button is drawn (web)', () => {
   const line = (o: Record<string, unknown>) => /data-testid="ec-save-problem">([^<]*)</.exec(view(o))?.[1];
   it('STORY-051 with the button: the sentence says to press it', () => {
-    expect(line({ saveProblem: 'failed', canEdit: true })).toBe('Your last changes were not saved. Press Edit card, then Save.');
-    expect(line({ saveProblem: 'unsure', canEdit: true })).toBe('Your last changes may not be saved. When you have internet, press Edit card, then Save.');
+    expect(line({ saveProblem: 'failed', canEdit: true })).toBe('Not saved. Press Edit, then Save.');
+    expect(line({ saveProblem: 'unsure', canEdit: true })).toBe('This may not be saved. Press Edit, then Save.');
   });
   it('STORY-051 without it (loading, load failed, no card yet, no right to edit): the sentence names no button', () => {
     for (const o of [{ status: 'loading', canEdit: true }, { status: 'failed', canEdit: true }, { card: null, canEdit: true }, { canEdit: false }]) {
@@ -50,6 +50,6 @@ describe('STORY-051 the save line names "Edit card" only when that button is dra
     }
   });
   it('STORY-051 a load that failed says so about this card, not about the family', () => {
-    expect(view({ status: 'failed' })).toContain('We could not load this. Try again.');
+    expect(view({ status: 'failed' })).toContain('This did not load.');
   });
 });

@@ -22,14 +22,14 @@ const css = (e: El | null): Record<string, string> => Object.fromEntries((e?.att
 const px = (v: string | undefined) => (v ? parseFloat(v) : NaN);
 
 describe('STORY-072 AC1 the setup step (mobile)', () => {
-  it('STORY-072 AC1 asks the question, offers "Calm (simple, large)" and "Standard" as two radio cards with a sentence and a picture without a spoken label', () => {
+  it('STORY-072 AC1 says "Choose a look", offers "Calm", with what it gives, and "Standard" as two radio cards with a picture without a spoken label', () => {
     const html = look();
-    expect(pageText(html)).toContain('How would you like the app to look?');
-    for (const [m, name, hint] of [['calm', 'Calm (simple, large)', 'Three big buttons and large writing.'], ['standard', 'Standard', 'More on each screen, normal-size writing.']] as const) {
+    expect(pageText(html)).toContain('Choose a look');
+    for (const [m, name, hint] of [['calm', 'Calm', 'Large text, three big buttons'], ['standard', 'Standard', null]] as const) {
       const card = byId(html, `look-choice-${m}`);
       expect(card?.attrs.role, m).toBe('radio');
       expect(text(card), m).toContain(name);
-      expect(text(card), m).toContain(hint);
+      if (hint) expect(text(card), m).toContain(hint); else expect(text(card), m).toBe(name);
       const pic = byId(html, `look-picture-${m}`);
       expect(pic, m).not.toBeNull();
       expect(pic!.attrs['aria-label'] ?? pic!.attrs.alt ?? '', `${m}: the picture is not announced`).toBe('');
@@ -37,14 +37,14 @@ describe('STORY-072 AC1 the setup step (mobile)', () => {
     expect(all(html, (e) => e.attrs.role === 'radio')).toHaveLength(2);
   });
 
-  it('STORY-072 AC1 nothing is selected at first: both radios unchecked, no "Selected", Continue disabled with "Choose one to continue"', () => {
+  it('STORY-072 AC1 nothing is selected at first: both radios unchecked, no "Selected"; Continue can be pressed, and nothing is asked before that', () => {
     const html = look();
     expect(byId(html, 'look-choice-calm')?.attrs['aria-checked']).toBe('false');
     expect(byId(html, 'look-choice-standard')?.attrs['aria-checked']).toBe('false');
     expect(pageText(html)).not.toContain('Selected');
     expect(text(byId(html, 'look-submit'))).toBe('Continue');
-    expect(isDisabled(byId(html, 'look-submit'))).toBe(true);
-    expect(text(byId(html, 'look-reason'))).toBe('Choose one to continue');
+    expect(isDisabled(byId(html, 'look-submit'))).toBe(false);
+    expect(byId(html, 'look-reason')).toBeNull();
   });
 
   it('STORY-072 AC1 a choice shows the word "Selected" on that card only and enables Continue', () => {
@@ -72,7 +72,7 @@ describe('STORY-072 AC1 the setup step (mobile)', () => {
     expect(all(html, (e) => e.tag === 'button' && e.attrs.role !== 'radio').map((b) => b.attrs['data-testid'])).toEqual(['look-submit']);
     expect(byId(html, 'look-back')).toBeNull();
     expect(pageText(html)).not.toMatch(/skip|not now/i);
-    expect(text(byId(html, 'look-note'))).toBe('You can change this later in Settings.');
+    expect(text(byId(html, 'look-note'))).toBe('Change it any time in Settings.');
   });
 
   it('STORY-072 saving shows "Saving..." and a disabled button, and no error words when the save fails or the phone is offline', () => {
@@ -93,12 +93,12 @@ describe('STORY-072 AC3 AC5 Settings and the way back from Calm Home (mobile)', 
   });
 
   const lock = { enabled: false, explain: null, onToggle: noop, onOpenSystemSettings: noop };
-  it('STORY-072 AC5 Settings has a row labelled in words, "How the app looks", with the current look as a sub-line', () => {
+  it('STORY-072 AC5 Settings has a row labelled in words, "Appearance", with the current look as a sub-line', () => {
     for (const [mode, word] of [['calm', 'Calm'], ['standard', 'Standard']] as const) {
       const html = render(<SettingsScreen {...lock} uiMode={mode} onBack={noop} onOpenPrivacy={noop} onOpenLook={noop} />);
       const row = byId(html, 'settings-look');
       expect(row?.tag).toBe('button');
-      expect(text(row)).toContain('How the app looks');
+      expect(text(row)).toContain('Appearance');
       expect(text(byId(html, 'settings-look-current'))).toBe(word);
     }
   });

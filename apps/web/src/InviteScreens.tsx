@@ -3,19 +3,19 @@ import { PageTitle } from './Heading.tsx';
 
 export interface InvitePreview { familyName: string; inviterFirstName: string; memberCount: number }
 
-/** SI-2 You are invited. The preview shows only family name, inviter first name and the count; "Join" starts consent, not Google. */
+/** SI-2, the invite. The title names the family once; the line under it says who invited (left out when the invite has no inviter: the set-up script makes the first one).
+    How many are in the family stands on the consent page, which needs it. The preview shows nothing else; "Join" starts consent, not Google. */
 export function InviteScreen(p: { preview: InvitePreview | null; loading?: boolean; failed?: boolean; error?: 'offline' | 'failed' | null; resume?: boolean; onJoin: () => void; onNotNow: () => void; onRetry: () => void }) {
   const { t } = useTranslation();
+  const inviter = p.preview?.inviterFirstName.trim();
   return (
     <main className="page">
-      <PageTitle>{t('signin.invite.title')}</PageTitle>
       {/* The id exists only once the preview has loaded, so a test or a reader never takes "Checking your invite..." for it. */}
       <div data-testid={p.preview ? 'invite-preview' : 'invite-preview-pending'}>
+        {/* The family's name stays out of the tab's title, which a browser keeps in its history. */}
+        <PageTitle key={p.preview ? 'invite' : 'checking'} docTitle={t('signin.invite.titlePlain')}>{p.preview ? t('signin.invite.title', { family: p.preview.familyName }) : t('signin.invite.titlePlain')}</PageTitle>
         {p.preview ? (
-          <>
-            <p>{t('signin.invite.body', { inviter: p.preview.inviterFirstName, family: p.preview.familyName })}</p>
-            <p>{t('signin.invite.people', { count: p.preview.memberCount })}</p>
-          </>
+          inviter ? <p data-testid="invite-from">{t('signin.invite.by', { inviter })}</p> : null
         ) : p.loading ? (
           <p role="status">{t('signin.invite.loading')}</p>
         ) : p.failed ? (

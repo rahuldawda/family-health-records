@@ -26,13 +26,13 @@ const screen = (p: Partial<React.ComponentProps<typeof WithdrawConsentScreen>> =
   render(<WithdrawConsentScreen name="Nani" kind="adult" dates={DATES} hasOpenInvite={false} state="ready" online onCancel={noop} onConfirm={noop} onDone={noop} {...p} />);
 
 describe('STORY-101 AC9 the minimal person page (mobile)', () => {
-  it('STORY-101 FS-5 shows the name as the title, a Back button, the age, the relationship and the chip "No phone" or "Has a sign-in"', () => {
+  it('STORY-101 FS-5 shows the name as the title, a Back button, the age, the relationship and the chip "No phone", and none for a person with a sign-in', () => {
     const html = person();
     expect(text(all(html, (e) => e.attrs.role === 'heading')[0] ?? null)).toBe('Nani');
     expect(byId(html, 'person-back')).not.toBeNull();
     expect(pageText(html)).toContain('76');
     expect(text(byId(html, 'person-chip'))).toBe('No phone');
-    expect(text(byId(person({ person: { ...NANI, hasLogin: true }, canWithdraw: false }), 'person-chip'))).toBe('Has a sign-in');
+    expect(byId(person({ person: { ...NANI, hasLogin: true }, canWithdraw: false }), 'person-chip')).toBeNull();
   });
 
   it('STORY-101 FS-5 builds only what slice 4 needs: no Reports, Emergency card, Visit summary, Medicines, Show Doctor, Edit details or Invite', () => {

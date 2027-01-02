@@ -80,6 +80,13 @@ interface Run {
   cached: number;
   /** The boxes (user space: x0, y0, x1, y1) of the images this page paints; only filled for `pageImages`. */
   images: number[][];
+  /** STORY-124: for each of them which picture it is (`pictureKey`), or null when that is not known or the page had shown text before it was painted. */
+  keys: (string | null)[];
+  /** The pictures told apart so far, by the tag of their object; what may still be read of them. */
+  known: Map<string, string | null>;
+  keyBytes: number;
+  /** The page has shown text. */
+  shown: boolean;
   /** Something that may paint an image was not read or not understood (another filter, a damaged or too deeply nested form, a tiling pattern, a soft mask, a Type3 font, an operator or operands
    *  that are not of the PDF list, an inline image with no certain end, too much work): the page's images are then unknown. */
   blind: boolean;
@@ -98,10 +105,31 @@ type Matrix = readonly [number, number, number, number, number, number];
 const IDENTITY: Matrix = [1, 0, 0, 1, 0, 0];
 const times = (m: Matrix, n: Matrix): Matrix => [m[0] * n[0] + m[1] * n[2], m[0] * n[1] + m[1] * n[3], m[2] * n[0] + m[3] * n[2], m[2] * n[1] + m[3] * n[3], m[4] * n[0] + m[5] * n[2] + n[4], m[4] * n[1] + m[5] * n[3] + n[5]];
 /** An image fills the unit square of the current matrix. */
-function paintImage(run: Run, m: Matrix): void {
+/** Bytes of pictures read in one file to tell them apart (each object once). */
+const MAX_KEY_BYTES = 32 * 1024 * 1024;
+/** After so many of them the screen gets its turn. */
+const KEY_STEP = 256 * 1024;
+/** Which picture an image object holds: its size and a hash of its bytes, so that two copies of one picture are one. Null over the budget. */
+async function pictureKey(run: Run, tag: string | null, image: PDFStream): Promise<string | null> {
+  if (tag === null || run.shown) return null;
+  const had = run.known.get(tag);
+  if (had !== undefined) return had;
+  const bytes = image.getContents();
+  run.keyBytes -= bytes.length;
+  let key: string | null = null;
+  if (run.keyBytes >= 0) {
+    let a = 0xdeadbeef; let b = 0x41c6ce57;
+    for (let i = 0; i < bytes.length; i++) { if (i > 0 && i % KEY_STEP === 0) await run.pace(); a = Math.imul(a ^ bytes[i]!, 2654435761); b = Math.imul(b ^ bytes[i]!, 1597334677); }
+    key = `${bytes.length}:${a >>> 0}:${b >>> 0}`;
+  }
+  run.known.set(tag, key);
+  return key;
+}
+function paintImage(run: Run, m: Matrix, key: string | null = null): void {
   if (run.images.length >= MAX_PAGE_IMAGES) { run.blind = true; return; }
   const xs = [m[4], m[0] + m[4], m[2] + m[4], m[0] + m[2] + m[4]]; const ys = [m[5], m[1] + m[5], m[3] + m[5], m[1] + m[3] + m[5]];
   run.images.push([Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]);
+  run.keys.push(key);
 }
 const entriesOf = (resources: PDFDict | undefined, kind: string): (PDFObject | undefined)[] => {
   const d = resources?.lookup(PDFName.of(kind));
@@ -204,7 +232,7 @@ async function measure(run: Run, buf: Uint8Array, resources: PDFDict | undefined
       case 'q': if (saved.length >= MAX_SAVED_STATES) run.blind = true; else saved.push([ctm, mode]); break;
       case 'Q': { const g = saved.pop(); if (g) [ctm, mode] = g; break; }
       case 'Tr': { const v = num(0); if (args.length !== 1 || v === null) run.blind = true; else mode = v; break; }
-      case 'Tj': case 'TJ': case "'": case '"': if (mode === 3 || mode === 7) run.invisibleText = true; break;
+      case 'Tj': case 'TJ': case "'": case '"': run.shown = true; if (mode === 3 || mode === 7) run.invisibleText = true; break;
       case 'cm': { const a = [0, 1, 2, 3, 4, 5].map(num); if (args.length === 6 && a.every((v) => v !== null)) ctm = times(a as unknown as Matrix, ctm); else run.blind = true; break; }
       case 'm': case 'l': { const x = num(0); const y = num(1); if (x !== null && y !== null) { cx = x; cy = y; point(x, y); buffered = true; } break; }
       case 're': {
@@ -240,7 +268,7 @@ async function measure(run: Run, buf: Uint8Array, resources: PDFDict | undefined
         if (!(obj instanceof PDFStream)) { run.blind = true; break; }
         if (run.drawn && ref !== undefined && 'tag' in ref) run.drawn(String((ref as { tag: string }).tag), ctm);
         const sub = obj.dict.lookup(PDFName.of('Subtype'));
-        if (sub instanceof PDFName && sub.decodeText() === 'Image') { paintImage(run, ctm); break; }
+        if (sub instanceof PDFName && sub.decodeText() === 'Image') { paintImage(run, ctm, await pictureKey(run, ref !== undefined && 'tag' in ref ? String((ref as { tag: string }).tag) : null, obj)); break; }
         if (!(sub instanceof PDFName) || sub.decodeText() !== 'Form') { run.blind = true; break; }
         const tag = ref !== undefined && 'tag' in ref ? String((ref as { tag: string }).tag) : null;
         if (tag !== null && active.has(tag)) break; // a form that draws itself
@@ -307,6 +335,14 @@ function onPage(b: number[], v: Viewport): PageImage {
 /** What a page says about how it was made: where its pictures are, and whether it holds text that is not shown. */
 export interface PagePictures { images: PageImage[]; invisibleText: boolean }
 interface Walked { area: number | null; pictures: PagePictures | null }
+/** STORY-124: says of each picture on how many pages the very same one lies at the very same place under the text. A letterhead does; the scan of a page does not. Only from two pages on. */
+function markRepeated(walked: readonly Walked[], keys: readonly (readonly (string | null)[])[]): void {
+  const at = (i: PageImage, key: string): string => [key, i.x, i.y, i.w, i.h].map((v) => (typeof v === 'number' ? Math.round(v) : v)).join('|');
+  const pages = new Map<string, Set<number>>();
+  const each = (see: (image: PageImage, place: string, page: number) => void): void => walked.forEach((w, p) => w.pictures?.images.forEach((image, k) => { const key = keys[p]?.[k] ?? null; if (key !== null) see(image, at(image, key), p); }));
+  each((_image, place, p) => (pages.get(place) ?? pages.set(place, new Set()).get(place)!).add(p));
+  each((image, place) => { const n = pages.get(place)!.size; if (n > 1) { image.samePicture = place; image.onPages = n; } });
+}
 /** Every page's content walked once, within the limits of the strip. */
 async function walkPages(input: Uint8Array, opts: GraphicsOptions): Promise<{ ok: true; pages: Walked[] } | { ok: false; reason: GraphicsReason }> {
   const limits: Limits = { ...DEFAULT_LIMITS, ...(opts.limits ?? {}) };
@@ -323,8 +359,8 @@ async function walkPages(input: Uint8Array, opts: GraphicsOptions): Promise<{ ok
     const pages = doc.getPages();
     if (pages.length > limits.maxPages) throw new Stop('too_many_pages');
     if (doc.context.enumerateIndirectObjects().length > limits.maxObjects) throw new Stop('too_large');
-    const run: Run = { doc, pace, tick, left: limits.maxInflatedBytes, area: 0, tokens: 0, cache: new Map(), cached: 0, images: [], blind: false, invisibleText: false, pageTokens: 0, pageWalked: 0 };
-    const walked: Walked[] = [];
+    const run: Run = { doc, pace, tick, left: limits.maxInflatedBytes, area: 0, tokens: 0, cache: new Map(), cached: 0, images: [], keys: [], known: new Map(), keyBytes: MAX_KEY_BYTES, shown: false, blind: false, invisibleText: false, pageTokens: 0, pageWalked: 0 };
+    const walked: Walked[] = []; const keys: (string | null)[][] = [];
     for (const page of pages) {
       await pace();
       if (opts.drawings) { const own: PageDrawings = { drawn: new Map(), known: false, unit: 1, size: 0 }; opts.drawings.push(own); run.drawn = (tag, m) => { const had = own.drawn.get(tag); own.drawn.set(tag, { w: Math.max(had?.w ?? 0, Math.hypot(m[0], m[1])), h: Math.max(had?.h ?? 0, Math.hypot(m[2], m[3])) }); }; }
@@ -337,18 +373,20 @@ async function walkPages(input: Uint8Array, opts: GraphicsOptions): Promise<{ ok
       else if (contents instanceof PDFArray) for (let k = 0; k < contents.size(); k++) { const s = contents.lookup(k); if (s instanceof PDFStream) streams.push(s); }
       const parts: Uint8Array[] = []; let readable = true; let total = 0;
       for (const s of streams) { const d = await decode(run, s); if (d === null) { readable = false; break; } parts.push(d); total += d.length + 1; }
-      if (!readable || !(size > 0) || !Number.isFinite(size)) { walked.push({ area: null, pictures: null }); continue; }
+      if (!readable || !(size > 0) || !Number.isFinite(size)) { walked.push({ area: null, pictures: null }); keys.push([]); continue; }
       const all = new Uint8Array(total); let at = 0;
       for (const p of parts) { all.set(p, at); at += p.length; all[at++] = 10; }
-      run.area = 0; run.images = []; run.blind = false; run.invisibleText = false; run.pageTokens = 0; run.pageWalked = 0;
+      run.area = 0; run.images = []; run.keys = []; run.shown = false; run.blind = false; run.invisibleText = false; run.pageTokens = 0; run.pageWalked = 0;
       const resources = node.getInheritableAttribute(PDFName.of('Resources'));
       const rl = resources === undefined ? undefined : doc.context.lookup(resources); const rd = rl instanceof PDFDict ? rl : undefined;
-      try { await measure(run, all, rd, 0, new Set()); } catch (e) { if (!(e instanceof PageTooBig)) throw e; walked.push({ area: null, pictures: null }); continue; }
+      try { await measure(run, all, rd, 0, new Set()); } catch (e) { if (!(e instanceof PageTooBig)) throw e; walked.push({ area: null, pictures: null }); keys.push([]); continue; }
       // the adapters give text in unturned user space, so on a turned or shifted page a picture cannot be laid over the rows: with a picture there, nothing is known
       if (opts.drawings) Object.assign(opts.drawings.at(-1)!, { known: !run.blind, unit: vp.unit, size });
       const misaligned = run.images.length > 0 && (vp.rot !== 0 || vp.view[0] !== 0 || vp.view[1] !== 0 || vp.unit !== 1);
       walked.push({ area: Math.min(1, run.area / size), pictures: run.blind || misaligned ? null : { images: run.images.map((b) => onPage(b, vp)), invisibleText: run.invisibleText } });
+      keys.push(run.keys);
     }
+    markRepeated(walked, keys);
     return { ok: true, pages: walked };
   } catch (e) {
     return { ok: false, reason: e instanceof Stop ? e.reason : 'unreadable' };

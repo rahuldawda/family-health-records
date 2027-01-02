@@ -1,6 +1,7 @@
 // A tiny History API router: the app has a handful of fixed paths and no router library. Unknown paths show the sign-in screen
 // (or Home when signed in).
 import { useEffect, useState } from 'react';
+import { reviewReportIdOf } from './review/check/address.ts';
 
 export type RouteName = 'home' | 'join' | 'privacy' | 'deleteAccount' | 'settings' | 'settingsPrivacy' | 'exportMine' | 'exportFamily' | 'settingsDelete' | 'settingsLook' | 'settingsAbout' | 'reports' | 'trends'
   | 'more' | 'family' | 'familyAdd' | 'familyRoles' | 'familyTransfer' | 'familyInvite' | 'familyInvites' | 'familyLeave' | 'familyRequests' | 'activity' | 'familyPerson' | 'emergency' | 'emergencyPerson' | 'report' | 'reportPage' | 'review';
@@ -22,10 +23,13 @@ export const reviewValueIdOf = (pathname: string): string | null => REVIEW_VALUE
 const REPORT = /^\/reports\/([A-Za-z0-9-]{1,64})\/?$/;
 /** The report id in /reports/<id>, or null. */
 export const reportIdOf = (pathname: string): string | null => REPORT.exec(pathname)?.[1] ?? null;
+const REPORT_ADD = /^\/reports\/([A-Za-z0-9-]{1,64})\/add-value\/?$/;
+/** STORY-127: the report id in /reports/<id>/add-value ("Add a missing value"), or null. It is a page of the report, so its route is `reportPage`. */
+export const reportAddOf = (pathname: string): string | null => REPORT_ADD.exec(pathname)?.[1] ?? null;
 const REPORT_PAGE = /^\/reports\/([A-Za-z0-9-]{1,64})\/page\/([1-9][0-9]{0,3})\/?$/;
 /** The report id and page number in /reports/<id>/page/<n>, or null. */
 export const reportPageOf = (pathname: string): { documentId: string; pageNo: number } | null => { const m = REPORT_PAGE.exec(pathname); return m ? { documentId: m[1]!, pageNo: Number(m[2]) } : null; };
-export const routeOf = (pathname: string): RouteName => (REVIEW_VALUE.test(pathname) ? 'review' : REPORT.test(pathname) ? 'report' : REPORT_PAGE.test(pathname) ? 'reportPage' : PERSON.test(pathname) ? 'familyPerson' : EC_PERSON.test(pathname) ? 'emergencyPerson' : PATHS[pathname.replace(/(.)\/+$/, '$1')] ?? 'home');
+export const routeOf = (pathname: string): RouteName => (REVIEW_VALUE.test(pathname) || reviewReportIdOf(pathname) ? 'review' : REPORT.test(pathname) ? 'report' : REPORT_PAGE.test(pathname) || REPORT_ADD.test(pathname) ? 'reportPage' : PERSON.test(pathname) ? 'familyPerson' : EC_PERSON.test(pathname) ? 'emergencyPerson' : PATHS[pathname.replace(/(.)\/+$/, '$1')] ?? 'home');
 
 const EVENT = 'fhr:navigate';
 const PLACE = 'fhrPlace';
@@ -35,7 +39,22 @@ let opened = false;
 export const takeOpened = (): boolean => { const was = opened; opened = false; return was; };
 /** True once the person has moved inside the app, so a Back button on a public page has somewhere to go. */
 export const hasInAppHistory = (): boolean => pushed;
+/** A screen with work that is not saved may ask first: it gets what to do when the person goes on, and answers whether it holds them. One at a time; null when there is nothing to lose. */
+let holdLeave: ((go: () => void) => boolean) | null = null;
+let heldPath = '';
+export const setLeaveHold = (hold: ((go: () => void) => boolean) | null): void => { holdLeave = hold; heldPath = hold ? globalThis.location?.pathname ?? '' : ''; };
+// The browser's own Back: the address has changed already, so it is put back, and "Stay" stays. Registered here, before any screen: for an event of the window itself the browser asks the listeners in the order they came
+// (capture or not), and the one that draws the other screen must not be first.
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+  window.addEventListener('popstate', (e) => {
+    const path = heldPath;
+    if (!holdLeave || location.pathname === path || !holdLeave(() => history.back())) return;
+    e.stopImmediatePropagation();
+    history.pushState(null, '', path);
+  });
+}
 export function navigate(path: string, replace = false): void {
+  if (holdLeave?.(() => navigate(path, replace))) return;
   const from = globalThis.location?.pathname;
   if (replace) history.replaceState(null, '', path);
   else {

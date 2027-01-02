@@ -7,6 +7,8 @@ import { DisclaimerFooter } from '../DisclaimerFooter.tsx';
 import { BackButton, useColors } from '../kit.tsx';
 import { useTitleCap } from '../title-cap.ts';
 
+const PENCIL = '\u270E ';
+
 export type CardStatus = 'online' | 'offline_saved' | 'unchecked' | 'not_saved' | 'damaged' | 'loading' | 'failed';
 export interface EmergencyCardViewProps {
   name: string; age: number | null; look: 'standard' | 'calm'; entry: 'direct' | 'list';
@@ -37,7 +39,9 @@ export function EmergencyCardView(p: EmergencyCardViewProps) {
 
   const saved = p.status === 'offline_saved' || p.status === 'unchecked';
   const card = p.status === 'online' || saved ? p.card : null;
-  const phone = card?.contact.phone ?? '';
+  const who = card?.contact ?? { name: '', relationship: '', phone: '' };
+  const phone = who.phone;
+  const said = (label: string, value: string) => t('common.labelValue', { label, value });
   const url = phone ? callUrl(phone) : null;
   const showCall = !!card && !!url && p.canDial;
   // one condition for the button and for the words that name it
@@ -63,7 +67,7 @@ export function EmergencyCardView(p: EmergencyCardViewProps) {
     <View testID="ec-card" {...rootProps} style={{ flex: 1, backgroundColor: c.surface }}>
       <View style={{ paddingTop: space[6], paddingHorizontal: space[4] }}><BackButton testID="ec-back" onPress={p.onBack} /></View>
       <ScrollView contentContainerStyle={{ padding: space[4], paddingBottom: showCall ? target + space[8] : space[4] }}>
-        <Text testID="ec-title" accessibilityRole="header" maxFontSizeMultiplier={title.maxFontSizeMultiplier} style={{ color: c.onSurface, ...title.style, fontWeight: String(type.headline.weight) as '700' }}>{p.name}</Text>
+        <Text testID="ec-title" accessibilityRole="header" maxFontSizeMultiplier={title.maxFontSizeMultiplier} style={{ color: c.onSurface, ...title.style, fontWeight: String(type.headline.weight) as '700' }}>{p.name || t('emergency.whoseTitle')}</Text>
         {p.age !== null ? <Text style={note}>{t('family.list.age', { age: p.age })}</Text> : null}
         {card && p.updatedAt ? <Text testID="ec-last-updated" style={note}>{t('emergency.lastUpdated', { date: formatDate(p.updatedAt) })}</Text> : null}
         {p.saveProblem && p.look === 'standard' ? <Text testID="ec-save-problem" accessibilityLiveRegion="polite" style={note}>{p.saveProblem === 'changed' ? (showEdit ? t('emergency.saveChangedOnCard') : t('emergency.saveChangedNoEdit')) : p.saveProblem === 'failed' ? (showEdit ? t('emergency.saveFailedOnCard') : t('emergency.saveFailedNoEdit')) : (showEdit ? t('emergency.saveUnsureOnCard') : t('emergency.saveUnsureNoEdit'))}</Text> : null}
@@ -99,16 +103,23 @@ export function EmergencyCardView(p: EmergencyCardViewProps) {
             {list(t('emergency.conditions'), 'ec-conditions', card.conditions)}
             {list(t('emergency.medicines'), 'ec-medicines', card.medicines)}
             <View style={group}>
-            <Text testID="ec-contact" accessibilityRole="header" style={label}>{t('emergency.contactLabel')}</Text>
-            {one(t('emergency.contactName'), 'ec-contact-name', card.contact.name, false, true)}
-            {one(t('emergency.relationship'), 'ec-contact-relationship', card.contact.relationship, false, true)}
-            {one(t('emergency.phone'), 'ec-contact-phone', card.contact.phone, false, true)}
+            <Text testID="ec-contact" accessibilityRole="header" style={label}>{t('emergency.contactHeading')}</Text>
+            {/* "Ravi, son" and the number need no label to be understood, so TalkBack alone hears their labels; a part that is missing keeps its label above "Not recorded" */}
+            {who.name || who.relationship ? (
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+                {who.name ? <Text testID="ec-contact-name" accessibilityLabel={said(t('emergency.contactName'), who.name)} style={[body, { marginBottom: 0 }]}>{who.name}</Text> : null}
+                {who.relationship ? <Text testID="ec-contact-relationship" accessibilityLabel={said(t('emergency.relationship'), who.relationship)} style={[body, { marginBottom: 0 }]}>{who.name ? `, ${who.relationship}` : who.relationship}</Text> : null}
+              </View>
+            ) : null}
+            {who.name ? null : one(t('emergency.contactName'), 'ec-contact-name', '', false, true)}
+            {who.relationship ? null : one(t('emergency.relationship'), 'ec-contact-relationship', '', false, true)}
+            {who.phone ? <Text testID="ec-contact-phone" accessibilityLabel={said(t('emergency.phone'), who.phone)} style={body}>{who.phone}</Text> : one(t('emergency.phone'), 'ec-contact-phone', '', false, true)}
             {phone && !p.canDial ? <Text testID="ec-no-dialler" style={body}>{t('emergency.noDialler', { number: phone })}</Text> : null}
             </View>
           </View>
         ) : null}
         {p.canEdit && p.look === 'standard' && p.status === 'online' && !card ? <Pressable testID="ec-add" accessibilityRole="button" accessibilityLabel={t('emergency.addCard')} onPress={p.onEdit} style={btn(true)}><Text style={btnText(true)}>{t('emergency.addCard')}</Text></Pressable> : null}
-        {showEdit ? <Pressable testID="ec-edit" accessibilityRole="button" accessibilityLabel={t('emergency.edit')} onPress={p.onEdit} style={btn(false)}><Text style={btnText(false)}>{t('emergency.edit')}</Text></Pressable> : null}
+        {showEdit ? <Pressable testID="ec-edit" accessibilityRole="button" accessibilityLabel={t('emergency.edit')} onPress={p.onEdit} style={btn(false)}><Text style={btnText(false)}><Text importantForAccessibility="no">{PENCIL}</Text>{t('emergency.editShort')}</Text></Pressable> : null}
         {p.status === 'unchecked' ? <Pressable testID="ec-retry" accessibilityRole="button" accessibilityLabel={t('common.tryAgain')} onPress={p.onRetry} style={btn(false)}><Text style={btnText(false)}>{t('common.tryAgain')}</Text></Pressable> : null}
         <DisclaimerFooter mode={p.look} />
       </ScrollView>

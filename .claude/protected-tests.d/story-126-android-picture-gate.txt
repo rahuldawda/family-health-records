@@ -1,0 +1,2 @@
+# STORY-126 Android picture gate
+scripts/ci/check-pictures.test.mjs

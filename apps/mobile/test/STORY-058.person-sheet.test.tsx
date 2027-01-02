@@ -93,12 +93,12 @@ describe('STORY-058 Everyone belongs to Reports only', () => {
     expect(byId(html, 'whose-row-everyone')).toBeNull();
     expect(pageText(html)).not.toContain('Everyone');
   });
-  it('STORY-058 with showEveryone it is the first row, before the people, with its line', () => {
+  it('STORY-058 with showEveryone it is the first row, before the people, with its name only', () => {
     const html = sheet({ showEveryone: true });
     const order = all(html, (e) => /^whose-row-/.test(e.attrs['data-testid'] ?? '')).map((e) => e.attrs['data-testid']);
     expect(order[0]).toBe('whose-row-everyone');
     expect(text(byId(html, 'whose-row-everyone'))).toContain('Everyone');
-    expect(text(byId(html, 'whose-row-everyone'))).toContain('Reports of all of you, newest first');
+    expect(pageText(html)).not.toContain('newest first');
   });
   it('STORY-058 when Everyone is chosen only its row is selected', () => {
     const html = sheet({ showEveryone: true, everyone: true, selectedId: null });
@@ -124,7 +124,7 @@ describe('STORY-058 the states of the sheet', () => {
   it('STORY-058 error: an alert with the words and a Try again button; no list', () => {
     const html = sheet({ status: 'error', people: [] });
     expect(byId(html, 'whose-error')!.attrs.role).toBe('alert');
-    expect(text(byId(html, 'whose-error'))).toContain('We could not load the people. Try again.');
+    expect(text(byId(html, 'whose-error'))).toContain('This did not load.');
     expect(text(byId(html, 'whose-retry'))).toBe('Try again');
     expect(byId(html, 'whose-list')).toBeNull();
   });
@@ -147,12 +147,14 @@ describe('STORY-058 the states of the sheet', () => {
 
 describe('STORY-058 the person button', () => {
   const button = (o: Record<string, unknown> = {}) => render(<WhoseButton name="Mina Member" isYou everyone={false} expanded={false} onOpen={noop} {...o} />);
-  it('STORY-058 it reads "Showing: <name> (you)" for the own person and "Showing: <name>" for another', () => {
-    expect(text(byId(button(), 'whose-button'))).toBe('Showing: Mina Member (you)');
-    expect(text(byId(button({ name: 'Xavier Xtra', isYou: false }), 'whose-button'))).toBe('Showing: Xavier Xtra');
+  it('STORY-058 it shows "<name> (you)" for the own person and "<name>" for another, and is spoken "Showing: ..."', () => {
+    expect(text(byId(button(), 'whose-name'))).toBe('Mina Member (you)'); expect(byId(button(), 'whose-button')!.attrs['aria-label']).toBe('Showing: Mina Member (you)');
+    const other = button({ name: 'Xavier Xtra', isYou: false });
+    expect(text(byId(other, 'whose-name'))).toBe('Xavier Xtra'); expect(byId(other, 'whose-button')!.attrs['aria-label']).toBe('Showing: Xavier Xtra');
   });
-  it('STORY-058 on Reports with Everyone it reads "Showing: Everyone"', () => {
-    expect(text(byId(button({ everyone: true }), 'whose-button'))).toBe('Showing: Everyone');
+  it('STORY-058 on Reports with Everyone it shows "Everyone" and is spoken "Showing: Everyone"', () => {
+    const html = button({ everyone: true });
+    expect(text(byId(html, 'whose-name'))).toBe('Everyone'); expect(byId(html, 'whose-button')!.attrs['aria-label']).toBe('Showing: Everyone');
   });
   it('STORY-058 it is a button whose height is at least 56 dp and whose long name wraps (no line limit in the style)', () => {
     const el = byId(button({ name: 'A Very Long Full Name That Keeps Going Beyond One Line' }), 'whose-button')!;

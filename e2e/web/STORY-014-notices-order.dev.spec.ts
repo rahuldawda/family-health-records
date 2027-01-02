@@ -7,7 +7,7 @@ import { T, idOf, openValue, seedReviewWorld } from './support/review.ts';
 
 test.beforeEach(() => { requireEnv(); });
 
-const refuseSaves = (page: Page) => page.route('**/rest/v1/lab_values*', (r) => (r.request().method() === 'PATCH' ? r.fulfill({ status: 500, contentType: 'application/json', body: '{}' }) : r.continue()));
+const refuseSaves = (page: Page) => page.route(/\/rest\/v1\/(?:lab_values|rpc\/answer_readings)(?:\?|$)/, (r) => (r.request().method() === 'PATCH' || r.request().url().includes('/rpc/') ? r.fulfill({ status: 500, contentType: 'application/json', body: '{}' }) : r.continue()));
 const centre = (page: Page, id: string) => T(page, id).evaluate((e) => e.scrollIntoView({ block: 'center' }));
 const tops = async (page: Page, ids: string[]) => Promise.all(ids.map(async (id) => Math.round((await T(page, id).boundingBox())!.y)));
 const on = (page: Page, id: string) => expect(T(page, id)).not.toHaveAttribute('aria-disabled', 'true');
@@ -49,9 +49,10 @@ for (const look of ['standard', 'calm'] as const) for (const height of [640, 560
     await signInAs(page, 'owner');
     await openValue(page, idOf(w, 'UNREAD'));
     await refuseSaves(page);
+    await T(page, 'unreadable-choose').check();
     await T(page, 'unreadable-test').fill('HbA1c');
     await T(page, 'unreadable-test-option-HBA1C').click();
-    await T(page, 'unreadable-value').fill('6.2');
+    await T(page, 'unreadable-value').fill('6.2'); await T(page, 'unreadable-unit').selectOption('%');
     await T(page, 'unreadable-value').blur(); // the focused field is drawn with a thicker border, which makes it higher
     await centre(page, 'unreadable-save');
     const before = await tops(page, ['unreadable-save']);

@@ -199,12 +199,14 @@ export const patientNames = (pageTexts: string[]): string[] => namesAfter(pageTe
  *  Only ever a reason to wait. */
 export const namesThatHold = (pageTexts: string[]): string[] => namesAfter(pageTexts, [PATIENT_RE, RE_OTHER_NAME_LABEL, RE_TITLED_LINE, RE_POSSESSIVE_LABEL, RE_CLIENT_LABEL, RE_BARE_NAME, RE_NAME_LABEL_OPEN, RE_AGE_SEX_LINE]);
 const DATE_LABEL = /\b(?:(collect|report|regist|receiv|sampl)\w*(?:\s+(?:on|date|of))*|date of (report)|^(date))(?:\s*[:-]\s*|\s+(?=\d|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s*\d))/giu;
-/** Whether the file carries two different dates under one label (collected, reported, registered, received, or a bare "Date"): results of two days in one file (security N3). Only a reason to wait. */
-export function twoDatesOfOneKind(pageTexts: string[]): boolean {
+/** Whether the file carries two different dates under one label (collected, reported, registered, received, or a bare "Date"): results of two days in one file (security N3). Only a reason to wait.
+ *  `labDays` false leaves out the days of the laboratory (received, reported): one collection can be received and reported on more than one day (STORY-124; certain-file.ts asks for the one collection day). */
+export function twoDatesOfOneKind(pageTexts: string[], labDays = true): boolean {
   const seen = new Map<string, string>();
   for (const line of lineIter(pageTexts)) {
     for (const m of line.matchAll(DATE_LABEL)) {
       const kind = (m[1] ?? m[2] ?? m[3])!.toLowerCase();
+      if (!labDays && /^re(?:port|ceiv)/.test(kind)) continue;
       const date = parseDate(line.slice(m.index + m[0].length, m.index + m[0].length + 30));
       if (date === null) continue;
       if (seen.has(kind) && seen.get(kind) !== date) return true;

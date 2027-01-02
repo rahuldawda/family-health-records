@@ -250,7 +250,7 @@ jobs:
           node --test scripts/ci/web-shards.test.mjs
           node --test scripts/ci/changes.test.mjs
           node --test scripts/ci/flake-ledger.test.mjs scripts/ci/branch-ledger.test.mjs scripts/ci/s3-sigv4.test.mjs scripts/ci/check-expo-pins.test.mjs scripts/ci/check-licenses.test.mjs scripts/ci/protected-list.test.mjs scripts/ci/run-maestro.test.mjs
-          node --test scripts/ci/check-pdfium-lock.test.mjs scripts/ci/verify-pdfium.test.mjs scripts/ci/check-apk-pdfium.test.mjs scripts/ci/check-engines-report.test.mjs scripts/ci/engine-decisions.test.mjs scripts/ci/android-engines-ci.test.mjs scripts/ci/fetch-pdfium.test.mjs scripts/ci/lock-for-abis.test.mjs scripts/ci/write-engine-fixtures.test.mjs
+          node --test scripts/ci/check-pdfium-lock.test.mjs scripts/ci/verify-pdfium.test.mjs scripts/ci/check-apk-pdfium.test.mjs scripts/ci/check-engines-report.test.mjs scripts/ci/engine-decisions.test.mjs scripts/ci/android-engines-ci.test.mjs scripts/ci/fetch-pdfium.test.mjs scripts/ci/lock-for-abis.test.mjs scripts/ci/write-engine-fixtures.test.mjs scripts/ci/check-pictures.test.mjs
           node --test scripts/ci/engines-diagnostics.test.mjs scripts/ci/engines-wait.test.mjs scripts/ci/emulator-cold-boot.test.mjs
           node --test scripts/ci/check-build-values.test.mjs scripts/ci/workflow-checkout-order.test.mjs
           node --test scripts/ci/consent-signoffs.test.mjs
@@ -314,7 +314,7 @@ jobs:
         run: bash scripts/ci/timing.sh summary
 
   # Pulls the Supabase images once per CLI version and config.toml, and caches them as a tarball (docs/CI.md, "Supabase image cache"), so the
-  # db, functions, web-e2e (fourteen shards) and android jobs do not each pull ten images from public.ecr.aws (run 50602616290: "Data limit exceeded").
+  # db, functions, web-e2e (sixteen shards) and android jobs do not each pull ten images from public.ecr.aws (run 50602616290: "Data limit exceeded").
   # Not a required check, and it never fails the run: on any problem the other jobs pull for themselves, with the retry in start-supabase.sh.
   supabase-images:
     name: supabase-images
@@ -638,10 +638,10 @@ jobs:
       - if: always() && needs.changes.outputs.golden != 'false'
         run: bash scripts/ci/timing.sh summary
 
-  # The 849 Playwright tests share one database per job (workers: 1), so they are split over fourteen jobs, each with its own local stack
-  # (docs/CI.md, "web-e2e shards"). The required check `web-e2e` is the job below these, which needs all fourteen.
+  # The 849 Playwright tests share one database per job (workers: 1), so they are split over sixteen jobs, each with its own local stack
+  # (docs/CI.md, "web-e2e shards"). The required check `web-e2e` is the job below these, which needs all sixteen.
   web-e2e-shard:
-    name: web-e2e (shard ${{ matrix.shard }}/14)
+    name: web-e2e (shard ${{ matrix.shard }}/16)
     needs: [changes, supabase-images]
     # Run even if `changes` failed (its outputs are then empty, which means "run"). Not affected: skipped, no runner (the required check is `web-e2e` below).
     if: ${{ !cancelled() && needs.changes.outputs.web_e2e != 'false' }}
@@ -652,7 +652,7 @@ jobs:
       # One shard failing must not cancel the others by itself: the fail-fast job decides that on pull requests (it matches on job names).
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
     permissions:
       contents: read
     steps:

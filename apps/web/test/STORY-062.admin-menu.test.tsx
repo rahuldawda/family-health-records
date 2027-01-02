@@ -82,18 +82,18 @@ describe('STORY-062 FS-7 role sheet (change role, cell 1)', () => {
 describe('STORY-062 FS-10 transfer ownership (cells 8-10 UI)', () => {
   const candidates = [{ id: 'c', name: 'Carol Caregiver', role: 'caregiver' as const }, { id: 'm', name: 'Mina Member', role: 'member' as const }];
   const screen = (o: Record<string, unknown> = {}) => render(<TransferOwnershipScreen candidates={candidates} onSelect={noop} onTransfer={noop} onConfirm={noop} onCancel={noop} {...o} />);
-  it('STORY-062 members with a sign-in are radio rows with their role; nobody is chosen at first, so the button says why it waits: "Choose a person first"', () => {
+  it('STORY-062 members with a sign-in are radio rows with their role; nobody is chosen at first, and nothing is asked before the button is pressed', () => {
     const html = screen();
     expect(all(html, (e) => (e.attrs['data-testid'] ?? '').startsWith('transfer-option-'))).toHaveLength(2);
     expect(text(byId(html, 'transfer-option-c'))).toContain('Carol Caregiver');
-    expect(isDisabled(byId(html, 'transfer-cta'))).toBe(true);
-    expect(text(byId(html, 'transfer-reason'))).toBe('Choose a person first');
+    expect(isDisabled(byId(html, 'transfer-cta'))).toBe(false);
+    expect(byId(html, 'transfer-reason')).toBeNull();
     expect(text(byId(html, 'transfer-cta'))).toBe('Transfer ownership');
   });
   it('STORY-062 with a person chosen the body names them and what changes, and the button is enabled', () => {
     const html = screen({ selectedId: 'c' });
     expect(isDisabled(byId(html, 'transfer-cta'))).toBe(false);
-    expect(text(byId(html, 'transfer-body'))).toContain('Carol Caregiver will become the Owner. You will become a Caregiver.');
+    expect(text(byId(html, 'transfer-body'))).toContain('Carol Caregiver will control the whole family. You will become a Caregiver.');
     expect(byId(html, 'transfer-option-c')?.attrs['aria-checked'] ?? byId(html, 'transfer-option-c')?.attrs.checked).toBeTruthy();
   });
   it('STORY-062 one explicit confirm names the new owner: "Make Carol Caregiver the owner? Only Carol Caregiver can undo this." with "Make owner" and "Cancel"', () => {

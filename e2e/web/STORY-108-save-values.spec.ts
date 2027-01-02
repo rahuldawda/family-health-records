@@ -136,7 +136,7 @@ test('STORY-108 AC-10 AC-11 web: a values write that fails says nothing was adde
   await page.route('**/rest/v1/lab_values*', async (route) => { if (route.request().method() === 'POST' && fail) { fail = false; await route.fulfill({ status: 500, contentType: 'application/json', body: '{}' }); } else await route.continue(); });
   await pick(page, report());
   await T(page, 'upload-save').click();
-  await expect(T(page, 'upload-save-failed')).toContainText('We could not save this. Nothing was added. Try again.');
+  await expect(T(page, 'upload-save-failed')).toContainText('Not saved. Try again.');
   expect(await stored()).toEqual([]);
   expect((await documents()).filter((d) => d.status === 'ready')).toEqual([]);
   await save(page);
@@ -153,7 +153,7 @@ test('STORY-108 AC-11 web: the answer of complete is lost: Save again adds no se
   await page.route('**/functions/v1/complete-upload', async (route) => { if (route.request().method() === 'POST' && lose > 0) { lose -= 1; await route.fetch(); await route.abort(); } else await route.continue(); });
   await pick(page, report());
   await T(page, 'upload-save').click();
-  await expect(T(page, 'upload-save-unsure')).toContainText('This report may not be saved yet. Stay on this screen, check your internet, then press Save report again.');
+  await expect(T(page, 'upload-save-unsure')).toContainText('This may not be saved. Check your internet, then press Save report again.');
   await expect(T(page, 'upload-save-failed')).toHaveCount(0);
   const before = (await stored()).length;
   await save(page);
@@ -224,18 +224,17 @@ test('STORY-108 permissions (STORY-059): a viewer, and a member for another pers
   expect((await write(owner)).status).toBe(201);
 });
 
-test('STORY-108 AC-14 web: with values waiting, "Check them" on Saved opens Values to check for the person the report was saved for', async ({ page }) => {
+test('STORY-108 AC-14 web: with values waiting, "Check them" on Saved opens the page of the report, for the person it was saved for', async ({ page }) => {
   const member = fam.members.member!;
   await signInAs(page, 'owner');
   expect(await startUpload(page, tempFile('synthetic.pdf', valuesPdf([{ rows: CBC }], { date: '12 Mar 2026' })), member.profileId)).toBe('review');
   await save(page);
-  expect((await stored()).filter((r) => r.status === 'pending' && r.profileId === member.profileId).length).toBeGreaterThan(0);
+  const waiting = (await stored()).filter((r) => r.status === 'pending' && r.profileId === member.profileId).length; expect(waiting).toBeGreaterThan(0);
   await expect(T(page, 'upload-done')).toBeVisible();
-  await expect(T(page, 'upload-check-values')).toHaveText('Check them');
+  await expect(T(page, 'upload-check-values')).toHaveText(waiting === 1 ? 'Check it' : 'Check them');
   await T(page, 'upload-check-values').click();
-  await expect(T(page, 'review-title')).toBeVisible();
-  await expect(T(page, 'review-person')).toContainText(member.name);
-  await expect(T(page, 'review-start')).toBeVisible();
+  await expect(T(page, 'check-about')).toContainText(member.name);
+  await expect(T(page, 'check-save')).toBeVisible();
 });
 
 test('STORY-108 AC-14 web: a member is offered "Check them" for their own report', async ({ page }) => {
@@ -243,6 +242,6 @@ test('STORY-108 AC-14 web: a member is offered "Check them" for their own report
   expect(await startUpload(page, tempFile('synthetic.pdf', valuesPdf([{ rows: CBC }], { date: '12 Mar 2026' })), fam.members.member!.profileId)).toBe('review');
   await save(page);
   await T(page, 'upload-check-values').click();
-  await expect(T(page, 'review-title')).toBeVisible();
-  await expect(T(page, 'review-start')).toBeVisible();
+  await expect(T(page, 'check-title')).toContainText('to check');
+  await expect(T(page, 'check-save')).toBeVisible();
 });

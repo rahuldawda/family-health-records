@@ -107,7 +107,7 @@ The screen's side is `rowsOfReport`, `answerOf`, `answersOf`, `ReviewApi.answerM
 | Who | who may correct a value of that person today (`app.can_write_profile`) |
 | Report | stored and not in Trash. The insert policy is not opened: an app can still insert only its own reading, only while the upload is open |
 | What is stored | `origin = 'manual'`, `confirmed`, by whom and when, the day of the report, the page it stands on; no raw text, no box, no score, no reason for waiting. A listed test, or an own test of which the server works the number out itself; never both |
-| "Typed by hand" | follows from `origin`, which nothing changes, also not a correction: `ListedValue.typed`, and `ReviewApi.typedIds` for Trends (`chart_values` has no origin, and its columns are pinned) |
+| "Typed by hand" | follows from `origin`, which nothing changes, also not a correction: `ListedValue.typed`, and `ReviewApi.typedIds` for Trends, from the value's `add_reading` entry in the history (`chart_values` has no origin, its columns are pinned, and Trends reads `lab_values` in no other way) |
 | The page | required (`lab_values_source_required`): the page the person has in front of them |
 | Sent twice | the id is made once by the app and travels with the call. The same call again says ok and adds nothing; another content or person is `changed_meanwhile`, an id of another report `not_allowed` |
 | History | one entry, action `add_reading`, with what was typed. `before` is an empty object, because null there means "removed on request" in every installed app |
@@ -133,7 +133,7 @@ Two samples in one place, and "other fluid", are unclear.
 
 **What it does.**
 - **The name that is suggested has the sample in it**, for every sample but blood: "Calcium, urine" (`ownTestFields`). The person can change it.
-- **Kept apart also when the name is left as printed**: the sample is part of the trend, and is shown in the trend's name. The name wins over the stored code when it says a sample itself, so "Urinary calcium", "Calcium, urine" and "Calcium" under a urine heading are one trend.
+- **Kept apart also when the name is left as printed**: the sample is part of the trend, and is shown in the trend's name. The name wins over the stored code when it says a sample itself, so "Urinary calcium", "Calcium, urine" and "Calcium" under a urine heading are one trend. A name that says blood is the name without it: "Calcium, serum", "Calcium, plasma", "Calcium, blood", "Serum calcium" and "Calcium" are one trend ("blood", "serum" or "plasma" behind the last comma, and "serum" as the first or last word; "Whole blood", "Occult blood" and "Plasma cells" stay names. Clinical, 2 Jan 2027).
 - **Unclear joins nothing.** Such a value is a trend of its own until its name says the sample. The screen asks for it (`askSample`).
 - **Blood, none and null count as one.** Most papers print no sample for blood, so a stricter rule would cut ordinary trends in two. The cost: a urine value saved from a row that was read before this release counts as blood unless the name says urine; the screen asks for those too (null).
 - A value typed by hand takes the sample of the rows the app read on the same page: two samples there, or none read there in a report that has another sample than blood, is unclear.

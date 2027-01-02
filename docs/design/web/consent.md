@@ -30,7 +30,7 @@ CN-1 Title "What this app keeps about you", bullets, "Why:" paragraph, "We do no
 
 | Width | Layout |
 |---|---|
-| 360 | Line "You agreed on <date> to policy version <v>"; three rows 72 px, icon plus words: "Read the privacy policy" (opens `/privacy`, in the same tab), "Download my data", "Delete my account"; then the "How to complain" paragraph; a note "Correct anything wrong: edit it in the app."; "About and disclaimer" link |
+| 360 | Line "You agreed to the privacy policy on <date>."; three rows 72 px, icon plus words: "Read the privacy policy" (opens `/privacy`, in the same tab), "Download my data", "Delete my account"; then the "How to complain" paragraph; a note "Correct anything wrong: edit it in the app."; "About and disclaimer" link |
 | 768 | Same list in a 38rem column |
 | 1280 | The rows in a 38rem column on the left; on the right a plain card repeating "How to complain" (the grievance contact, once the owner supplies it, D4) so it is visible without scrolling. It is the same text, not a new feature |
 

@@ -56,7 +56,7 @@ describe('STORY-051 AC5 two clicks: the list, then the card', () => {
 });
 
 describe('STORY-051 AC4 the card on the web', () => {
-  it('STORY-051 AC4 name as the heading, "Last updated <date>", then blood group, allergies, conditions, medicines, contact, in that DOM order, then the disclaimer', () => {
+  it('STORY-051 AC4 name as the heading, "Updated <date>", then blood group, allergies, conditions, medicines, contact, in that DOM order, then the disclaimer', () => {
     const html = view(); const at = (id: string) => html.indexOf(`data-testid="${id}"`);
     const order = ['ec-title', 'ec-last-updated', 'ec-blood-group', 'ec-allergies', 'ec-conditions', 'ec-medicines', 'ec-contact', 'ec-call'].map(at); expect(order.every((i) => i > -1)).toBe(true); expect(order).toEqual([...order].sort((a, b) => a - b));
     expect(text(html, 'ec-title')).toBe('Ravi Synthetic'); expect(tag(html, 'ec-title')).toMatch(/^<h1\b/); expect(text(html, 'ec-last-updated')).toBe(fmt(cat.emergency.lastUpdated!, { date: '19 Dec 2026' }));
@@ -70,8 +70,8 @@ describe('STORY-051 AC4 the card on the web', () => {
   it('STORY-051 AC4 no phone, no Call link; no card, "No emergency card yet" and no link', () => {
     expect(tag(view({ card: { ...card, contact: { ...card.contact, phone: '' } } }), 'ec-call')).toBeNull(); const e = view({ card: null }); expect(text(e, 'ec-empty')).toBe(cat.emergency.empty); expect(tag(e, 'ec-call')).toBeNull();
   });
-  it('STORY-051 edge: no edit control for a viewer, "Edit card" for an editor', () => {
-    expect(tag(view({ canEdit: false }), 'ec-edit')).toBeNull(); expect(text(view({ canEdit: true }), 'ec-edit')).toBe(cat.emergency.edit);
+  it('STORY-051 edge: no edit control for a viewer; "Edit" for an editor, spoken "Edit card"', () => {
+    expect(tag(view({ canEdit: false }), 'ec-edit')).toBeNull(); const e = view({ canEdit: true }); expect(tag(e, 'ec-edit')).toContain(`aria-label="${cat.emergency.edit}"`); expect(e).toMatch(new RegExp(`data-testid="ec-edit"[^>]*>(?:<svg[\\s\\S]*?</svg>)?(?:<[^>]+>)*${cat.emergency.editShort}<`));
   });
   it('STORY-051 AC5 offline the web says so and shows no card text at all; it never says "saved on your phone"', () => {
     const html = view({ status: 'offline' }); expect(cat.emergency.webOffline, 'w.emergency.offline is the key emergency.webOffline').toBeTruthy(); expect(text(html, 'ec-offline-web')).toBe(cat.emergency.webOffline);

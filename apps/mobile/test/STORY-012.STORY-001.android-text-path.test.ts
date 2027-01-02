@@ -46,12 +46,12 @@ describe('STORY-012 STORY-001 the Android text path reads what the web reads', (
     expect(bad).toEqual([]);
   }, 60_000);
 
-  it('STORY-012 a real row that is not a v0 marker (urine epithelial cells, fx12) stays unmapped on both paths: no marker, no LOINC, no number, not chartable, and it goes to review', async () => {
+  it('STORY-012 STORY-123 a count of cells printed as "1-2" (urine epithelial cells, fx12) is a known test on both paths, with no number: not chartable, and it goes to review', async () => {
     const fx = fixtures.find((f) => f.id.startsWith('fx12'))!;
     for (const values of [extractValues(androidPages(fx.id)), extractValues(await textLayer(fx))]) {
       const rows = values.filter((v) => /epithelial/i.test(v.raw_name));
       expect(rows.length).toBe(1);
-      expect(rows[0]).toMatchObject({ marker_code: null, loinc: null, value: null, value_normalised: null, chart_eligible: false, review: true });
+      expect(rows[0]).toMatchObject({ marker_code: 'URINE_EPITHELIAL', loinc: '5787-7', value: null, value_normalised: null, chart_eligible: false, review: true });
     }
   });
 

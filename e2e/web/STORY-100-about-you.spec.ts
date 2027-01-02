@@ -60,18 +60,22 @@ test.describe('STORY-100 FS-1 About you (web)', () => {
     await expect(page.locator('main select, main textarea, main input[type="radio"], main input[type="checkbox"]')).toHaveCount(0);
   });
 
-  test('STORY-100 AC2 Continue is disabled with the reason "Add your date of birth", or "Name is needed" when the name is cleared; pressing it saves nothing', async ({ page }) => {
+  test('STORY-100 AC2 Continue pressed with something missing moves to the field and says "Add your date of birth", or "Name is needed" when the name is cleared; nothing is saved', async ({ page }) => {
     await toAboutYou(page);
     const go = page.getByTestId('about-continue');
-    await expect(go).toHaveAttribute('aria-disabled', 'true');
+    await expect(page.getByTestId('about-reason'), 'nothing is asked before the press').toHaveCount(0);
+    await go.click();
     await expect(page.getByTestId('about-reason')).toHaveText('Add your date of birth');
+    await expect(page.getByTestId('about-day')).toBeFocused();
     const reasonId = await page.getByTestId('about-reason').getAttribute('id');
     expect(reasonId, 'the reason line has an id').toBeTruthy();
-    await expect(go).toHaveAttribute('aria-describedby', new RegExp(reasonId!));
-    await go.click({ force: true }); // Playwright waits for an aria-disabled control to be enabled; the point is that pressing it does nothing
+    await expect(page.getByTestId('about-day')).toHaveAttribute('aria-describedby', new RegExp(reasonId!));
     expect(await gate()).toBe('f');
     await page.getByTestId('about-name').fill('');
+    await go.click();
     await expect(page.getByTestId('about-reason')).toHaveText('Name is needed');
+    await expect(page.getByTestId('about-name')).toBeFocused();
+    expect(await gate()).toBe('f');
     await page.getByTestId('about-name').fill('Sam Stranger');
     await typeDate(page, 'about', typed(ADULT_DOB));
     await expect(go).not.toHaveAttribute('aria-disabled', 'true');
@@ -84,8 +88,8 @@ test.describe('STORY-100 FS-1 About you (web)', () => {
     const cases: Array<[string, { day: string; month: string; year: string }, string | RegExp]> = [
       ['day 32', { day: '32', month: '3', year: '1980' }, 'Enter a day from 1 to 31'],
       ['month 13', { day: '12', month: '13', year: '1980' }, 'Enter a month from 1 to 12'],
-      ['year of 3 digits', { day: '12', month: '3', year: '198' }, 'Enter a year'], // an empty year is not an error: it is the disabled reason "Add your date of birth" (AC2)
-      ['future year', { day: '12', month: '3', year: nextYear }, 'Date of birth cannot be in the future'],
+      ['year of 3 digits', { day: '12', month: '3', year: '198' }, 'Enter a year'], // an empty year is not an error: it is asked for with "Add your date of birth" (AC2)
+      ['future year', { day: '12', month: '3', year: nextYear }, 'Use a date in the past'],
       ['31 February', { day: '31', month: '2', year: '1980' }, /\S/],
     ];
     for (const [label, v, message] of cases) {
@@ -271,13 +275,14 @@ test.describe('STORY-100 FS-1 accessibility (web)', () => {
     expect(await savedDob()).toBe('1980-03-12');
   });
 
-  test('STORY-100 AC14 keyboard only: Enter on a disabled Continue does nothing and the reason line stays reachable', async ({ page, browserName }) => {
+  test('STORY-100 AC14 keyboard only: Enter on Continue with no date saves nothing, moves to the date and says what is missing', async ({ page, browserName }) => {
     test.skip(browserName !== 'chromium', 'keyboard-only run is chromium only');
     await toAboutYou(page);
     await tabTo(page, 'about-continue');
-    await expect(page.getByTestId('about-continue'), 'a disabled Continue stays focusable so its reason is read').toBeFocused();
+    await expect(page.getByTestId('about-continue')).toBeFocused();
     await page.keyboard.press('Enter');
     expect(await gate()).toBe('f');
     await expect(page.getByTestId('about-reason')).toHaveText('Add your date of birth');
+    await expect(page.getByTestId('about-day')).toBeFocused();
   });
 });

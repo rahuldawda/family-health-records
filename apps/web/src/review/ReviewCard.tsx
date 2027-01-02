@@ -74,9 +74,8 @@ export function ReviewCard(p: { look: 'standard' | 'calm'; choice?: PersonChoice
   }
   return (
     <section className="review-card" data-testid="review-card" aria-labelledby="review-card-title">
-      <h2 id="review-card-title" data-testid="review-card-title">{t('review.card.title')}</h2>
-      <p data-testid="review-card-count">{t('review.card.count', { count: drawn })}</p>
-      <button type="button" className="btn btn-outlined" data-testid="review-card-check" onClick={() => openValuesToCheck(personId)}>{t('review.card.check')}</button>
+      <h2 id="review-card-title" data-testid="review-card-count">{t('review.card.count', { count: drawn })}</h2>
+      <button type="button" className="btn btn-outlined" data-testid="review-card-check" onClick={() => openValuesToCheck(personId)}>{t('review.card.check', { count: drawn })}</button>
     </section>
   );
 }

@@ -10,6 +10,7 @@ export function ValueLines({ result }: { result: UploadResult }) {
   const of = (l: ValueLine) => {
     switch (l.kind) {
       case 'read': return line('upload-values-read', t('upload.values.read', { count: l.count }));
+      case 'allWaiting': return line('upload-values-waiting', l.maybe ? t('upload.values.allWaitMaybe', { count: l.count }) : t('upload.values.allWait', { count: l.count }));
       case 'allInTrends': return line('upload-values-trends', t('upload.values.allInTrends', { count: l.count }));
       case 'someInTrends': return line('upload-values-trends', t('upload.values.someInTrends', { count: l.count }));
       case 'waiting': {

@@ -60,11 +60,11 @@ describe('STORY-028 headings, buttons and live regions', () => {
     expect(by(h, 'summary-out-title')!.props.accessibilityRole).toBe('header');
     expect(by(h, 'summary-latest-title')!.props.accessibilityRole).toBe('header');
   });
-  it('STORY-028 "Show all" and Retry are buttons with their words as their name', () => {
+  it('STORY-028 "Show all" and Retry are buttons; "Show all 7" is spoken "Show all 7 out of range"', () => {
     const many = content([...['K', 'NA', 'CL', 'RBC', 'WBC', 'PLT', 'HCT'].map((c, i) => high(c, '50', `2026-02-0${i + 1}`, c === 'RBC' ? 'million/uL' : c === 'WBC' || c === 'PLT' ? '/uL' : c === 'HCT' ? '%' : 'mmol/L'))]);
     const h = render({ view: many, onOpenCard: noop });
     expect(by(h, 'summary-out-more')!.props.accessibilityRole).toBe('button');
-    expect(by(h, 'summary-out-more')!.text).toMatch(/^Show all \d+ out of range$/);
+    expect(by(h, 'summary-out-more')!.text).toMatch(/^Show all \d+$/); expect(by(h, 'summary-out-more')!.props.accessibilityLabel).toBe(`${by(h, 'summary-out-more')!.text} out of range`);
     const e = render({ view: { kind: 'error' }, onRetry: noop });
     expect(by(e, 'summary-retry')!.props.accessibilityRole).toBe('button');
     expect(by(e, 'summary-retry')!.text).toBe('Try again');

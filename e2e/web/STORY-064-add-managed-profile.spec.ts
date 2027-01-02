@@ -45,13 +45,16 @@ test.describe('STORY-064 add a managed adult (web)', () => {
     // FS-3 reasons and fields
     await expect(page.getByTestId('add-title')).toBeVisible();
     await expect(page.getByTestId('add-continue')).toHaveText('Continue');
-    await expect(page.getByTestId('add-continue')).toHaveAttribute('aria-disabled', 'true');
-    await expect(page.getByTestId('add-reason')).toHaveText('Add a name first');
+    await expect(page.getByTestId('add-reason')).toHaveCount(0);
+    await page.getByTestId('add-continue').click();
+    await expect(page.getByTestId('add-reason')).toHaveText('Add a name first'); await expect(page.getByTestId('add-name')).toBeFocused();
     await page.getByTestId('add-name').fill(NEW);
-    await expect(page.getByTestId('add-reason')).toHaveText('Add a date of birth');
+    await expect(page.getByTestId('add-reason'), 'the next one is asked for by the next press').toHaveCount(0);
+    await page.getByTestId('add-continue').click();
+    await expect(page.getByTestId('add-reason')).toHaveText('Add a date of birth'); await expect(page.getByTestId('add-day')).toBeFocused();
     await typeDate(page, 'add', typed(OLD_DOB));
     await page.getByTestId('add-relationship').selectOption({ label: 'Parent' });
-    await expect(page.getByTestId('add-note')).toHaveText('This person does not need a phone. You can hand their reports over later.');
+    await expect(page.getByTestId('add-note')).toHaveText('No phone needed');
     await page.getByTestId('add-continue').click();
     // FS-6: nothing has been saved yet
     await expect(page.getByTestId('agree-title')).toHaveText(`${NEW}'s agreement`);
@@ -81,7 +84,7 @@ test.describe('STORY-064 add a managed adult (web)', () => {
     const row = personRow(page, NEW);
     await expect(row).toBeVisible();
     await expect(row).toContainText('No phone');
-    await expect(row).not.toContainText('Has a sign-in');
+    await expect(row).not.toContainText('sign-in');
     await expect(page.getByText(/consent not recorded/i)).toHaveCount(0);
     // AC1 the two rows, in one call
     expect(await db().rows(`select managed_by = '${fam.owner.userId}', account_id is null, relationship, date_of_birth::text, approved_at is null from public.profiles where full_name = '${NEW}'`)).toEqual([['t', 't', 'parent', iso(OLD_DOB), 't']]);
@@ -126,15 +129,15 @@ test.describe('STORY-064 add a managed adult (web)', () => {
     });
   }
 
-  test('STORY-064 AC9 clearing the name shows "Name is needed" and the reason "Add a name first"', async ({ page }) => {
+  test('STORY-064 AC9 pressing Continue with the name cleared says "Add a name first" at the name, once', async ({ page }) => {
     await signInAs(page, 'owner');
     await openFamily(page);
     await page.getByTestId('family-add').click();
     await page.getByTestId('add-name').fill('x');
     await page.getByTestId('add-name').fill('');
-    await page.getByTestId('add-continue').click({ force: true }); // aria-disabled: Playwright would wait for it to be enabled
-    await expect(page.getByTestId('add-error')).toHaveText('Name is needed');
-    await expect(page.getByTestId('add-reason')).toHaveText('Add a name first');
+    await page.getByTestId('add-continue').click();
+    await expect(page.getByTestId('add-reason')).toHaveText('Add a name first'); await expect(page.getByTestId('add-name')).toBeFocused();
+    await expect(page.getByTestId('add-error')).toHaveCount(0);
     expect(await profilesNamed('x')).toBe(0);
   });
 
@@ -270,6 +273,6 @@ test.describe('STORY-064 add a managed adult (web)', () => {
     await expect(own, 'your own row is first').toContainText(WHO.viewer.name);
     await expect(own).toContainText('(you)');
     await expect(personRow(page, 'Zed Elder')).toContainText('No phone');
-    await expect(personRow(page, WHO.owner.name)).toContainText('Has a sign-in');
+    await expect(personRow(page, WHO.owner.name)).not.toContainText(/sign-in|No phone/);
   });
 });

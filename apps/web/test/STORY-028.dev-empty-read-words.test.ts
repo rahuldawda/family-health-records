@@ -5,8 +5,8 @@ import { createI18n } from '@fhr/i18n';
 const t = createI18n({ locale: 'en-IN' }).instance.t;
 
 describe('STORY-028 reports are saved and Home has no result of theirs', () => {
-  it('STORY-028 it does not claim that nothing was read; the same words as Trends', () => {
-    expect(t('summary.emptyRead')).toBe('Your reports are saved. There are no results to show here.');
+  it('STORY-028 it does not claim that nothing was read or saved; the same words as Trends', () => {
+    expect(t('summary.emptyRead')).toBe('No results to show');
     expect(t('summary.emptyRead')).toBe(t('trends.emptyRead'));
   });
 });

@@ -44,7 +44,7 @@ describe('STORY-050 AC6 an empty card shows "Not recorded" in every empty field'
     expect(text(html, id)).not.toMatch(/\bNone\b|No allergies|No conditions|No medicines|Unknown|N\/A|--|\bnull\b|undefined/);
   });
   it('STORY-050 AC6 the page is not blank anywhere: every field has its label in front of the words, and there is no empty element for a field', () => {
-    for (const label of ['Blood group', 'Allergies', 'Conditions', 'Medicines', 'Relationship', 'Phone number']) expect(html, label).toContain(label);
+    for (const label of ['Blood group', 'Allergies', 'Conditions', 'Medicines', 'Relationship', 'Phone']) expect(html, label).toContain(label);
     for (const id of FIELDS) expect(text(html, id)?.length ?? 0).toBeGreaterThan(0);
   });
   it('STORY-050 compliance 1: the contact is labelled "Emergency contact (not a user of this app)", once', () => {
@@ -85,7 +85,7 @@ describe('STORY-050 AC7 the form: every input has a label, targets are big enoug
     for (const b of html.matchAll(/<button\b([^>]*)>([\s\S]*?)<\/button>/g)) expect((b[2]!.replace(/<[^>]+>/g, '').trim() + (/aria-label="([^"]*)"/.exec(b[1]!)?.[1] ?? '')).length, b[0]).toBeGreaterThan(0);
   });
   it('STORY-050 AC7 the labels are the design\'s words', () => {
-    for (const label of ['Blood group', 'Allergies', 'Conditions', 'Medicines', 'Emergency contact name', 'Relationship', 'Phone number', 'I have told them']) expect(html, label).toContain(label);
+    for (const label of ['Blood group', 'Allergies', 'Conditions', 'Medicines', 'Name', 'Relationship', 'Phone', 'I have told them']) expect(html, label).toContain(label);
     for (const b of ['Add allergy', 'Add condition', 'Add medicine', 'Save']) expect(html, b).toContain(b);
   });
   it('STORY-050 EC-3 the blood group is a fixed list, no typing: a select with the nine values and nothing else (an empty first choice says "Not recorded")', () => {

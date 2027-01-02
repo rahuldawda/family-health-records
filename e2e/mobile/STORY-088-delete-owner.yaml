@@ -59,6 +59,13 @@ tags:
       id: transfer-cta
     direction: DOWN
     timeout: 20000
-- assertVisible:
+# nothing is asked before the press; then the line above the button says what is missing, and nothing is transferred (as in STORY-062)
+- assertNotVisible:
+    id: transfer-reason
+- tapOn:
     id: transfer-cta
-    enabled: false
+- assertVisible:
+    id: transfer-reason
+    text: "Choose a person first"
+- assertNotVisible:
+    id: transfer-confirm-yes

@@ -1,6 +1,6 @@
-# STORY-008 AC-1 to AC-3 on Android (S5-A8): the owner adds fx01 (a lab report) for Test Patient A; at "Check before saving" the type is Lab report with the word Suggested and its help line; "Change type" opens the
+# STORY-008 AC-1 to AC-3 on Android (S5-A8): the owner adds fx01 (a lab report) for Test Patient A; at "Check before saving" the type is Lab report with the word Suggested; "Change" opens the
 # nine types (the core list, in its order: the driver checks the order of the rows below against DOCUMENT_TYPES); the person chooses Bill; the word Suggested is gone; Save; the saved row's doc_type is bill (the driver reads it).
-# UNRUN until an emulator job runs it. Harness: e2e/mobile/STORY-011-suggestions.sh (seed, pushed file, words and values from the catalogue and expected.json). Env: WHO, PATIENT_A, FILE, LAB_WORD, BILL_WORD, SUGGESTED, HELP.
+# UNRUN until an emulator job runs it. Harness: e2e/mobile/STORY-011-suggestions.sh (seed, pushed file, words and values from the catalogue and expected.json). Env: WHO, PATIENT_A, FILE, LAB_WORD, BILL_WORD, SUGGESTED.
 # The system picker (DocumentsUI) is Android's: a file is chosen by its name (a PDF list has names); images are chosen by position (a grid of thumbnails has none).
 appId: dev.fhr.app
 name: STORY-008 the suggested type can be changed (Android)
@@ -23,9 +23,8 @@ tags:
 - assertVisible:
     id: upload-type-suggested
     text: ${SUGGESTED}
-- assertVisible:
+- assertNotVisible:
     id: upload-type-help
-    text: ${HELP}
 - tapOn:
     id: upload-type-change
 - extendedWaitUntil:

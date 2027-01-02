@@ -24,7 +24,7 @@ describe('STORY-108 the saved screen says what happened (web)', () => {
     expect(await lines({})).toEqual([['read', SAYS.read2], ['trends', SAYS.allInTrends2]]);
   });
   it('STORY-108 AC14 the numbers are what the server stored: when it holds both back, none is said to be in Trends', async () => {
-    expect(await lines({ pending: (sent) => sent })).toEqual([['read', SAYS.read2], ['waiting', SAYS.waiting2]]);
+    expect(await lines({ pending: (sent) => sent })).toEqual([['waiting', SAYS.allWait2]]);
   });
   it.each(Object.keys(UNDRAWABLE) as (keyof typeof UNDRAWABLE)[])('STORY-108 AC14 a waiting value with %s: the screen promises Trends only if the chart would draw it', async (kind) => {
     const sent: Parameters<typeof drawnOnceChecked>[0][] = [];
@@ -36,7 +36,7 @@ describe('STORY-108 the saved screen says what happened (web)', () => {
     expect(said).toContainEqual(['trends', SAYS.someInTrends1]);
   });
   it('STORY-108 AC6 one page cannot be read: the other page is read and the screen says how many were not', async () => {
-    expect(await lines({ pages: [twoRows(), pictureOnly(2)] })).toEqual([['read', SAYS.read2], ['waiting', SAYS.waiting2], ['pages-unread', SAYS.page1], ['own-copy', SAYS.ownCopy]]);
+    expect(await lines({ pages: [twoRows(), pictureOnly(2)] })).toEqual([['waiting', SAYS.allWait2], ['pages-unread', SAYS.page1], ['own-copy', SAYS.ownCopy]]);
   });
   it('STORY-108 AC7 nothing can be read, which is not the same as no results', async () => {
     expect(await lines({ layoutsFail: true })).toEqual([['unreadable', SAYS.unreadable]]);

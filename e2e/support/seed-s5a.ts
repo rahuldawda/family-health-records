@@ -40,7 +40,7 @@ function expected(short: string) {
 function suggestEnv(): Record<string, string> {
   const e = expected('fx01').document; const [y, m, d] = e.date.split('-');
   return {
-    SUGGESTED: rx(word('upload.suggested')), HELP: rx(word('upload.suggestedHelp')), LAB_WORD: rx(word(`upload.type.${e.type}`)), BILL_WORD: rx(word('upload.type.bill')), OTHER_WORD: rx(word('upload.type.other')), CHOOSE_WORD: rx(word('upload.type.choose')),
+    SUGGESTED: rx(word('upload.suggested')), LAB_WORD: rx(word(`upload.type.${e.type}`)), BILL_WORD: rx(word('upload.type.bill')), OTHER_WORD: rx(word('upload.type.other')), CHOOSE_WORD: rx(word('upload.type.choose')),
     QUESTION: rx(word('upload.type.question')), TYPE_REASON: rx(word('upload.type.reason')), DATE_REASON: rx(word('upload.date.reason')), NAME_ANSWER: rx(word('upload.nameAnswer')),
     NOT_A_DATE: rx(word('family.dob.notADate')), DATE_NOT_FOUND: rx(word('upload.date.notFound')), CALM_DATE_RE: `${rx(word('upload.date.calmLine', { date: '' }).trim())} .*${y}`,
     LINE_A: rx(word('upload.personLine', { name: 'Test Patient A' })), LINE_RAVI: rx(word('upload.personLine', { name: 'Ravi Fixture' })), KEPT: rx(word('upload.nameKept', { chosen: 'Ravi Fixture' })),

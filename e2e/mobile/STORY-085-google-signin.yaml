@@ -35,10 +35,10 @@ tags:
     id: signin-google
 - assertVisible:
     id: signin-google
-- assertNotVisible: ".*([Ee]rror|did not work).*"
+- assertNotVisible: ".*([Ee]rror|did not work|[Cc]ould not).*"
 - scroll
 - scroll
-- assertNotVisible: ".*([Ee]rror|did not work).*"
+- assertNotVisible: ".*([Ee]rror|did not work|[Cc]ould not).*"
 - assertNotVisible:
     id: home-title
 # STORY-086 AC1: a stranger (no invite, no account) sees the invite-only screen
@@ -50,10 +50,10 @@ tags:
     text: "This app is invite-only"
 - scrollUntilVisible:
     element:
-      text: "Ask your family for an invite link"
+      text: "Ask your family for an invite link."
     direction: DOWN
     timeout: 20000
-- assertVisible: "Ask your family for an invite link"
+- assertVisible: "Ask your family for an invite link."
 - assertNotVisible:
     id: home-title
 - tapOn: "Back"
@@ -63,7 +63,7 @@ tags:
     id: signin-google
 - assertVisible:
     id: home-title
-    text: "Family Health Records"
+    text: "Home"
 # the session survives a cold start (stored in the Keystore-backed store, STORY-085 AC6)
 - launchApp
 - assertVisible:

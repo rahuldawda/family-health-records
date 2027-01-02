@@ -77,7 +77,7 @@ const slowCounts = (page: Page) => page.route(COUNTS, async (route: Route) => { 
 async function checkTheLastValue(page: Page): Promise<void> {
   await home(page);
   await T(page, 'review-card-check').click();
-  await T(page, 'review-start').click();
+  await T(page, 'check-one-by-one').click();
   await checkReady(page);
   await T(page, 'review-yes').click();
   await expect(T(page, 'review-done')).toBeVisible();

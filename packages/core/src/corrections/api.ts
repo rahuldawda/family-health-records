@@ -29,7 +29,7 @@ export interface CorrectionRequest extends CorrectionBody { p_value_id: string; 
 export interface OwnTestRequest extends OwnTestBody { p_value_id: string; p_expected_version: number; p_reason_code: ReasonCode; p_reason: string | null }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const COLUMNS = 'id,document_id,profile_id,page_no,bbox,raw_text,marker_code,own_test_name,value_original,unit_original,value_normalised,unit_normalised,ref_range_text,ref_low,ref_high,flag,origin,verification_status,version,source_deleted,taken_on,printed_sample';
+const COLUMNS = 'id,document_id,profile_id,page_no,bbox,raw_text,marker_code,own_test_name,value_original,unit_original,value_normalised,unit_normalised,ref_range_text,ref_low,ref_high,flag,origin,verification_status,version,printed_name,printed_heading,source_deleted,taken_on,printed_sample';
 const FIXED = new Set(['changed_meanwhile', 'not_allowed', 'invalid_value', 'invalid_reason', 'reason_required', 'invalid_transition', 'rate_limited']);
 /** What only `save_own_test` says: a field is not one it takes. */
 const FIELD = new Set(['invalid_name', 'invalid_unit', 'invalid_range']);

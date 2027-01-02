@@ -18,8 +18,17 @@ import { join, resolve } from 'node:path';
 
 const ROOT = resolve(import.meta.dirname, '../..');
 const KEYS = ['Type', 'Parent', 'MediaBox', 'Resources', 'Contents'];
+// STORY-126: Android's picture code with a good, a damaged and a cancelled picture (its own cases are in check-pictures.test.mjs)
+const SCAN = { answer: 'ok', notOptimised: false, pageCount: 1, bytesBefore: 1480000, bytesAfter: 620000, ms: 2500, pictureMs: [900], longestJsBlockMs: 300, look: null, pictures: [{ grey: true, width: 2479, height: 3508, bytes: 1479000, toWidth: 2066, toHeight: 2924, toBytes: 619000, jpeg: true, same: false }] };
+const PICTURES = {
+  good: { ...SCAN, look: { isolated: true, colourSpread: 0, tileShift: 1.2 } }, secondPass: 'nothing_to_shrink', goodAfterDamaged: SCAN, slow: { ...SCAN, pictureMs: [2000] }, goodAfterCancelled: SCAN,
+  damaged: { ...SCAN, pageCount: 2, pictureMs: [900, 800], pictures: [{ ...SCAN.pictures[0], same: true }, { ...SCAN.pictures[0], grey: false }] },
+  cancelled: { answer: 'timeout', picture: 'timeout', pictureStarted: true, finishedFirst: false, cancelledAfterMs: 800, answerMs: 60, longestJsBlockMs: 200 },
+  processes: { looksWhileCancelling: 9, serviceSeenWhileCancelling: 5, filesWhileCancelling: 1, looksAfterCancel: 14, serviceLeftAfterCancel: 0, filesLeftAfterCancel: 0, serviceLingeredMs: 90, names: ['dev.fhr.app'], processes: 20, peakMb: { good: 120, slow: 190 } },
+};
 const good = () => ({
   report: {
+    pictures: structuredClone(PICTURES),
     runtime: { engine: 'hermes', build: 'release', device: 'emulator', abi: 'x86_64' },
     smoke: [{ abi: 'x86_64', serviceStarted: true, isolated: true, pageCount: 3, firstPageText: true, rasterised: true, freshProcessPerCall: true }],
     h1: { loaded: true, error: null, missingGlobals: [], shims: [] },
@@ -150,5 +159,5 @@ test('the report and the thresholds carry no health data and no file names of re
 
 test('bad input: missing arguments, a file that is not JSON, or a report without a section all exit 1', () => {
   assert.equal(spawnSync('node', ['scripts/ci/check-engines-report.mjs'], { cwd: ROOT }).status, 1);
-  for (const section of ['smoke', 'h1', 'fixtures', 'timing', 'memory', 'caps']) assert.equal(run((d) => { delete d.report[section]; }).status, 1, section);
+  for (const section of ['smoke', 'h1', 'fixtures', 'timing', 'memory', 'caps', 'pictures']) assert.equal(run((d) => { delete d.report[section]; }).status, 1, section);
 });

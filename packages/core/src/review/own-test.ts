@@ -1,11 +1,12 @@
 // STORY-125, ADR-014: the form of a test that is not in the dictionary: name, value, unit and range as the paper prints them. Pure: no I/O, nothing logged, a refusal carries words of a closed
 // set and never what was typed. Nothing is converted and no test is ever chosen for the person.
-import { markerDictionary } from '../markers/index.ts';
+import { getMarker, markerDictionary } from '../markers/index.ts';
 import { isTextResult, parseRange, ungrouped } from '../extraction/parse.ts';
 import { isPlainNumber } from '../extraction/units.ts';
 import { withoutUnseen } from '../extraction/unseen.ts';
 import { ownNameKey, ownTestKey, ownUnitKey, withSample } from '../insights/own-tests.ts';
 import { cleanTyped } from './answer.ts';
+import { printedRow } from './printed-row.ts';
 import config from './review-config.json' with { type: 'json' };
 
 /** The bounds of the database's own checks. */
@@ -17,7 +18,7 @@ const MAX_ABS = 1e15;
 /** What is typed. `value` holds its sign, if any ("<0.5"); `unit` and `range` may be empty. */
 export interface OwnTestFields { name: string; value: string; unit: string; range: string }
 /** What a value holds now: its limits are kept when the printed range was not touched, and a save that changes nothing is found. */
-export interface OwnTestNow { ownTestName?: string | null; printedName?: string | null; printedSample?: string | null; valueOriginal: string | null; unitOriginal: string | null; refRangeText: string | null; refLow: number | null; refHigh: number | null }
+export interface OwnTestNow { ownTestName?: string | null; printedName?: string | null; /** The whole line: it gives the name of a row that was stored before names were (STORY-124). */ rawText?: string; printedSample?: string | null; valueOriginal: string | null; unitOriginal: string | null; refRangeText: string | null; refLow: number | null; refHigh: number | null }
 
 export interface OwnTestBody { p_own_test_name: string; p_value_original: string; p_unit_original: string; p_ref_range_text: string | null; p_ref_low: number | null; p_ref_high: number | null }
 /** One word per field. `nothing`: no field differs from what is stored. */
@@ -25,9 +26,16 @@ export interface OwnTestIssues { name?: 'missing' | 'long'; value?: 'missing' | 
 /** `inTrends` false: a result in words is kept and shown with its report, and there is nothing to draw. */
 export type OwnTestCheck = { ok: true; body: OwnTestBody; inTrends: boolean } | { ok: false; issues: OwnTestIssues };
 
+/** The name as the paper prints it, without its sample; '' when none was read. */
+export const printedNameOf = (v: Pick<OwnTestNow, 'printedName' | 'rawText'> & Partial<Pick<OwnTestNow, 'valueOriginal' | 'unitOriginal' | 'refRangeText'>>): string => withoutUnseen(v.printedName ?? '').trim()
+  || withoutUnseen(v.rawText === undefined ? '' : printedRow({ rawText: v.rawText, markerCode: null, valueOriginal: v.valueOriginal ?? null, unitOriginal: v.unitOriginal ?? null, refRangeText: v.refRangeText ?? null }).name ?? '').trim();
 const suggested = (name: string, sample: string | null | undefined): string => { const full = withSample(name, sample); return [...full].length <= OWN_NAME_MAX ? full : name; };
 /** The form starts with what the paper prints, as far as it was read. A name under a heading or sample line of urine (stool, ...) gets the sample: "Calcium, urine". Show this name on the row: a tick saves it. */
-export const ownTestFields = (v: OwnTestNow): OwnTestFields => ({ name: v.ownTestName ?? suggested(withoutUnseen(v.printedName ?? ''), v.printedSample), value: v.valueOriginal ?? '', unit: v.unitOriginal ?? '', range: v.refRangeText ?? '' });
+export const ownTestFields = (v: OwnTestNow): OwnTestFields => ({ name: v.ownTestName ?? suggested(printedNameOf(v), v.printedSample), value: v.valueOriginal ?? '', unit: v.unitOriginal ?? '', range: v.refRangeText ?? '' });
+
+/** What a row is called on a screen: the test of the list, the name it was kept under (with its sample), the printed name (with its sample), and the whole line only when no name was read. */
+export const nameOfRow = (v: Partial<OwnTestNow> & { markerCode: string | null; rawText: string }): string => (v.markerCode ? getMarker(v.markerCode)?.name : undefined)
+  ?? (v.ownTestName ? withSample(v.ownTestName, v.printedSample) : suggested(printedNameOf(v), v.printedSample) || v.rawText);
 
 const tidy = (s: string): string => cleanTyped(s).normalize('NFC').trim();
 type Kind = 'number' | 'signed' | 'words' | null;

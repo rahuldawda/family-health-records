@@ -11,7 +11,8 @@ export interface FamilyScreenProps {
   role: FamilyRole;
   /** Exactly what the server returned. The screen never filters or adds (STORY-058). */
   people: FamilyPerson[];
-  leaveRequests?: number;
+  /** How many ask to leave; the row is there from 1 on. 'unknown': they could not be read. Then the row is there without a number, so the owner can look, and its page offers "Try again". */
+  leaveRequests?: number | 'unknown';
   /** The owner declined this person's last request to leave (STORY-068 AC7): said once on this page, until they ask again. */
   leaveDeclined?: boolean;
   online?: boolean;
@@ -53,7 +54,7 @@ export function FamilyScreen(p: FamilyScreenProps) {
             <NavRow key={x.id} testID={approve ? `family-approve-${x.id}` : `family-person-${x.id}`} onPress={() => (approve ? p.onApprove(x.id) : p.onOpenPerson(x.id))}>
               <Text style={{ color: c.onSurface, fontSize: sc.calm ? sc.heading.fontSize : 18, fontWeight: '500' }}>{[x.name, x.isYou ? t('family.list.you') : null].filter(Boolean).join(' ')}</Text>
               <Text style={{ color: c.onSurfaceVariant, fontSize: sc.calm ? sc.small.fontSize : 16 }}>{t('family.list.age', { age: x.age })}</Text>
-              <Chip>{x.hasSignIn ? t('family.list.signIn') : t('family.list.noPhone')}</Chip>
+              {x.hasSignIn ? null : <Chip>{t('family.list.noPhone')}</Chip>}
               {x.withdrawn ? <Chip testID={`family-withdrawn-${x.id}`}>{t('family.withdraw.chip')}</Chip> : null}
               {x.waiting ? <Chip testID={`family-waiting-${x.id}`}>{t('family.list.waiting')}</Chip> : null}
             </NavRow>
@@ -64,7 +65,7 @@ export function FamilyScreen(p: FamilyScreenProps) {
         <Group>
           <NavRow testID="family-invite" label={t('family.list.invite')} disabled={!online} onPress={needsOnline(p.onInvite)} />
           <NavRow testID="family-roles" label={t('family.list.roles')} onPress={p.onRoles} />
-          <NavRow testID="family-requests" label={p.leaveRequests === undefined ? t('family.list.leaveRequests.label') : t('family.list.leaveRequests.withCount', { n: p.leaveRequests })} onPress={p.onRequests} />
+          {p.leaveRequests ? <NavRow testID="family-requests" label={p.leaveRequests === 'unknown' ? t('family.list.leaveRequests.label') : t('family.list.leaveRequests.withCount', { n: p.leaveRequests })} onPress={p.onRequests} /> : null}
         </Group>
       ) : null}
       {!owner ? <Button kind="text" testID="family-leave" label={t('family.list.leave.label')} onPress={p.onLeave} /> : null}

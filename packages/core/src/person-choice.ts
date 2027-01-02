@@ -150,32 +150,55 @@ export function createPersonChoice(port: PersonChoicePort) {
     if (people.some((p) => p.unconfirmed)) void askAgain(mine);
   }
 
+  // The saves of what was picked, one at a time and in order, so that the account ends with the last pick and a late answer to an earlier one changes nothing (STORY-122).
+  let picks = 0;
+  let lastPerson = 0;
+  let saving: Promise<unknown> | null = null;
+  /** The choice without the picks still on their way: what a refusal goes back to. */
+  let settled: Stored = NO_CHOICE;
+  async function choose(pick: Pick, send: () => Promise<SaveResult>, answered: (r: SaveResult, back: Stored) => void): Promise<void> {
+    if (state.status !== 'ready') return;
+    const before = saving;
+    if (!before) settled = state.stored;
+    const mine = ++picks;
+    if (pick.kind === 'person') lastPerson = mine;
+    // a person replaces every earlier pick; "Everyone" replaces only an earlier "Everyone" (the person of the other tabs stays)
+    const replaced = () => lastPerson > mine || (pick.kind === 'everyone' && picks > mine);
+    set({ stored: applyPick(state.stored, pick), notSaved: false, unsure: false, goneNotice: false });
+    const run = (async () => {
+      if (before) await before;
+      if (replaced()) return;
+      const r = await safe<SaveResult>(send, 'failed');
+      if (r === 'saved' || (r !== 'not_found' && !replaced())) settled = applyPick(settled, pick);
+      if (!replaced()) answered(r, picks > mine ? applyPick(settled, { kind: 'everyone' }) : settled);
+    })();
+    saving = run;
+    await run;
+    if (saving === run) saving = null;
+  }
+
   return {
     state: (): PersonChoiceState => state,
     subscribe(fn: () => void): () => void { listeners.add(fn); return () => { listeners.delete(fn); }; },
     load,
     refreshPeople,
     /** A single person, from any tab: both stored choices become that person. The tab switches at once. If the server says the person cannot be chosen, the earlier choice is put back and "gone" is shown; if it was only offline or failed, the switch holds for this session and "not saved" shows. */
-    async pick(id: string): Promise<void> {
-      if (state.status !== 'ready') return;
-      const before = state.stored;
-      set({ stored: applyPick(before, { kind: 'person', id }), notSaved: false, unsure: false, goneNotice: false });
-      const r = await safe<SaveResult>(() => port.setPerson(id), 'failed');
-      if (r === 'not_found') {
-        set({ stored: before, goneNotice: true });
-        void refreshPeople();
-      } else if (r === 'failed') set({ notSaved: true });
-      else if (r === 'unread') set({ unsure: true });
+    pick(id: string): Promise<void> {
+      return choose({ kind: 'person', id }, () => port.setPerson(id), (r, back) => {
+        if (r === 'not_found') {
+          set({ stored: back, goneNotice: true });
+          void refreshPeople();
+        } else if (r === 'failed') set({ notSaved: true });
+        else if (r === 'unread') set({ unsure: true });
+      });
     },
     /** "Everyone", Reports only: the other stored choice stays as it was. */
-    async pickEveryone(): Promise<void> {
-      if (state.status !== 'ready') return;
-      const before = state.stored;
-      set({ stored: applyPick(before, { kind: 'everyone' }), notSaved: false, unsure: false, goneNotice: false });
-      const r = await safe<SaveResult>(() => port.setEveryone(true), 'failed');
-      if (r === 'not_found') set({ stored: before });
-      if (r === 'unread') set({ unsure: true });
-      else if (r !== 'saved') set({ notSaved: true });
+    pickEveryone(): Promise<void> {
+      return choose({ kind: 'everyone' }, () => port.setEveryone(true), (r, back) => {
+        if (r === 'not_found') set({ stored: back });
+        if (r === 'unread') set({ unsure: true });
+        else if (r !== 'saved') set({ notSaved: true });
+      });
     },
     /** The "gone" message was dismissed or timed out: the stale ids are dropped from the account (Everyone untouched) and the fallback is the own person, so it is shown once. */
     dismissGone(): void {

@@ -1,0 +1,2 @@
+# amendment script amend-121-sidebar.mjs
+docs/testing/s5-protected-amendments/amend-121-sidebar.mjs

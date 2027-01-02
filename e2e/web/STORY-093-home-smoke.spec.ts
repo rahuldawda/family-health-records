@@ -31,12 +31,12 @@ for (const locale of ['en-US', 'en-IN']) {
   test.describe(`STORY-093 home screen in ${locale}`, () => {
     test.use({ locale });
 
-    test(`STORY-093 ${locale} shows the app name as the page heading`, async ({ page }) => {
+    test(`STORY-093 ${locale} the page heading is "Home" and the tab names the page and the app`, async ({ page }) => {
       await page.goto('/');
       await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
-      await expect(page.getByRole('heading', { level: 1 })).toHaveText('Family Health Records');
-      await expect(page.getByTestId('home-title')).toHaveText('Family Health Records');
-      await expect(page).toHaveTitle(/Family Health Records/);
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText('Home');
+      await expect(page.getByTestId('home-title')).toHaveText('Home');
+      await expect(page).toHaveTitle('Home - Family Health Records');
     });
 
     test(`STORY-093 ${locale} shows no "2 pages" test box`, async ({ page }) => {
@@ -46,7 +46,7 @@ for (const locale of ['en-US', 'en-IN']) {
       await expect(page.getByRole('main').getByText('2 pages', { exact: true })).toHaveCount(0);
     });
 
-    test(`STORY-093 ${locale} has a main landmark with a tagline and no console errors`, async ({ page }) => {
+    test(`STORY-093 ${locale} has a main landmark with no tagline and no console errors`, async ({ page }) => {
       const errors: string[] = [];
       page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
       page.on('pageerror', (e) => errors.push(String(e)));
@@ -55,8 +55,8 @@ for (const locale of ['en-US', 'en-IN']) {
       await expect(main).toBeVisible();
       await expect(page.getByTestId('home-title')).toBeVisible();   // Home is ready (S5-B5: the disclaimer checking screen is a `main` too)
       const text = (await main.innerText()).replace(/\s+/g, ' ').trim();
-      expect(text).toContain('Family Health Records');
-      await expect(main.getByText("Keep your family's medical documents safe and in one place.", { exact: true }), 'the tagline is on Home').toBeVisible();
+      expect(text).toContain('Home');
+      expect(text, 'no tagline').not.toContain('medical documents safe');
       expect(errors).toEqual([]);
     });
 
@@ -78,18 +78,9 @@ test.describe('STORY-093 home screen in the pseudo-locale en-XA', () => {
   test('STORY-093 en-XA shows accented text that is longer than the English title', async ({ page }) => {
     await page.goto('/');
     const title = (await page.getByTestId('home-title').innerText()).trim();
-    expect(title).not.toBe('Family Health Records');
+    expect(title).not.toBe('Home');
     expect(title).toMatch(/[\u00C0-\u024F]/);
-    expect(title.length).toBeGreaterThanOrEqual(Math.ceil('Family Health Records'.length * 1.25));
-  });
-
-  test('STORY-093 en-XA renders the tagline pseudo-localised', async ({ page }) => {
-    await page.goto('/');
-    await expect(page.getByTestId('home-title')).toBeVisible();
-    const tagline = (await page.locator('.home-tagline').innerText()).trim();
-    expect(tagline).not.toBe("Keep your family's medical documents safe and in one place.");
-    expect(tagline).toMatch(/[\u00C0-\u024F]/);
-    expect(tagline).not.toContain('{{');
+    expect(title.length).toBeGreaterThanOrEqual(Math.ceil('Home'.length * 1.25));
   });
 
   test('STORY-093 en-XA leaves no hard-coded English word on the screen (every word of 3+ letters is accented)', async ({ page }) => {

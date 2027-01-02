@@ -1,9 +1,15 @@
 {
   "home": {
     "title": "Family Health Records",
-    "tagline": "Keep your family's medical documents safe and in one place.",
     "signOut": "Sign out",
     "settings": "Settings"
+  },
+  "sidebar": {
+    "hide": "Hide words",
+    "show": "Show words",
+    "account": "Your account",
+    "accountOf": "{{name}}, your account",
+    "accountAfter": "your account"
   },
   "settings": {
     "title": "Settings",

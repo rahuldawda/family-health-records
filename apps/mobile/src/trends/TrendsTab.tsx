@@ -26,6 +26,7 @@ export interface TrendsTabProps {
   waiting?: WaitingInfo; emptyKind: 'none' | 'read' | 'not_shown'; addReport?: TrendsAddReport;
   /** Lets the page return to the pressed row or button on Back. */
   rowRef?: RowRef;
+  onOpenReports?: () => void;
 }
 
 function Row({ e, calm, row, onOpen, focusRef }: { e: TestEntry; calm: boolean; row: ChartRow | undefined; onOpen: () => void; focusRef: ((node: unknown) => void) | undefined }) {
@@ -56,8 +57,7 @@ function Row({ e, calm, row, onOpen, focusRef }: { e: TestEntry; calm: boolean; 
         : <View testID={`trends-row-status-${e.code}`} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}><RangeStatus none={!!e.unread} state={e.status} size={size} testId={`trends-row-pill-${e.code}`} sourceDeleted={e.latest.sourceDeleted} /><StatusChip kind="unverified" size={size} testId={`trends-row-${e.code}`} /></View>}
       {rangeRow ? <RangeLine {...rangeRow} unverified={!e.verified} look={size} testId={`trends-row-rangeline-${e.code}`} /> : null}
       {range !== null ? <Text testID={`trends-row-range-${e.code}`} style={line}>{range}</Text> : null}
-      <Text testID={`trends-row-count-${e.code}`} style={dim}>{t('trends.row.count', { count: e.count })}</Text>
-      <Text testID={`trends-row-last-${e.code}`} style={dim}>{t('trends.row.last', { date: dayMonthYear(e.lastDate) })}</Text>
+      <Text testID={`trends-row-last-${e.code}`} style={dim}>{dayMonthYear(e.lastDate)}</Text>
     </NavRow>
   );
 }
@@ -91,7 +91,7 @@ export function TrendsTab(p: TrendsTabProps) {
   const waitingPanel = p.waiting && p.waiting.count > 0 ? (
     <View testID="trends-waiting" accessibilityLiveRegion="polite" style={{ backgroundColor: c.surfaceContainer, borderRadius: radius.md, padding: space[3], marginVertical: space[3] }}>
       <Body>{t('trends.waiting', { count: p.waiting.count })}</Body>
-      {p.waiting.canConfirm && p.waiting.onCheck ? <Button kind="primary" label={t('trends.check')} testID="trends-waiting-check" onPress={p.waiting.onCheck} /> : null}
+      {p.waiting.canConfirm && p.waiting.onCheck ? <Button kind="primary" label={t('trends.check', { count: p.waiting.count })} testID="trends-waiting-check" onPress={p.waiting.onCheck} /> : null}
       {!p.waiting.canConfirm && p.waiting.by ? <Body testID="trends-waiting-by">{t('trends.waitingBy', { name: p.waiting.by })}</Body> : null}
     </View>
   ) : null;
@@ -99,7 +99,7 @@ export function TrendsTab(p: TrendsTabProps) {
     return (
       <>
         {waitingPanel}
-        {!waitingPanel && p.emptyKind === 'not_shown' ? <Body testID="trends-empty-read">{t('summary.notShown')}</Body> : null}
+        {!waitingPanel && p.emptyKind === 'not_shown' ? <><Body testID="trends-empty-read">{t('summary.notShown')}</Body>{p.onOpenReports ? <Button kind="outlined" label={t('summary.openReports')} testID="trends-open-reports" onPress={p.onOpenReports} /> : null}</> : null}
         {!waitingPanel && p.emptyKind === 'read' ? <Body testID="trends-empty-read">{t('trends.emptyRead')}</Body> : null}
         {!waitingPanel && p.emptyKind === 'none' ? (
           <>

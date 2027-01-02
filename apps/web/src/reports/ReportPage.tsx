@@ -2,7 +2,9 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ZOOM_STEPS } from '@fhr/core';
 import { PageTitle } from '../Heading.tsx';
+import { SignButton } from '../SignButton.tsx';
 import { PageImage, type PageHighlight } from '../pages/PageImage.tsx';
+import { StatusChip } from '../RangeStatus.tsx';
 import { DisclaimerFooter } from '../DisclaimerFooter.tsx';
 import { DocumentUpdateApp } from '../upload/DocumentUpdateApp.tsx';
 import './reports.css';
@@ -16,7 +18,7 @@ export interface ReportPageProps {
   /** The report line's parts (the type word as shown), or null while the report is read. */
   report: { typeWord: string; isLab: boolean; date: string | null; person: string } | null;
   /** The row asked for, when the value is one of this report's: its page and box. A value with no box has `box: null`. */
-  row: { name: string; pageNo: number; box: PageHighlight | null } | null;
+  row: { name: string; pageNo: number; box: PageHighlight | null; /** A person added it: the app did not read it from this page. */ typed?: boolean } | null;
   state: PageState;
   zoom: number;
   look: 'standard' | 'calm';
@@ -88,16 +90,17 @@ export function ReportPage(p: ReportPageProps) {
       {p.report ? <p data-testid="report-page-report">{p.report.date ? t('reports.page.report', { type: p.report.typeWord, date: p.report.date, name: p.report.person }) : t('reports.page.reportUndated', { type: p.report.typeWord, name: p.report.person })}</p> : null}
       {onRowPage && box ? <p><span className="chip report-chip report-chip--row" data-testid="report-page-row">{t('reports.page.row', { test: p.row!.name })}</span></p> : null}
       {onRowPage && !box ? <p data-testid="report-page-nobox">{t('reports.page.nobox')}</p> : null}
+      {onRowPage && p.row!.typed ? <p><StatusChip kind="typed" size={calm ? 'calm' : 'standard'} testId="report-page" /></p> : null}
       {noPage ? null : <div className="report-page-buttons">
         <div className="report-page-group">
-          <button type="button" className={size} data-testid="report-page-bigger" aria-disabled={p.zoom >= ZOOM_STEPS.length - 1 || undefined} onClick={() => p.onZoom(1)}>{t('review.crop.bigger')}</button>
-          <button type="button" className={size} data-testid="report-page-smaller" aria-disabled={p.zoom <= 0 || undefined} onClick={() => p.onZoom(-1)}>{t('review.crop.smaller')}</button>
-          <span role="status" data-testid="report-page-size">{t('reports.page.size', { percent: Math.round(scale * 100) })}</span>
+          <SignButton sign="bigger" name={t('review.crop.bigger')} calm={calm} className={size} testId="report-page-bigger" off={p.zoom >= ZOOM_STEPS.length - 1} onPress={() => p.onZoom(1)} />
+          <SignButton sign="smaller" name={t('review.crop.smaller')} calm={calm} className={size} testId="report-page-smaller" off={p.zoom <= 0} onPress={() => p.onZoom(-1)} />
+          <span role="status" className="visually-hidden" data-testid="report-page-size">{t('reports.page.size', { percent: Math.round(scale * 100) })}</span>
         </div>
         {total !== null && total > 1 ? (
           <div className="report-page-group">
-            <button type="button" className={size} data-testid="report-page-prev" aria-disabled={atFirst || undefined} onClick={() => { if (!atFirst) p.onPage(p.pageNo - 1); }}>{t('review.page.prev')}</button>
-            <button type="button" className={size} data-testid="report-page-next" aria-disabled={atLast || undefined} onClick={() => { if (!atLast) p.onPage(p.pageNo + 1); }}>{t('review.page.next')}</button>
+            <SignButton sign="back" name={t('review.page.prev')} calm={calm} className={size} testId="report-page-prev" off={atFirst} onPress={() => { if (!atFirst) p.onPage(p.pageNo - 1); }} />
+            <SignButton sign="on" name={t('review.page.next')} calm={calm} className={size} testId="report-page-next" off={atLast} onPress={() => { if (!atLast) p.onPage(p.pageNo + 1); }} />
           </div>
         ) : null}
       </div>}

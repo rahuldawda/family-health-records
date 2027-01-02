@@ -161,10 +161,10 @@ describe('STORY-028 AC-7 only checked values; unverified and deleted marks (Andr
     expect(idsOf(plain)).not.toContain('summary-unverified-LDL_C');
     expect(idsOf(plain)).not.toContain('summary-deleted-LDL_C');
   });
-  it('STORY-028 AC-7 a pending value is nowhere on the page; "<n> values are still waiting to be checked." says how many wait', () => {
+  it('STORY-028 AC-7 a pending value is nowhere on the page; "<n> more to check" says how many wait', () => {
     const h = render({ view: content([fine('GLU_FASTING', '90', '2026-02-01'), val('LDL_C', '4242', '2026-03-01', { verification_status: 'pending' })], { pendingElsewhere: 2 }) });
     expect(pageText(h)).not.toContain('4242');
-    expect(text(byId(h, 'summary-waiting-more'))).toBe('3 values are still waiting to be checked.');
+    expect(text(byId(h, 'summary-waiting-more'))).toBe('3 more to check');
   });
 });
 
@@ -192,24 +192,24 @@ describe('STORY-028 the states (Android)', () => {
   it('STORY-028 loading, empty, empty_read each draw only their own id', () => {
     expect(text(byId(only({ kind: 'loading' }, ['summary', 'summary-loading']), 'summary-loading'))).toBe('Loading results...');
     expect(text(byId(only({ kind: 'empty' }, ['summary', 'summary-empty']), 'summary-empty'))).toBe('No reports yet');
-    expect(text(byId(only({ kind: 'empty_read' }, ['summary', 'summary-empty-read']), 'summary-empty-read'))).toBe('Your reports are saved. There are no results to show here.');
+    expect(text(byId(only({ kind: 'empty_read' }, ['summary', 'summary-empty-read']), 'summary-empty-read'))).toBe('No results to show');
   });
   it('STORY-028 AC-7 waiting: the panel with plural words and its icon; "Check them" only with the right and the action; "Waiting for <name> to check them." otherwise', () => {
     const h = only({ kind: 'waiting', count: 3 }, ['summary', 'summary-waiting']);
-    expect(text(byId(h, 'summary-waiting'))).toContain('3 values from your reports are waiting to be checked.');
+    expect(text(byId(h, 'summary-waiting'))).toContain('3 values to check');
     expect(pageText(h)).not.toMatch(/no results yet/i);
-    expect(text(byId(render({ view: { kind: 'waiting', count: 1 } }), 'summary-waiting'))).toContain('1 value from your reports is waiting to be checked.');
+    expect(text(byId(render({ view: { kind: 'waiting', count: 1 } }), 'summary-waiting'))).toContain('1 value to check');
     expect(text(byId(render({ view: { kind: 'waiting', count: 3 }, waiting: { canConfirm: true, onCheck: noop } }), 'summary-waiting-check'))).toBe('Check them');
     expect(idsOf(h)).not.toContain('summary-waiting-check');
     expect(text(byId(render({ view: { kind: 'waiting', count: 3 }, waiting: { canConfirm: false, by: 'Olive Owner' } }), 'summary-waiting-by'))).toBe('Waiting for Olive Owner to check them.');
   });
   it('STORY-028 error and offline: their words, Retry (Try again), the offline line; never "from the saved copy"', () => {
     const e = only({ kind: 'error' }, ['summary', 'summary-error', 'summary-retry'], { onRetry: noop });
-    expect(text(byId(e, 'summary-error'))).toContain('We could not load this. Try again.');
+    expect(text(byId(e, 'summary-error'))).toContain('This did not load.');
     expect(text(byId(e, 'summary-retry'))).toBe('Try again');
     const o = only({ kind: 'offline' }, ['summary', 'summary-offline', 'summary-retry'], { onRetry: noop });
     expect(text(byId(o, 'summary-offline'))).toContain('Needs a connection');
-    expect(text(byId(o, 'summary-offline'))).toContain('Connect to the internet, then try again.');
+    expect(text(byId(o, 'summary-offline'))).not.toContain('Connect to the internet');
     expect(pageText(o)).not.toMatch(/saved copy/i);
   });
 });
@@ -219,12 +219,12 @@ describe('STORY-028 caps and "Show all" (Android)', () => {
   const eightKeys = config.keyMarkers.slice(0, 8).map((c) => fine(c, '12', '2026-01-01', c === 'HBA1C' ? '%' : 'mg/dL'));
   const v = content([...sevenOut, ...eightKeys]);
   const cardIds = (h: string, section: string) => all(byId(h, section)!, (e) => (e.attrs['data-testid'] ?? '').startsWith('summary-card-')).map((e) => e.attrs['data-testid']);
-  it('STORY-028 over the caps: five and six cards show with "Show all 7 out of range" and "Show all 8"; "Show all" is at least 56 dp (Calm 64)', () => {
+  it('STORY-028 over the caps: five and six cards show with "Show all 7" (spoken: "Show all 7 out of range") and "Show all 8"; "Show all" is at least 56 dp (Calm 64)', () => {
     if (v.kind !== 'content') throw new Error('content expected');
     const h = render({ view: v, onOpenCard: noop });
     expect(cardIds(h, 'summary-out')).toHaveLength(config.caps.out);
     expect(cardIds(h, 'summary-latest')).toHaveLength(config.caps.latest);
-    expect(text(byId(h, 'summary-out-more'))).toBe(`Show all ${v.summary.outAll.length} out of range`);
+    expect(text(byId(h, 'summary-out-more'))).toBe(`Show all ${v.summary.outAll.length}`); expect(byId(h, 'summary-out-more')!.attrs['aria-label']).toBe(`Show all ${v.summary.outAll.length} out of range`);
     expect(text(byId(h, 'summary-latest-more'))).toBe(`Show all ${v.summary.latestAll.length}`);
     expect(px(css(byId(h, 'summary-out-more'))['min-height'])).toBeGreaterThanOrEqual(56);
     expect(px(css(byId(render({ view: v, look: 'calm' }), 'summary-out-more'))['min-height'])).toBeGreaterThanOrEqual(64);

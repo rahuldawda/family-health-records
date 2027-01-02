@@ -15,7 +15,7 @@
 5. **Given** the move, **then** remaining G1 members can no longer select P_M or its documents, and M can no longer select any G1 profile. *(pgTAP: same file)*
 6. **Given** the move, **then** M lands in a new group as its owner (working assumption, pending Q6) and the storage objects are not copied or renamed (object keys unchanged). *(pgTAP: same file)*
 7. **Given** the owner rejects, **then** nothing moves and M is told "Your request was declined". *(contract: same file)*
-8. **Given** the owner tries to leave, **then** the request is refused with "Make someone else the owner first" until ownership is transferred (STORY-062; OD-010, decided 19 Dec 2026). *(contract: same file)*
+8. **Given** the owner tries to leave, **then** the request is refused with "You are the owner. Make someone else the owner first." until ownership is transferred (STORY-062; OD-010, decided 19 Dec 2026). *(contract: same file)*
 9. **Given** approval, **then** activity log entries are written in G1 ("<name> left") and M's offline cache keeps only M's own profile (no change needed). *(pgTAP: same file)*
 10. **Given** the request and approval screens, **then** the leaver sees exactly what goes with them and what stays before confirming. *(UI-mobile: `e2e/mobile/STORY-068-leave-group.yaml`; UI-web: `e2e/web/STORY-068-leave-group.spec.ts`)*
 

@@ -1,4 +1,4 @@
-// STORY-006 AC3 and AC10 (Android, design decision 123): the phone's port says whether nothing was to do or something failed, and the check screen shows exactly one size line.
+// STORY-006 AC3 and AC10 (Android, design decision 123): the phone's port says whether nothing was to do or something failed, and the check screen shows at most one size line.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { renderToString } from 'react-dom/server';
@@ -45,21 +45,21 @@ describe('STORY-006 AC10 the phone port says whether nothing was to do or someth
   });
 });
 
-describe('STORY-006 AC5 exactly one size line on the check screen', () => {
+describe('STORY-006 AC5 at most one size line on the check screen', () => {
   const i18n = createI18n({ locale: 'en-IN' }).instance;
   const ids = ['upload-same-size', 'upload-made-smaller', 'upload-not-optimised', 'upload-photos-as-is'];
   const draw = (kind: 'same_size' | 'made_smaller' | 'not_optimised' | 'photo', look: 'standard' | 'calm', beforeBytes = 400_000, afterBytes = 390_000) => renderToString(
     <I18nextProvider i18n={i18n}><UploadReview person="A" look={look} online saving={false} failed={false} onSave={() => {}} onCancel={() => {}} result={{ kind, beforeBytes, afterBytes, keptPages: 2, removedPages: 0 }} /></I18nextProvider>).replace(/<!-- -->/g, '');
   it.each(['standard', 'calm'] as const)('STORY-006 AC5 %s', (look) => {
-    for (const [kind, id] of [['same_size', ids[0]], ['made_smaller', ids[1]], ['not_optimised', ids[2]], ['photo', ids[3]]] as const) {
+    for (const [kind, drawn] of [['same_size', []], ['made_smaller', ['upload-made-smaller']], ['not_optimised', ['upload-not-optimised']], ['photo', []]] as const) {
       const html = draw(kind, look);
-      expect(ids.filter((i) => by(html, i!) !== undefined), kind).toEqual([id]);
+      expect(ids.filter((i) => by(html, i!) !== undefined), kind).toEqual(drawn);
     }
-    expect(by(draw('same_size', look), 'upload-same-size')!.text).toBe('File size: 390 KB. It stays about the same.');
+    expect(draw('same_size', look)).not.toMatch(/File size|390 KB|stays about the same/);
   });
-  it.each([['4 KB', 4_400, 3_900], ['1.11 MB', 1_114_000, 1_106_000]])('STORY-006 AC5 both sizes read "%s": the same-size line, never "Made smaller: A to A"', (shown, before, after) => {
+  it.each([['4 KB', 4_400, 3_900], ['1.11 MB', 1_114_000, 1_106_000]])('STORY-006 AC5 both sizes read "%s": no size line, never "Made smaller: A to A"', (shown, before, after) => {
     const html = draw('made_smaller', 'standard', before, after);
-    expect(ids.filter((i) => by(html, i!) !== undefined)).toEqual(['upload-same-size']);
-    expect(html).toContain(`File size: ${shown}. It stays about the same.`);
+    expect(ids.filter((i) => by(html, i!) !== undefined)).toEqual([]);
+    expect(html).not.toContain(shown);
   });
 });

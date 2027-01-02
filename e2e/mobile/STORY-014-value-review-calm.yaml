@@ -31,10 +31,10 @@ tags:
 - runFlow:
     file: subflows/find-on-screen.yaml
     env:
-      ID: review-size
+      ID: review-title
 - assertVisible:
-    id: review-size
-    text: "${SIZE_LINE}"
+    id: review-title
+    text: "${PENDING_COUNT} values to check"
 - tapOn:
     id: review-start
 - extendedWaitUntil:
@@ -133,7 +133,7 @@ tags:
 - runFlow:
     file: subflows/find-on-screen.yaml
     env:
-      ID: review-size
+      ID: review-title
 - assertVisible:
-    id: review-size
-    text: "${SIZE_LINE}"
+    id: review-title
+    text: "${PENDING_COUNT} values to check"

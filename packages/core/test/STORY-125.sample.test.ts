@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { extractValues } from '../src/extraction/extract.ts';
 import { sampleOfRow } from '../src/extraction/sample.ts';
+import { sampleNotKnown } from '../src/insights/own-tests.ts';
 import { valueRows } from '../src/extraction/values.ts';
 import { alreadyOnReport, answerOf, buildSeries, createChartApi, listReportValues, ownTestFields, ownTestOptions, rowsOfReport, seriesName, toReviewValue, type ChartRow } from '../src/index.ts';
 import { cells, pageOf, type Row } from './helpers/page.ts';
@@ -39,6 +40,18 @@ describe('STORY-125 the trends', () => {
   });
   it('STORY-125 the sample in the name and at the row are one: no trend is cut in two', () => {
     expect(names([row({ own_test_name: 'Canary Index, urine', printed_sample: null }), row({ own_test_name: 'Urinary canary index', printed_sample: 'urine' }), row({ printed_sample: 'urine' })])).toHaveLength(1);
+  });
+  it('STORY-125 a name that says blood, serum or plasma is the trend of the name without it, and answers the question; urine stays apart', () => {
+    for (const name of ['Calcium, serum', 'Calcium, Serum', 'Calcium, plasma', 'Calcium, blood', 'Serum calcium', 'Calcium - Serum', 'Calcium (serum)']) {
+      expect(names([row({ own_test_name: name, printed_sample: 'unclear' }), row({ own_test_name: 'Calcium', printed_sample: 'blood' })]).map((x) => x[1]), name).toEqual([2]);
+      expect(sampleNotKnown(name, 'unclear'), name).toBe(false);
+      expect(names([row({ own_test_name: name }), row({ own_test_name: 'Calcium, urine' })]), name).toHaveLength(2);
+    }
+    expect(sampleNotKnown('Calcium', 'unclear')).toBe(true); expect(sampleNotKnown('Blood calcium', 'unclear')).toBe(true);
+  });
+  it('STORY-125 whole blood, occult blood and plasma cells stay names', () => {
+    for (const [name, without] of [['Whole blood', 'Whole'], ['Occult blood', 'Occult'], ['Plasma cells', 'Cells'], ['Glucose, whole blood', 'Glucose, whole'], ['Serum', 'Canary']]) expect(names([row({ own_test_name: name }), row({ own_test_name: without })]), name).toHaveLength(2);
+    expect([sampleNotKnown('Occult blood', 'unclear'), sampleNotKnown('Plasma cells', 'unclear')]).toEqual([true, true]);
   });
   it('STORY-125 what the person wrote in the name comes before what the app read', () => {
     expect(names([row({ own_test_name: 'Canary Index (serum)', printed_sample: 'urine' }), row({ own_test_name: 'Canary Index (serum)', printed_sample: 'blood' })])).toEqual([['Canary Index (serum)', 2]]);

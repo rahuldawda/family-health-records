@@ -16,8 +16,8 @@ const drawn = CONSENT_VERSIONS.privacy_notice.replace(/-(?=\d)/, '-\u200b');
 const noop = () => {};
 
 describe('STORY-091 AC7 the drawn policy version on Android', () => {
-  it('STORY-091 AC7 "Your privacy" may wrap the version after its hyphen', () => {
-    expect(render(<ConsentSettings agreedAt="2026-12-19T10:00:00Z" policyVersion="privacy-8bec595e" onOpenPolicy={noop} onDeleteAccount={noop} />)).toContain('privacy-8bec595e'.replace('-', "-\u200b"));
+  it('STORY-091 AC7 "Your privacy" does not show the version: it is on the policy page', () => {
+    expect(render(<ConsentSettings agreedAt="2026-12-19T10:00:00Z" policyVersion="privacy-8bec595e" onOpenPolicy={noop} onDeleteAccount={noop} />)).not.toContain('8bec595e');
   });
   it('STORY-091 AC7 the policy screen may wrap the version after its hyphen', () => {
     expect(render(<PolicyScreen onBack={noop} onDeleteAccount={noop} />)).toContain(drawn);

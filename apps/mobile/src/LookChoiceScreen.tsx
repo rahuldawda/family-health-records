@@ -1,9 +1,11 @@
+import { useRef, type ComponentRef } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { UiMode } from '@fhr/core';
 import { radius, space, type, typeCalm } from '@fhr/ui';
 import { AppearanceGroups } from './AppearanceChoice.tsx';
 import { BackButton, Body, Button, Screen, STANDARD_SCALE, Title, useColors } from './kit.tsx';
+import { useFocusKey, useMissing } from './missing.ts';
 import { stillPress } from './still-press.ts';
 
 export interface LookChoiceScreenProps {
@@ -28,16 +30,18 @@ export function LookChoiceScreen(p: LookChoiceScreenProps) {
   const { t } = useTranslation();
   const c = useColors();
   const setup = p.variant === 'setup';
-  const waiting = p.selected === null;
+  const missing = useMissing(p.selected === null ? { field: 'look', words: t('calm.look.reason') } : null);
+  const firstCard = useRef<ComponentRef<typeof View>>(null);
+  useFocusKey(firstCard, missing.key('look'));
   const big = !setup && (p.calm ?? false);
   const bodySize = big ? typeCalm.body.size : STANDARD_SCALE.bodySize;
   const lineHeight = big ? typeCalm.body.lineHeight : type.body.lineHeight;
-  const disabled = waiting || (p.saving ?? false);
-  const card = (mode: UiMode, name: string, hint: string) => {
+  const disabled = p.saving ?? false;
+  const card = (mode: UiMode, name: string, hint: string | null) => {
     const on = p.selected === mode;
     return (
       <Pressable
-        key={mode} accessibilityRole="radio" accessibilityState={{ checked: on }} testID={`look-choice-${mode}`} {...stillPress(() => p.onSelect(mode))}
+        key={mode} ref={mode === 'calm' ? firstCard : undefined} accessibilityRole="radio" accessibilityState={{ checked: on }} testID={`look-choice-${mode}`} {...stillPress(() => p.onSelect(mode))}
         style={{ minHeight: big ? CARD_MIN_HEIGHT_CALM : CARD_MIN_HEIGHT, flexDirection: 'row', alignItems: 'center', padding: space[4], marginBottom: space[3], borderRadius: radius.md, borderWidth: on ? 3 : 2, borderColor: on ? c.primary : 'transparent', backgroundColor: on ? c.primaryContainer : c.surfaceContainer }}
       >
         <View testID={`look-picture-${mode}`} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ width: 72, height: 96, marginRight: space[4], padding: space[1], borderRadius: radius.md, borderWidth: 2, borderColor: c.outline, backgroundColor: c.surface, justifyContent: 'flex-end' }}>
@@ -51,7 +55,7 @@ export function LookChoiceScreen(p: LookChoiceScreenProps) {
         </View>
         <View style={{ flex: 1 }}>
           <Text style={{ color: c.onSurface, fontSize: bodySize, lineHeight, fontWeight: '700' }}>{name}</Text>
-          <Text style={{ color: c.onSurfaceVariant, fontSize: bodySize, lineHeight }}>{hint}</Text>
+          {hint ? <Text style={{ color: c.onSurfaceVariant, fontSize: bodySize, lineHeight }}>{hint}</Text> : null}
           {on ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: space[1] }}>
               <Text importantForAccessibility="no" accessibilityElementsHidden style={{ color: c.primary, fontSize: bodySize, marginRight: space[2] }}>{t('common.iconTick')}</Text>
@@ -67,8 +71,8 @@ export function LookChoiceScreen(p: LookChoiceScreenProps) {
       header={!setup && p.onBack ? <BackButton testID="look-back" onPress={p.onBack} /> : undefined}
       footer={(
         <>
-          {waiting ? <Body testID="look-reason" muted live>{t('calm.look.reason')}</Body> : null}
-          <Button kind="primary" testID="look-submit" label={p.saving ? t('family.saving') : setup ? t('common.continue') : t('calm.look.save')} disabled={disabled} onPress={p.onSubmit} />
+          {missing.words ? <Body testID="look-reason" muted live>{missing.words}</Body> : null}
+          <Button kind="primary" testID="look-submit" label={p.saving ? t('family.saving') : setup ? t('common.continue') : t('calm.look.save')} disabled={disabled} onPress={() => { if (!missing.ask()) p.onSubmit(); }} />
         </>
       )}
     >
@@ -77,7 +81,7 @@ export function LookChoiceScreen(p: LookChoiceScreenProps) {
       {setup ? null : <Text style={{ color: c.onSurfaceVariant, fontSize: big ? typeCalm.bodySmall.size : type.bodySmall.size, lineHeight: big ? typeCalm.bodySmall.lineHeight : type.bodySmall.lineHeight, marginBottom: space[2] }}>{t('appearance.look.heading')}</Text>}
       <View accessibilityRole="radiogroup" accessibilityLabel={setup ? t('calm.look.title') : t('appearance.look.heading')}>
         {card('calm', t('calm.look.calm.name'), t('calm.look.calm.hint'))}
-        {card('standard', t('calm.look.standard.name'), t('calm.look.standard.hint'))}
+        {card('standard', t('calm.look.standard.name'), null)}
       </View>
       {setup ? <Body testID="look-note" muted>{t('calm.look.note')}</Body> : <AppearanceGroups calm={big} />}
     </Screen>

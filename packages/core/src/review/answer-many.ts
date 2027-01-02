@@ -4,7 +4,7 @@ import { checkCorrection, type CorrectionBody, type CorrectionFields, type Corre
 import { doubtOf, type Doubt, type FileHold } from '../extraction/wait-reason.ts';
 import { entryOf } from '../extraction/units.ts';
 import { ownTestKey, sampleNotKnown } from '../insights/own-tests.ts';
-import { ownTestFields, readTypedRange, validateOwnTest, type OwnTestBody, type OwnTestFields, type OwnTestIssues } from './own-test.ts';
+import { ownTestFields, printedNameOf, readTypedRange, validateOwnTest, type OwnTestBody, type OwnTestFields, type OwnTestIssues } from './own-test.ts';
 import { cmpValues } from './queue.ts';
 import type { ReviewValue } from './types.ts';
 
@@ -20,20 +20,21 @@ export interface ReportRows {
   /** "New tests": the app read the row and does not know the name. A tick keeps the printed name, as `ownTestFields(value).name` says it. `askSample`: the paper does not say at this row whether it is blood or
    *  urine, so the person should add it to the name; without it the value makes a trend of its own (or, for a value from before samples were kept, counts as blood). */
   newTests: { value: ReviewValue; tick: boolean; askSample?: true; /** Said too: the file holds two people, two dates, another sample, or a page that may not be this person's. */ doubt?: Doubt }[];
-  /** "Read clearly": nothing speaks against the row. */
-  clear: { value: ReviewValue }[];
+  /** "Read clearly": nothing speaks against the row. `heading`: only the heading above it is not known to the app. Its words must stand above the group, because they may say that the rows are old or somebody else's; these rows come last. */
+  clear: { value: ReviewValue; heading?: string }[];
 }
 /** The waiting values of one report, each in one group, in the order of the paper. */
 export function rowsOfReport(values: readonly ReviewValue[]): ReportRows {
   const out: ReportRows = { closely: [], newTests: [], clear: [] };
   for (const value of values.filter((v) => v.status === 'pending').sort(cmpValues)) {
     const tick = answerOf(value, { kind: 'same' }).ok;
-    const ask = !listed(value) && sampleNotKnown(value.printedName ?? '', value.printedSample) ? { askSample: true as const } : {};
+    const ask = !listed(value) && sampleNotKnown(printedNameOf(value), value.printedSample) ? { askSample: true as const } : {};
     const fileSays = value.markerCode === null && FILE_WIDE.has(value.waitReason ?? '');
     if ((value.waitReason === 'name_unknown' || fileSays) && !noValue(value)) { out.newTests.push({ value, tick, ...ask, ...(fileSays ? { doubt: 'all' as const } : {}) }); continue; }
     const doubt = noValue(value) ? 'number' : doubtOf(value) ?? (listed(value) ? null : 'name');
-    if (doubt === null) out.clear.push({ value }); else out.closely.push({ value, doubt, tick, ...ask });
+    if (doubt === null) out.clear.push({ value, ...(value.waitReason === 'heading_unknown' ? { heading: value.printedHeading!.trim() } : {}) }); else out.closely.push({ value, doubt, tick, ...ask });
   }
+  out.clear = [...out.clear.filter((r) => r.heading === undefined), ...out.clear.filter((r) => r.heading !== undefined)];
   return out;
 }
 
@@ -121,7 +122,7 @@ export function readingOf(form: ReadingForm): { ok: true; reading: NewReading } 
 export function alreadyOnReport(values: readonly ReviewValue[], reading: Pick<NewReading, 'p_marker_code' | 'p_own_test_name'>): ReviewValue[] {
   const own = reading.p_own_test_name === null ? null : ownTestKey(reading.p_own_test_name);
   const sameOwn = (v: ReviewValue): boolean => {
-    const k = ownTestKey(v.ownTestName ?? v.printedName ?? '', v.printedSample);
+    const k = ownTestKey(v.ownTestName ?? printedNameOf(v), v.printedSample);
     return k.name === own?.name && (k.sample === own.sample || own.sample === '');   // a name typed without a sample may be either: the person is asked
   };
   return values.filter((v) => v.status !== 'rejected' && (own === null ? v.markerCode === reading.p_marker_code : v.markerCode === null && sameOwn(v))).sort(cmpValues);

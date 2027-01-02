@@ -30,28 +30,27 @@ const agree = (o: Record<string, unknown> = {}) => render(<RecordAgreementScreen
 const filled = { day: '8', month: '8', year: '1948' };
 
 describe('STORY-064 AC9 FS-3 the reasons and the field error', () => {
-  it('STORY-064 AC9 an empty name: Continue is disabled with the reason "Add a name first"', () => {
+  it('STORY-064 AC9 an empty name: Continue can be pressed, and nothing is asked before that', () => {
     const html = addP({ initialDate: filled });
-    expect(isDisabled(byId(html, 'add-continue'))).toBe(true);
-    expect(text(byId(html, 'add-reason'))).toBe('Add a name first');
+    expect(isDisabled(byId(html, 'add-continue'))).toBe(false);
+    expect(byId(html, 'add-reason')).toBeNull();
   });
-  it('STORY-064 AC9 a name but no date of birth: the reason is "Add a date of birth"', () => {
+  it('STORY-064 AC9 a name but no date of birth: the same', () => {
     const html = addP({ initialName: 'Gita Grandma' });
-    expect(isDisabled(byId(html, 'add-continue'))).toBe(true);
-    expect(text(byId(html, 'add-reason'))).toBe('Add a date of birth');
+    expect(isDisabled(byId(html, 'add-continue'))).toBe(false);
+    expect(byId(html, 'add-reason')).toBeNull();
   });
   it('STORY-064 AC9 with the name cleared after trying, the field says "Name is needed"', () => {
     const html = addP({ initialDate: filled, showErrors: true });
     expect(text(byId(html, 'add-error'))).toContain('Name is needed');
   });
-  it('STORY-064 AC9 name and date but no relationship: Continue is disabled with the reason "Choose a relationship" (the server refuses a missing relationship)', () => {
+  it('STORY-064 AC9 name and date but no relationship: the same (the server refuses a missing relationship)', () => {
     const html = addP({ initialName: 'Gita Grandma', initialDate: filled });
-    expect(isDisabled(byId(html, 'add-continue'))).toBe(true);
-    expect(text(byId(html, 'add-reason'))).toBe('Choose a relationship');
+    expect(isDisabled(byId(html, 'add-continue'))).toBe(false);
+    expect(byId(html, 'add-reason')).toBeNull();
   });
-  it('STORY-064 AC9 the reasons come in the order name, date of birth, relationship; offline comes before all of them', () => {
-    expect(text(byId(addP({ initialDate: filled }), 'add-reason'))).toBe('Add a name first');
-    expect(text(byId(addP({ initialName: 'Gita Grandma', relationship: 'parent' }), 'add-reason'))).toBe('Add a date of birth');
+  it('STORY-064 AC9 offline comes before what is missing, and is said at once', () => {
+    expect(text(byId(addP({ online: false }), 'add-reason'))).toBe('Needs a connection');
     expect(text(byId(addP({ initialName: 'Gita Grandma', initialDate: filled, online: false }), 'add-reason'))).toBe('Needs a connection');
   });
   it('STORY-064 AC9 all three given: Continue is enabled, no reason; the button says "Continue", not "Save" (nothing is saved on this screen)', () => {
@@ -85,7 +84,7 @@ describe('STORY-064 / STORY-092 AC4 FS-3 asks the three things and nothing else'
   it('STORY-064 AC10 no sex, blood group or other field; the note says the person does not need a phone', () => {
     expect(all(html, (e) => e.tag === 'input' && e.attrs.type !== 'hidden')).toHaveLength(2);
     expect(pageText(html)).not.toMatch(/\b(sex|gender|blood)\b/i);
-    expect(text(byId(html, 'add-note'))).toBe('This person does not need a phone. You can hand their reports over later.');
+    expect(text(byId(html, 'add-note'))).toBe('No phone needed');
   });
 });
 

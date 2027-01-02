@@ -20,6 +20,8 @@ export interface ReviewValue {
   textSource?: string | null;
   /** The sample the paper names for the row: a code of extraction/sample.ts. Null or absent: not known. */
   printedSample?: string | null;
+  /** `textSource` is `text_layer`: the page's own text was read, not a scan of it. Absent: not known, which counts as a scan. */
+  digital?: boolean;
   /** What a save must name, so that it never overwrites somebody else's. */
   version?: number;
   valueOriginal: string | null;

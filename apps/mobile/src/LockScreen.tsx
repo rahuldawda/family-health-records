@@ -28,7 +28,6 @@ export function LockScreen({ onUnlock, problem = null, onOpenSystemSettings, onS
       )}
     >
       <Title testID="lock-screen">{t('lock.title')}</Title>
-      {noLock ? null : <Body>{t('lock.hint')}</Body>}
       {noLock ? <Banner error testID="lock-problem">{t('lock.noLockNow')}</Banner> : null}
       {problem === 'failed' ? <Banner error testID="lock-problem">{t('lock.failed')}</Banner> : null}
     </Screen>

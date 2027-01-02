@@ -16,7 +16,7 @@ tags:
     id: signin-google
 - assertVisible:
     id: home-title
-    text: "Family Health Records"
+    text: "Home"
 - assertVisible:
     id: home-pages
     text: "2 pages"

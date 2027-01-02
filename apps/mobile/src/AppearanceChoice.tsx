@@ -71,17 +71,6 @@ export function AppearanceGroups({ calm }: { calm: boolean }) {
     <View>
       {group(t('appearance.colours.heading'), paletteRows.map(([v, words], i) => row(v, words, a.palette === v, () => a.choose('palette', { palette: v }), 'palette', i === 0, v)), a.unsaved === 'palette')}
       {group(t('appearance.mode.heading'), modeRows.map(([v, words], i) => row(v, words, a.mode === v, () => a.choose('mode', { mode: v }), 'mode', i === 0)), a.unsaved === 'mode')}
-      <Text testID="appearance-note" style={{ color: c.onSurfaceVariant, ...small, marginTop: space[3] }}>{t('appearance.note')}</Text>
     </View>
   );
-}
-
-/** Line 3 of the Settings row: "Cool, same as device". */
-export function useAppearanceLine(): string {
-  const { t } = useTranslation();
-  const { palette, mode } = useAppearance();
-  return t('appearance.row.value', {
-    palette: palette === 'warm' ? t('appearance.colours.warm') : t('appearance.colours.cool'),
-    mode: mode === 'light' ? t('appearance.mode.light') : mode === 'dark' ? t('appearance.mode.dark') : t('appearance.mode.systemInline'),
-  });
 }

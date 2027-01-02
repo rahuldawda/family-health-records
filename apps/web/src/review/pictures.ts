@@ -1,7 +1,7 @@
 // S5-A11 (STORY-014 AC4, security plan R1): the picture of one row, made on this device. The stored report is fetched once per report per visit (one `sign-download`, one `view` entry), the page is
 // drawn with PDF.js with the ADR-010 settings (no annotation or link layer), and the row is cut from the page canvas into a second canvas. The crop is handed on as a `data:image/` string:
 // no Blob URL, nothing in browser storage. Everything here lives in memory and is dropped by `dispose()` when the person leaves the review, at sign-out and at the idle sign-out.
-import { REVIEW_CONFIG, boxFromStored, cropView, type ReviewApi } from '@fhr/core';
+import { REVIEW_CONFIG, boxFromStored, cropView, lineAbove, lineAt, stripOf, type ReviewApi, type StripCut } from '@fhr/core';
 import type { RasteriseReply, RasteriseRequest } from './rasterise.worker.ts';
 
 export type PictureFailure = 'not_found' | 'rate_limited' | 'offline' | 'failed';
@@ -12,6 +12,10 @@ export class PictureError extends Error {
 
 export interface Crop { src: string; width: number; height: number; row: { x: number; y: number; w: number; h: number } }
 export interface WholePage { src: string; pageCount: number; row: { x: number; y: number; w: number; h: number } | null }
+
+/** STORY-127: one row cut for a list. `heading`: the line of type above its group, when it stands there. */
+export interface Strip { src: string; cut: StripCut; heading: { src: string; cut: StripCut } | null }
+export interface StripRow { id: string; pageNo: number | null; bbox: readonly number[] | null; printedHeading?: string | null }
 
 interface Page { canvas: HTMLCanvasElement; pageCount: number }
 interface Loaded { bytes: Uint8Array }
@@ -157,6 +161,56 @@ export function createPictures(api: ReviewApi, getToken: () => Promise<string | 
       if (disposed) throw new PictureError('failed');
       const row = boxFromStored(bbox);
       return { src: pg.canvas.toDataURL('image/png'), pageCount: pg.pageCount, row: row ? { x: row[0], y: row[1], w: row[2] - row[0], h: row[3] - row[1] } : null };
+    },
+    /** STORY-127: the row of the page that stands where the person pressed (fractions of the page), for its frame; null where nothing is printed. */
+    async rowAt(documentId: string, pageNo: number, x: number, y: number): Promise<{ x: number; y: number; w: number; h: number } | null> {
+      const pg = await page(documentId, pageNo);
+      const ctx = disposed || pg.canvas.width === 0 ? null : pg.canvas.getContext('2d');
+      const box = ctx ? lineAt(ctx.getImageData(0, 0, pg.canvas.width, pg.canvas.height), x, y) : null;
+      return box ? { x: box[0], y: box[1], w: box[2] - box[0], h: box[3] - box[1] } : null;
+    },
+    /**
+     * STORY-127: the strips of many rows, each given as it is ready, page after page in the order asked for: a page is drawn once and all its strips are cut from it. A row with no box, or whose page cannot be drawn,
+     * gets null. `all` are the report's rows, asked for or not: nothing above a neighbour's row is taken for a heading. Ends early when `live` says so.
+     */
+    async strips(documentId: string, rows: readonly StripRow[], all: readonly StripRow[], give: (id: string, strip: Strip | null) => void, live: () => boolean): Promise<void> {
+      const boxed = rows.filter((r) => { const ok = r.pageNo !== null && boxFromStored(r.bbox) !== null; if (!ok) give(r.id, null); return ok; });
+      for (const pageNo of new Set(boxed.map((r) => r.pageNo as number))) {
+        const mine = boxed.filter((r) => r.pageNo === pageNo);
+        let pg: Page;
+        try { pg = await page(documentId, pageNo); } catch { if (!live()) return; for (const r of mine) give(r.id, null); continue; }
+        if (disposed || !live()) return;
+        const { width, height } = pg.canvas;
+        const ctx = pg.canvas.getContext('2d');
+        const pixels = ctx && width > 0 ? ctx.getImageData(0, 0, width, height) : null;
+        const cutOut = (cut: StripCut): string => {
+          const out = document.createElement('canvas');
+          out.width = cut.w; out.height = cut.h;
+          out.getContext('2d')?.drawImage(pg.canvas, cut.x, cut.y, cut.w, cut.h, 0, 0, cut.w, cut.h);
+          const src = out.toDataURL('image/png');
+          out.width = 0;
+          return src;
+        };
+        const neighbours = all.filter((r) => r.pageNo === pageNo).map((r) => ({ box: boxFromStored(r.bbox), heading: (r.printedHeading ?? '').trim() })).filter((r): r is { box: NonNullable<typeof r.box>; heading: string } => r.box !== null).sort((a, b) => a.box[1] - b.box[1]);
+        const headings = new Map<string, Strip['heading']>();
+        const headingOf = (name: string): Strip['heading'] => {
+          if (!pixels || name === '') return null;
+          if (headings.has(name)) return headings.get(name) ?? null;
+          const i = neighbours.findIndex((n) => n.heading === name);
+          const first = i < 0 ? null : stripOf(pixels, neighbours[i]!.box);
+          const cut = first ? lineAbove(pixels, first, i > 0 ? neighbours[i - 1]!.box[3] * height : 0) : null;
+          const made = cut ? { src: cutOut(cut), cut } : null;
+          headings.set(name, made);
+          return made;
+        };
+        for (const r of mine) {
+          const box = boxFromStored(r.bbox);
+          const cut = pixels && box ? stripOf(pixels, box) : null;
+          give(r.id, cut ? { src: cutOut(cut), cut, heading: headingOf((r.printedHeading ?? '').trim()) } : null);
+        }
+        await new Promise((done) => { setTimeout(done, 0); }); // the screen answers between two pages
+        if (!live()) return;
+      }
     },
     /** Drops every file, page and picture held for this visit. */
     dispose(): void {

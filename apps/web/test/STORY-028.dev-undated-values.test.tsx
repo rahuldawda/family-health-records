@@ -36,21 +36,22 @@ async function home(rows: ChartRow[], waiting = 0, look: 'standard' | 'calm' = '
   );
 }
 const FLAGGED_1 = '1 High or Low value is not shown here. Open Reports to see it.';
-const NOT_SHOWN = 'Your reports are saved, but their values can\'t be shown here. Open Reports to see them.';
+const NOT_SHOWN = 'These values can\'t be shown here.';
 beforeEach(() => resetRender());
 
 describe('STORY-028 Home and checked values it cannot draw (web)', () => {
   for (const look of ['standard', 'calm'] as const) {
-    it(`STORY-028 ${look}: an undated High, all checked: the count of High or Low values alone, never "no results to show"`, async () => {
+    it(`STORY-028 ${look}: an undated High, all checked: the count of High or Low values alone, never "No results to show"`, async () => {
       const t = await home([undatedHigh()], 0, look);
       expect(textOf([byTestId(t, 'summary-not-shown-flagged')!]).trim()).toBe(FLAGGED_1);
-      expect(textOf(t)).not.toContain('no results to show');
+      expect(textOf(t)).not.toContain('No results to show');
       expect(byTestId(t, 'summary-not-shown')).toBeNull();
     });
     it(`STORY-028 ${look}: an undated value in range, all checked: the sentence that the values cannot be shown here`, async () => {
       const t = await home([undatedFine()], 0, look);
-      expect(textOf([byTestId(t, 'summary-not-shown')!]).trim()).toBe(NOT_SHOWN);
-      expect(textOf(t)).not.toContain('no results to show');
+      expect(textOf([byTestId(t, 'summary-not-shown')!]).trim()).toContain(NOT_SHOWN);
+      expect(textOf([byTestId(t, 'summary-open-reports')!]).trim(), 'the way to them is a button').toBe('Open Reports');
+      expect(textOf(t)).not.toContain('No results to show');
     });
     it(`STORY-028 ${look}: an undated High with others waiting: one panel, one "Check them", and the High or Low line above it`, async () => {
       const t = await home([undatedHigh()], 3, look);
@@ -58,7 +59,7 @@ describe('STORY-028 Home and checked values it cannot draw (web)', () => {
       expect(textOf(t).match(/Check them/g)).toHaveLength(1);
       expect(textOf(t).match(/3 values/g)).toHaveLength(1);
       expect(textOf(t).indexOf(FLAGGED_1)).toBeGreaterThan(-1);
-      expect(textOf(t).indexOf(FLAGGED_1)).toBeLessThan(textOf(t).indexOf('waiting to be checked'));
+      expect(textOf(t).indexOf(FLAGGED_1)).toBeLessThan(textOf(t).indexOf('3 values to check'));
     });
   }
   it('STORY-028 an undated High beside a drawn value in range: the line is first, and "No High or Low in the latest results." is not said', async () => {
@@ -72,8 +73,8 @@ describe('STORY-028 Home and checked values it cannot draw (web)', () => {
     expect(byTestId(t, 'summary-waiting')).toBeNull();
   });
   it('STORY-028 old High or Low values of a test whose newest value is normal are not announced', async () => {
-    const mchc = (text: string, date: string, flag: string | null) => val('MCHC', text, date, { unit: 'g/dL', flag, ref_low: 32, ref_high: 36 });
-    const t = await home([mchc('30', '2019-01-01', 'L'), mchc('34', '2026-01-01', null)]);
+    const outside = (text: string, date: string, flag: string | null) => val('GLOBULIN', text, date, { unit: 'g/dL', flag, ref_low: 32, ref_high: 36 });
+    const t = await home([outside('30', '2019-01-01', 'L'), outside('34', '2026-01-01', null)]);
     expect(byTestId(t, 'summary-not-shown-flagged')).toBeNull();
     expect(byTestId(t, 'summary-not-shown')).not.toBeNull();
   });

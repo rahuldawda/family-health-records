@@ -27,18 +27,18 @@ tags:
     visible:
       id: upload-saved
     timeout: 60000
-- scrollUntilVisible:
-    element:
-      id: upload-values-read
-    direction: DOWN
-    timeout: 20000
-- assertVisible:
-    id: upload-values-read
-    text: "The app read 6 values from this report\\."
 - runFlow:
     when:
       true: ${AUTO == 'auto_accepted'}
     commands:
+      - scrollUntilVisible:
+          element:
+            id: upload-values-read
+          direction: DOWN
+          timeout: 20000
+      - assertVisible:
+          id: upload-values-read
+          text: "The app read 6 values from this report\\."
       - scrollUntilVisible:
           element:
             id: upload-values-trends
@@ -66,7 +66,9 @@ tags:
           timeout: 20000
       - assertVisible:
           id: upload-values-waiting
-          text: "6 values are waiting to be checked\\..*"
+          text: "The app read 6 values\\. Check them to see them in Trends\\."
+      - assertNotVisible:
+          id: upload-values-read
       - assertNotVisible:
           id: upload-values-trends
 - assertNotVisible:
@@ -82,9 +84,20 @@ tags:
     file: subflows/scroll-to.yaml
     env:
       ID: upload-check-values
-- assertVisible:
-    id: upload-check-values
-    text: "Check them"
+- runFlow:
+    when:
+      true: ${AUTO == 'auto_accepted'}
+    commands:
+      - assertVisible:
+          id: upload-check-values
+          text: "Check it"
+- runFlow:
+    when:
+      true: ${AUTO != 'auto_accepted'}
+    commands:
+      - assertVisible:
+          id: upload-check-values
+          text: "Check them"
 - tapOn:
     id: upload-check-values
 - extendedWaitUntil:
