@@ -669,3 +669,5 @@ html[data-compact] .review .review-size { font: 500 var(--look-strong-size)/var(
 html:not([data-ui-mode='calm']) .report-chip.report-chip::before { content: none; }
 /* "3 values to check" on the Saved page for a person who may not check them: words in the room of the button, so "Done" stays where it is when the button comes */
 .upload-to-check.upload-to-check { display: flex; align-items: center; padding-inline: 0; border-color: transparent; background: none; color: inherit; font-weight: 400; cursor: auto; text-align: start; }
+/* the framed row of a picture: a thin line on the edge of the row, so nothing of the rows beside it lies under it (audit A11) */
+html:not([data-ui-mode='calm']) :is(.review, .value-sheet) .page-highlight { outline-width: 2px; outline-offset: -2px; box-shadow: none; border-radius: var(--radius-mark); }
