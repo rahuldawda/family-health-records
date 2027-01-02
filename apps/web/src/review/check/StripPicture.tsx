@@ -11,12 +11,12 @@ import type { StripState } from './useStrips.ts';
 const LEAST = { standard: 12, calm: 18 };
 const MOST = { standard: 15, calm: 20 };
 /** The white at either side of the print, as in check-all.css and look-check.css, and between two pieces. */
-const SIDE = { standard: 12, calm: 8 };
-const GAP = 8;
+const SIDE = 8;
+const GAP = 4;
 
 /** How the row's picture is drawn in a space of this width; `small`: it cannot be read there. */
 export function stripFit(cut: StripCut, width: number, rem: number, calm: boolean, columns = false): ReturnType<typeof fitStrip> & { box: number; most: number } {
-  const box = Math.max(40, width - 2 * (calm ? SIDE.calm : SIDE.standard) - 2); const text = rem / 16;
+  const box = Math.max(40, width - 2 * SIDE - 2); const text = rem / 16;
   const most = (calm ? MOST.calm : MOST.standard) * text;
   return { ...fitStrip(cut, box, (calm ? LEAST.calm : LEAST.standard) * text, most, columns ? GAP : undefined), box, most };
 }

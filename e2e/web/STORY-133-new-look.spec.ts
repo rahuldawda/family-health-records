@@ -235,6 +235,7 @@ test('STORY-133 AC30 Calm has the card of the look at its own text sizes, the wa
   const way = T(page, 'home-emergency'); const size = (id: string) => T(page, id).evaluate((e) => getComputedStyle(e).fontSize);
   expect([await size('home-emergency'), (await way.boundingBox())!.height >= 64]).toEqual(['20px', true]);
   await way.click();
+  await expect(T(page, 'ec-object').or(T(page, `ec-person-${w.main}`))).toBeVisible();
   if (await T(page, `ec-person-${w.main}`).count()) await T(page, `ec-person-${w.main}`).click();
   await expect(T(page, 'ec-object')).toBeVisible(); await expect(T(page, 'ec-blood-group')).toHaveText('AB negative');
   expect([await size('ec-title'), await size('ec-allergies'), await size('ec-contact-name')]).toEqual(['36px', '26px', '22px']);
