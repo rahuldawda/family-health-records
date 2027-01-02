@@ -500,6 +500,38 @@ export const ALL_SETS = [
   ]],
   ['e2e/web/STORY-107-value-rows.spec.ts', [
     near("test('STORY-107 AC7 TR-1", 'await trends(page);', "await trends(page, 'calm'); // Standard has a grid of tests with a small chart each (STORY-133)"),
+    ["test('STORY-107 AC7 TR-1: every test row", "test('STORY-107 AC7 TR-1 Calm: every test row", 1],
+    ["test('STORY-107 AC8 TR-2: the latest value", `for (const width of [1280, 390] as const) {
+  test(\`STORY-107 AC7 TR-1 Standard at \${width}: no range in numbers on a row; it is spoken, its limits are lines, and it stands on the page of the test (web)\`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const codes = await trends(page);
+    expect(codes.length).toBeGreaterThan(1);
+    const band = await colourVar(page, '--color-band');
+    for (const code of codes) {
+      const latest = mainPoints(code).at(-1)!;
+      const row = page.getByTestId(\`trends-row-\${code}\`);
+      await expect(row).toContainText(WORD[latest.status]);
+      if (latest.unverified) await expect(row).toContainText('Unverified');
+      await expect(page.getByTestId(\`trends-row-range-\${code}\`)).toHaveCount(0);
+      await expect(row).not.toContainText(/report range/i);
+      if (latest.status === 'no_range') { await expect(row).toHaveAccessibleName(/No range on report/); continue; }
+      await expect(row).toHaveAccessibleName(/Report range .*\\d/);
+      const limits = await row.locator('.look-chart__limit').evaluateAll((els) => els.map((e) => getComputedStyle(e).stroke));
+      expect(limits.length, code).toBeGreaterThan(0);
+      expect([...new Set(limits)], code).toEqual([band]);
+    }
+    await expect(page.getByTestId('trends-row-LDL_C')).toHaveAccessibleName(/Report range under 100 mg\\/dL/);
+    await openTest(page, 'LDL_C');
+    await expect(page.getByTestId('trend-latest-status')).toContainText('under 100');
+    const of = (date: string) => page.getByTestId(\`trend-result-\${mainPoints('LDL_C').find((p) => p.date === date)!.id}\`);
+    await expect(of('2022-06-15')).toContainText('under 130');
+    await expect(of('2023-06-15')).toBeVisible();
+    await expect(of('2023-06-15')).not.toContainText('under');
+  });
+}
+
+test('STORY-107 AC8 TR-2: the latest value`, 1],
+    ["import { SETS, expectNothingCut,", "import { SETS, colourVar, expectNothingCut,", 1],
     ['.toBe(34);', '.toBe(56);', 1],
     ['parseFloat(getComputedStyle(x).borderTopLeftRadius) === 16)', 'parseFloat(getComputedStyle(x).borderTopLeftRadius) >= 10)', 1],
     [".toBe('2px');", ".toBe(look === 'standard' && width >= 768 ? '1px' : '2px');", 1],

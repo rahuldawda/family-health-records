@@ -1,9 +1,9 @@
 import { useTranslation } from 'react-i18next';
-import { cardForRow, grouped, isSigned, lineRowOf, resultsOf, rowsById, spokenSigned, testEntry, unitWords, type ChartRow, type Result, type Series } from '@fhr/core';
+import { cardForRow, grouped, isSigned, keepSign, lineRowOf, ownRange, resultsOf, rowsById, spokenSigned, testEntry, unitWords, type ChartRow, type Result, type Series } from '@fhr/core';
 import { formatDate } from '@fhr/i18n';
 import { LookChart } from '../look/LookChart.tsx';
 import { Glyph } from '../look/Mark.tsx';
-import { useRangeWords } from '../look/range-words.ts';
+import { usePartsWords, useRangeWords } from '../look/range-words.ts';
 import { Spoken } from '../Spoken.tsx';
 import { wholeUnits } from '../Units.tsx';
 import { usePointWords } from './words.ts';
@@ -13,11 +13,19 @@ export function LaptopTest({ name, series, rows, corrected, typed, onOpenReport 
   const { t } = useTranslation();
   const words = usePointWords();
   const rangeWords = useRangeWords();
+  const partsWords = usePartsWords();
   const byId = rowsById([...rows]);
   const e = testEntry(series);
   if (!e) return null;
   const rangeOf = (r: Result): string => { const row = byId.get(r.id); const card = row ? cardForRow(row) : null; return card ? rangeWords(card) : ''; };
   const newest = rangeOf(e.latest);
+  /** The range of an older result, only where its report printed another one than the newest (clinical decision of 2 January 2027; core's `ownRange`). */
+  const own = (r: Result): string => {
+    const row = byId.get(r.id); const latest = byId.get(e.latest.id); const o = row && latest ? ownRange(row, latest) : null;
+    if (!o) return '';
+    if (o.parts === null) return r.status === 'no_range' ? '' : t('look.noRange'); // without a status of its own the row says so already
+    return keepSign([partsWords(o.parts), o.unit ?? '', o.asPrinted ? t('trends.words.asPrinted') : ''].filter((x) => x !== '').join(' '));
+  };
   const word = (r: Result) => (!isSigned(r) && r.unread ? '' : r.status === 'high' ? t('status.high') : r.status === 'low' ? t('status.low') : r.status === 'in_range' ? t('status.inRange') : r.status === 'unclear' ? t('look.notSure') : t('look.noRange'));
   const state = (r: Result) => <span className={`look-mark look-status--${r.status === 'high' || r.status === 'low' ? r.status : 'none'}`}>{r.status === 'high' || r.status === 'low' ? <Glyph status={r.status} hollow={!r.verified} /> : null}{word(r)}</span>;
   /** The date of a result leads to its report, and looks like it (clinical decision of 2 January 2027). */
@@ -40,8 +48,8 @@ export function LaptopTest({ name, series, rows, corrected, typed, onOpenReport 
       </div>
       <ol className="look-history" data-testid="trend-results" aria-label={t('trends.table.caption', { test: name })}>
         {list.map((r) => {
-          const range = rangeOf(r);
-          const notes = [range !== newest ? range : '', r.verified ? '' : t('status.unverified'), typed.has(r.id) ? t('checkAll.typed') : '', corrected.has(r.id) ? t('changes.corrected') : '', r.sourceDeleted ? t('status.sourceDeleted') : '', isSigned(r) && series.points.length > 0 ? t('trends.table.notDrawn') : ''].filter((x) => x !== '');
+          const range = own(r);
+          const notes = [range, r.verified ? '' : t('status.unverified'), typed.has(r.id) ? t('checkAll.typed') : '', corrected.has(r.id) ? t('changes.corrected') : '', r.sourceDeleted ? t('status.sourceDeleted') : '', isSigned(r) && series.points.length > 0 ? t('trends.table.notDrawn') : ''].filter((x) => x !== '');
           return (
             <li key={r.id} data-testid={`trend-result-${r.id}`}>
               <span>{date(r, `trend-row-see-${r.id}`)}{notes.length > 0 ? <span className="look-note look-note--ink2 look-history__note">{notes.join(', ')}</span> : null}</span>

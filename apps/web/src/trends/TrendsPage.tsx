@@ -210,7 +210,7 @@ export function TrendsPage(p: TrendsPageProps) {
       );
     }
     if (!data) return null;
-    if (p.laptop && data.series.length > 0) return <LaptopTrends series={data.series} onOpenTest={(code) => go({ k: 'trend', plan: { kind: 'test', code }, from: `trends-row-${code}` })} onOpenPreset={(key) => go({ k: 'trend', plan: { kind: 'preset', key }, from: `trends-preset-${key}` })} />;
+    if (p.laptop && data.series.length > 0) return <LaptopTrends series={data.series} rows={data.rows} onOpenTest={(code) => go({ k: 'trend', plan: { kind: 'test', code }, from: `trends-row-${code}` })} onOpenPreset={(key) => go({ k: 'trend', plan: { kind: 'preset', key }, from: `trends-preset-${key}` })} />;
     if (nav.k === 'all') return <TestList series={data.series} rows={data.rows} query="" calm onOpenTest={(code) => go({ k: 'trend', plan: { kind: 'test', code }, from: `trends-row-${code}` })} />;
     return (
       <TrendsTab

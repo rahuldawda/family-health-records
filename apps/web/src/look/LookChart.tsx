@@ -64,7 +64,7 @@ export function LookChart({ name, points, testId, numbers = false }: { name: str
   );
 }
 
-/** The same as a small line in a list (components.md section 9, Trends): the range behind it and a mark at the newest result. The words beside it say the same, so it is hidden from screen readers. */
+/** The same as a small line in a list (components.md section 9, Trends): the range behind it between its limits, and a mark at the newest result. The words beside it say the same, so it is hidden from screen readers. */
 export function Spark({ points, from, to }: { points: readonly Point[]; from: string; to: string }) {
   const ref = useRef<HTMLSpanElement>(null);
   const [width, setWidth] = useState(187);
@@ -82,6 +82,7 @@ export function Spark({ points, from, to }: { points: readonly Point[]; from: st
       {c && last ? (
         <svg width={c.width} height={c.height} viewBox={`0 0 ${c.width} ${c.height}`} focusable="false">
           {c.bands.map((b) => <rect key={b.x} className="look-chart__range" x={b.x} y={b.top} width={b.width} height={Math.max(0, b.bottom - b.top)} />)}
+          {c.limits.map((l) => <path key={`${l.x1} ${l.y}`} className="look-chart__limit" d={`M${l.x1} ${l.y}H${l.x2}`} />)}
           {c.line ? <path className="look-chart__line" d={c.line} /> : null}
           <Mark p={{ ...last, last: false }} />
         </svg>

@@ -38,6 +38,7 @@ html[data-ui-mode='calm'] .report-row .report-chip::before { content: none; }
 html[data-ui-mode='calm'] .summary-change > svg { display: none; }
 
 html[data-ui-mode='calm'] .calm-content > .btn-back { align-self: flex-start; }
+html[data-ui-mode='calm'] :is(.trend-back, .calm-content > .btn-back) { margin-block-end: var(--space-3); }
 
 /* A test: its number, its state and its chart on one surface. The sentence over the chart says what stands above it, so it is only spoken. */
 .trend-latest--calm { margin: var(--space-3) 0 0; padding: var(--space-5) var(--space-5) 0; border-radius: var(--radius-surface) var(--radius-surface) 0 0; background: var(--color-surface-container); }
