@@ -10,6 +10,7 @@
 //   6  ASSERTION  STORY-025, 057, 015 (report, secure): a row of Reports prints "14 Jun" under its year; the whole date is in what TalkBack says, which is what is read and pressed now. STORY-057 and 071: the date of a report has its own line under the title.
 //   7  ASSERTION  STORY-051 (single, two taps): "Last updated" is at the end of the card (STORY-132), so it is scrolled to, last. What the card shows at once is asserted as before.
 //   8  ASSERTION  STORY-028: groups "Out of range", "In range", "No range or not sure" in place of "Latest results"; every result is in the list, so there is no "Show all": the cards it used to hide are looked for, and the buttons are not there.
+//                 The newest and the longest number are read as the app prints them (2,45,000), inside their own row; in a row in range number and unit are one piece of text.
 //   9  ASSERTION  STORY-026: one test alone has its list under the chart at once; no summary line, no "For <name>" (the name stands beside Back). AC-4 (two values of one day) is unchanged.
 //  10  ASSERTION  STORY-027: one test alone has no legend; it is there as soon as a second test is added.
 //  11  ASSERTION  STORY-084: the date of a row is the link to its report; of a deleted report it is plain text. The details of that value are opened from its row. The count "13 results" is no longer said.
@@ -37,6 +38,9 @@ const wait = (id, ms) => `- extendedWaitUntil:\n    visible:\n      id: ${id}\n 
 const scroll = (id, direction, ms, more = '') => `- scrollUntilVisible:\n    element:\n      id: ${id}\n${more}    direction: ${direction}\n    timeout: ${ms}\n`;
 /** As in STORY-014: the element in the middle of the screen. */
 const centred = (id, ms) => `- scrollUntilVisible:\n    element:\n      id: ${id}\n    direction: DOWN\n    centerElement: true\n    timeout: ${ms}\n`;
+
+/** STORY-028: the number of the card `<which>_CODE`, as the app prints it, in the row of that card. */
+const printed = (which) => `- runScript:\n    file: subflows/group-number.js\n    env:\n      NUMBER: \${${which}_VALUE}\n${find(`summary-card-\${${which}_CODE}`)}- assertVisible:\n    text: "\${output.grouped}( .*)?"\n    childOf:\n      id: summary-card-\${${which}_CODE}\n`;
 
 const START = tap('review-start');
 /** From the list of reports to the first value that waits. */
@@ -101,7 +105,7 @@ const PLAN = [
   ['e2e/mobile/STORY-028-health-summary.yaml', [
     ['summary-status-${OUT_CODE}-word', 'summary-status-${OUT_CODE}', 3],
     { from: scroll('summary-latest-title', 'DOWN', 120000), until: '# nothing on the summary ends in an ellipsis',
-      to: `${scroll('summary-in-range', 'DOWN', 120000, '    visibilityPercentage: 10\n')}- assertVisible: "In range"\n# a result stands in the group its own report puts it in, so these are looked for both ways (STORY-132)\n${find('summary-value-${LATEST_CODE}')}- assertVisible:\n    id: summary-value-\${LATEST_CODE}\n    text: \${LATEST_VALUE}\n${find('summary-value-${BIG_CODE}')}- assertVisible:\n    id: summary-value-\${BIG_CODE}\n    text: \${BIG_VALUE}\n` },
+      to: `${scroll('summary-in-range', 'DOWN', 120000, '    visibilityPercentage: 10\n')}- assertVisible: "In range"\n# a result stands in the group its own report puts it in, so these are looked for both ways (STORY-132). The number is read as it is printed, in its own row: "94 mg/dL" in one piece, or "2,45,000" above its unit\n${printed('LATEST')}${printed('BIG')}` },
     { from: '# "Show all <n> out of range" is reachable', until: '# SC-12 offline after the summary is drawn',
       to: `# every result is in the list at once (STORY-132 AC6): those that "Show all" used to bring, and no such button\n${['summary-card-${MANY_OUT_HIDDEN_CODE}', 'summary-card-${MANY_LATEST_HIDDEN_CODE}'].map((id) => `${scroll(id, 'DOWN', 120000, '    visibilityPercentage: 50\n')}${seen(id)}`).join('')}${unseen('summary-out-more')}${unseen('summary-latest-more')}` },
   ]],
