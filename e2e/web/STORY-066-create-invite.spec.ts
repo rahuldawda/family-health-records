@@ -203,7 +203,9 @@ test.describe('STORY-066 invite someone (web)', () => {
     const picks = page.locator('[data-testid^="invite-for-"]:not([data-testid="invite-for-switch"])');
     await expect(picks).toHaveCount(1);
     await expect(picks).toContainText('Zed Elder');
-    for (const other of [WHO.owner.name, WHO.caregiver.name, 'Kiran Kid']) await expect(page.getByText(other)).toHaveCount(0);
+    for (const other of [WHO.caregiver.name, 'Kiran Kid']) await expect(page.getByText(other)).toHaveCount(0);
+    const main = page.locator('main'); await expect(main.getByText('Zed Elder')).not.toHaveCount(0); // the picker is in here
+    await expect(main.getByText(WHO.owner.name)).toHaveCount(0); // the sidebar names the signed-in person (STORY-121)
     await picks.click();
     await page.getByTestId('invite-email').fill('zed.elder@example.test'); // R13: the invite is for that Google account only
     const { token } = await makeInvite(page, 'member');
