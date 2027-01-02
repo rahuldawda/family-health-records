@@ -39,6 +39,7 @@ import { ReportsTab } from './reports/ReportsTab.tsx';
 import { useOnline } from './useOnline.ts';
 import { phoneOnline } from './online.ts';
 import { choiceDue, mayEnterOffline, offlineBody, recheckVerdict } from './offline/cold-start.ts';
+import { OfflineStart } from './offline/OfflineStart.tsx';
 import type { CalmTabName } from './CalmShell.tsx';
 import { showLookSetup } from './lookFlow.ts';
 import { FamilyFlow } from './FamilyFlow.tsx';
@@ -135,6 +136,7 @@ export function AppRoot() {
   const [about, setAbout] = useState<{ name: string; date?: { day: string; month: string; year: string }; handover: boolean; status: 'idle' | 'saving' | 'failed' | 'unsure' | 'under_18' }>({ name: '', handover: false, status: 'idle' });
   // Offline cold start (security conditions a to e): only the saved copy is drawn, with the look and the own profile id kept locally. The reconnect effect below ends it.
   const [offlineOnly, setOfflineOnly] = useState<{ look: 'calm' | 'standard'; own: string | null } | null>(null);
+  const [offlineTry, setOfflineTry] = useState(0); // "Try again" there: the same checks, now
   const [signedIn, setSignedIn] = useState(false);
   const signedInRef = useRef(false);
   const refusedRef = useRef(false);
@@ -450,7 +452,7 @@ export function AppRoot() {
 
   // The phone is back online: the deletion and About you checks run again, in the background, before any online data shows (security condition c). A check that cannot be made now keeps the saved copy and is asked again; only a definite no wipes it and signs out.
   useEffect(() => {
-    if (!offlineOnly || !online) return;
+    if (!offlineOnly || (!online && offlineTry === 0)) return; // `attempt` asks the phone itself first
     let live = true; let timer: ReturnType<typeof setTimeout> | undefined;
     const attempt = async (n: number): Promise<void> => {
       if (!live || !(await phoneOnline())) return;
@@ -469,7 +471,7 @@ export function AppRoot() {
     };
     void attempt(0);
     return () => { live = false; if (timer) clearTimeout(timer); };
-  }, [offlineOnly, online]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [offlineOnly, online, offlineTry]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function saveAbout(v: { full_name: string; date_of_birth: string }) {
     setAbout((a) => ({ ...a, status: 'saving' }));
@@ -848,7 +850,7 @@ export function AppRoot() {
       />
     );
   } else if (offlineBody({ offlineOnly: offlineOnly !== null, locked, screen }) === 'home') {
-    body = <HomeScreen onOpenEmergency={openCard} />;
+    body = <OfflineStart look={offlineOnly?.look ?? 'standard'} online={online} onOpenEmergency={openCard} onRetry={() => setOfflineTry((n) => n + 1)} />;
   } else if (screen === 'signin') {
     body = <SignInScreen status={status} notice={lockOffNotice} onContinueWithGoogle={() => void doSignIn()} onUseInvite={() => setScreen('useInvite')} onOpenPrivacy={() => setPolicyOpen(true)} />;
   } else if (screen === 'removed') {
