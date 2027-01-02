@@ -538,6 +538,8 @@ h2.ec-label { font-size: inherit; line-height: inherit; }
 /* A phone number split over two lines is easily misread. It follows the text size, but never more than 9% of the window width, so 13 characters stay on one line at 320 px in every font (with DejaVu Sans, the widest, 244 of 265 px beside a scroll bar). */
 .ec-number { font-size: min(1em, 9vw); }
 .ec-value { font-size: var(--type-value-size); font-family: var(--type-value-family); line-height: 1.2; font-weight: 700; margin: 0 0 var(--space-2); }
+/* "Ravi, son": the parts of one line, with a comma between them */
+.and-list > * + *::before { content: ', '; }
 .ec-card--calm .ec-value { font-size: var(--type-calm-value-size); }
 
 .ec-whose--calm .ec-person { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4); font-size: var(--text-calm-title-size, 1.5rem); min-height: var(--size-target-calm); }

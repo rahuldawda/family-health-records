@@ -25,7 +25,7 @@ html[data-ui-mode='calm'] .report-row .report-chip { padding-inline: 0; backgrou
 .ec-object--calm :is(h1, h2, p, ul) { margin: 0; padding: 0; list-style: none; }
 .ec-object--calm > h1 { overflow-wrap: anywhere; }
 .ec-object--calm > h1 + .ec-calm-k { margin-block-start: calc(-1 * var(--space-5)); }
-.ec-object--calm h1:focus { outline: none; } /* focus is put there when the page opens, as on every page */
+.ec-object--calm h1:focus { outline: none; box-shadow: none; } /* focus is put there when the page opens, as on every page */
 .ec-calm-k { color: var(--color-card-ink2); font-size: var(--type-calm-body-small-size); line-height: var(--type-calm-body-small-line); font-weight: 400; }
 .ec-calm-blood { position: relative; display: grid; place-content: center; justify-items: center; gap: var(--space-1); box-sizing: border-box; min-height: 272px; margin-inline: calc(-1 * var(--space-4)); text-align: center; }
 .ec-calm-blood > .look-engraved { inset: 50% auto auto 50%; border-radius: 0; transform: translate(-50%, -50%); }
