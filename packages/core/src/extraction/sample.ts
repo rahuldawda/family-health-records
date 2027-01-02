@@ -7,16 +7,16 @@ export type PrintedSample = 'none' | 'blood' | 'urine' | 'stool' | 'csf' | 'seme
 const CODES: Record<string, PrintedSample> = { urine: 'urine', stool: 'stool', csf: 'csf', semen: 'semen', 'pleural fluid': 'pleural_fluid', 'ascitic fluid': 'ascitic_fluid' };
 const BLOOD = /\b(?:blood|serum|plasma|edta)\b/i;
 // in a test's own name "blood" is often what was looked for ("Occult blood", "Red blood cells" in urine)
-const BLOOD_IN_NAME = /\b(?:serum|plasma|edta|whole blood)\b|,\s*blood\s*$/i;
+const BLOOD_IN_NAME = /\b(?:serum|plasma|edta|whole blood)\b/i;
 
 function said(text: string, blood: RegExp): PrintedSample | null {
   const all = new Set<PrintedSample>(otherSpecimens(text).map((s) => CODES[s] ?? 'unclear'));   // "other fluid" is many fluids
-  if (blood.test(text.replace(/\b(?:occult blood|plasma cells?)\b/gi, ' '))) all.add('blood');
+  if (blood.test(text.replace(/\boccult blood\b/gi, ' '))) all.add('blood');
   return all.size === 0 ? null : all.size === 1 ? [...all][0]! : 'unclear';
 }
 /** The sample a heading or a sample line names; null when it names none. */
 export const sampleSaid = (text: string): PrintedSample | null => said(text, BLOOD);
-/** The sample a test's own name says ("Calcium, urine", "Serum calcium", "Calcium, blood"); null when it says none. */
+/** The sample a test's own name says ("Calcium, urine", "Serum calcium"); null when it says none. */
 export const sampleInName = (name: string): PrintedSample | null => said(name, BLOOD_IN_NAME);
 
 /** What stands around a row. `line`: the sample line that holds for it on its own page. `other`: a sample line of an earlier page, or one below the table, that names another sample. */
