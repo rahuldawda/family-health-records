@@ -33,6 +33,8 @@ function Row({ testID, children, onPress }: { testID: string; children: ReactNod
 export interface ValuesToCheckProps {
   state: ReviewState; store: ReviewStore; personName: string | null; forName: string; canAnswer: boolean; online: boolean;
   onBack: () => void; onDone: () => void; onSeeTrends: () => void; footer: ReactNode;
+  /** Opens the page that checks this whole report (STORY-127); left out for someone who may not answer. */
+  onReport?: (documentId: string) => void;
 }
 
 /** VR-1 Values to check: the chosen person's waiting values, by report; "Start checking" is pinned at the bottom. */
@@ -69,7 +71,7 @@ export function ValuesToCheck(p: ValuesToCheckProps) {
           {q.counts.waiting >= 5 ? <Body testID="review-explain" muted>{t('review.explain')}</Body> : null}
           <View testID="review-list">
             {q.reports.map((r) => (
-              <Row key={r.documentId} testID={`review-report-${r.documentId}`} onPress={() => p.store.start(r.documentId)}>
+              <Row key={r.documentId} testID={`review-report-${r.documentId}`} onPress={() => { if (p.onReport) p.onReport(r.documentId); else p.store.start(r.documentId); }}>
                 <Text style={[sc.body, { color: c.onSurface, fontWeight: sc.look ? '400' : '700' }]}>{reportTitle(t, r.date)}</Text>
                 <Text style={[sc.body, { color: c.onSurfaceVariant }]}>{checkedLine(t, r)}</Text>
               </Row>
@@ -85,7 +87,7 @@ export function ValuesToCheck(p: ValuesToCheckProps) {
     </>
   );
   const start = s.status === 'ready' && !done && p.canAnswer
-    ? <Button kind="primary" testID="review-start" label={checkedAny ? t('review.carryOn') : t('review.start')} onPress={() => p.store.start()} />
+    ? <Button kind="primary" testID="review-start" label={checkedAny ? t('review.carryOn') : t('review.start')} onPress={() => { const first = q.reports[0]; if (p.onReport && first) p.onReport(first.documentId); else p.store.start(); }} />
     : undefined;
   return (
     <Screen header={<BackButton testID="review-back" onPress={p.onBack} />} footer={start || s.snackbar ? <>{<Snack state={s} store={p.store} />}{start}</> : undefined}>
