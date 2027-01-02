@@ -369,13 +369,14 @@ const BLOCKS: [string, string, string, string, string[][]][] = PLACES.flatMap(([
     ["await expect(entries(page).nth(1).locator('a, button')).toBeFocused();", "// the paper stands beside the values, so the report was opened: that is the newest entry now, and the row that was pressed is one lower (STORY-133)\n      await expect(entries(page)).toHaveCount(4);\n      await expect(entries(page).nth(2).locator('a, button')).toBeFocused();", 1],
   ]],
   ['e2e/web/STORY-085-google-signin.spec.ts', [
-    ["await expect(page.getByTestId('home-title')).toHaveText('Home');", "await expect(page.getByTestId('home-title')).toContainText('Showing: '); // the person Home shows is its title (STORY-133)", 1],
+    ["await expect(page.getByTestId('home-title')).toHaveText('Home');", "await expect(page.getByTestId('home-title')).toHaveAccessibleName(/^Showing: /); // the person Home shows is its title (STORY-133)", 1],
   ]],
   ['e2e/web/STORY-088-delete-owner-calm.spec.ts', [
     ["    await page.getByTestId(`family-person-${nani}`).click();\n", "    await page.getByTestId(`family-person-${nani}`).click();\n    if (look === 'standard') await page.getByTestId('family-open-person').click(); // the person stands beside the list; \"More\" opens their page (STORY-133)\n", 1],
   ]],
   ['e2e/web/STORY-090-disclaimer-onboarding.spec.ts', [
-    ["  expect(await footer.locator('a, button').count()).toBe(0);\n", "  await expect(footer.locator('a')).toHaveCount(0);\n  await expect(footer.locator('button')).toHaveText(['Read more']); // it shows the whole text in its place (STORY-133)\n", 1],
+    ["  expect(await footer.locator('a, button').count()).toBe(0);\n", "  await expect(footer.locator('a, button')).toHaveText(['Read more']); // the one way in it goes to the whole text (STORY-133)\n", 1],
+    ['it holds the disclaimer and no link (web)', 'it holds the short disclaimer and one way to the whole text (web)', 1],
   ]],
   ['e2e/web/STORY-072-calm-mode-setup.spec.ts', [
     ["expect(h, 'Continue is 48 px (Standard), not 64 (Calm)').toBeGreaterThanOrEqual(48);", "expect(h, 'Continue is at least 36 px for a mouse (Standard), not 64 (Calm)').toBeGreaterThanOrEqual(least(page.viewportSize()!.width));", 1],
@@ -395,7 +396,7 @@ const BLOCKS: [string, string, string, string, string[][]][] = PLACES.flatMap(([
   ]],
   ['e2e/web/STORY-093-home-smoke.spec.ts', [
     ['the page heading is "Home" and the tab names the page and the app', 'the page heading says whose results these are, and the tab names the page and the app', 1],
-    ["      await expect(page.getByRole('heading', { level: 1 })).toHaveText('Home');\n      await expect(page.getByTestId('home-title')).toHaveText('Home');\n", "      await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^Showing: .+ \\(you\\)$/); // STORY-133\n", 1],
+    ["      await expect(page.getByRole('heading', { level: 1 })).toHaveText('Home');\n      await expect(page.getByTestId('home-title')).toHaveText('Home');\n", "      await expect(page.getByRole('heading', { level: 1 })).toHaveAccessibleName(/^Showing: .+ \\(you\\)$/); // STORY-133\n", 1],
     ['has a main landmark with no tagline and no console errors', 'has a main landmark that ends with what the app is not, no tagline and no console errors', 1],
     ["      expect(text).toContain('Home');\n", "      expect(text).toContain('Not a medical device. Numbers can be wrong. Always consult a doctor.');\n", 1],
     block("  test('STORY-093 en-XA shows accented text that is longer", "  test('STORY-093 en-XA leaves no hard-coded English word", `  test('STORY-093 en-XA shows accented text that is longer than the English text', async ({ page }) => {
@@ -496,7 +497,7 @@ export const ALL_SETS = [
   ]],
   ['e2e/web/STORY-106-pills-tabs.spec.ts', [
     ["the selected tab has its own pill and weight, and Trends", 'the selected tab has its own weight (and in Calm its pill), and Trends', 1],
-    ["      expect(on[0]!.weight).toBe('700');\n      expect(on[0]!.pill).toContain(await colourVar(page, '--color-primary-container'));\n", "      expect(on[0]!.weight).toBe(look === 'calm' ? '700' : '500');\n      if (look === 'calm') expect(on[0]!.pill).toContain(await colourVar(page, '--color-primary-container')); else expect(on[0]!.pill).toEqual([]); // STORY-133\n", 1],
+    ["      expect(on[0]!.weight).toBe('700');\n      expect(on[0]!.pill).toContain(await colourVar(page, '--color-primary-container'));\n", "      expect(on[0]!.weight).toBe(look === 'calm' ? '700' : '500');\n      if (look === 'calm') expect(on[0]!.pill).toContain(await colourVar(page, '--color-chip')); else expect(on[0]!.pill).toEqual([]); // STORY-133\n", 1],
   ]],
   ['e2e/web/STORY-107-value-rows.spec.ts', [
     near("test('STORY-107 AC7 TR-1", 'await trends(page);', "await trends(page, 'calm'); // Standard has a grid of tests with a small chart each (STORY-133)"),
@@ -521,7 +522,7 @@ export const ALL_SETS = [
       expect([...new Set(limits)], code).toEqual([band]);
     }
     await expect(page.getByTestId('trends-row-LDL_C')).toHaveAccessibleName(/Report range under 100 mg\\/dL/);
-    await openTest(page, 'LDL_C');
+    await page.getByTestId('trends-row-LDL_C').click(); // the page of the test itself: openTest goes on to the chart of several
     await expect(page.getByTestId('trend-latest-status')).toContainText('under 100');
     const of = (date: string) => page.getByTestId(\`trend-result-\${mainPoints('LDL_C').find((p) => p.date === date)!.id}\`);
     await expect(of('2022-06-15')).toContainText('under 130');

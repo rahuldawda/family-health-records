@@ -58,3 +58,11 @@ self.addEventListener('message', (e: MessageEvent<RasteriseRequest>) => {
     () => self.postMessage({ type: 'rendered', id: m.id, ok: false } satisfies RasteriseReply),
   );
 });
+
+// the worker hook of the browser tests: answered and installed in the E2E build only (the artefact guard refuses it in a production build)
+if (import.meta.env.VITE_E2E_STANDIN === '1') {
+  self.addEventListener('securitypolicyviolation', (e) => self.postMessage({ __fhr_e2e: 'csp', directive: e.violatedDirective, blocked: e.blockedURI }));
+  self.addEventListener('message', (e: MessageEvent<{ __fhr_e2e?: string }>) => {
+    if (e.data?.__fhr_e2e === 'probe') self.postMessage({ __fhr_e2e: 'probe-result', canary: typeof (globalThis as Record<string, unknown>).__fhr_canary });
+  });
+}

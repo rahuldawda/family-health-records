@@ -64,8 +64,10 @@ export async function correctButton(page: Page, id: string): Promise<Locator> { 
 /** "Correct" of the first value that has one. */
 export async function firstCorrect(page: Page): Promise<Locator> {
   await expect(page.getByTestId('report-values')).toBeVisible();
-  const row = page.locator('[data-testid^="report-value-open-"]').first(); if (await row.count()) await row.click();
-  return page.locator('[data-testid^="report-value-change-"]').first();
+  const change = page.locator('[data-testid^="report-value-change-"]').first();
+  // a value that waits has no "Correct": the next one is tried
+  for (const row of await page.locator('[data-testid^="report-value-open-"], [data-testid="report-values"] [role="option"]').all()) { if (await change.count()) break; await row.click(); }
+  return change;
 }
 /** What has the focus when the person comes back from the page of a value: what opened it, or on a laptop the row. */
 export async function afterBack(page: Page, id: string): Promise<string> {

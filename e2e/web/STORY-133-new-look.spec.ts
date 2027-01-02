@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { db, expectNoAxeViolations, requireEnv } from './support/app.ts';
 import { expectNoHorizontalOverflow, signInAs } from './support/family.ts';
+import { correctButton } from './support/new-look.ts';
 import { seedSummaryWorld } from './support/summary.ts';
 import { startUpload } from './support/upload.ts';
 import { seedCheckAll } from '../support/seed-check-all.ts';
@@ -110,7 +111,7 @@ test('STORY-133 AC14 a report on a laptop: its name, whose it is and when in the
   await expect(T(page, 'report-added-by')).toBeVisible();
   await expect(T(page, 'report-values-line')).toBeVisible();
   await expect(T(page, 'report-chip-handwritten')).toContainText('Handwritten');
-  await expect(T(page, 'report-removed-pages')).toContainText('2 pages were removed');
+  await expect(T(page, 'report-removed-pages')).toContainText('2 blank pages removed');
   await expect(T(page, 'report-not-optimised-line')).toBeVisible();
   await expectNoAxeViolations(page, 'a report with its details open');
   await db().exec(`update public.documents set doc_date = null, lab_or_hospital = null, doctor = null where id = '${doc}';`);
@@ -179,6 +180,27 @@ test('STORY-133 AC31 the date of a value leads to the page of its report with th
   await expectNoAxeViolations(page, 'the page over a test on a phone');
   await T(page, 'report-page-back').click(); await expect(newest).toBeFocused();
 });
+
+for (const [sign, range, size, where] of [['<50', `'< 100', ref_low = null, ref_high = 100`, LAPTOP, 'a laptop'], ['>=50', `'> 40', ref_low = 40, ref_high = null`, LAPTOP, 'a laptop'], ['<50', `'< 100', ref_low = null, ref_high = 100`, PHONE, 'a phone']] as const) {
+  test(`STORY-133 AC17 AC31 a result printed as "${sign}" on ${where}: its report opens from Home and from the page of its test with the row of the value, and it can be corrected there`, async ({ page }) => {
+    const id = (await db().rows(`select id from public.lab_values where profile_id = '${w.main}' and marker_code = 'LDL_C' and verification_status = 'confirmed' order by taken_on desc limit 1`))[0]![0]!;
+    // as a signed value is stored: the printed text and unit, no normalised number
+    await db().exec(`update public.lab_values set value_original = '${sign}', value_normalised = null, unit_normalised = null, ref_range_text = ${range}, flag = null where id = '${id}'`);
+    await open(page, size);
+    const row = T(page, 'summary-card-LDL_C'); await expect(row).toContainText(sign);
+    await row.click();
+    if (size === LAPTOP) {
+      await expect(T(page, 'summary-panel')).toContainText(sign);
+      await T(page, 'summary-panel-see').click(); await expect(T(page, 'see-on-report')).toBeVisible();
+      await T(page, 'report-page-back').click(); await T(page, 'summary-panel').getByRole('link').first().click();
+    }
+    await expect(T(page, 'trend-latest')).toContainText(sign); await expect(T(page, `trend-result-${id}`)).toContainText(sign);
+    await T(page, `trend-row-see-${id}`).click();
+    if (size === PHONE) { await expect(T(page, 'see-on-report')).toBeVisible(); await T(page, 'report-page-back').click(); await page.goto(`/reports/${(await db().rows(`select document_id from public.lab_values where id = '${id}'`))[0]![0]!}`); }
+    await (await correctButton(page, id)).click();
+    await expect(page.locator('.value-sheet')).toBeVisible(); await expect(page.locator('.value-sheet')).toContainText('50');
+  });
+}
 
 test('STORY-133 AC32 after a first report "All unverified" stands once beside the heading and stays in view; one checked value brings the word back to the rows', async ({ page }) => {
   await db().exec(`update public.lab_values set verification_status = 'auto_accepted' where profile_id = '${w.main}' and verification_status = 'confirmed';`);

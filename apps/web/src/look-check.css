@@ -65,7 +65,7 @@ html[data-phone] .check--stacked .check-line { display: contents; }
 html[data-phone] .check--stacked :is(.check-label, .check-range, .check-mark) { flex: 1 0 100%; }
 html[data-phone] .check--stacked .check-value { margin-inline-start: auto; }
 html[data-phone] .check--stacked .check-name { flex: 1 1 9rem; min-width: 0; font-weight: 400; }
-html[data-phone] .check--stacked .check-number { font: var(--look-value-weight) var(--look-value-size)/var(--look-value-line) var(--look-value-family); }
+html[data-phone] .check--stacked .check-number { font: var(--look-value-weight) var(--look-value-size)/var(--look-value-line) var(--look-value-family); font-variant-numeric: tabular-nums lining-nums; }
 html[data-phone] .check .check-label { margin-bottom: var(--space-1); }
 html[data-phone] .check .check-answer > .check-btn { min-width: 3.5rem; margin-inline-end: calc(-1 * var(--space-3)); text-align: end; }
 /* the form of one row, and the page beside it */
