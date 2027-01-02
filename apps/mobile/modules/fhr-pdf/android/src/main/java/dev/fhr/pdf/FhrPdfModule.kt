@@ -3,6 +3,8 @@ package dev.fhr.pdf
 import android.app.ActivityManager
 import android.content.Context
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.os.Build
 import android.os.Bundle
 import android.os.Debug
@@ -12,9 +14,11 @@ import expo.modules.kotlin.Promise
 import expo.modules.kotlin.exception.CodedException
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
+import java.nio.ByteBuffer
 import java.util.Collections
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
@@ -56,6 +60,39 @@ class FhrPdfModule : Module() {
           "nonBlank" to outcome.reply.getBoolean(Protocol.KEY_NON_BLANK),
           "path" to png.path,
         )
+      }
+    }
+
+    // STORY-134: the pixels of a page picture this module drew, four bytes each (red, green, blue, alpha), row after row. The rows of a report are found in them by packages/core (review/strip.ts); nothing is read from
+    // them here, and nothing is written to disk.
+    AsyncFunction("pixels") { path: String ->
+      val bitmap = pagePicture(path)
+      try {
+        val out = ByteBuffer.allocate(bitmap.byteCount)
+        bitmap.copyPixelsToBuffer(out)
+        out.array()
+      } finally {
+        bitmap.recycle()
+      }
+    }
+    // STORY-134: parts of a page picture as PNGs in Base64, in the order asked for. `rects` holds x, y, width and height of each part, in pixels of the picture. Kept in memory only.
+    AsyncFunction("cut") { path: String, rects: List<Int> ->
+      if (rects.size % 4 != 0 || rects.size > MAX_CUTS * 4) throw CodedException("bad_rect", "bad parts", null)
+      val bitmap = pagePicture(path)
+      try {
+        rects.chunked(4).map { (x, y, w, h) ->
+          if (x < 0 || y < 0 || w < 1 || h < 1 || x > bitmap.width - w || y > bitmap.height - h) throw CodedException("bad_rect", "outside the picture", null)
+          val part = Bitmap.createBitmap(bitmap, x, y, w, h)
+          try {
+            val png = ByteArrayOutputStream()
+            part.compress(Bitmap.CompressFormat.PNG, 100, png)
+            Base64.encodeToString(png.toByteArray(), Base64.NO_WRAP)
+          } finally {
+            if (part !== bitmap) part.recycle()
+          }
+        }
+      } finally {
+        bitmap.recycle()
       }
     }
 
@@ -152,6 +189,15 @@ class FhrPdfModule : Module() {
     }
   }
 
+  /** A page picture this module drew (`render`), read back at its own size. Only its own temporary files are ever opened. */
+  private fun pagePicture(path: String): Bitmap {
+    if (!temps.contains(path) || !path.endsWith(".png")) throw CodedException("bad_pdf", "not a page picture", null)
+    val options = BitmapFactory.Options()
+    options.inPreferredConfig = Bitmap.Config.ARGB_8888
+    options.inScaled = false
+    return BitmapFactory.decodeFile(path, options) ?: throw CodedException("bad_pdf", "not a page picture", null)
+  }
+
   /** Deletes `engine-*` files in the temporary folder that no running call owns: they can hold the text and page images of a report. */
   private fun sweepLeftovers() {
     val dir = File(System.getProperty("java.io.tmpdir") ?: return)
@@ -207,5 +253,6 @@ class FhrPdfModule : Module() {
     const val MAX_ANSWER_BYTES = 32 * 1024 * 1024 // about 18 bytes a character: 200 dense pages are under 20 MB (security review of #74, L-74-3)
     const val META_SELFTEST = "dev.fhr.pdf.selftest"
     const val MAX_PNG_BYTES = 64 * 1024 * 1024
+    const val MAX_CUTS = 400 // rows and headings of one page, with room to spare
   }
 }
