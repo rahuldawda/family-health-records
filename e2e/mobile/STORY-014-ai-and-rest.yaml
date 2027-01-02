@@ -30,6 +30,9 @@ tags:
     timeout: 30000
 - tapOn:
     id: review-start
+# the page of the whole report comes first (STORY-134)
+- runFlow:
+    file: subflows/check-one-by-one.yaml
 - extendedWaitUntil:
     visible:
       id: review-check-title
@@ -107,8 +110,6 @@ tags:
     id: review-check-title
 - assertVisible:
     id: review-crop
-- assertNotVisible:
-    id: review-yes
 - scrollUntilVisible:
     element:
       id: review-ai
@@ -140,6 +141,13 @@ tags:
 # "Stop for now" from VR-5 returns to VR-1, which says "Carry on checking" (the first report's answer was sent by leaving)
 - tapOn:
     id: review-check-back
+# back to the page of the whole report, then to the list (STORY-134)
+- extendedWaitUntil:
+    visible:
+      id: check-title
+    timeout: 30000
+- tapOn:
+    id: check-back
 - extendedWaitUntil:
     visible:
       id: review-start

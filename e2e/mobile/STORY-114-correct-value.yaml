@@ -328,32 +328,29 @@ tags:
     notVisible:
       id: trend-details
     timeout: 30000
-# "Show as list": the same value, and the second way in (AC-1); "Something else" needs words
-# one test alone: its list stands under the chart (STORY-132)
+# the second way in (AC-1): the value itself, large above the chart, opens the same details (STORY-132; one result has no list). "Something else" needs words
 - runFlow:
     file: subflows/find-on-home.yaml
     env:
-      ID: trend-table-1
-- runFlow:
-    file: subflows/find-on-home.yaml
-    env:
-      ID: trend-table-corrected-${HDL_ID}
+      ID: trend-latest-status-corrected
 - assertVisible:
-    id: trend-table-corrected-${HDL_ID}
+    id: trend-latest
+    text: ".*38.*corrected.*"
+- tapOn:
+    id: trend-latest
+- extendedWaitUntil:
+    visible:
+      id: trend-details
+    timeout: 15000
 - runFlow:
     file: subflows/find-on-home.yaml
     env:
-      ID: trend-table-status-${HDL_ID}-word
-- assertVisible: ".*38.*corrected.*"
-- runFlow:
-    file: subflows/find-on-home.yaml
-    env:
-      ID: trend-row-change-${HDL_ID}
+      ID: trend-change-${HDL_ID}
 - assertVisible:
-    id: trend-row-change-${HDL_ID}
+    id: trend-change-${HDL_ID}
     text: ".*Correct HDL cholesterol, 38 mg/dL, 14 Jun 2026.*"
 - tapOn:
-    id: trend-row-change-${HDL_ID}
+    id: trend-change-${HDL_ID}
 - extendedWaitUntil:
     visible:
       id: value-sheet
@@ -463,7 +460,7 @@ tags:
 - runFlow:
     file: subflows/find-on-home.yaml
     env:
-      ID: trend-table-corrected-${HDL_ID}
+      ID: trend-latest-status-corrected
 - assertVisible:
-    id: trend-table-corrected-${HDL_ID}
+    id: trend-latest-status-corrected
 - assertVisible: ".*39.*corrected.*"

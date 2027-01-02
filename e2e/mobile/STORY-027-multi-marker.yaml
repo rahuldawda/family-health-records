@@ -30,12 +30,14 @@ tags:
     file: subflows/find-on-home.yaml
     env:
       ID: trend-chart-1
+# one test alone has no legend (STORY-132): its place would be between the chart and the list
 - scrollUntilVisible:
     element:
-      id: trend-legend-1-CHOL_TOTAL
+      id: trend-table-1
+    visibilityPercentage: 10
     direction: DOWN
-    timeout: 15000
-- assertVisible:
+    timeout: 20000
+- assertNotVisible:
     id: trend-legend-1-CHOL_TOTAL
 # add HDL, then LDL
 - scrollUntilVisible:

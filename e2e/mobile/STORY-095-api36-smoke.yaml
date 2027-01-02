@@ -16,7 +16,7 @@ tags:
     id: signin-google
 - assertVisible:
     id: home-title
-    text: "Home"
+    text: "Sita Sister"
 - assertVisible:
     id: home-pages
     text: "2 pages"

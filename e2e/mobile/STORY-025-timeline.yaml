@@ -28,10 +28,12 @@ tags:
     id: reports-year-2026
 - scrollUntilVisible:
     element:
-      text: "14 Jun 2026"
+      text: ".*14 Jun 2026.*"
     direction: DOWN
     timeout: 20000
-- assertVisible: "14 Jun 2026"
+- assertVisible: ".*14 Jun 2026.*"
+# printed under its year
+- assertVisible: "14 Jun"
 - scrollUntilVisible:
     element:
       id: reports-year-2024
@@ -39,16 +41,16 @@ tags:
     timeout: 20000
 - scrollUntilVisible:
     element:
-      text: "10 Jul 2024"
+      text: ".*10 Jul 2024.*"
     direction: DOWN
     timeout: 20000
-- assertVisible: "10 Jul 2024"
+- assertVisible: ".*10 Jul 2024.*"
 - scrollUntilVisible:
     element:
-      text: "5 Jan 2024"
+      text: ".*5 Jan 2024.*"
     direction: DOWN
     timeout: 20000
-- assertVisible: "5 Jan 2024"
+- assertVisible: ".*5 Jan 2024.*"
 - scrollUntilVisible:
     element:
       id: reports-year-2019
@@ -61,10 +63,10 @@ tags:
     timeout: 20000
 - scrollUntilVisible:
     element:
-      text: "1 Mar 2016"
+      text: ".*1 Mar 2016.*"
     direction: DOWN
     timeout: 20000
-- assertVisible: "1 Mar 2016"
+- assertVisible: ".*1 Mar 2016.*"
 - scrollUntilVisible:
     element:
       id: reports-year-undated
@@ -113,7 +115,7 @@ tags:
 - assertVisible:
     id: reports-year-2016
 # a report opens DF-3 with Added by, and Android has no Open file (until S5-B10)
-- tapOn: "1 Mar 2016"
+- tapOn: ".*1 Mar 2016.*"
 - extendedWaitUntil:
     visible:
       id: report-title
@@ -145,7 +147,7 @@ tags:
       id: reports-list
     timeout: 20000
 # Back returns the list to the report that was open, so the title and the person button are above the window
-- assertVisible: "1 Mar 2016"
+- assertVisible: ".*1 Mar 2016.*"
 - scrollUntilVisible:
     element:
       id: reports-title
@@ -227,7 +229,7 @@ tags:
 # no scrolling here: the choice itself must have moved the list
 - assertVisible:
     id: reports-year-2016
-- tapOn: "1 Mar 2016"
+- tapOn: ".*1 Mar 2016.*"
 - extendedWaitUntil:
     visible:
       id: report-title
@@ -238,7 +240,7 @@ tags:
       id: reports-list
     timeout: 20000
 # no scrolling here either: Back must have returned to the row
-- assertVisible: "1 Mar 2016"
+- assertVisible: ".*1 Mar 2016.*"
 # back to Standard, so that later flows find the look they expect
 - scrollUntilVisible:
     element:
