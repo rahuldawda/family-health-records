@@ -259,6 +259,38 @@ jobs:
           emulator-options: ${{ env.EMULATOR_BOOT_OPTIONS }}
           disable-animations: true
           script: bash scripts/ci/run-maestro.sh english
+      # THROWAWAY (test/new-look-flows-try): the two extra boots of ci.yml, started with the groups boot_pseudo and boot_engines
+      - if: ${{ !cancelled() && contains(inputs.groups, 'boot_pseudo') }}
+        name: Boot the emulator, switch to the en-XA system locale with a reboot, and run the pseudo-locale flow (quarantined)
+        id: pseudo-locale
+        continue-on-error: true
+        timeout-minutes: 6
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: ${{ env.ANDROID_API_LEVEL }}
+          target: google_apis
+          arch: x86_64
+          force-avd-creation: false
+          emulator-options: ${{ env.EMULATOR_BOOT_OPTIONS }}
+          disable-animations: true
+          script: bash scripts/ci/run-maestro.sh pseudo
+      - if: ${{ !cancelled() && contains(inputs.groups, 'boot_engines') }}
+        name: Boot the emulator and run the engine self-test (S5-A5 gate 3)
+        timeout-minutes: 20
+        env:
+          ENGINES_REPORT: ${{ runner.temp }}/engines-report/engines-report.json
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: ${{ env.ANDROID_API_LEVEL }}
+          target: google_apis
+          arch: x86_64
+          force-avd-creation: false
+          emulator-options: ${{ env.EMULATOR_BOOT_OPTIONS }}
+          disable-animations: true
+          script: bash scripts/ci/run-engines-selftest.sh
+      - if: ${{ !cancelled() && contains(inputs.groups, 'boot_engines') }}
+        name: Check the engines report (S5-A5 gate 3)
+        run: node scripts/ci/check-engines-report.mjs --report "${RUNNER_TEMP}/engines-report/engines-report.json" --expected "${RUNNER_TEMP}/web-decisions.json" --thresholds apps/mobile/modules/fhr-pdf/hermes-thresholds.json
       - name: Serve log on failure (counts, first terminations, last 80 lines)
         if: failure()
         run: bash scripts/ci/functions-log-report.sh
