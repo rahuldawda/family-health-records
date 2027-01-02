@@ -15,7 +15,7 @@ android {
 }
 
 dependencies {
-  // OkHttpClientProvider and OkHttpClientFactory; okhttp3 itself comes with react-android as an api dependency (react-native 0.88.2, ReactAndroid/build.gradle.kts).
+  // OkHttpClientProvider and OkHttpClientFactory; okhttp3 itself and Fresco come with react-android as api dependencies (react-native 0.88.2, ReactAndroid/build.gradle.kts, lines 724 and 734).
   implementation 'com.facebook.react:react-android'
   // JVM unit test of HttpCachePurge (./gradlew :fhr-http-cache:testDebugUnitTest). UNRUN: no Android SDK where this was written.
   testImplementation 'junit:junit:4.13.2'
