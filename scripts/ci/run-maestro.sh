@@ -497,6 +497,13 @@ font_scale_shots() {
     echo "::error title=Font-scale flows not run::seed-calm-family failed"
     return 1
   fi
+  # STORY-068: the leave page says what stays only when something does (STORY-122), so sister gets one report that she added for brother. Its flow checks that both lists fit.
+  if [ "$(psql "${SUPABASE_DB_URL}" -v ON_ERROR_STOP=1 -qAt -c "insert into public.documents (profile_id, uploaded_by, sha256, source_sha256, mime_type, size_bytes, status)
+      select m.own_profile_id, s.id, repeat('7', 64), repeat('8', 64), 'application/pdf', 100, 'ready' from auth.users s, auth.users b join public.memberships m on m.account_id = b.id
+      where s.email = 'sister@example.test' and b.email = 'brother@example.test' returning 1")" != "1" ]; then
+    echo "::error title=Font-scale flows not run::the report that sister added for brother could not be made"
+    return 1
+  fi
   for scale in 1.0 2.0; do
     shot="scale${scale%.*}"
     export FONT_SCALE_NOW="${scale}"
