@@ -171,7 +171,7 @@ export function CropPicture({ state, alt, onRetry, extra, onHidden, onSettled, o
   );
   const small = (sign: keyof typeof SIGN, label: string, testID: string, off: boolean, onPress: () => void) => (
     <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: off }} testID={testID} onPress={() => { if (!off) onPress(); }}
-      style={{ minHeight: sc.calm ? size.targetCalm : size.target, justifyContent: 'center', paddingHorizontal: space[4], marginRight: space[3], borderWidth: 2, borderRadius: radius.lg, borderColor: c.primary, ...(off ? disabledBox(c, false) : null), ...(sc.look ? off ? { borderWidth: 0, backgroundColor: c.hover } : lineBox(c) : null) }}>
+      style={{ minHeight: sc.calm ? size.targetCalm : size.target, justifyContent: 'center', paddingHorizontal: space[4], marginRight: space[3], borderWidth: 2, borderRadius: radius.lg, borderColor: c.primary, ...(off ? disabledBox(c, false) : null), ...(sc.look ? off ? { borderWidth: 0, paddingVertical: 1, paddingHorizontal: space[4] + 1, backgroundColor: c.hover } : lineBox(c) : null) }}>
       <Text style={[sc.label, { color: off ? (sc.look ? c.ink3 : c.onSurfaceVariant) : c.primary }]}>{sc.calm ? label : SIGN[sign]}</Text>
     </Pressable>
   );
