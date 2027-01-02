@@ -28,10 +28,7 @@ html[data-ui-mode='calm'] .calm-tab-link[aria-current='page'] .calm-tab-icon { b
 .review-card--calm .btn { display: flex; align-items: center; justify-content: center; gap: var(--space-3); width: 100%; margin: 0; }
 
 /* Lists stand on white surfaces, without a line around them: what it is, its date, from where, and what waits. */
-html[data-ui-mode='calm'] .report-row { gap: 0; padding: var(--space-5) clamp(8px, (100vw - 17.5rem) * 999, var(--space-5)); border: 0; border-radius: var(--radius-surface); background: var(--color-surface-container); }
-html[data-ui-mode='calm'] .report-row-head { display: block; }
-html[data-ui-mode='calm'] .report-row-head > * { display: block; }
-html[data-ui-mode='calm'] .report-row-head .report-date { font-weight: 400; }
+html[data-ui-mode='calm'] .report-row { padding: var(--space-3) clamp(8px, (100vw - 17.5rem) * 999, var(--space-5)); border: 0; border-radius: var(--radius-surface); background: var(--color-surface-container); }
 html[data-ui-mode='calm'] .report-row .report-chips:has(.report-chip) { gap: 0 var(--space-4); margin-block-start: var(--space-2); }
 html[data-ui-mode='calm'] .report-row .report-chip { min-height: 0; padding: 0; background: none; font-weight: 500; }
 html[data-ui-mode='calm'] .report-row .report-chip::before { content: none; }

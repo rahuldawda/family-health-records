@@ -292,6 +292,18 @@ test('STORY-133 AC30 the top of a Calm tab: the name and Settings on one line at
   await T(page, 'calm-tab-reports').click(); await expect(page.locator('a.report-row').first()).toBeVisible(); await expectNoAxeViolations(page, 'the list of reports in Calm');
 });
 
+test('STORY-133 AC30 Calm keeps its list of reports: the kind and the date are bold and stand on one line where they fit, and a report is no taller than before', async ({ page }) => {
+  await open(page, LAPTOP, 'calm'); await page.goto('/reports');
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 844 }); const row = page.locator('.report-row').first(); await expect(row).toBeVisible();
+    for (const part of ['.report-date', '.report-row-head']) await expect(row.locator(part)).toHaveCSS('font-weight', '700');
+    const [head, date] = [(await row.locator('.report-row-head').boundingBox())!, (await row.locator('.report-date').boundingBox())!];
+    expect(date.y - head.y, `one line at ${width}`).toBeLessThan(date.height / 2);
+    // today's site: 102 for the kind, the date and the place, 52 more for a line of pills
+    const chips = await row.locator('.report-chip').count(); expect((await row.boundingBox())!.height, `${width}`).toBeLessThanOrEqual(chips > 0 ? 154 : 102);
+  }
+});
+
 test('STORY-133 AC8 Calm keeps its layout: no list, no bar with Add, the cards and the three tabs', async ({ page }) => {
   await open(page, LAPTOP, 'calm');
   await expect(page.locator('.look-results, .look-phone-results, .appnav')).toHaveCount(0); await expect(page.locator('.summary-card').first()).toBeVisible();

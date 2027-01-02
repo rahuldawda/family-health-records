@@ -702,3 +702,6 @@ html[data-compact] .look-check .date-row .field { margin-bottom: 0; }
 /* a long name on Home breaks between its words; the date takes the room it needs for one line before the name takes more, and breaks itself before "Add a report" falls to a line of its own */
 @media (min-width: 64rem) { .look-top--home > .look-top__title { min-width: min-content; } .look-top--home .look-title { overflow-wrap: break-word; } .look-top--home > .look-date.look-date { flex: 10000 1 9rem; } }
 @media (min-width: 64rem) and (max-width: 67.99rem) { .look-top--home { column-gap: var(--space-1); } .look-top--home > .look-button--text { padding-inline: var(--space-2); } .look-top--home > .look-date.look-date { margin-inline-start: 0; } }
+/* the words of a button at the end of the line end on the page's edge; "Done" stands 16 under the sentence before it */
+html[data-phone] .look-top:not(:has(> .look-top__title--large)) > .look-button--text:last-child { margin-inline-end: calc(-1 * var(--space-3)); }
+html[data-compact]:not([data-ui-mode='calm']) .upload-line + .upload-save { margin-top: var(--space-4); }
