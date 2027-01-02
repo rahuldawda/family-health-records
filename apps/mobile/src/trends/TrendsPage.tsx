@@ -19,6 +19,7 @@ import { TrendScreen, type TrendPlan } from './TrendScreen.tsx';
 import { SeeOnReport } from '../reports/SeeOnReport.tsx';
 import { useTrendsScroll } from './scroll.ts';
 import { asText, useRegular } from '../regular-sizes.tsx';
+import { LoadingRows, LoadState } from '../LoadState.tsx';
 
 export interface TrendsPageProps {
   look: 'standard' | 'calm';
@@ -177,13 +178,13 @@ export function TrendsPage(p: TrendsPageProps) {
     );
   }
   const list = (() => {
-    if (listStatus === 'loading' || countsPending) return <Body testID="trends-loading" live>{t('trends.loading')}</Body>;
+    if (listStatus === 'loading' || countsPending) return <LoadingRows on={look} testID="trends-loading" words={t('trends.loading')}><Body testID="trends-loading" live>{t('trends.loading')}</Body></LoadingRows>;
     if (listStatus === 'error' || listStatus === 'offline') {
       return (
-        <View>
+        <LoadState on={look} offline={listStatus === 'offline'} noticeAbove={!p.online} testID={look && listStatus === 'offline' && !p.online ? 'trends-offline' : undefined} wordsTestID={listStatus === 'offline' ? 'trends-offline' : 'trends-error'} retryTestID="trends-retry" onRetry={retry}>
           <Text testID={listStatus === 'offline' ? 'trends-offline' : 'trends-error'} accessibilityRole={listStatus === 'offline' ? undefined : 'alert'} style={body}>{listStatus === 'offline' ? t('trends.offline') : t('common.loadFailed')}</Text>
           <Button kind="primary" label={t('common.tryAgain')} testID="trends-retry" onPress={retry} />
-        </View>
+        </LoadState>
       );
     }
     if (!data) return null;

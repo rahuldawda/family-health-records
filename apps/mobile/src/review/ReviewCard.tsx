@@ -1,10 +1,9 @@
-import { useEffect, useState, useSyncExternalStore } from 'react';
-import { AccessibilityInfo, Pressable, View } from 'react-native';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { AccessibilityInfo, View } from 'react-native';
 import { Text } from '../text.tsx';
 import { useTranslation } from 'react-i18next';
 import { countCardMayWait, countsSending, log, type FamilyApi, type PersonChoiceController } from '@fhr/core';
-import { size, space } from '@fhr/ui';
-import { EndArrow } from '../Icon.tsx';
+import { space } from '@fhr/ui';
 import { useLook } from '../look.ts';
 import { useRadius } from '../regular-sizes.tsx';
 import { Banner, Button, useColors, useScale } from '../kit.tsx';
@@ -13,6 +12,8 @@ import { useOptionalPersonChoice } from '../person/usePersonChoice.ts';
 import { cacheCounts, cachedCounts, mayAnswer, openValuesToCheck, useReviewAccess } from './access.ts';
 import { reviewApi } from './api.ts';
 import { setCardShown, useWaitingPanel } from './card-shown.ts';
+import { CheckLine, LoadState } from '../LoadState.tsx';
+import { useSummary } from '../summary/SummaryProvider.tsx';
 
 /** What was read, and for whom: it is only ever shown under that person. */
 type Counts = { personId: string; waiting: number; checked: number } | { personId: string; failed: true } | null;
@@ -42,6 +43,11 @@ export function ReviewCard(p: { look: 'standard' | 'calm'; choice?: PersonChoice
   const [failures, setFailures] = useState<{ personId: string; times: number } | null>(null);
   const times = failures && failures.personId === personId ? failures.times : 0;
   const getToken = p.token;
+  // Home says "This did not load." once: while the results failed too, only they say it, and a count that failed is read again when they are back
+  const view = useSummary()?.view.kind;
+  const resultsFailed = view === 'error' || view === 'offline';
+  const resultsHadFailed = useRef(false);
+  useEffect(() => { if (resultsHadFailed.current && !resultsFailed) setAgain((n) => n + 1); resultsHadFailed.current = resultsFailed; }, [resultsFailed]);
   // a read made while an answer is on its way could be counted twice with it: it waits for the answer (the kept count is drawn meanwhile)
   const sending = useSyncExternalStore(countsSending.subscribe, countsSending.sending, countsSending.sending);
   // read every time the card comes on screen: a value checked elsewhere or a new report changes the numbers. The kept ones are drawn meanwhile.
@@ -79,7 +85,10 @@ export function ReviewCard(p: { look: 'standard' | 'calm'; choice?: PersonChoice
   const said = failedShown ? t('common.loadFailed') : '';
   useEffect(() => { if (said !== '' && times > 1) AccessibilityInfo.announceForAccessibility(said); }, [said, times]);
   if (!personId || drawnFor !== personId || drawn === NOTHING) return null;
-  const frame = { marginVertical: space[4], padding: space[4], borderRadius: radius.md, backgroundColor: c.surfaceContainer, ...(look ? { width: '100%' } : null) } as const;
+  const frame = { marginVertical: space[4], padding: space[4], borderRadius: radius.md, backgroundColor: c.surfaceContainer } as const;
+  if (drawn === FAILED && look) return resultsFailed ? null : (
+    <View testID="review-card" style={{ width: '100%' }}><LoadState testID="review-card-error" retryTestID="review-card-retry" disabled={busy} onRetry={() => { if (!busy) { setRetrying(personId); setAgain((n) => n + 1); } }} /></View>
+  );
   if (drawn === FAILED) {
     return (
       <View testID="review-card" accessibilityRole="summary" style={frame}>
@@ -90,12 +99,7 @@ export function ReviewCard(p: { look: 'standard' | 'calm'; choice?: PersonChoice
     );
   }
   if (look) return (
-    <View testID="review-card">
-      <Pressable testID="review-card-check" accessibilityRole="button" accessibilityLabel={t('look.phone.toCheck', { count: drawn })} onPress={() => openValuesToCheck(personId)} style={{ minHeight: size.target, flexDirection: 'row', alignItems: 'center' }}>
-        <Text testID="review-card-count" style={{ ...sc.body, color: c.ink }}>{t('look.phone.toCheck', { count: drawn })}</Text>
-        <EndArrow color={c.ink} gap={space[2]} />
-      </Pressable>
-    </View>
+    <View testID="review-card"><CheckLine count={drawn} testID="review-card-check" countTestID="review-card-count" onPress={() => openValuesToCheck(personId)} /></View>
   );
   return (
     <View testID="review-card" accessibilityRole="summary" style={frame}>

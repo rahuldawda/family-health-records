@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import type { WithdrawalDates } from '@fhr/core';
 import { Banner, Body, Button, Screen, Title, useScale } from './kit.tsx';
 import { indiaDate, indiaDateTime } from './indiaDate.ts';
+import { LoadState } from './LoadState.tsx';
 
 export interface WithdrawConsentProps {
   name: string;
@@ -69,10 +70,10 @@ export function WithdrawConsentScreen(p: WithdrawConsentProps) {
           <Body>{t('family.withdraw.deleteBy', { name: p.name, date: indiaDate(d.deleteBy), backup: indiaDate(d.backupsGoneBy) })}</Body>
         </>
       ) : p.state === 'error' ? (
-        <>
+        <LoadState wordsTestID="withdraw-loadfailed" retryTestID="withdraw-retry" onRetry={() => p.onRetry?.()}>
           <Banner testID="withdraw-loadfailed" error>{t('common.loadFailed')}</Banner>
           <Button kind="outlined" testID="withdraw-retry" label={t('common.tryAgain')} onPress={() => p.onRetry?.()} />
-        </>
+        </LoadState>
       ) : <Body muted live>{t('common.loading')}</Body>}
       {p.hasOpenInvite ? <Body>{t('family.withdraw.invite', { name: p.name })}</Body> : null}
       {p.state === 'error' && d ? <Banner testID="withdraw-banner" error>{t('family.nothingChanged')}</Banner> : null}

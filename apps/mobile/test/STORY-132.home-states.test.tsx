@@ -36,9 +36,9 @@ describe('STORY-132 STORY-028 the states of Home in Standard (Calm keeps its own
     expect(ids(render({ view: { kind: 'empty' } }))).toEqual(['summary', 'summary-empty']); expect(pageText(render({ view: { kind: 'empty' } }))).toContain('No reports yet');
     expect(ids(render({ view: { kind: 'empty_read' } }))).toEqual(['summary', 'summary-empty-read']); expect(pageText(render({ view: { kind: 'empty_read' } }))).toContain('No results to show');
   });
-  it('STORY-132 STORY-028 AC-7 only waiting values: how many, and "Check them" only with the right to check; else who will', () => {
+  it('STORY-132 STORY-028 AC-7 only waiting values: how many, and a line that opens them only with the right to check; else who will', () => {
     const may = render({ view: { kind: 'waiting', count: 3 }, waiting: { canConfirm: true, onCheck: noop } });
-    expect(pageText(may)).toContain('3 values to check'); expect(by(may, 'summary-waiting-check')!.text).toBe('Check them'); expect(pageText(may)).not.toMatch(/no results yet/i);
+    expect(pageText(may)).toContain('3 values to check'); expect(by(may, 'summary-waiting-check')!.text).toBe('3 values to check'); expect(pageText(may).split('to check'), 'said once').toHaveLength(2); expect(pageText(may)).not.toMatch(/no results yet/i);
     expect(by(render({ view: { kind: 'waiting', count: 3 } }), 'summary-waiting-check')).toBeUndefined();
     const not = render({ view: { kind: 'waiting', count: 1 }, waiting: { canConfirm: false, by: 'Olive Owner' } });
     expect(pageText(not)).toContain('1 value to check'); expect(by(not, 'summary-waiting-by')!.text).toBe('Waiting for Olive Owner to check them.'); expect(by(not, 'summary-waiting-check')).toBeUndefined();

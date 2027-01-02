@@ -33,6 +33,7 @@ import { useStatusBarTop } from '../status-bar-top.ts';
 import { useWordCut } from '../text-scale.tsx';
 import { useUnsavedWork } from '../unsaved-work.ts';
 import { fieldBox, fieldLabel, flatRow } from '../look-forms.ts';
+import { LoadState } from '../LoadState.tsx';
 
 export interface CorrectionSheetProps {
   valueId: string;
@@ -150,10 +151,10 @@ function Steps(p: StepProps) {
   if (st.status === 'gone') return <Body testID="value-gone" live>{t('changes.gone')}</Body>;
   if (st.status !== 'ready' || !st.value) {
     return (
-      <View>
+      <LoadState offline={st.status === 'offline'} words={st.status === 'offline' ? t('changes.offline') : undefined} wordsTestID={st.status === 'offline' ? 'value-offline' : 'value-error'} retryTestID="value-retry" onRetry={() => void store.retry()}>
         <Banner error testID={st.status === 'offline' ? 'value-offline' : 'value-error'}>{st.status === 'offline' ? t('changes.offline') : t('common.loadFailed')}</Banner>
         <Button kind="primary" testID="value-retry" label={t('common.tryAgain')} onPress={() => void store.retry()} />
-      </View>
+      </LoadState>
     );
   }
   const v = st.value;

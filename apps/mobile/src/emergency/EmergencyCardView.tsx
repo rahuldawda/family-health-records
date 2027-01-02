@@ -11,6 +11,7 @@ import { useLook, useSide } from '../look.ts';
 import { CardLists, EmergencyCard } from './EmergencyCard.tsx';
 import { useTitleCap } from '../title-cap.ts';
 import { regularSizes, useRadius } from '../regular-sizes.tsx';
+import { LoadState } from '../LoadState.tsx';
 
 const PENCIL = '\u270E ';
 
@@ -87,10 +88,12 @@ export function EmergencyCardView(p: EmergencyCardViewProps) {
         ) : null}
         {p.status === 'loading' ? <Text accessibilityLiveRegion="polite" style={note}>{t('common.loading')}</Text> : null}
         {p.status === 'failed' ? (
+          <LoadState on={look} retryTestID="ec-retry" onRetry={p.onRetry}>
           <View>
             <Text style={body}>{t('common.loadFailed')}</Text>
             <Pressable testID="ec-retry" accessibilityRole="button" accessibilityLabel={t('common.tryAgain')} onPress={p.onRetry} style={btn(true)}><Text style={btnText(true)}>{t('common.tryAgain')}</Text></Pressable>
           </View>
+          </LoadState>
         ) : null}
         {(p.status === 'online' || saved) && !card ? <Text testID="ec-empty" style={body}>{p.look === 'calm' ? (p.ownerName ? t('emergency.emptyCalm', { name: p.ownerName }) : t('emergency.emptyCalmNoName')) : t('emergency.empty')}</Text> : null}
         {card ? (

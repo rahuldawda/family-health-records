@@ -18,6 +18,7 @@ import { HostScrollContext } from './hostScroll.ts';
 import { useReportsList } from './hooks.ts';
 import { ReportRow } from './ReportRow.tsx';
 import { YearSheet } from './YearSheet.tsx';
+import { EmptyPage, LoadingRows, LoadState } from '../LoadState.tsx';
 
 // Decorative marks; the words beside them carry the meaning.
 const CLOUD = '\u2601';
@@ -172,23 +173,28 @@ export function ReportsContent(p: ReportsContentProps) {
   ) : null;
 
   if (pc.status === 'error') push(<PersonLoadState key="pls" choice={p.choice} online={p.online} calm={sc.calm} />);
-  else if (pc.status === 'loading' || st.status === 'loading') push(<Text key="load" testID="reports-loading" accessibilityLiveRegion="polite" style={[body, { color: c.onSurface }]}>{t('reports.loading')}</Text>);
+  else if (pc.status === 'loading' || st.status === 'loading') push(<LoadingRows key="load" testID="reports-loading" words={t('reports.loading')}><Text testID="reports-loading" accessibilityLiveRegion="polite" style={[body, { color: c.onSurface }]}>{t('reports.loading')}</Text></LoadingRows>);
   else if (st.status === 'empty') {
-    push(missing ?? <Text key="empty" testID="reports-empty" style={[body, { color: c.onSurface, marginBottom: space[4] }]}>{everyone || !own || own.isYou ? t('reports.empty') : t('reports.emptyFor', { name: own.name })}</Text>);
+    const none = everyone || !own || own.isYou ? t('reports.empty') : t('reports.emptyFor', { name: own.name });
+    push(missing ?? <EmptyPage key="empty" testID="reports-empty" title={none} calm={<Text testID="reports-empty" style={[body, { color: c.onSurface, marginBottom: space[4] }]}>{none}</Text>} />);
     if (p.role === 'viewer') push(<Text key="viewer" testID="reports-empty-viewer" style={[body, { color: c.onSurfaceVariant }]}>{t('reports.emptyViewer')}</Text>);
   } else if (st.status === 'error') {
     push(
-      <View key="err" testID="reports-error" accessibilityRole="alert">
-        <Body>{t('common.loadFailed')}</Body>
-        <Button kind="primary" testID="reports-retry" label={t('common.tryAgain')} onPress={() => void list.retry()} />
-      </View>,
+      <LoadState key="err" testID="reports-error" retryTestID="reports-retry" onRetry={() => void list.retry()}>
+        <View testID="reports-error" accessibilityRole="alert">
+          <Body>{t('common.loadFailed')}</Body>
+          <Button kind="primary" testID="reports-retry" label={t('common.tryAgain')} onPress={() => void list.retry()} />
+        </View>
+      </LoadState>,
     );
   } else if (st.status === 'offline') {
     push(
-      <View key="off" testID="reports-offline" accessibilityLiveRegion="polite">
-        <IconLine icon={CLOUD} style={[body, { color: c.onSurface, fontWeight: '700' }]}>{t('family.needsConnection')}</IconLine>
-        <Button kind="primary" testID="reports-retry" label={t('common.tryAgain')} onPress={() => void list.retry()} />
-      </View>,
+      <LoadState key="off" offline noticeAbove={!p.online} testID="reports-offline" retryTestID="reports-retry" onRetry={() => void list.retry()}>
+        <View testID="reports-offline" accessibilityLiveRegion="polite">
+          <IconLine icon={CLOUD} style={[body, { color: c.onSurface, fontWeight: '700' }]}>{t('family.needsConnection')}</IconLine>
+          <Button kind="primary" testID="reports-retry" label={t('common.tryAgain')} onPress={() => void list.retry()} />
+        </View>
+      </LoadState>,
     );
   } else {
     const cl = st.count;
@@ -211,18 +217,22 @@ export function ReportsContent(p: ReportsContentProps) {
     if (st.older === 'loading') push(<Text key="ol" testID="reports-older-loading" accessibilityLiveRegion="polite" style={[body, { color: c.onSurface }]}>{t('reports.olderLoading')}</Text>);
     if (st.older === 'error') {
       push(
-        <View key="oe" testID="reports-older-error" accessibilityRole="alert">
-          <Body>{t('common.loadFailed')}</Body>
-          <Button kind="primary" testID="reports-older-retry" label={t('common.tryAgain')} onPress={() => void list.retry()} />
-        </View>,
+        <LoadState key="oe" testID="reports-older-error" retryTestID="reports-older-retry" onRetry={() => void list.retry()}>
+          <View testID="reports-older-error" accessibilityRole="alert">
+            <Body>{t('common.loadFailed')}</Body>
+            <Button kind="primary" testID="reports-older-retry" label={t('common.tryAgain')} onPress={() => void list.retry()} />
+          </View>
+        </LoadState>,
       );
     }
     if (st.older === 'offline') {
       push(
-        <View key="oo" testID="reports-older-offline" accessibilityLiveRegion="polite">
-          <IconLine icon={CLOUD} style={[body, { color: c.onSurface, fontWeight: '700' }]}>{t('family.needsConnection')}</IconLine>
-          <Button kind="primary" testID="reports-older-retry" label={t('common.tryAgain')} onPress={() => void list.retry()} />
-        </View>,
+        <LoadState key="oo" offline noticeAbove={!p.online} testID="reports-older-offline" retryTestID="reports-older-retry" onRetry={() => void list.retry()}>
+          <View testID="reports-older-offline" accessibilityLiveRegion="polite">
+            <IconLine icon={CLOUD} style={[body, { color: c.onSurface, fontWeight: '700' }]}>{t('family.needsConnection')}</IconLine>
+            <Button kind="primary" testID="reports-older-retry" label={t('common.tryAgain')} onPress={() => void list.retry()} />
+          </View>
+        </LoadState>,
       );
     }
     if (st.hasMore && st.older === 'idle') push(<BigButton key="older" testID="reports-older" label={cl && cl.kind !== 'all' ? t('reports.showOlderCount', { count: cl.older }) : t('reports.showOlder')} onPress={() => void list.showOlder()} />);

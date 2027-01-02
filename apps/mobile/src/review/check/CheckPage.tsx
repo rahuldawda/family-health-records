@@ -13,6 +13,7 @@ import { CheckRow, type CheckRowProps, type RowActions } from './CheckRow.tsx';
 import type { CheckLayout } from './layout.ts';
 import { newlySeen, type Ends, type Place } from './seen.ts';
 import { useStrips } from './useStrips.ts';
+import { LoadState } from '../../LoadState.tsx';
 
 export interface CheckPageProps {
   state: CheckAllState; store: CheckAllStore; pictures: Pictures; documentId: string; /** "Lab report, 12 Dec 2026". */ report: string; /** "Lab report, 12 Dec 2026. For Lakshmi." */ about: string; online: boolean; layout: CheckLayout; footer: ReactNode;
@@ -127,7 +128,7 @@ export function CheckPage(p: CheckPageProps) {
     );
   };
   if (s.status === 'loading') return page(<Body testID="check-loading" live>{t('checkAll.loading')}</Body>);
-  if (s.status !== 'ready') return page(<><Banner error testID="check-error">{t('checkAll.loadFailed')}</Banner><Button kind="outlined" testID="check-retry" label={t('common.tryAgain')} onPress={p.onRetry} />{p.footer}</>);
+  if (s.status !== 'ready') return page(<><LoadState words={t('checkAll.loadFailed')} wordsTestID="check-error" retryTestID="check-retry" onRetry={p.onRetry}><Banner error testID="check-error">{t('checkAll.loadFailed')}</Banner><Button kind="outlined" testID="check-retry" label={t('common.tryAgain')} onPress={p.onRetry} /></LoadState>{p.footer}</>);
   if (s.note?.k === 'done') return page(<><Text ref={note} testID="check-done" accessibilityLiveRegion="polite" style={{ ...sc.body, color: c.ink, marginTop: space[4] }}>{t('checkAll.allDone')}</Text><Button kind="primary" testID="check-see-report" label={t('checkAll.seeReport')} onPress={p.onReport} />{missing}{p.footer}</>);
   if (order.length === 0) return page(<><Body testID="check-none" live>{t('checkAll.none')}</Body>{missing}{p.footer}</>);
 

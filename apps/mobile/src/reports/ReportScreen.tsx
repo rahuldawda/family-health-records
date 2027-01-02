@@ -11,6 +11,7 @@ import { BackButton, Banner, Body, Button, Screen, Title, useColors, useScale } 
 import { IconLine } from './IconLine.tsx';
 import { PageEntries } from './PageEntries.tsx';
 import { Pill } from './Pill.tsx';
+import { LoadState } from '../LoadState.tsx';
 
 // Decorative marks; the words beside them carry the meaning.
 const CROSS = '\u2715';
@@ -45,10 +46,12 @@ export function ReportScreen(p: ReportScreenProps) {
   if (status === 'error' || status === 'offline') {
     return (
       <Screen header={header}>
+        {sc.look ? <LoadState offline={status === 'offline'} testID={status === 'offline' ? 'report-offline' : 'report-error'} retryTestID="report-retry" onRetry={p.onRetry} /> : <>
         {status === 'error'
           ? <View testID="report-error" accessibilityRole="alert"><Body>{t('common.loadFailed')}</Body></View>
           : <View testID="report-offline" accessibilityLiveRegion="polite"><IconLine icon={CLOUD} style={[sc.body, { color: c.onSurface, fontWeight: '700' }]}>{t('family.needsConnection')}</IconLine></View>}
         <Button kind="primary" testID="report-retry" label={t('common.tryAgain')} onPress={p.onRetry} />
+        </>}
       </Screen>
     );
   }

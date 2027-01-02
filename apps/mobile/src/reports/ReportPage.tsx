@@ -10,6 +10,7 @@ import { SignButton, SpokenLine } from '../signs.tsx';
 import { PageImage, type PageHighlight } from '../pages/PageImage.tsx';
 import { StatusChip } from '../RangeStatus.tsx';
 import { Pill } from './Pill.tsx';
+import { LoadState } from '../LoadState.tsx';
 
 export type PageState = { k: 'loading' } | { k: 'ready'; uri: string; privateDir: string } | { k: 'error' | 'offline' | 'limit' | 'gone' | 'update' };
 
@@ -92,11 +93,12 @@ export function ReportPage(p: ReportPageProps) {
           </ScrollView>
         </View>
       ) : null}
-      {p.state.k === 'error' ? <View accessibilityRole="alert"><Body testID="report-page-error">{t('reports.page.failed')}</Body></View> : null}
-      {p.state.k === 'offline' ? <View testID="report-page-offline" accessibilityLiveRegion="polite"><Body>{t('family.needsConnection')}</Body></View> : null}
+      {sc.look && (p.state.k === 'error' || p.state.k === 'offline') ? <LoadState offline={p.state.k === 'offline'} testID={p.state.k === 'offline' ? 'report-page-offline' : undefined} words={p.state.k === 'error' ? t('reports.page.failed') : undefined} wordsTestID={p.state.k === 'error' ? 'report-page-error' : undefined} retryTestID="report-page-retry" onRetry={p.onRetry} /> : null}
+      {!sc.look && p.state.k === 'error' ? <View accessibilityRole="alert"><Body testID="report-page-error">{t('reports.page.failed')}</Body></View> : null}
+      {!sc.look && p.state.k === 'offline' ? <View testID="report-page-offline" accessibilityLiveRegion="polite"><Body>{t('family.needsConnection')}</Body></View> : null}
       {p.state.k === 'limit' ? <View accessibilityRole="alert"><Body testID="report-page-limit">{t('reports.report.openLimit')}</Body></View> : null}
       {p.state.k === 'gone' ? <Body testID="report-page-gone">{t('reports.report.gone')}</Body> : null}
-      {p.state.k === 'error' || p.state.k === 'offline' ? <Button kind="primary" testID="report-page-retry" label={t('common.tryAgain')} onPress={p.onRetry} /> : null}
+      {!sc.look && (p.state.k === 'error' || p.state.k === 'offline') ? <Button kind="primary" testID="report-page-retry" label={t('common.tryAgain')} onPress={p.onRetry} /> : null}
       {footer}
     </Screen>
   );

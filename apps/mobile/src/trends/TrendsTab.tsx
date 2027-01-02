@@ -17,6 +17,7 @@ import { stillPress } from '../still-press.ts';
 import { LookChartView } from './LookChartView.tsx';
 import { asText, useRegular, useRadius } from '../regular-sizes.tsx';
 import { fieldBox } from '../look-forms.ts';
+import { EmptyPage } from '../LoadState.tsx';
 
 /** What the host's "Add a report" flow hands a page (the same as the Home entry). */
 export interface TrendsAddReport { canAdd: boolean; unavailable?: boolean; onOpen: () => void; focusKey?: number }
@@ -137,10 +138,9 @@ export function TrendsTab(p: TrendsTabProps) {
         {!waitingPanel && p.emptyKind === 'not_shown' ? <><Body testID="trends-empty-read">{t('summary.notShown')}</Body>{p.onOpenReports ? <Button kind="outlined" label={t('summary.openReports')} testID="trends-open-reports" onPress={p.onOpenReports} /> : null}</> : null}
         {!waitingPanel && p.emptyKind === 'read' ? <Body testID="trends-empty-read">{t('trends.emptyRead')}</Body> : null}
         {!waitingPanel && p.emptyKind === 'none' ? (
-          <>
-            <Body testID="trends-empty">{t('calm.tab.noReports')}</Body>
+          <EmptyPage on={inLook && !p.calm} testID="trends-empty" title={t('calm.tab.noReports')} calm={<Body testID="trends-empty">{t('calm.tab.noReports')}</Body>} button>
             {p.addReport?.canAdd || p.addReport?.unavailable ? <View testID="trends-empty-add"><AddReportFab canAdd={p.addReport.canAdd} unavailable={p.addReport.unavailable} onOpen={p.addReport.onOpen} focusKey={p.addReport.focusKey} look={p.calm ? 'calm' : 'standard'} /></View> : null}
-          </>
+          </EmptyPage>
         ) : null}
       </>
     );

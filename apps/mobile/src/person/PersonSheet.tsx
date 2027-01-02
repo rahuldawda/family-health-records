@@ -12,6 +12,7 @@ import { useTitleCap } from '../title-cap.ts';
 import { RoomyText } from '../text-scale.tsx';
 import { usePersonButtonHeight } from './button-height.ts';
 import { asText, useRegular, useRadius } from '../regular-sizes.tsx';
+import { LoadState } from '../LoadState.tsx';
 
 export interface PersonSheetProps {
   /** Exactly what the server listed, own person first. The sheet never adds or removes a row; a child waiting and a withdrawn adult are listed but cannot be chosen. */
@@ -103,12 +104,14 @@ export function PersonSheet(p: PersonSheetProps) {
           </View>
           {status === 'loading' ? <Text testID="whose-loading" accessibilityLiveRegion="polite" style={body}>{t('person.loading')}</Text> : null}
           {status === 'error' ? (
+            <LoadState testID="whose-error" retryTestID="whose-retry" onRetry={p.onRetry}>
             <View testID="whose-error" accessibilityRole="alert" accessibilityLiveRegion="polite">
               <Text style={body}>{t('person.loadFailed')}</Text>
               <Pressable testID="whose-retry" accessibilityRole="button" accessibilityLabel={t('common.tryAgain')} onPress={p.onRetry} style={{ minHeight: reg.row, justifyContent: 'center', alignItems: 'center', borderRadius: 999, backgroundColor: c.accent, marginTop: space[3] }}>
                 <Text style={[body, { color: c.onAccent }]}>{t('common.tryAgain')}</Text>
               </Pressable>
             </View>
+            </LoadState>
           ) : null}
           {status === 'ready' ? (
             <ScrollView keyboardShouldPersistTaps="handled" testID="whose-list" accessibilityRole="list">

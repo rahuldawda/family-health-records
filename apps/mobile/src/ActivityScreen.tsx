@@ -9,6 +9,7 @@ import { IconLine } from './reports/IconLine.tsx';
 import { Avatar, Body, Button, Group, Screen, Title, BackButton, useColors, useScale } from './kit.tsx';
 import { useRegular } from './regular-sizes.tsx';
 import { EndArrow } from './Icon.tsx';
+import { LoadingRows, LoadState } from './LoadState.tsx';
 
 // Decorative marks; the words beside them carry the meaning.
 const CROSS = '\u2715';
@@ -126,9 +127,9 @@ export function ActivityScreen(p: ActivityScreenProps) {
   return (
     <Screen header={p.onBack ? <BackButton onPress={p.onBack} /> : undefined}>
       <Title testID="activity-title">{t('activity.title')}</Title>
-      {status === 'loading' ? <Body muted live>{t('common.loading')}</Body> : null}
+      {status === 'loading' ? sorted.length === 0 ? <LoadingRows words={t('common.loading')}><Body muted live>{t('common.loading')}</Body></LoadingRows> : <Body muted live>{t('common.loading')}</Body> : null}
       {status === 'offline' ? <Body muted live>{t('activity.offline')}</Body> : null}
-      {status === 'error' ? <Button kind="outlined" testID="activity-retry" label={t('common.tryAgain')} onPress={p.onRetry} /> : null}
+      {status === 'error' ? <LoadState retryTestID="activity-retry" onRetry={p.onRetry}><Button kind="outlined" testID="activity-retry" label={t('common.tryAgain')} onPress={p.onRetry} /></LoadState> : null}
       {status === 'idle' && sorted.length === 0 ? <Body testID="activity-empty" muted>{t('activity.empty')}</Body> : null}
       {status === 'idle' || status === 'loading' ? <Group>{sorted.map((e) => e.document ? reportEntry(e, e.document) : sc.look ? lookRow(e, sentence(e)) : (
         <View key={e.id} testID={`activity-entry-${e.id}`} style={{ minHeight: reg.row, justifyContent: 'center', paddingHorizontal: space[4], paddingTop: space[4] }}>

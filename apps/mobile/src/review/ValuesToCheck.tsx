@@ -9,6 +9,7 @@ import { Snack } from './Notices.tsx';
 import { checkedLine, reportTitle } from './words.ts';
 import { useRegular, useRadius } from '../regular-sizes.tsx';
 import { EndArrow } from '../Icon.tsx';
+import { LoadState } from '../LoadState.tsx';
 
 const CHECK = '\u2713';
 
@@ -52,8 +53,8 @@ export function ValuesToCheck(p: ValuesToCheckProps) {
     <>
       <Title testID="review-title" focus>{s.status === 'ready' && !done ? t('review.card.count', { count: q.counts.waiting }) : t('review.title')}</Title>
       {s.status === 'loading' || s.status === 'idle' ? <Body testID="review-loading" live>{t('review.loading')}</Body> : null}
-      {s.status === 'error' ? <><Banner error testID="review-error">{t('common.loadFailed')}</Banner><Button kind="outlined" testID="review-retry" label={t('common.tryAgain')} onPress={() => void p.store.retry()} /></> : null}
-      {s.status === 'offline' ? <View testID="review-offline"><Body>{t('review.offline')}</Body><Button kind="outlined" testID="review-retry" label={t('common.tryAgain')} onPress={() => void p.store.retry()} /></View> : null}
+      {s.status === 'error' ? <LoadState wordsTestID="review-error" retryTestID="review-retry" onRetry={() => void p.store.retry()}><Banner error testID="review-error">{t('common.loadFailed')}</Banner><Button kind="outlined" testID="review-retry" label={t('common.tryAgain')} onPress={() => void p.store.retry()} /></LoadState> : null}
+      {s.status === 'offline' ? <LoadState offline testID="review-offline" retryTestID="review-retry" onRetry={() => void p.store.retry()}><View testID="review-offline"><Body>{t('review.offline')}</Body><Button kind="outlined" testID="review-retry" label={t('common.tryAgain')} onPress={() => void p.store.retry()} /></View></LoadState> : null}
       {s.status === 'ready' && s.lastFailed ? <Banner error testID="review-last-failed">{t('review.lastFailed')}</Banner> : null}
       {done && p.personName ? <Body testID="review-person" muted>{t('review.person', { name: p.personName })}</Body> : null}
       {done ? (

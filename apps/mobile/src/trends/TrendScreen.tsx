@@ -18,6 +18,7 @@ import { presetLabel } from './labels.ts';
 import { usePointWords } from './words.ts';
 import { useWordCut } from '../text-scale.tsx';
 import { asText, useRegular, useRadius } from '../regular-sizes.tsx';
+import { LoadState } from '../LoadState.tsx';
 
 export type TrendPlan = { kind: 'test'; code: string } | { kind: 'preset'; key: PresetKey };
 
@@ -87,10 +88,10 @@ export function TrendScreen(p: TrendScreenProps) {
       {personLine && !look ? <Body muted testID="trend-person">{personLine}</Body> : null}
       {(data.k === 'loading' && !now) || (hidden && !failed) ? <Body testID="trend-loading" live>{t('trends.loading')}</Body> : null}
       {!now && (data.k === 'error' || data.k === 'offline') ? (
-        <View>
+        <LoadState on={look} offline={data.k === 'offline'} noticeAbove={!p.online} wordsTestID={data.k === 'offline' ? 'trend-offline' : 'trend-error'} retryTestID="trend-retry" onRetry={() => { p.correct?.reload?.(); void run(); }}>
           <Text testID={data.k === 'offline' ? 'trend-offline' : 'trend-error'} accessibilityRole={data.k === 'offline' ? undefined : 'alert'} style={{ color: c.onSurface, ...asText(reg.close.body), marginBottom: space[3] }}>{data.k === 'offline' ? t('trends.offline') : t('common.loadFailed')}</Text>
           <Button kind="primary" label={t('common.tryAgain')} testID="trend-retry" onPress={() => { p.correct?.reload?.(); void run(); }} />
-        </View>
+        </LoadState>
       ) : null}
       {failed ? <RereadFailed words={p.reread === 'offline' || !p.online ? t('trends.offline') : t('common.loadFailed')} covered={!!sheet?.open} onRetry={() => p.onReread?.()} testID={p.reread === 'offline' || !p.online ? 'trend-offline' : 'trend-error'} retryTestID="trend-retry" kind="primary" /> : null}
       {now ? (
