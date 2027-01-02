@@ -811,7 +811,8 @@ a.summary-card { cursor: pointer; }
 .range-line { display: block; align-self: stretch; width: 100%; font-size: var(--type-body-small-size); line-height: var(--type-body-small-line); }
 .range-line--calm { font-size: var(--type-calm-body-small-size); line-height: var(--type-calm-body-small-line); }
 .range-line__bar, .range-line__limits { display: block; }
-.range-line__limits { position: relative; height: 1.25em; color: var(--color-on-surface-variant); font-variant-numeric: tabular-nums; line-height: 1.25; }
+/* when the window gets narrower the numbers keep their old places for one frame, until the bar is measured again: cut off there, so that they do not make the page wider than the screen */
+.range-line__limits { position: relative; overflow-x: clip; height: 1.25em; color: var(--color-on-surface-variant); font-variant-numeric: tabular-nums; line-height: 1.25; }
 .range-line__limit { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
 .range-line__limit::before { content: attr(data-limit); }
 .range-line__limit-text { display: none; }
