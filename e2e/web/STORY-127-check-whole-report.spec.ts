@@ -300,6 +300,24 @@ for (const [name, width, height, calm] of [['1366x650', 1366, 650, false], ['pho
   });
 }
 
+for (const [width, height, size] of [[1366, 650, 8], [390, 844, 5]] as const) {
+  test(`STORY-127 ${width}: when the values come late, the pictures are drawn for the room there really is: a row is on one line where it fits, and in its group`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    const w = await world({ take: (r) => r.page === 1 });
+    await signInAs(page, 'owner');
+    await page.route((u) => u.pathname.endsWith('/rest/v1/lab_values') && u.search.includes('document_id=eq.'), async (r) => { await new Promise((done) => { setTimeout(done, 1_000); }); await r.continue(); });
+    await page.goto(`/values-to-check/report/${w.documentId}`);
+    await expect(T(page, 'check-loading')).toBeVisible(); // the page is there before its values
+    await expect(T(page, 'check-bar')).toBeVisible({ timeout: 45_000 }); await drawn(page);
+    const strips = await page.locator('button[data-testid^="check-picture-"]').evaluateAll((all) => all.map((b) => ({ id: b.getAttribute('data-testid'), drawnFor: Number(b.getAttribute('data-width')), room: Math.floor(b.parentElement!.getBoundingClientRect().width),
+      lines: new Set([...b.querySelectorAll('.check-strip-line:last-of-type .picture-cut')].map((c) => Math.round(c.getBoundingClientRect().top))).size })));
+    expect(strips).toHaveLength(w.rows.length);
+    for (const x of strips) { expect(x.drawnFor, `${x.id} is drawn for the room it has`).toBe(x.room); if (width > 960) expect(x.lines, `${x.id} is on one line`).toBe(1); }
+    await lookAt(page, w.clear.slice(0, size));
+    await expect(T(page, 'check-group-button-1')).toHaveText(`All ${size} are the same: tick them`);
+  });
+}
+
 for (const [name, calm, percent, least] of [['Calm', true, 100, 18], ['200% text', false, 200, 24]] as const) {
   test(`STORY-127 390 wide, ${name}: a row whose printed letters are too small to read is not in the group tick; it has its own, and a way to see it larger`, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
