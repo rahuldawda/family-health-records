@@ -129,6 +129,7 @@ test('STORY-127 the paper does not say if it is blood or urine: the row and its 
   await expect(page.locator('[data-testid^="check-sample-"]')).toHaveCount(1);
   await expect(T(page, `check-name-${serum!}`)).toHaveText('CALCIUM'); await expect(T(page, `check-name-${urine!}`)).toHaveText('CALCIUM, urine');
   await expect(T(page, `check-sample-${id}`)).toContainText('Blood or urine? If your paper says, add it to the name.');
+  await expect(T(page, `check-fix-${id}`)).toHaveText('Fix'); await expect(T(page, `check-fix-${serum!}`)).toHaveText('Choose test');
   await shot(page, 'laptop-1440-sample');
   await T(page, `check-fix-${id}`).click();
   await expect(T(page, 'row-form-sample')).toBeVisible();
@@ -252,7 +253,7 @@ for (const [name, width, height, calm] of [['1366x650', 1366, 650, false], ['pho
     const size = calm ? 3 : width >= 960 ? 8 : 5;
     expect(await T(page, 'check-group-1').locator('li').count()).toBe(size);
     await lookAt(page, w.clear.slice(0, size));
-    await expect(T(page, 'check-group-button-1')).toHaveText(`All ${size} are the same: tick them`);
+    if (!calm) await expect(T(page, 'check-group-button-1')).toHaveText(`All ${size} are the same: tick them`);
     await T(page, 'check-group-button-1').scrollIntoViewIfNeeded();
     await shot(page, `${name}-group`);
     await T(page, `check-fix-${w.newTests[3]!}`).focus();
@@ -266,6 +267,37 @@ for (const [name, width, height, calm] of [['1366x650', 1366, 650, false], ['pho
     await expectNoHorizontalOverflow(page, `${name} form`);
     await T(page, 'row-form-cancel').click();
     await expect(T(page, 'row-form-title')).toHaveCount(0);
+  });
+}
+
+for (const [name, calm, percent, least] of [['Calm', true, 100, 18], ['200% text', false, 200, 24]] as const) {
+  test(`STORY-127 390 wide, ${name}: a row whose printed letters are too small to read is not in the group tick; it has its own, and a way to see it larger`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const w = await world({ calm, take: (r) => ['RBC', 'MCV', 'MCH'].includes(r.code) });
+    await open(page, w);
+    await page.evaluate((pct) => { document.documentElement.style.fontSize = `${pct}%`; window.dispatchEvent(new Event('resize')); }, percent);
+    await drawn(page);
+    const letter = async (id: string): Promise<number> => Number(await T(page, `check-picture-${id}`).getAttribute('data-letter'));
+    const small = idOf(w, 'RBC'); const others = [idOf(w, 'MCV'), idOf(w, 'MCH')];
+    await expect.poll(() => letter(small)).toBeLessThan(least);
+    for (const id of others) expect(await letter(id), id).toBeGreaterThanOrEqual(least);
+    // what is drawn is as large as the box allows, not the whole row squeezed into one line
+    expect(await letter(small)).toBeGreaterThan(least / 2);
+    await expect(T(page, 'check-group-button-1')).toHaveText('Look at all 3 rows first');
+    // a row can be taller than the window here: both its ends are brought onto the screen
+    for (const id of w.clear) for (const block of ['start', 'end'] as const) { await T(page, `check-row-${id}`).evaluate((e, b) => { e.scrollIntoView({ block: b }); }, block); await page.waitForTimeout(80); }
+    await expect(T(page, 'check-group-button-1')).toHaveText('The other 2 are the same: tick them');
+    await T(page, `check-row-${small}`).scrollIntoViewIfNeeded();
+    await shot(page, calm ? 'calm-too-small' : 'phone-200-too-small');
+    await T(page, 'check-group-button-1').click();
+    for (const id of others) await expect(T(page, `check-tick-${id}`)).toBeChecked();
+    await expect(T(page, `check-tick-${small}`)).not.toBeChecked();
+    await expectNoHorizontalOverflow(page, name);
+    await T(page, `check-open-page-${small}`).click();
+    await expect(T(page, 'row-view-page').getByTestId('page-highlight')).toBeVisible({ timeout: 20_000 });
+    await T(page, 'row-view-back').click();
+    await T(page, `check-tick-${small}`).check();
+    await expect(T(page, 'check-count')).toHaveText('3 ticked, 0 left');
   });
 }
 
