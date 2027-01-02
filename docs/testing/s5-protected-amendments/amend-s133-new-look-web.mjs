@@ -99,7 +99,7 @@ const BLOCKS: [string, string, string, string, string[][]][] = PLACES.flatMap(([
   ]],
   ['apps/web/test/STORY-122.less-text.test.tsx', [
     // on the card the name and the relationship are one line, "Ravi, Son"; what is missing of the name or the number is said
-    block("  it('STORY-122 AC16 the name, the relationship and the number, which is a link to call; their labels are only spoken'", '});\n', `  it('STORY-122 AC16 STORY-133 AC9 the name, the relationship and the number, which is a link to call, need no label', () => {
+    block("  it('STORY-122 AC16 the name, the relationship and the number, which is a link to call; their labels are only spoken'", '\n});', `  it('STORY-122 AC16 STORY-133 AC9 the name, the relationship and the number, which is a link to call, need no label', () => {
     const all = card({ name: 'Ravi', relationship: 'Son', phone: '+91 98765 43210' });
     expect(seen(all)).toMatch(/^Ravi, Son\\|\\+91 98765 43210\\|/); expect(seen(all)).not.toMatch(/Name|Relationship|Phone/);
     expect(all).toMatch(/data-testid="ec-contact-phone"[^>]*><a href="tel:/);
@@ -108,8 +108,7 @@ const BLOCKS: [string, string, string, string, string[][]][] = PLACES.flatMap(([
     expect(seen(card({ name: 'Ravi', phone: '+91 98765 43210' }))).toMatch(/^Ravi\\|\\+91/);
     expect(seen(card({ phone: '+91 98765 43210' }))).toMatch(/^Not recorded\\|\\+91/);
     expect(seen(card({ name: 'Ravi', relationship: 'Son' }))).toMatch(/^Ravi, Son\\|Not recorded/);
-  });
-`),
+  });`),
   ]],
   ['apps/web/test/STORY-051.emergency-design-fixes.test.tsx', [
     block("  it('STORY-051 the contact has one h2 heading", "  it('STORY-051 a person with no age", "  it('STORY-051 STORY-133 AC9 the parts of the card are h3 under the name, what stands beside it is h2, and the number is there to read and copy where the computer cannot call', () => {\n    const html = view({ laptop: true }); expect(html).toMatch(/<h2[^>]*data-testid=\"ec-title\"[^>]*>Ravi Synthetic<\\/h2>/);\n    expect([...html.matchAll(/<h3[^>]*>([^<]*)<\\/h3>/g)].map((m) => m[1])).toEqual(['Blood group', 'Allergies', 'Emergency contact']);\n    expect([...html.matchAll(/<h2[^>]*>([^<]*)<\\/h2>/g)].map((m) => m[1])).toEqual(['Ravi Synthetic', 'Conditions', 'Medicines']);\n    expect(html).toMatch(/data-testid=\"ec-contact-phone\"[^>]*>(?:<a[^>]*>)?\\+91 98765 43210</);\n  });\n"),
