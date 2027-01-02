@@ -960,7 +960,6 @@ html[data-ui-mode='calm'] .review-actions .btn { width: 100%; }
 .upload-repeat { margin: var(--space-4) 0; padding: var(--space-4); border-radius: var(--radius-md); background: var(--color-surface-container-high); color: var(--color-on-surface); border: 1px solid var(--color-outline); }
 .upload-repeat p { margin: 0 0 var(--space-2); overflow-wrap: break-word; }
 .upload-repeat .btn { width: 100%; }
-.upload-save--calm .upload-repeat-icon, .upload-repeat--calm .upload-repeat-icon { font-size: 2rem; }
 
 /* STORY-103 AC11 (tokens.md 2.2): a disabled button keeps opacity 1 and uses the disabled colours, also a red one; a filled one has the grey fill, filled and outlined the pale border, a text button neither.
    The reason line stays under it. Last in this file, so it wins over the red and filled rules above. */

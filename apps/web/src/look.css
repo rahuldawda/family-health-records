@@ -150,9 +150,9 @@ a.look-panel__name:hover { text-decoration: underline; text-underline-offset: 3p
 @media (max-width: 74.99rem) { .look-top, .look-page { padding-inline-end: var(--space-6); } }
 /* a long name takes two lines of the title; the buttons stay beside it */
 /* a long name takes a second line before the buttons do; with large text the buttons go under it */
-@media (min-width: 60.01rem) { .look-top--home > .look-top__title { flex: 100 1 12rem; max-width: max-content; } .look-top--home > :not(.look-top__title, .look-top__note, .look-date, .look-top__space) { flex: none; } }
+@media (min-width: 64rem) { .look-top--home > .look-top__title { flex: 100 1 12rem; max-width: max-content; } .look-top--home > :not(.look-top__title, .look-top__note, .look-date, .look-top__space) { flex: none; } }
 /* the line with the name is full: what can be done stands under it */
-@media (max-width: 60rem) { .look-top--home .look-top__space { flex-basis: 100%; } .look-top--home .look-top__space + :is(.look-button--text, [data-testid='review-card']) { margin-inline-start: calc(-1 * var(--space-3)); } }
+@media (max-width: 63.99rem) { .look-top--home .look-top__space { flex-basis: 100%; } .look-top--home .look-top__space + :is(.look-button--text, [data-testid='review-card']) { margin-inline-start: calc(-1 * var(--space-3)); } }
 @media (max-width: 47.99rem) { .look-top { padding: var(--space-2) var(--space-5) 0; } .look-page { padding-inline: var(--space-5); } .look-top > .look-button--text:last-child { margin-inline-end: calc(-1 * var(--space-3)); } }
 @media (max-width: 24.36rem) { .look-top, .look-page { padding-inline: var(--space-4); } }
 /* The list is too narrow for its columns (under 1200 px with the small sidebar): the range goes under the bar. */
@@ -683,3 +683,22 @@ html:not([data-ui-mode='calm']) .report-chip.report-chip::before { content: none
 /* the framed row of a picture: a thin line on the edge of the row, so nothing of the rows beside it lies under it (audit A11) */
 html:not([data-ui-mode='calm']) :is(.review, .value-sheet) .page-highlight { outline-width: 2px; outline-offset: -2px; box-shadow: none; border-radius: var(--radius-mark); }
 html:not([data-ui-mode='calm']) :is(.look-page, .look-results) .summary-waiting[data-testid='summary-not-shown-flagged'] { margin-block: 0 var(--space-4); padding: var(--space-3) var(--space-4); border-radius: var(--radius-control); } /* as every notice (components.md section 13) */
+
+/* The sign of a line that tells something: a picture in Standard, the letter in Calm */
+html[data-ui-mode='calm'] .look-icon.info-sign, html:not([data-ui-mode='calm']) .info-sign--letter { display: none; }
+html[data-ui-mode='calm'] .info-sign--letter { margin-inline-end: 0.3em; }
+html:not([data-ui-mode='calm']) .look-icon.info-sign { color: var(--color-ink2); }
+html:not([data-ui-mode='calm']) :is(p, .chip, .review-readonly-row):has(> .info-sign) { display: flex; align-items: flex-start; gap: var(--space-3); }
+/* "This file is already saved for ..." and "The report names ...", as every notice (components.md section 13): white, no line; the words of the second button start with those of the first */
+html:not([data-ui-mode='calm']) :is(.upload-repeat, .upload-name-banner) { margin: var(--space-4) 0; padding: var(--space-3) var(--space-4); border: 0; border-radius: var(--radius-control); background: var(--color-surface-container); }
+html:not([data-ui-mode='calm']) .upload-repeat > p:last-child { margin: 0; }
+.look-check :is(.upload-repeat, .upload-name-banner) .btn { display: block; width: auto; margin: var(--space-2) 0 0; padding-inline: var(--space-4); text-align: start; }
+html:not([data-ui-mode='calm']) .upload-person input { accent-color: var(--color-accent); }
+/* "Check before saving" on a laptop: compact.css moves every button and label a little; here the button stands beside its field and the groups have one distance */
+html[data-compact] .look-check .date-set legend { margin: 0 var(--space-2) 0 0; }
+html[data-compact] .look-check :is(.upload-person-row, .upload-type) .btn { margin: 0; }
+html[data-compact] .look-check .upload-suggest :is(.date-row, .field) { margin-bottom: var(--space-2); }
+html[data-compact] .look-check .date-row .field { margin-bottom: 0; }
+/* a long name on Home breaks between its words; the date takes the room it needs for one line before the name takes more, and breaks itself before "Add a report" falls to a line of its own */
+@media (min-width: 64rem) { .look-top--home > .look-top__title { min-width: min-content; } .look-top--home .look-title { overflow-wrap: break-word; } .look-top--home > .look-date.look-date { flex: 10000 1 9rem; } }
+@media (min-width: 64rem) and (max-width: 67.99rem) { .look-top--home { column-gap: var(--space-1); } .look-top--home > .look-button--text { padding-inline: var(--space-2); } .look-top--home > .look-date.look-date { margin-inline-start: 0; } }

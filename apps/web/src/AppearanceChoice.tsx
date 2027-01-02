@@ -1,5 +1,6 @@
 // STORY-102 (web): the Colours and Mode groups of "How the app looks" (docs/design/web/appearance.md sections 2 and 3). A choice applies at once;
 // there is no Save for them. Native radios, so the arrow keys move within a group and Tab moves between the groups.
+import { InfoSign } from './look/InfoSign.tsx';
 import { useTranslation } from 'react-i18next';
 import { PALETTE_CHOICES, type ColourMode, type PaletteChoice } from '@fhr/core';
 import { chooseAppearance, useAppearance } from './appearance.ts';
@@ -23,7 +24,7 @@ export function AppearanceGroups() {
   // The live region is there before the message, so a screen reader hears it arrive.
   const failed = (group: 'palette' | 'mode') => (
     <p role="status" className="appearance-failed">
-      {a.unsaved === group ? <><span aria-hidden="true">{t('common.iconInfo')}</span> {t('appearance.saveFailed')}</> : null}
+      {a.unsaved === group ? <><InfoSign />{t('appearance.saveFailed')}</> : null}
     </p>
   );
   return (

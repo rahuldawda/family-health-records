@@ -75,3 +75,4 @@ html[data-ui-mode='calm'] :is(.trend-back, .calm-content > .btn-back) { margin-b
 .ec-calm-dock .ec-call { margin: 0; }
 @media print { .ec-calm-dock { display: none; } }
 @media (forced-colors: active) { .ec-home--calm, .ec-object--calm { border: 1px solid CanvasText; } }
+.upload-repeat--calm .info-sign--letter { font-size: 2rem; }
