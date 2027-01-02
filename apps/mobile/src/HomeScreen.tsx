@@ -65,7 +65,7 @@ export function HomeScreen({ onOpenEmergency, choice, online = true, footer, tok
         {(onCounts) => (
           <>
             {/* OD-046: what waits for a check is said above the results; when nothing waits it draws nothing */}
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: space[4] }}>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: space[2] }}>
               <LatestLine />
               <ValuesToCheckSlot look="standard" choice={choice} token={token} online={online} family={family} onAnswered={onCounts} />
             </View>

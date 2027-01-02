@@ -71,6 +71,10 @@ describe('STORY-132 STORY-028 a converted number on Home says what the paper say
     const h = draw([mmol(o)]); const [n, ...more] = note(h); expect(more).toEqual([]);
     expect(n!.text).toBe(`Report: ${'value_original' in o ? '5.0' : '5.8'} mmol/L`); expect(n!.props.style).toMatchObject({ fontSize: 13, lineHeight: 16 }); expect(n!.props.numberOfLines).toBeUndefined();
   });
+  it('STORY-132 rows with a note stand 8 above and below, so two notes do not run together; rows without one stay at 4', () => {
+    const h = draw([mmol({ value_original: '5.0', value_normalised: 90 }), fine('MCV', '86', '2026-12-12', 'fL')]);
+    expect(['GLU_FASTING', 'MCV'].map((c) => by(h, `summary-card-${c}`)!.props.style.paddingVertical)).toEqual([8, 4]);
+  });
   it('STORY-132 STORY-028 another spelling of the unit, and no conversion: no note', () => {
     for (const r of [val('HGB', '11.6', '2026-12-12', { unit_original: 'gm%', flag: null } as never), val('GLU_FASTING', '105', '2026-12-12', { flag: null })]) { const h = draw([r]); expect(note(h)).toEqual([]); expect(h).not.toContain('Report: '); }
   });

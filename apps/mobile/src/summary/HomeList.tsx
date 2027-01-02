@@ -65,7 +65,7 @@ function useReturn(): { rowRef: Ref<CardNode>; onLayout: () => void } {
 interface RowProps { row: HomeRow; name?: string; onOpen?: () => void; /** The way to the paper: for a result without a chart the row itself leads there. */ onSee?: (node: unknown) => void; rowRef?: Ref<CardNode>; onLayout?: () => void }
 
 /** One result: a press opens its page. TalkBack reads the full name, the value, the status, the range and the date as one. */
-function Frame({ row, name, onOpen, onSee, rowRef, onLayout, children, top }: RowProps & { children: ReactNode; top?: boolean }) {
+function Frame({ row, name, onOpen, onSee, rowRef, onLayout, children, top }: RowProps & { children: ReactNode; /** 8 above and below in place of 4. */ top?: boolean }) {
   const env = useTextEnv();
   const { t } = useTranslation();
   const { card } = row;
@@ -122,7 +122,7 @@ function OutRow(p: RowProps) {
   // a result with a sign ("<50") has no bar: its range stands there in words
   const bar = line ? <RangeLine {...line} width={stacked ? undefined : under ? at.under : at.bar} unverified={card.unverified} testId={`summary-rangeline-${card.code}`} /> : <Text testID={`summary-range-${card.code}`} style={{ ...sc.small, color: c.ink3, textAlign: stacked ? 'left' : 'center' }}>{rangeWords(t, card)}</Text>;
   const words = (
-    <View style={stacked ? null : { width: at.name, paddingRight: space[2] }}>
+    <View style={stacked ? null : { width: at.name, paddingRight: at.gap }}>
       <Text testID={`summary-name-${card.code}`} style={{ ...sc.body, color: c.ink }}>{name ?? row.shortName}</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space[2], marginTop: 2 }}>
         <StatusWord state={card.status} hollow={card.unverified} word="" testID={`summary-status-${card.code}`} markID={`summary-mark-${card.code}`} />
@@ -154,7 +154,7 @@ function SmallRow({ bar, under, ...p }: RowProps & { bar: ReactNode; under: stri
   const stacked = useStacked();
   const at = useColumns(grouped(card.valueText), 'small');
   const words = (
-    <View style={stacked ? null : { width: bar ? at.name : undefined, flexGrow: bar ? 0 : 1, flexShrink: bar ? 0 : 1, paddingRight: space[2] }}>
+    <View style={stacked ? null : { width: bar ? at.name : undefined, flexGrow: bar ? 0 : 1, flexShrink: bar ? 0 : 1, paddingRight: at.gap }}>
       <Text testID={`summary-name-${card.code}`} style={{ ...sc.body, color: c.ink }}>{name ?? row.shortName}</Text>
       {under.map((n) => <Note key={n}>{n}</Note>)}
     </View>
@@ -165,7 +165,8 @@ function SmallRow({ bar, under, ...p }: RowProps & { bar: ReactNode; under: stri
       <Text testID={`summary-unit-${card.code}`} style={{ ...sc.small, color: c.ink3 }}>{` ${card.unit}`}</Text>
     </Text>
   );
-  return <Frame {...p}>{stacked ? <View>{words}{value}{bar}</View> : <View style={{ flexDirection: 'row', alignItems: 'center' }}>{words}{bar ? <View style={{ width: at.bar }}>{bar}</View> : null}{value}</View>}</Frame>;
+  // notes under two names in a row would run together
+  return <Frame {...p} top={under.length > 0}>{stacked ? <View>{words}{value}{bar}</View> : <View style={{ flexDirection: 'row', alignItems: 'center' }}>{words}{bar ? <View style={{ width: at.bar }}>{bar}</View> : null}{value}</View>}</Frame>;
 }
 
 function InRangeRow(p: RowProps) {
