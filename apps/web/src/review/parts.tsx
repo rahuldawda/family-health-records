@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 import { REVIEW_CONFIG, log, openingStep, padHighlight, rowHidden, rowScrollLeft, answersAfter, settleWhen, type ReviewValue } from '@fhr/core';
 import { useWidth } from '../trends/useSize.ts';
 import { PageImage } from '../pages/PageImage.tsx';
-import { RangeLine } from '../RangeLine.tsx';
 import { SignButton } from '../SignButton.tsx';
 import { RangeStatus, StatusChip } from '../RangeStatus.tsx';
 import { type Crop, type Pictures, type WholePage } from './pictures.ts';
