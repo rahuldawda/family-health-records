@@ -21,7 +21,7 @@ describe('STORY-001 the phone\'s upload keys exist, are filled in, and use only 
   it('STORY-001 design E the HEIC text is for any phone: HEIC is named, "iPhone" is not, and the way out is a screenshot', () => { expect(get('heicPhone')).toMatch(/HEIC/); expect(get('heicPhone')).not.toMatch(/iphone/i); expect(get('heicPhone')).toMatch(/screenshot/i); });
   it('STORY-001 design E the phone\'s password text asks for a copy without a password and does not send the person to a PDF viewer', () => { expect(get('refused.encryptedPhone')).toMatch(/password/i); expect(get('refused.encryptedPhone')).not.toMatch(/PDF viewer/i); });
   it('STORY-001 design E the offline text says the file must be chosen again if the person leaves the screen', () => { expect(get('offlineSavePhone')).toMatch(/connection/i); expect(get('offlineSavePhone')).toMatch(/choose the file again/i); });
-  it('STORY-001 design B the photo row says the photos are saved and not read yet; the file row names WhatsApp', () => { expect(get('choosePhotosHint')).toMatch(/not read|does not read|cannot read/i); expect(get('chooseHintPhone')).toMatch(/WhatsApp/); });
+  it('STORY-001 design B the photo row says the photos are saved and not read yet; the file row says "PDF"', () => { expect(get('choosePhotosHint')).toMatch(/not read|does not read|cannot read/i); expect(get('chooseHintPhone')).toBe('PDF'); });
   it('STORY-001 design D the saved title is "Saved to <name>\'s reports"', () => { expect(get('savedTo').replace('{{name}}', 'Asha')).toBe("Saved to Asha's reports"); });
-  it('STORY-007 AC7 the removed pages sentence is the one of the story, on the phone too', () => { expect(get('removedPages_other').replace('{{count}}', '2')).toBe('2 pages removed (blank pages).'); });
+  it('STORY-007 AC7 the removed pages sentence is the one of the story, on the phone too', () => { expect(get('blankRemoved_other').replace('{{count}}', '2')).toBe('2 blank pages removed'); });
 });

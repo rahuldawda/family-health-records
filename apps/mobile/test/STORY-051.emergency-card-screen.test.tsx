@@ -85,7 +85,7 @@ describe('STORY-051 AC1, AC2, AC4 EC-2 the card', () => {
   it('STORY-051 AC1 the root says how the card was reached (direct from Home or from the list)', () => {
     expect(by(view({ entry: 'direct' }), 'ec-card')!.props.entry).toBe('direct'); expect(by(view({ entry: 'list' }), 'ec-card')!.props.entry).toBe('list');
   });
-  it('STORY-051 AC2 the order top to bottom: name, age, "Last updated <date>", blood group, allergies, conditions, medicines, contact, the disclaimer; the date is the card\'s, written as an India day', () => {
+  it('STORY-051 AC2 the order top to bottom: name, age, "Updated <date>", blood group, allergies, conditions, medicines, contact, the disclaimer; the date is the card\'s, written as an India day', () => {
     const html = view(); const at = (id: string) => by(html, id)!.at;
     const order = ['ec-title', 'ec-last-updated', 'ec-blood-group', 'ec-allergies', 'ec-conditions', 'ec-medicines', 'ec-contact'].map(at); expect(order).toEqual([...order].sort((a, b) => a - b));
     expect(by(html, 'ec-title')!.text).toBe('Ravi Synthetic'); expect(pageText(html)).toContain(fmt(fam.age, { age: 72 }));
@@ -117,8 +117,8 @@ describe('STORY-051 AC1, AC2, AC4 EC-2 the card', () => {
     const html = view({ canDial: false }); expect(by(html, 'ec-no-dialler')!.text).toBe(fmt(cat.noDialler!, { number: '+91 98765 43210' }));
     expect(by(view({ canDial: true }), 'ec-no-dialler')).toBeUndefined(); expect(by(html, 'ec-call'), 'a phone that cannot call has no Call button').toBeUndefined(); expect(by(view({ canDial: true }), 'ec-call')).toBeDefined();
   });
-  it('STORY-051 edge: no edit control on this screen for a viewer or a member on another person\'s card; an editor has "Edit card" (Standard only)', () => {
-    expect(by(view({ canEdit: false }), 'ec-edit')).toBeUndefined(); expect(by(view({ canEdit: true }), 'ec-edit')!.text).toBe(cat.edit); expect(by(view({ canEdit: true, look: 'calm' }), 'ec-edit')).toBeUndefined();
+  it('STORY-051 edge: no edit control on this screen for a viewer or a member on another person\'s card; an editor has "Edit", spoken "Edit card" (Standard only)', () => {
+    expect(by(view({ canEdit: false }), 'ec-edit')).toBeUndefined(); expect(by(view({ canEdit: true }), 'ec-edit')!.text).toContain(cat.editShort!); expect(by(view({ canEdit: true }), 'ec-edit')!.text).not.toContain(cat.edit!); expect(by(view({ canEdit: true }), 'ec-edit')!.props.accessibilityLabel).toBe(cat.edit); expect(by(view({ canEdit: true, look: 'calm' }), 'ec-edit')).toBeUndefined();
   });
   it('STORY-051 edge: no card yet shows "No emergency card yet" (Standard) and the Calm words with the owner\'s name; no Call button', () => {
     const s = view({ card: null }); expect(by(s, 'ec-empty')!.text).toBe(cat.empty); expect(by(s, 'ec-call')).toBeUndefined();
@@ -128,7 +128,7 @@ describe('STORY-051 AC1, AC2, AC4 EC-2 the card', () => {
 });
 
 describe('STORY-051 AC2 and edge cases: the offline states', () => {
-  it('STORY-051 AC2 offline with a saved copy: the banner (emergency.offlineBanner), the same values and "Last updated <date>", and the banner is in the reading order after the date', () => {
+  it('STORY-051 AC2 offline with a saved copy: the banner (emergency.offlineBanner), the same values and "Updated <date>", and the banner is in the reading order after the date', () => {
     const html = view({ status: 'offline_saved' }); expect(by(html, 'ec-offline-saved')!.text).toBe(cat.offlineBanner);
     expect(by(html, 'ec-offline-saved')!.at).toBeGreaterThan(by(html, 'ec-last-updated')!.at); expect(by(html, 'ec-offline-saved')!.at).toBeLessThan(by(html, 'ec-blood-group')!.at);
     expect(by(html, 'ec-last-updated')!.text).toContain('19 Dec 2026'); expect(by(html, 'ec-blood-group')!.text).toContain('O+'); expect(by(view(), 'ec-offline-saved')).toBeUndefined();

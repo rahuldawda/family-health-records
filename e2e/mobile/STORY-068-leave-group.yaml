@@ -38,7 +38,8 @@ tags:
     timeout: 20000
 - assertVisible:
     id: leave-stays
-    text: ".*Reports you added for other people stay with them.*"
+    text: ".*[0-9]+ reports? you added for (someone else|other people).*"
+- assertVisible: "What stays"
 # Cancel asks nothing
 - tapOn:
     id: leave-cancel

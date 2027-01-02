@@ -10,10 +10,10 @@ const render = (el: React.ReactElement) => renderToString(<I18nextProvider i18n=
 const props = { agreedAt: '2026-12-19T10:00:00Z', policyVersion: 'privacy-v1', onDeleteAccount: () => {} };
 
 describe('STORY-091 web consent settings', () => {
-  it('STORY-091 AC7 shows the date the user agreed (19 Dec 2026) and the policy version, not an ISO string', () => {
+  it('STORY-091 AC7 shows the date the user agreed (19 Dec 2026), not an ISO string; the version is on the policy page', () => {
     const html = render(<ConsentSettings {...props} />);
-    expect(html).toContain('19 Dec 2026');
-    expect(html).toContain('privacy-v1');
+    expect(html).toContain('You agreed to the privacy policy on 19 Dec 2026.');
+    expect(html).not.toContain('privacy-v1');
     expect(html).not.toContain('2026-12-19T');
   });
 

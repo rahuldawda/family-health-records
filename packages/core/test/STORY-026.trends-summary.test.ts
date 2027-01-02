@@ -63,15 +63,15 @@ describe('STORY-026 the English catalogue holds the contract\'s words (docs/desi
   const inTrends = has(trends);
   it.each([
     'Trends', 'Loading results...', 'Needs a connection', 'Find a test', 'Cholesterol', 'Sugar', 'Thyroid', 'Kidney', 'Tests with results',
-    '<n> values from your reports are waiting to be checked.', 'Check them', 'Waiting for <name> to check them.', '<n> values are still waiting to be checked.',
-    'Your reports are saved. There are no results to show here.', 'More tests',
-    'For <name>', 'For <name> (you)', 'Earlier', 'Later', 'Add a test', 'Open its chart', 'Point details', 'Close', 'See on report', 'Unverified', 'Source deleted',
+    '<n> values to check', 'Check them', 'Waiting for <name> to check them.', '<n> more to check',
+    'No results to show', 'More tests',
+    'For <name>', 'For <name> (you)', 'Earlier', 'Later', 'Add a test', 'Open its chart', 'Close', 'See on report', 'Unverified', 'Source deleted',
     'Source deleted. The report is gone; this value stays.', 'Different unit', 'Add',
-    '<test> uses a different unit and cannot be drawn on this chart. Open it on its own.',
+    '<test> has a different unit.',
     'No results for <test> yet', 'No results',
     'Circle: in range', 'Triangle up: High', 'Triangle down: Low', 'Diamond: No range on report', 'Hollow: Unverified', 'Broken link: Source deleted',
     'Range on report changed on <date>', 'Reported as <value> <unit>', 'Printed: <range>',
-    '<n> more values are waiting to be checked.', '<n> values for <test> are waiting to be checked.',
+    '<n> values for <test> are waiting to be checked.',
   ])('STORY-026 trends.json has "%s"', (want) => {
     // shared words may already live in another catalogue file (key rule N5: one key for a shared word)
     expect(has(everywhere)(want), `"${want}" is in no English catalogue value`).toBe(true);

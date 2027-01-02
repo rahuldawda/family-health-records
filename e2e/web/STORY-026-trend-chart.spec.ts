@@ -183,8 +183,8 @@ test('STORY-026 AC-4 two values on one day: the day is a stack, tapping it lists
   for (const p of same) {
     await expect(T(page, `trend-detail-${p.id}`)).toBeVisible();
     await expect(T(page, `trend-detail-value-${p.id}`)).toContainText(p.text);
-    await expect(T(page, `trend-detail-date-${p.id}`)).toContainText('14 Mar 2026');
   }
+  await expect(T(page, 'trend-details-title'), 'the day is said once, as the title').toHaveText('14 Mar 2026');
   // each value shows where it came from: the two reports are told apart by their lab
   await expect(T(page, `trend-detail-lab-${same[0]!.id}`)).toContainText('Sample Path Labs');
   await expect(T(page, `trend-detail-lab-${same[1]!.id}`)).toContainText('Second Lab');
@@ -362,7 +362,7 @@ test('STORY-026 AC-8 switching the person never leaves the old person on the scr
   });
   await openSheet(page);
   await T(page, `whose-row-${w.other}`).click();
-  await expect(T(page, 'whose-button')).toContainText(`Showing: ${NAMES.other}`);
+  await expect(T(page, 'whose-name')).toContainText(NAMES.other);
   // the request for the new person is held: the old person's rows must already be gone, and the loading state shows
   await expect(T(page, 'trends-loading')).toBeVisible();
   await expect(T(page, 'trends-row-TSH')).toHaveCount(0);
@@ -390,11 +390,11 @@ test('STORY-026 AC-8 the states of the tab: a person with no reports, with repor
   await expect(T(page, 'trends-empty-add')).toHaveText('Add a report');
   await openSheet(page); await pickPerson(page, w.readsOnly, NAMES.readsOnly);
   await expectTabState(page, 'empty-read');
-  await expect(T(page, 'trends-empty-read')).toHaveText('Your reports are saved. There are no results to show here.');
+  await expect(T(page, 'trends-empty-read')).toHaveText('No results to show');
   await expect(T(page, 'trends-empty-add')).toHaveCount(0);
   await openSheet(page); await pickPerson(page, w.waiting, NAMES.waiting);
   await expectTabState(page, 'waiting');
-  await expect(T(page, 'trends-waiting')).toContainText(/^3 values from your reports are waiting to be checked\./);
+  await expect(T(page, 'trends-waiting')).toContainText(/^3 values to check/);
   await expect(page.getByText('No results yet')).toHaveCount(0);
   // "Check them" exists only as a button inside the waiting panel (it is built with S5-A11); nothing for the others
   const check = T(page, 'trends-waiting-check');
@@ -416,7 +416,7 @@ test('STORY-026 AC-8 loading is a static "Loading results..." and no content sho
   release();
   await expectTabState(page, 'error');
   await expect(T(page, 'trends-error')).toHaveAttribute('role', /alert|status/);
-  await expect(T(page, 'trends-error')).toContainText('We could not load this. Try again.');
+  await expect(T(page, 'trends-error')).toContainText('This did not load.');
   await expect(T(page, 'trends-retry')).toHaveText('Try again');
   await expect(T(page, 'whose-button')).toBeVisible(); // the person button stays
   fail = false;

@@ -28,7 +28,7 @@ test('STORY-014 "<50" changed to 60: the number field holds 50 with "Less than" 
   // a sign typed with the number is refused and nothing is written
   await T(page, 'review-change-value').fill('<60');
   await T(page, 'review-change-save').click();
-  await expect(T(page, 'review-change-value-error')).toHaveText('Enter only the number. Choose the sign below.');
+  await expect(T(page, 'review-change-value-error')).toHaveText('Only the number here. Choose the sign below.');
   expect((await valueRow(db(), idOf(w, 'LT'))).status).toBe('pending');
   await T(page, 'review-change-value').fill('60');
   await T(page, 'review-change-save').click();

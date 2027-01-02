@@ -132,12 +132,7 @@ tags:
     id: report-open-note
 - assertNotVisible:
     id: report-open-offline
-- scrollUntilVisible:
-    element:
-      id: report-pages
-    direction: DOWN
-    timeout: 20000
-- assertVisible:
+- assertNotVisible:
     id: report-pages
 - scrollUntilVisible:
     element:

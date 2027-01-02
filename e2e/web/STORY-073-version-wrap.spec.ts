@@ -24,7 +24,7 @@ const linesOfHex = (line: Locator) => line.evaluate((el, part) => {
 }, hex);
 
 for (const look of ['standard', 'calm'] as const) for (const width of [360, 320]) {
-  test(`STORY-073 AC3 STORY-091 AC7 at ${width} px and 200% text (${look}): the policy version is not split inside its hex, in "Your privacy" and in the policy (web)`, async ({ page }) => {
+  test(`STORY-073 AC3 STORY-091 AC7 at ${width} px and 200% text (${look}): the policy version is not split inside its hex in the policy, and "Your privacy" gives only the date (web)`, async ({ page }) => {
     if (look === 'calm') await db().exec(chooseLookSql(w.mainUserId, 'calm'));
     await page.setViewportSize({ width, height: 740 });
     await signInAs(page, 'owner');
@@ -33,8 +33,7 @@ for (const look of ['standard', 'calm'] as const) for (const width of [360, 320]
     const go = (path: string) => page.evaluate((p) => { history.pushState(null, '', p); dispatchEvent(new PopStateEvent('popstate')); }, path);
     await go('/settings/privacy');
     const agreed = page.getByTestId('consent-agreed');
-    await expect(agreed).toContainText(CONSENT_VERSIONS.privacy_notice);
-    await expect.poll(() => linesOfHex(agreed), { message: 'Your privacy' }).toBe(1);
+    await expect(agreed).toHaveText(/^You agreed to the privacy policy on \d{1,2} \w{3} \d{4}\.$/);
     await go('/privacy');
     const stated = page.getByText(CONSENT_VERSIONS.privacy_notice);
     await expect(stated).toBeVisible();

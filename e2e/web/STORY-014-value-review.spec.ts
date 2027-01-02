@@ -35,14 +35,14 @@ test('STORY-014 AC-1 O1: VR-1 lists only the doubtful values: the sentence, the 
   for (const r of reports) await expect(T(page, `review-report-${docOf(w, r.doc)}`)).toContainText(`${r.checked} of ${r.total} checked`);
   // the accepted values are in no number: the report A line counts 1 confirmed + 4 waiting = 5, not the 2 auto_accepted rows
   expect(report('A').total).toBe(report('A').waiting + report('A').checked);
-  await expect(T(page, 'review-explain')).toBeVisible(); // 5 or more values wait
+  await expect(T(page, 'review-explain')).toHaveCount(0);
   // the seed has one value a person already confirmed (report A): its row says so (above), nothing repeats it, and VR-1 offers "Carry on checking"
   const checkedAlready = reports.reduce((n, r) => n + r.checked, 0);
   expect(checkedAlready).toBeGreaterThan(0);
   await expect(T(page, 'review-progress')).toHaveCount(0);
   await expect(T(page, 'review-start')).toHaveText('Carry on checking');
   await expect(T(page, 'review-skipped')).toHaveCount(0);
-  await expect(T(page, 'review-unreadable')).toContainText('1 row could not be read');
+  await expect(T(page, 'review-unreadable')).toContainText('1 unreadable row');
   await expect(T(page, 'disclaimer-footer')).toBeVisible();
 });
 
@@ -73,7 +73,7 @@ test('STORY-014 AC-1 the sentences: the title and the report rows come from the 
   const first = queueOrder()[0]!;
   await expect(T(page, 'review-read-name')).toBeVisible();
   const a = report('A');
-  await expect(T(page, 'review-check-progress')).toHaveText(`Value ${a.checked + 1} of ${a.total}. ${pendingOf().length} left in all.`);
+  await expect(T(page, 'review-check-progress')).toHaveText(`${a.checked + 1} of ${a.total}`);
   expect(first.key).toBe('LDL');
   await pressYes(page);
   await T(page, 'review-check-back').click();
@@ -319,7 +319,7 @@ test('STORY-014 AC-2 "No, change it" opens VR-3 with focus in the value, prefill
   await expect(T(page, 'review-change-test')).toHaveText('LDL cholesterol');
   await expect(T(page, 'review-change-value')).toBeFocused();
   await expect(T(page, 'review-change-value')).toHaveValue(rowBy('LDL').value!);
-  await expect(T(page, 'review-change-hint')).toHaveText('Type what is printed on your paper.');
+  await expect(T(page, 'review-change-hint')).toHaveCount(0); await expect(page.getByLabel('Value on the paper')).toBeFocused();
   await expect(T(page, 'review-change-value')).toHaveAttribute('inputmode', 'decimal');
   await expect(T(page, 'review-change-value')).toHaveAttribute('autocomplete', 'off');
   await T(page, 'review-change-value').fill('182');
@@ -430,7 +430,7 @@ test('STORY-014 AC-3 "Skip for now" writes nothing and moves the value to the en
   await expect.poll(async () => text(T(page, 'review-check-progress'))).not.toBe('');
   await T(page, 'review-check-back').click(); await listReady(page);
   await expect(T(page, 'review-skipped')).toContainText('1 skipped');
-  await expect(T(page, 'review-skipped')).toContainText('Still waiting');
+  await expect(T(page, 'review-skipped')).not.toContainText('Still waiting');
   expect(watcher.patches()).toHaveLength(0);
   expect(await statusOf(db(), idOf(w, 'LDL'))).toBe('pending');
   await page.reload(); await listReady(page);
@@ -607,7 +607,7 @@ test('STORY-014 AC-8 VR-4: a row whose test could not be read is typed in: the t
   await openList(page);
   await T(page, 'review-unreadable').click(); await checkReady(page);
   await expect(T(page, 'unreadable-title')).toHaveText('Unreadable row');
-  await expect(T(page, 'unreadable-line')).toHaveText('We could not read this row. You can type it in.');
+  await expect(T(page, 'unreadable-line')).toHaveText('Type it in from the paper.');
   await expect(T(page, 'review-crop')).toBeVisible();
   for (const id of ['unreadable-low', 'unreadable-high']) await expect(T(page, id), id).toHaveCount(0);
   const test2 = T(page, 'unreadable-test');
@@ -640,20 +640,19 @@ test('STORY-014 AC-3 VR-4: "Not a test result" in its More menu writes rejected 
   await expect(T(page, 'review-unreadable')).toHaveCount(0);
 });
 
-test('STORY-014 AC-1 VR-5: after the last value of a report with more reports waiting the screen says the report is done, the count and the next report; "Carry on" opens the next report, "Stop for now" returns to VR-1 which says "Carry on checking"', async ({ page }) => {
+test('STORY-014 AC-1 VR-5: after the last value of a report with more reports waiting the screen says the report is done and names the next report, with no counts; "Carry on" opens the next report, "Stop for now" returns to VR-1 which says "Carry on checking"', async ({ page }) => {
   await signInAs(page, 'owner');
   await openList(page); await start(page);
   const a = report('A');
   await answerUntilRest(page, a.waiting);
   await expect(T(page, 'review-rest-title')).toBeFocused();
   await expect(T(page, 'review-rest-title')).toContainText(': done');
-  const checked = a.checked + a.waiting; const total = pendingOf().length + a.checked;
-  await expect(T(page, 'review-rest-count')).toHaveText(`${checked} of ${total} values checked.`);
-  await expect(T(page, 'review-rest-next')).toContainText('Next:');
+  await expect(T(page, 'review-rest-count')).toHaveCount(0);
+  await expect(T(page, 'review-rest-next')).toHaveText(/^Next: [^.]+$/);
   await T(page, 'review-rest-stop').click(); await listReady(page);
   await expect(T(page, 'review-start')).toHaveText('Carry on checking');
   await start(page);
-  await expect(T(page, 'review-check-progress')).toContainText(`Value ${report('B').checked + 1} of ${report('B').total}.`);
+  await expect(T(page, 'review-check-progress')).toHaveText(`${report('B').checked + 1} of ${report('B').total}`);
 });
 async function answerUntilRest(page: import('@playwright/test').Page, count: number): Promise<void> {
   for (let i = 0; i < count; i++) {

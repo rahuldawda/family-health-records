@@ -70,9 +70,9 @@ describe('STORY-066 SI-7 create an invite', () => {
 });
 
 describe('STORY-065 AC10 the handover picker lists managed adults only', () => {
-  it('STORY-065 AC10 with managed people, the switch "This is for someone already in the app without a phone" is offered', () => {
+  it('STORY-065 AC10 with managed people, the switch "Someone already in the app" is offered', () => {
     const html = create({ people });
-    expect(text(byId(html, 'invite-for-switch'))).toContain('This is for someone already in the app without a phone');
+    expect(text(byId(html, 'invite-for-switch'))).toContain('Someone already in the app');
   });
   it('STORY-065 AC10 the picker shows the adult and never the child', () => {
     const html = create({ people, handover: true });
@@ -102,9 +102,9 @@ describe('STORY-066 SI-8 invite ready', () => {
   it('STORY-066 AC2 web: the main button is "Copy link" (the system share sheet is mobile)', () => {
     expect(text(byId(ready, 'invite-share'))).toBe('Copy link');
   });
-  it('STORY-066 AC3 it says "Expires on 26 Dec 2026" and "Works once"', () => {
-    expect(text(byId(ready, 'invite-expires'))).toBe('Expires on 26 Dec 2026');
-    expect(text(byId(ready, 'invite-once'))).toBe('Works once');
+  it('STORY-066 AC3 it says "Works once, until 26 Dec 2026", in one line', () => {
+    expect(text(byId(ready, 'invite-expires'))).toBe('Works once, until 26 Dec 2026');
+    expect(byId(ready, 'invite-once')).toBeNull();
   });
   it('STORY-066 a secondary link leads to "See open invites"', () => {
     expect(text(byId(ready, 'invite-see-open'))).toBe('See open invites');

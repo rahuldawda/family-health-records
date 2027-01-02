@@ -1,5 +1,5 @@
 // STORY-058 and STORY-062 UI on the web (web-qa): the Family list (FS-2) as each of the four roles sees it, in the browser and against real server data.
-// Own row first with "(you)"; the chip "Has a sign-in" or "No phone"; no consent chip ever (A1); "Only you are here so far"; the owner rows for the owner only;
+// Own row first with "(you)"; the chip "No phone", and none for someone with a sign-in; no consent chip ever (A1); "Only you are here so far"; the owner rows for the owner only;
 // "Add a person" for the owner and caregivers only; "Leave the family" for everyone but the owner. A control the role may not use is absent, not greyed.
 // Synthetic people only. Needs local Supabase and the stand-in.
 import { expect, test } from '@playwright/test';
@@ -10,7 +10,7 @@ let fam: Family;
 test.beforeEach(async () => { requireEnv(); fam = await seedFamily(db(), ['caregiver', 'member', 'viewer']); });
 
 const MATRIX: Record<Role, { present: string[]; absent: string[] }> = {
-  owner: { present: ['family-invite', 'family-roles', 'family-requests', 'family-add'], absent: ['family-leave'] },
+  owner: { present: ['family-invite', 'family-roles', 'family-add'], absent: ['family-leave', 'family-requests'] },
   caregiver: { present: ['family-add', 'family-leave'], absent: ['family-invite', 'family-roles', 'family-requests'] },
   member: { present: ['family-leave'], absent: ['family-invite', 'family-roles', 'family-requests', 'family-add'] },
   viewer: { present: ['family-leave'], absent: ['family-invite', 'family-roles', 'family-requests', 'family-add'] },
@@ -25,15 +25,14 @@ for (const role of ['owner', 'caregiver', 'member', 'viewer'] as const) {
       await openFamily(page);
       for (const id of MATRIX[role].present) await expect(page.getByTestId(id), `${role} sees ${id}`).toBeVisible();
       for (const id of MATRIX[role].absent) await expect(page.getByTestId(id), `${role} must not have ${id}`).toHaveCount(0);
-      if (role === 'owner') await expect(page.getByTestId('family-requests')).toHaveText(/^Leave requests\s*\d*\s*$/);
       // your own row is first, marked "(you)", with a sign-in; managed people are "No phone"; every role sees every approved person
       const rows = page.locator('[data-testid^="family-person-"]');
       await expect(rows.first()).toContainText(WHO[role].name);
       await expect(rows.first()).toContainText('(you)');
-      await expect(rows.first()).toContainText('Has a sign-in');
+      await expect(rows.first()).not.toContainText(/sign-in|No phone/);
       await expect(page.getByText('(you)')).toHaveCount(1);
       for (const other of (['owner', 'caregiver', 'member', 'viewer'] as const).filter((r) => r !== role)) {
-        await expect(personRow(page, WHO[other].name), `${role} sees ${other}`).toContainText('Has a sign-in');
+        await expect(personRow(page, WHO[other].name), `${role} sees ${other}`).not.toContainText(/sign-in|No phone/);
       }
       await expect(personRow(page, 'Zed Elder')).toContainText('No phone');
       await expect(personRow(page, 'Kiran Kid')).toContainText('No phone');

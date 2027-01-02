@@ -38,20 +38,21 @@ describe('STORY-057 AC-6 header, labels, pages', () => {
     expect(at(undated, 'report-title')).toBe('Lab report, undated');
     expect(at(undated, 'report-date')).toBe('Date of report: not found');
   });
-  it('STORY-057 AC-6 lab and doctor lines only when known', () => {
-    expect(at(screen(), 'report-lab')).toBe('Lab or hospital: Example Diagnostics Lab');
-    expect(at(screen(), 'report-doctor')).toBe('Doctor: Dr. Example Referrer');
+  it('STORY-057 AC-6 lab and doctor only when known: the names alone on the screen, with their labels for a screen reader', () => {
+    const seen = (id: string) => text(all(byId(screen(), id)!, (e) => e.attrs['aria-hidden'] === 'true')[0] ?? null); const spoken = (id: string) => text(all(byId(screen(), id)!, (e) => (e.attrs.class ?? '').includes('visually-hidden'))[0] ?? null);
+    expect(seen('report-lab')).toBe('Example Diagnostics Lab'); expect(spoken('report-lab')).toBe('Lab or hospital: Example Diagnostics Lab');
+    expect(seen('report-doctor')).toBe('Dr. Example Referrer'); expect(spoken('report-doctor')).toBe('Doctor: Dr. Example Referrer');
     expect(all(screen({ lab: null, doctor: null }), (e) => ['report-lab', 'report-doctor'].includes(e.attrs['data-testid'] ?? ''))).toHaveLength(0);
   });
   it('STORY-057 AC-6 the header texts are in the contract order', () => {
     const ids = all(screen({ labels: ['not_optimised'], handwritten: true, removedPages: 2 }), (e) => /^report-(title|person|added-by|type|date|lab|doctor|chip-not-optimised|chip-handwritten|pages|removed-pages|values-line)$/.test(e.attrs['data-testid'] ?? '')).map((e) => e.attrs['data-testid']);
-    expect(ids).toEqual(['report-title', 'report-person', 'report-lab', 'report-doctor', 'report-chip-not-optimised', 'report-chip-handwritten', 'report-pages', 'report-removed-pages', 'report-added-by', 'report-values-line']);
+    expect(ids).toEqual(['report-title', 'report-lab', 'report-doctor', 'report-person', 'report-chip-not-optimised', 'report-chip-handwritten', 'report-removed-pages', 'report-added-by', 'report-values-line']);
   });
-  it('STORY-057 AC-6 "3 pages", the removed-pages line only when above 0, the chips only when the labels say so', () => {
-    expect(at(screen(), 'report-pages')).toBe('3 pages');
+  it('STORY-057 AC-6 no count of pages beside the list of pages, the removed-pages line only when above 0, the chips only when the labels say so', () => {
+    expect(byId(screen(), 'report-pages')).toBeNull(); expect(pageText(screen())).not.toMatch(/\b3 pages\b/);
     expect(all(screen(), (e) => e.attrs['data-testid'] === 'report-removed-pages' || (e.attrs['data-testid'] ?? '').startsWith('report-chip-'))).toHaveLength(0);
     const html = screen({ removedPages: 2, labels: ['not_optimised'], handwritten: true });
-    expect(at(html, 'report-removed-pages')).toContain('2 pages were removed');
+    expect(at(html, 'report-removed-pages')).toBe('2 blank pages removed');
     expect(at(html, 'report-chip-not-optimised')).toContain('Not optimised');
     expect(at(html, 'report-chip-handwritten')).toContain('Handwritten');
   });
@@ -73,18 +74,18 @@ describe('STORY-057 AC-6 the values line (contract section 2, five cases)', () =
   it('STORY-057 AC-6 one value: no "1 values"', () => { expect(pageText(screen({ values: { read: 1, checked: 1, waiting: 0 } }))).not.toMatch(/\b1 values\b/); });
 });
 
-describe('STORY-057 AC-6 Download file (web) and what is not on this screen yet', () => {
-  it('STORY-057 AC-6 "Download file": a button, no new tab; the copy line describes it and the Activity line follows', () => {
+describe('STORY-057 AC-6 Download (web) and what is not on this screen yet', () => {
+  it('STORY-057 AC-6 "Download": a button, no new tab; the copy line describes it and the Activity line follows', () => {
     const html = screen();
     const open = byId(html, 'report-open');
-    expect(at(html, 'report-open')).toBe('Download file');
+    expect(at(html, 'report-open')).toBe('Download');
     expect(open!.tag).toBe('button');
     expect(open!.attrs.target).toBeUndefined();
     expect(open!.attrs.href).toBeUndefined();
     expect(pageText(html)).not.toMatch(/new tab|Open file/i);
-    expect(at(html, 'report-open-copy')).toBe('This saves a copy on this device. If other people use it, delete the copy when you are done.');
+    expect(at(html, 'report-open-copy')).toBe('This saves a copy on this device. If others use it, delete the copy afterwards.');
     expect(open!.attrs['aria-describedby']).toContain('report-open-copy');
-    expect(at(html, 'report-open-note')).toBe('Activity will show that you opened this report.');
+    expect(at(html, 'report-open-note')).toBe('Your family sees in Activity that you opened it.');
     expect(html.indexOf('data-testid="report-open"')).toBeLessThan(html.indexOf('data-testid="report-open-copy"'));
     expect(html.indexOf('data-testid="report-open-copy"')).toBeLessThan(html.indexOf('data-testid="report-open-note"'));
     expect(all(html, (e) => e.attrs['data-testid'] === 'report-open-started')).toHaveLength(0);
@@ -99,7 +100,7 @@ describe('STORY-057 AC-6 Download file (web) and what is not on this screen yet'
     expect(html.indexOf('data-testid="report-open-started"')).toBeGreaterThan(html.indexOf('data-testid="report-open"'));
     expect(html.indexOf('data-testid="report-open-started"')).toBeLessThan(html.indexOf('data-testid="report-open-copy"'));
   });
-  it('STORY-057 AC-6 offline: Download file is aria-disabled and described by "Needs a connection"', () => {
+  it('STORY-057 AC-6 offline: Download is aria-disabled and described by "Needs a connection"', () => {
     const html = screen({}, { online: false });
     expect(byId(html, 'report-open')!.attrs['aria-disabled']).toBe('true');
     expect(byId(html, 'report-open')!.attrs['aria-describedby']).toContain('report-open-offline');
@@ -111,12 +112,12 @@ describe('STORY-057 AC-6 Download file (web) and what is not on this screen yet'
     expect(at(screen({}, { status: 'openLimit' }), 'report-open-limit')).toBe('You have opened many files in the last hour. Try again later.');
     expect(byId(screen({}, { status: 'openError' }), 'report-open')!.attrs['aria-disabled']).not.toBe('true');
   });
-  it('STORY-057 AC-6 in Trash while open: the sentence with the days, and no Download file', () => {
+  it('STORY-057 AC-6 in Trash while open: the sentence with the days, and no Download', () => {
     const html = screen({ inTrash: { daysLeft: 22 } });
     expect(at(html, 'report-in-trash')).toContain('In Trash. Deleted permanently in 22 days.');
     expect(all(html, (e) => e.attrs['data-testid'] === 'report-open')).toHaveLength(0);
   });
-  it('STORY-057 AC-6 no control that opens something not built yet: only Back and Download file; no img, no canvas', () => {
+  it('STORY-057 AC-6 no control that opens something not built yet: only Back and Download; no img, no canvas', () => {
     const html = screen({ values: { read: 3, checked: 0, waiting: 3 } });
     const controls = all(html, (e) => ['a', 'button', 'input', 'select'].includes(e.tag) && !(e.attrs['data-testid'] ?? '').startsWith('nav-')).map((e) => e.attrs['data-testid']);
     expect([...controls].sort()).toEqual(['report-back', 'report-open']);

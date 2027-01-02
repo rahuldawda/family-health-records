@@ -35,10 +35,10 @@ tags:
     id: signin-google
 - assertVisible:
     id: signin-google
-- assertNotVisible: ".*([Ee]rror|did not work).*"
+- assertNotVisible: ".*([Ee]rror|did not work|[Cc]ould not).*"
 - scroll
 - scroll
-- assertNotVisible: ".*([Ee]rror|did not work).*"
+- assertNotVisible: ".*([Ee]rror|did not work|[Cc]ould not).*"
 - assertNotVisible:
     id: home-title
 # STORY-086 AC1: a stranger (no invite, no account) sees the invite-only screen

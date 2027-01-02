@@ -191,7 +191,7 @@ describe('STORY-011 AC-5 AC-6 AC-7 Calm shows fewer things, with the same ids', 
     expect(saveDisabled(found)).toBe(false);
     expect(attr(tag(found, 'upload-save'), 'class')).toContain('upload-save--calm');
   });
-  it('STORY-011 AC-6 Calm with no date found: "Date of report: not found" and a "Choose date" button, no Suggested word', () => {
+  it('STORY-011 AC-6 Calm with no date found: "No report date found" and a "Choose date" button, no Suggested word', () => {
     const e = view({ look: 'calm', s: { ...NOTHING, type: 'lab_report' } });
     expect(text(e, 'upload-date-line')).toBe(word('upload.date.notFound'));
     expect(tag(e, 'upload-date-choose')).not.toBeNull(); ABSENT(e, ['upload-date-suggested', 'upload-date-change']);

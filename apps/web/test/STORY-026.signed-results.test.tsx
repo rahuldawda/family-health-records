@@ -57,14 +57,14 @@ describe('STORY-026 signed results on the chart page', () => {
     const series = buildSeries([num('a', '190', '2020-01-10'), sig('b', '<50', '2026-01-10'), num('h', '55', '2026-01-10', hdl)]);
     expect(at(chart(series), 'trend-newest-1-LDL_C')).toContain('LDL cholesterol. Newest result: <50 mg/dL');
   });
-  it('STORY-026 signed results that are not the newest are counted, with the button named as it is written (Calm too)', () => {
+  it('STORY-026 signed results that are not the newest are counted (Calm too); the button that shows them stands below and is not named again', () => {
     const rows = [sig('a', '<50', '2019-01-10'), num('c', '90', '2026-01-10')];
-    expect(at(chart(buildSeries(rows)), 'trend-notdrawn-1')).toContain('1 result is not on the chart. To see it, press "Show as list".');
-    expect(at(chart(buildSeries([...rows, sig('b', '<60', '2020-01-10')]), { scale: 'calm' }), 'trend-notdrawn-1')).toContain('2 results are not on the chart. To see them, press "Show as a list".');
+    expect(at(chart(buildSeries(rows)), 'trend-notdrawn-1')).toBe('1 result is not on the chart.');
+    expect(at(chart(buildSeries([...rows, sig('b', '<60', '2020-01-10')]), { scale: 'calm' }), 'trend-notdrawn-1')).toBe('2 results are not on the chart.');
   });
   it('STORY-026 the newest and others: the second line counts the others only', () => {
     const html = chart(buildSeries([sig('a', '<50', '2019-01-10'), num('c', '90', '2020-01-10'), sig('b', '<60', '2026-01-10')]));
-    expect(at(html, 'trend-notdrawn-1')).toContain('1 other result is not on the chart. To see it, press "Show as list".');
+    expect(at(html, 'trend-notdrawn-1')).toBe('1 other result is not on the chart.');
     expect(idsOf(html)).toContain('trend-newest-1-LDL_C');
   });
   it('STORY-026 nothing can be drawn: the sentence and the table at once, no chart, axis, legend, key or toggle', () => {

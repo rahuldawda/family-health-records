@@ -73,10 +73,10 @@ describe('STORY-001 AC1 UP-1 the sheet: a file or photos, nothing else', () => {
 describe('STORY-001 UP-2 who is this for (after the pick)', () => {
   const people = [{ id: 'p-asha', name: 'Asha Synthetic', isYou: true }, { id: 'p-ravi', name: 'Ravi Synthetic' }, { id: 'p-kid', name: 'Kavi Synthetic', waiting: true }];
   const draw = (o: Record<string, unknown> = {}) => render(<UploadPersonScreen people={people} onlyId={null} chosen={null} look="standard" onChoose={noop} onContinue={noop} onCancel={noop} {...o} />);
-  it('STORY-001 UP-2 each person is a 72 row with the radio role; the own person first with "(you)"; Continue is disabled with its reason until one is chosen', () => {
+  it('STORY-001 UP-2 each person is a 72 row with the radio role; the own person first with "(you)"; Continue can be pressed, and nothing is asked before that', () => {
     const html = draw(); for (const p of people) { const r = by(html, `upload-person-${p.id}`)!; expect(r.props.accessibilityRole).toBe('radio'); expect(Number(r.props.style.minHeight)).toBeGreaterThanOrEqual(72); }
     expect(by(html, 'upload-person-p-asha')!.text).toContain(fam.you); expect(by(html, 'upload-person-p-asha')!.at).toBeLessThan(by(html, 'upload-person-p-ravi')!.at);
-    expect((by(html, 'upload-continue')!.props.accessibilityState as { disabled?: boolean }).disabled).toBe(true); expect(pageText(html)).toContain(cat.chooseFirst); expect(draw({ chosen: 'p-ravi' })).not.toContain(cat.chooseFirst);
+    expect((by(html, 'upload-continue')!.props.accessibilityState as { disabled?: boolean } | undefined)?.disabled).toBeFalsy(); expect(pageText(html)).not.toContain(cat.chooseFirst); expect(draw({ chosen: 'p-ravi' })).not.toContain(cat.chooseFirst);
   });
   it('STORY-001 UP-2 the chosen row is checked and Continue is live', () => {
     const html = draw({ chosen: 'p-ravi' }); expect((by(html, 'upload-person-p-ravi')!.props.accessibilityState as { checked?: boolean }).checked).toBe(true); expect((by(html, 'upload-continue')!.props.accessibilityState as { disabled?: boolean } | undefined)?.disabled).toBeFalsy();
@@ -149,7 +149,7 @@ describe('STORY-001 UP-9 saved, and the refusals', () => {
   const R = (o: Record<string, unknown> = {}) => ({ kind: 'made_smaller', beforeBytes: 4_200_000, afterBytes: 1_100_000, keptPages: 3, removedPages: 2, hasText: true, ...o });
   const saved = (r: Record<string, unknown> = {}) => render(<UploadSaved result={R(r) as never} personName="Asha Synthetic" onDone={noop} />);
   it('STORY-001 UP-9 the title "Saved to Asha Synthetic\'s reports", the removed line, Done; no count of values, ever', () => {
-    const h = saved(); expect(by(h, 'upload-saved')!.text).toBe(fmt(cat.savedTo!, { name: 'Asha Synthetic' })); expect(by(h, 'upload-saved-to')).toBeUndefined(); expect(by(h, 'upload-removed-pages')!.text).toBe(fmt(cat.removedPages_other!, { count: 2 })); expect(by(h, 'upload-done')).toBeDefined(); expect(h).not.toMatch(/values (were|added)|added to the charts|Check them/);
+    const h = saved(); expect(by(h, 'upload-saved')!.text).toBe(fmt(cat.savedTo!, { name: 'Asha Synthetic' })); expect(by(h, 'upload-saved-to')).toBeUndefined(); expect(by(h, 'upload-removed-pages')!.text).toBe(fmt(cat.blankRemoved_other!, { count: 2 })); expect(by(h, 'upload-done')).toBeDefined(); expect(h).not.toMatch(/values (were|added)|added to the charts|Check them/);
   });
   it('STORY-006 AC10 the chip "Not optimised" only when it was not made smaller; a photo or a scan says the app has not read it', () => {
     expect(by(saved({ kind: 'not_optimised', removedPages: 0 }), 'upload-chip-not-optimised')!.text).toContain(cat.notOptimisedChip); expect(by(saved(), 'upload-chip-not-optimised')).toBeUndefined();

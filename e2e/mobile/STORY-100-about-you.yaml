@@ -27,18 +27,16 @@ tags:
 - assertVisible:
     id: about-name
     text: "Sita Sister"
-# AC2: Continue is disabled and the reason line says why (the form may be longer than the 320x640 screen: scroll to each id first)
-- scrollUntilVisible:
-    element:
-      id: about-reason
-    direction: DOWN
-    timeout: 20000
+# AC2: nothing is asked before the press; then the line above the button says what is missing, and the person stays here
+- assertNotVisible:
+    id: about-reason
+- tapOn:
+    id: about-continue
 - assertVisible:
     id: about-reason
     text: "Add your date of birth"
-- assertVisible:
-    id: about-continue
-    enabled: false
+- assertNotVisible:
+    id: home-title
 # AC2: a cleared name gives the other reason
 - scrollUntilVisible:
     element:
@@ -49,11 +47,8 @@ tags:
     id: about-name
 - eraseText
 - hideKeyboard
-- scrollUntilVisible:
-    element:
-      id: about-reason
-    direction: DOWN
-    timeout: 20000
+- tapOn:
+    id: about-continue
 - assertVisible:
     id: about-reason
     text: "Name is needed"
@@ -132,7 +127,7 @@ tags:
     timeout: 20000
 - assertVisible:
     id: about-error
-    text: "Date of birth cannot be in the future"
+    text: "Use a date in the past"
 # 31 February: the designer's wording is not fixed, so only "some message, never a raw word"
 - tapOn:
     id: about-dob

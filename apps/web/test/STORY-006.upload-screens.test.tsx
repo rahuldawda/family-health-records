@@ -48,7 +48,7 @@ describe('STORY-006 AC5 the card says how big it was and how big it is', () => {
   it('STORY-006 AC5 when both sizes round to the same text, two decimals tell them apart', () => {
     expect(text(review({}, { beforeBytes: 1_049_000, afterBytes: 1_041_000 }), 'upload-made-smaller')).toBe(fmt(cat.madeSmaller!, { before: fmt(cat.sizeMb!, { n: '1.05' }), after: fmt(cat.sizeMb!, { n: '1.04' }) }));
   });
-  it('STORY-006 AC10 not made smaller: the neutral line "It will be saved, but we could not make this file smaller." and no sizes line', () => {
+  it('STORY-006 AC10 not made smaller: the neutral line "We could not make this file smaller." and no sizes line', () => {
     const html = review({}, { kind: 'not_optimised', removedPages: 0 }); expect(text(html, 'upload-not-optimised')).toBe(cat.notOptimised); expect(tag(html, 'upload-made-smaller')).toBeNull(); expect(tag(html, 'upload-photos-as-is')).toBeNull();
     expect(html).not.toMatch(/role="alert"/);
   });
@@ -81,7 +81,7 @@ describe('STORY-006 UP-7 Save, offline and failure', () => {
   it('STORY-006 while saving a second tap does nothing: aria-disabled and busy, and no half-saved text', () => {
     const b = tag(review({ saving: true }), 'upload-save')!; expect(b).toMatch(/aria-disabled="true"/); expect(b).toMatch(/aria-busy="true"/);
   });
-  it('STORY-006 a failed save says "We could not save this. Nothing was added. Try again." and Save is live again; the typed choices (the person) stay', () => {
+  it('STORY-006 a failed save says "Not saved. Try again." and Save is live again; the typed choices (the person) stay', () => {
     const html = review({ failed: true }); expect(text(html, 'upload-save-failed')).toBe(cat.saveFailed); expect(tag(html, 'upload-save')).not.toMatch(/aria-disabled="true"/); expect(html).toContain('Asha Synthetic'); expect(review()).not.toContain('upload-save-failed');
   });
   it('STORY-006 every control has a name and the text buttons are at least 48 high, Calm 64', () => {
@@ -97,7 +97,7 @@ describe('STORY-006 UP-7 Save, offline and failure', () => {
 describe('STORY-006 UP-9 Saved', () => {
   const saved = (r: Record<string, unknown> = {}) => render(<UploadSaved result={R(r) as never} onDone={noop} />);
   it('STORY-006 an h1 "Saved", the removed line again when pages were removed, the button Done, no chip', () => {
-    const html = saved(); expect(tag(html, 'upload-saved')).toMatch(/^<h1\b/); expect(text(html, 'upload-removed-pages')).toBe(fmt(cat.removedPages_other!, { count: 2 })); expect(tag(html, 'upload-done')).not.toBeNull(); expect(tag(html, 'upload-chip-not-optimised')).toBeNull();
+    const html = saved(); expect(tag(html, 'upload-saved')).toMatch(/^<h1\b/); expect(text(html, 'upload-removed-pages')).toBe(fmt(cat.blankRemoved_other!, { count: 2 })); expect(tag(html, 'upload-done')).not.toBeNull(); expect(tag(html, 'upload-chip-not-optimised')).toBeNull();
   });
   it('STORY-006 AC10 a document that was not made smaller carries the chip "Not optimised": a word with an icon, neutral, not an error', () => {
     const html = saved({ kind: 'not_optimised', removedPages: 0 }); expect(text(html, 'upload-chip-not-optimised')).toBe(cat.notOptimisedChip); expect(html).not.toMatch(/role="alert"/);

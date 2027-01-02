@@ -38,7 +38,7 @@ describe('STORY-057 AC-6 header, labels, values line (Android)', () => {
   });
   it('STORY-057 AC-6 the header texts are in the contract order', () => {
     const ids = all(screen({ labels: ['not_optimised'], handwritten: true, removedPages: 2 }), (e) => /^report-(title|person|added-by|type|date|lab|doctor|chip-not-optimised|chip-handwritten|pages|removed-pages|values-line)$/.test(e.attrs['data-testid'] ?? '')).map((e) => e.attrs['data-testid']);
-    expect(ids).toEqual(['report-title', 'report-person', 'report-lab', 'report-doctor', 'report-chip-not-optimised', 'report-chip-handwritten', 'report-added-by', 'report-pages', 'report-removed-pages', 'report-values-line']);
+    expect(ids).toEqual(['report-title', 'report-lab', 'report-doctor', 'report-person', 'report-chip-not-optimised', 'report-chip-handwritten', 'report-added-by', 'report-removed-pages', 'report-values-line']);
   });
   it('STORY-057 AC-6 a report with no date says its values cannot show in Trends, and never that they are on the charts', () => {
     for (const values of [{ read: 4, checked: 4, waiting: 0 }, { read: 5, checked: 3, waiting: 2 }, { read: 5, checked: 0, waiting: 5 }]) {
@@ -62,7 +62,7 @@ describe('STORY-057 AC-6 Android has no Open file until S5-B10, and nothing else
     for (const o of [{}, { online: false }, { status: 'openError' }, { status: 'openLimit' }, { status: 'opening' }, { status: 'openStarted' }] as Array<Partial<Props>>) {
       expect(all(screen({}, o), (e) => gone.includes(e.attrs['data-testid'] ?? '')), JSON.stringify(o)).toHaveLength(0);
     }
-    expect(pageText(screen())).not.toMatch(/Open file|Download file|Opening a report is saved|Activity will show|saves a copy/);
+    expect(pageText(screen())).not.toMatch(/Open file|Download|Opening a report is saved|sees in Activity|saves a copy/);
   });
   it('STORY-057 AC-6 the only control on the screen is Back; no thumbnails, value list, edit, "See on report", "Check values"', () => {
     const html = screen({ values: { read: 3, checked: 0, waiting: 3 } });

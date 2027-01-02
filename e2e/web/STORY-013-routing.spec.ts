@@ -60,10 +60,10 @@ test('STORY-013 AC-8 "Check them" on the card opens Values to check for the Home
   expect(await listReady(page)).toBe('list');
   await expect(T(page, 'review-title')).toHaveText(sizeWords(routed.waiting));
   await expect(T(page, `review-report-${routed.docId}`)).toContainText('0 of 2 checked');
-  await expect(T(page, 'review-explain')).toHaveCount(0); // fewer than 5 wait
+  await expect(T(page, 'review-explain')).toHaveCount(0);
   await expect(T(page, 'review-start')).toHaveText('Start checking');
   await T(page, 'review-start').click();
-  await expect(T(page, 'review-check-progress')).toHaveText('Value 1 of 2.');
+  await expect(T(page, 'review-check-progress')).toHaveText('1 of 2');
 });
 
 test('STORY-013 AC-8 answering the 2 doubtful values empties the card: after "Yes" on both and leaving, Home shows no card, and the 10 accepted values are untouched', async ({ page }) => {

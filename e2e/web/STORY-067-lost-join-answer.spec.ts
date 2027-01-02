@@ -47,7 +47,7 @@ for (const [name, lose] of Object.entries(committedThen)) {
 
 test('STORY-067 the request never reaches the server: today\'s message, nobody joined and no session is kept', async ({ page }) => {
   const sent = await joinUpToTheEnd(page, async (route) => { await route.fulfill({ status: 503, headers: CORS, body: '' }); });
-  await expect(page.getByText('Sign-in did not work. Try again.')).toBeVisible();
+  await expect(page.getByText('Could not sign you in. Try again.')).toBeVisible();
   expect(sent()).toBe(1);
   expect(await members()).toEqual([['0']]);
   expect(await page.evaluate(() => Object.values(localStorage).join(' '))).not.toMatch(/eyJ/);

@@ -33,8 +33,8 @@ test.describe('STORY-068 leave the family (web)', () => {
     const goes = page.getByTestId('leave-goes');
     await expect(goes).toContainText('2 reports');
     await expect(goes).toContainText(/your page/i);
-    await expect(page.getByTestId('leave-stays')).toContainText('Reports you added for other people stay with them.');
-    await expect(page.getByTestId('leave-stays')).toContainText('1 report');
+    await expect(page.getByRole('heading', { name: 'What stays', exact: true })).toBeVisible();
+    await expect(page.getByTestId('leave-stays')).toContainText('1 report you added for someone else.');
     // nothing is asked until the button is pressed, and Cancel changes nothing
     expect(await leavers()).toEqual([]);
     await page.getByTestId('leave-cancel').click();
@@ -54,6 +54,7 @@ test.describe('STORY-068 leave the family (web)', () => {
     await expect(member.getByTestId('leave-pending')).toBeVisible();
     await signInAs(page, 'owner');
     await openFamily(page);
+    await expect(page.getByTestId('family-requests')).toHaveText(/^Leave requests\s*1\s*$/);
     await page.getByTestId('family-requests').click();
     const [[id]] = (await db().rows(`select id from public.leave_requests`)) as [[string]];
     const row = page.getByTestId(`leave-request-${id}`);

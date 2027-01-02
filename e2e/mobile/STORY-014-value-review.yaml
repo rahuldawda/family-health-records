@@ -382,13 +382,8 @@ tags:
       ID: review-change-test
 - assertVisible:
     id: review-change-test
-- runFlow:
-    file: subflows/find-above-keyboard.yaml
-    env:
-      ID: review-change-hint
-- assertVisible:
+- assertNotVisible:
     id: review-change-hint
-    text: "Type what is printed on your paper."
 - assertNotVisible:
     id: review-change-low
 - assertNotVisible:
@@ -488,7 +483,7 @@ tags:
     timeout: 20000
 - assertVisible:
     id: unreadable-line
-    text: "We could not read this row. You can type it in."
+    text: "Type it in from the paper."
 - assertNotVisible:
     id: unreadable-low
 - assertNotVisible:

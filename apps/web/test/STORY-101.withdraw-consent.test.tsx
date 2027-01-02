@@ -33,7 +33,7 @@ describe('STORY-101 AC9 the minimal person page (web)', () => {
     expect(t).toContain('76');
     expect(t).toMatch(/parent/i);
     expect(text(byId(html, 'person-chip'))).toBe('No phone');
-    expect(text(byId(person({ person: { ...NANI, hasLogin: true }, canWithdraw: false }), 'person-chip'))).toBe('Has a sign-in');
+    expect(byId(person({ person: { ...NANI, hasLogin: true }, canWithdraw: false }), 'person-chip')).toBeNull();
   });
 
   it('STORY-101 FS-5 builds only what slice 4 needs: no Reports, Emergency card, Visit summary, Medicines, Show Doctor, Edit details or Invite', () => {

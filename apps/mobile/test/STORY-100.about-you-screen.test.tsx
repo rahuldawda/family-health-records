@@ -47,16 +47,16 @@ describe('STORY-100 AC1 FS-1 shows the name, an empty date, and nothing else', (
 });
 
 describe('STORY-100 AC2 Continue waits for both fields, with the reason', () => {
-  it('STORY-100 AC2 an empty date: disabled, "Add your date of birth"', () => {
+  it('STORY-100 AC2 an empty date: Continue can be pressed, and nothing is asked before that', () => {
     const html = render(<AboutYouScreen {...base} />);
-    expect(isDisabled(byId(html, 'about-continue'))).toBe(true);
-    expect(text(byId(html, 'about-reason'))).toBe('Add your date of birth');
+    expect(isDisabled(byId(html, 'about-continue'))).toBe(false);
+    expect(byId(html, 'about-reason')).toBeNull();
     expect(text(byId(html, 'about-continue'))).toBe('Continue');
   });
-  it('STORY-100 AC2 a cleared name with a date: "Name is needed"', () => {
+  it('STORY-100 AC2 a cleared name with a date: the same', () => {
     const html = render(<AboutYouScreen {...base} initialName="" initialDate={filled} />);
-    expect(isDisabled(byId(html, 'about-continue'))).toBe(true);
-    expect(text(byId(html, 'about-reason'))).toBe('Name is needed');
+    expect(isDisabled(byId(html, 'about-continue'))).toBe(false);
+    expect(byId(html, 'about-reason')).toBeNull();
   });
   it('STORY-100 AC2 both filled: enabled, no reason', () => {
     const html = render(<AboutYouScreen {...base} initialDate={filled} />);
@@ -79,7 +79,7 @@ describe('STORY-100 AC3 typed-date errors use the same words as the web', () => 
   it('STORY-100 AC3 day', () => expect(msg({ day: '32' })).toBe('Enter a day from 1 to 31'));
   it('STORY-100 AC3 month', () => expect(msg({ month: '13' })).toBe('Enter a month from 1 to 12'));
   it('STORY-100 AC3 year', () => expect(msg({ year: '80' })).toBe('Enter a year'));
-  it('STORY-100 AC3 the future', () => expect(msg({ year: '2027' })).toBe('Date of birth cannot be in the future'));
+  it('STORY-100 AC3 the future', () => expect(msg({ year: '2027' })).toBe('Use a date in the past'));
   it('STORY-100 AC3 31 February is refused with some message', () => expect(msg({ day: '31', month: '2' }).length).toBeGreaterThan(0));
   it('STORY-100 AC3 a valid date shows no error, and errors stay hidden until the person has tried', () => {
     expect(byId(render(<AboutYouScreen {...base} initialDate={filled} showErrors />), 'about-error')).toBeNull();
@@ -125,8 +125,8 @@ describe('STORY-100 AC14 accessibility', () => {
     expect(byId(html, 'about-dob')?.attrs['aria-label']).toBe('Date of birth');
     expect(pageText(html)).toContain('For example 12 3 1954');
   });
-  it('STORY-100 AC14 reading order: title, name, date, reason, button', () => {
-    expect(idsOf(html).filter((i) => i.startsWith('about-'))).toEqual(['about-you-title', 'about-name', 'about-dob', 'about-reason', 'about-continue']);
+  it('STORY-100 AC14 reading order: title, name, date, button', () => {
+    expect(idsOf(html).filter((i) => i.startsWith('about-'))).toEqual(['about-you-title', 'about-name', 'about-dob', 'about-continue']);
   });
 });
 

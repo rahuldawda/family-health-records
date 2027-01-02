@@ -1,4 +1,4 @@
-# STORY-102 AC5, AC6: from wherever the app is, open "How the app looks", choose MODE (system, light, dark) and read the state (EXPECT). No launch. UNRUN.
+# STORY-102 AC5, AC6: from wherever the app is, open "Appearance", choose MODE (system, light, dark) and read the state (EXPECT). No launch. UNRUN.
 appId: dev.fhr.app
 ---
 # Back until Home. Home is drawn afresh at the top, so its title shows; Back is never pressed once it does.

@@ -143,7 +143,7 @@ test('STORY-027 AC-6 a test in another unit is refused: "Different unit" on its 
   await expect(T(page, 'trend-add-reason-HDL_C')).toHaveCount(0);
   await T(page, 'trend-add-row-HBA1C').click({ force: true });
   await expect(T(page, 'trend-unit-refused')).toBeVisible();
-  expect(await textOf(T(page, 'trend-unit-refused'))).toMatch(/uses a different unit and cannot be drawn on this chart\. Open it on its own\.$/);
+  expect(await textOf(T(page, 'trend-unit-refused'))).toMatch(/ has a different unit\.$/);
   await expect(T(page, 'trend-open-own')).toHaveText('Open its chart');
   await expect(T(page, 'trend-add-row-HBA1C')).not.toHaveAttribute('aria-pressed', 'true');
   expect(await pointIds(page), 'the chart is unchanged').toEqual(before);

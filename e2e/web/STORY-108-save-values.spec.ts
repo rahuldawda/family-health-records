@@ -136,7 +136,7 @@ test('STORY-108 AC-10 AC-11 web: a values write that fails says nothing was adde
   await page.route('**/rest/v1/lab_values*', async (route) => { if (route.request().method() === 'POST' && fail) { fail = false; await route.fulfill({ status: 500, contentType: 'application/json', body: '{}' }); } else await route.continue(); });
   await pick(page, report());
   await T(page, 'upload-save').click();
-  await expect(T(page, 'upload-save-failed')).toContainText('We could not save this. Nothing was added. Try again.');
+  await expect(T(page, 'upload-save-failed')).toContainText('Not saved. Try again.');
   expect(await stored()).toEqual([]);
   expect((await documents()).filter((d) => d.status === 'ready')).toEqual([]);
   await save(page);
@@ -153,7 +153,7 @@ test('STORY-108 AC-11 web: the answer of complete is lost: Save again adds no se
   await page.route('**/functions/v1/complete-upload', async (route) => { if (route.request().method() === 'POST' && lose > 0) { lose -= 1; await route.fetch(); await route.abort(); } else await route.continue(); });
   await pick(page, report());
   await T(page, 'upload-save').click();
-  await expect(T(page, 'upload-save-unsure')).toContainText('This report may not be saved yet. Stay on this screen, check your internet, then press Save report again.');
+  await expect(T(page, 'upload-save-unsure')).toContainText('This may not be saved. Check your internet, then press Save report again.');
   await expect(T(page, 'upload-save-failed')).toHaveCount(0);
   const before = (await stored()).length;
   await save(page);

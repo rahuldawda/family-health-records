@@ -126,7 +126,7 @@ describe('STORY-011 AC-5 AC-6 AC-7 Calm shows fewer things, with the same ids an
     gone(found, ['upload-type-chip', 'upload-type-change', 'upload-lab', 'upload-doctor', 'upload-date', 'upload-type-question', 'upload-name-banner']);
     expect(Number(by(found, 'upload-save')!.props.style.minHeight)).toBe(size.targetCalm);
   });
-  it('STORY-011 AC-6 Calm with no date: "Date of report: not found" and "Choose date"', () => {
+  it('STORY-011 AC-6 Calm with no date: "No report date found" and "Choose date"', () => {
     const e = view({ look: 'calm', s: { ...NOTHING, type: 'lab_report' } });
     expect(by(e, 'upload-date-line')!.text).toBe(word('upload.date.notFound')); expect(by(e, 'upload-date-choose')).toBeDefined(); gone(e, ['upload-date-suggested', 'upload-date-change']);
   });

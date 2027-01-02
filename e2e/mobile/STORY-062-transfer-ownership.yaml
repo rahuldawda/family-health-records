@@ -15,7 +15,7 @@ tags:
     env:
       WHO: owner
 - runFlow: subflows/open-family.yaml
-# the owner's rows (FS-2): Invite someone, People and roles, Leave requests, Add a person; no Leave
+# the owner's rows (FS-2): Invite someone, People and roles, Add a person; no Leave, and no Leave requests while nobody asks
 - scrollUntilVisible:
     element:
       id: family-invite
@@ -30,12 +30,7 @@ tags:
     timeout: 20000
 - assertVisible:
     id: family-roles
-- scrollUntilVisible:
-    element:
-      id: family-requests
-    direction: DOWN
-    timeout: 20000
-- assertVisible:
+- assertNotVisible:
     id: family-requests
 - scrollUntilVisible:
     element:
@@ -48,6 +43,8 @@ tags:
 - scroll
 - assertNotVisible:
     id: family-leave
+- assertNotVisible:
+    id: family-requests
 # FS-7: the owner's own row has no control; the other members are listed
 - scrollUntilVisible:
     element:
@@ -73,14 +70,15 @@ tags:
     timeout: 20000
 - tapOn:
     id: roles-transfer
-# FS-10: nothing chosen yet, so the button is disabled and says why
+# FS-10: nothing chosen yet, so a press asks for a person and opens no dialog
 - extendedWaitUntil:
     visible:
       id: transfer-cta
     timeout: 20000
-- assertVisible:
+- assertNotVisible:
+    id: transfer-reason
+- tapOn:
     id: transfer-cta
-    enabled: false
 - assertVisible:
     id: transfer-reason
     text: "Choose a person first"
@@ -181,15 +179,12 @@ tags:
     timeout: 20000
 - assertVisible:
     id: family-roles
-- scrollUntilVisible:
-    element:
-      id: family-requests
-    direction: DOWN
-    timeout: 20000
-- assertVisible:
+- assertNotVisible:
     id: family-requests
 - scroll
 - scroll
 - scroll
 - assertNotVisible:
     id: family-leave
+- assertNotVisible:
+    id: family-requests

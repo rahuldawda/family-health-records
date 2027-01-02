@@ -69,9 +69,9 @@ test.describe('STORY-088 the delete row and the two steps (AC1)', () => {
       const order = await page.locator('[data-testid="delete-download-first"], [data-testid="delete-keep"], [data-testid="delete-start"]').evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')));
       expect(order, 'the safe choices come first in the page').toEqual(['delete-download-first', 'delete-keep', 'delete-start']);
       const text = await page.locator('main').innerText();
-      for (const s of ['Delete your account', 'Reports you added for other people stay with them.', 'Your own reports are removed.', 'within 23 days', 'within 30 days', 'You can change your mind for 7 days.',
+      for (const s of ['Delete your account', 'Reports you added for other people stay with them.', 'within 23 days', 'within 30 days', 'You can change your mind for 7 days.',
         'Consent you recorded for someone else stays with that person, without your name.']) expect(text).toContain(s);
-      expect(text).not.toMatch(/papers/i);
+      expect(text).not.toMatch(/papers/i); expect(text).not.toContain('Your own reports are removed.');
       // Keep my account goes back and nothing was requested
       await page.getByTestId('delete-keep').click();
       await expect(page.getByTestId('consent-agreed')).toBeVisible();

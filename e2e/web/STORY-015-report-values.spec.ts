@@ -31,13 +31,13 @@ for (const calm of [false, true]) {
       await signInAs(page, 'owner');
       const asked = signs(page);
       await page.goto(`/reports/${doc}`);
-      await expect(T(page, 'report-values-title')).toHaveText('Values in this report');
+      await expect(T(page, 'report-values-title')).toHaveText('Values');
       expect(asked, 'reading the report opens no file').toEqual([]);
       const see = T(page, `report-value-see-${glu}`);
       await expect(see).toHaveText('See on report');
       await see.click();
       await expect(T(page, 'report-page-title')).toHaveText('Page 2 of 2');
-      await expect(T(page, 'report-page-row')).toContainText('Row for');
+      await expect(T(page, 'report-page-row')).not.toContainText('Row for'); await expect(T(page, 'report-page-row'), 'it names its test').toHaveText(/glucose/i);
       await rowShown(page);
       expect(new URL(page.url()).pathname + new URL(page.url()).search).toBe(`/reports/${doc}/page/2?row=${glu}`);
       expect(await page.title(), 'no test or person name in the tab title').not.toMatch(/glucose|olive/i);

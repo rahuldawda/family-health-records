@@ -61,7 +61,7 @@ test.describe('STORY-066 invite someone (web)', () => {
     await expect(page.getByRole('checkbox', { name: 'This person is 18 or older' })).toBeChecked();
   });
 
-  test('STORY-066 AC1 AC2 AC3 AC7 a created invite shows the link, a QR with a text alternative, "Expires on", "Works once" and "Copy link"; only the hash is stored', async ({ page, context, browserName, baseURL }) => {
+  test('STORY-066 AC1 AC2 AC3 AC7 a created invite shows the link, a QR with a text alternative, "Works once, until <date>" and "Copy link"; only the hash is stored', async ({ page, context, browserName, baseURL }) => {
     await signInAs(page, 'owner');
     await toInviteForm(page);
     const seen: Array<{ url: string; referer: string | undefined; body: string; method: string }> = [];
@@ -75,10 +75,10 @@ test.describe('STORY-066 invite someone (web)', () => {
     expect(await inviteRow(token)).toEqual([['member', 't', 't', 't', 't', 't']]);
     expect(await db().rows(`select count(*) from public.invites where token_hash = sha256(convert_to('${token}', 'UTF8'))`)).toEqual([['1']]);
     // the exact text lines
-    await expect(page.getByTestId('invite-once')).toHaveText('Works once');
+    await expect(page.getByTestId('invite-once')).toHaveCount(0);
     const expires = (await page.getByTestId('invite-expires').innerText()).trim();
     const when = (await db().rows(`select to_char(expires_at at time zone 'Asia/Kolkata', 'FMDD Mon YYYY'), to_char(expires_at at time zone 'UTC', 'FMDD Mon YYYY') from public.invites where token_hash = sha256(convert_to('${token}', 'UTF8'))`))[0]!;
-    expect([`Expires on ${when[0]}`, `Expires on ${when[1]}`], 'seven days from now, in India or UTC time').toContain(expires);
+    expect([`Works once, until ${when[0]}`, `Works once, until ${when[1]}`], 'seven days from now, in India or UTC time').toContain(expires);
     // the QR: an image-like element with the text alternative, big enough to scan, and no text baked in
     const qr = page.getByTestId('invite-qr');
     await expect(qr).toBeVisible();
@@ -95,7 +95,7 @@ test.describe('STORY-066 invite someone (web)', () => {
       expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(link);
     } else {
       await page.getByTestId('invite-share').click();
-      await expect(page.getByRole('status').or(page.getByText('Your browser would not copy it. Select the link and copy it.')).first()).toBeVisible();
+      await expect(page.getByRole('status').or(page.getByText('Could not copy. Select the link instead.')).first()).toBeVisible();
     }
     // the token is never in any URL or Referer; a request body holds it at most as the server's answer is shown, never sent back to anywhere else
     for (const r of seen) {
@@ -197,7 +197,7 @@ test.describe('STORY-066 invite someone (web)', () => {
     await addChild(db(), fam, { name: 'Kiran Kid', dob: CHILD_DOB(), by: 'owner' });
     await signInAs(page, 'owner');
     await toInviteForm(page);
-    await expect(page.getByTestId('invite-for-switch')).toHaveText('This is for someone already in the app without a phone');
+    await expect(page.getByTestId('invite-for-switch')).toHaveText('Someone already in the app');
     await expect(page.locator('[data-testid^="invite-for-"]:not([data-testid="invite-for-switch"])')).toHaveCount(0);
     await page.getByTestId('invite-for-switch').click();
     const picks = page.locator('[data-testid^="invite-for-"]:not([data-testid="invite-for-switch"])');

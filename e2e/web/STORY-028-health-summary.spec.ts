@@ -140,10 +140,10 @@ test('STORY-028 AC-7 an auto_accepted latest value shows the "Unverified" chip a
 });
 
 // ------------------------------------------------------------------------------------------------------------------------------------------------ AC-7 pending
-test('STORY-028 AC-7 a person whose values are all waiting shows the waiting panel and no card and not "No results yet"; once a value is confirmed (by the service role) a reload shows its card and "2 values are still waiting"', async ({ page }) => {
+test('STORY-028 AC-7 a person whose values are all waiting shows the waiting panel and no card and not "No results yet"; once a value is confirmed (by the service role) a reload shows its card and "2 more to check"', async ({ page }) => {
   w = await seedSummaryWorld(db(), { with: ['waiting'] });
   await open(page, 'owner', { id: w.people.waiting!, name: NAMES.waiting }, 'waiting');
-  await expect(T(page, 'summary-waiting')).toContainText('3 values from your reports are waiting to be checked.');
+  await expect(T(page, 'summary-waiting')).toContainText('3 values to check');
   await expect(T(page, 'summary-waiting-icon-pending_actions')).toBeAttached();
   expect(await cardIds(page)).toEqual([]);
   expect(await textOf(T(page, 'summary'))).not.toMatch(/no results yet/i);
@@ -155,7 +155,7 @@ test('STORY-028 AC-7 a person whose values are all waiting shows the waiting pan
   await expect(T(page, 'summary-card-LDL_C')).toBeVisible();
   await expect(T(page, 'summary-out-none')).toBeVisible();
   await expect(T(page, 'review-card-count')).toHaveText('2 values to check');
-  await expect(T(page, 'summary-waiting-more')).toHaveText('2 values are still waiting to be checked.');
+  await expect(T(page, 'summary-waiting-more')).toHaveText('2 more to check');
 });
 
 test('STORY-028 AC-7 the owner\'s own pending value (TG) is never drawn as a card and is counted on the Values to check card', async ({ page }) => {
@@ -185,7 +185,7 @@ test('STORY-028 the empty states: no reports gives "No reports yet" (and no butt
   await expect(T(page, 'summary').locator('button, a')).toHaveCount(0);
   await openSheet(page); await pickPerson(page, w.people.reportsOnly!, NAMES.reportsOnly);
   await expectSummaryState(page, 'empty-read');
-  await expect(T(page, 'summary-empty-read')).toHaveText('Your reports are saved. There are no results to show here.');
+  await expect(T(page, 'summary-empty-read')).toHaveText('No results to show');
 });
 
 test('STORY-028 "No High or Low in the latest results." shows with no icon when values exist and none is High or Low, and is absent when something is out of range', async ({ page }) => {
@@ -207,7 +207,7 @@ test('STORY-028 the read fails with a server error: summary-error (role alert) a
   await expect(page.getByTestId('home-title')).toBeVisible({ timeout: 45_000 });
   await expectSummaryState(page, 'error');
   await expect(T(page, 'summary-error')).toHaveAttribute('role', 'alert');
-  await expect(T(page, 'summary-error')).toContainText('We could not load this. Try again.');
+  await expect(T(page, 'summary-error')).toContainText('This did not load.');
   await expect(T(page, 'home-title')).toBeVisible();
   await expect(T(page, 'whose-button')).toBeVisible();
   await unfail();
@@ -249,7 +249,7 @@ test('STORY-028 switching the Home person: the button shows the new name at once
   await expect(T(page, 'summary-card-K')).toBeVisible();
   await openSheet(page);
   await page.getByTestId(`whose-row-${w.people.other}`).click();
-  await expect(T(page, 'whose-button')).toContainText(`Showing: ${NAMES.other}`);
+  await expect(T(page, 'whose-name')).toContainText(NAMES.other);
   await expect(T(page, 'home-results-loading')).toBeVisible(); // STORY-120 AC6: the one line of Home
   await expect(T(page, 'summary-loading'), 'one loading line, not two').toBeHidden();
   await expect(T(page, 'summary'), 'the results stay out of sight while the new read is held').toBeHidden();
@@ -289,7 +289,7 @@ for (const role of ['owner', 'caregiver', 'member', 'viewer'] as const) {
       await expect(T(page, 'review-card-count')).toHaveText('1 value to check');
       await expect(T(page, 'summary-waiting-more')).toHaveCount(0);
     } else {
-      await expect(T(page, 'summary-waiting-more')).toHaveText('1 value is still waiting to be checked.');
+      await expect(T(page, 'summary-waiting-more')).toHaveText('1 more to check');
       await expect(T(page, 'review-card')).toHaveCount(0);
     }
   });
@@ -308,7 +308,7 @@ test('STORY-028 AC-7 when the Values to check card cannot be read, the summary s
   await T(page, 'summary-retry').click();
   await expectSummaryState(page, 'content');
   await expect(T(page, 'review-card-error')).toBeVisible();
-  await expect(T(page, 'summary-waiting-more')).toHaveText('1 value is still waiting to be checked.');
+  await expect(T(page, 'summary-waiting-more')).toHaveText('1 more to check');
 });
 
 // ------------------------------------------------------------------------------------------------------------------------------------------------ caps and Show all
@@ -320,7 +320,7 @@ test('STORY-028 over the caps: five out-of-range and six latest cards show with 
   expect(s.latestAll.length).toBe(8);
   expect(await cardIds(page, 'summary-out')).toEqual(s.out.map((c) => c.code));
   expect(await cardIds(page, 'summary-latest')).toEqual(s.latest.map((c) => c.code));
-  await expect(T(page, 'summary-out-more')).toHaveText('Show all 7 out of range');
+  await expect(T(page, 'summary-out-more')).toHaveText('Show all 7'); await expect(T(page, 'summary-out-more')).toHaveAccessibleName('Show all 7 out of range');
   await expect(T(page, 'summary-latest-more')).toHaveText('Show all 8');
   const url = page.url();
   await T(page, 'summary-out-more').click();

@@ -18,7 +18,7 @@ tags:
     id: family-add
 - assertVisible:
     id: add-title
-# AC9: Continue says "Continue" (never "Save"), is disabled, and the reason names the first thing missing
+# AC9: Continue says "Continue" (never "Save"); pressed with something missing it names the first thing missing
 - scrollUntilVisible:
     element:
       id: add-continue
@@ -27,7 +27,10 @@ tags:
 - assertVisible:
     id: add-continue
     text: "Continue"
-    enabled: false
+- assertNotVisible:
+    id: add-reason
+- tapOn:
+    id: add-continue
 - assertVisible:
     id: add-reason
     text: "Add a name first"
@@ -40,11 +43,10 @@ tags:
     id: add-name
 - inputText: "Gita Grandma"
 - hideKeyboard
-- scrollUntilVisible:
-    element:
-      id: add-reason
-    direction: DOWN
-    timeout: 20000
+- assertNotVisible:
+    id: add-reason
+- tapOn:
+    id: add-continue
 - assertVisible:
     id: add-reason
     text: "Add a date of birth"
@@ -56,7 +58,7 @@ tags:
     timeout: 20000
 - assertVisible:
     id: add-note
-    text: "This person does not need a phone. You can hand their reports over later."
+    text: "No phone needed"
 - scrollUntilVisible:
     element:
       id: add-dob
