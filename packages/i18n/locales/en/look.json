@@ -15,7 +15,8 @@
       "between": "{{low}} to {{high}}",
       "under": "under {{high}}",
       "upTo": "up to {{high}}",
-      "over": "over {{low}}"
+      "over": "over {{low}}",
+      "orOver": "{{low}} or over"
     },
     "card": {
       "label": "Emergency card, {{name}}",

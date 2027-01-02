@@ -40,9 +40,9 @@ html[data-ui-mode='calm'] .calm-content > .btn-back { align-self: flex-start; }
 html[data-ui-mode='calm'] :is(.trend-back, .calm-content > .btn-back) { margin-block-end: var(--space-3); }
 
 /* A test: its number, its state and its chart on one surface. The sentence over the chart says what stands above it, so it is only spoken. */
-.trend-latest--calm { margin: var(--space-3) 0 0; padding: var(--space-5) var(--space-5) 0; border-radius: var(--radius-surface) var(--radius-surface) 0 0; background: var(--color-surface-container); }
+.trend-latest--calm { margin: var(--space-3) 0 0; padding: var(--space-5) clamp(8px, (100vw - 17.5rem) * 999, var(--space-5)) 0; border-radius: var(--radius-surface) var(--radius-surface) 0 0; background: var(--color-surface-container); }
 .trend-latest--calm .trend-latest__status { flex-basis: 100%; }
-.trend-latest--calm + div > .trend-group { margin-top: 0; padding: var(--space-3) var(--space-5) var(--space-5); border-radius: 0 0 var(--radius-surface) var(--radius-surface); }
+.trend-latest--calm + div > .trend-group { margin-top: 0; padding: var(--space-3) clamp(8px, (100vw - 17.5rem) * 999, var(--space-5)) var(--space-5); border-radius: 0 0 var(--radius-surface) var(--radius-surface); }
 .trend-latest--calm + div .trend-summary { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* The way to the emergency card is the card itself. */

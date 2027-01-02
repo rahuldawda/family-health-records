@@ -6,7 +6,7 @@ import { displayValue } from './display-unit.ts';
 import { findSeries, isOwnKey, ownNameKey, ownNameOf, seriesName } from './own-tests.ts';
 import { approxBound, rangeText, signedRange, statusWord } from './point-text.ts';
 import { isSigned, latestOf, resultsOf, signedOf, type ChartRow, type Point, type Result, type Series, type SignedResult } from './series.ts';
-import type { Status } from './status.ts';
+import { limitWord, type Status } from './status.ts';
 
 /** The plain group names of the list. A marker's group comes from its first dictionary panel that has one here; other panels keep their own name. */
 const PANEL_GROUP: Record<string, string> = {
@@ -189,7 +189,7 @@ export function pointInfo(p: Point, row: ChartRow | undefined, markerCode: strin
   const printedUnit = row?.unit_original ?? null;
   const differs = !!shown && shown.converted && printedUnit !== null;
   const printedBand = row && differs ? { low: row.ref_low, high: row.ref_high } : null;
-  const pr = printedBand ? rangeText(printedBand) : null;
+  const pr = printedBand ? rangeText(printedBand, undefined, limitWord({ refLow: printedBand.low, refHigh: printedBand.high, refText: row?.ref_range_text ?? null, unit: printedUnit })) : null;
   let approx: string | null = null;
   if (printedBand && p.band) {
     const texts = printedBoundTexts(row?.ref_range_text ?? null, printedBand.low, printedBand.high);
@@ -200,7 +200,7 @@ export function pointInfo(p: Point, row: ChartRow | undefined, markerCode: strin
   return {
     id: p.id, seriesKey: markerCode, seriesName: nameFor(markerCode, row), date: p.date, status: p.status, statusWord: p.unread ? '' : statusWord(p.status, words),
     valueText: shown && shown.value !== null ? shown.text : String(p.value), unit: shown && shown.value !== null ? shown.unit : p.unit,
-    rangeText: p.status === 'no_range' ? null : rangeText(p.band),
+    rangeText: p.status === 'no_range' ? null : rangeText(p.band, undefined, p.limit),
     verified: p.verified, sourceDeleted: p.sourceDeleted,
     reported: differs && shown ? { text: shown.reported.text, unit: shown.reported.unit } : null,
     printedRange: pr && printedUnit !== null ? { text: pr, unit: printedUnit } : null,

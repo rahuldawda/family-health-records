@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEve
 import { useTranslation } from 'react-i18next';
 import {
   CHART_SIZES, bandLabel, convertedBandLabel, bandSteps, dashArrayOf, dayMonthYear, layoutChart, pointLabel, pointSentence, seriesStyle, statusWord, summaryLine, unitWords as unitWordsOf, fitYearSlot,
-  chartNotes, isSigned, keepSign, latestOf, resultsOf, signedOf, signedRange, signedSentence, spokenSigned, unreadWords,
+  chartNotes, isSigned, keepSign, latestOf, resultsOf, rangeText, signedOf, signedRange, signedSentence, spokenSigned, unreadWords,
   type Layout, type PlacedPoint, type Point, type Result, type Series,
 } from '@fhr/core';
 import { newestLineTexts, notDrawnText } from '@fhr/ui';
@@ -173,7 +173,7 @@ export function TrendChart(p: TrendChartProps) {
   const sel = p.series.find((s) => s.markerCode === p.selected) ?? p.series[0];
   const lastPt = sel?.points[sel.points.length - 1];
   const lastPrinted = lastPt ? p.printed?.[lastPt.id] : undefined;
-  const selLabel = sel && lastPt ? (lastPrinted && lastPt.status !== 'no_range' ? convertedBandLabel({ markerName: p.names[sel.markerCode] ?? sel.markerCode, printed: lastPrinted, approx: lastPrinted.approx ?? null, words }) : bandLabel({ markerName: p.names[sel.markerCode] ?? sel.markerCode, band: lastPt.band, unit: sel.unit, words, ...(lastPt.unread ? { unread: lastPt.unread } : {}) })) : '';
+  const selLabel = sel && lastPt ? (lastPrinted && lastPt.status !== 'no_range' ? convertedBandLabel({ markerName: p.names[sel.markerCode] ?? sel.markerCode, printed: lastPrinted, approx: lastPrinted.approx ?? null, words }) : bandLabel({ markerName: p.names[sel.markerCode] ?? sel.markerCode, band: lastPt.band, ...(lastPt.limit ? { limit: lastPt.limit } : {}), unit: sel.unit, words, ...(lastPt.unread ? { unread: lastPt.unread } : {}) })) : '';
   const steps = bandSteps(sel);
   const changed = steps.length > 1 ? steps[steps.length - 1] : undefined;
 
@@ -294,7 +294,7 @@ export function TrendChart(p: TrendChartProps) {
                           {p.corrected?.has(pt.id) ? <StatusChip kind="corrected" size={calm ? 'calm' : 'standard'} testId={`trend-table-status-${pt.id}`} /> : null}
                         </div>}
                       </td>
-                      <td className="trend-cell-may-be-empty" data-label={t('trends.table.range')}>{!isSigned(pt) && pt.unread ? <span>{wholeUnits(keepSign(unreadWords(pt.unread, words.asPrinted)))}</span> : pt.status === 'no_range' ? null : <span>{wholeUnits(isSigned(pt) ? signedRange(pt, words) ?? '' : p.printed?.[pt.id] ? `${p.printed[pt.id]!.text} ${p.printed[pt.id]!.unit}` : bandText(pt, words))}</span>}</td>
+                      <td className="trend-cell-may-be-empty" data-label={t('trends.table.range')}>{!isSigned(pt) && pt.unread ? <span>{wholeUnits(keepSign(unreadWords(pt.unread, words.asPrinted)))}</span> : pt.status === 'no_range' ? null : <span>{wholeUnits(isSigned(pt) ? signedRange(pt, words) ?? '' : p.printed?.[pt.id] ? `${p.printed[pt.id]!.text} ${p.printed[pt.id]!.unit}` : rangeText(pt.band, words, pt.limit) ?? '')}</span>}</td>
                       {sourceColumn ? (
                         <td className="trend-source" data-label={t('trends.table.source')}>
                           {/* one box for both, so that in a card they stand under each other in the value's place */}
@@ -411,12 +411,4 @@ export function TrendChart(p: TrendChartProps) {
       </div>
     </section>
   );
-}
-
-function bandText(pt: Point, w: ReturnType<typeof usePointWords>): string {
-  const b = pt.band;
-  if (!b) return '';
-  if (b.low !== null && b.high !== null) return `${b.low} ${w.to} ${b.high}`;
-  if (b.high !== null) return `${w.under} ${b.high}`;
-  return b.low !== null ? `${w.over} ${b.low}` : '';
 }

@@ -9,7 +9,7 @@ import { useTranslation } from 'react-i18next';
 import {
   CHART_SIZES, bandLabel, convertedBandLabel, bandSteps, dashArrayOf, dayMonthYear, layoutChart, pointLabel, pointSentence, statusWord, summaryLine, unitWords as unitWordsOf, fitYearSlot,
   chartNotes, keepSign, unreadWords, isSigned, latestOf, resultsOf, signedRange, signedSentence, spokenSigned,
-  type Layout, type PlacedPoint, type Point, type Result, type Series,
+  rangeText, type Layout, type PlacedPoint, type Point, type Result, type Series,
 } from '@fhr/core';
 import { newestLineTexts, notDrawnText, space } from '@fhr/ui';
 import { useRadius } from '../regular-sizes.tsx';
@@ -86,11 +86,7 @@ function KeyRow({ n }: { n: number }) {
 }
 
 function bandText(pt: Point, w: ReturnType<typeof usePointWords>): string {
-  const b = pt.band;
-  if (!b) return '';
-  if (b.low !== null && b.high !== null) return `${b.low} ${w.to} ${b.high}`;
-  if (b.high !== null) return `${w.under} ${b.high}`;
-  return b.low !== null ? `${w.over} ${b.low}` : '';
+  return rangeText(pt.band, w, pt.limit) ?? '';
 }
 
 /** A line-end name that larger text makes wider than the plot would be cut at its left; the legend under the chart names the line, so it is left out. At the default size every name is drawn. */
@@ -178,7 +174,7 @@ export function TrendChart(p: TrendChartProps) {
   const sel = p.series.find((s) => s.markerCode === p.selected) ?? p.series[0];
   const lastPt = sel?.points[sel.points.length - 1];
   const lastPrinted = lastPt ? p.printed?.[lastPt.id] : undefined;
-  const selLabel = sel && lastPt ? (lastPrinted && lastPt.status !== 'no_range' ? convertedBandLabel({ markerName: p.names[sel.markerCode] ?? sel.markerCode, printed: lastPrinted, approx: lastPrinted.approx ?? null, words }) : bandLabel({ markerName: p.names[sel.markerCode] ?? sel.markerCode, band: lastPt.band, unit: sel.unit, words, ...(lastPt.unread ? { unread: lastPt.unread } : {}) })) : '';
+  const selLabel = sel && lastPt ? (lastPrinted && lastPt.status !== 'no_range' ? convertedBandLabel({ markerName: p.names[sel.markerCode] ?? sel.markerCode, printed: lastPrinted, approx: lastPrinted.approx ?? null, words }) : bandLabel({ markerName: p.names[sel.markerCode] ?? sel.markerCode, band: lastPt.band, ...(lastPt.limit ? { limit: lastPt.limit } : {}), unit: sel.unit, words, ...(lastPt.unread ? { unread: lastPt.unread } : {}) })) : '';
   const steps = bandSteps(sel);
   const changed = steps.length > 1 ? steps[steps.length - 1] : undefined;
   // with nothing to draw the table is the chart: no toggle, legend or key

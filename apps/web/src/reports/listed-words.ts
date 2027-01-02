@@ -14,7 +14,7 @@ export function useListedWords(o: { corrected?: ReadonlySet<string> | undefined;
     if (v.range.kind === 'between') return rangeWords({ low: v.range.low, high: v.range.high });
     const l = v.limits;
     // one limit, as the report prints it; anything else in its own words
-    return l && (l.low === null) !== (l.high === null) && lineRowOfListed(v) ? rangeWords({ low: l.low, high: l.high, ...(l.refText ? { refText: l.refText } : {}) }) : v.range.text;
+    return l && (l.low === null) !== (l.high === null) && lineRowOfListed(v) ? rangeWords({ low: l.low, high: l.high, unit: v.unit, ...(l.refText ? { refText: l.refText } : {}) }) : v.range.text;
   };
   const state = (v: ListedValue): string => (v.waiting ? t('reports.values.toCheck') : v.state === 'high' ? t('status.high') : v.state === 'low' ? t('status.low') : v.state === 'in_range' ? t('status.inRange') : v.state === 'unclear' ? t('look.notSure') : v.state === 'no_range' ? t('look.noRange') : '');
   const notes = (v: ListedValue, unverified = true): string[] => [unverified && v.unverified ? t('status.unverified') : '', v.typed ? t('checkAll.typed') : '', o.corrected?.has(v.id) ? t('changes.corrected') : '', o.inTrash ? t('status.sourceDeleted') : ''].filter((x) => x !== '');
