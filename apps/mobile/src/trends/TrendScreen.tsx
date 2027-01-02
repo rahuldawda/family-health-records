@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Modal, View, useWindowDimensions } from 'react-native';
 import { Text } from '../text.tsx';
 import { useTranslation } from 'react-i18next';
@@ -29,6 +29,7 @@ export interface TrendScreenProps {
   /** One read of the values of these tests for this person (`rpc/chart_values` by POST). */
   read: (markers: string[]) => Promise<ChartReadResult>;
   person: { name: string; isYou: boolean } | null;
+  /** The look: the button that says whose test this is and changes the person. */ whose?: ReactNode;
   calm: boolean; online: boolean;
   waiting?: { count: number; canConfirm: boolean; onCheck?: () => void };
   onBack: () => void; onOpenOwn: (code: string) => void;
@@ -82,7 +83,10 @@ export function TrendScreen(p: TrendScreenProps) {
   const personLine = p.person ? (p.person.isYou ? t('trends.personYou', { name: p.person.name }) : t('trends.person', { name: p.person.name })) : null;
   return (
     <>
-      <BackButton testID="trend-back" onPress={p.onBack} page={p.person?.name} />
+      {look && p.whose ? (
+        // whose test this is stands beside the arrow, and a press changes it, as on the list
+        <View style={{ flexDirection: 'row', alignItems: 'center' }}><BackButton testID="trend-back" onPress={p.onBack} /><View style={{ flexShrink: 1 }}>{p.whose}</View></View>
+      ) : <BackButton testID="trend-back" onPress={p.onBack} page={p.person?.name} />}
       {look ? <View style={{ height: space[2] }} /> : null}
       <Title testID="trend-title" focusKey={left ? sheet.seq : 0} tight={cut} onTextLayout={onTextLayout}>{title}</Title>
       {personLine && !look ? <Body muted testID="trend-person">{personLine}</Body> : null}

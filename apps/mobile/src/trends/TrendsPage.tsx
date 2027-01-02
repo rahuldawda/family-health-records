@@ -166,8 +166,9 @@ export function TrendsPage(p: TrendsPageProps) {
   if (nav.k === 'trend' && data) {
     return wrap(
       <>
+      {look && p.choice ? <PersonBar choice={p.choice} tab="trends" online={p.online} part="notices" /> : null}
       <TrendScreen
-        key={nav.plan.kind === 'test' ? nav.plan.code : nav.plan.key} plan={nav.plan} series={data.series} rows={data.rows} personId={data.personId} person={person} calm={calm}
+        key={nav.plan.kind === 'test' ? nav.plan.code : nav.plan.key} plan={nav.plan} series={data.series} rows={data.rows} personId={data.personId} person={person} calm={calm} whose={look && person && p.choice ? <PersonBar choice={p.choice} tab="trends" online={p.online} part="button" /> : undefined}
         online={p.online} onBack={back} onSee={onSee} reread={data.reread} onReread={() => void store.refresh()} typed={typed}
         correct={{ may: role !== 'loading' && role !== null && mayAnswer(data.personId) && refusedFor !== data.personId, corrected: corrected.ids, reload: corrected.load, token: getToken, personName: me?.name ?? '', onSaved: (valueId) => { void store.refresh().then(() => corrected.saved(valueId)); }, onRefused: () => setRefusedFor(data.personId) }}
         read={async (markers) => { const tk = await getToken(); return tk ? chartApi.chartValues(tk, data.personId, markers) : { ok: false as const, status: 401, code: 'forbidden' as const, messageKey: 'chart.forbidden' }; }} loadDocs={async (ids) => { const tk = await getToken(); const r = tk ? await documentApi.documentInfo(tk, ids) : null; return r && r.ok ? r.docs : []; }}

@@ -16,6 +16,8 @@ vi.mock('react-native', async () => {
 vi.mock('react-native-safe-area-context', async () => (await import('./helpers/rn-stub-s4.tsx')).safeAreaStub);
 vi.mock('react-native-svg', () => Object.fromEntries(['Svg', 'Path', 'Circle', 'Rect', 'G', 'Text', 'Line'].map((n) => [n, n])));
 const { TrendsTab } = await import('../src/trends/TrendsTab.tsx');
+const { TrendScreen } = await import('../src/trends/TrendScreen.tsx');
+const { WhoseButton } = await import('../src/person/PersonSheet.tsx');
 const { PageEntries } = await import('../src/reports/PageEntries.tsx');
 const { LookSizes } = await import('../src/regular-sizes.tsx');
 const { ScaleProvider } = await import('../src/kit.tsx');
@@ -51,6 +53,16 @@ describe('STORY-132 Trends', () => {
     expect(nodes(el('trends-row-HDL_C')!.children, (n) => (n.props.style as { width?: number } | undefined)?.width === 100)).toHaveLength(1);
   });
   it('STORY-132 Calm keeps its buttons', async () => { await trends(true); expect(el('trends-presets')).not.toBeNull(); expect(el('trends-preset-cholesterol')).not.toBeNull(); });
+});
+
+describe('STORY-132 the page of a test', () => {
+  it('STORY-132 STORY-058 the button that changes the person stands beside Back, which then has no word', async () => {
+    const page = (whose?: React.ReactNode) => draw(<TrendScreen plan={{ kind: 'test', code: 'HGB' }} series={buildSeries(rows)} rows={rows} personId="p" person={{ name: 'Asha Synthetic', isYou: true }} whose={whose} calm={false} online onBack={no} onOpenOwn={no} read={async () => ({ ok: true, rows }) as never} loadDocs={async () => []} />);
+    await page(<WhoseButton name="Asha Synthetic" expanded={false} onOpen={no} />);
+    const line = nodes(tree, (n) => n.children.some((x) => typeof x !== 'string' && x.props.testID === 'trend-back'))[0]!;
+    expect((line.props.style as { flexDirection: string }).flexDirection).toBe('row'); expect(nodes(line.children, (n) => n.props.testID === 'whose-button')).toHaveLength(1);
+    expect(textOf(el('trend-back')!.children).trim()).toBe(''); expect(textOf(line.children).trim()).toBe('Asha Synthetic');
+  });
 });
 
 describe('STORY-132 the pages of a report', () => {
