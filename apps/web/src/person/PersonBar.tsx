@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
+import { LoadFailed } from '../look/Notice.tsx';
 import { choosablePeople, showPersonButton, type PersonChoiceController } from '@fhr/core';
 import { PersonSheet, WhoseButton, WhoseGone, WhoseNotSaved } from './PersonSheet.tsx';
 import { usePersonChoice } from './usePersonChoice.ts';
@@ -53,13 +54,9 @@ export function PersonLoadState({ choice, online }: { choice: PersonChoiceContro
   const st = usePersonChoice(choice);
   if (st.status !== 'error') return null;
   return (
-    <div className="whose-load" role={online ? 'alert' : 'status'} data-testid="whose-load-state">
-      {online ? (
-        <p>{t('common.loadFailed')}</p>
-      ) : (
-        <p className="whose-offline-title"><span className="whose-cloud" aria-hidden="true" /> <strong>{t('family.needsConnection')}</strong></p>
-      )}
-      <button type="button" className="btn btn-primary" data-testid="whose-load-retry" onClick={() => void choice.load()}>{t('common.tryAgain')}</button>
-    </div>
+    <LoadFailed
+      offline={!online} calm="filled" testId="whose-load-state" retryTestId="whose-load-retry" onRetry={() => void choice.load()}
+      words={online ? undefined : <><span className="whose-cloud" aria-hidden="true" /><strong>{t('family.needsConnection')}</strong></>}
+    />
   );
 }

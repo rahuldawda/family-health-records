@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { Notice } from './look/Notice.tsx';
 import { roleNameKey, type RoleWord } from '@fhr/ui';
 import { formatDate } from '@fhr/i18n';
 import { PageTitle } from './Heading.tsx';
@@ -15,7 +16,7 @@ export function OpenInvitesScreen(o: { invites: OpenInvite[]; onAddPerson: () =>
       <PageHead onBack={o.onBack}><PageTitle>{t('signin.open.title')}</PageTitle></PageHead>
       {o.linkLost ? (
         <>
-          <p className="banner" role="status" data-testid="invites-link-lost">{t('signin.open.linkLost')}</p>
+          <Notice live="status" testId="invites-link-lost">{t('signin.open.linkLost')}</Notice>
           <button type="button" className="btn btn-primary" data-testid="invites-new" disabled={o.online === false} onClick={() => o.onInvite?.()}>{t('family.list.invite')}</button>
           {o.online === false ? <p className="note">{t('family.needsConnection')}</p> : null}
         </>

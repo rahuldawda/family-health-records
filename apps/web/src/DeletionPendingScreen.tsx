@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { Notice } from './look/Notice.tsx';
 import { formatDate, formatDateTime } from '@fhr/i18n';
 import { PageTitle } from './Heading.tsx';
 import { PageHead } from './look/PageTop.tsx';
@@ -24,7 +25,7 @@ export function DeletionPendingScreen(p: DeletionPendingProps) {
       <PageHead><PageTitle>{t('del.pendingTitle')}</PageTitle></PageHead>
       <p data-testid="pending-by">{t('del.pendingBy', { date: formatDate(p.deleteBy) })}</p>
       {p.canKeep ? <p data-testid="pending-until">{t('del.pendingKeepUntil', { date: formatDateTime(p.cancelUntil) })}</p> : <p>{t('del.pendingFully', { date: formatDate(p.backupsGoneBy) })}</p>}
-      {p.canKeep && p.keepState === 'failed' ? <p className="banner banner-error" role="alert" data-testid="pending-keep-error">{t('del.keepError')}</p> : null}
+      {p.canKeep && p.keepState === 'failed' ? <Notice kind="failed" live="alert" testId="pending-keep-error">{t('del.keepError')}</Notice> : null}
       {p.canKeep && p.keepState === 'offline' ? <p id="pending-keep-reason" role="status" data-testid="pending-keep-offline">{t('family.needsConnection')}</p> : null}
       {p.canKeep ? (
         <button type="button" className="btn btn-primary" data-testid="pending-keep" aria-disabled={p.keepState === 'busy'} aria-describedby={p.keepState === 'offline' ? 'pending-keep-reason' : undefined} onClick={() => { if (p.keepState !== 'busy') p.onKeep(); }}>

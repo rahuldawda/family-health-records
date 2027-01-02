@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { LoadFailed } from '../../look/Notice.tsx';
 import { asksSample, groupButton, hintRuns, inGroups, paperForm, type CheckAllState, type CheckAllStore } from '@fhr/core';
 import { PageTitle } from '../../Heading.tsx';
 import { Icon } from '../../look/Icon.tsx';
@@ -95,7 +96,7 @@ export function CheckPage(p: CheckPageProps) {
     </section>
   );
   if (s.status === 'loading') return <>{head}<p role="status" data-testid="check-loading">{t('checkAll.loading')}</p></>;
-  if (s.status !== 'ready') return <>{head}<div role="alert" data-testid="check-error"><p>{t('checkAll.loadFailed')}</p><button type="button" className="btn btn-outlined check-btn" data-testid="check-retry" onClick={p.onRetry}>{t('common.tryAgain')}</button></div>{p.footer}</>;
+  if (s.status !== 'ready') return <>{head}<LoadFailed live="alert" offline={!p.online} words={t('checkAll.loadFailed')} testId="check-error" retryTestId="check-retry" onRetry={p.onRetry} />{p.footer}</>;
   if (s.note?.k === 'done') return <>{head}<div className="check-done"><p ref={note} tabIndex={-1} role="status" data-testid="check-done"><CheckCircle /> <strong>{t('checkAll.allDone')}</strong></p><button type="button" className="btn btn-primary" data-testid="check-see-report" onClick={p.onReport}>{t('checkAll.seeReport')}</button></div>{p.footer}</>;
   if (order.length === 0) return <>{head}<p role="status" data-testid="check-none">{t('checkAll.none')}</p>{missing}{p.footer}</>;
 

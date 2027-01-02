@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { Notice } from './look/Notice.tsx';
 import { PageTitle } from './Heading.tsx';
 import { PageHead } from './look/PageTop.tsx';
 
@@ -42,9 +43,9 @@ export function LeaveScreen(p: LeaveScreenProps) {
     return (
       <main className="page">
         <PageHead onBack={p.onCancel} backTestId="leave-back"><PageTitle key="pending" testId="leave-title">{t('family.leave.title')}</PageTitle></PageHead>
-        <p className="banner" role="status" data-testid="leave-pending">{t('family.leave.pending')}</p>
+        <Notice live="status" testId="leave-pending">{t('family.leave.pending')}</Notice>
         <p className="note">{t('family.leave.pendingNote')}</p>
-        {busy === 'failed' ? <p className="banner banner-error" role="alert" data-testid="leave-banner">{t('family.nothingChanged')}</p> : null}
+        {busy === 'failed' ? <Notice kind="failed" live="alert" testId="leave-banner">{t('family.nothingChanged')}</Notice> : null}
         {reason ? <p id="leave-reason-text" className="note" data-testid="leave-reason">{reason}</p> : null}
         <button type="button" className="btn btn-outlined" data-testid="leave-cancel-request" aria-disabled={disabled} aria-describedby={reason ? 'leave-reason-text' : undefined} onClick={() => { if (!disabled) p.onCancelRequest(); }}>
           {busy === 'working' ? t('family.leave.cancelling') : t('family.leave.cancelRequest')}
@@ -55,7 +56,7 @@ export function LeaveScreen(p: LeaveScreenProps) {
   return (
     <main className="page">
       <PageHead onBack={p.onCancel} backTestId="leave-back"><PageTitle key="form" testId="leave-title">{t('family.leave.title')}</PageTitle></PageHead>
-      {p.declined ? <p className="banner" role="status" data-testid="leave-declined">{t('family.leave.declined')}</p> : null}
+      {p.declined ? <Notice live="status" testId="leave-declined">{t('family.leave.declined')}</Notice> : null}
       <div className="leave-columns">
         <section className="leave-card" aria-labelledby="leave-goes-h">
           <h2 id="leave-goes-h">{t('family.leave.goesHeading')}</h2>
@@ -67,7 +68,7 @@ export function LeaveScreen(p: LeaveScreenProps) {
         </section>}
       </div>
       <p>{t('family.leave.newFamily')}</p>
-      {busy === 'failed' ? <p className="banner banner-error" role="alert" data-testid="leave-banner">{t('family.nothingChanged')}</p> : null}
+      {busy === 'failed' ? <Notice kind="failed" live="alert" testId="leave-banner">{t('family.nothingChanged')}</Notice> : null}
       {reason ? <p id="leave-reason-text" className="note" data-testid="leave-reason">{reason}</p> : null}
       <button type="button" className="btn btn-primary" data-testid="leave-confirm" aria-disabled={disabled} aria-describedby={reason ? 'leave-reason-text' : undefined} onClick={() => { if (!disabled) p.onConfirm(); }}>
         {busy === 'working' ? t('family.leave.working') : t('family.leave.confirm')}

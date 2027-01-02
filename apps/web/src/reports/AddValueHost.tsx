@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { LoadFailed } from '../look/Notice.tsx';
 import { reportScreenData, type FamilyApi, type ReviewValue } from '@fhr/core';
 import { DisclaimerFooter } from '../DisclaimerFooter.tsx';
 import { PageTitle } from '../Heading.tsx';
@@ -39,7 +40,7 @@ export function AddValueHost(p: { documentId: string; api: FamilyApi; token: () 
   const around = (children: ReactNode) => frame(<><PageHead onBack={p.onBack} backTestId="missing-back"><PageTitle testId="missing-title">{t('checkAll.missing.add')}</PageTitle></PageHead>{children}<DisclaimerFooter mode={p.look} /></>);
   if (st.status === 'gone' || (view && (view.trashDays !== null || view.report.unknownVersion))) return around(<p role="alert" data-testid="missing-gone">{t('reports.report.gone')}</p>);
   if (view && !view.mayChange) return <NotAllowedNotice onBack={p.onBack} />;
-  if (st.status === 'error' || st.status === 'offline' || values === 'failed') return around(<div role="alert" data-testid="missing-error"><p>{t('common.loadFailed')}</p><button type="button" className="btn btn-outlined check-btn" data-testid="missing-retry" onClick={() => { setValues(null); void ctl.load(documentId); read(); }}>{t('common.tryAgain')}</button></div>);
+  if (st.status === 'error' || st.status === 'offline' || values === 'failed') return around(<LoadFailed testId="missing-error" retryTestId="missing-retry" onRetry={() => { setValues(null); void ctl.load(documentId); read(); }} />);
   if (!view || values === null) return around(<p role="status" data-testid="missing-loading">{t('reports.values.loading')}</p>);
   return frame(
     <>

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { LoadFailed } from '../../look/Notice.tsx';
 import { createCheckAll, log, reportScreenData, type FamilyApi, type RowForm as Form } from '@fhr/core';
 import { ModalDialog } from '../../ModalDialog.tsx';
 import { NotAllowedNotice } from '../../NotAllowedNotice.tsx';
@@ -95,7 +96,7 @@ export function CheckHost(p: CheckHostProps) {
   const data = view ? reportScreenData(view) : null;
   if (!data || !may) {
     const failed = head.status === 'error' || head.status === 'offline';
-    return frame(<><PageHead onBack={p.onClose} backTestId="check-back"><PageTitle testId="check-title">{t('reports.report.checkValues')}</PageTitle></PageHead>{failed ? <div role="alert" data-testid="check-error"><p>{t('checkAll.loadFailed')}</p><button type="button" className="btn btn-outlined check-btn" data-testid="check-retry" onClick={retryHead}>{t('common.tryAgain')}</button></div> : <p role="status" data-testid="check-loading">{t('checkAll.loading')}</p>}{p.footer}</>);
+    return frame(<><PageHead onBack={p.onClose} backTestId="check-back"><PageTitle testId="check-title">{t('reports.report.checkValues')}</PageTitle></PageHead>{failed ? <LoadFailed live="alert" offline={head.status === 'offline'} words={t('checkAll.loadFailed')} testId="check-error" retryTestId="check-retry" onRetry={retryHead} /> : <p role="status" data-testid="check-loading">{t('checkAll.loading')}</p>}{p.footer}</>);
   }
   const value = step && step.k !== 'missing' ? state.values.find((v) => v.id === step.id) ?? null : null;
   const done = (form: Form) => { if (value) store.fill(value.id, form); close(); };

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Notice } from './look/Notice.tsx';
 import { checkEmail } from '@fhr/core';
 import { roleMeaningKey, roleNameKey } from '@fhr/ui';
 import { PageTitle } from './Heading.tsx';
@@ -88,7 +89,7 @@ export function InviteCreateScreen(p: InviteCreateScreenProps) {
         <input type="checkbox" checked={p.adultTicked ?? false} onChange={(e) => p.onTick(e.target.checked)} />
         <span>{t('signin.new.adult')}</span>
       </label>
-      {p.status === 'failed' ? <p className="banner banner-error" role="alert" data-testid="invite-banner">{t('signin.new.failed')}</p> : null}
+      {p.status === 'failed' ? <Notice kind="failed" live="alert" testId="invite-banner">{t('signin.new.failed')}</Notice> : null}
       {reason ? <p id="invite-reason-text" className="note" data-testid="invite-reason">{reason}</p> : null}
       <button type="button" className="btn btn-primary" data-testid="invite-create" aria-disabled={disabled} aria-describedby={reason ? 'invite-reason-text' : undefined} onClick={() => { setTouched(true); if (!disabled) p.onCreate(); }}>
         {creating ? t('signin.new.creating') : t('signin.new.cta')}

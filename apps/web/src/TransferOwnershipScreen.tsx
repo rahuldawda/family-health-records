@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { Notice } from './look/Notice.tsx';
 import { roleNameKey, type RoleWord } from '@fhr/ui';
 import { PageTitle } from './Heading.tsx';
 import { PageHead } from './look/PageTop.tsx';
@@ -57,8 +58,8 @@ export function TransferOwnershipScreen(p: TransferOwnershipProps) {
       />
       {missing.at(firstRow)}
       {chosen ? <p data-testid="transfer-body">{t('family.transfer.body', { name: chosen.name })}</p> : null}
-      {p.doneName ? <p className="banner" role="status" data-testid="transfer-done">{t('family.transfer.done', { name: p.doneName })}</p> : null}
-      {status === 'failed' ? <p className="banner banner-error" role="alert" data-testid="transfer-banner">{t('family.nothingChanged')}</p> : null}
+      {p.doneName ? <Notice live="status" testId="transfer-done">{t('family.transfer.done', { name: p.doneName })}</Notice> : null}
+      {status === 'failed' ? <Notice kind="failed" live="alert" testId="transfer-banner">{t('family.nothingChanged')}</Notice> : null}
       {reason ? <p id="transfer-reason-text" className="note" data-testid="transfer-reason">{reason}</p> : null}
       <button type="button" className="btn btn-primary" data-testid="transfer-cta" aria-disabled={disabled} aria-describedby={reason ? 'transfer-reason-text' : undefined} onClick={() => { if (!disabled && !missing.ask()) p.onTransfer(); }}>
         {working ? t('family.transfer.working') : t('family.transfer.cta')}

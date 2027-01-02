@@ -1,5 +1,6 @@
 import { useEffect, useReducer, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Notice } from './look/Notice.tsx';
 import { createConsentFlow, type ConsentResult, type ConsentTextVersions } from '@fhr/core';
 import { roleKeys } from '@fhr/ui';
 import { PageTitle, useTopOfPage } from './Heading.tsx';
@@ -56,7 +57,7 @@ export function ConsentFlowScreen(p: ConsentFlowScreenProps) {
 
   return (
     <main className="page" key={step}>
-      {p.note && step === 'what_we_keep' ? <p className="banner" role="status" data-testid="consent-note">{p.note}</p> : null}
+      {p.note && step === 'what_we_keep' ? Notice({ live: 'status', testId: 'consent-note', children: p.note }) : null}
       <p className="step" data-testid="consent-step">{again ? t('consent.again.step', { n }) : t('consent.step', { n })}</p>
       {changed ? (
         <>
@@ -125,8 +126,8 @@ export function ConsentFlowScreen(p: ConsentFlowScreenProps) {
         </>
       ) : again && step === 'where_data_lives' ? (
         <>
-          {again.error === 'failed' ? <p className="banner banner-error" role="alert" data-testid="consent-again-error">{t('disclaimer.saveFailed')}</p> : null}
-          {again.error === 'unsure' ? <p className="banner" role="status" data-testid="consent-save-unsure">{t('consent.saveUnsure')}</p> : null}
+          {again.error === 'failed' ? Notice({ kind: 'failed', live: 'alert', testId: 'consent-again-error', children: t('disclaimer.saveFailed') }) : null}
+          {again.error === 'unsure' ? Notice({ live: 'status', testId: 'consent-save-unsure', children: t('consent.saveUnsure') }) : null}
           {again.online ? null : <p id="consent-offline" className="note">{t('family.needsConnection')}</p>}
           <button
             type="button" className="btn btn-primary" data-testid="consent-next" aria-disabled={again.saving || !again.online} aria-describedby={again.online ? undefined : 'consent-offline'}
@@ -139,8 +140,8 @@ export function ConsentFlowScreen(p: ConsentFlowScreenProps) {
         </>
       ) : step === 'please_read' ? (
         <>
-          {p.error === 'offline' ? <p className="banner banner-error" role="alert">{t('signin.status.offline')}</p> : null}
-          {p.error === 'failed' ? <p className="banner banner-error" role="alert">{t('signin.status.failed')}</p> : null}
+          {p.error === 'offline' ? Notice({ kind: 'offline', live: 'alert', children: t('signin.status.offline') }) : null}
+          {p.error === 'failed' ? Notice({ kind: 'failed', live: 'alert', children: t('signin.status.failed') }) : null}
           <button
             type="button" className="btn btn-primary" data-testid="consent-acknowledge" aria-disabled={p.busy ?? false}
             onClick={() => { if (p.busy) return; flow.acknowledge(); const r = flow.result(); if (r) p.onAcknowledged(r); bump(); }}

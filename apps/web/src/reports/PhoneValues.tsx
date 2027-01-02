@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { LoadFailed } from '../look/Notice.tsx';
 import { grouped, reportValueGroups, type ListedValue } from '@fhr/core';
 import { Icon } from '../look/Icon.tsx';
 import { ResultRow } from '../look/ResultRow.tsx';
@@ -66,7 +67,7 @@ export function PhoneValues(p: PhoneValuesProps) {
       ) : null}
       <h2 id="report-values-title" className="visually-hidden" tabIndex={-1} data-testid="report-values-title">{t('reports.values.title')}</h2>
       {p.status === 'loading' ? <p role="status" data-testid="report-values-loading">{t('reports.values.loading')}</p> : null}
-      {p.status === 'error' ? <div className="look-center" role="alert" data-testid="report-values-error"><p className="look-state look-state--error"><Icon name="circle-alert" />{t('common.loadFailed')}</p><button type="button" className="look-button look-button--line" data-testid="report-values-retry" onClick={p.onRetry}>{t('common.tryAgain')}</button></div> : null}
+      {p.status === 'error' ? <LoadFailed testId="report-values-error" retryTestId="report-values-retry" onRetry={p.onRetry} /> : null}
       {p.status === 'ready' && groups.length === 0 ? p.line : null}
       {ready ? <div data-testid="report-values">{groups.map((g) => <section key={g.key} aria-labelledby={`report-group-${g.key}`}><h3 id={`report-group-${g.key}`} className="look-heading">{groupLabel(t, g.key)}</h3><ul>{g.values.map(row)}</ul></section>)}</div> : null}
     </div>

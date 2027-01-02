@@ -3,6 +3,8 @@ html:not([data-ui-mode='calm']) .page.check { --c-edge: 0px; --c-control: 48px; 
 html[data-compact] .page.check { --c-control: 2.25rem; }
 @media (pointer: coarse) { html[data-compact] .page.check { --c-control: 48px; } }
 html[data-phone] .page.check { padding-inline: var(--phone-side); }
+html:not([data-ui-mode='calm']) .page.check > .page-head { padding-block-start: var(--space-6); } /* the page has no room of its own above, as .look-top brings it */
+html[data-phone] .page.check > .page-head { padding-block-start: var(--space-3); }
 html:not([data-ui-mode='calm']) .check :is(.check-sub, .check-columns, .check-range, .check-mark, .check-label, .check-unit, .note) { color: var(--color-ink3); font-size: var(--look-quiet-size); line-height: var(--look-quiet-line); font-weight: 400; }
 html:not([data-ui-mode='calm']) .check :is(.check-sub, .check-range, .check-mark) { color: var(--color-ink2); }
 html:not([data-ui-mode='calm']) .check .look-top { padding-inline: 0; }

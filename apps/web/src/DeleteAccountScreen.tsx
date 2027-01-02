@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Notice } from './look/Notice.tsx';
 import { LAST_CHECK_HOLD_MS, pressAllowed } from '@fhr/core';
 import { formatDate, formatDateTime } from '@fhr/i18n';
 import { PageTitle } from './Heading.tsx';
@@ -85,7 +86,7 @@ export function DeleteAccountScreen(p: DeleteAccountScreenProps) {
     return (
       <main className="page">
         <PageHead><PageTitle>{t('del.title')}</PageTitle></PageHead>
-        {step === 'offline' ? <p role="status" data-testid="delete-offline">{t('family.needsConnection')}</p> : <p className="banner banner-error" role="alert" data-testid="delete-error">{t('del.error')}</p>}
+        {step === 'offline' ? <p role="status" data-testid="delete-offline">{t('family.needsConnection')}</p> : <Notice kind="failed" live="alert" testId="delete-error">{t('del.error')}</Notice>}
         <button type="button" className="btn btn-primary" data-testid="delete-retry" onClick={p.onRetry}>{t('del.retry')}</button>
       </main>
     );

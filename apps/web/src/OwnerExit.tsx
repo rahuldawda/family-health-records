@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useReducer, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { loadFailed, Notice } from './look/Notice.tsx';
 import { CONSENT_VERSIONS, accountIdFromToken, buildFamily, heldPeople, isDenied, noteUndone, noteWithdrawn, todayInIndia, undoFailureReason, writeOutcome, type FamilyApi, type FamilyView, type HeldPerson, type WithdrawnProfile, type WriteOutcome } from '@fhr/core';
 import { ChildApprovalDialog } from './ChildApprovalDialog.tsx';
 import { ChildConsentScreen } from './ChildConsentScreen.tsx';
@@ -91,9 +92,8 @@ export function OwnerExit(p: OwnerExitProps) {
         <PageHead onBack={p.onBack} backTestId="held-back"><PageTitle testId={p.kind === 'people' ? 'held-title' : undefined}>{title}</PageTitle></PageHead>
         {data === 'loading' ? <p role="status">{t('family.loading')}</p> : (
           <>
-            {unsure ? <p className="banner" role="status" data-testid="family-change-unsure">{t('family.changeUnsure')}</p> : null}
-            <p className="banner banner-error" role="alert">{online ? t('family.loadFailed') : t('family.needsConnection')}</p>
-            <button type="button" className="btn btn-primary" data-testid="held-retry" onClick={() => { setData('loading'); reload(); }}>{t('common.tryAgain')}</button>
+            {unsure ? Notice({ live: 'status', testId: 'family-change-unsure', children: t('family.changeUnsure') }) : null}
+            {loadFailed(t, { calm: 'box', live: 'alert', offline: !online, words: online ? t('family.loadFailed') : t('family.needsConnection'), retryTestId: 'held-retry', onRetry: () => { setData('loading'); reload(); } })}
           </>
         )}
       </main>
@@ -214,7 +214,7 @@ function Person(p: OwnerExitProps & { settle: Settle; person: HeldPerson; onList
           <p className="note" data-testid="held-invite-help">{t('consent.held.inviteHelp', { name: x.name })}</p>
         </>
       )}
-      {decline === 'failed' ? <p className="banner banner-error" role="alert">{t('family.nothingChanged')}</p> : null}
+      {decline === 'failed' ? Notice({ kind: 'failed', live: 'alert', children: t('family.nothingChanged') }) : null}
       {x.waiting ? button('held-decline', t('family.child.decline'), () => setDecline('open'), true) : button('held-withdraw', t('family.withdraw.row'), () => void preview(), true)}
       {decline === 'open' || decline === 'working' ? (
         <ChildApprovalDialog

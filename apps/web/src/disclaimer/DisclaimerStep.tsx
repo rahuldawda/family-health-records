@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { Notice } from '../look/Notice.tsx';
 import { PageTitle } from '../Heading.tsx';
 import { PageHead } from '../look/PageTop.tsx';
 import { EmergencySlot } from '../home/EmergencySlot.tsx';
@@ -32,7 +33,7 @@ export function DisclaimerStep({ status, look, onUnderstand, onSignOut, onEmerge
       <PageHead><PageTitle testId="disclaimer-title">{t('consent.read.title')}</PageTitle></PageHead>
       <p data-testid="disclaimer-body">{t('consent.read.body')}</p>
       <p><strong data-testid="disclaimer-bold">{t('consent.read.bold')}</strong></p>
-      {status === 'error' ? <p className="banner banner-error" role="alert" data-testid="disclaimer-error">{t('disclaimer.saveFailed')}</p> : null}
+      {status === 'error' ? <Notice kind="failed" live="alert" testId="disclaimer-error">{t('disclaimer.saveFailed')}</Notice> : null}
       <button type="button" className="btn btn-primary" data-testid="disclaimer-understand" aria-disabled={saving} onClick={() => { if (!saving) onUnderstand(); }}>
         {saving ? t('disclaimer.saving') : t('consent.read.cta')}
       </button>

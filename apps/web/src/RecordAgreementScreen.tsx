@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { Notice } from './look/Notice.tsx';
 import { PageTitle } from './Heading.tsx';
 import { PageHead } from './look/PageTop.tsx';
 import { RadioRows } from './RadioRows.tsx';
@@ -85,7 +86,7 @@ export function RecordAgreementScreen(p: RecordAgreementProps) {
         ]}
         onPick={(id) => p.onMethod(id as AgreeMethod)}
       />
-      {p.status === 'failed' ? <p className="banner banner-error" role="alert" data-testid="agree-banner">{t('family.nothingSaved')}</p> : null}
+      {p.status === 'failed' ? <Notice kind="failed" live="alert" testId="agree-banner">{t('family.nothingSaved')}</Notice> : null}
       {reason ? <p id="agree-reason-text" className="note" data-testid="agree-reason">{reason}</p> : null}
       <button type="button" className="btn btn-primary" data-testid="agree-save" aria-disabled={disabled} aria-describedby={reason ? 'agree-reason-text' : undefined} onClick={() => { if (!disabled) p.onSave(); }}>
         {saving ? t('family.saving') : t('family.agree.save')}

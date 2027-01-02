@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Notice } from '../look/Notice.tsx';
 import { formatDate } from '@fhr/i18n';
 import { PageTitle } from '../Heading.tsx';
 import { sizePair, type SizeText } from './sizes.ts';
@@ -244,8 +245,8 @@ export function UploadReview(p: UploadReviewProps) {
       {!form ? lines : null}
       <RepeatWarning view={view} failed={checkFailed && p.checking !== true} checking={p.checking === true && !p.unsure} who={who} saving={p.saving} pressed={pressed} blocked={reason !== null || p.checking === true || !p.online} describedBy={[!p.online ? 'upload-offline-reason' : null, reason !== null ? 'upload-save-reason' : null].filter(Boolean).join(' ') || undefined} look={p.look} onSkip={() => p.onSkip?.()} onSaveAnyway={clickAnyway} />
       <div role="status" aria-live="polite" className="visually-hidden">{(said !== '' && repeatNote) || (form && announce && bannerOpen(form) ? t('upload.nameMismatch', { named: personName(form.namedId!), chosen: who }) : '')}</div>
-      {p.failed ? <p className="banner banner-error" role="alert" data-testid="upload-save-failed">{p.failure === 'limit' ? t('upload.saveLimit') : t('upload.saveFailed')}</p> : null}
-      {unsureShown ? <p id="upload-save-unsure" className="banner" role="status" data-testid="upload-save-unsure">{t('upload.saveUnsure')}</p> : null}
+      {p.failed ? <Notice kind="failed" live="alert" testId="upload-save-failed">{p.failure === 'limit' ? t('upload.saveLimit') : t('upload.saveFailed')}</Notice> : null}
+      {unsureShown ? <Notice live="status" id="upload-save-unsure" testId="upload-save-unsure">{t('upload.saveUnsure')}</Notice> : null}
       {/* not with the sentence above: choosing the file again could then make a second copy */}
       {!p.online && !p.unsure ? <p id="upload-offline-reason" className="note" data-testid="upload-offline-reason">{t('upload.offlineSave')}</p> : null}
       {reasonText ? <p id="upload-save-reason" className="note" data-testid="upload-save-reason">{reasonText}</p> : null}

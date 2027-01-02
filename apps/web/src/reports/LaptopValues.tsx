@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { LoadFailed } from '../look/Notice.tsx';
 import { grouped, reportValueGroups, type ListedValue } from '@fhr/core';
 import { RangeLine } from '../RangeLine.tsx';
 import { Glyph } from '../look/Mark.tsx';
@@ -72,7 +73,7 @@ export function LaptopValues(p: LaptopValuesProps) {
         {/* for a screen reader and for the focus after a correction; the groups are the headings for the eye */}
         <h2 id="report-values-title" className="visually-hidden" tabIndex={-1} data-testid="report-values-title">{t('reports.values.title')}</h2>
         {p.status === 'loading' ? <p role="status" data-testid="report-values-loading">{t('reports.values.loading')}</p> : null}
-        {p.status === 'error' ? <div className="look-center" role="alert" data-testid="report-values-error"><p className="look-state look-state--error">{t('common.loadFailed')}</p><button type="button" className="look-button look-button--line" data-testid="report-values-retry" onClick={p.onRetry}>{t('common.tryAgain')}</button></div> : null}
+        {p.status === 'error' ? <LoadFailed testId="report-values-error" retryTestId="report-values-retry" onRetry={p.onRetry} /> : null}
         {p.status === 'ready' && all.length === 0 ? p.line : null}
         {ready ? (
           <div role="listbox" aria-labelledby="report-values-title" data-testid="report-values">
