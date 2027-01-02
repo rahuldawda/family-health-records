@@ -27,12 +27,14 @@ describe('STORY-134 the dates of a test lead to their reports', () => {
   const opened = vi.fn(); const seen = vi.fn();
   const draw = async () => { const s = buildSeries(ROWS)[0]!; const by = rowsById(ROWS); tree = await renderSettled(<LookTest series={s} info={seriesInfo(s, by)} rows={by} onOpen={opened} onSee={(id) => seen(id)} />); };
   beforeEach(() => { opened.mockClear(); seen.mockClear(); });
-  it('STORY-134 the newest date and the older ones look like links, are links of 48, and say where they lead', async () => {
+  it('STORY-134 the newest date and the older ones have a small arrow, are links of 48, and say where they lead', async () => {
     await draw();
     for (const [id, v, date] of [['trend-latest-date', 'v3', '12 Dec 2026'], ['trend-row-date-v2', 'v2', '14 Jun 2026']] as const) {
       expect(words(id)).toBe(date); expect(el(id)!.props).toMatchObject({ accessibilityRole: 'link', accessibilityLabel: `See on report: Hemoglobin, ${date}` });
       expect((el(id)!.props.style as { minHeight: number }).minHeight).toBeGreaterThanOrEqual(48);
-      expect(JSON.stringify((el(id)!.children[0] as Node).props.style)).toContain('"textDecorationLine":"underline"');
+      // a small arrow right after the date, not heard, and no underline (clinical review, 2 January 2027)
+      const [text, arrow] = el(id)!.children as Node[];
+      expect(JSON.stringify(text!.props.style)).not.toContain('underline'); expect(arrow!.props).toMatchObject({ importantForAccessibility: 'no-hide-descendants' }); expect((arrow!.props.style as { marginLeft: number }).marginLeft).toBe(0);
       press(id); expect(seen).toHaveBeenLastCalledWith(v);
     }
     expect(opened).not.toHaveBeenCalled();

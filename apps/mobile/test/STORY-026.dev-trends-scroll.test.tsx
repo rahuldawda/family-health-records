@@ -37,7 +37,7 @@ vi.mock('react-native-svg', () => ({ default: 'Svg', Svg: 'Svg', Path: 'Path', R
 vi.mock('../src/kit.tsx', () => {
   const row = (p: { testID?: string; onPress: () => void; focusRef?: (n: unknown) => void; children?: ReactNode }) => <Pressable testID={p.testID} onPress={p.onPress} ref={p.focusRef as never}>{p.children}</Pressable>;
   const Pressable = 'Pressable' as unknown as (p: Record<string, unknown>) => ReactElement;
-  return { useColors: () => ({}), useScale: () => ({ calm: false, title: {}, heading: {}, body: {}, label: {} }), BackButton: 'Pressable', Banner: 'View', Body: 'Text', Button: row, NavRow: row, Group: 'View', Heading: 'Text', Title: 'Text' };
+  return { useColors: () => ({}), useScale: () => ({ calm: false, title: {}, heading: { lineHeight: 20 }, body: {}, label: {}, gap: { top: 8, section: 32 } }), BackButton: 'Pressable', Banner: 'View', Body: 'Text', Button: row, NavRow: row, Group: 'View', Heading: 'Text', Title: 'Text' };
 });
 vi.mock('../src/CalmIcons.tsx', () => ({ CalmIcon: 'View' }));
 vi.mock('../src/DisclaimerFooter.tsx', () => ({ DisclaimerFooter: 'View' }));

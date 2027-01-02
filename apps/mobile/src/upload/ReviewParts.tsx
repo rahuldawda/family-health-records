@@ -71,11 +71,11 @@ export function ReviewField({ label, value, onChangeText, testID, suggestedId, s
   const example = hintText && (typing ? typing.shown : hintNeeded) ? hintText : undefined;
   return (
     <View>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', marginTop: space[3], marginBottom: space[1] }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', ...(sc.look ? { marginTop: space[5], marginBottom: 6 } : { marginTop: space[3], marginBottom: space[1] }) }}>
         <Text style={[sc.body, { color: c.onSurface, fontWeight: '700', marginRight: space[2] }, sc.look ? { ...fieldLabel(c), marginTop: 0, marginBottom: 0, fontWeight: '400' } : null]}>{label}</Text>
         {suggestedWord ? <Chip testID={suggestedId}>{suggestedWord}</Chip> : null}
       </View>
-      {example ? <Text style={[sc.body, { color: c.onSurfaceVariant, marginBottom: space[1] }]}>{example}</Text> : null}
+      {example ? <Text style={[sc.look ? sc.small : sc.body, { color: c.onSurfaceVariant, marginBottom: space[1] }]}>{example}</Text> : null}
       <ScrollOverField>
         <TextInput
           testID={testID} editable={!locked} accessibilityState={{ disabled: locked ?? false }} accessibilityLabel={suggestedWord ? `${label}, ${suggestedWord}` : label} accessibilityHint={[example, error, describedBy].filter(Boolean).join('. ') || undefined} value={value} onChangeText={onChangeText} onFocus={() => setTyping({ shown: hintNeeded })} onBlur={() => { setTyping(null); onBlur?.(); }} keyboardType={keyboardType} maxLength={maxLength} autoCorrect={false} autoCapitalize="none" autoComplete="off"

@@ -19,6 +19,7 @@ import { TrendScreen, type TrendPlan } from './TrendScreen.tsx';
 import { SeeOnReport } from '../reports/SeeOnReport.tsx';
 import { useTrendsScroll } from './scroll.ts';
 import { asText, useRegular } from '../regular-sizes.tsx';
+import { LoadingRows, LoadState } from '../LoadState.tsx';
 
 export interface TrendsPageProps {
   look: 'standard' | 'calm';
@@ -156,17 +157,18 @@ export function TrendsPage(p: TrendsPageProps) {
     return (
       <ScrollView
         ref={scroll.own} onLayout={scroll.inShell ? scroll.onPageLayout : scroll.onViewLayout} testID="trends-scroll" scrollEnabled={!scroll.inShell} keyboardShouldPersistTaps="handled"
-        style={scroll.inShell ? { flexShrink: 0 } : undefined} contentContainerStyle={{ padding: space[4], paddingHorizontal: side, flexGrow: 1 }}
+        style={scroll.inShell ? { flexShrink: 0 } : undefined} contentContainerStyle={{ padding: space[4], paddingTop: look ? space[2] : space[4], paddingHorizontal: side, flexGrow: 1 }}
       >{inner}</ScrollView>
     );
   };
 
-  if (p.choice && pc?.status === 'error') return wrap(<><Title root testID="trends-title">{t('trends.title')}</Title>{look ? personBar : null}<PersonLoadState choice={p.choice} online={p.online} calm={calm} /></>);
+  if (p.choice && pc?.status === 'error') return wrap(<><Title root named={!!personBar} testID="trends-title">{t('trends.title')}</Title>{look ? personBar : null}<PersonLoadState choice={p.choice} online={p.online} calm={calm} /></>);
   if (nav.k === 'trend' && data) {
     return wrap(
       <>
+      {look && p.choice ? <PersonBar choice={p.choice} tab="trends" online={p.online} part="notices" /> : null}
       <TrendScreen
-        key={nav.plan.kind === 'test' ? nav.plan.code : nav.plan.key} plan={nav.plan} series={data.series} rows={data.rows} personId={data.personId} person={person} calm={calm}
+        key={nav.plan.kind === 'test' ? nav.plan.code : nav.plan.key} plan={nav.plan} series={data.series} rows={data.rows} personId={data.personId} person={person} calm={calm} whose={look && person && p.choice ? <PersonBar choice={p.choice} tab="trends" online={p.online} part="button" /> : undefined}
         online={p.online} onBack={back} onSee={onSee} reread={data.reread} onReread={() => void store.refresh()} typed={typed}
         correct={{ may: role !== 'loading' && role !== null && mayAnswer(data.personId) && refusedFor !== data.personId, corrected: corrected.ids, reload: corrected.load, token: getToken, personName: me?.name ?? '', onSaved: (valueId) => { void store.refresh().then(() => corrected.saved(valueId)); }, onRefused: () => setRefusedFor(data.personId) }}
         read={async (markers) => { const tk = await getToken(); return tk ? chartApi.chartValues(tk, data.personId, markers) : { ok: false as const, status: 401, code: 'forbidden' as const, messageKey: 'chart.forbidden' }; }} loadDocs={async (ids) => { const tk = await getToken(); const r = tk ? await documentApi.documentInfo(tk, ids) : null; return r && r.ok ? r.docs : []; }}
@@ -177,13 +179,13 @@ export function TrendsPage(p: TrendsPageProps) {
     );
   }
   const list = (() => {
-    if (listStatus === 'loading' || countsPending) return <Body testID="trends-loading" live>{t('trends.loading')}</Body>;
+    if (listStatus === 'loading' || countsPending) return <LoadingRows on={look} testID="trends-loading" words={t('trends.loading')}><Body testID="trends-loading" live>{t('trends.loading')}</Body></LoadingRows>;
     if (listStatus === 'error' || listStatus === 'offline') {
       return (
-        <View>
+        <LoadState on={look} offline={listStatus === 'offline'} noticeAbove={!p.online} testID={look && listStatus === 'offline' && !p.online ? 'trends-offline' : undefined} wordsTestID={listStatus === 'offline' ? 'trends-offline' : 'trends-error'} retryTestID="trends-retry" onRetry={retry}>
           <Text testID={listStatus === 'offline' ? 'trends-offline' : 'trends-error'} accessibilityRole={listStatus === 'offline' ? undefined : 'alert'} style={body}>{listStatus === 'offline' ? t('trends.offline') : t('common.loadFailed')}</Text>
           <Button kind="primary" label={t('common.tryAgain')} testID="trends-retry" onPress={retry} />
-        </View>
+        </LoadState>
       );
     }
     if (!data) return null;
@@ -200,7 +202,7 @@ export function TrendsPage(p: TrendsPageProps) {
   return wrap(
     <>
       {allView ? <BackButton testID="trends-back" onPress={back} /> : null}
-      <Title root testID={allView ? 'trends-all-title' : 'trends-title'} focusKey={lost}>{allView ? t('trends.more') : t('trends.title')}</Title>
+      <Title root named={!!personBar} testID={allView ? 'trends-all-title' : 'trends-title'} focusKey={lost}>{allView ? t('trends.more') : t('trends.title')}</Title>
       {/* the look: the name under the title; on a test's own page it stands beside Back */}
       {look ? personBar : null}
       <View key={`${nav.k}:${!!data && listStatus === 'ready'}`} onLayout={data && listStatus === 'ready' ? scroll.onListLayout : undefined}>{list}</View>

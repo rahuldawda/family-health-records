@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentRef, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { createReportValues, type FamilyApi } from '@fhr/core';
-import { AccessibilityInfo, findNodeHandle } from 'react-native';
+import { AccessibilityInfo, findNodeHandle, View } from 'react-native';
 import { Text } from '../text.tsx';
 import { Button, useColors, useScale } from '../kit.tsx';
 import { CorrectionSheet } from '../corrections/CorrectionSheet.tsx';
@@ -48,7 +48,10 @@ export function ReportValuesHost(p: Pick<ReportValuesProps, 'date' | 'inTrash' |
   const saved = (valueId: string) => { void ctl.refresh(p.documentId).then(() => corrected.saved(valueId)); };
   return (
     <>
-      {(st.status === 'ready' && st.values.length > 0) || st.afterChange ? <Text ref={titleRef} testID="report-values-title" accessibilityRole="header" style={sc.look ? { ...sc.label, fontWeight: '500', color: c.ink, marginTop: sc.gap.section } : [sc.heading, { color: c.onSurface }]}>{t('reports.values.title')}</Text> : null}
+      {(st.status === 'ready' && st.values.length > 0) || st.afterChange ? sc.look
+        // heard, not seen: the headings of the groups below say what these are. It also takes the focus when a button goes.
+        ? <View ref={titleRef as never} testID="report-values-title" accessible accessibilityRole="header" accessibilityLabel={t('reports.values.title')} style={{ height: 1 }} />
+        : <Text ref={titleRef} testID="report-values-title" accessibilityRole="header" style={[sc.heading, { color: c.onSurface }]}>{t('reports.values.title')}</Text> : null}
       {p.line}
       {st.status === 'error' && st.afterChange && (!st.rereading || !!sheet)
         ? <RereadFailed words={t('common.loadFailed')} covered={!!sheet} onRetry={retry} testID="report-values-error" retryTestID="report-values-retry" kind="outlined" />

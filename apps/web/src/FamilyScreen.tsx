@@ -1,5 +1,7 @@
 import { useTranslation } from 'react-i18next';
+import { Notice } from './look/Notice.tsx';
 import { PageTitle } from './Heading.tsx';
+import { PageHead } from './look/PageTop.tsx';
 import { RowChevron } from './RowChevron.tsx';
 
 export type FamilyRole = 'owner' | 'caregiver' | 'member' | 'viewer';
@@ -37,9 +39,8 @@ export function FamilyScreen(p: FamilyScreenProps) {
 
   return (
     <main className="page">
-      {p.onBack ? <button type="button" className="btn btn-text btn-back" onClick={p.onBack}>{t('common.back')}</button> : null}
-      <PageTitle testId="family-title">{t('family.list.title')}</PageTitle>
-      {p.leaveDeclined ? <p className="banner" role="status" data-testid="leave-declined">{t('family.leave.declined')}</p> : null}
+      <PageHead onBack={p.onBack}><PageTitle testId="family-title">{t('family.list.title')}</PageTitle></PageHead>
+      {p.leaveDeclined ? <Notice live="status" testId="leave-declined">{t('family.leave.declined')}</Notice> : null}
       {people.length === 1 ? <p className="note" data-testid="family-empty">{t('family.list.empty')}</p> : null}
       <ul className="rows">
         {people.map((x) => {

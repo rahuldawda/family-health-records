@@ -3,6 +3,7 @@ import { Text } from '../text.tsx';
 import { useTranslation } from 'react-i18next';
 import { cardSize, radius as corners, size, space, typeCalm, typeLook } from '@fhr/ui';
 import { useLook } from '../look.ts';
+import { lineBox } from '../disabled-look.ts';
 import { CardFace } from '../emergency/CardFace.tsx';
 import { useColors } from '../kit.tsx';
 import { asText, useRegular, useRadius } from '../regular-sizes.tsx';
@@ -34,7 +35,7 @@ function EmergencyButton({ look, onOpen, testId }: { look: 'standard' | 'calm'; 
     );
   }
   if (plain) return (
-    <Pressable testID={testId} accessibilityRole="button" accessibilityLabel={t('emergency.whoseTitle')} onPress={onOpen} style={{ minHeight: reg.main, alignSelf: 'stretch', justifyContent: 'center', alignItems: 'center', borderRadius: radius.control, backgroundColor: c.hover, paddingHorizontal: space[4], marginBottom: space[4] }}>
+    <Pressable testID={testId} accessibilityRole="button" accessibilityLabel={t('emergency.whoseTitle')} onPress={onOpen} style={{ minHeight: reg.main, alignSelf: 'stretch', justifyContent: 'center', alignItems: 'center', borderRadius: radius.control, ...lineBox(c), paddingHorizontal: space[4], marginBottom: space[4] }}>
       <Text style={{ color: c.ink, fontSize: ty.size, lineHeight: ty.lineHeight, fontWeight: '500', textAlign: 'center' }}>{t('emergency.whoseTitle')}</Text>
     </Pressable>
   );
@@ -52,7 +53,7 @@ function EmergencyButton({ look, onOpen, testId }: { look: 'standard' | 'calm'; 
   );
 }
 
-/** The corner card: 92 x 56 and the words "Emergency card", never "Emergency" alone. It grows with the text. */
+/** The corner card: 92 x 56 and the words "Emergency card", never "Emergency" alone. No pattern: it would run behind the words. It grows with the text. */
 function CornerCard({ onOpen, testId }: { onOpen: () => void; testId: string }) {
   const { t } = useTranslation();
   const c = useColors();
@@ -62,7 +63,7 @@ function CornerCard({ onOpen, testId }: { onOpen: () => void; testId: string }) 
   const height = Math.round(56 * k);
   return (
     <Pressable testID={testId} accessibilityRole="button" accessibilityLabel={t('emergency.whoseTitle')} onPress={onOpen}>
-      <CardFace small width={width} drawn={height} at={[width * 0.85, height * 0.1, height * 0.57]} radius={corners.control}>
+      <CardFace small width={width} radius={corners.control}>
         <View style={{ minHeight: height - cardSize.sideCorner, justifyContent: 'flex-end', padding: space[2] }}>
           <Text style={{ ...asText(typeLook.quiet), color: c.cardInk }}>{t('emergency.whoseTitle')}</Text>
         </View>

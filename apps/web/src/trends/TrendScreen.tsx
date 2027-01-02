@@ -1,17 +1,25 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import { keepSign, PRESETS, addSeries, findSeries, log, seriesName, buildSeries, chartOfTest, chartsOfPreset, dayMonthYear, rowsById, selectBand, seriesInfo, spokenSigned, testGroups, unitWords, unreadWords, isSigned, resultsOf, type Chart, type ChartReadResult, type ChartRow, type DocumentInfo, type PointInfo, type PresetKey, type Reread, type Series } from '@fhr/core';
 import { space } from '@fhr/ui';
 import { DisclaimerFooter } from '../DisclaimerFooter.tsx';
 import { PageTitle } from '../Heading.tsx';
+import { Disclaimer } from '../look/Disclaimer.tsx';
+import { Icon } from '../look/Icon.tsx';
+import { PageTop } from '../look/PageTop.tsx';
+import { reportPath } from '../reports/ReportRow.tsx';
+import { rememberValueFocus } from '../reports/visit.ts';
+import { navigate } from '../router.ts';
 import { ValueSheet } from '../corrections/ValueSheet.tsx';
 import { useCorrectedMarks } from '../corrections/useCorrectedMarks.ts';
 import { useValueSheet } from '../corrections/useValueSheet.ts';
-import { saidValue } from '../corrections/words.ts';
 import { usePointWords } from './words.ts';
 import { AddTest } from './AddTest.tsx';
+import { LaptopTest } from './LaptopTest.tsx';
 import { PointDetails, type DetailCard } from './PointDetails.tsx';
 import { TrendChart } from './TrendChart.tsx';
+import { LoadFailed } from '../look/Notice.tsx';
+import { correctLabelOf } from './correct-label.ts';
 import { presetLabel } from './labels.ts';
 import { RangeStatus, StatusChip } from '../RangeStatus.tsx';
 import { Spoken } from '../Spoken.tsx';
@@ -22,6 +30,8 @@ export type TrendPlan = { kind: 'test'; code: string } | { kind: 'preset'; key: 
 
 export interface TrendScreenProps {
   plan: TrendPlan;
+  /** Standard on a laptop (STORY-133): one test has its results beside its chart; "Add a test" and the presets keep the chart of several tests. */
+  laptop?: boolean | undefined;
   /** Every test of the person with results (from the tab): what "Add a test" offers. */
   series: Series[]; rows: ChartRow[]; personId: string;
   /** One read of the values of these tests for this person (`rpc/chart_values` by POST). */
@@ -36,6 +46,10 @@ export interface TrendScreenProps {
   onBack: () => void; onOpenOwn: (code: string) => void;
   /** Reads the lab and date of the reports behind the values (point details); returns nothing when it cannot. */
   loadDocs?: (documentIds: string[]) => Promise<DocumentInfo[]>;
+  /** STORY-133: the name of the person as the button that changes them, and what that has to say. */
+  personButton?: ReactNode; notices?: ReactNode;
+  /** STORY-133: opens the sheet of one value from the page that lay over this one. */
+  sheetRef?: RefObject<((valueId: string, from: string) => void) | null>;
   /** Opens the report page at the value (S5-B10 supplies it). */
   onSee?: (p: PointInfo) => void;
   /** STORY-114: present for a person who may correct this person's values. */
@@ -73,6 +87,8 @@ export function TrendScreen(p: TrendScreenProps) {
   useEffect(() => { void run(); }, []); // eslint-disable-line react-hooks/exhaustive-deps, react-hooks/set-state-in-effect
   // the sheet of one value: it lives here, so reading the values again does not close it; when what opened it is not on the screen, focus goes to the chart's title
   const { sheet, open: openSheet, close: closeSheet, onSaving } = useValueSheet(TITLE);
+  const { sheetRef } = p;
+  useEffect(() => { if (!sheetRef) return undefined; sheetRef.current = openSheet; return () => { sheetRef.current = null; }; }, [sheetRef, openSheet]);
   const [refused, setRefused] = useState(false);
   // after a correction the page reads every value of the person again, for its lists and for this chart. Until the new number is there the old one is not shown as a result; the charts stay mounted, so the list view,
   // an added test and the chosen band are as they were. Behind the open sheet nothing moves.
@@ -88,27 +104,48 @@ export function TrendScreen(p: TrendScreenProps) {
   const again = () => { document.querySelector<HTMLElement>(TITLE)?.focus(); void p.onChanged?.(); }; // the button goes: focus to the title first
   const title = p.plan.kind === 'preset' ? presetLabel(t, p.plan.key) : seriesName(findSeries(now?.series ?? p.series, p.plan.code) ?? { markerCode: p.plan.code });
   const personLine = p.person ? (p.person.isYou ? t('trends.personYou', { name: p.person.name }) : t('trends.person', { name: p.person.name })) : null;
+  const [several, setSeveral] = useState(p.plan.kind === 'preset');
+  const one = p.laptop && !several && now && p.plan.kind === 'test' ? now.series.find((s) => s.markerCode === (p.plan as { code: string }).code) : undefined;
+  // the lab of each result's report, for its row: read once for the reports of this test
+  const [labs, setLabs] = useState<ReadonlyMap<string, string> | null>(null);
+  const { loadDocs } = p;
+  const wanted = one ? [...new Set(resultsOf(one).map((r) => (r.sourceDeleted ? null : now!.rows.find((x) => x.id === r.id)?.document_id)).filter((x): x is string => !!x))].sort().join(' ') : '';
+  useEffect(() => {
+    if (wanted === '' || !loadDocs) return undefined;
+    let live = true;
+    void loadDocs(wanted.split(' ')).catch(() => []).then((list) => { if (live) setLabs(new Map(list.flatMap((d) => (d.lab ? [[d.id, d.lab] as const] : [])))); });
+    return () => { live = false; };
+  }, [wanted]); // eslint-disable-line react-hooks/exhaustive-deps
+  const more = p.series.length > 1 && one && one.points.length > 0 ? <button type="button" className="look-button look-button--text" data-testid="trend-add" aria-disabled={!online || undefined} onClick={() => { if (online) setSeveral(true); }}><Icon name="plus" />{t('trends.chart.add')}</button> : null;
+  // on a phone the page of the report lies over this one, with the row framed; a laptop has the paper beside the values, where the value can be corrected too
+  const openReport = (documentId: string, valueId: string) => {
+    const info = document.documentElement.hasAttribute('data-phone') && one ? seriesInfo(one, rowsById(now!.rows)).get(valueId) : undefined;
+    if (info && p.onSee) { p.onSee(info); return; }
+    rememberValueFocus(`report-value-see-${valueId}`); navigate(reportPath(documentId));
+  };
   return (
-    <div className="trend-screen">
-      <button type="button" className="btn btn-outlined btn-back trend-back" data-testid="trend-back" onClick={p.onBack}>{t('common.back')}</button>
+    <div className={p.laptop ? undefined : 'trend-screen'}>
+      {p.laptop ? <PageTop heading={<PageTitle testId="trend-title" docTitle={t('trends.title')} className="look-top__title">{title}</PageTitle>} onBack={p.onBack} backTestId="trend-back" actions={more}>{p.personButton ?? (p.person ? <span className="look-top__note" data-testid="trend-person">{p.person.name}</span> : null)}</PageTop> : null}
+      <div className={p.laptop ? 'look-page' : 'no-box'}>
+      {p.notices}
+      {p.laptop ? null : <><button type="button" className={p.calm ? 'btn btn-text btn-back trend-back' : 'btn btn-outlined btn-back trend-back'} data-testid="trend-back" onClick={p.onBack}>{t('common.back')}</button>
       <PageTitle testId="trend-title" docTitle={t('trends.title')}>{title}</PageTitle>
-      {personLine ? <p className="note" data-testid="trend-person">{personLine}</p> : null}
+      {personLine ? <p className="note" data-testid="trend-person">{personLine}</p> : null}</>}
       {(data.k === 'loading' && !now) || (hidden && !failed) ? <p role="status" data-testid="trend-loading">{t('trends.loading')}</p> : null}
       {!now && (data.k === 'error' || data.k === 'offline') ? (
-        <div>
-          <p data-testid={data.k === 'offline' ? 'trend-offline' : 'trend-error'} role={data.k === 'offline' ? undefined : 'alert'}>{data.k === 'offline' ? t('trends.offline') : t('common.loadFailed')}</p>
-          <button type="button" className="btn btn-primary" data-testid="trend-retry" onClick={() => { reloadMarks(); void run(); }}>{t('common.tryAgain')}</button>
-        </div>
+        <LoadFailed
+          offline={data.k === 'offline'} words={data.k === 'offline' ? t('trends.offline') : undefined} live={data.k === 'offline' ? null : 'alert'} wordsTestId={data.k === 'offline' ? 'trend-offline' : 'trend-error'}
+          retryTestId="trend-retry" onRetry={() => { reloadMarks(); void run(); }} calm="filled"
+        />
       ) : null}
       {failed ? (
-        <div role="alert">
-          <p data-testid={noLine ? 'trend-offline' : 'trend-error'}>{noLine ? t('trends.offline') : t('common.loadFailed')}</p>
-          <button type="button" className="btn btn-primary" data-testid="trend-retry" onClick={again}>{t('common.tryAgain')}</button>
-        </div>
+        <LoadFailed offline={noLine} words={noLine ? t('trends.offline') : undefined} live="alert" wordsTestId={noLine ? 'trend-offline' : 'trend-error'} retryTestId="trend-retry" onRetry={again} calm="filled" />
       ) : null}
-      {now ? <div hidden={hidden}><TrendCharts {...p} title={title} markers={markers} fresh={now.series} freshRows={now.rows} corrected={corrected} typed={typed} onCorrect={p.correct && !refused ? openSheet : undefined} /></div> : null}
+      {one && now ? <div hidden={hidden} className="look-page__fill"><LaptopTest name={title} series={one} rows={now.rows} corrected={corrected} typed={typed} labs={labs} onOpenReport={openReport} /></div> : null}
+      {now && !one ? <div hidden={hidden} className={p.laptop ? 'trend-screen' : undefined}><TrendCharts {...p} adding={p.laptop === true && p.plan.kind === 'test'} title={title} markers={markers} fresh={now.series} freshRows={now.rows} corrected={corrected} typed={typed} onCorrect={p.correct && !refused ? openSheet : undefined} /></div> : null}
       {sheet && p.correct ? <ValueSheet valueId={sheet.valueId} token={p.correct.token} personName={p.person?.name ?? p.personName} online={p.online} calm={p.calm} corrected={corrected.has(sheet.valueId)} onClose={closeSheet} onSaving={onSaving} onSaved={saved} onRefused={() => setRefused(true)} /> : null}
-      <DisclaimerFooter mode={p.calm ? 'calm' : 'standard'} />
+      {p.laptop ? <Disclaimer /> : <DisclaimerFooter mode={p.calm ? 'calm' : 'standard'} />}
+      </div>
     </div>
   );
 }
@@ -117,6 +154,8 @@ type ChartsProps = TrendScreenProps & {
   title: string; markers: string[]; fresh: Series[]; freshRows: ChartRow[]; corrected: ReadonlySet<string>; typed: ReadonlySet<string>;
   /** Opens the sheet of one value; `from` finds what focus goes back to. Absent for a person who may not correct. */
   onCorrect?: (valueId: string, from: string) => void;
+  /** "Add a test" is open from the start. */
+  adding?: boolean;
 };
 
 /** The charts over the values as read last. A test whose last result was moved to another test has no points any more: it is never drawn from what was read before. */
@@ -133,7 +172,7 @@ function TrendCharts(p: ChartsProps) {
   const [table, setTable] = useState<Record<number, boolean>>({});
   const [details, setDetails] = useState<{ ids: string[]; n: number; focusId: string } | null>(null);
   const [returnFocus, setReturnFocus] = useState<string | null>(null);
-  const [addOpen, setAddOpen] = useState(false);
+  const [addOpen, setAddOpen] = useState(p.adding ?? false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [docs, setDocs] = useState<Record<string, DocumentInfo>>({});
   const [boxRef, boxWidth] = useWidth<HTMLDivElement>();
@@ -141,12 +180,7 @@ function TrendCharts(p: ChartsProps) {
   // the charts follow the data when it is read again (Try again)
   const current = useMemo(() => chartsNow(charts, p.fresh, p.series, p.markers), [charts, p.series, p.fresh, p.markers]);
   const empty = current.every((c) => c.series.every((s) => resultsOf(s).length === 0));
-  const correctLabel = (id: string): string => {
-    const i = infoById.get(id); const r = current.flatMap((c) => c.series).flatMap((s) => resultsOf(s)).find((x) => x.id === id);
-    if (!i || !r) return t('changes.correct');
-    const said = isSigned(r) ? saidValue(r.text, r.unit, words).said.value : `${i.valueText} ${i.unit}`;
-    return t('changes.correctLabel', { test: i.seriesName, value: said, date: dayMonthYear(r.date) });
-  };
+  const correctLabel = (id: string): string => { const i = infoById.get(id); return i ? correctLabelOf(t, words, i) : t('changes.correct'); };
   const title = p.title;
   const latest = p.plan.kind === 'test' ? testGroups(p.fresh, '').flatMap((g) => g.tests).find((e) => e.code === findSeries(p.fresh, (p.plan as { code: string }).code)?.markerCode) : undefined;
   const infoById = (() => { const m = new Map<string, PointInfo>(); for (const c of current) for (const s of c.series) for (const [k, v] of seriesInfo(s, byId)) m.set(k, v); return m; })();

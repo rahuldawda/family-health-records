@@ -1,5 +1,7 @@
 import { useTranslation } from 'react-i18next';
+import { Notice } from './look/Notice.tsx';
 import { PageTitle } from './Heading.tsx';
+import { PageHead } from './look/PageTop.tsx';
 
 export interface LeaveScreenProps {
   /** The owner cannot leave until ownership moves (STORY-068 AC8). */
@@ -27,13 +29,11 @@ export function LeaveScreen(p: LeaveScreenProps) {
   const reason = online ? null : t('family.needsConnection');
   const disabled = reason !== null || busy === 'working';
   const { goes, stays } = p.counts;
-  const back = <button type="button" className="btn btn-text btn-back" data-testid="leave-back" onClick={p.onCancel}>{t('common.back')}</button>;
 
   if (p.isOwner) {
     return (
       <main className="page">
-        {back}
-        <PageTitle key="owner" testId="leave-title">{t('family.leave.title')}</PageTitle>
+        <PageHead onBack={p.onCancel} backTestId="leave-back"><PageTitle key="owner" testId="leave-title">{t('family.leave.title')}</PageTitle></PageHead>
         <p data-testid="leave-owner-note">{t('family.leave.ownerNote')}</p>
         <button type="button" className="btn btn-primary" data-testid="leave-transfer" onClick={p.onTransfer}>{t('family.roles.transfer')}</button>
       </main>
@@ -42,11 +42,10 @@ export function LeaveScreen(p: LeaveScreenProps) {
   if (p.status === 'pending') {
     return (
       <main className="page">
-        {back}
-        <PageTitle key="pending" testId="leave-title">{t('family.leave.title')}</PageTitle>
-        <p className="banner" role="status" data-testid="leave-pending">{t('family.leave.pending')}</p>
+        <PageHead onBack={p.onCancel} backTestId="leave-back"><PageTitle key="pending" testId="leave-title">{t('family.leave.title')}</PageTitle></PageHead>
+        <Notice live="status" testId="leave-pending">{t('family.leave.pending')}</Notice>
         <p className="note">{t('family.leave.pendingNote')}</p>
-        {busy === 'failed' ? <p className="banner banner-error" role="alert" data-testid="leave-banner">{t('family.nothingChanged')}</p> : null}
+        {busy === 'failed' ? <Notice kind="failed" live="alert" testId="leave-banner">{t('family.nothingChanged')}</Notice> : null}
         {reason ? <p id="leave-reason-text" className="note" data-testid="leave-reason">{reason}</p> : null}
         <button type="button" className="btn btn-outlined" data-testid="leave-cancel-request" aria-disabled={disabled} aria-describedby={reason ? 'leave-reason-text' : undefined} onClick={() => { if (!disabled) p.onCancelRequest(); }}>
           {busy === 'working' ? t('family.leave.cancelling') : t('family.leave.cancelRequest')}
@@ -56,9 +55,8 @@ export function LeaveScreen(p: LeaveScreenProps) {
   }
   return (
     <main className="page">
-      {back}
-      <PageTitle key="form" testId="leave-title">{t('family.leave.title')}</PageTitle>
-      {p.declined ? <p className="banner" role="status" data-testid="leave-declined">{t('family.leave.declined')}</p> : null}
+      <PageHead onBack={p.onCancel} backTestId="leave-back"><PageTitle key="form" testId="leave-title">{t('family.leave.title')}</PageTitle></PageHead>
+      {p.declined ? <Notice live="status" testId="leave-declined">{t('family.leave.declined')}</Notice> : null}
       <div className="leave-columns">
         <section className="leave-card" aria-labelledby="leave-goes-h">
           <h2 id="leave-goes-h">{t('family.leave.goesHeading')}</h2>
@@ -70,7 +68,7 @@ export function LeaveScreen(p: LeaveScreenProps) {
         </section>}
       </div>
       <p>{t('family.leave.newFamily')}</p>
-      {busy === 'failed' ? <p className="banner banner-error" role="alert" data-testid="leave-banner">{t('family.nothingChanged')}</p> : null}
+      {busy === 'failed' ? <Notice kind="failed" live="alert" testId="leave-banner">{t('family.nothingChanged')}</Notice> : null}
       {reason ? <p id="leave-reason-text" className="note" data-testid="leave-reason">{reason}</p> : null}
       <button type="button" className="btn btn-primary" data-testid="leave-confirm" aria-disabled={disabled} aria-describedby={reason ? 'leave-reason-text' : undefined} onClick={() => { if (!disabled) p.onConfirm(); }}>
         {busy === 'working' ? t('family.leave.working') : t('family.leave.confirm')}

@@ -31,7 +31,7 @@ export type { ChartApi, ChartReadResult } from './chart-api.ts';
 // S5-B8 (STORY-028): the Home health summary.
 export { buildSummary, cardForRow, lineRowOf, outOfRangeCodes, summaryConfig, trendsEmptyKind } from './summary.ts';
 export type { ChartValue, Summary, SummaryCard, SummaryChange, SummaryOptions, SummarySource } from './summary.ts';
-export { cardLabel, changeSentence, englishEnv, newerSentence, newerSpoken, rangeLine, unitInWords } from './summary-text.ts';
+export { cardLabel, changeSentence, englishEnv, newerSentence, newerSpoken, rangeLine, rowContext, unitInWords, valueInWords } from './summary-text.ts';
 export type { TextEnv, Translate as SummaryTranslate } from './summary-text.ts';
 export { createSummaryApi } from './summary-api.ts';
 export type { SummaryApi, SummaryRead, SummaryReadResult } from './summary-api.ts';
@@ -41,6 +41,7 @@ export { waitingActors } from './summary-waiting.ts';
 // STORY-133: the results of Home in three groups, and the chart beside them.
 export { grouped, homeGroups, homeName, rangeParts } from './home-groups.ts';
 export type { HomeGroups, HomeRow, NoStatusReason, RangeParts } from './home-groups.ts';
+export { bloodGroupParts, cardNeedsRoom, contactLine, keepDose } from './emergency-look.ts';
 export { ownRange } from './own-range.ts';
 export type { OwnRange } from './own-range.ts';
 export { lookChart } from './look-chart.ts';
@@ -50,8 +51,8 @@ export { CHART_SIZES, MIN_YEAR_SLOT, SAME_DAY_OFFSET, bandSteps, dashArrayOf, fi
 export type { BandRect, BandStep, ChartScale, EndLabel, Layout, LayoutOptions, MarkerKind, PlacedPoint, PlacedSegment } from './chart-geometry.ts';
 export { ENGLISH_WORDS, approxBound, printedFigures, bandLabel, convertedBandLabel, convertedClause, dayMonthYear, limitMessage, personLine, pointLabel, pointSentence, rangeText, rowTexts, safeKey, signedRange, signedSentence, spokenSigned, statusWord, summaryLine, unitWords } from './point-text.ts';
 export type { PointWords, SentenceOptions, SentencePoint } from './point-text.ts';
-export { GROUP_ORDER, MAX_SERIES, PRESETS, PRESET_ORDER, addOptions, chartNotes, chartOfTest, chartsOfPreset, groupOf, latestOf, markerName, matchesQuery, pointInfo, presetKeysFor, presetsWithResults, rowsById, selectBand, seriesInfo, testEntry, testGroups } from './trend-model.ts';
-export type { AddOption, ChartNotes, GroupKey, PointInfo, PresetKey, TestEntry, TestGroup } from './trend-model.ts';
+export { GROUP_ORDER, MAX_SERIES, PRESETS, PRESET_ORDER, addOptions, chartNotes, chartOfTest, chartsOfPreset, groupOf, latestOf, markerName, matchesQuery, pointInfo, presetKeysFor, presetsWithResults, rowsById, selectBand, seriesInfo, testEntry, testGroups, trendGrid } from './trend-model.ts';
+export type { AddOption, ChartNotes, GroupKey, PointInfo, PresetKey, TestEntry, TestGroup, TrendCell, TrendGrid } from './trend-model.ts';
 export { TRENDS_FOREIGN_ROW_CODE, TRENDS_LOAD_FAILED_CODE, createTrends } from './trends-store.ts';
 export type { Reread, TrendsDeps, TrendsState, TrendsStore } from './trends-store.ts';
 export { createDocumentInfoApi } from './document-info.ts';

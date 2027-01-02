@@ -1,5 +1,7 @@
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
+import { LoadFailed } from '../look/Notice.tsx';
 import { choosablePeople, showPersonButton, type PersonChoiceController } from '@fhr/core';
 import { PersonSheet, WhoseButton, WhoseGone, WhoseNotSaved } from './PersonSheet.tsx';
 import { usePersonChoice } from './usePersonChoice.ts';
@@ -11,7 +13,7 @@ export type PersonTab = 'home' | 'reports' | 'trends';
  * choice have loaded and at least two people can be chosen (no flash of the wrong name). Until then, and when there is only one person, its room stays empty, so nothing under
  * it moves while someone is pressing it. Reports offers "Everyone" when `everyone` is set (S5-B9 mounts it).
  */
-export function PersonBar({ choice, tab, online = true, everyone = false, part = 'both' }: { choice: PersonChoiceController; tab: PersonTab; online?: boolean; everyone?: boolean; /** Calm keeps only the button in the fixed top bar; the "not saved" line and the "gone" message go at the top of the content. */ part?: 'button' | 'notices' | 'both' }) {
+export function PersonBar({ choice, tab, online = true, everyone = false, part = 'both', place, nameId, onAccount }: { /** An id on the name itself. */ nameId?: string; /** On a phone's Home (STORY-133): Settings and Activity stand under the people, so the name can be pressed also where there is one person. */ onAccount?: ((to: 'settings' | 'activity') => void) | undefined; /** The name alone, as the page's title or beside one (STORY-133). */ place?: 'page' | 'beside'; choice: PersonChoiceController; tab: PersonTab; online?: boolean; everyone?: boolean; /** Calm keeps only the button in the fixed top bar; the "not saved" line and the "gone" message go at the top of the content. */ part?: 'button' | 'notices' | 'both' }) {
   const st = usePersonChoice(choice);
   const [open, setOpen] = useState(false);
   // The live region is mounted before the people have loaded and stays mounted, so the message is inserted into an existing region and announced.
@@ -25,21 +27,24 @@ export function PersonBar({ choice, tab, online = true, everyone = false, part =
   if (part === 'notices') return notices;
   const r = ready ? choice.resolve(tab) : null;
   const name = r ? st.people.find((x) => x.id === r.personId) : undefined;
-  const hasButton = r !== null && showPersonButton(st.people) && (name || r.everyone);
+  const hasButton = r !== null && (showPersonButton(st.people) || !!onAccount) && (name || r.everyone);
   const showEveryone = everyone && tab === 'reports' && choosablePeople(st.people).length >= 2;
+  // where the name is the page's title the sheet is not put inside the heading
+  const sheet = (r: NonNullable<ReturnType<typeof choice.resolve>>) => (
+      <PersonSheet
+        people={st.people} selectedId={r.personId} everyone={r.everyone} showEveryone={showEveryone} offline={!online}
+        status={st.people.length > 0 ? 'ready' : st.refresh === 'failed' ? 'error' : 'loading'}
+        onPick={(id) => { setOpen(false); void choice.pick(id); }} onPickEveryone={() => { setOpen(false); void choice.pickEveryone(); }}
+        onAccount={onAccount} onClose={() => setOpen(false)} onRetry={() => void choice.refreshPeople()}
+      />
+  );
   const button = hasButton ? (
     <>
-      <WhoseButton name={name?.name ?? ''} isYou={name?.isYou} everyone={r.everyone} expanded={open} onOpen={() => { setOpen(true); void choice.refreshPeople(); }} />
-      {open ? (
-        <PersonSheet
-          people={st.people} selectedId={r.personId} everyone={r.everyone} showEveryone={showEveryone} offline={!online}
-          status={st.people.length > 0 ? 'ready' : st.refresh === 'failed' ? 'error' : 'loading'}
-          onPick={(id) => { setOpen(false); void choice.pick(id); }} onPickEveryone={() => { setOpen(false); void choice.pickEveryone(); }}
-          onClose={() => setOpen(false)} onRetry={() => void choice.refreshPeople()}
-        />
-      ) : null}
+      <WhoseButton name={name?.name ?? ''} isYou={name?.isYou} everyone={r.everyone} place={place} nameId={nameId} expanded={open} onOpen={() => { setOpen(true); void choice.refreshPeople(); }} />
+      {open ? (place === 'page' ? createPortal(sheet(r), document.body) : sheet(r)) : null}
     </>
-  ) : <span className="btn btn-outlined whose-button whose-space" data-testid="whose-space" aria-hidden="true" />;
+  ) : place ? (name ? <span className={place === 'page' ? 'look-title' : 'look-top__note'} data-testid="whose-only">{name.name}</span> : <span className={place === 'page' ? 'look-title look-title--space' : 'look-button look-space'} data-testid="whose-space" aria-hidden="true" />)
+    : <span className="btn btn-outlined whose-button whose-space" data-testid="whose-space" aria-hidden="true" />;
   return part === 'button' ? button : <div className="whose-bar">{button}{notices}</div>;
 }
 
@@ -49,13 +54,9 @@ export function PersonLoadState({ choice, online }: { choice: PersonChoiceContro
   const st = usePersonChoice(choice);
   if (st.status !== 'error') return null;
   return (
-    <div className="whose-load" role={online ? 'alert' : 'status'} data-testid="whose-load-state">
-      {online ? (
-        <p>{t('common.loadFailed')}</p>
-      ) : (
-        <p className="whose-offline-title"><span className="whose-cloud" aria-hidden="true" /> <strong>{t('family.needsConnection')}</strong></p>
-      )}
-      <button type="button" className="btn btn-primary" data-testid="whose-load-retry" onClick={() => void choice.load()}>{t('common.tryAgain')}</button>
-    </div>
+    <LoadFailed
+      offline={!online} calm="filled" testId="whose-load-state" retryTestId="whose-load-retry" onRetry={() => void choice.load()}
+      words={online ? undefined : <><span className="whose-cloud" aria-hidden="true" /><strong>{t('family.needsConnection')}</strong></>}
+    />
   );
 }

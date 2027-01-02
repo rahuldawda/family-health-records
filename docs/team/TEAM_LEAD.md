@@ -119,7 +119,7 @@ Escalate if: <the open questions you foresee>
 ## Review matrix (who must approve before merge)
 | Change touches | Required reviewers |
 | --- | --- |
-| Any UI | design-manager; android-qa or web-qa for its platform |
+| Any UI | design-manager, against `docs/design/DESIGN_EXPECTATIONS.md` and with its five deliverables in the PR; android-qa or web-qa for its platform |
 | Sign-in, sessions, RLS, storage, signed links, backups, logging | security-engineer |
 | Schema or migrations | backend-engineer (if not the author), security-engineer |
 | PDF optimisation, OCR, parser, confidence thresholds | document-processing-engineer (if not the author), clinical-data-specialist |

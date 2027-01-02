@@ -13,6 +13,14 @@ const found = readdirSync(src, { recursive: true, encoding: 'utf8' }).filter((f)
 const PROBED = [
   // marker names in the trends and on report cards: the same mechanism; STORY-073-marker-names draws them after the text size changes with the page open
   'reports/reports.css: (max-width: 13.5rem)', // probed with the trends one below at 320: 25 cycles of 100, 200, 100% at CPU 1x and 4x, none stale
+  // the new look (STORY-133): Home and the emergency card at 768, 1024, 1280 and 1440, 100 to 400% and back with the page open, CPU 1x and 4x, 2 Jan 2027: 5,600 checks, none stale. The rows on a phone
+  // had a query at 16.99rem that was stale at 390 (360 of 3,988 checks); they are clamped on cqi now (35,560 checks, none stale)
+  'look.css: (max-width: 67.49rem)',
+  'look.css: (max-width: 61.99rem)', // the rows of Home on two lines, probed like the others
+  'look.css: (max-width: 51.99rem)',
+  'look.css: (max-width: 33.99rem)',
+  'look.css: (max-width: 67.99rem)',
+  'look.css: (max-width: 29.99rem)', // the values of a report beside the paper, the same four widths and sizes
   'trends/trends.css: (max-width: 13.5rem)', // the legend and the point details, apart from the list row and the title at 17rem
   'trends/trends.css: (max-width: 17rem)',
   'styles.css: (max-width: 13.5rem)', // marker names on "Check this value": 50 loads at 1x and 4x, both looks at 360, 100 to 200% and back, none stale

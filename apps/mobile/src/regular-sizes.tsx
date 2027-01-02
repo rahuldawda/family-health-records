@@ -1,7 +1,7 @@
 // STORY-129: the Standard sizes became those of a regular app, and Calm did not change. Many places draw a Standard size for everybody (a message, a form that has no Calm design). This is where they get it from:
 // the sizes of a regular app for most people, and the sizes they have always had for a person in Calm.
 import { createContext, useContext, type ReactNode } from 'react';
-import { gap, gapInCalm, radius, radiusInCalm, size, sizeInCalm, type, typeInCalm, typeInCalmClose, type TypeStyle } from '@fhr/ui';
+import { gapInCalm, gapPhone, radius, radiusInCalm, size, sizeInCalm, type, typeInCalm, typeInCalmClose, type TypeStyle } from '@fhr/ui';
 
 export interface RegularSizes {
   type: Record<keyof typeof type, TypeStyle>;
@@ -12,7 +12,7 @@ export interface RegularSizes {
   close: { body: TypeStyle; small: TypeStyle; title: TypeStyle };
 }
 
-const REGULAR: RegularSizes = { type, main: size.targetMain, row: size.row, gap, close: { body: type.body, small: type.bodySmall, title: { ...type.titleLarge, weight: 700 } } };
+const REGULAR: RegularSizes = { type, main: size.targetMain, row: size.row, gap: gapPhone, close: { body: type.body, small: type.bodySmall, title: { ...type.titleLarge, weight: 700 } } };
 const IN_CALM: RegularSizes = {
   type: typeInCalm, main: sizeInCalm.targetMain, row: sizeInCalm.row, gap: gapInCalm,
   close: typeInCalmClose,

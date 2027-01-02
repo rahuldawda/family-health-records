@@ -1,5 +1,8 @@
 import { useTranslation } from 'react-i18next';
+import { LoadFailed, Notice } from './look/Notice.tsx';
 import { PageTitle } from './Heading.tsx';
+import { PageHead } from './look/PageTop.tsx';
+import { PersonWayRows } from './look/PersonWays.tsx';
 import { indiaDate, indiaDateTime } from './indiaDate.ts';
 
 export interface PersonScreenProps {
@@ -19,6 +22,8 @@ export interface PersonScreenProps {
   onWithdraw: () => void;
   onUndo: () => void;
   onRetry: () => void;
+  /** On a phone in the Standard look (STORY-133): the ways to this person's results, reports and emergency card. */
+  onShow?: ((what: 'home' | 'reports' | 'emergency') => void) | undefined;
 }
 
 /** FS-5 Person page, the minimal slice 4 build (STORY-101): the name, age, relationship and sign-in chip, the waiting banner, and either the Withdraw consent row or the withdrawn banner with Undo. */
@@ -28,8 +33,7 @@ export function PersonScreen(p: PersonScreenProps) {
   const status = p.status ?? 'ready';
   const x = p.person;
   const rel = x.relationship ? { parent: t('family.add.rel.parent'), spouse_or_partner: t('family.add.rel.spouse_or_partner'), child: t('family.add.rel.child'), sibling: t('family.add.rel.sibling'), grandparent: t('family.add.rel.grandparent'), /* "Other, age 74" says nothing about the person */ other: undefined }[x.relationship] : undefined;
-  const back = <button type="button" className="btn btn-text btn-back" data-testid="person-back" onClick={p.onBack}>{t('common.back')}</button>;
-  if (status === 'no_permission') return <main className="page">{back}<PageTitle testId="person-title">{t('family.person.noPermission')}</PageTitle></main>;
+  if (status === 'no_permission') return <main className="page"><PageHead onBack={p.onBack} backTestId="person-back"><PageTitle testId="person-title">{t('family.person.noPermission')}</PageTitle></PageHead></main>;
   const w = status === 'ready' ? p.withdrawal : null;
   const late = w ? Date.parse(p.now) >= Date.parse(w.undoUntil) : false;
   const showUndo = w !== null && !late && p.canUndo;
@@ -38,16 +42,16 @@ export function PersonScreen(p: PersonScreenProps) {
   const offline = !online && (showUndo || showWithdraw);
   return (
     <main className="page">
-      {back}
-      <PageTitle testId="person-title" docTitle={t('family.list.title')}>{x.name}</PageTitle>
+      <PageHead onBack={p.onBack} backTestId="person-back"><PageTitle testId="person-title" docTitle={t('family.list.title')}>{x.name}</PageTitle></PageHead>
       {status === 'loading' ? <p role="status">{t('common.loading')}</p> : null}
-      {status === 'error' ? <div role="alert"><p className="banner banner-error">{t('common.loadFailed')}</p><button type="button" className="btn btn-primary" data-testid="person-retry" onClick={p.onRetry}>{t('common.tryAgain')}</button></div> : null}
+      {status === 'error' ? <LoadFailed calm="box" live="alert" offline={!online} words={online ? undefined : t('family.needsConnection')} onRetry={p.onRetry} retryTestId="person-retry" /> : null}
       {status === 'ready' ? (
         <>
           <p data-testid="person-age">{rel ? t('family.person.relationship', { value: rel, age: x.age }) : t('family.list.age', { age: x.age })}</p>
           {x.hasLogin ? null : <p><span className="chip" data-testid="person-chip">{t('family.list.noPhone')}</span></p>}
-          {x.waiting ? <p className="banner" data-testid="person-waiting">{t('family.list.waiting')}</p> : null}
-          {w ? <p className="banner banner-error" data-testid="person-withdrawn-banner">{late ? t('family.withdraw.bannerLate', { date: indiaDate(w.deleteBy) }) : t('family.withdraw.banner', { date: indiaDateTime(w.undoUntil, t) })}</p> : null}
+          {x.waiting ? <Notice testId="person-waiting">{t('family.list.waiting')}</Notice> : null}
+          {p.onShow && !x.waiting && !w ? <ul className="look-lines"><PersonWayRows onShow={p.onShow} /></ul> : null}
+          {w ? <Notice kind="warns" testId="person-withdrawn-banner">{late ? t('family.withdraw.bannerLate', { date: indiaDate(w.deleteBy) }) : t('family.withdraw.banner', { date: indiaDateTime(w.undoUntil, t) })}</Notice> : null}
           {showUndo ? <button type="button" className="btn btn-outlined" data-testid="person-undo" aria-disabled={!online} aria-describedby={offline ? reasonId : undefined} onClick={() => { if (online) p.onUndo(); }}>{t('family.withdraw.undo')}</button> : null}
           {showWithdraw ? <button type="button" className="btn btn-outlined btn-danger" data-testid="person-withdraw" aria-disabled={!online} aria-describedby={offline ? reasonId : undefined} onClick={() => { if (online) p.onWithdraw(); }}>{t('family.withdraw.row')}</button> : null}
           {offline ? <p id={reasonId} className="note" data-testid="person-offline-reason">{t('family.needsConnection')}</p> : null}

@@ -1,5 +1,7 @@
 import { useTranslation } from 'react-i18next';
+import { Notice } from './look/Notice.tsx';
 import { PageTitle } from './Heading.tsx';
+import { PageHead } from './look/PageTop.tsx';
 
 export interface ChildConsentProps {
   childName: string;
@@ -36,7 +38,7 @@ export function ChildConsentScreen(p: ChildConsentProps) {
   const disabled = reason !== null || saving;
   return (
     <main className="page">
-      <PageTitle testId="child-title">{t('consent.parental.title')}</PageTitle>
+      <PageHead><PageTitle testId="child-title">{t('consent.parental.title')}</PageTitle></PageHead>
       <div data-testid="child-text">
         <p>{t('consent.parental.body', { name })}</p><p>{t('consent.parental.promise', { name })}</p>
         <p>{t('consent.parental.withdraw', { name })}</p><p>{t('consent.parental.grievance', { name })}</p>
@@ -49,7 +51,7 @@ export function ChildConsentScreen(p: ChildConsentProps) {
         <input type="checkbox" checked={p.agreeTicked ?? false} onChange={(e) => p.onTickAgree(e.target.checked)} />
         <span>{t('consent.parental.tickAgree', { name })}</span>
       </label>
-      {p.status === 'failed' ? <p className="banner banner-error" role="alert" data-testid="child-banner">{t('family.nothingSaved')}</p> : null}
+      {p.status === 'failed' ? <Notice kind="failed" live="alert" testId="child-banner">{t('family.nothingSaved')}</Notice> : null}
       {reason ? <p id="child-reason-text" className="note" data-testid="child-reason">{reason}</p> : null}
       <button type="button" className="btn btn-primary" data-testid="child-agree" aria-disabled={disabled} aria-describedby={reason ? 'child-reason-text' : undefined} onClick={() => { if (!disabled) p.onAgree(); }}>
         {saving ? t('family.saving') : t('family.child.agree')}

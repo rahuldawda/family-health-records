@@ -142,12 +142,22 @@ Takes over the colours, the themes, the card's surface, the status marks, the ba
 
 **On the phone as built (Android, 1 January 2027)**, where the drawings left something open:
 - A bar that does not fit beside its number (a long number, or 320 wide) stands on its own line under the row, at the place and in the width section 13 gives. A result with a range never loses its bar.
-- A report: the row of a value opens a sheet with the number, "See on report" and "Correct". Pages are sheets of paper with their number, not small pictures: a page is read only when it is opened.
+- A report: the row of a value opens a sheet with the number, "See on report" and "Correct". Each page is a button, "Page 1 of 3", with the sign of a file; a page is read only when it is opened.
 - Activity keeps its whole sentences, with the initials before them and the date under them.
 - Values are still checked one at a time; the page with ticks for a whole report is not built. Its groups (look closely, new, read clearly) need their own story.
 - The person's page has no way to the emergency card, Reports and Trends yet, and no birth date: the app does not read it there.
 - Large text on a short phone (less than 480 high at the person's text size): sign-in and the lock leave the blank card out.
 - Doctor's view is not drawn; it has the old shapes.
+
+**On the web as built (STORY-133, 2 January 2027)**, where the drawings left something open:
+- Phone, a report: its pages are buttons ("Page 1 of 3"), not small pictures. A press on a value opens "See on report" and "Correct" under the row.
+- Laptop, a report: the paper is read when the report opens, so the activity log has one "opened" for each visit. The paper keeps its full brightness in dark mode.
+- "Add a report" is a page on a laptop. Once a file is chosen the sidebar is seen and off, and "Cancel" stands in the top line. The name of the file is not shown.
+- Family: "More" opens the page of the person; there is no count of reports.
+- Trends: no search; the groups are the headings. Inside a report the values stand in the order of the test list, not of the paper.
+- Checking a whole report (STORY-127) is in the look on a laptop and a phone; its words are the ones of that story ("On the paper", "What the app read", "Are they the same?"), which are longer than in the drawings.
+- Calm (OD-068): the card, its way on Home, a status as sign and word, the grey bar the line icons of the tabs, its top line, "Check 6 values" and its lists are as in the drawings 20-calm-*. Kept from before: "See on report" under a result on Home, "7 out of range" on a report in the list, and the chart of a test with its marks, its list and "More". Android keeps its top bar and lists.
+- The colours for lines 2 to 8 of a chart are the ones from before.
 
 ## 10. One word for one thing (phone and laptop)
 | Where | Use | From |
@@ -156,7 +166,7 @@ Takes over the colours, the themes, the card's surface, the status marks, the ba
 | Invite | Title `Invite to join family "Rao"`. Line: "Asha invited you. 4 people have joined." Then "This invite is for someone 18 or older." and "Next: a few short pages about your privacy, then sign in with Google." Buttons "Join", "Not now". No box. No inviter or no number: leave that sentence out | STORY-121; last line less-text F30 |
 | Settings, headings | **Colour**, **Light or dark**, **Size and layout** | design manager |
 | Light or dark | **Same as device**, Light, Dark. Start: Same as device | today's app |
-| Could not load results | "We could not get the results." and "Try again" | laptop pages |
+| Could not load results | "This did not load." and "Try again" | shorter words of 1 Jan 2027 (STORY-122) |
 | No internet | "Offline. This page needs a connection." and "Try again" | today's app |
 | No internet, phone only | "The emergency card opens without it." Only if this person's card is saved on the phone | design manager |
 | No permission | The reason, when known: "Only the owner or a caregiver can add reports for Lakshmi." Else "You cannot see this page" | today's app |
@@ -191,7 +201,7 @@ Decided by the design-manager on 2 January 2027 after the audits of both built a
 | Offline | When the notice stands at the top, the page shows only "Try again". The wifi icon, never a typed sign |
 | Second button | A thin line of 1 in `track`, no fill, corner 10. Grey is only for a button that is switched off |
 | Button height | 48 on a phone, 40 on a laptop |
-| Page title | 36 on the four main pages (Home, Reports, Trends, Family). 24 on every page with Back, Settings too. One exception: the emergency card's page has "Emergency card" 15/20 in 500, ink, beside the arrow, because the name on the card is the title |
+| Page title | On a phone (Android, and the website at phone width): 36 on the four main pages (Home, Reports, Trends, Family), 24 on every page with Back, Settings too. On a laptop every page title is 24. One exception: the emergency card's page has "Emergency card" 15/20 in 500, ink, beside the arrow, because the name on the card is the title |
 | Back | The arrow. A word beside it only when it names the page you go back to. "Back" is spoken, not written. Android may keep the title under the arrow, the website beside it |
 | Arrow at a row's end | Lucide, 16, its point on the page's edge |
 | Large number with a bar | The bar goes on its own line, starts where the bar column starts, and is as wide as that column, at least 140. Not full width: its grey part stands under the others, and at 320 all rows look alike. At least 8 between bar and number otherwise |

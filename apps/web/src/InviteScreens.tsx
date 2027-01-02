@@ -1,5 +1,7 @@
 import { useTranslation } from 'react-i18next';
+import { Notice } from './look/Notice.tsx';
 import { PageTitle } from './Heading.tsx';
+import { Outside } from './look/Outside.tsx';
 
 export interface InvitePreview { familyName: string; inviterFirstName: string; memberCount: number }
 
@@ -8,38 +10,30 @@ export interface InvitePreview { familyName: string; inviterFirstName: string; m
 export function InviteScreen(p: { preview: InvitePreview | null; loading?: boolean; failed?: boolean; error?: 'offline' | 'failed' | null; resume?: boolean; onJoin: () => void; onNotNow: () => void; onRetry: () => void }) {
   const { t } = useTranslation();
   const inviter = p.preview?.inviterFirstName.trim();
+  const notNow = <button type="button" className="look-button look-button--text" data-testid="invite-not-now" onClick={p.onNotNow}>{t('common.notNow')}</button>;
   return (
-    <main className="page">
+    <Outside>
       {/* The id exists only once the preview has loaded, so a test or a reader never takes "Checking your invite..." for it. */}
       <div data-testid={p.preview ? 'invite-preview' : 'invite-preview-pending'}>
         {/* The family's name stays out of the tab's title, which a browser keeps in its history. */}
-        <PageTitle key={p.preview ? 'invite' : 'checking'} docTitle={t('signin.invite.titlePlain')}>{p.preview ? t('signin.invite.title', { family: p.preview.familyName }) : t('signin.invite.titlePlain')}</PageTitle>
+        <PageTitle key={p.preview ? 'invite' : 'checking'} className="look-line" docTitle={t('signin.invite.titlePlain')}>{p.preview ? t('signin.invite.title', { family: p.preview.familyName }) : t('signin.invite.titlePlain')}</PageTitle>
         {p.preview ? (
-          inviter ? <p data-testid="invite-from">{t('signin.invite.by', { inviter })}</p> : null
+          inviter ? <p className="look-outside__say" data-testid="invite-from">{t('signin.invite.by', { inviter })}</p> : null
         ) : p.loading ? (
-          <p role="status">{t('signin.invite.loading')}</p>
+          <p className="look-outside__say" role="status">{t('signin.invite.loading')}</p>
         ) : p.failed ? (
-          <p role="alert" className="error-text">{t('signin.invite.previewFailed')}</p>
+          <Notice kind="failed" live="alert">{t('signin.invite.previewFailed')}</Notice>
         ) : null}
       </div>
-      {p.preview ? <p data-testid="invite-adult-only">{t('signin.invite.adultOnly')}</p> : null}
-      {p.error ? <p role="alert" className="banner banner-error">{p.error === 'offline' ? t('signin.status.offline') : t('signin.status.failed')}</p> : null}
-      {p.failed ? (
-        <>
-          <button type="button" className="btn btn-primary" onClick={p.onRetry}>{t('common.tryAgain')}</button>
-          <button type="button" className="btn btn-text" data-testid="invite-not-now" onClick={p.onNotNow}>{t('common.notNow')}</button>
-        </>
-      ) : p.preview ? (
-        <>
-          <button type="button" className="btn btn-primary" data-testid="invite-join" onClick={p.onJoin}>{p.resume ? t('common.tryAgain') : t('signin.invite.cta')}</button>
-          <p className="note">{t('signin.invite.next')}</p>
-          <button type="button" className="btn btn-text" data-testid="invite-not-now" onClick={p.onNotNow}>{t('common.notNow')}</button>
-        </>
-      ) : (
-        // Still checking: no "Join" until the preview has confirmed the invite.
-        <button type="button" className="btn btn-text" data-testid="invite-not-now" onClick={p.onNotNow}>{t('common.notNow')}</button>
-      )}
-    </main>
+      {p.error ? <Notice kind={p.error === 'offline' ? 'offline' : 'failed'} live="alert">{p.error === 'offline' ? t('signin.status.offline') : t('signin.status.failed')}</Notice> : null}
+      {/* Still checking: no "Join" until the preview has confirmed the invite. */}
+      <div className="look-acts">
+        {p.failed ? <button type="button" className="look-button look-button--ink" onClick={p.onRetry}>{t('common.tryAgain')}</button>
+          : p.preview ? <button type="button" className="look-button look-button--ink" data-testid="invite-join" onClick={p.onJoin}>{p.resume ? t('common.tryAgain') : t('signin.invite.cta')}</button> : null}
+        {notNow}
+      </div>
+      {p.preview ? <div className="look-fine"><p data-testid="invite-adult-only">{t('signin.invite.adultOnly')}</p>{p.failed ? null : <p>{t('signin.invite.next')}</p>}</div> : null}
+    </Outside>
   );
 }
 
@@ -50,14 +44,14 @@ export function InviteProblemScreen({ kind, onBack }: { kind: ProblemKind; onBac
   const { t } = useTranslation();
   const title = kind === 'expired' ? t('signin.problem.expired') : kind === 'used' ? t('signin.problem.used') : kind === 'member' ? t('signin.problem.member') : t('signin.problem.unknown');
   return (
-    <main className="page">
+    <Outside card={false}>
       <div data-testid="invite-problem">
         {/* "already a member" is not a failure: it can arrive right after set-up (design section 171) */}
-        <PageTitle className={kind === 'member' ? 'page-title' : 'page-title page-title-error'}>{title}</PageTitle>
+        <PageTitle className={kind === 'member' ? 'look-line look-line--small' : 'look-line look-line--small page-title-error'}>{title}</PageTitle>
         <p>{kind === 'member' ? t('signin.problem.memberNote') : t('signin.problem.ask')}</p>
         {kind === 'used' ? <p data-testid="invite-problem-joined">{t('signin.problem.usedJoined')}</p> : null}
       </div>
-      <button type="button" className="btn btn-primary" onClick={onBack}>{t('common.back')}</button>
-    </main>
+      <button type="button" className="look-button look-button--ink" onClick={onBack}>{t('common.back')}</button>
+    </Outside>
   );
 }

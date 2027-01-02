@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Amendment for the Android flows (Maestro) of the new look, by android-qa: what amend-s132-flows.mjs does not cover. Left unapplied; the team lead applies it AFTER amend-s132-flows.mjs, with the code of STORY-132 and STORY-134.
-// STEP: the way through the app, or a wait. ASSERTION: what is checked becomes another thing, which the qa-lead has to agree to. 2 to 17 agreed on 2 January 2027, with the lines they gave for 6, 8, 9, 10 and 16.
+// STEP: the way through the app, or a wait. ASSERTION: what is checked becomes another thing, which the qa-lead has to agree to. 2 to 18 agreed on 2 January 2027, with the lines they gave for 6, 8, 9, 10 and 16.
 //   1  STEP       STORY-014 (4 flows): the page that checks a whole report (STORY-134) comes before the screens with one value each: subflows/check-one-by-one.yaml. Back from a value leads to that page first.
 //   2  ASSERTION  STORY-014 VR-4: a row that could not be read has the one form of STORY-134: a test of the list, and its unit, are chosen; there is no line "Type it in from the paper."
 //   3  ASSERTION  STORY-014: after the first value "Yes" was asserted NOT to be on the screen at 320x640. With the sizes of STORY-129 and STORY-132 it fits under the picture. That the page opens at its top is still shown: the title and
@@ -24,7 +24,7 @@
 //  17  ASSERTION  STORY-093: the title of Home is the person's name (see 5), which has no translation. The accented text is looked for in the person button around it ("Showing: <name>"), and the English word is not there.
 //                 Quarantined (issue #3): a failure is only a warning, so its result is read by hand.
 //  18  ASSERTION  STORY-057: the line "3 values are in Trends. 1 value is waiting ..." is gone from a report (design and clinical review, 2 January 2027). That the values part stands on the page, and that one value waits, is asserted at the button
-//                 "1 value to check"; the line is asserted not to be there. NOT YET AGREED by the qa-lead.
+//                 "1 value to check"; the line is asserted not to be there.
 //
 //   node docs/testing/s5-protected-amendments/amend-s134-flows.mjs --check [--root <dir>]
 //   node docs/testing/s5-protected-amendments/amend-s134-flows.mjs [--root <dir>]

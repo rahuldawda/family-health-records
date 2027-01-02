@@ -5,7 +5,8 @@ import { useTranslation } from 'react-i18next';
 import { accountIdFromToken, callUrl, canEditCard, emergencyDrafts, emptyCard, sameOnCard, staleOfflineIds, whoToAsk, ageInYears, planEmergencyEntry, rowToCard, saveDraftCard, todayInIndia, type EmergencyCardInput, type EntryPerson, type EntryRow, type FamilyApi } from '@fhr/core';
 import type { EmergencyStore, ServerCard } from '../offline/emergency-store.ts';
 import { space } from '@fhr/ui';
-import { Snackbar, useColors, useSnackbarMs } from '../kit.tsx';
+import { BackButton, Snackbar, useColors, useSnackbarMs } from '../kit.tsx';
+import { useLook, useSide } from '../look.ts';
 import { useTitleCap } from '../title-cap.ts';
 import { EmergencyCardView, type CardStatus } from './EmergencyCardView.tsx';
 import { toServerCards } from '../offline/foreground-sync.ts';
@@ -27,7 +28,7 @@ interface Props {
 }
 /** `key` is the account and person the form's draft belongs to. */
 type Step = { k: 'loading' } | { k: 'list'; rows: EntryRow[]; othersOnline?: boolean } | { k: 'card'; profileId: string; entry: 'direct' | 'list' } | { k: 'edit'; profileId: string; entry: 'direct' | 'list'; key: string };
-interface Shown { /** The save count the card was read at: an older one is not shown. */ saves?: number; name: string; age: number | null; card: EmergencyCardInput | null; updatedAt: string | null; status: CardStatus; copyFailed: boolean; canEdit: boolean; ownerName?: string }
+interface Shown { /** The save count the card was read at: an older one is not shown. */ saves?: number; name: string; age: number | null; /** 'YYYY-MM-DD', as the saved copy holds it. */ born?: string | null; card: EmergencyCardInput | null; updatedAt: string | null; status: CardStatus; copyFailed: boolean; canEdit: boolean; ownerName?: string }
 
 /** EC-1 and EC-2 on Android (STORY-051): the Home button opens the list ("Whose card?"), or the card at once when only one can be opened. Online the card is read from the server and the offline copy is replaced in one
  *  call afterwards; offline it is read from the saved copy. All the decisions (which cards, which entry) are core's: `planEmergencyEntry`. */
@@ -49,7 +50,10 @@ export function EmergencyFlow(p: Props) {
   const titleNext = useRef(false);
   useEffect(() => { stepNow.current = step; });
   const c = useColors();
+  const { t } = useTranslation();
   const reg = regularSizes(p.look === 'calm');
+  const inLook = useLook() && p.look === 'standard';
+  const side = useSide();
   const titleCap = useTitleCap(reg.type.headline.size, reg.type.headline.lineHeight);
 
   // who can be listed: the family as the server shows it, or, offline, the people whose cards are saved on this phone
@@ -63,7 +67,7 @@ export function EmergencyFlow(p: Props) {
         setAccount(me);
         const r = token ? await p.api.loadFamilyRows(token).catch(() => null) : null;
         if (r && r.ok && me) {
-          list = r.profiles.map((x) => ({ id: x.id, name: x.full_name, age: x.date_of_birth ? ageInYears(x.date_of_birth, today) : null }));
+          list = r.profiles.map((x) => ({ id: x.id, name: x.full_name, age: x.date_of_birth ? ageInYears(x.date_of_birth, today) : null, born: x.date_of_birth ?? null }));
           own = r.memberships.find((m) => m.account_id === me)?.own_profile_id ?? null;
           managed = r.profiles.filter((x) => x.managed_by === me).map((x) => x.id);
           const role = r.memberships.find((m) => m.account_id === me)?.role;
@@ -75,7 +79,7 @@ export function EmergencyFlow(p: Props) {
       if (list.length === 0) {
         for (const id of (await p.store?.ids()) ?? []) {
           const s = (await p.store?.read(id)) ?? { state: 'none' as const };
-          if (s.state === 'ok') list.push({ id, name: s.profileName, age: ageInYears(s.birthDate, today) });
+          if (s.state === 'ok') list.push({ id, name: s.profileName, age: ageInYears(s.birthDate, today), born: s.birthDate });
         }
         // no saved card at all (nothing saved yet, or a damaged store that was wiped): the own card is offered on its own, and opens as "Not available offline yet"
         if (list.length === 0 && p.offlineOwn) list = [{ id: p.offlineOwn, name: '', age: null }];
@@ -104,7 +108,7 @@ export function EmergencyFlow(p: Props) {
     let live = true;
     const mark = emergencyDrafts.mark();
     const person = people.list.find((x) => x.id === profileId);
-    const base = { saves, name: person?.name ?? '', age: person?.age ?? null, canEdit: people.editable.has(profileId), ownerName: people.asks.get(profileId) ?? undefined };
+    const base = { saves, name: person?.name ?? '', age: person?.age ?? null, born: person?.born ?? null, canEdit: people.editable.has(profileId), ownerName: people.asks.get(profileId) ?? undefined };
     const failed: Shown = { ...base, canEdit: false, card: null, updatedAt: null, status: 'failed', copyFailed: false };
     // what stays on screen when the card cannot be read: nothing until the saved copy has been looked at, and the server's card once it has answered
     let couldNotCheck = (): Shown => failed;
@@ -112,7 +116,7 @@ export function EmergencyFlow(p: Props) {
       const saved = (await p.store?.read(profileId)) ?? { state: 'none' as const };
       // "Edit card" only on a card the server has just sent (security A1): the form of a saved copy would write that copy over a newer card
       const asSaved = (): Shown => {
-        if (saved.state === 'ok') return { ...base, canEdit: false, name: saved.profileName, age: ageInYears(saved.birthDate, todayInIndia(new Date())), card: { ...saved.card, bloodGroup: saved.card.bloodGroup as EmergencyCardInput['bloodGroup'] }, updatedAt: saved.updatedAt, status: 'offline_saved', copyFailed: false };
+        if (saved.state === 'ok') return { ...base, canEdit: false, name: saved.profileName, age: ageInYears(saved.birthDate, todayInIndia(new Date())), born: saved.birthDate, card: { ...saved.card, bloodGroup: saved.card.bloodGroup as EmergencyCardInput['bloodGroup'] }, updatedAt: saved.updatedAt, status: 'offline_saved', copyFailed: false };
         return { ...base, canEdit: false, card: null, updatedAt: null, status: saved.state === 'damaged' ? 'damaged' : 'not_saved', copyFailed: false };
       };
       // the saved copy is older than the last save when the server accepted values that it does not show; a refused or unanswered save leaves it as good as before
@@ -232,10 +236,12 @@ export function EmergencyFlow(p: Props) {
     };
     return (
       <View style={{ flex: 1, backgroundColor: c.surface }}>
-      <ScrollView ref={formScroll} style={{ flex: 1, backgroundColor: c.surface }} contentContainerStyle={{ padding: space[4], paddingTop: reg.gap.top }} keyboardShouldPersistTaps="handled"
+      {/* leaves the form as the phone's own Back does: what was typed is kept */}
+      {inLook ? <View style={{ paddingTop: reg.gap.top, paddingHorizontal: side }}><BackButton testID="ec-form-back" page={t('emergency.whoseTitle')} onPress={() => { back(); }} /></View> : null}
+      <ScrollView ref={formScroll} style={{ flex: 1, backgroundColor: c.surface }} contentContainerStyle={{ padding: space[4], paddingTop: inLook ? space[2] : reg.gap.top, paddingHorizontal: side }} keyboardShouldPersistTaps="handled"
         onScroll={(e) => { formAt.current = e.nativeEvent.contentOffset.y; }} scrollEventThrottle={16}>
         {/* whose card this is, always above its form (as EC-2's title) */}
-        <Text testID="ec-title" ref={(node) => { if (node && titleNext.current) { titleNext.current = false; AccessibilityInfo?.sendAccessibilityEvent?.(node, 'focus'); } }} accessibilityRole="header" maxFontSizeMultiplier={titleCap.maxFontSizeMultiplier} style={{ color: c.onSurface, ...titleCap.style, fontWeight: '500' }}>{name}</Text>
+        <Text testID="ec-title" ref={(node) => { if (node && titleNext.current) { titleNext.current = false; AccessibilityInfo?.sendAccessibilityEvent?.(node, 'focus'); } }} accessibilityRole="header" maxFontSizeMultiplier={titleCap.maxFontSizeMultiplier} style={{ color: c.onSurface, ...titleCap.style, fontWeight: inLook ? '400' : '500' }}>{name}</Text>
         <EditEmergencyCard key={`${draftKey}:${opened}`} calm={p.look === 'calm'} card={edit.from ?? null} changed={edit.newer}
           onSeeNew={() => { emergencyDrafts.update(draftKey, { on: false }); toCard(); }}
           onDiscardTyped={() => { titleNext.current = true; formScroll.current?.scrollTo?.({ y: 0, animated: false }); emergencyDrafts.discardTyped(draftKey); }} onShow={showField} canEdit editing online={p.online} status={edit.status} errors={edit.errors} draft={edit.draft} typing={edit.typing}
@@ -259,7 +265,7 @@ export function EmergencyFlow(p: Props) {
     <View style={{ flex: 1, backgroundColor: c.surface }}>
     <EmergencyCardView
       saveProblem={status === 'changed' || status === 'failed' || status === 'unsure' ? status : undefined}
-      name={s?.name ?? ''} age={s?.age ?? null} look={p.look} entry={step.entry} card={s?.card ?? null} updatedAt={s?.updatedAt ?? null} status={s?.status ?? 'loading'} copyFailed={s?.copyFailed}
+      name={s?.name ?? ''} age={s?.age ?? null} born={s?.born ?? null} look={p.look} entry={step.entry} card={s?.card ?? null} updatedAt={s?.updatedAt ?? null} status={s?.status ?? 'loading'} copyFailed={s?.copyFailed}
       canEdit={s?.canEdit ?? false} ownerName={s?.ownerName} canDial={canDial} onCall={p.onCall}
       onEdit={() => { if (!key) return; formAt.current = 0; emergencyDrafts.open(key, s?.card ?? null, s?.updatedAt ?? null); setStep({ k: 'edit', profileId: step.profileId, entry: step.entry, key }); }}
       onRetry={() => setTick((n) => n + 1)} onCopyRetry={() => setTick((n) => n + 1)} onBack={() => { if (!back()) p.onExit(); }}

@@ -3,7 +3,7 @@ import { AccessibilityInfo, Pressable, View } from 'react-native';
 import { Text, TextInput } from '../text.tsx';
 import { useTranslation } from 'react-i18next';
 import { BLOOD_GROUPS, LIST_MAX_ITEMS, addTyped, emptyCard, foldTyped, whySaveStopped, type SaveStop, type EmergencyCardErrors, type CardField, type EmergencyCardInput, type ListKey, type Typed } from '@fhr/core';
-import { disabledBox } from '../disabled-look.ts';
+import { disabledBox, lineBox } from '../disabled-look.ts';
 import { size, space } from '@fhr/ui';
 import { useColors } from '../appearance.tsx';
 import { notePress, stillPress, swiped } from '../still-press.ts';
@@ -113,15 +113,16 @@ export function EditEmergencyCard(p: EditEmergencyCardProps) {
     { key: 'medicines', kind: 'medicine', heading: t('emergency.medicines'), add: t('emergency.addMedicine') },
   ] as const;
   const reg = regularSizes(p.calm === true);
+  const look = useLook() && p.calm !== true;
   const body = { color: c.onSurface, fontSize: reg.type.body.size, lineHeight: reg.type.body.lineHeight, marginBottom: space[2] } as const;
-  const label = { color: c.onSurface, fontSize: reg.type.label.size, lineHeight: reg.type.label.lineHeight, fontWeight: '500', marginTop: space[4], marginBottom: space[1] } as const;
+  const label = { color: c.onSurface, fontSize: reg.type.label.size, lineHeight: reg.type.label.lineHeight, fontWeight: '500', marginTop: look ? reg.gap.section : space[4], marginBottom: look ? space[2] : space[1] } as const;
   const note = { color: c.onSurfaceVariant, fontSize: reg.type.body.size, lineHeight: reg.type.body.lineHeight, marginBottom: space[2] } as const;
   const err = { color: c.error, fontSize: reg.type.body.size, lineHeight: reg.type.body.lineHeight, marginBottom: space[2] } as const;
-  const look = useLook() && p.calm !== true;
-  const button = (primary: boolean) => ({ minHeight: reg.main, justifyContent: 'center', alignItems: 'center', borderRadius: radius.lg, borderWidth: look ? 0 : 1.5, borderColor: primary ? c.primary : c.outline, backgroundColor: primary ? c.accent : look ? c.hover : 'transparent', paddingHorizontal: space[5], marginTop: space[3] }) as const;
+  const button = (primary: boolean) => ({ minHeight: reg.main, justifyContent: 'center', alignItems: 'center', borderRadius: radius.lg, borderWidth: look ? 0 : 1.5, borderColor: primary ? c.primary : c.outline, backgroundColor: primary ? c.accent : 'transparent', paddingHorizontal: look ? space[4] : space[5], marginTop: space[3], ...(look && !primary ? lineBox(c) : null) }) as const;
   const buttonText = (primary: boolean) => ({ color: primary ? c.onAccent : c.primary, fontSize: reg.type.label.size, lineHeight: reg.type.label.lineHeight, fontWeight: '500', textAlign: 'center' }) as const;
   const input = { minHeight: reg.main, fontSize: reg.type.body.size, color: c.onSurface, borderWidth: 1, borderColor: c.outline, borderRadius: radius.lg, backgroundColor: c.surfaceContainer, paddingHorizontal: space[3] } as const;
-  const small = { minHeight: size.target, justifyContent: 'center', paddingHorizontal: space[3] } as const;
+  // at the page's edge in the look: no room of its own at the right
+  const small = { minHeight: size.target, justifyContent: 'center', ...(look ? { paddingLeft: space[3] } : { paddingHorizontal: space[3] }) } as const;
 
   if (p.editing && p.canEdit) {
     const d = p.draft ?? p.card ?? emptyCard();
@@ -238,8 +239,8 @@ export function EditEmergencyCard(p: EditEmergencyCardProps) {
               <Text testID={`ec-label-${k.kind}`} ref={ref(`ec-label-${k.kind}`)} accessibilityRole="header" style={label}>{k.heading}</Text>
               {d[k.key].map((item, n) => (
                 // at large text "Remove" stands under its item; the line keeps it from looking like the next one's
-                <View key={`${n}-${item}`} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', ...(n > 0 ? { borderTopWidth: 1, borderTopColor: c.outlineVariant, paddingTop: space[2] } : null) }}>
-                  <RoomyText points={reg.type.body.size * 8} style={body}>{item}</RoomyText>
+                <View key={`${n}-${item}`} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', ...(look ? { minHeight: size.target } : null), ...(n > 0 ? { borderTopWidth: 1, borderTopColor: c.outlineVariant, paddingTop: look ? 0 : space[2] } : null) }}>
+                  <RoomyText points={reg.type.body.size * 8} style={look ? { ...body, marginBottom: 0 } : body}>{item}</RoomyText>
                   <Pressable testID={`ec-remove-${k.kind}-${n}`} accessibilityRole="button" accessibilityLabel={t('emergency.removeItem', { item })} style={small}
                     {...stillPress(() => { set({ [k.key]: d[k.key].filter((_, i) => i !== n) }); setUndo({ key: k.key, at: n, item }); })}>
                     <Text style={buttonText(false)}>{t('emergency.remove')}</Text>
@@ -255,6 +256,7 @@ export function EditEmergencyCard(p: EditEmergencyCardProps) {
                   </Pressable>
                 </View>
               ) : null}
+              {look && (d[k.key].length > 0 || undo?.key === k.key) ? <View style={{ height: space[3] }} /> : null}
               <ScrollOverField>
                 <TextInput testID={`ec-input-${k.kind}`} ref={ref(`ec-input-${k.kind}`)} maxLength={EC_LIMITS.item} accessibilityLabel={k.heading} autoComplete="off" returnKeyType="done" blurOnSubmit={false} value={typing[k.key]} onChangeText={(v) => setTyping({ ...typing, [k.key]: v })} onSubmitEditing={() => add(k.key)} style={input} />
               </ScrollOverField>
@@ -279,7 +281,7 @@ export function EditEmergencyCard(p: EditEmergencyCardProps) {
           <TextInput testID="ec-input-contact-phone" ref={ref('ec-input-contact-phone')} maxLength={EC_LIMITS.phone} accessibilityLabel={t('emergency.phone')} keyboardType="phone-pad" autoComplete="off" value={d.contact.phone} onChangeText={(v) => setContact({ phone: v })} style={[input, p.errors?.phone ? { borderColor: c.error } : null]} {...invalid} />
         </ScrollOverField>
         {p.errors?.phone ? <Text testID="ec-error-phone" ref={ref('ec-error-phone')} accessibilityRole="alert" style={err}>{t('emergency.errorPhone')}</Text> : null}
-        <Text testID="ec-c7-body" style={body}>{t('emergency.c7Body')}</Text>
+        <Text testID="ec-c7-body" style={look ? { ...body, marginTop: space[5] } : body}>{t('emergency.c7Body')}</Text>
         <Text testID="ec-label-told" ref={ref('ec-label-told')} style={label}>{asked}</Text>
         <Pressable testID="ec-told" ref={ref('ec-told')} accessibilityRole="checkbox" accessibilityLabel={t('emergency.told')} accessibilityState={{ checked: d.contact.told }} {...stillPress(() => setContact({ told: !d.contact.told }))}
           style={{ minHeight: reg.main, flexDirection: 'row', alignItems: 'center', paddingHorizontal: space[3], borderWidth: 2, borderRadius: radius.md, borderColor: d.contact.told ? c.primary : c.outlineVariant, ...(look ? flatRow : null) }}>
@@ -293,7 +295,7 @@ export function EditEmergencyCard(p: EditEmergencyCardProps) {
         <Text style={note}>{t('emergency.c7Removal')}</Text>
         {p.status === 'unsure' && !p.changed ? (
           // the plain notice: no error look (the kit's Banner colours, without bringing the kit into the card's own module graph)
-          <View style={{ backgroundColor: c.primaryContainer, borderRadius: radius.md, padding: space[3], marginBottom: space[2] }}><Text testID="ec-save-unsure" ref={ref('ec-save-unsure')} accessibilityLiveRegion="polite" style={[body, { color: c.onPrimaryContainer, marginBottom: 0 }]}>{t('emergency.saveUnsure')}</Text></View>
+          <View style={{ backgroundColor: look ? c.surfaceContainer : c.primaryContainer, borderRadius: look ? radius.control : radius.md, padding: space[3], paddingHorizontal: look ? space[4] : space[3], marginBottom: space[2] }}><Text testID="ec-save-unsure" ref={ref('ec-save-unsure')} accessibilityLiveRegion="polite" style={[body, { color: c.onPrimaryContainer, marginBottom: 0 }]}>{t('emergency.saveUnsure')}</Text></View>
         ) : null}
         {!p.online && !p.changed ? <Text testID="ec-offline" accessibilityLiveRegion="polite" style={note}>{t('emergency.offline')}</Text> : null}
         {p.status === 'failed' && !p.changed ? <Text testID="ec-save-failed" ref={ref('ec-save-failed')} accessibilityRole="alert" style={err}>{t('emergency.saveFailed')}</Text> : null}

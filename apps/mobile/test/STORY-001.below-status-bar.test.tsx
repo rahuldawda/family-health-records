@@ -39,7 +39,7 @@ const { WhoseCard } = await import('../src/emergency/WhoseCard.tsx');
 const { SeeOnReport } = await import('../src/reports/SeeOnReport.tsx');
 const { ChangeValue } = await import('../src/review/ChangeValue.tsx');
 const { CorrectionSheet } = await import('../src/corrections/CorrectionSheet.tsx');
-const { color, gap, space } = await import('@fhr/ui');
+const { color, gapPhone: gap, space } = await import('@fhr/ui');
 
 const flat = (s: unknown): Record<string, unknown> => (Array.isArray(s) ? Object.assign({}, ...s.map(flat)) : s && typeof s === 'object' ? (s as Record<string, unknown>) : {});
 const above = (tree: (Node | string)[], id: string, chain: Node[] = []): Node[] | null => {

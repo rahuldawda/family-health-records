@@ -56,6 +56,10 @@ export function LookTest(p: LookTestProps) {
     if (own.parts === null) return r.status === 'no_range' ? null : t('status.noRange'); // without a status of its own the row says so already
     return keepSign([partsWords(t, own.parts), own.unit, own.asPrinted ? t('trends.words.asPrinted') : null].filter(Boolean).join(' '));
   };
+  /** What the report printed, where the app shows the number in another unit: read without it, a converted number can be taken for the paper's. */
+  const reportedAs = (r: Result): string | null => { const x = isSigned(r) ? null : p.info.get(r.id)?.reported; return x ? keepSign(t('trends.details.reported', { value: x.text, unit: x.unit })) : null; };
+  const hasNote = (r: Result): boolean => reportedAs(r) !== null || ownWords(r) !== null;
+  const spokenRow = (r: Result): string => [sentence(r), reportedAs(r), ownWords(r) === t('status.noRange') ? ownWords(r) : null].filter(Boolean).join(', ');
   const text = typeLook.quiet.size * Math.min(fontScale || 1, 1.6);
   const width = windowWidth - 2 * side;
   const chart = s.points.length > 0 ? lookChart(s.points, { width, height: Math.round(220 + 2 * text), text }) : null;
@@ -85,11 +89,12 @@ export function LookTest(p: LookTestProps) {
   const test = seriesName(s);
   const date = (r: Result, id: string, box?: ViewStyle) => <SeeLink testID={id} style={quiet} box={box} spoken={t('reports.values.seeName', { test, date: dayMonthYear(r.date) })} onPress={p.onSee && !r.sourceDeleted ? (node) => p.onSee?.(r.id, node) : undefined}>{dayMonthYear(r.date)}</SeeLink>;
   const hit = size.target;
+  const anyNote = results.slice(1).some(hasNote);
   return (
     <View testID="trend-chart-1">
       <View style={stacked ? null : { flexDirection: 'row', alignItems: 'flex-end', columnGap: space[3] }}>
       <View style={stacked ? null : { flexGrow: 1, flexShrink: 1 }}>
-      <Pressable ref={keep(newest.id) as never} testID="trend-latest" accessibilityRole="button" accessibilityLabel={sentence(newest)} onPress={() => p.onOpen(newest.id)}>
+      <Pressable ref={keep(newest.id) as never} testID="trend-latest" accessibilityRole="button" accessibilityLabel={spokenRow(newest)} onPress={() => p.onOpen(newest.id)}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: space[2] }}>
           <Text testID="trend-latest-value" style={{ ...asText(typeLook.hero), color: c.ink, fontVariant: ['tabular-nums'] }}>{valueOf(newest)}</Text>
           <Text style={quiet}>{newest.unit}</Text>
@@ -99,10 +104,11 @@ export function LookTest(p: LookTestProps) {
           {marks(newest, 'trend-latest-status')}
           {range !== null ? <Text testID="trend-latest-range" style={quiet}>{range}</Text> : null}
         </View>
+        {reportedAs(newest) === null ? null : <Text testID="trend-latest-reported" style={{ ...sc.small, color: c.ink2, marginTop: space[1] }}>{reportedAs(newest)}</Text>}
       </Pressable>
       </View>
       {/* its own stop, beside the value's: the way to the paper */}
-      {date(newest, 'trend-latest-date', stacked ? undefined : { marginBottom: -space[3] })}
+      {date(newest, 'trend-latest-date', stacked ? undefined : { marginBottom: -14 })}
       </View>
       {chart ? (
         <View style={{ height: chart.height, marginTop: space[6], marginBottom: space[5] }}>
@@ -122,18 +128,24 @@ export function LookTest(p: LookTestProps) {
       {notes.notDrawn ? <Body testID="trend-notdrawn-1" muted>{t('trends.table.notDrawn')}</Body> : null}
       <View testID="trend-table-1" accessibilityRole="list">
         {results.slice(1).map((r) => {
-          const own = ownWords(r);
+          const note = hasNote(r);
           return (
-          <View key={r.id}>
+          // a line under one row gives every row its room, so they keep one height
+          <View key={r.id} style={stacked || !anyNote ? null : { minHeight: size.target + typeLook.quiet.lineHeight }}>
           <View style={stacked ? { paddingVertical: space[1] } : { flexDirection: 'row', alignItems: 'center' }}>
           {date(r, `trend-row-date-${r.id}`, stacked ? undefined : { flexShrink: 0, paddingRight: space[3] })}
-          <Pressable ref={keep(r.id) as never} testID={`trend-row-${r.id}`} accessibilityRole="button" accessibilityLabel={own === t('status.noRange') ? `${sentence(r)}, ${own}` : sentence(r)} onPress={() => p.onOpen(r.id)} style={{ minHeight: size.target, flexGrow: 1, flexShrink: 1, flexDirection: stacked ? 'column' : 'row', justifyContent: stacked ? 'flex-start' : 'flex-end', alignItems: stacked ? 'flex-start' : 'center', paddingVertical: stacked ? 0 : space[1] }}>
+          <Pressable ref={keep(r.id) as never} testID={`trend-row-${r.id}`} accessibilityRole="button" accessibilityLabel={spokenRow(r)} onPress={() => p.onOpen(r.id)} style={{ minHeight: size.target, flexGrow: 1, flexShrink: 1, flexDirection: stacked ? 'column' : 'row', justifyContent: stacked ? 'flex-start' : 'flex-end', alignItems: stacked ? 'flex-start' : 'center', paddingVertical: stacked ? 0 : space[1] }}>
             <Text style={{ ...sc.label, color: c.ink, fontWeight: '500', minWidth: 72, textAlign: stacked ? 'left' : 'right', marginRight: stacked ? 0 : space[6], fontVariant: ['tabular-nums'] }}>{valueOf(r)}</Text>
             <View style={{ width: stacked ? undefined : 112 }}>{status(r, `trend-table-status-${r.id}`)}{marks(r, `trend-table-status-${r.id}`)}</View>
           </Pressable>
           </View>
           {/* under the date. TalkBack skips it: the sentence of the row says every range of its own report */}
-          {own === null ? null : <Text testID={`trend-row-range-${r.id}`} importantForAccessibility="no" accessibilityElementsHidden style={{ ...sc.small, color: c.ink3, marginTop: stacked ? 0 : -space[2], marginBottom: space[2] }}>{own}</Text>}
+          {note ? (
+            <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space[3], marginTop: stacked ? 0 : -space[2], marginBottom: space[2] }}>
+              {reportedAs(r) === null ? null : <Text testID={`trend-row-reported-${r.id}`} style={{ ...sc.small, color: c.ink2 }}>{reportedAs(r)}</Text>}
+              {ownWords(r) === null ? null : <Text testID={`trend-row-range-${r.id}`} importantForAccessibility="no" style={{ ...sc.small, color: c.ink3 }}>{ownWords(r)}</Text>}
+            </View>
+          ) : null}
           </View>
           );
         })}

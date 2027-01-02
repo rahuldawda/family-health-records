@@ -63,9 +63,10 @@ export function registerSuggestLogging(): void {
 }
 
 /** `takeTexts()` hands over, once, the text of the kept pages for the on-device suggestions of UP-7 (S5-A8) and forgets it; the text is never stored, logged or sent from here. */
-export function browserPorts(o: { api: FamilyApi; token: () => Promise<string | null> }): UploadPorts & { takeTexts(): string[]; forget(): void } {
+export function browserPorts(o: { api: FamilyApi; token: () => Promise<string | null> }): UploadPorts & { takeTexts(): string[]; /** The copy that will be stored, once, to be seen beside the check (STORY-133). */ takePaper(): Uint8Array | null; forget(): void } {
   registerSuggestLogging();
   let held: string[] = [];
+  let paper: Uint8Array | null = null;
   let seen: { bytes: Uint8Array; layouts: Awaited<ReturnType<typeof analyseFile>> } | null = null; // the layouts of the last optimise step, reused when no page was removed
   let kept: { bytes: Uint8Array; layouts: Awaited<ReturnType<typeof analyseFile>> } | null = null; // the stored copy's layouts, from pageTexts to layouts
   const withToken = async <T,>(fn: (token: string) => Promise<T>): Promise<T> => {
@@ -74,8 +75,9 @@ export function browserPorts(o: { api: FamilyApi; token: () => Promise<string | 
     return fn(token);
   };
   return {
+    takePaper: () => { const x = paper; paper = null; return x; },
     takeTexts: () => { const x = held; held = []; return x; },
-    forget: () => { held = []; seen = null; kept = null; }, // a stopped or cancelled job keeps no page text in memory
+    forget: () => { held = []; paper = null; seen = null; kept = null; }, // a stopped or cancelled job keeps no page text in memory
     limits: { maxUploadBytes: uploadCap() },
     engines: {
       async strip(bytes) {
@@ -111,8 +113,9 @@ export function browserPorts(o: { api: FamilyApi; token: () => Promise<string | 
         if (mime === 'image/jpeg' && jpegOrientation(bytes) > 1) {
           const turned = await upright(bytes);
           const again = turned ? cleanImageBytes(turned, mime) : null;
-          if (again?.ok) return { ok: true, bytes: again.bytes };
+          if (again?.ok) { paper = again.bytes; return { ok: true, bytes: again.bytes }; }
         }
+        paper = lossless.bytes;
         return { ok: true, bytes: lossless.bytes };
       },
       async pageTexts(finalBytes) {
@@ -120,6 +123,7 @@ export function browserPorts(o: { api: FamilyApi; token: () => Promise<string | 
         const layouts = seen !== null && seen.bytes === finalBytes ? seen.layouts : await analyseFile(finalBytes).catch(() => null);
         seen = null;
         kept = { bytes: finalBytes, layouts };
+        paper = finalBytes;
         held = layouts ? await pageTextsOfYielding(layouts.map((l) => ({ page: l.page, width: l.width, height: l.height, items: l.items }))) : []; // yields between pages
         return texts;
       },

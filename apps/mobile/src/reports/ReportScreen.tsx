@@ -11,6 +11,7 @@ import { BackButton, Banner, Body, Button, Screen, Title, useColors, useScale } 
 import { IconLine } from './IconLine.tsx';
 import { PageEntries } from './PageEntries.tsx';
 import { Pill } from './Pill.tsx';
+import { LoadingRows, LoadState } from '../LoadState.tsx';
 
 // Decorative marks; the words beside them carry the meaning.
 const CROSS = '\u2715';
@@ -40,15 +41,17 @@ export function ReportScreen(p: ReportScreenProps) {
   const sc = useScale();
   const status = p.status ?? 'idle';
   const header = <BackButton testID="report-back" onPress={p.onBack} />;
-  if (status === 'loading') return <Screen header={header}><Body testID="report-loading" live>{t('reports.report.loading')}</Body></Screen>;
+  if (status === 'loading') return <Screen header={header}><LoadingRows testID="report-loading" words={t('reports.report.loading')}><Body testID="report-loading" live>{t('reports.report.loading')}</Body></LoadingRows></Screen>;
   if (status === 'gone') return <Screen header={header}><View accessibilityRole="alert"><Body testID="report-gone">{t('reports.report.gone')}</Body></View></Screen>;
   if (status === 'error' || status === 'offline') {
     return (
       <Screen header={header}>
+        {sc.look ? <LoadState offline={status === 'offline'} testID={status === 'offline' ? 'report-offline' : 'report-error'} retryTestID="report-retry" onRetry={p.onRetry} /> : <>
         {status === 'error'
           ? <View testID="report-error" accessibilityRole="alert"><Body>{t('common.loadFailed')}</Body></View>
           : <View testID="report-offline" accessibilityLiveRegion="polite"><IconLine icon={CLOUD} style={[sc.body, { color: c.onSurface, fontWeight: '700' }]}>{t('family.needsConnection')}</IconLine></View>}
         <Button kind="primary" testID="report-retry" label={t('common.tryAgain')} onPress={p.onRetry} />
+        </>}
       </Screen>
     );
   }
@@ -68,7 +71,9 @@ export function ReportScreen(p: ReportScreenProps) {
     notDrawn: (count) => t('reports.report.valuesNotDrawn', { count }),
     noDate: () => t('upload.values.noDate'),
   };
-  const lineText = valuesParts(r.values, { isPdf: !r.photo, dated: !!r.documentDate }).map((x) => words[x.key](x.n)).join(' ');
+  // the look leaves out what the page shows by itself: that values are in Trends, and that some wait (the button, and "To check" on the rows). What nothing else says stays.
+  const said = valuesParts(r.values, { isPdf: !r.photo, dated: !!r.documentDate }).filter((x) => !sc.look || !['read', 'inTrends', 'waiting'].includes(x.key));
+  const lineText = said.map((x) => words[x.key](x.n)).join(' ');
   const askName = contactName(process.env.EXPO_PUBLIC_PRIVACY_CONTACT_NAME);
   const ask = !r.mayChange ? null : askName ? t('changes.reportRemoveAskNamed', { name: askName }) : t('changes.reportRemoveAsk');
   // "Check values" stands directly under the line, above the list, however long the list is (DF-3 region 3)
@@ -88,8 +93,10 @@ export function ReportScreen(p: ReportScreenProps) {
     const note = { ...sc.small, color: c.ink2, marginTop: space[1] };
     const line = (
       <>
-        <Text testID="report-values-line" style={note}>{lineText}</Text>
-        {p.onCheck && !r.inTrash ? <Button kind="outlined" between testID="report-check" label={r.values.waiting > 0 ? t('look.phone.toCheck', { count: r.values.waiting }) : t('reports.report.checkValues')} onPress={p.onCheck} /> : null}
+        {lineText === '' ? null : <Text testID="report-values-line" style={note}>{lineText}</Text>}
+        {p.onCheck && !r.inTrash ? <Button kind="outlined" between testID="report-check" label={r.values.waiting > 0 ? t('look.phone.toCheck', { count: r.values.waiting }) : t('reports.report.checkValues')} onPress={p.onCheck} />
+          // who may not check is still told that something waits
+          : r.values.waiting > 0 ? <Text testID="report-values-waiting" style={{ ...sc.body, color: c.ink, marginTop: space[4] }}>{t('look.phone.toCheck', { count: r.values.waiting })}</Text> : null}
       </>
     );
     return (

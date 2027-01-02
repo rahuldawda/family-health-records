@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Modal, View, useWindowDimensions } from 'react-native';
 import { Text } from '../text.tsx';
 import { useTranslation } from 'react-i18next';
@@ -18,6 +18,7 @@ import { presetLabel } from './labels.ts';
 import { usePointWords } from './words.ts';
 import { useWordCut } from '../text-scale.tsx';
 import { asText, useRegular, useRadius } from '../regular-sizes.tsx';
+import { LoadState } from '../LoadState.tsx';
 
 export type TrendPlan = { kind: 'test'; code: string } | { kind: 'preset'; key: PresetKey };
 
@@ -28,6 +29,7 @@ export interface TrendScreenProps {
   /** One read of the values of these tests for this person (`rpc/chart_values` by POST). */
   read: (markers: string[]) => Promise<ChartReadResult>;
   person: { name: string; isYou: boolean } | null;
+  /** The look: the button that says whose test this is and changes the person. */ whose?: ReactNode;
   calm: boolean; online: boolean;
   waiting?: { count: number; canConfirm: boolean; onCheck?: () => void };
   onBack: () => void; onOpenOwn: (code: string) => void;
@@ -81,15 +83,19 @@ export function TrendScreen(p: TrendScreenProps) {
   const personLine = p.person ? (p.person.isYou ? t('trends.personYou', { name: p.person.name }) : t('trends.person', { name: p.person.name })) : null;
   return (
     <>
-      <BackButton testID="trend-back" onPress={p.onBack} page={p.person?.name} />
+      {look && p.whose ? (
+        // whose test this is stands beside the arrow, and a press changes it, as on the list
+        <View style={{ flexDirection: 'row', alignItems: 'center' }}><BackButton testID="trend-back" onPress={p.onBack} /><View style={{ flexShrink: 1 }}>{p.whose}</View></View>
+      ) : <BackButton testID="trend-back" onPress={p.onBack} page={p.person?.name} />}
+      {look ? <View style={{ height: space[2] }} /> : null}
       <Title testID="trend-title" focusKey={left ? sheet.seq : 0} tight={cut} onTextLayout={onTextLayout}>{title}</Title>
       {personLine && !look ? <Body muted testID="trend-person">{personLine}</Body> : null}
       {(data.k === 'loading' && !now) || (hidden && !failed) ? <Body testID="trend-loading" live>{t('trends.loading')}</Body> : null}
       {!now && (data.k === 'error' || data.k === 'offline') ? (
-        <View>
+        <LoadState on={look} offline={data.k === 'offline'} noticeAbove={!p.online} wordsTestID={data.k === 'offline' ? 'trend-offline' : 'trend-error'} retryTestID="trend-retry" onRetry={() => { p.correct?.reload?.(); void run(); }}>
           <Text testID={data.k === 'offline' ? 'trend-offline' : 'trend-error'} accessibilityRole={data.k === 'offline' ? undefined : 'alert'} style={{ color: c.onSurface, ...asText(reg.close.body), marginBottom: space[3] }}>{data.k === 'offline' ? t('trends.offline') : t('common.loadFailed')}</Text>
           <Button kind="primary" label={t('common.tryAgain')} testID="trend-retry" onPress={() => { p.correct?.reload?.(); void run(); }} />
-        </View>
+        </LoadState>
       ) : null}
       {failed ? <RereadFailed words={p.reread === 'offline' || !p.online ? t('trends.offline') : t('common.loadFailed')} covered={!!sheet?.open} onRetry={() => p.onReread?.()} testID={p.reread === 'offline' || !p.online ? 'trend-offline' : 'trend-error'} retryTestID="trend-retry" kind="primary" /> : null}
       {now ? (
