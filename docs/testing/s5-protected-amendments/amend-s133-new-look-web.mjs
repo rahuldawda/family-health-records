@@ -529,7 +529,16 @@ export const ALL_SETS = [
     ["    await expect(T(page, 'review-card')).toBeHidden();\n    await expect(T(page, 'add-report')).toBeHidden();\n", "    if (look === 'calm') { await expect(T(page, 'review-card')).toBeHidden(); await expect(T(page, 'add-report')).toBeHidden(); }\n", 1],
     ["\n    await expect(T(page, 'add-report')).toBeHidden();\n", "\n    if (look === 'calm' || width === 1280) await expect(T(page, 'add-report')).toBeHidden();\n", 1],
   ]],
+  // Calm has one button that says how many: "Check 1 value" (OD-068, docs/design/look 20-calm-home)
+  ['apps/web/test/STORY-120.OD-046-home-card.test.tsx', [
+    ["count: count ? String(count.children[0]) : null };", "count: count ? String(count.children[0]).replace('review.card.checkCount', 'review.card.count') : null }; // Calm says the count on its one button (STORY-133)", 1],
+  ]],
+  ['e2e/web/STORY-028-calm-home-reread.spec.ts', [
+    ["toHaveText('1 value to check');", "toHaveText(look === 'calm' ? 'Check 1 value' : '1 value to check');", 2],
+  ]],
   ['e2e/web/STORY-120-home-check-card.spec.ts', [
+    near("for (const [look, width] of [['standard', 360]", "toHaveText('1 value to check');", "toHaveText(look === 'calm' ? 'Check 1 value' : '1 value to check');"),
+    near("expect(refused).toBeGreaterThan(0);", "toHaveText('1 value to check');", "toHaveText(look === 'calm' ? 'Check 1 value' : '1 value to check');"),
     ["    expect(emergency.y + emergency.height).toBeLessThanOrEqual(card.y);\n    expect(card.y + card.height).toBeLessThanOrEqual(summary.y);\n    expect(await readsBefore(page, 'home-emergency', 'review-card')).toBe(true);\n", "    // from 768 px in Standard it stands in the top line, left of \"Emergency card\" (STORY-133)\n    const line = look === 'standard' && width === 768;\n    if (!line) expect(emergency.y + emergency.height).toBeLessThanOrEqual(card.y);\n    expect(card.y + card.height).toBeLessThanOrEqual(summary.y);\n    expect(await readsBefore(page, 'home-emergency', 'review-card')).toBe(!line);\n", 1],
     ['the card is beside the results and level with them, and neither the results', 'the card is in the top line, left of "Emergency card", and neither the results', 1],
     ['  expect(card.x).toBeGreaterThanOrEqual(summary.x + summary.width);\n  expect(Math.abs(card.y - summary.y)).toBeLessThanOrEqual(1);\n', '  expect(card.x + card.width).toBeLessThanOrEqual(emergency.x);\n  expect(card.y + card.height).toBeLessThanOrEqual(summary.y);\n', 1],

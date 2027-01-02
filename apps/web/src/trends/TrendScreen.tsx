@@ -110,7 +110,7 @@ export function TrendScreen(p: TrendScreenProps) {
     <div className={p.laptop ? undefined : 'trend-screen'}>
       {p.laptop ? <PageTop heading={<PageTitle testId="trend-title" docTitle={t('trends.title')} className="look-top__title">{title}</PageTitle>} onBack={p.onBack} backTestId="trend-back" actions={more}>{p.person ? <span className="look-top__note" data-testid="trend-person">{p.person.name}</span> : null}</PageTop> : null}
       <div className={p.laptop ? 'look-page' : 'no-box'}>
-      {p.laptop ? null : <><button type="button" className="btn btn-outlined btn-back trend-back" data-testid="trend-back" onClick={p.onBack}>{t('common.back')}</button>
+      {p.laptop ? null : <><button type="button" className={p.calm ? 'btn btn-text btn-back trend-back' : 'btn btn-outlined btn-back trend-back'} data-testid="trend-back" onClick={p.onBack}>{t('common.back')}</button>
       <PageTitle testId="trend-title" docTitle={t('trends.title')}>{title}</PageTitle>
       {personLine ? <p className="note" data-testid="trend-person">{personLine}</p> : null}</>}
       {(data.k === 'loading' && !now) || (hidden && !failed) ? <p role="status" data-testid="trend-loading">{t('trends.loading')}</p> : null}

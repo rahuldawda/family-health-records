@@ -79,6 +79,14 @@ export function ReviewCard(p: { look: 'standard' | 'calm'; /** One text button i
       </section>
     );
   }
+  // Calm: one button that says how many (docs/design/look: 20-calm-home)
+  if (p.look === 'calm') {
+    return (
+      <div className="review-card review-card--calm" data-testid="review-card">
+        <button type="button" className="btn btn-outlined" data-testid="review-card-check" onClick={() => openValuesToCheck(personId)}><span data-testid="review-card-count">{t('review.card.checkCount', { count: drawn })}</span><Icon name="chevron-right" small /></button>
+      </div>
+    );
+  }
   return (
     <section className="review-card" data-testid="review-card" aria-labelledby="review-card-title">
       <h2 id="review-card-title" data-testid="review-card-count">{t('review.card.count', { count: drawn })}</h2>

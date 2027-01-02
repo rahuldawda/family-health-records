@@ -365,7 +365,7 @@ export function TrendChart(p: TrendChartProps) {
                             );
                           })}
                           {order.filter((q) => q.kind === 'diamond' && !unreadPoint(q.id)).map((q) => <text key={q.id} className="trend-text trend-norange" data-testid={`trend-norange-${q.id}`} x={q.x} y={q.y - sizes.marker - 8} textAnchor="middle" fontSize={textPx}>{words.noRange}</text>)}
-                          {layout.endLabels.filter((l) => endLabelFits(p.names[l.markerCode] ?? l.markerCode, textPx, sizes.text, available)).map((l) => (
+                          {/* one line needs no name on it: its name is over the chart */ layout.endLabels.filter((l) => p.series.length > 1 && endLabelFits(p.names[l.markerCode] ?? l.markerCode, textPx, sizes.text, available)).map((l) => (
                             <g key={l.markerCode} className={`trend-s${sIndex(l.seriesIndex)}`}>
                               <rect className="trend-swatch" x={l.x + 8} y={l.y - 5} width={10} height={10} />
                               <text className="trend-text" data-testid={`trend-endlabel-${p.n}-${l.markerCode}`} x={l.x + 4} y={l.y} textAnchor="end" dominantBaseline="middle" fontSize={textPx}>{p.names[l.markerCode] ?? l.markerCode}</text>

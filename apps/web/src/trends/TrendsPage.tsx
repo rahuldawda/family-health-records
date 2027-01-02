@@ -223,7 +223,7 @@ export function TrendsPage(p: TrendsPageProps) {
   if (p.laptop) return wrap(<>{top}<div className="look-page">{notices}{list}<Disclaimer /></div></>);
   return wrap(
     <>
-      {allView ? <button type="button" className="btn btn-outlined btn-back" data-testid="trends-back" onClick={back}>{t('common.back')}</button> : null}
+      {allView ? <button type="button" className="btn btn-text btn-back" data-testid="trends-back" onClick={back}>{t('common.back')}</button> : null}
       <PageTitle key={allView ? 'all' : 'tab'} testId={allView ? 'trends-all-title' : 'trends-title'}>{allView ? t('trends.more') : t('trends.title')}</PageTitle>
       {list}
       {data && !(nav.k === 'trend') ? <DisclaimerFooter mode={calm ? 'calm' : 'standard'} /> : null}
