@@ -7,7 +7,7 @@
 //                 the picture are in view.
 //   4  ASSERTION  STORY-013: Home says "2 values to check" in one line that is the button (no "Check them"); with one report that waits it opens the page, with the count in its title.
 //   5  ASSERTION  STORY-095, 067, 085: the title of Home is the person's name, not "Home".
-//   6  ASSERTION  STORY-025, 057, 015 (report, secure): a row of Reports prints "14 Jun" under its year; the whole date is in what TalkBack says, which is what is read and pressed now. STORY-057: the date has its own line under the title.
+//   6  ASSERTION  STORY-025, 057, 015 (report, secure): a row of Reports prints "14 Jun" under its year; the whole date is in what TalkBack says, which is what is read and pressed now. STORY-057 and 071: the date of a report has its own line under the title.
 //   7  ASSERTION  STORY-051 (single, two taps): "Last updated" is at the end of the card (STORY-132), so it is scrolled to, last. What the card shows at once is asserted as before.
 //   8  ASSERTION  STORY-028: groups "Out of range", "In range", "No range or not sure" in place of "Latest results"; every result is in the list, so there is no "Show all": the cards it used to hide are looked for, and the buttons are not there.
 //   9  ASSERTION  STORY-026: one test alone has its list under the chart at once; no summary line, no "For <name>" (the name stands beside Back). AC-4 (two values of one day) is unchanged.
@@ -85,6 +85,9 @@ const PLAN = [
     ['- assertVisible: "Lab report, 14 Jun 2026"\n', `${seen('report-title', 'Lab report')}${seen('report-date', '14 Jun 2026')}`, 1],
     ['- tapOn: "14 Jun 2026"\n', '- tapOn: ".*14 Jun 2026.*"\n', 1],
     ...dates(2, '2 Feb 2025'),
+  ]],
+  ['e2e/mobile/STORY-071-activity-reports.yaml', [
+    ['- assertVisible: "Lab report, 14 Mar 2026"\n', `${seen('report-title', 'Lab report')}${seen('report-date', '14 Mar 2026')}`, 1],
   ]],
   ['e2e/mobile/STORY-015-source-link-report.yaml', dates(2, '14 Jun 2026')],
   ['e2e/mobile/STORY-015-secure-report.yaml', dates(2, '14 Jun 2026')],
