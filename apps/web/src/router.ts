@@ -99,12 +99,17 @@ export function keepPlaceOnBack(): () => void {
     const path = location.pathname;
     const began = Date.now();
     let short = true; let reached = 0; let frame = 0;
-    stop = () => { cancelAnimationFrame(frame); for (const e of TOUCHED) window.removeEventListener(e, stop, true); };
+    stop = () => { clearTimeout(soon); cancelAnimationFrame(frame); for (const e of TOUCHED) window.removeEventListener(e, stop, true); };
+    const place = (now: number) => {
+      if (document.documentElement.scrollHeight - window.innerHeight < y - 1) short = true; // 1: a zoomed page has parts of a pixel
+      else if (short) { short = false; reached = now; window.scrollTo(0, y); }
+    };
+    // right after the browser's own return, not only at the next frame: what moves the page after it has been at its place is not undone
+    const soon = setTimeout(() => { if (location.pathname === path) place(Date.now()); }, 0);
     const step = () => {
       const now = Date.now();
       if (location.pathname !== path || now - began > PLACE_WAIT_MS || (!short && now - reached > PLACE_SETTLE_MS)) { stop(); return; }
-      if (document.documentElement.scrollHeight - window.innerHeight < y - 1) short = true; // 1: a zoomed page has parts of a pixel
-      else if (short) { short = false; reached = now; window.scrollTo(0, y); }
+      place(now);
       frame = requestAnimationFrame(step);
     };
     for (const e of TOUCHED) window.addEventListener(e, stop, { capture: true, passive: true });
